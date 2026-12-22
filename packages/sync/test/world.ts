@@ -40,11 +40,11 @@ class Seat implements Access {
 }
 
 export class Device {
-  readonly w: World; readonly seat: Seat; readonly sync: Sync; readonly disk: Disk; readonly core: Core; readonly merge: Merge; skew = 0; early = 0;
+  readonly w: World; readonly seat: Seat; readonly sync: Sync; readonly disk: Disk; readonly core: Core; readonly merge: Merge; skew = 0; early = 0; heardEarly = () => {};
   constructor(w: World, seat: Seat, disk = new Disk(), skew = 0) {
     this.w = w; this.seat = seat; this.disk = disk; this.skew = skew;
-    ({ core: this.core, merge: this.merge } = disk.open(tagOf(seat.dev), () => this.sync.now(), 1));
-    this.sync = new Sync({ store: disk, merge: this.merge, account: seat, now: () => w.time + this.skew, onEarly: () => { this.early++; } });
+    ({ core: this.core, merge: this.merge } = disk.open(tagOf(seat.dev), () => this.sync.now(), w.partSize));
+    this.sync = new Sync({ store: disk, merge: this.merge, account: seat, now: () => w.time + this.skew, onEarly: () => { this.early++; this.heardEarly(); } });
   }
   /** The app is closed, and opened again with what the disk has. */
   reopened(): Device { return new Device(this.w, this.seat, this.disk, this.skew); }
@@ -71,8 +71,10 @@ export class World {
     if (!after) this.sent.push({ call, bytes });
     if (this.cut && this.cut.after === after && this.cut.at-- <= 0) throw new Offline('cut');
   });
-  devices: Device[];
-  constructor() {
+  devices: Device[]; readonly partSize: number;
+  /** partSize 1: every record in a part of its own. */
+  constructor(partSize = 1) {
+    this.partSize = partSize;
     this.setKey(0); this.vault = makeVaultId(this.server.secret, history.locks[0].ring.ring);
     this.server.spaces.set(b64(this.vault), this.space);
     this.devices = [0, 1, 2].map((i) => this.join(i));

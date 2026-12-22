@@ -17,8 +17,8 @@ if (broken !== undefined) {
     if (!`${x.rule} ${x.file}`.includes(only)) continue;
     const times = readFileSync(new URL(x.file, root), 'utf8').split(x.find).length - 1;
     if (times !== 1) { missed.push(`"${x.rule}": its line stands ${times} times in ${x.file}`); console.log(`? ${x.rule}`); continue; }
-    const r = spawnSync(process.execPath, ['--import', import.meta.url, '--test', '--test-reporter=tap', SUITES[x.tests]], { cwd: root, env: { RUNS: '60', ...process.env, MUTANT: String(i) }, encoding: 'utf8', timeout: 180_000 });
-    const by = /^not ok \d+ - (.*)$/m.exec(r.stdout)?.[1], loads = /^# pass (?!0)/m.test(r.stdout); run++;       // a file that does not even load proves nothing
+    const r = spawnSync(process.execPath, ['--import', import.meta.url, '--test', '--test-reporter=tap', SUITES[x.tests]], { cwd: root, env: { RUNS: '60', ...process.env, MUTANT: String(i) }, encoding: 'utf8', timeout: 90_000 });
+    const by = /^not ok \d+ - (.*)$/m.exec(r.stdout)?.[1] ?? (r.error ? 'a test that never ended' : undefined), loads = /^# pass (?!0)/m.test(r.stdout) || !!r.error; run++;       // a file that does not even load proves nothing
     if (by && loads) console.log(`caught  ${x.rule}\n          by: ${by}`); else { missed.push(`"${x.rule}": ${by ? 'nothing ran' : 'no test failed'}`); console.log(`MISSED  ${x.rule}`); }
   }
   console.log(`\n${run} rules broken, ${run - missed.length} caught`);

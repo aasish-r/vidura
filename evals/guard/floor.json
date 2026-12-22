@@ -3,5 +3,12 @@
   "second": { "caught": 89, "must": 48, "mistakes": 0 },
   "third": { "caught": 76, "must": 44, "mistakes": 1 },
   "fourth": { "caught": 61, "must": 39, "mistakes": 0 },
-  "plain": { "caught": 0, "must": 0, "mistakes": 2 }
+  "plain": { "caught": 0, "must": 0, "mistakes": 2 },
+  "reader": {
+    "first": { "caught": 119, "must": 61, "mistakes": 0 },
+    "second": { "caught": 99, "must": 51, "mistakes": 0 },
+    "third": { "caught": 80, "must": 44, "mistakes": 0 },
+    "fourth": { "caught": 69, "must": 40, "mistakes": 0 },
+    "plain": { "caught": 0, "must": 0, "mistakes": 2 }
+  }
 }

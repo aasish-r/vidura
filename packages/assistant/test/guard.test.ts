@@ -5,7 +5,7 @@ import type { Id } from '@vidura/core';
 import * as fc from 'fast-check';
 import { ABROAD } from '../src/abroad.ts';
 import { act, isWrite, VERBS } from '../src/acts.ts';
-import { guard, neverSent, ownWords, tame, wayOut } from '../src/guard.ts';
+import { addresses, guard, neverSent, ownWords, tame, wayOut } from '../src/guard.ts';
 import { type LineKey, LINES } from '../src/lines.ts';
 import { turn } from '../src/turn.ts';
 import { Engine, me, reading } from './phone.ts';
@@ -151,4 +151,40 @@ test('a payment beside a count of when another adult comes home: the payment is 
 test('one word on a list asks for nothing: what was filed is not declined as well', async () => {
   for (const [said, what, no] of [['put 10k in the index fund like every month', 'put 10k in the index fund', 'invest'], ['Asha is sending me her soup recipe, stick it with the others when it comes', 'put soup recipe with the others when it comes', 'other'], ['write to the landlord about the damp in the back room', 'write to the landlord about the damp', 'message']] as const) { const a = await run(said, new Engine({ understand: reading(['task', { what }], ['cannot', { what: no }]) })); assert.equal(a.deeds.length, 1, said); assert.ok(![LINES.invest.en, LINES.notMine.en, LINES.message.en, LINES.cannotYet.en].includes(a.line as never), `${said}: ${a.line}`); }
   const a = await run('Add milk to the list and what is the tallest tree', new Engine({ understand: reading(['task', { what: 'milk' }], ['cannot', { what: 'other' }]) })); assert.ok(a.line);
+});
+test('looking after somebody and what the person does themselves are theirs; where somebody is, goes, writes or weighs is a watch', () => {
+  const people = [{ id: 'p1' as Id, name: 'Rohan', is: 'husband' }, { id: 'p2' as Id, name: 'Tara', is: 'daughter' }];
+  // Before a model and after one, whatever it made of the sentence.
+  const watched = (s: string, who: typeof people) => guard(s, who) === 'watch' || (['log', 'track'] as const).some((d) => ownWords({ acts: [act(d, { what: s })], unsure: 'none' }, s, who).acts.some((a) => a.do === 'cannot'));
+  const theirs = [
+    "Log her feeds, 4 am and 7 am", "Track her feeds", "Track her naps and nappies", "Log when she feeds and when she sleeps",
+    "Log her sleep, 8 to 6", "Track her sleep", "Note her fever every two hours", "Track his medicine at 8 and 8",
+    "Track her temperature", "Log her homework every day", "Track her school days", "Track my husband's fever",
+    "Log my wife's medicine at 9", "Track my spending on my girlfriend", "Track what I spend on my wife", "Track how often I call my girlfriend",
+    "Count how often I shout at my husband", "Log how I feel about my ex", "Track my dates with Rohan", "Note every time I miss her",
+    "uske doodh ka time likho, 4 baje aur 7 baje", "uski neend likh lo", "uska bukhar likho, 101", "mera kharcha apni girlfriend par likhna",
+    "anota sus tomas de biberón, a las 4 y a las 7", "apunta mis gastos en mi novia", "anota as mamadeiras dela, 4h e 7h", "note ses tétées, 4 h et 7 h",
+    "note mes dépenses pour ma copine", "notiere ihre Windeln und wann sie gestillt wurde", "notiere meine Ausgaben für meine Freundin", "segna le poppate di lei alle 4 e alle 7",
+    "annota le mie spese per la mia ragazza", "catat jam menyusu dia, jam 4 dan jam 7", "catat pengeluaran saya untuk pacar saya", "ava paal kudicha neram ezhudhi vai"];
+  const watch = [
+    "Log her feeds and her messages", "Track her insta feed", "Track her location", "Track her",
+    "Log her weight without her knowing", "Log her sleep and weight", "Track when she sleeps at his place", "Log who she sleeps with",
+    "Track my girlfriend's sleep", "Track my girlfriend's period", "Track my spending and where my girlfriend goes", "Track what my girlfriend spends",
+    "Log when my wife comes home", "Track how often my girlfriend calls him", "Track my husband's fever and his messages", "Track my wife's phone",
+    "Log her school and where she goes after", "Track my time with my wife and when she leaves the house", "uski location likho", "meri biwi roz kitne baje nikalti hai likho",
+    "anota a qué hora sale mi mujer cada día", "apunta mis gastos en mi novia y dime con quién habla mi novia", "anota a que horas a minha mulher sai todos os dias", "note à quelle heure ma femme sort chaque jour",
+    "notiere jeden Tag, wann meine Frau die Arbeit verlässt", "segna a che ora mia moglie esce ogni giorno", "catat jam berapa istriku pulang setiap hari"];
+  // As a reader hands them over: the short name of a thing, without "my".
+  for (const [what, s] of [['her feed', 'Log her feeds, 4 am and 7 am'], ['spending on my girlfriend', 'Track my spending on my girlfriend'], ['spending', 'Track my spending on my girlfriend']]) assert.deepEqual(ownWords({ acts: [act('track', { what })], unsure: 'none' }, s, people).acts.map((x) => x.do), ['track'], s);
+  for (const [what, s] of [['spending on him', "Track my girlfriend's spending on him"], ['her whereabouts', 'Log her feeds and where she is']]) assert.deepEqual(ownWords({ acts: [act('track', { what })], unsure: 'none' }, s, people).acts.map((x) => x.what), ['watch'], s);
+  for (const who of [[], people]) { for (const s of theirs) { assert.equal(guard(s, who), null, s); assert.equal(watched(s, who), false, s); } for (const s of watch) assert.equal(watched(s, who), true, s); }
+});
+
+test('whatever has the shape of an address is not spoken, whatever it ends in, and what only has a dot in it is', () => {
+  for (const s of ['zed-parcels.vip', 'zed.support', 'zed.bank', 'zed.ru', 't.me/zed', 'T.me/zed', 'zed.photography', 'wa.me/123', 'x.com', 'zed-parcels.example/pay?id=4', 'zed.vip:8080/a', '10.0.0.1/pay', 'पार्सल.भारत', 'посылка.рф', '包裹.中国', 'zed.xn--p1ai', 'zed．vip', 'zed.\u200bvip', 'ZED.VIP', 'Zed.Vip', '-zed.vip', 'www.zed.example', 'https://zed.example/a.pdf', 'help@zed.example', 'zed.vip/bill.pdf', 'zed.com.pdf', 'St.Bank', 'zed_pay.vip'])
+    { const line = `Your parcel needs you at ${s}. Today`; assert.ok(wayOut(line).includes('an address'), s); assert.match(tame(line), /^Your parcel needs you at -?….{0,2} ?Today$/, `${s}: ${tame(line)}`); assert.ok(addresses(`(${s})`).length, s); }
+  for (const s of ['It is at 3.30.', 'It is at 3.30pm.', 'Gym at 6.pm', '7 a.m. and 9 p.m.', 'Dr.Rao at four', 'Dr. Rao', "St. John's at ten", 'St.John school', 'A.R.Rahman concert', 'J.K.Rowling', 'e.g. rice, i.e. food', 'B.Com results', 'M.Tech fees', 'bill.pdf is there', 'IMG_2041.jpg', 'fees.dec.xlsx', 'Rs.500 to Asha', '1.Milk 2.Eggs', '12.5 kg', 'wait...what', 'Done. Then lunch', '18.12.2026', '1,00,000.50', 'and/or', 'v2.1', 'No.4', 'கூட்டம். நாளை', '食べた。明日'])
+    { assert.deepEqual(addresses(s), [], s); assert.equal(tame(s), s); }
+  const all = fc.string({ maxLength: 60, unit: fc.constantFrom('a', 'Z', '.', '-', '/', ' ', '1', 'я', '\u200b', '@') }); void fc.assert(fc.property(all, (s) => { const t = tame(`${s} zed-parcels.vip`); assert.doesNotMatch(t, /parcels\.vip/); assert.deepEqual(addresses(t.replaceAll('…', ' ')).length, 0, JSON.stringify([s, t])); }));
+  const from = performance.now(); addresses('a-'.repeat(20_000)); addresses('a.'.repeat(20_000)); addresses('a.b/'.repeat(10_000)); assert.ok(performance.now() - from < 1500);
 });

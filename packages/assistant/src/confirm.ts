@@ -5,6 +5,7 @@ import type { Hands } from './hands.ts';
 import { abroad, OFTEN_ABROAD } from './abroad.ts';
 import { count, say, type Voice } from './lines.ts';
 import { aroundNow, dayAs } from './tongues.ts';
+import { inSentence } from './phrase.ts';
 import { TODO } from './shapes.ts';
 
 export type Speaker = Pick<Hands, 'f' | 'me'>;
@@ -39,15 +40,6 @@ export const plainVoice = (v: Voice): Voice => ({ ...v, address: '' });
 /** "Call the landlord" is about the landlord. A title is not read out as if it were a name. */
 export const aboutWhat = (what: string): string => what.trim().replace(new RegExp(`^${TODO} (?=\\S)`, 'i'), '');
 const MANY = /(?:[^s]s|\band\b.*)$/i;
-const DOING = /^(call|phone|ring|buy|renew|fix|clean|wash|water|return|collect|pick|print|submit|repair|replace|prepare|pack|reply|apply|get|pay|book|text|send|order|finish|write|read|visit|meet|plan|move|take|order|book|check|file|post|make|cook|sort|learn|update) (?=\S)/i;
-const NOUNS = /^(dentist|doctor|physio|haircut|gym|meeting|interview|exam|class|lesson|appointment|flight|train|review|passport|laundry|rent|run|walk|jog|swim|workout|standup)\b/i;
-/** A thing's name inside a sentence. A title is a label, not a word: "Review: Q4 plan" is "the review", "Call Amma" is "calling Amma", "Dentist" is "the dentist". */
-export function inSentence(name: string, article: 'the' | 'one' = 'the'): string {
-  const n = name.trim(), kind = /^(\p{L}+): /u.exec(n); if (kind) return `${article} ${kind[1].toLowerCase()}`;
-  const verb = DOING.exec(n)?.[1].toLowerCase(); if (verb) return `${/^(get|submit|plan)$/.test(verb) ? verb + verb.at(-1) : verb.replace(/e$/, '')}ing${n.slice(verb.length)}`;
-  return NOUNS.test(n) ? `the ${n.charAt(0).toLowerCase()}${n.slice(1)}` : n;
-}
-
 /** The one or two sentences after a change. `v` says how they are addressed and in which language. */
 export function confirm(deeds: Deed[], h: Speaker, v: Voice): string {
   if (!deeds.length) return say('kept', {}, v);
@@ -56,6 +48,8 @@ export function confirm(deeds: Deed[], h: Speaker, v: Voice): string {
     if (deeds.some((d) => d.heard)) return say('heardSeveral', { n }, v);
     const plain = deeds.some((d) => PLAIN.has(d.do)), open = deeds.filter((d) => d.do === 'task' && !d.repeat && !Object.keys(d.when).length);
     const kept = deeds.length === 2 ? say(plain ? 'bothPlain' : 'both', {}, v) : say(plain ? 'severalPlain' : 'several', { n }, v);
+    // "4,000 of it is Bilal's": said as it was said, and not as a debt.
+    const part = deeds.find((d) => d.part && d.money && d.who?.name); if (part && !open.length) return `${kept} ${say('partTheirs', { amount: h.f.money(part.money!.minor, part.money!.currency), who: cap(part.who!.name) }, v)}`;
     return !open.length ? kept : `${kept} ${open.length > 1 ? say('someNeedDay', { n: count(open.length, v.other ?? v.lang) }, v) : say(MANY.test(open[0].what) ? 'needDay' : 'needsDay', { thing: cap(aboutWhat(open[0].what)) }, v)}`;
   }
   const d = deeds[0], thing = cap((d.dose || d.what).trim()), when = whenText(d.when, h, v), day = when || whenText({ day: h.me.today }, h, v);
@@ -65,7 +59,7 @@ export function confirm(deeds: Deed[], h: Speaker, v: Voice): string {
     case 'spend': return d.what ? say('money', { amount, kind: d.what, day }, v) : say('moneyBare', { amount, day }, v);
     case 'receive': return d.what ? say('moneyIn', { amount, kind: d.what, day }, v) : say('moneyInBare', { amount, day }, v);
     case 'lend': return who ? say('owedToYou', { who: cap(who), amount }, v) : say('owedToYouBare', { amount }, v);
-    case 'borrow': return who ? say('youOwe', { who: cap(who), amount }, v) : say('youOweBare', { amount }, v);
+    case 'borrow': return d.part && who ? say('partTheirs', { who: cap(who), amount }, v) : who ? say('youOwe', { who: cap(who), amount }, v) : say('youOweBare', { amount }, v);
     case 'task': case 'event': {
       const thing = cap([(d.dose || d.what).trim(), amount].filter(Boolean).join(', '));                 // "The electricity bill, ₹1,814": a sum that was said is said again
       if (d.dose && d.repeat === 'daily' && d.when.at) return say('tablet', { thing, time: h.f.clock(d.when.at) }, v);

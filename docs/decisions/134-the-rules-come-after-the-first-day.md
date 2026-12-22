@@ -1,0 +1,47 @@
+# 134: The rules for reading a sentence come after the first day
+
+**V4, 22 December 2026.** Ordered by the lead, because opening the app had become 40% slower within a day.
+
+**The choice.** The engine is two files. The first one shows: the records, the days, every page. The second one, `packages/engine/src/reading.ts`, holds every rule about a sentence: what may leave, what is not kept, what is refused, and what is made of it. The worker fetches it half a second after the first day stands there, or at once when somebody speaks, picks an answer or says what they want to be called.
+
+## Figures
+
+One machine, slowed four times, 300 records, the middle one of three to seven. The versions were opened in turn, there and back:
+
+| | Opening to the first day | First sentence, 3 to 5 seconds later | One said as the day appears |
+| --- | --- | --- | --- |
+| This morning, 1c1f146 | 1,408 ms | 440 to 490 ms | 470 ms |
+| `trial/next` 39b6e78 | 1,900 ms | 1,470 ms | 1,450 ms |
+| This | 1,162 ms | 400 to 460 ms | 1,850 ms |
+
+The worker loads 281 KB at once and 506 KB afterwards. This morning it was 666 KB, and 1,089 KB with only the tables made later.
+
+**What it costs:** a sentence said in the very moment the day appears waits for the rules, and that takes longer than it did this morning. Counted from the opening its answer still comes sooner than on `trial/next` 39b6e78 (3.0 s for 3.4 s), and later than this morning (1.9 s).
+
+Two things made the difference. The bigger file by itself cost about 180 ms. The rest was one call: the first day asked the rules which of its example sentences this device reads by itself, and that filled every table before anything was drawn. The answer is the same for everybody and on every day, so it is a list now (`EXAMPLES.here`), and a test asks the rules for each of them.
+
+## The practice
+
+To load the rules is not enough. A browser reads a long expression only when it first runs, and all of them together took two seconds on a slow phone, in the first sentence of the day. It does so once for plain letters and once more for words with any other sign in them, such as ₹. So in the quiet after the first day four sentences are read that nobody said (`packages/assistant/src/practice.ts`), in some 240 small pieces with room for everything else between them. Their hands hold nothing: nothing is looked up, written down, sent or shown, and a test says so.
+
+## Nothing gets past the rules because they are not there yet
+
+- **There is one way to them,** `read` in `host.ts`. A sentence, a choice and an answer all go through it, and it gives them to nobody before the file is there. So a sentence said early waits. Nothing of it is written down, sent, sealed or answered meanwhile.
+- **If the file does not come,** the engine refuses by name (`NotRead`). The page puts the words back into the bar and says: "I could not read that yet. Your words are in the bar again." They do not go off by themselves later. The next try asks for the file again.
+- **It is among the app's own files,** so it is there with no connection too.
+- `test/halves.test.ts` follows every import from the worker and is red when a rule comes along with the first file. `e2e/early.spec.ts` shows both cases in two browsers.
+
+## Two traps on the way
+
+- **What waits must be looked at before an early sentence.** The look for older sentences also runs when the rules arrive. Behind an early sentence it would find that one too and read it twice.
+- **A thread's own file must have one address.** The example life was started as `example.js?at=…`. A file fetched later shares code with it by its plain address, so the browser ran it a second time: two engines in one thread, one with the answer and one without. The moment travels as the thread's name now.
+
+## Weighed
+
+- **Only making the tables later** (`build/opening`): needed, and joined here. Alone it gained little, because the first day filled them itself.
+- **A thread of its own for the rules:** the records would have to cross to it for every sentence, and the lock on them would have two holders.
+- **The words written down at once, and read later:** then a card number would stand in the records until the rules come. No.
+
+## What would change our mind
+
+A phone on which fetching the second file holds up somebody's first sentence by more than it saves at the opening.

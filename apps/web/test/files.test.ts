@@ -13,6 +13,10 @@ const BUILD: Bundle = { 'index.html': { source: '<p>' }, 'privacy.html': { sourc
 test('a browser keeps the app, by the names its site answers to, and neither the example life nor our own pages', () => {
   assert.deepEqual(kept(BUILD).names, ['./app.webmanifest', './apple-touch-icon.png', './assets/index-a1.js', './assets/pdf-thread-c3.js', './assets/worker-b2.js', './icon.svg', './privacy']);
 });
+test('what only the example life or our own pages fetch is not kept, and what they share with the app is', () => {
+  const names = kept({ ...BUILD, 'assets/index-a1.js': { isEntry: true, code: 'new Worker("worker-b2.js")' }, 'assets/worker-b2.js': { source: 'import("./reading-h8.js"); import "./both-j1.js"' }, 'assets/example-d4.js': { source: 'import("./reading-i9.js"); import "./both-j1.js"' }, 'assets/reading-h8.js': {}, 'assets/reading-i9.js': { source: 'import "./more-k2.js"' }, 'assets/more-k2.js': {}, 'assets/both-j1.js': {} }).names;
+  for (const f of ['reading-h8', 'both-j1', 'worker-b2', 'pdf-thread-c3']) assert.ok(names.includes(`./assets/${f}.js`), f); for (const f of ['reading-i9', 'more-k2', 'example-d4']) assert.ok(!names.includes(`./assets/${f}.js`), f);
+});
 test('any file that keeps its name when it changes makes a new version, and what is ours alone does not', () => {
   const was = kept(BUILD).version, with1 = (f: string) => kept({ ...BUILD, [f]: { source: 'another' } }).version;
   for (const f of ['index.html', 'privacy.html', 'icon.svg', 'apple-touch-icon.png', 'app.webmanifest']) assert.notEqual(with1(f), was, f);

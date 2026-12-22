@@ -3,5 +3,5 @@ import { serve } from '@vidura/engine/wire';
 import { demoLife, newLife } from './life.ts';
 
 const page = serve(self as never);
-const at = new URLSearchParams(self.location.search).get('at');
+const at = self.name.replace(/^at /, '');                          // the thread's name says at which moment: see start.ts
 if (at === 'new') page.attach(newLife()); else void demoLife(at || undefined).then((life) => page.attach(life));

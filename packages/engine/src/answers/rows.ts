@@ -1,6 +1,5 @@
 // How a record looks as a row, wherever it is listed.
 import { addDays, dayNo, doseName, type Happening, instant, isDose, isMoney, isThing, type Rec, type Rule, sideOf, span, type Store, type Thing, wall, wallAt, goesBy } from '@vidura/core';
-import { readsAlone } from '@vidura/assistant';
 import type { Go, Row, Strip } from '../api.ts';
 import { weekday } from '../format.ts';
 import { EXAMPLES, L } from '../lines.ts';
@@ -14,7 +13,7 @@ export function outsider(c: Ctx, r: Rec | undefined): { who: string } | undefine
   const by = r.by === c.w.me ? undefined : c.s.find(r.by), who = by?.role === 'person' ? by.name : ''; return who || r.via === 'sent' || (r.via === 'read' && !(isThing(r) && r.role === 'known')) ? { who } : undefined;
 }
 
-export { inSentence } from '@vidura/assistant';
+export { inSentence } from '@vidura/assistant/phrase';
 export const nameOf = (s: Store, h: Happening): string => h.text ?? s.find(h.thing)?.name ?? '';
 
 export function goTo(c: Ctx, r: Rec | undefined): Go | undefined {
@@ -117,8 +116,8 @@ export function strip(c: Ctx, day: string): Strip {
   const free = bar.reduce((a, x) => a + (x ? 0 : 1), 0);
   return { parts, spoken: `${c.f.minutes(Math.round(free / 30) * 30)} free` };
 }
-/** Vidura suggests only what it can read. Without a yes to a model that is what this device reads by itself. */
+/** Vidura suggests only what it can read. Without a yes to a model that is what this device reads by itself: a list, because to ask the rules would mean to load them before the first day. */
 export function suggest(c: Ctx, all: string[], alone: string[] = []): string[] {
   const name = c.s.find(c.w.me)?.name ?? '', named = all.filter((x) => name || x !== EXAMPLES.you[1]); if (c.model === 'yes') return named;
-  return [...new Set([...named.filter((x) => readsAlone(x, { name, address: c.address, today: c.today })), ...alone])];
+  return [...new Set([...named.filter((x) => EXAMPLES.here.includes(x)), ...alone])];
 }

@@ -119,6 +119,16 @@ test('a question back: the option that is tapped is filed, and a figure alone co
 });
 
 // ---- what must not happen
+test('said piece by piece it is the same number: nothing of the request leaves, nothing of it is on the disk or on the page, and the lock gets it in one piece', async () => {
+  for (const [said, words, value] of [
+    ['my pan is A B C, P for Paris, E, double one, two three, capital F', /A B C|Paris|double one|two three/i, 'ABCPE1123F'], ['मेरा पैन ए बी सी पी ई एक दो तीन चार एफ है', /ए बी|एक दो|एफ/, 'ABCPE1234F'], ['నా పాన్ ఏ బి సి పి ఇ ఒకటి రెండు మూడు నాలుగు ఎఫ్', /ఏ బి|ఒకటి|ఎఫ్/, 'ABCPE1234F'], ['en pan a b c p e onnu rendu moonu naalu f', /a b c|onnu|naalu/i, 'ABCPE1234F'],
+    ['card four one double one, triple one one, one one one one, one one one one', /four one|double one|triple/i, ''], ['ای میل کا پاس ورڈ Akhrot#19Chinar ہے', /Akhrot|Chinar/, ''],
+  ] as [string, RegExp, string][]) {
+    const sent: string[] = [], locked: string[][] = [], sql = nodeSql(), e = demoEngine({ sql, relay: async (_, i) => { sent.push(JSON.stringify(i)); return { ok: false, why: 'offline' }; }, seal: async (k, v) => { locked.push([k, v]); } }), t = await e.say(said);
+    const all = () => JSON.stringify([life(e.store), sql.all('SELECT * FROM log'), sql.all('SELECT * FROM kept'), sql.all('SELECT * FROM words')]); assert.equal(sent.length, 0, said); assert.doesNotMatch(all(), words, said); assert.doesNotMatch(JSON.stringify(t), words, said); assert.match(all(), /•••/, said);
+    if (value) { assert.equal(t.question?.options[0].key, 'seal', said); assert.ok((await e.run({ do: 'choose', turn: t.id, key: 'seal' })).ok, said); assert.deepEqual(locked, [['pan', value]], said); assert.doesNotMatch(all(), words, said); assert.ok(!all().includes(value), said); }
+  }
+});
 test('a sealed number: not sent, not stored, not shown; sealed only when asked', async () => {
   const pan = 'ABCPE1234F', sent: string[] = [], locked: string[][] = [], sql = nodeSql(), e = demoEngine({ sql, relay: async (_, i) => { sent.push(JSON.stringify(i)); return { ok: false, why: 'offline' }; }, seal: async (k, v) => { locked.push([k, v]); } }), t = await e.say(`My PAN is ${pan}`);
   assert.equal(t.state, 'stopped'); assert.deepEqual(t.question!.options.map((x) => x.key), ['seal', 'forget']); assert.deepEqual(sent, []); assert.doesNotMatch(JSON.stringify(t), new RegExp(pan)); assert.ok(!Buffer.from(sql.db.serialize()).includes(pan)); assert.deepEqual(locked, []);

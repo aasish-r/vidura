@@ -14,10 +14,11 @@ test('the server checks only the newest change, and names who came and who went'
   const one = await S.nextRing(null, g.op); assert.deepEqual([one.in.length, one.out], [1, []])
   const p = R.memberEntry(g.state.ring, paper, 'paper'), change = await R.add(g.state, phone, g.me, g.key, p), two = await S.nextRing(one.ring, change)
   assert.deepEqual(two.in.map((m) => m.id), [p.id]); assert.deepEqual(two.ring, R.apply(g.state, change), 'server and device end with the same ring')
-  const out = await R.remove(two.ring, paper, p.id, g.key, [g.me]), three = await S.nextRing(two.ring, out.op)
+  await assert.rejects(async () => S.nextRing(two.ring, (await R.remove(two.ring, paper, p.id, g.key, [g.me])).op), /not confirmed/)
+  const sure = (await S.nextRing(two.ring, R.confirm(two.ring, phone, g.me, [p.id]))).ring, out = await R.remove(sure, paper, p.id, g.key, [g.me]), three = await S.nextRing(sure, out.op)
   assert.deepEqual([three.in, three.out, three.ring.epoch], [[], [g.me], 2])
   await assert.rejects(S.nextRing(three.ring, out.op), /does not follow/)
-  await assert.rejects(S.nextRing(two.ring, { body: out.op.body, sig: sign(await holder(), opMsg(out.op.body)) }), /bad signature/)
+  await assert.rejects(S.nextRing(sure, { body: out.op.body, sig: sign(await holder(), opMsg(out.op.body)) }), /bad signature/)
   await assert.rejects(S.nextRing(two.ring, { body: rand(40), sig: rand(64) }), S.RingError)
 })
 test('a vault refuses anything about other people', async () => {

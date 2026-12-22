@@ -6,7 +6,7 @@ import { encode } from '@vidura/sync/cbor';
 import { BY_DEVICE, type Call, type In, LIMITS, LIVE, OPEN, type Out, READS, type Ringed, TIMES, isCall } from '@vidura/sync/protocol';
 import { log, makeTicket, today, where } from '@vidura/server';
 import { Refused, Status, answer, body, parse, told } from './answer.ts';
-import { type Allowance, type Spent, boxSum, goodEndpoint, isRepeat, over, ringsFit, roomFor, spendOf, takeFold, takePush, takeRings } from '@vidura/sync/server';
+import { type Allowance, type Spent, boxSum, goodEndpoint, isRepeat, over, ringsFit, roomFor, spendOf, takeFold, takePush, takeRings, type Note, isLeft, mayLeave } from '@vidura/sync/server';
 import { type Env, doorOf, hosts, idKey } from './env.ts';
 import { Files } from './files.ts';
 import { PART, REMIND, RING, STEPS } from './tables.ts';
@@ -128,14 +128,15 @@ export class Vault extends DurableObject<Env> {
       .map((c) => ({ body: new Uint8Array(c.body), sig: new Uint8Array(c.sig) })) }),
     ringAdd: (m, who) => this.ringAdd(m, who),
     linkOpen: async ({ name }) => { if (!hasSpare(this.ring(0)!)) throw new Refused('lone'); this.spend('links', 1); await doorOf(this.env).open(name); return {}; },
-    paperPut: async ({ id, name, note }) => {
-      const door = doorOf(this.env), members = this.ring(0)!.members, mine = this.papers().some((p) => equal(p.name, name));
+    paperPut: async ({ id, name, note }, who) => {
+      const door = doorOf(this.env), me = who.member.id, was = this.papers(), mine = was.some((p) => equal(p.name, name));
+      if (!mayLeave(this.ring(0)!, was, { id, name, who: me })) throw new Refused('taken');
       // The row is written before the note is left. Stopped between the two, there is a row without a note, which harms nothing.
-      this.spend('writes', 1); this.sql.exec('INSERT OR IGNORE INTO paper VALUES(?, ?)', id, buf(name));
+      this.spend('writes', 1); this.sql.exec('INSERT OR IGNORE INTO paper VALUES(?, ?, ?)', id, buf(name), me);
       if (!await door.keep(name, note, mine)) { if (this.made && !mine) this.sql.exec('DELETE FROM paper WHERE id = ? AND name = ?', id, buf(name)); throw new Refused('taken'); }
       if (!this.made) { await door.drop([name]); throw new Status(401); }                 // everything was forgotten while the note was on its way
-      await this.tidy((p) => !equal(p.name, name) && (p.id === id || !members.has(p.id)));
-      this.sql.exec('INSERT OR REPLACE INTO paper VALUES(?, ?)', id, buf(name));
+      const now = this.ring(0)!; await this.tidy((p) => !equal(p.name, name) && isLeft(now, p, me));       // the ring as it is by now
+      this.sql.exec('INSERT OR REPLACE INTO paper VALUES(?, ?, ?)', id, buf(name), me);
       return {};
     },
     filePut: async (m) => {
@@ -202,9 +203,9 @@ export class Vault extends DurableObject<Env> {
     const now = this.ring(0)!.epoch;
     if (epoch !== now) throw epoch < now ? new Refused('old-key', { epoch: now }) : new Refused('bad');
   }
-  private papers(): { id: string; name: Bytes }[] { return this.rows<{ id: string; name: ArrayBuffer }>('SELECT id, name FROM paper').map((r) => ({ id: r.id, name: new Uint8Array(r.name) })); }
+  private papers(): Note[] { return this.rows<{ id: string; name: ArrayBuffer; who: string | null }>('SELECT id, name, who FROM paper').map((r) => ({ ...r, name: new Uint8Array(r.name) })); }
   /** Take notes back from the door. The rows go last: stopped before that, the next one who tidies does it again. */
-  private async tidy(which: (p: { id: string; name: Bytes }) => boolean): Promise<void> {
+  private async tidy(which: (p: Note) => boolean): Promise<void> {
     const old = this.papers().filter(which); if (!old.length) return;
     await doorOf(this.env).drop(old.map((p) => p.name));
     if (this.made) for (const p of old) this.sql.exec('DELETE FROM paper WHERE id = ? AND name = ?', p.id, buf(p.name));
@@ -262,7 +263,7 @@ export class Vault extends DurableObject<Env> {
     const news = encode({ head: this.head(), ring: took.vault.n });
     for (const [ws, member] of this.lines()) if (member !== who.member.id && !took.went.includes(member)) ws.send(news);
     // A key on paper that was taken out finds nothing any more. If the door does not answer now, the next paperPut does this.
-    if (took.went.length) try { await this.tidy((p) => took.went.includes(p.id)); } catch { log({ event: 'later', route: 'ringAdd', code: 0, ms: 0, version: 1 }); }
+    if (took.went.length) try { await this.tidy((p) => took.went.includes(p.id) || (took.went.includes(p.who ?? '') && !took.vault.members.has(p.id))); } catch { log({ event: 'later', route: 'ringAdd', code: 0, ms: 0, version: 1 }); }
     return {};
   }
 

@@ -9,14 +9,15 @@ const EMPTY: Record<string, Set<string>> = Object.fromEntries(Object.entries({
   en: `dont don't doesnt doesn't wont won't cant can't shouldnt shouldn't leave wait another-day today's lets let's i im id ive me my we us our you your he him his she her they them their it its this that these those thing things one ones some any all both each other another more less
     can could should shud shall may might would will do does did is are was be been being have has had take taking taken took give giving gave given get getting pop swallow try trying need want use put let say yes no not nah or and but so if then than when while because as of to for from in on at with without up by about the a an
     fine alright safe allowed enough too much many few little bit bad good wrong better worth it's im just only also still again even maybe really very how what which there here
+    first second last former latter either neither yep yeah nope
     once twice thrice time times together same go now today tonight tomorrow morning evening night day later early late already before after bed bedtime meal food eating
     zero two three four five six seven eight nine ten eleven twelve half halves quarter third double single couple dozen pair extra second full whole
     white blue pink red yellow green orange brown purple black round small big large tiny long strong stronger
     baby babies kid kids child children son daughter mother mom mum mummy amma ammi father dad papa daddy husband wife brother sister grandma grandpa nani dadi nana dada wala friend parents someone everyone old year years month months ka`,
-  hi: `main mai mein me mujhe mujhko hum hame hume tum aap aapko woh wo voh vo usko use unko unhe isko ise inko inhe yeh ye yah in un is us ko ka ki ke se par pe tak aur ya to toh hi bhi na
+  hi: `main mai mein me mujhe mujhko hum hame hume tum aap aapko woh wo voh vo usko use unko unhe isko ise inko inhe yeh ye yah in un is us ko ka ki ke se par pe tak aur ya to toh hi bhi na nahi nahin
     kya kaise kitna kitni kitne kab kaun sa si sahi theek thik accha acha safe hai hain ho hoga hogi tha thi raha rahi rahe chahiye sakta sakti sakte hu hun hoon
     le lu lun loon lena leni lene lo lelu leloon liya li kha khau khaun khalu khana khani kha pi piu du dun doon de dena deni dene dedu dedun khila khilau pila pilau kar karu karun karna
-    rehne rahne chhod chhodu chhodun jane jaane doon
+    rehne rahne chhod chhodu chhodun jane jaane doon haan han haa naa bol bolu bolun bolo bata batau bataun bolna batana pehla pehli doosra doosri dusra dusri pehla-wala
     ek do teen char chaar paanch panch chhe chhah saat aath nau das aadha aadhi aadhe dono double dugna zyada jyada kam bas thoda thodi itna itni itne sab poora poori pura puri baar saath sath dafa phir se ek
     tin sat ath ap mam han men saf dede abhi aaj kal raat subah shaam dopahar roz baad pehle khane sone wala wali wale waala waali safed neeli nili laal lal peeli chhoti choti badi bari gol
     baby bachcha bachche bacche bachchi beta beti bete amma ammi papa mummy maa bhai behen didi pati patni nani dadi`,
@@ -60,6 +61,23 @@ const EMPTY: Record<string, Set<string>> = Object.fromEntries(Object.entries({
     olur mu sorun iyi kötü güvenli daha çok fazla az başka bir almak alabilir alsam alayım alıyorum içebilir içsem içeyim vermek verebilir versem vereyim yarım yarısı yarısını
     iki üç dört beş altı yedi sekiz dokuz on tane tanesini çift her ikisi defa kere kez aynı anda birlikte şimdi bugün yarın gece akşam sabah önce sonra uyumadan yemekten
     bebek bebeğe çocuk çocuğa oğlum kızım annem anneme babam babama eşim eşime hepsi hepsini`,
+  // The languages of India beside Hindi, as they are typed in Latin letters and in their own. Short on purpose: when one of these questions is not caught here, the model says that nothing was named.
+  ta: `idha idhu adha adhu ithu athu itha atha indha andha rendu renduma onnu naan enakku pannalama pannalaama panalama pannattuma vendama vendaama venam venum illa illaya edhu enna seiyalama sollalama sollattuma kudukkalama
+    பண்ணலாமா வேண்டாமா வேணாமா செய்யலாமா சொல்லலாமா இதா அதா இது அது இதை அதை எது என்ன நான் அல்லது இல்லை இல்ல இல்லையா முதல் இரண்டாவது ஒன்று மற்றது`,
+  te: `idi adi idhi adhi nenu cheyyala cheyala cheyyana cheyyali vadda voddha vaddha leka leda kavala teesukona teeskona cheppana ivvana first second okati rendu rendo
+    ఇది అది ఇదా అదా నేను చేయాలా చేయనా వద్దా లేక లేదా చెప్పనా తీసుకోనా ఏది మొదటిది రెండోది`,
+  kn: `idu adu idha adha naanu madla maadla madali maadali beda beda-na athava illa helala hella togolla ondu eradu
+    ಇದು ಅದು ಇದಾ ಅದಾ ನಾನು ಮಾಡಲಾ ಮಾಡಲೇ ಬೇಡವಾ ಬೇಡವೇ ಅಥವಾ ಹೇಳಲಾ ತಗೊಳ್ಳಲಾ ಯಾವುದು ಮೊದಲನೆಯದು ಎರಡನೆಯದು`,
+  ml: `ithu athu itho atho njan cheyyano cheyyatte venda vendayo venamo parayano parayatte edukkano onnu randu
+    ഇത് അത് ഇതോ അതോ ഞാൻ ചെയ്യണോ ചെയ്യട്ടെ വേണ്ടയോ വേണോ പറയണോ എടുക്കണോ ഏത് ആദ്യത്തേത് രണ്ടാമത്തേത്`,
+  bn: `eta ota ei oi ami nebo nibo korbo na naki kobo debo dibo bolbo ki hya ha konta prothom ditiyo
+    এটা ওটা এই ওই আমি নেব নেবো করব করবো না নাকি দেব দেবো বলব বলবো কি হ্যাঁ কোনটা প্রথমটা দ্বিতীয়টা`,
+  mr: `he te ha hi to ti mi karu gheu deu sangu ka ki kay hoy nako nahi pahila dusra pahili dusri
+    हे ते हा ही तो ती मी करू घेऊ देऊ सांगू का की काय हो नको नाही पहिला दुसरा पहिली दुसरी`,
+  gu: `aa te hu karu lau apu kahu ke nahi na ha kayu pahelu biju
+    આ તે હું કરું લઉં આપું કહું કે નહીં ના હા કયું પહેલું બીજું`,
+  pa: `eh oh main karan karaan lawan lavan devan kahan ja jaan na nahi haan pehla dooja
+    ਇਹ ਉਹ ਮੈਂ ਕਰਾਂ ਲਵਾਂ ਦੇਵਾਂ ਕਹਾਂ ਜਾਂ ਨਾ ਨਹੀਂ ਹਾਂ ਕਿਹੜਾ ਪਹਿਲਾ ਦੂਜਾ`,
 }).map(([k, v]) => [k, words(`${ALWAYS} ${v}`)]));
 
 /** A small number, a half or a stand-in for a person names nothing. 5,000 is money, and money is a thing. */
@@ -83,3 +101,9 @@ const ASKS = /[?？]\s*$|^\s*(?:should|shud|shall|can|could|may|is|are|do|would|
 export const asksOfNothing = (said: string): boolean => ASKS.test(latin(said)) && WORD.test(said) && !MONEY.test(said) && counts(said) && empty(said) && split(said).length > 1;
 /** Does it speak of an amount? Then the question is "Of what?", and otherwise "What is it about?" */
 export const counts = (said: string): boolean => split(said).some((x) => /\d|[½¼¾⅓⅔]/.test(x) && !/^[PN]\d/.test(x)) || /(?<!\p{L})(one|two|three|four|five|half|halves|double|twice|both|more|another|these|those|them|some|many|ek|do(?= (?:le|de|kha|aur|hi|ek|saath|sath|khila)\b)|teen|tin|chaar|aadh[aei]|dono|aur|inko|dos|tres|media|medio|mitad|dois|duas|três|meia|metade|deux|trois|demi|moitié|zwei|drei|halbe?n?|hälfte|due|tre|mezz[oa]|metà|prender\w+|twee|drie|halve|dua|tiga|setengah|mbili|tatu|nusu|dalawa\w*|tatlo\w*|kalahati\w*|iki|üç|yarı\p{L}*)(?!\p{L})/iu.test(latin(said));
+
+/** Two of them, and neither has a name: "the first one or the other one", "eta nebo na ota". */
+const PAIR = /(?<!\p{L})(?:first|second|other|former|latter|which|both|dono|pehl[aei]|doosr[aei]|dusr[aei])(?!\p{L})|(?<!\p{L})(?:this|yeh|ye|eta|ithu|idhu|idi|idu|eh)(?!\p{L}).+(?<!\p{L})(?:that|woh|wo|ota|athu|adhu|adi|adu|oh)(?!\p{L})|এটা.*ওটা|இது.*அது|ఇది.*అది|ಇದು.*ಅದು|ഇത.*അത/iu;
+const YES = /(?<!\p{L})(?:say yes|yes|haan|haa|decir que sí|dizer sim|dire oui|ja sagen|dire di sì)(?!\p{L})/iu;
+/** Which short question is asked back when nothing was named. */
+export const askBack = (said: string): 'whichTwo' | 'yesToWhat' | 'ofWhat' | 'doWhat' => (PAIR.test(said) ? 'whichTwo' : YES.test(said) && !/(?<!\p{L})(?:no|nahi|na)(?!\p{L})/iu.test(said) ? 'yesToWhat' : counts(said) ? 'ofWhat' : 'doWhat');

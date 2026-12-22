@@ -26,7 +26,7 @@ const BREAKS = [
   ['what does not fit comes with one way only', 'packages/engine/src/answers/week.ts', 'ways.length === 1 ? [...ways, leave] : ways', 'ways', 'views', 'what does not fit into the week comes with two ways'],
   ['what was left for now is taken up in the same week', 'packages/engine/src/commands.ts', "needs: { ...q.needs, notBefore: wall(later, '00:00') }", 'needs: { ...q.needs, minutes: 1 } as never', 'views', 'what does not fit into the week comes with two ways'],
   ['older words go with a later yes', 'packages/engine/src/turns.ts', 'filter((x) => waits(x) && !isHeld(x))) { const h = get(id); if (!h || !waits(h) || isHeld(h)) continue;', 'filter((x) => waits(x))) { const h = get(id); if (!h || !waits(h)) continue;', 'yes', 'with no way to a model'],
-  ['what waited for the yes is not read', 'packages/engine/src/host.ts', 'turns.answered(cmd.on); readWaiting(); }', 'turns.answered(cmd.on); }', 'yes', 'is read at once after it'],
+  ['what waited for the yes is not read', 'packages/engine/src/host.ts', 'readWaiting(); } return done; }', '} return done; }', 'yes', 'is read at once after it'],
   ['a missing way is called a question', 'packages/engine/src/host.ts', "...(m === 'alone' ? {} : { model: m })", "model: m === 'alone' ? 'ask' as const : m", 'yes', 'with no way to a model'],
   ['what was read alone is called a guess', 'packages/assistant/src/turn.ts', "(got.why === 'unasked' || got.why === 'no' || got.why === 'alone')", 'false', 'yes', 'what the device can read alone'],
   ['a new person is not asked how to be addressed', 'packages/engine/src/host.ts', "'say' as const : 'hello' as const", "'say' as const : undefined", 'yes', 'the first minute'],
@@ -34,7 +34,7 @@ const BREAKS = [
   ['a yes that was taken back does not count', 'packages/engine/src/reply.ts', 'open && after === 1 && all.length === 1', 'open && after <= 3 && all.length === 3', 'yes', 'a no ends what waited before it'],
   ['a no that came from another device does not count', 'packages/engine/src/reply.ts', 'after === 1 && all.length === 1', 'after === 1', 'yes', 'a sentence said on one device after a no on another'],
   ['words said before a yes slip through in some order', 'packages/engine/src/reply.ts', 'return !after ||', 'return true || !after ||', 'yes', 'whatever the order'],
-  ['a sentence is taken for a name', 'packages/engine/src/answers/first.ts', "return name && name.length <= 30 && !", "return name && name.length <= 30 || !", 'first', 'the answer may be typed'],
+  ['a sentence is taken for a name', 'packages/engine/src/greet.ts', "return name && name.length <= 30 && !", "return name && name.length <= 30 || !", 'first', 'the answer may be typed'],
   ['the ways are in one order everywhere', 'packages/engine/src/answers/first.ts', 'SOUTH_ASIA.has(c.country) ? [...titles, name]', 'true ? [...titles, name]', 'first', 'Hello greets'],
   ['Hello does not say who it is for', 'packages/engine/src/lines.ts', ', and I am for adults, 18 and over', '', 'first', 'Hello greets'],
   ['an example needs a model', 'packages/engine/src/lines.ts', "'Count my headaches', 'What can you do?'],", "'Where did my money go this month?', 'What can you do?'],", 'first', 'every example works'],
@@ -52,10 +52,16 @@ const BREAKS = [
   ['a sum that was half said is filed', 'packages/assistant/src/shares.ts', "(open(a) ? { ...a, amount: '' } : a)", '(open(a) ? { ...a } : a)', '../assistant/shares', 'a bare number that carries on'],
   ['a page is read as a request', 'packages/assistant/src/door.ts', 'text.length <= LONGEST', 'text.length > 0', '../assistant/long', 'a page is kept'],
   ['a title of an invitation has no end', 'packages/engine/src/inbox.ts', 's.length > 200', 's.length < 0', 'phone', 'somebody else wrote'],
-  ['a title is read aloud on the first day', 'packages/assistant/src/confirm.ts', "if (kind) return `", "if (!kind) return `", 'first', 'the first answer says what will happen now with each thing'],
+  ['a title is read aloud on the first day', 'packages/assistant/src/phrase.ts', "if (kind) return `", "if (!kind) return `", 'first', 'the first answer says what will happen now with each thing'],
   ['a title is read aloud', 'packages/assistant/src/costs.ts', 'if (label && !doing) return', 'if (label && doing) return', '../assistant/turn', 'a choice with no connection still shows both futures'],
   ['a kept sentence goes on asking for a yes it has', 'packages/engine/src/turns.ts', "line = r.state === 'kept' ? without(", "line = r.state === 'reading' ? without(", 'yes', 'a kept sentence says why'],
   ['a sentence too old to be read is still promised', 'packages/engine/src/reply.ts', 'h.when.day < addDays(today, -WAITS_DAYS)', 'h.when.day < addDays(today, -9999)', 'yes', 'a kept sentence says why'],
+  ['a sentence said early slips past a rule that is not made yet', 'packages/assistant/src/later.ts', 'test: (s) => get().test(s)', 'test: (s) => !waiting.length && get().test(s)', 'early', 'the very first sentence'],
+  // The rules come after the first day
+  ['a sentence said early is written down before the rules are there', 'packages/engine/src/host.ts', 'const p = read().then(({ turns })', "change(() => life.store.commit(me, [{ id, act: 'said', by: me, via: 'said', text, state: 'done', effects: [], when: { day: ctx().today } }])); const p = read().then(({ turns })", 'halves', 'waits for them'],
+  ['rules that did not come are never asked for again', 'packages/engine/src/host.ts', 'rules = undefined; throw new NotRead', 'throw new NotRead', 'halves', 'the next try works'],
+  ['the rules do not wait for the first day', 'packages/engine/src/host.ts', 'if (o.shown) void o.shown.then(fetch); else fetch();', 'fetch();', 'halves', 'fetched after the first day'],
+  ['a sentence said early is read a second time at once', 'packages/engine/src/host.ts', 'if (!over) busy(reads.again().catch(() => {})); return {', 'setTimeout(() => { void reads?.again(); }, 1); return {', 'halves', 'what waited from before'],
   // Which fund gives way
   ['one goal of their own does not give way', 'packages/core/src/futures.ts', '{ one: own[0] }', '{}', 'gives', 'one goal of their own'],
   ['of several one is taken without a word', 'packages/core/src/futures.ts', 'return own.length > 1 ? { among:', 'return own.length > 9 ? { among:', 'gives', 'of several the choice asks once'],
@@ -101,7 +107,7 @@ const BREAKS = [
   ['a medicine in another script is a task: it rings once', 'packages/assistant/src/medicine.ts', '((theirs || beside ||', '((beside ||', 'medicine', 'a medicine said in any script'],
   ['the English beside a word is not looked at: a medicine rings once', 'packages/assistant/src/medicine.ts', '((theirs || beside ||', '((theirs ||', '../assistant/remedy', 'where the word is not on any list'],
   ['a word nobody can place rings once and nobody asks', 'packages/assistant/src/medicine.ts', 'if (notLatin(x.what) && !gloss && x.time', 'if (false && !gloss && x.time', '../assistant/remedy', 'another script, a word nobody can place'],
-  ['a loan word in Tamil letters is unknown', 'packages/assistant/src/remedy.ts', 'TAMIL.test(w) ? LOAN_TA.get(hard(b)) :', '', '../assistant/remedy', 'a medicine is one in every language'],
+  ['a loan word in Tamil letters is unknown', 'packages/assistant/src/remedy.ts', 'const all = (tamil ? LOAN_TA : LOAN)()', 'const all = LOAN()', '../assistant/remedy', 'a medicine is one in every language'],
   ['a dose not taken is taken, in Telugu', 'packages/assistant/src/remedy.ts', '(NOT_AT_END.test(w) ||', '(', 'medicine', 'taken and not taken, in letters of India'],
   ['a reading marks a dose', 'packages/engine/src/deeds.ts', '&& !!c.s.find(h.thing) && !isDose(c.s, h))', '&& !!c.s.find(h.thing))', 'medicine', 'a reading, a test or an illness'],
   ['a loose search marks a dose', 'packages/assistant/src/turn.ts', 'near.filter((n) => !meds.some((m) => m.id === n.id))', 'near', 'medicine', 'a reading, a test or an illness'],
@@ -118,8 +124,15 @@ const BREAKS = [
   ['a dose said twice is two', 'packages/engine/src/deeds.ts', 'facts(t.rule!) === facts(rule) &&', 'false &&', 'medicine', 'said twice'],
   ['a new name leaves the old one on the dose', 'packages/engine/src/commands.ts', 'next.name !== t.name ? renamed(c, next, t) : [next]', 'false ? [] : [next]', 'medicine', 'a medicine renamed'],
   ['a forgotten medicine goes on ringing: a dose of nothing', 'packages/engine/src/commands.ts', '[...hours, ...[id, ...hours]', '[...[id]', 'medicine', 'a medicine renamed'],
-  ['a dose without an hour', 'packages/assistant/src/turn.ts', 'when: { ...when, at: t } });', 'when });', 'medicine', 'always gets an hour'],
-  ['a second dose beside the one of that day', 'packages/engine/src/deeds.ts', 'const due = x.repeat ? undefined :', 'const due = true ? undefined :', 'medicine', 'always gets an hour'],
+  ['an hour is added to a dose', 'packages/assistant/src/turn.ts', "      if (!when.at) { if (p.question) p.deeds.push(", "      if (!when.at) when.at = '08:00'; if (!when.at) { if (p.question) p.deeds.push(", 'dose-question', 'no hour is added to a medicine'],
+  ['an hour that only the reader wrote is kept for a dose', 'packages/assistant/src/turn.ts', "if (when.at && !hourSaid(when.at, said) && !soonSaid(", "if (false && !soonSaid(", 'dose-question', 'eight is of the morning'],
+  ['a question about a dose rests on the model in most languages', 'packages/assistant/src/limits.ts', "if (!hit.length || !(asked ||", "if (true || !(asked ||", 'dose-question', 'a question about a dose is answered by nobody'],
+  ['a question that was read as a change changes a dose', 'packages/assistant/src/limits.ts', "'choice', 'task', 'event', 'move', 'drop', 'done', 'log', 'track', 'correct', 'goal'", "'choice', 'task', 'event'", 'dose-question', 'a question about a dose is answered by nobody'],
+  ['to be reminded of a tablet is refused', 'packages/assistant/src/limits.ts', "  if (reminds(said)) return { ...r,", "  if (false) return { ...r,", 'dose-question', 'to be reminded of a tablet'],
+  ['"two more tablets" is two o\'clock', 'packages/assistant/src/turn.ts', '|| saysMedicine(text) || !timeOnly(text)) return undefined;', ') return undefined;', 'dose-question', 'a question about two more tablets'],
+  ['eight is taken for the morning', 'packages/assistant/src/which.ts', "if (early === late) out.push([pad(h % 12, m), pad(h % 12 + 12, m)].sort());", "if (early === late) out.push([pad(h % 12, m)]);", 'dose-question', 'eight is of the morning'],
+  ['a question mark of another script is none', 'packages/assistant/src/remedy.ts', "[?？؟⸮՞፧]", "[?]", 'dose-question', 'a question about a dose is answered by nobody'],
+  ['a second dose beside the one of that day', 'packages/engine/src/deeds.ts', 'const due = x.repeat ? undefined :', 'const due = true ? undefined :', 'medicine', 'one evening'],
   ['a course that is over is "my tablet": a dose of last week', 'packages/assistant/src/which.ts', 'all.filter((m) => !m.over)', 'all', 'medicine', 'a course that ended'],
   ['a dose after the last day is lost', 'packages/engine/src/deeds.ts', '.some((t) => !t.rule!.until || t.rule!.until >= day)', '.length', 'medicine', 'a course that is over'],
   ['a dose is offered when nobody named one', 'packages/assistant/src/turn.ts', "open = h.me.open.filter((o) => !own.has(o.id)).slice(0, 5); if (d.do !== 'correct'", "open = h.me.open.slice(0, 5); if (d.do !== 'correct'", 'medicine', 'a course that is over'],
@@ -223,17 +236,35 @@ const BREAKS = [
   ['paying the balance is taken for what is left', 'packages/assistant/src/told.ts', 'if (JUST_LEFT.test(low))', 'if (/balance|remaining|left/.test(low))', '../assistant/told', 'paying what was left'],
   ['a number nobody can name goes to a model', 'packages/assistant/src/mask.ts', 'out = this.unknown(out, hold, strictly(text));', '', '../assistant/numbers', 'a number that could be anything'],
   ['a year with nothing beside it is believed', 'packages/assistant/src/numbers.ts', 'if (YEAR.test(s)) return near(i - 1, YEARLY)', 'if (YEAR.test(s)) return true || near(i - 1, YEARLY)', '../assistant/numbers', 'a number that could be anything'],
-  ['a number in the words of another language goes out', 'packages/assistant/src/numbers.ts', 'for (const r of rows(text)) {', 'for (const r of rows(text).slice(99)) {', '../assistant/digits', 'goes out in no language of the table'],
+  ['a number in the words of another language goes out', 'packages/assistant/src/numbers.ts', 'for (const r of rows(text).sort(', 'for (const r of rows(text).slice(99).sort(', '../assistant/digits', 'goes out in no language of the table'],
   ['digits said without a space between them go out', 'packages/assistant/src/numbers.ts', 'const t = one ? together(x[0], false)', 'const t = one ? undefined', '../assistant/digits', 'where no space stands between words'],
-  ['a PIN is called by its name in another language and goes on', 'packages/assistant/src/numbers.ts', 'code = has(NAMED) || has(NAMED_ABROAD) || NAMED_UNSPACED.test(t)', 'code = has(NAMED)', '../assistant/digits', 'beside a word for a PIN'],
+  ['a PIN is called by its name in another language and goes on', 'packages/assistant/src/numbers.ts', 'is: NAMED.test(t) || NAMED_ABROAD.test(t) || NAMED_UNSPACED.test(t) };', 'is: NAMED.test(t) };', '../assistant/digits', 'beside a word for a PIN'],
   ['a code that a bank sent for a moment is kept', 'packages/assistant/src/sealed.ts', 'for (const o of once(own(line)))', 'for (const o of once(own(line)).slice(9))', '../assistant/digits', 'what a bank sent for a moment'],
   ['a number nobody can name is filed in plain words', 'packages/assistant/src/turn.ts', '= loosened(read.acts, text, mask.marks);', '= loosened(read.acts, text, []);', '../assistant/digits', 'a number said in words is not filed either'],
   ['the sentence keeps the number that was left out', 'packages/assistant/src/turn.ts', 'const keep = unwritten(words, r.loose);', 'const keep = words;', '../assistant/digits', 'a number that nobody can name'],
   ['one half is done, and the whole is ticked off', 'packages/assistant/src/turn.ts', 'halfDone(partly(forgets(filed, text), text), text, h.me.open.map((o) => o.name))', 'partly(forgets(filed, text), text)', '../assistant/told', 'one half is done and the other is not'],
+  ['a box is done and its lid is not', 'packages/assistant/src/told.ts', '|| same(a) || lid)', ')', '../assistant/told', 'a part of a thing is done, and the thing is not'],
+  ['wages that were not paid were lent', 'packages/assistant/src/turn.ts', 'shareOnly(notLent(stillToCome(', 'shareOnly(((r) => r)(stillToCome(', '../assistant/told', 'what has not come was lent by nobody'],
+  ["somebody's part of a sum is called a debt", 'packages/assistant/src/turn.ts', "a.do === 'borrow' && partOfIt(r, said)", "a.do === 'borrow' && !r && partOfIt(r, said)", '../assistant/told', "a part of what came in is somebody else's"],
+  ['the same is asked for again', 'packages/assistant/src/turn.ts', 'const again = theSame({ acts, unsure: reading.unsure }, text,', "const again = theSame({ acts, unsure: reading.unsure }, '',", '../assistant/told', '"the same" is the sum of the sentence before'],
+  ['a thing to do is refused and not kept', 'packages/assistant/src/turn.ts', 'h.me.rest ? r : onTheList(', 'h.me ? r : onTheList(', '../assistant/told', 'a thing to do is a task, whoever'],
+  ['a question becomes a task', 'packages/assistant/src/told.ts', '<= 8 && !HERE.test(said) &&', '<= 80 &&', '../assistant/told', 'what is wanted here and now'],
+  ['an hour is hidden as a number', 'packages/assistant/src/numbers.ts', '(near(i + 1, NEAR_DAY) || near(i - 1, NEAR_DAY) ||', '(false && near(i - 1, NEAR_DAY) ||', '../assistant/told', 'an hour that is put in the place of another'],
+  ['a number said piece by piece goes on', 'packages/assistant/src/sealed.ts', 'pieces(own(typed)).filter((x) => x.to - x.from < 400).slice(0, 40)', '[] as ReturnType<typeof pieces>', '../assistant/spelled', 'spelled in English, Hindi, Telugu and Tamil'],
+  ['a number said piece by piece in any language goes on', 'packages/assistant/src/pieces.ts', 'for (const [lang, row] of Object.entries(DIGITS))', 'for (const [lang, row] of Object.entries(DIGITS).slice(0, 3))', '../assistant/spelled', 'whatever sealed number, however it is said'],
+  ['a text is searched as it was typed and not in its plain form', 'packages/assistant/src/sealed.ts', 'const plain = plainForm(text), hit', 'const plain = { text, typed: (a: number, b: number) => text.slice(a, b) }, hit', '../assistant/plain', 'a card is found however'],
+  ['what nobody sees stays between two digits', 'packages/assistant/src/plain.ts', 'if (PICTURE.test(last) ||', 'if (true ||', '../assistant/plain', 'a card is found however'],
+  ['the last gate reads the request as it was typed', 'packages/assistant/src/mask.ts', 'const request = plainForm(sent).text;', 'const request = sent;', '../assistant/plain', 'a name with something unseen'],
+  ['a digit in a ring is a drawing', 'packages/assistant/src/plain.ts', 'else if (round) put(round, n);', '', '../assistant/plain', 'the whole request'],
+  ['every row of words is a secret', 'packages/assistant/src/sealed.ts', '!SHAPED.has(found.kind) ? r.block || r.single < 2 || r.spelt < 3 :', '!SHAPED.has(found.kind) ? false :', '../assistant/spelled', 'initials, lists, grades'],
+  ['letters that are said one by one leave the phone', 'packages/assistant/src/mask.ts', 'for (const r of mixed(out).reverse())', 'for (const r of mixed(out).slice(99).reverse())', '../assistant/spelled', 'initials, lists, grades'],
+  ['a password beside its word in another language goes on', 'packages/assistant/src/sealed.ts', 'for (const x of besideTheWord(typed))', 'for (const x of besideTheWord(typed).slice(99))', '../assistant/spelled', 'a password is stopped in every language'],
+  ['what was hidden as a secret is filed open', 'packages/assistant/src/loose.ts', 'if (typed(m.text) &&', 'if (!m.text && typed(m.text) &&', '../assistant/spelled', 'what the mask hid as a secret'],
+  ['the lock gets the words and not the number', 'packages/engine/src/turns.ts', ': hit.as ?? hit.text,', ': hit.text,', 'turns', 'said piece by piece it is the same number'],
   ['what the reader left out is missing on the phone', 'packages/assistant/src/relay.ts', "if (form === 'short') out = filled(out);", '', '../assistant/short', 'what was left out is empty again'],
   ['a field that is missing in the whole form is filled in', 'packages/assistant/src/relay.ts', "if (form === 'short') out = filled(out);", 'out = filled(out);', '../assistant/short', 'in the whole form a field that is missing'],
   ['a reader that says nothing of a doubt had none', 'packages/assistant/src/check.ts', "if (typeof o.unsure !== 'string') return null;", '', '../assistant/short', 'in the whole form a field that is missing'],
-  ['asked this or that, the line says do it', 'packages/assistant/src/costs.ts', "p.form === 'either' && about ?", "p.form === 'one' && !about ?", '../assistant/weighing', 'asked "this or that"'],
+  ['asked this or that, the line says do it', 'packages/assistant/src/costs.ts', "(p.form === 'either' || either(o.said ?? '', code ?? v.reads)) && about ?", "p.form === 'one' && !about ?", '../assistant/weighing', 'asked "this or that"'],
   ['somebody else is sent to court', 'packages/assistant/src/speak.ts', '!lost && noWayOut(said, w.facts)', 'lost && noWayOut(said, w.facts)', '../assistant/weighing', 'what only this person can do'],
   ['a pudding is mourned', 'packages/assistant/src/speak.ts', 'grie[fv]', 'grie', '../assistant/weighing', 'a pudding for grandmother'],
   ['three hundred a month is three hundred', 'packages/assistant/src/speak.ts', "often(said, f.value, lang, h.me.currency)]", "'']", '../assistant/weighing', 'what comes every month'],
@@ -242,7 +273,7 @@ const BREAKS = [
   ['the half of a sum that can be read is the sum', 'packages/assistant/src/check.ts', 'if (more.some((w) =>', 'if (!more && [].some((w) =>', '../assistant/heard', 'three hundred is filed as three hundred'],
   ['how much insulin was said is not said back', 'packages/assistant/src/turn.ts', 'happened(howMuch(mends(', 'happened(((r) => r)(mends(', '../assistant/heard', 'how much was measured is always said back'],
   ['a name in another script is a second person', 'packages/assistant/src/mask.ts', 'if (by.length) return by; }', '}', '../assistant/heard', 'one name in two scripts'],
-  ['a number beside a card or a code goes on', 'packages/assistant/src/sealed.ts', 'for (const o of beside(own(line)))', 'for (const o of beside(own(line)).slice(9))', '../assistant/numbers', 'beside a code, a card'],
+  ['a number beside a card or a code goes on', 'packages/assistant/src/sealed.ts', 'const near = beside(own(line)), kind', 'const near = beside(own(line)).slice(9), kind', '../assistant/numbers', 'beside a code, a card'],
   ['the last gate lets an unknown number through', 'packages/assistant/src/mask.ts', "if (odd(ascii(ours(line))).length) found.push('number');", '', '../assistant/numbers', 'the last gate knows'],
   ['a mark tells that two numbers are the same', 'packages/assistant/src/mask.ts', '`${line}|${o.at}`', 'text.slice(o.at, o.to)', '../assistant/numbers', 'a mark says nothing'],
   ['a job changes and keeps its version', 'packages/assistant/src/jobs.ts', 'fields: { question: { max: 400 } } }),', 'fields: { asked: { max: 400 } } }),', '../assistant/jobs', 'fields and answers change only'],
@@ -279,7 +310,7 @@ const BREAKS = [
   ["the lock’s signature is good for any change", "packages/crypto/src/rules.ts", "...about.map((x) => utf8(x)))", ")", "../sync/server", "a browser changes who can open the vault"],
   ["a key that was asked for does not wait", "packages/crypto/src/rules.ts", "op.at < prev.asked.at + WAIT ||", "", "../sync/server", "three days by the clock of the server"],
   ["a key that was asked for can be made weeks later", "packages/crypto/src/rules.ts", " || op.at >= prev.asked.at + LAPSE) no(", " ) no(", "../sync/server", "three days by the clock of the server"],
-  ["a stop stops nothing", "packages/crypto/src/rules.ts", "tell('stop', [prev.members.get(prev.asked!.by) ?? author]); next.asked = null", "tell('stop', [prev.members.get(prev.asked!.by) ?? author])", "../sync/server", "three days by the clock of the server"],
+  ["a stop stops nothing", "packages/crypto/src/rules.ts", "?? author])\n      next.asked = null\n", "?? author])\n", "../sync/server", "three days by the clock of the server"],
   ["a change says any hour it likes", "packages/sync/src/server.ts", "!onTime(c, now)) return", "false) return", "../sync/server", "says when it was made"],
   ["a new key ends the old one before it is confirmed", "packages/crypto/src/rules.ts", "!isLock(prev, author) &&", "false &&", "../sync/server", "lets a device in and does nothing else"],
   ["a new key is confirmed by whoever came in with it", "packages/crypto/src/rules.ts", "if (which === 'vault' && op.kind === 'sure' && !lone", "if (false && !lone", "../sync/server", "lets a device in and does nothing else"],
@@ -295,6 +326,11 @@ const BREAKS = [
   ["the finger of a guest opens the gate", "packages/sync/src/account.ts", "return !!this.#s.seeds.drop || this.#lock.ring.guests.has(this.#me);", "return !!this.#s.seeds.drop;", "../sync/gate", "coming in with a new key confirms nothing"],
   ["a stop that came too late says that it stopped", "packages/sync/src/account.ts", "return !this.#lock.ring.told.some((t) => t.waited && t.n > n);", "return true;", "keys", "a stop that comes after the key was made"],
   ["a copy lets itself in", "packages/sync/src/account.ts", "if (o.quiet) throw new Copied('a copy');", "if (o.quiet) return new Leave();", "../sync/gate", "the key behind the finger has gone"],
+  // Who may open: three rules made stricter
+  ["a key on paper that nobody confirmed is as good as one that is", "packages/crypto/src/rules.ts", "(m.kind === 'passkey' || m.kind === 'paper') && !r.unsure.includes(m.id)", "(m.kind === 'passkey' || m.kind === 'paper') && (!r.unsure.includes(m.id) || !hasSpare(r))", "../sync/gate", "the first key on paper at an open device"],
+  ["whoever comes in as a guest counts as the first device", "packages/crypto/src/rules.ts", "!r.guests.has(id) && counted(r)", "counted(r)", "../sync/gate", "the first key on paper at an open device"],
+  ["asked and stopped over and over fills the list", "packages/crypto/src/rules.ts", "if (op.by === prev.asked!.by) {", "if (false) {", "../sync/gate", "asks and stops over and over"],
+  ["one who came in goes from the list for keys that were made after", "packages/crypto/src/rules.ts", "t.did === 'add' && t.who.some((w) => w.kind === 'device')", "t.did === 'add'", "../sync/gate", "asks and stops over and over"],
   // What it is not for
   ["a meeting's name goes along with the next sentence", "packages/engine/src/turns.ts", "r?.via === 'read' || h?.via === 'read' ?", "id === '' ?", "turns", "a meeting from a calendar"],
   ["what the phone declines is asked of a model", "packages/assistant/src/turn.ts", "if (no) return no;", "", "../assistant/guard", "the phone declines by itself"],
@@ -344,6 +380,12 @@ const BREAKS = [
   ["records: a shared text is called a note of theirs", 'packages/engine/src/answers/rows.ts', "(r.via === 'read' && !(isThing(r) && r.role === 'known'))", "false", 'outside', "a text that was shared"],
   ["records: the model is not told who wrote it", 'packages/assistant/src/speak.ts', "`, not their words, ${mask.hide(one(r.by, 60))}`", "''", 'outside', "the model is told whose words"],
   ["records: a line says they said it", 'packages/assistant/src/speak.ts', "if (!YOU_SAID.test(line)) return false;", "return false;", 'outside', "a line that calls them"],
+  ["choices: a day has room beside a matter of the heart", "packages/assistant/src/speak.ts", "if (bareForm && !w.ways.length && OF_ROOM.test(written))", "if (false)", "../assistant/kinds", "with nothing on record there is no day"],
+  ["choices: a price stands beside grief", "packages/assistant/src/speak.ts", "(LEFT.test(said) && h.me.people.some((x) => gone(x.is))) || notReady(said)", "(LEFT.test(said) && h.me.people.some((x) => gone(x.is)))", "../assistant/kinds", "beside grief stands no price"],
+  ["choices: what is sold later counts as lost", "packages/assistant/src/speak.ts", "soldLater(f, said) ? s.replace", "false ? s.replace", "../assistant/kinds", "what is sold later is not lost"],
+  ["choices: long awake at a wheel is not told to the model", "packages/assistant/src/speak.ts", "longAwake(said) ? ' They have been awake", "false ? ' They have been awake", "../assistant/kinds", "what is sold later is not lost"],
+  ["choices: a name stands otherwise than on record", "packages/assistant/src/speak.ts", "said = bareNames(asked, known, v.reads), w: Weighed", "said = asked, w: Weighed", "../assistant/kinds", "name"],
+  ["choices: a day is counted from a leaving that nobody dated", "packages/assistant/src/moments.ts", "|| FROM_THEN.test(text.slice(m.index! + m[0].length))", "", "../assistant/voice4", "days that somebody promised"],
   ["records: a paper with a row nobody could read is proven", 'packages/money/src/statement.ts', "  if (lost.length) return { because: 'sums', rows: lost };", "  void lost;", '../money/unread', "an account: one unread row"],
   ["records: a card's paper with a row nobody could read is proven", 'packages/money/src/statement.ts', "if (none.length) return { because: 'sums', rows: none };", "void none;", '../money/unread', "a card: unread rows"],
   ["records: a paper that shows no line it could read is a quiet month", 'packages/money/src/table.ts', "return rest.some((c) => /\\p{L}{3}/u.test(c.s))", "return false && rest.some((c) => /\\p{L}{3}/u.test(c.s))", '../money/unread', "a card: unread rows"],
@@ -382,13 +424,17 @@ const BREAKS = [
 const testOf = (file) => file === 'windows' ? 'packages/engine/e2e/forget.mjs' : file.startsWith('../') ? `packages/${file.slice(3).replace('/', '/test/')}.test.ts` : `packages/engine/test/${file}.test.ts`;
 /** Where a test's name stands. The questions to the server stand in a file of their own, because the real one is asked them too. */
 const words = (file) => [testOf(file), ...(file === '../sync/server' ? ['packages/sync/test/suite.ts'] : [])].map((f) => path.join(root, f)).filter((f) => existsSync(f)).map((f) => readFileSync(f, 'utf8')).join('\n');
+/** A broken rule can make a test run for ever, and ending the process that started it leaves that test running, up to 10 GB of it. So each has a group of its own, and the whole group is ended: when its time is up, and when this script is stopped. */
+const groups = new Set(), endAll = () => { for (const pid of groups) try { process.kill(-pid, 'SIGKILL'); } catch { /* it has ended */ } };
+const ending = (p) => { const kill = () => { try { process.kill(-p.pid, 'SIGKILL'); } catch { /* it has ended */ } }, late = setTimeout(kill, 180_000); groups.add(p.pid); return () => { clearTimeout(late); groups.delete(p.pid); kill(); }; };
+process.on('exit', endAll); for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => { process.exit(1); });
 /** Runs one test, with one line broken or none. `failed` only when the test itself ran and failed: a fault that does not parse, or a test that never ran, proves nothing. */
 const run = (file, guard, broken) => new Promise((done) => {
   const seen = path.join(home, `${count++}`), { NODE_TEST_CONTEXT: _, ...env } = process.env;
   if (broken) env.BREAK_ONE = JSON.stringify({ ...broken, seen });
-  const p = spawn('node', [...(broken ? ['--import', import.meta.url] : []), '--test', '--test-reporter=tap', '--test-name-pattern', guard, testOf(file)], { cwd: root, env, timeout: 180_000 });
+  const p = spawn('node', [...(broken ? ['--import', import.meta.url] : []), '--test', '--test-reporter=tap', '--test-name-pattern', guard, testOf(file)], { cwd: root, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] }), end = ending(p);
   let out = ''; p.stdout.on('data', (x) => { out += x; }); p.stderr.on('data', (x) => { out += x; });
-  p.on('close', (code, signal) => {
+  p.on('close', (code, signal) => { end();
     const mine = out.split('\n').filter((l) => /^\s*(not )?ok \d+ - /.test(l) && new RegExp(guard).test(l) && !/# SKIP/.test(l));
     done(!mine.length ? 'did not run' : code === 0 ? 'passed' : signal ? 'ran out of time' : broken && !existsSync(seen) ? 'never loads that file' : mine.some((l) => /^\s*not ok/.test(l)) ? 'failed' : 'did not finish');
   });
@@ -397,8 +443,8 @@ const run = (file, guard, broken) => new Promise((done) => {
 let turn = Promise.resolve();
 const windows = (guard, broken) => { const mine = turn.then(() => new Promise((done) => {
   const seen = path.join(home, `${count++}`), env = { ...process.env, ...(broken ? { BREAK_SERVED: JSON.stringify({ ...broken, seen }) } : {}) };
-  const p = spawn('node', [testOf('windows'), 'chromium', guard], { cwd: root, env, timeout: 180_000 }); let out = ''; p.stdout.on('data', (x) => { out += x; }); p.stderr.on('data', (x) => { out += x; });
-  p.on('close', (code, signal) => done(!/^(ok|FAIL) /m.test(out) ? 'did not run' : code === 0 ? 'passed' : signal ? 'ran out of time' : broken && !existsSync(seen) ? 'never loads that file' : 'failed'));
+  const p = spawn('node', [testOf('windows'), 'chromium', guard], { cwd: root, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] }), end = ending(p); let out = ''; p.stdout.on('data', (x) => { out += x; }); p.stderr.on('data', (x) => { out += x; });
+  p.on('close', (code, signal) => { end(); done(!/^(ok|FAIL) /m.test(out) ? 'did not run' : code === 0 ? 'passed' : signal ? 'ran out of time' : broken && !existsSync(seen) ? 'never loads that file' : 'failed'); });
 })); turn = mine; return mine; };
 const quick = only === '--lines', all = BREAKS.filter((b) => quick || b[0].includes(only)), healthy = new Map();          // --lines: only whether each line to break and its test are still there
 let missed = 0, count = 0, next = 0; const no = (word, what, why) => { console.log(`${word} ${what}: ${why}`); missed++; };

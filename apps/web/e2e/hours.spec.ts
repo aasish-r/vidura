@@ -17,13 +17,14 @@ async function phone(page: Page, ring: 'yes' | 'no') {
 async function begin(page: Page) { await page.goto('/'); await page.getByRole('button', { name: 'Madam' }).click(); await expect(page.getByText('People say things like')).toBeVisible(); await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill(SAID); await page.keyboard.press('Enter'); await expect(page.getByRole('button', { name: '06:00' }).first()).toBeVisible(); }
 const today = async (page: Page, look: Look) => { if (look !== 'laptop') await page.getByRole('button', { name: 'Day' }).click(); await expect(page.locator('.asks')).toBeVisible(); };
 
+// Before six in the evening the answer still offers "Only today", and after it does not. Both say when it rings.
 test('the question stands on the day with its hours and "No reminder", and goes with the answer', async ({ page, look, browserName }, info) => {
   await phone(page, 'yes'); await begin(page); await today(page, look); const asks = page.locator('.asks');
   await expect(asks).toContainText(SAID); await expect(asks.getByRole('button')).toHaveText(['06:00', '18:00', 'Another time', 'No reminder']);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   await page.screenshot({ path: `pictures/${info.project.name}/OpenHour.png` });
   if (browserName === 'chromium') { await page.reload(); await expect(asks).toBeVisible(); }   // the WebKit of the tests keeps nothing over a reload
-  await asks.getByRole('button', { name: '18:00' }).click(); await expect(asks).toHaveCount(0); await expect(page.locator('.turn')).toContainText('at 18:00 each evening'); await expect(page.getByRole('button', { name: 'Undo' }).first()).toBeVisible();
+  await asks.getByRole('button', { name: '18:00' }).click(); await expect(asks).toHaveCount(0); await expect(page.locator('main')).toContainText(/at 18:00 each evening|every day at 18:00/); await expect(page.getByRole('button', { name: 'Undo' }).first()).toBeVisible();
 });
 test('notifications are off: that stands under the question at once, with the way to the settings', async ({ page, look }, info) => {
   await phone(page, 'no'); await begin(page); await expect(page.getByText(OFF).first()).toBeVisible(); await today(page, look); await expect(page.locator('.asks')).toContainText(OFF);

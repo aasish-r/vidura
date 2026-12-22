@@ -42,6 +42,7 @@ const BREAKS = [
   ['a sentence to try is sent', 'src/screens/say/turn.tsx', 'onClick={() => offer(s)}', 'onClick={() => { offer(s); go({ to: \'today\' }); }}', 'never sends it'],
   ['one file is saved for the other', 'src/screens/say/turn.tsx', "{ do: 'export', as: 'data' }", "{ do: 'export', as: 'page' }", 'Give me everything'],
   ['the page keeps the words that were forgotten', 'src/engine.ts', "emptied.value = line;", '', 'Forget everything'],
+  ['gone is said while the key is still there', '../../packages/engine/src/worker.ts', 'const { gone, not } = wipe;', 'const { gone, not } = wipe; gone();', 'and not before'],
   ['the privacy page is not there', 'vite.config.ts', "'privacy.html', ", '', 'without any script|privacy page'],
   ['the privacy page is not kept for offline', 'vite.config.ts', ", 'privacy'].sort()", '].sort()', 'no connection'],
   ['days without data are not named', 'src/parts/drawing.tsx', '{d.gaps?.map((g) => <span key={g.from} class="no-data"', '{[].map((g) => <span key={g.from} class="no-data"', 'not measured are named'],

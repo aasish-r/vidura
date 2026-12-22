@@ -14,8 +14,8 @@ const LOCK = 'vidura-db', port = self as unknown as Port, page = serve(port), be
 const breath = () => new Promise<void>((go) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); go(); }; c.port2.postMessage(0); });
 /** How far the opening is. Only `npm run speed` looks, from outside. */
 const at = (what: string) => { performance.mark(what); };
-/** want: a person is looking at this tab and it does not have the records yet. wipe: everything is to be forgotten before the next start. */
-let host: Host | undefined, letGo: (() => void) | undefined, asked = false, want = true, wipe = false;
+/** want: a person is looking at this tab and it does not have the records yet. wipe: everything is to be forgotten before the next start, and whoever asked waits until it is. */
+let host: Host | undefined, letGo: (() => void) | undefined, asked = false, want = true, wipe: { gone(): void; not(e: unknown): void } | undefined;
 
 async function run(start: Start): Promise<void> {
   const { papers } = start, life = { ...(papers ? { papers: { thread: () => pdfThread(papers) } } : {}), clock: Date.now, random, zone: start.zone, locale: start.locale, place: (): Place => ({ kind: start.key ? 'phone' : 'web' }) };
@@ -46,13 +46,18 @@ async function run(start: Start): Promise<void> {
     const saved = () => { if (marked) return; marked = true; void kept.mark(true); };
     let rows: Rows | undefined;
     try { rows = await readFirst(db.sql, life, (s, day) => { page.look(nothingYet(start, s), day); at('look'); }, breath); at('read'); } catch { rows = undefined; /* said below, if the records cannot be read at all */ }
-    try { host = createEngine({ ...life, ...(way ? { joins: way } : {}), sql: db.sql, rows: () => { const r = rows; rows = undefined; return r; }, about, saved, wipe() { wipe = true; letGo?.(); } }); }
+    try { host = createEngine({ ...life, ...(way ? { joins: way } : {}), sql: db.sql, rows: () => { const r = rows; rows = undefined; return r; }, about, saved, wipe: () => new Promise((gone, not) => { wipe = { gone, not }; letGo?.(); }) }); }
     catch (e) { db.close(); page.say(nothingYet(start, { trouble: e instanceof Newer ? 'newer' : 'unreadable' })); throw e; }
     want = false; page.attach(host); at('engine'); between.postMessage('have');
     await new Promise<void>((done) => { letGo = done; if (asked || wipe) done(); });
     letGo = undefined; asked = false; page.detach(); host.stop(); await host.idle(); host = undefined;
     // The note that there were records goes first: a stop after it leaves nothing that looks like a loss.
-    if (wipe) { wipe = false; want = true; await kept.mark(false); db.erase(); await kept.clear(); kept = await beside(start.key); if (way && joins && !joins.keeps) way.seeds = kept.seeds as Joins['seeds']; } else { db.close(); page.say(nothingYet(start, { trouble: 'elsewhere' })); }
+    if (wipe) {
+      const { gone, not } = wipe; wipe = undefined; want = true;
+      // "Gone" is said when it is gone. Whoever closes the window after reading it leaves nothing behind.
+      try { await kept.mark(false); db.erase(); await kept.clear(); } catch (e) { page.say(nothingYet(start, { trouble: 'broken' })); not(e); throw e; }
+      gone(); kept = await beside(start.key); if (way && joins && !joins.keeps) way.seeds = kept.seeds as Joins['seeds'];
+    } else { db.close(); page.say(nothingYet(start, { trouble: 'elsewhere' })); }
   };
   // The tab in front asks; the one that has the records lets go. A tab that was waiting longer may get them first, and is then asked in turn.
   between.onmessage = (e) => { if (e.data === 'please') { asked = !!host; letGo?.(); } else if (want && !host) between.postMessage('please'); };

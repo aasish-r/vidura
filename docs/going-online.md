@@ -51,6 +51,18 @@ From this version on:
 
 Everything works but the answers that a model gives: writing down, plans, money, reminders, copies, other devices. What the device cannot read by itself is kept, and there stands "Kept. I am working from this device alone for now." It asks again after a minute, then after two, and so on up to an hour, and reads the words once the key is there.
 
+## The minutes in between
+
+For a few minutes the servers are newer than the page. A phone app can be older for days, and after going back it can be newer than the server.
+
+| | What a person sees |
+| --- | --- |
+| The device is older | Copying goes on. A sentence it cannot read by itself is kept: "This app has to be updated before I can read it." Once the page is loaded again and newer, the words are read |
+| The device is newer | A sentence is kept: "I am working from this device alone for now." What the vault does not take yet is "Waiting to be copied". Both go on by themselves when the server has followed |
+| Another device wrote in a newer way | "A newer Vidura is needed before anything is copied. Load the page again." |
+
+Nothing is lost in any of them, and nobody has to do anything but load the page again in the first and the last. The first request of a new server may be ended by the runtime. The page sends it again by itself, three times at most, and says nothing about it.
+
 ## One look a day
 
 **Actions, Usage**, the last run. It looks three times a day, and a red one is a mail to whoever watches the repository. This is what its lines mean.
@@ -64,6 +76,8 @@ Everything works but the answers that a model gives: writing down, plans, money,
 | "Ended by the runtime", anything else | it is there at all | a Worker is broken: "A bad version is out" |
 | the relay's clock | it is there at all | [decision 121](decisions/121-the-instructions-stay-warm.md) |
 | a preview deployment | it is there at all | delete it at once |
+
+**Look** runs once a day by itself and is a mail when it is red. It changes nothing, and asks whether everything is still there that the next deployment needs: the token, the names of the secrets, the bucket, no preview, and vaults that go on. It uses the token that only reads, so nobody has to say yes to it. **The token that deploys it cannot see,** because that one lies behind your own yes. So make both on one day with one end: from two weeks before it, Look is red. Every Deploy says how long its own token is good for.
 
 **Once a day in the first weeks, two more places:**
 
@@ -88,6 +102,8 @@ Cloudflare measured at most 8 ms for the older one. So this one should lie a lit
 
 - [ ] Whether the token may count the vaults: `look` says it. It needs to read Workers Scripts.
 - [ ] Whether `anew` deletes as Cloudflare describes it. Its settings were checked by wrangler and never sent.
+- [ ] Whether a token that only reads may list the names of secrets, and whether Cloudflare says when a token ends. The first Look tells.
+- [ ] With what number Cloudflare answers a request that it ended. We take every one from 500 on that names no time to come back.
 - [ ] Whether the names in Cloudflare's figures are right that Usage asks for: how our Workers ended, their processor time, and R2. The first run says so in words when one is not.
 - [ ] The processor time of the first accounts, in the Usage run of that day.
 - [ ] A bucket: whether wrangler's words about its public address are still the ones we look for. When they are not, the script stops and does not go on.

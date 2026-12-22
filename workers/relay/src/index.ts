@@ -18,7 +18,7 @@ export interface Env {
 
 /** What the device can be told. Only `garbled` is worth one more try, with a new ticket. */
 export type No =
-  | 'job' | 'version' | 'input'  // not something this relay does. `version`: the app or the relay is newer than the other
+  | 'early' | 'version' | 'input' // not something this relay does. `early`: the app is newer than the relay, and waits for it. `version`: the app is the older one
   | 'ticket' | 'stale' | 'spent' // not ours or for another kind of job; from another day; used before
   | 'resting'                    // the day's money is gone, or there is no model to ask. Work without one until tomorrow
   | 'busy' | 'late'              // the model's side is too busy, or took too long

@@ -11,12 +11,15 @@ const ANSWERS: Record<string, string> = {
 export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
   const phone = request.headers.get('origin') === PHONE;
   let out: Response;
-  if (request.method === 'OPTIONS') out = new Response(null, { status: phone ? 204 : 403 });
-  else if (new URL(request.url).pathname === '/v1/ask') {
-    // A new request, not a copy of theirs: no token, no address, no cookie, not even the browser's name.
-    const body = await request.arrayBuffer();
-    out = await env.RELAY.fetch('https://relay/v1/ask', { method: request.method, ...(request.method === 'POST' ? { body } : {}), headers: { 'content-type': 'application/json', 'content-length': String(body.byteLength) } });
-  } else out = await env.VAULT.fetch(request);
+  // A Worker that the runtime ended throws here. Uncaught, the phone app could not even read that something was wrong, because the answer would lack its header.
+  try {
+    if (request.method === 'OPTIONS') out = new Response(null, { status: phone ? 204 : 403 });
+    else if (new URL(request.url).pathname === '/v1/ask') {
+      // A new request, not a copy of theirs: no token, no address, no cookie, not even the browser's name.
+      const body = await request.arrayBuffer();
+      out = await env.RELAY.fetch('https://relay/v1/ask', { method: request.method, ...(request.method === 'POST' ? { body } : {}), headers: { 'content-type': 'application/json', 'content-length': String(body.byteLength) } });
+    } else out = await env.VAULT.fetch(request);
+  } catch { out = new Response(null, { status: 502 }); }
 
   if (out.status === 101) return out;                 // an open socket must be handed back untouched
   out = new Response(out.body, out);

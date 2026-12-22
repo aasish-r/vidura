@@ -43,6 +43,10 @@ test('the phone app may call from its own page, and no other site may', async ()
     assert.equal((await from(origin)).answer.headers.get('access-control-allow-origin'), null, origin); assert.equal((await from(origin, 'OPTIONS')).answer.status, 403, origin);
   }
 });
+test('a Worker that was ended half-way is said so, in a form that the phone app can read', async () => {
+  const ended = { fetch: async () => { throw new Error('exceeded'); } };
+  for (const path of ['/v1/begin', '/v1/ask']) { const r = await (onRequest as unknown as (c: object) => Promise<Response>)({ request: new Request(`https://vidura-app.pages.dev${path}`, { method: 'POST', body: 'b', headers: { origin: 'https://localhost' } }), env: { VAULT: ended, RELAY: ended } }); assert.deepEqual([r.status, r.headers.get('access-control-allow-origin')], [502, 'https://localhost']); }
+});
 
 test('the files the address needs come from the settings', () => {
   const now = files(site(settings, android)), host = /"APP_HOST": "([^"]+)"/.exec(settings)![1];

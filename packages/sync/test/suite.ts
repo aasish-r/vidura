@@ -324,7 +324,7 @@ export const QUESTIONS: [name: string, ask: (w: World) => Promise<void>][] = [
     // Who sends tokens that are refused uses up the minute of the place they come from. Whoever has a good one is not held back by that, not even from there.
     w.is(await refused(made, '198.51.100.7'), { 401: PER_MINUTE.address, 429: 20 }); w.is((await pull(l.phone.as, '198.51.100.7')).head, 0); await w.minute(); let slow = 0; for (let i = 0; i < PER_MINUTE.session + 20; i++) if ((await pull(tablet.as, '198.51.100.8')).status === 429) slow++; w.is(slow, 20); w.is((await pull(l.phone.as, '198.51.100.8')).head, 0);
     await w.minute(); slow = 0; for (let i = 0; i < PER_MINUTE.address + 5; i++) if ((await w.call('find', { name: rand(16) }, undefined, '198.51.100.9')).status === 429) slow++; w.is(slow, 5);
-    slow = 0; for (let i = 0; i < PER_MINUTE.link + 5; i++) if ((await w.call('linkGet', { name: rand(16), slot: 'old1' }, undefined, '198.51.100.9')).status === 429) slow++; w.is(slow, 5); w.is(await w.call('find', { name: rand(16) }, undefined, '198.51.100.10'), { no: 'unknown' });
+    await w.minute(); slow = 0; for (let i = 0; i < PER_MINUTE.link + 5; i++) if ((await w.call('linkGet', { name: rand(16), slot: 'old1' }, undefined, '198.51.100.9')).status === 429) slow++; w.is(slow, 5); w.is(await w.call('find', { name: rand(16) }, undefined, '198.51.100.10'), { no: 'unknown' });
     const { as } = await l.signIn(tablet.h); await w.minute(); w.is(await l.takeOut([tablet.me]), {}); w.is(await refused(as, '198.51.100.11'), { 401: PER_MINUTE.address, 429: 20 }, 'a token that was good once is no better'); w.is((await pull(l.phone.as, '198.51.100.11')).head, 0);
   }],
 ];

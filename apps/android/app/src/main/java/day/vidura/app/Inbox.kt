@@ -47,13 +47,14 @@ object Inbox {
     fun addFile(ctx: Context, from: InputStream, fileName: String, type: String, most: Long): Boolean {
         val id = "share:${UUID.randomUUID()}"; var size = 0L; var part = 0
         while (true) {
-            val bytes = from.readNBytes(PART); if (bytes.isEmpty() && part > 0) break
+            val bytes = from.next(); if (bytes.isEmpty() && part > 0) break
             size += bytes.size; if (size > most) { clear(ctx, id); return false }
             "${name(id)}.$part".let { File(dir(ctx), it).writeWhole(close(ctx, bytes, it)) }
             part++
         }
         add(ctx, fact("share", "file", JSONObject().put("name", fileName).put("type", type).put("size", size), id)); return true
     }
+    private fun InputStream.next(): ByteArray { val b = ByteArray(PART); var n = 0; while (n < PART) { val r = read(b, n, PART - n); if (r < 0) break; n += r }; return b.copyOf(n) }
     /** One part of a shared file, and whether there are more. */
     @Synchronized
     fun part(ctx: Context, id: String, n: Int): Pair<ByteArray?, Boolean> = File(dir(ctx), "${name(id)}.$n").let { if (it.exists()) open(it) else null } to File(dir(ctx), "${name(id)}.${n + 1}").exists()

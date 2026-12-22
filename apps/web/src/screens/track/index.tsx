@@ -17,7 +17,7 @@ type CardOf = Track['groups'][number]['cards'][number];
 type PageName = NonNullable<Track['page']>;
 
 /** Three things to say where there is nothing yet. A tap puts the words in the say bar and sends nothing. */
-export const Examples = ({ of }: { of: string[] }) => (of.length ? <ul class="rows ruled examples">{of.slice(0, 3).map((x) => <li key={x} class="row"><button type="button" class="row-in" onClick={() => offer(x)}>{x}</button></li>)}</ul> : null);
+export const Examples = ({ of }: { of: string[] }) => (of.length ? <ul role="list" class="rows ruled examples">{of.slice(0, 3).map((x) => <li key={x} class="row"><button type="button" class="row-in" onClick={() => void offer(x)}>{x}</button></li>)}</ul> : null);
 
 /** A line with too few readings, or one balance that never moved, is a row: its name, and what there is. */
 const cardRow = (k: CardOf): Row => ({ id: k.id, name: k.name, go: k.go, ...(k.tooFew ? { note: k.tooFew } : { right: k.value, ...(k.note ? { note: k.note } : {}) }) });
@@ -88,7 +88,7 @@ const PARTS = { goals: Goals, money: Money, body: Body, time: Time };
 export function TrackScreen({ at }: { at: Extract<Go, { to: 'track' }> }) {
   const v = useView('track', at.page ? { page: at.page } : {}), page: PageName = v?.page ?? at.page ?? 'goals', Part = PARTS[page], kept = v?.groups.filter((g) => g.name && page !== 'goals' || g.cards.some((k) => k.id.startsWith('card:'))) ?? [];
   return (
-    <Page ready={!!v} title={at.page && at.page !== 'goals' ? PAGES[at.page] : undefined}>
+    <Page ready={!!v}>
       <TopBar />
       {v && <SubWords now={page} to={(k) => ({ to: 'track', page: k })} items={(v.pages ?? []).map((k) => ({ key: k, name: PAGES[k] }))} />}
       {v?.line ? <div class="line"><Voice heading>{v.line}</Voice></div> : v && <h1 class="hidden" tabIndex={-1} data-lead>{PAGES[page]}</h1>}
@@ -124,7 +124,7 @@ const FarGoal = ({ k }: { k: CardOf }) => (
 export function GoalScreen({ at }: { at: Extract<Go, { to: 'goal' }> }) {
   const v = useView('goal', { id: at.id }), given = v ? [...v.given, ...v.notes] : [];
   return (
-    <Page ready={!!v} title={v?.title || undefined}>
+    <Page ready={!!v}>
       <BackBar right={v?.kind} />
       {v && !v.title && <Nothing name={NAMES.goal} />}
       {v?.title && (
@@ -132,7 +132,7 @@ export function GoalScreen({ at }: { at: Extract<Go, { to: 'goal' }> }) {
           <Title>{v.title}</Title>
           {v.line && <div class="line under-title"><Voice>{v.line}</Voice></div>}
           <div class="cards">{v.cards.map((k) => (k.drawing?.years ? <FarGoal key={k.id} k={k} /> : <GoalCard key={k.id} k={k} />))}</div>
-          {v.todo.length > 0 && <section class="gutter listed"><h2 class="label">{COPY.toDo}</h2><ul class="rows plain">{v.todo.map((r) => <TaskRow key={r.id} row={r} />)}</ul></section>}
+          {v.todo.length > 0 && <section class="gutter listed"><h2 class="label">{COPY.toDo}</h2><ul role="list" class="rows plain">{v.todo.map((r) => <TaskRow key={r.id} row={r} />)}</ul></section>}
           {given.length > 0 && <section class="gutter listed"><h2 class="label">{COPY.given}</h2><Rows>{given.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
         </>
       )}
@@ -158,7 +158,7 @@ function Step({ s }: { s?: Out<'line'>['step'] }) {
 export function LineScreen({ at }: { at: Extract<Go, { to: 'line' }> }) {
   const v = useView('line', { id: at.id });
   return (
-    <Page ready={!!v} title={v?.title || undefined}>
+    <Page ready={!!v}>
       <BackBar right={v?.parent && <To place={v.parent.go}>{v.parent.name}</To>} />
       {v && !v.title && <Nothing name={NAMES.line} />}
       {v?.title && (

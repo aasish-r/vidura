@@ -46,7 +46,7 @@ export async function allowRinging(): Promise<boolean> { wantsToRing.value = und
 const READS: Record<Out<'reads'>['rows'][number]['source'], SourceName[]> = { calendar: ['calendar'], health: ['sleep', 'steps', 'weight', 'cycle', 'exercise'], screen: ['screen'], mail: [], files: [] };
 
 /** Facts from the phone to the engine, and what is to ring back to the phone. */
-export async function joinPhone(engine: Promise<Engine>, offer: (words: string) => void) {
+export async function joinPhone(engine: Promise<Engine>, offer: (words: string) => Promise<void>) {
   const p = await phone;
   if (demoAt !== null) return;                                              // someone else's life: none of it rings here, and nothing of this phone's goes into it
   p.on((n) => { if (n.is === 'opened') follow(n.opened); });
@@ -55,8 +55,8 @@ export async function joinPhone(engine: Promise<Engine>, offer: (words: string) 
     // Shared text goes in the say bar, to be read and sent by the person: a stranger wrote it. The rest is for the records.
     take: async (facts, bytes) => {
       const offered: string[] = [], rest: Fact[] = [];
-      for (const f of facts) if (f.source === 'share' && f.kind === 'text') { offer(f.body.text); offered.push(f.id); } else rest.push(f);
-      return [...offered, ...await e.take(rest, bytes)];
+      for (const f of facts) if (f.source === 'share' && f.kind === 'text') { await offer(f.body.text); offered.push(f.id); } else rest.push(f);
+      return rest.length ? [...offered, ...await e.take(rest, bytes)] : offered;   // the engine may still be opening. An app that is closed in that time would put the same words in the bar twice
     },
     agenda: (draw) => e.agenda((a) => { draw(a); void mayRing(p, a); }),
   });

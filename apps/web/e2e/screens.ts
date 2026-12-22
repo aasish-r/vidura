@@ -19,7 +19,7 @@ export const say = async (page: Page, words: string) => {
   await expect(page.locator('.turn .voice')).toBeVisible();
 };
 /** The day of somebody whose first sentence made nothing: the first minute is over, and the day is empty. */
-const emptyDay = async (page: Page) => { await say(page, 'What can you do?'); await page.goto('/#/'); await expect(page.locator('.day')).toBeVisible(); };
+export const emptyDay = async (page: Page) => { await say(page, 'What can you do?'); await page.goto('/#/'); await expect(page.locator('.day')).toBeVisible(); };
 /** `own`: a new person's records, which are empty, in place of the demo. `before`: done before the page is opened. */
 export interface Shot { name: string; own?: true; at?: string; moment?: string; act?: (page: Page) => Promise<unknown>; before?: (page: Page) => Promise<unknown> }
 
@@ -43,6 +43,7 @@ export const PHONE: Shot[] = [
   { name: 'Bell', at: '#/bell' },
   { name: 'Guess', at: '#/bell', act: (p) => p.getByRole('button', { name: 'Let it lapse' }).click() },
   { name: 'Sealed', at: '#/sealed' },
+  { name: 'SealedTyped', at: '#/sealed', act: (p) => p.locator('.to-lock input').fill('Meera K') },
   { name: 'Recovery', at: '#/recovery' },
   { name: 'Devices', at: '#/devices' },
   { name: 'Lost', at: '#/device/laptop' },

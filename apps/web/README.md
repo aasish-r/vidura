@@ -39,7 +39,9 @@ export function HealthScreen() {
 | `parts/link.tsx` | `To`, a real link to a place |
 | `engine.ts` | `useView`, `run` for a command, `status` |
 | `screens/keys/gate.tsx` | `useLock`: `ask` opens the lock for one step, `gate` is what to draw meanwhile. `LockOffer` in `devices.tsx` offers a passkey or a paper key |
-| `say/` | `send` a sentence; `offer` puts words in the bar and sends nothing |
+| `say/` | `send` a sentence; `offer` puts words under what stands in the bar and sends nothing. `draft.ts` is the only place that writes to the bar |
+| `parts/rewrite.tsx`, `rewrites.ts` | `useRewrite` and `Rewrite`: words changed where they stand, kept until they are saved or left |
+| `parts/words.tsx` | `useRefused`: a refusal under its button. `useInPlace`: focus for what opens where its button was. `Undo`, `Forget` |
 
 ## Rules the build checks
 

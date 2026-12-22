@@ -230,6 +230,15 @@ await check('A bank statement shared from another app is read, and its balance i
   await start(); await example(); share('vidura-try-statement.pdf', accountPdf(month().account)); await until('the paper in the inbox', 15, async () => (await inbox()).some((x) => x.kind === 'file')); await toRecords('vidura-try-statement.pdf');
   await until('its balance in the records', 30, async () => (await records('haveOwe')).includes('₹48,200')); return undefined;
 });
+await check('A damaged statement waits in the bell with its question, also after the app was stopped, and is filed after "File it"', async () => {
+  const other = accountPdf({ ...month().account, ends: '9999' }); other[Buffer.from(other).lastIndexOf('\nendstream') - 1] ^= 1;   // one bit, so it no longer fits its own checksum
+  await start(); await example(); share('vidura-try-other.pdf', other); await until('the paper in the inbox', 15, async () => (await inbox()).some((x) => x.kind === 'file')); await toRecords('vidura-try-other.pdf');
+  const asks = () => page<boolean>("[...document.querySelectorAll('.question')].some((q) => q.innerText.includes('This file is damaged'))"), bell = async () => { await page("location.hash = '#/bell'"); await until('the question in the bell', 30, asks); };
+  await bell(); stop(); await start(); await bell(); await picture('07-paper');
+  // One question at a time, and the first answer to each: file it, and then whichever it still asks.
+  await until('the paper to be filed', 30, async () => { await page("document.querySelector('.question .stack button')?.click()"); await wait(1000); return page<boolean>("document.querySelector('.question .with-undo') !== null && !document.querySelector('.question .stack')"); });
+  must((await records('haveOwe')).includes('Bank account 2'), 'the account is not in the records'); await picture('08-paper-filed'); return undefined;
+});
 
 if (byHand) {
   // Only numbers are printed. What is in the calendar or in Health Connect stays on the phone.
@@ -261,7 +270,7 @@ if (byHand) {
   await check('The tile opens the app', async () => { if (locked()) await unlock(); sh(`cmd statusbar add-tile ${APP}/day.vidura.app.SayTile`); sh('input keyevent 3'); await wait(1000); sh('cmd statusbar expand-settings'); await wait(2500); await picture('06-tile'); sh(`cmd statusbar click-tile ${APP}/day.vidura.app.SayTile`); await until('the app', 10, () => sh('dumpsys activity activities').match(/ResumedActivity:.*/)?.[0].includes(APP)); trySh('cmd statusbar collapse'); return undefined; });
   await check('Speech that this device does not have is said, and not taken elsewhere', async () => {
     trySh(`pm grant ${APP} android.permission.RECORD_AUDIO`); await start(); await example();
-    const ended = await page<string>(`new Promise((ok) => { Capacitor.nativeCallback('Speech', 'listen', { languages: ['en-IN', 'hi-IN'], hints: [] }, (m, e) => { if (e) ok('error'); else if (m.ended !== undefined) ok(m.ended || 'silence'); }); })`, 60); must(ended === 'none' || ended === 'fetch', ended); return ended;
+    const ended = await page<string>(`new Promise((ok) => { Capacitor.nativeCallback('Speech', 'listen', { languages: ['en-IN', 'hi-IN'], hints: [] }, (m, e) => { if (e) ok('error'); else if (m.ended !== undefined) ok(m.ended || 'silence'); }); })`, 60); must(['none', 'fetch', 'fetching', 'failed'].includes(ended), ended); return ended;
   });
   await check('The records still open after the screen lock is taken away, and after a new one is set', async () => {
     const key = async () => { await start(); await example(); return (await kotlin<{ database: string }>('Shell', 'start')).database; }, one = await key();

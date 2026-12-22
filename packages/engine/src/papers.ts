@@ -129,7 +129,7 @@ export function papersOf(o: Reader) {
     open(c: Ctx): { id: Id; title: string; asks: Asks }[] {
       return [...waiting].flatMap(([id, w]) => {
         const asks = w.from?.some((x) => there(c, x)) ? weighed(c, w).asks : undefined; if (!asks) return [];
-        const s = w.paper.ok && !w.paper.either ? w.paper.statements[0] : undefined; return [{ id, title: L.paper.here(s && c.f.month(s.to, { long: true })), asks: { paper: id, ...asks } }];
+        const s = w.paper.ok && !w.paper.either && !w.paper.damaged ? w.paper.statements[0] : undefined; return [{ id, title: L.paper.here(s && c.f.month(s.to, { long: true })), asks: { paper: id, ...asks } }];
       });
     },
     answer(paper: Id, key: string, option: string): Done {

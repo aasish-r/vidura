@@ -34,6 +34,7 @@ object Ear {
     private var recogniser: SpeechRecognizer? = null
     private var hears: Hears? = null
     private var words = ""
+    private var stopped = false
 
     fun possible(ctx: Context) = SpeechRecognizer.isOnDeviceRecognitionAvailable(ctx)
     fun allowed(ctx: Context) = ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
@@ -51,10 +52,10 @@ object Ear {
     }
 
     /** The last words still come, and then the end. */
-    fun stop() { recogniser?.stopListening() }
+    fun stop() { stopped = true; recogniser?.stopListening() }
 
     private fun begin(ctx: Context, languages: List<String>, hints: List<String>) {
-        val r = SpeechRecognizer.createOnDeviceSpeechRecognizer(ctx); recogniser = r; words = ""
+        val r = SpeechRecognizer.createOnDeviceSpeechRecognizer(ctx); recogniser = r; words = ""; stopped = false
         fun start(spoken: List<String>) { r.setRecognitionListener(Listener(r)); r.startListening(ask(spoken, hints)) }
         if (Build.VERSION.SDK_INT < 33) return start(languages)   // Android 12 cannot say what it has. The recogniser says it by failing
         support(ctx, r, languages) { s ->
@@ -102,7 +103,8 @@ object Ear {
             SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "refused"
             SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED -> "none"
             SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> "fetch"
-            else -> ""   // nothing was said, or it was stopped. The bar goes back to rest and that is all
+            SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> ""   // nothing was said. The bar goes back to rest and that is all
+            else -> if (stopped) "" else "failed"
         })
         override fun onReadyForSpeech(p: Bundle?) {}
         override fun onBeginningOfSpeech() {}

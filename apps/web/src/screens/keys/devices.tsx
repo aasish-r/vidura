@@ -60,7 +60,7 @@ export function DevicesScreen() {
       {v?.line && <div class="gutter"><Voice>{v.line}</Voice></div>}
       {s?.stopped === 'update' && <div class="gutter"><LoadAgain /></div>}
       {said.value && <p class="gutter second">{said.value}</p>}
-      {s?.stopped === 'broken' && <div class="gutter"><Button look="main" onClick={() => void ask('goOn')}>{D.goOn}</Button></div>}
+      {s?.goOn && <div class="gutter"><Button look={s.stopped === 'broken' ? 'main' : 'plain'} onClick={() => void ask('goOn')}>{D.goOn}</Button></div>}
       {s?.stopped === 'copy' && <div class="gutter"><Button look="main" disabled={lock.busy} onClick={() => void renew()}>{D.renew}</Button></div>}
       {lock.gate}
       {(s?.stopped === 'fault' || asking.value) && <div class="gutter"><Button look="main" onClick={() => void ask('again')}>{D.again}</Button></div>}

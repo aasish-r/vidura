@@ -128,6 +128,7 @@ export interface Asks { paper: Id; key: string; text: Line; options: { key: stri
 export interface Status {
   ready: boolean; first: boolean;                                // first: nothing has ever been said here
   sync: 'none' | 'synced' | 'waiting' | 'resting' | 'offline'; waiting: number; lastSynced?: Text;
+  goOn?: true;                     // `stopped` is one place that can be left out: `keys` goes on without it (step `goOn`)
   stopped?: 'full' | 'lone' | 'copy' | 'update' | 'removed' | 'forgotten' | 'fault' | 'broken';   // sync has stopped, and waiting will not help. full: the vault is full. lone: make a paper key first. copy: a copy of another device, and `keys` lets it go on as one of its own (step `renew`). update: a newer Vidura is needed. removed: this device was taken out. forgotten: everything was forgotten from another device. fault: something does not add up, and `keys` can look once more (step `again`). broken: one piece of the copy does not open, and `keys` can go on without it (step `goOn`)
   copy?: Text;                                                   // one ready sentence about the locked copy on the server. Absent in a window that can have none
   lock?: 'here' | 'passkey' | 'paper' | 'none';                  // what opens sealed facts on this device. here: the device asks for the finger by itself. The next two: the page asks, and hands it over with `keys`

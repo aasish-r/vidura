@@ -36,7 +36,7 @@ Most of what was left was one flag. With `i` and `u` together a browser works ou
 
 **With 50,000 records most of that wait is for the records and not for the rules:** the day is drawn from the few around today, and the rest is still being read for about 2.3 seconds. Nothing is written before all of them are there, and that stays. What would shorten it is to read the old half of the history only when somebody asks for it. That is a change to the core and was not made.
 
-**"The first day after years away" says something else than its name.** It is measured in a browser that never opened the app before. The same build needs 1,512 ms for a life used every day and 1,597 for one left for years, both in such a browser. Old values now leave the history only after the first day stands there, and never while a sentence is read.
+**"The first day after years away" says something else than its name.** It is measured in a browser that never opened the app before. The same build needs 1,512 ms for a life used every day and 1,597 for one left for years, both in such a browser. Old values are now taken off the disk after the first day stands there and not while a sentence is read, and a minute after the opening at the latest, whoever is speaking. **The promise does not wait for that:** the history itself (`Log` in `packages/core/src/store.ts`) gives no value that is older than thirty days, to an undo, a page, an export or another device, whether it still lies on the disk or not. How old one is goes by the earlier of this device's clock and the server's.
 
 ## Nothing gets past the rules because they are not there yet
 

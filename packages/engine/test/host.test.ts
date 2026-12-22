@@ -18,6 +18,28 @@ test('when the disk refuses, nothing changed: not on the screen, not in memory, 
   assert.ok((await e.run({ do: 'tick', id: 'review1', done: true })).ok, 'and the next try works');
 });
 test('after thirty days the undo history no longer holds old values', async () => {
-  let t = at; const sql = nodeSql(), e = createEngine({ ...base, clock: () => t, records: meera(), sql }); const d = await e.run({ do: 'move', id: 'flights', day: '2026-12-22' }); t += 31 * 864e5; e.tick();
+  let t = at; const sql = nodeSql(), e = createEngine({ ...base, clock: () => t, records: meera(), sql }); const d = await e.run({ do: 'move', id: 'flights', day: '2026-12-22' }); t += 31 * 864e5; e.tick(); for (let i = 0; i < 40 && onDisk(sql) !== whole(e.store); i++) await new Promise((r) => { setTimeout(r, 25); });       // in the first quiet moment, and not in the same breath
   assert.equal(e.store.log.get(d.change!)!.old, true); assert.deepEqual(await e.run({ do: 'undo', change: d.change! }), { ok: false, line: 'I can no longer undo that. What was there before is kept for thirty days.' }); assert.equal(onDisk(sql), whole(e.store));
+});
+/** A note that was written over twice, thirty-one days ago, on a disk that nobody has tidied since. `lies`: do its old words still lie there? */
+async function monthAgo() {
+  const t = { now: at }, sql = nodeSql(), one = createEngine({ ...base, clock: () => t.now, records: meera(), sql, shown: new Promise(() => {}) }); const note = await one.run({ do: 'write', text: 'xylophone lessons' }), id = (note.go as { id: string }).id; await one.run({ do: 'write', id, text: 'marimba lessons' }); const last = (await one.run({ do: 'write', id, text: 'cello lessons' })).change!; one.stop(); t.now += 31 * 864e5;
+  return { t, sql, last, lies: () => sql.all<{ body: string }>('SELECT body FROM log').some((x) => x.body.includes('marimba')) };
+}
+const quiet = async (done: () => boolean) => { for (let i = 0; i < 60 && !done(); i++) await new Promise((r) => { setTimeout(r, 25); }); };
+test('after thirty days nobody gets at an old value, though it still lies on the disk: no undo, no page, no export, no other device', async () => {
+  const { t, sql, last, lies } = await monthAgo(), e = createEngine({ ...base, clock: () => t.now, sql, shown: new Promise(() => {}) }); assert.ok(lies(), 'nothing has been tidied, or the rest would prove nothing');
+  const c = e.store.log.get(last)!; assert.equal(c.old, true); assert.ok(c.ops.every((o) => !('v' in o) && !('was' in o))); assert.ok([...e.store.log.values()].every((x) => x.old)); assert.deepEqual(e.store.written(''), []);
+  assert.deepEqual(await e.run({ do: 'undo', change: last }), { ok: false, line: 'I can no longer undo that. What was there before is kept for thirty days.' });
+  const page = (x: typeof e) => x.once('changed', { change: last }), file = async (x: typeof e) => new TextDecoder().decode((await x.run({ do: 'export', as: 'data' })).file!.bytes), was = [await page(e), await file(e)]; assert.ok(was[1].toString().includes('cello') && !JSON.stringify(was).includes('marimba')); assert.ok(lies()); e.stop();
+  // And what a page or a file says is the same before and after the disk is tidied.
+  const tidied = createEngine({ ...base, clock: () => t.now, sql }); await quiet(() => !lies()); assert.ok(!lies()); assert.deepEqual([await page(tidied), await file(tidied)], was); tidied.stop();
+});
+test('old values are taken off the disk after the first day, and a page that was closed before that does it the next time', async () => {
+  const { t, sql, lies } = await monthAgo(); const closed = createEngine({ ...base, clock: () => t.now, sql, shown: new Promise(() => {}) }); await new Promise((r) => { setTimeout(r, 120); }); closed.stop(); assert.ok(lies());
+  const next = createEngine({ ...base, clock: () => t.now, sql, shown: Promise.resolve() }); await quiet(() => !lies()); assert.ok(!lies()); assert.equal(onDisk(sql), whole(next.store)); next.stop();
+});
+test('old values are off the disk a minute after the opening, though the first day never came and somebody speaks all the time', async (ctx) => {
+  const { t, sql, lies } = await monthAgo(); ctx.mock.timers.enable({ apis: ['setTimeout'] }); const e = createEngine({ ...base, clock: () => t.now, sql, shown: new Promise(() => {}), reading: () => new Promise(() => {}) }); void e.say('Lunch 400').catch(() => {});
+  ctx.mock.timers.tick(59_000); assert.ok(lies(), 'not while it can wait'); ctx.mock.timers.tick(1_100); assert.ok(!lies()); e.stop();
 });

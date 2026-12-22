@@ -1,5 +1,5 @@
 // The engine itself, wherever it runs: in a worker, in a test, or in the page of a demo. It is given the clock, the chance and the database.
-import { addDays, canon, type Day, deviceOf, type Id, instant, isThing, LARGEST, packChange, Store, timeOf, today as dayToday, wallAt, type World, wrong } from '@vidura/core';
+import { addDays, canon, type Day, deviceOf, type Id, instant, isThing, LARGEST, packChange, Store, timeOf, today as dayToday, UNDO_DAYS, wallAt, type World, wrong } from '@vidura/core';
 import { ASIDE, waiting } from './answers/bell.ts';
 import { calmly } from './calm.ts';
 import { answers } from './answers/index.ts';
@@ -105,7 +105,9 @@ export function createEngine(o: Options): Host {
   let life: Life = o.sql ? load(o.sql, clock, tag, o.rows?.()) : { store: o.records ?? new Store(tag(), clock) }, trimmed = '', over = false;
   if (o.sql && o.records && !life.store.recs.size) { life.store.join(o.records.snapshot()); save(o.sql, life); }
   /** Every record written here is held to the core's rules, whoever proposes it: a tick, a sentence, a paper or the phone. */
-  const ruled = () => { life.store.rule = (r, get) => wrong(r, get, addDays(ctx().today, 1)); };
+  /** How old a value is goes by the earlier of the two clocks, this device's and the server's: when one of them is wrong by months, a value of yesterday must not be taken for an old one. */
+  const aged = () => Math.min(o.clock(), clock());
+  const ruled = () => { life.store.log.now = aged; life.store.rule = (r, get) => wrong(r, get, addDays(ctx().today, 1)); };
   const land = (more: Statement[]) => { if (o.sql) { save(o.sql, life, more); if (life.store.recs.size) o.saved?.(); } else life.store.drain(); }, reload = () => { if (o.sql) { life = load(o.sql, clock, tag); ruled(); vault?.reopened(); } };
   /**
    * Every change goes through here: the records in memory, then the disk, in one transaction. If the disk refuses, memory goes back to what the disk
@@ -118,15 +120,18 @@ export function createEngine(o: Options): Host {
   /**
    * Once a day, values older than thirty days leave the undo history: some dozens on an ordinary day. After a long absence, or in records that come from
    * elsewhere, there may be fifty thousand, and writing those at once held up the first day for seconds; a stop meanwhile threw all of it away, so the next
-   * opening began again. So they go in pieces, each written by itself, and between two of them everything else has its turn. None before the first day stands there, and none while a sentence is being read.
+   * opening began again. So they go in pieces, each written by itself, and between two of them everything else has its turn. The first one goes
+   * in the first quiet moment after the first day, and a minute after the opening at the latest, whoever is speaking. Until then nobody gets at those values either: the history gives
+   * none that is older than thirty days, wherever it is asked (`Log` in the core). What this does is take them off the disk.
    */
-  const tidy = () => { const day = new Date(o.clock()).toISOString().slice(0, 10); if (day !== trimmed) { trimmed = day; if (!tidying) tidyPiece(); } };
-  let tidying = false;
+  const LATEST = 60_000, tidy = () => { const day = new Date(o.clock()).toISOString().slice(0, 10); if (day !== trimmed) { trimmed = day; if (!tidying) tidyPiece(); } };
+  let tidying = false, talking = 0, late = false; const lateAt = setTimeout(() => { late = true; if (!over) tidy(); }, LATEST); (lateAt as { unref?(): void }).unref?.();
   const tidyPiece = () => {
-    tidying = false; if (over) return; if (said.size) { tidying = true; setTimeout(tidyPiece, 50); return; } const out = life.store.trim(o.clock() - 30 * 86_400_000, TIDY); if (o.sql) save(o.sql, life); if (out.length < TIDY) return;
-    // If the disk refuses, what it holds is still whole, and the next start tries again.
-    tidying = true; setTimeout(() => { try { tidyPiece(); } catch { reload(); } }, 50);
+    tidying = false; if (over) return; if (talking && !late) { again(); return; }
+    const out = life.store.trim(aged() - UNDO_DAYS * 86_400_000, TIDY); if (o.sql) save(o.sql, life); if (out.length === TIDY) again();
   };
+  // If the disk refuses, what it holds is still whole, and the next start tries again.
+  const again = () => { tidying = true; setTimeout(() => { try { tidyPiece(); } catch { reload(); } }, 50); };
   const files = new Map<Id, Uint8Array>();                                      // only when there is no database
   const watches = new Set<Watch>();
   /** Facts from the phone that are filed already, the newest last. The phone may hand one over again after a crash, and a second "Taken" would mark a tablet that was unmarked since. */
@@ -320,7 +325,7 @@ export function createEngine(o: Options): Host {
   };
   const host: Host = {
     async ready(breath) { if (!over) await (await read()).practise(breath); },
-    async wake() { await wake(); if (!over) readWaiting(true); }, stop() { over = true; keys?.end(); vault?.stop(); },
+    async wake() { await wake(); if (!over) readWaiting(true); }, stop() { over = true; clearTimeout(lateAt); keys?.end(); vault?.stop(); },
     async keys(s: KeyStep): Promise<KeyBack> {
       if (!o.joins) return { ok: false, line: o.about?.().forgets ? L.keys.privateWindow : L.keys.noVault };
       const p = theKeys().then((k) => k.step(s)).catch((): KeyBack => ({ ok: false, line: L.keys.failed })); said.add(p); try { return await p; } finally { said.delete(p); }
@@ -342,7 +347,7 @@ export function createEngine(o: Options): Host {
     async say(text: string, here?: Go, onStep?: (t: Turn) => void, id: Id = newId()): Promise<Turn> {
       const old = life.store.get(id); if (old && !('act' in old && old.act === 'said')) throw new Error('that id is taken');
       if (!text.trim()) return { id, said: '', at: '', state: 'kept', became: [] };
-      const p = read().then(({ turns }) => turns.say(text, here, onStep, id)); said.add(p); try { return await p; } finally { said.delete(p); }
+      const p = read().then(({ turns }) => turns.say(text, here, onStep, id)); said.add(p); talking++; try { return await p; } finally { said.delete(p); talking--; }
     },
     status: (draw, failed) => watching(status, draw as never, failed),
   };

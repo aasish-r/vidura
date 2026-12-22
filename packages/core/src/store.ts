@@ -46,6 +46,27 @@ const versionOf = (r: Reg, v: unknown): Version => ({ at: r.at, src: r.src, v, .
 const INDEXED = new Set(['role', 'from', 'when', 'thing', 'effects']);
 const drops = (f: string, v: unknown) => v === undefined || (v === null && f !== 'holder');
 
+/** How long what stood somewhere before a change can be had back. */
+export const UNDO_DAYS = 30;
+/** What is left of a change after that: that it was made, by whom, and which fields it wrote. No value. */
+const slim = (c: Change): Change => ({ ...c, old: true, ops: c.ops.map(({ id, f }) => ({ id, f })) });
+/**
+ * The changes, by key. Whoever reads one that is older than thirty days gets it without its values, by its date and by nothing else. So undo, an export, a page
+ * and another device never see them, whether they have left the disk already or not. Taking them out for good is `trim`'s work, and that may come later.
+ */
+export class Log extends Map<string, Change> {
+  /** The clock that says how old a change is. */
+  now: () => number;
+  constructor(now: () => number) { super(); this.now = now; }
+  private get limit(): Stamp { const at = this.now() - UNDO_DAYS * 86_400_000; return at > 0 ? stampOf(at * 1000, '') : ''; }
+  override get(k: string): Change | undefined { const c = super.get(k); return c && !c.old && c.at < this.limit ? slim(c) : c; }
+  /** As they lie there. Only for taking the values out, and for writing down. */
+  lying(): MapIterator<[string, Change]> { return super.entries(); }
+  override *entries(): MapIterator<[string, Change]> { const limit = this.limit; for (const [k, c] of super.entries()) yield [k, !c.old && c.at < limit ? slim(c) : c]; }
+  override *values(): MapIterator<Change> { for (const [, c] of this.entries()) yield c; }
+  override [Symbol.iterator](): MapIterator<[string, Change]> { return this.entries(); }
+  override forEach(f: (c: Change, k: string, m: Map<string, Change>) => void): void { for (const [k, c] of this.entries()) f(c, k, this); }
+}
 /** The registers of every record. Measured with 50,000 records they were half of all that the engine held, because each field carried its stamp twice
  *  and nearly every record was written by one change, or by two. So a record at rest keeps its field names, in a list that all records of its shape
  *  share, and its stamps once. It is opened when it is asked for, and closed again by `rest`. */
@@ -93,7 +114,7 @@ export const goesBy = (id: Id | undefined, name: Id): boolean => id === name || 
 export class Store {
   recs = new Map<Id, Rec>();
   regs = new Registers();
-  log = new Map<string, Change>();
+  log: Log;
   forgotten = new Set<Id>();
   /** The newest stamp taken in from each device. Each device's changes arrive in order, so everything older has been seen too. */
   seen = new Map<string, Stamp>();
@@ -128,7 +149,7 @@ export class Store {
   /** What must be true of a record written here. Set by whoever knows the day. What another device wrote comes in all the same, or the devices would differ. */
   rule?: (r: Rec, get: (id: Id) => Rec | undefined) => string[];
   /** device: this device's tag. now: the wall clock in milliseconds. Both are handed in: the core reads no clock. */
-  constructor(device: string, now: () => number) { this.device = device; this.now = now; }
+  constructor(device: string, now: () => number) { this.device = device; this.now = now; this.log = new Log(now); }
 
   // ---------- reading
   get = (id: Id): Rec | undefined => { const r = this.recs.get(this.next(id)); return r && !r.gone && !this.hidden(r) ? r : undefined; };
@@ -338,7 +359,7 @@ export class Store {
   /** Old values leave the undo history. What stays says which fields a sentence changed, and no longer what they held. Returns the changes it emptied, `most` of them at the most. */
   trim(before: number, most = Infinity): Change[] {
     const limit = stampOf(before * 1000, ''), out: Change[] = [];
-    for (const [k, c] of this.log) if (!c.old && c.at < limit) { if (out.length >= most) break; const slim: Change = { ...c, old: true, ops: c.ops.map(({ id, f }) => ({ id, f })) }; this.log.set(k, slim); this.dirty.log.add(k); out.push(slim); }
+    for (const [k, c] of this.log.lying()) if (!c.old && c.at < limit) { if (out.length >= most) break; const less = slim(c); this.log.set(k, less); this.dirty.log.add(k); out.push(less); }
     return out;
   }
 

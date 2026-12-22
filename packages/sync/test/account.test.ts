@@ -326,6 +326,10 @@ test('nothing opens the sealed values any more: the lock starts again when she s
   assert.equal(phone.account.sealedGone, true); await onPaper(phone); assert.equal(phone.account.sealedGone, true, 'the new key opens the records only'); await phone.account.sealAnew(); assert.equal(phone.account.sealedGone, false);
   assert.equal(await opened(phone, await shut(phone)), 'ABCDE1234F'); await assert.rejects(opened(phone, old), Unopenable); await phone.sync.round();
 });
+test('the device that is in was stopped right after its yes: the new one sees for itself that it is in', async () => {
+  const { t, phone } = await ready(), laptop = await t.device(), secret = newLinkSecret(), [old, fresh] = await Promise.all([phone.account.linkOther(secret), laptop.account.linkHere(secret)]);
+  t.dead = (c) => c === 'linkPut'; const yes = old.letIn().catch((e: unknown) => { if (!(e instanceof Offline)) throw e; }); await fresh.come(); assert.ok(laptop.account.vault); await yes; t.dead = null; phone.say('hello'); await phone.sync.round(); await laptop.sync.round(); assert.deepEqual(laptop.hears(), ['hello']);
+});
 test('a server that rests while two devices meet is waited out, and they still meet', async () => {
   const { t, phone } = await ready(); let rested = 0; const linking = new Set<Call>(['linkGet', 'linkPut', 'challenge', 'session']);
   const tired = () => { let asked = 0; return t.server.transport((call, _, after) => { if (!after && linking.has(call) && asked++ % 4 === 0) { rested++; throw new Resting(60_000); } }); };

@@ -4,6 +4,7 @@ import { type Change, type Stamp, type Store as Core, type Thing, canon, packCha
 import { type Bytes, Lock, type Ring, type Signed, add, apply, b64, create, holder, memberEntry, prove, remove } from '@vidura/crypto';
 import { makeVaultId, newSession } from '@vidura/crypto/server';
 import { boxIn, partIn } from '../src/format.ts';
+import { decode } from '../src/cbor.ts';
 import { MemoryServer, Space } from '../src/memory.ts';
 import { type Merge, tagOf } from '../src/merge.ts';
 import { type Call, type In, type No, Offline, type Out, SignedOut } from '../src/protocol.ts';
@@ -47,6 +48,8 @@ export class Device {
     this.w = w; this.seat = seat; this.disk = disk; this.skew = skew;
     ({ core: this.core, merge: this.merge } = disk.open(tagOf(seat.dev), () => this.sync.now(), w.partSize));
     this.sync = new Sync({ store: disk, merge: this.merge, account: seat, now: () => w.time + this.skew, onEarly: () => { this.early++; this.heardEarly(); } });
+    // A difference heals by itself, so whoever looks only at the end would miss a false alarm on the way. Every state that reaches the disk is looked at.
+    const write = disk.write.bind(disk); disk.write = (x) => { const m = x.slots?.sync; if (m && (decode(m) as { differs: boolean }).differs) w.differed++; write(x); };
   }
   /** The app is closed, and opened again with what the disk has. */
   reopened(): Device { return new Device(this.w, this.seat, this.disk, this.skew); }
@@ -67,7 +70,7 @@ export class Device {
 export interface Cut { at: number; after: boolean }
 
 export class World {
-  time = 1_797_000_000_000; server = new MemoryServer(() => this.time); space = new Space(); vault: Bytes; cut: Cut | null = null; nextSpare = 3; renewed = 0;
+  time = 1_797_000_000_000; server = new MemoryServer(() => this.time); space = new Space(); vault: Bytes; cut: Cut | null = null; nextSpare = 3; renewed = 0; /** How often a device said that it differs from another. */ differed = 0;
   sent: { call: Call; bytes: Bytes }[] = [];
   net = this.server.transport((call, bytes, after) => {
     if (!after) this.sent.push({ call, bytes });

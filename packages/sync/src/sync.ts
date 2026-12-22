@@ -286,12 +286,13 @@ export class Sync {
       m.cursor = seq; m.read[dev] = n; m.since += box.length;
       if (dev === m.dev && own.some((x) => x.n === n)) { done = n; waiting--; }   // our answer was lost, but the box arrived
       if (b.forgets) m.forget = { at: m.forget?.at ?? this.#o.now(), mine: m.forget?.mine ?? false, seq };
-      if (b.fold) Object.assign(m, this.#folded(m, b.fold.upto));
+      const newer = !!b.fold && b.fold.upto > m.folded; if (b.fold) Object.assign(m, this.#folded(m, b.fold.upto));
       // Someone lacks a box that I have, or folded without it. So I write everything down once more, soon. So does one whose own box went bad.
       const asked = dev === m.dev ? [] : [...b.wants ?? [], ...b.fold?.lost ?? []].filter((x) => this.#has(m, x));
       m.has = [...m.has, ...asked.filter((x) => !among(m.has, x))]; if (dev !== m.dev) this.#heard(m, dev, b);
       if (seq === mine || asked.length || (dev !== m.dev && b.lacksMore && !m.missing)) m.forget = { at: m.forget?.help ? m.forget.at : this.#o.now(), mine: true, seq, help: true };
-      if (b.fold && dev !== m.dev && m.missing && b.fold.upto >= m.missing.seq && (m.missing.snap || m.missing.lost.some((x) => !among(b.fold!.lost, x)))) again = true;
+      // Not when it is the very snapshot that I read already, with the hole in it: that would be read again for ever.
+      if (newer && b.fold && dev !== m.dev && m.missing && b.fold.upto >= m.missing.seq && (m.missing.snap || m.missing.lost.some((x) => !among(b.fold!.lost, x)))) again = true;
       compare(i + 1);
     }
     receive(opened.length);
@@ -348,7 +349,7 @@ export class Sync {
       try { p = await this.#newer(() => this.#openPart(snap, i, r.box)); } catch (e) {
         const { skip } = this.#meta; if (!(e instanceof Fault)) throw e;
         if (!skip || !('snap' in skip) || skip.snap !== snap.id || skip.part !== i) throw new Fault('broken', { snap: snap.id, part: i });
-        const m = structuredClone(this.#meta); this.#merge.lack(PART, [...this.#account.lock.ring.joined.values()].map(tagOf)); this.#without(m, { lost: [], seq: snap.upto, epoch: m.epoch, snap: true, ...(i ? { base: this.#meta.joining!.head!.read } : { loose: true }) }); m.joining = { ...m.joining!, next: i + 1 }; this.#save(m); continue;
+        const m = structuredClone(this.#meta); this.#merge.lack(`${PART}:${snap.upto}`, [...this.#account.lock.ring.joined.values()].map(tagOf)); this.#without(m, { lost: [], seq: snap.upto, epoch: m.epoch, snap: true, ...(joining!.head ? { base: joining!.head.read } : { loose: true }) }); m.joining = { ...m.joining!, next: i + 1 }; this.#save(m); continue;
       }
       const head = p.head ?? joining!.head, epoch = this.#epoch(r.box);
       if ((!head && !this.#meta.missing?.loose) || epoch < this.#meta.epoch) throw new Fault('withheld');
@@ -359,11 +360,12 @@ export class Sync {
     }
     const m = structuredClone(this.#meta), { head } = m.joining!, bad = m.missing?.snap && m.missing.seq === snap.upto, theirs = head?.lost ?? [], mine = m.missing;
     // What they lack and I have stays here, and I write it down for all. What I lacked and they have has come.
-    const help = theirs.some((x) => this.#has(m, x)), lost = [...theirs.filter((x) => !this.#has(m, x)), ...(mine?.lost ?? []).filter((x) => !among(theirs, x) && (mine!.seq > snap.upto || (head?.read[x[0]] ?? 0) < x[1]))];
-    if (head) for (const [k, n] of Object.entries(head.read)) m.read[k] = Math.max(n, m.read[k] ?? 0); else m.read = { [m.dev]: m.n };
+    const help = theirs.some((x) => this.#has(m, x)), lost = [...theirs.filter((x) => !this.#has(m, x)), ...(mine?.lost ?? []).filter((x) => !among(theirs, x) && (bad || mine!.seq > snap.upto || (head?.read[x[0]] ?? 0) < x[1]))];
+    if (head) for (const [k, n] of Object.entries(head.read)) m.read[k] = Math.max(n, m.read[k] ?? 0); else m.read = {};        // nobody can say which boxes were in it, not even which of mine
     // Everything is here again, unless this very snapshot has a hole in it or was made by a device that lacked something.
     if (bad) m.missing = { ...mine!, lost }; else if (!lost.length) { m.missing = null; m.wants = false; } else m.missing = { lost, seq: Math.max(snap.upto, mine?.seq ?? 0), epoch: Math.min(m.epoch, mine?.epoch ?? m.epoch), at: mine?.at ?? this.#o.now(), ...(mine?.said ? { said: mine.said } : {}), ...(mine?.kept ? { kept: mine.kept } : {}) };
-    this.#merge.lacking([...lost.map(nameOf), ...(bad ? [PART] : [])]);
+    // A snapshot with a hole settles nothing: what I lacked before may have been in that very part.
+    if (!bad) this.#merge.lacking(lost.map(nameOf));
     m.cursor = snap.upto; m.joining = null; Object.assign(m, this.#folded(m, snap.upto));
     if (help) m.forget = { at: this.#o.now(), mine: true, seq: snap.upto + 1, help: true };
     if (head && !theirs.length && !m.missing && this.#clean(m, this.waiting)) { m.forget = null; m.differs = this.#merge.face() !== head.face; }

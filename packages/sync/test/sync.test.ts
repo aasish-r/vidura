@@ -91,6 +91,7 @@ test('1 converge, 2 nothing acknowledged is lost, 3 folding changes nothing anyo
       assert.equal(all(D.core), want); assert.equal(D.merge.face(), s.w.devices[0].merge.face(), 'the checksum agrees');
       assert.equal(D.sync.differs, false); assert.equal(D.sync.fault, null);
     }
+    assert.equal(s.w.differed, 0);
   }), { numRuns: RUNS, examples: [[OLD_BOX], [SAME_STAMP], [OWN_WORDS]] });
   enough(folded > RUNS / 6 && rekeyed > RUNS / 6, `only ${folded} histories folded and ${rekeyed} changed the key`);
 });
@@ -279,7 +280,7 @@ test('10 a copied device is never silently ignored: it takes a new number, and n
     }
     await w.settle();
     for (const D of [...w.devices, w.fresh()]) { await D.sync.pull(); assert.equal(all(D.core), all(w.devices[0].core)); assert.equal(D.sync.fault, null); assert.equal(D.sync.differs, false); }
-    const there = IDS.flatMap((x) => w.devices[0].texts(x));
+    assert.equal(w.differed, 0); const there = IDS.flatMap((x) => w.devices[0].texts(x));
     for (const t of texts) {
       const n = there.filter((x) => x === t).length;
       // What was still waiting when the backup was made is now waiting on both, and may arrive from both: twice is allowed, missing is not.

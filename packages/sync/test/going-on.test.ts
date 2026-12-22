@@ -14,7 +14,7 @@ const broken = (e: unknown) => e instanceof Fault && e.what === 'broken', RUNS =
 const spoil = (w: World, i: number) => { const row = w.space.log.at(i)!; row.box = row.box.slice(); row.box[40] ^= 1; return row; };
 const rounds = async (...ds: Device[]) => { for (let i = 0; i < 2; i++) for (const d of ds) await d.sync.round(); };
 /** Rounds as the app has them, with a person who says yes each time she is asked. */
-const willing = async (...ds: Device[]) => { for (let i = 0; i < 3; i++) for (const d of ds) for (;;) { try { await d.sync.round(); break; } catch (e) { if (!broken(e) || !d.sync.goOn()) throw e; } } };
+const willing = async (...ds: Device[]) => { for (let i = 0; i < 3; i++) for (const d of ds) for (let asked = 0; ;) { try { await d.sync.round(); break; } catch (e) { if (!broken(e) || !d.sync.goOn()) throw e; if (++asked > 40) throw new Error('she is asked again and again'); } } };
 
 test('one box that does not open stops only the device that needs it, takes in what came before it, and nothing goes on by itself', async () => {
   const w = new World(), [a, b] = w.devices; for (const x of ['one', 'two', 'three']) { a.put(x, { text: x }); await a.sync.round(); } const row = spoil(w, 1);
@@ -25,7 +25,7 @@ test('one box that does not open stops only the device that needs it, takes in w
 test('she says go on: the rest comes and goes, and a device that has everything brings the lost box back', async () => {
   const w = new World(), [a, b, c] = w.devices; for (const x of ['one', 'two', 'three']) { a.put(x, { text: x }); await a.sync.round(); } spoil(w, 1); b.put('mine', { text: 'mine' }); await assert.rejects(b.sync.round(), broken);
   assert.equal(b.sync.goOn(), true); assert.equal(b.sync.goOn(), false, 'once is enough'); await rounds(b, a); assert.deepEqual([b.sync.fault, b.sync.lacks, b.sync.waiting, b.sync.differs], [null, true, 0, false]); assert.deepEqual([b.texts('three'), b.texts('two'), a.texts('mine')], [['three'], [], ['mine']]);
-  assert.equal(await b.sync.fold(), false, 'its records are never the only ones while another may have more'); w.time += FOLD.mine + 1; await rounds(a, b); assert.equal(b.sync.lacks, false); assert.deepEqual(b.texts('two'), ['two']); assert.equal(all(b.core), all(a.core)); assert.equal(b.sync.differs, false);
+  assert.equal(await b.sync.fold(), false, 'its records are never the only ones while another may have more'); await rounds(b); b.forget('mine'); w.time += FOLD.mine + 1; assert.equal(b.sync.foldDue(), false, 'those who have it go first'); await rounds(a, b); assert.equal(b.sync.lacks, false); assert.deepEqual(b.texts('two'), ['two']); assert.equal(all(b.core), all(a.core)); assert.equal(w.differed, 0);
   await rounds(c); assert.equal(all(c.core), all(a.core), 'who comes later reads the snapshot and is never asked'); const n = w.fresh(); await n.sync.round(); assert.equal(all(n.core), all(a.core));
 });
 test('she closes the app before she answers, or after: it looks once more by itself, and her yes is not forgotten', async () => {
@@ -72,18 +72,42 @@ test('a part of a snapshot that does not open: a new device goes on without it, 
     await rounds(a); w.time += FOLD.mine + 1; await rounds(a, n, b); assert.deepEqual([n.sync.lacks, n.sync.differs, n.sync.fault], [false, false, null], `part ${part}`); assert.equal(all(n.core), all(a.core)); assert.deepEqual(a.texts('later'), ['later']);
   }
 });
+test('she is asked once about a snapshot with a hole, also when the note that it was made comes after it', async () => {
+  const w = new World(), [a] = w.devices; for (const x of 'abcdef') a.put(x, { text: x }); await a.sync.round(); assert.ok(await a.sync.fold()); await a.sync.push(); const { boxes } = w.space.live!; boxes.set(2, boxes.get(2)!.map((x, i) => (i === 40 ? x ^ 1 : x)) as never);
+  const n = w.fresh(); await assert.rejects(n.sync.round(), broken); assert.equal(n.sync.goOn(), true); for (let i = 0; i < 3; i++) await n.sync.round(); assert.deepEqual([n.sync.fault, n.sync.lacks, n.core.recs.size], [null, true, 5]);
+});
+test('a box did not open, and then the part of a snapshot that held its words did not open either: they are still missing, and still come back', async () => {
+  // Found by the random test below: the snapshot said that it held that box, so the box was crossed off, and when the words came they were taken for words that had been read and replaced.
+  const w = new World(), [a, b] = w.devices; w.inside.delete(2); a.put('s', { text: 'lost once' }); await a.sync.round(); spoil(w, 0); a.put('p', { text: 'p' }); await a.sync.round(); await willing(b); assert.equal(b.sync.lacks, true); await rounds(a);
+  assert.ok(await a.sync.fold()); const { boxes } = w.space.live!; for (const [i, x] of boxes) if (i) boxes.set(i, x.map((y, k) => (k === 40 ? y ^ 1 : y)) as never); a.put('p', { text: 'q' }); await a.sync.round(); await willing(b); assert.deepEqual(b.texts('s'), []);
+  for (let i = 0; i < 4; i++) { w.time += FOLD.others + FOLD.mine; await willing(a, b); } assert.deepEqual(b.texts('s'), ['lost once']); assert.equal(all(a.core), all(b.core)); assert.deepEqual([b.sync.lacks, w.differed], [false, 0]);
+});
+test('while one reads again, what came after the snapshot is here already, and is not taken for a difference', async () => {
+  const w = new World(), [a, b, c] = w.devices; for (const x of ['one', 'two', 'three']) { a.put(x, { text: x }); await a.sync.round(); } await c.sync.round(); spoil(w, 1); await willing(b); await rounds(a, c, b); await rounds(a, b); assert.equal(b.sync.lacks, true); assert.ok(await a.sync.fold());
+  c.put('between', { text: 'between' }); await c.sync.push(); await a.sync.push(); await willing(b); assert.deepEqual([b.texts('two'), b.texts('between'), b.sync.lacks, w.differed], [['two'], ['between'], false, 0]);
+});
+test('every part of a snapshot is bad, and the new device has written something already: it goes on all the same', async () => {
+  const w = new World(), [a] = w.devices; for (const x of 'abc') a.put(x, { text: x }); await a.sync.round(); assert.ok(await a.sync.fold()); const { boxes } = w.space.live!; for (const [i, x] of boxes) boxes.set(i, x.map((y, k) => (k === 40 ? y ^ 1 : y)) as never); a.put('later', { text: 'later' }); await a.sync.round();
+  const n = w.fresh(); n.put('mine', { text: 'mine' }); await n.sync.push(); await willing(n); assert.deepEqual([n.sync.fault, n.sync.lacks, [...n.core.recs.keys()].sort()], [null, true, ['later', 'mine']]); for (let i = 0; i < 4; i++) { w.time += FOLD.others + FOLD.mine; await willing(a, n); } assert.equal(all(a.core), all(n.core)); assert.equal(n.sync.lacks, false);
+});
+test('a device that lacks part of a snapshot, and whose own box goes bad: it may not write everything down, and in the end both have all of it', async () => {
+  const w = new World(), [a] = w.devices; w.inside.delete(1); w.inside.delete(2); for (const x of 'abcdef') a.put(x, { text: x }); await a.sync.round(); assert.ok(await a.sync.fold()); const { boxes } = w.space.live!; boxes.set(2, boxes.get(2)!.map((x, i) => (i === 40 ? x ^ 1 : x)) as never);
+  const n = w.fresh(); await willing(n); n.put('own', { text: 'own' }); await n.sync.push(); spoil(w, -1); await willing(n); w.time += FOLD.mine + 1; assert.equal(n.sync.foldDue(), true, 'its own box went bad, and the others need it'); assert.equal(await n.sync.fold(), false, 'but it has not got everything itself');
+  for (let i = 0; i < 6; i++) { w.time += FOLD.others + FOLD.mine; await willing(a, n); } assert.deepEqual([a.texts('own'), n.core.recs.size, a.sync.lacks, n.sync.lacks, w.differed], [['own'], 7, false, false, 0]); assert.equal(all(a.core), all(n.core));
+});
 test('whatever box is spoiled, and whoever reads it: as long as one device has it, all hold the same in the end', async () => {
-  await fc.assert(fc.asyncProperty(fc.array(fc.record({ who: fc.nat(2), what: fc.constantFrom('write', 'write', 'round', 'spoil', 'forget', 'fold', 'reopen'), id: fc.constantFrom('p', 'q', 'r', 's'), at: fc.nat(6) }), { minLength: 5, maxLength: 40 }), async (steps) => {
+  await fc.assert(fc.asyncProperty(fc.array(fc.record({ who: fc.nat(2), what: fc.constantFrom('write', 'write', 'round', 'spoil', 'hole', 'forget', 'fold', 'reopen'), id: fc.constantFrom('p', 'q', 'r', 's'), at: fc.nat(6) }), { minLength: 5, maxLength: 40 }), async (steps) => {
     const w = new World(); let n = 0;
     for (const s of steps) {
       const d = w.devices[s.who]; w.time += 1000;
       if (s.what === 'write') { d.put(s.id, { text: `${s.id}${n++}` }); await d.sync.push(); await willing(d); } else if (s.what === 'round') await willing(d); else if (s.what === 'reopen') w.devices[s.who] = d.reopened();
       else if (s.what === 'forget') { if (d.core.find(s.id)) { d.forget(s.id); await willing(d); } } else if (s.what === 'fold') { await willing(d); if (await d.sync.fold()) await willing(d); }
+      else if (s.what === 'hole') { const { boxes } = w.space.live ?? {}, i = s.at % (boxes?.size || 1), box = boxes?.get(i); if (boxes && box) boxes.set(i, box.map((x, k) => (k === 40 ? x ^ 1 : x)) as never); }
       // Only one that its writer still has, and that is every one of them here: nobody loses a phone in this story.
       else if (w.space.log.length) spoil(w, s.at % w.space.log.length);
     }
     for (let i = 0; i < 6; i++) { w.time += FOLD.others + FOLD.mine; await willing(...w.devices); }
-    const [a, b, c] = w.devices; for (const d of [a, b, c]) assert.deepEqual([d.sync.fault, d.sync.lacks, d.sync.differs, d.sync.waiting], [null, false, false, 0]); assert.equal(all(a.core), all(b.core)); assert.equal(all(c.core), all(b.core));
+    const [a, b, c] = w.devices; for (const d of [a, b, c]) assert.deepEqual([d.sync.fault, d.sync.lacks, d.sync.differs, d.sync.waiting], [null, false, false, 0]); assert.equal(all(a.core), all(b.core)); assert.equal(all(c.core), all(b.core)); assert.equal(w.differed, 0, 'not even for a moment');
   }), { numRuns: RUNS });
 });
 
@@ -105,4 +129,5 @@ test('a file, after someone was shut out: under the new key, without a word', as
 });
 test('two large changes do not end up in one box that is too large to send', async () => {
   const w = new World(), [a, b] = w.devices; a.put('small', { text: 's' }); for (const x of ['p', 'q']) a.put(x, { text: Array.from({ length: 330_000 }, () => Math.random().toString(36)[2]).join('') }); await rounds(a, b); assert.equal(all(a.core), all(b.core)); assert.ok(w.space.log.every((r) => r.box.length <= LIMITS.box));
+  const n = w.space.log.length; a.put('some', { text: 'x'.repeat(200_000) }); a.put('much', { text: 'x'.repeat(950_000) }); await a.sync.round(); assert.equal(w.space.log.length, n + 2, 'what had gathered goes alone, before the large one');
 });

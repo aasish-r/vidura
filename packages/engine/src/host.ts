@@ -15,6 +15,7 @@ import type { Relay } from './relay.ts';
 import { waits } from './reply.ts';
 import type { Sql } from './sql.ts';
 import { sealedLine, turnsOf } from './turns.ts';
+import type { Vault, VaultSetup } from './vault.ts';
 import type { Ctx, Place } from './views/types.ts';
 
 export interface Options {
@@ -46,6 +47,8 @@ export interface Host extends Engine {
   change<T>(work: () => T, more?: () => Statement[]): T;
   /** The clock moved on: draw again what changed because of it. Called once a minute, and when the app comes back to the front. */
   tick(): void;
+  /** Open this device's place in a vault. Sync begins when the account has one: it was begun with a code, or this device was let in. */
+  vault(o: VaultSetup): Promise<Vault>;
   /** When nothing said is still being worked on. */
   idle(): Promise<void>;
 }
@@ -56,14 +59,19 @@ export function createEngine(o: Options): Host {
   const me = o.me ?? 'me', f: Format = createFormat(o.locale);
   /** Six characters that no other device of this person is likely to have. Sync renumbers a device that turns out to be a copy. */
   const tag = () => Array.from(o.random(6), (x) => (x % 36).toString(36)).join('');
-  let life: Life = o.sql ? load(o.sql, o.clock, tag) : { store: o.records ?? new Store(tag(), o.clock) }, trimmed = '';
+  let vault: Vault | undefined;
+  /** The device's clock, put right by the server once it has been heard. A clock that is a day out would otherwise win over everybody. */
+  const clock = () => vault?.now() ?? o.clock();
+  let life: Life = o.sql ? load(o.sql, clock, tag) : { store: o.records ?? new Store(tag(), clock) }, trimmed = '';
   if (o.sql && o.records && !life.store.recs.size) { life.store.join(o.records.snapshot()); save(o.sql, life); }
+  const land = (more: Statement[]) => { if (o.sql) { save(o.sql, life, more); o.saved?.(); } else life.store.drain(); }, reload = () => { if (o.sql) { life = load(o.sql, clock, tag); vault?.reopened(); } };
   /**
    * Every change goes through here: the records in memory, then the disk, in one transaction. If the disk refuses, memory goes back to what the disk
    * holds, so a person is never shown something that will be gone after a restart.
    */
   const change = <T>(work: () => T, more?: () => Statement[]): T => {
-    try { const out = work(); if (o.sql) { save(o.sql, life, more?.()); o.saved?.(); } return out; } catch (e) { if (o.sql) life = load(o.sql, o.clock, tag); throw e; } finally { refresh(); }
+    const had = life.store.seen.get(life.store.device) ?? '';
+    try { const out = work(), parcels = vault?.send(life.store.written(had)) ?? []; land([...more?.() ?? [], ...parcels]); return out; } catch (e) { reload(); throw e; } finally { refresh(); }
   };
   /** Once a day, values older than thirty days leave the undo history. */
   const tidy = () => { const day = new Date(o.clock()).toISOString().slice(0, 10); if (day !== trimmed) { trimmed = day; life.store.trim(o.clock() - 30 * 86_400_000); if (o.sql) save(o.sql, life); } };
@@ -91,7 +99,7 @@ export function createEngine(o: Options): Host {
   };
   const status = (c: Ctx): Status => {
     const store = life.store, name = store.find(me)?.name ?? '';
-    return { ready: true, first: !store.recs.size, sync: 'none', waiting: store.between(addDays(c.today, -30), c.today).filter(waits).length, moment: `${f.day(c.now.slice(0, 10), { long: true }).replace(/,? .*/, '')}, ${f.clock(c.now)}`, bell: waiting(c).questions.length + waiting(c).tasks.length, address: c.address, initial: name.charAt(0).toUpperCase(), locale: o.locale, dayAt: c.today, ...o.about?.() };
+    return { ready: true, first: !store.recs.size, ...(vault?.status(c) ?? { sync: 'none' as const }), waiting: store.between(addDays(c.today, -30), c.today).filter(waits).length, moment: `${f.day(c.now.slice(0, 10), { long: true }).replace(/,? .*/, '')}, ${f.clock(c.now)}`, bell: waiting(c).questions.length + waiting(c).tasks.length, address: c.address, initial: name.charAt(0).toUpperCase(), locale: o.locale, dayAt: c.today, ...o.about?.() };
   };
   /** The four that need more than the records: a lock, a file's bytes, everything at once. */
   const perform = async (cmd: Command): Promise<Done> => {
@@ -107,7 +115,10 @@ export function createEngine(o: Options): Host {
       }
       case 'export': { const c = ctx(); return { ok: true, file: { name: `vidura-${c.today}.html`, type: 'text/html', bytes: new TextEncoder().encode(book(c)) } }; }
       case 'choose': return turns.choose(cmd.turn, cmd.key);
-      case 'forgetEverything': { files.clear(); taken = []; if (o.wipe) o.wipe(); else { life = { store: new Store(tag(), o.clock) }; refresh(); } return { ok: true, line: L.allForgotten }; }
+      case 'forgetEverything': {
+        // The copy on the server goes first. Without a connection nothing is forgotten, here or there, and that is said.
+        if (vault) { try { await vault.account.erase(); } catch { return { ok: false, line: L.notReached }; } vault.stop(); vault = undefined; }
+        files.clear(); taken = []; if (o.wipe) o.wipe(); else { life = { store: new Store(tag(), o.clock) }; refresh(); } return { ok: true, line: L.allForgotten }; }
       default: return change(() => run(ctx(), cmd));
     }
   };
@@ -133,6 +144,10 @@ export function createEngine(o: Options): Host {
       const done: string[] = []; for (const f of facts) try { await file(f, bytes); done.push(f.id); } catch { /* it stays in the phone's inbox and is handed over again; the others go on */ } return done;
     },
     async once(view, input) { return answer(ctx(), view, input); },
+    async vault(setup) {
+      const { openVault } = await import('./vault.ts'); vault = await openVault({ ...setup, ...(o.sql ? { sql: o.sql } : {}), clock: o.clock, life: () => life, refresh, land(more) { try { land(more); } catch (e) { reload(); throw e; } } });
+      return vault;
+    },
     async run(cmd: Command): Promise<Done> { try { return await perform(cmd); } catch { return { ok: false, line: L.notWritten }; } },
     async say(text: string, here?: Go, onStep?: (t: Turn) => void, id: Id = newId()): Promise<Turn> {
       const old = life.store.get(id); if (old && !('act' in old && old.act === 'said')) throw new Error('that id is taken');

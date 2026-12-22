@@ -98,6 +98,7 @@ export interface Done { ok: boolean; change?: string; line?: Line; go?: Go; file
 export interface Status {
   ready: boolean; first: boolean;                                // first: nothing has ever been said here
   sync: 'none' | 'synced' | 'waiting' | 'resting' | 'offline'; waiting: number; lastSynced?: Text;
+  stopped?: 'full' | 'lone' | 'update' | 'removed' | 'forgotten' | 'fault';   // sync has stopped, and waiting will not help. full: the vault is full. lone: make a paper key first. update: a newer Vidura is needed. removed: this device was taken out. forgotten: everything was forgotten from another device. fault: something does not add up
   forgets?: true;                                                // this window keeps nothing after it closes
   trouble?: 'broken' | 'lost' | 'unreadable' | 'newer' | 'elsewhere';   // broken: the worker did not load, so nothing works until the page is opened again. lost: this device had records and they are not here now. unreadable: they are here and will not open. newer: a later Vidura wrote them. elsewhere: open in another tab, and still waiting for it
   moment: Text;                                                  // now, ready to draw: Thursday, 16:40

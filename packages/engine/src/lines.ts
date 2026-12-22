@@ -8,6 +8,7 @@ export const L = {
   notWritten: 'I could not write that down. Nothing was changed.',
   tooOld: 'I can no longer undo that. What was there before is kept for thirty days.',
   leftAlone: (names: string[]) => `I put it back, except ${names.length > 2 ? `${names.length} things` : names.join(' and ')}, changed since then.`,
+  notReached: 'I could not reach the locked copy, so nothing is forgotten yet. Try again when you are online.',
   forgotten: 'Forgotten. It leaves your other devices when they next open.',
   cardFull: (n: number) => `The card holds ${inWords(n)} lines, and it is full. Take one off first.`,
   // the day

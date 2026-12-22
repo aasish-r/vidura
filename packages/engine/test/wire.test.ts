@@ -4,7 +4,7 @@ import { MessageChannel } from 'node:worker_threads';
 import { canon } from '@vidura/core';
 import type { Command, Engine, In, Out, ViewName } from '../src/api.ts';
 import { demoEngine } from '../src/demo.ts';
-import { connect, serve, type Port } from '../src/wire.ts';
+import { connect, nothingYet, serve, type Port } from '../src/wire.ts';
 
 const TODAY = '2026-12-17', rest = (ms = 30) => new Promise<void>((r) => setTimeout(r, ms));
 const VIEWS: { [K in ViewName]?: In<K>[] } = { day: [{ day: TODAY }, { day: '2026-12-19' }], tasks: [{ side: 'work' }, { side: 'personal' }], task: [{ id: 'electricity' }], track: [{ page: 'goals' }, { page: 'money' }] };
@@ -29,6 +29,16 @@ test('what is asked before the database is open is answered when it is; a change
   s.attach(demoEngine()); assert.equal((await early).counts.work, 4); await rest(); assert.equal(draws, 1);
   s.detach(); const held = client.run({ do: 'tick', id: 'review1', done: true }); await rest(); s.attach(demoEngine()); assert.ok((await held).ok); await rest(); assert.equal(draws, 2, 'the same day after the move, then the tick'); stop(); close();
 });
+test('a worker that never spoke did not load: the page is told, and nothing waits for ever. One that spoke is not called broken', async () => {
+  const { s, client, close } = pair(), troubles: unknown[] = []; client.status((x) => troubles.push(x.trouble)); const asked = assert.rejects(client.once('tasks', { side: 'work' }), /NotOpen/); client.broken(nothingYet({ locale: 'en-IN', zone: 'Asia/Kolkata' }, { trouble: 'broken' })); await asked; assert.deepEqual(troubles, ['broken']);
+  s.attach(demoEngine()); await rest(); client.broken(nothingYet({ locale: 'en-IN', zone: 'Asia/Kolkata' }, { trouble: 'broken' })); assert.deepEqual(troubles, ['broken', undefined]); close();
+});
 test('a fault crosses with its kind only', async () => {
   const { s, client, close } = pair(); s.attach(demoEngine()); await assert.rejects(client.once('task', { id: 'a secret name' }), (e: Error) => !e.message.includes('secret')); close();
+});
+test('another worker takes over: watches go on, a question is asked again, and a command that was under way is not sent twice', async () => {
+  const one = new MessageChannel(), two = new MessageChannel(), client = connect(one.port1 as unknown as Port), days: unknown[] = [], ran: Command[] = []; client.watch('day', { day: TODAY }, (d) => days.push(d));
+  const asked = client.once('tasks', { side: 'work' }), run = client.run(DO[0]), stopped = assert.rejects(run, /Stopped/), said = client.say('hello', undefined, undefined, 'one-id'); client.move(undefined); const late = client.run(DO[1]); await stopped;
+  const e = demoEngine(), s = serve(two.port2 as unknown as Port); s.attach({ ...e, run: (c) => { ran.push(c); return e.run(c); } }); client.move(two.port1 as unknown as Port);
+  assert.equal((await asked).counts.work, 4); assert.equal((await said).id, 'one-id'); assert.ok((await late).ok); assert.deepEqual(ran, [DO[1]]); await rest(); assert.ok(days.length >= 1); for (const c of [one, two]) { c.port1.close(); c.port2.close(); }
 });

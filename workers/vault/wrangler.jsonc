@@ -1,0 +1,29 @@
+// Settings, not secrets. docs/server.md says what each one does; docs/moving.md says what to change for a new address.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "vidura-vault",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // Reached only through the Pages project's service binding.
+  "workers_dev": false,
+  "preview_urls": false,
+  "exports": {
+    "Vault": { "type": "durable-object", "storage": "sqlite" },
+    "Door": { "type": "durable-object", "storage": "sqlite" }
+  },
+  "durable_objects": { "bindings": [{ "name": "VAULT", "class_name": "Vault" }, { "name": "DOOR", "class_name": "Door" }] },
+  "ratelimits": [
+    { "name": "BY_ADDRESS", "namespace_id": "7101", "simple": { "limit": 60, "period": 60 } },
+    { "name": "BY_VAULT", "namespace_id": "7102", "simple": { "limit": 600, "period": 60 } }
+  ],
+  // Cloudflare's own request logs hold addresses and headers. They stay off, and so do traces.
+  "observability": { "enabled": true, "redact_query_string": true, "logs": { "enabled": true, "invocation_logs": false }, "traces": { "enabled": false } },
+  "secrets": { "required": ["ID_KEY", "TICKET_KEY", "OWNER_KEY", "VAPID"] },
+  "vars": {
+    "APP_HOST": "vidura-app.pages.dev",
+    "ALSO_HOSTS": "",
+    "FILES": "object",
+    // Model calls of each kind, per person per day (docs/research/r4.md, 3.9). Other limits are in packages/sync/src/protocol.ts.
+    "LIMIT_READ": "150", "LIMIT_WORDS": "25", "LIMIT_PAPER": "60"
+  }
+}

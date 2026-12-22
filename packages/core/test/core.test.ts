@@ -55,7 +55,7 @@ test('sync: money balances in every state any device can reach', async () => {
 });
 test('undo: the last change always undoes exactly, and undoing everything newest first gives back the start', async () => {
   await fc.assert(fc.property(fc.array(act.map((x) => ({ ...x, dev: 0 })), { maxLength: 25 }), (steps) => { let t = 1000; const s = new Store('d', () => t++); s.commit('me', ids.map((id) => H(at('2026-12-17', '10:00', 30), { id, text: id })));
-    const faces = [s.face()], done: string[] = []; for (const x of steps) { if (x.what === 'undo') continue; const r = s.recs.get(x.id) as Happening; const c = x.what === 'forget' ? s.commit('me', [{ id: x.id, gone: true }]) : s.commit('me', [{ ...r, text: 'n' + x.n, when: at('2026-12-18', '10:00', x.n) }]); done.push(c.at); faces.push(s.face()); }
+    const faces = [s.face()], done: string[] = []; for (const x of steps) { if (x.what === 'undo') continue; const r = s.recs.get(x.id) as Happening; const c = x.what === 'forget' ? s.commit('me', [{ id: x.id, gone: true }]) : s.commit('me', [{ ...r, text: 'n' + x.n, when: at('2026-12-18', '10:00', x.n) }]); if (!c.ops.length) continue; done.push(c.at); faces.push(s.face()); }
     for (let i = done.length - 1; i >= 0; i--) { assert.deepEqual(s.undo(done[i], 'me').kept, []); assert.equal(s.face(), faces[i]);
       if (i % 3 === 0) { const u = [...s.log.keys()].sort().at(-1)!; assert.deepEqual(s.undo(u, 'me').kept, []); assert.equal(s.face(), faces[i + 1], 'redo'); const v = [...s.log.keys()].sort().at(-1)!; s.undo(v, 'me'); assert.equal(s.face(), faces[i]); } } }), { numRuns: 300 });
 });

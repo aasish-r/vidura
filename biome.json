@@ -10,7 +10,8 @@
       "packages/**",
       "apps/**",
       "workers/**",
-      "!**/android/**"
+      "!**/android/**",
+      "!packages/engine/vendor"
     ]
   },
   "formatter": {
@@ -35,8 +36,7 @@
     {
       "includes": [
         "**/test/**",
-        "**/tools/**",
-        "packages/crypto/src/make-vectors.ts"
+        "**/tools/**"
       ],
       "linter": {
         "rules": {

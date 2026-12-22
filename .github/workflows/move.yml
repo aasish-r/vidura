@@ -1,0 +1,19 @@
+# Does a passkey survive the move to vidura.day? Tried in Chromium with a pretend fingerprint reader, on the files we would deploy.
+name: Passkey move
+on:
+  push:
+    paths: ['apps/front/**', 'workers/vault/wrangler.jsonc', '.github/workflows/move.yml']
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  move:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm install --no-save playwright@1.66.1 && npx playwright install --with-deps chromium
+      - run: openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=test -keyout "$RUNNER_TEMP/key.pem" -out "$RUNNER_TEMP/cert.pem"
+      - run: node apps/front/test/move.mjs "$RUNNER_TEMP"

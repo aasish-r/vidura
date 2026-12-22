@@ -15,9 +15,11 @@ export interface Merge {
   /** A checksum of the state: the same on every device that has the same changes. */
   face(): string;
   trim(before: number): void;
+  /** This device goes on under another tag. Takes its changes that were never sent, and gives them back as they must be sent now. */
+  renumber(tag: string, unsent: Bytes[]): Bytes[];
 }
 /** Parts that have not all arrived. Kept with the records, so that a stop half-way loses nothing. */
-export interface Joining { id: string; have: number[]; of: number; before: [string, Stamp][]; seen: [string, Stamp][] }
+export interface Joining { id: string; have: number[]; of: number; before: [string, Stamp][]; seen: [string, Stamp][]; over: Stamp[] }
 interface Part extends Snapshot { v: 1; id: string; i: number; of: number }
 
 const text = new TextEncoder(), read = new TextDecoder();
@@ -34,8 +36,9 @@ export function digest(s: string): string {
 
 export function mergeOf(s: Store, held: { joining?: Joining; size?: number } = {}): Merge & { joining(): Joining | undefined } {
   let joining = held.joining;
+  if (joining) s.halfway = new Set(joining.over);
   return {
-    joining: () => joining,
+    joining: () => joining && { ...joining, over: [...s.halfway ?? []] },
     receive(changes) { for (const b of changes) s.receive(openChange(b)); },
     parts(today = new Date(0).toISOString().slice(0, 10)) {
       const snap = s.snapshot(), regs = new Map(snap.regs), recs = new Map(snap.recs.map((r) => [r.id, r])), from = addDays(today, -14);
@@ -49,9 +52,10 @@ export function mergeOf(s: Store, held: { joining?: Joining; size?: number } = {
     },
     join(part) {
       const p = JSON.parse(read.decode(part)) as Part;
-      if (joining?.id !== p.id) joining = { id: p.id, have: [], of: p.of, before: [...s.seen], seen: p.seen };
+      if (joining?.id !== p.id) joining = { id: p.id, have: [], of: p.of, before: [...s.seen], seen: p.seen, over: [] };
+      s.halfway ??= new Set();
       s.join(p, new Map(joining.before)); if (!joining.have.includes(p.i)) joining = { ...joining, have: [...joining.have, p.i] };
-      if (joining.have.length === joining.of) { s.saw(joining.seen); joining = undefined; }
+      if (joining.have.length === joining.of) { s.saw(joining.seen); joining = undefined; s.halfway = undefined; }
     },
     /** Everything two devices must agree on: each field, who wrote it, every version of a person's words, and what is forgotten. */
     face() {
@@ -60,5 +64,10 @@ export function mergeOf(s: Store, held: { joining?: Joining; size?: number } = {
       return digest(canon([recs, [...s.forgotten].sort()]));
     },
     trim(before) { s.trim(before); },
+    renumber(tag, unsent) {
+      const old = s.device, out = s.renumber(tag, unsent.map(openChange)), had = s.seen.get(old) ?? '';
+      if (joining) joining = { ...joining, before: joining.before.map(([d, at]) => [d, d === old && at > had ? had : at]) };
+      return out.map(packChange);
+    },
   };
 }

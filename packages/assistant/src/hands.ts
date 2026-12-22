@@ -1,0 +1,67 @@
+// The seam with the engine. The assistant holds no state and touches no record, no clock and no network. Whatever it needs, it asks its Hands for.
+// An engine makes one Hands for each turn, under the turn's id. That is what makes the same id twice one sentence, even after a crash.
+import type { Clock, Day, Fact, Id, Wall } from '@vidura/core';
+import type { Deed, Query } from './acts.ts';
+import type { CareScreen } from './care.ts';
+import type { Input, JobName } from './jobs.ts';
+import type { Known } from './mask.ts';
+import type { Opens } from './reader.ts';
+
+/** What the assistant may know without asking. Names and places are here only so that they can be hidden. */
+export interface Me extends Known {
+  now: Wall; today: Day;         // today as lived: before sleep it is still yesterday's date
+  zone: string; currency: string; country: string;
+  address: string;               // "madam", a name, or empty. Never leaves the phone
+  name?: string;
+  hours: string;                 // "Monday to Friday 10:00 to 19:00"
+  rules: string[];               // what they put first. Goes to `weigh` only
+  open: Named[];                 // open tasks, events and rhythms
+  last?: Named & { text: string };   // what the last sentence changed, and how it was confirmed
+  here?: Named;                  // the record on the screen it was said on
+  asked?: Pending;               // the last turn asked for one missing thing
+  inCare?: true;                 // the care page is showing
+  chosen?: { name: string; tel: string };
+}
+export interface Named { id: Id; name: string; note?: string }           // note tells two of the same name apart: "Saturday"
+export interface Pending { deed: Deed; need: 'amount' | 'day' | 'who' }
+
+export type Why = 'offline' | 'late' | 'limit' | 'resting' | 'refused' | 'broken' | 'old';
+export type Reply = { ok: true; out: unknown } | { ok: false; why: Why };
+
+/** A line the search found. The engine may hand over a whole record: only these four fields are ever read. */
+export interface Found { id: Id; at: Day; from: 'said' | 'note' | 'known' | 'record'; text: string }
+/** One figure the phone worked out. `value` is ready to draw, `kind` is what the model is told of it, `covers` is what it is a figure of. */
+export interface Sum { value: string; kind: 'an amount' | 'a count' | 'a length of time' | 'a day' | 'a reading'; covers: string }
+export interface Looked { found: Found[]; sums: Sum[]; missing: string[]; dose?: { is: 'taken' | 'unmarked' | 'later'; at: Clock } }
+export interface Weighed { facts: Fact[]; ways: { id: string; moves: string[] }[]; earlier?: { id: Id; text: string }; tender?: boolean }
+
+export interface Hands {
+  me: Me;
+  f: { money(minor: number, currency: string): string; minutes(n: number): string; amount(n: number, unit: string): string; day(d: Day, o?: { from?: Day }): string; clock(c: Clock | Wall): string };
+  send<J extends JobName>(job: J, input: Input<J>): Promise<Reply>;                       // through the relay, with one more try when an answer was garbled
+  find(words: string, among: 'open' | 'entry' | 'known'): Promise<Named[]>;               // none, one, or several that fit equally well
+  commit(deeds: Deed[], instead?: string): Promise<{ change: string; placed?: number; left?: number }>;   // ONE change with one undo. `instead`: takes that change back in the same step
+  undo(): Promise<boolean>;
+  futures(q: Query): Promise<Weighed | null>;                                             // null: nothing here bears on it
+  look(q: Query): Promise<Looked>;
+  step(a: Partial<Answer>): void;                                                         // figures first, words later
+}
+
+export interface Option { key: string; label: string; deeds?: Deed[]; pending?: Pending }  // neither: nothing changes
+export interface Answer {
+  state: 'done' | 'choosing' | 'asking' | 'kept' | 'stopped' | 'care';
+  line?: string;
+  keep: string;                  // the sentence as it may be stored. A number that was caught is blanked out
+  deeds: Deed[]; change?: string;
+  question?: { text: string; options: Option[]; pending?: Pending };
+  care?: CareScreen;
+  sealed?: { name: string; seal: boolean };                                               // seal: it may be offered a place under Sealed. Only a PAN may
+  /** For a choice: which way leads, and the costs on each side, the one that matters most first. */
+  order?: { lead: string; yes: string[]; no: string[]; quote?: Id };
+  show?: string[];               // ids of the found lines to draw under an answer
+  opens?: Opens | 'whatNow' | 'planned'; address?: string;
+  sent: { job: JobName; text: string }[];                                                 // word for word what left this phone
+  uses: Id[];                    // records whose words went with it
+  provisional?: true;            // filed as heard
+  again?: true;                  // read this sentence again when there is a connection
+}

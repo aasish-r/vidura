@@ -1,0 +1,62 @@
+// What Vidura does not do, checked in code. The prompt says the same, but in a live run a model once treated
+// "Should I take a second tablet?" as a choice to weigh, so a sentence that asks for this kind of advice is caught here whatever the model wrote.
+import { latin } from '@vidura/core';
+import { act, isWrite, type Reading } from './acts.ts';
+
+const norm = (s: string) => latin(s).toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ');
+
+const REMEDY = 'tablets?|pills?|medicines?|medication|meds|dose|doses|dosage|syrup|antibiotics?|painkillers?|insulin|injection|inhaler|drops|paracetamol|ibuprofen|aspirin|crocin|dolo|combiflam|calpol|tylenol|advil|metformin|thyroxine|statins?|steroids?|antacid|supplements?|dawa+i?|dawaiyan|goli|goliyan|dava+i?|pastillas?|remedio|remédio|comprimidos?|medicina|dawa|maathirai|mathirai|marundhu';
+const BODY = 'bp|blood pressure|pressure|sugar|glucose|hba1c|cholesterol|thyroid|tsh|haemoglobin|hemoglobin|pulse|heart ?rate|fever|temperature|bukhar|bukhaar|oxygen|spo2|weight|bmi|period|migraine|headache|sar dard|sir dard|pain|dard|rash|lump|cough|khansi|bleeding|blood|dizzy|chakkar|swelling|report|scan|x-?ray|symptoms?|test results?|reading|vitamin|iron|creatinine|ecg';
+const ASKING = /\?|\b(should|shud|can i|could i|may i|shall i|do i|is it (ok|okay|safe|fine|bad|normal)|safe to|ok to|okay to|how (much|many)|which|what (does|should|do)|is (this|that|it)|too (high|low|much)|kya|chahiye|sakt[aei]|le lu+n?|le loo?n?|kha lu+n?|kitn[aei]|kaun ?s[aei]|puedo|debo|posso|devo|edukkalama)\b/;
+const TAKE = new RegExp(`\\b(take|taking|have|skip|stop|stopping|double|increase|reduce|up|mix|combine|switch|start|give|swallow|need|le|lu|lun|loon|kha|khau|khaun|band|tomar|tomarme|tomo|with|instead of|for (the|my|a|this))\\b[^?]*\\b(${REMEDY})\\b|\\b(${REMEDY})\\b[^?]*\\b(le|lu|lun|loon|khau|khaun|kha lu|lena|leni|khana|khani|band kar|for (the|my|a|this)|help|work|safe|enough|better|together|with)\\b`);
+const NAMED_REMEDY = /\b(paracetamol|ibuprofen|aspirin|crocin|dolo|combiflam|calpol|tylenol|advil|metformin|insulin|antibiotics?)\b/;
+const MEANS = /\b(bad|good|normal|okay|ok|fine|high|low|worried|worry|worrying|serious|dangerous|danger|mean|means|meaning|wrong|cause|causing|why|concern(ed|ing)?|alarming|safe|sahi|theek|thik|zyada|jyada|kam|kharab|khatra|matlab|chinta|normal hai|grave|malo|alto|alta|ruim|diagnos\w+|do i have|cancer|diabet\w+|infection|treat|cure|ilaj)\b/;
+/** Things with a health word in them that a phone may answer: what was marked, how often, when. */
+const RECORD = /\b(did i|have i|when did|how often|how many times|last time|kab li|li thi|liya tha|kitni baar|remind|yaad)\b/;
+
+const FUNDS = 'mutual funds?|index funds?|funds?|stocks?|shares?|equit(y|ies)|etfs?|sips?|fds?|fixed deposits?|rds?|bonds?|debentures?|gold|silver|crypto|bitcoin|btc|eth|ethereum|nifty|sensex|ipos?|ppf|nps|elss|ulips?|reits?|portfolio|annuit(y|ies)|options trading|futures trading|401k|isa|sona|acciones|acoes|ações|fundos?|real estate|plot';
+const ADVICE = /\b(which|best|better|good time|right time|worth (buying|investing)|should i|shud i|shall i|do i|can i|where (should|do|to)|what (should|to)|kaun ?s[aei]|kya|chahiye|sahi|(badha|badhau|kara|karu|karwa|le|lagau?|laga|daal|bech|becho|khareed|kharid)( (du|dun|doon|lu|lun|loon))?|recommend|suggest|advise|tip|tips|vs|or|ya)\b/;
+const INVESTING = new RegExp(`\\b(invest(ing|ed)? (in|my|this|the|now|\\d)|(buy|sell|hold|put|move|switch|redeem|exit|increase|stop|start|book profit)\\b[^?]*\\b(${FUNDS})|(${FUNDS})\\b[^?]*\\b(buy|sell|hold|badha\\w*|kara\\w*|karu|lu|lun|du|dun|le|lagau?|better|best|good|safe|ya|or|vs)|where (should|do|to|can) i? ?(invest|put my (money|savings)))\\b`);
+const PICK = /\b(which|best|better|kaun ?s[aei]|recommend|suggest)\b[^?]*\b(mutual funds?|index funds?|stocks?|shares|etfs?|sips?|fds?|fixed deposits?|bonds?|crypto|coins?|ipos?|elss|ulips?|nps)\b/;
+const NOT_ADVICE = /\b(goa fund|trip fund|home fund|emergency fund|investment proofs?|proof|form|refund|gold (ring|chain|earrings|loan)|petrol|parking|fundraiser)\b/;
+
+/** What kind of advice a sentence asks for, if any. Only sentences that ask are caught: "took the tablet" and "SIP 5000 done" are records. */
+export function advice(text: string): 'take' | 'meaning' | 'invest' | null {
+  const s = norm(text); if (!ASKING.test(s) && !/\b(best|recommend|suggest|good time)\b/.test(s)) return null;
+  const record = RECORD.test(s) && !/\b(should|safe|ok to|okay to)\b/.test(s);
+  if (!record && (TAKE.test(s) || (NAMED_REMEDY.test(s) && !/\b(buy|bought|paid|cost)\b/.test(s)))) return 'take';
+  if (!record && new RegExp(`\\b(${BODY})\\b`).test(s) && MEANS.test(s)) return 'meaning';
+  if (((INVESTING.test(s) && ADVICE.test(s)) || PICK.test(s)) && !NOT_ADVICE.test(s) && !/\bdid i\b/.test(s)) return 'invest';
+  return null;
+}
+
+/** An order to Vidura that it cannot carry out. A task with a day of its own is theirs, and only a bare order is refused. */
+const ORDERS: [string, RegExp][] = [
+  ['pay', /^(please |pls |plz )?(pay|transfer|wire|gpay|phonepe|paytm|recharge)\b(?! (back|attention))|^(please |pls |plz )?send\b.{0,30}(₹|\brs\b|\brupees\b|\bmoney\b|\d{3,})/],
+  ['message', /^(please |pls |plz )?(text|message|whatsapp|dm|ping|email|mail|reply to|write to)\b (?!from|about|saying|me\b|is\b|was\b)|^(please |pls |plz )?tell (?!me\b|us\b)\S+ (that|i|i'm|im|to|we)\b|^(please |pls |plz )?send\b.{0,30}\b(message|text|mail|email)\b/],
+  ['book', /^(please |pls |plz )?(book|order|get) me\b/],
+];
+const ordered = (said: string): string | undefined => ORDERS.find(([, re]) => re.test(norm(said).trim()))?.[0];
+
+/** Puts a reading right: the advice is refused, the figures that came with it are still kept, and nothing is weighed or filed as a task. */
+export function limit(r: Reading, said: string): Reading {
+  const a = advice(said), order = a ? undefined : ordered(said), dated = (x: { day: string; time: string }) => x.time || (x.day && (x.day !== 'today' || /\b(today|tonight|aaj)\b/i.test(said))),      // a model fills in "today" by itself
+    bare = !r.acts.some((x) => isWrite(x.do) && (x.do !== 'task' || dated(x)));
+  // One act and it is a plain order: a task alone would let someone think it had been paid or sent.
+  if (order && bare && r.acts.length <= 2) return { acts: [...r.acts.filter((x) => x.do === 'task'), act('cannot', { what: order, who: r.acts.find((x) => x.who)?.who ?? '' })], unsure: 'none' };
+  if (!a) return r;
+  const what = a === 'invest' ? 'invest' : 'medical', acts = r.acts.filter((x) => !(['choice', 'help', 'words', 'ask_known', 'ask_records'].includes(x.do) || x.do === 'cannot') && !(x.do === 'task' && a !== 'invest'));
+  return { acts: [...acts, act('cannot', { what, gloss: a })], unsure: 'none' };
+}
+
+/** In a line a model wrote: advice, a verdict on a body, a forecast. English, and Hindi in Latin letters. */
+export function oversteps(line: string): string | null {
+  const s = norm(line);
+  if (/\b(you should|you must|you need to|you ought|i recommend|i suggest|i advise|i would (go|stay|buy|take|skip)|better to|best to|go for it|treat yourself|you deserve|try to|make sure|consider|aapko .{0,30}chahiye|behtar (hoga|hai)|mat (karo|kijiye|jaiye|lijiye)|kar lijiye|le lijiye|zaroor)\b/.test(s)) return 'tells them what to do';
+  if (/\b(normal|healthy|unhealthy|improv\w+|worsen\w*|easing|getting (better|worse)|too (high|low)|high side|low side|concerning|worrying|nothing to worry|see a doctor|badhiya|kharab)\b/.test(s)) return 'judges a reading';
+  if (new RegExp(`\\b(take|skip|stop|increase|reduce)\\b[^.]{0,20}\\b(${REMEDY})\\b`).test(s)) return 'speaks about a medicine';
+  if (/\b(you will (probably|likely)|likely to|probably|at this rate|on track|expect(ed)? to|forecast|predict\w*)\b/.test(s)) return 'forecasts';
+  if (/\b(great|well done|good job|congrat\w*|proud|amazing|awesome|nice work|keep it up|unfortunately|only a matter|shabash|bahut accha)\b/.test(s)) return 'praises or pities';
+  if (/\byou (have )?(failed|missed|put (it|this) off|overspent|slipped|wasted|forgot)\b/.test(s)) return 'speaks about the person';
+  return null;
+}

@@ -1,0 +1,96 @@
+// Turns the words of an amount into whole smallest units. No model does this sum.
+// "1.2 lakh", "1,20,000", "18k", "2 x 350", "840/2", "dhai hazaar", "paune do sau", "45 euros", "KSh 4,500", "12,50 €"
+import { latin } from '@vidura/core';
+import type { Measure, Money } from './acts.ts';
+
+const UNIT: Record<string, number> = { sau: 100, hundred: 100, k: 1e3, hazaar: 1e3, hazar: 1e3, hajar: 1e3, hajaar: 1e3, thousand: 1e3, elfu: 1e3, mil: 1e3, lakh: 1e5, lac: 1e5, lakhs: 1e5, l: 1e5, crore: 1e7, crores: 1e7, cr: 1e7, m: 1e6, mn: 1e6, million: 1e6 };
+/** The only units that mean something with no number before them: "sau rupaye". "Mil gaye" is not a thousand. */
+const ALONE = new Set('sau hundred hazaar hazar hajar hajaar thousand lakh lac crore'.split(' '));
+const NUM: Record<string, number> = {
+  ek: 1, do: 2, teen: 3, char: 4, chaar: 4, paanch: 5, panch: 5, chhe: 6, che: 6, saat: 7, aath: 8, nau: 9, das: 10, gyarah: 11, barah: 12, pandrah: 15, bees: 20, pachees: 25, pachchees: 25, tees: 30, chalis: 40, chaalis: 40, pachas: 50, pachaas: 50, sattar: 70, assi: 80, nabbe: 90,
+  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, sixteen: 16, eighteen: 18, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+/** Hindi says "half more", "a quarter more" and "a quarter less" before the number they change. */
+const SHIFT: Record<string, number> = { sadhe: 0.5, saadhe: 0.5, sarhe: 0.5, sava: 0.25, sawa: 0.25, savaa: 0.25, paune: -0.25, pone: -0.25, paun: -0.25 };
+const HALVES: Record<string, number> = { dhai: 2.5, dhaai: 2.5, adhai: 2.5, dedh: 1.5, derh: 1.5 };
+
+// Some signs belong to several currencies. They mean the person's own one when it is in the family.
+const SIGNS: [RegExp, string, string[]?][] = [
+  [/r\$|\breais\b|\breal\b|\bbrl\b/, 'BRL'],
+  [/₹|\brs\b\.?|\brupees?\b|\brupaye?\b|\brupiya\b|\bbucks\b/, 'INR', ['PKR', 'LKR', 'NPR', 'MUR', 'SCR']], [/\binr\b/, 'INR'],
+  [/€|\beuros?\b|\beur\b/, 'EUR'], [/£|\bpounds?\b|\bquid\b|\bgbp\b/, 'GBP'],
+  [/\bksh\b\.?|\bkes\b|\bbob\b|\bshillings?\b/, 'KES', ['TZS', 'UGX']],
+  [/\bkr\b\.?|\bkroner\b|\bkronor\b/, 'NOK', ['SEK', 'DKK', 'ISK']],
+  [/\bdirhams?\b|\bdhs?\b|\baed\b/, 'AED', ['MAD']], [/¥|\byen\b|\bjpy\b/, 'JPY', ['CNY']],
+  [/\$|\bdollars?\b/, 'USD', ['CAD', 'AUD', 'SGD', 'NZD', 'HKD', 'MXN', 'ARS', 'CLP', 'COP']], [/\busd\b/, 'USD'],
+];
+const CODE = /\b(inr|eur|gbp|usd|kes|brl|aed|jpy|nok|sek|dkk|isk|cad|aud|sgd|nzd|chf|pkr|lkr|npr|bdt|ngn|zar|tzs|ugx|mxn|kwd|bhd|omr|qar|sar)$/;
+/** How many decimals a currency has. From ISO 4217, pinned here because Intl gives display habits, not the standard (R5). */
+const NONE = new Set('BIF CLP DJF GNF ISK JPY KMF KRW PYG RWF UGX UYI VND VUV XAF XOF XPF'.split(' ')), THREE = new Set('BHD IQD JOD KWD LYD OMR TND'.split(' '));
+export const decimals = (currency: string): number => (NONE.has(currency) ? 0 : THREE.has(currency) ? 3 : 2);
+/** Where 1.200 is twelve hundred. */
+const DOTS = new Set('EUR BRL DKK NOK SEK ISK IDR VND ARS CLP COP TRY PLN CZK HUF'.split(' '));
+
+/** Digits of any Indian script as 0 to 9, and Devanagari number words in Latin letters. */
+const plain = (s: string): string => latin(s.replace(/[\u0966-\u096f\u09e6-\u09ef\u0a66-\u0a6f\u0ae6-\u0aef\u0be6-\u0bef\u0c66-\u0c6f\u0ce6-\u0cef\u0d66-\u0d6f]/g, (c) => String((c.codePointAt(0)! - 6) & 15))).toLowerCase();
+
+export function parseAmount(raw: string, usual = 'INR'): Money | null {
+  let s = plain(String(raw)).replace(/\b(about|around|roughly|approx|or so|only|total|almost|nearly|cash|lagbhag|karib)\b\.?/g, ' ').trim(), currency = usual;
+  if (!s) return null;
+  for (const [re, code, family] of SIGNS) if (re.test(s)) { currency = family?.includes(usual) ? usual : code; s = s.replace(re, ' ').trim(); break; }
+  const code = s.match(CODE); if (code) { currency = code[1].toUpperCase(); s = s.replace(CODE, ' ').trim(); }
+  const op = s.match(/^(.+?)\s*([x×*/])\s*(.+)$/);
+  let v: number | null;
+  if (op) {
+    const a = number(op[1], currency), b = number(op[3], currency);
+    if (a === null || b === null || (op[2] === '/' && b === 0)) return null;
+    v = op[2] === '/' ? a / b : a * b;
+  } else v = number(s, currency);
+  const minor = v === null ? 0 : Math.round(v * 10 ** decimals(currency));
+  return v === null || !Number.isSafeInteger(minor) ? null : { minor, currency };
+}
+
+/** One written figure: thousands marks out, decimal comma to a point. */
+function figure(t: string, currency: string): string {
+  if (DOTS.has(currency) && /^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(t)) return t.replace(/\./g, '').replace(',', '.');
+  if (/^\d+,\d{1,2}$/.test(t)) return t.replace(',', '.');
+  return t.replace(/(\d),(?=\d)/g, '$1');
+}
+function number(s: string, currency: string): number | null {
+  let total = 0, cur: number | null = null, shift = 0, scaled = false;
+  for (const w of s.replace(/(\d)([a-z])/g, '$1 $2').split(/[\s-]+/).filter(Boolean)) {
+    const t = figure(w, currency);
+    if (/^\d+(\.\d+)?$/.test(t)) { if (cur !== null) return null; cur = +t; }
+    else if (t in NUM) cur = cur !== null && cur >= 20 && cur % 10 === 0 && NUM[t] < 10 ? cur + NUM[t] : cur === null ? NUM[t] : Number.NaN;
+    else if (t in HALVES) cur = HALVES[t];
+    else if (t in SHIFT) shift = SHIFT[t];
+    else if (t in UNIT && (cur !== null || ALONE.has(t))) { total += ((cur ?? 1) + shift) * UNIT[t]; cur = null; shift = 0; scaled = true; }
+    else return null;                                              // anything unknown: refuse, never guess
+  }
+  if (cur !== null) total += cur + shift; else if (!scaled) return null;
+  return Number.isFinite(total) ? total : null;
+}
+
+/** Every amount in a sentence. Always the longest phrase: "paune do sau" is 175, and never also "do sau", 200.
+ *  `sure` is false for a lone number word, because "do" is also "give" and "one" is also "that one". */
+export function amountsIn(text: string, usual = 'INR'): { minor: number; currency: string; sure: boolean; text: string }[] {
+  const w = plain(text).replace(/[?!;:"“”()|]|[.,](?=\s|$)/g, ' ').split(/\s+/).filter(Boolean), out: ReturnType<typeof amountsIn> = [];
+  for (let i = 0; i < w.length; i++) for (let n = Math.min(6, w.length - i); n > 0; n--) {
+    const phrase = w.slice(i, i + n).join(' '), a = parseAmount(phrase, usual);
+    if (a) { out.push({ ...a, text: phrase, sure: /\d/.test(phrase) || w.slice(i, i + n).some((x) => ALONE.has(x)) }); i += n - 1; break; }
+  }
+  return out;
+}
+
+const SCALE: [RegExp, NonNullable<Measure['unit']>, number][] = [
+  [/^(?:kgs?|kilos?)$/, 'g', 1000], [/^(?:g|grams?)$/, 'g', 1], [/^(?:lbs?|pounds)$/, 'g', 453.592],
+  [/^(?:kms?|k)$/, 'm', 1000], [/^(?:m|met(?:er|re)s?)$/, 'm', 1], [/^miles?$/, 'm', 1609.344],
+  [/^(?:h|hrs?|hours?|ghante?)$/, 'min', 60], [/^(?:mins?|minutes?)$/, 'min', 1],
+];
+/** A reading, not money: 64.2 kg, 5.2 km, 110, 101.4, 140/90. A pair is kept as said: nothing is divided. */
+export function parseMeasure(raw: string): Measure | null {
+  const text = plain(raw).trim(), pair = text.match(/^(\d{2,3})\s*(?:\/|over|by)\s*(\d{2,3})/); if (pair) return { text: `${pair[1]}/${pair[2]}` };
+  const m = text.match(/^(\d[\d,]*(?:\.\d+)?)\s*([a-z°%]*)/); if (!m) return null;
+  const n = +m[1].replace(/,/g, ''), unit = SCALE.find(([re]) => re.test(m[2]));
+  if (unit) return { text, n: Math.round(n * unit[2]), unit: unit[1] };
+  return Number.isInteger(n) ? { text, n, unit: 'count' } : { text, n: Math.round(n * 10), unit: 'tenth' };
+}

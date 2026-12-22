@@ -1,0 +1,3 @@
+{ "name": "@vidura/assistant", "version": "0.0.0", "private": true, "type": "module",
+  "exports": { ".": "./src/index.ts", "./jobs": "./src/jobs.ts", "./relay": "./src/relay.ts", "./lines": "./src/lines.ts" },
+  "dependencies": { "@vidura/core": "*" } }

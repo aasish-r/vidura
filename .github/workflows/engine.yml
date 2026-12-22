@@ -1,0 +1,48 @@
+name: Engine in browsers
+on:
+  push:
+    branches: [build/engine, main]
+    paths: ['packages/engine/**', 'packages/core/**', '.github/workflows/engine.yml']
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: 'engine-${{ github.ref }}', cancel-in-progress: true }
+jobs:
+  tabs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy: { fail-fast: false, matrix: { browser: [chromium, webkit, firefox] } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm install --no-save --no-audit --no-fund playwright@1.66.1
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Two tabs, reloads, a crash, a lost store
+        run: node packages/engine/e2e/tabs.mjs ${{ matrix.browser }}
+  # Mac minutes are slow, so this one runs only when what lies between the engine and the browser's files has changed.
+  changed:
+    runs-on: ubuntu-latest
+    outputs: { store: '${{ steps.look.outputs.store }}' }
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - id: look
+        run: |
+          from='${{ github.event.before }}'; git cat-file -e "$from" 2>/dev/null || from=HEAD~1
+          git diff --quiet "$from" HEAD -- packages/engine/src/worker.ts packages/engine/src/browser.ts packages/engine/src/client.ts packages/engine/vendor packages/engine/e2e || echo store=yes >> "$GITHUB_OUTPUT"
+  apple:
+    needs: changed
+    if: needs.changed.outputs.store == 'yes' || github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - name: Boot a simulated iPhone
+        run: |
+          id=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;const k=Object.keys(d).filter(k=>/iOS/.test(k)&&d[k].some(x=>/iPhone/.test(x.name))).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).pop();console.error(k);console.log(d[k].find(x=>/iPhone/.test(x.name)).udid)')
+          xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" -b
+      - name: Leave, reload, come back, and a start that fails
+        run: node packages/engine/e2e/apple.mjs safari ios

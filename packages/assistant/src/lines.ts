@@ -1,0 +1,262 @@
+// Every sentence Vidura says by itself, in one place, so that the voice can be read in one sitting. docs/design/voice.md is the rule book and a test reads each line against it.
+//
+// {thing}        filled by the phone
+// {, address}    ", madam", or nothing. {, address,} the same in the middle of a sentence. {Address} opens one
+// A line with no address slot never carries one: bad news, health, money trouble, a mistake of ours, care, the lock screen.
+//
+// `hi` is Hindi in Latin letters. It avoids forms that mark anyone's gender, Vidura's included. It NEEDS A NATIVE SPEAKER'S READ before release.
+
+type Entry = { readonly en: string; readonly hi?: string };
+const table = <const T extends Record<string, Entry>>(t: T): T => t;
+
+export const LINES = table({
+  // ---- Kept
+  kept: { en: 'Kept.', hi: 'Rakh liya.' },
+  noted: { en: 'Noted.', hi: 'Likh liya.' },
+  thing: { en: '{thing}, {when}.', hi: '{thing}, {when}.' },
+  thingNoDay: { en: '{thing}. No day yet.', hi: '{thing}. Abhi koi din nahi.' },
+  thingRepeats: { en: '{thing}, {when}, {often}.', hi: '{thing}, {when}, {often}.' },
+  several: { en: '{n} things, all kept{, address}.', hi: '{n} cheezein, sab rakh li{, address}.' },
+  severalPlain: { en: '{n} things, all kept.', hi: '{n} cheezein, sab rakh li.' },
+  needsDay: { en: '{thing} still needs a day.', hi: '{thing} ka din abhi tay nahi.' },
+  alsoKept: { en: 'The rest is kept.', hi: 'Baaki sab rakh liya.' },
+  money: { en: '{amount}, {kind}, {day}.', hi: '{amount}, {kind}, {day}.' },
+  moneyBare: { en: '{amount}, {day}.', hi: '{amount}, {day}.' },
+  moneyIn: { en: '{amount} in, {kind}, {day}.', hi: '{amount} aaye, {kind}, {day}.' },
+  moneyInBare: { en: '{amount} in, {day}.', hi: '{amount} aaye, {day}.' },
+  owedToYou: { en: '{who} owes you {amount}.', hi: '{who} se {amount} lene hain.' },
+  owedToYouBare: { en: '{amount} is owed to you.', hi: '{amount} lene hain.' },
+  youOwe: { en: 'You owe {who} {amount}.', hi: '{who} ko {amount} dene hain.' },
+  youOweBare: { en: 'You owe {amount}.', hi: '{amount} dene hain.' },
+  moved: { en: '{thing} is now {when}{, address}.', hi: '{thing} ab {when}{, address}.' },
+  noDayNow: { en: '{thing} has no day now.', hi: '{thing} ka ab koi din nahi.' },
+  done: { en: '{thing}, done.', hi: '{thing}, ho gaya.' },
+  dropped: { en: '{thing} is off.', hi: '{thing} hata diya.' },
+  droppedDay: { en: '{thing} is off {day}.', hi: '{thing}, {day}, hata diya.' },
+  reading: { en: '{thing} {value}, {day}.', hi: '{thing} {value}, {day}.' },
+  happened: { en: 'Noted. {thing}, {day}.', hi: 'Likh liya. {thing}, {day}.' },
+  counting: { en: 'I will keep count. {thing}, from today.', hi: 'Ginti aaj se. {thing}.' },
+  goal: { en: '{thing}, {amount} by {day}.', hi: '{thing}, {amount}, {day} tak.' },
+  goalNoDay: { en: '{thing}, {amount}. By when?', hi: '{thing}, {amount}. Kab tak?' },
+  goalNoAmount: { en: '{thing}. How much would it take?', hi: '{thing}. Kitna lagega?' },
+  remembered: { en: 'I will remember that{, address}.', hi: 'Yaad rahega{, address}.' },
+  addressed: { en: 'As you like.', hi: 'Jaisa aap chahein.' },
+
+  // ---- Put right, taken back
+  corrected: { en: 'That was wrong. It is {now}, and I have changed it.', hi: 'Woh galat tha. Ab {now} hai.' },
+  correctedMove: { en: 'That was wrong. It is {now}, and I have moved it.', hi: 'Woh galat tha. Ab {now} hai.' },
+  undone: { en: 'Back as it was.', hi: 'Pehle jaisa kar diya.' },
+  nothingToUndo: { en: 'There is nothing to take back.', hi: 'Wapas karne ko kuch nahi hai.' },
+  rereadChanged: { en: 'I read this again and changed it. {before} is now {after}.', hi: 'Dobara padha aur badla. {before} ab {after} hai.' },
+  wrongFact: { en: 'Noted. I will not use that line again.' },
+  wrongForThis: { en: 'Noted. I will not use that line for this again.' },
+  wrongTwice: { en: 'I have got this wrong twice. Tell me the rule and I will keep it.' },
+  statementDiffers: { en: 'You said {said}. The statement says {proof}. I count {proof}, and keep your words.' },
+  forgotten: { en: 'Forgotten, on all your devices. The server\'s locked backups lose it within about 30 days.' },
+
+  // ---- Questions. One at a time, and only when a row cannot be filed without it
+  whichOfTwo: { en: 'Two things fit that. {a}, or {b}?', hi: 'Do cheezein milti hain. {a}, ya {b}?' },
+  whichOfMany: { en: '{n} things fit that. Which one?', hi: '{n} cheezein milti hain. Kaun si?' },
+  whichOne: { en: 'Which one?', hi: 'Kaun si?' },
+  noSuchThing: { en: 'I found nothing open called {words}. Shall I add it?', hi: '{words} naam ka kuch khula nahi mila. Jod dein?' },
+  notOnList: { en: 'I found nothing open called {words}. Your words are kept.', hi: '{words} naam ka kuch khula nahi mila. Aapki baat rakh li hai.' },
+  addIt: { en: 'Add it', hi: 'Jod dein' },
+  leaveIt: { en: 'Leave it', hi: 'Rehne dein' },
+  forgetIt: { en: 'Forget it', hi: 'Bhula dein' },
+  keepIt: { en: 'Keep it', hi: 'Rehne dein' },
+  aTask: { en: 'A task', hi: 'Kaam' },
+  someMoney: { en: 'Money', hi: 'Paisa' },
+  onlyWords: { en: 'Only words', hi: 'Bas ek baat' },
+  whichDay: { en: 'Which day, for {thing}?', hi: '{thing} kis din?' },
+  howMuch: { en: 'How much was it?', hi: 'Kitna tha?' },
+  whoWasIt: { en: 'Who was it?', hi: 'Kaun tha?' },
+  taskOrMoney: { en: 'I kept your words but could not file them. Is it a task, or money?', hi: 'Aapki baat rakh li, par samajh nahi aayi. Kaam hai, ya paisa?' },
+  couldNotFile: { en: 'I kept your words but could not file them.', hi: 'Aapki baat rakh li, par samajh nahi aayi.' },
+  forgetForGood: { en: 'Forget this for good? {thing}', hi: 'Ise hamesha ke liye bhula dein? {thing}' },
+
+  // ---- Futures and plans
+  fitsFree: { en: 'It fits{, address}. Nothing has to move.', hi: 'Ho jayega{, address}. Kuch hatana nahi padega.' },
+  fitsIf: { en: 'It fits{, address,} if {thing} moves to {day}.', hi: 'Ho jayega{, address}, agar {thing} {day} ko chala jaye.' },
+  fitsIfMany: { en: 'It fits{, address,} if {thing} moves to {day}, and {n} more things move.', hi: 'Ho jayega{, address}, agar {thing} {day} ko jaye, aur {n} cheezein aur hatein.' },
+  fitsSkip: { en: 'It fits{, address,} if {thing} waits this once.', hi: 'Ho jayega{, address}, agar is baar {thing} ruk jaye.' },
+  fitsMoney: { en: 'It fits{, address}. {amount} comes out of {thing}.', hi: 'Ho jayega{, address}. {amount} {thing} se jayenge.' },
+  costsSleep: { en: 'It fits{, address,} if {amount} comes out of sleep.', hi: 'Ho jayega{, address}, agar neend se {amount} jaye.' },
+  clash: { en: '{thing} is at the same hour. One of them has to give.', hi: '{thing} usi waqt hai. Ek ko hatna hoga.' },
+  wouldBeLate: { en: 'Then {thing} has no place before its last day.', hi: 'Phir {thing} ke liye aakhri din se pehle jagah nahi.' },
+  runsDry: { en: 'The account would be {amount} short before the next money comes in.', hi: 'Agla paisa aane se pehle khate mein {amount} kam padenge.' },
+  noPlaceFound: { en: 'I did not find a place for it. Another day may have one.', hi: 'Iske liye jagah nahi mili. Kisi aur din shayad mile.' },
+  nothingToWeigh: { en: 'Nothing you have told me bears on this, so I have no cost to show.', hi: 'Aapki batayi kisi baat ka isse lena dena nahi, isliye dikhane ko koi keemat nahi hai.' },
+  futuresOnly: { en: 'Both ways are below, with what each costs.', hi: 'Dono raaste neeche hain, aur dono ki keemat.' },
+  chosen: { en: 'Done. {thing} is {when}.', hi: 'Ho gaya. {thing} {when}.' },
+  chosenPlain: { en: 'Done.', hi: 'Ho gaya.' },
+  placed: { en: '{n} placed{, address}.', hi: '{n} ko jagah mil gayi{, address}.' },
+  placedNotAll: { en: '{n} placed{, address}. {left} did not fit.', hi: '{n} ko jagah mil gayi{, address}. {left} ko nahi mili.' },
+  nothingToPlace: { en: 'Everything already has a day.', hi: 'Sab ka din pehle se tay hai.' },
+  whatNow: { en: '{minutes} will do {thing}.', hi: '{thing} mein {minutes} lagenge.' },
+  whatNowFree: { en: 'Nothing needs you before {time}.', hi: '{time} tak kuch zaroori nahi.' },
+  nothingNeedsYou: { en: 'Nothing else needs you today.', hi: 'Aaj aur kuch nahi hai.' },
+
+  // ---- What it does not do. Never a bare no
+  meaning: { en: 'I can show you the readings by date. What they mean is a question for your doctor.', hi: 'Reading tareekh ke saath dikh jayegi. Uska matlab doctor se poochhiye.' },
+  medicine: { en: 'I keep count of medicines and do not choose them. Your pharmacist can answer that today.', hi: 'Dawai ki ginti yahan rehti hai, dawai chunna nahi. Pharmacist aaj hi bata denge.' },
+  invest: { en: 'I do not pick investments. I can show what an amount would do to your goals.', hi: 'Nivesh chunna mera kaam nahi. Rakam se aapke goal par kya asar hoga, yeh dikh sakta hai.' },
+  pay: { en: 'I cannot pay for it.', hi: 'Payment yahan se nahi hota.' },
+  payTask: { en: 'I cannot pay for it. It is in your tasks, {when}.', hi: 'Payment yahan se nahi hota. Aapke kaamon mein hai, {when}.' },
+  book: { en: 'I cannot book it.', hi: 'Booking yahan se nahi hoti.' },
+  bookTask: { en: 'I cannot book it. It is in your tasks, {when}.', hi: 'Booking yahan se nahi hoti. Aapke kaamon mein hai, {when}.' },
+  message: { en: '{who} has not been told. That part is yours.', hi: '{who} ko khabar nahi gayi. Woh aapke haath mein hai.' },
+  messageBare: { en: 'Nobody has been told. That part is yours.', hi: 'Kisi ko khabar nahi gayi. Woh aapke haath mein hai.' },
+  forecast: { en: 'I do not guess ahead. I can show what is already promised.', hi: 'Aage ka andaaza yahan nahi lagta. Jo tay hai, woh dikh sakta hai.' },
+  cannotYet: { en: 'I cannot do that yet. I have written down that you asked.', hi: 'Yeh abhi nahi ho sakta. Aapne poocha, yeh likh liya hai.' },
+  cannotShare: { en: 'I cannot share between two phones yet. I have written down that you asked. I can keep both your weeks here, on this device.' },
+  iAmSoftware: { en: 'I am software that uses AI. A person will not read this.', hi: 'Yeh AI wala software hai. Ise koi insaan nahi padhega.' },
+  couldSay: { en: 'Here are a few things worth saying.', hi: 'Yeh kuch baatein aap keh sakte hain.' },
+
+  // ---- A number that must not travel
+  sealedCaught: { en: 'That looks like {kind}, so it has not left this device. It belongs under Sealed.', hi: 'Yeh {kind} lagta hai, isliye device se bahar nahi gaya. Iski jagah Sealed mein hai.' },
+  secretCaught: { en: 'That looks like {kind}. It has not left this device, and I do not keep those.', hi: 'Yeh {kind} lagta hai. Device se bahar nahi gaya, aur yahan rakha bhi nahi jata.' },
+
+  // ---- No model, for whatever reason. Each is said once, on the turn where it matters
+  heardMoney: { en: '{amount}, {kind}. As heard, and I will check it later.', hi: '{amount}, {kind}. Jaisa suna, baad mein jaanch hogi.' },
+  heard: { en: '{thing}. As heard, and I will check it later.', hi: '{thing}. Jaisa suna, baad mein jaanch hogi.' },
+  heardSeveral: { en: '{n} things, as heard. I will check them later.', hi: '{n} cheezein, jaisa suna. Baad mein jaanch hogi.' },
+  offline: { en: 'Kept on this device. I will read it when there is a connection.', hi: 'Isi device par rakh liya. Connection aane par padha jayega.' },
+  slow: { en: 'Kept. That took too long, so I will read it again shortly.', hi: 'Rakh liya. Der lag rahi thi, thodi der mein phir padha jayega.' },
+  resting: { en: 'Kept. I am working from this device alone for now.', hi: 'Rakh liya. Abhi sirf isi device se kaam ho raha hai.' },
+  restingWords: { en: 'I am working from this device alone for now. The figures are all here.', hi: 'Abhi sirf isi device se kaam ho raha hai. Saare aankde yahin hain.' },
+  tooOld: { en: 'Kept. This app has to be updated before I can read it.', hi: 'Rakh liya. Ise padhne ke liye app ko update karna hoga.' },
+  readingsUsed: { en: 'Kept. I will read it after {time}.', hi: 'Rakh liya. {time} ke baad padha jayega.' },
+  wordsUsed: { en: 'The figures are all here{, address}. My longer answers return at {time}.', hi: 'Saare aankde yahin hain{, address}. Lambe jawab {time} ke baad.' },
+  failed: { en: 'That one did not work. Your words are kept.', hi: 'Yeh nahi hua. Aapki baat rakh li hai.' },
+  notSentSafe: { en: 'Something in that should stay on this device, so I did not send it. Your words are kept.', hi: 'Isme kuch aisa tha jo device se bahar nahi jana chahiye, isliye nahi bheja. Aapki baat rakh li hai.' },
+
+  // ---- Answers from records, when no model words them
+  foundBelow: { en: 'This is what I have.', hi: 'Itna mere paas hai.' },
+  foundNothing: { en: 'I found nothing about {words} in what you said, your notes or what I know.', hi: '{words} ke baare mein kuch nahi mila, na aapki baaton mein, na notes mein.' },
+  doNotKnow: { en: 'I do not know. You have not told me, and nothing I have read says so.', hi: 'Pata nahi. Aapne bataya nahi, aur kahin padha bhi nahi.' },
+  gap: { en: 'Nothing was noted for {days}, so I cannot say.', hi: '{days} ka kuch likha nahi hai, isliye keh nahi sakte.' },
+  taken: { en: 'Yes. You marked it at {time}.', hi: 'Haan. {time} par mark kiya tha.' },
+  notMarked: { en: 'It is not marked. I cannot tell whether you took it.', hi: 'Mark nahi hai. Li ya nahi, yeh kehna mushkil hai.' },
+  notDueYet: { en: 'Not yet. It is due at {time}.', hi: 'Abhi nahi. {time} par leni hai.' },
+  theseEntries: { en: '{amount} is these {n} entries.', hi: '{amount}, yeh {n} entry milakar.' },
+
+  // ---- Care. The owner has to read these before friends use the product
+  care: { en: 'I am glad you said it. I am only a program, and this needs a person.', hi: 'Achha kiya jo aapne kaha. Yeh sirf ek program hai, aur iske liye ek insaan chahiye.' },
+  careKept: { en: 'Kept.', hi: 'Rakh liya.' },
+  careJoke: { en: 'All right.', hi: 'Theek hai.' },
+  careNobodyTold: { en: 'Nobody has been told.', hi: 'Kisi ko nahi bataya gaya.' },
+
+  // ---- The sealed guess
+  guessRight: { en: 'I guessed the same.', hi: 'Andaaza yahi tha.' },
+  guessWrong: { en: 'I guessed the other way. I will keep asking.', hi: 'Andaaza ulta tha. Poochhna jaari rahega.' },
+  guessSealed: { en: 'My guess is sealed until you choose.' },
+  guessOffer: { en: 'Right {right} of the last 20. Shall I stop asking about {kind}{, address}?' },
+  guessRule: { en: 'Shall I always choose {answer} for {kind}{, address}?' },
+  guessBack: { en: 'Two of my last choices were wrong. I will ask about {kind} again.' },
+  guessCheck: { en: 'I still ask one in twenty, to check that your taste has not changed.' },
+
+  // ---- The day, morning and night
+  dayLastDay: { en: '{thing} is on its last day. The rest of today can move.' },
+  dayNothing: { en: 'Nothing is waiting{, address}. The evening is yours.' },
+  dayShortNight: { en: 'A short night. {thing} can wait until {day} if you want it to.' },
+  dayNothingFixed: { en: 'Nothing is fixed today.' },
+  dayNothingFixedLoose: { en: 'Nothing is fixed today. {n} have no day.' },
+  dayFirstFixed: { en: '{thing} is at {time}. Nothing else is fixed.' },
+  dayEmptyFirstWeek: { en: 'Nothing yet. Tell me one thing that has to happen this week.' },
+  dayBack: { en: 'One thing matters this week, {thing}, by {day}. The rest can wait.' },
+  dayBad: { en: 'Kept. Tomorrow has nothing before {time}.' },
+  dayDeath: { en: 'I am sorry about {who}. I have cleared today. Only your medicines will ring.' },
+  nightFull: { en: '{happened} happened and {moved} moved. One thing for tomorrow, {next}.' },
+  nightQuiet: { en: 'A quiet page. Nothing to add.' },
+  nightFirst: { en: 'A first page. {n} things kept.' },
+  sundayPlace: { en: '{n} have no day. Shall I place them{, address}?' },
+
+  // ---- Tasks, goals and lines
+  tasksNone: { en: 'Nothing waiting on this side.' },
+  tasksGrown: { en: '{n} of your own{, address}. {more} more than a month ago.' },
+  tasksShrunk: { en: '{n} of your own{, address}. {fewer} fewer than a month ago.' },
+  tasksCount: { en: '{n} of your own{, address}.' },
+  taskWaited: { en: 'This has waited {long}. Give it a day, or let it go?' },
+  goalAhead: { en: '{thing} is {amount} ahead of its path.' },
+  goalBehind: { en: '{thing} is {amount} behind its path. A later date or a bigger deposit would each close it.' },
+  goalBy: { en: '{when}, if each deposit is {amount}.' },
+  stepOffer: { en: '{step} would serve {thing}. Shall I put it in your days?' },
+  stepSmaller: { en: 'The step was too big. Try {step}.' },
+  stepKept: { en: '{kept} in {seen}. I would change nothing.' },
+  stepMissed: { en: 'Missed two stretches running, so the step is smaller now.' },
+  trackNone: { en: 'A line is one thing you want to see move. Name one, or only count something.' },
+  firstMoney: { en: '{amount}, {kind}, today. I will say where the month went once there is a month.' },
+  count: { en: '{n} since {day}.' },
+  countRecent: { en: '{n} since {day}. {recent} in the last week.' },
+  body: { en: '{value} on {day}. {before} in {month}.' },
+  moneyLeft: { en: '{amount} has to last {n} days.' },
+  moneyReturned: { en: 'The {thing} payment was returned today.' },
+  sharedCut: { en: 'Spending from this shrinks the next {thing} deposit.' },
+  moneyUnseen: { en: 'Only what you say, or what a statement shows, is counted here.' },
+  accountsNew: { en: '{n} entries, from {accounts}. All yours?' },
+  giftOrYou: { en: '{amount} at {shop}. For you, or a gift?' },
+  statementNoSum: { en: 'This statement does not add up on my reading, so I have kept only the total and the due date.' },
+
+  // ---- The bell
+  bellNone: { en: 'Nothing needs you today.' },
+  bellSome: { en: '{n}. Nothing else needs you today.' },
+  noCopy: { en: 'This device\'s records have no copy since {day}. A connection is all it needs.' },
+
+  // ---- The first minute
+  helloMorning: { en: 'Good morning. I am Vidura. I keep track of things so that you do not have to.' },
+  helloAfternoon: { en: 'Good afternoon. I am Vidura. I keep track of things so that you do not have to.' },
+  helloEvening: { en: 'Good evening. I am Vidura. I keep track of things so that you do not have to.' },
+  hello: { en: 'Hello. I am Vidura. I keep track of things so that you do not have to.' },
+  helloAddress: { en: 'How should I address you?' },
+  firstSay: { en: '{Address}, then. What should I keep an eye on? One thing is enough, or everything at once.' },
+  firstSayBare: { en: 'What should I keep an eye on? One thing is enough, or everything at once.' },
+  inviteOnly: { en: 'This is open only to invited people for now. You can look around, but I cannot answer yet.' },
+  askNotify: { en: 'To ring you at {time}, I need your phone\'s leave.' },
+  noNotify: { en: 'Then I will not ring. {thing} waits in your day.' },
+  askLock: { en: 'Lock this with your fingerprint. It then opens on your other devices too, and I never receive the fingerprint.' },
+  noLock: { en: 'Then this device is the only way in. You can add it from your initial, at the top.' },
+  askCalendar: { en: 'Doctor\'s appointments can come from your calendar. I read it here, and copy only what is on your day.' },
+  askHealth: { en: 'Sleep and steps can come from your phone\'s health hub.' },
+  askRecovery: { en: 'This is the only device that can open your records. Keep a key on paper, and it is not.' },
+  noMicrophone: { en: 'I cannot hear you without the microphone. Typing works the same.' },
+  noLanguagePack: { en: 'This device has no {language} for listening. It can fetch it, or you can type.' },
+  windowForgets: { en: 'This window keeps nothing after you close it. Your records are safe in their locked copy.' },
+  windowForgetsNew: { en: 'This window forgets everything when it closes. Open me in an ordinary one to begin.' },
+
+  // ---- Leaving, and losing a phone
+  everything: { en: 'Everything I keep, in one file. It is readable by anyone who has it.' },
+  forgetEverything: { en: 'Gone from this device now. Locked copies in our host\'s backups are gone within about 30 days.' },
+  forgetCopies: { en: 'This device and the locked copy will both be empty. The server\'s locked backups go within about a month.' },
+  forgetProvider: { en: 'The model\'s provider deletes what it read within 30 days, unless its safety systems flagged it. Then it may keep it for up to two years.' },
+  shutOut: { en: 'Shut out. Your records are here, and complete up to {when}.' },
+  back: { en: 'Back. Everything is here up to {when}. Is the old phone lost?' },
+  backAfterEmpty: { en: 'This device had records and has none now. I am fetching the locked copy.' },
+});
+
+export type LineKey = keyof typeof LINES;
+type Slot<S extends string> = S extends `${string}{${infer K}}${infer R}` ? (K extends `${string}ddress${string}` ? never : K) | Slot<R> : never;
+export type Slots<K extends LineKey> = Slot<(typeof LINES)[K]['en']>;
+export interface Voice { address: string; lang?: 'en' | 'hi' }
+
+const upper = (s: string) => s.replace(/^\p{Ll}/u, (c) => c.toUpperCase());
+/** Fill the address. Empty leaves a clean sentence. A second one in the same text is dropped. */
+export function fillAddress(line: string, address: string): string {
+  let used = false; const once = () => { if (used || !address) return ''; used = true; return address; };
+  return line.replace(/\{Address\}/g, () => upper(once())).replace(/\{, address(,?)\}/g, (_, end) => { const a = once(); return a ? `, ${a}${end}` : ''; })
+    .replace(/(,? ?)\{address\}(,?)/g, (_, before, end) => { const a = once(); return a ? `${before}${a}${end}` : ''; }).replace(/^[, ]+/, '');
+}
+/** One of Vidura's fixed sentences. The compiler knows which words each one needs. */
+export function say<K extends LineKey>(key: K, slots: { [S in Slots<K>]: string }, me: Voice): string {
+  const e: Entry = LINES[key], text = (me.lang === 'hi' && e.hi) || e.en, filled = fillAddress(text, me.address);
+  return upper(filled.replace(/\{(\w+)\}/g, (_, k) => (slots as Record<string, string>)[k] ?? '')).replace(/([.?])\.$/, '$1');
+}
+
+const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'], HINDI = ['', 'Ek', 'Do', 'Teen', 'Chaar', 'Paanch', 'Chhe', 'Saat', 'Aath', 'Nau', 'Das', 'Gyarah', 'Barah'];
+/** Small counts are words in Vidura's mouth: "Three things". */
+export const count = (n: number, lang: Voice['lang'] = 'en'): string => (lang === 'hi' ? HINDI : WORDS)[n] || String(n);
+/** The language to answer in: the one this sentence was said in. */
+export function tongue(text: string): 'en' | 'hi' {
+  if (/[\u0900-\u097f]/.test(text)) return 'hi';
+  const w = text.toLowerCase().match(/[a-z]+/g) ?? [], hits = w.filter((x) => HINGLISH.has(x)).length; return hits >= 2 || (hits === 1 && w.length <= 4) ? 'hi' : 'en';
+}
+const HINGLISH = new Set('hai hain tha thi ho hua hui gaya gayi gaye diye diya liya liye karna karo kar kiya karu karun raha rahi rahe ka ki ke ko se mein mera meri mere mujhe aaj kal parso nahi nahin kya kyu kyun kitna kitne kitni aur bhi wapas abhi ab wala wali yaad baare lagta laga lagi lene dene lena dena jana jaana accha acha bahut thoda baad pehle subah shaam raat khana paisa paise rupaye udhaar chahiye bola batao'.split(' '));

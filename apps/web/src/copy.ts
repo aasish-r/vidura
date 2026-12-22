@@ -37,6 +37,7 @@ export const COPY = {
     add: 'Add a language', out: 'Leave out', leaveOut: (language: string) => `Leave out ${language}`, foot: 'I listen for these and no others, three at most. What the list does not name, this phone cannot hear.',
   },
   toRing: (at: string) => `To ring you at ${at}, I need your phone’s leave.`, allow: 'Allow', noRing: 'Then I will not ring. It waits in your day.', willRing: 'Good. I will ring you.', planMyWeek: 'Plan my week',
+  tileThere: 'It is there. Swipe down from the top of your phone to find it.', noTile: 'Then not. The microphone here stays where it is.', tileFailed: 'Your phone did not add it.',
   first: { title: 'Welcome', yourName: 'Your name', before: 'I have used Vidura before', alone: 'To read more than that, I need an invite.', invite: 'I have one' },
   mayGo: {
     name: 'May your words go to an AI model?',
@@ -49,7 +50,7 @@ export const COPY = {
   searchKnown: 'Search what Vidura knows', restComes: 'The rest comes only with its subject', toldMe: 'You told me', workedAfresh: 'Worked out afresh from your days',
   wordForWordSent: 'What went, word for word', openIt: 'Open it', connect: 'Connect', turnOff: (name: string) => `${name} is on. Turn it off`, whatWent: 'What went, and when',
   always: 'Always with Vidura', records: 'Your records', privacy: 'Privacy, in plain words',
-  savePage: 'Save the page to read', saveData: 'Save the file for programs', saved: 'Saved with your downloads.', cannotSave: 'The phone app cannot save a file yet. The same page in a browser can.', forgetAll: 'Forget everything', keepAll: 'Keep it all',
+  savePage: 'Save the page to read', saveData: 'Save the file for programs', saved: 'Saved with your downloads.', savedThere: 'Saved where you chose.', noRoom: 'There is no room for it there. Nothing was saved.', notSaved: 'That did not finish, and nothing was saved. Try again.', forgetAll: 'Forget everything', keepAll: 'Keep it all',
   beginAgain: 'Begin again',
   notFinished: 'That did not finish. Try again.',
   /** After "Forget everything", when one part would not go. */

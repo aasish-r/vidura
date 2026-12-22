@@ -83,7 +83,7 @@ export const webPhone = (host: string): Phone => ({
   reminders: { leave: async () => ({ ring: 'cannot', exact: false }), ask: async () => ({ ring: 'cannot', exact: false }), set: async () => {} },
   sources: { leave: async () => none(), ask: async () => none(), read: async () => [], follow: async () => {} },
   copy: (secret) => navigator.clipboard.writeText(secret),
-  offerTile: async () => 'cannot',
+  tile: async () => 'cannot', offerTile: async () => 'cannot', save: async () => 'cannot',
   settings: async () => {},
   forget: async () => {},                                                  // nothing is kept here
 });

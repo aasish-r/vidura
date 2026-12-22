@@ -14,7 +14,7 @@ import { advice, limit } from './limits.ts';
 import { abroad, KINDS, THIS, CLAIMED } from './abroad.ts';
 import { count, onlyEnglish, say, type Voice, voiceFor } from './lines.ts';
 import { begins, whoIs, blank, leaks, Mask, sealed, type SealedKind } from './mask.ts';
-import { doseAt, doseIn, ended, leftOut, marked, overdose, spokenOf, timesADay, tooMany, tookIt, unnamed } from './medicine.ts';
+import { doseAt, doseIn, ended, leftOut, marked, onlyNow, overdose, spokenOf, timesADay, tooMany, tookIt, unnamed } from './medicine.ts';
 import { type Declined, guard, neverSent, ownWords, spared, tame } from './guard.ts';
 import { gap } from './moments.ts';
 import { asksOfNothing, counts, nameless } from './nameless.ts';
@@ -211,7 +211,7 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
   const wonder = (text: string, options: Option[], pending?: Pending) => { p.question ??= { text, options, ...(pending ? { pending } : {}) }; };
   for (const x of r.acts) {
     // A tablet at eight, with no day, is every day's. The line says so, and Undo takes it back.
-    const drug = x.do === 'task' || x.do === 'event' ? doseIn(x, h.me.medicines, namesOf(h.me)) : undefined, a = drug && x.time && !x.day && !x.repeat && !/\b(once|now|again|next|just this|this (morning|evening)|abhi)\b/i.test(said) ? { ...x, repeat: 'daily' } : x;
+    const drug = x.do === 'task' || x.do === 'event' ? doseIn(x, h.me.medicines, namesOf(h.me)) : undefined, a = drug && x.time && !x.day && !x.repeat && !onlyNow(said) ? { ...x, repeat: 'daily' } : x;
     const { when, bad } = resolveWhen(a, { today: h.me.today, now: h.me.now, said }), money = a.do === 'log' || a.do === 'track' ? null : a.amount ? parseAmount(a.amount, h.me.currency) : null, among = money?.among;
     const named = a.who ? whoIs(h.me, a.who) : [], person = named.length === 1 ? named[0] : undefined, who = a.who ? { who: { name: a.who, ...(person ? { id: person.id } : {}) } } : {};
     const base = { what: a.what, ...(a.gloss ? { gloss: a.gloss } : {}), ...who, ...(money ? { money: { minor: money.minor, currency: money.currency } } : {}), when };

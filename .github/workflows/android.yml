@@ -5,10 +5,13 @@ on:
     branches: [main, build/first, build/ui]
     paths: ['apps/android/**', 'apps/web/**', 'packages/**', 'package-lock.json', '.github/workflows/android.yml']
   workflow_dispatch:
-    inputs: { ten: { description: 'The emulator, ten times over', type: boolean, default: false } }
+    inputs:
+      ten: { description: 'The emulator, ten times over', type: boolean, default: false }
+      full: { description: 'How often the phone without room is tried', type: string, default: '' }
+      again: { description: 'Only this Kotlin test on the emulator, forty times, and the seconds of rest after each install', type: string, default: '' }
 permissions: { contents: read }
 # A newer push stops the run of the one before, but not where work is joined: every team waits for that answer, and it was cut off four times out of seven.
-concurrency: { group: 'android-${{ github.ref }}', cancel-in-progress: "${{ github.ref != 'refs/heads/build/first' && github.ref != 'refs/heads/build/ui' }}" }
+concurrency: { group: 'android-${{ github.ref }}${{ inputs.again }}', cancel-in-progress: "${{ github.ref != 'refs/heads/build/first' && github.ref != 'refs/heads/build/ui' }}" }
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -114,6 +117,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env: { AGAIN: '${{ inputs.again }}', FULL: '${{ inputs.full }}' }
         with:
           api-level: '37.0'
           target: google_apis_playstore   # built as phones are sold, so what a release may not do can be checked too

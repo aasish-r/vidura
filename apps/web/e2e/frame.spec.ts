@@ -461,6 +461,16 @@ test('going on by Tab closes the examples, and Shift and Tab come back to the ba
   await expect(page.locator('.say textarea')).toBeFocused();
 });
 
+test('by keyboard the page behind the examples can be read, and under a finger the first Tab opens the way to it', async ({ page, look, browserName }) => {
+  test.skip((look !== 'light' && look !== 'laptop') || browserName !== 'chromium', 'as above');
+  const dim = () => page.evaluate(() => ({ out: !!document.querySelector('[inert] main'), faint: [...document.querySelectorAll('main .page-in > *')].some((e) => Number(getComputedStyle(e).opacity) < 1) }));
+  await open(page, '#/task/flights'); await page.locator('.say textarea').click(); await expect(page.locator('.sheet')).toBeVisible();
+  expect(await dim(), 'pressed: as drawn').toEqual({ out: true, faint: true });
+  await page.keyboard.press(look === 'laptop' ? 'Tab' : 'Shift+Tab'); expect(await dim(), 'after the first Tab').toEqual({ out: false, faint: false });
+  for (let i = 0; i < 12 && await page.locator('.sheet').count(); i++) await page.keyboard.press(look === 'laptop' ? 'Tab' : 'Shift+Tab');
+  expect(await page.evaluate(() => !!document.activeElement?.closest('.laptop, .phone')), 'the focus is on the page').toBe(true);
+});
+
 test('names in the week are whole lines, and one that does not fit says so', async ({ page, look }) => {
   test.skip(look !== 'light' && look !== 'narrow' && look !== 'laptop');
   await open(page, look === 'laptop' ? '' : '#/week/2026-12-17'); await expect(page.locator('.block-name').first()).toBeVisible();

@@ -1,3 +1,4 @@
+import { signal } from '@preact/signals';
 import type { FunctionComponent } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { COPY } from './copy.ts';
@@ -50,6 +51,11 @@ function Screen() {
   return <Here key={'id' in at ? `${at.to} ${at.id}` : at.to} at={at} />;
 }
 
+/** Whoever pressed Tab last works by keyboard, until they press something. It is known before the browser moves on, so the way is open already for the first Tab. */
+const byKeys = signal(false);
+window.addEventListener('keydown', (e) => { if (e.key === 'Tab') byKeys.value = true; }, true);
+window.addEventListener('pointerdown', () => { byKeys.value = false; }, true);
+
 /** A phone that is turned, or unfolded, takes the bar to its other place among the elements, and a browser lets go of a field that is moved. Whoever is writing goes on. */
 function useSameField() {
   const now = wide.value, was = useRef(now), field = was.current !== now && over.value ? document.activeElement : null;
@@ -78,7 +84,7 @@ const Emptied = ({ line }: { line: string }) => (
 );
 
 export function App() {
-  const at = place.value, first = beginning.value, faded = over.value && !draft.value && !first, laptop = wide.value && !first;
+  const at = place.value, first = beginning.value, open = over.value && !draft.value && !first, faded = open && !byKeys.value, laptop = wide.value && !first;
   const trouble = status.value?.trouble;
   useSameField();
   if (emptied.value !== undefined) return <Emptied line={emptied.value} />;
@@ -86,12 +92,12 @@ export function App() {
   const coming = trouble === 'lost' && (at.to === 'enter' || at.to === 'link');
   if (failed.value || (trouble && !coming)) return <CannotOpen why={trouble ?? 'broken'} />;
   // One tree at both widths, so that turning the phone keeps the page and what is on it. By keyboard the bar comes first on a wide page and last on a phone.
-  // On a laptop the open examples close when somebody goes on to the page by Tab, so the page is never out of reach behind them. On a phone the page comes before the bar, and is dimmed and shut off until the examples close.
+  // Under a finger the page is dim behind the open examples, and nothing there can be read or pressed. By keyboard it is neither: Tab goes on to it, and the examples close.
   // `page` and `heard` stay side by side: whatever changes round them, it is then the bar that is moved and never the page.
   return (
     <>
       {wide.value && <SayBar key="bar" />}
-      <div key="page" class={`${laptop ? 'laptop' : 'phone'}${first ? ' beginning' : ''}${faded ? ' faded' : ''}`} inert={faded && !laptop} onFocusIn={() => { if (faded) uncover(); }}>
+      <div key="page" class={`${laptop ? 'laptop' : 'phone'}${first ? ' beginning' : ''}${faded ? ' faded' : ''}`} inert={faded} onFocusIn={() => { if (open) uncover(); }}>
         {laptop && <header key="words"><span class="wordmark">Vidura</span><Words /></header>}
         {laptop && <section key="day" class="day-side" aria-label="The day"><DayScreen at={at.to === 'day' ? at : { to: 'today' }} /></section>}
         <main key="main">{tookBack.value && !first && <p class="undone took-back" dir="auto">{tookBack.value}</p>}{first ? <FirstMinute /> : <><AskedCard /><Screen /></>}</main>

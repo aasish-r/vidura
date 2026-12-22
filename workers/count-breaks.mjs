@@ -1,7 +1,7 @@
 // Tests of the tests of what is counted: breaks one promise at a time and expects a test to fail. `node workers/count-breaks.mjs [words]`
 // It changes files and puts them back, so it runs in a copy of the tree (`npm run tested`) and not beside someone's work.
 import { spawnSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { globSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..'), only = process.argv[2] ?? '', TALLY = 'workers/relay/src/tally.ts', TILL = 'workers/relay/src/till.ts', RELAY = 'workers/relay/src/index.ts', RULES = 'workers/shared/src/sums.ts', DOOR = 'workers/vault/src/door.ts', VAULT = 'workers/vault/src/vault.ts';
@@ -24,6 +24,12 @@ const BREAKS = [
 ];
 const run = (project, name) => spawnSync('npx', ['vitest', 'run', '--root', 'workers', '--project', project, '--silent', '-t', name], { cwd: root, encoding: 'utf8', timeout: 240_000, env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '' } });
 const say = (s) => process.stdout.write(`${s}\n`), missed = []; let n = 0;
+// --lines: only whether each line to break is still there, once, and the test that must notice it. No file is changed (npm run lines).
+if (only === '--lines') {
+  const tests = globSync('workers/*/test/**/*.ts', { cwd: root }).map((f) => readFileSync(path.join(root, f), 'utf8')).join('\n'); let bad = 0;
+  for (const [what, file, from, , , test] of BREAKS) { const why = readFileSync(path.join(root, file), 'utf8').split(from).length !== 2 ? `its line does not stand once in ${file}` : tests.includes(test) ? '' : `no test says "${test}"`; if (why) { say(`STALE   ${what}: ${why}`); bad++; } }
+  say(bad ? `${bad} of ${BREAKS.length} prove nothing` : `All ${BREAKS.length} of what is counted are there`); process.exit(bad ? 1 : 0);
+}
 for (const [what, file, from, to, project, test] of BREAKS) {
   if (!what.includes(only)) continue;
   const at = path.join(root, file), whole = readFileSync(at, 'utf8'); if (whole.split(from).length !== 2) { missed.push(`"${what}": its line does not stand once in ${file}`); continue; }

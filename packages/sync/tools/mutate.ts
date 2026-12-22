@@ -11,6 +11,10 @@ if (broken !== undefined) {
   // Loaded into a test run, before the tests.
   const x = MUTANTS[Number(broken)], url = new URL(x.file, root).href; fc.configureGlobal({ endOnFailure: true });
   registerHooks({ load(at, context, next) { const r = next(at, context); return at === url ? { ...r, source: String(r.source).replace(x.find, () => x.put) } : r; } });
+} else if (process.argv[2] === '--lines') {
+  // Only whether each line stands once. No test runs (npm run lines).
+  const bad = MUTANTS.filter((x) => readFileSync(new URL(x.file, root), 'utf8').split(x.find).length !== 2); for (const x of bad) console.log(`STALE   ${x.rule}: its line does not stand once in ${x.file}`);
+  console.log(bad.length ? `${bad.length} of ${MUTANTS.length} prove nothing` : `All ${MUTANTS.length} of syncing are there`); process.exit(bad.length ? 1 : 0);
 } else {
   const only = process.argv[2] ?? '', [share, of] = (process.env.SHARE ?? '0/1').split('/').map(Number), missed: string[] = []; let run = 0;
   for (const [i, x] of MUTANTS.entries()) {

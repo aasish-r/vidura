@@ -72,11 +72,10 @@ export interface Options {
 
 export class Sync {
   #o: Options; #meta: Meta; #ready: Promise<void> | null = null;
-  constructor(o: Options) {
-    this.#o = o;
-    const kept = o.store.slot('sync');
-    this.#meta = kept ? decode(kept) as Meta : { ...structuredClone(NEW), dev: o.account.dev };
-  }
+  constructor(o: Options) { this.#o = o; this.#meta = this.#kept(); }
+  #kept(): Meta { const kept = this.#o.store.slot('sync'); return kept ? { ...NEW, ...decode(kept) as Meta } : { ...structuredClone(NEW), dev: this.#o.account.dev }; }
+  /** A write that sync's part was in has failed, and the records were read from the disk again. So is what sync remembers. */
+  reread(): void { this.#meta = this.#kept(); }
   get #store(): Store { return this.#o.store; }
   get #merge(): Merge { return this.#o.merge; }
   get #account(): Access { return this.#o.account; }

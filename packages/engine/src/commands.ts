@@ -1,5 +1,5 @@
 // Everything a person can do without saying it. Each is one change, so each is one undo.
-import { addDays, canon, type Day, digitsOf, doseName, type Effect, type Future, type Happening, type Id, isDose, isMoney, isNight, planWeek, type Rec, sameDose, span, type Thing, wall } from '@vidura/core';
+import { addDays, canon, type Day, digitsOf, doseName, type Effect, type Future, type Happening, type Id, isDose, isMoney, isNight, planWeek, type Rec, sameDose, span, type Thing, wall, goesBy } from '@vidura/core';
 import type { Command, Done } from './api.ts';
 import { guessed, record, waysOf, waysToPlace } from './answers/bell.ts';
 import { nameOf, nextDay, spent } from './answers/rows.ts';
@@ -74,7 +74,7 @@ export function edited(c: Ctx, id: Id, set: Record<string, unknown>): (Rec | { i
     if (into || day || (set.parent === null && t.role !== 'note')) return undefined;
     // What is known is not written over. The old line stays as history and is never used again.
     if (t.role === 'known' && ('text' in plain || 'name' in plain)) {
-      const { always, page, ...old } = t, { name: called, text } = plain as { name?: string; text?: string }, name = (called ?? text ?? '').trim(); if (t.id === 'address') return name === t.text ? undefined : [addressed(c, name)]; if (!name || t.sealed || t.state === 'dropped' || name === t.name) return undefined;
+      const { always, page, ...old } = t, { name: called, text } = plain as { name?: string; text?: string }, name = (called ?? text ?? '').trim(); if (goesBy(t.id, 'address')) return name === t.text ? undefined : [addressed(c, name)]; if (!name || t.sealed || t.state === 'dropped' || name === t.name) return undefined;
       return [{ ...old, state: 'dropped', closed: c.now }, { ...t, name, text: text ?? (t.text === t.name ? name : t.text), id: c.id(), by: c.w.me, via: 'said', from: [], made: c.now, replaces: t.id } as Thing];
     }
     const does = amount === undefined ? t.does : withAmount(t.does ?? [], amount); if (amount !== undefined && !does) return undefined;
@@ -124,7 +124,7 @@ export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'read'
       const look = () => { for (const id of ids) { const r = c.s.get(id), [name] = r && !('act' in r && r.act === 'said') ? named(c, [id]) : []; const of = r && 'act' in r ? r.thing ?? id : id; if (name && !names.has(of)) names.set(of, name); } };
       look();
       const { change, kept } = c.s.undo(cmd.change, c.w.me), left = named(c, kept.map((o) => o.id)); look();
-      const [one] = names.values(), what = one && (names.size > 1 ? L.andMore(one, names.size - 1) : one); return { ok: true, change: change.at, ...(what ? { what } : {}), ...(left.length ? { line: L.leftAlone(left) } : {}) }; }
+      const [one] = names.values(), what = one && (names.size > 1 ? L.andMore(one, names.size - 1) : one); return { ok: true, change: change.at, ...(what ? { what } : {}), ...(left.length ? { line: L.leftAlone(left) } : kept.some((o) => c.s.newer(o.id)) ? { line: L.asideNewer() } : {}) }; }
     case 'tick': return save(c, ticked(c, cmd.id, cmd.done));
     case 'move': { const next = moved(c, cmd.id, cmd.day, cmd.at); return next.length ? save(c, next) : nothing; }
     case 'clear': return save(c, c.s.between(cmd.day, cmd.day).filter((h) => clearable(c, h)).map((h) => c.s.find(h.thing)?.role === 'task' ? { id: h.id, gone: true } : { ...h, state: 'skipped' }));

@@ -1,6 +1,6 @@
 // The first minute and the first days: how to be addressed, what people say, where the first sentence went, and one offer a day at most.
 // docs/design/first-week.md has the words and the order.
-import { addDays, type Day, dow, type Happening, type Id, isDose, isThing, noDay, type Rec, type Thing } from '@vidura/core';
+import { addDays, type Day, dow, type Happening, type Id, isDose, isThing, noDay, type Rec, type Thing, goesBy } from '@vidura/core';
 import { addressAsked, count, danger, say, type Voice } from '@vidura/assistant';
 import { UNSORTED } from '@vidura/money';
 import type { Row } from '../api.ts';
@@ -40,7 +40,7 @@ export function placeRow(c: Ctx, r: Rec): Row {
   if (!isThing(r)) { const paid = spent(r); return paid || r.effects.length ? base(dayRow(c, r).name, paid ? c.f.money(paid.n, paid.unit) : dayRow(c, r).right, L.where.track) : base(dayRow(c, r).name, ...on(r.when.day, r.when.start)); }
   if (r.rule) return base(r.name, `${ruleText(c, r.rule)}${r.rule.at ? ` ${L.at} ${c.f.clock(r.rule.at)}` : ''}`, r.rule.from > c.today ? L.where.from(c.f.day(r.rule.from, { from: c.today })) : L.where.today);
   if (r.role === 'task') { const h = c.s.touching(r.id).find((x) => x.thing === r.id && x.state === 'planned'); if (h) return base(r.name, ...on(h.when.day, h.when.start)); return base(r.name, r.due ? `${L.by} ${c.f.day(r.due.day, { from: c.today })}` : undefined, L.where.none); }
-  if (r.role === 'goal') { const t = c.s.things('line').find((l) => l.parent === r.id)?.target, day = t?.by ?? r.due?.day; return base(r.name, [t && c.f.money(t.value, c.s.things('line').find((l) => l.parent === r.id)!.line!.unit), day && `${L.by} ${c.f.day(day, { from: c.today })}`].filter(Boolean).join(' ') || undefined, L.where.track); }
+  if (r.role === 'goal') { const t = c.s.things('line').find((l) => l.parent === r.id)?.target, day = t?.by ?? r.due?.day; return base(r.name, [t && c.f.amount(t.value, c.s.things('line').find((l) => l.parent === r.id)!.line!.unit), day && `${L.by} ${c.f.day(day, { from: c.today })}`].filter(Boolean).join(' ') || undefined, L.where.track); }
   if (r.role === 'line') return base(r.name, r.line?.unit === 'count' && r.line.shape === 'sum' ? L.countedWhenSaid : undefined, L.where.track);
   if (r.role === 'note') return base(r.name, undefined, L.where.notes);
   return base(r.name, undefined, r.role === 'known' ? L.where.known : '');
@@ -96,7 +96,7 @@ function underAnswer(c: Ctx, made: Rec[], device: Device): Offer | undefined {
   }
   if (!phone) return typed(c, made);
   if (made.some((r) => !isThing(r) && r.state === 'planned' && r.give === 'fixed') && !c.s.find('reads:calendar') && open(c, 'calendar')) return { key: 'calendar', line: say(made.some((r) => !isThing(r) && /\b(doctor|dentist|clinic|hospital|scan|check-?up|physio)\b/i.test(r.text ?? '')) ? 'askCalendar' : 'askMeetings', {}, plain), button: L.offer.connect };
-  if (made.some((r) => !isThing(r) && r.effects.some((e) => e.thing === 'sleep' || e.thing === 'steps')) && since(c, 2) && !c.s.find('reads:health') && open(c, 'health')) return { key: 'health', line: say('askHealth', {}, plain), button: L.offer.connect };
+  if (made.some((r) => !isThing(r) && r.effects.some((e) => goesBy(e.thing, 'sleep') || goesBy(e.thing, 'steps'))) && since(c, 2) && !c.s.find('reads:health') && open(c, 'health')) return { key: 'health', line: say('askHealth', {}, plain), button: L.offer.connect };
   return typed(c, made);
 }
 /** Three payments typed by hand, from the fifth day on. */

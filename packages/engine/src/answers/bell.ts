@@ -1,16 +1,29 @@
-import { addDays, type Future, instant, isThing, noDay, sideOf, type Thing, wallAt, weigh } from '@vidura/core';
+import { addDays, type Future, instant, isThing, noDay, type Rec, sideOf, type Thing, tooNew, wallAt, weigh } from '@vidura/core';
+import { count } from '@vidura/assistant';
 import type { TaskViews } from '../views/tasks.ts';
 import type { Ctx, Impl } from '../views/types.ts';
-import { spoken } from '../format.ts';
+import { spoken, upper } from '../format.ts';
 import { L } from '../lines.ts';
+import { title } from '../commands.ts';
 import { futureCard } from './futures.ts';
 import { taskRow } from './rows.ts';
 
+export const ASIDE = 'aside';
+/** What a record that cannot be worked out was: its own words, or else the sentence it came from. */
+export function asideWords(c: Ctx, r: Rec): string { const o = r as unknown as Record<string, unknown>, own = [o.text, o.name].find((x) => typeof x === 'string' && x.trim()), from = Array.isArray(r.from) ? c.s.get(String((r.from[0] as { id?: unknown } | undefined)?.id)) : undefined; return String(own ?? (from && !isThing(from) ? from.text : undefined) ?? ''); }
+const asideName = (c: Ctx, r: Rec): string => (r.sealed ? '' : title(asideWords(c, r)));
+/** One line for all that a newer Vidura wrote, because one update shows them all. It has no button: forgetting them here would take them from the device that can read them. */
+function newer(c: Ctx, all: Rec[]) {
+  if (!all.length) return []; const names = all.map((r) => asideName(c, r)).filter(Boolean).slice(0, 3);
+  return [{ id: `${ASIDE}:newer`, title: all.length === 1 ? L.aside(names[0] ?? '') : L.asideMany(upper(count(all.length)), names), asks: { paper: 'newer', key: ASIDE, text: L.asideNewer(all.length > 1), options: [] } }];
+}
+/** One line for each other record that no page can show. Forgetting it, and saying it again if it matters, is the one step out. */
+const unread = (c: Ctx) => { const all = c.s.aside(); return [...newer(c, all.filter(tooNew)), ...all.filter((r) => !tooNew(r)).slice(0, 5).map((r) => { const name = L.aside(asideName(c, r)); return { id: `${ASIDE}:${r.id}`, title: name, asks: { paper: r.id, key: ASIDE, text: L.asideAsk, options: [{ key: 'forget', label: L.forgetNumber }] } }; })]; };
 /** What waits for the person. The count on the bell and the list behind it both come from here. */
 export function waiting(c: Ctx): { questions: Thing[]; tasks: Thing[]; papers: ReturnType<NonNullable<Ctx['papers']>>; count: number } {
   const questions = c.s.things('question').filter((t) => t.state === 'open' && !(t.question?.expires && t.question.expires <= c.now)).sort((a, b) => ((a.question?.expires ?? '9') + a.id < (b.question?.expires ?? '9') + b.id ? -1 : 1));
   const tasks = noDay(c.s, c.w.me, c.today).filter((t) => t.due && t.due.day <= addDays(c.today, 4)).sort((a, b) => (a.due!.day + a.id < b.due!.day + b.id ? -1 : 1));
-  const papers = c.papers?.() ?? []; return { questions, tasks, papers, count: questions.length + tasks.length + papers.length + (c.place.told?.filter((t) => t.fresh).length ?? 0) };
+  const papers = [...c.papers?.() ?? [], ...unread(c)]; return { questions, tasks, papers, count: questions.length + tasks.length + papers.length + (c.place.told?.filter((t) => t.fresh).length ?? 0) };
 }
 /** The ways of a question, weighed against life as it is now and not as it was when the question was made. */
 export function waysOf(c: Ctx, q: Thing): { key: string; f: Future }[] {

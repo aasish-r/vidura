@@ -37,6 +37,7 @@ const BREAKS = [
   ['grey words are too faint', '../../docs/design/tokens.json', '"ink2": "#5B6168"', '"ink2": "#9AA0A6"', ' Main$'],
   ['a heading level is skipped', 'src/screens/say/turn.tsx', 'futures={futures} level={2}', 'futures={futures} level={3}', ' Ask$'],
   ['words run into their neighbour', 'src/look/screens.css', '.what-now .lead { min-width: 62px; }', '.what-now .lead { min-width: 0; width: 30px; }', 'WhatNow'],
+  ['half a line of a name is drawn in the timetable', 'src/look/screens.css', 'max-height: max(1lh, round(down, var(--tall) - 10px, 1lh)); overflow: hidden; text-overflow: ellipsis; }', '-webkit-line-clamp: none; display: block; }', ' Week$'],
   ['a row is wider than the page', 'src/look/screens.css', '.placed .lead { min-width: 50px; }', '.placed .lead { min-width: 420px; }', 'PlanWeek'],
   ['the page loads a script from elsewhere', 'src/main.tsx', 'keepFiles();', "keepFiles(); document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'https://example.com/a.css' }));", ' Main$'],
   ['letting go of a block opens it', 'src/parts/lift.ts', "window.addEventListener('click', swallow, true);", '', 'moved by dragging', 'chromium-laptop'],
@@ -60,7 +61,7 @@ const BREAKS = [
   ['the examples stay open over the page somebody went on to', 'src/app.tsx', "if (faded) uncover();", '', 'going on by Tab closes', 'chromium-laptop'],
   ['the Undo of one week stands under another', 'src/screens/week/week.tsx', '<Movable key={v.days[0].day} v={v} />', '<Movable v={v} />', 'gone when another week is opened', 'chromium-laptop'],
   ['the list of the week is wider than a small phone', 'src/look/screens.css', "[data-text='large'] .week-list .time { white-space: normal; }", '', 'text at 200% on a small phone'],
-  ['a name in the week is cut through the middle of a line', 'src/look/screens.css', 'max-height: max(1lh, round(down, 100%, 1lh)); overflow: hidden;', 'max-height: 100%; overflow: hidden;', 'names in the week are whole lines'],
+  ['a name in the week is cut through the middle of a line', 'src/look/screens.css', 'max-height: max(1lh, round(down, var(--tall) - 10px, 1lh)); overflow: hidden; text-overflow: ellipsis; }', '-webkit-line-clamp: none; display: block; }', 'names in the week are whole lines'],
   ['what was left for now has no Undo', 'src/screens/say/turn.tsx', '{chosen.value && <Card', '{chosen.value && !chosen.value && <Card', 'leaving what did not fit'],
   ['a link is too low for a finger', 'src/look/parts.css', 'a.from, .care .number {', 'a.from {', ' Care$'],
   // Notes, You and the page about privacy

@@ -1,6 +1,6 @@
 // The records on disk. Everything a change touched is written in one transaction, so a stop at any moment leaves the state before it or after it.
 // The store in memory answers every question; the tables exist to start again from, and to search.
-import { addDays, type Change, type Day, fold, type Gap, type Id, isThing, type Joining, type Op, type Rec, type Reg, type Stamp, Store, type Written } from '@vidura/core';
+import { addDays, type Change, type Day, fold, type Gap, type Id, isThing, type Joining, type Op, type Rec, type Reg, sound, type Stamp, Store, type Written } from '@vidura/core';
 import type { Sql } from './sql.ts';
 
 export interface Statement { sql: string; args?: unknown[] }
@@ -35,7 +35,7 @@ export function prepare(sql: Sql): void {
 }
 
 /** Where `glimpse` looks for a record: its day, '' for a thing that is still open, nothing for what it only needs when something names it. */
-const dayOf = (r: Rec): string | null => !isThing(r) ? r.when.day : r.role === 'note' || r.state === 'done' || r.state === 'dropped' ? null : '';
+const dayOf = (r: Rec): string | null => !sound(r) ? null : !isThing(r) ? r.when.day : r.role === 'note' || r.state === 'done' || r.state === 'dropped' ? null : '';
 /** What a search may find in a record. A sealed one shows its name only; the value is not in the record at all. */
 export const searchable = (r: Rec): string => r.gone ? '' : isThing(r) ? [r.name, r.sealed ? undefined : r.text].filter(Boolean).join('\n') : r.text ?? '';
 
@@ -68,6 +68,8 @@ export function* reading(sql: Sql): Generator<void, Rows> {
   for (const rows of all<Change | Short>(sql, 'log', 'key', 'body', '')) { for (const x of rows) out.log.push(readChange(x, known)); yield; }
   return out;
 }
+/** The ids that were forgotten: they say under which one a record with a name of its own stands now. */
+const gone = (sql: Sql): Id[] => sql.all<{ id: Id }>('SELECT id FROM forgotten').map((x) => x.id);
 const whole = (sql: Sql): Rows => { const g = reading(sql); for (;;) { const x = g.next(); if (x.done) return x.value; } };
 /**
  * The records the days around `today` are drawn from: what happens on them, every thing that is still open, and what those name.
@@ -82,7 +84,7 @@ export function glimpse(sql: Sql, today: Day, clock: () => number): Store {
   };
   take("day = ''"); take('day BETWEEN ? AND ?', [addDays(today, -31), addDays(today, 15)]);
   for (let i = 0; i < 3; i++) { const ids = [...missing].filter((x) => !had.has(x)); missing.clear(); if (ids.length) take('id IN (SELECT value FROM json_each(?))', [JSON.stringify(ids)]); }
-  store.restore({ recs, regs: [], forgotten: [], seen: [] }); return store;
+  store.restore({ recs, regs: [], forgotten: gone(sql), seen: [] }); return store;
 }
 /** Fewer than this are all there before a first look could be drawn. */
 export const MANY = 3000;
@@ -94,7 +96,7 @@ export function load(sql: Sql, clock: () => number, tag: () => string, rows?: Ro
   const kept = new Map(sql.all<{ k: string; v: string }>('SELECT k, v FROM kept').map((x) => [x.k, x.v])), read = <T>(k: string): T | undefined => kept.has(k) ? JSON.parse(kept.get(k)!) as T : undefined;
   let device = read<string>('device'); if (!device) { device = tag(); sql.run('INSERT INTO kept VALUES (?, ?)', ['device', JSON.stringify(device)]); }
   const store = new Store(device, clock), { recs, regs, log } = rows ?? whole(sql);
-  const snap = { recs, regs, forgotten: sql.all<{ id: Id }>('SELECT id FROM forgotten').map((x) => x.id), seen: read<[string, Stamp][]>('seen') ?? [], floor: read<[string, Stamp][]>('floor') ?? [], gaps: read<Gap[]>('gaps') ?? [] };
+  const snap = { recs, regs, forgotten: gone(sql), seen: read<[string, Stamp][]>('seen') ?? [], floor: read<[string, Stamp][]>('floor') ?? [], gaps: read<Gap[]>('gaps') ?? [] };
   store.restore(snap, log);
   const joining = read<Joining>('joining'); return { store, ...(joining ? { joining } : {}) };
 }
@@ -105,7 +107,7 @@ export function save(sql: Sql, { store, joining }: Life, more: Statement[] = [])
   for (const id of recs) {
     out.push({ sql: 'DELETE FROM words WHERE rowid = (SELECT n FROM rec WHERE id = ?)', args: [id] });
     if (store.forgotten.has(id)) { out.push({ sql: 'DELETE FROM rec WHERE id = ?', args: [id] }, { sql: 'DELETE FROM file WHERE id = ?', args: [id] }, { sql: 'INSERT OR IGNORE INTO forgotten VALUES (?)', args: [id] }); continue; }
-    const r = store.recs.get(id), text = r ? searchable(r) : '';
+    const r = store.recs.get(id), text = r && sound(r) ? searchable(r) : '';
     out.push({ sql: 'INSERT INTO rec(id, body, stamps, day) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET body = excluded.body, stamps = excluded.stamps, day = excluded.day', args: [id, r ? JSON.stringify(r) : null, written(store.regs.get(id) ?? {}), r ? dayOf(r) : null] });
     if (text) out.push({ sql: 'INSERT INTO words(rowid, text, fold) SELECT n, ?, ? FROM rec WHERE id = ?', args: [text, fold(text), id] });
   }

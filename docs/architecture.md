@@ -23,16 +23,19 @@ Settled by the lead on 22 December 2026 from seven research reports. Read this b
 | Package | May import | Never |
 | --- | --- | --- |
 | `core` | nothing | the clock, random numbers, the network. They are passed in |
-| `crypto` | noble, hpke | `core` |
-| `money` | `core` | the network |
+| `crypto` | `hpke`, `@noble/*`, `@panva/hpke-noble` | `core` |
+| `money` | `core`, `pdfjs-dist` (in the thread that reads a paper) | the network |
 | `assistant` | `core` | the network. It builds a request and reads an answer; the engine sends it |
 | `sync` | `crypto` | `core`. It moves sealed parcels, and does not know what is in them. Its tests run against the real `core` |
-| `engine` | all of the above | the page: no `document`, no `window` |
+| `engine` | `core`, `crypto`, `money`, `assistant`, `sync` | the page: no `document`, no `window` |
 | `phone` | nothing | what a fact means. It hands facts over and rings what the core wrote |
-| `apps/web` | `engine` types and client only, `phone` | any other package |
-| `apps/android` | `phone` (its readers, for work with no screen) | rules about a person's life, in Kotlin |
+| `apps/web` | `engine`, `phone`, `preact`, `@preact/signals`, and two things only: `@vidura/money/pdf-thread` (the thread that reads a paper, which the bundler must see) and a type from `assistant`, for the example life. A screen asks through the engine's types and its client. The rest of `engine` is for the files that start it: the worker, the relay's address, the database and the example life | any other package |
+| `apps/android` | `phone` (its readers, for work with no screen). Its tests also use `@vidura/money/fixtures` | rules about a person's life, in Kotlin |
 | `tools/safe` | nothing | anything that ships. It holds the rules for workflows and packages, and `npm run check` tries them |
-| `workers/*` | `@vidura/crypto/server` (checking signatures), `@vidura/sync/protocol`, `/cbor` and `/server` (the messages, and what to store), the job table in `assistant` | `core`, `engine`, the rest of `sync` and `crypto` |
+| `workers/relay` | `@vidura/server`, `@vidura/assistant/jobs` (the job table), `@vidura/assistant/relay`, `@anthropic-ai/sdk` | `core`, `engine`, the rest of `assistant` |
+| `workers/vault` | `@vidura/server`, `@vidura/crypto/server` (checking signatures), `@vidura/sync/protocol`, `@vidura/sync/cbor` and `@vidura/sync/server` (the messages, and what to store) | `core`, `engine`, the rest of `sync` and `crypto` |
+
+`packages/core/test/imports.test.ts` reads this table and every `import` in the sources. A name in the second column is a whole package; `@vidura/x/y` is that one door of it.
 
 ## The five seams
 
@@ -53,6 +56,8 @@ These cost nothing now and are expensive later. The core has the fields already.
 - Whatever goes to a model is written down in the sentence's own record before it goes, and what came back is kept beside it ([044](decisions/044-what-went-is-written-down-first.md)).
 - A record has one audience (`with`). The first release only ever uses "me".
 - A record or field that this version does not know is kept and passed on, never dropped.
+- **A new meaning is either harmless when an older version ignores it, or the record is marked** with a higher `format`. An older Vidura then leaves the whole record alone and says so ([064](decisions/064-a-record-nobody-can-read.md)). A new meaning gets a field of its own, never a place inside `when`, `rule` or `effects`, which are written whole. A medicine that is marked does not ring on an older phone, so a second dose is a second routine.
+- **A field for a person's own words has a name that ends in `Words`**, unless it is `name`, `text` or `told`. When two devices write it apart, both versions are kept, also by a version that does not know the field.
 
 ## Keys, and what a server's owner could still see
 

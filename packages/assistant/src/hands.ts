@@ -15,6 +15,7 @@ export interface Me extends Known {
   name?: string;
   hours: string;                 // "Monday to Friday 10:00 to 19:00"
   rules: string[];               // what they put first. Goes to `weigh` only
+  own?: string[];                // what they call their accounts, funds, goals and projects. Never sent: code only asks whether a name is one of theirs
   open: Named[];                 // open tasks, events and rhythms
   medicines?: Medicine[];        // what the records say is a medicine. Never leaves the phone, and is never offered to a model to choose from
   last?: Named & { text: string };   // what the last sentence changed, and how it was confirmed
@@ -40,7 +41,8 @@ export type Reply = { ok: true; out: unknown; by?: string } | { ok: false; why: 
 export interface Sent { job: JobName; text: string; got?: string; by?: string; fault?: string }
 
 /** A line the search found. The engine may hand over a whole record: only these four fields are ever read. */
-export interface Found { id: Id; at: Day; from: 'said' | 'note' | 'known' | 'record'; text: string }
+/** `by`: words that are not the person's own, and where they came from: "from Kiran", "shared with them". The model is told, and no line may call them the person's words. */
+export interface Found { id: Id; at: Day; from: 'said' | 'note' | 'known' | 'record'; text: string; by?: string }
 /** One figure the phone worked out. `value` is ready to draw, `kind` is what the model is told of it, `covers` is what it is a figure of. */
 export interface Sum { value: string; kind: 'an amount' | 'a count' | 'a length of time' | 'a day' | 'a reading'; covers: string }
 export interface Looked { found: Found[]; sums: Sum[]; missing: string[]; dose?: { is: 'taken' | 'unmarked' | 'later'; at: Clock } }

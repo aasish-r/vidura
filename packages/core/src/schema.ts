@@ -2,6 +2,12 @@
 // Every field below is ONE register for sync: it is written whole, and the last writer wins.
 // That is why `when`, `effects`, `target`, `rule` and `due` are objects and not loose columns:
 // two phones moving one task at once must not end with the day of one and the hour of the other.
+//
+// A new field for a person's own words has a name that ends in `Words` (see `isWords`).
+// What a later version adds here is read by an older one, which may be the phone that rings. So a new meaning is either harmless
+// when it is ignored, or the record is marked with a higher `format`. Two things follow. A new meaning gets a field of its own and not
+// a place inside `when`, `rule` or `effects`: an older version writes those whole, and what it does not know in them is lost. And a
+// medicine that is marked does not ring on the older phone, so a second dose is a second routine, which every version can read.
 
 export type Id = string;
 export type Day = string;        // '2026-12-17', the day as lived: a film ending at 00:40 belongs to the day it began
@@ -27,6 +33,7 @@ export interface Base {
   about?: Id;                    // the person or subject it is about, when that is not me
   sealed?: true;                 // the value lives in the lock; this record holds a stand-in
   made?: Wall;                   // when it was written down, by the person's clock. A field and not worked out from stamps, because a snapshot keeps only the newest stamp
+  format?: number;               // absent = 1. Set higher only where an older version would do harm by not understanding: it then leaves the whole record alone (docs/decisions/064)
   gone?: true;                   // its making was undone. Forgetting is another act: see Store.forget
 }
 
@@ -41,7 +48,7 @@ export interface Rule {                                             // the part 
   freq: 'day' | 'week' | 'month'; every?: number; on?: number[]; monthDay?: number; // 31 = last day
   from: Day; until?: Day; at?: Clock; minutes?: number; zone?: string;
 }
-export interface Target { value: number; by: Day; since: Day; start: number } // since/start: where the person stood when they set it
+export interface Target { value: number; by: Day; since: Day; start?: number } // since/start: where the person stood when they set it. No start: nobody said, and the first reading is where it begins
 
 export interface Thing extends Base {
   role: Role;
@@ -120,6 +127,8 @@ export const MINE = new Set(['parent', 'page', 'always', 'takesSpare']);
 
 /** Fields that hold a person's own words. When two devices wrote different ones, both are kept (R1); every other field is last writer wins. */
 export const WORDS = new Set(['name', 'text', 'told']);
+/** A field that a later version adds for a person's own words has a name that ends in `Words`. So the first release merges it the same way, and two devices never differ over it. */
+export const isWords = (f: string): boolean => WORDS.has(f) || f.endsWith('Words');
 
 /** What the language model may hand the core. It names things; it never does arithmetic or picks a slot. */
 export interface Proposal {
@@ -131,6 +140,32 @@ export interface Proposal {
   deposit?: { id: Id; n: number }[];   // [] = take it from no fund
   trip?: { zone: string; from: Day; to: Day };
 }
+
+type Check = (v: unknown) => boolean;
+const str: Check = (v) => typeof v === 'string', num: Check = (v) => Number.isFinite(v), day: Check = (v) => { if (typeof v !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v)) return false; if (v[8] < '3' && (v[8] !== '2' || v[9] !== '9')) return true; const t = Date.parse(v); return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === v; };
+const clock: Check = (v) => typeof v === 'string' && /^([01]\d|2[0-4]):[0-5]\d$/.test(v), wall: Check = (v) => typeof v === 'string' && v[10] === 'T' && day(v.slice(0, 10)) && clock(v.slice(11, 16));
+const list = (of: Check): Check => (v) => Array.isArray(v) && v.every(of);
+/** `must` are there, `may` can be left out. A field this version does not know says nothing against a record. Every record is looked at each time the app starts, so these are plain loops. */
+const like = (must: Record<string, Check>, may: Record<string, Check> = {}): Check => {
+  const m = Object.keys(must), mf = Object.values(must), n = Object.keys(may), nf = Object.values(may);
+  return (v) => {
+    if (!v || typeof v !== 'object') return false; const o = v as Record<string, unknown>;
+    for (let i = 0; i < m.length; i++) if (!mf[i](o[m[i]])) return false;
+    for (let i = 0; i < n.length; i++) { const x = o[n[i]]; if (x !== undefined && !nf[i](x)) return false; }
+    return true;
+  };
+};
+const when = like({ day }, { start: wall, minutes: num, zone: str }), effects = list(like({ thing: str, kind: str }, { n: num, unit: str })), base = { format: num, from: list(like({ id: str })), made: wall, with: str, about: str };
+const aThing = like({ id: str, role: str, name: str }, { ...base, text: str, parent: str, state: str, closed: wall, due: like({ day }, { at: clock }), minutes: num, guessed: list(str), leastMinutes: num, does: effects, members: list(str), serves: str, replaces: str, ends: list(str),
+  needs: like({}, { windows: list(like({ from: clock, to: clock }, { on: list(num) })), notBefore: wall, after: str, place: str }), rule: like({ freq: (v) => v === 'day' || v === 'week' || v === 'month', from: day }, { every: (v) => num(v) && (v as number) >= 1, on: list(num), monthDay: num, until: day, at: clock, minutes: num }),
+  line: like({ unit: str, shape: str }, { start: num }), target: like({ value: num, by: day, since: day }, { start: num }), ask: like({ of: str, thing: str, per: str }), file: like({ type: str, size: num }), question: like({ kind: str, ways: list(like({ label: str })) }, { expires: wall, guess: str }) });
+const aHappening = like({ id: str, act: str, state: str, when, effects }, { ...base, thing: str, slot: day, text: str, instead: str, moves: list(like({ from: when, at: wall })), told: list(like({ to: str, text: str })), reply: like({}) });
+/** The newest `format` this version understands. */
+export const FORMAT = 1;
+/** A newer Vidura wrote it, and says that this one would misread it. It is kept as it is until this one is updated. */
+export const tooNew = (r: Rec): boolean => typeof r.format === 'number' && r.format > FORMAT;
+/** Can this record be read at all? A newer version, a bad paper or half a transfer can leave one that is not the shape every page relies on. */
+export const sound = (r: Rec): boolean => !tooNew(r) && (isThing(r) ? aThing(r) : aHappening(r));
 
 /** The rules a single record must keep. Returns what is wrong, in words. */
 /** `latest`: the last day on which something can have happened: today, and one more for time zones. */

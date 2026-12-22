@@ -39,9 +39,11 @@
 .is-today h2 { color: var(--ink); font-weight: 600; }
 .day-column ul { position: relative; height: calc(var(--minutes) * var(--minute)); background: var(--column); border-radius: var(--radius-column); font: var(--type-chart); }
 .is-today ul { background: var(--column-today); }
-.block { position: absolute; left: 0; width: 100%; border-radius: var(--radius-block); padding: 4px 3px; overflow: hidden; overflow-wrap: normal; background: var(--surface); border: 1px solid var(--edge-button); }
+.block { position: absolute; left: 0; width: 100%; border-radius: var(--radius-block); padding: clamp(0px, (var(--tall, 60px) - 1lh) / 2 - 1px, 4px) 3px; overflow: hidden; overflow-wrap: normal; background: var(--surface); border: 1px solid var(--edge-button); }
 .block:has(a:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; z-index: 1; }
 .block a:focus-visible { outline: none; }
+/* Whole lines only: as many as the block holds, and dots where the name goes on. The height holds for larger text too. */
+.block .name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines); max-height: max(1lh, round(down, var(--tall) - 10px, 1lh)); overflow: hidden; text-overflow: ellipsis; }
 .block.done { background: var(--block-done); color: var(--on-block-done); border-color: transparent; }
 .block.new { border: 1.5px solid var(--plan); color: var(--plan); font-weight: 600; padding-inline: 1px; }
 .block.unmarked { border-style: dashed; color: var(--ink-2); }
@@ -55,8 +57,6 @@
 [data-text='large'] .timetable { display: none; }
 [data-text='large'] .week-list { display: block; }
 [data-text='large'] .week-list .time { white-space: normal; }
-/* Whole lines only, and a word that is too wide says that there is more of it. The day under the block has the whole name. */
-.block-name { display: block; max-height: max(1lh, round(down, 100%, 1lh)); overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 375px) { .block { padding-inline: 1px; } }
 
 /* An answer */

@@ -40,6 +40,7 @@ export const L = {
     unread: (n: number) => `${upper(inWords(n))} ${n === 1 ? 'line' : 'lines'} I could not prove, so I left ${n === 1 ? 'it' : 'them'} out.`,
     here: (month?: string) => month ? `Your statement for ${month} is here.` : 'A statement is here.', shall: 'Shall I file it?',
     already: 'I have this paper already.', nothingKept: 'Then I have kept nothing from it.', noSum: 'This statement does not add up on my reading, so I have kept only the total and the due date.',
+    rows: (rows: string[], more: number) => `${rows.length === 1 && !more ? 'This line on it I could not read' : `${upper(inWords(rows.length + more))} lines on it I could not read, such as`}: ${rows.map((r) => `"${r}"`).join(' and ')}.`,
     notRead: 'I have kept the file, but I could not read it.', again: 'I no longer have that paper open. Hand it over once more.', noReader: 'I cannot read papers here.',
     locked: (missing: string[]) => { const names = missing.map((m) => SEALS[m]).filter(Boolean); return `This file is locked, so I have only kept it.${names.length ? ` Banks make the password of facts like these: ${names.join(', ')}. They belong under Sealed.` : ''}`; },
     damaged: 'This file is damaged, so a date on it may be wrong. Shall I file it all the same?', days: (d: string[]) => `Is the first line from ${d.join(' or ')}?`,
@@ -105,7 +106,7 @@ export const L = {
   became: {
     moved: (n: number) => `Changed your day: ${inWords(n)} ${n === 1 ? 'thing' : 'things'}`,
     some: (n: number) => `Became ${inWords(n)} records`,
-    entry: (n: string, into: string) => `Became an entry: ${n}, ${into}`,
+    entry: (n: string, into?: string) => `Became an entry: ${[n, into].filter(Boolean).join(', ')}`,
     planned: 'Became a part of a day',
     thing: (role: string) => `Became ${({ task: 'a task', note: 'a note', known: 'something I know', line: 'a line', goal: 'a goal', rhythm: 'something that repeats', project: 'a project', card: 'a card' } as Record<string, string>)[role] ?? 'a record'}`,
     answered: 'A question, answered',
@@ -118,6 +119,8 @@ export const L = {
   hourPassed: 'That hour has passed. Ask me again, and I will look at what is left.',
   changedSince: 'Your day has changed since. Here it is as it stands now.',
   lastLikeThis: 'After the last one like this, you said',
+  aside: (words: string) => `One record cannot be shown${words ? `: "${words}"` : ''}.`, asideMany: (n: string, names: string[]) => `${n} records cannot be shown${names.length ? `: ${names.map((x) => `"${x}"`).join(', ')}` : ''}.`, asideNewer: (many = false) => many ? 'A newer Vidura wrote them. Update this one, and they are shown.' : 'A newer Vidura wrote it. Update this one, and it is shown.',
+  asideAsk: 'It is in no page and no sum. If it matters, forget it and say it once more.', notShown: 'Cannot be shown',
   sealIt: 'Seal it', forgetNumber: 'Forget it',
   isSealed: 'Sealed. No model sees it.', sealedAlready: (name: string) => `${name}: one is sealed already, and for now there is room for one of each kind. This would take its place.`, takePlace: 'Put it in its place', numberGone: 'Gone. I kept nothing of it.', sayAgain: 'I no longer hold that number. Type it on the Sealed page.',
   careFoot: 'I have told nobody. I will not bring this up again unless you do.',
@@ -169,11 +172,11 @@ export const L = {
   weekIs: (from: string, state: string) => `Week of ${from}: ${state}`, noted: 'noted', noneThen: 'none noted', notCounting: 'not counted yet', lastOne: (day: string, about: string) => `Last one: ${day}${about ? `, about ${about}` : ''}.`,
   noDayFor: 'no day yet', whenNeeded: 'when needed', papersKept: 'Papers', healthRecord: 'Health record',
   // a drawn line, for someone who does not see it
-  noData: 'no data', noDataFor: (days: string, one: boolean) => `No data ${one ? `on ${days}` : `from ${days}`}.`, wentFrom: (a: string, then: string, b: string, now: string) => `From ${a} on ${then} to ${b} ${now === 'today' ? now : `on ${now}`}.`, standsAt: (v: string, at: string) => `${v} ${at === 'today' ? at : `on ${at}`}.`,
+  noData: 'no data', noDataFor: (days: string, one: boolean) => `No data ${one ? `on ${days}` : `from ${days}`}.`, wentFrom: (a: string, then: string, b: string, now: string) => `From ${a} on ${then} to ${b} ${now === 'today' ? now : `on ${now}`}.`, standsAt: (v: string, at: string) => `${v} ${at === 'today' ? at : `on ${at}`}.`, wentTo: (a: string, then: string, b: string) => `From ${a} on ${then} to ${b}.`,
   left: (n: string) => `${n} left`, eachWeek: (n: string) => `${n} in the seven days before.`, usualDay: (day: string) => `near ${day}`, dayOneOn: (day: string) => `Day one on ${day}`, usualOn: (day: string) => `Your usual: near ${day}`,
   // a line and a goal
-  noneYet: 'Nothing here yet.', unknown: 'not known', noReading: 'no reading', dayOne: 'day one',
-  asOf: (day: string) => `as of ${day}`, lately: (v: string) => `${v} on average, over the last four weeks.`,
+  noneYet: 'Nothing here yet.', notSaid: 'Not said yet', howMuchThere: 'How much is there now?', unknown: 'not known', noReading: 'no reading', dayOne: 'day one',
+  asOf: (day: string) => `as of ${day}`, countedFrom: (day: string) => `counted from the balance of ${day}`, lately: (v: string) => `${v} on average, over the last four weeks.`, readOn: (day: string) => `read ${/^(today|yesterday)$/.test(day) ? day : `on ${day}`}`, latelyIs: 'on average lately', bestIs: 'the best so far', monthIs: 'this month so far',
   marked: (v: string) => `Marked: ${v}.`, noneMarked: 'Nothing is marked yet.', taken: 'taken',
   reached: (now: string, aim: string) => `${now}. The ${aim} is reached.`,
   shortBy: (by: string, day: string) => `The plan is ${by} short for ${day}.`,
@@ -203,7 +206,7 @@ export const L = {
   noStatement: (name: string, days: string) => `No statement of ${name} covers ${days}, so a payment may be missing.`, otherMoney: (all: string[]) => `${all.join(' and ')} in other money, not in the total.`,
   dueOn: (day: string) => `due ${day}`, clears: (month: string) => `clears ${month}`, owesMe: (who: string) => `${who} owes you`, iOwe: (who: string) => `You owe ${who}`,
   figuresFrom: 'From your statements and what you said, so a figure can be a day behind.', noBalances: 'I know no balance yet. A statement, or a figure from you, gives me one.',
-  notPromised: (n: string) => `Not promised yet: ${n}`, beforeSpending: (day: string) => `Balance of ${day}, before everyday spending.`, shrinks: (fund: string) => `Spending from this shrinks the next deposit to the ${fund}.`,
+  notPromised: (n: string) => `Not promised yet: ${n}`, beforeSpending: (day: string, since: boolean) => `${since ? 'Counted from the balance' : 'Balance'} of ${day}, before everyday spending.`, balanceOld: (day: string) => `The last balance I have is of ${day}, so I do not know whether the money is there.`, balanceNone: 'I know no balance, so I do not know whether the money is there.', freeUnknown: (day: string) => `The last balance I have is of ${day}, so I do not say what is free.`, shrinks: (fund: string) => `Spending from this shrinks the next deposit to the ${fund}.`,
   // the health record
   photo: 'photo', file: 'file', noHealth: 'Nothing is written down here. Tell me what a doctor should know, or hand over a report.',
   // notes and search
@@ -212,7 +215,7 @@ export const L = {
   searchAll: 'Search what you said, your notes and what I know.', searchKnown: 'Search what I know.',
   foundIn: (n: number) => `${inWords(n)} ${n === 1 ? 'place' : 'places'}.`,
   foundNone: (words: string) => `I found nothing about ${words} in what you said, your notes or what I know.`, foundNoneKnown: (words: string) => `I know nothing about ${words}.`,
-  youSaid: 'You said', aNoteGroup: 'A note', notesGroup: 'Notes', whatIKnow: 'What Vidura knows', iKnow: 'What I know', inRecords: 'In your records',
+  youSaid: 'You said', sharedWithYou: 'Shared with you', fromWhom: (who: string) => `From ${who}`, fromShared: (name: string) => `From “${name}”, shared with you`, aNoteGroup: 'A note', notesGroup: 'Notes', whatIKnow: 'What Vidura knows', iKnow: 'What I know', inRecords: 'In your records',
   searchedHere: (kind: 'phone' | 'web', sent: number) => `Searched on this ${kind === 'phone' ? 'phone' : 'device'}, by word and by date.${sent ? ` ${upper(inWords(sent))} ${sent === 1 ? 'line' : 'lines'} went to the model to word this.` : ''}`,
   hangsOn: (role: string) => `Hangs on the ${role}`, fromThisNote: 'What I know from it', keptWithNote: 'Kept with this note.', keptAsNote: 'Kept as a note.', aPicture: 'A picture', forgetNote: 'Forget this note for good? Nothing brings it back.',
   saidOn: (day: string) => `You said so ${/^(today|yesterday)$/.test(day) ? day : `on ${day}`}.`, beforeThat: (was: string) => `Before that: ${was}`,

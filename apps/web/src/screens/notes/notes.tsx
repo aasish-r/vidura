@@ -63,7 +63,7 @@ const Written = ({ v, changed }: { v: Note; changed?: true }) => (
   <article class="card note-page">
     {changed ? <h2 dir="auto">{v.title}</h2> : <h1 tabIndex={-1} data-lead dir="auto">{v.title}</h1>}
     {v.text?.split(/\n{2,}/).map((p) => <p key={p} class="long" dir="auto">{p}</p>)}
-    {v.files.length > 0 && <ul class="files">{v.files.map((f) => <li key={f.id} class="file-chip"><FileIcon />{f.name}</li>)}</ul>}
+    {v.files.length > 0 && <ul role="list" class="files">{v.files.map((f) => <li key={f.id} class="file-chip"><FileIcon />{f.name}</li>)}</ul>}
   </article>
 );
 
@@ -71,7 +71,7 @@ export function NoteScreen({ at }: { at: Extract<Go, { to: 'note' }> }) {
   const v = useView('note', { id: at.id }), of = `note:${at.id}` as const, change = useRewrite(of);
   const forget = async () => { const d = await run({ do: 'forget', id: at.id }); if (d.ok) { leave(of); back(); } return d; };
   return (
-    <Page ready={!!v} title={v?.title || undefined}>
+    <Page ready={!!v}>
       <BackBar right={v?.when} />
       {v?.title && (
         <div class="gutter-card stack">

@@ -33,7 +33,7 @@ function CouldSay({ could, choose }: { could: string[]; choose: () => void }) {
   return (
     <div class="sheet">
       <h2 id="could">{COPY.youCouldSay}</h2>
-      <ul aria-labelledby="could">{could.map((c) => <li key={c}><button type="button" onClick={() => void offer(c)}>{c}</button></li>)}</ul>
+      <ul role="list" aria-labelledby="could">{could.map((c) => <li key={c}><button type="button" onClick={() => void offer(c)}>{c}</button></li>)}</ul>
       <button type="button" class="hand-over" onClick={choose}><PaperIcon />{COPY.handOver}</button>
     </div>
   );
@@ -43,7 +43,7 @@ export function SayBar() {
   const here = asGo(place.value);
   const offers = useView('couldSay', { here });
   const trouble = useSignal<Trouble | 'ready' | 'silent' | undefined>(undefined);
-  const area = useRef<HTMLTextAreaElement>(null), row = useRef<HTMLFormElement>(null), files = useRef<HTMLInputElement>(null);
+  const whole = useRef<HTMLElement>(null), area = useRef<HTMLTextAreaElement>(null), files = useRef<HTMLInputElement>(null);
   const text = draft.value, first = beginning.value;
   // In the first minute the page itself says what one could say, and stays in sight.
   const hint = first === 'hello' ? askingName.value ? COPY.first.yourName : COPY.ask : offers?.hint ?? COPY.ask, open = over.value && !text && !first;
@@ -59,16 +59,19 @@ export function SayBar() {
   // Measured again when the fonts arrive and when the window or the text changes size.
   useEffect(() => {
     let wideAt = 0;
-    const seen = new ResizeObserver(([e]) => { if (e.contentRect.width !== wideAt) { wideAt = e.contentRect.width; fit(); } });
+    const seen = new ResizeObserver(([e]) => { if (e.contentRect.width !== wideAt) { wideAt = e.contentRect.width; requestAnimationFrame(() => { if (area.current) fit(); }); } });
     seen.observe(area.current!);
     void document.fonts.ready.then(() => { if (area.current) fit(); });
     return () => seen.disconnect();
   }, []);
-  // With large words the bar is higher than usual. The page ends above it, so that its last button can always be reached.
+  // The page keeps as much room at its end as the bar takes. The open sheet lies over the page, so it does not count.
   useEffect(() => {
-    const form = row.current!, seen = new ResizeObserver(() => document.documentElement.style.setProperty('--bar', `${form.offsetHeight}px`));
-    seen.observe(form);
-    return () => { seen.disconnect(); document.documentElement.style.removeProperty('--bar'); };
+    const e = whole.current!, root = document.documentElement;
+    const seen = new ResizeObserver(() => {
+      if (!e.classList.contains('open')) root.style.setProperty('--say', `${Math.ceil(e.offsetHeight - (Number.parseFloat(getComputedStyle(root).getPropertyValue('--safe')) || 0))}px`);
+    });
+    seen.observe(e, { box: 'border-box' });
+    return () => seen.disconnect();
   }, []);
   useEffect(moveOn, [place.value]);
   // Let go of in the same moment in which the sheet closes. Once the page is painted, somebody may have pressed the bar again, and their letters would fall beside it.
@@ -90,13 +93,13 @@ export function SayBar() {
   return (
     <>
       {open && <button type="button" class="scrim" tabIndex={-1} aria-hidden="true" onClick={() => { area.current?.blur(); uncover(); }} />}
-      <search class={`say${open ? ' open' : ''}`}>
+      <search ref={whole} class={`say${open ? ' open' : ''}`}>
         {open && offers && <CouldSay could={offers.could} choose={() => files.current?.click()} />}
         <HandedList />
         <input ref={files} type="file" hidden multiple accept={takes} aria-label={COPY.handOver} onChange={(e) => { const f = e.currentTarget; if (f.files?.length) hand([...f.files]); f.value = ''; if (over.value) uncover(); }} />
         {!trouble.value && wantsToRing.value && offering.value !== 'ring' && <p class="trouble">{COPY.toRing(hour(wantsToRing.value))} <button type="button" onClick={ring}>{COPY.allow}</button></p>}
         {trouble.value && <p class="trouble">{TROUBLE[trouble.value]}{trouble.value === 'fetch' && <> <button type="button" onClick={get}>{COPY.fetchIt}</button></>}</p>}
-        <form ref={row} onSubmit={(e) => { e.preventDefault(); say(); }}>
+        <form onSubmit={(e) => { e.preventDefault(); say(); }}>
           {(here?.to === 'notes' || here?.to === 'note') && <button type="button" class="clip" aria-label={COPY.handOver} onClick={() => files.current?.click()}><ClipIcon /></button>}
           <textarea ref={area} rows={1} value={text} placeholder={hint} aria-label={COPY.ask} enterkeyhint="send" autoComplete="off" dir="auto"
             onInput={(e) => write(e.currentTarget.value)} onFocus={cover} onClick={cover} onKeyDown={keys} />

@@ -18,13 +18,15 @@ const tooWide = (page: Page) => page.evaluate(() => {
   const width = document.documentElement.clientWidth, out: string[] = [];
   if (document.documentElement.scrollWidth > width) out.push(`the page is ${document.documentElement.scrollWidth} wide`);
   for (const e of document.querySelectorAll<HTMLElement>('body *')) {
-    if (e.closest('.hidden, .lane-row, svg') || e.matches('.week-now, .ring input')) continue;
+    if (e.closest('.hidden, .lane-row, svg') || e.matches('.week-now, .ring input, .block a')) continue;   // a block cuts a long name, and the day under it says it whole
     const box = e.getBoundingClientRect();
     if (box.width && (box.right > width + 1 || box.left < -1)) out.push(`${e.tagName}.${e.className} ${Math.round(box.left)} to ${Math.round(box.right)}`);
     // Words that are cut: a box that holds text and hides what does not fit.
     const style = getComputedStyle(e);
     if (style.overflowY === 'hidden' && e.scrollHeight > e.clientHeight + 2 && e.textContent && !e.closest('.block')) out.push(`cut: ${e.className}: ${e.textContent.slice(0, 40)}`);
   }
+  // The name of a target that leaves the card its line is drawn on.
+  for (const e of document.querySelectorAll('.chart .goal-text')) { const own = e.getBoundingClientRect(), card = e.closest('.chart')!.getBoundingClientRect(); if (own.right > card.right || own.left < card.left) out.push(`out of its card: ${e.textContent} ${Math.round(own.right)} of ${Math.round(card.right)}`); }
   // Words that run out of their own box, over what stands beside them.
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), range = document.createRange();
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {
@@ -36,6 +38,34 @@ const tooWide = (page: Page) => page.evaluate(() => {
     if (words.right > own.right + 2) out.push(`out of its box: ${box.className}: ${n.textContent!.slice(0, 40)}`);
   }
   return out;
+});
+
+/** Whatever can be tapped and is lower than a finger needs, or narrower than 24 px: the four words at the top are drawn 27 to 42 wide. From
+ *  its middle the page is asked how far it can be hit, so an area that is larger than what is drawn counts. What a bar covers is not asked about. */
+const tooSmall = (page: Page) => page.evaluate(() => {
+  const out: string[] = [], FAR = 44, over = [...document.querySelectorAll('.say, .top-bar, .back-bar, main .date')];
+  for (const e of document.querySelectorAll<HTMLElement>('a[href], button, summary, select, input, textarea')) {
+    if (e.closest('.placed')) continue;                            // the planned week is drawn with rows of 40, so that its question is in sight
+    const bars = over.filter((b) => !b.contains(e)).map((b) => b.getBoundingClientRect());
+    // Words over two lines are two boxes, and each is tapped by itself. A checkbox lies over its ring, and its label can be tapped too.
+    for (const box of e.getClientRects()) {
+      const x = box.left + box.width / 2, y = box.top + box.height / 2;
+      const hits = (dx: number, dy: number) => { const at = document.elementFromPoint(x + dx, y + dy); return !!at && (e.contains(at) || !!at.closest('label')?.contains(e)); };
+      if (!hits(0, 0) || y < FAR && scrollY > 0 || y > innerHeight - FAR || bars.some((b) => b.bottom > y - FAR && b.top < y + FAR)) continue;
+      const reach = (dx: number, dy: number) => { let n = 0; while (n < FAR && hits(dx * (n + 1), dy * (n + 1))) n++; return n; };
+      const high = reach(0, -1) + reach(0, 1) + 1, wide = reach(-1, 0) + reach(1, 0) + 1;
+      if (high < 43 || wide < 24) out.push(`${e.tagName}.${e.className} ${wide}x${high}: ${(e.ariaLabel ?? e.textContent ?? '').slice(0, 40)}`);
+    }
+  }
+  return out;
+});
+
+/** How much of the page's end stays behind the say bar when the page is scrolled as far as it goes. */
+const behindBar = (page: Page) => page.evaluate(() => {
+  const say = document.querySelector('.say:not(.open)'), end = document.querySelector('main .page-in');
+  if (!say || !end) return 0;
+  window.scrollTo(0, document.documentElement.scrollHeight);
+  return Math.max(0, Math.round(end.getBoundingClientRect().bottom - say.getBoundingClientRect().top));
 });
 
 /** Without this, a picture of "large text" could show usual text and pass. A line of text is 20 px high at the usual size. */
@@ -58,6 +88,8 @@ for (const s of [...PHONE, ...LAPTOP]) {
     await page.screenshot({ path: `pictures/${info.project.name}/${s.name}.png` });
     expect.soft(await tooWide(page), 'nothing wider than the page, no words cut').toEqual([]);
     expect.soft(await axe(page), 'axe').toEqual([]);
+    if (which === 'light' || which === 'narrow') expect.soft(await tooSmall(page), 'nothing smaller than a finger').toEqual([]);
+    expect.soft(await behindBar(page), 'the end of the page stands above the bar').toBe(0);
     const links = await page.locator('a[href^="#"]').evaluateAll((all) => all.map((a) => a.getAttribute('href')!));
     expect.soft(links.filter((to) => !opens(placeAt(to))), 'no link to a page that is not built').toEqual([]);
     expect.soft(outside, 'nothing fetched from elsewhere').toEqual([]);

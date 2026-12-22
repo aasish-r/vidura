@@ -58,7 +58,7 @@ export function LinkScreen() {
   const copy = async () => { copied.value = await copyText(code.value?.link ?? ''); announce(copied.value ? COPY.keys.recovery.copied : K.notCopied); };
   const old = at.value?.side === 'old';
   return (
-    <Page ready title={NAMES.link}>
+    <Page ready>
       <BackBar />
       <Title>{NAMES.link}</Title>
       {line.value ? (
@@ -99,7 +99,7 @@ export function EnterScreen() {
     } finally { busy.value = false; }
   };
   return (
-    <Page ready={passkeys.value !== undefined} title={NAMES.enter}>
+    <Page ready={passkeys.value !== undefined}>
       <BackBar />
       <Title note={E.line}>{NAMES.enter}</Title>
       {(line.value || inviteSaid.value) && <div class="gutter"><Voice>{line.value || inviteSaid.value}</Voice></div>}

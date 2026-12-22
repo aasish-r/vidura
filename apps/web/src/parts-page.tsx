@@ -30,7 +30,7 @@ function Parts() {
       <div class="turn"><Said>Asha wants to see a film tonight. Should I say yes?</Said></div>
       <div class="day">
         <SleepBand parts={['Slept 7h 20m', 'Up 06:30']} /><SleepBand parts={['Last night · not seen']} known={false} />
-        <ol class="rows plain">
+        <ol role="list" class="rows plain">
           <DayRow row={{ id: '1', name: 'Run', time: { from: '07:00' }, right: '5.2 km', tone: 'done' }} />
           <DayRow row={{ id: '2', name: 'Tablet', time: { from: '08:00' }, right: 'not marked', tone: 'attention' }} />
           <NowRow at="16:40" />
@@ -44,7 +44,7 @@ function Parts() {
         <ListRow row={{ id: '7', name: 'Salary account', note: 'on 16 December', right: '₹48,200', go: { to: 'haveOwe' } }} />
       </Rows>
       <GroupHead name="Goa trip" kind="goal" go={{ to: 'goal', id: 'goa' }} />
-      <ul class="rows plain"><TaskRow row={{ id: '8', name: 'Book the flights', right: 'no day', tick: 'open' }} /><TaskRow row={{ id: '9', name: 'Pick the dates with Asha', right: 'done', tick: 'done', tone: 'done' }} /></ul></div>
+      <ul role="list" class="rows plain"><TaskRow row={{ id: '8', name: 'Book the flights', right: 'no day', tick: 'open' }} /><TaskRow row={{ id: '9', name: 'Pick the dates with Asha', right: 'done', tick: 'done', tone: 'done' }} /></ul></div>
       <Facts facts={[{ label: 'Amount', value: '₹1,840' }, { label: 'Due', value: 'Today, 17 December' }]} source="Read on this phone." />
       <div class="gutter-card choosing">
         <Futures lead stacked size="large" onChoose={() => {}} futures={[

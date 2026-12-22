@@ -12,7 +12,7 @@ import { focusSay } from '../../say/say-bar.tsx';
 import { withTicked } from './ticked.ts';
 
 type Group = Out<'tasks'>['groups'][number];
-const Tasks = ({ g, onTick }: { g: Group; onTick: (id: string) => void }) => <ul class="rows plain">{g.rows.map((r) => <TaskRow key={r.id} row={r} onTick={onTick} />)}</ul>;
+const Tasks = ({ g, onTick }: { g: Group; onTick: (id: string) => void }) => <ul role="list" class="rows plain">{g.rows.map((r) => <TaskRow key={r.id} row={r} onTick={onTick} />)}</ul>;
 
 export function TasksScreen({ at }: { at: Extract<Go, { to: 'tasks' }> }) {
   const side = at.side === 'work' ? 'work' : 'personal';
@@ -81,7 +81,7 @@ function Acts({ id, v }: { id: string; v: Task }) {
 export function TaskScreen({ at }: { at: Extract<Go, { to: 'task' }> }) {
   const v = useView('task', { id: at.id });
   return (
-    <Page ready={!!v} title={v?.title}>
+    <Page ready={!!v}>
       <BackBar right={status.value?.moment} />
       {v && (
         <>

@@ -1,5 +1,5 @@
 /* From 840 px: the day stays at the left, and the words at the right change the other side. */
-.laptop { max-width: 1360px; margin: 0 auto; padding: 0 32px 120px; display: grid; grid-template-columns: minmax(340px, 340fr) minmax(0, 908fr); column-gap: 48px; align-items: start; }
+.laptop { max-width: 1360px; margin: 0 auto; padding: 0 32px calc(var(--say) + 32px + var(--safe)); display: grid; grid-template-columns: minmax(340px, 340fr) minmax(0, 908fr); column-gap: 48px; align-items: start; }
 .laptop > header { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; padding-top: calc(12px + var(--roof)); }
 .laptop .words, .laptop .words .four { column-gap: 24px; }
 .laptop .words .bell { margin-left: 0; }
@@ -21,8 +21,8 @@
 /* A block opens by itself here; the rest of its column opens the day. */
 .laptop .block a { position: relative; z-index: 1; display: block; }
 .laptop .block a::after { content: ''; position: absolute; inset: -6px -200px -200px -6px; }
-.laptop .movable { cursor: grab; }
-.lifted { z-index: 2; cursor: grabbing; box-shadow: 0 0 0 2px var(--plan); }
+.laptop .movable { cursor: grab; z-index: 1; }
+.laptop .lifted { z-index: 2; cursor: grabbing; box-shadow: 0 0 0 2px var(--plan); }
 .laptop .sub-words { padding: 0 4px 12px; }
 .laptop .sub-words a { min-height: 40px; }
 .laptop .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; align-items: start; }
@@ -43,7 +43,7 @@
 .laptop .card, .laptop .to-lock { margin-inline: 0; }
 
 @media (min-width: 840px) {
-  :root { --say: max(84px, calc(var(--bar, 52px) + 32px)); }
+  :root { --say: 88px; }
   .say { max-width: 752px; padding-bottom: calc(24px + var(--safe)); }
   .say textarea { min-height: 52px; border-radius: 26px; padding: 15px 22px 14px; font-size: 1rem; }
   .speak { width: 52px; height: 52px; border-radius: 26px; }
@@ -51,3 +51,24 @@
 }
 [data-text='large'] .laptop { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
 [data-text='large'] .laptop .columns { grid-template-columns: minmax(0, 1fr); }
+
+/* A finger on a wide page, as on an unfolded phone: the smaller sizes above are for a mouse. */
+@media (pointer: coarse) {
+  .laptop .day-row { min-height: 44px; }
+  .laptop .sub-words a { min-height: 48px; }
+  .columns .ring { height: 48px; }
+  .columns .ring input { width: 48px; height: 48px; left: -20px; }
+}
+
+/* A window that is enlarged to 300% or more, or a phone on its side: only the say bar stays in its place, and it is lower. */
+@media (max-height: 420px) {
+  html { scroll-padding-top: 8px; }
+  .top-bar, .back-bar, .phone .page-in > .date { position: static; }
+  .say, [data-keyboard] .say { padding-block: 6px calc(6px + var(--safe)); }
+  .sheet { margin-top: -6px; }
+}
+
+/* Safari on an iPhone enlarges the page when a field with words under 16 px is tapped, and the bar then lets go of the keyboard. */
+@supports (-webkit-touch-callout: none) {
+  #app :is(input, textarea, select) { font-size: max(1rem, 1em); }
+}

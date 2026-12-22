@@ -38,7 +38,7 @@ function All() {
 function About({ about }: { about: string }) {
   const v = useView('known', { about }), whole = useSignal(false), told = v ? (v.all && !whole.value ? v.rows.slice(0, 4) : v.rows) : [];
   return (
-    <Page ready={!!v} title={v?.title || undefined}>
+    <Page ready={!!v}>
       <BackBar right={v?.kind} />
       {v && <Title note={v.note}>{v.title}</Title>}
       {v && <Group rows={v.groups} />}
@@ -58,7 +58,7 @@ export function CardScreen() {
     <Page ready={!!v}>
       <BackBar />
       {v && <Title note={v.line}>Always with Vidura</Title>}
-      {v && v.rows.length > 0 && <div class="card"><ul class="rows ruled in-card">{v.rows.map((r) => <li key={r.id} class="row list-row"><To place={r.go!} class="row-in"><span class="name" dir="auto">{r.name}</span></To></li>)}</ul></div>}
+      {v && v.rows.length > 0 && <div class="card"><ul role="list" class="rows ruled in-card">{v.rows.map((r) => <li key={r.id} class="row list-row"><To place={r.go!} class="row-in"><span class="name" dir="auto">{r.name}</span></To></li>)}</ul></div>}
       {v && <FootNote>{v.foot}</FootNote>}
     </Page>
   );
@@ -71,7 +71,7 @@ export function FactScreen({ at }: { at: Extract<Go, { to: 'fact' }> }) {
   const forget = async () => { const d = await run({ do: 'forget', id: at.id }); if (d.ok) { leave(of); back(); } return d; };
   if (v && !v.text) return <Page ready><BackBar /></Page>;
   return (
-    <Page ready={!!v} title={v?.text}>
+    <Page ready={!!v}>
       <BackBar />
       {v && (
         <>

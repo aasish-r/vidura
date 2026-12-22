@@ -73,7 +73,7 @@ export function BellScreen() {
             {f.line && <p class="second">{f.line}</p>}
           </section>
         ))}
-        {v && v.tasks.length > 0 && <ul class="rows apart">{v.tasks.map((r) => <ListRow key={r.id} row={r} />)}</ul>}
+        {v && v.tasks.length > 0 && <ul role="list" class="rows apart">{v.tasks.map((r) => <ListRow key={r.id} row={r} />)}</ul>}
       </div>
     </Page>
   );

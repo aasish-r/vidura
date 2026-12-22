@@ -73,7 +73,7 @@ export function Lane({ name, value, drawing: d, said = d.said, go }: { name: str
         {!wide.value && <Goal d={d} />}
         {d.path && d.ends && <span class="ends" aria-hidden="true">{d.ends.map((e) => <span key={e}>{e}</span>)}</span>}
       </div>
-      {d.marks.length > 0 && <ul class="hidden">{d.marks.map((m) => <li key={m.text}>{m.text}</li>)}</ul>}
+      {d.marks.length > 0 && <ul role="list" class="hidden">{d.marks.map((m) => <li key={m.text}>{m.text}</li>)}</ul>}
     </figure>
   );
 }
@@ -166,7 +166,7 @@ export function Chart({ drawing: d }: { drawing: Drawing }) {
         </div>
         {d.gaps?.map((g) => <span key={g.from} class="no-data" aria-hidden="true" style={{ top: `${pin((g.from + g.to) / 2)}%` }}>{g.text}</span>)}
       </div>
-      {noted && <ul class="chart-notes" ref={list}>{d.marks.map((m, i) => (
+      {noted && <ul role="list" class="chart-notes" ref={list}>{d.marks.map((m, i) => (
         <li key={m.text} class={[m.ahead && 'to-come', m.strong && 'in-play', (m.note || m.plan || (m.name?.length ?? 0) > 20) && 'stacked'].filter(Boolean).join(' ')} style={{ top: `${tops[i] ?? pin(m.x)}px` }}><span>{m.when}</span><span class="between"> · </span><span>{m.name}</span>{m.note && <span>{m.note}</span>}</li>
       ))}</ul>}
     </figure>
@@ -175,7 +175,7 @@ export function Chart({ drawing: d }: { drawing: Drawing }) {
 
 /** Named bars. `share` undefined means nobody knows: then there is no bar at all, because an empty one would say none. */
 export const Bars = ({ bars }: { bars: { label: string; share?: number; text: string }[] }) => (
-  <ul class="bars">{bars.map((b) => <li key={b.label}><span>{b.label}</span>{b.share === undefined ? <i class="no-bar" /> : <i class="bar"><b style={{ width: `${pin(b.share)}%` }} /></i>}<span class="right">{b.text}</span></li>)}</ul>
+  <ul role="list" class="bars">{bars.map((b) => <li key={b.label}><span>{b.label}</span>{b.share === undefined ? <i class="no-bar" /> : <i class="bar"><b style={{ width: `${pin(b.share)}%` }} /></i>}<span class="right">{b.text}</span></li>)}</ul>
 );
 
 const shade = (b: { unseen?: true }, i: number) => (b.unseen ? 'unseen' : `share-${Math.min(i + 1, 5)}`);
@@ -185,7 +185,7 @@ export const ShareBar = ({ shares }: { shares: Bar[] }) => {
   return (
     <>
       <div class="share-bar" aria-hidden="true">{shares.map((s, i) => s.share >= all * 0.02 && <i key={s.label} class={shade(s, i)} style={{ flexGrow: s.share }} />)}</div>
-      <ul class="shares">{shares.map((s, i) => <li key={s.label}><i class={shade(s, i)} /><span>{s.label}</span><span class="right">{s.text}</span></li>)}</ul>
+      <ul role="list" class="shares">{shares.map((s, i) => <li key={s.label}><i class={shade(s, i)} /><span>{s.label}</span><span class="right">{s.text}</span></li>)}</ul>
     </>
   );
 };

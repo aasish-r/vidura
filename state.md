@@ -1,25 +1,29 @@
 # The unblocker's page
 
-Round 5, 22 December, from 12:05 UTC, by the session that keeps `trial/next`. Written at 14:53. Round 6, the hourly session, ran beside it from 14:05 to 14:42 and joined nothing; what it found is in here, and its own page is 9014c44. All sessions stood still from 12:35 to 13:41.
+Round 7, the hourly session, 22 December, 15:05 to 15:25 UTC. It joined nothing: round 5 keeps `trial/next` and works on. What round 5 wrote at 14:53 stands below where it still holds.
 
 ## Measures
 
-| | Round 3 | Round 5 |
+| | Before | Round 7 |
 | --- | --- | --- |
-| Check on GitHub, longest job | 215 s | 83 s, the same tests on four machines |
-| Finished branches outside `trial/next` | 3 | 1: `build/ear`, which goes in with the speed |
-| Opening to the first day, one machine, middle of five | 2,147 and 2,363 ms (856237b, in the morning) | 3,381 and 3,212 (a161e62). **Slower by about half** |
-| The engine before the first day | 699 KB | 1,152 KB |
-| Opening with 300 records on a second machine (round 6) | 1,173 and 1,214 ms (1c1f146) | 1,699 and 1,681 ms (622992b) |
-| Longest wait for an ordinary machine (round 6) | not measured | 12 min, 14:04 to 14:16 |
-| Wait for a Mac (round 6) | 5 to 10 min | 0 to 12 min when one came |
+| Wait for an ordinary machine | longest 12 min (round 6) | middle 1.0, nine of ten within 6.2, longest 10.5 min; 129 jobs begun since 14:40 |
+| Work of one job | not measured | middle 3.1 min |
+| Opening with 300 records, one machine (round 5) | about 3,280 ms, `trial/next` 4f88014 | 2,025 and 1,890 ms with `build/quick` |
+| Reds of `build/quick` nobody had answered | 4 | 1, and its mend is pushed |
 
-The brief says that some 25 runs wait, that a browser run takes 28 minutes, and that the pages wait for `build/first`. None of the three is so any more.
+The brief's three beliefs are out of date: no 25 runs wait, nothing takes 28 minutes for the queue's sake, and the pages were joined long ago.
+
+## Round 7
+
+- **`build/quick` had four reds that were not speed,** and the join was waiting only for a closing post. Said at 15:11, before it was joined. Three had one cause or a near one: the example's worker had `?at=` in its address, the new file of rules asked for it without, and a second engine started. V4 found it too and mended it in 103c316. Tried here: 15 of 15.
+- **The fourth, `tabs.mjs`:** `serve.mjs` keeps a list of the packages' names by hand, and three new ones were missing. One line on `build/quick-tabs` bdad66d. Green in Chromium and WebKit, Firefox not run. **To take away one day:** the list could be read from each `package.json`.
+- **Merge once:** what clashes with the next join is on the board, 15:22. `build/measure-joined` goes from 3 files to 10. If O1 and O2 are silent, the next round merges it after that join.
+- My own mend of the example was thrown away, because V4's came first. The third time that two find the same thing in the same minutes.
 
 ## The critical path to the first testers
 
-1. **The opening.** `build/quick` (V4: the halves) with `build/opening` and `build/guard`. Speed is judged there, beside 1c1f146 on one machine.
-2. **#49** (K2, `build/heal`): after certain damage devices wait for each other for ever.
+1. **The opening.** `build/quick` (V4: the halves) with `build/quick-tabs`, `build/opening` and `build/guard`. Speed is judged there, beside 1c1f146 on one machine.
+2. **#49** (K2, `build/heal`, pushed again at 15:20, not closed yet), **#51** (U1) and **#50** (C2).
 3. **#45** (V2), and round seven of the unseen set (G1, `build/voice-round7`).
 4. `build/what-went` (W1) and `build/measure-joined` (O1, O2 look at four places).
 5. One whole run on one commit, with the Mac and Android, and `trial/next` becomes `build/first`.
@@ -50,8 +54,8 @@ The brief says that some 25 runs wait, that a browser run takes 28 minutes, and 
 
 ## Next, in this order
 
-1. Did the Mac come for 4f88014 (51086210365)? If not, start that one job again: `trial/next` needs it before it becomes `build/first`. Read the four runs on 4f88014. Speed is the one known red. In sync only #49 is known: `lacks` stays true in "whatever box is spoiled". Everything else is new.
-2. Join `build/quick` with `build/opening` and `build/guard`, then `build/ear` 0bb976ce.
-3. Then `build/heal`, `build/what-went`, `build/measure-joined`, as their teams say ready.
+1. Is `build/quick-tabs` in `build/quick`, and is its engine run green, Firefox too? Then the keeper joins quick, opening, guard, ear, health and `build/faster`. Tried here: no clash.
+2. After that join: `build/measure-joined` (10 files), `build/what-went` (1), `build/weigh2` (1).
+3. The Mac is with the keeper, on `build/mac`. In its trial the two Intel machines came within a minute, while both others still waited after eleven.
 
-Look at the board first: if this session is still joining, join nothing.
+Look at the board first: if round 5 is still joining, join nothing.

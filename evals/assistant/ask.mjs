@@ -4,6 +4,7 @@
 //   --take    of the sentences that are not strict ones, only so many, spread over the languages. The same ones every time.
 //   --new     leave out what a way was asked already and trials/ holds
 //   --sixty   the sixty used sentences of cloudflare.json, twenty strict ones among them
+//   --pause   one question at a time, with so many seconds between them: for a maker's cache
 //   --rounds  every question so many times to every way
 import fs from 'node:fs'; import { createHash } from 'node:crypto';
 import { reply } from '../../packages/assistant/src/relay.ts';
@@ -66,7 +67,7 @@ if (process.argv[1]?.endsWith('ask.mjs')) {
   const queue = Array.from({ length: rounds }, (_, round) => want.flatMap((x) => ways.filter((way) => !had.has(`${way} ${x.q} ${formOf(way, x)}`)).map((way) => ({ ...x, way, round })))).flat(), first = [];
   for (const way of ways) for (const job of names) { const i = queue.findIndex((x) => x.way === way && x.job === job); if (i >= 0) first.push(...queue.splice(i, 1)); }
   await Promise.all(ways.map(async (w) => { for (const x of first.filter((f) => f.way === w)) await one(x); }));
-  await Promise.all(Array.from({ length: 12 }, async () => { while (queue.length) await one(queue.shift()); }));
+  const pause = +opt('pause', '0'); await Promise.all(Array.from({ length: pause ? 1 : 12 }, async () => { while (queue.length) { if (pause) await new Promise((f) => setTimeout(f, pause * 1000)); await one(queue.shift()); } }));
   fs.mkdirSync(at('recorded/'), { recursive: true }); fs.writeFileSync(at(`recorded/ways-${as}.jsonl`), `${rows.map((r) => JSON.stringify(r)).join('\n')}\n`);
   for (const [k, v] of Map.groupBy(rows, (r) => `${r.way} ${r.job}`)) { const mean = (i) => Math.round(v.reduce((n, r) => n + r.tokens[i], 0) / v.length), ms = v.map((r) => r.ms).sort((a, b) => a - b); console.log(`${k}: ${v.length} answers, ${v.filter((r) => r.no).length} without one; tokens ${mean(0)} in, ${mean(1)} written, ${mean(2)} from the cache, ${mean(3)} out, ${mean(4)} of them thought; middle ${ms[v.length >> 1]} ms, 95th ${ms[Math.floor(v.length * 0.95)]} ms`); }
   if (stopped) console.log(`The cap is reached: ${stopped} were not asked.`);

@@ -56,7 +56,7 @@ test('with a model: what a reader left out is named, nothing is filed before tha
   }
   // What belongs to something else in the sentence was not left out.
   for (const [words, ...more] of [['thyroid tablet at 6 pm and call Asha', { what: 'call Asha', time: '', repeat: '' }], ['Please remind me to take my thyroid tablet at 6 pm every day, thank you'], ['thyroid tablet at 6 pm, and paid 600 for dinner', { do: 'spend', what: 'dinner', amount: '600', time: '', repeat: '' }], ['मुझे थायरॉइड की गोली शाम 6 बजे याद दिलाना'], ['నాకు థైరాయిడ్ మాత్ర సాయంత్రం 6 కి గుర్తు చేయి'], ['எனக்கு தைராய்டு மாத்திரை மாலை 6 மணிக்கு ஞாபகப்படுத்து'], ['Recuérdame tomar la pastilla de la tiroides a las 18:00 todos los días']] as [string, Partial<Act>?][]) {
-    const { rings, say } = life([{ ...(/thyroid/.test(words) ? {} : { what: /[^\x00-\u024f]/.test(words) ? words.match(/\S*(?:गोली|మాత్ర|மாத்திரை)\S*/)![0] : 'pastilla de la tiroides', gloss: 'thyroid tablet' }) }, ...more.filter((x) => !!x) as Partial<Act>[]]), t = await say(words); if ((await rings()).length !== 22) wrong.push(`not filed: ${words} | ${t.line} ${t.question?.text ?? ''}`);
+    const { rings, say } = life([{ ...(/thyroid/.test(words) ? {} : { what: !/pastilla/.test(words) ? words.match(/\S*(?:गोली|మాత్ర|மாத்திரை)\S*/)![0] : 'pastilla de la tiroides', gloss: 'thyroid tablet' }) }, ...more.filter((x) => !!x) as Partial<Act>[]]), t = await say(words); if ((await rings()).length !== 22) wrong.push(`not filed: ${words} | ${t.line} ${t.question?.text ?? ''}`);
   }
   assert.deepEqual(wrong, []);
 });

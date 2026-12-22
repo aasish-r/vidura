@@ -10,7 +10,7 @@ import { Chevron } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
 import { MakeTask, NoRing } from '../../parts/leave.tsx';
 import { announce } from '../../parts/announce.tsx';
-import { OfferCard } from '../../parts/offer.tsx';
+import { OfferCard, useAsks } from '../../parts/offer.tsx';
 import { DayRow, ListRow, NowRow, Rows, SleepBand, StripRow } from '../../parts/rows.tsx';
 import { Button, Pair, Said, Voice } from '../../parts/words.tsx';
 import { go } from '../../router.ts';
@@ -50,12 +50,12 @@ function RestOfWeek({ rest, day }: { rest: NonNullable<Day['rest']>; day: string
 const kept = { open: false };
 
 /** At what time is this medicine? It stands on top of today until it is answered, and nothing counts as taken or missed before that. */
-const Asks = ({ asks }: { asks: NonNullable<Day['asks']> }) => (
+const Asks = ({ asks }: { asks: NonNullable<Day['asks']> }) => { useAsks(); return (
   <section class="gutter-card asks" aria-label={COPY.asksYou}>
     {asks.map((q) => <div key={q.id}><p class="label" dir="auto">{q.said}</p><Voice>{q.text}</Voice><Pair>{q.options.map((o) => <Button key={o.key} small onClick={() => void answerHour(q.id, o.key)}>{o.label}</Button>)}</Pair></div>)}
     {asks.some((q) => q.mayRing) && <NoRing />}
   </section>
-);
+); };
 /** The answer has its page, with what was done and its Undo: a dose that begins tomorrow is nowhere on today. "Another time" is said in the bar, and the question stands until then. */
 const answerHour = async (turn: string, key: string) => { const d = await run({ do: 'choose', turn, key }); if (d.line) announce(d.line); if (key === 'other') focusSay(); else if (d.ok) go({ to: 'turn', id: turn }); };
 

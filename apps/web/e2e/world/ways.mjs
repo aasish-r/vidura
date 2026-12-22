@@ -43,7 +43,10 @@ const SAID = ['Remind me to water the plants', 'Remind me to call the bank', 'Re
 async function first(w, p, sentences = 1) {
   await w.go(p, at(0, `i#${await world('invite')}`), () => b(p, 'Madam').waitFor());
   await w.tap(p, b(p, 'Madam'), () => sees(p, 'People say things like'));
-  for (const s of SAID.slice(0, sentences)) { await w.type(p, p.getByRole('textbox', { name: 'Tell Vidura, or ask' }), s); await p.keyboard.press('Enter'); w.taps++; await p.locator('.turn .voice').last().waitFor(); await p.waitForTimeout(400); await w.read(p); await b(p, 'No, keep them here').click({ timeout: 300 }).then(() => { w.taps++; }, () => {}); }
+  for (const s of SAID.slice(0, sentences)) { await w.type(p, p.getByRole('textbox', { name: 'Tell Vidura, or ask' }), s); await p.keyboard.press('Enter'); w.taps++; await p.locator('.turn .voice, .gutter-card .voice').first().waitFor(); await p.waitForTimeout(400); await w.read(p);
+    // A question is an answer too. It gets its own, and nothing else may be offered beside it.
+    const asked = p.locator('main .gutter-card'); if (await asked.isVisible().catch(() => false)) { if (await b(p, /^Lock it$/).isVisible()) throw new Error('something else is offered beside a question'); await w.tap(p, asked.getByRole('button', { name: 'No reminder' }), () => asked.waitFor({ state: 'hidden' })); await p.waitForTimeout(400); await w.read(p); }
+    await b(p, 'No, keep them here').click({ timeout: 300 }).then(() => { w.taps++; }, () => {}); }
 }
 /** The lock, from wherever somebody is offered it. `led`: Vidura itself offered it; otherwise they had to look for it. */
 async function lock(w, p) {
@@ -109,7 +112,7 @@ async function link(w, br, keeper, other, locked = true) {
   await w.tap(p, p.getByRole('link', { name: 'I have used Vidura before' }).or(b(p, 'I have used Vidura before')).first(), () => p.waitForTimeout(500), BEFORE);
   if (!await p.locator('svg.code').isVisible().catch(() => false)) { const way = b(p, /^Use (a device that is in already|my other device)$/); await w.tap(p, way, () => p.locator('svg.code').waitFor()); }
   // What the camera would read, taken from the page's own link.
-  await p.evaluate(() => { navigator.clipboard.writeText = async (t) => { window.code = t; }; }); await b(p, 'Copy the link instead').click(); const code = await p.evaluate(() => window.code);
+  await p.evaluate(() => { navigator.clipboard.writeText = async (t) => { window.code = t; }; }); await b(p, 'Copy the link').click(); const code = await p.evaluate(() => window.code);
   // The camera is pointed at the code, and what the camera shows is tapped. That tap is counted; the pointing is time of the person's.
   w.taps++; await w.go(old, `${at(0, 'link')}${code.slice(code.indexOf('#'))}`, () => b(old, /^(Use (my passkey|my fingerprint|my face or fingerprint|this computer’s lock)|Lock it|Start again)$/).or(old.locator('[data-digits]')).first().waitFor({ timeout: 20_000 }));
   if (await b(old, 'Start again').isVisible().catch(() => false)) { await w.read(old); return w.end(false, 'refused on the old one, and nothing there leads on'); }

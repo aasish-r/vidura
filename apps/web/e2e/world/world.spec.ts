@@ -141,7 +141,7 @@ test('the link of an invite, tapped again: first the way back in, with one butto
 });
 test('a device is let in with one touch, also when the lock is made only then', async ({ context }) => {
   const page = await withFinger(context); await begun(page); const one = await context.browser()!.newContext(), other = await one.newPage(); await other.goto(at(TWO, '#/link')); await expect(other.locator('svg.code')).toBeVisible(SLOW);
-  await other.evaluate(() => { navigator.clipboard.writeText = async (t) => { (globalThis as { code?: string }).code = t; }; }); await button(other, 'Copy the link instead').click(); const link = await other.evaluate(() => (globalThis as { code?: string }).code!);
+  await other.evaluate(() => { navigator.clipboard.writeText = async (t) => { (globalThis as { code?: string }).code = t; }; }); await button(other, 'Copy the link').click(); const link = await other.evaluate(() => (globalThis as { code?: string }).code!);
   await page.goto(at(ONE, `link${link.slice(link.indexOf('#'))}`)); await expect(says(page, /^Lock your records first/)).toBeVisible(SLOW); await button(page, 'Lock it').click(); await expect(page.locator('[data-digits]')).toBeVisible(SLOW); await expect(other.locator('[data-digits]')).toHaveText((await page.locator('[data-digits]').textContent())!);
   await button(other, 'It is the same').click(); await button(page, 'It is the same').click(); await expect(says(page, 'It is in.')).toBeVisible(SLOW); await expect(says(other, /^You are in\./)).toBeVisible(SLOW); await hasTask(other, 'Water the plants');
   // The old one may be the one that is given away.
@@ -151,6 +151,10 @@ test('a private window says that it keeps nothing, and does not use up the invit
   test.skip(browserName !== 'webkit', 'the private window of Chromium keeps things until it closes, so it can hold a vault that long');
   const code = await world<string>('invite'), closed = await browser.newContext(), page = await closed.newPage(); await page.goto(at(THREE, `i#${code}`)); await expect(says(page, /^This window keeps nothing after you close it/)).toBeVisible(SLOW); await closed.close();
   const usual = await context.newPage(); await usual.goto(at(THREE, `i#${code}`)); await goes(usual, '#/devices'); await copied(usual);
+});
+test('one question at a time: the lock waits until the hour is answered, and then stands under the answer', async ({ context }) => {
+  const page = await withFinger(context); await page.goto(at(ONE, `i#${await world<string>('invite')}`)); await button(page, 'Madam').click(); await say(page, 'Remind me to water the plants'); const asked = page.locator('main .gutter-card'); await expect(asked).toBeVisible(); await page.waitForTimeout(1500);
+  await expect(button(page, 'Lock it')).toHaveCount(0); await expect(page.locator('.offer, .lock-offer')).toHaveCount(0); await asked.getByRole('button', { name: 'No reminder' }).click(); await expect(asked).toHaveCount(0); await expect(button(page, 'Lock it')).toBeVisible(SLOW);
 });
 test('the browser is asked to keep the records, by the page, once something is kept and not before', async ({ context, browserName }) => {
   test.skip(browserName !== 'chromium'); const page = await context.newPage(); await page.addInitScript(() => { navigator.storage.persist = async () => { (globalThis as { asked?: number }).asked = ((globalThis as { asked?: number }).asked ?? 0) + 1; return false; }; }); const asked = () => page.evaluate(() => (globalThis as { asked?: number }).asked ?? 0);
@@ -163,7 +167,7 @@ async function pasted(page: Page): Promise<string> {
 }
 test('a second device with six digits: the same on both, and in only after both said yes', async ({ context }) => {
   await context.grantPermissions(['clipboard-write']); const page = await context.newPage(); await begun(page); const key = await paperKey(page); await goes(page, '#/devices'); await button(page, 'Let another device in').click(); await expect(says(page, 'This needs your lock.')).toBeVisible(SLOW); await expect(page.locator('svg.code')).toHaveCount(0); await typeKey(page, key); await expect(page.locator('svg.code')).toBeVisible(SLOW);
-  await button(page, 'Copy the link instead').click(); const link = await pasted(page); expect(link).toMatch(new RegExp(`^http://localhost:${ONE}/link#[\\w-]{43}$`));
+  await button(page, 'Copy the link').click(); const link = await pasted(page); expect(link).toMatch(new RegExp(`^http://localhost:${ONE}/link#[\\w-]{43}$`));
   const other = await context.newPage(); await other.goto(at(TWO, `link${new URL(link).hash}`)); await expect(other.locator('[data-digits]')).toHaveText(/^\d{3} \d{3}$/, SLOW); expect(other.url()).not.toContain(new URL(link).hash.slice(1)); await expect(page.locator('[data-digits]')).toHaveText((await other.locator('[data-digits]').textContent())!, SLOW);
   await button(other, 'It is the same').click(); await other.waitForTimeout(1500); await expect(says(other, 'You are in.')).toHaveCount(0); await button(page, 'It is the same').click();
   await expect(says(page, /^It is in\./)).toBeVisible(SLOW); await expect(says(other, /^You are in\./)).toBeVisible(SLOW); await hasTask(other, 'Water the plants');

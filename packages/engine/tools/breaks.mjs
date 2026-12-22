@@ -91,6 +91,8 @@ const BREAKS = [
   ['two offers a day', 'packages/engine/src/answers/first.ts', "(key === 'tile' ? 1 : 2) && !others;", "(key === 'tile' ? 1 : 2);", 'first', 'one offer under an answer'],
   ['the lock is never offered', 'packages/engine/src/answers/first.ts', "if (open(c, 'lock')) return {", "if (false as boolean) return {", 'keys', 'the lock is offered at the first thing said'],
   ['the lock is offered on a phone before there is anything to lose', 'packages/engine/src/answers/first.ts', '(!phone || over(c, 2))', 'true', 'keys', 'the lock is offered at the first thing said'],
+  ['something is offered beside a question', 'packages/engine/src/answers/first.ts', "return r?.state === 'asking' ||", 'return', 'first', 'one question at a time'],
+  ['something is offered on the day beside a question', 'packages/engine/src/answers/first.ts', 'if (turn === undefined) return openHours(c).open.length > 0;', 'if (turn === undefined) return false;', 'first', 'one question at a time'],
   ['where no fingerprint is to be had nothing is offered', 'packages/engine/src/answers/first.ts', "say(device.home ? 'askKeep' : 'askPaper', {}, plain), button: L.offer.makeKey, go: { to: 'recovery' } };\n  } else", "'', button: '' };\n  } else", 'keys', 'the lock is offered at the first thing said'],
   ['the offer that matters most never comes back', 'packages/engine/src/answers/first.ts', "new Set<Offer['key']>(['lock', 'keep'])", "new Set<Offer['key']>([])", 'keys', 'comes back a week later'],
   ['the offer that matters most comes back every day', 'packages/engine/src/answers/first.ts', '<= addDays(c.today, -7) && !others', '<= c.today && !others', 'keys', 'comes back a week later'],

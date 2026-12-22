@@ -17,3 +17,4 @@ export * from './guess.ts';
 export * from './background.ts';
 export { foreign, named } from './tongues.ts';
 export { guard } from './guard.ts';
+export { notTold } from './confirm.ts';

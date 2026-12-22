@@ -7,6 +7,7 @@ export { type Input, type Job, type JobName, jobs, LIMITS, WAITS, written } from
 export { practise } from './practice.ts';
 export { count, fillAddress, type LineKey, LINES, say, tongue, type Voice, voiceFor } from './lines.ts';
 export { blank, type Known, leaks, Mask, type Person, sealed } from './mask.ts';
+export { fillIndia, lacksIndia, needsIndia, NoTable, setIndia } from './numbers.ts';
 export * from './hands.ts';
 export { addressAsked, read, readsAlone, type Opens } from './reader.ts';
 export { inSentence } from './phrase.ts';

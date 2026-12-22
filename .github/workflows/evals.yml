@@ -33,6 +33,7 @@ jobs:
       - run: node evals/assistant/perfect.mjs --min 0.99 --lost 0
       - run: node --test evals/assistant/test/exam.test.mjs   # the scale that other models are weighed on
       - run: node evals/heard/run.mjs --show --check
+      - run: node evals/heard/slips.mjs
   # On its own, so that a stale answer elsewhere does not hide it. No model is asked.
   guard:
     runs-on: ubuntu-latest

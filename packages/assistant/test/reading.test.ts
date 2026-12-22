@@ -143,3 +143,7 @@ test('the simple sentences of a first day are read on the phone: when, how often
     ['Remind me to call the bank on the 5th', ['task|call the bank||2027-01-05']], ['Pay rent on the 5th', ['task|Pay rent||2027-01-05']], ['Pay the electricity bill', ['task|Pay the electricity bill']], ['Dentist on the 28th at 4:30', ['event|Dentist||2026-12-28|16:30']], ['Note: the blue tiles, not the green', ['note|the blue tiles, not the green']],
   ] as const) assert.deepEqual(got(l), want, l);
 });
+test('a gap for thousands is one amount beside its money, and a full stop parts two numbers', () => {
+  assert.deepEqual(parseAmount('7 240 kr', 'SEK'), { minor: 724000, currency: 'SEK' }); assert.deepEqual(amountsIn('hyran är betald, 7 240 kr. Nils swishar', 'SEK').map((a) => a.minor), [724000]); assert.deepEqual(amountsIn('1 250,50 € de loyer', 'EUR').map((a) => a.minor), [125050]);
+  assert.equal(amountsIn('kisht bhari, 2,000. chhe aur bachi hain', 'INR')[0].minor, 200000); assert.ok(!amountsIn('bus 7 240 is late', 'INR').some((a) => a.minor === 724000));
+});

@@ -40,7 +40,7 @@ const plain = (s: string): string => latin(s.replace(/[\u0966-\u096f\u09e6-\u09e
 /** `among`: the word names no country and the person's own money is none of these. Then `minor` and `currency` are only a stand-in, and the person is asked. */
 export type Parsed = Money & { among?: Money[] };
 export function parseAmount(raw: string, usual = 'INR'): Parsed | null {
-  let s = plain(String(raw)).replace(/\b(about|around|roughly|approx|or so|only|total|almost|nearly|cash|lagbhag|karib)\b\.?/g, ' ').trim(), currency = usual, ask: string[] | undefined;
+  let s = plain(closed(String(raw))).replace(/\b(about|around|roughly|approx|or so|only|total|almost|nearly|cash|lagbhag|karib)\b\.?/g, ' ').trim(), currency = usual, ask: string[] | undefined;
   if (!s) return null;
   for (const { re, is, family, ask: from } of SIGNS) if (re.test(s)) { const own = family?.split(' ').includes(usual); currency = own ? usual : is; ask = own ? undefined : from?.split(' '); s = s.replace(re, ' ').trim(); break; }
   const code = s.match(CODE); if (code) { ask = undefined; currency = code[1].toUpperCase(); s = s.replace(CODE, ' ').trim(); }
@@ -76,10 +76,15 @@ function number(s: string, currency: string): number | null {
   return Number.isFinite(total) ? total : null;
 }
 
+/** "7 240 kr": a gap for thousands, as Sweden, France and Poland write it. Only beside a word for money: "bus 7 240" is two numbers. */
+const COINS = String.raw`(?:kr\b|kronor|kroner|kronen|sek|nok|dkk|€|euros?|eur|zł|zlot\p{L}*|₽|руб\p{L}*|kč|korun\p{L}*|ft|lei|francs?|chf|usd|\$|£)`;
+const GAPS = new RegExp(String.raw`(?<![\d.,])\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?=(?:,\d{1,2})?[ \u00a0\u202f]?${COINS})|(?<=(?:€|£|\$|kr\.?|rp|zł)[ \u00a0]?)\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?!\d)`, 'giu');
+const closed = (s: string): string => s.replace(GAPS, (m) => m.replace(/\D/g, ''));
 /** Every amount in a sentence. Always the longest phrase: "paune do sau" is 175, and never also "do sau", 200.
  *  `sure` is false for a lone number word, because "do" is also "give" and "one" is also "that one". */
 export function amountsIn(text: string, usual = 'INR'): (Parsed & { sure: boolean; text: string })[] {
-  const w = plain(text).replace(/[?!;:"“”()|]|[.,](?=\s|$)/g, ' ').split(/\s+/).filter(Boolean), out: ReturnType<typeof amountsIn> = [];
+  // A sentence that ends parts two numbers: "2,000. chhe aur bachi hain" is not 2,006.
+  const w = plain(closed(text)).replace(/(?<=\d)[.,;](?=\s)/g, ' ; ').replace(/[?!:"“”()|]|[.,](?=\s|$)/g, ' ').split(/\s+/).filter(Boolean), out: ReturnType<typeof amountsIn> = [];
   for (let i = 0; i < w.length; i++) for (let n = Math.min(6, w.length - i); n > 0; n--) {
     const phrase = w.slice(i, i + n).join(' '), a = parseAmount(phrase, usual);
     if (a) { out.push({ ...a, text: phrase, sure: /\d/.test(phrase) || w.slice(i, i + n).some((x) => ALONE.has(x)) }); i += n - 1; break; }

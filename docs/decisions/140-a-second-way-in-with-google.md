@@ -1,6 +1,6 @@
 # 140 · A second way in: with a Google account, in two halves, and never a lock
 
-23 December 2026 · team I1 · adds to [085](085-one-gate-for-who-can-open.md) · proposed. **K1 and K2 have not yet looked at the ring's part.** A reviewer has attacked it once, and what they found is mended; they have to look again. Off until there is a client id.
+23 December 2026 · team I1 · adds to [085](085-one-gate-for-who-can-open.md) · proposed. **K1 and K2 have not yet looked at the ring's part.** A reviewer has attacked it, and then the mends: nothing critical or high is left. Off until there is a client id.
 
 **What it costs, first.** A new kind of holder in the ring. One more thing our server keeps for whoever chooses it. One page of ours, `/g`, may speak to one address of Google's. And **whoever can sign in to somebody's Google account can then read, write and forget their records**, though not what is sealed. That is why it is chosen, is never the first thing offered, and says so before the yes.
 
@@ -19,7 +19,7 @@
 - *We alone cannot.* We never have the Drive half, nor the token for it. A changed page of ours could take both, as it could take anything else ([architecture](../architecture.md)).
 - *Somebody who copies Google's disks cannot.* **Google itself, or whoever it obeys, could:** it can sign in to us as the person. It would be seen, because the account itself reads nothing: our server gives it only the list of who is in, and room to let one device in. That device stands in the bell and in the list on all the others. So we never write that Google cannot.
 
-**What somebody can do who has taken over the account.** Read, write and forget what is not sealed, from the first minute. Not: open what is sealed, let anybody else in, take anybody out, make a key on paper at once, or throw the locked copy away. A device that comes in this way is a **guest** until a lock of this vault stands behind something it changes. With no lock, and once no other device has been in use for thirty days, it waits seven days in the open for a key on paper. The app gives a guest no file with everything in it; a changed app could still read it all, page by page. A device with a lock shuts it out, and the way by the account is closed in the same step. Google would tell us of a hijacked account only if we asked for profile or email ([F](https://developers.google.com/identity/protocols/risc)), so we will not hear of it.
+**What somebody can do who has taken over the account.** Read, write and forget what is not sealed, from the first minute. Not: open what is sealed, let anybody else in, take anybody out, make a key on paper at once, or throw the locked copy away. A device that comes in this way is a **guest** until a lock of this vault stands behind something it changes. With no lock, and once no other device has signed in or sent anything for thirty days (one that only reads does not count, because we keep no day for that), it waits seven days in the open for a key on paper. The app gives a guest no file with everything in it; a changed app could still read it all, page by page. A device with a lock shuts it out, and with it the way by the account and everybody else who came only by that. Google would tell us of a hijacked account only if we asked for profile or email ([F](https://developers.google.com/identity/protocols/risc)), so we will not hear of it.
 
 **Beside an account alone no second device is let in.** There has to be a fingerprint or a key on paper first, or two browsers and an account could never put anybody out.
 
@@ -35,7 +35,7 @@
 
 **Security.** *New to read:* our server learns that somebody uses a Google account, and holds half a key and a keyed hash. *Who could misuse it:* whoever has the account; a page that wants to pass its own account off as this person's; our server; Google. *What stops them:* the guest's limits; `state` and `nonce`; the missing half; being seen. *When that fails:* what is not sealed can be read. Shutting the guest out changes the key for all that is written afterwards.
 
-**Before it is switched on:** what a guest changed or forgot has to be marked, and taken back in one go from a full device (the lead's condition; not built yet). And every app that is out must know the new kind of holder. One that does not takes the change for a broken ring and stops. So the reading comes with one version and the button with a later one.
+**Before it is switched on:** one point of the review, in the private repository, has to be settled. What a guest changed or forgot has to be marked, and taken back in one go from a full device (the lead's condition; not built yet). And every app that is out must know the new kind of holder. One that does not takes the change for a broken ring and stops. So the reading comes with one version and the button with a later one.
 
 **F** is a fact on the maker's page. **Guesses, to be tried with a real client:** that `openid` alone is enough (one page of Google's asks for profile or email beside it), and that a page below `pages.dev` may stand in the console. The second may mean: not before `vidura.day`.
 

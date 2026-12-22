@@ -90,6 +90,7 @@ const BREAKS = [
   ["a guest by an account waits as short as anybody", "packages/crypto/src/rules.ts", "byAccount(r, by) ? { from: 7 * 96, until: 14 * 96 } : ", "", "../sync/account-rules", "is a short list"],
   ["a guest gets a key by waiting while the owner is there", "packages/sync/src/server.ts", "used.has(m.id) && ", "used.has('') && ", "keys", "is no lock and does not end the offer of one"],
   ["a guest takes everything along in one file", "packages/engine/src/host.ts", "if (vault?.account.visitor) return { ok: false, line: L.keys.visitorAll };", "", "keys", "a Google account: a new device has everything"],
+  ["a second guest stays when one is shut out", "packages/sync/src/account.ts", "m.kind === 'account' || (guests.get(m.id) === 'account'", "m.kind === 'account' || (guests.get(m.id) === 'nobody'", "keys", "a Google account: a new device has everything"],
   ['a pattern may be fitted in two ways', 'packages/assistant/src/reader.ts', '(my |the |rest of )*', '(my |the |rest of |the rest of )*', '../assistant/long', 'keeps it busy'],
   ['what somebody else paid is spent by this person', 'packages/assistant/src/shares.ts', 'const acts = r.acts.filter((a) => !theirs(a))', 'const acts = r.acts.filter(() => true)', '../assistant/shares', 'what somebody else paid'],
   ['money paid to somebody is dropped', 'packages/assistant/src/shares.ts', '!toThem(who).test(said) && (', '(', '../assistant/shares', 'what this person paid'],

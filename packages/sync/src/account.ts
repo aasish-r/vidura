@@ -537,8 +537,8 @@ export class Account {
   async remove(ids: string[]): Promise<boolean> {
     if (ids.includes(this.#me)) throw new Error('a device cannot take itself out');
     const leave = await this.#gate(), mine = leave.opens && ownerId(leave.opens.me);
-    // Whoever came by an account would be back in a minute by the same way, so that way is closed in the same step.
-    const { members, guests } = this.#lock.ring, all = ids.some((id) => guests.get(id) === 'account') ? [...ids, ...[...members.values()].filter((m) => m.kind === 'account').map((m) => m.id)] : ids;
+    // Whoever came by an account would be back in a minute by the same way, so that way is closed in the same step, and so is everybody else who came by it. A device of one's own that is among them comes in again by the lock.
+    const { members, guests } = this.#lock.ring, all = ids.some((id) => guests.get(id) === 'account') ? [...ids, ...[...members.values()].filter((m) => m.kind === 'account' || (guests.get(m.id) === 'account' && !ids.includes(m.id) && m.id !== this.#me)).map((m) => m.id)] : ids;
     await this.#change((v) => v.takeOut(all), leave);
     // A passkey that closes itself stays in the sealed ring until something else is sealed. It reaches nothing there.
     return this.sealedGone || this.#left().every((id) => ownerId(id) === mine);

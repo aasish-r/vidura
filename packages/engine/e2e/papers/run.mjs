@@ -1,7 +1,8 @@
 // The whole way in a real browser: a built page under the site's rules, the engine in its worker, a third thread for the paper, and the records after a reload. In CI only.
 import assert from 'node:assert/strict';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
+import { tmpdir } from 'node:os';
 import { extname, join, normalize } from 'node:path';
 import { build } from 'vite';
 import { accountPdf, month } from '@vidura/money/fixtures';
@@ -16,11 +17,12 @@ const kinds = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/ja
 const server = http.createServer((q, r) => { const path = normalize(new URL(q.url, 'http://x').pathname), file = path === '/' ? 'index.html' : path; try { const body = readFileSync(join(out, file)); r.writeHead(200, { ...headers, 'content-type': kinds[extname(file)] ?? 'text/plain' }).end(body); } catch { r.writeHead(404, headers).end(); } });
 await new Promise((ok) => server.listen(4180, ok));
 if (process.argv[2]) {
-  const { [process.argv[2]]: engine } = await import('playwright'), browser = await engine.launch(), page = await (await browser.newContext()).newPage(), said = [], outside = [];
+  // A profile on disk: Playwright's plain windows are private ones, and in WebKit those keep nothing.
+  const { [process.argv[2]]: engine } = await import('playwright'), browser = await engine.launchPersistentContext(mkdtempSync(join(tmpdir(), 'papers-'))), page = await browser.newPage(), said = [], outside = [];
   page.on('console', (c) => said.push(c.text())); page.on('pageerror', (x) => said.push(String(x))); page.on('request', (r) => { if (!/^(http:\/\/localhost:4180|data:|blob:)/.test(r.url())) outside.push(r.url()); }); page.setDefaultTimeout(60_000);
   const open = async () => { await page.goto('http://localhost:4180/'); await page.waitForFunction(() => window.now?.ready); };
   try {
-    await open(); const d = await page.evaluate(() => window.hand('good.pdf')); say(JSON.stringify(d)); assert.ok(d.ok && d.change, 'it was not filed'); assert.equal(d.line, `${m.account.txs.length} entries. All are new.`);
+    await open(); assert.equal(await page.evaluate(() => window.now.forgets), undefined); const d = await page.evaluate(() => window.hand('good.pdf')); say(JSON.stringify(d)); assert.ok(d.ok && d.change, 'it was not filed'); assert.equal(d.line, `${m.account.txs.length} entries. All are new.`);
     const have = await page.evaluate(() => window.money()); assert.match(JSON.stringify(have), /₹48,200/);
     await open(); assert.deepEqual(await page.evaluate(() => window.money()), have, 'after a reload'); assert.equal((await page.evaluate(() => window.hand('good.pdf'))).line, 'I have this paper already.');
     const q = await page.evaluate(async () => { const a = await window.hand('damaged.pdf'); return { a, left: await window.pick(a, 'leave') }; }); assert.match(q.a.asks.text, /damaged/); assert.equal(q.left.change, undefined); assert.deepEqual(await page.evaluate(() => window.money()), have);

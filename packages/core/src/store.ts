@@ -98,7 +98,8 @@ export class Store {
   /** t = max(last + 1, wall clock). So an edit made after seeing another always wins, even when a clock is a year out. */
   private stamp(): Stamp { this.last = Math.max(this.last + 1, this.now() * 1000); return stampOf(this.last, this.device); }
 
-  /** Write records as they should now be. Only the fields that differ become ops. */
+  /** Write records as they should now be. Only the fields that differ become ops. When nothing differs, `at` is empty: no stamp is taken,
+   *  nothing is written, and there is nothing to send. */
   commit(by: Id, next: (Rec | { id: Id; gone: true })[], meta: { from?: Id; say?: string } = {}): Change {
     const ops: Op[] = [];
     // A record named twice counts once, as it was named last. Two writes of one field under one stamp would end differently on different devices.
@@ -107,7 +108,7 @@ export class Store {
       const keys = 'gone' in r && Object.keys(r).length === 2 ? ['gone'] : new Set([...Object.keys(old), ...Object.keys(neu)]);
       for (const f of keys) if (f !== 'id' && !same(old[f], neu[f])) ops.push({ id: r.id, f, v: neu[f], was: old[f], ...(regs?.[f] ? { wasSrc: regs[f].src } : {}), ...(WORDS.has(f) ? { ...(regs?.[f] ? { over: [regs[f].at] } : {}), ...(neu.gone ? this.under(r.id) : {}) } : f === 'gone' && neu[f] ? { over: this.standing(r.id).map((x) => x.at) } : {}) });
     }
-    const c: Change = { at: this.stamp(), by, ...meta, ops }; this.receive(c); return c;
+    const c: Change = { at: ops.length ? this.stamp() : '', by, ...meta, ops }; this.receive(c); return c;
   }
 
   /** Settle two versions of a person's words: this text stands, and every other version is knowingly replaced. */

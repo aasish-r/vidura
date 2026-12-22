@@ -54,6 +54,8 @@ export async function turn(said: string, h: Hands): Promise<Answer> {
 
   // No model. Limits still hold, the shapes a phone can read are filed "as heard", and the rest waits.
   const later = got.why === 'refused' ? {} : { again: true as const };
+  // Nothing may go to a model. What the phone can read alone is then the reading, and not a first guess at it: nobody will check it later.
+  if (here && (got.why === 'unasked' || got.why === 'no' || got.why === 'alone') && !advice(text)) return carryOut(here, text, h, mask, v, keep, sent);
   if (advice(text)) return { ...await carryOut(limit({ acts: here?.acts ?? [], unsure: 'none' }, text), text, h, mask, v, keep, sent, true), ...later };
   if (here) return { ...await carryOut(here, text, h, mask, v, keep, sent, true), provisional: true, ...later };
   const weighing = await bare(text, h, mask, v, keep, sent); if (weighing) return { ...weighing, ...later };
@@ -119,6 +121,9 @@ function without(why: Why, h: Hands, v: Voice): string {
     case 'resting': return say('resting', {}, quiet);
     case 'old': return say('tooOld', {}, quiet);
     case 'refused': case 'broken': return say('failed', {}, quiet);
+    case 'unasked': return say('unasked', {}, quiet);
+    case 'no': return say('saidNo', {}, quiet);
+    case 'alone': return say('alone', {}, quiet);
   }
 }
 /** The day's allowance is counted from midnight UTC. In India that is half past five in the morning. */

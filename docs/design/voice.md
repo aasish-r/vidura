@@ -61,7 +61,7 @@ The cards under the line already list every cost. The line says what the person 
 - **A cost they named counts**, also when no record has it: four hours of travel, a late fee. When it is the heaviest, it comes first.
 - **Two wishes are two options**, also with no "or" between them: "Anvi wants pizza, Sameer wants dosa".
 - **When somebody has died** there is the line alone: no two cards, no costs in a column, no button. When nothing hangs on it: "That can wait. Nothing needs deciding now."
-- **A choice that names nothing is not weighed.** "Should I just do it" gets "Do what?". "Is it ok to take 3 at once" may be about mangoes or about a medicine, so the phone asks "Of what?" and reads the answer together with the question. If it is a medicine, the limit holds. This needs no model (`nameless.ts`) and no connection.
+- **A choice that names nothing is not weighed.** "Should I just do it" gets "Do what?", and "bring it up or keep quiet" gets "What is it about?". "Is it ok to take 3 at once" may be about mangoes or about a medicine, so the phone asks "Of what?" and reads the answer together with the question. If it is a medicine, the limit holds. This needs no model (`nameless.ts`) and no connection.
 - **Titles are handed over as speech.** "New phone" is a saving pot in the record and "the money for the new phone" in a fact. "Review: Q4 plan" is "the review". Titles in another language than the line stay in quotation marks for the model to bend.
 
 | Say | Not |
@@ -216,6 +216,8 @@ R4 asked for these. No model writes them. `{…}` is filled by the phone. The Hi
 | Two match | Two things fit that. {a}, or {b}? | Do cheezein milti hain. {a}, ya {b}? |
 | Futures without a model's line | If you do, {thing} moves to {day}. | Haan ho to {thing} ka din {day} ho jayega. |
 | Something to take every day that nobody can place. It is a medicine until they say no | Is {thing} a medicine? | Kya {thing} dawai hai? |
+| A medicine, and no hour was said | At what time, for {thing}? | {thing} kitne baje? |
+| The same, for one taken more than once a day | At what times, for {thing}? | {thing} kis kis waqt? |
 | A dose that was left out | Noted. {thing}, left out {day}. | Likh liya. {thing}, {day}, nahi li. |
 | Could not file | I kept your words but could not file them. | Aapki baat rakh li, par samajh nahi paya. |
 | Model refused or failed | That one did not work. Your words are kept. | Yeh nahi hua. Aapki baat rakh li hai. |

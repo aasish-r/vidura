@@ -13,7 +13,7 @@ import { earlier, look, named, notFor } from './look.ts';
 import { countryOf, currencyOf } from './place.ts';
 import type { Relay } from './relay.ts';
 import { anySent, CONSENT, covered, isHeld, type Reply, replyOf, type Waits, waits, WAITS_DAYS, type Weighing, WENT, wentMark } from './reply.ts';
-import { sealedAt, sealedValues } from './sealed.ts';
+import { sealedAt, sealedLine, sealedValues } from './sealed.ts';
 import type { Ctx } from './views/types.ts';
 import { faultOf } from './fault.ts';
 import { kept as keeps, together, without as less } from './went.ts';
@@ -136,7 +136,7 @@ export function turnsOf(o: Told): Turns {
     if (old && causes(c, id).changed.length) { finish(c, id); return draw(id); }                       // it was filed, and the app ended before the answer was written
     if (!old) o.change((x) => { x.s.commit(x.w.me, [{ id, act: 'said', by: x.w.me, via: 'said', text: keep, state: 'done', effects: [], when: { day: x.today, start: x.now }, reply: { state: 'reading', ...(isNoting(here) ? { here: here as unknown as string } : {}) } }]); });
     // A PIN and a code that works once are "code" to the reader, and no statement code. They are offered no place, whatever the page has room for.
-    if (hit && ['pan', 'card', 'lock'].includes(hit.kind) && o.canSeal()) caught.set(id, { kind: hit.kind, value: hit.kind === 'card' ? hit.text.replace(/\D/g, '').slice(-4) : hit.kind === 'lock' ? sealed(text).map((x) => x.text).join(', ') : hit.text, over: !!sealedAt(o.ctx().s, hit.kind).thing?.sealed });
+    if (hit && ['pan', 'card', 'lock'].includes(hit.kind) && o.canSeal()) caught.set(id, { kind: hit.kind, value: hit.kind === 'card' ? (hit.as ?? hit.text).replace(/\D/g, '').slice(-4) : hit.kind === 'lock' ? sealed(text).map((x) => x.as ?? x.text).join(', ') : hit.as ?? hit.text, over: !!sealedAt(o.ctx().s, hit.kind).thing?.sealed });
     const show = (r: Partial<Reply>) => { const h = get(id); if (h && onStep) onStep(turnOf(o.ctx(), { ...h, reply: { ...h.reply, ...r } })); }; show({});
     const { hands, kept, why } = handsFor(id, here, at, show);
     let r: Reply; try { const a = await turn(text, hands); r = replyFor(id, a, kept, why.last); write(id, r, a.keep); }
@@ -264,7 +264,6 @@ function overMedicine(c: Ctx, at: string, own: Id): boolean {
   const x = c.s.log.get(at)!; if (!x.ops.some((q) => isDoseId(c.s, q.id))) return false;
   for (const r of c.s.recs.values()) if (!isThing(r) && r.act === 'said' && r.id !== own && r.id !== x.from && (c.s.wrote(r.id, 'act') ?? '') > at) return true; return false;
 }
-export function sealedLine(c: Ctx, kind: string, locked?: string): Rec { const at = sealedAt(c.s, kind); return { ...(at.thing ?? { id: at.id, role: 'known', name: SEALS[kind], about: c.w.me, by: c.w.me, via: 'said', made: c.now }), sealed: true, ...(locked ? { locked } : {}) }; }
 
 // ---- a choice
 

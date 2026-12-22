@@ -1,5 +1,5 @@
 // Scores saved answers and compares two ways on the same sentences. No key, no net, no money: run it as often as you like. The bar is in docs/decisions/120.
-// node evals/assistant/exam.mjs [--than today] [--ways haiku-low,...] [--job understand] [--files first,strict] [--show] [--by]
+// node evals/assistant/exam.mjs [--than today] [--ways haiku-low,...] [--job understand] [--files first,strict] [--show] [--by] [--set release]
 //   A way may be a chain, "haiku-low~unsure~twice>today": the first answers, and the second is asked where one of its checks (doubts.mjs) finds a reason. Tokens and waits of both are counted.
 //   "saved" is today's setting too: the answers in recorded/ that every branch is checked with. They cost nothing, cover every sentence, and have no waits. A few were asked again after a mend, so they flatter today a little.
 //   --files is not needed for a chain over several files: everything that is saved is read.
@@ -60,8 +60,8 @@ async function sit(by, way, job, c, round) {
   if (job === 'understand') { const o = await reading(c, send); if (gone || !used.length) return null; const s = score(c, o, c.world ?? world); return { ok: s.ok, bad: s.bad, used, strict: Boolean(must(c)), sums: wrongSums(c, o), o }; }
   const { o, raw, bad, off } = await judge(job, c, send); if (gone || !used.length) return null; return { ok: !bad.length && !off.length, bad: [...bad, ...off.map((x) => `voice: ${x}`)], used, strict: false, sums: [], o, raw };
 }
-export async function sitting(by, way, job, set = 'all') {
-  const cases = job === 'understand' ? sentences() : said(job, set), out = new Map();
+export async function sitting(by, way, job, alone = '') {
+  const cases = job === 'understand' ? sentences(alone) : said(job, alone), out = new Map();
   for (const c of cases) { const rounds = []; for (let i = 0; i < 20; i++) { const s = await sit(by, way, job, c, i); if (!s) break; rounds.push(s); } if (rounds.length) out.set(`${c.set} ${c.id}`, { c, rounds }); }
   return out;
 }
@@ -90,9 +90,9 @@ if (process.argv[1]?.endsWith('exam.mjs')) {
   const args = process.argv.slice(2), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d), by = load(opt('files', '').split(',').filter(Boolean)), names = [...new Set([...by.values()].flat().map((r) => `${r.way} ${r.job}`))], than = opt('than', 'today');
   if (!names.length) { console.log('Nothing is saved to score.'); process.exit(0); }
   for (const job of opt('job', 'understand,weigh,recall').split(',')) {
-    const ways = opt('ways', '') ? opt('ways').split(',') : names.filter((n) => n.endsWith(` ${job}`)).map((n) => n.split(' ')[0]).filter((w) => w !== than), base = await sitting(by, than, job, opt('set', 'all')), a = base.size ? sheet(base) : null;
+    const ways = opt('ways', '') ? opt('ways').split(',') : names.filter((n) => n.endsWith(` ${job}`)).map((n) => n.split(' ')[0]).filter((w) => w !== than), base = await sitting(by, than, job, opt('set', '')), a = base.size ? sheet(base) : null;
     for (const way of [...(a ? [than] : []), ...ways.filter((w) => w !== than)]) {
-      const s = way === than ? base : await sitting(by, way, job, opt('set', 'all')); if (!s.size) continue; const x = way === than ? a : sheet(s);
+      const s = way === than ? base : await sitting(by, way, job, opt('set', '')); if (!s.size) continue; const x = way === than ? a : sheet(s);
       console.log(`\n${job}, ${way}: ${x.right} of ${x.answers} right, ${pc(x.share)} (${pc(x.range[0])} to ${pc(x.range[1])}), ${x.cases} sentences${job === 'understand' ? `; strict rows missed ${x.strict[0]} of ${x.strict[1]}; wrong sums ${x.sums.length}` : ''}; no answer ${x.none} ${x.none ? JSON.stringify(x.why) : ''}\n  waits: middle ${x.mid} ms, 95th ${x.slow} ms`);
       for (const [w, t] of Object.entries(x.tokens)) console.log(`  ${w}: asked for ${pc(t.share)}; tokens ${t.mean[0]} in, ${t.mean[1]} written, ${t.mean[2]} from the cache, ${t.mean[3]} out, ${t.mean[4]} of them thought`);
       if (way !== than && a) { const p = pair(base, s), say = (v) => `${pts(v.diff[0])} points (${pts(v.diff[1])} to ${pts(v.diff[2])}), better on ${v.better}, worse on ${v.worse} of ${v.n}, by chance ${sign(v.better, v.worse).toFixed(3)}`; console.log(`  against ${than}: ${say(p.all)}`); for (const [k, v] of Object.entries(p.langs)) console.log(`    ${k}: ${say(v)}`); const no = bar(job, a, x, p); console.log(`  the bar: ${no.length ? `NOT met: ${no.join('; ')}` : 'met, before the readers and the unseen set'}`); }

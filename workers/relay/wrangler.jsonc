@@ -15,5 +15,6 @@
   // MODEL_KEY, the third secret, is not listed as required: until the owner sets it, the relay answers "resting".
   "secrets": { "required": ["TICKET_KEY"] },
   // What the whole service may spend on models in one day (UTC), in dollars.
-  "vars": { "DAY_DOLLARS": "2" }
+  // VERSION: set by workers/online.ts to the commit it puts online.
+  "vars": { "DAY_DOLLARS": "2", "VERSION": "" }
 }

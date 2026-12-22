@@ -4,6 +4,7 @@ on:
     branches: [main, build/first, build/ui]
     paths: ['packages/engine/**', 'packages/core/**', 'packages/assistant/**', 'packages/sync/**', 'packages/crypto/**', '.github/workflows/engine.yml']
   workflow_dispatch:
+    inputs: { mac: { description: 'The Mac too, whatever changed', type: boolean, default: false } }
 permissions: { contents: read }
 # A newer push stops the run of the one before, but not where work is joined: every team waits for that answer, and it was cut off four times out of seven.
 concurrency: { group: 'engine-${{ github.ref }}', cancel-in-progress: "${{ github.ref != 'refs/heads/build/first' && github.ref != 'refs/heads/build/ui' }}" }
@@ -45,7 +46,8 @@ jobs:
       - uses: ./.github/actions/browsers
         with: { names: chromium }
       - run: node packages/engine/tools/breaks.mjs
-  # Mac minutes are slow, so this one runs only when what lies between the engine and the browser's files has changed.
+  # An Intel Mac: one comes within seconds or a few minutes, where the arm64 ones did not come at all in more than half of our tries (docs/testing.md). It works 8 to 18 minutes, so it runs only when what lies between the engine and the browser's files has changed:
+  # after a push, since the push before. Started by hand on a team's branch, since it left trial/next. By hand anywhere else it always runs, so the joined code meets the Mac.
   changed:
     runs-on: ubuntu-latest
     outputs: { store: '${{ steps.look.outputs.store }}' }
@@ -53,23 +55,33 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { fetch-depth: 0, persist-credentials: false }
       - id: look
-        env: { BEFORE: '${{ github.event.before }}' }
+        env: { BEFORE: '${{ github.event.before }}', EVENT: '${{ github.event_name }}', BRANCH: '${{ github.ref_name }}', MAC: '${{ inputs.mac }}' }
         run: |
-          from=$BEFORE; git cat-file -e "$from" 2>/dev/null || from=HEAD~1
+          from=$BEFORE
+          if [ "$EVENT" = workflow_dispatch ]; then
+            case "$BRANCH" in build/first|build/ui) team=no ;; build/*) team=yes ;; *) team=no ;; esac
+            if [ "$MAC" = true ] || [ "$team" = no ] || ! from=$(git merge-base origin/trial/next HEAD); then echo store=yes >> "$GITHUB_OUTPUT"; exit 0; fi
+          fi
+          git cat-file -e "$from" 2>/dev/null || from=HEAD~1
           git diff --quiet "$from" HEAD -- packages/engine/src/worker.ts packages/engine/src/browser.ts packages/engine/src/client.ts packages/engine/vendor packages/engine/e2e || echo store=yes >> "$GITHUB_OUTPUT"
   apple:
     needs: changed
-    if: needs.changed.outputs.store == 'yes' || github.event_name == 'workflow_dispatch'
-    runs-on: macos-latest
-    timeout-minutes: 12
+    if: needs.changed.outputs.store == 'yes'
+    runs-on: macos-26-intel
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { persist-credentials: false }
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with: { node-version: 24 }
       - name: Boot a simulated iPhone
+        timeout-minutes: 9
         run: |
           id=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;const k=Object.keys(d).filter(k=>/iOS/.test(k)&&d[k].some(x=>/iPhone/.test(x.name))).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).pop();console.error(k);console.log(d[k].find(x=>/iPhone/.test(x.name)).udid)')
           xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" -b
-      - name: Leave, reload, come back, and a start that fails
-        run: node packages/engine/e2e/apple.mjs safari ios
+      - name: Leave, reload, come back, and a start that fails, on the Mac
+        timeout-minutes: 8
+        run: node packages/engine/e2e/apple.mjs safari
+      - name: The same on the iPhone
+        timeout-minutes: 8
+        run: node packages/engine/e2e/apple.mjs ios

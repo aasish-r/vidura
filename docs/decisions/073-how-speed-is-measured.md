@@ -15,11 +15,12 @@ A made-up life of 50,000 records, in Chromium whose processes are stopped three 
 | A sentence said as the day appears, answered | 3,000 ms |
 | The engine's memory | 250 MB |
 | The first day after years away | 1,000 ms |
+| Opening with 300 records | 1,000 ms |
 | The first sentence painted in WebKit on a machine that never drew with it | 600 ms |
 
 A sentence is never answered from a part of the records, so the one said as the day appears waits for the rest. A measure that finds nothing is red.
 
-**A slow machine can prove that we are fast enough, and never that we are too slow.** GitHub's machines differ by half: the same code opened 300 records in 711 ms on one and 1,139 on another. When that takes more than 850 ms, the middle one of three (the first is always a cold one), and a figure is over its limit, the job says "slow machine, not judged", prints every figure all the same, and on GitHub a second machine measures at once (`speed-again`), with the same limits. Its word counts: over a limit there is red, also when it was slow itself. Anywhere else it is red and started again by hand. When every figure is inside its limit even there, it is green. Until 09:15 on 22 December such a run was red as well: 2712e53 was, by 6 ms, with the first day at 667 of 1,000 ms.
+**A slow machine can prove that we are fast enough, and never that we are too slow.** GitHub's machines differ by half: the same code opened 300 records in 711 ms on one and 1,139 on another. So before a figure is called too slow, a fixed piece of work is timed in the same slowed browser: a sum, and SQLite as delivered over a table that never changes. On a fair machine it takes 720 ms, the middle one of three. **Where it takes longer, a time may be over its limit by just as much, up to a quarter** (the lead's ruling, 22 December, 15:35). Slower than that the machine judges nothing: over a limit is "not measured", which is not green, and on GitHub a second machine measures at once (`speed-again`). Every run prints what was measured and what it would be on the fair machine, and the second is what is compared from week to week. The limits themselves stay: what a person waits is what counts. Before `main` one run on a fair machine is green with the plain limits, and so are ten openings on a real phone. `apps/web/e2e/speed/judge.ts` holds the rule and `apps/web/test/judge.test.ts` tries it. Until 09:15 on 22 December such a run was red as well: 2712e53 was, by 6 ms, with the first day at 667 of 1,000 ms.
 
 ## What changed on 22 December, with the old and the new number
 
@@ -34,6 +35,11 @@ A sentence is never answered from a part of the records, so the one said as the 
 - Painted, on five more visits in a new browser on the same machine: 250 ms. Measured: 3 to 15 ms, once 100.
 
 The reason we believe: these machines have no graphics card, and the drawing library makes a small program the first time it draws a new kind of picture and keeps it on the disk. With its cache emptied the first visits took 141 to 245 ms, with the cache filled 7 to 25, twice in turn. **That explains the machine. It is not a proof for a phone.** It stays open until somebody has measured the first sentence on a real iPhone.
+
+**The opening had become half as slow again, and the rule about slow machines hid it.** On one machine, four versions in turn, there and back: the first day after 2,147 and 2,363 ms on 856237b in the morning, and after 3,430 and 3,356 on 5f2c406 two hours later (that machine is slow; the ratio counts). The time went before the first record was read: loading the rules that read a sentence took 22 ms then and 130 now, at full speed. They made tables of words and long expressions in some hundred languages as the app opened. Now each is made in the call that first needs it, and the rest in the quiet after the first day (`packages/assistant/src/later.ts`). A sentence said before that meets every rule all the same: `packages/engine/test/early.test.ts`. The yardstick for a slow machine was our own opening with 300 records, so a slower opening made every machine look slow. Two things follow.
+
+- **The yardstick has nothing of ours in it.** On one machine it took 1,760 ms in the middle beside three versions of the app, whose own opening took 2,080, 3,050 and 3,290. A machine that opened the version of that morning in 850 ms does the fixed work in 720, so 720 is the new number, and the opening with 300 records is a figure with a limit of its own.
+- **A guard that needs no browser and no fast machine**, in `npm run check`: `npm run opening -w @vidura/web`. The engine loads at most 700 KB before the first day (699 in the morning, 1,152 six hours later) and 1,900 with what it may fetch after it, and it starts in at most 0.3 of the time that a fixed program takes beside it (0.21 in the morning, 0.82 six hours later, twice each on one machine).
 
 ## What we weighed
 

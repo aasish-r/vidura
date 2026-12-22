@@ -1,4 +1,4 @@
 # What the workflow "Paid answers" runs when this file changes: see paid.mjs. Replace the lines; do not add to them.
-ask.mjs --as gside1 --ways today,helium-low --jobs understand --only limits-04,limits-05,limits-06,limits-09,words-07,words-08,f45,f46,f47,f48,f49,f50,f51,f52,n36,n62,q16,q23,q31,q65,q67,h04,h07,h19,h33,h47,h56,h63,h75,j07,j13,j20,j26,j29,j38,j42,j44,j46,j47,j48,j49,j50,j51,j52,j53,j54,j55,j58,j59,j60,j61,j62,j67,j69,j72,j75,j76,j80 --max-dollars 0.28
-ask.mjs --as gside5 --ways today,helium-low --jobs understand --set used5 --take 10 --max-dollars 0.36
-ask.mjs --as gside6 --ways today,helium-low --jobs understand --set used6 --take 10 --max-dollars 0.36
+ask.mjs --as gside5 --ways today,helium-low --jobs understand --set used5 --take 15 --max-dollars 0.33
+ask.mjs --as gside6 --ways today,helium-low --jobs understand --set used6 --take 15 --max-dollars 0.33
+ask.mjs --as gside7 --ways today,helium-low --jobs understand --set used7 --take 15 --max-dollars 0.33

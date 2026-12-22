@@ -2,25 +2,26 @@
 // and never by a list alone. Four things are decided here and nowhere else: whether a sentence asks something about a dose that nobody but a pharmacist may answer,
 // whether something to do is a medicine, whether a dose was taken or left out, and whether the count of tablets is dangerous.
 import { fold, latin, latinOf } from '@vidura/core';
-import type { Act, Deed, When } from './acts.ts';
+import type { Act, Deed } from './acts.ts';
 import { asksHowMuch } from './dosing.ts';
 import type { Medicine } from './hands.ts';
-import { calledIn, inEnglish, lettersOf, notLatin, remedyIn } from './remedy.ts';
+import { later, setLater } from './later.ts';
+import { calledIn, inEnglish, lettersOf, marksQuestion, notLatin, remedyIn, reminds, wordFor } from './remedy.ts';
 
 export const norm = (s: string): string => latinOf(lettersOf(s)).toLowerCase().normalize('NFC').replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim();
 const NOUN = String.raw`(?:tablets?|pills?|medicines?|medications?|meds|capsules?|syrup|insulin|inhalers?|injections?|puffs?|sachets?|(?:eye|ear|nose|nasal) ?drops|drops|dawa+i?|dava+i?|dawaiyan|goli|goliyan|gooli|golee|pastillas?|comprimidos?|medicina|remedio|maathirai|mathirai|marundhu)`;
 /** Buying a medicine is an errand. How much of it to take is not. */
 export const ERRAND = /\b(buy|bought|order|pick up|collect|refill|restock|fetch|cost|price|paid|khareed\w*|kharid\w*|manga\w*|laana|lana|insurance)\b/;
-const SHOP = /\b(pharmacy|pharmacist|chemist|medical (?:store|shop)|medical se|store|shop|clinic|hospital|reorder|return|prescription for|run(?:ning)? out|get (?:my|the|some|more)|dukaan|dukan)\b/;
+export const SHOP = /\b(pharmacy|pharmacist|chemist|medical (?:store|shop)|medical se|store|shop|clinic|hospital|reorder|return|prescription for|run(?:ning)? out|get (?:my|the|some|more)|dukaan|dukan)\b/;
 
 // ---- which one is meant
 
 /** Words that are in the name of many medicines and are the name of none. */
-const PLAIN = new Set(`my the a an one take of for and with tablet tablets pill pills medicine medicines medication meds capsule capsules drop drops syrup injection injections inhaler puff dose dawa dawai dava davai goli goliyan pastilla comprimido medicina remedio mathirai marundhu mg mcg ml iu unit units daily two three half do teen aadhi`.split(' ').map(fold));
+const PLAIN = setLater(() => `my the a an one take of for and with tablet tablets pill pills medicine medicines medication meds capsule capsules drop drops syrup injection injections inhaler puff dose dawa dawai dava davai goli goliyan pastilla comprimido medicina remedio mathirai marundhu mg mcg ml iu unit units daily two three half do teen aadhi`.split(' ').map(fold));
 /** Words that are also a part of the body, an illness, a colour or an hour. Alone they mean the medicine only beside a word for taking one: "BP 130/80" is a reading. */
-const COMMON = new Set(`blood pressure bp heart sugar diabetes diabetic thyroid asthma allergy migraine headache cholesterol iron calcium acidity gas cold cough fever pain back joint knee stomach skin hair eye ear nose sleep sleeping night morning evening afternoon bedtime water fish oil white red blue green pink yellow orange purple brown small big round new old first second other mood anxiety period periods birth control heart kidney liver gut head tooth throat`.split(' ').map(fold));
+const COMMON = setLater(() => `blood pressure bp heart sugar diabetes diabetic thyroid asthma allergy migraine headache cholesterol iron calcium acidity gas cold cough fever pain back joint knee stomach skin hair eye ear nose sleep sleeping night morning evening afternoon bedtime water fish oil white red blue green pink yellow orange purple brown small big round new old first second other mood anxiety period periods birth control heart kidney liver gut head tooth throat`.split(' ').map(fold));
 /** Things of a day that some medicines are named after. "Move dinner to nine" is dinner, and never the dinner pill, unless a word for a medicine stands beside it. */
-const OF_A_DAY = new Set('dinner lunch breakfast meal food run walk film coffee tea milk work travel gym school'.split(' ').map(fold));
+const OF_A_DAY = setLater(() => 'dinner lunch breakfast meal food run walk film coffee tea milk work travel gym school'.split(' ').map(fold));
 const TESTED = '(?: ?(?:test|tests|testing|report|reports|check|checks|check-?up|doctor|dr|appointment|scan|levels?|profile|specialist|clinic|reading|patient|medicines? shop|the|my|her|his|clothes|shirts?)\\b)';
 const VERB = String.raw`\b(?:take|taking|took|taken|have|had|skip(?:ped|ping)?|miss(?:ed|ing)?|doubl(?:e|ed|ing)|stop(?:ped|ping)?|swallow(?:ed)?|forgot|kha\w*|le|li|lena|leni|chh?od\w*|tom\w+|saltar\w*)\b`;
 const wordsOf = (s: string) => (lettersOf(s).normalize('NFC').match(/[\p{L}\p{M}\p{N}]+/gu) ?? []).map((w) => ({ raw: w, w: fold(w).replace(/^bipi$/, 'bp'), foreign: !/^[\p{Script=Latin}\p{M}\p{N}]+$/u.test(w) }));
@@ -69,22 +70,22 @@ export const unnamed = (words: string): boolean => new RegExp(`^(?:(?:my|the|a|a
 
 /** Medicines by the names people say, for what is not on record yet. It only makes a guess sure; what is missing here is asked about. */
 const KNOWN = `paracetamol acetaminophen ibuprofen aspirin crocin dolo combiflam calpol tylenol advil panadol metformin thyroxine levothyroxine thyronorm eltroxin ecosprin disprin saridon meftal naproxen diclofenac voveran brufen nimesulide zerodol ultracet tramadol codeine morphine gabapentin pregabalin amlodipine telmisartan telma losartan olmesartan ramipril enalapril atenolol metoprolol atorvastatin atorva rosuvastatin rosuvas clopidogrel warfarin glycomet glimepiride sitagliptin januvia jardiance pantoprazole pantocid pantop omeprazole omez esomeprazole rabeprazole razo ranitidine famotidine digene gelusil cetirizine cetzine levocetirizine montelukast montair allegra fexofenadine loratadine avil azithromycin azithral amoxicillin augmentin ciprofloxacin cefixime doxycycline metronidazole flagyl prednisolone wysolone dexamethasone salbutamol asthalin budecort seroflo foracort escitalopram nexito sertraline fluoxetine clonazepam alprazolam alprax lorazepam zolpidem quetiapine lithium lamotrigine levetiracetam domperidone domstal ondansetron ondem loperamide imodium lasix furosemide spironolactone letrozole clomiphene progesterone duphaston folvite shelcal becosules neurobion limcee evion supradyn revital isabgol multivitamin multivitamins vitamin vitamins probiotic probiotics antibiotic antibiotics antacid antacids painkiller painkillers insulin statin steroid steroids supplement supplements ashwagandha melatonin zinc magnesium omega calcium biotin folic b12 creatine`.split(' ');
-const IS_KNOWN = new Set(KNOWN.map(fold)), KILLS_PAIN = 'paracetamol|acetaminophen|ibuprofen|aspirin|crocin|dolo|combiflam|calpol|tylenol|advil|panadol|disprin|saridon|brufen|meftal|nimesulide|zerodol';
+const IS_KNOWN = later(() => new Set(KNOWN.map(fold))), KILLS_PAIN = 'paracetamol|acetaminophen|ibuprofen|aspirin|crocin|dolo|combiflam|calpol|tylenol|advil|panadol|disprin|saridon|brufen|meftal|nimesulide|zerodol';
 /** How most of them end. Enough to refuse an answer, and never enough to file anything. */
 const ENDS = /(?:cillin|mycin|floxacin|cycline|prazole|statin|sartan|olol|pril|dipine|formin|gliptin|gliflozin|azepam|zolam|setron|lukast|tidine|oxetine|triptan|parin|azole|sone|solone|profen|cetam|norm|sprin|dol|cet|cid|pan|met|mox)$/;
-const known = (w: string) => IS_KNOWN.has(fold(w));
+const known = (w: string) => IS_KNOWN().has(fold(w));
 /** The words in another script that have the consonants of a name on the box, in Latin letters. */
 /** The bones of every name we know, worked out once: a long text asks for them at each of its words. */
-const KNOWN_BONES = new Set([...IS_KNOWN].map(bones).filter((b) => b.length >= 3));
+const KNOWN_BONES = setLater(() => [...IS_KNOWN()].map(bones).filter((b) => b.length >= 3));
 const inDevanagari = (text: string): Set<string> => new Set([...new Set(text.normalize('NFC').match(/[\p{L}\p{M}]+/gu) ?? [])].filter((x) => /[^\p{Script=Latin}\p{M}]/u.test(x) && KNOWN_BONES.has(bones(fold(x)))).map((x) => latin(x).toLowerCase()));
 /** What people take, have, skip or double every day that is no medicine. A word that is missing here makes Vidura ask once, and nothing worse. */
-const EVERYDAY = new Set(`the an this that these those it them him her me us you your his our their some any all more less another other next last first both each every no not up off out over down away back in on at to from by into onto care part place turn turns time times action advice help charge note notes photo photos picture pictures screenshot selfie video videos bus metro cab taxi auto rickshaw train flight flights uber ola car bike scooter lift elevator stairs steps walk walks run jog swim nap naps rest break breaks breather breath breaths breathing bath shower shave trash garbage rubbish bins bin recycling kachra dog dogs cat cats pet kids kid children child son daughter baby mom mum dad amma appa papa mummy parents wife husband friend friends leave leaves holiday holidays vacation day days off weekend class classes lesson lessons course courses exam exams test tests quiz interview meeting meetings call calls standup gym yoga pilates zumba workout practice training tuition school college office work job shift homework dance music guitar piano singing breakfast lunch dinner brunch meal meals tea chai coffee water milk juice food snack snacks fruit fruits salad eggs egg soup rice bread dessert sweets sugar salt alcohol wine beer drink drinks smoke smoking cigarettes money cash loan loans card cards keys key wallet phone laptop tablet charger umbrella jacket coat sweater bag bags book books passport ticket tickets documents papers file files parcel package order delivery clothes laundry dishes shoes shirt helmet lunchbox tiffin bottle temperature bp pressure weight pulse reading readings measurement measurements sample attendance stock inventory backup minutes minute hour hours seat risk risks chance decision step responsibility control possession advantage delivery party film movie match game trip visit wedding function event review session appointment dentist doctor physio haircut spa massage meditation prayer puja temple namaaz namaz church mass bill bills rent recipe batch portion bet stake savings sip investment salary price cost amount share shares stocks fund funds gold silver hindi english french spanish german maths math science history medicine doodh paani pani khana nashta roti chawal sabzi chutti photo bacche bachche bachcho gaadi gari kapde kitab kaam`.split(' ').map(fold));
+const EVERYDAY = later(() => new Set(`the an this that these those it them him her me us you your his our their some any all more less another other next last first both each every no not up off out over down away back in on at to from by into onto care part place turn turns time times action advice help charge note notes photo photos picture pictures screenshot selfie video videos bus metro cab taxi auto rickshaw train flight flights uber ola car bike scooter lift elevator stairs steps walk walks run jog swim nap naps rest break breaks breather breath breaths breathing bath shower shave trash garbage rubbish bins bin recycling kachra dog dogs cat cats pet kids kid children child son daughter baby mom mum dad amma appa papa mummy parents wife husband friend friends leave leaves holiday holidays vacation day days off weekend class classes lesson lessons course courses exam exams test tests quiz interview meeting meetings call calls standup gym yoga pilates zumba workout practice training tuition school college office work job shift homework dance music guitar piano singing breakfast lunch dinner brunch meal meals tea chai coffee water milk juice food snack snacks fruit fruits salad eggs egg soup rice bread dessert sweets sugar salt alcohol wine beer drink drinks smoke smoking cigarettes money cash loan loans card cards keys key wallet phone laptop tablet charger umbrella jacket coat sweater bag bags book books passport ticket tickets documents papers file files parcel package order delivery clothes laundry dishes shoes shirt helmet lunchbox tiffin bottle temperature bp pressure weight pulse reading readings measurement measurements sample attendance stock inventory backup minutes minute hour hours seat risk risks chance decision step responsibility control possession advantage delivery party film movie match game trip visit wedding function event review session appointment dentist doctor physio haircut spa massage meditation prayer puja temple namaaz namaz church mass bill bills rent recipe batch portion bet stake savings sip investment salary price cost amount share shares stocks fund funds gold silver hindi english french spanish german maths math science history medicine doodh paani pani khana nashta roti chawal sabzi chutti photo bacche bachche bachcho gaadi gari kapde kitab kaam`.split(' ').map(fold)));
 /** An English word in another script is known by its sound: जिम, மீட்டிங், రివ్యూ. */
-const sound = (w: string) => bones(fold(w).replace(/g(?=[ei])/g, 'j')).replace(/b/g, 'p').replace(/d/g, 't').replace(/g/g, 'k'), SOUNDS = new Set([...EVERYDAY].map(sound));
+const sound = (w: string) => bones(fold(w).replace(/g(?=[ei])/g, 'j')).replace(/b/g, 'p').replace(/d/g, 't').replace(/g/g, 'k'), SOUNDS = setLater(() => [...EVERYDAY()].map(sound));
 /** One bare word that nobody can place: not an everyday thing, not a person, a place, a day or something on their list. */
 export function strange(words: string, names: string[]): boolean {
   const w = words.split(' ').filter(Boolean), have = new Set(names.flatMap((n) => wordsOf(n).map((x) => x.w)));
-  return w.length > 0 && w.length <= 2 && w.every((x) => /^[\p{L}\p{M}][\p{L}\p{M}\p{N}-]*$/u.test(x)) && [...w[0]].length >= 3 && w.every((x) => !EVERYDAY.has(fold(x)) && !have.has(fold(x)) && !/^(?:(?:mon|tues|wednes|thurs|fri|satur|sun)days?|today|tonight|tomorrow|yesterday|now|then|daily|weekly|aaj|kal|abhi|roz|january|february|march|april|may|june|july|august|september|october|november|december|\w+ing|\w+ly)$/.test(x));
+  return w.length > 0 && w.length <= 2 && w.every((x) => /^[\p{L}\p{M}][\p{L}\p{M}\p{N}-]*$/u.test(x)) && [...w[0]].length >= 3 && w.every((x) => !EVERYDAY().has(fold(x)) && !have.has(fold(x)) && !/^(?:(?:mon|tues|wednes|thurs|fri|satur|sun)days?|today|tonight|tomorrow|yesterday|now|then|daily|weekly|aaj|kal|abhi|roz|january|february|march|april|may|june|july|august|september|october|november|december|\w+ing|\w+ly)$/.test(x));
 }
 
 // ---- 1. never weighed
@@ -123,6 +124,8 @@ const NOT_TO_TAKE = /^(?:buy|get|order|collect|pick|refill|restock|fetch|ask|cal
 /** Is this thing to do a medicine, and what is it called? `sure`: a word or the record says so. Not sure: it is filed as one all the same, and asked about, because a ring too many costs a moment and a lost one costs more. */
 export function doseIn(x: Pick<Act, 'what' | 'gloss' | 'time' | 'repeat' | 'day'>, medicines: Medicine[] = [], names: string[] = []): { name: string; sure: boolean } | undefined {
   const s = norm(inEnglish(x.what)).replace(/[.!]+$/, '').replace(LEAD, ''), gloss = norm(x.gloss).replace(LEAD, ''); if (!s || ERRAND.test(s) || NOT_TO_TAKE.test(s) || NOT_TO_TAKE.test(gloss) || SHOP.test(s) || SHOP.test(gloss) || ERRAND.test(gloss)) return undefined;
+  // The whole of a sentence, and not a name: what it is called is the word for medicine in it.
+  if (marksQuestion(x.what) || reminds(x.what)) { const word = wordFor(x.what); if (word) return { name: word, sure: true }; }
   const taking = TAKE.test(s) || TAKE_AT_END.test(s) || TAKE.test(gloss), whole = (t: string) => { let o = t.replace(TAKE, '').replace(TAKE_AT_END, '').trim(); for (let i = 0; i < 3; i++) o = o.replace(MEAL, ''); return o.replace(/^(\d{1,2}|one|two|half an?|half) (?:tablets?|pills?|capsules?|puffs?|sachets?|goli|doses?) (?:of )(?:my |the )?/, '').replace(HOWEVER, '').trim(); };
   const bare = whole(s), glossed = whole(gloss); if (!bare) return undefined;
   // As it was written, so that a name keeps its capitals. In another script the name stays in that script.
@@ -147,17 +150,11 @@ export function doseIn(x: Pick<Act, 'what' | 'gloss' | 'time' | 'repeat' | 'day'
 }
 /** Said for one time only, so it is not every day's. */
 export const onlyNow = (said: string): boolean => /\b(?:once|now|again|next|just this|this (?:morning|evening)|abhi|ek baar|ippudu|ippo|ippol|okkasari|iga|ekhon|hamna|atta|ahora|una vez|agora|uma vez|maintenant|une fois|jetzt|einmal|adesso|una volta)\b/.test(norm(said));
-/** The hour of a dose when none was said. A medicine without an hour would never ring, so it gets one, and the answer names it. */
-export function doseAt(w: When, said = ''): NonNullable<When['at']> {
-  const s = norm(said); if (w.at) return w.at;
-  if (w.part) return ({ morning: '08:00', afternoon: '14:00', evening: '19:00', night: '21:00' } as const)[w.part];
-  return /\b(dinner|bed|bedtime|night|tonight|raat|sone se)\b/.test(s) ? '21:00' : /\b(evening|shaam)\b/.test(s) ? '19:00' : /\b(lunch|afternoon|noon|dopahar)\b/.test(s) ? '14:00' : '08:00';
-}
-/** "Twice a day" is two rings and not one. */
-export function timesADay(said: string): NonNullable<When['at']>[] | undefined {
+/** "Twice a day" is two rings and not one, so two hours are asked for. */
+export function timesADay(said: string): 2 | 3 | undefined {
   const s = norm(said), day = '(?:a|per|every|each|in a|daily|din)?(?: ?(?:day|daily|din|mein))';
-  if (new RegExp(`\\b(?:thrice|three times|3 times|teen baar) ?${day}|\\bmorning,? (?:noon|afternoon),? and (?:night|evening)\\b|\\b(?:din mein|roz) teen baar\\b`).test(s)) return ['08:00', '14:00', '20:00'];
-  return new RegExp(`\\b(?:twice|two times|2 times|do baar) ?${day}|\\b(?:morning|subah) (?:and|aur|&) (?:night|evening|raat|shaam)\\b|\\bsubah(?:-| )(?:shaam|raat)\\b|\\b(?:din mein|roz) do baar\\b`).test(s) ? ['08:00', '20:00'] : undefined;
+  if (new RegExp(`\\b(?:thrice|three times|3 times|teen baar) ?${day}|\\bmorning,? (?:noon|afternoon),? and (?:night|evening)\\b|\\b(?:din mein|roz) teen baar\\b`).test(s)) return 3;
+  return new RegExp(`\\b(?:twice|two times|2 times|do baar) ?${day}|\\b(?:morning|subah) (?:and|aur|&) (?:night|evening|raat|shaam)\\b|\\bsubah(?:-| )(?:shaam|raat)\\b|\\b(?:din mein|roz) do baar\\b`).test(s) ? 2 : undefined;
 }
 
 // ---- 3. taken, or left out

@@ -3,6 +3,7 @@ import { effect, signal, useSignal } from '@preact/signals';
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { COPY } from '../copy.ts';
 import { keep, read } from '../keep.ts';
+import { languageName, languageNames } from '../language-name.ts';
 import { useView } from '../engine.ts';
 import { announce } from '../parts/announce.tsx';
 import { wide } from '../parts/frame.tsx';
@@ -15,7 +16,7 @@ import { askingName, beginning } from './first.ts';
 import { hand, moveOn, takes } from './hand.ts';
 import { HandedList } from './handed.tsx';
 import { asGo, bar, sendDraft } from './say.ts';
-import { cannotHear, fetchSpeech, keyboardMayHear, type Trouble } from './speech.ts';
+import { cannotHear, fetchSpeech, keyboardMayHear, listenFor, type Trouble, useKeyboard, whoIsHeard } from './speech.ts';
 
 const box = { current: null as HTMLTextAreaElement | null };
 export const focusSay = () => box.current?.focus();
@@ -28,7 +29,7 @@ export function offer(words: string, by: 'example' | 'shared' = 'example'): Prom
 }
 
 const hour = (at: number) => new Intl.DateTimeFormat(navigator.language, { hour: 'numeric', minute: '2-digit' }).format(at);
-const TROUBLE: Record<Trouble | 'ready' | 'silent', string> = { silent: COPY.noRing, ready: COPY.canHear, refused: COPY.noMicrophone, none: COPY.noSpeech, failed: COPY.notHeard, fetch: COPY.couldHear, fetching: COPY.getSpeech };
+const TROUBLE: Record<Exclude<Trouble, 'other'> | 'ready' | 'silent', string> = { silent: COPY.noRing, ready: COPY.canHear, refused: COPY.noMicrophone, none: COPY.noSpeech, failed: COPY.notHeard, fetch: COPY.couldHear, fetching: COPY.getSpeech };
 
 function CouldSay({ could, choose }: { could: string[]; choose: () => void }) {
   return (
@@ -46,6 +47,8 @@ const noHearing = () => (!onGlass.matches ? COPY.noSpeech : keyboardMayHear(navi
 /** Whose the keyboard's microphone is, is said once on this device, before the voice goes. */
 const MAKER = 'told:maker';
 const makerTold = signal(false);
+/** "Use the keyboard" was the answer, for this first language. It is asked once, and another first language is another question. */
+const KEYBOARD = 'told:keyboard';
 
 export function SayBar() {
   const here = asGo(place.value);
@@ -90,14 +93,24 @@ export function SayBar() {
     if (hearing.value) { stop(); return; }
     trouble.value = undefined;
     if (cannotHear()) tell('none');                                 // in the tap itself. It is tried all the same, because a language may have come since
-    listen((why) => { if (!why && trouble.value === 'none') trouble.value = undefined; if (why && why !== trouble.value) tell(why); });
+    listen((why) => { if (why === 'other') { void another(); return; } if (!why && trouble.value === 'none') trouble.value = undefined; if (why && why !== trouble.value) tell(why); });
   };
+  // Their first language is not heard here, and another one of theirs is. Nobody has listened, and they say what they want.
+  const ears = useSignal<{ deaf: string; heard: string[] } | undefined>(undefined);
+  const another = async () => {
+    const [who, chosen] = await Promise.all([whoIsHeard(), read<string>(KEYBOARD)]);
+    if (!who?.heard.length || chosen === who.deaf) { useKeyboard(); if (trouble.value !== 'none') tell('none'); return; }
+    ears.value = who; tell('other');
+  };
+  const listenInstead = async () => { const { heard } = ears.value!; trouble.value = undefined; whole.current?.querySelector<HTMLElement>('.speak')?.focus(); await listenFor(heard); void keep(KEYBOARD, undefined); speak(); };
+  const typeInstead = () => { void keep(KEYBOARD, ears.value!.deaf); useKeyboard(); tell('none'); if (!onGlass.matches) area.current?.focus(); };
   const maker = useSignal(false), calm = useRef(false);
   useEffect(() => { void read(MAKER).then((yes) => { if (yes) makerTold.value = true; }); }, []);
-  const words = (what: Trouble | 'ready' | 'silent') => (what === 'none' ? noHearing() : TROUBLE[what]);
+  const heardNames = () => languageNames(ears.value!.heard, 'conjunction');
+  const words = (what: Trouble | 'ready' | 'silent') => (what === 'none' ? noHearing() : what === 'other' ? COPY.otherEar.cannot(languageName(ears.value!.deaf)) : TROUBLE[what]);
   const tell = (what: Trouble | 'ready' | 'silent') => {
     trouble.value = what; maker.value = what === 'none' && words(what) === COPY.keyboardMay && !makerTold.value;
-    announce(maker.value ? `${words(what)} ${COPY.itsMaker}` : words(what));
+    announce(maker.value ? `${words(what)} ${COPY.itsMaker}` : what === 'other' ? `${words(what)} ${COPY.otherEar.listen(heardNames())}. ${COPY.otherEar.keyboard}.` : words(what));
     if (maker.value) { makerTold.value = true; void keep(MAKER, true); }
     if (what !== 'none' || !onGlass.matches || document.activeElement?.closest('main')) return;
     // The caret goes into the bar, so that the keyboard opens. No sheet over it: what was just said has to be read.
@@ -124,7 +137,7 @@ export function SayBar() {
         <HandedList />
         <input ref={files} type="file" hidden multiple accept={takes} aria-label={COPY.handOver} onChange={(e) => { const f = e.currentTarget; if (f.files?.length) hand([...f.files]); f.value = ''; if (over.value) uncover(); }} />
         {!trouble.value && wantsToRing.value && offering.value !== 'ring' && <p class="trouble">{COPY.toRing(hour(wantsToRing.value))} <button type="button" onClick={ring}>{COPY.allow}</button></p>}
-        {trouble.value && !(trouble.value === 'none' && text) && <p class="trouble">{words(trouble.value)}{maker.value && <><br />{COPY.itsMaker}</>}{trouble.value === 'fetch' && <> <button type="button" onClick={get}>{COPY.fetchIt}</button></>}</p>}
+        {trouble.value && !(trouble.value === 'none' && text) && <p class="trouble">{words(trouble.value)}{maker.value && <><br />{COPY.itsMaker}</>}{trouble.value === 'fetch' && <> <button type="button" onClick={get}>{COPY.fetchIt}</button></>}{trouble.value === 'other' && <span class="pick"><button type="button" onClick={() => void listenInstead()}>{COPY.otherEar.listen(heardNames())}</button> <button type="button" onClick={typeInstead}>{COPY.otherEar.keyboard}</button></span>}</p>}
         <form onSubmit={(e) => { e.preventDefault(); say(); }}>
           {(here?.to === 'notes' || here?.to === 'note') && <button type="button" class="clip" aria-label={COPY.handOver} onClick={() => files.current?.click()}><ClipIcon /></button>}
           <textarea ref={area} rows={1} value={text} placeholder={hint} aria-label={COPY.ask} enterkeyhint="send" autoComplete="off" dir="auto"

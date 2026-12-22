@@ -53,8 +53,8 @@ export async function newLife(): Promise<Life> {
   return { vault: vault!, ring: g.state, key: g.key, phone: { h, me: g.me, token: (await session(vault!, h)).token!, dev: 0, n: 0 } };
 }
 /** Let another holder in, by the phone's hand, and sign it in. A paper key is written down in the same step, unless `sure` is false. */
-export async function letIn(l: Life, kind: Kind, sure = true): Promise<Device & { got: Got<'ringAdd'> }> {
-  const h = await holder(), m = memberEntry(l.ring.ring, h, kind), change = await add(l.ring, l.phone.h, l.phone.me, l.key, m);
+export async function letIn(l: Life, kind: Kind, sure = true, before?: (id: string) => Promise<unknown>): Promise<Device & { got: Got<'ringAdd'> }> {
+  const h = await holder(), m = memberEntry(l.ring.ring, h, kind); await before?.(m.id); const change = await add(l.ring, l.phone.h, l.phone.me, l.key, m);
   const more = kind === 'paper' && sure ? [confirm(apply(l.ring, change), l.phone.h, l.phone.me, [m.id])] : [];
   const got = await call('ringAdd', { vault: [change, ...more], sealed: [] }, l.phone.token);
   if (got.no) return { h, me: m.id, token: '', dev: -1, n: 0, got };

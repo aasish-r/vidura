@@ -2,16 +2,17 @@
 // `sync` never learns what a change or a part holds. Their insides are plain JSON, and can grow: an unknown field is kept and passed on.
 import { canon, type Change, type Op, type Reg, type Snapshot, type Stamp, type Store } from './store.ts';
 import { isThing, type Id, type Rec } from './schema.ts';
+import { fitsChange, fitsPart } from './shape.ts';
 import { addDays } from './time.ts';
 
 type Bytes = Uint8Array;
 export interface Merge {
-  /** Any order, any number of times. */
-  receive(changes: Bytes[]): void;
+  /** Any order, any number of times. Gives back which of them were no changes, by their place in the list: those count as empty, here and on every other device. */
+  receive(changes: Bytes[]): number[];
   /** The whole state. Part 0 is enough to draw today. */
   parts(today?: string): Bytes[];
-  /** Each part can be joined alone, in any order, and again. */
-  join(part: Bytes): void;
+  /** Each part can be joined alone, in any order, and again. false: it is no part, and nothing was taken from it. */
+  join(part: Bytes): boolean;
   /** A checksum of the state: the same on every device that has the same changes. */
   face(): string;
   trim(before: number): void;
@@ -40,8 +41,13 @@ export function packChange(c: Change): Bytes {
   for (const { id, ...op } of c.ops) { if (ops.at(-1)?.[0] !== id) ops.push([id, []]); const plain = op.v !== undefined && Object.entries(op).every(([k, v]) => k === 'f' || k === 'v' || v === undefined); ops.at(-1)![1].push(plain ? [op.f, op.v] : op); }
   return text.encode(JSON.stringify({ ...c, ops } satisfies Packed));
 }
-export function openChange(b: Bytes): Change {
-  const c = JSON.parse(read.decode(b)) as Packed; return { ...c, ops: c.ops.flatMap(([id, writes]) => writes.map((w): Op => (Array.isArray(w) ? { id, f: w[0], v: w[1] } : { id, ...w }))) };
+const parsed = (b: Bytes): unknown => { try { return JSON.parse(read.decode(b)); } catch { return undefined; } };
+/** What another device sent, or undefined when it is no change. */
+export function readChange(b: Bytes): Change | undefined { const c = parsed(b); return fitsChange(c) ? opened(c as Packed) : undefined; }
+/** What I wrote myself. */
+export const openChange = (b: Bytes): Change => opened(JSON.parse(read.decode(b)) as Packed);
+function opened(c: Packed): Change {
+  return { ...c, ops: c.ops.flatMap(([id, writes]) => writes.map((w): Op => (Array.isArray(w) ? { id, f: w[0], v: w[1] } : { id, ...w }))) };
 }
 /** Characters in a part, well under the largest box. A long life gets larger parts and not more of them: the server keeps 200 at most. */
 const SIZE = 400_000, MOST = 190;
@@ -58,7 +64,7 @@ export function mergeOf(s: Store, held: { joining?: Joining; size?: number } = {
   if (joining) s.halfway = new Set(joining.over);
   return {
     joining: () => joining && { ...joining, over: [...s.halfway ?? []] },
-    receive(changes) { for (const b of changes) s.receive(openChange(b)); },
+    receive(changes) { const odd: number[] = []; for (const [i, b] of changes.entries()) { const c = readChange(b); if (c) s.receive(c); else odd.push(i); } return odd; },
     parts(today = new Date(0).toISOString().slice(0, 10)) {
       const snap = s.snapshot(), regs = new Map(snap.regs), recs = new Map(snap.recs.map((r) => [r.id, r])), from = addDays(today, -14);
       // What today's screen needs goes first: everything that lasts, except finished tasks, and the last fourteen days.
@@ -73,11 +79,12 @@ export function mergeOf(s: Store, held: { joining?: Joining; size?: number } = {
       return packs.map((p, i) => text.encode(JSON.stringify({ v: 1, id, i, of: packs.length, ...p, forgotten: i ? [] : snap.forgotten, seen: snap.seen, ...(snap.gaps ? { gaps: snap.gaps } : {}) } satisfies Part)));
     },
     join(part) {
-      const p = JSON.parse(read.decode(part)) as Part;
+      const p = parsed(part); if (!fitsPart(p)) return false;
       if (joining?.id !== p.id) joining = { id: p.id, have: [], of: p.of, before: [...s.seen], seen: p.seen, over: [] };
       s.halfway ??= new Set();
       s.join(p, new Map(joining.before)); if (!joining.have.includes(p.i)) joining = { ...joining, have: [...joining.have, p.i] };
       if (joining.have.length === joining.of) { s.saw(joining.seen, p.gaps); joining = undefined; s.halfway = undefined; }
+      return true;
     },
     /** Everything two devices must agree on: each field, who wrote it, every version of a person's words, and what is forgotten. */
     face() {

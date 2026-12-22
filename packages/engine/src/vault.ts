@@ -62,7 +62,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
   const account = await Account.open({ store, seeds: o.seeds, transport: typeof o.transport === 'function' ? await o.transport() : o.transport, host: o.host, now: o.clock, ...(o.wait ? { wait: o.wait } : {}) });
   /** What others wrote is drawn once a round has taken it in, and not after each of the small things sync keeps for itself. */
   type Whole = ConstructorParameters<typeof Sync>[0]['merge'];
-  const face = { receive: (cs: Uint8Array[]) => { open(); merge.receive(cs); seen = true; }, parts: () => merge.parts(), join: (p: Uint8Array) => { open(); merge.join(p); seen = true; }, face: () => merge.face(), trim: (b: number) => { merge.trim(b); }, renumber: (t: string, u: Uint8Array[]) => merge.renumber(t, u), lack: (id: string, tags: string[]) => { merge.lack(id, tags); }, lacking: (ids: string[]) => { merge.lacking(ids); } } satisfies Record<keyof Whole, unknown> as Whole;
+  const face = { receive: (cs: Uint8Array[]) => { open(); seen = true; return merge.receive(cs); }, parts: () => merge.parts(), join: (p: Uint8Array) => { open(); seen = true; return merge.join(p); }, face: () => merge.face(), trim: (b: number) => { merge.trim(b); }, renumber: (t: string, u: Uint8Array[]) => merge.renumber(t, u), lack: (id: string, tags: string[]) => { merge.lack(id, tags); }, lacking: (ids: string[]) => { merge.lacking(ids); } } satisfies Record<keyof Whole, unknown> as Whole;
   let seen = false; const draw = () => { if (seen) { seen = false; o.refresh(); } };
 
   /** The newest change of mine that was handed to sync. */

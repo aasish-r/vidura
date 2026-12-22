@@ -33,5 +33,5 @@ runs:
       run: tools/again.sh timeout -k 10 240 npx playwright install $NAMES
     - shell: bash
       env: { NAMES: '${{ inputs.names }}' }
-      # As root, because the installer is: a limit without that right could not stop it. Mostly it takes under a minute. On 22 December a slow server needed more than three for the 140 MB, so each try has five, and what has come is kept for the next one.
-      run: tools/again.sh sudo -H env "PATH=$PATH" timeout -k 10 300 npx playwright install-deps $NAMES
+      # As root, because the installer is: a limit without that right could not stop it.
+      run: tools/again.sh sudo -H env "PATH=$PATH" tools/browser-packages.sh $NAMES

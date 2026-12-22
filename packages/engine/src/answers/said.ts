@@ -25,7 +25,7 @@ function becameText(c: Ctx, h: Happening): string {
   const { made } = causes(c, h.id), moved = changedIds(c, h.id).filter((id) => !made.some((r) => r.id === id)), r = made.find((x) => !isThing(x) || x.role !== 'known') ?? made[0];
   if (moved.length) return L.became.moved(moved.length);
   if (made.length > 1 && !made.every((x) => !isThing(x))) return L.became.some(made.length);
-  if (r && !isThing(r)) { const s = spent(r); return s ? L.became.entry(c.f.money(s.n, s.unit), c.s.thing(s.into).name.toLowerCase()) : L.became.planned; }
+  if (r && !isThing(r)) { const s = spent(r); return s ? L.became.entry(c.f.money(s.n, s.unit), c.s.find(s.into)?.name.toLowerCase()) : L.became.planned; }
   if (r && isThing(r)) return L.became.thing(r.role);
   return hasAnswer(h) ? L.became.answered : L.became.words;
 }

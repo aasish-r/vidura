@@ -76,7 +76,7 @@ export const youViews: Impl<YouViews> = {
     if (about === 'before') return { ...base, title: L.notInUse, note: L.replaced, before: before.map((t) => factRow(c, t)) };
     if (about === 'people') {
       const who = new Map<Id, number>(); for (const t of now) if (shelf(c, t) === 'people') who.set(t.about!, (who.get(t.about!) ?? 0) + 1);
-      return { ...base, title: L.shelves.people, note: L.withSubject, groups: [...who].map(([id, n]) => ({ id, name: c.s.thing(id).name, ...(c.s.thing(id).text ? { note: c.s.thing(id).text! } : {}), right: String(n), go: { to: 'known' as const, about: id } })).sort((a, b) => (a.name < b.name ? -1 : 1)) };
+      return { ...base, title: L.shelves.people, note: L.withSubject, groups: [...who].map(([id, n]) => ({ id, name: c.s.find(id)?.name ?? '', ...(c.s.find(id)?.text ? { note: c.s.find(id)!.text! } : {}), right: String(n), go: { to: 'known' as const, about: id } })).sort((a, b) => (a.name < b.name ? -1 : 1)) };
     }
     if ((SHELVES as string[]).includes(about)) return { ...base, title: L.shelves[about as Shelf], note: L.withSubject, rows: byDay(now.filter((t) => shelf(c, t) === about)), ...(now.filter((t) => shelf(c, t) === about).length > MOST ? { all: L.allOf(now.filter((t) => shelf(c, t) === about).length) } : {}) };
     const t = c.s.find(about), mine = (x: Thing) => x.about === about, rows = now.filter(mine), worked = t ? shown(c, t.id) : [];

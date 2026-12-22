@@ -10,7 +10,7 @@ import { goTo, medicineRow, nextDay, spent, suggest, taskRow } from './rows.ts';
 
 const mineAlone = (t: Thing) => !t.with;
 const linesOn = (c: Ctx, page: Page) => c.s.things('line').filter((t) => t.page === page && mineAlone(t) && t.line!.unit !== 'dose');
-const under = (c: Ctx, id: string, t: Thing): boolean => t.parent === id || (!!t.parent && !!c.s.find(t.parent) && under(c, id, c.s.thing(t.parent)));
+const under = (c: Ctx, id: string, t: Thing): boolean => { const up = c.s.find(t.parent); return t.parent === id || (!!up && under(c, id, up)); };
 export const monthStart = (d: Day): Day => `${d.slice(0, 8)}01`;
 
 /** Where a line stands, in words. The one place that says it, so Track, the goal and the line's own page agree. */
@@ -115,7 +115,7 @@ export function monthLine(c: Ctx): Line | undefined {
   const same: ReturnType<typeof spending>[] = []; let m = start;
   for (let i = 0; i < 6; i++) { m = monthStart(addDays(m, -1)); const end = addDays(m, +c.today.slice(8) - 1), x = spending(c.s, m, end < nextBucket(m, 'month') ? end : addDays(nextBucket(m, 'month'), -1)); if (x.total !== null) same.push(x); }
   if (same.length < 2) { const entries = now.by.flatMap((k) => c.s.touching(k.t.id).filter((h) => h.state === 'done' && h.when.day >= start)); if (same.length || entries.length !== 1) return undefined;
-    const e = spent(entries[0])!; return L.firstMoney(`${c.f.money(e.n, e.unit)}, ${c.s.thing(e.into).name.toLowerCase()}, ${spoken(c.f, entries[0].when.day, c.today)}`); }
+    const e = spent(entries[0])!; return L.firstMoney([c.f.money(e.n, e.unit), c.s.find(e.into)?.name.toLowerCase(), spoken(c.f, entries[0].when.day, c.today)].filter(Boolean).join(', ')); }
   const mean = (f: (x: (typeof same)[number]) => number) => same.reduce((n, x) => n + f(x), 0) / same.length, usual = mean((x) => x.total!), by = now.total - usual;
   if (Math.abs(by) < usual * 0.1) return undefined;
   const why = now.by.map((k) => ({ name: k.t.name, d: k.v - mean((x) => x.by.find((q) => q.t.id === k.t.id)?.v ?? 0) })).sort((a, b) => (b.d - a.d) * Math.sign(by))[0];
@@ -163,7 +163,7 @@ export function comingBody(c: Ctx, days = 400): Row[] {
 
 /** Where a week went: every minute once, and what nobody saw as its own part. The hours shown add up to the hours of the week. */
 export function weekTime(c: Ctx, from: Day, until: Day): { hours: number; bars: Bar[]; work: Bar[]; seen: boolean } {
-  const kinds = c.s.things('line').filter((t) => t.line!.kind === 'time' && !t.parent && !t.serves).sort((a, b) => (a.id === 'worktime' ? -1 : b.id === 'worktime' ? 1 : a.id < b.id ? -1 : 1)), top = [...(c.s.find('sleep') ? [c.s.thing('sleep')] : []), ...kinds];
+  const kinds = c.s.things('line').filter((t) => t.line!.kind === 'time' && !t.parent && !t.serves).sort((a, b) => (a.id === 'worktime' ? -1 : b.id === 'worktime' ? 1 : a.id < b.id ? -1 : 1)), top = [...c.s.things('line').filter((t) => t.id === 'sleep'), ...kinds];
   const all = ledger(c.s, from, until, c.w.zone, (h) => top.find((t) => h.effects.some((e) => e.thing === t.id && e.kind === 'reads'))?.id, top.map((t) => t.id));
   // Sleep first and the rest by size, as a person looks for it. What nobody saw is always last.
   const parts: { label: string; n: number; unseen?: true }[] = [...top.map((t) => ({ label: t.name, n: all[t.id], first: t.id === 'sleep' })).filter((x) => x.n).sort((a, b) => Number(b.first) - Number(a.first) || Math.round(b.n / 60) - Math.round(a.n / 60) || (a.label < b.label ? -1 : 1)).map(({ label, n }) => ({ label, n })), ...(all.unseen ? [{ label: L.notSeen, n: all.unseen, unseen: true as const }] : [])];
@@ -217,9 +217,9 @@ function trackPage(c: Ctx, page: Page): Track {
     return { ...empty, ...(line ? { line } : {}), groups: all.length ? [{ cards: all }] : [], medicines: [...today, ...loose], rows: record, coming: comingBody(c, 90), examples: all.length || kept.length ? [] : suggest(c, EXAMPLES.body) };
   }
   const [mon] = weekOf(c.today), last = weekTime(c, addDays(mon, -7), addDays(mon, -1)), week = last.seen ? last : weekTime(c, mon, c.today), name = last.seen ? 'Last week' : 'This week so far', span = last.seen ? L.lastWeek : L.soFar;
-  const lines = cards(c.s.things('line').filter((t) => t.page === 'time' && mineAlone(t) && (t.target || t.id === 'screen'))).map((k) => { const g = c.s.find(c.s.thing(k.id).parent), note = g?.role === 'goal' ? L.goalIs(g.name) : undefined; return { ...k, ...(k.id === 'screen' ? { name: L.screenTime } : {}), ...(note ? { note } : {}) }; });
+  const lines = cards(c.s.things('line').filter((t) => t.page === 'time' && mineAlone(t) && (t.target || t.id === 'screen'))).map((k) => { const g = c.s.find(c.s.find(k.id)?.parent), note = g?.role === 'goal' ? L.goalIs(g.name) : undefined; return { ...k, ...(k.id === 'screen' ? { name: L.screenTime } : {}), ...(note ? { note } : {}) }; });
   const [a, b] = week.work, pair = a && b ? (a.share - b.share < 0.05 * a.share && a.text === b.text ? L.matched(...pairOf('Deep work', a, b), a.text, to(c.address)) : L.tookMore(a.label, a.text, b.label.toLowerCase(), b.text)) : undefined;
-  const seen: Card[] = week.seen ? [{ id: 'week', name, value: c.f.count(week.hours, 'hour', 'hours'), bars: week.bars, go: { to: 'track', page: 'time' } }, ...(week.work.length ? [{ id: 'workhours', name: L.workHours(span), value: `${week.bars.find((x) => x.label === c.s.thing('worktime').name)?.text ?? ''}`, bars: week.work, go: { to: 'track' as const, page: 'time' as const } }] : [])] : [];
+  const worked = week.bars.find((x) => x.label === c.s.find('worktime')?.name)?.text, seen: Card[] = week.seen ? [{ id: 'week', name, value: c.f.count(week.hours, 'hour', 'hours'), bars: week.bars, go: { to: 'track', page: 'time' } }, ...(week.work.length && worked ? [{ id: 'workhours', name: L.workHours(span), value: worked, bars: week.work, go: { to: 'track' as const, page: 'time' as const } }] : [])] : [];
   return { ...empty, ...(pair && last.seen ? { line: pair } : {}), groups: [...(seen.length ? [{ cards: seen }] : []), ...(lines.length ? [{ cards: lines }] : [])], examples: seen.length || lines.length ? [] : suggest(c, EXAMPLES.time, EXAMPLES.alone.time) };
 }
 /** The one she steers comes first in the sentence. */

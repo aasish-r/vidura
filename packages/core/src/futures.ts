@@ -30,8 +30,7 @@ export interface Future {
 export interface World { s: Store; now: number; zone: string; me: Id; horizon?: number; plus?: Happening[]; zoneOn?: (d: Day) => string }   // zoneOn: where the person is that day; plus: a plan not saved yet, to weigh against
 
 const STEP = 5, up = (t: number) => Math.ceil(t / STEP) * STEP, down = (t: number) => Math.floor(t / STEP) * STEP;
-const nameOf = (s: Store, h: Happening) => h.thing && s.get(h.thing) ? s.thing(h.thing).name : h.text ?? '';
-const thingOf = (s: Store, h: Happening): Thing | undefined => h.thing && s.get(h.thing) ? s.thing(h.thing) : undefined;
+const thingOf = (s: Store, h: Happening): Thing | undefined => s.find(h.thing), nameOf = (s: Store, h: Happening) => thingOf(s, h)?.name ?? h.text ?? '';
 export const giveOf = (s: Store, h: Happening): NonNullable<Thing['give']> => {
   const t = thingOf(s, h);
   return h.give ?? t?.give ?? (h.via === 'read' ? 'fixed' : t?.role === 'rhythm' ? 'skip' : t?.role === 'task' ? 'move' : 'fixed');
@@ -40,7 +39,7 @@ export const giveOf = (s: Store, h: Happening): NonNullable<Thing['give']> => {
 const mine = (s: Store, h: Happening, me: Id) => { const t = thingOf(s, h); return !t?.with || t.holder === undefined || t.holder === me; };
 
 /** Work or Personal: the side a thing sits under. */
-export const sideOf = (s: Store, t?: Thing): Id | undefined => { for (let q = t; q; q = q.parent && s.get(q.parent) ? s.thing(q.parent) : undefined) if (q.role === 'side') return q.id; return undefined; };
+export const sideOf = (s: Store, t?: Thing): Id | undefined => { for (let q = t; q; q = s.find(q.parent)) if (q.role === 'side') return q.id; return undefined; };
 /** Cut the given stretches out of the open ones. */
 export const without = (open: [number, number][], cut: { a: number; b: number }[]): [number, number][] => cut.reduce((o, c) => o.flatMap(([a, b]) => c.b <= a || c.a >= b ? [[a, b] as [number, number]] : [[a, c.a], [c.b, b]].filter(([x, y]) => y > x) as [number, number][]), open);
 /** Where a thing may lie from `now` to the horizon: its own hours if it has any, else nine to nine; never in sleep, never late. */
@@ -91,7 +90,7 @@ export function weigh(w0: World, p: Proposal): Future {
   // 2. Who is in the way. Fixed things are named, never moved. Soft edges shrink. Sleep is touched only because the person asked for this hour.
   const hit = (t: { a: number; b: number }) => put.filter((q) => q.a < t.b && q.b > t.a);
   const displaced: typeof timed = [], stay: Block[] = put.map((q) => ({ id: 'new', name: q.name, from: q.a, to: q.b }));
-  for (const t of holds) if (hit(t).length && !(p.add ?? []).every((x) => x.into && sideOf(s, s.thing(x.into)) === sideOf(s, thingOf(s, t.h)))) { costs.push({ k: 'clash', id: t.h.id, name: nameOf(s, t.h) }); fits = false; }
+  for (const t of holds) if (hit(t).length && !(p.add ?? []).every((x) => x.into && sideOf(s, s.find(x.into)) === sideOf(s, thingOf(s, t.h)))) { costs.push({ k: 'clash', id: t.h.id, name: nameOf(s, t.h) }); fits = false; }
   for (const t of timed) {
     const q = hit(t);
     if (!q.length && trip && ['move', 'skip'].includes(t.give) && timed.some((x) => isSleep(x.h) && x.a < t.b && x.b > t.a)) { displaced.push(t); continue; }   // the new clock put it in the night
@@ -152,7 +151,7 @@ export function weigh(w0: World, p: Proposal): Future {
     costs.push({ k: 'fund', id: fund.id, name: fund.name, n, deposit: h.id, due: h.when.day }); if (fund.with) { ask.add(fund.with); }
   };
   let soon: Happening[] | undefined; const ahead = () => { soon ??= s.between(today, addDays(today, 200)).filter((h) => h.state === 'planned'); return soon; };
-  if (p.deposit) for (const d of p.deposit) { const h = ahead().find((x) => x.id === d.id)!, e = h.effects.find((x) => x.kind === 'moves' && x.n! > 0)!; cut(h, e.n! - d.n, s.thing(e.thing)); }
+  if (p.deposit) for (const d of p.deposit) { const h = ahead().find((x) => x.id === d.id), e = h?.effects.find((x) => x.kind === 'moves' && x.n! > 0), fund = s.find(e?.thing); if (h && e && fund) cut(h, e.n! - d.n, fund); }
   else if (spend > 0) {
     const fund = s.things().filter((t) => t.takesSpare && t.line?.unit === money).sort((a, b) => (a.id < b.id ? -1 : 1))[0]; let left = spend;
     if (fund) for (const h of ahead()) { const e = h.effects.find((x) => x.thing === fund.id && x.kind === 'moves' && x.n! > 0); if (!e || !left) continue; const n = Math.min(left, e.n!); cut(h, n, fund); left -= n; }
@@ -177,7 +176,7 @@ export const merge = (_: Store, base: Happening[], does: Happening[]): Happening
 
 /** The day as it stands: what "Stay in" is. Its cost is the thing not done, unless declining has a cost of its own: money that would not come in. */
 export function stay(p: Proposal, label = 'Stay in', s?: Store): Future {
-  return { label, does: [], costs: (p.add ?? []).map((x) => (x.earn && s ? { k: 'less', id: x.earn.fund, name: s.thing(x.earn.fund).name, n: x.earn.n } : { k: 'without', name: x.name })), lines: [], fits: true, ask: [], tell: [], proven: true };
+  return { label, does: [], costs: (p.add ?? []).map((x) => (x.earn && s?.find(x.earn.fund) ? { k: 'less', id: x.earn.fund, name: s.find(x.earn.fund)!.name, n: x.earn.n } : { k: 'without', name: x.name })), lines: [], fits: true, ask: [], tell: [], proven: true };
 }
 /**
  * Never only a no. If the thing as asked does not fit cleanly, look for the nearest version of it that does:
@@ -198,7 +197,7 @@ export function ways(w: World, p: Proposal, o: { flexible?: boolean; tries?: num
   // (a bonus) counts: next month's salary is already spoken for by living, which nobody has written down.
   const dry = first.costs.some((c) => c.k === 'below');
   if (x?.spend && (dry || first.ask.length)) {
-    const today = wallAt(w.now, w.zone).slice(0, 10), got = (h: Happening) => h.effects.reduce((n, e) => n + (e.kind === 'moves' && e.n! > 0 && w.s.get(e.thing) && w.s.thing(e.thing).line?.kind === 'account' ? e.n! : 0), 0);
+    const today = wallAt(w.now, w.zone).slice(0, 10), got = (h: Happening) => h.effects.reduce((n, e) => n + (e.kind === 'moves' && e.n! > 0 && w.s.find(e.thing)?.line?.kind === 'account' ? e.n! : 0), 0);
     for (const h of w.s.between(today, addDays(today, 200))) {
       if (h.state !== 'planned' || !got(h) || (!dry && (h.slot || got(h) < x.spend))) continue;
       const f = weigh(w, { ...p, label: 'When the money is there', ...(dry ? {} : { deposit: [] }), add: [{ ...x, when: { day: h.when.day } }] });

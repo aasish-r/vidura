@@ -98,7 +98,7 @@ export const L = {
   became: {
     moved: (n: number) => `Changed your day: ${inWords(n)} ${n === 1 ? 'thing' : 'things'}`,
     some: (n: number) => `Became ${inWords(n)} records`,
-    entry: (n: string, into: string) => `Became an entry: ${n}, ${into}`,
+    entry: (n: string, into?: string) => `Became an entry: ${[n, into].filter(Boolean).join(', ')}`,
     planned: 'Became a part of a day',
     thing: (role: string) => `Became ${({ task: 'a task', note: 'a note', known: 'something I know', line: 'a line', goal: 'a goal', rhythm: 'something that repeats', project: 'a project', card: 'a card' } as Record<string, string>)[role] ?? 'a record'}`,
     answered: 'A question, answered',

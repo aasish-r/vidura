@@ -65,8 +65,8 @@ function listOf(c: Ctx, t: Thing): { when: string; value: string }[] {
 
 /** What an entry was, seen from the person: where the money went, or where it came from. */
 function kindOf(c: Ctx, h: Happening): { kind: string; n: number; unit: string; saved?: true } | undefined {
-  const s = spent(h); if (!s) { const back = h.effects.find((e) => e.kind === 'moves' && isMoney(e.unit) && e.n! < 0 && c.s.find(e.thing)?.line?.kind === 'spend'); return back && { kind: c.s.thing(back.thing).name, n: back.n!, unit: back.unit! }; }
-  const refund = h.effects.find((e) => e.kind === 'moves' && e.n! < 0 && c.s.find(e.thing)?.line?.kind === 'spend'); if (refund) return { kind: L.refund(c.s.thing(refund.thing).name), n: refund.n!, unit: refund.unit! };
+  const s = spent(h); if (!s) { const back = h.effects.find((e) => e.kind === 'moves' && isMoney(e.unit) && e.n! < 0 && c.s.find(e.thing)?.line?.kind === 'spend'); return back && { kind: c.s.find(back.thing)!.name, n: back.n!, unit: back.unit! }; }
+  const refund = h.effects.find((e) => e.kind === 'moves' && e.n! < 0 && c.s.find(e.thing)?.line?.kind === 'spend'); if (refund) return { kind: L.refund(c.s.find(refund.thing)!.name), n: refund.n!, unit: refund.unit! };
   const into = c.s.find(s.into), k = into?.line?.kind, from = c.s.find(h.effects.find((e) => e.kind === 'moves' && e.n! < 0)?.thing);
   return { ...s, ...(k === 'fund' ? { saved: true as const } : {}), kind: k === 'fund' ? L.saved : k === 'loan' ? into!.about ? L.lent : L.paidBack : k === 'account' ? from?.line?.kind === 'income' ? from.name : from?.line?.kind === 'loan' ? L.borrowed : L.moneyIn : into?.name ?? '' };
 }

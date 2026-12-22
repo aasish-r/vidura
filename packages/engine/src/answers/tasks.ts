@@ -13,7 +13,7 @@ function pileOn(c: Ctx, side: string, day: Day): number | undefined {
   if (all.some((t) => !t.made || (!isTask(t) && !t.closed))) return undefined;
   return all.filter((t) => t.made!.slice(0, 10) <= day && (!t.closed || t.closed.slice(0, 10) > day)).length;
 }
-const age = (c: Ctx, id: string) => `${c.s.thing(id).made ?? '9'}|${id}`;
+const age = (c: Ctx, id: string) => `${c.s.find(id)?.made ?? '9'}|${id}`;
 /** Soonest first: its day, then its deadline, then the order it was written down. The same on every device. */
 export const inOrder = (c: Ctx, ts: Thing[]): Thing[] => { const key = (t: Thing) => `${t.rule ? '9' : '1'}|${nextDay(c, t)?.when.day ?? '9'}|${t.due?.day ?? '9'}|${t.made ?? '9'}|${t.id}`; return [...ts].sort((a, b) => (key(a) < key(b) ? -1 : 1)); };
 
@@ -28,7 +28,7 @@ export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
       counts: { work: all.work.length, personal: all.personal.length },
       line: !shown.length ? L.sideEmpty : side === 'work' ? L.atWork(mine.length, today, a) : L.pile(mine.length, pileOn(c, side, addDays(c.today, -30)), a),
       groups: [
-        ...[...groups].sort(([x], [y]) => (age(c, x) < age(c, y) ? -1 : 1)).map(([id, ts]) => { const p = c.s.thing(id); return { id, name: p.name, kind: p.role, go: goTo(c, p)!, rows: inOrder(c, ts).map((t) => taskRow(c, t)) }; }),
+        ...[...groups].sort(([x], [y]) => (age(c, x) < age(c, y) ? -1 : 1)).map(([id, ts]) => { const p = c.s.find(id)!; return { id, name: p.name, kind: p.role, go: goTo(c, p)!, rows: inOrder(c, ts).map((t) => taskRow(c, t)) }; }),
         ...(loose ? [{ id: 'on-their-own', name: 'On their own', kind: c.f.count(loose.length, 'task', 'tasks'), rows: inOrder(c, loose).map((t) => taskRow(c, t)) }] : []),
       ],
     };

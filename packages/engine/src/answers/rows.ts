@@ -45,7 +45,7 @@ export const planned = (c: Ctx, n: number): string => n < 120 ? `${n} min` : c.f
 
 /** "Not marked" is never "not taken". Marked, it says when it was due and when it was taken, the same on every page. */
 export function medicineRow(c: Ctx, h: Happening): Row {
-  const name = c.s.thing(c.s.thing(h.thing!).serves!).name, at = c.s.find(h.thing)?.rule?.at, from = h.state === 'done' && at && !h.moves?.length ? at : h.when.start?.slice(11) ?? at, base = { id: h.id, name, ...(from ? { time: { from } } : {}) };
+  const name = c.s.find(c.s.find(h.thing)?.serves)?.name ?? nameOf(c.s, h), at = c.s.find(h.thing)?.rule?.at, from = h.state === 'done' && at && !h.moves?.length ? at : h.when.start?.slice(11) ?? at, base = { id: h.id, name, ...(from ? { time: { from } } : {}) };
   if (h.state === 'done') return { ...base, tone: 'done', tick: 'done', right: h.when.start ? `taken ${c.f.clock(h.when.start)}` : 'taken' };
   if (h.state === 'skipped') return { ...base, tone: 'done', right: 'left out' };
   const due = !h.when.start || h.when.start <= c.now;

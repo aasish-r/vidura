@@ -215,10 +215,10 @@ class Filing {
       this.put({ ...(old ?? this.hap({ text: 'Slept', when: { day } })), effects, when: { day, ...(start ? { start } : {}), minutes: n } }); return;
     }
     // "Took the tablet" ticks the medicine only when one alone can be meant. Otherwise it stays unmarked, which is the safe side.
-    const doses = c.s.between(day, day).filter((h) => h.state === 'planned' && c.s.find(c.s.find(h.thing)?.serves)?.line?.unit === 'dose'), dose = doses.filter((h) => { const l = c.s.thing(c.s.thing(h.thing!).serves!); return 'one' in pick(c.s, x.what, [l]) || (doses.length === 1 && /\b(tablets?|pills?|medicines?|dawai?|goli|dose)\b/i.test(x.what)); });
+    const doses = c.s.between(day, day).filter((h) => h.state === 'planned' && c.s.find(c.s.find(h.thing)?.serves)?.line?.unit === 'dose'), dose = doses.filter((h) => { const l = c.s.find(c.s.find(h.thing)?.serves); return (!!l && 'one' in pick(c.s, x.what, [l])) || (doses.length === 1 && /\b(tablets?|pills?|medicines?|dawai?|goli|dose)\b/i.test(x.what)); });
     if (dose.length === 1) { this.change(ticked(c, dose[0].id, true).map((r) => w.at && !isThing(r) ? { ...r, when: { ...r.when, start: wall(day, w.at) } } : r)); return; }
     // Something planned for that day that was done: it is that one, with its reading, and not a second one beside it.
-    const plan = c.s.between(day, day).filter((h) => h.act === 'do' && h.state === 'planned' && h.thing), near = pick(c.s, x.what, plan.map((h) => ({ ...c.s.thing(h.thing!), id: h.id })));
+    const plan = c.s.between(day, day).filter((h) => h.act === 'do' && h.state === 'planned' && c.s.find(h.thing)), near = pick(c.s, x.what, plan.map((h) => ({ ...c.s.find(h.thing)!, id: h.id })));
     const was = 'one' in near ? plan.find((h) => h.id === near.one.id) : undefined, start = w.at ? { start: wall(day, w.at) } : {};
     if (was) { this.change([{ ...was, state: 'done', effects: [...was.effects, ...effects], when: { ...was.when, ...start, ...(long ? { minutes: long } : {}), ...(!w.at && was.when.start && was.when.start > c.now ? { start: undefined } : {}) } }]); return; }
     this.put(this.hap({ text: upper(x.what) + (x.measure && !effects.length ? `, ${x.measure.text}` : ''), state: 'done', effects, when: { day, ...start, ...(long ? { minutes: long } : {}) } }));

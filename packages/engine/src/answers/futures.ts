@@ -41,7 +41,7 @@ export function futureCard(c: Ctx, f: Future, key: string, o: CardOptions = {}):
   const label = o.label ?? f.label, when = stretch(c, anchor);
   return {
     key, label, fits: f.fits, ...(when ? { when } : {}), day, costs: (o.costs ?? weighty(f.costs)).map((x) => price(c, x)),
-    lines: f.lines.map((l) => ({ id: l.id, name: l.name, before: ends(c, c.s.thing(l.id), l.before.ends), after: ends(c, c.s.thing(l.id), l.after.ends) })),
+    lines: f.lines.flatMap((l) => { const t = c.s.find(l.id); return t?.line ? [{ id: l.id, name: l.name, before: ends(c, t, l.before.ends), after: ends(c, t, l.after.ends) }] : []; }),
     ...(o.next ? { next: o.next } : {}), button: o.button ?? label,
   };
 }

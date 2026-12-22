@@ -37,6 +37,21 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: failure()
         with: { name: traces, path: apps/web/test-results, retention-days: 7, if-no-files-found: ignore }
+  # A life of 50,000 records on a slowed processor: opening, a tick, the first sentence, and what the engine holds. Alone on its machine.
+  speed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npx vite build --mode pictures
+        working-directory: apps/web
+      - run: npx playwright install --with-deps chromium webkit
+        timeout-minutes: 6
+      - run: npm run speed
+        working-directory: apps/web
   # Breaks one rule at a time and expects its test to fail.
   breaks:
     runs-on: ubuntu-latest

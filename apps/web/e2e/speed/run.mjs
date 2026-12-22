@@ -1,0 +1,80 @@
+// node e2e/speed/run.mjs   How the app feels with 50,000 records on a phone that is four times slower than this machine. Needs `vite build --mode pictures`.
+// A browser's own slowing leaves workers alone, and the engine is a worker. So its processes are stopped for three milliseconds of every four, from outside.
+import { execFileSync, spawn } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { chromium, webkit } from '@playwright/test';
+
+const PORT = 4175, AT = `http://localhost:${PORT}`, TIMES = 5, SLOWER = Number(process.env.SLOWER ?? 4), RECORDS = Number(process.env.RECORDS ?? 50_000);
+const LOOK = { viewport: { width: 390, height: 844 }, hasTouch: true, locale: 'en-IN', timezoneId: 'Asia/Kolkata', reducedMotion: 'reduce', serviceWorkers: 'block' };
+/** What is promised, for the slowest of five. */
+const MOST = { opening: 1000, tick: 100, sentence: 250, memory: 250 };
+const wait = (ms) => new Promise((r) => { setTimeout(r, ms); }), told = [], wrong = [];
+const say = (what, all, unit, most) => { const slowest = Math.max(...all); told.push(`${what.padEnd(58)} ${all.map((x) => Math.round(x)).join(', ')} ${unit}; the slowest ${Math.round(slowest)}${most ? `, at most ${most}` : ''}`); console.log(told.at(-1)); if (most && slowest > most) wrong.push(what); };
+
+const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore', detached: true });
+for (let i = 0; ; i++) { if (await fetch(AT).then((r) => r.ok, () => false)) break; if (i > 100) throw new Error('no server'); await wait(100); }
+
+/** Runs a browser's drawing processes for one part in `SLOWER` of the time. */
+async function slowed(browser) {
+  const cdp = await browser.newBrowserCDPSession(); let pids = [], on = true;
+  const look = async () => { const { processInfo } = await cdp.send('SystemInfo.getProcessInfo'); pids = processInfo.filter((p) => p.type === 'renderer').map((p) => p.id); };
+  const all = (signal) => { for (const p of pids) try { process.kill(p, signal); } catch { /* it has ended */ } };
+  await look(); const finding = (async () => { while (on) { await look().catch(() => {}); await wait(20); } })();
+  const turning = (async () => { while (on) { all('SIGCONT'); await wait(2); all('SIGSTOP'); await wait(2 * (SLOWER - 1)); } all('SIGCONT'); })();
+  return { cdp, pids: () => pids, async stop() { on = false; await Promise.all([finding, turning]); all('SIGCONT'); } };
+}
+/** What the engine's worker holds, its database included, with whatever it has not cleared away yet. */
+async function held(cdp) {
+  const { targetInfos } = await cdp.send('Target.getTargets'); let most = 0;
+  for (const t of targetInfos.filter((x) => x.type === 'worker')) {
+    const { sessionId } = await cdp.send('Target.attachToTarget', { targetId: t.targetId, flatten: false });
+    const answer = new Promise((yes) => { const hear = (m) => { if (m.sessionId === sessionId) { cdp.off('Target.receivedMessageFromTarget', hear); yes(JSON.parse(m.message)); } }; cdp.on('Target.receivedMessageFromTarget', hear); });
+    await cdp.send('Target.sendMessageToTarget', { sessionId, message: JSON.stringify({ id: 1, method: 'Runtime.getHeapUsage' }) });
+    const { result } = await answer; most = Math.max(most, ((result?.usedSize ?? 0) + (result?.embedderHeapUsedSize ?? 0) + (result?.backingStorageSize ?? 0)) / 1e6);
+  }
+  return most;
+}
+const peak = (pid) => Number(readFileSync(`/proc/${pid}/status`, 'utf8').match(/VmHWM:\s+(\d+)/)?.[1] ?? 0) / 1000;
+/** Marks the moment the day is on the page and ready to be painted, counted from the opening. */
+const seeDay = () => { const look = () => { if (document.querySelector('.day .row') && !document.querySelector('[aria-busy=true]')) { o.disconnect(); requestAnimationFrame(() => { window.dayAt = performance.now(); }); } }, o = new MutationObserver(look); o.observe(document, { childList: true, subtree: true, attributes: true }); };
+/** Says one sentence and waits until its words can be painted. */
+const first = async (page, words) => { await page.locator('textarea').first().fill(words); return page.evaluate(async (w) => {
+  const box = document.querySelector('textarea'), t = performance.now(), said = () => document.querySelector('.turn .said')?.textContent === w; box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+  if (!said()) await new Promise((yes) => { const o = new MutationObserver(() => { if (said()) { o.disconnect(); yes(); } }); o.observe(document.body, { childList: true, subtree: true, characterData: true }); });
+  await new Promise((r) => requestAnimationFrame(r)); return performance.now() - t;
+}, words); };
+/** Ticks the first task that is not done, and waits until the page shows it done. */
+const tick = (page) => page.evaluate(async () => {
+  const box = [...document.querySelectorAll('.task-row input')].find((x) => !x.checked), row = box.closest('li'), id = row.querySelector('input').getAttribute('aria-label'), t = performance.now(), done = () => { const now = [...document.querySelectorAll('.task-row input')].find((x) => x.getAttribute('aria-label') === id); return !now || !!now.closest('li.ticked'); };
+  box.click(); if (!done()) await new Promise((yes) => { const o = new MutationObserver(() => { if (done()) { o.disconnect(); yes(); } }); o.observe(document.body, { childList: true, subtree: true, attributes: true }); });
+  await new Promise((r) => requestAnimationFrame(r)); return performance.now() - t;
+});
+
+const dir = mkdtempSync(path.join(tmpdir(), 'speed-'));
+try {
+  { // the long life is written once, at full speed
+    const c = await chromium.launchPersistentContext(dir, LOOK), p = await c.newPage(); await p.goto(`${AT}/long.html?records=${RECORDS}`); await p.waitForFunction(() => /^(written|failed)/.test(document.title), undefined, { timeout: 300_000 });
+    const title = await p.title(); console.log(title); if (title.startsWith('failed')) throw new Error(title); await c.close();
+    const d = await chromium.launchPersistentContext(dir, LOOK), q = await d.newPage(); await q.goto(AT); await q.locator('.day .row').first().waitFor({ timeout: 120_000 }); await wait(2000); await d.close();      // the first start of a day tidies the log
+  }
+  const opening = [], sentence = [], ticks = [], memory = [], process_ = [];
+  for (let i = 0; i < TIMES; i++) {
+    const c = await chromium.launchPersistentContext(dir, LOOK), page = c.pages()[0] ?? await c.newPage(); await page.addInitScript(seeDay); const slow = await slowed(c.browser());
+    await page.goto(AT, { waitUntil: 'commit' }); await page.waitForFunction(() => window.dayAt, undefined, { timeout: 120_000 }); opening.push(await page.evaluate(() => window.dayAt)); memory.push(await held(slow.cdp));
+    sentence.push(await first(page, `Lunch ${400 + i}`)); await page.locator('.turn .voice').first().waitFor(); await wait(1500);
+    await page.goto(`${AT}/#/tasks/work`); await page.locator('.task-row input:not(:checked)').first().waitFor({ timeout: 60_000 }); ticks.push(await tick(page)); await wait(500); memory.push(await held(slow.cdp));
+    process_.push(Math.max(...slow.pids().map(peak))); await slow.stop(); await c.close();
+  }
+  say(`Chromium, ${SLOWER} times slower: opening to the first day`, opening, 'ms', MOST.opening);
+  say(`Chromium, ${SLOWER} times slower: a tick`, ticks, 'ms', MOST.tick);
+  say(`Chromium, ${SLOWER} times slower: the first sentence`, sentence, 'ms', MOST.sentence);
+  say('Chromium: the engine, after opening and after a tick', memory, 'MB', MOST.memory);
+  say('Chromium: the most its whole process ever took', process_, 'MB');
+  const w = await webkit.launch(), all = [];
+  for (let i = 0; i < TIMES; i++) { const c = await w.newContext(LOOK), page = await c.newPage(); await page.goto(`${AT}/?demo`); await page.locator('.day .row').first().waitFor(); all.push(await first(page, 'Lunch with the team, 400')); await c.close(); }
+  await w.close(); say('WebKit, at its own speed: the first sentence', all, 'ms', MOST.sentence);
+} finally { process.kill(-server.pid); rmSync(dir, { recursive: true, force: true }); }
+if (process.env.GITHUB_STEP_SUMMARY) execFileSync('tee', ['-a', process.env.GITHUB_STEP_SUMMARY], { input: `\`\`\`\n${told.join('\n')}\n\`\`\`\n` });
+if (wrong.length) { console.log(`\nMore than promised: ${wrong.join('; ')}`); process.exitCode = 1; }

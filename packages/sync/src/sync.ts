@@ -23,11 +23,14 @@ export type What =
 export class Full extends Error {}
 /** One change is too large to send. Files go through sendFile. */
 export class TooBig extends Error {}
+/** This change is not newer than one sent before. The others would take it for one they have, and its words would be lost everywhere. */
+export class NotNewer extends Error {}
 
 interface Meta {
   dev: number;                          // the number I write under
   n: number;                            // boxes made
   skew: number;                         // server time minus mine, in ms
+  newest: string;                       // the stamp of the last change given to add
   cursor: number;                       // the newest row taken in
   epoch: number;                        // the newest key epoch seen in the log. It never goes back
   read: Record<string, number>;         // per device, the number of the last box taken in
@@ -43,7 +46,7 @@ interface Meta {
   fault: What | null;
 }
 const NEW: Meta = {
-  dev: 0, n: 0, skew: 0, cursor: 0, epoch: 0, read: {}, folded: 0, since: 0, forgets: false, forget: null, mark: null, joining: null, differs: false, trimmed: 0, fault: null,
+  dev: 0, n: 0, skew: 0, newest: '', cursor: 0, epoch: 0, read: {}, folded: 0, since: 0, forgets: false, forget: null, mark: null, joining: null, differs: false, trimmed: 0, fault: null,
 };
 
 /** When to fold. */
@@ -69,11 +72,10 @@ export interface Options {
 
 export class Sync {
   #o: Options; #meta: Meta; #ready: Promise<void> | null = null;
-  constructor(o: Options) {
-    this.#o = o;
-    const kept = o.store.slot('sync');
-    this.#meta = kept ? decode(kept) as Meta : { ...structuredClone(NEW), dev: o.account.dev };
-  }
+  constructor(o: Options) { this.#o = o; this.#meta = this.#kept(); }
+  #kept(): Meta { const kept = this.#o.store.slot('sync'); return kept ? { ...NEW, ...decode(kept) as Meta } : { ...structuredClone(NEW), dev: this.#o.account.dev }; }
+  /** A write that sync's part was in has failed, and the records were read from the disk again. So is what sync remembers. */
+  reread(): void { this.#meta = this.#kept(); }
   get #store(): Store { return this.#o.store; }
   get #merge(): Merge { return this.#o.merge; }
   get #account(): Access { return this.#o.account; }
@@ -83,10 +85,17 @@ export class Sync {
   now(): number { return Math.floor(this.#o.now()) + this.#meta.skew; }
 
   /** These changes were made here: they are in the records already, and this is how they are sent. When this returns, records and
-   *  parcels are on the disk. Works offline, and before there is a vault. `forgets`: one is a forget, so the log must be folded soon. */
-  add(changes: Uint8Array[], forgets = false): void {
-    if (changes.some((c) => c.length > CHANGE_MAX)) throw new TooBig('one change is too large');
-    this.#save(forgets ? { forgets: true, forget: { at: this.#o.now(), mine: true, seq: 0 } } : {}, { pend: changes });
+   *  parcels are on the disk. Works offline, and before there is a vault. `at` is the change's stamp: each must be above the one before,
+   *  also after a restart with the clock set back, so a change that changed nothing, which has none, is refused too.
+   *  `forgets`: one is a forget, so the log must be folded soon. */
+  add(changes: { at: string; change: Uint8Array }[], forgets = false): void {
+    let { newest } = this.#meta;
+    for (const { at, change } of changes) {
+      if (change.length > CHANGE_MAX) throw new TooBig('one change is too large');
+      if (at <= newest) throw new NotNewer('a change must be newer than the last');
+      newest = at;
+    }
+    this.#save({ newest, ...(forgets ? { forgets: true, forget: { at: this.#o.now(), mine: true, seq: 0 } } : {}) }, { pend: changes.map((c) => c.change) });
     this.#o.onWork?.();
   }
 

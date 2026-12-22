@@ -48,9 +48,9 @@ export class Device {
   }
   /** The app is closed, and opened again with what the disk has. */
   reopened(): Device { return new Device(this.w, this.seat, this.disk, this.skew); }
-  sent(c: Change): Change { this.sync.add([packChange(c)], !!c.forget); return c; }
+  sent(c: Change): Change { if (c.at) this.sync.add([{ at: c.at, change: packChange(c) }], !!c.forget); return c; }
   /** Write fields of one note, made if need be. */
-  put(id: string, fields: Partial<Thing>): Change { return this.sent(this.core.commit('me', [{ ...(this.core.find(id) ?? { id, role: 'note', name: id, by: 'me', via: 'said' }), ...fields }])); }
+  put(id: string, fields: Partial<Thing>): Change { return this.sent(this.core.commit('me', [{ ...(this.core.find(id) ?? { id, role: 'note', name: `${id}, as ${this.core.device} named it`, by: 'me', via: 'said' }), ...fields }])); }
   forget(id: string): Change { return this.sent(this.core.forget(id, 'me')); }
   undo(at: Stamp): Change { return this.sent(this.core.undo(at, 'me').change); }
   /** The words on a note that nobody has replaced, by the stamp each was written under. */

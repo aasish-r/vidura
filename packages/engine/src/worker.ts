@@ -76,11 +76,14 @@ async function run(start: Start): Promise<void> {
     const saved = () => { if (marked) return; marked = true; void kept.mark(true); };
     let rows: Rows | undefined;
     try { rows = await readFirst(db.sql, life, (s, day) => { page.look(nothingYet(start, s), day); at('look'); }, breath); at('read'); } catch { rows = undefined; /* said below, if the records cannot be read at all */ }
-    try { host = createEngine({ ...life, ...(way ? { joins: way } : {}), sql: db.sql, rows: () => { const r = rows; rows = undefined; return r; }, about, saved, wipe: (line) => new Promise<boolean>((gone) => { wipe = { line, gone }; letGo?.(); }) }); }
+    let shown = () => {}; const day = new Promise<void>((yes) => { shown = yes; });
+    try { host = createEngine({ ...life, shown: day, ...(way ? { joins: way } : {}), sql: db.sql, rows: () => { const r = rows; rows = undefined; return r; }, about, saved, wipe: (line) => new Promise<boolean>((gone) => { wipe = { line, gone }; letGo?.(); }) }); }
     catch (e) { db.close(); page.say(nothingYet(start, { trouble: e instanceof Newer ? 'newer' : 'unreadable' })); throw e; }
     want = false; page.attach(host); at('engine'); others('have');
+    // The first day is on its way to the page. What only a sentence needs is made now, bit by bit. A sentence that comes before the end makes for itself what it needs.
+    setTimeout(() => { shown(); void host?.ready(breath).catch(() => { /* the sentence that needs it fetches it again, and says so if it does not come */ }); }, 500);
     await new Promise<void>((done) => { letGo = done; if (asked || wipe) done(); });
-    letGo = undefined; asked = false; page.detach(); host.stop(); await host.idle(); host = undefined;
+    letGo = undefined; asked = false; page.detach(); host.stop(); shown(); await host.idle(); host = undefined;
     db.close();
     // "Gone" is said when it is gone. Whoever closes the window after reading it leaves nothing behind.
     if (wipe) { const { line, gone } = wipe; wipe = undefined; want = true; const yes = await wiping(kept, line); if (yes) knew = undefined; gone(yes); }

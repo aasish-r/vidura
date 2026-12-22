@@ -1,7 +1,7 @@
 // One sentence, from the moment it is said to the answer that stays with it. The assistant decides what is meant; everything it needs is given here, and every write is made here.
 // Few writes, each whole: the words at once, what goes to a model right before it goes, then the one change they caused, then the answer. A stop between any two loses nothing and does nothing twice.
 import { addDays, currencyOf as unitIn, type Day, doseName, facts, type Future, givesWay, type Happening, type Id, instant, isDose, isDoseId, isTask, isThing, mins, type Proposal, type Rec, type Thing, wall, ways, weighty, type World, goesBy } from '@vidura/core';
-import { again, type Answer, blank, type Hands, type Input, type JobName, meant, type Me, type Medicine, type Named, type Option, type Query, say, sealed, type Sent, settle, tongue, turn, type Voice, type Weighed, type Why, without, written } from '@vidura/assistant';
+import { again, type Answer, asTask, blank, type Hands, type Input, type JobName, meant, type Me, type Medicine, type Named, type Option, type Query, say, sealed, type Sent, settle, tongue, turn, type Voice, type Weighed, type Why, without, written } from '@vidura/assistant';
 import type { Done, FutureCard, Go, Turn } from './api.ts';
 import { futureCard, moment } from './answers/futures.ts';
 import { causes, turnOf } from './answers/said.ts';
@@ -163,12 +163,12 @@ export function turnsOf(o: Told): Turns {
       caught.delete(id); const line = key === 'seal' ? held ? L.isSealed : L.sayAgain : L.numberGone; write(id, { state: 'done', line }); return { ok: true, line };
     }
     if (r.weigh) return pickWay(h, r, key);
-    // Nobody will read it, and it need not stay a dead end: their own words become the task's name.
-    const task = key === 'task' && r.state === 'kept' && isHeld(h) && h.text ? { key, label: '', deeds: [{ do: 'task' as const, what: h.text.trim().replace(/[.!]+$/, ''), when: {} }] } : undefined;
-    const option = task ?? r.question?.options.find((x) => x.key === key); if (!option || (!task && r.state !== 'asking')) return { ok: false };
-    const { hands, kept, why } = handsFor(id, undefined, undefined, () => {}), a = await settle(option as Option, h.text ?? '', hands, r.change), said = replyFor(id, a, kept, why.last);
+    // Nobody will read it, and it need not stay a dead end: it becomes a task, with the day and the hour that can be read here.
+    const task = key === 'task' && r.state === 'kept' && isHeld(h) && !!h.text;
+    const option = r.question?.options.find((x) => x.key === key); if (!task && (!option || r.state !== 'asking')) return { ok: false };
+    const { hands, kept, why } = handsFor(id, undefined, undefined, () => {}), a = task ? await asTask(h.text!, hands) : await settle(option as Option, h.text ?? '', hands, r.change), said = replyFor(id, a, kept, why.last);
     // What the sentence had made before it asked stays part of its answer, with its Undo.
-    const next = said.change || !r.change || a.state === 'asking' ? said : { ...said, change: r.change, ...(r.deeds ? { deeds: r.deeds } : {}), ...((option as Option).stands && r.line ? { line: r.line } : {}) };
+    const next = said.change || !r.change || a.state === 'asking' ? said : { ...said, change: r.change, ...(r.deeds ? { deeds: r.deeds } : {}), ...((option as Option | undefined)?.stands && r.line ? { line: r.line } : {}) };
     write(id, next); back.delete(id); return { ok: true, ...(next.change ? { change: next.change } : {}), ...(next.line ? { line: next.line } : {}) };
   }
   /** What is chosen is what was drawn. If life has moved since, the choice is drawn again and nothing is written. */
@@ -229,7 +229,8 @@ const nameFor = (c: Ctx, id: Id): Named | undefined => { const r = c.s.get(id), 
 
 function meOf(o: Told, id: Id, here: Go | undefined, at: { day: Day; now: string } | undefined): Me {
   const c = o.ctx(at), s = c.s, own = s.get(id), out = notFor(c, own && !isThing(own) ? own.text ?? '' : ''), things = [...s.things()], people = things.filter((t) => t.role === 'person' && t.id !== c.w.me && t.name).map((t) => ({ id: t.id, name: t.name, ...(t.text ? { is: t.text } : {}) })), name = s.find(c.w.me)?.name;
-  const said = s.between(addDays(c.today, -1), c.today).filter((h) => h.act === 'said' && h.id !== id && (h.when.start ?? '') <= c.now), prev = said.at(-1), r = replyOf(prev), recent = !!prev?.when.start && instant(c.now, c.w.zone) - instant(prev.when.start, c.w.zone) <= FRESH;
+  // An hour is kept to the minute, and in the first minute of all several things are said. The one before is the one that was written last.
+  const said = s.between(addDays(c.today, -1), c.today).filter((h) => h.act === 'said' && h.id !== id && (h.when.start ?? '') <= c.now), late = said.at(-1)?.when.start, prev = said.filter((h) => h.when.start === late).reduce<Happening | undefined>((a, b) => (a && (s.wrote(a.id, 'text') ?? '') > (s.wrote(b.id, 'text') ?? '') ? a : b), undefined), r = replyOf(prev), recent = !!prev?.when.start && instant(c.now, c.w.zone) - instant(prev.when.start, c.w.zone) <= FRESH;
   const changed = prev && r?.change && prev.when.day === c.today && !undone(c, r.change) ? causes(c, prev.id) : undefined, touched = changed && [...changed.made.map((x) => x.id), ...changed.changed.flatMap((x) => x.ops.map((q) => q.id))].map((x) => s.get(x)).filter((x): x is Rec => !!x && !(isThing(x) && ['person', 'side', 'line'].includes(x.role) && !(x.role === 'line' && x.target)));
   // A task and its day are two records and one thing to a person: the task is what "it" means.
   const it = touched?.find((x) => isThing(x)) ?? touched?.[0], last = it && nameFor(c, it.id), on = here && 'id' in here ? nameFor(c, here.id) : undefined, hours = things.find((t) => t.role === 'rhythm' && t.give === 'hold' && t.rule?.at && t.state !== 'dropped')?.rule;

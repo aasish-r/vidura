@@ -7,17 +7,19 @@ import { parseAmount } from './amounts.ts';
 import { isRequest } from './door.ts';
 
 const NUMBERS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
-const HOUR = String.raw`((?:(?:half past |quarter (?:past|to) )?(?:\d{1,2}(?::[0-5]\d)?|${NUMBERS.join('|')})(?: thirty)?)(?: ?[ap]\.?m\.?)?|noon)`;
+const HOUR = String.raw`((?:(?:half past |quarter (?:past|to) )?(?:\d{1,2}(?::[0-5]\d)?|${NUMBERS.join('|')})(?: thirty)?)(?: ?[ap]\.?m\.?)?(?: in the (?:morning|afternoon|evening)| at night)?|noon)`;
 const DAYS = '(?:mon|tues|wednes|thurs|fri|satur|sun)day';
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
 const DATE = String.raw`(?:on )?(?:the )?(\d{1,2})(?:st|nd|rd|th)? (?:of )?(${MONTHS.map((x) => `${x}|${x.slice(0, 3)}`).join('|')})`;
 const NTH = String.raw`(?:on )?the (\d{1,2})(?:st|nd|rd|th)`;
 const DAY = String.raw`(?:(?:on |this |next )?${DAYS}|today|tonight|tomorrow|tmrw|tmw)`;
 
+/** "6 in the morning" is 6 am, "9 at night" is 9 pm and "12 at night" is midnight. */
+const halfOf = (t: string): string => { const m = t.match(/^(.+?) (?:in the (morning|afternoon|evening)|at (night))$/); if (!m || /[ap]m$/.test(m[1])) return m?.[1] ?? t; const early = m[2] === 'morning' || (m[3] && /^(?:12|twelve|[1-4]|one|two|three|four)(?::|$)/.test(m[1])); return `${m[1]} ${early ? 'am' : 'pm'}`; };
 /** "at four" is the afternoon, "at eight" the morning, unless it is an evening's thing. The answer names the hour, so a wrong guess is seen at once. */
 type Kind = 'ahead' | 'evening' | 'bed' | 'up';
 export function hour(s: string, kind: Kind = 'ahead'): string | null {
-  const t = s.trim().toLowerCase().replace(/\./g, ''); if (t === 'noon') return '12:00';
+  const t = halfOf(s.trim().toLowerCase().replace(/\./g, '')); if (t === 'noon') return '12:00';
   const m = t.match(/^(half past |quarter past |quarter to )?(\d{1,2}|[a-z]+?)(?::(\d\d)| (thirty))? ?(am|pm)?$/); if (!m || (m[1] && (m[3] || m[4]))) return null;
   const named = /^\d/.test(m[2]) ? +m[2] : NUMBERS.indexOf(m[2]) + 1, back = m[1] === 'quarter to ', n = back ? named === 1 ? 12 : named - 1 : named; if ((!named && !/^0/.test(m[2])) || named > 23 || (m[1] && named > 12)) return null;
   const past = m[4] || m[1] === 'half past ' ? '30' : back ? '45' : m[1] ? '15' : m[3] ?? '00', at = (h: number) => `${String(h).padStart(2, '0')}:${past}`; if (m[5]) return n >= 1 && n <= 12 ? at((n % 12) + (m[5] === 'pm' ? 12 : 0)) : null;
@@ -30,7 +32,7 @@ const short = (d: string) => { if (/^(tmrw|tmw)$/i.test(d.trim())) return 'tomor
 
 /** What stands at the end about when: "on Tuesday at four", "every morning", "at eight". The rest is what it is about. */
 export function ending(words: string, today?: Day): { what: string; day?: string; until?: string; time?: string; repeat?: Act['repeat'] } | null {
-  let what = words, day: string | undefined, said: string | undefined, repeat: Act['repeat'] | undefined, part: string | undefined;
+  let what = words.replace(/,? (?:please|pls)$/i, ''), day: string | undefined, said: string | undefined, repeat: Act['repeat'] | undefined, part: string | undefined;
   for (let m: RegExpMatchArray | null, i = 0; i < 3; i++) {
     m = !said ? what.match(new RegExp(String.raw`^(.+?),? (?:at|by) ${HOUR}$`, 'i')) ?? what.match(/^(.+?),? (\d{1,2}(?::[0-5]\d)? ?[ap]m)$/i) : null;
     if (m) { what = m[1]; said = m[2]; continue; }
@@ -58,10 +60,10 @@ export function ending(words: string, today?: Day): { what: string; day?: string
 /** "On Friday at five, haircut" is "haircut on Friday at five". Only when a day stands first. */
 const LEADS = new RegExp(String.raw`^((?:${DAY}|${DATE}|${NTH})(?:,? at ${HOUR}(?![\w:]))?),? (.+)$`, 'i');
 const ordered = (t: string): string => { const m = t.match(LEADS); return m ? `${m.at(-1)} ${m[1]}` : t; };
-/** An hour that is as often in the morning as in the evening, when the words do not say which. The answer is then asked for, and not guessed. */
+/** An hour that is as often in the morning as in the evening, when the words do not say which. The answer is then asked for, and not guessed. `any`: whatever it is about. */
 const EITHER = /^(?:the |my )?(gym|run|running|jog|walk|swim|swimming|yoga|cycling|workout|practice|train|flight|bus|class|lesson|tuition)\b/i, SAYS = /\b\d{1,2}(?::\d\d)? ?[ap]\.?m\b|\b(morning|afternoon|evening|night|tonight|noon|am|pm)\b/i;
-export function eitherHour(what: string, time: string, said: string): [string, string] | undefined {
-  const h = +time.slice(0, 2) % 12, at = (x: number) => `${String(x).padStart(2, '0')}${time.slice(2)}`; return EITHER.test(what) && h >= 5 && h <= 8 && !SAYS.test(said) && !/\b(0\d|1[3-9]|2[0-3]):\d\d\b/.test(said) ? [at(h), at(h + 12)] : undefined;
+export function eitherHour(what: string, time: string, said: string, any = false): [string, string] | undefined {
+  const h = +time.slice(0, 2) % 12, at = (x: number) => `${String(x).padStart(2, '0')}${time.slice(2)}`; return (any || EITHER.test(what)) && h >= 5 && h <= 8 && !SAYS.test(said) && !/\b(0\d|1[3-9]|2[0-3]):\d\d\b/.test(said) ? [at(h), at(h + 12)] : undefined;
 }
 
 /** Things to do that are Vidura's to remember and not to carry out. "Pay", "book", "text" and "order" ask for more than that, and are not here. */

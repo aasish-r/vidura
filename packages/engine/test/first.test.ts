@@ -27,11 +27,17 @@ test('the answer may be typed: a name, a title, or nothing. A sentence is not ta
 });
 test('every example works on the first day, on this device alone', async () => {
   const want: Record<string, [string, string?, string?][]> = {
-    'Dentist on Tuesday at four, and call the landlord': [['Dentist', 'Tuesday 22 December, 16:00', 'on its day'], ['Call the landlord', undefined, 'no day yet']], 'Remind me to take my tablet at eight': [['Tablet', 'Every day at 08:00', 'from Thu 17']], 'Paid 600 for dinner': [['Dinner', '₹600', 'on Track']],
+    'Dentist on Tuesday at four, and call the landlord': [['Dentist', 'Tuesday 22 December, 16:00', 'on its day'], ['Call the landlord', undefined, 'no day yet']], 'Remind me to take my tablet at eight in the morning': [['Tablet', 'Every day at 08:00', 'from Thu 17']], 'Paid 600 for dinner': [['Dinner', '₹600', 'on Track']],
     'I want to save for a trip by March': [['Trip', 'By Wed 31 Mar', 'on Track']], 'Count my headaches': [['Headaches', 'Counted when you tell me', 'on Track']], 'What can you do?': [],
   };
   assert.deepEqual(EXAMPLES.first, Object.keys(want)); const { e } = person(WED); assert.deepEqual((await e.once('begin', {})).could, EXAMPLES.first);
   for (const [words, rows] of Object.entries(want)) { const { e } = person(WED), t = await e.say(words); assert.ok(t.state === 'done' || t.state === 'asking', `${words}: ${t.line}`); assert.equal(t.unread, undefined); assert.deepEqual(t.became.map((r) => [r.name, r.note, r.right]), rows, words); assert.equal(!!t.first, rows.length > 0, words); }
+});
+test('a tablet at an hour that can be of the morning or of the evening is asked, also where only the device reads', async () => {
+  for (const [now, words] of [['2026-12-22T10:12', 'Remind me to take my thyroid tablet at 6'], ['2026-12-22T04:12', 'Remind me thyroid tablet at six.'], ['2026-12-22T20:00', 'Remind me to take my tablet at eight']] as const) {
+    const { e } = person(now), t = await e.say(words); assert.equal(t.state, 'asking', words); assert.equal(t.question!.options.length, 2, words); assert.equal(e.store.things('rhythm').length, 0, 'nothing rings before the answer');
+    await e.run({ do: 'choose', turn: t.id, key: t.question!.options[0].key }); const [r] = e.store.things('rhythm'); assert.match(r.rule!.at!, /^0[68]:00$/); assert.equal(e.store.find(r.serves!)?.line?.unit, 'dose');
+  }
 });
 test('what the words leave open is asked with both answers to tap, and never guessed', async () => {
   const at = '2026-12-22T08:43', ask = async (words: string, when = at) => { const { e } = person(when), t = await e.say(words); return { e, t, labels: t.question?.options.map((o) => o.label) }; };   // a Tuesday morning
@@ -54,7 +60,7 @@ test('empty, with no way to a model: the first two sentences, and a restart', as
   for (const e of [a, made()]) { const d = await e.once('day', { day: '2026-12-22' }); assert.equal(d.waiting, undefined); assert.equal(d.empty, undefined); assert.equal(d.line, 'The dentist is on Friday. Nothing is fixed today.'); assert.ok(![...d.above, ...d.below].some((r) => /waiting/.test(r.right ?? '')) ); }
 });
 test('the first answer says what will happen now with each thing, from the records, with the address just chosen', async () => {
-  for (const [words, line] of [['Remind me to take my tablet at eight and count my migraines', 'Noted, madam. I will ask about the tablet at 08:00 each morning, and count the migraines as you mention them.'], ['I take a blood pressure tablet every morning at eight, and I get migraines.', 'Noted, madam. I will ask about the blood pressure tablet at 08:00 each morning, and count the migraines as you mention them.'],
+  for (const [words, line] of [['Remind me to take my tablet at eight in the morning and count my migraines', 'Noted, madam. I will ask about the tablet at 08:00 each morning, and count the migraines as you mention them.'], ['I take a blood pressure tablet every morning at eight, and I get migraines.', 'Noted, madam. I will ask about the blood pressure tablet at 08:00 each morning, and count the migraines as you mention them.'],
     ['Paid 600 for dinner', 'Noted, madam. I will count ₹600 under food.'], ['Gym every Monday at 7am', 'Noted, madam. I will put the gym in your day every Monday at 07:00.'], ['Remind me to pay rent by Friday', 'Noted, madam. I will keep paying rent in sight until Friday.'], ['Note: the blue tiles, not the green', 'Noted, madam. I will keep your words in Notes.'], ['Weight 64.1', 'Weight 64.1, today.']] as const) {
     const { e } = person(WED); await e.run({ do: 'address', as: 'madam' }); const t = await e.say(words); assert.equal(t.line, line, words);
     if (t.change && /food/.test(line)) { assert.ok((await e.run({ do: 'undo', change: t.change })).ok); assert.doesNotMatch((await e.once('turn', { id: t.id })).line ?? '', /I will count/); }
@@ -75,7 +81,7 @@ test('a goal without a figure is kept, and the figure that follows belongs to it
   assert.equal(e.store.things('goal').length, 1); const [line] = e.store.things('line').filter((l) => l.parent === e.store.things('goal')[0].id); assert.deepEqual([line.target?.value, line.target?.by], [6_000_000, '2027-03-31']);
 });
 test('a tablet has its own answer, and is never said to be missed before it was asked for', async () => {
-  const { e, to } = person(WED); await e.say('Remind me to take my tablet at eight'); assert.deepEqual((await e.once('day', { day: '2026-12-16' })).above, [], 'this morning was before she asked');
+  const { e, to } = person(WED); await e.say('Remind me to take my tablet at eight in the morning'); assert.deepEqual((await e.once('day', { day: '2026-12-16' })).above, [], 'this morning was before she asked');
   to('2026-12-17T07:00'); assert.match((await e.say('Did I take my tablet?')).line!, /08:00/); to('2026-12-17T08:10'); const d = await e.once('day', { day: '2026-12-17' }); assert.deepEqual(d.below.map((r) => [r.name, r.right]), [['Tablet', 'not marked']]); assert.doesNotMatch(d.line ?? '', /Nothing is waiting/);
   assert.match((await e.say('Did I take it?')).line!, /not marked/i); await e.run({ do: 'tick', id: d.below[0].id, done: true }); assert.match((await e.say('Did I take my tablet?')).line!, /08:/);
   assert.equal(e.store.things('rhythm').length, 1); await e.run({ do: 'clear', day: '2026-12-18' }); assert.equal((await e.once('day', { day: '2026-12-18' })).below.length, 1, 'clearing a day leaves it');

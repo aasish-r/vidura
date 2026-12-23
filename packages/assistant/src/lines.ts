@@ -17,6 +17,7 @@ export const LINES = table({
   // ---- Kept
   kept: { en: 'Kept.', hi: 'Rakh liya.' },
   noted: { en: 'Noted.', hi: 'Likh liya.' },
+  fileBeside: { en: 'I have kept {thing} with it, but I could not read what is in it. I can read bank and card statements.', hi: 'Iske saath {thing} bhi rakh li hai, par usmein kya likha hai, yeh padha nahi ja saka. Bank aur card ke statement padhe ja sakte hain.' },
   hereItIs: { en: 'Here it is.', hi: 'Yeh raha.' },
   noteKept: { en: 'Kept as a note.', hi: 'Note mein rakh liya.' },
   thing: { en: '{thing}, {when}.', hi: '{thing}, {when}.' },
@@ -331,6 +332,8 @@ export const LINES = table({
   cannotTell: { en: 'I cannot tell whether you took it.', hi: 'Li ya nahi, yeh kehna mushkil hai.' },
   cannotTellOf: { en: 'I cannot tell whether you took what is not marked.', hi: 'Jo mark nahi hai, woh li ya nahi, yeh kehna mushkil hai.' },
   notSure: { en: 'I am not sure which one you mean.', hi: 'Pakka nahi ki kaunsi dawai ki baat hai.' },
+  nothingMarked: { en: 'Kept, and nothing is marked. It rings as before.', hi: 'Baat rakh li hai, mark kuch nahi hua. Pehle ki tarah bajegi.' },
+  markedNot: { en: 'Nothing is marked for {thing}.', hi: '{thing} ke liye kuch mark nahi hua.' },
   noSuch: { en: 'I know of no {thing}.', hi: '{thing} mere record mein nahi hai.' },
   markedAre: { en: 'Marked {day}: {list}.', hi: '{day} mark hai: {list}.' },
   noMarks: { en: '{day}: nothing is marked.', hi: '{day}: kuch mark nahi hai.' },

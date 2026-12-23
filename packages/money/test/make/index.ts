@@ -5,3 +5,6 @@ export { accountPdf, appPdf, cardPdf, SHAPES, type Account, type Card, type Tx }
 export { month, SECRETS } from './month.ts';
 export { mail, MAILS, ME, signed } from './mails.ts';
 export { playGmail } from './gmail.ts';
+
+/** Any PDF from words that are put somewhere on a page: a letter, or a lab's report. */
+export { type Page, type Word, writePdf } from './pdf-writer.ts';

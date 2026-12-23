@@ -173,6 +173,13 @@ async function pasted(page: Page): Promise<string> {
   await expect(button(page, 'Copied')).toBeVisible(); await page.evaluate(() => { const t = document.createElement('textarea'); t.id = 'pasted'; document.body.append(t); t.focus(); }); await page.keyboard.press('ControlOrMeta+v');
   const box = page.locator('#pasted'); await expect(box).not.toHaveValue(''); const words = await box.inputValue(); await box.evaluate((t) => { t.remove(); }); return words;
 }
+for (const first of ['before', 'after'] as const) test(`a no on the first device is said on the new one at once, ${first} its own yes, and it can start again`, async ({ context }) => {
+  const page = await withFinger(context); await begun(page); await lockIt(page); await goes(page, '#/devices'); await copied(page);
+  const other = await context.newPage(); await other.goto(at(TWO, '#/link')); await expect(other.locator('svg.code')).toBeVisible(SLOW); await other.evaluate(() => { navigator.clipboard.writeText = async (t) => { (globalThis as unknown as { code: string }).code = t; }; }); await button(other, 'Copy the link').click();
+  const { hash } = new URL(await other.evaluate(() => (globalThis as unknown as { code: string }).code)), digits = page.locator('[data-digits]'), lock = button(page, 'Use this computer’s lock'); await page.goto(at(ONE, `link${hash}`)); await expect(digits.or(lock)).toBeVisible(SLOW); if (await lock.isVisible()) await lock.click(); await expect(digits).toBeVisible(SLOW); await expect(other.locator('[data-digits]')).toBeVisible(SLOW);
+  if (first === 'after') await button(other, 'It is the same').click(); await button(page, 'It is not').click(); await expect(says(page, 'Nothing was opened.')).toBeVisible();
+  await expect(says(other, 'Your other device said no. Nothing was opened.')).toBeVisible({ timeout: 10_000 }); await expect(other.locator('[data-digits]')).toHaveCount(0); await button(other, 'Start again').click(); await expect(other.locator('svg.code')).toBeVisible(SLOW);
+});
 test('a second device with six digits: the same on both, and in only after both said yes', async ({ context }) => {
   await context.grantPermissions(['clipboard-write']); const page = await context.newPage(); await begun(page); const key = await paperKey(page); await goes(page, '#/devices'); await button(page, 'Let another device in').click(); await expect(says(page, 'This needs your lock.')).toBeVisible(SLOW); await expect(page.locator('svg.code')).toHaveCount(0); await typeKey(page, key); await expect(page.locator('svg.code')).toBeVisible(SLOW);
   await button(page, 'Copy the link').click(); const link = await pasted(page); expect(link).toMatch(new RegExp(`^http://localhost:${ONE}/link#[\\w-]{43}$`));

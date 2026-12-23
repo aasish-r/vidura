@@ -68,7 +68,7 @@ First empty the iPhone: your initial, “Your devices”, the row with “This o
 | Pixel: the camera, and tap what it shows | It opens **in the browser where your records are**, with “This needs your lock.” |
 | Pixel: “Use my fingerprint” | “Is your new device here, showing this number?” and six digits |
 | Compare. Then “It is the same” on **both** | iPhone: “You are in. Your records are here.” Pixel: “It is in.” |
-| Once more from the start, and this time “It is not” on the Pixel | “Nothing was opened.” on the Pixel. Tap “It is the same” on the iPhone all the same: it must **not** get in. Known: it is not told of the no, and goes on waiting until its ten minutes are over |
+| Once more from the start, and this time “It is not” on the Pixel | “Nothing was opened.” on the Pixel, and within a few seconds on the iPhone: “Your other device said no. Nothing was opened.” The iPhone must **not** get in |
 
 For the second round close Vidura on the iPhone again, and at the end let it in. If time is left, go the other way round: the code on the Pixel, the camera of the iPhone.
 

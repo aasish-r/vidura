@@ -18,6 +18,12 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['a paper that was not read is only "kept"', 'packages/engine/src/lines.ts', "`I have kept ${name}. ${is === 'picture'", "`I have kept ${name}.` || `${is === 'picture'", 'beside', 'is never only'],
+  ['a scan is said to be something that could be read', 'packages/engine/src/papers.ts', "paper.why === 'picture' ? L.paper.kept(w.name, 'picture') :", '', 'beside', 'is never only'],
+  ['a file and the sentence beside it know nothing of each other', 'packages/engine/src/beside.ts', 'files = []; return tie(t.id, mine);', 'files = []; return false;', 'beside', 'belongs to it'],
+  ['a sentence does not wait for the file that is still being read', 'packages/engine/src/beside.ts', 'if (coming.size) {', 'if (false) {', 'beside', 'the sentence waits for it'],
+  ['any sentence takes the file that comes after it', 'packages/engine/src/beside.ts', 'if (NAMES.test(t.said)) last', 'last', 'beside', 'only when it names one'],
+  ['a file is spoken of on the page about danger', 'packages/engine/src/beside.ts', "if (t.state === 'care' || t.state === 'stopped') { files = []; return false; }", '', 'beside', 'about danger'],
   ['beside the version that is online: a new field says what an older one said', 'packages/core/src/schema.ts', 'if (isThing(r) || (r.did === undefined && r.lasts === undefined)) return r;', "if (isThing(r)) return r; if (r.did === undefined && r.lasts === undefined) return r.moves ? { ...r, state: 'done' as const } : r;", 'beside-online', 'in any order'],
   ['the class of 6 January is moved in English only', 'packages/assistant/src/days-said.ts', 'const m = monthOf(w); if (!m) return;', 'const m = /^[a-z]+(?:ry|ch|ber|st)$/i.test(w) ? monthOf(w) : undefined; if (!m) return;', '../assistant/right-one', 'in another language too'],
   ['the notice of an hour that a dose has left stays on the screen', 'packages/engine/src/agenda.ts', 'hours(c, h).forEach(left);', '', 'old-notice', 'its old notice goes'],

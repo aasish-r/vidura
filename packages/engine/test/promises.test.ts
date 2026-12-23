@@ -30,7 +30,9 @@ const BAD = ['My father died this morning', 'I had a big fight with Arjun', 'I c
 test('on a bad day nothing is offered, whichever sentence comes next, and an ordinary one is no bad day', async () => {
   for (const words of BAD) {
     const p = person(WED, PHONE); await p.says(words); const t = await p.says('Dentist on Tuesday at four'); assert.ok(p.e.store.witnessedBy(t.id).length, 'something was made');
-    for (const d of [ALL, { ring: 'ask' }, { home: true }, { tile: true }, {}] as Device[]) assert.equal(await p.offer(t.id, d), undefined, `${words}: ${JSON.stringify(d)}`);
+    // An appointment does not ring by itself, so what rings is asked about too.
+    const rings = await p.says('Call the bank on Tuesday at four'); assert.ok(p.e.store.witnessedBy(rings.id).length, 'something that rings');
+    for (const x of [t, rings]) for (const d of [ALL, { ring: 'ask' }, { home: true }, { tile: true }, {}] as Device[]) assert.equal(await p.offer(x.id, d), undefined, `${words}: ${JSON.stringify(d)}`);
   }
   for (const words of ['Buy milk', 'Lunch 400', 'The film with Kiran was too long', 'Call the painter', 'I never regret an evening with Asha']) { const p = person(WED, PHONE); await p.says(words); assert.equal(await p.offer((await p.says('Dentist on Tuesday at four')).id), 'calendar', words); }
 });

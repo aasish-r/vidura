@@ -91,9 +91,9 @@ test('a tablet has its own answer, and is never said to be missed before it was 
 test('one offer under an answer, for something this device can do, and one a day', async () => {
   const p = person(WED, phone), t = await p.e.say('Call the bank on Tuesday at four'), of = async (id: string, device = {}) => (await p.e.once('offer', { turn: id, device })).offer?.key;
   assert.equal((await p.e.once('offer', { turn: t.id, device: { ring: 'ask' } })).offer?.line, "To ring you at 16:00, I need your phone's leave."); assert.equal(await of(t.id), undefined, 'nothing to ask for'); const dentist = await p.e.say('Dentist on Tuesday at four'); assert.equal(await of(dentist.id, { ring: 'ask' }), 'calendar', 'an appointment does not ring by itself, so no ring is offered for it'); assert.equal(await of((await p.e.say('Buy milk')).id, { ring: 'ask' }), undefined, 'nothing there has an hour');
-  await p.e.run({ do: 'offered', key: 'ring', how: 'seen' }); assert.equal(await of(t.id, { ring: 'ask' }), 'ring', 'it stays for the day'); assert.equal(await of(t.id), undefined, 'and no second one comes beside it');
+  await p.e.run({ do: 'offered', key: 'ring', how: 'seen' }); assert.equal(await of(t.id, { ring: 'ask' }), 'ring', 'it stays for the day'); assert.equal(await of(dentist.id), undefined, 'and no second one comes beside it, though it could have one');
   p.to('2026-12-17T10:00'); const two = await p.e.say('Call Kiran on Friday at five'); assert.equal(await of(two.id, { ring: 'ask' }), 'ring'); await p.e.run({ do: 'offered', key: 'ring', how: 'seen' });
-  p.to('2026-12-18T10:00'); const three = await p.e.say('Meeting on Monday at five'); assert.equal(await of(three.id, { ring: 'ask' }), 'calendar', 'left alone on two days, it does not come back');
+  p.to('2026-12-18T10:00'); const again = await p.e.say('Call Asha on Monday at five'); assert.notEqual(await of(again.id, { ring: 'ask' }), 'ring', 'left alone on two days, it does not come back'); const three = await p.e.say('Meeting on Monday at five'); assert.equal(await of(three.id, { ring: 'ask' }), 'calendar');
   await p.e.run({ do: 'offered', key: 'calendar', how: 'no' }); assert.equal(await of(three.id), undefined, 'a no is a no at once');
 });
 test('the tile is offered on one day only, after everything that matters more, and never again after an answer', async () => {

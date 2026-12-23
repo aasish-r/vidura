@@ -2,7 +2,9 @@
 import './page.mjs';
 const here = new URL(location.href), n = Number(here.searchParams.get('n') ?? 0), tell = (body) => fetch('/result', { method: 'POST', body: JSON.stringify({ on: here.searchParams.get('on'), n, ...body }) });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), next = (m = n + 1) => { here.searchParams.set('n', m); return here.href; };
-const ready = async () => { for (let i = 0; i < 300; i++) { if (window.now?.ready) return; await wait(100); } throw new Error(`never became ready: ${JSON.stringify([window.now, window.faults])}`); };
+const locks = async () => { const q = await Promise.race([navigator.locks.query(), wait(1500)]); return q ? { held: q.held.map((l) => l.name), waiting: q.pending.map((l) => l.name) } : 'no answer'; };
+/** From the fifth second on it says what is so. Two minutes: a Mac of GitHub's with a phone starting beside it once needed 56 seconds only to fetch our hundred files, and thirty called that "never" (23 December). How fast the app opens is measured elsewhere (apps/web/e2e/speed). */
+const ready = async () => { const from = performance.now(); for (let said = 1; ;) { const ms = performance.now() - from; if (window.now?.ready) { if (said > 1) await tell({ slow: 'ready', ms }); return; } if (ms > 120_000) break; if (ms > said * 5000) { said++; void tell({ slow: { now: window.now, faults: window.faults, locks: await locks() }, ms }); } await wait(100); } throw new Error(`never became ready: ${JSON.stringify([window.now, window.faults])}`); };
 const pool = async (who, cmd, m) => { const r = await window.pool({ who: `${m.name}-${who}`, cmd, ...m }); if (r.err) throw new Error(r.err); return r.ok; }, fails = (p) => p.then(() => false, () => true);
 // 0: a first start. 1 to 5: left by a link. 6 to 10: reloads. 11: Back, from 12. 13: what a failed start does to the store.
 const LAST = 13;

@@ -2,7 +2,10 @@
 import { execFileSync } from 'node:child_process';
 import { serve } from './serve.mjs';
 
-const seen = {}, ended = {}, server = await serve(8811, (r) => { seen[r.on] = [...seen[r.on] ?? [], r]; if (r.last) ended[r.on]?.(); }); let failed = 0;
+let files = 0, last = '';
+/** A slow opening is no fault, but it shall never be a riddle: which locks there are, how many files were asked for so far, and which was the last. */
+const slow = (r) => process.stdout.write(`      ${r.on} step ${r.n}, ${(r.ms / 1000).toFixed(1)} s: ${JSON.stringify(r.slow)} · ${files} files asked for, the last ${last}\n`);
+const seen = {}, ended = {}, server = await serve(8811, (r) => { if (r.slow) { seen[r.on] ??= []; slow(r); return; } seen[r.on] = [...seen[r.on] ?? [], r]; if (r.last) ended[r.on]?.(); }, (q) => { if (q.url !== '/result') { files++; last = q.url; } return false; }); let failed = 0;
 const say = (ok, name, note = '') => { if (!ok) failed++; process.stdout.write(`${ok ? 'ok   ' : 'FAIL '} ${name}${note ? ` · ${note}` : ''}\n`); };
 for (const on of process.argv.slice(2)) {
   const url = `http://localhost:8811/packages/engine/e2e/self.html?on=${on}`, done = Promise.race([new Promise((r) => { ended[on] = () => r(true); }), new Promise((r) => setTimeout(r, 300_000, false))]);

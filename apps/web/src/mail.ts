@@ -43,10 +43,12 @@ export function after(): void {
 }
 
 const plain: RequestInit = { credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer' };
-/** Back from Google. `engine`: the records, once they are open. */
+let back: ReturnType<typeof answer>;
+/** Google said no, or nobody had asked. Then this page has nothing to do: true, and it is on its way to being loaded afresh, before anything of the app has begun. */
+export function turnedAway(): boolean { back = answer(); if (!back || back.leave) return false; afresh({ line: back.line!, ...(back.how === 'stop' ? { revoke: true } : {}) }); return true; }
+/** Back from Google with the leave. `engine`: the records, once they are open. */
 export async function fromGoogle(engine: Promise<Engine>): Promise<void> {
-  const a = answer(); if (!a) return; go({ to: 'reads' }, { replace: true });
-  let { leave } = a; delete a.leave; if (!leave) { afresh({ line: a.line!, ...(a.how === 'stop' ? { revoke: true } : {}) }); return; }
+  const a = back; back = undefined; if (!a?.leave) return; go({ to: 'reads' }, { replace: true }); let leave: string | undefined = a.leave; delete a.leave;
   // Whatever becomes of it, this page does not keep its wider right.
   const late = setTimeout(() => { leave = undefined; afresh({ line: COPY.mail.late }); }, 900_000);
   try {

@@ -223,6 +223,7 @@ export const L = {
   everyEntry: 'Every entry', payment: 'Payment', saved: 'Saved', owed: 'Owed', lent: 'Lent', borrowed: 'Borrowed', paidBack: 'Paid back', moneyIn: 'Money in', refund: (kind: string) => `${kind}, back`,
   notSure: 'Vidura is not sure',
   readHere: 'From your statements and what you said, read on this device. There is no form to fill in.',
+  readHereMail: 'From your bank’s mails, your statements and what you said, read on your devices. There is no form to fill in.', countedMail: 'Only what you say, and what your bank’s mails or a statement show, is counted here.',
   theseEntries: (total: string, n: number) => `${total} is ${n === 1 ? 'this one entry' : `these ${n} entries`}.`,
   noEntries: 'Nothing is noted for this month.', whatWasIt: 'What was it for?', nothingServes: 'Nothing is noted for it yet.',
   noStatement: (name: string, days: string) => `No statement of ${name} covers ${days}, so a payment may be missing.`, otherMoney: (all: string[]) => `${all.join(' and ')} in other money, not in the total.`,
@@ -318,7 +319,7 @@ export const L = {
   sealUse: { born: 'Part of some statement passwords', name: 'Part of some banks’ passwords', pan: 'Opens your tax papers', card: 'Opens that card’s statement', customer: 'Opens one bank’s statement', mobile: 'Part of some banks’ passwords', account: 'Opens that account’s statement', code: 'Opens the statements it was sent with', lock: 'A door, a locker or a bike' } as Record<string, string>,
   reads: { calendar: { name: 'Calendar', note: 'Meetings and appointments' }, health: { name: 'Health hub', note: 'Sleep, steps, weight, cycle' }, mail: { name: 'Mail', note: 'Bills and receipts only' }, screen: { name: 'Screen time', note: 'Measured on this phone' }, files: { name: 'Statements', note: 'Files you hand over' } },
   onlyOnPhone: 'Only the phone app can read this', byPhone: (when?: string) => when ? `Read by your phone. The newest came ${when}` : 'Read by your phone', on: 'On', notYet: 'Not yet', readsFoot: 'Without any of these, Vidura works from what you say.',
-  readsLine: (kind: 'phone' | 'web', n: number, a: string) => kind === 'phone' ? `${upper(inWords(n))} things${a}. Each is read on this phone, and none is required.` : `Here, only what you hand over${a}. The phone app can read ${inWords(n - 1)} things more, and none is required.`,
+  readsLine: (kind: 'phone' | 'web', n: number, a: string, mail = false) => kind === 'phone' ? `${upper(inWords(n))} things${a}. Each is read on this phone, and none is required.` : `Here, ${mail ? `what you hand over${a}, and your bank mail if you say yes` : `only what you hand over${a}`}. The phone app can read ${inWords(n - 1)} things more, and none is required.`,
   whatLeavesTitle: (kind: 'phone' | 'web') => `What leaves this ${kind === 'phone' ? 'phone' : 'device'}`,
   /** One answer a week, and a line to the makers. The words are O2's, in docs/measuring/asking.md. */
   counts: {

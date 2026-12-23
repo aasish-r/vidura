@@ -14,7 +14,7 @@ import { useInvite } from './screens/keys/link.tsx';
 import { connect, engine } from './engine.ts';
 import { startKeys } from './keys.ts';
 import { keepFiles } from './offline.ts';
-import { after, fromGoogle } from './mail.ts';
+import { after, fromGoogle, turnedAway } from './mail.ts';
 import { joinPhone } from './phone.ts';
 import { noteMistakes } from './mistakes.ts';
 import { CannotShow, Safe } from './parts/cannot-show.tsx';
@@ -27,6 +27,7 @@ import { offer } from './say/say-bar.tsx';
 import { start } from './start.ts';
 import { followTextSize } from './text-size.ts';
 
+if (turnedAway()) await new Promise(() => {});
 // The engine starts in a thread of its own while the page is drawn, and the first draw never waits for a database.
 const opening = start();
 startRouter();

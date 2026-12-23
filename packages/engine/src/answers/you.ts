@@ -147,7 +147,7 @@ export const youViews: Impl<YouViews> = {
     const n = handed(c).length, kind = c.place.kind, phone = kind === 'phone', can = readable(c), at = c.address ? `, ${c.address}` : '';
     const row = (k: (typeof READS)[number]) => { const on = reads(c, k), has = came(c, k), able = k === 'mail' ? !!c.mail : phone; return { source: k, name: L.reads[k].name, note: k === 'mail' ? mailNote(c, on) : able ? L.reads[k].note : has ? L.byPhone(lastNew(c, k)) : L.onlyOnPhone, on, came: has, can: able, ...(on && (able || !has) ? { right: has ? L.on : L.notYet } : {}) }; };
     return {
-      line: L.readsLine(kind, can.length + 1, at), foot: L.readsFoot, leaves: { id: 'leaves', name: L.whatLeaves(kind), go: { to: 'leaves' } },
+      line: L.readsLine(kind, can.length + (kind === 'web' && c.mail ? 0 : 1), at, !!c.mail), foot: L.readsFoot, leaves: { id: 'leaves', name: L.whatLeaves(kind), go: { to: 'leaves' } },
       rows: [...can.map(row), { source: 'files' as const, name: L.reads.files.name, note: L.reads.files.note, on: n > 0, came: n > 0, can: true, ...(n ? { right: c.f.count(n, 'file', 'files') } : {}) }],
     };
   },

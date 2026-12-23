@@ -291,9 +291,12 @@ async function moveAlone(text: string, h: Hands): Promise<Answer | undefined> {
   const q = askTime({ deed, need: 'time' }, h, v, hours[0]); return { ...nothing(keep), state: 'asking', question: { text: q.text, options: q.options, ...(q.pending ? { pending: q.pending } : {}) } };
 }
 /** "Stop the BP tablet at 9 pm", "skip my tablet tonight": one medicine on record and not a word more. To end it is asked first, as from every reader; to leave one out is done, with Undo. Which of several hours is chosen where everything is filed (other-hour.ts). */
+/** It was left out, and not: leave it out. */
+const WAS_LEFT = /(?<!\p{L})(?:skipped|missed|forgot\w*|left out|did ?n['’]?t|did not|have ?n['’]?t|have not|was|bhool\w*|bhul\w*|chh?oot\w*|chhod di\w*|nahi+n? (?:li|liya|khayi|khaya|le)|marchi\w*|marichi\w*|maranth\w*|marandh\w*|olvid\w*|esquec\w*|oubli\w*|vergessen|dimenticat\w*|salt[eé]|भूल\p{L}*|नहीं ली)(?!\p{L})/iu;
 const STOPS = /^(?:please |pls )?(?:stop|cancel|end|quit|remove|no more)(?: (?:taking|reminding me (?:of|about|to take)|(?:the )?reminders? (?:for|of)))?(?!\p{L})|(?<!\p{L})(?:band|bandh) kar(?:o| do| dena)$/iu, SKIPS = /^(?:please |pls |i will |i'll |i am going to )?(?:skip|leave out)(?!\p{L})|(?<!\p{L})(?:chh?od do|chh?odo|skip kar(?:o| do))$/iu;
 async function stopAlone(text: string, h: Hands): Promise<Answer | undefined> {
-  const me = h.me, meds = me.medicines ?? [], words = text.trim().replace(/[.!]+$/, ''), skip = SKIPS.test(words); if (!skip && !STOPS.test(words)) return undefined;
+  const me = h.me, meds = me.medicines ?? [], words = text.trim().replace(/[.!]+$/, ''), skip = SKIPS.test(words), at = voiceFor(me.address, text), other = meds.length ? (await gate()).offAlone(words, h, at) : undefined; if (other) return { ...nothing(blank(text)), state: 'asking', question: other };   // at another time than now: said back first
+  if (!skip && !STOPS.test(words)) return undefined;
   const { takenApart } = await gate(), rest = words.replace(skip ? SKIPS : STOPS, ' ').replace(/\s+/g, ' ').trim(), day = /(?<!\p{L})(?:today|tonight|aaj)(?!\p{L})/iu.test(rest), g = takenApart(rest.replace(/(?<!\p{L})(?:today|tonight|aaj)(?:'s)?(?!\p{L})/giu, ' ').replace(/\s+/g, ' ').trim(), me.today, meds, namesOf(me));
   if (g.refused !== 'none' || g.over || g.days || g.last || g.step || g.once) return undefined;
   const named = namedIn(rest, meds), of = named.length ? named : nobodyNamed(rest) ? meds.filter((m) => m.at) : [], [m] = of; if (!m?.at || new Set(of.map((x) => fold(x.name))).size !== 1) return undefined;
@@ -524,7 +527,7 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
     if (near && d.do === 'correct' && when.part && !when.at) { const q = askTime({ deed: { ...d, id: near.id, dose: near.name, when }, need: 'time' }, h, v); wonder(q.text, q.options, q.pending); continue; }
     if (found === 'words') { p.deeds.push({ do: 'words', what: said.slice(0, 200), when: {} }); continue; }
     // "It went down yesterday": the day of a mark is in their words as well, whatever a reader wrote. A day that is said and not understood marks nothing, and the sentence stands in the answer to "Did I take it?".
-    if (found && (d.do === 'log' || d.do === 'done')) { const on = (await doseRules())?.markedOn(usual(said, meds), h.me.today, h.me.now); if (on === 'unclear') { p.deeds.push({ do: 'words', what: said.slice(0, 200), when: {} }); continue; } if (on && on !== (when.day ?? h.me.today)) { when.day = on; if (on !== h.me.today) delete when.at; } }
+    if (found && (d.do === 'log' || d.do === 'done') && (!leftOut(said) || WAS_LEFT.test(said))) { const on = (await doseRules())?.markedOn(usual(said, meds), h.me.today, h.me.now); if (on === 'unclear') { p.deeds.push({ do: 'words', what: said.slice(0, 200), when: {} }); continue; } if (on && on !== (when.day ?? h.me.today)) { when.day = on; if (on !== h.me.today) delete when.at; } }
     // An hour that nobody said is not written to a dose, and an English word beside it that names a medicine nobody spoke of goes too.
     // The hour is the person's own, also when a reader took the ten of "10 units" for it. Where one was said surely, it is that one.
     if ((found || (near && d.do === 'correct') || ((d.do === 'log' || d.do === 'done') && saysMedicine(said))) && when.at && !hourSaid(when.at, said) && !soonSaid(when.at, said, h.me.now.slice(11, 16))) { const sure = hoursSaid(said); if (sure.length === 1 && sure[0].length === 1) when.at = sure[0][0] as typeof when.at; else delete when.at; } if (!found && d.gloss && (meant(d.gloss, meds, `${d.gloss} ${said}`).length || saysMedicine(d.gloss)) && !saysMedicine(said) && !namedIn(said, meds).length) delete d.gloss;
@@ -545,6 +548,8 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
         if (!Object.keys(when).length) { wonder(say('whichDay', { thing: m.name }, v), [], { deed: { ...d, ...named }, need: 'day' }); continue; }
         p.deeds.push({ ...d, ...named }); continue;
       }
+      // Not simply now: said back with its first and its last day, and nothing ends before the yes.
+      const ahead = d.do === 'drop' || (d.do === 'log' && leftOut(said, m) && !WAS_LEFT.test(said)) ? (await gate()).offAsks(said, m, d.do === 'drop' ? when : {}, h, v) : 'now'; if (ahead !== 'now') { behind(ahead); continue; }
       if (d.do === 'drop') { p.deeds.push({ ...d, ...named, when: ended(said, m) && !when.day ? when : { ...when, day: day ?? h.me.today } }); continue; }
       const left = leftOut(said, m); if (!left && d.do === 'done' && ended(said, m)) { p.line = say('couldNotFile', {}, plainVoice(v)); continue; }   // "finished with it" may be the tablet or the whole course, and a wrong tick would silence a ring
       if (left || d.do === 'done' || tookIt(said, m) || unnamed(d.what) || it || aboutIt(said)) {

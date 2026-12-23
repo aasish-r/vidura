@@ -22,7 +22,7 @@ function meantBy<T extends { at: string }>(all: T[], said: string, not?: string)
 }
 /** Which dose or which hour is stopped, left out, moved or put right (#73). The hour or the part of the day that was said chooses it. Where that is not clear it is asked, and nothing is taken for it that is only near. */
 function chosen(deeds: Deed[], said: string, h: Hands, v: Voice): { deeds: Deed[] } | { question: Asks; rest: Deed[] } {
-  const d = deeds.find((x) => x.dose && !x.turn && !x.replaces && ((x.do === 'log' && x.left) || x.do === 'drop' || (x.do === 'move' && x.when.at) || (x.do === 'correct' && x.when.at))); if (!d) return { deeds };
+  const d = deeds.find((x) => x.dose && !x.turn && !x.replaces && !x.pause && ((x.do === 'log' && x.left) || x.do === 'drop' || (x.do === 'move' && x.when.at) || (x.do === 'correct' && x.when.at))); if (!d) return { deeds };
   const names = new Set([fold(d.dose!)]), quiet = { ...v, address: '' }, today = !!d.when.day, clock = (at: string) => h.f.clock((at.length > 5 ? at : `${h.me.today}T${at}`) as Dose['at']), put = (x: Deed): Deed[] => deeds.map((y) => (y === d ? x : y)), label = (at: string) => `${d.dose}, ${clock(at)}`;
   const ask = (list: { at: string }[], as: (x: never) => Deed, all?: Deed): { question: Asks; rest: Deed[] } => ({ rest: deeds.filter((x) => x !== d), question: { text: say('whichOne', {}, quiet), options: [...list.slice(0, 4).map((x, i) => ({ key: `d${i + 1}`, label: label(x.at), deeds: [as(x as never)] })), ...(all ? [{ key: 'all', label: say('allOfThem', {}, v), deeds: [all] }] : []), { key: 'leave', label: say('leaveIt', {}, v) }] } });
   if (today) {

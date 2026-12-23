@@ -241,6 +241,12 @@ class Filing {
     if (x.dose) {   // one day's dose, or the whole medicine when they said that it has ended
       const own = x.turn ? happening(c, x.turn.id) : undefined; if (own) { if (own.state === 'planned') this.change([{ ...own, state: 'skipped' }]); return; }
       if (x.replaces) { this.change(this.hours(x.dose).filter((r) => r.id === x.replaces).map((r) => ({ ...r, state: 'dropped', closed: c.now }))); return; }
+      // From a day on, or some days of it, as they were said back. A last day that stands already is never put later: cancelling adds nothing.
+      if (x.pause) {
+        const { first, last, at } = x.pause, of = this.hours(x.dose).filter((r) => !at || r.rule!.at === at), ids = new Set(of.map((r) => r.id));
+        if (last) this.change(c.s.between(first, last).filter((o) => o.act === 'do' && o.state === 'planned' && !!o.slot && ids.has(o.thing!)).map((o) => ({ ...o, state: 'skipped' as const })));
+        else this.change(of.flatMap((r): Thing[] => { const until = addDays(first, -1), had = r.rule!.until; return had && had <= until ? [] : first <= c.today || (r.rule!.from && r.rule!.from > until) ? [{ ...r, state: 'dropped' as const, closed: c.now }] : [{ ...r, rule: { ...r.rule!, until } }]; })); return;
+      }
       if (x.when.day) { const o = this.nearest(this.waiting(x.dose, x.when.day), x.when.at); if (o) this.change([{ ...o, state: 'skipped' }]); } else this.change(this.hours(x.dose).map((r) => ({ ...r, state: 'dropped', closed: c.now }))); return;
     }
     // These days of it, or all from a day on. A series ends whole only when no day was said.

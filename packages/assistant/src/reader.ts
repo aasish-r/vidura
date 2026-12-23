@@ -179,7 +179,7 @@ export function read(raw: string, o: { open?: string[]; name?: string; address?:
   const open = o.open ?? [], s = raw.trim().toLowerCase().replace(/\s+/g, ' ').replace(/[.!?]+$/, '').replace(/^(hey |ok |okay )?vidura,? /, '');
   for (const [re, make] of COMMANDS) if (re.test(s)) return make();
   const address = addressAsked(raw, o.name, o.address); if (address !== undefined) return command(null, { address });
-  const dose = s.match(/^did i (?:already )?take (?:my |the )?(it|(?:[\p{L}-]+ ){0,3}(?:tablets?|pills?|medicines?|capsules?|drops|syrup|insulin|inhaler|injection))(?: today| already| yet| this morning)?$/u); if (dose) return command(act('ask_records', { what: dose[1] === 'it' ? 'medicine' : dose[1], day: 'today' }));
+  const dose = s.match(/^did i (?:already )?take (?!too |more |double )(?:my |the )?(it|(?:[\p{L}-]+ ){0,3}(?:tablets?|pills?|medicines?|capsules?|drops|syrup|insulin|inhaler|injection))(?: today| already| yet| this morning)?$/u); if (dose) return command(act('ask_records', { what: dose[1] === 'it' ? 'medicine' : dose[1], day: 'today' }));
   const about = s.match(/^what did i say about (?:the |my )?(.{2,40}?)$/); if (about && !LOOSE.test(about[1])) return command(act('ask_words', { what: about[1] }));
   if (/^(add|invite|share (this |it )?with) (my )?(wife|husband|partner|mother|father|mom|mum|dad|brother|sister|family|[\p{Lu}][\p{Ll}]+)$/u.test(raw.trim().replace(/[.!]+$/, '').replace(/^Add/, 'add').replace(/^Invite/, 'invite').replace(/^Share/, 'share'))) return command(act('cannot', { what: 'share' }));
   // A medicine first: any other pattern would make an errand of "Metformin at 8 after breakfast".

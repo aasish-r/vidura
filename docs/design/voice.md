@@ -243,7 +243,8 @@ R4 asked for these. No model writes them. `{…}` is filled by the phone. The Hi
 | The question, which stands with its two answers | May I ask an AI service to read longer sentences? | Kya lambi baatein padhne ke liye ek AI service se poocha ja sakta hai? |
 | Its answers, neither bolder than the other | Yes, you may · No, keep it here | Haan, poochh lein · Nahi, yahin rahe |
 | Kept, and nobody else reads it: after a no, or with no way to a model | Your words are kept. I could not read them here. | Aapki baat rakh li hai. Ise yahan padha nahi ja saka. |
-| After a no, under a sentence with no number in it | For example, this I can read here: “Lunch 400” | Misaal ke liye, yeh yahan padha ja sakta hai: “Lunch 400 diye” |
+| After a no, under a sentence with no number in it | For example, this I can read here: “What now?” | Misaal ke liye, yeh yahan padha ja sakta hai: “Ab kya karun?” |
+| Asked to be reminded, on a phone that may ring | I will remind you to drink water at 11:48. | |
 | A weight without a unit, where it could be either | 141: kilos or pounds? · 141 kg · 141 lb | 141: kilo ya pound? · 141 kg · 141 lb |
 | A last day, and no day of its own | Finish the form, by Friday. | Finish the form, Friday tak. |
 | The records cannot hold what was asked | Your words are kept. I could not change that. | Aapki baat rakh li hai. Woh badla nahi ja saka. |

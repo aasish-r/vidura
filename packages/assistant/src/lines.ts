@@ -291,7 +291,13 @@ export const LINES = table({
   makeTask: { en: 'Make it a task', hi: 'Ise kaam bana dein' },
   /** It stands under a sentence that was not read, and must not be taken for an answer to it. */
   thisWorks: { en: 'For example, this I can read here:', hi: 'Misaal ke liye, yeh yahan padha ja sakta hai:' },
-  worksHere: { en: 'Lunch 400', hi: 'Lunch 400 diye' },
+  /** A question. An example that files something would stand in the records of whoever only tries it (#77). */
+  worksHere: { en: 'What now?', hi: 'Ab kya karun?' },
+  /** The answer to "What can you do?", in Hindi and the five. English has more of them (`EXAMPLES` in the engine). Each is read on the device alone. */
+  canKeep: { en: 'To keep', hi: 'Rakhne ke liye' },
+  canDecide: { en: 'To decide', hi: 'Tay karne ke liye' },
+  sayMoney: { en: 'Lunch 400', hi: 'Lunch 400 diye' },
+  sayDose: { en: 'Remind me to take my tablet every morning at eight', hi: 'Roz subah 8 baje dawai yaad dilana' },
   needInvite: { en: 'To read more than that, I need an invite.', hi: 'Isse zyada padhne ke liye ek invite chahiye.' },
   haveInvite: { en: 'I have one', hi: 'Mere paas hai' },
   olderOne: { en: 'One older sentence is waiting. Shall I read it too?', hi: 'Ek purani baat rukhi hai. Use bhi padh lein?' },

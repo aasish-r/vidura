@@ -7,6 +7,7 @@ import { type Deed, WRITES } from '../../assistant/src/acts.ts';
 import type { Hands, Medicine } from '../../assistant/src/hands.ts';
 import { plainVoice } from '../../assistant/src/confirm.ts';
 import { voiceFor } from '../../assistant/src/lines.ts';
+import { which } from '../../assistant/src/which.ts';
 import { meantIn, whoMeant } from '../../assistant/src/who-meant.ts';
 import { createEngine } from '../src/host.ts';
 import { medicine } from './medicines.ts';
@@ -45,6 +46,10 @@ test('the one place asks by itself, also when nothing in front of it does', () =
   const one: Med[] = [['BP tablet', '20:00'], ['Metformin', '07:00']]; assert.deepEqual(settled('Stop the tablet', '10:00', one, { dose: 'BP tablet' }), ['BP tablet', 'Metformin', 'Leave it'], 'the word tablet is the name of neither'); assert.equal(settled('Stop the BP tablet', '10:00', one, { dose: 'BP tablet' }), 'at once');
   assert.deepEqual(settled('Took the tablet', '10:00', PEOPLE, { ...took, dose: "Papa's BP tablet" }), ['BP tablet', "Papa's BP tablet", 'Leave it'], 'only Papa\'s is due, and nobody said Papa');
   assert.equal(settled('Stop the tablet', '10:00', TWO, { dose: 'Metformin', picked: true }), 'at once', 'the person tapped its name');
+});
+test('the place in front of it asks by itself as well: with two that are due, the first is not ticked', () => {
+  const all = ['Metformin', 'Thyronorm'].map((name, i): Medicine => ({ id: `m${i}`, name, daily: true, waits: true, due: true, at: '08:00', doses: [{ id: `m${i}@${DAY}`, at: `${DAY}T08:00` }] })), x = which({ do: 'log', what: 'tablet' }, 'I took my tablet', all, { it: false, today: true });
+  assert.deepEqual(x && typeof x === 'object' && 'ask' in x ? x.ask.map((m) => m.name) : x, ['Metformin', 'Thyronorm']);
 });
 test('no act there is touches a medicine that nobody named, whoever wrote its name', async () => {
   // Every kind of act, so that a new one cannot come in without this test.

@@ -18,6 +18,7 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ["Papa's tablet is stopped or moved, and it was one's own", 'packages/assistant/src/turn.ts', '&& !otherName(said) && ownerOf(said) === undefined', '', 'other-hour', 'never moves or stops'],
   ['"stop the morning one" stops both', 'packages/assistant/src/other-hour.ts', "if (by?.length === 1) return { deeds: put(as(by[0])) }; if (d.do === 'drop') return by ?", "if (d.do === 'drop') return by && false ?", 'other-hour', 'Stop the morning metformin'],
   ['"stop the one of eight" leaves out the one of tonight', 'packages/engine/src/deeds.ts', "this.hours(x.dose).filter((r) => r.id === x.replaces).map(", "this.hours(x.dose).slice(1).map(", 'other-hour', 'Stop the morning metformin'],
   ['"skip it tonight" leaves out the one of this morning', 'packages/assistant/src/other-hour.ts', 'const by = meantBy(all, said,', "const by = meantBy(all, '',", 'other-hour', 'said in the morning, leaves out'],

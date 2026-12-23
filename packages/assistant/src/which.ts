@@ -86,7 +86,7 @@ export function aboutIt(said: string): boolean {
   return w.some((x, i) => IT.test(x) && ((at[i - 1] && !/^(?:li|la)$/.test(w[i - 1])) || at[i + 1]));
 }
 /** "The blood pressure tablet", "BP ki goli", "tablet for the knee": the word for medicine with a name beside it. */
-function otherName(said: string): boolean {
+export function otherName(said: string): boolean {
   const w = tokens(inEnglish(said)), named = (x: string | undefined) => !!x && !saysMedicine(x) && content(x).length > 0;
   return w.some((x, i) => { if (!saysMedicine(x)) return false; let b = i - 1; while (/^(?:ki|ka|ke|chi|cha|wali|vali|wala)$/.test(w[b] ?? '')) b--; let a = i + 1; const of = /^(?:for|para|pour|fur|per|gegen|contra)$/.test(w[a] ?? ''); while (of && /^(?:for|para|pour|fur|per|gegen|contra|the|my|la|el|le|die|den)$/.test(w[a] ?? '')) a++; return named(w[b]) || (of && named(w[a])); });
 }

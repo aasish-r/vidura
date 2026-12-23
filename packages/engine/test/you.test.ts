@@ -152,7 +152,8 @@ test('"Gone" is said when it is gone: the answer waits for the erasing, and one 
 test('words that went to a model and were forgotten since still count when everything is forgotten, and undo does not see them', async () => {
   const e = demoEngine({ relay: film }), t = await e.say(FILM); await e.run({ do: 'forget', id: t.id }); assert.equal(e.store.get(t.id), undefined);
   assert.match((await e.say('Forget everything')).line!, /provider deletes what it read within 30 days/); await e.run({ do: 'write', text: 'A note' }); await e.run({ do: 'forget', id: (await e.say(FILM)).id });
-  await e.say('Undo'); assert.ok(!notes(e).some((n) => n.name === 'A note'), 'the note is the last change');
+  // The mark that something went is not what they did last, and neither is the note (#75, 16): it was the forgetting.
+  assert.match((await e.say('Undo')).line!, /^What was forgotten does not come back/); assert.ok(notes(e).some((n) => n.name === 'A note'));
 });
 test('a file handed over on a note goes with that note and with nothing else; a picture on Notes becomes a note; forgetting the note takes the file', async () => {
   const e = demoEngine(), bytes = new Uint8Array(500).fill(7), files = (id: string) => [...e.store.things('file')].filter((t) => t.parent === id);

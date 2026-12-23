@@ -4,7 +4,7 @@ import type { TaskViews } from '../views/tasks.ts';
 import type { Ctx, Impl } from '../views/types.ts';
 import { spoken, upper } from '../format.ts';
 import { L, to } from '../lines.ts';
-import { dueDose, goTo, inSentence, isDone, nextDay, nextDose, planned, ruleText, taskRow, turnNow, outsider } from './rows.ts';
+import { dueDose, earlyDose, ends, goTo, inSentence, isDone, nextDay, nextDose, planned, ruleText, taskRow, turnNow, outsider } from './rows.ts';
 
 const own = (c: Ctx, t: Thing) => t.holder === undefined || t.holder === c.w.me;
 /** How many of these were open at the end of that day. Unknown if any of them never said when it was made. */
@@ -46,19 +46,23 @@ export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
       ...(pays ? [{ label: 'Amount', value: c.f.money(pays.n!, pays.unit!), field: 'amount', raw: pays.n }] : []),
       ...(due ? [{ label: 'Due', value: day(due) + (t.due!.at ? `, ${t.due!.at}` : ''), field: 'due', raw: t.due }] : []),
       ...(h && !(h.when.day === due && !h.when.start) ? [{ label: 'Planned', value: h.when.start ? `${upper(spoken(c.f, h.when.day, c.today, h.when.start))}, ${c.f.clock(h.when.start)}` : upper(spoken(c.f, h.when.day, c.today)) }] : []),
-      ...(t.rule && t.state !== 'dropped' ? [{ label: 'Repeats', value: upper(ruleText(c, t.rule)) }] : []),
+      ...(done && t.rule ? [{ label: 'Done', value: 'Today' }] : []),                       // before what it repeats by, because "You said it yesterday" under the card is about that
+      ...(t.rule ? [{ label: t.state === 'dropped' ? 'Repeated' : 'Repeats', value: `${upper(ruleText(c, t.rule))}${t.rule.at ? `, ${c.f.clock(`${c.today}T${t.rule.at}`)}` : ''}` }] : []),
       ...(t.minutes && !t.guessed?.includes('minutes') ? [{ label: 'Takes', value: planned(c, t.minutes), field: 'minutes', raw: t.minutes }] : []),
       ...(t.text ? [/^for /i.test(t.text) ? { label: 'For', value: upper(t.text.slice(4)), field: 'text', raw: t.text } : { label: 'About', value: t.text, field: 'text', raw: t.text }] : []),
       ...(parent && parent.role !== 'side' ? [{ label: 'Part of', value: parent.name, field: 'parent', raw: parent.id }] : []),
-      ...(done ? [{ label: 'Done', value: upper(spoken(c.f, t.closed ? livedOn(c.w, t.closed) : c.today, c.today)) }] : []),
+      ...(done && !t.rule ? [{ label: 'Done', value: upper(spoken(c.f, t.closed ? livedOn(c.w, t.closed) : c.today, c.today)) }] : []),
     ];
     const dose = t.role === 'rhythm' && isDose(c.s, t), ended = t.role === 'rhythm' && t.state === 'dropped', due1 = dose && !ended ? dueDose(c, t) : undefined, next = dose && !ended ? nextDose(c, t) : undefined;
     // Which dose it is stands on the button, and before the hour there is none: then the next one stands in its place.
     if (ended) notes.push({ text: stopLine(c, t) }); else if (next && due1?.state !== 'planned') notes.push({ text: L.nextAt(spoken(c.f, next.when.day, c.today), c.f.clock(next.when.start!)) });
-    const buttons: TaskViews['task']['out']['buttons'] = ended ? [] : dose ? (t.holder && !own(c, t)) || !due1 ? [] : [due1.state === 'done' ? { key: 'reopen', label: 'Open it again', of: due1.id } : { key: 'done', label: due1.when.start ? L.takenAt(c.f.clock(due1.when.start), due1.when.start.slice(0, 10) < c.now.slice(0, 10)) : 'Taken', of: due1.id }] : done ? [{ key: 'reopen', label: 'Open it again' }] : t.holder && !own(c, t) ? [] : [
-      ...(t.role !== 'rhythm' || turnNow(c, t, true) ? [{ key: 'done' as const, label: pays ? L.paid : 'Done' }] : []), ...(h?.when.day === c.today || due === c.today ? [{ key: 'not-today' as const, label: 'Not today' }] : !h && !t.rule ? [{ key: 'place' as const, label: 'Find it a place' }] : [])];
+    const soon = dose && !ended && due1?.state !== 'planned' && !(t.holder && !own(c, t)) ? earlyDose(c, t) : undefined;
+    // A class is not over before it began: "Done" is for its turn of today, once that has come.
+    const begun = t.give !== 'fixed' || c.s.between(c.today, c.today).some((x) => x.thing === t.id && x.act === 'do' && x.state === 'planned' && (x.when.start ?? '') <= c.now);
+    const buttons: TaskViews['task']['out']['buttons'] = ended ? [] : dose ? (t.holder && !own(c, t)) ? [] : [...(!due1 ? [] : [due1.state === 'done' ? { key: 'reopen' as const, label: 'Open it again', of: due1.id } : { key: 'done' as const, label: due1.when.start ? L.takenAt(c.f.clock(due1.when.start), due1.when.start.slice(0, 10) < c.now.slice(0, 10)) : 'Taken', of: due1.id }]), ...(soon ? [{ key: 'early' as const, label: L.already, of: soon.id }] : [])] : done ? [{ key: 'reopen', label: 'Open it again' }] : t.holder && !own(c, t) ? [] : [
+      ...(t.role !== 'rhythm' || (begun && turnNow(c, t, true)) ? [{ key: 'done' as const, label: pays ? L.paid : 'Done' }] : []), ...(h?.when.day === c.today || due === c.today ? [{ key: 'not-today' as const, label: 'Not today' }] : !h && !t.rule ? [{ key: 'place' as const, label: 'Find it a place' }] : [])];
     return {
-      title: t.name, done, notes, facts, buttons, ...(ended ? { ended } : t.role === 'rhythm' && !(t.holder && !own(c, t)) ? { stop: L.stopThis } : {}),
+      title: t.name, done, notes, facts, buttons, ...(ended ? { ended } : t.role === 'rhythm' && ends(t) && !(t.holder && !own(c, t)) ? { stop: L.stopThis } : {}),
       ...(waited >= 3 ? { line: L.waited(waited) } : {}), ...(source(c, t.from) ? { source: source(c, t.from)! } : {}),
       thread: thread(c.s, id).map((x) => ({ who: x.by === c.w.me ? 'You' : c.s.find(x.by)?.name ?? 'Vidura', when: x.when.day === c.today && x.when.start ? c.f.clock(x.when.start) : c.f.day(x.when.day, { from: c.today }), text: x.text ?? '' })),
     };

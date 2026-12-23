@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';
-import type { Rec } from '@vidura/core';
+import { type Rec, Store } from '@vidura/core';
 import { demoEngine } from '../src/demo.ts';
 import { createEngine, type Host } from '../src/host.ts';
 import type { Relay } from '../src/relay.ts';
@@ -52,4 +52,11 @@ test('an investment is not picked, and what it would cost is still shown', async
     const { t, sent } = await ask('Should I put 60,000 in Tarang tomorrow?', 'Tarang', '60,000', acts); assert.equal(t.state, 'choosing'); assert.equal(t.line, 'I do not pick investments. I can show what an amount would do to your goals.'); assert.match(JSON.stringify(t.futures![0].costs), /short/); assert.deepEqual(sent, ['understand'], 'no model words it as a choice');
   }
   const { t } = await ask('Should I buy the headphones from Tarang tomorrow for 2,000?', 'headphones', '2,000'); assert.equal(t.state, 'choosing'); assert.ok(!/invest/.test(JSON.stringify(t.line)));
+});
+test('a payment that cannot be read and names the account: nothing is called free', async () => {
+  const e = life('2026-12-14', []), me = e.ctx().w.me; assert.ok((await have(e)).free, 'with everything read there is a free sum');
+  // As another device would hand it over: past every rule of this one.
+  const odd = { act: 'do', by: 'me', via: 'read', state: 'planned', text: 'Rent', when: { day: '2026-12-20' }, effects: [{ thing: 'account', kind: 'moves', n: 'a lot', unit: 'INR' }] }, { at } = new Store('zzzz', () => Date.parse('2026-12-17T11:12:00Z')).commit(me, [{ id: 'x', role: 'note', name: 'x', by: me, via: 'said' }]);
+  e.change(() => { e.store.receive({ at, by: me, ops: Object.entries(odd).map(([f, v]) => ({ id: 'odd', f, v })) }); });
+  assert.ok(e.store.aside().some((r) => r.id === 'odd'), 'it is set aside'); assert.equal((await have(e)).free, undefined);
 });

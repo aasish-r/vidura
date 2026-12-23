@@ -229,6 +229,26 @@ test('the gate for medicines is fetched when a medicine is spoken of, and not be
   } finally { await s.close(); }
 });
 
+test('what weighs a choice or tells from the records is fetched when one of the two is asked, and not before', async ({ page, look }) => {
+  small(look);
+  // As for the gate above: tools/size.ts leaves it out of what every opening pays, and this is why it may.
+  const s = await site(path.resolve(import.meta.dirname, '../dist')), asked = (name: string) => s.asked.filter((f) => f.includes(`assets/${name}-`)).length;
+  try {
+    await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Paid 240 for lunch'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice')).toBeVisible();
+    await expect.poll(() => asked('reading')).toBeGreaterThan(0); await page.waitForTimeout(3000); expect(asked('speak'), 'nobody has asked').toBe(0);
+    await bar(page).fill('What did I say about lunch?'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice').last()).toContainText('Paid 240 for lunch'); expect(asked('speak')).toBeGreaterThan(0);
+  } finally { await s.close(); }
+});
+test('when what tells from the records cannot be fetched, that is said, and nothing that was kept is lost', async ({ page, look }) => {
+  small(look);
+  const s = await site(path.resolve(import.meta.dirname, '../dist'));
+  try {
+    await page.route('**/assets/speak-*', (r) => r.abort()); await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Paid 240 for lunch'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice')).toBeVisible();
+    await bar(page).fill('What did I say about lunch?'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice').last()).toContainText('Your words are kept.');
+    await bar(page).fill('Paid 20 for tea'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice').last(), 'and the next one is read as ever').toContainText('20');
+  } finally { await s.close(); }
+});
+
 test('a paper that leaves a question open asks, and nothing is kept from "Leave it"', async ({ page, look }, info) => {
   small(look);
   await page.goto('/#/track');

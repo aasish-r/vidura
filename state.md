@@ -2,6 +2,41 @@
 
 Neutral by rule: no open weakness is described here.
 
+## Round 14 · 23 December 2026
+
+**Commit:** `trial/next` 7b66fe03, five commits after the last round.
+
+**Open findings:** critical 0 · high 4 · medium 14 · low 12. Two are new this round, both medium; one of the medium ones was found by the lead since round 12. None was closed: none of the mends that wait has come into `trial/next`. Four more entries, from other teams, have no weight yet and are not counted. Details went to the owner. **Because of the high and medium ones, `trial/next` cannot become `build/first` yet.**
+
+**Round 13**, between the last entry and this one, looked at single branches that are not joined. It has no entry of its own here.
+
+**Looked at closely**
+- What is new since 66d6944e: the answers about a dose. Some sixty sentences, with no reader and with made-up ones, against the commit before and against four branches that wait.
+- Area 6: 690 mails made to be slow, broken HTML and headers, and tables at the limits of the reader of papers.
+- Area 4: what the Android app takes from other apps and how it keeps it. Two of its files were run on this machine, with stand-ins for the phone.
+- GitHub's settings as far as this machine may see them, and the 15 workflows.
+
+**Held when tried**
+- What somebody said of another person's tablet, or said and nobody read, is never taken for a mark.
+- A secret in a question about a dose stops the sentence.
+- Long and odd questions about a dose took less than 0.1 seconds.
+- No mail that was made to be slow took longer than about 0.02 seconds.
+- The project's own tests that I ran: 405 of the assistant, 88 of the engine, 107 of the readers of papers, 265 of the servers in Cloudflare's runtime, and the types, all green.
+- No package has a known weakness, and every action that I looked at is pinned to a commit.
+
+**Read and not run**
+- The rest of the Android app: links, sharing, saving, the clipboard, the list of recent apps, backups.
+- The measuring on the server and on the device. Nothing of it is new.
+
+**Not looked at**
+- Area 7, sharing: it is not in the first release.
+- The mends that wait were not attacked again, only used for comparison.
+- The whole test suite, the browser tests and the planted faults were not run.
+- No browser, no phone, no emulator, no live service, no real model.
+- GitHub's environments, secrets, rights of Actions and the results of its code scan: this machine may not see them.
+
+**Next:** the open mends as soon as they are in `trial/next`. Then the measuring with numbers, syncing where no device has everything against a server that lies, the windows of one browser, and the app on an emulator.
+
 ## Round 12 · 23 December 2026
 
 **Commit:** `trial/next` 66d6944e.

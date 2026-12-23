@@ -158,7 +158,7 @@ const BREAKS = [
   ["the answers about keys have a word that was not filled in", "packages/engine/src/keys.ts", "{ ...b, line: own(b.line, o.own) }", "b", "keys", "follows the device in the hand"],
   ["the offer always says fingerprint", "packages/engine/src/answers/first.ts", "lockWords(c.place.own)", "lockWords()", "keys", "follows the device in the hand"],
   ['a pattern may be fitted in two ways', 'packages/assistant/src/reader.ts', '(my |the |rest of )*', '(my |the |rest of |the rest of )*', '../assistant/long', 'keeps it busy'],
-  ['what somebody else paid is spent by this person', 'packages/assistant/src/shares.ts', 'const acts = r.acts.filter((a) => !theirs(a))', 'const acts = r.acts.filter(() => true)', '../assistant/shares', 'what somebody else paid'],
+  ['what somebody else paid is spent by this person', 'packages/assistant/src/shares.ts', 'const gone = r.acts.filter(theirs);', 'const gone: Act[] = [];', '../assistant/shares', 'what somebody else paid'],
   ['money paid to somebody is dropped', 'packages/assistant/src/shares.ts', '!toThem(who).test(said) && (', '(', '../assistant/shares', 'what this person paid'],
   ['a sum that was half said is filed', 'packages/assistant/src/shares.ts', "(open(a) ? { ...a, amount: '' } : a)", '(open(a) ? { ...a } : a)', '../assistant/shares', 'a bare number that carries on'],
   ['a page is read as a request', 'packages/assistant/src/door.ts', 'text.length <= LONGEST', 'text.length > 0', '../assistant/long', 'a page is kept'],

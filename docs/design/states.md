@@ -90,6 +90,7 @@ Ask only at the moment of need, after a sentence that caused it, and once.
 | **Health hub** | Sleep and steps can come from your phone's health hub. | The same |
 | **Mail** | Before Google's warning page: "Google will say it has not checked this app. That is true: Vidura is new and known to a few people. Your mail is read on this phone." | "Statements you hand over work just as well." |
 | **Fingerprint** | Lock this with your fingerprint, the way you unlock your phone. Your phone checks it, and I never receive it. Your records can then open on your other devices too. Both buttons stay in one row, however large the text. | *Then this phone is the only way in. You can add it from your initial, at the top.* |
+| **Location, all the time** (171, not built yet) | To notice this while Vidura is closed, your phone's Google location service is given a circle around the place. It has to be allowed all the time. I keep where the place is, and never where you have been. | *Then at 22:30.* The reminder stands by its hour |
 | **Turned off later, in the phone's settings** | | On the row it affects: "Your phone stopped this on Monday." Never in the bell unless a reminder was due |
 
 **"On" is said only of what was read.** Switching a source on is a wish. What the phone does with it is looked at each time, on this phone only, and the row on "What Vidura reads" says it:

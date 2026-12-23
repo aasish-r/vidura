@@ -13,6 +13,7 @@ export * from './hands.ts';
 export type { Standing } from './right-one.ts';
 export { addressAsked, read, readsAlone, type Opens } from './reader.ts';
 export { inSentence } from './phrase.ts';
+export { couldBeTask } from './could-be.ts';
 export { medicineIn } from './shapes.ts';
 export { whoseIs } from './whose.ts';
 export { saysMedicine, meant, overdose } from './medicine.ts';

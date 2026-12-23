@@ -18,6 +18,11 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['the clock counts its minute from the opening', 'packages/engine/src/minute.ts', '60_000 - (now % 60_000) + 25', '60_000', 'small-true', 'turns with the clock'],
+  ['one minute that fails stops the clock', 'packages/engine/src/minute.ts', '{ next(); call(); }', '{ call(); next(); }', 'small-true', 'turns with the clock'],
+  ['at noon the evening is given away', 'packages/engine/src/lines.ts', "clock >= '12:00' && clock < '17:00'", 'false', 'small-true', 'the rest of the day'],
+  ['"Make it a task" stands under a question', 'packages/assistant/src/could-be.ts', 'if (MARK.test(said) || FIRST.test(s) || INSIDE.test(s) || ASKS_NATIVE.test(said)) return false;', '', 'small-true', 'under a question'],
+  ['"One more than a month ago", in the first week', 'packages/engine/src/answers/tasks.ts', 'if (![...c.s.things()].some(', 'if (false && ![...c.s.things()].some(', 'small-true', 'a month ago'],
   ['any "from" in a sentence ends yoga for good', 'packages/assistant/src/right-one.ts', "from = !!p && (LOOSE.test(p.lead) || se);", "from = !!p && (LOOSE.test(p.lead) || se || all.includes('from'));", 'right-one', 'only in front of a time'],
   ['"Cancel yoga" ends all of it without a question', 'packages/assistant/src/right-one.ts', '!rest.length && has(ENDS)', '!rest.length', 'right-one', 'only in front of a time'],
   ['on a Wednesday "Wednesday" is always the one in a week', 'packages/assistant/src/days-said.ts', 'ahead ? {} : { twice: true }', '{}', 'right-one', 'may be tonight'],

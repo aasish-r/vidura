@@ -25,8 +25,10 @@ export const listed = (c: Ctx, t: Thing): string => (/^(?:she|he|they)(?![\p{L}]
 const NOT = new Set(['what', 'who', 'when', 'where', 'how', 'it', 'that', 'there', 'here', 'let', 'he', 'she', 'today', 'tomorrow', 'yesterday', 'tonight']);
 /** Whom a question is about. `people`: everybody on record who could be meant. `names`: what a record has to say, or be about, to be theirs; also for somebody nobody told me of. `rest`: everybody else on record. */
 export interface Asked { people: Set<Id>; names: string[]; rest: string[] }
+/** "Asha's birthday" names somebody, on record or not. */
+const whoseIn = (text: string): string[] => [...text.matchAll(/(?<!\p{L})(\p{Lu}[\p{L}\p{M}]+(?: \p{Lu}[\p{L}\p{M}]+)*)['’]s(?!\p{L})/gu)].map((m) => m[1]).filter((n) => !NOT.has(n.toLowerCase()));
 export function askedAbout(c: Ctx, q: { what: string; said: string; who?: { id?: Id; name: string } }): Asked {
-  const all = c.s.things('person').filter((p) => p.id !== c.w.me), text = `${q.what} ${q.said}`, own = [...text.matchAll(/(?<!\p{L})(\p{Lu}[\p{L}\p{M}]+(?: \p{Lu}[\p{L}\p{M}]+)*)['’]s(?!\p{L})/gu)].map((m) => m[1]).filter((n) => !NOT.has(n.toLowerCase()));
+  const all = c.s.things('person').filter((p) => p.id !== c.w.me), text = `${q.what} ${q.said}`, own = whoseIn(text);
   const given = q.who?.id ? c.s.find(q.who.id) : undefined, names = [...new Set([...(q.who ? [q.who.name] : []), ...(given ? [given.name] : []), ...own])];
   // A name in the question counts too, where the reader left it out. Of two Kirans both are meant, unless the question says which.
   const people = all.filter((p) => p.id === given?.id || names.some((n) => same(p.name, n)) || says(text, p.name));
@@ -40,7 +42,7 @@ export const theirs = (c: Ctx, a: Asked, r: Rec): boolean => !a.names.length || 
 /** Is it somebody else's? About them, or naming them and not the one who was asked about. What names nobody is left in: "The call about the flat went well" may well be the answer. */
 export const others = (c: Ctx, a: Asked, r: Rec): boolean => {
   if (theirs(c, a, r)) return false; const of = aboutOf(c, r), text = textOf(c, r);
-  return (!!of && (of === c.w.me ? isThing(r) && r.role === 'known' : c.s.find(of)?.role === 'person')) || a.rest.some((n) => says(text, n));
+  return (!!of && (of === c.w.me ? isThing(r) && r.role === 'known' : c.s.find(of)?.role === 'person')) || a.rest.some((n) => says(text, n)) || whoseIn(text).length > 0;
 };
 /** One name in place of another, as whole words, also before 's. As it is written: somebody is called Will, and "will carry a pen" is not about the name. */
 export const renamed = (text: string, was: string, now: string): string => { const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), one = (t: string, a: string, b: string) => t.replace(new RegExp(`(?<![\\p{L}\\p{M}])${esc(a)}(?![\\p{L}\\p{M}])`, 'gu'), () => b), [first] = was.split(/\s+/);

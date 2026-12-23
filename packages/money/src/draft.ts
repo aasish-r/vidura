@@ -1,5 +1,5 @@
 // What the records would look like. Everything is worked out on a draft laid over the store, and handed back as one list for one change.
-import { type Day, type Effect, type Happening, type Id, type Rec, type Store, type Thing, type Wall, addDays, isThing, wall } from '@vidura/core';
+import { type Day, type Effect, type Happening, type Id, type Rec, type Store, type Thing, type Wall, addDays, balance, isThing, wall } from '@vidura/core';
 import type { Rates } from './money.ts';
 import { LINES, type LineId, type Pack } from './pack.ts';
 import { fold } from './text.ts';
@@ -55,6 +55,8 @@ export class Draft {
 export const moves = (from: Id, to: Id, n: number, unit: string): Effect[] => [{ thing: from, kind: 'moves', n: -n, unit }, { thing: to, kind: 'moves', n, unit }];
 export const leg = (h: Happening, thing: Id, unit: string): number => h.effects.reduce((n, e) => (e.thing === thing && e.kind === 'moves' && e.unit === unit ? n + e.n! : n), 0);
 export const total = (h: Happening, unit: string): number => h.effects.reduce((n, e) => (e.kind === 'moves' && e.unit === unit && e.n! > 0 ? n + e.n! : n), 0);
+/** What a line holds with what this draft has changed. */
+export const balanceOf = (d: Draft, t: Thing) => (balance(d.k.s, t, d.k.today) ?? 0) + d.records().reduce((n, r) => ('role' in r ? n : n + leg(r, t.id, t.line!.unit) - (d.k.s.get(r.id) ? leg(d.k.s.get(r.id) as Happening, t.id, t.line!.unit) : 0)), 0);
 /** A balance as printed, true at the end of that day, or now when that day is today. The id is the account and the day, so the end of one month and the start of the next are one record. */
 export function reading(d: Draft, account: Id, day: Day, n: number, unit: string, file: Id): Happening {
   const id = `read:${account}:${day}`, old = d.get(id), from = old && !isThing(old) ? (old.from ?? []).filter((s) => s.id !== file) : [];            // both papers stay as witnesses

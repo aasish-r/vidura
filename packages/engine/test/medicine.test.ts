@@ -2,7 +2,8 @@
 // and nothing about one is ever weighed. Every test here looks at what would ring, because that is what a person relies on.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ABROAD } from '../../assistant/src/abroad.ts';
+import { ABROAD as HERE } from '../../assistant/src/abroad.ts';
+import { FIVE } from '../../assistant/src/five.ts';
 import { Mask } from '../../assistant/src/mask.ts';
 import { understand } from '../../assistant/src/turn.ts';
 import { type Act, type Hands, LINES, type Me } from '@vidura/assistant';
@@ -12,6 +13,9 @@ import { demoEngine } from '../src/demo.ts';
 import type { Host } from '../src/host.ts';
 import type { Relay } from '../src/relay.ts';
 import { agenda, medicine, rings, yes } from './medicines.ts';
+
+/** Every fixed sentence in the five languages: what comes with each opening, and what is fetched. */
+const ABROAD = { ...HERE, ...FIVE };
 
 const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });
 const ist = (day: string, clock: string) => Date.parse(`${day}T${clock}:00+05:30`), TODAY = '2026-12-17';
@@ -103,6 +107,8 @@ test('taken and left out are plain records of the dose that is meant, and are ne
   for (const [words, act] of [['Took Thyronorm', A('log', { what: 'Thyronorm' })], ['I took it', A('log', { what: 'it' })], ['Thyronorm le li', A('log', { what: 'Thyronorm' })], ['Took the tablet', A('log', { what: 'tablet' })], ['Thyronorm done', A('done', { what: 'Thyronorm' })]] as [string, Act][]) { const r = await after(words, act); assert.deepEqual([r.state, r.rings], [['20:10 done'], []], words); assert.equal(r.next.length, 2, words); }
   for (const [words, act] of [['I skipped Thyronorm', A('log', { what: 'Thyronorm' })], ['I skipped it', A('log', { what: 'it' })], ['Did not take Thyronorm today', A('log', { what: 'Thyronorm' })], ['aaj Thyronorm nahi li', A('log', { what: 'Thyronorm' })], ['I skipped Thyronorm', A('drop', { what: 'Thyronorm' })], ['Skip Thyronorm', A('drop', { what: 'Thyronorm' })], ['Skipped my tablet', A('done', { what: 'tablet' })]] as [string, Act][]) { const r = await after(words, act); assert.deepEqual([r.state, r.rings], [['20:00 skipped'], []], words); assert.equal(r.next.length, 2, `${words}: only that one`); }
   const early = await after('I took it', A('log', { what: 'it' }), '10:00'); assert.deepEqual(early.state, ['20:00 planned'], '"it" is no dose that is not due'); assert.equal(early.rings.length, 2);
+  // Of a day that is over there is no dose to choose from today's, so it goes another way to the record.
+  { const { e, say, to } = life(); put(e, ...medicine('Thyronorm', '20:00')); to(TODAY, '10:00'); await say('I skipped Thyronorm yesterday', A('log', { what: 'Thyronorm', day: '-1d' })); assert.deepEqual(doses(e, '2026-12-16').map((h) => h.state), ['skipped']); assert.deepEqual(doses(e).map((h) => h.state), ['planned']); }
   // Twice a day under one name: the one that was due last.
   const two = [...medicine('Metformin', '08:00'), { ...medicine('Metformin', '20:00')[1], id: 'metformin2' } as Rec], r = await after('Took metformin', A('log', { what: 'metformin' }), '20:10', ...two); assert.deepEqual(r.state, ['08:00 planned', '20:10 done']); assert.deepEqual(r.rings, []);
   const which = await after('Took the tablet', A('log', { what: 'tablet' }), '20:30', ...medicine('BP tablet', '20:00'), ...medicine('Iron tablet', '20:15')); assert.deepEqual(which.state, ['20:00 planned', '20:15 planned'], 'two are due and nobody said which: neither is marked');

@@ -7,7 +7,7 @@
 // Spanish, Portuguese, French, German and Italian are in abroad.ts. A new line that a turn can say needs a row there, and a test asks for it.
 // `hi` is Hindi in Latin letters. It avoids forms that mark anyone's gender, Vidura's included. It NEEDS A NATIVE SPEAKER'S READ before release.
 
-import { ABROAD, abroad, claimed } from './abroad.ts';
+import { claimed, fillFive, hasFive, sentence } from './abroad.ts';
 import { codeOf, foreign, named } from './tongues.ts';
 
 type Entry = { readonly en: string; readonly hi?: string };
@@ -44,6 +44,7 @@ export const LINES = table({
   oneOrNew: { en: 'Is this one of yours, or a new one?', hi: 'Yeh inme se ek hai, ya nayi?' },
   aNewOne: { en: 'A new one: {thing}', hi: 'Nayi: {thing}' },
   isRight: { en: '{thing}, {days}, at {time}. First {first}, then {next}. Is that right?', hi: '{thing}, {days}, {time} baje. Pehle {first}, phir {next}. Theek hai?' },
+  onceDose: { en: '{thing}, {when}, this once.', hi: '{thing}, {when}, sirf ek baar.' },
   onceRight: { en: '{thing}, {day}, at {time}. Is that right?', hi: '{thing}, {day}, {time} baje. Theek hai?' },
   howOftenIs: { en: 'How often, for {thing}?', hi: '{thing} kitne din mein?' },
   onceOrWeekly: { en: '{thing}: only on these days, or every week?', hi: '{thing}: sirf in dinon, ya har hafte?' },
@@ -73,6 +74,8 @@ export const LINES = table({
   done: { en: '{thing}, done.', hi: '{thing}, ho gaya.' },
   dropped: { en: '{thing} is off.', hi: '{thing} hata diya.' },
   leftOut: { en: 'Noted. {thing}, left out {day}.', hi: 'Likh liya. {thing}, {day}, nahi li.' },
+  droppedFrom: { en: '{thing} is off from {day} on.', hi: '{thing}, {day} se, hata diya.' },
+  notThen: { en: '{thing} is not in your day {day}. I changed nothing.', hi: '{day} {thing} aapke din mein nahi hai. Kuch nahi badla.' },
   droppedDay: { en: '{thing} is off {day}.', hi: '{thing}, {day}, hata diya.' },
   reading: { en: '{thing} {value}, {day}.', hi: '{thing} {value}, {day}.' },
   putIn: { en: '{amount} into {thing}, {day}.', hi: '{thing} mein {amount}, {day}.' },
@@ -148,6 +151,8 @@ export const LINES = table({
   ringsNotFor: { en: 'This does not ring yet. Shall I ring for “{thing}”?', hi: 'Yeh abhi nahi bajega. Kya “{thing}” ke liye bajana hai?' },
   ringsWhich: { en: 'This does not ring yet. Which one shall I ring for?', hi: 'Yeh abhi nahi bajega. Kiske liye bajana hai?' },
   eachDayAt: { en: '{time}, every day', hi: 'Roz {time}' },
+  daysOver: { en: 'Those days are over, so {thing} was not filed. Say it again with the days that are to come.', hi: 'Woh din nikal gaye, isliye {thing} nahi likhi. Aane wale dinon ke saath phir se kahein.' },
+  notRinging: { en: 'All right. {thing} does not ring.', hi: 'Theek hai. {thing} nahi bajegi.' },
   nothingRings: { en: 'Kept. Nothing rings for this.', hi: 'Rakh liya. Iske liye kuch nahi bajega.' },
   hourGone: { en: '{time} has passed today.', hi: 'Aaj {time} nikal gaya.' },
   ringsNot: { en: 'This does not ring yet. When shall I remind you?', hi: 'Yeh abhi nahi bajega. Kab yaad dilana hai?' },
@@ -447,6 +452,9 @@ export type Slots<K extends LineKey> = Slot<(typeof LINES)[K]['en']>;
 /** `lang`: English, or Hindi in Latin letters. `other`: one of the languages in abroad.ts, and then every line is in it. `reads`: they wrote in a language that Vidura reads and does not speak. The answer is English then, and says so. */
 export interface Voice { address: string; lang?: 'en' | 'hi'; other?: string; reads?: string }
 export const voiceFor = (address: string, said: string): Voice => { const other = foreign(said); return { address, lang: other ? 'en' : tongue(said), ...(claimed(other) ? { other } : other ? { reads: other } : {}) }; };
+/** Before a sentence is answered: is it in one of the five, their lines are fetched. If they do not come, or not within four seconds, the answer is in English. True when they have just come, so that what was drawn without them can be drawn again. */
+export const readyFor = async (...said: string[]): Promise<boolean> => { if (hasFive() || !said.some((x) => claimed(foreign(x)))) return false; let late: ReturnType<typeof setTimeout> | undefined;
+  try { return await Promise.race([fillFive().then(() => true), new Promise<boolean>((no) => { late = setTimeout(no, 4000, false); })]); } catch { return false; } finally { clearTimeout(late); } };
 /** "I read Polish, but I can only answer in English so far." Empty when they are answered in their own language.
  *  `heard`: the language as the model that read the question names it. A name is said when only one of the two has one, or both have the same. When they disagree, no name. */
 export const onlyEnglish = (v: Voice, heard = ''): string => {
@@ -464,7 +472,7 @@ export function fillAddress(line: string, address: string): string {
 }
 /** One of Vidura's fixed sentences. The compiler knows which words each one needs. */
 export function say<K extends LineKey>(key: K, slots: { [S in Slots<K>]: string }, me: Voice): string {
-  const e: Entry = LINES[key], text = abroad(ABROAD, key, me.other) || (me.lang === 'hi' && e.hi) || e.en, filled = fillAddress(text, me.address);
+  const e: Entry = LINES[key], text = sentence(key, me.other) || (me.lang === 'hi' && e.hi) || e.en, filled = fillAddress(text, me.address);
   return upper(filled.replace(/\{(\w+)\}/g, (_, k) => (slots as Record<string, string>)[k] ?? '')).replace(/([.?])\.$/, '$1');
 }
 

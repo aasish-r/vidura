@@ -2,7 +2,7 @@
 // Who is believed: the paper says how much, when, where and to whom. She says what it was for. A question is asked only when nothing can be filed without the answer.
 import { type Day, type Happening, type Id, type Rec, type Source, type Thing, balance, rescale, trust } from '@vidura/core';
 import { past, shopKey, sort, UNSORTED, type Past } from './categories.ts';
-import { addDays, Draft, gap, leg, moves, reading, total, type Known, type Spot } from './draft.ts';
+import { addDays, Draft, gap, balanceOf, leg, moves, reading, total, type Known, type Spot } from './draft.ts';
 import { best, fit, nameOf, noise, onlySaid } from './match.ts';
 import type { Due, Line, Paper, Statement } from './statement.ts';
 import { alike, fold, tag } from './text.ts';
@@ -169,8 +169,6 @@ function land(d: Draft, l: Line, account: Id, w: As, seen: Past): Happening {
     default: return make(sort(d, l.payee, w.unit, seen)?.line ?? at(UNSORTED));
   }
 }
-/** What a line holds with what this draft has changed. */
-export const balanceOf = (d: Draft, t: Thing) => (balance(d.k.s, t, d.k.today) ?? 0) + d.records().reduce((n, r) => ('role' in r ? n : n + leg(r, t.id, t.line!.unit) - (d.k.s.get(r.id) ? leg(d.k.s.get(r.id) as Happening, t.id, t.line!.unit) : 0)), 0);
 /** One of her own accounts, named by its number at the other end. Her name there is not enough, and neither is an equal amount. */
 function ownAccount(d: Draft, l: Line, account: Id, unit: string): Id | undefined {
   if (!['spend', 'receive'].includes(l.kind)) return undefined;

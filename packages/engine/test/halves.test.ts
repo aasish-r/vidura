@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { readsAlone, setIndia } from '@vidura/assistant';
+import { readsAlone, say, setIndia, voiceFor } from '@vidura/assistant';
+import { hasFive, setFive } from '../../assistant/src/abroad.ts';
 import { INDIA } from '../../assistant/src/india.ts';
 import { createEngine, type Options } from '../src/host.ts';
 import { EXAMPLES, L } from '../src/lines.ts';
@@ -91,6 +92,16 @@ test('the rules are fetched after the first day, and at once when somebody speak
 });
 test('whoever has a medicine on record has its rules with the others, before a sentence waits for them; for anybody else they stay where they are', async () => {
   for (const [has, want] of [[true, 1], [false, 0]] as const) { let warmed = 0; const p = person(async () => ({ ...reading, warm: async () => { warmed++; } }), { shown: tick() }); if (has) p.e.change(() => p.e.store.commit(p.e.ctx().w.me, medicine('Thyronorm', '08:00'))); await tick(); await tick(); await p.e.idle(); assert.equal(warmed, want, String(has)); p.e.stop(); }
+});
+test('whoever spoke one of the five languages in the last month has its sentences after the day, without a word and not before it, and what stands there is drawn again', async () => {
+  const later = async (said: string, days: number) => {
+    const sql = nodeSql(), was = person(undefined, { sql }), id = (await was.e.say(said)).id; await was.e.idle(); was.e.stop(); setFive(undefined);
+    let day: () => void = () => {}; const drawn: string[] = [], p = person(undefined, { sql, clock: () => Date.UTC(2026, 11, 17 + days, 6, 30), shown: new Promise<void>((yes) => { day = yes; }) }); p.e.watch('turn', { id }, (v) => { drawn.push(JSON.stringify(v)); });
+    await tick(); await tick(); assert.equal(hasFive(), false, 'before the day'); assert.ok(drawn.length); day(); for (let i = 0; i < 100 && !hasFive(); i++) await tick(); await tick(); await p.e.idle(); p.e.stop(); return { has: hasFive(), drawn };
+  };
+  const es = await later('Llamar al banco mañana por la mañana', 2), yes = say('mayGoYes', {}, voiceFor('', 'Llamar al banco mañana por la mañana')); assert.equal(es.has, true); assert.notEqual(yes, say('mayGoYes', {}, voiceFor('', 'Call the bank')));
+  assert.ok(!es.drawn[0].includes(yes), 'in English until then'); assert.ok(es.drawn.at(-1)!.includes(yes), 'and in Spanish after it');
+  assert.equal((await later('Call the bank tomorrow morning', 2)).has, false, 'nobody spoke one of them'); assert.equal((await later('Llamar al banco mañana por la mañana', 40)).has, false, 'more than a month ago');
 });
 test('the practice after the first day writes nothing down and sends nothing, and a sentence said in the middle of it is answered', async () => {
   const p = person(); await p.e.run({ do: 'connect', source: 'model', on: true }); await p.e.idle(); const before = JSON.stringify([...p.e.store.recs.values()]); let said: Promise<{ state: string }> | undefined, n = 0;

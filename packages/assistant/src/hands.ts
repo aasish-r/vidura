@@ -1,5 +1,6 @@
 // The seam with the engine. The assistant holds no state and touches no record, no clock and no network. Whatever it needs, it asks its Hands for.
 // An engine makes one Hands for each turn, under the turn's id. That is what makes the same id twice one sentence, even after a crash.
+import type { Standing } from './right-one.ts';
 import type { Clock, Day, Fact, Id, Taken, Wall } from '@vidura/core';
 import type { Deed, Query } from './acts.ts';
 import type { CareScreen } from './care.ts';
@@ -22,6 +23,8 @@ export interface Me extends Known {
   last?: Named & { text: string };   // what the last sentence changed, and how it was confirmed
   here?: Named;                  // the record on the screen it was said on
   rest?: true;                   // only what stands beside a thing the phone has declined: no piece of that becomes a task
+  /** The question with a yes in it that stands open, with the sentence it was about. `old`: not the last thing that was said. */
+  asks?: { yes: Option; no?: Option; said: string; old?: true };
   asked?: Pending;               // the last turn asked for one missing thing
   askedChange?: string;          // what that turn had filed already
   tablet?: 'medicine' | 'device';   // what "tablet" is in this sentence, when they were asked
@@ -75,7 +78,9 @@ export interface Hands {
   f: { money(minor: number, currency: string): string; minutes(n: number): string; amount(n: number, unit: string): string; day(d: Day, o?: { from?: Day; long?: boolean }): string; clock(c: Clock | Wall): string };
   send<J extends JobName>(job: J, input: Input<J>, took?: Took[]): Promise<Reply>;                       // through the relay, with one more try when an answer was garbled
   find(words: string, among: 'open' | 'entry' | 'known'): Promise<Named[]>;               // none, one, or several that fit equally well
-  commit(deeds: Deed[], instead?: string): Promise<{ change: string; placed?: number; left?: number; untold?: string; now?: string; rest?: string[] }>;   // `now` and `rest`: a correction reached this, and not those of the same sentence.   // `untold`: whom it touches and nobody told; empty: several.
+  /** How a thing that was found stands on record: whose it is, and its days that are ahead. */
+  stands?(id: Id): Standing | undefined;
+  commit(deeds: Deed[], instead?: string): Promise<{ change: string; placed?: number; left?: number; untold?: string; now?: string; rest?: string[] }>;   // `untold`: whom it touches and nobody told; empty: several. `now` and `rest`: a correction reached the one, and not the others of the same sentence.
   // ONE change with one undo. `instead`: takes that change back in the same step
   /** The last thing that was done before this sentence was said. `yes`: exactly this change, because they said yes to it. */
   undo(yes?: string): Promise<Back>;

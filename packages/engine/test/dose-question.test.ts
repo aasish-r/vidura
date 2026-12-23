@@ -3,10 +3,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { type Act, LINES } from '@vidura/assistant';
-import { ABROAD } from '../../assistant/src/abroad.ts';
+import { ABROAD as HERE } from '../../assistant/src/abroad.ts';
+import { FIVE } from '../../assistant/src/five.ts';
 import { demoEngine } from '../src/demo.ts';
 import type { Relay } from '../src/relay.ts';
 import { medicine, rings, yes } from './medicines.ts';
+
+/** Every fixed sentence in the five languages: what comes with each opening, and what is fetched. */
+const ABROAD = { ...HERE, ...FIVE };
 
 const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });
 const DECLINED = [LINES.medicine.en, (LINES.medicine as { hi: string }).hi, ...ABROAD.medicine, LINES.meaning.en, ...ABROAD.meaning];
@@ -139,7 +143,7 @@ test('no word says a day, so it is every day, whatever the reader wrote, and one
     const { e, t, days } = await run(words, { what, day, time: '20:00' }); assert.ok((await days()).length >= 7, `${words}, read as ${day || 'no day'}: ${t.question?.text ?? t.line}`); assert.equal(t.question?.options.length, 1, words); assert.match(t.question!.text, /20:00/); if (/^tablet/.test(words)) assert.deepEqual([t.question!.text, t.question!.options[0].label], ['Tablet, every day at 20:00.', 'Only today']);
     await e.run({ do: 'choose', turn: t.id, key: 'once' }); assert.deepEqual(await days(), ['2026-12-17'], `${words}, only today`);
   }
-  for (const [words, m, want] of [['tablet at 8 pm today', { day: 'today' }, ['2026-12-17']], ['aaj raat 8 baje goli', { what: 'goli', day: 'today' }, ['2026-12-17']], ['ఈ రోజు రాత్రి 8 కి టాబ్లెట్', { what: 'టాబ్లెట్', day: 'today' }, ['2026-12-17']], ['tablet tomorrow at 8 pm', { day: 'tomorrow' }, ['2026-12-18']], ['Tablette heute um 20 Uhr', { what: 'Tablette', day: 'today' }, ['2026-12-17']], ['tablet on Saturday at 8 pm', { day: 'sat' }, ['2026-12-19']]] as [string, Partial<Act>, string[]][]) { const { e, t: asked, days } = await run(words, { what: 'tablet', time: '20:00', ...m }); assert.deepEqual(await days(), [], `${words}: before the yes`); const t = await yes(e, asked); assert.deepEqual(await days(), want, words); assert.equal(t.question, undefined, words); }
+  for (const [words, m, want] of [['tablet at 8 pm today', { day: 'today' }, ['2026-12-17']], ['aaj raat 8 baje goli', { what: 'goli', day: 'today' }, ['2026-12-17']], ['ఈ రోజు రాత్రి 8 కి టాబ్లెట్', { what: 'టాబ్లెట్', day: 'today' }, ['2026-12-17']], ['tablet tomorrow at 8 pm', { day: 'tomorrow' }, ['2026-12-18']], ['Tablette heute um 20 Uhr', { what: 'Tablette', day: 'today' }, ['2026-12-17']], ['tablet on Saturday at 8 pm', { day: 'sat' }, ['2026-12-19']]] as [string, Partial<Act>, string[]][]) { const { e, t: asked, days } = await run(words, { what: 'tablet', time: '20:00', ...m }); const t = await yes(e, asked); assert.deepEqual(await days(), want, words); assert.equal(t.question, undefined, words); }
   // Said to be every day, there is nothing to offer.
   assert.equal((await run('tablet every day at 8 pm', { what: 'tablet', time: '20:00', repeat: 'daily' })).t.question, undefined);
   // The hour was asked for first: the answer to that says every day, and offers the one day too.

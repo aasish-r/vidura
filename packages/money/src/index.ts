@@ -12,8 +12,7 @@ export type { Known } from './draft.ts';
 export { explain, propose, type Answers, type Filing, type Need } from './file.ts';
 export { doubt, owedBy, sharedOut, lastTime, past, share, sort, teach, UNSORTED, type Doubt } from './categories.ts';
 /** For a payment that was said: the same lines and the same shops as one that was read. */
-export { Draft, moves } from './draft.ts';
-export { balanceOf } from './file.ts';
+export { balanceOf, Draft, moves } from './draft.ts';
 export { commitTo, repeats, type Repeat } from './ahead.ts';
 export { check, fromGmail, MAIL, readMail, type Answer, type Mail, type MailFact } from './mail.ts';
 export { proposeMail } from './mail-file.ts';

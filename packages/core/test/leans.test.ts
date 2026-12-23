@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import * as fc from 'fast-check';
 import type { Happening, Id, Rec, Role, Thing } from '../src/schema.ts';
 import { type Change, isThing, Store } from '../src/index.ts';
+import { mergeOf } from '../src/merge.ts';
 
 const DAY = '2026-12-17', T = (id: Id, role: Role, more: Partial<Thing> = {}): Rec => ({ id, role, name: id, by: 'me', via: 'said', ...more }) as Rec, H = (id: Id, more: Partial<Happening> = {}): Rec => ({ id, act: 'do', by: 'me', via: 'said', state: 'done', when: { day: DAY }, effects: [], ...more }) as Rec;
 const FRAMES = ['side', 'person', 'group', 'goal', 'project', 'line'];
@@ -26,10 +27,21 @@ test('a tablet that is taken back ends, whatever hangs on it: its line stays for
   const s = made('aaaaaa'), one = s.commit('me', [T('pill', 'line', { line: { unit: 'dose', shape: 'sum', kind: 'body' } } as Partial<Thing>), T('hours', 'rhythm', { serves: 'pill', rule: { freq: 'day', from: DAY, at: '06:00' } })]); s.commit('me', [H('taken', { thing: 'hours', effects: [{ thing: 'pill', kind: 'reads', n: 1, unit: 'dose' }] })]);
   s.undo(one.at, 'me'); assert.deepEqual([stands(s, 'pill'), stands(s, 'hours'), stands(s, 'taken')], [true, false, true]);
 });
-test('dice: devices that say, undo and undo again in any order end with the same records, and none of them points at what is gone', () => {
+test('two devices compare what was taken off and not what they show: one with an older version, that knows nothing of leaning, holds the same', () => {
+  const s = made('aaaaaa'), one = s.commit('me', [T('asha', 'person')]); s.commit('me', [H('lent', { about: 'asha' })]); s.undo(one.at, 'me'); assert.ok(stands(s, 'asha')); const old = made('bbbbbb'); old.join(structuredClone(s.snapshot()));
+  old.recs.set('asha', { ...old.recs.get('asha')!, gone: true }); assert.equal(mergeOf(old).face(), mergeOf(s).face());
+  const other = made('cccccc'); other.commit('me', [T('asha', 'person')]); assert.notEqual(mergeOf(other).face(), mergeOf(s).face());
+});
+test('a record whose lists are no lists names nobody, and everything else opens and comes in', () => {
+  for (const more of [{ does: 'abc' }, { does: { thing: 'asha' } }, { members: 5 }, { members: {} }]) {
+    const s = made('aaaaaa'); s.commit('me', [T('asha', 'person')]); s.receive({ at: 'zzzzzzzzzzzbbbbbb', by: 'me', ops: Object.entries(T('x', 'rhythm', more as unknown as Partial<Thing>)).filter(([f]) => f !== 'id').map(([f, v]) => ({ id: 'x', f, v })) });
+    const again = made('aaaaaa'); again.restore(structuredClone(s.snapshot()), []); const joined = made('dddddd'); joined.join(structuredClone(s.snapshot())); for (const x of [s, again, joined]) assert.ok(stands(x, 'asha') && x.recs.has('x'), JSON.stringify(more));
+  }
+});
+test('dice: devices that say, undo and undo again in any order end with the same records, and none of them points at what is gone', async () => {
   const ids = ['a', 'b', 'c', 'd', 'e'], pick = fc.constantFrom(...ids), step = fc.record({ dev: fc.nat(2), do: fc.constantFrom('say', 'say', 'say', 'undo', 'meet'), x: pick, y: pick, n: fc.nat(30), role: fc.constantFrom('person', 'line', 'goal', 'side'), how: fc.nat(4) });
   let gone = 0, held = 0;
-  void fc.assert(fc.property(fc.array(step, { minLength: 4, maxLength: 18 }), fc.integer(), (steps, order) => {
+  await fc.assert(fc.property(fc.array(step, { minLength: 4, maxLength: 18 }), fc.integer(), (steps, order) => {
     const devs = ['aaaaaa', 'bbbbbb', 'cccccc'].map(made), logs: Change[][] = [[], [], []];
     const meet = (k: number) => { for (const [j, l] of logs.entries()) if (j !== k) for (const c of (order & 1 ? [...l].reverse() : l)) devs[k].receive(c); };
     for (const [i, t] of steps.entries()) {

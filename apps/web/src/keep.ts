@@ -103,6 +103,10 @@ const next = new Map<string, unknown>();
 const writing = new Map<string, Promise<void>>();
 /** The old places of what the next write of a name holds. */
 const leaves = new Map<string, Set<string>>();
+/** What has to lie in the drawer before the next write of a name. */
+const first = new Map<string, Promise<void>>();
+/** Nothing new is written to `name` before `away` is over: until then it holds words that lie nowhere else yet (#85). */
+export const holds = (name: string, away: Promise<void>) => { first.set(name, away); };
 
 /** Writes the newest value. Values that arrive while one is being written are skipped, except the last. `undefined` empties the place. `from`: where this stood until now. That place is emptied in the same transaction, whichever value is written in the end. */
 export function keep(name: string, value: unknown, from?: string): Promise<void> {
@@ -112,6 +116,7 @@ export function keep(name: string, value: unknown, from?: string): Promise<void>
   if (busy) return busy;
   const work = (async () => {
     while (next.has(name)) {
+      const away = first.get(name); if (away) { await away; if (first.get(name) === away) first.delete(name); continue; }
       // Taken together: a value that was given before the words came does not hold them, and must not empty the place where they still stand.
       const now = next.get(name), old = leaves.get(name) ?? [];
       next.delete(name); leaves.delete(name);

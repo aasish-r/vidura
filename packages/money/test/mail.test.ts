@@ -25,9 +25,9 @@ test('only the signature Google checked is believed', () => {
   assert.equal(by([...signed('evil.example'), ...signed('hdfcbank.net')]), 'nothing', 'only the first header is Google\'s'); assert.equal(by(signed('nothdfcbank.net')), 'nothing'); assert.equal(by(signed('hdfcbank.net.evil.example')), 'nothing');
   assert.deepEqual(signers({ id: 'm', headers: [['authentication-results', 'mx.google.com; dkim=pass header.d=a.example; dkim=neutral (body hash did not verify) header.i=@c.example header.s=x; dkim=pass header.i=@b.example header.s=s1 header.b="ab/c+d"; spf=pass smtp.mailfrom=x@d.example; dkim=pass header.i=@e.example']] }), ['a.example', 'b.example']);
 });
-test('whatever stands in the head of a mail, no domain is believed but one with a plain result of its own', () => {
-  const bank = 'hdfcbank.net', piece = fc.constantFrom('"', '\\"', '(', ')', ';', ' ', 'dkim=pass', 'header.i=@hdfcbank.net', 'header.d=hdfcbank.net', 'header.i=', 'header.s=k', '@evil.example', 'spf=pass', 'smtp.mailfrom=', '=', '@', 'x', '\r\n ', 'mx.google.com;', '<', '>', ',');
-  void fc.assert(fc.property(fc.array(piece, { maxLength: 14 }), fc.array(piece, { maxLength: 14 }), (a, b) => {
+test('whatever stands in the head of a mail, no domain is believed but one with a plain result of its own', async () => {
+  const bank = 'hdfcbank.net', piece = fc.constantFrom('"', '\\"', '(', ')', ';', ' ', 'dkim=pass', 'header.i=@hdfcbank.net', ' dkim=pass header.i=@hdfcbank.net', 'header.d=hdfcbank.net', 'header.i=', 'header.s=k', '@evil.example', 'spf=pass', 'smtp.mailfrom=', '=', '@', 'x', '\r\n ', 'mx.google.com;', '<', '>', ',');
+  await fc.assert(fc.property(fc.array(piece, { maxLength: 14 }), fc.array(piece, { maxLength: 14 }), (a, b) => {
     // The sender chooses the address in `mailfrom`, and the one in front of the @ of a signature.
     for (const h of [`mx.google.com; dkim=pass header.i=@evil.example header.s=k header.b=ab; spf=pass (google.com: domain of ${a.join('')}@evil.example designates 192.0.2.1 as permitted sender) smtp.mailfrom=${b.join('')}@evil.example`, `mx.google.com; dkim=pass header.i="${a.join('')}"@evil.example header.s=k; dmarc=pass header.from=evil.example`, `mx.google.com; dkim=fail (${a.join('')}) header.i=@evil.example; spf=none smtp.mailfrom=${b.join('')}`, `mx.google.com; spf=pass smtp.mailfrom="${a.join('')}"@evil.example; dkim=pass header.i=@evil.example`])
       assert.ok(!signers({ id: 'm', headers: [['Authentication-Results', h]] }).some((d) => d === bank || d.endsWith(`.${bank}`)), h);

@@ -21,15 +21,16 @@
 
 ## Counted
 
-Four sets of invented mails, written by somebody who had not seen the rules. The first look at each is the clean figure; after that the rules were mended because of it, and the set is practice.
+Four sets of invented mails, one to practise on and three written by somebody who had not seen the rules. The first look at each is the clean figure; after that the rules were mended because of it, and the set is practice.
 
 | First look at | Mails | Right | Unread | Wrong |
 | --- | --- | --- | --- | --- |
 | `unseen`: alerts as banks word them | 129 | 100 | 24 | **5** |
 | `unseen2`: made to mislead | 129 | 51 | 58 | **20** |
-| `unseen3`: an ordinary month, and new ways to mislead | not looked at yet | | | |
+| `unseen3`, an ordinary month with the small print of real mails | 89 | 23 | 66 | 0 |
+| `unseen3`, new ways to mislead | 70 | 29 | 38 | **3** |
 
-The twenty turned rule 3 round, from "what is known to be wrong is left out" to "only what is plain counts". `node evals/mail/count.mjs <set> --show` counts again, and a test holds that none is wrong on the sets we know. **No real mail has ever been read.**
+The twenty turned rule 3 round, from "what is known to be wrong is left out" to "only what is plain counts". The third set showed the price: the small print under real alerts made two in three unread. So sentences that speak in general, with no day and no account of the person's, are set aside first. **All sets now, tuned on:** practice 176 of 186, `unseen` 112 of 129, `unseen2` 48 of 129, the ordinary month 72 of 89, and none wrong. What that is worth on mails nobody has tuned on is not known: only a new set or a real mailbox can say, and three in a hundred misleading ones were still wrong at the last first look. `node evals/mail/count.mjs <set> --show` counts again, and a test holds that none is wrong on the sets we know. **No real mail has ever been read.**
 
 Held by: `packages/money/test/mail-sets.test.ts` "no payment, sum, sign, currency or day that a mail does not say"
 Held by: `packages/money/test/mail.test.ts` "only the signature Google checked is believed"

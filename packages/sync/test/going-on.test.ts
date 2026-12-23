@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as fc from 'fast-check';
-import { Store as Core, mergeOf } from '@vidura/core';
+import { bothLack, Store as Core, mergeOf } from '@vidura/core';
 import { rand, TooNew } from '@vidura/crypto';
 import { Refused } from '../src/account.ts';
 import { FOLD, Fault } from '../src/sync.ts';
@@ -124,6 +124,24 @@ const hole = (w: World, at: number) => { const { boxes } = w.space.live ?? {}, i
 // Both found by the random test below. The box in which a device said what it lacks went bad as well, so nobody heard it, and each waited for the others.
 const UNHEARD = ['c write s,a write p,a fold,a hole,a write p,c forget s,b round,a spoil p 6,a forget p,a write p,a write p,a spoil p 4,a write p', 'c write p,c fold,a hole,a write p,b write p,a spoil p 1,c fold,a spoil p 5,a write p,a write p,a write p,a write p'];
 for (const [i, s] of UNHEARD.entries()) test(`what a device said in a box that went bad is said again, and all hold the same in the end (${['a forget was in one of them', 'words were in all of them'][i]})`, async () => { const w = await lived(story(s)); assert.deepEqual(w.devices.map((d) => d.sync.lacks), [false, false, false]); await folds(w); });
+// Found by the dice of the long run. b had never seen the word, c had read it and replaced it, and c took over from b's snapshot that it lies in a hole. So it came back from the third.
+test('what one device never got is not unknown to another that had read it: a word that was replaced stays so, also when somebody has left', async () => {
+  const w = await lived(story('a write p,a fold,a hole,a join,a leave,a write q,c fold,a write p,c write q,a late p 0,a late p 3,b round,c fold')); assert.deepEqual(w.devices.map((d) => d.texts('q')), [['q3'], ['q3'], ['q3']]); await folds(w);
+});
+// Found by the same dice. b had read exactly as far as the snapshot goes, the word that it was made went bad, and whoever made it left. b never heard of it, and each waited for the other.
+test('a snapshot that nobody told of is heard of from the one that could not read it, and then somebody writes everything down', async () => {
+  const w = await lived(story('a write p,a fold,a hole,a spoil p,b write p,a write p,a late p,b write p,a fold,a leave,a hole,a late p,a write p,a write p,a write p,a write p')); assert.deepEqual(w.devices.map((d) => d.texts('p')), [['p7', 'p2'], ['p7', 'p2']]); await folds(w);
+});
+test('after a snapshot two devices lack only what both of them lacked', async () => {
+  const at = (n: number) => `${String(n).padStart(11, '0')}dev`, side = fc.record({ seen: fc.nat(12), gaps: fc.array(fc.record({ id: fc.constantFrom('x', 'y'), from: fc.nat(12), to: fc.option(fc.nat(13), { nil: undefined }), over: fc.array(fc.nat(12), { maxLength: 2 }) }), { maxLength: 3 }) });
+  const real = (s: { seen: number; gaps: { id: string; from: number; to?: number; over: number[] }[] }) => ({ seen: new Map([['dev', at(s.seen)]]), gaps: s.gaps.map((g) => ({ id: g.id, d: 'dev', from: at(g.from), ...(g.to === undefined ? {} : { to: at(g.to) }), over: g.over.map((n) => `${at(n)} r text`) })) });
+  type Side = ReturnType<typeof real>; const lacks = (s: Side, n: number) => !s.gaps.some((g) => g.over?.includes(`${at(n)} r text`)) && (at(n) > s.seen.get('dev')! || s.gaps.some((g) => at(n) > g.from && (!g.to || at(n) < g.to)));
+  await fc.assert(fc.property(side, side, (x, y) => {
+    const a = real(x), b = real(y), both = { seen: new Map([['dev', at(Math.max(x.seen, y.seen))]]), gaps: bothLack(a, b) as Side['gaps'] };
+    // Without any gap there is nothing to keep such a word in, and none was ever noted.
+    for (let n = 0; n <= 13; n++) if (both.gaps.length || ![...a.gaps, ...b.gaps].some((g) => g.over?.includes(`${at(n)} r text`))) assert.equal(lacks(both, n), lacks(a, n) && lacks(b, n), `${n}`);
+  }), { numRuns: 3000 });
+});
 test('whatever box is spoiled, and whoever reads it: as long as one device has it, all hold the same in the end', async () => {
   await fc.assert(fc.asyncProperty(fc.array(fc.record({ who: fc.nat(2), what: fc.constantFrom('write', 'write', 'round', 'spoil', 'hole', 'forget', 'fold', 'reopen'), id: fc.constantFrom('p', 'q', 'r', 's'), at: fc.nat(6) }), { minLength: 5, maxLength: 40 }), async (steps) => {
     const w = await lived(steps); assert.deepEqual(w.devices.map((d) => d.sync.lacks), [false, false, false]);

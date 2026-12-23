@@ -299,10 +299,11 @@ export class Sync {
       // A box under my number that I did not make: this device is a copy, or an old backup of one.
       if (r.dev === this.#meta.dev && (sent ? !equal(sent.box, r.box) : r.n > this.#meta.n)) { copied = true; break; }
       try {
-        const { fold, ...box } = await this.#newer(() => this.#open(r.n, r.dev, r.box));
+        const { fold, lacksMore, ...box } = await this.#newer(() => this.#open(r.n, r.dev, r.box));
         // A device that says it folded is held to it. Were it believed, one that never did could keep everybody else from it, and what was forgotten would lie on the server for good.
-        if (fold && fold.upto > there) { const now = await this.#account.call('pull', { after: 0, max: 1 }); if (!isNo(now)) there = now.snap?.upto ?? 0; }
-        opened.push({ ...box, ...(fold && fold.upto <= there ? { fold } : {}) });
+        // The same for one that says which snapshot it could not read.
+        if (Math.max(fold?.upto ?? 0, lacksMore ?? 0) > there) { const now = await this.#account.call('pull', { after: 0, max: 1 }); if (!isNo(now)) there = now.snap?.upto ?? 0; }
+        opened.push({ ...box, ...(fold && fold.upto <= there ? { fold } : {}), ...(lacksMore && lacksMore <= there ? { lacksMore } : {}) });
       } catch (e) {
         if (e instanceof Unfit) odd.add(r.dev);                                          // it opened, and is no box. That is so for every device, so nobody has to be asked
         else if (!(e instanceof Fault) && !(e instanceof TooNew)) throw e;
@@ -347,6 +348,8 @@ export class Sync {
       if (mine.has(seq) || asked.length || (dev !== m.dev && b.lacksMore && !holed(m))) this.#help(m, mine.has(seq) ? m.dev : dev, seq);
       // Not when it is the very snapshot that I read already, with the hole in it: that would be read again for ever.
       if (newer && b.fold && dev !== m.dev && m.missing && b.fold.upto >= m.missing.seq && (m.missing.snap || m.missing.lost.some((x) => !among(b.fold!.lost, x)))) again = true;
+      // It speaks of a snapshot that I never heard of: the word that it was made went bad, and whoever made it may have left. Until I have read it, each of us would wait for the other.
+      if (dev !== m.dev && m.missing && (b.lacksMore ?? 0) > Math.max(m.folded, m.missing.snap ?? 0)) again = true;
       // Records are being put together, and mine are not among them, because the others took me for one that lacks something.
       if (newer && b.fold?.pool && dev !== m.dev && !b.fold.pool.includes(m.dev)) { m.missing ??= { lost: [], seq: b.fold.upto, epoch: 0, at: this.#o.now() }; again = true; }
       compare(i + 1);
@@ -439,7 +442,7 @@ export class Sync {
       this.#save({ epoch, joining: { id: snap.id, next: i + 1, head } });
       if (i === 0 && snap.parts > 1) this.#o.onEarly?.();
     }
-    const m = structuredClone(this.#meta), { head } = m.joining!, bad = m.missing?.snap && m.missing.seq === snap.upto, theirs = head?.lost ?? [], mine = m.missing;
+    const m = structuredClone(this.#meta), { head } = m.joining!, bad = m.missing?.snap === snap.upto, theirs = head?.lost ?? [], mine = m.missing;
     // What they lack and I have stays here, and I write it down for all. What I lacked and they have has come.
     const help = theirs.some((x) => this.#has(m, x)), lost = [...theirs.filter((x) => !this.#has(m, x)), ...(mine?.lost ?? []).filter((x) => !among(theirs, x) && (bad || mine!.seq > snap.upto || (head?.read[x[0]] ?? 0) < x[1]))];
     if (head) for (const [k, n] of Object.entries(head.read)) m.read[k] = Math.max(n, m.read[k] ?? 0); else m.read = {};        // nobody can say which boxes were in it, not even which of mine

@@ -34,6 +34,26 @@ export interface Gap { id: string; d: string; from: Stamp; to?: Stamp; over?: st
 /** One version of one field. A stamp alone is not enough: one change may write many records. */
 const wordAt = (at: Stamp, id: Id, f: string): string => `${at} ${id} ${f}`;
 const inGap = (g: Gap, at: Stamp): boolean => g.d === deviceOf(at) && at > g.from && (!g.to || at < g.to);
+/** The gaps of two devices, once one has taken in all that the other had: what neither of them has read. Were it what either of them missed, a word that one had read and
+ *  replaced would count as never read, and come back from a third. Each says how far it has read, and past that it knows nothing. */
+export function bothLack(a: { seen: Map<string, Stamp>; gaps: Gap[] }, b: { seen: Map<string, Stamp>; gaps: Gap[] }, over: Iterable<string> = []): Gap[] {
+  const out = new Map<string, Gap>(), of = (x: Gap[]) => { const m = new Map<string, Gap[]>(); for (const g of x) { const l = m.get(g.d); if (l) l.push(g); else m.set(g.d, [g]); } return m; }, all = [of(a.gaps), of(b.gaps)] as const;
+  const gone = new Map<string, Set<string>>(); for (const w of [...a.gaps, ...b.gaps].flatMap((g) => g.over ?? []).concat([...over])) { const d = deviceOf(w.slice(0, w.indexOf(' '))), l = gone.get(d); if (l) l.add(w); else gone.set(d, new Set([w])); }
+  const add = (g: Gap, from: Stamp, to?: Stamp) => { if (to && from >= to) return; const { over: _, to: __, ...x } = g; out.set(`${g.id} ${g.d} ${from} ${to ?? ''}`, { ...x, from, ...(to ? { to } : {}) }); };
+  for (const [mine, theirs, other] of [[all[0], all[1], b], [all[1], all[0], a]] as const) for (const [d, gs] of mine) {
+    const more = theirs.get(d) ?? []; if (gs.length * more.length > PIECES) { for (const g of gs) add(g, g.from, g.to); continue; }       // nobody honest has so many. Then a word may come back, and none is lost
+    const lacks: { from: Stamp; to?: Stamp }[] = [...more, { from: other.seen.get(d) ?? '' }];
+    for (const g of gs) for (const x of lacks) add(g, g.from > x.from ? g.from : x.from, !g.to ? x.to : !x.to || g.to < x.to ? g.to : x.to);
+  }
+  // In every gap that such a word lies in, because one of them may be closed before the other. One that lies in none, since its gap was closed below it, goes along with the first.
+  const gaps = [...out.values()]; for (const [d, words] of gone) {
+    const its = gaps.filter((g) => g.d === d), many = its.length * words.size > PIECES, loose = new Set(words); if (!its.length) continue;
+    if (!many) for (const g of its) { const w = [...words].filter((x) => inGap(g, x.slice(0, x.indexOf(' ')))); if (w.length) g.over = w; for (const x of w) loose.delete(x); }
+    if (loose.size) its[0].over = [...its[0].over ?? [], ...loose];
+  }
+  return gaps;
+}
+const PIECES = 10_000;
 /** What has been written since the last `drain`: which records, which entries of the log, and whether what this device has seen moved.
  * A snapshot can change no record and still move that. */
 export interface Dirty { recs: Set<Id>; log: Set<string>; seen: boolean }
@@ -490,7 +510,7 @@ export class Store {
   /** Every change up to these stamps has been taken in, device by device, but for `gaps`. */
   saw(theirs: Iterable<[string, Stamp]>, gaps: Gap[] = []): void {
     this.dirty.seen = true;
-    for (const g of gaps) { const own = this.gaps.find((x) => x.id === g.id && x.d === g.d); if (own) { own.to ??= g.to; if (g.over) own.over = [...new Set([...own.over ?? [], ...g.over])]; } else if (g.d !== this.device) this.gaps.push(structuredClone(g)); }
+    if (gaps.length || this.gaps.length) this.gaps = bothLack(this, { seen: new Map(theirs), gaps }, this.halfway).filter((g) => g.d !== this.device);
     for (const [d, at] of theirs) { for (const m of [this.seen, this.floor]) if (at > (m.get(d) ?? '')) m.set(d, at); this.last = Math.max(this.last, timeOf(at)); }
   }
 

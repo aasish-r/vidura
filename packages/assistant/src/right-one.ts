@@ -110,10 +110,18 @@ export function leftOutDays(places: Place[], said: string): { days: Place[]; oth
   const OPENS = /^(?:from|between|vom|von|del|desde|du|dal|do|de)$/, leftOut = (p: Place, upTo?: Place) => (upTo ? leads({ ...p, back: p.back.filter((w) => !OPENS.test(w)) }, 'but') || leads(upTo, 'but') : leads(p, 'but'));
   let skip = -1; for (const [i, p] of places.entries()) {
     if (i === skip) continue;
-    const upTo = joined(p, places), back = !upTo && !!tied(p, places), own = leftOut(p, upTo) || p.back.find((w) => !BETWEEN.test(w))?.match(NOT) || (p.in.includes('hi') && /^nahi+n?$/.test((p.ahead[0] === 'ko' ? p.ahead[1] : p.ahead[0]) ?? '')), more: boolean = open && i > 0 && listed(p, places[i - 1]);
+    const upTo = joined(p, places), back = !upTo && !!tied(p, places), own = leftOut(p, upTo) || p.back.find((w) => !BETWEEN.test(w))?.match(NOT) || (p.in.includes('hi') && /^nahi+n?$/.test((upTo ?? p).ahead.find((w) => !/^(?:ko|tak)$/.test(w)) ?? '')), more: boolean = open && i > 0 && listed(p, places[i - 1]);
     open = !!own || more; if (!open || p.plain) continue; if (upTo || back) skip = i + 1;
     if (back || (twice && /^(?:at|um|a|as|alle)$/.test((upTo ?? p).ahead[0] ?? ''))) other = /(?<!\p{L})(?:but|except|excepto|exceto|salvo|sauf|außer|ausser|tranne|aber|pero|mas|mais|ma)(?!\p{L}).*$/iu.exec(said)?.[0].replace(/[.!]+$/, ''); else out.push(upTo ? { ...p, to: upTo.to, end: upTo.end } : p);
   } return { days: out, ...(other ? { other } : {}) };
+}
+/** Whose exception is it, where several things stand in one sentence or two: the one that is named last before it, in the same sentence if there is one. Nothing, when none of them is found. */
+export function whose(p: Place, places: Place[], said: string, names: string[]): string | undefined {
+  const text = said.normalize('NFC'), ts = [...text.matchAll(/[\p{L}\p{M}]+|\d+/gu)], dated = new Set(places.flatMap((x) => Array.from({ length: x.end - x.i + 1 }, (_, k) => x.i + k))); let n = 0;
+  // A point ends a sentence, but not in "24. bis 26. Dezember".
+  const sentence = ts.map((m, i) => { const was = ts[i - 1], gap = was ? text.slice(was.index + was[0].length, m.index) : ''; if (/[!?;।\n]/.test(gap) || (/\.\s/.test(gap) && (!/^\d+$/.test(was[0]) || (/^\p{Lu}/u.test(m[0]) && !dated.has(i))))) n++; return n; });
+  const at = names.flatMap((name) => { const own = words(name).filter((w) => w.length > 2); return ts.flatMap((m, i) => (own.some((w) => alike(w, bare(m[0]))) ? [{ name, i }] : [])); }), here = at.filter((x) => sentence[x.i] === sentence[p.i]), before = (xs: typeof at) => xs.filter((x) => x.i < p.i).sort((a, b) => b.i - a.i)[0];
+  return (before(here) ?? here.sort((a, b) => a.i - b.i)[0] ?? before(at))?.name;
 }
 /** Which one of several days is moved. `turn`: this one. `ask`: these, and nobody can tell. `none`: a day was named on which it does not stand. `days`: to which day is what nobody can tell. */
 export function movedFrom(w: When, x: Standing, { places, loose }: { places: Place[]; loose: number[] }, today: Day): { turn?: Turn; ask?: Turn[]; none?: Day; days?: Day[] } {

@@ -1,6 +1,6 @@
 // One turn: a sentence in, at most one change out.
 // The order is the safety of it. Danger first, then numbers that must not travel, then exact commands, then the model, then our own limits on what it wrote.
-import { type Day, addDays, counted, dow, firstDays, fold, instant, wallAt } from '@vidura/core';
+import { type Day, addDays, counted, days as daysOf, dow, firstDays, fold, instant, ruleOf, wallAt } from '@vidura/core';
 import { act, type Act, type Deed, isWrite, type Money, type Query, type Reading } from './acts.ts';
 import { decimals, goalIn, meantBy, type Parsed, parseAmount, parseMeasure } from './amounts.ts';
 import { careScreen, danger, doubtful, joking, whoWasTold } from './care.ts';
@@ -16,7 +16,7 @@ import { advice, limit } from './limits.ts';
 import { abroad, KINDS, THIS, CLAIMED } from './abroad.ts';
 import { count, onlyEnglish, say, type Voice, readyFor, voiceFor } from './lines.ts';
 import { asPerson } from './who.ts';
-import { exceptIn, leftOutDays, movedFrom, someoneElse, spanOf, takenOff } from './right-one.ts';
+import { exceptIn, whose, leftOutDays, movedFrom, someoneElse, spanOf, takenOff } from './right-one.ts';
 import { begins, whoIs, blank, leaks, Mask, sealed, type SealedKind } from './mask.ts';
 import { clocked } from './clock.ts';
 import { daySaid } from './daywords.ts';
@@ -661,21 +661,22 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
     if (mine?.over) p.over = mine.over;
     // "Every Monday except 28 December": the reader has no place for it, and may even take that day for the first one.
     if (d.repeat && !d.dose && (d.do === 'task' || d.do === 'event')) {
-      const { placesIn } = await daysSaid(), seen = placesIn(said, h.me.today), { days: named, other } = leftOutDays(seen.places, said); if (other) p.over ??= other;
-      // "Every Monday except 28 December 2027", and that is a Tuesday: nothing is left out, so it is said back.
-      const on = d.repeat === 'weekdays' ? [1, 2, 3, 4, 5] : d.repeat !== 'weekly' ? undefined : d.days?.on ?? (when.day && !named.some((x) => when.day! >= x.from && when.day! <= x.to) ? [dow(when.day)] : undefined), hits = (x: { from: Day; to: Day }) => !on || Array.from({ length: 7 }, (_, i) => addDays(x.from, i)).some((y) => y <= x.to && on.includes(dow(y))), left = named.filter(hits), missed = left.length < named.length ? exceptIn(said, true) : undefined;
-      if (missed) p.over ??= missed; else if (!left.length && !other && !d.days?.on) p.over ??= exceptIn(said);
-      if (left.length) {
-        d.but = left.map((x) => [x.from, x.to]); if (p.over && !missed && spoken(p.over, placesIn, h.me.today)) delete p.over;
-        // An exception only leaves days out. The start that was said stays, and so does the day of the month: a reader may have given the day that is left out for either.
-        if (when.day && left.some((x) => when.day! >= x.from && when.day! <= x.to)) {
-          const own = seen.places.filter((x) => !x.whole && !left.some((y) => x.i >= y.i && x.i <= y.end)), given = when.day, { day: _, ...open } = when, start = own.find((x) => x.from === given);
-          if (d.repeat === 'monthly') {
-            const figures = [...said.normalize('NFC').matchAll(/[\p{L}\p{M}]+|\d+/gu)].some((m, i) => m[0] === String(+given.slice(8)) && !left.some((y) => i >= y.i && i <= y.end));
-            if (!figures && !own.some((x) => x.from.slice(8) === given.slice(8))) { if (own.length === 1) d.when = { ...when, day: own[0].from }; else { d.when = open; wonder(say('whichDay', { thing: inSentence(d.what) }, v), [], { deed: d, need: 'day' }); continue; } }
-          } else if (!start) { if (d.repeat === 'weekly' && !d.days?.on) d.days = { ...d.days, on: [dow(given)] }; d.when = open; }
-        }
+      const { placesIn } = await daysSaid(), seen = placesIn(said, h.me.today), { days: all, other } = leftOutDays(seen.places, said), beside = r.acts.filter((x) => x.do === 'task' || x.do === 'event').map((x) => x.what);
+      // "Water the plants every day. Yoga every Monday except 28 December": the plants keep that day. Where nobody can tell whose exception it is, it is said back.
+      const owner = beside.length > 1 && all.length ? all.map((x) => whose(x, seen.places, said, beside)) : [], named = owner.length ? all.filter((_, k) => owner[k] === read0.what) : all, nobodys = owner.some((x) => x === undefined);
+      if (other) p.over ??= other; else if (nobodys) p.over ??= exceptIn(said, true);
+      // An exception only leaves days out. The start that was said stays, and so does the day of the month: a reader may have given the day that is left out for either.
+      if (when.day && named.some((x) => when.day! >= x.from && when.day! <= x.to)) {
+        const own = seen.places.filter((x) => !x.whole && !named.some((y) => x.i >= y.i && x.i <= y.end)), given = when.day, { day: _, ...open } = when, start = own.find((x) => x.from === given);
+        if (d.repeat === 'monthly') {
+          const figures = [...said.normalize('NFC').matchAll(/[\p{L}\p{M}]+|\d+/gu)].some((m, i) => m[0] === String(+given.slice(8)) && !named.some((y) => i >= y.i && i <= y.end));
+          if (!figures && !own.some((x) => x.from.slice(8) === given.slice(8))) { if (own.length === 1) d.when = { ...when, day: own[0].from }; else { d.when = open; wonder(say('whichDay', { thing: inSentence(d.what) }, v), [], { deed: d, need: 'day' }); continue; } }
+        } else if (!start) { if (d.repeat === 'weekly' && !d.days?.on) d.days = { ...d.days, on: [dow(given)] }; d.when = open; }
       }
+      // "Every Monday except 28 December 2027", and that is a Tuesday: nothing is left out, so it is said back.
+      const rule = ruleOf(d, d.when.day ?? h.me.today), left = named.filter((x) => daysOf(rule, x.from, x.to).length > 0), missed = beside.length < 2 && left.length < named.length ? exceptIn(said, true) : undefined;
+      if (missed) p.over ??= missed; else if (!all.length && !other && !d.days?.on) p.over ??= exceptIn(said);
+      if (left.length) { d.but = left.map((x) => [x.from, x.to]); if (p.over && !missed && !nobodys && spoken(p.over, placesIn, h.me.today)) delete p.over; }
     }
     if (often) { wonder(say('howOftenIs', { thing: cap(d.what) }, v), eachOften(d, h, v)); p.over = often; continue; }
     if ('tier' in r && (r as Read).lost) { const { day: _, ...open } = d.when; wonder(say('whichDay', { thing: inSentence(d.what) }, v), [], { deed: { ...d, when: open }, need: 'day' }); continue; }

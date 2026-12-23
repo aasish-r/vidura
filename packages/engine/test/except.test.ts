@@ -64,3 +64,21 @@ test('the year that is said counts, and no stretch is said across a day that sta
 test('a day that is left out and was none of its days is said back, and the ones that were are still left out (the keeper, 7989422179)', async () => {
   for (const [words, stand, back] of [['Yoga every Monday at 7 pm except 28 December 2027', MONDAYS, 'except 28 December 2027'], ['Yoga every Monday at 7 pm but not on 29 December', MONDAYS, 'but not on 29 December'], ['Yoga every Monday at 7 pm except 28 December and 5 January', MONDAYS.filter((d) => d !== '12-28'), 'except 28 December and 5 January']] as const) { const { e, say, days } = await person(), t = await say(words, YOGA); assert.deepEqual(days(), stand, words); assert.ok(t.line!.includes(`did not understand “${back}”`), t.line); e.stop(); }
 });
+const skipped = (e: Awaited<ReturnType<typeof person>>['e']) => [...e.store.recs.values()].flatMap((r) => ('act' in r && r.state === 'skipped' ? [`${e.store.find(r.thing)?.name} ${r.slot}`] : []));
+test('an exception belongs to the thing it was said of, and where nobody can tell it is said back (the keeper, 7989909656)', async () => {
+  const PLANTS = { do: 'task', what: 'water the plants', time: '08:00', repeat: 'daily' }, blank = { gloss: '', who: '', amount: '', day: '', until: '' };
+  for (const [words, left] of [
+    ['Water the plants every day at 8. Yoga every Monday at 7 except 28 December.', ['Yoga 2026-12-28']], ['Water the plants every day at 8 am and yoga every Monday at 7 pm except 28 December', ['Yoga 2026-12-28']], ['Yoga every Monday at 7 pm except 28 December and water the plants every day at 8 am', ['Yoga 2026-12-28']], ['Yoga every Monday at 7. Water the plants every day at 8 except 28 December.', ['Water the plants 2026-12-28']],
+    ['Exercise every Monday and flowers every day except 28 December', []],
+  ] as const) {
+    let acts: object[] = [{ ...blank, ...PLANTS }, { ...blank, ...YOGA }]; const e = createEngine({ clock: () => Date.parse('2026-12-17T10:00:00+05:30'), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: (async (job: string) => job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' }) as never }); await e.run({ do: 'connect', source: 'model', on: true });
+    const t = await e.say(words); acts = []; assert.deepEqual(skipped(e), left, `${words} -> ${t.line}`); if (!left.length) assert.match(t.line!, /did not understand “except 28 December”/); e.stop();
+  }
+});
+test('only a day on which it comes is left out, and one entry for it', async () => {
+  const RENT = { do: 'task', what: 'pay the rent', time: '09:00', repeat: 'monthly', day: '2027-01-01' };
+  for (const [words, act, left] of [
+    ['Pay the rent on the 1st of every month at 9 am except in January', RENT, ['Pay the rent 2027-01-01']], ['Pay the rent on the 1st of every month at 9 am except 28 December', RENT, []], ['Yoga every Monday at 7 pm from 11 January except 28 December', { ...YOGA, day: '2027-01-11' }, []], ['Yoga every two weeks on Monday at 7 pm except 28 December', YOGA, []], ['Yoga every two weeks on Monday at 7 pm except 4 January', YOGA, ['Yoga 2027-01-04']],
+    ['Yoga har Monday, 28 December se 4 January tak nahi', YOGA, ['Yoga 2026-12-28', 'Yoga 2027-01-04']], ['Yoga every day at 7 pm except Friday 1 January', { ...YOGA, day: '', repeat: 'daily' }, ['Yoga 2027-01-01']],
+  ] as const) { const { e, say } = await person(), t = await say(words, act); assert.deepEqual(skipped(e), left, `${words} -> ${t.line}`); if (!left.length) assert.match(t.line!, /did not understand “except 28 December”/, words); else assert.doesNotMatch(t.line!, /did not understand/, words); e.stop(); }
+});

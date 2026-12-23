@@ -12,6 +12,7 @@ import { namedIn, namesOne, saysMedicine, saysWhich } from './medicine.ts';
 import { isNumber } from './which.ts';
 import { rhythmIn } from './days-said.ts';
 import type { Rhythm } from './rhythm.ts';
+export { butFor, timed } from './when-said.ts';
 import { ending } from './shapes.ts';
 
 /** To be asked for a reminder, wherever it stands. "Do not let me forget" is a request and no no. */
@@ -109,5 +110,5 @@ export function takenApart(said: string, today: Day, medicines: Medicine[] = [],
   }
   const all = parts(rest, medicines), refused = refusal(all), asides = all.filter((p) => p.aside || (p.no && !p.drug)), kept = asides.length && typeof refused !== 'object' ? all.filter((p) => !asides.includes(p)).map((p) => p.x).join(', ') : typeof refused === 'object' && 'only' in refused ? refused.only : rest;
   const over = typeof refused === 'object' ? asides.map((p) => p.x).join(', ') : [left(kept, medicines, names), ...asides.map((p) => p.x)].filter(Boolean).join(', ');
-  return { refused, ...(days ? { days: (({ rest: _, odd: __, ...d }) => d)(days) } : {}), ...(often ? { often } : {}), ...(step ? { step } : {}), ...(last ? { last } : {}), ...(once ? { once } : {}), rest: kept, over };
+  return { refused, ...(days ? { days: (({ rest: _, odd: __, dates: ___, ...d }) => d)(days) } : {}), ...(often ? { often } : {}), ...(step ? { step } : {}), ...(last ? { last } : {}), ...(once ? { once } : {}), rest: kept, over };
 }

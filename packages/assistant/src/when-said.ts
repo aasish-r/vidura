@@ -1,0 +1,41 @@
+// When, for what is no medicine: a reminder, something weekly, an appointment, read on the phone alone. Fetched with the gate, and only for a sentence that says a day or how often.
+// Days and hours are put into the form that the reader knows, and what comes again is taken out first (days-said.ts). What is still about when and was not understood is never dropped: it is asked, and never becomes today.
+import { addDays, type Day, type Wall } from '@vidura/core';
+import type { Act } from './acts.ts';
+import { clocked } from './clock.ts';
+import { dateOf, rhythmIn, TOO } from './days-said.ts';
+import { daySaid } from './daywords.ts';
+import type { Rhythm } from './rhythm.ts';
+
+const NUMBERS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'], N = String.raw`(\d{1,3}|an?|half an|${NUMBERS.join('|')})`, count = (s: string): number => +s || (/^half/.test(s) ? 0.5 : /^an?$/.test(s) ? 1 : NUMBERS.indexOf(s.toLowerCase()) + 1);
+const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], dated = (d: Day) => `on ${+d.slice(8)} ${MONTH[+d.slice(5, 7) - 1]}`;
+/** What does not hold for all of what comes again: "except 28 December", "but not this Friday", "unless it rains". */
+const BUT = /[, ]+(?:except(?: for)?|but not|but never|and not|not|unless|if|skipping|excluding|apart from|other than)(?!\p{L})(?:(?! at \d| from \d).)*/iu;
+/** The sentence without them, and what they were. */
+export const butFor = (said: string): { rest: string; over?: string } => { const but = BUT.exec(said); return but ? { rest: `${said.slice(0, but.index)}${said.slice(but.index + but[0].length)}`.trim(), over: but[0].replace(/^[, ]+/, '').trim() } : { rest: said }; };
+export interface Timed { act?: Act; days?: Rhythm; over?: string; lost?: true; dates?: number[] }
+/** `read`: the reader of the phone. `alone`: nobody but the phone reads this sentence. */
+export function timed(said: string, o: { today: Day; now: Wall; country?: string }, read: (s: string) => Act | null): Timed | undefined {
+  let t = clocked(said.trim()).replace(/\s+/g, ' ').replace(/[.!]+$/, '').replace(/^(?:please |pls )/i, '').replace(/,? (?:please|pls)$/i, '');
+  // "Remind me in 20 minutes to switch off the geyser": when stands before what.
+  t = t.replace(/^(remind me) ((?:every|each|on|at|in|after|by|tomorrow|today|tonight|next|this|daily|weekly|once|the day after|the \d|\d|(?:mon|tues|wednes|thurs|fri|satur|sun)day).*?),? (?:to|that|about) (?!\d)(.+)$/i, '$1 to $3 $2');
+  // Minutes and hours from now are an hour of the clock, and days from now are a date.
+  const soon = new RegExp(String.raw`(?<!\p{L})(?:(?:in|after) ${N} (minutes?|mins?|hours?|hrs?)|${N} (minutes?|mins?|hours?|hrs?) from now)(?!\p{L})`, 'iu').exec(t);
+  if (soon) { const all = Math.round(count(soon[1] ?? soon[3]) * (/^h/i.test(soon[2] ?? soon[4]) ? 60 : 1)) + +o.now.slice(11, 13) * 60 + +o.now.slice(14, 16), day = addDays(o.now.slice(0, 10), Math.floor(all / 1440)), at = all % 1440, h = Math.floor(at / 60); t = `${t.slice(0, soon.index)}${t.slice(soon.index + soon[0].length)}`.replace(/\s+/g, ' ').trim(); t = `${t} ${dated(day)} at ${h % 12 || 12}:${String(at % 60).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; }
+  t = t.replace(/(?<!\p{L})(?:on )?(?:the )?day after tomorrow(?!\p{L})/iu, dated(addDays(o.today, 2)))
+    .replace(new RegExp(String.raw`(?<!\p{L})(?<!once |every |each )(?:(?:in|after) ${N} (days?|weeks?)(?: time)?|${N} (days?|weeks?) from (?:now|today))(?!\p{L})`, 'iu'), (_, a, b, c, d) => dated(addDays(o.today, count(a ?? c) * (/^w/i.test(b ?? d) ? 7 : 1))))
+    .replace(/(?<![\d/])(?:on )?(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?(?![\d/])/, (all, a: string, b: string) => { const [d, m] = o.country === 'US' ? [+b, +a] : [+a, +b], day = m >= 1 && m <= 12 ? dateOf(d, m, o.today) : undefined; return day ? dated(day) : all; });
+  // "Every day except Sunday" is understood, and only what is not is left over.
+  const again = TOO.test(t), whole = rhythmIn(t, o.today), but = again && (!whole || whole.odd || BUT.test(whole.rest)) ? butFor(t) : { rest: t }, over = but.over; t = but.rest;
+  const r = rhythmIn(t, o.today), days = r && !r.odd ? r : undefined;
+  if (r?.odd && again) return { act: read(t.replace(r.odd, ' ').replace(/\s+/g, ' ')) ?? undefined, over: r.odd, lost: true };
+  // With an hour and something that comes again a bare name is enough: "Book club at 7 pm".
+  const act = read(days ? days.rest : t) ?? (days ? read(`${days.rest} every day`) : null); if (!act || (act.do !== 'task' && act.do !== 'event')) return days || again ? { ...(over ? { over } : {}), lost: true } : undefined;
+  // A day, or how often, that is still inside what it is called was not read. "Call Asha every" once, on a guessed day, is worse than a question.
+  const left = daySaid(act.what) || TOO.test(act.what) || /(?:^| )(?:on|by|at|from|every|each)$/i.test(act.what) || (again && !days && !act.repeat); if (left) return { act: { ...act, day: '', time: act.time }, lost: true, ...(over ? { over } : {}) };
+  const { rest: _, odd: __, dates, ...rhythm } = days ?? { rest: '' } as never as { rest: string; odd?: string; dates?: true } & Rhythm;
+  // One plain day of the week is the reader's own form, which starts on the first of them.
+  if (rhythm.on?.length === 1 && Object.keys(rhythm).length === 1) return { act: { ...act, day: ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][rhythm.on[0]], repeat: 'weekly' }, ...(over ? { over } : {}) };
+  if (dates) return { act, dates: rhythm.on! };
+  return { act, ...(days ? { days: { ...rhythm, ...(/^\d{4}-/.test(act.day) ? { from: act.day } : {}) } } : {}), ...(over ? { over } : {}) };
+}

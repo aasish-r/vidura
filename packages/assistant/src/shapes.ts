@@ -4,6 +4,7 @@
 import type { Day } from '@vidura/core';
 import { act, type Act } from './acts.ts';
 import { parseAmount } from './amounts.ts';
+import { clocked } from './clock.ts';
 import { isRequest } from './door.ts';
 
 const NUMBERS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
@@ -15,22 +16,25 @@ const NTH = String.raw`(?:on )?the (\d{1,2})(?:st|nd|rd|th)`;
 const DAY = String.raw`(?:(?:on |this |next )?${DAYS}|today|tonight|tomorrow|tmrw|tmw)`;
 
 /** "at four" is the afternoon, "at eight" the morning, unless it is an evening's thing. The answer names the hour, so a wrong guess is seen at once. */
-type Kind = 'ahead' | 'evening' | 'bed' | 'up';
+type Kind = 'ahead' | 'evening' | 'night' | 'bed' | 'up';
 export function hour(s: string, kind: Kind = 'ahead'): string | null {
   const t = s.trim().toLowerCase().replace(/\./g, ''); if (t === 'noon') return '12:00';
   const m = t.match(/^(half past |quarter past |quarter to )?(\d{1,2}|[a-z]+?)(?::(\d\d)| (thirty))? ?(am|pm)?$/); if (!m || (m[1] && (m[3] || m[4]))) return null;
   const named = /^\d/.test(m[2]) ? +m[2] : NUMBERS.indexOf(m[2]) + 1, back = m[1] === 'quarter to ', n = back ? named === 1 ? 12 : named - 1 : named; if ((!named && !/^0/.test(m[2])) || named > 23 || (m[1] && named > 12)) return null;
   const past = m[4] || m[1] === 'half past ' ? '30' : back ? '45' : m[1] ? '15' : m[3] ?? '00', at = (h: number) => `${String(h).padStart(2, '0')}:${past}`; if (m[5]) return n >= 1 && n <= 12 ? at((n % 12) + (m[5] === 'pm' ? 12 : 0)) : null;
   if (n === 0 || n > 12 || /^0/.test(m[2])) return at(n);
+  if (kind === 'night') return at(n === 12 ? 0 : n < 5 ? n : n + 12);
   if (kind === 'bed') return at(n === 12 ? 0 : n >= 7 ? n + 12 : n); if (kind === 'up') return at(n);
   return at(n === 12 ? 12 : n < 7 || kind === 'evening' ? n + 12 : n);
 }
+/** "Wake up at 6" is never the evening's. */
+export const UP = /(?<!\p{L})(?:wake|woken|get) (?:me |us |her |him |them )?up(?!\p{L})/iu;
 const EVENING = /\b(dinner|drinks|film|movie|party|concert|bed)\b/i;
 const short = (d: string) => { if (/^(tmrw|tmw)$/i.test(d.trim())) return 'tomorrow'; const m = d.toLowerCase().match(new RegExp(`(next )?(${DAYS})$`)); return m ? (m[1] ? 'next-' : '') + m[2].slice(0, 3) : d.toLowerCase().trim(); };
 
 /** What stands at the end about when: "on Tuesday at four", "every morning", "at eight". The rest is what it is about. */
 export function ending(words: string, today?: Day): { what: string; day?: string; until?: string; time?: string; repeat?: Act['repeat'] } | null {
-  let what = words.replace(/,? (?:please|pls)$/i, ''), day: string | undefined, said: string | undefined, repeat: Act['repeat'] | undefined, part: string | undefined;
+  let what = clocked(words).replace(/,? (?:please|pls)$/i, ''), day: string | undefined, said: string | undefined, repeat: Act['repeat'] | undefined, part: string | undefined;
   for (let m: RegExpMatchArray | null, i = 0; i < 3; i++) {
     m = !said ? what.match(new RegExp(String.raw`^(.+?),? (?:at|by) ${HOUR}$`, 'i')) ?? what.match(/^(.+?),? (\d{1,2}(?::[0-5]\d)? ?[ap]m)$/i) : null;
     if (m) { what = m[1]; said = m[2]; continue; }
@@ -50,8 +54,8 @@ export function ending(words: string, today?: Day): { what: string; day?: string
     if (m) { what = m[1]; day = short(m[2]); continue; }
     break;
   }
-  const time = said ? hour(said, part === 'morning' ? 'up' : part === 'evening' || part === 'afternoon' || part === 'night' || day === 'tonight' || EVENING.test(what) ? 'evening' : 'ahead') : part === 'morning' ? '08:00' : part === 'evening' ? '19:00' : part === 'night' ? '21:00' : undefined;
-  if (time === null) return null; if (day === 'tonight') day = 'today';
+  const time = said ? hour(said, part === 'morning' || UP.test(what) ? 'up' : part === 'night' || day === 'tonight' ? 'night' : part === 'evening' || part === 'afternoon' || EVENING.test(what) ? 'evening' : 'ahead') : part === 'morning' ? '08:00' : part === 'evening' ? '19:00' : part === 'night' ? '21:00' : undefined;
+  if (time === null || (part === 'morning' && said && !/m$/i.test(said) && time?.startsWith('12'))) return null; if (day === 'tonight') day = 'today';   // "twelve in the morning" is said of either
   // "By Friday" is its last day and not its day. Any other small word left at the end belongs to a sentence that was not understood.
   const by = day && !time && !repeat && /^(.+?),? by$/i.exec(what); if (by) return { what: by[1].trim(), until: day }; if (day && /\b(by|before|until|till|after|since|from|than|the|a|an|every)$/i.test(what)) return null;
   return { what: what.trim(), ...(day ? { day } : {}), ...(time ? { time } : {}), ...(repeat ? { repeat } : {}) };
@@ -89,7 +93,7 @@ const SYMPTOMS = '(?:migraines|headaches|backaches|cramps|dizzy spells|nosebleed
 /** One simple sentence, or null. `today` turns "by March" into a month of a year. */
 export function shape(raw: string, today?: Day): Act | null {
   if (!isRequest(raw)) return null;
-  const t = raw.trim().replace(/\s+/g, ' ').replace(/[.!]+$/, '').replace(/^please /i, ''); let m: RegExpMatchArray | null;
+  const t = (/^(?:make a |take a )?note:/i.test(raw.trim()) ? raw : clocked(raw)).trim().replace(/\s+/g, ' ').replace(/[.!]+$/, '').replace(/^please /i, ''); let m: RegExpMatchArray | null;
   m = t.match(new RegExp(String.raw`^(?:i )?slept (?:from |at )?${HOUR} (?:to|till|until|-) ${HOUR}$`, 'i'));
   if (m) { const time = hour(m[1], 'bed'), until = hour(m[2], 'up'); return time && until ? act('log', { what: 'slept', day: 'today', time, until }) : null; }
   m = t.match(/^(?:count|track|keep (?:a )?count of|keep track of) (?:my |the )?([\p{L} -]{3,30})$/iu);

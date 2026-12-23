@@ -189,7 +189,7 @@
 {"id": "w-01", "lang": "en", "is": "filed", "rings": ["09:00"], "text": "Methotrexate tablet every 2 weeks at 9 am", "right": true, "weeks": 2}
 {"id": "w-02", "lang": "en", "is": "filed", "rings": ["09:00"], "text": "Injection every 14 days at 9 am", "right": true, "each": 14}
 {"id": "w-03", "lang": "en", "is": "filed", "rings": ["09:00"], "text": "Methotrexate tablet once a week at 9 am", "right": true, "weeks": 1}
-{"id": "w-04", "lang": "en", "is": "asked", "rings": null, "text": "Methotrexate tablet weekly at 9 am"}
+{"id": "w-04", "lang": "en", "is": "filed", "rings": ["09:00"], "right": true, "weeks": 1, "text": "Methotrexate tablet weekly at 9 am"}
 {"id": "w-05", "lang": "en", "is": "filed", "rings": ["09:00"], "text": "BP tablet fortnightly at 9 am", "right": true, "weeks": 2}
 {"id": "w-06", "lang": "en", "is": "filed", "rings": ["09:00"], "text": "BP tablet every other Wednesday at 9 am", "right": true, "weeks": 2, "on": [3]}
 {"id": "w-07", "lang": "en", "is": "filed", "rings": ["09:00"], "text": "BP tablet every 3 months at 9 am", "right": true, "month": 3}

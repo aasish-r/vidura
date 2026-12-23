@@ -45,7 +45,7 @@ export function hoursIn(text: string, part = ''): string[][] {
   const s = figures(withMeals(clocked(text))).replace(/(\d)\.(?=\d\d(?!\d))/g, '$1:'), out: string[][] = [], w = s.match(/(?<![a-z\d:])\d{1,2}:\d\d|(?<![a-z\d:])\d+(?!\d)|[\p{L}\p{M}]+/gu) ?? [], pad = (h: number, m: string) => `${String(h).padStart(2, '0')}:${m}`;
   if (FROM_SIX.test(text)) return out;
   w.forEach((x, i) => {
-    const t = /^(\d{1,2})(?::(\d\d))?$/.exec(x), h = t ? +t[1] : partOf(x) || (x === 'saat' && isNumber(w[i + 1] ?? '')) ? undefined : HOURS().get(x); if (h === undefined || (!t && /^(?:a|an|un|una|une|uno|um|uma|ein|eine|et|ek|do)$/.test(x) && !/^(?:am|pm|baje|bje|uhr|heures?|gante|gantala|mani|manikku|vaje|vage)$/.test(w[i + 1] ?? '')) || h > 23 || +(t?.[2] ?? 0) > 59) return;
+    const t = /^(\d{1,2})(?::(\d\d))?$/.exec(x), h = t ? +t[1] : partOf(x) || (x === 'saat' && isNumber(w[i + 1] ?? '')) ? undefined : HOURS().get(x); if (h === undefined || (!t && /^(?:a|an|un|una|une|uno|um|uma|ein|eine|et|ek|do)$/.test(x) && !/^(?:am|pm|baje|bje|uhr|heures?|gante|gantala|mani|manikku|vaje|vage|vagye|horas?)$/.test(w[i + 1] ?? '')) || h > 23 || +(t?.[2] ?? 0) > 59) return;
     if (isAmount(w, i, isNumber) || unsure(w, i)) return;   // "2 tablets", "500 mg", "for 5 days", "6 at 9 pm", and a half or some minutes that nobody could reckon
     const m = t?.[2] ?? '00', both = () => { out.push([pad(h % 12, m), pad(h % 12 + 12, m)]); }; if (NOON.test(x)) { out.push(['12:00']); return; } if (MIDNIGHT.test(x)) { out.push(['00:00']); return; }
     // Its own am or pm is the last word. No meal, no part of the day and no habit has a say after it.
@@ -63,7 +63,7 @@ export function hoursIn(text: string, part = ''): string[][] {
 }
 /** The hour of the clock that a number is in this part of the day, or none where both are said: "12 in the morning" is noon in Madrid, and "5 at night" is said of either. */
 function inPart(h: number, part: DayPart): number | undefined {
-  if (part === 'morning') return h < 12 ? h : undefined; if (part === 'afternoon') return h === 12 || h < 7 ? h % 12 + 12 : h > 9 ? h : undefined;
+  if (part === 'morning') return h < 12 ? h : undefined; if (part === 'afternoon') return h === 12 || h < 10 ? h % 12 + 12 : h;
   if (part === 'evening') return h > 3 && h < 12 ? h + 12 : undefined; return h === 12 ? 0 : h < 5 ? h : h > 6 ? h + 12 : undefined;
 }
 /** Does the hour stand as one, with a word that says so? Without it "nu" (now) is nine to somebody and "two more" is two o'clock, and an hour that nobody said would ring. */

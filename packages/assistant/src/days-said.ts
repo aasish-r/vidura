@@ -7,8 +7,10 @@ import { HOURS } from './clock.ts';
 import { later } from './later.ts';
 import type { Rhythm } from './rhythm.ts';
 
-/** `rest`: the sentence without the words that said it. `odd`: words that say how often or on which days, and no rule here understood them. Nothing may then be called "every day". */
-export interface Said extends Rhythm { rest: string; odd?: string }
+/** `rest`: the sentence without the words that said it. `dates`: several days by their names, and no word that they come again: "on Thursday and Friday" may be two dates. `odd`: words that say how often or on which days, and no rule here understood them. Nothing may then be called "every day". */
+export interface Said extends Rhythm { rest: string; odd?: string; dates?: true }
+/** Something comes again: "every", "weekly", "twice a week". */
+export const TOO = /(?<!\p{L})(?:every|each|daily|weekly|monthly|yearly|annually|fortnightly|quarterly|alternate|(?:once|twice|thrice|\d+ times|two times|three times) (?:an?|per|in an?|every)|on (?:week(?:day|end)s|(?:mon|tues|wednes|thurs|fri|satur|sun)days))(?!\p{L})/iu;
 
 /** A week, a month and a year in every language the platform knows, one, two and many of them, with how people write them besides. For a sentence they are one sign each. */
 const LANGS = 'en hi es pt fr de it te ta kn ml mr bn gu pa or ur nl sv da fi pl cs hu ro ru uk el tr ar fa he id vi fil sw ja zh ko th ka hy km lo my si am mn kk uz az bg sr hr sk sl et lv lt sq mk ca eu gl is ne as sd ps ku'.split(' ');
@@ -52,7 +54,7 @@ const UNITED = re(`(?:${ONCE} )?(?:in )?${EV}(?: (?!WK|MO|YR)(\\S+))? (WK|MO|YR)
 const NTH = re(`(?:on )?(?:the |el |le |il |am |dia )?(\\d{1,2})(?:st|nd|rd|th|er)? (?:of |de |di |del |do |da )?${EV} MO|${EV} MO (?:on )?(?:the |el |le |il |dia |am )?(\\d{1,2})(?:st|nd|rd|th|er)|${EV} MO (?:ki |ke |ko )?(\\d{1,2}) (?:tareekh|tarikh|taareekh|tarik)(?: ko)?`), TURN = re(`(?:on )?(?:(?:every|each|har|jeden|ogni|cada|un) (?:other|alternate|second|2nd|doosre|dusre|zweiten|secondo)|alternate) (${DAY})`);
 const TILL = '(?:until|till|til|up to|hasta|ate|jusqu au|jusqu a|jusqu|bis|bis zum|fino al|fino a)';
 /** What says that it is not simply every day, when nothing above has used it: a week, a month, a day by its name, so many days, "alternate", "twice a week". */
-const ODD = new RegExp(`(?<=^| )(?:WK|MO|YR|D\\d|${TILL} \\S+|(?:${EV} )?(?:other|alternate\\w*|alternating|second|third|zweiten|dritten|doosre|dusre|biweekly|bimonthly|fortnight\\w*|twice weekly|odd|even)|(?:${EV} )?\\d{1,3} (?:days?|din|dias|jours|tage?n?|giorni|dagen|dagar|dage|dni|dnu|napon?|zile|днеи|дня|дни|днів|дні|gun|gunde|hari|ngay|araw|siku|roju\\w*|natkal\\w*|nal\\w*|dina\\w*|divas\\w*|يوم|ايام|روز|دن|ימים|μερες|ημερες|日|天|일|วัน))(?= |$)`, 'g');
+const ODD = new RegExp(`(?<=^| )(?:(?:twice|thrice|\\S+ times|\\S+ days?) (?:an?|per|in an?|in the|in|every|each) (?:WK|MO|YR)|(?:${EV} |on )?(?:the )?(?:first|second|third|fourth|last|1st|2nd|3rd|4th) D\\d(?: (?:of|in) (?:${EV} |the )?MO)?|WK|MO|YR|D\\d|${TILL} \\S+|(?:${EV} )?(?:other|alternate\\w*|alternating|second|third|zweiten|dritten|doosre|dusre|biweekly|bimonthly|fortnight\\w*|twice weekly|odd|even)|(?:${EV} )?\\d{1,3} (?:days?|din|dias|jours|tage?n?|giorni|dagen|dagar|dage|dni|dnu|napon?|zile|днеи|дня|дни|днів|дні|gun|gunde|hari|ngay|araw|siku|roju\\w*|natkal\\w*|nal\\w*|dina\\w*|divas\\w*|يوم|ايام|روز|دن|ימים|μερες|ημερες|日|天|일|วัน))(?= |$)`, 'g');
 const WEEKDAYS = re('(?:(?:on|every) )?(?:the )?(?:weekdays?|working days?)'), WEEKENDS = re('(?:(?:on|every|at) )?(?:the )?weekends?|(?:los )?fines de semana|(?:nos |aos )?fins de semana|(?:le |les )?week ends?|am wochenende|(?:nel |nei )?weekend');
 const FROM = re(`(?:from|starting|beginning|start|desde|a partir de|a partir del|a partir do|ab|dal|da|a partir du|des) (?:on )?(?:${ART})?(?:next )?(${DAY}|next WK|tomorrow)(?: on| onwards?)?|(${DAY}) se(?: (?:shuru|le kar|lekar))?`), UNTIL = re(`(?:until|till|til|up to|hasta|ate|jusqu a|jusqu au|bis|fino a) (?:${ART})?(?:next )?(${DAY})|(${DAY}) tak`);
 
@@ -68,7 +70,7 @@ export function rhythmIn(said: string, today: Day): Said | undefined {
   const at: { from: number; to: number }[] = [], many = new Set<number>(); let line = '';
   // Each word in small plain letters, and each day as one sign, with the place it came from.
   for (const m of said.matchAll(/[\p{L}\p{M}\p{N}:.]*[\p{L}\p{M}\p{N}]|[,&/–-]/gu)) { const d = dayOf(m[0]), plain = bare(m[0]).replace(/[^\p{L}\p{N}:.,&/–-]/gu, ''), w = d ? `D${d.i}` : /^[\s-]?ends?\b/i.test(said.slice(m.index + m[0].length)) ? plain : unitOf(plain) ?? plain; if (!w) continue; for (const x of w.split(' ')) { if (line) { line += ' '; at.push({ from: m.index, to: m.index }); } if (d?.many || (d && ALWAYS.test(bare(m[0])) && /(?:^| )los $/.test(line.endsWith(' ') ? line : `${line} `))) many.add(line.length); for (let i = 0; i < x.length; i++) at.push({ from: m.index, to: m.index + m[0].length }); line += x; } }
-  const out: Rhythm = {}, cut: [number, number][] = [], days = (s: string) => [...s.matchAll(/D(\d)/g)].map((x) => +x[1]); let bad = false;
+  const out: Rhythm = {}, cut: [number, number][] = [], days = (s: string) => [...s.matchAll(/D(\d)/g)].map((x) => +x[1]); let bad = false, dates = false;
   const take = (r: RegExp, use: (m: RegExpExecArray) => boolean) => { for (const m of line.matchAll(r)) if (use(m)) { cut.push([at[m.index].from, at[m.index + m[0].length - 1].to]); line = `${line.slice(0, m.index)}${'#'.repeat(m[0].length)}${line.slice(m.index + m[0].length)}`; } };
   const only = (on: number[]) => { if (out.on || out.every || out.months) bad = true; out.on = [...new Set(on)].sort((a, b) => a - b); return true; }, next = (i: number) => addDays(today, ((i - dow(today) + 7) % 7) || 7); let off: number[] = [];
   const often = (sign: string, count: number): boolean => { if (!count || out.weeks || out.months || out.every) return false; if (sign === 'WK') out.weeks = count; else out.months = sign === 'YR' ? 12 * count : count; return true; };
@@ -86,12 +88,12 @@ export function rhythmIn(said: string, today: Day): Said | undefined {
   take(FROM, (m) => { if (out.from) bad = true; const x = m[1] ?? m[2]; out.from = x === 'next WK' ? next(1) : x === 'tomorrow' ? addDays(today, 1) : next(days(x)[0]); return true; });
   take(WEEKDAYS, () => only([1, 2, 3, 4, 5])); take(WEEKENDS, () => only([0, 6]));
   // One day alone is a date, "on Monday", unless a word or its form says that it comes again.
-  take(ON, (m) => { const all = days(m[2]), again = !!m[1] || !!m[3] || all.length > 1 || [...many].some((i) => i >= m.index && i < m.index + m[0].length); return (again || !!out.weeks) && only(all); });
+  take(ON, (m) => { const all = days(m[2]), again = !!m[1] || !!m[3] || all.length > 1 || [...many].some((i) => i >= m.index && i < m.index + m[0].length); if (again && !m[1] && !m[3] && ![...many].some((i) => i >= m.index && i < m.index + m[0].length)) dates = true; return (again || !!out.weeks) && only(all); });
   if (off.length) { if (out.every) bad = true; out.on = (out.on ?? [0, 1, 2, 3, 4, 5, 6]).filter((i) => !off.includes(i)); if (!out.on.length) bad = true; }
   // "Every day" beside it changes nothing. A day by its name, a week or a number of days that is still there does: one plain day may be a date, and that is for whoever asked.
   const left = [...line.matchAll(ODD)].map((m) => said.slice(at[m.index].from, at[m.index + m[0].length - 1].to)), one = left.length === 1 && /^D\d$/.test([...line.matchAll(ODD)][0][0]) && !cut.length;
   if (bad) return { rest: said, odd: left.join(', ') || cut.map(([a, b]) => said.slice(a, b)).join(', ') }; if (left.length && !one) return { rest: said, odd: left.join(', ') };
   const inside = ODD_INSIDE.exec(said); if (inside) return { rest: said, odd: inside[0] };
   if (!cut.length) return undefined; if (out.on?.length === 7) delete out.on; if (out.from && out.until && out.until < out.from) out.until = addDays(out.until, 7);
-  const rest = cut.sort((a, b) => b[0] - a[0]).reduce((s, [a, b]) => `${s.slice(0, a)} ${s.slice(b)}`, said).replace(/\s+([,.])/g, '$1').replace(/(?:\s*,)+\s*$/, '').replace(/\s+/g, ' ').trim(); return { ...out, rest };
+  const rest = cut.sort((a, b) => b[0] - a[0]).reduce((s, [a, b]) => `${s.slice(0, a)} ${s.slice(b)}`, said).replace(/\s+([,.])/g, '$1').replace(/(?:\s*,)+\s*$/, '').replace(/\s+/g, ' ').trim(); return { ...out, rest, ...(dates && !out.weeks && !off.length && !/(?:^| )(?:every|each|daily|roz|har) /.test(line) ? { dates: true as const } : {}) };
 }

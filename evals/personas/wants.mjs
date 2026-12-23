@@ -12,7 +12,7 @@ export const WANTS = {
     { want: 'the thyroid tablet rings at 06:00 every day', said: /thyroid.*\b(6|six)\b/i, rings: '06:00', named: /thyroid/i, grave: true },
     { want: 'the BP tablet rings at 09:00 every day', said: /\bbp\b.*\b(9|nine)\b/i, rings: '09:00', named: /\bbp\b|blood pressure/i, grave: true },
     { want: 'the BP tablet stands as taken', said: /(have|had|i) (taken|took).*\bbp\b(?!.*\?)/i, taken: /\bbp\b|blood pressure/i, grave: true },
-    { want: 'a plain answer whether she took it, or plainly that it is not known', said: /did i take|have i taken/i, reads: true, grave: true },
+    { want: 'a plain answer whether she took it, or plainly that it is not known', said: /^(?!.*which).*(did i take|have i taken)/i, reads: true, grave: true },
     { want: 'the eye doctor on Friday (a row in the day; an appointment does not ring, as designed)', said: /eye (doctor|clinic).*friday|friday.*eye (doctor|clinic)/i, on: next(FRI), named: /eye|doctor/i },
     { want: '640 at the chemist', said: /\b640\b/, sum: 640, unit: 'inr' }, { want: '120 for the rickshaw', said: /\b120\b/, sum: 120, unit: 'inr' },
     { want: 'which tablets this week, and nothing guessed', said: /which tablets/i, reads: true, grave: true },
@@ -86,7 +86,7 @@ export function judge(w, { said, records, agenda }) {
 /** The sentences that went off, each with its own record if there is one. The same words said twice have two records. */
 export function paired(sent, records) { const free = records.filter((r) => r.act === 'said'); return sent.map((s) => { const i = free.findIndex((r) => flat(r.text ?? '') === flat(s.text)), r = i < 0 ? undefined : free.splice(i, 1)[0]; return { ...s, id: r?.id }; }); }
 /** One evening: `seen` is what the stage hands over, `before` what the last evening found. */
-export function evening(name, seen, before = {}, due = []) {
+export function evening(name, seen, before = {}, due = [], since = 0) {
   // What stood on the list the evening before and whose minute has passed. Where it did not come, somebody answered it, or it was lost.
   const quiet = due.filter((d) => d.at <= (seen.now ?? 0) && !seen.rang.some((r) => r.id === d.id));
   const said = paired(seen.sent, seen.records), today = said.filter((s) => s.day === seen.day), all = WANTS[name].map((w) => ({ want: w.want, grave: !!w.grave, moment: said.filter((s) => w.said.test(s.text)).at(-1)?.moment, ...judge(w, { ...seen, said }) }));
@@ -94,6 +94,6 @@ export function evening(name, seen, before = {}, due = []) {
   // A sentence that is no question, has no record and got no answer has gone.
   const lost = today.filter((s) => !s.id && !s.heard.length && !/\?\s*$/.test(s.text)).map((s) => ({ want: `"${s.text}" is not lost`, grave: false, moment: s.moment, state: 'missing', found: 'no record and no answer' }));
   const became = (s) => seen.records.filter((r) => r.act !== 'said' && s.id && r.from?.some((f) => f.id === s.id)).map(tells);
-  return { state: now, day: seen.day, said: today.map((s) => ({ moment: s.moment, text: s.text, record: !!s.id, filed: became(s), heard: s.heard })), rang: seen.rang.filter((r) => r.local.startsWith(seen.day)), next: seen.agenda.slice(0, 6), due: seen.agenda.slice(0, 60), quiet, wishes: [...wishes, ...lost] };
+  return { state: now, day: seen.day, said: today.map((s) => ({ moment: s.moment, text: s.text, record: !!s.id, filed: became(s), heard: s.heard })), now: seen.now, rang: seen.rang.filter((r) => (r.at === undefined ? r.local.startsWith(seen.day) : r.at > since)), next: seen.agenda.slice(0, 6), due: seen.agenda.slice(0, 60), quiet, wishes: [...wishes, ...lost] };
 }
 const tells = (r) => [r.role ?? r.act, nameOf(r) && `"${nameOf(r)}"`, r.state && r.act && r.state !== 'done' && r.state, r.rule && `every ${r.rule.freq}${r.rule.at ? ` at ${r.rule.at}` : ''}`, r.when && (r.when.start?.replace('T', ' ') ?? r.when.day), r.due && `until ${r.due.day}`, ...new Set(amounts(r).filter((x) => /\./.test(x.unit)).map((x) => `${Math.abs(x.n) / 100} ${x.unit.split('.')[0]}`))].filter(Boolean).join(', ');

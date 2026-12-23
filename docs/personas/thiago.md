@@ -29,6 +29,7 @@ A family group with only the two of them in it, the bank's app, a shared list, a
 - Patience: six minutes on the bus, 14:35. **The first thing you try is to add your wife.** Try it in the say bar, under your initial and in Tasks before giving up.
 - Speaks Portuguese to it, loudly, with the bus behind him: "Paguei a quadra, 280, dividido por dez".
 - Warm and direct. Says "a gente", never "I". Everything is "our".
+- His shift reports are written with an AI chat, and he says yes to such things without thinking twice.
 - "Senhor" is for his father. Picks his name.
 - If sharing is missing, he may give Camila his phone, or sign her in as himself. Note whether anything warns him or stops him, and what goes wrong.
 

@@ -570,7 +570,7 @@ const BREAKS = [
   ['a dose put on a day that has one', 'packages/engine/src/commands.ts', 'if (from?.slot && day !== from.when.day &&', 'if (false && from?.slot && day !== from.when.day &&', 'medicine', 'what the person orders'],
   ['tomorrow takes the dose of today', 'packages/assistant/src/turn.ts', 'if (m.daily && (', 'if (false && (', 'medicine', 'what the person orders'],
   ['two devices make two doses of one', 'packages/engine/src/agenda.ts', 'names.findIndex((y) => sameDose(x, y)) === i', 'true', 'medicine', 'said twice'],
-  ['a dose said twice is two', 'packages/engine/src/deeds.ts', 'facts(t.rule!) === facts(rule) &&', 'false &&', 'medicine', 'said twice'],
+  ['a dose said twice is two', 'packages/engine/src/deeds.ts', 'facts(t.rule!) === facts(rule) &&', 'false &&', 'rings-as-said', 'one for tonight alone'],
   ['a new name leaves the old one on the dose', 'packages/engine/src/commands.ts', 'next.name !== t.name ? renamed(c, next, t) : [next]', 'false ? [] : [next]', 'medicine', 'a medicine renamed'],
   ['a forgotten medicine goes on ringing: a dose of nothing', 'packages/engine/src/commands.ts', '[...hours, ...[id, ...hours]', '[...[id]', 'medicine', 'a medicine renamed'],
   ['an hour is added to a dose', 'packages/assistant/src/turn.ts', "      if (!when.at) {\n        const q = askTime(", "      if (!when.at) when.at = '08:00'; if (!when.at) {\n        const q = askTime(", 'dose-question', 'no hour is added to a medicine'],

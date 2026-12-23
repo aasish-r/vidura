@@ -43,6 +43,10 @@ test('the four rows: what is said to ring rings, and one medicine at one hour is
   // A course at another hour than the one it rings at: instead, or as well? It was filed as a second one, and nobody was told.
   const nine = await life('10:00'), was = nine.rings(), w = await nine.say('Metformin every day at 9 pm for 10 days', true, act('task', { repeat: 'daily', time: '21:00', until: '2027-01-01' })); assert.deepEqual([w.question?.options.map((o) => o.label), nine.rings()], [['Instead of 20:00', 'As well', 'Leave it'], was]); nine.e.stop();
 });
+test('one for tonight alone, taken, and said once more: it is the same one, and no second rings', async () => {
+  const l = await life('10:00'), by = act('task', { what: 'Crocin tablet', day: 'today', time: '21:00' }), of = () => l.e.store.between(DAY, DAY).filter((h) => isDose(l.e.store, h) && l.e.store.find(h.thing)?.name.startsWith('Crocin')).map((h) => h.state); await l.say('Take a Crocin tablet tonight at 9 pm', true, by); assert.deepEqual(of(), ['planned']);
+  l.t.now = ms('20:55'); l.e.tick(); await l.say('Took the Crocin tablet', true, act('log', { what: 'Crocin tablet' })); assert.deepEqual(of(), ['done']); await l.say('Take a Crocin tablet tonight at 9 pm', true, by); assert.deepEqual(of(), ['done']); l.e.stop();
+});
 test('by dice: the hour that the last line names is the one that rings next, and nothing rings twice at one hour', async () => {
   await fc.assert(fc.asyncProperty(fc.constantFrom('10:00', '20:10'), fc.array(fc.tuple(fc.nat(STEPS.length - 1), fc.boolean()), { minLength: 1, maxLength: 5 }), async (at, steps) => {
     const l = await life(at), row: string[] = [at]; try { for (const [i, yes] of steps) { const [words, by] = STEPS[i], v = await l.say(words, yes, by); row.push(`${words}${yes ? ' (yes)' : ''}`); holds(l, v.question ? '' : v.line ?? '', row.join(' > ')); } } finally { l.e.stop(); }

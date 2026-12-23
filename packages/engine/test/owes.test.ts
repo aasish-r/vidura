@@ -59,6 +59,10 @@ test('who paid, who owes: a payment with a part in it is one entry, and the part
   wait(5); await say('Kiran paid 900 for dinner, I owe him 300', A('borrow', { who: 'P1', what: 'dinner', amount: '300' })); wait(5); await say('Paid Kiran back 300', A('spend', { who: 'P1', what: 'paid back', amount: '300' })); assert.deepEqual([of('account'), of('owed:kiran')], [49_100, 0]);
 });
 
+test('a debt is called a debt on the page of every entry, and nobody is said to have lent or borrowed', async () => {
+  const { e, say } = start(); await say('Kiran owes me 300', A('lend', { who: 'P1', amount: '300' })); await say('I owe Asha 700', A('borrow', { who: 'P1', amount: '700' })); await say('Lent Kiran 50', A('lend', { who: 'P1', amount: '50' }));
+  assert.deepEqual((await e.once('entries', {})).groups[0].rows.map((r) => [r.name, r.note]).sort(), [['Kiran owes you', 'Owed'], ['Lent to Kiran', 'Lent'], ['You owe Asha', 'Owed']]);
+});
 test('a part of what came in that is theirs is no income', async () => {
   const { e, say, sum } = start(); await say("10,000 came in, 4,000 of it is Kiran's", A('receive', { what: 'fees', amount: '10,000' }), A('borrow', { who: 'P1', amount: '4,000' })); assert.deepEqual([sum('account'), sum(e.store.things('line').find((t) => t.line!.kind === 'income')!.id), sum('owed:kiran')], [10_000, -6000, -4000]);
 });

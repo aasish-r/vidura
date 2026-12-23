@@ -207,7 +207,7 @@ export const L = {
   leftToArrange: (n: number) => `${upper(inWords(n))} ${n === 1 ? 'thing' : 'things'} left to arrange.`, allArranged: 'Everything on the list is done.', goalEmpty: 'Nothing is on it yet. Say what you want to see move, or what has to be done.',
   moneySpent: 'Money spent', timeGiven: 'Time given',
   // entries, have and owe
-  everyEntry: 'Every entry', payment: 'Payment', saved: 'Saved', lent: 'Lent', borrowed: 'Borrowed', paidBack: 'Paid back', moneyIn: 'Money in', refund: (kind: string) => `${kind}, back`,
+  everyEntry: 'Every entry', payment: 'Payment', saved: 'Saved', owed: 'Owed', lent: 'Lent', borrowed: 'Borrowed', paidBack: 'Paid back', moneyIn: 'Money in', refund: (kind: string) => `${kind}, back`,
   notSure: 'Vidura is not sure',
   readHere: 'From your statements and what you said, read on this device. There is no form to fill in.',
   theseEntries: (total: string, n: number) => `${total} is ${n === 1 ? 'this one entry' : `these ${n} entries`}.`,

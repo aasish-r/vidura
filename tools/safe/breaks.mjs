@@ -22,6 +22,7 @@ const BREAKS = [
   ['a line is searched however long it is', 'workers/shared/src/log.ts', /\{1,80\}\\\.\(\?:ts\|js\|mjs\)([\s\S]*?)from \+ 300/, (_, between) => `+\\.(?:ts|js|mjs)${between}stack.length`, 'workers/shared/test/log.unit.test.ts'],
   ['the phone app makes requests past the rules of its page', 'apps/android/app/src/main/assets/capacitor.config.json', '"CapacitorHttp": { "disabled": true }', '"CapacitorHttp": {}', 'apps/android/test/guard.test.ts'],
   ['a page says what a sentence costs us', 'docs/testing.md', '# Where a test runs', '# Where a test runs\n\nA sentence costs $77.', 'tools/safe/test/sums.test.ts'],
+  ['a forged ticket is now and then a good one', 'workers/forged.ts', "${ticket.at(-2) === 'A' ? 'B' : 'A'}${ticket.at(-1)}", 'AA', 'workers/shared/test/forged.unit.test.ts'],
   ['a raised number is not noticed', 'tools/safe/back.ts', 'now[i]! > online[i]!', 'false', 'tools/safe/test/back.test.ts'],
   ['the script goes on when a part does not answer rightly', 'workers/online.ts', 'right = why ? 0 : right + 1;', 'right++;', 'workers/shared/test/online.unit.test.ts', 'it stops at the first part'],
   ['a part that answers is not asked which version it is', 'workers/online.ts', 'return v === p.version ? undefined :', 'return v ? undefined :', 'workers/shared/test/online.unit.test.ts', 'the questions after each part'],

@@ -1,9 +1,7 @@
 // The one gate before a medicine rings. It takes the sentence apart: what was asked, on which days, until when, on which date, what is refused, and what is left over that nobody understood.
 // It is what stays over that decides, and no list of exceptions. Whoever read the sentence, the phone or a model, asks here before a dose is filed or a button is drawn. No native speaker has read the words.
 export { otherHour } from './other-hour.ts';
-export { offAlone, offAsks } from './dose-off.ts';
 export { besideLine, besideOf, planned } from './dose-beside.ts';
-export { firstHeard, stopSure } from './stop-sure.ts';
 import { addDays, type Day } from '@vidura/core';
 import { clocked } from './clock.ts';
 import { daySaid } from './daywords.ts';

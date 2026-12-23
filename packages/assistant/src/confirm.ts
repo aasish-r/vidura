@@ -40,7 +40,7 @@ export function whenText(w: When, h: Speaker, v: Voice): string {
 
 /** "Metformin: off from Tue 5 Jan to Thu 7 Jan. It rings again on Fri 8 Jan." The same before the yes and after it. */
 export function offLine(d: Deed, thing: string, h: Speaker, v: Voice): string {
-  const s = d.pause!.says!, quiet = { ...v, address: '' }, day = (x: Day) => (v.other ? new Intl.DateTimeFormat(v.other, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${x}T00:00:00Z`)) : h.f.day(x));
+  const s = d.pause!.says!, quiet = { ...v, address: '' }, other = (x: Day) => x.slice(0, 4) !== h.me.today.slice(0, 4), day = (x: Day) => (v.other ? new Intl.DateTimeFormat(v.other, { weekday: 'short', day: 'numeric', month: 'short', ...(other(x) ? { year: 'numeric' as const } : {}), timeZone: 'UTC' }).format(new Date(`${x}T00:00:00Z`)) : `${h.f.day(x)}${other(x) && !/\d{4}/.test(h.f.day(x)) ? ` ${x.slice(0, 4)}` : ''}`);   // another year is always written
   if (!s.last) return s.before ? say('offFrom', { thing, first: day(s.first), last: day(s.before) }, quiet) : say('offFromNow', { thing, first: day(s.first) }, quiet);
   const again = s.next ? say('ringsAgain', { next: day(s.next) }, quiet) : say('ringsNoMore', {}, quiet); return `${s.last === s.first ? say('offOn', { thing, first: day(s.first) }, quiet) : say('offSpan', { thing, first: day(s.first), last: day(s.last) }, quiet)} ${again}`;
 }

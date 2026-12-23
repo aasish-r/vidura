@@ -72,3 +72,12 @@ test('left out and taken in one sentence, and two hours a day', async () => {
     [TWO, 'took metformin yesterday morning, feeling fine', [L('Metformin', 'yesterday')], ['22 Metformin 08:00']], [TWO, 'took metformin this morning, feeling fine', [L('Metformin')], ['23 Metformin 08:00'], '21:00'], [TWO, 'took metformin yesterday, feeling fine', [L('Metformin', 'yesterday')], []]]);
   const l = await life(TWO(), [L('Metformin', 'yesterday')]), t = await l.e.say('took metformin yesterday, feeling fine'); assert.deepEqual(t.question?.options.map((o) => o.label), ['Yesterday, Tue 22 Dec, 08:00', 'Yesterday, Tue 22 Dec, 20:00', 'All of them', 'Leave it']); await l.e.run({ do: 'choose', turn: t.id, key: 'all' }); assert.deepEqual(l.marks(), ['22 Metformin 08:00', '22 Metformin 20:00']);
 });
+test('no word of taking: a reader who says "taken" is asked about, and the tablet rings on until there is an answer', async () => {
+  // C4's sentences (7997402878). Each marked the dose, because nothing in it spoke against the reader.
+  await rows(['BP tablet later', 'Pause the BP tablet', 'BP tablet khatam ho gayi thi, nayi leni hai', 'Stop the BP tablet for a while', 'The doctor said to stop the BP tablet before the scan', 'Mute the BP tablet', 'BP tablet makes me sick', 'Cancel the BP tablet order'].map((words): Row => [BP, words, [L('BP tablet')], []]));
+  const l = await life(BP(), [L('BP tablet')]), t = await l.e.say('BP tablet, all fine'); assert.match(t.question?.text ?? '', /Did you take the one of 09:00\?$/); assert.deepEqual(t.question?.options.map((o) => o.key), ['yes', 'no']); await l.e.run({ do: 'choose', turn: t.id, key: 'yes' }); assert.deepEqual(l.marks(), ['23 BP tablet 09:00']);
+  // "Do not stop it" is answered by what rings on.
+  const no = await life(BP(), [L('BP tablet')]); assert.match((await no.e.say('Do not stop the BP tablet')).line!, /rings as before\.$/); assert.deepEqual(no.marks(), []);
+  // And what says that it was taken is marked at once, with and without the name of it.
+  await rows([[BP, 'BP tablet done', [L('BP tablet')], ['23 BP tablet 09:00']], [BP, 'kha li', [L('BP tablet')], ['23 BP tablet 09:00']], [BP, 'BP ki goli le li', [L('BP tablet')], ['23 BP tablet 09:00']]]);
+});

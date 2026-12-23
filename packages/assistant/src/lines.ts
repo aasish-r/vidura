@@ -64,7 +64,6 @@ export const LINES = table({
   ringsNoMore: { en: 'After that nothing more is due.', hi: 'Uske baad kuch tay nahi hai.' },
   isItSo: { en: 'Is that right?', hi: 'Theek hai?' },
   offWhich: { en: 'Which do you mean, for {thing}? Until you say, it rings as before.', hi: '{thing}: kaunsa? Tab tak pehle ki tarah bajegi.' },
-  offWhen: { en: 'When, for {thing}? I did not understand the days. Until you say, it rings as before.', hi: '{thing}: kab? Din samajh nahi aaye. Tab tak pehle ki tarah bajegi.' },
   offNothing: { en: '{thing} does not ring on those days. When do you mean?', hi: '{thing} un dinon nahi bajti. Kab ki baat hai?' },
   offToday: { en: 'Only today', hi: 'Sirf aaj' },
   endIt: { en: 'End it', hi: 'Band karein' },

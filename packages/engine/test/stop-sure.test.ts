@@ -41,17 +41,18 @@ test('the question says that it still rings, "Stop it for good" stops it and "Le
   await l.tap(t.id, 'Stop it for good'); assert.deepEqual(l.left(), []);
   const no = life('10:00', ...ONE()), was = no.left(); t = await no.say('Stop Metformin for a few days', A('drop')); await no.tap(t.id, 'Leave it'); assert.deepEqual(no.left(), was);
   // One of two hours: the question names it, and the other rings on.
-  const two = life('07:00', ...TWO()); t = await two.say('Stop the evening Metformin for a week', A('drop')); assert.equal(t.question?.text, 'Metformin, 20:00 still rings. Only this once, or for good?'); await two.tap(t.id, 'Stop it for good'); assert.ok(two.left().length > 1 && two.left().every((x) => x.endsWith('08:00')));
+  const two = life('07:00', ...TWO()); t = await two.say('Stop the evening Metformin for a while', A('drop')); assert.equal(t.question?.text, 'Metformin, 20:00 still rings. Only this once, or for good?'); await two.tap(t.id, 'Stop it for good'); assert.ok(two.left().length > 1 && two.left().every((x) => x.endsWith('08:00')));
 });
 test('after "Which one?" the same rule asks, and two medicines are asked about one after the other', async () => {
   const both = () => [...ONE(), ...medicine('Thyronorm', '07:00')];
-  for (const [words, m] of [['Stop my tablet from February', { day: '2027-02-01' }], ['Stop my tablet for a few days', {}]] as [string, Partial<Act>][]) { const l = life('10:00', ...both()), was = l.left(), t = await l.say(words, A('drop', { what: 'tablet', ...m })); assert.equal(t.question?.text, 'Which one?', words); const then = await l.tap(t.id, 'Metformin'); assert.deepEqual([l.left(), then.question?.text], [was, 'Metformin still rings. Only this once, or for good?'], words); }
+  for (const [words, m] of [['Stop my tablet before the scan', { day: '2027-02-01' }], ['Stop my tablet for a few days', {}]] as [string, Partial<Act>][]) { const l = life('10:00', ...both()), was = l.left(), t = await l.say(words, A('drop', { what: 'tablet', ...m })); assert.equal(t.question?.text, 'Which one?', words); const then = await l.tap(t.id, 'Metformin'); assert.deepEqual([l.left(), then.question?.text], [was, 'Metformin still rings. Only this once, or for good?'], words); }
   const l = life('10:00', ...both()), t = await l.say('Stop Metformin and Thyronorm', A('drop'), A('drop', { what: 'Thyronorm' })); assert.equal(t.gone, 0); const next = await l.tap(t.id, 'Stop it for good'); assert.match(next.question?.text ?? '', /^Thyronorm still rings/); assert.ok(l.left().every((x) => x.endsWith('07:00')) && l.left().length > 0);
 });
 test('a day that is not today is asked: "Skip it tomorrow" names the day, and only that day is left out', async () => {
-  const l = life('10:00', ...ONE()), t = await l.say('Skip Metformin tomorrow', A('drop', { day: 'tomorrow' })); assert.deepEqual([t.gone, t.question?.text], [0, 'Metformin still rings. Shall I leave out Thu 24?']); await l.tap(t.id, 'Leave out Thu 24'); assert.deepEqual(l.left().slice(0, 3), ['12-23T20:00', '12-25T20:00', '12-26T20:00']);
+  // Since decision 153 a day that is read for certain is said back with the day it rings again (dose-off.test.ts holds the words).
+  const l = life('10:00', ...ONE()), t = await l.say('Skip Metformin tomorrow', A('drop', { day: 'tomorrow' })); assert.deepEqual([t.gone, t.question?.text], [0, 'Metformin: off on Thu 24 Dec. It rings again on Fri 25 Dec. Is that right?']); await l.tap(t.id, 'Yes'); assert.deepEqual(l.left().slice(0, 3), ['12-23T20:00', '12-25T20:00', '12-26T20:00']);
   // The reader wrote another day than the one that was said: that day is on no button.
-  const other = life('10:00', ...ONE()), q = await other.say('Skip Metformin tomorrow', A('drop', { day: '2027-02-01' })); assert.deepEqual([q.gone, q.question?.options.some((o) => /Feb|Thu/.test(o.label))], [0, false]);
+  const other = life('10:00', ...ONE()), q = await other.say('Skip Metformin tomorrow', A('drop', { day: '2027-02-01' })); assert.deepEqual([q.gone, /Feb/.test(JSON.stringify(q.question))], [0, false]);
   // Nothing in the sentence says a day, and the reader has one.
   for (const words of ['Stop Metformin', 'Skip Metformin']) { const x = life('10:00', ...ONE()); assert.equal((await x.say(words, A('drop', { day: '2027-02-01' }))).gone, 0, words); }
 });
@@ -67,7 +68,7 @@ test('"today" beside a stop is today\'s dose and never all of them, also after "
   const both = life('10:00', ...ONE(), ...medicine('Thyronorm', '07:00')), t = await both.say('Stop my tablet today', A('drop', { what: 'tablet' })); await both.tap(t.id, 'Metformin'); assert.ok(both.left().includes('12-24T20:00'));
 });
 /** Nothing here says that this one dose is left out, today, by the one who speaks. The reading is "left out" each time. */
-const NOT_THIS = ['No Metformin', 'No Metformin over the weekend', 'No Metformin at Christmas', 'No Metformin before the scan', 'No Metformin after the operation', 'Skip Metformin when fasting', 'weekend pe Metformin nahi lena', 'Diwali par Metformin nahi', 'व्रत के दिन मेटफॉर्मिन नहीं', 'Nas férias não tomo Metformin', 'Pas de Metformin à Noël', 'Am Wochenende kein Metformin', 'In vacanza non prendo Metformin', 'ninna Metformin vesukoledu', 'Ayer no tomé Metformin', 'Hier je n\'ai pas pris Metformin', 'Gestern habe ich Metformin nicht genommen', 'There is no Metformin left', 'I forgot to buy Metformin', 'Asha did not take Metformin', 'पापा ने मेटफॉर्मिन नहीं ली', 'I nearly missed Metformin', 'I did not take Metformin because of the scan tomorrow'];
+const NOT_THIS = ['No Metformin', 'No Metformin over the weekend', 'No Metformin at Christmas', 'No Metformin before the scan', 'No Metformin after the operation', 'Skip Metformin when fasting', 'weekend pe Metformin nahi lena', 'Diwali par Metformin nahi', 'व्रत के दिन मेटफॉर्मिन नहीं', 'Nas férias não tomo Metformin', 'Pas de Metformin à Noël', 'Am Wochenende kein Metformin', 'In vacanza non prendo Metformin', 'ninna Metformin vesukoledu', 'Ayer no tomé Metformin', 'Hier je n\'ai pas pris Metformin', 'Gestern habe ich Metformin nicht genommen', 'There is no Metformin left', 'I forgot to buy Metformin', 'Asha did not take Metformin', 'पापा ने मेटफॉर्मिन नहीं ली', 'I nearly missed Metformin'];
 /** What became of today's dose. A reader who writes "taken" is another matter (decision 152), so here it only must not be left out. */
 const tonight = (l: ReturnType<typeof life>) => l.e.store.between(DAY, DAY).filter((h) => h.act === 'do' && isDose(l.e.store, h)).map((h) => h.state);
 test('an empty box leaves nothing out: "have" is small only beside a word that tells of a dose', async () => {
@@ -92,11 +93,14 @@ test('one dose goes at once only when nothing but its name, the leaving out and 
   for (const words of ['Skip Metformin', 'Skip Metformin tonight', 'I will skip Metformin tonight', 'No Metformin today', 'I am not taking Metformin tonight', 'Metformin aaj chhod do']) { const l = life('10:00', ...ONE()), t = await l.say(words, A('drop', { day: 'today' })); assert.deepEqual([t.gone, t.question], [1, undefined], words); }
 });
 test('told as forgotten before its hour, it is an older one: "Do you mean yesterday\'s?", and tonight\'s rings', async () => {
-  for (const [at, words] of [['07:00', 'I forgot my Metformin last night'], ['10:00', 'I forgot Metformin'], ['10:00', 'I missed Metformin'], ['19:00', 'I skipped Metformin']]) {
+  for (const [at, words] of [['10:00', 'I forgot Metformin'], ['10:00', 'I missed Metformin'], ['19:00', 'I skipped Metformin']]) {
     const l = life(at, ...ONE()), t = await l.say(words, A('log')); assert.deepEqual([t.gone, t.question?.text, labels(t)], [0, "Metformin: the one of 20:00 is still to come. Do you mean yesterday's?", ["Yes, yesterday's", 'Leave out today, 20:00', 'Leave it']], words);
     const was = l.left(); await l.tap(t.id, "Yes, yesterday's"); assert.deepEqual(l.left(), was); assert.equal(l.e.store.between('2026-12-22', '2026-12-22').find((h) => h.act === 'do' && isDose(l.e.store, h))?.state, 'skipped', words);
     const other = life(at, ...ONE()); assert.equal((await other.say(words, A('drop'))).gone, 0, `${words}, read as a stop`);
   }
+});
+test('told with its day, it is written to that day at once, and tonight\'s rings', async () => {
+  const l = life('07:00', ...ONE()), t = await l.say('I forgot my Metformin last night', A('log')); assert.deepEqual([t.gone, t.question], [0, undefined]); assert.equal(l.e.store.between('2026-12-22', '2026-12-22').find((h) => h.act === 'do' && isDose(l.e.store, h))?.state, 'skipped');
 });
 test('a no before the stop changes nothing, and it is said that it rings on', async () => {
   for (const words of ['Do not stop Metformin', "Don't skip Metformin", 'I never skip Metformin', 'I did not skip Metformin', 'Metformin band mat karo', 'मेटफॉर्मिन बंद मत करो', "N'arrête pas Metformin", 'Stoppe Metformin nicht', 'Não pare Metformin', 'Non smettere Metformin']) for (const by of [A('drop'), A('drop', { day: 'today' }), A('log')]) for (const at of ['10:00', '20:05']) {
@@ -107,8 +111,8 @@ test('a no before the stop changes nothing, and it is said that it rings on', as
 test('the mild button stands first, and a spoken yes to "this once, or for good?" stops nothing', async () => {
   const l = life('20:05', ...ONE()), t = await l.say('Stop the Metformin alarm', A('drop')); assert.deepEqual(labels(t), ['Quiet for now', 'Leave out today, 20:00', 'Stop it for good']); await l.tap(t.id, 'Quiet for now'); assert.equal(l.left().length, t.was.length);
   const box = life('10:00', ...ONE()); assert.deepEqual(labels(await box.say('No more Metformin tablets', A('drop'))), ['Leave out today, 20:00', 'Stop it for good', 'Leave it']);
-  const once = life('10:00', ...ONE()), q = await once.say('No Metformin next week', A('drop')); await once.tap(q.id, 'Leave out today, 20:00'); assert.equal(once.left()[0], '12-24T20:00');
+  const once = life('10:00', ...ONE()), q = await once.say('No Metformin for a while', A('drop')); await once.tap(q.id, 'Leave out today, 20:00'); assert.equal(once.left()[0], '12-24T20:00');
   const yes = life('10:00', ...ONE()); await yes.say('Stop Metformin for a few days', A('drop')); assert.equal((await yes.say('yes')).gone, 0);
   // Today's is taken: the next one is offered, and never the grave button alone.
-  const had = life('20:05', ...ONE()); await had.say('I took my Metformin', A('log')); assert.deepEqual(labels(await had.say('No Metformin next week', A('drop'))), ['Leave out Thu 24', 'Stop it for good', 'Leave it']);
+  const had = life('20:05', ...ONE()); await had.say('I took my Metformin', A('log')); assert.deepEqual(labels(await had.say('No Metformin for a while', A('drop'))), ['Leave out Thu 24', 'Stop it for good', 'Leave it']);
 });

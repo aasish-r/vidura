@@ -6,9 +6,7 @@ import { CLAIMED } from './abroad.ts';
 import type { Deed } from './acts.ts';
 import { likeness } from './alike.ts';
 import { whenText } from './confirm.ts';
-import { isTomorrow } from './day-names.ts';
 import { bare, partOf } from './daywords.ts';
-import { resolveDay } from './days.ts';
 import type { Asks, Dose, Hands, Medicine, Option } from './hands.ts';
 import { say, type Voice } from './lines.ts';
 
@@ -16,7 +14,7 @@ const all = (list: string): RegExp => new RegExp(`(?<![\\p{L}\\p{M}])(?:${list.n
 /** It ends. Exactly one of these stands in the sentence: "stop skipping it" is the opposite. "Stopped" only with "I": a reminder that stopped is a complaint. "Para" is also "for", so it is not here. */
 const ENDS = all("i(?: have|'ve)? stopped|stop|end|quit|cancel|remove|delete|discontinue|no more|(?:band|bandh)(?: kar(?:o| do| dena| dijiye| dein))|rok do|roko|hata do|hatao|बंद (?:करो|कर दो|करें|कर दीजिए)|रोको|रोक दो|हटा दो|ఆపు|ఆపండి|ఆపెయ్యి|aapu|aapandi|aapeyi|நிறுத்து|நிறுத்துங்கள்|niruthu|niruthunga|deja|pare|arr[eê]te|arr[eê]tez|stoppe|stoppen|smetti");
 /** It is left out this once. */
-const LEAVES = all("(?:i will |i'll |i am going to |i'm going to )?(?:skip|leave out)|i am skipping|i'm skipping|skipping|skip kar(?:o| do| dena)");
+const LEAVES = all("(?:i will |i'll |i am going to |i'm going to )?(?:skip|leave out)|i am skipping|i'm skipping|skipping|(?:i am |i'm )?leaving (?:out|it out)|skip kar(?:o| do| dena)");
 /** These leave it out only with "today" beside them: "no Metformin" may be an empty box ("no" counts only right before the name: "No, Metformin tonight" is the opposite), and "I am not taking it" may be for good. */
 const WITH_TODAY = all("no(?= (?:my |the )?□)|(?:i will|i am|i'm) not (?:take|taking)|i won't take|not taking|(?:chh?od) (?:do|dena|dunga|dungi)|chh?odo|nahi+n? (?:lunga|lungi|loonga|loongi|lena|leni)|छोड़ (?:दो|देना)|छोड़ो|नहीं (?:लूंगा|लूंगी|लूँगा|लूँगी|लेना|लेनी)");
 /** Told: it was not taken. It is about a dose whose hour has come, or about yesterday's. */
@@ -31,7 +29,7 @@ const YESTERDAY = all("yesterday(?:'s)?|last night(?:'s)?|kal(?: raat)?(?: ki)?|
 /** They change nothing: courtesy, "my", the noun, now. "For" is not here ("for now"), nor "just", nor "alarm": while it rings, that may be the noise alone. */
 const SMALL = new Set(`please pls plz kindly now i it my the a taking reminding tablet pill capsule medicine medication med syrup drops injection reminder reminders sir madam thanks
  abhi ko mera meri mere maine main mein ne kripya dawai dawa davai goli ji अभी को मेरा मेरी मेरे मैंने मैं ने कृपया दवा दवाई गोली टैबलेट जी ippudu naa na nenu mandu ఇప్పుడు నా నేను మందు టాబ్లెట్ ippo en naan marundhu maathirai இப்போது என் நான் மருந்து மாத்திரை ನಾನು ಮಾತ್ರೆ ഞാൻ ഗുളിക আমি ওষুধ
- la el mi las ahora pastilla medicina o os as meu minha agora remedio comprimido le ma mon maintenant medicament comprime je ich die das den meine mein meinen jetzt bitte tablette medikament il lo mia mio adesso pastiglia compressa medicinale`.split(/\s+/).map(bare));
+ la el mi las ahora pastilla medicina o os as meu minha agora remedio comprimido le ma mon maintenant medicament comprime je ich die das den meine meinen jetzt bitte tablette medikament il lo mia mio adesso pastiglia compressa medicinale`.split(/\s+/).map(bare));
 const APART = new Set('please pls plz kindly sir madam thanks bitte kripya ji'.split(' '));
 const PHRASES = all("(?:ki|ka) (?:goli|dawai|dawa|davai|tablet)|(?:the |my )?reminders? (?:for|of)|reminding me (?:of|about|to take)|por favor|per favore|s'il (?:te|vous) pla[iî]t|deja de tomar|pare de tomar|arr[eê]tez? de prendre|smetti di prendere|thank you");
 const ALARM = all('alarms?|अलार्म|alarma|alarme|wecker|sveglia'), BOX = all('no more □ (?:tablets?|pills?|capsules?|strips?|medicines?)|no more (?:tablets?|pills?|capsules?|strips?) (?:of )?□');
@@ -39,9 +37,9 @@ const ALARM = all('alarms?|अलार्म|alarma|alarme|wecker|sveglia'), BO
 const WHICH = new Set('dose one evening morning afternoon night noon raat subah shaam dopahar at wali'.split(' ').map(bare));
 const words = (s: string): string[] => s.normalize('NFC').match(/[\p{L}\p{M}]+|\d+/gu) ?? [], has = (s: string, r: RegExp): boolean => s.search(r) >= 0;
 
-interface Heard { how: 'ends' | 'leaves' | 'told' | 'neither'; today: boolean; yesterday: boolean; sure: boolean; alarm: boolean; not: boolean; left: string[]; bar: (due: boolean) => string[] }
+export interface Heard { how: 'ends' | 'leaves' | 'told' | 'neither'; today: boolean; yesterday: boolean; sure: boolean; alarm: boolean; not: boolean; left: string[]; bar: (due: boolean) => string[] }
 /** The sentence taken apart. `left`: what nobody accounts for. `sure`: it leaves this one out without the word "today" as well. */
-function hear(said: string, name: string): Heard {
+export function hear(said: string, name: string): Heard {
   let s = ` ${said.normalize('NFC').replace(/[’‘]/g, "'")} `; const odd: string[] = s.match(/[^\p{L}\p{M}\p{N}\s.,!'()-]|\.\.+/gu) ?? [];
   // Its name goes first, each word of it once: "the evening tablet" may be what it is called.
   for (const w of words(name)) { const at = [...s.matchAll(/[\p{L}\p{M}]+|\d+/gu)].find((x) => bare(x[0]) === bare(w) || fold(x[0]) === fold(w) || (/[^\p{Script=Latin}\p{N}]/u.test(x[0]) && likeness(x[0], name) === 'same')); if (at) s = `${s.slice(0, at.index)}□${s.slice(at.index + at[0].length)}`; }
@@ -68,15 +66,17 @@ const LINE = {
   yes: ["Yes, yesterday's", 'Haan, kal wali', 'Sí, la de ayer', 'Sim, a de ontem', "Oui, celui d'hier", 'Ja, die von gestern', 'Sì, quella di ieri'],
   quiet: ['Quiet for now', 'Abhi ke liye chup', 'Silencio por ahora', 'Silêncio por agora', "Silence pour l'instant", 'Jetzt nur still', 'Silenzio per ora'],
 };
-const line = (key: keyof typeof LINE, v: Voice, slots: Record<string, string>): string => LINE[key][v.other && (CLAIMED as readonly string[]).includes(v.other) ? (CLAIMED as readonly string[]).indexOf(v.other) + 2 : v.lang === 'hi' ? 1 : 0].replace(/\{(\w+)\}/g, (_, k: string) => slots[k] ?? '').replace(/^./u, (c) => c.toUpperCase());
+const line = (key: keyof typeof LINE, v: Voice, slots: Record<string, string>): string => LINE[key][(CLAIMED as readonly string[]).indexOf(v.other ?? '') + 2 - (v.other ? 0 : v.lang === 'hi' ? 0 : 1)].replace(/\{(\w+)\}/g, (_, k: string) => slots[k] ?? '').replace(/^./u, (c) => c.toUpperCase());
 
 const of = (d: Deed, meds: Medicine[]): Medicine | undefined => (d.do === 'drop' || (d.do === 'log' && d.left) ? meds.find((m) => m.at && (m.id === (d.replaces ?? d.id) || (!!d.dose && fold(m.name) === fold(d.dose)))) : undefined);
 const clockOf = (h: Hands, at: string): string => h.f.clock((at.length > 5 ? at : `${h.me.today}T${at}`) as Dose['at']), same = (m: Medicine, meds: Medicine[]): Medicine[] => meds.filter((x) => fold(x.name) === fold(m.name));
+/** "I changed nothing. Metformin rings at 20:00 as before." */
+export const ringsOn = (m: Medicine, h: Hands, v: Voice): string => say('ringsOn', { thing: m.name, times: [...new Set(same(m, h.me.medicines ?? []).filter((y) => y.at).map((y) => clockOf(h, y.at!)))].sort().join(', ') }, { ...v, address: '' });
 /** Before the question which hour is meant. "Stop it today", and the reader lost the day: it is today's, and never all of them. "Do not stop it": nothing goes, and `kept` says that it rings on. */
 export function firstHeard(given: Deed[], said: string, h: Hands, v: Voice): { deeds: Deed[]; kept?: string } {
   const meds = h.me.medicines ?? [], kept: string[] = [], deeds = given.flatMap((d) => {
     const m = of(d, meds); if (!m) return [d]; const x = hear(said, m.name);
-    if (x.not) { kept.push(say('ringsOn', { thing: m.name, times: [...new Set(same(m, meds).filter((y) => y.at).map((y) => clockOf(h, y.at!)))].sort().join(', ') }, { ...v, address: '' })); return []; }
+    if (x.not) { kept.push(ringsOn(m, h, v)); return []; }
     return [d.do === 'drop' && !d.when.day && x.today ? { ...d, when: { ...d.when, day: h.me.today } } : d];
   }); return { deeds, ...(kept.length ? { kept: [...new Set(kept)].join(' ') } : {}) };
 }
@@ -85,10 +85,12 @@ export function stopSure(deeds: Deed[], said: string, h: Hands, v: Voice): { dee
   const today: Day = h.me.today, meds = h.me.medicines ?? [], now = h.me.now, quiet = { ...v, address: '' }, clock = (at: string): string => clockOf(h, at);
   const openOf = (m: Medicine): Dose[] => [...new Map(same(m, meds).flatMap((x) => x.doses ?? []).map((x) => [x.id, x])).values()].filter((x) => !x.took).sort((a, b) => (a.at < b.at ? -1 : 1));
   const open = deeds.filter((d) => {
-    const m = of(d, meds); if (!m) return false; const day = d.when.day, x = hear(said, m.name); if (day && day !== today) return d.do === 'drop';
-    if (!day) return !(x.how === 'ends' && !x.today && !x.alarm && !x.left.length);
+    const m = of(d, meds); if (!m || d.pause) return false; const day = d.when.day, x = hear(said, m.name); if (day && day !== today) return d.do === 'drop';
+    if (!day) return !(x.how === 'ends' && !x.today && !x.left.length);
     const doses = openOf(m), due = d.turn ? d.turn.at <= now : doses.some((y) => y.at <= now); if (!doses.length && d.do === 'drop') return true;
-    if (x.how === 'told') return (!due && doses.length > 0) || x.bar(true).length > 0; if (x.alarm || x.left.length) return true; return x.how === 'leaves' ? !(x.sure || x.today) : !(x.how === 'ends' && x.today);
+    // "Did not take it, was sick": the rules for marks heard the part that speaks of this one. Before its hour the whole sentence counts.
+    if (due && d.clause && ((y) => y.how === 'told' && !y.bar(true).length && !y.not)(hear(d.clause, m.name))) return false;
+    if (x.how === 'told') return (!due && doses.length > 0) || x.bar(true).length > 0; if (x.left.length) return true; return x.how === 'leaves' ? !(x.sure || x.today) : !(x.how === 'ends' && x.today);
   }); if (!open.length) return { deeds };
   const one = [...new Map(open.map((d) => [fold(of(d, meds)!.name) + (d.replaces ?? ''), d])).values()], asks = one.map((d): Asks => {
     const m = of(d, meds)!, at = d.replaces ? d.when.at ?? m.at : undefined, thing = at ? `${m.name}, ${clock(at)}` : m.name, x = hear(said, m.name), doses = openOf(m), named = (day: Day): string => whenText({ day }, h, quiet), leave: Option = { key: 'leave', label: say('leaveIt', {}, v) };
@@ -98,16 +100,13 @@ export function stopSure(deeds: Deed[], said: string, h: Hands, v: Voice): { dee
     const next = addDays(today, 1), once: Option[] = some.length ? some.map((y, i) => ({ key: `once${i ? i + 1 : ''}`, sure: true, label: line('leave', v, { day: `${named(today)}, ${clock(y.at)}` }), deeds: [on(today, { turn: { id: y.id, at: y.at }, ...((z) => (z.length ? { rests: z } : {}))(doses.filter((z) => z !== y && z.at > now).map((z) => z.at.slice(-5) as NonNullable<Medicine['at']>)) })] })) : m.daily ? [{ key: 'once', sure: true, label: line('leave', v, { day: named(next) }), deeds: [on(next)] }] : [];
     const good: Option = { key: 'good', sure: true, label: line('stop', v, {}), deeds: [{ ...base, ...(d.replaces && rests ? { rests } : {}), when }] };
     // "I forgot it", before its hour or with "yesterday": it is an older one.
-    const past = x.left.length > 0 && words(said).length > 0 && hear(said.replace(YESTERDAY, ' '), m.name).left.length === 0;
+    const past = x.left.length > 0 && hear(said.replace(YESTERDAY, ' '), m.name).left.length === 0;
     if (x.how === 'told' && ((!x.left.length && !x.today && !(turn ? turn.at <= now : doses.some((y) => y.at <= now))) || (x.yesterday && past))) {
       const ahead = some.find((y) => y.at > now); return { text: line(ahead ? 'ahead' : 'before', v, { thing, time: ahead ? clock(ahead.at) : '' }), options: [{ key: 'yes', sure: true, label: line('yes', v, {}), deeds: [{ do: 'log', what: m.name, dose: m.name, id: m.id, left: true, when: { day: addDays(today, -1) } }] }, ...once.slice(0, 1), leave] };
     }
     if (x.how === 'told') return { text: line('out', v, { thing, day: named(some.length ? today : next) }), options: [...once, leave] };
     // While it rings, "stop the alarm" may be the noise alone.
     if (x.alarm && doses.some((y) => y.at <= now)) return { text: line('good', v, { thing }), options: [{ key: 'leave', label: line('quiet', v, {}), stands: true }, ...once, good] };
-    // "Skip it tomorrow": the one day is offered only where every other word is accounted for and the reader wrote that same day, or none.
-    const own = x.left.filter((w) => !/^(?:on|ko|am)$/i.test(w)), read = own.length === 1 ? (isTomorrow(own[0]) || /^(?:kal|कल)$/.test(own[0]) ? next : resolveDay(own[0], today)?.day) : undefined, given = d.when.day;
-    if (x.how === 'leaves' && read && read > today && (!given || given === today || given === read)) return { text: line('out', v, { thing, day: named(read) }), options: [{ key: 'yes', sure: true, label: line('leave', v, { day: named(read) }), deeds: [on(read)] }, good, leave] };
     return { text: line('good', v, { thing }), options: [...once, good, leave] };
   });
   return { rest: deeds.filter((d) => !open.includes(d)), question: { ...asks[0], ...(asks.length > 1 ? { next: asks.slice(1) } : {}) } };

@@ -44,6 +44,7 @@ export const LINES = table({
   oneOrNew: { en: 'Is this one of yours, or a new one?', hi: 'Yeh inme se ek hai, ya nayi?' },
   aNewOne: { en: 'A new one: {thing}', hi: 'Nayi: {thing}' },
   isRight: { en: '{thing}, {days}, at {time}. First {first}, then {next}. Is that right?', hi: '{thing}, {days}, {time} baje. Pehle {first}, phir {next}. Theek hai?' },
+  onceDose: { en: '{thing}, {when}, this once.', hi: '{thing}, {when}, sirf ek baar.' },
   onceRight: { en: '{thing}, {day}, at {time}. Is that right?', hi: '{thing}, {day}, {time} baje. Theek hai?' },
   howOftenIs: { en: 'How often, for {thing}?', hi: '{thing} kitne din mein?' },
   onceOrWeekly: { en: '{thing}: only on these days, or every week?', hi: '{thing}: sirf in dinon, ya har hafte?' },

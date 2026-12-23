@@ -44,13 +44,20 @@ test('when something speaks against every day and nobody understood it, how ofte
 });
 test('for so many days is how long, in so many days is when, and simply every day asks nothing', async () => {
   const run = async (words: string) => { const { e, say } = life(), t = await say(words), asked = !!t.question?.options.some((o) => o.key === 'right'); await yes(e, t); const r = e.store.things('rhythm')[0]?.rule; return [asked, r?.freq, r?.every ?? 1, r?.from, r?.until]; }, from = '2026-12-24';
-  assert.deepEqual(await run('BP tablet at 9 am for 2 weeks'), [true, 'day', 1, from, addDays(from, 13)]); assert.deepEqual(await run('BP tablet in 3 days at 9 am'), [true, 'day', 1, '2026-12-26', '2026-12-26']); assert.deepEqual(await run('BP tablet every 2 days at 9 am'), [true, 'day', 2, from, undefined]);
+  assert.deepEqual(await run('BP tablet at 9 am for 2 weeks'), [true, 'day', 1, from, addDays(from, 13)]); assert.deepEqual(await run('BP tablet in 3 days at 9 am'), [false, 'day', 1, '2026-12-26', '2026-12-26']); assert.deepEqual(await run('BP tablet every 2 days at 9 am'), [true, 'day', 2, from, undefined]);
   for (const words of ['BP tablet at 9 am', 'BP tablet every day at 9 am', 'BP tablet once a day at 9 am', 'BP ki goli roz subah 9 baje']) assert.deepEqual(await run(words), [false, 'day', 1, from, undefined], words);
 });
-test('one dose on one day waits for its yes, and the question itself comes at its hour and names no medicine', async () => {
-  const { e, say } = life(), t = await say('BP tablet today at 9 pm'); assert.match(t.question!.text, /BP tablet, today, at 21:00\. Is that right\?/); assert.deepEqual(await rings(e), []);
+test('one dose on one day, all of it said, is filed at once, rings once, and the answer says that it is this once', async () => {
+  for (const [words, when, act] of [['Take my BP tablet at 9 pm tonight', '2026-12-23T21:00', { what: 'my BP tablet', day: 'today', time: '21:00' }], ['BP tablet tomorrow at 9 am', '2026-12-24T09:00', { what: 'BP tablet', day: 'tomorrow', time: '09:00' }], ['BP tablet on Friday at 2 pm', '2026-12-25T14:00', { what: 'BP tablet', day: 'fri', time: '14:00' }], ['BP tablet in 3 days at 9 am', '2026-12-26T09:00', { what: 'BP tablet', day: '+3d', time: '09:00' }]] as const) for (const acts of [undefined, [act]]) {
+    const { e, say } = life(acts), t = await say(words); assert.ok(t.state === 'done' && /this once/.test(t.line ?? ''), `${words}: ${t.line} ${t.question?.text ?? ''}`); assert.deepEqual([...new Set((await rings(e)).map((x) => new Date(x.at + 5.5 * 3_600_000).toISOString().slice(0, 10)))], [when.slice(0, 10)], words); assert.equal(e.store.things('rhythm').length, 1);
+    await e.say('Paid 600 for dinner'); const again = await say(words.replace('BP', 'sugar')); if (!acts) assert.match(again.line!, /this once\.$/, 'and in the usual answer too');
+  }
+  for (const words of ['BP tablet today at 9 pm unless I had one', 'BP tablet today at 6']) { const { e, say } = life(), t = await say(words); assert.equal(t.state, 'asking', words); assert.equal(e.store.things('rhythm').length, 0, words); }
+});
+test('two doses on one day wait for their yes, and the question itself comes at their hours and names no medicine', async () => {
+  const { e, say } = life(), t = await say('BP tablet today at 2 pm and 9 pm'); assert.match(t.question!.text, /BP tablet, today, at 14:00, 21:00\. Is that right\?/); assert.deepEqual(await rings(e), []);
   let at: { at: number; locked: string; buttons: unknown[] }[] = []; const stop = e.agenda((a) => { at = a.entries.filter((x) => !x.after && x.about?.startsWith('hour@')) as never; }); await new Promise((r) => { setTimeout(r, 3); }); stop();
-  assert.deepEqual(at.map((x) => [new Date(x.at + 5.5 * 3_600_000).toISOString().slice(0, 16), x.buttons.length]), [['2026-12-23T21:00', 0]]); assert.doesNotMatch(at[0].locked, /BP|tablet/i); assert.match(at[0].locked, /I have a question about it/); await yes(e, t); assert.equal((await rings(e)).length > 0, true);
+  assert.deepEqual(at.map((x) => [new Date(x.at + 5.5 * 3_600_000).toISOString().slice(0, 16), x.buttons.length]), [['2026-12-23T14:00', 0], ['2026-12-23T21:00', 0]]); assert.doesNotMatch(at[0].locked, /BP|tablet/i); assert.match(at[0].locked, /I have a question about it/); await yes(e, t); assert.equal((await rings(e)).length > 0, true);
 });
 test('until a day that was said, for so many nights, and once a week on a day: the end is kept, no number of nights is an hour (issue 75, 1 and 3)', async () => {
   const last: [string, string, string[]][] = [['Eye drops at 9 pm till the 24th', '2026-12-24', ['21:00']], ['Eye drops at 9 pm till today', '2026-12-23', ['21:00']], ['Eye drops at 9 pm until 31 March', '2027-03-31', ['21:00']], ['BP tablet at 8 am and 8 pm till the 30th', '2026-12-30', ['08:00', '20:00']], ['Take Dolo at 9 pm for 10 nights', '2027-01-01', ['21:00']], ['BP ki goli raat 9 baje 31 March tak', '2027-03-31', ['21:00']], ['pastilla de la tensión a las 21:00 hasta el 5 de enero', '2027-01-05', ['21:00']], ['Blutdrucktablette um 21 Uhr bis zum 5. Januar', '2027-01-05', ['21:00']], ['Methotrexate every Monday at 9 am till 31 March', '2027-03-31', ['09:00']]];
@@ -67,6 +74,6 @@ test('a medicine by its name alone, or a word nobody can place, that comes again
 test('"tonight at nine", said at ten past midnight, is the evening to come, and it rings (issue 75, 2)', async () => {
   const at = Date.parse('2026-12-24T00:10:00+05:30');
   for (const [words, when, act] of [['Take my tablet at 9 pm tonight', '2026-12-24T21:00', { what: 'my tablet', time: '21:00' }], ['BP tablet at 1 am tonight', '2026-12-24T01:00', { what: 'BP tablet', time: '01:00' }], ['BP tablet today at 9 am', '2026-12-24T09:00', { what: 'BP tablet', time: '09:00' }], ['BP ki goli aaj raat 9 baje', '2026-12-24T21:00', { what: 'BP ki goli', time: '21:00' }]] as const) for (const acts of [undefined, [{ ...act, day: 'today' }]]) {
-    const { e, say } = life(acts, at), t = await say(words); assert.deepEqual(await rings(e), [], words); await yes(e, t); assert.deepEqual([...new Set((await rings(e)).map((x) => new Date(x.at + 5.5 * 3_600_000).toISOString().slice(0, 16)))].slice(0, 1), [when], `${words}: ${t.question?.text ?? t.line}`);
+    const { e, say } = life(acts, at), t = await say(words); await yes(e, t); assert.deepEqual([...new Set((await rings(e)).map((x) => new Date(x.at + 5.5 * 3_600_000).toISOString().slice(0, 16)))].slice(0, 1), [when], `${words}: ${t.question?.text ?? t.line}`);
   }
 });

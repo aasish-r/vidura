@@ -14,26 +14,17 @@ import { DATE, bareDays, dayIn, daysNamed, ends, filled, gap, length, moment, PA
 import { bareNames, codeOf, named, readable, strays, unitsAs } from './tongues.ts';
 import type { Input, JobName } from './jobs.ts';
 import { amountsIn } from './amounts.ts';
+import { grief, lines, TENDER, tender } from './tender.ts';
+
+export { grief, lines, tender };
 
 export type Send = <J extends JobName>(job: J, input: Input<J>, took?: Took[]) => Promise<Reply>;
-/** Health, a debt, a loss, a bad day. No address then, and fewer words. */
-const TENDER = /\b(headaches?|migraines?|pain|weight|sugar|bp|blood|tablets?|medicines?|fever|doctor|hospital|clinic|surgery|operation|therap\w+|ill|sick|cancer|pregnan\w+|miscarriage|period|cycle|cramps?|sad|anxious|anxiety|panic|cry|cried|crying|worried|worry|stress\w*|lonely|burnt out|died|death|funeral|divorce|breakup|laid off|lost my job|debts?|loans?|owe|owed|owes|overdue|overdraft|bounced|broke|dawa\w*|dard|bukhar|bimaa?r|tabiyat|aspatal|pareshan|tension|udhaar|karz\w*|chinta)\b/i, SLEEP = /\b(sleep|slept|neend|soya|soyi|so jau)\b/i;
-/** The same, for the languages that code only knows a few words of. */
-const TENDER_TOO = /(?<!\p{L})(fiebre|febre|dolor|dores|doença|enferm\p{L}+|doente|médic[oa]|hospital|murió|morreu|muerte|morte|funeral|velorio|velório|entierro|enterro|triste|deuda|dívida|fièvre|douleur|malade|mort|obsèques|enterrement|dette|fieber|schmerz\p{L}*|krank\p{L}*|gestorben|beerdigung|schulden|homa|mgonjwa|mazishi|msiba|deni|sakit|demam|meninggal|utang|hutang|lagnat|namatay)(?!\p{L})/iu;
-export const tender = (text: string): boolean => TENDER.test(text) || SLEEP.test(text) || TENDER_TOO.test(text);
-/** Somebody has died. The line then speaks of them and of the family before it speaks of money, and never of the records. */
-const GRIEF = /(?<!\p{L})(would(?:['’]ve| have) (?:been|turned) (?:\d{2,3}|(?:thir|for|fif|six|seven|eigh|nine)ty(?:[- ]\p{L}+)?|a hundred)|(?:years?|months?|weeks?)(?: \p{L}+){0,3} since (?:he|she) (?:went|passed|left us)|cumplir[ií]a|completaria|faria \p{L}+ anos|aurait (?:eu|f[eê]t[eé]) \p{L}+ ans|w[aä]re \p{L}+ geworden|avrebbe compiuto|funerals?|burials?|burying|cremat\p{L}+|last rites|prayer meet|memorial|condolence\p{L}*|passed away|died|death anniversary|(?:my|his|her|our) late|widow\p{L}*|mourning|grie[fv]\p{L}*|antim|terahvi|shraddh?|guzar gay[aei]|velorio|velório|entierro|enterro|murió|morreu|obsèques|beerdigung|gestorben|mazishi|msiba|meninggal|namatay|first (?:\p{L}+ ){1,3}without (?:him|her|them|my \p{L}+))(?!\p{L})/iu;
-/** "The x ray machine died" is a repair bill, and nobody's funeral. */
-const BROKE = /\b(?:machine|phone|battery|car|bike|scooter|laptop|fridge|tv|computer|printer|engine|mixer|plant|wifi|router|charger|motor|pump|geyser|ac|heater|oven|cooker|kettle|clock|watch|app|site|server|screen|tablet|camera|van|truck|boiler|meter)s? (?:has |have |had |just |finally )*died\b/gi;
 /** What is left of somebody: his room, her sarees. Only where the record knows of a death. */
 const LEFT = /\b(?:his|her|their)\s+(?:old\s+)?(?:rooms?|clothes|things|stuff|cupboard|wardrobe|sarees|saris|shoes|books|belongings|ashes)\b|\bwithout (?:him|her)\b/i;
 /** With nothing on record there is no day and no room to speak of, and nobody has looked. */
 const OF_ROOM = /(?<!\p{L})(?:(?:has|have|is|there['’]?s|got) (?:the )?(?:room|time|space|place) for|the (?:day|evening|week|weekend|afternoon|morning) (?:has|is free)|fits?|I (?:have )?(?:looked|checked|weighed|did not find|found no)|jagah|waqt hai|fit ho)(?!\p{L})/iu;
-export const grief = (text: string): boolean => GRIEF.test(text.replace(BROKE, ''));
 const mood = (gentle: boolean, lost: boolean) => (lost ? 'grief' : gentle ? 'gentle' : '');
 const one = (s: string, max: number) => s.replace(/\s*[\n\r\u2028\u2029]+\s*/g, ' / ').slice(0, max);
-/** Whole lines only: a line cut in the middle could change what it says. */
-export const lines = (rows: string[], max: number): string => { let out = ''; for (const r of rows) { const next = out ? `${out}\n${r}` : r; if (next.length > max) break; out = next; } return out; };
 const strings = (x: unknown): string[] => (Array.isArray(x) ? x.filter((y): y is string => typeof y === 'string') : []);
 const LANG = (v: Voice) => (claimed(v.other) ? SPEAKS[v.other as Claimed] : v.lang === 'hi' ? 'Hinglish or English' : 'English');
 /** They wrote in Telugu or Marathi with Latin letters, and the phone took it for Hindi. Nobody is answered in Hindi unasked: the line is English then, and says so. */

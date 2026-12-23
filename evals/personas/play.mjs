@@ -117,7 +117,7 @@ async function play(name) {
       }
       await looks();
       if (stopped) break;
-      messages.push({ role: 'user', content: 'The day is over. As yourself, in one or two sentences each: what helped, what annoyed, and would you open it again tomorrow, and for what? If nothing helped or nothing annoyed, say so.' });
+      messages.push({ role: 'user', content: 'The day is over. As yourself, and only about today, not about the days before, in one or two sentences each: what helped, what annoyed, and would you open it again tomorrow, and for what? If nothing helped or nothing annoyed, say so.' });
       evenings.push({ ...await answer(system, messages, EVENING), over });
       // Whoever only stopped for today takes it out again the next morning, as the week says.
       if (!goTo && day < days) goTo = `${dayOf(Number((await phone('now!')).text) + 864e5, who.zone)} 09:00`;

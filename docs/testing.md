@@ -13,6 +13,10 @@ GitHub runs 20 of our jobs at once. A team's own machine has four processors and
 
 **One part of the web run:** `gh workflow run web.yml --ref <your branch> -f only=speed` (or `world`, `pictures`, `breaks`) takes one to five machines and not ten. While something is being mended, ask for the part that judges it, and for everything once, at the end. The run is called "Web app, only speed" and does not count as the whole.
 
+**Before every run you ask GitHub for: `npm run quick`,** under half a minute. It looks at types, lint, the lines of the planted faults and every size limit. On 23 December four runs of `check` between 04:51 and 05:02 were red by one of these, and with three of them the web and engine runs of the same commit had been asked for too, while everybody else waited.
+
+**What is already inside the step being joined is not asked for again by its team:** the run on the joined commit judges it. A team asks for the one part that judges what it is mending (`-f only=...`).
+
 **`npm run lines`** says in two seconds whether every planted fault of the engine and of the pages still finds its line. It is part of `check`. Whoever moves a line, or merges, runs it before pushing: a break that points at nothing was found four times on 22 December, each time after half an hour on GitHub.
 
 ## A wait has an end, and says what it saw
@@ -29,6 +33,8 @@ What counts is the tree, not the commit. A team that closes has the newest `buil
     Tested-tree: <git rev-parse HEAD^{tree}> check evals engine world breaks sync
 
 **`npm run tested` does it:** it runs all of that, each part in a copy of the tree of its own, side by side on more than four processors and one lane after the other on fewer, and writes the line in a commit when everything was green. `npm run tested -- check world` runs a part, and the line names that part only. It never pushes. `pictures` is in it too: all pages in both browsers, without the lead's look at them.
+
+**The emulator** starts in a step of its own (`apps/android/phone.sh`): Android says "booted" once and then drops its connection for a moment, and a command sent just then ended the whole start. When "The phone starts" is red, nothing of ours has run: start the job again. When "Everything that is tried on the phone" is red, it is ours. Two phones share the checks (`HALF`), and each check is in the half where it stands in `device.ts`. A new one below the line `half = SECOND` may use nothing that a check above it has left behind.
 
 **The Mac** is `macos-26-intel`, a standard machine, free for public repositories. On 22 December the arm64 ones came for 8 of 20 jobs, and GitHub gave the others up after a quarter of an hour. The Intel one came for 7 of 7 within seconds to a few minutes (the last of six at once waited until another was free) and was green each time; it works 8 to 18 minutes. `macos-15-intel` comes as quickly, but its simulated iPhone did not open our page. `engine.yml`, started by hand on a team's branch, asks for the Mac only when the branch changed what lies between the engine and the browser's files since it left `trial/next` (the list is in the workflow). On `trial/next` it always runs, so nothing reaches `build/first` without it, and for `main` it is a must. To have it anyway: `-f mac=true`. **When GitHub ends its Intel Macs:** back to `macos-latest`, and only then a way to ask again by itself when none came.
 

@@ -44,7 +44,7 @@ test('a kept sentence says why it waits now, and after thirty days it promises n
 });
 test('a no is a no: it is said in place, nothing leaves, nothing is asked again, and nothing is promised for later', async () => {
   const { e, sent } = made(), t = await e.say(HARD); await model(e, false); e.tick(); await e.idle();
-  const told = 'Kept, and not read. On this device alone I read only simple things.', at = await turn(e, t.id); assert.deepEqual([at.unread, at.line], ['held', told]);
+  const told = 'Your words are kept. I could not read them here.', at = await turn(e, t.id); assert.deepEqual([at.unread, at.line], ['held', told]);
   const next = await e.say(HARD); assert.deepEqual([next.unread, next.line], ['held', told]); const s = await status(e); assert.deepEqual([s.model, s.waiting, sent.length], ['no', 0, 0]);
 });
 test('words from before a yes are offered, and read only when the person says so', async () => {
@@ -53,7 +53,7 @@ test('words from before a yes are offered, and read only when the person says so
   assert.ok((await e.run({ do: 'readOlder' })).ok); await e.idle(); assert.equal(sent.length, 2); assert.equal((await status(e)).older, undefined); assert.equal((await turn(e, two.id)).state, 'done');
 });
 test('with no way to a model nobody is asked, and it is not called a missing connection', async () => {
-  let way = false; const { e, sent } = made({ reach: () => way }), t = await e.say(HARD); assert.deepEqual([(await status(e)).model, t.unread, t.line], [undefined, 'held', 'Kept. By myself I read only simple things so far.']);
+  let way = false; const { e, sent } = made({ reach: () => way }), t = await e.say(HARD); assert.deepEqual([(await status(e)).model, t.unread, t.line], [undefined, 'held', 'Your words are kept. I could not read them here.']);
   way = true; assert.equal((await status(e)).model, 'ask'); await model(e, true); await e.idle(); assert.deepEqual(sent, []); assert.equal((await status(e)).older, 'One older sentence is waiting. Shall I read it too?');
 });
 test('what the device can read alone is filed as read, not as a guess to be checked by a model that will never see it', async () => {
@@ -78,7 +78,7 @@ test('a no ends what waited before it: after a later yes it is offered, and does
   for (const road of roads) {
     let up = false; const sent: string[] = [], relay: Relay = async (job, input) => { if (!up) return { ok: false, why: 'offline' }; sent.push(JSON.stringify(input)); return job === 'understand' ? { ok: true, out: { acts: [task], unsure: 'none' } } : { ok: false, why: 'late' }; };
     const { e } = made({ relay }), { e: other } = made(), first = await model(e, true), t = await e.say(HARD), l = await e.say('Lunch 400'); await road(e, first.change!, other); up = true; e.tick(); await e.idle();
-    assert.deepEqual(sent, []); assert.equal((await status(e)).older, 'Two older sentences are waiting. Shall I read them too?'); assert.deepEqual([(await turn(e, t.id)).unread, (await turn(e, t.id)).line], ['held', 'Kept, and not read. On this device alone I read only simple things.']); assert.equal((await turn(e, l.id)).provisional, undefined);
+    assert.deepEqual(sent, []); assert.equal((await status(e)).older, 'Two older sentences are waiting. Shall I read them too?'); assert.deepEqual([(await turn(e, t.id)).unread, (await turn(e, t.id)).line], ['held', 'Your words are kept. I could not read them here.']); assert.equal((await turn(e, l.id)).provisional, undefined);
     await e.say(HARD); assert.equal(sent.length, 1, 'a new one is covered'); assert.doesNotMatch(sent[0], /Lunch/); await e.run({ do: 'readOlder' }); await e.idle(); assert.equal(sent.length, 3); assert.equal((await status(e)).older, undefined);
   }
 });

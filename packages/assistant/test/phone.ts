@@ -33,7 +33,7 @@ export class Engine {
         if (this.crash === 'after') { this.crash = undefined; throw new Error('the app was closed'); }
         return { change: id, placed: 3, left: 1 };
       },
-      undo: async () => { const last = this.live.at(-1); if (last) last.gone = true; return Boolean(last); },
+      undo: async () => { const last = this.live.at(-1); if (last) last.gone = true; return { is: last ? 'done' : 'nothing' }; },
       futures: async () => null, givesWay: async () => '', look: async () => ({ found: [], sums: [], missing: [] }), step: (a) => { this.steps.push(a); }, ...this.more,
     };
   }

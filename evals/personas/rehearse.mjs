@@ -55,6 +55,9 @@ assert.deepEqual(evening('shanta', { ...one, rang: [{ id: 't0', local: '2027-01-
 const days = [evening('shanta', { day, rang: [], agenda: [], sent: sent(thyroid), records: [sentence(thyroid, 's')] })], points = draft([{ name: 'shanta', end: '', ...talk, days }, { name: 'kabir', end: '', answers: { word: { ...says('?', '1-04', { word: 'relay' }) }, missing: { ...says('My friends.') } } }]), find = (t) => points.find((p) => t.test(p.point));
 assert.deepEqual(find(/relay/i).who, ['shanta', 'kabir']); assert.equal(find(/relay/i).pile, 'CLEAR'); assert.equal(find(/My friends/).pile, "THE OWNER'S"); assert.match(find(/thyroid/).machine, /found by the machine/); assert.equal(find(/thyroid/).reason, REASONS[4]); assert.ok(undecided(points).length); assert.match(pageOf(points), /\*\*Simulated\.\*\*/);
 const done = points.map((p) => ({ ...p, kind: p.kind === '?' ? 'UX' : p.kind, bad: p.bad === '?' ? 'a wish' : p.bad, pile: p.pile === '?' ? "THE OWNER'S" : p.pile, mend: 'Another word; one line back.', for: 'They asked.', against: 'One more thing.' })); assert.deepEqual(undecided(done), []);
+// Shanta's second trial: she looked for a way to mark a tablet that our own page calls "not marked". That is a fault and no wish.
+const mark = { name: 'shanta', end: '', marks: [{ when: 'Wednesday 09:00', feels: 'misunderstood', thinks: 'Where do I mark it taken?' }], answers: { missing: { ...says('A way to mark the tablet taken.'), when: 'Wednesday 09:00' } } };
+assert.equal(draft([mark])[0].pile, 'CLEAR'); assert.equal(draft([{ ...mark, marks: [] }])[0].pile, "THE OWNER'S");
 assert.equal(undecided([{ ...done[0], pile: "THE OWNER'S", against: '' }]).length, 1); assert.equal(undecided([{ ...find(/relay/i), mend: 'Another word.', who: ['kabir'] }]).length, 1, 'one person is not two'); assert.match(issueOf(done[0]).body, /Simulated/); assert.deepEqual(issueOf(done[0]).labels, ['ready']);
 
 // ---- the stage itself ----

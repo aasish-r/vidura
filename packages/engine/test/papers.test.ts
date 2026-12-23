@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addDays, balance, LARGEST, packChange, spending, type Rec, type Store, type Thing } from '@vidura/core';
 import { meera } from '@vidura/core/demo';
-import { accountPdf, month, SECRETS, type Account, type Tx } from '@vidura/money/fixtures';
+import { accountPdf, appPdf, month, SECRETS, type Account, type Tx } from '@vidura/money/fixtures';
 import { CHANGE_MAX } from '@vidura/sync';
 import type { Done } from '../src/api.ts';
 import { createEngine, type Host, type Options } from '../src/host.ts';
@@ -32,6 +32,12 @@ test('what the paper changed is said, and so are days that no paper covers', asy
   const r = meera(); r.commit('meera', [{ id: 'dinner', act: 'do', by: 'meera', via: 'said', state: 'done', text: 'Swiggy', when: { day: '2026-12-16' }, effects: [{ thing: 'account', kind: 'moves', n: -60_000, unit: 'INR' }, { thing: 'food', kind: 'moves', n: 60_000, unit: 'INR' }] }]);
   const e = engine(r), d = await hand(e, accountPdf(small([{ day: '2026-12-16', n: -64_000, words: 'UPI-SWIGGY-swiggy@okbank' }]))); assert.equal(d.line, '1 entry. It was here already. You said ₹600. The statement says ₹640, and I count ₹640.');
   const f = engine(); await hand(f, accountPdf(small([{ day: '2026-11-02', n: -100, words: 'X' }], { from: '2026-11-01', to: '2026-11-10' }))); const g = await hand(f, accountPdf(small([{ day: '2026-11-22', n: -100, words: 'X' }], { from: '2026-11-21', to: '2026-11-30' }))); assert.match(g.line!, /No paper covers Wed 11 to Fri 20, so a payment may be missing|No paper covers .*11.* to .*20.*, so a payment may be missing/);
+});
+test('a line of a paper that could not be proved is said, with how many there are', async () => {
+  const pays = (ref: string) => ({ day: '2026-12-16' as const, n: -12_000, words: '', who: 'Rapido', ref }), e = engine(), of = async (more: { totals?: false }, ...refs: string[]) => (await hand(e, appPdf({ from: '2026-12-01', to: '2026-12-17', ends: '4321', txs: refs.map(pays), ...more }))).line!;
+  e.change(() => e.store.commit('meera', [{ ...(e.store.thing('account') as Thing), ends: ['4321'] }]));
+  assert.doesNotMatch(await of({}, '600000000111'), /could not prove/); assert.match(await of({ totals: false }, '600000000111', '600000000112'), /One line I could not prove, so I left it out\./);
+  assert.match(await of({ totals: false }, '600000000111', '600000000112', '600000000113'), /Two lines I could not prove, so I left them out\./);
 });
 test('a question comes first, nothing is written before the answer, and "not mine" keeps nothing', async () => {
   const e = engine(), before = whole(e.store), pdf = accountPdf({ ...month().account, holder: 'ARJUN SAMPLE', ends: '9999' }), d = await hand(e, pdf);

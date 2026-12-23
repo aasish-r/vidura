@@ -19,12 +19,16 @@ if (!given) process.stdout.write(`Pictures and notes go to ${folder}\n`);
 // ---- lines ----
 
 let failed = 0;
+/** HALF=1 or 2: two phones side by side in CI, each with half of the checks. One is in the half where it stands in this file, so none can be in neither. */
+const HALF = process.env.HALF, FIRST = '1', SECOND = '2'; let half = FIRST;
+if (HALF && HALF !== FIRST && HALF !== SECOND) { process.stderr.write(`there is no half called ${HALF}\n`); process.exit(2); }
 const line = (s: string) => { process.stdout.write(`${s}\n`); };
 /** A slow machine: another app stopped answering, and Android's box about it lies on everything. One about Vidura is left alone, and what it covers fails. */
 async function othersBox() { const box = trySh('dumpsys window windows').match(/Application Not Responding: (\S+)/)?.[1]; if (box && !box.startsWith('day.vidura')) { line(`note  Android's box about ${box} was in the way`); await press('Wait').catch(() => {}); } }
 /** One check, one line. What `work` returns is the detail; what it throws is the reason. */
 async function check(name: string, work: () => Promise<string | undefined>) {
   if (process.env.ONLY && !name.includes(process.env.ONLY)) return;
+  if (HALF && HALF !== half) return;
   if (!byHand) await othersBox();
   try { line(`pass  ${name}${((d) => (d ? `: ${d}` : ''))(await work())}`); } catch (e) { failed++; line(`fail  ${name}: ${(e as Error).message.split('\n')[0]}`); await picture(`failed-${name.replaceAll(/\W+/g, '-')}`); }
 }
@@ -194,7 +198,7 @@ await check('Text shared from another app waits in the say bar', async () => {
   await page("(() => { const t = document.querySelector('.say textarea'); t.value = ''; t.dispatchEvent(new InputEvent('input', { bubbles: true })); })()"); return undefined;
 });
 
-if (process.env.ONLY) await start();                               // the checks before this one opened it otherwise
+if (process.env.ONLY || HALF === SECOND) await start();              // the checks before this one opened it otherwise
 await example();
 await check('Keys: a seed is kept in the phone’s hardware, and is there after the app was stopped', async () => {
   const before = await kotlin<{ database: string }>('Shell', 'start'), t = await page<number>("(async () => { const t = performance.now(); await Capacitor.nativePromise('Shell', 'start', {}); return Math.round(performance.now() - t); })()"); const had = (await kotlin<{ seed?: string }>('Keys', 'load', { which: 'vault' })).seed; must(!had, 'there was a seed already');
@@ -249,6 +253,8 @@ await check('After a restart it rings before the phone is opened once', async ()
   await until('the ring goes away', 10, () => !ringing().some((x) => x.key === 'boot')); await unlock(); await wait(3000); await start(); await example();
   const f = (await inbox()).filter((x) => x.body.entry === 'boot'); must(f.length === 1, 'the tap is not in the inbox'); await kotlin('Inbox', 'done', { ids: f.map((x) => x.id) }); return undefined;
 });
+
+half = SECOND;                                                     // what comes from here on needs nothing that a check above has left behind
 
 // ---- papers from other apps ----
 

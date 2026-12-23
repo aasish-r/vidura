@@ -25,3 +25,5 @@
 **A wrong clock** on a device is put right by the server's first answer. A change with another hour is refused with the right one, and made again.
 
 **What would change our mind.** People who wait the three days often. Or a browser that can ask for its device's own lock without a passkey.
+
+**Fixed from the first version that goes online with it.** These rules are checked again from the first change on by every device that comes in, so for what is written down they can only become looser. A stricter one needs a mark in the change itself that says from when it holds. The vaults made before were trials with invented things and were begun anew, so no old rule stays in the code. `packages/sync/test/chains.test.ts` holds each later version to it.

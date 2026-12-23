@@ -14,6 +14,7 @@ const name = (s: Store, h: Happening) => h.text ?? s.find(h.thing)?.name ?? '';
 const onMyDay = (w: World, h: Happening): boolean => {
   const t = h.thing ? w.s.get(h.thing) : undefined;
   if (h.when.start) return !(t && isThing(t) && t.holder && t.holder !== w.me);
+  if (h.slot && isDose(w.s, h)) return !(t && isThing(t) && t.holder && t.holder !== w.me);   // a tablet that was taken, and nobody knows at what minute
   if (h.effects.length) return false;                                          // a payment or a count has a day but no hour, and lives on its line
   if (!h.thing) return true;                                                   // a birthday, a holiday, a dentist whose hour nobody has said
   if (!t || !isThing(t)) return false;
@@ -119,7 +120,7 @@ export function homeUnit(s: Store): string | undefined {
 /** The kinds money goes to, and the plain "spending" that nobody has given a kind yet. */
 export const spendKinds = (s: Store): Thing[] => s.things().filter((t) => t.line?.kind === 'spend');
 /** Below now on the money page: only what is already committed. */
-export const committed = (s: Store, line: Id, a: Day, b: Day) => s.between(a, b).filter((h) => h.state === 'planned').flatMap((h) => h.effects.filter((e) => e.thing === line && e.kind === 'moves').map((e) => ({ day: h.when.day, n: e.n!, name: name(s, h) })));
+export const committed = (s: Store, line: Id, a: Day, b: Day) => s.between(a, b).filter((h) => h.state === 'planned').flatMap((h) => h.effects.filter((e) => e.thing === line && e.kind === 'moves').map((e) => ({ day: h.when.day, n: e.n!, name: name(s, h), h })));
 /** HaveOwe. */
 export const haveOwe = (s: Store, now: Day) => { const v = s.things().filter((t) => ['account', 'fund', 'loan'].includes(t.line?.kind ?? '') && !t.with).map((t) => ({ t, v: balance(s, t, now) })).filter((x): x is { t: Thing; v: number } => x.v !== null); return { have: v.filter((x) => x.v > 0), owe: v.filter((x) => x.v < 0) }; };
 

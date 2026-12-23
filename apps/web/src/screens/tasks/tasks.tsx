@@ -48,6 +48,7 @@ function Acts({ id, v }: { id: string; v: Task }) {
       if (!d.ok && d.line) refused.told(d); else { refused.clear(); const said = [COPY.offToday, d.line].filter(Boolean).join(' '); did.value = { change: d.change, said }; say(said); }
       return;
     }
+    if (key === 'early') { const d = refused.told(await run({ do: 'tick', id: of, done: true })); if (d.ok) { did.value = { change: d.change, said: d.line }; if (d.line) say(d.line); } return; }
     const d = refused.told(await run({ do: 'tick', id: of, done: key === 'done' }));
     if (d.ok) { if (d.go) go(d.go); else if (key === 'done') back(); }
   };
@@ -63,7 +64,7 @@ function Acts({ id, v }: { id: string; v: Task }) {
   };
   return (
     <div class="gutter-card">
-      <Pair>{v.buttons.map((b, i) => <Button key={b.key} small look={i === 0 ? 'main' : 'plain'} onClick={() => void press(b.key, b.of)}>{b.label}</Button>)}</Pair>
+      <Pair>{v.buttons.map((b, i) => <Button key={b.key} small look={b.key === 'early' ? 'text' : i === 0 ? 'main' : 'plain'} onClick={() => void press(b.key, b.of)}>{b.label}</Button>)}</Pair>
       {(!v.done || v.stop || did.value.change) && (
         <div class="moving">
           {did.value.said && !v.ended && <p class="undone" tabIndex={-1} ref={line}>{did.value.said}</p>}

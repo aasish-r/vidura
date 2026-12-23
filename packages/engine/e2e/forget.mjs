@@ -135,5 +135,14 @@ await one('a store that no key opens, and nobody asked to forget, is left as it 
   assert.ok((await b.evaluate(() => window.write('back again'))).ok); await b.reload(); await ready(b); assert.equal(await rows(b), 1); assert.equal(await b.evaluate(() => window.now.trouble), undefined);
   await forget(b); await answered(b); await ended(b);
 });
+await one('the files are taken away from an open page: what was not written is not shown, the page says so, and it goes on by itself when they are back', async ({ open }) => {
+  const p = await open(true, () => { window.takeable = true; }); assert.ok((await p.evaluate(() => window.write('monsoon'))).ok);
+  const drawn = await p.evaluate(() => { window.drawn = []; window.engine.watch('notes', {}, (v) => { window.drawn.push(JSON.stringify(v)); }); return new Promise((r) => { setTimeout(() => r(window.drawn.at(-1)), 300); }); }), last = () => p.evaluate(() => window.drawn.at(-1)); assert.match(drawn, /monsoon/);
+  await p.evaluate(() => window.away(true)); const said = await p.evaluate(() => window.write('never kept')); assert.deepEqual([said.ok, said.line], [false, 'I could not write that down. Nothing was changed.']); assert.equal(await last(), drawn, 'it was shown');
+  // Whatever is asked now waits, and the page says what is so.
+  await p.evaluate(() => { window.later = window.write('asked meanwhile'); }); await until(p, () => window.now?.trouble === 'broken', 'it does not say that the records are not to be had', 5000); assert.equal(await last(), drawn);
+  await p.evaluate(() => window.away(false)); await ready(p); assert.ok((await p.evaluate(() => window.later)).ok, 'what was asked meanwhile is done once they are back'); assert.equal(await rows(p), 2); assert.equal(await p.evaluate(() => window.workers), 1);
+  await p.reload(); await ready(p); assert.equal(await rows(p), 2); await forget(p); await answered(p); await ended(p);
+});
 if (!ran) { say(`There is no case with "${only}"`); failed++; }
 server.close(); process.exit(failed ? 1 : 0);

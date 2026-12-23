@@ -2,10 +2,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { careScreen, LINES as NUMBERS } from '../src/care.ts';
+import { WISH_LINES } from '../src/wish-lines.ts';
 import { COSTS, count, fillAddress, LINES, say, tongue } from '../src/lines.ts';
 
 type Entry = { en: string; hi?: string };
-const all = Object.entries({ ...LINES, ...COSTS } as Record<string, Entry>).flatMap(([key, e]) => [{ key, lang: 'en', text: e.en }, ...(e.hi ? [{ key, lang: 'hi', text: e.hi }] : [])]);
+const wishes = Object.fromEntries(Object.entries(WISH_LINES).map(([k, [en, hi]]) => [k, { en, hi }]));
+const all = Object.entries({ ...LINES, ...COSTS, ...wishes } as Record<string, Entry>).flatMap(([key, e]) => [{ key, lang: 'en', text: e.en }, ...(e.hi ? [{ key, lang: 'hi', text: e.hi }] : [])]);
 const WORDS = /\b(you should|you must|great job|well done|streak|oops|unfortunately|don't worry|amazing|failed|overspent|lazy|congrat\w*|awesome|guilty|behind schedule|cheat|perfect|crush|smash|journey|elevate|please note|kindly|as an ai|happy to help|let me know|there is none)\b/i;
 /** What is wrong with one line, by the rules a machine can check. */
 function wrong(text: string): string[] {

@@ -55,7 +55,12 @@ export const daysText = (d: Deed, h: Speaker, v: Voice): string => { const code 
 export function confirm(deeds: Deed[], h: Speaker, v: Voice, untold?: string): string {
   // Nobody loses a term of classes without seeing it: whenever more than one day went, the first and the last of them are named, whatever else is said.
   const day = (x: Day) => whenText({ day: x }, h, v), gone = deeds.filter((d) => d.off).map((d) => { const { first, last } = d.off!, s = last ? say('firstLast', { a: day(first), b: day(last) }, plainVoice(v)) : say('firstAll', { a: day(first) }, plainVoice(v)); return deeds.length > 1 ? `${cap(d.what)}: ${s}` : s; });
-  return [done(deeds, h, v, untold), ...gone].join(' ');
+  return [done(deeds, h, v, untold), ...deeds.filter((d) => d.but).map((d) => butNot(d, h, v)), ...gone].join(' ');
+}
+/** "Except Mon 28 Dec.": what was left out is said back, or nobody knows that it was heard. */
+export function butNot(d: Deed, h: Speaker, v: Voice): string {
+  const day = (x: Day) => whenText({ day: x }, h, v), month = ([a, b]: [Day, Day]) => a.endsWith('-01') && a.slice(0, 7) === b.slice(0, 7) && +b.slice(8) > 27;
+  return say('butNot', { days: (d.but ?? []).map((x) => (x[0] === x[1] ? day(x[0]) : month(x) ? whenText({ month: x[0].slice(0, 7) }, h, v) : rhythmText({ from: x[0], until: x[1] }, v.other ?? v.lang ?? 'en', (y) => day(y as Day)))).join(', ') }, plainVoice(v));
 }
 function done(deeds: Deed[], h: Speaker, v: Voice, untold?: string): string {
   // Two sentences at the most, so with several things at once this one goes before the one about a day that is missing: that stands in the list.

@@ -40,6 +40,7 @@ export const FIVE: Record<string, Row> = {
   noDayNow: ['{thing} ya no tiene día.', '{thing} já não tem dia.', "{thing} n'a plus de jour.", '{thing} hat jetzt keinen Tag.', '{thing} ora non ha un giorno.'],
   dropped: ['{thing}, quitado.', '{thing}, retirado.', '{thing}, retiré.', '{thing} ist gestrichen.', '{thing}, tolto.'],
   droppedFrom: ['{thing}, quitado desde: {day}.', '{thing}, retirado a partir de: {day}.', '{thing}, retiré à partir de : {day}.', '{thing} ist gestrichen, ab: {day}.', '{thing}, tolto a partire da: {day}.'],
+  butNot: ['Excepto: {days}.', 'Exceto: {days}.', 'Sauf : {days}.', 'Außer: {days}.', 'Tranne: {days}.'],
   firstLast: ['El primero: {a}, el último: {b}.', 'O primeiro: {a}, o último: {b}.', 'Le premier : {a}, le dernier : {b}.', 'Das erste: {a}, das letzte: {b}.', 'Il primo: {a}, l’ultimo: {b}.'],
   firstAll: ['El primero: {a}, y todos los siguientes.', 'O primeiro: {a}, e todos os seguintes.', 'Le premier : {a}, et tous les suivants.', 'Das erste: {a}, und alle danach.', 'Il primo: {a}, e tutti i seguenti.'],
   notThere: ['{thing}, {day}: no está en tu agenda.', '{thing}, {day}: não está na sua agenda.', "{thing}, {day} : ce n'est pas dans votre journée.", '{thing}, {day}: steht nicht in deinem Tag.', '{thing}, {day}: non è nella tua giornata.'],

@@ -34,7 +34,7 @@ const LEADS: Record<Tongue, { sure?: RegExp; from?: RegExp; until: RegExp; befor
   es: { sure: /^(?:desde|partir)$/, until: /^hasta$/, before: /^antes$/, after: /^(?:despues|tras)$/, but: /^(?:excepto|salvo|menos)$/, to: /^(?:a|al|hasta)$/ }, pt: { sure: /^(?:desde|partir)$/, until: /^ate$/, before: /^antes$/, after: /^(?:depois|apos)$/, but: /^(?:exceto|menos|salvo)$/, to: /^(?:a|ao|ate)$/ }, fr: { sure: /^(?:dès|partir)$/, until: /^jusqu\w*$/, before: /^avant$/, after: /^apres$/, but: /^(?:sauf|excepte)$/, to: /^(?:au|a|jusqu\w*)$/ },
   de: { sure: /^ab$/, until: /^bis$/, before: /^vor$/, after: /^nach$/, but: /^(?:ausser|bis auf)$/, to: /^bis$/ }, it: { sure: /^partire$/, from: /^(?:da|dal|dalla|dall)$/, until: /^fino$/, before: /^prima$/, after: /^dopo$/, but: /^(?:tranne|eccetto|salvo)$/, to: /^(?:a|al|alla|fino)$/ },
 };
-const BETWEEN = /^(?:the|on|this|el|la|le|il|o|den|dem|der|am|zum|zur|de|del|du|da|do|di|dal|a|al|alla|ao|au|s)$/;
+const BETWEEN = /^(?:the|on|in|im|en|em|this|el|la|le|il|o|den|dem|der|am|zum|zur|de|del|du|da|do|di|dal|a|al|alla|ao|au|s)$/;
 /** What stands in front of a day, or behind it in Hindi, and says how it is meant. */
 function leads(p: Place, kind: 'sure' | 'from' | 'until' | 'before' | 'after' | 'but'): boolean {
   if (p.in.includes('hi')) { const [x, y] = p.ahead; if (x === 'ke' && ((/^baad$/.test(y ?? '') && kind === 'after') || (/^(?:alawa|siva|siwa|sivay)$/.test(y ?? '') && kind === 'but')) || (/^(?:chhodkar|chhod|chodkar)$/.test(x === 'ko' ? y ?? '' : x ?? '') && kind === 'but')) return true; if (x === 'se' ? kind === (/^(?:pehle|pahale|pahle)$/.test(y ?? '') ? 'before' : 'from') : x === 'tak' && kind === 'until') return true; }
@@ -81,6 +81,18 @@ export function takenOff(w: When, said: string, name: string, x: Standing, place
   return given ? { span } : { ask: [{ span }, ...(next ? [{ on: next.day }] : [])] };
 }
 
+/** "28 December and 4 January": nothing stands between them but what makes a list. */
+const listed = (p: Place, before: Place): boolean => { let n = p.i - before.end - 1; if (n > 3) return false; for (const w of p.back) { if (w !== ',' && n-- === 0) return true; if (!/^(?:and|or|nor|not|und|y|e|et|aur|o|ou|oder|ya|,)$/.test(w) && !BETWEEN.test(w)) return false; } return true; };
+/** The days that something which comes again leaves out: "every Monday except 28 December", "but not on 4 January, nor on the 11th". A weekday by its name alone is a rule of its own ("every day but Sunday"). `rest`: is anything left of these words when they are read? */
+export function leftOutDays(places: Place[], said: string): { days: Place[]; other?: string } {
+  // "At seven, but on 4 January at eight" is another hour, and no day off. That cannot be filed, so it is said back.
+  const twice = (said.match(/(?<!\p{L})(?:at|um|a las|às|à|alle) \d{1,2}/giu) ?? []).length > 1; let other: string | undefined;
+  const NOT = /^(?:not|nor|nicht|no|nao|pas|non)$/, out: Place[] = []; let open = false;
+  for (const [i, p] of places.entries()) {
+    const own = leads(p, 'but') || p.back.find((w) => !BETWEEN.test(w))?.match(NOT) || (p.in.includes('hi') && /^nahi+n?$/.test((p.ahead[0] === 'ko' ? p.ahead[1] : p.ahead[0]) ?? '')), more: boolean = open && i > 0 && listed(p, places[i - 1]);
+    open = !!own || more; if (!open || p.plain) continue; if (twice && /^(?:at|um|a|as|alle)$/.test(p.ahead[0] ?? '')) other = /(?<!\p{L})(?:but|except|aber|pero|mas|mais|ma)(?!\p{L}).*$/iu.exec(said)?.[0].replace(/[.!]+$/, ''); else out.push(p);
+  } return { days: out, ...(other ? { other } : {}) };
+}
 /** Which one of several days is moved. `turn`: this one. `ask`: these, and nobody can tell. `none`: a day was named on which it does not stand. `days`: to which day is what nobody can tell. */
 export function movedFrom(w: When, x: Standing, { places, loose }: { places: Place[]; loose: number[] }, today: Day): { turn?: Turn; ask?: Turn[]; none?: Day; days?: Day[] } {
   const next = x.turns.find((t) => !t.over) ?? x.turns[0]; if (!x.repeats || !w.day || !next) return {};

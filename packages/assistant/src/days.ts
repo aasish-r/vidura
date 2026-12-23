@@ -26,6 +26,8 @@ export function resolveDay(word: string, today: Day): Pick<When, 'day' | 'week' 
   return on(((want - now + 7) % 7) || 7);
 }
 
+/** It is told as something that was. */
+const WAS = /\b(was|had|were|tha|thi|went|met|did)\b/i;
 const AHEAD = new Set(['task', 'event', 'move', 'choice']);
 /** An act's day, time and end. Returns what could not be read, so that nothing is written from it. */
 export function resolveWhen(a: Act, o: { today: Day; now: Wall; said: string }): { when: When; bad?: string } {
@@ -36,9 +38,13 @@ export function resolveWhen(a: Act, o: { today: Day; now: Wall; said: string }):
   // "Gym at 6", said at 16:40, is this evening. A model that writes 06:00 for it is put right here, unless the person said morning.
   if (AHEAD.has(a.do) && !a.repeat && when.at && (when.day ?? o.today) === o.today && o.now.slice(0, 10) === o.today) {
     const h = +when.at.slice(0, 2), later = `${String(h + 12).padStart(2, '0')}${when.at.slice(2)}`;
-    if (h < 12 && when.at < o.now.slice(11, 16) && later > o.now.slice(11, 16) && !/\d ?a\.?m\b|\b(am|a\.m|morning|subah|was|had|were|tha|thi)\b/i.test(o.said)) when.at = later as Clock;
+    if (h < 12 && !(h < 4 && /\b(tonight|night|raat)\b/i.test(o.said)) && when.at < o.now.slice(11, 16) && later > o.now.slice(11, 16) && !/\d ?a\.?m\b|\b(am|a\.m|morning|subah|was|had|were|tha|thi)\b/i.test(o.said)) when.at = later as Clock;
   }
+  // The day turns at four and the calendar at midnight. "Tonight at one" is on the calendar's next day, and so is every hour of a day that is over but for its night: at 00:18 "today at 16:00" is still to come.
+  const over = o.now.slice(0, 10) > o.today, gone = when.at && `${o.today}T${when.at}` <= o.now;
+  if (AHEAD.has(a.do) && !a.repeat && when.at && when.day === o.today && gone && (over || when.at < '04:00') && !WAS.test(o.said)) when.day = addDays(o.today, 1);
+  if (AHEAD.has(a.do) && !a.repeat && over && when.day === o.today && when.part && when.part !== 'night' && !WAS.test(o.said)) when.day = addDays(o.today, 1);
   // An hour with no day is today's, or tomorrow's when today's has passed.
-  if ((a.do === 'task' || a.do === 'event') && when.at && !a.repeat && !when.day && !when.week && !when.month) when.day = o.today === o.now.slice(0, 10) && when.at <= o.now.slice(11, 16) ? addDays(o.today, 1) : o.today;
+  if ((a.do === 'task' || a.do === 'event') && when.at && !a.repeat && !when.day && !when.week && !when.month) { const next = addDays(o.today, 1); when.day = !gone ? o.today : over && `${next}T${when.at}` <= o.now ? addDays(next, 1) : next; }
   return { when };
 }

@@ -1,12 +1,12 @@
 // What stands behind the screens: each is a question over the same three records. Nothing here writes.
 import { isMoney } from './currency.ts';
-import { isThing, type Day, type Happening, type Id, type Thing } from './schema.ts';
+import { isThing, type Day, type Happening, type Id, type Thing, type Wall } from './schema.ts';
 import { goesBy, type Store } from './store.ts';
 import { isDose } from './dose.ts';
 import { giveOf, opens, sideOf, weigh, without, type Future, type World } from './futures.ts';
 import { balance, history } from './lines.ts';
 import { search, why, type Block, type Item } from './plan.ts';
-import { addDays, dayNo, dayOf, instant, offset, span, wall, wallAt } from './time.ts';
+import { addDays, dayNo, dayOf, instant, nightOf, offset, span, wall, wallAt } from './time.ts';
 
 const name = (s: Store, h: Happening) => h.text ?? s.find(h.thing)?.name ?? '';
 
@@ -39,6 +39,8 @@ export function today(w: World): Day {
     .filter((h) => h.state === 'done' && h.when.start && (h.when.minutes ?? 0) >= 180 && h.effects.some((e) => goesBy(e.thing, 'sleep'))).map((h) => ({ t: span(h.when, w.zone)![1], day: h.when.day })).sort((a, b) => a.t - b.t);
   return dayOf(w.now, w.zone, wakes);
 }
+/** The day on which something was done, as it was lived. This is the one place that turns a moment gone by into a day: its calendar day is one ahead between midnight and four. */
+export const livedOn = (w: World, at: Day | Wall): Day => nightOf(at) === at.slice(0, 10) ? at.slice(0, 10) : today({ ...w, now: instant(at, w.zone) });
 
 /** Tasks, TasksWork, TasksShared, WebTasks. A repeating chore is a task when someone holds it. */
 export const isTask = (t: Thing) => t.state !== 'done' && t.state !== 'dropped' && (t.role === 'task' || t.role === 'rhythm' && t.holder !== undefined);

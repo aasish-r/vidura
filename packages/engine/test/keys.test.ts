@@ -349,6 +349,12 @@ const ONE = 'ABCPE1234F', TWO = 'ABCPE9999F';
 async function apart() { const { t, a, b, paper } = await two(); await touchPaper(a, paper); await a.e.run({ do: 'seal', kind: 'name', value: 'Meera Sample' }); await round(a, b);
   // The first who seals changes the lock. A device that has not heard of that cannot seal without a connection, and says that and nothing else.
   b.d.cut = true; const no = await sealPan(b, paper, ONE); assert.deepEqual([no.ok, no.line], [false, 'That needs a connection. Nothing was changed.']); b.d.cut = false; await touchPaper(b, paper); assert.equal((await ok(b, { step: 'show', kind: 'name' })).value, 'Meera Sample'); a.d.cut = true; b.d.cut = true; return { t, a, b, paper }; }
+test('the hour of the night does not matter to who sealed it and when, or to the last copy: at 00:18, 03:59, 04:00 and 12:00 it is of the day as lived', async () => {
+  for (const [now, was] of [['2027-01-14T18:48:00Z', 'today'], ['2027-01-14T22:29:00Z', 'today'], ['2027-01-14T22:30:00Z', 'yesterday'], ['2027-01-15T06:30:00Z', 'today']] as const) {
+    const { t, a, b, paper } = await apart(); t.time = Date.parse(now) - 900_000; assert.ok((await sealPan(a, paper, ONE)).ok); assert.ok((await sealPan(b, paper, TWO)).ok); for (const x of [a, b]) { x.d.cut = false; await round(x); } await round(a, b, a); assert.ok(t.time < Date.parse(now), `the hour has not come yet: ${(Date.parse(now) - t.time) / 1000}`); t.time = Date.parse(now);
+    for (const x of [a, b]) { for (const r of (await panRow(x)).apart!) assert.match(r.note, new RegExp(`, ${was} at \\d\\d:`), now); const seen = JSON.stringify([await x.e.once('devices', {}), await x.e.once('sealed', {}), await status(x)]); assert.ok(!/tomorrow/i.test(seen), now); assert.match((await status(x)).copy!, was === 'today' ? /: \d\d:\d\d\.?$/ : /: yesterday, /, now); }
+  }
+});
 test('two devices that seal a number of the same kind while apart: both are kept on both, in either order, the page says where and when, the bell holds it without the number, and she chooses with the lock', async () => {
   for (const first of ['a', 'b'] as const) {
     const { t, a, b, paper } = await apart(), before = new Map([[a, (await status(a)).bell], [b, (await status(b)).bell]]); assert.ok((await sealPan(a, paper, ONE)).ok); t.time += 3_600_000; assert.ok((await sealPan(b, paper, TWO)).ok);

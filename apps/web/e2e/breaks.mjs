@@ -21,7 +21,7 @@ const BREAKS = [
   ['a sentence waits for ever though the connection is back', 'src/say/say.ts', 'toRead = none ? s : undefined; if', 'toRead = undefined; if', 'the page says that this is why'],
   ['one try is all, and the connection was not quite there', 'src/say/say.ts', 'tries < PAUSES.length)', 'tries < 0)', 'online before anything can be fetched'],
   ['words that somebody has changed are taken from the bar', 'src/say/say.ts', 'draft.value.trim() !== s.text || hearing.value', 'hearing.value', 'whoever has changed the words meanwhile'],
-  ['the engine never hears what the phone allows', 'src/phone.ts', "void e.run({ do: 'ringing', ring });", 'void ring;', 'the answer says so itself'],
+  ['the engine never hears what the phone allows', 'src/phone.ts', "void e.run({ do: 'ringing', ring }).catch(", 'void Promise.resolve(ring).catch(', 'the answer says so itself'],
   ['an answer with notifications off leads nowhere', 'src/screens/say/turn.tsx', '{t.ringsOff && <LetRing />}', '', 'the answer says so itself'],
   ['a sent sentence is not put away', 'src/say/say.ts', 'away = keep(waitingAs(s), s)', 'away = Promise.resolve()', 'sent as the app closes'],
   ['kept words are not locked', 'src/keep.ts', "await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(now)))", 'new TextEncoder().encode(JSON.stringify(now)).buffer', 'cannot be read as text'],

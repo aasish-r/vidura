@@ -2,7 +2,7 @@
 // Prices only hold a run under its cap. They are the makers' own public ones, read on 22 December 2026: input, cache write (for an hour), cache read, output, for a million tokens.
 import { body, FORM } from '../../packages/assistant/src/relay.ts';
 
-const HAIKU = [0.1, 0.2, 0.01, 0.5], SONNET = [2, 4, 0.1, 10], FLASH = [0.3, 0.3, 0.006, 1.2], PRO = [1.32, 1.32, 0.044, 3.96];   // the last two at the dear hours
+const OPUS = [4, 8, 0.2, 20], HAIKU = [0.1, 0.2, 0.01, 0.5], SONNET = [2, 4, 0.1, 10], FLASH = [0.3, 0.3, 0.006, 1.2], PRO = [1.32, 1.32, 0.044, 3.96];   // the last two at the dear hours
 const ROOM = { off: 0, low: 1600, medium: 3200, high: 6400, max: 12800 };
 
 /** Fields that were not said are left out of the answer, instead of standing there empty. `always`: those that have to be there all the same, empty or not, so that nobody forgets to look for them. */
@@ -27,7 +27,8 @@ export const WAYS = {
   next: { maker: 'claude', ships: 'short' },
   'sonnet-low-lean': claude('claude-sonnet-5-6', 'low', SONNET, { form: 'lean' }),
   'sonnet-low-short-brief': claude('claude-sonnet-5-6', 'low', SONNET, { form: 'short', brief: true }),
-  'sonnet-medium': claude('claude-sonnet-5-6', 'medium', SONNET),
+  'sonnet-medium': claude('claude-sonnet-5-6', 'medium', SONNET), 'sonnet-high': claude('claude-sonnet-5-6', 'high', SONNET),
+  'opus-medium': claude('claude-opus-5-6', 'medium', OPUS), 'opus-high': claude('claude-opus-5-6', 'high', OPUS),
   'haiku-off': claude('claude-haiku-5-5', 'off', HAIKU), 'haiku-low': claude('claude-haiku-5-5', 'low', HAIKU), 'haiku-medium': claude('claude-haiku-5-5', 'medium', HAIKU), 'haiku-high': claude('claude-haiku-5-5', 'high', HAIKU),
   'haiku-low-short': claude('claude-haiku-5-5', 'low', HAIKU, { form: 'short' }), 'haiku-medium-short': claude('claude-haiku-5-5', 'medium', HAIKU, { form: 'short' }),
   standin: { maker: 'standin', model: 'nobody', effort: 'off', price: HAIKU, think: {} },

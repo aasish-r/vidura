@@ -18,6 +18,7 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['"home loan" goes out with a hole in it', 'packages/engine/src/turns.ts', '&& !COMMON_PLACE.test(t.name)', '', 'common-place', 'reaches a reader'],
   ['"every Monday except 28 December" comes on 28 December', 'packages/engine/src/deeds.ts', 'for (const [a, b] of x.but ?? [])', 'for (const [a, b] of [] as [Day, Day][])', 'except', 'a day that is left out'],
   ['a reader takes the day that is left out for the first one', 'packages/assistant/src/turn.ts', 'on: [dow(given)] }; d.when = open; }', 'on: [dow(given)] }; }', 'except', 'a day that is left out'],
   ['the rent of the 1st comes on the 18th, because 1 January is left out', 'packages/assistant/src/turn.ts', "if (d.repeat === 'monthly') {", 'if (false) {', 'except', 'the day of the month stay'],
@@ -33,7 +34,7 @@ const BREAKS = [
   ['the morning walk loses the day of the evening walk, by the word they share', 'packages/assistant/src/right-one.ts', 'own = only.length ? only : every;', 'own = every;', 'except', 'belongs to the thing'],
   ['"both except 28 December" leaves it out of one', 'packages/assistant/src/right-one.ts', '.some((w) => BOTH.test(w))) return names;', '.some((w) => BOTH.test(w)) && !p) return names;', 'except', 'belongs to the thing'],
   ['a stretch is said across a day that stands', 'packages/engine/src/answers/first.ts', 'if (last && !stands.some(', 'if (last && ![].some(', 'except', 'the year that is said'],
-  ['a day is left out and nobody says so', 'packages/engine/src/answers/first.ts', '${except(c, r)}${unless}`;', '${unless}`;', 'except', 'several days, a week'],
+  ['a day is left out and nobody says so', 'packages/engine/src/answers/first.ts', '${but}${unless}`;', '${unless}`;', 'except', 'several days, a week'],
   ['an exception that is not understood is passed over', 'packages/assistant/src/turn.ts', "text: [aside, d.but &&", "text: [d.but &&", 'except', 'not understood is said back'],
   ['to next week, and nothing to tap', 'packages/assistant/src/turn.ts', 'options: daysFor(d, h, v) } };', 'options: [] } };', 'except', 'its days can be tapped'],
   ['"I have not taken it yet" is left out, and rings no more', 'packages/assistant/src/dose-mark.ts', '|| NOT_YET.test(p.s) ||', '||', 'dose-mark', 'a promise, a doubt'],
@@ -181,6 +182,11 @@ const BREAKS = [
   ['a Friday yoga goes this week, except Friday', 'packages/assistant/src/turn.ts', 'if (stays.length && !within(off.span).length && how.turns', 'if (!stays && how.turns', 'right-one', 'after the tap as well'],
   ['the gym stands on Tuesday, because there is a meeting on it', 'packages/assistant/src/right-one.ts', "(front[0] !== 'but' ||", "(front[0] !== 'butt' ||", 'right-one', 'however it is said'],
   ['of "yoga or gym" only the gym keeps the 6th', 'packages/assistant/src/right-one.ts', '|| own[k].some((x) => together(said, as, x))', '', 'right-one', 'however it is said'],
+  ['"until the holidays" is dropped, because a model left it out', 'packages/assistant/src/turn.ts', 'if (left) p.over = left;\n    }', '}', 'said-back', 'left out of something that comes again'],
+  ['"because my back hurts" is called misunderstood', 'packages/assistant/src/left-behind.ts', "{ left: piece } : { note: piece };\n  const place", "{ left: piece } : { left: piece };\n  const place", 'said-back', 'a reason and a place limit nothing'],
+  ['an end that stands behind a reason goes into the note, and nobody hears of it', 'packages/assistant/src/left-behind.ts', "LIMIT.test(s.replace(REASON, ''))", 'false', 'said-back', 'a reason and a place limit nothing'],
+  ['nobody could look whether something was left out, and nobody says so', 'packages/assistant/src/turn.ts', 'if (!more) p.unlooked = true;', '', 'said-back', 'cannot be fetched'],
+  ['a last day that was taken in is called misunderstood', 'packages/assistant/src/left-behind.ts', 'if (!time.has(i) && time.has(i + 1) &&', 'if (!time.size && time.has(i + 1) &&', 'said-back', 'was taken in is not called'],
   ['which yoga is moved is guessed', 'packages/assistant/src/turn.ts', 'if (m.ask) {', 'if (m.ask && !m) {', 'right-one', 'is asked, and the answer moves'],
   ['somebody who asks what they take is sent to the pharmacist', 'packages/assistant/src/turn.ts', 'if (LISTS.test(text)) {', 'if (false) {', 'medicine-asked', 'is answered with what is on record'],
   ['a course that is over is among what is taken', 'packages/engine/src/turns.ts', '!(t.rule.until && t.rule.until < c.today) ?', 'true ?', 'medicine-asked', 'is answered with what is on record'],
@@ -482,13 +488,18 @@ const BREAKS = [
   ['a no leaves the dose and adds a plan', 'packages/assistant/src/turn.ts', 'o.instead ? before : undefined', 'undefined', 'medicine', 'no to'],
   ['a cleared day silences a dose', 'packages/engine/src/commands.ts', '&& !isDose(c.s, h) && (t?.holder', '&& (t?.holder', 'medicine', 'by its brand alone'],
   ['twenty tablets are one dose', 'packages/assistant/src/care.ts', ' || overdose(text);', ';', '../assistant/medicine', 'ten or more at once'],
-  ['twenty tablets are one dose when only the records know the name', 'packages/assistant/src/turn.ts', 'danger(text) || overdose(text, me.medicines)', 'danger(text)', 'medicine', 'twenty tablets are caught'],
+  ['twenty tablets are one dose when only the records know the name', 'packages/assistant/src/turn.ts', 'dangerIn(text) || overdose(text, me.medicines)', 'dangerIn(text)', 'medicine', 'twenty tablets are caught'],
   ['a fever of 101 is a hundred and one tablets', 'packages/assistant/src/medicine.ts', 'if (apart(i, i + 1 + j)) continue;', '', '../assistant/medicine', 'a reading beside a medicine'],
   ['twenty tablets with no word for taking them are filed', 'packages/assistant/src/turn.ts', "a.do === 'care' || tooMany(a, said, h.me.medicines, namesOf(h.me))", "a.do === 'care'", 'medicine', 'twenty tablets are caught'],
   ['"undo" reaches back to a medicine', 'packages/engine/src/take-back.ts', 'const medicine = since.length > 0 &&', 'const medicine = false &&', 'medicine', 'reaches past it to a medicine only with a yes'],
   ['a misread sentence moves a dose', 'packages/assistant/src/which.ts', "if (!named.length && !noun) return", "if (false) return", 'medicine', 'the second place: a wrong reading'],
   ['"it" is the last medicine whatever was said', 'packages/assistant/src/which.ts', "if (!aboutIt(said) && !named.length) return 'words';", '', 'medicine', '"it", right after a medicine'],
+  ['a heavy word beside a question is not looked at', 'packages/assistant/src/turn.ts', "rules = weighs && !h.me.noting ?", "rules = false as boolean ?", 'beside-a-question', 'a heavy word beside the question'],
+  ['what stands beside a question is passed over', 'packages/assistant/src/dose-asked.ts', "|| MANY.test(s)) return undefined;", "&& false) return undefined;", 'beside-a-question', 'another sentence beside the question'],
+  ['words in front of a question are passed over', 'packages/assistant/src/dose-asked.ts', "if (left.length && (/ i /.test(", "if (false && (/ i /.test(", 'beside-a-question', 'another sentence beside the question'],
+  ['the name of a tablet opens the page', 'packages/assistant/src/heavy.ts', "each(named(text, medicines).replace(FOR, ''))", "each(text)", 'beside-a-question', 'what a tablet is for'],
   ['a wrong reading ticks a dose', 'packages/assistant/src/which.ts', "asks([one]) : 'words';", "asks([one]) : one ? { m: one } : 'words';", 'medicine', 'each holds alone'],
+  ['a wrong reading ticks a dose', 'packages/assistant/src/which.ts', "asks([one]) : 'words';", "asks([one]) : one ? { m: one } : 'words';", 'medicine', 'a wrong reading with an amount'],
   ['any correction changes the last medicine', 'packages/assistant/src/turn.ts', "if (near && d.do === 'correct' && !repairs(", "if (false && near && !repairs(", 'medicine', 'a repair puts a medicine right only'],
   ['two are due and the first is ticked', 'packages/assistant/src/which.ts', "asks(open.length ? [...open, ...only] : [])", "(open.length ? { m: open[0] } : asks([]))", 'medicine', 'in doubt nothing about a medicine changes'],
   ['an hour that nobody said is written to a dose', 'packages/assistant/src/turn.ts', 'when.at && !hourSaid(when.at, said) && !soonSaid(when.at, said, h.me.now.slice(11, 16))) { const sure', 'false) { const sure', 'medicine', 'an hour that nobody said'],
@@ -508,6 +519,7 @@ const BREAKS = [
   ['a run from the phone marks a dose', 'packages/engine/src/inbox.ts', '&& !isDose(c.s, h) && (h.state', '&& (h.state', 'medicine', 'a reading, a test or an illness'],
   ['a dose that was left out counts as taken', 'packages/engine/src/deeds.ts', "x.left ? [{ ...it, state: 'skipped' }] :", '', 'medicine', 'taken and left out'],
   ['a dose that was left out counts as taken', 'packages/engine/src/deeds.ts', "x.left ? [{ ...h, state: 'skipped' }] :", '', 'medicine', 'each holds alone'],
+  ['a dose that was left out counts as taken, of a medicine that is not for every day', 'packages/engine/src/deeds.ts', "x.left ? [{ ...h, state: 'skipped' }] :", '', 'medicine', 'left out on a day that is over'],
   ['a dose of today that was left out counts as taken', 'packages/engine/src/deeds.ts', "x.left ? [{ ...it, state: 'skipped' }] :", '', 'medicine', 'taken and left out'],
   ['a dose skipped today ends the medicine', 'packages/assistant/src/turn.ts', 'ended(said, m) && !when.day ? when :', '!when.day ? when :', 'medicine', 'taken and left out'],
   // '"it" marks a dose that is not due' stood here. Whatever the sentence, dose-turn.ts asks before the hour now, so that fault is planted there: 'a dose is marked before its hour, and does not ring'.
@@ -976,6 +988,13 @@ const BREAKS = [
   ['a word that nobody knows does not stop a dose from being read', 'packages/assistant/src/dose-alone.ts', ": !rest.every((x) => x === ',' || round(x)))) return undefined;", ": false)) return undefined;", '../assistant/dose-alone', 'any word that is on no list'],
   ['a word that is an hour somewhere else is one here', 'packages/assistant/src/dose-alone.ts', "&& (BEFORE.test(w[i - 1] ?? '') || AFTER.test(w[i + 1] ?? ''))", '', '../assistant/dose-alone', 'a figure or a word that stands alone'],
   ['a weight said without a unit stands on no line', 'packages/assistant/src/turn.ts', 'if (w) d.measure = w; }', '}', 'halves', 'does what it says, word for word'],
+  ['the example under an unread sentence files an expense', 'packages/assistant/src/lines.ts', "worksHere: { en: 'What now?'", "worksHere: { en: 'Lunch 400'", 'first-no', 'is a question in every language'],
+  ['two short words make an English sentence Portuguese', 'packages/assistant/src/tongues.ts', '.every((x) => TWINS.has(x))', '.every(() => false)', 'first-no', 'is no Portuguese'],
+  ['"What can you do?" in Hindi is not read', 'packages/assistant/src/reader.ts', 'if (asksWhatICan(s))', 'if (false)', 'first-no', 'is answered with things to say'],
+  ['"I will remind you" is said where nothing rings', 'packages/engine/src/answers/first.ts', 'if (!one || !promised(c, r, said)) return undefined;', '', 'first-no', 'is told so, where the phone will ring'],
+  ['"I will remind you" is said of an hour that is one of three', 'packages/engine/src/ringing.ts', 'return words.every((w) =>', 'return true || words.every((w) =>', 'first-no', 'rings at exactly what was said'],
+  ['"I will remind you" is said though a word of time in the name was not read', 'packages/engine/src/ringing.ts', 'MORE.test(name) || BY_NAME.test(r.name)', 'false', 'first-no', 'rings at exactly what was said'],
+  ['"I will remind you" is said for a day the phone does not hold yet', 'packages/engine/src/ringing.ts', "|| at.slice(0, 10) >= addDays(c.today, DAYS)", '', 'first-no', 'rings at exactly what was said'],
   ['what the records do not hold is said to be so', 'packages/engine/src/deeds.ts', 'f.keepsTo(d) ? [] : [i]', '[]', 'said-true', 'is not moved to a week without a day'],
   ['"Tuesday" after "next week" is tomorrow', 'packages/assistant/src/turn.ts', '{ day: addDays(week, (dow(w.day) + 6) % 7) } : w;', 'w : w;', 'said-true', 'is not moved to a week without a day'],
   ['a debt stays with the one it was not', 'packages/engine/src/deeds.ts', 'if (to && old && old.about !== to) effects', 'if (false) effects', 'said-true', 'the other one owes nothing'],
@@ -1140,8 +1159,9 @@ process.on('exit', endAll); for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) pro
 /** Runs one test, with one line broken or none. `failed` only when the test itself ran and failed: a fault that does not parse, or a test that never ran, proves nothing. */
 const run = (file, guard, broken) => new Promise((done) => {
   const seen = path.join(home, `${count++}`), { NODE_TEST_CONTEXT: _, ...env } = process.env;
+  env.NODE_COMPILE_CACHE = path.join(home, 'compiled');   // what Node made of the files is used again by the next test; it goes by their content, so a broken file is never taken for the whole one
   if (broken) env.BREAK_ONE = JSON.stringify({ ...broken, seen });
-  const p = spawn('node', [...(broken ? ['--import', import.meta.url] : []), '--test', '--test-reporter=tap', '--test-name-pattern', guard, testOf(file)], { cwd: root, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] }), end = ending(p);
+  const p = spawn('node', [...(broken ? ['--import', import.meta.url] : []), '--test-reporter=tap', '--test-name-pattern', guard, testOf(file)], { cwd: root, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] }), end = ending(p);
   let out = ''; p.stdout.on('data', (x) => { out += x; }); p.stderr.on('data', (x) => { out += x; });
   p.on('close', (code, signal) => { end();
     const mine = out.split('\n').filter((l) => /^\s*(not )?ok \d+ - /.test(l) && new RegExp(guard).test(l) && !/# SKIP/.test(l));

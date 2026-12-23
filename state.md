@@ -35,14 +35,15 @@ The hourly session, 23 December, 01:05 to 01:32 UTC. The keeper joins; I joined 
 
 ## The critical path to the first testers
 
-23 December, 01:50 UTC, by the keeper.
+23 December, 02:17 UTC, by the keeper.
 
 1. **Findings of weight high** (security, round 9: three), with their teams, privately. No `build/first` before they are mended. The lead's go for the branches below holds until the lead writes "wait".
-2. **`trial/next` is a78d720:** step 4 with everything (`quick4`, `hours`, `both-roads`, `twins-on-meet`, `lighter`, `one-question`, `by-hand`) and `first-number` cf492cf8. Check and evaluation sets green on it; engine, web, Android and long syncing were green on 2550e2d, the same without `first-number` and #62. Those four come once more on the next joined commit.
-3. **The next step, all in one:** `leans` 5a214fe2 (V4 reads it), `done-today` bc7ff650 (V1: not yet, two faults for tablets, a mend is in V1's post 7975415490, U2 has it), the stage of U1 (`build/personas`, three rehearsals first), V4's two small lines after `first-number`. The first two are merged as d33d0a6 on this machine, no clash. Then check, engine, web, Android and long syncing, once, on a branch of its own.
-4. **Nobody is invited without `done-today`:** "Done" ends a daily reminder for good without it.
-5. Wait: `care-first` (on `build/care-on-step4` 4bedf2ff; C2 has something left), `easy-in` (I1), `weigh3` (M1, choices do not pass yet), U3's half sentence.
-6. One whole run on one commit, every speed for a fair machine, syncing the long way. Then `build/first`. #9 last.
+2. **`trial/next` is a78d720.** It becomes `build/step5` f4b7ece (`leans` with V4's 964bc460, U1's stage) as soon as Android 51222764873 is green, by the lead's word of 02:12. Web with speed and check are green. Engine: 1 of 703 planted faults missed, mended in `build/faster` b0566c7. Long syncing: one part of ten red, older than the step, V3 has it.
+3. **Step 6** is merged on the keeper's machine as 4e4e860, not pushed: `done-today-read` 16f1eb8, `ui-load` cf9d208, `weigh3` 4efae7f (by that commit, `paid.txt` left out). All evaluation runs green, unit tests running. Missing: U2's button that names the hour with #64, read by V1; `build/faster` b0566c7 once its Android run is green. #65 (I1), #66 (E1), #69 (V1, `build/taken`) if they are ready.
+4. **Nobody is invited without `done-today`.** The other six testers wait for #64, #65, #66 and #69.
+5. **Size:** 1,469 KB of 1,480 with step 6. K1 is asked to make one copy of `@noble` out of two (33 KB). Until then `step6` alone may pass the limit by up to 20 KB (the lead, 02:12).
+6. Wait: `care-first` (on `build/care-on-step4` 4bedf2ff; C2 says when), `easy-in` (I1), `weigh3` after 4efae7f (set ten is being read).
+7. One whole run on one commit, every speed for a fair machine, syncing the long way. Then `build/first`. #9 last.
 
 Merge by the commit that was approved, never by the name of a branch. Look at the exit code of lint. `npm run lines` asks all seven lists. Read the answer of a check before writing about it.
 

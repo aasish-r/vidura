@@ -27,7 +27,7 @@ export type KeyStep =
   | { step: 'code' }                                              // a new code for a second device, to show
   | { step: 'link'; secret: string }                              // the same code on both devices. Answers with the six digits
   | { step: 'yes' } | { step: 'no' }                              // the digits are the same, or not. On the new device `yes` waits for the other one's yes
-  | { step: 'remove'; id: string }                                // a lost device, or a way in that is not to be used again
+  | { step: 'remove'; id: string; key?: 'goes' | 'stays' }         // a lost device, or a way in that is not to be used again. `key`: the answer where the view `device` asks about the key on paper that it knows
   | { step: 'vouch'; id: string; number: string }                 // a device that came in with a key nobody has confirmed is one of the person's own. `number`: the six digits that stand on it
   | { step: 'hear' }                                              // ask the server now, because somebody looks at what may have changed. The pages draw what came
   | { step: 'keep'; kind: string; key: string }                   // of two that were sealed apart, this one is right. The other goes
@@ -176,9 +176,10 @@ export function keysOf(o: KeysOf) {
       }
       case 'no': end(); shut(v); return { ok: true, line: L.keys.nothingOpened };
       case 'remove': {
-        const kind = account.holders.find((h) => h.id === s.id)?.kind; let whole: boolean;
-        try { whole = await account.remove([s.id]); } finally { shut(v); }
-        o.changed('ring'); void v.go(); return whole ? { ok: true, line: kind === 'device' ? L.keys.shutOut : L.keys.wayGone } : { ok: false, need: 'finger', line: L.keys.sealedLeft };
+        const kind = account.holders.find((h) => h.id === s.id)?.kind, key = account.keyBehind(s.id); let whole: boolean;
+        if (key && !s.key) return { ok: false, line: L.keys.keyToo };
+        try { whole = await account.remove(key && s.key === 'goes' ? [s.id, key] : [s.id]); } finally { shut(v); }
+        o.changed('ring'); void v.go(); return whole ? { ok: true, line: kind === 'device' ? key && s.key === 'goes' ? L.keys.shutOutBoth : L.keys.shutOut : L.keys.wayGone } : { ok: false, need: 'finger', line: L.keys.sealedLeft };
       }
       case 'vouch': { try { await account.vouch(s.id, s.number); shut(v); } catch (e) { if (!(e instanceof NotThat)) shut(v); throw e; } o.changed('ring'); void v.go(); return { ok: true, line: L.keys.vouched }; }
       case 'hear': { await v.go(); return { ok: true }; }

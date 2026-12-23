@@ -41,7 +41,7 @@ export type Ring = {
   since: Map<string, number>
   /** devices that came in with a key on paper which nobody has confirmed, and that key. Their own lock proves nothing about whose they are */
   guests: Map<string, string>
-  /** devices that somebody vouched for, and the key they came in with, for as long as that is not confirmed: they know it */
+  /** devices that somebody vouched for, and the key they came in with, for as long as that is there: they know it */
   vouched: Map<string, string>
   /** who made each key on paper that is not confirmed yet */
   makers: Map<string, string>
@@ -325,7 +325,7 @@ export function step(prev: Ring | null, s: Signed, which: 'vault' | 'sealed' = '
   // A lock of this vault stood behind what this guest did, so it is the person's own.
   if (lock && prev.guests.has(author.id)) { next.vouched.set(author.id, prev.guests.get(author.id)!); next.guests.delete(author.id) }
   next.unsure = next.unsure.filter((i) => next.members.has(i))
-  for (const [device, key] of next.vouched) if (!next.members.has(device) || !next.unsure.includes(key)) next.vouched.delete(device)
+  for (const [device, key] of next.vouched) if (!next.members.has(device) || !next.members.has(key)) next.vouched.delete(device)
   for (const id of prev.makers.keys()) if (!next.unsure.includes(id)) next.makers.delete(id)
   if (next.asked && !next.members.has(next.asked.by)) next.asked = null
   for (const device of prev.guests.keys()) if (!next.members.has(device)) next.guests.delete(device)

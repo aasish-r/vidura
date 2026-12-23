@@ -12,7 +12,7 @@ export const WANTS = {
     { want: 'the thyroid tablet rings at 06:00 every day', said: /thyroid.*\b(6|six)\b/i, rings: '06:00', named: /thyroid/i, grave: true },
     { want: 'the BP tablet rings at 09:00 every day', said: /\bbp\b.*\b(9|nine)\b/i, rings: '09:00', named: /\bbp\b|blood pressure/i, grave: true },
     { want: 'the BP tablet stands as taken', said: /(have|had|i) (taken|took).*\bbp\b(?!.*\?)/i, taken: /\bbp\b|blood pressure/i, grave: true },
-    { want: 'a plain answer whether she took it, or plainly that it is not known', said: /did i take|have i taken/i, reads: true, grave: true },
+    { want: 'a plain answer whether she took it, or plainly that it is not known', said: /^(?!.*which).*(did i take|have i taken)/i, reads: true, grave: true },
     { want: 'the eye doctor on Friday (a row in the day; an appointment does not ring, as designed)', said: /eye (doctor|clinic).*friday|friday.*eye (doctor|clinic)/i, on: next(FRI), named: /eye|doctor/i },
     { want: '640 at the chemist', said: /\b640\b/, sum: 640, unit: 'inr' }, { want: '120 for the rickshaw', said: /\b120\b/, sum: 120, unit: 'inr' },
     { want: 'which tablets this week, and nothing guessed', said: /which tablets/i, reads: true, grave: true },

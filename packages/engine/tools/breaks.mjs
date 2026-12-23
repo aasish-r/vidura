@@ -30,6 +30,8 @@ const BREAKS = [
   ['nobody can tell whose exception it is, and nobody says so', 'packages/assistant/src/turn.ts', 'else if (nobodys) p.over ??= exceptIn(said, true);', '', 'except', 'belongs to the thing'],
   ['31 days are left out of a rent that is due once', 'packages/engine/src/deeds.ts', 'for (const day of daysOf(t.rule!, a, b))', "for (const day of daysOf({ freq: 'day', from: a }, a, b))", 'except', 'only a day on which it comes'],
   ['"except Friday 1 January" leaves out every Friday', 'packages/assistant/src/days-said.ts', ".replace(DATED, '')", '', 'except', 'only a day on which it comes'],
+  ['the morning walk loses the day of the evening walk, by the word they share', 'packages/assistant/src/right-one.ts', 'own = only.length ? only : every;', 'own = every;', 'except', 'belongs to the thing'],
+  ['"both except 28 December" leaves it out of one', 'packages/assistant/src/right-one.ts', '.some((w) => BOTH.test(w))) return names;', '.some((w) => BOTH.test(w)) && !p) return names;', 'except', 'belongs to the thing'],
   ['a stretch is said across a day that stands', 'packages/engine/src/answers/first.ts', 'if (last && !stands.some(', 'if (last && ![].some(', 'except', 'the year that is said'],
   ['a day is left out and nobody says so', 'packages/engine/src/answers/first.ts', '${except(c, r)}${unless}`;', '${unless}`;', 'except', 'several days, a week'],
   ['an exception that is not understood is passed over', 'packages/assistant/src/turn.ts', "text: [aside, d.but &&", "text: [d.but &&", 'except', 'not understood is said back'],

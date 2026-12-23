@@ -663,7 +663,7 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
     if (d.repeat && !d.dose && (d.do === 'task' || d.do === 'event')) {
       const { placesIn } = await daysSaid(), seen = placesIn(said, h.me.today), { days: all, other } = leftOutDays(seen.places, said), beside = r.acts.filter((x) => x.do === 'task' || x.do === 'event').map((x) => x.what);
       // "Water the plants every day. Yoga every Monday except 28 December": the plants keep that day. Where nobody can tell whose exception it is, it is said back.
-      const owner = beside.length > 1 && all.length ? all.map((x) => whose(x, seen.places, said, beside)) : [], named = owner.length ? all.filter((_, k) => owner[k] === read0.what) : all, nobodys = owner.some((x) => x === undefined);
+      const owner = beside.length > 1 && all.length ? all.map((x) => whose(x, seen.places, said, beside)) : [], named = owner.length ? all.filter((_, k) => owner[k].includes(read0.what)) : all, nobodys = owner.some((x) => !x.length), shared = owner.some((x) => x.length > 1);
       if (other) p.over ??= other; else if (nobodys) p.over ??= exceptIn(said, true);
       // An exception only leaves days out. The start that was said stays, and so does the day of the month: a reader may have given the day that is left out for either.
       if (when.day && named.some((x) => when.day! >= x.from && when.day! <= x.to)) {
@@ -674,7 +674,7 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
         } else if (!start) { if (d.repeat === 'weekly' && !d.days?.on) d.days = { ...d.days, on: [dow(given)] }; d.when = open; }
       }
       // "Every Monday except 28 December 2027", and that is a Tuesday: nothing is left out, so it is said back.
-      const rule = ruleOf(d, d.when.day ?? h.me.today), left = named.filter((x) => daysOf(rule, x.from, x.to).length > 0), missed = beside.length < 2 && left.length < named.length ? exceptIn(said, true) : undefined;
+      const rule = ruleOf(d, d.when.day ?? h.me.today), left = named.filter((x) => daysOf(rule, x.from, x.to).length > 0), missed = !shared && left.length < named.length ? (beside.length > 1 ? exceptIn(said, true)?.split(/[,;]|\.\s/)[0] : exceptIn(said, true)) : undefined;
       if (missed) p.over ??= missed; else if (!all.length && !other && !d.days?.on) p.over ??= exceptIn(said);
       if (left.length) { d.but = left.map((x) => [x.from, x.to]); if (p.over && !missed && !nobodys && spoken(p.over, placesIn, h.me.today)) delete p.over; }
     }

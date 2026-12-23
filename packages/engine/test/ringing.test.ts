@@ -20,9 +20,15 @@ test('where nothing can ring, every answer with an hour says so itself, in its o
     const { e } = life(o); if (ring) await e.run({ do: 'ringing', ring }); let n = 0;
     for (const [said, i] of [...SAID, ...SAID.slice(1, 3)]) {      // the first sentence of all, the second and the fourteenth
       const { asked, turn } = await answered(e, said); n++; assert.ok(turn.line?.endsWith(` ${all[i]}`), `${n} ${said}: ${turn.line}`); assert.equal(turn.ringsOff, ring && true);
-      for (const x of [asked.line, asked.question?.text, turn.line]) assert.doesNotMatch(x ?? '', PROMISE, said); if (asked.question) assert.equal(asked.mayRing, true, 'and the question says it below'); assert.equal(turn.mayRing, undefined);
+      for (const x of [asked.line, asked.question?.text, turn.line]) assert.doesNotMatch(x ?? '', PROMISE, said); if (asked.question) assert.ok(asked.mayRing || /This page cannot ring\. When|Notifications are off, so nothing rings\. When|baj nahi sakta|kuch nahi bajega|no puede sonar|nada suena|não pode tocar|nada toca|peut pas sonner|rien ne sonne|può suonare|non suona niente/.test(asked.question.text), `in the question, or right under it: ${asked.question.text}`); assert.ok(!(asked.mayRing && /cannot ring/.test(asked.question!.text)), 'and once'); assert.equal(turn.mayRing, undefined);
     }
     assert.equal(n, 14);
+  }
+});
+test('the four questions about a reminder promise none either', async () => {
+  for (const said of ['Remind me to call Asha', 'Remind me at 11 to oil the door', 'Every day at 6 in the morning, please.', 'Erinnere mich daran, Asha anzurufen']) for (const [o, ring] of [[{}, undefined], [phone, 'no'], [phone, 'yes']] as const) {
+    const { e } = life(o); if (ring) await e.run({ do: 'ringing', ring }); const t = await e.say(said), text = t.question?.text ?? ''; assert.ok(text, said);
+    if (ring === 'yes') { assert.match(text, /remind you|erinnern/, said); continue; } assert.doesNotMatch(text, PROMISE, text); assert.match(text, ring ? /^(Notifications are off|Die Mitteilungen sind aus)/ : /^(This page cannot ring|Diese Seite kann nicht klingeln)/); assert.equal(t.mayRing, undefined, 'said once'); assert.equal(t.ringsOff, ring && true);
   }
 });
 test('also while the answer still offers "Only today"', async () => {

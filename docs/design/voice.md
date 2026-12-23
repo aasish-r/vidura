@@ -228,7 +228,7 @@ R4 asked for these. No model writes them. `{…}` is filled by the phone. The Hi
 | Nothing can ring in a browser, under a question | A page in a browser cannot ring. It waits in your day. | |
 | The same, in the answer itself, behind what was filed | This page cannot ring, so I cannot call you then. | Yeh page baj nahi sakta, isliye us waqt yaad dilana yahan se nahi hoga. |
 | Notifications are off, in the answer itself. Open settings stands under it | Notifications are off, so I cannot call you then. | Notifications band hain, isliye us waqt yaad dilana yahan se nahi hoga. |
-| No hour was read, and nothing can ring here | When is it for? | Yeh kab ke liye hai? |
+| No hour was read, and nothing can ring here | This page cannot ring. When is it for? | Yeh page baj nahi sakta. Yeh kab ke liye hai? |
 | A medicine, and no day was said. It is filed, and one tap changes it | {thing}, every day at {time}. Only today | {thing}, har roz {time}. Sirf aaj |
 | Somebody asked to be reminded, and no hour was said or could be read. It stands on the list, with hours to tap | This does not ring yet. When shall I remind you? | Yeh abhi nahi bajega. Kab yaad dilana hai? |
 | A button for an hour of a medicine, when no day was understood | {time}, every day | Roz {time} |

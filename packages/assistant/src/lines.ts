@@ -115,9 +115,12 @@ export const LINES = table({
   nothingRings: { en: 'Kept. Nothing rings for this.', hi: 'Rakh liya. Iske liye kuch nahi bajega.' },
   hourGone: { en: '{time} has passed today.', hi: 'Aaj {time} nikal gaya.' },
   ringsNot: { en: 'This does not ring yet. When shall I remind you?', hi: 'Yeh abhi nahi bajega. Kab yaad dilana hai?' },
-  /** The same three questions where nothing can ring: they ask for the hour and promise nothing. */
+  /** The same four questions where nothing can ring: that first, and then they ask for the hour and promise nothing. */
+  pageSilent: { en: 'This page cannot ring.', hi: 'Yeh page baj nahi sakta.' },
+  phoneSilent: { en: 'Notifications are off, so nothing rings.', hi: 'Notifications band hain, isliye kuch nahi bajega.' },
   whenFor: { en: 'When is it for?', hi: 'Yeh kab ke liye hai?' },
   isItFor: { en: 'Is that hour for “{thing}”?', hi: 'Kya yeh waqt “{thing}” ke liye hai?' },
+  whatFor: { en: 'What is that hour for?', hi: 'Us waqt kya karna hai?' },
   whichFor: { en: 'Which one is that hour for?', hi: 'Yeh waqt kiske liye hai?' },
   /** Behind the answer to something with an hour, where nothing can ring. */
   cannotRing: { en: 'This page cannot ring, so I cannot call you then.', hi: 'Yeh page baj nahi sakta, isliye us waqt yaad dilana yahan se nahi hoga.' },

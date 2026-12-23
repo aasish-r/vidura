@@ -103,7 +103,7 @@ const BREAKS = [
   ['a page in a browser does not say that it cannot ring', 'packages/engine/src/ringing.ts', "c.place.kind === 'web' ? 'cannot'", "c.place.kind === 'web' ? undefined", 'ringing', 'says so itself'],
   ['only the first sentence says that nothing rings', 'packages/engine/src/answers/said.ts', 'r.line ? { line: whole(r.line) }', 'r.line ? { line: r.line }', 'ringing', 'says so itself'],
   ['only a medicine says that nothing rings', 'packages/engine/src/ringing.ts', '(isDose(c.s, r) || ownHour(c, r))', 'isDose(c.s, r)', 'ringing', 'says so itself'],
-  ['a question promises to ring where nothing can', 'packages/engine/src/ringing.ts', 'if (!silence(c)) return text;', 'if (c) return text;', 'ringing', 'says so itself'],
+  ['a question promises to ring where nothing can', 'packages/engine/src/ringing.ts', 'if (!hush) return text;', 'if (c) return text;', 'ringing', 'says so itself'],
   ['a browser beside their phone complains', 'packages/engine/src/ringing.ts', '!rings(c) ? undefined : c.place', 'c.place', 'ringing', 'beside their phone'],
   ['what is over is still said not to ring', 'packages/engine/src/ringing.ts', 'r.when.start > c.now && ', '', 'ringing', 'still something to ring for'],
   ['it is said twice, in the sentence and in grey', 'packages/engine/src/answers/said.ts', '!mute && madeBy', 'madeBy', 'ringing', 'grey line'],

@@ -27,9 +27,11 @@ export const cardLines = (c: Ctx): Thing[] => facts(c).filter((t) => live(t) && 
 
 type Shelf = 'people' | 'goals' | 'money' | 'body' | 'work' | 'you' | 'other';
 const SHELVES: Shelf[] = ['people', 'goals', 'money', 'body', 'work', 'you', 'other'];
+/** Known of somebody who has no name here: a "he" that was never settled, or a person who was forgotten. */
+const UNNAMED = 'unnamed';
 /** Every known line is about something, so it finds its own shelf. */
 function shelf(c: Ctx, t: Thing): Shelf {
-  if (t.page === 'body') return 'body'; if (t.page === 'money') return 'money'; const a = c.s.find(t.about); if (!a || a.id === c.w.me) return 'you';
+  if (t.page === 'body') return 'body'; if (t.page === 'money') return 'money'; const a = c.s.find(t.about); if (!a && t.role === 'known' && t.about !== c.w.me) return 'people'; if (!a || a.id === c.w.me) return 'you';
   if (a.role === 'person' || a.role === 'group') return 'people'; if (a.role === 'service' || a.page === 'money' || a.line?.kind === 'account' || a.line?.kind === 'spend') return 'money'; if (a.page === 'body') return 'body';
   for (let p: Thing | undefined = a; p; p = c.s.find(p.parent)) { if (goesBy(p.id, 'work')) return 'work'; if (p.role === 'goal') return 'goals'; } return a.role === 'project' ? 'goals' : 'other';
 }
@@ -97,13 +99,13 @@ export const youViews: Impl<YouViews> = {
     }
     if (about === 'before') return { ...base, title: L.notInUse, note: L.replaced, before: before.map((t) => factRow(c, t)) };
     if (about === 'people') {
-      const who = new Map<Id, number>(); for (const t of now) if (shelf(c, t) === 'people') who.set(t.about!, (who.get(t.about!) ?? 0) + 1);
-      return { ...base, title: L.shelves.people, note: L.withSubject, groups: [...who].map(([id, n]) => ({ id, name: c.s.find(id)?.name ?? '', ...(c.s.find(id)?.text ? { note: c.s.find(id)!.text! } : {}), right: String(n), go: { to: 'known' as const, about: id } })).sort((a, b) => (a.name < b.name ? -1 : 1)) };
+      const who = new Map<Id, number>(); for (const t of now) if (shelf(c, t) === 'people') { const id = c.s.find(t.about) ? t.about! : UNNAMED; who.set(id, (who.get(id) ?? 0) + 1); }
+      return { ...base, title: L.shelves.people, note: L.withSubject, groups: [...who].map(([id, n]) => ({ id, name: c.s.find(id)?.name ?? L.unnamed, ...(c.s.find(id)?.text ? { note: c.s.find(id)!.text! } : {}), right: String(n), go: { to: 'known' as const, about: id } })).sort((a, b) => (a.name < b.name ? -1 : 1)) };
     }
     if ((SHELVES as string[]).includes(about)) return { ...base, title: L.shelves[about as Shelf], note: L.withSubject, rows: byDay(now.filter((t) => shelf(c, t) === about)), ...(now.filter((t) => shelf(c, t) === about).length > MOST ? { all: L.allOf(now.filter((t) => shelf(c, t) === about).length) } : {}) };
-    const t = c.s.find(about), mine = (x: Thing) => x.about === about, rows = now.filter(mine), worked = t ? shown(c, t.id) : [];
+    const t = c.s.find(about), mine = (x: Thing) => (about === UNNAMED ? shelf(c, x) === 'people' && !c.s.find(x.about) : x.about === about), rows = now.filter(mine), worked = t ? shown(c, t.id) : [];
     return {
-      ...base, title: t?.name ?? '', note: [t?.role === 'person' && t.text ? `${upper(/^(a|an|the|my|your) /i.test(t.text) ? t.text : L.yourWho(t.text))}.` : '', `${upper(L.things(rows.length + worked.length))}.`].filter(Boolean).join(' '), rows: byDay(rows), before: before.filter(mine).map((x) => factRow(c, x)),
+      ...base, title: t?.name ?? (about === UNNAMED ? L.unnamed : ''), note: [t?.role === 'person' && t.text ? `${upper(/^(a|an|the|my|your) /i.test(t.text) ? t.text : L.yourWho(t.text))}.` : '', `${upper(L.things(rows.length + worked.length))}.`].filter(Boolean).join(' '), rows: byDay(rows), before: before.filter(mine).map((x) => factRow(c, x)),
       ...(rows[0] ? { kind: L.shelves[shelf(c, rows[0])] } : {}), ...(worked.length ? { worked } : {}), ...(rows.length > MOST ? { all: L.allOf(rows.length) } : {}), ...(t ? { foot: L.comesWith(t.name) } : {}),
     };
   },

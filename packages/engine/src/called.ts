@@ -4,17 +4,21 @@ import { L } from './lines.ts';
 import type { Ctx } from './views/types.ts';
 import { warns } from './warning.ts';
 
-const WORD = /[\p{L}\p{M}]+/gu, tokens = (s: unknown): string[] => (typeof s === 'string' ? s.match(WORD) : null) ?? [], words = (s: string): string[] => tokens(s).map(fold);
+const WORD = /[\p{L}\p{M}]+/gu, tokens = (s: unknown): string[] => (typeof s === 'string' ? s.match(WORD) : null) ?? [], words = (s: string): string[] => tokens(s).map(plain);
+/** People use the same few thousand words, and to fold one costs more than to look it up. */
+const FOLDED = new Map<string, string>(); function plain(w: string): string { let f = FOLDED.get(w); if (f === undefined) { if (FOLDED.size > 20_000) FOLDED.clear(); f = fold(w); FOLDED.set(w, f); } return f; }
 /** Could these two names be one person? "Kiran" and "Kiran Rao" could, "Kiran Rao" and "Kiran Shah" could not. */
 export const same = (a: string, b: string): boolean => { const [x, y] = [words(a), words(b)].sort((p, q) => p.length - q.length); return x.length > 0 && x.every((w) => y.includes(w)); };
 /** Does this text speak of somebody who could have that name? "Kiran Shah" is not Kiran Rao, and "Kiran" alone may be. */
 export const says = (text: string, name: string): boolean => {
   const all = tokens(text), own = words(name), [first] = own; if (!first) return false;
-  return all.some((w, i) => fold(w) === first && (own.length === 1 || i + 1 >= all.length || own.includes(fold(all[i + 1])) || !/^\p{Lu}/u.test(all[i + 1])));
+  return all.some((w, i) => plain(w) === first && (own.length === 1 || i + 1 >= all.length || own.includes(plain(all[i + 1])) || !/^\p{Lu}/u.test(all[i + 1])));
 };
+/** About a sentence, and so about whoever was meant in it: nobody has said who. */
+export const unsettledFact = (c: Pick<Ctx, 's'>, of: Id | undefined): boolean => { const r = of ? c.s.get(of) : undefined; return !!r && !isThing(r) && r.act === 'said'; };
 /** What is known, with the name of whom it is about where its own words leave that out. A person who was forgotten has no name any more, and what was known of them is nobody else's. */
 export function called(c: Pick<Ctx, 's' | 'w'>, t: Thing, of: Id | undefined = t.about, name = c.s.find(of)?.name): string {
-  if (t.role !== 'known' || !of || of === c.w.me) return t.name; if (name === undefined) return `${L.someoneGone}: ${t.name}`; const p = c.s.find(of);
+  if (t.role !== 'known' || !of || of === c.w.me || unsettledFact(c, of)) return t.name; if (name === undefined) return `${L.someoneGone}: ${t.name}`; const p = c.s.find(of);
   return (!p || p.role === 'person') && !words(`${t.name} ${t.text ?? ''}`).join(' ').includes(words(name).join(' ')) ? `${name}: ${t.name}` : t.name;
 }
 

@@ -2,6 +2,7 @@
 import { addDays, type Day, dayNo, dow, fold, type Happening, history, type Id, isMoney, isTask, isThing, match, noDay, near, nextBucket, pick, rank, type Rec, sameDose, doseName, spending, standing, terms, type Thing, goesBy, livedOn } from '@vidura/core';
 import type { Found, Looked, Query, Sum, Unread } from '@vidura/assistant';
 import { saysOwed } from '@vidura/assistant/owing';
+import { near as alike, stuff } from './warning.ts';
 import { mustNot } from './must-not.ts';
 import { doubts } from './apart.ts';
 import { askedAbout, called, others, says, theirs } from './called.ts';
@@ -64,8 +65,10 @@ export function look(c: Ctx, q: Query, not?: Id): Looked & { ask?: Thing['ask'] 
   const by = (r: Rec): Pick<Found, 'by'> => { const o = outsider(c, r); return o ? { by: o.who ? `from ${o.who}` : 'shared with them' } : {}; };
   const row = (h: Happening): Found => ({ id: h.id, at: h.when.day, from: 'record', text: [h.when.start && c.f.clock(h.when.start), nameOf(c.s, h), h.state === 'done' && cameTo(c, h)].filter(Boolean).join(', ') });
   // What somebody must not have is worked out before anything else, and answered with nothing beside it.
-  const never = mustNot(c, q, who);
-  if (never) { for (const id of never.ids) { const r = c.s.get(id), h = r && isThing(r) && r.role === 'known' ? { at: dayOf(c, r), from: 'known' as const, text: called(c, r) } : r && hit(c, r); if (r && h) found.push({ id, at: h.at, from: h.from, text: h.text.replace(/\n+/g, ' / ') }); } return { found, sums, missing, never }; }
+  const never = mustNot(c, q, who, undefined, not);
+  if (never) { for (const id of never.ids) { const r = c.s.get(id), h = r && isThing(r) && r.role === 'known' ? { at: dayOf(c, r), from: 'known' as const, text: called(c, r) } : r && (hit(c, r) ?? { at: dayOf(c, r), from: 'record' as const, text: isThing(r) ? r.name : r.text ?? '' }); if (r && h) found.push({ id, at: h.at, from: h.from, text: h.text.replace(/\n+/g, ' / ') }); } return { found, sums, missing, never }; }
+  // Whatever else is asked: a warning that goes along is told, or the model may leave it out (`must`).
+  const along = who.names.length ? mustNot(c, q, who, 'handed', not) : undefined;
   if (q.do === 'ask_words') {
     words(['said', 'note']); words(['known'], (r) => !isThing(r) || !r.always); if (!found.length) words(['record']);
     // A line came from a sentence that may name nothing: "Make it 1.2 lakh." It is part of what was said.
@@ -76,7 +79,7 @@ export function look(c: Ctx, q: Query, not?: Id): Looked & { ask?: Thing['ask'] 
     for (const t of c.s.things('known')) if (who.people.has(t.about ?? '') && t.state !== 'dropped' && !t.sealed && !out.has(t.id)) { const h = hit(c, t); if (h) found.push({ id: t.id, at: h.at, from: 'known', text: textOf(h), ...by(t) }); }
     const had = new Set(found.map((f) => f.id)); words(['known', 'note'], (r) => !had.has(r.id));
     // Thirty go into an answer: what they must not have, then what fits the question, then the newest. By the day alone thirty small things would hide an allergy.
-    const first = new Set(mustNot(c, q, who, true)?.ids ?? []), fit = new Set(q.what ? best(q.what, found.map((f) => ({ r: c.s.get(f.id)!, at: f.at, day: f.at, from: f.from, text: f.text, fold: fold(f.text), score: 0 }))).map((h) => h.r.id) : []), rank = (f: Found) => (first.has(f.id) ? 0 : fit.has(f.id) ? 1 : 2);
+    const first = new Set(along?.ids ?? []), fit = new Set(q.what ? best(q.what, found.map((f) => ({ r: c.s.get(f.id)!, at: f.at, day: f.at, from: f.from, text: f.text, fold: fold(f.text), score: 0 }))).map((h) => h.r.id) : []), rank = (f: Found) => (first.has(f.id) ? 0 : fit.has(f.id) ? 1 : 2);
     if (found.length > 30) found.splice(0, found.length, ...found.sort((x, y) => rank(x) - rank(y) || (x.at + x.id < y.at + y.id ? 1 : -1)).slice(0, 30));
   }
   else {
@@ -97,8 +100,12 @@ export function look(c: Ctx, q: Query, not?: Id): Looked & { ask?: Thing['ask'] 
       else { words(['record', 'said', 'note', 'known']); for (const f of found.slice(0, 5)) { const t = c.s.find(f.id), d = t && isTask(t) ? nextDay(c, t)?.when.day ?? t.due?.day : undefined; if (d) f.text += `, ${spoken(c.f, d, c.today)}`; } }
     }
   }
+  // Asked about them at large, also in what was said, or about the very thing: it is among what an answer is made of, whatever was cut.
+  if (along?.warn.length && (q.do === 'ask_known' || (q.do === 'ask_words' && !stuff(q.what, who.names.join(' ')).length) || alike(stuff(`${q.said} ${q.what}`, who.names.join(' ')), along.warn.flatMap((w) => stuff(w, who.names.join(' ')))))) for (const id of along.ids) { const r = c.s.get(id); if (r && !found.some((f) => f.id === id)) found.push({ id, at: dayOf(c, r), from: isThing(r) ? r.role === 'known' ? 'known' : r.role === 'note' ? 'note' : 'record' : r.act === 'said' ? 'said' : 'record', text: isThing(r) ? called(c, r) : r.text ?? '' }); }
+  // Thirty are shown and handed on. The oldest of the others make room, and never a warning.
+  if (along?.warn.length && found.length > 30) { const keep = new Set(along.ids); let over = found.length - 30; found.sort((x, y) => (x.at + x.id < y.at + y.id ? -1 : 1)); found.splice(0, found.length, ...found.filter((f) => keep.has(f.id) || over-- <= 0)); }
   const two = doubts(c).find((d) => d.is !== 'whose' && d.all.some((t) => found.some((f) => f.id === t.id)))?.all;
-  found.sort((x, y) => (x.at + x.id < y.at + y.id ? -1 : 1)); return { found, sums, missing, ...(ask ? { ask } : {}), ...(two ? { apart: two.map((t) => called(c, t)) } : {}) };
+  found.sort((x, y) => (x.at + x.id < y.at + y.id ? -1 : 1)); return { found, sums, missing, ...(ask ? { ask } : {}), ...(two ? { apart: two.map((t) => called(c, t)) } : {}), ...(along?.warn.length && along.ids.some((id) => found.some((f) => f.id === id)) ? { must: along.warn.map((text) => ({ text, about: stuff(text, who.names.join(' ')) })) } : {}) };
 }
 /** Who owes whom. About one person it is that person's or nothing: "How much does Arjun owe me?" is never answered with what Kiran owes. True: it was such a question. */
 function debts(c: Ctx, q: Query, lines: Thing[], sums: Sum[]): boolean {

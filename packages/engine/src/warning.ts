@@ -1,14 +1,52 @@
-// Words that say what somebody must not have, and words that take that back. Read generously: a line too many is told, and none too few.
-export const bare = (s: string): string => s.normalize('NFD').replace(/(?<=[a-z])\p{M}+/giu, '').toLowerCase().replace(/[’]/g, "'");
-/** The word itself, in the languages people write in here. */
-const ALLERGY = /all?er[gjz]|intoleran|unvertrag|anaphyla|anafila|c(?:o)?eliac|zoliak|g6pd|epi-?pen|एलर्ज|ऐलर्ज|अलर्ज|అలర్జ|ఎలర్జ|అలెర్జ|அலர்ஜ|ஒவ்வாம|ಅಲರ್ಜ|ಎಲರ್ಜ|അലർജ|অ্যালার্জ|এলার্জ|એલર્જ|ਐਲਰਜ|الرج|ایلرج|حساسي/u;
-/** "He must not have milk", "can't eat gluten", "reacts badly to penicillin". */
-const NEVER = /\b(?:must(?: not|n't)|can(?:not| not|'t)|should(?: not|n't)|may not|not allowed(?: to)?|never|is not to|do(?:es)?(?: not|n't)|not supposed to)(?: \w+)? (?:have|eat|take|drink|get|touch|tolerate|be given|use)\b|\bgive\b.*\bno\b|\bno\b.*\bfor (?:him|her|them)\b|\bavoids?\b|\breact(?:s|ed|ion)?\b.*\bto\b|\bsensitive to\b|\bhives\b|\brash(?:es)? from\b|\bswells? up\b|\bmakes? (?:him|her|them|me|\w+) (?:ill|sick)\b|\bnahi+n?\b.*\b(?:kha|le|pee|pi|de)\w*\b.*\b(?:sakt|chahiye|skt)\w*|\b(?:kha|le|pee|pi)\w* nahi+n? (?:sakt|skt)\w*/u;
-const NO = String.raw`(?:not|no|isn't|aren't|never|without|nahi+n?|nicht|kein\w*|pas|nao|non|sem|sin|ohne|outgr[eo]w\w*)`;
-/** "Not allergic", "no longer allergic to nuts", "the allergy is gone". */
-const LIFTED = new RegExp(String.raw`(?<![\p{L}])${NO}(?: [\p{L}']+){0,2} (?:[\p{L}']*(?:all?er[gjz]|intoleran))|(?:all?er[gjz]|intoleran)[^.;]*(?<![\p{L}])(?:any ?more|gone|over|nahi+n?|outgrown)(?![\p{L}])`, 'u'), BUT = /(?<!\p{L})(?:but|only|except|just|sondern|aber|sino|pero|mais|mas|ma|lekin|par|और|लेकिन)(?!\p{L})/u;
-export const warns = (text: string): boolean => { const t = bare(text); return NEVER.test(t) || (ALLERGY.test(t) || ALLERGY.test(text)); };
+// Words that say what somebody must not have, words that take that back, and words that say who is spoken of. Read generously: a line too many is told, and none too few.
+// No list of words is ever whole. So where these find nothing, an answer does not say that nothing was told (docs/decisions/149).
+// Most of what is said is in plain letters, and to take those apart costs more than all the rest.
+export const bare = (s: string): string => (/^[\x20-\x7e\s]*$/.test(s) ? s.toLowerCase() : s.normalize('NFD').replace(/(?<=[a-z])\p{M}+/giu, '').toLowerCase().replace(/[’]/g, "'"));
+const either = (r: RegExp) => (text: string): boolean => { const t = bare(text); return r.test(t) || (/\P{ASCII}/u.test(text) && r.test(text)); };
+/** The word itself, in the languages people write in here. An allergy tablet or a test is an errand, and no allergy. */
+const ALLERGY = /all?er[gjz](?!\p{L}* (?:tablet|pill|medicine|test|shot|clinic|doctor|appointment|season)s?\b)|intoleran|unvertrag|anaphyla|anafila|c(?:o)?eliac|zoliak|g6pd|epi-?pen|एलर्ज|ऐलर्ज|अलर्ज|అలర్జ|ఎలర్జ|అలెర్జ|அலர்ஜ|ஒவ்வாம|ಅಲರ್ಜ|ಎಲರ್ಜ|അലർജ|অ্যালার্জ|এলার্জ|એલર્જ|ਐਲਰਜ|аллерг|алерг|αλλεργ|过敏|過敏|アレルギ|알레르|uczul|di ung|الرج|ایلرج|حساسي/u;
+/** "He must not have milk", "can't eat gluten", "reacts badly to penicillin", "keep Kiran away from nuts", "nuts nearly killed her". */
+const NEVER = new RegExp([
+  String.raw`\b(?:must(?: not|n't)|can(?:not| not|'t)|should(?: not|n't)|may not|not allowed(?: to)?|never|is not to|not supposed to)(?: \w+)? (?:have|eat|take|drink|get|touch|tolerate|be given|use)\b`, String.raw`\bdo(?:es)?(?: not|n't) (?:eat|drink|tolerate|take)\b`,
+  String.raw`\bgive\b.*\bno\b|\bno\b.*\bfor (?:him|her|them)\b|\bavoids?\b|\breact(?:s|ed|ion)?\b.*\bto\b|\bsensitive to\b|\bhives\b|\brash(?:es)? from\b|\bswells? up\b|\bmakes? (?:him|her|them|me|\w+) (?:ill|sick)\b|\baway from\b|\b(?:nearly|almost) (?:killed|died)\b`,
+  String.raw`\bnahi+n?\b.*\b(?:kha|le|pee|pi|de)\w*\b.*\b(?:sakt|chahiye|skt)\w*|\b(?:kha|le|pee|pi)\w* nahi+n? (?:sakt|skt)\w*|\bpa+du\b|\bpada+du\b|नहीं (?:खा|ले|पी|दे)|मत दे|పడదు`,
+  String.raw`\b(?:no|nao|non) (?:puede|pode|puo|debe|deve) (?:comer|tomar|beber|mangiare|bere|prendere)|\bne (?:peut|doit|supporte) pas\b|\b(?:darf|kann|vertragt) (?:\w+ )?(?:kein\w*|nicht)\b`].join('|'), 'u');
+/** "No nuts for Kiran". */
+const NONE_FOR = /(?<!\p{L})[Nn]o \p{L}[\p{L} ]* (?:for|near|around) \p{Lu}/u;
+const NO = String.raw`(?:not|no|\w+n't|never|without|free|nahi+n?|nicht|kein\w*|pas|nao|non|sem|sin|ohne|outgr[eo]w\w*)`;
+/** "Not allergic", "doesn't have a nut allergy", "no longer allergic to nuts", "the allergy is gone". */
+const LIFTED = new RegExp(String.raw`(?<![\p{L}])${NO}(?: [\p{L}']+){0,4} (?:[\p{L}']*(?:all?er[gjz]|intoleran)\p{L}*)|(?:all?er[gjz]|intoleran)[^.;,]*(?<![\p{L}])(?:any ?more|gone|(?:is|are) over|nahi+n?|outgrown)(?![\p{L}])`, 'gu'), BUT = /(?<!\p{L})(?:but|only|except|just|sondern|aber|sino|pero|mais|mas|ma|lekin|par|और|लेकिन)(?!\p{L})/u;
+const never = either(NEVER), allergy = either(ALLERGY);
+export const warns = (text: string): boolean => never(text) || allergy(text) || NONE_FOR.test(text);
 /** Is it asked in so many words? */
-export const asksAllergy = (text: string): boolean => ALLERGY.test(bare(text)) || ALLERGY.test(text);
+export const asksAllergy = allergy;
 /** Takes a warning back, wholly. What does both is a warning. */
-export const lifts = (text: string): boolean => { const t = bare(text); return LIFTED.test(t) && !NEVER.test(t.replace(LIFTED, ' ')) && !BUT.test(t); };
+export const lifts = (text: string): boolean => { const t = bare(text), rest = t.replace(LIFTED, ' '); return rest !== t && !NEVER.test(rest) && !ALLERGY.test(rest) && !BUT.test(t); };
+/** "Kiran can eat nuts again": takes one back without its word. Only beside a warning about the same thing. */
+export const eases = (text: string): boolean => !warns(text) && /\b(?:can|may|could|allowed to|able to|is|are)\b.*\b(?:eat|have|drink|take|ok|okay|fine|safe|with)\b|\b(?:outgr[eo]w\w*|grew out)\b|\bkha (?:sakt|skt)\w*/u.test(bare(text));
+/** Not known to these lists, and yet it may be one: it stands first among what is to be looked through. */
+export const hints = either(/(?<!\p{L})(?:not?|\w+n't|never|kill\w*|die[ds]?|ill|sick|hospital|doctor|danger\w*|bad|badly|careful|avoid\w*|poison\w*|breath\w*|itch\w*|faint\w*|vomit\w*|nahi+n?|mat|mana|pas|kein\w*|nicht|nao|नहीं|मत|मना|కాదు|வேண்டாம்|нельзя|не)(?!\p{L})/iu);
+
+// ---- Who is spoken of
+
+const KIN = 'son|daughter|baby|child|kid|kids|children|wife|husband|partner|mother|father|mom|mum|mummy|mommy|dad|daddy|papa|sister|brother|friend|boss|cousin|neighbou?r|niece|nephew|aunt|uncle|grandson|granddaughter|grandmother|grandfather|flatmate|roommate|colleague|guest|beta|beti|bachch?a|bacche|bhai|behen|pati|patni|hij[oa]|filh[oa]|fils|fille|sohn|tochter|figli[oa]|marido|mari|mann|frau';
+/** Somebody else, by a word and not by a name: "he", "my son", "uski". */
+const ELSE = new RegExp(String.raw`(?<![\p{L}'])(?:he|she|him|her|his|hers|they|them|their|he's|she's|they're|woh?|usko|uski|uska|unko|unki|isko|iski|ella|ele|ela|elle|lui|lei|ihm|ihr|${KIN}|वह|उसको|उसे|उसकी)(?:'s)?(?![\p{L}])|(?<![\p{L}'])(?:my|mer[aei]|mi|mon|ma|mein\w*|mi[ao]|minha|meu) (?!own|food|diet|body|skin|stomach|doctor|list|day|week|all?er|intoler|nut|milk)\p{L}+`, 'u');
+export const unsettled = (text: string): boolean => ELSE.test(bare(text)) || ELSE.test(text);
+/** The person who speaks. "Remind me" and "tell me" speak of nobody. */
+const FIRST = /(?<![\p{L}'])(?:i|i'm|i've|me|myself|mujhe|mujhko|main|yo|ich|je|j'ai|io|eu|मुझे|मैं|నాకు|எனக்கு)(?![\p{L}])/u;
+export const oneself = (text: string): boolean => FIRST.test(bare(text).replace(/\b(?:remind|tell|let|show|give) me\b/gu, ' ')) || /(?:मुझे|मैं|నాకు|எனக்கு)/u.test(text);
+
+/** Written in other letters than the name that is asked for: nobody can tell by the letters alone that it is not them. */
+const LATIN = /\p{Script=Latin}/u, OTHER = /[\p{L}--\p{Script=Latin}]/v;
+export const otherLetters = (text: string, name: string): boolean => (LATIN.test(name) ? OTHER.test(text) : LATIN.test(text));
+
+// ---- What a line and a question share
+
+const GENERAL = /^(?:not?|longer|any|more|anymore|is|isnt|are|has|have|had|having|the|to|from|of|and|or|at|all|gone|over|nahi|hai|se|ko|an|my|me|he|she|they|him|his|her|now|really|again|too|also|can|cannot|could|may|must|should|eat|eats|take|drink|give|remember|that|this|it|was|but|only|says|allerg\p{L}*|alerg\p{L}*|intoleran\p{L}*|\p{L}*nt|for|with|what|who|does|did|do|on|in|yaad|rakhna|rakho|am|be|been|were|will|please|note|know|said|told|wrong|sorry|so|just|very|si|es|est|ist|et|und)$/u;
+/** The words that carry something: what it is about, without names and without the small ones. */
+export const stuff = (text: string, names = ''): string[] => { const skip = new Set((bare(names).match(/[\p{L}\p{M}]+/gu) ?? [])); return [...new Set((bare(text).replace(/n't\b/g, 'nt').match(/[\p{L}\p{M}]+/gu) ?? []).filter((w) => w.length > 1 && !GENERAL.test(w) && !skip.has(w)))]; };
+const stem = (w: string) => (w.length > 4 ? w.replace(/e?s$/, '') : w.replace(/s$/, ''));
+/** "Peanut chikki" and "nuts" are near enough. */
+export const near = (a: string[], b: string[]): boolean => a.map(stem).some((x) => b.map(stem).some((y) => x === y || (Math.min(x.length, y.length) > 2 && (x.includes(y) || y.includes(x)))));
+export const within = (part: string[], whole: string[]): boolean => part.map(stem).every((x) => whole.map(stem).some((y) => x === y || (x.length > 3 && y.startsWith(x)) || (y.length > 3 && x.startsWith(y))));

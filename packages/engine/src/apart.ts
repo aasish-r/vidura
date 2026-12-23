@@ -4,14 +4,12 @@
 import { fold, type Id, type Rec, type Thing } from '@vidura/core';
 import { called, mine, renamed } from './called.ts';
 import { L } from './lines.ts';
-import { lifts, warns } from './warning.ts';
+import { eases, lifts, near, stuff, warns } from './warning.ts';
 import type { Ctx } from './views/types.ts';
 
 export const VERSIONS = 'versions', BOTH = 'both';
 /** `versions`: lines that all come from one. `whose`: one line, and two people it could be about (`owners`). `against`: one says yes and the other no. */
 export interface Doubt { id: Id; is: 'versions' | 'whose' | 'against'; all: Thing[]; owners?: Id[] }
-const GENERAL = /^(?:not|no|longer|any|more|anymore|is|isnt|has|have|the|to|from|of|and|or|at|all|gone|over|nahi|hai|se|ko|a|an|my|me|he|she|they|his|her|now|really|allerg\p{L}*|alerg\p{L}*|intoleran\p{L}*|it|was|that|but|only)$/u;
-const stuff = (t: Thing, names: string): Set<string> => { const n = new Set(fold(names).split(' ')); return new Set((fold(`${t.name} ${t.text ?? ''}`).match(/[\p{L}\p{M}]+/gu) ?? []).filter((w) => w.length > 1 && !GENERAL.test(w) && !n.has(w))); };
 export const settledOf = (a: Id, b: Id): Id => `apart:${[a, b].sort().join('+')}`;
 /** Everything that is open, in one order on every device. */
 export function doubts(c: Ctx): Doubt[] {
@@ -28,10 +26,10 @@ export function doubts(c: Ctx): Doubt[] {
   }
   // Here both were right, and there only one was: the other went without a word. It is told again until somebody has said it once more.
   for (const m of c.s.things('service')) { const two = /^apart:(.+)\+(.+)$/.exec(m.id)?.slice(1).map((x) => by.get(x)); if (!two || m.gone) continue; const [a, b] = two; if (a && b && !later.has(a.id) && !later.has(b.id) && (a.state === 'dropped') !== (b.state === 'dropped') && !out.some((d) => d.all.includes(a) || d.all.includes(b))) out.push({ id: m.id, is: 'versions', all: order([a, b]) }); }
-  const said = new Set(out.flatMap((d) => d.all.map((t) => t.id))), live = all.filter((t) => t.state !== 'dropped' && !said.has(t.id) && warns(`${t.name}\n${t.text ?? ''}`));
+  const said = new Set(out.flatMap((d) => d.all.map((t) => t.id))), live = all.filter((t) => t.state !== 'dropped' && !said.has(t.id) && (warns(`${t.name}\n${t.text ?? ''}`) || eases(t.name)));
   for (const mineToo of Map.groupBy(live, (t) => t.about ?? '').values()) {
-    const no = mineToo.filter((t) => lifts(t.name)); if (!no.length) continue; const name = c.s.find(mineToo[0].about)?.name ?? '';
-    for (const n of order(no)) for (const y of order(mineToo.filter((t) => !no.includes(t)))) { const a = stuff(n, name), b = stuff(y, name); if ((!a.size || !b.size || [...a].some((w) => b.has(w))) && !c.s.find(settledOf(n.id, y.id))) out.push({ id: settledOf(n.id, y.id), is: 'against', all: [y, n] }); }
+    const no = mineToo.filter((t) => lifts(t.name) || eases(t.name)); if (!no.length) continue; const name = c.s.find(mineToo[0].about)?.name ?? '';
+    for (const n of order(no)) for (const y of order(mineToo.filter((t) => !no.includes(t)))) { const a = stuff(`${n.name} ${n.text ?? ''}`, name), b = stuff(`${y.name} ${y.text ?? ''}`, name); if ((((!a.length || !b.length) && lifts(n.name)) || near(a, b)) && !c.s.find(settledOf(n.id, y.id))) out.push({ id: settledOf(n.id, y.id), is: 'against', all: [y, n] }); }
   }
   return out.sort((a, b) => (a.id < b.id ? -1 : 1));
 }

@@ -64,7 +64,9 @@ export interface Sent { job: JobName; text: string; taken?: Taken[]; got?: strin
 export interface Found { id: Id; at: Day; from: 'said' | 'note' | 'known' | 'record'; text: string; by?: string }
 /** One figure the phone worked out. `value` is ready to draw, `kind` is what the model is told of it, `covers` is what it is a figure of. */
 export interface Sum { value: string; kind: 'an amount' | 'a count' | 'a length of time' | 'a day' | 'a reading'; covers: string; of?: Id[] }
-export interface Looked { found: Found[]; sums: Sum[]; missing: string[]; /** One fact, as two devices corrected it apart. */ apart?: string[]; /** What somebody must not have: all of it. Answered as it is, by code. */ never?: { warn: string[]; lifted: string[]; asked: boolean; twins?: { name: string; n: number } }; dose?: { is: 'taken' | 'unmarked' | 'later'; at: Clock; of?: string[]; open?: Unread[] } }
+/** `look`: no warning was seen, and there is something to look through. */
+export interface MustNot { warn: string[]; lifted: string[]; asked: boolean; ids?: Id[]; twins?: { name: string; n: number }; look?: { who?: string; me?: true } }
+export interface Looked { found: Found[]; sums: Sum[]; missing: string[]; /** One fact, as two devices corrected it apart. */ apart?: string[]; /** What somebody must not have: all of it. Answered as it is, by code. */ never?: MustNot; /** Warnings that went along with an answer about something else. What it leaves out is put before it. */ must?: { text: string; about: string[] }[]; dose?: { is: 'taken' | 'unmarked' | 'later'; at: Clock; of?: string[]; open?: Unread[] } }
 /** A sentence of today that nobody read, or that waits for an answer. It may say more about a tablet than its mark does. `asked`: Vidura asked something about it, and the question is `open` or was `left`. */
 export interface Unread { at: Clock; text: string; asked?: 'open' | 'left' }
 export interface Weighed { facts: Fact[]; ways: { id: string; moves: string[] }[]; earlier?: { id: Id; text: string }; tender?: boolean; of?: Record<string, Id[]>;
@@ -89,6 +91,8 @@ export interface Hands {
   /** From now on this fund gives way when money is spent that no plan knew of. The change can be undone. */
   givesWay(id: Id): Promise<string>;
   look(q: Query): Promise<Looked>;
+  /** What stands against giving or eating this. */
+  never?(q: Query): MustNot | undefined;
   step(a: Partial<Answer>): void;                                                         // figures first, words later
 }
 

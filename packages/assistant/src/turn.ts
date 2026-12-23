@@ -10,7 +10,7 @@ import { END_SAID, onDays, type Rhythm } from './rhythm.ts';
 import { inSentence } from './phrase.ts';
 import { resolveDay, resolveWhen } from './days.ts';
 import { isRequest, LONGEST } from './door.ts';
-import { type Answer, type Hands, type Looked, type Me, type Named, type Option, type Pending, type Reply, type Took, type Why, type Wish, WISHES } from './hands.ts';
+import { type Answer, type Hands, type Looked, type Me, type MustNot, type Named, type Option, type Pending, type Reply, type Took, type Why, type Wish, WISHES } from './hands.ts';
 import { named } from './tongues.ts';
 import { jobs, type Input, type JobName, written } from './jobs.ts';
 import { advice, limit } from './limits.ts';
@@ -841,7 +841,7 @@ async function done(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, wo
   const refusal = first && [refuse(first, said, p.deeds, h, first.what === 'medical' ? quiet : v), onList(first, p.deeds, h, v)].filter(Boolean).join(' ');
   let a: Answer = p.deeds.length ? await commit(p.deeds, h, tender(said) ? quiet : v, keep, sent) : { ...base, line: p.line };
   if (a.question) return p.question ? { ...a, question: { ...a.question, next: [p.question] } } : a;   // another hour of a medicine: instead, or as well?
-  if (refusal) a = { ...a, state: 'done', line: refusal };
+  if (refusal) { const n = first.what === 'medical' ? h.never?.({ do: 'choice', what: said, when: {}, said }) : undefined; a = { ...a, state: 'done', line: [n?.warn.length ? neverLine({ ...n, lifted: [] }, quiet) : '', refusal].filter(Boolean).join(' ') }; }
   // A task that somebody outside has to carry out. No reader is trusted to say that it has not happened.
   if (p.over && !refusal) { const line = say('notUnderstood', { words: p.over }, quiet); if (p.question) p.question = { ...p.question, text: `${line} ${p.question.text}` }; else if (a.line) a = { ...a, line: `${a.line} ${line}` }; }
   if (!refusal && a.line) { const none = outward(said, p.deeds.filter((d) => d.do === 'task')); if (none.length) a = { ...a, line: [a.line, ...none.map((k) => say(k, {}, quiet))].join(' ') }; }
@@ -911,11 +911,22 @@ function refuse(a: Act, said: string, deeds: Deed[], h: Hands, v: Voice): string
 
 // ---- Weighing and looking up
 
+/** Every line there is, the warnings first. Where none was seen, it is said that these words are not all there are, and there is something to look through. "Not told" only where nothing could mean them. */
+function neverLine(n: MustNot, v: Voice): string {
+  const { warn, lifted, asked, twins, look } = n, all = (x: string[]) => x.map((t) => `“${t}”`).join(', ');
+  return [look ? look.me ? say('noneSeenYou', {}, v) : look.who ? say('noneSeen', { who: cap(look.who) }, v) : say('noneSeenBare', {}, v) : !warn.length && !lifted.length ? say('noAllergyTold', {}, v) : '', warn.length ? say('mustNot', { facts: all(warn) }, v) : '', lifted.length ? say(warn.length ? 'mustNotAlso' : 'mustNot', { facts: all(lifted) }, v) : '',
+    twins ? say('twoCalled', { n: count(twins.n, v.other ?? v.lang).toLowerCase(), name: twins.name }, v) : '', asked ? say('bellAsks', {}, v) : '', onlyEnglish(v)].filter(Boolean).join(' ');
+}
+/** Warnings a line has to have, and has not: nothing of what they are about is in it. */
+const unsaid = (must: NonNullable<Looked['must']>, line: string): string[] => { const has = line.toLowerCase(); return must.filter((m) => !(m.about.length ? m.about : ['allerg']).some((w) => has.includes(w.length > 4 ? w.replace(/e?s$/, '') : w))).map((m) => m.text); };
+
 async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v: Voice, a: Answer, heard: boolean, refusal?: string): Promise<Answer> {
   const choice = q.find((x) => x.do === 'choice'), quiet = plainVoice(v), send: Send = heard ? async () => ({ ok: false, why: 'offline' }) : forWords(h, a.sent);
   /** Why there is no worded answer, said once, when it is not simply slow. */
   const reason = (why: string | undefined): string | undefined => (why === 'limit' ? say('wordsUsed', { time: fresh(h) }, v) : why === 'resting' ? say('restingWords', {}, quiet) : undefined);
   if (choice) {
+    // Giving or eating is not weighed while a warning stands: the warning is the answer.
+    const never = refusal ? undefined : h.never?.(choice); if (never) return { ...a, state: 'done', show: never.ids ?? [], line: neverLine(never, quiet) };
     const w = await h.futures(choice); if (!w) return { ...a, state: 'done', line: refusal ?? say('nothingToWeigh', {}, quiet) };
     if (w.among) return { ...a, state: 'asking', question: { text: say('whichGives', {}, quiet), options: w.among.map((t, i) => ({ key: `o${i + 1}`, label: t.name, gives: { id: t.id, choice, ...(refusal ? { line: refusal } : {}) } })) } };
     h.step({ state: 'choosing' });
@@ -929,10 +940,10 @@ async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v: Voice
   /** A thing of a word or three can be named in a sentence of ours. A whole question pasted into one is broken. */
   const nothingOf = (x: string) => (x.trim().split(/\s+/).length < 4 && x.trim() !== said.trim() ? say('foundNothing', { words: x.trim() }, quiet) : say('notTold', {}, quiet));
   const seen: Looked = { found: [], sums: [], missing: [] }, words = q[0].what || said, any = () => seen.found.length || seen.sums.length;
-  const mine = namedIn(owned(said), h.me.medicines ?? []).map((m) => m.name), look = async (x: Query) => { const l = await h.look(mine.length ? { ...x, mine } : x); seen.found.push(...l.found); seen.sums.push(...l.sums); seen.missing.push(...l.missing); seen.dose ??= l.dose; if (l.apart) seen.apart ??= l.apart; if (l.never) seen.never ??= l.never; };
+  const mine = namedIn(owned(said), h.me.medicines ?? []).map((m) => m.name), look = async (x: Query) => { const l = await h.look(mine.length ? { ...x, mine } : x); seen.found.push(...l.found); seen.sums.push(...l.sums); seen.missing.push(...l.missing); seen.dose ??= l.dose; if (l.apart) seen.apart ??= l.apart; if (l.never) seen.never ??= l.never; if (l.must) seen.must ??= l.must; };
   for (const x of q) await look(x);
   // What somebody must not have: every line there is, the warnings first. A model could leave one out.
-  if (seen.never) { const { warn, lifted, asked, twins } = seen.never, all = (x: string[]) => x.map((t) => `“${t}”`).join(', '); return { ...a, state: 'done', show: seen.found.map((f) => f.id), line: [!warn.length && !lifted.length ? say('noAllergyTold', {}, quiet) : '', warn.length ? say('mustNot', { facts: all(warn) }, quiet) : '', lifted.length ? say(warn.length ? 'mustNotAlso' : 'mustNot', { facts: all(lifted) }, quiet) : '', twins ? say('twoCalled', { n: count(twins.n, v.other ?? v.lang).toLowerCase(), name: twins.name }, quiet) : '', asked ? say('bellAsks', {}, quiet) : '', onlyEnglish(v)].filter(Boolean).join(' ') }; }
+  if (seen.never) return { ...a, state: 'done', show: seen.found.map((f) => f.id), line: neverLine(seen.never, quiet) };
   // Two devices corrected the same fact apart. No model says which one is right, and neither do we.
   if (seen.apart) return { ...a, state: 'done', line: say('twoSay', { a: seen.apart[0], b: seen.apart.slice(1).join('", "') }, quiet), show: seen.found.map((f) => f.id) };
   // Whether a tablet was taken is the most dangerous sentence Vidura says, so no model says it.
@@ -949,7 +960,8 @@ async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v: Voice
   if (!any()) return { ...a, state: 'done', line: gap ? say('gap', { days: [...new Set(seen.missing.map((m) => gap(m, h.me.today, { lang: v.other ?? v.lang, country: h.me.country }).text || `"${m}"`))].join(', ') }, quiet) : [nothingOf(words), onlyEnglish(v)].filter(Boolean).join(' ') };
   h.step({ state: 'done', show: seen.found.map((f) => f.id) });
   const o = await (await speak()).recall(said, seen, h, mask, send, v), told = o.none && !o.show.length && !seen.sums.length;
-  return { ...a, state: 'done', line: [reason(o.why) ?? (told ? nothingOf(words) : o.line), onlyEnglish(v, o.tongue)].filter(Boolean).join(' '), show: o.show, uses: a.sent.some((s) => s.job === 'recall') ? seen.found.slice(-30).map((f) => f.id) : [] };
+  const own = reason(o.why) ?? (told ? nothingOf(words) : o.line), left = unsaid(seen.must ?? [], own);
+  return { ...a, state: 'done', line: [left.length ? neverLine({ warn: left, lifted: [], asked: false }, { ...quiet, reads: undefined, other: v.other } as Voice) : '', own, onlyEnglish(v, o.tongue)].filter(Boolean).join(' '), show: o.show, uses: a.sent.some((s) => s.job === 'recall') ? seen.found.slice(-30).map((f) => f.id) : [] };
 }
 
 const SHOULD = /^(?:should i|shall i|can i|could i|is it (?:ok|okay|fine) if i|kya (?:main|mai) )\s*(.{3,80}?)\s*(today|tonight|tomorrow|on \w+day)?\s*\?$/i;

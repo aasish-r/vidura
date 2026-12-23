@@ -35,6 +35,7 @@ const COMMANDS: [RegExp, () => Read][] = [
   [/^(plan|re-?plan) tomorrow$|^kal ka (din )?plan kar(o| do)$/, () => command(act('plan_day', { day: 'tomorrow' }))],
   [/^(what can (you|i) do|help|help me|what can i (say|ask)|kya kar sakte ho|tum kya karte ho)$/, () => command(act('help'), { opens: 'could' })],
   [/^what do you know about me$|^mere baare? mein kya jaante ho$/, () => command(act('ask_known'), { opens: 'known' })],
+  [/^(?:what|which|who|whom|is|are|am|does|do|can|could|may|should|kya|kaun|kis\w*)\b(?!.*\b(?:tests?|tablets?|pills?|medicines?|doctor|clinic|appointment|season|book|buy|pay|cost)\b).*(?:all?er[gjz]|intoleran)/, () => command(act('ask_known'))],
   [/^what (can|do) you read( about me)?$/, () => command(act('help', { what: 'reads' }), { opens: 'reads' })],
   [/^(what leaves (this|my) (phone|device|laptop|computer)( and when)?|what do you send|who can read (this|my (words|records)))$/, () => command(act('help', { what: 'leaves' }), { opens: 'leaves' })],
   [/^(give me everything|export (everything|my (data|records))|download (everything|my (data|records)))$/, () => command(act('help', { what: 'export' }), { opens: 'export' })],

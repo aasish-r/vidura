@@ -27,8 +27,11 @@ test('thirty and three hundred later things do not hide it, with a model and wit
     const t = await l.say('What do you know about Kiran?', { do: 'ask_known', what: '', who: 'Kiran' }); assert.ok(t.lists?.length || t.line); }
 });
 test('in an answer about anything else of theirs it goes before the newest thirty', async () => {
-  const l = await life(); await l.told('Kiran', 'allergic to peanuts'); for (let i = 0; i < 40; i++) await l.told('Kiran', `fond of thing${i}`); const t = await l.say('What do you know about Kiran?', { do: 'ask_known', what: '', who: 'Kiran' }), r = l.e.store.get(t.id) as unknown as { reply: { uses?: string[]; show?: string[] } }, fact = known(l).find((x) => /peanuts/.test(x.name))!.id;
+  const l = await life(); await l.told('Kiran', 'allergic to peanuts'); l.go(2 * 86_400_000); for (let i = 0; i < 40; i++) await l.told('Kiran', `fond of thing${i}`); const t = await l.say('What do you know about Kiran?', { do: 'ask_known', what: '', who: 'Kiran' }), r = l.e.store.get(t.id) as unknown as { reply: { uses?: string[]; show?: string[] } }, fact = known(l).find((x) => /peanuts/.test(x.name))!.id;
   assert.ok([...r.reply.uses ?? [], ...r.reply.show ?? []].includes(fact), JSON.stringify(r.reply).slice(0, 300));
+});
+test('asked for by its words, and forty newer things stand there: the warning is still told', async () => {
+  for (const o of [{ what: '', who: 'Kiran' }, { what: 'Kiran' }]) for (const older of [0, 40]) { const l = await life({ model: true }), some = async (n: number) => { for (let i = 0; i < n; i++) await l.told('Kiran', `fond of thing${i}`); }; await some(older); await l.told('Kiran', 'allergic to peanuts'); l.go(2 * 86_400_000); await some(40); const t = await l.say('What did I say about Kiran?', { do: 'ask_words', ...o }), r = l.e.store.get(t.id) as unknown as { reply: { uses?: string[] } }; assert.match(t.line!, /^You told me: “Kiran: Allergic to peanuts”/); assert.ok(r.reply.uses!.length <= 30 && r.reply.uses!.includes(known(l).find((x) => /peanuts/.test(x.name))!.id)); }
 });
 test('several are all named, the warnings first, and a "not" never leads', async () => {
   const l = await life(); for (const x of ['allergic to peanuts', 'lactose intolerant', 'not allergic to eggs']) await l.told('Kiran', x); await l.say('Remember that Kiran must not have grapefruit', { do: 'remember', what: 'must not have grapefruit', who: 'Kiran' });
@@ -46,7 +49,7 @@ test('both are right here, and only one of them there: the other does not go wit
   assert.equal((await labels(b)).length, 1); assert.match(await b.ask('What is Amma allergic to?', { what: 'allergic', who: 'Amma' }), /milk/); b.go(60_000); await pick(b, /prawns/); a.go(120_000); meet(a, b); for (const l of [a, b]) { assert.deepEqual(await labels(l), []); assert.doesNotMatch(await l.ask('What is Amma allergic to?', { what: 'allergic', who: 'Amma' }), /milk/); }
 });
 test('nobody told of an allergy: that is said, it is not called none, and what else is known stands below', async () => {
-  const l = await life(); await l.told('Kiran', 'fond of tea'); const t = await l.say('What is Kiran allergic to?', { do: 'ask_known', what: 'allergic', who: 'Kiran' }); assert.equal(t.line, 'You have not told me of an allergy, so I cannot say.'); assert.match(JSON.stringify(t.lists), /Fond of tea/); assert.equal(await l.ask('What am I allergic to?', { what: 'allergic' }), t.line);
+  const l = await life(); await l.told('Kiran', 'fond of tea'); const t = await l.say('What is Kiran allergic to?', { do: 'ask_known', what: 'allergic', who: 'Kiran' }); assert.equal(t.line, 'I see no allergy among what you told me about Kiran, but I may not know the words. Look through it:'); assert.match(JSON.stringify(t.lists), /Fond of tea/); for (const [q, o] of [['What am I allergic to?', {}], ['What is Divya allergic to?', { who: 'Divya' }]] as const) assert.equal(await l.ask(q, { what: 'allergic', ...o }), 'You have not told me of an allergy, so I cannot say.', q);
 });
 test('one Kiran told to both devices before they met: both allergies are told, and that there are two of that name', async () => {
   const a = await life(), b = await life(); await a.told('Kiran', 'allergic to peanuts'); await b.told('Kiran', 'allergic to penicillin'); meet(a, b);
@@ -96,17 +99,46 @@ test('the words of a warning, and of one that is taken back', () => {
 
 /** Chance that can be played again. */
 const dice = (seed: number) => { let s = seed; return (n: number) => { s = (s * 48271) % 2147483647; return s % n; }; };
+test('a sentence that was filed as something else, or waits for an answer, is told until a fact holds it', async () => {
+  for (const [words, ...acts] of [['Buy milk, and Kiran is allergic to nuts', { do: 'task', what: 'buy milk' }], ['Lunch with Kiran on Saturday at 1 pm, he is allergic to nuts', { do: 'event', what: 'Lunch with Kiran', who: 'Kiran', day: 'sat', time: '13:00' }], ['Kiran lives in Pune and is allergic to nuts', { do: 'remember', what: 'lives in Pune', who: 'Kiran' }]] as [string, ...object[]][]) { const l = await life(); await l.say(words, ...acts); assert.equal(await l.ask('What is Kiran allergic to?', { what: 'allergic', who: 'Kiran' }), `You told me: “${words}”.`); }
+  const l = await life(); for (const n of ['Kiran Rao', 'Kiran Shah']) await l.say(`Call ${n}`, { do: 'task', what: `call ${n}`, who: n }); const t = await l.say('Kiran is allergic to eggs', { do: 'remember', what: 'allergic to eggs', who: 'Kiran' }); assert.equal(t.state, 'asking'); for (const who of ['Kiran', 'Kiran Rao', 'Kiran Shah', '']) assert.match(await l.ask(`Is ${who || 'anybody'} allergic to anything?`, { what: 'allergic', who }), /eggs/, who);
+  await l.e.run({ do: 'choose', turn: t.id, key: t.question!.options[0].key }); assert.match(await l.ask('What is Kiran Rao allergic to?', { what: 'allergic', who: 'Kiran Rao' }), /^You told me: “Kiran Rao: Allergic to eggs”\.$/); assert.doesNotMatch(await l.ask('What is Kiran Shah allergic to?', { what: 'allergic', who: 'Kiran Shah' }), /eggs/);
+  const m = await life(); const d = await m.say('Buy milk, and Kiran is allergic to nuts', { do: 'task', what: 'buy milk' }); await m.e.run({ do: 'forget', id: m.e.store.things('task')[0].id }); assert.match(await m.ask('What is Kiran allergic to?', { what: 'allergic', who: 'Kiran' }), /nuts/, 'the milk is forgotten, and not the nuts'); void d;
+});
+test('"he" and "my son" are somebody else: never me, and told for everybody it could be', async () => {
+  const l = await life(); await l.say('I am allergic to eggs', { do: 'remember', what: 'allergic to eggs' }); await l.told('Kiran', 'fond of tea'); await l.say('He is allergic to penicillin', { do: 'remember', what: 'He is allergic to penicillin' }); await l.say('My son is allergic to nuts', { do: 'remember', what: 'allergic to nuts' });
+  assert.equal(await l.ask('What am I allergic to?', { what: 'allergic' }), 'You told me: “Allergic to eggs”.'); for (const [q, o] of [['What is Kiran allergic to?', { who: 'Kiran' }], ['What is he allergic to?', {}], ['What is my son allergic to?', {}], ['What is Mummy allergic to?', { who: 'Mummy' }]] as const) { const t = await l.ask(q, { what: 'allergic', ...o }); assert.match(t, /He is allergic to penicillin/, q); assert.match(t, /My son is allergic to nuts/, q); assert.doesNotMatch(t, /eggs|You:/, q); }
+  assert.match(JSON.stringify(await l.e.once('known', { about: 'people' } as never)), /Somebody without a name/);
+});
+test('words that are on no list, in any language: it is never said that nothing was told, and the line stands first among what is to be looked through', async () => {
+  for (const words of ["Kiran's throat closes up from prawns", 'The doctor forbade Kiran aspirin', 'Peanuts are poison for Kiran', 'Kiran is off dairy', 'Kiran ko doodh nahi pachta', 'கிரணுக்கு கடலை ஒத்துக்காது', 'Kiran jada kalau makan udang']) { const l = await life(); for (let i = 0; i < 40; i++) await l.told('Kiran', `fond of thing${i}`); await l.say(words, { do: 'remember', what: words, who: 'Kiran' }); for (let i = 0; i < 5; i++) await l.told('Kiran', `fond of tea${i}`); const t = await l.say('What is Kiran allergic to?', { do: 'ask_known', what: 'allergic', who: 'Kiran' }); assert.doesNotMatch(t.line!, /You have not told me/, words); assert.ok(t.line!.includes(words) || JSON.stringify(t.lists).includes(words.slice(0, 12)), words); }
+  const l = await life(); await l.say('У Кирана аллергия на арахис', { do: 'remember', what: 'аллергия на арахис', who: 'Киран' }); assert.match(await l.ask('What is Kiran allergic to?', { what: 'allergic', who: 'Kiran' }), /арахис/);
+  const m = await life(); await m.say('Киран любит чай', { do: 'remember', what: 'любит чай', who: 'Киран' }); assert.match(await m.ask('What is Kiran allergic to?', { what: 'allergic', who: 'Kiran' }), /^I see no allergy among what you told me about Kiran/);
+});
+test('a "not" in other words is no warning, does not lead, and is asked about', async () => {
+  for (const no of ["Kiran doesn't have a nut allergy", 'Kiran can eat nuts again', 'Kiran has outgrown his nut allergy']) { const l = await life(); await l.told('Kiran', 'allergic to nuts'); await l.say(no, { do: 'remember', what: no, who: 'Kiran' }); const t = await l.ask('Does Kiran have a nut allergy?', { what: 'nut allergy', who: 'Kiran' }); assert.equal(t, `You told me: “Kiran: Allergic to nuts”. You also told me: “${no}”. The bell asks which is right.`); assert.equal((await labels(l)).length, 1); }
+});
+test('giving and eating are not weighed while a warning stands', async () => {
+  const l = await life(); await l.told('Kiran', 'allergic to peanuts'); for (const q of ['Should I give Kiran peanut chikki?', 'Shall I cook peanut curry for Kiran tonight?']) { const t = await l.say(q, { do: 'choice', what: 'peanut chikki', who: 'Kiran' }); assert.equal(t.line, 'You told me: “Kiran: Allergic to peanuts”.', q); }
+  assert.match(await l.ask('Can Kiran have peanuts?', { what: 'peanuts', who: 'Kiran' }), /^You told me: “Kiran: Allergic to peanuts”/); assert.doesNotMatch((await l.say('Should I lend Kiran 500?', { do: 'choice', what: 'lend Kiran 500', who: 'Kiran', amount: '500' })).line ?? '', /peanuts/);
+});
+test('a model that leaves the warning out has it put before its line', async () => {
+  const l = await life({ model: true }); await l.told('Kiran', 'allergic to peanuts'); await l.told('Kiran', 'fond of tea'); for (const [q, o] of [['What do you know about Kiran?', { what: '' }], ['What did I say about Kiran and nuts?', { do: 'ask_words', what: 'nuts' }]] as const) assert.match(await l.ask(q, { who: 'Kiran', ...o }), /^You told me: “Kiran: Allergic to peanuts”\. Nothing much\.$/, q);
+});
 test('any facts, any order, any two devices: no allergy that was told and not taken back is ever missing from the answer', async () => {
-  const NAMES = ['Kiran', 'Kiran Rao', 'Kiran Shah', 'Asha', 'Arjun', 'Amma'], TRIES = Number(process.env.TRIES ?? 24); let asked = 0, moved = 0, gone = 0;
+  const NAMES = ['Kiran', 'Kiran Rao', 'Kiran Shah', 'Asha', 'Arjun', 'Amma'], TRIES = Number(process.env.TRIES ?? 24); let asked = 0, odd = 0, moved = 0, gone = 0;
   const FROM = Number(process.env.FROM ?? 0); for (let seed = FROM + 1; seed <= FROM + TRIES; seed++) {
     const clock = { now: at('2026-12-17T10:00') }, d = dice(seed * 7919), a = await life({ clock }), b = await life({ clock }), size = [30, 60, 120, 300][d(TRIES > 24 ? 4 : 3)]; let n = 0;
     /** What stands, by its own word: whom it was told of on each device that touched it. Taken off only when somebody knowingly took it off. */
     const stands = new Map<string, Set<string>>();
     for (let i = 0; i < size; i++) {
-      const l = d(2) ? a : b, who = NAMES[d(NAMES.length)], word = `zub${n}`; l.go(d(5000) + 1); const roll = d(20), facts = known(l).filter((t) => /zub\d+/.test(t.name)), one = facts.length ? facts[d(facts.length)] : undefined, zubs = (s: string) => s.match(/zub\d+/g) ?? [];
-      if (roll < 6) { n++; const t = await l.told(who, [`allergic to ${word}`, `${who} is allergic to ${word}`, `must not have ${word}`, `not allergic to rice but to ${word}`][d(4)]); if (t.state === 'asking') await l.e.run({ do: 'choose', turn: t.id, key: t.question!.options[0].key }); const f = known(l).find((x) => x.name.includes(word)); assert.ok(f, `${seed}: ${t.line}`); stands.set(word, new Set([l.e.store.find(f.about)!.name])); }
+      const l = d(2) ? a : b, extra = d(8), who = NAMES[d(NAMES.length)], word = `zub${n}`; l.go(d(5000) + 1); const roll = d(20), facts = known(l).filter((t) => /zub\d+/.test(t.name)), one = facts.length ? facts[d(facts.length)] : undefined, zubs = (s: string) => s.match(/zub\d+/g) ?? [];
+      if (extra === 0) { n++; await l.say(`He is allergic to ${word}`, { do: 'remember', what: d(2) ? `allergic to ${word}` : `He is allergic to ${word}` }); stands.set(word, new Set(['he'])); odd++; }
+      else if (extra === 1) { n++; await l.say(`Buy milk, and ${who} is allergic to ${word}`, { do: 'task', what: 'buy milk' }); stands.set(word, new Set([who])); odd++; }
+      else if (extra === 2 && l.e.store.things('person').filter((p) => p.name.startsWith('Kiran ')).length > 1) { n++; const t = await l.say(`Kiran is allergic to ${word}`, { do: 'remember', what: `allergic to ${word}`, who: 'Kiran' }); stands.set(word, new Set(t.state === 'asking' ? ['Kiran', 'Kiran Rao', 'Kiran Shah'] : ['Kiran'])); odd++; }
+      else if (roll < 6) { n++; const t = await l.told(who, [`allergic to ${word}`, `${who} is allergic to ${word}`, `must not have ${word}`, `not allergic to rice but to ${word}`][d(4)]); if (t.state === 'asking') await l.e.run({ do: 'choose', turn: t.id, key: t.question!.options[0].key }); const f = known(l).find((x) => x.name.includes(word)); assert.ok(f, `${seed}: ${t.line}`); stands.set(word, new Set([l.e.store.find(f.about)?.name ?? 'he'])); }
       else if (roll < 14) await l.told(who, `fond of thing${i}`);
-      else if (roll < 16 && one) { n++; await l.e.run({ do: 'edit', id: one.id, set: { text: `${one.name} and ${word}` } }); const t = known(l).find((x) => x.name.includes(word)); if (t) stands.set(word, new Set([l.e.store.find(t.about)!.name])); }
+      else if (roll < 16 && one) { n++; await l.e.run({ do: 'edit', id: one.id, set: { text: `${one.name} and ${word}` } }); const t = known(l).find((x) => x.name.includes(word)); if (t) stands.set(word, new Set([l.e.store.find(t.about)?.name ?? 'he'])); }
       else if (roll < 17 && one) { const to = NAMES[3 + d(3)]; const t = await l.told(to === 'Asha' ? 'Amma' : 'Asha', `allergic to zub${n}`), f = known(l).find((x) => x.name.includes(`zub${n}`)); n++; if (f && t.state === 'done') { await l.say(`No, it was ${to}`, { do: 'correct', who: to }); moved++; stands.set(`zub${n - 1}`, new Set([to])); } }
       else if (roll < 18 && one) { await l.e.run({ do: 'forget', id: one.id }); for (const w of zubs(one.name)) { stands.delete(w); gone++; } }
       else if (roll < 19) { const [q] = await bell(l); if (q) { const o = q.options[d(q.options.length)]; await l.e.run({ do: 'paper', paper: q.paper, key: q.key, option: o.key }); if (q.text === 'Which one is right?' && o.key !== 'both') for (const x of q.options) for (const w of zubs(x.label)) if (!o.label.includes(w)) { stands.delete(w); gone++; } } }
@@ -114,8 +146,9 @@ test('any facts, any order, any two devices: no allergy that was told and not ta
     }
     meet(a, b);
     for (const l of [a, b]) { const all = await l.ask('Who is allergic to anything?', { what: 'allergic' }); for (const w of stands.keys()) assert.match(all, new RegExp(`${w}(?!\\d)`), `${seed}: ${w} is missing from all`); asked += stands.size; }
-    for (const name of NAMES) { const line = await a.ask(`What is ${name} allergic to?`, { what: 'allergic', who: name }); for (const [w, of] of stands) if ([...of].some((x) => x === name || (name === 'Kiran' && x.startsWith('Kiran')))) { assert.match(line, new RegExp(`${w}(?!\\d)`), `${seed}: ${w} is missing for ${name}`); asked++; } }
+    for (const name of NAMES) { const line = await a.ask(`What is ${name} allergic to?`, { what: 'allergic', who: name }); for (const [w, of] of stands) if ([...of].some((x) => x === name || x === 'he' || (name === 'Kiran' && x.startsWith('Kiran')))) { assert.match(line, new RegExp(`${w}(?!\\d)`), `${seed}: ${w} is missing for ${name}`); asked++; } }
+    const own = await a.ask('What am I allergic to?', { what: 'allergic' }); for (const [w, of] of stands) if (of.has('he')) assert.doesNotMatch(own, new RegExp(`${w}(?!\\d)`), `${seed}: ${w} became mine`);
     a.e.stop(); b.e.stop();
   }
-  assert.ok(asked > 300 && moved > 5 && gone > 10, `${asked} asked for, ${moved} moved, ${gone} taken back`);
+  assert.ok(asked > 300 && moved > 5 && gone > 10 && odd > 30, `${asked} asked for, ${odd} said otherwise, ${moved} moved, ${gone} taken back`);
 });

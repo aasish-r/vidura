@@ -3,11 +3,10 @@ import assert from 'node:assert/strict'; import { test } from 'node:test';
 import type { Fact } from '@vidura/core';
 import type { Weighed } from '../src/hands.ts';
 import { abroad } from '../src/abroad.ts';
-import { FIVE } from '../src/five.ts';
 import { LINES, onlyEnglish, voiceFor } from '../src/lines.ts';
-import { Mask } from '../src/mask.ts';
+import { Mask, unended } from '../src/mask.ts';
 import { askBack, empty } from '../src/nameless.ts';
-import { atTheWheel, either, forGood, weighty, withoutChores, inPerson, plan, soldLater } from '../src/costs.ts';
+import { COMES_BACK, atTheWheel, either, forGood, weighty, withoutChores, inPerson, plan, soldLater } from '../src/costs.ts';
 import { daysNamed, filled, moment } from '../src/moments.ts';
 import { recall, weigh } from '../src/speak.ts';
 import { bareNames, codeOf, foreign, readable } from '../src/tongues.ts';
@@ -233,4 +232,32 @@ test('when six seconds are over nobody looks once more, and the line that is the
   const cost = f('F1', 'yes', 'fund', '{F1} from Beach', 9000), h = new Engine({}).hands('turn-1'); let now = 0; t.mock.method(performance, 'now', () => now);
   const go = async (first: number, look: number) => { const seen: string[] = []; now = 0; const o = await weigh('a new lamp, 90?', { facts: [cost], ways: [] }, h, new Mask(h.me), async (job: string) => { seen.push(job); now += job === 'look' ? look : first; return (job === 'look' ? { ok: true, out: { ok: false, why: 'Something is missing.' } } : { ok: true, out: { tongue: 'English', kind: 'cost', line: 'The lamp takes {F1} from the beach money.', quote: '' } }) as never; }, voiceFor('', 'a new lamp, 90?')); assert.match(o.line, /^The lamp takes/); return seen.join(' '); };
   assert.equal(await go(7000, 0), 'weigh'); assert.equal(await go(3000, 4000), 'weigh look'); assert.equal(await go(1500, 2300), 'weigh look weigh');
+});
+
+// The names of the list that are everyday words too, from set eleven: "bina kagzan" (without papers) had become somebody's papers.
+const hidden = (s: string) => { const m = new Mask({ people: [], places: [] }), out = m.hide(s); return { out, unsure: m.unsure(out), legend: m.legend() }; };
+test('a name that is an everyday word of that language is a word until something says it is a person', () => {
+  for (const s of ['bina ticket ton gaddi ch na chadhi', 'aaj bina helmet nikal gaya', 'insulin lena bhool gayi', 'para julio quiero 300', 'ik ben ziek', 'जान से मारने की धमकी', 'जैसे तैसे खाई']) assert.equal(hidden(s).out.replace(/NUMBER1/, '300'), s);
+  for (const s of ['bina ne 500 diye', 'bina aunty ko phone', 'lunch with Bina', 'lena ko 500 diye', 'call max at 5', 'karan bhai ko bolo', 'बिना ने कहा', 'kiran ne bola', 'asha paid 500']) { const h = hidden(s); assert.match(h.out, /[PN]1/, s); assert.equal(h.unsure, '', s); }
+});
+test('where nobody can tell a name from a word it is hidden, and whoever reads it is told', async () => {
+  for (const s of ['seema 500 lena hai', 'max 500 spent', 'ऐलेन 500', 'hans äter klockan sju']) { const h = hidden(s); if (s.startsWith('ऐ') && !/N1/.test(h.out)) continue; assert.match(h.out, /N1/, s); assert.match(h.unsure, /N1: a person, or only an everyday word of theirs/, s); assert.match(h.legend, /everyday word/, s); }
+  const sent = (await ask('seema pe ghar le lun?')).sent; assert.doesNotMatch(sent, /seema/i); assert.match(sent, /N1: a person, or only an everyday word of theirs/);
+});
+test('who is on record is hidden also where the name is a word', () => {
+  const m = () => new Mask({ people: [{ id: 'p', name: 'Bina', is: 'sister' } as never], places: [] });
+  const word = m(), out = word.hide('bina helmet nikal gaya'); assert.match(out, /^P1 /); assert.match(word.unsure(out), /P1: a person, or only/);
+  const her = m(); assert.equal(her.unsure(her.hide('bina ne phone kiya')), '');
+});
+test('a case ending is no part of a name', () => {
+  assert.equal(unended('kimseye söyleme. yusufa söyleyeyim mi', 'tr'), 'kimseye söyleme. Yusuf söyleyeyim mi'); assert.equal(unended('call yusufa tomorrow', undefined), 'call yusufa tomorrow'); assert.equal(unended('Joanna geldi', 'tr'), 'Joanna geldi');
+});
+test('twelve o\'clock is noon and no afternoon', () => {
+  assert.equal(moment('2029-05-05T12:00', '2029-05-02').text, 'Saturday at noon'); assert.doesNotMatch(moment('2029-05-05T12:00', '2029-05-02', { lang: 'es' }).text, /tarde/); assert.match(moment('2029-05-05T15:00', '2029-05-02').text, /afternoon/);
+});
+test('what comes back every week costs every week, a sum they named is in the line, and a loan says whether it comes back', async () => {
+  for (const s of ['teach every saturday', 'cada sábado', 'har mahine 3000', 'elke week']) assert.ok(COMES_BACK.test(s), s); assert.ok(!COMES_BACK.test('this saturday'));
+  const skipped = [f('F1', 'yes', 'skipped', 'Sunday walk, this time')], weekly = await ask('teach every sunday?', skipped, { line: '' }); assert.match(weekly.sent, /so does its cost/); assert.doesNotMatch(weekly.line, /this once|this time/); assert.doesNotMatch((await ask('teach this sunday?', skipped)).sent, /so does its cost/);
+  assert.match((await ask('they pay 900 for it. teach on sunday?', skipped)).sent, /They named \S+, and no fact has it/);
+  assert.match((await ask('lend my cousin 5000?', [f('F1', 'yes', 'fund', '{F1} from School', 500000)])).sent, /whether and when it comes back is not known/);
 });

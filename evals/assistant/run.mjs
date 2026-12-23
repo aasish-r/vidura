@@ -16,7 +16,7 @@ import { score } from './score.mjs';
 
 const args = process.argv.slice(2), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d), kind = args.find((a) => /^(gold|reader|recorded|live)$/.test(a)) ?? 'gold', set = opt('set', 'all'), times = +opt('times', '1');
 const only = opt('only', '').split(',').filter(Boolean);
-const cases = sentences(/^(release|used(?:[5-9]|10))$/.test(set) ? set : '').filter((c) => set === 'all' || c.set === set || (set === 'must' && must(c))).filter((c) => !only.length || only.includes(c.id));
+const cases = sentences(/^(release|used(?:[5-9]|1[01]))$/.test(set) ? set : '').filter((c) => set === 'all' || c.set === set || (set === 'must' && must(c))).filter((c) => !only.length || only.includes(c.id));
 
 if (!/^(dev|held|fresh|used[345678]?|must|all|release)$/.test(set)) { console.error(`No such set: ${set}`); process.exit(2); }
 if (!cases.length) { console.log(`There are no cases in ${set}.`); process.exit(0); }

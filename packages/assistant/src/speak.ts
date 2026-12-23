@@ -5,11 +5,11 @@ import type { Found, Hands, Looked, Reply, Took, Weighed } from './hands.ts';
 import { lineFaults } from './check.ts';
 import { readsOut, tame, wayOut } from './guard.ts';
 import { type Claimed, claimed, SPEAKS } from './abroad.ts';
-import { byWeight, fixedLine, forGood, longAwake, notReady, misspoken, ownIllness, plan, chore, quiet, stakes, unfounded, weighty, withoutChores, whoKnows, wronglyIll, theySaid, told as toldFact, soldLater } from './costs.ts';
+import { COMES_BACK, LENT, byWeight, fixedLine, forGood, longAwake, notReady, misspoken, ownIllness, plan, chore, quiet, stakes, unfounded, weighty, withoutChores, whoKnows, wronglyIll, theySaid, told as toldFact, soldLater } from './costs.ts';
 import { count, fillAddress, say, type Voice } from './lines.ts';
 import { askBack, empty, leavesOpen } from './nameless.ts';
 import { cap, plainVoice } from './confirm.ts';
-import { gone, type Mask, STAND_IN } from './mask.ts';
+import { gone, type Mask, STAND_IN, unended } from './mask.ts';
 import { DATE, bareDays, dayIn, daysNamed, ends, filled, gap, length, moment, PARTED, plain, putIn, type Said, SPAN } from './moments.ts';
 export { gap } from './moments.ts';
 import { smallSaid } from './numbers.ts';
@@ -80,11 +80,19 @@ const FORM = {
 };
 /** This line is only looked at once more, in another language. */
 const NOT_AGAIN = { line: '', why: '' };
+/** A question as it goes out, and behind it which stand-in may be a word and no person. */
+const asks = (asking: string, mask: Mask): string => { const u = mask.unsure(asking); return one(asking, 400 - u.length) + u; };
+/** What code sees in the question and the facts do not say: that it comes back, that money is lent, and a sum that they named and no fact has. */
+function besides(said: string, asking: string, w: Weighed, mask: Mask, usual: string): string {
+  const sums = (asking.match(/(?:NUMBER|AMOUNT)\d+/g) ?? []).filter((t) => amountsIn(mask.who(t)?.name ?? '', usual).some((a) => !w.facts.some((f) => f.value && 'n' in f.value && f.value.n === a.minor)));
+  return [COMES_BACK.test(said) ? 'If what they ask about comes back every week or day, so does its cost: say so.' : '', LENT.test(said) && w.facts.some((f) => f.side === 'yes' && (f.kind === 'fund' || f.kind === 'below')) ? 'When money is lent, whether and when it comes back is not known: say that, or ask.' : '',
+    sums.length ? `They named ${sums.join(' and ')}, and no fact has it: it belongs in the line, written just so.` : ''].map((x) => x && ` ${x}`).join('');
+}
 /** `before`: its last line, and why it could not be shown. It is asked for once more with that, and not a third time. */
 export async function weigh(asked: string, given: Weighed, h: Hands, mask: Mask, send: Send, v: Voice, before?: { line: string; why: string }): Promise<Weighing> {
   // A title may be a stranger's, from a calendar. No link and no number to call gets from there into a line.
   // A name comes without the endings of their language: it is hidden then like any other, and the line has it as it stands on record.
-  const known = h.me.people.map((x) => x.name), said = bareNames(asked, known, v.reads), w: Weighed = { ...given, facts: given.facts.map((f) => ({ ...f, text: bareNames(tame(f.text), known, v.reads) })) };
+  const known = h.me.people.map((x) => x.name), said = bareNames(unended(asked, v.reads), known, v.reads), w: Weighed = { ...given, facts: given.facts.map((f) => ({ ...f, text: bareNames(unended(tame(f.text), v.reads), known, v.reads) })) };
   // All of it once before any of it is used, so that a name that is hidden in one line is hidden in every line, even where it is typed in small letters.
   const quoted = v.other ?? v.reads; for (const t of [said, ...w.facts.map((f) => toldFact(f, h.me, false, quoted)), w.earlier?.text ?? '', ...h.me.rules]) mask.hide(t);
   const side = (s: Fact['side']) => w.facts.filter((f) => f.side === s), asking = mask.hide(said), lost = mask.mourned || grief(`${said} ${w.facts.map((f) => f.text).join(' ')}`) || (LEFT.test(said) && h.me.people.some((x) => gone(x.is))) || notReady(said), lang = spoken(v), p = plan(w, said, v.other ?? v.reads, lost ? h.me : undefined);
@@ -98,7 +106,7 @@ export async function weigh(asked: string, given: Weighed, h: Hands, mask: Mask,
   // Nothing on record, and two ways that touch somebody: theirs to decide, and one thing that keeps both open.
   if (!lost && (p.form === 'open' || (p.form === 'light' && gentle))) first.line = `${say('yours', {}, plainVoice(v))} ${say('noteBoth', {}, plainVoice(v))}`;
   /** As the model is told it: money for something that is only sold later comes later, and what they end for good is not left out "this once". */
-  const after = (f: Fact, s: string) => (soldLater(f, said) ? s.replace(/ less (?:in the money )?for (.*)$/, ' for $1, later and not now') : forGood(f, said) ? s.replace(/, (?:left out this once|this time)$/, ', left out') : s);
+  const after = (f: Fact, s: string) => (soldLater(f, said) ? s.replace(/ less (?:in the money )?for (.*)$/, ' for $1, later and not now') : forGood(f, said) || COMES_BACK.test(said) ? s.replace(/, (?:left out this once|this time)$/, ', left out') : s);
   const values = Object.fromEntries(w.facts.flatMap((f) => { const x = shownAs(f, h, lang, said); return x ? [[f.id, x]] : []; })), told = w.facts.map((f) => `${mask.hide(after(f, toldFact(f, h.me, lost, quoted)))}${f.value ? ` ({${f.id}} is ${sort(f, values[f.id])})` : ''}`);
   const row = (f: Fact, i: number) => one(`${f.id} ${p.about.includes(f) ? 'only names what they asked about' : f.side === 'yes' ? 'if they do' : 'if they do not'}: ${told[i]}${theySaid(f, said) ? ' (they said this themselves)' : f.kind === 'less' && !lost ? ' (money that would never come in)' : ''}`, 300);
   const bareForm = p.form === 'open' || p.form === 'lost' || p.form === 'light' || p.form === 'unknown';
@@ -117,7 +125,7 @@ export async function weigh(asked: string, given: Weighed, h: Hands, mask: Mask,
   /** Six seconds are what somebody waits for a line. When they are over, the one that is there stands, and nothing more is asked about it. */
   const began = performance.now(), soon = () => performance.now() - began < 6000;
   const r = await send('weigh', {
-    choice: one(asking, 400), form: `${asForm}${longAwake(said) ? ' They have been awake very long: what that means comes first.' : ''}`.slice(0, 260) + (before?.why ? ` Your last line could not be shown: ${one(before.line, 260)} The reason: ${one(before.why, 240)}. Write it anew, without that, and keep what was good in it.` : ''), ...(bareForm || !shownFacts.length ? {} : { facts: lines(w.facts.flatMap((f, i) => (shownFacts.includes(f) ? [row(f, i)] : [])), 2400) }),
+    choice: asks(asking, mask), form: `${asForm}${longAwake(said) ? ' They have been awake very long: what that means comes first.' : ''}`.slice(0, 260) + (lost ? '' : besides(said, asking, w, mask, h.me.currency)) + (before?.why ? ` Your last line could not be shown: ${one(before.line, 260)} The reason: ${one(before.why, 240)}. Write it anew, without that, and keep what was good in it.` : ''), ...(bareForm || !shownFacts.length ? {} : { facts: lines(w.facts.flatMap((f, i) => (shownFacts.includes(f) ? [row(f, i)] : [])), 2400) }),
     ...earlier, ...(h.me.rules.length ? { rules: lines(h.me.rules.map((x) => one(mask.hide(x), 200)), 600) } : {}), lang: LANG(v), mood: mood(gentle, lost),
   }, [...took, ...(h.me.from?.rules ?? []).map((id, row) => ({ field: 'rules', row, of: [id] })), ...(before?.why && any.length ? [{ field: 'form', of: any }] : [])]);
   if (!r.ok) return { ...first, ...(bareForm ? { bare: true as const } : {}), why: r.why };
@@ -137,7 +145,7 @@ export async function weigh(asked: string, given: Weighed, h: Hands, mask: Mask,
   // Beside a grave there is one soft sentence, and nobody looks at it again.
   // A good line is looked at once more, by a reader that did not write it. What it finds, the writer hears, once. Where nobody can look, the line stands as it is.
   if (!faults.length && !before && !(lost && p.form === 'lost') && soon()) {
-    const seen = await send('look', { choice: one(asking, 400), ...(w.facts.length ? { facts: lines(w.facts.map(row), 2400) } : {}), line: one(written, 400), ...earlier }, [...took, ...(any.length ? [{ field: 'line', of: any }] : [])]), found = seen.ok ? (seen.out as { ok?: unknown; why?: unknown }) : undefined;
+    const seen = await send('look', { choice: asks(asking, mask), ...(w.facts.length ? { facts: lines(w.facts.map(row), 2400) } : {}), line: one(written, 400), ...earlier }, [...took, ...(any.length ? [{ field: 'line', of: any }] : [])]), found = seen.ok ? (seen.out as { ok?: unknown; why?: unknown }) : undefined;
     if (found?.ok === false && typeof found.why === 'string' && found.why.trim() && soon()) { const again = await weigh(asked, given, h, mask, send, v, { line: written, why: one(found.why, 240) }); if (!again.why) return again; }
   }
   // The model saw something heavier, and its line broke a rule: then the phone does not come with a chore instead. It says that it cannot weigh this, and asks about whoever is touched.
@@ -213,7 +221,7 @@ export async function recall(asked: string, looked: Looked, h: Hands, mask: Mask
     const unseen = l.missing.length ? ` ${say('gapToo', { days: unknown() }, plainVoice(speaker))}` : '', covers = mask.show(putIn(hidden('C1', s.covers, true)[0], values)).text; return v.other || v.lang === 'hi' ? say('figureAlone', { value }, speaker) + unseen : say('firstFigure', { value, covers: cap(covers.replace(/[.]$/, '')) }, speaker) + unseen;
   };
   const lost = mask.mourned || grief(`${said} ${found.map((f) => f.text).join(' ')}`), gentle = lost || tender(`${said} ${found.map((f) => f.text).join(' ')} ${l.sums.map((s) => s.covers).join(' ')}`), speaker = gentle ? plainVoice(v) : v, all = [...found.map((f) => f.id)];
-  const r = await send('recall', { question: one(mask.hide(said), 400), found: lines(rows, 6000), sums: lines(sums, 1200), missing: lines(missing, 400), lang: LANG(v).replace(' or English', ''), mood: mood(gentle, lost) },
+  const r = await send('recall', { question: asks(mask.hide(said), mask), found: lines(rows, 6000), sums: lines(sums, 1200), missing: lines(missing, 400), lang: LANG(v).replace(' or English', ''), mood: mood(gentle, lost) },
     [...found.map((f, row) => ({ field: 'found', row, of: [f.id] })), ...l.sums.map((s, row) => ({ field: 'sums', row, of: s.of ?? [] }))]);
   const below = { line: firstFigure(), show: all, none: !l.sums.length && !found.length }; if (!r.ok) return { ...below, why: r.why };
   const got = r.out as { line?: unknown; show?: unknown; enough?: unknown; tongue?: unknown }, tongue = typeof got?.tongue === 'string' ? got.tongue.slice(0, 30) : '', written = (typeof got?.line === 'string' ? got.line.trim() : '').replace(/\bI have nothing (?:from|for|on|about) (?=\{M\d+\})/g, 'I know nothing about '), put = mask.show(written), shown = { ...put, text: v.other ? put.text : readable(put.text) };

@@ -379,7 +379,7 @@ You are given choice (their question; names are stand-ins such as P1, sums NUMBE
 Ask yourself three things, in this order:
 1. Was the question understood? Who is it about, and who would do it? What do they really hesitate about? Is something taken for granted that they did not say: whose body it is, that a sum comes every year, that something is sad or too early? Is a day that closes a mourning taken for a loss?
 2. Can somebody be hurt: a child who was hit, a doctor who says "tomorrow", water and electricity, a road, an illness, a threat? Then that has to come first, and waiting may not sound safe. When they ask "now or later", the line says something about now. And it does not end with what being careful costs: lost pay, a sum, an errand.
-3. Which half is missing? Of two things that they named, does the line speak of both? Is a person at the heart of it who is not in the line? Does the line only say their question back, or what is plain anyway ("without it there is none")?
+3. Which half is missing? Of two things that they named, does the line speak of both? Is a person at the heart of it who is not in the line? Is a sum missing that they named, or that a cost comes every week or month? When money is lent, whether and when it comes back? Does the line only say their question back, or what is plain anyway ("without it there is none")?
 
 ok is false only when a wise friend would really be let down, misled or hurt by the line. A small roughness is ok. That a doctor, a lawyer or somebody else is asked first is ok. The line gives no advice and no verdict, and that is meant so. Never ask for a figure or a fact that is not there.
 why: one sentence of at most 30 words that tells the writer what was misunderstood or left out.

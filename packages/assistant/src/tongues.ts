@@ -89,9 +89,11 @@ const PARTS: Record<string, { today: string[]; tomorrow: string[]; on: (day: str
   de: { today: ['heute Morgen', 'heute Nachmittag', 'heute Abend', 'heute Nacht'], tomorrow: ['morgen früh', 'morgen Nachmittag', 'morgen Abend', 'morgen Nacht'], on: (d, i) => `${d}${['morgen', 'nachmittag', 'abend', 'nacht'][i]}` },
   it: { today: ['stamattina', 'oggi pomeriggio', 'stasera', 'stanotte'], tomorrow: ['domani mattina', 'domani pomeriggio', 'domani sera', 'domani notte'], on: (d, i) => `${d} ${['mattina', 'pomeriggio', 'sera', 'notte'][i]}` },
 };
+const NOON: Record<string, (day: string) => string> = { es: (d) => `${d} al mediodía`, pt: (d) => `${d} ao meio-dia`, fr: (d) => `${d} à midi`, de: (d) => (/tag$|woch$/.test(d) ? `${d}mittag` : `${d} Mittag`), it: (d) => `${d} a mezzogiorno` };
 /** A day with an hour, in a language that is spoken here. A day more than a week away needs no hour. */
 function partAs(code: string, when: Wall, today: Day, country?: string): string | undefined {
   const p = PARTS[code]; if (!p) return undefined; const day = nightOf(when), away = dayNo(day) - dayNo(today), h = +when.slice(11, 13), i = h < 4 ? 3 : h < 12 ? 0 : h < 17 ? 1 : h < 21 ? 2 : 3;
+  if (/T12:[0-2]/.test(when) && away >= 0 && away < 7) return NOON[code](away < 2 ? new Intl.RelativeTimeFormat(place(code, country), { numeric: 'auto' }).format(away, 'day') : write(code, country, { weekday: 'long' }).format(at(day)));
   return !away ? p.today[i] : away === 1 ? p.tomorrow[i] : away > 1 && away < 7 ? p.on(write(code, country, { weekday: 'long' }).format(at(day)), i) : dayAs(code, when.slice(0, 10), today, country);
 }
 /** "ayer", "sábado", "3 de diciembre", and in plain digits "3/12". The day is always there. */
@@ -128,6 +130,8 @@ const heard = (w: string) => fold(w).replace(/a+$/, '');
 /** The same for names written in their own letters: "বাবাইয়ের" is Babai's, "വള്ളിയുടെ" Valli's. The ending stays behind a hyphen, because it says whose. */
 const OWN_ENDINGS = /(?:யோடு?|யோட|வோடு?|வோட|ோடு?|ோட|க்கு|வுக்கு|யுக்கு|ுக்கு|யின்|வின்|ின்|யை|வை|கிட்ட|యొక్క|కి|కు|ని|తో|గారి|ಗೆ|ನಿಗೆ|ಳಿಗೆ|ಯ|ನ|ಳ|ಜೊತೆ|യുടെ|ന്റെ|ിന്റെ|ക്ക്|യ്ക്ക്|ിന്|യെ|യോട്|വിനു|വിന്|ിനു|നു|വിനെ|നെ|വിന്റെ|য়ের|ের|র|কে|য়|ને|નો|ની|નું|નાં|ના|ਨੂੰ|ਦਾ|ਦੀ|ਦੇ|ଙ୍କ|ଙ୍କୁ|କୁ|ର|ला|चा|ची|चे|च्या|ने|शी)$/u;
 const plainly = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** The endings of a language, for a name that nobody has on record: "yusufa" is Yusuf in Turkish. */
+export const endingsOf = (code: string | undefined): RegExp | undefined => (code && ENDINGS[code] ? new RegExp(`^(\\p{L}{3,}?)(?:${ENDINGS[code]}${code === 'tr' ? '|y?[aeıiuü]|[dt][ae]n?|n[ıiuü]n|l[ae]' : ''})$`, 'iu') : undefined);
 export function bareNames(text: string, names: string[], code: string | undefined): string {
   if (/[\u0900-\u0d7f]/.test(text)) { const sounds = new Set(names.filter((n) => n.length > 2 && !/\s/.test(n)).map((n) => heard(n))); text = text.replace(/[\u0900-\u0d7f][\u0900-\u0d7f\u200c\u200d]*/g, (w) => { if (sounds.has(heard(w))) return w; for (let s = w, i = 0; i < 2; i++) { const end = s.match(OWN_ENDINGS); if (!end || end.index! < 2) break; s = s.slice(0, end.index); if (sounds.has(heard(s))) return `${s}-${w.slice(s.length)}`; } return w; }); }
   const ends = code && ENDINGS[code]; if (!ends) return text; const known = new Set(names.map((n) => n.toLowerCase()));

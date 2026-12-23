@@ -577,6 +577,13 @@ const BREAKS = [
   // The voice: what may leave, and what may be said
   ['a PIN is offered a place under Sealed', 'packages/engine/src/turns.ts', "['pan', 'card', 'lock'].includes(hit.kind)", "['pan', 'card', 'lock', 'code'].includes(hit.kind === 'code' ? 'code' : hit.kind)", 'turns', 'the code of a locker is locked'],
   ['paying the balance is taken for what is left', 'packages/assistant/src/told.ts', 'if (JUST_LEFT.test(low))', 'if (/balance|remaining|left/.test(low))', '../assistant/told', 'paying what was left'],
+  ['an everyday word is taken for a person', 'packages/assistant/src/mask.ts', "kind = sure ? 'P' : is === 'maybe' ? 'N' : '';", "kind = 'P';", '../assistant/kinds', 'a name that is an everyday word'],
+  ['nobody says that a name may be a word', 'packages/assistant/src/mask.ts', 'if (t && doubt) this.doubts.add(t);', 'if (t && doubt) this.doubts.delete(t);', '../assistant/kinds', 'where nobody can tell a name from a word'],
+  ['a name in doubt goes out as it is', 'packages/assistant/src/mask.ts', "is === 'maybe' ? 'N' : ''", "''", '../assistant/kinds', 'where nobody can tell a name from a word'],
+  ['what a person does says nothing about a name', 'packages/assistant/src/mask.ts', "|| (PERSON_DOES.test(next) && joins))) kind = 'P';", ")) kind = 'P';", '../assistant/kinds', 'a name that is an everyday word'],
+  ['a case ending stays on a name', 'packages/assistant/src/mask.ts', "own && GIVEN.has(bare(own)) && !GIVEN", "!own && GIVEN.has(bare(w)) && !GIVEN", '../assistant/kinds', 'a case ending is no part'],
+  ['midday is afternoon again', 'packages/assistant/src/moments.ts', '/T12:[0-2]/.test(at)', '/T25:/.test(at)', '../assistant/kinds', 'is noon and no afternoon'],
+  ['a weekly cost is told as one', 'packages/assistant/src/speak.ts', "COMES_BACK.test(said) ? 'If", "!said ? 'If", '../assistant/kinds', 'what comes back every week'],
   ['a number nobody can name goes to a model', 'packages/assistant/src/mask.ts', 'out = this.unknown(out, hold, strictly(text));', '', '../assistant/numbers', 'a number that could be anything'],
   ['a year with nothing beside it is believed', 'packages/assistant/src/numbers.ts', 'if (YEAR.test(s)) return near(i - 1, YEARLY)', 'if (YEAR.test(s)) return true || near(i - 1, YEARLY)', '../assistant/numbers', 'a number that could be anything'],
   ['a number in the words of another language goes out', 'packages/assistant/src/numbers.ts', 'for (const r of rows(text).sort(', 'for (const r of rows(text).slice(99).sort(', '../assistant/digits', 'goes out in no language of the table'],

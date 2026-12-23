@@ -34,8 +34,8 @@ export const jobs = {
   // Other words to search for, after a search that found nothing
   widen_search: job({ ...HAIKU, version: 1, kind: 'read', maxTokens: 120, timeoutMs: 3000, units: 2, fields: { question: { max: 400 } } }),
   // The line above two futures
-  weigh: job({ ...WEIGHS, version: 10, kind: 'words', maxTokens: 3200, timeoutMs: 12000, units: 1400,
-    fields: { choice: { max: 400 }, form: { max: 720 }, facts: { max: 2400, many: true }, earlier: { max: 300 }, rules: { max: 600, many: true }, ...SPOKEN } }),
+  weigh: job({ ...WEIGHS, version: 10, kind: 'words', maxTokens: 3200, timeoutMs: 12000, units: 1420,
+    fields: { choice: { max: 400 }, form: { max: 1000 }, facts: { max: 2400, many: true }, earlier: { max: 300 }, rules: { max: 600, many: true }, ...SPOKEN } }),
   // That line once more before it is shown: was the question understood, who can be hurt, which half is missing
   look: job({ ...WEIGHS, version: 1, kind: 'read', maxTokens: 1600, timeoutMs: 5000, units: 580, fields: { choice: { max: 400 }, facts: { max: 2400, many: true }, line: { max: 400 }, earlier: { max: 300 } } }),
   // The answer to a question about the past

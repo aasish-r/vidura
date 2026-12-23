@@ -28,11 +28,14 @@ const CALLED: Record<string, [RegExp, string]> = {
  *  `exact`: they asked when, so a day months ago keeps its number. `country`: where a month comes before its day. `part`: they asked about that evening, so a day gone by keeps it. */
 /** Asked when, a day of another year names that year, unless it was only lately. */
 const otherYear = (day: Day, today: Day, o: How): boolean => Boolean(o.when) && day.slice(0, 4) !== today.slice(0, 4) && Math.abs(dayNo(day) - dayNo(today)) > 120;
+/** Twelve o'clock is no afternoon. Whoever has to be there by then is there too late. */
+export const midday = (at: Day | Wall): boolean => /T12:[0-2]/.test(at);
 export function moment(at: Day | Wall, today: Day, o: How = {}): Said {
   const code = other(o.lang); if (code) return { text: dayAs(code, at, today, o.country, otherYear(at.slice(0, 10), today, o)), as: 'day' };
-  const day = at.slice(0, 10), hi = o.lang === 'hi', p = at.length > 10 ? part(at.slice(11), hi) : '', away = dayNo(nightOf(at)) - dayNo(today), n = +day.slice(8), month = MONTHS[+day.slice(5, 7) - 1], week = DAYS[dow(Math.abs(away) < 7 ? nightOf(at) : day)], far = Math.abs(away) > 300 || otherYear(day, today, o) ? ` ${day.slice(0, 4)}` : '';
+  const day = at.slice(0, 10), hi = o.lang === 'hi', noon = !hi && midday(at), p = at.length > 10 && !noon ? part(at.slice(11), hi) : '', away = dayNo(nightOf(at)) - dayNo(today), n = +day.slice(8), month = MONTHS[+day.slice(5, 7) - 1], week = DAYS[dow(Math.abs(away) < 7 ? nightOf(at) : day)], far = Math.abs(away) > 300 || otherYear(day, today, o) ? ` ${day.slice(0, 4)}` : '';
   const called = o.said && CALLED[day.slice(5)]; if (called && called[0].test(o.said!) && Math.abs(away) < 300) return { text: p && o.part ? `${called[1]} ${p}` : called[1], as: 'day' };
   const near = (en: string, h: string): Said => ({ text: hi ? [h, p].filter(Boolean).join(' ') : en, as: 'name' });
+  if (noon && away >= 0 && away < 7) return { text: `${['today', 'tomorrow'][away] ?? week} at noon`, as: away < 2 ? 'name' : 'day' };
   if (!away) return near(p === 'night' ? 'tonight' : p ? `this ${p}` : 'today', 'aaj');
   if (away === 1) return near(p ? `tomorrow ${p}` : 'tomorrow', 'kal');
   if (away === -1) return near(p === 'night' ? 'last night' : p ? `yesterday ${p}` : 'yesterday', 'kal');

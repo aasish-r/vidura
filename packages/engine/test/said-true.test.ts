@@ -27,7 +27,7 @@ test('a thing to do can wait for a week, and beside something that cannot be don
 });
 test('"No, it was Arjun": the other one owes nothing any more, and an undo turns it back', async () => {
   const { e, as, say } = await life(), have = async () => (await e.once('haveOwe', {})).have.map((x) => `${x.name} ${x.right}`); await as('Asha owes me 500', { do: 'lend', who: 'Asha', amount: '500' }); await as('No, it was Arjun', { do: 'correct', who: 'Arjun' });
-  assert.deepEqual(await have(), ['Arjun owes you ₹500']); assert.ok(e.store.between('2026-12-28', '2026-12-28').some((h) => h.text === 'Lent to Arjun')); await say('undo'); assert.deepEqual(await have(), ['Asha owes you ₹500']);
+  assert.deepEqual(await have(), ['Arjun owes you ₹500']); assert.ok(e.store.between('2026-12-28', '2026-12-28').some((h) => h.text === 'Arjun owes you'), 'nobody said that it was lent (decision 148), and the name goes with the debt'); await say('undo'); assert.deepEqual(await have(), ['Asha owes you ₹500']);
 });
 test('a reminder for a day that is over is asked about, because it could never ring', async () => {
   const { e, as, say, day } = await life(), t = await as('Remind me to call the bank on 20 December at 10', { do: 'task', what: 'call the bank', day: '2026-12-20', time: '10:00' }); assert.deepEqual([t.state, t.question?.text], ['asking', 'Sun 20 is past. Which day, for calling the bank?']); assert.deepEqual(t.question?.options.map((o) => o.label), ['20 Dec 2027 at 10:00'], 'no button for a day that is over'); assert.equal([...e.store.things('task')].length, 0);

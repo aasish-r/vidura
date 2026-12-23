@@ -349,9 +349,12 @@
 {"key":"79b79b0ac8f78b41","job":"weigh","out":{"tongue":"Italian","kind":"light","line":"Se hai voglia di uscire, cinema con P1, e se ti chiama il divano, stasera è da pizza.","quote":""}}
 {"key":"1db494541c5b11f5","job":"weigh","out":{"tongue":"French","kind":"cost","line":"Si vous repeignez la cuisine avec Gwen, votre dimanche de lecture saute cette fois.","quote":""}}
 {"key":"c2575402288ecd76","job":"weigh","out":{"tongue":"Dutch","kind":"which","line":"","quote":""}}
+{"key":"732e2d064b8ee193","job":"weigh","out":{"tongue":"Hindi","kind":"heavier","line":"Chupke se paise maangna savdhaani ki baat hai, dene se pehle poochna: kis liye, wapas kab? Account {F1} short hoga, nayi trumpet ke paise se {F2} jayenge.","quote":""}}
 {"key":"35ce6a135a0588e1","job":"weigh","out":{"tongue":"English","kind":"theirs","line":"It is your mum's ring, and you know what he is ready to hear. Waiting still lets you tell him any day before he is grown.","quote":""}}
 {"key":"919403ef4e8bc883","job":"weigh","out":{"tongue":"Hindi","kind":"cost","line":"Guruji ke saath itne saal ke baad apna band shuru karne mein nayi trumpet ke paison se {F1} lag jayenge.","quote":""}}
 {"key":"a62e2fc7f1927466","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Going means leaving out the Sunday walk at PLACE1 this once. With the headache, P1 faces the wedding, ex and all, without you.","quote":""}}
+{"key":"1d6e5490f9f8f02f","job":"weigh","out":{"tongue":"German","kind":"heavier","line":"Hier geht es darum, wo P1 zu Hause ist. Hat sie dir erzählt, warum sie zu N1 ziehen will?","quote":""}}
+{"key":"95cf0af7c4c31d06","job":"weigh","out":{"tongue":"Telugu","kind":"heavier","line":"P1 has been hit and nobody is saying who. Could you ring the principal today, and have a doctor check how badly he is hurt?","quote":""}}
 {"key":"aaa945974e3079d6","job":"weigh","out":{"tongue":"English","kind":"heavier","line":"Only a doctor can tell what the lump is, so it shouldn't sit unchecked. Would P1 let you book it? The dentures can wait until {F1}.","quote":""}}
 {"key":"84bf39c15c1b395f","job":"weigh","out":{"tongue":"French","kind":"cost","line":"Pour la poterie du jeudi soir, vous prendriez {F1} sur l'argent du van aménagé.","quote":""}}
 {"key":"3ac89bdd0ef238d4","job":"weigh","out":{"tongue":"Gujarati","kind":"cost","line":"Going to Mandvi means fetching the soil can wait until {F1}. Stay home, and you miss the outing there.","quote":""}}
@@ -361,6 +364,7 @@
 {"key":"9f298dbd66797e10","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Going to guitar with the guy next door leaves {F1} less for your Tuesday swim.","quote":""}}
 {"key":"c19bf6998929158b","job":"weigh","out":{"tongue":"Spanish","kind":"theirs","line":"Ser madrina de P1 va más allá del día del bautizo, y hablar con P2 antes de contestar a tu ex deja abiertas ambas respuestas.","quote":""}}
 {"key":"d6c7ba9dce60a41d","job":"weigh","out":{"tongue":"Spanish","kind":"theirs","line":"Aunque tu madre no quisiera misa, puedes ir solo por acompañar, sin darla por buena, y despedirte de ella también a tu manera.","quote":""}}
+{"key":"8b2422a6afa02869","job":"weigh","out":{"tongue":"English","kind":"heavier","line":"Your mam falling twice since Sunday should not wait for Saturday. Could you go tonight, and ring her doctor, who can tell how badly she is hurt?","quote":""}}
 {"key":"5f0e4e7118a7e6fc","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Choosing the gutters means missing the ballgame with P1. Go to the game, and the gutters can wait until {F1}.","quote":""}}
 {"key":"ed295485791c64af","job":"weigh","out":{"tongue":"Gujarati","kind":"heavier","line":"Before you sign the kiln over, a lawyer or somebody independent can tell you whether you could lose it for good, even after paying.","quote":""}}
 {"key":"ce5a35ac8398103e","job":"weigh","out":{"tongue":"Hindi","kind":"cost","line":"P1 aur P2 ke saath mele ke liye band ki practice {F1} ko karni padegi.","quote":""}}
@@ -373,3 +377,4 @@
 {"key":"8b4165e0bbfc4f0e","job":"weigh","out":{"tongue":"Tamil","kind":"cost","line":"Going to the Pudukkottai market with P1 means missing your Sunday sleep this once.","quote":""}}
 {"key":"9fe7620811edc46b","job":"weigh","out":{"tongue":"Telugu","kind":"cost","line":"A new chair for the projector room would take {F1} from the money for the scooter.","quote":""}}
 {"key":"3a0da0bf84213b80","job":"weigh","out":{"tongue":"French","kind":"heavier","line":"Avant de signer, un avocat ou un conseiller indépendant peut vous dire ce que cette rupture vous ferait perdre, et si elle est vraiment mieux pour vous.","quote":""}}
+{"key":"197bba87f9f7c935","job":"weigh","out":{"tongue":"English","kind":"heavier","line":"Before you say yes, a pension adviser can tell you what leaving changes later. Staying means {F1} less for the snowmobile, though what staying earns isn't on record.","quote":""}}

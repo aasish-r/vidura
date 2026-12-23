@@ -201,3 +201,7 @@ test('the other half of the question is not left out, and their word for their m
   assert.match((await ask('do the cake stall or just buy a raffle ticket', [moved, stall], { line: 'If you do it, 5.' })).line, /For the other one nothing is on record/);
   assert.match((await ask('mom left theo her ring', [f('F1', 'yes', 'fund', '{F1} from Boat', 5000)], { line: "Your mum's ring takes {F1} from the boat." })).line, /^Your mom's ring/);
 });
+test('a sum that comes back every quarter is said so', async () => {
+  const cost = f('F1', 'yes', 'fund', '{F1} from Van', 9500);
+  assert.match((await ask("poterie le jeudi soir, 95 le trimestre, je m'inscris ?", [cost])).line, /95 par trimestre/); assert.match((await ask('pottery, 95 a quarter?', [cost])).line, /95 a quarter/); assert.doesNotMatch((await ask('95 for the taxi at a quarter past six?', [cost])).line, /a quarter/);
+});

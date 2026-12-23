@@ -129,6 +129,8 @@ const BREAKS = [
   ['a sentence that breaks off after "and" brings the reading down', 'packages/assistant/src/dose-alone.ts', "boolean => i < w.length && !isAmount", 'boolean => !isAmount', '../assistant/dose-alone', 'breaks off'],
   ['a language whose sentences did not come is answered with nothing', 'packages/assistant/src/abroad.ts', '(five && abroad(five, key, code))', "(five ? abroad(five, key, code) : ' ')", '../assistant/five', 'without the file each one is said in English'],
   ['danger waits for the sentences of a language', 'packages/assistant/src/turn.ts', "if (v.other && !doubtful(text) && guard(text, me.people) !== 'now') await readyFor(text);", 'await readyFor(text);', '../assistant/five', 'danger does not wait'],
+  ['whoever spoke Spanish yesterday waits for its sentences today', 'packages/engine/src/host.ts', "h.act === 'said' && h.text ? [h.text] : []", "h.act === 'said' && !h.text ? [''] : []", 'halves', 'whoever spoke one of the five'],
+  ['the sentences of a language came and nothing is drawn again', 'packages/engine/src/host.ts', 'if (came && !over) refresh();', 'if (came && over) refresh();', 'halves', 'whoever spoke one of the five'],
   ['nobody fetches the sentences of a language', 'packages/assistant/src/turn.ts', 'await inTheirs(text, v, h.me);\n\n  const caught', '\n  const caught', '../assistant/five', 'fetches them'],
   ["what belongs to somebody loses its ending in capitals", 'packages/assistant/src/mask.ts', "poss = s.match(/['’]s$/i)", "poss = s.match(/['’]s$/)", '../assistant/jobs', 'keeps its ending'],
   ["a dollar in somebody's words is taken for an order", 'packages/assistant/src/mask.ts', 'text.replaceAll(w, () => typed)', 'text.replaceAll(w, typed)', '../assistant/jobs', 'a dollar in somebody'],

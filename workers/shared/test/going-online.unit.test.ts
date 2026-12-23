@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { carries, steps } from '../../online.ts';
-import { FILE, letIn, live, type Lives, older, onPaper, PHOTO, putBack, takeDown, tomorrow } from './lives.ts';
+import { FILE, forTomorrow, letIn, live, type Lives, older, onPaper, PHOTO, putBack, takeDown, tomorrow } from './lives.ts';
 import { app, type App, folder, HERE, service, type Service, tidy, tree } from './service.ts';
 
 /** Everybody opens the app again. `round`: what is new this time, so that nothing old is taken for it. Gives back the devices as they are afterwards. */
@@ -39,7 +39,7 @@ before(async () => { mine = await app(HERE); }); after(tidy);
 // `older` holds what an older version left: made by its own Worker and its own app with tools/older.ts, and written down, so that no test needs the network or the
 // history of this repository. A file stays for as long as anybody's vault could have come from that version. One is added with every step for the tables.
 for (const file of readdirSync(path.join(import.meta.dirname, 'older')).filter((f) => f.endsWith('.json'))) test(`three people who used ${file.slice(0, 7)}, and then this version over their tables: nothing is lost and nobody is shut out`, { timeout: 120_000 }, async () => {
-  const was = older(file), disk = folder('disk'); assert.ok(carries(steps(was.steps), now), 'its tables go on in this version'); putBack(disk, was.tables);
+  const was = older(file), disk = folder('disk'); assert.ok(carries(steps(was.steps), now), 'its tables go on in this version'); putBack(disk, forTomorrow(was.tables));
   const then = await on(disk, HERE, (s) => goOn(mine, s, was.lives, 'one'));
   // Meera's photo lies in her vault, from before there was a bucket, and a new one goes into the bucket. She forgets everything, and neither is left on the disk.
   const lie = () => { const all = Object.values(takeDown(disk)).map((x) => x.rows); return { vault: all.flatMap((r) => r.file ?? []).filter((r) => r.some((v) => v instanceof Uint8Array && v.length > PHOTO.length)).length, bucket: all.flatMap((r) => r._mf_objects ?? []).length }; };

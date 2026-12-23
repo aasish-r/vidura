@@ -47,6 +47,14 @@ export function takeDown(disk: string): Tables {
   }
   return out;
 }
+/** A reminder was left "for tomorrow", and tomorrow has come since: on 23 December 2026 at 15:10 UTC it was due the moment the server started, the made-up push address refused it, and the browser had none any more. So it is put
+ *  back for tomorrow again, with the alarm that wakes the server for it. Every other time stays as it was written: the ring's are signed. That a refused address is taken away is held by workers/vault/test/rules.workerd.test.ts. */
+export function forTomorrow(tables: Tables): Tables {
+  const at = tomorrow(), alarm = new Map<bigint, bigint>(), out = structuredClone(tables);
+  for (const { rows } of Object.values(out)) for (const r of rows.remind ?? []) { alarm.set(BigInt(r[1] as number) * 1_000_000_000n, BigInt(at) * 1_000_000_000n); r[1] = at; }
+  for (const { rows } of Object.values(out)) for (const all of Object.values(rows)) for (const r of all) r.forEach((v, i) => { if (typeof v === 'bigint' && alarm.has(v)) r[i] = alarm.get(v); });
+  return out;
+}
 export function putBack(disk: string, tables: Tables): void {
   for (const [f, { made, rows }] of Object.entries(tables)) {
     const at = path.join(disk, f); assert.ok(!existsSync(at)); mkdirSync(path.dirname(at), { recursive: true }); const db = new DatabaseSync(at); for (const m of made) db.exec(m);

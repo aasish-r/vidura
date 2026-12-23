@@ -12,6 +12,7 @@
     "test:workers": "vitest run --root workers",
     "lines": "node packages/engine/tools/breaks.mjs --lines && node apps/web/e2e/breaks.mjs --lines && node workers/breaks.mjs --lines && node workers/count-breaks.mjs --lines && node tools/safe/breaks.mjs --lines && node packages/sync/tools/mutate.ts --lines && node apps/android/breaks.mjs --lines && node tools/safe/held.ts",
     "check": "npm run types && npm run lint && npm run lines && npm test && npm run test:workers && npm run opening -w @vidura/web",
+    "quick": "npm run types && npm run lint -- --diagnostic-level=error && npm run lines && npm run opening -w @vidura/web",
     "tested": "node tools/tested.mjs"
   },
   "devDependencies": {

@@ -110,6 +110,13 @@ export function leftAlone(said: string, name: string, move: boolean, alone: bool
 }
 /** "But not on Tuesday", "but keep 6 January", "I will still go on the 6th": these words stand right in front of a day that stays, the nearest first. */
 const STAYS = /^(?:(?:not|nor|nicht)(?: |$)|(?:no|nao|pas|non) (?:pero|mas|mais|ma|sino)(?: |$)|(?:keep|keeping)(?: |$)|(?:\p{L}+ )?still(?: |$))/u;
+/** "But on Tuesday I have a meeting" says something else of that day, and leaves nothing out. "But 6 January is fine" does, and so does a "but" with the day alone. */
+const stays = (p: Place): boolean => { const front = p.back.filter((w) => !BETWEEN.test(w)); if (STAYS.test(front.join(' '))) return true; return leads(p, 'but') && (front[0] !== 'but' || /^(?:$|, |,$|and |or |please|(?:is|will be) (?:fine|ok|okay|good|on|all)|stays|remains|stands|works)/.test(p.ahead.join(' '))); };
+/** "Yoga or gym", "no yoga and no gym": two things that are said in one breath, with nothing between them but small words. */
+const together = (said: string, a: string, b: string): boolean => {
+  const ws = said.split(/[.!?;।]/).map((x) => words(x)), at = (s: string[], name: string) => { const own = words(name).filter((w) => w.length > 2); return s.flatMap((w, i) => (own.some((x) => alike(x, w)) ? [i] : [])); };
+  return ws.some((s) => at(s, a).some((i) => at(s, b).some((k) => i !== k && s.slice(Math.min(i, k) + 1, Math.max(i, k)).every((w) => /^(?:and|or|nor|no|not|my|the|class|classes|aur|ya|na|und|oder|kein\w*|y|o|ni|sin|e|ou|nem|sem|et|pas|de|ne|non|niente)$/.test(w)))));
+};
 /** Is this thing named in front of the day, with no comma and no point between them? */
 const besides = (p: Place, said: string, as: string): boolean => { const text = said.normalize('NFC'), ts = [...text.matchAll(/[\p{L}\p{M}]+|\d+/gu)], front = text.slice(0, ts[p.i].index).split(/[,;.!?।]/).at(-1)!, named = words(as).filter((w) => w.length > 2); return words(front).some((w) => named.some((n) => alike(n, w))); };
 /** What this thing is called in the sentence, and everything that is to be done in it. */
@@ -117,10 +124,10 @@ export interface Beside { as: string; all: string[] }
 const EVERYONE = /^(?:everyone|everybody|anyone|anybody|nobody|people|all|us|family|sab|sabko|sabhi|todos|todas|tous|toutes|alle|allen|jeder|tutti|tutte)$/;
 /** The days that are left out of this one thing. An exception holds for its own thing alone, and only one that is about time is one: "everyone except Kiran" is none. 'unread': there is one, and nobody can tell what it leaves out, or of what. */
 export function leftOutOf(said: string, places: Place[], { as, all }: Beside): (Place & { shared?: true; no?: true })[] | 'unread' {
-  const out: (Place & { no?: true })[] = places.filter((p) => leads(p, 'but') || STAYS.test(p.back.filter((w) => !BETWEEN.test(w)).join(' '))), own = out.map((p) => (all.length > 1 ? whose(p, places, said, all) : [as]));
+  const out: (Place & { no?: true })[] = places.filter((p, i) => stays(p) || (i > 0 && stays(places[i - 1]) && listed(p, places[i - 1]))), own = out.map((p) => (all.length > 1 ? whose(p, places, said, all) : [as]));
   if (own.some((x) => !x.length)) return 'unread'; for (const [k, p] of out.entries()) if (!leads(p, 'but') && /^(?:not|nor|nicht|no|nao|pas|non)$/.test(p.back.find((w) => !BETWEEN.test(w)) ?? '')) out[k] = { ...p, no: true };
   // "No yoga and no gym in January except on 6 January": it may be said of both, so neither takes it.
-  if (out.length) return out.flatMap((p, k) => (own[k].includes(as) ? [p] : besides(p, said, as) ? [{ ...p, shared: true as const }] : []));
+  if (out.length) return out.flatMap((p, k) => (own[k].includes(as) ? [p] : besides(p, said, as) || own[k].some((x) => together(said, as, x)) ? [{ ...p, shared: true as const }] : []));
   // "Except in the holidays": no day that is known, but said of this thing.
   const named = words(as).filter((w) => w.length > 2), vague = said.split(/[,;.!?।]/).some((part) => { const ws = words(part), s = ws.join(' '), m = EXCEPT.exec(s); if (!m || !(ws.some((w) => named.some((n) => alike(n, w))) || (all.length < 2 && !/[,;.!?।]\s*\S/.test(said)))) return false; const at = s.slice(0, m.index).split(' ').filter(Boolean); return !at.some((w) => EVERYONE.test(w)); });
   return vague ? 'unread' : [];

@@ -81,8 +81,11 @@ const minute = () => `${Math.floor(spent / 60)}m${String(Math.floor(spent % 60))
 const write = (does, more = {}) => { const row = { minute: minute(), clock: shows(now(), who.zone), does, ...more }; diary.push(row); writeFileSync(path.join(out, 'diary.jsonl'), diary.map((d) => JSON.stringify(d)).join('\n')); };
 /** The roles and names in reading order. Addresses are no part of what anybody hears. */
 const reader = async () => (await page.locator('body').ariaSnapshot().catch(() => '')).split('\n').filter((l) => !/^\s*- \/url:/.test(l)).join('\n');
+/** The key on paper that the page showed them, for forgetting everything afterwards. It is kept in this process and written nowhere. */
+let paper = '';
 async function see(does, more) {
   for (let i = 0; i < 20 && await page.locator('[aria-busy=true]').count().catch(() => 0); i++) await wait(150);
+  const key = page.locator('[data-paper]'); if (await key.count().catch(() => 0)) paper = await key.textContent().catch(() => null) ?? paper;
   const text = await reader(), lines = text.split('\n').map((l) => l.trim()), fresh = lines.filter((l) => !heard.has(l)); heard = new Set(lines);
   // Only what is new is read. The rest was read before.
   spent += fresh.join(' ').replace(/^- \w+|[":\-[\]]/g, ' ').split(/\s+/).filter(Boolean).length / who.reads;
@@ -158,7 +161,11 @@ async function forget() {
     await page.goto('about:blank'); await page.goto(`${site}/`); const bar = page.getByRole('textbox', { name: /./ }).first(), yes = page.locator('.turn, .page-in').getByRole('button', { name: /^Forget everything/ }).first(), gone = page.getByText(/^Gone from this device now\./).first();
     // Whoever never said a word is still asked how to be addressed. A sentence in place of the answer is a sentence.
     for (let i = 0; i < 2 && !await yes.isVisible(); i++) { await bar.waitFor({ timeout: 20_000 }); await bar.fill('Forget everything'); await page.keyboard.press('Enter'); await yes.waitFor({ timeout: 15_000 }).catch(() => {}); }
-    await yes.click({ timeout: 5000 }); await gone.waitFor({ timeout: 60_000 }); const line = await gone.innerText(); await page.screenshot({ path: path.join(out, 'gone-simulated.png') }); return line;
+    await yes.click({ timeout: 5000 });
+    // It is asked once more, in a box of its own, and then for the lock where the person made one. Their finger says yes, or the key on paper that they were shown.
+    await page.getByRole('button', { name: 'Yes, forget it all' }).click({ timeout: 15_000 }); const typed = page.getByLabel(/our key on paper$/);
+    for (let i = 0; i < 60 && !await gone.isVisible(); i++) { if (finger) { const f = finger; finger = undefined; f(true); } else if (paper && await typed.isVisible() && !await typed.inputValue()) { await typed.fill(paper); await page.keyboard.press('Enter'); } await wait(1000); }
+    await gone.waitFor({ timeout: 1000 }); const line = await gone.innerText(); await page.screenshot({ path: path.join(out, 'gone-simulated.png') }); return line;
   } catch (e) { await page.screenshot({ path: path.join(out, 'not-gone-simulated.png') }).catch(() => {}); return e; }
 }
 /** Whoever never opened a picture has only listened, and says nothing about what is seen. The disk keeps when a file was last read. */

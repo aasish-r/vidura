@@ -276,6 +276,8 @@ test('turning the phone with a long sentence in the bar measures it anew, withou
 test('an address that leads nowhere opens the day', async ({ page }) => {
   await page.goto('/?demo#/nowhere');
   await expect(page.getByText('One review stands', { exact: false })).toBeVisible();
+  // From another page, because the one before stands until the next has something to show: the day would be seen either way.
+  await page.evaluate(() => { location.hash = '#/tasks'; }); await expect(page.getByText('One review stands', { exact: false })).toHaveCount(0);
   await page.evaluate(() => { location.hash = '#/note'; });                // a page that needs to know which one
   await expect(page.getByText('One review stands', { exact: false })).toBeVisible();
 });

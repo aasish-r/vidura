@@ -23,6 +23,8 @@ jobs:
         run: node packages/engine/e2e/tabs.mjs ${{ matrix.browser }}
       - name: Forget everything with several windows
         run: node packages/engine/e2e/forget.mjs ${{ matrix.browser }}
+      - name: A browser that gives no answer about its own store
+        run: node packages/engine/e2e/silent.mjs ${{ matrix.browser }}
       - name: A statement, in the app's own kind of build and under its policy
         run: node packages/engine/e2e/papers/run.mjs ${{ matrix.browser }}
   # A hundred lives with medicines in them. The check on each push lives fifteen.

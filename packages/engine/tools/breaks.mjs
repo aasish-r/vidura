@@ -18,6 +18,7 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['a device that has lost the place stays silent after the update', 'packages/core/src/store.ts', 'if (r.gone && isPlace(r.id)) this.hide(r.id);', 'void r;', 'first', 'lost the place to an earlier'],
   ['an Undo of the first sentence takes the place from under all others', 'packages/core/src/store.ts', "goesBy(id, 'personal') || goesBy(id, 'work');", 'false;', 'first', 'very first sentence is taken back'],
   ['an answer keeps the old number of its change', 'packages/core/src/store.ts', "o.f === 'reply' ? this.renumbered(all(o)) : all(o)", 'all(o)', 'keys', 'before the vault had answered'],
   ['a button that was drawn before the vault answered takes back nothing', 'packages/engine/src/commands.ts', 'const undone = c.s.numberOf(cmd.change);', 'const undone = cmd.change;', 'keys', 'before the vault had answered'],

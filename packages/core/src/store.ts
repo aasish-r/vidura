@@ -490,6 +490,8 @@ export class Store {
     this.regs = new Registers(s.regs); this.forgotten = new Set(s.forgotten); this.seen = new Map(s.seen); this.floor = new Map(s.floor); this.gaps = structuredClone(s.gaps ?? []);
     for (const c of log) { const key = keyOf(c); this.log.set(key, c); this.note(key, c); }
     if (later) this.log.wait(later, () => { this.noted(); });
+    // A place that an earlier version took away is there again at once, and not only when a sentence asks for it.
+    for (const r of s.recs) if (r.gone && isPlace(r.id)) this.hide(r.id);
     for (const at of this.seen.values()) this.last = Math.max(this.last, timeOf(at));
   }
   /**

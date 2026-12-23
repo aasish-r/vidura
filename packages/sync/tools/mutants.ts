@@ -79,6 +79,8 @@ export const MUTANTS: Mutant[] = [
   m('strict', SHAPE, 'no field is called as what a record is found by', "const TAKEN = new Set(['id',", 'const TAKEN = new Set(['),
   m('strict', SHAPE, 'a name has no comma', '{0,63}$/;', '{0,63}(,.*)?$/;'),
   m('strict', SHAPE, 'nor may a write say whose field it is', "&& !Object.hasOwn(w, 'id') ", ''),
+  m('strict', SHAPE, 'a text is no write, however long', 'const write: Check = (w) => (Array.isArray(w) ?', "const write: Check = (w) => (typeof w === 'string' ? true : Array.isArray(w) ?"),
+  m('strict', SHAPE, 'and no list of writes', "|| !id(o[0]) || !Array.isArray(o[1])) return false;", '|| !id(o[0])) return false;'),
   m('strict', SHAPE, 'one field once in a change', 'if (seen.has(key)) return false;', ''),
   m('strict', SHAPE, 'a stamp is a time', ' && Number.isSafeInteger(parseInt(v.slice(0, 11), 36))', ''),
   m('strict', SHAPE, 'a well-made name that nobody knows is kept', '&& !TAKEN.has(f);', "&& !TAKEN.has(f) && !/[0-9]/.test(f);"),

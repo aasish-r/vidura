@@ -16,37 +16,69 @@ add('index.html');
 const total = [...files].reduce((n, f) => n + gzipSync(readFileSync(path.join(dist, f)), { level: 9 }).length, 0);
 console.log(`First screen's script: ${(total / 1000).toFixed(1)} KB compressed, of ${LIMIT / 1000} KB`);
 
+// What the engine loads: every number of its own stands in one row of one of the two tables, so that two branches that add a file do not meet in the same line.
 // 699 KB was the engine on the morning of 22 December 2026. Six hours and some hundred languages of word lists later it was 1,152, and the first day took half as long again (decision 073).
-const BEFORE = 700_000, EVERY = 1_480_000, READER = 520_000, TABLE = 20_000, GATE = 40_000, PAPER = 40_000, SPEAK = 80_000, FIVE = 45_000, CAREFUL = 12_000, UNDERSTOOD = 50_000, ASKED = 30_000, assets = path.join(dist, 'assets'), size = (f: string) => statSync(path.join(assets, f)).size;
+const BEFORE = 700_000;
+/** What the first day and a sentence need. */
+const EVERY = 1_480_000;
+/** All that an opening fetches, the quiet after the first day included. Not raised again without the owner's phone in hand: the lead, 23 December. */
+const ALL = 1_560_000;
+
+interface Part {
+  what: string; when: string; is: RegExp; most: number;
+  /** How many files it is. One, when nothing stands here; 0: one or more. */
+  files?: number;
+  /** Only the files themselves count here, and not what they need besides. */
+  bare?: true;
+  /** Parts that have their own row and are not counted twice. Whatever every opening fetches is left out of all of them. */
+  without?: string[];
+  /** Fetched at every opening after all, in the quiet after the first day. */
+  quiet?: true;
+}
+const PAPER = 'the rules for a paper', GATE = 'the gate for a medicine', DOSE = 'the answers about a dose';
+/** Files that are fetched only when somebody needs them. A new one is a new row. */
+const PARTS: Part[] = [
+  { what: 'the reader of PDFs', when: 'when one is handed over', is: /^pdf-(?!thread)/, most: 520_000 },
+  { what: PAPER, when: 'when one is handed over', is: /^paper-rules-/, most: 40_000 },
+  { what: 'the number words of India', when: 'when a sentence needs them', is: /^india-/, most: 20_000, bare: true },
+  { what: GATE, when: 'when one is spoken of', is: /^(?:gate|days-said)-/, most: 40_000, files: 2, bare: true },
+  { what: 'what weighs a choice', when: 'when one is asked, or the records are', is: /^speak-/, most: 80_000, without: [PAPER, GATE] },
+  { what: 'our sentences for a careful choice', when: 'when a choice is a careful one', is: /^careful-lines-/, most: 12_000 },
+  { what: 'the keys and the ways in', when: 'when one is looked after, or an invite is opened', is: /^keys-/, most: 10_000 },
+  { what: 'the sentences in five languages', when: 'when one of the five is spoken', is: /^five-/, most: 45_000 },
+  { what: 'week, Track, a line and You', when: 'in the quiet after the first day', is: /^further-/, most: 65_000, quiet: true },
+  { what: 'what looks things up', when: 'in the quiet after the first day', is: /^look-up-/, most: 15_000, quiet: true },
+  { what: "what is done with a model's reading", when: 'while one reads', is: /^understood-/, most: 50_000, without: [PAPER, GATE, DOSE] },
+  { what: DOSE, when: 'with a medicine on record, or when one is asked about', is: /^dose-asked-/, most: 30_000, without: [PAPER, GATE] },
+];
+
+const assets = path.join(dist, 'assets'), size = (f: string) => statSync(path.join(assets, f)).size, sum = (files: Iterable<string>) => [...files].reduce((n, f) => n + size(f), 0);
 const engine = readdirSync(assets).filter((f) => /^worker-.*\.js$/.test(f)).sort((a, b) => size(b) - size(a))[0]; if (!engine) throw new Error('the engine is not in this build');
-const NEEDS = /(?:from|import)\s*["'`]\.\/([\w.-]+\.js)["'`]/g, ASKS = /import\s*\(\s*["'`]\.\/([\w.-]+\.js)["'`]/g, isReader = (f: string) => /^pdf-(?!thread)/.test(f), isPaper = (f: string) => /^paper-rules-/.test(f), isTable = (f: string) => /^india-/.test(f), isGate = (f: string) => /^(?:gate|days-said)-/.test(f), isSpeak = (f: string) => /^speak-/.test(f), isFive = (f: string) => /^five-/.test(f), isUnderstood = (f: string) => /^understood-/.test(f), isAsked = (f: string) => /^dose-asked-/.test(f), isCareful = (f: string) => /^careful-lines-/.test(f);
-/** Every file that `from` needs, itself included. `later`: also the ones it fetches only when they are asked for, but for the reader, the rules for a paper, the table and the gate. A file that needs one of them outright brings it in here, where it counts. */
+const NEEDS = /(?:from|import)\s*["'`]\.\/([\w.-]+\.js)["'`]/g, ASKS = /import\s*\(\s*["'`]\.\/([\w.-]+\.js)["'`]/g;
+/** The files of each part, found on the way: the reader of PDFs is asked for by the rules for a paper, and so on. */
+const found = new Map(PARTS.map((p) => [p.what, new Set<string>()]));
+/** Every file that `from` needs, itself included. `later`: also the ones it fetches only when they are asked for, but for those with a row of their own. A file that needs one of them outright brings it in here, where it counts. */
 const closure = (from: string, later: boolean): Set<string> => {
-  const all = new Set<string>(), look = (f: string) => { if (all.has(f)) return; all.add(f); const s = readFileSync(path.join(assets, f), 'utf8'); for (const m of s.matchAll(NEEDS)) look(m[1]); if (later) for (const m of s.matchAll(ASKS)) if (isReader(m[1])) readers.add(m[1]); else if (isPaper(m[1])) papers.add(m[1]); else if (isTable(m[1])) tables.add(m[1]); else if (isGate(m[1])) gates.add(m[1]); else if (isSpeak(m[1])) speaks.add(m[1]); else if (isFive(m[1])) fives.add(m[1]); else if (isUnderstood(m[1])) understoods.add(m[1]); else if (isAsked(m[1])) askeds.add(m[1]); else if (isCareful(m[1])) carefuls.add(m[1]); else look(m[1]); }; look(from); return all;
+  const all = new Set<string>(), look = (f: string) => {
+    if (all.has(f)) return; all.add(f); const s = readFileSync(path.join(assets, f), 'utf8'); for (const m of s.matchAll(NEEDS)) look(m[1]);
+    if (later) for (const m of s.matchAll(ASKS)) { const own = PARTS.find((p) => p.is.test(m[1])); if (own) found.get(own.what)!.add(m[1]); else look(m[1]); }
+  };
+  look(from); return all;
 };
-const readers = new Set<string>(), papers = new Set<string>(), tables = new Set<string>(), gates = new Set<string>(), speaks = new Set<string>(), fives = new Set<string>(), understoods = new Set<string>(), askeds = new Set<string>(), carefuls = new Set<string>(), sum = (files: Iterable<string>) => [...files].reduce((n, f) => n + size(f), 0), kb = (n: number) => Math.round(n / 1000);
-const before = sum(closure(engine, false)), always = closure(engine, true), every = sum(always); if (papers.size !== 1) throw new Error(`the rules for a paper are ${papers.size} files here, and not one`); if (tables.size !== 1) throw new Error(`the number words of India are ${tables.size} files here, and not one`); if (gates.size !== 2) throw new Error(`the gate for medicines is ${gates.size} files here, and not two`);
-const table = sum([...tables].filter((f) => !always.has(f)));
-const gate = sum([...gates].filter((f) => !always.has(f)));
-// What weighs a choice, or tells from the records: fetched when one of the two is asked.
-if (speaks.size !== 1) throw new Error(`what weighs a choice is ${speaks.size} files here, and not one`);
-const speak = sum([...closure([...speaks][0], true)].filter((f) => !always.has(f) && !papers.has(f) && !gates.has(f)));
-// Our own sentences for the careful choices, in seven languages: fetched when a choice is one.
-if (carefuls.size !== 1) throw new Error(`the sentences for careful choices are ${carefuls.size} files here, and not one`);
-const careful = sum([...closure([...carefuls][0], true)].filter((f) => !always.has(f)));
-// The sentences in five languages: fetched when one of the five is spoken.
-if (fives.size !== 1) throw new Error(`the sentences in five languages are ${fives.size} files here, and not one`);
-const five = sum([...closure([...fives][0], true)].filter((f) => !always.has(f)));
-// What is done with a model's reading: fetched while one reads.
-if (understoods.size !== 1) throw new Error(`what follows a model's answer is ${understoods.size} files here, and not one`);
-const understood = sum([...closure([...understoods][0], true)].filter((f) => !always.has(f) && !papers.has(f) && !gates.has(f) && !askeds.has(f)));
-// Whether a tablet was taken: fetched for somebody with a medicine on record, or when one is asked about.
-if (askeds.size !== 1) throw new Error(`the answers about a dose are ${askeds.size} files here, and not one`);
-const asked = sum([...closure([...askeds][0], true)].filter((f) => !always.has(f) && !papers.has(f) && !gates.has(f)));
-// The reader of PDFs is asked for by those rules, so it is found on the way through them.
-const paper = sum([...closure([...papers][0], true)].filter((f) => !always.has(f))); if (readers.size !== 1) throw new Error(`the reader of PDFs is ${readers.size} files here, and not one`);
-const reader = sum([...closure([...readers][0], true)].filter((f) => !always.has(f)));
-console.log(`The engine before the first day: ${kb(before)} KB, of ${kb(BEFORE)} KB. With what every opening fetches after it: ${kb(every)} KB, of ${kb(EVERY)} KB. The reader, when a PDF is handed over: ${kb(reader)} KB, of ${kb(READER)} KB. The rules for a paper: ${kb(paper)} KB, of ${kb(PAPER)} KB. The number words of India, when a sentence needs them: ${kb(table)} KB, of ${kb(TABLE)} KB. The gate for a medicine, when one is spoken of: ${kb(gate)} KB, of ${kb(GATE)} KB. What weighs a choice, when one is asked: ${kb(speak)} KB, of ${kb(SPEAK)} KB. Our sentences for a careful choice: ${kb(careful)} KB, of ${kb(CAREFUL)} KB. The sentences in five languages, when one of them is spoken: ${kb(five)} KB, of ${kb(FIVE)} KB. What is done with a model's reading, while one reads: ${kb(understood)} KB, of ${kb(UNDERSTOOD)} KB. The answers about a dose, with a medicine on record: ${kb(asked)} KB, of ${kb(ASKED)} KB`);
+const before = sum(closure(engine, false)), always = closure(engine, true), brought = new Map<string, Set<string>>();
+// Until nobody brings a new one: a part may ask for another part.
+for (let n = -1, now = 0; n !== now;) { n = now; for (const p of PARTS) brought.set(p.what, new Set([...found.get(p.what)!].flatMap((f) => (p.bare ? [f] : [...closure(f, true)])))); now = [...found.values()].reduce((k, x) => k + x.size, 0); }
+for (const p of PARTS) { const n = found.get(p.what)!.size, right = p.files ?? 1; if (right ? n !== right : !n) throw new Error(`${p.what}: ${n} files here, and not ${right || 'one or more'}`); }
+const parts = PARTS.map((p) => { const not = new Set([...always, ...(p.without ?? []).flatMap((w) => [...found.get(w)!])]); return { ...p, bytes: sum([...brought.get(p.what)!].filter((f) => !not.has(f))) }; });
+const quiet = new Set([...always, ...PARTS.filter((p) => p.quiet).flatMap((p) => [...brought.get(p.what)!])]);
+
+const rows: [what: string, when: string, is: number, most: number][] = [
+  ['the engine', 'before the first day', before, BEFORE], ['the first day and a sentence', 'at every opening', sum(always), EVERY], ['all that an opening fetches', 'the quiet after the first day included', sum(quiet), ALL],
+  ...parts.map((p): [string, string, number, number] => [p.what, p.when, p.bytes, p.most]),
+];
+for (const [what, when, is, most] of rows) console.log(`${String(Math.round(is / 1000)).padStart(5)} KB of ${String(most / 1000).padStart(5)}  ${what}, ${when}`);
 // In bytes and by name: "20 KB, of 20 KB" hid 480 of them from two people on 23 December.
-const over = Object.entries({ "the first screen's script": [total, LIMIT], 'before the first day': [before, BEFORE], 'every opening': [every, EVERY], 'the reader of PDFs': [reader, READER], 'the rules for a paper': [paper, PAPER], 'the number words of India': [table, TABLE], 'the gate for a medicine': [gate, GATE], 'what weighs a choice': [speak, SPEAK], 'the sentences for careful choices': [careful, CAREFUL], 'the sentences in five languages': [five, FIVE], "what is done with a model's reading": [understood, UNDERSTOOD], 'the answers about a dose': [asked, ASKED] }).filter(([, [is, most]]) => is > most).map(([name, [is, most]]) => `OVER ITS LIMIT: ${name}, ${is} bytes of ${most}, ${is - most} too many`);
-if (over.length || !table || !speak) { console.error(over.join('\n') || 'The number words of India, or what weighs a choice, are not in a file of their own.'); process.exit(1); }
+const over = [["the first screen's script", '', total, LIMIT] as const, ...rows].filter(([, , is, most]) => is > most).map(([what, , is, most]) => `OVER ITS LIMIT: ${what}, ${is} bytes of ${most}, ${is - most} too many`);
+// Nothing of its own: then it is in every opening, and the row says nothing.
+const empty = parts.filter((p) => !p.bytes).map((p) => `NOT IN A FILE OF ITS OWN: ${p.what}`);
+if (over.length || empty.length) { console.error([...over, ...empty].join('\n')); process.exit(1); }

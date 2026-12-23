@@ -2,6 +2,42 @@
 
 Neutral by rule: no open weakness is described here.
 
+## Round 12 · 23 December 2026
+
+**Commit:** `trial/next` 66d6944e.
+
+**Open findings:** critical 0 · high 4 · medium 11 · low 12. Many are mended in branches that are not joined yet, and stay open until they are. Three are new this round, two were closed. Two more entries are about tests and have no weight. Details went to the owner. **Because of the high and medium ones, `trial/next` cannot become `build/first` yet.**
+
+**Rounds 10 and 11**, between the last entry and this one, looked at single mends that are not joined. They have no entry of their own here.
+
+**Looked at closely**
+- The mends that are in `trial/next`: the old attack again, then a way round it. Both hold.
+- What is new since 9e1ea0b8 in the records, the keys, the start after a disk that failed, the reading of medicines and hours, and the reminders.
+- Twenty-one sentences with a secret in them, through the new readers, in three settings.
+- Eleven shared texts and calendar entries that sound like an order.
+- What fourteen kinds of reminder show on a locked phone, and a pressed button with odd contents.
+
+**Held when tried**
+- A named secret beside a medicine, an hour or a sum stops the sentence, as before.
+- No text from outside changed, moved or ended anything.
+- No name of a medicine or of a task stood on the locked screen.
+- The project's own tests that I ran: 1,599 of the packages, 80 of the servers and tools, and 93 of the vault in Cloudflare's runtime with files in a bucket, all green.
+- No package has a known weakness.
+
+**Read and not run**
+- The locked files in a bucket, beyond the project's own tests.
+- What changed in the Android app: which reminders wait for an answer.
+- The workflows, and GitHub's settings as far as this machine may see them.
+
+**Not looked at**
+- Area 7, sharing: it is not in the first release.
+- The mends that wait in branches of their own.
+- Files made to break the readers of papers, and the measuring: nothing new was tried this round.
+- No browser, no phone, no emulator, no live service, no real model.
+- GitHub's environments, secrets, rights of Actions and the results of its code scan: this machine may not see them.
+
+**Next:** the open mends as soon as they are in `trial/next`. Then syncing where no device has everything against a server that lies, the windows of one browser, and the app on an emulator.
+
 ## Round 9 · 23 December 2026
 
 **Commit:** `trial/next` 9e1ea0b8. It has not moved since.

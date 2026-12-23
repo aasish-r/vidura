@@ -5,7 +5,7 @@ import { clockAt, layOut, NIGHT_LINE } from './blocks.ts';
 import { wide } from './frame.tsx';
 import { lift } from './lift.ts';
 import { To } from './link.tsx';
-import { StripRow } from './rows.tsx';
+import { aboutDose, StripRow } from './rows.tsx';
 import { Hidden } from './words.tsx';
 
 type Week = Out<'week'>;
@@ -33,7 +33,7 @@ function Column({ day, now, week, onMove }: { day: Day; now?: number; week: Week
           </li>
         ))}
         {rest.map(({ block: b, at, tall, lane, lanes, named, lines }) => (
-          <li key={b.id} class={`block ${b.kind}${b.daily ? ' daily' : ''}${onMove && movable(b) ? ' movable' : ''}`} onPointerDown={pick(b)} onDragStart={(e) => e.preventDefault()} style={{ top: minutes(at), height: minutes(tall), left: `${(lane / lanes) * 100}%`, width: `${100 / lanes}%`, '--tall': minutes(tall), '--lines': lines }}>
+          <li key={b.id} class={`block ${b.kind}${b.daily ? ' daily' : ''}${aboutDose(b)}${onMove && movable(b) ? ' movable' : ''}`} onPointerDown={pick(b)} onDragStart={(e) => e.preventDefault()} style={{ top: minutes(at), height: minutes(tall), left: `${(lane / lanes) * 100}%`, width: `${100 / lanes}%`, '--tall': minutes(tall), '--lines': lines }}>
             <Hidden>{b.time}, </Hidden>
             {b.go ? <To place={b.go}>{named ? <span class="name block-name">{b.name}</span> : <Hidden>{b.name}</Hidden>}</To> : <span class={named ? 'name block-name' : 'hidden'}>{b.name}</span>}
             {b.kind === 'done' && <Hidden>, done</Hidden>}{b.kind === 'unmarked' && <Hidden>, not marked</Hidden>}{b.kind === 'new' && <Hidden>, new</Hidden>}{b.daily && <Hidden>, every day</Hidden>}

@@ -99,9 +99,9 @@ R2 gives 10 GB and has a list of its own to pay from, so files no longer fill th
 3. Deploy. The script stops before anything is changed when the bucket is not bound or not there, or has a public address or a domain. Look at the bucket's settings once more: *Public access* has to say that there is none.
 
 - **What lies there:** locked parts and nothing about them. A key is the vault object's id, the file's random id and a number.
-- **The switch goes both ways.** Each part is found where it was put. After switching back to `object`, keep the binding for as long as anything lies in the bucket. For the same reason a version from before the bucket is no way back once files lie there: go back to one that binds it.
+- **The switch goes both ways.** Each part is found where it was put. After switching back to `object`, keep the binding for as long as anything lies in the bucket. **Do not roll the vault back past the bucket; mend forward.** A version that does not bind it cannot open what lies there.
 - **The list of parts stays in the vault.** Before the first part of a file goes out, the vault notes that it is on its way. A file that is never finished goes by itself after two to three days, in the bucket and in the database.
-- **"Forget everything"** asks the bucket for all that lies under this vault's name and deletes it, before the vault itself goes, with the files that lie in it from before the switch. When the bucket does not answer, nothing is said to be gone. R2 keeps no recovery copy.
+- **"Forget everything"** asks the bucket for all that lies under this vault's name and deletes it, before the vault itself goes, with the files that lie in it from before the switch. When the bucket does not answer, or is not bound while the list names parts in it, nothing is said to be gone. R2 keeps no recovery copy.
 - **A vault that Cloudflare puts back to an earlier day** can list a part that has been deleted since. It is then said to be missing. A part it no longer lists is found by "Forget everything".
 
 Tested with a bucket in Cloudflare's local runtime: every question that is asked of the server, once with files in the bucket and once in the vault, and [what only a bucket can get wrong](../workers/vault/test/r2.workerd.test.ts). Not tried with a real one.

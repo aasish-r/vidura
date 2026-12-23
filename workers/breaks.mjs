@@ -35,6 +35,8 @@ const BREAKS = [
   ['a forgotten vault leaves its files', VAULT, 'await this.files.forget();', '', 'lie there locked and nowhere else'],
   ['a forgotten vault leaves what lies in itself', VAULT, 'await this.ctx.storage.deleteAll();', '', 'empties both places'],
   ['a file from before the switch is looked for in the bucket', FILES, 'const box = p.box ?? await', 'const box = await', 'empties both places'],
+  ['everything is said to be forgotten while files lie in a bucket that is not bound', VAULT, 'this.files.reach();', '', 'no bucket is bound and the list names'],
+  ['and so is one file', FILES, 'this.reach(file);', '', 'no bucket is bound and the list names'],
   ['forgetting one vault takes the files of another', FILES, 'prefix: `${this.vault}/`', "prefix: ''", 'one vault never reaches'],
   ['only the first answer of the bucket is taken away', FILES, 'await this.bucket().delete(objects.map((o) => o.key));', 'await this.bucket().delete(objects.map((o) => o.key)); return;', 'more than one answer'],
   ['what never became whole stays', VAULT, 'if (!await this.files.sweep(now)) again = Math.max(again, now + 3_600_000);', '', 'a file that was never finished'],

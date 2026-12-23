@@ -21,7 +21,6 @@ export function oftenIn(said: string, today: Day): { read?: Said; over?: string;
   const but = butFor(said), read = rhythmIn(but.rest, today); return { ...(read ? { read } : {}), ...(but.over ? { over: but.over } : {}), rest: but.rest };
 }
 /** "Remind me" in Hindi, with its small words. */
-const ASKS = /(?<![\p{L}\p{M}])(?:(?:mujh?e|muje|मुझे|zara|ज़रा)(?= .*(?:yaad|याद))|(?:(?:ko|ka|ki|ke|की|का|के|को) )?(?:yaad|याद) (?:dila\p{L}*(?: (?:do|dena|dijiye))?|kara\p{L}*(?: (?:do|dena))?|दिला[\p{L}\p{M}]*(?: (?:दो|देना))?|करा[\p{L}\p{M}]*(?: (?:दो|देना))?)(?: (?:ki|कि))?)(?![\p{L}\p{M}])/giu;
 export interface Timed { act?: Act; days?: Rhythm; over?: string; lost?: true; dates?: number[] }
 /** `read`: the reader of the phone. `alone`: nobody but the phone reads this sentence. */
 export function timed(said: string, o: { today: Day; now: Wall; country?: string }, read: (s: string) => Act | null): Timed | undefined {
@@ -29,11 +28,7 @@ export function timed(said: string, o: { today: Day; now: Wall; country?: string
   const from = fromNow(said.trim(), o.now); let t = clocked(from ? `${said.trim().slice(0, from.at)} ${said.trim().slice(from.to)}` : said.trim()).replace(/\s+/g, ' ').replace(/[.!]+$/, '').replace(/^(?:please |pls )/i, '').replace(/,? (?:please|pls)$/i, '');
   // "Remind me in 20 minutes to switch off the geyser": when stands before what.
   t = t.replace(/^(remind me) ((?:every|each|on|at|in|after|by|tomorrow|today|tonight|next|this|daily|weekly|once|the day after|the \d|\d|(?:mon|tues|wednes|thurs|fri|satur|sun)day).*?),? (?:to|that|about) (?!\d)(.+)$/i, '$1 to $3 $2');
-  // In Hindi the request stands anywhere: "mujhe 10 minute baad yaad dilana paani peena".
-  if (from) {
-    let what = t.replace(/ ,/g, ',').trim(); if (from.hindi) { const bare = what.replace(ASKS, ' ').replace(/\s+/g, ' ').replace(/^[ ,]+|[ ,]+$/g, ''); what = !bare || bare === what ? what : `remind me to ${bare}`; }
-    t = `${what.replace(/^(remind me),? (?:that|about) /i, '$1 to ')} ${dated(from.day)} at ${inClock(from.time)}`;
-  }
+  if (from) t = `${t.replace(/ ,/g, ',').trim().replace(/^(remind me),? (?:that|about) /i, '$1 to ')} ${dated(from.day)} at ${inClock(from.time)}`;
   // Days from now are a date.
   t = t.replace(/(?<!\p{L})(?:on )?(?:the )?day after tomorrow(?!\p{L})/iu, dated(addDays(o.today, 2)))
     .replace(new RegExp(String.raw`(?<!\p{L})(?<!once |every |each )(?:(?:in|after) ${N} (days?|weeks?)(?: time)?|${N} (days?|weeks?) from (?:now|today))(?!\p{L})`, 'iu'), (_, a, b, c, d) => dated(addDays(o.today, count(a ?? c) * (/^w/i.test(b ?? d) ? 7 : 1))))

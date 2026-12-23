@@ -32,8 +32,8 @@ function dose(about: string, at: number, day: Day, text: string): Entry[] {
   const ring = (n: number, until: number): Entry => ({ id: `${about}/${n}`, at: at + n * HALF, until, exact: true, about, title: text, locked: text, buttons: [{ key: 'taken', label: 'Taken', whileLocked: true }, { key: 'later', label: 'Later', whileLocked: true, closes: true }], go: go({ to: 'day', day }) });
   return [ring(0, at + HALF), ring(1, at + 2 * HOURS)];
 }
-/** What the person wrote on their list, at the hour they gave it. */
-const plain = (about: string, at: number, title: string, clock: string, start: string, g: Go, done?: string): Entry => ({ id: `${about}/${start}`, at, until: at + 3 * HOURS, exact: false, about, title, body: clock, locked: L.reminder(clock), buttons: done ? [{ key: 'done', label: done }] : [], go: go(g) });
+/** What the person wrote on their list, at the hour they gave it. It rings at that minute, as every hour that they gave, and as softly as before. Only an hour that Vidura thought of by itself may drift. */
+const plain = (about: string, at: number, title: string, clock: string, start: string, g: Go, done?: string): Entry => ({ id: `${about}/${start}`, at, until: at + 3 * HOURS, exact: true, soft: true, about, title, body: clock, locked: L.reminder(clock), buttons: done ? [{ key: 'done', label: done }] : [], go: go(g) });
 const again = (end: number, last: Day): Entry => ({ id: `open/${last}`, at: end + HOURS, until: end + 72 * HOURS, exact: false, title: L.openAgain, locked: L.openAgain, buttons: [], go: go({ to: 'day', day: last }) });
 
 /** What stands in the list at an hour that the person gave it. A place that Vidura found for a task was never asked to ring, and an appointment has its row in the day. */

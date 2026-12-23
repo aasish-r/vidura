@@ -138,3 +138,9 @@ test('the other half of the talk: a day in Hindi with the hour, a tablet, nothin
   { const { e } = await phone(), t = await e.say('remind me in about 10 minutes to stir the soup'); await press(e, t.id, 'n60'); assert.deepEqual(await rung(e), ['12-23 16:26 Stir the soup'], 'no button leaves the time in the name'); }
   { const { e } = await phone(), t = await e.say('remind me in about 20 minutes to take my tablet'); assert.equal(t.question?.options[0].label, 'In 20 minutes, 15:46'); await press(e, t.id, 'said'); assert.ok((await rung(e)).every((x) => !/12-24/.test(x)), 'one dose, and not every day'); }
 });
+test('an hour that the person gave rings at that very minute, as softly as before; one that Vidura thought of may drift', async () => {
+  for (const said of ['drink water in 3 minutes', 'Remind me to call Asha at 6 pm', 'Remind me to water the plants every day at 7 am', 'paani peena 3 minute baad yaad dilana']) { const { e } = await phone(); await e.say(said); const all = (await agenda(e)).filter((x) => !x.after && !x.id.startsWith('open/')); assert.ok(all.length > 0, said); assert.ok(all.every((x) => x.exact && x.soft && x.at % 60_000 === 0), said); }
+  { const { e } = await phone(), t = await e.say('remind me to call Asha'); await press(e, t.id, 'other', { day: '2026-12-24', at: '07:15' }); assert.ok((await agenda(e)).filter((x) => /Call Asha/.test(x.title)).every((x) => x.exact)); }
+  { const { e } = await phone(); await e.say('Pay the electricity bill by Friday'); const own = (await agenda(e)).filter((x) => /electricity/i.test(x.title)); assert.ok(own.length > 0 && own.every((x) => !x.exact), 'nobody gave it an hour'); }
+  { const { e } = await phone(); await e.say('Metformin every day at 8 am'); assert.ok((await agenda(e)).filter((x) => x.about?.startsWith('dose@')).every((x) => x.exact && !x.soft)); }
+});

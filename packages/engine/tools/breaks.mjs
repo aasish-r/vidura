@@ -273,6 +273,8 @@ const BREAKS = [
   ['"kal" beside an hour is lost', 'packages/assistant/src/turn.ts', '(?:kal|repu|', '(?:kall|repu|', 'reminds', 'the other half of the talk'],
   ['a button whose hour is over sets it', 'packages/assistant/src/turn.ts', 'if (d.sure && !d.dose', 'if (false && !d.dose', 'reminds', 'the other half of the talk'],
   ['a tablet at a time that is not certain is only every day', 'packages/assistant/src/turn.ts', 'near.now || !near.marked || !q || !d) return a;', 'near || !q || !d) return a;', 'reminds', 'the other half of the talk'],
+  ['a reminder may come a minute late', 'packages/engine/src/agenda.ts', 'exact: true, soft: true, about, title, body', 'exact: false, soft: true, about, title, body', 'reminds', 'at that very minute'],
+  ['a plain reminder is as loud as a tablet', 'packages/engine/src/agenda.ts', 'exact: true, soft: true, about, title, body', 'exact: true, about, title, body', 'reminds', 'at that very minute'],
   ['a locked phone shows "in 10 minutes"', 'packages/engine/src/agenda.ts', '!o.soon && o.deeds?.length', 'o.deeds?.length', 'reminds', 'near times come first'],
   ['another time may be in the past', 'packages/engine/src/turns.ts', 'if (day && `${day}T${when.at}` <= c.now.slice(0, 16))', "if (day && day < '')", 'reminds', 'in one step'],
   ['the day beside an hour is lost', 'packages/assistant/src/turn.ts', 'if (!p.deed.repeat && !p.times && daySaid(text))', 'if (false)', 'reminds', 'typed as an answer'],

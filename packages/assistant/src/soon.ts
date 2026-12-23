@@ -33,7 +33,7 @@ const TO_DO = /(?:\p{L}{2,}n[ae](?: (?:hai|he|h|hain))?|\p{L}{2,}a?ali|[\p{L}\p{
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Endings of Telugu are cut off their word: "nimishallo" is "nimisha lo". */
-const loosen = (s: string): string => s.normalize('NFC').replace(/[’‘`´]/g, "'").replace(/(?<!\p{L})(n[iu]m[iu]sh\p{L}*?|(?:ara)?gant\p{L}*?)l{1,2}o(?!\p{L})/giu, '$1 lo').replace(/(నిమిష|నిముష|గంట|అరగంట)(?:ా)?(?:ల్లో|లలో|ల లో)/gu, (_, w: string) => `${w.startsWith('గ') || w.startsWith('అ') ? w : `${w}ాలు`} లో`).replace(/(నిమిషం|నిముషం|గంట|గంటన్నర)లో/gu, '$1 లో').replace(/\s+/g, ' ').trim();
+const loosen = (s: string): string => s.normalize('NFC').replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x966)).replace(/[౦-౯]/g, (d) => String(d.charCodeAt(0) - 0xc66)).replace(/[’‘`´]/g, "'").replace(/(?<!\p{L})(n[iu]m[iu]sh\p{L}*?|(?:ara)?gant\p{L}*?)l{1,2}o(?!\p{L})/giu, '$1 lo').replace(/(నిమిష|నిముష|గంట|అరగంట)(?:ా)?(?:ల్లో|లలో|ల లో)/gu, (_, w: string) => `${w.startsWith('గ') || w.startsWith('అ') ? w : `${w}ాలు`} లో`).replace(/(నిమిషం|నిముషం|గంట|గంటన్నర)లో/gu, '$1 లో').replace(/\s+/g, ' ').trim();
 /** What is left when the time and the asking are gone. */
 function nameOf(rest: string): string {
   let s = rest.replaceAll('¦', ' ').replace(new RegExp(`${L}(?:${ASK})${R}`, 'giu'), ' ¦ ').replace(/\s+/g, ' ');
@@ -51,7 +51,7 @@ export function soonIn(said: string): Soon | undefined {
     // "About ten minutes", "10 to 15 minutes": no hour is set by it, and the last length in it is what is offered.
     for (let k = 1; minutes === undefined && k < run.length; k++) minutes = measured(run.slice(k), text).minutes;
     if (!minutes || minutes >= DAY) continue; const at = run[0].at, end = run.at(-1)!.to, before = text.slice(0, at), after = text.slice(end); if (EVERY.test(before) && !IN.test(before)) return undefined;
-    const lead = IN.exec(before), tail = FROM.exec(after); if (!lead && (/^\s*after(?!\p{L})/iu.test(after) || (OF_IT.test(before) && tail))) return undefined; if (!lead && !tail && (LASTS.test(after) || (LASTING.test(before) && !/(?:reminder|alarm|timer|alert) for\s*$/iu.test(before)))) continue; if (lead && /^\s*(?:of|before|ago)(?!\p{L})/iu.test(after)) exact = false; if (lead && !/(?:in|after|en|em|dans|nach|tra|fra|de|a|d'ici)\s*$/iu.test(lead[0]) && !/just|exactly|next/i.test(lead[0])) exact = false;
+    const lead = IN.exec(before), tail = FROM.exec(after); if (!lead && (/^\s*after(?!\p{L})/iu.test(after) || (OF_IT.test(before) && tail))) return undefined; if (!lead && !tail && (LASTS.test(after) || (LASTING.test(before) && !/(?:reminder|alarm|timer|alert) for\s*$/iu.test(before)))) continue; if (lead && /^\s*(?:of|before|ago|after|past)(?!\p{L})/iu.test(after)) return undefined; if (lead && !/(?:in|after|en|em|dans|nach|tra|fra|de|a|d'ici)\s*$/iu.test(lead[0]) && !/just|exactly|next/i.test(lead[0])) exact = false;
     // Whatever stands right before it must be no piece of a number, and a word for an hour alone is one hour only where nothing else could belong to it.
     if (!lead && HALF_SAID.test(before)) exact = false; if (run.length === 1 && !lead && !(!before.trim() || /[,.]\s*$/.test(before) || new RegExp(`(?:${L}(?:${POLITE})|ali|ాలి|n[ae]|ना)\\s*$`, 'iu').test(before))) exact = false;
     // "In 1 hour 15 people come": a number with no unit of its own is minutes only at the end of what is said about the time.

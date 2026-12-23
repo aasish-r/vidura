@@ -1,0 +1,59 @@
+// Bank mail in a browser, with Google and Gmail played: what is said before Google's page opens, one reading, its undo, and the end of it. The page runs under the rules of the real site.
+import type { BrowserContext, Page } from '@playwright/test';
+import { mail, ME, playGmail } from '@vidura/money/fixtures';
+import { AT_MAIL, HEADERS } from '../../front/policy.ts';
+import { expect, test as base, usualWindow } from './errors.ts';
+import type { Look } from './playwright.config.ts';
+import { SITE } from './port.ts';
+
+const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] }).extend(usualWindow);
+test.beforeEach(({ look }) => test.skip(look === 'laptop' || look === 'zoomed', 'behaviour does not change with the rest'));
+const CLIENT = '1234-abc.apps.googleusercontent.com', TOKEN = 'a-leave-that-only-the-test-knows';
+const spent = (n: string, shop: string, ends = '4321') => mail('hdfc', `Rs.${n} is debited from your HDFC Bank Credit Card ending ${ends} towards ${shop} on ${new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(Date.now()).replace(/ (\d{4})$/, ', $1')} at 00:10:00.`);
+
+/** Google as far as this page meets it. `says`: what its page answers. */
+async function google(context: BrowserContext, mails: Parameters<typeof playGmail>[0]['mails'], says: 'yes' | 'no' | 'unticked' | 'forged' = 'yes') {
+  const g = playGmail({ me: ME, mails }), went = { asked: [] as URLSearchParams[], revoked: 0, else: [] as string[], says };
+  await context.route((u) => u.origin !== SITE, (r) => { went.else.push(r.request().url()); return r.abort(); });
+  for (const [path, policy] of [['/', HEADERS['Content-Security-Policy']], ['/m', AT_MAIL]] as const) await context.route((u) => u.origin === SITE && u.pathname === path, async (r) => {
+    const got = await r.fetch({ url: `${SITE}/` }), html = (await got.text()).replace('name="google-mail" content=""', `name="google-mail" content="${CLIENT}"`); await r.fulfill({ status: 200, headers: { ...HEADERS, 'Content-Security-Policy': policy, 'content-type': 'text/html; charset=utf-8' }, body: html });
+  });
+  await context.route('https://accounts.google.com/**', async (r) => {
+    const q = new URL(r.request().url()).searchParams; went.asked.push(q); const back = new URLSearchParams(went.says === 'no' ? { error: 'access_denied' } : { access_token: TOKEN, token_type: 'Bearer', expires_in: '3599', scope: went.says === 'unticked' ? '' : q.get('scope')! }); back.set('state', went.says === 'forged' ? 'another' : q.get('state')!);
+    await r.fulfill({ status: 200, contentType: 'text/html', body: `<script>location.replace(${JSON.stringify(`${q.get('redirect_uri')}#${back}`)})</script>` });
+  });
+  await context.route('https://gmail.googleapis.com/**', async (r) => {
+    const cors = { 'access-control-allow-origin': SITE, 'access-control-allow-headers': 'authorization' }; if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+    if (r.request().headers().authorization !== `Bearer ${TOKEN}`) return r.fulfill({ status: 401, headers: cors }); const a = await g.ask(r.request().url().split('/users/me/')[1]); return r.fulfill({ status: a.status, headers: cors, contentType: 'application/json', body: JSON.stringify(a.body ?? {}) });
+  });
+  await context.route('https://oauth2.googleapis.com/revoke', async (r) => { if (r.request().postData()?.includes(TOKEN)) { went.revoked++; g.revoke(); } await r.fulfill({ status: 200, body: '{}' }); });
+  return { g, went };
+}
+const row = (page: Page) => page.locator('li.list-row').filter({ hasText: /^Mail/ });
+async function open(page: Page) { await page.goto('/#/reads'); await expect(row(page)).toBeVisible({ timeout: 15_000 }); }
+const fits = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 'nothing is cut off at the side').toBeLessThanOrEqual(0);
+const held = (page: Page) => page.evaluate(async () => JSON.stringify([{ ...localStorage }, { ...sessionStorage }, location.href, history.state]));
+
+test('before Google\'s page opens it is said what comes, no is as easy as yes, and then mail is read, said and taken back', async ({ page, context }, info) => {
+  const { g, went } = await google(context, [spent('612.40', 'SAMPLE BISTRO'), spent('90.00', 'TEA SAMPLE')]); await open(page); await row(page).getByRole('button', { name: 'Connect' }).click();
+  const said = page.locator('.mail-asks'), yes = said.getByRole('button', { name: 'Go on to Google' }), no = said.getByRole('button', { name: 'Not now' }); await expect(said).toContainText('has not checked this app'); await expect(said).toContainText('I may see all your mail'); await fits(page); await page.screenshot({ path: `pictures/${info.project.name}-mail-asks.png`, fullPage: true });
+  const [a, b] = [await yes.boundingBox(), await no.boundingBox()]; expect(Math.abs(a!.height - b!.height)).toBeLessThan(2); await no.click(); await expect(said).toHaveCount(0); expect(went.asked).toHaveLength(0);
+  await row(page).getByRole('button', { name: 'Connect' }).click(); await yes.click(); await expect(row(page)).toContainText('Is the card ending 4321 yours?', { timeout: 1 }).catch(() => {});
+  await expect(row(page)).toContainText('One account I do not know yet', { timeout: 20_000 }); expect(new URL(page.url()).pathname).toBe('/'); const [q] = went.asked; expect(Object.fromEntries(q)).toMatchObject({ client_id: CLIENT, redirect_uri: `${SITE}/m`, response_type: 'token', scope: 'https://www.googleapis.com/auth/gmail.readonly' });
+  expect(await held(page), 'the leave is kept nowhere').not.toContain(TOKEN); expect(await page.evaluate((u) => fetch(u).then(() => 'spoke', () => 'refused'), 'https://gmail.googleapis.com/gmail/v1/users/me/profile'), 'the page can no longer speak to Gmail').toBe('refused');
+  await page.goto('/#/bell'); await expect(page.getByText('HDFC wrote to you.')).toBeVisible(); await fits(page); await page.screenshot({ path: `pictures/${info.project.name}-mail-bell.png`, fullPage: true }); await page.getByRole('button', { name: 'Yes, mine' }).click(); await expect(page.getByText('2 entries from your mail.').first()).toBeVisible();
+  await page.goto('/#/entries'); const entry = page.locator('.entry').filter({ hasText: 'Sample Bistro' }); await entry.getByText('Why do you think this?').click(); await expect(entry).toContainText('Rs.612.40 is debited from your HDFC Bank Credit Card ending 4321'); await fits(page); await page.screenshot({ path: `pictures/${info.project.name}-mail-why.png`, fullPage: true });
+  await open(page); await row(page).getByRole('button', { name: 'Read new mail' }).click(); await expect(row(page)).toContainText('Nothing new from your bank.', { timeout: 20_000 }); expect(g.asked.filter((p) => p.includes('format=full'))).toHaveLength(2); expect(went.else).toEqual([]); await page.screenshot({ path: `pictures/${info.project.name}-mail-on.png`, fullPage: true });
+});
+test('stopping: one tap, what becomes of the entries, and Google takes the leave back', async ({ page, context }, info) => {
+  const { went } = await google(context, [spent('50.00', 'A SAMPLE')]); await open(page); await row(page).getByRole('button', { name: 'Connect' }).click(); await page.getByRole('button', { name: 'Go on to Google' }).click(); await expect(row(page)).toContainText('One account', { timeout: 20_000 });
+  await page.goto('/#/bell'); await page.getByRole('button', { name: 'Yes, mine' }).click(); await expect(page.getByText('1 entry from your mail.').first()).toBeVisible(); await open(page);
+  await row(page).getByRole('button', { name: 'Stop reading mail' }).click(); await expect(row(page)).toContainText('What shall become of the entries I read there?'); await fits(page); await page.screenshot({ path: `pictures/${info.project.name}-mail-stop.png`, fullPage: true }); await row(page).getByRole('button', { name: 'Take them out' }).click();
+  await expect(row(page)).toContainText('Google has taken the leave back.', { timeout: 20_000 }); expect(went.revoked).toBe(1); expect(went.asked.at(-1)!.get('prompt')).toBe('none'); await expect(row(page).getByRole('button', { name: 'Connect' })).toBeVisible(); await page.goto('/#/entries'); await expect(page.getByText('A Sample')).toHaveCount(0);
+});
+test('a no at Google, a box that was not ticked, and an answer nobody asked for: nothing is read, and that is said', async ({ page, context }) => {
+  const { g, went } = await google(context, [spent('50.00', 'A SAMPLE')]);
+  for (const [says, line] of [['no', 'Then I read no mail.'], ['unticked', 'was not ticked'], ['forged', 'did not ask for']] as const) { went.says = says; await open(page); await row(page).getByRole('button', { name: 'Connect' }).click(); await page.getByRole('button', { name: 'Go on to Google' }).click(); await expect(row(page)).toContainText(line, { timeout: 20_000 }); await expect(row(page).getByRole('button', { name: 'Connect' })).toBeVisible(); }
+  await page.goto(`/m#access_token=${TOKEN}&state=x&scope=https://www.googleapis.com/auth/gmail.readonly`); await expect(row(page)).toContainText('did not ask for', { timeout: 20_000 }); expect(g.asked).toEqual([]);
+});
+test('without a client id there is no mail anywhere, and /m reads nothing', async ({ page }) => { await page.goto('/#/reads'); await expect(page.locator('li.list-row').filter({ hasText: /^Statements/ })).toBeVisible({ timeout: 15_000 }); await expect(row(page)).toHaveCount(0); });

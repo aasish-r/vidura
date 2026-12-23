@@ -21,24 +21,26 @@ const word = (words: string, flags = 'giu') => new RegExp(`(?<![\\p{L}\\p{N}])${
 // ---- what a mail must not be
 /** The first that fits says why nothing is kept. They are looked for in the whole mail, the subject too: a mail that says "failed" anywhere is not taken for a payment. */
 const NOT: [Extract<Read, { is: 'nothing' }>['why'], RegExp][] = [
-  ['code', word(String.raw`(?:is|as) (?:the|your) (?:\w+ ){0,3}(?:otp|one[- ]time (?:password|passcode|pin|code)|verification code|security code) | (?:your|the) (?:\w+ ){0,3}(?:otp|one[- ]time (?:password|passcode|pin|code)|verification code|security code)(?: \([^)]*\))?(?: \w+){0,8}? (?:is|:) ?\d | (?:use|enter) (?:\w+ ){0,3}(?:otp|code)?:? ?\d{4,8} | (?:otp|code) for (?:your |the )?(?:transaction|payment|login|purchase) | \d{4,8} (?:is|ist|es|est) (?:\p{L}+ ){1,4}(?:otp|code|tan|código|einmal\p{L}*) | (?:ihre|deine|ihr|dein) (?:tan|einmal\p{L}*|bestätigungscode)(?: \p{L}+){0,4}:? ?\d | (?:tan|code|código|einmal\p{L}*)(?: \p{L}+){0,3} ?(?:lautet|es|est|is|:) ?\d`, 'iu')],
-  ['failed', word(String.raw`declined | unsuccessful | not (?:been )?(?:successful|processed|completed|authori[sz]ed|approved|go through) | (?:was|were|is|has been|couldn['’]?t be|could not be|can['’]?t be|cannot be) (?:rejected|dishonou?red|bounced|blocked|cancelled|canceled) | (?:has|have) failed | failed | failure | could(?: not|n['’]t) (?:be )?(?:process|complete|debit|go through|take)\p{L}* | (?:cheque|check|payment|direct debit) (?:\S+ ){0,6}(?:was |has been |is )?(?:returned|dishonou?red|bounced) | returned unpaid | insufficient (?:funds|balance) | didn['’]t go through | abgelehnt | fehlgeschlagen | nicht (?:ausgeführt|erfolgreich|durchgeführt|eingelöst|möglich) | gescheitert | storniert | rechazad[oa]s? | denegad[oa]s? | no se ha podido | refusée? | rejetée? | échoué | geweigerd | mislukt | niet gelukt`, 'iu')],
+  ['code', word(String.raw`(?:is|as) (?:the|your) (?:\w+ ){0,3}(?:otp|one[- ]time (?:password|passcode|pin|code)|verification code|security code) | (?:your|the) (?:\w+ ){0,3}(?:otp|one[- ]time (?:password|passcode|pin|code)|verification code|security code)(?: \([^)]*\))?(?: \w+){0,8}? (?:is|:) ?\d[\d -]* | (?:use|enter) (?:\w+ ){0,3}(?:otp|code)?:? ?\d{4,8} | (?:otp|code) for (?:your |the )?(?:transaction|payment|login|purchase) | \d{4,8} (?:is|ist|es|est) (?:\p{L}+ ){1,4}(?:otp|code|tan|código|einmal\p{L}*) | (?:ihre|deine|ihr|dein) (?:tan|einmal\p{L}*|bestätigungscode)(?: \p{L}+){0,4}:? ?\d[\d -]* | (?:tan|code|código|einmal\p{L}*)(?: \p{L}+){0,3} ?(?:lautet|es|est|is|:) ?\d[\d -]*`, 'iu')],
+  ['failed', word(String.raw`declined | unsuccessful | not (?:been )?(?:successful|processed|completed|authori[sz]ed|approved|go through) | (?:was|were|is|has been|couldn['’]?t be|could not be|can['’]?t be|cannot be) (?:rejected|refused|dishonou?red|bounced|blocked|cancelled|canceled) | (?:has|have) failed | failed | failure | could(?: not|n['’]t) (?:be )?(?:process|complete|debit|go through|take)\p{L}* | (?:cheque|check|payment|direct debit) (?:\S+ ){0,6}(?:was |has been |is )?(?:returned|dishonou?red|bounced) | returned unpaid | insufficient (?:funds|balance) | didn['’]t go through | abgelehnt | fehlgeschlagen | nicht (?:ausgeführt|erfolgreich|durchgeführt|eingelöst|möglich) | gescheitert | storniert | rechazad[oa]s? | denegad[oa]s? | no se ha podido | refusée? | rejetée? | échoué | geweigerd | mislukt | niet gelukt`, 'iu')],
   ['asked', word(String.raw`(?:has|have|is|are) (?:requested|requesting|sent you a request) | requested (?:money|a payment|payment) | requests? (?:money|payment|you|₹|rs|\$|£|€) | (?:collect|payment|money) request | request(?:ed)? (?:of|for) (?:rs|inr|₹|\$|£|€|usd|gbp|eur) | approve (?:the |this )?(?:request|payment|transaction) (?:in|on|to) | möchte \p{L}+ erhalten | fordert | geldanforderung | zahlungsanforderung | solicita | betaalverzoek | demande de paiement`, 'iu')],
   ['offer', word(String.raw`pre-?approved | pre-?qualified | apply (?:now|today) | limited[- ]period | get up to | up to \S+ ?\S* (?:cashback|off|loan) | eligible for | (?:exclusive|special) offer | t&c apply | convert (?:it|this|your)(?: \p{L}+){0,4} (?:in)?to (?:easy |no[- ]cost |smart)?emis? now! | earn (?:up to|\d+%) | win \S* ?[\d₹$£€] | jetzt (?:beantragen|sichern) | bis zu \S+ (?:kredit|bonus) | solicita(?:lo)? ahora | hasta \S+ de (?:regalo|crédito)`, 'iu')],
 ];
 /** Said of something that is to come, or may come. It stands before a verb for money moving, and then that verb is no proof. */
 const YET = String.raw`(?:will|shall|would|may|might|can|could|to|must|should|if|when(?:ever)?|once|until|before|wird|werden|würde|kann|wenn|sobald|sera|será|serán|se cargará|wordt|zal|zullen|not|never|nicht|no|ne|niet)(?: (?:be|then|soon|automatically|also|shortly|have been|has been|am \S+|von \S+|\p{L}+ly))*`;
-const LATER = word(String.raw`(?:will|shall) (?:\p{L}+ ){0,3}(?:be |get )?(?:\p{L}+ )?(?:debited|charged|deducted|collected|taken|processed|paid|credited|refunded|reversed|renew|reflect\p{L}*|receive|send|pay|arrive|withdrawn) | we(?:['’]| wi)ll (?:\p{L}+ ){0,3}(?:charge|collect|take|debit|send|refund|credit|process|withdraw) | (?:is|are|been|has been) (?:scheduled|initiated|due|set up) | scheduled (?:for|to|payment|transfer) | upcoming | (?:refund|payment) (?:request )?(?:is|has been) (?:being )?(?:processed shortly|raised|registered|accepted|initiated|requested) | in (?:the next )?\d+(?: ?(?:-|to|–) ?\d+)? (?:business |working |bank)?(?:days|hours) | within \d+ (?:business |working )?(?:days|hours) | wird (?:\S+ ){0,8}(?:abgebucht|eingezogen|belastet|gutgeschrieben|erstattet|ausgeführt|fällig) | (?:vorgemerkt|geplant|terminiert) | se (?:cargará|abonará|realizará|cobrará) | programad[oa] | sera (?:\p{L}+ ){0,2}(?:débité|prélevé|crédité|remboursé)e? | wordt (?:\S+ ){0,8}(?:afgeschreven|geïncasseerd|bijgeschreven)`, 'iu');
-const AHEAD = word(String.raw`(?:will|shall) (?:\p{L}+ ){0,2}(?:be |get )?(?:\p{L}+ )?(?:debited|charged|deducted|collected|taken|renew(?:ed)?|withdrawn) | we(?:['’]| wi)ll (?:\p{L}+ ){0,2}(?:charge|collect|take|debit|withdraw) | (?:auto-?(?:pay|debit)|mandate|standing instruction|e-?mandate|subscription|direct debit|scheduled (?:payment|transfer)|upcoming (?:payment|debit)) (?:\S+ ){0,12}(?:is |are )?(?:scheduled|due|upcoming|set)(?: for| on)? | (?:is|are) (?:scheduled|due) (?:for|to be|on) | upcoming (?:auto-?(?:pay|debit)|mandate|payment|direct debit|debit|charge) | wird (?:\S+ ){0,8}(?:abgebucht|eingezogen|belastet) | se cargará | sera (?:\p{L}+ ){0,2}(?:débité|prélevé)e? | wordt (?:\S+ ){0,8}(?:afgeschreven|geïncasseerd)`, 'iu');
+const LATER = word(String.raw`(?:will|shall) (?:\p{L}+ ){0,3}(?:be |get )?(?:\p{L}+ )?(?:auto-?)?(?:debited|charged|deducted|collected|taken|processed|paid|credited|refunded|reversed|renew|reflect\p{L}*|receive|send|pay|arrive|withdrawn) | we(?:['’]| wi)ll (?:\p{L}+ ){0,3}(?:charge|collect|take|debit|send|refund|credit|process|withdraw) | (?:is|are|been|has been) (?:scheduled|initiated|due|set up) | scheduled (?:for|to|payment|transfer) | upcoming | (?:refund|payment) (?:request )?(?:is|has been) (?:being )?(?:processed shortly|raised|registered|accepted|initiated|requested) | in (?:the next )?\d+(?: ?(?:-|to|–) ?\d+)? (?:business |working |bank)?(?:days|hours) | within \d+ (?:business |working )?(?:days|hours) | wird (?:\S+ ){0,8}(?:abgebucht|eingezogen|belastet|gutgeschrieben|erstattet|ausgeführt|fällig) | (?:vorgemerkt|geplant|terminiert) | se (?:cargará|abonará|realizará|cobrará) | programad[oa] | sera (?:\p{L}+ ){0,2}(?:débité|prélevé|crédité|remboursé)e? | wordt (?:\S+ ){0,8}(?:afgeschreven|geïncasseerd|bijgeschreven)`, 'iu');
+const AHEAD = word(String.raw`(?:will|shall) (?:\p{L}+ ){0,2}(?:be |get )?(?:\p{L}+ )?(?:auto-?)?(?:debited|charged|deducted|collected|taken|renew(?:ed)?|withdrawn) | we(?:['’]| wi)ll (?:\p{L}+ ){0,2}(?:charge|collect|take|debit|withdraw|send|pay) | (?:auto-?(?:pay|debit)|mandate|standing instruction|e-?mandate|subscription|direct debit|scheduled (?:payment|transfer)|upcoming (?:payment|debit)) (?:\S+ ){0,12}(?:is |are )?(?:scheduled|due|upcoming|set)(?: for| on)? | (?:is|are) (?:scheduled|due) (?:for|to be|on) | upcoming (?:auto-?(?:pay|debit)|mandate|payment|direct debit|debit|charge) | wird (?:\S+ ){0,8}(?:abgebucht|eingezogen|belastet) | se cargará | sera (?:\p{L}+ ){0,2}(?:débité|prélevé)e? | wordt (?:\S+ ){0,8}(?:afgeschreven|geïncasseerd)`, 'iu');
 
 // ---- which way
-const OUT = String.raw`debited | debit of | deducted | spent | withdrawn | withdrawal(?: of)? | paid | payment (?:of|to) | you sent | sent (?:to)? | transferred | charged | charge of | purchase(?: of| at)? | (?:was|were|been) used (?:for|at|to) | used for | transaction (?:of|was made|made|alert) | made a (?:\S+ )?(?:transaction|purchase|payment) | bought | abgebucht | belastet | abbuchung | lastschrift | bezahlt | gezahlt | überwiesen | kartenzahlung | zahlung (?:von|über|an|bei) | ausgegeben | abgehoben | abhebung | eingezogen | gesendet | umsatz | cargo | cargado | pagado | pago (?:de|con|en|a) | compra(?: de)? | retirada | retirado | enviado | transferido | adeudo | débitée? | prélevée? | prélèvement | payée? | paiement (?:de|par|à) | achat | retrait | envoyée? | afgeschreven | betaald | betaling | gepind | overgeboekt`;
-const IN = String.raw`credited | credit of | deposited | deposit of | received | you['’]ve got | added to | sent you | paid you | paid into | payment from | gutgeschrieben | gutschrift | erhalten | eingegangen | geldeingang | eingang | gehaltseingang | abonado | abono | ingresado | ingreso | recibido | te ha enviado | créditée? | reçue? | versée? | bijgeschreven | ontvangen`;
+const OUT = String.raw`debited | debit of | deducted | spent | withdrawn | withdrawal(?: of)? | paid | payment (?:of|to) | you sent | sent (?:to)? | transferred | charged | charge of | purchase(?: of| at)? | (?:was|were|been) used (?:for|at|to) | used for | transaction (?:of|was made|made|alert) | transaction has been (?:carried out|made|done) | carried out using | thank you for using your | withdrew | was taken | card transaction | debit (?:by|for) | recovered | ihre überweisung | belastetes konto | made a (?:\S+ )?(?:transaction|purchase|payment) | bought | abgebucht | belastet | abbuchung | lastschrift | bezahlt | gezahlt | überwiesen | kartenzahlung | zahlung (?:von|über|an|bei) | ausgegeben | abgehoben | abhebung | eingezogen | gesendet | umsatz | cargo | cargado | pagado | pago (?:de|con|en|a) | compra(?: de)? | retirada | retirado | enviado | transferido | adeudo | débitée? | prélevée? | prélèvement | payée? | paiement (?:de|par|à) | achat | retrait | envoyée? | afgeschreven | betaald | betaling | gepind | overgeboekt`;
+const IN = String.raw`credited | credit (?:of|by|for) | deposited | deposit of | received | you['’]ve got | added to | added | arrived | has come in | landed | sent you | paid you | paid into | payment from | gutgeschrieben | gutschrift | erhalten | eingegangen | geldeingang | eingang | gehaltseingang | abonado | abono | ingresado | ingreso | recibido | te ha enviado | créditée? | reçue? | versée? | bijgeschreven | ontvangen`;
 const BACK = String.raw`refund(?:ed)?(?: of)? | reversed | reversal(?: of)? | returned to your | erstattet | erstattung | rückerstattung | rückzahlung | zurückerstattet | reembolso | reembolsado | devolución | devuelto | remboursement | remboursée? | terugbetaling | terugbetaald | terugbetaald`;
 const YOURS = String.raw`(?:your|ihr\p{L}*|dein\p{L}*|su|tu|votre|uw|je|jouw)`;
 
 // ---- figures that are not the payment
-const FIGURE = word(String.raw`avail(?:able|bl)?\.?(?: \p{L}+){0,3} | avl\.?(?: \p{L}+){0,2} | limit | balance | bal\.? | outstanding | minimum(?: \p{L}+){0,3} | min\.? | total (?:amount )?due | amount due | dues | saldo | kontostand | verfügbar\p{L}* | limit\p{L}* | disponible | solde | saldo (?:na|disponible) | reward points? | points | remaining | left to spend | threshold | alert (?:limit|amount|for (?:\p{L}+ )*(?:over|above)) | (?:more|greater|less) than | over | above | exceed\p{L}* | exceeds | mindestbetrag | gesamtbetrag fällig | savings? (?:so far|pot) | spent (?:so far |in total )?(?:today|this (?:week|month)) | (?:today|this (?:week|month))(?: you(?:['’]ve| have) spent)? | budget | up to | bis zu | fee(?:s)?(?: of)? | charges?(?: \(\S+ gst\))?(?: of)? | gst(?: of)? | gebühr\p{L}* | comisión | frais | tip(?: of)? | cashback(?: \p{L}+){0,2} | exchange rate(?: \S+){0,4} | rate | kurs | = | emi of`, 'giu');
+const FIGURE = word(String.raw`avail(?:able|bl)?\.?(?: \p{L}+){0,3} | avl\.?(?: \p{L}+){0,2} | avl ?bal\.? | limit | balance | bal\.? | outstanding | minimum(?: \p{L}+){0,3} | min\.? | total (?:amount )?due | amount due | dues | saldo | kontostand | verfügbar\p{L}* | limit\p{L}* | disponible | solde | saldo (?:na|disponible) | reward points? | points | remaining | left to spend | threshold | alert (?:limit|amount|for (?:\p{L}+ )*(?:over|above)) | (?:more|greater|less) than | over | above | exceed\p{L}* | exceeds | mindestbetrag | gesamtbetrag fällig | savings? (?:so far|pot) | spent (?:so far |in total )?(?:today|this (?:week|month)) | (?:today|this (?:week|month))(?: you(?:['’]ve| have) spent)? | budget | up to | bis zu | fee(?:s)?(?: of)? | charges?(?: \(\S+ gst\))?(?: of)? | gst(?: of)? | gebühr\p{L}* | comisión | frais | tip(?: of)? | cashback(?: \p{L}+){0,2} | exchange rate(?: \S+){0,4} | rate | kurs | = | emi of`, 'giu');
+/** These explain a figure beside another one. Alone they are what the mail is about. */
+const ONLY = word(String.raw`cashback | emi of | (?:annual |membership |late |joining |renewal )*fee(?:s)?(?: of)? | charges?(?: of)? | gebühr\p{L}* | comisión | frais`, 'iu');
 const AFTER = word(String.raw`is (?:your|the) (?:\p{L}+ ){0,3}(?:balance|limit) | (?:is )?available | (?:is )?(?:left|remaining) | (?:total )?(?:balance|limit) | verfügbar | (?:cashback|reward)`, 'iu');
 
 const DAY_WORD = word('on | dated | date | datum | am | vom | el | fecha | le | du | op | at | value date | transaction date | date time', 'iu');
@@ -47,7 +49,7 @@ interface Sum { at: number; to: number; money?: Money; text: string }
 /** Every sum in the text, also one whose currency or figure cannot be told: then `money` is missing, and nobody may pass over it. */
 function sums(t: string, p: Post): Sum[] {
   const out: Sum[] = [], sign = String.raw`(?:(?:US|A|C|S|HK|NZ)\$|₹|\$|£|€|Rs\.?|INR\.?|(?<![A-Z])[A-Z]{3}(?=[\s.:]?\d|\s[-–]?\d))`, figure = String.raw`\d(?:[\d.,'’]|[\u00a0\u202f ](?=\d{3}(?!\d)))*\d|\d`;
-  const re = new RegExp(String.raw`(?<![\p{L}\d])(?<a>${sign})[:.]?\s?[-–+]?\s?(?<n>${figure})(?:/-)?(?![\d%])(?:\s?(?<c>[A-Z]{3})(?!\p{L}))?|(?<![\p{L}\d.,/:-])(?<m>${figure})\s?(?<b>€|£|₹|\$|EUR|USD|GBP|INR|Euro?s?|Rupees)(?!\p{L})`, 'gu');
+  const re = new RegExp(String.raw`(?<![\p{L}\d])(?<a>${sign})[:.]?\s?[-–+]?\s?(?<n>${figure})(?:/-)?(?![\d%])(?:\s?(?<c>[A-Z]{3})(?!\p{L}))?|(?<![\p{L}\d.,/:-])[-–+]?(?<m>${figure})\s?(?<b>€|£|₹|\$|EUR|USD|GBP|INR|Euro?s?|Rupees)(?!\p{L})`, 'gu');
   for (const m of t.matchAll(re)) {
     const g = m.groups!, mark = (g.a ?? g.b).replace(/[.:]$/, ''), unit = unitOf(mark, g.c, p); if (unit === null) continue;
     const figure = (g.n ?? g.m).replace(/[.,]$/, ''), n = unit ? parse(figure, unit, p.decimal) : null;
@@ -67,7 +69,7 @@ function parse(s: string, unit: string, decimal: '.' | ','): number | null {
   return d === 2 && new RegExp(`^\\d{1,3}(?:[${decimal === '.' ? '.' : ','} ’']?\\d{3})*\\${other}\\d{2}$`).test(s) ? parseMinor(s, unit, other) : null;
 }
 
-const NOT_END = /(?:\b(?:rs|no|nos|a\/c|ref|mr|mrs|ms|dr|ltd|pvt|inc|co|st|txn|trxn|avl|bal|info|approx|nr|str|bzw|inkl|zzgl|sr|sra|av|bal|vs|inr)|\b\p{L}|\d)$/iu;
+const NOT_END = /(?:\b(?:rs|no|nos|a\/c|ref|mr|mrs|ms|dr|ltd|pvt|inc|co|st|txn|trxn|avl|bal|info|approx|nr|str|bzw|inkl|incl|zzgl|sr|sra|av|bal|vs|inr)|\b\p{L}|\d)$/iu;
 /** The stretch around a place: from the last end of a sentence or cell to the next. */
 function sentence(t: string, at: number): [number, number] {
   let from = 0, to = t.length;
@@ -77,16 +79,18 @@ function sentence(t: string, at: number): [number, number] {
 
 /** `subject` is part of what is read. `sent`: the day in the head of the mail, for one that prints none. */
 export function readAlert(body: string, subject: string, sent: Day | undefined, p: Post, issuer: { app?: boolean; card?: boolean }): Read {
-  const t = clean(body, 4000).replace(/(\d{1,2})(?:º)? de (\p{L}{3,12}) (?:de|del) (\d{4})/giu, '$1 $2 $3'), all = `${subject} | ${t}`, unread: Read = { is: 'unread' };
+  const t = clean(body, 4000).replace(/(\d{1,2})(?:º)? de (\p{L}{3,12}) (?:de|del) (\d{4})/giu, '$1 $2 $3')
+    // A heading that has the currency in it, or one line that gives it for the whole table.
+    .replace(/\((Rs\.?|INR|₹|USD|\$|GBP|£|EUR|€)\)\s*[:|]*\s*(?=\d)/giu, '| $1 ').replace(/^(.*)all amounts (?:are )?in (INR|USD|GBP|EUR)\b/isu, (_, x: string, c: string) => `${x.replace(/(?<=\| )(?=\d[\d,]*\.\d{2}(?: (?:dr|cr))?(?: \||$))/giu, `${c} `)}all amounts in ${c}`), all = `${subject} | ${t}`, unread: Read = { is: 'unread' };
   for (const [why, re] of NOT) if (re.test(all)) return { is: 'nothing', why };
   const found = sums(t, p); if (!found.length) return { is: 'nothing', why: 'no money' };
 
   // A statement of a card or a bill: what is owed, and by when.
-  const owed = due(t, found, p); if (owed === 'due') return unread; if (owed) return { is: 'bill', ...owed, payee: '', ...where(t, issuer), words: line(t, owed.at) };
+  const owed = due(t, found, p); if (owed === 'due') return unread; if (owed) return { is: 'bill', money: owed.money, day: owed.day, payee: '', ...where(t, issuer, p, 'out'), words: line(t, owed.at) };
 
   const before = (s: Sum, i: number) => t.slice(Math.max(sentence(t, s.at)[0], found[i - 1]?.to ?? 0, s.at - 48), s.at), cells = (s: Sum) => { const at = t.lastIndexOf(' | ', s.at - 1), from = t.lastIndexOf(' | ', at - 1); return s.at - at <= 5 && at > 0 ? t.slice(Math.max(from + 3, 0, at - 48), at) : ''; };
   const explained = (s: Sum, i: number) => { const near = `${cells(s)} ${before(s, i)}`, hits = [...near.matchAll(FIGURE)], last = hits.at(-1); if (last) { const rest = near.slice(last.index + last[0].length); if (!moved(rest)) return true; } return new RegExp(`^\\s?${AFTER.source}`, 'iu').test(t.slice(s.to, s.to + 40)); };
-  const main = found.filter((s, i) => !explained(s, i)); if (!main.length) return { is: 'nothing', why: 'no money' };
+  const some = found.filter((s) => s.money?.n !== 0), first1 = some.filter((s) => !explained(s, found.indexOf(s))), main = first1.length ? first1 : some.filter((s) => { const near = `${cells(s)} ${before(s, found.indexOf(s))}`; return ONLY.test(near) || ONLY.test(t.slice(s.to, s.to + 24)); }); if (!main.length) return { is: 'nothing', why: 'no money' };
   if (main.some((s) => !s.money)) return unread;
   const different = [...new Map(main.map((s) => [`${s.money!.n}${s.money!.unit}`, s])).values()]; let sum = different[0], home: Money | undefined;
   if (different.length === 2) { const [a, b] = different, own = a.money!.unit === p.unit ? a : b, other = own === a ? b : a; if (own.money!.unit !== p.unit || other.money!.unit === p.unit) return unread; sum = other; home = own.money; }
@@ -95,16 +99,21 @@ export function readAlert(body: string, subject: string, sent: Day | undefined, 
   const money = sum.money!, places = main.map((s) => sentence(t, s.at)), said = places.map(([a, b]) => t.slice(a, b));
 
   // To come, and not yet moved.
-  const later = LATER.test(all), about = where(t, issuer);
+  const later = LATER.test(all);
   if (later) {
+    if (credit(all) && said.every((s) => LATER.test(s))) return { is: 'nothing', why: 'no money' };
     if (!said.concat(subject).some((s) => AHEAD.test(s)) || credit(all)) return moved(subject) || said.some((s) => way(s)) ? unread : { is: 'nothing', why: 'no money' };
-    const day = dayIn(t, sum, p, sent, true); return day && (!sent || day >= sent) && !home ? { is: 'coming', money, day, payee: payee(t, sum, p), ...about, words: line(t, sum.at) } : unread;
+    const day = dayIn(t, sum, p, sent, true); return day && (!sent || day >= sent) && !home ? { is: 'coming', money, day, payee: payee(t, sum, 'out'), ...where(t, issuer, p, 'out'), words: line(t, sum.at) } : unread;
   }
   // Which way: from the sentence with the sum, then from the subject and the headings, and never from two that disagree.
-  const ways = said.map(way).filter((w) => w !== undefined), wide = ways.length ? ways : [way(subject), way(t)].filter((w) => w !== undefined), first = wide[0];
+  const typed = /(?:transaction|txn|tran|entry)?\.? ?(?:type|nature|dr ?\/ ?cr)[ :|]+(credit|debit|cr|dr)(?![\p{L}])/iu.exec(t)?.[1].toLowerCase(), told = typed && (typed.startsWith('c') ? 'in' as const : 'out' as const);
+  const ways = told ? [told] : said.map(way).filter((w) => w !== undefined);
+  // A sentence that has the sum and no word for how it moved proves nothing, whatever stands elsewhere. Only a table says these apart.
+  if (!ways.length && said.some((s) => s.split(' ').length > 8)) return unread;
+  const signed = main.map((s) => /^[^\d]*([-–+])/u.exec(s.text)?.[1]).find(Boolean), wide = ways.length ? ways : [way(subject), way(t)].filter((w) => w !== undefined), first = wide[0] ?? (signed ? signed === '+' ? 'in' : 'out' : undefined); if (signed && first && (signed === '+') !== (first !== 'out')) return unread;
   if (!first) return { is: 'nothing', why: 'no money' }; if (first === 'both' || wide.some((w) => w !== first)) return unread;
   const day = dayIn(t, sum, p, sent, false); if (!day || (sent && (day > plus(sent, 1) || day < plus(sent, -45)))) return unread;
-  const back = first === 'back', to = back ? 'in' : first, kind = kindOf(`${said.join(' ')} ${subject}`, t, to, back, about.on, p), who = payee(t, sum, p), ref = refIn(t);
+  const back = first === 'back', to = back ? 'in' : first, about = where(t, issuer, p, to), kind = kindOf(`${said.join(' ')} ${subject} ${[...t.matchAll(LABEL)].map((m) => m.groups!.p).join(' ')}`, t, to, back, about.on), who = payee(t, sum, to), ref = refIn(t);
   return { is: 'entry', money, ...(home ? { home } : {}), way: to, day, payee: who, ...about, ...(ref ? { ref } : {}), kind, words: line(t, sum.at) };
 }
 
@@ -127,20 +136,28 @@ function way(s: string): 'out' | 'in' | 'back' | 'both' | undefined {
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 function due(t: string, found: Sum[], p: Post): { money: Money; day: Day; at: number } | 'due' | undefined {
-  const label = word(String.raw`total (?:amount |payment )?due | total outstanding(?: due)? | (?:new |statement |current )balance | amount due | total dues | (?:rechnungsbetrag|gesamtbetrag|abrechnungsbetrag|zu zahlender betrag) | (?:importe|total) a pagar | montant (?:total )?dû | te betalen bedrag`).exec(t), by = word(String.raw`(?:payment )?due (?:date|by|on) | (?:pay|paid) by | is due (?:on|by)? | due:? | fällig (?:am|zum)? | fälligkeit\p{L}* | wird am | fecha (?:de vencimiento|límite)(?: de pago)? | date d['’]échéance | vervaldatum | payable by`, 'giu');
+  const label = word(String.raw`total (?:amount |payment )?due | total outstanding(?: due)? | (?:new |statement |current |closing )balance | amount due | total dues | (?:rechnungsbetrag|gesamtbetrag|abrechnungsbetrag|zu zahlender betrag) | (?:importe|total) a pagar | montant (?:total )?dû | te betalen bedrag`).exec(t), by = word(String.raw`(?:payment )?due (?:date|by|on) | (?:pay|paid) by | is due (?:on|by)? | due:? | fällig (?:am|zum)? | fälligkeit\p{L}* | wird am | fecha (?:de vencimiento|límite)(?: de pago)? | date d['’]échéance | vervaldatum | payable by`, 'giu');
   if (!label) return undefined; const sum = found.find((s) => s.at >= label.index && s.at - label.index - label[0].length < 40); if (!sum) return undefined;
-  if (moved(t.slice(...sentence(t, sum.at)))) return undefined;
+  if (moved(t.slice(...sentence(t, sum.at)))) return undefined; const loose = /balance|outstanding/iu.test(label[0]);
   const day = [...t.matchAll(by)].flatMap((m) => { const d = new RegExp(`^[\\s:|]{0,6}(?:\\p{L}+,? )?(?<d>${DATE})`, 'iu').exec(t.slice(m.index + m[0].length, m.index + m[0].length + 45)); const x = d && dayOfText(d.groups!.d, p.dates); return x ? [x] : []; })[0];
-  return sum.money?.n && day ? { money: sum.money, day, at: sum.at } : 'due';
+  return sum.money?.n && day ? { money: sum.money, day, at: sum.at } : loose ? undefined : 'due';
 }
 
-/** The card or the account. A debit card is a way to the account, and its number is not the account's. */
-function where(t: string, issuer: { card?: boolean }): { on: 'account' | 'card'; ends?: string } {
-  const credit = word(String.raw`credit card | kreditkarte | tarjeta de crédito | carte de crédit | creditcard`).test(t) || !!issuer.card, debit = word(String.raw`debit card | debitkarte | girocard | tarjeta de débito | atm card | betaalpas | carte de débit`).test(t);
-  const NUMBER = String.raw`(?:[Xx*•.#]{1,14}[\s-]?)*(?<e>\d{3,4})(?![\d,.]\d|\d)`, near = (what: string) => new RegExp(String.raw`(?<!\p{L})${what}(?:(?: |\/)(?:account|card|no|number|bank|savings|current|checking|xx|ending|end|with|in|by|the|a\/c|konto|nr|mit|der|endziffern?|endend|auf|terminada|acabada|en|se|terminant|par|eindigend|op|member|cardmember)\.?)*[\s:|(]*(?:\()?${NUMBER}`, 'iu').exec(t);
-  const card = near(some('credit card|card|karte|kreditkarte|tarjeta|carte|creditcard|kaart')), account = near(some(String.raw`a\/c|acct|account|a\/c\.|ac|konto|cuenta|compte|rekening|iban`));
-  if (credit && !(debit && !card)) { const e = card ?? account; return { on: 'card', ...(e ? { ends: e.groups!.e.slice(-4).padStart(4, '0') } : {}) }; }
-  return { on: 'account', ...(account && account.groups!.e.length >= 3 ? { ends: account.groups!.e.slice(-4) } : {}) };
+/** The card or the account this mail is about, and its last figures. Where two numbers stand in it, the person's own is the one that money left, or came into. A debit card is a way to the account, and its number is not the account's. */
+const NUMBER = String.raw`(?:(?: |\/)(?:account|card|no|number|bank|savings|current|checking|ending|end|with|in|by|the|a\/c|konto|nr|mit|der|endziffern?|endend|auf|terminada|acabada|en|se|terminant|par|eindigend|op|member|cardmember)\.?)*[\s:|(]*(?:[Xx*•.…#]{1,14}[\s-]?|\d{0,6}[Xx*]{2,12})*(?<e>\d{3,6})(?![\d,.]\d|\d)`;
+const NUMBERED = new RegExp(String.raw`(?<!\p{L})(?<what>(?<debit>debit |atm |debitkarte|girocard|tarjeta de débito|betaalpas|carte de débit)?(?:(?:bob)?card|karte|kreditkarte|tarjeta|carte|creditcard|kaart)|a\/c|acct|account|ac|konto|cuenta|compte|rekening|iban|(?<=from ?:? ?\|? ?)[\p{L} ]{2,24}?(?= [Xx*•]{2})|(?<=from ?:? ?\|? ?)(?=[Xx*•]{2})|ending)\.?${NUMBER}`, 'giu');
+const CREDIT = word(String.raw`credit card | kreditkarte | tarjeta de crédito | carte de crédit | creditcard`, 'iu'), DEBIT = word(String.raw`debit card | debitkarte | girocard | tarjeta de débito | atm card | betaalpas | carte de débit`, 'iu');
+function where(t: string, issuer: { card?: boolean }, p: Post, to: 'out' | 'in'): { on: 'account' | 'card'; ends?: string } {
+  const all = [...t.matchAll(NUMBERED)].map((m) => {
+    const before = t.slice(Math.max(0, m.index - 34), m.index), card = (/^ending/iu.test(m[0]) && CREDIT.test(t)) || /card|kar|tarjeta|carte|kaart/iu.test(m.groups!.what), own = to === 'out' ? /(?:from|debited|charged|spent|used|on|using|von|de|van)[^.]{0,22}$/iu : /(?:to|into|credited|received|on|auf|en|op)[^.]{0,22}$/iu, other = to === 'out' ? /(?:towards|to|for|of) (?:your |the )?[^.]{0,22}$/iu : /(?:from|by) [^.]{0,22}$/iu;
+    return { ends: m.groups!.e.slice(-4), card, debit: !!m.groups!.debit, score: (own.test(before) ? 2 : 0) - (other.test(before) && !/(?:from|debited to) (?:your |the )?[^.]{0,22}$/iu.test(before) ? 2 : 0) - (/(?:loan|ppf|deposit|darlehen)[^.|]{0,30}$/iu.test(before) || /loan/iu.test(m[0]) ? 4 : 0), at: m.index };
+  }).filter((x) => !x.debit).sort((a, b) => b.score - a.score || a.at - b.at), best = all[0], credit = CREDIT.test(t), debit = DEBIT.test(t);
+  const ends = best && best.ends.length >= 3 ? { ends: best.ends.padStart(4, '0') } : {};
+  if (issuer.card) return { on: 'card', ...(all.find((x) => x.card) ?? best ? { ends: (all.find((x) => x.card) ?? best).ends.padStart(4, '0') } : {}) };
+  if (best && !best.card) return { on: 'account', ...ends };
+  // "Card" alone is a credit card where people pay with those, and the account's own card elsewhere.
+  if ((best?.card || !best) && credit) return { on: 'card', ...ends }; if (best?.card && !debit && (p.unit === 'INR' || p.unit === 'USD')) return { on: 'card', ...ends };
+  return { on: 'account' };
 }
 
 /** The day that is printed near the sum. Two different ones that could both be meant leave it open, unless a word says which. */
@@ -151,37 +168,46 @@ function dayIn(t: string, sum: Sum, p: Post, sent: Day | undefined, ahead: boole
   return pick(fit(here)) ?? pick(fit(told)) ?? pick(fit(all)) ?? fit(here)[0]?.d;
 }
 
-const STOP = String.raw`(?= (?:on|dated|via|using|will|from your|to your|with your|ref|reference|upi|utr|imps|neft|has|have|was|is|for|at \d|am|um|vom|mit|auf|el|con|le|avec|op|met|date|if|the available|available|avl|not you|txn|transaction|your|card)(?![\p{L}])|[.,;(]? \||[;|(]|\. |\.$|,? \d{1,2}[-/. ]|$)`;
-function payee(t: string, sum: Sum, p: Post): string {
-  const [a, b] = sentence(t, sum.at), s = t.slice(a, b), take = (re: RegExp, x: string) => { for (const m of x.matchAll(re)) { const w = named(m.groups!.p); if (w) return w; } return ''; };
-  const label = new RegExp(String.raw`(?<!\p{L})(?:merchant(?: name)?|payee(?: name)?|paid to|beneficiary(?: name)?|info|transaction info|details|description|narration|remarks?|recipient|sender|from merchant|sent to|received from|händler|empfänger|auftraggeber|verwendungszweck|comercio|concepto|beneficiario|ordenante|commerçant|bénéficiaire|libellé|winkel|naar|tegenpartij|where|shop|to|from|at) ?(?:: ?\|?|\|) ?(?<p>[^|]{2,80}?)(?= \||$|\. | (?:date|amount|ref\p{L}*|on|available) ?:)`, 'giu');
-  const plain = new RegExp(String.raw`(?<!\p{L})(?:at|to|towards|from|by|with|in favou?r of|on account of|bei|an|von|en|a|de|chez|à|bij|aan|naar|van) (?=(?:vpa \S+@\S+ ?\(?|merchant |the merchant )?(?<p>[^|]{2,80}?)${STOP})`, 'giu');
-  return take(plain, s.slice(Math.max(0, sum.to - a)).replace(/^[^\p{L}]*/u, ' ')) || take(label, t) || take(plain, s) || '';
+const STOP = String.raw`(?= (?:sur|erhalten|arrived|in the amount|a pending|on|dated|via|using|with|against|will|from|to (?:your|vpa)|ref|reference|upi|utr|imps|neft|umn|has|have|was|is|for|at \d|am|um|vom|mit|auf|el|con|le|avec|op|met|date|if|the available|available|avl|not you|txn|transaction|your|card)(?![\p{L}])|[.,;(]? \||[;|(]|\. |\.$|,? \d{1,2}[-/. ]| (?:₹|Rs\.?|INR|\$|£|€)|$)`;
+/** Words that name the other side outright. */
+const LABEL = new RegExp(String.raw`(?<!\p{L})(?:merchant(?: name)?|terminal owner name|payee(?: name)?|beneficiary(?: name)?|info|transaction info|details|reference details|particulars|description|narration|remarks?|recipient|sender(?: name)?|sent by|from merchant|sent to|received from|paid to|händler|empfänger|auftraggeber|verwendungszweck|comercio|concepto|beneficiario|ordenante|commerçant|bénéficiaire|libellé|winkel|naam|tegenpartij|omschrijving) ?(?:[:|-] ?\|?) ?(?<p>[^|]{2,80}?)(?= \||$|\. |\.$| (?:date|amount|ref\p{L}*|on|available|txn) ?[:.])`, 'giu');
+const SIDE = (words: string) => new RegExp(String.raw`(?<!\p{L})(?:${words}) (?=(?:vpa \S+@\S+ (?!on |dated )\(?|merchant |the merchant )?(?<p>[^|]{2,80}?)${STOP})`, 'giu');
+const TO = SIDE(String.raw`paid to|sent to|on account of|in favou?r of|at|to|towards|on|with|bei|an|en|a|chez|à|bij|aan|naar`), FROM = SIDE(String.raw`received from|sent by|from|by|von|de|van|towards|with`), PLAIN = new RegExp(String.raw`(?<!\p{L})(?:to|from|at|an|von|bei|where|shop|naar|van) ?(?:: ?\|?|\|) ?(?<p>[^|]{2,80}?)(?= \||$)`, 'giu');
+function payee(t: string, sum: Sum, to: 'out' | 'in'): string {
+  const [a, b] = sentence(t, sum.at), s = t.slice(a, b), take = (re: RegExp, x: string) => { for (const m of x.matchAll(re)) { const w = named(m.groups!.p); if (w) return w; } return ''; }, side = to === 'out' ? TO : FROM;
+  // A cell with nothing but a name, right beside the sum.
+  const beside = /\| ([\p{L}][\p{L}\p{N} .&'’*-]{2,40}) \| ?$/u.exec(t.slice(0, a))?.[1];
+  return take(side, t.slice(sum.to, b)) || take(LABEL, t) || take(side, s) || take(side, t.slice(b, b + 160)) || take(PATH, t) || take(PLAIN, t) || (beside && /^\p{Lu}[\p{Lu}\p{N} .&'’*-]+$/u.test(beside) ? named(beside) : '');
 }
-const NOBODY = new RegExp(`^(?:${YOURS}|the|a|an|this|our|us|me|you|any|be|vpa|der|die|das|dem|den|einem?|einer|la|el|los|le|les|de|het|una?|credit|debit|bank|account|a/c|card|konto|cuenta|compte|rekening|\\d|x{2,}|\\*)(?![\\p{L}])`, 'iu');
-/** A transfer's own path: UPI/P2M/600000000103/AIRTEL. The name is the part that has letters and is no code. */
+/** The path of a transfer, wherever it stands. */
+const PATH = /(?<![\p{L}\p{N}])(?<p>(?:UPI|IMPS|NEFT|RTGS)\/[^|()]{6,70}?)(?=[).|]| \| |$)/gu;
+const NOBODY = new RegExp(`^(?:${YOURS}|the|a|an|this|our|us|me|you|any|be|vpa|inform|let|amount|der|die|das|dem|den|einem?|einer|la|el|los|le|les|de|het|una?|credit|debit|bank|account|a/c|ac|card|konto|cuenta|compte|rekening|online|behalf|time|date|successful|estimate|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\\p{L}* \\d|\\d|x{2,}|\\*)(?![\\p{L}])`, 'iu');
+const CODE = /^(?:upi|p2[am]|imps|neft|rtgs|nach|ach|ecs|pos|pur|ecom|vps|mmt|inb|dr|cr|(?:neft|rtgs|imps|upi) ?[cd]r|atm(?:-cash)?|salary|[a-z]{2,8}|(?=.*\d)[a-z0-9]+)$/i;
+/** A transfer's own path: UPI/P2M/600000000103/AIRTEL. The name is the longest part that has letters and is no code. */
 function named(s: string): string {
-  let w = clean(s, 80).replace(/\b\S+@\S+\s?/gu, '').replace(/^[\s:(*-]+|[\s:)*,.-]+$/g, '');
-  if (/^[A-Z0-9 ]{2,8}[/:-]|\/.*\//.test(w)) w = w.split(/[/:]/).filter((x) => /\p{L}{3}/u.test(x) && !/^(?:upi|p2[am]|imps|neft|rtgs|ach|nach|pos|ecom|vps|mmt|inb|dr|cr|\w*\d{5,}\w*)$/i.test(x.trim())).at(0)?.trim() ?? '';
-  return NOBODY.test(w) || !/\p{L}{2}/u.test(w) ? '' : calm(w);
+  const whole = clean(s, 80), only = /^(\p{L}[\p{L}\p{N}._-]{2,40})@\p{L}+$/u.exec(whole.replace(/^vpa /i, '')); if (only) return calm(only[1]);
+  let w = whole.replace(/^(?:neft|imps|rtgs|upi|salary)(?: salary)? (?=\p{L}{3})(?![cd]r[ -])/iu, '').replace(/\b\S+@\S+\s?/gu, '').replace(/^[\s:(*-]+|[\s:)*,.-]+$/g, '');
+  const path = /^(?:neft|imps|rtgs|upi)[ -]/iu.test(w) ? /[/:-]/ : /^[A-Z0-9 ]{2,10}[/:-]|\/.*\//.test(w) ? /[/:]/ : undefined;
+  if (path) { const parts = w.split(path).map((x) => x.trim()).filter((x) => /\p{L}{3}/u.test(x)); w = parts.find((x) => !CODE.test(x)) ?? parts.findLast((x) => !/^(?:upi|p2[am]|imps|neft|rtgs|nach|ach|ecs|pos|pur|atm|salary)$|\d/i.test(x)) ?? ''; }
+  return NOBODY.test(w) || !/\p{L}{2}/u.test(w) || /(?:\b(?:rs|inr|usd|eur|gbp)\b\.?|[₹$£€]) ?\d/iu.test(w) ? '' : calm(w);
 }
 /** Twelve figures for UPI and IMPS, or a longer code that is called a reference. A short one repeats, and a repeated number must not join two payments. */
 function refIn(t: string): string | undefined {
   const m = /(?:ref(?:erence)?(?: ?(?:no|number|id|#))?|utr(?: ?(?:no|number))?|rrn|transaction (?:id|number|reference)|txn (?:id|no)|upi(?:\/p2[am])?|imps|neft|rtgs)[\s.:#|/-]*(?:is |no\.? ?|number |: ?)*(?<r>(?=[A-Z]*\d)[A-Z]{0,6}\d{8,22})(?![\d\p{L}])/iu.exec(t); return m?.groups!.r;
 }
-function kindOf(s: string, t: string, to: 'out' | 'in', back: boolean, on: 'account' | 'card', p: Post): Kind {
+function kindOf(s: string, t: string, to: 'out' | 'in', back: boolean, on: 'account' | 'card'): Kind {
   const has = (w: string, x = s) => word(w, 'iu').test(x);
   if (has(String.raw`cash ?back | cashback`) && to === 'in') return 'cashback';
   if (back) return 'refund';
   const bill = String.raw`credit card (?:bill|payment|dues|outstanding) | (?:towards|to|for) (?:your )?(?:\S+ ){0,3}credit card | card (?:bill|payment) | kreditkartenabrechnung | cred`;
   if (on === 'card' && to === 'in') return has(String.raw`payment | paid | autopay | zahlung | pago`, `${s} ${t}`) ? 'card-payment' : 'refund';
-  if (to === 'in') return has(String.raw`salary | payroll | gehalt\p{L}* | lohn | nómina | salaire | salaris | direct deposit`) ? 'salary' : has(String.raw`interest | int\.? pd | zinsen | intereses | intérêts | rente`) ? 'interest' : 'receive';
+  if (to === 'in') return has(String.raw`salary(?! a) | payroll | gehalt\p{L}* | lohn | nómina | salaire | salaris | direct deposit`) ? 'salary' : has(String.raw`interest | int\.? pd | zinsen | intereses | intérêts | rente`) ? 'interest' : 'receive';
   if (on === 'account' && has(bill)) return 'card-payment';
   if (has(String.raw`atm | cash withdrawal | withdrawn | withdrawal | withdrew | abgehoben | abhebung | geldautomat\p{L}* | bargeld\p{L}* | cajero | retirada | retirado | retrait | distributeur | gepind | geldautomaat | geldopname | cash machine`)) return 'cash';
   if (has(String.raw`emi | loan | kredit\s?rate | darlehen | préstamo | hypothek | mortgage`) && on === 'account') return 'loan';
   if (has(String.raw`mutual fund | sip | nps | ppf | recurring deposit | fixed deposit | sparplan`)) return 'save';
   if (has(String.raw`annual fee | late (?:payment )?fee | service charge | finance charge | maintenance charge | sms charges? | kontoführung\p{L}* | gebühr\p{L}* | comisión | frais`)) return 'fee';
-  void p; return 'spend';
+  return 'spend';
 }
 /** The one sentence it was read from. "Why do you think this?" shows it, and it is all that is kept of the mail. */
 const line = (t: string, at: number): string => { const [a, b] = sentence(t, at), from = Math.max(a, at - 140); let s = t.slice(from, b); if (s.length < 40) s = t.slice(Math.max(0, from - 60), Math.min(t.length, b + 80)); return clean(s.replace(/ \| /g, ' '), 200); };

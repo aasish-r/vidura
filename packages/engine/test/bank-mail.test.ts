@@ -52,6 +52,11 @@ test('stopping asks what becomes of the entries: kept as they are, or out with w
     assert.equal((await reads(e, [card('90.00', 'C SAMPLE')])).ok, false, 'a reading that was still under way writes nothing');
   }
 });
+test('taking the entries out: what a statement also told stays', async () => {
+  const r = meera(); r.commit('meera', [{ ...(r.thing('account') as Thing), ends: ['1234'] }]); const e = engine(r); await on(e); await reads(e, [mail('hdfc', 'Rs.77.00 has been debited from account **1234 to VPA s@okbank CORNER SAMPLE on 16-12-26. Your UPI transaction reference number is 600000000105.')]);
+  await e.run({ do: 'file', name: 'd.pdf', type: 'application/pdf', bytes: accountPdf({ opening: 10_000_000, ends: '1234', from: '2026-12-16', to: '2026-12-16', txs: [{ day: '2026-12-16', n: -7_700, words: 'UPI-CORNER SAMPLE-s@okbank-600000000105' }] }) }); const full = spent(e);
+  await pick(e, await e.run({ do: 'connect', source: 'mail', on: false }), 'forget'); assert.equal(spent(e), full); assert.ok(![...e.store.haps()].some((h) => h.from?.some((s) => s.id.startsWith('mail:'))));
+});
 test('when Google ends it, that is said once, in the bell and on the page, and not again', async () => {
   const e = engine(); await on(e); await reads(e, [], { end: 'ended' }); const [q] = await bell(e); assert.equal(q.title, 'Mail stopped today.'); assert.equal((await row(e))!.note, 'Stopped today. Connect it again'); await pick(e, q, 'ok'); assert.deepEqual(await bell(e), []); await reads(e, [], { end: 'ended' }); assert.deepEqual(await bell(e), []); await on(e); assert.doesNotMatch((await row(e))!.note, /Stopped/);
 });

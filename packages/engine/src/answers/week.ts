@@ -40,7 +40,7 @@ function dailyHours(c: Ctx, mon: Day, sun: Day): Map<string, string> {
 }
 
 /** The day a change is mostly about: the first day ahead that it put something on or took something from. */
-const touchedBy = (c: Ctx, x: Change | undefined): Happening[] => [...new Set((x?.ops ?? []).filter((o) => ['when', 'state', 'act', 'effects'].includes(o.f)).map((o) => o.id))].map((id) => c.s.get(id)).filter((r): r is Happening => !!r && !('role' in r) && r.act === 'do');
+const touchedBy = (c: Ctx, x: Change | undefined): Happening[] => [...new Set((x?.ops ?? []).filter((o) => ['when', 'lasts', 'state', 'act', 'effects'].includes(o.f)).map((o) => o.id))].map((id) => c.s.get(id)).filter((r): r is Happening => !!r && !('role' in r) && r.act === 'do');
 const isNew = (x: Change, h: Happening) => x.ops.some((o) => o.id === h.id && o.f === 'act') && !h.slot;
 
 /** The figure a day moved most: one with a target, best first when it is the best of the month. */

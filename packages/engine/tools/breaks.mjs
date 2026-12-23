@@ -18,6 +18,13 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['two devices: a plan from one that had not heard takes "taken" back', 'packages/core/src/schema.ts', "...(mine ? { state: 'done' as const } : {})", '...{}', 'two-devices', 'is taken, says so, and does not ring again'],
+  ['two devices: a mark is not written as a field of its own', 'packages/core/src/schema.ts', "...(r.state === 'done' ? { did: r.when } : {}) };", '};', 'two-devices', 'is taken, says so, and does not ring again'],
+  ['two devices: a changed length takes a move back', 'packages/core/src/schema.ts', 'when: old && same ? old.when : r.when,', 'when: r.when,', 'two-devices', 'a dentist moved'],
+  ['two devices: a done task is looked for on the day it was moved to', 'packages/core/src/store.ts', "new Set(['did', 'lasts', ", 'new Set([', 'two-devices', 'a task done on Friday'],
+  ['two devices: the ring of the other hour stays on the screen', 'packages/engine/src/agenda.ts', '[about, ...hs.flatMap((h) => hours(c, h))]', '[about]', 'two-devices', 'already goes away'],
+  ['two devices: a taken tablet silences another that is due at that minute', 'packages/engine/src/agenda.ts', "if (!byTime.get(x)?.some((h) => h.state === 'planned')) over.add(x);", 'over.add(x);', 'two-devices', 'does not take the ring of another'],
+  ['two devices: what goes to the disk is how it stands and not how it is written', 'packages/engine/src/saved.ts', 'JSON.stringify(store.asWritten(id))', 'JSON.stringify(r)', 'two-devices', 'a task done on Friday'],
   ['"Done" in the morning marks the tablet of this evening, and it does not ring', 'packages/engine/src/answers/rows.ts', '(h.when.start ?? `${h.when.day}T00:00`) <= c.now)', 'true)', 'which-dose', 'in the morning, with the dose'],
   ['"Done" ten minutes after half past midnight marks another night', 'packages/engine/src/answers/rows.ts', 'c.s.between(c.today, c.now.slice(0, 10)).filter(', 'c.s.between(c.today, c.today).filter(', 'which-dose', 'half past midnight'],
   ['a button for a dose of yesterday says only its hour', 'packages/engine/src/lines.ts', "before ? 'yesterday ' : ''", "''", 'which-dose', 'the button names its hour'],

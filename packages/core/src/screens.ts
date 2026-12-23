@@ -133,7 +133,7 @@ export function ledger(s: Store, a: Day, b: Day, zone: string, kindOf: (h: Happe
 /** Bell: questions still open, and tasks due before their next free chance that have no day. */
 export const bell = (s: Store, me: Id, d: Day) => [...s.things('question').filter((t) => t.state === 'open' && (!t.with || t.by !== me)), ...noDay(s, me, d).filter((t) => t.due && t.due.day <= addDays(d, 4))];
 /** Said: a sentence and what it became: every record whose `from` is that sentence, and every change it caused. */
-export const became = (s: Store, said: Id) => ({ made: [...s.recs.values()].filter((r) => r.from?.some((x) => x.id === said) && !r.gone), changed: [...s.log.values()].filter((c) => c.from === said).flatMap((c) => c.ops.filter((o) => o.f === 'when').map((o) => o.id)) });
+export const became = (s: Store, said: Id) => ({ made: [...s.recs.values()].filter((r) => r.from?.some((x) => x.id === said) && !r.gone), changed: [...s.log.values()].filter((c) => c.from === said).flatMap((c) => c.ops.filter((o) => o.f === 'when' || o.f === 'lasts').map((o) => o.id)) });
 /** Used: what an answer took, and how many lines left the phone. A free hour is a fact about a day and not a record, so it is written 'day:2026-12-19'. */
 export function used(s: Store, answer: Id) { const ids = (s.get(answer) as Happening).effects.filter((e) => e.kind === 'uses').map((e) => e.thing), card = s.things().filter((t) => t.always), on = new Set(card.map((t) => t.id)); return { ids, card, sent: ids.filter((i) => !on.has(i)).length + card.length }; }
 /** Known, KnownAbout: things known about a subject; replaced ones are history and never used. */

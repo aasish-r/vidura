@@ -12,7 +12,7 @@
 5. **For everything else, what comes again is what the person said** and not the one word that a reader has for it: "every Monday and Thursday", "every 3 months". A payment that comes again is said as one. What is left over is named: "I did not understand “but not this Friday”".
 6. **A day that was not understood is asked.** It never becomes today, and nothing that comes again becomes one time.
 
-**One dose on one day** ("BP tablet today at 9 pm") waits for its yes as well, because the rule says "whatever". So that it is not lost if nobody answers, the question itself is brought up at that hour. It names no medicine.
+**One dose on one day** ("BP tablet today at 9 pm"), with its day and its hour said and nothing that repeats, is filed at once, and the answer says that it is this once. It waited for a yes for an hour, and the lead took that back. Two doses on one day wait for theirs, and so that they are not lost if nobody answers, the question itself is brought up at those hours. It names no medicine.
 
 **Weighed**
 | | For | Against |
@@ -25,6 +25,6 @@
 
 **Not proven.** No native speaker has read the words. Days are read in fewer languages than hours: in the others a medicine is asked, and for the rest the reader is believed.
 
-**What would change our mind.** If people tire of the yes for one dose on one day, that one goes first.
+**What would change our mind.** If people say yes without reading, the first two days have to stand where they are seen, or the yes has to go.
 
 Held by: `packages/assistant/test/hours.test.ts` "every way it is said"; `packages/engine/test/hours.test.ts` "every hour with am and pm"; `packages/engine/test/how-often.test.ts` "every so many weeks"; `packages/engine/test/how-often.test.ts` "how often is asked"; `packages/engine/test/what-repeats.test.ts` "the days in the records"; `packages/engine/test/what-repeats.test.ts` "on the phone alone"

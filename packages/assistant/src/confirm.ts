@@ -81,6 +81,7 @@ export function confirm(deeds: Deed[], h: Speaker, v: Voice, untold?: string): s
     case 'task': case 'event': {
       const thing = cap([(d.dose || d.what).trim(), amount].filter(Boolean).join(', '));                 // "The electricity bill, ₹1,814": a sum that was said is said again
       if (d.when.at && hasDays(d)) return say('thingOn', { thing, days: daysText(d, h, v), time: h.f.clock(d.when.at) }, v);
+      if (d.dose && !d.repeat && !d.days && d.when.day && d.when.at) return say('onceDose', { thing, when }, v);
       if (d.dose && d.repeat === 'daily' && d.when.at) return say('tablet', { thing, time: h.f.clock(d.when.at) }, v);
       if (d.repeat && hasDays(d)) return say('thing', { thing, when: daysText(d, h, v) }, v);      // no hour was said, but a last day was
       if (!when) return say('thingNoDay', { thing }, v);

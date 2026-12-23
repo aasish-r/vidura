@@ -13,7 +13,7 @@ export async function check(c) {
   const asks = [...new Set(all.filter((x) => !x.after && x.about?.startsWith('hour@')).map((x) => India(x.at).slice(11, 16)))].sort();
   const lines = new Set(e.store.things('line').filter((l) => l.line?.unit === 'dose').map((l) => l.id)), rules = e.store.things('rhythm').filter((r) => lines.has(r.serves)), doses = rules.map((r) => r.rule.at).sort(), is = asks.length ? 'asked' : doses.length ? 'filed' : 'no';
   // `right`, or any day that was said: it has to be asked before it is filed. Simply every day has not.
-  const some = !!(c.right || c.weekly || c.on || c.starts || c.ends || (c.each ?? 1) > 1), often = (r) => (!c.weeks || (r.rule.freq === 'week' && (r.rule.every ?? 1) === c.weeks)) && (!c.month || (r.rule.freq === 'month' && (r.rule.every ?? 1) === c.month));
+  const some = !c.once && !!(c.right || c.weekly || c.on || c.starts || c.ends || (c.each ?? 1) > 1), often = (r) => (!c.weeks || (r.rule.freq === 'week' && (r.rule.every ?? 1) === c.weeks)) && (!c.month || (r.rule.freq === 'month' && (r.rule.every ?? 1) === c.month));
   const good = !!right === some && rules.every(often) && (!c.often || t.question?.options.some((o) => o.key === 'week')) && is === c.is && (c.is === 'filed' ? same(doses, c.rings) && (!c.weekly || rules.every((r) => r.rule.freq === 'week')) && (!c.name || rules.every((r) => r.name.includes(c.name)))
       && rules.every((r) => (!c.on || (r.rule.freq === 'week' && same(r.rule.on.map(String), c.on.map(String)))) && (!c.starts || r.rule.from === c.starts) && (!c.ends || r.rule.until === c.ends) && (!c.each || (r.rule.freq === 'day' && (r.rule.every ?? 1) === c.each && !r.rule.until)))
     : c.is === 'asked' ? c.rings === null || same(asks, c.rings) : !doses.length); e.stop?.();

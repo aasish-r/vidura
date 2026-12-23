@@ -187,12 +187,12 @@ async function shortly(text: string, h: Hands): Promise<Answer> { const a = awai
 /** "Which one, and at what time?" "BP tablet at 8." Read as one sentence, on the usual road, so a medicine meets its gate. What is no answer to the question goes on as if nothing had been asked. */
 async function wishAnswered(text: string, p: Wished, here: Read | null | undefined, h: Hands, v: Voice, keep: string): Promise<Answer | undefined> {
   const rules = await wishes(); if (!rules || here?.tier === 'command' || doubtful(text)) return undefined;
-  if (rules.wishNo(text)) return { ...nothing(keep), state: 'done', line: say('wishFine', {}, plainVoice(v)), answers: true };
+  if (rules.wishNo(text)) return { ...nothing(keep), state: 'done', line: rules.wishFine(v), answers: true };
   const named = rules.wishNamed(p, text, v); if (named) return { ...nothing(keep), state: 'asking', question: rules.wishAsks(named, v), answers: true };
   if (!p.pick || rules.wishOf(text) || !isRequest(text) || text.split(/\s+/).length > 14) return undefined; const stands = p.pick === 'medicine' ? here?.acts.some((a) => a.do !== 'task' || !(saysMedicine(a.what) || namesOne(a.what))) && !here.doses : p.pick !== 'list' && !!here?.acts.length, me = { ...h.me, asked: undefined, asks: undefined };
   const as = stands ? undefined : rules.wishSaid(p, text, h), a = Array.isArray(as) ? await commit(as, h, v, keep, []) : await shortly((as ?? text).slice(0, LONGEST), { ...h, me });
   // Not understood: once more, with the example. A second time it is kept like any other sentence.
-  if (a.state === 'kept' && !a.change && !p.again) return { ...nothing(keep), sent: a.sent, state: 'asking', line: say('wishNotRead', {}, plainVoice(v)), question: rules.wishAsks({ ...p, again: true }, v), answers: true };
+  if (a.state === 'kept' && !a.change && !p.again) return { ...nothing(keep), sent: a.sent, state: 'asking', line: rules.wishNotRead(v), question: rules.wishAsks({ ...p, again: true }, v), answers: true };
   const other = stands && !['out', 'fixed', 'weekly', 'owe', 'save', 'move'].includes(p.pick) && !here?.acts.some((x) => x.do === 'log' || x.do === 'track'); return { ...(other ? a : await thenMore(p, a, v)), keep, answers: true };
 }
 
@@ -223,7 +223,7 @@ const same = (a: Deed[], b: Deed[]) => { const key = (d: Deed) => JSON.stringify
 export async function settle(o: Option, said: string, h: Hands, before?: string): Promise<Answer> {
   await readyFor(said);
   const v = voiceFor(h.me.address, said), keep = blank(said);
-  if (o.drops) return { ...nothing(keep), state: 'done', line: say('wishFine', {}, plainVoice(v)) };
+  if (o.drops) return { ...nothing(keep), state: 'done', line: (await wishes())?.wishFine(v) ?? say('noted', {}, plainVoice(v)) };
   if (o.wished) { const { wished, ...rest } = o; return thenMore(wished, await settle(rest, said, h, before), v); }
   if (o.pending?.need === 'wish') { const rules = await wishes(); return rules ? { ...nothing(keep), state: 'asking', question: rules.wishAsks(o.pending, v) } : { ...nothing(keep), line: say('failed', {}, plainVoice(v)) }; }
   if (o.pending) return ask(o.pending, v, { ...nothing(keep), state: 'asking' });

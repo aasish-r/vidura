@@ -4,9 +4,9 @@ import { latinOf } from '@vidura/core';
 import type { Deed } from './acts.ts';
 import { parseAmount, parseMeasure } from './amounts.ts';
 import type { Asks, Hands, Option, Wished } from './hands.ts';
-import { type LineKey as AnyLine, onlyEnglish, say, type Voice } from './lines.ts';
+import { onlyEnglish, type Voice } from './lines.ts';
+import { tell, type WishLine as LineKey } from './wish-lines.ts';
 
-type LineKey = Extract<AnyLine, `wish${string}`>;
 export type Kind = Wished['kind'];
 /** One way to begin. `label` stands on the button and `ask` is the question behind it. `ways`: what can be tapped there: a thing to count, or an activity whose days are asked next. `as`: how a short answer is read, as a whole sentence. */
 interface Way { label: LineKey; ask: LineKey; ways?: { key: string; label: LineKey; deed?: Partial<Deed> & Pick<Deed, 'do' | 'what'>; pick?: string }[]; as?: (said: string, h: Hands) => string | Deed[] | undefined; quiet?: true }
@@ -85,13 +85,13 @@ function readOf(part: string, other = false): Heard {
 const WANTED = /(?<!\p{L})(?:want|wanna|need|help|should|must|would like|id like|hoping|wish|teach|show me how|how (?:do|can|to)|can (?:you|we|i)|could (?:you|we)|would you|better|less|more|trying|someday|start\w*|get|chah\w+|chaah\w+|sikha\w*|seekh\w*|madad|sath do|(?:kar|rakh|len|ban|lag|chhod|chhud|hon|rah|reh|jin|jeen|lan|laan|sambhal|sanbhal|sulajh|suljh|chuk|la|utar|utara|raha|kara|chahi|rakha|bana|badal|ja|dal|bacha|likh)\w*n[aei] (?:hai|hain|h|ka man|sikh\w*|he)|(?:kar|de|bata|\w+wa|\w+va) do|(?:dijiye|dijie|karo|rakho|loge|lenge|karoge|sakti|sakte|sakate|sakta|sakati|karwa do)|kaise|\w{2,}(?:ali|aali)|cheyi|cheyyi|cheyandi|pettandi|sambhal\w*|sanbhal\w*|chestara|chuskuntara|chusukuntara|cheddama|kavali|ela)(?!\p{L})/u;
 /** Which way it means, or the whole of a kind. Undefined: this is no wish. The sentence is read in its parts: one of them has to be a wish of which every word is known, and what it is about may stand in another ("My finances are a mess. Can you sort it out?").
  *  `known`: no word of the whole sentence is strange.
- *  `loose`: for where the answer would otherwise be that nobody understood. Then a part may hold strange words: it says that something is wanted, names what it is about, and nothing in it makes it anything else. */
+ *  `loose`: for where the answer would otherwise be that nobody understood. Then a part may hold strange words: it says that something is wanted, names what it is about, and nothing in it makes it anything else. "What should I keep an eye on?" "My health." is one too. */
 export function wishOf(said: string, loose = false): { kind: Kind; pick?: string; known?: true } | undefined {
   if (said.length > 200 || /[\d₹$€£@"“”\n]/.test(said)) return undefined;
   const whole = latinOf(said).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/['’]/g, ''); if (!loose && ELSE.test(whole)) return undefined;
   const words = whole.split(/[.,;:!?।]+|\s(?:because|but|so that|since|lekin|par (?=main|mujhe)|kyunki)\s/).filter((x) => /\p{L}/u.test(x)), parts = words.map((x) => { let s = ` ${x.replace(/[^\p{L}-]+/gu, ' ')} `; for (const [re, to] of PHRASES) s = s.replace(re, to as string); return readOf(s, ELSE.test(x)); });
   if (parts.length > 5) return undefined; const core = parts.filter((r) => r.does && (r.wants || !r.job) && !r.odd && !r.other), wanted = core.some((r) => r.wants);
-  const all = (from: Heard[]) => from.filter((r) => !r.other).flatMap((r) => [...r.about]), mine = all(core), sure = mine.length ? (wanted || parts.length === core.length ? mine : []) : wanted ? all(parts) : [], free = parts.flatMap((r, i) => (!r.other && WANTED.test(words[i]) ? [r] : [])), near = all(free);
+  const all = (from: Heard[]) => from.filter((r) => !r.other).flatMap((r) => [...r.about]), mine = all(core), sure = mine.length ? (wanted || parts.length === core.length ? mine : []) : wanted ? all(parts) : [], free = parts.flatMap((r, i) => (!r.other && (WANTED.test(words[i]) || (parts.length === 1 && !r.odd && words[i].trim().split(/\s+/).length < 4)) ? [r] : [])), near = all(free);
   const about = new Set(sure.length || !loose || !free.length ? sure : parts.some((r) => r.other) ? [] : near.length ? near : all(parts)); if (!about.size) return undefined;
   for (const vague of ['life', 'days', 'list', 'weekly', 'money', 'health', 'move', 'feel']) if (about.size > 1 && [...about].some((x) => x !== vague && (vague === 'life' || kindOf(x) === kindOf(vague) || (vague === 'weekly' && kindOf(x) === 'health')))) about.delete(vague);
   const kinds = new Set([...about].map(kindOf)), [one] = about; if (kinds.has('trip') && kinds.size === 2 && about.has('save')) return { kind: 'money', pick: 'save' }; if (kinds.has('trip') && kinds.size === 2 && kinds.has('days')) return { kind: 'trip' }; if (kinds.size > 1) return { kind: 'life' };
@@ -106,21 +106,21 @@ const kindOf = (about: string): Kind => (['health', 'medicine', 'weight', 'slim'
 // ---- what is asked, and what an answer becomes
 const quietly = (v: Voice): Voice => ({ ...v, address: '' });
 const go = (kind: Kind, pick: string | undefined, had: string[] | undefined): Wished => ({ need: 'wish', kind, ...(pick ? { pick } : {}), ...(had ? { had } : {}) });
-const button = (kind: Exclude<Kind, 'life'>, way: string, v: Voice, had?: string[]): Option => ({ key: way, label: say(WAYS[way].label, {}, v), pending: go(kind, way, had) });
+const button = (kind: Exclude<Kind, 'life'>, way: string, v: Voice, had?: string[]): Option => ({ key: way, label: tell(WAYS[way].label, v), pending: go(kind, way, had) });
 /** The question that belongs to where they stand. */
 export function wishAsks(p: Wished, said: Voice): Asks {
-  const v = quietly(said), no: Option = { key: 'later', label: say('wishNotNow', {}, v), drops: true }, english = p.pick ? '' : onlyEnglish(v), text = (k: LineKey) => [say(k, {}, v), english].filter(Boolean).join(' ');
-  if (p.kind === 'life') return { text: text('wishLife'), options: [...(['health', 'money', 'days'] as const).map((k) => ({ key: k, label: say(KINDS[k].label, {}, v), pending: go(k, undefined, undefined) })), no], pending: p };
+  const v = quietly(said), no: Option = { key: 'later', label: tell('wishNotNow', v), drops: true }, english = p.pick ? '' : onlyEnglish(v), text = (k: LineKey) => [tell(k, v), english].filter(Boolean).join(' ');
+  if (p.kind === 'life') return { text: text('wishLife'), options: [...(['health', 'money', 'days'] as const).map((k) => ({ key: k, label: tell(KINDS[k].label, v), pending: go(k, undefined, undefined) })), no], pending: p };
   // Nobody is helped to a number here. What can be done for it stands there, and no aim is asked for (C2).
   if (p.pick === 'slim') return { text: text('wishSlim'), options: [...['move', 'weight', 'feel'].map((w) => button(p.kind as 'health', w, v)), no], pending: go(p.kind, undefined, undefined) };
   const way = p.pick ? WAYS[p.pick] : undefined; if (!way) return { text: text('wishBegin'), options: [...KINDS[p.kind].ways.map((w) => button(p.kind as 'health', w, v, p.had)), no], pending: p };
-  return { text: say(way.ask, {}, v), options: [...(way.ways ?? []).map((w): Option => ({ key: w.key, label: say(w.label, {}, v), ...(w.pick ? { pending: go(p.kind, w.pick, p.had) } : { deeds: [{ when: {}, ...w.deed! }], wished: p }) })), no], pending: p };
+  return { text: tell(way.ask, v), options: [...(way.ways ?? []).map((w): Option => ({ key: w.key, label: tell(w.label, v), ...(w.pick ? { pending: go(p.kind, w.pick, p.had) } : { deeds: [{ when: {}, ...w.deed! }], wished: p }) })), no], pending: p };
 }
 /** What a short answer to such a question says as a whole sentence, or what it is on record. Undefined: it stands for itself. */
 export const wishSaid = (p: Wished, text: string, h: Hands): string | Deed[] | undefined => (p.pick ? WAYS[p.pick]?.as?.(short(text), h) : undefined);
 /** A way that was named in words instead of tapped: "a medicine", "weight". */
 export function wishNamed(p: Wished, text: string, v: Voice): Wished | undefined {
-  const same = (a: string) => a.toLowerCase().replace(/[^\p{L}\p{M}]+/gu, ' ').trim(), way = p.kind === 'life' ? undefined : KINDS[p.kind].ways.find((w) => same(say(WAYS[w].label, {}, v)) === same(text)); if (way && !p.pick) return go(p.kind, way, p.had);
+  const same = (a: string) => a.toLowerCase().replace(/[^\p{L}\p{M}]+/gu, ' ').trim(), way = p.kind === 'life' ? undefined : KINDS[p.kind].ways.find((w) => same(tell(WAYS[w].label, v)) === same(text)); if (way && !p.pick) return go(p.kind, way, p.had);
   const words = latinOf(text).toLowerCase().replace(/[^\p{L}\s]/gu, ' ').trim().split(/\s+/); if (words.length > 5 || p.pick && !WAYS[p.pick]?.ways) return undefined;
   const all = words.map((w) => ABOUT.find(([, re]) => re.test(w))?.[0] ?? (GLUE.has(w) || w === 'something' ? '' : undefined)), hit = all.find((x) => x); if (!hit || all.includes(undefined)) return undefined;
   if (p.kind === 'life') { const k = kindOf(hit); return k === 'life' ? undefined : go(k, WAYS[hit] ? hit : undefined, undefined); } if (hit === p.pick || !WAYS[hit] || kindOf(hit) !== (p.kind === 'trip' ? 'days' : p.kind) && !KINDS[p.kind].ways.includes(hit)) return undefined;
@@ -129,7 +129,8 @@ export function wishNamed(p: Wished, text: string, v: Voice): Wished | undefined
 /** Once the first thing stands, once: "Anything else for your health?" And that a thing that is only counted is never asked for. Undefined: it has been asked, and is not asked again. */
 export function wishMore(p: Wished, said: Voice): Asks | undefined {
   if (p.had || p.kind === 'life' || !p.pick) return undefined; const v = quietly(said), kind = p.kind, from = ['walk', 'yoga', 'gym', 'run'].includes(p.pick) ? 'move' : p.pick;
-  return { text: say(KINDS[kind].more, {}, v), options: [...KINDS[kind].ways.filter((w) => w !== from).map((w) => button(kind, w, v, [from])), { key: 'enough', label: say('wishEnough', {}, v), drops: true }], pending: go(kind, undefined, [from]) };
+  return { text: tell(KINDS[kind].more, v), options: [...KINDS[kind].ways.filter((w) => w !== from).map((w) => button(kind, w, v, [from])), { key: 'enough', label: tell('wishEnough', v), drops: true }], pending: go(kind, undefined, [from]) };
 }
-export const wishQuiet = (p: Wished, v: Voice): string => (p.pick && WAYS[p.pick]?.quiet ? say('wishNoAsking', {}, quietly(v)) : '');
+export const wishQuiet = (p: Wished, v: Voice): string => (p.pick && WAYS[p.pick]?.quiet ? tell('wishNoAsking', quietly(v)) : '');
 export const wishNo = (text: string): boolean => /^(?:not? (?:now|today|yet)?|later|never ?mind|nothing(?: else)?|nope|nah|no thanks?|no thank you|that(?:'?s| is) all|enough|skip|leave it|forget it|cancel|abhi nahi|baad mein|nahi|kuch nahi|rehne do|bas|vaddu|ippudu (?:vaddu|kadu)|tarvata|taruvata)[.!\s]*$/i.test(latinOf(text).trim());
+export const wishFine = (v: Voice): string => tell('wishFine', v), wishNotRead = (v: Voice): string => tell('wishNotRead', v);

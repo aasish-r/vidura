@@ -59,6 +59,7 @@ test('an answer that nobody can read is asked for once more, with the example, a
   const l = life(), once = await l.walk('I want to track my health', '[My weight]', 'zephyr quilt'); assert.deepEqual([once.line, once.question!.text], ['I could not read that yet. It works like the example.', 'What was it last? For example: 72 kg. I set no aim.']);
   assert.equal((await l.e.say('zephyr quilt')).state, 'kept'); assert.deepEqual(kept(l.e), []);
 });
+test('"What should I keep an eye on?" "My health."', async () => { for (const said of ['my health', 'Money', 'health', 'मेरी सेहत']) assert.equal((await life().e.say(said)).state, 'asking', said); });
 test('losing weight is met without a number to aim at', async () => { const t = await life().e.say('I want to lose weight'); assert.deepEqual([t.question!.text, offered(t)], ['Gladly, and without a number to aim at. What shall we begin with?', ['Moving more', 'My weight', 'Something I feel', 'Not now']]); });
 test('no reading makes a line of a wish: "Health", "Money" and "Life" are never counted, whoever read the sentence', async () => {
   for (const [said, what] of [['please put my wellbeing somewhere', 'health'], ['keep money in mind for me', 'my money'], ['life, somehow', 'life']]) { const l = await withModel(A('track', { what })), t = await l.e.say(said); assert.equal(t.state, 'asking', said); assert.deepEqual(kept(l.e), []); }

@@ -5,9 +5,11 @@ import { fold } from '@vidura/core';
 import { LINES } from './care.ts';
 import type { Hands, Medicine } from './hands.ts';
 import { say, type Voice } from './lines.ts';
-import { namesOne, saysMedicine } from './medicine.ts';
-import { askedOf, flat } from './dose-asked.ts';
+import { namedIn, namesOne, saysMedicine } from './medicine.ts';
+import { bare } from './daywords.ts';
 
+/** In small plain letters, one space between two words. It lies with the gate for medicines, so it takes nothing from the answers about a dose. */
+const flat = (s: string): string => ` ${bare(s.normalize('NFC').toLowerCase()).replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim()} `;
 const w = (s: string) => new RegExp(`(?<=^| )(?:${s})(?= |$)`, 'u');
 const TWICE = w('twice|two times|three times|double dose|doubled|again by mistake|by mistake again|another by mistake|two instead of one|2 instead of 1|do baar|dobara|dubara|teen baar|rendu sarlu|rendu saarlu|rendu murai|irandu murai|dos veces|tres veces|duas vezes|tres vezes|deux fois|trois fois|zweimal|dreimal|due volte|tre volte|dose doppia|dosis doble|dose double|doppelte dosis'), THRICE = w('three times|teen baar|tres veces|tres vezes|trois fois|dreimal|tre volte');
 /** "Twice a day" is how often, and "twice this week" is no two at once. */
@@ -17,7 +19,7 @@ const THREW = w('threw (?:it|them|that|the tablet|the pill|everything) (?:all )?
 const NOT_IT = w('vomiting (?:tablet|tablets|pill|pills|medicine)|ulti (?:ki|wali) (?:goli|dawa|dawai|tablet)|should i|shall i|can i|may i|what if|if i'), TOOK = w('took|taken|had|have|swallowed|popped|gave|li|le li|liya|kha li|khayi|khaya|khai|leli|vesukun\\w*|vesuk\\w*|tisukun\\w*|potten|pottutten|sapten|sapitten|tome|tomado|tomei|pris|genommen|nahm|preso|presa');
 /** `twice`, `threw`, or neither. Of both only the first is said. */
 export function besideOf(said: string, meds: Medicine[]): 'twice' | 'threw' | undefined {
-  const s = flat(said); if (/[?？]/.test(said) || NOT_IT.test(s) || !TOOK.test(s) || !(saysMedicine(said) || namesOne(said) || askedOf(said, meds).length || (meds.length && / (?:it|them|use|isko|usko|la|lo|es|ihn|le|l) /.test(s)))) return undefined;
+  const s = flat(said); if (/[?？]/.test(said) || NOT_IT.test(s) || !TOOK.test(s) || !(saysMedicine(said) || namesOne(said) || namedIn(said, meds).length > 0 || (meds.length && / (?:it|them|use|isko|usko|la|lo|es|ihn|le|l) /.test(s)))) return undefined;
   return TWICE.test(s) && !OFTEN.test(s) ? 'twice' : THREW.test(s) ? 'threw' : undefined;
 }
 /** Twice can be the plan: with as many of its hours over and none of them marked, it is those. */

@@ -178,7 +178,6 @@ const GENERIC = /^(?:tab|tabs|tablets?|tabletlu|pills?|medicines?|medications?|m
 const ASIDE = /^(?:which|what|how|many|much|kaun|kaunsi|konsi|kitni|kitne|kitna|que|cual|cuales|cuantas|cuantos|quais|quantos|quantas|quels|quelles|combien|welche|wieviele|viele|quali|quante|quanti|evi|enni|enna|ethana|ethanai|calendar|two|twice|once|again|other|both|all|any|some|enough|extra|another|second|first|half|whole|same|my|that|those|these|honestly|really|usual|regular|daily|dono|donon|doosr[iae]|dusr[iae]|sab|sari|saari|rendu|anni|ella|dos|dois|deux|zwei|due|ambas|ambos|beide|tutte|toutes|todas|todos|otra|outra|autre|andere|altra|everything|kuch|sabhi|ellam|ellaam|annee|todo|tudo|tout|alles|tutto)$/;
 /** A small word that names nothing. */
 export const rests = (x: string): boolean => SMALL().has(x) || ASIDE.test(x) || LINKS.test(x) || /^[\d:#|]+$/.test(x);
-export { besideLine, besideOf, planned } from './dose-beside.ts';
 type Seen = DoseSeen['doses'][number];
 /** The answer. `open`: what was said since and nobody read stands before the marks, whatever they say, and after a name that nobody has on record. */
 export function doseAnswer(seen: DoseSeen, said: string, asked: DaysAsked, h: Hands, v: Voice): string {

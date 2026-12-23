@@ -109,6 +109,7 @@ const BREAKS = [
   ['two devices: a plan from one that had not heard takes "taken" back', 'packages/core/src/schema.ts', "...(mine ? { state: 'done' as const } : {})", '...{}', 'two-devices', 'is taken, says so, and does not ring again'],
   ['two devices: a mark is not written as a field of its own', 'packages/core/src/schema.ts', "...(r.state === 'done' ? { did: r.when } : {}) };", '};', 'two-devices', 'is taken, says so, and does not ring again'],
   ['two devices: a changed length takes a move back', 'packages/core/src/schema.ts', 'when: old && same ? old.when : r.when,', 'when: r.when,', 'two-devices', 'a dentist moved'],
+  ['an Undo brings back a "taken" that was taken back', 'packages/core/src/store.ts', 'over: [...o.over ?? [], now]', 'over: o.over ?? []', '../core/did', 'taken back returns'],
   ['two devices: a done task is looked for on the day it was moved to', 'packages/core/src/store.ts', "new Set(['did', 'lasts', ", 'new Set([', 'two-devices', 'a task done on Friday'],
   ['two devices: the ring of the other hour stays on the screen', 'packages/engine/src/agenda.ts', '[about, ...hs.flatMap((h) => hours(c, h))]', '[about]', 'two-devices', 'already goes away'],
   ['two devices: a taken tablet silences another that is due at that minute', 'packages/engine/src/agenda.ts', "if (!byTime.get(x)?.some((h) => h.state === 'planned')) over.add(x);", 'over.add(x);', 'two-devices', 'does not take the ring of another'],

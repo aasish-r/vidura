@@ -86,6 +86,7 @@ export interface Asks { text: string; options: Option[]; pending?: Pending; ring
 export const WISHES = ['share', 'message', 'pay', 'book', 'forecast', 'language'] as const;
 export type Wish = (typeof WISHES)[number];
 export interface Answer {
+  near?: true;                   // kept and not read, and a word of dying, being hurt or being forced stands in it: the way to the care page is shown beside it
   state: 'done' | 'choosing' | 'asking' | 'kept' | 'stopped' | 'care';
   line?: string;
   keep: string;                  // the sentence as it may be stored. A number that was caught is blanked out

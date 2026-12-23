@@ -2,7 +2,7 @@
 import { computed, signal } from '@preact/signals';
 import type { Command, Done, Engine, In, Out, Status, ViewName } from '@vidura/engine';
 import { type Forgetting, heldBefore } from '@vidura/engine/client';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { COPY } from './copy.ts';
 import { demoAt, drawerAgain, forgetDrawer } from './keep.ts';
 import { breaks, heals } from './mistakes.ts';
@@ -63,6 +63,14 @@ export function useView<K extends ViewName>(view: K, input: In<K>): Out<K> | und
     return () => { over = true; stop(); heals(part); };
   }, [key]);
   return drawn?.key === key ? drawn.out : (last.get(key) as Out<K> | undefined);
+}
+
+/** What was asked for, and until it is there what stood here before, so that nothing goes empty in between. `old`: it is that. What does not come within a second leaves its place empty all the same. */
+export function useStill<K extends ViewName>(view: K, input: In<K>): { out: Out<K>; input: In<K>; old: boolean } | undefined {
+  const out = useView(view, input), key = JSON.stringify(input), was = useRef<{ out: Out<K>; input: In<K> } | undefined>(undefined), [late, over] = useState<string>();
+  if (out) was.current = { out, input };
+  useEffect(() => { if (out) return; const t = setTimeout(() => { over(key); }, 1000); return () => { clearTimeout(t); }; }, [key, !out]);
+  return out ? { out, input, old: false } : was.current && late !== key ? { ...was.current, old: true } : undefined;
 }
 
 /** What was said when everything was forgotten. From then on the window shows that and nothing else. */

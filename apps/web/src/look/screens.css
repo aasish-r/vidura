@@ -35,12 +35,23 @@
 .week-head { display: grid; gap: 4px; padding-bottom: 12px; }
 .week-head .voice { padding: 0 20px; }
 .timetable { --minute: calc(26px / 60); display: grid; grid-template-columns: 27px repeat(7, minmax(0, 1fr)); gap: 3px; padding: 0 16px; }
-.hours { position: relative; margin-top: calc(1lh + 6px); font: var(--type-chart); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.hours { position: relative; margin-top: 44px; font: var(--type-chart); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .hours span { position: absolute; transform: translateY(-50%); }
 .day-column { position: relative; min-width: 0; }
-.day-column h2 { font: var(--type-label); font-weight: 400; color: var(--ink-2); text-align: center; padding-bottom: 6px; white-space: nowrap; }
+.day-column h2 { font: var(--type-label); font-weight: 400; color: var(--ink-2); height: 44px; white-space: nowrap; }
+.day-column h2 a { display: grid; place-items: center; height: 100%; }
 .day-column h2 a::after { content: ''; position: absolute; inset: 0; z-index: 1; }   /* the whole column opens the day */
 .is-today h2 { color: var(--ink); font-weight: 600; }
+/* Today is bold with a line under it. The chosen day has its letters on dark and a frame, and so has the name of the day at the left: two marks, and neither is a colour alone. */
+.is-today .letters { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.letters { padding: 3px 10px; border-radius: 1em; }
+.chosen .letters, .laptop:has(.week-days) .day-side .which { background: var(--action); color: var(--on-action); }
+.chosen ul { outline: 2px solid var(--action); outline-offset: 1px; }
+.strip-row.chosen .time { color: var(--ink); font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.to-today { min-height: 44px; display: flex; align-items: center; }
+.to-today a { display: inline-grid; align-items: center; min-height: 44px; font: var(--type-second); text-decoration: underline; text-underline-offset: 2px; }
+.for-day { padding: 0 4px; font: var(--type-second); color: var(--ink-2); }
+.for-day button { min-height: 44px; color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
 .day-column ul { position: relative; height: calc(var(--minutes) * var(--minute)); background: var(--column); border-radius: var(--radius-column); font: var(--type-chart); }
 .is-today ul { background: var(--column-today); }
 .block { position: absolute; left: 0; width: 100%; border-radius: var(--radius-block); padding: clamp(0px, (var(--tall, 60px) - 1lh) / 2 - 1px, 4px) 3px; overflow: hidden; overflow-wrap: normal; background: var(--surface); border: 1px solid var(--edge-button); }

@@ -45,6 +45,10 @@
 
 A browser, Android, a real phone, a real model, pictures. The servers' code. The security findings. `docs/google.md`. `right-person`, `weigh3`, `issue-75-moves`, `except`, `reminds` and `card-and-after` in the code. The borders between the packages. Whole test suites: I ran the money package, three files of the engine and the types, with my trial change in.
 
+## Asked by the lead since then
+
+**23 December 2026, decision 171, reminders by place** (`build/places` 9cfbcdad), answered on #82. The shape is right: one ring, one id, no fourth kind. Two changes before it joins: `from` has to move with the hour (moved to tomorrow, it rang tonight and tomorrow not), and `phone` must not silence the hour (on a new phone nothing rang). Two smaller ones: `net` inside `spot`, and one id for a place that two devices learn. To look at again when PL1 has answered.
+
 ## Next time
 
 1. What P1 and H1 have written: the shape of their records, against 031 and 032, and whether both changed `papers.ts` in the same place.

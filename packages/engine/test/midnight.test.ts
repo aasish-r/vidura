@@ -45,6 +45,18 @@ test('an hour after midnight that is still to come is tonight, from the evening 
   }
 });
 
+test('the call of half past midnight is the last thing on the page of the evening before, and stands on no other', async () => {
+  const l = life('2026-12-17T20:00'), { e } = l; await e.run({ do: 'connect', source: 'model', on: true }); const names = (rows: { name: string }[]) => rows.map((r) => r.name), page = async (day: string) => (await e.once('day', { day }))!;
+  await l.say('Dinner tonight at 21:00', act('event', { what: 'dinner', day: 'today', time: '21:00' })); await l.say('Call Kiran at 00:30', act('task', { what: 'call Kiran', time: '00:30' })); await l.say('Dentist tomorrow at 10:00', act('event', { what: 'dentist', day: 'tomorrow', time: '10:00' }));
+  const now = await page('2026-12-17'); assert.deepEqual(names(now.below), ['Dinner', 'Call Kiran']); assert.equal(now.below[1].time?.from, '00:30'); assert.deepEqual(names((await page('2026-12-18')).below), ['Dentist']); assert.ok(!JSON.stringify(now.rest).includes('Kiran'), 'nor among the days to come');
+  // It stays there: at 00:18 it is still to come, at noon it was yesterday's, and its tick moves it nowhere.
+  l.set('2026-12-18T00:18'); assert.deepEqual(names((await page('2026-12-17')).below), ['Call Kiran']); l.set('2026-12-18T12:00'); assert.ok(names((await page('2026-12-17')).above).includes('Call Kiran')); const day = await page('2026-12-18'); assert.ok(!JSON.stringify([day.above, day.today, day.below]).includes('Kiran'));
+  l.set('2026-12-18T00:40'); const call = [...e.store.haps()].find((h) => h.thing && e.store.find(h.thing)?.name === 'Call Kiran')!; await e.run({ do: 'tick', id: call.id, done: true }); assert.ok(names((await page('2026-12-17')).above).includes('Call Kiran')); assert.ok(!JSON.stringify((await page('2026-12-18')).above).includes('Kiran'));
+});
+test('whoever is up for the day before four has that hour on the day that has begun, and a night keeps the day it ends on', async () => {
+  const l = life('2026-12-18T03:10'), { e } = l; e.store.commit(e.ctx().w.me, [{ id: 'sleep', role: 'line', name: 'Sleep', by: e.ctx().w.me, via: 'said', page: 'body', line: { unit: 'min', shape: 'mean', kind: 'body' } }, { id: 'slept:1', act: 'do', by: e.ctx().w.me, via: 'measured', state: 'done', text: 'Slept', when: { day: '2026-12-18', start: '2026-12-17T19:00', minutes: 480 }, effects: [{ thing: 'sleep', kind: 'reads', n: 480, unit: 'min' }] }, { id: 'bake', act: 'do', by: e.ctx().w.me, via: 'said', state: 'planned', text: 'Bake', when: { day: '2026-12-18', start: '2026-12-18T03:30', minutes: 15 }, effects: [] }]);
+  assert.equal(e.ctx().today, '2026-12-18'); const page = async (day: string) => (await e.once('day', { day }))!; assert.deepEqual((await page('2026-12-18')).below.map((r) => r.name), ['Bake']); assert.match((await page('2026-12-18')).sleptBefore!.text, /^Slept 8h/); assert.deepEqual((await page('2026-12-17')).below, []); l.set('2026-12-18T12:00'); assert.ok((await page('2026-12-18')).above.some((r) => r.name === 'Bake'));
+});
 test('what ends a day from now is tomorrow, and tomorrow night when it is an hour after midnight', () => {
   const f = life('2026-12-17T12:00').e.ctx().f; for (const [today, start, want] of [['2026-12-17', '2026-12-18T00:30', 'tonight'], ['2026-12-17', '2026-12-19T02:49', 'tomorrow night'], ['2026-12-17', '2026-12-18T04:00', 'tomorrow'], ['2026-12-17', '2026-12-18T21:00', 'tomorrow'], ['2026-12-17', '2026-12-20T00:30', 'Sunday'], ['2026-12-17', '2026-12-17T21:00', 'today']] as const) assert.equal(spoken(f, start.slice(0, 10), today, start), want, start);
 });

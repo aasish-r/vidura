@@ -18,6 +18,9 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['a goal whose day somebody changed by hand goes with the last deposit', 'packages/core/src/store.ts', 'if (this.changedSince(id)) up.add(id);', '', 'goals', 'changed by hand after its sentence'],
+  ['the deposit for a forgotten goal goes on leaving the account', 'packages/engine/src/commands.ts', '...deposits, ...ahead, ...empty];', '...empty];', 'goals', 'takes its monthly deposit with it'],
+  ['a deposit that was moved to another day outlives its goal', 'packages/engine/src/commands.ts', '...deposits, ...ahead, ...empty];', '...deposits, ...empty];', 'goals', 'what was put in stays'],
   ['only what rings has a page where it can be ended', 'packages/engine/src/answers/rows.ts', "t.via !== 'read' && t.give !== 'hold'", "t.via !== 'read' && t.give !== 'hold' && !!t.rule?.at && !!t.parent", 'which-dose', 'ended by hand from a row'],
   ['the row of the rent on Track leads nowhere', 'packages/engine/src/answers/track.ts', 'return go ? { go } : {}; };', 'return {}; };', 'which-dose', 'ended by hand from a row'],
   ['the tablet of tomorrow is offered as taken already', 'packages/engine/src/answers/rows.ts', '<= c.w.now + 240)', '<= c.w.now + 24000)', 'which-dose', 'I took it already'],

@@ -120,9 +120,14 @@ export function forget(c: Ctx, ids: Id[]): void {
 }
 export const goesWith = (c: Ctx, id: Id): Id[] => {
   // A medicine that is forgotten takes its hours with it, or it would go on ringing without a name. Forgetting anything else never touches one.
-  const t = c.s.find(id), hours = t?.line?.unit === 'dose' ? c.s.things('rhythm').filter((r) => r.serves === id).map((r) => r.id) : [];
+  const t = c.s.find(id), funds = t?.line?.kind === 'fund' ? [id] : t?.role === 'goal' || t?.role === 'project' ? c.s.things('line').filter((l) => l.parent === id && l.line!.kind === 'fund').map((l) => l.id) : [];
+  // A deposit for a goal that is forgotten would leave the account every month, for nothing. What was put in has moved and stays, and so does the line that it lies on.
+  const deposits = deposited(c, id).map((r) => r.id), ahead = deposits.flatMap((x) => c.s.touching(x).filter((h) => h.thing === x && h.state === 'planned').map((h) => h.id)), empty = funds.filter((x) => x !== id && !c.s.touching(x).some((h) => h.state === 'done'));
+  const hours = [...(t?.line?.unit === 'dose' ? c.s.things('rhythm').filter((r) => r.serves === id).map((r) => r.id) : []), ...deposits, ...ahead, ...empty];
   return t ? [...new Set([...hours, ...[id, ...hours].flatMap((x) => around(c, x))])].filter((x) => x !== id) : [];
 };
+/** What is put into a goal, or into the line of its money, again and again. */
+const deposited = (c: Ctx, id: Id): Thing[] => { const into = new Set([id, ...c.s.things('line').filter((l) => l.parent === id).map((l) => l.id)]), t = c.s.find(id); return t?.role === 'goal' || t?.role === 'project' || t?.line?.kind === 'fund' ? c.s.things('rhythm').filter((r) => (r.serves !== undefined && into.has(r.serves)) && !!r.does?.some((e) => e.kind === 'moves' && isMoney(e.unit))) : []; };
 const around = (c: Ctx, id: Id): Id[] => c.s.find(id) ? [...replacedBy(c, id), ...(c.s.find(id)!.role === 'note' ? c.s.things('file').filter((t) => t.parent === id).map((t) => t.id) : []), ...c.s.touching(id).filter((h) => !(h.act === 'said' && h.thing !== id) && !h.effects.some((e) => e.kind === 'moves') && (h.thing === id || h.effects.every((e) => e.thing === id))).map((h) => h.id)] : [];
 function replacedBy(c: Ctx, id: Id): Id[] { const out: Id[] = []; for (let t = c.s.find(id); t?.role === 'known' && t.replaces && !out.includes(t.replaces); t = c.s.find(t.replaces)) out.push(t.replaces); return out.filter((x) => c.s.find(x)?.role === 'known'); }
 
@@ -149,7 +154,7 @@ export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'read'
       return save(c, p.does.filter((h) => !only || only.has(h.thing!)), 'vidura');
     }
     case 'edit': { const next = edited(c, cmd.id, cmd.set), known = t?.role === 'known' ? next?.find((r): r is Thing => 'role' in r && r.replaces === t.id) : undefined; return next ? { ...save(c, next), ...(cmd.set.givesWay && t ? { line: L.nowGives(t.name) } : {}), ...(known ? { go: { to: 'fact' as const, id: known.id } } : {}) } : nothing; }
-    case 'forget': { if (!c.s.get(cmd.id)) return nothing; forget(c, [cmd.id, ...goesWith(c, cmd.id)]); return { ok: true, line: L.forgotten(!!c.joined) }; }
+    case 'forget': { if (!c.s.get(cmd.id)) return nothing; const put = deposited(c, cmd.id).some((r) => r.state !== 'dropped'); forget(c, [cmd.id, ...goesWith(c, cmd.id)]); return { ok: true, line: L.forgotten(!!c.joined, put) }; }
     case 'answer': return answered(c, cmd.id, cmd.key);
     case 'pin': {
       const h = c.s.get(cmd.answer), ask = h && !('role' in h) ? h.reply?.ask as Thing['ask'] : undefined; if (!ask || !h || 'role' in h) return nothing;

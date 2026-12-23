@@ -99,7 +99,7 @@ export async function turn(said: string, h: Hands): Promise<Answer> {
   }
   if (LISTS.test(text)) { const all = [...new Map((h.me.medicines ?? []).filter((m) => m.at && m.says).map((m) => [`${m.name} ${m.says}`, `${m.name}, ${m.says}`])).values()]; return { ...nothing(keep), state: 'done', line: all.length ? say('myMedicines', { list: all.join('; ') }, quiet) : say('noMedicines', {}, quiet) }; }
   if (h.me.medicines?.length || (/[?？]/.test(text) && (saysMedicine(text) || namesOne(text)))) await doseRules();
-  const no = h.me.noting && !asks(text) ? undefined : await declined(undated(text, h.me), h, v, keep); if (no) return no;
+  const no = h.me.noting && !asks(text) ? undefined : await declined(undated(text, h.me), h, v, keep); if (no) return onRecord(no, text, h, quiet);
   const asked = h.me.asked, here = await heardTaken(text, h.me) ?? asksTaken(text, h.me) ?? readHere(text, { open: h.me.open.map((o) => o.name), name: h.me.name, address: h.me.address, today: h.me.today, medicines: h.me.medicines, names: namesOf(h.me) });
   if (!h.me.noting && h.me.medicines?.length) { const both = await toldAndAsked(text, h, v, keep); if (both) return both; }
   // "What shall I remind you of then?" "Water the plants." The two are read as one sentence.
@@ -129,6 +129,18 @@ export async function turn(said: string, h: Hands): Promise<Answer> {
   if (!h.me.last && !advice(text) && asksOfNothing(mask.hide(text))) return ask({ need: 'what', said: text }, v, nothing(keep));
   const got = await understand(text, h, mask, sent);
   if ('reading' in got) return carryOut(got.reading, text, h, mask, v, keep, sent);
+  return onRecord(await unread(text, here, got, h, mask, v, keep, sent), text, h, quiet);
+}
+/** Nobody read it, because there is no model, or it was late, or the day's share is used. What somebody named in it must not have stands on record all the same, and is shown word for word. Nothing is judged and nothing is weighed. */
+function onRecord(a: Answer, said: string, h: Hands, quiet: Voice): Answer {
+  if (a.care || a.state === 'stopped') return a; const n = h.never?.({ do: 'choice', what: said, when: {}, said }, 'unread'), warn = n?.warn.filter((w) => !a.line?.includes(w) && !a.question?.text.includes(w)) ?? [], looks = !!n?.likely && !n.warn.length; if (!n || (!warn.length && !looks)) return a;
+  const line = neverLine(looks ? { ...n, lifted: [] } : { ...n, warn, lifted: [], look: undefined, others: undefined }, { ...quiet, reads: undefined, other: quiet.other } as Voice);
+  // What is to be looked through stands below, so the line that leads there comes last.
+  if (looks) return a.question ? a : { ...a, line: [a.line, line].filter(Boolean).join(' '), show: n.ids ?? [] };
+  return a.question ? { ...a, question: { ...a.question, text: `${line} ${a.question.text}` } } : { ...a, line: [line, a.line].filter(Boolean).join(' ') };
+}
+async function unread(text: string, here: ReturnType<typeof readHere>, got: Exclude<Awaited<ReturnType<typeof understand>>, { reading: Reading }>, h: Hands, mask: Mask, v: Voice, keep: string, sent: Answer['sent']): Promise<Answer> {
+  const quiet = plainVoice(v);
   // Nobody has read it, so nobody can say that a heavy word meant nothing. The page is shown, and the sentence is read when there is a connection.
   if (doubtful(text)) return { ...care(keep, h, v), sent, ...(got.why === 'leak' || got.why === 'doubt' || got.why === 'refused' ? {} : { again: true as const }) };
   // The model declined. That is no fault, and nobody should try it again: the line of its kind, or the plain one.
@@ -983,7 +995,7 @@ async function done(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, wo
   // A task that somebody outside has to carry out. No reader is trusted to say that it has not happened.
   if (p.over && !refusal) { const line = say('notUnderstood', { words: p.over }, quiet); if (p.question) p.question = { ...p.question, text: `${line} ${p.question.text}` }; else if (a.line) a = { ...a, line: `${a.line} ${line}` }; }
   // Something to do for somebody who must not have it. It is filed all the same, and what stands on record is said once, under it.
-  const eats = refusal || !a.line ? [] : [...new Set(p.deeds.filter((d) => d.do === 'task').flatMap((d) => h.never?.({ do: 'choice', what: d.what, ...(d.who ? { who: d.who } : {}), when: {}, said }, true)?.warn ?? []))], under = eats.length ? neverLine({ warn: eats, lifted: [], asked: false }, { ...quiet, reads: undefined, other: v.other } as Voice) : '';
+  const eats = refusal || !a.line ? [] : [...new Set(p.deeds.filter((d) => d.do === 'task').flatMap((d) => h.never?.({ do: 'choice', what: d.what, ...(d.who ? { who: d.who } : {}), when: {}, said }, 'task')?.warn ?? []))], under = eats.length ? neverLine({ warn: eats, lifted: [], asked: false }, { ...quiet, reads: undefined, other: v.other } as Voice) : '';
   if (!refusal && a.line) { const none = outward(said, p.deeds.filter((d) => d.do === 'task')); if (none.length) a = { ...a, line: [a.line, ...none.map((k) => say(k, {}, quiet))].join(' ') }; }
   if (under) { a = { ...a, line: `${a.line} ${under}` }; if (p.question) p.question = { ...p.question, text: `${under} ${p.question.text}` }; }
   // A number that nobody can name was left out. One question, and only when nothing more pressing is asked.

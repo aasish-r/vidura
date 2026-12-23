@@ -827,7 +827,7 @@ const BREAKS = [
   ["one who came in goes from the list for keys that were made after", "packages/crypto/src/rules.ts", "t.did === 'add' && t.who.some((w) => w.kind === 'device')", "t.did === 'add'", "../sync/gate", "asks and stops over and over"],
   // What it is not for
   ["a meeting's name goes along with the next sentence", "packages/engine/src/turns.ts", "r?.via === 'read' || h?.via === 'read' ?", "id === '' ?", "turns", "a meeting from a calendar"],
-  ["what the phone declines is asked of a model", "packages/assistant/src/turn.ts", "if (no) return no;", "", "../assistant/guard", "the phone declines by itself"],
+  ["what the phone declines is asked of a model", "packages/assistant/src/turn.ts", "if (no) return onRecord(no, text, h, quiet);", "", "../assistant/guard", "the phone declines by itself"],
   ["a limit comes before danger", "packages/assistant/src/turn.ts", "  if (alarming(text, h.me)) return care(keep, h, v);\n  if (h.me.inCare)", "  if (h.me.inCare)", "../assistant/guard", "danger to the person comes before"],
   ["words a model made up are filed", "packages/assistant/src/guard.ts", "else if (a.what.length > SHORT || CODE.test(a.what) || /\\d{4}/.test(a.what)) a.what = '';", "", "../assistant/guard", "nothing a model writes by itself"],
   ["a model carries a text out beside the words", "packages/assistant/src/guard.ts", "a0.gloss.length > most || CODE.test(a0.gloss)", "false && CODE.test(a0.gloss)", "../assistant/guard", "whatever a model answers"],
@@ -1002,6 +1002,9 @@ const BREAKS = [
   ['a book for Kiran brings up his allergy', 'packages/engine/src/must-not.ts', '|| (eats && person)', '|| person', 'must-not', 'to be done for somebody'],
   ['an order for somebody who must not have it says nothing', 'packages/assistant/src/turn.ts', '  if (under) { a =', '  if (under && !a) { a =', 'must-not', 'to be done for somebody'],
   ['one half is somebody else\'s, and mine is gone', 'packages/engine/src/must-not.ts', '!moved.some((t) => t.about === c.w.me) ? [c.w.me] : []', '!moved.some((t) => t.about === c.w.me) ? [] : []', 'must-not', 'one half turned out to be'],
+  ['a call to Kiran brings up his allergy', 'packages/engine/src/warning.ts', 'some((w) => !COMMON.test(w))', 'length > 0', 'must-not', 'whoever is named with what may be food'],
+  ['a dish nobody here knows is no food', 'packages/engine/src/must-not.ts', '(names.length ? eats || maybeDish(q.said, [...names, ...who.rest].join(\' \')) :', '(names.length ? eats :', 'must-not', 'whoever is named with what may be food'],
+  ['without a model the allergy on record is not shown', 'packages/assistant/src/turn.ts', '  return onRecord(await unread(', '  return (await unread(', 'must-not', 'whoever is named with what may be food'],
   ['a train brings up my allergy', 'packages/engine/src/must-not.ts', '(names.length > 0 || he || tastes(text)) ? \'said\'', '(names.length > 0 || he || !!text) ? \'said\'', 'must-not', 'has no word of what is asked'],
   ['a warning beside the question is not told where it is weighed', 'packages/assistant/src/turn.ts', 'const first = never?.beside === \'said\' ?', 'const first = never?.beside === \'idle\' && !never ?', 'must-not', 'has no word of what is asked'],
   ['a warning beside the question takes the place of the weighing', 'packages/assistant/src/turn.ts', 'if (never && !never.beside && (', 'if (never && (', 'must-not', 'has no word of what is asked'],

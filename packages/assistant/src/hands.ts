@@ -96,7 +96,7 @@ export interface Hands {
   givesWay(id: Id): Promise<string>;
   look(q: Query): Promise<Looked>;
   /** What stands against giving or eating this. */
-  never?(q: Query, task?: true): MustNot | undefined;
+  never?(q: Query, how?: 'task' | 'unread'): MustNot | undefined;
   step(a: Partial<Answer>): void;                                                         // figures first, words later
 }
 

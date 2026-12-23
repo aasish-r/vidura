@@ -18,8 +18,6 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
-  ['a tablet taken yesterday is marked today, because a reader wrote so', 'packages/assistant/src/turn.ts', 'if (on && on !== (when.day ?? h.me.today)) {', 'if (false) {', 'dose-asked', 'the day of a mark is in the words'],
-  ['a tablet taken nobody knows when is marked today', 'packages/assistant/src/turn.ts', "if (on === 'unclear') {", 'if (false) {', 'dose-asked', 'the day of a mark is in the words'],
   ['a tablet with two names is not known by one of them', 'packages/assistant/src/dose-asked.ts', 'return all.length > 1 ? [n, ...all', 'return all.length > 9 ? [n, ...all', 'dose-asked', 'two names in one tablet'],
   ['"not marked" stands without "I cannot tell"', 'packages/assistant/src/dose-asked.ts', ", say(open.length > 1 ? 'cannotTellOf' : 'cannotTell', {}, quiet)].join", "].join", 'dose-asked', 'nobody can match for certain'],
   ["Papa's tablet in Hindi letters is one's own", 'packages/assistant/src/dose-asked.ts', '|| !whole(name, n) ?', '|| false ?', 'dose-asked', 'nobody can match for certain'],

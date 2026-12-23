@@ -122,13 +122,6 @@ function dayName(day: Day, h: Hands, v: Voice): string {
   const today = h.me.today, late = h.me.now.slice(0, 10) !== today, code = v.other ?? (v.lang === 'hi' ? 'hi' : 'en'), word = day === today || day === addDays(today, -1) ? (code === 'hi' ? (day === today ? 'aaj' : 'kal') : new Intl.RelativeTimeFormat(code, { numeric: 'auto' }).format(day === today ? 0 : -1, 'day')) : '';
   if (day === today && !late) return word; const date = v.other ? new Intl.DateTimeFormat(v.other, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`)) : h.f.day(day); return [word, date].filter(Boolean).join(', ');
 }
-/** A time that is over and that nobody can put a day to. */
-const VAGUE = / (?:(?:last|past|previous|pichhl[aei]|pichl[aei]|gata|pona|letzte[nr]?|la|el|il|na|a) )?(?:week|month|hafte|mahine|varam|vaaram|woche|monat|semana|mes|semaine|mois|settimana|mese) (?:ago |back |pehle |pasad[ao] |passad[ao] |derniere |dernier |scors[ao] )?| (?:the other day|some days ago|(?:days|weeks|months|din|dino|hafte|rojula|naal|dias|semanas|jours|semaines|tagen|wochen|giorni|settimane) (?:ago|back|pehle|pahle|kritam|munnadi|atras|fa)|(?:hace|vor|il y a) \S+ (?:dias|semanas|tagen|wochen|jours|semaines)) /;
-/** The day a sentence says that a tablet was taken. Two days in it, or one that nobody understood, are `unclear`. None: nothing in it says a day. After midnight nobody can tell which day "yesterday" is, so it says none. */
-export function markedOn(said: string, today: Day, now: string): Day | 'unclear' | undefined {
-  if (now.slice(0, 10) !== today) return undefined; const { days, again, odd } = daysAsked(said, today), s = flat(said);
-  return days.length > 1 || (days.length === 1 && days[0] !== today && / (?:now|abhi|ippudu|ippo|ippodhu|ahora|agora|maintenant|jetzt|adesso) /.test(s)) || (again && !days.length) || (!days.length && odd && VAGUE.test(s) && !/ (?:every|each|once a|twice a|this|is|esta|diese|cette|questa) /.test(s)) ? 'unclear' : days[0];
-}
 /** The question which day. A tap asks the same sentence again about that day. */
 export function whichDay(d: DaysAsked, h: Hands, v: Voice): Asks {
   const t = h.me.today, all = [...new Set([...d.days, ...(d.again ? [t, d.again] : []), t, addDays(t, -1), addDays(t, -2)])].filter((x) => x <= t).slice(0, 4).sort().reverse();

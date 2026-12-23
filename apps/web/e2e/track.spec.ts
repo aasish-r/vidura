@@ -264,7 +264,7 @@ test('the sentences in five languages are fetched when one of the five is spoken
   const s = await site(path.resolve(import.meta.dirname, '../dist')), five = () => s.asked.filter((f) => /assets\/five-/.test(f)).length;
   try {
     await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Paid 240 for lunch'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice')).toBeVisible(); await page.waitForTimeout(3000); expect(five(), 'nobody has spoken one of them').toBe(0);
-    await bar(page).fill('Llamar al banco mañana por la mañana'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice').last()).toHaveText('Tus palabras están guardadas. Aquí no he podido leerlas.'); expect(five()).toBeGreaterThan(0);
+    await bar(page).fill('Llamar al banco mañana por la mañana'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice').last()).toHaveText('Lo he apuntado en Notes. No lo he entendido, así que no he hecho nada más.'); expect(five()).toBeGreaterThan(0);
   } finally { await s.close(); }
 });
 test('when the sentences in five languages cannot be fetched, the answer is in English', async ({ page, look }) => {

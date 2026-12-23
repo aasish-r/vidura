@@ -19,7 +19,8 @@ export async function live(a: App, s: Service): Promise<Lives> {
   await phone.account.begin(codes[0]); for (let i = 0; i < 20; i++) phone.note(`m${i}`, `Meera's note ${i}`); await phone.sync.round();
   const paper = await onPaper(phone); await letIn(a, phone, laptop); laptop.note('m1', 'changed on the laptop'); phone.forget('m2'); for (const d of [laptop, phone]) await d.sync.round();
   assert.equal(await phone.sync.fold(), true); await phone.sync.sendFile(FILE, PHOTO); const card = await phone.hide('m3', '1234');
-  assert.deepEqual([await phone.account.call('endpoint', { url: HOOK }), await phone.account.call('remind', { set: [{ id: 1, at: tomorrow(), body: new Uint8Array(200) }], drop: [] })], [{}, {}]);
+  // This also runs on older versions, which do not name what waits.
+  assert.deepEqual(await phone.account.call('endpoint', { url: HOOK }), {}); assert.deepEqual({ waits: [1], ...await phone.account.call('remind', { set: [{ id: 1, at: tomorrow(), body: new Uint8Array(200) }], drop: [] }) }, { waits: [1] });
   phone.note('m4', 'said when there was no connection');
   const arjun = await a.device(s.url); await arjun.account.begin(codes[1]); arjun.note('a1', 'Arjun has one device'); await arjun.sync.round();
   const lost = await a.device(s.url), fresh = await a.device(s.url); await lost.account.begin(codes[2]); lost.note('d1', 'Asha, before'); await lost.sync.round();

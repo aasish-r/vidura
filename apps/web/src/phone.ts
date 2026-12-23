@@ -99,7 +99,7 @@ export async function joinPhone(engine: Promise<Engine>, offer: (words: string) 
   document.addEventListener('visibilitychange', () => { if (!document.hidden && (shell || silent.value)) void p.reminders.leave().then((x) => hush(x.ring)); });
   const e = await engine, none = async () => null;
   // It is no change of the person's, and is not kept.
-  desks = e; tell = (ring) => { if (ring && ring !== 'cannot') void e.run({ do: 'ringing', ring }); };
+  desks = e; tell = (ring) => { if (ring && ring !== 'cannot') void e.run({ do: 'ringing', ring }).catch(() => { /* records that do not open answer nothing, and the page says so elsewhere */ }); };
   void p.reminders.leave().then((x) => hush(x.ring));
   // Not before the copy is up to date: opening the page waits for nobody, and what the others wrote comes first.
   if (!shell) { const end = e.status((s) => { if (s.sync !== 'synced') return; queueMicrotask(() => { end(); }); void stillRings(e).catch(() => { /* at the next opening */ }); }); }

@@ -18,6 +18,18 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['a tablet taken yesterday is marked today, because a reader wrote so', 'packages/assistant/src/turn.ts', 'x.days ?? (elsewhere ? [given, today] : [x.day ?? given ?? today])', '[given ?? today]', 'dose-mark', 'a day counts where it stands'],
+  ['a day that stands beside another word is taken for the tablet\'s', 'packages/assistant/src/dose-mark.ts', 'gap: about && between(', 'gap: false && between(', 'dose-mark', 'where both days could be'],
+  ['a reader takes the day from another part, and nobody is asked', 'packages/assistant/src/turn.ts', 'const elsewhere = !x.day &&', 'const elsewhere = false && !x.day &&', 'dose-mark', 'where both days could be'],
+  ['of two tablets one is marked, and nobody says so', 'packages/assistant/src/turn.ts', 'if (taken.length < 2 || !dose.length) return acts;', 'if (taken.length < 9 || !dose.length) return acts;', 'dose-mark', 'of two that were taken both'],
+  ['"both tablets" is one of them', 'packages/assistant/src/dose-mark.ts', 'known = two.length === 2 ? two : one', 'known = one', 'dose-mark', 'of two that were taken both'],
+  ['the one that is not marked is not named', 'packages/assistant/src/turn.ts', 'if (p.unmarked?.length && p.deeds.length && a.line)', 'if (false && a.line)', 'dose-mark', 'of two that were taken both'],
+  ['a promise is marked as taken', 'packages/assistant/src/dose-mark.ts', 'TO_COME.test(p.s) ?', 'false ?', 'dose-mark', 'a promise, a doubt'],
+  ['a doubt is marked as taken', 'packages/assistant/src/dose-mark.ts', 'unsure = UNSURE.test(all) ||', 'unsure = false ||', 'dose-mark', 'a promise, a doubt'],
+  ["Papa's tablet, in another script, marks one's own", 'packages/assistant/src/turn.ts', 'if (x.other) {', 'if (false) {', 'dose-mark', 'in any script'],
+  ['the later of two hours is marked for the morning', 'packages/assistant/src/turn.ts', 'fit.length ? fit : hours).map', 'hours.slice(-1)).map', 'dose-mark', 'two hours a day'],
+  ['"forgot it yesterday but took it now" is left out', 'packages/assistant/src/dose-mark.ts', '!own[k].meds.length && states[k]; k++', 'false; k++', 'dose-mark', 'left out and taken in one'],
+  ['a tablet that is on record in Hindi letters is denied in English', 'packages/assistant/src/dose-asked.ts', 'const own = whoseIn(said), all', 'const own = ownerOf(said), all', 'dose-table', 'for every medicine'],
   ['a tablet with two names is not known by one of them', 'packages/assistant/src/dose-asked.ts', 'return all.length > 1 ? [n, ...all', 'return all.length > 9 ? [n, ...all', 'dose-asked', 'two names in one tablet'],
   ['"not marked" stands without "I cannot tell"', 'packages/assistant/src/dose-asked.ts', ", say(open.length > 1 ? 'cannotTellOf' : 'cannotTell', {}, quiet)].join", "].join", 'dose-asked', 'nobody can match for certain'],
   ["Papa's tablet in Hindi letters is one's own", 'packages/assistant/src/dose-asked.ts', '|| !whole(name, n) ?', '|| false ?', 'dose-asked', 'nobody can match for certain'],

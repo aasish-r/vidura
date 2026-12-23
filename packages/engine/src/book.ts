@@ -2,7 +2,7 @@
 // The other holds the same records whole, for another program, with the files that were handed over.
 import { addDays, type Happening, type Id, type Thing } from '@vidura/core';
 import { cameTo, nameOf, ruleText } from './answers/rows.ts';
-import { standingText } from './answers/track.ts';
+import { standingText } from './answers/standing.ts';
 import type { Mistake } from './fault.ts';
 import { replyOf } from './reply.ts';
 import type { Ctx } from './views/types.ts';

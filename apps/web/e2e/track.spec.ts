@@ -258,6 +258,16 @@ test('when what tells from the records cannot be fetched, that is said, and noth
   } finally { await s.close(); }
 });
 
+test('what looks after the keys is not fetched at an opening, nor on any page of the records', async ({ page, look }) => {
+  small(look);
+  // As for the gate above: tools/size.ts leaves it out of what every opening pays, and this is why it may. An invite in the address, or a page for keys, fetches it.
+  const s = await site(path.resolve(import.meta.dirname, '../dist')), asked = (name: string) => s.asked.filter((f) => f.includes(`assets/${name}-`)).length;
+  try {
+    await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Paid 240 for lunch'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice')).toBeVisible();
+    await expect.poll(() => asked('reading')).toBeGreaterThan(0); await page.goto(`${s.at}/#/track`); await expect(page.getByRole('main')).toContainText('₹240'); await page.goto(`${s.at}/#/you`); await page.waitForTimeout(3000); expect(asked('keys'), 'nobody has opened a page for keys').toBe(0);
+  } finally { await s.close(); }
+});
+
 test('the sentences in five languages are fetched when one of the five is spoken, and not before', async ({ page, look }) => {
   small(look);
   // As for the gate above: tools/size.ts leaves them out of what every opening pays, and this is why it may.

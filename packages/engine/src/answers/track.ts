@@ -6,6 +6,7 @@ import { inWords, spoken, upper, weekday } from '../format.ts';
 import { EXAMPLES, L, to } from '../lines.ts';
 import { weekOf } from './day.ts';
 import { clearsIn, type Dated, daysRead, draw, held, long, oldBalance, shortDate, sixMonths } from './drawing.ts';
+import { standingText } from './standing.ts';
 import { ends, goTo, medicineRow, nextDay, spent, suggest, taskRow } from './rows.ts';
 
 const mineAlone = (t: Thing) => !t.with;
@@ -15,15 +16,6 @@ export const monthStart = (d: Day): Day => `${d.slice(0, 8)}01`;
 
 /** What a line is called. What somebody owes goes both ways, so its name follows its figure. */
 export const lineName = (c: Ctx, t: Thing): string => { const who = t.line?.kind === 'loan' && t.about ? c.s.find(t.about)?.name : undefined; return who ? (standing(c.s, t, c.today)?.v ?? 0) < 0 ? L.iOwe(who) : L.owesMe(who) : t.name; };
-/** Where a line stands, in words. The one place that says it, so Track, the goal and the line's own page agree. */
-export function standingText(c: Ctx, t: Thing): string | undefined {
-  const at = standing(c.s, t, c.today), u = t.line!.unit; if (!at) return undefined;
-  if (at.is === 'balance') return t.about && t.line!.kind === 'loan' ? c.f.money(Math.abs(at.v), u) : t.line!.kind === 'loan' && at.v < 0 ? L.left(c.f.money(-at.v, u, { short: true })) : c.f.amount(at.v, u);
-  if (at.is === 'best') return `${c.f.amount(at.v, u)} so far`;
-  if (at.is === 'mean') { const step = u === 'min' ? 5 : at.v >= 1000 ? 100 : 1; return `${c.f.amount(Math.round(at.v / step) * step, u)}${u === 'min' && goesBy(t.id, 'sleep') ? '' : ' a day'}`; }
-  if (at.is === 'total') return isMoney(u) ? `${c.f.money(at.v, u)} in ${c.f.month(c.today)}` : at.n ? `${c.f.number(at.v)} this month` : 'none noted this month';
-  return c.f.amount(at.v, u);
-}
 
 export function lineCard(c: Ctx, t: Thing): Card | undefined {
   if (t.line!.unit === 'cycle') return cycleCard(c, t);

@@ -28,3 +28,21 @@
 **What it costs.** Words that somebody writes, on a device that has been away for thirty days, into something that another device had taken back a month ago go with it. What a question to a model had taken along from such a record is no longer shown word for word, as after any forgetting.
 
 **Weighed:** *to empty the record and keep it.* Then its field names still say what it was, and a device linked later gets the old changes until the log is folded. *To forget what can be seen as well.* Then an account would not add up any more, and nobody had asked for that.
+
+## The words it came from (23 December 2026, K2, decided by the lead)
+
+- **A sentence that is the note itself goes with the note,** and so do words that were added to it later, if they made nothing else.
+- **A sentence that something was drawn from stays,** as the philosophy has it. The answer says so, names what else the sentence made, and offers one button: "Forget that too". What else it made stays.
+- **The sentence that asked for it keeps no words.** It is forgotten as well, and under its name stands "You asked me to forget something." The same goes for an earlier one that asked and was never answered.
+
+**What stays:** a question that somebody asked about it ("What did I say about the lilies?") is a sentence of its own and keeps its words, and so does a request that was answered with "Keep it".
+
+**Weighed:** *to forget every sentence with the thing.* It may hold much else, and would go without a word about it. *To ask before.* That is a second question for one act; said afterwards, with the button beside it, it is one tap for those who want it and none for the others.
+
+## The bytes of the file (23 December 2026, K2)
+
+What is forgotten is in no table at once. Pieces of it can lie between the rows, and the index for searching keeps three letters as a signpost. So at the daily tidying after a forgetting the index is made anew and the file is written anew, once nobody has asked for anything for five seconds. A stop in the middle or a disk without room leaves the file as it was, and the next tidying tries again.
+
+**What it costs.** The thread can answer nothing meanwhile. With 50,000 records (60 MB) it is one to two seconds on a processor of a server, and five to nine with a quarter of one. Not measured on a phone. If that is too long there, the index can be made anew in pieces, as after an update; the writing of the file cannot.
+
+**Weighed:** *at each forgetting:* the wait would come just when somebody is looking. *To let the index tidy itself (`optimize`):* it leaves one alone that is in one piece, and then the letters stay.

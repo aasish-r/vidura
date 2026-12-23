@@ -2,9 +2,7 @@
 #   npm run shipped --workspace apps/web
 # A new line needs a decision record (AGENTS.md, "Least of everything").
 @noble/ciphers 2.5.0
-@noble/curves 2.4.0
 @noble/curves 2.5.1
-@noble/hashes 2.4.0
 @noble/hashes 2.5.1
 @noble/post-quantum 0.7.1
 @panva/hpke-noble 1.1.9

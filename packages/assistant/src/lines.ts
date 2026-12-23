@@ -7,7 +7,7 @@
 // Spanish, Portuguese, French, German and Italian are in abroad.ts. A new line that a turn can say needs a row there, and a test asks for it.
 // `hi` is Hindi in Latin letters. It avoids forms that mark anyone's gender, Vidura's included. It NEEDS A NATIVE SPEAKER'S READ before release.
 
-import { ABROAD, abroad, claimed } from './abroad.ts';
+import { claimed, fillFive, hasFive, sentence } from './abroad.ts';
 import { codeOf, foreign, named } from './tongues.ts';
 
 type Entry = { readonly en: string; readonly hi?: string };
@@ -437,6 +437,9 @@ export type Slots<K extends LineKey> = Slot<(typeof LINES)[K]['en']>;
 /** `lang`: English, or Hindi in Latin letters. `other`: one of the languages in abroad.ts, and then every line is in it. `reads`: they wrote in a language that Vidura reads and does not speak. The answer is English then, and says so. */
 export interface Voice { address: string; lang?: 'en' | 'hi'; other?: string; reads?: string }
 export const voiceFor = (address: string, said: string): Voice => { const other = foreign(said); return { address, lang: other ? 'en' : tongue(said), ...(claimed(other) ? { other } : other ? { reads: other } : {}) }; };
+/** Before a sentence is answered: is it in one of the five, their lines are fetched. If they do not come, or not within four seconds, the answer is in English. True when they have just come, so that what was drawn without them can be drawn again. */
+export const readyFor = async (...said: string[]): Promise<boolean> => { if (hasFive() || !said.some((x) => claimed(foreign(x)))) return false; let late: ReturnType<typeof setTimeout> | undefined;
+  try { return await Promise.race([fillFive().then(() => true), new Promise<boolean>((no) => { late = setTimeout(no, 4000, false); })]); } catch { return false; } finally { clearTimeout(late); } };
 /** "I read Polish, but I can only answer in English so far." Empty when they are answered in their own language.
  *  `heard`: the language as the model that read the question names it. A name is said when only one of the two has one, or both have the same. When they disagree, no name. */
 export const onlyEnglish = (v: Voice, heard = ''): string => {
@@ -454,7 +457,7 @@ export function fillAddress(line: string, address: string): string {
 }
 /** One of Vidura's fixed sentences. The compiler knows which words each one needs. */
 export function say<K extends LineKey>(key: K, slots: { [S in Slots<K>]: string }, me: Voice): string {
-  const e: Entry = LINES[key], text = abroad(ABROAD, key, me.other) || (me.lang === 'hi' && e.hi) || e.en, filled = fillAddress(text, me.address);
+  const e: Entry = LINES[key], text = sentence(key, me.other) || (me.lang === 'hi' && e.hi) || e.en, filled = fillAddress(text, me.address);
   return upper(filled.replace(/\{(\w+)\}/g, (_, k) => (slots as Record<string, string>)[k] ?? '')).replace(/([.?])\.$/, '$1');
 }
 

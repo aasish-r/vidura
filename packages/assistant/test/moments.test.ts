@@ -9,6 +9,10 @@ import type { Looked, Weighed } from '../src/hands.ts';
 import { Mask } from '../src/mask.ts';
 import { recall, weigh } from '../src/speak.ts';
 import { Engine } from './phone.ts';
+import { setFive } from '../src/abroad.ts';
+import { FIVE } from '../src/five.ts';
+
+setFive(FIVE);   // these tests weigh without a turn, and a turn is what fetches them
 
 const today = '2026-12-17';                                          // a Thursday
 test('a day is said the way people say it, from where they stand', () => {

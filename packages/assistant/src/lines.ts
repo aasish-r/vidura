@@ -90,6 +90,8 @@ export const LINES = table({
   undoThis: { en: 'The last thing that was changed is {thing}, {day}. Shall I take that back?', hi: 'Aakhri badlav hai: {thing}, {day}. Wapas kar dun?' },
   takeItBack: { en: 'Take it back', hi: 'Haan, wapas karo' },
   undoForgotten: { en: 'What was forgotten does not come back, so nothing was changed.', hi: 'Jo bhula diya, woh wapas nahi aata. Kuch nahi badla.' },
+  myMedicines: { en: 'On record: {list}.', hi: 'Record mein: {list}.' },
+  noMedicines: { en: 'No medicine with an hour is on record.', hi: 'Record mein samay wali koi dawai nahi hai.' },
   nothingToUndo: { en: 'There is nothing to take back.', hi: 'Wapas karne ko kuch nahi hai.' },
   rereadChanged: { en: 'I read this again and changed it. {before} is now {after}.', hi: 'Dobara padha aur badla. {before} ab {after} hai.' },
   wrongFact: { en: 'Noted. I will not use that line again.' },

@@ -272,7 +272,7 @@ test('when the sentences in five languages cannot be fetched, the answer is in E
   const s = await site(path.resolve(import.meta.dirname, '../dist'));
   try {
     await page.route('**/assets/five-*', (r) => r.abort()); await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Llamar al banco mañana por la mañana'); await page.keyboard.press('Enter');
-    await expect(page.locator('.turn .voice').last()).toHaveText('Your words are kept. I could not read them here.');
+    await expect(page.locator('.turn .voice').last()).toHaveText('I wrote that down under Notes. I did not understand it, so I have done nothing else.');
   } finally { await s.close(); }
 });
 

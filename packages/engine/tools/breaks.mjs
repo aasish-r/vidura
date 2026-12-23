@@ -211,6 +211,8 @@ const BREAKS = [
   ['the spoken end of a name is lost', 'packages/core/src/search.ts', "s.replace(SPOKEN, '$1\\u0c3e')", 's', '../core/scripts', 'a name is one name'],
   ['the tile is offered again and again', 'packages/engine/src/answers/first.ts', "(key === 'tile' ? 1 : 2)", '2', 'first', 'the tile is offered on one day only'],
   ['words leave before a yes', 'packages/engine/src/host.ts', "m === 'yes' ? way!(job, input, leaves)", "m !== 'no' ? way!(job, input, leaves)", 'yes', 'before a yes nothing leaves'],
+  ['a line says "kept" again', 'packages/assistant/src/lines.ts', "en: 'I wrote that down under Notes. I do not understand it without help.'", "en: 'Kept under Notes. To read that, I need your yes.'", 'yes', 'neither line says'],
+  ['what was not understood is not where the line says', 'packages/engine/src/answers/notes.ts', "&& onlyWords(c, h) &&", "&& onlyWords(c, h) && replyOf(h)?.waits !== 'held' &&", 'yes', 'stands where the line says'],
   ['words leave after a no', 'packages/engine/src/host.ts', "m === 'yes' ? way!(job, input, leaves)", "m !== 'ask' ? way!(job, input, leaves)", 'yes', 'a no is a no'],
   ['the button of a choice hides what else it does', 'packages/engine/src/answers/futures.ts', "key === 'yes' && o.button ? doing(c, o.button, f) : o.button ?? label", 'o.button ?? label', 'views', 'the button of a choice says what else it does'],
   ['a browser calls "On" what only the phone reads', 'packages/engine/src/answers/you.ts', 'on && (able || !has)', 'on', 'views', 'what the phone reads, seen on another device'],

@@ -377,7 +377,7 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
     const may = !errand && kind !== 'device' && (x0.do === 'task' || x0.do === 'event') && !!doseIn({ ...x0, repeat: 'daily' }, h.me.medicines, namesOf(h.me)), days = may ? (await daysSaid()).rhythmIn(said, h.me.today) : undefined, x: typeof x0 = days ? { ...x0, day: '', until: '', repeat: 'daily' } : x0;
     // A tablet at eight, with no day, is every day's. The line says so, and Undo takes it back.
     const seen = !errand && kind !== 'device' && (x.do === 'task' || x.do === 'event') ? doseIn(doses ? { ...x, repeat: 'daily' } : x, h.me.medicines, namesOf(h.me)) : undefined, drug = seen?.sure && oddName(said, seen.name, h.me.medicines, namesOf(h.me)) ? { ...seen, sure: false } : seen, unsaid = !!drug && !x.repeat && !onlyNow(said) && !daySaid(said) && !(x.time && soonSaid(x.time, said, h.me.now.slice(11, 16))), a = unsaid ? { ...x, day: '', ...(x.time ? { repeat: 'daily' as const } : {}) } : x;
-    const { when, bad } = resolveWhen(a, { today: h.me.today, now: h.me.now, said }), money = a.do === 'log' || a.do === 'track' ? null : a.amount ? parseAmount(a.amount, h.me.currency) : null, among = money?.among;
+    const { when, bad } = resolveWhen(a, { today: h.me.today, now: h.me.now, said }), money = a.do === 'log' || a.do === 'track' ? null : a.amount && !thousandth(a.amount, h.me.currency) ? parseAmount(a.amount, h.me.currency) : null, among = money?.among;
     const named = a.who ? whoIs(h.me, a.who) : [], person = named.length === 1 ? named[0] : undefined, doubted = !!a.who && !named.length && NEW.has(a.do) && !asPerson(said, a.who), who = a.who ? { who: { name: a.who, ...(person ? { id: person.id } : {}), ...(doubted ? { unsure: true as const } : {}) } } : {};
     const base = { what: doubted && a.what && !a.what.toLowerCase().includes(a.who.toLowerCase()) ? `${a.what}, ${a.who}` : a.what, ...(a.gloss ? { gloss: a.gloss } : {}), ...who, ...(money ? { money: { minor: money.minor, currency: money.currency } } : {}), when, ...(a.do === 'borrow' && partOfIt(r, said) ? { part: true as const } : {}) };
     if (a.do === 'undo') { p.undo = true; continue; }
@@ -451,8 +451,10 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
     switch (d.do) {
       case 'spend': case 'receive': case 'lend': case 'borrow':
         d.when = when.day || bad ? when : { ...when, day: h.me.today };
-        if (!money) { wonder(say('howMuch', {}, v), (a.offers ?? []).map((m, i) => ({ key: `sum${i + 1}`, label: h.f.money(m.minor, m.currency), deeds: [{ ...d, money: m }] })), { deed: d, need: 'amount' }); continue; }
+        if (!money) { wonder(say('howMuch', {}, v), (a.offers ?? thousandth(a.amount, h.me.currency) ?? []).map((m, i) => ({ key: `sum${i + 1}`, label: h.f.money(m.minor, m.currency), deeds: [{ ...d, money: m }] })), { deed: d, need: 'amount' }); continue; }
         if (among) { const q = whichMoney(d, among, h, v); wonder(q.text, q.options); continue; }
+        // "Paid 600 for dinner tomorrow": nobody has paid on a day that is still to come. It is paid, or it is still to pay.
+        if (d.do === 'spend' && d.when.day! > h.me.today && !d.repeat) { const day = whenText(d.when, h, v), what = d.what || said; wonder(say('paidAlready', { amount: h.f.money(money.minor, money.currency), thing: inSentence(what) }, plainVoice(v)), [{ key: 'paid', label: say('isPaid', {}, v), deeds: [{ ...d, money, when: { day: h.me.today } }] }, { key: 'to-pay', label: say('toPay', { day }, v), deeds: [{ ...d, do: 'task', what, money }] }]); continue; }
         if ((d.do === 'lend' || d.do === 'borrow') && !d.who && unsure.is === 'who') { wonder(say('whoWasIt', {}, v), [], { deed: d, need: 'who' }); continue; }
         break;
       case 'log': if (!a.amount && leftOut(said) && !leftOut(d.what) && (unnamed(d.what) || doseIn({ ...a, what: `take ${d.what}`, time: '08:00' }, meds)?.sure)) d.what = said;   // a medicine that is not on record, and was not taken
@@ -479,6 +481,9 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
       }
     }
     if (bad) { wonder(say('whichDay', { thing: d.what || thisOne(v) }, v), [], { deed: d, need: 'day' }); continue; }
+    if (d.do === 'task' && !d.repeat) d.what = d.what.replace(/^(?:remind me )?not (?:to )?(?=\p{L})/iu, 'Do not ');
+    // A reminder for a day that is over could never ring. Asked, and nothing is filed until there is a day.
+    if (d.do === 'task' && !d.repeat && !d.dose && when.day && when.day < h.me.today) { const { day: over, ...left } = when; wonder(say('dayPast', { day: cap(whenText({ day: over }, h, v)), thing: inSentence(d.what || said) }, plainVoice(v)), [], { deed: { ...d, what: d.what || said, when: left }, need: 'day' }); continue; }
     // Two people it could be, and it matters who: money, or a fact about somebody. For the rest the words are enough, and nobody is tied to them.
     if (named.length > 1 && WHOSE.has(d.do)) { wonder(named.length === 2 ? say('whoOfTwo', { a: tame(named[0].name), b: tame(named[1].name) }, plainVoice(v)) : say('whoWasIt', {}, v), named.slice(0, 5).map((x, i) => ({ key: `o${i + 1}`, label: x.name, deeds: [{ ...d, who: { name: x.name, id: x.id } }] }))); continue; }
     // Read here, with nobody to check it: what the words leave open is asked, with both answers to tap.
@@ -535,7 +540,7 @@ const whichMoney = (d: Deed, among: Money[], h: Hands, v: Voice): { text: string
 const firstAfter = (d: string): string => (d.slice(5, 7) === '12' ? `${+d.slice(0, 4) + 1}-01-01` : `${d.slice(0, 5)}${String(+d.slice(5, 7) + 1).padStart(2, '0')}-01`);
 const aboutWhat = (said: string, v: Voice) => [say(askBack(said), {}, plainVoice(v)), onlyEnglish(v)].filter(Boolean).join(' ');
 function ask(p: Pending, v: Voice, base: Answer): Answer {
-  const text = p.need === 'what' ? p.when ? say('remindWhat', {}, v) : aboutWhat(p.said, v) : p.need === 'amount' ? say('howMuch', {}, v) : p.need === 'who' ? say('whoWasIt', {}, v) : p.need === 'time' ? say(p.times ? 'whichTimes' : 'whatTime', { thing: cap(p.deed.dose || p.deed.what) }, v) : say('whichDay', { thing: p.deed.what || thisOne(v) }, v);
+  const text = p.need === 'what' ? p.when ? say('remindWhat', {}, v) : aboutWhat(p.said, v) : p.need === 'amount' ? say('howMuch', {}, v) : p.need === 'who' ? say('whoWasIt', {}, v) : p.need === 'time' ? say(p.times ? 'whichTimes' : 'whatTime', { thing: cap(p.deed.dose || p.deed.what) }, v) : say('whichDay', { thing: inSentence(p.deed.what) || thisOne(v) }, v);
   return { ...base, state: 'asking', question: { text, options: p.need === 'time' ? none(p, v) : [], pending: p, ...(p.need === 'time' && p.deed.do === 'task' ? { rings: p.rings ?? [] } : {}) } };
 }
 /** The deed with its hour. With no day and no rhythm said, a medicine is every day's. */
@@ -612,11 +617,18 @@ export function atHours(p: Extract<Pending, { need: 'time' }>, hours: string[][]
   const ats = [...new Set(all.map((x, i) => x.length === 1 ? x[0] : i ? x[1] : x[0]))]; const q = askTime({ ...p, rings: ats }, h, v); return { question: { ...q, options: [{ key: 't1', label: ats.map((at) => h.f.clock(`${h.me.today}T${at}`)).join(', '), deeds: [...(p.beside ?? []), ...ats.map((at) => atHour(p.deed, at, h, p.days))], ...(p.filed ? { instead: true as const } : {}), ...(p.like ? { time: { like: p.like } } : {}) }, { key: 'other', label: say('anotherTime', {}, v), pending: q.pending }, ...none(p, v)] } };
 }
 /** The last turn asked for one thing, and this is it: "450", "Saturday", "Kiran". Anything longer is a new sentence. */
+/** "1.200" where a point is no mark for thousands: ₹1,200 or ₹1.20, and nobody can tell which. Both are offered. */
+function thousandth(amount: string, currency: string): Money[] | undefined {
+  const m = /^\D*(\d{1,3})\.(\d{3})(?![\d.,]| ?(?:k|lakh|lac|crore|thousand))/i.exec(amount); if (!m || decimals(currency) !== 2 || parseAmount(m[0], currency)?.minor === +`${m[1]}${m[2]}` * 100) return undefined;
+  return [parseAmount(`${m[1]}${m[2]}`, currency), parseAmount(m[0], currency)].flatMap((x) => (x ? [{ minor: x.minor, currency: x.currency }] : []));
+}
 function fillIn(text: string, p: Exclude<Pending, { need: 'what' } | { need: 'time' }>, h: Hands): Deed | undefined {
   const t = text.replace(/[.!]+$/, '').trim();
   if (p.need === 'amount') { const money = parseAmount(t, h.me.currency); return money && money.minor < 10 ** (12 + decimals(money.currency)) ? { ...p.deed, money } : undefined; }
   if (p.need === 'who') return /^[\p{L}\p{M}][\p{L}\p{M}.' -]{1,30}$/u.test(t) && t.split(' ').length <= 2 ? { ...p.deed, who: { name: t, ...((x) => (x ? { id: x.id } : {}))(h.me.people.find((x) => x.name.toLowerCase() === t.toLowerCase())) } } : undefined;
-  const day = t.toLowerCase().replace(/^(on|this) /, '').replace(/^next /, 'next-').replace(/^aaj$/, 'today'), w = resolveDay(day, h.me.today); return w && Object.keys(w).length ? { ...p.deed, when: { ...p.deed.when, ...w } } : undefined;
+  const day = t.toLowerCase().replace(/^(on|this) /, '').replace(/^next /, 'next-').replace(/^aaj$/, 'today'), w = resolveDay(day, h.me.today), { week, month: _, ...rest } = p.deed.when; if (!w || !Object.keys(w).length) return undefined;
+  // "To next week", and then "Tuesday": the Tuesday of that week, and not tomorrow.
+  const its = week && w.day && w.day < week && (WEEKDAYS as readonly string[]).some((x) => day.startsWith(x)) ? { day: addDays(week, (dow(w.day) + 6) % 7) } : w; return { ...p.deed, when: { ...rest, ...its } };
 }
 
 // ---- Doing it
@@ -655,12 +667,18 @@ async function done(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, wo
   if (p.queries.length) return answerIt(p.queries, said, h, mask, v, a, heard, first?.what === 'invest' ? refusal : undefined);
   if (p.now) return { ...a, state: 'done', line: a.change ? a.line : undefined, opens: 'whatNow' };
   if (p.help && !p.deeds.length && !refusal) return p.help.what === 'ai' || /\b(ai|bot|human|person|real|robot)\b/i.test(said) ? { ...a, state: 'done', line: say('iAmSoftware', {}, quiet) } : { ...a, state: 'done', line: say('couldSay', {}, quiet), opens: 'could' };
-  if (!a.line) a.line = say(p.deeds.length ? 'noted' : 'kept', {}, quiet);
+  if (!a.line && !a.question) a.line = say(p.deeds.length ? 'noted' : 'kept', {}, quiet);
   return heard ? a : silent(a, p.deeds, said, h, v);
 }
 
 async function commit(deeds: Deed[], h: Hands, v: Voice, keep: string, sent: Answer['sent'], instead?: string): Promise<Answer> {
-  const done = await h.commit(deeds, instead), base: Answer = { ...nothing(keep), state: 'done', deeds, change: done.change, sent }, plans = deeds.find((d) => d.do === 'plan_day' || d.do === 'plan_week');
+  const done = await h.commit(deeds, instead);
+  // What the records would not hold is never said to be so. "Next week" is no day for something that has an hour: that is asked.
+  if (done.cannot) {
+    const d = deeds[done.cannot[0]], rest = deeds.filter((_, k) => !done.cannot!.includes(k)), a = rest.length ? await commit(rest, h, v, keep, sent, instead) : { ...nothing(keep), sent };
+    return d.do === 'move' && !d.when.day ? ask({ deed: d, need: 'day' }, v, { ...a, line: rest.length ? say('alsoKept', {}, plainVoice(v)) : undefined }) : { ...a, line: [a.line, say('notChanged', {}, plainVoice(v))].filter(Boolean).join(' ') };
+  }
+  const base: Answer = { ...nothing(keep), state: 'done', deeds, change: done.change, sent }, plans = deeds.find((d) => d.do === 'plan_day' || d.do === 'plan_week');
   if (!plans) return { ...base, line: confirm(deeds, h, v, done.untold) };
   const n = done.placed ?? 0, left = done.left ?? 0;
   return { ...base, opens: 'planned', line: left ? say('placedNotAll', { n: count(n, v.other ?? v.lang), left: count(left, v.other ?? v.lang) }, v) : n ? say('placed', { n: count(n, v.other ?? v.lang) }, v) : say('nothingToPlace', {}, v) };

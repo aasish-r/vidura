@@ -5,6 +5,7 @@ const NOUNS = /^(dentist|doctor|physio|haircut|gym|meeting|interview|exam|class|
 /** A thing's name inside a sentence. A title is a label, not a word: "Review: Q4 plan" is "the review", "Call Amma" is "calling Amma", "Dentist" is "the dentist". */
 export function inSentence(name: string, article: 'the' | 'one' = 'the'): string {
   const n = name.trim(), kind = /^(\p{L}+): /u.exec(n); if (kind) return `${article} ${kind[1].toLowerCase()}`;
+  if (/^do not /i.test(n)) return `“${n}”`;
   const verb = DOING.exec(n)?.[1].toLowerCase(); if (verb) return `${/^(get|submit|plan)$/.test(verb) ? verb + verb.at(-1) : verb.replace(/e$/, '')}ing${n.slice(verb.length)}`;
   return NOUNS.test(n) ? `the ${n.charAt(0).toLowerCase()}${n.slice(1)}` : n;
 }

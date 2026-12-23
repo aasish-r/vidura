@@ -81,7 +81,7 @@ const SMALL = 2000;
 const NOT_MONEY = /\b(weight|bp|slept|sleep|ran|walked|run|gym|flat|room|meeting|call|dentist|train|bus no|pnr|salary|refund|received|got|got paid|came|pension|stipend|interest|mil ga\w+|mila|mile|aa ga\w+|aay[aei]|aaye)\b/;
 const PAID = /\b(paid|spent|spend|bought|cost|diye|diya|kharch|kharcha|lagaye|lage)\b/i;
 
-const spend = (amount: string, what: string) => (parseAmount(amount) && !LOOSE.test(what) ? act('spend', { what: what.trim(), amount: amount.trim(), day: 'today' }) : null);
+const spend = (amount: string, what: string) => { const ahead = /^(.+?),? tomorrow$/i.exec(what.trim()); return parseAmount(amount) && !LOOSE.test(what) ? act('spend', { what: ahead ? ahead[1] : what.trim(), amount: amount.trim(), day: ahead ? 'tomorrow' : 'today' }) : null; };
 const dayTime = (s: string): Partial<Act> | null => {
   const d = day(s); if (d) return { day: d };
   const m = s.match(/^(.+?)(?: at|,)? (\d{1,2}(?::\d{2})? ?(?:am|pm))$/), a = m && day(m[1]), c = m && clock(m[2]); return a && c ? { day: a, time: c } : null;
@@ -106,6 +106,7 @@ function pattern(raw: string, open: string[], today?: Day): Act | null {
   if (is(`^(?:paid|spent) (${AMOUNT})$`)) return spend(m![1], '');
   if (is(`^(?:paid|spent) (?:for )?(?:the |a |my )?([a-z][a-z ]{1,30}?) (${AMOUNT})(?: in cash| cash)?$`)) return spend(m![2], m![1]);
   if (is(`^([\\p{L}][\\p{L} ]{1,40}?),? (?:ke |ka |ki |was |pe |par )?(${AMOUNT})(?: diye| diya| kharch(?: kiye| hue| ho gaye)?| lage| rupaye diye)?$`) && (PAID.test(s) || /,(?!\d)/.test(t) || SPENDS.test(m![1])) && !NOT_MONEY.test(m![1]) && !toSomebody(t) && !byAnother(t) && (PAID.test(s) || (parseAmount(m![2])?.minor ?? 0) >= SMALL)) return spend(m![2], m![1].replace(/^aaj /, ''));
+  if (is(/^remind me (?:to not|not to) (.{3,60})$/)) return task(`do not ${t.slice(-m![1].length)}`, today);
   if (is(/^(?:remind me to|yaad dilana) (?!never|not)(.{3,60})$/)) return task(t.slice(-m![1].length), today);
   if (is(/^(?:move|shift|push) (?:the |my )?(.{2,40}?) to (.{3,30})$/)) { const w = only(m![1], open) && dayTime(m![2]); return w ? act('move', { what: m![1], ...w }) : null; }
   if (is(/^(?:done with|finished|completed) (?:the |my )?(.{2,40})$/)) return only(m![1], open) ? act('done', { what: m![1] }) : null;

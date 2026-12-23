@@ -220,7 +220,7 @@ const IS_LIKE = /\b(?:is|are|was|were|will be|looks|went|felt|feels|hai|hain|hog
 export function dated(r: Reading, said: string, today: Day): Reading {
   const each = clauses(said), low = each.map(flat), mine = (a: Act) => low.filter((c) => wordsOf(a).some((w) => c.includes(w))).join(' , ');
   const acts = r.acts.map((a) => {
-    if (!['task', 'event', 'move'].includes(a.do) || a.day || a.repeat) return a; if (a.do === 'task' && a.until && resolveDay(a.until, today)?.day) return { ...a, day: a.until, until: '' };       // "before the 28th" is a last day
+    if (!['task', 'event', 'move'].includes(a.do) || a.day || a.repeat) return a; if (a.do === 'task' && a.until && resolveDay(a.until, today)?.day) return a.time ? { ...a, day: a.until, until: '' } : a;       // "by Friday" is its last day, and no day it is planned for. With an hour it is an hour on that day, and rings
     // "Next week is busy, call the plumber": that clause tells how the week is, and gives the plumber no day.
     const ours = mine(a), own = r.acts.length === 1 ? low.filter((c) => (ours && ours.includes(c)) || !IS_LIKE.test(c)).join(' , ') : ours, hits = PHRASES.filter(([, re]) => re.test(own)); return hits.length === 1 ? { ...a, day: hits[0][0] } : a;
   });

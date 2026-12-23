@@ -148,7 +148,8 @@ test('a part that is done never closes the whole', () => {
 });
 test('what was said with a date keeps the date', () => {
   const a = dated(said('words', 'x'), 'flat ka agreement 31 ko khatam, makaan malik 2 hazaar badhana chahta hai', '2027-08-12').acts; assert.equal(a[0].do, 'event'); assert.equal(a[0].day, '2027-08-31'); assert.equal(a[1].do, 'words', 'and the rest is kept');
-  assert.equal(dated(said('words', 'x'), 'ahonas bday is the 14th', '2027-05-28').acts[0].day, '2027-06-14'); assert.equal(dated(said('task', 'renew car insurance', { until: '2026-12-28' }), 'renew car insurance before the 28th', today).acts[0].day, '2026-12-28');
+  assert.equal(dated(said('words', 'x'), 'ahonas bday is the 14th', '2027-05-28').acts[0].day, '2027-06-14'); { const [last] = dated(said('task', 'renew car insurance', { until: '2026-12-28' }), 'renew car insurance before the 28th', today).acts; assert.deepEqual([last.day, last.until], ['', '2026-12-28'], 'a last day is no day it is planned for (#75, 26)'); }
+  assert.equal(dated(said('task', 'send the form', { until: '2026-12-28', time: '17:00' }), 'send the form by the 28th at 5 pm', today).acts[0].day, '2026-12-28', 'with an hour it is that hour, and rings');
   assert.equal(dated(said('task', 'Blumen gießen'), 'nächste Woche seine Blumen gießen', today).acts[0].day, 'next-week'); assert.equal(dated(said('words', 'x'), 'papa died on the 14th', today).acts[0].do, 'words'); assert.equal(dated(said('words', 'x'), 'paid 31 rs', today).acts[0].do, 'words');
 });
 test('taking words back is not ticking off, and a claim is not a message', () => {

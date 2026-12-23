@@ -53,6 +53,8 @@ for (const how of ['Back to today', 'Escape', 'the back button'] as const) test(
 test('Escape first closes what lies open, and only then goes back to today', async ({ page, look }) => {
   on(look, 'laptop'); await open(page); await letters(page, SAT).click(); await expect(name(page)).toHaveText(/^Saturday/); const say = page.locator('.say');
   await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).click(); await expect(say).toHaveClass(/open/); await page.keyboard.press('Escape'); await expect(say).not.toHaveClass(/open/); await page.waitForTimeout(200); await expect(name(page)).toHaveText(/^Saturday/);
+  // Also from the examples in the open bar, where the bar's own keys do not reach.
+  await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).click(); await expect(say).toHaveClass(/open/); await say.locator('li button').first().focus(); await page.keyboard.press('Escape'); await expect(say).not.toHaveClass(/open/); await page.waitForTimeout(200); await expect(name(page)).toHaveText(/^Saturday/);
   const block = page.locator('.day-column .movable').filter({ hasText: 'Shortlist three flats' }), box = (await block.boundingBox())!; await page.mouse.move(box.x + 20, box.y + 8); await page.mouse.down(); for (const y of [20, 45, 70]) await page.mouse.move(box.x + 24, box.y + y); await expect(page.locator('.lifted')).toHaveCount(1);
   await page.keyboard.press('Escape'); await page.mouse.up(); await expect(page.locator('.lifted')).toHaveCount(0); await page.waitForTimeout(200); await expect(name(page)).toHaveText(/^Saturday/); await expect(page).toHaveURL(new RegExp(`day/${SAT}$`));
   await page.keyboard.press('Escape'); await expect(name(page)).toHaveText(TODAY);
@@ -62,6 +64,12 @@ test('a week that is changed keeps the old one until the new one is there', asyn
   on(look, 'laptop'); await late(page, 400); await open(page); await watching(page); const title = page.locator('main .week-head h1'); await page.evaluate(() => { const all: string[] = []; Object.assign(globalThis, { titles: all }); const look = () => { const now = document.querySelector('main .week-head h1')?.textContent ?? 'none'; if (all.at(-1) !== now) all.push(now); requestAnimationFrame(look); }; look(); });
   await page.evaluate(() => { location.hash = '#/day/2027-01-04'; }); await expect(title).toHaveText('Week of 4 January'); await page.goBack(); await expect(title).toHaveText('Week of 14 December');
   expect(await page.evaluate(() => (globalThis as unknown as { titles: string[] }).titles)).toEqual(['Week of 14 December', 'Week of 4 January', 'Week of 14 December']); for (const x of await page.evaluate(() => (globalThis as unknown as { seen: string[] }).seen)) expect(x).toMatch(/^(the same|a) week \| \w+day/);
+});
+
+test('a block that is pulled quickly comes along, and the browser does not drag the link of its day instead', async ({ page, look, browserName }) => {
+  on(look, 'laptop'); test.skip(browserName !== 'chromium', 'only Chromium takes several moves at once from a test'); await open(page); const block = page.locator('.day-column .movable').filter({ hasText: 'Shortlist three flats' }), box = (await block.boundingBox())!, c = await page.context().newCDPSession(page);
+  const mouse = (type: 'mousePressed' | 'mouseMoved' | 'mouseReleased', y: number) => c.send('Input.dispatchMouseEvent', { type, x: box.x + 20, y: box.y + y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 });
+  for (let i = 0; i < 3; i++) { await mouse('mousePressed', 8); await Promise.all([30, 45, 60].map((y) => mouse('mouseMoved', y))); await expect(block).toHaveClass(/lifted/); await page.keyboard.press('Escape'); await mouse('mouseReleased', 60); await expect(block).not.toHaveClass(/lifted/); }
 });
 
 test('all of a column can be pressed and at least 44 pixels of its letters, and an entry in it opens the entry', async ({ page, look }) => {

@@ -4,7 +4,7 @@ import { address, type Place } from '../routes.ts';
 import { opens } from '../screens/left.ts';
 
 /** `open`: what a press does, in place of going there. */
-interface Props { place: Place; replace?: boolean; open?: () => void; children: ComponentChildren; class?: string; 'aria-label'?: string; 'aria-current'?: 'page'; onKeyDown?: (e: KeyboardEvent) => void }
+interface Props { place: Place; replace?: boolean; open?: () => void; children: ComponentChildren; class?: string; 'aria-label'?: string; 'aria-current'?: 'page'; onKeyDown?: (e: KeyboardEvent) => void; draggable?: false }
 
 /** A real link to a place, so it can be opened in another tab and is read as a link. Words alone, while that page is not built. */
 export function To({ place, replace, open, children, ...rest }: Props) {

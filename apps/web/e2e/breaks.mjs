@@ -271,6 +271,7 @@ const BREAKS = [
   ["nobody who listens hears which day it is", "src/screens/day/day.tsx", "announce([`${v.title}, ${v.away ?? COPY.today}.`", "void ([`${v.title}, ${v.away ?? COPY.today}.`", "the arrow keys go from day to day", "chromium-laptop"],
   ["the day moves also for whoever asked for less", "src/look/wide.css", "@media (prefers-reduced-motion: no-preference) {\n  .one-day", "@media all {\n  .one-day", "one short movement", "chromium-laptop"],
   ['Escape goes to today although the bar is open', 'src/keys.ts', 'if (over.value) uncover();\n      else if (place.value.to', 'if (over.value) uncover();\n      if (place.value.to', 'Escape first closes', 'chromium-laptop'],
+  ['the browser drags the link of the day and not the block', 'src/parts/timetable.tsx', ' draggable={false}>', '>', 'pulled quickly comes along', 'chromium-laptop'],
 ];
 
 // --lines: only whether each line to break is still there, and the test that must notice it. Some seconds, and no browser. Run it whenever you move a line or call a test something else, and after each merge.

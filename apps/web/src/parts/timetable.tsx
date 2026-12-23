@@ -21,6 +21,7 @@ const isSleep = (b: Block) => b.kind === 'sleep' || b.kind === 'sleepAhead';
 const movable = (b: Block) => (b.kind === 'planned' || b.kind === 'new') && b.go?.to === 'task';
 const minutes = (n: number) => `calc(${n} * var(--minute))`;
 
+/** Its link lies behind the whole column. A browser that may drag it takes hold of it when a block is pulled quickly, and the block stays where it was. */
 function Column({ day, now, week, chosen, onMove }: { day: Day; now?: number; week: Week; chosen?: string; onMove?: OnMove }) {
   const sleeps = day.blocks.filter(isSleep), rest = layOut(day.blocks.filter((b) => !isSleep(b))).map((p) => (p.block.daily && !wide.value ? { ...p, named: false } : p));   // on a phone a name that is the same every evening would only be cut: the outline is enough, and the day has the name
   const pick = (b: Block) => (onMove && movable(b) ? (e: PointerEvent) => lift(e, b, week.minutes, (days, at) => {
@@ -28,7 +29,7 @@ function Column({ day, now, week, chosen, onMove }: { day: Day; now?: number; we
   }) : undefined);
   return (
     <section class={`day-column${day.isToday ? ' is-today' : ''}${day.day === chosen ? ' chosen' : ''}`}>
-      <h2 data-day={day.day}><To place={day.go} {...picks(day.day, chosen)}><span class="letters" aria-hidden="true">{day.label}</span><Hidden>{day.name}{day.isToday && ', today'}</Hidden></To></h2>
+      <h2 data-day={day.day}><To place={day.go} {...picks(day.day, chosen)} draggable={false}><span class="letters" aria-hidden="true">{day.label}</span><Hidden>{day.name}{day.isToday && ', today'}</Hidden></To></h2>
       <ul role="list">
         {sleeps.map((b) => (
           <li key={b.id} class={`block ${b.kind}${b.at === 0 && day.shortNight ? ' short-night' : ''}${b.at === 0 ? ' first' : ' last'}`} style={{ top: minutes(b.at), height: minutes(b.minutes) }}>

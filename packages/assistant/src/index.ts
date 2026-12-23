@@ -10,6 +10,7 @@ export { count, fillAddress, type LineKey, LINES, say, tongue, type Voice, voice
 export { blank, type Known, leaks, Mask, type Person, sealed } from './mask.ts';
 export { fillIndia, lacksIndia, needsIndia, NoTable, setIndia } from './numbers.ts';
 export * from './hands.ts';
+export type { Standing } from './right-one.ts';
 export { addressAsked, read, readsAlone, type Opens } from './reader.ts';
 export { inSentence } from './phrase.ts';
 export { medicineIn } from './shapes.ts';

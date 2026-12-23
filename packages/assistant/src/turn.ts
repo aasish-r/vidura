@@ -17,6 +17,7 @@ import { advice, limit } from './limits.ts';
 import { abroad, KINDS, THIS, CLAIMED } from './abroad.ts';
 import { count, onlyEnglish, say, type Voice, voiceFor } from './lines.ts';
 import { asPerson } from './who.ts';
+import { movedFrom, onwards, someoneElse, spanOf } from './right-one.ts';
 import { begins, whoIs, blank, leaks, Mask, sealed, type SealedKind } from './mask.ts';
 import { clocked } from './clock.ts';
 import { daySaid } from './daywords.ts';
@@ -562,7 +563,22 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
           wonder(found.length === 2 && options[0].label !== options[1].label ? say('whichOfTwo', { a: options[0].label, b: options[1].label }, plainVoice(v)) : say('whichOfMany', { n: String(found.length) }, plainVoice(v)), options); continue;
         }
         if (!found.length) { missing(d, h, v, wonder, p); continue; }
-        d.id = found[0].id; if (d.do !== 'correct') d.what = found[0].name;
+        const one = found[0], how = d.do === 'correct' || d.do === 'forget' ? undefined : h.stands?.(one.id);
+        // "Lunch with Divya" finds lunch with Asha. That one is offered, and never taken for it.
+        if (how && !IT.test(d.what.trim()) && someoneElse(d, said, one.name, how.names)) {
+          const leave = { key: 'leave', label: say('leaveIt', {}, v) }, that = { key: 'o1', label: one.note ? `${one.name}, ${one.note}` : one.name, deeds: [{ ...d, id: one.id, what: one.name }] };
+          if (d.do === 'drop') wonder(`${say('notOnList', { words: d.what }, plainVoice(v))} ${say('whichOne', {}, v)}`, [that, leave]); else wonder(say('noSuchThing', { words: d.what }, v), [{ key: 'add', label: say('addIt', {}, v), deeds: [{ ...d, do: d.do === 'move' ? 'task' : 'done' }] }, that, leave]); continue;
+        }
+        const absent = (w: Deed['when']) => { p.line = say('notThen', { thing: cap(one.name), day: whenText(w, h, v) || whenText({ day: h.me.today }, h, v) }, plainVoice(v)); };
+        if (how?.turns.length && d.do === 'drop') {
+          const span = spanOf(when, h.me.today), from = span && how.repeats && onwards(said, when) ? span[0] : undefined, then = span && how.turns.filter((t) => t.day >= span[0] && t.day <= span[1]);
+          if (from) d.from = from; else if (then && !then.length) { absent(when); continue; } else if (then && how.repeats) d.turns = then.map((t) => t.id);
+        }
+        if (how && d.do === 'move') {
+          const m = movedFrom(when, said, how, h.me.today); if (m.none) { absent({ day: m.none }); continue; } if (m.turn) d.turns = [m.turn.id];
+          if (m.ask) { wonder(say('whichOne', {}, v), m.ask.map((t, i) => ({ key: `o${i + 1}`, label: `${one.name}, ${h.f.day(t.day, { from: h.me.today })}`, deeds: [{ ...d, id: one.id, what: one.name, turns: [t.id] }] }))); continue; }
+        }
+        d.id = one.id; if (d.do !== 'correct') d.what = one.name;
         if (d.do === 'move' && !Object.keys(when).length && !bad) { wonder(say('whichDay', { thing: d.what }, v), [], { deed: d, need: 'day' }); continue; }
         // The one act nothing brings back, so it asks before and not after.
         if (d.do === 'forget') { wonder(say('forgetForGood', { thing: cap(d.what) }, plainVoice(v)), [{ key: 'forget', label: say('forgetIt', {}, v), deeds: [d] }, { key: 'keep', label: say('keepIt', {}, v) }]); continue; }

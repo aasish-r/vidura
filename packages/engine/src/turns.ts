@@ -3,7 +3,7 @@
 import { ruleText } from './answers/rows.ts';
 import { dosesNow } from './doses.ts';
 import { addDays, currencyOf as unitIn, type Day, deviceOf, doseName, EVENED, facts, type Future, givesWay, type Happening, type Id, instant, isDose, isDoseId, isTask, isThing, mins, type Proposal, type Rec, sentField, type Thing, wall, ways, weighty, type World, goesBy, livedOn } from '@vidura/core';
-import { again, type Answer, blank, fillIndia, lacksIndia, NoTable, type Hands, type Input, type JobName, meant, type Me, type Medicine, type Named, notTold, type Option, type Query, say, sealed, type Sent, settle, type Took, turn, type Voice, type Weighed, type Why, without, type Asks, asTask, type Pending, voiceFor } from '@vidura/assistant';
+import { again, type Answer, blank, fillIndia, lacksIndia, NoTable, type Hands, type Input, type JobName, meant, type Me, type Medicine, type Named, notTold, type Option, type Query, say, sealed, type Standing, type Sent, settle, type Took, turn, type Voice, type Weighed, type Why, without, type Asks, asTask, type Pending, voiceFor } from '@vidura/assistant';
 import { reminds } from '@vidura/assistant/remind';
 import type { Done, FutureCard, Go, Turn } from './api.ts';
 import { futureCard, moment } from './answers/futures.ts';
@@ -115,6 +115,7 @@ export function turnsOf(o: Told): Turns {
       me, f: o.ctx().f,
       async send<J extends JobName>(job: J, input: Input<J>, took?: Took[]) { if (job === 'weigh' || job === 'recall') from(took?.flatMap((t) => t.of) ?? []); const r = await send(id, job, input as Input, took); if (!r.ok) why.last = r.why; return r; },
       async find(words, among) { return named(o.ctx(at), words, among); },
+      stands(id) { return standsNow(o.ctx(at), id); },
       async commit(deeds, before) {
         return o.change((c) => {
           const instead = before && c.s.numberOf(before);
@@ -277,6 +278,12 @@ const waitsFor = (why: Why | undefined): Waits => why === 'no' || why === 'alone
 // ---- what the assistant may know
 
 const voice = (c: Ctx, said: string): Voice => voiceFor(c.address, said);
+/** For a sentence that cancels or moves something: whose it is, and its days of the coming months. */
+const standsNow = (c: Ctx, id: Id): Standing | undefined => {
+  const t = c.s.find(id), h = t ? undefined : happening(c, id); if (!t && !h) return undefined; const who = [t?.about, t?.with, t?.holder, h?.about, h?.with].flatMap((x) => { const p = x && x !== c.w.me ? c.s.find(x) : undefined; return p ? [p.name, p.text ?? ''] : []; });
+  const ahead = h ? [h] : c.s.between(c.today, addDays(c.today, 200)).filter((x) => x.thing === id && x.act === 'do' && x.state === 'planned' && (x.when.start ?? `${x.when.day}T24`) > c.now);
+  return { names: who, repeats: t?.role === 'rhythm', turns: ahead.map((x) => ({ id: x.id, day: x.when.day, ...(x.when.start ? { at: x.when.start } : {}) })) };
+};
 const nameFor = (c: Ctx, id: Id): Named | undefined => { const r = c.s.get(id), h = r && !isThing(r) ? r : happening(c, id); const from = r?.via === 'read' || h?.via === 'read' ? { outside: true as const } : {}; if (r && isThing(r)) return { id, name: r.name, ...from }; return h ? { id, ...from, name: h.text ?? c.s.find(h.thing)?.name ?? '', note: upper(moment(c, h.when)) } : undefined; };
 
 function meOf(o: Told, id: Id, here: Go | undefined, at: { day: Day; now: string } | undefined): Me {

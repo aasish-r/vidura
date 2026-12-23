@@ -21,7 +21,7 @@ async function life(m: Made = {}) {
     /** On to this moment, with every alarm on the way. */
     to(s: string | number) { const end = typeof s === 'number' ? s : at(s); for (let n = p.next(now); n !== undefined && n <= end; n = p.next(now)) { now = n; p.ring(now); } now = end; },
     sign(is: Sign['is'], near = true) { p.sign(is === 'joined' ? { circle: home().id, is, near } : { circle: home().id, is }, now); }, rang: () => p.rang.map((r) => `${clock(r.at)} ${r.by}`),
-    async learn() { const d = await e.run({ do: 'placeIs', id: home().id, spot: SPOT, ...(m.net ? { net: NET } : {}) }); await l.open(); return d; } };
+    async learn() { const d = await e.run({ do: 'placeIs', id: home().id, spot: { ...SPOT, ...(m.net ? { net: NET } : {}) } }); await l.open(); return d; } };
   return Object.assign(l, m);
 }
 type Life = Awaited<ReturnType<typeof life>>;
@@ -59,7 +59,7 @@ test('"Still when I am back" with the app closed: one ring more, by the place or
   for (const back of [true, false]) {
     const l = await set(DINNER); l.sign('in'); l.to('19:20'); l.sign('out'); l.to('22:30'); const [first] = l.p.rang; l.to('22:31'); l.p.press(first.id, 'still', l.now); const pressed = l.now;
     if (back) { l.to('23:50'); l.sign('in'); } l.to('2026-12-24T09:30'); assert.deepEqual(l.rang(), ['22:30 hour', back ? '23:52 place' : '09:00 hour']);
-    await l.e.take([{ id: 'f1', at: pressed, source: 'reminder', kind: 'answered', body: { entry: first.id, about: l.plan().thing!, button: 'still' } }], async () => null); l.p.filed(); assert.equal(l.plan().when.start, '2026-12-24T09:00'); assert.equal(l.plan().byPlace?.from, undefined); await l.open(); l.to('2026-12-24T23:00'); assert.equal(l.p.rang.length, 2);
+    await l.e.take([{ id: 'f1', at: pressed, source: 'reminder', kind: 'answered', body: { entry: first.id, about: l.plan().thing!, button: 'still' } }], async () => null); l.p.filed(); assert.equal(l.plan().when.start, '2026-12-24T09:00'); assert.deepEqual(l.plan().byPlace?.from, { at: '22:30', back: 1 }); await l.open(); l.to('2026-12-24T23:00'); assert.equal(l.p.rang.length, 2);
   }
 });
 test('undone, done early, dropped, forgotten place: no circle stays', async () => {
@@ -68,14 +68,30 @@ test('undone, done early, dropped, forgotten place: no circle stays', async () =
   const gone = await set(DINNER); gone.sign('in'); await gone.e.run({ do: 'forget', id: gone.home().id }); await gone.open(); assert.deepEqual([gone.p.circles, gone.p.kept, JSON.stringify(gone.e.store.snapshot()).includes(String(SPOT.lat))], [[], '[]', false]); gone.to('23:59'); assert.deepEqual(gone.rang(), ['22:30 hour']);
 });
 test('moved to another hour, the place still brings it forward and the old hour is silent', async () => { const l = await set(DINNER); l.sign('in'); const t = await l.say('11 pm'); assert.equal(l.plan().when.start, '2026-12-23T23:00', JSON.stringify(t)); l.to('19:20'); l.sign('out'); l.to('22:50'); l.sign('in'); l.to('23:59'); assert.deepEqual(l.rang(), ['22:52 place']); });
-test('of two phones one rings, and a phone that is given the hour takes it over', async () => {
-  const a = await set(DINNER), b = await life(); b.e.store.join(a.e.store.snapshot()); await b.open(); assert.deepEqual([b.agenda.entries, b.agenda.places], [[], undefined]);
-  await b.e.run({ do: 'move', id: b.plan().id, day: '2026-12-23', at: '22:00' }); await b.open(); assert.equal(b.agenda.entries.length > 0, true); a.e.store.join(b.e.store.snapshot()); await a.open(); assert.deepEqual(a.agenda.entries, []);
+test('the place belongs to one phone, and the hour rings on every one: also on a new phone that knows no other', async () => {
+  const a = await set(DINNER), b = await life(); b.e.store.join(a.e.store.snapshot()); await b.open(); assert.equal(b.agenda.places, undefined); assert.equal(clock(b.agenda.entries[0].at), '22:30'); b.to('23:59'); assert.deepEqual(b.rang(), ['22:30 hour']);
+  // Rung by the place on one and answered there: the hour on the other goes as soon as it hears of it.
+  const c = await life(); c.e.store.join(a.e.store.snapshot()); await c.open(); a.sign('in'); a.to('19:20'); a.sign('out'); a.to('21:00'); a.sign('in'); a.to('21:05'); assert.deepEqual(a.rang(), ['21:02 place']); await a.e.run({ do: 'tick', id: a.plan().thing!, done: true }); c.to('21:10'); c.e.store.join(a.e.store.snapshot()); await c.open(); c.to('23:59'); assert.deepEqual(c.rang(), []);
 });
+test('from when on it counts moves with the hour, whoever moves it, also an older app that writes only the hour', async () => {
+  for (const said of [DINNER, 'Remind me to call Asha when I get home']) for (const old of [false, true]) {
+    const l = await set(said), h = l.plan(); if (old) l.e.store.commit('me', [{ ...h, when: { ...h.when, day: '2026-12-24', start: h.when.start!.replace('-23T', '-24T') } }]); else await l.e.run({ do: 'move', id: h.id, day: '2026-12-24' }); await l.open();
+    l.sign('in'); l.to('19:20'); l.sign('out'); l.to('21:00'); l.sign('in'); l.to('23:59'); assert.deepEqual(l.rang(), [], `${said} ${old}: tonight is silent`); l.to('2026-12-24T19:20'); l.sign('out'); l.to('2026-12-24T20:30'); l.sign('in'); l.to('2026-12-24T23:59'); assert.deepEqual(l.rang(), ['20:32 place']);
+  }
+});
+test('at the moment of arriving nothing is written and nothing is sent', async () => {
+  const l = await set(DINNER, { net: true }), face = l.e.store.face(), log = [...l.e.store.history.fresh()].length; l.sign('in'); l.to('19:20'); l.sign('lost'); l.sign('out'); l.to('21:00'); l.sign('in'); l.to('21:05'); assert.deepEqual(l.rang(), ['21:02 place']); await l.open();
+  assert.deepEqual(l.p.facts, []); assert.equal(l.e.store.face(), face); assert.equal([...l.e.store.history.fresh()].length, log);
+});
+test('two devices that learn one place apart have one place, with the position and the network of one of them', async () => {
+  const a = await life(), b = await life(); await a.say(DINNER); b.e.store.join(a.e.store.snapshot()); await a.learn(); b.to('16:05'); await b.e.run({ do: 'placeIs', id: b.home().id, spot: { lat: 5, lon: 6 } }); const [x, y] = [a.e.store.snapshot(), b.e.store.snapshot()]; a.e.store.join(y); b.e.store.join(x);
+  for (const l of [a, b]) assert.deepEqual([...l.e.store.things('place')].map((t) => t.spot), [{ lat: 5, lon: 6 }]); assert.equal(a.plan().byPlace!.place, a.home().id);
+});
+test('"Give me everything" says that the places are in it', async () => { const l = await life(); await l.say(DINNER); assert.doesNotMatch((await l.say('Give me everything')).line ?? '', /places/); await l.learn(); assert.match((await l.say('Give me everything')).line ?? '', /Where your places are stands in them too/); });
 test('a place that was learned stays when the sentence that first named it is undone', async () => { const l = await life(), t = await l.say(DINNER); await l.learn(); await l.e.run({ do: 'undo', change: t.change! }); await l.open(); assert.equal(l.agenda.places, undefined); const u = await l.say(DINNER); assert.match(u.question!.text, /^When you are back in your room/); assert.equal([...l.e.store.things('place')].filter((x) => x.spot).length, 1); });
 test('a page in a browser files the hour, says so, and hands out no circle', async () => { const l = await life({ web: true }), t = await l.say(DINNER); assert.match(t.line ?? '', /22:30\. I cannot tell from here where you are, so the hour counts\./); assert.equal(l.plan().when.start, '2026-12-23T22:30'); assert.equal(l.plan().byPlace?.phone, undefined); assert.equal(l.agenda.places, undefined); });
 test('a place that cannot be read costs the place and never the reminder', async () => {
-  for (const byPlace of [{ place: 7, on: 'come' }, { place: 'nowhere', on: 'come' }, { place: 'x', on: 'fly' }, 'home', null]) { const l = await life(); await l.say(DINNER); l.e.store.commit(l.e.store.get(l.plan().id)!.by, [{ ...l.plan(), byPlace } as unknown as Happening]); await l.open(); assert.equal(clock(l.agenda.entries[0].at), '22:30', JSON.stringify(byPlace)); assert.equal(l.agenda.places, undefined); }
+  for (const byPlace of [{ place: 7, on: 'come' }, { place: 'nowhere', on: 'come' }, { place: 'x', on: 'fly' }, { place: 'x', on: 'come' }, { place: 'x', on: 'come', from: { at: '9', back: 0 } }, 'home', null]) { const l = await life(); await l.say(DINNER); l.e.store.commit(l.e.store.get(l.plan().id)!.by, [{ ...l.plan(), byPlace } as unknown as Happening]); await l.open(); assert.equal(clock(l.agenda.entries[0].at), '22:30', JSON.stringify(byPlace)); assert.equal(l.agenda.places, undefined); }
 });
 test('what stands on disk is there after the app was closed', async () => { const sql = nodeSql(), l = await life({ o: { sql } }); await l.say(DINNER); await l.learn(); l.e.stop(); const m = await life({ o: { sql } }); await m.open(); assert.equal(m.agenda.places?.circles.length, 1); assert.equal(clock(m.agenda.entries[0].at), '22:30'); });
 
@@ -104,17 +120,13 @@ test('the answer names both halves and whose hour it is; the first time it asks 
   const d = await l.e.run({ do: 'choose', turn: second.id, key: second.question!.options[0].key }); assert.ok(d.ok); assert.match((await l.e.once('turn', { id: second.id })).line ?? '', /^When you are back in your room\. If I cannot tell by .+, then at .+\.$/); await l.open(); assert.equal(l.agenda.places?.early.filter((x) => x.entry.includes('T')).length !== 0, true); const mine = [...l.e.store.haps()].filter((h) => h.byPlace); assert.equal(mine.length, 2); assert.ok(mine.every((h) => h.when.start));
 });
 test('the page is told what to ask the phone for, and why; a page in a browser is not', async () => {
-  const l = await life(), t = await l.say(DINNER); assert.equal(t.where?.place, l.home().id); assert.match(t.where!.why, /^To notice this while Vidura is closed, your phone's Google location service is given the place\./); await l.learn(); await l.e.run({ do: 'choose', turn: t.id, key: 'here' }); const after = await l.e.once('turn', { id: t.id }); assert.equal(after.where, undefined); assert.equal(after.question, undefined); assert.equal(after.line, 'When you are back in your room. If I cannot tell by 22:30, then at 22:30.'); await l.open(); assert.equal(l.agenda.places?.circles.length, 1); assert.equal([...l.e.store.things('task')].length, 1); l.sign('in'); l.to('19:20'); l.sign('out'); l.to('21:00'); l.sign('in'); l.to('23:59'); assert.deepEqual(l.rang(), ['21:02 place']);
+  const l = await life(), t = await l.say(DINNER); assert.equal(t.where?.place, l.home().id); assert.match(t.where!.why, /^To notice this while Vidura is closed, your phone's Google location service is given a circle around the place\./); await l.learn(); await l.e.run({ do: 'choose', turn: t.id, key: 'here' }); const after = await l.e.once('turn', { id: t.id }); assert.equal(after.where, undefined); assert.equal(after.question, undefined); assert.equal(after.line, 'When you are back in your room. If I cannot tell by 22:30, then at 22:30.'); await l.open(); assert.equal(l.agenda.places?.circles.length, 1); assert.equal([...l.e.store.things('task')].length, 1); l.sign('in'); l.to('19:20'); l.sign('out'); l.to('21:00'); l.sign('in'); l.to('23:59'); assert.deepEqual(l.rang(), ['21:02 place']);
   const f = await life(), u = await f.say(DINNER); await f.e.run({ do: 'choose', turn: u.id, key: 'here' }); assert.doesNotMatch((await f.e.once('turn', { id: u.id })).line ?? '', /When you are back/, 'the phone did not say where'); await f.open(); assert.equal(clock(f.agenda.entries[0].at), '22:30');
   const w = await life({ web: true }); assert.equal((await w.say(DINNER)).where, undefined);
 });
 test('a chosen hour lies before the usual end of the day, and one that was said does not move', async () => {
   const l = await life(), by = l.e.store.device; l.e.store.commit('me', [{ id: 'sleep', role: 'line', by, via: 'said', name: 'Sleep', page: 'body', line: { unit: 'min', shape: 'mean', kind: 'body' } }, { id: 'nights', role: 'rhythm', by, via: 'said', name: 'Sleep', serves: 'sleep', give: 'fixed', rule: { freq: 'day', from: '2026-01-01', at: '21:30', minutes: 480 } }] as Thing[]);
   await l.say(DINNER); assert.equal(l.plan().when.start, '2026-12-23T21:00'); const m = await life(); await m.say('Remind me to call Asha by 11 pm or when I get home'); assert.equal(m.plan().when.start, '2026-12-23T23:00');
-});
-test('every other device says which phone rings it', async () => {
-  const name = 'Pixel of the test', a = await life(); await a.say(DINNER); a.e.store.commit('me', [{ ...a.plan(), byPlace: { ...a.plan().byPlace!, phoneName: name } }]); const id = [...a.e.store.haps()].find((h) => h.act === 'said')!.id, line = async (l: Life) => { const t = await l.e.once('turn', { id }); return `${t.line ?? ''} ${t.question?.text ?? ''}`; };
-  for (const web of [true, false]) { const b = await life({ web }); b.e.store.join(a.e.store.snapshot()); await b.open(); assert.match(await line(b), /Pixel of the test rings this one\./, `web ${web}`); assert.doesNotMatch(await line(b), /cannot ring/); } assert.doesNotMatch(await line(a), /rings this one/);
 });
 test('what was not understood is asked about, with a way on, and nothing is filed before', async () => { const l = await life(), t = await l.say('Remind me to stretch when I get home unless it rains'); assert.equal(t.question?.text, 'I did not understand “unless it rains”.'); assert.equal(l.agenda.entries.length, 0); await l.e.run({ do: 'choose', turn: t.id, key: 'without' }); await l.open(); assert.deepEqual(l.agenda.entries.filter((e) => !e.after).map((e) => [e.title, clock(e.at)]), [['Stretch', '21:00']]); });
 test('nobody else is followed', async () => { for (const s of ['Tell me when Asha gets home', 'Remind me when Arjun leaves the office']) { const l = await life(), t = await l.say(s); assert.match(t.line ?? '', /^I only go by where you are/, s); assert.equal(l.agenda.entries.length, 0); assert.equal([...l.e.store.things('place')].length, 0); } });

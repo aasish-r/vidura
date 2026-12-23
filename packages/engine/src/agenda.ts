@@ -6,7 +6,7 @@ import { nameOf } from './answers/rows.ts';
 import type { Go } from './api.ts';
 import { upper } from './format.ts';
 import { L } from './lines.ts';
-import { broughtForward, ringsHere } from './near.ts';
+import { broughtForward } from './near.ts';
 import { fallsOn, openHours, rings } from './open-hour.ts';
 import type { Agenda, Circle, Early, Entry } from './phone.ts';
 import type { Ctx } from './views/types.ts';
@@ -89,7 +89,7 @@ export function agendaOf(c: Ctx): Agenda {
   // What the person gave an hour to.
   for (const h of c.s.between(c.today, last)) {
     const t = c.s.find(h.thing), when = isDose(c.s, h) ? undefined : ringsAt(c, h); if (!t || !when || known(t.id, h) >= when) continue;
-    if (!ringsHere(c, h)) continue; const of = t.role === 'task' ? t.id : h.id, at = (start: Wall, ms: number): Entry => ({ ...plain(of, ms, nameOf(c.s, h), c.f.clock(start), start, { to: 'task', id: t.id }, t.does?.some((e) => isMoney(e.unit)) ? L.paid : 'Done'), ...(h.byPlace ? { exact: true } : {}) });
+    const of = t.role === 'task' ? t.id : h.id, at = (start: Wall, ms: number): Entry => ({ ...plain(of, ms, nameOf(c.s, h), c.f.clock(start), start, { to: 'task', id: t.id }, t.does?.some((e) => isMoney(e.unit)) ? L.paid : 'Done'), ...(h.byPlace ? { exact: true } : {}) });
     const ring = at(when, span(h.when, zone)![0] * 60_000), by = broughtForward(c, h, when, ring, last, (start) => at(start, ms(start))); entries.push(...by?.entries ?? [ring]); if (by) { circles.set(by.circle.id, by.circle); early.push(...by.early); }
   }
 

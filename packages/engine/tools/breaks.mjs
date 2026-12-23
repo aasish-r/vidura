@@ -18,6 +18,9 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['the hour hangs on the phone it was said on', 'packages/engine/src/agenda.ts', 'const of = t.role === \'task\' ? t.id : h.id, at', 'if (h.byPlace?.phone && h.byPlace.phone !== c.s.device) continue; const of = t.role === \'task\' ? t.id : h.id, at', 'near', 'the hour rings on every one'],
+  ['from when on it counts stays behind when the hour moves', 'packages/core/src/places.ts', 'wall(addDays(hour.slice(0, 10), -p.from.back), p.from.at)', 'wall(\'2026-12-23\', p.from.at)', 'near', 'moves with the hour'],
+  ['the moment of arriving is written down', 'packages/engine/test/made-up-phone.ts', 'this.rang.push({ id: e.id,', 'if (by === \'place\') this.facts.push({ button: \'rang\', at: now }); this.rang.push({ id: e.id,', 'near', 'at the moment of arriving'],
   ['a place stands and no hour behind it', 'packages/engine/src/near.ts', 'entries: [{ ...ring, body:', 'entries: [{ ...ring, at: ring.at + 9e9, until: ring.until + 9e9, body:', 'near', 'the hour is on the phone the moment'],
   ['a place has a ring of its own, so it rings twice', 'packages/engine/src/near.ts', 'entry: e.id, circle: circle.id', 'entry: `${e.id}/place`, circle: circle.id', 'near', 'out and back rings once'],
   ['the ring of a place is a second entry beside the hour', 'packages/engine/src/near.ts', 'return { entries: [{ ...ring,', 'return { entries: [{ ...ring, id: `${ring.id}/near` }, { ...ring,', 'near', 'a thousand made-up days'],
@@ -27,7 +30,7 @@ const BREAKS = [
   ['a medicine waits for a place', 'packages/assistant/src/by-place-turn.ts', '  if (saysMedicine(text) || namesOne(text) || namedIn(text, me.medicines ?? []).length) { const a = await turn(r.rest', '  if (false) { const a = await turn(r.rest', 'near', 'a medicine never waits'],
   ['somebody else is followed', 'packages/assistant/src/by-place.ts', 'return { is: \'other\' };', 'return undefined;', 'near', 'nobody else is followed'],
   ['back at five is back from dinner', 'packages/assistant/src/by-place-turn.ts', '...(r.from ? { from: r.from } : {}), ...(guess', '...(guess', 'near', 'back at five from an errand'],
-  ['both phones ring', 'packages/engine/src/near.ts', 'return !p?.phone || p.phone === c.s.device;', 'return true;', 'near', 'of two phones one rings'],
+  ['a place calls on two phones', 'packages/engine/src/near.ts', '=> !p.phone || p.phone === c.s.device;', '=> true;', 'near', 'the place belongs to one phone'],
   ['"every Monday except 28 December" comes on 28 December', 'packages/engine/src/deeds.ts', 'for (const [a, b] of x.but ?? [])', 'for (const [a, b] of [] as [Day, Day][])', 'except', 'a day that is left out'],
   ['a reader takes the day that is left out for the first one', 'packages/assistant/src/turn.ts', 'on: [dow(given)] }; d.when = open; }', 'on: [dow(given)] }; }', 'except', 'a day that is left out'],
   ['the rent of the 1st comes on the 18th, because 1 January is left out', 'packages/assistant/src/turn.ts', "if (d.repeat === 'monthly') {", 'if (false) {', 'except', 'the day of the month stay'],

@@ -30,8 +30,8 @@ export interface Entry {
  *  Private: not in a log, a notice or an error, and not kept by the phone longer than the agenda that names it. */
 export interface Circle { id: string; lat: number; lon: number; metres: number; net?: string }
 /** What may bring a ring forward: this entry, shown at once with these words, and never a second one beside it. The hour of the entry stands whatever becomes of the circle.
- *  come: on coming in after having been away. go: on leaving. there: on being there. `from`: not before this moment. */
-export interface Early { entry: string; circle: string; on: 'come' | 'go' | 'there'; from?: number; title: string; body: string }
+ *  come: on coming in after having been away. go: on leaving. there: on being there. `from`: not before this moment. `evening`: the words said since when, so a Wi-Fi that was gone for long after that may count as having been out. */
+export interface Early { entry: string; circle: string; on: 'come' | 'go' | 'there'; from: number; evening?: true; title: string; body: string }
 /** Everything that is to ring from now on. `over`: things that need no answer any more. */
 export interface Agenda { entries: Entry[]; over: string[]; /** Left out: no place is watched, and the phone takes every circle away. */ places?: { circles: Circle[]; early: Early[] } }
 

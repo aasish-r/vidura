@@ -84,7 +84,6 @@ export interface Thing extends Base {
   locked?: string;               // on a sealed record: the value under its second lock, base64url. No list, search, export or model ever gets it
   // a place
   spot?: Spot;                   // where it is, once the person has said "I am there now". Without it the hour alone counts
-  net?: string;                  // the name of the Wi-Fi there, when they agreed to go by it too. As private as the spot
   // knowing and asking
   always?: true;                 // goes with every answer; twenty at most
   question?: { kind: string; ways: Proposal[]; of?: Id; expires?: Wall; guess?: string; right?: boolean; answer?: string;
@@ -117,11 +116,14 @@ export interface Happening extends Base {
   byPlace?: ByPlace;
   effects: Effect[];
 }
-/** come: on coming in after having been away. go: on leaving. there: on being there. `from`: not before this, such as dinner. Where the place is stands in the place and nowhere else.
- *  `phone`: the tag of the one phone that rings it, where it was said. Two that both watched and rang would ring twice. Without it any phone does, as for any reminder. */
-export interface ByPlace { place: Id; on: 'come' | 'go' | 'there'; from?: Wall; phone?: string; phoneName?: string }
-/** Where a place is, in hundred-thousandths of a degree, about a metre. Written whole. Never in a request, a log, a notice or an error. */
-export interface Spot { lat: number; lon: number }
+/** come: on coming in after having been away. go: on leaving. there: on being there. Where the place is stands in the place and nowhere else.
+ *  `from`: not before this clock time, so many days before the day of the hour. Counted from the hour, because whoever moves the hour, an older version too, knows nothing of this field.
+ *  It is always written: the minute it was said when nothing else was. `said`: the words gave it, as "after dinner" does.
+ *  `phone`: the tag of the one phone that watches the place, where it was said. The hour rings on every phone, whatever stands here. */
+export interface ByPlace { place: Id; on: 'come' | 'go' | 'there'; from: { at: Clock; back: number; said?: true }; phone?: string }
+/** Where a place is, in hundred-thousandths of a degree, about a metre. Never in a request, a log, a notice or an error.
+ *  `net`: the name of the Wi-Fi there, when they agreed to go by it too. One fact, written whole: apart, two devices could end with the new house and the old one's network. */
+export interface Spot { lat: number; lon: number; net?: string }
 
 /** What one happening does to one thing. Stored inside its happening, projected to its own table for reading. */
 export interface Effect {

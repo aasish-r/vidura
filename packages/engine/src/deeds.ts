@@ -1,13 +1,12 @@
 // What a sentence becomes. A deed is already checked: every amount, day and person in it is settled, so here is only filing.
 // All deeds of one sentence are laid on one draft and written as one change, so that one Undo takes them all back.
-import { addDays, balance, canon, type Clock, type Day, dayNo, days as daysOf, doseName, dow, type Effect, fold, type Happening, type Id, isDose, isThing, mins, pick, planWeek, type Rec, type Rule, ruleOf, sameDose, sideOf, spotOf, type Thing, wall, type Window, goesBy } from '@vidura/core';
+import { addDays, balance, beforeHour, canon, type Clock, type Day, dayNo, days as daysOf, doseName, dow, type Effect, fold, type Happening, type Id, isDose, isThing, mins, pick, planWeek, type Rec, type Rule, ruleOf, sameDose, sideOf, spotOf, type Thing, wall, type Window, goesBy } from '@vidura/core';
 import { type Deed, medicineIn, parseAmount, type When, type Who, whoseIs } from '@vidura/assistant';
 import { balanceOf, Draft, lastTime, moves, owedBy, sharedOut, sort, UNSORTED } from '@vidura/money';
 import type { Go } from './api.ts';
 import { addressed, edited, happening, moved, ticked, title, withAmount } from './commands.ts';
 import { nameOf } from './answers/rows.ts';
 import { upper } from './format.ts';
-import { thisPhone } from './near.ts';
 import { L } from './lines.ts';
 import { packOf } from './place.ts';
 import type { Ctx } from './views/types.ts';
@@ -155,7 +154,7 @@ class Filing {
   private byPlace(x: Deed): Partial<Happening> {
     const p = x.byPlace, { c } = this; if (!p || !x.when.at) return {}; let t = (p.id ? c.s.find(p.id) : undefined) ?? [...c.s.things('place')].find((x) => x.name === p.name && !!spotOf(x));
     if (!t || t.role !== 'place') { t = this.thing('place', p.name); this.put(t); }
-    return { byPlace: { place: t.id, on: p.on, ...(p.from ? { from: p.from } : {}), ...thisPhone(c) } };
+    return { byPlace: { place: t.id, on: p.on, from: beforeHour(p.from ?? c.now, wall(x.when.day ?? c.today, x.when.at), !!p.from), ...(c.place.kind === 'phone' ? { phone: c.s.device } : {}) } };
   }
   /** Something to take: a line that counts the doses, and the hours it is due. It has its own answer to "did I take it?", and clearing a day never clears it.
    *  One evening's tablet is the same thing for one day, so that it too rings twice and shows no name. */

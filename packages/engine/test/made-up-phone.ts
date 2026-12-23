@@ -14,6 +14,8 @@ export class MadeUpPhone {
   entries: Entry[] = []; places: Agenda['places']; shown = new Map<string, { at: number; body?: string; key: string }>(); private answers = new Map<string, { button: string; at: number }>(); private seen = new Map<string, Seen>();
   /** Everything that made a sound, in its order. */
   rang: { id: string; at: number; title: string; body?: string; by: 'place' | 'hour' }[] = [];
+  /** What goes to the core, and from there to every other device. A button does. A ring does not, and least of all one by a place: each change carries its minute, and that would be the trail. */
+  facts: { button: string; at: number }[] = [];
   /** The leave for the place. The phone's own, and it can go at any time. */
   may = true;
   private key(e: Entry) { return e.about ?? `#${e.id}`; }
@@ -51,14 +53,14 @@ export class MadeUpPhone {
   /** `crossed`: it was elsewhere before. The first look after a circle was set only says where one is, and rings nothing that waits for a coming or a going. */
   private turned(circle: string, crossed: boolean, now: number, lost?: number): void {
     const is = this.seen.get(circle)!.in; if (is) this.there(circle, now); if (!crossed) return;
-    for (const e of this.early(circle)) if (e.on === (is ? 'come' : 'go') && now >= (e.from ?? 0) && (lost === undefined || (e.from !== undefined && lost + GONE >= e.from))) this.forward(e, now);
+    for (const e of this.early(circle)) if (e.on === (is ? 'come' : 'go') && now >= e.from && (lost === undefined || (e.evening && lost + GONE >= e.from))) this.forward(e, now);
   }
-  private there(circle: string, now: number): void { for (const e of this.early(circle)) if (e.on === 'there' && now >= (e.from ?? 0)) this.forward(e, now); }
+  private there(circle: string, now: number): void { for (const e of this.early(circle)) if (e.on === 'there' && now >= e.from) this.forward(e, now); }
   private early(circle: string): Early[] { return (this.places?.early ?? []).filter((e) => e.circle === circle); }
   private forward(early: Early, now: number): void { const e = this.waits(now).find((x) => x.id === early.entry); if (e) this.show(e, now, 'place', early); }
   /** When Android has to wake us next: for an hour, for something that is not settled, or because somebody is there already and its time comes. */
   next(now: number): number | undefined {
-    const all = [...this.waits(now).map((e) => e.at), ...[...this.seen.values()].flatMap((x) => (x.turning ? [x.turning.at + (x.turning.to ? STAY : AWAY)] : [])), ...[...this.seen].flatMap(([id, x]) => (x.in ? this.early(id).filter((e) => e.on === 'there').map((e) => e.from ?? 0) : []))].filter((t) => t > now); return all.length ? Math.min(...all) : undefined;
+    const all = [...this.waits(now).map((e) => e.at), ...[...this.seen.values()].flatMap((x) => (x.turning ? [x.turning.at + (x.turning.to ? STAY : AWAY)] : [])), ...[...this.seen].flatMap(([id, x]) => (x.in ? this.early(id).filter((e) => e.on === 'there').map((e) => e.from) : []))].filter((t) => t > now); return all.length ? Math.min(...all) : undefined;
   }
   /** The phone was off. Android has forgotten the alarms and the circles, and our file has not. */
   restart(now: number): void { for (const x of this.seen.values()) { delete x.turning; delete x.lost; } this.ring(now); }
@@ -66,5 +68,5 @@ export class MadeUpPhone {
   blind(): void { this.may = false; this.seen.clear(); }
   /** The core has the answers on disk, and its next agenda knows of them. */
   filed(): void { this.answers.clear(); }
-  press(id: string, button: string, now: number): void { this.now = now; const s = this.shown.get(id); if (s) { this.answers.set(s.key, { button, at: now }); this.tidy(); } }
+  press(id: string, button: string, now: number): void { this.now = now; const s = this.shown.get(id); if (s) { this.answers.set(s.key, { button, at: now }); this.facts.push({ button, at: now }); this.tidy(); } }
 }

@@ -6,7 +6,6 @@ import { nameOf, nextDay, spent, turnNow } from './answers/rows.ts';
 import { stopLine } from './answers/tasks.ts';
 import { cardLines, ON_CARD } from './answers/you.ts';
 import { L } from './lines.ts';
-import { thisPhone } from './near.ts';
 import { WENT, wentMark } from './reply.ts';
 import { asPlanned, untold } from './untold.ts';
 import { sentOf } from './went.ts';
@@ -53,8 +52,6 @@ export function ticked(c: Ctx, id: Id, done: boolean): Rec[] {
 }
 
 /** Another day or hour for one thing. `null` takes its day away. */
-/** A reminder with a place that is given another hour on this phone rings on this phone from then on. So a phone that lies in a drawer does not keep it. */
-const mineNow = (c: Ctx, h: Happening): Partial<Happening> => (h.byPlace && c.place.kind === 'phone' && h.byPlace.phone !== c.s.device ? { byPlace: { ...h.byPlace, phoneName: undefined, ...thisPhone(c) } } : {});
 export function moved(c: Ctx, id: Id, to: Day | null, clock?: string): (Rec | { id: Id; gone: true })[] {
   const h = happening(c, id), of = h ? undefined : c.s.find(id), from = h ?? (of && nextDay(c, of));
   // Put at half past midnight in the evening, it is for this night, and that hour is on the calendar's next day.
@@ -65,7 +62,7 @@ export function moved(c: Ctx, id: Id, to: Day | null, clock?: string): (Rec | { 
   if (from?.state === 'done' && day > c.today) return [];                       // what has happened did not happen tomorrow
   // A dose put on a day that has its own would be one left out and one doubled. Vidura does neither.
   if (from?.slot && day !== from.when.day && isDose(c.s, from) && c.s.between(day, day).some((x) => x.id !== from.id && x.act === 'do' && isDose(c.s, x) && sameDose(doseName(c.s, x), doseName(c.s, from)))) return [];
-  if (from) return [{ ...from, when, moves: [...(from.moves ?? []), { from: from.when, at: c.now, by: c.w.me }], ...mineNow(c, from) }];
+  if (from) return [{ ...from, when, moves: [...(from.moves ?? []), { from: from.when, at: c.now, by: c.w.me }] }];
   return of?.role === 'task' ? [{ id: `plan:${of.id}`, act: 'do', by: c.w.me, via: 'said', thing: of.id, state: 'planned', effects: [], when }] : [];
 }
 export const addressed = (c: Ctx, as: string): Thing => ({ ...(c.s.find('address') ?? { id: 'address', role: 'known' as const, by: c.w.me, via: 'said' as const, about: c.w.me, name: 'How I am addressed', made: c.now }), text: as.trim() });
@@ -186,7 +183,9 @@ export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'read'
     case 'address': return save(c, [addressed(c, cmd.as)]);
     // Learned, a place is a record of its own and no longer a part of the sentence that first named it: an Undo or a correction there must not make Vidura ask again.
     case 'placeIs': {
-      if (t?.role !== 'place') return nothing; const { net: _, from: __, ...rest } = t, next: Thing = { ...rest, ...(t.spot ? {} : { id: c.id(), made: c.now }), spot: cmd.spot, ...(cmd.net ? { net: cmd.net } : {}) }; if (!spotOf(next)) return nothing;
+      if (t?.role !== 'place') return nothing; const { from: _, ...rest } = t, { lat, lon, net } = cmd.spot,
+        // Its new id is worked out from the one it leaves, so that two devices that learn one place apart write one record.
+        next: Thing = { ...rest, ...(t.spot ? {} : { id: [...t.id].reverse().join(''), made: c.now }), spot: { lat, lon, ...(net ? { net } : {}) } }; if (!spotOf(next)) return nothing;
       const mine = next.id === t.id ? [] : [...c.s.haps()].filter((h) => h.byPlace?.place === t.id && h.state === 'planned').map((h) => ({ ...h, byPlace: { ...h.byPlace!, place: next.id } }));
       return { ...save(c, [next, ...mine, ...(next.id === t.id ? [] : [{ id: t.id, gone: true as const }])]), line: L.placeKnown(t.name) };
     }

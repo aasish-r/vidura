@@ -293,6 +293,15 @@ test('what is refused is said where it was pressed, and a note that was not writ
   await expect(page.getByRole('group').getByText('That did not work. Nothing was changed.')).toBeVisible();
 });
 
+test('something is forgotten and the sentence it came from still stands: that is said in its place, and one button takes it as well', async ({ page }) => {
+  const line = 'Forgotten. What you said on Monday also made “Buy a vase”, which stays. The sentence itself still stands among your words.', went = await wire(page, { run: { forget: { ok: true, line, too: { label: 'Forget that too', ids: ['one', 'two'] } } } });
+  for (const at of ['/?demo#/fact/garden', RASAM]) {
+    await page.goto('/?demo#/notes'); await page.goto(at); await button(page, 'Forget it').click(); await page.getByRole('group').getByRole('button', { name: 'Forget it' }).click(); went.ran.length = 0;
+    await expect(page.getByRole('heading', { name: line })).toBeFocused(); await expect(button(page, 'Forget it')).toHaveCount(0); if (at !== RASAM) await picture(page, 'StillSaid');
+    await button(page, 'Forget that too').click(); await expect(page.getByRole('heading', { name: line })).toHaveCount(0); expect(went.ran.filter((x) => x === 'forget')).toHaveLength(2);
+  }
+});
+
 test('Not today stays on the page, says so, and can be undone', async ({ page }) => {
   await page.goto('/?demo#/task/review'); await button(page, 'Not today').click();
   await expect(page.getByText('It is off today.')).toBeVisible(); await expect(page).toHaveURL(/task\/review$/); await picture(page, 'NotToday');

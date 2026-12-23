@@ -159,6 +159,14 @@ export function save(sql: Sql, { store, joining }: Life, more: Statement[] = [])
   if (seen) out.push(keep('device', store.device), keep('seen', [...store.seen]), keep('floor', [...store.floor]), keep('gaps', store.gaps), joining ? keep('joining', joining) : { sql: "DELETE FROM kept WHERE k = 'joining'" });
   sql.transaction([...out, ...more]);
 }
+/**
+ * The file is written anew, without what lies between the rows. The index for searching goes first: it keeps three letters of a word as a signpost on a page that is in use, also when the word
+ * is gone (measured), and a new file would have them too. To let it tidy itself is not enough, because it leaves an index alone that is in one piece.
+ * Each of the two is whole or did not happen.
+ */
+export function renewed(sql: Sql, forgotten: number): void {
+  sql.run("INSERT INTO words(words) VALUES ('rebuild')"); sql.run('VACUUM'); sql.transaction([keep('renewed', forgotten)]);
+}
 /** One small thing to remember beside the records. */
 export const keep = (k: string, v: unknown): Statement => ({ sql: 'INSERT INTO kept VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v', args: [k, JSON.stringify(v)] });
 export const kept = <T>(sql: Sql, k: string): T | undefined => { const r = sql.all<{ v: string }>('SELECT v FROM kept WHERE k = ?', [k])[0]; return r && JSON.parse(r.v) as T; };

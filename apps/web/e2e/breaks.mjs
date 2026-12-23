@@ -10,6 +10,8 @@ const root = path.resolve(import.meta.dirname, '../../..');
 const BREAKS = [
   ['a tick waits for the engine', 'src/parts/rows.tsx', "ask(to); const back", 'const back', 'before the engine has answered'],
   ['a tick the engine refused stays', 'src/parts/rows.tsx', '.then(back, back)', '.then(() => {}, back)', 'before the engine has answered'],
+  ['a note is forgotten, and the page is silent about the sentence that stays', 'src/screens/notes/notes.tsx', 'if (d.too) still.value = { id: at.id, d }; else back();', 'back();', 'still stands: that is said'],
+  ['a line is forgotten, and the page is silent about the sentence that stays', 'src/screens/you/known.tsx', 'if (d.too) still.value = { id: at.id, d }; else back();', 'back();', 'still stands: that is said'],
   ['a half-written sentence is not kept', 'src/say/draft.ts', 'return keep(HERE, text ?', 'return Promise.resolve(void text ?', 'half-written sentence'],
   ['the open hour of a medicine is not on the day', 'src/screens/day/day.tsx', '{v.asks && <Asks asks={v.asks} />}', '', 'the question stands on the day'],
   ['nothing can ring, and nobody says so', 'src/phone.ts', "silent.value = ring === 'no' || ring === 'cannot' ? ring : undefined;", 'silent.value = undefined;', 'notifications are off'],

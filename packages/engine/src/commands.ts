@@ -130,7 +130,7 @@ function wordsBehind(c: Ctx, ids: Id[], by?: Id): { itself: Id[]; left: Happenin
   const all = new Set(ids), from = new Set<Id>(), notes = new Set<Id>(), did = new Map<Id, Set<Id>>();
   const note = (source: Id, id: Id) => { if (!all.has(id) || all.has(source) || source === by) return; from.add(source); if (c.s.find(id)?.role === 'note') notes.add(source); };
   for (const id of ids) for (const x of c.s.get(id)?.from ?? []) note(x.id, id);
-  for (const x of c.s.log.values()) if (x.from) { for (const q of x.ops) note(x.from, q.id); did.set(x.from, new Set([...did.get(x.from) ?? [], ...x.ops.map((q) => q.id)])); }
+  for (const x of c.s.history.values()) if (x.from) { for (const q of x.ops) note(x.from, q.id); did.set(x.from, new Set([...did.get(x.from) ?? [], ...x.ops.map((q) => q.id)])); }
   const said = [...from].flatMap((id) => { const h = c.s.get(id); return h && !('role' in h) && h.act === 'said' ? [h] : []; }), only = (h: Happening) => notes.has(h.id) && madeElse(c, h, all, did.get(h.id)).length === 0;
   return { itself: said.filter(only).map((h) => h.id), left: said.filter((h) => !only(h)).sort((a, b) => ((a.when.start ?? a.when.day) < (b.when.start ?? b.when.day) ? -1 : 1)) };
 }

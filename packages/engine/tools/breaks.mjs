@@ -775,7 +775,9 @@ const BREAKS = [
   ["an earlier request that nobody answered keeps the words", 'packages/engine/src/commands.ts', "&& names(replyOf(h)?.question));", "&& h.id === by && names(replyOf(h)?.question));", 'said-of-it', "never answered"],
   ["the offer keeps the name of something that is forgotten later", 'packages/engine/src/turns.ts', "if (behind.of) next = { ...next, of: [...new Set([...next.of ?? [], ...behind.of])] };", "", 'said-of-it', "goes from the offer too"],
   // The file written anew
-  ["what was forgotten stays between the rows of the file", 'packages/engine/src/host.ts', "sql.run('VACUUM'); ", "", 'renew', "gone from the bytes"],
+  ["what was forgotten stays between the rows of the file", 'packages/engine/src/saved.ts', "sql.run('VACUUM'); ", "", 'renew', "gone from the bytes"],
+  ["the index keeps three letters of what was forgotten as a signpost", 'packages/engine/src/saved.ts', "sql.run(\"INSERT INTO words(words) VALUES ('rebuild')\"); ", "", 'renew', "not even three letters"],
+  ["an index in one piece is left alone", 'packages/engine/src/saved.ts', "VALUES ('rebuild')", "VALUES ('optimize')", 'renew', "in one piece"],
   ["the file is written anew though nothing was forgotten", 'packages/engine/src/host.ts', " || (kept<number>(sql, 'renewed') ?? 0) === life.store.forgotten.size) return;", ") return;", 'renew', "only when something was forgotten"],
   ["the file is written anew while somebody is there", 'packages/engine/src/host.ts', "if (used !== was || said.size || talking || tidying || !indexed) { renew(); return; }", "", 'renew', "nobody has asked for anything"],
   ["a disk without room counts as written anew", 'packages/engine/src/host.ts', "catch { /* the next tidying tries again */ }", "catch { sql.transaction([keep('renewed', life.store.forgotten.size)]); }", 'renew', "a disk without room"],

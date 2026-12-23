@@ -15,7 +15,7 @@ import { isPdf, papersOf, type Reader, type Shared, TooLong } from './papers.ts'
 import type { Agenda, Bytes, Fact } from './phone.ts';
 import { COUNTS, type Counting, countsFrom, nextWords, nothing } from './counting.ts';
 import { plain, type Used, words as toldWords } from '@vidura/assistant/counting';
-import { current, keep, kept, type Life, load, type Rows, save, type Statement, remaking } from './saved.ts';
+import { current, keep, kept, type Life, load, renewed, type Rows, save, type Statement, remaking } from './saved.ts';
 import type { Eight, KeyBack, KeyStep, keysOf as KeysOf } from './keys.ts';
 import { type Relay, relayOver, type Way } from './relay.ts';
 import { count, say, type Voice } from '@vidura/assistant/lines';
@@ -165,7 +165,7 @@ export function createEngine(o: Options): Host {
     const { sql } = o; if (!sql || over || resting || (kept<number>(sql, 'renewed') ?? 0) === life.store.forgotten.size) return;
     const was = used; resting = true; const at = setTimeout(() => {
       resting = false; if (over) return; if (used !== was || said.size || talking || tidying || !indexed) { renew(); return; }
-      try { sql.run('VACUUM'); sql.transaction([keep('renewed', life.store.forgotten.size)]); } catch { /* the next tidying tries again */ }
+      try { renewed(sql, life.store.forgotten.size); } catch { /* the next tidying tries again */ }
     }, REST); (at as { unref?(): void }).unref?.();
   };
   // If the disk refuses, what it holds is still whole, and the next start tries again.

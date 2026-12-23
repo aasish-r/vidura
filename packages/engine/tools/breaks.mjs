@@ -24,6 +24,8 @@ const BREAKS = [
   ['of "24 to 26 December" only the two ends are left out', 'packages/assistant/src/right-one.ts', 'out.push(upTo ? { ...p, to: upTo.to, end: upTo.end } : p)', 'out.push(p, ...(upTo ? [upTo] : []))', 'except', 'all the days between'],
   ['a line between two dates joins nothing', 'packages/assistant/src/days-said.ts', '{ ...x0, dash: true as const }', 'x0', 'except', 'all the days between'],
   ['"except 28 December 2027" leaves out the one of this year', 'packages/assistant/src/days-said.ts', 'b++; day = year as Day;', '', 'except', 'the year that is said'],
+  ['a day is left out that was none of its days, and nobody says so', 'packages/assistant/src/turn.ts', 'left.length < named.length ? exceptIn(said, true)', '!named ? exceptIn(said, true)', 'except', 'none of its days'],
+  ['"except 4 January to 28 December" leaves out the one day', 'packages/assistant/src/right-one.ts', 'back = !upTo && !!tied(p, places)', 'back = !upTo && !!p.dash', 'except', 'all the days between'],
   ['a stretch is said across a day that stands', 'packages/engine/src/answers/first.ts', 'if (last && !stands.some(', 'if (last && ![].some(', 'except', 'the year that is said'],
   ['a day is left out and nobody says so', 'packages/engine/src/answers/first.ts', '${except(c, r)}${unless}`;', '${unless}`;', 'except', 'several days, a week'],
   ['an exception that is not understood is passed over', 'packages/assistant/src/turn.ts', "text: [aside, d.but &&", "text: [d.but &&", 'except', 'not understood is said back'],

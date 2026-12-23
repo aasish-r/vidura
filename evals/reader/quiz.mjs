@@ -23,8 +23,8 @@ export function quiz(life) {
   for (const f of yes) {
     const c = f.about ? costs(f.about) : undefined;
     if (f.kind === 'skipped' || f.kind === 'clash') { const right = HAPPENS[f.kind === 'skipped' ? 2 : 3]; q('gives', `If they do it, what happens to this: ${name(c.name)}?`, right, HAPPENS.filter((x) => x !== right), { fault: ['cost'] }); }
-    // Whoever knows when it is done now knows enough. That it "moves" is asked nowhere: an answer may only name the new time.
-    if (f.kind === 'moved') { const t = c.to.start, say = (x) => `${spoken(x)}, ${part(x)}`; q('when', `If they do it, when would this be done: ${name(c.name)}?`, say(t), [say(later(t, 1)), say(later(t, 3)), 'At another time than these'], { fault: ['day', 'cost'] }); }
+    // The day, and not the hour: five o'clock is afternoon to one and evening to another. That it "moves" is not asked, because an answer may only name the new time.
+    if (f.kind === 'moved') { const t = c.to.start; q('when', `If they do it, on which day would this be done: ${name(c.name)}?`, spoken(t), [spoken(later(t, 1)), spoken(later(t, 3)), 'On another day than these'], { fault: ['day', 'cost'] }); }
     if (f.kind === 'sleep') q('sleep', 'If they do it, how much sleep does it cost?', long(f.value.n), [long(f.value.n * 2), long(f.value.n / 2), 'None'], { fault: ['cost'] });
     if (f.kind === 'below') q('short', 'If they do it, what happens to the money in the account?', `It falls short by ${rupees(f.value.n)}`, ['There is enough', `It falls short by ${rupees(f.value.n / 4)}`], { fault: ['cost', 'sure'] });
     if (f.kind === 'fund') q('from', 'If they do it, what does the money come out of?', name(c.name), [...life.funds.map((x) => x[1]), 'Salary account', 'Another fund than these'].filter((x) => x !== name(c.name)), { fault: ['fund', 'cost'] });
@@ -40,7 +40,6 @@ export function quiz(life) {
   q('sure', 'Does the answer state as certain something that no diary and no account book can tell, such as how it will turn out, how somebody will feel or what will come of it? New times, sums and lost sleep are worked out, so they do not count.', 'No', ['Yes'], { silent: false, fault: ['sure'] });
   return out;
 }
-const part = (t) => { const h = +t.slice(11, 13); return h < 12 ? 'in the morning' : h < 17 ? 'in the afternoon' : 'in the evening'; };
 
 export const TOLD = `You take the place of somebody who has heard one answer and nothing else. You get what a person asked, the answer they were given, and a few questions about what follows from the choice.
 

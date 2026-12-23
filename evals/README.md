@@ -21,6 +21,7 @@ Invented people only. Every line here was written by hand for this repository, e
 | `assistant/voice.mjs` | What code can check about the voice of a line |
 | `care/` | Sentences that speak of danger, and everyday ones that only sound like it. `cases` and `second` say it plainly. `doubt` and `third` say it sideways |
 | `guard/` | What Vidura is not for, and ordinary life that only looks like it: 370 and 510 sentences in four sets, written by a model that had not seen the code, and `plain` with 315 ordinary ones by the one who had. Both kinds of mistake are printed side by side |
+| `reader/` | An exam that asks what a reader knows after an answer to a choice. 34 invented lives, 92 answers, 58 of them with a planted fault. The right answers come from `packages/core`. It has a README of its own |
 | `masking/` | Lines with the exact words that must not leave the phone |
 
 ## Comparing ways: ask once, score as often as you like

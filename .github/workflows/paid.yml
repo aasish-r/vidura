@@ -50,4 +50,7 @@ jobs:
         with: { name: answers, path: 'evals/assistant/recorded/*.jsonl', if-no-files-found: ignore, retention-days: 14 }
       - if: always()
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with: { name: readings, path: 'evals/reader/readings/*.jsonl', if-no-files-found: ignore, retention-days: 14 }
+      - if: always()
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         with: { name: personas-simulated, path: evals/personas/out, if-no-files-found: ignore, retention-days: 14 }

@@ -3,8 +3,11 @@
 //   node evals/reader/run.mjs score [--set fresh] [--by NAME] [--show] [--check]     saved readings against the bar. No key, no model
 //   node evals/reader/run.mjs sheets --set fresh --parts 5 --out DIR     what a reader gets, for agents. No sheet holds two answers to one life
 //   node evals/reader/run.mjs take --by NAME --from DIR [--set fresh]     files what the agents wrote as saved readings
+//   node evals/reader/run.mjs dry [--set fresh]     builds every request of a live run, sends none, and says what they cost at the most
 //   node evals/reader/run.mjs live --yes-spend --max-dollars 0.50 [--set fresh] [--by haiku]     asks the small model. Spends money
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { speak } from '../assistant/judge.mjs';
 import { budget, trial } from '../assistant/live.mjs';
 import { build, LIVES } from './lives.mjs';
@@ -41,19 +44,21 @@ else if (mode === 'take') {
   for (const f of fs.readdirSync(from).filter((x) => x.endsWith('.jsonl')).sort()) for (const l of fs.readFileSync(`${from}/${f}`, 'utf8').trim().split('\n')) { const r = JSON.parse(l), a = known.get(r.key); if (!a) { console.error(`Not of this set: ${r.key}`); continue; } if (marks(a.questions, r.points).some((m) => m.share === undefined)) console.error(`Cannot be read: ${r.key} in ${f}`); else got.push([r.key, r.points]); }
   keep(by, got); console.log(`${got.length} readings filed under ${by}`);
 }
-else if (mode === 'live') {
-  if (!has('yes-spend')) { console.error('This spends money: --yes-spend'); process.exit(2); }
+else if (mode === 'live' || mode === 'dry') {
+  if (mode === 'live' && !has('yes-spend')) { console.error('This spends money: --yes-spend'); process.exit(2); }
   const model = trial(['live', '--model', opt('model', 'claude-haiku-5-5'), '--effort', opt('effort', 'low')], 'reader'), purse = budget(Math.min(2, +opt('max-dollars', 0.5))), name = opt('by', 'haiku'), had = saved(name), want = (await answers()).filter((a) => !had.has(a.key)), got = [];
-  const client = new (await import('@anthropic-ai/sdk')).default({ maxRetries: 1 }); let stopped = 0, unread = 0;
+  const client = mode === 'dry' ? null : new (await import('@anthropic-ai/sdk')).default({ maxRetries: 1 }); let stopped = 0, unread = 0, sum = 0, asks = 0;
   const one = async (a) => {
     const names = a.questions.map((_, i) => `q${i + 1}`), schema = { type: 'object', additionalProperties: false, required: names, properties: Object.fromEntries(names.map((n, i) => [n, { type: 'array', items: { type: 'number' }, description: `${a.questions[i].options.length} numbers, one for each option in order, 100 together` }])) };
-    const b = model.body({ model: '', max_tokens: 700, system: [{ type: 'text', text: TOLD }], messages: [{ role: 'user', content: a.sheet }], output_config: { format: { type: 'json_schema', schema } } }), most = model.worst(b); if (!purse.has(most)) { stopped++; return; }
+    const b = model.body({ model: '', max_tokens: 700, system: [{ type: 'text', text: TOLD }], messages: [{ role: 'user', content: a.sheet }], output_config: { format: { type: 'json_schema', schema } } }), most = model.worst(b); if (!client) { sum += most; asks++; return; } if (!purse.has(most)) { stopped++; return; }
     purse.add(most); const m = await client.messages.create(b); purse.add(model.cost(m.usage) - most);
     let out; try { out = JSON.parse(m.content.find((x) => x.type === 'text')?.text ?? ''); } catch { unread++; return; }
     const points = names.map((n) => out[n]); if (marks(a.questions, points).some((x) => x.share === undefined)) unread++; else got.push([a.key, points]);
   };
   await Promise.all(Array.from({ length: 6 }, async () => { while (want.length) await one(want.shift()).catch((e) => { unread++; console.error(e.message?.slice(0, 200)); }); }));
-  keep(name, got); console.log(`${got.length} read, ${unread} could not be read, ${stopped} not asked because the money for this run was used up. Now: score --set ${set} --by ${name}`); if (stopped || unread) process.exitCode = 1;
+  if (!client) { console.log(`${asks} requests, at the most ${(sum / 1e4).toFixed(2)} dollars. Nothing was sent.`); process.exit(0); }
+  keep(name, got); console.log(`${got.length} read, ${unread} could not be read, ${stopped} not asked because the money for this run was used up\n`);
+  spawnSync(process.execPath, [fileURLToPath(import.meta.url), 'score', '--set', set, '--by', name, '--show'], { stdio: 'inherit' }); if (stopped || unread) process.exitCode = 1;   // run it again and only what is missing is asked
 }
 else if (mode === 'score') {
   const read = saved(by), all = await answers(), done = all.flatMap((a) => (read.has(a.key) ? [{ ...a, marks: marks(a.questions, read.get(a.key)) }] : [])), missing = all.length - done.length, group = (g) => done.filter((a) => a.group === g), failed = (a) => a.marks.filter((m) => m.missed), show = (a, why) => has('show') && console.log(`      ${a.life} ${why}: ${a.text}\n${failed(a).map((m) => `         ${m.kind}, ${Math.round(m.share * 100)} of 100 on the right one: ${m.text.slice(0, 90)}`).join('\n')}`);

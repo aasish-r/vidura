@@ -18,6 +18,11 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['the notice of an hour that a dose has left stays on the screen', 'packages/engine/src/agenda.ts', 'hours(c, h).forEach(left);', '', 'old-notice', 'its old notice goes'],
+  ['"Taken" on an old notice is swallowed, and it rings again', 'packages/engine/src/inbox.ts', 'return [...there, ...moved].flatMap(', 'return there.flatMap(', 'old-notice', 'its old notice goes'],
+  ['"Taken" on a notice for two takes the one that was moved as well', 'packages/engine/src/inbox.ts', 'const moved = there.length ? [] :', 'const moved =', 'old-notice', 'another tablet that is still due'],
+  ['a stopped medicine leaves its notice on the screen', 'packages/engine/src/agenda.ts', "if (t.state === 'dropped' && t.rule?.at &&", "if (false && t.rule?.at &&", 'old-notice', 'takes its notice with it'],
+  ['the hour that rang is not written down when it is moved for good', 'packages/engine/src/deeds.ts', 'open.when.start! <= c.now && rule.at ? moved(', 'false && rule.at ? moved(', 'old-notice', 'its old notice goes'],
   ['two hours of one medicine fall on different days', 'packages/assistant/src/turn.ts', 'if (mine.length < 2) return all;', 'return all;', 'asked-first', 'two hours of one medicine'],
   ['a yes in words is only kept', 'packages/assistant/src/turn.ts', 'if (yn && (yn.old ? SURELY : YES).test(text))', 'if (yn && false)', 'asked-first', 'a yes or a no in words'],
   ['"ok" about lunch files a medicine', 'packages/assistant/src/turn.ts', '(yn.old ? SURELY : YES)', 'YES', 'asked-first', 'a yes or a no in words'],
@@ -52,7 +57,7 @@ const BREAKS = [
   ['"Nothing rings for this" of a tablet that rings', 'packages/assistant/src/turn.ts', "return m && new Set(of.map((x) => fold(x.name))).size === 1 ? say('ringsOn'", "return m && false ? say('ringsOn'", 'other-hour', 'nobody is told that nothing rings'],
   ['a tablet that is moved is doubled', 'packages/assistant/src/turn.ts', 'if (move) return move;', '', 'other-hour', 'it is moved and not doubled'],
   ['a second hour is filed beside the first, and nothing says so', 'packages/assistant/src/other-hour.ts', 'if (!rings.length || !fresh.length)', 'if (rings.length || !fresh.length)', 'other-hour', 'instead, or as well'],
-  ['moved to an hour that is over, tonight rings no more', 'packages/engine/src/deeds.ts', '...(open && over && !open.moves?.length ?', '...(open && !over && !open.moves?.length ?', 'other-hour', 'is over today'],
+  ['moved to an hour that is over, tonight rings no more', 'packages/engine/src/deeds.ts', ': over ? [{ ...open }] :', ': over ? [] :', 'other-hour', 'is over today'],
   ['moved to one at night, there are two in four hours', 'packages/engine/src/deeds.ts', "rule.at >= '04:00' && wall(", 'wall(', 'other-hour', 'is over today'],
   ['of two hours one is moved by a guess', 'packages/assistant/src/other-hour.ts', 'apart(near[1].at, d.when.at!) >= FURTHER', 'true', 'other-hour', 'in doubt it is asked which'],
   ['"Instead of 21:00" leaves the one of 21:00', 'packages/engine/src/deeds.ts', 'if (old) { this.atHour(old, rule); return; }', '', 'other-hour', 'instead, or as well'],

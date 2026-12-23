@@ -20,4 +20,5 @@ for (let i = 0; ; i++) {
 }
 process.stdout.write(`${on}, the built app\n`); for (const x of told) if (x.wrong) say(false, `opening ${x.n}`, x.wrong);
 const open = told.filter((x) => x.open); say(open.length === OPENINGS, 'opened, answered, left and opened again', open.map((x) => `${x.open} ms`).join(', '));
-say(told.filter((x) => x.ladder === 1).length === OPENINGS - 1, 'what was said is there once, each time'); rmSync(home, { recursive: true, force: true }); await s.close(); process.exit(failed ? 1 : 0);
+const seen = told.filter((x) => x.ladder !== undefined), off = seen.find((x) => x.ladder !== 1);
+say(seen.length === OPENINGS - 1 && !off, 'what was said is there once, each time', seen.length === OPENINGS - 1 && !off ? '' : `${seen.map((x) => x.ladder).join(', ')} times${off ? `, and on the page stood: ${JSON.stringify(off.page)}` : ''}`); rmSync(home, { recursive: true, force: true }); await s.close(); process.exit(failed ? 1 : 0);

@@ -1,4 +1,4 @@
 # What the workflow "Paid answers" runs when this file changes: see paid.mjs. Replace the lines; do not add to them.
-second.mjs --as f10 --set used10 --max-tokens 34000
-second.mjs --as f9 --set used9 --max-tokens 30000
-second.mjs --as f8 --set used8 --max-tokens 36000
+second.mjs --as g10 --from f10 --set used10 --max-tokens 31000
+second.mjs --as g9 --from f9 --set used9 --max-tokens 29000
+second.mjs --as g8 --from f8 --set used8 --max-tokens 33000

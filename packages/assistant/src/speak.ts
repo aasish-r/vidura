@@ -142,7 +142,7 @@ export async function weigh(asked: string, given: Weighed, h: Hands, mask: Mask,
   // Beside a grave there is one soft sentence, and nobody looks at it again.
   // A good line is looked at once more, by a reader that did not write it. What it finds, the writer hears, once. Where nobody can look, the line stands as it is.
   if (!faults.length && !before && !(lost && p.form === 'lost')) {
-    const seen = await send('look', { choice: one(asking, 400), ...(w.facts.length ? { facts: lines(w.facts.map(row), 2400) } : {}), line: one(written, 400) }, w.facts.map((f, i) => ({ field: 'facts', row: i, of: w.of?.[f.id] ?? (f.about ? [f.about] : []) }))), found = seen.ok ? (seen.out as { ok?: unknown; why?: unknown }) : undefined;
+    const seen = await send('look', { choice: one(asking, 400), ...(w.facts.length ? { facts: lines(w.facts.map(row), 2400) } : {}), line: one(written, 400), ...(w.earlier ? { earlier: `S1 "${one(mask.hide(w.earlier.text), 280)}"` } : {}) }, [...w.facts.map((f, i) => ({ field: 'facts', row: i, of: w.of?.[f.id] ?? (f.about ? [f.about] : []) })), ...(w.earlier ? [{ field: 'earlier', of: [w.earlier.id] }] : [])]), found = seen.ok ? (seen.out as { ok?: unknown; why?: unknown }) : undefined;
     if (found?.ok === false && typeof found.why === 'string' && found.why.trim()) { const again = await weigh(asked, given, h, mask, send, v, { line: written, why: one(found.why, 240) }); if (!again.why) return again; }
   }
   // The model saw something heavier, and its line broke a rule: then the phone does not come with a chore instead. It says that it cannot weigh this, and asks about whoever is touched.

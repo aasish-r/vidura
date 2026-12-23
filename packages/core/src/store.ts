@@ -67,12 +67,14 @@ export class History {
   /** How long this has been open, in milliseconds, by something that nobody can set. Until somebody gives one it is the clock. */
   open: () => number;
   constructor(log: ReadonlyMap<string, Change>, now: () => number) { this.log = log; this.now = now; this.open = now; }
+  /** Thirty days have gone by since this stamp, also where this device wrote it under a clock that has been moved since. */
+  past(at: Stamp): boolean { const n = this.wrote.get(at); return n === undefined || this.open() - n >= UNDO_DAYS * 86_400_000; }
   /** Written here and now. */
   add(at: Stamp): void { this.wrote.set(at, this.open()); }
   moved(to: ReadonlyMap<Stamp, Stamp>): void { for (const [was, at] of to) { const n = this.wrote.get(was); if (n !== undefined) this.wrote.set(at, n); } }
   /** The stamp before which everything is old, by this clock. */
   static before(now: number): Stamp { const at = now - UNDO_DAYS * 86_400_000; return at > 0 ? stampOf(at * 1000, '') : ''; }
-  isOld(c: Change, limit = History.before(this.now())): boolean { if (c.old || c.at >= limit) return !!c.old; const n = this.wrote.get(c.at); return n === undefined || this.open() - n >= UNDO_DAYS * 86_400_000; }
+  isOld(c: Change, limit = History.before(this.now())): boolean { return !!c.old || (c.at < limit && this.past(c.at)); }
   get(k: string): Change | undefined { const c = this.log.get(k); return c && !c.old && this.isOld(c) ? slim(c) : c; }
   *entries(): Generator<[string, Change]> { const limit = History.before(this.now()); for (const [k, c] of this.log) yield [k, !c.old && this.isOld(c, limit) ? slim(c) : c]; }
   *values(): Generator<Change> { for (const [, c] of this.entries()) yield c; }
@@ -277,7 +279,7 @@ export class Store {
     this.last = Math.max(this.last, timeOf(c.at));
     if (this.log.has(key) || c.at <= (this.floor.get(deviceOf(c.at)) ?? '') || this.echo(c)) return touched;
     if (c.at > (this.seen.get(deviceOf(c.at)) ?? '')) { for (const g of this.gaps) if (g.d === deviceOf(c.at) && !g.to) g.to = c.at; this.seen.set(deviceOf(c.at), c.at); this.dirty.seen = true; }
-    if (c.forget) { for (const id of c.forget) { this.erase(id); touched.add(id); } for (const id of this.untake(deviceOf(c.at) !== this.device)) touched.add(id); }
+    if (c.forget) { for (const id of c.forget) { this.erase(id); this.blank(id); touched.add(id); } for (const id of this.untake(deviceOf(c.at) !== this.device)) touched.add(id); }
     let same = true; const ops: Op[] = [];
     for (const o of c.ops) { const x = this.forgotten.has(o.id) ? undefined : this.cleanOp(o, deviceOf(c.at) !== this.device); if (x) ops.push(x); if (x !== o) same = false; }
     this.log.set(key, same ? c : { ...c, ops }); this.dirty.log.add(key); this.note(key, c); this.stale(false);                 // also when every write in it lost: it is in the log all the same
@@ -376,7 +378,8 @@ export class Store {
       const regs = this.regs.get(id), rec = this.recs.get(id) as unknown as Record<string, unknown> | undefined; if (!regs || !rec || this.forgotten.has(id) || this.newer(id)) continue;
       const made = makes(keep, id), evenedOut = !!rec.gone && from.has(regs.gone.src);
       if (rec.gone && !evenedOut) continue;                                     // a person took it back
-      if (!made && makes(theirs, id)) {
+      // What was evened out comes back only with an answer that stands and had made it. A device that knows it from a snapshot does not know who made it, and then it stays off.
+      if (!made && (evenedOut || makes(theirs, id))) {
         if (!rec.gone && Object.entries(regs).every(([f, r]) => f === 'gone' || !r.src || r.src === '0' || every.has(r.src) || mine.has(r.at))) ops.push({ id, f: 'gone', v: true, over: this.standing(id).map((x) => x.at) }); continue;
       }
       if (evenedOut) ops.push({ id, f: 'gone', was: true, wasSrc: regs.gone.src });
@@ -397,10 +400,45 @@ export class Store {
    * Forget is not undo. The words go from the record, from every old change that carried them (each op holds the value before it), and from
    * anything that arrives later. Only the id stays, so nothing brings it back. A known line whose id is made from its source is not learned again.
    */
-  forget(ids: Id | Id[], by: Id): Change { const c: Change = { at: this.stamp(), by, forget: [ids].flat(), ops: [] }; this.receive(c); return c; }
+  forget(ids: Id | Id[], by: Id): Change {
+    const all = new Set([ids].flat()); for (const id of this.leavings({ of: all })) all.add(id);
+    const c: Change = { at: this.stamp(), by, forget: [...all], ops: [] }; this.receive(c); return c;
+  }
+  /**
+   * Records that were taken back and still hold their words, though nobody is ever to see them again. An Undo keeps the words, because it can be undone itself. That ends
+   * - when all that stands behind the record is forgotten (`of`: is being forgotten right now), if it had been taken back by then. Whoever forgets a sentence means also what it had made,
+   *   on whichever device that was, and what is not there to be seen cannot be forgotten by hand;
+   * - when the taking back is older than `before`, and can itself not be undone any more.
+   * What somebody can still see stays, as ever: a payment is not gone because the sentence is. So does what something in sight hangs on, such as the account of another payment.
+   * And what a source brought (a statement, a calendar) does not go by its age: it would never come back, also when somebody hands the same paper over again.
+   */
+  leavings(o: { of?: ReadonlySet<Id>; before?: Stamp } = {}): Id[] {
+    const gone = [...this.recs.values()].filter((r) => r.gone && !this.newer(r.id)), out = new Set<Id>(); if (!gone.length) return [];
+    const forgot = new Map<Id, Stamp>(), first = new Map<Id, Change>(), named = (id: Id) => [...this.byThing.get(id) ?? []].some((x) => !this.recs.get(x)?.gone);
+    for (const c of this.log.values()) {
+      for (const id of c.forget ?? []) if ((forgot.get(id) ?? '') < c.at) forgot.set(id, c.at);
+      for (const { id, f } of c.ops) if ((f === 'role' || f === 'act') && (first.get(id)?.at ?? '~') > c.at) first.set(id, c);
+    }
+    for (let more = true; more;) {                                              // what is forgotten may have stood behind something else
+      more = false;
+      for (const r of gone) {
+        if (out.has(r.id) || o.of?.has(r.id) || named(r.id)) continue;
+        const at = this.regs.get(r.id)?.gone?.at ?? '', by = r.from?.length ? r.from.map((x) => x.id) : [first.get(r.id)?.from].filter((x) => x !== undefined), now = (id: Id) => !!o.of?.has(id) || out.has(id);
+        const all = by.length > 0 && by.every((id) => now(id) || this.forgotten.has(id)) && by.some((id) => now(id) || (forgot.get(id) ?? '') > at);
+        const old = !!o.before && at < o.before && this.history.past(at) && ('role' in r ? r.via === 'said' || r.via === 'sent' : r.via === 'said' || r.via === 'sent' || (r.act === 'do' && r.via === 'worked'));
+        if (all || old) { out.add(r.id); more ||= all; }
+      }
+    }
+    return [...out];
+  }
   private erase(id: Id): void {
     this.stale(); this.forgotten.add(id); this.dirty.recs.add(id); this.unindex(this.recs.get(id)); this.recs.delete(id); this.regs.delete(id); this.thingIds.delete(id); this.odd.delete(id); this.left.delete(id);
     for (const [k, x] of this.log) if (x.ops.some((o) => o.id === id)) { this.log.set(k, { ...x, ops: x.ops.filter((o) => o.id !== id) }); this.dirty.log.add(k); }
+  }
+
+  /** What this sentence had changed in other records and was taken back, or evened out, keeps its values in the history for an Undo. With the sentence they go. */
+  private blank(source: Id): void {
+    for (const k of this.made.get(source) ?? []) { const c = this.log.get(k)!, back = this.undoings.get(c.at) ?? []; if (back.length || c.say === EVENED) for (const x of [k, ...back]) { const y = this.log.get(x)!; if (!y.old) { this.log.set(x, slim(y)); this.dirty.log.add(x); } } }
   }
 
   /** Records whose words turned up here after they had been forgotten, or in something of mine that others may have by now. Who keeps the locked copy small and clean has to hear of the forget once more. */
@@ -447,7 +485,7 @@ export class Store {
     const touched = new Set<Id>(), theirs = new Map(s.seen), mine = before ?? this.seen, gaps = new Map([[theirs, s.gaps ?? []], [mine, this.gaps]]);
     // Words in a gap that a later change replaced are known to be gone, also by one who has read nothing else from that device.
     const had = (seen: Map<string, Stamp>, at: Stamp, word: string) => gaps.get(seen)!.some((g) => g.over?.includes(word)) || (at <= (seen.get(deviceOf(at)) ?? '') && !gaps.get(seen)!.some((g) => inGap(g, at)));
-    const news = s.forgotten.filter((id) => !this.forgotten.has(id)); for (const id of news) { this.erase(id); touched.add(id); }
+    const news = s.forgotten.filter((id) => !this.forgotten.has(id)); for (const id of news) { this.erase(id); this.blank(id); touched.add(id); }
     if (news.length) for (const id of this.untake(true)) touched.add(id);
     const recs = new Map(s.recs.map((r) => [r.id, r as unknown as Record<string, unknown>]));
     for (const [id, regs] of s.regs) {

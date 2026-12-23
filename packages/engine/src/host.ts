@@ -1,5 +1,5 @@
 // The engine itself, wherever it runs: in a worker, in a test, or in the page of a demo. It is given the clock, the chance and the database.
-import { addDays, canon, type Day, deviceOf, type Id, instant, isThing, LARGEST, packChange, type Rec, Store, type Thing, timeOf, today as dayToday, UNDO_DAYS, wallAt, type World, wrong } from '@vidura/core';
+import { addDays, canon, History, type Day, deviceOf, type Id, instant, isThing, LARGEST, packChange, type Rec, Store, type Thing, timeOf, today as dayToday, UNDO_DAYS, wallAt, type World, wrong } from '@vidura/core';
 import { ASIDE, waiting } from './answers/bell.ts';
 import { calmly } from './calm.ts';
 import { answers } from './answers/index.ts';
@@ -144,7 +144,9 @@ export function createEngine(o: Options): Host {
   let tidying = false, talking = 0, late = false; const lateAt = setTimeout(() => { late = true; if (!over) tidy(); }, LATEST); (lateAt as { unref?(): void }).unref?.();
   const tidyPiece = () => {
     tidying = false; if (over) return; if (talking && !late) { again(); return; }
-    const out = life.store.trim(sure() - UNDO_DAYS * 86_400_000, TIDY); if (o.sql) save(o.sql, life); if (out.length === TIDY) again();
+    const out = life.store.trim(sure() - UNDO_DAYS * 86_400_000, TIDY); if (o.sql) save(o.sql, life); if (out.length === TIDY) { again(); return; }
+    // What was taken back that long ago cannot come back any more. It leaves its id alone, on every device. So does what an older version left behind when its sentence was forgotten.
+    const ids = life.store.leavings({ before: History.before(sure()) }).slice(0, TIDY); if (ids.length) { change(() => life.store.forget(ids, 'vidura')); if (ids.length === TIDY) again(); }
   };
   // If the disk refuses, what it holds is still whole, and the next start tries again.
   const again = () => { tidying = true; setTimeout(() => { try { tidyPiece(); } catch { reload(); } }, 50); };
@@ -296,8 +298,9 @@ export function createEngine(o: Options): Host {
     learn(); all(); if (life.store.aside().length > before) all();                         // what was drawn before one was left out knows it now
     readShared();
   };
+  /** Another device forgot a sentence, and what this one had made of it was off the records already: that goes with it. */
   /** Words of something forgotten came in late, or had gone out from here before this device heard of it. They are gone from here by now. The forget is said once more, so that the locked copy is cleaned of them too. */
-  const sayAgain = () => { const ids = life.store.owes(); if (ids.length && !over) try { change(() => life.store.forget(ids, me)); } catch { /* the disk is full: gone from the records all the same */ } };
+  const sayAgain = () => { const ids = [...new Set([...life.store.owes(), ...life.store.leavings()])]; if (ids.length && !over) try { change(() => life.store.forget(ids, me)); } catch { /* the disk is full: gone from the records all the same */ } };
   const status = (c: Ctx): Status => {
     const store = life.store, name = store.find(me)?.name || (/^(sir|madam|ma'am)$/i.test(c.address) ? '' : c.address), kept = store.between(addDays(c.today, -30), c.today).filter((h) => h.act === 'said'), m = model(), still = kept.filter(waits), older = still.filter((h) => isHeld(h) || !covered(store, h)).length;
     // Someone who spoke before answering has begun already, and is not asked again.

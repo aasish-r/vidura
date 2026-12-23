@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { test } from 'node:test';
+import { every, faults } from '../held.ts';
+
+const SOURCE = "test('a tablet rings once', async () => { ring('twice'); });\nfor (const x of ALL) test(`the hour of ${x} is asked for`, () => {});\n// test('an old one', () => {});\ntest.skip('a sleeping one', () => {});";
+const of = (text: string, file = 'docs/decisions/150-x.md') => faults(file, text, (f) => (f === 'a.test.ts' ? SOURCE : undefined));
+test('a new decision names a test that is there and runs', () => {
+  assert.deepEqual(of('Held by: `a.test.ts` "rings once"; `a.test.ts` "is asked for"'), []); assert.deepEqual(of('Held by: no test, because it is about how teams work.'), []);
+  for (const [text, why] of [['Nothing.', 'no line'], ['Held by: hope', 'names no test'], ['Held by: `b.test.ts` "rings once"', 'is not there'], ['Held by: `a.test.ts`', 'which test'], ['Held by: `a.test.ts` "rings twice"', 'no test "rings twice"'], ['Held by: `a.test.ts` "twice"', 'no test'], ['Held by: `a.test.ts` "an old one"', 'no test'], ['Held by: `a.test.ts` "a sleeping one"', 'no test'], ['Held by: `a.test.ts` "rings once"; `a.test.ts` "gone"', 'no test "gone"']]) { const got = of(text); assert.equal(got.length, 1, text); assert.ok(got[0].includes(why), got[0]); }
+});
+test('an old decision need not name one, but the one it names is there', () => { const old = 'docs/decisions/064-x.md'; assert.deepEqual(of('Nothing.', old), []); assert.equal(of('Held by: `b.test.ts` "x"', old).length, 1); });
+test('every test that is named in the decisions is there', () => { const { n, bad } = every(path.resolve(import.meta.dirname, '../../..')); assert.deepEqual(bad, []); assert.ok(n >= 12, String(n)); });

@@ -1,7 +1,7 @@
 // The first minute and the first days: how to be addressed, what people say, where the first sentence went, and one offer a day at most.
 // docs/design/first-week.md has the words and the order.
 import { addDays, type Day, dow, type Happening, type Id, isDose, isThing, noDay, type Rec, type Thing, goesBy } from '@vidura/core';
-import { count, say, type Voice } from '@vidura/assistant/lines';
+import { say, type Voice } from '@vidura/assistant/lines';
 import { UNSORTED } from '@vidura/money';
 import { WORDS_MAX } from '@vidura/assistant/counting';
 import { openHours } from '../open-hour.ts';
@@ -110,7 +110,7 @@ function underAnswer(c: Ctx, made: Rec[], device: Device): Offer | undefined {
 /** Three payments typed by hand, from the fifth day on. */
 function typed(c: Ctx, made: Rec[]): Offer | undefined {
   if (!made.some((r) => !isThing(r) && spent(r)) || !since(c, 4) || c.s.things('file').length || !open(c, 'statement')) return undefined;
-  const n = c.s.between(addDays(c.today, -14), c.today).filter((h) => h.act === 'do' && h.via === 'said' && spent(h)).length; return n >= 3 ? { key: 'statement', line: say('askStatement', { n: count(n) }, plain), button: L.offer.giveOne, go: { to: 'reads' } } : undefined;
+  const n = c.s.between(addDays(c.today, -14), c.today).filter((h) => h.act === 'do' && h.via === 'said' && spent(h)).length; return n >= 3 ? { key: 'statement', line: say('askStatement', { n: inWords(n) }, plain), button: L.offer.giveOne, go: { to: 'reads' } } : undefined;
 }
 /** Sunday evening: what has no day may be placed. */
 function onDay(c: Ctx): Offer | undefined {
@@ -150,8 +150,12 @@ export const firstViews: Impl<FirstViews> = {
   begin: (c) => ({ line: c.address ? say('firstSay', {}, voice(c)) : say('firstSayBare', {}, plain), title: L.first.title, could: EXAMPLES.first, foot: L.first.foot }),
   offer(c, { turn, device }) {
     if (asking(c, turn)) return {};
-    if (turn === undefined) { const offer = onDay(c); return offer ? { offer } : {}; }
+    const bad = !c.telling || c.telling.bad(c);
+    if (turn === undefined) { if (bad) return {}; const offer = onDay(c); return offer ? { offer } : {}; }
     const h = c.s.get(turn); if (!h || isThing(h) || h.when.day !== c.today) return {};
-    const state = h.reply?.state, made = c.s.witnessedBy(turn).filter((r) => r.id !== turn), offer = (state === 'done' || state === 'asking') && made.length ? underAnswer(c, made, device) : undefined, wish = offer ? undefined : wishOffer(c, h), one = offer ?? wish; return one ? { offer: one } : {};
+    const state = h.reply?.state, made = c.s.witnessedBy(turn).filter((r) => r.id !== turn), offer = (state === 'done' || state === 'asking') && made.length ? underAnswer(c, made, device) : undefined;
+    // On a bad day nothing is offered. Only a medicine that could not ring still says so.
+    if (bad) return offer?.key === 'ring' && made.some((r) => isDose(c.s, r)) ? { offer } : {};
+    const wish = offer ? undefined : wishOffer(c, h), one = offer ?? wish; return one ? { offer: one } : {};
   },
 };

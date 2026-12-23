@@ -6,7 +6,7 @@ import { spoken, tonight, upper } from '../format.ts';
 import { EXAMPLES, L } from '../lines.ts';
 import { type Reply, replyOf, waitedOut, WENT } from '../reply.ts';
 import { rings } from '../open-hour.ts';
-import { askedHere, silence, toRing } from '../ringing.ts';
+import { askedHere, mute as muted, silence } from '../ringing.ts';
 import type { DayViews } from '../views/day.ts';
 import { anySent, sentOf } from '../went.ts';
 import type { Ctx, Impl } from '../views/types.ts';
@@ -60,7 +60,7 @@ export function turnOf(c: Ctx, h: Happening): Turn {
   const lists = [...(sums.length ? [{ title: L.theFigures, rows: sums }] : []), ...found], recalled = sentOf(h).some((x) => x.job === 'recall') ? n : 0, sent = r.leaving === 'forget' && (!!c.s.find(WENT) || anySent(c.s));
   const own = voiceFor('', h.text ?? ''), will = first && r.state === 'done' && !/ I did not understand “/.test(r.line ?? '') && own.lang === 'en' && !own.other ? understood(c, madeBy(c, h.id), /\b(at|by) (\d|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|noon|midnight|half|quarter)|\d ?[ap]\.?m\b|\d:\d\d/i.test(h.text ?? '')) : undefined;
   // Something here has an hour that a phone would ring at, and nothing can: the answer says so itself, in the language it was given in.
-  const live = (r.state === 'done' || r.state === 'asking') && !back ? [...madeBy(c, h.id), ...changedIds(c, h.id).map((id) => c.s.get(id)).filter((x): x is Rec => !!x)] : [], hush = live.length ? silence(c) : undefined, mute = hush && live.some((x) => toRing(c, x)) ? hush : undefined, after = mute ? say(mute === 'no' ? 'ringsOff' : 'cannotRing', {}, own) : '';
+  const live = (r.state === 'done' || r.state === 'asking') && !back ? [...madeBy(c, h.id), ...changedIds(c, h.id).map((id) => c.s.get(id)).filter((x): x is Rec => !!x)] : [], mute = live.map((x) => muted(c, x)).find(Boolean), after = mute ? say(mute === 'no' ? 'ringsOff' : 'cannotRing', {}, own) : '';
   const whole = (line: string): string => after && !line.endsWith('?') ? `${line.replace(/([^.!?…])$/, '$1.')} ${after}` : line;
   // Has the question said it already? Then no small line under it says it once more.
   const text = r.question && askedHere(c, h.text ?? '', r.question.text), told = text !== r.question?.text;

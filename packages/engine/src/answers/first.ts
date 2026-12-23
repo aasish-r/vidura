@@ -94,7 +94,9 @@ const full = (c: Ctx): boolean => over(c, 3);
 
 function underAnswer(c: Ctx, made: Rec[], device: Device): Offer | undefined {
   const hours = made.map((r) => nextRing(c, r)?.slice(11)).filter((x): x is string => !!x), phone = c.place.kind === 'phone';
-  if (device.ring === 'ask' && hours.length && open(c, 'ring')) return { key: 'ring', line: say('askNotify', { time: c.f.clock(hours[0]) }, plain), button: L.offer.allow };
+  if (device.ring === 'ask' && phone && hours.length && open(c, 'ring')) return { key: 'ring', line: say('askNotify', { time: c.f.clock(hours[0]) }, plain), button: L.offer.allow };
+  // A page rings for what is no medicine, once there is a locked copy. What our server then knows stands beside the question.
+  if (device.ring === 'ask' && !phone && c.place.vault) { const at = made.filter((r) => !isDose(c.s, r)).map((r) => nextRing(c, r)?.slice(11)).find(Boolean); if (at && open(c, 'ring')) return { key: 'ring', line: say('askNotifyPage', { time: c.f.clock(at) }, plain), button: L.offer.allow }; }
   if (device.home && !copied(c)) {
     if (!full(c)) return !open(c, 'home') ? undefined : { key: 'home', line: say('askHome', {}, plain), button: L.offer.how, more: L.offer.homeSteps };
   }

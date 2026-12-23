@@ -159,7 +159,7 @@ describe('reminders', () => {
   test('can be replaced, dropped and turned off; a device touches only its own', async () => {
     const l = await ready(), t = l.phone.token; await letIn(l, 'paper');
     const laptop = await letIn(l, 'device');
-    expect(await call('remind', { set: [{ id: 7, at: at + 300, body }], drop: [] }, t)).toEqual({});
+    expect(await call('remind', { set: [{ id: 7, at: at + 300, body }], drop: [] }, t)).toEqual({ waits: [7] });
     expect(await waiting(l)).toBe(1);
     await call('endpoint', { url }, laptop.token);
     await call('remind', { set: [{ id: 7, at, body }], drop: [] }, laptop.token);
@@ -176,7 +176,7 @@ describe('reminders', () => {
     expect(await waiting(l)).toBe(1);
     expect(await call('silence', { dev: l.phone.dev }, phone.token)).toEqual({});
     expect([await waiting(l), await inside(t, (_, s) => s.storage.getAlarm())]).toEqual([0, null]);
-    expect(await call('remind', { set: [{ id: 9, at, body }], drop: [] }, t)).toEqual({});
+    expect(await call('remind', { set: [{ id: 9, at, body }], drop: [] }, t)).toMatchObject({ waits: expect.arrayContaining([9]) });
   });
   test('sent again cost nothing, because a browser sends all of them each time it opens', async () => {
     const l = await ready(), t = l.phone.token, set = [{ id: 7, at, body }, { id: 8, at: at + 300, body }], ask = (s = set) => call('remind', { set: s, drop: [] }, t), rows = (f: () => Promise<unknown>) => rowsWritten(stubOf(t) as never, f);
@@ -188,7 +188,7 @@ describe('reminders', () => {
     expect(await call('remind', { set: [{ id: 1, at: at + 1, body }], drop: [] }, t)).toEqual({ no: 'bad' });
     expect(await call('remind', { set: many(200, 100), drop: [] }, t)).toEqual({ no: 'full' });
     expect(await waiting(l)).toBe(1);
-    expect(await call('remind', { set: many(200, 100), drop: [7] }, t)).toEqual({});
+    expect(await call('remind', { set: many(200, 100), drop: [7] }, t)).toMatchObject({ waits: expect.arrayContaining([100, 299]) });
     expect(await waiting(l)).toBe(200);
   });
   test('go only to push services we know', async () => {

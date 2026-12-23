@@ -402,6 +402,7 @@ export const LINES = table({
   firstSay: { en: '{Address}, then. What should I keep an eye on? One thing is enough, or everything at once.' },
   firstSayBare: { en: 'What should I keep an eye on? One thing is enough, or everything at once.' },
   inviteOnly: { en: 'This is open only to invited people for now. You can look around, but I cannot answer yet.' },
+  askNotifyPage: { en: 'To ring you at {time}, I need this browser\'s leave. It rings while this browser is running. Our server then keeps the hours that are waiting, to five minutes, and never the words.' },
   askNotify: { en: 'To ring you at {time}, I need your phone\'s leave.' },
   noNotify: { en: 'Then I will not ring. {thing} waits in your day.' },
   askLock: { en: 'Lock this with {lock}, the way you {known}. {Who} checks it, and I never receive it. Your records can then open on your other devices too.' },

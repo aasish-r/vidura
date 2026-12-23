@@ -48,6 +48,19 @@ test('said twice it is asked, and another one is counted only after a yes', asyn
   const key = (label: string) => t.question!.options.find((o) => o.label === label)!.key; await l.e.run({ do: 'choose', turn: t.id, key: key('Yes') }); assert.deepEqual(l.taken(), [`bptablet ${DAY}T09:05`, `bptablet ${DAY}T09:20`]);
   const no = life('09:05', ...BP()); await no.e.say('took the BP tablet'); no.to('09:20'); await pressed(no, 'took the BP tablet', 'No'); assert.equal(no.taken().length, 1);
 });
+test('two a day, said twice in the morning: the one of the evening is not marked, and it rings', async () => {
+  // L1's find: tablets at 08:00 and 20:00, said at 08:11 and at 08:21, and nothing rang that evening.
+  const two = [...medicine('Metformin', '08:00'), { ...medicine('Metformin', '20:00')[1], id: 'evening' } as Rec], l = life('08:11', ...two); await l.e.say('took my metformin'); l.to('08:21'); const t = await l.e.say('took my metformin');
+  assert.equal(t.question?.text, 'Metformin: The one of 08:00 is marked as taken at 08:11. Did you take another?'); assert.deepEqual(l.taken(), [`metformin ${DAY}T08:11`]); assert.ok((await rings(l.e)).some((x) => x.about === `dose@${DAY}T20:00`));
+  await l.e.run({ do: 'choose', turn: t.id, key: 'yes' }); assert.ok((await rings(l.e)).some((x) => x.about === `dose@${DAY}T20:00`), 'also after "Yes": that was another one, and not the one of the evening');
+});
+test('the hour that was said is one that has come, for every hour of the clock', async () => {
+  // At half past three in the afternoon, over the whole table: am and pm and none.
+  for (let n = 1; n <= 12; n++) for (const part of ['am', 'pm', '']) {
+    const l = life('15:30', ...BP()); await l.e.say(`took the BP tablet at ${n}${part && ` ${part}`}`); const of = part === 'am' ? [n % 12] : part === 'pm' ? [n % 12 + 12] : [n % 12, n % 12 + 12], past = of.filter((h) => h <= 15);
+    const marked = l.taken().map((x) => x.slice(-5)); if (past.length === 1 && Math.abs(past[0] - 9) <= 4) assert.deepEqual(marked, [`${String(past[0]).padStart(2, '0')}:00`], `${n} ${part}`); else assert.deepEqual(marked, [], `${n} ${part}: it can be two hours, or none, or is far from the hour of this tablet`);
+  }
+});
 test('it is the newest dose whose hour has come, also after midnight', async () => {
   const two = [...medicine('Metformin', '08:00'), { ...medicine('Metformin', '20:00')[1], id: 'evening' } as Rec], l = life('20:10', ...two); assert.equal((await l.e.say('took Metformin')).line, 'Metformin, 20:00: taken.'); assert.deepEqual(l.taken(), [`metformin ${DAY}T20:10`]);
   const morning = life('20:10', ...two); assert.equal((await morning.e.say('took Metformin this morning')).line, 'Metformin, 08:00: taken.');

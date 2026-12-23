@@ -78,7 +78,7 @@ test('a page without a shell never says that there is no seed: it says that it c
   const { port1, port2 } = new MessageChannel(), s = serve(port2 as unknown as Port); connect(port1 as unknown as Port); await assert.rejects(s.shell.load('vault')); port1.close(); port2.close();
 });
 test('a question about keys that was on its way when the records moved is answered no, and is not asked again', async () => {
-  const { port1, port2 } = new MessageChannel(), s = serve(port2 as unknown as Port), client = connect(port1 as unknown as Port); let asked = 0; s.attach({ ...demoEngine({ at: Date.UTC(2026, 11, 17, 11, 12) }), keys: () => { asked++; return new Promise(() => {}); } } as never); const q = client.keys({ step: 'paper' }); await rest(); assert.equal(asked, 1);
+  const { port1, port2 } = new MessageChannel(), s = serve(port2 as unknown as Port), client = connect(port1 as unknown as Port); let asked = 0; s.attach({ ...demoEngine({ at: Date.UTC(2026, 11, 17, 11, 12) }), keys: () => { asked++; return new Promise(() => {}); } } as never); const q = client.keys({ step: 'paper' }); for (let i = 0; i < 500 && !asked; i++) await rest(); assert.equal(asked, 1);
   const two = new MessageChannel(); client.move(two.port1 as unknown as Port); await assert.rejects(q); for (const p of [port1, port2, two.port1, two.port2]) p.close();
 });
 test('when the page is covered, the worker is told to send what is waiting, and it does not ask for the records', async (t) => {

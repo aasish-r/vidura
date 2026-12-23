@@ -204,7 +204,7 @@ const BREAKS = [
   ['a no is smaller than a yes', 'src/parts/leave.tsx', '<Button small onClick={() => void answer(false)}>', '<Button look="text" onClick={() => void answer(false)}>', 'stands under the first sentence'],
   ['the no goes out of sight where the text is large', 'src/look/first.css', '.may-go { position: sticky;', '.may-go { position: static;', 'in sight at 390 by 780'],
   ['somebody says yes to a question they cannot see', 'src/parts/leave.tsx', '<p>{w.ask}</p>\n        <Pair>', '<Pair>', 'in sight at 320 by 568'],
-  ['a no leads nowhere', 'src/screens/say/turn.tsx', "{t.unread === 'held' && t.state === 'kept' && <div", '{false && <div', 'stands under the first sentence'],
+  ['a no leads nowhere', 'src/screens/say/turn.tsx', "{t.unread === 'held' && t.state === 'kept' && !t.noTask && t.alone?.task && <div", '{false && <div', 'stands under the first sentence'],
   ['every browser is offered an icon', 'src/phone.ts', 'n.standalone === false && (', '!n.standalone || (', 'no other browser is offered'],
   ['a file that found no room is called saved', '../../packages/phone/src/android.ts', "code === 'stopped' ? code :", "code === 'stopped' ? 'saved' :", 'goes where the person says'],
   ['a long save says nothing', 'src/screens/say/turn.tsx', '<Saving />', '', 'says how far it is'],
@@ -244,6 +244,13 @@ const BREAKS = [
   ["a yes and a no to ringing say each other's line", "src/parts/offer.tsx", "end(yes ? COPY.willRing : COPY.noRing", "end(yes ? COPY.noRing : COPY.willRing", "leave to ring is asked"],
   ["nothing says that it is being read", "src/screens/say/turn.tsx", "slow.value = true; }, 1000)", "slow.value = true; }, 100000)", "in the first second"],
   ["\"Reading that.\" flashes up at every sentence", "src/screens/say/turn.tsx", "slow.value = true; }, 1000)", "slow.value = true; }, 10)", "in the first second"],
+  // ---- Which tablet, and at 7 to 1 (#77)
+  ["two buttons that both say only \"Taken\"", "src/parts/rows.tsx", "{markOf(row)}</Button>", "{row.mark}</Button>", "two tablets that wait"],
+  ["the button does not say its hour", "src/parts/rows.tsx", "[row.note, row.time?.from].filter(Boolean).join(' ')", "row.note", "two tablets that wait"],
+  ["\"not marked\" is as pale as before", "src/look/parts.css", "--attention: var(--attention-firm); ", "", "two tablets that wait"],
+  ["the hour of a tablet is as pale as before", "src/look/parts.css", "{ --ink-2: var(--ink-firm); ", "{ ", "two tablets that wait"],
+  ["every row is drawn like a medicine", "src/parts/rows.tsx", "(x?.dose ? ' about-dose' : '')", "' about-dose'", "two tablets that wait"],
+  ["the page slides away under the finger", "src/parts/rows.tsx", "{ minHeight: `${own.tall}px` }", "undefined", "two tablets that wait", "chromium-large"],
 ];
 
 // --lines: only whether each line to break is still there, and the test that must notice it. Some seconds, and no browser. Run it whenever you move a line or call a test something else, and after each merge.

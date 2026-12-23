@@ -12,3 +12,5 @@ export function quiet() {
   return { heard() { still = 0; }, get seconds() { return still; } };
 }
 export const STILL = 15;
+/** How long a simulator has until its browser answers, from the moment it took the address. */
+export const AWAKE = Number(process.env.AWAKE ?? 120_000);

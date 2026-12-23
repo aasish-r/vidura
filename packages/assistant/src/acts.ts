@@ -65,6 +65,7 @@ export interface Deed {
   off?: { first: Day; last?: Day };   // drop: more than one day goes, and these are the first and the last of them. Without a last one: all that would have come
   /** Drop of a medicine: its doses from this day to the last one, or for good without a last one. `at`: only this hour of it. `says`: the days as they were said back, with the last dose before them and the next one after. */
   pause?: { first: Day; last?: Day; at?: Clock; says?: { first: Day; last?: Day; next?: Day; before?: Day } };
+  but?: [Day, Day][];            // something that comes again: not on these days
   another?: true;                // log of a dose: one more than the one that is marked already, because the person said so
   replaces?: Id;                 // a medicine at another hour: this hour of it goes
   rests?: Clock[];               // with `replaces` or `turn`: its other hours, which ring on, and the line says so

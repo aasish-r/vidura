@@ -6,12 +6,14 @@ import { ABROAD as HERE } from '../../assistant/src/abroad.ts';
 import { FIVE } from '../../assistant/src/five.ts';
 import { Mask } from '../../assistant/src/mask.ts';
 import { understand } from '../../assistant/src/turn.ts';
-import { type Act, type Hands, LINES, type Me } from '@vidura/assistant';
+import { type Act, type Hands, LINES, type Me, type Medicine } from '@vidura/assistant';
 import { type Happening, type Rec, Store, type Thing, weigh } from '@vidura/core';
 import type { Turn } from '../src/api.ts';
 import { demoEngine } from '../src/demo.ts';
 import type { Host } from '../src/host.ts';
 import type { Relay } from '../src/relay.ts';
+import { which } from '../../assistant/src/which.ts';
+import { file } from '../src/deeds.ts';
 import { agenda, medicine, rings, yes } from './medicines.ts';
 
 /** Every fixed sentence in the five languages: what comes with each opening, and what is fetched. */
@@ -314,4 +316,13 @@ test('"tablet", and nothing says which: one question, and either answer goes on 
   const { say, e } = life(), ask = () => say('Is the tablet ok?', A('choice', { what: 'tablet' })); let t = await ask(); assert.deepEqual([t.question?.text, t.question?.options.map((o) => o.label)], ['Is tablet a medicine?', ['Yes', 'No']]);
   await e.run({ do: 'choose', turn: t.id, key: 'yes' }); assert.equal((await e.once('turn', { id: t.id })).line, LINE24); t = await ask(); await e.run({ do: 'choose', turn: t.id, key: 'no' }); assert.ok(!DECLINED.includes((await e.once('turn', { id: t.id })).line!));
   const was = await rings(e), task = await say('Tablet for Manasi', A('task', { what: 'tablet for Manasi' })); assert.deepEqual(await rings(e), was); assert.notEqual(task.question?.text, 'At what time, for Tablet for Manasi?');
+});
+// Since what a sentence marks is worked out from its words (decision 152), those rules stand before these two and catch the same sentences. So each is asked by itself here: neither may rest on the other.
+test('two barriers, and each holds alone: words without a tablet are no dose, and one that was left out is filed as left out', () => {
+  const one = [{ id: 'thyronorm', name: 'Thyronorm', daily: true as const, waits: true as const, due: true as const, doses: [{ id: 'd1', at: `${TODAY}T20:00` }] }] as Medicine[];
+  for (const [words] of MISREAD) for (const kind of ['log', 'done'] as const) for (const what of ['Thyronorm', 'my tablet']) assert.equal(which({ do: kind, what }, words, one, { it: false, today: true }), 'words', `${words}, read as ${kind} ${what}`);
+  assert.deepEqual(which({ do: 'log', what: 'Thyronorm' }, 'Took Thyronorm', one, { it: false, today: true }), { m: one[0] }, 'and the one that was named is known');
+  const { e, to } = life(); put(e, ...medicine('Thyronorm', '20:00')); to(TODAY, '20:10');
+  const filed = (left: boolean) => file(e.ctx(), [{ do: 'log', what: 'Thyronorm', dose: 'Thyronorm', when: { day: TODAY }, ...(left ? { left: true as const } : {}) }], 'said', 'INR').recs.flatMap((r) => ('act' in r && r.act === 'do' ? [r.state] : []));
+  assert.deepEqual([filed(true), filed(false)], [['skipped'], ['done']], 'no hour was settled, so the nearest dose is taken');
 });

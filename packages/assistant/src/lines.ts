@@ -94,6 +94,7 @@ export const LINES = table({
   dropped: { en: '{thing} is off.', hi: '{thing} hata diya.' },
   leftOut: { en: 'Noted. {thing}, left out {day}.', hi: 'Likh liya. {thing}, {day}, nahi li.' },
   droppedFrom: { en: '{thing} is off from {day} on.', hi: '{thing}, {day} se, hata diya.' },
+  butNot: { en: 'Except {days}.', hi: '{days} ko chhodkar.' },
   firstLast: { en: 'First {a}, last {b}.', hi: 'Pehla {a}, aakhri {b}.' },
   firstAll: { en: 'First {a}, and all after it.', hi: 'Pehla {a}, aur uske baad ke sab.' },
   notThere: { en: '{thing} is not in your day {day}.', hi: '{day} {thing} aapke din mein nahi hai.' },

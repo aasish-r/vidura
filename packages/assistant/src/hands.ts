@@ -29,6 +29,8 @@ export interface Me extends Known {
   askedChange?: string;          // what that turn had filed already
   tablet?: 'medicine' | 'device';   // what "tablet" is in this sentence, when they were asked
   inCare?: true;                 // the care page is showing
+  whole?: true;                  // how long before was looked at already: the sentence is read as it stands
+  reminded?: number;             // they asked to be reminded so many minutes before, and those words were read already (ahead.ts)
   noting?: true;                 // said on Notes or on an open note: it is a note as it stands, and no model reads it
   chosen?: { name: string; tel: string };
   /** Which records these words are from: the hours, each rule in its order, what the last answer said, and the sentence that is asked about still. They go along with what is sent, so that forgetting one of them finds its words again. */

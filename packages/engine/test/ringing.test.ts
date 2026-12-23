@@ -52,16 +52,40 @@ test('it is said while there is still something to ring for: not of what has no 
   const two = await e.say('Call Kiran tomorrow at 7 pm'); to('2026-12-24T19:30'); e.tick(); assert.doesNotMatch((await e.once('turn', { id: two.id })).line ?? '', /cannot ring/);
 });
 test('no fixed line of ours promises to ring but those that the phone\'s yes stands behind', () => {
-  const mine = /\bI will (ask|remind|call|ring)\b/, ok = new Set(['guessBack']); assert.deepEqual(Object.entries(LINES).filter(([k, l]) => mine.test(l.en) && !ok.has(k)).map(([k]) => k), []);
+  const mine = /\bI will (ask|remind|call|ring)\b/, ok = new Set(['guessBack', 'remindsAt']); assert.deepEqual(Object.entries(LINES).filter(([k, l]) => mine.test(l.en) && !ok.has(k)).map(([k]) => k), []);
 });
 
-// ---- proposal 023: whoever is offered a ring gets one
+// ---- proposal 023: whoever is offered a ring gets one, and "remind me an hour before" rings
 const ist = (ms: number) => new Date(ms + 19_800_000).toISOString().slice(5, 16).replace('T', ' ');
 const rung = async (e: ReturnType<typeof life>['e']) => { let a: Agenda | undefined; const stop = e.agenda((x) => { a = x; }); await new Promise((r) => setTimeout(r, 5)); stop(); return a!.entries.filter((x) => !x.after && !x.id.startsWith('open/')); };
 test('what the offer names is on the agenda, at that very hour, and what is not there is not offered', async () => {
-  for (const [said, at] of [['Dentist on Friday at four', undefined], ['Gym every Monday at 7am', undefined], ['Call the bank on Friday at five', '12-25 17:00'], ['Remind me to take my tablet every morning at eight', '12-24 08:00'], ['Buy milk', undefined], ['Lunch 400', undefined]] as const) {
+  for (const [said, at] of [['Dentist on Friday at four', undefined], ['Gym every Monday at 7am', undefined], ['Call the bank on Friday at five', '12-25 17:00'], ['Remind me to take my tablet every morning at eight', '12-24 08:00'], ['Dentist on Friday at 5 pm, remind me an hour before', '12-25 16:00'], ['Buy milk', undefined], ['Lunch 400', undefined]] as const) {
     const { e } = life(phone); await e.run({ do: 'ringing', ring: 'ask' }); const t = await e.say(said), offer = (await e.once('offer', { turn: t.id, device: { ring: 'ask' } })).offer, first = (await rung(e))[0];
     if (!at) { assert.notEqual(offer?.key, 'ring', said); assert.equal(first, undefined, said); continue; }
     assert.equal(offer?.line, `To ring you at ${at.slice(6)}, I need your phone's leave.`, said); assert.equal(ist(first.at), at, said);
   }
+});
+test('"remind me an hour before" rings then, says when, and only where it can', async () => {
+  for (const [said, at, line] of [['Dentist on Friday at 5 pm, remind me an hour before', '12-25 16:00', 'Noted. I will keep Friday at 17:00 for the dentist. I will remind you at 16:00.'], ['Remind me an hour before the dentist on Friday at 5 pm', '12-25 16:00', 'Noted. I will keep Friday at 17:00 for the dentist. I will remind you at 16:00.'],
+    ['Call the bank on Friday at five, remind me 10 minutes before', '12-25 16:50', 'Noted. I will keep Friday at 17:00 for calling the bank. I will remind you at 16:50.'], ['Exam on Friday at 9, remind me one day before', '12-24 09:00', 'Noted. I will keep Friday at 09:00 for the exam. I will remind you on Thu 24 at 09:00.'], ['Dentist on Friday, remind me the day before', '12-24 10:00', 'Noted. I will keep Friday for the dentist. I will remind you on Thu 24 at 10:00.']] as const) {
+    const { e } = life(phone); await e.run({ do: 'ringing', ring: 'yes' }); const t = await e.say(said); assert.equal(t.line, line); const all = await rung(e); assert.deepEqual(all.map((x) => ist(x.at)), [at], said); assert.doesNotMatch(all[0].locked, /dentist|bank|exam/i, 'a locked phone names nothing');
+    await e.run({ do: 'ringing', ring: 'ask' }); assert.match((await e.once('turn', { id: t.id })).line!, /The reminder is for /); await e.run({ do: 'ringing', ring: 'no' }); assert.match((await e.once('turn', { id: t.id })).line!, /Notifications are off, so I cannot call you then\.$/);
+    const w = await life().e.say(said); assert.match(w.line!, /This page cannot ring, so I cannot call you then\.$/); assert.doesNotMatch(w.line!, PROMISE);
+  }
+});
+test('the reminder goes with the thing: moved, taken back, said afterwards, and never late', async () => {
+  const { e, to } = life(phone); await e.run({ do: 'ringing', ring: 'yes' }); await e.say('Dentist on Friday at 5 pm'); assert.deepEqual(await rung(e), []);
+  const t = await e.say('remind me an hour before'); assert.equal(t.line, 'Noted. I will remind you at 16:00.'); const at = async () => (await rung(e)).map((x) => ist(x.at)); assert.deepEqual(await at(), ['12-25 16:00']);
+  const id = [...e.store.haps()].find((h) => h.ahead)!.id; assert.ok((await e.run({ do: 'move', id, day: '2026-12-26', at: '11:00' } as never)).ok); assert.deepEqual(await at(), ['12-26 10:00'], 'it moves along');
+  await e.run({ do: 'undo', change: t.change! }); assert.deepEqual(await at(), [], 'and goes with an Undo');
+  const { e: late } = life(phone); await late.run({ do: 'ringing', ring: 'yes' }); assert.match((await late.say('Dentist today at 10:30, remind me an hour before')).line!, /too soon for a reminder before it\.$/); assert.deepEqual(await rung(late), []); void to;
+});
+test('with no hour the hour of the thing itself is asked for, and the reminder is counted from the answer', async () => {
+  const { e } = life(phone); await e.run({ do: 'ringing', ring: 'yes' }); const t = await e.say('Dentist on Friday, remind me an hour before'); assert.equal(t.question?.text, 'At what time, for Dentist?'); await e.run({ do: 'choose', turn: t.id, key: t.question!.options.find((o) => o.label === '13:00')!.key });
+  assert.deepEqual((await rung(e)).map((x) => ist(x.at)), ['12-25 12:00']); assert.match((await e.once('turn', { id: t.id })).line!, /I will remind you at 12:00\.$/);
+});
+test('a model gets the sentence without those words, and what it reads has the reminder all the same', async () => {
+  let got = ''; const { e } = life({ ...phone, relay: (async (job: string, x: { text?: string }) => { if (job !== 'understand') return { ok: false, why: 'resting' }; got = JSON.stringify(x); return { ok: true, out: { acts: [{ do: 'event', what: 'Zahnarzt', gloss: 'dentist', who: '', amount: '', day: 'fri', time: '17:00', until: '', repeat: '' }], unsure: 'none' } }; }) as never });
+  await e.run({ do: 'connect', source: 'model', on: true }); await e.run({ do: 'ringing', ring: 'yes' }); const t = await e.say('Zahnarzt am Freitag um 17 Uhr, erinnere mich eine Stunde vorher'); assert.match(got, /Zahnarzt am Freitag/); assert.doesNotMatch(got, /Stunde|erinnere/);
+  assert.match((await e.once('turn', { id: t.id })).line!, /(I will remind you at 16:00|Ich erinnere dich: 16:00)\.$/); assert.deepEqual((await rung(e)).map((x) => ist(x.at)), ['12-25 16:00']);
 });

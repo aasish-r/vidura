@@ -170,6 +170,10 @@ function weigh(phrase: string): { n: number; scaled: boolean; indian: boolean } 
   let langs = TONGUES; for (const w of all) { const m = means(w); if (m.has('')) return null; langs = langs.filter((l) => m.has(l) || LINKS[l].has(w)); if (!langs.length) return null; }
   let one: { n: number; scaled: boolean; indian: boolean } | null = null; for (const l of langs) { const x = inOne(all, l); if (!x) continue; if (one && one.n !== x.n) return null; one ??= { ...x, indian: !LINKS[l].size }; } return one;
 }
+/** What it is worth in one of these languages, if all of them that can read it agree. For a place where the words beside it say already that a number is meant. */
+export function worthIn(phrase: string, langs: string[]): number | undefined {
+  needWhole(phrase); const all = phrase.toLowerCase().replace(/(?<=\p{L})[-\u2010\u2011](?=\p{L})/gu, ' ').trim().split(/\s+/), n = new Set(langs.flatMap((l) => inOne(all, l)?.n ?? [])); return n.size === 1 ? [...n][0] : undefined;
+}
 /** The languages this phrase can be read in as a number, by the tables above. */
 export const readIn = (phrase: string): string[] => { const all = phrase.toLowerCase().split(/[\s-]+/); return Object.keys(LINKS).filter((l) => inOne(all, l)); };
 /** The number words of such a language, for somebody who looks for a slip of spelling beside one. */

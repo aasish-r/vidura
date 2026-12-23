@@ -160,6 +160,13 @@ export const LINES = table({
   nothingRings: { en: 'Kept. Nothing rings for this.', hi: 'Rakh liya. Iske liye kuch nahi bajega.' },
   hourGone: { en: '{time} has passed today.', hi: 'Aaj {time} nikal gaya.' },
   ringsNot: { en: 'This does not ring yet. When shall I remind you?', hi: 'Yeh abhi nahi bajega. Kab yaad dilana hai?' },
+  /** How long before was not understood. {time} is a length: 30 min. */
+  howLong: { en: 'How long before shall I remind you?', hi: 'Kitni der pehle yaad dilana hai?' }, howLongHere: { en: 'How long before should it be?', hi: 'Kitni der pehle ka waqt hai?' },
+  timeBefore: { en: '{time} before', hi: '{time} pehle' }, dayBefore: { en: 'A day before', hi: 'Ek din pehle' },
+  /** Asked to be reminded before something. The first only where the phone has said that it may ring. */
+  remindsAt: { en: 'I will remind you {when}.', hi: 'Yaad dilaya jayega: {when}.' },
+  reminderIs: { en: 'The reminder is for {when}.', hi: 'Yaad dilane ka waqt: {when}.' },
+  aheadGone: { en: 'That is too soon for a reminder before it.', hi: 'Usse pehle yaad dilane ka waqt nikal gaya.' },
   /** The same four questions where nothing can ring: that first, and then they ask for the hour and promise nothing. */
   pageSilent: { en: 'This page cannot ring.', hi: 'Yeh page baj nahi sakta.' },
   phoneSilent: { en: 'Notifications are off, so nothing rings.', hi: 'Notifications band hain, isliye kuch nahi bajega.' },

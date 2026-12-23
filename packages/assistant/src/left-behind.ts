@@ -27,3 +27,15 @@ export function leftBehind(whole: string, acts: Act[], today: Day): string[] {
   for (let i = first; i < n;) { if (time.has(i)) { i++; continue; } let end = i; while (end < n && !time.has(end)) end++; let from = i; for (let k = i; k < end; k++) if (thing.has(k) && acts.some((a) => bare(a.what).includes(ts[k].w))) from = k + 1; name(from, end); i = end; }
   return out;
 }
+const WHERE = 'park|gym|garden|office|school|college|home|house|flat|temple|church|mosque|gurdwara|club|pool|beach|lake|hall|studio|kitchen|bedroom|balcony|terrace|library|clinic|hospital|market|cafe|playground|stadium|parque|gimnasio|jardin|oficina|escuela|casa|piscina|playa|academia|jardim|escritorio|escola|praia|jardin|bureau|ecole|maison|piscine|plage|garten|buro|schule|hause|schwimmbad|parco|palestra|giardino|ufficio|scuola|spiaggia|ghar|mandir|daftar|bagiche|maidan';
+const PLACE = new RegExp(`^(?:(?:in|at|near|en|no|na|em|au|a|à|al|alla|im|zu|zum|zur|dans|del|della) (?:(?:the|my|our|a|el|la|le|il|o|dem|der|mi|casa) )?(?:\\p{L}+ s )?(?:${WHERE})(?! (?:is|are|was|opens?|closes?|band|khula))|(?:${WHERE}) (?:mein|me|par|pe))(?= |$)`, 'u');
+const REASON = /^(?:because|so that|since i|since my|kyunki|kyonki|taaki|taki|porque|para que|weil|damit|parce qu\p{L}*|pour qu\p{L}*|perche|affinche)(?= )/u;
+/** What may put an end or a condition to it. Beside a reason it leaves room for doubt, and then the words are said back. */
+const LIMIT = /(?:^| )(?:until|till|til|when|whenever|if|unless|only|except|during|while|before|after|as long as|not|jab|tak|agar|sirf|bas|hasta|cuando|si|solo|salvo|ate|quando|se|so|apenas|bis|wenn|solange|nur|wahrend|jusqu\p{L}*|quand|tant que|seulement|fino|finche|mentre)(?= |$)/u;
+/** A reason, and a place where one does it, limit nothing: "because my back hurts", "in the park". They are the note of the thing, in the person's words. All else is `left`. */
+export function asNote(piece: string): { note?: string; left?: string } {
+  const ts = [...piece.matchAll(/[\p{L}\p{M}]+|\d+/gu)], s = ts.map((m) => bare(m[0])).join(' ');
+  if (REASON.test(s)) return LIMIT.test(s.replace(REASON, '')) ? { left: piece } : { note: piece };
+  const place = PLACE.exec(s); if (!place) return { left: piece }; const n = place[0].split(' ').length; if (n >= ts.length) return { note: piece };
+  const rest = asNote(piece.slice(ts[n].index)), front = piece.slice(0, ts[n - 1].index + ts[n - 1][0].length); return rest.left ? { note: front, left: rest.left } : { note: piece };
+}

@@ -1,7 +1,7 @@
 // What is done with a model's reading before anything is made of it: the names are put back, and what the sentence says plainly wins over what was written.
 // Every opening did without it until a model had answered, so it is fetched while one reads (turn.ts, `understand`).
 export { takings } from './dose-mark.ts';
-export { leftBehind } from './left-behind.ts';
+export { asNote, leftBehind } from './left-behind.ts';
 import { act, type Act, isWrite, type Reading } from './acts.ts';
 import { claims, dated, fever, forgets, halfDone, happened, howMuch, lastDay, leftOver, mends, mishap, notLent, onTheList, partly, shareOnly, stillToCome, theSame } from './told.ts';
 import { heard, owed, pushed, settle as settleAmount, sold, ticked, toReading, unasked } from './read-rules.ts';

@@ -671,7 +671,11 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
       if (left.length) { d.but = left.map((x) => [x.from, x.to]); if (p.over && !missed && !nobodys && spoken(p.over, placesIn, h.me.today)) delete p.over; }
     }
     // "Every Monday until the holidays", read by a model as every Monday: what it left out is named, whatever it was.
-    if (d.repeat && !d.dose && !('tier' in r) && !p.over && r.acts.every((x) => x.do === 'task' || x.do === 'event')) { const { placesIn } = await daysSaid(), left = (await import('./understood.ts')).leftBehind(whole, r.acts, h.me.today).filter((x) => !(d.but || d.days?.on) || !spoken(x, placesIn, h.me.today)).join(', '); if (left) p.over = left; }
+    if (d.repeat && !d.dose && !('tier' in r) && !p.over && r.acts.every((x) => x.do === 'task' || x.do === 'event')) {
+      const { placesIn } = await daysSaid(), { asNote, leftBehind } = await import('./understood.ts'), pieces = leftBehind(whole, r.acts, h.me.today).filter((x) => !(d.but || d.days?.on) || !spoken(x, placesIn, h.me.today));
+      // A reason or a place goes with the thing, where there is only one that it can go with.
+      const read = pieces.map((x) => (r.acts.length > 1 ? { left: x } : asNote(x))), left = read.flatMap((x) => x.left ?? []).join(', '), note = read.flatMap((x) => ('note' in x ? x.note ?? [] : [])).join(', '); if (note) d.note = note; if (left) p.over = left;
+    }
     if (often) { wonder(say('howOftenIs', { thing: cap(d.what) }, v), eachOften(d, h, v)); p.over = often; continue; }
     if ('tier' in r && (r as Read).lost) { const { day: _, ...open } = d.when; wonder(say('whichDay', { thing: inSentence(d.what) }, v), [], { deed: { ...d, when: open }, need: 'day' }); continue; }
     // A reminder for a day that is over could never ring. Asked, and nothing is filed until there is a day.

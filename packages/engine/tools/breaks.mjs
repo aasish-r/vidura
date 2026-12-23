@@ -858,7 +858,7 @@ const BREAKS = [
   ['with a model a weekly dose is filed without a yes', 'packages/assistant/src/turn.ts', "if (!atOnce([dose])) { behind(", "if (false) { behind(", 'how-often', 'nothing filed before the yes'],
   ['"twice a week" is every day', 'packages/assistant/src/turn.ts', "if (g.often && hours.length)", "if (false && hours.length)", 'how-often', 'how often is asked'],
   ['a yes can be given on a locked screen that does not show what it is for', 'packages/assistant/src/turn.ts', "rings: p.rings!, aside: text,", "rings: p.rings!,", 'how-often', 'two doses on one day'],
-  ['what waits for its yes asks for an hour that was said', 'packages/engine/src/open-hour.ts', "if (!p || p.often || p.right)", "if (!p)", 'how-often', 'two doses on one day'],
+  ['what waits for its yes asks for an hour that was said', 'packages/engine/src/open-hour.ts', "if (!p || p.often || p.right)", "if (!p)", 'asked-first', 'names nothing on a locked screen'],
   ['one dose for tonight waits for a yes', 'packages/assistant/src/turn.ts', "plainDose(deeds[0]) || (deeds.length === 1 &&", "plainDose(deeds[0]) || (false &&", 'how-often', 'is filed at once'],
   ['a dose of one evening is not said to be once', 'packages/assistant/src/confirm.ts', "if (d.dose && !d.repeat && !d.days", "if (false && !d.repeat", 'how-often', 'is filed at once'],
   ['a dose of today that waits for its yes is silent', 'packages/assistant/src/turn.ts', "if (!next) p.rings = deeds.map((x) => x.when.at!);", "", 'how-often', 'two doses on one day'],

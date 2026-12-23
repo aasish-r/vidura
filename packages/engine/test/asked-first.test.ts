@@ -38,7 +38,7 @@ test('the other questions that have a yes take it in words as well', async () =>
   const early = life(); early.e.change(() => early.e.store.commit(early.e.ctx().w.me, medicine('BP tablet', '21:00'))); await early.say('took the BP tablet'); assert.equal((await early.say('yes')).line, 'BP tablet, 21:00: taken.');
 });
 test('the question comes up no later than the first dose, and names nothing on a locked screen', async () => {
-  for (const [words, at] of [['Azithral at 2 pm for 5 days', '22T14:00'], ['Azithral at 9 pm for 5 days', '22T18:00'], ['Methotrexate tablet every 2 weeks at 9 am', '22T18:00']] as const) { const l = life(); await l.say(words); const [q] = await l.asks(); assert.equal(ist(q.at), at, words); assert.doesNotMatch(q.locked, /azithral|methotrexate/i); }
+  for (const [words, at] of [['Azithral at 2 pm for 5 days', '22T14:00'], ['Azithral at 9 pm for 5 days', '22T18:00'], ['Methotrexate tablet every 2 weeks at 9 am', '22T18:00']] as const) { const l = life(); await l.say(words); const [q] = await l.asks(); assert.equal(ist(q.at), at, words); assert.doesNotMatch(q.locked, /azithral|methotrexate/i); assert.match(q.locked, /I have a question about it/, words); assert.doesNotMatch(q.locked, /what time/i, `${words}: its hour was said`); }
   const evening = life(); evening.to('22', '22:00'); await evening.say('Methotrexate every Wednesday at 9 am'); const [q] = await evening.asks(); assert.equal(ist(q.at), '23T09:00', 'and not at ten, after it'); assert.match(q.locked, /at 09:00\. I have a question about it, and nothing rings before you answer\./);
 });
 test('a yes that comes late: today\'s dose stays, days that are over are not filed, and the weeks are counted as they were said', async () => {

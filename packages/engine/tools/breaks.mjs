@@ -822,7 +822,9 @@ const windows = (guard, broken) => { const mine = turn.then(() => new Promise((d
   const p = spawn('node', [testOf('windows'), 'chromium', guard], { cwd: root, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] }), end = ending(p); let out = ''; p.stdout.on('data', (x) => { out += x; }); p.stderr.on('data', (x) => { out += x; });
   p.on('close', (code, signal) => { end(); done(!/^(ok|FAIL) /m.test(out) ? 'did not run' : code === 0 ? 'passed' : signal ? 'ran out of time' : broken && !existsSync(seen) ? 'never loads that file' : 'failed'); });
 })); turn = mine; return mine; };
-const quick = only === '--lines', all = BREAKS.filter((b) => quick || b[0].includes(only)), healthy = new Map();          // --lines: only whether each line to break and its test are still there
+// SHARE=0/2 and 1/2: two machines, each with every second fault. A share that is none is red and not "all were noticed".
+const [share, of] = (process.env.SHARE || '0/1').split('/').map(Number); if (!(Number.isInteger(share) && Number.isInteger(of) && share >= 0 && share < of)) throw new Error(`no such share: ${process.env.SHARE}`);
+const quick = only === '--lines', all = BREAKS.filter((b, i) => quick || (i % of === share && b[0].includes(only))), healthy = new Map();          // --lines: only whether each line to break and its test are still there
 let missed = 0, count = 0, next = 0; const no = (word, what, why) => { console.log(`${word} ${what}: ${why}`); missed++; };
 async function one([what, name, from, to, file, guard]) {
   const at = path.join(root, name), times = readFileSync(at, 'utf8').split(from).length - 1;
@@ -836,6 +838,6 @@ async function one([what, name, from, to, file, guard]) {
   if (after === 'failed') console.log(`caught  ${what}`); else if (after === 'passed') no('MISSED ', what, 'its test passes'); else no('CRASHED', what, `its test ${after}, so nothing is proven`);
 }
 await Promise.all(Array.from({ length: availableParallelism() }, async () => { while (next < all.length) await one(all[next++]); }));
-console.log(missed ? `${missed} of ${all.length} went unnoticed` : `All ${all.length} were noticed`);
+console.log(`${missed ? `${missed} of ${all.length} went unnoticed` : `All ${all.length} were noticed`}${of > 1 && !quick ? `, share ${share} of ${of}` : ''}`);
 process.exit(missed ? 1 : 0);
 }

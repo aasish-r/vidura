@@ -245,7 +245,7 @@ R4 asked for these. No model writes them. `{…}` is filled by the phone. The Hi
 | Not understood on the device, above that question. Never "kept" and "read": two readers did not know what had been kept, or where | I wrote that down under Notes. I do not understand it without help. | Yeh Notes mein likh liya. Bina madad ke samajh nahi aaya. |
 | The same, and nobody else reads it: after a no, or with no way to a model | I wrote that down under Notes. I did not understand it, so I have done nothing else. | Yeh Notes mein likh liya. Samajh nahi aaya, isliye aur kuch nahi kiya gaya. |
 | After a no, under a sentence with no number in it | For example, this I can read here: “What now?” | Misaal ke liye, yeh yahan padha ja sakta hai: “Ab kya karun?” |
-| Asked to be reminded, on a phone that may ring | I will remind you to drink water at 11:48. | |
+| Asked to be reminded, on a phone that may ring | I will remind you to drink water today at 11:48. | |
 | A weight without a unit, where it could be either | 141: kilos or pounds? · 141 kg · 141 lb | 141: kilo ya pound? · 141 kg · 141 lb |
 | A last day, and no day of its own | Finish the form, by Friday. | Finish the form, Friday tak. |
 | The records cannot hold what was asked | Your words are kept. I could not change that. | Aapki baat rakh li hai. Woh badla nahi ja saka. |

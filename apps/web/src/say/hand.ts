@@ -30,7 +30,7 @@ async function take(f: File, here: Go | undefined): Promise<Done> {
   if (!f.size || f.size > MOST) return refused(COPY.tooBig);
   try {
     const d = await run({ do: 'file', name: f.name, type, bytes: new Uint8Array(await f.arrayBuffer()), ...(here ? { here } : {}) });
-    return d.line || d.asks ? d : { ...d, line: d.ok ? COPY.keptFile(f.name) : COPY.notHanded };
+    return d.line || d.asks || d.ok ? d : { ...d, line: COPY.notHanded };
   } catch {
     return refused(COPY.notHanded);
   }

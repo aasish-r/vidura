@@ -19,13 +19,14 @@ One page for the owner, for the first opening and for every version after it. Th
 | | the built page | a file is missing, it was built from another commit, its rules are gone, or a file is too large for Pages |
 | | the names of the secrets in both Workers | one is not set |
 | | the bucket for files, if one is used | it is not bound, not there, or open to the outside |
-| | the size of both Workers, and the clocks | they do not fit the free plan |
+| | the size of both Workers, and their limit for processor time | one has more than 3 MB, or no limit |
 | | preview deployments | there is one |
+| | every address in the settings | it does not lead to our project, or something sends people on |
 | | the vaults that are there | this version could not read them |
 | The vault | its version, the key for reminders, a name nobody has, a made-up vault | an answer is not right three times running within two minutes |
 | The relay | its version, and a made-up ticket through the front | the same |
-| The page | the very page that was built, its rules, its script, the two well-known files, and both Workers once more | the same |
-| After | the walk of [`live.ts`](../workers/live.ts) as a made-up person, who is forgotten at the end | any step fails |
+| The page | at both addresses: the very page that was built, its rules, its script, the two well-known files; and both Workers once more | the same |
+| After | the walk of [`live.ts`](../workers/live.ts) as a made-up person, who is forgotten at the end; once at the old address and once at the new one. First every file of the site is held against what was built, byte for byte, at both. Last the app itself comes in at each address with an invite and is told one sentence that only the model can read | any step fails, the sentence is not read,  or something was added to a file on the way |
 
 **The servers always go before the page,** and the script stops before the page when the vault or the relay is not right. The page may need a call that only the new vault knows, and the new servers still answer the page from before. So a page that is newer than its server exists only after going back, or on a phone whose app came early. When it stops in the middle, what is new works with what is older. Mend it and start `go` again: what is there already is put there once more, and nothing is lost by that.
 
@@ -49,7 +50,61 @@ From this version on:
 - an older version runs over tables with more columns, because whoever writes a row names its columns. Whether going back is safe is said by the step "Is there a way back" of each deployment
 - three people with everything a person can have are carried from an older version to this one, forward to a later one and back again, at every check: [`going-online.unit.test.ts`](../workers/shared/test/going-online.unit.test.ts). What the older version left lies beside it as rows, in [`older`](../workers/shared/test/older), so nothing is fetched for it. After a version that brought a new step for the tables, write down one more: `node workers/shared/tools/older.ts <commit>`
 
+## The day of the move to vidura.day
+
+[moving.md](moving.md) says how it works and which rules never end. This is the order. Both addresses are one Pages project, so there is one deployment and not two. **Nobody has to do anything:** whoever uses the old address, or a phone app that calls it, goes on.
+
+| | Do | Look | Back |
+| --- | --- | --- | --- |
+| 1 | The zone, by the table below | nothing has changed for anybody | set it back |
+| 2 | The address. **Done on 23 December, 10:32 UTC** | `curl -i https://vidura.day/.well-known/webauthn` gives 200, JSON, no redirect, and the same line as at the old address | delete the record |
+| 3 | The vault has to know the address **before** a page answers there, or whoever opens it can neither come in nor be read. **Done on 23 December, 14:45 UTC,** by hand: `ALSO_HOSTS` is `vidura.day` on the version that is online | a made-up person comes in there and is read | |
+| 4 | Merge to `main`. **Deploy**, `look` | its summary says "vidura.day leads to our project, without a redirect" | revert the merge |
+| 5 | **Deploy**, `go`: the vault, the relay, the page | three times "answers, and rightly", and both live checks green | "Going back", below |
+| 6 | `curl -i` of `/.well-known/webauthn` at both addresses | both 200, and both name `https://vidura.day` and `https://vidura-app.pages.dev` | |
+| 7 | The phone app as it is, and the old address in the browser | both open as yesterday. A sentence said on one stands on the other | "Going back" |
+| 8 | `https://vidura.day` in a browser: "I have used Vidura before", and your fingerprint. **The first sheet asks for a passkey of vidura.day, and you have none yet. Close it.** The second one is for the old address: use that. If no second one comes, tap once more | your records are there | use the old address |
+| 9 | Close the page and open it again. Look at something in *Sealed* | the first tap shows the empty sheet again, the second tap the right one. That stays so: the app offers a passkey only to somebody who has none. New people make theirs at the new address and never see a second sheet | |
+| 10 | Only now: invites for `https://vidura.day`, and the next phone app. It calls the new address by itself | the new app signs in and copies | the old address stays, so older apps go on |
+
+**Going back.** Turn the two settings round and deploy: `APP_HOST` `vidura-app.pages.dev`, `ALSO_HOSTS` `vidura.day`. New phone apps and invites then name the old address, and everything that was made at the new one still opens. Three things not to do:
+
+- **Do not leave `ALSO_HOSTS` empty** once step 10 is done. A phone app that calls the new address, and a browser there, could not sign in any more.
+- **Do not roll the vault back with wrangler** to before step 5, for the same reason. The page alone may go back: the old address is then whole, and at the new one a passkey of the old address waits.
+- **No redirect,** in neither direction.
+
+### What the zone needs
+
+Cloudflare dashboard, `vidura.day`. Exact values. **Set on 23 December:** the address, `v=spf1 -all`, the `_dmarc` record, Always Use HTTPS, TLS from 1.2, the rate limiting rule. Seen from outside that day at 10:40 UTC, **still missing:** `CAA`, `MX`, `*._domainkey`, and the DS record that ends DNSSEC.
+
+| Where | What | Value |
+| --- | --- | --- |
+| DNS, Records | the address | Type `CNAME`, name `@`, target `vidura-app.pages.dev`, **proxied**. *Set up a domain* in the Pages project makes it by itself. The name has to be joined to the project there as well: the record alone gives an error |
+| | no other name | no `www`, no `*`. A page at any name below `vidura.day` could ask for the passkeys of `vidura.day` |
+| | who may make certificates | six `CAA` records, name `@`, flag `0`. Tag `issue`: `letsencrypt.org`, `pki.goog; cansignhttpexchanges=yes`, `ssl.com`. Tag `issuewild`: the same three. Cloudflare issues from these and adds others of its own choice without showing them, so fewer would not be stricter |
+| | no mail: nobody receives | `MX`, name `@`, priority `0`, mail server `.` |
+| | nobody sends | `TXT`, name `@`: `v=spf1 -all` |
+| | no key signs | `TXT`, name `*._domainkey`: `v=DKIM1; p=` |
+| | whatever claims to come from here is refused | `TXT`, name `_dmarc`: `v=DMARC1; p=reject; adkim=s; aspf=s`. It holds for every name below as well |
+| DNS, Settings | DNSSEC | on, under *Manage domains*, `vidura.day`, *Configuration*. It takes a day or two. Then `dig vidura.day DS +short` answers. Without it somebody between a person and the name servers can answer for us, and `CAA` can be passed by in the same way |
+| SSL/TLS, Edge Certificates | Always Use HTTPS | **on**. It sends `http` to `https` at the same name, and never to another one |
+| | HSTS | **no**. Our own files say it already, for a year, at both addresses, and browsers carry all of `.day` in their list of names that open with `https` only. A second place could only contradict the first |
+| | Minimum TLS version · TLS 1.3 | `1.2` · on |
+| Security, Security rules | the one rate limiting rule of the free plan | Name `v1`. When *URI Path* *starts with* `/v1/`, as an expression `starts_with(http.request.uri.path, "/v1/")`. Same *IP*, `100` requests in `10 seconds`. Then *Block* for `10 seconds`. The app waits and asks again |
+| Security, Settings | Bot Fight Mode · Browser Integrity Check | off · off. They put questions to phones that nobody could answer there |
+| | Email Address Obfuscation | off. It writes into our page |
+| Speed | Rocket Loader · Speed Brain | off · off |
+| Network | WebSockets | on: other devices hear of a change through it |
+| | Network Error Logging | **off**. With it browsers send Cloudflare reports about their connection, and our privacy page does not say so |
+| Web Analytics | `vidura.day` | **disabled**. For a new site it can be on by itself, and puts a script of theirs into the page. Our rules would stop it, and the deployment would be red: "another page than the one that was built", or "is not the file we built" |
+| Rules, Workers Routes | redirects, page rules, routes | none |
+| Registration | renew by itself · lock | on · on. Whoever gets the name can ask for every passkey that was made there |
+
+A record of Google's (`TXT`, name `@`) may stand beside `v=spf1 -all`; there is only ever one that begins with `v=spf1`. If the name is to receive mail one day, `MX` and that line change, and nothing else.
+
 ## Without a key for the model
+
+The live check is red then, because it asks for a sentence that only the model can read. By hand, with `--no-model` behind it, `workers/live.ts` checks everything else.
 
 Everything works but the answers that a model gives: writing down, plans, money, reminders, copies, other devices. What the device cannot read by itself is kept, and there stands "Kept. I am working from this device alone for now." It asks again after a minute, then after two, and so on up to an hour, and reads the words once the key is there.
 
@@ -75,13 +130,13 @@ Nothing is lost in any of them, and nobody has to do anything but load the page 
 | --- | --- | --- |
 | requests, object requests, rows written | half of the day's limit is gone | [server.md](server.md), "Limits of the free plan" |
 | bytes stored, R2 | half is gone | time for a bucket, or for the paid plan |
-| vault, processor time | one in a hundred comes near 10 ms | see below |
-| "Ended by the runtime", `exceededResources` | it is there at all | requests took more than 10 ms. A device asks again by itself, so nobody loses anything. When it happens each day, move to the paid plan |
+| vault, processor time | one in a hundred takes more than 200 ms | [server.md](server.md), "Processor time" |
+| "Ended by the runtime", `exceededResources` | it is there at all | a request took longer than `limits.cpu_ms`. A device asks again by itself, so nobody loses anything. No honest one comes near that, so look which call it is |
 | "Ended by the runtime", anything else | it is there at all | a Worker is broken: "A bad version is out" |
 | the relay's clock | it is there at all | [decision 121](decisions/121-the-instructions-stay-warm.md) |
 | a preview deployment | it is there at all | delete it at once |
 
-**Look** runs once a day by itself and is a mail when it is red. It changes nothing, and asks whether everything is still there that the next deployment needs: the token, the names of the secrets, no preview, and vaults that go on. The bucket is looked at by each deployment and not by Look, whose token has no right to it. It uses the token that only reads, so nobody has to say yes to it. **The token that deploys it cannot see,** because that one lies behind your own yes. So make both on one day with one end: from two weeks before it, Look is red. Every Deploy says how long its own token is good for.
+**Look** runs once a day by itself and is a mail when it is red. It changes nothing, and asks whether everything is still there that the next deployment needs: the token, the names of the secrets, no preview, both addresses, and vaults that go on. The bucket is looked at by each deployment and not by Look, whose token has no right to it. It uses the token that only reads, so nobody has to say yes to it. **The token that deploys it cannot see,** because that one lies behind your own yes. So make both on one day with one end: from two weeks before it, Look is red. Every Deploy says how long its own token is good for.
 
 **Once a day in the first weeks, two more places:**
 
@@ -111,5 +166,7 @@ Cloudflare measured at most 8 ms for the older one. So this one should lie a lit
 - [ ] Whether the names in Cloudflare's figures are right that Usage asks for: how our Workers ended, their processor time, and R2. The first run says so in words when one is not.
 - [ ] The processor time of the first accounts, in the Usage run of that day.
 - [ ] A bucket: whether wrangler's words about its public address are still the ones we look for. When they are not, the script stops and does not go on.
+- [ ] The move with a real passkey: Google's keeper, Safari, and Windows Hello. Each may show the two sheets in its own way, or only one for each tap.
+- [ ] Whether Cloudflare's dashboard takes `.` as a mail server. If not, leave that record out: the other three are the ones that count.
 - [ ] A reminder on a real browser, a real fingerprint, and the open line from a phone that changes networks.
 - [ ] Going back, once.

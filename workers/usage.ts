@@ -72,6 +72,6 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const e = await fetch(`${API}/graphql`, { method: 'POST', headers: { authorization, 'content-type': 'application/json' }, body: JSON.stringify({ query: ENDED, variables: { account, from: `${day}T00:00:00Z` } }) }).then((x) => x.json() as Promise<{ data?: { viewer: { accounts: { workersInvocationsAdaptive: Ended[] }[] } } }>).catch(() => ({ data: undefined }));
   const rows = e.data?.viewer.accounts[0].workersInvocationsAdaptive;
   if (!rows) { process.stdout.write('Cloudflare did not say how our Workers ended. Look at the dashboard: docs/going-online.md, "One look a day".\n'); process.exitCode = 1; }
-  for (const w of (rows ?? []).filter((x) => x.dimensions.scriptName === 'vidura-vault' && x.dimensions.status === 'success')) process.stdout.write(`vault, processor time ${((w.quantiles?.cpuTimeP50 ?? 0) / 1000).toFixed(1)} ms in the middle, ${((w.quantiles?.cpuTimeP99 ?? 0) / 1000).toFixed(1)} ms for one in a hundred. The free plan ends a request at 10\n`);
+  for (const w of (rows ?? []).filter((x) => x.dimensions.scriptName === 'vidura-vault' && x.dimensions.status === 'success')) process.stdout.write(`vault, processor time ${((w.quantiles?.cpuTimeP50 ?? 0) / 1000).toFixed(1)} ms in the middle, ${((w.quantiles?.cpuTimeP99 ?? 0) / 1000).toFixed(1)} ms for one in a hundred. We end a request at 5,000\n`);
   for (const line of ended(rows ?? [])) { process.stdout.write(`Ended by the runtime. ${line}. docs/going-online.md says what that means.\n`); process.exitCode = 1; }
 }

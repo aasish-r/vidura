@@ -213,7 +213,7 @@ const wrong = (kind: 'move' | 'drop', m: Partial<Act>) => A(kind, { day: 'today'
 async function misread(name: string, words: string, act: Act, first = false): Promise<void> {
   const { e, say } = life(); if (first) await say(`Take ${name} every day at 8 pm`, daily(name, '20:00')); else put(e, ...medicine(name, '20:00'));
   const was = await rings(e), t = await say(words, act), why = `${words}, read as ${act.do} "${act.what}" (${act.gloss})${first ? `, right after ${name}` : ''}: ${t.line}`; assert.ok(was.length > 0);
-  assert.deepEqual(await rings(e), was, why); assert.ok(!t.question?.options.some((o) => o.label.includes(name)), why);
+  assert.deepEqual(await rings(e), was, why); assert.ok(!t.question?.options.some((o) => o.label.includes(name)), why); if (act.do === 'drop') assert.ok(!t.question?.text.includes(name), `asked about: ${why}`);   // since a stop is asked about (stop-sure.ts), the question must not name it either
 }
 test('the first place: a name that nobody said is moved and dropped by no reading', async () => {
   const me: Me = { now: `${TODAY}T16:40`, today: TODAY, zone: 'Asia/Kolkata', currency: 'INR', country: 'IN', address: '', people: [], places: [], rules: [], open: [], hours: '', medicines: [{ id: 'thyronormday', name: 'Thyronorm', daily: true }] }; let n = 0;

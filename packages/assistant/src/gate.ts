@@ -3,6 +3,7 @@
 export { otherHour } from './other-hour.ts';
 export { offAlone, offAsks } from './dose-off.ts';
 export { besideLine, besideOf, planned } from './dose-beside.ts';
+export { firstHeard, stopSure } from './stop-sure.ts';
 import { addDays, type Day } from '@vidura/core';
 import { clocked } from './clock.ts';
 import { daySaid } from './daywords.ts';

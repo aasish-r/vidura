@@ -10,8 +10,8 @@ import type { Ctx } from './views/types.ts';
 export const BREATH = 180_000;
 /** How long an answer that stands there already waits for the file beside it to be read. */
 const READ = 25_000;
-/** A sentence that came first is about the file only when it says so. "Lunch 400" is not. */
-const NAMES = /\b(?:reports?|papers?|files?|pdf|scans?|photos?|pictures?|bills?|receipts?|statements?|prescriptions?|results?|tests?|attach\w*|documents?|kagaz|parcha|parchi|raseed|jaanch|janch)\b|रिपोर्ट|जांच|जाँच|काग़?ज|पर्ची|రిపోర్ట్|పరీక్ష/iu;
+/** A sentence is about the file only when it says so, whichever came first: by a word for a paper or a test, or by "this" and "here it is". "Lunch 400" is not, and the report would stand as the witness of a lunch. */
+const NAMES = /\b(?:this(?! (?:morning|afternoon|evening|week|weekend|month|year|time|saturday|sunday|monday|tuesday|wednesday|thursday|friday)\b)|these|here (?:it is|they are|you go|is)|yeh|ye rah[aei]|isko|ise|reports?|papers?|files?|pdf|scans?|photos?|pictures?|bills?|receipts?|letters?|statements?|prescriptions?|results?|tests?|attach\w*|documents?|kagaz|parcha|parchi|raseed|jaanch|janch)\b|रिपोर्ट|टेस्ट|यह |ये |इसे |जांच|जाँच|काग़?ज|पर्ची|రిపోర్ట్|పరీక్ష/iu;
 
 export interface Beside { clock(): number; ctx(): Ctx; change<T>(work: () => T): T }
 export function besideOf(o: Beside) {
@@ -28,9 +28,9 @@ export function besideOf(o: Beside) {
     /** A sentence has its answer. True: a file belongs to it, and the answer is to be drawn again. */
     async said(t: Turn): Promise<boolean> {
       last = undefined; if (t.state === 'care' || t.state === 'stopped') { files = []; return false; }
-      const said = o.clock(); if (NAMES.test(t.said)) last = { id: t.id, at: said };
+      const said = o.clock(), about = NAMES.test(t.said); if (!about) return false;
       if (coming.size) { let stop: ReturnType<typeof setTimeout> | undefined; await Promise.race([Promise.allSettled(coming), new Promise((yes) => { stop = setTimeout(yes, READ); })]); clearTimeout(stop); }
-      const mine = files.filter(near).map((x) => x.id); files = []; return tie(t.id, mine);
+      const mine = files.filter(near).map((x) => x.id); files = []; last = { id: t.id, at: said }; return tie(t.id, mine);
     },
     clear() { files = []; last = undefined; },
   };

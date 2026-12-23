@@ -5,7 +5,7 @@
 ## The choice
 
 1. **Nobody is told only that a file was kept.** When it was not read, that is said, and so is what can be read: "I have kept report.pdf. I could not read what is in it. What I can read is …". A scan is called a picture.
-2. **A file and a sentence of one breath belong together.** One breath is three minutes. A sentence takes the file that came just before it, also while that file is still being read. A sentence that came first takes the file only when it speaks of a paper: "Lunch 400" does not.
+2. **A file and a sentence of one breath belong together.** One breath is three minutes. Whichever comes first, they are joined only when the sentence speaks of a paper, a test or "this", also while the file is still being read. "Lunch 400" leaves it alone: a report is no witness of a lunch. (The keeper's finding: at first any sentence after a file took it.)
 3. **The link is a witness on the file** (`from`, `as: 'said'`), as on everything else that a sentence brought. The answer's words about the file are drawn from the records each time, so a sentence that a model reads later still speaks of both.
 
 Held by: `packages/engine/test/beside.test.ts` "a file handed over before a sentence belongs to it"

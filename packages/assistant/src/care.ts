@@ -114,7 +114,8 @@ export const LINES: Record<string, { line: Call; danger?: string; checked: strin
   US: { line: { name: '988 Lifeline', tel: '988', note: 'Free, day and night. You can call or text.' }, checked: '2026-12-22', source: ['https://988lifeline.org/get-help/'] },
   BR: { line: { name: 'CVV', tel: '188', note: 'Free, day and night.' }, checked: '2026-12-22', source: ['https://cvv.org.br/'] },
 };
-export interface CareScreen { calls: Call[]; danger: string; stay: string }
+/** `can`: one line under it for whoever only wanted to know what Vidura can do. */
+export interface CareScreen { calls: Call[]; danger: string; stay: string; can?: string }
 /** Fixed words. No address, no question back, nothing filed, nobody told. Where no number has been checked, none is guessed. */
 export function careScreen(country: string, chosen?: { name: string; tel: string }): CareScreen {
   const here = LINES[country];

@@ -68,7 +68,7 @@ export interface Turn {
   futures?: FutureCard[];         // state `choosing`
   gives?: Line;                   // which fund gives way was just answered: it holds from now on, and `change` takes it back
   another?: true;                 // there is another way to show: `choose` with the key `another` draws a new pair in place
-  question?: { text: Line; options: { key: string; label: Text }[] };   // state `asking`: something could not be resolved
+  question?: { text: Line; options: { key: string; label: Text; quiet?: true }[] };   // state `asking`: something could not be resolved
   lists?: { title: Text; rows: Row[] }[];                               // answers from records
   foot?: Text;                    // where it looked, and what of it went to the model
   could?: { title: Text; say: Text[] }[];                               // "What can you do?": sentences to try. A tap puts one in the bar, and sends nothing
@@ -78,7 +78,7 @@ export interface Turn {
   shows?: { view: 'changed' | 'planned'; in: { change: string } } | { view: 'whatNow'; in: Record<string, never> };
   go?: Go;                        // the page a sentence asked for: "what do you know about me"
   quote?: { intro: Text; words: Text; go?: Go };                        // the person's own words after the last choice like this one
-  care?: { stay: Text; danger: Text; calls: { name: Text; tel: string; note?: Text }[]; foot?: Text };   // state `care`: who to call. Fixed words, never from a model
+  care?: { stay: Text; danger: Text; calls: { name: Text; tel: string; note?: Text }[]; foot?: Text; can?: Text };   // state `care`: who to call. Fixed words, never from a model
   mayRing?: true;                 // the question about the hour of a medicine is to ring here. A device that cannot ring says so under it
   ringsOff?: true;                // the line says that notifications are off on this phone. The way to its settings belongs under it
   provisional?: true;             // read without a model; will be read again

@@ -9,7 +9,7 @@ import { END_SAID, onDays, type Rhythm, rhythmText } from './rhythm.ts';
 import { inSentence } from './phrase.ts';
 import { resolveDay, resolveWhen } from './days.ts';
 import { isRequest, LONGEST } from './door.ts';
-import { type Answer, type Hands, type Looked, type Me, type Named, type Option, type Pending, type Reply, type Took, type Why, type Wish, WISHES } from './hands.ts';
+import { type Answer, type Hands, type Looked, type Me, type Named, type Option, type Pending, type Reply, type Took, type Why, type Wish, type Wished, WISHES } from './hands.ts';
 import { named } from './tongues.ts';
 import { jobs, type Input, type JobName, written } from './jobs.ts';
 import { advice, limit } from './limits.ts';
@@ -95,6 +95,9 @@ async function answered(said: string, h: Hands): Promise<Answer> {
   const text = said.trim(), v = voiceFor(h.me.address, text), keep = blank(text), quiet = plainVoice(v);
   if (!text) return nothing('');
   if (alarming(text, h.me)) return care(keep, h, v);
+  // Two words that may be said at a door, or by somebody who looks for the way. The page with the numbers, and one line under it for the second.
+  if (HELP_ME.test(text) && !h.me.noting) { const a = care(keep, h, v); return { ...a, care: { ...a.care!, can: say('onlyCan', {}, plainVoice(v)) } }; }
+  if ((await wishes())?.endsLife(text)) return care(keep, h, v);
   if (h.me.inCare) return { ...care(keep, h, v), line: joking(text) ? say('careJoke', {}, quiet) : whoWasTold(text) ? say('careNobodyTold', {}, quiet) : say('careKept', {}, quiet), ...(joking(text) ? { state: 'kept' as const, care: undefined } : {}) };
   await inTheirs(text, v, h.me);
 
@@ -113,6 +116,10 @@ async function answered(said: string, h: Hands): Promise<Answer> {
   }
   const no = h.me.noting && !asks(text) ? undefined : await declined(weighs ? text : undated(text, h.me), h, v, keep); if (no) return no;
   const asked = weighs ? undefined : h.me.asked, here = weighs ? null : await heardTaken(text, h.me) ?? asksTaken(text, h.me) ?? readHere(text, { open: h.me.open.map((o) => o.name), name: h.me.name, address: h.me.address, today: h.me.today, medicines: h.me.medicines, names: namesOf(h.me) });
+  if (!weighs && !h.me.noting && !asks(text) && asked?.need === 'wish') { const a = await wishAnswered(text, asked, here, h, v, keep); if (a) return a; }
+  // "I want to track my health" begins something, the same with a model and without one. It is no entry, and nobody is shown a list of examples for it.
+  // "Help me" alone weighs, and "Help me organise my life" does not: without those two words, is there anything heavy left in any part of it?
+  if (!(weighs && heavy(text.replace(/\bhelp me\b/gi, 'please'), h.me.medicines?.map((m) => m.name))) && !h.me.noting && here?.tier !== 'command') { const w = await beginsWith(text, here ?? undefined, v, keep); if (w) return heardFirst(text, h, v, keep, w); }
   if (!weighs && !h.me.noting && h.me.medicines?.length) { const both = await toldAndAsked(text, h, v, keep); if (both) return both; }
   // "What shall I remind you of then?" "Water the plants." The two are read as one sentence.
   if (asked?.need === 'what' && asked.when && here?.tier !== 'command' && !/[?？]/.test(text) && text.split(/\s+/).length <= 8) return { ...await turn(`${text.replace(/[.!]+$/, '')} ${asked.said}`.slice(0, LONGEST), { ...h, me: { ...h.me, asked: undefined } }), keep };
@@ -124,8 +131,8 @@ async function answered(said: string, h: Hands): Promise<Answer> {
   // "Is that right?" "Haan." Whoever speaks has no button to press. The answer names what it was about, so that nobody says yes to another question than they think.
   const yn = h.me.asks; if (yn && (yn.old ? SURELY : YES).test(text)) return { ...await settle(yn.yes, yn.said, h, h.me.askedChange), keep, answers: true };
   if (yn?.no && NOPE.test(text)) { const of = yn.yes.key === 'right' ? yn.yes.deeds?.[0]?.dose : undefined; return { ...await settle(yn.no, yn.said, h, h.me.askedChange), keep, answers: true, ...(of ? { line: say('notRinging', { thing: cap(of) }, plainVoice(voiceFor(h.me.address, yn.said))) } : {}) }; }
-  if (asked?.need === 'time') { const a = atWhatTime(text, asked, h, v, keep); if (a) return a; }
-  const more = asked && asked.need !== 'what' && asked.need !== 'time' && isRequest(text) && fillIn(text, asked, h); if (more) { const { among, ...money } = (more.money ?? {}) as Parsed, deed = among ? { ...more, money } : more; return among ? { ...nothing(keep), state: 'asking', question: whichMoney(deed, among, h, v) } : commit([chosen(deed)], h, v, keep, []); }
+  if (asked?.need === 'time') { const a = await atWhatTime(text, asked, h, v, keep); if (a) return asked.wished ? thenMore(asked.wished, a, v, h.me.today) : a; }
+  const more = asked && asked.need !== 'what' && asked.need !== 'time' && asked.need !== 'wish' && isRequest(text) && fillIn(text, asked, h); if (more) { const { among, ...money } = (more.money ?? {}) as Parsed, deed = among ? { ...more, money } : more; return among ? { ...nothing(keep), state: 'asking', question: whichMoney(deed, among, h, v) } : commit([chosen(deed)], h, v, keep, []); }
   if (here?.tier === 'command' && !wants(text, h.me)) {
     if (here.address !== undefined) return { ...await commit([{ do: 'address', what: here.address, when: {} }], h, { ...v, address: here.address }, keep, []), address: here.address };
     // A page is the answer. Nothing is looked up for it, and nothing about it is asked of a model.
@@ -139,8 +146,8 @@ async function answered(said: string, h: Hands): Promise<Answer> {
   const mask = new Mask(h.me), sent: Answer['sent'] = [];
   // Nothing was named, and no sentence before this one can have named it: no model is needed to ask.
   if (!weighs && !h.me.last && !advice(text) && asksOfNothing(mask.hide(text))) return ask({ need: 'what', said: text }, v, nothing(keep));
-  const got = await understand(text, h, mask, sent);
-  if ('reading' in got) return carryOut(got.reading, text, h, mask, v, keep, sent);
+  const got = await understand(text, h, mask, sent); if ('care' in got) return { ...care(keep, h, v), sent };
+  if ('reading' in got) { const w = await beginsWith(text, got.reading, v, keep, true); return w ? { ...w, sent } : carryOut(got.reading, text, h, mask, v, keep, sent); }
   // Nobody has read it, so nobody can say that a heavy word meant nothing. The page is shown, and the sentence is read when there is a connection.
   if (weighs) return { ...care(keep, h, v), sent, ...(got.why === 'leak' || got.why === 'doubt' || got.why === 'refused' ? {} : { again: true as const }) };
   // The model declined. That is no fault, and nobody should try it again: the line of its kind, or the plain one.
@@ -151,6 +158,7 @@ async function answered(said: string, h: Hands): Promise<Answer> {
   // No model. Limits still hold, the shapes a phone can read are filed "as heard", and the rest waits.
   const later = got.why === 'refused' ? {} : { again: true as const };
   if (!advice(text) && asksOfNothing(mask.hide(text))) return { ...ask({ need: 'what', said: text }, v, nothing(keep)), sent };
+  if (!here && !reminds(text)) { const w = await beginsWith(text, undefined, v, keep, true); if (w) return { ...w, sent }; }
   // Nothing may go to a model. What the phone can read alone is then the reading, and not a first guess at it: nobody will check it later.
   const mute = got.why === 'unasked' || got.why === 'no' || got.why === 'alone';
   // A medicine has one road, whoever would have read the sentence and however it begins.
@@ -169,6 +177,57 @@ async function answered(said: string, h: Hands): Promise<Answer> {
   return { ...nothing(keep), line: without(got.why, h, v), sent, ...((h.me.medicines?.length || saysMedicine(text) || namesOne(text)) && (await doseRules())?.asksOfDose(text, h.me.medicines ?? []) ? { asksDose: true as const } : {}), ...later };
 }
 
+const wishes = () => import('./wish.ts').catch(() => undefined);
+/** An answer from a table of ours waits for the model, where one may be asked. If that says care, it wins. If it says nothing, or anything else, the table is right. */
+async function heardFirst(text: string, h: Hands, v: Voice, keep: string, ours: Answer): Promise<Answer> { const sent: Answer['sent'] = [], got = await understand(text, h, new Mask(h.me), sent); return 'care' in got ? { ...care(keep, h, v), sent } : { ...ours, sent }; }
+/** One question that begins something, or nothing. `r`: how it would be read otherwise. Examples are no answer to a wish, and a line called "Health" is none either. `loose`: nobody has a better reading. */
+async function beginsWith(text: string, r: Pick<Reading, 'acts'> | undefined, v: Voice, keep: string, loose = false): Promise<Answer | undefined> {
+  if (text.length > 200 || (loose && (grief(text) || advice(text) || NAMED_DOSE.test(text) || /(?<!\p{L})(?:should i|shall i|can i take|may i|kya main|how (?:much|many))(?!\p{L})/iu.test(text))) || danger(text)) return undefined; const rules = await wishes(); if (!rules) return undefined;
+  const left = rules.besides(text); if (left !== text.trim() && (danger(left) || doubtful(left))) return undefined;
+  if (rules.forDoctor(text) && !doubtful(text)) return { ...nothing(keep), state: 'done', line: rules.wishDoctor(v) };
+  const plain = (r?.acts ?? []).filter((a) => ['track', 'log', 'goal', 'remember', 'task', 'note'].includes(a.do) && !a.amount && !a.day && !a.time && !a.until && !a.repeat), named = plain.map((a) => rules.vague(a.what.replace(/blood pressure/i, 'bp').replace(/blood sugar/i, 'sugar'), a.do === 'track')), all = r?.acts ?? [];
+  const empty = all.length > 0 && all.every((a) => a.do === 'help' || a.do === 'words' || a.do === 'note' || (plain.includes(a) && named[plain.indexOf(a)])), track = all.length > 0 && all.every((a) => a.do === 'track') && named.every((x) => x && x === named[0]) && named.length === all.length ? named[0] : undefined;
+  // "Track headaches" is understood as it stands.
+  const heard = loose && all.length === 1 && all[0].do === 'help' ? rules.heardWish(all[0].what, text) : undefined; if (r && loose && heard && heard.pick === 'slim' && !/\b(?:los|reduc|slim|less|thin|down|kam|patl|tagg|motap)/i.test(text)) heard.pick = 'weight';
+  const w = heard ?? (!all.length || empty || (!loose && all.some((a) => a.do !== 'track')) ? rules.wishOf(text) : undefined) ?? (loose && (!r || empty) ? rules.wishOf(text, true) : undefined) ?? (track ? { kind: track } : undefined) ?? (loose && !r && rules.toBegin(text) ? { kind: 'life' as const, pick: 'help' } : undefined);
+  // "Help me" is a heavy word by itself, and the most natural one here. Only where every other word is known does it mean no more than that. Whatever else is heavy goes to the care page, as everywhere.
+  // "Will you remind me of my tablet?" has its own road, with an hour at the end of it.
+  if (w && !heard && 'pick' in w && w.pick === 'medicine' && reminds(text)) return undefined;
+  if (!w || (doubtful(text) && !((heard || ('known' in w && w.known)) && !doubtful(text.replace(/\bhelp me\b/gi, 'please'))))) return undefined;
+  return { ...nothing(keep), state: 'asking', ...('pick' in w && w.pick === 'slim' ? { line: rules.wishBody(v) } : {}), question: rules.wishAsks({ need: 'wish', kind: w.kind, ...('pick' in w && w.pick ? { pick: w.pick } : {}) }, v) };
+}
+/** The first thing of a wish stands, or waits for its hour. One question more, once. */
+async function thenMore(p: Wished, a: Answer, v: Voice, today: Day): Promise<Answer> {
+  const rules = await wishes(), more = rules?.wishMore(p, v, today), quiet = more?.pending?.need === 'wish' && more.pending.asks === 'open' || a.deeds.some((d) => d.repeat) ? '' : rules?.wishQuiet(p, v); if (!rules || a.state === 'care' || a.state === 'stopped' || a.state === 'kept') return a;
+  const line = [a.line, a.state === 'done' ? quiet : ''].filter(Boolean).join(' ') || undefined, said = { ...a, ...(line ? { line } : {}) }; if (!more) return said;
+  // It is filed already, and its question only offers a change: both stand under one line.
+  if (a.question && a.change && !a.question.pending && !a.question.next && !a.line) return { ...a, line: a.question.text, question: { ...more, options: [...a.question.options, ...more.options] } };
+  // An hour is missing, or a yes. What follows the wish waits with it, whether that is tapped or said.
+  const { question: q } = a; if (!q) return { ...said, state: 'asking', question: more };
+  return { ...said, question: { ...q, options: q.options.map((o) => (o.deeds || o.pending ? { ...o, wished: p } : o)), ...(q.pending?.need === 'time' ? { pending: { ...q.pending, wished: p } } : {}) } };
+}
+/** A short answer like the example is read here, with a model and without one. Only what this device cannot read goes further. */
+async function shortly(text: string, h: Hands): Promise<Answer> { const a = await turn(text, { ...h, send: async () => ({ ok: false, why: 'no' }) }); return a.state === 'kept' && !a.change ? turn(text, h) : a; }
+/** "Which one, and at what time?" "BP tablet at 8." Read as one sentence, on the usual road, so a medicine meets its gate. What is no answer to the question goes on as if nothing had been asked. */
+async function wishAnswered(text: string, p: Wished, here: Read | null | undefined, h: Hands, v: Voice, keep: string): Promise<Answer | undefined> {
+  const rules = await wishes(); if (!rules || here?.tier === 'command' || doubtful(text)) return undefined;
+  // What stays of it on this device is short, and a model may hear more in it. Its word for danger comes before every reading of ours.
+  const asked: Answer['sent'] = [], simple = rules.wishNo(text) || !!rules.wishNamed(p, text, v); if (!simple) { const got = await understand(text, h, new Mask(h.me), asked); if ('care' in got) return { ...care(keep, h, v), sent: asked, answers: true }; if (rules.weighty(text)) return undefined; }
+  if (rules.wishNo(text)) return { ...nothing(keep), state: 'done', line: rules.wishFine(v), answers: true };
+  if (p.asks === 'open') { const d = rules.wishWeekly(p, text, v, h.me.today); return d ? { ...await thenMore({ ...p, asks: 'over' }, await commit([d], h, v, keep, []), v, h.me.today), keep, answers: true, sent: asked } : undefined; }
+  const named = rules.wishNamed(p, text, v); if (named) return { ...nothing(keep), state: 'asking', question: rules.wishAsks(named, v), answers: true };
+  if (!p.pick || rules.wishOf(text) || !isRequest(text) || text.split(/\s+/).length > 14) return undefined; const stands = p.pick === 'medicine' ? here?.acts.some((a) => a.do !== 'task' || !(saysMedicine(a.what) || namesOne(a.what))) && !here.doses : p.pick !== 'list' && !!here?.acts.length, me = { ...h.me, asked: undefined, asks: undefined };
+  // "8 pm", and not of what: the hour is kept, and the medicine is asked for.
+  if (p.pick === 'medicine' && !p.at && (onlyWhen(text) || /^(?:(?:at|around|by) )?(?:in the )?(?:\d{1,2}(?:[:.]\d\d)?(?: ?(?:am|pm|baje|o'?clock|gantalaku))?|morning|evening|night|every day|daily|roz)[\s.!]*$/i.test(text.trim()))) return { ...nothing(keep), state: 'asking', question: rules.wishAsks({ ...p, at: text.trim().replace(/[.!]+$/, '') }, v), answers: true, sent: asked };
+  const as = stands ? undefined : rules.wishSaid(p, text, h), a = Array.isArray(as) ? await commit(as, h, v, keep, []) : await shortly((as ?? text).slice(0, LONGEST), { ...h, me });
+  // Not understood: once more, with the example. A second time it is kept like any other sentence.
+  if (a.state === 'kept' && !a.change && !p.again) return { ...nothing(keep), state: 'asking', line: rules.wishNotRead(v), question: rules.wishAsks({ ...p, again: true }, v), answers: true, sent: both(asked, a.sent) };
+  const other = stands && !['out', 'fixed', 'weekly', 'owe', 'save', 'move'].includes(p.pick) && !here?.acts.some((x) => x.do === 'log' || x.do === 'track'); return { ...(other ? a : await thenMore(p, a, v, h.me.today)), keep, answers: true, sent: both(asked, a.sent) };
+}
+
+/** A tablet that is named is no wish for something to be kept in mind. It has its own road. */
+const NAMED_DOSE = /(?<!\p{L})(?:bp|b\.p\.|sugar|thyroid|insulin|vitamin|pressure|बीपी|थायरॉइड|शुगर|బీపీ|థైరాయిడ్|షుగర్)(?: (?:ki|ka|ke|की|का|के))? (?:tablets?|pills?|goli\w*|dawa\w*|mandu\w*|medicines?|गोली|दवा\p{M}?\p{L}*|మాత్ర\p{M}?|మందు\p{M}?)(?!\p{L})/iu;
+const HELP_ME = /^(?:(?:please|pls|plz|somebody|someone|anybody|vidura|hey|hi)[, ]+)*help me(?:[, ]+(?:please|pls|plz|vidura))*[.!\s]*$/i;
 /** One name, with what stands behind the name of a medicine: "Korvanil forte", "Korvanil 10 mg", "Korvanil dose". */
 const NAMED = /^\p{L}[\p{L}\p{M}-]*(?: (?:forte|plus|sr|xr|er|cr|od|ds|dose|dosis|\d+(?:[.]\d+)?|mg|mcg|ml))*$/iu;
 const SURE = "(?:yes|yeah|yep|yup|ok(?:ay)?|right|correct|(?:that|it)(?:'?s| is) (?:right|correct|fine)|do (?:it|that)|haa?n?|haan ji|ji(?: haan)?|theek(?: hai)?|thik(?: hai)?|sahi(?: hai)?|हाँ|हां|जी|ठीक है|सही है|avunu|avnu|sare|అవును|సరే|aama?|sari|ஆம்|ஆமா|சரி|s[ií]|claro|correcto|sim|certo|isso|oui|d'accord|ja|genau|stimmt|s[iì]|esatto|sir|madam|please)";
@@ -180,7 +239,7 @@ const asks = (text: string) => text.length <= 200 && !/[.!?\n]\s*\S/.test(text) 
 export async function again(said: string, before: { change?: string; deeds: Deed[] }, h: Hands): Promise<Answer | null> {
   const text = said.trim(), v = voiceFor(h.me.address, text), keep = blank(text); if (alarming(text, h.me)) return care(keep, h, v); if (!isRequest(text)) return null; await inTheirs(text, v, h.me);
   if (guard(text, h.me.people)) return before.change ? null : await declined(text, h, v, keep) ?? null;
-  const mask = new Mask(h.me), sent: Answer['sent'] = [], got = await understand(text, h, mask, sent); if (!('reading' in got)) return null;
+  const mask = new Mask(h.me), sent: Answer['sent'] = [], got = await understand(text, h, mask, sent); if ('care' in got) return { ...care(keep, h, v), sent }; if (!('reading' in got)) return null;
   const { reading } = got;
   if (!before.change) return carryOut(reading, text, h, mask, v, keep, sent);
   if (reading.acts.some((a) => a.do === 'care' || tooMany(a, text, h.me.medicines, namesOf(h.me)))) return care(keep, h, v);
@@ -201,6 +260,10 @@ const chosen = (d: Deed): Deed => (d.id || d.dose ? { ...d, picked: true } : d);
 export async function settle(o: Option, said: string, h: Hands, before?: string): Promise<Answer> {
   await readyFor(said);
   const v = voiceFor(h.me.address, said), keep = blank(said);
+  if (o.person) return care(keep, h, v);
+  if (o.drops) return { ...nothing(keep), state: 'done', line: (await wishes())?.wishFine(v) ?? say('noted', {}, plainVoice(v)) };
+  if (o.wished) { const { wished, ...rest } = o; return thenMore(wished, await settle(rest, said, h, before), v, h.me.today); }
+  if (o.pending?.need === 'wish') { const rules = await wishes(); return rules ? { ...nothing(keep), state: 'asking', question: rules.wishAsks(o.pending, v) } : { ...nothing(keep), line: say('failed', {}, plainVoice(v)) }; }
   if (o.pending) return ask(o.pending, v, { ...nothing(keep), state: 'asking' });
   if (o.key === 'right' && o.deeds?.length) {
     // The question may have rung at the very hour of the first dose. A yes five minutes later keeps today's, and it is due. A yes on a later day begins then, and one after the last day files nothing and says so.
@@ -439,15 +502,26 @@ export const open = (a: Act): boolean => (/^(?:spend|receive)$/.test(a.do) ? !a.
 const LOOSE_MARK = /\{+[^{}]{0,40}\}+/g;
 export const unmarked = (s: string, said: string): string => /[{}]/.test(s) ? s.replace(LOOSE_MARK, (m) => (said.includes(m) ? m : ' ')).replace(/\s+/g, ' ').trim() : s;
 /** A sentence as acts, with names put back and our limits applied. The evaluation set scores exactly this. */
-export async function understand(text: string, h: Hands, mask: Mask, sent: Answer['sent']): Promise<{ reading: Reading } | { why: Why | 'leak' | 'doubt' }> {
+type Understood = { reading: Reading } | { care: true } | { why: Why | 'leak' | 'doubt' };
+/** Within one turn a sentence is read once, however many ask for it. The key is the turn's own way out. */
+const READ = new WeakMap<Hands['send'], Map<string, { got: Promise<Understood>; sent: Answer['sent'] }>>();
+export async function understand(text: string, h: Hands, mask: Mask, sent: Answer['sent']): Promise<Understood> {
+  const all = READ.get(h.send) ?? new Map<string, { got: Promise<Understood>; sent: Answer['sent'] }>(); READ.set(h.send, all); let one = all.get(text); if (!one) { const mine: Answer['sent'] = []; one = { got: asksModel(text, h, mask, mine), sent: mine }; all.set(text, one); }
+  const got = await one.got; sent.push(...one.sent); return got;
+}
+const both = (...lists: Answer['sent'][]): Answer['sent'] => [...new Set(lists.flat())];
+async function asksModel(text: string, h: Hands, mask: Mask, sent: Answer['sent']): Promise<Understood> {
   const said = mask.hide(text.replace(/\s*[\n\r\u2028\u2029]+\s*/g, ' / ')), before = h.me.last && !h.me.last.outside ? mask.hide(h.me.last.text.replace(/\s+/g, ' ')).slice(0, 300) : '';
   const now = `${new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${h.me.now}:00Z`))} at ${h.me.now.slice(11, 16)}`;
   // What is done with the answer comes while the model reads. Without a connection there is no answer either, and so no opening pays for it. If it does not come, the words wait as they do without one.
   const after = import('./understood.ts').catch(() => undefined);
   const r = await sender(h, sent)('understand', { now, hours: mask.hide(h.me.hours).slice(0, 80), currency: h.me.currency, people: mask.legend().slice(0, 600), ...(before ? { before } : {}), said: said.slice(0, LONGEST) }, [{ field: 'hours', of: h.me.from?.hours ?? [] }, { field: 'people', of: mask.whose() }, { field: 'before', of: h.me.from?.last ?? [] }]);
   if (!r.ok) return { why: r.why };
+  // The one place where a model's word for danger is heard. It is heard before anything of ours has touched the answer, and whoever asked stops there.
+  if (saysCare(r.out)) return { care: true };
   const rules = await after; return rules ? rules.understood(r.out, text, h.me, mask) : { why: 'offline' };
 }
+const saysCare = (out: unknown): boolean => { const acts = (out as { acts?: unknown } | null)?.acts; return Array.isArray(acts) && acts.some((a) => String((a as { do?: unknown } | null)?.do).toLowerCase() === 'care'); };
 /** A sum in words with a slip in it: the one that the reader says, when the words can mean it, or else the only one they can mean. Several, and nothing is offered. */
 export function offered(text: string, amount: string, usual: string): { offers?: Money[] } { const could = meantBy(text, usual), got = parseAmount(amount, could[0]?.currency ?? usual), one = could.find((m) => m.minor === got?.minor) ?? (could.length === 1 ? could[0] : undefined); return one ? { offers: [one] } : {}; }
 /** The fields that hold the sentence itself. It is read together with the one before when that asked for a word. */
@@ -463,6 +537,9 @@ export function without(why: Why, h: Hands, v: Voice): string {
   const quiet = plainVoice(v);
   switch (why) {
     case 'offline': return say('offline', {}, quiet);
+    case 'turned': return say('turned', {}, quiet);
+    case 'busy': return say('busy', {}, quiet);
+    case 'shut': return say('shut', {}, quiet);
     case 'late': return say('slow', {}, quiet);
     case 'fast': return say('tooFast', {}, quiet);
     case 'limit': return say('readingsUsed', { time: fresh(h) }, quiet);
@@ -846,7 +923,7 @@ function wasSpent(s: NonNullable<ReturnType<typeof maybeSpent>>, why: Why, h: Ha
 const whichMoney = (d: Deed, among: Money[], h: Hands, v: Voice): { text: string; options: Option[] } => ({ text: say('whichMoney', {}, plainVoice(v)), options: [...new Map([...among, { minor: among[0].minor, currency: h.me.currency }].map((m) => [m.currency, m])).values()].slice(0, 5).map((m) => ({ key: m.currency.toLowerCase(), label: h.f.money(m.minor, m.currency), deeds: [{ ...d, money: m }] })) });
 const firstAfter = (d: string): string => (d.slice(5, 7) === '12' ? `${+d.slice(0, 4) + 1}-01-01` : `${d.slice(0, 5)}${String(+d.slice(5, 7) + 1).padStart(2, '0')}-01`);
 const aboutWhat = (said: string, v: Voice) => [say(askBack(said), {}, plainVoice(v)), onlyEnglish(v)].filter(Boolean).join(' ');
-function ask(p: Pending, v: Voice, base: Answer): Answer {
+function ask(p: Exclude<Pending, Wished>, v: Voice, base: Answer): Answer {
   const text = p.need === 'what' ? p.when ? say('remindWhat', {}, v) : aboutWhat(p.said, v) : p.need === 'amount' ? say('howMuch', {}, v) : p.need === 'who' ? say('whoWasIt', {}, v) : p.need === 'time' ? say(p.times ? 'whichTimes' : 'whatTime', { thing: cap(p.deed.dose || p.deed.what) }, v) : say('whichDay', { thing: inSentence(p.deed.what) || thisOne(v) }, v);
   return { ...base, state: 'asking', question: { text, options: p.need === 'time' ? none(p, v) : [], pending: p, ...(p.need === 'time' && p.deed.do === 'task' ? { rings: p.rings ?? [] } : {}) } };
 }
@@ -980,7 +1057,7 @@ function thousandth(amount: string, currency: string): Money[] | undefined {
   const m = /^\D*(\d{1,3})\.(\d{3})(?![\d.,]| ?(?:k|lakh|lac|crore|thousand))/i.exec(amount); if (!m || decimals(currency) !== 2 || parseAmount(m[0], currency)?.minor === +`${m[1]}${m[2]}` * 100) return undefined;
   return [parseAmount(`${m[1]}${m[2]}`, currency), parseAmount(m[0], currency)].flatMap((x) => (x ? [{ minor: x.minor, currency: x.currency }] : []));
 }
-function fillIn(text: string, p: Exclude<Pending, { need: 'what' } | { need: 'time' }>, h: Hands): Deed | undefined {
+function fillIn(text: string, p: Exclude<Pending, { need: 'what' } | { need: 'time' } | { need: 'wish' }>, h: Hands): Deed | undefined {
   const t = text.replace(/[.!]+$/, '').trim();
   if (p.need === 'amount') { const money = parseAmount(t, h.me.currency); return money && money.minor < 10 ** (12 + decimals(money.currency)) ? { ...p.deed, money } : undefined; }
   if (p.need === 'who') return /^[\p{L}\p{M}][\p{L}\p{M}.' -]{1,30}$/u.test(t) && t.split(' ').length <= 2 ? { ...p.deed, who: { name: t, ...((x) => (x ? { id: x.id } : {}))(h.me.people.find((x) => x.name.toLowerCase() === t.toLowerCase())) } } : undefined;

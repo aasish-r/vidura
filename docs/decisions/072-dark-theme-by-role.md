@@ -10,6 +10,8 @@
 | Light only | One look to get right | People check tomorrow in bed. Dani opens it at 02:00 |
 | **By role** | Meaning survives. Contrast can be tested | The screens' one black has to be split into five names |
 
-**Why.** Every pair is tested by `spikes/r7`. Eight screens were repainted and looked at.
+**Why.** Every pair was tested in the trial. Eight screens were repainted and looked at.
+
+Held by: `apps/web/test/look.test.ts` "sleep is the darkest thing"
 
 **What would change our mind.** On a real OLED phone at night, `sleep` cannot be told from the page, or the hairlines glare.

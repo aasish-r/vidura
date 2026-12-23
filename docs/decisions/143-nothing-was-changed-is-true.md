@@ -15,6 +15,6 @@ Two things belong to it:
 
 **What would change our mind.** A real report of a damaged line. Then it is worth a way to open the records without it.
 
-Held by: `packages/engine/test/adrift.test.ts`; `packages/engine/e2e/forget.mjs`; `packages/engine/test/counting.test.ts`
+Held by: `packages/engine/test/adrift.test.ts` "the disk is gone at any moment"; `packages/engine/test/adrift.test.ts` "when only the writing fails"; `packages/engine/e2e/forget.mjs` "the files are taken away from an open page"; `packages/engine/test/counting.test.ts` "a yes that cannot be written is no yes"
 
 In `forget.mjs` it is the case "the files are taken away from an open page", in Chromium and WebKit. `counting.test.ts` holds it for a yes and for a line to the makers, where the same words were untrue. Eleven breaks.

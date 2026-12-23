@@ -104,6 +104,8 @@ export const LINES = table({
   addressed: { en: 'As you like.', hi: 'Jaisa aap chahein.' },
 
   // ---- Put right, taken back
+  correctedSelf: { en: 'That was wrong. It is about you, and I have changed it.', hi: 'Woh galat tha. Ab yeh aapke baare mein hai.' },
+  correctedPart: { en: 'That was wrong. Now it is: {now}. I left as it was: {rest}.', hi: 'Woh galat tha. Ab hai: {now}. Yeh waisa hi hai: {rest}.' },
   corrected: { en: 'That was wrong. It is {now}, and I have changed it.', hi: 'Woh galat tha. Ab {now} hai.' },
   correctedMove: { en: 'That was wrong. It is {now}, and I have moved it.', hi: 'Woh galat tha. Ab {now} hai.' },
   undone: { en: 'Back as it was.', hi: 'Pehle jaisa kar diya.' },
@@ -304,6 +306,12 @@ export const LINES = table({
   gapToo: { en: 'I do not know about {days}.', hi: '{days} ka pata nahi.' },
   gap: { en: 'I do not know about {days}, so I cannot say.', hi: '{days} ka pata nahi, isliye keh nahi sakte.' },
   taken: { en: 'Yes. You marked it at {time}.', hi: 'Haan. {time} par mark kiya tha.' },
+  noAllergyTold: { en: 'You have not told me of an allergy, so I cannot say.', hi: 'Aapne kisi allergy ke baare mein nahi bataya, isliye kehna mushkil hai.' },
+  mustNot: { en: 'You told me: {facts}.', hi: 'Aapne bataya tha: {facts}.' },
+  mustNotAlso: { en: 'You also told me: {facts}.', hi: 'Aapne yeh bhi bataya tha: {facts}.' },
+  bellAsks: { en: 'The bell asks which is right.', hi: 'Bell mein poocha hai ki kya sahi hai.' },
+  twoCalled: { en: 'I know {n} people called {name}.', hi: '{name} naam ke {n} log mere paas hain.' },
+  twoSay: { en: 'Your two devices say it differently: "{a}", and "{b}". The bell asks which one is right.', hi: 'Aapke do devices alag baat kehte hain: "{a}", aur "{b}". Bell mein poocha hai ki kaunsi sahi hai.' },
   notMarked: { en: 'It is not marked. I cannot tell whether you took it.', hi: 'Mark nahi hai. Li ya nahi, yeh kehna mushkil hai.' },
   /** #69: words of theirs that nobody read, or that wait for an answer. They stand before "It is not marked". */
   saidUnread: { en: 'You said at {time}: “{words}” I have not read that.', hi: 'Aapne {time} par kaha tha: “{words}” Yeh padha nahi gaya.' },

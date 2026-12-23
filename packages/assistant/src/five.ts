@@ -54,6 +54,8 @@ export const FIVE: Record<string, Row> = {
   goalNoAmount: ['{thing}. ¿Cuánto haría falta?', '{thing}. Quanto seria preciso?', '{thing}. Combien faudrait-il ?', '{thing}. Wie viel wäre dafür nötig?', '{thing}. Quanto servirebbe?'],
   remembered: ['Lo recordaré{, address}.', 'Vou me lembrar disso{, address}.', "Je m'en souviendrai{, address}.", 'Das merke ich mir{, address}.', 'Me ne ricorderò{, address}.'],
   addressed: ['Como prefieras.', 'Como preferir.', 'Comme vous voudrez.', 'Wie du möchtest.', 'Come preferisci.'],
+  correctedSelf: ['Eso estaba mal. Es sobre ti, y ya lo cambié.', 'Aquilo estava errado. É sobre você, e já mudei.', "C'était faux. Cela vous concerne, et je l'ai changé.", 'Das war falsch. Es geht um dich, und ich habe es geändert.', 'Era sbagliato. Riguarda te, e l’ho cambiato.'],
+  correctedPart: ['Eso estaba mal. Ahora es: {now}. Dejé como estaba: {rest}.', 'Aquilo estava errado. Agora é: {now}. Deixei como estava: {rest}.', "C'était faux. Maintenant : {now}. Je n'ai pas touché à : {rest}.", 'Das war falsch. Jetzt ist es: {now}. So gelassen habe ich: {rest}.', 'Era sbagliato. Adesso è: {now}. Ho lasciato com’era: {rest}.'],
   corrected: ['Eso estaba mal. Es {now}, y ya lo cambié.', 'Aquilo estava errado. É {now}, e já mudei.', "C'était faux. C'est {now}, et je l'ai changé.", 'Das war falsch. Es ist {now}, und ich habe es geändert.', "Era sbagliato. È {now}, e l'ho cambiato."],
   undone: ['Como estaba antes.', 'Como estava antes.', "Tout est comme avant.", 'Alles wie vorher.', "Tutto com'era prima."],
   undoneThing: ['Como estaba antes: {thing}.', 'Como estava antes: {thing}.', 'Tout est comme avant : {thing}.', 'Alles wie vorher: {thing}.', "Tutto com'era prima: {thing}."],

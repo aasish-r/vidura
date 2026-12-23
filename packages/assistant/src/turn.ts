@@ -462,7 +462,10 @@ const IT = /^(it|that|this|this one|that one|the last one|isko|ise|usko|use|woh|
 const ALONE = /^(?:yes,? )?(?:i )?(?:have |just |already )*(?:took|taken|skipped|missed|didn['’]?t take|did not take|haven['’]?t taken) (?:it|them)(?: (?:now|just now|already|today|yet))?[.!]*$/i;
 /** Where a name that is not on record would make somebody new, though nobody asked for that. Money lent or borrowed needs a name, and a fact is about somebody. */
 const NEW = new Set<string>(['task', 'event', 'spend', 'receive']);
-const WHOSE = new Set<Deed['do']>(['spend', 'receive', 'lend', 'borrow', 'remember']);
+const WHOSE = new Set<Deed['do']>(['spend', 'receive', 'lend', 'borrow', 'remember', 'correct']);
+/** "No, with Arjun" names somebody, and "with" is no new name for the lunch. */
+const BARE = /^(?:(?:no|not|it|was|is|it's|its|that|that's|this|with|for|to|from|of|by|and|the|sorry|i mean|actually)(?:[ ,.]+|$))*$/i;
+const ITSELF = /^(?:(?:no|it|it's|that|that's|is|was|about|for|actually),? ?)*(?:me|myself|mine|mujhe|mujhko|main|mer[aei]|yo|mí|eu|mim|ich|mir|moi|io)[.! ]*$/i;
 async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, sent: Answer['sent']): Promise<Plan> {
   const kind = tablet(said, h.me), p: Plan = { deeds: [], queries: [], cannot: [] }, unsure = { is: r.unsure };
   // One question at a time. A second thing that cannot be filed waits in the words, which are kept.
@@ -624,6 +627,9 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
     if (bad) { wonder(say('whichDay', { thing: d.what || thisOne(v) }, v), [], { deed: d, need: 'day' }); continue; }
     if (d.do === 'task' && !d.repeat) d.what = d.what.replace(/^(?:remind me )?not (?:to )?(?=\p{L})/iu, 'Do not ');
     // Two people it could be, and it matters who: money, or a fact about somebody. For the rest the words are enough, and nobody is tied to them.
+    if (d.do === 'correct' && d.who && BARE.test(d.what.trim())) d.what = '';
+    // "No, that is me": it is about the person who speaks, and "me" is no new word for it.
+    if (d.do === 'correct' && (ITSELF.test(d.what.trim()) || (d.who && !d.what && ITSELF.test(d.who.name)))) { d.what = ''; d.who = { name: '', self: true }; }
     if (named.length > 1 && WHOSE.has(d.do)) { wonder(named.length === 2 ? say('whoOfTwo', { a: tame(named[0].name), b: tame(named[1].name) }, plainVoice(v)) : say('whoWasIt', {}, v), named.slice(0, 5).map((x, i) => ({ key: `o${i + 1}`, label: x.name, deeds: [{ ...d, who: { name: x.name, id: x.id } }] }))); continue; }
     // Read here, with nobody to check it: what the words leave open is asked, with both answers to tap.
     if ('tier' in r && (d.do === 'event' || d.do === 'task') && !d.repeat && when.day) {
@@ -867,6 +873,8 @@ async function commit(given: Deed[], h: Hands, v: Voice, keep: string, sent: Ans
     const d = deeds[done.cannot[0]], rest = deeds.filter((_, k) => !done.cannot!.includes(k)), a = rest.length ? await commit(rest, h, v, keep, sent, instead) : { ...nothing(keep), sent };
     return d.do === 'move' && !d.when.day ? ask({ deed: d, need: 'day' }, v, { ...a, line: rest.length ? say('alsoKept', {}, plainVoice(v)) : undefined }) : { ...a, line: [a.line, say('notChanged', {}, plainVoice(v))].filter(Boolean).join(' ') };
   }
+  if (!done.change && deeds.length === 1 && deeds[0].do === 'correct') return { ...nothing(keep), state: 'kept', sent, line: say('couldNotFile', {}, plainVoice(v)) };
+  if (done.rest?.length) return { ...nothing(keep), state: 'done', deeds, change: done.change, sent, line: say('correctedPart', { now: done.now ?? '', rest: done.rest.map((t) => `“${t}”`).join(', ') }, plainVoice(v)) };
   const base: Answer = { ...nothing(keep), state: 'done', deeds, change: done.change, sent }, plans = deeds.find((d) => d.do === 'plan_day' || d.do === 'plan_week');
   if (!plans) return { ...base, line: confirm(deeds, h, v, done.untold) };
   const n = done.placed ?? 0, left = done.left ?? 0;
@@ -921,8 +929,12 @@ async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v: Voice
   /** A thing of a word or three can be named in a sentence of ours. A whole question pasted into one is broken. */
   const nothingOf = (x: string) => (x.trim().split(/\s+/).length < 4 && x.trim() !== said.trim() ? say('foundNothing', { words: x.trim() }, quiet) : say('notTold', {}, quiet));
   const seen: Looked = { found: [], sums: [], missing: [] }, words = q[0].what || said, any = () => seen.found.length || seen.sums.length;
-  const mine = namedIn(owned(said), h.me.medicines ?? []).map((m) => m.name), look = async (x: Query) => { const l = await h.look(mine.length ? { ...x, mine } : x); seen.found.push(...l.found); seen.sums.push(...l.sums); seen.missing.push(...l.missing); seen.dose ??= l.dose; };
+  const mine = namedIn(owned(said), h.me.medicines ?? []).map((m) => m.name), look = async (x: Query) => { const l = await h.look(mine.length ? { ...x, mine } : x); seen.found.push(...l.found); seen.sums.push(...l.sums); seen.missing.push(...l.missing); seen.dose ??= l.dose; if (l.apart) seen.apart ??= l.apart; if (l.never) seen.never ??= l.never; };
   for (const x of q) await look(x);
+  // What somebody must not have: every line there is, the warnings first. A model could leave one out.
+  if (seen.never) { const { warn, lifted, asked, twins } = seen.never, all = (x: string[]) => x.map((t) => `“${t}”`).join(', '); return { ...a, state: 'done', show: seen.found.map((f) => f.id), line: [!warn.length && !lifted.length ? say('noAllergyTold', {}, quiet) : '', warn.length ? say('mustNot', { facts: all(warn) }, quiet) : '', lifted.length ? say(warn.length ? 'mustNotAlso' : 'mustNot', { facts: all(lifted) }, quiet) : '', twins ? say('twoCalled', { n: count(twins.n, v.other ?? v.lang).toLowerCase(), name: twins.name }, quiet) : '', asked ? say('bellAsks', {}, quiet) : '', onlyEnglish(v)].filter(Boolean).join(' ') }; }
+  // Two devices corrected the same fact apart. No model says which one is right, and neither do we.
+  if (seen.apart) return { ...a, state: 'done', line: say('twoSay', { a: seen.apart[0], b: seen.apart.slice(1).join('", "') }, quiet), show: seen.found.map((f) => f.id) };
   // Whether a tablet was taken is the most dangerous sentence Vidura says, so no model says it.
   if (seen.dose) {
     const { is, at } = seen.dose, line = is === 'taken' ? say('taken', { time: h.f.clock(at) }, quiet) : is === 'unmarked' ? say('notMarked', {}, quiet) : say('notDueYet', { time: h.f.clock(at) }, quiet);

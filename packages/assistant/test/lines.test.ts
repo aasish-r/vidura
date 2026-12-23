@@ -30,7 +30,7 @@ test('the rules can fail', () => {
   for (const t of ['Well done!', 'You should rest.', 'Kept; moved.', 'Yes, madam, {, address}.', 'It fits — maybe.', 'One. Two. Three. Four.']) assert.ok(wrong(t).length, t);
 });
 test('bad news, health, money trouble, our own mistakes and care never carry an address', () => {
-  const plain = ['care', 'careKept', 'careJoke', 'careNobodyTold', 'corrected', 'correctedMove', 'rereadChanged', 'wrongFact', 'ifYes', 'ifNo', 'moneyReturned', 'dayDeath', 'dayBad', 'dayShortNight', 'meaning', 'medicine', 'reading', 'happened', 'taken', 'notMarked', 'notDueYet', 'failed', 'offline', 'slow', 'resting', 'readingsUsed', 'secretCaught', 'sealedCaught', 'guessWrong', 'guessBack', 'youOwe', 'forgotten', 'forgetForGood', 'forgetEverything', 'shutOut', 'back'];
+  const plain = ['care', 'careKept', 'careJoke', 'careNobodyTold', 'corrected', 'correctedMove', 'rereadChanged', 'wrongFact', 'ifYes', 'ifNo', 'moneyReturned', 'dayDeath', 'dayBad', 'dayShortNight', 'meaning', 'medicine', 'reading', 'happened', 'taken', 'twoSay', 'mustNot', 'mustNotAlso', 'noAllergyTold', 'bellAsks', 'twoCalled', 'correctedSelf', 'correctedPart', 'notMarked', 'notDueYet', 'failed', 'offline', 'slow', 'resting', 'readingsUsed', 'secretCaught', 'sealedCaught', 'guessWrong', 'guessBack', 'youOwe', 'forgotten', 'forgetForGood', 'forgetEverything', 'shutOut', 'back'];
   for (const k of plain) for (const l of all.filter((x) => x.key === k)) assert.doesNotMatch(l.text, /address/i, k);
 });
 test('a Hinglish line asks for the same words as the English one', () => {

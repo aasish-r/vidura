@@ -200,7 +200,7 @@ export const L = {
     other: 'It is kept, and the line has not moved. Another step may do more.',
     rest: 'It did not take, even at its smallest. I would leave it for four weeks.',
   },
-  aMedicine: 'a medicine', courseOver: (day: string) => `over, the last day was ${day}`,
+  courseOver: (day: string) => `over, the last day was ${day}`,
   takenAt: (hour: string, before: boolean) => `Taken: ${before ? 'yesterday ' : ''}${hour}`, nextAt: (day: string, hour: string) => `Next ${day === 'today' ? '' : `${day} `}at ${hour}`, stopThis: 'Stop this',
   /** `name`: a medicine, whose name stands in the line. `rests`: its other hours, which go on. `pays`: it never rang. */
   stoppedNow: (name: string, hour: string, rests: string[], pays: boolean) => rests.length ? `${name} at ${hour} is stopped. ${rests.length > 1 ? `The ones at ${rests.join(' and ')} ring` : `The one at ${rests[0]} rings`} on.` : `${name ? `${name} is stopped` : 'Stopped'}. It will not ${pays ? 'come' : 'ring'} again.`,

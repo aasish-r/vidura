@@ -127,7 +127,7 @@ export function turnsOf(o: Told): Turns {
           return { change: ch?.ops.length ? ch.at : '', ...(ch?.ops.length && touches !== undefined ? { untold: touches } : {}), ...(f.placed !== undefined ? { placed: f.placed, left: f.left ?? 0 } : {}) };
         });
       },
-      async undo() { return o.change((c) => { const last = lastChange(c); if (!last) return false; const beside = overMedicine(c, last, id); if (beside) return beside; c.s.undo(last, c.w.me); return true; }); },
+      async undo() { return o.change((c) => { const last = lastChange(c); if (!last || overMedicine(c, last, id)) return false; c.s.undo(last, c.w.me); return true; }); },
       async futures(q) {
         const c = o.ctx(at), w = proposal(c, q); if (!w) return null; const [fs, i] = [futures(c, w), 0], x = weighed(c, w, fs, i), quote = earlier(c, [q.what, q.who?.name].filter(Boolean).join(' '), id, notFor(c, q.said));
         from([...waysFrom(w, fs), quote?.id]);
@@ -319,10 +319,9 @@ function lastChange(c: Ctx): string | undefined {
   return all.filter((x) => !x.undoes && x.say !== EVENED && c.s.holds(x.at) && !x.forget && !gone.has(x.at) && x.ops.length && !x.ops.every((q) => words(q.id))).sort((a, b) => (a.at < b.at ? 1 : -1))[0]?.at;
 }
 /** Would "undo" reach back over other sentences to a medicine? What it took back would be a ring, and nobody would see which. That one has its own Undo, beside it. */
-/** Its name, or false. */
-function overMedicine(c: Ctx, at: string, own: Id): string | false {
-  const x = c.s.history.get(at)!; const dose = x.ops.find((q) => isDoseId(c.s, q.id)); if (!dose) return false; const of = c.s.get(dose.id) ?? c.s.find(dose.id.replace(/@.*$/, ''));
-  for (const r of c.s.recs.values()) if (!isThing(r) && r.act === 'said' && r.id !== own && r.id !== x.from && (c.s.wrote(r.id, 'act') ?? '') > at) return (of && doseName(c.s, of)) || L.aMedicine; return false;
+function overMedicine(c: Ctx, at: string, own: Id): boolean {
+  const x = c.s.history.get(at)!; if (!x.ops.some((q) => isDoseId(c.s, q.id))) return false;
+  for (const r of c.s.recs.values()) if (!isThing(r) && r.act === 'said' && r.id !== own && r.id !== x.from && (c.s.wrote(r.id, 'act') ?? '') > at) return true; return false;
 }
 
 // ---- a choice

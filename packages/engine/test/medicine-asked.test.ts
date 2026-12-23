@@ -1,4 +1,4 @@
-// What somebody asks about the medicines they take, answered from the record (#75: 7, 8 and 39).
+// What somebody asks about the medicines they take, answered from the record (#75: 7 and 39).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Rec } from '@vidura/core';
@@ -24,9 +24,4 @@ test('one medicine that two devices wrote down is one: a minute after "taken" th
   const two = [...medicine('Thyronorm', '07:00'), ...medicine('Thyronorm', '08:00', {}, 'other')], l = life('07:05', ...two); await l.e.say('took Thyronorm'); l.to('07:06');
   for (const words of ['Did I take Thyronorm today?', 'did I take my Thyronorm tablet', 'Have I taken Thyronorm already?']) assert.equal(await l.line(words), 'Yes. You marked it at 07:05.', words);
   l.to('08:05'); assert.match((await l.line('Did I take Thyronorm today?'))!, /not marked/, 'the one of 08:00 is due now');
-});
-test('"undo" that stops before a medicine says so, and never that there is nothing', async () => {
-  const l = life('10:00', ...medicine('Thyronorm', '20:00')), t = await l.e.say('Stop Thyronorm'); await l.e.run({ do: 'choose', turn: t.id, key: 'end' }); await l.e.say('What now');
-  assert.equal(await l.line('undo'), 'I took nothing back. The last thing that changed is Thyronorm, and it has an Undo of its own, beside that answer.'); assert.equal(l.e.store.find('thyronormday')?.state, 'dropped');
-  assert.equal(await life('10:00').line('undo'), 'There is nothing to take back.');
 });

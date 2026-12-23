@@ -74,8 +74,7 @@ export interface Hands {
   find(words: string, among: 'open' | 'entry' | 'known'): Promise<Named[]>;               // none, one, or several that fit equally well
   commit(deeds: Deed[], instead?: string): Promise<{ change: string; placed?: number; left?: number; untold?: string }>;   // `untold`: whom it touches and nobody told; empty: several.
   // ONE change with one undo. `instead`: takes that change back in the same step
-  /** A name: the last thing that changed is this medicine, other sentences came after it, and it was left alone. */
-  undo(): Promise<boolean | string>;
+  undo(): Promise<boolean>;
   futures(q: Query): Promise<Weighed | null>;                                             // null: nothing here bears on it
   /** From now on this fund gives way when money is spent that no plan knew of. The change can be undone. */
   givesWay(id: Id): Promise<string>;

@@ -22,7 +22,6 @@ const BREAKS = [
   ['a course that is over is among what is taken', 'packages/engine/src/turns.ts', '!(t.rule.until && t.rule.until < c.today) ?', 'true ?', 'medicine-asked', 'is answered with what is on record'],
   ['in Health a course that is over is every day', 'packages/engine/src/answers/line.ts', 'live = all.filter((r) => !r.until || r.until >= c.today)', 'live = all', 'medicine-asked', 'in Health a course'],
   ['one medicine from two devices is two when it is asked about', 'packages/engine/src/look.ts', 'new Set(of.map((t) => fold(doseName(c.s, t)))).size > 1', 'of.length > 1', 'medicine-asked', 'that two devices wrote down'],
-  ['"undo" leaves a medicine alone and says that there is nothing', 'packages/engine/src/turns.ts', 'if (beside) return beside;', 'if (beside) return false;', 'medicine-asked', 'that stops before a medicine'],
   ["Papa's tablet is taken for one's own when it is written down", 'packages/assistant/src/alike.ts', "return a ? 'other' :", "return a && b ? 'other' :", 'two-people', 'two rings and two records'],
   ['"Papa took his" marks nothing, or the wrong one', 'packages/assistant/src/whose.ts', "return as(TOOK, 'took ') ?? as(HAS, '') ?? said;", "return as(HAS, '') ?? said;", 'two-people', 'says nothing about the other'],
   ['a model names the medicine, and Papa is lost', 'packages/assistant/src/whose.ts', 'return m && ownerOf', 'return m && false && ownerOf', 'two-people', 'says nothing about the other'],

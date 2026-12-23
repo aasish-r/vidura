@@ -17,7 +17,7 @@ const total = [...files].reduce((n, f) => n + gzipSync(readFileSync(path.join(di
 console.log(`First screen's script: ${(total / 1000).toFixed(1)} KB compressed, of ${LIMIT / 1000} KB`);
 
 // 699 KB was the engine on the morning of 22 December 2026. Six hours and some hundred languages of word lists later it was 1,152, and the first day took half as long again (decision 073).
-const BEFORE = 700_000, EVERY = 1_480_000, READER = 520_000, TABLE = 20_000, GATE = 40_000, PAPER = 40_000, SPEAK = 60_000, FIVE = 45_000, assets = path.join(dist, 'assets'), size = (f: string) => statSync(path.join(assets, f)).size;
+const BEFORE = 700_000, EVERY = 1_480_000, READER = 520_000, TABLE = 20_000, GATE = 48_000, PAPER = 40_000, SPEAK = 60_000, FIVE = 45_000, assets = path.join(dist, 'assets'), size = (f: string) => statSync(path.join(assets, f)).size;
 const engine = readdirSync(assets).filter((f) => /^worker-.*\.js$/.test(f)).sort((a, b) => size(b) - size(a))[0]; if (!engine) throw new Error('the engine is not in this build');
 const NEEDS = /(?:from|import)\s*["'`]\.\/([\w.-]+\.js)["'`]/g, ASKS = /import\s*\(\s*["'`]\.\/([\w.-]+\.js)["'`]/g, isReader = (f: string) => /^pdf-(?!thread)/.test(f), isPaper = (f: string) => /^paper-rules-/.test(f), isTable = (f: string) => /^india-/.test(f), isGate = (f: string) => /^(?:gate|days-said)-/.test(f), isSpeak = (f: string) => /^speak-/.test(f), isFive = (f: string) => /^five-/.test(f);
 /** Every file that `from` needs, itself included. `later`: also the ones it fetches only when they are asked for, but for the reader, the rules for a paper, the table and the gate. A file that needs one of them outright brings it in here, where it counts. */

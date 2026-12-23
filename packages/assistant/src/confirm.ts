@@ -1,5 +1,5 @@
 // What Vidura says after writing something down. Fixed sentences only: no model words a confirmation.
-import { addDays, dow } from '@vidura/core';
+import { addDays, dow, nightOf } from '@vidura/core';
 import type { Deed, When } from './acts.ts';
 import type { Hands } from './hands.ts';
 import { abroad, OFTEN_ABROAD } from './abroad.ts';
@@ -17,15 +17,18 @@ const HOUR = { morning: '09:00', afternoon: '14:00', evening: '19:00', night: '2
 function whenAbroad(w: When, h: Speaker, code: string): string {
   const today = h.me.today, country = h.me.country, monday = addDays(today, -((dow(today) + 6) % 7));
   if (w.part) return dayAs(code, `${w.day ?? today}T${HOUR[w.part]}`, today, country);
-  const day = w.day ? dayAs(code, w.day, today, country) : w.week ? (w.week === monday || w.week === addDays(monday, 7) ? aroundNow(code, w.week === monday ? 0 : 1, 'week', country) ?? '' : dayAs(code, w.week, today, country)) : w.month ? new Intl.DateTimeFormat(code, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${w.month}-01T00:00:00Z`)) : '';
+  const day = tonight(w, h) ? dayAs(code, `${today}T${HOUR.night}`, today, country) : w.day ? dayAs(code, w.day, today, country) : w.week ? (w.week === monday || w.week === addDays(monday, 7) ? aroundNow(code, w.week === monday ? 0 : 1, 'week', country) ?? '' : dayAs(code, w.week, today, country)) : w.month ? new Intl.DateTimeFormat(code, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${w.month}-01T00:00:00Z`)) : '';
   return [day, w.at ? `${AT[code] ?? ''} ${h.f.clock(w.at)}`.trim() : ''].filter(Boolean).join(' ');
 }
+/** An hour after midnight that is still to come, in the night this day ends with: the calendar has it tomorrow, and nobody says so. */
+const tonight = (w: When, h: Speaker): boolean => { const at = w.day && w.at && `${w.day}T${w.at}`; return !!at && w.day! > h.me.today && nightOf(at) === h.me.today && at > h.me.now; };
 /** "Saturday at 10:00", "tomorrow morning", "next week". Empty when nothing was said about when. */
 export function whenText(w: When, h: Speaker, v: Voice): string {
   if (v.other) return whenAbroad(w, h, v.other);
   const hi = v.lang === 'hi', today = h.me.today, monday = addDays(today, -((dow(today) + 6) % 7));
   let day = '';
-  if (w.day) { day = h.f.day(w.day, { from: today }); if (hi) day = HI[day.toLowerCase()] ?? day; }
+  if (tonight(w, h)) day = hi ? `${HI.today} ${PARTS.night}` : 'tonight';
+  else if (w.day) { day = h.f.day(w.day, { from: today }); if (hi) day = HI[day.toLowerCase()] ?? day; }
   else if (w.week) day = w.week === monday ? (hi ? 'is hafte' : 'this week') : w.week === addDays(monday, 7) ? (hi ? 'agle hafte' : 'next week') : h.f.day(w.week, { from: today });
   else if (w.month) day = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${w.month}-01T00:00:00Z`));
   if (w.at) return day ? `${day}${hi ? ', ' : ' at '}${h.f.clock(w.at)}` : h.f.clock(w.at);

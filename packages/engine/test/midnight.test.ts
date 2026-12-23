@@ -1,0 +1,65 @@
+// The calendar turns at midnight and a day as lived at four. Every line that names a day is read at the four clocks where the two come apart or meet
+// again, so that it never depends on the hour at which somebody runs the tests (issue 54).
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { Act } from '@vidura/assistant';
+import { spoken } from '../src/format.ts';
+import { createEngine } from '../src/host.ts';
+import { ALL } from './every-view.ts';
+
+const ZONE = 'Asia/Kolkata', at = (w: string): number => Date.parse(`${w}:00+05:30`);
+/** The night from Thursday 17 to Friday 18 December. `was`: how a thing is called that was done two minutes before; `day`: the day as lived. */
+const CLOCKS = [{ now: '2026-12-18T00:18', was: 'today', day: '2026-12-17' }, { now: '2026-12-18T03:59', was: 'today', day: '2026-12-17' }, { now: '2026-12-18T04:00', was: 'yesterday', day: '2026-12-18' }, { now: '2026-12-18T12:00', was: 'today', day: '2026-12-18' }] as const;
+const act = (verb: Act['do'], more: Partial<Act> = {}): Act => ({ do: verb, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...more });
+function life(from: string) {
+  const l = { time: at(from), reads: act('note') as Act };
+  const e = createEngine({ clock: () => l.time, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: ZONE, locale: 'en-IN', relay: async (job) => job === 'understand' ? { ok: true, out: { acts: [l.reads], unsure: 'none' } } : { ok: false, why: 'late' } });
+  return { e, set: (w: string) => { l.time = at(w); }, back: (minutes: number) => { l.time -= minutes * 60_000; }, say: (text: string, a: Act) => { l.reads = a; return e.say(text); } };
+}
+const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+for (const { now, was, day } of CLOCKS) {
+  test(`at ${now.slice(11)}, what was done two minutes ago was done ${was}, on every page`, async () => {
+    const l = life(now), { e } = l; await e.run({ do: 'connect', source: 'model', on: true }); l.back(2);
+    await l.say('Remind me to water the plants', act('task', { what: 'water the plants' })); await l.say('Remember that Asha likes mangoes', act('remember', { what: 'Asha likes mangoes' })); await l.say('Paid 600 for dinner', act('spend', { what: 'dinner', amount: '600' }));
+    await e.run({ do: 'write', text: 'The blue tiles\n\nNot the green ones' }); const task = e.store.things('task')[0], note = e.store.things('note')[0], fact = e.store.things('known').find((t) => /mangoes/.test(t.name))!; assert.ok(task && note && fact);
+    await e.run({ do: 'tick', id: task.id, done: true }); l.set(now); assert.equal(e.ctx().today, day);
+    const t = (await e.once('task', { id: task.id }))!; assert.equal(t.facts?.find((f) => f.label === 'Done')?.value, upper(was)); assert.match(JSON.stringify(t.source), new RegExp(`You said it ${was}`));
+    const date = was === 'yesterday' || day === '2026-12-17' ? 17 : 18; assert.match((await e.once('note', { id: note.id }))!.when, was === 'today' ? /^today$/ : /^17 December$/); assert.match((await e.once('fact', { id: fact.id }))!.since, new RegExp(`^${date} December 2026`));
+    assert.match(JSON.stringify(await e.once('known', { about: 'you' })) + JSON.stringify(await e.once('fact', { id: fact.id })), new RegExp(was));
+    const found = JSON.stringify(await e.once('find', { words: 'tiles' })); assert.match(found, was === 'today' ? /"lead":"today"/ : /"lead":"17 Dec"/);
+    // And nowhere at all is it of a day that has not come.
+    const seen: string[] = []; for (const [view, ins] of [...ALL, ['task', [{ id: task.id }]], ['note', [{ id: note.id }]], ['fact', [{ id: fact.id }]], ['find', [{ words: 'plants' }, { words: 'mangoes' }, { words: 'dinner' }]], ['tasks', [{ side: 'personal' }]]] as typeof ALL) for (const x of ins) { const out = await e.once(view, x as never); if (view === 'day' && (x as { day: string }).day > day || view === 'week' || view === 'night' || view === 'begin') continue; seen.push(`${view} ${JSON.stringify(out)}`); }
+    const next = day === '2026-12-17' ? /tomorrow|Fri 18|18 Dec/i : /tomorrow|Sat 19|19 Dec/i; for (const s of seen) assert.ok(!next.test(s), `${s.slice(0, 40)}: …${s.slice(Math.max(0, s.search(next) - 80), s.search(next) + 40)}…`);
+  });
+}
+
+test('an hour after midnight that is still to come is tonight, from the evening before until it has come', async () => {
+  for (const now of ['2026-12-17T12:00', '2026-12-17T22:00', '2026-12-18T00:18']) {
+    const l = life(now), { e } = l; await e.run({ do: 'connect', source: 'model', on: true }); await e.run({ do: 'write', text: 'A first line' }); await l.say('Paid 600 for dinner', act('spend', { what: 'dinner', amount: '600' }));
+    const t = await l.say('Remind me tonight at 00:30 to lock the gate', act('task', { what: 'lock the gate', day: 'today', time: '00:30' })), task = e.store.things('task')[0]; assert.match(t.line!, /, tonight at 00:30\.$/, now);
+    assert.deepEqual([...e.store.haps()].filter((h) => h.thing === task.id).map((h) => h.when.start), ['2026-12-18T00:30'], now);
+    assert.equal((await e.once('task', { id: task.id }))!.facts?.find((f) => f.label === 'Planned')?.value, 'Tonight, 00:30'); assert.match(JSON.stringify(await e.once('tasks', { side: 'personal' })), /tonight 00:30/); assert.ok(!/tomorrow|Fri 18/i.test(JSON.stringify(t)), now);
+    // An hour of the morning is not of this night.
+    if (now.slice(11) !== '12:00') assert.match((await l.say('Dentist at 10:00', act('event', { what: 'dentist', time: '10:00' }))).line!, /Fri 18 at 10:00/, now);
+  }
+});
+
+test('what ends a day from now is tomorrow, and tomorrow night when it is an hour after midnight', () => {
+  const f = life('2026-12-17T12:00').e.ctx().f; for (const [today, start, want] of [['2026-12-17', '2026-12-18T00:30', 'tonight'], ['2026-12-17', '2026-12-19T02:49', 'tomorrow night'], ['2026-12-17', '2026-12-18T04:00', 'tomorrow'], ['2026-12-17', '2026-12-18T21:00', 'tomorrow'], ['2026-12-17', '2026-12-20T00:30', 'Sunday'], ['2026-12-17', '2026-12-17T21:00', 'today']] as const) assert.equal(spoken(f, start.slice(0, 10), today, start), want, start);
+});
+test('what is said after midnight is kept on the hour that is meant, and never on one that is long over', async () => {
+  const l = life('2026-12-18T00:18'), { e } = l; await e.run({ do: 'connect', source: 'model', on: true }); const last = (name: RegExp) => [...e.store.haps()].filter((h) => h.act !== 'said' && name.test(h.text ?? e.store.find(h.thing)?.name ?? '')).at(-1)!;
+  await l.say('Dentist today at 16:00', act('event', { what: 'dentist', day: 'today', time: '16:00' })); assert.deepEqual([last(/dentist/i).when.start, last(/dentist/i).state], ['2026-12-18T16:00', 'planned']);
+  // It has just happened: the hour is of this night and the day is the one that is being lived.
+  await l.say('Paid 200 for the taxi at 00:10', act('spend', { what: 'taxi', amount: '200', time: '00:10' })); assert.deepEqual([last(/taxi/i).when.day, last(/taxi/i).when.start], ['2026-12-17', '2026-12-18T00:10']);
+  await l.say('Paid 90 for tea at 23:50', act('spend', { what: 'tea', amount: '90', time: '23:50' })); assert.equal(last(/tea/i).when.start, '2026-12-17T23:50');
+  await l.say('Call Kiran at 01:30', act('task', { what: 'call Kiran', time: '01:30' })); const call = last(/kiran/i); await e.run({ do: 'move', id: call.id, day: '2026-12-17', at: '02:15' }); assert.equal(last(/kiran/i).when.start, '2026-12-18T02:15');
+});
+
+test('the tablet of half past midnight, said to be taken at 00:40, is that one and not the one of the night before', async () => {
+  const l = life('2026-12-16T20:00'), { e } = l; await e.run({ do: 'connect', source: 'model', on: true });
+  await l.say('Take Ecosprin every night at 00:30', act('task', { what: 'Ecosprin', time: '00:30', repeat: 'daily', day: '' })); l.set('2026-12-18T00:40');
+  const line = e.store.things('line').find((t) => t.line?.unit === 'dose'); assert.ok(line, JSON.stringify(e.store.things().map((t) => t.name))); await l.say('I took my Ecosprin', act('log', { what: 'Ecosprin' }));
+  assert.deepEqual([...e.store.haps()].filter((h) => h.act === 'do' && h.state === 'done').map((h) => [h.slot, h.when.start]), [['2026-12-18', '2026-12-18T00:40']]);
+});

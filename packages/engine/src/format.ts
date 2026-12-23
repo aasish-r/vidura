@@ -1,4 +1,4 @@
-import { addDays, dayNo, digitsOf, dow, isMoney, type Clock, type Day, type Wall } from '@vidura/core';
+import { addDays, dayNo, digitsOf, dow, isMoney, type Clock, type Day, type Wall, nightOf } from '@vidura/core';
 
 /** How this person reads numbers, days and hours. Built once from their locale. */
 export interface Format {
@@ -68,8 +68,11 @@ export function createFormat(locale: string): Format {
 
 /** "tomorrow at nine" needs only the weekday; "3 December" needs the date. */
 export const weekday = (d: Day): string => DAYS[dow(d)];
+/** Still to come after midnight, in the night that this day ends with. It is on the calendar's next day, and nobody calls it tomorrow. */
+export const tonight = (start: string | undefined, today: Day): boolean => !!start && start.slice(0, 10) > today && nightOf(start) === today;
 /** Today, tomorrow and yesterday by name, a weekday inside a week, a date beyond it. */
-export function spoken(f: Format, d: Day, today: Day): string {
+export function spoken(f: Format, d: Day, today: Day, start?: string): string {
+  if (tonight(start, today)) return 'tonight'; if (tonight(start, addDays(today, 1))) return 'tomorrow night';
   if (d === today) return 'today';
   if (d === addDays(today, 1)) return 'tomorrow';
   if (d === addDays(today, -1)) return 'yesterday';

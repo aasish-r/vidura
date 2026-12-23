@@ -1,5 +1,5 @@
 // Everything kept in words: notes, the words of a day, and the search over all of it.
-import { type Happening, type Id, isThing, type Thing } from '@vidura/core';
+import { type Happening, type Id, isThing, type Thing, livedOn } from '@vidura/core';
 import type { Go, Row } from '../api.ts';
 import { title } from '../commands.ts';
 import { spoken, upper } from '../format.ts';
@@ -28,7 +28,7 @@ export const noteViews: Impl<NoteViews> = {
     const words = [...c.s.haps()].filter((h) => h.act === 'said' && h.by === c.w.me && !!h.text?.trim() && onlyWords(c, h) && replyOf(h)?.state !== 'care');
     const noted = (n: Thing) => {
       const p = c.s.find(n.parent), s = shelf(c, n), fs = files(c, n.id), photos = fs.filter((x) => x.file?.type.startsWith('image/')).length, text = rest(n), task = p?.role === 'task' ? L.onTask(p.name) : undefined;
-      return { id: n.id, day: n.made ? shortDate(c, n.made.slice(0, 10)) : '', title: n.name, ...(text ? { text: text.length > 160 ? `${text.slice(0, text.lastIndexOf(' ', 160))}…` : text } : {}), mark: [s && s.key !== 'tasks' ? s.name : undefined, task, !fs.length ? undefined : photos === fs.length ? c.f.count(photos, 'photo', 'photos') : c.f.count(fs.length, 'file', 'files')].filter(Boolean).join(', ') || (outsider(c, n) ? L.sharedWithYou : L.aNote), own: false, go: { to: 'note' as const, id: n.id } };
+      return { id: n.id, day: n.made ? shortDate(c, livedOn(c.w, n.made)) : '', title: n.name, ...(text ? { text: text.length > 160 ? `${text.slice(0, text.lastIndexOf(' ', 160))}…` : text } : {}), mark: [s && s.key !== 'tasks' ? s.name : undefined, task, !fs.length ? undefined : photos === fs.length ? c.f.count(photos, 'photo', 'photos') : c.f.count(fs.length, 'file', 'files')].filter(Boolean).join(', ') || (outsider(c, n) ? L.sharedWithYou : L.aNote), own: false, go: { to: 'note' as const, id: n.id } };
     };
     const own = (h: Happening) => ({ id: h.id, day: shortDate(c, h.when.day), title: h.text!, mark: L.yourWords, own: true, go: { to: 'said' as const, id: h.id } });
     // Sorted first and drawn afterwards, so that ten years of notes cost no more than the ones that are shown.
@@ -45,7 +45,7 @@ export const noteViews: Impl<NoteViews> = {
     // Everything a note can hang on that is still going on, and what it hangs on now.
     const places = c.s.things().filter((t) => (t.role === 'goal' || t.role === 'project') && !t.with && (t.id === n.parent || (t.state !== 'done' && t.state !== 'dropped'))).sort((a, b) => (a.name < b.name ? -1 : 1));
     return {
-      title: n.name, text: rest(n), words: title(n.text ?? '') === n.name ? n.text! : [n.name, n.text].filter(Boolean).join('\n\n'), when: n.made ? c.f.day(n.made.slice(0, 10), { long: true, from: c.today }).replace(/^\S+ /, '') : '', ...(p && go ? { goal: { name: p.name, go, kind: L.hangsOn(L.kinds[p.role] ?? p.role) } } : {}), ...(from.length ? { links: { title: L.fromThisNote, rows: from.map((t) => ({ id: t.id, name: factText(c, t), go: { to: 'fact' as const, id: t.id } })) } } : {}), ...(places.length ? { tags: places.map((t) => ({ id: t.id, name: t.name, on: t.id === n.parent })) } : {}), ask: L.forgetNote, files: files(c, id).map((x) => ({ id: x.id, name: x.name, type: x.file!.type })),
+      title: n.name, text: rest(n), words: title(n.text ?? '') === n.name ? n.text! : [n.name, n.text].filter(Boolean).join('\n\n'), when: n.made ? c.f.day(livedOn(c.w, n.made), { long: true, from: c.today }).replace(/^\S+ /, '') : '', ...(p && go ? { goal: { name: p.name, go, kind: L.hangsOn(L.kinds[p.role] ?? p.role) } } : {}), ...(from.length ? { links: { title: L.fromThisNote, rows: from.map((t) => ({ id: t.id, name: factText(c, t), go: { to: 'fact' as const, id: t.id } })) } } : {}), ...(places.length ? { tags: places.map((t) => ({ id: t.id, name: t.name, on: t.id === n.parent })) } : {}), ask: L.forgetNote, files: files(c, id).map((x) => ({ id: x.id, name: x.name, type: x.file!.type })),
       ...(typeof other?.v === 'string' ? { other: { text: other.v, from: L.otherVersion, buttons: [{ key: 'this', label: L.useThis }, { key: 'both', label: L.keepBoth }] } } : {}),
     };
   },

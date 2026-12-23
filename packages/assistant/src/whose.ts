@@ -19,3 +19,8 @@ export function withOwner(what: string, said: string): string {
   const w = owned(what); if (!w || ownerOf(w) !== undefined || !(saysMedicine(w) || namesOne(w))) return w === what ? what : w;
   const m = new RegExp(`(?<!\\p{L})(\\p{L}[\\p{L}\\p{M}]*)(?:['’]s| k[aie]) ${w.replace(/^(?:the|my|his|her|their) /i, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\p{L})`, 'iu').exec(said); return m && ownerOf(`${m[1]}'s tablet`) !== undefined && ownerOf(m[0]) !== undefined ? m[0][0].toUpperCase() + m[0].slice(1) : w;
 }
+/** The same where something stands between the two: "Papa's morning BP tablet". For a sentence with one medicine, and not where it says "my" as well: then nobody can tell. */
+export function ofOwner(name: string, said: string): string {
+  const who = ownerOf(said); if (who === undefined || ownerOf(name) !== undefined || /(?<!\p{L})(?:my|mine|meri|mera|apni|apna|मेरी|मेरा|naa|నా|en|என்|mi|minha|meu|meine?)(?!\p{L}|\p{M})/iu.test(said)) return name;
+  const word = (said.match(/\p{L}[\p{L}\p{M}]*/gu) ?? []).find((w) => ownerOf(`${w}'s tablet`) === who); return word ? `${word[0].toUpperCase()}${word.slice(1)}'s ${name}` : name;
+}

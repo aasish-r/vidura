@@ -1,7 +1,3 @@
 # What the workflow "Paid answers" runs when this file changes: see paid.mjs. Replace the lines; do not add to them.
-ask.mjs --as srall --jobs sort --set all --max-tokens 20000
-ask.mjs --as sr8 --jobs sort --set used8 --max-tokens 9000
-ask.mjs --as sr9 --jobs sort --set used9 --max-tokens 9000
-ask.mjs --as sr10 --jobs sort --set used10 --max-tokens 9000
-ask.mjs --as sr11 --jobs sort --set used11 --max-tokens 9000
-ask.mjs --as sr12 --jobs sort --set used12 --max-tokens 9000
+second.mjs --as car12 --from set12,sr12 --set used12 --max-tokens 50000
+second.mjs --as car11 --from set11,p11,sr11 --set used11 --max-tokens 50000

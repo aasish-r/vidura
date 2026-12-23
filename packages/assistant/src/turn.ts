@@ -17,7 +17,7 @@ import { advice, limit } from './limits.ts';
 import { abroad, KINDS, THIS, CLAIMED } from './abroad.ts';
 import { count, onlyEnglish, say, type Voice, readyFor, voiceFor } from './lines.ts';
 import { asPerson } from './who.ts';
-import { leftOutDays, movedFrom, someoneElse, spanOf, type Standing, takenOff } from './right-one.ts';
+import { fromThen, leftOutDays, movedFrom, leftAlone, someoneElse, spanOf, type Standing, takenOff } from './right-one.ts';
 import { begins, whoIs, blank, leaks, Mask, sealed, type SealedKind } from './mask.ts';
 import { clocked } from './clock.ts';
 import { daySaid } from './daywords.ts';
@@ -195,7 +195,7 @@ export async function settle(o: Option, said: string, h: Hands, before?: string)
   // A button that says which thing says nothing of its days yet: they are decided as if it had been named.
   if (o.which && o.deeds?.length === 1 && (o.deeds[0].do === 'drop' || o.deeds[0].do === 'move') && o.deeds[0].id && !o.deeds[0].dose) {
     const d = { ...o.deeds[0] }, p: Pick<Plan, 'deeds' | 'also' | 'line' | 'question'> = { deeds: [] }, done = await whichDays(d, d.when, { id: d.id!, name: d.what }, h.stands?.(d.id!, spanOf(d.when, h.me.today)?.[1]), said, h, v, p, (text, options) => { p.question ??= { text, options }; });
-    if (p.question) return { ...nothing(keep), state: 'asking', question: p.question }; if (done && !p.deeds.length) return { ...nothing(keep), line: p.line ?? p.also?.map((x) => say('notThen', x, plainVoice(v))).join(' ') ?? say('kept', {}, plainVoice(v)) }; o = { ...o, deeds: p.deeds.length ? p.deeds : [d] };
+    if (!done && d.do === 'move' && !Object.keys(d.when).length) return { ...nothing(keep), state: 'asking', question: await whichDay(d, said, h, v) }; if (p.question) return { ...nothing(keep), state: 'asking', question: p.question }; if (done && !p.deeds.length) return { ...nothing(keep), line: p.line ?? p.also?.map((x) => say('notThen', x, plainVoice(v))).join(' ') ?? say('kept', {}, plainVoice(v)) }; o = { ...o, deeds: p.deeds.length ? p.deeds : [d] };
   }
   // A button that says the hour and the days in full is the yes itself.
   if (o.time && o.deeds?.length) return filed(o.deeds, o.time, h, plainVoice(v), keep, undefined, /^[htd]\d*/.test(o.key));
@@ -586,6 +586,8 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
         if (d.repeat && d.money && !when.day) d.when = { ...when, day: d.repeat === 'monthly' ? firstAfter(h.me.today) : addDays(h.me.today, 1) }; else if (!d.money) delete d.repeat; break; }
       case 'event': if (!d.days && !when.day && !when.week && !when.month && !bad) d.do = 'task'; break;                 // no day to stand in: it waits with the tasks
       case 'move': case 'done': case 'drop': case 'correct': case 'forget': {
+        // "Don't stop yoga": it goes on as it is.
+        if ((d.do === 'move' || d.do === 'drop') && leftAlone(said, d.what, r.acts.filter((x) => x.do === 'move' || x.do === 'drop').length === 1)) { p.line = say('kept', {}, plainVoice(v)); continue; }
         // A search is loose, and "thyroid test" is near "Thyroid tablet". A medicine is changed only when it was named.
         const near = (await target(d, h, mask, sent)).map((n) => ({ ...n, name: tame(n.name) })), fits = IT.test(d.what.trim()) || d.do === 'correct' ? near : near.filter((n) => !meds.some((m) => m.id === n.id));
         // Two are called yoga, and one of them stands on that Wednesday: that one is meant.
@@ -606,7 +608,7 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
         }
         if (await whichDays(d, when, one, how, said, h, v, p, wonder, !!bad)) continue;
         d.id = one.id; if (d.do !== 'correct') d.what = one.name;
-        if (d.do === 'move' && !Object.keys(when).length && !bad) { const x = (await daysSaid()).placesIn(said, h.me.today).places.find((y) => y.whole), to: Deed['when'] = !x ? {} : x.to === addDays(x.from, 6) ? { week: x.from } : { month: x.from.slice(0, 7) }; wonder(say('whichDay', { thing: d.what }, v), daysFor({ ...d, when: to }, h, v), { deed: d, need: 'day' }); continue; }
+        if (d.do === 'move' && !Object.keys(d.when).length && !(bad && when.day === undefined)) { const q = await whichDay(d, said, h, v); wonder(q.text, q.options, q.pending); continue; }
         // The one act nothing brings back, so it asks before and not after.
         if (d.do === 'forget') { wonder(say('forgetForGood', { thing: cap(d.what) }, plainVoice(v)), [{ key: 'forget', label: say('forgetIt', {}, v), deeds: [d] }, { key: 'keep', label: say('keepIt', {}, v) }]); continue; }
       }
@@ -663,17 +665,21 @@ async function target(d: Deed, h: Hands, mask: Mask, sent: Answer['sent']): Prom
   const own = new Set(h.me.medicines?.map((m) => m.id)), titles = h.me.open.filter((o) => !own.has(o.id)).slice(0, 20); if (!titles.length) return []; const r = await sender(h, sent)('match_thing', { words: mask.hide(d.gloss ? `${query} (${d.gloss})` : query).slice(0, 200), things: lines(titles.map((t, i) => `T${i + 1} ${mask.hide(t.name).slice(0, 100)}`), 1600) }, titles.map((t, row) => ({ field: 'things', row, of: [t.id] })));
   const id = r.ok ? (r.out as { id?: unknown })?.id : ''; const t = typeof id === 'string' && /^T\d+$/.test(id) ? titles[+id.slice(1) - 1] : undefined; return t ? [t] : [];
 }
+/** "Move yoga", and nobody said to which day. */
+async function whichDay(d: Deed, said: string, h: Hands, v: Voice): Promise<{ text: string; options: Option[]; pending: Pending }> {
+  const x = (await daysSaid()).placesIn(said, h.me.today).places.find((y) => y.whole), to: Deed['when'] = !x ? {} : x.to === addDays(x.from, 6) ? { week: x.from } : { month: x.from.slice(0, 7) }; return { text: say('whichDay', { thing: d.what }, v), options: daysFor({ ...d, when: to }, h, v), pending: { deed: d, need: 'day' } };
+}
 /** Which days of a thing are cancelled or moved, once it is known which thing. A sentence that names it comes here, and so does a tap on "Yoga, Friday" when two fitted: the days are decided the same way, and said the same way. True: it is settled, asked or said. Otherwise `d` goes on as it is. */
 async function whichDays(d: Deed, when: Deed['when'], one: Named, how: Standing | undefined, said: string, h: Hands, v: Voice, p: Pick<Plan, 'deeds' | 'also' | 'line'>, wonder: (text: string, options: Option[]) => void, bad = false): Promise<boolean> {
   const date = (x: string) => whenText({ day: x as Day }, h, v), spell = (w: Deed['when']) => (w.untilDay ? rhythmText({ ...(w.day ? { from: w.day } : {}), until: w.untilDay }, v.other ?? v.lang ?? 'en', date) : whenText(w, h, v) || date(h.me.today));
   const absent = (w: Deed['when']) => { p.also = [...p.also ?? [], { thing: cap(one.name), day: spell(w) }]; }, leaveIt = { key: 'leave', label: say('leaveIt', {}, v) }, mine = { ...d, id: one.id, what: one.name };
   if (how && d.do === 'drop' && !how.repeats) { const span = spanOf(when, h.me.today); if (span && how.turns.length && !how.turns.some((t) => t.day >= span[0] && t.day <= span[1])) { absent(when); return true; } }
   else if (how && d.do === 'drop' && !bad) {
-    const off = takenOff(when, said, one.name, how, (await daysSaid()).placesIn(said, h.me.today).places, h.me.today), within = ([a, b]: [Day, Day]) => how.turns.filter((t) => t.day >= a && t.day <= b);
+    const off = takenOff(when, said, one.name, how, (await daysSaid()).placesIn(said, h.me.today).places, h.me.today), stays = 'span' in off ? off.but ?? [] : [], within = ([a, b]: [Day, Day]) => how.turns.filter((t) => t.day >= a && t.day <= b && !stays.some(([x, y]) => t.day >= x && t.day <= y));
     // The time as it is said back: a week or a month by its name when it is a whole one, and one day by its date.
     const g = spanOf(when, h.me.today), month = (a: Day, b: Day) => a.endsWith('-01') && a.slice(0, 7) === b.slice(0, 7) && (b.endsWith('-31') || addDays(b, 1).slice(0, 7) !== a.slice(0, 7)), then = (a: Day, b: Day): Deed['when'] => (g && g[0] === a && g[1] === b ? when : month(a, b) ? { month: a.slice(0, 7) } : b === addDays(a, 6) && dow(a) === 1 && !/\d/.test(said) ? { week: a } : b !== a ? { ...(a === h.me.today ? {} : { day: a }), untilDay: b } : { day: a });
     const few = (ts: typeof how.turns): Pick<Deed, 'off'> => (ts.length > 1 ? { off: { first: ts[0].day, last: ts.at(-1)!.day } } : {}), all = (ts: typeof how.turns): Pick<Deed, 'off'> => (how.last ? few(ts) : ts[0] ? { off: { first: ts[0].day } } : {});
-    const only = (x: [Day, Day]): Deed => ({ ...mine, when: then(...x), turns: within(x).map((t) => t.id), ...few(within(x)) }), onward = (a: Day): Deed => ({ ...mine, when: g?.[0] === a ? when : a.endsWith('-01') ? { month: a.slice(0, 7) } : { day: a }, from: a, ...all(how.turns.filter((t) => t.day >= a)) }), over = (a: Day) => !how.turns.some((t) => t.day >= a) && !!how.last;
+    const only = (x: [Day, Day]): Deed => ({ ...mine, when: then(...x), turns: within(x).map((t) => t.id), ...(stays.length ? { but: stays } : {}), ...few(within(x)) }), onward = (a: Day): Deed => ({ ...mine, when: g?.[0] === a ? when : a.endsWith('-01') ? { month: a.slice(0, 7) } : { day: a }, from: a, ...all(how.turns.filter((t) => t.day >= a)) }), over = (a: Day) => !how.turns.some((t) => t.day >= a) && !!how.last;
     if ('unread' in off) { p.line = say('couldNotFile', {}, plainVoice(v)); return true; }
     if ('ask' in off) {
       // A button for more than one day names the first and the last of them, before anything is taken away.
@@ -684,8 +690,18 @@ async function whichDays(d: Deed, when: Deed['when'], one: Named, how: Standing 
     if ('all' in off) Object.assign(d, all(how.turns));
     if ('span' in off) { if (!within(off.span).length) { absent(only(off.span).when); return true; } p.deeds.push(only(off.span)); return true; }
   }
-  if (how && d.do === 'move') {
-    const read = how.repeats && when.day ? (await daysSaid()).placesIn(said, h.me.today) : { places: [], loose: [] }, m = movedFrom(when, how, read, h.me.today); if (m.none) { absent({ day: m.none }); return true; } if (m.turn) d.turns = [m.turn.id];
+  if (how?.turns.length && d.do === 'move') {
+    const read = (await daysSaid()).placesIn(said, h.me.today, when.day);
+    // Nothing is moved into the past: "to last Friday" leaves the day to be asked.
+    if (when.day && when.day < h.me.today) { const { day: _, at: __, ...open } = when; d.when = when = open; bad = false; }
+    // "Yoga on 6 January to 8 pm", and the reader gave the hour alone: that day's, and not every one of them.
+    if (how.repeats && !when.day && !when.week && !when.month && (when.at || when.part) && read.places.length) {
+      const ts = [...new Map(read.places.flatMap((y) => how.turns.filter((t) => t.day >= y.from && t.day <= y.to)).map((t) => [t.id, t])).values()], to = (t: (typeof ts)[number]): Deed => ({ ...mine, turns: [t.id], when: { ...when, day: t.day } });
+      if (read.places.some(fromThen)) { p.line = say('couldNotFile', {}, plainVoice(v)); return true; }
+      if (!ts.length) { absent({ day: read.places[0].from }); return true; } if (ts.length > 1) { wonder(say('whichOne', {}, v), [...ts.slice(0, 5).map((t, i) => ({ key: `o${i + 1}`, label: `${one.name}, ${h.f.day(t.day, { from: h.me.today })}`, deeds: [to(t)] })), leaveIt]); return true; }
+      p.deeds.push(to(ts[0])); return true;
+    }
+    const m = movedFrom(when, how, how.repeats && when.day ? read : { places: [], loose: [] }, h.me.today); if (m.none) { absent({ day: m.none }); return true; } if (m.turn) d.turns = [m.turn.id];
     if (m.days) { wonder(say('whichDay', { thing: one.name }, v), [...m.days.map((day, i) => { const w = { ...when, day }, from = movedFrom(w, how, { ...read, places: read.places.map((x) => (x.from === when.day && x.twice ? { ...x, from: day, to: day, twice: undefined } : x)) }, h.me.today).turn; return { key: `o${i + 1}`, label: h.f.day(day, { from: h.me.today }), deeds: [{ ...mine, when: w, ...(from ? { turns: [from.id] } : {}) }] }; }), leaveIt]); return true; }
     if (m.ask) { wonder(say('whichOne', {}, v), [...m.ask.map((t, i) => ({ key: `o${i + 1}`, label: `${one.name}, ${h.f.day(t.day, { from: h.me.today })}`, deeds: [{ ...mine, turns: [t.id] }] })), leaveIt]); return true; }
   }

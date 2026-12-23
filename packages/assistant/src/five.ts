@@ -48,6 +48,8 @@ export const FIVE: Record<string, Row> = {
   fromThen: ['Todos desde: {day}', 'Todos a partir de: {day}', 'Tous à partir de : {day}', 'Alle ab: {day}', 'Tutti a partire da: {day}'],
   notThen: ['{thing}, {day}: no está en tu agenda. No cambié nada.', '{thing}, {day}: não está na sua agenda. Não mudei nada.', "{thing}, {day} : ce n'est pas dans votre journée. Je n'ai rien changé.", '{thing}, {day}: steht nicht in deinem Tag. Ich habe nichts geändert.', '{thing}, {day}: non è nella tua giornata. Non ho cambiato nulla.'],
   droppedDay: ['{thing}, {day}, quitado.', '{thing}, {day}, retirado.', '{thing}, {day}, retiré.', '{thing}, {day}, ist gestrichen.', '{thing}, {day}, tolto.'],
+  sumsDiffer: ['{sums} suman {made}, y dijiste {total}. ¿Los guardo así?', '{sums} somam {made}, e você disse {total}. Guardo assim?', '{sums} font {made}, et vous avez dit {total}. Je les garde ainsi ?', '{sums} ergeben {made}, und du sagtest {total}. Soll ich sie so aufheben?', '{sums} fanno {made}, e hai detto {total}. Li tengo così?'],
+  sumsKeep: ['Guardar {sums}', 'Guardar {sums}', 'Garder {sums}', '{sums} aufheben', 'Tenere {sums}'],
   putIn: ['{amount}, {day}, a: {thing}.', '{amount}, {day}, para: {thing}.', '{amount}, {day}, vers : {thing}.', '{amount}, {day}, eingezahlt: {thing}.', '{amount}, {day}, a: {thing}.'],
   tookOut: ['{amount}, {day}, sacado de: {thing}.', '{amount}, {day}, tirado de: {thing}.', '{amount}, {day}, retiré de : {thing}.', '{amount}, {day}, entnommen: {thing}.', '{amount}, {day}, prelevato da: {thing}.'],
   samePerson: ['¿{a} es {b}, a quien ya mencionaste?', '{a} é {b}, de quem você já falou?', '{a}, est-ce {b}, dont vous avez déjà parlé ?', 'Ist {a} dieselbe Person wie {b}?', '{a} è {b}, di cui hai già parlato?'],

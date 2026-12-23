@@ -7,7 +7,7 @@ import { type Day, fold, latin } from '@vidura/core';
 import { act, type Act, type Reading } from './acts.ts';
 import { parseAmount } from './amounts.ts';
 import { clocked } from './clock.ts';
-import { byAnother, spentOn, toSomebody } from './spent.ts';
+import { byAnother, known, spentOn, toSomebody } from './spent.ts';
 import { isRequest } from './door.ts';
 import { dosesAlone } from './dose-alone.ts';
 import type { Medicine } from './hands.ts';
@@ -21,7 +21,9 @@ export type Opens = 'could' | 'leaves' | 'reads' | 'known' | 'export' | 'forgetE
  *  `doses`: for each act its own words and the hours in them, as they were said. `wide`: they asked for a task to be made of it, so an hour that can be read two ways is asked whatever it is about. */
 export interface Read extends Reading { tier: 'command' | 'pattern'; opens?: Opens; address?: string; doses?: { said: string; hours: string[][] }[]; wide?: true; days?: Rhythm; over?: string; lost?: true; dates?: number[];
   /** Somebody says that they took it, and every word of that was understood. No rule for a new medicine looks at it. */
-  took?: true }
+  took?: true;
+  /** The total they said beside several sums, when the sums do not make it. */
+  total?: string }
 
 const command = (a: Act | null, more: Partial<Read> = {}): Read => ({ acts: a ? [a] : [], unsure: 'none', tier: 'command', ...more });
 
@@ -86,7 +88,7 @@ const SMALL = 2000;
 const NOT_MONEY = /\b(weight|bp|slept|sleep|ran|walked|run|gym|flat|room|meeting|call|dentist|train|bus no|pnr|salary|refund|received|got|got paid|came|pension|stipend|interest|mil ga\w+|mila|mile|aa ga\w+|aay[aei]|aaye)\b/;
 const PAID = /\b(paid|spent|spend|bought|cost|diye|diya|kharch|kharcha|lagaye|lage)\b/i;
 
-const spend = (amount: string, what: string) => { const ahead = /^(.+?),? tomorrow$/i.exec(what.trim()); return parseAmount(amount) && !LOOSE.test(what) ? act('spend', { what: ahead ? ahead[1] : what.trim(), amount: amount.trim(), day: ahead ? 'tomorrow' : 'today' }) : null; };
+const spend = (amount: string, what: string) => { const ahead = /^(.+?),? tomorrow$/i.exec(what.trim()); return parseAmount(amount) && !LOOSE.test(what) && !/,.*\d/.test(what) ? act('spend', { what: ahead ? ahead[1] : what.trim(), amount: amount.trim(), day: ahead ? 'tomorrow' : 'today' }) : null; };
 const dayTime = (s: string): Partial<Act> | null => {
   const d = day(s); if (d) return { day: d };
   const m = s.match(/^(.+?)(?: at|,)? (\d{1,2}(?::\d{2})? ?(?:am|pm))$/), a = m && day(m[1]), c = m && clock(m[2]); return a && c ? { day: a, time: c } : null;
@@ -106,7 +108,7 @@ function pattern(raw: string, open: string[], today?: Day): Act | null {
   const simple = shape(raw, today); if (simple && !/\?/.test(raw)) return simple;
   // "I took it", "I skipped my tablet": the whole sentence, and nothing beside it. What it was taken or left out of is for the records to say.
   if (is(/^(?:i )?(?:have |just |already )*(?:took|taken|skipped|missed|didn['’]?t take|did not take) (?:(it|them)|(?:the|my) (tablets?|pills?|medicines?|capsules?|insulin))(?: (?:now|just now|already|today))?$/)) return act('log', { what: m![1] ? 'it' : m![2], day: 'today' });
-  if (HARD.test(t)) return null;
+  if (HARD.test(t) || (TOTAL.test(t) && (t.match(/\d[\d,.]*/g) ?? []).length > 1)) return null;
   if (is(`^(?:paid|spent) (${AMOUNT}) (?:for|on|at) (?:the |a |my )?(.{2,40})$`)) return spend(m![1], m![2]);
   if (is(`^(?:paid|spent) (${AMOUNT})$`)) return spend(m![1], '');
   if (is(`^(?:paid|spent) (?:for )?(?:the |a |my )?([a-z][a-z ]{1,30}?) (${AMOUNT})(?: in cash| cash)?$`)) return spend(m![2], m![1]);
@@ -119,6 +121,42 @@ function pattern(raw: string, open: string[], today?: Day): Act | null {
   if (is(/^(ran|walked) (\d{1,3}(?:\.\d{1,2})? ?km)$/)) return act('log', { what: m![1] === 'ran' ? 'run' : 'walk', amount: m![2], day: 'today' });
   if (is(/^(?:took (?:the|my) (?:tablet|medicine|pill)|dawai (?:le li|kha li))$/)) return act('log', { what: 'tablet', day: 'today' });
   return null;
+}
+
+/** "Kiran paid 120": what stands before is who, or what it was for. */
+const PAYER = / (?:paid|spent|gave|bought)$/i;
+const TOTAL = /\b(?:total|totals|altogether|together|kul|in all|makes|sab milake|mila ?kar)\b/i, FILLER = /\b(?:so|that|this|which|it|is|was|the|a|grand|in|all|of|comes? to|came to|makes|total|totals|altogether|together|kul|sab|milake|mila ?kar|hua|hue|hai|for|both|everything|just|only)\b|['’]s\b|[=:]/gi;
+/** "I paid ...": how a sentence in English begins, and one that puts the thing before its sum. */
+const VERB = /^(?:(?:i|we)(?:['’]ve| have)? )?(?:(?:just|also|already|then) )*(?:paid|spent) /i, THING_FIRST = /^(?:(?:i|we)(?:['’]ve| have)? )?(?:(?:just|also|already|then) )*(?:paid|spent) \p{L}/iu;
+const POLITE = /^(?:please |pls |plz )?(?:(?:note|write|put|keep)(?: (?:it|this|that|them|both))?(?: down| in)?|likh (?:lo|do|lena)|note kar (?:lo|do|lena)|thanks?|thank you|ok(?:ay)?|please|pls|plz)(?: please)?$/i;
+/** "Paid 640 for him", "640 cash and 120 card", "120 more", "120 left": not a second thing that was bought. */
+const NO_THING = /\b(?:me|you|myself|cash|cards?|upi|gpay|online|more|less|extra|left|due|pending|still|again|change|discount|deposit|advance|loan|rent back|for|wrong|total)\b/i;
+/** Money that came in, is owed or is still to go, or a day that is to come or is not said: then none of the sentence is read. One word for it is enough, wherever it stands. */
+const NOT_GONE = /\b(?:receiv\w*|got|get|gets|earned|won|refund\w*|returned|cashback|borrow\w*|lent|lend|owed?|owes|owing|loan|debt|credit|unpaid|due|dues|pending|outstanding|remaining|balance|not|never|yet|later|soon|will|would|shall|going to|have to|need to|must|should|plan\w*|tomorrow|tonight|next|coming|upcoming|mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun|(?:mon|tues|wednes|thurs|fri|satur|sun)day|parso|agle|agla|udhaar|udhar|wapas|vapas|baa?ki|den[aei]|mil[aei]|milenge|denge|dunga|dungi)\b|n['’]t\b|['’]ll\b/i;
+/** One of several sums, with its own word for spending or, behind the first, without one. Nothing but the sum and a thing in a few plain words.
+ *  Behind the first a number is a sum only when something says so: a sign or a word for money, "for", "at" or "on", or paying said again. "2 coffees" are two of them, and "sugar 140" is a reading. "Paid the chemist 640 and the rickshaw 120" says it by its form, for what money is known to go to. */
+function oneOf(bit: string, first: boolean, names: string[], lead = ''): Act | null {
+  const said = VERB.exec(bit); if (first && !said) return null;
+  const s = bit.slice(said?.[0].length ?? 0), W = String.raw`(?:(?:the|a|an|my|our) )?(\p{L}[\p{L}\p{M} -]{1,38})`, m = new RegExp(`^(${AMOUNT})(?: (for|at|on))? ${W}$`, 'iu').exec(s), n = m ? undefined : new RegExp(`^(?:(for|on) )?${W} (${AMOUNT})$`, 'iu').exec(s), what = (m?.[3] ?? n?.[2])?.trim(), amount = m?.[1] ?? n?.[3], sure = !!said || !!(m?.[2] ?? n?.[1]) || /[₹€£$]|\b(?:rs|rupees?|euros?|pounds?|ksh)\b/i.test(amount ?? '');
+  if (!what || !amount || /\d{7}/.test(amount) || (!sure && !(n && THING_FIRST.test(lead) && known(what))) || NOT_MONEY.test(what.toLowerCase())) return null;
+  if (what.split(' ').length > 4 || LOOSE.test(what) || HARD.test(what) || NO_THING.test(what) || names.some((x) => x.toLowerCase().split(' ').some((w) => w.length > 1 && what.toLowerCase().split(' ').includes(w)))) return null; const sum = parseAmount(amount); return sum && !sum.among && sum.minor > 0 && (first || said || /[₹€£$]|rs|rupee|euro|pound|ksh/i.test(amount) || sum.minor >= SMALL) ? act('spend', { what, amount: amount.trim(), day: 'today' }) : null;
+}
+/** "Rickshaw ko 120", behind "chemist ko 640 diye": only for a thing that money is known to go to. "84 patthar" beside "3 toot gaye" are stones. */
+const carried = (bit: string): Act | null => { if (!/ (?:ko|ka|ke|ki|pe|par|me|mein)(?= |$)/i.test(bit)) return null; const a = spentOn(`${bit} diye`); return a && known(a.what) ? a : null; };
+/** "I paid 640 at the chemist and 120 for the rickshaw. Total 760, please note." Several things, each with its own sum, and no word that nobody understood. A total that agrees is no third sum; one that does not is handed on, and asked about. */
+function sumsIn(raw: string, names: string[], open: string[], today?: Day): Read | null {
+  if (/[?"“”]/.test(raw) || raw.length > 240) return null;
+  if (NOT_GONE.test(raw)) return null; let bits = raw.trim().replace(/(\d)\/[-=]/g, '$1').replace(/\s*=\s*/g, '. total ').split(/\s*[;।]\s*|\s*[.,:](?!\d)\s*|\s+(?:and|aur|plus|&|\+)(?=\s)\s+/i).map((x) => x.trim().replace(/^(?:and|aur|plus) /i, '').replace(/ (?:please|pls|plz)$/i, '')).filter((x) => x && !POLITE.test(x));
+  const totals = bits.filter((x) => TOTAL.test(x)), total = totals.map((x) => x.replace(FILLER, ' ').replace(/\s+/g, ' ').trim()); if (totals.length > 1 || (total[0] !== undefined && !parseAmount(total[0]))) return null;
+  bits = bits.filter((x) => !totals.includes(x)); if (bits.length < 2 || bits.length > 6) return null;
+  const DAY = /^(today|yesterday|aaj|kal) | (today|yesterday)$/i, at = bits.map((x) => DAY.exec(x)), days = at.flatMap((m) => (m ? [(m[1] ?? m[2]).toLowerCase()] : [])); if (days.length > 1 || (days.length && !at[0] && !at.at(-1))) return null;
+  const day = /^(?:yesterday|kal)$/.test(days[0] ?? '') ? 'yesterday' : 'today'; bits = bits.map((x) => x.replace(DAY, ''));
+  const own = bits.map((x, i) => oneOf(x, i === 0, names, bits[0])), english = own.every((x) => x) ? own as Act[] : undefined; if (!english && VERB.test(bits[0])) return null; const spoken = english ? [] : bits.map((x) => pattern(x, open, today) ?? spentOn(x)), acts = english ?? bits.map((x, i) => spoken[i] ?? (spoken.some((y) => y) ? carried(x) : null));
+  if (!acts.every((x): x is Act => x?.do === 'spend' && !!x.what && !PAYER.test(x.what) && (english ? true : !names.some((n) => fold(n) === fold(x.what))))) return null; if (!english && totals.length === 0 && !bits.some((x) => PAID.test(x) || spentOn(x))) return null;
+  const made = acts.map((x) => parseAmount(x.amount)), whole = total[0] !== undefined ? parseAmount(total[0]) : undefined; if (made.some((m, i) => !m || (!english && m.minor < SMALL && !/₹|rs|inr/i.test(acts[i]!.amount))) || (whole && made.some((m) => m!.currency !== whole.currency))) return null;
+  // "I paid 760 for shopping: 640 for shoes, 120 for socks": what is all the others together is their total. Said first it is that, and said later, with a thing of its own, nobody can know: "100 for tea, 200 for milk, 300 for rice".
+  if (acts.length > 2 && total[0] === undefined) { const all = made.reduce((n, m) => n + m!.minor, 0), at = made.findIndex((m) => m!.minor * 2 === all); if (at > 0) return null; if (at === 0) { acts.shift(); made.shift(); } }
+  return { acts: acts.map((x) => ({ ...x, what: x.what.replace(/ (?:ko|ka|ke|ki|pe|par|me|mein)$/i, ''), day: days.length ? day : x.day })), unsure: 'none', tier: 'pattern', ...(whole && made.reduce((n, m) => n + m!.minor, 0) !== whole.minor ? { total: total[0] } : {}) };
 }
 
 /** Whether the phone can read this by itself. What is suggested to somebody who has not said yes to a model must be. */
@@ -137,7 +175,8 @@ export function read(raw: string, o: { open?: string[]; name?: string; address?:
   // A medicine first: any other pattern would make an errand of "Metformin at 8 after breakfast".
   const taken = dosesAlone(raw, o.medicines, o.names), drug: Read | undefined = taken && { acts: taken.map((d) => d.act), unsure: 'none', tier: 'pattern', doses: taken.map(({ said, hours }) => ({ said, hours })) }; if (drug?.doses?.some((d) => d.hours.length)) return drug;
   // Everyday words for money that went. Only what the patterns leave.
-  const whole = pattern(raw, open, o.today) ?? spentOn(raw); if (whole) return { acts: [whole], unsure: 'none', tier: 'pattern' };
+  const plain = pattern(raw, open, o.today), whole = (plain && PAYER.test(plain.what) && (o.names ?? []).some((n) => n.toLowerCase() === plain.what.replace(PAYER, '').toLowerCase()) ? null : plain) ?? spentOn(raw); if (whole) return { acts: [whole], unsure: 'none', tier: 'pattern' };
+  const sums = sumsIn(raw, o.names ?? [], open, o.today); if (sums) return sums;
   if (drug) return drug;
   // "Lunch 240, auto 80, remind me to call the plumber": several sentences, each of which must be sure on its own.
   const parts = raw.split(JOINED).filter((x) => x.trim()); if (parts.length < 2 || parts.length > 6) return null;

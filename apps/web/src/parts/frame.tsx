@@ -30,7 +30,7 @@ function intoRow(link: Element) {
 
 /** Everything a screen draws sits in a Page. `ready` turns true when its records are there.
  *  The window is called after the place, or after a `date`. That name goes into the browser's history, so nothing out of a record is ever in it. */
-export function Page({ ready, date, opening, children }: { ready: boolean; date?: string; opening?: (page: HTMLElement) => number; children: ComponentChildren }) {
+export function Page({ ready, date, look = '', opening, children }: { ready: boolean; date?: string; look?: string; opening?: (page: HTMLElement) => number; children: ComponentChildren }) {
   const page = useRef<HTMLDivElement>(null);
   const name = beginning.value ? COPY.first.title : date ?? nameOf(place.value);
   useLayoutEffect(() => {
@@ -44,7 +44,7 @@ export function Page({ ready, date, opening, children }: { ready: boolean; date?
     (link ?? own.querySelector<HTMLElement>('[data-lead]'))?.focus({ preventScroll: true });
     if (link) intoRow(link);
   });
-  return <div class="page-in" ref={page} aria-busy={!ready}>{children}</div>;
+  return <div class={`page-in${look}`} ref={page} aria-busy={!ready}>{children}</div>;
 }
 
 const Waiting = ({ count }: { count: number }) => (

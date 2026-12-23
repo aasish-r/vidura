@@ -149,7 +149,7 @@ test('words that brought up the care page are kept, and never quoted, found or s
   const r = await e.say('What did I say about die'); assert.doesNotMatch(JSON.stringify([r.lists ?? [], r.line, sent]), /want to die/); assert.equal(replyOf(e.store.get(t.id) as Happening)?.state, 'care');
 });
 test('did I take it? Not marked is said as not marked, and a mark says when', async () => {
-  const at = Date.UTC(2026, 11, 20, 6), e = demoEngine({ at, relay: reads(A('ask_records', { what: 'vitamin', day: 'today' })) }); assert.match((await e.say('Did I take the vitamin?')).line!, /not marked\. I cannot tell/); await e.run({ do: 'tick', id: 'vitaminday@2026-12-20', done: true }); assert.match((await e.say('Did I take the vitamin today?')).line!, /^Yes\. You marked it at 11:30/);
+  const at = Date.UTC(2026, 11, 20, 6), e = demoEngine({ at, relay: reads(A('ask_records', { what: 'vitamin', day: 'today' })) }); assert.match((await e.say('Did I take the vitamin?')).line!, /not marked\. I cannot tell/); await e.run({ do: 'tick', id: 'vitaminday@2026-12-20', done: true }); assert.match((await e.say('Did I take the vitamin today?')).line!, /, today: marked at 11:30\.$/);
 });
 test('a figure in an answer is the figure on the page', async () => {
   const e = demoEngine({ relay: reads(A('ask_records', { what: 'food' })) }), t = await e.say('How much did I spend on food this month?'), bar = (await e.once('track', { page: 'money' })).groups[0].cards[0].bars!.find((b) => b.label === 'Food')!.text; assert.equal(t.lists![0].rows[0].right, bar);

@@ -76,6 +76,8 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
     try { sync!.add(changes.map((c) => ({ at: c.at, change: packChange(c) })), changes.some((c) => c.forget)); return [...gather, keep('told', told)]; } finally { gather = undefined; }
   };
 
+  /** Kept on the disk, because it writes from the first moment of the next opening, and its keys come later. */
+  const isGuest = (): void => { if (o.sql && !!kept<boolean>(o.sql, 'guest') !== (!!sync && account.visitor)) landed([keep('guest', !!sync && account.visitor)]); };
   function begin(): void {
     // Used alone until now: everything here goes in under the number this device was given.
     const first = !store.slot('sync'), told0 = first ? face.renumber(tagOf(account.dev), o.life().store.retold().map(packChange) as never) : [], all = first && account.visitor ? o.life().store.begins(told0.map(openChange)).map(packChange) : told0;
@@ -83,15 +85,17 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
     if (account.visitor) o.life().store.owe(o.life().store.forgotten);
     sync = new Sync({ store, merge: face, account, now: o.clock, onEarly: draw, onWork: () => loop?.work() });
     // Something may have been said between the start of the engine and the moment the keys were there. It is in the log, and is sent now.
-    const late = first ? [] : [...o.life().store.log.values()].filter((c) => !c.old && c.at > last() && deviceOf(c.at) === o.life().store.device).sort((a, b) => (a.at < b.at ? -1 : 1));
+    const late = first ? [] : [...o.life().store.log.values()].filter((c) => !c.old && c.at > last() && c.at > sync!.newest && deviceOf(c.at) === o.life().store.device).sort((a, b) => (a.at < b.at ? -1 : 1));
     if (all.length) sync.add(all.map((change) => ({ at: openChange(change).at, change }))); else if (late.length) landed(send(late)); else landed([]);
     if (first) { told = o.life().store.seen.get(o.life().store.device) ?? ''; landed([keep('told', told)]); }
+    isGuest();
     loop = new Loop(sync, () => !!account.vault, (s) => { if (GONE.has(s.state)) hush(); seen = false; heard(s.state, s.last); o.refresh(); }, o.clockwork); hush = account.listen((head, ring) => loop?.heard(head, ring !== undefined && ring > account.lock.ring.n));
   }
   let copied = o.sql ? kept<number>(o.sql, 'copied') : undefined, was: State = 'none';
   /** Kept, because "Last locked copy: 9 days ago" has to be true after a restart too. */
   const heard = (state: State, at: number | undefined) => {
     if (state === 'synced' && at !== undefined) { const old = copied; copied = at; if (o.sql && (old === undefined || at - old > 60_000)) try { landed([keep('copied', at)]); } catch { /* the next round writes it */ } }
+    try { isGuest(); } catch { /* the next round writes it */ }
     if (state === 'synced' && was !== 'synced') o.up?.();
     if (state !== 'working') was = state;
   };

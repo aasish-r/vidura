@@ -44,7 +44,9 @@
 - *A guest forgets nothing for good.* What it is told to forget is taken out everywhere and can be had again.
 - *Whoever turns out to be the person* says so once a lock has stood behind the device: what it wrote as a guest is written again as theirs.
 - *Two laws, tried at random in the tests:* every device ends with the same, and the person's own layer is what it would be if there had never been a guest.
-- *What it cannot do:* **what was read stays read.**
+- *Each guest's device has a place of its own* in every field, so none keeps another from writing. All of them together may write 20 MB, and one alone 5: years of somebody's own words. After that its parcels count as empty, on every device at the same one.
+- *When everybody who changed something is out,* a row in the list of devices still leads to it, for as long as anything stands.
+- *What it cannot do:* **what was read stays read.** And if the person's own new device is still a guest, taking back takes its words back too. A lock used on it first keeps them.
 
 **Google advises against this road for new apps. What does it advise, and what would that cost?**
 

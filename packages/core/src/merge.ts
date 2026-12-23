@@ -89,7 +89,7 @@ export function mergeOf(s: Store, held: { joining?: Joining; size?: number } = {
     face() {
       const recs = [...s.regs].sort(([a], [b]) => (a < b ? -1 : 1)).map(([id, g]) => { const r = (s.layer.has(id) ? s.below.get(id) : s.recs.get(id)) as unknown as Record<string, unknown> | undefined;
         return [id, ...Object.keys(g).sort().filter((f) => g[f].at).map((f) => [f, g[f].at, r?.[f], g[f].more ?? []])]; }).filter((x) => x.length > 1);
-      const laid = [...s.layer].flatMap(([id, l]) => [...l].map(([f, x]) => [id, f, x.g?.at, stands(f, x, s.regs.get(id)?.[f])?.v ?? null, x.shut ?? [], x.open])).sort((a, b) => (`${a[0]} ${a[1]}` < `${b[0]} ${b[1]}` ? -1 : 1));
+      const laid = [...s.layer].flatMap(([id, l]) => [...l].map(([f, x]) => [id, f, Object.keys(x.g ?? {}).sort().map((tag) => x.g![tag].at), stands(f, x, s.regs.get(id)?.[f]).map((g) => [g.at, g.v ?? null]), x.shut ?? [], x.open ?? []])).sort((a, b) => (`${a[0]} ${a[1]}` < `${b[0]} ${b[1]}` ? -1 : 1));
       return digest(canon([recs, [...s.forgotten].sort(), ...(laid.length ? [laid] : [])]));
     },
     trim(before) { s.trim(before); },

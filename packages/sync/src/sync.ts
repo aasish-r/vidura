@@ -43,6 +43,8 @@ interface Meta {
   joining: { id: number; next: number; head: Head | null } | null;      // half-way through a snapshot
   /** After the same boxes, this device and another hold different records: a mistake of ours. Sync goes on, because stopping would
    *  only lose more, but this device no longer folds, so it can never make its version the only one. It is over when both hold the same again. */
+  /** How much each guest's device has written, in bytes, box by box in the order of the log. So every device stops taking it in at the same box. */
+  laid: Record<string, number>;
   differs: boolean;
   trimmed: number;                      // when old values last left the undo history
   fault: What | null; bad: Place | null;
@@ -60,7 +62,7 @@ interface Meta {
   told: Lost[];                         // boxes of mine that somebody could not open: what I lacked was said again for each
 }
 const NEW: Meta = {
-  dev: 0, n: 0, skew: 0, newest: '', cursor: 0, epoch: 0, read: {}, folded: 0, since: 0, forgets: false, forget: null, mark: null, joining: null, differs: false, trimmed: 0, fault: null, bad: null, skip: null, missing: null, ahead: 0, wants: false, has: [], told: [], less: {},
+  dev: 0, n: 0, skew: 0, newest: '', cursor: 0, epoch: 0, read: {}, folded: 0, since: 0, forgets: false, forget: null, mark: null, joining: null, laid: {}, differs: false, trimmed: 0, fault: null, bad: null, skip: null, missing: null, ahead: 0, wants: false, has: [], told: [], less: {},
 };
 
 /** When to fold. */
@@ -73,6 +75,8 @@ export const UNDO = 30 * 86_400_000;
 const nameOf = ([dev, n]: Lost): string => `${dev}:${n}`, PART = 'part', among = (all: Lost[] | undefined, x: Lost): boolean => !!all?.some((y) => y[0] === x[0] && y[1] === x[1]);
 /** It lacks part of a snapshot, and nothing has been put together yet. Such a device writes nothing down for the others. */
 const holed = (m: Meta): boolean => !!m.missing?.snap && !m.missing.pool, inside = (some: number[] | undefined, all: number[] | undefined): boolean => (some ?? []).every((d) => !!all?.includes(d));
+/** What guests may write in all, in bytes: years of somebody's own words, and never more than a phone holds easily. */
+export const ROOM = { each: 5_000_000, all: 20_000_000 };
 const BOX_TEXT = 256_000, MARGIN = 5_000, AT_ONCE = 5_000;
 
 /** What Sync needs of an account: its number, the key, and a way to the server. */
@@ -125,6 +129,8 @@ export class Sync {
   }
 
   /** Changes and boxes the server does not have yet. */
+  /** The stamp of the last change that was given to it. */
+  get newest(): string { return this.#meta.newest; }
   get waiting(): number { return this.#store.waiting(); }
   get fault(): What | null { return this.#meta.fault; }
   /** This device disagrees with another about the records. Worth telling us about, if the person agrees. */
@@ -259,7 +265,10 @@ export class Sync {
   }
 
   async #take(rows: Row[]): Promise<void> {
-    const opened: Box[] = [], own = rows.some((r) => r.dev === this.#meta.dev) ? this.#store.boxes() : [], { skip } = this.#meta, words = this.#account.asGuest ?? new Map<string, string>(), theirs = new Set<Box>(); let copied = false, lost = -1, mine = -1;
+    const opened: Box[] = [], own = rows.some((r) => r.dev === this.#meta.dev) ? this.#store.boxes() : [], { skip } = this.#meta, words = this.#account.asGuest ?? new Map<string, string>(), theirs = new Set<Box>(), laid = { ...this.#meta.laid };
+    /** Counts a guest's box. false: this one, or all together, have written as much as there is room for. */
+    const room = (dev: number, changes: Uint8Array[]): boolean => { const n = changes.reduce((s, c) => s + c.length, 0), all = Object.values(laid).reduce((s, x) => s + x, 0); if ((laid[dev] ?? 0) + n > ROOM.each || all + n > ROOM.all) return false; if (n) laid[dev] = (laid[dev] ?? 0) + n; return true; };
+    let copied = false, lost = -1, mine = -1;
     for (const r of rows) {
       const sent = r.dev === this.#meta.dev ? own.find((b) => b.n === r.n) : undefined;
       // A box under my number that I did not make: this device is a copy, or an old backup of one.
@@ -268,9 +277,10 @@ export class Sync {
         const word = r.dev === this.#meta.dev ? undefined : words.get(tagOf(r.dev));
         if (word !== undefined) {
           const box = await this.#newer(async () => guestIn(this.#account.lock.open({ at: 'box', dev: r.dev, n: r.n }, r.box)));
-          if (!word || box.proof !== word) { const one = { changes: box.changes }; theirs.add(one); opened.push(one); continue; }
+          if (!word || box.proof !== word) { const one = { changes: room(r.dev, box.changes) ? box.changes : [] }; theirs.add(one); opened.push(one); continue; }
         }
-        opened.push(await this.#newer(() => this.#open(r.n, r.dev, r.box)));
+        const box = await this.#newer(() => this.#open(r.n, r.dev, r.box)), own = r.dev === this.#meta.dev ? words.get(tagOf(r.dev)) : undefined; if (own !== undefined && (!own || box.proof !== own)) room(r.dev, box.changes);
+        opened.push(box);
       } catch (e) {
         if (!(e instanceof Fault)) throw e;
         if (this.#has(this.#meta, [r.dev, r.n])) mine = r.seq;                           // I wrote it, or read it before, so nothing is lost here. The others need it again
@@ -281,7 +291,7 @@ export class Sync {
       }
     }
     // Look at every row first. The merge takes in all of them or none, because it cannot give anything back.
-    const m = structuredClone(this.#meta), told = new Map(opened.flatMap((b) => (b.fold && !b.fold.lost?.length && !b.fold.pool ? [[b.fold.upto, b.fold.face] as const] : [])));
+    const m = structuredClone(this.#meta); m.laid = laid; const told = new Map(opened.flatMap((b) => (b.fold && !b.fold.lost?.length && !b.fold.pool ? [[b.fold.upto, b.fold.face] as const] : [])));
     let { cursor, epoch } = m; const read = { ...m.read };
     for (const i of opened.keys()) {
       const { seq, dev, n, box } = rows[i], e = seq === lost ? epoch : this.#epoch(box);
@@ -326,7 +336,7 @@ export class Sync {
     }
     receive(opened.length);
     // A device that has everything has written it down. Read from the start of that: merging what is here already changes nothing.
-    if (again) { m.ahead = Math.max(m.ahead, m.cursor); m.missing = { ...m.missing!, had: m.missing!.had ?? m.read }; m.epoch = m.missing.epoch; m.cursor = 0; m.read = {}; }
+    if (again) { m.ahead = Math.max(m.ahead, m.cursor); m.missing = { ...m.missing!, had: m.missing!.had ?? m.read }; m.epoch = m.missing.epoch; m.cursor = 0; m.read = {}; m.laid = {}; }
     if (opened.length) this.#save(m, done ? { done } : {});
     if (copied) { await this.#account.renew(); await this.settle(); }
   }
@@ -399,7 +409,7 @@ export class Sync {
     const m = structuredClone(this.#meta), { head } = m.joining!, bad = m.missing?.snap && m.missing.seq === snap.upto, theirs = head?.lost ?? [], mine = m.missing;
     // What they lack and I have stays here, and I write it down for all. What I lacked and they have has come.
     const help = theirs.some((x) => this.#has(m, x)), lost = [...theirs.filter((x) => !this.#has(m, x)), ...(mine?.lost ?? []).filter((x) => !among(theirs, x) && (bad || mine!.seq > snap.upto || (head?.read[x[0]] ?? 0) < x[1]))];
-    if (head) for (const [k, n] of Object.entries(head.read)) m.read[k] = Math.max(n, m.read[k] ?? 0); else m.read = {};        // nobody can say which boxes were in it, not even which of mine
+    if (head) for (const [k, n] of Object.entries(head.read)) m.read[k] = Math.max(n, m.read[k] ?? 0); else m.read = {}; m.laid = { ...head?.laid };        // nobody can say which boxes were in it, not even which of mine
     // Everything is here again, unless this very snapshot has a hole in it or was made by a device that lacked something.
     if (bad) m.missing = { ...mine!, lost }; else if (!lost.length) { m.missing = null; m.wants = false; } else m.missing = { lost, seq: Math.max(snap.upto, mine?.seq ?? 0), epoch: Math.min(m.epoch, mine?.epoch ?? m.epoch), at: mine?.at ?? this.#o.now(), ...(mine?.said ? { said: mine.said } : {}), ...(mine?.kept ? { kept: mine.kept } : {}) };
     // It was put together from some of us. Mine go in as well, and whose were in mine: this device writes it down again, once.
@@ -435,7 +445,7 @@ export class Sync {
     if (m.differs || !this.#clean(m, this.waiting) || m.cursor <= m.folded || (holed(m) && !this.#nobody(m)) || (m.missing && !this.foldDue())) return false;
     // Everything is read in one go, before the first wait, so that nothing written meanwhile can be half inside.
     const { cursor: upto, read } = m, then = structuredClone(m); if (then.missing?.snap) then.missing.pool = [...new Set([...then.missing.pool ?? [], m.dev])]; this.#together(then);
-    const { missing } = then, left = { ...(missing ? { lost: missing.lost } : {}), ...(missing?.pool ? { pool: missing.pool } : {}) }, face = this.#merge.face(), parts = this.#merge.parts().map((body, i): Part => (i ? { body } : { head: { face, read, ...left }, body }));
+    const { missing } = then, left = { ...(missing ? { lost: missing.lost } : {}), ...(missing?.pool ? { pool: missing.pool } : {}) }, face = this.#merge.face(), parts = this.#merge.parts().map((body, i): Part => (i ? { body } : { head: { face, read, ...(Object.keys(then.laid ?? {}).length ? { laid: then.laid } : {}), ...left }, body }));
     const lock = this.#account.lock, start = await this.#account.call('foldStart', { upto, parts: parts.length });
     if (isNo(start)) {
       if (start.no === 'behind') this.#save(this.#folded(this.#meta, upto));   // someone was first, or our answer was lost

@@ -125,7 +125,7 @@ export function createEngine(o: Options): Host {
    * A device alone has only its own. What is shown goes by the best clock there is at the moment, and shows again when that one is put right.
    */
   const sure = (): number => !hasVault() ? o.clock() : vault?.heard() ? clock() : Math.min(vault?.copied() ?? (o.sql ? kept<number>(o.sql, 'copied') : undefined) ?? 0, o.clock());
-  const ruled = () => { life.store.history.open = o.open ?? o.clock; life.store.guest = () => !!vault?.guest; life.store.rule = (r, get) => wrong(r, get, addDays(ctx().today, 1)); };
+  const ruled = () => { life.store.history.open = o.open ?? o.clock; life.store.guest = () => (vault ? vault.guest : !!o.sql && !!kept<boolean>(o.sql, 'guest')); life.store.rule = (r, get) => wrong(r, get, addDays(ctx().today, 1)); };
   const land = (more: Statement[]) => { if (o.sql) { save(o.sql, life, more); if (life.store.recs.size) o.saved?.(); } else life.store.drain(); }, reload = () => { if (o.sql) { life = load(o.sql, clock, tag); ruled(); vault?.reopened(); } };
   /**
    * Every change goes through here: the records in memory, then the disk, in one transaction. If the disk refuses, memory goes back to what the disk

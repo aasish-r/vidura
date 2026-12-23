@@ -15,7 +15,7 @@ export type Lost = [dev: number, n: number];
 /** `forgets`: something in here is a forget, so the log must be folded within the day. `wants`: this device lacks these boxes, and asks one that has them to fold. `lacksMore`: part of the snapshot up to this row was lost to it as well, so it may lack anything. `has`: another device lacks these, and this one has them. */
 export interface Box { changes: Bytes[]; forgets?: boolean; fold?: Fold; wants?: Lost[]; lacksMore?: number; has?: Lost[]; /** Written after a lock of the person's stood behind this device, which came by an account: `Account.proof`. */ proof?: string }
 /** `read`: per device, the number of its last box inside this snapshot. */
-export interface Head { face: string; read: Record<string, number>; lost?: Lost[]; pool?: number[] }
+export interface Head { face: string; read: Record<string, number>; lost?: Lost[]; pool?: number[]; /** What guests had written by then, by their numbers. */ laid?: Record<string, number> }
 /** `head` is in part 0 only. */
 export interface Part { head?: Head; body: Bytes }
 

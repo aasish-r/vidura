@@ -3,17 +3,21 @@
 import { isWords, type Id, type Rec } from './schema.ts';
 import type { Change, Op, Reg, Stamp } from './store.ts';
 
-/** The newest that a guest wrote in this field. `got`: when it came to a device of the person's, in milliseconds; not the hour that it gives itself. No `v` when it has ended long ago. */
-export interface Laid { at: Stamp; v?: unknown; over?: Stamp[]; got: number; /** Laid there again by her own Undo: under a stamp of hers, and a guest's all the same. */ again?: true }
-/** `shut`: up to the first stamp the person has answered, by writing there or by taking back, and under the second one she did. `open`: her own Undo has opened again what she had shut before this. */
-export interface Lay { g?: Laid; shut?: [upto: Stamp, at: Stamp][]; open?: Stamp }
+/** The newest that one guest's device wrote in this field. `got`: when it came to a device of the person's, in milliseconds; not the hour that it gives itself. No `v` when it has ended long ago.
+ *  `again`: laid there again by her own Undo: under a stamp of hers, and a guest's all the same. */
+export interface Laid { at: Stamp; v?: unknown; over?: Stamp[]; got: number; again?: true }
+/** Up to the first stamp, and under the second one, which is hers. */
+export type Upto = [upto: Stamp, at: Stamp];
+/** Each guest's device has a place of its own, by the tag of its stamps, so that none can keep another from writing. `shut`: what the person has answered, by writing there or by taking back.
+ *  `open`: what her own Undo has opened again of what she had shut before. */
+export interface Lay { g?: Record<string, Laid>; shut?: Upto[]; open?: Upto[] }
 export type Layer = Map<string, Lay>;
 
-const done = (l: Lay): Stamp => (l.shut ?? []).reduce((m, [upto]) => (upto > m ? upto : m), '');
-/** Does it stand now? Words stand beside newer ones until somebody answers them. Everything else is there only while it is the newest. */
-export const stands = (f: string, l: Lay | undefined, reg: Reg | undefined): Laid | undefined => (l?.g && l.g.at > done(l) && (isWords(f) || l.g.at >= (reg?.at ?? '')) ? l.g : undefined);
-/** Is it what is shown in this field? With the same stamp as hers it is laid there again by her own Undo, on top. */
-export const onTop = (f: string, l: Lay | undefined, reg: Reg | undefined): Laid | undefined => { const g = stands(f, l, reg); return g && g.at >= (reg?.at ?? '') ? g : undefined; };
+const tagOf = (at: Stamp): string => at.slice(11), ended = (l: Lay, g: Laid): boolean => (l.shut ?? []).some(([upto]) => tagOf(upto) === tagOf(g.at) && upto >= g.at);
+/** What stands now, the newest first. Words stand beside newer ones until somebody answers them. Everything else is there only while it is the newest. With the same stamp as hers it is laid there again by her own Undo, on top. */
+export const stands = (f: string, l: Lay | undefined, reg: Reg | undefined): Laid[] => (l?.g ? Object.values(l.g).filter((g) => !ended(l, g) && (isWords(f) || g.at >= (reg?.at ?? ''))).sort((a, b) => (a.at < b.at ? 1 : -1)) : []);
+/** What is shown in this field, if it is a guest's. */
+export const onTop = (f: string, l: Lay | undefined, reg: Reg | undefined): Laid | undefined => stands(f, l, reg).find((g) => g.at >= (reg?.at ?? ''));
 
 /** The record as it is shown. Nothing: there is none. `words`: the stamps of the person's own words on it, which only a taking-out that knew of them hides. */
 export function shown(base: Rec | undefined, id: Id, layer: Layer, regs: Record<string, Reg> | undefined, words: Stamp[]): Rec | undefined {
@@ -22,18 +26,19 @@ export function shown(base: Rec | undefined, id: Id, layer: Layer, regs: Record<
   const gone = onTop('gone', layer.get('gone'), regs?.gone); if (gone) { if (gone.v && words.every((at) => gone.over?.includes(at))) out.gone = true; else delete out.gone; }
   return Object.keys(out).length > 1 ? out as unknown as Rec : undefined;
 }
-/** Of two layers of one field, what both together say. */
-export const joined = (a: Lay | undefined, b: Lay): Lay => { const g = !a?.g || (b.g && (b.g.at > a.g.at || (b.g.at === a.g.at && a.g.v === undefined))) ? b.g ?? a?.g : a.g, open = (a?.open ?? '') > (b.open ?? '') ? a?.open : b.open, all = [...a?.shut ?? [], ...b.shut ?? []].filter(([, at]) => at > (open ?? ''));
-  // One that reaches less far and is older says nothing more than the other.
-  const shut = all.filter(([upto, at], i) => !all.some(([u, t], k) => k !== i && u >= upto && t >= at && (u !== upto || t !== at || k < i))).sort(([x], [y]) => (x < y ? -1 : 1));
-  return { ...(g ? { g } : {}), ...(shut.length ? { shut } : {}), ...(open ? { open } : {}) };
-};
+/** One that reaches less far and is older, for the same guest's device, says nothing more than another. */
+const least = (all: Upto[]): Upto[] => all.filter(([u, t], i) => !all.some(([v, w], k) => k !== i && tagOf(v) === tagOf(u) && v >= u && w >= t && (v !== u || w !== t || k < i))).sort(([a, b], [c, d]) => (a + b < c + d ? -1 : 1));
+/** Of two layers of one field, what both together say. In any order, and any number of times. */
+export function joined(a: Lay | undefined, b: Lay): Lay {
+  const g: Record<string, Laid> = { ...a?.g }; for (const [tag, x] of Object.entries(b.g ?? {})) { const y = g[tag]; if (!y || x.at > y.at || (x.at === y.at && y.v === undefined && x.v !== undefined)) g[tag] = x; }
+  // An Undo opens what it had shut, and not what reaches further: she took that back as well.
+  const open = least([...a?.open ?? [], ...b.open ?? []]), shut = least([...a?.shut ?? [], ...b.shut ?? []].filter(([u, t]) => !open.some(([o, at]) => tagOf(o) === tagOf(u) && u <= o && at > t)));
+  return { ...(Object.keys(g).length ? { g } : {}), ...(shut.length ? { shut } : {}), ...(open.length ? { open } : {}) };
+}
 
 // ---- the one door for a guest's bytes ----
 
 const STAMP = /^[0-9a-z]{15}$/, FIELD = /^[a-z][A-Za-z0-9_]{0,40}$/, OPS_MOST = 40_000, ID_MOST = 300, OVER_MOST = 200, VALUE_MOST = 300_000;
-/** A guest writes at most so many fields on one record. Ours have far fewer. */
-export const FIELDS_MOST = 200;
 const str = (v: unknown): v is string => typeof v === 'string', obj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v), stamps = (v: unknown): v is Stamp[] => Array.isArray(v) && v.length <= OVER_MOST && v.every((x) => str(x) && STAMP.test(x));
 /** The fields that the index reads as soon as they come. Every other one is looked at with its whole record, and a record that cannot be read is set aside (`sound`). */
 const INDEX: Record<string, (v: unknown) => boolean> = {

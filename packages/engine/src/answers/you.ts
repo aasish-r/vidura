@@ -1,5 +1,5 @@
 // What Vidura knows, where each line came from, what an answer used, and what leaves the device.
-import { changes } from '../guests.ts';
+import { changedOut, changes } from '../guests.ts';
 import { own } from '../own-lock.ts';
 import { sealedAt, sealedValues } from '../sealed.ts';
 import { addDays, dayNo, dow, type Happening, type Id, isThing, type Thing, goesBy } from '@vidura/core';
@@ -156,6 +156,8 @@ export const youViews: Impl<YouViews> = {
     const ds = c.place.devices ?? [], ways = c.place.ways ?? [];
     return {
       ...(c.place.alone ? { line: L.keys.alone } : {}), copy: c.place.copy ?? L.copy.none, link: !!c.place.vault && ways.some((w) => !w.unsure), account: !!c.place.vault && !ways.some((w) => w.account), passkey: !!c.place.vault && !ways.some((w) => w.name === L.keys.passkey),
+      // One that is out, as long as something stands as it left it.
+      ...changedOut(c, ds.map((d) => d.id)),
       devices: ds.map((d) => ({ id: d.id, name: d.name, note: d.note, ...(d.thisOne && !c.place.vault ? {} : { go: { to: 'device' as const, id: d.id } }) })), ways: ways.map((w) => ({ id: w.id, name: w.name, note: w.note, go: w.name === L.keys.paper && !w.unsure ? { to: 'recovery' as const } : { to: 'device' as const, id: w.id } })),
     };
   },

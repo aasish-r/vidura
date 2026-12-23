@@ -73,6 +73,8 @@ export interface Deed {
   owes?: true;                   // lend, borrow: somebody owes, and the sentence does not say that money went from one to the other. No account moves for it (docs/decisions/148)
   flow?: 'in' | 'out';           // log: this was put into an account or a fund, or taken out of it. It is not what is there now
   left?: true;                   // log of a dose: it was left out, and not taken
+  /** task, move: a place may bring its hour forward. The hour is always there, in `when`. `guessed`: nobody said it, so it is Vidura's own. `id`: a place on record; without one it is made. */
+  byPlace?: { name: string; id?: Id; on: 'come' | 'go' | 'there'; from?: Wall; guessed?: true; /** "when you are back in your room": how the line says it, once the place is known. */ says?: string };
   heard?: true;                  // read without a model. Shown "as heard" until it is read again
 }
 /** A question the phone can put to its own records: what to weigh, or what to look up. */

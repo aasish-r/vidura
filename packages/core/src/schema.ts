@@ -82,6 +82,9 @@ export interface Thing extends Base {
   ask?: Ask;                     // card: the question it answers afresh each time
   file?: { type: string; size: number };   // file: what kind of paper. Its bytes live apart, under the same id
   locked?: string;               // on a sealed record: the value under its second lock, base64url. No list, search, export or model ever gets it
+  // a place
+  spot?: Spot;                   // where it is, once the person has said "I am there now". Without it the hour alone counts
+  net?: string;                  // the name of the Wi-Fi there, when they agreed to go by it too. As private as the spot
   // knowing and asking
   always?: true;                 // goes with every answer; twenty at most
   question?: { kind: string; ways: Proposal[]; of?: Id; expires?: Wall; guess?: string; right?: boolean; answer?: string;
@@ -109,8 +112,16 @@ export interface Happening extends Base {
   reply?: Record<string, unknown>;  // said: what was answered, as it was shown. An answer opened again later says what it said then
   /** said: what left for it, from each device, and what came back. See taken.ts. */
   [sent: `sent_${string}`]: unknown;
+  /** A place that may bring its hour forward, and never puts it off: `when.start` stands behind it and rings by itself, so an older version that does not know this
+   *  field rings by the hour. Not looked at by `sound`: a place that cannot be read may cost the place and never the reminder. Read it with `byPlace` in places.ts. */
+  byPlace?: ByPlace;
   effects: Effect[];
 }
+/** come: on coming in after having been away. go: on leaving. there: on being there. `from`: not before this, such as dinner. Where the place is stands in the place and nowhere else.
+ *  `phone`: the tag of the one phone that rings it, where it was said. Two that both watched and rang would ring twice. Without it any phone does, as for any reminder. */
+export interface ByPlace { place: Id; on: 'come' | 'go' | 'there'; from?: Wall; phone?: string }
+/** Where a place is, in hundred-thousandths of a degree, about a metre. Written whole. Never in a request, a log, a notice or an error. */
+export interface Spot { lat: number; lon: number }
 
 /** What one happening does to one thing. Stored inside its happening, projected to its own table for reading. */
 export interface Effect {

@@ -1,8 +1,8 @@
 // Facts from the phone become records. A source says the same thing again and again, so each fact is compared with what is there:
 // what is new is written, what is gone is taken away, and what a person changed by hand is left as they left it.
-import { addDays, type Day, dayNo, type Effect, type Happening, type Id, isDose, isThing, type Rec, type Thing, wallAt } from '@vidura/core';
+import { addDays, type Day, dayNo, type Effect, type Happening, hourAfter, type Id, isDose, isThing, placeOf, type Rec, type Thing, wallAt } from '@vidura/core';
 import { doses, hours } from './agenda.ts';
-import { ticked, title } from './commands.ts';
+import { happening, moved, ticked, title } from './commands.ts';
 import { L } from './lines.ts';
 import type { Fact } from './phone.ts';
 import type { Ctx } from './views/types.ts';
@@ -101,5 +101,7 @@ function answered(c: Ctx, about: string, button: string): Rec[] {
   if (button === 'taken') { const m = /^dose@(\d{4}-\d\d-\d\d)T(\d\d:\d\d)$/.exec(about); if (!m) return []; const waits = (d: { h: Happening }) => d.h.state === 'planned', there = doses(c, m[1], m[1]).filter((d) => d.about === about && waits(d));
     // Pressed on the notice of an hour that the dose has left since: it was taken all the same, and it may not ring again at its new one.
     const moved = there.length ? [] : doses(c, m[1], addDays(m[1] as Day, 1)).filter((d) => waits(d) && hours(c, d.h).includes(about)); return [...there, ...moved].flatMap((d) => ticked(c, d.h.id, true)); }
+  // "Still when I am back": the same reminder, with the next hour behind it. That ring is on the phone already, under the id that it gets here.
+  if (button === 'still') { const h = happening(c, about) ?? c.s.touching(about).find((x) => x.act === 'do' && x.thing === about && x.state === 'planned'), start = h?.when.start; if (!h || h.state !== 'planned' || !start || !placeOf(h)) return []; const then = hourAfter(start); return moved(c, h.id, then.slice(0, 10), then.slice(11)).map((r) => { if (!('byPlace' in r) || !r.byPlace) return r as Rec; const { from: _, ...byPlace } = r.byPlace; return { ...r, byPlace } as Rec; }); }
   if (button !== 'done') return []; const t = c.s.find(about); return t?.role === 'task' && t.state === 'done' ? [] : ticked(c, about, true);
 }

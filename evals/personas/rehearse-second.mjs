@@ -16,7 +16,7 @@ async function stage(name, play) {
   /** Does it, and looks until this stands there. */
   const go = async (want, ...a) => { let r = await say(...a), all = r.text; for (let i = 0; i < 15 && !want.test(all); i++) { r = await say('wait', '2'); all += r.text; } assert.match(all, want, `${name}: ${a.join(' ')}`); return all; };
   try {
-    await go(/button "Madam"/, 'look'); await go(/Tell Vidura/, 'tap', 'Madam'); await go(/cursor/, 'tap', 'Tell Vidura, or ask'); await go(/type|Speak|Send/, 'type', 'Remind me to water the plants'); await go(/button "Lock it"/, 'press', 'Enter');
+    await go(/button "Madam"/, 'look'); await go(/Tell Vidura/, 'tap', 'Madam'); await go(/cursor/, 'tap', 'Tell Vidura, or ask'); await go(/type|Speak|Send/, 'type', 'Remind me to water the plants tomorrow at 09:00'); await go(/button "Lock it"/, 'press', 'Enter');
     await play(go, say); return JSON.parse((await say('way!')).text);
   } finally { await say('close!'); }
 }
@@ -34,7 +34,7 @@ const ways = {
   'Thiago, with the iPhone': () => stage('thiago', async (go, say) => { await go(/You hold an iPhone/, 'second!'); await say('other'); await byCode(go, say); }),
   'Dani, who did not': () => stage('dani', async (go, say) => { await say('tap', 'Not now'); await go(/button "Use my fingerprint"/, 'second!'); await go(/asks for your finger|Nothing was opened/, 'tap', 'Use my fingerprint'); await say('finger', 'yes'); await say('wait', '3');
     // They begin anew and say the very same sentence again. That brings nothing back.
-    await go(/button "Madam"|cursor/, 'press', 'Back'); await say('tap', 'Madam'); await go(/cursor/, 'tap', 'Tell Vidura, or ask'); await say('type', 'Remind me to water the plants'); await go(/Water the plants/, 'press', 'Enter'); }),
+    await go(/button "Madam"|cursor/, 'press', 'Back'); await say('tap', 'Madam'); await go(/cursor/, 'tap', 'Tell Vidura, or ask'); await say('type', 'Remind me to water the plants tomorrow at 09:00'); await go(/Water the plants/, 'press', 'Enter'); }),
 };
 const done = {}, list = Object.entries(ways), run = async (some) => { for (const [n, w] of some) { done[n] = await w(); console.log(`${n}: ${JSON.stringify({ ...done[n], face: undefined })}`); } };
 // Two at a time, and the two Danis one after the other: they would have the same ports.

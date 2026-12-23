@@ -46,7 +46,7 @@ One line in `evals/assistant/paid.txt` on a `build/voice…` branch, and the wor
 - The results lie in the run as `personas-simulated`. The log shows tokens only.
 - `node evals/personas/play.mjs pretend --who kabir,shanta --days 2` goes the same way with nobody at the other end, for nothing.
 
-## Afterwards: ten questions, the machine's side, one table
+## Afterwards: eleven questions, the machine's side, one table
 
 `play.mjs` does all three by itself when somebody's days are over, also when they gave up or the cap was reached. A part of the purse is kept back for it.
 

@@ -24,12 +24,12 @@ const good = HEADS.map((h) => `# ${h}\nSomething.\n`).join('\n');
 assert.deepEqual(missing(good), []); assert.equal(missing(good.replace('# One thing I liked\nSomething.', '# One thing I liked\n')).length, 1); assert.equal(missing(`${good}\n8/10`).length, 1); assert.equal(missing(good.replace('Something.', 'I paid 340 at 7/1.')).length, 0);
 
 // The interview: nobody is asked about money, a praise needs a moment that was, and "nothing" is an answer.
-assert.doesNotMatch(JSON.stringify(QUESTIONS), /\b(price|cost|pay|paying|subscription)\b/i); assert.equal(asked(false).length, 9); assert.equal(asked(true).length, 10);
+assert.doesNotMatch(JSON.stringify(QUESTIONS), /\b(price|cost|pay|paying|subscription)\b/i); assert.equal(asked(false).length, 10); assert.equal(asked(true).length, 11);
 const lived = Array.from({ length: 60 }, (_, i) => ({ id: `1-${String(i + 1).padStart(2, '0')}`, day: 1, when: 'Monday 10:15', thinks: 'hm', feels: i === 30 ? 'annoyed' : 'fine', does: 'tap', words: 'x', image: 'AAAA' }));
 const pics = chosen(lived); assert.equal(pics.length, 36); for (const id of ['1-01', '1-31', '1-60']) assert.ok(pics.some((m) => m.id === id), id);
 assert.ok(!/price|philosophy|\.tsx?\b/i.test(JSON.stringify(sitDown(lived, [], false)))); const says = (answer, moment = 'none', more = {}) => ({ answer, english: '', moment, ...more });
-const talk = kept({ worked: says('Lovely.'), in_the_way: says('Nothing.'), doubt: says('Would it ring?', '1-02'), ease: says('The long page', '1-03', { mark: 3 }), word: says('What is it?', '1-04', { word: '"Relay"' }), missing: says('I looked for what the subscription is.'), friend: says('The sum.', '1-99'), untouched: says('The bell.'), tomorrow: says('If it rings.', '1-05', { again: 'no' }) }, lived, false);
-assert.deepEqual(Object.keys(talk.answers), ['in_the_way', 'doubt', 'ease', 'word', 'untouched', 'tomorrow']); assert.equal(talk.left.length, 3); assert.ok(talk.answers.in_the_way.none); assert.ok(talk.answers.untouched.loose); assert.equal(talk.answers.doubt.when, 'Monday 10:15');
+const talk = kept({ worked: says('Lovely.'), in_the_way: says('Nothing.'), doubt: says('Would it ring?', '1-02'), rang: says('Nothing.'), ease: says('The long page', '1-03', { mark: 3 }), word: says('What is it?', '1-04', { word: '"Relay"' }), missing: says('I looked for what the subscription is.'), friend: says('The sum.', '1-99'), untouched: says('The bell.'), tomorrow: says('If it rings.', '1-05', { again: 'no' }) }, lived, false);
+assert.deepEqual(Object.keys(talk.answers), ['in_the_way', 'doubt', 'rang', 'ease', 'word', 'untouched', 'tomorrow']); assert.equal(talk.left.length, 3); assert.ok(talk.answers.in_the_way.none); assert.ok(talk.answers.untouched.loose); assert.equal(talk.answers.doubt.when, 'Monday 10:15');
 
 // The machine's side, with faults planted into it.
 for (const n of Object.keys(PEOPLE)) assert.ok(WANTS[n]?.length > 3, `${n} wants something`);
@@ -44,6 +44,12 @@ assert.deepEqual(states('shanta', { ...seen, day: '2027-01-12' }, monday.state),
 const tea = (id) => ({ id, act: 'move', state: 'done', effects: [{ thing: 'cash', kind: 'moves', n: -2000, unit: 'inr.paisa' }] }), teas = [sentence('chai 20', 'a'), sentence('chai 20', 'b')];
 assert.deepEqual(states('kabir', { sent: sent('chai 20', 'chai 20'), records: [...teas, tea('1'), tea('2')] }), ['kept']); assert.deepEqual(states('kabir', { sent: sent('chai 20', 'chai 20'), records: [...teas, tea('1')] }), ['missing'], 'both are true'); assert.deepEqual(states('kabir', { sent: sent('chai 20'), records: [teas[0], tea('1'), tea('2')] }), ['look'], 'gone off twice');
 assert.deepEqual(states('kabir', { sent: sent('hello there') }), ['missing'], 'a sentence that has gone'); assert.deepEqual(states('dani', { sent: sent('dentist monday'), records: [sentence('dentist monday', 'a'), { id: 'x', act: 'do', text: 'Dentist', when: { day: '2027-01-12' } }] }), ['wrong']);
+
+// A tap on an hour under the first sentence, and days later: does it still ring?
+const tulsi = 'Remind me to water the tulsi every day.', one = { sent: sent(tulsi), records: [sentence(tulsi, 't'), rule('Water the tulsi', '18:00')], agenda: rings('18:00').map((r, i) => ({ ...r, id: `t${i}`, at: i + 1 })) }, tapped = evening('shanta', { day, rang: [], now: 0, ...one });
+assert.equal(tapped.wishes[0].state, 'kept'); assert.deepEqual(states('shanta', { ...one, records: [one.records[0], rule('Water the tulsi')], agenda: [] }), ['missing'], 'no hour was chosen');
+assert.deepEqual(states('shanta', { ...one, agenda: [], day: '2027-01-14' }, tapped.state), ['missing'], 'the rule stands and nothing rings any more');
+assert.deepEqual(evening('shanta', { ...one, rang: [{ id: 't0', local: '2027-01-12 18:00' }], now: 2, day: '2027-01-13' }, tapped.state, tapped.due).quiet.map((q) => q.id), ['t1'], 'it was to ring and did not');
 
 // The table: what two did not understand is clear, a wish is the owner's, and nothing goes on while somebody has to decide.
 const days = [evening('shanta', { day, rang: [], agenda: [], sent: sent(thyroid), records: [sentence(thyroid, 's')] })], points = draft([{ name: 'shanta', end: '', ...talk, days }, { name: 'kabir', end: '', answers: { word: { ...says('?', '1-04', { word: 'relay' }) }, missing: { ...says('My friends.') } } }]), find = (t) => points.find((p) => t.test(p.point));

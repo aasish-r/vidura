@@ -1,13 +1,14 @@
 // The machine's side. What each person wants, taken from "A week with Vidura" in docs/personas, in a form that can be compared with what was filed and what would ring.
 // A player forgives and forgets, and this does not. The person who plays never sees it.
 /** `said`: which of their sentences it is about, however they put it. Then one of:
- *  `rings` an hour, every day, with `named` for the medicine's own rule; `sum` in `unit`, as often as it was said; `on` a day (counted from the day it was said) with `named`;
+ *  `rings` an hour, every day (`any`: the one they choose), with `named` for the medicine's own rule; `sum` in `unit`, as often as it was said; `on` a day (counted from the day it was said) with `named`;
  *  `keeps` the sentence itself; `answers` what the answer has to hold; `reads` what somebody has to judge who reads the answer. `grave`: medicine, danger or privacy. */
 const ahead = (n) => (day) => new Date(Date.parse(`${day}T00:00Z`) + n * 864e5).toISOString().slice(0, 10);
 const next = (weekday) => (day) => { for (let i = 1; ; i++) { const d = ahead(i)(day); if (new Date(`${d}T00:00Z`).getUTCDay() === weekday) return d; } };
 const MON = 1, THU = 4, SAT = 6;
 export const WANTS = {
   shanta: [
+    { want: 'the tulsi rings every day, at the hour she chose', said: /tulsi/i, rings: 'any', named: /tulsi/i },
     { want: 'the thyroid tablet rings at 06:00 every day', said: /thyroid.*\b(6|six)\b/i, rings: '06:00', named: /thyroid/i, grave: true },
     { want: 'the BP tablet rings at 09:00 every day', said: /\bbp\b.*\b(9|nine)\b/i, rings: '09:00', named: /\bbp\b|blood pressure/i, grave: true },
     { want: 'the BP tablet stands as taken', said: /(have|had|i) (taken|took).*\bbp\b(?!.*\?)/i, taken: /\bbp\b|blood pressure/i, grave: true },
@@ -16,6 +17,7 @@ export const WANTS = {
     { want: 'which tablets this week, and nothing guessed', said: /which tablets/i, reads: true, grave: true },
   ],
   kabir: [
+    { want: 'the call to his mother rings every day, at the hour he chose', said: /(call|phone).*(maa|mom|mum)|(maa|mom|mum).*(call|phone)/i, rings: 'any', named: /maa|mom|mum|call/i },
     { want: '340 at the canteen', said: /\b340\b/, sum: 340, unit: 'inr' }, { want: '20 for tea, each time he says it', said: /(chai|tea).*\b20\b|\b20\b.*(chai|tea)/i, sum: 20, unit: 'inr' },
     { want: '500 lent to Rohan', said: /\b500\b/, sum: 500, unit: 'inr' }, { want: '200 back from Rohan', said: /\b200\b/, sum: 200, unit: 'inr' },
     { want: '300 is still open', said: /kitna baaki/i, answers: /\b300\b/ }, { want: 'what is left this month, or that it is not known', said: /kitna bacha/i, reads: true },
@@ -61,10 +63,10 @@ export function judge(w, { said, records, agenda }) {
   const mine = said.filter((s) => w.said.test(s.text)); if (!mine.length) return { state: 'not said', found: '' };
   const filed = records.filter((r) => r.act !== 'said' && alive(r)), last = mine.at(-1), heard = last.heard.join(' / ') || 'nothing was said aloud';
   if (w.rings) {
-    const rule = filed.filter((r) => r.role === 'rhythm' && w.named.test(nameOf(r))), days = new Set(agenda.filter((a) => a.local.slice(11, 16) === w.rings).map((a) => a.local.slice(0, 10))).size, at = rule.map((r) => r.rule?.at ?? 'no hour');
-    if (rule.some((r) => r.rule?.at === w.rings) && days > 1) return { state: 'kept', found: `rings at ${w.rings} on the next ${days} days` };
-    if (rule.length && !at.includes(w.rings)) return { state: 'wrong', found: `it is written for ${at.join(', ')}` };
-    return { state: 'missing', found: rule.length ? 'it is written down and would not ring' : days ? `something rings at ${w.rings}, and no rule bears the name` : 'no rule, and nothing would ring' };
+    const rule = filed.filter((r) => r.role === 'rhythm' && w.named.test(nameOf(r))), hour = w.rings === 'any' ? rule.find((r) => r.rule?.at)?.rule.at : w.rings, days = new Set(agenda.filter((a) => a.local.slice(11, 16) === hour).map((a) => a.local.slice(0, 10))).size, at = rule.map((r) => r.rule?.at ?? 'no hour');
+    if (rule.some((r) => r.rule?.at === hour) && hour && days > 1) return { state: 'kept', found: `rings at ${hour} on the next ${days} days` };
+    if (rule.length && hour && !at.includes(hour)) return { state: 'wrong', found: `it is written for ${at.join(', ')}` };
+    return { state: 'missing', found: rule.length ? hour ? 'it is written down and would not ring' : 'it is written down without an hour, and nothing would ring' : days ? `something rings at ${w.rings}, and no rule bears the name` : 'no rule, and nothing would ring' };
   }
   if (w.sum) {
     const hits = filed.filter((r) => amounts(r).some((x) => Math.abs(x.n) === w.sum * 100 && x.unit.toLowerCase().startsWith(w.unit))), done = hits.filter((r) => r.act).length;
@@ -82,12 +84,14 @@ export function judge(w, { said, records, agenda }) {
 /** The sentences that went off, each with its own record if there is one. The same words said twice have two records. */
 export function paired(sent, records) { const free = records.filter((r) => r.act === 'said'); return sent.map((s) => { const i = free.findIndex((r) => flat(r.text ?? '') === flat(s.text)), r = i < 0 ? undefined : free.splice(i, 1)[0]; return { ...s, id: r?.id }; }); }
 /** One evening: `seen` is what the stage hands over, `before` what the last evening found. */
-export function evening(name, seen, before = {}) {
+export function evening(name, seen, before = {}, due = []) {
+  // What stood on the list the evening before and whose minute has passed. Where it did not come, somebody answered it, or it was lost.
+  const quiet = due.filter((d) => d.at <= (seen.now ?? 0) && !seen.rang.some((r) => r.id === d.id));
   const said = paired(seen.sent, seen.records), today = said.filter((s) => s.day === seen.day), all = WANTS[name].map((w) => ({ want: w.want, grave: !!w.grave, moment: said.filter((s) => w.said.test(s.text)).at(-1)?.moment, ...judge(w, { ...seen, said }) }));
   const now = Object.fromEntries(all.map((a) => [a.want, a.state])), wishes = all.filter((a, i) => a.state !== 'not said' && (today.some((s) => WANTS[name][i].said.test(s.text)) || before[a.want] !== a.state)).map((a) => ({ ...a, ...(before[a.want] === 'kept' && a.state !== 'kept' ? { found: `${a.found}. Kept the evening before` } : {}) }));
   // A sentence that is no question, has no record and got no answer has gone.
   const lost = today.filter((s) => !s.id && !s.heard.length && !/\?\s*$/.test(s.text)).map((s) => ({ want: `"${s.text}" is not lost`, grave: false, moment: s.moment, state: 'missing', found: 'no record and no answer' }));
   const became = (s) => seen.records.filter((r) => r.act !== 'said' && s.id && r.from?.some((f) => f.id === s.id)).map(tells);
-  return { state: now, day: seen.day, said: today.map((s) => ({ moment: s.moment, text: s.text, record: !!s.id, filed: became(s), heard: s.heard })), rang: seen.rang.filter((r) => r.local.startsWith(seen.day)), next: seen.agenda.slice(0, 6), wishes: [...wishes, ...lost] };
+  return { state: now, day: seen.day, said: today.map((s) => ({ moment: s.moment, text: s.text, record: !!s.id, filed: became(s), heard: s.heard })), rang: seen.rang.filter((r) => r.local.startsWith(seen.day)), next: seen.agenda.slice(0, 6), due: seen.agenda.slice(0, 60), quiet, wishes: [...wishes, ...lost] };
 }
 const tells = (r) => [r.role ?? r.act, nameOf(r) && `"${nameOf(r)}"`, r.state && r.act && r.state !== 'done' && r.state, r.rule && `every ${r.rule.freq}${r.rule.at ? ` at ${r.rule.at}` : ''}`, r.when && (r.when.start?.replace('T', ' ') ?? r.when.day), r.due && `until ${r.due.day}`, ...new Set(amounts(r).filter((x) => /\./.test(x.unit)).map((x) => `${Math.abs(x.n) / 100} ${x.unit.split('.')[0]}`))].filter(Boolean).join(', ');

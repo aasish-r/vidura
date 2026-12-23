@@ -199,7 +199,7 @@ const does = {
   'now!': async () => `${Math.round(now())}`,
   'minute!': async () => minute(),
   /** For the machine's side and not for the person: play.mjs asks for it in the evening, and it leaves no line in the diary. */
-  async 'records!'() { const agenda = await passes(now()), was = hand; let records = []; for (const d of devices) { take(d); const r = await kept_(); if (r.length > records.length) records = r; } take(was); return JSON.stringify({ day: local(now()).slice(0, 10), sent, rang, agenda, records }); },
+  async 'records!'() { const agenda = await passes(now()), was = hand; let records = []; for (const d of devices) { take(d); const r = await kept_(); if (r.length > records.length) records = r; } take(was); return JSON.stringify({ now: now(), day: local(now()).slice(0, 10), sent, rang, agenda, records }); },
   async tap(...a) {
     if (a.length === 2 && a.every((x) => /^\d+$/.test(x))) { const [x, y] = a.map(Number); if (x >= hand.as.size.width || y >= hand.as.size.height) wrong('That is beside the screen.'); await sending(() => press(x, y)); return see(`tap ${x} ${y}`); }
     const nth = /^\d+$/.test(a.at(-1)) && a.length > 1 ? Number(a.pop()) : 0, words = a.join(' ') || wrong('Tap what?'), all = await places(words), seen = all.filter((p) => p.at);

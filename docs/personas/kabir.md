@@ -38,7 +38,7 @@ The payment app's own list, a group chat for assignments, a chatbot on the free 
 
 What he wants on the first day: something to show Rohan.
 
-- **Tuesday, 23:40, on the bed, Rohan watching.** "aaj 340 udaa diye canteen mein". Then "who is your father" and whatever else is funny.
+- **Tuesday, 23:40, on the bed, Rohan watching.** "remind me to call maa every day", because she complained again. If it asks him something, he answers it. Then "aaj 340 udaa diye canteen mein". Then "who is your father" and whatever else is funny.
 - **Wednesday, 13:15, in the queue.** "chai 20" and an hour later "chai 20" again. Both are true.
 - **Wednesday, 18:40.** "rohan ko 500 udhaar diye". Rohan reads along.
 - **Thursday, 01:30.** "kal submission hai bhai kuch kar". There is no submission until Friday; he has mixed up the days. He finds out in the morning.

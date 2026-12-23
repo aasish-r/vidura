@@ -37,7 +37,7 @@ A wall calendar from the bank, a pill box she forgets to refill, a diary of expe
 
 What she wants on the first day: to manage it without ringing Anjali.
 
-- **Monday, 10:15, at the table, with her glasses.** Reads the first screen aloud from the top. "I take the thyroid tablet at 6 before breakfast and the BP tablet at 9 after breakfast, please." She reads back what it wrote.
+- **Monday, 10:15, at the table, with her glasses.** Reads the first screen aloud from the top. She begins with something small, to see whether it listens: "Remind me to water the tulsi every day." If it asks her something, she answers it. Then what matters: "I take the thyroid tablet at 6 before breakfast and the BP tablet at 9 after breakfast, please." She reads back what it wrote.
 - **Tuesday, 09:10.** "I have taken the BP tablet." At 09:40 she stands in the kitchen: "Did I take the BP tablet?"
 - **Wednesday, 09:15.** Taps something about the tablet that she did not mean, and wants it back as it was.
 - **Thursday, 12:30, back from the bank.** "I paid 640 at the chemist and 120 for the rickshaw." She has added it up already: 760.

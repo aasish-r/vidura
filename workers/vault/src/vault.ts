@@ -436,6 +436,7 @@ export class Vault extends DurableObject<Env> {
 
   /** Everything, at once. Cloudflare keeps a recovery copy of an object for 30 days, and the app says so. */
   private async erase(): Promise<Out<'erase'>> {
+    this.files.reach();      // before the door forgets anything: a refusal leaves everything as it was
     const names = this.papers().map((p) => p.name), ring = unb64(this.ring(0)!.ring), person = this.rows('SELECT 1 FROM month').length > 0;
     // Closed first: what else is on its way finds no vault, and leaves nothing behind at the door or in the bucket.
     this.made = false;

@@ -1,10 +1,15 @@
 // A medicine and an hour, read on the phone alone. What is not wholly understood is not read, because a dose at a guessed hour is worse than a question.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import * as fc from 'fast-check';
 import { doseAlone, dosesAlone, hoursSaid, onlyWhen } from '../src/dose-alone.ts';
 import { readsAlone } from '../src/index.ts';
-import { ABROAD, CLAIMED } from '../src/abroad.ts';
+import { ABROAD as HERE, CLAIMED } from '../src/abroad.ts';
+import { FIVE } from '../src/five.ts';
 import { LINES } from '../src/lines.ts';
+
+/** Every fixed sentence in the five languages: what comes with each opening, and what is fetched. */
+const ABROAD = { ...HERE, ...FIVE };
 
 const TWO = (h: string) => [`0${h}:00`, `${+h + 12}:00`];
 test('a medicine with its hour is read in the order people say it, in the languages we speak', () => {
@@ -66,4 +71,10 @@ test('a word before "tablet" that no list knows is no name by itself: at the sta
 });
 test('"every night" says every day, in the languages we speak', () => {
   for (const said of ['take the tablet at 9 every night', 'BP tablet every morning at 8', 'har raat 9 baje BP ki goli', 'la pastilla para la tensión todas las noches a las 9', 'o remédio da pressão todas as noites às 9', 'le comprimé pour la tension tous les soirs à 9 heures', 'die Blutdrucktablette jeden Abend um 9 Uhr', 'la compressa per la pressione ogni sera alle 9']) assert.deepEqual([doseAlone(said)?.act.repeat, doseAlone(said)?.hours.length], ['daily', 1], said);
+});
+test('a sentence that breaks off, or is made of short pieces, is read or not read, and never brings the reading down', async () => {
+  // The dice found it in digits.test.ts: "fire, nul, nul, et". "Buy milk, eggs, bread and" did the same.
+  for (const s of ['Buy milk, eggs, bread and', 'milk, eggs, bread, and', 'fire, nul, nul, et', 'BP tablet, Metformin and']) assert.doesNotThrow(() => { dosesAlone(s, []); doseAlone(s, []); readsAlone(s); hoursSaid(s); }, s);
+  const bit = fc.constantFrom('and', 'aur', 'et', 'und', 'at', 'um', 'by', 'to', 'or', '8', '08:30', '2', 'am', 'pm', 'baje', 'BP', 'tablet', 'Metformin', 'units', '10', 'every', 'day', 'morning', 'milk', 'half', 'one', 'not', 'till', 'the', ',', '.', '-');
+  await fc.assert(fc.property(fc.array(bit, { minLength: 1, maxLength: 9 }), fc.constantFrom(' ', ', '), (x, gap) => { const s = x.join(gap); dosesAlone(s, []); doseAlone(s, []); readsAlone(s); hoursSaid(s); onlyWhen(s); }), { numRuns: 3000 });
 });

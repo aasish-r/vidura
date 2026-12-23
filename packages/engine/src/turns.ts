@@ -294,13 +294,20 @@ function meOf(o: Told, id: Id, here: Go | undefined, at: { day: Day; now: string
     rules: rules.map((t) => t.name), open: open.map((t) => ({ id: t.id, name: t.name })),
     medicines: medicinesOf(c),
     own: things.filter((t) => ['line', 'goal', 'project'].includes(t.role) && t.state !== 'dropped').map((t) => t.name),
-    ...(last ? { last: { ...last, text: r?.line ?? '' } } : {}), from: { hours: hoursOf ? [hoursOf.id] : [], rules: rules.map((t) => t.id), last: prev && last ? [prev.id, last.id, ...r?.of ?? [], ...r?.uses ?? []] : [], asked: prev ? [prev.id] : [] }, ...(on ? { here: on } : {}), ...(asked ? { asked: asked.pending, ...(asked.change ? { askedChange: asked.change } : {}) } : {}), ...(inCare ? { inCare: true as const } : {}), ...(isNoting(here) ? { noting: true as const } : {}),
+    ...(last ? { last: { ...last, text: r?.line ?? '' } } : {}), from: { hours: hoursOf ? [hoursOf.id] : [], rules: rules.map((t) => t.id), last: prev && last ? [prev.id, last.id, ...r?.of ?? [], ...r?.uses ?? []] : [], asked: prev ? [prev.id] : [] }, ...(on ? { here: on } : {}), ...(asked ? { ...(asked.pending ? { asked: asked.pending } : {}), ...(asked.asks ? { asks: asked.asks } : {}), ...(asked.change ? { askedChange: asked.change } : {}) } : {}), ...(inCare ? { inCare: true as const } : {}), ...(isNoting(here) ? { noting: true as const } : {}),
   };
 }
 /** The question that a short answer belongs to: the one just asked, or else the one hour of a medicine that is still open. */
-function askedBy(c: Ctx, id: Id): { id: Id; pending: Pending; change?: string } | undefined {
-  const prev = saidBefore(c, id).at(-1), r = replyOf(prev); if (prev?.when.start && r?.pending && instant(c.now, c.w.zone) - instant(prev.when.start, c.w.zone) <= FRESH) return { id: prev.id, pending: r.pending, ...(r.change ? { change: r.change } : {}) };
-  const open = openHours(c).open.filter((x) => x.h.id !== id && x.r.pending); return open.length === 1 ? { id: open[0].h.id, pending: open[0].r.pending!, ...(open[0].r.change ? { change: open[0].r.change } : {}) } : undefined;
+type AskedBy = { id: Id; pending?: Pending; change?: string; asks?: NonNullable<Me['asks']> };
+/** A question that a yes or a no answers. "Which one?" is none. */
+function yesNo(h: Happening, r: Reply, old: boolean): Pick<AskedBy, 'asks'> {
+  const all = r.state === 'asking' ? (r.question?.options ?? []) as Option[] : [], yes = all.find((o) => /^(?:right|yes|end)$/.test(o.key)), no = all.find((o) => /^(?:no|none|leave)$/.test(o.key)); return yes ? { asks: { yes, ...(no ? { no } : {}), said: h.text ?? '', ...(old ? { old: true as const } : {}) } } : {};
+}
+function askedBy(c: Ctx, id: Id): AskedBy | undefined {
+  const prev = saidBefore(c, id).at(-1), r = replyOf(prev); if (prev?.when.start && r && (r.pending || yesNo(prev, r, false).asks) && instant(c.now, c.w.zone) - instant(prev.when.start, c.w.zone) <= FRESH) return { id: prev.id, ...(r.pending ? { pending: r.pending } : {}), ...yesNo(prev, r, false), ...(r.change ? { change: r.change } : {}) };
+  const open = openHours(c).open.filter((x) => x.h.id !== id && x.r.pending); if (open.length === 1) return { id: open[0].h.id, pending: open[0].r.pending!, ...yesNo(open[0].h, open[0].r, true), ...(open[0].r.change ? { change: open[0].r.change } : {}) };
+  // Several stand open: a yes is for the one asked last, and the answer says which that was. An hour could be for any of them.
+  const last = open.map((x) => ({ x, ...yesNo(x.h, x.r, true) })).filter((x) => x.asks).sort((a, b) => ((c.s.wrote(a.x.h.id, 'act') ?? '') < (c.s.wrote(b.x.h.id, 'act') ?? '') ? 1 : -1))[0]; return last ? { id: last.x.h.id, asks: last.asks!, ...(last.x.r.change ? { change: last.x.r.change } : {}) } : undefined;
 }
 /** What was said before this, the newest last. An hour is kept to the minute, and in the first minute of all several things are said: those stand in the order they were written. */
 const saidBefore = (c: Ctx, id: Id): Happening[] => { const at = (h: Happening) => `${h.when.start ?? ''} ${c.s.wrote(h.id, 'text') ?? ''}`; return c.s.between(addDays(c.today, -1), c.today).filter((h) => h.act === 'said' && h.id !== id && (h.when.start ?? '') <= c.now).sort((a, b) => (at(a) < at(b) ? -1 : 1)); };

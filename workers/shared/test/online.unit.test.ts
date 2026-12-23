@@ -29,7 +29,7 @@ function site(root: string, version: string): void {
 /** Cloudflare as the script sees it, with the real service behind the address: what is put online there answers from then on. */
 class Cloud implements Hands {
   root = tree('here'); version = 'abcdef1'; plan: Plan = { version: this.version, commit: this.version.padEnd(40, '0') }; disk = folder('disk'); said: string[] = []; did: string[] = [];
-  secrets: Record<string, string[]> = { vault: ['ID_KEY', 'TICKET_KEY', 'OWNER_KEY', 'VAPID'], relay: ['TICKET_KEY'] }; previews: object[] = []; source = BEFORE; earlier: string[] = []; token: object = { status: 'active', expires_on: new Date(Date.now() + 90.5 * 86_400_000).toISOString() }; filled = 0; counts = true; size = 'Total Upload: 103 KiB / gzip: 30.19 KiB'; bucket = 'Public access via the r2.dev URL is disabled'; model?: Wish['model'];
+  secrets: Record<string, string[]> = { vault: ['ID_KEY', 'TICKET_KEY', 'OWNER_KEY', 'VAPID'], relay: ['TICKET_KEY'] }; previews: object[] = []; source = BEFORE; earlier: string[] = []; token: object = { status: 'active', expires_on: new Date(Date.now() + 90.5 * 86_400_000).toISOString() }; filled = 0; counts = true; size = 'Total Upload: 103 KiB / gzip: 30.19 KiB'; bucket = 'Public access via the r2.dev URL is disabled'; domains = 'There are no custom domains connected to this bucket.'; made = true; model?: Wish['model'];
   /** A part that fails when it is put online, or that comes online broken. */
   breaks?: 'vault' | 'relay' | 'front'; bad?: 'vault' | 'relay' | 'front';
   now = { vault: HERE, relay: HERE, front: HERE }; names: Record<string, string> = {}; #up?: Promise<Service>;
@@ -43,7 +43,7 @@ class Cloud implements Hands {
     if (all.startsWith('secret list')) return `a word of its own\n${JSON.stringify(this.secrets[which].map((name) => ({ name, type: 'secret_text' })))}`;
     if (all.startsWith('deploy --dry-run')) return this.size;
     if (all.startsWith('pages deployment list')) return JSON.stringify(all.includes('preview') ? this.previews : [this.source, ...this.earlier].map((Source, i) => ({ Id: `${i}`, Source })));
-    if (all.startsWith('r2 bucket')) return all.includes('dev-url') ? this.bucket : all.includes('domain') ? 'There are no custom domains connected to this bucket.' : 'name: vidura-files';
+    if (all.startsWith('r2 bucket')) { if (!this.made) throw new Error('The specified bucket does not exist.'); return all.includes('dev-url') ? this.bucket : all.includes('domain') ? this.domains : 'name: vidura-files'; }
     this.did.push(all); if (all.includes('/anew/')) { this.filled = 0; return ''; }
     if (all.startsWith('pages deploy')) this.#put('front', this.version); else if (all.startsWith('deploy --config')) this.#put(which, /VERSION:(\w+)/.exec(all)![1]); else throw new Error(`nobody taught me ${all}`);
     return '';
@@ -71,24 +71,26 @@ test('it stops at the first part that is not right, touches none of those that c
   }
 });
 test('before anything is changed: whatever is not right ends it, and nothing was touched', { timeout: 120_000 }, async () => {
-  const settings = (c: Cloud, change: (t: string) => string) => { const f = path.join(c.root, 'workers/vault/wrangler.jsonc'); writeFileSync(f, change(readFileSync(f, 'utf8'))); }, r2 = (t: string) => t.replace('"FILES": "object"', '"FILES": "r2"'), bound = (t: string) => r2(t).replace('"vars": {', '"r2_buckets": [{ "binding": "BUCKET", "bucket_name": "vidura-files" }],\n  "vars": {');
+  const settings = (c: Cloud, change: (t: string) => string) => { const f = path.join(c.root, 'workers/vault/wrangler.jsonc'); writeFileSync(f, change(readFileSync(f, 'utf8'))); }, unbound = (t: string) => { const without = t.replace(/^\s*"r2_buckets": .*\n/m, ''); assert.notEqual(without, t, 'the settings bind no bucket any more'); return without; };
   const wrong: [string, (c: Cloud) => void, RegExp][] = [
     ['a secret is missing', (c) => { c.secrets.vault.pop(); }, /Not set: VAPID \(vidura-vault\)/], ['the relay has no key for tickets', (c) => { c.secrets.relay = []; }, /Not set: TICKET_KEY \(vidura-relay\)/],
     ['a page that was built before', (c) => { writeFileSync(path.join(c.root, 'apps/front/dist/assets/index.js'), 'const made = "1111111";'); }, /not built from abcdef1/], ['a page without its rules', (c) => { writeFileSync(path.join(c.root, 'apps/front/dist/_headers'), '/*\n'); }, /lost its rules/],
     ['no page', (c) => { rmSync(path.join(c.root, 'apps/front/dist'), { recursive: true }); }, /index\.html is missing/], ['a file that Pages does not take', (c) => { writeFileSync(path.join(c.root, 'apps/front/dist/assets/big.wasm'), Buffer.alloc(26 * 1024 * 1024)); }, /larger than the 25 MB/],
     ['a Worker that is too large', (c) => { c.size = 'Total Upload: 9 MiB / gzip: 3.1 MiB'; }, /does not fit the free plan/], ['a size that nobody knows', (c) => { c.size = 'done'; }, /its size is not known/],
-    ['files in a bucket, and no bucket', (c) => { settings(c, r2); }, /no bucket is bound/], ['a bucket that is open to everybody', (c) => { settings(c, bound); c.bucket = 'Public access is enabled at https://x.r2.dev'; }, /public r2\.dev address/],
+    ['files in a bucket, and none is bound', (c) => { settings(c, unbound); }, /no bucket is bound/], ['a bucket that nobody has made', (c) => { c.made = false; }, /nothing good about the bucket vidura-files/],
+    ['a bucket with a public address', (c) => { c.bucket = 'Public access is enabled at https://x.r2.dev'; }, /public r2\.dev address/], ['a bucket with a domain', (c) => { c.domains = 'domain: files.example.com\nenabled: Yes'; }, /may answer at a public name/],
     ['a preview', (c) => { c.previews = [{ Id: 'x' }]; }, /is a preview deployment/], ['vaults that would be shut out', (c) => { c.filled = 2; }, /2 vaults with something in them.*start again with --anew 2/], ['vaults that nobody can count', (c) => { c.counts = false; }, /did not say whether there are vaults/],
     ['the wrong number', (c) => { c.filled = 2; c.plan.anew = 1; }, /There are 2 with something in them, and not 1/], ['starting anew, and nobody knows what is online', (c) => { c.source = ''; c.plan.anew = 0; }, /not known which version is online/],
   ];
   for (const [what, spoil, says] of wrong) { const c = new Cloud(); spoil(c); const said = await run(c); assert.match(said, says, what); assert.deepEqual(c.did, [], what); }
-  const good = new Cloud(); settings(good, bound); assert.equal(await look(good, good.plan), false); await good.down(); assert.ok(good.said.some((x) => /the bucket vidura-files is there/.test(x)));
+  const good = new Cloud(); assert.equal(await look(good, good.plan), false); await good.down(); assert.ok(good.said.some((x) => /the bucket vidura-files is there/.test(x)));
 });
 test('once a day: what can change by itself is looked at without a build, and a token is told of two weeks before it ends', { timeout: 120_000 }, async () => {
   const at = async (spoil: (c: Cloud) => void, how: (h: Hands, p: Plan) => Promise<unknown> = day) => { const c = new Cloud(); rmSync(path.join(c.root, 'apps/front/dist'), { recursive: true }); if (how !== day) site(c.root, c.version); spoil(c); try { await how(c, c.plan); return c.said.join('\n'); } catch (e) { if (e instanceof Stop) return `STOPPED ${e.message}`; throw e; } finally { await c.down(); assert.deepEqual(c.did, []); } };
   const ends = (days: number) => (c: Cloud) => { c.token = { status: 'active', expires_on: new Date(Date.now() + (days + 0.5) * 86_400_000).toISOString() }; };
   assert.match(await at(() => {}), /good for 90 more days[\s\S]*secrets are there[\s\S]*no preview[\s\S]*none has anything in it/); assert.match(await at((c) => { c.token = { status: 'active' }; }), /has no end/);
   assert.match(await at(ends(14)), /good for 14 more days/); assert.match(await at(ends(13)), /STOPPED .*ends in 13 days/); assert.match(await at(ends(13), look), /good for 13 more days\. Make a new one soon/); assert.match(await at((c) => { c.token = { status: 'expired' }; }, look), /STOPPED .*not good any more/);
+  assert.doesNotMatch(await at((c) => { c.made = false; }), /bucket|STOPPED/, 'the token that only reads has no right to the bucket, so the daily look asks nothing about it'); assert.match(await at((c) => { c.made = false; }, look), /STOPPED .*bucket/);
   for (const [spoil, says] of [[(c: Cloud) => { c.secrets.relay = []; }, /STOPPED Not set/], [(c: Cloud) => { c.previews = [{}]; }, /STOPPED .*preview/], [(c: Cloud) => { c.filled = 1; }, /STOPPED 1 vault/]] as const) assert.match(await at(spoil), says);
 });
 test('starting anew: only with the number that was counted, and never again once this version is online', { timeout: 120_000 }, async () => {

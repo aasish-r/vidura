@@ -9,7 +9,7 @@ const MEASURE = new RegExp(`^(?:${['units?|unidad(?:es)?|unidades?|unites?|einhe
   'drops?|gotas?|gouttes?|tropfen|gocc[ae]|bu+nd\\w*|boond\\w*|chukka\\w*|chottu\\w*|sottu\\w*|phonta\\w*|fonta\\w*|thenb\\w*|themb\\w*|tipan|teepan|hani\\w*|tulli\\w*|thulli\\w*', 'puffs?|paph\\w*|spray\\w*|sachets?|strips?|doses?|dosis|shots?|halves|patch(?:es)?|scoops?',
   '(?:tea|table)?spoon\\w*|tsp|tbsp|spun\\w*|cucharad\\w*|colher\\w*|cuiller\\w*|loffel|cucchiai\\w*|chamm?ach\\w*|chenc?ha\\w*|karanti\\w*'].join('|')})$`);
 /** For how long and how often: "for 5 days", "3 times". */
-const SPAN = /^(?:times?|baar|days?|din|weeks?|hafte|months?|mahine|years?|dias?|semanas?|jours?|semaines?|tage?n?|wochen?|giorni|settimane|fois|veces|vezes|mal|volte|minutes?|mins?|ghante|percent)$/;
+const SPAN = /^(?:times?|baar|days?|nights|mornings|evenings|noches|noites|nuits|nachte|notti|ratein|raaton|din|weeks?|hafte|months?|mahine|years?|dias?|semanas?|jours?|semaines?|tage?n?|wochen?|giorni|settimane|fois|veces|vezes|mal|volte|minutes?|mins?|ghante|percent)$/;
 const AT = /^(?:at|by|um|as|alle|las)$/, MARK = /^(?:am|pm|baje|bje|o'?clock|oclock|uhr|h|heures?|ore|gant\w+|mani\w*|vaj\w+|vag\w+|ta|tay)$/, OR = /^(?:to|or|ya|se|bis|oder|ou|o|a|oppure|til|till)$/;
 /** Half a tablet, 2.5 ml, 1-0-1, 5-6 units: figures that belong together, before the words are counted. */
 export const figures = (s: string): string => s.replace(/(?<![\d/-])[0-3½](?:\s?-\s?[0-3½]){2,3}(?![\d/-])/g, ' ').replace(/(\d+)\s?\/\s?(\d+)/g, (_, _a, b: string) => `0${b}00`).replace(/(\d+)[.,](\d+)(?=\s?(?:mg|mcg|ml|units?|iu|g|tablets?)(?!\p{L}))/gu, '$1').replace(/(\d)\s?[-–]\s?(?=\d)/g, '$1 to ');
@@ -23,7 +23,7 @@ export function isAmount(w: string[], i: number, n: (x: string) => boolean): boo
   if (saysMedicine(w[i - 1] ?? '') && /^\d+$/.test(w[i]) && /^\d+$/.test(after)) return true;
   // "6 at 9 pm": its hour comes right behind it.
   if (/^\d+$/.test(w[i]) && AT.test(after) && n(next)) return true;
-  // "10 subah 8 baje": so does this one, with the part of the day between them.
-  if (/^\d+$/.test(w[i]) && !MARK.test(after) && partOf(after) && n(next) && MARK.test(w[i + 3] ?? '')) return true;
+  // "10 subah 8 baje": so does this one, with the part of the day between them. "At 9 at night, 7:50 am" are two hours.
+  const front = w[i - 1] ?? ''; if (/^\d+$/.test(w[i]) && !AT.test(front) && !MARK.test(front) && !partOf(front) && !/^(?:and|aur|y|e|et|und)$/.test(front) && !MARK.test(after) && partOf(after) && n(next) && MARK.test(w[i + 3] ?? '')) return true;
   return OR.test(after) && n(next) && !MARK.test(w[i + 3] ?? '') && isAmount(w, i + 2, n);
 }

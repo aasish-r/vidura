@@ -41,3 +41,10 @@ test('"Did I take my BP tablet?" is about one\'s own, also when Papa\'s is not m
 test('only Papa\'s is on record: "the BP tablet" may be his or a new one, and nothing is taken for his', async () => {
   const l = life('phone'); await l.say(...HIS("Papa's BP tablet every day at 8 am")); l.to('08:05'); await l.say('took my BP tablet', A('log')); assert.equal(l.done(false), 0);
 });
+test('with a word between the person and the medicine a reader may lose whose it is, and it is never filed as one\'s own, also after the tap', async () => {
+  // The simple "Amma's thyroid tablet" is put right by the name alone (whose.ts), so it does not show whether the second look (turn.ts) does its part. These do.
+  for (const [words, what] of [["Papa's morning BP tablet at 8 am", 'BP tablet'], ["Papa's white BP tablet at 8 am", 'BP tablet'], ["Papa's BP tab at 8 am", 'BP tablet'], ["Papa's 8 am BP tablet", 'BP tablet'], ["Papa's tablet for BP at 8 am", 'BP tablet'], ['BP tablet for Papa at 8 am', 'BP tablet'], ['Papa ki subah wali BP ki goli 8 baje', 'BP ki goli']]) {
+    const l = life('model'), t = await l.say(words, A('task', { what, time: '08:00', repeat: 'daily' })), names = () => l.e.store.things('rhythm').filter((x) => x.state !== 'dropped').map((x) => x.name); assert.ok(names().every((x) => /papa/i.test(x)), `${words}: ${names()}`);
+    const o = t.question?.options.find((x) => /08:00/.test(x.label)); if (o) { await l.e.run({ do: 'choose', turn: t.id, key: o.key }); assert.ok(names().length > 0 && names().every((x) => /papa/i.test(x)), `${words}, after the tap: ${names()}`); }
+  }
+});

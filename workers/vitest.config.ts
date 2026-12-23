@@ -25,8 +25,8 @@ const vault = (name: string, include: string[], more: object = {}, vars: object 
 export default defineConfig({
   test: {
     projects: [
-      vault('vault', ['test/{vault,rules,suite,sync,change,people}.workerd.test.ts']),
-      vault('vault on R2', ['test/{r2,suite,vault}.workerd.test.ts'], { r2Buckets: ['BUCKET'] }, { FILES: 'r2' }),
+      vault('vault', ['test/{vault,rules,suite,sync,change,people,r2}.workerd.test.ts']),
+      vault('vault, files in its own database', ['test/{suite,vault}.workerd.test.ts'], {}, { FILES: 'object' }),
       vault('vault, after the move', ['test/move.workerd.test.ts'], {}, { APP_HOST: 'vidura.day', ALSO_HOSTS: 'vidura-app.pages.dev' }),
       relay('relay', ['test/{relay,sums,tally}.workerd.test.ts'], { MODEL_KEY: 'a model key that only the tests use' }),
       relay('relay without a key', ['test/resting.workerd.test.ts'], {}),

@@ -18,7 +18,7 @@
 .laptop .week-head .voice { padding: 0 4px; }
 .laptop .timetable { grid-template-columns: 43px repeat(7, minmax(0, 1fr)); padding: 0; }
 .laptop .foot { padding-left: 4px; }
-.laptop .timetable ~ .foot { padding-left: 16px; }                /* under the hours, as they are drawn */
+.laptop .week-days ~ .foot { padding-left: 16px; }                /* under the hours, as they are drawn */
 .laptop .hours { padding-left: 16px; }
 /* A block opens by itself here; the rest of its column opens the day. */
 .laptop .block a { position: relative; z-index: 1; display: block; }
@@ -77,3 +77,11 @@
   #app :is(input, textarea, select) { font-size: max(1rem, 1em); }
 }
 .laptop .took-back { padding: 0 4px; }
+.day-side .which { display: inline-block; padding: 3px 10px; margin-left: -10px; border-radius: 1em; }
+.day-side .to-today { padding-inline: 4px; }
+@media (prefers-reduced-motion: no-preference) {
+  .one-day:is(.later, .earlier) { animation: turn var(--settle) var(--ease); }
+}
+.later { --from: 10px; }
+.earlier { --from: -10px; }
+@keyframes turn { from { opacity: 0.4; translate: var(--from); } }

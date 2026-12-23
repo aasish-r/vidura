@@ -16,7 +16,7 @@ const Name = ({ row }: { row: Row }) => (
     {row.name}{row.note && <span class="note">{row.note}</span>}
   </span>
 );
-const inside = (row: Row, children: ComponentChildren) => (row.go ? <To place={row.go} class="row-in">{children}</To> : <div class="row-in">{children}</div>);
+const inside = (row: Row, children: ComponentChildren, more: { open?: () => void; 'aria-current'?: 'page' } = {}) => (row.go ? <To place={row.go} class="row-in" {...more}>{children}</To> : <div class="row-in">{children}</div>);
 
 /** What was marked last on this page: its Undo stands where its control stood, also when the row has moved to what is done. `tall`: and takes the room it took, or a page at its end would slide away under the finger. */
 const last = signal<{ id: string; change?: string; focus?: boolean; inMain?: boolean; line?: string; tall?: number; waits?: true }>();
@@ -86,13 +86,13 @@ export const Strip = ({ strip }: { strip: StripShape }) => (
 );
 
 /** A day ahead, as a bar. */
-export const StripRow = ({ row }: { row: Row & { strip: StripShape } }) => (
-  <li class="row strip-row">
+export const StripRow = ({ row, open, 'aria-current': current }: { row: Row & { strip: StripShape }; open?: () => void; 'aria-current'?: 'page' }) => (
+  <li class={`row strip-row${current ? ' chosen' : ''}`} data-day={row.id}>
     {inside(row, <>
       <span class="time">{row.name}</span>
       <span class="strip-in"><Strip strip={row.strip} />{row.note && <span class="note one-line">{row.note}</span>}</span>
       <Chevron />
-    </>)}
+    </>, { open, 'aria-current': current })}
   </li>
 );
 

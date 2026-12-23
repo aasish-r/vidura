@@ -30,8 +30,8 @@ function sleptBefore(c: Ctx, d: Day): DayViews['day']['out']['sleptBefore'] {
   const h = nightBefore(c, d), go = { to: 'night' as const, day: addDays(d, -1) };
   if (h) return { text: `Slept ${c.f.minutes(asleepFor(h))}`, known: true, ...(h.when.start ? { up: `Up ${c.f.clock(wallAt(minutesPast(c, h), c.w.zone))}`, out: `Lights out ${c.f.clock(h.when.start)}` } : {}), ...(isShort(c, h) ? { short: true as const } : {}), go };
   const ahead = d > c.today ? nightAhead(c, addDays(d, -1)) : undefined;
-  if (!ahead && !hereBefore(c, d)) return undefined;
-  return ahead ? { text: `Sleep until ${c.f.clock(wallAt(minutesPast(c, ahead), c.w.zone))}`, known: true } : { text: L.sleepNotSeen, known: false, go };
+  if (!ahead && (d > c.today || !hereBefore(c, d))) return undefined;   // the night before a day ahead has not been: there is nothing that could have been seen
+  return ahead ? { text: `Sleep until ${c.f.clock(wallAt(minutesPast(c, ahead), c.w.zone))}`, known: true } : { text: d === c.today ? L.sleepNotSeen : L.nightNotSeen, known: false, go };
 }
 const nightAhead = (c: Ctx, d: Day) => c.s.between(d, d).find((h) => isNight(c.s, h) && h.state === 'planned' && !!h.when.start);
 export function sleepAfter(c: Ctx, d: Day): DayViews['day']['out']['sleepAfter'] {
@@ -94,7 +94,7 @@ export const dayViews: Pick<Impl<DayViews>, 'day'> = {
     const bare = !above.length && !parts.noHour.length && !below.length, young = isToday && !firstDay(c);
     const first = isToday ? firstPage(c, bare) ?? back(c) : undefined, said = first ?? (isToday ? line(c, parts, night) : undefined), slept = sleptBefore(c, d), rest = isToday ? restOfWeek(c) : undefined;
     return {
-      title: c.f.day(d, { long: true }), isToday, ...(said && (!bare || first) ? { line: said } : {}),
+      title: c.f.day(d, { long: true }), isToday, ...(isToday ? {} : { away: L.away(dayNo(d) - dayNo(c.today)) }), ...(d > c.today ? { could: L.forDay(dayNo(d) - dayNo(c.today) < 7 ? weekday(d) : c.f.day(d, { from: c.today })) } : d < c.today && saidOn(c, d).length ? { words: { to: 'words' as const, day: d } } : {}), ...(said && (!bare || first) ? { line: said } : {}),
       ...(isToday ? { now: c.f.clock(wallAt(c.w.now, c.w.zone)), nowLabel: 'now' } : {}),
       ...(asks.length ? { asks } : {}),
       ...(slept ? { sleptBefore: slept } : {}), above: rows(above), today: rows(parts.noHour), below: rows(below).map((r) => r.id === chief?.id ? { ...r, strong: true as const } : r),

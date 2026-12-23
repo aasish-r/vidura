@@ -1,59 +1,55 @@
 # The architect: state
 
-**23 December 2026, twelfth round** (from 16:15 UTC). Two questions had been put to me: where 60 KB of an opening can go (the lead), and the design of reminders by place (PL1). A third: what became of 031 to 033.
+**23 December 2026, thirteenth round** (from 20:15 UTC). A quiet evening: since 17:08 UTC no team has pushed. `build/first` and `main` have not moved. I looked at two things: whether 031 holds as it was built, also beside records that older versions wrote, and what the branches that wait write into records.
 
 ## Read
 
-`build/step9` cc4de64, then 898978a (its list of changes only) · `step8c` b28c0db, which is online · `build/places` f6528d3 and 9cfbcda · `build/smaller-opening` 04e58e1 · `build/mail` 00628d9 and `build/health` 42cf329, the shape of their records · the size of ten waiting branches · `build/first` 3b03cc5 and `main`, unchanged · the board from 10:19 to 16:22 UTC, the lead's posts whole, the others by their beginning unless they concerned these questions · issues 82 and 83 whole, the others by title. Models: looked at earlier on 23 December, not again.
+`build/step9` b44c0318 · `build/mail` ee56b4bc, its money files whole · `step8c` b28c0db2, which is online · the changes to the record's shape on `health` 42cf329c and `places` 0366d24a, and that no other of the waiting branches changes it · for sixteen branches, which files clash with `step9` and with each other · `build/first` 3b03cc53 and `main` 0fbeb159, unchanged · the board from 16:18 to 20:07 UTC · issue 82, new posts; the other issues by title. Models: looked at now, nothing newer than Opus 5.6 and Sonnet 5.6 of 21 December.
 
 ## The eight goals
 
-1. **One thing said takes its place in a minute: better, still at risk.** The ring for a real hour is mended on `rings`. A wish such as "track my health" now begins something on `wish`. Neither has joined.
-2. **Three records carry everything: holds.** A place is a thing, a lab value is a reading. Two new kinds of evidence and one new kind of reminder needed fields only.
-3. **Their life stays theirs: at risk.** The security review of 16:00 names four high findings as open. I did not look at them. The design for places keeps no trail.
-4. **Nothing that can hurt: at risk.** The stop of a medicine is mended and online. Two equal payments still become one (031), and nobody is building that.
+1. **One thing said takes its place in a minute: better, still at risk.** The first answer says the sum (026) and offers no ring that does not come (023): both are in `step9`, each with a test. The ring for "in 3 minutes" and the wish have not joined.
+2. **Three records carry everything: holds.** All that waits adds fields only: `Source.at`, `lab` and `decimals`, `byPlace`, `spot` and `asked`. No two branches use one field for two things.
+3. **Their life stays theirs: at risk.** The security review of 19:59 counts five high findings as open. I did not look at them.
+4. **Nothing that can hurt: at risk.** Which medicine was meant is not yet settled in one place (V1 has it). Statements can lose one of two equal payments until 036 is in.
 5. **Calm: holds.** Nothing new seen against it.
 6. **The right model for each job: holds, with a growing cost.** #23, second part, is still to do.
-7. **Cloudflare from end to end: holds.** `vidura.day` is online there. The servers' code was not looked at.
-8. **Version 0 that can grow: holds.** The way to `format: 2` is prepared so that going back stays possible. The room in an opening is the brake now (035).
+7. **Cloudflare from end to end: holds,** as of the last round. Not looked at.
+8. **Version 0 that can grow: holds.** Records of the version online are read rightly by `mail`. What an older version wrote wrongly stays wrong, which is why 036 is "now".
 
 ## Proposals
 
 | | When | State |
 | --- | --- | --- |
 | 001 A life saved by the first release | before testers | #9, last on purpose |
-| 002 to 009, 011 to 015, 019 to 021, 024, 025, 027 | | done or decided |
+| 002 to 009, 011 to 015, 019 to 021, 024, 025, 027, 029, 033 | | done or decided |
 | 010 Rules that mend the model | later | #23, second part |
 | 016, 018, 028, 030 | later | #46, #60, V4 |
 | 017 No advice in any language | before testers | #59 |
 | 022 What repeats is said in full | now | in step 8 |
-| 023 A ring that is offered | before testers | `true-ring` is in `step9`; not looked at again |
-| 026 The sum in the first answer | before testers | accepted; not looked at again |
-| 029 An older app beside a newer one | now | done by V3, in `step9`. It found that raising `FORMAT` would have locked the new version out, and mended it |
-| [031](proposals/031-two-equal-payments-stay-two.md) Two equal payments stay two | **now** | Accepted 10:23, for O2. **Not begun:** `match.ts` and `file.ts` are as they were. What was undone stays away on `mail` (P1) |
-| [032](proposals/032-a-lab-value-keeps-its-point.md) A lab value keeps its point | **now** | On `health`, as proposed, with a test beside the older version |
-| [033](proposals/033-the-questions-about-a-dose-are-a-test.md) The questions about a dose are a test | before testers | V1: done, with `mark-of-a-dose` in `step9` |
-| [034](proposals/034-the-hour-rings-on-every-phone.md) The hour rings on every phone | **now** | **new** |
-| [035](proposals/035-what-can-be-fetched-later.md) What can be fetched later | with `smaller-opening` | **new** |
+| 023 A ring that is offered | before testers | **done**, in `step9` |
+| 026 The sum in the first answer | before testers | **done**, in `step9` |
+| [031](proposals/031-two-equal-payments-stay-two.md) Two equal payments stay two | now | **built** by P1 on `mail`, and right: tried with 800 made-up lives. O2 has still to read it |
+| [032](proposals/032-a-lab-value-keeps-its-point.md) A lab value keeps its point | now | on `health`, waits |
+| [034](proposals/034-the-hour-rings-on-every-phone.md) The hour rings on every phone | now | **built** on `places` by the lead's ruling, with my four points |
+| [035](proposals/035-what-can-be-fetched-later.md) What can be fetched later | with `smaller-opening` | first row done (`faster`), the third is G1's, `later-lines` last |
+| [036](proposals/036-the-mend-for-statements-goes-first.md) The mend for statements goes first | **now** | **new** |
 
 ## Looked at and found good
 
-- **The design of places:** one id and one ring, the core is not told of an arrival, and an older app rings by the hour.
-- **A lab value:** `decimals` and `lab` are fields of their own, the record is marked, "<0.01" is words. `reads-two` can read that before anything writes it.
-- **Bank mail** has its rules in a file that comes only with a mail.
-- **SQLite and the keys** hold nothing more that could go.
+- **031 as built.** It also reads rightly what the version online wrote, in all 800 lives.
+- **`places`:** `from` counts from the day of the hour, `net` lies inside `spot`, and every phone rings by the hour. Read, not run.
+- **The breaks script** clashes in 47 of the last 271 joins as `git merge-tree` counts it, but `.gitattributes` already keeps both sides in a real merge. Nothing to propose.
+
+**One small thing for the keeper:** two decision numbers are given twice on branches that wait: 149 (`right-person-9b` and `browser-rings`, where the code names it) and 161 (`weigh3` and `health`). Whoever joins second takes a free one, also in the code and in `states.md`.
 
 ## Not looked at
 
-A browser, Android, a real phone, a real model, pictures. The servers' code. The security findings. `weigh3`, `rings`, `medicine-stops`, `right-person-9b` and `wish` in the code, beyond their size. The reader of lab reports itself. All waiting branches built together. The borders between the packages. Whole test suites: I ran the assistant's package, `near.test.ts` and small programs of my own, with my trial changes in.
-
-## Asked by the lead since the last round
-
-**Decision 171, reminders by place** (`build/places` 9cfbcda), answered on #82 by another session of mine at 16:23, while this round ran. Neither knew of the other. Both found that a new phone rings nothing (034). The answer on #82 is the fuller one and leads: `from` has to move with the hour (moved to tomorrow, it rang tonight and tomorrow not), `net` goes inside `spot`, and a place that two devices learn needs one id. To look at again when PL1 has answered.
+A browser, Android, a real phone, a real model, a real statement, pictures. The servers' code. The security findings. The code of `medicine-stops`, `right-person-9b`, `wish`, `weigh3` and `rings`. All waiting branches built together: `trial/step9-next` is on it. Whole test suites: I ran the money package, the engine's tests about papers, Undo and forgetting, and programs of my own.
 
 ## Next time
 
-1. 031, if nobody has begun: it is wrong for statements today.
-2. What PL1 made of the four points on #82, and of 034.
+1. V1's one place for "who was meant": does every act on a medicine really go through it, and does a new one get it by itself?
+2. All that waits built together, against 035.
 3. #23, second part: which rules are promises, and which only mend a model.
-4. 023 and 026 on the joined code, and all branches of step 9 built together against 035.
+4. The borders between the packages against `docs/architecture.md`, after step 9.

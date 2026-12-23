@@ -1,5 +1,4 @@
 # What the workflow "Paid answers" runs when this file changes: see paid.mjs. Replace the lines; do not add to them.
-ask.mjs --as w4ten --ways today --jobs weigh --set used10 --new --max-tokens 8000
-ask.mjs --as c10 --ways sonnet-high --jobs weigh --set used10 --max-tokens 30000
-ask.mjs --as c9 --ways sonnet-high --jobs weigh --set used9 --take 15 --max-tokens 20000
-ask.mjs --as c8 --ways sonnet-high --jobs weigh --set used8 --take 15 --max-tokens 20000
+ask.mjs --as o10 --ways opus-medium --jobs weigh --set used10 --max-tokens 48000
+ask.mjs --as o9 --ways opus-medium --jobs weigh --set used9 --take 15 --max-tokens 26000
+ask.mjs --as o8 --ways opus-medium --jobs weigh --set used8 --take 15 --max-tokens 26000

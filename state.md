@@ -46,12 +46,19 @@
 
 ## The critical path to the first testers
 
-1. **`step8b` 7b66fe0:** check and evaluation sets are green, four runs are going. Then online.
-2. **`step9` 600880d** has `issue-75-moves`. Still to come: `issue-77-h` (V1), `right-person-9b` (O1, then C4), `which-tablet` (W1), and the six above. Then the six runs, once.
-3. Every earlier find played again, then hunt 2 (C4).
-4. Findings of weight high: with their teams, privately.
-5. The six other testers; `two-devices` online before anybody but the owner is let in (029).
-6. The saved life (#9) last, from the commit that the testers get, by the LEAD's word.
+By the keeper, 23 December, 10:36 UTC.
+
+1. **`step8b` 7b66fe0:** five of six runs are green. In the engine run only the simulated iPhone is open, for the second time. Then the lead puts it online.
+2. **`step9` 1bdd380** has `which-tablet`, `on-the-minute` and `dose-answers` now. `issue-77-i` f308c07 is read and joined, and its tests are running; it is not pushed yet.
+   - **Wait for one mend:** `health` part 0 (H1), `except` and `two-fit` (U2), `card-and-after` (G1, pushed anew, to be read again).
+   - **Wait for a reader:** `plain-words` 49f04d7 (E1), `reminds` 4237e88 (I1).
+   - **Wait for their own team:** `above-now` (W1), `mark-of-a-dose` (V1, before the testers), `right-person-9b` (O1, then C4; last).
+   - Then the six runs, once.
+3. **Room:** every opening is 1,468 KB of 1,480. The lead is asked whether `dose-asked.ts` may have a limit of its own; that would give back 26 KB.
+4. **The step after 9** is being put together. It waits for `step9` to close.
+5. Every earlier find played again, then hunt 2 (C4).
+6. The six other testers; `two-devices` online before anybody but the owner is let in (029).
+7. The saved life (#9) last, from the commit that the testers get, by the LEAD's word.
 
 ## Chokes
 

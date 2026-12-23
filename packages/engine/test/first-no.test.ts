@@ -133,7 +133,7 @@ test('money in everyday words is filed; one number that could be money is one qu
   const u = await e.say('trip pe 220 yaar'); await e.run({ do: 'choose', turn: u.id, key: 'no' }); const left = await again(e, u.id);
   assert.deepEqual([left.state, left.unread, left.alone!.try], ['kept', 'held', undefined], 'still unread, and no example under a sentence with a number'); assert.equal(counted(), before + 1); assert.deepEqual(sent, []);
 });
-/** One device of its own, with a yes or without one, whose phone may ring or a page in a browser. */
+/** One device of its own, whose phone may ring or a page in a browser. */
 const other = (place: object) => createEngine({ clock: () => Date.parse('2026-12-22T09:40:00+05:30'), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => place as never });
 test('the example under a sentence that was not read is a question in every language, and sending it files nothing', async () => {
   for (const said of ['Someone should ask the landlord about the heating', 'aaj canteen mein bahut paise kharch ho gaye yaar', 'Hoy gasté mucho dinero en la cafetería con Lucía', 'Hoje gastei muito dinheiro na cantina com a Lúcia', "Aujourd'hui j'ai beaucoup dépensé à la cantine avec Lucie", 'Heute habe ich in der Kantine viel Geld ausgegeben', 'Oggi ho speso molti soldi in mensa con Lucia']) {
@@ -147,9 +147,16 @@ test('"What can you do?" is answered with things to say, in the language it was 
   }
   for (const no of ['What can the landlord do', 'kya kar raha hai Kiran', 'was kann ich gegen den Lärm tun']) assert.equal((await other({ kind: 'web' }).say(no)).could, undefined, no);
 });
-test('a name between "no" and "me" is no Portuguese', async () => { const t = await other({ kind: 'web' }).say('No, Kiran Rao owes me 500'); assert.equal(t.line, 'Your words are kept. I could not read them here.'); });
+test('a name between "no" and "me" is no Portuguese, and a place in Delhi neither', async () => { assert.match((await other({ kind: 'web' }).say('Visit Jantar Mantar tomorrow at 10')).line!, /^Noted/); const t = await other({ kind: 'web' }).say('No, Kiran Rao owes me 500'); assert.match(t.line!, /^I wrote that down/); });
 test('who asks to be reminded is told so, where the phone will ring, and nowhere else', async () => {
   for (const [said, phone, web] of [['Remind me to drink water at 11:48', 'I will remind you to drink water at 11:48.', 'I will keep today at 11:48 for drinking water.'], ['Remind me to call Asha tomorrow at 10', 'I will remind you to call Asha tomorrow at 10:00.', 'I will keep tomorrow at 10:00 for calling Asha.'], ['Remind me to not call Asha at 5 pm', 'I will remind you not to call Asha at 17:00.', 'I will keep today at 17:00 for “Do not call Asha”.'],
     ['Remind me to lock the gate every day at 9 pm', 'I will remind you to lock the gate at 21:00 each night.', 'I will put locking the gate in your day each night at 21:00.'], ['Dentist tomorrow at 10', 'I will keep tomorrow at 10:00 for the dentist.', 'I will keep tomorrow at 10:00 for the dentist.']] as const)
     for (const [place, line] of [[{ kind: 'phone', ring: 'yes' }, phone], [{ kind: 'phone', ring: 'no' }, web], [{ kind: 'web' }, web]] as const) { const t = await other(place).say(said); assert.ok(t.line!.startsWith(`Noted. ${line}`), `${said}, ${JSON.stringify(place)}: ${t.line}`); }
+});
+test('"I will remind you" is said only when what rings at exactly what was said is all that was said, and the phone holds it already', async () => {
+  const phone = () => other({ kind: 'phone', ring: 'yes' }), promise = /I will remind you/;
+  for (const said of ['Remind me to call Asha at 5 pm and pay the milkman at 6 pm', 'Remind me to call Asha at 9 am, 1 pm and 6 pm', 'Remind me to call Asha at 9 am and 6 pm', 'Remind me an hour before the dentist tomorrow at 10', 'Remind me to call Asha on 14 January at 10 am', 'Remind me to call Asha on 25 March at 10 am', 'Remind me to call the bank after 3 pm', 'Remind me to call Asha every day at 9 pm except Sunday', 'Remind me to call Asha at 5 pm if it rains', 'Remind me to buy milk and call Asha at 5 pm tomorrow at 6 pm', 'Remind me to call Asha tomorrow at 10 and on Friday', 'Remind me to take out the bins on Monday and Thursday at 9 pm', 'Remind me at 5 pm today and tomorrow to call Asha', 'Remind me twice to call Asha at 5 pm']) { const t = await phone().say(said); assert.doesNotMatch(`${t.line ?? ''} ${t.question?.text ?? ''}`, promise, said); }
+  for (const said of ['Remind me to call Asha on 11 January at 10 am', 'Please remind me to call Asha at 5 pm today', 'Remind me to buy bread and milk tomorrow at 10', 'Remind me to pay the rent on Friday at 9 am', 'Call the bank tomorrow at 10']) {
+    const e = phone(), t = await e.say(said); assert.match(t.line ?? t.question?.text ?? '', promise, said); const rings = await new Promise<number[]>((yes) => { const stop = e.agenda((a) => { yes(a.entries.map((x) => x.at)); queueMicrotask(() => stop()); }); }); assert.equal(rings.length, 1, said);
+  }
 });

@@ -217,7 +217,7 @@ export function turnsOf(o: Told): Turns {
     if (when && option?.pending?.need === 'time') {
       const p = option.pending, c = o.ctx(), day = when.day; if (!pickIn(c, r).pick || !/^([01]\d|2[0-3]):[0-5]\d$/.test(when.at) || (day && !/^\d{4}-\d\d-\d\d$/.test(day)) || (!day && !p.deed.repeat)) return { ok: false };
       if (day && `${day}T${when.at}` <= c.now.slice(0, 16)) return { ok: false, line: say(day === c.now.slice(0, 10) ? 'hourGone' : 'dayGone', { time: c.f.clock(`${day}T${when.at}`) }, voice(c, h.text ?? '')) };
-      const { part: _, ...was } = p.deed.when; option = { key: 'at', label: '', deeds: [...(p.beside ?? []), { ...p.deed, when: { ...was, ...(day ? { day } : {}), at: when.at as `${number}:${number}` } }], ...(p.filed ? { instead: true } : {}) };
+      const { part: _, ...was } = p.deed.when; option = { key: 'at', label: '', deeds: [...(p.beside ?? []), { ...p.deed, when: { ...was, ...(day ? { day } : {}), at: when.at as `${number}:${number}` }, sure: true }], ...(p.filed ? { instead: true } : {}) };
     }
     if (!task && (!option || r.state !== 'asking')) return { ok: false };
     await table(id, at, h.text ?? '', JSON.stringify(option ?? null));

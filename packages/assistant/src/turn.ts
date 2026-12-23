@@ -123,7 +123,7 @@ export async function turn(said: string, h: Hands): Promise<Answer> {
   // Nothing was named, and no sentence before this one can have named it: no model is needed to ask.
   if (!h.me.last && !advice(text) && asksOfNothing(mask.hide(text))) return ask({ need: 'what', said: text }, v, nothing(keep));
   const got = await understand(text, h, mask, sent);
-  if ('reading' in got) return carryOut(ringing(got.reading, h.me), text, h, mask, v, keep, sent);
+  if ('reading' in got) return certain(await carryOut(ringing(got.reading, h.me), text, h, mask, v, keep, sent), h.me);
   // Nobody has read it, so nobody can say that a heavy word meant nothing. The page is shown, and the sentence is read when there is a connection.
   if (doubtful(text)) return { ...care(keep, h, v), sent, ...(got.why === 'leak' || got.why === 'doubt' || got.why === 'refused' ? {} : { again: true as const }) };
   // The model declined. That is no fault, and nobody should try it again: the line of its kind, or the plain one.
@@ -141,7 +141,7 @@ export async function turn(said: string, h: Hands): Promise<Answer> {
   if (mute && h.me.near?.ask && !wants(text, h.me)) return { ...await doubtOf(h.me.near.ask, h, v, keep), sent };
   const alone = wants(text, h.me) ? undefined : here?.took ? here : ringing(await withWhen(here, text, h), h.me);
   // "I have taken the BP tablet" goes this way whatever is missing: every word of it was understood, so nothing is left to check later, and the answer names the dose.
-  if (alone && (mute || here?.took)) return carryOut(alone, text, h, mask, v, keep, sent);
+  if (alone && (mute || here?.took)) return certain(await carryOut(alone, text, h, mask, v, keep, sent), h.me);
   if (!here && mute && (onlyWhen(text) || ONLY_SOON.test(text))) return ask({ need: 'what', said: text, when: true }, v, { ...nothing(keep), sent });
   // "I did not understand it" is no answer to somebody who asked to be reminded.
   if (!here && got.why !== 'unasked' && mute && reminds(text) && !wants(text, h.me) && !advice(text)) return { ...await asTask(text, h), sent };
@@ -187,7 +187,7 @@ export async function settle(o: Option, said: string, h: Hands, before?: string)
     o = { ...o, deeds: o.deeds.map((d) => (d.repeat && d.when.day && (d.when.day < tz || (d.when.day === tz && !!d.when.at && d.when.at > h.me.now.slice(11, 16))) && !d.days?.weeks && !d.days?.months && !(d.days?.every) ? { ...d, when: (({ day: _, ...w }) => w)(d.when) } : d)) };
   }
   // "In 10 minutes" counts from the tap. An hour that stands on the button is that hour, and when it is over they are asked once more.
-  if (o.soon && o.deeds) { const i = o.deeds.length - 1, d = o.deeds[i]; if (!o.soon.at) o = { ...o, deeds: o.deeds.with(i, { ...d, when: inTime(o.soon.minutes, h.me) }) }; else if (`${d.when.day}T${d.when.at}` <= h.me.now.slice(0, 16)) return { ...nothing(keep), state: 'asking', question: nearFirst({ deed: { ...d, when: {} }, need: 'time', filed: true, ...(i ? { beside: o.deeds.slice(0, i) } : {}) }, h, v, say('hourGone', { time: h.f.clock(`${d.when.day}T${d.when.at}`) }, plainVoice(v))) }; }
+  if (o.soon && o.deeds) { const i = o.deeds.length - 1, d = o.deeds[i]; if (!o.soon.at) o = { ...o, deeds: o.deeds.with(i, { ...d, when: inTime(o.soon.minutes, h.me) }) }; else if (`${d.when.day}T${d.when.at}` <= h.me.now.slice(0, 16)) return { ...nothing(keep), state: 'asking', question: nearFirst({ deed: { ...d, when: {}, sure: undefined }, need: 'time', filed: true, ...(i ? { beside: o.deeds.slice(0, i) } : {}) }, h, v, say('hourGone', { time: h.f.clock(`${d.when.day}T${d.when.at}`) }, plainVoice(v))) }; }
   if (o.unread) return { ...nothing(keep), line: without(o.unread, h, v), again: true };
   if (o.tablet) return turn(said, { ...h, me: { ...h.me, tablet: o.tablet } });
   if (o.gives) { const { id, choice, line } = o.gives, change = await h.givesWay(id), a = await answerIt([choice], said, h, new Mask(h.me), v, nothing(keep), false, line); return { ...a, ...(change ? { change } : {}) }; }
@@ -227,10 +227,10 @@ export async function asTask(said: string, h: Hands): Promise<Answer> {
  *  Otherwise what was heard goes along (`near`), and is the first hour that is offered. A medicine has its own road, which is told the hour. */
 async function fromNowOn(text: string, asked: Pending | undefined, h: Hands, v: Voice, keep: string): Promise<Answer | Hands> {
   const x = (await soonRules()).soonIn(text), me = h.me; if (!x || wants(text, me)) return h;
-  if (asked?.need === 'time' && !x.what && !asked.times && !asked.deed.dose && !asked.deed.repeat) return { ...await filed([...(asked.beside ?? []), { ...asked.deed, when: inTime(x.minutes, me) }], asked, h, plainVoice(v), keep, asked.filed ? me.askedChange : undefined), answers: true };
+  if (asked?.need === 'time' && !x.what && !asked.times && !asked.deed.dose && !asked.deed.repeat) return { ...await filed([...(asked.beside ?? []), { ...asked.deed, when: inTime(x.minutes, me), sure: true }], asked, h, plainVoice(v), keep, asked.filed ? me.askedChange : undefined), answers: true };
   const drug = saysMedicine(text) || namesOne(text) || namedIn(text, me.medicines ?? []).length > 0; if (drug || !x.sure || mealPart(text)) return drug || mealPart(text) ? h : { ...h, me: { ...me, near: { minutes: x.minutes, what: x.what, now: x.now, ...(x.asked && x.alone && x.whole ? { ask: x.whole } : {}) } } };
   if (!x.what) return ask({ need: 'what', said: text, when: true }, v, nothing(keep));
-  return commit([{ do: 'task', what: x.what, when: inTime(x.minutes, me) }], h, v, keep, []);
+  return commit([{ do: 'task', what: x.what, when: inTime(x.minutes, me), sure: true }], h, v, keep, []);
 }
 /** "In about 1 hour 30 minutes": it stands on the list, and the time that was heard is the first button. */
 const doubtOf = async (what: string, h: Hands, v: Voice, keep: string): Promise<Answer> => { const a = await commit([{ do: 'task', what, when: {} }], h, v, keep, []); return silent(a, a.deeds, 'remind me', h, v); };
@@ -238,6 +238,8 @@ const inTime = (minutes: number, me: Me): { day: NonNullable<Deed['when']['day']
 /** What somebody wants in three minutes has to ring. An appointment does not, so "stretch in 20 minutes" is something to do. The dentist in two hours stays an appointment. */
 const MEETING = /(?<!\p{L})(?:dentist|doctor|dr|meeting|call with|appointment|exam|interview|train|flight|bus|cab|taxi|match|film|movie|class|lesson|party|wedding|lunch|dinner|breakfast)(?!\p{L})/iu;
 function ringing<T extends Reading | null>(r: T, me: Me): T { const [a] = r?.acts ?? []; return r && me.near?.now && r.acts.length === 1 && a.do === 'event' && a.time && !a.repeat && !MEETING.test(a.what) ? { ...r, acts: [{ ...a, do: 'task' as const }] } : r; }
+/** The hour that was filed is the one that the phone worked out itself. */
+const certain = (a: Answer, me: Me): Answer => { const [d] = a.deeds, at = me.near?.now ? inTime(me.near.minutes, me) : undefined; return at && a.deeds.length === 1 && d.do === 'task' && !d.dose && !d.repeat && d.when.day === at.day && d.when.at === at.at ? { ...a, deeds: [{ ...d, sure: true }] } : a; };
 async function withWhen(here: Read | null, text: string, h: Hands): Promise<Read | null> {
   if (!saysWhen(text) || here?.tier === 'command' || here?.doses || (here && here.acts.length > 1) || /[?？"“”]/.test(text)) return here; const { timed } = await gate(), me = h.me;
   const g = timed(text, { today: me.today, now: me.now, country: me.country }, (s) => { const r = readHere(s, { today: me.today, open: [], medicines: me.medicines, names: namesOf(me) }); return r?.tier === 'pattern' && r.acts.length === 1 ? r.acts[0] : null; }); if (!g) return here;
@@ -767,7 +769,7 @@ function silent(a: Answer, deeds: Deed[], said: string, h: Hands, v: Voice, hear
 }
 /** No hour was said, or none that is certain. What was heard comes first, then what is near, and no hour is proposed that is far away as if there were no other. */
 function nearFirst(p: Extract<Pending, { need: 'time' }>, h: Hands, v: Voice, gone?: string): Asks {
-  const me = h.me, heard = me.near, now = me.now.slice(11, 16), today = me.now.slice(0, 10), put = (key: string, label: string, when: Deed['when'], soon?: Option['soon'], what?: string): Option => ({ key, label, deeds: [...(p.beside ?? []), { ...p.deed, ...(what ? { what } : {}), when }], instead: true, ...(soon ? { soon } : {}) });
+  const me = h.me, heard = me.near, now = me.now.slice(11, 16), today = me.now.slice(0, 10), put = (key: string, label: string, when: Deed['when'], soon?: Option['soon'], what?: string): Option => ({ key, label, deeds: [...(p.beside ?? []), { ...p.deed, ...(what ? { what } : {}), when, sure: true }], instead: true, ...(soon ? { soon } : {}) });
   const own = heard && inTime(heard.minutes, me), evening = now < '17:30' ? '18:00' : now < '20:30' ? '21:00' : undefined, early = now < '05:00', clock = (at: string) => h.f.clock(`${today}T${at}`);
   const options = [...(own && heard ? [put('said', `${inWords(heard.minutes, v)}, ${clock(own.at)}`, own, { minutes: heard.minutes, at: true }, heard.what)] : [put('n10', inWords(10, v), inTime(10, me), { minutes: 10 })]), ...(heard?.minutes === 60 ? [] : [put('n60', inWords(60, v), inTime(60, me), { minutes: 60 })]),
     ...(evening && !early ? [put(`h${evening.slice(0, 2)}`, say('thisEvening', { time: clock(evening) }, v), { day: today, at: evening })] : []), put('h09', say(early ? 'thisMorning' : 'tomorrowMorning', { time: clock('09:00') }, v), { day: early ? today : addDays(today, 1), at: '09:00' })];

@@ -5,7 +5,7 @@ import { say, type Voice } from '@vidura/assistant/lines';
 import { UNSORTED } from '@vidura/money';
 import { WORDS_MAX } from '@vidura/assistant/counting';
 import { openHours } from '../open-hour.ts';
-import { nextRing, promises, toRing } from '../ringing.ts';
+import { nextRing, promised, promises } from '../ringing.ts';
 import { replyOf } from '../reply.ts';
 import type { Row } from '../api.ts';
 import { inWords, upper, weekday, tonight } from '../format.ts';
@@ -43,9 +43,9 @@ const small = (s: string) => /^\p{Lu}(?!\p{Lu})/u.test(s) ? s.charAt(0).toLowerC
  *  `hour`: the hour was said. One that was not is a proposal. A medicine has none that was not said or tapped. */
 /** What begins with one of these is something to do: "to switch off the geyser", and not "of". */
 const BEGINS = /^(?:be|go|do|switch|turn|stir|check|stretch|walk|leave|open|close|shut|wake|charge|iron|look|give|try|set|empty|unload|hang|take|bring|put|start|stop|lock|water|feed|pick|move|add|sleep|rest|breathe|get|join|help|wait|remove|drink|eat) (?=\S)|^(?:stretch|breathe|sleep|rest|walk|leave|eat)$/i;
-export function understood(c: Ctx, made: Rec[], hour: boolean, said = ''): string | undefined {
+export function understood(c: Ctx, made: Rec[], hour: boolean, said = '', sure = false): string | undefined {
   // They asked to be reminded, and the phone will ring for it: then the answer says that, in their own words (#75). Where nothing can ring it says where the thing stands.
-  const theirs = /\bremind(?:er| me)\b.{0,40}?\bto\b/i.test(said) && made.filter((r) => isThing(r) && (r.role === 'task' || r.role === 'rhythm')).length === 1, reminds = (r: Thing): string | undefined => { if (!promises(c) || isDose(c.s, r) || !toRing(c, r)) return undefined; if (/^do not /i.test(r.name)) return `not to ${r.name.slice(7)}`; const s = /^The /.test(r.name) ? small(r.name) : inSentence(r.name), first = r.name.split(' ')[0], verb = s !== r.name && /^\p{L}+ing\b/u.test(s) && !/^the /.test(s); return verb || BEGINS.test(r.name) || (theirs && !/^\p{Lu}{2}/u.test(first) && !/^Do$/.test(first)) ? `to ${small(r.name)}` : `of ${s}`; };
+  const theirs = /\bremind(?:er| me)\b.{0,40}?\bto\b/i.test(said), one = made.filter((r) => isThing(r) ? r.role !== 'person' : !r.thing).length === 1, reminds = (r: Thing): string | undefined => { if (!one || !promised(c, r, said, sure)) return undefined; if (/^do not /i.test(r.name)) return `not to ${r.name.slice(7)}`; const s = /^The /.test(r.name) ? small(r.name) : inSentence(r.name), first = r.name.split(' ')[0], verb = s !== r.name && /^\p{L}+ing\b/u.test(s) && !/^the /.test(s); return verb || BEGINS.test(r.name) || (theirs && !/^\p{Lu}{2}/u.test(first) && !/^Do$/.test(first)) ? `to ${small(r.name)}` : `of ${s}`; };
   const own = new Set(made.filter(isThing).map((t) => t.id)), dose = (name: string, time: string) => promises(c) ? W.ask(name, time) : W.repeat(`the ${name}`, time), near = (d: Day) => d === addDays(c.today, 1) ? 'tomorrow' : d < addDays(c.today, 7) ? moment(c, { day: d }) : c.f.day(d, { from: c.today, long: true }), when = (w: { day: Day; start?: string }) => `${tonight(w.start, c.today) ? 'tonight' : near(w.day)}${w.start ? ` ${L.at} ${c.f.clock(w.start)}` : ''}`, W = L.first.will;
   // "I will keep writing to the landlord" would be a promise to write. What is to be done stands in its own words.
   const asTask = (name: string) => { const s = inSentence(name); return /^\p{L}+ing\b/u.test(s) && s.toLowerCase() !== name.toLowerCase() ? L.quote(name) : s; };

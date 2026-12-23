@@ -2,7 +2,7 @@
 import { canPrf, shell } from './can-prf.ts';
 import { signal } from '@preact/signals';
 import type { Device, Engine, Out } from '@vidura/engine';
-import type { Agenda, Fact, Leave, Opened, Phone, SourceName, SourceState } from '@vidura/phone';
+import type { Agenda, Fact, Leave, Opened, Phone, Reached, SourceName, SourceState } from '@vidura/phone';
 import { phoneHere } from '@vidura/phone/here';
 import { join, type Reader, reader } from '@vidura/phone/join';
 import { demoAt } from './keep.ts';
@@ -33,12 +33,13 @@ export const wantsToRing = signal<number | undefined>(undefined);
 export const silent = signal<'no' | 'cannot' | undefined>(undefined);
 /** Tells the engine what the phone allows, so that no answer promises more. Set once the engine is there. */
 let tell = (_: Leave | undefined): void => {}, may: Leave | undefined;
-const hush = (ring: Leave) => { may = ring; tell(ring); silent.value = ring === 'no' || ring === 'cannot' ? ring : undefined; return ring; };
+// Under a medicine a page says that it cannot, also where it rings for everything else: medicines come there later (149).
+const hush = (ring: Leave) => { may = ring; tell(ring); silent.value = !shell ? 'cannot' : ring === 'no' || ring === 'cannot' ? ring : undefined; return ring; };
 /** The phone's own page where notifications are switched on again. */
 export const letItRing = async () => (await phone).settings('reminders');
 async function mayRing(p: Phone, a: Agenda) {
   const first = a.entries.find((x) => x.about && !x.after), ring = first && hush((await p.reminders.leave()).ring);
-  wantsToRing.value = first && ring === 'ask' ? first.at : undefined;
+  wantsToRing.value = shell && first && ring === 'ask' ? first.at : undefined;      // a page asks under the answer, and only for what it may ring
 }
 export type Can = Device;
 /** Safari on an iPhone or an iPad, and not opened from an icon. Only there does an icon keep the records from being cleared. */
@@ -50,8 +51,19 @@ export async function can(): Promise<Can> {
   return { ...(finger ? { finger: true as const } : {}), ...(ring === 'ask' || ring === 'cannot' ? { ring } : {}), ...(safariPage(navigator) ? { home: true as const } : {}), ...(tile ? { tile: true as const } : {}) };
 }
 
-/** The phone's own question. true: Vidura may ring now. */
-export async function allowRinging(): Promise<boolean> { wantsToRing.value = undefined; return hush((await (await phone).reminders.ask()).ring) === 'yes'; }
+let desks: Engine | undefined;
+/** Tells the engine, and through it our server, where this browser is reached. */
+async function reached(e: Engine, at: Reached | null): Promise<boolean> { return (await e.run({ do: 'ringHere', at, page: new URL('./', location.href).href })).ok; }
+/** The phone's own question, or the browser's. `failed`: the yes was given, and the browser's maker or our server did not answer. */
+export async function allowRinging(): Promise<'yes' | 'no' | 'failed'> {
+  wantsToRing.value = undefined; const { reminders } = await phone; if (hush((await reminders.ask()).ring) !== 'yes') return 'no'; if (!reminders.reach) return 'yes';
+  const e = desks, key = (await e?.run({ do: 'ringHere' }))?.key, at = key && await reminders.reach(new Uint8Array(key)); return e && at && await reached(e, at) ? 'yes' : 'failed';
+}
+/** Each time the page opens: is this browser still reached? A leave that was taken back is said, and one that only lost its way finds it again by itself. */
+async function stillRings(e: Engine): Promise<void> {
+  const { reminders: r } = await phone; if (!r.reached || !r.reach || may === undefined || may === 'cannot') return; if (may !== 'yes') { await reached(e, null); return; }
+  const at = await r.reached() ?? await e.run({ do: 'ringHere' }).then((k) => (k.key ? r.reach!(new Uint8Array(k.key)) : null)); if (at) await reached(e, at);
+}
 
 /** The phone's own question about "Say it". */
 export const addTile = async () => (await phone).offerTile().catch(() => 'cannot' as const);
@@ -86,9 +98,11 @@ export async function joinPhone(engine: Promise<Engine>, offer: (words: string) 
   // They may have been switched on in the settings meanwhile.
   document.addEventListener('visibilitychange', () => { if (!document.hidden && (shell || silent.value)) void p.reminders.leave().then((x) => hush(x.ring)); });
   const e = await engine, none = async () => null;
-  // Not through `run`: it is no change of the person's. A browser needs no word about itself.
-  tell = (ring) => { if (shell && ring && ring !== 'cannot') void e.run({ do: 'ringing', ring }); };
-  if (shell) void p.reminders.leave().then((x) => hush(x.ring));
+  // It is no change of the person's, and is not kept.
+  desks = e; tell = (ring) => { if (ring && ring !== 'cannot') void e.run({ do: 'ringing', ring }); };
+  void p.reminders.leave().then((x) => hush(x.ring));
+  // Not before the copy is up to date: opening the page waits for nobody, and what the others wrote comes first.
+  if (!shell) { const end = e.status((s) => { if (s.sync !== 'synced') return; queueMicrotask(() => { end(); }); void stillRings(e).catch(() => { /* at the next opening */ }); }); }
   join(p, {
     // Shared text goes in the say bar, to be read and sent by the person: a stranger wrote it. The rest is for the records.
     take: async (facts, bytes) => {

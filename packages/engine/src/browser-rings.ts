@@ -49,16 +49,22 @@ export interface Leaves { /** Something may have changed. Looks once this device
 /** Leaves for each browser what is to ring there. `ready`: this device has read all that the others wrote; before that it would put back what they have moved. */
 export function leaving(o: { vault: () => Vault | undefined; ctx: () => Ctx; ready: () => boolean; later?: number }): Leaves {
   const done = new Map<Id, { all: string; at: number }>(); let busy: Promise<void> | undefined, again = false;
-  const one = async (v: Vault, c: Ctx, holder: Id, r: Rings) => {
-    const dev = v.devOf(holder); if (dev === undefined) return;                              // it was shut out, and the server has dropped what waited
-    const hours = await hoursOf(c, r), all = hours.map((h) => h.id).sort().join(), was = done.get(holder); if (was?.all === all && v.now() - was.at < (o.later ?? 6 * 3_600_000)) return;
+  /** What is to ring in that browser, unless this device has left just that not long ago. Nothing for one that was shut out: the server has dropped what waited there. */
+  const news = async (v: Vault, c: Ctx, holder: Id, r: Rings) => {
+    const dev = v.devOf(holder); if (dev === undefined) return undefined;
+    const hours = await hoursOf(c, r), all = hours.map((h) => h.id).sort().join(), was = done.get(holder); return was?.all === all && v.now() - was.at < (o.later ?? 6 * 3_600_000) ? undefined : { dev, hours, all };
+  };
+  const one = async (v: Vault, holder: Id, r: Rings) => {
+    if (!await news(v, o.ctx(), holder, r)) return;
+    // Somebody may have moved it a moment ago on another device. So everything is taken in first, and only then it is reckoned what is written.
+    await v.go(); if (!o.ready()) return; const n = await news(v, o.ctx(), holder, r); if (!n) return; const { dev, hours, all } = n;
     const there = await v.remind({ dev, set: [], drop: [] }); if (there) {
       const waits = new Set(there), want = new Set(hours.map((h) => h.id)), drop = there.filter((x) => !want.has(x)), set = await Promise.all(hours.filter((h) => !waits.has(h.id)).map(async (h) => ({ id: h.id, at: h.at, body: await lockPush(h.text, pushKey(r)) })));
       if (!o.ready()) return; if ((drop.length || set.length) && !await v.remind({ dev, set, drop })) return;
     }
     done.set(holder, { all, at: v.now() });
   };
-  const run = async () => { do { again = false; const v = o.vault(); if (!v || !o.ready()) return; const c = o.ctx(); for (const b of browsers(c)) try { await one(v, c, b.holder, b.rings); } catch { /* no connection, or the day's allowance: with the next change, or in the next minute */ } } while (again); };
+  const run = async () => { do { again = false; const v = o.vault(); if (!v || !o.ready()) return; for (const b of browsers(o.ctx())) try { await one(v, b.holder, b.rings); } catch { /* no connection, or the day's allowance: with the next change, or in the next minute */ } } while (again); };
   const look = () => { if (busy) { again = true; return; } busy = run().finally(() => { busy = undefined; if (again) look(); }); };
   return {
     look, async idle() { while (busy) await busy; },

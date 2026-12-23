@@ -13,7 +13,9 @@ const BREAKS = [
   ['a half-written sentence is not kept', 'src/say/draft.ts', 'return keep(HERE, text ?', 'return Promise.resolve(void text ?', 'half-written sentence'],
   ['an example nobody touched comes back as a half sentence', 'src/say/draft.ts', 'const own = half.own ?? half.text,', 'const own = half.text,', 'an example that was tapped'],
   ['the open hour of a medicine is not on the day', 'src/screens/day/day.tsx', '{v.asks && <Asks asks={v.asks} />}', '', 'the question stands on the day'],
-  ['nothing can ring, and nobody says so', 'src/phone.ts', "silent.value = ring === 'no' || ring === 'cannot' ? ring : undefined;", 'silent.value = undefined;', 'notifications are off'],
+  ['a ring that cannot be read shows nothing, and the browser takes its leave back', 'src/sw.ts', "n.title || 'Vidura'", 'n.title!', 'a ring is shown as it was written'],
+  ['a tap on a ring opens any address that stands in it', 'src/sw.ts', '&& to.startsWith(home.href) ? to', '? to', 'a ring is shown as it was written'],
+  ['nothing can ring, and nobody says so', 'src/phone.ts', "silent.value = !shell ? 'cannot' : ring === 'no' || ring === 'cannot' ? ring : undefined;", 'silent.value = undefined;', 'notifications are off'],
   ['a sent sentence is not put away', 'src/say/say.ts', 'here }, away = keep(waitingAs(s), s)', 'here }, away = Promise.resolve()', 'sent as the app closes'],
   ['nobody says that the connection is the reason', 'src/say/say.ts', 'line: none ? COPY.noConnection : COPY.notReadYet', 'line: COPY.notReadYet', 'the page says that this is why'],
   ['a sentence waits for ever though the connection is back', 'src/say/say.ts', 'toRead = none ? s : undefined; if', 'toRead = undefined; if', 'the page says that this is why'],
@@ -241,7 +243,7 @@ const BREAKS = [
   ['words that came before there was a key for the model are put away', '../../packages/engine/src/turns.ts', "why === 'no' || why === 'alone' ? 'held'", "why === 'no' || why === 'alone' || why === 'resting' ? 'held'", 'before there is a key for the model', 'world'],
   ['a stopped copy is not said in the bell', 'src/screens/bell/bell.tsx', '{v?.notice && <p', '{v?.notice && !v.notice && <p', 'put back to an earlier day', 'world'],
   // ---- Promises that no test held (proposal 024)
-  ["a yes and a no to ringing say each other's line", "src/parts/offer.tsx", "end(yes ? COPY.willRing : COPY.noRing", "end(yes ? COPY.noRing : COPY.willRing", "leave to ring is asked"],
+  ["a yes and a no to ringing say each other's line", "src/parts/offer.tsx", "end(got === 'yes' ? shell ? COPY.willRing : COPY.rangOnce : COPY.noRing", "end(got !== 'yes' ? shell ? COPY.willRing : COPY.rangOnce : COPY.noRing", "leave to ring is asked"],
   ["nothing says that it is being read", "src/screens/say/turn.tsx", "slow.value = true; }, 1000)", "slow.value = true; }, 100000)", "in the first second"],
   ["\"Reading that.\" flashes up at every sentence", "src/screens/say/turn.tsx", "slow.value = true; }, 1000)", "slow.value = true; }, 10)", "in the first second"],
 ];

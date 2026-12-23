@@ -23,6 +23,20 @@ here.addEventListener('activate', (e) => {
     await here.clients.claim();
   })());
 });
+// An hour of theirs. The text came locked, and the browser has opened it: here it is only shown. Something is shown whatever came, or the browser takes its leave back.
+interface Ring { notification?: { title?: string; lang?: string; tag?: string; navigate?: string } }
+here.addEventListener('push', (e) => {
+  let n: NonNullable<Ring['notification']> = {}; try { n = (e.data?.json() as Ring | undefined)?.notification ?? {}; } catch { /* it is shown without words */ }
+  e.waitUntil(here.registration.showNotification(n.title || 'Vidura', { ...(n.lang ? { lang: n.lang } : {}), ...(n.tag ? { tag: n.tag } : {}), icon: './apple-touch-icon.png', data: { navigate: n.navigate } }));
+});
+// A tap leads to what rang: in the window that is open, or in a new one. Nowhere but into the app.
+here.addEventListener('notificationclick', (e) => {
+  e.notification.close(); const home = new URL('./', here.location.href), to = (e.notification.data as { navigate?: unknown } | null)?.navigate, url = typeof to === 'string' && URL.canParse(to) && to.startsWith(home.href) ? to : home.href;
+  e.waitUntil((async () => {
+    const [w] = await here.clients.matchAll({ type: 'window' }); if (!w) { await here.clients.openWindow(url); return; }
+    const go = /#ring=(.*)$/.exec(url)?.[1]; if (go) w.postMessage({ ring: decodeURIComponent(go) }); await w.focus().catch(() => {});
+  })());
+});
 here.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url), home = new URL('./', here.location.href);
   if (e.request.method !== 'GET' || url.origin !== home.origin) return;

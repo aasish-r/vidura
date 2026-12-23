@@ -131,7 +131,11 @@ export interface Reminders {
   /** Shows the system's question. Ask after a sentence that has a time in it, never at the first start. */
   ask(): Promise<{ ring: Leave; exact: boolean }>;
   set(agenda: Agenda): Promise<void>;
+  /** Only a browser has these: a page that is closed cannot ring, so its maker wakes it. `reach`: where it is reached, for the server with this key; null when it may not or cannot. `reached`: the same, if that was done already. */
+  reach?(key: Bytes): Promise<Reached | null>; reached?(): Promise<Reached | null>;
 }
+/** `url`: at the browser's maker. `key`, `auth`: what a text is locked with, so that only this browser opens it. */
+export interface Reached { url: string; key: Bytes; auth: Bytes }
 
 // ---- what the phone already knows ----
 

@@ -298,3 +298,17 @@ test('forget everything: here, on the server, and the way back in with it', asyn
   const page = await withFinger(context); await begun(page); await lockIt(page); await say(page, 'Forget everything'); await page.locator('.turn, .page-in').getByRole('button', { name: /^Forget everything/ }).first().click(); await expect(page.getByText(/^Gone from this device now\./).first()).toBeVisible(SLOW);
   await page.goto(at(ONE, '#/tasks/personal')); await expect(page.getByText('Water the plants')).toHaveCount(0); await page.goto(at(TWO, '#/enter')); await button(page, 'Use this computer’s lock').click(); await expect(page.locator('main .voice')).toBeVisible(SLOW); await expect(says(page, /^Back\./)).toHaveCount(0);
 });
+
+test('a page that may ring: asked under the answer, it rings once at once, and the hour waits at the server without a word of it', async ({ context }) => {
+  await context.grantPermissions(['notifications']);
+  // The browser's maker is the one part that is not here. Everything after its answer is real.
+  await context.addInitScript(() => {
+    if (!(navigator as Partial<Navigator>).serviceWorker) return;                        // the empty page before ours
+    Object.defineProperty(Notification, 'permission', { get: () => (localStorage.getItem('may') ? 'granted' : 'default') }); Notification.requestPermission = async () => { localStorage.setItem('may', '1'); return 'granted'; };
+    let sub: unknown = null; const pushManager = { getSubscription: async () => sub, async subscribe() { const pair = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']), key = await crypto.subtle.exportKey('raw', pair.publicKey), auth = crypto.getRandomValues(new Uint8Array(16)).buffer; sub = { endpoint: 'https://fcm.googleapis.com/fcm/send/world', options: {}, getKey: (k: string) => (k === 'auth' ? auth : key), unsubscribe: async () => true }; return sub; } };
+    const it = { pushManager }; navigator.serviceWorker.getRegistration = async () => it as never; Object.defineProperty(navigator.serviceWorker, 'ready', { get: async () => it });
+  });
+  const page = await context.newPage(); await begun(page); await goes(page, '#/'); await say(page, 'Remind me to call the bank tomorrow at 6 pm'); const ask = page.locator('.offer', { hasText: 'I need this browser’s leave' }).or(page.locator('.offer', { hasText: "I need this browser's leave" })); await expect(ask).toBeVisible(SLOW); await expect(ask).toContainText('never the words');
+  await expect(page.locator('main')).not.toContainText('cannot ring'); await button(page, 'Allow').click(); await expect(says(page, /I have just rung once/)).toBeVisible(SLOW);
+  await expect.poll(() => world<{ to: string; long: number; how: string }[]>('pushed'), SLOW).toEqual([{ to: 'https://fcm.googleapis.com/fcm/send/world', long: 1127, how: 'aes128gcm' }]); await onlyLocked('call the bank', 'A reminder');
+});

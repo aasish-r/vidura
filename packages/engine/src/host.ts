@@ -193,7 +193,7 @@ export function createEngine(given: Options): Host {
   /** What rings in browsers, for this one and the others of the person. Fetched once one of them may ring, and there is a vault. */
   let leaves: Leaves | undefined, fetching: Promise<Leaves> | undefined, stopped = (o.sql && kept<boolean>(o.sql, 'ringStopped')) ?? false;
   const theLeaves = (): Promise<Leaves> => fetching ??= import('./browser-rings.ts').then(({ leaving }) => leaves = leaving({ vault: () => (over ? undefined : vault), ctx, ready: () => !over && !adrift && vault?.heard() === true }));
-  const ringBrowsers = (): void => { if (over || !vault?.heard()) return; if (leaves) leaves.look(); else if (life.store.things('service').some((t) => t.id.startsWith('rings:'))) void theLeaves().then((x) => { x.look(); }).catch(() => { /* with the next change */ }); };
+  const ringBrowsers = (): void => { if (over || !vault) return; if (leaves) leaves.look(); else if (life.store.things('service').some((t) => t.id.startsWith('rings:'))) void theLeaves().then((x) => { x.look(); }).catch(() => { /* with the next change */ }); };
   const ringHere = async (cmd: Extract<Command, { do: 'ringHere' }>): Promise<Done> => {
     if (!o.joins || !(vault || hasPlace())) return { ok: false }; const v = vault ?? await joined(), mine = v.account.vault ? v.account.holders.find((h) => h.me)?.id : undefined; if (!mine) return { ok: false };
     const { ringsId, newRings, RINGS } = await import('./browser-rings.ts'), id = ringsId(mine), old = life.store.find(id) as (Thing & { rings?: Rings }) | undefined;

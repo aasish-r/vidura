@@ -23,6 +23,11 @@ test('her own statement agrees with every figure, and is one change that one und
   const kept = e.store.find(stored(e)[0])!; assert.equal(kept.role, 'file'); assert.equal(kept.file?.type, 'application/pdf'); assert.equal((await hand(e, accountPdf(m.account))).line, 'I have this paper already.');
   await e.run({ do: 'undo', change: d.change! }); assert.equal(face(e), before); assert.equal(onDisk(e.ctx().sql!), whole(e.store)); assert.ok((await hand(e, accountPdf(m.account))).change, 'and it can be filed again');
 });
+test('when the rules for reading it do not come, the file is kept and that is said, no sum is filed, and the next try reads it', async () => {
+  let there = false; const e = engine(meera(), { papers: { thread: () => 'here', rules: () => (there ? import('../src/paper-rules.ts') : Promise.reject(new Error('no connection'))) } }), pdf = accountPdf(small([{ day: '2026-12-03', n: -100, words: 'X' }])), before = face(e);
+  const d = await hand(e, pdf); assert.deepEqual([d.ok, d.line, d.asks], [true, 'I have kept the file, but I could not read it.', undefined]); assert.equal(face(e), before); assert.equal(stored(e).length, 1);
+  there = true; const again = await e.run({ do: 'read', id: stored(e)[0] }); assert.equal(again.line, '1 entry. It is new.'); assert.notEqual(face(e), before);
+});
 test('what the paper changed is said, and so are days that no paper covers', async () => {
   const r = meera(); r.commit('meera', [{ id: 'dinner', act: 'do', by: 'meera', via: 'said', state: 'done', text: 'Swiggy', when: { day: '2026-12-16' }, effects: [{ thing: 'account', kind: 'moves', n: -60_000, unit: 'INR' }, { thing: 'food', kind: 'moves', n: 60_000, unit: 'INR' }] }]);
   const e = engine(r), d = await hand(e, accountPdf(small([{ day: '2026-12-16', n: -64_000, words: 'UPI-SWIGGY-swiggy@okbank' }]))); assert.equal(d.line, '1 entry. It was here already. You said ₹600. The statement says ₹640, and I count ₹640.');

@@ -78,7 +78,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
     const first = !store.slot('sync'), all = first ? face.renumber(tagOf(account.dev), o.life().store.retold().map(packChange) as never) : [];
     sync = new Sync({ store, merge: face, account, now: o.clock, onEarly: draw, onWork: () => loop?.work() });
     // Something may have been said between the start of the engine and the moment the keys were there. It is in the log, and is sent now.
-    const late = first ? [] : [...o.life().store.log.values()].filter((c) => !c.old && c.at > last() && deviceOf(c.at) === o.life().store.device).sort((a, b) => (a.at < b.at ? -1 : 1));
+    const late = first ? [] : o.life().store.log.here().map(([, c]) => c).filter((c) => !c.old && c.at > last() && deviceOf(c.at) === o.life().store.device).sort((a, b) => (a.at < b.at ? -1 : 1));
     if (all.length) sync.add(all.map((change) => ({ at: openChange(change).at, change }))); else if (late.length) landed(send(late)); else landed([]);
     if (first) { told = o.life().store.seen.get(o.life().store.device) ?? ''; landed([keep('told', told)]); }
     loop = new Loop(sync, () => !!account.vault, (s) => { if (GONE.has(s.state)) { hush(); quiet = true; } else if (quiet && s.state === 'synced') hear(); seen = false; heard(s.state, s.last); o.refresh(); }, o.clockwork);

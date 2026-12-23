@@ -1,4 +1,4 @@
-# 135 What was done after midnight was done today, and an hour still to come is tonight
+# 138 What was done after midnight was done today, and an hour still to come is tonight
 
 **Decision** (the lead's ruling on issue 54). A day begins at the waking recorded on it, or at four. One function says on which day something was done: `livedOn` in the core. Whatever names a day of the past asks it, and nothing takes the first ten letters of a moment any more. An hour after midnight that is still to come belongs to the night before it (`nightOf`): "tonight at 00:30", never "tomorrow". The night after it is "tomorrow night at 02:49".
 

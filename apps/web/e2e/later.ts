@@ -9,7 +9,7 @@ const outDir = process.argv[2], wrong = process.argv[3];
 const WRONG: Record<string, [string, RegExp, string]> = {
   view: ['/packages/engine/src/host.ts', /const fn = answers\[view\][^\n]*\n/, "if (view === 'day') throw new TypeError('the ladder');\n"],
   page: ['/apps/web/src/screens/day/day.tsx', /export function DayScreen\([^\n]*\{\n/, "if (at) throw new TypeError('the ladder');\n"],
-  start: ['/packages/engine/src/host.ts', /export function createEngine\([^\n]*\{\n/, "if (o.sql) throw new RangeError('the ladder');\n"],
+  start: ['/packages/engine/src/host.ts', /export function createEngine\([^\n]*\{\n/, "if (arguments[0].sql) throw new RangeError('the ladder');\n"],
 };
 if (!outDir) throw new Error('where to?');
 let found = false;

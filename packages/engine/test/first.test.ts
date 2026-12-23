@@ -62,7 +62,7 @@ test('empty, with no way to a model: the first two sentences, and a restart', as
 });
 test('the first answer says what will happen now with each thing, from the records, with the address just chosen', async () => {
   for (const [words, line] of [['Remind me to take my tablet every morning at eight and count my migraines', 'Noted, madam. I will ask about the tablet at 08:00 each morning, and count the migraines as you mention them.'], ['I take a blood pressure tablet every morning at eight, and I get migraines.', 'Noted, madam. I will ask about the blood pressure tablet at 08:00 each morning, and count the migraines as you mention them.'],
-    ['Paid 600 for dinner', 'Noted, madam. I will count ₹600 under food.'], ['Gym every Monday at 7am', 'Noted, madam. I will put the gym in your day every Monday at 07:00.'], ['Remind me to pay rent by Friday', 'Noted, madam. I will keep “Pay rent” in sight until Friday.'], ['Note: the blue tiles, not the green', 'Noted, madam. I will keep your words in Notes.'], ['Weight 64.1', 'Weight 64.1, today.']] as const) {
+    ['Paid 600 for dinner', 'Noted, madam. I will count ₹600 under food.'], ['Gym every Monday at 7am', 'Noted, madam. I will put the gym in your day every Monday at 07:00.'], ['Remind me to pay rent by Friday', 'Noted, madam. I will keep “Pay rent” in sight until Friday.'], ['Note: the blue tiles, not the green', 'Noted, madam. I will keep your words in Notes.'], ['Weight 64.1', 'Noted, madam. I will draw your weight from today on.']] as const) {
     const { e } = person(WED); await e.run({ do: 'address', as: 'madam' }); const t = await e.say(words); assert.equal(t.line, line, words);
     if (t.change && /food/.test(line)) { assert.ok((await e.run({ do: 'undo', change: t.change })).ok); assert.doesNotMatch((await e.once('turn', { id: t.id })).line ?? '', /I will count/); }
   }
@@ -184,4 +184,8 @@ test('a device that has lost the place to an earlier version rings again as soon
   // As that version left it: the place is there, and marked as gone.
   const gone = { ...was, recs: was.recs.map((x) => x.id === 'personal' ? { ...x, gone: true as const } : x), regs: was.regs.map(([id, x]) => id === 'personal' ? [id, { ...x, gone: { at: made.role.at, src: made.role.src, hides: [made.role.at] } }] : [id, x]) } as typeof was;
   const records = new Store('phone1', o.clock); records.restore(gone, structuredClone([...e.store.log.values()])); assert.equal(await rings(createEngine({ ...o, records })), as);
+});
+test('a last day in the very first sentence is said back, and is no "every Tuesday" for ever', async () => {
+  const relay: Options['relay'] = async (job) => job === 'understand' ? { ok: true, out: { acts: [{ do: 'event', what: 'tuition', gloss: '', who: '', amount: '', day: 'tue', time: '17:00', until: '2027-03-31', repeat: 'weekly' }], unsure: 'none' } } : { ok: false, why: 'late' };
+  const { e } = person(WED, { relay }); await e.run({ do: 'connect', source: 'model', on: true }); const t = await e.say('Tuition every Tuesday at 5 pm until 31 March'); assert.match(t.line!, /until Wed 31 Mar/); assert.equal(e.store.things('rhythm')[0].rule!.until, '2027-03-31');
 });

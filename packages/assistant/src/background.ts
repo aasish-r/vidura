@@ -5,7 +5,7 @@ import type { Hands } from './hands.ts';
 import { type Input, type JobName, written } from './jobs.ts';
 import { leaks, Mask, sealed } from './mask.ts';
 import { neverSent } from './guard.ts';
-import { lines } from './speak.ts';
+import { lines } from './tender.ts';
 
 /** Through the last gate, then to the relay. */
 export async function ask<J extends JobName>(h: Hands, job: J, input: Input<J>): Promise<unknown> {

@@ -16,6 +16,8 @@ export function draft(all) {
   for (const { name, end, answers: a = {}, days = [], marks = [], way } of all) {
     const who = [name], quit = /^Gave up/.test(end ?? ''), faults = new Map(), at = (x) => (x?.when ? [`${cap(name)}, ${x.when}`] : []);
     for (const d of days) for (const w of d.wishes) if (['missing', 'wrong'].includes(w.state)) { const f = faults.get(w.want) ?? { ...w, times: 0 }; faults.set(w.want, { ...f, ...w, times: f.times + 1 }); }
+    /** The lead's rule: whoever cannot do what our own page asks of them has met a fault and has no wish. It shows by their being lost or cross on the day they looked for it. Whoever sorts looks at it once more. */
+    const stuck = (x) => marks.some((m) => ['misunderstood', 'annoyed'].includes(m.feels) && m.when.split(' ')[0] === x.when?.split(' ')[0]);
     // Whether they said so themselves is the other half: a fault that nobody complained about is the one we would never hear of.
     const complaints = [a.doubt, a.in_the_way].filter((x) => x && !x.none), sameDay = (w) => complaints.some((c) => c.when && w.moment && c.when.split(' ')[0] === w.moment.split(' ')[0]) || marks.some((m) => ['misunderstood', 'annoyed'].includes(m.feels) && m.when.split(' ')[0] === w.moment?.split(' ')[0]);
     for (const w of faults.values()) add({ point: `Wanted: ${w.want}. ${cap(w.found)}`, who, times: w.times, kind: 'reliability', bad: 'stops them', pile: 'CLEAR', reason: w.grave ? 'medicine, danger or privacy' : w.state === 'wrong' ? 'a wrong record' : 'a promise broken', moments: w.moment ? [`${cap(name)}, ${w.moment}`] : [], machine: sameDay(w) ? 'found by the machine; they were unhappy about something that day' : 'found by the machine; they never complained' });
@@ -26,7 +28,7 @@ export function draft(all) {
     if (a.doubt && !a.doubt.none) add({ point: plain(a.doubt), who, kind: 'reliability', moments: at(a.doubt), machine: faults.size ? `the machine found ${faults.size} ${faults.size === 1 ? 'fault' : 'faults'} in their days` : 'the machine found nothing wrong in their days' });
     if (a.in_the_way && !a.in_the_way.none) add({ point: plain(a.in_the_way), who, bad: quit ? 'stops them' : 'slows them', moments: at(a.in_the_way) });
     if (a.ease && a.ease.mark < 5) add({ point: `${a.ease.mark} of 5 for ease: ${plain(a.ease)}`, who, kind: 'UX', bad: a.ease.mark <= 2 ? 'stops them' : 'slows them', moments: at(a.ease) });
-    if (a.missing && !a.missing.none) add({ point: `Looked for: ${plain(a.missing)}${a.missing.today_instead ? ` Today: ${a.missing.today_instead}` : ''}`, who, kind: 'missing', bad: 'a wish', pile: "THE OWNER'S", for: '?', against: '?', moments: at(a.missing) });
+    if (a.missing && !a.missing.none) add({ point: `Looked for: ${plain(a.missing)}${a.missing.today_instead ? ` Today: ${a.missing.today_instead}` : ''}`, who, kind: 'missing', moments: at(a.missing), ...(stuck(a.missing) ? { bad: 'stops them', pile: 'CLEAR', reason: 'a task that cannot be done' } : { bad: 'a wish', pile: "THE OWNER'S", for: '?', against: '?' }) });
     if (a.tomorrow && a.tomorrow.again !== 'yes') add({ point: `Would ${a.tomorrow.again === 'no' ? 'not' : 'perhaps'} open it tomorrow: ${plain(a.tomorrow)}`, who, kind: 'trust', bad: a.tomorrow.again === 'no' ? 'stops them' : 'slows them', moments: at(a.tomorrow) });
   }
   const words = new Map(); for (const { name, answers: a = {} } of all) if (a.word && !a.word.none && a.word.word?.trim()) { const k = a.word.word.trim().toLowerCase().replace(/^\W+|\W+$/g, ''); words.set(k, [...(words.get(k) ?? []), { name, a: a.word }]); }

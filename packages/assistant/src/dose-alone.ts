@@ -2,6 +2,7 @@
 // Every word has to be the medicine's name, a part of when, or one of the small words below. With any other word the sentence is not read, as before.
 import { act, type Act } from './acts.ts';
 import type { Medicine } from './hands.ts';
+import { ownerOf } from './alike.ts';
 import { daySaid } from './daywords.ts';
 import { doseIn, ERRAND, leftOut, namedIn, namesOne, norm, oddName, saysMedicine, saysWhich, SHOP, timesADay } from './medicine.ts';
 import { mealed, mealPart, plain } from './meals.ts';
@@ -32,7 +33,7 @@ export const saysNo = (said: string): boolean => NO.test(plain(said)) || leftOut
 /** A day was said, so it is not every day's. "De la mañana" is the morning, and not tomorrow. */
 const someDay = (said: string): boolean => daySaid(said.replace(/\b(?:de|por) la mañana/giu, ' '));
 /** Who said it, or what is to happen with it. None of these is in the name of a medicine. */
-const NO_NAME = /^(?:doctor|dr|said|says|told|tell|ask|he|she|they|we|you|it|is|was|new|which|what|when|if|not|no|never|don'?t|stop|skip|miss|took|taken|after|before|with|without|until|or|but|than|instead|double|half|two|three|once|next|last|nahi|mat|band|nicht|kein\w*|sin|sem|sans|ohne|senza|charge|charger|cover|screen)$/;
+const NO_NAME = /^(?:move|shift|change|push|reschedule|cancel|from|doctor|dr|said|says|told|tell|ask|he|she|they|we|you|it|is|was|new|which|what|when|if|not|no|never|don'?t|stop|skip|miss|took|taken|after|before|with|without|until|or|but|than|instead|double|half|two|three|once|next|last|nahi|mat|band|nicht|kein\w*|sin|sem|sans|ohne|senza|charge|charger|cover|screen)$/;
 const JOINS = /^(?:ki|ka|ke|de|del|da|do|para|pour|per|for|fur|gegen|contre|contra)$/, THE = /^(?:the|my|la|el|los|las|o|a|os|as|le|les|il|lo|die|den|das|mi|minha|meine|ma|mia)$/;
 
 /** `act`: with its hour only where one was said that can be no other. The question about any other is asked where a medicine is filed (turn.ts). `hours`: every one that was said, with two for one that can be of the morning or of the evening. */
@@ -55,7 +56,7 @@ export function doseAlone(raw: string, medicines: Medicine[] = [], names: string
   // Beside words that nobody understood, a second hour may be somebody's dinner, and a second medicine would be lost.
   if (!rest.every((x) => x === ',' || round(x)) && (hoursOf(rest).length > 1 || rest.some((x) => noun(x) || called(x)))) return undefined;
   // A name we know, what it is for, what it looks like, or a name by its capital. The first word of a sentence has one in any case.
-  const stray = rest.every((x) => x === ',' || round(x)) ? undefined : true as const, capital = new Set(as.slice(1).filter((x) => /\p{Lu}/u.test(x)).map(plain)), odd = first >= 0 && !/[^\p{Script=Latin}\p{M}\p{N}\s\p{P}]/u.test(text) && w.slice(a, i).some((x, k) => { const at = a + k; return !saysWhich(x) && !JOINS.test(x) && !JOINS.test(w[at + 1] ?? '') && !namedIn(x, medicines).length && !capital.has(x); }); if (odd && !asked && !oddName(text, w.slice(a, b + 1).join(' '), medicines, names)) return undefined;
+  const stray = rest.every((x) => x === ',' || round(x)) ? undefined : true as const, capital = new Set(as.slice(1).filter((x) => /\p{Lu}/u.test(x)).map(plain)), odd = first >= 0 && !/[^\p{Script=Latin}\p{M}\p{N}\s\p{P}]/u.test(text) && w.slice(a, i).some((x, k) => { const at = a + k; return !saysWhich(x) && ownerOf(`${x} tablet`) === undefined && !JOINS.test(x) && !JOINS.test(w[at + 1] ?? '') && !namedIn(x, medicines).length && !capital.has(x); }); if (odd && !asked && !oddName(text, w.slice(a, b + 1).join(' '), medicines, names)) return undefined;
   // "2 tablets at 6": the first figure is how many, and that is not for a pattern.
   if (/^\d/.test(w[a])) return undefined; if (/^\d+$/.test(w[a - 1] ?? '') && !/^(?:at|by|um|a|as|las|alle|ore)$/.test(w[a - 2] ?? '')) return undefined;
   const hours = hoursOf(rest); if (hours.length > 4 || (!hours.length && !often && !asked && !partSaid(rest.join(' ')) && !rest.some((x) => /^meal(?!any)/.test(x)) && !DAILY.test(s) && !/^(?:please )?(?:remind|yaad|recuerda|lembr|rappel|erinner|ricorda)/.test(s))) return undefined;
@@ -71,7 +72,8 @@ export function dosesAlone(raw: string, medicines: Medicine[] = [], names: strin
   const parts: string[] = [], small = (x: string) => { const w = wordsOf(mealed(plain(x))); return w.every((y, i) => ROUND.has(y) || isPart(y) || isHour(w, i)); }; let before = '';
   // Words with no medicine in them belong to the one before: "and 8 pm", "please". At the start they belong to the first.
   for (const x of raw.trim().replace(/[.!]+$/, '').split(/\s*,\s*(?:(?:and|aur|then|y|e|et|und|और|आणि|మరియు|மற்றும்|এবং|আর|અને|ಮತ್ತು)\s+)?|\s+(?:and|aur|then|also|phir|y|e|et|puis|und|dann|poi|&|और|आणि|మరియు|மற்றும்|এবং|আর|અને|ಮತ್ತು)\s+/iu)) { if (!x.trim()) continue; if (!small(x)) { parts.push(`${before}${x}`); before = ''; } else if (parts.length) parts[parts.length - 1] += ` and ${x}`; else before += `${x} `; }
-  if (parts.length < 2 || parts.length > 4) return undefined; const all = parts.map((said) => { const d = doseAlone(said, medicines, names); return d && (d.hours.length || partSaid(said) || mealPart(said)) ? { ...d, said } : undefined; });
+  // The tablets of two people in one breath: it is asked once, with both hours, before anything rings for either.
+  if (parts.length < 2 || parts.length > 4 || new Set(parts.map((x) => ownerOf(x) ?? '')).size > 1) return undefined; const all = parts.map((said) => { const d = doseAlone(said, medicines, names); return d && (d.hours.length || partSaid(said) || mealPart(said)) ? { ...d, said } : undefined; });
   return all.every((d) => !!d) && new Set(all.map((d) => d!.act.what.toLowerCase())).size === all.length ? all as (DoseAlone & { said: string })[] : undefined;
 }
 /** "Every day at 6 in the morning, please": when, and not what. */

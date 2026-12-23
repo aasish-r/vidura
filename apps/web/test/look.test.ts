@@ -15,6 +15,12 @@ test('every colour of the design is a variable in both themes', () => {
   assert.ok(light.includes('--type-voice:italic 400 1.3125rem/1.2857 var(--font-voice);'));
 });
 
+test('sleep is the darkest thing on the page, in the light theme and in the dark one', () => {
+  const light = (hex: string) => [0.2126, 0.7152, 0.0722].reduce((n, w, i) => n + w * (Number.parseInt(hex.slice(1 + 2 * i, 3 + 2 * i), 16) / 255) ** 2.2, 0);
+  for (const [theme, all] of Object.entries(tokens.color)) for (const [name, value] of Object.entries(all)) assert.ok(light(all.sleep) <= light(value), `${theme}: ${name} is darker than sleep`);
+  assert.ok(light(tokens.color.dark.sleep) < light(tokens.color.dark.canvas), 'and it can be told from a dark page');
+});
+
 test('a raw colour in a component is found', () => {
   for (const bad of ['color: #15171A;', '.a{background:#fff}', 'fill="#1F5C4A"', 'border: 1px solid rgb(0 0 0 / 10%);', 'color: white;', "style={{ background: 'red' }}", 'outline: 2px solid black', 'color: oklch(0.7 0.1 20);']) assert.equal(rawColours(bad).length, 1, bad);
 });

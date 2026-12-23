@@ -1,5 +1,5 @@
 // The three shapes a sentence passes through: what the reader wrote (Act), what the phone made of it (Deed), what it became (the engine's records).
-import type { Clock, Day, Id } from '@vidura/core';
+import type { Clock, Day, Id, Wall } from '@vidura/core';
 
 /** Verbs that write something down, in the order a person would think of them. */
 export const WRITES = ['spend', 'receive', 'lend', 'borrow', 'task', 'event', 'move', 'done', 'drop', 'log', 'track', 'goal', 'remember', 'forget', 'correct', 'note', 'words'] as const;
@@ -59,9 +59,16 @@ export interface Deed {
   days?: { on?: number[]; every?: number };   // beside `repeat`: on several days of the week (0 = Sunday), or each so many days. See rhythm.ts
   id?: Id;                       // the record it changes: move, done, drop, correct, forget
   dose?: string;                 // a medicine, by its name. On a log, empty: one of them, and nobody said which
+  turn?: { id: Id; at: Wall };   // log of a dose: exactly this one, and its hour
+  another?: true;                // log of a dose: one more than the one that is marked already, because the person said so
+  replaces?: Id;                 // a medicine at another hour: this hour of it goes
+  rests?: Clock[];               // with `replaces` or `turn`: its other hours, which ring on, and the line says so
+  stays?: Clock;                 // with `replaces`: the new hour is over for today, so today's dose stays at this one, and the line says so
+  beside?: true;                 // a medicine at one more hour: the person said so
   part?: true;                   // borrow: a part of what came in today is theirs. Nothing was borrowed, and the line does not say so
   left?: true;                   // log of a dose: it was left out, and not taken
   heard?: true;                  // read without a model. Shown "as heard" until it is read again
 }
 /** A question the phone can put to its own records: what to weigh, or what to look up. */
-export interface Query { do: 'choice' | 'ask_records' | 'ask_words' | 'ask_known'; what: string; gloss?: string; who?: Who; money?: Money; when: When; said: string }
+/** `mine`: the medicines on record that the words name, and nobody else's. Only the rules for reading know that. */
+export interface Query { mine?: string[]; do: 'choice' | 'ask_records' | 'ask_words' | 'ask_known'; what: string; gloss?: string; who?: Who; money?: Money; when: When; said: string }

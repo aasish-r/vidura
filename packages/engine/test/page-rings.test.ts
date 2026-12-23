@@ -27,6 +27,12 @@ async function both(e: Host): Promise<{ page: string[]; phone: string[] }> {
   }
   return { page: [...page].sort(), phone: [...phone].sort() };
 }
+/** The first line of the day against the rows below it: "nothing" is said only when nothing that was asked for is open or to come. */
+async function lineIsTrue(e: Host, life: string) {
+  const c = e.ctx(), v = await e.once('day', { day: c.today }), there = new Map(c.s.between(c.today, addDays(c.today, 1)).map((h) => [h.id, h])), line = v.line ?? ''; if (!/Nothing is waiting|Nothing else/.test(line)) return;
+  const open = [...v.above, ...v.today, ...v.below].filter((r) => { const h = there.get(r.id), t = c.s.find(h?.thing); return h?.state === 'planned' && (!t || t.role === 'task' || t.role === 'rhythm') && !line.startsWith(`${r.name} at `); });
+  if (/Nothing is waiting|Nothing else is waiting/.test(line)) assert.deepEqual(open.map((r) => r.name), [], `"${line}" · ${life}`); else assert.deepEqual(open.filter((r) => r.time && `${c.today}T${r.time.from}` > c.now).map((r) => r.name), [], `"${line}" · ${life}`);
+}
 test('dice over whole lives: what a page shows with an hour is what the phone is told, after every step', async () => {
   let rings = 0, ticks = 0;
   for (let seed = 1; seed <= 160; seed++) {
@@ -41,7 +47,7 @@ test('dice over whole lives: what a page shows with an hour is what the phone is
       else if (d < 0.86) { const t = pick(own.filter((x) => x.state !== 'done')) ?? own[0]; if (t.state !== 'done') did(await e.run({ do: 'move', id: t.id, day: roll() < 0.3 ? null : addDays('2026-12-17', Math.floor(roll() * 6)), ...(roll() < 0.5 ? { at: '15:00' as const } : {}) }), `move ${t.name}`); }
       else if (d < 0.94 && changes.length) did(await e.run({ do: 'undo', change: pick(changes) }), 'undo');
       else { const h = 1 + Math.floor(roll() * 30); now += h * 3_600_000; log.push(`${h} hours`); }
-      const { page, phone } = await both(e); assert.deepEqual(phone, page, `life ${seed}: ${log.join(' · ')}`); rings += phone.length;
+      await lineIsTrue(e, `life ${seed}: ${log.join(' · ')}`); const { page, phone } = await both(e); assert.deepEqual(phone, page, `life ${seed}: ${log.join(' · ')}`); rings += phone.length;
     }
     e.stop();
   }

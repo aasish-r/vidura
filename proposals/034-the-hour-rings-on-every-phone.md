@@ -2,6 +2,8 @@
 
 **When: now, while decision 171 is still "Proposed" (#82). Afterwards the field is in people's records. Size: one line and its test, and two sentences in the decision. For PL1.**
 
+**This is the proof for point 2 of the architect's answer on [#82](https://github.com/aasish-r/vidura/issues/82), found twice and apart. That answer leads: its points 1, 3 and 4 (`from` moves with the hour, `net` inside `spot`, one id for a learned place) are not repeated here, and 1 is as urgent as this one.** The lead decides about "never twice".
+
 **What is wrong.** `byPlace.phone` names the one phone that rings, and every other phone is silent, by the place **and by the hour**. So the hour, which is there for everything that can go wrong, hangs on one phone being alive. Whoever gets a new phone, or installs the app again, is a "second phone", and the reminder rings nowhere.
 
 **Proof.** `build/places` 9cfbcda, two whole engines. Three sentences are said on phone A, and phone B is handed the records. B's list of devices holds B alone.

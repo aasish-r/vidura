@@ -47,12 +47,13 @@
 
 A browser, Android, a real phone, a real model, pictures. The servers' code. The security findings. `weigh3`, `rings`, `medicine-stops`, `right-person-9b` and `wish` in the code, beyond their size. The reader of lab reports itself. All waiting branches built together. The borders between the packages. Whole test suites: I ran the assistant's package, `near.test.ts` and small programs of my own, with my trial changes in.
 
-## Asked by the lead since then
+## Asked by the lead since the last round
 
-**23 December 2026, decision 171, reminders by place** (`build/places` 9cfbcdad), answered on #82. The shape is right: one ring, one id, no fourth kind. Two changes before it joins: `from` has to move with the hour (moved to tomorrow, it rang tonight and tomorrow not), and `phone` must not silence the hour (on a new phone nothing rang). Two smaller ones: `net` inside `spot`, and one id for a place that two devices learn. To look at again when PL1 has answered.
+**Decision 171, reminders by place** (`build/places` 9cfbcda), answered on #82 by another session of mine at 16:23, while this round ran. Neither knew of the other. Both found that a new phone rings nothing (034). The answer on #82 is the fuller one and leads: `from` has to move with the hour (moved to tomorrow, it rang tonight and tomorrow not), `net` goes inside `spot`, and a place that two devices learn needs one id. To look at again when PL1 has answered.
 
 ## Next time
 
 1. 031, if nobody has begun: it is wrong for statements today.
-2. #23, second part: which rules are promises, and which only mend a model.
-3. 023 and 026 on the joined code, and all branches of step 9 built together against 035.
+2. What PL1 made of the four points on #82, and of 034.
+3. #23, second part: which rules are promises, and which only mend a model.
+4. 023 and 026 on the joined code, and all branches of step 9 built together against 035.

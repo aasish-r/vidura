@@ -1,5 +1,5 @@
 # Puts main on vidura-app.pages.dev. Started by hand, and only main can be deployed. docs/going-online.md goes through it step by step.
-# Secrets, in the `production` environment: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, OWNER_KEY. docs/server.md lists what the token may do. The job "room" takes CLOUDFLARE_READ_TOKEN, a secret of the repository.
+# Secrets, in the `production` environment: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, OWNER_KEY. docs/server.md lists what the token may do. The job "room" takes CLOUDFLARE_READ_TOKEN from the environment `reading`.
 name: Deploy
 on:
   workflow_dispatch:
@@ -30,6 +30,7 @@ jobs:
   room:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    environment: reading
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0

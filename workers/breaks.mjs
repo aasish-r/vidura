@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { globSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
-const root = path.resolve(import.meta.dirname, '..'), only = process.argv[2] ?? '', VAULT = 'workers/vault/src/vault.ts', GATE = 'workers/vault/src/index.ts', DOOR = 'workers/vault/src/door.ts', FILES = 'workers/vault/src/files.ts', R2 = 'vault on R2';
+const root = path.resolve(import.meta.dirname, '..'), only = process.argv[2] ?? '', VAULT = 'workers/vault/src/vault.ts', GATE = 'workers/vault/src/index.ts', DOOR = 'workers/vault/src/door.ts', FILES = 'workers/vault/src/files.ts';
 /** What is broken, in which file, what is replaced by what, a part of the name of the test that must notice, and where it runs. */
 const BREAKS = [
   ['a stolen token writes and deletes', VAULT, 'if (!READS.has(name) && !await requestOk(', 'if (!READS.has(name) && !name && !await requestOk(', 'a token alone reads'],
@@ -30,12 +30,16 @@ const BREAKS = [
   ['made-up tokens may be tried without end', GATE, "if (!s) { await notTooFast(env.BY_ADDRESS, addressOf(req)); throw", 'if (!s) { throw', 'nobody uses up another'],
   ['and so may those that were good once', GATE, 'if (out.status === 401) await notTooFast(env.BY_ADDRESS, place);', 'void place;', 'nobody uses up another'],
   ['lines that say nothing keep a device from its own', VAULT, "for (const [ws] of silent.slice(0, Math.max(0, silent.length - LINES + 1))) this.shut(ws, 'no token');", 'if (silent.length >= LINES) throw new Status(429, 60);', 'strangers who open lines'],
-  ['nothing is noted before a part goes out', FILES, 'if (half) { this.begun(file, parts); await wake(); }', '', 'stopped between the bucket and the list', R2],
-  ['a delete and a part overtake each other', FILES, 'const mine = this.last.then(work);', 'const mine = work();', 'sent again while the old one', R2],
-  ['a forgotten vault leaves its files', VAULT, 'await this.files.forget();', '', 'lie there locked and nowhere else', R2],
-  ['forgetting one vault takes the files of another', FILES, 'prefix: `${this.vault}/`', "prefix: ''", 'one vault never reaches', R2],
-  ['only the first answer of the bucket is taken away', FILES, 'await this.bucket().delete(objects.map((o) => o.key));', 'await this.bucket().delete(objects.map((o) => o.key)); return;', 'more than one answer', R2],
-  ['what never became whole stays', VAULT, 'if (!await this.files.sweep(now)) again = Math.max(again, now + 3_600_000);', '', 'a file that was never finished', R2],
+  ['nothing is noted before a part goes out', FILES, 'if (half) { this.begun(file, parts); await wake(); }', '', 'stopped between the bucket and the list'],
+  ['a delete and a part overtake each other', FILES, 'const mine = this.last.then(work);', 'const mine = work();', 'sent again while the old one'],
+  ['a forgotten vault leaves its files', VAULT, 'await this.files.forget();', '', 'lie there locked and nowhere else'],
+  ['a forgotten vault leaves what lies in itself', VAULT, 'await this.ctx.storage.deleteAll();', '', 'empties both places'],
+  ['a file from before the switch is looked for in the bucket', FILES, 'const box = p.box ?? await', 'const box = await', 'empties both places'],
+  ['everything is said to be forgotten while files lie in a bucket that is not bound', VAULT, 'this.files.reach();', '', 'no bucket is bound and the list names'],
+  ['and so is one file', FILES, 'this.reach(file);', '', 'no bucket is bound and the list names'],
+  ['forgetting one vault takes the files of another', FILES, 'prefix: `${this.vault}/`', "prefix: ''", 'one vault never reaches'],
+  ['only the first answer of the bucket is taken away', FILES, 'await this.bucket().delete(objects.map((o) => o.key));', 'await this.bucket().delete(objects.map((o) => o.key)); return;', 'more than one answer'],
+  ['what never became whole stays', VAULT, 'if (!await this.files.sweep(now)) again = Math.max(again, now + 3_600_000);', '', 'a file that was never finished'],
   ['each address of a home has an allowance of its own', GATE, 'placeOf(req.headers', '(req.headers', 'a whole home network'],
 ];
 const run = (name, place = 'vault') => spawnSync('npx', ['vitest', 'run', '--root', 'workers', '--project', place, '-t', name], { cwd: root, encoding: 'utf8', timeout: 240_000, env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '' } });        // in Actions its answer is coloured, and could not be read

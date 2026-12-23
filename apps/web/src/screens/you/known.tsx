@@ -1,6 +1,6 @@
 // What Vidura knows: by subject, about one of them, the card that goes with every answer, and one line with where it came from.
 import { useSignal } from '@preact/signals';
-import type { Go, Row } from '@vidura/engine';
+import type { Done, Go, Row } from '@vidura/engine';
 import { COPY } from '../../copy.ts';
 import { run, useView } from '../../engine.ts';
 import { BackBar, Page } from '../../parts/frame.tsx';
@@ -8,7 +8,7 @@ import { Chevron, SearchIcon } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
 import { Rewrite, useRewrite } from '../../parts/rewrite.tsx';
 import { ListRow, Rows } from '../../parts/rows.tsx';
-import { Button, FootNote, Forget, Title, useRefused } from '../../parts/words.tsx';
+import { Button, FootNote, Forget, StillSaid, Title, useRefused } from '../../parts/words.tsx';
 import { leave } from '../../rewrites.ts';
 import { back, go } from '../../router.ts';
 
@@ -68,7 +68,8 @@ export function FactScreen({ at }: { at: Extract<Go, { to: 'fact' }> }) {
   const v = useView('fact', { id: at.id }), of = `fact:${at.id}` as const, change = useRewrite(of), card = useRefused();
   // The corrected line is a new one, and the page goes to it. The old one stays as what was before.
   const correct = async (name: string) => { const d = await run({ do: 'edit', id: at.id, set: { name } }); if (d.go) go(d.go, { replace: true }); return d; };
-  const forget = async () => { const d = await run({ do: 'forget', id: at.id }); if (d.ok) { leave(of); back(); } return d; };
+  const still = useSignal<{ id: string; d: Done } | undefined>(undefined), forget = async () => { const d = await run({ do: 'forget', id: at.id }); if (d.ok) { leave(of); if (d.too) still.value = { id: at.id, d }; else back(); } return d; };
+  if (still.value?.id === at.id) return <Page ready><BackBar /><StillSaid d={still.value.d} onForgotten={back} /></Page>;
   if (v && !v.text) return <Page ready><BackBar /></Page>;
   return (
     <Page ready={!!v}>

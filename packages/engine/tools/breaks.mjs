@@ -766,6 +766,14 @@ const BREAKS = [
   ["the ids that are left say which kind of record it was", 'packages/engine/src/deeds.ts', "mixed(`${seed} ${kind} ${i}`)", "mixed(`${from} ${kind} ${i}`)", 'undone', "say nothing"],
   ["what was taken back before the device had heard keeps its words", 'packages/core/src/store.ts', "new Set([...this.owed, ...late])", "new Set([...this.owed])", 'undone', "has not heard yet"],
   ["a payment taken back after its sentence was forgotten can not be brought back", 'packages/core/src/store.ts', " && by.some((id) => now(id) || at(id) > off)", "", 'undone', "outlived its sentence"],
+  // What was said about it
+  ["a note is forgotten and the sentence that is the note stays", 'packages/engine/src/commands.ts', "ids = [...asked, ...itself]", "ids = [...asked]", 'said-of-it', "is the note itself"],
+  ["a sentence goes with the line that was drawn from it", 'packages/engine/src/commands.ts', "only = (h: Happening) => notes.has(h.id) && ", "only = (h: Happening) => ", 'said-of-it', "drawn from a sentence"],
+  ["the sentence stays, and nobody says so", 'packages/engine/src/commands.ts', "return left.filter((h) => !requests.includes(h));", "return [];", 'said-of-it', "drawn from a sentence"],
+  ["what else the sentence made is not named", 'packages/engine/src/commands.ts', "on ${day}`, names)", "on ${day}`, [])", 'said-of-it', "drawn from a sentence"],
+  ["who asked for it to be forgotten keeps the words", 'packages/engine/src/commands.ts', "&& names(replyOf(h)?.question));", "&& false);", 'said-of-it', "keeps no words of it"],
+  ["an earlier request that nobody answered keeps the words", 'packages/engine/src/commands.ts', "&& names(replyOf(h)?.question));", "&& h.id === by && names(replyOf(h)?.question));", 'said-of-it', "never answered"],
+  ["the offer keeps the name of something that is forgotten later", 'packages/engine/src/turns.ts', "if (behind.of) next = { ...next, of: [...new Set([...next.of ?? [], ...behind.of])] };", "", 'said-of-it', "goes from the offer too"],
   // The file written anew
   ["what was forgotten stays between the rows of the file", 'packages/engine/src/host.ts', "sql.run('VACUUM'); ", "", 'renew', "gone from the bytes"],
   ["the file is written anew though nothing was forgotten", 'packages/engine/src/host.ts', " || (kept<number>(sql, 'renewed') ?? 0) === life.store.forgotten.size) return;", ") return;", 'renew', "only when something was forgotten"],

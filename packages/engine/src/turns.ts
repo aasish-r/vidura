@@ -6,7 +6,7 @@ import { reminds } from '@vidura/assistant/remind';
 import type { Done, FutureCard, Go, Turn } from './api.ts';
 import { futureCard, moment } from './answers/futures.ts';
 import { causes, turnOf } from './answers/said.ts';
-import { forget, goesWith, happening, marked, moved, toSave } from './commands.ts';
+import { forget, goesWith, happening, marked, moved, stillSaid, toSave } from './commands.ts';
 import { file, idsFrom, legsFor } from './deeds.ts';
 import { tonight, upper, weekday } from './format.ts';
 import { L, SEALS } from './lines.ts';
@@ -105,7 +105,7 @@ export function turnsOf(o: Told): Turns {
 
   /** The hands for one turn. Each asks for the records afresh, because they may change while a model is thinking. */
   function handsFor(id: Id, here: Go | undefined, at: { day: Day; now: string } | undefined, step: (r: Partial<Reply>) => void) {
-    const kept: Partial<Reply> = {}, why: { last?: Why } = {}, me = meOf(o, id, here, at), of = new Set<Id>();
+    const kept: Partial<Reply> = {}, why: { last?: Why } = {}, behind: { asks?: Asks; of?: Id[] } = {}, me = meOf(o, id, here, at), of = new Set<Id>();
     /** Whatever the answer is worded, drawn or worked out from. Who somebody is and the hours of work are told to a model and never to the person. */
     const from = (ids: readonly (Id | undefined)[]) => { const all = namesOf(o.ctx().s, ids.filter((x) => x !== undefined)); if (!all.length) return; for (const x of all) of.add(x); kept.of = [...of]; };
     const hands: Hands = {
@@ -121,7 +121,11 @@ export function turnsOf(o: Told): Turns {
           if (instead) { if (causedBy(c, id).some((x) => x.at === instead)) replace(c, id, instead); else c.s.undo(instead, c.w.me); }
           const f = file(now, deeds, id, me.currency, here), by = deeds.every((d) => d.do === 'plan_day' || d.do === 'plan_week') ? 'vidura' : c.w.me, was = asPlanned(c, f.recs.map((x) => x.id)), ch = f.recs.length ? c.s.commit(by, f.recs, { from: id }) : undefined;
           const touches = deeds.some((d) => d.do === 'move' || d.do === 'drop') ? untold(now, was) : undefined;
-          for (const x of f.forget) forget(c, [x, ...goesWith(c, x)]);
+          if (f.forget.length) {
+            // What came back for the sentence that asked for it is about what is gone.
+            const too = stillSaid(c, forget(c, f.forget.flatMap((x) => [x, ...goesWith(c, x)]), id)); back.delete(id);
+            if (too) behind.of = too.of; if (too) behind.asks = { text: too.text, options: [{ key: 'too', label: too.label, deeds: too.ids.map((x) => ({ do: 'forget', id: x, what: '', when: {} })) }] };
+          }
           return { change: ch?.ops.length ? ch.at : '', ...(ch?.ops.length && touches !== undefined ? { untold: touches } : {}), ...(f.placed !== undefined ? { placed: f.placed, left: f.left ?? 0 } : {}) };
         });
       },
@@ -137,7 +141,7 @@ export function turnsOf(o: Told): Turns {
       async look(q) { const c = o.ctx(at), l = look(c, q, id); if (l.ask) kept.ask = l.ask; from([...l.found.map((f) => f.id), ...l.sums.flatMap((s) => s.of ?? [])]); kept.sums = [...kept.sums ?? [], ...l.sums.map(({ value, covers }) => ({ value, covers }))]; return l; },
       step(a) { step({ ...(a.state ? { state: a.state } : {}), ...(a.line ? { line: a.line } : {}), ...(a.show ? { show: a.show } : {}), ...(a.state === 'choosing' ? kept : kept.sums ? { sums: kept.sums } : {}) }); },
     };
-    return { hands, kept, why };
+    return { hands, kept, why, behind };
   }
 
   /** The assistant's answer as it is stored. */
@@ -210,9 +214,11 @@ export function turnsOf(o: Told): Turns {
     const task = key === 'task' && r.state === 'kept' && isHeld(h) && !!h.text;
     const option = r.question?.options.find((x) => x.key === key); if (!task && (!option || r.state !== 'asking')) return { ok: false };
     await table(id, at, h.text ?? '', JSON.stringify(option ?? null));
-    const { hands, kept, why } = handsFor(id, undefined, at, () => {}), a = await wholly(id, () => task ? asTask(h.text!, hands) : settle(option as Option, h.text ?? '', hands, r.change)), said = replyFor(id, a, kept, why.last, r);
+    const { hands, kept, why, behind } = handsFor(id, undefined, at, () => {}), a = await wholly(id, () => task ? asTask(h.text!, hands) : settle(option as Option, h.text ?? '', hands, r.change)), said = replyFor(id, a, kept, why.last, r);
     // What the sentence had made before it asked stays part of its answer, with its Undo.
     let next = said.change || !r.change ? said : { ...said, change: r.change, ...(r.deeds ? { deeds: r.deeds } : {}), ...((option as Option | undefined)?.stands && r.line ? { line: r.line } : {}) }; if (r.question?.rings) next.hour = true; if (r.question?.next?.length) if (a.state === 'asking' && a.question?.pending?.need === 'time') next.question = { ...next.question!, next: r.question.next }; else next = asksNext(a.question && !next.line ? { ...next, line: a.question.text } : next, r.question.next);
+    // The sentence behind what was forgotten still stands. That is said, with one way on, after whatever else there is to ask.
+    if (behind.asks) next = next.state === 'asking' && next.question ? { ...next, question: { ...next.question, next: [...next.question.next ?? [], behind.asks] } } : { ...next, state: 'asking', question: behind.asks }; if (behind.of) next = { ...next, of: [...new Set([...next.of ?? [], ...behind.of])] };
     write(id, next); back.delete(id); return { ok: true, ...(next.change ? { change: next.change } : {}), ...(next.line ? { line: next.line } : {}) };
   }
   /** What is chosen is what was drawn. If life has moved since, the choice is drawn again and nothing is written. */

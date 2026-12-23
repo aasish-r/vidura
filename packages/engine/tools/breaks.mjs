@@ -736,6 +736,7 @@ const BREAKS = [
   ['careful: without a connection the danger waits', 'packages/assistant/src/turn.ts', "if (doubtful(text) || inPeril(text))", "if (doubtful(text))", 'halves', 'the words for danger wait for no connection'],
   ['careful: the danger waits for a file that does not come', 'packages/assistant/src/turn.ts', "if (inPeril(said)) return undefined; throw e;", "throw e;", 'halves', 'the words for danger wait for no connection'],
   ['careful: one busy line makes a film a grave matter', 'packages/assistant/src/speak.ts', "? r : send('sort', { choice }); };", "? r : r; };", '../assistant/careful', 'the kind is asked once more'],
+  ['careful: silence when the file with our sentences does not come', 'packages/assistant/src/careful.ts', "if (!table) return say('care', {}, quiet);", "if (!table) return '';", '../assistant/careful', 'when the file with our sentences cannot be had'],
   ['careful: a question stands where something has to be said', 'packages/assistant/src/careful.ts', "/[?？؟]/u.test(line)", "/[¤]/u.test(line)", '../assistant/careful', 'the first sentence says what to do now'],
   ['careful: one side is held against the other', 'packages/assistant/src/careful.ts', "AGAINST.test(line)", "/¤/.test(line)", '../assistant/careful', 'behind ours stands one sentence at most'],
   ['careful: a model gives the all-clear', 'packages/assistant/src/careful.ts', "CLEAR.test(line)", "/¤/.test(line)", '../assistant/careful', 'behind ours stands one sentence at most'],

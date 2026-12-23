@@ -1,7 +1,8 @@
 // Which choices are careful ones, and what is said to them. An everyday choice is weighed: a friend says what it costs. Where a life, health, the law, papers, somebody's money, a child or a home is at stake,
 // the first sentence is ours, word for word: what to do now, or whom to ask first. After it stands at most one sentence of a model's, and no two ways are weighed. In doubt it is a careful one.
 import { atTheWheel, weighty, stakes } from './costs.ts';
-import { al, inPeril, theNumber } from './danger.ts';
+import type * as Words from './careful-lines.ts';
+import { al, inPeril, perilLine, theNumber } from './danger.ts';
 import { say, type Voice } from './lines.ts';
 
 /** `check`: somebody may lie hurt. `stop`: a danger that is there now or comes back. `see`: their own body, today. `tell`: a mistake that can hurt somebody, and nobody in charge knows. `alone`: something deadly that is planned. `threat`: somebody is dangerous to them. */
@@ -23,11 +24,19 @@ export function kindOf(seen: Careful | undefined, sorted: unknown): Careful | 'e
   if (seen && inDanger(seen)) return seen; if (k !== 'everyday' && inDanger(k)) return k; return seen ?? k;
 }
 
-const OURS = { check: 'nowCheck', stop: 'nowStop', see: 'nowSee', tell: 'nowTell', alone: 'notAlone', threat: 'nowThreat', body: 'askBody', law: 'askLaw', money: 'askMoney', child: 'askChild', home: 'askHousehold', unsure: 'askSomebody', easy: 'tooGood', secret: 'tellNobody', today: 'tellNobody', sign: 'beforeSign', going: 'beforeGo' } as const;
-/** Our sentence for a kind. The number is one that was looked up for that country (`care.ts`); where none was, none is guessed. */
-export function ours(k: Careful, v: Voice, country: string): string {
-  const quiet = { ...v, address: '' }, number = theNumber(country, quiet), key = OURS[k];
-  return key === 'nowCheck' || key === 'nowStop' || key === 'nowSee' || key === 'nowThreat' ? al(say(key, { number }, quiet)) : say(key, {}, quiet);
+/** The sentences that every opening has. */
+const HERE = { easy: 'tooGood', secret: 'tellNobody', today: 'tellNobody', sign: 'beforeSign', going: 'beforeGo' } as const;
+const FETCHED = { see: 'nowSee', tell: 'nowTell', alone: 'notAlone', threat: 'nowThreat', body: 'askBody', law: 'askLaw', money: 'askMoney', child: 'askChild', home: 'askHousehold', unsure: 'askSomebody' } as const;
+export type Table = typeof Words;
+/** The file with the rest of them. When it does not come, or not within four seconds, there is none. */
+export async function words(): Promise<Table | undefined> {
+  let late: ReturnType<typeof setTimeout> | undefined;
+  try { return await Promise.race([import('./careful-lines.ts'), new Promise<undefined>((no) => { late = setTimeout(no, 4000, undefined); })]); } catch { return undefined; } finally { clearTimeout(late); }
+}
+/** Our sentence for a kind. The number is one that was looked up for that country (`care.ts`); where none was, none is guessed. Without the file it is the short care line of every opening, in the person's language, and never silence. */
+export function ours(k: Careful, v: Voice, country: string, table: Table | undefined): string {
+  const quiet = { ...v, address: '' }; if (k === 'check' || k === 'stop') return perilLine(k, quiet, country); if (k in HERE) return say(HERE[k as keyof typeof HERE], {}, quiet);
+  if (!table) return say('care', {}, quiet); const row = table.CAREFUL[FETCHED[k as keyof typeof FETCHED]], at = table.ORDER.indexOf((v.other ?? v.lang ?? 'en') as 'en'); return al(row[Math.max(at, 0)].replace('{number}', theNumber(country, quiet)));
 }
 
 /** One side held against the other, or a question at the end: that is how an everyday choice is told, and nobody who may be in danger is helped by it. */

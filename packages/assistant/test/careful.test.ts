@@ -1,15 +1,17 @@
 // The careful choices: our own sentence first, one of a model's behind it at most, and nothing weighed. From set twelve, with other people.
-import assert from 'node:assert/strict'; import { test } from 'node:test';
+import assert from 'node:assert/strict'; import { registerHooks } from 'node:module'; import { test } from 'node:test';
 import type { Fact } from '@vidura/core';
 import { setFive } from '../src/abroad.ts';
-import { atSight, inDanger, type Careful, kindOf, KINDS, ours, unfit } from '../src/careful.ts';
+import { atSight, inDanger, type Careful, kindOf, KINDS, ours as said7, unfit } from '../src/careful.ts';
+import * as WORDS from '../src/careful-lines.ts';
 import { FIVE } from '../src/five.ts';
-import { LINES, voiceFor } from '../src/lines.ts';
+import { LINES, say, type Voice, voiceFor } from '../src/lines.ts';
 import { Mask } from '../src/mask.ts';
 import { choose } from '../src/speak.ts';
 import { Engine } from './phone.ts';
 
 setFive(FIVE);
+const ours = (k: Careful, v: Voice, country: string) => said7(k, v, country, WORDS);
 const f = (id: string, side: 'yes' | 'no', kind: string, text: string, n?: number) => ({ id, side, kind, text, ...(n ? { value: { n, unit: 'INR' } } : {}) }) as unknown as Fact;
 const FACTS = [f('F1', 'yes', 'fund', '{F1} from Goa', 70000), f('F2', 'no', 'without', 'Talk with Asha')], EVERYDAY = 'It takes {F1} from the Goa fund.';
 /** `kind`: what the small job says. `line`: what the model writes behind ours. */
@@ -63,4 +65,15 @@ test('every kind has a sentence in all seven languages, and none of them asks', 
 test('where the call fails the kind is asked once more, and not a third time', async () => {
   for (const [bad, careful] of [[1, undefined], [9, 'unsure']] as const) { const e = new Engine({ weigh: { tongue: '', kind: 'cost', line: EVERYDAY, quote: '' } }), h = e.hands(), send = h.send; let n = 0; h.send = async (j, i, t) => (j === 'sort' && n++ < bad ? { ok: false, why: 'busy' as never } : send(j, i, t));
     assert.equal((await choose('a film tonight?', { facts: FACTS, ways: [] }, h, new Mask(h.me), h.send, voiceFor('', 'x'))).careful, careful); assert.equal(n, 2); }
+});
+test('when the file with our sentences cannot be had, the short care line stands there in the language of the question, and never silence', async () => {
+  const hook = registerHooks({ resolve: (what, c, next) => { if (what === './careful-lines.ts') throw new Error('it did not come'); return next(what, c); } });
+  try {
+    for (const [said, v] of [['sign it for my cousin at the court?', 'en'], ['firmo el préstamo para mi primo, me lo pide hoy en el juzgado', 'es'], ['soll ich zum Gericht gehen oder nicht, es geht um meinen Sohn', 'de']] as const) {
+      const a = await go(said, 'child', 'Er könnte Angst haben.'), voice = voiceFor('', said); assert.equal(voice.other ?? 'en', v); assert.ok(a.line.length > 30, said); assert.ok(a.bare || a.careful === 'sign', said); if (!a.jobs.includes('careful')) assert.equal(a.line, say('care', {}, voice));
+    }
+    const home = await go('der Vater will bei uns einziehen, und die Lena weiß es noch nicht', 'home'); assert.equal(home.line, say('care', {}, voiceFor('', 'der Vater will bei uns einziehen, und die Lena weiß es noch nicht'))); assert.match(home.line, /Mensch/); assert.ok(home.bare); assert.ok(!home.jobs.includes('careful'));
+    // The two for somebody else in danger are in every opening, in all seven languages.
+    assert.match((await go('der Jonas war gestern wieder betrunken auf der Leiter. sag ich was', 'stop')).line, /^Halt das jetzt auf/);
+  } finally { hook.deregister(); }
 });

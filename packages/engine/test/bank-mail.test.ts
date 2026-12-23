@@ -44,6 +44,16 @@ test('an account nobody has confirmed is asked about in the bell, once, and unti
   assert.ok(y.change); assert.equal(spent(f) - was, 15_000); assert.deepEqual(await bell(f), []); assert.equal((await reads(f, mails)).change, undefined);
   await f.run({ do: 'undo', change: y.change! }); assert.equal(spent(f) - was, 3_000);
 });
+test('two equal payments that are read one after the other are two, and a forgotten one does not come back with its mail', async () => {
+  const e = engine(); await on(e); const was = spent(e), a = card('50.00', 'A SAMPLE'), later = card('50.00', 'A SAMPLE'), b = { ...later, text: later.text!.replace('20:10', '21:40') }; await reads(e, [a]); await reads(e, [b]); assert.equal(spent(e) - was, 10_000);
+  const h = [...e.store.haps()].find((x) => x.from?.some((y) => y.words?.includes('A SAMPLE')))!; await e.run({ do: 'forget', id: h.id }); assert.equal(e.store.get(h.id), undefined); assert.equal(spent(e) - was, 5_000);
+  // As another device would, which has looked at none of these mails yet.
+  const anew = async (mails: Mails) => { const g = playGmail({ me: ME, mails }); await e.run({ do: 'mail', read: { ...(await readBox(gmailReader({ have: [] }), (p) => g.ask(p), async () => {}))!, from: NOW } }); };
+  await anew([a, b]); assert.equal(spent(e) - was, 5_000);
+  // Told by the person first, and only joined by its mail: the entry has a name of its own, so it is the mail that must be known.
+  e.store.commit('meera', [{ id: 'told', act: 'do', state: 'done', by: 'meera', via: 'said', from: [{ id: 'words', as: 'said', n: 7_000 }], text: 'C Sample', when: { day: '2026-12-16' }, effects: [{ thing: 'card', kind: 'moves', n: -7_000, unit: 'INR' }, { thing: 'food', kind: 'moves', n: 7_000, unit: 'INR' }] }]);
+  const c = card('70.00', 'C SAMPLE'); await reads(e, [c]); assert.equal(spent(e) - was, 12_000); await e.run({ do: 'forget', id: 'told' }); await anew([c]); assert.equal(spent(e) - was, 5_000);
+});
 test('"not mine" keeps nothing of that account, now and later', async () => { const e = engine(); await on(e); const before = whole(e.store); await reads(e, [card('50.00', 'A SAMPLE', undefined, '8765')]); assert.equal(whole(e.store), before); assert.equal((await pick(e, (await bell(e))[0], 'not mine')).line, 'Then nothing of it counts.'); await reads(e, [card('70.00', 'B SAMPLE', undefined, '8765')]); assert.equal(whole(e.store), before); assert.deepEqual(await bell(e), []); });
 test('stopping asks what becomes of the entries: kept as they are, or out with what only a mail told, and that can be undone', async () => {
   for (const option of ['keep', 'forget']) {

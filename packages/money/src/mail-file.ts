@@ -2,7 +2,7 @@
 import type { Day, Id, Source } from '@vidura/core';
 import { past, sort, UNSORTED } from './categories.ts';
 import { addDays, Draft, gap, leg, moves, total, type Known } from './draft.ts';
-import { type Answers, bill, empty, fileLines, type Filing, home } from './file.ts';
+import { type Answers, bill, empty, fileLines, type Filing, home, oneEach } from './file.ts';
 import type { MailFact } from './mail.ts';
 import { POSTS } from './posts.ts';
 import { nameOf, noise } from './match.ts';
@@ -18,15 +18,16 @@ type Entry = Extract<MailFact, { is: 'entry' }>;
  * then nothing from it counts. A foreign amount is written with an estimate if the day's rate is there; the statement's own figure replaces it later.
  */
 export function proposeMail(all: MailFact[], known: Known, answers: Answers = {}): MailFiling {
-  const k: Known = { ...known, pack: { ...known.pack, issuers: POSTS.flatMap((p) => p.senders.map((x) => ({ ...x, words: [] }))) } }, out = { ...empty(), apart: 0, held: [] as Id[] }, d = new Draft(k);
+  const k: Known = { ...known, pack: { ...known.pack, issuers: POSTS.flatMap((p) => p.senders.map((x) => ({ ...x, words: [] }))) } }, out = { ...empty(), apart: 0, held: [] as Id[] }, d = new Draft(k); oneEach(d);
   const odd = (f: MailFact) => (f.is === 'entry' ? f.line.day > addDays(k.today, 1) || f.line.day < addDays(k.today, -400) : 'day' in f && (f.day < addDays(k.today, -60) || f.day > addDays(k.today, 400)));   // a day that cannot be right is not used
   // Also when its record was taken back since: an Undo that lasts until the next reading, here or on another device, is none.
-  const told = new Set([...k.s.recs.values()].flatMap((r) => ('role' in r ? [] : r.from ?? []).map((s) => s.id))), fresh = all.filter((f) => !told.has(f.id)), facts = fresh.filter((f) => !odd(f)), seen = past(d);           // a mail read twice says nothing new
+  const told = new Set([...k.s.recs.values()].flatMap((r) => ('role' in r ? [] : r.from ?? []).map((s) => s.id))), fresh = all.filter((f) => !told.has(f.id) && !k.s.forgotten.has(f.id)), facts = fresh.filter((f) => !odd(f)), seen = past(d);           // a mail read twice says nothing new
   const homes = new Map<string, Id | undefined>(), account = (f: Exclude<MailFact, { is: 'nothing' | 'unread' }>): Id | undefined => {
     const key = [f.on, f.issuer, f.home, f.ends].join('|'); if (!homes.has(key)) homes.set(key, home(d, { kind: f.on, unit: f.home, proof: 'none', from: k.today, to: k.today, lines: [], left: 0, issuer: f.issuer, ...(f.ends ? { ends: f.ends } : {}) }, answers, out, true));
     const at = homes.get(key); if (!at && out.needs.some((n) => n.kind === f.on && n.issuer === f.issuer && n.ends === f.ends && n.unit === f.home)) out.held.push(f.id); return at;
   };
   for (const fs of Map.groupBy(facts.filter((f): f is Entry => f.is === 'entry' && !f.app), (f) => [f.on, f.issuer, f.home, f.ends].join('|')).values()) {
+    fs.sort((a, b) => a.line.day.localeCompare(b.line.day) || (a.line.at ?? '').localeCompare(b.line.at ?? '') || a.id.localeCompare(b.id));
     const [at] = fs.map(account), unit = fs[0].home; if (!at) continue;
     const lines = new Map(fs.map((f) => {
       if (f.unit === unit) return [f.line, f.id] as const;

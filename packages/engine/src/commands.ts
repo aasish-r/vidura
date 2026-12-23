@@ -1,5 +1,5 @@
 // Everything a person can do without saying it. Each is one change, so each is one undo.
-import { addDays, canon, type Day, digitsOf, doseName, type Effect, type Future, type Happening, type Id, isDose, isMoney, isNight, planWeek, type Rec, sameDose, span, type Thing, wall, goesBy } from '@vidura/core';
+import { isThing, addDays, canon, type Day, digitsOf, doseName, type Effect, type Future, type Happening, type Id, isDose, isMoney, isNight, planWeek, type Rec, sameDose, span, type Thing, wall, goesBy } from '@vidura/core';
 import type { Command, Done } from './api.ts';
 import { guessed, record, waysOf, waysToPlace } from './answers/bell.ts';
 import { nameOf, nextDay, spent, turnNow } from './answers/rows.ts';
@@ -120,7 +120,9 @@ function clearable(c: Ctx, h: Happening): boolean {
 /** Forgets for good. That words of it once went to a model stays known, and nothing about them: "Forget everything" must say that a provider still has something. */
 export function forget(c: Ctx, ids: Id[]): void {
   const went = ids.some((id) => { return sentOf(c.s.get(id)).length > 0; });
-  c.s.forget(ids, c.w.me); if (went && !c.s.find(WENT)) c.s.commit('vidura', [wentMark()]);
+  // The mails that told of a payment are forgotten with it, by their ids: else the next reading, here or on another device, would write it down again.
+  const mails = ids.flatMap((id) => { const r = c.s.get(id); return r && !isThing(r) ? (r.from ?? []).filter((s) => s.id.startsWith('mail:')).map((s) => s.id) : []; });
+  c.s.forget([...new Set([...ids, ...mails])], c.w.me); if (went && !c.s.find(WENT)) c.s.commit('vidura', [wentMark()]);
 }
 export const goesWith = (c: Ctx, id: Id): Id[] => {
   // A medicine that is forgotten takes its hours with it, or it would go on ringing without a name. Forgetting anything else never touches one.

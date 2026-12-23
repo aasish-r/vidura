@@ -51,7 +51,7 @@ export function readMail(m: Mail, o: { me?: string } = {}): MailFact {
   const common = { id: m.id, issuer: sender.id, name: sender.name, home: post.unit, on: r.on, ...(r.ends ? { ends: r.ends } : {}), ...(sender.app ? { app: true as const } : {}) }, payee = r.payee || sender.name;
   if (r.is !== 'entry') return { is: r.is, ...common, money: r.money, day: r.day, payee, words: r.words };
   const n = r.way === 'in' ? r.money.n : -r.money.n, foreign = r.home ? { n, unit: r.money.unit } : undefined, own = r.home ?? r.money;
-  return { is: 'entry', ...common, unit: own.unit, line: { day: r.day, n: r.way === 'in' ? own.n : -own.n, words: r.words, payee, ...(r.ref ? { ref: r.ref } : {}), kind: r.kind, ...(foreign ? { foreign } : {}) } };
+  return { is: 'entry', ...common, unit: own.unit, line: { day: r.day, n: r.way === 'in' ? own.n : -own.n, words: r.words, payee, ...(r.ref ? { ref: r.ref } : {}), ...(r.at ? { at: r.at } : {}), kind: r.kind, ...(foreign ? { foreign } : {}) } };
 }
 /** Its signature covers the address, and that address is this mailbox. */
 export const toMe = (m: Mail, me: string): boolean => writtenTo(m, me) && signers(m).some((d) => POSTS.some((p) => p.senders.some((x) => x.signers.some((s) => under(d, s)))) && whole(m, d));

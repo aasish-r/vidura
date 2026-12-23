@@ -10,7 +10,7 @@ import type { Post } from './posts.ts';
 import { calm, clean } from './text.ts';
 
 export type Read =
-  | { is: 'entry'; money: Money; home?: Money; way: 'out' | 'in'; day: Day; payee: string; ends?: string; on: 'account' | 'card'; ref?: string; kind: Kind; words: string }
+  | { is: 'entry'; money: Money; home?: Money; way: 'out' | 'in'; day: Day; payee: string; ends?: string; on: 'account' | 'card'; ref?: string; at?: string; kind: Kind; words: string }
   | { is: 'coming' | 'bill'; money: Money; day: Day; payee: string; ends?: string; on: 'account' | 'card'; words: string }
   | { is: 'nothing'; why: 'code' | 'failed' | 'offer' | 'asked' | 'no money' }
   | { is: 'unread' };
@@ -163,11 +163,16 @@ function judge(body: string, subject: string, sent: Day | undefined, p: Post, is
   if (first === 'back' && (/(?:revers|storn)/iu.test(said.join(' ')) ? !/(?:credited|posted|refunded)/iu.test(t) : false)) return unread; if (first === 'back' && /(?:debited (?:from|to) your|deducted|we(?:['’]ve| have) (?:taken|charged)|charged to your)/iu.test(t)) return unread;
   if (first === 'in' && new RegExp(`(?:from|debited) (?:${YOURS} )?(?:\\p{L}+ ){0,3}(?:account|a/c) (?:ending |no\\.? )?[Xx*\\d]`, 'iu').test(t)) return unread;
   const day = dayIn(t, sum, p, sent, false); if (!day || (sent && (day > plus(sent, 1) || day < plus(sent, -3)))) return unread;
-  const back = first === 'back', to = back ? 'in' : first, about = where(t, issuer, p, to), shaped = said.filter(prose); if (shaped.length && !shaped.some((s) => anchored(s, to))) return unread; const kind = kindOf(`${said.join(' ')} ${subject} ${[...t.matchAll(LABEL)].map((m) => m.groups!.p).join(' ')}`, t, to, back, about.on), who = payee(t, sum, to), ref = refIn(t);
-  return { is: 'entry', money, ...(home ? { home } : {}), way: to, day, payee: who, ...about, ...(ref ? { ref } : {}), kind, words: line(t, sum.at) };
+  const back = first === 'back', to = back ? 'in' : first, about = where(t, issuer, p, to), shaped = said.filter(prose); if (shaped.length && !shaped.some((s) => anchored(s, to))) return unread; const kind = kindOf(`${said.join(' ')} ${subject} ${[...t.matchAll(LABEL)].map((m) => m.groups!.p).join(' ')}`, t, to, back, about.on), who = payee(t, sum, to), ref = refIn(t), at = minuteIn(t);
+  return { is: 'entry', money, ...(home ? { home } : {}), way: to, day, payee: who, ...about, ...(ref ? { ref } : {}), ...(at ? { at } : {}), kind, words: line(t, sum.at) };
 }
 
 // ---- the pieces
+/** The minute of the payment, "14:05", when the mail prints one and no other. A mail that comes twice prints the same one, and two teas do not. */
+function minuteIn(t: string): string | undefined {
+  const all = new Set([...t.matchAll(/(?<![\d:])([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?(?![\d:])(?: ?([ap])\.?m(?!\p{L}))?/giu)].map(([, h, m, half]) => `${String(half ? (Number(h) % 12) + (half.toLowerCase() === 'p' ? 12 : 0) : Number(h)).padStart(2, '0')}:${m}`));
+  const [one] = all; return all.size === 1 && one !== '00:00' ? one : undefined;                              // midnight to the minute is a clock nobody filled in
+}
 /** A mail that looks back at something told before: a question, a survey, a reminder of it. The first telling counts, this one does not. */
 const RETOLD = /(?<!\p{L})(?:as (?:we|you|already|earlier|previously|before|said|told|mentioned)|already (?:told|wrote|said|informed)|we (?:wrote|told|said|informed)|earlier (?:mail|email|message|alert)|(?:please|kindly|to) rate|rate (?:us|our|your|this|it)|how (?:was|did|satisfied|happy)|(?:from )?(?:1|one) to (?:5|10|five|ten)|out of (?:5|10|five|ten)|survey|feedback|wie (?:zufrieden|war)|bewerte\p{L}*|wie bereits|comme (?:déjà|nous)|como (?:ya|te|le))(?!\p{L})/iu;
 /** Two accounts of the person in one sentence: money that only changed its pocket, told from both ends. */

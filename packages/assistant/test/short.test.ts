@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as fc from 'fast-check';
 import { VERBS } from '../src/acts.ts';
-import { toReading } from '../src/check.ts';
+import { toReading } from '../src/read-rules.ts';
 import { understand, understandShort } from '../src/prompts/understand.ts';
 import { body, filled, FORM, reply } from '../src/relay.ts';
 

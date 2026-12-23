@@ -1,5 +1,5 @@
 // The three shapes a sentence passes through: what the reader wrote (Act), what the phone made of it (Deed), what it became (the engine's records).
-import type { Clock, Day, Id, Wall } from '@vidura/core';
+import type { Clock, Day, Id, Often, Wall } from '@vidura/core';
 
 /** Verbs that write something down, in the order a person would think of them. */
 export const WRITES = ['spend', 'receive', 'lend', 'borrow', 'task', 'event', 'move', 'done', 'drop', 'log', 'track', 'goal', 'remember', 'forget', 'correct', 'note', 'words'] as const;
@@ -56,7 +56,7 @@ export interface Deed {
   measure?: Measure;
   when: When;
   repeat?: 'daily' | 'weekdays' | 'weekly' | 'monthly';
-  days?: { on?: number[]; every?: number };   // beside `repeat`: on several days of the week (0 = Sunday), or each so many days. See rhythm.ts
+  days?: Often;                 // beside `repeat`: on several days of the week (0 = Sunday), or each so many days, weeks or months. See rhythm.ts
   id?: Id;                       // the record it changes: move, done, drop, correct, forget
   dose?: string;                 // a medicine, by its name. On a log, empty: one of them, and nobody said which
   turn?: { id: Id; at: Wall };   // log of a dose: exactly this one, and its hour
@@ -66,6 +66,8 @@ export interface Deed {
   stays?: Clock;                 // with `replaces`: the new hour is over for today, so today's dose stays at this one, and the line says so
   beside?: true;                 // a medicine at one more hour: the person said so
   part?: true;                   // borrow: a part of what came in today is theirs. Nothing was borrowed, and the line does not say so
+  owes?: true;                   // lend, borrow: somebody owes, and the sentence does not say that money went from one to the other. No account moves for it (docs/decisions/148)
+  flow?: 'in' | 'out';           // log: this was put into an account or a fund, or taken out of it. It is not what is there now
   left?: true;                   // log of a dose: it was left out, and not taken
   heard?: true;                  // read without a model. Shown "as heard" until it is read again
 }

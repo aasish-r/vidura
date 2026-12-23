@@ -229,6 +229,15 @@ test('the gate for medicines is fetched when a medicine is spoken of, and not be
   } finally { await s.close(); }
 });
 
+for (const file of ['gate', 'days-said']) test(`when the rules for a medicine cannot be fetched (${file}), that is said, and nothing is filed by simpler ones`, async ({ page, look }) => {
+  small(look); const s = await site(path.resolve(import.meta.dirname, '../dist'));
+  try {
+    await page.route(`**/assets/${file}-*`, (r) => r.abort()); await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Paid 240 for lunch'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice')).toBeVisible();
+    for (const said of ['Methotrexate tablet every 2 weeks at 9 am', 'Remind me to call Asha every Monday and Thursday at 5 pm']) { await bar(page).fill(said); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice').last()).toContainText(/could not read|kept/i); }
+    await page.goto(`${s.at}/#/track`); await expect(page.getByRole('main')).not.toContainText('Methotrexate'); await page.goto(`${s.at}/#/tasks`); await expect(page.getByRole('main')).not.toContainText('Call Asha');
+  } finally { await s.close(); }
+});
+
 test('what weighs a choice or tells from the records is fetched when one of the two is asked, and not before', async ({ page, look }) => {
   small(look);
   // As for the gate above: tools/size.ts leaves it out of what every opening pays, and this is why it may.

@@ -44,7 +44,7 @@ export function understood(c: Ctx, made: Rec[], hour: boolean): string | undefin
   // "I will keep writing to the landlord" would be a promise to write. What is to be done stands in its own words.
   const asTask = (name: string) => { const s = inSentence(name); return /^\p{L}+ing\b/u.test(s) && s.toLowerCase() !== name.toLowerCase() ? L.quote(name) : s; };
   const clause = (r: Rec): string | undefined => {
-    if (!isThing(r)) { const paid = spent(r); if (paid) return W.count(c.f.money(paid.n, paid.unit), paid.into === UNSORTED ? undefined : small(c.s.find(paid.into)?.name ?? '')); const read = r.effects.find((e) => e.kind === 'reads'), line = c.s.find(read?.thing); if (line) return W.line(small(line.name)); return r.state === 'planned' && !r.effects.length ? W.hold(when(r.when), inSentence(nameOf(c.s, r))) : undefined; }
+    if (!isThing(r)) { const paid = spent(r); if (paid && c.s.find(paid.into)?.line?.kind === 'spend') return W.count(c.f.money(paid.n, paid.unit), paid.into === UNSORTED ? undefined : small(c.s.find(paid.into)?.name ?? '')); const read = r.effects.find((e) => e.kind === 'reads'), line = c.s.find(read?.thing); if (line) return W.line(small(line.name)); return r.state === 'planned' && !r.effects.length ? W.hold(when(r.when), inSentence(nameOf(c.s, r))) : undefined; }
     if (r.rule) {
       if (c.s.find(r.serves)?.line?.kind === 'fund') return undefined;   // what goes into a fund has no place in the day. The usual answer says how much, how often and from when
       if (!isDose(c.s, r) && r.rule.until) return undefined;             // the usual answer says the last day

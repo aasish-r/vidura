@@ -11,7 +11,7 @@ import { waiting } from './bell.ts';
 import { uncoveredText } from './covered.ts';
 import { clearsIn, type Dated, daysRead, draw, held, long, ofDay, oldBalance, shortDate, sixMonths, type Stretch } from './drawing.ts';
 import { earlyDose, goTo, medicineRow, nameOf, nextDay, ruleText, spent, suggest, taskRow } from './rows.ts';
-import { comingBody, courseLine, cycleAt, cycleDrawing, cycleText, lineCard, monthStart, standingText, whereItWent, young } from './track.ts';
+import { comingBody, courseLine, cycleAt, cycleDrawing, cycleText, lineCard, lineName, monthStart, standingText, whereItWent, young } from './track.ts';
 
 // ---- a line
 
@@ -68,6 +68,7 @@ function kindOf(c: Ctx, h: Happening): { kind: string; n: number; unit: string; 
   const s = spent(h); if (!s) { const back = h.effects.find((e) => e.kind === 'moves' && isMoney(e.unit) && e.n! < 0 && c.s.find(e.thing)?.line?.kind === 'spend'); return back && { kind: c.s.find(back.thing)!.name, n: back.n!, unit: back.unit! }; }
   const refund = h.effects.find((e) => e.kind === 'moves' && e.n! < 0 && c.s.find(e.thing)?.line?.kind === 'spend'); if (refund) return { kind: L.refund(c.s.find(refund.thing)!.name), n: refund.n!, unit: refund.unit! };
   const into = c.s.find(s.into), k = into?.line?.kind, from = c.s.find(h.effects.find((e) => e.kind === 'moves' && e.n! < 0)?.thing);
+  if ((into?.line?.kind === 'loan' && into.about && !from?.line?.kind) || (from?.line?.kind === 'loan' && from.about && !k)) return { ...s, kind: L.owed };   // no money went from one to the other
   return { ...s, ...(k === 'fund' ? { saved: true as const } : {}), kind: k === 'fund' ? L.saved : k === 'loan' ? into!.about ? L.lent : L.paidBack : k === 'account' ? from?.line?.kind === 'income' ? from.name : from?.line?.kind === 'loan' ? L.borrowed : L.moneyIn : into?.name ?? '' };
 }
 const isEntry = (c: Ctx, h: Happening, line: Id | undefined): boolean => h.act === 'do' && h.state === 'done' && h.effects.some((e) => e.kind === 'moves' && isMoney(e.unit) && (line === undefined ? c.s.find(e.thing)?.line : line === 'spending' ? c.s.find(e.thing)?.line?.kind === 'spend' : e.thing === line));
@@ -140,7 +141,7 @@ export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'entries' | 'ha
     const hours = dose ? c.s.things('rhythm').filter((r) => r.state !== 'dropped' && !!r.rule && mineToo(r) && (r.holder === undefined || r.holder === c.w.me) && (!r.rule.until || r.rule.until >= c.today)).map((r) => ({ id: r.id, name: `${upper(ruleText(c, r.rule!))}${r.rule!.at ? ` at ${c.f.clock(`${c.today}T${r.rule!.at}`)}` : ''}`, stop: L.stopThis })) : [];
     return {
       ...(doses.length || next ? { doses: [...doses, ...(next && !doses.some((h) => h.id === next.id) ? [next] : [])].map((h) => ({ ...medicineRow(c, h), go: undefined, ...(h.when.day < c.now.slice(0, 10) ? { note: L.yesterday } : {}), ...(h.state === 'done' ? { mark: 'Open it again' } : h.id === next?.id ? { tick: 'open' as const, mark: L.already } : {}) })) } : {}), ...(hours.length ? { hours } : {}),
-      title: t.name, ...(up && goTo(c, up) ? { parent: { name: up.name, go: goTo(c, up)! } } : {}), text: lineText(c, t), ...(note ? { note } : {}), ...(drawing ? { drawing } : {}), list: listOf(c, t), ...(asks.length ? { asks } : {}), ...(links.length ? { links } : {}),
+      title: lineName(c, t), ...(up && goTo(c, up) ? { parent: { name: up.name, go: goTo(c, up)! } } : {}), text: lineText(c, t), ...(note ? { note } : {}), ...(drawing ? { drawing } : {}), list: listOf(c, t), ...(asks.length ? { asks } : {}), ...(links.length ? { links } : {}),
       ...(step ? { step } : {}), ...(broke ? { broke } : {}), ...(kinds.length ? { kinds, kindsTitle: L.whereWent(c.f.month(c.today, { long: true })) } : {}),
     };
   },
@@ -166,7 +167,7 @@ export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'entries' | 'ha
     const all = [...months].sort().reverse(), to = (m: string | undefined): Row | undefined => (m ? { id: m, name: label(m), go: { to: 'entries', ...(line ? { line } : {}), ...(m === c.today.slice(0, 7) ? {} : { month: m }) } } : undefined), before = to(all.find((m) => m < now)), after = to(all.findLast((m) => m > now));
     const accounts = goalId ? [] : own ? [t!] : line === undefined || line === 'spending' ? c.s.things('line').filter((x) => (x.line!.kind === 'account' || x.line!.kind === 'loan') && !x.with) : [], open = uncoveredText(c, accounts, first, last);
     return {
-      title: t ? t.name : L.everyEntry, ...(goalId ? {} : { month: label(now) }), ...(said ? { line: said } : {}), groups: days.map((d) => ({ title: goalId || d.slice(0, 7) !== now ? c.f.day(d, { long: true, from: c.today }) : `${weekday(d)} ${+d.slice(8)}`, rows: hs.filter((h) => h.when.day === d).map(row) })),
+      title: t ? lineName(c, t) : L.everyEntry, ...(goalId ? {} : { month: label(now) }), ...(said ? { line: said } : {}), groups: days.map((d) => ({ title: goalId || d.slice(0, 7) !== now ? c.f.day(d, { long: true, from: c.today }) : `${weekday(d)} ${+d.slice(8)}`, rows: hs.filter((h) => h.when.day === d).map(row) })),
       months: all.slice(0, 24).map((m) => ({ key: m, label: label(m) })), ...(before ? { before } : {}), ...(after ? { after } : {}), ...(open ? { uncovered: open } : {}),
       ...(all.length < 2 && !n && !goalId ? { examples: suggest(c, EXAMPLES.money, EXAMPLES.alone.money) } : {}), foot: [n ? '' : goalId ? L.nothingServes : L.noEntries, s.other.size && !own && !goalId ? L.otherMoney([...s.other].map(([u, v]) => c.f.money(v, u))) : '', L.counted].filter(Boolean).join(' '),
     };

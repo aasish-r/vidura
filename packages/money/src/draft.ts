@@ -1,11 +1,11 @@
 // What the records would look like. Everything is worked out on a draft laid over the store, and handed back as one list for one change.
-import { type Day, type Effect, type Happening, type Id, type Rec, type Store, type Thing, addDays, isThing, wall } from '@vidura/core';
+import { type Day, type Effect, type Happening, type Id, type Rec, type Store, type Thing, type Wall, addDays, isThing, wall } from '@vidura/core';
 import type { Rates } from './money.ts';
 import { LINES, type LineId, type Pack } from './pack.ts';
 import { fold } from './text.ts';
 
 /** What this package may know: the records to read, who is asking, the pack and the day. It writes nothing. */
-export interface Known { s: Store; me: Id; pack: Pack; today: Day; rates?: Rates; names?: string[] }       // names: how papers print her name. Absent: the name on her own record
+export interface Known { s: Store; me: Id; pack: Pack; today: Day; now?: Wall; rates?: Rates; names?: string[] }       // now: a paper that ends today was printed by now, and knows nothing later. names: how papers print her name. Absent: the name on her own record
 
 /** Lines that hold what is not known yet: the other end of a card payment, money before Vidura. They have no kind, so no list of what she has or owes shows them. */
 export const HOLDING = { cash: 'Cash taken out', 'put-away': 'Put away', 'card-payments': 'Card payments', 'loan-payments': 'Loan payments', outside: 'Before Vidura' } as const;
@@ -55,10 +55,10 @@ export class Draft {
 export const moves = (from: Id, to: Id, n: number, unit: string): Effect[] => [{ thing: from, kind: 'moves', n: -n, unit }, { thing: to, kind: 'moves', n, unit }];
 export const leg = (h: Happening, thing: Id, unit: string): number => h.effects.reduce((n, e) => (e.thing === thing && e.kind === 'moves' && e.unit === unit ? n + e.n! : n), 0);
 export const total = (h: Happening, unit: string): number => h.effects.reduce((n, e) => (e.kind === 'moves' && e.unit === unit && e.n! > 0 ? n + e.n! : n), 0);
-/** A balance as printed, true at the end of that day. The id is the account and the day, so the end of one month and the start of the next are one record. */
+/** A balance as printed, true at the end of that day, or now when that day is today. The id is the account and the day, so the end of one month and the start of the next are one record. */
 export function reading(d: Draft, account: Id, day: Day, n: number, unit: string, file: Id): Happening {
   const id = `read:${account}:${day}`, old = d.get(id), from = old && !isThing(old) ? (old.from ?? []).filter((s) => s.id !== file) : [];            // both papers stay as witnesses
-  return { id, act: 'reading', state: 'done', ...d.base([...from, { id: file, as: 'statement', n: Math.abs(n) }]), when: { day, start: wall(day, '23:59') }, effects: [{ thing: account, kind: 'reads', n, unit }] };
+  return { id, act: 'reading', state: 'done', ...d.base([...from, { id: file, as: 'statement', n: Math.abs(n) }]), when: { day, start: day === d.k.today && d.k.now ? d.k.now : wall(day, '23:59') }, effects: [{ thing: account, kind: 'reads', n, unit }] };
 }
 export { gap } from './dates.ts';
 export { addDays };

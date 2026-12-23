@@ -815,7 +815,7 @@ const BREAKS = [
   // What it is not for
   ["a meeting's name goes along with the next sentence", "packages/engine/src/turns.ts", "r?.via === 'read' || h?.via === 'read' ?", "id === '' ?", "turns", "a meeting from a calendar"],
   ["what the phone declines is asked of a model", "packages/assistant/src/turn.ts", "if (no) return no;", "", "../assistant/guard", "the phone declines by itself"],
-  ["a limit comes before danger", "packages/assistant/src/turn.ts", "  if (alarming(text, h.me)) return care(keep, h, v);\n  if (h.me.inCare)", "  if (h.me.inCare)", "../assistant/guard", "danger to the person comes before"],
+  ["a limit comes before danger", "packages/assistant/src/turn.ts", "  if (alarming(text, h.me)) return care(keep, h, v);\n  // Two words", "  // Two words", "../assistant/guard", "danger to the person comes before"],
   ["words a model made up are filed", "packages/assistant/src/guard.ts", "else if (a.what.length > SHORT || CODE.test(a.what) || /\\d{4}/.test(a.what)) a.what = '';", "", "../assistant/guard", "nothing a model writes by itself"],
   ["a model carries a text out beside the words", "packages/assistant/src/guard.ts", "a0.gloss.length > most || CODE.test(a0.gloss)", "false && CODE.test(a0.gloss)", "../assistant/guard", "whatever a model answers"],
   ["a number to call stands in a line", "packages/assistant/src/guard.ts", "if (callable(line).some(", "if (!line && callable(line).some(", "../assistant/guard", "a line has no way out"],

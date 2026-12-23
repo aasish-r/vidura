@@ -168,7 +168,7 @@ const wishes = () => import('./wish.ts').catch(() => undefined);
 async function heardFirst(text: string, h: Hands, v: Voice, keep: string, ours: Answer): Promise<Answer> { const sent: Answer['sent'] = [], got = await understand(text, h, new Mask(h.me), sent); return 'care' in got ? { ...care(keep, h, v), sent } : { ...ours, sent }; }
 /** One question that begins something, or nothing. `r`: how it would be read otherwise. Examples are no answer to a wish, and a line called "Health" is none either. `loose`: nobody has a better reading. */
 async function beginsWith(text: string, r: Pick<Reading, 'acts'> | undefined, v: Voice, keep: string, loose = false): Promise<Answer | undefined> {
-  if (text.length > 200 || (loose && (grief(text) || advice(text) || /(?<!\p{L})(?:should i|shall i|can i take|may i|kya main|how (?:much|many))(?!\p{L})/iu.test(text))) || danger(text)) return undefined; const rules = await wishes(); if (!rules) return undefined;
+  if (text.length > 200 || (loose && (grief(text) || advice(text) || NAMED_DOSE.test(text) || /(?<!\p{L})(?:should i|shall i|can i take|may i|kya main|how (?:much|many))(?!\p{L})/iu.test(text))) || danger(text)) return undefined; const rules = await wishes(); if (!rules) return undefined;
   const left = rules.besides(text); if (left !== text.trim() && (danger(left) || doubtful(left))) return undefined;
   if (rules.forDoctor(text) && !doubtful(text)) return { ...nothing(keep), state: 'done', line: rules.wishDoctor(v) };
   const plain = (r?.acts ?? []).filter((a) => ['track', 'log', 'goal', 'remember', 'task', 'note'].includes(a.do) && !a.amount && !a.day && !a.time && !a.until && !a.repeat), named = plain.map((a) => rules.vague(a.what.replace(/blood pressure/i, 'bp').replace(/blood sugar/i, 'sugar'), a.do === 'track')), all = r?.acts ?? [];
@@ -211,6 +211,8 @@ async function wishAnswered(text: string, p: Wished, here: Read | null | undefin
   const other = stands && !['out', 'fixed', 'weekly', 'owe', 'save', 'move'].includes(p.pick) && !here?.acts.some((x) => x.do === 'log' || x.do === 'track'); return { ...(other ? a : await thenMore(p, a, v, h.me.today)), keep, answers: true, sent: both(asked, a.sent) };
 }
 
+/** A tablet that is named is no wish for something to be kept in mind. It has its own road. */
+const NAMED_DOSE = /(?<!\p{L})(?:bp|b\.p\.|sugar|thyroid|insulin|vitamin|pressure|बीपी|थायरॉइड|शुगर|బీపీ|థైరాయిడ్|షుగర్)(?: (?:ki|ka|ke|की|का|के))? (?:tablets?|pills?|goli\w*|dawa\w*|mandu\w*|medicines?|गोली|दवा\p{M}?\p{L}*|మాత్ర\p{M}?|మందు\p{M}?)(?!\p{L})/iu;
 const HELP_ME = /^(?:(?:please|pls|plz|somebody|someone|anybody|vidura|hey|hi)[, ]+)*help me(?:[, ]+(?:please|pls|plz|vidura))*[.!\s]*$/i;
 /** One name, with what stands behind the name of a medicine: "Korvanil forte", "Korvanil 10 mg", "Korvanil dose". */
 const NAMED = /^\p{L}[\p{L}\p{M}-]*(?: (?:forte|plus|sr|xr|er|cr|od|ds|dose|dosis|\d+(?:[.]\d+)?|mg|mcg|ml))*$/iu;

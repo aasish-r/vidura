@@ -69,3 +69,5 @@ It tells a building and not a room. A dinner in the same house rings by the hour
 ## What would change our mind
 
 Google Play turning the permission down; a circle that is late by more than a quarter of an hour on the owner's phone; or a page of Google's that says circles are kept on their side.
+
+Held by: `packages/engine/test/near.test.ts` "the hour is on the phone the moment it is said"; `packages/engine/test/near.test.ts` "a thousand made-up days"; `packages/engine/test/near.test.ts` "the place belongs to one phone, and the hour rings on every one"; `packages/engine/test/near.test.ts` "from when on it counts moves with the hour"; `packages/engine/test/near.test.ts` "at the moment of arriving nothing is written"; `packages/engine/test/near.test.ts` "no coordinate and no name of a network"; `packages/engine/test/near.test.ts` "a medicine never waits for a place"; `packages/assistant/test/by-place.test.ts` "look-alikes are no reminder by a place"

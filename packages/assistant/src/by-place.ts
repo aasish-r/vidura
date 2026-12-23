@@ -36,7 +36,7 @@ const MEAL = Object.values(MEALS).join('|'), EVENT = `(?:${MEAL}|the (?:film|mov
 
 const make = (own: string) => {
   const names = [...Object.values(NAMES), ...(own ? [own] : [])].join('|'), PL = `(?:(?:my|the|our) )?(?:own )?(?<p>${names})`, I = "(?:i am|i'm|im|i have|i've|i)";
-  const WHEN = "(?:the next time|next time|when(?:ever)?|once|as soon as|the (?:moment|minute|second)|after|if)";
+  const WHEN = "(?:the next time|next time|when(?:ever)?|once|as soon as|the (?:moment|minute|second)|after)";
   const pl = () => PL.replace('?<p>', () => '?:');
   const EN_EVENT = `(?: (?:from|after) (?:${I} (?:go|got|get|went|gone|been|had|have|eat|ate|finish|finished|come back|step|stepped)?(?: back)?(?: out)?(?: (?:to|for|from|with))? ?)?(?:(?:my|our|the) )?(?<e>${EVENT})(?: out)?)?`;
   const H = `(?:(?:apn[ea]|mer[ea]) )?(?<p>${names})`, HP = '(?: (?:pe|par|me|men|mein|mai|ko))?', HB = '(?: (?:wa+pas|va+pas|wapis|vapis|laut(?: ?(?:kar|ke))?|dobara))?', HE = `(?:(?<e>${EVENT})(?: (?:se|ke ba+d|kar ke|karke|kha ?ke|kha ?kar|khaakar))? )?`;
@@ -86,7 +86,7 @@ export function placeIn(said: string, now: Wall, today: Day, own: string[] = [],
   const asked = reminds(said) || new RegExp(ASK.source, 'u').test(whole); if (REFUSED.test(whole)) return undefined;
   if (asked && forms.other.test(whole) && !forms.mine.some(([, re]) => re.test(whole))) return { is: 'other' };
   let on: ByPlace['on'] | undefined, m: RegExpExecArray | undefined; for (const [o, re] of forms.mine) { m = take(re); if (m) { on = o; break; } }
-  const g = m?.groups ?? {}; if (!m || !on) { m = asked && !/\b(?:meet|dinner|lunch|party|see)\b/.test(whole) ? take(forms.at) : undefined; if (!m) return undefined; on = 'come'; }
+  const g = m?.groups ?? {}; if (!m || !on) { m = asked && !/\b(?:if|unless|agar|meet|dinner|lunch|party|see)\b/.test(whole) ? take(forms.at) : undefined; if (!m) return undefined; on = 'come'; }
   const p = m.groups?.p ?? 'home', key = 'h' in g && g.h !== undefined ? 'home' : keyOf(p), name = key ? '' : own.find((n) => norm(n) === p) ?? p, rest = words.filter((_, i) => !gone.has(i)).join(' ').replace(/ ([,.;!?])/g, '$1').replace(/^[,.; ]+/, '');
   // The meal may stand elsewhere: "after dinner, when I get back to my room, remind me ...".
   const e = g.e ?? take(new RegExp(`${L}(?:(?:after|from) (?:my |the )?(?:${MEAL})(?: out)?|(?:${MEAL}) (?:ke ba+d|tarvata|taruvata|tharvatha))${R}`, 'u'))?.[0], meal = e ? (Object.keys(MEALS) as Meal[]).find((k) => new RegExp(`${L}(?:${MEALS[k]})${R}`, 'u').test(e)) : undefined;
@@ -94,7 +94,9 @@ export function placeIn(said: string, now: Wall, today: Day, own: string[] = [],
   let from: Wall | undefined = meal ? wall(day, MEAL_FROM[meal]) : day > date ? wall(day, '04:00') : d?.n && /night|evening|raat|rat|sha+m/.test(d.n) ? wall(day, '17:00') : undefined, hour: Wall | undefined;
   const { s } = text(), t = TIME.exec(s)?.groups, clock = t && (t.w || t.ap || t.w2 || t.part || t.m) && +t.h <= 24 ? at(t, day, now) : undefined;
   if (clock) { take(TIME); if (t!.w === 'after' || t!.w === 'past' || /^(?:ke|tar)/.test(t!.w2 ?? '')) { from = clock; if (/(?:am|'m|im) (?:at )?|jab|once/.test(m[0]) && !/get|got|reach|come|came|arriv|return|back/.test(m[0])) on = 'there'; } else hour = clock; }
-  for (let i = 0; i < 3; i++) take(ASK); const left = LEFT.exec(text().s)?.[0].trim();
+  for (let i = 0; i < 3; i++) take(ASK);
+  // As it was written, because it is said back, and because it has to be found again in what stays.
+  const had = new Set(gone), l = take(LEFT), left = l ? words.filter((_, i) => gone.has(i) && !had.has(i)).join(' ') : ''; if (l) for (const i of [...gone]) if (!had.has(i)) gone.delete(i);
   let kept = words.map((w, i) => (gone.has(i) ? '' : w)), plain = low.map((w, i) => (gone.has(i) ? '' : w)); const trim = (re: RegExp) => { const s = plain.filter(Boolean).join(' '), x = re.exec(s); if (!x) return; const n = x[0].trim().split(' ').length, idx = plain.flatMap((w, i) => (w ? [i] : [])), cut = new Set(re === HEAD ? idx.slice(0, n) : idx.slice(-n)); kept = kept.map((w, i) => (cut.has(i) ? '' : w)); plain = plain.map((w, i) => (cut.has(i) ? '' : w)); };
   trim(HEAD); trim(TAIL); const what = kept.filter(Boolean).join(' ').replace(/ ([,.;!?])/g, '$1').replace(/\s+/g, ' ').replace(/ (?:hai|hain|है|हैं)$/u, '').trim(), lowWhat = plain.filter(Boolean).join(' ');
   if (!asked && !DO.test(`${lowWhat} `) && !(TO_DO.test(lowWhat) && !/(?:^| )(?:the|a) /.test(lowWhat))) return undefined; if (/\?\s*$/.test(said) && !/^\s*(?:can|could|will|would|kya)\b/i.test(said)) return undefined;

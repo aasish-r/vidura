@@ -18,6 +18,7 @@ const MINE: [string, string][] = [
   ['Remind me to charge the laptop when I get home or by 10 pm', 'come | home | charge the laptop | 22:00'],
   ['Next time I am at the market remind me to buy rice', 'come | market | buy rice | 21:00?'],
   ["Remind me to take the box when I get to Amma's house", "come | Amma's house | take the box | 21:00?"],
+  ['Remind me to call Asha when I get home if I am not tired', 'come | home | call Asha if I am not tired | 21:00? | left: if I am not tired'],
   ['When I get home call Asha', 'come | home | call Asha | 21:00?'],
   ['Remind me to pay the rent when I get home tomorrow', 'come | home | pay the rent | from 24T04:00 | 24T21:00?'],
   ['Remind me every day when I get home to stretch', 'come | home | stretch | 21:00? | every'],
@@ -37,7 +38,7 @@ const MINE: [string, string][] = [
   ['ఆఫీసు నుంచి బయలుదేరినప్పుడు పాలు కొనాలి గుర్తు చేయి', 'go | office | పాలు కొనాలి | 19:00?'],
   ['డిన్నర్ తర్వాత రూమ్‌కి తిరిగి వచ్చాక ఆశాకి ఫోన్ చేయాలి గుర్తు చేయి', 'come | room | ఆశాకి ఫోన్ చేయాలి | from 19:00 | 22:30?'],
 ];
-const NOT = ['home loan EMI 12000', 'Remind me to pay the home loan', 'when I get home the parcel should be there', 'dinner at home at 8', 'remind me about dinner at home at 8', 'I got home at 9', 'when I got home I was tired', "Don't remind me when I get home", 'When do I get home?', 'Remind me to get back to Kiran', 'remind me to call when I get paid', 'Work from home on Friday', 'ghar ka kiraya 12000', 'ghar jaana hai', 'होम लोन की किस्त याद दिलाना', 'ఇంటి లోన్ కట్టాలి గుర్తు చేయి', 'Remind me to leave home at 8', 'Remind me to call home', 'Remind me to buy a home', 'office rent 20000', 'ghar pe dinner 8 baje', 'Lunch 400', 'Remind me to pay the room rent tomorrow', 'Remind me to clean the house on Sunday', 'gym at 6'];
+const NOT = ['Remind me to stretch if I am at home', 'home loan EMI 12000', 'Remind me to pay the home loan', 'when I get home the parcel should be there', 'dinner at home at 8', 'remind me about dinner at home at 8', 'I got home at 9', 'when I got home I was tired', "Don't remind me when I get home", 'When do I get home?', 'Remind me to get back to Kiran', 'remind me to call when I get paid', 'Work from home on Friday', 'ghar ka kiraya 12000', 'ghar jaana hai', 'होम लोन की किस्त याद दिलाना', 'ఇంటి లోన్ కట్టాలి గుర్తు చేయి', 'Remind me to leave home at 8', 'Remind me to call home', 'Remind me to buy a home', 'office rent 20000', 'ghar pe dinner 8 baje', 'Lunch 400', 'Remind me to pay the room rent tomorrow', 'Remind me to clean the house on Sunday', 'gym at 6'];
 test('a coming, a going and a being there, in English, Hinglish, Hindi and Telugu', () => { for (const [s, is] of MINE) assert.equal(brief(s), is, s); });
 test('look-alikes are no reminder by a place', () => { for (const s of NOT) assert.equal(brief(s), '-', s); });
 test('where somebody else is', () => { for (const s of ['Tell me when Asha gets home', 'let me know when my daughter reaches school', 'Remind me to call Asha when she gets home', 'jab Asha ghar pahunche to batana, yaad dilana']) assert.equal(brief(s), 'other', s); });

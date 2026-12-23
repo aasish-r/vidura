@@ -109,7 +109,7 @@ function pattern(raw: string, open: string[], today?: Day): Act | null {
   if (is(/^(?:remind me to|yaad dilana) (?!never|not)(.{3,60})$/)) return task(t.slice(-m![1].length), today);
   if (is(/^(?:move|shift|push) (?:the |my )?(.{2,40}?) to (.{3,30})$/)) { const w = only(m![1], open) && dayTime(m![2]); return w ? act('move', { what: m![1], ...w }) : null; }
   if (is(/^(?:done with|finished|completed) (?:the |my )?(.{2,40})$/)) return only(m![1], open) ? act('done', { what: m![1] }) : null;
-  if (is(/^(?:weight|weighed) (\d{2,3}(?:\.\d)?)(?: ?kg)?(?: this morning| today)?$/)) return act('log', { what: 'weight', amount: m![1], day: 'today' });
+  if (is(/^(?:weight|weighed) (\d{2,3}(?:\.\d)?)(?: ?(kgs?|kilos?|lbs?|pounds))?(?: this morning| today)?$/)) return act('log', { what: 'weight', amount: [m![1], m![2]].filter(Boolean).join(' '), day: 'today' });
   if (is(/^(ran|walked) (\d{1,3}(?:\.\d{1,2})? ?km)$/)) return act('log', { what: m![1] === 'ran' ? 'run' : 'walk', amount: m![2], day: 'today' });
   if (is(/^(?:took (?:the|my) (?:tablet|medicine|pill)|dawai (?:le li|kha li))$/)) return act('log', { what: 'tablet', day: 'today' });
   return null;

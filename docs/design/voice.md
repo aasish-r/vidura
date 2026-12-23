@@ -240,6 +240,7 @@ R4 asked for these. No model writes them. `{…}` is filled by the phone. The Hi
 | The question, which stands with its two answers | May I ask an AI service to read longer sentences? | Kya lambi baatein padhne ke liye ek AI service se poocha ja sakta hai? |
 | Its answers, neither bolder than the other | Yes, you may · No, keep it here | Haan, poochh lein · Nahi, yahin rahe |
 | After a no, under a sentence with no number in it | For example, this I can read here: “Lunch 400” | Misaal ke liye, yeh yahan padha ja sakta hai: “Lunch 400 diye” |
+| A weight without a unit, where it could be either | 141: kilos or pounds? · 141 kg · 141 lb | 141: kilo ya pound? · 141 kg · 141 lb |
 | Not read, and one number in it could be money | 340: did you spend it? · Yes, ₹340 · No | 340: kya yeh kharch hue? · Haan, ₹340 · Nahi |
 
 **For the native readers, first of all:** the question about the yes and what explains it (every line that begins with `mayGo` in `lines.ts` and `abroad.ts`). It is the one thing somebody agrees to, so a wrong tone or a wrong word costs more there than anywhere else.

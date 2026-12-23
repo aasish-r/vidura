@@ -674,6 +674,7 @@ const BREAKS = [
   ['a day in front of a tablet is not seen', 'packages/assistant/src/dose-alone.ts', '&& !someDay(text) ? {', '? {', '../assistant/dose-alone', 'a day in front of the word'],
   ['a word that nobody knows does not stop a dose from being read', 'packages/assistant/src/dose-alone.ts', ": !rest.every((x) => x === ',' || round(x)))) return undefined;", ": false)) return undefined;", '../assistant/dose-alone', 'any word that is on no list'],
   ['a word that is an hour somewhere else is one here', 'packages/assistant/src/dose-alone.ts', "&& (BEFORE.test(w[i - 1] ?? '') || AFTER.test(w[i + 1] ?? ''))", '', '../assistant/dose-alone', 'a figure or a word that stands alone'],
+  ['a weight said without a unit stands on no line', 'packages/assistant/src/turn.ts', 'if (w) d.measure = w; }', '}', 'halves', 'does what it says, word for word'],
   ['money handed to a friend is filed as spent', 'packages/assistant/src/spent.ts', '(HANDED.test(went[0]) && toSomebody(words))', 'false', '../assistant/spent', 'money that may be owed'],
   ['what somebody else spent is filed as the person\'s own', 'packages/assistant/src/spent.ts', '(byAnother(words) && !/(?<![a-z])mujh?se(?![a-z])/.test(line)) || TOGETHER', 'TOGETHER', '../assistant/spent', 'money that may be owed'],
   ['a fever is asked about as money', 'packages/assistant/src/spent.ts', 'bare && (reads({ words, from, to, bare, ...x }) || ', 'bare && (', '../assistant/spent', 'one number that could be a sum'],

@@ -120,6 +120,7 @@ export const LINES = table({
   /** One number that could be a sum, in a sentence that nobody read. */
   spentIt: { en: '{sum}: did you spend it?', hi: '{sum}: kya yeh kharch hue?' },
   yesSpent: { en: 'Yes, {money}', hi: 'Haan, {money}' },
+  kilosOrPounds: { en: '{n}: kilos or pounds?', hi: '{n}: kilo ya pound?' },
   howMuch: { en: 'How much was it?', hi: 'Kitna tha?' },
   twoSums: { en: 'Your two devices read this differently: {a}, and {b}. Which is right?', hi: 'Aapke do devices ne ise alag padha: {a}, aur {b}. Kaun sa sahi hai?' },
   oneSum: { en: 'Your other device read {b} in this. Shall I file it?', hi: 'Aapke doosre device ne isme {b} padha. Likh lein?' },

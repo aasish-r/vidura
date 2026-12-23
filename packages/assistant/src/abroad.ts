@@ -99,6 +99,7 @@ export const ABROAD: Record<string, Row> = {
   oneSum: ['Tu otro dispositivo leyó {b} aquí. ¿Lo anoto?', 'O seu outro dispositivo leu {b} aqui. Anoto?', 'Votre autre appareil a lu {b} ici. Je le note ?', 'Ihr anderes Gerät hat hier {b} gelesen. Soll ich es eintragen?', "L'altro tuo dispositivo ha letto {b} qui. Lo annoto?"],
   spentIt: ['{sum}: ¿es un gasto?', '{sum}: foi um gasto?', "{sum} : c'est une dépense ?", '{sum}: Wurde das ausgegeben?', '{sum}: è una spesa?'],
   yesSpent: ['Sí, {money}', 'Sim, {money}', 'Oui, {money}', 'Ja, {money}', 'Sì, {money}'],
+  kilosOrPounds: ['{n}: ¿kilos o libras?', '{n}: quilos ou libras?', '{n} : kilos ou livres ?', '{n}: Kilo oder Pfund?', '{n}: chili o libbre?'],
   howMuch: ['¿Cuánto fue?', 'Quanto foi?', "C'était combien ?", 'Wie viel war es?', "Quant'era?"],
   whichGives: ['¿De cuál sale?', 'De qual sai?', 'Lequel cède la place ?', 'Welches Ziel gibt nach?', 'Quale cede il passo?'],
   whichMoney: ['¿Qué moneda es?', 'Que moeda é?', 'Quelle monnaie ?', 'Welche Währung ist das?', 'Che valuta è?'],

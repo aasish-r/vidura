@@ -25,7 +25,7 @@ test('when the rules do not load, the words stand in the bar again and the page 
 });
 
 // ---- the very first visit, and the connection goes before the files are kept
-const NONE = 'I need a connection once, before I can read. Your words are in the bar, and I read them when it is back.';
+const NONE = 'I need a connection once before I can read. Your words stay here, and I read them as soon as it is back.';
 /** The page is there, the rules are not, and now there is no connection. */
 async function cut(page: Page, s: Awaited<ReturnType<typeof site>>, words: string) {
   s.breaks(/assets\/reading-/); await madam(page, s.at); await page.context().setOffline(true); await bar(page).fill(words); await page.keyboard.press('Enter');

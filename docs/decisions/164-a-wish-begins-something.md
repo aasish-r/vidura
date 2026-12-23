@@ -12,6 +12,7 @@
 | The choice | The question that belongs to it, with an example: "Which one, and at what time?" |
 | The answer | It is read as a whole sentence on the usual road, so a medicine meets its gate and a heavy word the care page |
 | Once it stands | "Anything else for your health?", once. What is only counted also says that nobody will ask for it |
+| A weight or a night | "Shall I ask you for it once a week?": *Ask me on Sundays*, their own day in words, or *I will say it myself*. Never by itself, and never after a wish about losing weight or drinking |
 | "Not now" | Nothing is written and nothing comes back to it |
 
 Money, days and a trip go the same way. All of it is one table in `packages/assistant/src/wish.ts`: a new way to begin is one row and its words.

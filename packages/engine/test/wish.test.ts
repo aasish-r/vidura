@@ -30,7 +30,7 @@ test('the case: one question with what can be done, with no invite, after a no, 
 test('each beginning is walked to its end: something stands, one more question comes, and never a second one', async () => {
   const wish = 'I want to track my health', ways: [string[], string, RegExp][] = [
     [[wish, '[A medicine I take]', 'BP tablet at 8 in the evening'], 'rhythm BP tablet', /every day at 20:00/], [[wish, '[A medicine I take]', 'BP tablet', '8 pm'], 'rhythm BP tablet', /every day at 20:00/], [[wish, '[A medicine I take]', 'BP tablet in the evening', '[20:00]'], 'rhythm BP tablet', /20:00/],
-    [[wish, '[Something I feel]', '[Headaches]'], 'line Headaches', /count.*I do not ask for it/i], [[wish, 'something I feel', 'back pain'], 'line Back pain', /I do not ask for it/], [[wish, '[My weight]', '72 kg'], 'line Weight', /72 kg.*I do not ask for it/], [[wish, '[My sleep]', '7 hours'], 'line Sleep', /I do not ask for it/],
+    [[wish, '[Something I feel]', '[Headaches]'], 'line Headaches', /count.*I do not ask for it/i], [[wish, 'something I feel', 'back pain'], 'line Back pain', /I do not ask for it/], [[wish, '[My weight]', '72 kg'], 'line Weight', /72 kg/], [[wish, '[My sleep]', '7 hours'], 'line Sleep', /7 hours/],
     [[wish, '[Moving more]', '[A walk]', 'every day at 7 in the morning'], 'rhythm Walk', /07:00/], [[wish, '[Moving more]', 'walk every day at 7 in the morning'], 'rhythm Walk', /07:00/],
     [['help me with money', '[What went out]', 'lunch 400'], 'line Food', /₹400/], [['I want to manage my money', '[Save for something]', 'a trip, 60,000 by March'], 'goal Trip', /60,000/], [['manage my money', '[Who owes whom]', 'Kiran owes me 500'], 'person Kiran', /₹500/],
     [['help me plan my week', '[What is fixed]', 'dentist on Tuesday at 4'], '', /Tue 29 at 16:00/], [['help me plan my week', '[Something every week]', 'yoga every Monday at 7 in the morning'], 'rhythm Yoga', /07:00/], [['help me get organised', '[A list]', 'buy milk and eggs'], 'task Buy milk and eggs', /./],
@@ -38,12 +38,24 @@ test('each beginning is walked to its end: something stands, one more question c
   ];
   for (const [steps, record, line] of ways) for (const model of [false, true]) {
     // The model has nothing better to say. What was tapped and said is enough.
-    const l = model ? await withModel(A('help')) : life(), t = await l.walk(...steps), all = steps.join(' > '); if (record) assert.ok(kept(l.e).includes(record), `${all}: ${kept(l.e)}`); assert.match(t.line ?? '', line, all);
+    const l = model ? await withModel(A('help')) : life(), began = await l.walk(...steps), all = steps.join(' > '), weekly = /once a week/.test(began.question?.text ?? ''); assert.equal(weekly, /weight|sleep/.test(all), all); const t = weekly ? await l.tap(began, 'I will say it myself') : began; if (record) assert.ok(kept(l.e).includes(record), `${all}: ${kept(l.e)}`); assert.match(t.line ?? '', line, all);
     assert.match(t.question!.text, /^Anything else for your (?:health|money|days|trip)\?$/, all); const more = offered(t); assert.equal(more.at(-1), 'That is all', all); const done = await l.tap(t, 'That is all'); assert.equal(done.question, undefined, all); assert.equal(done.state, 'done', all);
     assert.ok(!kept(l.e).some((x) => /^line (?:Health|Money|Life|My \w+)$/.test(x)), `${all}: ${kept(l.e)}`);
   }
-  const l = life(), t = await l.walk(wish, '[My weight]', '72 kg', '[Something I feel]', '[Headaches]'); assert.equal(t.question, undefined, 'asked once, and not again'); assert.deepEqual(kept(l.e).sort(), ['line Headaches', 'line Weight']);
+  const l = life(), t = await l.walk(wish, '[My weight]', '72 kg', '[I will say it myself]', '[Something I feel]', '[Headaches]'); assert.equal(t.question, undefined, 'asked once, and not again'); assert.deepEqual(kept(l.e).sort(), ['line Headaches', 'line Weight']);
 });
+test('who asked us to keep track may be asked once a week: with one tap, on their own day, and never after a wish about losing weight', async () => {
+  const wish = 'I want to track my health', rule = (e: Host) => [...e.store.things('rhythm')].map((r) => [r.name, r.rule!.freq, r.rule!.on]);
+  let l = life(), t = await l.walk(wish, '[My weight]', '72 kg'); assert.deepEqual([t.line, t.question!.text, offered(t)], ['Weight 72 kg, today.', 'Shall I ask you for it once a week?', ['Ask me on Sundays', 'I will say it myself']]); assert.deepEqual(rule(l.e), [], 'nothing by itself');
+  t = await l.tap(t, 'Ask me on Sundays'); assert.deepEqual(rule(l.e), [['Tell Vidura my weight', 'week', [0]]]); assert.equal(t.question!.text, 'Anything else for your health?'); assert.doesNotMatch(t.line ?? '', /do not ask/);
+  l = life(); t = await l.walk(wish, '[My sleep]', '7 hours', 'on Fridays'); assert.deepEqual(rule(l.e), [['Tell Vidura how I slept', 'week', [5]]]); assert.equal(t.question!.text, 'Anything else for your health?');
+  l = life(); t = await l.walk('I want to lose weight', '[Moving more]', 'walk every day at 7 in the morning'); assert.equal(t.question, undefined); l = life(); t = await l.walk('I want to stop drinking', '[My sleep]', '7 hours'); assert.notEqual(t.question?.text, 'Shall I ask you for it once a week?');
+});
+test('what was said stands on Track with its day, and one thing is one row', async () => {
+  const l = life(), t = await l.walk('I want to track my health', '[My weight]', '72 kg'); assert.deepEqual(t.became.map((r) => [r.name, r.note ?? r.right]), [['Weight', '72 kg']]); const page = await l.e.once('track', { page: 'body' }), [k] = page.groups.flatMap((g) => g.cards); assert.deepEqual([k.name, k.value, k.note, k.tooFew], ['Weight', '72 kg', 'today', '1 so far. A line needs a few more.']);
+  assert.match((await l.e.once('line', { id: 'weight' })).text!, /^72 kg on (?:today|Wed)?.*1 so far\./);
+});
+test('"Not now" and "That is all" are ways out and no beginnings', async () => { const l = life(), t = await l.e.say('I want to track my health'); assert.deepEqual(t.question!.options.filter((o) => o.quiet).map((o) => o.label), ['Not now']); });
 test('the minute after a wish: an hour alone asks for the medicine, and who is not sure is left in peace', async () => {
   for (const at of ['8 pm', 'at 8 pm']) { const l = life(), t = await l.walk('I want to track my health', '[A medicine I take]', at); assert.deepEqual([t.question!.text, kept(l.e)], ['Which medicine is that hour for?', []]); await l.e.say('BP tablet'); assert.ok(kept(l.e).includes('rhythm BP tablet')); }
   for (const said of ['not sure', "I don't know", 'no', 'pata nahi']) for (const steps of [['I want to track my health'], ['I want to track my health', '[A medicine I take]']]) { const l = life(), t = await l.walk(...steps, said); assert.deepEqual([t.state, t.question, kept(l.e)], ['done', undefined, []], said); }

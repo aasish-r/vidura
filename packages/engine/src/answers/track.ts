@@ -32,7 +32,8 @@ export function lineCard(c: Ctx, t: Thing): Card | undefined {
   const base: Card = { id: t.id, name: lineName(c, t), value, go: { to: 'line', id: t.id } }, holds = at.is === 'balance', u = t.line!.unit, monthly = holds ? monthlyInto(c, t) : undefined;
   const old = oldBalance(c, t), note = [monthly ? `${c.f.money(monthly, u)} a month` : '', old].filter(Boolean).join(', '); if (note) base.note = note;
   if (t.target) { base.aim = L.byDay(`${c.f.amount(t.target.value, u)}${at.is === 'mean' ? ' a day' : ''}`, long(c, t.target.by)); if (holds) base.of = L.ofAll(c.f.amount(t.target.value, u)); }
-  if (!holds && at.n < 3) return { ...base, tooFew: L.tooFew(at.n) };
+  // One reading is no line, and it is all there is so far: so it is shown, with its day.
+  if (!holds && at.n < 3) { const day = c.s.touching(t.id).filter((h) => h.state === 'done' && h.when.day <= c.today).map((h) => h.when.day).sort().at(-1); return { ...base, ...(day ? { note: c.f.day(day, { from: c.today }) } : {}), tooFew: L.tooFew(at.n) }; }
   const clears = t.line!.kind === 'loan' ? clearsIn(c, t, at.v) : undefined, over = sixMonths(c.today);
   const drawing = draw(c, t, over, { ...(young(c, t) ? { per: 'day' as const } : {}), marks: holds ? dueOn(c, t, over.to) : [], ...(clears ? { ends: ['clears', `${c.f.month(clears)} ${clears.slice(0, 4)}`] } : {}) });
   // One balance that never moved is a figure and not a line.

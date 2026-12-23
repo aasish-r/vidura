@@ -1,6 +1,6 @@
 // "I want to use you to track my health" is a wish and no entry. It is answered with one question that begins something: docs/decisions/164-a-wish-begins-something.md.
 // Read here, on the device and without a model. Every word of the sentence has to be known, so "I want to pay the health insurance" is no wish: nobody knows "pay" and "insurance" here.
-import { latinOf } from '@vidura/core';
+import { addDays, type Day, dow, latinOf } from '@vidura/core';
 import type { Deed } from './acts.ts';
 import { parseAmount, parseMeasure } from './amounts.ts';
 import type { Asks, Hands, Option, Wished } from './hands.ts';
@@ -156,7 +156,7 @@ export function wishAsks(p: Wished, said: Voice): Asks {
   if (p.kind === 'life') return { text: text(p.pick === 'help' ? 'wishBegin' : 'wishLife'), options: [...(['health', 'money', 'days'] as const).map((k) => ({ key: k, label: tell(KINDS[k].label, v), pending: go(k, undefined, undefined) })), { key: 'person', label: tell('wishPerson', v), person: true as const }, no], pending: go('life', undefined, undefined) };
   // Nobody is helped to a number here. No aim is asked for, weighing is not among the buttons, and nothing follows it either (C2).
   if (p.pick === 'slim') return { text: text('wishSlim'), options: [...['move', 'meals', 'bed'].map((w) => button(p.kind as 'health', w, v, ['slim'])), no], pending: go(p.kind, undefined, ['slim']) };
-  if (p.pick === 'drink') return { text: text('wishDrink'), options: [...KINDS.health.ways.map((w) => button('health', w, v)), no], pending: go('health', undefined, undefined) };
+  if (p.pick === 'drink') return { text: text('wishDrink'), options: [...KINDS.health.ways.map((w) => button('health', w, v, ['slim'])), no], pending: go('health', undefined, ['slim']) };
   const way = p.pick ? WAYS[p.pick] : undefined; if (!way) return { text: text('wishBegin'), options: [...KINDS[p.kind].ways.map((w) => button(p.kind as 'health', w, v, p.had)), no], pending: p };
   return { text: tell(p.at ? 'wishWhichAt' : way.ask, v), options: [...(way.ways ?? []).map((w): Option => ({ key: w.key, label: tell(w.label, v), ...(w.pick ? { pending: go(p.kind, w.pick, p.had) } : { deeds: [{ when: {}, ...w.deed! }], wished: p }) })), no], pending: p };
 }
@@ -171,10 +171,21 @@ export function wishNamed(p: Wished, text: string, v: Voice): Wished | undefined
   return go(p.kind, hit, p.had);
 }
 /** Once the first thing stands, once: "Anything else for your health?" And that a thing that is only counted is never asked for. Undefined: it has been asked, and is not asked again. */
-export function wishMore(p: Wished, said: Voice): Asks | undefined {
+export function wishMore(p: Wished, said: Voice, today: Day): Asks | undefined {
+  const tellIt = p.pick === 'weight' ? 'wishTellWeight' : p.pick === 'sleep' ? 'wishTellSleep' : undefined, on = { ...p, asks: 'over' as const };
+  // They asked us to keep track. So one tap, and it stands in their list once a week. Never by itself, and never after a wish about losing weight, eating or drinking (C2): there `had` says so.
+  if (tellIt && !p.asks && !p.had?.includes('slim')) { const q = quietly(said); return { text: tell('wishShallAsk', q), options: [{ key: 'sundays', label: tell('wishSundays', q), deeds: [weekly(tell(tellIt, q), 0, today)], wished: on }, { key: 'myself', label: tell('wishMyself', q), stands: true, wished: on }], pending: { ...p, asks: 'open' } }; }
   if (p.had || p.kind === 'life' || !p.pick) return undefined; const v = quietly(said), kind = p.kind, from = ['walk', 'yoga', 'gym', 'run'].includes(p.pick) ? 'move' : p.pick;
   return { text: tell(KINDS[kind].more, v), options: [...KINDS[kind].ways.filter((w) => w !== from).map((w) => button(kind, w, v, [from])), { key: 'enough', label: tell('wishEnough', v), drops: true }], pending: go(kind, undefined, [from]) };
 }
-export const wishQuiet = (p: Wished, v: Voice): string => (p.pick && WAYS[p.pick]?.quiet ? tell('wishNoAsking', quietly(v)) : '');
+/** Once a week, from the next such day on. */
+const weekly = (what: string, on: number, today: Day): Deed => ({ do: 'task', what, when: { day: addDays(today, (on - dow(today) + 7) % 7 || 7) }, repeat: 'weekly' });
+const WEEKDAYS = [/^(?:sun|ravivar|itvar|adivaram)/, /^(?:mon|somvar|somavaram)/, /^(?:tue|mangal)/, /^(?:wed|budh)/, /^(?:thu|guruvar|brihaspati)/, /^(?:fri|shukra)/, /^(?:sat|shani)/];
+/** "Fridays", in place of the button. */
+export function wishWeekly(p: Wished, text: string, said: Voice, today: Day): Deed | undefined {
+  const w = bare(text).split(' ').filter((x) => !/^(?:ask|me|on|every|each|yes|please|har|ko|better)$/.test(x)), yes = /^(?:yes|yeah|ok|okay|haan?|ji|sure)\b/.test(bare(text)); if (w.length > 1 && !yes) return undefined; const on = w.length ? WEEKDAYS.findIndex((re) => re.test(w[0])) : -1; if (on < 0 && !yes) return undefined;
+  return weekly(tell(p.pick === 'sleep' ? 'wishTellSleep' : 'wishTellWeight', quietly(said)), Math.max(on, 0), today);
+}
+export const wishQuiet = (p: Wished, v: Voice): string => (p.asks !== 'open' && p.pick && WAYS[p.pick]?.quiet ? tell('wishNoAsking', quietly(v)) : '');
 export const wishNo = (text: string): boolean => /^(?:no|not (?:now|today|yet|sure|really)|(?:i )?(?:do not|don'?t|dont) (?:know|want (?:to|any|this)|think so)|(?:i am |i'?m |im )?not sure(?: yet)?|no idea|dunno|maybe(?: later)?|hmm+|pata nahi|pata nahin|teliyadu|telidu|later|never ?mind|nothing(?: else)?|nope|nah|no thanks?|no thank you|that(?:'?s| is) all|enough|skip|leave it|forget it|cancel|abhi nahi|baad mein|nahi|kuch nahi|rehne do|bas|vaddu|ippudu (?:vaddu|kadu)|tarvata|taruvata)[.!\s]*$/i.test(latinOf(text).trim());
 export const wishFine = (v: Voice): string => tell('wishFine', v), wishBody = (v: Voice): string => tell('wishBody', quietly(v)), wishDoctor = (v: Voice): string => tell('wishDoctor', quietly(v)), wishNotRead = (v: Voice): string => tell('wishNotRead', v);

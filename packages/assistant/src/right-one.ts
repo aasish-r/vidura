@@ -91,7 +91,7 @@ const DROPS = 'stop|quit|end|cancel\\w*|delet\\w*|remov\\w*|drop|skip|pare[ns]?|
 const DONT = later(() => [DROPS, MOVES].map((verb) => { const V = `(?:${verb})`, ANY = `(?:${DROPS}|${MOVES})`; return {
   verb: new RegExp(`(?:^| )${V}(?= |$)`),
   not: [
-    new RegExp(`(?:^| )(?:do not|don t|dont|never|not|won t|wont|shouldn t|didn t|nao|ne|n|non|no(?= (?:cancele|pare|quite|suspend|elimin|borre|muev))) (?:(?:please|want to|wish to|need to|have to|going to|gonna|to|me|lo|la|le) )*(?:${ANY} (?:or|nor|oder|ou|ya) )*${V}(?= |$)`),
+    new RegExp(`(?:^| )(?:do not|don t|dont|never|not|won t|wont|shouldn t|didn t|nao|ne|n|non|no(?= (?:cancele|pare|quite|suspend|elimin|borre|muev))) (?:(?:please|let me|let us|let him|let her|let them|ever|want to|wish to|need to|have to|going to|gonna|to|me|lo|la|le) )*(?:${ANY} (?:or|nor|oder|ou|ya) )*${V}(?= |$)`),
     new RegExp(`(?:^| )${V}(?: kar\\w*)? (?:mat|na|nahi\\w*)(?: kar\\w*)?(?= |$)|(?:^| )mat ${V}(?= |$)`), new RegExp(`(?:^| )${V} (?:\\p{L}+ )*nicht(?: ab| auf)?(?= |$)|(?:^| )nicht ${V}(?= |$)`, 'u'),
   ] }; }));
 /** `alone`: nothing else is cancelled or moved in this sentence. A "don't" counts for its own verb and for what stands beside it: "Move yoga to Thursday, don't cancel it" moves it, and "Don't stop gym but cancel yoga" cancels yoga. */
@@ -101,7 +101,7 @@ export function leftAlone(said: string, name: string, move: boolean, alone: bool
     const s = words(part).join(' '), m = not.map((re) => re.exec(s)).find((x) => x); if (!m) { rest.push(s); continue; }
     const end = m.index + m[0].length, again = s.slice(end).search(verb); no.push(again < 0 ? s : s.slice(0, end + again)); if (again >= 0) rest.push(s.slice(end + again));
   }
-  if (!no.length || rest.some((s) => has(s) && (verb.test(s) || s.split(' ').some((w) => NEVER.test(w))))) return false;
+  if (!no.length || rest.some((s) => (has(s) || it.test(s)) && (verb.test(s) || s.split(' ').some((w) => NEVER.test(w))))) return false;
   return no.some((s) => has(s) || it.test(s)) || (alone && !rest.some((s) => has(s) || verb.test(s)));
 }
 /** Does something stand beside a word that leaves it out? */

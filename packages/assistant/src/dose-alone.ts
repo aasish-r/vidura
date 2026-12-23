@@ -6,6 +6,7 @@ import { daySaid } from './daywords.ts';
 import { doseIn, ERRAND, leftOut, namedIn, namesOne, norm, oddName, saysMedicine, saysWhich, SHOP, timesADay } from './medicine.ts';
 import { mealed, mealPart, plain } from './meals.ts';
 import { figures, isAmount, isMeasure } from './amount.ts';
+import { clocked } from './clock.ts';
 import { hoursIn, isNumber, partSaid } from './which.ts';
 
 /** What stands round a name and an hour and changes neither. No word for "not", for a day, for "once" or for something that happened is among them. */
@@ -40,7 +41,7 @@ const JOINS = /^(?:ki|ka|ke|de|del|da|do|para|pour|per|for|fur|gegen|contre|cont
 export interface DoseAlone { act: Act; hours: string[][]; odd?: boolean; stray?: true }
 /** `asked`: they tapped "Make it a task", so words that say nothing about when may stand beside it: "BP tablet, 9 pm, daily, the white one". A day may not, because then it is not every day's. */
 export function doseAlone(raw: string, medicines: Medicine[] = [], names: string[] = [], asked = false): DoseAlone | undefined {
-  const text = raw.trim().replace(/[.!]+$/, ''), s = mealed(plain(text)); if (/[?;"“”]/.test(raw) || s.length > (asked ? 200 : 90) || ERRAND.test(s) || SHOP.test(s) || saysNo(s)) return undefined;
+  const text = clocked(raw.trim()).replace(/[.!]+$/, ''), s = mealed(plain(text)); if (/[?;"“”]/.test(raw) || s.length > (asked ? 200 : 90) || ERRAND.test(s) || SHOP.test(s) || saysNo(s)) return undefined;
   const often = timesADay(text), w = wordsOf(often ? s.replace(/\b(?:once|twice|thrice|(?:two|three|2|3) times|(?:do|teen|2|3) baar)(?: (?:a|per|each|every))?(?: day| din)?(?: mein| me)?\b/g, ' daily ') : s), round = (x: string) => ROUND.has(x) || isPart(x) || isHour(w, w.indexOf(x));
   // A name we know, or one on record, counts as much as the word "tablet".
   const as = text.match(/(?:[\p{L}\p{M}\p{N}'-]|\u200c|\u200d)+/gu) ?? [], nouns = new Set(as.filter(saysMedicine).map(plain)), noun = (x: string) => nouns.has(x) || saysMedicine(x), called = (x: string) => x !== ',' && !round(x) && (namesOne(x) || namedIn(x, medicines).length > 0), first = w.findIndex(noun), i = first < 0 && asked ? w.findIndex(called) : first; let a: number, b: number;
@@ -66,8 +67,8 @@ export function doseAlone(raw: string, medicines: Medicine[] = [], names: string
   return is && (is.sure || odd) && (i >= 0 || is.name.toLowerCase() === what.toLowerCase()) && !someDay(text) ? { act: made, hours, ...(odd ? { odd } : {}), ...(stray ? { stray } : {}) } : undefined;
 }
 /** Several medicines in one breath, each with its own hour: "thyroid tablet at 6 before breakfast and BP tablet at 9 after breakfast, please". Each part has to be wholly understood by itself, or none is read. `said`: the words of that one, so that no hour is taken for its neighbour's. */
-export function dosesAlone(raw: string, medicines: Medicine[] = [], names: string[] = []): (DoseAlone & { said: string })[] | undefined {
-  const one = doseAlone(raw, medicines, names); if (one) return [{ ...one, said: raw }]; if (raw.length > 240 || /[?;"“”]/.test(raw)) return undefined;
+export function dosesAlone(words: string, medicines: Medicine[] = [], names: string[] = []): (DoseAlone & { said: string })[] | undefined {
+  const raw = clocked(words), one = doseAlone(raw, medicines, names); if (one) return [{ ...one, said: raw }]; if (raw.length > 240 || /[?;"“”]/.test(raw)) return undefined;
   const parts: string[] = [], small = (x: string) => { const w = wordsOf(mealed(plain(x))); return w.every((y, i) => ROUND.has(y) || isPart(y) || isHour(w, i)); }; let before = '';
   // Words with no medicine in them belong to the one before: "and 8 pm", "please". At the start they belong to the first.
   for (const x of raw.trim().replace(/[.!]+$/, '').split(/\s*,\s*(?:(?:and|aur|then|y|e|et|und|और|आणि|మరియు|மற்றும்|এবং|আর|અને|ಮತ್ತು)\s+)?|\s+(?:and|aur|then|also|phir|y|e|et|puis|und|dann|poi|&|और|आणि|మరియు|மற்றும்|এবং|আর|અને|ಮತ್ತು)\s+/iu)) { if (!x.trim()) continue; if (!small(x)) { parts.push(`${before}${x}`); before = ''; } else if (parts.length) parts[parts.length - 1] += ` and ${x}`; else before += `${x} `; }
@@ -76,7 +77,7 @@ export function dosesAlone(raw: string, medicines: Medicine[] = [], names: strin
 }
 /** "Every day at 6 in the morning, please": when, and not what. */
 export function onlyWhen(raw: string): boolean {
-  const s = mealed(plain(raw.trim().replace(/[.!]+$/, ''))), w = wordsOf(s); return !/[?;"“”]/.test(raw) && w.length > 1 && w.length < 14 && w.every((x, i) => ROUND.has(x) || isPart(x) || isHour(w, i)) && hoursOf(w).length > 0;
+  const s = mealed(plain(clocked(raw.trim()).replace(/[.!]+$/, ''))), w = wordsOf(s); return !/[?;"“”]/.test(raw) && w.length > 1 && w.length < 14 && w.every((x, i) => ROUND.has(x) || isPart(x) || isHour(w, i)) && hoursOf(w).length > 0;
 }
 /** The hours in a sentence about a medicine that nobody understood wholly, without the figures that say how much. */
-export const hoursSaid = (raw: string, part?: string): string[][] => { const sure = hoursOf(wordsOf(mealed(plain(raw.trim().replace(/[.!]+$/, ''))))); return sure.length ? sure : hoursIn(raw, part ?? partSaid(raw)); };
+export const hoursSaid = (raw: string, part?: string): string[][] => { const sure = hoursOf(wordsOf(mealed(plain(clocked(raw.trim()).replace(/[.!]+$/, ''))))); return sure.length ? sure : hoursIn(raw, part ?? partSaid(raw)); };

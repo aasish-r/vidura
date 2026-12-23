@@ -23,6 +23,11 @@ test('"Move my BP tablet to 8 am", without a service: it is moved and not double
   const today = life('06:00', ...BP()); await today.e.say('move the BP tablet to 10 pm today'); assert.deepEqual([today.hours(), await today.next()], [['21:00'], ['22T22:00', '23T21:00', '24T21:00']]);
   for (const words of ["don't move my BP tablet to 8 am", 'move my BP tablet to 8 am on Sundays', 'move Asha to 8 am']) { const l = life('06:00', ...BP()); await l.e.say(words); assert.deepEqual(l.hours(), ['21:00'], words); }
 });
+test('what is said of somebody else\'s tablet, or of one that is not on record, never moves or stops one\'s own', async () => {
+  for (const words of ["move Papa's BP tablet to 7 pm", "Stop Papa's BP tablet", "skip Papa's BP tablet tonight", 'move Thyronorm to 7 pm', 'move the Thyronorm tablet to 7 pm', 'Stop Thyronorm', 'skip the Thyronorm tablet', 'move the tablet for the knee to 7 pm', 'Papa ki BP ki goli band karo', "cancel Amma's tablet", 'move Amma ki goli to 7 pm']) {
+    const l = life('10:00', ...BP()); let t = await l.e.say(words) as Awaited<ReturnType<typeof l.tap>>; assert.doesNotMatch(t.question?.text ?? '', /for BP tablet\?|^BP tablet/, words); const o = t.question?.options.find((x) => /end|band/i.test(x.label)); if (o) t = await l.tap(t.id, o.label); assert.ok(l.hours().includes('21:00'), words); assert.deepEqual(l.today(), ['21:00 planned'], words);
+  }
+});
 test('moved to an hour that is over today: today\'s stays where it was, it rings, and the line says so', async () => {
   const l = life('10:00', ...BP()), t = await l.e.say('Move my BP tablet to 8 am'); assert.equal(t.line, 'BP tablet is 08:00 from tomorrow. Today it stays at 21:00.'); assert.deepEqual(await l.next(), ['22T21:00', '23T08:00', '24T08:00']);
   const asked = life('10:00', ...BP()), q = await asked.e.say('BP tablet every day at 8 am'); assert.equal((await asked.tap(q.id, 'Instead of 21:00')).line, 'BP tablet is 08:00 from tomorrow. Today it stays at 21:00.'); assert.deepEqual(await asked.next(), ['22T21:00', '23T08:00', '24T08:00']);

@@ -18,8 +18,13 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
-  ['a device that has lost the place stays silent after the update', 'packages/core/src/store.ts', 'if (r.gone && isPlace(r.id)) this.hide(r.id);', 'void r;', 'first', 'lost the place to an earlier'],
-  ['an Undo of the first sentence takes the place from under all others', 'packages/core/src/store.ts', "goesBy(id, 'personal') || goesBy(id, 'work');", 'false;', 'first', 'very first sentence is taken back'],
+  ['an Undo of the first sentence takes the place from under all others', 'packages/core/src/store.ts', 'if (!frames.length) return changed;', 'return changed;', 'first', 'very first sentence is taken back'],
+  ['an Undo takes a person from under what was said later', 'packages/core/src/store.ts', 'if (!frames.length) return changed;', 'return changed;', 'leans', 'dice over whole lives'],
+  ['a device that has lost the place stays silent after the update', 'packages/core/src/store.ts', 'for (const id of this.lean()) this.dirty.recs.add(id);', '', 'first', 'lost the place to an earlier'],
+  ['what is leaned on only by something that is leaned on itself is taken away', 'packages/core/src/store.ts', 'up.add(id); more = true;', 'up.add(id);', '../core/leans', 'taken off itself'],
+  ['after the app was opened again, what nobody leans on any more stays', 'packages/core/src/store.ts', 'FRAMES.has(r.role) && this.taken(r.id)', 'FRAMES.has(r.role) && false', '../core/leans', 'dice'],
+  ['a device that joined points at what is gone', 'packages/core/src/store.ts', 'for (const id of this.lean()) touched.add(id);', '', '../core/leans', 'dice'],
+  ['a tablet that was taken back rings on, because a dose hangs on it', 'packages/core/src/store.ts', "'goal', 'project', 'line']);", "'goal', 'project', 'line', 'rhythm']);", '../core/leans', 'a tablet that is taken back'],
   ['an answer keeps the old number of its change', 'packages/core/src/store.ts', "o.f === 'reply' ? this.renumbered(all(o)) : all(o)", 'all(o)', 'keys', 'before the vault had answered'],
   ['a button that was drawn before the vault answered takes back nothing', 'packages/engine/src/commands.ts', 'const undone = c.s.numberOf(cmd.change);', 'const undone = cmd.change;', 'keys', 'before the vault had answered'],
   ['an hour said on its own leaves the earlier sentence with a task of its own', 'packages/engine/src/turns.ts', 'else c.s.undo(instead, c.w.me);', '', 'first-no', 'the answer may be said as well'],

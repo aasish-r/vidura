@@ -48,9 +48,9 @@ test('a day that was cleared is a bad day, and on a bad Sunday nothing is offere
   const s = async (words?: string) => { const q = person(); await q.says('Call the landlord'); q.to('2026-12-20T17:30'); if (words) await q.says(words); return q.offer(); }; assert.equal(await s(), 'place'); assert.equal(await s('I cried all night'), undefined);
 });
 
-test('what is offered on the day comes by itself when the rules are there, although nothing was said since the page was opened', async () => {
+test('what is offered on the day comes by itself when the rules are there, although nothing was said since the page was opened', { timeout: 10_000 }, async (t) => {
   const p = person(); await p.says('Call the landlord'); const records = p.e.store; let let_in = () => {}; const door = new Promise<void>((y) => { let_in = y; });
-  const e = createEngine({ records, clock: () => Date.parse('2026-12-20T17:30:00+05:30'), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', reading: async () => { await door; return import('../src/reading.ts'); } }), seen: (string | undefined)[] = [];
+  const e = createEngine({ records, clock: () => Date.parse('2026-12-20T17:30:00+05:30'), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', reading: async () => { await door; return import('../src/reading.ts'); } }), seen: (string | undefined)[] = []; t.after(() => e.stop());
   await new Promise<void>((y) => { e.watch('offer', { device: {} }, (o) => { seen.push(o.offer?.key); if (seen.length === 1) let_in(); if (o.offer) y(); }); }); assert.deepEqual([seen[0], seen.at(-1)], [undefined, 'place']);
 });
 

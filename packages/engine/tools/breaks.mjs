@@ -774,7 +774,7 @@ const BREAKS = [
   ["a death is over the next morning", "packages/engine/src/telling.ts", "const HEAVY = 7;", "const HEAVY = 0;", "promises", "a death is not over the next day"],
   ["a cleared day is a day like any other", "packages/engine/src/telling.ts", "++left >= 3) return true;\n    if (h.act", "++left >= 99) return true;\n    if (h.act", "promises", "a day that was cleared is a bad day"],
   ["the offer on the day waits for the next sentence", "packages/engine/src/host.ts", "if ([...watches].some((w) => w.rules)) refresh();", "", "promises", "comes by itself when the rules are there"],
-  ["words that were answered with \"Kept.\" never come back", "packages/engine/src/look.ts", ": !r.line || r.state === ", ": !r.line && r.state === ", "promises", "what was said after the last choice"],
+  ["words that were answered with \"Kept.\" never come back", "packages/engine/src/look.ts", "(r.deeds?.length ? r.deeds.every((d) => WORDS.has(d.do)) : !r.line || r.state === 'kept')", "!r.line", "promises", "what was said after the last choice"],
   ["words of a bad day are quoted", "packages/engine/src/telling.ts", " && !bad(c, h.when.day);", ";", "promises", "words of anger, grief or pain never come back"],
   ["words of anger and pain are quoted", "packages/engine/src/telling.ts", "quotable(h.text) && ", "", "promises", "words of anger, grief or pain never come back"],
   ["a payment is quoted as if it were words", "packages/engine/src/look.ts", "r.deeds.every((d) => WORDS.has(d.do))", "true", "promises", "a payment, a question and a sentence nobody has read"],

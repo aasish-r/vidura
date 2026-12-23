@@ -17,7 +17,7 @@ test('answers in words and papers are asked for one at a time, and one that fail
   const all = await Promise.all([ask('weigh', {}), ask('recall', {}), ask('weigh', {}), ask('recall', {})]); assert.equal(most, 1); assert.deepEqual(all.map((x) => x.ok), [true, false, true, true]);
   most = 0; await Promise.all([ask('read_paper', {}), ask('guess', {}), ask('file_entry', {})]); assert.equal(most, 1);
 });
-test('no wait is longer than sixteen seconds for a sentence and twenty-four for words, and then the answer is "late"', async (t) => {
+test('no wait is longer than sixteen seconds for a sentence and twenty-four for words, and then the answer is "late"', { timeout: 10_000 }, async (t) => {
   assert.ok(WAITS.read <= 16_000 && WAITS.words <= 24_000, JSON.stringify(WAITS)); const asked: number[] = [];
   // The clock is not waited for: the limit is up at once, and what it was is written down.
   t.mock.method(AbortSignal, 'timeout', (ms: number) => { asked.push(ms); const c = new AbortController(); setTimeout(() => c.abort(), 5); return c.signal; });

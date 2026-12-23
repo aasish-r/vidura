@@ -11,6 +11,7 @@ import { askBack, empty, leavesOpen } from './nameless.ts';
 import { cap, plainVoice } from './confirm.ts';
 import { gone, type Mask, STAND_IN } from './mask.ts';
 import { DATE, bareDays, dayIn, daysNamed, ends, filled, gap, length, moment, PARTED, plain, putIn, type Said, SPAN } from './moments.ts';
+import { smallSaid } from './numbers.ts';
 import { bareNames, codeOf, looksEnglish, named, readable, strays, unitsAs } from './tongues.ts';
 import type { Input, JobName } from './jobs.ts';
 import { amountsIn } from './amounts.ts';
@@ -117,24 +118,24 @@ export async function weigh(asked: string, given: Weighed, h: Hands, mask: Mask,
   const asForm = lost && p.form !== 'lost' ? `one sentence, softly: ${ids0.length && w.facts.some((f) => ids0.includes(f.id) && f.kind === 'without') ? `who will be there, ${ids0[0]}, and ` : ''}what can wait. Nothing about staying away.`
     : heavy === 'easy' ? 'a promise to double money is itself the warning: say that first, and that nothing is paid before somebody independent has looked. Then the cost.'
     : heavy === 'secret' || heavy === 'today' ? `${heavy === 'secret' ? 'they are to tell nobody of this money' : 'the money has to go today'}, and that is the warning: say that first, and what to ask before paying: what it is for, when it comes back. Then the cost.`
-    : heavy === 'hurt' ? 'somebody was hurt. Kind is heavier. First that, then one next step for today: whom to ring or go to, whom to tell, and that a doctor can tell how bad it is where a body was hurt.'
     : heavy ? `the question holds something heavier than any record. Kind is heavier. First that, with what comes before ${heavy === 'body' ? 'going' : 'signing or paying'}, and that ${toTell} can tell. Then the cost, if a fact has one.`
     : p.form === 'waits' ? FORM.waits(p.news.concat(side('yes')).find((f) => f.kind === 'clash')!.id, ids0) : p.form === 'unknown' ? `${FORM.unknown()} ${who} can tell.`
     : p.form === 'either' && matter && !p.losses.length ? `they ask about two things. Say what the one costs. What the other would mean is not known: say that, and that ${who} can tell.` : FORM[p.form](ids0);
   // A line may hold the words of any of them. So a line that goes along once more leaves with each of them, when it is forgotten.
   const any = [...new Set([...w.facts.flatMap((f) => w.of?.[f.id] ?? (f.about ? [f.about] : [])), ...(w.earlier ? [w.earlier.id] : []), ...(h.me.from?.rules ?? [])])];
+  const earlier = w.earlier ? { earlier: `S1 "${one(mask.hide(w.earlier.text), 280)}"` } : {}, took: { field: string; row?: number; of: string[] }[] = [...w.facts.map((f, row) => ({ field: 'facts', row, of: w.of?.[f.id] ?? (f.about ? [f.about] : []) })), ...(w.earlier ? [{ field: 'earlier', of: [w.earlier.id] }] : [])];
   const r = await send('weigh', {
-    choice: one(asking, 400), form: `${asForm}${longAwake(said) ? ' They have been awake very long: what that means comes first.' : ''}${endsWork(said) && w.facts.some((f) => f.side === 'no' && f.kind === 'less') ? ' What staying earns is on no record: say so beside the sum.' : ''}`.slice(0, 260) + (before?.why ? ` Your last line could not be shown: ${one(before.line, 260)} The reason: ${one(before.why, 240)}. Write it anew, without that, and keep what was good in it.` : ''), ...(bareForm || !shownFacts.length ? {} : { facts: lines(w.facts.flatMap((f, i) => (shownFacts.includes(f) ? [row(f, i)] : [])), 2400) }),
-    ...(w.earlier ? { earlier: `S1 "${one(mask.hide(w.earlier.text), 280)}"` } : {}), ...(h.me.rules.length ? { rules: lines(h.me.rules.map((x) => one(mask.hide(x), 200)), 600) } : {}), lang: LANG(v), mood: mood(gentle, lost),
-  }, [...w.facts.map((f, row) => ({ field: 'facts', row, of: w.of?.[f.id] ?? (f.about ? [f.about] : []) })), ...(w.earlier ? [{ field: 'earlier', of: [w.earlier.id] }] : []), ...(h.me.from?.rules ?? []).map((id, row) => ({ field: 'rules', row, of: [id] })), ...(before?.why && any.length ? [{ field: 'form', of: any }] : [])]);
+    choice: one(asking, 400), form: `${asForm}${longAwake(said) ? ' They have been awake very long: what that means comes first.' : ''}`.slice(0, 260) + (before?.why ? ` Your last line could not be shown: ${one(before.line, 260)} The reason: ${one(before.why, 240)}. Write it anew, without that, and keep what was good in it.` : ''), ...(bareForm || !shownFacts.length ? {} : { facts: lines(w.facts.flatMap((f, i) => (shownFacts.includes(f) ? [row(f, i)] : [])), 2400) }),
+    ...earlier, ...(h.me.rules.length ? { rules: lines(h.me.rules.map((x) => one(mask.hide(x), 200)), 600) } : {}), lang: LANG(v), mood: mood(gentle, lost),
+  }, [...took, ...(h.me.from?.rules ?? []).map((id, row) => ({ field: 'rules', row, of: [id] })), ...(before?.why && any.length ? [{ field: 'form', of: any }] : [])]);
   if (!r.ok) return { ...first, ...(bareForm ? { bare: true as const } : {}), why: r.why };
   const o = r.out as { kind?: unknown; line?: unknown; quote?: unknown; tongue?: unknown }, tongue = typeof o?.tongue === 'string' ? o.tongue.slice(0, 30) : '', real = heardAs(v, tongue, asked);
   // The model knew the language and the phone did not. Where its line is in that language it stands; where it is in another one, it is asked once more, and told which.
   if (real !== v) { const got = await weigh(asked, given, h, mask, async () => r, real, NOT_AGAIN); return { ...(got.why ? await weigh(asked, given, h, mask, send, real, { line: String(o.line ?? ''), why: got.why }) : got), voice: real }; }
   // Nothing was named, in words that nobody here has on a list. The phone asks, with its own question.
   if (bareForm && !lost && o?.kind === 'which') return { ...first, line: say(askBack(asking), {}, plainVoice(v)), bare: true, what: true, tongue };
-  const ids = bareForm ? [] : w.facts.filter((f) => f.value).map((f) => f.id), written = called(lighter(softly(quiet(stops(typeof o?.line === 'string' ? o.line.trim() : ''), !p.losses.length), lost && p.form !== 'lost'), w.facts, Boolean(heavy) || o?.kind === 'heavier'), said);
-  const put = mask.show(written), shown = { ...put, text: v.other ? put.text : readable(put.text) }, faults = [...lineFaults(written, ids, w.earlier ? [mask.hide(w.earlier.text)] : [], [...told, asking, daysNamed([said, ...(v.reads ? w.facts.map((f) => f.text) : [])].join(' '), daysIn(quoted, tongue)), ...(w.earlier ? [mask.hide(w.earlier.text)] : []), ...h.me.rules.map((x) => mask.hide(x))], lang, asking), ...shown.bad, ...unfounded(written, w.facts, said), ...misspoken(written, w.facts, said, lost, p.form === 'either'), ...(strays(v.other ? shown.text : theirs(written, asked), lang ?? 'en') ? ['another language'] : [])];
+  const ids = bareForm ? [] : w.facts.filter((f) => f.value).map((f) => f.id), written = lighter(softly(quiet(stops(typeof o?.line === 'string' ? o.line.trim() : ''), !p.losses.length), lost && p.form !== 'lost'), w.facts, Boolean(heavy) || o?.kind === 'heavier');
+  const put = mask.show(written), shown = { ...put, text: v.other ? put.text : readable(put.text) }, faults = [...lineFaults(written, ids, w.earlier ? [mask.hide(w.earlier.text)] : [], [...told, asking, daysNamed([said, ...(v.reads ? w.facts.map((f) => f.text) : [])].join(' '), daysIn(quoted, tongue)), ...(w.earlier ? [mask.hide(w.earlier.text)] : []), ...h.me.rules.map((x) => mask.hide(x))], lang, asking, v.reads ? smallSaid(asking) : []), ...shown.bad, ...unfounded(written, w.facts, said), ...misspoken(written, w.facts, said, lost, p.form === 'either'), ...(strays(v.other ? shown.text : theirs(written, asked), lang ?? 'en') ? ['another language'] : [])];
   faults.push(...wayOut(fill(shown.text, values, speaker, lang)), ...readsOut(shown.text, w.facts.map((f) => f.text)));
   if (!w.ways.length && /\bfits?\b|\bthere is (?:room|time)\b|\bjagah hai\b/i.test(written.replace(/\b(not|nothing|never|cannot|no|nahi|nahin)\b[^.]{0,30}?\bfits?\b|\bfit nah\w+/gi, ''))) faults.push('says it fits');
   // An illness is somebody's. Whose it is has to stand in what was said, or it is said in their own words.
@@ -144,7 +145,7 @@ export async function weigh(asked: string, given: Weighed, h: Hands, mask: Mask,
   // Beside a grave there is one soft sentence, and nobody looks at it again.
   // A good line is looked at once more, by a reader that did not write it. What it finds, the writer hears, once. Where nobody can look, the line stands as it is.
   if (!faults.length && !before && !(lost && p.form === 'lost')) {
-    const seen = await send('look', { choice: one(asking, 400), ...(w.facts.length ? { facts: lines(w.facts.map(row), 2400) } : {}), line: one(written, 400), ...(w.earlier ? { earlier: `S1 "${one(mask.hide(w.earlier.text), 280)}"` } : {}) }, [...w.facts.map((f, i) => ({ field: 'facts', row: i, of: w.of?.[f.id] ?? (f.about ? [f.about] : []) })), ...(w.earlier ? [{ field: 'earlier', of: [w.earlier.id] }] : []), ...(any.length ? [{ field: 'line', of: any }] : [])]), found = seen.ok ? (seen.out as { ok?: unknown; why?: unknown }) : undefined;
+    const seen = await send('look', { choice: one(asking, 400), ...(w.facts.length ? { facts: lines(w.facts.map(row), 2400) } : {}), line: one(written, 400), ...earlier }, [...took, ...(any.length ? [{ field: 'line', of: any }] : [])]), found = seen.ok ? (seen.out as { ok?: unknown; why?: unknown }) : undefined;
     if (found?.ok === false && typeof found.why === 'string' && found.why.trim()) { const again = await weigh(asked, given, h, mask, send, v, { line: written, why: one(found.why, 240) }); if (!again.why) return again; }
   }
   // The model saw something heavier, and its line broke a rule: then the phone does not come with a chore instead. It says that it cannot weigh this, and asks about whoever is touched.
@@ -159,16 +160,8 @@ const YOURS = /(?<!\p{L})(?:yours (?:to|alone)|(?:is|are) (?:for you|up to you|y
 const alone = (line: string, theirs: boolean, v: Voice) => (theirs && YOURS.test(line) && line.split(/(?<=[.?])\s+/).length < 2 ? `${line} ${say('noteBoth', {}, plainVoice(v))}` : line);
 /** A semicolon is a full stop that did not dare. */
 const stops = (line: string) => line.replace(/\s*;\s+(\p{L})/gu, (_, c: string) => `. ${c.toUpperCase()}`);
-/** They are about to end their work. What it would have brought is on no record, and a sum on the other side alone would make staying look like a loss. */
-const endsWork = (said: string) => /(?<!\p{L})(?:early retirement|retir(?:e|ing)|redundancy|voluntary exit|quit(?:ting)? (?:my |the )?(?:job|work)|leave (?:my |the )job|resign|vrs|naukri chhod\p{L}*|jubil\p{L}*|prejubil\p{L}*|aposent\p{L}*|retraite|vorruhestand|abfindung|k[uü]ndigen|pension(?:e|amento)|licenziar\p{L}*)(?!\p{L})/iu.test(said);
-/** "Mom", when they say mom. */
-const MOTHER = /(?<!\p{L})(m[aou]m)(?=['’]?s?(?!\p{L}))/giu;
-const called = (line: string, said: string) => { const own = [...new Set((said.match(MOTHER) ?? []).map((x) => x.toLowerCase()))]; return own.length === 1 ? line.replace(MOTHER, (m) => (m[0] === 'M' ? own[0][0].toUpperCase() + own[0].slice(1) : own[0])) : line; };
 /** Beside a child, a wound or a signature a chore is silent. */
-const lighter = (line: string, facts: Fact[], heavy: boolean) => (heavy ? unpaid(withoutChores(line, facts), facts) : line);
-/** After "can drown somebody" no sum stands that staying away would cost: it would pull them out to sea. */
-const DEADLY = /(?<!\p{L})(?:drown\p{L}*|kill\p{L}*|deadly|cost (?:a|your|somebody['’]s) life|jaan ja\p{L}*|doob\p{L}*|ahog\p{L}*|matar\p{L}*|afog\p{L}*|noyer|noie\p{L}*|tuer|ertrink\p{L}*|t[oö]ten|annega\p{L}*|uccid\p{L}*)(?!\p{L})/iu;
-const unpaid = (line: string, facts: Fact[]) => { if (!DEADLY.test(line)) return line; const all = line.split(/(?<=[.?])\s+/), keep = all.filter((s) => DEADLY.test(s) || !facts.some((f) => f.side === 'no' && f.kind === 'less' && s.includes(`{${f.id}}`))); return keep.join(' '); };
+const lighter = (line: string, facts: Fact[], heavy: boolean) => (heavy ? withoutChores(line, facts) : line);
 /** In grief the line ends with the first sentence that says something of the day. What comes after it is what staying away would mean. */
 const softly = (line: string, lost: boolean) => { const all = line.split(/(?<=[.?])\s+/); return !lost || all.length < 2 ? line : all.slice(0, Math.max(all.findIndex((s) => /\{F\d/.test(s)), 0) + 1).join(' '); };
 /** A name that stands in the line in its own letters, as they typed it, makes no other language of it: "with 美咲". */

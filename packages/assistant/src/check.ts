@@ -3,8 +3,6 @@ import { type Act, type Reading, UNSURE, VERBS } from './acts.ts';
 import { amountsIn, decimals, goalIn, parseAmount, parseMeasure } from './amounts.ts';
 import { claimed } from './abroad.ts';
 import { oversteps, parts } from './limits.ts';
-import { smallSaid } from './numbers.ts';
-import { foreign } from './tongues.ts';
 import { everyday, weekdays } from './tongues.ts';
 
 const FIELDS = ['what', 'gloss', 'who', 'amount', 'day', 'time', 'until', 'repeat'] as const;
@@ -141,7 +139,7 @@ const sentences = (s: string): number => s.split(/[.?](?:\s|$)/).filter((x) => x
 export const LONGEST_LINE = 36;
 const TELLS = /^(?:at|by|on|in|to|from|for|since|till|until|about|around|only|just|of|and|or|is|was|are|were|the|over|under|than|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\p{L}*|(?:sun|mon|tue|wed|thu|fri|sat)\p{L}*)$/iu;
 /** A line a model wrote for Vidura to say. `ids`: what it may name. `quotes`: their own words, which may be repeated exactly. `given`: the texts it was shown, where a name such as "Q4 plan" may hold a digit. Returns what is wrong. */
-export function lineFaults(line: string, ids: Iterable<string>, quotes: string[] = [], given: string[] = [], lang?: string, typed = ''): string[] {
+export function lineFaults(line: string, ids: Iterable<string>, quotes: string[] = [], given: string[] = [], lang?: string, typed = '', counted: Iterable<number> = []): string[] {
   const bad: string[] = [], seen = given.join(' ').toLowerCase(), shown = new Set(seen.match(/[\p{L}\p{N}]+/gu)), known = new Set([...ids, 'address']); let bare = line;
   for (const m of line.matchAll(/\{([^}]*)\}/g)) if (!known.has(m[1])) bad.push(`unknown id ${m[1]}`);
   for (const m of line.matchAll(/["“]([^"”]+)["”]/g)) { const q = m[1].replace(/[.,]$/, ''); if (quotes.some((x) => x.includes(q))) bare = bare.replace(m[0], ''); else bad.push('a quotation nobody said'); }
@@ -168,7 +166,7 @@ export function lineFaults(line: string, ids: Iterable<string>, quotes: string[]
   bare = bare.replace(/(?<!\p{L})(?:las|los|as|os|les|die|le|i) (?:dos|duas|dois|deux|beiden|zwei|due)(?! (?:d[ií]as|dias|jours|tage|giorni|noches|noites|nuits|n[aä]chte|notti|semanas|semaines|wochen|settimane|mes(?:es)|mois|monate|mesi|a[nñ]os|anos|ans|jahre|anni|horas|heures|stunden|ore|veces|vezes|fois|mal|volte|euros?|reais|mil)(?!\p{L}))(?!\p{L})/giu, '');
   // "Since jan" in the question lets the answer say January.
   const months = [...seen.matchAll(/\b(jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec|mon|tues?|wed|thur?s?|fri|sat|sun)\b/g)].map((m) => m[1].slice(0, 3)), short = (w: string) => months.includes(w.toLowerCase().slice(0, 3));
-  const own = (re: RegExp) => (bare.match(re) ?? []).some((w) => !seen.includes(w.toLowerCase()) && !(re === DAYS && short(w))), told = new Set([...worths(seen), ...(typed && foreign(typed) ? smallSaid(typed) : [])]);
+  const own = (re: RegExp) => (bare.match(re) ?? []).some((w) => !seen.includes(w.toLowerCase()) && !(re === DAYS && short(w))), told = new Set([...worths(seen), ...counted]);
   const list = COUNTS[lang ?? 'hi'];                                                                      // no language named: English or Hindi
   if (list && (bare.match(list) ?? []).map((w) => w.toLowerCase().split(' ')[0]).some((w) => !shown.has(w) && !told.has(worth(w, lang ?? 'hi')))) bad.push('a count of its own'); if (own(DAYS)) bad.push('a day of its own');
   if (lang && weekdays(lang).some((d) => bare.toLowerCase().includes(d.toLowerCase()) && !seen.includes(d.toLowerCase()))) bad.push('a day of its own');

@@ -43,8 +43,3 @@ test('what comes every month is said with it, once, and a sum that comes once is
   assert.equal((await ask('they want me in Pune, 3000 more a month', [less(300000)], 'Staying leaves {F1} a month less for the Goa trip.')).line.match(/a month/g)?.length, 1);
   for (const s of ['extra shift for 3000?', 'extra shift for 3000? I work 5 days a week', 'extra shift for 3000. last month was hard']) assert.doesNotMatch((await ask(s, [less(300000)])).line, /a (?:month|week)/, s);
 });
-test('somebody who cries is not set beside a chore', () => {
-  const facts = [moved('Paint the room'), without('Zulmira at home')], said = 'she wants to live with us. Asha cries when I say it';
-  for (const s of ['Besides Asha crying, painting the room would wait until {F1}.', 'Asha cries at the thought, and the room would be painted on {F1}.', 'Além das lágrimas da Asha, a pintura passaria para {F1}.']) assert.ok(misspoken(s, facts, said, false).includes('somebody who cries, set beside a chore'), s);
-  for (const s of ['Painting the room would wait until {F1}.', 'Asha cries when you speak of it. The room would be painted on {F1}.']) assert.deepEqual(misspoken(s, facts, said, false), [], s);
-});

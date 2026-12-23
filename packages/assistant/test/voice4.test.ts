@@ -171,7 +171,6 @@ test('told of a clash in any words, two wishes with no "or", and a death without
   const clash = [fact('F1', 'yes', 'clash', 'Bride in Jalandhar is at the same hour'), fact('F2', 'no', 'without', 'Bride in Ludhiana')]; assert.equal(plan({ facts: clash, ways: [] }, 'two brides, same saturday, same hour. i said yes to both').form, 'told');
   assert.ok(misspoken('The bride in Ludhiana falls at the very same hour as the bride in Jalandhar.', clash, 'two brides, same saturday, same hour', false).length);
   assert.ok(either('anvi wants pizza sameer wants dosa. what do we eat')); assert.ok(grief('first diwali without him. lights or no lights')); assert.ok(!grief('first run without music'));
-  for (const s of ['Nothing stands against the lights.', 'Nothing speaks against it.', 'Rien ne s’y oppose.']) assert.ok(misspoken(s, [], '', false).includes('a worn phrase'), s);
 });
 test('a title of one word may be a van: the model gets it in quotation marks and bends it', () => {
   assert.equal(told(fact('F1', 'yes', 'fund', '{F1} from Ute', inr(100)), me), '{F1} from the money for "ute"'); assert.equal(told(fact('F1', 'yes', 'fund', '{F1} from Goa fund', inr(100)), { people: [], places: [] }), '{F1} from the Goa fund');

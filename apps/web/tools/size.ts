@@ -43,6 +43,7 @@ const PARTS: Part[] = [
   { what: 'the number words of India', when: 'when a sentence needs them', is: /^india-/, most: 20_000, bare: true },
   { what: GATE, when: 'when one is spoken of', is: /^(?:gate|days-said)-/, most: 40_000, files: 2, bare: true },
   { what: 'what weighs a choice', when: 'when one is asked, or the records are', is: /^speak-/, most: 75_000, without: [PAPER, GATE] },
+  { what: 'the keys and the ways in', when: 'when one is looked after, or an invite is opened', is: /^keys-/, most: 10_000 },
   { what: 'the sentences in five languages', when: 'when one of the five is spoken', is: /^five-/, most: 45_000 },
   { what: 'week, Track, a line and You', when: 'in the quiet after the first day', is: /^further-/, most: 65_000, quiet: true },
   { what: 'what looks things up', when: 'in the quiet after the first day', is: /^look-up-/, most: 15_000, quiet: true },

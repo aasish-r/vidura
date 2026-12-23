@@ -40,7 +40,7 @@ async function wrap(v: unknown): Promise<Bytes> {
 }
 async function unwrap(b: Bytes, most: number): Promise<unknown> {
   if (b[0] > FORMAT) throw new TooNew('written by a newer Vidura');
-  if (b[0] !== FORMAT) throw new Unfit('no format');
+  if (b[0] < 1) throw new Unfit('no format');              // a lower one is from an app before this, and is read. Whoever raises FORMAT must still know how each lower one is made
   try { return decode(await through(b.subarray(1), new DecompressionStream('deflate-raw'), most)); } catch (e) { throw e instanceof Unfit ? e : new Unfit('not packed as ours'); }
 }
 

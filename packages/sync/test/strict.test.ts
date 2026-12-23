@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { randomBytes } from 'node:crypto';
 import { deflateRawSync } from 'node:zlib';
 import * as fc from 'fast-check';
-import { type Change, mergeOf, NotKept, packChange, stampOf, Store as Core } from '@vidura/core';
+import { type Change, mergeOf, NotKept, packChange, stampOf, timeOf, Store as Core } from '@vidura/core';
 import { TooNew } from '@vidura/crypto';
 import { encode } from '../src/cbor.ts';
 import { boxIn, boxOut, partIn, UNPACKED, Unfit } from '../src/format.ts';
@@ -183,7 +183,8 @@ test('a thousand boxes with random damage: two devices take in the same, neither
       const good = { at: c.at(), by: 'me', from: 's', ops: [[x.id, [['role', 'task'], ['name', 'n'], ['by', 'me'], ['via', 'said'], ['minutes', 5], { f: 'text', v: 'words', over: [], src: '0' }, ['from', [{ id: 's', as: 'said' }]]]], [`h${x.id}`, [['act', 'do'], ['when', { day: '2026-12-22' }], ['effects', [{ thing: x.id, kind: 'reads', n: 1, unit: 'min' }]], ['reply', { of: ['p'], line: 'x' }]]]] };
       const change = json(x.way === 'json' ? damage(good, x.at, x.put) : good), box: Record<string, unknown> = { changes: [change], wants: [[a.seat.dev, 1]], has: [[a.seat.dev, 1]], fold: { upto: 1, face: 'f', lost: [], pool: [1] } };
       if (x.way === 'text') change[x.at * 7 % change.length] ^= 1 << (i % 8); let plain: Uint8Array; try { plain = pack(x.way === 'box' ? damage(box, x.at % 20, x.put) : { changes: [change] }); } catch { continue; } if (x.way === 'bytes') plain[1 + x.at % (plain.length - 1)] ^= 1 << (i % 8);
-      await c.send(plain); w.time += 1000; if (i % 5 === 0) { a.put('q', { minutes: i }); b.put('p', { text: `b${i}` }); await a.sync.round(); }
+      await c.send(plain); w.time += 1000; // A bit of the time may have fallen, too. Then the field is dated where nobody can write over it, and that is said: only then.
+      if (i % 5 === 0) { try { a.put('q', { minutes: i }); } catch (e) { if (!(e instanceof NotKept) || Object.values(a.core.regs.get('q') ?? {}).every((r) => timeOf(r.at) < (w.time + 9 * 365 * 86_400_000) * 1000)) throw e; } b.put('p', { text: `b${i}` }); await a.sync.round(); }
     }
     await rounds(a, b); assert.deepEqual([a.sync.fault, b.sync.fault], [null, null]); assert.equal(all(a.core), all(b.core)); w.time += FOLD.mine + 1; a.put('z', { text: 'z' }); a.forget('z'); await rounds(a, b); w.time += FOLD.mine + 1; await rounds(a, b); const n = w.fresh(); await rounds(n, a, b);
     for (const d of [b, n, a.reopened(), n.reopened()]) assert.equal(all(d.core), all(a.core)); for (const d of [a, n]) { d.core.things(); [...d.core.haps()]; d.core.between('2026-12-20', '2026-12-24'); d.core.aside(); }

@@ -10,7 +10,7 @@ Walking the eight [personas](../personas/README.md) through the drawn screens on
 2. **Hello does not say that this is an AI, or that words leave the phone.** Ingrid looks for it first. The model provider's [usage policy](https://www.anthropic.com/legal/aup) also requires telling people that they are dealing with an AI, at the start of a session or in the interface.
 3. **Two of the six examples cannot be answered on the first day.** "Where did my money go this month?" and "Can I take Friday off?" need records. A person who taps one meets an empty answer in the first minute.
 4. **Tapping an example files somebody else's life.** "Tap one to try it" on "Remind me to take my tablet at eight in the morning" would put a tablet in Kabir's day.
-5. **The first promise cannot be kept as drawn.** "I will ask about the tablet at eight each morning" needs leave to notify. On Android 13 and later a new app's notifications are [off by default](https://developer.android.com/develop/ui/views/notifications/notification-permission) until the person allows them. Nothing on the screen asks. An inexact alarm may also arrive [up to an hour late](https://developer.android.com/develop/background-work/services/alarms); an exact one needs a permission that a new install does not have.
+5. **The first promise cannot be kept as drawn.** "I will ask about the tablet at eight each morning" needs leave to notify. On Android 13 and later a new app's notifications are [off by default](https://developer.android.com/develop/ui/views/notifications/notification-permission) until the person allows them. Nothing on the screen asks. An inexact alarm may also arrive [up to an hour late](https://developer.android.com/develop/background-work/services/alarms); an exact one needs a permission that a new install does not have. So it is said only where the phone has allowed it. Elsewhere: "I will put the tablet in your day at 08:00 each morning", and in a browser also: "This page cannot ring, so I cannot call you then."
 6. **The money is in rupees and lakhs for everyone.**
 
 ## The first minute, word for word
@@ -68,8 +68,8 @@ The card "Now in your Vidura", with where each thing went, and Undo. Then **one*
 
 | Order | If | Vidura says | Button |
 | --- | --- | --- | --- |
-| 1 | Something has a time | To ring you at eight, I need your phone's leave. | Allow |
-| 2 | The browser may forget, or this is the third thing kept. Again after a week, while one lost device would take everything | Lock this with your fingerprint. It can then open on your other devices too, and I never receive the fingerprint. | Lock it |
+| 1 | Something will ring: a medicine, or a task with an hour. Not an appointment | To ring you at eight, I need your phone's leave. | Allow |
+| 2 | The browser may forget, or this is the third thing kept. Again after a week, while one lost device would take everything | Lock this with your fingerprint, the way you unlock your phone. Your phone checks it, and I never receive it. Your records can then open on your other devices too. | Lock it |
 | 3 | A connection bears on what was said | Doctor's appointments can come from your calendar. | Connect |
 
 > That is all the setup there is.

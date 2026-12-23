@@ -75,7 +75,7 @@ test('the first day of somebody who says no: what is offered works, a tablet kee
   await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, HARD); await button(page, 'No, keep it here').click();
   await expect(page.getByText('For example, this I can read here:')).toBeVisible(); await button(page, '“Lunch 400”').click(); await expect(bar(page)).toHaveValue('Lunch 400'); await bar(page).press('Enter'); await expect(page.locator('.turn .voice')).toContainText('₹400');
   await tell(page, 'My thyroid tablet, at 6, the small one'); await expect(button(page, '06:00, every day')).toBeVisible(); await expect(button(page, '18:00, every day')).toBeVisible(); await button(page, '06:00, every day').click(); await expect(page.locator('.turn .voice')).toContainText('06:00');
-  await tell(page, 'Every day at 6 in the morning, please.'); await expect(page.getByText('What shall I remind you of then?')).toBeVisible(); await tell(page, 'water the plants'); await expect(page.locator('.turn .voice')).toContainText('06:00');
+  await tell(page, 'Every day at 6 in the morning, please.'); await expect(page.getByText('This page cannot ring. What is that hour for?')).toBeVisible(); await tell(page, 'water the plants'); await expect(page.locator('.turn .voice')).toContainText('06:00');
   await expect(button(page, 'Yes, you may')).toHaveCount(0);
 });
 test('an example that was tapped and not touched is gone when the app is opened again, what stood before it is not, and one that was changed stays', async ({ page }) => {
@@ -94,11 +94,11 @@ test('one number that could be money is one question with two answers, and no ex
 });
 test('the day of Shanta, with large text: her tablets are read here, the question says who would read more, and a reminder without an hour says so', async ({ page }) => {
   await grow(page, 'large'); await page.setViewportSize({ width: 390, height: 780 }); await page.goto('/?demo=new'); await button(page, 'Madam').click();
-  await tell(page, 'Remind me to take my thyroid tablet at 6 before breakfast and BP tablet at 9 after breakfast, please'); await expect(page.locator('.turn .voice')).toContainText('thyroid tablet at 06:00'); await expect(page.locator('.turn .voice')).toContainText('BP tablet at 09:00');
+  await tell(page, 'Remind me to take my thyroid tablet at 6 before breakfast and BP tablet at 9 after breakfast, please'); await expect(page.locator('.turn .voice')).toContainText('thyroid tablet in your day at 06:00'); await expect(page.locator('.turn .voice')).toContainText('BP tablet in your day at 09:00');
   await tell(page, HARD); const card = page.locator('.card:has(+ .may-go)'); await expect(card).toContainText('The service is Claude, by Anthropic.'); const words = await card.innerText(); expect(['longer sentences', 'It gets what you say', 'If not, I still do reminders', 'Claude'].map((x) => words.indexOf(x)).every((x, i, all) => x >= 0 && (!i || x > all[i - 1]))).toBe(true);
   await button(page, 'No, keep it here').click(); await expect(page.locator('.turn .voice')).toContainText('I could not read them here');
   // Asked to be reminded, and no hour: it says so, and an hour is one tap.
-  await tell(page, 'Remind me to call Asha'); await expect(page.getByText('This does not ring yet. When shall I remind you?')).toBeVisible(); await button(page, 'No reminder').click(); await expect(button(page, 'No reminder')).toHaveCount(0);
+  await tell(page, 'Remind me to call Asha'); await expect(page.getByText('This page cannot ring. When is it for?')).toBeVisible(); await button(page, 'No reminder').click(); await expect(button(page, 'No reminder')).toHaveCount(0);
 });
 test('a new person saves for something each month, asks about a purchase, and the cost names that goal; its page says so', async ({ page }) => {
   await page.goto('/?demo=new'); await button(page, 'Madam').click();

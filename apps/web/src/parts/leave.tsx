@@ -43,5 +43,7 @@ export function Older() {
   return line ? <div class="card offer"><p>{line}</p><Button small onClick={() => void run({ do: 'readOlder' })}>{COPY.mayGo.older}</Button></div> : null;
 }
 
-/** Under a medicine that is to ring, where nothing can. Said at once, because silence would look like "nothing to take". */
+/** Under an answer that says that notifications are off: the way to switch them on. */
+export const LetRing = () => <div class="gutter"><Button small onClick={() => void letItRing()}>{COPY.cannotRing.open}</Button></div>;
+/** Under the question about the hour of a medicine, where nothing can ring. Said at once, because silence would look like "nothing to take". */
 export const NoRing = () => { const why = silent.value; return why ? <FootNote>{COPY.cannotRing[why]} {why === 'no' && <Button look="text" class="in-line" onClick={() => void letItRing()}>{COPY.cannotRing.open}</Button>}</FootNote> : null; };

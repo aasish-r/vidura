@@ -1,4 +1,5 @@
 // What was said, word for word, and what each sentence became.
+import { couldBeTask } from '@vidura/assistant/could-be';
 import { addDays, type Change, type Day, dayNo, type Happening, type Id, isThing, type Rec, livedOn, isDose } from '@vidura/core';
 import { say, voiceFor } from '@vidura/assistant/lines';
 import type { Go, Row, Turn } from '../api.ts';
@@ -72,7 +73,7 @@ export function turnOf(c: Ctx, h: Happening): Turn {
   };
 }
 /** "Lunch 400" under "340 for lunch" is taken for a wrong answer. So no example stands under a sentence with a number in it. */
-const spared = ({ try: example, ...rest }: Record<keyof typeof ALONE, string>, said: string) => (/\p{N}/u.test(said) ? rest : { ...rest, try: example });
+const spared = ({ try: example, task, ...rest }: Record<keyof typeof ALONE, string>, said: string) => ({ ...rest, ...(couldBeTask(said) ? { task } : {}), ...(/\p{N}/u.test(said) ? {} : { try: example }) });
 /** The fund that was just put in the place of the one that gives way, while the choice that asked for it stands open. */
 function nowGives(c: Ctx, r: Reply, back: boolean): { gives?: string } {
   const id = r.state === 'choosing' && r.change && !back ? c.s.history.get(r.change)?.ops.find((o) => o.f === 'takesSpare' && o.v)?.id : undefined, t = c.s.find(id); return t ? { gives: L.nowGives(t.name) } : {};

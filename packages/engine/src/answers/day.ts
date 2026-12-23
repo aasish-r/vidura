@@ -1,3 +1,4 @@
+import { couldBeTask } from '@vidura/assistant/could-be';
 import { addDays, type Day, day as dayOf, dayNo, doseName, dow, giveOf, type Happening, type Thing, isDose, isNight, noDay, span, wallAt, goesBy, livedOn, pageOf } from '@vidura/core';
 import { say } from '@vidura/assistant/lines';
 import type { Row } from '../api.ts';
@@ -57,7 +58,7 @@ function line(c: Ctx, parts: ReturnType<typeof dayOf>, night: Happening | undefi
   if (tasks.length) return only(tasks[0]);
   if (next) return L.isAt(isDose(c.s, next) ? doseName(c.s, next) : nameOf(c.s, next), at(next));
   if (open.length && (parts.above.length || parts.below.length || parts.notMarked.length)) return L.nothingAhead;
-  return parts.above.length || parts.below.length ? L.freeAlready(a) : undefined;
+  return parts.above.length || parts.below.length ? L.freeAlready(a, c.now.slice(11)) : undefined;
 }
 
 /** The happenings of a day worth naming when there is room for two: what is hers to do, not the frame of the day. */
@@ -102,7 +103,7 @@ export const dayViews: Pick<Impl<DayViews>, 'day'> = {
       // "One thing has no day", and right under it stands which one.
       ...(isToday && bare && !first && !asks.length && !c.place.coming && !young && noDay(c.s, c.w.me, c.today).length ? { loose: noDay(c.s, c.w.me, c.today).slice(0, 3).map((t) => ({ id: t.id, name: t.name, tone: 'plain' as const, go: { to: 'task' as const, id: t.id } })) } : {}),
       ...(rest ? { rest } : {}),
-      ...(unread(c, d).length ? { waiting: unread(c, d).map((h) => ({ id: h.id, text: h.text ?? '', note: L.waitingFor(waitedOut(h, c.today) ? 'held' : replyOf(h)!.waits!), ...(isHeld(h) ? { held: true as const } : {}) })) } : {}),
+      ...(unread(c, d).length ? { waiting: unread(c, d).map((h) => ({ id: h.id, text: h.text ?? '', note: L.waitingFor(waitedOut(h, c.today) ? 'held' : replyOf(h)!.waits!), ...(isHeld(h) && couldBeTask(h.text ?? '') ? { held: true as const } : {}) })) } : {}),
     };
   },
 };

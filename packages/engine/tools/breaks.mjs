@@ -18,6 +18,13 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['the clock counts its minute from the opening', 'packages/engine/src/minute.ts', '60_000 - (now % 60_000) + 25', '60_000', 'small-true', 'turns with the clock'],
+  ['one minute that fails stops the clock', 'packages/engine/src/minute.ts', '{ next(); call(); }', '{ call(); next(); }', 'small-true', 'turns with the clock'],
+  ['at noon the evening is given away', 'packages/engine/src/lines.ts', "clock >= '12:00' && clock < '17:00'", 'false', 'small-true', 'the rest of the day'],
+  ['"Call Mother" in Bengali is taken for a question, because "to" is written like the end of "who"', 'packages/assistant/src/could-be.ts', 'const ASKS_NATIVE = /(?<![\\p{L}\\p{M}])', 'const ASKS_NATIVE = /', 'small-true', 'under a question'],
+  ['"Can you call the plumber" gets no button', 'packages/assistant/src/could-be.ts', 'if (plain !== s) return true;', '', 'small-true', 'under a question'],
+  ['"Make it a task" stands under a question', 'packages/assistant/src/could-be.ts', 'return !(FIRST.test(s) || ', 'return !(false && FIRST.test(s) || ', 'small-true', 'under a question'],
+  ['"One more than a month ago", in the first week', 'packages/engine/src/answers/tasks.ts', 'if (![...c.s.things()].some(', 'if (false && ![...c.s.things()].some(', 'small-true', 'a month ago'],
   ['"no yoga for two weeks from Wednesday" ends it for good', 'packages/assistant/src/right-one.ts', 'if (all.some((w, k) => !mine.has(k) && HOW_LONG.test(w))) return false;', '', 'right-one', 'only beside the thing itself'],
   ['"no yoga, exams from Wednesday" ends yoga for good', 'packages/assistant/src/right-one.ts', '.every((x) => light(x)));', '.every((x) => !!x));', 'right-one', 'only beside the thing itself'],
   ['a "from" of another language ends yoga for good', 'packages/assistant/src/right-one.ts', 'if (p.in.some((code) => LEADS[code][kind]?.test(w))) return true;', 'if (Object.values(LEADS).some((of) => of[kind]?.test(w))) return true;', 'right-one', 'counts in its own language'],
@@ -873,7 +880,7 @@ const BREAKS = [
   ['what somebody else spent is filed as the person\'s own', 'packages/assistant/src/spent.ts', '(byAnother(words) && !/(?<![a-z])mujh?se(?![a-z])/.test(line)) || TOGETHER', 'TOGETHER', '../assistant/spent', 'money that may be owed'],
   ['a fever is asked about as money', 'packages/assistant/src/spent.ts', 'bare && (reads({ words, from, to, bare, ...x }) || ', 'bare && (', '../assistant/spent', 'one number that could be a sum'],
   ['a no to "did you spend it" says that it was read', 'packages/assistant/src/turn.ts', "label: say('noMedicine', {}, v), unread: why }", "label: say('noMedicine', {}, v) }", 'first-no', 'money in everyday words'],
-  ['an example stands under a sentence with a number, like a wrong answer', 'packages/engine/src/answers/said.ts', '(/\\p{N}/u.test(said) ? rest :', '(false ? rest :', 'first-no', 'money in everyday words'],
+  ['an example stands under a sentence with a number, like a wrong answer', 'packages/engine/src/answers/said.ts', '(/\\p{N}/u.test(said) ? {} :', '(false ? {} :', 'first-no', 'money in everyday words'],
   ['one number that could be money is left without a question', 'packages/assistant/src/turn.ts', '? maybeSpent(text, h.me.currency) : undefined;', '? undefined : undefined;', 'first-no', 'money in everyday words'],
   ['a task made of a sentence loses its hour in silence', 'packages/assistant/src/turn.ts', "text, h, v, !refused && CLOCK.test(words));", "text, h, v, false);", 'first-no', 'keeps what was said'],
   ['"kept" is the last word for somebody who asked to be reminded', 'packages/assistant/src/turn.ts', "return heard ? a : silent(a, p.deeds, said, h, v);", "return a;", 'first-no', 'never left with "kept"'],

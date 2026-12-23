@@ -5,6 +5,7 @@
 import { type Day, fold, latin } from '@vidura/core';
 import { act, type Act, type Reading } from './acts.ts';
 import { parseAmount } from './amounts.ts';
+import { OWN_CARD } from './numbers.ts';
 import { clocked } from './clock.ts';
 import { byAnother, known, spentOn, toSomebody } from './spent.ts';
 import { isRequest } from './door.ts';
@@ -106,7 +107,7 @@ const only = (what: string, open: string[]): boolean => {
 };
 function pattern(raw: string, open: string[], today?: Day): Act | null {
   const t = clocked(raw).trim().replace(/\s+/g, ' ').replace(/[.!]+$/, ''), s = t.toLowerCase(); let m: RegExpMatchArray | null; const is = (re: string | RegExp) => (m = s.match(re instanceof RegExp ? re : new RegExp(re, 'u')));
-  const simple = shape(raw, today); if (simple && !/\?/.test(raw)) return simple;
+  const simple = shape(raw, today); if (simple && !/\?/.test(raw)) return hanging(simple);
   // "I took it", "I skipped my tablet": the whole sentence, and nothing beside it. What it was taken or left out of is for the records to say.
   if (is(/^(?:i )?(?:have |just |already )*(?:took|taken|skipped|missed|didn['’]?t take|did not take) (?:(it|them)|(?:the|my) (tablets?|pills?|medicines?|capsules?|insulin))(?: (?:now|just now|already|today))?$/)) return act('log', { what: m![1] ? 'it' : m![2], day: 'today' });
   if (HARD.test(t) || (TOTAL.test(t) && (t.match(/\d[\d,.]*/g) ?? []).length > 1)) return null;
@@ -124,6 +125,16 @@ function pattern(raw: string, open: string[], today?: Day): Act | null {
   return null;
 }
 
+/** "Petrol 2000 on my HDFC card": what it was paid with is kept in the words, and is no part of what it was for. Only behind a sum, only a card of one's own, and not when somebody is named who paid: "Kiran bought groceries 900 on my card". */
+const WITH_CARD = new RegExp(String.raw`(?<=\p{L}.*(?<![\p{L}\d])(?:rs\.? ?|₹ ?)?\d[\d,]*(?:\.\d\d?)?(?:\/-)?(?: for [\p{L} ]{2,30}?)?) (?:on|with|by|via|from) ${OWN_CARD}(?=(?: today)?[.!]*$)`, 'iu'), SOMEBODY_PAID = /^(?!(?:i|we|just|today|yesterday|have|i['’]ve)\s)\P{Nd}*?\S\s+(?:paid|spent|bought|gave)(?!\p{L})/iu;
+const paidWith = (said: string): string => said.length > 160 || SOMEBODY_PAID.test(said) ? said : said.replace(WITH_CARD, '');
+/** "Call the bank after 3 pm": it is asked for at three. Not "10 minutes after 3 pm", and not "after the 3 pm meeting". */
+const fromHour = (said: string): string => said.replace(/(?<!\d |minutes? |mins? |hours? |hrs? |an |soon |right |just |only |shortly |bit |little |long |well |straight |directly |immediately |days? |weeks? |not |never |until |till )(?<![\p{L}\p{N}])(?:(?:any ?time |some ?time )?(?:after|from)|around|about)(?= \d{1,2}(?:[:.]\d\d ?(?:[ap]\.?m\.?)?| ?[ap]\.?m\.?)(?:[.!]*$|,? (?:tomorrow|on|every|this|next|please|pls)(?!\p{L})))/iu, 'at')
+  // "At 3 pm tomorrow" is "tomorrow at 3 pm".
+  .replace(/(?<=\S) at (\d{1,2}(?:[:.]\d\d)? ?[ap]\.?m\.?) ((?:on |this |next )?(?:tomorrow|(?:mon|tues|wednes|thurs|fri|satur|sun)day))(?=[.!]*$)/iu, ' $2 at $1');
+/** "Call the bank before", at three: what stands before the hour belongs to when. Rather unread, and asked. */
+export const hangs = (what: string): boolean => /(?:^| )(?:before|until|till|after|since|from|than|past|around|about|between)$/i.test(what);
+const hanging = (x: Act | null): Act | null => (x && ['task', 'event'].includes(x.do) && x.time && hangs(x.what) ? null : x);
 /** "Kiran paid 120": what stands before is who, or what it was for. */
 const PAYER = / (?:paid|spent|gave|bought)$/i;
 const TOTAL = /\b(?:total|totals|altogether|together|kul|in all|makes|sab milake|mila ?kar)\b/i, FILLER = /\b(?:so|that|this|which|it|is|was|the|a|grand|in|all|of|comes? to|came to|makes|total|totals|altogether|together|kul|sab|milake|mila ?kar|hua|hue|hai|for|both|everything|just|only)\b|['’]s\b|[=:]/gi;
@@ -175,10 +186,10 @@ export function read(raw: string, o: { open?: string[]; name?: string; address?:
   // A medicine first: any other pattern would make an errand of "Metformin at 8 after breakfast".
   const taken = dosesAlone(raw, o.medicines, o.names), drug: Read | undefined = taken && { acts: taken.map((d) => d.act), unsure: 'none', tier: 'pattern', doses: taken.map(({ said, hours }) => ({ said, hours })) }; if (drug?.doses?.some((d) => d.hours.length)) return drug;
   // Everyday words for money that went. Only what the patterns leave.
-  const plain = pattern(raw, open, o.today), whole = (plain && PAYER.test(plain.what) && (o.names ?? []).some((n) => n.toLowerCase() === plain.what.replace(PAYER, '').toLowerCase()) ? null : plain) ?? spentOn(raw); if (whole) return { acts: [whole], unsure: 'none', tier: 'pattern' };
+  const plain = hanging(pattern(fromHour(paidWith(raw)), open, o.today)), whole = (plain && PAYER.test(plain.what) && (o.names ?? []).some((n) => n.toLowerCase() === plain.what.replace(PAYER, '').toLowerCase()) ? null : plain) ?? spentOn(raw); if (whole) return { acts: [whole], unsure: 'none', tier: 'pattern' };
   const sums = sumsIn(raw, o.names ?? [], open, o.today); if (sums) return sums;
   if (drug) return drug;
   // "Lunch 240, auto 80, remind me to call the plumber": several sentences, each of which must be sure on its own.
   const parts = raw.split(JOINED).filter((x) => x.trim()); if (parts.length < 2 || parts.length > 6) return null;
-  const all = parts.map((x) => pattern(x, open, o.today)); return all.every((x) => x !== null) ? { acts: all as Act[], unsure: 'none', tier: 'pattern' } : null;
+  const all = parts.map((x) => hanging(pattern(fromHour(paidWith(x)), open, o.today))); return all.every((x) => x !== null) ? { acts: all as Act[], unsure: 'none', tier: 'pattern' } : null;
 }

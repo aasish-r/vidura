@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import * as fc from 'fast-check';
 import { Store as Core, mergeOf } from '@vidura/core';
 import { rand, TooNew } from '@vidura/crypto';
+import { Refused } from '../src/account.ts';
 import { FOLD, Fault } from '../src/sync.ts';
 import { decode, encode } from '../src/cbor.ts';
 import { LIMITS } from '../src/protocol.ts';
@@ -189,7 +190,8 @@ test('a long life still folds: the parts grow, and there are never more than the
   const parts = mergeOf(s).parts(); assert.ok(parts.length <= LIMITS.parts, String(parts.length)); assert.ok(parts.every((p) => p.length < LIMITS.box)); const small = new Core('t', () => 1); small.commit('me', [{ id: 'n', role: 'note', name: '', by: 'me', via: 'said' } as never]); assert.equal(mergeOf(small).parts().length, 1);
 });
 test('a snapshot that breaks a rule is said, and not tried again in silence for ever', async () => {
-  const w = new World(), a = w.devices[0]; a.put('r', { text: 'x' }); await a.sync.round(); a.merge.parts = () => Array.from({ length: LIMITS.parts + 1 }, () => new Uint8Array(1)); a.forget('r'); w.time += FOLD.mine + 1; await assert.rejects(a.sync.round(), (e) => e instanceof Fault && e.what === 'refused'); assert.equal(a.sync.fault, 'refused');
+  const w = new World(), a = w.devices[0]; a.put('r', { text: 'x' }); await a.sync.round(); a.merge.parts = () => Array.from({ length: LIMITS.parts + 1 }, () => new Uint8Array(1)); a.forget('r'); w.time += FOLD.mine + 1; await assert.rejects(a.sync.round(), Refused); assert.equal(a.sync.fault, null, 'the server may be the older one for a while');
+  for (let i = 0; i < 4; i++) { w.time += 900_000; await assert.rejects(a.sync.round(), i < 3 ? Refused : (e) => e instanceof Fault && e.what === 'refused'); } assert.equal(a.sync.fault, 'refused');
 });
 test('no room beside the old snapshot today: tried again later, and nothing stops', async () => {
   const w = new World(), a = w.devices[0]; a.put('r', { text: 'x' }); await a.sync.round(); a.forget('r'); w.time += FOLD.mine + 1; w.space.allow = { day: Math.floor(w.time / 86_400_000), read: 0, words: 0, paper: 0, holders: 0, links: 0, writes: LIMITS.writesADay }; await rounds(a); assert.deepEqual([a.sync.fault, w.space.live], [null, undefined]);

@@ -27,7 +27,7 @@ One page for the owner, for the first opening and for every version after it. Th
 | The page | the very page that was built, its rules, its script, the two well-known files, and both Workers once more | the same |
 | After | the walk of [`live.ts`](../workers/live.ts) as a made-up person, who is forgotten at the end | any step fails |
 
-The Workers come first, because the page may need a call that only the new vault knows. When it stops in the middle, what is new works with what is older. Mend it and start `go` again: what is there already is put there once more, and nothing is lost by that.
+**The servers always go before the page,** and the script stops before the page when the vault or the relay is not right. The page may need a call that only the new vault knows, and the new servers still answer the page from before. So a page that is newer than its server exists only after going back, or on a phone whose app came early. When it stops in the middle, what is new works with what is older. Mend it and start `go` again: what is there already is put there once more, and nothing is lost by that.
 
 Every answer names the commit that gave it, in the header `x-vidura-version`. To see what runs now: `curl -si -X POST https://vidura-app.pages.dev/v1/ask | grep -i x-vidura`.
 
@@ -58,8 +58,10 @@ For a few minutes the servers are newer than the page. A phone app can be older 
 | | What a person sees |
 | --- | --- |
 | The device is older | Copying goes on. A sentence it cannot read by itself is kept: "This app has to be updated before I can read it." Once the page is loaded again and newer, the words are read |
-| The device is newer | A sentence is kept: "I am working from this device alone for now." What the vault does not take yet is "Waiting to be copied". Both go on by themselves when the server has followed |
+| The device is newer | A sentence is kept: "I am working from this device alone for now." What the vault does not take yet is "Waiting to be copied", with the time of the last copy. Both go on by themselves when the server has followed. After an hour it says that the server has not taken it, and tries on every quarter of an hour |
 | Another device wrote in a newer way | "A newer Vidura is needed before anything is copied. Load the page again." |
+
+**No state of copying needs the page to be loaded again,** but for one: a newer Vidura is another program and has to be loaded. Every other one, also "shut out", "forgotten" and "does not fit", is looked at again every quarter of an hour, because a server can be put right: with a lost `ID_KEY` every device is told that it is shut out, and goes on by itself once the key is back.
 
 Nothing is lost in any of them, and nobody has to do anything but load the page again in the first and the last. The first request of a new server may be ended by the runtime. The page sends it again by itself, three times at most, and says nothing about it.
 

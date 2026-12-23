@@ -22,7 +22,8 @@ function wrong(text: string): string[] {
 
 test('every line follows the rules of the voice', () => {
   assert.ok(all.length > 180);
-  for (const l of all) assert.deepEqual(wrong(l.text), [], `${l.key} (${l.lang}): ${l.text}`);
+  // One sentence stands with its semicolon in the philosophy and in the drawing `Fit`: "Asha has not been told; that part is yours." It has one, and no other line has any.
+  for (const l of all) { const own = /^untold(Bare)?$/.test(l.key); if (own) assert.equal(l.text.split(';').length, 2, l.key); assert.deepEqual(wrong(own ? l.text.replace(';', ',') : l.text), [], `${l.key} (${l.lang}): ${l.text}`); }
   assert.equal(all.filter((l) => l.lang === 'en' && /\bsorry\b/i.test(l.text)).length, 1, 'sorry is said once, for a death');
 });
 test('the rules can fail', () => {

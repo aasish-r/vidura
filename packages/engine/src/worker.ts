@@ -39,6 +39,10 @@ async function run(start: Start): Promise<void> {
   const from = new URL('../vendor/sqlite3.wasm', import.meta.url).href, store = start.sqlite ? made.then((m) => m ?? program(from)) : program(from), sqlite = Promise.all([init({ print() {}, printErr() {}, instantiateWasm(imports, done) { void store.then(async (m) => { done(await WebAssembly.instantiate(m, imports), m); }).catch(() => { /* said by `sqlite` */ }); } }), store]).then(([lib]) => lib);
   sqlite.catch(() => { /* it is waited for below, and fails there */ });
   const keeps = hasStorage(); let vault: Vault | undefined, knew = start.life, way: Joins | undefined;
+  /** The disk went away under the engine, and this window is about to open the records again. `last`: when that was, `whole`: they are read at once from now on. */
+  let lost = false, last = -Infinity, whole = false, slow: ReturnType<typeof setTimeout> | undefined;
+  /** Not said of a moment that nobody notices. The pages stand meanwhile as they were drawn, and what is asked waits. */
+  const back = () => { clearTimeout(slow); slow = undefined; };
 
   // On the phone the shell keeps the seeds, in the hardware. In a browser they stay here, where no script of the page can read them.
   const { joins } = start, seedsOf = (k: Beside) => (joins?.keeps ? page.shell : k.seeds) as Joins['seeds'], roads: Omit<Joins, 'seeds'> | undefined = joins && {
@@ -65,7 +69,7 @@ async function run(start: Start): Promise<void> {
   /** Hold the records for as long as nobody else asks for them. Then wait for our next turn. `alone`: this window keeps nothing. `over`: what it held was forgotten, and it begins nothing by itself. */
   const hold = async (): Promise<'next' | 'alone' | 'over'> => {
     let kept: Beside; const near = beside(start.key, knew); near.catch(() => { /* it is waited for below, and fails there */ });
-    try { if (!await keeps) return 'alone'; kept = await near; } catch { if (!vault) return 'alone'; page.say(nothingYet(start, { trouble: 'elsewhere' })); await new Promise((r) => { setTimeout(r, 3000); }); return 'next'; }
+    try { if (!await keeps) return 'alone'; kept = await near; } catch { if (!vault) return 'alone'; back(); page.say(nothingYet(start, { trouble: lost ? 'broken' : 'elsewhere' })); await new Promise((r) => { setTimeout(r, 3000); }); return 'next'; }
     try {
       if (!kept.over) return await held(kept);
       const line = kept.over.unfinished; if (line === undefined) { tell({ k: 'gone', line: L.allForgotten('web', false) }); return 'over'; }
@@ -77,26 +81,32 @@ async function run(start: Start): Promise<void> {
     let db: Opened; knew = kept.life; tell({ k: 'life', life: knew }); way = roads && { ...roads, seeds: seedsOf(kept) };
     if (!vault) { vault = new Vault(await sqlite.catch((e: unknown) => { page.say(nothingYet(start, { trouble: 'broken' })); throw e; })); at('sqlite'); }
     try { db = await vault.open(kept.key); } catch (e) {
-      if (e instanceof Unreadable) { page.say(nothingYet(start, { trouble: 'unreadable' })); throw e; }
-      page.say(nothingYet(start, { trouble: 'elsewhere' })); await new Promise((r) => { setTimeout(r, 3000); }); return 'next';      // never an empty store instead: try again
+      if (e instanceof Unreadable) { back(); page.say(nothingYet(start, { trouble: 'unreadable' })); throw e; }
+      back(); page.say(nothingYet(start, { trouble: lost ? 'broken' : 'elsewhere' })); await new Promise((r) => { setTimeout(r, 3000); }); return 'next';      // never an empty store instead: try again
     }
-    at('file'); const { had } = kept; let marked = had;
+    back(); at('file'); const { had } = kept; let marked = had;
     const about = (): Partial<Status> => ((had || db.beside) && host && !host.store.recs.size && !host.store.forgotten.size ? { trouble: db.beside ? 'unreadable' : 'lost', first: false } : {});
     const saved = () => { if (marked) return; marked = true; void kept.mark(true); };
     let rows: Rows | undefined;
-    try { rows = await readFirst(db.sql, life, (s, day) => { page.look(nothingYet(start, s), day); at('look'); }, breath); at('read'); } catch { rows = undefined; /* said below, if the records cannot be read at all */ }
+    try { rows = await readFirst(db.sql, life, (s, day) => { page.look(nothingYet(start, s), day); at('look'); }, breath, whole); at('read'); } catch { rows = undefined; /* said below, if the records cannot be read at all */ }
     let shown = () => {}; const day = new Promise<void>((yes) => { shown = yes; });
-    try { host = createEngine({ ...life, shown: day, ...(way ? { joins: way } : {}), sql: db.sql, room, rows: () => { const r = rows; rows = undefined; return r; }, about, saved, wipe: (line) => new Promise<boolean>((gone) => { wipe = { line, gone }; letGo?.(); }) }); }
-    catch (e) { db.close(); page.say(nothingYet(start, { trouble: e instanceof Newer ? 'newer' : 'unreadable' })); throw e; }
+    lost = false; try { host = createEngine({ ...life, shown: day, ...(way ? { joins: way } : {}), sql: db.sql, room, rows: () => { const r = rows; rows = undefined; return r; }, about, saved, lost: (why) => { lost = true; whole ||= why === 'old'; letGo?.(); }, wipe: (line) => new Promise<boolean>((gone) => { wipe = { line, gone }; letGo?.(); }) }); }
+    catch (e) { try { db.close(); } catch { /* the words below are said all the same */ } page.say(nothingYet(start, { trouble: e instanceof Newer ? 'newer' : 'unreadable' })); throw e; }
     page.attach(host); at('engine'); word('have'); void room.keep().catch(() => { /* the next start tries again */ });
     // The first day is on its way to the page. What only a sentence needs is made now, bit by bit. A sentence that comes before the end makes for itself what it needs.
     setTimeout(() => { shown(); void host?.ready(breath).catch(() => { /* the sentence that needs it fetches it again, and says so if it does not come */ }); }, 500);
-    await new Promise<void>((done) => { letGo = done; if (asked || wipe) done(); });
-    letGo = undefined; asked = false; page.detach(); host.stop(); shown(); await host.idle(); host = undefined;
-    db.close();
+    await new Promise<void>((done) => { letGo = done; if (asked || wipe || lost) done(); });
+    if (lost && !wipe) slow = setTimeout(() => { page.say(nothingYet(start, { trouble: 'broken' })); }, 1500);
+    letGo = undefined; asked = false; page.detach(); host.stop(); shown();
+    // One that is lost writes nothing any more, so nobody waits for what it still asks of a model. The sentence is sent again.
+    if (!lost) await host.idle(); host = undefined;
+    // A disk that answers nothing may not answer to this either. Then it is opened again all the same.
+    try { db.close(); } catch (e) { if (!lost) throw e; }
     // "Gone" is said when it is gone. Whoever closes the window after reading it leaves nothing behind.
     if (wipe) { const { line, gone } = wipe; wipe = undefined; const yes = await wiping(kept, line); gone(yes); if (yes) return 'over'; }
-    else page.say(nothingYet(start, { trouble: 'elsewhere' }));
+    else if (!lost) page.say(nothingYet(start, { trouble: 'elsewhere' }));
+    // A second time within a minute: not at once again.
+    else { const now = performance.now(); if (now - last < 60_000) await new Promise((r) => { setTimeout(r, 3000); }); last = now; }
     return 'next';
   };
   // A window asks, and the one that has the records lets go if the other was looked at later. If not, it says that it has them. A tab that was waiting longer may get them first, and is then asked in turn.
@@ -104,7 +114,7 @@ async function run(start: Start): Promise<void> {
     if (typeof data !== 'string') { if (data.is === 'looked') theirs = data.at; return; }
     const newer = theirs === undefined || theirs > looked; theirs = undefined;
     if (data === 'please') { if (newer) { asked = !!host; letGo?.(); } else if (host) word('have'); }
-    else if (data === 'have' && !host) { if (newer && !over) page.say(nothingYet(start, { trouble: 'elsewhere' })); else word('please'); }
+    else if (data === 'have' && !host) { if (newer && !over) { back(); page.say(nothingYet(start, { trouble: 'elsewhere' })); } else word('please'); }
   };
   looked = start.looked ?? 0; word('please');
   const turn = () => navigator.locks.request(LOCK, hold); let first: ReturnType<typeof turn> | undefined = turn();

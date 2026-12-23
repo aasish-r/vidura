@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { accountPdf, month } from '@vidura/money/fixtures';
-import { inFront } from './in-front.ts';
+import { inFront, toRing } from './in-front.ts';
 
 const [mode, given] = process.argv.slice(2), byHand = mode === 'phone';
 if (mode !== 'phone' && mode !== 'emulator') { process.stderr.write('node device.ts phone | emulator <folder>\n'); process.exit(2); }
@@ -19,11 +19,16 @@ if (!given) process.stdout.write(`Pictures and notes go to ${folder}\n`);
 // ---- lines ----
 
 let failed = 0;
+/** HALF=1 or 2: two phones side by side in CI, each with half of the checks. One is in the half where it stands in this file, so none can be in neither. */
+const HALF = process.env.HALF, FIRST = '1', SECOND = '2'; let half = FIRST;
+if (HALF && HALF !== FIRST && HALF !== SECOND) { process.stderr.write(`there is no half called ${HALF}\n`); process.exit(2); }
 const line = (s: string) => { process.stdout.write(`${s}\n`); };
 /** A slow machine: another app stopped answering, and Android's box about it lies on everything. One about Vidura is left alone, and what it covers fails. */
 async function othersBox() { const box = trySh('dumpsys window windows').match(/Application Not Responding: (\S+)/)?.[1]; if (box && !box.startsWith('day.vidura')) { line(`note  Android's box about ${box} was in the way`); await press('Wait').catch(() => {}); } }
 /** One check, one line. What `work` returns is the detail; what it throws is the reason. */
 async function check(name: string, work: () => Promise<string | undefined>) {
+  if (process.env.ONLY && !name.includes(process.env.ONLY)) return;
+  if (HALF && HALF !== half) return;
   if (!byHand) await othersBox();
   try { line(`pass  ${name}${((d) => (d ? `: ${d}` : ''))(await work())}`); } catch (e) { failed++; line(`fail  ${name}: ${(e as Error).message.split('\n')[0]}`); await picture(`failed-${name.replaceAll(/\W+/g, '-')}`); }
 }
@@ -127,6 +132,10 @@ const setAgenda = (entries: object[], over: string[] = []) => kotlin('Reminders'
 
 // ---- the checks ----
 
+// Before anything is done to the phone. Both ways of running this empty the app, first and last.
+if (!byHand && sh('getprop ro.hardware') !== 'ranchu') { line('This is not an emulator, so nothing is done to it.'); process.exit(1); }
+if (byHand && (await input!.question(`  >>  This empties ${APP} on this phone, now and at the end. If somebody keeps their records in it, they are gone, and nobody can bring them back.\n  >>  Type "empty it" to go on. `)).trim() !== 'empty it') { line('Nothing was done.'); process.exit(1); }
+
 line(`${sh('getprop ro.product.model')}, Android ${sh('getprop ro.build.version.release')} (${sh('getprop ro.build.version.sdk')}), WebView ${sh('dumpsys webviewupdate').match(/Current WebView package.*?, ([\d.]+)/)?.[1] ?? 'unknown'}`);
 if (byHand) await please('Connect the charger, unlock the phone and keep it in your hand.');
 else { trySh(`locksettings set-pin ${PIN}`); sh('settings put global window_animation_scale 0'); sh('settings put global transition_animation_scale 0'); sh('settings put system screen_off_timeout 1800000'); }
@@ -189,6 +198,7 @@ await check('Text shared from another app waits in the say bar', async () => {
   await page("(() => { const t = document.querySelector('.say textarea'); t.value = ''; t.dispatchEvent(new InputEvent('input', { bubbles: true })); })()"); return undefined;
 });
 
+if (process.env.ONLY || HALF === SECOND) await start();              // the checks before this one opened it otherwise
 await example();
 await check('Keys: a seed is kept in the phone’s hardware, and is there after the app was stopped', async () => {
   const before = await kotlin<{ database: string }>('Shell', 'start'), t = await page<number>("(async () => { const t = performance.now(); await Capacitor.nativePromise('Shell', 'start', {}); return Math.round(performance.now() - t); })()"); const had = (await kotlin<{ seed?: string }>('Keys', 'load', { which: 'vault' })).seed; must(!had, 'there was a seed already');
@@ -243,6 +253,8 @@ await check('After a restart it rings before the phone is opened once', async ()
   await until('the ring goes away', 10, () => !ringing().some((x) => x.key === 'boot')); await unlock(); await wait(3000); await start(); await example();
   const f = (await inbox()).filter((x) => x.body.entry === 'boot'); must(f.length === 1, 'the tap is not in the inbox'); await kotlin('Inbox', 'done', { ids: f.map((x) => x.id) }); return undefined;
 });
+
+half = SECOND;                                                     // what comes from here on needs nothing that a check above has left behind
 
 // ---- papers from other apps ----
 
@@ -408,14 +420,20 @@ if (byHand) {
     await start(); await example(); await wait(2000); const upright = await inTheWay(); sh('settings put system accelerometer_rotation 0'); sh('settings put system user_rotation 1'); await wait(4000); await picture('18-side'); const side = await inTheWay(); sh('settings put system user_rotation 0'); await wait(2000);
     must(upright.room[0] > 0 && side.room.some((n) => n > 0), 'the page was told of no bars'); must(!upright.words.length && !side.words.length, JSON.stringify([upright, side])); return `room above, right, below, left: ${upright.room.join(', ')} upright, ${side.room.join(', ')} on its side`;
   });
-  await check('A new text size is there when the person comes back to the app, and the half-written sentence too', async () => {
+  /** What the page's drawer holds by name, which pages are alive, and which this one is. No words. */
+  const drawer = () => page<string>(`(async () => { const db = await new Promise((ok, no) => { const o = indexedDB.open('vidura-demo'); o.onsuccess = () => ok(o.result); o.onerror = () => no(o.error); }), all = await new Promise((ok) => { const g = db.transaction('kept').objectStore('kept').getAllKeys(); g.onsuccess = () => ok(g.result); }); db.close();
+    const q = await navigator.locks.query(), short = (s) => s.replace(/@([\\w-]{4})[\\w-]*/, '@$1'), of = (l) => l.filter((x) => x.name.startsWith('vidura-demo@')).map((x) => short(x.name).slice(11)); return JSON.stringify({ me: sessionStorage.getItem('window').slice(0, 4), up: Math.round(performance.now()), kept: all.map(short), held: of(q.held), wait: of(q.pending), seen: document.visibilityState }); })()`);
+  for (let n = 1, of = Number(process.env.FULL || 1); n <= of; n++) await check(`A new text size is there when the person comes back to the app, and the half-written sentence too${of > 1 ? `, ${n}` : ''}`, async () => {
     const line = () => page<number>("document.querySelector('.probe').offsetHeight"), words = 'Ask Amma about the', bar = "document.querySelector('.say textarea')";
-    await start(); await example('#/tasks'); const before = await line(); await page(`(() => { const t = ${bar}; t.value = ${JSON.stringify(words)}; t.dispatchEvent(new InputEvent('input', { bubbles: true })); })()`); await wait(500);
+    await start(); await example('#/tasks'); const before = await line(); await page(`(() => { const t = ${bar}; t.value = ${JSON.stringify(words)}; t.dispatchEvent(new InputEvent('input', { bubbles: true })); })()`); await wait(500); const left = await drawer();
     sh('input keyevent 3'); await wait(1000); sh('settings put system font_scale 1.5'); await wait(1500);      // away in the phone's settings, and back
     try {
-      await start(); await drawn(); await wait(1500); const after = await line(); await picture('19-new-size');
+      await start(); await drawn();
+      // How long the words were away, by the page's own clock, and who else was still there: the page before may take its time to end.
+      const others = await page<number>("navigator.locks.query().then((q) => q.held.filter((l) => l.name.includes('vidura-demo@')).length - 1)"), away = Math.round(Number(await until('the half-written sentence', 10, async () => await page<string>(`${bar}.value`) === words && await page<number>('performance.now()')).catch(async (e: Error) => { throw new Error(`${e.message}. Before: ${left}. After: ${await drawer()}`); })));
+      await wait(1500); const after = await line(); await picture('19-new-size');
       must(after > before * 1.2, `a line is ${after} px high, and was ${before}`); const at = await page<string>('location.search + location.hash'); must(at === '?demo#/tasks', `it came back at ${at}`);
-      await until('the half-written sentence', 10, async () => await page<string>(`${bar}.value`) === words); return `a line was ${before} px high and is ${after}`;
+      must(await page<string>(`${bar}.value`) === words, 'the sentence is there and gone again'); return `a line was ${before} px high and is ${after}; the words were back after ${away} ms, and ${others} page${others === 1 ? '' : 's'} before it had not ended`;
     } finally { sh('settings put system font_scale 1.0'); await wait(1500); stop(); await start(); await example(); await page(`(() => { const t = ${bar}; t.value = ''; t.dispatchEvent(new InputEvent('input', { bubbles: true })); })()`); await wait(500); }
   });
   /** Three pictures as fast as the phone itself can take them. */
@@ -439,9 +457,23 @@ if (!byHand) for (let n = 1, of = Number(process.env.FULL || 1); n <= of; n++) a
   } finally { trySh('rm -f /data/local/tmp/full /sdcard/Download/vidura-full.html'); }
   await wait(2000); const how = await large('vidura-again.html', 1 << 20, 30); must(how === 'saved', `with room again: ${how}`); trySh('rm -f /sdcard/Download/vidura-again.html'); return undefined;
 });
+if (!byHand) await check('The tests for a phone leave everything as it was, and all others refuse to run there', async () => {
+  stop(); await start(); await example(); await setAgenda([ring('stays', now() + 3_600_000, 'stays')]); await kotlin('Keys', 'save', { which: 'vault', seed: Buffer.alloc(32, 9).toString('base64url') });
+  // The example leaves what is shared where it is.
+  sh(`am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'Stays too' -n ${SCREEN}`); await wait(1500);
+  // Every file of the app but the page's own, by name and content, and what Android is to ring.
+  const all = () => sh(`run-as ${APP} sh -c 'cd /data/user_de/0/${APP}; find files -type f | sort | xargs md5sum; cd /data/user/0/${APP}; find no_backup/keys -type f | sort | xargs md5sum'`), rings = () => toRing(sh('dumpsys alarm'), APP);
+  const run = (what: string) => trySh(`am instrument -w --user 0 ${what} ${APP}.test/androidx.test.runner.AndroidJUnitRunner 2>&1`), SAFE = 'day.vidura.app.PhoneSafeTest';
+  const files = all(), had = rings(); must(had > 0 && /agenda/.test(files) && /inbox/.test(files) && /vault/.test(files), `there is nothing to lose: ${had} rings, ${files.replaceAll('\n', ' ')}`);
+  const no = run(`-e asPhone yes -e notClass ${SAFE}`), refused = new Set([...no.matchAll(/refuses to run on a phone: (\S+)/g)].map((m) => m[1])); must(refused.size === 2 && !/^OK/m.test(no) && !/INSTRUMENTATION_FAILED/.test(no), `refused: ${[...refused].join(', ')}: ${no.slice(-200)}`);
+  must(all() === files, 'a test that refused has changed a file'); must(rings() === had, 'a ring was lost to a test that refused');
+  const read = run(['onlyTheseDoorsStandOpenToOtherApps', 'theAppAsksAndroidForNoMoreThanThis', 'nothingGoesIntoABackup'].map((t) => `${SAFE}#${t}`).join(',').replace(/^/, '-e class ')); must(/^OK \(3 tests\)/m.test(read), read.slice(-300)); must(all() === files && rings() === had, 'a test that only reads has changed something');
+  // These open the app, which does then what it does whenever it is opened.
+  const seen = run(`-e class ${SAFE}`); must(/^OK \(6 tests\)/m.test(seen), seen.slice(-300)); const keys = (s: string) => s.split('\n').filter((l) => l.includes('no_backup/keys')).join(); must(keys(all()) === keys(files), 'a key has changed'); return `${[...refused].map((c) => c.split('.').at(-1)).join(' and ')} refused`;
+});
 await check('Forget everything leaves nothing behind', async () => {
-  await start(); await example(); const before = (await kotlin<{ database: string }>('Shell', 'start')).database; await setAgenda([ring('gone', now() + 3_600_000, 'gone')]); kotlin('Shell', 'forget').catch(() => {}); await wait(3000);
-  must(!sh('dumpsys alarm').split('\n').some((l) => l.includes(APP) && l.includes('RING')), 'an alarm is left'); await start(); await drawn(); await example();
+  await start(); await example(); const before = (await kotlin<{ database: string }>('Shell', 'start')).database; await setAgenda([ring('gone', now() + 3_600_000, 'gone')]); must(toRing(sh('dumpsys alarm'), APP) > 0, 'there is no alarm to lose, so this proves nothing'); kotlin('Shell', 'forget').catch(() => {}); await wait(3000);
+  must(toRing(sh('dumpsys alarm'), APP) === 0, 'an alarm is left'); await start(); await drawn(); await example();
   must((await kotlin<{ database: string }>('Shell', 'start')).database !== before, 'the old key is still there'); must(!(await kotlin<{ seed?: string }>('Keys', 'load', { which: 'vault' })).seed, 'the seed is still there'); return undefined;
 });
 

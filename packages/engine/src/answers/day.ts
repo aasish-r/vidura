@@ -1,4 +1,5 @@
-import { addDays, type Day, day as dayOf, dayNo, dow, giveOf, type Happening, isDose, isNight, noDay, span, wallAt, goesBy, livedOn, pageOf } from '@vidura/core';
+import { addDays, type Day, day as dayOf, dayNo, doseName, dow, giveOf, type Happening, type Thing, isDose, isNight, noDay, span, wallAt, goesBy, livedOn, pageOf } from '@vidura/core';
+import { say } from '@vidura/assistant/lines';
 import type { Row } from '../api.ts';
 import type { DayViews } from '../views/day.ts';
 import type { Ctx, Impl } from '../views/types.ts';
@@ -7,7 +8,7 @@ import { openHours, rings } from '../open-hour.ts';
 import { folded, saidOn } from './said.ts';
 import { inWords, tonight, upper, weekday } from '../format.ts';
 import { L, to } from '../lines.ts';
-import { dayRow, inSentence, nameOf, strip } from './rows.ts';
+import { dayRow, ends, inSentence, nameOf, standsAt, strip } from './rows.ts';
 
 /** Measured in passing (the phone during deep work, an evening of screens). It has a line of its own and is not a row of the day. */
 const inPassing = (c: Ctx, h: Happening) => h.effects.some((e) => goesBy(e.thing, 'screen') || c.s.find(e.thing)?.serves);
@@ -46,12 +47,15 @@ function line(c: Ctx, parts: ReturnType<typeof dayOf>, night: Happening | undefi
   if (big.length === 1) return L.freeAfterOne(inSentence(nameOf(c.s, big[0]), 'one'), a);
   if (big.length > 1) return L.freeAfterSome(big.length, a);
   const out = ahead.filter((h) => !role(h));
-  if (out.length) return L.onlyThis(nameOf(c.s, out[0]), at(out[0]), a);
+  // Nobody is told that nothing waits above a tablet or a reminder that does. The frame of a day, as dinner, waits for nobody.
+  const asks = (h: Happening) => { const t = c.s.find(h.thing); return isDose(c.s, h) || t?.role !== 'rhythm' || (ends(t) && !t.sameDay && !t.serves && t.give !== 'squeeze'); };
+  const open = [...parts.notMarked, ...parts.noHour, ...parts.below].filter(asks), next = ahead.find(asks), only = (h: Happening) => open.every((x) => x.id === h.id) ? L.onlyThis(nameOf(c.s, h), at(h), a) : L.isAt(isDose(c.s, next!) ? doseName(c.s, next!) : nameOf(c.s, next!), at(next!));
+  if (out.length) return only(out[0]);
   const last = parts.noHour.find((h) => c.s.find(h.thing)?.due?.day === c.today);
-  if (last) return L.lastDay(upper(inSentence(nameOf(c.s, last))));
-  if (tasks.length) return L.onlyThis(nameOf(c.s, tasks[0]), at(tasks[0]), a);
-  // A tablet that is due is waiting, so nobody is told that nothing is.
-  if ([...parts.notMarked, ...parts.below].some((h) => h.when.start && h.when.start <= c.now && isDose(c.s, h))) return L.nothingAhead;
+  if (last) return L.lastDay(upper(inSentence(nameOf(c.s, last))), !open.some((h) => isDose(c.s, h)));
+  if (tasks.length) return only(tasks[0]);
+  if (next) return L.isAt(isDose(c.s, next) ? doseName(c.s, next) : nameOf(c.s, next), at(next));
+  if (open.length && (parts.above.length || parts.below.length || parts.notMarked.length)) return L.nothingAhead;
   return parts.above.length || parts.below.length ? L.freeAlready(a) : undefined;
 }
 
@@ -79,14 +83,14 @@ function restOfWeek(c: Ctx): DayViews['day']['out']['rest'] {
 export const dayViews: Pick<Impl<DayViews>, 'day'> = {
   day(c, { day: d }) {
     const parts = dayOf(c.w, d), isToday = d === c.today, night = nightBefore(c, d);
-    const above = [...parts.above.filter((h) => !isSleep(h) && !inPassing(c, h)), ...parts.notMarked].sort((x, y) => (x.when.start ?? '') < (y.when.start ?? '') ? -1 : 1);
+    const above = [...parts.above.filter((h) => !isSleep(h) && !inPassing(c, h)), ...parts.notMarked].sort((x, y) => (standsAt(c, x) ?? '') < (standsAt(c, y) ?? '') ? -1 : 1);
     const below = parts.below.filter((h) => !isNight(c.s, h) && (giveOf(c.s, h) !== 'hold' || d > c.today)), rows = (hs: Happening[]): Row[] => hs.map((h) => dayRow(c, h));
     // One thing at most stands out: the longest task still ahead of her today.
     const chief = isToday ? below.filter((h) => c.s.find(h.thing)?.role === 'task' && (h.when.minutes ?? 0) >= 45).sort((x, y) => y.when.minutes! - x.when.minutes!)[0] : undefined;
     // While the hour of a medicine is open, nobody is told that nothing is fixed.
     const asks = isToday ? openHours(c).open.reverse().map(({ h, r }) => ({ id: h.id, said: h.text ?? '', text: r.question!.text, options: r.question!.options.map(({ key, label }) => ({ key, label })), ...(rings(c) ? { mayRing: true as const } : {}) })) : [];
     const bare = !above.length && !parts.noHour.length && !below.length, young = isToday && !firstDay(c);
-    const first = isToday ? firstPage(c, bare) : undefined, said = first ?? (isToday ? line(c, parts, night) : undefined), slept = sleptBefore(c, d), rest = isToday ? restOfWeek(c) : undefined;
+    const first = isToday ? firstPage(c, bare) ?? back(c) : undefined, said = first ?? (isToday ? line(c, parts, night) : undefined), slept = sleptBefore(c, d), rest = isToday ? restOfWeek(c) : undefined;
     return {
       title: c.f.day(d, { long: true }), isToday, ...(said && (!bare || first) ? { line: said } : {}),
       ...(isToday ? { now: c.f.clock(wallAt(c.w.now, c.w.zone)), nowLabel: 'now' } : {}),
@@ -108,6 +112,22 @@ function firstPage(c: Ctx, bare: boolean): string | undefined {
   const next = h && `${inSentence(nameOf(c.s, h))} is ${tonight(h.when.start, c.today) ? 'tonight' : h.when.day === addDays(c.today, 1) ? 'tomorrow' : `on ${weekday(h.when.day)}`}`, near = h && h.when.day <= addDays(c.today, 6);
   return n ? L.firstPage(upper(inWords(n)), n, near ? next : undefined) : near ? L.nextIs(upper(next!)) : undefined;
 }
+/** Back after a week or more without a word or a tick: one line says what has a date. The days between are blank, and nobody counts them.
+ *  "The rest can wait" is only said when it is so: not beside a medicine, and not beside what is late. */
+function back(c: Ctx): string | undefined {
+  if (c.place.coming || c.s.between(addDays(c.today, -7), addDays(c.today, -1)).some((h) => h.act === 'said' || (h.via !== 'read' && (h.state === 'done' || h.state === 'skipped'))) || !hereBefore(c, addDays(c.today, -7))) return undefined;
+  const until = addDays(c.today, 6), near = (d: Day) => d === c.today ? 'today' : d === addDays(c.today, 1) ? 'tomorrow' : weekday(d), tasks = c.s.things('task').filter((t) => t.state !== 'done' && t.state !== 'dropped' && (!t.holder || t.holder === c.w.me));
+  const by = tasks.filter((t) => t.due && t.due.day >= c.today && t.due.day <= until).map((t) => ({ day: t.due!.day, at: '~', id: t.id, thing: within(t.name), when: t.due!.day === c.today ? 'today' : `by ${near(t.due!.day)}` }));
+  // What comes round every week or every day is not news, and a medicine is never the thing that is named here.
+  const coming = c.s.between(c.today, until).filter((h) => h.act === 'do' && h.state === 'planned' && h.via !== 'read' && !isNight(c.s, h) && (!h.when.start || h.when.start > c.now)), hers = (h: Happening) => { const t = c.s.find(h.thing), give = giveOf(c.s, h); return give !== 'hold' && give !== 'squeeze' && !isDose(c.s, h) && t?.role !== 'rhythm' && !t?.serves && !(t?.holder && t.holder !== c.w.me) && !by.some((x) => x.id === h.thing); };
+  const on = coming.filter(hers).map((h) => { const day = pageOf(c.w, h); return { day, at: h.when.start ?? '~', id: h.id, thing: within(nameOf(c.s, h)), when: day <= addDays(c.today, 1) ? near(day) : `on ${near(day)}` }; });
+  const all = [...by, ...on].sort((x, y) => (x.day + x.at < y.day + y.at ? -1 : 1)), one = all[0]; if (!one) return undefined;
+  const { thing, when } = one, late = tasks.some((t) => (t.due && t.due.day < c.today) || c.s.touching(t.id).some((h) => h.thing === t.id && h.state === 'planned' && h.when.day < c.today));
+  return all.length > 1 ? say('dayBackSome', { n: upper(inWords(all.length)), thing, when }, PLAIN) : say(late || coming.some((h) => !hers(h) && h.when.start) ? 'dayBackOnly' : 'dayBack', { thing, when }, PLAIN);
+}
+/** A name in the middle of a sentence. */
+const within = (name: string): string => inSentence(name).replace(/^(?:The|A|An|My) /, (x) => x.toLowerCase());
+const PLAIN = { address: '', lang: 'en' as const };
 /** What the sentences of today made, as the rows under their answers count it. */
 const keptToday = (c: Ctx): number => folded(saidOn(c, c.today).flatMap((h) => c.s.witnessedBy(h.id))).length;
 /** Was anything written down here before this day? */

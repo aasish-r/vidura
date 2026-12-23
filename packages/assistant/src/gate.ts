@@ -90,6 +90,8 @@ export interface Apart {
 export function takenApart(said: string, today: Day, medicines: Medicine[] = [], names: string[] = []): Apart {
   const days = rhythmIn(withoutAsking(said.trim().replace(/[.!]+$/, '')), today); let rest = days?.rest ?? withoutAsking(said.trim().replace(/[.!]+$/, '')), step: number | undefined, last: number | undefined, once: Day | undefined;
   const cut = (re: RegExp) => { const m = re.exec(rest); if (m) rest = `${rest.slice(0, m.index)} ${rest.slice(m.index + m[0].length)}`.replace(/\s+([,.])/g, '$1').replace(/\s+/g, ' ').replace(/[ ,]+$/, '').trim(); return m; };
+  // "Also at 8" says that it is one more hour (other-hour.ts reads that), and is no word that nobody understood.
+  if (medicines.some((m) => m.at)) cut(/(?<!\p{L})(?:also|too|as well|bhi)(?!\p{L})/iu);
   { const m = HOURLY.exec(rest), n = m ? +m[1] || HOURS_OF[m[1].toLowerCase()] || COUNT.indexOf(m[1].toLowerCase()) + 1 : 0; if (n >= 4 && 24 % n === 0) { step = n; cut(HOURLY); rest = rest.replace(/(?<!\p{L})(?:starting|beginning|start|first|from|ab|desde|a partir de|depuis|da|dalle|se shuru|shuru)(?: (?:at|a las|as|um|alle|one at|dose at))?(?= \S)/giu, 'at').replace(/(?:at\s+)+at(?!\p{L})/giu, 'at'); } }
   if (!days?.until) { const m = LONG.exec(rest); if (m) { last = (+m[1] || COUNT.indexOf(m[1].toLowerCase()) + 1) * (/^(?:week|haft)/i.test(m[2]) ? 7 : 1); cut(LONG); } }
   if (!days && !last) {

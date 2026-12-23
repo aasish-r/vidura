@@ -5,7 +5,7 @@ import type { Found, Hands, Looked, Reply, Took, Weighed } from './hands.ts';
 import { lineFaults } from './check.ts';
 import { readsOut, tame, wayOut } from './guard.ts';
 import { type Claimed, claimed, SPEAKS } from './abroad.ts';
-import { byWeight, fixedLine, forGood, longAwake, notReady, noWayOut, misspoken, ownIllness, plan, quiet, stakes, unfounded, whoKnows, wronglyIll, theySaid, told as toldFact, soldLater } from './costs.ts';
+import { byWeight, fixedLine, forGood, longAwake, notReady, noWayOut, misspoken, ownIllness, plan, chore, quiet, stakes, unfounded, weighty, withoutChores, whoKnows, wronglyIll, theySaid, told as toldFact, soldLater } from './costs.ts';
 import { count, fillAddress, say, type Voice } from './lines.ts';
 import { askBack, empty, leavesOpen } from './nameless.ts';
 import { cap, plainVoice } from './confirm.ts';
@@ -14,28 +14,21 @@ import { DATE, bareDays, dayIn, daysNamed, ends, filled, gap, length, moment, PA
 import { bareNames, codeOf, named, readable, strays, unitsAs } from './tongues.ts';
 import type { Input, JobName } from './jobs.ts';
 import { amountsIn } from './amounts.ts';
+import { grief, lines, TENDER, tender } from './tender.ts';
+
+export { grief, lines, tender };
 
 export type Send = <J extends JobName>(job: J, input: Input<J>, took?: Took[]) => Promise<Reply>;
-/** Health, a debt, a loss, a bad day. No address then, and fewer words. */
-const TENDER = /\b(headaches?|migraines?|pain|weight|sugar|bp|blood|tablets?|medicines?|fever|doctor|hospital|clinic|surgery|operation|therap\w+|ill|sick|cancer|pregnan\w+|miscarriage|period|cycle|cramps?|sad|anxious|anxiety|panic|cry|cried|crying|worried|worry|stress\w*|lonely|burnt out|died|death|funeral|divorce|breakup|laid off|lost my job|debts?|loans?|owe|owed|owes|overdue|overdraft|bounced|broke|dawa\w*|dard|bukhar|bimaa?r|tabiyat|aspatal|pareshan|tension|udhaar|karz\w*|chinta)\b/i, SLEEP = /\b(sleep|slept|neend|soya|soyi|so jau)\b/i;
-/** The same, for the languages that code only knows a few words of. */
-const TENDER_TOO = /(?<!\p{L})(fiebre|febre|dolor|dores|doença|enferm\p{L}+|doente|médic[oa]|hospital|murió|morreu|muerte|morte|funeral|velorio|velório|entierro|enterro|triste|deuda|dívida|fièvre|douleur|malade|mort|obsèques|enterrement|dette|fieber|schmerz\p{L}*|krank\p{L}*|gestorben|beerdigung|schulden|homa|mgonjwa|mazishi|msiba|deni|sakit|demam|meninggal|utang|hutang|lagnat|namatay)(?!\p{L})/iu;
-export const tender = (text: string): boolean => TENDER.test(text) || SLEEP.test(text) || TENDER_TOO.test(text);
-/** Somebody has died. The line then speaks of them and of the family before it speaks of money, and never of the records. */
-const GRIEF = /(?<!\p{L})(would(?:['’]ve| have) (?:been|turned) (?:\d{2,3}|(?:thir|for|fif|six|seven|eigh|nine)ty(?:[- ]\p{L}+)?|a hundred)|(?:years?|months?|weeks?)(?: \p{L}+){0,3} since (?:he|she) (?:went|passed|left us)|cumplir[ií]a|completaria|faria \p{L}+ anos|aurait (?:eu|f[eê]t[eé]) \p{L}+ ans|w[aä]re \p{L}+ geworden|avrebbe compiuto|funerals?|burials?|burying|cremat\p{L}+|last rites|prayer meet|memorial|condolence\p{L}*|passed away|died|death anniversary|(?:my|his|her|our) late|widow\p{L}*|mourning|grie[fv]\p{L}*|antim|terahvi|shraddh?|guzar gay[aei]|velorio|velório|entierro|enterro|murió|morreu|obsèques|beerdigung|gestorben|mazishi|msiba|meninggal|namatay|first (?:\p{L}+ ){1,3}without (?:him|her|them|my \p{L}+))(?!\p{L})/iu;
-/** "The x ray machine died" is a repair bill, and nobody's funeral. */
-const BROKE = /\b(?:machine|phone|battery|car|bike|scooter|laptop|fridge|tv|computer|printer|engine|mixer|plant|wifi|router|charger|motor|pump|geyser|ac|heater|oven|cooker|kettle|clock|watch|app|site|server|screen|tablet|camera|van|truck|boiler|meter)s? (?:has |have |had |just |finally )*died\b/gi;
 /** What is left of somebody: his room, her sarees. Only where the record knows of a death. */
 const LEFT = /\b(?:his|her|their)\s+(?:old\s+)?(?:rooms?|clothes|things|stuff|cupboard|wardrobe|sarees|saris|shoes|books|belongings|ashes)\b|\bwithout (?:him|her)\b/i;
 /** With nothing on record there is no day and no room to speak of, and nobody has looked. */
 const OF_ROOM = /(?<!\p{L})(?:(?:has|have|is|there['’]?s|got) (?:the )?(?:room|time|space|place) for|the (?:day|evening|week|weekend|afternoon|morning) (?:has|is free)|fits?|I (?:have )?(?:looked|checked|weighed|did not find|found no)|jagah|waqt hai|fit ho)(?!\p{L})/iu;
-export const grief = (text: string): boolean => GRIEF.test(text.replace(BROKE, ''));
 const mood = (gentle: boolean, lost: boolean) => (lost ? 'grief' : gentle ? 'gentle' : '');
 const one = (s: string, max: number) => s.replace(/\s*[\n\r\u2028\u2029]+\s*/g, ' / ').slice(0, max);
-/** Whole lines only: a line cut in the middle could change what it says. */
-export const lines = (rows: string[], max: number): string => { let out = ''; for (const r of rows) { const next = out ? `${out}\n${r}` : r; if (next.length > max) break; out = next; } return out; };
 const strings = (x: unknown): string[] => (Array.isArray(x) ? x.filter((y): y is string => typeof y === 'string') : []);
-const LANG = (v: Voice) => (claimed(v.other) ? SPEAKS[v.other as Claimed] : v.lang === 'hi' ? 'Hinglish' : 'English');
+const LANG = (v: Voice) => (claimed(v.other) ? SPEAKS[v.other as Claimed] : v.lang === 'hi' ? 'Hinglish or English' : 'English');
+/** They wrote in Telugu or Marathi with Latin letters, and the phone took it for Hindi. Nobody is answered in Hindi unasked: the line is English then, and says so. */
+const heardAs = (v: Voice, tongue: string): Voice => { const code = codeOf(tongue); return v.lang === 'hi' && !v.other && code && !['hi', 'en', 'ur'].includes(code) && !claimed(code) ? { address: v.address, lang: 'en', reads: code } : v; };
 /** The language that code writes a value in: theirs in a line of the model's, and one of Vidura's two in a fixed line. */
 const spoken = (v: Voice) => v.other ?? v.lang;
 
@@ -44,9 +37,9 @@ const spoken = (v: Voice) => v.other ?? v.lang;
 type Near = Pick<Hands, 'f' | 'me'>;
 /** What comes or goes again and again: "300 euro in più al mese", "35 a week". Said without its month it is another sum. */
 const AGAIN: [string, RegExp, Record<string, string>][] = [
-  ['month', /(?:a|per|each|every|\/) ?(?:month|mth|mo)\b|\bmonthly\b|\bp\.?m\.?(?= extra| more)|(?:har|ek|prati) mah[ie]+n[ea]|mah[ie]+ne (?:ka|ke|ki|mein)|हर महीने|al mes|mensual\p{L}*|por m[eê]s|mensa(?:l|is)|par mois|mensuel\p{L}*|im monat|pro monat|monatlich|al mese|mensil[ei]|per maand|i m[aå]naden|sebulan|per bulan|kwa mwezi|ayda/iu, { en: 'a month', hi: 'har mahine', es: 'al mes', pt: 'por mês', fr: 'par mois', de: 'im Monat', it: 'al mese' }],
-  ['week', /(?:a|per|each|every|\/) ?(?:week|wk)\b|\bweekly\b|(?:har|ek) hafte|हर हफ्ते|a la semana|por semana|par semaine|(?:in der|pro) woche|w[oö]chentlich|(?:a|alla) settimana|per week|i veckan|seminggu|per minggu|kwa wiki|haftada/iu, { en: 'a week', hi: 'har hafte', es: 'a la semana', pt: 'por semana', fr: 'par semaine', de: 'in der Woche', it: 'alla settimana' }],
-  ['year', /(?:a|per|each|every|\/) ?(?:year|yr)\b|\byearly\b|\bannually\b|(?:har|ek) saal|हर साल|al año|por ano|par an|im jahr|pro jahr|j[aä]hrlich|all['’]anno|per jaar|om [aå]ret|setahun|per tahun|kwa mwaka|y[ıi]lda/iu, { en: 'a year', hi: 'har saal', es: 'al año', pt: 'por ano', fr: 'par an', de: 'im Jahr', it: "all'anno" }],
+  ['month', /^(?:month|nela|mahine) (?:ki|ko|ku|ge)\b|(?:a|per|each|every|\/) ?(?:month|mth|mo)\b|\bmonthly\b|\bp\.?m\.?(?= extra| more)|(?:har|ek|prati) mah[ie]+n[ea]|mah[ie]+ne (?:ka|ke|ki|mein)|हर महीने|al mes|mensual\p{L}*|por m[eê]s|mensa(?:l|is)|par mois|mensuel\p{L}*|im monat|pro monat|monatlich|al mese|mensil[ei]|per maand|i m[aå]naden|sebulan|per bulan|kwa mwezi|ayda/iu, { en: 'a month', hi: 'har mahine', es: 'al mes', pt: 'por mês', fr: 'par mois', de: 'im Monat', it: 'al mese' }],
+  ['week', /^(?:week|vaaram|hafte) (?:ki|ko|ku|ge)\b|(?:a|per|each|every|\/) ?(?:week|wk)\b|\bweekly\b|(?:har|ek) hafte|हर हफ्ते|a la semana|por semana|par semaine|(?:in der|pro) woche|w[oö]chentlich|(?:a|alla) settimana|per week|i veckan|seminggu|per minggu|kwa wiki|haftada/iu, { en: 'a week', hi: 'har hafte', es: 'a la semana', pt: 'por semana', fr: 'par semaine', de: 'in der Woche', it: 'alla settimana' }],
+  ['year', /(?:a|per|each|every|\/) ?(?:year|yr)\b|^(?:year|saal|varsham|salla?) (?:ki|ko|ku|ge)\b|\byearly\b|\bannually\b|(?:har|ek) saal|हर साल|al año|por ano|par an|im jahr|pro jahr|j[aä]hrlich|all['’]anno|per jaar|om [aå]ret|setahun|per tahun|kwa mwaka|y[ıi]lda/iu, { en: 'a year', hi: 'har saal', es: 'al año', pt: 'por ano', fr: 'par an', de: 'im Jahr', it: "all'anno" }],
 ];
 /** "4,100 a month for 18 months": how long it runs, and what it comes to. Code multiplies, nobody else. */
 const RUNS = /(?<![\p{L}\p{N}.,])(?:for |over |por |durante |pendant |sur |f[uü]r |[uü]ber |per )?(\d{1,3}) (?:months?|mths|mah[ie]+n[eo]\p{L}*|महीन\p{L}*|mes(?:es|i)|mois|monate?n?|maanden|maand|m[aå]nader)(?!\p{L})/iu, RUNS_ON: Record<string, [string, string]> = { en: ['for {n} months', '{sum} in all'], hi: ['{n} mahine tak', 'kul {sum}'], es: ['durante {n} meses', '{sum} en total'], pt: ['por {n} meses', '{sum} no total'], fr: ['pendant {n} mois', '{sum} en tout'], de: ['für {n} Monate', 'zusammen {sum}'], it: ['per {n} mesi', '{sum} in tutto'] };
@@ -54,7 +47,7 @@ function runs(said: string, v: { n: number; unit: string }, lang: string | undef
   const n = +(said.match(RUNS)?.[1] ?? 0), by = AGAIN[0][2][lang ?? 'en'] ?? AGAIN[0][2].en; if (n < 2 || often(said, v, lang, usual) !== by) return ''; const [a, b] = RUNS_ON[lang ?? 'en'] ?? RUNS_ON.en; return ` ${a.replace('{n}', String(n))} (${b.replace('{sum}', () => money(v.n * n, v.unit))})`;
 }
 function often(said: string, v: { n: number; unit: string }, lang: string | undefined, usual: string): string {
-  for (const a of amountsIn(said, usual)) { if (a.minor !== v.n || a.currency !== v.unit) continue; const digits = String(a.minor).replace(/0+$/, ''), at = [...said.matchAll(/\d[\d.,' ]*\d|\d/g)].find((m) => m[0].replace(/\D/g, '').replace(/0+$/, '').startsWith(digits)); const after = at ? said.slice(at.index, at.index + at[0].length + 36).split(/[;!?]|[.,](?=\s)/)[0] : said; const hit = AGAIN.find(([, re]) => re.test(after)); if (hit) return hit[2][lang ?? 'en'] ?? hit[2].en; }
+  for (const a of amountsIn(said, usual)) { if (a.minor !== v.n || a.currency !== v.unit) continue; const digits = String(a.minor).replace(/0+$/, ''), at = [...said.matchAll(/\d[\d.,' ]*\d|\d/g)].find((m) => m[0].replace(/\D/g, '').replace(/0+$/, '').startsWith(digits)); const before = at ? said.slice(0, at.index).match(/\b(?:year|saal|varsham|month|nela|mahine|week|vaaram|hafte) (?:ki|ko|ku|ge) $/i)?.[0] ?? '' : '', after = before + (at ? said.slice(at.index, at.index + at[0].length + 36).split(/[;!?]|[.,](?=\s)/)[0] : said); const hit = AGAIN.find(([, re]) => re.test(after)); if (hit) return hit[2][lang ?? 'en'] ?? hit[2].en; }
   return '';
 }
 /** The writer put the month in by itself: once is enough. */
@@ -68,7 +61,7 @@ const shownAs = (f: Fact, h: Near, lang: string | undefined, said = ''): Said | 
 const sort = (f: Fact, said: Said | undefined) => (!f.value ? '' : 'n' in f.value ? (f.value.unit === 'min' ? 'a length of time' : /\)$/.test(said?.text ?? '') ? 'an amount of money with its months and their sum' : 'an amount of money') : `a day, "${said?.text}"`);
 /** `bare`: the line alone, with no two ways and no buttons under it: nothing hangs on it, or somebody has died and a ledger would hurt. `what`: nothing was named, and the line asks. */
 /** `tongue`: the language of the question, as the model names it. */
-export interface Weighing { tongue?: string; line: string; lead: string; yes: string[]; no: string[]; quote: boolean; bare?: true; what?: true; why?: string }
+export interface Weighing { tongue?: string; /** The voice it was answered in, when the model knew the language better than the phone. */ voice?: Voice; line: string; lead: string; yes: string[]; no: string[]; quote: boolean; bare?: true; what?: true; why?: string }
 /** What the model is told of the form. Code has already settled it: see `plan`. */
 const FORM = {
   one: () => 'one sentence: what it costs. Nothing else is lost by leaving it.',
@@ -106,24 +99,29 @@ export async function weigh(asked: string, given: Weighed, h: Hands, mask: Mask,
   const row = (f: Fact, i: number) => one(`${f.id} ${p.about.includes(f) ? 'only names what they asked about' : f.side === 'yes' ? 'if they do' : 'if they do not'}: ${told[i]}${theySaid(f, said) ? ' (they said this themselves)' : f.kind === 'less' && !lost ? ' (money that would never come in)' : ''}`, 300);
   const bareForm = p.form === 'open' || p.form === 'lost' || p.form === 'light' || p.form === 'unknown';
   // Whoever mourns gets one sentence: who will be there, and what can wait. In a matter where a wrong word costs much, what is not on record is said to be not known.
-  const matter = stakes(said), who = matter ? whoKnows(said, { ...v, lang: 'en', other: undefined }).replace(/^\p{Lu}/u, (c) => c.toLowerCase()) : '', ids0 = p.losses.map((f) => f.id);
+  const matter = stakes(said), who = matter ? whoKnows(said, { ...v, lang: 'en', other: undefined }).replace(/^\p{Lu}/u, (c) => c.toLowerCase()) : '', heavy = lost ? undefined : weighty(said), ids0 = p.losses.filter((f) => !heavy || !chore(f)).map((f) => f.id), shownFacts = w.facts.filter((f) => !heavy || !(chore(f) || p.about.includes(f)));
+  const toTell = heavy === 'body' ? 'a doctor or a nurse' : heavy === 'sign' && !who ? 'a lawyer or somebody independent' : who;
   const asForm = lost && p.form !== 'lost' ? `one sentence, softly: ${ids0.length && w.facts.some((f) => ids0.includes(f.id) && f.kind === 'without') ? `who will be there, ${ids0[0]}, and ` : ''}what can wait. Nothing about staying away.`
+    : heavy === 'easy' ? 'a promise to double money is itself the warning: say that first, and that nothing is paid before somebody independent has looked. Then the cost.'
+    : heavy ? `the question holds something heavier than any record. Kind is heavier. First that, with what comes before ${heavy === 'body' ? 'going' : 'signing or paying'}, and that ${toTell} can tell. Then the cost, if a fact has one.`
     : p.form === 'waits' ? FORM.waits(p.news.concat(side('yes')).find((f) => f.kind === 'clash')!.id, ids0) : p.form === 'unknown' ? `${FORM.unknown()} ${who} can tell.`
     : p.form === 'either' && matter && !p.losses.length ? `they ask about two things. Say what the one costs. What the other would mean is not known: say that, and that ${who} can tell.` : FORM[p.form](ids0);
   const r = await send('weigh', {
-    choice: one(asking, 400), form: `${asForm}${longAwake(said) ? ' They have been awake very long: what that means comes first.' : ''}`.slice(0, 200), ...(bareForm ? {} : { facts: lines(w.facts.map(row), 2400) }),
+    choice: one(asking, 400), form: `${asForm}${longAwake(said) ? ' They have been awake very long: what that means comes first.' : ''}`.slice(0, 260), ...(bareForm || !shownFacts.length ? {} : { facts: lines(w.facts.flatMap((f, i) => (shownFacts.includes(f) ? [row(f, i)] : [])), 2400) }),
     ...(w.earlier ? { earlier: `S1 "${one(mask.hide(w.earlier.text), 280)}"` } : {}), ...(h.me.rules.length ? { rules: lines(h.me.rules.map((x) => one(mask.hide(x), 200)), 600) } : {}), lang: LANG(v), mood: mood(gentle, lost),
   }, [...w.facts.map((f, row) => ({ field: 'facts', row, of: w.of?.[f.id] ?? (f.about ? [f.about] : []) })), ...(w.earlier ? [{ field: 'earlier', of: [w.earlier.id] }] : []), ...(h.me.from?.rules ?? []).map((id, row) => ({ field: 'rules', row, of: [id] }))]);
   if (!r.ok) return { ...first, ...(bareForm ? { bare: true as const } : {}), why: r.why };
-  const o = r.out as { kind?: unknown; line?: unknown; quote?: unknown; tongue?: unknown }, tongue = typeof o?.tongue === 'string' ? o.tongue.slice(0, 30) : '';
+  const o = r.out as { kind?: unknown; line?: unknown; quote?: unknown; tongue?: unknown }, tongue = typeof o?.tongue === 'string' ? o.tongue.slice(0, 30) : '', real = heardAs(v, tongue); if (real !== v) return { ...await weigh(asked, given, h, mask, async () => r, real), voice: real };
   // Nothing was named, in words that nobody here has on a list. The phone asks, with its own question.
   if (bareForm && !lost && o?.kind === 'which') return { ...first, line: say(askBack(asking), {}, plainVoice(v)), bare: true, what: true, tongue };
-  const ids = bareForm ? [] : w.facts.filter((f) => f.value).map((f) => f.id), written = softly(quiet(typeof o?.line === 'string' ? o.line.trim() : '', !p.losses.length), lost && p.form !== 'lost');
+  const ids = bareForm ? [] : w.facts.filter((f) => f.value).map((f) => f.id), written = lighter(softly(quiet(stops(typeof o?.line === 'string' ? o.line.trim() : ''), !p.losses.length), lost && p.form !== 'lost'), w.facts, Boolean(heavy) || o?.kind === 'heavier');
   const put = mask.show(written), shown = { ...put, text: v.other ? put.text : readable(put.text) }, faults = [...lineFaults(written, ids, w.earlier ? [mask.hide(w.earlier.text)] : [], [...told, asking, daysNamed([said, ...(v.reads ? w.facts.map((f) => f.text) : [])].join(' '), daysIn(quoted, tongue)), ...(w.earlier ? [mask.hide(w.earlier.text)] : []), ...h.me.rules.map((x) => mask.hide(x))], lang), ...shown.bad, ...unfounded(written, w.facts, said), ...misspoken(written, w.facts, said, lost, p.form === 'either'), ...(strays(v.other ? shown.text : theirs(written, asked), lang ?? 'en') ? ['another language'] : [])];
   faults.push(...wayOut(fill(shown.text, values, speaker, lang)), ...readsOut(shown.text, w.facts.map((f) => f.text)));
   if (!w.ways.length && /\bfits?\b|\bthere is (?:room|time)\b|\bjagah hai\b/i.test(written.replace(/\b(not|nothing|never|cannot|no|nahi|nahin)\b[^.]{0,30}?\bfits?\b|\bfit nah\w+/gi, ''))) faults.push('says it fits');
   // An illness is somebody's. Whose it is has to stand in what was said, or it is said in their own words.
   const ill = wronglyIll(written, [asking, ...told, ...h.me.rules.map((x) => mask.hide(x))], (t) => h.me.people.some((x) => x.id === mask.who(t)?.id)); if (ill) faults.push('an illness given to somebody who was not said to have it');
+  // The model saw something heavier, and its line broke a rule: then the phone does not come with a chore instead.
+  if (faults.length && o?.kind === 'heavier' && !heavy) first.line = plainly(fixedLine(lost ? { ...w, facts: [] } : w, h, plainVoice(v), (f) => shownAs(f, h, lang, said)?.text ?? '', { said, heavier: true }));
   if (ill && ownIllness(asked)) first.line = `${first.line} ${say('yourWords', { words: ownIllness(asked) }, plainVoice(v))}`;
   if (faults.length && p.form === 'either' && matter && !p.losses.length) first.line = `${first.line} ${say('restNotKnown', { who: whoKnows(said, v) }, plainVoice(v))}`;
   if (bareForm && !w.ways.length && OF_ROOM.test(written)) faults.push('speaks of room where there is none to speak of');
@@ -132,6 +130,10 @@ export async function weigh(asked: string, given: Weighed, h: Hands, mask: Mask,
 /** "That is yours to decide", and not a word more, sends somebody away. With it goes one thing that leaves both ways open. */
 const YOURS = /(?<!\p{L})(?:yours (?:to|alone)|(?:is|are) (?:for you|up to you|your (?:decision|choice|call))|aapka (?:hai|faisla)|aap(?:ko|ke)? (?:tay|upar)|lo decides|decisi[oó]n es tuya|quem decide|sua decis[aã]o|vous (?:d['’]en d[eé]cider|appartient)|entscheidest du|deine entscheidung|lo decidi|tua decisione|tocca a te)/iu;
 const alone = (line: string, theirs: boolean, v: Voice) => (theirs && YOURS.test(line) && line.split(/(?<=[.?])\s+/).length < 2 ? `${line} ${say('noteBoth', {}, plainVoice(v))}` : line);
+/** A semicolon is a full stop that did not dare. */
+const stops = (line: string) => line.replace(/\s*;\s+(\p{L})/gu, (_, c: string) => `. ${c.toUpperCase()}`);
+/** Beside a child, a wound or a signature a chore is silent. */
+const lighter = (line: string, facts: Fact[], heavy: boolean) => (heavy ? withoutChores(line, facts) : line);
 /** In grief the line ends with the first sentence that says something of the day. What comes after it is what staying away would mean. */
 const softly = (line: string, lost: boolean) => { const all = line.split(/(?<=[.?])\s+/); return !lost || all.length < 2 ? line : all.slice(0, Math.max(all.findIndex((s) => /\{F\d/.test(s)), 0) + 1).join(' '); };
 /** A name that stands in the line in its own letters, as they typed it, makes no other language of it: "with 美咲". */
@@ -191,7 +193,7 @@ export async function recall(asked: string, looked: Looked, h: Hands, mask: Mask
     const unseen = l.missing.length ? ` ${say('gapToo', { days: unknown() }, plainVoice(speaker))}` : '', covers = mask.show(putIn(hidden('C1', s.covers, true)[0], values)).text; return v.other || v.lang === 'hi' ? say('figureAlone', { value }, speaker) + unseen : say('firstFigure', { value, covers: cap(covers.replace(/[.]$/, '')) }, speaker) + unseen;
   };
   const lost = mask.mourned || grief(`${said} ${found.map((f) => f.text).join(' ')}`), gentle = lost || tender(`${said} ${found.map((f) => f.text).join(' ')} ${l.sums.map((s) => s.covers).join(' ')}`), speaker = gentle ? plainVoice(v) : v, all = [...found.map((f) => f.id)];
-  const r = await send('recall', { question: one(mask.hide(said), 400), found: lines(rows, 6000), sums: lines(sums, 1200), missing: lines(missing, 400), lang: LANG(v), mood: mood(gentle, lost) },
+  const r = await send('recall', { question: one(mask.hide(said), 400), found: lines(rows, 6000), sums: lines(sums, 1200), missing: lines(missing, 400), lang: LANG(v).replace(' or English', ''), mood: mood(gentle, lost) },
     [...found.map((f, row) => ({ field: 'found', row, of: [f.id] })), ...l.sums.map((s, row) => ({ field: 'sums', row, of: s.of ?? [] }))]);
   const below = { line: firstFigure(), show: all, none: !l.sums.length && !found.length }; if (!r.ok) return { ...below, why: r.why };
   const got = r.out as { line?: unknown; show?: unknown; enough?: unknown; tongue?: unknown }, tongue = typeof got?.tongue === 'string' ? got.tongue.slice(0, 30) : '', written = (typeof got?.line === 'string' ? got.line.trim() : '').replace(/\bI have nothing (?:from|for|on|about) (?=\{M\d+\})/g, 'I know nothing about '), put = mask.show(written), shown = { ...put, text: v.other ? put.text : readable(put.text) };

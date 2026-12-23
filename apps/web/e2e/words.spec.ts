@@ -68,6 +68,12 @@ for (const says of ['added', 'no'] as const) test(`"Say it" is offered after the
   await speak('Buy salt'); await page.waitForTimeout(300); await expect(add).toHaveCount(0);
 });
 
+for (const [says, line] of [['yes', 'Good. I will ring you.'], ['no', 'Then I will not ring. It waits in your day.']] as const) test(`leave to ring is asked under the first thing with an hour, and when the phone answers "${says}" that is what is said`, async ({ page }) => {
+  await onPhone(page); await page.evaluate((x) => { (globalThis as unknown as { shell: Shell }).shell.ringSays = x; }, says);
+  await tell(page, 'Remind me to take my BP tablet at 8 every night'); const offer = page.locator('.offer'); await expect(offer).toContainText('I need your phone'); await offer.getByRole('button', { name: 'Allow' }).click();
+  await expect(offer).toHaveText(line);
+});
+
 test('typing while it listens is not written over by what is heard later', async ({ page }) => {
   await onPhone(page);
   await shell(page, (s) => s.tile()); await expect.poll(() => shell(page, (s) => s.hear('lunch with'))).toBe(true);
@@ -249,6 +255,42 @@ usual('a window that is open keeps its half sentence to itself, and one that is 
   const third = await context.newPage(); await third.goto('/?demo'); await expect(bar(third)).toHaveValue('Ring the plumber');
 });
 
+usual('on the phone the page that comes in place of another waits for its words, however long that one takes to end', async ({ page, context }) => {
+  // Android makes the screen anew, for a new text size. The new page may stand before the old one has ended. Here that takes longer than anybody would wait.
+  await onPhone(page); await bar(page).fill('Ask Amma about the'); await page.waitForTimeout(300);
+  const anew = await context.newPage(); await wire(anew); await playShell(anew); await anew.goto('/#/tasks'); await expect(bar(anew)).toBeVisible(); await anew.waitForTimeout(2500); await expect(bar(anew)).toHaveValue('');
+  await anew.evaluate(() => { document.querySelector<HTMLTextAreaElement>('.say textarea')!.focus(); }); await bar(anew).fill('buy milk');
+  await page.close(); await expect(bar(anew), 'the old words come above what was typed meanwhile').toHaveValue('Ask Amma about the\nbuy milk', { timeout: 5000 });
+  await anew.reload(); await expect(bar(anew), 'and stand there once').toHaveValue('Ask Amma about the\nbuy milk', { timeout: 5000 });
+});
+for (const what of ['half a sentence', 'a sentence on its way'] as const) usual(`${what} that the page before writes late is taken over`, async ({ page, context }) => {
+  // A slow phone: what the old page puts away arrives two seconds later, after the new page has looked. And its engine has no time to answer any more.
+  await page.addInitScript(() => {
+    const g = globalThis as unknown as { slow?: boolean }, real = crypto.subtle.encrypt.bind(crypto.subtle);
+    crypto.subtle.encrypt = async (...a: Parameters<typeof real>) => { if (g.slow) await new Promise((go) => { setTimeout(go, 2000); }); return real(...a); };
+    globalThis.Worker = class extends Worker { override postMessage(m: { k: string }) { if (!(g.slow && m.k === 'say')) super.postMessage(m); } } as typeof Worker;
+  });
+  await onPhone(page); await page.waitForTimeout(300); await page.evaluate(() => { Object.assign(globalThis, { slow: true }); });
+  await bar(page).fill('Call Amma tomorrow'); if (what === 'a sentence on its way') await bar(page).press('Enter');
+  const anew = await context.newPage(), went = await wire(anew); await playShell(anew); await anew.goto('/#/tasks'); await expect(bar(anew)).toBeVisible(); await anew.waitForTimeout(3500); await page.close();
+  if (what === 'half a sentence') { await expect(bar(anew)).toHaveValue('Call Amma tomorrow', { timeout: 5000 }); return; }
+  await expect.poll(() => [...went.said.values()]).toEqual(['Call Amma tomorrow']); await expect(bar(anew)).toHaveValue(''); await anew.goto('/#/tasks/personal'); await expect(anew.getByText('Call Amma', { exact: true })).toHaveCount(1);
+});
+for (const where of ['a browser', 'the phone'] as const) usual(`a start so slow that the browser answers late does not take a window that has ended for an open one, in ${where}`, async ({ page, context }) => {
+  if (where === 'the phone') await onPhone(page); else await page.goto('/?demo#/tasks');
+  await bar(page).fill('Ask Amma about the'); await page.waitForTimeout(300);
+  const anew = await context.newPage(); if (where === 'the phone') { await wire(anew); await playShell(anew); }
+  // Nobody holds the lock any more, and still the answer comes only after everybody has stopped waiting for it.
+  await anew.addInitScript(() => { const real = LockManager.prototype.request as (...a: unknown[]) => Promise<unknown>; LockManager.prototype.request = async function (this: LockManager, ...a: unknown[]) { if (performance.now() < 1500 && /@/.test(String(a[0])) && a.length === 3) await new Promise((go) => { setTimeout(go, 1600); }); return real.apply(this, a); } as typeof LockManager.prototype.request; });
+  await page.close(); await anew.goto(where === 'the phone' ? '/#/tasks' : '/?demo#/tasks'); await expect(bar(anew)).toBeVisible(); await expect(bar(anew)).toHaveValue('Ask Amma about the', { timeout: 8000 });
+});
+usual('a page that is loaded again waits for its own words when the old one ends late', async ({ page, context }) => {
+  await page.goto('/?demo#/tasks'); await bar(page).fill('Ask Amma about the'); await page.waitForTimeout(300);
+  // Another page stands in line for the old one's lock, gets it first, and gives it back after three seconds: the same as an old page that lingers.
+  const other = await context.newPage(), id = await page.evaluate(() => sessionStorage.getItem('window')); await other.goto('/privacy');
+  await other.evaluate((id) => { void navigator.locks.request(`vidura-demo@${id}`, () => new Promise((go) => { setTimeout(go, 3000); })); }, id); await page.reload();
+  await expect(bar(page)).toBeVisible(); await expect(bar(page)).toHaveValue('Ask Amma about the', { timeout: 8000 });
+});
 usual('two rewrites of one note in two windows are both there after the app was closed, the newer one first', async ({ page, context }) => {
   await page.goto(RASAM); await button(page, 'Change it').click(); const was = await note(page).inputValue(); await page.keyboard.type(' Three tomatoes.'); await page.waitForTimeout(PUT_AWAY);
   const other = await context.newPage(); await other.goto(RASAM); await button(other, 'Change it').click(); await expect(note(other)).toHaveValue(was);

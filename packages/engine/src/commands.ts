@@ -2,7 +2,8 @@
 import { addDays, canon, type Day, digitsOf, doseName, type Effect, type Future, type Happening, type Id, isDose, isMoney, isNight, planWeek, type Rec, sameDose, span, type Thing, wall, goesBy } from '@vidura/core';
 import type { Command, Done } from './api.ts';
 import { guessed, record, waysOf, waysToPlace } from './answers/bell.ts';
-import { nameOf, nextDay, spent } from './answers/rows.ts';
+import { nameOf, nextDay, spent, turnNow } from './answers/rows.ts';
+import { stopLine } from './answers/tasks.ts';
 import { cardLines, ON_CARD } from './answers/you.ts';
 import { L } from './lines.ts';
 import { WENT, wentMark } from './reply.ts';
@@ -34,10 +35,18 @@ export function ticked(c: Ctx, id: Id, done: boolean): Rec[] {
   const early = (x: Happening) => x.when.day > c.today ? { slot: x.slot ?? x.when.day, when: { day: c.today, start, ...(x.when.minutes ? { minutes: x.when.minutes } : {}) } } : undefined;
   // Something that repeats, or was read from a calendar. Before its hour it happened now; a medicine is taken when it is ticked, whatever the hour.
   const dose = !!h && isDose(c.s, h) && h.when.day === c.today;
+  // Yesterday's dose, marked today: nobody knows the minute, so none is written down.
+  if (h && done && isDose(c.s, h) && h.when.day < c.today) { const { start: _, ...day } = h.when; return [{ ...h, state: 'done', slot: h.slot ?? h.when.day, when: day }]; }
   if (h && t?.role !== 'task') return [done ? { ...h, state: 'done', ...early(h) ?? (h.when.start && (h.when.start > start || dose) ? { when: { ...h.when, start } } : {}) } : unticked(c, h)];
   if (!t) return [];
+  // "Done" on the page of something that repeats, where its ring leads to, is today's turn. It used to end all of it: nothing rang any more, and nobody was told.
+  if (t.role === 'rhythm' && t.state !== 'done') { const turn = turnNow(c, t, done); return turn ? ticked(c, turn.id, done) : []; }
   if (!done) { const { closed: _, ...open } = t; const did = c.s.touching(t.id).filter((x) => x.thing === t.id && x.act === 'do' && x.state === 'done').at(-1); return [{ ...open, state: 'open' }, ...(did ? [{ ...unticked(c, did), effects: t.does ? [] : did.effects }] : [])]; }
-  const plan = h ?? nextDay(c, t), base: Happening = plan ?? { id: `done:${t.id}`, act: 'do', by: c.w.me, via: 'said', thing: t.id, state: 'done', effects: [], when: { day: c.today } };
+  // The next day it was planned for, or else the last one that went by: a task of yesterday is that task, and not a second one beside it that leaves yesterday open.
+  const own = c.s.touching(t.id).filter((x) => x.act === 'do' && x.thing === t.id), late = (h ? undefined : own.filter((x) => x.state === 'planned' && x.when.day < c.today).sort((a, b) => ((a.when.start ?? a.when.day) < (b.when.start ?? b.when.day) ? -1 : 1)).at(-1));
+  // Done already: a tap that came twice, or another day's row of the same task. What doing it does was booked once.
+  if (t.state === 'done' && own.some((x) => x.state === 'done')) return h && h.state !== 'done' ? [{ ...h, state: 'done', effects: [] }] : [];
+  const plan = h ?? nextDay(c, t) ?? (late && { ...late, slot: late.slot ?? late.when.day, when: { day: c.today } }), base: Happening = plan ?? { id: `done:${t.id}`, act: 'do', by: c.w.me, via: 'said', thing: t.id, state: 'done', effects: [], when: { day: c.today } };
   const ahead = !base.when.start || base.when.start > start;
   return [{ ...t, state: 'done', closed: c.now } as Thing, { ...base, state: 'done', ...early(base) ?? (ahead ? { when: { day: c.today } } : {}), effects: base.effects.length ? base.effects : t.does ?? [] }];
 }
@@ -131,11 +140,12 @@ export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'read'
     case 'undo': { const undone = c.s.numberOf(cmd.change); if (ago(c, undone)) return { ok: false, line: L.tooOld };
       const names = new Map<Id, string>(), ids = [...c.s.history].flatMap(([k, x]) => (k === undone || k.startsWith(`${undone}|`) ? x.ops.map((o) => o.id) : []));
       /** Looked at before and after: what it had made is gone afterwards, and what it had removed is there only then. The sentence itself is not what it did, and a task and its hour are one. */
-      const look = () => { for (const id of ids) { const r = c.s.get(id), [name] = r && !('act' in r && r.act === 'said') ? named(c, [id]) : []; const of = r && 'act' in r ? r.thing ?? id : id; if (name && !names.has(of)) names.set(of, name); } };
+      const look = () => { for (const id of ids) { const r = c.s.get(id), [name] = r && !('act' in r && r.act === 'said') && !('role' in r && r.role === 'side') ? named(c, [id]) : []; const of = r && 'act' in r ? r.thing ?? id : id; if (name && !names.has(of)) names.set(of, name); } };
       look();
       const { change, kept } = c.s.undo(undone, c.w.me), left = named(c, kept.map((o) => o.id)); look();
       const [one] = names.values(), what = one && (names.size > 1 ? L.andMore(one, names.size - 1) : one); return { ok: true, change: change.at, ...(what ? { what } : {}), ...(left.length ? { line: L.leftAlone(left) } : kept.some((o) => c.s.newer(o.id)) ? { line: L.asideNewer() } : {}) }; }
-    case 'tick': return save(c, ticked(c, cmd.id, cmd.done));
+    case 'tick': { const h = happening(c, cmd.id), next = ticked(c, cmd.id, cmd.done), ahead = cmd.done && h?.when.start && h.when.start > c.now && isDose(c.s, h) ? h.when.start : undefined, d = save(c, next); return d.ok && ahead ? { ...d, line: L.tookEarly(c.f.clock(ahead), c.f.clock(c.now)) } : d; }
+    case 'stop': { if (t?.role !== 'rhythm' || t.state === 'dropped' || (t.holder !== undefined && t.holder !== c.w.me)) return nothing; const line = stopLine(c, t), d = save(c, [{ ...t, state: 'dropped', closed: c.now }]); return d.ok ? { ...d, line } : d; }
     case 'move': { const next = moved(c, cmd.id, cmd.day, cmd.at), who = untold(c, asPlanned(c, next.map((x) => x.id))), d = next.length ? save(c, next) : nothing; return d.ok && who !== undefined ? { ...d, line: L.untold(who) } : d; }
     case 'clear': return save(c, c.s.between(cmd.day, cmd.day).filter((h) => clearable(c, h)).map((h) => c.s.find(h.thing)?.role === 'task' ? { id: h.id, gone: true } : { ...h, state: 'skipped' }));
     case 'place': {

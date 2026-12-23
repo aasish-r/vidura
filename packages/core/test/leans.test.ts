@@ -13,7 +13,9 @@ const names = (r: Rec): Id[] => (isThing(r) ? [r.parent, r.about, r.with, r.hold
 /** What stands, by the first and slow way: over all of them again until nothing changes. */
 const slowly = (s: Store): Set<Id> => {
   const off = [...s.recs.values()].filter((r) => isThing(r) && FRAMES.includes(r.role) && s.isOff(r.id)), up = new Set<Id>(), on = new Map([...s.recs.values()].map((r) => [r.id, names(r)]));
-  for (let more = true; more;) { more = false; for (const f of off) if (!up.has(f.id) && [...on].some(([by, ids]) => by !== f.id && (!s.isOff(by) || up.has(by)) && ids.includes(f.id))) { up.add(f.id); more = true; } }
+  // Only planned for something that is taken back: it stands on that, and holds nothing else up until that is there again.
+  const down = (id: Id) => s.isOff(id) && !up.has(id), waits = (by: Id, id: Id) => { const h = s.recs.get(by)!; return !isThing(h) && h.act === 'do' && h.state === 'planned' && !h.text && !!h.thing && h.thing !== id && down(h.thing); };
+  for (let more = true; more;) { more = false; for (const f of off) if (!up.has(f.id) && [...on].some(([by, ids]) => by !== f.id && !down(by) && ids.includes(f.id) && !waits(by, f.id))) { up.add(f.id); more = true; } }
   return up;
 };
 const same = (s: Store) => { const up = slowly(s); for (const r of s.recs.values()) if (isThing(r) && FRAMES.includes(r.role) && s.isOff(r.id)) assert.equal(!r.gone, up.has(r.id), r.id); };
@@ -33,6 +35,12 @@ test('a goal stays for a counted line that was taken off itself and stays for wh
 test('a tablet that is taken back ends, whatever hangs on it: its line stays for the dose that was taken, and its hours do not', () => {
   const s = made('aaaaaa'), one = s.commit('me', [T('pill', 'line', { line: { unit: 'dose', shape: 'sum', kind: 'body' } } as Partial<Thing>), T('hours', 'rhythm', { serves: 'pill', rule: { freq: 'day', from: DAY, at: '06:00' } })]); s.commit('me', [H('taken', { thing: 'hours', effects: [{ thing: 'pill', kind: 'reads', n: 1, unit: 'dose' }] })]);
   s.undo(one.at, 'me'); assert.deepEqual([stands(s, 'pill'), stands(s, 'hours'), stands(s, 'taken')], [true, false, true]);
+});
+test('a planned hour of something that was taken back holds nothing up, and one that was done does', () => {
+  for (const state of ['planned', 'done'] as const) {
+    const s = made('aaaaaa'), one = s.commit('me', [T('pill', 'line', { line: { unit: 'dose', shape: 'sum', kind: 'body' } } as Partial<Thing>), T('hours', 'rhythm', { serves: 'pill', rule: { freq: 'day', from: DAY, at: '06:00' } })]); s.commit('me', [H('dose', { state, thing: 'hours', effects: [{ thing: 'pill', kind: 'reads', n: 1, unit: 'dose' }] })]);
+    const u = s.undo(one.at, 'me'); assert.equal(stands(s, 'pill'), state === 'done', state); s.undo(u.change.at, 'me'); assert.ok(stands(s, 'pill') && stands(s, 'hours') && s.get('dose'), 'and all of it is back');
+  }
 });
 test('two devices compare what was taken off and not what they show: one with an older version, that knows nothing of leaning, holds the same', () => {
   const s = made('aaaaaa'), one = s.commit('me', [T('asha', 'person')]); s.commit('me', [H('lent', { about: 'asha' })]); s.undo(one.at, 'me'); assert.ok(stands(s, 'asha')); const old = made('bbbbbb'); old.join(structuredClone(s.snapshot()));
@@ -70,10 +78,10 @@ test('dice: devices that say, undo and undo again in any order end with the same
 });
 
 test('random small lives of things that lean on each other in every way, in rings too: what stands is what the slow way finds', async () => {
-  const n = fc.nat(7), thing = fc.record({ role: fc.constantFrom('side', 'person', 'goal', 'project', 'line', 'task', 'rhythm'), parent: fc.option(n), about: fc.option(n), serves: fc.option(n), does: fc.array(n, { maxLength: 2 }), members: fc.array(n, { maxLength: 2 }) }), hap = fc.record({ thing: fc.option(n), about: fc.option(n), effects: fc.array(fc.tuple(n, fc.boolean()), { maxLength: 3 }) });
+  const n = fc.nat(7), thing = fc.record({ role: fc.constantFrom('side', 'person', 'goal', 'project', 'line', 'task', 'rhythm'), parent: fc.option(n), about: fc.option(n), serves: fc.option(n), does: fc.array(n, { maxLength: 2 }), members: fc.array(n, { maxLength: 2 }) }), hap = fc.record({ planned: fc.boolean(), thing: fc.option(n), about: fc.option(n), effects: fc.array(fc.tuple(n, fc.boolean()), { maxLength: 3 }) });
   let up = 0, down = 0;
   await fc.assert(fc.property(fc.array(thing, { minLength: 4, maxLength: 8 }), fc.array(hap, { maxLength: 3 }), fc.uniqueArray(fc.nat(10), { maxLength: 11 }), fc.array(fc.nat(10), { maxLength: 4 }), (ts, hs, offs, backs) => {
-    const s = made('aaaaaa'), id = (k: number | null) => (k === null ? {} : { v: `t${k}` }).v, recs = [...ts.map((t, i) => T(`t${i}`, t.role as Role, JSON.parse(JSON.stringify({ parent: id(t.parent), about: id(t.about), serves: id(t.serves), does: t.does.map((k) => ({ thing: id(k), kind: 'serves', n: 1 })), members: t.members.map(id) })) as Partial<Thing>)), ...hs.map((h, i) => H(`h${i}`, JSON.parse(JSON.stringify({ thing: id(h.thing), about: id(h.about), effects: h.effects.map(([k, uses]) => ({ thing: id(k), kind: uses ? 'uses' : 'serves', n: 1 })) })) as Partial<Happening>))];
+    const s = made('aaaaaa'), id = (k: number | null) => (k === null ? {} : { v: `t${k}` }).v, recs = [...ts.map((t, i) => T(`t${i}`, t.role as Role, JSON.parse(JSON.stringify({ parent: id(t.parent), about: id(t.about), serves: id(t.serves), does: t.does.map((k) => ({ thing: id(k), kind: 'serves', n: 1 })), members: t.members.map(id) })) as Partial<Thing>)), ...hs.map((h, i) => H(`h${i}`, JSON.parse(JSON.stringify({ state: h.planned ? 'planned' : 'done', thing: id(h.thing), about: id(h.about), effects: h.effects.map(([k, uses]) => ({ thing: id(k), kind: uses ? 'uses' : 'serves', n: 1 })) })) as Partial<Happening>))];
     const did = recs.map((r) => s.commit('me', [r]).at), undone = new Map<number, string>(); for (const k of offs) if (did[k]) { undone.set(k, s.undo(did[k], 'me').change.at); same(s); } for (const k of backs) { const u = undone.get(k); if (u) { s.undo(u, 'me'); undone.delete(k); same(s); } }
     const again = made('aaaaaa'); again.restore(structuredClone(s.snapshot()), structuredClone([...s.log.values()])); same(again); const joined = made('dddddd'); joined.join(structuredClone(s.snapshot())); same(joined);
     for (const r of s.recs.values()) if (s.isOff(r.id) && isThing(r) && FRAMES.includes(r.role)) { if (r.gone) down++; else up++; }
@@ -81,13 +89,15 @@ test('random small lives of things that lean on each other in every way, in ring
   assert.ok(up > 50 && down > 50, `both must come up: ${up} and ${down}`);
 });
 /** `n` projects taken off, and one note that stands on them: in a chain, in either order, or on all of them at once. How long the store needs for one ordinary change after that, at best of five. */
-function costs(n: number, how: 'down' | 'up' | 'one'): number {
+function costs(n: number, how: 'down' | 'up' | 'one' | 'plan'): number {
   const s = made('aaaaaa'), all = Array.from({ length: n }, (_, i) => i), next = (i: number) => (how === 'down' ? i - 1 : i + 1);
-  s.commit('me', all.map((i) => T(`p${i}`, 'project', how !== 'one' && next(i) >= 0 && next(i) < n ? { parent: `p${next(i)}` } : {}))); const last = how === 'down' ? n - 1 : 0;
+  s.commit('me', all.map((i) => T(`p${i}`, 'project', how !== 'one' && how !== 'plan' && next(i) >= 0 && next(i) < n ? { parent: `p${next(i)}` } : {}))); const last = how === 'down' ? n - 1 : 0;
+  // Each is up only once the one before is: something planned for that one names it.
+  if (how === 'plan') s.commit('me', all.slice(1).map((i) => H(`w${i}`, { state: 'planned', thing: `p${i - 1}`, about: `p${i}` })));
   s.commit('me', [how === 'one' ? H('all', { effects: all.map((i) => ({ thing: `p${i}`, kind: 'serves' as const, n: 1, unit: 'count' as const })) }) : T('note', 'note', { parent: `p${last}` })]); s.commit('me', all.map((i) => ({ id: `p${i}`, gone: true as const }))); same2(s, n);
   let best = Infinity; for (let i = 0; i < 5; i++) { const t = performance.now(); s.commit('me', [T(`n${i}`, 'note')]); best = Math.min(best, performance.now() - t); } return best;
 }
 const same2 = (s: Store, n: number) => { for (let i = 0; i < n; i++) assert.ok(stands(s, `p${i}`), `p${i} is held by what stands on it`); };
-for (const [how, what] of [['down', 'each on the one before'], ['up', 'each on the next'], ['one', 'all under one happening']] as const) test(`thousands that were taken off, ${what}: the next change costs little, and twice as many cost about twice as much`, () => {
+for (const [how, what] of [['down', 'each on the one before'], ['up', 'each on the next'], ['one', 'all under one happening'], ['plan', 'each by what is planned for the one before']] as const) test(`thousands that were taken off, ${what}: the next change costs little, and twice as many cost about twice as much`, () => {
   const four = costs(4000, how), eight = costs(8000, how); assert.ok(eight < 50, `${eight} ms`); assert.ok(eight < 4 * Math.max(four, 2), `${four} ms and ${eight} ms`);
 });

@@ -202,6 +202,8 @@ export const goesBy = (id: Id | undefined, name: Id): boolean => id === name || 
  *  from no account, and everything of one's own in no place, so that nothing of it rang. So one that an Undo or a better answer took off stays as long as anything that stands leans on it, and goes with the last.
  *  A task, an appointment and what repeats are not among them: an Undo of a tablet ends its ringing, whatever hangs on it. */
 const FRAMES = new Set<Role | undefined>(['side', 'person', 'group', 'goal', 'project', 'line']);
+/** Only planned, and nothing without the thing it is planned for. */
+const plan = (h: Happening): boolean => h.act === 'do' && h.state === 'planned' && !h.text && !!h.thing;
 /** What a record names besides what it happens to and what it moves: those are found by `byThing`. */
 function named(r: Rec, mark: (id: Id | null | undefined) => void): void {
   mark(r.about); mark(r.with); if (!isThing(r)) return; mark(r.parent); mark(r.holder); mark(r.serves);
@@ -262,7 +264,11 @@ export class Store {
   private left = new Map<Id, Rec>();
   /** What a trial leaves out, while the record is looked for that a page fails on. */
   private blind?: Set<Id>;
-  private hidden(r: Rec): boolean { return this.odd.has(r.id) || this.left.get(r.id) === r || !!this.blind?.has(r.id); }
+  private hidden(r: Rec): boolean { return this.odd.has(r.id) || this.left.get(r.id) === r || !!this.blind?.has(r.id) || this.idle(r); }
+  /** Still planned, for something that was taken back. It had been moved, or ticked and opened again, so the Undo left it alone: a row without a name, and a tablet that rang for nothing. It stands again when its thing does. */
+  private idle(r: Rec): boolean { return !isThing(r) && plan(r) && this.ended(this.recs.get(r.thing!)); }
+  /** Taken back, or something that repeats and was stopped. */
+  private ended(t: Rec | undefined): boolean { return !!t && (!!t.gone || (isThing(t) && t.role === 'rhythm' && t.state === 'dropped')); }
   aside(): Rec[] { return [...new Set([...this.odd, ...this.left.keys()])].map((id) => this.recs.get(id)).filter((r): r is Rec => !!r && !r.gone && this.hidden(r)); }
   /** Leave this one out from now on, until it is written anew. */
   leave(id: Id): void { const r = this.recs.get(id); if (r) { this.left.set(id, r); this.stale(); } }
@@ -376,6 +382,7 @@ export class Store {
 
   /** The same door for my own changes and everyone else's. Any order, any number of times, same result. Returns the records it touched. */
   receive(c: Change): Set<Id> {
+    if (c.forget) this.log.whole();                            // it walks through every old change. If those cannot be had, nothing has been changed yet
     const touched = new Set<Id>(), key = keyOf(c);
     // A change that changes nothing is nobody's: were its stamp remembered here, and not by the device that made it, the next real change
     // under that stamp would be taken for one already here, and its words lost.
@@ -449,12 +456,17 @@ export class Store {
     const changed = new Set<Id>(), frames = new Set([...this.off].filter((id) => FRAMES.has((this.recs.get(id) as Thing | undefined)?.role))), up = new Set<Id>(), list: Id[] = []; if (!frames.size) return changed;
     // What each happening stands on, worked out once: it may name thousands, and each of them asks.
     const on = new Map<Id, Set<unknown>>(), of = (h: Happening) => { let x = on.get(h.id); if (!x) on.set(h.id, x = new Set<unknown>([h.thing, h.about, h.with, ...listed(h.effects).filter((e) => e?.kind !== 'uses').map((e) => e?.thing)])); return x; };
-    const stands = (by: Id, id: Id) => { const r = this.recs.get(by); return !!r && by !== id && !this.off.has(by) && (isThing(r) || of(r).has(id)); };
+    // What is only planned for something that was taken back is shown nowhere (`idle`), so it holds nothing up either, but for that very thing. It does once the thing is up itself.
+    const waits = (h: Happening) => plan(h) && this.off.has(h.thing!) && !up.has(h.thing!);
+    const stands = (by: Id, id: Id) => { const r = this.recs.get(by); return !!r && by !== id && !this.off.has(by) && (isThing(r) || (of(r).has(id) && (r.thing === id || !waits(r)))); };
     const leaned = (id: Id) => { for (const m of [this.byName, this.byThing]) for (const by of m.get(id) ?? []) if (stands(by, id)) return true; return false; };
     // First those that something standing leans on. Then each of them once, and only what it names itself: walked over again and again, a long chain cost its square, at every change.
     const add = (id: unknown) => { if (frames.has(id as Id) && !up.has(id as Id)) { up.add(id as Id); list.push(id as Id); } };
     for (const id of frames) if (leaned(id)) add(id);
-    for (let id = list.pop(); id !== undefined; id = list.pop()) named(this.recs.get(id)!, add);
+    for (let id = list.pop(); id !== undefined; id = list.pop()) {
+      named(this.recs.get(id)!, add);
+      for (const by of this.byThing.get(id) ?? []) { const h = this.recs.get(by) as Happening | undefined; if (h?.thing === id && plan(h) && !this.off.has(by)) for (const x of of(h)) add(x); }      // what was waiting for it
+    }
     for (const id of frames) if (up.has(id) === !!this.recs.get(id)?.gone) { this.write(id, 'gone', up.has(id) ? undefined : true); changed.add(id); }
     return changed;
   }
@@ -487,6 +499,8 @@ export class Store {
   }
   /** Is anything of this change still in the records? What `agree` took off is not, though nobody took it back. */
   holds(at: Stamp): boolean { return !!this.log.get(at)?.ops.some((o) => this.regs.get(o.id)?.[o.f]?.src === at && !this.off.has(o.id)); }
+  /** Did this change take something off that is off to this day because of it? Nothing of it is in the records, and yet there is something to put back. */
+  removes(at: Stamp): boolean { return !!this.log.get(at)?.ops.some((o) => o.f === 'gone' && !!o.v && this.regs.get(o.id)?.gone?.src === at); }
 
   /**
    * Two devices worked on one sentence before they had met, and both wrote. Only what `stands` says is to stay: every field that another of the sentence's changes
@@ -579,7 +593,7 @@ export class Store {
     const touched = new Set<Id>(), theirs = new Map(s.seen), mine = before ?? this.seen, gaps = new Map([[theirs, s.gaps ?? []], [mine, this.gaps]]);
     // Words in a gap that a later change replaced are known to be gone, also by one who has read nothing else from that device.
     const had = (seen: Map<string, Stamp>, at: Stamp, word: string) => gaps.get(seen)!.some((g) => g.over?.includes(word)) || (at <= (seen.get(deviceOf(at)) ?? '') && !gaps.get(seen)!.some((g) => inGap(g, at)));
-    const news = s.forgotten.filter((id) => !this.forgotten.has(id)); if (news.length) this.erase(news); for (const id of news) touched.add(id);
+    const news = s.forgotten.filter((id) => !this.forgotten.has(id)); if (news.length) { this.log.whole(); this.erase(news); } for (const id of news) touched.add(id);      // as in `receive`: first everything is here, and then it is changed
     if (news.length) for (const id of this.untake(true)) touched.add(id);
     const recs = new Map(s.recs.map((r) => [r.id, r as unknown as Record<string, unknown>]));
     for (const [id, regs] of s.regs) {

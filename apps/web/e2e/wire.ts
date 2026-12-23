@@ -40,12 +40,14 @@ export async function wire(page: Page, played: Played = {}): Promise<Went> {
 /** The phone's shell, as far as the page can tell: a tile to speak from, an inbox for shared words, a recogniser. */
 export interface Shell { share(id: string, text: string): void; waiting(): number; tile(): void; hear(words: string): boolean; late(words: string): void; last?: string;
   /** What the phone's sheet for a file does, and what lies there afterwards. */
-  sheet: 'saves' | 'closed' | 'full' | 'slow'; saved: Record<string, number>; tileAsked: number; tileSays: 'added' | 'no'; /** The phone's own lock: opened, closed again, or none is set up. What it was asked for stands in `why`. */ own: 'yes' | 'no' | 'none'; why: string[] }
+  sheet: 'saves' | 'closed' | 'full' | 'slow'; saved: Record<string, number>; tileAsked: number; tileSays: 'added' | 'no'; /** The phone's own lock: opened, closed again, or none is set up. What it was asked for stands in `why`. */ own: 'yes' | 'no' | 'none'; why: string[];
+  /** What the phone says when it is asked for leave to ring. Absent: it was given long ago. */
+  ringSays?: 'yes' | 'no' }
 export const playShell = (page: Page) => page.addInitScript(() => {
   const box = () => JSON.parse(localStorage.getItem('inbox') ?? '[]') as string[], put = (f: string[]) => localStorage.setItem('inbox', JSON.stringify(f));
   const listeners: ((n: object) => void)[] = [], nudge = (n: object) => { for (const f of listeners) f(n); }; let back: ((d: object) => void) | undefined, latest = back, heard = '';
   const listening = () => !!document.querySelector('.speak[aria-pressed=true]');
-  let open = '', size = 0;
+  let open = '', size = 0, asked = false;
   const shell: Shell = {
     sheet: 'saves', saved: {}, tileAsked: 0, tileSays: 'added', own: 'none', why: [],
     share(id, text) { put([...box(), JSON.stringify({ id, at: Date.now(), source: 'share', kind: 'text', body: { text } })]); nudge({ is: 'facts' }); },
@@ -60,7 +62,7 @@ export const playShell = (page: Page) => page.addInitScript(() => {
     'Shell.tile': () => ({ tile: 'ask' }), 'Shell.offerTile': () => { shell.tileAsked++; return { tile: shell.tileSays }; },
     'Shell.start': () => ({ opened: { by: 'person' }, facts: box().length, database: 'A'.repeat(43) }),
     'Inbox.take': () => ({ facts: box() }), 'Inbox.done': (o) => put(box().filter((f) => !o.ids!.includes((JSON.parse(f) as { id: string }).id))),
-    'Keys.prove': (o) => { shell.why.push(o.why!); return { lock: shell.own }; }, 'Keys.load': () => ({}), 'Keys.canSeal': () => ({ leave: 'cannot' }), 'Reminders.leave': () => ({ ring: 'yes', exact: true }), 'Reminders.ask': () => ({ ring: 'yes', exact: true }), 'Sources.read': () => ({ raw: '{}' }),
+    'Keys.prove': (o) => { shell.why.push(o.why!); return { lock: shell.own }; }, 'Keys.load': () => ({}), 'Keys.canSeal': () => ({ leave: 'cannot' }), 'Reminders.leave': () => ({ ring: shell.ringSays && !asked ? 'ask' : shell.ringSays ?? 'yes', exact: true }), 'Reminders.ask': () => { asked = true; return { ring: shell.ringSays ?? 'yes', exact: true }; }, 'Sources.read': () => ({ raw: '{}' }),
     // The last words come a moment after it was told to stop, and then that it has stopped.
     'Speech.stop': () => { const mine = back; setTimeout(() => { mine?.({ words: `${heard}${shell.last ? ` ${shell.last}` : ''}`, final: true }); mine?.({ ended: '' }); if (back === mine) back = undefined; }, 40); },
   };

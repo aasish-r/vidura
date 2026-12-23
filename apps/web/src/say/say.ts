@@ -50,7 +50,22 @@ const isNotRead = (e: unknown) => e instanceof Error && (e.name === 'NotRead' ||
 /** The words go back to where they were said from, above whatever was begun since. They leave the place where they waited in the same write, so they are not sent a second time at the next start. `away`: until they lie there, there is nothing to take out. */
 async function backInTheBar(s: Sent, away: Promise<void>) {
   await away; await putBack({ text: s.text, at: s.at }, waitingAs(s)).catch(() => {});      // a drawer that takes nothing: they stand in the bar all the same
-  show({ ...answers.value.get(s.id)!, state: 'kept', line: COPY.notReadYet });              // said once it is true, also for somebody who closes the page that very moment
+  const none = !navigator.onLine || (s === tried && tries < PAUSES.length); toRead = none ? s : undefined; if (none && navigator.onLine) setTimeout(readAgain, PAUSES[tries++]);
+  show({ ...answers.value.get(s.id)!, state: 'kept', line: none ? COPY.noConnection : COPY.notReadYet });              // said once it is true, also for somebody who closes the page that very moment
+}
+/** The sentence that lies in the bar only because there is no connection. It is read when there is one, as was said. */
+let toRead: Sent | undefined, tried: Sent | undefined, tries = 0;
+/** A phone says that it is online some moments before anything can be fetched. In milliseconds. */
+const PAUSES = [500, 2000, 5000, 15_000];
+addEventListener('online', () => { tries = 0; readAgain(); });
+function readAgain() {
+  const s = toRead; toRead = undefined; if (!s) return; tried = s;
+  // Whoever has changed the words, or speaks just now, has them in hand and sends them.
+  if (draft.value.trim() !== s.text || hearing.value) { show({ ...answers.value.get(s.id)!, line: COPY.notReadYet }); return; }
+  const away = keep(waitingAs(s), s); sent(away); show({ ...answers.value.get(s.id)!, state: 'reading', line: undefined }); leave(s, away);
+}
+function leave(s: Sent, away: Promise<void>) {
+  deliver(s).catch((e: unknown) => (isNotRead(e) ? backInTheBar(s, away) : show({ ...answers.value.get(s.id)!, state: 'kept', line: undefined })));   // it still waits in the drawer: tried again at the next start
 }
 
 /** Sends a sentence. Half a sentence that stands in the bar meanwhile stays there. `here`: where it was said. `stay`: the next one is being written already. */
@@ -61,7 +76,7 @@ export function send(text: string, here = asGo(place.value), stay = false) {
   if (draft.value.trim() === said) sent(away);
   show({ id: s.id, said, at: status.value?.moment ?? '', state: 'reading', became: [] });
   go({ to: 'turn', id: s.id }, { replace: place.value.to === 'turn', stay });   // an answer takes the place of the answer it follows
-  deliver(s).catch((e: unknown) => (isNotRead(e) ? backInTheBar(s, away) : show({ ...answers.value.get(s.id)!, state: 'kept', line: undefined })));   // it still waits in the drawer: tried again at the next start
+  leave(s, away);
 }
 
 /** Enter, or the arrow: sends what stands in the bar. While Vidura listens the last words are still on their way, so they are waited for. */
@@ -79,9 +94,12 @@ function sendNow(here: Go | undefined, stay = false) {
 
 /** At the start: puts back a half-written sentence, and then sends what the last visit did not get to send. Answers once the sentence is back. */
 export async function resume() {
-  const waiting = await readAll<Sent>('sent:');
+  const onTheirWay = async () => (await readAll<Sent>('sent:')).filter((s) => !answers.value.has(s.id)).sort((a, b) => a.at - b.at);
+  const send = async () => { for (const s of await onTheirWay()) await deliver(s).catch(() => {}); };
   // The app may have closed between putting a sentence away and emptying the bar. It is on its way then, and not half-written.
-  await leftBehind<Half>(DRAFT, (half, from) => !waiting.some((s) => s.text === half.text.trim()) && putBack(half, from));
+  const { later } = await leftBehind<Half>(DRAFT, async (half, from) => (await onTheirWay()).some((s) => s.text === half.text.trim()) ? false : putBack(half, from));
   allBack();
-  void (async () => { for (const s of waiting.sort((a, b) => a.at - b.at)) await deliver(s).catch(() => {}); })();
+  void send();
+  // The page before this one ends when it ends. It may have been sending something.
+  void later.then(() => { allBack(); return send(); });
 }

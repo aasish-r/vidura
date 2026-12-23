@@ -35,6 +35,7 @@
 .said { align-self: flex-end; max-width: min(280px, 100%); background: var(--said); color: var(--on-said); border-radius: var(--radius-said); padding: 12px 16px; white-space: pre-wrap; }
 .gutter { padding: 0 20px; }
 .gutter-card { padding: 0 16px; }
+.facts + .gutter-card { padding-top: 12px; }
 
 .card { display: block; margin: 0 16px; background: var(--surface); border-radius: var(--radius-card); padding: 16px; }
 .card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; }
@@ -88,6 +89,14 @@
 .day-row .name .note { font: var(--type-meta); margin-top: 2px; }
 .day-row:has(.note) .row-in { padding-block: 6px; }                /* two lines are as tall as the row, and would touch the next */
 .day-row .tick { color: var(--ink-2); }
+.row.marks, .repeats .row { display: flex; align-items: center; gap: 12px; }
+.row.marks .row-in, .repeats .row-in { flex: 1; width: auto; min-width: 0; }
+.repeats .row .name { font: var(--type-body); color: var(--ink); }
+.repeats > .button { margin-top: 4px; }
+.mark { flex: none; display: grid; justify-items: end; }
+.day-row.marks:has(.mark .button) { padding-block: 4px; }
+.mark .button.small.plain { padding: 6px 14px; }
+.mark .ring input { left: -30px; }                                 /* 48 wide, and never beyond the edge of the page */
 .tone-done .name { color: var(--ink-2); }
 .day-row.tone-attention .right, .task-row.tone-attention .right, .list-row.tone-attention .right { color: var(--attention); }
 .day-row.tone-plan .right { color: var(--plan); font-weight: 600; }
@@ -198,6 +207,9 @@ a.band { --pressed: color-mix(in srgb, var(--on-sleep) 10%, transparent); }
   .words .initial { margin-left: 0; }
   .top-bar, .back-bar, .phone .page-in > .date { position: static; }
   .back-bar { flex-wrap: wrap; }
+  .row.marks, .repeats .row { flex-wrap: wrap; row-gap: 0; }
+  .row.marks:has(.mark .button.small) { padding-bottom: 22px; }        /* nearer to its own tablet than to the row below */
+  .row.marks .row-in { flex-basis: 70%; }
   .day-row .row-in, .strip-row .row-in, .task-row .row-in, .list-row .row-in { flex-wrap: wrap; gap: 2px 12px; padding-block: 10px; }
   .day-row .time, .strip-row .time, .list-row .lead { width: 100%; }
   .row .name { flex-basis: 70%; -webkit-line-clamp: none; }

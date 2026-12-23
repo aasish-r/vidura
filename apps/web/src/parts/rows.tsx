@@ -1,13 +1,15 @@
 // Rows: a time or a name at the left, words, and one detail at the right.
 import type { Row, Strip as StripShape } from '@vidura/engine';
 import type { ComponentChildren } from 'preact';
-import { useState } from 'preact/hooks';
+import { signal } from '@preact/signals';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { COPY } from '../copy.ts';
 import { run } from '../engine.ts';
 import { opens } from '../screens/left.ts';
 import { Chevron, Tick } from './icons.tsx';
 import { To } from './link.tsx';
-import { Hidden } from './words.tsx';
+import { announce } from './announce.tsx';
+import { Button, Hidden, useRefused } from './words.tsx';
 
 const Name = ({ row }: { row: Row }) => (
   <span class={row.strong ? 'name strong' : 'name'} dir="auto">
@@ -16,15 +18,45 @@ const Name = ({ row }: { row: Row }) => (
 );
 const inside = (row: Row, children: ComponentChildren) => (row.go ? <To place={row.go} class="row-in">{children}</To> : <div class="row-in">{children}</div>);
 
+/** What was marked last on this page: its Undo stands where its control stood, also when the row has moved to what is done. */
+const last = signal<{ id: string; change?: string; focus?: boolean; inMain?: boolean; line?: string }>();
+/** What the engine said of it, where a page has room for a line. */
+export const MarkSaid = () => (last.value?.line ? <p class="undone">{last.value.line}</p> : null);
+export const useMarks = (page: string) => useEffect(() => () => { last.value = undefined; }, [page]);
+const marking = (row: Row): boolean => row.tick === 'open' || !!row.mark || (last.value?.id === row.id && !!last.value.change);
+
+/** Marks one row where it stands: "Taken" for a tablet, the ring of Tasks for the rest. It is never part of the row's link. */
+function Mark({ row }: { row: Row }) {
+  const box = useRef<HTMLSpanElement>(null), refused = useRefused(), busy = useRef(false), change = last.value?.id === row.id ? last.value.change : undefined;
+  // The pressed control is gone, so the focus goes to what took its place, and a keyboard or a screen reader does not begin again at the top. A picture drawn before the answer came is left alone: its control goes.
+  useEffect(() => { const now = last.peek(); if (now?.id !== row.id || !now.focus || now.change !== change || !box.current?.firstChild || !!box.current.closest('main') !== now.inMain) return; now.focus = false; if (!document.activeElement?.matches('textarea, input:not([type=checkbox])')) box.current?.querySelector<HTMLElement>('button, input')?.focus({ preventScroll: true }); });
+  const press = async (what: Parameters<typeof run>[0], said: string, undo: boolean) => {
+    if (busy.current) return; busy.current = true;
+    const inMain = !!box.current?.closest('main'), d = await run(what); busy.current = false;     // on a laptop the same row may stand beside the page as well
+    if (!d.ok) { refused.told(d); return; }
+    refused.clear(); last.value = { id: row.id, focus: true, inMain, ...(undo && d.change ? { change: d.change } : {}), ...(undo && d.line ? { line: d.line } : {}) }; announce(d.line ?? said);
+  };
+  const mark = (done: boolean) => void press({ do: 'tick', id: row.id, done }, `${row.name}: ${done ? (row.mark ? COPY.taken : COPY.done) : COPY.undone}`, done);
+  return (
+    <span class="mark" ref={box}>
+      {change ? <Button key="undo" look="text" aria-label={`${COPY.undo}: ${row.name}`} onClick={() => void press({ do: 'undo', change }, COPY.undone, false)}>{COPY.undo}</Button>
+        : row.mark ? <Button key="mark" small look={row.tick === 'open' && row.tone !== 'plan' ? 'plain' : 'text'} aria-label={`${row.mark}: ${row.name}${row.time ? `, ${row.time.from}` : ''}`} onClick={() => mark(row.tick === 'open')}>{row.mark}</Button>
+        : row.tick === 'open' && <label key="ring" class="ring"><input type="checkbox" checked={false} aria-label={`Done: ${row.name}`} onChange={() => mark(true)} /><i /></label>}
+      {refused.line}
+    </span>
+  );
+}
+
 /** A row of the day. `when` stands in the time's place for a thing with a day and no hour. */
-export const DayRow = ({ row, when }: { row: Row; when?: string }) => (
-  <li class={`row day-row tone-${row.tone ?? 'plain'}${row.time ? '' : ' no-hour'}`}>
+export const DayRow = ({ row, when, marks }: { row: Row; when?: string; marks?: boolean }) => (
+  <li class={`row day-row tone-${row.tone ?? 'plain'}${row.time ? '' : ' no-hour'}${marks && marking(row) ? ' marks' : ''}`}>
     {inside(row, <>
       <span class="time">{row.time ? row.time.from : when}</span>
       <Name row={row} />
       {row.right && <span class="right">{row.right}</span>}
-      {row.tone === 'done' && <span class="tick"><Tick /><Hidden>{COPY.done}</Hidden></span>}
+      {row.tone === 'done' && !(marks && marking(row)) && <span class="tick"><Tick /><Hidden>{COPY.done}</Hidden></span>}
     </>)}
+    {marks && marking(row) && <Mark row={row} />}
   </li>
 );
 

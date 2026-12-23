@@ -5,7 +5,7 @@ import { say, type Voice } from '@vidura/assistant/lines';
 import { UNSORTED } from '@vidura/money';
 import { WORDS_MAX } from '@vidura/assistant/counting';
 import { openHours } from '../open-hour.ts';
-import { nextRing, promises } from '../ringing.ts';
+import { nextRing, promises, toRing } from '../ringing.ts';
 import { replyOf } from '../reply.ts';
 import type { Row } from '../api.ts';
 import { inWords, upper, weekday, tonight } from '../format.ts';
@@ -38,10 +38,13 @@ export function placeRow(c: Ctx, r: Rec): Row {
   return base(r.name, undefined, r.role === 'known' ? L.where.known : '');
 }
 
+const small = (s: string) => /^\p{Lu}(?!\p{Lu})/u.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s;
 /** What will happen now with each thing the first sentence made, from the records: the first time a person sees that they were understood. Undefined: something in it has no sentence of its own yet, and the usual answer stands.
  *  `hour`: the hour was said. One that was not is a proposal. A medicine has none that was not said or tapped. */
-export function understood(c: Ctx, made: Rec[], hour: boolean): string | undefined {
-  const own = new Set(made.filter(isThing).map((t) => t.id)), dose = (name: string, time: string) => promises(c) ? W.ask(name, time) : W.repeat(`the ${name}`, time), near = (d: Day) => d === addDays(c.today, 1) ? 'tomorrow' : d < addDays(c.today, 7) ? moment(c, { day: d }) : c.f.day(d, { from: c.today, long: true }), when = (w: { day: Day; start?: string }) => `${tonight(w.start, c.today) ? 'tonight' : near(w.day)}${w.start ? ` ${L.at} ${c.f.clock(w.start)}` : ''}`, small = (s: string) => /^\p{Lu}(?!\p{Lu})/u.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s, W = L.first.will;
+export function understood(c: Ctx, made: Rec[], hour: boolean, said = ''): string | undefined {
+  // They asked to be reminded, and the phone will ring for it: then the answer says that, in their own words (#75). Where nothing can ring it says where the thing stands.
+  const theirs = /\bremind me to\b/i.test(said) && made.filter((r) => isThing(r) && (r.role === 'task' || r.role === 'rhythm')).length === 1, reminds = (r: Thing): string | undefined => { if (!promises(c) || isDose(c.s, r) || !toRing(c, r)) return undefined; if (/^do not /i.test(r.name)) return `not to ${r.name.slice(7)}`; const s = /^The /.test(r.name) ? small(r.name) : inSentence(r.name), first = r.name.split(' ')[0], verb = s !== r.name && /^\p{L}+ing\b/u.test(s) && !/^the /.test(s); return verb || (theirs && !/^\p{Lu}{2}/u.test(first) && !/^Do$/.test(first)) ? `to ${small(r.name)}` : `of ${s}`; };
+  const own = new Set(made.filter(isThing).map((t) => t.id)), dose = (name: string, time: string) => promises(c) ? W.ask(name, time) : W.repeat(`the ${name}`, time), near = (d: Day) => d === addDays(c.today, 1) ? 'tomorrow' : d < addDays(c.today, 7) ? moment(c, { day: d }) : c.f.day(d, { from: c.today, long: true }), when = (w: { day: Day; start?: string }) => `${tonight(w.start, c.today) ? 'tonight' : near(w.day)}${w.start ? ` ${L.at} ${c.f.clock(w.start)}` : ''}`, W = L.first.will;
   // "I will keep writing to the landlord" would be a promise to write. What is to be done stands in its own words.
   const asTask = (name: string) => { const s = inSentence(name); return /^\p{L}+ing\b/u.test(s) && s.toLowerCase() !== name.toLowerCase() ? L.quote(name) : s; };
   const clause = (r: Rec): string | undefined => {
@@ -52,9 +55,9 @@ export function understood(c: Ctx, made: Rec[], hour: boolean): string | undefin
       if (r.does?.some((e) => e.kind === 'moves' && isMoney(e.unit))) return undefined;   // the rent: the usual answer says the sum
       if (isDose(c.s, r) && r.rule.until !== r.rule.from && (r.rule.until || r.rule.from > addDays(c.today, 1) || (r.rule.on?.length ?? 1) > 1)) return undefined;   // on some days, from a day or until one: the usual answer says the whole rule
       const { at, freq, every, on, from } = r.rule, days = on?.length ? on : [dow(from)], part = (every ?? 1) === 1 && freq === 'month' ? `every month on day ${r.rule.monthDay ?? +from.slice(8)}` : (every ?? 1) > 1 ? ruleText(c, r.rule) : freq === 'week' ? days.length === 5 && !days.includes(0) && !days.includes(6) ? 'every weekday' : days.length === 1 ? `every ${weekday(addDays('2026-12-20', days[0]))}` : ruleText(c, r.rule) : !at ? 'every day' : at < '12:00' ? 'each morning' : at < '17:00' ? 'each afternoon' : at < '21:00' ? 'each evening' : 'each night';   // 20 December 2026 is a Sunday
-      const time = at ? `${L.at} ${c.f.clock(at)}` : '', unless = at && !hour && !isDose(c.s, r) ? L.first.unless : ''; if (isDose(c.s, r) && r.rule.until === from) return `${dose(small(r.name), `${when({ day: from, ...(at ? { start: `${from}T${at}` } : {}) })}, ${L.first.thisOnce}`)}${unless}`; return isDose(c.s, r) ? `${dose(small(r.name), [time, part].filter(Boolean).join(' '))}${unless}` : `${W.repeat(inSentence(r.name), [part, time].filter(Boolean).join(' '))}${unless}`;
+      const time = at ? `${L.at} ${c.f.clock(at)}` : '', unless = at && !hour && !isDose(c.s, r) ? L.first.unless : ''; if (isDose(c.s, r) && r.rule.until === from) return `${dose(small(r.name), `${when({ day: from, ...(at ? { start: `${from}T${at}` } : {}) })}, ${L.first.thisOnce}`)}${unless}`; return isDose(c.s, r) ? `${dose(small(r.name), [time, part].filter(Boolean).join(' '))}${unless}` : `${((ring) => (ring ? W.remind(ring, [time, part].filter(Boolean).join(' ')) : W.repeat(inSentence(r.name), [part, time].filter(Boolean).join(' '))))(reminds(r))}${unless}`;
     }
-    if (r.role === 'task') { const h = c.s.touching(r.id).find((x) => x.thing === r.id && x.state === 'planned'); return h ? W.hold(when(h.when), inSentence(r.name)) : r.due ? W.until(asTask(r.name), near(r.due.day)) : W.noDay(asTask(r.name)); }
+    if (r.role === 'task') { const h = c.s.touching(r.id).find((x) => x.thing === r.id && x.state === 'planned'); const ring = h && reminds(r); return h ? ring ? W.remind(ring, when(h.when).replace(/^today (?=at )/, '')) : W.hold(when(h.when), /^The /.test(r.name) ? small(r.name) : inSentence(r.name)) : r.due ? W.until(asTask(r.name), near(r.due.day)) : W.noDay(asTask(r.name)); }
     if (r.role === 'goal') return W.goal(inSentence(r.name, 'the'));
     if (r.role === 'line') return r.line?.unit === 'count' && r.line.shape === 'sum' ? W.tally(small(r.name)) : r.page === 'body' || r.page === 'time' ? W.line(small(r.name)) : undefined;
     return r.role === 'note' ? W.note : undefined;

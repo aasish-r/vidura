@@ -24,7 +24,7 @@ export function doses(c: Ctx, from: Day, until: Day): { h: Happening; about: str
 }
 
 /** Every hour that a dose had: by its rule, by each move, and where it was put by somebody who had not heard that it is taken. */
-const hours = (c: Ctx, h: Happening): string[] => { const at = c.s.find(h.thing)?.rule?.at, lies = c.s.asWritten(h.id) as Happening | undefined; return [...(at && h.slot ? [wall(h.slot, at)] : []), ...[...(h.moves ?? []).map((m) => m.from), ...(lies && lies.when.start !== h.when.start ? [lies.when] : [])].flatMap((w) => w.start ?? [])].map((x) => `dose@${x}`); };
+export const hours = (c: Ctx, h: Happening): string[] => { const at = c.s.find(h.thing)?.rule?.at, lies = c.s.asWritten(h.id) as Happening | undefined; return [...(at && h.slot ? [wall(h.slot, at)] : []), ...[...(h.moves ?? []).map((m) => m.from), ...(lies && lies.when.start !== h.when.start ? [lies.when] : [])].flatMap((w) => w.start ?? [])].map((x) => `dose@${x}`); };
 
 const TABLET = /\b(tablets?|pills?|capsules?|goli)\b/i, go = (g: Go): string => JSON.stringify(g);
 /** One ring, one more after half an hour, then silence. No name on it: what a tablet is called can say what it is for. */
@@ -42,6 +42,10 @@ export function agendaOf(c: Ctx): Agenda {
 
   // Medicines ring on one device only, or someone could take a second tablet.
   const byTime = new Map<string, Happening[]>(); if (rings(c)) for (const { h, about } of doses(c, addDays(c.today, -1), last)) byTime.set(about, [...byTime.get(about) ?? [], h]);
+  // The notice of an hour that a dose has left goes from the screen, and so does the one of a medicine that was stopped. But not where another tablet is still to be taken at that minute.
+  const left = (x: string) => { if (x.slice(5) <= c.now && !byTime.get(x)?.some((h) => h.state === 'planned')) over.add(x); };
+  for (const hs of byTime.values()) for (const h of hs) if (h.state === 'planned' && h.moves?.length) hours(c, h).forEach(left);
+  if (rings(c)) for (const t of c.s.things('rhythm')) if (t.state === 'dropped' && t.rule?.at && (t.closed ?? '') >= addDays(c.today, -1) && isDose(c.s, t)) for (const d of [addDays(c.today, -1), c.today, c.now.slice(0, 10)]) left(`dose@${wall(d, t.rule.at)}`);
   for (const [about, hs] of byTime) {
     const open = hs.filter((h) => h.state === 'planned'); if (!open.length) {
       // It may have rung at any hour that it had, here or on a phone that had not heard yet that it is taken. Each of them leaves the screen, or somebody takes a second one.

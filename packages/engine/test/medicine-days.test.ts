@@ -4,12 +4,13 @@ import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';
 import { rhythmIn } from '../../assistant/src/days-said.ts';
 import { createEngine } from '../src/host.ts';
+import { yes } from './medicines.ts';
 
 const NOW = Date.parse('2026-12-22T09:40:00+05:30'), DAYS = Array.from({ length: 22 }, (_, i) => new Date(Date.UTC(2026, 11, 22 + i)).toISOString().slice(0, 10)), wd = (d: string) => new Date(`${d}T00:00:00Z`).getUTCDay();
 function life(acts: Partial<Act>[]) {
   let next = acts; const e = createEngine({ clock: () => NOW, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job: string) => job === 'understand' ? { ok: true, out: { acts: next.map((m) => ({ do: 'task', what: 'thyroid tablet', gloss: '', who: '', amount: '', day: '', time: '18:00', until: '', repeat: 'daily', ...m })), unsure: 'none' } } : { ok: false, why: 'late' } } as never);
   const rings = async () => { let all: string[] = []; const stop = e.agenda((a) => { all = a.entries.filter((x) => !x.after && x.about?.startsWith('dose@') && x.id.endsWith('/0')).map((x) => new Date(x.at + 5.5 * 3_600_000).toISOString().slice(0, 10)); }); await new Promise((r) => { setTimeout(r, 3); }); stop(); return all; };
-  return { e, rings, say: async (w: string, ...a: Partial<Act>[]) => { if (a.length) next = a; await e.run({ do: 'connect', source: 'model', on: true }); return e.say(w); } };
+  return { e, rings, say: async (w: string, ...a: Partial<Act>[]) => { if (a.length) next = a; await e.run({ do: 'connect', source: 'model', on: true }); return yes(e, await e.say(w)); } };
 }
 const on = (...all: number[]) => DAYS.filter((d) => all.includes(wd(d)));
 /** sentence | the days it rings, in the 22 days a phone knows ahead | what a reader might make of it */
@@ -45,12 +46,14 @@ test('six, and the days: the hour is asked, and its button carries the days', as
   await e.run({ do: 'choose', turn: t.id, key: 'h18' }); assert.deepEqual(await rings(), on(1, 4));
 });
 test('one day alone is a date, and a day with nothing about it is none', () => {
-  for (const s of ['thyroid tablet at 6 pm on Monday', 'the sun was out', 'comprimido às 6 da manhã no domingo', 'thyroid tablet at 6 pm three times a week', 'tablet for 3 days', 'pastilla a las 6 el lunes', 'sat with Asha, wed in May']) assert.equal(rhythmIn(s, '2026-12-22'), undefined, s);
+  for (const s of ['thyroid tablet at 6 pm on Monday', 'the sun was out', 'comprimido às 6 da manhã no domingo', 'pastilla a las 6 el lunes']) assert.equal(rhythmIn(s, '2026-12-22'), undefined, s);
+  // What says how often and is not understood is never "nothing": whoever asks may not take it for every day.
+  for (const [s, odd] of [['thyroid tablet at 6 pm three times a week', 'three times a week'], ['tablet for 3 days', '3 days'], ['tablet on the first Monday of every month', 'on the first Monday']] as const) assert.equal(rhythmIn(s, '2026-12-22')?.odd, odd, s);
   assert.deepEqual(rhythmIn('at 6 pm but never on Sunday', '2026-12-22'), { on: [1, 2, 3, 4, 5, 6], rest: 'at 6 pm' });
 });
 test('with a model: what a reader left out is named, nothing is filed before that, and the question rings', async () => {
   const wrong: string[] = [];
-  for (const left of ['three times a week', 'unless I fast', 'during Ramzan', 'as long as it hurts', 'if I have not eaten', 'when the doctor says so', 'once a month', 'not with milk', 'on blurdays', 'zonder zondag']) for (const [when, time] of [['at 6 pm', '18:00'], ['at 6', '18:00']]) {
+  for (const left of ['three times a week', 'unless I fast', 'during Ramzan', 'as long as it hurts', 'if I have not eaten', 'when the doctor says so', 'twice a month', 'not with milk', 'on blurdays', 'zonder zondag']) for (const [when, time] of [['at 6 pm', '18:00'], ['at 6', '18:00']]) {
     const { e, rings, say } = life([{ time }]), words = `thyroid tablet ${when} ${left}`, t = await say(words); if ((await rings()).length) wrong.push(`filed: ${words} | ${t.line}`);
     const asks = (t.question?.text ?? '').toLowerCase(); if (!left.toLowerCase().split(' ').filter((w) => w.length > 3).every((w) => asks.includes(w))) wrong.push(`not named: ${words} | ${t.question?.text}`);
     let open = 0; const stop = e.agenda((a) => { open = a.entries.filter((x) => !x.after && x.about?.startsWith('hour@')).length; }); await new Promise((r) => { setTimeout(r, 3); }); stop(); if (!open) wrong.push(`silent: ${words}`);

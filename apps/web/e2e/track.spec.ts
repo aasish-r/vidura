@@ -229,6 +229,15 @@ test('the gate for medicines is fetched when a medicine is spoken of, and not be
   } finally { await s.close(); }
 });
 
+for (const file of ['gate', 'days-said']) test(`when the rules for a medicine cannot be fetched (${file}), that is said, and nothing is filed by simpler ones`, async ({ page, look }) => {
+  small(look); const s = await site(path.resolve(import.meta.dirname, '../dist'));
+  try {
+    await page.route(`**/assets/${file}-*`, (r) => r.abort()); await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Paid 240 for lunch'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice')).toBeVisible();
+    for (const said of ['Methotrexate tablet every 2 weeks at 9 am', 'Remind me to call Asha every Monday and Thursday at 5 pm']) { await bar(page).fill(said); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice').last()).toContainText(/could not read|kept/i); }
+    await page.goto(`${s.at}/#/track`); await expect(page.getByRole('main')).not.toContainText('Methotrexate'); await page.goto(`${s.at}/#/tasks`); await expect(page.getByRole('main')).not.toContainText('Call Asha');
+  } finally { await s.close(); }
+});
+
 test('what weighs a choice or tells from the records is fetched when one of the two is asked, and not before', async ({ page, look }) => {
   small(look);
   // As for the gate above: tools/size.ts leaves it out of what every opening pays, and this is why it may.
@@ -246,6 +255,24 @@ test('when what tells from the records cannot be fetched, that is said, and noth
     await page.route('**/assets/speak-*', (r) => r.abort()); await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Paid 240 for lunch'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice')).toBeVisible();
     await bar(page).fill('What did I say about lunch?'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice').last()).toContainText('Your words are kept.');
     await bar(page).fill('Paid 20 for tea'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice').last(), 'and the next one is read as ever').toContainText('20');
+  } finally { await s.close(); }
+});
+
+test('the sentences in five languages are fetched when one of the five is spoken, and not before', async ({ page, look }) => {
+  small(look);
+  // As for the gate above: tools/size.ts leaves them out of what every opening pays, and this is why it may.
+  const s = await site(path.resolve(import.meta.dirname, '../dist')), five = () => s.asked.filter((f) => /assets\/five-/.test(f)).length;
+  try {
+    await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Paid 240 for lunch'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice')).toBeVisible(); await page.waitForTimeout(3000); expect(five(), 'nobody has spoken one of them').toBe(0);
+    await bar(page).fill('Llamar al banco mañana por la mañana'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice').last()).toHaveText('Tus palabras están guardadas. Aquí no he podido leerlas.'); expect(five()).toBeGreaterThan(0);
+  } finally { await s.close(); }
+});
+test('when the sentences in five languages cannot be fetched, the answer is in English', async ({ page, look }) => {
+  small(look);
+  const s = await site(path.resolve(import.meta.dirname, '../dist'));
+  try {
+    await page.route('**/assets/five-*', (r) => r.abort()); await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Llamar al banco mañana por la mañana'); await page.keyboard.press('Enter');
+    await expect(page.locator('.turn .voice').last()).toHaveText('Your words are kept. I could not read them here.');
   } finally { await s.close(); }
 });
 

@@ -12,7 +12,7 @@ export const L = {
   andMore: (name: string, n: number) => `${name.replace(/\.$/, '')} and ${n} more`,
   leftAlone: (names: string[]) => `I put it back, except ${names.length > 2 ? `${names.length} things` : names.join(' and ')}, changed since then.`,
   notReached: 'I could not reach the locked copy, so nothing is forgotten yet. Try again when you are online.',
-  forgotten: (joined: boolean) => joined ? 'Forgotten. It leaves your other devices when they next open.' : 'Forgotten.',
+  forgotten: (joined: boolean, deposits = false) => `Forgotten${deposits ? ', and what was to be put in each time with it' : ''}.${joined ? ' It leaves your other devices when they next open.' : ''}`,
   cardFull: (n: number) => `The card holds ${inWords(n)} lines, and it is full. Take one off first.`,
   // the day
   freeAfterOne: (thing: string, a: string) => `${upper(thing)} stands between you and a free evening${a}.`,
@@ -134,7 +134,7 @@ export const L = {
     madam: 'Madam', sir: 'Sir', byName: 'By my name',
     about: 'I am software that uses AI, and I am for adults, 18 and over. Your records are kept locked on this device. No sentence goes to an AI model before you say yes.',
     title: 'People say things like', foot: 'Tap one to change it, or say your own.',
-    now: 'Now in your Vidura', allSetup: 'That is all the setup there is.', noRing: 'A page in a browser cannot ring. What has an hour waits in your day.', fridayOff: 'Can I take Friday off?', unless: ', unless you say otherwise',
+    now: 'Now in your Vidura', thisOnce: 'this once', allSetup: 'That is all the setup there is.', noRing: 'A page in a browser cannot ring. What has an hour waits in your day.', fridayOff: 'Can I take Friday off?', unless: ', unless you say otherwise',
     will: {
       say: (a: string, what: string) => `Noted${a}. I will ${what}.`,
       ask: (what: string, time: string) => `ask about the ${what} ${time}`, repeat: (what: string, time: string) => `put ${what} in your day ${time}`,
@@ -158,7 +158,7 @@ export const L = {
   reminder: (at: string) => `A reminder, ${at}`, oneAnswer: 'One thing needs an answer', oneEnds: 'One thing has its last day today', paid: 'I have paid it',
   hour: {
     which: (at: string, a: string, b: string) => `You asked me to remind you at ${at}. ${upper(a)} or ${b}?`, times: 'You asked me to remind you. At what times?',
-    when: (part?: string) => `You asked me to remind you${part ? part === 'night' ? ' at night' : ` in the ${part}` : ''}. At what time?`, what: (at?: string) => `You asked me to remind you${at ? ` at ${at}` : ''}. I have a question about it.`,
+    when: (part?: string) => `You asked me to remind you${part ? part === 'night' ? ' at night' : ` in the ${part}` : ''}. At what time?`, right: (at: string) => `You asked me to remind you at ${at}. I have a question about it, and nothing rings before you answer.`, what: (at?: string) => `You asked me to remind you${at ? ` at ${at}` : ''}. I have a question about it.`,
   },
   openAgain: 'Open Vidura once, so that I can go on reminding you.',
   noDayYet: 'It has no day yet.',
@@ -209,13 +209,13 @@ export const L = {
   leftToArrange: (n: number) => `${upper(inWords(n))} ${n === 1 ? 'thing' : 'things'} left to arrange.`, allArranged: 'Everything on the list is done.', goalEmpty: 'Nothing is on it yet. Say what you want to see move, or what has to be done.',
   moneySpent: 'Money spent', timeGiven: 'Time given',
   // entries, have and owe
-  everyEntry: 'Every entry', payment: 'Payment', saved: 'Saved', lent: 'Lent', borrowed: 'Borrowed', paidBack: 'Paid back', moneyIn: 'Money in', refund: (kind: string) => `${kind}, back`,
+  everyEntry: 'Every entry', payment: 'Payment', saved: 'Saved', owed: 'Owed', lent: 'Lent', borrowed: 'Borrowed', paidBack: 'Paid back', moneyIn: 'Money in', refund: (kind: string) => `${kind}, back`,
   notSure: 'Vidura is not sure',
   readHere: 'From your statements and what you said, read on this device. There is no form to fill in.',
   theseEntries: (total: string, n: number) => `${total} is ${n === 1 ? 'this one entry' : `these ${n} entries`}.`,
   noEntries: 'Nothing is noted for this month.', whatWasIt: 'What was it for?', nothingServes: 'Nothing is noted for it yet.',
   noStatement: (name: string, days: string) => `No statement of ${name} covers ${days}, so a payment may be missing.`, otherMoney: (all: string[]) => `${all.join(' and ')} in other money, not in the total.`,
-  dueOn: (day: string) => `due ${day}`, clears: (month: string) => `clears ${month}`, owesMe: (who: string) => `${who} owes you`, iOwe: (who: string) => `You owe ${who}`,
+  dueOn: (day: string) => `due ${day}`, clears: (month: string) => `clears ${month}`, whatOwesMe: (who: string) => `what ${who} owes you`, whatIOwe: (who: string) => `what you owe ${who}`, owesMe: (who: string) => `${who} owes you`, iOwe: (who: string) => `You owe ${who}`,
   figuresFrom: 'From your statements and what you said, so a figure can be a day behind.', noBalances: 'I know no balance yet. A statement, or a figure from you, gives me one.',
   nowGives: (name: string) => `${name} gives way from now on.`, givesWay: 'Spending outside the plan comes out of the next deposit here.', otherGives: (name: string) => `Spending outside the plan comes out of the next deposit for ${name}.`, noneChosen: 'Not chosen yet: which fund gives way when you spend outside the plan.', noneGives: 'No fund gives way when you spend outside the plan.', letItGive: 'Let this one give way',
   notPromised: (n: string) => `Not promised yet: ${n}`, beforeSpending: (day: string, since: boolean) => `${since ? 'Counted from the balance' : 'Balance'} of ${day}, before everyday spending.`, balanceOld: (day: string) => `The last balance I have is of ${day}, so I do not know whether the money is there.`, balanceNone: 'I know no balance, so I do not know whether the money is there.', freeUnknown: (day: string) => `The last balance I have is of ${day}, so I do not say what is free.`, shrinks: (fund: string) => `Spending from this shrinks the next deposit to the ${fund}.`,

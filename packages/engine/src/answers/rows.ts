@@ -89,8 +89,8 @@ export function ruleText(c: Ctx, r: Rule): string {
   const on = (r.on ?? []).map((d) => weekday(addDays('2026-12-20', d)).slice(0, 3)).join(', ');   // 20 December 2026 is a Sunday
   if (r.freq === 'day') return (r.every ?? 1) === 1 ? 'every day' : r.every === 2 ? 'every other day' : `every ${r.every} days`;
   if (r.freq === 'week' && r.on?.length === 6 && (r.every ?? 1) === 1) return `every day but ${weekday(addDays('2026-12-20', [0, 1, 2, 3, 4, 5, 6].find((d) => !r.on!.includes(d))!))}`;
-  if (r.freq === 'week') return (r.every ?? 1) === 1 ? `${on || weekday(r.from).slice(0, 3)}, weekly` : `${on}, every ${r.every} weeks`;
-  return r.every === 12 ? `${c.f.day(r.from, { from: c.today })}, yearly` : `day ${r.monthDay ?? +r.from.slice(8)}, monthly`;
+  if (r.freq === 'week') return (r.every ?? 1) === 1 ? `${on || weekday(r.from).slice(0, 3)}, weekly` : `${on || weekday(r.from).slice(0, 3)}, every ${r.every} weeks`;
+  return r.every === 12 ? `${c.f.day(r.from, { from: c.today })}, yearly` : `day ${r.monthDay ?? +r.from.slice(8)}, ${(r.every ?? 1) > 1 ? `every ${r.every} months` : 'monthly'}`;
 }
 /** The next planned day of a task, if it has one. */
 export const nextDay = (c: Ctx, t: Thing): Happening | undefined => c.s.touching(t.id).filter((h) => h.act === 'do' && h.thing === t.id && h.state === 'planned' && h.when.day >= c.today).sort((a, b) => (a.when.start ?? a.when.day).localeCompare(b.when.start ?? b.when.day))[0];
@@ -99,8 +99,8 @@ export const nextDay = (c: Ctx, t: Thing): Happening | undefined => c.s.touching
 export const dueDose = (c: Ctx, t: Thing): Happening | undefined => c.s.between(c.today, c.now.slice(0, 10)).filter((h) => h.act === 'do' && h.thing === t.id && (h.state === 'planned' || h.state === 'done') && (h.when.start ?? `${h.when.day}T00:00`) <= c.now).sort((x, y) => ((x.when.start ?? x.when.day) < (y.when.start ?? y.when.day) ? -1 : 1)).at(-1);
 /** The next dose whose hour is still to come. */
 export const nextDose = (c: Ctx, t: Thing): Happening | undefined => c.s.between(c.today, addDays(c.today, 40)).find((h) => h.act === 'do' && h.thing === t.id && h.state === 'planned' && !!h.when.start && h.when.start > c.now);
-/** That one, where somebody may say that they took it already: only when it is of today or less than four hours away. The one after it is never meant. */
-export const earlyDose = (c: Ctx, t: Thing): Happening | undefined => { const h = nextDose(c, t); return h && (h.when.day === c.today || (span(h.when, c.w.zone)?.[0] ?? Infinity) <= c.w.now + 240) ? h : undefined; };
+/** That one, where somebody may say that they took it already: only in the last four hours before it, also today: a slip in the morning would silence the evening. The one after it is never meant. */
+export const earlyDose = (c: Ctx, t: Thing): Happening | undefined => { const h = nextDose(c, t); return h && (span(h.when, c.w.zone)?.[0] ?? Infinity) <= c.w.now + 240 ? h : undefined; };
 /** Which turn of something that repeats is meant by "Done": the first of today that is still open, or else the next one, which is then done early. For opening it again, the last of today that was done. */
 export const turnNow = (c: Ctx, t: Thing, done: boolean): Happening | undefined => {
   if (isDose(c.s, t)) { const h = dueDose(c, t); return h?.state === (done ? 'planned' : 'done') ? h : undefined; }

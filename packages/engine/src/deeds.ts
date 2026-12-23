@@ -1,11 +1,13 @@
 // What a sentence becomes. A deed is already checked: every amount, day and person in it is settled, so here is only filing.
 // All deeds of one sentence are laid on one draft and written as one change, so that one Undo takes them all back.
-import { addDays, balance, canon, type Clock, type Day, dayNo, doseName, dow, type Effect, fold, type Happening, type Id, isDose, isThing, mins, pick, planWeek, type Rec, type Rule, sameDose, sideOf, type Thing, wall, type Window, goesBy } from '@vidura/core';
+import { addDays, balance, canon, type Clock, type Day, dayNo, doseName, dow, type Effect, fold, type Happening, type Id, isDose, isThing, mins, pick, planWeek, type Rec, type Rule, ruleOf, sameDose, sideOf, type Thing, wall, type Window, goesBy } from '@vidura/core';
 import { type Deed, medicineIn, parseAmount, type When, type Who, whoseIs } from '@vidura/assistant';
-import { Draft, lastTime, moves, owedBy, sort, UNSORTED } from '@vidura/money';
+import { balanceOf, Draft, lastTime, moves, owedBy, sharedOut, sort, UNSORTED } from '@vidura/money';
 import type { Go } from './api.ts';
 import { addressed, edited, happening, moved, ticked, title, withAmount } from './commands.ts';
+import { nameOf } from './answers/rows.ts';
 import { upper } from './format.ts';
+import { L } from './lines.ts';
 import { packOf } from './place.ts';
 import type { Ctx } from './views/types.ts';
 
@@ -24,7 +26,7 @@ function mixed(text: string): Id {
 }
 
 type Next = Rec | { id: Id; gone: true };
-export interface Filed { recs: Next[]; forget: Id[]; placed?: number; left?: number }
+export interface Filed { recs: Next[]; forget: Id[]; placed?: number; left?: number; cannot?: number[] }
 
 const PARTS: Record<NonNullable<When['part']>, Window> = { morning: { from: '07:00', to: '12:00' }, afternoon: { from: '12:00', to: '17:00' }, evening: { from: '17:00', to: '21:00' }, night: { from: '20:00', to: '23:00' } };
 /** What everyday words for spending mean. A shop's name is looked up first, by what it was last time. */
@@ -38,8 +40,8 @@ const GUESSED_MINUTES = 30;
 
 /** `home`: the currency they live in. A payment in another one is its own line, and is never added in. */
 export function file(c: Ctx, deeds: Deed[], from: Id, home: string, here?: Go): Filed {
-  const f = new Filing(c, new Draft({ s: c.s, me: c.w.me, pack: packOf(home), today: c.today }), from, here); for (const d of deeds) f.one(d);
-  return f.out();
+  const f = new Filing(c, new Draft({ s: c.s, me: c.w.me, pack: packOf(home), today: c.today }), from, here), debt = (d: Deed) => Number(!!d.owes || !!d.part); for (const d of [...deeds].sort((a, b) => debt(a) - debt(b))) f.one(d);   // what is owed may be a part of a payment beside it
+  const cannot = deeds.flatMap((d, i) => (f.keepsTo(d) ? [] : [i])); return cannot.length ? { recs: [], forget: [], cannot } : f.out();
 }
 
 /** The money of something that was weighed, filed as if it had been said: which account, which kind, and any line that has to be made for it. */
@@ -53,6 +55,17 @@ class Filing {
   private gone: Next[] = []; private forget: Id[] = []; private placed?: number; private left?: number;
   private readonly own: (kind: string) => Id;
   constructor(c: Ctx, d: Draft, from: Id, here?: Go) { this.own = idsFrom(c, from); this.c = { ...c, id: () => this.own('more') }; this.d = d; this.from = from; this.here = here; }
+  /** Would the records hold what this deed claims, once it is filed? Only what changes something that is there: a medicine has its own answers. An answer that says more than the records is worse than none. */
+  keepsTo(x: Deed): boolean {
+    if ((x.do !== 'move' && x.do !== 'correct') || !x.id || x.dose || isDose(this.c.s, this.c.s.get(x.id))) return true; const w = x.when, all = [...this.d.records()], gone = new Set(this.gone.map((r) => r.id));
+    const there = [x.id, ...this.c.s.touching(x.id).filter((h) => h.act === 'do' && h.thing === x.id).map((h) => h.id)].flatMap((id) => (gone.has(id) ? [] : [all.find((r) => r.id === id) ?? this.c.s.get(id)])).filter((r): r is Rec => !!r), recs = [...all, ...there], rules = recs.flatMap((r) => (isThing(r) && r.rule ? [r.rule] : [])), days = recs.flatMap((r) => (isThing(r) ? [] : [r.when]));
+    if (x.repeat) return all.some((r) => isThing(r) && !!r.rule && (!w.at || r.rule.at === w.at));
+    if (w.day && !days.some((h) => h.day === w.day)) return false;
+    if (w.at && !days.some((h) => h.start?.slice(11) === w.at) && !rules.some((r) => r.at === w.at)) return false;
+    if (!w.day && !w.at && !w.part && (w.week || w.month) && !all.some((r) => isThing(r) && !!(r.needs?.notBefore ?? r.due))) return false;
+    if (x.do === 'correct' && x.who) { const who = this.person(x.who); return !!who && recs.some((r) => r.about === who); }
+    return true;
+  }
   out(): Filed { return { recs: [...this.d.records(), ...this.gone], forget: this.forget, ...(this.placed !== undefined ? { placed: this.placed, left: this.left ?? 0 } : {}) }; }
 
   /** Every new record names the sentence it came from. One that was there already gains it as one more witness. */
@@ -91,7 +104,8 @@ class Filing {
   // ---- who and where
   /** A person already on the list, or a new one when they matter to the record: money owed, or a fact about them. */
   private person(who: Who | undefined, make = false): Id | undefined {
-    if (!who) return undefined; if (who.id) return who.id;
+    if (!who) return undefined;
+    if (who.id) { const p = this.d.thing(who.id); if (p?.role === 'person' && /\s/.test(who.name) && fold(who.name).startsWith(`${fold(p.name)} `)) this.change([{ ...p, name: upper(who.name) }]); return who.id; }   // they said that Kiran Rao is this Kiran
     const said = who.name.toLowerCase(), people = [...this.d.things()].filter((t) => t.role === 'person' && t.id !== this.c.w.me), exact = people.find((t) => t.name.toLowerCase() === said), first = exact ? [exact] : people.filter((t) => t.name.toLowerCase().split(' ')[0] === said);
     if (first.length) return first.length === 1 ? first[0].id : undefined;         // two people are called Kiran: tied to neither, and never a third
     if (!make && (who.unsure || !/^\p{Lu}/u.test(who.name))) return undefined;       // a word that was heard wrongly must not stand among the people for good
@@ -109,9 +123,8 @@ class Filing {
   // ---- when
   private rule(x: Deed): Rule {
     // An hour that has passed today begins tomorrow: nobody missed what they had not asked for yet.
-    const w = x.when, late = !w.day && !!w.at && wall(this.c.today, w.at) <= this.c.now, next = addDays(this.c.today, 1), from = w.day ?? (late ? wall(next, w.at!) <= this.c.now ? addDays(next, 1) : next : this.c.today), minutes = this.minutes(w) ?? (w.at ? 60 : undefined), last = w.untilDay && w.untilDay >= from ? w.untilDay : undefined, at = { ...(last ? { until: last } : {}), ...(w.at ? { at: w.at } : {}), ...(minutes ? { minutes } : {}) };   // a last day that was said is kept: "until 31 March" is not for ever
-    if (x.days) return { freq: x.days.on ? 'week' : 'day', from, ...(x.days.on ? { on: x.days.on } : {}), ...(x.days.every ? { every: x.days.every } : {}), ...at };
-    return x.repeat === 'daily' ? { freq: 'day', from, ...at } : x.repeat === 'weekdays' ? { freq: 'week', on: [1, 2, 3, 4, 5], from, ...at } : x.repeat === 'monthly' ? { freq: 'month', monthDay: +from.slice(8), from, ...at } : { freq: 'week', on: [dow(from)], from, ...at };
+    const w = x.when, late = !w.day && !!w.at && wall(this.c.today, w.at) <= this.c.now, next = addDays(this.c.today, 1), from = w.day ?? (late ? wall(next, w.at!) <= this.c.now ? addDays(next, 1) : next : this.c.today), minutes = this.minutes(w) ?? (w.at ? 60 : undefined), at = { ...(w.at ? { at: w.at } : {}), ...(minutes ? { minutes } : {}) };   // a last day that was said is kept: "until 31 March" is not for ever
+    return { ...ruleOf(x, from), ...at };
   }
   /** When it was, on a day as lived: "at ten past midnight", said at 00:18, is ten minutes ago and not a day. */
   private at(day: Day, clock: Clock): string { const next = wall(addDays(day, 1), clock); return day === this.c.today && clock < '04:00' && next <= this.c.now ? next : wall(day, clock); }
@@ -137,8 +150,10 @@ class Filing {
    *  One evening's tablet is the same thing for one day, so that it too rings twice and shows no name. */
   /** A medicine at another hour from now on. Is that hour over for today, and today's dose still to come? Then today's stays where it is: it would neither ring at the old hour nor at the new one. An hour before four in the morning is this night's, and rings. */
   private atHour(r: Thing, rule: Rule): void {
-    const { c } = this, open = c.s.between(c.today, c.today).find((h) => h.act === 'do' && h.thing === r.id && h.state === 'planned' && !!h.slot && !!h.when.start && h.when.start > c.now), over = !!rule.at && rule.at >= '04:00' && wall(c.today, rule.at) <= c.now;
-    this.change([...(open && over && !open.moves?.length ? moved(c, open.id, c.today, open.when.start!.slice(11) as Clock) : []), { ...r, rule }]);
+    const { c } = this, open = c.s.between(c.today, c.today).find((h) => h.act === 'do' && h.thing === r.id && h.state === 'planned' && !!h.slot && !!h.when.start), over = !!rule.at && rule.at >= '04:00' && wall(c.today, rule.at) <= c.now;
+    // One that has rung already and is not marked: it is written down where it goes, with the hour it leaves, so that the notice on the screen can go and "Taken" on it still finds it.
+    const kept = !open || open.moves?.length ? [] : over ? [{ ...open }] : open.when.start! <= c.now && rule.at ? moved(c, open.id, c.today, rule.at) : [];
+    this.change([...kept, { ...r, rule }]);
   }
   private medicine(x0: Deed): void {
     const { c } = this, name = (x0.dose || medicineIn(x0.what) || x0.what).trim(), x = x0, day = x.when.day ?? c.today;
@@ -204,7 +219,8 @@ class Filing {
       if (r && w.at && !w.day) this.atHour(r, { ...r.rule!, at: w.at }); else { const o = (x.turn && happening(c, x.turn.id)) ?? this.nearest(this.waiting(x.dose, c.today), w.at) ?? (r && this.turnOf(r, undefined, 0)); if (o && (w.day || w.at)) this.change(moved(c, o.id, day, w.at)); } return;
     }
     if (t?.role === 'rhythm' && t.rule && (x.repeat || (!w.day && w.at))) { this.put({ ...t, rule: { ...t.rule, ...(x.repeat ? this.rule(x) : {}), ...(w.at ? { at: w.at } : {}), minutes: this.minutes(w) ?? t.rule.minutes } as Rule }); return; }   // "my run to seven": the rule itself
-    const what = h ?? (t?.role === 'rhythm' ? this.turnOf(t, undefined, 0) : undefined), id = what?.id ?? x.id, now = what ?? (t && this.planOf(t.id)), at = w.at ?? (w.part && now?.when.start ? PARTS[w.part].from : undefined), day = w.day ?? (w.at || w.part ? now?.when.day ?? c.today : undefined);
+    const what = h ?? (x.turns?.length === 1 ? happening(c, x.turns[0]) : undefined) ?? (t?.role === 'rhythm' ? this.turnOf(t, undefined, 0) : undefined), id = what?.id ?? x.id, now = what ?? (t && this.planOf(t.id)), at = w.at ?? (w.part && now?.when.start ? PARTS[w.part].from : undefined), day = w.day ?? (w.at || w.part ? now?.when.day ?? c.today : undefined);
+    if (x.repeat && !(t?.role === 'rhythm') && (t?.role === 'task' || (now && !now.thing))) { this.often({ ...x, what: '' }, t, now); return; }
     if (day) { this.change(moved(c, id, day, at)); return; }
     // "Next week", with no day: it waits without one until then.
     const owner = t ?? c.s.find(what?.thing), wait = this.limits(w); if (!owner || owner.role !== 'task' || !Object.keys(wait).length) return;
@@ -227,6 +243,9 @@ class Filing {
       if (x.replaces) { this.change(this.hours(x.dose).filter((r) => r.id === x.replaces).map((r) => ({ ...r, state: 'dropped', closed: c.now }))); return; }
       if (x.when.day) { const o = this.nearest(this.waiting(x.dose, x.when.day), x.when.at); if (o) this.change([{ ...o, state: 'skipped' }]); } else this.change(this.hours(x.dose).map((r) => ({ ...r, state: 'dropped', closed: c.now }))); return;
     }
+    // These days of it, or all from a day on. A series ends whole only when no day was said.
+    if (x.turns) { this.change(x.turns.flatMap((id) => { const o = happening(c, id); return o?.state === 'planned' ? [{ ...o, state: 'skipped' as const }] : []; })); return; }
+    if (x.from && t?.role === 'rhythm' && t.rule) { this.change([{ ...t, rule: { ...t.rule, until: addDays(x.from, -1) } }]); return; }
     if (h) { this.change([{ ...h, state: 'skipped' }]); return; } if (!t) return;
     if (t.role === 'rhythm' && x.when.day) { const o = this.turnOf(t, x.when.day, 0); if (o) this.change([{ ...o, state: 'skipped' }]); return; }
     const plan = this.planOf(t.id); this.change([{ ...t, state: 'dropped', closed: c.now }, ...(plan ? [{ id: plan.id, gone: true as const }] : [])]);
@@ -254,19 +273,49 @@ class Filing {
   }
   /** Out of an account and into a kind; back from someone who owed; or into what someone owes. What leaves always equals what arrives. */
   legs(x: Deed, n: number, unit: string): Effect[] {
-    const acct = this.account(unit), who = this.person(x.who, x.do === 'lend' || x.do === 'borrow'), owed = who ? this.d.thing(owedLine(who, unit, this.d.k.pack.unit)) : undefined, open = owed ? balance(this.c.s, owed, this.c.today) ?? 0 : 0;
+    const acct = this.account(unit), who = this.person(x.who, x.do === 'lend' || x.do === 'borrow'), owed = who ? this.d.thing(owedLine(who, unit, this.d.k.pack.unit)) : undefined, open = owed ? balanceOf(this.d, owed) : 0;
+    if (x.owes) {   // no money went from one to the other, so no account moves. What it was for was spent on them all the same
+      const line = owedBy(this.d, who!, unit), of = x.do === 'borrow' && x.what ? this.kind(x.what, unit) : undefined; return x.do === 'lend' ? moves(this.d.line('outside', unit), line, n, unit) : moves(line, of && !goesBy(of, UNSORTED) ? of : this.d.line('outside', unit), n, unit);
+    }
     if (x.do === 'lend') return moves(acct, owedBy(this.d, who!, unit), n, unit);
     if (x.do === 'borrow') return moves(owedBy(this.d, who!, unit), acct, n, unit);
-    if (x.do === 'receive') return owed && open > 0 && (!x.what || BACK.test(x.what)) ? moves(owed.id, acct, n, unit) : moves(this.d.line(/\b(salary|pay ?check|tankhwah|stipend)\b/i.test(x.what) ? 'salary' : 'money-in', unit), acct, n, unit);
-    if (owed && open < 0 && (!x.what || BACK.test(x.what))) return moves(acct, owed.id, n, unit);
+    if (x.do === 'receive') return owed && open > 0 && (!x.what || BACK.test(x.what)) ? [...moves(owed.id, acct, n, unit), { thing: owed.id, kind: 'uses' as const }] : moves(this.d.line(/\b(salary|pay ?check|tankhwah|stipend)\b/i.test(x.what) ? 'salary' : 'money-in', unit), acct, n, unit);
+    if (owed && open < 0 && (!x.what || BACK.test(x.what))) return [...moves(acct, owed.id, n, unit), { thing: owed.id, kind: 'uses' }];
     const g = this.goalHere(); return [...moves(acct, this.kind(x.what, unit), n, unit), ...(g ? [{ thing: g, kind: 'serves' as const, n, unit }] : [])];
   }
-  private money(x: Deed): void {
+  private money(given: Deed): void {
+    // "Paid Kiran 1500", read on the device alone, names nobody but what it was for. A person on the list is a person.
+    const of = !given.who && /^(?:spend|receive)$/.test(given.do) && given.what ? [...this.d.things()].filter((t) => t.role === 'person' && t.id !== this.c.w.me && (fold(t.name) === fold(given.what) || fold(t.name).split(' ')[0] === fold(given.what))) : [], x: Deed = of.length === 1 ? { ...given, what: '', who: { id: of[0].id, name: of[0].name } } : given;
     const { minor, currency } = x.money!, w = x.when, day = w.day ?? this.c.today, who = this.person(x.who, x.do === 'lend' || x.do === 'borrow'), name = who ? this.d.thing(who)?.name : x.who?.name;
-    const text = upper(x.what || (x.do === 'lend' ? `Lent to ${name ?? 'someone'}` : x.do === 'borrow' ? `Borrowed from ${name ?? 'someone'}` : name ? (x.do === 'spend' ? `Paid ${name}` : `From ${name}`) : x.do === 'spend' ? 'Spent' : ''));
+    const text = upper(x.what || (x.owes && name ? x.do === 'lend' ? L.owesMe(name) : L.iOwe(name) : x.do === 'lend' ? `Lent to ${name ?? 'someone'}` : x.do === 'borrow' ? `Borrowed from ${name ?? 'someone'}` : name ? (x.do === 'spend' ? `Paid ${name}` : `From ${name}`) : x.do === 'spend' ? 'Spent' : ''));
     if ((x.do === 'lend' || x.do === 'borrow') && !who) { this.put(this.hap({ text: `${text}, ${this.c.f.money(minor, currency)}`, when: { day } })); return; }   // nobody to owe it: words and a figure, and no line that would count it
+    if (x.do === 'spend' && !x.repeat && this.due(x, minor, currency, day)) return;
+    if (who && !x.repeat && (x.owes || x.part) && this.within(x, who, minor, currency)) return;
     const effects = this.legs(x, minor, currency); if (x.repeat) { this.put(this.thing('rhythm', text || 'Payment', { rule: this.rule(x), does: effects, ...(who ? { about: who } : {}) })); return; }
     this.put(this.hap({ ...(text ? { text } : {}), effects, ...(who ? { about: who } : {}), when: { day, ...(w.at ? { start: this.at(day, w.at) } : {}) }, from: [{ id: this.from, as: 'said', n: minor, unit: currency }] }));
+  }
+
+  /** "Paid the rent, 22,000", two days before its day: that is the rent of this month, and it is not due once more. Only by its own name, and near its own day. */
+  private due(x: Deed, n: number, unit: string, day: Day): boolean {
+    const words = (s: string) => fold(s.toLowerCase().replace(/[^\p{L}\p{M}\p{N} ]/gu, ' ').split(/\s+/).filter((w) => w && !/^(?:the|my|our|for|this|months?|weeks?|of|bill|payment)$/.test(w)).sort().join(' ')), said = words(x.what) || fold(x.what), near = 10; if (!said) return false;
+    const h = this.c.s.between(addDays(day, -near), addDays(day, near)).filter((p) => {
+      const t = this.c.s.find(p.thing); if (p.act !== 'do' || p.state !== 'planned' || !t || t.with || isDose(this.c.s, p) || !(p.effects.length ? p.effects : t.does ?? []).some((e) => e.kind === 'moves' && e.unit === unit && this.d.isSpend(e.thing))) return false;
+      const far = Math.abs(dayNo(p.when.day) - dayNo(day)), f = t.rule?.freq; return far <= (f === 'day' ? 0 : f === 'week' ? 3 : near) && (words(nameOf(this.c.s, p)) || fold(nameOf(this.c.s, p))) === said;
+    }).sort((a, b) => Math.abs(dayNo(a.when.day) - dayNo(day)) - Math.abs(dayNo(b.when.day) - dayNo(day)))[0]; if (!h) return false;
+    const t = this.c.s.find(h.thing)!, does = withAmount(h.effects.length ? h.effects : t.does ?? [], n); if (!does) return false;
+    if (t.role === 'task') this.change([{ ...t, state: 'done', closed: this.c.now }]);
+    const { start: _, ...when } = h.when; this.put({ ...h, state: 'done', effects: does, slot: h.slot ?? h.when.day, when: { ...when, day, ...(x.when.at ? { start: this.at(day, x.when.at) } : {}) } }); return true;
+  }
+  /** "Paid 900 for dinner, Kiran owes me 300", "10,000 came in, 4,000 of it is Kiran's": a part of the payment beside it, and no second one. True when it was. */
+  private within(x: Deed, who: Id, n: number, unit: string): boolean {
+    if (!x.part && x.do !== 'lend') return false;
+    const beside = new Map([...this.c.s.witnessedBy(this.from), ...this.d.records()].map((r) => [r.id, this.d.get(r.id)!])), all = [...beside.values()].filter((r): r is Happening => !isThing(r) && !r.gone && r.act === 'do' && r.effects.some((e) => e.kind === 'moves' && e.unit === unit)).reverse();
+    if (x.part) {
+      const came = (h: Happening) => h.effects.find((e) => e.kind === 'moves' && e.unit === unit && e.n! <= -n && this.d.thing(e.thing)?.line?.kind === 'income'), h = all.find(came), leg = h && came(h); if (!h || !leg) return false;
+      this.d.set({ ...h, effects: [...h.effects.map((e) => (e === leg ? { ...e, n: e.n! + n } : e)).filter((e) => e.n !== 0), { thing: owedBy(this.d, who, unit), kind: 'moves' as const, n: -n, unit }] }); return true;
+    }
+    const of = x.what ? this.kind(x.what, unit) : UNSORTED, fits = all.filter((h) => goesBy(of, UNSORTED) || h.effects.some((e) => e.thing === of));   // "for the cab" is no part of a dinner
+    for (const h of fits) { const next = sharedOut(this.d, h, [{ who, n }]); if (next) { this.d.set(next); return true; } } return false;
   }
 
   // ---- what is measured and counted
@@ -303,10 +352,19 @@ class Filing {
   /** What an account or a fund of theirs holds, when the words name it and nothing else: a balance, of the day it was said. */
   private holds(x: Deed): boolean {
     const said = x.what.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w && !/^(my|the|our|mera|mere|meri|in|of|for|bank|fund|savings?|account|khaa?t[ae]|balance|pot)$/.test(w)), all = [...this.d.things()].filter((t) => t.role === 'line' && ['account', 'fund', 'loan'].includes(t.line!.kind ?? '') && !t.with && !t.about && t.state !== 'dropped');
-    const named = said.length ? all.filter((t) => said.every((w) => t.name.toLowerCase().split(/[^\p{L}\p{N}]+/u).includes(w))) : /\b(account|bank|balance|khaa?t[ae])\b/i.test(x.what) ? all.filter((t) => t.line!.kind === 'account') : [], one = named.length === 1 ? named[0] : undefined;
+    const named = said.length ? all.filter((t) => said.every((w) => t.name.toLowerCase().split(/[^\p{L}\p{N}]+/u).includes(w))) : /\b(account|bank|balance|khaa?t[ae])\b/i.test(x.what) ? all.filter((t) => t.line!.kind === 'account') : [], one = x.id ? all.find((t) => t.id === x.id) : named.length === 1 ? named[0] : this.newAccount(x, all);
     const m = one && (x.money ?? (x.measure && parseAmount(x.measure.text, one.line!.unit))); if (!one || !m || m.currency !== one.line!.unit) return false;
+    if (x.flow) { const { unit, kind } = one.line!, other = kind === 'account' ? this.d.line(x.flow === 'in' ? 'outside' : 'cash', unit) : this.account(unit), today = this.lived(x); this.put(this.hap({ text: one.name, effects: x.flow === 'in' ? moves(other, one.id, m.minor, unit) : moves(one.id, other, m.minor, unit), when: { day: today, ...(x.when.at ? { start: this.at(today, x.when.at) } : {}) } })); return true; }
     const day = this.lived(x), at = x.when.at ? this.at(day, x.when.at) : day === this.c.today ? this.c.now : wall(day, '23:59');
     this.put(this.hap({ act: 'reading', text: one.name, state: 'done', when: { day, start: at }, effects: [{ thing: one.id, kind: 'reads', n: one.line!.kind === 'loan' ? -m.minor : m.minor, unit: one.line!.unit }] })); return true;
+  }
+  /** The first word about an account makes it. One that a payment made, before anybody named it, takes the name of the bank. Never for "the hospital balance", which is owed. */
+  private newAccount(x: Deed, all: Thing[]): Thing | undefined {
+    const pack = this.d.k.pack, m = x.money ?? (x.measure && parseAmount(x.measure.text, pack.unit)), called = accountSaid(x.what); if (!m || called === undefined) return undefined;
+    const name = called.replace(/ ?\bbank\b/g, '').trim(), bank = pack.issuers.find((i) => i.name.toLowerCase() === name || i.words.some((w) => w === called || w.replace(/ bank$/, '') === name)); if (name && !bank && !OWN_KIND.test(name)) return undefined;
+    const mine = all.filter((t) => t.line!.kind === 'account' && t.line!.unit === m.currency), bare = mine.find((t) => t.name === 'Account' && !this.c.s.touching(t.id).some((h) => h.effects.some((e) => e.thing === t.id && e.kind === 'reads'))), title = name ? `${bank?.name ?? upper(name)} account` : 'Account';
+    if (mine.length && !name) return undefined; if (bare) { const t = { ...bare, name: title }; this.change([t]); return t; }
+    const t = this.thing('line', title, { ...(this.d.get('account') || m.currency !== pack.unit ? {} : { id: this.d.free('account') }), line: { unit: m.currency, shape: 'level', kind: 'account' } }); this.put(t); return t;
   }
   private goal(x: Deed): void {
     const w = x.when, each = x.repeat && x.money, by = (each ? undefined : w.day) ?? w.untilDay ?? (this.limits({ ...w, ...(each ? { day: undefined } : {}) }).due?.day), name = upper(x.what), things = [...this.d.things()];
@@ -338,9 +396,18 @@ class Filing {
   }
 
   // ---- putting it right
+  /** "Actually every Friday": what stood once becomes one that repeats, with the hour it had. */
+  private often(x: Deed, t: Thing | undefined, plan: Happening | undefined): void {
+    const w = x.when, day = w.day ?? plan?.when.day, at = w.at ?? (plan?.when.start?.slice(11) as Clock | undefined), minutes = t?.minutes ?? plan?.when.minutes, who = t?.about ?? plan?.about;
+    const rule = this.rule({ ...x, when: { ...w, ...(day ? { day } : {}), ...(at ? { at } : {}) } });
+    this.put(this.thing('rhythm', x.what ? upper(x.what) : t?.name ?? plan?.text ?? '', { ...(t?.parent ? { parent: t.parent } : {}), ...(who ? { about: who } : {}), ...(t?.does ? { does: t.does } : {}), give: t ? 'move' : 'fixed', rule: { ...rule, ...(at && minutes ? { minutes } : {}) } as Rule }));
+    for (const r of [t, plan]) if (r) this.gone.push({ id: r.id, gone: true });
+  }
   private correct(x: Deed): void {
     const { c } = this, id = x.id, r = id ? c.s.get(id) : undefined; if (!id || !r) return; const w = x.when;
     const own = isThing(r) && x.replaces && x.when.at && !x.repeat && !x.what ? this.hours(doseName(c.s, r)).find((t) => t.id === x.replaces) : undefined; if (own) { this.atHour(own, { ...own.rule!, at: x.when.at! }); return; }
+    if (x.repeat && !isDose(c.s, r) && (isThing(r) ? r.role === 'task' : !r.thing && r.state === 'planned')) { this.often(x, isThing(r) ? r : undefined, isThing(r) ? this.planOf(id) : r); return; }
+    if (x.repeat && isThing(r) && r.role === 'rhythm' && r.rule && !isDose(c.s, r)) { this.put({ ...r, ...(x.what ? { name: upper(x.what) } : {}), rule: this.rule({ ...x, when: { ...(r.rule.at ? { at: r.rule.at } : {}), ...w } }) }); return; }
     if (isThing(r) && isDose(c.s, r)) {   // the medicine itself: its hours, and its name wherever it stands
       const at = w.at, all = r.line ? this.hours(r.name) : [r], next = x.repeat || at ? all.slice(0, 1).map((t) => ({ ...t, rule: { ...t.rule!, ...(x.repeat ? this.rule(x) : {}), ...(at ? { at } : {}) } as Rule })) : [];
       if (next.length) this.change(next); if (x.what) this.change((edited(c, id, { name: upper(x.what) }) ?? []).map((n) => 'role' in n && next.some((t) => t.id === n.id) ? { ...n, rule: next[0].rule } : n)); return;
@@ -353,8 +420,15 @@ class Filing {
     if (x.money) effects = (r.effects[0]?.unit === x.money.currency ? withAmount(r.effects, x.money.minor) : undefined) ?? this.legs({ ...x, do: 'spend', what: x.what || r.text || '' }, x.money.minor, x.money.currency);
     else if (x.measure?.n !== undefined) effects = r.effects.map((e) => e.kind === 'reads' && e.unit === x.measure!.unit ? { ...e, n: x.measure!.n } : e);
     if (x.what && paid) { const to = this.kind(x.what, r.effects.find((e) => e.kind === 'moves')!.unit!); effects = effects.map((e) => e.kind === 'moves' && this.d.isSpend(e.thing) ? { ...e, thing: to } : e); }
+    // "No, it was Arjun": who owes it is the line it stands on, and not only the name beside it.
+    const to = x.who ? this.person(x.who, r.effects.some((e) => this.d.thing(e.thing)?.line?.kind === 'loan')) : undefined, old = r.effects.flatMap((e) => { const l = this.d.thing(e.thing); return l?.line?.kind === 'loan' && l.about ? [l] : []; })[0], was = old && this.d.thing(old.about!)?.name;
+    if (to && old && old.about !== to) effects = effects.map((e) => (e.thing === old.id ? { ...e, thing: owedBy(this.d, to, old.line!.unit) } : e));
+    const text = x.what ? upper(x.what) : to && was && r.text?.includes(was) ? r.text.replace(was, () => this.d.thing(to)!.name) : undefined;
     const day = w.day ?? r.when.day, at = w.at ?? r.when.start?.slice(11), when = { ...r.when, day, ...(at ? { start: !w.at && !w.day ? r.when.start! : r.state === 'done' ? this.at(day, at) : wall(day, at) } : {}) };
-    this.put({ ...r, effects, when, ...(x.what ? { text: upper(x.what) } : {}), ...(x.who ? { about: this.person(x.who) } : {}), from: [...(r.from ?? []).filter((s) => s.id !== this.from), { id: this.from, as: 'said', ...(x.money ? { n: x.money.minor, unit: x.money.currency } : {}) }] });
+    this.put({ ...r, effects, when, ...(text ? { text } : {}), ...(to ? { about: to } : {}), from: [...(r.from ?? []).filter((s) => s.id !== this.from), { id: this.from, as: 'said', ...(x.money ? { n: x.money.minor, unit: x.money.currency } : {}) }] });
   }
 }
+/** What an account is called, when the words name one and nothing else: "my HDFC account", "bank balance". Empty: just the account. */
+const accountSaid = (what: string): string | undefined => /^(?:(?:my|the|our|mer[aei]|mere) )*((?:[\p{L}\d&.-]+ ){0,3}?)(?:(?:bank )?account(?: balance)?|(?:bank )?khaa?t[ae]|bank(?: balance)?|(?:account )?balance)$/iu.exec(what.trim().replace(/\s+/g, ' '))?.[1].trim().toLowerCase();
+const OWN_KIND = /^(?:salary|savings?|current|main|joint|own|home|business|personal)$/;
 const owedLine = (who: Id, unit: string, home: string): Id => `owed:${who}${unit === home ? '' : `-${unit.toLowerCase()}`}`;

@@ -67,3 +67,16 @@ test('dice: devices that say, undo and undo again in any order end with the same
   }), { numRuns: 1500, endOnFailure: true });
   assert.ok(gone > 100 && held > 100, `the dice meet both: ${gone} gone, ${held} that stand`);
 });
+test('what somebody changed by hand after the Undo is theirs: it stays when the last that leans on it goes, whichever kind it is', () => {
+  const more: Record<string, [Partial<Thing>, Partial<Thing>]> = { goal: [{}, { due: { day: '2027-03-31' } }], person: [{}, { page: 'body' }], group: [{ members: [] }, { members: ['me'] }], side: [{}, { closed: '2027-01-01T10:00' }], project: [{}, { minutes: 40 }], line: [{ line: { unit: 'INR', shape: 'level', kind: 'fund' } } as Partial<Thing>, { target: { value: 7_000_000, by: '2027-03-31', since: DAY } } as Partial<Thing>] };
+  const said = made('aaaaaa'), a = said.commit('me', [T('asha', 'person')]), b = said.commit('me', [H('lent', { about: 'asha' })]); said.undo(a.at, 'me'); said.commit('me', [{ ...said.recs.get('asha')!, text: 'My aunt' } as Rec]); said.undo(b.at, 'me'); assert.ok(stands(said, 'asha'), 'words that somebody wrote');
+  for (const role of FRAMES) {
+    const [first, by] = more[role], s = made('aaaaaa'), one = s.commit('me', [T('x', role as Role, first)]), two = s.commit('me', [H('put', { about: 'x' })]); s.undo(one.at, 'me'); assert.ok(stands(s, 'x'), role);
+    const hand = s.commit('me', [{ ...s.recs.get('x')!, ...by } as Rec]); assert.ok(hand.ops.length, role); const off = s.undo(two.at, 'me'); assert.ok(stands(s, 'x'), `${role} stays`); assert.deepEqual(loose(s), []);
+    const again = made('aaaaaa'); again.restore(structuredClone(s.snapshot()), []); const other = made('bbbbbb'); for (const c of [...s.log.values()].reverse()) other.receive(c); assert.ok(stands(again, 'x') && stands(other, 'x'), `${role}, opened again and on another device`);
+    s.undo(hand.at, 'me'); assert.equal(stands(s, 'x'), false, `${role}: the change itself is taken back, and nothing holds it any more`); s.undo(off.change.at, 'me'); assert.ok(stands(s, 'x'));
+  }
+});
+test('without a change by hand it goes with the last that leans on it, as before', () => {
+  const s = made('aaaaaa'), one = s.commit('me', [T('trip', 'goal')]), two = s.commit('me', [H('put', { about: 'trip' })]); s.undo(one.at, 'me'); s.undo(two.at, 'me'); assert.equal(stands(s, 'trip'), false);
+});

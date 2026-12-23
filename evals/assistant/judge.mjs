@@ -1,9 +1,14 @@
 // One line of Vidura's, made by the phone's own code from what `send` answers, and what plain code finds wrong with it. Shared by spoken.mjs, ask.mjs and exam.mjs.
+import { setFive } from '../../packages/assistant/src/abroad.ts';
+import { FIVE } from '../../packages/assistant/src/five.ts';
 import { voiceFor } from '../../packages/assistant/src/lines.ts';
 import { Mask } from '../../packages/assistant/src/mask.ts';
 import { recall, tender, weigh } from '../../packages/assistant/src/speak.ts';
 import { phone } from './phone.mjs';
 import { voice } from './voice.mjs';
+
+// The app fetches the sentences in five languages before it answers. Here the writer is asked by itself, so they are laid down first.
+setFive(FIVE);
 
 const has = (line, words) => words.some((w) => line.toLowerCase().includes(w.toLowerCase()));
 const run = (job, c, h, mask, v) => (job === 'weigh' ? weigh(c.said, { facts: c.facts, ways: c.ways, tender: c.tender, ...(c.earlier ? { earlier: { id: 's', text: c.earlier } } : {}) }, h, mask, h.send, v) : recall(c.said, c, h, mask, h.send, v));

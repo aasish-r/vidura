@@ -38,6 +38,8 @@ const SPOILED: [string, string, string | RegExp, string, RegExp][] = [
   ['a secret in a command', 'usage.yml', 'node workers/usage.ts', "echo ${{ secrets.CLOUDFLARE_READ_TOKEN }}", /inside a command/],
   ['all secrets at once', 'usage.yml', '${{ secrets.CLOUDFLARE_READ_TOKEN }}', '${{ toJSON(secrets) }}', /without naming them/],
   ['the tests beside a secret', 'usage.yml', '      - run: node workers', '      - run: npm run check\n      - run: node workers', /builds or tests beside a secret/],
+  ['a secret of the whole repository', 'usage.yml', '    environment: reading\n', '', /outside the environment reading/],
+  ['a secret from another environment', 'look.yml', 'environment: reading', 'environment: production', /outside the environment reading/],
   ['a cache beside a secret', 'usage.yml', '{ node-version: 24 }', '{ node-version: 24, cache: npm }', /cache/],
   ['a cache beside a secret, through an action of ours', 'usage.yml', '      - run: node workers', '      - uses: ./.github/actions/packages\n      - run: node workers', /cache/],
   ['a cache filled by a branch', 'check.yml', '      - run: npm run types', '      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0\n        with: { path: ~/.npm, key: npm-1 }\n      - run: npm run types', /only caches\.yml may do/],

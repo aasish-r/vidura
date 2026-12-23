@@ -3,11 +3,34 @@
 // No native speaker has read this list.
 import { addDays, type Day, dow } from '@vidura/core';
 import { bare } from './daywords.ts';
+import { resolveDay } from './days.ts';
+import { HOURS } from './clock.ts';
 import { later } from './later.ts';
 import type { Rhythm } from './rhythm.ts';
 
-/** `rest`: the sentence without the words that said it. */
-export interface Said extends Rhythm { rest: string }
+/** `rest`: the sentence without the words that said it. `dates`: several days by their names, and no word that they come again: "on Thursday and Friday" may be two dates. `odd`: words that say how often or on which days, and no rule here understood them. Nothing may then be called "every day". */
+export interface Said extends Rhythm { rest: string; odd?: string; dates?: true }
+/** Something comes again: "every", "weekly", "twice a week". */
+export const TOO = /(?<!\p{L})(?:every|each|daily|weekly|monthly|yearly|annually|fortnightly|quarterly|alternate|(?:once|twice|thrice|\d+ times|two times|three times) (?:an?|per|in an?|every)|on (?:week(?:day|end)s|(?:mon|tues|wednes|thurs|fri|satur|sun)days))(?!\p{L})/iu;
+
+/** A week, a month and a year in every language the platform knows, one, two and many of them, with how people write them besides. For a sentence they are one sign each. */
+const LANGS = 'en hi es pt fr de it te ta kn ml mr bn gu pa or ur nl sv da fi pl cs hu ro ru uk el tr ar fa he id vi fil sw ja zh ko th ka hy km lo my si am mn kk uz az bg sr hr sk sl et lv lt sq mk ca eu gl is ne as sd ps ku'.split(' ');
+const UNITS = later((): Map<string, 'WK' | 'MO' | 'YR'> => {
+  const out = new Map<string, 'WK' | 'MO' | 'YR'>([...'hafta hafton hafte haphte haphta varam vaaram varaniki vaaraniki varalu vaaraalu varala vaarala varattirku vaarathukku varattil athvada athvadya athvadyat athvadyatun soptaho shoptaho soptahe semanas'.split(' ').map((w) => [w, 'WK'] as const), ...'mahina mahinon mahine mahinya mahinyat nela nelaku nelalu nelala masam maasam masattirku tingalu tingalige mash mase monats monatlich'.split(' ').map((w) => [w, 'MO'] as const), ...'saal varsham jahres'.split(' ').map((w) => [w, 'YR'] as const)]);
+  for (const code of LANGS) for (const [unit, as] of [['week', 'WK'], ['month', 'MO'], ['year', 'YR']] as const) { const f = new Intl.NumberFormat(code, { style: 'unit', unit, unitDisplay: 'long' }); for (const n of [1, 2, 3, 5]) for (const w of f.format(n).split(/[\s\u00a0]+/)) { const b = bare(w).replace(/[\p{Nd}.,]/gu, ''); if (b.length > 2 && !/^(?:sal|nam|ano|mas|let|vit|any|leto|leta|luna|mesa)$/.test(b) && !out.has(b)) out.set(b, as); } }
+  for (const w of ['ano', 'anos']) out.set(w, 'YR'); return out;
+});
+/** The same with their endings, in the languages that put them on the word. */
+const STEMS: [RegExp, 'WK' | 'MO'][] = [[/^(?:tygodn|tydn|nedel|недел|тижн|hafta|viiko|heten|heti|saptah|soptah|varatt|varani|athvad|settiman|seman|semain|vecko|wochen|sedmic|εβδομαδ|שבוע|اسبوع|أسبوع|هفت|ہفت|mingg|lingg)/, 'WK'], [/^(?:miesia|mesic|mesiac|месяц|месяч|місяц|щомісяц|kuukau|kuussa|havi|havonta|honap|ayda|aylik|bulan|buwan|mwezi|شهر|ماه|مہین|חודש|μην[αε])/, 'MO']];
+const unitOf = (w: string): string | undefined => {
+  const all = UNITS(), had = all.get(w) ?? (w.length > 3 ? STEMS.find(([re]) => re.test(w))?.[1] : undefined); if (had || w.length < 4) return had;
+  // "Veckan", "კვირაში", "շաբաթը": the word with something behind it. In Latin letters only a long one, because "week" also begins "weekend".
+  const least = /\p{Script=Latin}/u.test(w) ? 5 : 3; for (let n = w.length - 1; n >= Math.max(least, w.length - 5); n--) { const x = all.get(w.slice(0, n)); if (x) return x; } return undefined;
+};
+/** The same where no space stands between the words. */
+const ODD_INSIDE = /隔日|週|周|주\s?\d|주일|주간|[每毎][月年]|[一二两三\d]\s?(?:か月|ヶ月|個月|个月)|[月火水木金土日]曜|星期[一二三四五六日天]|[周週][一二三四五六日]|日おき|天一次|격일|[매격]\s?[주월달년]|\d\s?(?:주|개월)|[월화수목금토일]요일|สัปดาห์|อาทิตย์|เดือน|วันเว้นวัน|วัน(?:จันทร์|อังคาร|พุธ|พฤหัส|ศุกร์|เสาร์)/u;
+/** "Weekly", in one word. */
+const ADVERBS: [RegExp, 'weeks' | 'months', number][] = [[/^(?:weekly|semanal(?:mente)?|hebdomadaires?|wochentlich|settimanal\w*|saptahik|haftawar|haftalik)$/, 'weeks', 1], [/^(?:fortnightly|quinzenal(?:mente)?|quincenal(?:mente)?|vierzehntagig|quindicinal\w*|pakshik)$/, 'weeks', 2], [/^(?:monthly|mensual(?:mente)?|mensal(?:mente)?|mensuel\w*|monatlich|mensil\w*|masik|mahinevar)$/, 'months', 1], [/^(?:quarterly|trimestral(?:mente)?|trimestriel\w*|vierteljahrlich|trimestral\w*)$/, 'months', 3], [/^(?:yearly|annually|anual(?:mente)?|annuel\w*|jahrlich|annual\w*|varshik|salana)$/, 'months', 12]];
 
 /** The days by their names, from the platform itself, with the ways people shorten, double and spell them. `many`: a form that means each of them. */
 const dayNames = later((): Map<string, number> => {
@@ -17,36 +40,94 @@ const dayNames = later((): Map<string, number> => {
   return out;
 });
 const MANY: [RegExp, string][] = [[/^(.+(?:day|di|dag|tag))s$/, '$1'], [/^(sunday|monday|tuesday|wednesday|thursday|friday|saturday|domingo|sabado|segunda|terca|quarta|quinta|sexta|dimanche|sabato)s$/, '$1'], [/^(.+dag)en$/, '$1'], [/^(sun|mon|tue|wed|thu|fri|sat)s$/, '$1']], ALWAYS = /^(?:lunes|martes|miercoles|jueves|viernes)$/;
-const dayOf = (w: string): { i: number; many: boolean } | undefined => { const all = dayNames(), b = bare(w), i = all.get(b); if (i !== undefined) return { i, many: false }; for (const [re, as] of MANY) { const one = b.replace(re, as), n = one === b ? undefined : all.get(one); if (n !== undefined) return { i: n, many: true }; } return undefined; };
+/** "सात" is seven, and "sat" only once it is in Latin letters: the short English names count only where they were written so. */
+export const dayOf = (w: string): { i: number; many: boolean } | undefined => { const all = dayNames(), b = bare(w); if (b.length < 5 && SHORT.test(b) && !/^[\p{Script=Latin}\p{M}]+$/u.test(w)) return undefined; const i = all.get(b); if (i !== undefined) return { i, many: false }; for (const [re, as] of MANY) { const one = b.replace(re, as), n = one === b ? undefined : all.get(one); if (n !== undefined) return { i: n, many: true }; } return undefined; };
 
+const SHORT = /^(?:sun|mon|tues?|weds?|thurs?|thu|thur|fri|sat|sats|suns|mons)$/;
 const DAY = String.raw`(?:D\d)`, ART = String.raw`(?:on|the|los|el|las|le|la|les|am|an|den|os|o|as|aos|nos|no|na|nas|di|il|i|ai) `, AND = String.raw`(?: ,)?(?: (?:and|or|y|e|et|und|o|ou|oder|aur|ya|mariyu|matrum|marrum|mattu|&|\/))?`, LIST = `${DAY}(?:${AND} (?:${ART})?${DAY})*`;
 const NOT = '(?:but not|but never|and not|and never|not|never|except for|except|excluding|apart from|other than|but|menos|excepto|salvo|exceto|sauf|pas|ausser|aber nicht|nicht|tranne|eccetto|non|nunca|jamais|mai|behalve|no(?= (?:los|el) ))', OFF = String.raw`(?: (?:ko|ke|ka|din|nu))*(?: (?:nahi+n?|na+hi+n?|chh?o[dr]\w*|mat|band|vad+u|tap+a|beda|venda))(?: (?:kar|ke|karke|siva+y))?`;
 const EACH = '(?:only on|every|each|only|just|sirf|keval|har|nur|solo|somente|apenas|seulement|cada|todos los|todas las|todos os|todas as|toda|todo|chaque|tous les|toutes les|jeden|jede|jedes|ogni|tutti i|tutte le|prati|elke|iedere)', COUNT: Record<string, number> = { two: 2, second: 2, other: 2, alternate: 2, three: 3, third: 3, four: 4, dos: 2, tres: 3, dois: 2, deux: 2, trois: 3, zwei: 2, zweiten: 2, drei: 3, dritten: 3, due: 2, tre: 3, do: 2, doosre: 2, dusre: 2, teen: 3 };
-const n = (w: string) => +w || COUNT[w] || 0, NUM = `(\\d|${Object.keys(COUNT).join('|')})`;
-const re = (s: string) => new RegExp(`(?<=^| )(?:${s})(?= |$)`, 'g');
+const n = (w: string) => +w || COUNT[w] || (/^(?:alternate|autre|altro|otro|outro)$/.test(w) ? 2 : HOURS().get(w)) || 0, NUM = `(\\d{1,3}|${Object.keys(COUNT).join('|')})`;
+const re = (s: string) => new RegExp(`(?<=^| )(?:${s})(?= |$)`, 'gu');
 const DAILY = '(?:(?:every ?day|each day|daily|all days|roz|rozana|har din|har roz|todos los dias|cada dia|todos os dias|tous les jours|chaque jour|jeden tag|taglich|ogni giorno|tutti i giorni)(?: ,)? )?';
 const SKIPS = re(`${DAILY}${NOT} (?:${ART})?(?:${ART})?(${LIST})|${DAILY}(${LIST})${OFF}(?: ${DAILY.replace(/\? \)\?$/, '? )?').trim()})?`), RANGE = re(`(?:${EACH} |from |von |de |del |du |da |dal )?(?:${ART})?(${DAY}) (?:to|through|thru|till|se|bis|a|al|ate|au|-|–) (?:${ART})?(${DAY})(?: tak)?`), ON = re(`(${EACH} )?(?:${ART})?(${LIST})(?: (?:ko|ke din))?( only)?`);
-const EVERY = re(`(?:on )?(?:${NUM} days?(?= *$|(?= )))|(?:every|each) ${NUM} days?|(?:on )?alternate days?|ek din chh?o[dr]\\w*(?: (?:kar|ke))?(?: ek din)?|har ${NUM} din|cada ${NUM} dias|(?:un )?dia si (?:y )?(?:otro |un )?(?:dia )?no|dia sim (?:, )?dia nao|a cada ${NUM} dias|un jour sur ${NUM}|tous les ${NUM} jours|jeden ${NUM} tag|alle ${NUM} tage|ogni ${NUM} giorni|un giorno si e uno no|a giorni alterni`);
+const EVERY = re(`(?:every|each|once every|once in|once in every) ${NUM} days?|(?:on )?alternate days?|ek din chh?o[dr]\\w*(?: (?:kar|ke))?(?: ek din)?|har ${NUM} (?:din|dino)(?: (?:mein|me|par|pe))?(?: ek baar)?|(?:prati|har|dar|proti) ${NUM} (?:rojulaku|rojulu|roju|divasala\\w*|divas\\w*|din)|ovvoru ${NUM} (?:nalukku|natkalukku|nal)|roju vidichi roju|roju marchi roju|oru nal vittu oru nal|ek divas aad|ek divas sodun|ekdin antar|ekdin por por|cada ${NUM} dias|(?:un )?dia si (?:y )?(?:otro |un )?(?:dia )?no|dia sim (?:, )?dia nao|a cada ${NUM} dias|un jour sur ${NUM}|tous les ${NUM} jours|jeden ${NUM} tag|alle ${NUM} tage|ogni ${NUM} giorni|un giorno si e uno no|a giorni alterni`);
+const ONCE = '(?:once|one time|1 time|ek baar|una vez|uma vez|une fois|einmal|una volta)', EV = '(?:every|each|har|cada|a cada|toda|todas as|todos os|todas las|todos los|todo|tous les|toutes les|chaque|jeden|jede|jedes|alle|ogni|tutti i|tutte le|tutti gli|prati|dar|proti|ovvoru|ella|elke|iedere|om de|varje|var|hver|joka|co|kazdy|kazda|her|setiap|moi|tuwing|kila)';
+const UNITED = re(`(?:${ONCE} )?(?:in )?${EV}(?: (?!WK|MO|YR)(\\S+))? (WK|MO|YR)(?: (?:mein|me|ko|okasari|oru murai))?(?: (?:${ONCE}|ek din))?`), ONCE_A = re(`${ONCE} (?:a|per|in a|por|a la|al|par|pro|die|in der|pro|im|alla|al|ao) (WK|MO|YR)|(WK|MO|YR)(?: (?:mein|me|ko))? (?:ek (?:baar|bar|din|dafa)|okasari)|${ONCE} (?:in )?(?:every )?(\\d{1,2}) (WK|MO|YR)`), FORTNIGHT = re(`(?:${ONCE} )?(?:${EV}|a|per) fortnight`);
+const NTH = re(`(?:on )?(?:the |el |le |il |am |dia )?(\\d{1,2})(?:st|nd|rd|th|er)? (?:of |de |di |del |do |da )?${EV} MO|${EV} MO (?:on )?(?:the |el |le |il |dia |am )?(\\d{1,2})(?:st|nd|rd|th|er)|${EV} MO (?:ki |ke |ko )?(\\d{1,2}) (?:tareekh|tarikh|taareekh|tarik)(?: ko)?`), TURN = re(`(?:on )?(?:(?:every|each|har|jeden|ogni|cada|un) (?:other|alternate|second|2nd|doosre|dusre|zweiten|secondo)|alternate) (${DAY})`);
+/** "Tomorrow", in one word that means nothing else. "Kal" is also yesterday, and "morgen" and "mañana" are also the morning. */
+const TOMORROW = later((): Set<string> => { const out = new Set(['tmrw', 'repu', 'naale', 'nale', 'naalai', 'naalaikku', 'udya']); for (const code of LANGS) { const w = bare(new Intl.RelativeTimeFormat(code, { numeric: 'auto' }).format(1, 'day')); if (w.length > 3 && /^[\p{L}\p{M}]+$/u.test(w) && !/^(?:kal|morgen|manana|main[ae]|huomenna morgen)$/.test(w)) out.add(w); } return out; });
+/** What turns a day into something else than its date: "next Friday", "by Friday", "the Friday before". */
+const TURNS = /(?<!\p{L})(?:next|last|previous|past|by|before|until|till|after|since|from|ago|every|each|not|never|no|than|proximo|proxima|pasado|pasada|passado|passada|que vem|prochaine?|derniere?|nachsten?|letzten?|prossim[oa]|scors[oa]|bis|vor|nach|seit|ab|avant|apres|depuis|jusqu|des|antes|despues|depois|desde|ate|hasta|prima|dopo|fino|tak|se|pehle|baad|agle|agla|pichhl[ea]|varaku|munde|tarvata)(?!\p{L})/u;
+/** The one day that a sentence says: a day of the week, tomorrow, or a date. Two of them, or one with a word that turns it, are none, and neither is a name: "Black Friday". */
+export function oneDay(raw: string, today: Day): { day: Day; as: string } | undefined {
+  const said = raw.normalize('NFC'), t = [...said.matchAll(/[\p{L}\p{M}]+|\d+/gu)].map((m) => m[0]), all: { day: Day; as: string }[] = []; if (TURNS.test(bare(said))) return undefined;
+  for (const [i, w] of t.entries()) {
+    const d = /^sat$/i.test(w) && /^ba?je/i.test(t[i + 1] ?? '') ? undefined : dayOf(w), b = bare(w), before = t[i - 1] ?? '', behind = t[i + 1] ?? '', month = b.length > 2 ? MONTHS().get(b) : undefined;
+    if (d && !d.many) { if (/^(?:sat|sun|wed|mar)$/i.test(w) && !/^(?:on|this)$/i.test(before)) return undefined; if (i && /^\p{Lu}/u.test(before) && i > 1) return undefined; all.push({ day: addDays(today, ((d.i - dow(today) + 7) % 7) || 7), as: ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][d.i] }); }
+    else if (TOMORROW().has(b)) all.push({ day: addDays(today, 1), as: 'tomorrow' });
+    else if (month && (/^\d{1,2}$/.test(before) || /^(?:st|nd|rd|th|of|de)$/.test(before) || /^\d{1,2}$/.test(behind))) { const n = /^\d{1,2}$/.test(before) ? +before : /^\d{1,2}$/.test(t[i - 2] ?? '') ? +t[i - 2] : /^\d{1,2}$/.test(t[i - 3] ?? '') ? +t[i - 3] : +behind, day = n ? dateOf(n, month, today) : undefined; if (!day || /^\d{4}$/.test(behind)) return undefined; all.push({ day, as: day }); }
+  }
+  return all.length === 1 ? all[0] : undefined;
+}
+const TILL = '(?:until|till|til|up to|hasta|ate|jusqu au|jusqu a|jusqu|bis|bis zum|fino al|fino a)';
+/** What says that it is not simply every day, when nothing above has used it: a week, a month, a day by its name, so many days, "alternate", "twice a week". */
+const ODD = new RegExp(`(?<=^| )(?:(?:twice|thrice|\\S+ times|\\S+ days?) (?:an?|per|in an?|in the|in|every|each) (?:WK|MO|YR)|(?:${EV} |on )?(?:the )?(?:first|second|third|fourth|last|1st|2nd|3rd|4th) D\\d(?: (?:of|in) (?:${EV} |the )?MO)?|WK|MO|YR|D\\d|${TILL} \\S+|(?:${EV} )?(?:other|alternate\\w*|alternating|second|third|zweiten|dritten|doosre|dusre|biweekly|bimonthly|fortnight\\w*|twice weekly|odd|even)|(?:${EV} )?\\d{1,3} (?:days?|din|dias|jours|tage?n?|giorni|dagen|dagar|dage|dni|dnu|napon?|zile|днеи|дня|дни|днів|дні|gun|gunde|hari|ngay|araw|siku|roju\\w*|natkal\\w*|nal\\w*|dina\\w*|divas\\w*|يوم|ايام|روز|دن|ימים|μερες|ημερες|日|天|일|วัน))(?= |$)`, 'g');
 const WEEKDAYS = re('(?:(?:on|every) )?(?:the )?(?:weekdays?|working days?)'), WEEKENDS = re('(?:(?:on|every|at) )?(?:the )?weekends?|(?:los )?fines de semana|(?:nos |aos )?fins de semana|(?:le |les )?week ends?|am wochenende|(?:nel |nei )?weekend');
-const FROM = re(`(?:from|starting|beginning|start|desde|a partir de|a partir del|a partir do|ab|dal|da|a partir du|des) (?:on )?(?:${ART})?(?:next )?(${DAY}|next week|tomorrow)(?: on| onwards?)?|(${DAY}) se(?: (?:shuru|le kar|lekar))?`), UNTIL = re(`(?:until|till|til|up to|hasta|ate|jusqu a|jusqu au|bis|fino a) (?:${ART})?(?:next )?(${DAY})|(${DAY}) tak`);
+const FROM = re(`(?:from|starting|beginning|start|desde|a partir de|a partir del|a partir do|ab|dal|da|a partir du|des) (?:on )?(?:${ART})?(?:next )?(${DAY}|next WK|tomorrow)(?: on| onwards?)?|(${DAY}) se(?: (?:shuru|le kar|lekar))?`), UNTIL = re(`(?:until|till|til|up to|hasta|ate|jusqu a|jusqu au|bis|fino a) (?:${ART})?(?:next )?(${DAY})|(${DAY}) tak`);
 
-/** What the sentence says about its days, or nothing. Two answers that do not go together are none. */
-export function rhythmIn(said: string, today: Day): Said | undefined {
+/** The months by their names, in the languages whose dates are read. */
+const MONTHS = later((): Map<string, number> => { const out = new Map<string, number>(); for (const code of ['en', 'hi', 'es', 'pt', 'fr', 'de', 'it', 'te', 'ta', 'kn', 'ml', 'mr', 'bn', 'gu']) for (const month of ['long', 'short'] as const) for (let i = 0; i < 12; i++) { const w = bare(new Intl.DateTimeFormat(code, { month, timeZone: 'UTC' }).format(Date.UTC(2026, i, 15))).replace(/[^\p{L}]/gu, ''); if (w.length > 2 && !out.has(w)) out.set(w, i + 1); } out.set('sept', 9); return out; });
+export const monthOf = (w: string): number | undefined => { const b = bare(w); return b.length > 2 ? MONTHS().get(b) : undefined; };
+export const isTomorrow = (w: string): boolean => TOMORROW().has(bare(w));
+/** The next such date there is. A day that this month does not have is none. */
+export function dateOf(day: number, month: number | undefined, today: Day): Day | undefined {
+  const [y, m] = [+today.slice(0, 4), +today.slice(5, 7)]; for (let i = 0; i < (month ? 2 : 13); i++) { const at = month ? new Date(Date.UTC(y + i, month - 1, day)) : new Date(Date.UTC(y, m - 1 + i, day)), text = at.toISOString().slice(0, 10); if (at.getUTCDate() === day && text >= today) return text; } return undefined;
+}
+const END = re(`${TILL} (?:the |el |le |il |zum |o |dia )?(?:(\\d{1,2})(?:st|nd|rd|th|er)?(?: (?:of |de )?(\\p{L}{3,}))?|(\\p{L}{3,}) (\\d{1,2})(?:st|nd|rd|th)?)(?: (\\d{4}))?|(\\d{1,2}) (?:tareekh|tarikh|(\\p{L}{3,})) tak`), LAST = re(`${TILL} (today|tonight|tomorrow|hoy|manana|hoje|amanha|heute|morgen|oggi|domani)|(aaj|kal) tak`);
+/** What the sentence says about its days, or nothing. Two answers that do not go together are `odd`. */
+export function rhythmIn(raw: string, today: Day): Said | undefined {
+  const said = raw.normalize('NFC');
   const at: { from: number; to: number }[] = [], many = new Set<number>(); let line = '';
   // Each word in small plain letters, and each day as one sign, with the place it came from.
-  for (const m of said.matchAll(/[\p{L}\p{M}\p{N}:.]*[\p{L}\p{M}\p{N}]|[,&/–-]/gu)) { const d = dayOf(m[0]), w = d ? `D${d.i}` : bare(m[0]).replace(/[^\p{L}\p{N}:.,&/–-]/gu, ''); if (!w) continue; for (const x of w.split(' ')) { if (line) { line += ' '; at.push({ from: m.index, to: m.index }); } if (d?.many || (d && ALWAYS.test(bare(m[0])) && /(?:^| )los $/.test(line.endsWith(' ') ? line : `${line} `))) many.add(line.length); for (let i = 0; i < x.length; i++) at.push({ from: m.index, to: m.index + m[0].length }); line += x; } }
-  const out: Rhythm = {}, cut: [number, number][] = [], days = (s: string) => [...s.matchAll(/D(\d)/g)].map((x) => +x[1]); let bad = false;
+  for (const m of said.matchAll(/[\p{L}\p{M}\p{N}:.]*[\p{L}\p{M}\p{N}]|[,&/–-]/gu)) { const d = /^sat$/i.test(m[0]) && /^\s+ba?je/i.test(said.slice(m.index + m[0].length)) ? undefined : dayOf(m[0]), plain = bare(m[0]).replace(/[^\p{L}\p{N}:.,&/–-]/gu, ''), w = d ? `D${d.i}` : /^[\s-]?ends?\b/i.test(said.slice(m.index + m[0].length)) ? plain : unitOf(plain) ?? plain; if (!w) continue; for (const x of w.split(' ')) { if (line) { line += ' '; at.push({ from: m.index, to: m.index }); } if (d?.many || (d && ALWAYS.test(bare(m[0])) && /(?:^| )los $/.test(line.endsWith(' ') ? line : `${line} `))) many.add(line.length); for (let i = 0; i < x.length; i++) at.push({ from: m.index, to: m.index + m[0].length }); line += x; } }
+  const out: Rhythm = {}, cut: [number, number][] = [], days = (s: string) => [...s.matchAll(/D(\d)/g)].map((x) => +x[1]); let bad = false, dates = false;
   const take = (r: RegExp, use: (m: RegExpExecArray) => boolean) => { for (const m of line.matchAll(r)) if (use(m)) { cut.push([at[m.index].from, at[m.index + m[0].length - 1].to]); line = `${line.slice(0, m.index)}${'#'.repeat(m[0].length)}${line.slice(m.index + m[0].length)}`; } };
-  const only = (on: number[]) => { if (out.on || out.every) bad = true; out.on = [...new Set(on)].sort((a, b) => a - b); return true; }, next = (i: number) => addDays(today, ((i - dow(today) + 7) % 7) || 7); let off: number[] = [];
-  take(EVERY, (m) => { const each = m.slice(1).map((x) => n(x ?? '')).find((x) => x) ?? 2; if (/^(?:on )?\d|^(?:two|three|four|dos|tres|do|teen|due|tre|deux|trois|zwei|drei) days/.test(m[0])) return false; if (out.every) bad = true; out.every = each; return each > 1; });
+  const only = (on: number[]) => { if (out.on || out.every || out.months) bad = true; out.on = [...new Set(on)].sort((a, b) => a - b); return true; }, next = (i: number) => addDays(today, ((i - dow(today) + 7) % 7) || 7); let off: number[] = [];
+  const often = (sign: string, count: number): boolean => { if (!count || out.weeks || out.months || out.every) return false; if (sign === 'WK') out.weeks = count; else out.months = sign === 'YR' ? 12 * count : count; return true; };
+  take(NTH, (m) => { const day = +(m[1] ?? m[2] ?? m[3]); if (day < 1 || day > 31 || out.months) return false; out.months = 1; out.monthDay = day; return true; });
+  take(TURN, (m) => { if (out.weeks || out.on) return false; out.weeks = 2; out.on = days(m[1]); return true; });
+  for (const [r, unit, count] of ADVERBS) take(re(`(?:${ONCE} )?${r.source.slice(1, -1)}`), () => often(unit === 'weeks' ? 'WK' : 'MO', count));
+  take(FORTNIGHT, () => often('WK', 2)); take(re(`(?:${ONCE} )?(?:${EV}|a|per) (?:quarter|trimestre|quartal|trimestral)`), () => often('MO', 3)); take(UNITED, (m) => often(m[2], m[1] ? n(m[1]) : 1)); take(ONCE_A, (m) => (m[4] ? often(m[4], +m[3]) : often(m[1] ?? m[2], 1)));
+  take(EVERY, (m) => { const each = m.slice(1).map((x) => n(x ?? '')).find((x) => x) ?? 2; if (out.every || out.weeks || out.months) bad = true; out.every = each; return each > 1; });
   take(SKIPS, (m) => { off = [...off, ...days(m[1] ?? m[2] ?? '')]; return true; });
   take(UNTIL, (m) => { if (out.until) bad = true; out.until = next(days(m[1] ?? m[2])[0]); return true; });
   take(RANGE, (m) => { const [a, b] = days(`${m[1]}${m[2]}`), all: number[] = []; for (let i = a; ; i = (i + 1) % 7) { all.push(i); if (i === b) break; } return only(all); });
-  take(FROM, (m) => { if (out.from) bad = true; const x = m[1] ?? m[2]; out.from = x === 'next week' ? next(1) : x === 'tomorrow' ? addDays(today, 1) : next(days(x)[0]); return true; });
+  take(LAST, (m) => { if (out.until) bad = true; out.until = /^(?:today|tonight|hoy|hoje|heute|oggi|aaj)$/.test(m[1] ?? m[2]) ? today : addDays(today, 1); return true; });
+  // "Till the 24th", "until 31 March". "Till 8" is an hour, and nobody's date.
+  take(END, (m) => { const day = +(m[1] ?? m[4] ?? m[6]), name = m[2] ?? m[3] ?? m[7], month = name ? MONTHS().get(name) : undefined; if ((name && !month) || (!name && !m[6] && !/\d(?:st|nd|rd|th|er)\b|the \d/.test(m[0]))) return false; const last = m[5] && month ? `${m[5]}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}` : dateOf(day, month, today); if (!last || last < today || out.until) { bad = true; return true; } out.until = last; return true; });
+  take(FROM, (m) => { if (out.from) bad = true; const x = m[1] ?? m[2]; out.from = x === 'next WK' ? next(1) : x === 'tomorrow' ? addDays(today, 1) : next(days(x)[0]); return true; });
   take(WEEKDAYS, () => only([1, 2, 3, 4, 5])); take(WEEKENDS, () => only([0, 6]));
   // One day alone is a date, "on Monday", unless a word or its form says that it comes again.
-  take(ON, (m) => { const all = days(m[2]), again = !!m[1] || !!m[3] || all.length > 1 || [...many].some((i) => i >= m.index && i < m.index + m[0].length); return again && only(all); });
+  take(ON, (m) => { const all = days(m[2]), again = !!m[1] || !!m[3] || all.length > 1 || [...many].some((i) => i >= m.index && i < m.index + m[0].length); if (again && !m[1] && !m[3] && ![...many].some((i) => i >= m.index && i < m.index + m[0].length)) dates = true; return (again || !!out.weeks) && only(all); });
   if (off.length) { if (out.every) bad = true; out.on = (out.on ?? [0, 1, 2, 3, 4, 5, 6]).filter((i) => !off.includes(i)); if (!out.on.length) bad = true; }
-  if (bad || !cut.length) return undefined; if (out.on?.length === 7) delete out.on; if (out.from && out.until && out.until < out.from) out.until = addDays(out.until, 7);
-  const rest = cut.sort((a, b) => b[0] - a[0]).reduce((s, [a, b]) => `${s.slice(0, a)} ${s.slice(b)}`, said).replace(/\s+([,.])/g, '$1').replace(/(?:\s*,)+\s*$/, '').replace(/\s+/g, ' ').trim(); return { ...out, rest };
+  // "Every day" beside it changes nothing. A day by its name, a week or a number of days that is still there does: one plain day may be a date, and that is for whoever asked.
+  const left = [...line.matchAll(ODD)].map((m) => said.slice(at[m.index].from, at[m.index + m[0].length - 1].to)), one = left.length === 1 && /^D\d$/.test([...line.matchAll(ODD)][0][0]) && !cut.length;
+  if (bad) return { rest: said, odd: left.join(', ') || cut.map(([a, b]) => said.slice(a, b)).join(', ') }; if (left.length && !one) return { rest: said, odd: left.join(', ') };
+  const inside = ODD_INSIDE.exec(said); if (inside) return { rest: said, odd: inside[0] };
+  if (!cut.length) return undefined; if (out.on?.length === 7) delete out.on; if (out.weeks === 1 && out.on) delete out.weeks; if (out.from && out.until && out.until < out.from) out.until = addDays(out.until, 7);
+  const rest = cut.sort((a, b) => b[0] - a[0]).reduce((s, [a, b]) => `${s.slice(0, a)} ${s.slice(b)}`, said).replace(/\s+([,.])/g, '$1').replace(/(?:\s*,)+\s*$/, '').replace(/\s+/g, ' ').trim(); return { ...out, rest, ...(dates && !out.weeks && !off.length && !/(?:^| )(?:every|each|daily|roz|har) /.test(line) ? { dates: true as const } : {}) };
+}
+
+const TODAY = /^(?:today|tonight|aaj|hoy|hoje|heute|oggi)$/, NEXT = /^next$/, TURNED = /^(?:proxim[oa]|que|prochaine?|nachste[nr]?|prossim[oa]|agle|last|letzten?|pasad[oa]|passad[oa]|scors[oa])$/, BESIDE = /^(?:the|st|nd|rd|th|of|de|den|der|dem|le|el|dia|il|o|am|ko|ki|ka)$/;
+/** Every day that the sentence names by itself: "6 January", "January 6", "Wednesday", "tomorrow", in the languages whose days are read. A weekday beside a date belongs to it: "Thursday 7 January" is one day. */
+export function daysNamed(said: string, today: Day): Day[] {
+  const t = [...said.normalize('NFC').matchAll(/[\p{L}\p{M}]+|\d+/gu)].map((m) => m[0]), low = t.map(bare), num = (i: number) => (/^\d{1,2}$/.test(t[i] ?? '') ? +t[i] : undefined), dates = new Map<number, Day>(), out: { i: number; day: Day }[] = [];
+  t.forEach((w, i) => { const m = monthOf(w); if (!m) return; const back = [1, 2, 3].find((k) => num(i - k) !== undefined && low.slice(i - k + 1, i).every((x) => BESIDE.test(x))), at = back ? i - back : num(i + 1) !== undefined ? i + 1 : -1, day = at < 0 || dates.has(at) ? undefined : dateOf(num(at)!, m, today); if (day) { dates.set(at, day); out.push({ i: Math.min(at, i), day }); } });
+  t.forEach((w, i) => {
+    const d = dayOf(w), of = [i + 1, i + 2].some((k) => dates.has(k) || !!monthOf(t[k] ?? '')) && !/^(?:to|a|al|au|auf|zu|para|per|pour)$/.test(low[i + 1] ?? ''); if (TODAY.test(low[i])) out.push({ i, day: today }); else if (isTomorrow(w)) out.push({ i, day: addDays(today, 1) });
+    if (!d || d.many || of || TURNED.test(low[i - 1] ?? '') || TURNED.test(low[i + 1] ?? '') || (/^(?:sat|sun|wed|mar)$/.test(low[i]) && !/^(?:on|this|to|from|next)$/.test(low[i - 1] ?? ''))) return;
+    out.push({ i, day: NEXT.test(low[i - 1] ?? '') ? resolveDay(`next-${['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][d.i]}`, today)!.day! : addDays(today, ((d.i - dow(today) + 7) % 7) || 7) });
+  });
+  return [...new Set(out.sort((a, b) => a.i - b.i).map((x) => x.day))];
 }

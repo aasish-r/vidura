@@ -242,6 +242,10 @@ R4 asked for these. No model writes them. `{…}` is filled by the phone. The Hi
 | Kept, and nobody else reads it: after a no, or with no way to a model | Your words are kept. I could not read them here. | Aapki baat rakh li hai. Ise yahan padha nahi ja saka. |
 | After a no, under a sentence with no number in it | For example, this I can read here: “Lunch 400” | Misaal ke liye, yeh yahan padha ja sakta hai: “Lunch 400 diye” |
 | A weight without a unit, where it could be either | 141: kilos or pounds? · 141 kg · 141 lb | 141: kilo ya pound? · 141 kg · 141 lb |
+| A last day, and no day of its own | Finish the form, by Friday. | Finish the form, Friday tak. |
+| The records cannot hold what was asked | Your words are kept. I could not change that. | Aapki baat rakh li hai. Woh badla nahi ja saka. |
+| A reminder for a day that is over | Sun 20 is past. Which day, for calling the bank? | Sun 20 nikal chuka hai. Calling the bank kis din? |
+| Paid, on a day still to come | ₹600, dinner: is it paid already? · Paid already · To pay tomorrow | ₹600, dinner: kya de diye? · De diye · kal dene hain |
 | Not read, and one number in it could be money | 340: did you spend it? · Yes, ₹340 · No | 340: kya yeh kharch hue? · Haan, ₹340 · Nahi |
 
 **For the native readers, first of all:** the question about the yes and what explains it (every line that begins with `mayGo` in `lines.ts` and `abroad.ts`). It is the one thing somebody agrees to, so a wrong tone or a wrong word costs more there than anywhere else.

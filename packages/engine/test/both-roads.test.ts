@@ -40,9 +40,10 @@ test('a sentence about a medicine ends the same with a reader that leaves things
   const wrong: string[] = []; for (const [text, what, time] of ALL) { const alone = await said(text), read = await said(text, [{ what, time }]); if (!same(alone, read)) wrong.push(`${text}\n  alone: ${alone.told}\n  read:  ${read.told}`); if (alone.out.silent || read.out.silent) wrong.push(`${text}: silent\n  ${alone.told}\n  ${read.told}`); }
   assert.equal(wrong.join('\n'), '');
 });
+// What the phone files by itself is filed with a reader too: a day of the reader's own must not turn it into a question either, or "every day" would begin on Sunday.
 test('an hour, a day and a rhythm that nobody said are never filed: every one of them, beside five plain sentences', async () => {
   const wrong: string[] = []; for (const [text, what, right] of SAID.filter(([t]) => /^(?:Don't let me|Vitamin B12|thyroid tablet at 6 am (?:today|tomorrow)|iron tablet at 1)/.test(t))) { const alone = await said(text);
-    for (const time of [right, right === '06:00' ? '18:00' : '20:00']) for (const repeat of ['', 'daily', 'weekly', 'weekdays']) for (const day of ['', 'today', 'sun']) { const read = await said(text, [{ what, time, repeat, day }]); if (read.out.silent || read.out.once > alone.out.once || (read.out.filed.length && JSON.stringify(read.out.filed) !== JSON.stringify(alone.out.filed))) wrong.push(`${text} [${time} ${repeat} ${day}]\n  alone: ${alone.told}\n  read:  ${read.told}`); } }
+    for (const time of [right, right === '06:00' ? '18:00' : '20:00']) for (const repeat of ['', 'daily', 'weekly', 'weekdays']) for (const day of ['', 'today', 'sun']) { const read = await said(text, [{ what, time, repeat, day }]); if (read.out.silent || read.out.once > alone.out.once || (time === right && alone.out.filed.length && !read.out.filed.length) || (read.out.filed.length && JSON.stringify(read.out.filed) !== JSON.stringify(alone.out.filed))) wrong.push(`${text} [${time} ${repeat} ${day}]\n  alone: ${alone.told}\n  read:  ${read.told}`); } }
   assert.equal(wrong.join('\n'), '');
 });
 test('whatever a reader makes of the hour, the day and the rhythm, nothing is filed that the words do not say', async () => {

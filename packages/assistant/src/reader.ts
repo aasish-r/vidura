@@ -5,17 +5,20 @@
 import { type Day, fold, latin } from '@vidura/core';
 import { act, type Act, type Reading } from './acts.ts';
 import { parseAmount } from './amounts.ts';
+import { clocked } from './clock.ts';
 import { byAnother, spentOn, toSomebody } from './spent.ts';
 import { isRequest } from './door.ts';
 import { dosesAlone } from './dose-alone.ts';
 import type { Medicine } from './hands.ts';
 import { advice } from './limits.ts';
+import type { Rhythm } from './rhythm.ts';
 import { ending, JOINED, shape } from './shapes.ts';
 
 /** Things only the app can open or start. The engine turns each into a page or a command. */
 export type Opens = 'could' | 'leaves' | 'reads' | 'known' | 'export' | 'forgetEverything' | 'person';
-/** `doses`: for each act its own words and the hours in them, as they were said. `wide`: they asked for a task to be made of it, so an hour that can be read two ways is asked whatever it is about. */
-export interface Read extends Reading { tier: 'command' | 'pattern'; opens?: Opens; address?: string; doses?: { said: string; hours: string[][] }[]; wide?: true;
+/** `days`: how often, taken out of the words before they were read. `over`: words about when that nobody understood. `lost`: no day is known, and it is asked. `dates`: several days that may be dates. All four from when-said.ts.
+ *  `doses`: for each act its own words and the hours in them, as they were said. `wide`: they asked for a task to be made of it, so an hour that can be read two ways is asked whatever it is about. */
+export interface Read extends Reading { tier: 'command' | 'pattern'; opens?: Opens; address?: string; doses?: { said: string; hours: string[][] }[]; wide?: true; days?: Rhythm; over?: string; lost?: true; dates?: number[];
   /** Somebody says that they took it, and every word of that was understood. No rule for a new medicine looks at it. */
   took?: true }
 
@@ -83,7 +86,7 @@ const SMALL = 2000;
 const NOT_MONEY = /\b(weight|bp|slept|sleep|ran|walked|run|gym|flat|room|meeting|call|dentist|train|bus no|pnr|salary|refund|received|got|got paid|came|pension|stipend|interest|mil ga\w+|mila|mile|aa ga\w+|aay[aei]|aaye)\b/;
 const PAID = /\b(paid|spent|spend|bought|cost|diye|diya|kharch|kharcha|lagaye|lage)\b/i;
 
-const spend = (amount: string, what: string) => (parseAmount(amount) && !LOOSE.test(what) ? act('spend', { what: what.trim(), amount: amount.trim(), day: 'today' }) : null);
+const spend = (amount: string, what: string) => { const ahead = /^(.+?),? tomorrow$/i.exec(what.trim()); return parseAmount(amount) && !LOOSE.test(what) ? act('spend', { what: ahead ? ahead[1] : what.trim(), amount: amount.trim(), day: ahead ? 'tomorrow' : 'today' }) : null; };
 const dayTime = (s: string): Partial<Act> | null => {
   const d = day(s); if (d) return { day: d };
   const m = s.match(/^(.+?)(?: at|,)? (\d{1,2}(?::\d{2})? ?(?:am|pm))$/), a = m && day(m[1]), c = m && clock(m[2]); return a && c ? { day: a, time: c } : null;
@@ -99,7 +102,7 @@ const only = (what: string, open: string[]): boolean => {
   const w = what.split(/\W+/).filter((x) => x.length > 2).map(fold); return w.length > 0 && open.filter((o) => { const all = o.split(/\W+/).map(fold); return w.every((x) => all.includes(x)); }).length === 1;
 };
 function pattern(raw: string, open: string[], today?: Day): Act | null {
-  const t = raw.trim().replace(/\s+/g, ' ').replace(/[.!]+$/, ''), s = t.toLowerCase(); let m: RegExpMatchArray | null; const is = (re: string | RegExp) => (m = s.match(re instanceof RegExp ? re : new RegExp(re, 'u')));
+  const t = clocked(raw).trim().replace(/\s+/g, ' ').replace(/[.!]+$/, ''), s = t.toLowerCase(); let m: RegExpMatchArray | null; const is = (re: string | RegExp) => (m = s.match(re instanceof RegExp ? re : new RegExp(re, 'u')));
   const simple = shape(raw, today); if (simple && !/\?/.test(raw)) return simple;
   // "I took it", "I skipped my tablet": the whole sentence, and nothing beside it. What it was taken or left out of is for the records to say.
   if (is(/^(?:i )?(?:have |just |already )*(?:took|taken|skipped|missed|didn['’]?t take|did not take) (?:(it|them)|(?:the|my) (tablets?|pills?|medicines?|capsules?|insulin))(?: (?:now|just now|already|today))?$/)) return act('log', { what: m![1] ? 'it' : m![2], day: 'today' });
@@ -108,6 +111,7 @@ function pattern(raw: string, open: string[], today?: Day): Act | null {
   if (is(`^(?:paid|spent) (${AMOUNT})$`)) return spend(m![1], '');
   if (is(`^(?:paid|spent) (?:for )?(?:the |a |my )?([a-z][a-z ]{1,30}?) (${AMOUNT})(?: in cash| cash)?$`)) return spend(m![2], m![1]);
   if (is(`^([\\p{L}][\\p{L} ]{1,40}?),? (?:ke |ka |ki |was |pe |par )?(${AMOUNT})(?: diye| diya| kharch(?: kiye| hue| ho gaye)?| lage| rupaye diye)?$`) && (PAID.test(s) || /,(?!\d)/.test(t) || SPENDS.test(m![1])) && !NOT_MONEY.test(m![1]) && !toSomebody(t) && !byAnother(t) && (PAID.test(s) || (parseAmount(m![2])?.minor ?? 0) >= SMALL)) return spend(m![2], m![1].replace(/^aaj /, ''));
+  if (is(/^remind me (?:to not|not to) (.{3,60})$/)) return task(`do not ${t.slice(-m![1].length)}`, today);
   if (is(/^(?:remind me to|yaad dilana) (?!never|not)(.{3,60})$/)) return task(t.slice(-m![1].length), today);
   if (is(/^(?:move|shift|push) (?:the |my )?(.{2,40}?) to (.{3,30})$/)) { const w = only(m![1], open) && dayTime(m![2]); return w ? act('move', { what: m![1], ...w }) : null; }
   if (is(/^(?:done with|finished|completed) (?:the |my )?(.{2,40})$/)) return only(m![1], open) ? act('done', { what: m![1] }) : null;

@@ -1,10 +1,10 @@
-// Where the bytes of a file sit may differ, and nothing else. suite.workerd.test.ts and vault.workerd.test.ts run with FILES = "r2" as well (see vitest.config.ts);
+// Where the bytes of a file sit may differ, and nothing else. suite.workerd.test.ts and vault.workerd.test.ts run with FILES = "object" as well (see vitest.config.ts);
 // here stands what only a bucket can get wrong, because its bytes and the vault's list are not written in one step.
 import { runDurableObjectAlarm } from 'cloudflare:test';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { rand } from '@vidura/crypto';
 import { LIMITS, TIMES } from '@vidura/sync/protocol';
-import { E, type Life, box, call, inside, letIn, newLife, rowsWritten, stubOf, takeOut } from './client.ts';
+import { E, type Life, box, call, door, inside, letIn, newLife, rowsWritten, stubOf, takeOut } from './client.ts';
 
 const NOON = Date.UTC(2036, 11, 17, 12);
 beforeEach(async () => { vi.useFakeTimers({ toFake: ['Date'], now: NOON }); for (const key of await held()) await B().delete(key); });
@@ -77,6 +77,20 @@ describe('files in a bucket', () => {
     await files(l, 'r2'); await put(l, across, 1, 2, b[2]); await put(l, late, 0, 1, b[3]); expect(await held()).toHaveLength(2); const all = async () => [(await get(l, early, 0)).box, (await get(l, across, 0)).box, (await get(l, across, 1)).box, (await get(l, late, 0)).box]; expect(await all()).toEqual(b);
     await files(l, 'object'); expect(await all()).toEqual(b); await inside(l.phone.token, (_, s) => { s.storage.sql.exec('UPDATE file SET bytes = 5000000 WHERE box IS NULL AND i = 0'); }); expect(await put(l, rand(16), 0, 1), 'what lies in the bucket counts').toEqual({ no: 'full' });
     await drop(l, across); expect(await held()).toHaveLength(1); expect(await call('erase', { sure: true }, l.phone.token)).toEqual({}); expect(await held()).toEqual([]);
+  });
+  test('from before the switch: a file that lies in the vault opens as it did, and "Forget everything" empties both places', async () => {
+    const l = await newLife(), [early, late] = [rand(16), rand(16)], b = [part(l), part(l), part(l)]; await files(l, 'object'); await put(l, early, 0, 2, b[0]); await put(l, early, 1, 2, b[1]); expect(await held()).toEqual([]);
+    await files(l, 'r2'); expect(await get(l, early, 0)).toEqual({ parts: 2, box: b[0] }); expect(await get(l, early, 1)).toEqual({ parts: 2, box: b[1] }); await put(l, late, 0, 1, b[2]); expect(await get(l, late, 0)).toEqual({ parts: 1, box: b[2] });
+    // Two boxes in the object and one in the bucket, and afterwards none in either. The object is asked itself, because a shut door says nothing about what lies behind it.
+    const inObject = () => inside(l.phone.token, (_, s) => (s.storage.sql.exec("SELECT 1 FROM sqlite_master WHERE name = 'file'").toArray().length ? s.storage.sql.exec('SELECT count(box) AS c FROM file').one().c : 0));
+    expect([await inObject(), (await held()).length]).toEqual([2, 1]); expect(await call('erase', { sure: true }, l.phone.token)).toEqual({}); expect([await inObject(), (await held()).length]).toEqual([0, 0]);
+  });
+  test('no bucket is bound and the list names parts in one: nothing is said to be gone, and nothing is', async () => {
+    const l = await newLife(), [away, here, never] = [rand(16), rand(16), rand(16)], b = part(l); await put(l, away, 0, 1, b); const bind = (to?: R2Bucket) => inside(l.phone.token, (v) => { const o = v as unknown as { files: { env: object } }; o.files.env = { ...o.files.env, FILES: to ? 'r2' : 'object', BUCKET: to }; });
+    await bind(); await put(l, here, 0, 2); expect(await drop(l, here), 'what lies in the vault itself can go').toEqual({}); expect(await drop(l, never)).toEqual({});
+    expect(await drop(l, away)).toEqual({ status: 500 }); let said: unknown; expect(await rowsWritten(door(), async () => { said = await call('erase', { sure: true }, l.phone.token); }), 'the door has forgotten nothing either').toBe(0); expect(said).toEqual({ status: 500 }); expect(await held()).toHaveLength(1);
+    await bind(B()); expect(await get(l, away, 0)).toEqual({ parts: 1, box: b }); expect(await call('erase', { sure: true }, l.phone.token)).toEqual({}); expect(await held()).toEqual([]);
+    const m = await newLife(); await inside(m.phone.token, (v) => { const o = v as unknown as { files: { env: object } }; o.files.env = { ...o.files.env, FILES: 'object', BUCKET: undefined }; }); await put(m, rand(16), 0, 1); expect(await call('erase', { sure: true }, m.phone.token), 'whoever has nothing in a bucket needs none').toEqual({});
   });
   test('a vault put back to an earlier day: what it lists and the bucket lacks is missing, and what it no longer lists goes with "Forget everything"', async () => {
     const l = await newLife(), [old, since] = [rand(16), rand(16)]; await put(l, old, 0, 1); const was = await inside(l.phone.token, (_, s) => s.storage.sql.exec('SELECT * FROM file').toArray()); await put(l, since, 0, 1); await drop(l, old);

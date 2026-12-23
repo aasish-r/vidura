@@ -2,6 +2,8 @@
 // "Today" is the day as lived: at 00:50, before sleep, tomorrow is still the day after she wakes.
 import { addDays, dow, type Clock, type Day, type Wall } from '@vidura/core';
 import type { Act, Part, When } from './acts.ts';
+import { hoursSaid, saysNo } from './dose-alone.ts';
+import { UP } from './shapes.ts';
 
 const WEEKDAY = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/, PART = /^(morning|afternoon|evening|night)$/;
@@ -26,6 +28,8 @@ export function resolveDay(word: string, today: Day): Pick<When, 'day' | 'week' 
   return on(((want - now + 7) % 7) || 7);
 }
 
+/** Was it said of which half of the day this hour is? Then no guess has a say, in no language. */
+const told = (said: string, at: string): boolean => !saysNo(said) && hoursSaid(said).some((x) => x.length === 1 && x[0] === at);
 /** It is told as something that was. */
 const WAS = /\b(was|had|were|tha|thi|went|met|did)\b/i;
 const AHEAD = new Set(['task', 'event', 'move', 'choice']);
@@ -38,7 +42,7 @@ export function resolveWhen(a: Act, o: { today: Day; now: Wall; said: string }):
   // "Gym at 6", said at 16:40, is this evening. A model that writes 06:00 for it is put right here, unless the person said morning.
   if (AHEAD.has(a.do) && !a.repeat && when.at && (when.day ?? o.today) === o.today && o.now.slice(0, 10) === o.today) {
     const h = +when.at.slice(0, 2), later = `${String(h + 12).padStart(2, '0')}${when.at.slice(2)}`;
-    if (h < 12 && !(h < 4 && /\b(tonight|night|raat)\b/i.test(o.said)) && when.at < o.now.slice(11, 16) && later > o.now.slice(11, 16) && !/\d ?a\.?m\b|\b(am|a\.m|morning|subah|was|had|were|tha|thi)\b/i.test(o.said)) when.at = later as Clock;
+    if (h < 12 && !(h < 4 && /\b(tonight|night|raat)\b/i.test(o.said)) && when.at < o.now.slice(11, 16) && later > o.now.slice(11, 16) && !/\b(was|had|were|tha|thi)\b/i.test(o.said) && !UP.test(o.said) && !told(o.said, when.at)) when.at = later as Clock;
   }
   // The day turns at four and the calendar at midnight. "Tonight at one" is on the calendar's next day, and so is every hour of a day that is over but for its night: at 00:18 "today at 16:00" is still to come.
   const over = o.now.slice(0, 10) > o.today, gone = when.at && `${o.today}T${when.at}` <= o.now;

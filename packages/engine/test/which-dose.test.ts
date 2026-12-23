@@ -29,7 +29,7 @@ test('a dose at half past midnight: Done ten minutes later is that one, and not 
 });
 test('the button names its hour, and the day when it was yesterday; before the hour the next one stands there and no button', async () => {
   const { e, at, says } = person(), [id] = await says('Metformin at 8 pm every day');
-  assert.deepEqual(await words(e, id), ['I took it already', 'Next at 20:00']); assert.equal((await e.run({ do: 'tick', id, done: true })).ok, false);
+  assert.deepEqual(await words(e, id), ['Next at 20:00']); assert.equal((await e.run({ do: 'tick', id, done: true })).ok, false);
   at('17T20:05'); assert.deepEqual(await words(e, id), ['Taken: 20:00']);
   at('18T00:40'); assert.deepEqual(await words(e, id), ['Taken: yesterday 20:00'], 'after midnight the clock says yesterday');
   at('17T20:05'); await press(e, id); const [open, next] = await words(e, id); assert.equal(open, 'Open it again'); assert.match(next, /^Next tomorrow at 20:00$/);
@@ -111,8 +111,11 @@ test('"I took it already": the next dose is taken now, it does not ring, and the
 test('early on the page of a medicine: the next one only, and only when none that is due waits', async () => {
   const { e, at, says } = person(); await says('Metformin at 8 am and 8 pm every day'); const id = e.store.things('line')[0].id, rows = async () => (await e.once('line', { id })).doses?.map((r) => [r.time?.from, r.mark, r.note]); at('18T08:10');
   assert.deepEqual(await rows(), [['08:00', 'Taken', undefined], ['20:00', undefined, undefined]]); const [first] = (await e.once('line', { id })).doses!; await e.run({ do: 'tick', id: first.id, done: true });
-  assert.deepEqual(await rows(), [['08:00', 'Open it again', undefined], ['20:00', 'I took it already', undefined]]); at('18T21:00'); assert.deepEqual((await rows())!.map((r) => r[1]), ['Open it again', 'Taken']);
+  assert.deepEqual(await rows(), [['08:00', 'Open it again', undefined], ['20:00', undefined, undefined]]); at('18T16:30'); assert.deepEqual((await rows())![1], ['20:00', 'I took it already', undefined]); at('18T21:00'); assert.deepEqual((await rows())!.map((r) => r[1]), ['Open it again', 'Taken']);
   at('19T05:30'); assert.deepEqual(await rows(), [['08:00', 'I took it already', undefined], ['20:00', undefined, undefined]]);
+  // Two that lie less than four hours apart: while the first one waits, "I took it already" beside the second would mark the wrong one.
+  const near = person(); await near.says('Metformin at 8 am and 11 am every day'); const both = near.e.store.things('line')[0].id, marks = async () => (await near.e.once('line', { id: both })).doses!.map((r) => [r.time?.from, r.mark]); near.at('18T08:10'); assert.deepEqual(await marks(), [['08:00', 'Taken'], ['11:00', undefined]]);
+  await near.e.run({ do: 'tick', id: (await near.e.once('line', { id: both })).doses![0].id, done: true }); assert.deepEqual(await marks(), [['08:00', 'Open it again'], ['11:00', 'I took it already']]);
 });
 test('at 00:40 two rows of 00:30 are told apart, and yesterday\'s says no minute that nobody knows', async () => {
   const { e, at, says } = person(); await says('Metformin at 00:30 every day'); const id = e.store.things('line')[0].id; at('19T00:40'); const two = (await e.once('line', { id })).doses!; assert.deepEqual(two.map((r) => [r.time?.from, r.note, r.mark]), [['00:30', 'yesterday', 'Taken'], ['00:30', undefined, 'Taken']]);
@@ -133,4 +136,8 @@ test('whatever repeats can be ended by hand from a row that shows it, on Day, We
 test('a class is not done before it began, and what was read from a calendar is not stopped here', async () => {
   const { e, at } = person(); await e.say('Tuition every Tuesday at 5 pm'); const [t] = e.store.things('rhythm'); assert.deepEqual((await page(e, t.id)).buttons.map((b) => b.key), []); at('22T18:10'); assert.deepEqual((await page(e, t.id)).buttons.map((b) => b.key), ['done']); assert.equal((await page(e, t.id)).facts.find((f) => f.label === 'Repeats')?.value, 'Tue, weekly, 17:00');
   e.change(() => e.store.commit('me', [{ ...t, id: 'read', name: 'Stand-up', via: 'read' }])); assert.equal((await page(e, 'read')).stop, undefined);
+});
+test('"I took it already" stands there in the last four hours before a dose, and not in the morning for the evening', async () => {
+  const { e, at, says } = person(), [id] = await says('Metformin at 8 pm every day'), line = e.store.things('line')[0].id, offered = async () => [(await page(e, id)).buttons.some((b) => b.key === 'early'), !!(await e.once('line', { id: line })).doses?.some((r) => r.mark === 'I took it already')];
+  for (const [t, is] of [['17T10:00', false], ['17T15:59', false], ['17T16:00', true], ['17T19:59', true], ['17T20:00', false]] as const) { at(t); assert.deepEqual(await offered(), [is, is], t); }
 });

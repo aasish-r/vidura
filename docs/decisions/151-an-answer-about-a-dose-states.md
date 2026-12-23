@@ -12,7 +12,6 @@
 5. **Nothing is denied that is marked,** also when nothing was due that day.
 6. **What was said since and nobody read stands in the answer,** with its hour, whatever the marks say. A question is never quoted as something that was said: of a sentence that does both, only the half that tells is, and a doubt ("or was that the thyroid one?") stays whole.
 7. **No model words it,** and a day that a reader gives counts only where the words say none. If the rules for this cannot be fetched, the question stays unread, and nothing else answers it.
-8. **The day of a mark is in the words too.** "Took it yesterday", which a reader takes for today, is yesterday's. Where the words say a time that nobody can put a day to, nothing is marked, and the sentence stands in the answer.
 
 **Weighed**
 | | For | Against |
@@ -25,4 +24,4 @@
 
 **What would change our mind.** If people do not find their answer in the statement, its order changes, and not the rule.
 
-Held by: `packages/engine/test/dose-asked.test.ts` "the day that was said"; `packages/engine/test/dose-asked.test.ts` "what is not on record"; `packages/engine/test/dose-asked.test.ts` "after midnight both"; `packages/engine/test/dose-asked.test.ts` "when nothing was due"; `packages/engine/test/dose-asked.test.ts` "one thing told"; `packages/engine/test/dose-asked.test.ts` "a name fits by a word"; `packages/engine/test/dose-asked.test.ts` "nobody can match for certain"; `packages/engine/test/dose-asked.test.ts` "nobody offers to make a task"; `packages/engine/test/dose-asked.test.ts` "the day of a mark is in the words"; `packages/assistant/test/turn.test.ts` "never worded by a model".
+Held by: `packages/engine/test/dose-asked.test.ts` "the day that was said"; `packages/engine/test/dose-asked.test.ts` "what is not on record"; `packages/engine/test/dose-asked.test.ts` "after midnight both"; `packages/engine/test/dose-asked.test.ts` "when nothing was due"; `packages/engine/test/dose-asked.test.ts` "one thing told"; `packages/engine/test/dose-asked.test.ts` "a name fits by a word"; `packages/engine/test/dose-asked.test.ts` "nobody can match for certain"; `packages/engine/test/dose-asked.test.ts` "nobody offers to make a task"; `packages/assistant/test/turn.test.ts` "never worded by a model".

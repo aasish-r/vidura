@@ -59,6 +59,9 @@ test('one of two hours goes only where it is named, and the other rings on', asy
   for (const [words, line, at, other] of [['No evening Metformin next week', 'Metformin, 20:00: off from', '20:00', '08:00'], ['Stop the 8 am Metformin from February', 'Metformin, 08:00: the last one', '08:00', '20:00']] as const) { const l = await life(TWO()); assert.ok((await l.pick(words, 'end'))!.startsWith(line), words); assert.ok(l.off(at).length >= 7, words); assert.deepEqual(l.off(other), [], words); }
   const both = await life(TWO()); await both.pick('No Metformin next week', 'end'); for (const at of ['08:00', '20:00']) assert.deepEqual(both.off(at), days('2026-12-28', '2027-01-03'));
 });
+test('the strength in a name is no day', async () => {
+  for (const words of ['Stop Telma 25 from February', 'Stop Telma from February', 'Telma 25 band karo February se']) { const l = await life(medicine('Telma 25', '20:00')), t = await l.e.say(words); assert.match(t.question?.text ?? '', /Telma 25: (?:the last one is on|aakhri) Sun 31 Jan/, words); await l.e.run({ do: 'choose', turn: t.id, key: 'end' }); assert.deepEqual(l.off(), days('2027-02-01', END), words); }
+});
 test('stopping adds no day: a last day that stands is never put later, and days without a dose are said', async () => {
   const until = () => medicine('Metformin', '20:00', { rule: { freq: 'day', from: '2026-12-01', until: '2027-01-10', at: '20:00' } }), weekly = () => medicine('Metformin', '20:00', { rule: { freq: 'week', on: [1], from: '2026-12-07', at: '20:00' } });
   const l = await life(until()), was = l.on(), t = await l.e.say('Stop Metformin from February'); assert.match(t.question!.text, /^Metformin does not ring on those days\./); assert.deepEqual(l.on(), was);

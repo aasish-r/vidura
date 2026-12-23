@@ -56,7 +56,7 @@ export const planned = (c: Ctx, n: number): string => n < 120 ? `${n} min` : c.f
 /** The hour a row stands at. A dose that was taken carries the minute of the tap, and stays where it was due: its row must not move away under the finger. */
 export const standsAt = (c: Ctx, h: Happening): string | undefined => { const at = isDose(c.s, h) && h.state === 'done' && !h.moves?.length ? c.s.find(h.thing)?.rule?.at : undefined; return at ? `${h.slot ?? h.when.day}T${at}` : h.when.start; };
 export function medicineRow(c: Ctx, h: Happening): Row {
-  const name = doseName(c.s, h), t = c.s.find(h.thing), from = standsAt(c, h)?.slice(11) ?? t?.rule?.at, to = goTo(c, t), base = { id: h.id, name, ...(to ? { go: to } : {}), ...(from ? { time: { from } } : {}) };
+  const name = doseName(c.s, h), t = c.s.find(h.thing), from = standsAt(c, h)?.slice(11) ?? t?.rule?.at, to = goTo(c, t), base = { id: h.id, name, dose: true as const, ...(to ? { go: to } : {}), ...(from ? { time: { from } } : {}) };
   if (h.state === 'done') return { ...base, tone: 'done', tick: 'done', right: h.when.start ? `taken ${c.f.clock(h.when.start)}` : 'taken' };
   if (h.state === 'skipped') return { ...base, tone: 'done', right: 'left out' };
   const due = !h.when.start || h.when.start <= c.now;
@@ -111,7 +111,7 @@ export const turnNow = (c: Ctx, t: Thing, done: boolean): Happening | undefined 
 export const isDone = (c: Ctx, t: Thing): boolean => t.state === 'done' || (t.role === 'rhythm' && (isDose(c.s, t) ? dueDose(c, t)?.state === 'done' : !!turnNow(c, t, false) && !c.s.between(c.today, c.today).some((h) => h.act === 'do' && h.thing === t.id && h.state === 'planned')));
 /** A row of the task list: when it will be done, or how long there is. */
 export function taskRow(c: Ctx, t: Thing): Row {
-  const row: Row = { id: t.id, name: t.name, go: { to: 'task', id: t.id }, tone: 'plain' };
+  const row: Row = { id: t.id, name: t.name, go: { to: 'task', id: t.id }, tone: 'plain', ...(isDose(c.s, t) ? { dose: true as const } : {}) };
   if (t.with && t.holder !== c.w.me) row.note = t.holder ? `${c.s.find(t.holder)?.name ?? 'Someone else'} holds it` : 'no one yet'; else if (!isDose(c.s, t)) row.tick = isDone(c, t) ? 'done' : 'open';   // a dose is marked where its hour stands
   if (t.state === 'done') return { ...row, tone: 'done', ...(t.closed ? { right: c.f.day(livedOn(c.w, t.closed), { from: c.today }) } : {}) };
   if (t.rule) return { ...row, right: ruleText(c, t.rule) };

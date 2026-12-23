@@ -256,7 +256,7 @@ export function turnsOf(o: Told): Turns {
   return {
     busy: (id) => working.has(id) || began.has(id),
     async answered(yes) { if (yes) { if (!spentToday) notBefore = 0; failed = 0; } hold();
-      // "I could not read them here" is no answer to somebody who asked to be reminded.
+      // "I did not understand it" is no answer to somebody who asked to be reminded.
       if (!yes) for (const h of recent(o.ctx()).filter((x) => isHeld(x) && x.when.day === o.ctx().today && reminds(x.text ?? '') && replyOf(x)?.state === 'kept')) await choose(h.id, 'task'); },
     release() { if (!spentToday) notBefore = 0; const c = o.ctx(), yes = c.s.writes(CONSENT).at(-1), hs = recent(c).filter(isHeld); if (yes && hs.length) o.change((x) => { x.s.commit(x.w.me, hs.map((h) => ({ ...h, reply: { ...h.reply, waits: 'offline', yes } }))); }); },
     say: (text, here, onStep, id) => run(id, () => { const wait = table(id, undefined, text); return wait ? wait.then(() => answer(id, text, here, onStep)) : answer(id, text, here, onStep); }), choose,

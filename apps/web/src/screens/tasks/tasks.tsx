@@ -5,7 +5,7 @@ import { COPY, SIDES } from '../../copy.ts';
 import { run, status, useView } from '../../engine.ts';
 import { BackBar, Page, SubWords, TopBar, wide } from '../../parts/frame.tsx';
 import { To } from '../../parts/link.tsx';
-import { Facts, GroupHead, TaskRow } from '../../parts/rows.tsx';
+import { aboutDose, Facts, GroupHead, TaskRow } from '../../parts/rows.tsx';
 import { Button, Field, Pair, Title, Undo, useInPlace, useRefused, useSaid, Voice } from '../../parts/words.tsx';
 import { back, go } from '../../router.ts';
 import { focusSay } from '../../say/say-bar.tsx';
@@ -87,7 +87,7 @@ function Acts({ id, v }: { id: string; v: Task }) {
 export function TaskScreen({ at }: { at: Extract<Go, { to: 'task' }> }) {
   const v = useView('task', { id: at.id });
   return (
-    <Page ready={!!v}>
+    <Page ready={!!v} look={aboutDose(v)}>
       <BackBar right={status.value?.moment} />
       {v && (
         <>

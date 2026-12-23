@@ -294,9 +294,9 @@ export const LINES = table({
   heardSeveral: { en: '{n} things, as heard. I will check them later.', hi: '{n} cheezein, jaisa suna. Baad mein jaanch hogi.' },
   offline: { en: 'Kept on this device. I will read it when there is a connection.', hi: 'Isi device par rakh liya. Connection aane par padha jayega.' },
   slow: { en: 'Kept. That took too long, so I will read it again shortly.', hi: 'Rakh liya. Der lag rahi thi, thodi der mein phir padha jayega.' },
-  unasked: { en: 'Kept. To read that, I need your yes.', hi: 'Rakh liya. Ise padhne ke liye aapki haan chahiye.' },
-  /** Nobody else reads it: they said no, or there is no way to a model. First that nothing is lost. */
-  notReadHere: { en: 'Your words are kept. I could not read them here.', hi: 'Aapki baat rakh li hai. Ise yahan padha nahi ja saka.' },
+  unasked: { en: 'I wrote that down under Notes. I do not understand it without help.', hi: 'Yeh Notes mein likh liya. Bina madad ke samajh nahi aaya.' },
+  /** Nobody else reads it: they said no, or there is no way to a model. Where it is, and that nothing else came of it. Never "kept" and "read": two people did not know what had been kept, or where. */
+  notReadHere: { en: 'I wrote that down under Notes. I did not understand it, so I have done nothing else.', hi: 'Yeh Notes mein likh liya. Samajh nahi aaya, isliye aur kuch nahi kiya gaya.' },
   // The question before any words go, and what stands round it. It is what somebody agrees to, so it is wholly in one language.
   mayGo: { en: 'May I ask an AI service to read longer sentences?', hi: 'Kya lambi baatein padhne ke liye ek AI service se poocha ja sakta hai?' },
   mayGoWhat: { en: 'With an AI service I can read longer sentences too, like this one.', hi: 'Ek AI service ke saath lambi baatein bhi padhi ja sakti hain, jaise yeh wali.' },
@@ -341,6 +341,8 @@ export const LINES = table({
   cannotTell: { en: 'I cannot tell whether you took it.', hi: 'Li ya nahi, yeh kehna mushkil hai.' },
   cannotTellOf: { en: 'I cannot tell whether you took what is not marked.', hi: 'Jo mark nahi hai, woh li ya nahi, yeh kehna mushkil hai.' },
   notSure: { en: 'I am not sure which one you mean.', hi: 'Pakka nahi ki kaunsi dawai ki baat hai.' },
+  nothingMarked: { en: 'Kept, and nothing is marked. It rings as before.', hi: 'Baat rakh li hai, mark kuch nahi hua. Pehle ki tarah bajegi.' },
+  markedNot: { en: 'Nothing is marked for {thing}.', hi: '{thing} ke liye kuch mark nahi hua.' },
   noSuch: { en: 'I know of no {thing}.', hi: '{thing} mere record mein nahi hai.' },
   markedAre: { en: 'Marked {day}: {list}.', hi: '{day} mark hai: {list}.' },
   noMarks: { en: '{day}: nothing is marked.', hi: '{day}: kuch mark nahi hai.' },

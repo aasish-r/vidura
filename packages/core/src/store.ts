@@ -169,8 +169,15 @@ export const goesBy = (id: Id | undefined, name: Id): boolean => id === name || 
  *  from no account, and everything of one's own in no place, so that nothing of it rang. So one that an Undo or a better answer took off stays as long as anything that stands leans on it, and goes with the last.
  *  A task, an appointment and what repeats are not among them: an Undo of a tablet ends its ringing, whatever hangs on it. */
 const FRAMES = new Set<Role | undefined>(['side', 'person', 'group', 'goal', 'project', 'line']);
+/** Only planned, and nothing without the thing it is planned for. */
+const plan = (h: Happening): boolean => h.act === 'do' && h.state === 'planned' && !h.text && !!h.thing;
 /** What a record names besides what it happens to and what it moves: those are found by `byThing`. */
-const names = (r: Rec): (Id | null | undefined)[] => isThing(r) ? [r.parent, r.about, r.with, r.holder, r.serves, ...(r.does ?? []).map((x) => x.thing), ...(r.members ?? [])] : [r.about, r.with];
+function named(r: Rec, mark: (id: Id | null | undefined) => void): void {
+  mark(r.about); mark(r.with); if (!isThing(r)) return; mark(r.parent); mark(r.holder); mark(r.serves);
+  for (const x of listed(r.does)) mark(x?.thing); for (const x of listed(r.members)) mark(x);
+}
+/** A record can come from elsewhere with anything in it (`odd`). What is no list names nobody. */
+const listed = <T>(x: readonly T[] | undefined): readonly T[] => (Array.isArray(x) ? x : []);
 
 export class Store {
   recs = new Map<Id, Rec>();
@@ -226,7 +233,7 @@ export class Store {
   private blind?: Set<Id>;
   private hidden(r: Rec): boolean { return this.odd.has(r.id) || this.left.get(r.id) === r || !!this.blind?.has(r.id) || this.idle(r); }
   /** Still planned, for something that was taken back. It had been moved, or ticked and opened again, so the Undo left it alone: a row without a name, and a tablet that rang for nothing. It stands again when its thing does. */
-  private idle(r: Rec): boolean { return !isThing(r) && r.act === 'do' && r.state === 'planned' && !r.text && !!r.thing && this.ended(this.recs.get(r.thing)); }
+  private idle(r: Rec): boolean { return !isThing(r) && plan(r) && this.ended(this.recs.get(r.thing!)); }
   /** Taken back, or something that repeats and was stopped. */
   private ended(t: Rec | undefined): boolean { return !!t && (!!t.gone || (isThing(t) && t.role === 'rhythm' && t.state === 'dropped')); }
   aside(): Rec[] { return [...new Set([...this.odd, ...this.left.keys()])].map((id) => this.recs.get(id)).filter((r): r is Rec => !!r && !r.gone && this.hidden(r)); }
@@ -391,6 +398,8 @@ export class Store {
   private standing(id: Id): { at: Stamp; src: Stamp; under?: Stamp }[] { return Object.entries(this.regs.get(id) ?? {}).flatMap(([f, r]) => isWords(f) && r.at ? [r, ...(r.more ?? [])] : []); }
   private under(id: Id): { under?: Stamp } { return this.recs.get(id)?.gone ? { under: this.regs.get(id)!.gone.at } : {}; }
   private taken(id: Id): boolean { const reg = this.regs.get(id)?.gone, hides = reg?.hides; return !!hides && this.standing(id).every((x) => hides.includes(x.at) || x.under === reg.at); }
+  /** Taken off by the registers, whether or not something still leans on it. Two devices compare this, and not what they show: an older version knows nothing of leaning, and holds the same all the same. */
+  isOff(id: Id): boolean { return this.off.has(id); }
   /** `gone` is worked out from the registers and never merged as a value, so it comes out the same in whatever order the changes arrive. */
   private hide(id: Id): void {
     const gone = this.taken(id);
@@ -400,7 +409,9 @@ export class Store {
   /** What was taken off and is leaned on by something that stands, or by something that is leaned on itself. Worked out anew from nothing each time and never sent, so it comes out the same on every device. */
   private lean(): Set<Id> {
     const changed = new Set<Id>(), frames = [...this.off].filter((id) => FRAMES.has((this.recs.get(id) as Thing | undefined)?.role)), up = new Set<Id>(); if (!frames.length) return changed;
-    const stands = (by: Id, id: Id) => { const r = this.recs.get(by); if (!r || by === id || (this.off.has(by) && !up.has(by))) return false; return isThing(r) || r.thing === id || r.about === id || r.with === id || (r.effects ?? []).some((e) => e.thing === id && e.kind !== 'uses'); };
+    const down = (id: Id) => this.off.has(id) && !up.has(id);
+    // What is only planned for something that was taken back is shown nowhere (`idle`), so it holds nothing up either.
+    const stands = (by: Id, id: Id) => { const r = this.recs.get(by); if (!r || by === id || down(by) || (!isThing(r) && r.thing !== id && plan(r) && down(r.thing!))) return false; return isThing(r) || r.thing === id || r.about === id || r.with === id || listed(r.effects).some((e) => e?.thing === id && e.kind !== 'uses'); };
     const leaned = (id: Id) => { for (const m of [this.byName, this.byThing]) for (const by of m.get(id) ?? []) if (stands(by, id)) return true; return false; };
     for (let more = true; more;) { more = false; for (const id of frames) if (!up.has(id) && leaned(id)) { up.add(id); more = true; } }
     for (const id of frames) if (up.has(id) === !!this.recs.get(id)?.gone) { this.write(id, 'gone', up.has(id) ? undefined : true); changed.add(id); }
@@ -573,6 +584,7 @@ export class Store {
    * `unsent`: my changes the server does not have, oldest first. They come back as they must now be sent.
    */
   renumber(device: string, unsent: Change[]): Change[] {
+    this.log.whole();                                                             // before anything is changed: a disk that fails here must not leave half of it renumbered
     const old = this.device, to = new Map(unsent.map((c) => [c.at, c.at.slice(0, 11) + device])), n = (s: Stamp) => to.get(s) ?? s;
     for (const [was, at] of this.renamed) this.renamed.set(was, n(at)); for (const [was, at] of to) this.renamed.set(was, at);
     const all = <T extends object>(x: T): T => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, STAMPS.has(k) ? (Array.isArray(v) ? v.map(n) : n(v as Stamp)) : v])) as T;
@@ -619,11 +631,11 @@ export class Store {
   private index(r: Rec, on: boolean): void {
     const mark = (m: Map<string, Set<Id>>, k: string | undefined) => { if (k === undefined) return; const s = m.get(k); if (on) (s ?? m.set(k, new Set()).get(k)!).add(r.id); else if (s?.delete(r.id) && !s.size) m.delete(k); };
     for (const w of r.from ?? []) mark(this.bySource, w.id);
-    for (const id of names(r)) mark(this.byName, id ?? undefined);
+    named(r, (id) => { if (typeof id === 'string') mark(this.byName, id); });
     if (isThing(r)) { this.thingIds.add(r.id); return; }
     this.thingIds.delete(r.id);   // its kind may have changed
     // A happening can arrive field by field, so any of these may still be missing.
-    mark(this.byDay, r.when?.day); mark(this.byThing, r.thing); for (const e of r.effects ?? []) mark(this.byThing, e.thing);
+    mark(this.byDay, r.when?.day); mark(this.byThing, r.thing); for (const e of listed(r.effects)) mark(this.byThing, e?.thing);
   }
 }
 

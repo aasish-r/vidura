@@ -260,14 +260,13 @@ const BREAKS = [
   ['a time from now is asked back', 'packages/assistant/src/turn.ts', "if ('state' in a) return a; h = a; }\n  if (asked?.need === 'time')", "if ('state' in a) void a; else h = a; }\n  if (asked?.need === 'time')", 'reminds', 'sixty everyday'],
   ['the name holds the time', 'packages/assistant/src/soon.ts', "what = nameOf(rest.replace(", "what = nameOf(text.replace(", 'reminds', 'sixty everyday'],
   ['an uncertain time is set', 'packages/assistant/src/soon.ts', 'found.length === 1 && one.exact && one.marked && asked', 'found.length === 1 && asked', 'reminds', 'not certain is the first choice'],
-  ['another hour is made of the figures of a length', 'packages/assistant/src/turn.ts', '...(!drug && x.asked && x.alone && x.whole ? { ask: x.whole } : {})', '', 'reminds', 'not certain is the first choice'],
   ['the time that was heard is not offered', 'packages/assistant/src/turn.ts', 'own = heard && inTime(', 'own = heard && !heard && inTime(', 'reminds', 'not certain is the first choice'],
   ['a button sets an hour that is over', 'packages/assistant/src/turn.ts', 'else if (`${d.when.day}T${d.when.at}` <= h.me.now.slice(0, 16))', "else if (d.when.at === '')", 'reminds', 'not certain is the first choice'],
   ['how long it lasts is taken for when', 'packages/assistant/src/soon.ts', 'LASTING.test(before) && ', 'LASTING.test(before) && false && ', 'reminds', 'never offered as one'],
   ['"in 10 minutes" counts from the question', 'packages/assistant/src/turn.ts', 'if (!o.soon.at) o =', 'if (!o.soon) o =', 'reminds', 'near times come first'],
   ['an hour that is certain is not promised', 'packages/engine/src/ringing.ts', 'if (sure) return true;', '', 'reminds', 'the first time and later'],
   ['half a number is passed over', 'packages/assistant/src/soon.ts', 'if (!lead && HALF_SAID.test(before)) exact = false;', '', 'reminds', 'whole or not at all'],
-  ['a figure left over is passed over', 'packages/assistant/src/soon.ts', "if (has(all[to], 'n') && to < j) exact = false;", '', 'reminds', 'whole or not at all'],
+  ['a figure left over is passed over', 'packages/assistant/src/soon.ts', "if (all.slice(to, j).some((t) => has(t, 'nx') && !/^(?:to|just)$/iu.test(t.w))) exact = false;", '', 'reminds', 'whole or not at all'],
   ['an hour after lunch is an hour from now', 'packages/assistant/src/soon.ts', ' || (OF_IT.test(before) && tail)', '', 'reminds', 'counted from something else'],
   ['a refusal in Telugu is not heard', 'packages/assistant/src/soon.ts', "|| REFUSED.test(text.replace(new RegExp(`${L}(?:${FORGET})${R}`, 'giu'), ' '))", '', 'reminds', 'counted from something else'],
   ['money beside a reminder is lost in its name', 'packages/assistant/src/soon.ts', '!(MONEY.test(rest) && /\\d/.test(rest))', 'true', 'reminds', 'whole or not at all'],
@@ -1035,6 +1034,9 @@ const BREAKS = [
   ["a line that could not be proved is left out without a word", "packages/engine/src/papers.ts", "unread ? L.paper.unread(unread) : ''", "''", "papers", "a line of a paper that could not be proved"],
   ["nothing ends the waiting", "packages/engine/src/relay.ts", "AbortSignal.timeout(WAITS[kind])", "new AbortController().signal", "relay", "no wait is longer than sixteen seconds"],
   ["the app waits a minute", "packages/assistant/src/jobs.ts", "read: 16_000, words", "read: 60_000, words", "relay", "no wait is longer than sixteen seconds"],
+  // ---- Which tablet, and at 7 to 1 (#77)
+  ["a row about a medicine does not say that it is one", "packages/engine/src/answers/rows.ts", "name, dose: true as const, ...(to", "name, ...(to", "which-dose", "every row and page about a medicine says so"],
+  ["the first answer about a medicine does not say that it is one", "packages/engine/src/answers/first.ts", "right, ...(isDose(c.s, r) ? { dose: true as const } : {}),", "right,", "which-dose", "every row and page about a medicine says so"],
 ];
 
 const testOf = (file) => file === 'windows' ? 'packages/engine/e2e/forget.mjs' : file.startsWith('../') ? `packages/${file.slice(3).replace('/', '/test/')}.test.ts` : `packages/engine/test/${file}.test.ts`;

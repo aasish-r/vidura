@@ -139,7 +139,6 @@ export async function turn(said: string, h: Hands): Promise<Answer> {
   const mute = got.why === 'unasked' || got.why === 'no' || got.why === 'alone';
   // A medicine has one road, whoever would have read the sentence and however it begins.
   if (!wants(text, h.me)) { const a = here && (here.took || await several(here, text, h.me)) ? undefined : await medicineAlone(text, h); if (a) return { ...a, sent }; }
-  if (mute && h.me.near?.ask && !wants(text, h.me)) return { ...await doubtOf(h.me.near.ask, h, v, keep), sent };
   const alone = wants(text, h.me) ? undefined : here?.took ? here : ringing(await withWhen(here, text, h), h.me);
   // "I have taken the BP tablet" goes this way whatever is missing: every word of it was understood, so nothing is left to check later, and the answer names the dose.
   if (alone && (mute || here?.took)) return certain(await carryOut(alone, text, h, mask, v, keep, sent), h.me);
@@ -215,7 +214,7 @@ async function takenBack(h: Hands, v: Voice, yes?: string): Promise<Pick<Answer,
 export async function asTask(said: string, h: Hands): Promise<Answer> {
   const text = said.trim(), v = voiceFor(h.me.address, text), keep = blank(text), words = text.replace(/[.!]+$/, ''), mask = new Mask(h.me); if (alarming(text, h.me)) return care(keep, h, v); await inTheirs(text, v, h.me);
   if (saysLength(text) && !h.me.near) { const a = await fromNowOn(text, undefined, h, v, keep); if ('state' in a) return a; h = a; }
-  const here = await heardTaken(text, h.me) ?? readHere(text, { open: h.me.open.map((o) => o.name), today: h.me.today, medicines: h.me.medicines, names: namesOf(h.me) }), dose = here && (here.took || await several(here, text, h.me)) ? undefined : await medicineAlone(text, h); if (dose) return dose; if (h.me.near?.ask) return doubtOf(h.me.near.ask, h, v, keep); const timely = here?.took ? null : await withWhen(here, text, h); if (timely && timely !== here) return carryOut({ ...timely, wide: true } as Read, text, h, mask, v, keep, []); if (here?.tier === 'pattern') return carryOut({ ...here, wide: true } as Read, text, h, mask, v, keep, []);
+  const here = await heardTaken(text, h.me) ?? readHere(text, { open: h.me.open.map((o) => o.name), today: h.me.today, medicines: h.me.medicines, names: namesOf(h.me) }), dose = here && (here.took || await several(here, text, h.me)) ? undefined : await medicineAlone(text, h); if (dose) return dose; const timely = here?.took ? null : await withWhen(here, text, h); if (timely && timely !== here) return carryOut({ ...timely, wide: true } as Read, text, h, mask, v, keep, []); if (here?.tier === 'pattern') return carryOut({ ...here, wide: true } as Read, text, h, mask, v, keep, []);
   const { takenApart, withoutAsking } = await gate(), bare = withoutAsking(words) || words, refused = saysMedicine(words) && (saysNo(words) || NOT_TAKEN.test(words)), e0 = refused ? null : ending(clocked(bare), h.me.today), e = e0 && e0.time && hangs(e0.what) ? null : e0;
   // A medicine with no hour and no part of the day: only when.
   const drug = refused || NOT_TAKEN.test(words) || SOME_DAY.test(words) ? undefined : doseIn(act('task', { what: bare, repeat: 'daily' }), h.me.medicines, namesOf(h.me)); if (drug?.sure) return aboutDose(text, h, takenApart(text, h.me.today, h.me.medicines, namesOf(h.me)), drug.name);
@@ -230,14 +229,12 @@ export async function asTask(said: string, h: Hands): Promise<Answer> {
 async function fromNowOn(text: string, asked: Pending | undefined, h: Hands, v: Voice, keep: string): Promise<Answer | Hands> {
   const x = (await soonRules()).soonIn(text), me = h.me; if (!x || wants(text, me)) return h;
   if (asked?.need === 'time' && !x.what && !asked.times && !(asked.deed.repeat && !asked.deed.dose)) { const { repeat: _, days: __, ...deed } = asked.deed; return { ...await filed([...(asked.beside ?? []), { ...deed, when: inTime(x.minutes, me), sure: true }], asked, h, plainVoice(v), keep, asked.filed ? me.askedChange : undefined), answers: true }; }
-  const drug = saysMedicine(text) || namesOne(text) || namedIn(text, me.medicines ?? []).length > 0 || TAKEN_IN.test(text), next: Hands = { ...h, me: { ...me, near: { minutes: x.minutes, what: x.what, now: x.now, marked: x.marked, asked: x.asked, ...(!drug && x.asked && x.alone && x.whole ? { ask: x.whole } : {}) } } };
+  const drug = saysMedicine(text) || namesOne(text) || namedIn(text, me.medicines ?? []).length > 0 || TAKEN_IN.test(text), next: Hands = { ...h, me: { ...me, near: { minutes: x.minutes, what: x.what, now: x.now, marked: x.marked, asked: x.asked } } };
   if (drug || mealPart(text)) return drug ? next : h; if (x.now && !x.what) return ask({ need: 'what', said: text, when: true }, v, nothing(keep)); if (!x.sure) return next;
   return commit([{ do: 'task', what: x.what, when: inTime(x.minutes, me), sure: true }], h, v, keep, []);
 }
 /** What is swallowed goes the way of every medicine, also where no list knows its name: "take Pan 40". "Take out the bin" is no such thing. */
 const TAKEN_IN = /(?<!\p{L})(?:take|taking) (?!out|off|down|away|care|the|a|an|my (?!tab|pill|med)|\p{L}+ (?:out|to|from))\p{L}|(?<!\p{L})(?:kadha|kaadha|kashayam|kashaya|ors)(?!\p{L})|काढ़ा|కషాయం/iu;
-/** "In about 1 hour 30 minutes": it stands on the list, and the time that was heard is the first button. */
-const doubtOf = async (what: string, h: Hands, v: Voice, keep: string): Promise<Answer> => { const a = await commit([{ do: 'task', what, when: {} }], h, v, keep, []); return silent(a, a.deeds, 'remind me', h, v); };
 const inTime = (minutes: number, me: Me): { day: NonNullable<Deed['when']['day']>; at: NonNullable<Deed['when']['at']> } => { const all = +me.now.slice(11, 13) * 60 + +me.now.slice(14, 16) + minutes, two = (n: number) => String(n).padStart(2, '0'); return { day: addDays(me.now.slice(0, 10), Math.floor(all / 1440)), at: `${two(Math.floor(all / 60) % 24)}:${two(all % 60)}` as NonNullable<Deed['when']['at']> }; };
 /** What somebody wants in three minutes has to ring. An appointment does not, so "stretch in 20 minutes" is something to do. The dentist in two hours stays an appointment. */
 const MEETING = /(?<!\p{L})(?:dentist|doctor|dr|meeting|call with|appointment|exam|interview|train|flight|bus|cab|taxi|match|film|movie|class|lesson|party|wedding|lunch|dinner|breakfast)(?!\p{L})/iu;

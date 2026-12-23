@@ -11,7 +11,7 @@
 | Let a model read it | Nothing to build | Not there without one, and three minutes are over while it reads |
 
 - **Sure** (`soon.ts`): one length, understood whole; a word that says it is counted from now, or the word "reminder" right before it; somebody asked to be reminded; and no other time in the sentence.
-- **Not sure:** it stands on the list, and the first button is what was heard: "In 10 minutes, 15:36". No other rule may make an hour of those figures. The question rings at that hour if nobody has answered.
+- **Not sure:** it stands on the list, and the first button is what was heard: "In 10 minutes, 15:36". Two numbers side by side, a figure left over, "or", "about": not sure. Counted from something else ("khane ke 1 ghante baad"): never offered. The question rings at that hour if nobody has answered.
 - **Nothing was said:** in 10 minutes, in 1 hour, this evening, tomorrow morning. The first two count from the tap, so a locked phone does not show them.
 - **"Another time"** takes the day and the hour in one step, with today chosen. An hour that is over is said there.
 - **It rings.** What somebody wants in a few minutes is something to do, also without the word "remind". "Dentist in two hours" stays an appointment.

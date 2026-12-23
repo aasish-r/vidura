@@ -52,7 +52,7 @@ const kept = { open: false };
 
 /** At what time is this medicine? It stands on top of today until it is answered, and nothing counts as taken or missed before that. */
 const Asks = ({ asks }: { asks: NonNullable<Day['asks']> }) => { useAsks(); const picking = useSignal(''); return (
-  <section class="gutter-card asks" aria-label={COPY.asksYou}>
+  <section class="gutter-card asks about-dose" aria-label={COPY.asksYou}>
     {asks.map((q) => <div key={q.id}><p class="label" dir="auto">{q.said}</p><Voice>{q.text}</Voice><Pair>{q.options.map((o) => <Button key={o.key} small {...(o.key === q.pick?.key ? { 'aria-expanded': picking.value === q.id } : {})} onClick={() => { if (o.key === q.pick?.key) picking.value = picking.value === q.id ? '' : q.id; else void answerHour(q.id, o.key); }}>{o.label}</Button>)}</Pair>{q.pick && picking.value === q.id && <PickTime turn={q.id} pick={q.pick} choose={pickHour} />}</div>)}
     {asks.some((q) => q.mayRing) && <NoRing />}
   </section>

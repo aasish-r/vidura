@@ -6,7 +6,7 @@ import { DAY, type Token, measured, tokensOf } from './lengths.ts';
 import { daySaid } from './daywords.ts';
 import { TOO } from './days-said.ts';
 
-export interface Soon { minutes: number; sure: boolean; /** What it is about, without the time and without the asking. */ what: string; /** The same with the time in it. */ whole: string; /** No other time stands in the sentence. */ alone: boolean; /** A word says that it is counted from now. */ marked: boolean; /** Counted from now, understood whole, whether or not somebody asked to be reminded. */ now: boolean; /** Somebody asked to be reminded. */ asked: boolean; /** The sentence without the time. */ rest: string }
+export interface Soon { minutes: number; sure: boolean; /** What it is about, without the time and without the asking. */ what: string; /** No other time stands in the sentence. */ alone: boolean; /** A word says that it is counted from now. */ marked: boolean; /** Counted from now, understood whole, whether or not somebody asked to be reminded. */ now: boolean; /** Somebody asked to be reminded. */ asked: boolean; /** The sentence without the time. */ rest: string }
 const L = '(?<![\\p{L}\\p{M}\\d])', R = '(?![\\p{L}\\p{M}\\d])', word = (s: string, flags = 'iu'): RegExp => new RegExp(`${L}(?:${s})${R}`, flags);
 /** In front of a length it is counted from now. */
 const IN = new RegExp(`${L}(?:in|after|en|dentro de|em|daqui a|dans|d'ici|nach|tra|fra)(?: the next| about| around| like| just| exactly| circa| etwa| unos| uns| environ)?\\s*$`, 'iu');
@@ -56,7 +56,7 @@ export function soonIn(said: string): Soon | undefined {
     if (!lead && HALF_SAID.test(before)) exact = false; if (run.length === 1 && !lead && !(!before.trim() || /[,.]\s*$/.test(before) || new RegExp(`(?:${L}(?:${POLITE})|ali|ాలి|n[ae]|ना)\\s*$`, 'iu').test(before))) exact = false;
     // "In 1 hour 15 people come": a number with no unit of its own is minutes only at the end of what is said about the time.
     if (all[j] && /^\d/.test(all[j - 1]?.w ?? '') && has(all[j - 2], 'u') && !/^\s*(?:$|[,.]|(?:to|that)(?!\p{L}))/iu.test(text.slice(all[j - 1].to))) exact = false;
-    if (has(all[to], 'n') && to < j) exact = false;
+    if (all.slice(to, j).some((t) => has(t, 'nx') && !/^(?:to|just)$/iu.test(t.w))) exact = false;
     if (/^\s*or so(?!\p{L})/iu.test(after)) exact = false;
     // Right behind the asking, and nothing but what it is for behind it: "drink water reminder 3 minutes", "set a timer for 10 minutes to check the rice".
     const close = asks.some((a) => a.to <= at && /^\s*(?:for)?\s*$/iu.test(text.slice(a.to, at))) && /^\s*(?:$|[,.;]|(?:to|that|about)(?!\p{L}))/iu.test(after) || (asks.some((a) => a.to <= at && /(?:reminder|alarm|timer)\s*$/iu.test(text.slice(a.at, a.to)) && /^\s*(?:for)?\s*$/iu.test(text.slice(a.to, at))) && DOING.test(after.trim()));
@@ -64,5 +64,5 @@ export function soonIn(said: string): Soon | undefined {
   }
   if (!found.length || REFUSED.test(text.replace(new RegExp(`${L}(?:${FORGET})${R}`, 'giu'), ' '))) return undefined; const one = found.filter((x) => x.marked).length === 1 ? found.find((x) => x.marked)! : found[0], rest = `${text.slice(0, one.at)} ${text.slice(one.to)}`.replace(/\s+/g, ' ').trim(), timer = /(?<!\p{L})(timer|alarm|wake me up)(?!\p{L})/iu.exec(text)?.[1], what = nameOf(rest.replace(/^or so(?!\p{L})| or so(?!\p{L})/iu, '')) || (timer ? cap(timer.toLowerCase().replace(' me', '')) : ''), asked = asks.length > 0 || TO_DO.test(rest.replace(/[?.!, ]+$/, ''));
   const sure = found.length === 1 && one.exact && one.marked && asked && !CLOCK.test(rest) && !daySaid(what) && !TOO.test(rest) && !/[.;!?](?=\s+\S)/.test(text) && !NOT.test(rest.replace(new RegExp(`${L}(?:${FORGET})${R}`, 'giu'), ' ')) && !(MONEY.test(rest) && /\d/.test(rest)) && !(/,/.test(what) && /\d/.test(what));
-  return { minutes: one.minutes, sure, what, asked, rest, whole: nameOf(text), alone: !CLOCK.test(rest) && !daySaid(rest) && !TOO.test(rest), marked: one.marked, now: found.length === 1 && one.exact && one.marked && !/[.;!?](?=\s+\S)/.test(text) };
+  return { minutes: one.minutes, sure, what, asked, rest, alone: !CLOCK.test(rest) && !daySaid(rest) && !TOO.test(rest), marked: one.marked, now: found.length === 1 && one.exact && one.marked && !/[.;!?](?=\s+\S)/.test(text) };
 }

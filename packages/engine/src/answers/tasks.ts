@@ -4,7 +4,7 @@ import type { TaskViews } from '../views/tasks.ts';
 import type { Ctx, Impl } from '../views/types.ts';
 import { spoken, upper } from '../format.ts';
 import { L, to } from '../lines.ts';
-import { goTo, inSentence, nextDay, planned, ruleText, taskRow, outsider } from './rows.ts';
+import { goTo, inSentence, isDone, nextDay, planned, ruleText, taskRow, outsider } from './rows.ts';
 
 const own = (c: Ctx, t: Thing) => t.holder === undefined || t.holder === c.w.me;
 /** How many of these were open at the end of that day. Unknown if any of them never said when it was made. */
@@ -36,7 +36,7 @@ export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
 
   task(c, { id }) {
     const t = c.s.find(id); if (!t) return { title: '', done: false, notes: [], facts: [], thread: [], buttons: [] };   // forgotten, perhaps on another device while the page was open
-    const done = t.state === 'done', h = nextDay(c, t), due = t.due?.day, parent = c.s.find(t.parent), pays = t.does?.find((e) => e.kind === 'moves' && isMoney(e.unit) && e.n! > 0);
+    const done = isDone(c, t), h = nextDay(c, t), due = t.due?.day, parent = c.s.find(t.parent), pays = t.does?.find((e) => e.kind === 'moves' && isMoney(e.unit) && e.n! > 0);
     const notes: { text: string; tone?: 'attention' }[] = [];
     if (!done && due === c.today) notes.push({ text: L.lastDayToday, tone: 'attention' });
     if (!done && !h && !t.rule && due !== c.today) notes.push({ text: L.noDayYet });
@@ -50,7 +50,7 @@ export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
       ...(t.minutes && !t.guessed?.includes('minutes') ? [{ label: 'Takes', value: planned(c, t.minutes), field: 'minutes', raw: t.minutes }] : []),
       ...(t.text ? [/^for /i.test(t.text) ? { label: 'For', value: upper(t.text.slice(4)), field: 'text', raw: t.text } : { label: 'About', value: t.text, field: 'text', raw: t.text }] : []),
       ...(parent && parent.role !== 'side' ? [{ label: 'Part of', value: parent.name, field: 'parent', raw: parent.id }] : []),
-      ...(done && t.closed ? [{ label: 'Done', value: upper(spoken(c.f, livedOn(c.w, t.closed), c.today)) }] : []),
+      ...(done ? [{ label: 'Done', value: upper(spoken(c.f, t.closed ? livedOn(c.w, t.closed) : c.today, c.today)) }] : []),
     ];
     const buttons: TaskViews['task']['out']['buttons'] = done ? [{ key: 'reopen', label: 'Open it again' }] : t.holder && !own(c, t) ? [] : [
       { key: 'done', label: pays ? L.paid : 'Done' }, ...(h?.when.day === c.today || due === c.today ? [{ key: 'not-today' as const, label: 'Not today' }] : !h && !t.rule ? [{ key: 'place' as const, label: 'Find it a place' }] : [])];

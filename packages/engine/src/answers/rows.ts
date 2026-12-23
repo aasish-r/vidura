@@ -1,5 +1,5 @@
 // How a record looks as a row, wherever it is listed.
-import { addDays, dayNo, doseName, type Happening, instant, isDose, isMoney, isThing, type Rec, type Rule, sideOf, span, type Store, type Thing, wall, wallAt, goesBy, livedOn } from '@vidura/core';
+import { addDays, type Day, dayNo, doseName, type Happening, instant, isDose, isMoney, isThing, type Rec, type Rule, sideOf, span, type Store, type Thing, wall, wallAt, goesBy, livedOn } from '@vidura/core';
 import type { Go, Row, Strip } from '../api.ts';
 import { weekday, tonight } from '../format.ts';
 import { EXAMPLES, L } from '../lines.ts';
@@ -89,10 +89,18 @@ export function ruleText(c: Ctx, r: Rule): string {
 /** The next planned day of a task, if it has one. */
 export const nextDay = (c: Ctx, t: Thing): Happening | undefined => c.s.touching(t.id).filter((h) => h.act === 'do' && h.thing === t.id && h.state === 'planned' && h.when.day >= c.today).sort((a, b) => (a.when.start ?? a.when.day).localeCompare(b.when.start ?? b.when.day))[0];
 
+/** Which turn of something that repeats is meant by "Done": the first of today that is still open, or else the next one, which is then done early. For opening it again, the last of today that was done. */
+export const turnNow = (c: Ctx, t: Thing, done: boolean): Happening | undefined => {
+  const of = (from: Day, to: Day, state: 'planned' | 'done') => c.s.between(from, to).filter((h) => h.act === 'do' && h.thing === t.id && h.state === state);
+  // Tomorrow's tablet is never taken today by a tap on a page.
+  return done ? of(c.today, c.today, 'planned')[0] ?? (isDose(c.s, t) ? undefined : of(c.today, addDays(c.today, 40), 'planned')[0]) : of(c.today, c.today, 'done').at(-1);
+};
+/** Is it done? Something that repeats is done for today, and open again tomorrow. */
+export const isDone = (c: Ctx, t: Thing): boolean => t.state === 'done' || (t.role === 'rhythm' && !!turnNow(c, t, false) && !c.s.between(c.today, c.today).some((h) => h.act === 'do' && h.thing === t.id && h.state === 'planned'));
 /** A row of the task list: when it will be done, or how long there is. */
 export function taskRow(c: Ctx, t: Thing): Row {
   const row: Row = { id: t.id, name: t.name, go: { to: 'task', id: t.id }, tone: 'plain' };
-  if (t.with && t.holder !== c.w.me) row.note = t.holder ? `${c.s.find(t.holder)?.name ?? 'Someone else'} holds it` : 'no one yet'; else row.tick = t.state === 'done' ? 'done' : 'open';
+  if (t.with && t.holder !== c.w.me) row.note = t.holder ? `${c.s.find(t.holder)?.name ?? 'Someone else'} holds it` : 'no one yet'; else row.tick = isDone(c, t) ? 'done' : 'open';
   if (t.state === 'done') return { ...row, tone: 'done', ...(t.closed ? { right: c.f.day(livedOn(c.w, t.closed), { from: c.today }) } : {}) };
   if (t.rule) return { ...row, right: ruleText(c, t.rule) };
   const h = nextDay(c, t), due = t.due?.day, day = (d: string) => c.f.day(d, { from: c.today });

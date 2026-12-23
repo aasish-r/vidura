@@ -14,6 +14,12 @@ test('each hour of the day, in every way it is said: the hour that was meant or 
   for (const [i, x] of ways.entries()) { if (i % 5) continue; tried++; const got = hoursSaid(`${i % 2 ? 'BP tablet ' : ''}${x.lang === 'en' ? 'at ' : ''}${x.said}${i % 2 ? '' : ' BP tablet'}`); if (got.length > 1 || (got.length && !got[0].includes(x.at))) wrong.push(`${x.lang} ${x.said}: ${x.at} was meant, ${JSON.stringify(got)}`); else if (got[0]?.length === 1) right++; }
   assert.deepEqual(wrong, []); assert.ok(right > tried * 0.7, `${right} of ${tried}`);
 });
+test('letters that come in pieces are read like whole ones: accents, 오전, and ज़ ड़ ढ़ ड় य় ਸ਼ in one sign or in two', () => {
+  const ONE = Object.entries({ 'ड\u093c': '\u095c', 'ढ\u093c': '\u095d', 'क\u093c': '\u0958', 'ख\u093c': '\u0959', 'ग\u093c': '\u095a', 'ज\u093c': '\u095b', 'फ\u093c': '\u095e', 'ড\u09bc': '\u09dc', 'ঢ\u09bc': '\u09dd', 'য\u09bc': '\u09df', 'ਸ\u0a3c': '\u0a36', 'ਖ\u0a3c': '\u0a59', 'ਗ\u0a3c': '\u0a5a', 'ਜ\u0a3c': '\u0a5b', 'ਫ\u0a3c': '\u0a5e', 'ਲ\u0a3c': '\u0a33' }), one = (s: string) => ONE.reduce((t, [two, sign]) => t.replaceAll(two, sign), s.normalize('NFC')); let tried = 0;
+  for (const [i, x] of (all() as Way[]).entries()) { const was = x.said.normalize('NFC'), forms = [x.said.normalize('NFD'), one(x.said)].filter((s) => s !== was); if (i % 4 || !forms.length) continue; tried++; for (const s of forms) assert.deepEqual(hoursSaid(`BP tablet ${s}`), hoursSaid(`BP tablet ${was}`), x.said); } assert.ok(tried > 500, String(tried));
+  // The evening in Punjabi sounds like three in Thai, once both are in Latin letters.
+  for (const s of ['ਸ਼ਾਮ 6 ਵਜੇ', 'ਸ਼ਾਮ ਪੌਣੇ ਪੰਜ ਵਜੇ']) for (const form of [s.normalize('NFC'), one(s)]) assert.equal(hoursIn(`Asha, call, ${form}`)[0].length, 1, form);
+});
 test('am and pm are the last word: no meal, no part of the day, no habit and no neighbour changes them', () => {
   for (const x of (written() as Way[]).filter((x) => x.lang === 'en' && /[ap]\.? ?m\.?$/i.test(x.said))) assert.deepEqual(hoursIn(x.said), [[x.at]], x.said);
   for (let h = 1; h <= 12; h++) for (const [s, add] of [['am', 0], ['pm', 12]] as const) for (const near of ['before breakfast', 'after lunch', 'after dinner', 'at night', 'in the morning', 'in the evening', 'subah', 'raat ko', 'every night', 'nashte ke baad']) for (const part of ['', 'morning', 'afternoon', 'evening', 'night']) {

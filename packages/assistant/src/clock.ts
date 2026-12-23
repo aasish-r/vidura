@@ -1,5 +1,6 @@
 // An hour as it is written and said, made into one form before anything looks for hours: "half past two in the afternoon" is 2:30 with its part of the day, "2 p. m." is 2:00 pm, "dhai baje" is 2:30, "halb drei" is 2:30.
 // What was said is never made rounder. Where a half, a quarter or some minutes stand beside a number and no rule here can reckon it, the number is no hour (`unsure`), and the hour is asked. No native speaker has read the words.
+import { partOf } from './daywords.ts';
 import { DIGITS } from './digits.ts';
 import { later } from './later.ts';
 import { norm } from './medicine.ts';
@@ -14,7 +15,9 @@ export const HOURS = later(() => {
   'একটা দুটো তিনটে চারটে পাঁচটা ছটা সাতটা আটটা নটা দশটা এগারোটা বারোটা'.split(' ').forEach((w, i) => { for (const x of [w, `${w}য়`, `${w}য়`, w.replace(/ো$/, 'া'), w.replace(/ে$/, 'া')]) all.set(norm(x), i + 1); });
   // The hour in Polish is an ordinal.
   'pierwszej drugiej trzeciej czwartej piątej szóstej siódmej ósmej dziewiątej dziesiątej jedenastej dwunastej'.split(' ').forEach((w, i) => { all.set(norm(w), i + 1); });
-  for (const [n, ws] of [[2, 'do'], [10, 'ten das dus diez dez dix zehn dieci padi pathu hattu'], [11, 'onbir eleven gyarah gyara once onze elf undici padakondu pathinonnu'], [12, 'oniki twelve barah bara baarah doce doze douze zwolf dodici noon midnight midday mediodia mezzogiorno mittag mitternacht minuit midi medianoche mezzanotte']] as const) for (const w of ws.split(' ')) all.set(w, n); return all;
+  for (const [n, ws] of [[2, 'do'], [10, 'ten das dus diez dez dix zehn dieci padi pathu hattu'], [11, 'onbir eleven gyarah gyara once onze elf undici padakondu pathinonnu'], [12, 'oniki twelve barah bara baarah doce doze douze zwolf dodici noon midnight midday mediodia mezzogiorno mittag mitternacht minuit midi medianoche mezzanotte']] as const) for (const w of ws.split(' ')) all.set(w, n);
+  // The evening in Punjabi comes out as "sam", which is three in Thai. A word for a part of the day is no hour, in no place that asks.
+  for (const w of all.keys()) if (partOf(w) && !NOON.test(w)) all.delete(w); return all;
 });
 /** Words for ten to fifty in the same languages. Beside an hour they are its minutes. */
 const TENS = later(() => { const all = new Set<string>(); for (const code of READ) for (const w of (DIGITS[code] ?? '').split('|')[10]?.split(/\s+/) ?? []) { const k = small(w); if (k && !HOURS().has(k)) all.add(k); } return all; });
@@ -39,7 +42,8 @@ const pm = (k: string | undefined): 'am' | 'pm' | undefined => (k === 'am' || k 
 /** `raw` with each hour in one form. Every other word stays as it was written. */
 export function clocked(raw: string): string {
   // Scripts that put no space between the hour and its words: 午後2時半.
-  let s = raw.replace(/\p{Nd}/gu, (d) => String(digit(d))).replace(/apr[eè]s[- ]midi/giu, 'apresmidi').replace(/meia[- ]noite/giu, 'minuit').replace(/meio[- ]dia/giu, 'midi').replace(/po południu|po poludniu/giu, 'popołudniu').replace(/öğleden sonra|ogleden sonra/giu, 'öğledensonra').replace(/ตี\s?([1-5])(?![\d:])/gu, ' $1:00 am ').replace(/([1-5])\s?ทุ่ม/gu, (_, n: string) => ` ${+n + 18}:00 `).replace(/(午前|上午|오전|午後|下午|오후|正午|中午|정오)?\s?(?<!\d)(\d{1,2})(?:[:：](\d\d)|\s?(?:時|时|點|点|시)(?:\s?(半|반)|\s?(\d{1,2})\s?(?:分|분))?)/gu, (all, sign?: string, h = '', m?: string, half?: string, n?: string) => {
+  // Letters come whole or in pieces (é, ਸ਼, ज़, 오), as the keyboard sends them. Here they are one form, and so are the words above.
+  let s = raw.normalize('NFC').replace(/\p{Nd}/gu, (d) => String(digit(d))).replace(/apr[eè]s[- ]midi/giu, 'apresmidi').replace(/meia[- ]noite/giu, 'minuit').replace(/meio[- ]dia/giu, 'midi').replace(/po południu|po poludniu/giu, 'popołudniu').replace(/öğleden sonra|ogleden sonra/giu, 'öğledensonra').replace(/ตี\s?([1-5])(?![\d:])/gu, ' $1:00 am ').replace(/([1-5])\s?ทุ่ม/gu, (_, n: string) => ` ${+n + 18}:00 `).replace(/(午前|上午|오전|午後|下午|오후|正午|中午|정오)?\s?(?<!\d)(\d{1,2})(?:[:：](\d\d)|\s?(?:時|时|點|点|시)(?:\s?(半|반)|\s?(\d{1,2})\s?(?:分|분))?)/gu, (all, sign?: string, h = '', m?: string, half?: string, n?: string) => {
     if (!sign && /^\s?\d+:/.test(all) && !/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(raw)) return all; const at = `${h}:${m ?? (half ? '30' : two(+(n ?? 0)))}`; return ` ${at}${!sign || +h > 12 ? '' : /[前上전]/.test(sign) ? ' am' : ' pm'} `;
   });
   const t = [...s.matchAll(/\d{1,2}[:.]\d\d(?!\d)|\d+|[\p{L}\p{M}][\p{L}\p{M}'’]*/gu)].map((x) => ({ k: small(x[0]), from: x.index, to: x.index + x[0].length })), out: [number, number, string][] = [];

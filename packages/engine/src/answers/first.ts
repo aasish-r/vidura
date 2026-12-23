@@ -26,7 +26,7 @@ export function isFirst(c: Ctx, h: Happening, made: (id: Id) => Rec[]): boolean 
 }
 /** Where each thing went: what it is, when it comes, and the place it is kept in. */
 export function placeRow(c: Ctx, r: Rec): Row {
-  const go = goTo(c, r), base = (name: string, note: string | undefined, right: string): Row => ({ id: r.id, name, ...(note ? { note: upper(note) } : {}), right, ...(go ? { go } : {}) });
+  const go = goTo(c, r), base = (name: string, note: string | undefined, right: string): Row => ({ id: r.id, name, ...(note ? { note: upper(note) } : {}), right, ...(isDose(c.s, r) ? { dose: true as const } : {}), ...(go ? { go } : {}) });
   const on = (d: Day, at: string | undefined): [string, string] => { const day = c.f.day(d, { from: c.today, long: true }); return [at ? `${day}, ${c.f.clock(at)}` : day, d === c.today ? L.where.today : d <= addDays(c.today, 6 - ((dow(c.today) + 6) % 7)) ? L.where.week : L.where.later]; };
   if (!isThing(r)) { const paid = spent(r); return paid || r.effects.length ? base(dayRow(c, r).name, paid ? c.f.money(paid.n, paid.unit) : dayRow(c, r).right, L.where.track) : base(dayRow(c, r).name, ...on(r.when.day, r.when.start)); }
   if (r.rule) return base(r.name, `${ruleText(c, r.rule)}${r.rule.at ? ` ${L.at} ${c.f.clock(r.rule.at)}` : ''}`, r.rule.from > c.today ? L.where.from(c.f.day(r.rule.from, { from: c.today })) : L.where.today);

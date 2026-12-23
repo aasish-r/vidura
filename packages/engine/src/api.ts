@@ -38,6 +38,7 @@ export interface Row {
   mark?: Text;                                                   // the word on that control, where it is not a plain ring: "Taken". On a row of tone 'plan' it is said before its hour, and quietly
   time?: { from: Clock; to?: Clock };
   lead?: Text;                                                   // a day in front, where a clock would stand: 2 May
+  dose?: true;                                                   // it says something about a medicine, so its words are drawn as plainly as any on the page
   strong?: true;                                                 // the one that matters most. One a day at most
 }
 

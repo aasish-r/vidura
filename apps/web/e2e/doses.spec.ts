@@ -29,7 +29,7 @@ test('a tablet that was said is marked the next morning on the Day page, with on
   await set('2026-12-18T09:40'); if (browserName === 'chromium') await page.reload();                 // the WebKit of the tests keeps nothing over a reload
   await day(page, '2026-12-17'); await day(page, '2026-12-18');
   const row = page.locator('.day-row').filter({ hasText: 'Thyronorm' }), taken = button(page, 'Taken: Thyronorm, 06:00');
-  await expect(row).toContainText('not marked'); await expect(taken).toHaveText('Taken'); await roomy(taken); expect(await taken.evaluate((x) => !x.closest('a'))).toBe(true);
+  await expect(row).toContainText('not marked'); await expect(taken).toHaveText('Taken: Thyronorm, 06:00'); await roomy(taken); expect(await taken.evaluate((x) => !x.closest('a'))).toBe(true);
   await expect(page.getByRole('button', { name: /^Taken/ })).toHaveCount(1);                          // the one of this evening has none yet
   await expect(page.locator('.day-row').filter({ hasText: 'Metformin' }).first()).toBeVisible(); await fits(page); await picture('DoseDay');
   await taken.click(); await expect(row).toContainText('taken 09:4'); await expect(row).toContainText('06:00'); const undo = button(page, 'Undo: Thyronorm'); await expect(undo).toBeVisible(); await roomy(undo); await expect(undo).toBeFocused(); await fits(page); await picture('DoseTaken');
@@ -63,4 +63,38 @@ test('a tablet is taken before its hour: said on its own page and on the page of
   await expect(its(/^Taken/)).toHaveCount(0); const early = its('I took it already: Metformin, 20:00'); await roomy(early); await fits(page); await page.screenshot({ path: `pictures/${info.project.name}/DoseEarly.png` }); await early.click();
   await expect(main).toContainText('The one of 20:00, taken at 19:2'); await expect(main).toContainText('taken 19:2'); await expect(its('Undo: Metformin')).toBeFocused(); await fits(page); await page.screenshot({ path: `pictures/${info.project.name}/DoseEarlyTaken.png` });
   await its('Undo: Metformin').click(); await expect(its('I took it already: Metformin, 20:00')).toBeVisible();
+});
+
+/** The contrast of every word that can be seen in these, with the grounds as they lie over each other. */
+const contrasts = (of: Locator) => of.evaluateAll((all) => {
+  const parts = (c: string) => { const n = c.match(/[\d.]+/g)!.map(Number), k = c.startsWith('color(') ? 255 : 1; return [n[0] * k, n[1] * k, n[2] * k, n[3] ?? 1]; }, over = (top: number[], under: number[]) => [0, 1, 2].map((i) => top[i] * top[3] + under[i] * (1 - top[3])).concat(1);
+  const light = (c: number[]) => [0.2126, 0.7152, 0.0722].reduce((n, w, i) => { const x = c[i] / 255; return n + w * (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4); }, 0), out: [string, number][] = [];
+  for (const box of all) {
+    const walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) {
+      const words = walk.currentNode.textContent!.trim(), el = walk.currentNode.parentElement!, r = el.getBoundingClientRect(); if (!words || r.width < 2 || r.height < 2 || el.closest('.hidden')) continue;
+      const up: Element[] = []; for (let e: Element | null = el; e; e = e.parentElement) up.unshift(e);
+      const ground = up.reduce((g, e) => over(parts(getComputedStyle(e).backgroundColor), g), [255, 255, 255, 1]), seen = up.reduce((n, e) => n * Number(getComputedStyle(e).opacity), 1), ink = parts(getComputedStyle(el).color); ink[3] *= seen;
+      const [a, b] = [light(over(ink, ground)), light(ground)].sort((x, y) => y - x); out.push([words, Math.round(((a + 0.05) / (b + 0.05)) * 100) / 100]);
+    }
+  }
+  return out;
+});
+
+test('two tablets that wait: each button shows which one and which hour, Undo comes under the finger, and every word about them is 7 to 1', async ({ page, look }, info) => {
+  if (look === 'large' || look === 'zoomed') await grow(page, look);
+  const picture = (name: string) => page.screenshot({ path: `pictures/${info.project.name}/${name}.png` }), set = await clock(page, '2026-12-17T05:00'), rows = page.locator('.day-row'), row = (name: string) => rows.filter({ hasText: name }).first();
+  const plain = async (of: Locator, where: string, least = 1) => { const all = await contrasts(of); expect(all.length, where).toBeGreaterThanOrEqual(least); expect(all.filter(([, n]) => n < 7), where).toEqual([]); return all.map(([w]) => w).join(' | '); };
+  await page.goto('/'); await button(page, 'Madam').click(); await tell(page, 'Thyronorm at 6 am every day', /06:00/); await plain(page.locator('main .about-dose'), 'the first answer', 2); await tell(page, 'Water the plants every day at 7 am', /07:00/); await tell(page, 'BP tablet at 9 am every day', /09:00/); await plain(page.locator('main .about-dose'), 'the answer', 2);
+  await set('2026-12-17T09:40'); await day(page, '2026-12-16'); await day(page, '2026-12-17');
+  const both = page.getByRole('button', { name: /^Taken/ }); await expect(both).toHaveText(['Taken: Thyronorm, 06:00', 'Taken: BP tablet, 09:00']); await picture('DoseTwo'); await fits(page);
+  for (const b of await both.all()) { await roomy(b); expect(await b.evaluate((x) => x.scrollWidth <= x.clientWidth + 1), 'no word of it is cut').toBe(true); }
+  const words = await plain(page.locator('.day-row.about-dose'), 'the day', 8); expect(words).toContain('not marked');
+  // What is no medicine looks as it did.
+  const [grey, now] = await row('Water the plants').locator('.time').evaluate((e) => { const probe = document.body.appendChild(document.createElement('i')); probe.style.color = 'var(--ink-2)'; const was = getComputedStyle(probe).color; probe.remove(); return [was, getComputedStyle(e).color]; }); expect(now).toBe(grey);
+
+  const first = both.first(), at = (await first.boundingBox())!, x = at.x + at.width / 2, y = at.y + at.height / 2; await first.click(); await expect(row('Thyronorm')).toContainText('taken 09:4'); await expect(row('BP tablet')).toContainText('not marked');
+  const undo = button(page, 'Undo: Thyronorm'), there = (await undo.boundingBox())!; await picture('DoseTwoTaken'); expect(there.x <= x && x <= there.x + there.width && there.y <= y && y <= there.y + there.height, `the finger is still on it: ${x}, ${y} in ${JSON.stringify(there)}`).toBe(true); await fits(page);
+  await plain(page.locator('.day-row.about-dose'), 'one that is marked', 8);
+  await row('Thyronorm').getByRole('link').click(); await expect(button(page, 'Stop this: Every day at 06:00')).toBeVisible(); await plain(page.locator('main .page-in > :not(.back-bar)'), 'its own page', 6); await fits(page); await picture('DoseTwoPage');
 });

@@ -94,10 +94,17 @@
 .repeats .row .name { font: var(--type-body); color: var(--ink); }
 .repeats > .button { margin-top: 4px; }
 .mark { flex: none; display: grid; justify-items: end; }
+/* A medicine names itself on its button, which so has a line of its own under the name, as wide as the words above it. Undo comes in the same place. */
+.row.marks.about-dose { flex-wrap: wrap; row-gap: 0; }
+.row.marks.about-dose .row-in { flex-basis: 100%; min-height: 40px; }
+.about-dose > .mark { flex: 1 1 100%; min-width: 0; margin-left: 56px; justify-items: stretch; }
+.day-row.marks.about-dose:has(.mark .button) { padding-bottom: 10px; }
 .day-row.marks:has(.mark .button) { padding-block: 4px; }
 .mark .button.small.plain { padding: 6px 14px; }
 .mark .ring input { left: -30px; }                                 /* 48 wide, and never beyond the edge of the page */
 .tone-done .name { color: var(--ink-2); }
+/* Every word about a medicine is drawn at 7 to 1, and nothing else changes. */
+.about-dose:not(.page-in), .page-in.about-dose > :not(.back-bar) { --ink-2: var(--ink-firm); --attention: var(--attention-firm); }
 .day-row.tone-attention .right, .task-row.tone-attention .right, .list-row.tone-attention .right { color: var(--attention); }
 .day-row.tone-plan .right { color: var(--plan); font-weight: 600; }
 .list-row.tone-plan .right, .list-row.tone-attention .right { font-weight: 600; }
@@ -208,8 +215,9 @@ a.band { --pressed: color-mix(in srgb, var(--on-sleep) 10%, transparent); }
   .top-bar, .back-bar, .phone .page-in > .date { position: static; }
   .back-bar { flex-wrap: wrap; }
   .row.marks, .repeats .row { flex-wrap: wrap; row-gap: 0; }
-  .row.marks:has(.mark .button.small) { padding-bottom: 22px; }        /* nearer to its own tablet than to the row below */
+  .row.marks:has(.mark .button.small), .day-row.marks.about-dose:has(.mark .button) { padding-bottom: 22px; }        /* nearer to its own tablet than to the row below */
   .row.marks .row-in { flex-basis: 70%; }
+  .about-dose > .mark { margin-left: 0; }
   .day-row .row-in, .strip-row .row-in, .task-row .row-in, .list-row .row-in { flex-wrap: wrap; gap: 2px 12px; padding-block: 10px; }
   .day-row .time, .strip-row .time, .list-row .lead { width: 100%; }
   .row .name { flex-basis: 70%; -webkit-line-clamp: none; }

@@ -224,7 +224,9 @@ export class Store {
   private left = new Map<Id, Rec>();
   /** What a trial leaves out, while the record is looked for that a page fails on. */
   private blind?: Set<Id>;
-  private hidden(r: Rec): boolean { return this.odd.has(r.id) || this.left.get(r.id) === r || !!this.blind?.has(r.id); }
+  private hidden(r: Rec): boolean { return this.odd.has(r.id) || this.left.get(r.id) === r || !!this.blind?.has(r.id) || this.idle(r); }
+  /** Still planned, for something that was taken back. It had been moved, or ticked and opened again, so the Undo left it alone: a row without a name, and a tablet that rang for nothing. It stands again when its thing does. */
+  private idle(r: Rec): boolean { return !isThing(r) && r.act === 'do' && r.state === 'planned' && !r.text && !!r.thing && !!this.recs.get(r.thing)?.gone; }
   aside(): Rec[] { return [...new Set([...this.odd, ...this.left.keys()])].map((id) => this.recs.get(id)).filter((r): r is Rec => !!r && !r.gone && this.hidden(r)); }
   /** Leave this one out from now on, until it is written anew. */
   leave(id: Id): void { const r = this.recs.get(id); if (r) { this.left.set(id, r); this.stale(); } }

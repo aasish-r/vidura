@@ -5,7 +5,7 @@
 - **That one is not answered either:** the browser is busy or asleep. The thread waits, and the page says so: "Your browser does not answer when I ask for your records. I keep asking." Only after a minute is a new thread tried.
 - **Another window has the lock:** nothing is lost, and it is waited for as before.
 
-**Why.** On the simulated iPhone the first start stood still three times on 23 December, and the browser did not even say which locks there are. None of these waits had an end. The page would have shown the word "Vidura" for good.
+**Why.** On the simulated iPhone the first start stood still three times on 23 December, and the browser did not even say which locks there are. There the answer was late and not lost: on another one it came by itself after 29.9 seconds. But none of these waits had an end, and with an answer that is lost the page showed the word "Vidura" for good.
 
 **Weighed.**
 - *A new thread after ten seconds, whatever the reason.* This was built first. A thread reads all of the engine again, so on a machine that is only slow it makes that worse.

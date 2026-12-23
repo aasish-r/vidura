@@ -48,13 +48,18 @@ Cancelled jobs are left out. At 06:34 nothing waited. **The machines are no chok
 
 ## The critical path to the first testers
 
-1. `step8` 66d6944 goes online: half of Android and the engine's planted faults still run (51266113039). Then the lead.
-2. `step9`: money, `said-true`, `days-moved-light`; then `right-person` (O1 mends, C4 reads again), `true-ring` (I1).
-3. V4 reads `right-one` and what stands on it. V3: the older version beside the newer one, as a test.
-4. `care-first`: C4, G1, the reviewer.
-5. A new hunt by C4 on the joined step.
-6. #9, from the version that the testers get.
-7. Findings of weight high: with their teams, privately.
+23 December, 06:46 UTC, by the keeper.
+
+1. **Online for the owner since 06:37: 66d6944** (step 8, with the bucket), the same as `trial/next`. Nothing that is online is changed in place. Before every join: `git diff --name-only 66d6944 <commit> -- workers packages/sync/src packages/crypto/src packages/core/src/schema.ts packages/engine/src/saved.ts`.
+2. **`build/step9` 34ee77b** holds `two-devices`, `right-one`, `by-own-hand`, `old-notice`, `issue-73-money`, `said-true`, `days-moved-light`, `faster`, `room2`. 1,451 KB of 1,480.
+3. **Still to come into it:** `right-person` (O1; C4 reads again), `true-ring` (I1), both settled by their authors. `care-first` (`build/care-on-step9`): nobody joins it before the LEAD says so. V4 reads `right-one`, `by-own-hand`, `days-moved-light`. V3: the online version beside the next one, as a test. Then the six runs, once.
+4. **Shanta and Kabir live their day again on 66d6944, one device each** (U1 starts them). The other six wait for step 9 with `right-person`, and for hunt 2.
+5. **`two-devices` goes online before anybody but the owner is let in** (029).
+6. **030, taking `resolve` in `turn.ts` apart:** V4, when no branch has the file open. The keeper picks the hour.
+7. Findings of weight high: with their teams, privately. No `build/first` before they are mended.
+8. Later: `android-cuts`, `easy-in` (I1), `weigh3` (set eleven is being asked; nobody opens `build/voice-set11`), `main-rule` only with the first join to `main`.
+
+**Before a step is pushed,** also run the evaluations (the list is in `evals.yml`) and the planted faults of the files it touches. On step 8 both were red on GitHub first.
 
 ## Chokes
 

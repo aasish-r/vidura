@@ -19,6 +19,8 @@ Held by: `packages/engine/test/further.test.ts` "the file is no part of an openi
 
 With them the engine before the first day is 557 KB, and an opening 1,379.
 
+- The sentences that only these pages say (`later-lines.ts`, 10 KB) stand in a file that only they bring in. A sentence that the day, an answer or the bell needs as well stays in `lines.ts`. The list of what leaves the device is still there, because the file of these pages would pass its own limit with it.
+
 **Why not only when one is opened.** It was built that way first. A test in the browser showed the price: whoever lost the connection a minute after opening, before the service worker had kept the files, read "I cannot show this page properly" on the page of devices. So the phone still fetches these files each time. What is saved is the reading of them before the first day is drawn, and the limit of an opening counts what the first day and a sentence need. These two files have limits of their own.
 
 **What would change our mind.** A phone on which the quiet after the first day is felt: a sentence said in the first seconds that waits for this file.

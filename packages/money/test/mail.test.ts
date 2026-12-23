@@ -77,6 +77,17 @@ test('a notice and a bill are drawn ahead, once, and the payment closes them', (
   const h = s.get('renew') as Happening; assert.deepEqual([h.state, h.when.day, h.effects.map((e) => [e.thing, e.n])], ['planned', '2026-12-18', [['card', -159_900], ['bills', 159_900]]]); assert.deepEqual(proposeMail([coming], know(s)).records, []);
   s.commit('meera', proposeMail([read(mail('hdfc', 'Rs.1,599.00 is debited from your HDFC Bank Credit Card ending 4321 towards HOTSTAR on 18 Dec, 2026 at 01:00:00.'))], know(s)).records); assert.equal((s.get('renew') as Happening).state, 'done'); assert.equal(spending(s, '2026-12-18', '2026-12-18').total, rs(1_599));
 });
+test('in the plainest words, money goes the way the sentence says or it is left unread', () => {
+  const OUT = ['debited from', 'sent from', 'paid from', 'transferred from', 'withdrawn from', 'deducted from', 'charged to', 'spent on', 'spent from', 'debited to', 'returned from', 'refunded from', 'reversed from', 'collected from', 'taken from'], IN = ['credited to', 'sent to', 'paid to', 'transferred to', 'refunded to', 'returned to', 'reversed to', 'added to', 'deposited in', 'received in', 'paid into'];
+  const MINE = ['your account 1234', 'your card 4321', 'your HDFC Bank account ending 1234', 'account 1234'], THEIRS = ['KIRAN', "KIRAN's account", 'the account of KIRAN', 'the account of your beneficiary', "your beneficiary's account", 'the account of your payee KIRAN', "your friend KIRAN's account", 'your payee account'], TAIL = ['', ' by KIRAN', ' to KIRAN', ' from KIRAN', ' for KIRAN', ' to SHOP SAMPLE for KIRAN', ' by you'], HEAD = ['Rs.500.00 was', 'Rs.500.00 has been', 'Your payment of Rs.500.00 was', 'A payment of Rs.500.00 has been', 'Your refund of Rs.500.00 was', 'Your payment of Rs.500.00 to SHOP SAMPLE was', 'The refund of Rs.500.00 from SHOP SAMPLE was'];
+  const wrong: string[] = []; let read1 = 0;
+  for (const head of HEAD) for (const [verbs, sign] of [[OUT, -1], [IN, 1]] as const) for (const verb of verbs) for (const [whose, mine] of [[MINE, true], [THEIRS, false]] as const) for (const w of whose) for (const tail of TAIL) {
+    const line = `${head} ${verb} ${w}${tail} on 17-12-26.`, f = read(mail('hdfc', line)); if (f.is !== 'entry') continue; read1++;
+    if (!mine || Math.sign(f.line.n) !== sign) wrong.push(`${f.line.n} ${line}`);
+  }
+  assert.deepEqual(wrong.slice(0, 40), []); assert.ok(read1 > 100, String(read1));
+  for (const line of ['Your payment of Rs.500.00 to SHOP SAMPLE was sent to your account 1234', 'Rs.500.00 has been credited to the account of your beneficiary', 'Thank you for the payment of Rs.500.00 to your credit card 4321', 'The refund of Rs.500.00 was paid by you', 'KIRAN paid Rs.500.00 to ASHA from account 1234', 'Rs.500.00 has been received by KIRAN from your account 1234', 'SHOP SAMPLE has received Rs.500.00 from KIRAN']) assert.equal(read(mail('hdfc', `${line} on 17-12-26.`)).is, 'unread', line);
+});
 test('hostile mail is quick, and never more than text', async () => {
   const slow = ['<style'.repeat(30_000), '<'.repeat(200_000), '<!--'.repeat(50_000), `Rs.1.00 has been debited from account 1234 to VPA ${'a '.repeat(90_000)}`, 'Total Amount Due: Rs. 1.00 '.repeat(8_000), 'Rs.1 to Rs.1 towards '.repeat(9_000)];
   for (const html of slow) { const t = performance.now(); read(mail('hdfc', html, true)); assert.ok(performance.now() - t < 1500, `${html.slice(0, 20)}: ${performance.now() - t}`); }

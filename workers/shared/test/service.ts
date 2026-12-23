@@ -38,7 +38,7 @@ export async function bundle(root: string, contents: string, node = false): Prom
   const { outputFiles } = await build({ stdin: { resolveDir: root, loader: 'ts', contents }, bundle: true, format: 'esm', write: false, target: 'es2024', logLevel: 'error', ...(node ? { platform: 'node' } : { conditions: ['workerd', 'worker', 'browser'], external: ['cloudflare:*', 'node:*'] }) });
   return outputFiles[0].text;
 }
-interface Settings { main: string; compatibility_date: string; vars: Record<string, string>; durable_objects: { bindings: { name: string; class_name: string }[] }; ratelimits?: { name: string; namespace_id: string; simple: { limit: number; period: 10 | 60 } }[] }
+interface Settings { main: string; compatibility_date: string; vars: Record<string, string>; durable_objects: { bindings: { name: string; class_name: string }[] }; r2_buckets?: { binding: string; bucket_name: string }[]; ratelimits?: { name: string; namespace_id: string; simple: { limit: number; period: 10 | 60 } }[] }
 const settings = (root: string, file: string) => JSON.parse(readFileSync(path.join(root, file), 'utf8').replace(/^\s*\/\/.*$/gm, '')) as Settings;
 const objects = (s: Settings) => Object.fromEntries(s.durable_objects.bindings.map((b) => [b.name, { className: b.class_name, useSQLite: true }]));
 
@@ -70,7 +70,7 @@ export async function service(root: string, o: Wish): Promise<Service> {
   const workers = [
     { name: 'front', modules: true, compatibilityDate: vault.compatibility_date, serviceBindings: { VAULT: 'vault', RELAY: 'relay', FILES: await pages(at.front, o.dist) },
       script: await bundle(at.front, "import { onRequest } from './apps/front/functions/v1/[[path]].ts';\nexport default { async fetch(request, env) { return new URL(request.url).pathname.startsWith('/v1/') ? onRequest({ request, env }) : env.FILES.fetch(request); } };") },
-    { name: 'vault', modules: true, script: await first(at.vault, 'vault', vault.main), compatibilityDate: vault.compatibility_date, durableObjects: objects(vault), bindings: { ...vault.vars, ...KEYS, ...named, ...o.vars },
+    { name: 'vault', modules: true, script: await first(at.vault, 'vault', vault.main), compatibilityDate: vault.compatibility_date, durableObjects: objects(vault), r2Buckets: Object.fromEntries((vault.r2_buckets ?? []).map((b) => [b.binding, b.bucket_name])), bindings: { ...vault.vars, ...KEYS, ...named, ...o.vars },
       ratelimits: Object.fromEntries((vault.ratelimits ?? []).map((r) => [r.name, { namespace_id: r.namespace_id, simple: { limit: 100_000, period: 60 } }])) },     // every device here comes from one address
     { name: 'relay', modules: true, script: await first(at.relay, 'relay', relay.main), compatibilityDate: relay.compatibility_date, durableObjects: objects(relay), bindings: { ...relay.vars, TICKET_KEY: KEYS.TICKET_KEY, ...named, ...(o.relayVersion === undefined ? {} : { VERSION: o.relayVersion }), ...(o.model ? { MODEL_KEY: 'a model key that only the tests use' } : {}) },
       outboundService: async (r: { json(): Promise<unknown> }) => (o.model ? Response.json(o.model(await r.json() as { model: string })) : new Response(null, { status: 599 })) },

@@ -1,6 +1,6 @@
 # The unblocker's page
 
-23 December, 01:32 UTC. Round 14. The critical path below is the keeper's, of 00:38; the board is newer. The results table is of 22 December.
+23 December, 01:32 UTC. Round 14. The critical path below is the keeper's, of 01:25. The results table is of 22 December.
 
 ## Round 14
 

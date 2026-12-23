@@ -15,6 +15,9 @@ const E = (what: string, m: Partial<Act> = {}): Partial<Act> => ({ do: 'event', 
 const SAID: [string, Partial<Act>, string[], RegExp][] = [
   ['Physio every Monday and Thursday at 5 pm', E('Physio', { day: 'mon', time: '17:00' }), ['2026-12-24T17:00', '2026-12-28T17:00', '2026-12-31T17:00', '2027-01-04T17:00'], /every Monday and Thursday, at 17:00/],
   ['Yoga every day at 7 am except Sunday', E('Yoga', { time: '07:00', repeat: 'daily' }), ['2026-12-23T07:00', '2026-12-24T07:00', '2026-12-25T07:00', '2026-12-26T07:00', '2026-12-28T07:00'], /every day but Sunday/],
+  // No exception and no day: only what the reader's one word leaves over says these back.
+  ['Yoga every Monday at 7 am unless it rains', E('Yoga', { day: 'mon', time: '07:00' }), ['2026-12-28T07:00', '2027-01-04T07:00'], /I did not understand “unless it rains”/],
+  ['Yoga every Monday at 7 am if I am in town', E('Yoga', { day: 'mon', time: '07:00' }), ['2026-12-28T07:00', '2027-01-04T07:00'], /I did not understand “if I am in town”/],
   ['Therapy every other Wednesday', E('Therapy', { day: 'wed' }), ['2026-12-23', '2027-01-06', '2027-01-20'], /every 2 weeks, Wednesday/],
   ['Team call every Friday at 11 am, but not this Friday', E('Team call', { day: 'fri', time: '11:00' }), ['2027-01-01T11:00', '2027-01-08T11:00'], /except Fri 25/i],
   ['Put out the bins every Tuesday and Friday', E('Put out the bins', { do: 'task', day: 'tue' }), ['2026-12-22', '2026-12-25', '2026-12-29'], /every Tuesday and Friday/],

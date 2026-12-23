@@ -69,6 +69,7 @@ export function confirm(deeds: Deed[], h: Speaker, v: Voice, untold?: string): s
   const d = deeds[0], thing = cap((d.dose || d.what).trim()), when = whenText(d.when, h, v), day = when || whenText({ day: h.me.today }, h, v);
   const amount = d.money ? h.f.money(d.money.minor, d.money.currency) : d.do === 'goal' ? d.measure?.text ?? '' : '', who = d.who?.name ?? '';
   if (d.heard) return amount && thing ? say('heardMoney', { amount, kind: thing.toLowerCase() }, v) : say('heard', { thing: thing || amount }, v);
+  if (d.stays && d.dose && d.when.at) return say('fromTomorrow', { thing, time: h.f.clock(d.when.at), at: h.f.clock(d.stays) }, plainVoice(v));
   switch (d.do) {
     case 'spend': return d.what ? say('money', { amount, kind: d.what, day }, v) : say('moneyBare', { amount, day }, v);
     case 'receive': return d.what ? say('moneyIn', { amount, kind: d.what, day }, v) : say('moneyInBare', { amount, day }, v);

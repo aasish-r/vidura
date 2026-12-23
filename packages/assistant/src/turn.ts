@@ -1,6 +1,6 @@
 // One turn: a sentence in, at most one change out.
 // The order is the safety of it. Danger first, then numbers that must not travel, then exact commands, then the model, then our own limits on what it wrote.
-import { addDays, dow, instant, wallAt } from '@vidura/core';
+import { fold, addDays, dow, instant, wallAt } from '@vidura/core';
 import { act, type Act, type Deed, isWrite, type Money, type Query, type Reading } from './acts.ts';
 import { decimals, goalIn, meantBy, type Parsed, parseAmount, parseMeasure } from './amounts.ts';
 import { careScreen, danger, doubtful, joking, whoWasTold } from './care.ts';
@@ -31,6 +31,7 @@ import { gap } from './moments.ts';
 import { askBack, asksOfNothing, nameless } from './nameless.ts';
 import { loosened, unwritten } from './loose.ts';
 import { doseTurn } from './dose-turn.ts';
+import { otherHour } from './other-hour.ts';
 import { openAbout } from './said-open.ts';
 import { doseAlone, dosesAlone, hoursSaid, onlyWhen, saysNo } from './dose-alone.ts';
 import type { Apart } from './gate.ts';
@@ -190,11 +191,23 @@ async function several(r: Read, text: string, me: Me): Promise<boolean> {
  *  undefined: it is not about a medicine to take. */
 async function medicineAlone(text: string, h: Hands): Promise<Answer | undefined> {
   const me = h.me, meds = me.medicines ?? []; if (/[?？]/.test(text) || text.length > 240 || !(saysMedicine(text) || namesOne(text) || namedIn(text, meds).length)) return undefined;
+  const move = await moveAlone(text, h); if (move) return move;
   const { takenApart, withoutAsking } = await gate(), bare = withoutAsking(text), s = mealed(plainWords(bare)); if (ERRAND.test(s) || SHOP.test(s) || NOT_TO_TAKE.test(s) || tablet(text, me) === 'device') return undefined;
   const g = takenApart(text, me.today, meds, namesOf(me)); if (OVER.test(mealed(plainWords(g.rest)))) return undefined; const timed = !!(g.step || hoursSaid(bare).length || partSaid(g.rest) || mealPart(g.rest) || timesADay(g.rest)); if (!timed && !reminds(text)) return undefined;
   // A no files nothing and offers nothing. That nothing rings is said, because silence could be a tablet somebody waits for.
   if (g.refused === 'all') return { ...nothing(blank(text)), state: 'done', line: say('nothingRings', {}, plainVoice(voiceFor(me.address, text))) };
   return aboutDose(text, h, g);
+}
+/** "Move my BP tablet to 8 am": one medicine on record, one hour, and not a word more. Anything else goes on to the question about what was not understood. */
+const MOVES = /^(?:please |pls |can you |could you )*(?:move|shift|change|push|reschedule|mueve|cambia|pasa)(?!\p{L})|(?<!\p{L})(?:shift kar(?:o| do| dena)|badal do|kar do|kardo|kar dena)$/iu;
+async function moveAlone(text: string, h: Hands): Promise<Answer | undefined> {
+  const me = h.me, meds = me.medicines ?? [], words = text.trim().replace(/[.!]+$/, ''); if (!MOVES.test(words) || saysNo(words)) return undefined;
+  const { takenApart } = await gate(), rest = words.replace(MOVES, ' ').replace(/(?<!\p{L})(?:to|a las|ko)(?!\p{L})/giu, ' at ').replace(/\s+/g, ' ').trim(), g = takenApart(rest, me.today, meds, namesOf(me)), hours = hoursSaid(rest);
+  if (g.refused !== 'none' || g.over || g.days || g.last || g.step || (g.once && g.once !== me.today) || hours.length !== 1) return undefined;
+  const named = namedIn(rest, meds), live = meds.filter((m) => m.at), of = named.length ? named : live, [m] = of; if (!m || new Set(of.map((x) => fold(x.name))).size !== 1) return undefined;
+  const v = voiceFor(me.address, text), keep = blank(text), deed: Deed = { do: 'move', what: m.name, dose: m.name, id: m.id, when: g.once ? { day: g.once } : {} };
+  if (hours[0].length === 1) return commit([{ ...deed, when: { ...deed.when, at: hours[0][0] as Deed['when']['at'] } }], h, v, keep, []);
+  const q = askTime({ deed, need: 'time' }, h, v, hours[0]); return { ...nothing(keep), state: 'asking', question: { text: q.text, options: q.options, ...(q.pending ? { pending: q.pending } : {}) } };
 }
 const OVER = /\b(?:took|taken|missed|forgot|had|ask\w*|side effects?|liya|li thi|kha li)\b/;
 /** Understood word for word: filed, and the line says the whole rule. Anything left over: nothing is filed. It is named, and each button says all that it does. It is never silence and never a guess. */
@@ -586,7 +599,7 @@ const ANY = ['09:00', '13:00', '18:00'], TABLETS = ['08:00', '14:00', '20:00'];
 /** What was filed at an hour, and what is still open about it: whether it is a medicine, or else the one day. */
 async function filed(deeds: Deed[], o: { every?: true; unsure?: true; like?: string[] }, h: Hands, v: Voice, keep: string, before?: string): Promise<Answer> {
   if (o.like?.length && deeds[0]?.dose) return { ...nothing(keep), state: 'asking', question: thisOrNew(deeds[0], deeds, o.like, !!o.every, v) };
-  const a = await commit(deeds, h, v, keep, [], before), [d] = deeds; if (deeds.length !== 1 || d.do !== 'task') return a; if (!o.unsure) return o.every ? onlyToday(a, d, h, v) : a;
+  const a = await commit(deeds, h, v, keep, [], before), [d] = deeds; if (a.question || deeds.length !== 1 || d.do !== 'task') return a; if (!o.unsure) return o.every ? onlyToday(a, d, h, v) : a;
   const { dose: _, ...plain } = d; return { ...a, state: 'asking', question: isIt(d.dose ?? d.what, plain, v) };
 }
 /** "Is this your Vitamin D, or a new one?" Both names in full, and nothing is filed for either until then. */
@@ -634,6 +647,7 @@ async function done(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, wo
   if (heard) for (const d of p.deeds) d.heard = true;
   const refusal = first && [refuse(first, said, p.deeds, h, first.what === 'medical' ? quiet : v), onList(first, p.deeds, h, v)].filter(Boolean).join(' ');
   let a: Answer = p.deeds.length ? await commit(p.deeds, h, tender(said) ? quiet : v, keep, sent) : { ...base, line: p.line };
+  if (a.question) return p.question ? { ...a, question: { ...a.question, next: [p.question] } } : a;   // another hour of a medicine: instead, or as well?
   if (refusal) a = { ...a, state: 'done', line: refusal };
   // A task that somebody outside has to carry out. No reader is trusted to say that it has not happened.
   else if (a.line) { const none = outward(said, p.deeds.filter((d) => d.do === 'task')); if (none.length) a = { ...a, line: [a.line, ...none.map((k) => say(k, {}, quiet))].join(' ') }; }
@@ -655,7 +669,8 @@ async function done(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, wo
   return heard ? a : silent(a, p.deeds, said, h, v);
 }
 
-async function commit(deeds: Deed[], h: Hands, v: Voice, keep: string, sent: Answer['sent'], instead?: string): Promise<Answer> {
+async function commit(all: Deed[], h: Hands, v: Voice, keep: string, sent: Answer['sent'], instead?: string): Promise<Answer> {
+  const hour = otherHour(all, keep, h, v); if ('question' in hour) { const a = hour.rest.length ? await commit(hour.rest, h, v, keep, sent, instead) : undefined; return { ...a ?? { ...nothing(keep), sent }, state: 'asking', question: hour.question, line: a ? say('alsoKept', {}, plainVoice(v)) : undefined }; } const { deeds } = hour;
   const done = await h.commit(deeds, instead), base: Answer = { ...nothing(keep), state: 'done', deeds, change: done.change, sent }, plans = deeds.find((d) => d.do === 'plan_day' || d.do === 'plan_week');
   if (!plans) return { ...base, line: confirm(deeds, h, v, done.untold) };
   const n = done.placed ?? 0, left = done.left ?? 0;

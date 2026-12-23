@@ -29,6 +29,12 @@ export const LINES = table({
   needsDay: { en: '{thing} still needs a day.', hi: '{thing} ka din abhi tay nahi.' },
   needDay: { en: '{thing} still need a day.', hi: '{thing} ka din abhi tay nahi.' },
   someNeedDay: { en: '{n} still need a day.', hi: '{n} ka din abhi tay nahi.' },
+  /** A medicine that rings already, and another hour. Two hours are never made of one in silence, and never one of two. */
+  ringsAlready: { en: '{thing} rings at {times} already. Shall it ring at {time} instead, or as well?', hi: '{thing} {times} par pehle se bajti hai. {time} par uski jagah baje, ya dono?' },
+  whichMoves: { en: '{thing} rings at {times}. Which one shall ring at {time}?', hi: '{thing} {times} par bajti hai. Kaun si {time} par baje?' },
+  fromTomorrow: { en: '{thing} is {time} from tomorrow. Today it stays at {at}.', hi: '{thing} kal se {time}. Aaj {at} par hi.' },
+  insteadOf: { en: 'Instead of {time}', hi: '{time} ki jagah' },
+  asWell: { en: 'As well', hi: 'Dono' },
   thisOrNew: { en: 'Is this your {thing}, or a new one?', hi: 'Yeh aapki {thing} hai, ya nayi?' },
   oneOrNew: { en: 'Is this one of yours, or a new one?', hi: 'Yeh inme se ek hai, ya nayi?' },
   aNewOne: { en: 'A new one: {thing}', hi: 'Nayi: {thing}' },

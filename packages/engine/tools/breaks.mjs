@@ -18,6 +18,12 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['a tablet that is moved is doubled', 'packages/assistant/src/turn.ts', 'if (move) return move;', '', 'other-hour', 'it is moved and not doubled'],
+  ['a second hour is filed beside the first, and nothing says so', 'packages/assistant/src/other-hour.ts', 'if (!rings.length || !fresh.length)', 'if (rings.length || !fresh.length)', 'other-hour', 'instead, or as well'],
+  ['moved to an hour that is over, tonight rings no more', 'packages/engine/src/deeds.ts', '...(open && over && !open.moves?.length ?', '...(open && !over && !open.moves?.length ?', 'other-hour', 'is over today'],
+  ['moved to one at night, there are two in four hours', 'packages/engine/src/deeds.ts', "rule.at >= '04:00' && wall(", 'wall(', 'other-hour', 'is over today'],
+  ['of two hours one is moved by a guess', 'packages/assistant/src/other-hour.ts', 'apart(near[1].at, d.when.at!) >= FURTHER', 'true', 'other-hour', 'in doubt it is asked which'],
+  ['"Instead of 21:00" leaves the one of 21:00', 'packages/engine/src/deeds.ts', 'if (old) { this.atHour(old, rule); return; }', '', 'other-hour', 'instead, or as well'],
   ['a word that nobody understood is passed over, and half a tablet is a whole one', 'packages/assistant/src/said-taken.ts', 'if (!words.every((x, i) => clock[i] ||', 'if (words.length > 99 && !words.every((x, i) => clock[i] ||', 'said-taken', 'what only sounds like it'],
   ['the strip is empty, and a tablet is marked', 'packages/assistant/src/said-taken.ts', 'if (SEVERAL.test(flat) && OVER.test(flat)) return undefined;', '', 'said-taken', 'what only sounds like it'],
   ['an hour that has not come is written to a dose', 'packages/assistant/src/said-taken.ts', 'all[0].filter((x) => x <= now)', 'all[0].slice(0, 1)', 'said-taken', 'what only sounds like it'],

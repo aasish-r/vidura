@@ -61,6 +61,9 @@ export interface Deed {
   dose?: string;                 // a medicine, by its name. On a log, empty: one of them, and nobody said which
   turn?: { id: Id; at: Wall };   // log of a dose: exactly this one, and its hour
   another?: true;                // log of a dose: one more than the one that is marked already, because the person said so
+  replaces?: Id;                 // a medicine at another hour: this hour of it goes
+  stays?: Clock;                 // with `replaces`: the new hour is over for today, so today's dose stays at this one, and the line says so
+  beside?: true;                 // a medicine at one more hour: the person said so
   part?: true;                   // borrow: a part of what came in today is theirs. Nothing was borrowed, and the line does not say so
   left?: true;                   // log of a dose: it was left out, and not taken
   heard?: true;                  // read without a model. Shown "as heard" until it is read again

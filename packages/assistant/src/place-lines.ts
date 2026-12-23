@@ -9,6 +9,8 @@ export const PLACE_LINES = {
   whereIs: { en: 'At {time}. If you tell me when you are {there}, I can do it as you arrive.', hi: '{time} par. {there} hone par batayein, to pahunchte hi yaad dilaya ja sakta hai.' },
   whereGo: { en: 'At {time}. If you tell me when you are {there}, I can do it as you leave.', hi: '{time} par. {there} hone par batayein, to nikalte waqt yaad dilaya ja sakta hai.' },
   without: { en: 'Without that, at {time} at the latest', hi: 'Uske bina, der se der {time} par' },
+  /** After a no. It costs the place and nothing else. */
+  thenHour: { en: 'Then at {time}.', hi: 'To phir {time} par.' },
   thereNow: { en: 'I am there now', hi: 'Abhi wahin hoon' },
   notNow: { en: 'Not now', hi: 'Abhi nahi' },
   hourOnly: { en: '{thing}, {time}. I cannot tell from here where you are, so the hour counts.', hi: '{thing}, {time}. Yahan se jagah ka pata nahi chalta, isliye waqt hi chalega.' },

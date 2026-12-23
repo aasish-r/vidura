@@ -18,7 +18,7 @@ export const NAMES: Record<PlaceName, string> = {
 
 export const COPY = {
   ask: 'Tell Vidura, or ask', speak: 'Speak', stop: 'Stop listening', send: 'Send', close: 'Close', youCouldSay: 'You could say',
-  now: 'now', today: 'today', done: 'done', undo: 'Undo', undone: 'Back as it was.', tookBack: (what?: string) => (what ? `Back as it was: ${what.replace(/[.?!]$/, '')}.` : 'Back as it was.'),
+  now: 'now', today: 'today', done: 'done', taken: 'taken', undo: 'Undo', undone: 'Back as it was.', tookBack: (what?: string) => (what ? `Back as it was: ${what.replace(/[.?!]$/, '')}.` : 'Back as it was.'),
   restOfWeek: 'The rest of the week', timetable: 'Timetable',
   itCosts: 'It costs', another: 'Show another way', used: 'What I used',
   nowThis: 'Now', thenThis: 'Then', notToday: 'Not today', offToday: 'It is off today.',
@@ -71,7 +71,7 @@ export const COPY = {
     phone: 'This phone did not let go of all that the app keeps. Remove the app, and it is gone too.',
   },
   newer: { app: 'A newer Vidura wrote these records. Update the app on this phone to open them.', load: 'Load the page again', getting: 'Getting the newer one.', away: 'I could not get it just now. Your records are safe where they are. Try again when there is a connection.' },
-  lines: 'Lines', toDo: 'To do', given: 'Given to it so far', stepInPlay: 'The one step in play', before: 'Before', since: 'Since', figures: 'The figures',
+  lines: 'Lines', toDo: 'To do', given: 'Given to it so far', stepInPlay: 'The one step in play', before: 'Before', since: 'Since', figures: 'The figures', itsHours: 'Repeats', thisDay: 'Today',
   every: 'Every entry', have: 'Have', owe: 'Owe', healthRecord: 'Health record', ongoing: 'Ongoing', comingUp: 'Coming up', papers: 'Papers', medicinesToday: 'Medicines today', lastWeeks: 'The last twelve weeks', nothingHere: 'There is nothing here any more.',
   handed: 'Handed over', handOver: 'Hand over a statement or a picture', letGo: 'Let go, and I will read it.', readingFile: (name: string) => `Reading ${name}.`, keptFile: (name: string) => `I have kept ${name}.`,
   onlyPapers: 'I can take a PDF or a picture.', tooBig: 'A file can be 25 MB at most, and not empty.', notHanded: 'I could not take that file. Nothing was changed.',

@@ -6,7 +6,8 @@ export interface TaskViews {
     title: Text; done: boolean; notes: { text: Text; tone?: 'attention' }[]; line?: Line;
     facts: { label: Text; value: Text; field?: string; raw?: unknown }[];         // field: may be edited with `edit`
     source?: { text: Text; go?: Go }; thread: { who: Text; when: Text; text: Text }[];
-    buttons: { key: 'done' | 'not-today' | 'place' | 'reopen'; label: Text }[];
+    buttons: { key: 'done' | 'not-today' | 'place' | 'reopen'; label: Text; of?: string }[];   // of: that very dose, so that a press never means another one than the button named
+    stop?: Text; ended?: true;       // stop: it repeats, and may end here. ended: it was stopped, and nothing can be done with it any more but Undo
   } };
   /** Waiting on you: what needs an answer, and nothing else. */
   bell: { in: Record<string, never>; out: { notice?: { text: Text; go: Go }; line: Line; tasks: Row[];

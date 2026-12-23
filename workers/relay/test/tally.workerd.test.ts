@@ -1,5 +1,5 @@
 // What devices answer, and what people tell us.
-import { runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
+import { evictDurableObject, runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { type Message, PICKS, PLACES, QUESTIONS, type Question, STAYS, message, plain, spoken, written } from '@vidura/assistant/counting';
 import { type People, share } from '@vidura/server';
@@ -143,6 +143,10 @@ describe('what people tell us', () => {
     for (const w of ['', ' ', 'x'.repeat(401), 'a\nb', 'a\u202eb', 'a\u0000b', 'a\u{E0041}b', ' a']) expect([w, await tell(wish(w))]).toEqual([w, { no: 'input' }]);
     for (const more of [{ kind: 'order' }, { on: 'x' }, { who: 'x' }, { first: true }]) expect(await tell(wish('a', more))).toEqual({ no: 'input' });
     expect(plain('  a\n\u202eb \u{E0041}c ')).toBe('a b c'); expect(await tell(wish('क्‍ष can stay'))).toEqual({ ok: true });
+  });
+  test('goes into the table that the first version online made, and what that knew of a device is gone', async () => {
+    await runInDurableObject(tally() as never, (_: unknown, s: DurableObjectState) => { s.storage.sql.exec('DROP TABLE told'); s.storage.sql.exec("CREATE TABLE told(id INTEGER PRIMARY KEY, until INTEGER NOT NULL, month TEXT NOT NULL, kind TEXT NOT NULL, place TEXT NOT NULL, first INTEGER NOT NULL, words TEXT NOT NULL) STRICT"); s.storage.sql.exec("INSERT INTO told VALUES(1, ?, '2037-06', 'wish', 'web', 1, 'old')", Date.UTC(2037, 8, 1)); });
+    await evictDurableObject(tally() as never); expect(await tell(wish('new'))).toEqual({ ok: true }); expect((await kept()).map((x) => x.words).sort()).toEqual(['new', 'old']); expect(Object.keys((await tables()).told[0])).not.toContain('first');
   });
   test('goes with the third month after it came, whether anybody looks or not', async () => {
     await tell(wish('old')); at(Date.UTC(2037, 6, 2)); await tell(wish('new')); at(Date.UTC(2037, 8, 1)); expect((await kept()).map((x) => x.words)).toEqual(['new']);

@@ -5,7 +5,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import * as fc from 'fast-check';
 import type { Act } from '@vidura/assistant';
-import { canon, type Rec } from '@vidura/core';
+import { canon } from '@vidura/core';
 import type { In, ViewName } from '../src/api.ts';
 import { answers } from '../src/answers/index.ts';
 import { goesWith } from '../src/commands.ts';
@@ -25,12 +25,14 @@ async function lived(): Promise<{ e: Host; pages: Page[] }> {
   const pages: Page[] = ins.flatMap(([v, xs]) => xs.map((x): Page => [`${v} ${JSON.stringify(x)}`, () => (answers[v] as (c: unknown, i: unknown) => unknown)(e.ctx(), x)]));
   return { e, pages };
 }
-/** What is wrong after these are gone. They are put back afterwards, so that one life serves for all of them. */
+/** What is wrong while these are not there. They are looked past and not marked as gone: a person, a goal or a line that is marked stays as long as something leans on it, and then no page was ever opened without it. */
 function without(e: Host, ids: string[], pages: Page[]): string[] {
-  const c = e.ctx(), all = [...new Set(ids.flatMap((id) => [id, ...goesWith(c, id)]))], were = all.map((id) => e.store.get(id)).filter((r): r is Rec => !!r), bad: string[] = [];
-  e.store.commit('meera', were.map((r) => ({ id: r.id, gone: true as const })));
-  for (const [name, open] of pages) try { const out = canon(open()), odd = BROKEN.exec(out); if (odd) bad.push(`${ids.join(' and ')}, ${name}: ${out.slice(Math.max(0, odd.index - 60), odd.index + 40)}`); } catch (x) { bad.push(`${ids.join(' and ')}, ${name}: ${(x as Error).message}`); }
-  e.store.commit('meera', were.map((r) => ({ ...r, gone: undefined }) as unknown as Rec)); return bad;
+  const c = e.ctx(), all = [...new Set(ids.flatMap((id) => [id, ...goesWith(c, id)]))], bad: string[] = [];
+  e.store.without(all, () => {
+    for (const id of all) assert.equal(e.store.get(id), undefined, `${id} is still there, so this test would prove nothing`);
+    for (const [name, open] of pages) try { const out = canon(open()), odd = BROKEN.exec(out); if (odd) bad.push(`${ids.join(' and ')}, ${name}: ${out.slice(Math.max(0, odd.index - 60), odd.index + 40)}`); } catch (x) { bad.push(`${ids.join(' and ')}, ${name}: ${(x as Error).message}`); }
+  });
+  return bad;
 }
 
 test('forget every record of the example life in turn, and every page still opens', async () => {

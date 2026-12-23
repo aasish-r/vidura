@@ -173,6 +173,8 @@ export const goesBy = (id: Id | undefined, name: Id): boolean => id === name || 
  *  from no account, and everything of one's own in no place, so that nothing of it rang. So one that an Undo or a better answer took off stays as long as anything that stands leans on it, and goes with the last.
  *  A task, an appointment and what repeats are not among them: an Undo of a tablet ends its ringing, whatever hangs on it. */
 const FRAMES = new Set<Role | undefined>(['side', 'person', 'group', 'goal', 'project', 'line']);
+/** Only planned, and nothing without the thing it is planned for. */
+const plan = (h: Happening): boolean => h.act === 'do' && h.state === 'planned' && !h.text && !!h.thing;
 /** What a record names besides what it happens to and what it moves: those are found by `byThing`. */
 function named(r: Rec, mark: (id: Id | null | undefined) => void): void {
   mark(r.about); mark(r.with); if (!isThing(r)) return; mark(r.parent); mark(r.holder); mark(r.serves);
@@ -233,7 +235,11 @@ export class Store {
   private left = new Map<Id, Rec>();
   /** What a trial leaves out, while the record is looked for that a page fails on. */
   private blind?: Set<Id>;
-  private hidden(r: Rec): boolean { return this.odd.has(r.id) || this.left.get(r.id) === r || !!this.blind?.has(r.id); }
+  private hidden(r: Rec): boolean { return this.odd.has(r.id) || this.left.get(r.id) === r || !!this.blind?.has(r.id) || this.idle(r); }
+  /** Still planned, for something that was taken back. It had been moved, or ticked and opened again, so the Undo left it alone: a row without a name, and a tablet that rang for nothing. It stands again when its thing does. */
+  private idle(r: Rec): boolean { return !isThing(r) && plan(r) && this.ended(this.recs.get(r.thing!)); }
+  /** Taken back, or something that repeats and was stopped. */
+  private ended(t: Rec | undefined): boolean { return !!t && (!!t.gone || (isThing(t) && t.role === 'rhythm' && t.state === 'dropped')); }
   aside(): Rec[] { return [...new Set([...this.odd, ...this.left.keys()])].map((id) => this.recs.get(id)).filter((r): r is Rec => !!r && !r.gone && this.hidden(r)); }
   /** Leave this one out from now on, until it is written anew. */
   leave(id: Id): void { const r = this.recs.get(id); if (r) { this.left.set(id, r); this.stale(); } }
@@ -408,7 +414,8 @@ export class Store {
   private lean(): Set<Id> {
     const changed = new Set<Id>(), frames = [...this.off].filter((id) => FRAMES.has((this.recs.get(id) as Thing | undefined)?.role)), up = new Set<Id>(); if (!frames.length) return changed;
     const down = (id: Id) => this.off.has(id) && !up.has(id);
-    const stands = (by: Id, id: Id) => { const r = this.recs.get(by); if (!r || by === id || down(by)) return false; return isThing(r) || r.thing === id || r.about === id || r.with === id || listed(r.effects).some((e) => e?.thing === id && e.kind !== 'uses'); };
+    // What is only planned for something that was taken back is shown nowhere (`idle`), so it holds nothing up either.
+    const stands = (by: Id, id: Id) => { const r = this.recs.get(by); if (!r || by === id || down(by) || (!isThing(r) && r.thing !== id && plan(r) && down(r.thing!))) return false; return isThing(r) || r.thing === id || r.about === id || r.with === id || listed(r.effects).some((e) => e?.thing === id && e.kind !== 'uses'); };
     const leaned = (id: Id) => { for (const m of [this.byName, this.byThing]) for (const by of m.get(id) ?? []) if (stands(by, id)) return true; return false; };
     for (let more = true; more;) { more = false; for (const id of frames) if (!up.has(id) && leaned(id)) { up.add(id); more = true; } }
     for (const id of frames) if (up.has(id) === !!this.recs.get(id)?.gone) { this.write(id, 'gone', up.has(id) ? undefined : true); changed.add(id); }

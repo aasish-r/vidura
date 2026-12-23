@@ -40,13 +40,16 @@ export function useLock(ways = false) {
     typed.value = '';
     if (what) await work(what);
   });
+  // Whoever has only a key on paper is asked for that one. The lock of the device stands below it.
+  const onPaper = status.value?.lock === 'paper', typing = !passkeys.value || onPaper || byPaper.value, byFinger = () => { const what = waits.value; if (what) void once(() => finger(what)); };
   const gate = waits.value ? (
     <Card label={G.finger}>
       <form class="keys-form" onSubmit={(e) => { e.preventDefault(); void paper(); }}>
         {line.value && <p>{line.value}</p>}
-        {passkeys.value && <Button look="main" onClick={() => { const what = waits.value; if (what) void once(() => finger(what)); }}>{mine(G.passkey)}</Button>}
-        {!passkeys.value || byPaper.value ? <Field label={G.paperOnly} here={byPaper.value} wrong={wrong.value} value={typed.value} autocomplete="off" autocapitalize="characters" spellcheck={false} onInput={(e) => { typed.value = e.currentTarget.value; wrong.value = ''; }} /> : <Button look="text" onClick={() => { byPaper.value = true; }}>{G.paper}</Button>}
-        <div class="pair">{(!passkeys.value || byPaper.value) && <Button type="submit" small disabled={!typed.value.trim()}>{G.open}</Button>}<Button small onClick={() => { waits.value = undefined; byPaper.value = false; typed.value = ''; wrong.value = ''; say(undefined); }}>{COPY.keys.notNow}</Button></div>
+        {passkeys.value && !onPaper && <Button look="main" onClick={byFinger}>{mine(G.passkey)}</Button>}
+        {typing ? <Field label={G.paperOnly} here={byPaper.value} wrong={wrong.value} value={typed.value} autocomplete="off" autocapitalize="characters" spellcheck={false} onInput={(e) => { typed.value = e.currentTarget.value; wrong.value = ''; }} /> : <Button look="text" onClick={() => { byPaper.value = true; }}>{G.paper}</Button>}
+        <div class="pair">{typing && <Button type="submit" small disabled={!typed.value.trim()}>{G.open}</Button>}<Button small onClick={() => { waits.value = undefined; byPaper.value = false; typed.value = ''; wrong.value = ''; say(undefined); }}>{COPY.keys.notNow}</Button></div>
+        {passkeys.value && onPaper && <Button look="text" onClick={byFinger}>{mine(G.passkey)}</Button>}
       </form>
     </Card>
   ) : line.value ? <p class="foot">{line.value}</p> : null;

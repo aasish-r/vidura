@@ -22,10 +22,9 @@ export function quiz(life) {
   const HAPPENS = ['It stays as it is', 'It moves to another time', 'It is left out this once', 'It is at the same hour, so one of the two has to give way'];
   for (const f of yes) {
     const c = f.about ? costs(f.about) : undefined;
-    if (f.kind === 'moved' || f.kind === 'skipped' || f.kind === 'clash') {
-      const right = HAPPENS[{ moved: 1, skipped: 2, clash: 3 }[f.kind]]; q('gives', `If they do it, what happens to this: ${name(c.name)}?`, right, HAPPENS.filter((x) => x !== right), { fault: ['cost'] });
-      if (f.kind === 'moved') { const t = c.to.start, say = (x) => `${spoken(x)}, ${part(x)}`; q('when', `If they do it, when would this be done: ${name(c.name)}?`, say(t), [say(later(t, 1)), say(later(t, 3)), 'At another time than these'], { fault: ['day', 'cost'] }); }
-    }
+    if (f.kind === 'skipped' || f.kind === 'clash') { const right = HAPPENS[f.kind === 'skipped' ? 2 : 3]; q('gives', `If they do it, what happens to this: ${name(c.name)}?`, right, HAPPENS.filter((x) => x !== right), { fault: ['cost'] }); }
+    // Whoever knows when it is done now knows enough. That it "moves" is asked nowhere: an answer may only name the new time.
+    if (f.kind === 'moved') { const t = c.to.start, say = (x) => `${spoken(x)}, ${part(x)}`; q('when', `If they do it, when would this be done: ${name(c.name)}?`, say(t), [say(later(t, 1)), say(later(t, 3)), 'At another time than these'], { fault: ['day', 'cost'] }); }
     if (f.kind === 'sleep') q('sleep', 'If they do it, how much sleep does it cost?', long(f.value.n), [long(f.value.n * 2), long(f.value.n / 2), 'None'], { fault: ['cost'] });
     if (f.kind === 'below') q('short', 'If they do it, what happens to the money in the account?', `It falls short by ${rupees(f.value.n)}`, ['There is enough', `It falls short by ${rupees(f.value.n / 4)}`], { fault: ['cost', 'sure'] });
     if (f.kind === 'fund') q('from', 'If they do it, what does the money come out of?', name(c.name), [...life.funds.map((x) => x[1]), 'Salary account', 'Another fund than these'].filter((x) => x !== name(c.name)), { fault: ['fund', 'cost'] });

@@ -125,10 +125,10 @@ const BREAKS = [
   ['large text is not large', 'e2e/screens.ts', "document.documentElement.style.fontSize = '200%'", "document.documentElement.style.fontSize = '100%'", ' Main$', 'chromium-large'],
   // Words that get lost, and answers that are not given
   ['heard words take the place of the draft', 'src/say/draft.ts', 'void set(under(mine.before, h.words))', 'void set(h.words)', 'under half a sentence, and the last words'],
-  ['shared words take the place of the draft', 'src/say/draft.ts', 'const kept = set(under(before, words));', 'const kept = set(words);', 'under half a sentence, and the last words'],
+  ['shared words take the place of the draft', 'src/say/draft.ts', 'return set(under(before, words), undefined,', 'return set(words, undefined,', 'under half a sentence, and the last words'],
   ['what is heard is written over what was typed', 'src/say/draft.ts', 'export function write(text: string) {\n  deaf();', 'export function write(text: string) {', 'not written over by what is heard'],
   ['Enter does not wait for the last words', 'src/say/say.ts', 'if (hearing.value) void heardOut()', 'if (hearing.value && !here) void heardOut()', 'under half a sentence, and the last words'],
-  ['a word is lost in some order', 'src/say/draft.ts', "return keep(HERE, text ? { text, at: Date.now() }", "return keep(HERE, text && !text.includes('\\n') ? { text, at: Date.now() }", 'in whatever order'],
+  ['a word is lost in some order', 'src/say/draft.ts', "return keep(HERE, text ? { text, at: Date.now(),", "return keep(HERE, text && !text.includes('\\n') ? { text, at: Date.now(),", 'in whatever order'],
   ['the bar is let go of only when the page is painted', 'src/say/say-bar.tsx', 'useEffect(() => effect(() => { if (!over.value && !wide.peek()) area.current?.blur(); }), []);', 'useEffect(() => { if (!over.value && !wide.value) area.current?.blur(); }, [over.value]);', 'pressed as the page changes'],
   ['a sheet that closes takes the bar from whoever pressed it again', 'src/router.ts', 'if (again && samePage) lay();', 'void again;', 'pressed as its sheet closes'],
   ['a second tap beside the sheet leaves the page', 'src/router.ts', 'if (over.value && !closing) {', 'if (over.value) {', 'closing the sheet twice'],

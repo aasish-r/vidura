@@ -6,7 +6,7 @@ import { spoken, tonight, upper } from '../format.ts';
 import { EXAMPLES, L } from '../lines.ts';
 import { type Reply, replyOf, waitedOut, WENT } from '../reply.ts';
 import { rings } from '../open-hour.ts';
-import { askedHere, reminderLine, silence, toRing } from '../ringing.ts';
+import { askedHere, silence, toRing } from '../ringing.ts';
 import type { DayViews } from '../views/day.ts';
 import { anySent, sentOf } from '../went.ts';
 import type { Ctx, Impl } from '../views/types.ts';
@@ -20,7 +20,7 @@ export const saidOn = (c: Ctx, d: Day): Happening[] => c.s.between(d, d).filter(
 /** The records a sentence made, and the changes it caused. */
 const made = (c: Ctx, id: Id): Rec[] => c.s.witnessedBy(id).filter((r) => r.id !== id);
 export const causes = (c: Ctx, id: Id): { made: Rec[]; changed: Change[] } => ({ made: made(c, id), changed: causedBy(c, id) });
-const changedIds = (c: Ctx, id: Id): Id[] => [...new Set(causedBy(c, id).flatMap((x) => x.ops.filter((o) => o.f === 'when' || o.f === 'lasts' || o.f === 'state' || o.f === 'ahead').map((o) => o.id)))].filter((x) => x !== id);
+const changedIds = (c: Ctx, id: Id): Id[] => [...new Set(causedBy(c, id).flatMap((x) => x.ops.filter((o) => o.f === 'when' || o.f === 'lasts' || o.f === 'state').map((o) => o.id)))].filter((x) => x !== id);
 /** Something was said back that is worth opening again. "Kept." is not, also where a model read the sentence and found nothing but words in it. */
 const hasAnswer = (h: Happening): boolean => { const r = replyOf(h); return !!r?.lost || !!r?.line && r.state !== 'kept' && !(r.state === 'done' && !!r.deeds?.length && r.deeds.every((d) => d.do === 'words')); };
 /** Kept as words and as nothing else: no record, no change, no answer. */
@@ -60,7 +60,7 @@ export function turnOf(c: Ctx, h: Happening): Turn {
   const lists = [...(sums.length ? [{ title: L.theFigures, rows: sums }] : []), ...found], recalled = sentOf(h).some((x) => x.job === 'recall') ? n : 0, sent = r.leaving === 'forget' && (!!c.s.find(WENT) || anySent(c.s));
   const own = voiceFor('', h.text ?? ''), will = first && r.state === 'done' && !/ I did not understand “/.test(r.line ?? '') && own.lang === 'en' && !own.other ? understood(c, madeBy(c, h.id), /\b(at|by) (\d|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|noon|midnight|half|quarter)|\d ?[ap]\.?m\b|\d:\d\d/i.test(h.text ?? '')) : undefined;
   // Something here has an hour that a phone would ring at, and nothing can: the answer says so itself, in the language it was given in.
-  const live = (r.state === 'done' || r.state === 'asking') && !back ? [...madeBy(c, h.id), ...changedIds(c, h.id).map((id) => c.s.get(id)).filter((x): x is Rec => !!x)] : [], hush = live.length ? silence(c) : undefined, mute = hush && live.some((x) => toRing(c, x)) ? hush : undefined, after = mute ? say(mute === 'no' ? 'ringsOff' : 'cannotRing', {}, own) : reminderLine(c, live, own);
+  const live = (r.state === 'done' || r.state === 'asking') && !back ? [...madeBy(c, h.id), ...changedIds(c, h.id).map((id) => c.s.get(id)).filter((x): x is Rec => !!x)] : [], hush = live.length ? silence(c) : undefined, mute = hush && live.some((x) => toRing(c, x)) ? hush : undefined, after = mute ? say(mute === 'no' ? 'ringsOff' : 'cannotRing', {}, own) : '';
   const whole = (line: string): string => after && !line.endsWith('?') ? `${line.replace(/([^.!?…])$/, '$1.')} ${after}` : line;
   // Has the question said it already? Then no small line under it says it once more.
   const text = r.question && askedHere(c, h.text ?? '', r.question.text), told = text !== r.question?.text;

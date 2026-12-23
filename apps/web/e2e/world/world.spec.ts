@@ -70,6 +70,14 @@ const arrived = () => expect.poll(async () => { const all = await world<string[]
 async function onlyLocked(...words: string[]) {
   await arrived(); for (const w of words) expect(await world('holds', w), `${w}, on the server`).toEqual([]);
 }
+for (const width of [320, 360, 390]) test(`the yes and the no of the lock are seen together at ${width}, however large the text`, async ({ context }, info) => {
+  const page = await withFinger(context); await page.addInitScript(() => { document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = '200%'; }); }); await page.setViewportSize({ width, height: 780 });
+  await page.goto(at(ONE, `i#${await world<string>('invite')}`)); await say(page, 'Buy milk'); const yes = button(page, 'Lock it'), no = page.locator('.lock-offer').getByRole('button', { name: 'Not now' }); await expect(yes).toBeVisible(SLOW);
+  await expect(page.locator('.lock-offer')).toContainText('Lock this with this computer’s lock, the way you sign in to it. The computer checks it, and I never receive it.');
+  const [a, b] = await Promise.all([yes, no].map((x) => x.evaluate((e) => { const r = e.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), left: r.left, right: r.right, cut: e.scrollWidth > e.clientWidth }; })));
+  expect([b.top, b.bottom], 'one row').toEqual([a.top, a.bottom]); expect(a.right).toBeLessThan(b.left); expect(b.right).toBeLessThanOrEqual(width); expect([a.cut, b.cut]).toEqual([false, false]);
+  await no.scrollIntoViewIfNeeded(); await page.screenshot({ path: info.outputPath(`lock-${width}.png`) });
+});
 test('the first two requests of a first minute are ended half-way: the page sends them again without a word, and the person notices nothing', async ({ context }) => {
   await world('ends', '2'); const page = await context.newPage(), sent: number[] = []; page.on('response', (r) => { if (r.url().endsWith('/v1/begin')) sent.push(r.status()); });
   await page.addInitScript(() => { const all: string[] = []; Object.assign(window, { stood: all }); new MutationObserver(() => { const t = document.body?.innerText ?? ''; if (t !== all.at(-1)) all.push(t); }).observe(document, { subtree: true, childList: true, characterData: true }); });

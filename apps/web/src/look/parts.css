@@ -210,6 +210,8 @@ a.band { --pressed: color-mix(in srgb, var(--on-sleep) 10%, transparent); }
   .one-line { white-space: normal; }
   .futures, .pair, .pair:has(> :nth-child(4)) { grid-template-columns: minmax(0, 1fr); grid-auto-flow: row; }
   .pair:has(> :nth-child(4)) > :nth-child(n) { grid-column: auto; }
+  .pair.beside { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pair.beside .button { padding-inline: 4px; }
   .task-row { align-items: flex-start; }
   .segmented { flex-direction: column; }
 }

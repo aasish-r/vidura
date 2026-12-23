@@ -115,6 +115,13 @@ export const LINES = table({
   nothingRings: { en: 'Kept. Nothing rings for this.', hi: 'Rakh liya. Iske liye kuch nahi bajega.' },
   hourGone: { en: '{time} has passed today.', hi: 'Aaj {time} nikal gaya.' },
   ringsNot: { en: 'This does not ring yet. When shall I remind you?', hi: 'Yeh abhi nahi bajega. Kab yaad dilana hai?' },
+  /** The same three questions where nothing can ring: they ask for the hour and promise nothing. */
+  whenFor: { en: 'When is it for?', hi: 'Yeh kab ke liye hai?' },
+  isItFor: { en: 'Is that hour for “{thing}”?', hi: 'Kya yeh waqt “{thing}” ke liye hai?' },
+  whichFor: { en: 'Which one is that hour for?', hi: 'Yeh waqt kiske liye hai?' },
+  /** Behind the answer to something with an hour, where nothing can ring. */
+  cannotRing: { en: 'This page cannot ring, so I cannot call you then.', hi: 'Yeh page baj nahi sakta, isliye us waqt yaad dilana yahan se nahi hoga.' },
+  ringsOff: { en: 'Notifications are off, so I cannot call you then.', hi: 'Notifications band hain, isliye us waqt yaad dilana yahan se nahi hoga.' },
   remindWhat: { en: 'What shall I remind you of then?', hi: 'Us waqt kya yaad dilana hai?' },
   whichDay: { en: 'Which day, for {thing}?', hi: '{thing} kis din?' },
   howMuch: { en: 'How much was it?', hi: 'Kitna tha?' },
@@ -333,7 +340,7 @@ export const LINES = table({
   inviteOnly: { en: 'This is open only to invited people for now. You can look around, but I cannot answer yet.' },
   askNotify: { en: 'To ring you at {time}, I need your phone\'s leave.' },
   noNotify: { en: 'Then I will not ring. {thing} waits in your day.' },
-  askLock: { en: 'Lock this with {lock}. It can then open on your other devices too, and I never receive {it}.' },
+  askLock: { en: 'Lock this with {lock}, the way you {known}. {Who} checks it, and I never receive it. Your records can then open on your other devices too.' },
   noLock: { en: 'Then this device is the only way in. You can add it from your initial, at the top.' },
   askHome: { en: 'Safari clears what a page keeps when you have not touched it for seven days. An icon on your Home Screen is left alone. It starts empty, so now is the time.' },
   askWish: { en: 'Shall I tell the people who make Vidura?' },

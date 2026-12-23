@@ -23,7 +23,7 @@ Our tests walk every one of these ways with a made-up fingerprint reader. They c
 | Do | You must see |
 | --- | --- |
 | Open the first invite in Chrome. Tap “Madam” or “Sir” | |
-| Say or type: Remind me to water the plants | Under the answer: “Lock this with your fingerprint.” |
+| Say or type: Remind me to water the plants | Under the answer: “Lock this with your fingerprint” |
 | “Lock it”, and your finger. Note where the phone says it is kept | “Locked with your fingerprint. It opens on your other devices too, wherever you keep your passwords.” |
 | “Day”, your initial at the top, “Your devices”. Wait up to a minute | “Last locked copy:” and the hour |
 | Chrome: *Settings, Site settings, All sites, vidura-app.pages.dev, Delete* | |

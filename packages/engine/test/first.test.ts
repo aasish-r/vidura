@@ -63,7 +63,7 @@ test('empty, with no way to a model: the first two sentences, and a restart', as
 test('the first answer says what will happen now with each thing, from the records, with the address just chosen', async () => {
   for (const [words, line] of [['Remind me to take my tablet every morning at eight and count my migraines', 'Noted, madam. I will ask about the tablet at 08:00 each morning, and count the migraines as you mention them.'], ['I take a blood pressure tablet every morning at eight, and I get migraines.', 'Noted, madam. I will ask about the blood pressure tablet at 08:00 each morning, and count the migraines as you mention them.'],
     ['Paid 600 for dinner', 'Noted, madam. I will count ₹600 under food.'], ['Gym every Monday at 7am', 'Noted, madam. I will put the gym in your day every Monday at 07:00.'], ['Remind me to pay rent by Friday', 'Noted, madam. I will keep “Pay rent” in sight until Friday.'], ['Note: the blue tiles, not the green', 'Noted, madam. I will keep your words in Notes.'], ['Weight 64.1', 'Weight 64.1, today.']] as const) {
-    const { e } = person(WED); await e.run({ do: 'address', as: 'madam' }); const t = await e.say(words); assert.equal(t.line, line, words);
+    const { e } = person(WED, { place: () => ({ kind: 'phone' }) }); await e.run({ do: 'ringing', ring: 'yes' }); await e.run({ do: 'address', as: 'madam' }); const t = await e.say(words); assert.equal(t.line, line, words);
     if (t.change && /food/.test(line)) { assert.ok((await e.run({ do: 'undo', change: t.change })).ok); assert.doesNotMatch((await e.once('turn', { id: t.id })).line ?? '', /I will count/); }
   }
 });
@@ -142,7 +142,7 @@ test('the very first sentence is taken back: what was said after it stays in the
 });
 
 test('the first minute, with a tablet and no hour: one light question, one tap, and then the line of the drawing', async () => {
-  const { e } = person(WED); await e.run({ do: 'address', as: 'madam' }); const t = await e.say('I take a blood pressure tablet every morning, and I get migraines.'); assert.deepEqual([t.question?.text, t.question?.options.map((o) => o.label)], ['At what time each morning?', ['07:00', '08:00', '09:00', 'Another time', 'No reminder']]);
+  const { e } = person(WED, { place: () => ({ kind: 'phone' }) }); await e.run({ do: 'ringing', ring: 'yes' }); await e.run({ do: 'address', as: 'madam' }); const t = await e.say('I take a blood pressure tablet every morning, and I get migraines.'); assert.deepEqual([t.question?.text, t.question?.options.map((o) => o.label)], ['At what time each morning?', ['07:00', '08:00', '09:00', 'Another time', 'No reminder']]);
   await e.run({ do: 'choose', turn: t.id, key: t.question!.options[1].key }); const done = await e.once('turn', { id: t.id }); assert.equal(done.line, 'Noted, madam. I will ask about the blood pressure tablet at 08:00 each morning, and count the migraines as you mention them.'); assert.equal(done.first?.title, 'Now in your Vidura');
 });
 test('the hour is tapped under the very first sentence: its task stands in the list, once, and so does all that is said later', async () => {

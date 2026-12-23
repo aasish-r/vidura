@@ -468,7 +468,7 @@ test('closing one device never ends what lies there alone: a file, what only it 
 });
 test('the word for one’s own lock follows the device in the hand, in every answer about keys and under the first answer', async () => {
   for (const [kind, word] of [['finger', 'your fingerprint'], ['face', 'your face or fingerprint'], ['computer', 'this computer’s lock']] as const) {
-    const { a, f } = await begun({ own: kind }); await a.e.say('Buy milk'); assert.ok((await offer(a, { finger: true }))!.line.startsWith(`Lock this with ${word}.`)); assert.ok((await step(a, { step: 'link', secret: b64(rand(32)) })).line!.includes(word)); assert.ok((await lockIt(a, f)).line!.startsWith(`Locked with ${word}`)); assert.ok((await a.e.once('sealed', {})).note.toLowerCase().includes(word));
+    const { a, f } = await begun({ own: kind }); await a.e.say('Buy milk'); assert.ok((await offer(a, { finger: true }))!.line.startsWith(`Lock this with ${word}, the way you `)); assert.ok((await step(a, { step: 'link', secret: b64(rand(32)) })).line!.includes(word)); assert.ok((await lockIt(a, f)).line!.startsWith(`Locked with ${word}`)); assert.ok((await a.e.once('sealed', {})).note.toLowerCase().includes(word));
     assert.deepEqual((await a.e.once('devices', {})).ways.map((w) => w.name), ['Your device’s lock'], 'in the list it is the same everywhere');
   }
 });

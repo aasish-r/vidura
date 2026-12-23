@@ -33,6 +33,12 @@ function dose(about: string, at: number, day: Day, text: string): Entry[] {
 const plain = (about: string, at: number, title: string, clock: string, start: string, g: Go, done?: string): Entry => ({ id: `${about}/${start}`, at, until: at + 3 * HOURS, exact: false, about, title, body: clock, locked: L.reminder(clock), buttons: done ? [{ key: 'done', label: done }] : [], go: go(g) });
 const again = (end: number, last: Day): Entry => ({ id: `open/${last}`, at: end + HOURS, until: end + 72 * HOURS, exact: false, title: L.openAgain, locked: L.openAgain, buttons: [], go: go({ to: 'day', day: last }) });
 
+/** Did the person give this an hour, on the page of tasks? A place that Vidura found for a task was never asked to ring, and an appointment has its row in the day. */
+export function ownHour(c: Ctx, h: Happening): boolean {
+  const t = c.s.find(h.thing); if (!t || h.act !== 'do' || h.state !== 'planned' || !h.when.start || h.via !== 'said' || t.state === 'done' || t.state === 'dropped' || (t.holder !== undefined && t.holder !== c.w.me)) return false;
+  return (t.role === 'task' || (t.role === 'rhythm' && !t.serves && ['side', 'goal', 'project'].includes(c.s.find(t.parent)?.role ?? ''))) && h.moves?.at(-1)?.by !== 'vidura';
+}
+
 export function agendaOf(c: Ctx): Agenda {
   const zone = c.w.zone, ms = (w: string) => instant(w, zone) * 60_000, now = c.w.now * 60_000, last = addDays(c.today, DAYS), entries: Entry[] = [], over = new Set<string>();
   const known = (id: Id | undefined, h?: Happening) => h?.moves?.at(-1)?.at ?? c.s.find(id)?.made ?? '';
@@ -64,10 +70,9 @@ export function agendaOf(c: Ctx): Agenda {
     }
   }
 
-  // What the person gave an hour to, on the page of tasks. A place that Vidura found for a task was never asked to ring, and an appointment has its row in the day.
+  // What the person gave an hour to.
   for (const h of c.s.between(c.today, last)) {
-    const t = c.s.find(h.thing); if (!t || h.act !== 'do' || h.state !== 'planned' || !h.when.start || h.via !== 'said' || t.state === 'done' || t.state === 'dropped' || (t.holder !== undefined && t.holder !== c.w.me)) continue;
-    if (!(t.role === 'task' || (t.role === 'rhythm' && !t.serves && ['side', 'goal', 'project'].includes(c.s.find(t.parent)?.role ?? ''))) || h.moves?.at(-1)?.by === 'vidura' || known(t.id, h) >= h.when.start) continue;
+    const t = c.s.find(h.thing); if (!t || !h.when.start || !ownHour(c, h) || known(t.id, h) >= h.when.start) continue;
     const at = span(h.when, zone)![0] * 60_000, clock = c.f.clock(h.when.start), about = t.role === 'task' ? t.id : h.id;
     entries.push(plain(about, at, nameOf(c.s, h), clock, h.when.start, { to: 'task', id: t.id }, t.does?.some((e) => isMoney(e.unit)) ? L.paid : 'Done'));
   }

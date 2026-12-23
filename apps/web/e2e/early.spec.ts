@@ -39,6 +39,12 @@ test('with no connection before the rules are there, the page says that this is 
     await page.goto(`${s.at}/#/tasks/personal`); await expect(ladder(page)).toHaveCount(1); await page.reload(); await expect(ladder(page)).toHaveCount(1); await expect(bar(page)).toHaveValue('');
   } finally { await page.context().setOffline(false); await s.close(); }
 });
+test('a phone says that it is online before anything can be fetched: the sentence is tried again, and not given up', async ({ page }) => {
+  const s = await site(path.resolve(import.meta.dirname, '../dist')); try {
+    await cut(page, s, 'Buy a ladder by Friday'); const asked = () => s.asked.filter(reading).length, before = asked(); await page.context().setOffline(false); await expect.poll(asked).toBeGreaterThan(before + 1); s.mend();
+    await expect(bar(page)).toHaveValue('', { timeout: 15_000 }); await expect(page.locator('.turn .voice', { hasText: NONE })).toHaveCount(0); await expect(page.locator('.turn .voice').first()).toBeVisible(); await page.goto(`${s.at}/#/tasks/personal`); await expect(ladder(page)).toHaveCount(1);
+  } finally { await page.context().setOffline(false); await s.close(); }
+});
 test('whoever has changed the words meanwhile sends them, and nobody else', async ({ page }) => {
   const s = await site(path.resolve(import.meta.dirname, '../dist')); try {
     await cut(page, s, 'Buy a ladder by Friday'); await bar(page).fill('Buy a ladder by Friday, the small one'); await back(page, s); await page.waitForTimeout(1500);

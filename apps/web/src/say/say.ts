@@ -50,17 +50,20 @@ const isNotRead = (e: unknown) => e instanceof Error && (e.name === 'NotRead' ||
 /** The words go back to where they were said from, above whatever was begun since. They leave the place where they waited in the same write, so they are not sent a second time at the next start. `away`: until they lie there, there is nothing to take out. */
 async function backInTheBar(s: Sent, away: Promise<void>) {
   await away; await putBack({ text: s.text, at: s.at }, waitingAs(s)).catch(() => {});      // a drawer that takes nothing: they stand in the bar all the same
-  const none = !navigator.onLine; toRead = none ? s : undefined;
+  const none = !navigator.onLine || (s === tried && tries < PAUSES.length); toRead = none ? s : undefined; if (none && navigator.onLine) setTimeout(readAgain, PAUSES[tries++]);
   show({ ...answers.value.get(s.id)!, state: 'kept', line: none ? COPY.noConnection : COPY.notReadYet });              // said once it is true, also for somebody who closes the page that very moment
 }
 /** The sentence that lies in the bar only because there is no connection. It is read when there is one, as was said. */
-let toRead: Sent | undefined;
-addEventListener('online', () => {
-  const s = toRead; toRead = undefined; if (!s) return;
+let toRead: Sent | undefined, tried: Sent | undefined, tries = 0;
+/** A phone says that it is online some moments before anything can be fetched. In milliseconds. */
+const PAUSES = [500, 2000, 5000, 15_000];
+addEventListener('online', () => { tries = 0; readAgain(); });
+function readAgain() {
+  const s = toRead; toRead = undefined; if (!s) return; tried = s;
   // Whoever has changed the words, or speaks just now, has them in hand and sends them.
   if (draft.value.trim() !== s.text || hearing.value) { show({ ...answers.value.get(s.id)!, line: COPY.notReadYet }); return; }
   const away = keep(waitingAs(s), s); sent(away); show({ ...answers.value.get(s.id)!, state: 'reading', line: undefined }); leave(s, away);
-});
+}
 function leave(s: Sent, away: Promise<void>) {
   deliver(s).catch((e: unknown) => (isNotRead(e) ? backInTheBar(s, away) : show({ ...answers.value.get(s.id)!, state: 'kept', line: undefined })));   // it still waits in the drawer: tried again at the next start
 }

@@ -44,7 +44,7 @@ test('opened yesterday, and today with no connection: a sum said before anything
     await context.setOffline(true); const asked = s.asked.length, page = await context.newPage(); await page.goto(`${s.at}/`); await bar(page).fill('Paid 20 for tea'); await page.keyboard.press('Enter');
     await expect(page.locator('.turn .voice').first()).toContainText('20'); await expect(page.locator('.turn .voice', { hasText: 'could not read' })).toHaveCount(0); await expect(bar(page)).toHaveValue('');
     const on = async (day: string) => { await page.goto(`${s.at}/#/words/${day}`); return page.locator('main'); }, day = (n: number) => new Date(Date.now() + 19_800_000 - n * 86_400_000 - 4 * 3_600_000).toISOString().slice(0, 10);
-    await expect(await on(day(0))).toContainText('Paid 20 for tea'); await expect(page.locator('main')).not.toContainText('canteen'); await expect(await on(day(1))).toContainText('Paid 340 at the canteen'); expect(s.asked.length, 'nothing was fetched').toBe(asked);
+    await expect(await on(day(0))).toContainText('Paid 20 for tea'); await expect(page.locator('main')).not.toContainText('canteen'); await expect(await on(day(1))).toContainText('Paid 340 at the canteen'); expect(s.asked.slice(asked).filter((f) => f !== '/sw.js'), 'nothing was fetched, but for the browser\'s own look for a newer version, which no test can hold back').toEqual([]);
   } finally { await context.setOffline(false); await s.close(); }
 });
 test('nothing for a later day is fetched while the first screen waits for its records, and nobody pays for the example', async ({ page }) => {

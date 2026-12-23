@@ -73,7 +73,10 @@ export const KEYS = ['ring', 'home', 'lock', 'keep', 'calendar', 'health', 'stat
 /** The days that the same sentence left out: "every Monday, except Mon 28 Dec". They are read from what stands on record. */
 function except(c: Ctx, r: Thing): string {
   const by = new Set(r.from?.map((x) => x.id)), days = c.s.touching(r.id).filter((h) => h.thing === r.id && !!h.slot && h.state === 'skipped' && h.from?.some((x) => by.has(x.id))).map((h) => h.slot!).sort(), say = (d: Day) => c.f.day(d, { from: c.today });
-  return !days.length ? '' : L.first.except(days.length > 3 ? `${say(days[0])} to ${say(days.at(-1)!)}` : days.map(say).join(' and '));
+  if (!days.length) return '';
+  // Days that follow one another are said by the first and the last of them, and never across one that stands.
+  const stands = c.s.between(days[0], days.at(-1)!).filter((h) => h.thing === r.id && h.state === 'planned').map((h) => h.when.day), runs: Day[][] = []; for (const d of days) { const last = runs.at(-1); if (last && !stands.some((x) => x > last.at(-1)! && x < d)) last.push(d); else runs.push([d]); }
+  const all = runs.flatMap((x) => (x.length > 3 ? [`${say(x[0])} to ${say(x.at(-1)!)}`] : x.map(say))); return L.first.except(all.length > 2 ? `${all.slice(0, -1).join(', ')} and ${all.at(-1)}` : all.join(' and '));
 }
 export function noted(c: Ctx, key: Offer['key'], how: 'seen' | 'taken' | 'no'): Thing[] {
   const was = offered(c, key), days = daysOf(was); if (how === 'seen' && (days.includes(c.today) || (was?.state === 'done' && !COMES_BACK.has(key)))) return [];

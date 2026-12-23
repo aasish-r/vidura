@@ -123,7 +123,7 @@ class Filing {
   // ---- when
   /** Something that comes again, without the days that were left out: each of them stands on record as left out, so that it can be put back. */
   private again(t: Thing, x: Deed): void {
-    this.put(t); for (const [a, b] of x.but ?? []) for (let day = a, n = 0; day <= b && n < 62; day = addDays(day, 1), n++) if (!t.rule!.on || t.rule!.on.includes(dow(day))) this.put({ id: `${t.id}@${day}`, act: 'do', ...this.mine, thing: t.id, slot: day, state: 'skipped', effects: [], when: { day, ...(t.rule!.at ? { start: wall(day, t.rule!.at) } : {}) } });
+    this.put(t); for (const [a, b] of x.but ?? []) for (let day = a, n = 0; day <= b && n < 400; day = addDays(day, 1), n++) if (!t.rule!.on || t.rule!.on.includes(dow(day))) this.put({ id: `${t.id}@${day}`, act: 'do', ...this.mine, thing: t.id, slot: day, state: 'skipped', effects: [], when: { day, ...(t.rule!.at ? { start: wall(day, t.rule!.at) } : {}) } });
   }
   private rule(x: Deed): Rule {
     // An hour that has passed today begins tomorrow: nobody missed what they had not asked for yet.

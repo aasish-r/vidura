@@ -1,13 +1,14 @@
 // "Every Monday except 28 December" leaves out that day and says so, and a dentist that moves to next week has days to tap (C4's 1 and 5).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import type { Day } from '@vidura/core';
 import { createEngine } from '../src/host.ts';
 
 /** Thursday 17 December 2026, ten in the morning in India. `acts`: what a model would have read, by hand. Without them the device reads alone. */
 async function person() {
   let acts: object[] = []; const blank = { do: '', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' };
   const e = createEngine({ clock: () => Date.parse('2026-12-17T10:00:00+05:30'), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: (async (job: string) => job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' }) as never });
-  const say = async (words: string, act?: object) => { await e.run({ do: 'connect', source: 'model', on: !!act }); acts = act ? [{ ...blank, ...act }] : []; return e.say(words); }, days = () => e.ctx().s.between('2026-12-17', '2027-01-20').filter((h) => h.act === 'do' && h.state === 'planned').map((h) => h.when.day.slice(5));
+  const say = async (words: string, act?: object) => { await e.run({ do: 'connect', source: 'model', on: !!act }); acts = act ? [{ ...blank, ...act }] : []; return e.say(words); }, days = (until: Day = '2027-01-20') => e.ctx().s.between('2026-12-17', until).filter((h) => h.act === 'do' && h.state === 'planned').map((h) => h.when.day.slice(5));
   return { e, say, days };
 }
 const BINS = { do: 'task', what: 'put the bins out', day: 'mon', repeat: 'weekly' }, MONDAYS = ['12-21', '12-28', '01-04', '01-11', '01-18'], YOGA = { do: 'event', what: 'yoga', day: 'mon', time: '19:00', repeat: 'weekly' };
@@ -38,4 +39,25 @@ test('to next week, or into January: its days can be tapped, its own weekday fir
     const { e, say } = await person(); await say('Dentist on Saturday at 4', { do: 'event', what: 'dentist', day: 'sat', time: '16:00' }); const t = await say(words, { do: 'move', what: 'dentist', day }); assert.deepEqual(t.question!.options.map((o) => o.label), labels); await e.run({ do: 'choose', turn: t.id, key: 'd1' });
     assert.deepEqual(e.ctx().s.between('2026-12-17', '2027-02-10').filter((h) => h.act === 'do' && h.state === 'planned').map((h) => h.when.start), [at]); e.stop();
   }
+});
+test('an exception only leaves days out: the start and the day of the month stay as they were said (the hourly session, 7988767608)', async () => {
+  const RENT = { do: 'task', what: 'pay the rent', time: '09:00', repeat: 'monthly' };
+  for (const [words, act, until, stand] of [
+    ['Pay the rent on the 1st of every month at 9 am except 1 January', { ...RENT, day: '2027-01-01' }, '2027-04-30', ['02-01', '03-01', '04-01']], ['Pay the rent on 5 of every month at 9 am except 5 January', { ...RENT, day: '2027-01-05' }, '2027-03-31', ['02-05', '03-05']],
+    ['Insurance every year on 4 January except 4 January 2027', { do: 'task', what: 'insurance', day: '2027-01-04', repeat: 'yearly' }, '2028-12-31', ['01-04']], ['Yoga every Monday at 7 pm starting 4 January except 4 January', { ...YOGA, day: '2027-01-04' }, '2027-01-25', ['01-11', '01-18', '01-25']], ['Yoga every Monday at 7 pm except 28 December', { ...YOGA, day: '2026-12-28' }, '2027-01-12', ['12-21', '01-04', '01-11']],
+  ] as const) { const { e, say, days } = await person(); await say(words, act); assert.deepEqual(days(until as Day), stand, words); e.stop(); }
+  // The reader has only the day that is left out, and nobody said another one: it is asked, and nothing is filed.
+  const { say, days } = await person(), t = await say('Pay the rent every month at 9 am except 28 December', { ...RENT, day: '2026-12-28' }); assert.match(t.question!.text, /Which day/); assert.deepEqual(days('2027-06-30'), []);
+});
+test('two dates that are joined are all the days between them, or the words are said back', async () => {
+  const DAILY = { ...YOGA, day: '', repeat: 'daily' }, all = Array.from({ length: 23 }, (_, i) => new Date(Date.UTC(2026, 11, 17 + i)).toISOString().slice(5, 10)), xmas = ['12-24', '12-25', '12-26'], turn = ['12-28', '12-29', '12-30', '12-31', '01-01', '01-02', '01-03', '01-04'];
+  for (const [words, gone] of [
+    ['Yoga every day at 7 pm except 28 December - 4 January', turn], ['Yoga every day at 7 pm except 28 December – 4 January', turn], ['Yoga every day at 7 pm except 28 December to 4 January', turn], ['28 December se 4 January tak chhodkar har roz yoga', turn], ['Yoga every day at 7 pm except from 24 to 26 December', xmas], ['Yoga every day at 7 pm except 24-26 December', xmas],
+    ['Yoga todos los días excepto del 24 al 26 de diciembre', xmas], ['Jeden Tag Yoga außer vom 24. bis 26. Dezember', xmas], ['Yoga every day at 7 pm except 24 and 26 December', ['12-24', '12-26']],
+  ] as const) { const { e, say, days } = await person(), t = await say(words, DAILY); assert.deepEqual(days('2027-01-08'), all.filter((d) => !(gone as readonly string[]).includes(d)), words); assert.doesNotMatch(`${t.line}`, /did not understand/, words); e.stop(); }
+  const { say, days } = await person(), t = await say('Yoga every day at 7 pm except 4 January - 28 December', DAILY); assert.deepEqual(days('2027-01-08'), all); assert.match(t.line!, /did not understand “except 4 January - 28 December”/);
+});
+test('the year that is said counts, and no stretch is said across a day that stands', async () => {
+  const far = await person(); await far.say('Yoga every Tuesday at 7 pm except 28 December 2027', { ...YOGA, day: 'tue' }); const s = far.e.ctx().s, on = (d: Day) => s.between(d, d).some((h) => h.act === 'do' && h.state === 'planned'); assert.deepEqual([on('2026-12-29'), on('2027-12-21'), on('2027-12-28'), on('2028-01-04')], [true, true, false, true]);
+  const { say } = await person(), t = await say('Yoga every Monday at 7 pm except 28 December, 4 January, 18 January and 25 January', YOGA); assert.match(t.line!, /except Mon 28, Mon 4 Jan, Mon 18 Jan and Mon 25 Jan/);
 });

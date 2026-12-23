@@ -19,7 +19,12 @@ const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(p
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
   ['"every Monday except 28 December" comes on 28 December', 'packages/engine/src/deeds.ts', 'for (const [a, b] of x.but ?? [])', 'for (const [a, b] of [] as [Day, Day][])', 'except', 'a day that is left out'],
-  ['a reader takes the day that is left out for the first one', 'packages/assistant/src/turn.ts', 'const { day: _, ...open } = when; d.when = open; }', '}', 'except', 'a day that is left out'],
+  ['a reader takes the day that is left out for the first one', 'packages/assistant/src/turn.ts', 'on: [dow(given)] }; d.when = open; }', 'on: [dow(given)] }; }', 'except', 'a day that is left out'],
+  ['the rent of the 1st comes on the 18th, because 1 January is left out', 'packages/assistant/src/turn.ts', "if (d.repeat === 'monthly') {", 'if (false) {', 'except', 'the day of the month stay'],
+  ['of "24 to 26 December" only the two ends are left out', 'packages/assistant/src/right-one.ts', 'out.push(upTo ? { ...p, to: upTo.to, end: upTo.end } : p)', 'out.push(p, ...(upTo ? [upTo] : []))', 'except', 'all the days between'],
+  ['a line between two dates joins nothing', 'packages/assistant/src/days-said.ts', '{ ...x0, dash: true as const }', 'x0', 'except', 'all the days between'],
+  ['"except 28 December 2027" leaves out the one of this year', 'packages/assistant/src/days-said.ts', 'b++; day = year as Day;', '', 'except', 'the year that is said'],
+  ['a stretch is said across a day that stands', 'packages/engine/src/answers/first.ts', 'if (last && !stands.some(', 'if (last && ![].some(', 'except', 'the year that is said'],
   ['a day is left out and nobody says so', 'packages/engine/src/answers/first.ts', '${except(c, r)}${unless}`;', '${unless}`;', 'except', 'several days, a week'],
   ['an exception that is not understood is passed over', 'packages/assistant/src/turn.ts', "text: [aside, d.but &&", "text: [d.but &&", 'except', 'not understood is said back'],
   ['to next week, and nothing to tap', 'packages/assistant/src/turn.ts', 'options: daysFor(d, h, v) } };', 'options: [] } };', 'except', 'its days can be tapped'],

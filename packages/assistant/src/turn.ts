@@ -17,7 +17,7 @@ import { advice, limit } from './limits.ts';
 import { abroad, KINDS, THIS, CLAIMED } from './abroad.ts';
 import { count, onlyEnglish, say, type Voice, readyFor, voiceFor } from './lines.ts';
 import { asPerson } from './who.ts';
-import { leftOutDays, movedFrom, someoneElse, spanOf, takenOff } from './right-one.ts';
+import { exceptIn, leftOutDays, movedFrom, someoneElse, spanOf, takenOff } from './right-one.ts';
 import { begins, whoIs, blank, leaks, Mask, sealed, type SealedKind } from './mask.ts';
 import { clocked } from './clock.ts';
 import { daySaid } from './daywords.ts';
@@ -629,10 +629,18 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
     if (mine?.over) p.over = mine.over;
     // "Every Monday except 28 December": the reader has no place for it, and may even take that day for the first one.
     if (d.repeat && !d.dose && (d.do === 'task' || d.do === 'event')) {
-      const { placesIn } = await daysSaid(), { days: left, other } = leftOutDays(placesIn(said, h.me.today).places, said); if (other) p.over ??= other;
+      const { placesIn } = await daysSaid(), seen = placesIn(said, h.me.today), { days: left, other } = leftOutDays(seen.places, said); if (other) p.over ??= other;
+      if (!left.length && !other && !d.days?.on) p.over ??= exceptIn(said);
       if (left.length) {
         d.but = left.map((x) => [x.from, x.to]); if (p.over && spoken(p.over, placesIn, h.me.today)) delete p.over;
-        if (when.day && left.some((x) => when.day! >= x.from && when.day! <= x.to)) { if (d.repeat === 'weekly' && !d.days?.on) d.days = { ...d.days, on: [dow(when.day)] }; const { day: _, ...open } = when; d.when = open; }
+        // An exception only leaves days out. The start that was said stays, and so does the day of the month: a reader may have given the day that is left out for either.
+        if (when.day && left.some((x) => when.day! >= x.from && when.day! <= x.to)) {
+          const own = seen.places.filter((x) => !x.whole && !left.some((y) => x.i >= y.i && x.i <= y.end)), given = when.day, { day: _, ...open } = when, start = own.find((x) => x.from === given);
+          if (d.repeat === 'monthly') {
+            const figures = [...said.normalize('NFC').matchAll(/[\p{L}\p{M}]+|\d+/gu)].some((m, i) => m[0] === String(+given.slice(8)) && !left.some((y) => i >= y.i && i <= y.end));
+            if (!figures && !own.some((x) => x.from.slice(8) === given.slice(8))) { if (own.length === 1) d.when = { ...when, day: own[0].from }; else { d.when = open; wonder(say('whichDay', { thing: inSentence(d.what) }, v), [], { deed: d, need: 'day' }); continue; } }
+          } else if (!start) { if (d.repeat === 'weekly' && !d.days?.on) d.days = { ...d.days, on: [dow(given)] }; d.when = open; }
+        }
       }
     }
     if (often) { wonder(say('howOftenIs', { thing: cap(d.what) }, v), eachOften(d, h, v)); p.over = often; continue; }
@@ -740,7 +748,7 @@ function atWhatTime(text: string, p: Extract<Pending, { need: 'time' }>, h: Hand
   const got = atHours(p, all, h, v); return 'deeds' in got ? filed(got.deeds, p, h, quiet, keep, p.filed ? h.me.askedChange : undefined).then((a) => ({ ...a, answers: true as const })) : { ...nothing(keep), state: 'asking', question: got.question, answers: true };
 }
 /** Are these words an exception and nothing more, so that nothing of them is left to say? */
-const spoken = (over: string, placesIn: typeof import('./days-said.ts').placesIn, today: Day): boolean => { const { places, loose } = placesIn(over, today), days = new Set<number>(); for (const x of places) for (let k = x.i; k <= x.end; k++) days.add(k); return places.length > 0 && !loose.length && [...over.normalize('NFC').matchAll(/[\p{L}\p{M}]+|\d+/gu)].every((m, k) => days.has(k) || /^(?:but|except|excluding|not|nor|and|or|on|the|in|this|only|no|ko|nahi+n?|chhodkar|ke|alawa|siwa|excepto|exceto|sauf|außer|ausser|tranne|salvo|menos|aber|nicht|am|el|le|il|em|en|y|e|et|und|de|di)$/iu.test(m[0])); };
+const spoken = (over: string, placesIn: typeof import('./days-said.ts').placesIn, today: Day): boolean => { const { places, loose } = placesIn(over, today), days = new Set<number>(); for (const x of places) for (let k = x.i; k <= x.end; k++) days.add(k); return !loose.length && [...over.normalize('NFC').matchAll(/[\p{L}\p{M}]+|\d+/gu)].every((m, k) => days.has(k) || /^(?:but|except|excluding|not|nor|and|or|on|the|in|this|only|no|ko|nahi+n?|chhodkar|ke|alawa|siwa|from|to|till|until|through|vom|bis|zum|del|al|a|au|du|ao|dal|se|tak|excepto|exceto|sauf|außer|ausser|tranne|salvo|menos|aber|nicht|am|el|le|il|em|en|y|e|et|und|de|di)$/iu.test(m[0])); };
 /** Days to tap for something that moves into a week or a month, or to no day that was said: its own weekday first. */
 function daysFor(d: Deed, h: Hands, v: Voice): Option[] {
   const today = h.me.today, { week, month, ...rest } = d.when, stands = d.id ? h.stands?.(d.id)?.turns[0]?.day : undefined, own = dow(stands ?? today), ahead = (a: Day, n: number) => Array.from({ length: n }, (_, i) => addDays(a, i)).filter((x) => x > today && x !== stands);

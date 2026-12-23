@@ -17,7 +17,7 @@ function device(t: TestContext) {
   return { start, quiet, sql, day() { time += DAY; }, raw: () => readFileSync(file).toString('latin1').toLowerCase().split('zorblax').length - 1, times: () => renewed, full(yes: boolean) { full = yes; } };
 }
 /** Notes of all lengths, so that the database has to move them about. */
-const notes = (n: number, word: string): Rec[] => Array.from({ length: n }, (_, i) => ({ id: `${word.slice(-3)}${i}`, role: 'note', name: `${word} ${i}`, text: `${word} mango `.repeat(1 + ((i * 37) % 90)), by: 'meera', via: 'typed', made: '2026-12-17T10:00' }) as never);
+const notes = (n: number, word: string): Rec[] => Array.from({ length: n }, (_, i) => ({ id: `${word.slice(-3)}${i}`, role: 'note', name: `${word} ${i}`, text: `${word} mango `.repeat(1 + ((i * 37) % 90)), by: 'meera', via: 'said', made: '2026-12-17T10:00' }) as never);
 
 test('what was forgotten is gone from the bytes of the file at the next tidying, and everything else is there', async (t) => {
   const d = device(t), e = d.start(); await d.quiet(); e.change(() => e.store.commit('meera', [...notes(150, 'zorblax'), ...notes(150, 'lantern')] as never)); assert.ok(d.raw() > 100);

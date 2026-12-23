@@ -771,7 +771,7 @@ const BREAKS = [
   ["the file is written anew though nothing was forgotten", 'packages/engine/src/host.ts', " || (kept<number>(sql, 'renewed') ?? 0) === life.store.forgotten.size) return;", ") return;", 'renew', "only when something was forgotten"],
   ["the file is written anew while somebody is there", 'packages/engine/src/host.ts', "if (used !== was || said.size || talking || tidying || !indexed) { renew(); return; }", "", 'renew', "nobody has asked for anything"],
   ["a disk without room counts as written anew", 'packages/engine/src/host.ts', "catch { /* the next tidying tries again */ }", "catch { sql.transaction([keep('renewed', life.store.forgotten.size)]); }", 'renew', "a disk without room"],
-  ["the opening waits for the old half of the history, to tidy what was taken back", 'packages/engine/src/host.ts', "leaving = life.store.log.waits; if (leaving) return;", "", 'look-first', "without the old half"],
+  ["the opening waits for the old half of the history, to tidy what was taken back", 'packages/engine/src/host.ts', "leaving = life.store.log.waits; if (leaving) return;", "", 'look-first', "tidied when the old half has come"],
   ["after the old half has come nobody tidies what was taken back", 'packages/engine/src/host.ts', " if (!over && leaving && !tidying) again();", "", 'look-first', "tidied when the old half has come"],
   // Forgetting everything, with several windows. These are noticed by real windows: e2e/forget.mjs
   ['the window that forgot everything begins again and takes the records from a new one', 'packages/engine/src/worker.ts', "gone(yes); if (yes) return 'over';", 'gone(yes);', 'windows', 'waits its turn'],

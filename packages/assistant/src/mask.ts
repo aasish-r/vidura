@@ -100,6 +100,7 @@ const touching = (gap: string) => /^ ?$/.test(gap);
 /** "dr said": what a doctor does is no name. */
 const DOES = /^(said|says|told|tells|gave|gives|asked|asks|wants|wanted|wrote|called|calls|has|had|is|was|will|did|does|thinks|put|changed|stopped|ne|ko|ka|ki|ke|se|bole|bola|boli)$/;
 const TITLE = /^(dr|mr|mrs|ms|miss|shri|smt|prof|professor|sir|tio|tia|don|doña)$/i, AFTER = /^(uncle|aunty|auntie|aunt|ji|bhai|bhaiya|didi|bhabhi|sir|madam|anna|akka|chechi|chettan|garu|आंटी|अंकल|जी|भाई|दीदी|सर)$/i;
+const TO_WHOM = /^(?:lend|lent|send|sent|give|gave)$/i;
 const PERSON_NEXT = /^(with|w|met|meet|call|called|told|tell|ask|asked|from|visit|thank|paid|owe|named|से|को)$/i, NAMED = /^(called|named|naam|name)$/i;
 /** German writes every noun with a capital, so there a capital proves nothing after an article or an adjective: "das Treppenhaus", "neue Kaffeemaschine". */
 const GERMAN = /(?<!\p{L})(?:der|das|den|dem|ein|eine|einen|einem|einer|ich|mir|mich|und|nicht|für|ist|hat|habe|haben|mein|meine|meinen|dein|deinen|wir|auf|vom|zum|zur|bei|noch|oder|wann|wie|wird|soll|kann)(?!\p{L})/giu, NOUN_NEXT = /^(?:der|die|das|den|dem|des|ein|eine|einen|einem|einer|eines|kein\p{L}*|mein\p{L}*|dein\p{L}*|sein\p{L}*|ihr\p{L}*|unser\p{L}*|euer|eure\p{L}*|dies\p{L}*|jed\p{L}*|welch\p{L}*|alle|viel\p{L}*|vom|zum|zur|im|am|beim|ins|ans)$/iu, LOOKS = /^(?:neu|alt|gut|klein|gro[ßs]|schön|letzt|nächst|erst|zweit|ganz|halb|eigen|billig|teur|gebraucht)\p{Ll}*$/iu, ADJECTIVE = /^\p{Ll}{2,}(?:e|en|er|es|em)$/u, NOUN = /(?:ung|heit|keit|schaft|tion|tät|chen)(?:en)?$/;
@@ -119,9 +120,9 @@ const I_AM = (word: string, prev: string, next: string, text: string) => ALONE(w
 
 /** "Insulin lena bhool gayi": to take, and no Lena. "Lena ko 500 diye" is her. */
 /** What only a person does, gets or is called: "bina ne", "lena ko 500", "asha owes me". */
-const PERSON_DOES = /^(?:ne|ने|ko|को|says|said|told|tells|wants|wanted|asked|asks|called|calls|came|comes|owes|paid|wrote|thinks|keeps|lands|dit|dice|diz|sagt|zegt|dijo|disse)$/iu;
+const PERSON_DOES = /^(?:ne|ने|ko|को|says|said|told|tells|wants|wanted|asked|asks|called|calls|came|comes|owes|paid|wrote|thinks|keeps|lands|dit|dice|diz|sagt|zegt|dijo|disse|has|had|got|gave|gives|sent|took|takes|will|can|does(?:n['’]?t)?|has(?:n['’]?t)|won['’]?t|can['’]?t|did(?:n['’]?t)?|lent|borrowed|cancell?ed|delivered|signed)$/iu;
 /** What is said of a person, and now and then of a thing: "kiran aayi thi", "carol is ill". */
-const PERSON_IS = /^(?:(?:aa?y|ga?y|aaye?g|jaye?g|bol|boleg|rah|kart|kareg|th|baith|so|ro)[aie]|bimaa?r|beemaa?r|naaraa?z|आ(?:या|यी|ई|ए|एगा|एगी)|गया|गई|गयी|बोला|बोली|बोले|बीमार|नाराज़?|था|थी)$/iu, STATE = /^(?:ill|sick|unwell|poorly|here|home|away|angry|upset|crying|pregnant|married|sad|tired|hurt|dead|coming)$/i;
+const PERSON_IS = /^(?:(?:aa?y|ga?y|aaye?g|jaye?g|bol|boleg|rah|kart|kareg|baith|so|ro)[aie]|th[ai]|bimaa?r|beemaa?r|naaraa?z|आ(?:या|यी|ई|ए|एगा|एगी)|गया|गई|गयी|बोला|बोली|बोले|बीमार|नाराज़?|था|थी)$/iu, STATE = /^(?:ill|sick|unwell|poorly|here|home|away|angry|upset|crying|pregnant|married|sad|tired|hurt|dead|coming)$/i;
 const SPEAKS = /^(?:कहा|कहना|कहती|कहता|बोला|बोली|बताया|बताना|पूछा|पूछना|फोन|फ़ोन|কল|ফোন|বলা|বলেছে|বললাম)$/u;
 /** "Without papers", and no papers of Bina's: what somebody goes without. Only what is on this list is the word; everything else is hidden. */
 const WITHOUT = /^(?:k[aā]+g[a-z]*z(?:at|on|an|aan|ath)?|ka+ga+[jz]\p{L}*|tick?ets?|ticketan|helmets?|railing|papers?|documents?|visa|passport|licen[cs]e|insurance|receipt|bill|(?:seat ?)?belt|mask|chasham?a|chini|cheeni|namak|doodh|dawai|dawa|paise|paisa|matlab|wajah|ijaa?zat|permission|soche|pu+ch+e|bataye|bataaye|dekhe|khaye|khaaye|nahaye|soye|ruke|काग[\p{L}\p{M}]*|टिकट|हेलमेट|पैसे|बताए|पूछे|सोचे|खाए|चीनी|नमक|दवाई|दवा|वजह|मतलब|इजाज़?त)$/iu;
@@ -133,7 +134,7 @@ function isWord(low: string, word: string, prev: string, before: string, next: s
   if (low === 'uma') return code === 'pt' && /^(?:vez|semana|hora|consulta|coisa|pessoa|casa|conta|noite|viagem|reuni[aã]o|caixa|garrafa|pizza|mesa|aula|festa|camisa|bicicleta|cadeira)$/iu.test(next);
   if (low === 'amar') return code === 'bn' && /^(?:taka|ma|baba|mone|kachhe|kache|jonno|ghor|bari|phone|matha|pet|shathe|sathe)$/i.test(next);
   if (low === 'leo') return code === 'sw' && /^(?:asubuhi|jioni|usiku|mchana)$/i.test(next);
-  if (low === 'hari') return code === 'id' && /^(?:senin|selasa|rabu|kamis|jumat|sabtu|minggu|ini|itu|libur)$/i.test(next);
+  if (low === 'hari') return /^(?:senin|selasa|rabu|kamis|jumat|sabtu|minggu)$/i.test(next) || (code === 'id' && /^(?:ini|itu|libur)$/i.test(next));
   return low === 'donna' && code === 'it' && /^(?:una|la|questa|quella)$/i.test(prev);
 }
 const TO_TAKE = (word: string, next: string) => /^(?:lena|lene|leni)$/.test(word) && /^(?:hai|hain|tha|thi|bhool\p{L}*|bhul\p{L}*|padega|padegi|chahiye|hoga|hogi|mat|nahi|nahin|band|shuru|yaad)$/iu.test(next);
@@ -253,7 +254,7 @@ export class Mask {
       const owner = p || poss ? [] : lostApostrophe(this.known, word, next && joins ? next : '', !starts && !titled && /^\p{Lu}/u.test(word));
       if (owner.length) { out += `${text.slice(at, m.index)}${this.token(owner.length > 1 ? 'N' : 'P', word.slice(0, -1), owner.length > 1 ? undefined : owner[0])}'s`; at = m.index + s.length; named = false; return; }
       // What says that it is a person. Only the sentence around it counts, never which name it is: whoever reads that something may be a word learns nothing about the word.
-      const sure = cue || Boolean(poss) || PERSON_NEXT.test(prev) || (PERSON_DOES.test(next) && joins) || (!starts && !titled && !nouns && /^\p{Lu}/u.test(word)), word_ = !sure && (I_AM(word, prev, next, text) || TO_TAKE(word, next) || (joins && isWord(low, word, prev, w[i - 2]?.[0] ?? '', next, code)) || (low === 'julio' && isWord(low, word, prev, w[i - 2]?.[0] ?? '', next, code)));
+      const sure = cue || Boolean(poss) || PERSON_NEXT.test(prev) || TO_WHOM.test(prev) || (PERSON_DOES.test(next) && joins) || (!starts && !titled && !nouns && /^\p{Lu}/u.test(word)), word_ = !sure && (I_AM(word, prev, next, text) || TO_TAKE(word, next) || (joins && isWord(low, word, prev, w[i - 2]?.[0] ?? '', next, code)) || (low === 'julio' && isWord(low, word, prev, w[i - 2]?.[0] ?? '', next, code)));
       const behind = text.slice(m.index + s.length), ahead = text.slice(0, m.index), money = /^\s*(?:(?:₹|rs\.?|inr|[$€£])\s*)?(?!20[23]\d(?!\d))\d{2,}(?![\d:.]*\s?(?:am|pm|h|:))/i.test(behind) || sum(+(/^\s*\uE000(\d+)\uE001/.exec(behind)?.[1] ?? -1)) || /(?:^|[^\d:.])(?!20[23]\d\s)\d{2,}\s$/.test(ahead) || sum(+(/\uE000(\d+)\uE001\s$/.exec(ahead)?.[1] ?? -1));
       // "रवि को 500 दिए": Ravi and Sunday are one word. What gets a sum or is spoken to is somebody.
       const given = heard !== '' && NO_NAME.has(word) && (SOUNDS.has(heard) || ALSO_SOUNDS.has(heard)) && joins && /^(?:को|ने|কে)$/u.test(next) && (/^\s*\S+\s*(?:₹\s*)?(?:\d|\uE000)/u.test(behind) || SPEAKS.test(w[i + 2]?.[0] ?? ''));
@@ -267,8 +268,8 @@ export class Mask {
       else if (cue) kind = 'P';
       else if (!PLURAL_TOO.has(low) && this.close(low)) kind = 'N';                                                                  // Karan is not a misspelt Kiran: hidden, and never tied to him
       else if (listed && !both && (!COMMON.has(low) || (low === 'ganesh' && (money || sure))) && !(indic && KIN.has(low))) { kind = this.almost(word) ? 'N' : 'P'; doubt = !sure; }
-      else if (both && !COMMON.has(low) && ((!starts && (/^\p{Lu}/u.test(word) && !titled || PERSON_NEXT.test(prev))) || (PERSON_DOES.test(next) && joins))) kind = 'P';
-      else if (both && !COMMON.has(low) && (money || (joins && PERSON_IS.test(next)) || (joins && /^(?:is|was)$/i.test(next) && STATE.test(w[i + 2]?.[0] ?? '')))) { kind = 'P'; doubt = true; }
+      else if (both && !COMMON.has(low) && ((!starts && (/^\p{Lu}/u.test(word) && !titled || PERSON_NEXT.test(prev))) || (/^(?:ne|ने|ko|को|says|said|told|tells|wants|wanted|asked|asks|called|calls|came|comes|owes|paid|wrote|thinks|keeps)$/iu.test(next) && joins))) kind = 'P';
+      else if (both && !COMMON.has(low) && low !== 'diya' && (money || (joins && PERSON_IS.test(next)) || (joins && /^(?:is|was)$/i.test(next) && STATE.test(w[i + 2]?.[0] ?? '')))) { kind = 'P'; doubt = true; }
       else if (low === 'may' && /^May$/.test(word) && /^(told|said|called|is|was|asked|has|wants)$/i.test(next)) kind = 'P';
       else if (NAMED.test(prev) && /\b(is|named|naam|name is)\b/i.test(text.slice(0, m.index)) && !keep && !STOP.has(low)) kind = 'P';
       else if (named && touching(gap) && /^\p{Lu}/u.test(word) && !keep && !SHOP.has(low)) kind = 'N';              // the name after a name

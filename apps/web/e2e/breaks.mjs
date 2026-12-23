@@ -60,7 +60,7 @@ const BREAKS = [
   // the frame of every page
   ['a fact names the window', 'src/screens/you/known.tsx', "<Page ready={!!v}>\n      <BackBar />\n      {v && (", "<Page ready={!!v} date={v?.text}>\n      <BackBar />\n      {v && (", 'only ever called by fixed words'],
   ['the day beside it names the window', 'src/parts/frame.tsx', "if (!own || own.closest('.day-side')) return;", 'if (!own) return;', 'called after the right side', 'chromium-laptop'],
-  ['a form stays open under the next record', 'src/app.tsx', "('id' in at ? `${at.to} ${at.id}` : at.to);", 'at.to;', 'closes with its note'],
+  ['a form stays open under the next record', 'src/app.tsx', "'id' in at ? `${at.to} ${at.id}` : at.to);", 'at.to);', 'closes with its note'],
   ['turning the phone begins the page again', 'src/app.tsx', '<main key="main">', "<main key={laptop ? 'wide' : 'main'}>", 'stays when the phone is turned'],
   ['back forgets which link was opened', 'src/router.ts', 'if (!how.replace) links.set(', 'if (how.replace) links.set(', 'finds the link that was opened'],
   ['a day left at its top opens at now', 'src/router.ts', 'came.y ?? opening', 'came.y || opening', 'found at its top'],
@@ -77,7 +77,7 @@ const BREAKS = [
   ['Tab does not get past the say bar', 'src/app.tsx', 'byKeys.value = true', 'byKeys.value = false', 'Tab leads from the say bar', 'chromium-laptop'],
   ['the examples stay open over the page somebody went on to', 'src/app.tsx', "if (open) uncover();", '', 'going on by Tab closes', 'chromium-laptop'],
   ['on a phone the dimmed page can be touched behind the examples', 'src/app.tsx', 'inert={faded} ', '', ' Say$'],
-  ['the Undo of one week stands under another', 'src/screens/week/week.tsx', '<Movable key={v.days[0].day} v={v} />', '<Movable v={v} />', 'gone when another week is opened', 'chromium-laptop'],
+  ['the Undo of one week stands under another', 'src/screens/week/week.tsx', '<Movable key={v.days[0].day} v={v}', '<Movable v={v}', 'gone when another week is opened', 'chromium-laptop'],
   ['the list of the week is wider than a small phone', 'src/look/screens.css', "[data-text='large'] .week-list .time { white-space: normal; }", '', 'text at 200% on a small phone'],
   ['a name in the week is cut through the middle of a line', 'src/look/screens.css', 'max-height: max(1lh, round(down, var(--tall) - 10px, 1lh)); overflow: hidden; text-overflow: ellipsis; }', '-webkit-line-clamp: none; display: block; }', 'names in the week are whole lines'],
   ['what was left for now has no Undo', 'src/screens/say/turn.tsx', '{chosen.value && <Card', '{chosen.value && !chosen.value && <Card', 'leaving what did not fit'],
@@ -270,6 +270,7 @@ const BREAKS = [
   ["the focus does not go with the arrow keys", "src/screens/week/choose.ts", "  if (how.focus) reach.value = day;\n", "", "the arrow keys go from day to day", "chromium-laptop"],
   ["nobody who listens hears which day it is", "src/screens/day/day.tsx", "announce([`${v.title}, ${v.away ?? COPY.today}.`", "void ([`${v.title}, ${v.away ?? COPY.today}.`", "the arrow keys go from day to day", "chromium-laptop"],
   ["the day moves also for whoever asked for less", "src/look/wide.css", "@media (prefers-reduced-motion: no-preference) {\n  .one-day", "@media all {\n  .one-day", "one short movement", "chromium-laptop"],
+  ['Escape goes to today although the bar is open', 'src/keys.ts', 'if (over.value) uncover();\n      else if (place.value.to', 'if (over.value) uncover();\n      if (place.value.to', 'Escape first closes', 'chromium-laptop'],
 ];
 
 // --lines: only whether each line to break is still there, and the test that must notice it. Some seconds, and no browser. Run it whenever you move a line or call a test something else, and after each merge.

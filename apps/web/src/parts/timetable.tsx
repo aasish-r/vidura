@@ -48,21 +48,20 @@ function Column({ day, now, week, chosen, onMove }: { day: Day; now?: number; we
   );
 }
 
-/** Beside a day, a press chooses the day that stands there, and nothing else on the page changes. */
-const picks = (day: string, chosen?: string) => (chosen ? { open: () => { choose(day); }, ...(day === chosen ? { 'aria-current': 'page' as const } : {}) } : {});
 /** The arrow keys go from day to day, and on into the next week. */
-const step = (chosen: string) => (e: KeyboardEvent) => {
-  const n = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!n || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || !(e.target as Element).closest('[data-day]')) return;
-  e.preventDefault(); choose(plus(chosen, n), { focus: true });
+const step = (day: string) => (e: KeyboardEvent) => {
+  const n = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!n || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+  e.preventDefault(); choose(plus(day, n), { focus: true });
 };
-
+/** Beside a day, a press chooses the day that stands there, and nothing else on the page changes. */
+const picks = (day: string, chosen?: string) => (chosen ? { open: () => { choose(day); }, onKeyDown: step(day), ...(day === chosen ? { 'aria-current': 'page' as const } : {}) } : {});
 /** `onMove`: blocks can be dragged with a mouse. `chosen`: the day that stands beside the week. */
 export function Timetable({ week, chosen, onMove }: { week: Week; chosen?: string; onMove?: OnMove }) {
   const all = useRef<HTMLDivElement>(null), to = reach.value;
   // Not before that day stands there: going back puts the focus where it was, and this comes after it.
   useEffect(() => { const a = to && to === chosen && [...all.current!.querySelectorAll<HTMLElement>(`[data-day="${to}"] a[href]`)].find((x) => x.checkVisibility()); if (a) { reach.value = undefined; a.focus({ preventScroll: true }); } }, [to, chosen, week]);
   return (
-    <div class="week-days" ref={all} onKeyDown={chosen ? step(chosen) : undefined}>
+    <div class="week-days" ref={all}>
       <div class="timetable" style={{ '--minutes': week.minutes }}>
         <div class="hours" aria-hidden="true">{week.hours.map((h) => <span key={h.at} style={{ top: minutes(h.at) }}>{h.label}</span>)}</div>
         {week.days.map((d) => <Column key={d.day} day={d} week={week} chosen={chosen} onMove={onMove} now={week.now?.day === d.day ? week.now.at : undefined} />)}

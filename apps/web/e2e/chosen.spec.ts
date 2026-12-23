@@ -50,6 +50,20 @@ for (const how of ['Back to today', 'Escape', 'the back button'] as const) test(
   if (how !== 'the back button') { await expect(letters(page, THU)).toBeFocused(); await page.keyboard.press('Escape'); await expect(name(page)).toHaveText(TODAY); }
 });
 
+test('Escape first closes what lies open, and only then goes back to today', async ({ page, look }) => {
+  on(look, 'laptop'); await open(page); await letters(page, SAT).click(); await expect(name(page)).toHaveText(/^Saturday/); const say = page.locator('.say');
+  await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).click(); await expect(say).toHaveClass(/open/); await page.keyboard.press('Escape'); await expect(say).not.toHaveClass(/open/); await page.waitForTimeout(200); await expect(name(page)).toHaveText(/^Saturday/);
+  const block = page.locator('.day-column .movable').filter({ hasText: 'Shortlist three flats' }), box = (await block.boundingBox())!; await page.mouse.move(box.x + 20, box.y + 8); await page.mouse.down(); for (const y of [20, 45, 70]) await page.mouse.move(box.x + 24, box.y + y); await expect(page.locator('.lifted')).toHaveCount(1);
+  await page.keyboard.press('Escape'); await page.mouse.up(); await expect(page.locator('.lifted')).toHaveCount(0); await page.waitForTimeout(200); await expect(name(page)).toHaveText(/^Saturday/); await expect(page).toHaveURL(new RegExp(`day/${SAT}$`));
+  await page.keyboard.press('Escape'); await expect(name(page)).toHaveText(TODAY);
+});
+
+test('a week that is changed keeps the old one until the new one is there', async ({ page, look }) => {
+  on(look, 'laptop'); await late(page, 400); await open(page); await watching(page); const title = page.locator('main .week-head h1'); await page.evaluate(() => { const all: string[] = []; Object.assign(globalThis, { titles: all }); const look = () => { const now = document.querySelector('main .week-head h1')?.textContent ?? 'none'; if (all.at(-1) !== now) all.push(now); requestAnimationFrame(look); }; look(); });
+  await page.evaluate(() => { location.hash = '#/day/2027-01-04'; }); await expect(title).toHaveText('Week of 4 January'); await page.goBack(); await expect(title).toHaveText('Week of 14 December');
+  expect(await page.evaluate(() => (globalThis as unknown as { titles: string[] }).titles)).toEqual(['Week of 14 December', 'Week of 4 January', 'Week of 14 December']); for (const x of await page.evaluate(() => (globalThis as unknown as { seen: string[] }).seen)) expect(x).toMatch(/^(the same|a) week \| \w+day/);
+});
+
 test('all of a column can be pressed and at least 44 pixels of its letters, and an entry in it opens the entry', async ({ page, look }) => {
   on(look, 'laptop', 'narrow'); await open(page, look === 'narrow' ? `#/week/${THU}` : ''); const column = page.locator(`.day-column:has([data-day="${SAT}"])`), box = (await column.boundingBox())!, head = (await letters(page, SAT).boundingBox())!;
   expect(head.height).toBeGreaterThanOrEqual(44); expect(Math.round(head.width)).toBe(Math.round(box.width)); if (look === 'narrow') { await letters(page, SAT).click(); await expect(page.locator('main h1.date')).toHaveText('Saturday 19 December, in 2 days'); return; }

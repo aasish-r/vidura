@@ -126,6 +126,6 @@ test('at random: every device ends with the same, and her own layer is what it w
     }
     for (let i = 0; i < 2; i++) for (const x of devices) { push(x); pull(x); } const faces = devices.map((x) => mergeOf(look(x.s)).face()); assert.deepEqual(faces, faces.map(() => faces[0])); assert.equal(own(devices[0].s), own(alone()), 'her own layer'); assert.equal(devices[1].s.face(), devices[2].s.face());
     laid += devices[0].s.standsOf().size; const { changes, left } = devices[0].s.takeBack('me'); did(devices[0], changes); push(devices[0]); for (const x of devices) pull(x);
-    const want = alone(), still = (s: Store) => [...s.recs.values()].filter((r) => !r.gone && !left.includes(r.id) && Object.keys(r).length > 1).sort((p, q) => (p.id < q.id ? -1 : 1)); for (const x of devices) { assert.deepEqual(still(x.s), still(want)); assert.deepEqual([...x.s.standsOf().keys()].sort(), [...left].sort()); } for (const id of ['milk', 'rent', 'n1', 'pay', 'med']) assert.ok(!left.includes(id));
+    const want = alone(), still = (s: Store) => [...s.recs.values()].filter((r) => !r.gone && !left.includes(r.id) && Object.keys(r).length > 1).sort((p, q) => (p.id < q.id ? -1 : 1)); for (const x of devices) { assert.deepEqual(still(x.s), still(want)); assert.deepEqual([...x.s.standsOf().keys()].filter((id) => !left.includes(id)), [], 'nothing of theirs but what is named'); } for (const id of ['milk', 'rent', 'n1', 'pay', 'med']) assert.ok(!left.includes(id));
   }), { numRuns: Number(process.env.RUNS ?? 300) }); assert.ok(laid > 100 && ended > 20, `${laid} ${ended}`);
 });

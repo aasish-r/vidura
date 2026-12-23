@@ -99,6 +99,13 @@ test('a sentence said as the day appears is answered and shown without the old h
   const now = sql.all<{ n: number }>('SELECT count(*) AS n FROM log')[0].n; assert.equal(e.store.log.size, now, 'all of it is there for who asks'); assert.ok(read() > 0); e.stop();
   assert.equal(load(sql, () => 1, () => 'b').store.face(), e.store.face());
 });
+test('what was taken back long ago is tidied when the old half has come, and does not fetch it', async () => {
+  const sql = nodeSql(), years = longLife(6000), old = [...years.recs.values()].find((r) => !isThing(r) && r.id.startsWith('past') && r.via === 'said')!.id;
+  years.commit('meera', [{ id: old, gone: true }]); prepare(sql); save(sql, { store: years });
+  const at = NOW + 40 * 24 * HOUR, before = load(sql, () => at, () => 'b'); before.store.trim(at - MONTH); save(sql, before); const rows = (await readFirst(sql, options(at, 'meera'), () => {}, async () => {}))!, e = createEngine({ ...options(at, 'meera'), sql, rows: () => rows });
+  assert.ok(e.store.log.waits); await new Promise((r) => { setTimeout(r, 120); }); assert.ok(e.store.log.waits, 'the opening does not wait for it'); assert.ok(e.store.recs.get(old)?.gone);
+  await e.ready(() => new Promise<void>((r) => { setImmediate(r); })); for (let i = 0; i < 40 && e.store.recs.has(old); i++) await new Promise((r) => { setTimeout(r, 25); }); assert.ok(!e.store.recs.has(old)); e.stop();
+});
 test('the old half comes piece by piece in a quiet moment, never while a sentence is read, and not after a stop', async () => {
   const { sql, rows, read } = await opened(), breath = () => new Promise<void>((r) => { setImmediate(r); }), e = createEngine({ ...options(NOW, 'meera'), sql, rows: () => rows });
   let begun = -1, ended = -1, n0 = 0, sentence: Promise<unknown> | undefined;

@@ -139,6 +139,11 @@ test('a payment that outlived its sentence and is taken back later can still be 
   s.commit('me', [{ id: 'one', act: 'said', by: 'me', via: 'said', text: 'x', state: 'done', effects: [], when: { day: '2026-12-17' } }] as never); const c = s.commit('me', [{ id: 'mine', role: 'known', name: 'zorblax', by: 'me', via: 'said', from: [{ id: 'one', as: 'said' }] }] as never, { from: 'one' });
   s.forget('one', 'me'); at += 60_000; const back = s.undo(c.at, 'me').change; assert.deepEqual([...s.owes(), ...s.leavings()], []); s.undo(back.at, 'me'); assert.ok(!s.recs.get('mine')!.gone);
 });
+test('a task that hours belong to is taken back and its sentence forgotten: it stays gone, and keeps its words for as long as the hours are in sight', () => {
+  const s = new Store('aaaa', () => Date.UTC(2026, 11, 17, 11)), N = { by: 'me', via: 'said', state: 'done', effects: [], when: { day: '2026-12-17' } };
+  s.commit('me', [{ id: 'one', act: 'said', text: 'x', ...N }] as never); const c = s.commit('me', [{ id: 'job', role: 'task', name: 'zorblax', by: 'me', via: 'said', from: [{ id: 'one', as: 'said' }] }] as never, { from: 'one' });
+  s.commit('me', [{ id: 'hours', act: 'do', text: 'y', thing: 'job', ...N, via: 'typed' }] as never); s.undo(c.at, 'me'); assert.ok(s.recs.get('job')!.gone); s.forget('one', 'me'); assert.ok(s.recs.has('job')); s.forget('hours', 'me'); assert.deepEqual(s.leavings(), ['job']);
+});
 test('dice: said, taken back, brought back, forgotten, on two devices that meet now and then: no word outlives the forgetting unless it can be seen, and nothing in sight is lost', async () => {
   const step = fc.constantFrom('say', 'say', 'undo', 'redo', 'forget sentence', 'forget record', 'meet', 'five days'), who = fc.constantFrom('a' as const, 'b' as const);
   await fc.assert(fc.asyncProperty(fc.array(fc.tuple(step, who, fc.nat(ROWS.length - 1), fc.nat(5)), { minLength: 4, maxLength: 14 }), async (steps) => {

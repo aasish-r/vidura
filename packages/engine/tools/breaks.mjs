@@ -756,7 +756,7 @@ const BREAKS = [
   ["what was taken back stays when its sentence is forgotten", 'packages/core/src/store.ts', "for (const id of this.leavings({ of: all })) all.add(id);", "", 'undone', "one and the same change"],
   ["what the other device had made of a forgotten sentence stays there", 'packages/engine/src/host.ts', "...life.store.owes(), ...(life.store.log.waits ? [] : life.store.leavings())", "...life.store.owes()", 'undone', "is away again"],
   ["a payment in sight goes with its sentence", 'packages/core/src/store.ts', "[...this.recs.values()].filter((r) => r.gone && !this.newer(r.id))", "[...this.recs.values()].filter((r) => !this.newer(r.id))", 'undone', "can still be seen"],
-  ["the account of another payment goes", 'packages/core/src/store.ts', "|| o.of?.has(r.id) || named(r.id)) continue;", "|| o.of?.has(r.id)) continue;", 'undone', "can still be seen"],
+  ["what something in sight belongs to goes", 'packages/core/src/store.ts', "|| o.of?.has(r.id) || named(r.id)) continue;", "|| o.of?.has(r.id)) continue;", 'undone', "a task that hours belong to"],
   ["what was taken back keeps its words for ever", 'packages/engine/src/host.ts', "{ before: History.before(sure()) }", "{}", 'undone', "for thirty days"],
   ["an Undo of an Undo comes too late after a day", 'packages/core/src/store.ts', "!!o.before && off < o.before && this.history.past(off)", "!!o.before", 'undone', "for thirty days"],
   ["a clock that jumped takes an Undo away", 'packages/core/src/store.ts', "off < o.before && this.history.past(off)", "off < o.before", 'undone', "clock has jumped"],
@@ -766,6 +766,13 @@ const BREAKS = [
   ["the ids that are left say which kind of record it was", 'packages/engine/src/deeds.ts', "mixed(`${seed} ${kind} ${i}`)", "mixed(`${from} ${kind} ${i}`)", 'undone', "say nothing"],
   ["what was taken back before the device had heard keeps its words", 'packages/core/src/store.ts', "new Set([...this.owed, ...late])", "new Set([...this.owed])", 'undone', "has not heard yet"],
   ["a payment taken back after its sentence was forgotten can not be brought back", 'packages/core/src/store.ts', " && by.some((id) => now(id) || at(id) > off)", "", 'undone', "outlived its sentence"],
+  // The file written anew
+  ["what was forgotten stays between the rows of the file", 'packages/engine/src/host.ts', "sql.run('VACUUM'); ", "", 'renew', "gone from the bytes"],
+  ["the file is written anew though nothing was forgotten", 'packages/engine/src/host.ts', " || (kept<number>(sql, 'renewed') ?? 0) === life.store.forgotten.size) return;", ") return;", 'renew', "only when something was forgotten"],
+  ["the file is written anew while somebody is there", 'packages/engine/src/host.ts', "if (used !== was || said.size || talking || tidying || !indexed) { renew(); return; }", "", 'renew', "nobody has asked for anything"],
+  ["a disk without room counts as written anew", 'packages/engine/src/host.ts', "catch { /* the next tidying tries again */ }", "catch { sql.transaction([keep('renewed', life.store.forgotten.size)]); }", 'renew', "a disk without room"],
+  ["the opening waits for the old half of the history, to tidy what was taken back", 'packages/engine/src/host.ts', "leaving = life.store.log.waits; if (leaving) return;", "", 'look-first', "without the old half"],
+  ["after the old half has come nobody tidies what was taken back", 'packages/engine/src/host.ts', " if (!over && leaving && !tidying) again();", "", 'look-first', "tidied when the old half has come"],
   // Forgetting everything, with several windows. These are noticed by real windows: e2e/forget.mjs
   ['the window that forgot everything begins again and takes the records from a new one', 'packages/engine/src/worker.ts', "gone(yes); if (yes) return 'over';", 'gone(yes);', 'windows', 'waits its turn'],
   ['a new key and a new store are made behind the word "gone"', 'packages/engine/src/worker.ts', "gone(yes); if (yes) return 'over';", 'if (yes) knew = undefined; gone(yes);', 'windows', 'after the end nothing lies'],

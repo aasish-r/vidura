@@ -82,7 +82,7 @@ A paper key counts as a way in once the person has said that it is written down.
 | --- | --- | --- | --- |
 | `workers/vault/wrangler.jsonc` | `APP_HOST` | `vidura-app.pages.dev` | Where the app lives. Every sign-in names it |
 | | `ALSO_HOSTS` | empty | Other addresses that still answer, with spaces between. Used during [a move](moving.md) |
-| | `FILES` | `object` | Where locked files sit: in the person's own database, or in a bucket bound as `BUCKET`. See [Files in a bucket](#files-in-a-bucket) |
+| | `FILES` | `r2` | Where locked files sit: in the person's own database, or in a bucket bound as `BUCKET`. See [Files in a bucket](#files-in-a-bucket) |
 | | `VERSION`, and in the relay too | empty | Set by the script that puts it online: the commit. Every answer names it in the header `x-vidura-version` |
 | | `LIMIT_READ`, `LIMIT_WORDS`, `LIMIT_PAPER` | 150, 25, 60 | Model calls for one person in a day |
 | | `ratelimits` | 60, 120 and 600 a minute | `BY_ADDRESS`: from one address before signing in, and refused tokens. `BY_LINK`: from one address, looking into a mailbox. `BY_SESSION`: one signed-in device. On IPv6 the first 64 bits are the address. The same numbers stand in `PER_MINUTE` in `protocol.ts`, and [a test](../packages/sync/test/suite.ts) counts them |
@@ -92,19 +92,19 @@ A paper key counts as a way in once the person has said that it is written down.
 
 ## Files in a bucket
 
-R2 gives 10 GB and has a list of its own to pay from, so files no longer fill the 5 GB that all vaults share. Turned on by the owner of the service, in this order:
+R2 gives 10 GB and has a list of its own to pay from, so files no longer fill the 5 GB that all vaults share. The bucket `vidura-files` is made, and the settings here bind it. Whoever runs a service of their own does it in this order:
 
 1. `npx wrangler r2 bucket create vidura-files`. Leave it as it is made: no public address, no `r2.dev` address, no domain, no CORS rule. Only the vault reaches it, through a binding, after it has checked who asks.
 2. In `workers/vault/wrangler.jsonc`: `"r2_buckets": [{ "binding": "BUCKET", "bucket_name": "vidura-files" }]`, and `"FILES": "r2"`. The deploy token needs **Workers R2 Storage: Edit** as well.
-3. Deploy, and look at the bucket's settings once more: *Public access* has to say that there is none.
+3. Deploy. The script stops before anything is changed when the bucket is not bound or not there, or has a public address or a domain. Look at the bucket's settings once more: *Public access* has to say that there is none.
 
 - **What lies there:** locked parts and nothing about them. A key is the vault object's id, the file's random id and a number.
-- **The switch goes both ways.** Each part is found where it was put. After switching back to `object`, keep the binding for as long as anything lies in the bucket.
+- **The switch goes both ways.** Each part is found where it was put. After switching back to `object`, keep the binding for as long as anything lies in the bucket. For the same reason a version from before the bucket is no way back once files lie there: go back to one that binds it.
 - **The list of parts stays in the vault.** Before the first part of a file goes out, the vault notes that it is on its way. A file that is never finished goes by itself after two to three days, in the bucket and in the database.
-- **"Forget everything"** asks the bucket for all that lies under this vault's name and deletes it, before the vault itself goes. When the bucket does not answer, nothing is said to be gone. R2 keeps no recovery copy.
+- **"Forget everything"** asks the bucket for all that lies under this vault's name and deletes it, before the vault itself goes, with the files that lie in it from before the switch. When the bucket does not answer, nothing is said to be gone. R2 keeps no recovery copy.
 - **A vault that Cloudflare puts back to an earlier day** can list a part that has been deleted since. It is then said to be missing. A part it no longer lists is found by "Forget everything".
 
-Tested with a bucket in Cloudflare's local runtime: every question that is asked of the server, and [what only a bucket can get wrong](../workers/vault/test/r2.workerd.test.ts). Not tried with a real one.
+Tested with a bucket in Cloudflare's local runtime: every question that is asked of the server, once with files in the bucket and once in the vault, and [what only a bucket can get wrong](../workers/vault/test/r2.workerd.test.ts). Not tried with a real one.
 
 ## Secrets
 
@@ -179,8 +179,8 @@ Rows written, counted in Cloudflare's runtime and checked by [a test](../workers
 | The first visit of a month, or another step of use | 1 more in the vault, and 1 or 2 at the door |
 | An answer about use · words | 2 · 3, with their ticket |
 | A reminder · the next one due | 1 · 2 |
-| One part of a file · in a bucket, the first of several, one between, the last · forget one of three parts | 2 · 3, 2, 3 · 4 |
-| A file of one part, in a bucket. One more when it is the first that waits | 4 |
+| One part of a file · in a bucket, the first of several, one between, the last · forget one of three parts | 2 in the vault itself · 3, 2, 3 · 4 |
+| A file of one part, in a bucket, as it is now. One more when it is the first that waits | 4 |
 | Open a mailbox · leave a note · fetch one | 2 · 1 · 0 |
 | A stranger with a made-up id, code or ticket | 0, and no database is made |
 

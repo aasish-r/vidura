@@ -106,7 +106,7 @@ test('a new person saves for something each month, asks about a purchase, and th
   await tell(page, 'Should I buy shoes for 5,000?'); await button(page, 'Yes, you may').click();
   await expect(page.getByText("₹5,000 out of January's Goa deposit")).toBeVisible();
   // A second goal: now it cannot be known, so it is asked, once.
-  await tell(page, 'Save 5,000 every month for a laptop'); await tell(page, 'Should I buy shoes for 5,000?'); await expect(page.getByText('Which one gives way?')).toBeVisible();
+  await tell(page, 'Save 5,000 every month for a laptop'); await expect(page.locator('.turn .voice'), 'the second goal is filed before it is asked about').toContainText('₹5,000, laptop'); await tell(page, 'Should I buy shoes for 5,000?'); await expect(page.getByText('Which one gives way?')).toBeVisible();
   await button(page, 'Laptop').click(); await expect(page.getByText("₹5,000 out of January's Laptop deposit")).toBeVisible(); await expect(page.getByText('Laptop gives way from now on.')).toBeVisible();
   await page.evaluate(() => { location.hash = '#/track/goals'; }); await page.getByRole('link', { name: /^Goa / }).click(); await page.getByRole('link', { name: 'Goa', exact: true }).click(); await expect(page.getByText('comes out of the next deposit for Laptop')).toBeVisible();
   await button(page, 'Let this one give way').click(); await expect(page.locator('p.hidden[role="status"]'), 'what is true now is read aloud').toHaveText('Goa gives way from now on.'); await expect(page.getByText('comes out of the next deposit here')).toBeVisible(); await button(page, 'Undo').click(); await expect(page.getByText('comes out of the next deposit for Laptop')).toBeVisible();

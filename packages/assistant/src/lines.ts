@@ -65,6 +65,7 @@ export const LINES = table({
   isItSo: { en: 'Is that right?', hi: 'Theek hai?' },
   offWhich: { en: 'Which do you mean, for {thing}? Until you say, it rings as before.', hi: '{thing}: kaunsa? Tab tak pehle ki tarah bajegi.' },
   offNothing: { en: '{thing} does not ring on those days. When do you mean?', hi: '{thing} un dinon nahi bajti. Kab ki baat hai?' },
+  otherThen: { en: '{thing} does not ring then. Do you mean this one?', hi: '{thing} us waqt nahi bajti. Kya yeh wali?' },
   offToday: { en: 'Only today', hi: 'Sirf aaj' },
   endIt: { en: 'End it', hi: 'Band karein' },
   noMedicine: { en: 'No', hi: 'Nahi' },

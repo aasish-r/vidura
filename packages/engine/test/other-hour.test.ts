@@ -86,3 +86,7 @@ test('"Stop the BP tablet at 9 pm", without a service: it is asked, it stops, an
 test('a move is no name: whatever else stands in such a sentence, no medicine is made that is called "move metformin"', async () => {
   for (const words of ['Move metformin from 8 am to 11 am and 9 pm', 'Shift metformin 8 am 9 pm', 'move the metformin to 9 pm 10 pm', 'change metformin at 9 am and 9 pm']) { const l = life('06:00', ...TWO()); await l.say(words); assert.deepEqual([l.hours(), l.e.store.things('line').map((x) => x.name)], [['08:00', '20:00'], ['Metformin']], words); }
 });
+test('"All of them" is not asked again, and one that does not ring then is said to be so', async () => {
+  const l = life('07:30', ...TWO()), t = await l.say('Stop metformin at 3 pm', A('drop', { what: 'metformin', time: '15:00' })), then = await l.tap(t.id, 'All of them'); assert.match(then.question?.text ?? '', /still rings\. Only this once, or for good\?$/); assert.deepEqual(l.hours(), ['08:00', '20:00']); await l.tap(t.id, 'Stop it for good'); assert.deepEqual(l.hours(), []);
+  const two = life('10:00', ...medicine('Metformin', '20:00'), ...medicine('Thyronorm', '07:00')), q = await two.say('Skip my tablet tonight', A('drop', { what: 'tablet', day: 'today' })), one = await two.tap(q.id, 'Thyronorm'); assert.equal(one.question?.text, 'Thyronorm does not ring then. Do you mean this one?'); assert.deepEqual(two.today(), ['07:00 planned', '20:00 planned']);
+});

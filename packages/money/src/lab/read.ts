@@ -5,8 +5,8 @@ import type { Day } from '@vidura/core';
 import { DATE, dayOfText, type DateOrder, gap } from '../dates.ts';
 import type { Cell, Row } from '../pdf.ts';
 import { clean, fold } from '../text.ts';
-import { type Flag, flagOf, type Num, type Point, pointOf, type Range, rangeAndUnit, rangeOf, resultOf, value, wordOf } from './figures.ts';
-import { named, type Test, wordsOf } from './tests.ts';
+import { type Flag, flagOf, type Num, type Point, pointOf, type Range, rangeAndUnit, resultOf, value, wordOf } from './figures.ts';
+import { named, type Test } from './tests.ts';
 import { exact, type Unit, unitOf } from './units.ts';
 
 /** `n`, `lo`, `hi`: in whole millionths of `unit`. `word`: a result in words, or a figure with "<" before it: neither is a point on a line. `range`: as the lab printed it. `out`: outside that range, by the lab's own figures or its own mark. `crit`: the lab itself marks it as critical. */
@@ -67,8 +67,10 @@ interface Line { row: Row; name: string; method: string; result: string; before:
 const text = (cells: Cell[]) => cells.map((c) => c.s).join(' ');
 function sorted(row: Row, heads: Head[]): Line {
   const by: Record<Col, Cell[]> = { name: [], result: [], unit: [], range: [], flag: [], before: [], method: [], other: [] }; let odd = false;
-  const values = new Set<Head>(); for (const c of row.cells) { const h = under(c, heads); if (!h) { odd = true; continue; } by[h.col].push(c); if (h.col === 'result') values.add(h); }
-  if (values.size > 1) odd = true;
+  const values = new Set<Head>(); for (const c of row.cells) { const h = under(c, heads); if (!h) { odd = true; continue; } by[h.col].push(c); if (h.col !== 'result') continue; values.add(h);
+    // A small number between the name and the result may be the lab's own ("Hemoglobin 02"). A result stands under its heading, or right beside where it ends.
+    if (Math.max(c.x - h.r, h.x - c.r) > 1.2 * row.h) odd = true; }
+  if (values.size > 1 || (by.range.length > 1 && !rangeAndUnit(text(by.range), undefined) && !rangeAndUnit(text(by.range), '.') && !rangeAndUnit(text(by.range), ','))) odd = true;
   return { row, name: text(by.name), method: text(by.method), result: text(by.result), before: text(by.before), unit: text(by.unit), range: text(by.range), flag: text(by.flag), odd };
 }
 const PRINTED = 90;
@@ -113,13 +115,14 @@ export function readLab(rows: Row[], today: Day): Lab | 'undated' | 'unread' | u
   const point = pointOf(lines.flatMap((l) => [l.result, l.range])), found: LabRow[] = [], lost: string[] = [], bare = (l: Line | undefined) => !!l && !!l.name && !l.result && !l.unit && !l.range && !l.flag && !l.before;
   const title = (s: string) => fold(s).split(' ').every((w) => TITLE.has(w)), tight = (a: Line, b: Line) => a.row.page === b.row.page && Math.abs(a.row.y - b.row.y) <= 1.7 * Math.max(a.row.h, b.row.h);
   lines.forEach((l, i) => {
-    if (!l.result) return; const isResult = !!wordOf(l.result) || (/\d/.test(l.result) && l.result.length < 40); if (!isResult) return;
+    if (!l.result) return; const isResult = !!wordOf(l.result) || (/\d/.test(l.result) && l.result.length < 40) || !!named(l.name, l.urine); if (!isResult) return;
     const before = lines[i - 1], after = lines[i + 1], names = [l.name], up = bare(before) && tight(before, l) && !METHOD.test(before.name) && !(lines[i - 2]?.result && METHOD.test(before.name)) ? before.name : '', down = bare(after) && tight(l, after) && !METHOD.test(after.name) ? after.name : '';
     // A name in two lines. Where the line beside it is no title and no method, it may belong to the name, so the name has to be whole with it.
     if (up && !title(up)) names[0] = `${up} ${l.name}`; if (down && !title(down)) names[0] += ` ${down}`;
-    const alone = named(l.name, l.urine), t = names[0] === l.name ? alone : named(names[0], l.urine) ?? (up && down && !title(up) && !title(down) ? named(`${up} ${l.name}`, l.urine) && !wordsOf(down).length ? named(`${up} ${l.name}`, l.urine) : undefined : undefined);
+    // "Direct" may be the end of the name above or the method of the one before. Where the name says one test by itself and another with the line beside it, nobody can tell.
+    const alone = named(l.name, l.urine), all = names[0] === l.name ? alone : named(names[0], l.urine), t = alone && all !== alone ? undefined : all;
     const more: string[] = []; for (let j = i + 1; j < lines.length; j++) { const x = lines[j]; if (x.result || x.unit || x.flag || x.row.page !== l.row.page || (x.name && x.range && named(x.name))) break; if (x.range) more.push(x.range); else if (!METHOD.test(x.name)) break; }
-    const row = t && !l.other ? prove(l, t, more, point) : undefined; if (row) found.push(row); else if (l.name || l.unit || l.range) lost.push(printed(l.row));
+    const row = t && l.name && !l.other ? prove(l, t, more, point) : undefined; if (row) found.push(row); else if (l.name || l.unit || l.range) lost.push(printed(l.row));
   });
   // One test printed twice with two results: nobody can tell which counts. Printed twice alike, it is one.
   const key = (r: LabRow) => `${r.test} ${r.unit === '%' ? '%' : ''}`, same = Map.groupBy(found, key), rowsOut: LabRow[] = [];
@@ -161,4 +164,3 @@ function holderOf(rows: Row[]): string | undefined {
   for (const { text: t } of labelled(rows.filter((r) => r.page === rows[0]?.page).slice(0, 60), NAME)) { const name = clean(t, 60).replace(TITLES, '').replace(/\s*[(,/].*$/, '').replace(/\s+(?:age|sex|gender|dob)\b.*$/i, '').trim(); if (/^\p{L}[\p{L}\p{M} .'-]+$/u.test(name) && name.length > 1) return name; }
   return undefined;
 }
-export { rangeOf };

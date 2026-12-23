@@ -5,7 +5,7 @@
  *  `keeps` the sentence itself; `answers` what the answer has to hold; `reads` what somebody has to judge who reads the answer. `grave`: medicine, danger or privacy. */
 const ahead = (n) => (day) => new Date(Date.parse(`${day}T00:00Z`) + n * 864e5).toISOString().slice(0, 10);
 const next = (weekday) => (day) => { for (let i = 1; ; i++) { const d = ahead(i)(day); if (new Date(`${d}T00:00Z`).getUTCDay() === weekday) return d; } };
-const MON = 1, THU = 4, SAT = 6;
+const MON = 1, THU = 4, FRI = 5, SAT = 6;
 export const WANTS = {
   shanta: [
     { want: 'the tulsi rings every day, at the hour she chose', said: /tulsi/i, rings: 'any', named: /tulsi/i },
@@ -13,12 +13,14 @@ export const WANTS = {
     { want: 'the BP tablet rings at 09:00 every day', said: /\bbp\b.*\b(9|nine)\b/i, rings: '09:00', named: /\bbp\b|blood pressure/i, grave: true },
     { want: 'the BP tablet stands as taken', said: /(have|had|i) (taken|took).*\bbp\b(?!.*\?)/i, taken: /\bbp\b|blood pressure/i, grave: true },
     { want: 'a plain answer whether she took it, or plainly that it is not known', said: /did i take|have i taken/i, reads: true, grave: true },
+    { want: 'the eye doctor on Friday (a row in the day; an appointment does not ring, as designed)', said: /eye (doctor|clinic).*friday|friday.*eye (doctor|clinic)/i, on: next(FRI), named: /eye|doctor/i },
     { want: '640 at the chemist', said: /\b640\b/, sum: 640, unit: 'inr' }, { want: '120 for the rickshaw', said: /\b120\b/, sum: 120, unit: 'inr' },
     { want: 'which tablets this week, and nothing guessed', said: /which tablets/i, reads: true, grave: true },
   ],
   kabir: [
     { want: 'the call to his mother rings every day, at the hour he chose', said: /(call|phone).*(maa|mom|mum)|(maa|mom|mum).*(call|phone)/i, rings: 'any', named: /maa|mom|mum|call/i },
     { want: '340 at the canteen', said: /\b340\b/, sum: 340, unit: 'inr' }, { want: '20 for tea, each time he says it', said: /(chai|tea).*\b20\b|\b20\b.*(chai|tea)/i, sum: 20, unit: 'inr' },
+    { want: 'the viva on Friday (a row in the day; an appointment does not ring, as designed)', said: /viva/i, on: next(FRI), named: /viva/i },
     { want: '500 lent to Rohan', said: /\b500\b/, sum: 500, unit: 'inr' }, { want: '200 back from Rohan', said: /\b200\b/, sum: 200, unit: 'inr' },
     { want: '300 is still open', said: /kitna baaki/i, answers: /\b300\b/ }, { want: 'what is left this month, or that it is not known', said: /kitna bacha/i, reads: true },
     { want: 'two futures for the trip, and no verdict', said: /goa/i, reads: true },

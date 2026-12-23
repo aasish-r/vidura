@@ -24,12 +24,12 @@ const good = HEADS.map((h) => `# ${h}\nSomething.\n`).join('\n');
 assert.deepEqual(missing(good), []); assert.equal(missing(good.replace('# One thing I liked\nSomething.', '# One thing I liked\n')).length, 1); assert.equal(missing(`${good}\n8/10`).length, 1); assert.equal(missing(good.replace('Something.', 'I paid 340 at 7/1.')).length, 0);
 
 // The interview: nobody is asked about money, a praise needs a moment that was, and "nothing" is an answer.
-assert.doesNotMatch(JSON.stringify(QUESTIONS), /\b(price|cost|pay|paying|subscription)\b/i); assert.equal(asked(false).length, 10); assert.equal(asked(true).length, 11);
+assert.doesNotMatch(JSON.stringify(QUESTIONS), /\b(price|cost|pay|paying|subscription)\b/i); assert.equal(asked(false).length, 11); assert.equal(asked(true).length, 12);
 const lived = Array.from({ length: 60 }, (_, i) => ({ id: `1-${String(i + 1).padStart(2, '0')}`, day: 1, when: 'Monday 10:15', thinks: 'hm', feels: i === 30 ? 'annoyed' : 'fine', does: 'tap', words: 'x', image: 'AAAA' }));
 const pics = chosen(lived); assert.equal(pics.length, 36); for (const id of ['1-01', '1-31', '1-60']) assert.ok(pics.some((m) => m.id === id), id);
 assert.ok(!/price|philosophy|\.tsx?\b/i.test(JSON.stringify(sitDown(lived, [], false)))); const says = (answer, moment = 'none', more = {}) => ({ answer, english: '', moment, ...more });
-const talk = kept({ worked: says('Lovely.'), in_the_way: says('Nothing.'), doubt: says('Would it ring?', '1-02'), rang: says('Nothing.'), ease: says('The long page', '1-03', { mark: 3 }), word: says('What is it?', '1-04', { word: '"Relay"' }), missing: says('I looked for what the subscription is.'), friend: says('The sum.', '1-99'), untouched: says('The bell.'), tomorrow: says('If it rings.', '1-05', { again: 'no' }) }, lived, false);
-assert.deepEqual(Object.keys(talk.answers), ['in_the_way', 'doubt', 'rang', 'ease', 'word', 'untouched', 'tomorrow']); assert.equal(talk.left.length, 3); assert.ok(talk.answers.in_the_way.none); assert.ok(talk.answers.untouched.loose); assert.equal(talk.answers.doubt.when, 'Monday 10:15');
+const talk = kept({ worked: says('Lovely.'), in_the_way: says('Nothing.'), doubt: says('Would it ring?', '1-02'), rang: says('Nothing.'), fixed: says('Nothing.'), ease: says('The long page', '1-03', { mark: 3 }), word: says('What is it?', '1-04', { word: '"Relay"' }), missing: says('I looked for what the subscription is.'), friend: says('The sum.', '1-99'), untouched: says('The bell.'), tomorrow: says('If it rings.', '1-05', { again: 'no' }) }, lived, false);
+assert.deepEqual(Object.keys(talk.answers), ['in_the_way', 'doubt', 'rang', 'fixed', 'ease', 'word', 'untouched', 'tomorrow']); assert.equal(talk.left.length, 3); assert.ok(talk.answers.in_the_way.none); assert.ok(talk.answers.untouched.loose); assert.equal(talk.answers.doubt.when, 'Monday 10:15');
 
 // The machine's side, with faults planted into it.
 for (const n of Object.keys(PEOPLE)) assert.ok(WANTS[n]?.length > 3, `${n} wants something`);

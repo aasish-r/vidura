@@ -9,7 +9,7 @@ import { FAIR, judge, middle, MOST_SLOWER } from './judge.ts';
 
 const PORT = 4175, AT = `http://localhost:${PORT}`, TIMES = 5, SLOWER = Number(process.env.SLOWER ?? 4), RECORDS = Number(process.env.RECORDS ?? 50_000);
 const LOOK = { viewport: { width: 390, height: 844 }, hasTouch: true, locale: 'en-IN', timezoneId: 'Asia/Kolkata', reducedMotion: 'reduce', serviceWorkers: 'block' };
-/** What is promised, for the slowest of five. Where each comes from, and what changed when: docs/decisions/073-how-speed-is-measured.md. */
+/** What is promised, for the slowest of five, and for the first day after an opening also for the middle one. Where each comes from, and what changed when: docs/decisions/073-how-speed-is-measured.md. */
 const MOST = { opening: 1000, oneOfFive: 1500, small: 1000, tick: 100, sentence: 250, cold: 600, answer: 1000, early: 3000, memory: 250 };
 /** The fixed work that every figure is judged beside (judge.ts): a sum, and SQLite as delivered over a table that never changes. Nothing of Vidura is in it.
  *  It was our own opening with 300 records once, and then a slower opening made every machine look slow. If the SQLite in packages/engine/vendor is replaced, the number in judge.ts is measured again. */
@@ -126,7 +126,8 @@ try {
     console.log(`${i + 1}: the page's frame ${frame} ms, day ${Math.round(opening.at(-1))} ms, sentence ${Math.round(sentence.at(-2))} ms, answered ${Math.round(early.at(-1))} ms, a later one ${Math.round(answered.at(-1))} ms, tick ${Math.round(ticks.at(-1))} ms, engine ${memory.slice(-2).map(Math.round).join(' and ')}MB; ${parts}`);
     process_.push(Math.max(...slow.pids().map(peak))); await slow.stop(); await c.close();
   }
-  say(`Chromium, ${SLOWER} times slower: opening to the first day`, opening, 'ms', MOST.opening);
+  const day = `Chromium, ${SLOWER} times slower: opening to the first day`; console.log(`${day}: ${opening.map((x) => Math.round(x)).join(', ')} ms`);       // judged like the same opening after years away
+  say(`${day}, the middle of five`, [middle(opening)], 'ms', MOST.opening); say(`${day}, the slowest of five`, [Math.max(...opening)], 'ms', MOST.oneOfFive);
   say(`Chromium, ${SLOWER} times slower: a tick`, ticks, 'ms', MOST.tick);
   say(`Chromium, ${SLOWER} times slower: the first sentence`, sentence, 'ms', MOST.sentence);
   say(`Chromium, ${SLOWER} times slower: a sentence is answered`, answered, 'ms', MOST.answer);

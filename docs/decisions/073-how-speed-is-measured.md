@@ -46,6 +46,7 @@ The reason we believe: these machines have no graphics card, and the drawing lib
 - **The middle of five openings, each on a fresh copy of the same records, at most 1,000 ms. The slowest of the five at most 1,500:** a middle alone would hide the one bad opening that a person remembers.
 - **Every run prints each time for a fair machine,** on a fast one too. For a join the plain limits count, as before. On `build/first` and `main` the fair figure counts, both ways.
 - The aim for that opening is 800, so that it is not red by chance.
+- **"Opening to the first day" of a life used every day is judged the same way since 23 December:** the middle of five at most 1,000, the slowest at most 1,500. Until then its slowest was held against 1,000, which is stricter than the ruling. One run took 700, 690, 628, 635 and 872 ms and was red for the last, in which SQLite needed half a second to start. No number changed.
 
 ## What we weighed
 

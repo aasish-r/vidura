@@ -313,6 +313,8 @@ const BREAKS = [
   ['what an old sentence changed is not looked for on the disk', 'packages/core/src/store.ts', 'if (!regs.length || regs.some((r) => this.log.lacks(r.at))) this.log.whole();', '', '../core/later', 'whatever is asked first'],
   ['the old half of the history comes in behind the new one', 'packages/core/src/store.ts', 'super.clear();\n', '\n', '../core/later', 'whatever is asked first'],
   ['who made the older changes is not noted', 'packages/core/src/store.ts', 'this.log.wait(later, () => { this.noted(); });', 'this.log.wait(later, () => {});', '../core/later', 'whatever is asked first'],
+  ['a page about an old change is drawn from the new half of the history', 'packages/core/src/store.ts', 'for (const [k, c] of this.log) yield [k,', 'for (const [k, c] of this.log.here()) yield [k,', '../core/later', 'whatever is asked first'],
+  ['a question about an old change finds nothing and looks complete', 'packages/core/src/store.ts', 'override get(k: string): Change | undefined { this.at(k);', 'override get(k: string): Change | undefined {', 'look-first', 'about years ago, or in a search'],
   ['half of the old history passes for all', 'packages/engine/src/saved.ts', 'catch (e) { begin(); throw e; }', 'catch (e) { throw e; }', 'look-first', 'fails begins again'],
   ['a sentence draws every page three times', 'packages/engine/src/host.ts', 'if (talking) { soon', 'if (talking < 0) { soon', 'look-first', 'said as the day appears'],
   ['the answer is there and the day does not show it', 'packages/engine/src/host.ts', 'said.delete(p); talking--; drawn(); }', 'said.delete(p); talking--; }', 'look-first', 'said as the day appears'],

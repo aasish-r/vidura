@@ -20,13 +20,13 @@ function both(names: number[], cut: number) {
   return { at, one: open(false).x, two: open(true), log };
 }
 test('whatever is asked first, the answer is that of a store that had read everything', async () => {
-  let olds = 0; await fc.assert(fc.property(fc.array(fc.nat(60), { minLength: 12, maxLength: 60 }), fc.nat(60), fc.array(fc.tuple(fc.nat(8), fc.nat(60)), { minLength: 1, maxLength: 6 }), (names, cut, asks) => {
+  let olds = 0; await fc.assert(fc.property(fc.array(fc.nat(60), { minLength: 12, maxLength: 60 }), fc.nat(60), fc.array(fc.tuple(fc.nat(9), fc.nat(60)), { minLength: 1, maxLength: 6 }), (names, cut, asks) => {
     const { at, one, two, log } = both(names, cut), { x } = two;
     for (const [what, n] of asks) {
       const stamp = log[n % log.length].at, said = `said${n % 5}`, ask = (s: Store): unknown => { switch (what) {
         case 0: return s.causedBy(said); case 1: return s.undone(stamp); case 2: return s.history.get(stamp) ?? null; case 3: return s.writes(`t${n % 9}`); case 4: return s.log.has(stamp);
         case 5: return s.commit('me', [task(`t${n % 9}`, `later ${n}`)], { from: said }).at.slice(0, 11); case 6: return s.trim(1000 * DAY).map((c) => c.at);
-        case 7: { s.forget([`t${n % 9}`], 'me'); return null; } default: try { return s.undo(at[n % at.length] ?? stamp, 'me').change.ops; } catch (e) { return (e as Error).message; }
+        case 9: return [...s.history]; case 7: { s.forget([`t${n % 9}`], 'me'); return null; } default: try { return s.undo(at[n % at.length] ?? stamp, 'me').change.ops; } catch (e) { return (e as Error).message; }
       } };
       assert.equal(canon(ask(x)), canon(ask(one)), `${what} ${n}`); assert.equal(canon([...x.history.fresh()]), canon([...one.history.values()].filter((c) => !c.old)));
     }

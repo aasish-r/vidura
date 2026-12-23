@@ -93,3 +93,9 @@ test('a medicine that was stopped by mistake is named, and comes back with a yes
   const t = await e.say('undo'); assert.equal(t.state, 'asking', t.line); assert.match(t.question!.text, /Thyronorm/); assert.equal(e.store.find(m.id)!.state, 'dropped');
   await e.run({ do: 'choose', turn: t.id, key: 'undo' }); assert.notEqual(e.store.find(m.id)!.state, 'dropped');
 });
+test('the name in the answer to "undo" goes with its record when that is forgotten', async () => {
+  const l = life(); await l.e.say('Remind me to call Asha at 5 pm'); const { id } = task(l.e, 'Call Asha'); l.set('2026-12-18T10:00');
+  const asked = await l.e.say('undo'); assert.match(asked.question!.text, /Call Asha/); await l.e.run({ do: 'choose', turn: asked.id, key: 'leave' }); await l.e.run({ do: 'move', id, day: '2026-12-18', at: '19:00' });
+  const back = await l.e.say('undo'); assert.equal(back.line, 'Back as it was: Call Asha.'); await l.e.run({ do: 'forget', id });
+  for (const t of [asked, back]) assert.ok(!JSON.stringify(l.e.store.get(t.id) ?? '').includes('Call Asha'), JSON.stringify(l.e.store.get(t.id)));
+});

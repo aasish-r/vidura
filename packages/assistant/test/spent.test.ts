@@ -7,7 +7,7 @@ const said = (s: string) => { const a = spentOn(s); return a && [a.amount, a.wha
 
 test('money that went is read in everyday words', () => {
   assert.deepEqual(said('aaj 340 udaa diye canteen mein'), ['340', 'canteen', 'today']);
-  for (const s of ['220 ud gaye auto mein', '150 lag gaye auto me', 'aaj 500 kharch ho gaye', 'kal petrol me 600 gaye', 'auto ki 120 ichanu', 'canteen lo 80 kharchu ayyindi', 'tea ku 40 selavu pannen']) assert.ok(said(s), s);
+  for (const s of ['220 ud gaye auto mein', '150 lag gaye auto me', 'aaj 500 kharch ho gaye', 'kal petrol me 600 gaye', 'auto ki 120 ichanu', 'canteen lo 80 kharchu ayyindi', 'tea ku 40 selavu pannen', 'డిన్నర్ కి 600 ఇచ్చాను', 'ఆటో కి 120 ఇచ్చాను']) assert.ok(said(s), s);
   assert.equal(said('kal petrol me 600 gaye')![2], 'yesterday');
 });
 test('money that may be owed, came in, or was spent by somebody else is not filed as spent', () => {

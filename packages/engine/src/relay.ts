@@ -48,7 +48,7 @@ export function relayOver(way: Way, clock: () => number = Date.now): Relay & { t
         if (not === 'stale' || not === 'spent' || not === 'ticket') { held[kind].length = 0; continue; }
         if (not === 'garbled' && !garbled) { garbled = true; continue; }
         return no(WHY[not] ?? 'broken');
-      } catch { return no(signal.aborted ? 'late' : 'offline'); }
+      } catch { return no(signal.aborted ? 'late' : (globalThis.navigator as { onLine?: boolean } | undefined)?.onLine ? 'shut' : 'offline'); }
     }
     return no('limit');
   }

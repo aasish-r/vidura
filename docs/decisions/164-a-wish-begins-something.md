@@ -1,0 +1,56 @@
+# 164: A wish begins something
+
+**H1, 23 December 2026.** Issue 81. "I want to use you to track my health" is the most natural thing a new person can say, and it began nothing.
+
+## The choice
+
+**A wish is answered with one question, and each answer to it ends with something on record.** The same with a model and without one.
+
+| Step | What happens |
+| --- | --- |
+| The wish | "Gladly. What shall we begin with?" and what works today: a medicine, something I feel, my weight, my sleep, moving more |
+| The choice | The question that belongs to it, with an example: "Which one, and at what time?" |
+| The answer | It is read as a whole sentence on the usual road, so a medicine meets its gate and a heavy word the care page |
+| Once it stands | "Anything else for your health?", once. What is only counted also says that nobody will ask for it |
+| "Not now" | Nothing is written and nothing comes back to it |
+
+Money, days, a trip and "my life" go the same way. All of it is one table in `packages/assistant/src/wish.ts`: a new way to begin is one row and its words.
+
+**Two readings, because a mistake costs differently.**
+
+1. *Before anything else reads the sentence:* one part of it must be a wish of which **every word is known**. "I want to pay the health insurance" is none, because "pay" and "insurance" are no words of a wish.
+2. *Where the answer would be "I did not understand", or a model has only the list of examples:* it is enough that something is wanted, that it says what about, and that nothing makes it something else: a no, a sum, a purchase, a day, a doctor, somebody else.
+
+**Nothing is ever counted under "Health", "Money" or "Life",** whoever read the sentence.
+
+## How well it reads
+
+Three times 80 wishes and 80 sentences that only sound like one, in English, Hindi in both of its letters and Telugu in both, by somebody who had not seen the rules (`packages/assistant/test/wishes.json`). **At first sight**, before the rules were mended with them:
+
+| | Wishes found, of 80 | Taken for one, of 80 |
+| --- | --- | --- |
+| Set 1, the first rule only | 18 | 1 |
+| Set 2, the first rule, after set 1 | 19 | 0 |
+| Set 3, everyday sentences: the first rule | 48 | 0 |
+| Set 3, with the second rule | 64 | 5 |
+
+The five were mended ("Trip ke liye ticket book karni hai"). **So of ten everyday wishes about eight begin something, and the others are answered as before.** No native speaker has read the sentences or the new lines.
+
+## Weighed
+
+- *Leave it to the model.* It is good at such sentences, and somebody without an invite or with a no would have another Vidura. Not taken.
+- *A set-up in five steps.* A new mode with screens of its own. Not taken: it is a question under a sentence, like any other.
+- *Words for every wish there can be.* Set 2 shows that this has no end. Hence the second rule.
+
+## Left out, on purpose
+
+- **A lab report and blood sugar are not offered yet.** Only what works today is offered. Both come with the reports.
+- **Losing weight** is met without a number to aim at. The words are ours; C2 has the last one.
+
+Held by: `packages/engine/test/wish.test.ts` "each beginning is walked to its end"
+Held by: `packages/engine/test/wish.test.ts` "wishes nobody had seen, "
+Held by: `packages/engine/test/wish.test.ts` "danger comes first"
+
+## What would change our mind
+
+People who tap "Not now" more often than anything else, or a sentence that says something plain and gets this question.

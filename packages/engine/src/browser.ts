@@ -63,7 +63,7 @@ export class Vault {
       db.exec("PRAGMA cipher = 'chacha20'"); db.exec(`PRAGMA key = 'raw:hex:${Array.from(key, (b) => b.toString(16).padStart(2, '0')).join('')}'`);
       db.exec('PRAGMA journal_mode = TRUNCATE; PRAGMA synchronous = NORMAL'); db.selectValue('SELECT count(*) FROM sqlite_master');
     } catch (e) { db?.close(); if ((e as { resultCode?: number }).resultCode === SQLITE_NOTADB) throw new Unreadable(); throw e; }
-    const open = db, close = () => { open.close(); pool.pauseVfs(); };
+    const open = db, close = () => { try { open.close(); } finally { pool.pauseVfs(); } };
     return { sql: sqlOver(open), close, beside: file !== fileOf(1) };
   }
 }

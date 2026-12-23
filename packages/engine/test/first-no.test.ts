@@ -17,7 +17,7 @@ test('a whole first day after a no', async () => {
   const hard = await e.say('Someone should ask the landlord about the heating'); assert.equal(hard.unread, 'unasked'); assert.equal(hard.mayGo!.no, 'No, keep it here'); await no(e);
   const held = await again(e, hard.id); assert.deepEqual([held.unread, held.mayGo, held.alone!.try], ['held', undefined, 'Lunch 400']);
   // The sentence it offers works.
-  const lunch = await e.say(held.alone!.try); assert.equal(lunch.state, 'done'); assert.match(lunch.line!, /₹400/);
+  const lunch = await e.say(held.alone!.try!); assert.equal(lunch.state, 'done'); assert.match(lunch.line!, /₹400/);
   // The tablet of the issue: asked, answered by a tap, on the day and with its ring.
   const tablet = await e.say('Remind me thyroid tablet at 6.'); assert.deepEqual([tablet.state, tablet.question!.options.map((o) => o.label).slice(0, 2), doses(e)], ['asking', ['06:00', '18:00'], []]);
   const typed = await e.say('Every day at 6 in the morning, please.'); assert.equal(typed.state, 'done', typed.line ?? typed.question?.text); assert.deepEqual(doses(e), ['Thyroid tablet 06:00']);
@@ -63,10 +63,10 @@ test('an hour with nothing to it is asked what for, and the two are read as one'
 });
 test('one answer, one language: the question about the yes, what stands round it, and what stands there after a no', async () => {
   const EN = /\b(?:the|your|this|need|keep|words|here|task)\b/i;
-  for (const [said, yes, english] of [['aaj 340 udaa diye canteen mein', 'Haan, poochh lein', false], ['Hoy gasté mucho dinero en la cafetería con Lucía', 'Sí, puedes', false], ['Hoje gastei muito dinheiro na cantina com a Lúcia', 'Sim, pode', false], ["Aujourd'hui j'ai beaucoup dépensé à la cantine avec Lucie", 'Oui, allez-y', false], ['Heute habe ich in der Kantine viel Geld ausgegeben', 'Ja, gern', false], ['Oggi ho speso molti soldi in mensa con Lucia', 'Sì, puoi', false],
+  for (const [said, yes, english] of [['aaj canteen mein bahut paise kharch ho gaye yaar', 'Haan, poochh lein', false], ['Hoy gasté mucho dinero en la cafetería con Lucía', 'Sí, puedes', false], ['Hoje gastei muito dinheiro na cantina com a Lúcia', 'Sim, pode', false], ["Aujourd'hui j'ai beaucoup dépensé à la cantine avec Lucie", 'Oui, allez-y', false], ['Heute habe ich in der Kantine viel Geld ausgegeben', 'Ja, gern', false], ['Oggi ho speso molti soldi in mensa con Lucia', 'Sì, puoi', false],
     ['Someone should ask the landlord about the heating', 'Yes, you may', true], ['ఈరోజు క్యాంటీన్లో చాలా ఖర్చు చేశాను', 'Yes, you may', true]] as const) {
     const { e } = person('2026-12-22T13:40'), t = await e.say(said); assert.equal(t.unread, 'unasked', said); assert.equal(t.mayGo!.yes, yes, said); const asked = [t.line!, ...Object.values(t.mayGo!)]; await no(e);
-    const u = await again(e, t.id), after = [u.line!, ...Object.values(u.alone!)]; for (const x of [...asked, ...after]) if (!english) assert.doesNotMatch(x.replace('Lunch 400', ''), EN, `${said}: ${x}`); assert.equal((await e.say(u.alone!.try)).state, 'done', u.alone!.try);
+    const u = await again(e, t.id), after = [u.line!, ...Object.values(u.alone!)]; for (const x of [...asked, ...after]) if (!english) assert.doesNotMatch(x.replace('Lunch 400', ''), EN, `${said}: ${x}`); assert.equal((await e.say(u.alone!.try!)).state, 'done', u.alone!.try);
     await task(e, t.id); const made = await again(e, t.id); if (!english) assert.doesNotMatch(made.line ?? '', /Noted|on your list/, said);
   }
 });
@@ -122,4 +122,14 @@ test('of two medicines each is asked about with the hours of its own words', asy
 });
 test('after midnight, while the day before is still drawn, the next time an hour comes is still ahead', async () => {
   const { e } = person('2026-12-23T00:36'); await no(e); const t = await e.say('Remind me to call Asha'); await e.run({ do: 'choose', turn: t.id, key: t.question!.options[0].key }); const at = (await ringing(e)).filter((x) => !x.after).map((x) => x.when); assert.deepEqual(at, ['2026-12-23T09:00']);
+});
+test('money in everyday words is filed; one number that could be money is one question, a yes files it, a no leaves the words unread', async () => {
+  const { e, sent } = person('2026-12-22T13:40'); await no(e);
+  const plain = await e.say('aaj 340 udaa diye canteen mein'); assert.equal(plain.state, 'done'); assert.match(plain.line!, /₹340/); assert.equal(plain.became.length, 1);
+  assert.equal((await e.say('aaj 340 udaa diye')).became[0].name, 'Spent', 'no row without a word on it');
+  const t = await e.say('340 yaar scene hai canteen'); assert.equal(t.state, 'asking'); assert.equal(t.alone, undefined, 'no example beside a question'); assert.match(t.question!.text, /^340: /); assert.deepEqual(t.question!.options.map((o) => o.label), ['Haan, ₹340', 'Nahi']);
+  const counted = () => e.store.between('2026-12-01', '2026-12-31').filter((h) => h.effects?.length).length, before = counted();
+  assert.ok((await e.run({ do: 'choose', turn: t.id, key: 'yes' })).ok); assert.match((await again(e, t.id)).line!, /₹340/); assert.equal(counted(), before + 1);
+  const u = await e.say('trip pe 220 yaar'); await e.run({ do: 'choose', turn: u.id, key: 'no' }); const left = await again(e, u.id);
+  assert.deepEqual([left.state, left.unread, left.alone!.try], ['kept', 'held', undefined], 'still unread, and no example under a sentence with a number'); assert.equal(counted(), before + 1); assert.deepEqual(sent, []);
 });

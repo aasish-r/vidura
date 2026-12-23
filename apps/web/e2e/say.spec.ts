@@ -31,6 +31,13 @@ test('a sentence is on the page at once, before anyone has read it', async ({ pa
   await expect(bar(page)).toHaveValue('');
 });
 
+test('nothing says that it is read in the first second, and after that one line does', async ({ page }) => {
+  await page.route(/assets\/(worker|example|engine)/, () => {});
+  await page.addInitScript(() => { const at: Record<string, number> = {}; Object.assign(globalThis, { at }); new MutationObserver(() => { for (const k of ['said', 'reading']) if (document.querySelector(`.turn .${k}`)) at[k] ??= performance.now(); }).observe(document, { childList: true, subtree: true }); });
+  await page.goto('/?demo', { waitUntil: 'commit' }); await bar(page).fill('Lunch with the team, 400'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .reading')).toHaveText('Reading that.');
+  const { said, reading } = await page.evaluate(() => (globalThis as unknown as { at: Record<string, number> }).at); expect(reading - said).toBeGreaterThan(900);
+});
+
 test('a sentence sent before the records are open is answered in its place when they are', async ({ page }) => {
   await page.route(/assets\/(worker|example)/, async (r) => { await new Promise((yes) => setTimeout(yes, 2000)); await r.continue(); });
   await page.goto('/?demo', { waitUntil: 'commit' });

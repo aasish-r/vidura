@@ -10,6 +10,13 @@ const DAY = '2026-12-17', T = (id: Id, role: Role, more: Partial<Thing> = {}): R
 const FRAMES = ['side', 'person', 'group', 'goal', 'project', 'line'];
 /** Every way in which one record names another that it stands on. */
 const names = (r: Rec): Id[] => (isThing(r) ? [r.parent, r.about, r.with, r.holder, r.serves, ...(r.does ?? []).map((x) => x.thing), ...(r.members ?? [])] : [r.thing, r.about, r.with, ...r.effects.filter((x) => x.kind !== 'uses').map((x) => x.thing)]).filter((x): x is Id => !!x);
+/** What stands, by the first and slow way: over all of them again until nothing changes. */
+const slowly = (s: Store): Set<Id> => {
+  const off = [...s.recs.values()].filter((r) => isThing(r) && FRAMES.includes(r.role) && s.isOff(r.id)), up = new Set<Id>(), on = new Map([...s.recs.values()].map((r) => [r.id, names(r)]));
+  for (let more = true; more;) { more = false; for (const f of off) if (!up.has(f.id) && [...on].some(([by, ids]) => by !== f.id && (!s.isOff(by) || up.has(by)) && ids.includes(f.id))) { up.add(f.id); more = true; } }
+  return up;
+};
+const same = (s: Store) => { const up = slowly(s); for (const r of s.recs.values()) if (isThing(r) && FRAMES.includes(r.role) && s.isOff(r.id)) assert.equal(!r.gone, up.has(r.id), r.id); };
 const loose = (s: Store): string[] => [...s.recs.values()].filter((r) => !r.gone).flatMap((r) => names(r).filter((id) => { const t = s.recs.get(id); return t?.gone && isThing(t) && FRAMES.includes(t.role); }).map((id) => `${r.id} -> ${id}`));
 let clock = 1; const made = (tag: string) => new Store(tag, () => 1_800_000_000_000 + clock++ * 1000), stands = (s: Store, id: Id) => !!s.recs.get(id) && !s.recs.get(id)!.gone;
 
@@ -60,4 +67,27 @@ test('dice: devices that say, undo and undo again in any order end with the same
     for (const r of devs[0].recs.values()) if (isThing(r) && FRAMES.includes(r.role)) { if (r.gone) gone++; else held++; }
   }), { numRuns: 1500, endOnFailure: true });
   assert.ok(gone > 100 && held > 100, `the dice meet both: ${gone} gone, ${held} that stand`);
+});
+
+test('random small lives of things that lean on each other in every way, in rings too: what stands is what the slow way finds', async () => {
+  const n = fc.nat(7), thing = fc.record({ role: fc.constantFrom('side', 'person', 'goal', 'project', 'line', 'task', 'rhythm'), parent: fc.option(n), about: fc.option(n), serves: fc.option(n), does: fc.array(n, { maxLength: 2 }), members: fc.array(n, { maxLength: 2 }) }), hap = fc.record({ thing: fc.option(n), about: fc.option(n), effects: fc.array(fc.tuple(n, fc.boolean()), { maxLength: 3 }) });
+  let up = 0, down = 0;
+  await fc.assert(fc.property(fc.array(thing, { minLength: 4, maxLength: 8 }), fc.array(hap, { maxLength: 3 }), fc.uniqueArray(fc.nat(10), { maxLength: 11 }), fc.array(fc.nat(10), { maxLength: 4 }), (ts, hs, offs, backs) => {
+    const s = made('aaaaaa'), id = (k: number | null) => (k === null ? {} : { v: `t${k}` }).v, recs = [...ts.map((t, i) => T(`t${i}`, t.role as Role, JSON.parse(JSON.stringify({ parent: id(t.parent), about: id(t.about), serves: id(t.serves), does: t.does.map((k) => ({ thing: id(k), kind: 'serves', n: 1 })), members: t.members.map(id) })) as Partial<Thing>)), ...hs.map((h, i) => H(`h${i}`, JSON.parse(JSON.stringify({ thing: id(h.thing), about: id(h.about), effects: h.effects.map(([k, uses]) => ({ thing: id(k), kind: uses ? 'uses' : 'serves', n: 1 })) })) as Partial<Happening>))];
+    const did = recs.map((r) => s.commit('me', [r]).at), undone = new Map<number, string>(); for (const k of offs) if (did[k]) { undone.set(k, s.undo(did[k], 'me').change.at); same(s); } for (const k of backs) { const u = undone.get(k); if (u) { s.undo(u, 'me'); undone.delete(k); same(s); } }
+    const again = made('aaaaaa'); again.restore(structuredClone(s.snapshot()), structuredClone([...s.log.values()])); same(again); const joined = made('dddddd'); joined.join(structuredClone(s.snapshot())); same(joined);
+    for (const r of s.recs.values()) if (s.isOff(r.id) && isThing(r) && FRAMES.includes(r.role)) { if (r.gone) down++; else up++; }
+  }), { numRuns: Number(process.env.RUNS ?? 600) });
+  assert.ok(up > 50 && down > 50, `both must come up: ${up} and ${down}`);
+});
+/** `n` projects taken off, and one note that stands on them: in a chain, in either order, or on all of them at once. How long the store needs for one ordinary change after that, at best of five. */
+function costs(n: number, how: 'down' | 'up' | 'one'): number {
+  const s = made('aaaaaa'), all = Array.from({ length: n }, (_, i) => i), next = (i: number) => (how === 'down' ? i - 1 : i + 1);
+  s.commit('me', all.map((i) => T(`p${i}`, 'project', how !== 'one' && next(i) >= 0 && next(i) < n ? { parent: `p${next(i)}` } : {}))); const last = how === 'down' ? n - 1 : 0;
+  s.commit('me', [how === 'one' ? H('all', { effects: all.map((i) => ({ thing: `p${i}`, kind: 'serves' as const, n: 1, unit: 'count' as const })) }) : T('note', 'note', { parent: `p${last}` })]); s.commit('me', all.map((i) => ({ id: `p${i}`, gone: true as const }))); same2(s, n);
+  let best = Infinity; for (let i = 0; i < 5; i++) { const t = performance.now(); s.commit('me', [T(`n${i}`, 'note')]); best = Math.min(best, performance.now() - t); } return best;
+}
+const same2 = (s: Store, n: number) => { for (let i = 0; i < n; i++) assert.ok(stands(s, `p${i}`), `p${i} is held by what stands on it`); };
+for (const [how, what] of [['down', 'each on the one before'], ['up', 'each on the next'], ['one', 'all under one happening']] as const) test(`thousands that were taken off, ${what}: the next change costs little, and twice as many cost about twice as much`, () => {
+  const four = costs(4000, how), eight = costs(8000, how); assert.ok(eight < 50, `${eight} ms`); assert.ok(eight < 4 * Math.max(four, 2), `${four} ms and ${eight} ms`);
 });

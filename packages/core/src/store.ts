@@ -446,11 +446,15 @@ export class Store {
   }
   /** What was taken off and is leaned on by something that stands, or by something that is leaned on itself. Worked out anew from nothing each time and never sent, so it comes out the same on every device. */
   private lean(): Set<Id> {
-    const changed = new Set<Id>(), frames = [...this.off].filter((id) => FRAMES.has((this.recs.get(id) as Thing | undefined)?.role)), up = new Set<Id>(); if (!frames.length) return changed;
-    const down = (id: Id) => this.off.has(id) && !up.has(id);
-    const stands = (by: Id, id: Id) => { const r = this.recs.get(by); if (!r || by === id || down(by)) return false; return isThing(r) || r.thing === id || r.about === id || r.with === id || listed(r.effects).some((e) => e?.thing === id && e.kind !== 'uses'); };
+    const changed = new Set<Id>(), frames = new Set([...this.off].filter((id) => FRAMES.has((this.recs.get(id) as Thing | undefined)?.role))), up = new Set<Id>(), list: Id[] = []; if (!frames.size) return changed;
+    // What each happening stands on, worked out once: it may name thousands, and each of them asks.
+    const on = new Map<Id, Set<unknown>>(), of = (h: Happening) => { let x = on.get(h.id); if (!x) on.set(h.id, x = new Set<unknown>([h.thing, h.about, h.with, ...listed(h.effects).filter((e) => e?.kind !== 'uses').map((e) => e?.thing)])); return x; };
+    const stands = (by: Id, id: Id) => { const r = this.recs.get(by); return !!r && by !== id && !this.off.has(by) && (isThing(r) || of(r).has(id)); };
     const leaned = (id: Id) => { for (const m of [this.byName, this.byThing]) for (const by of m.get(id) ?? []) if (stands(by, id)) return true; return false; };
-    for (let more = true; more;) { more = false; for (const id of frames) if (!up.has(id) && leaned(id)) { up.add(id); more = true; } }
+    // First those that something standing leans on. Then each of them once, and only what it names itself: walked over again and again, a long chain cost its square, at every change.
+    const add = (id: unknown) => { if (frames.has(id as Id) && !up.has(id as Id)) { up.add(id as Id); list.push(id as Id); } };
+    for (const id of frames) if (leaned(id)) add(id);
+    for (let id = list.pop(); id !== undefined; id = list.pop()) named(this.recs.get(id)!, add);
     for (const id of frames) if (up.has(id) === !!this.recs.get(id)?.gone) { this.write(id, 'gone', up.has(id) ? undefined : true); changed.add(id); }
     return changed;
   }

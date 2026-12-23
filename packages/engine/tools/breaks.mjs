@@ -25,6 +25,8 @@ const BREAKS = [
   ['"Can you call the plumber" gets no button', 'packages/assistant/src/could-be.ts', 'if (plain !== s) return true;', '', 'small-true', 'under a question'],
   ['"Make it a task" stands under a question', 'packages/assistant/src/could-be.ts', 'return !(FIRST.test(s) || ', 'return !(false && FIRST.test(s) || ', 'small-true', 'under a question'],
   ['"One more than a month ago", in the first week', 'packages/engine/src/answers/tasks.ts', 'if (![...c.s.things()].some(', 'if (false && ![...c.s.things()].some(', 'small-true', 'a month ago'],
+  ['"no yoga for two weeks from Wednesday" ends it for good', 'packages/assistant/src/right-one.ts', 'if (all.some((w, k) => !mine.has(k) && HOW_LONG.test(w))) return false;', '', 'right-one', 'only beside the thing itself'],
+  ['"no yoga, exams from Wednesday" ends yoga for good', 'packages/assistant/src/right-one.ts', '.every((x) => light(x)));', '.every((x) => !!x));', 'right-one', 'only beside the thing itself'],
   ['a "from" of another language ends yoga for good', 'packages/assistant/src/right-one.ts', 'if (p.in.some((code) => LEADS[code][kind]?.test(w))) return true;', 'if (Object.values(LEADS).some((of) => of[kind]?.test(w))) return true;', 'right-one', 'counts in its own language'],
   ['two days are joined across a dinner', 'packages/assistant/src/right-one.ts', "rest.every((w) => BETWEEN.test(w)) && !between.includes(',') ? q : undefined", 'q', 'right-one', 'counts in its own language'],
   ['"Wednesday se pehle" is "from Wednesday on"', 'packages/assistant/src/right-one.ts', "(/^(?:pehle|pahale|pahle)$/.test(y ?? '') ? 'before' : 'from')", "'from'", 'right-one', 'counts in its own language'],

@@ -57,6 +57,7 @@ export interface Deed {
   when: When;
   repeat?: 'daily' | 'weekdays' | 'weekly' | 'monthly';
   days?: { on?: number[]; every?: number };   // beside `repeat`: on several days of the week (0 = Sunday), or each so many days. See rhythm.ts
+  ahead?: number;                // the person asked to be reminded so many minutes before it. See ahead.ts
   id?: Id;                       // the record it changes: move, done, drop, correct, forget
   dose?: string;                 // a medicine, by its name. On a log, empty: one of them, and nobody said which
   part?: true;                   // borrow: a part of what came in today is theirs. Nothing was borrowed, and the line does not say so

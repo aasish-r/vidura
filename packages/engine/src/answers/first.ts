@@ -1,11 +1,11 @@
 // The first minute and the first days: how to be addressed, what people say, where the first sentence went, and one offer a day at most.
 // docs/design/first-week.md has the words and the order.
-import { addDays, type Day, dow, type Happening, type Id, isDose, isThing, noDay, type Rec, type Thing, goesBy } from '@vidura/core';
+import { addDays, type Day, dow, type Happening, type Id, isDose, isMoney, isThing, noDay, type Rec, type Thing, goesBy } from '@vidura/core';
 import { count, say, type Voice } from '@vidura/assistant/lines';
 import { UNSORTED } from '@vidura/money';
 import { WORDS_MAX } from '@vidura/assistant/counting';
 import { openHours } from '../open-hour.ts';
-import { promises } from '../ringing.ts';
+import { nextRing, promises } from '../ringing.ts';
 import { replyOf } from '../reply.ts';
 import type { Row } from '../api.ts';
 import { inWords, upper, weekday, tonight } from '../format.ts';
@@ -48,8 +48,9 @@ export function understood(c: Ctx, made: Rec[], hour: boolean): string | undefin
     if (!isThing(r)) { const paid = spent(r); if (paid) return W.count(c.f.money(paid.n, paid.unit), paid.into === UNSORTED ? undefined : small(c.s.find(paid.into)?.name ?? '')); const read = r.effects.find((e) => e.kind === 'reads'), line = c.s.find(read?.thing); if (line) return W.line(small(line.name)); return r.state === 'planned' && !r.effects.length ? W.hold(when(r.when), inSentence(nameOf(c.s, r))) : undefined; }
     if (r.rule) {
       if (c.s.find(r.serves)?.line?.kind === 'fund') return undefined;   // what goes into a fund has no place in the day. The usual answer says how much, how often and from when
+      if (r.does?.some((e) => e.kind === 'moves' && isMoney(e.unit))) return undefined;   // the rent: the usual answer says the sum
       if (isDose(c.s, r) && r.rule.until !== r.rule.from && (r.rule.until || r.rule.from > addDays(c.today, 1) || (r.rule.on?.length ?? 1) > 1)) return undefined;   // on some days, from a day or until one: the usual answer says the whole rule
-      const { at, freq, every, on, from } = r.rule, days = on?.length ? on : [dow(from)], part = (every ?? 1) > 1 || freq === 'month' ? ruleText(c, r.rule) : freq === 'week' ? days.length === 5 && !days.includes(0) && !days.includes(6) ? 'every weekday' : days.length === 1 ? `every ${weekday(addDays('2026-12-20', days[0]))}` : ruleText(c, r.rule) : !at ? 'every day' : at < '12:00' ? 'each morning' : at < '17:00' ? 'each afternoon' : at < '21:00' ? 'each evening' : 'each night';   // 20 December 2026 is a Sunday
+      const { at, freq, every, on, from } = r.rule, days = on?.length ? on : [dow(from)], part = (every ?? 1) === 1 && freq === 'month' ? `every month on day ${r.rule.monthDay ?? +from.slice(8)}` : (every ?? 1) > 1 ? ruleText(c, r.rule) : freq === 'week' ? days.length === 5 && !days.includes(0) && !days.includes(6) ? 'every weekday' : days.length === 1 ? `every ${weekday(addDays('2026-12-20', days[0]))}` : ruleText(c, r.rule) : !at ? 'every day' : at < '12:00' ? 'each morning' : at < '17:00' ? 'each afternoon' : at < '21:00' ? 'each evening' : 'each night';   // 20 December 2026 is a Sunday
       const time = at ? `${L.at} ${c.f.clock(at)}` : '', unless = at && !hour && !isDose(c.s, r) ? L.first.unless : ''; if (isDose(c.s, r) && r.rule.until === from) return `${dose(small(r.name), when({ day: from, ...(at ? { start: `${from}T${at}` } : {}) }))}${unless}`; return isDose(c.s, r) ? `${dose(small(r.name), [time, part].filter(Boolean).join(' '))}${unless}` : `${W.repeat(inSentence(r.name), [part, time].filter(Boolean).join(' '))}${unless}`;
     }
     if (r.role === 'task') { const h = c.s.touching(r.id).find((x) => x.thing === r.id && x.state === 'planned'); return h ? W.hold(when(h.when), inSentence(r.name)) : r.due ? W.until(asTask(r.name), near(r.due.day)) : W.noDay(asTask(r.name)); }
@@ -91,7 +92,7 @@ const over = (c: Ctx, most: number): boolean => { let n = 0; for (const h of c.s
 const full = (c: Ctx): boolean => over(c, 3);
 
 function underAnswer(c: Ctx, made: Rec[], device: Device): Offer | undefined {
-  const hours = made.flatMap((r) => isThing(r) ? (r.rule?.at ? [r.rule.at] : []) : r.state === 'planned' && r.when.start && r.when.start > c.now ? [r.when.start.slice(11)] : []), phone = c.place.kind === 'phone';
+  const hours = made.map((r) => nextRing(c, r)?.slice(11)).filter((x): x is string => !!x), phone = c.place.kind === 'phone';
   if (device.ring === 'ask' && hours.length && open(c, 'ring')) return { key: 'ring', line: say('askNotify', { time: c.f.clock(hours[0]) }, plain), button: L.offer.allow };
   if (device.home && !copied(c)) {
     if (!full(c)) return !open(c, 'home') ? undefined : { key: 'home', line: say('askHome', {}, plain), button: L.offer.how, more: L.offer.homeSteps };

@@ -68,6 +68,7 @@ export interface Thing extends Base {
   leastMinutes?: number;
   sameDay?: true;                // may move within its day only: a meal
   rule?: Rule;
+  ahead?: number;                // rhythm: as on a happening, for each of its days
   does?: Effect[];               // rhythm: what each occurrence does (rent, a monthly deposit). task: what doing it does (a bill)
   holder?: Id | null;            // null = shared, nobody has it yet
   members?: Id[];                // group only
@@ -100,6 +101,7 @@ export interface Happening extends Base {
   state: 'planned' | 'done' | 'skipped';   // planned and already past = not marked, which is unknown. skipped = someone said it did not happen
   give?: Thing['give'];
   moves?: Move[];
+  ahead?: number;                // so many minutes before it the person wants to be reminded. Absent: nobody asked. It moves with it
   told?: { to: Id; text: string }[];  // the exact words a helper or a person was given. [] = nothing was told; absent = unknown
   instead?: Id;                  // the happening that pushed it, or that was chosen over it
   reply?: Record<string, unknown>;  // said: what was answered, as it was shown. An answer opened again later says what it said then

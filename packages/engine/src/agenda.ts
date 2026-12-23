@@ -1,6 +1,6 @@
 // What rings, and in which words. A phone sets its alarms from this and decides nothing. It is written far ahead, because while the app stays closed
 // nobody writes the next one.
-import { addDays, type Day, doseName, type Happening, type Id, instant, isDose, isMoney, minWall, sameDose, span, wall, wallMin } from '@vidura/core';
+import { addDays, type Day, doseName, type Happening, type Id, instant, isDose, isMoney, minWall, sameDose, span, wall, wallMin, type Wall, wallAt, timeOf } from '@vidura/core';
 import { waiting } from './answers/bell.ts';
 import { nameOf } from './answers/rows.ts';
 import type { Go } from './api.ts';
@@ -33,15 +33,25 @@ function dose(about: string, at: number, day: Day, text: string): Entry[] {
 const plain = (about: string, at: number, title: string, clock: string, start: string, g: Go, done?: string): Entry => ({ id: `${about}/${start}`, at, until: at + 3 * HOURS, exact: false, about, title, body: clock, locked: L.reminder(clock), buttons: done ? [{ key: 'done', label: done }] : [], go: go(g) });
 const again = (end: number, last: Day): Entry => ({ id: `open/${last}`, at: end + HOURS, until: end + 72 * HOURS, exact: false, title: L.openAgain, locked: L.openAgain, buttons: [], go: go({ to: 'day', day: last }) });
 
-/** Did the person give this an hour, on the page of tasks? A place that Vidura found for a task was never asked to ring, and an appointment has its row in the day. */
-export function ownHour(c: Ctx, h: Happening): boolean {
-  const t = c.s.find(h.thing); if (!t || h.act !== 'do' || h.state !== 'planned' || !h.when.start || h.via !== 'said' || t.state === 'done' || t.state === 'dropped' || (t.holder !== undefined && t.holder !== c.w.me)) return false;
-  return (t.role === 'task' || (t.role === 'rhythm' && !t.serves && ['side', 'goal', 'project'].includes(c.s.find(t.parent)?.role ?? ''))) && h.moves?.at(-1)?.by !== 'vidura';
+/** What stands in the list at an hour that the person gave it. A place that Vidura found for a task was never asked to ring, and an appointment has its row in the day. */
+function ownHour(c: Ctx, h: Happening): boolean {
+  const t = c.s.find(h.thing); return !!t && !!h.when.start && (t.role === 'task' || (t.role === 'rhythm' && !t.serves && ['side', 'goal', 'project'].includes(c.s.find(t.parent)?.role ?? ''))) && h.moves?.at(-1)?.by !== 'vidura';
+}
+/** So long before, if they asked for that in so many words. */
+export const leadOf = (c: Ctx, h: Happening): number | undefined => h.ahead ?? c.s.find(h.thing)?.ahead;
+/** When it rings: at its hour, or as long before as was asked for, and then an appointment rings too. The one rule for it: the phone, the offer and every answer ask here, so nothing promises what does not ring. A medicine has its own. */
+export function ringsAt(c: Ctx, h: Happening): Wall | undefined {
+  const t = c.s.find(h.thing), lead = leadOf(c, h); if (h.act !== 'do' || h.state !== 'planned' || h.via !== 'said' || h.gone || t?.state === 'done' || t?.state === 'dropped' || (t?.holder !== undefined && t.holder !== c.w.me)) return undefined;
+  if (lead === undefined) return ownHour(c, h) ? h.when.start : undefined;
+  return h.when.start ? minWall(wallMin(h.when.start) - lead) : wall(addDays(h.when.day, -Math.round(lead / 1440)), LAST_DAY[0]);      // no hour was said, and it is whole days before: when anything is brought up that has none
 }
 
 export function agendaOf(c: Ctx): Agenda {
   const zone = c.w.zone, ms = (w: string) => instant(w, zone) * 60_000, now = c.w.now * 60_000, last = addDays(c.today, DAYS), entries: Entry[] = [], over = new Set<string>();
   const known = (id: Id | undefined, h?: Happening) => h?.moves?.at(-1)?.at ?? c.s.find(id)?.made ?? '';
+
+  /** When somebody asked for "an hour before". Asked for after that minute, it does not ring late. */
+  const askedAt = (h: Happening): string => { const at = c.s.wrote(h.id, 'ahead') ?? (h.thing ? c.s.wrote(h.thing, 'ahead') : undefined); return at ? wallAt(Math.floor(timeOf(at) / 60_000_000), zone) : ''; };
 
   // Medicines ring on one device only, or someone could take a second tablet.
   const byTime = new Map<string, Happening[]>(); if (rings(c)) for (const { h, about } of doses(c, addDays(c.today, -1), last)) byTime.set(about, [...byTime.get(about) ?? [], h]);
@@ -65,16 +75,16 @@ export function agendaOf(c: Ctx): Agenda {
     for (const x of behind) for (const w of x.at) entries.push({ id: `${x.about}/${w}`, at: ms(w), until: ms(w) + 12 * HOURS, exact: x.exact, about: x.about, title: L.oneAnswer, locked: x.said, buttons: [], go: go({ to: 'turn', id: h.id }) });
     // The app may stay closed after the answer, so the phone has the rings of each answer beforehand.
     for (const o of hours) {
-      const mine: Entry[] = []; for (const d of o.deeds!) if (!d.dose) { for (let day = when.slice(0, 10); d.when.at && day <= last; day = addDays(day, 1)) { const start = wall(day, d.when.at); if (start > when && fallsOn(d, day, when.slice(0, 10))) mine.push(plain(`then@${h.id}`, ms(start), upper(d.what), c.f.clock(start), start, { to: 'turn', id: h.id })); } } else for (let day = at[0].slice(0, 10); day <= last; day = addDays(day, 1)) { const start = wall(day, d.when.at!), of = `dose@${start}`; if (start >= at[0] && fallsOn(d, day, when.slice(0, 10)) && !byTime.has(of)) mine.push(...dose(of, ms(start), day, L.tablets(1, c.f.clock(start), TABLET.test(d.dose || d.what)))); }
+      const mine: Entry[] = []; for (const d of o.deeds!) if (!d.dose) { for (let day = when.slice(0, 10); d.when.at && day <= last; day = addDays(day, 1)) { const start = wall(day, d.when.at); const early = d.ahead === undefined ? start : minWall(wallMin(start) - d.ahead); if (early > when && fallsOn(d, day, when.slice(0, 10))) mine.push({ ...plain(`then@${h.id}`, ms(early), upper(d.what), c.f.clock(start), early, { to: 'turn', id: h.id }), locked: L.reminder(c.f.clock(early)) }); } } else for (let day = at[0].slice(0, 10); day <= last; day = addDays(day, 1)) { const start = wall(day, d.when.at!), of = `dose@${start}`; if (start >= at[0] && fallsOn(d, day, when.slice(0, 10)) && !byTime.has(of)) mine.push(...dose(of, ms(start), day, L.tablets(1, c.f.clock(start), TABLET.test(d.dose || d.what)))); }
       const until = Math.max(0, ...mine.filter((e) => !e.about?.startsWith('then@')).map((e) => e.at)); entries.push(...[...mine, ...(until && !end ? [again(until, last)] : [])].map((e) => ({ ...e, id: `${e.id}/${h.id}/${o.key}`, after: `${about}/${o.key}` })));
     }
   }
 
   // What the person gave an hour to.
-  for (const h of c.s.between(c.today, last)) {
-    const t = c.s.find(h.thing); if (!t || !h.when.start || !ownHour(c, h) || known(t.id, h) >= h.when.start) continue;
-    const at = span(h.when, zone)![0] * 60_000, clock = c.f.clock(h.when.start), about = t.role === 'task' ? t.id : h.id;
-    entries.push(plain(about, at, nameOf(c.s, h), clock, h.when.start, { to: 'task', id: t.id }, t.does?.some((e) => isMoney(e.unit)) ? L.paid : 'Done'));
+  for (const h of c.s.between(c.today, addDays(last, 30))) {
+    const t = c.s.find(h.thing), when = isDose(c.s, h) ? undefined : ringsAt(c, h); if (!when || when.slice(0, 10) > last || known(t?.id, h) >= when || askedAt(h) >= when) continue;
+    const start = h.when.start, early = leadOf(c, h) !== undefined, at = start ? span(h.when, zone)![0] * 60_000 - (leadOf(c, h) ?? 0) * 60_000 : ms(when), clock = start ? c.f.clock(start) : '', day = h.when.day === when.slice(0, 10) ? '' : c.f.day(h.when.day, { from: when.slice(0, 10) }), about = t?.role === 'task' ? t.id : h.id;
+    const e = plain(about, at, nameOf(c.s, h), early ? [day, clock].filter(Boolean).join(', ') : clock, when, t ? { to: 'task', id: t.id } : { to: 'day', day: h.when.day }, !t || t.give === 'fixed' ? undefined : t.does?.some((e) => isMoney(e.unit)) ? L.paid : 'Done'); entries.push(early ? { ...e, locked: L.reminder(c.f.clock(when)), until: Math.max(e.until, start ? span(h.when, zone)![0] * 60_000 : 0) } : e);
   }
 
   // What ends today and has no hour of its own.
@@ -89,6 +99,7 @@ export function agendaOf(c: Ctx): Agenda {
   // What was settled in the app lately is taken off the screen of the phone.
   for (const t of c.s.things()) if ((t.role === 'task' || t.role === 'question') && t.closed && t.closed.slice(0, 10) >= addDays(c.today, -1)) over.add(t.id);
   for (const h of c.s.between(addDays(c.today, -1), c.today)) if (h.slot && h.state !== 'planned' && !c.s.find(h.thing)?.serves) over.add(h.id);
+  for (const h of c.s.between(c.today, addDays(c.today, 30))) if (h.ahead !== undefined && h.state !== 'planned') over.add(h.id);
   // The last thing on the list says that the list has ended. Silence would look like "nothing to take".
   if (end) entries.push(again(end, last));
   return { entries: entries.filter((e) => e.until > now).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1)), over: [...over].sort() };

@@ -89,16 +89,16 @@ test('a tablet has its own answer, and is never said to be missed before it was 
 });
 
 test('one offer under an answer, for something this device can do, and one a day', async () => {
-  const p = person(WED, phone), t = await p.e.say('Dentist on Tuesday at four'), of = async (id: string, device = {}) => (await p.e.once('offer', { turn: id, device })).offer?.key;
-  assert.equal((await p.e.once('offer', { turn: t.id, device: { ring: 'ask' } })).offer?.line, "To ring you at 16:00, I need your phone's leave."); assert.equal(await of(t.id), 'calendar', 'nothing to ask for: the next one'); assert.equal(await of((await p.e.say('Buy milk')).id, { ring: 'ask' }), undefined, 'nothing there has an hour');
+  const p = person(WED, phone), t = await p.e.say('Call the bank on Tuesday at four'), of = async (id: string, device = {}) => (await p.e.once('offer', { turn: id, device })).offer?.key;
+  assert.equal((await p.e.once('offer', { turn: t.id, device: { ring: 'ask' } })).offer?.line, "To ring you at 16:00, I need your phone's leave."); assert.equal(await of(t.id), undefined, 'nothing to ask for'); const dentist = await p.e.say('Dentist on Tuesday at four'); assert.equal(await of(dentist.id, { ring: 'ask' }), 'calendar', 'an appointment does not ring by itself, so no ring is offered for it'); assert.equal(await of((await p.e.say('Buy milk')).id, { ring: 'ask' }), undefined, 'nothing there has an hour');
   await p.e.run({ do: 'offered', key: 'ring', how: 'seen' }); assert.equal(await of(t.id, { ring: 'ask' }), 'ring', 'it stays for the day'); assert.equal(await of(t.id), undefined, 'and no second one comes beside it');
-  p.to('2026-12-17T10:00'); const two = await p.e.say('Haircut on Friday at five'); assert.equal(await of(two.id, { ring: 'ask' }), 'ring'); await p.e.run({ do: 'offered', key: 'ring', how: 'seen' });
+  p.to('2026-12-17T10:00'); const two = await p.e.say('Call Kiran on Friday at five'); assert.equal(await of(two.id, { ring: 'ask' }), 'ring'); await p.e.run({ do: 'offered', key: 'ring', how: 'seen' });
   p.to('2026-12-18T10:00'); const three = await p.e.say('Meeting on Monday at five'); assert.equal(await of(three.id, { ring: 'ask' }), 'calendar', 'left alone on two days, it does not come back');
   await p.e.run({ do: 'offered', key: 'calendar', how: 'no' }); assert.equal(await of(three.id), undefined, 'a no is a no at once');
 });
 test('the tile is offered on one day only, after everything that matters more, and never again after an answer', async () => {
   const start = () => { const p = person(WED, phone); return { ...p, of: async (words: string, device: object = { tile: true }) => (await p.e.once('offer', { turn: (await p.e.say(words)).id, device })).offer }; };
-  const a = start(); assert.equal(await a.of('Buy milk', {}), undefined, 'nobody has spoken three times'); assert.equal((await a.of('Dentist on Tuesday at four', { tile: true, ring: 'ask' }))?.key, 'ring');
+  const a = start(); assert.equal(await a.of('Buy milk', {}), undefined, 'nobody has spoken three times'); assert.equal((await a.of('Call the bank on Tuesday at four', { tile: true, ring: 'ask' }))?.key, 'ring');
   const o = await a.of('Buy bread'); assert.deepEqual([o?.key, o?.button], ['tile', 'Add it']); await a.e.run({ do: 'offered', key: 'tile', how: 'seen' }); assert.equal((await a.of('Buy rice'))?.key, 'tile', 'it stays for the day');
   a.to('2026-12-17T10:00'); assert.equal(await a.of('Buy tea'), undefined, 'left alone once, it does not come back');
   const b = start(); await b.e.run({ do: 'offered', key: 'tile', how: 'no' }); assert.equal(await b.of('Buy milk'), undefined); b.to('2027-03-01T10:00'); assert.equal(await b.of('Buy milk'), undefined, 'a no holds');
@@ -184,4 +184,14 @@ test('a device that has lost the place to an earlier version rings again as soon
   // As that version left it: the place is there, and marked as gone.
   const gone = { ...was, recs: was.recs.map((x) => x.id === 'personal' ? { ...x, gone: true as const } : x), regs: was.regs.map(([id, x]) => id === 'personal' ? [id, { ...x, gone: { at: made.role.at, src: made.role.src, hides: [made.role.at] } }] : [id, x]) } as typeof was;
   const records = new Store('phone1', o.clock); records.restore(gone, structuredClone([...e.store.log.values()])); assert.equal(await rings(createEngine({ ...o, records })), as);
+});
+test('the first answer says the sum of what comes again, and a name stays a name (026)', async () => {
+  const act = (x: object) => ({ do: 'task', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...x });
+  for (const [words, reading, first] of [
+    ['Rent is 22,000 on the 1st of every month', { do: 'spend', what: 'rent', amount: '22000', day: '2027-01-01', repeat: 'monthly' }, /₹22,000.*[Rr]ent/], ['EMI of 12,000 every month', { do: 'spend', what: 'EMI', amount: '12000', repeat: 'monthly' }, /₹12,000.*EMI/], ['Water tax 1,200 every month', { do: 'spend', what: 'water tax', amount: '1200', repeat: 'monthly' }, /₹1,200.*water tax/i],
+    ['Book club on Friday at 7 pm', { do: 'event', what: 'Book club', day: 'fri', time: '19:00' }, /^Noted\. I will keep Friday at 19:00 for Book club\.$/], ['Call centre interview on Friday at 11 am', { do: 'event', what: 'Call centre interview', day: 'fri', time: '11:00' }, /^Noted\. I will keep Friday at 11:00 for Call centre interview\.$/],
+    ['Call the bank on Friday at 11 am', { do: 'task', what: 'Call the bank', day: 'fri', time: '11:00' }, /^Noted\. I will keep Friday at 11:00 for calling the bank\.$/], ['Clean the filter every month', { do: 'task', what: 'Clean the filter', repeat: 'monthly' }, /^Noted\. I will put cleaning the filter in your day every month on day 16\.$/],
+  ] as const) {
+    const { e } = person(WED, { ...phone, relay: async (job: string) => (job === 'understand' ? { ok: true, out: { acts: [act(reading)], unsure: 'none' } } : { ok: false, why: 'resting' }) } as never); await e.run({ do: 'connect', source: 'model', on: true }); const t = await e.say(words), line = (await e.once('turn', { id: t.id })).line ?? ''; assert.ok(t.first, `${words}: it is the first`); assert.match(line, first, words); assert.doesNotMatch(line, /day day|watering tax|booking club|calling centre/, words);
+  }
 });

@@ -10,6 +10,7 @@
 3. **What can be two is two buttons with their days** ("stop it in February"). What nobody understood ("when the strip is over") is asked, and until then it rings as before.
 4. **Stopping adds nothing.** A last day that stands already is never put later, and days without a dose are said.
 5. **One of two hours a day goes only where it is named.** The other rings on.
+6. **A date that is taken out when a medicine is set** ("every day at 9 except 25 December") is not left out by its rule yet. It is named as not understood, nothing rings before an answer, and the day itself is never offered.
 
 "Stop Metformin today" stays one tap less: it is done at once, with Undo. "Stop Metformin" asks as before.
 
@@ -24,4 +25,4 @@
 
 **What would change our mind.** If people say yes without reading, the days have to stand larger than the question.
 
-Held by: `packages/engine/test/dose-off.test.ts` "said back with its days"; `packages/engine/test/dose-off.test.ts` "what nobody understood is asked"; `packages/engine/test/dose-off.test.ts` "a last day that stands"; `packages/engine/test/dose-off.test.ts` "one of two hours".
+Held by: `packages/engine/test/dose-off.test.ts` "said back with its days"; `packages/engine/test/dose-off.test.ts` "what nobody understood is asked"; `packages/engine/test/dose-off.test.ts` "a last day that stands"; `packages/engine/test/dose-off.test.ts` "one of two hours"; `packages/engine/test/dose-off.test.ts` "never the day that is offered".

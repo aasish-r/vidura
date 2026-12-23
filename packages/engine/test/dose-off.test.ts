@@ -25,6 +25,8 @@ const SAID: [string, string, Day, Day, Act?][] = [
   ['No more Metformin after 5 January', from('Tue 5 Jan', 'Wed 6 Jan'), '2027-01-06', END, A('drop', { day: '2027-01-05' })],
   ['No Metformin next week', span('Mon 28 Dec', 'Sun 3 Jan', 'Mon 4 Jan'), '2026-12-28', '2027-01-03', A('drop', { day: 'next-week' })],
   ['No Metformin from 5 January to 7 January', span('Tue 5 Jan', 'Thu 7 Jan', 'Fri 8 Jan'), '2027-01-05', '2027-01-07', A('drop', { day: '2027-01-05' })],
+  ['No Metformin from 28 to 30 December', span('Mon 28 Dec', 'Wed 30 Dec', 'Thu 31 Dec'), '2026-12-28', '2026-12-30', A('drop', { day: '2026-12-28' })],
+  ['No Metformin 28-30 December', span('Mon 28 Dec', 'Wed 30 Dec', 'Thu 31 Dec'), '2026-12-28', '2026-12-30', A('drop', { day: '2026-12-28' })],
   ['No Metformin for 3 days', span('Tue 22 Dec', 'Thu 24 Dec', 'Fri 25 Dec'), TODAY, '2026-12-24', A('drop', { day: 'today' })],
   ['Pause Metformin for a week', span('Tue 22 Dec', 'Mon 28 Dec', 'Tue 29 Dec'), TODAY, '2026-12-28', A('drop')],
   ['Stop Metformin until Monday', span('Tue 22 Dec', 'Mon 28 Dec', 'Tue 29 Dec'), TODAY, '2026-12-28', A('drop', { day: 'mon' })],
@@ -51,13 +53,18 @@ test('a yes in words is a yes, and in Hindi and the five it is asked in their ow
 });
 test('what can be two is two buttons with their days, and what nobody understood is asked and never now', async () => {
   const l = await life(ONE()), t = await l.e.say('Stop Metformin in February'); assert.deepEqual(t.question?.options.map((o) => o.label), ['Metformin: off from Mon 1 Feb to Sun 28 Feb. It rings again on Mon 1 Mar.', from('Sun 31 Jan', 'Mon 1 Feb'), 'Leave it']); assert.deepEqual(l.off(), []); await l.e.run({ do: 'choose', turn: t.id, key: 'p1' }); assert.deepEqual(l.off(), days('2027-02-01', '2027-02-28'));
-  for (const words of ['Stop Metformin when the strip is over please, says the doctor', 'no Metformin while I am fasting, all right', 'stop Metformin from next month, says the doctor']) { const x = await life(ONE(), A('drop')), q = await x.e.say(words); assert.match(q.question?.text ?? '', /^When, for Metformin\? I did not understand the days\. Until you say, it rings as before\.$/, words); assert.deepEqual(q.question!.options.map((o) => o.label), ['Only today', 'End it', 'Leave it']); assert.deepEqual(x.off(), [], words); }
+  for (const words of ['Stop Metformin when the strip is over please, says the doctor', 'no Metformin while I am fasting, all right', 'stop Metformin from next month, says the doctor', 'no Metformin on 28 and 30 December, sir', 'no Metformin this week except Friday, sir']) { const x = await life(ONE(), A('drop')), q = await x.e.say(words); assert.match(q.question?.text ?? '', /^When, for Metformin\? I did not understand the days\. Until you say, it rings as before\.$/, words); assert.deepEqual(q.question!.options.map((o) => o.label), ['Only today', 'End it', 'Leave it']); assert.deepEqual(x.off(), [], words); }
   // A reader knows the days of the trip. They are offered, and not taken.
   const trip = await life(ONE(), A('drop', { day: '2027-01-05', until: '2027-01-07' })), q = await trip.e.say('no Metformin during the trip please'); assert.equal(q.question?.text, `${span('Tue 5 Jan', 'Thu 7 Jan', 'Fri 8 Jan')} Is that right?`); assert.deepEqual(trip.off(), []);
 });
 test('one of two hours goes only where it is named, and the other rings on', async () => {
   for (const [words, line, at, other] of [['No evening Metformin next week', 'Metformin, 20:00: off from', '20:00', '08:00'], ['Stop the 8 am Metformin from February', 'Metformin, 08:00: the last one', '08:00', '20:00']] as const) { const l = await life(TWO()); assert.ok((await l.pick(words, 'end'))!.startsWith(line), words); assert.ok(l.off(at).length >= 7, words); assert.deepEqual(l.off(other), [], words); }
   const both = await life(TWO()); await both.pick('No Metformin next week', 'end'); for (const at of ['08:00', '20:00']) assert.deepEqual(both.off(at), days('2026-12-28', '2027-01-03'));
+});
+test('a day that is taken out when a medicine is set is named, and is never the day that is offered', async () => {
+  for (const [words, but] of [['BP tablet every day at 9 am except 25 December', 'except 25 December'], ['BP tablet every day at 9 am but not on 25 December', 'but not on 25 December'], ['BP tablet every day at 9 am except from 28 to 30 December', 'except from 28 to 30 December']]) for (const act of [undefined, A('task', { what: 'BP tablet', time: '09:00', repeat: 'daily' }), A('task', { what: 'BP tablet', time: '09:00', repeat: 'daily', day: '2026-12-25' })]) {
+    const l = await life([], act), t = await l.e.say(words); assert.ok(t.question?.text.includes(`“${but}”`), `${words}: ${t.question?.text}`); assert.ok(t.question!.options.every((o) => !/25|28|30|Fri/.test(o.label)), t.question!.options.map((o) => o.label).join()); assert.equal((await rings(l.e)).filter((x) => /BP|Medicine, 09/.test(x.title)).length, 0, 'nothing rings before it is said');
+  }
 });
 test('the strength in a name is no day', async () => {
   for (const words of ['Stop Telma 25 from February', 'Stop Telma from February', 'Telma 25 band karo February se']) { const l = await life(medicine('Telma 25', '20:00')), t = await l.e.say(words); assert.match(t.question?.text ?? '', /Telma 25: (?:the last one is on|aakhri) Sun 31 Jan/, words); await l.e.run({ do: 'choose', turn: t.id, key: 'end' }); assert.deepEqual(l.off(), days('2027-02-01', END), words); }

@@ -18,6 +18,11 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['"I took it twice" is a plain mark', 'packages/assistant/src/turn.ts', 'if (!is || a.deeds.filter', 'if (true || a.deeds.filter', 'dose-mark', 'points to who can judge it'],
+  ['what came up again is not said before the mark', 'packages/engine/src/look.ts', "if (r?.beside && r.state === 'done')", 'if (false)', 'dose-mark', 'points to who can judge it'],
+  ['two that were planned are two too many', 'packages/assistant/src/turn.ts', 'if (two) { p.deeds.push', 'if (false) { p.deeds.push', 'dose-mark', 'points to who can judge it'],
+  ['the day that was taken out is the day that is offered', 'packages/assistant/src/gate.ts', 'if (!but || !tail ||', 'if (true || !tail ||', 'dose-off', 'never the day that is offered'],
+  ['of "28 and 30 December" one is left out, and nobody says so', 'packages/assistant/src/dose-off.ts', '&& +w > 0 && +w < 32', '&& +w > 99', 'dose-off', 'what nobody understood is asked'],
   ['a stop from February ends it today, when a reader reads it', 'packages/assistant/src/turn.ts', "if (ahead !== 'now') { behind(ahead); continue; }\n      if (d.do === 'drop')", "if (d.do === 'drop')", 'dose-off', 'said back with its days'],
   ['a stop from February is not asked on the phone alone', 'packages/assistant/src/turn.ts', "if (other) return { ...nothing(blank(text)), state: 'asking', question: other };", '', 'dose-off', 'said back with its days'],
   ['days that nobody understood are now', 'packages/assistant/src/dose-off.ts', "if (loose.length || vague ||", "if (loose.length || false && vague ||", 'dose-off', 'what nobody understood is asked'],

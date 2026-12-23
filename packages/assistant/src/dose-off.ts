@@ -6,6 +6,7 @@ import type { Deed, When } from './acts.ts';
 import { HOURS } from './clock.ts';
 import { offLine } from './confirm.ts';
 import { bare, partOf } from './daywords.ts';
+import { monthOf } from './day-names.ts';
 import { type Place, placesIn } from './days-said.ts';
 import type { Asks, Hands, Medicine, Option } from './hands.ts';
 import { say, type Voice } from './lines.ts';
@@ -25,6 +26,8 @@ const UNIT: [RegExp, number][] = [[/^(?:days?|din|dino|dinon|roju\w*|naal\w*|nal
 const words = (s: string): string[] => (s.normalize('NFC').match(/[\p{L}\p{M}]+|\d+/gu) ?? []);
 const count = (w: string): number | undefined => (/^\d{1,2}$/.test(w) ? +w : /^(?:a|an|one|ek|oka|oru|una?|une|eine[rnm]?|uma?|un)$/.test(w) ? 1 : HOURS().get(w));
 
+/** "From 28 to 30 December", "28-30 December", "del 28 al 30 de diciembre": the month belongs to both days. */
+const spelled = (s: string): string => s.replace(/(?<!\d)(\d{1,2})(?:st|nd|rd|th|\.)?\s*(-|–|to|till|until|through|se|al|a|ao|au|bis|bis zum)\s*(\d{1,2})(?:st|nd|rd|th|\.)?\s+(?:(de|of|di)\s+)?(\p{L}{3,})/giu, (all, a: string, how: string, b: string, of: string | undefined, month: string) => (monthOf(month) ? `${a} ${of ? `${of} ` : ''}${month} ${/^[-–]$/.test(how) ? 'to' : how} ${b} ${of ? `${of} ` : ''}${month}` : all));
 /** "Do not stop Metformin." */
 const NOT_STOPPED = /(?<!\p{L})(?:do not|don['’]?t|never|not|mat|nahi+n?|no|nicht|ne|non|não)(?: \p{L}+){0,2} (?:stop\w*|end|pause|cancel|band|dejes?|par[ae]\w*|arr[eê]te\w*|smett\w*|absetzen)(?!\p{L})|(?<!\p{L})(?:band|bandh) (?:mat|nahi+n?)(?!\p{L})/iu;
 /** `now`: nothing says a time, or only today. `unclear`: something does, and nobody can tell which. Else what may be meant, the likeliest first. */
@@ -34,14 +37,14 @@ export function offDays(said: string, m: Medicine, all: Medicine[], given: When,
 /** `left`: words that nobody understood. The phone alone carries out nothing where there are any. */
 function daysOff(said: string, m: Medicine, all: Medicine[], given: When, today: Day): { off: Off; left: string[] } {
   // The strength goes first: the "40" of Telma 40 is no day. The name stays, because "from" ends a thing only beside it.
-  const mine = new Set(words(m.name).map(bare)), text = words(said).filter((w, i, t) => !(mine.has(bare(w)) || (/^\d+$/.test(w) && /^(?:mg|mcg|ml|g)$/i.test(t[i + 1] ?? '')) || /^(?:mg|mcg|ml)$/i.test(w))).join(' '), sentence = said.replace(/(?<!\p{L})\d+(?:[.]\d+)? ?(?:mg|mcg|ml|g)(?!\p{L})/giu, ' ').split(/\s+/).filter((w) => !words(w).length || !words(w).every((x) => /\d/.test(x) && mine.has(bare(x)))).join(' ');
+  const mine = new Set(words(m.name).map(bare)), text = words(said).filter((w, i, t) => !(mine.has(bare(w)) || (/^\d+$/.test(w) && /^(?:mg|mcg|ml|g)$/i.test(t[i + 1] ?? '')) || /^(?:mg|mcg|ml)$/i.test(w))).join(' '), sentence = spelled(said).replace(/(?<!\p{L})\d+(?:[.]\d+)? ?(?:mg|mcg|ml|g)(?!\p{L})/giu, ' ').split(/\s+/).filter((w) => !words(w).length || !words(w).every((x) => /\d/.test(x) && mine.has(bare(x)))).join(' ');
   const { places, loose } = placesIn(sentence, today), t = words(sentence), low = t.map(bare), used = new Set<number>(places.flatMap((p) => Array.from({ length: p.end - p.i + 1 }, (_, k) => p.i + k))), ends = ENDS.test(text), found: { first: Day; last?: Day }[] = [];
   const kal = low.findIndex((w, i) => /^(?:kal|repu|nalai|nalaiku|nalaikku|naalai|naalaiku|naalaikku|parso)$/.test(w) && !used.has(i)); if (kal >= 0) { const d = addDays(today, low[kal] === 'parso' ? 2 : 1); used.add(kal); places.push({ i: kal, end: kal, from: d, to: d, in: ['hi'], back: low.slice(0, kal).reverse(), ahead: low.slice(kal + 1), lead: '' } as Place); }
   // "For three days", "do hafte": from the day that is said, or from today.
   const span = low.map((w, i) => { const u = UNIT.find(([r]) => r.test(w)), n = u && !used.has(i) && i ? count(low[i - 1]) : undefined; return n && !used.has(i - 1) ? { i, days: n * u![1] } : undefined; }).find((x) => x);
   if (span) { used.add(span.i); used.add(span.i - 1); }
   const rest = low.filter((w, i) => !used.has(i) && !mine.has(w) && !SMALL.has(w) && !LEAD.test(w) && !partOf(w) && !ENDS.test(t[i]) && !LEAVES.test(t[i]) && !saysMedicine(t[i]) && !/^(?:today|tonight|aaj|aj|hoy|hoje|heute|oggi|eeroju|ivala|inniku|more|out|skip|baje|am|pm)$/.test(w) && !namedIn(`${t[i]} tablet`, all).length && !HOURS().has(w) && !(/^\d{1,2}$/.test(w) && /^(?:am|pm|baje|oclock|o|uhr)$/.test(low[i + 1] ?? '')) && !(/^\d\d$/.test(w) && /^\d{1,2}$/.test(low[i - 1] ?? '')) && !(w === 'clock'));
-  const is = (off: Off) => ({ off, left: rest }); if (NOT_STOPPED.test(said)) return is('unclear');
+  const is = (off: Off) => ({ off, left: rest }); if (NOT_STOPPED.test(said) || rest.some((w) => /^\d{1,2}$/.test(w) && +w > 0 && +w < 32)) return is('unclear');   // "on 28 and 30 December": one of the two was not read
   const real = places.filter((p) => !(p.from === today && p.to === today)), vague = rest.some((w) => /^(?:week|weeks|weekend|month|months|year|hafte|hafta|mahine|mahina|mes|mois|monat|mese|when|while|during|unless|if|jab|cuando|quando|quand|wenn|sobald|fast|trip|finish\w*|over|after|before|until|baad|pehle)$/.test(w));
   if (span) { const from = real.find((p) => p.to > today)?.from ?? today; if (real.length > 1) return is('unclear'); return is([{ first: from, last: addDays(from, span.days - 1) }]); }
   if (!real.length) {
@@ -70,7 +73,7 @@ export function offAsks(said: string, m: Medicine, given: When, h: Hands, v: Voi
   // Nobody can tell when: today's only, or all of it. Nothing is taken for the likelier one.
   if (off === 'unclear') return { text: say('offWhen', { thing: m.name }, quiet), options: [{ key: 'today', label: say('offToday', {}, quiet), deeds: [{ ...base, when: { day: today } }] }, { key: 'all', label: say('endIt', {}, v), deeds: [base] }, leave] };
   // One of two hours: only where it is said, and surely.
-  const { places } = placesIn(said, today), t = [...said.normalize('NFC').matchAll(/[\p{L}\p{M}]+|\d+/gu)], bareOf = t.filter((_, i) => !places.some((p) => i >= p.i && i <= p.end)).map((x) => x[0]).join(' '), saidAt = hoursIn(bareOf), part = partSaid(bareOf), inPart = (at: string) => { const x = +at.slice(0, 2); return part === 'morning' ? x >= 4 && x < 12 : part === 'afternoon' ? x >= 11 && x < 18 : x >= 16 || x < 4; };
+  const whole = spelled(said), { places } = placesIn(whole, today), t = [...whole.normalize('NFC').matchAll(/[\p{L}\p{M}]+|\d+/gu)], bareOf = t.filter((_, i) => !places.some((p) => i >= p.i && i <= p.end)).map((x) => x[0]).join(' '), saidAt = hoursIn(bareOf), part = partSaid(bareOf), inPart = (at: string) => { const x = +at.slice(0, 2); return part === 'morning' ? x >= 4 && x < 12 : part === 'afternoon' ? x >= 11 && x < 18 : x >= 16 || x < 4; };
   const one = hours.length < 2 ? hours : saidAt.length ? hours.filter((x) => saidAt.some((y) => y.includes(x.at!))) : part ? hours.filter((x) => inPart(x.at!)) : hours, which = one.length ? one : hours, at: Clock | undefined = which.length === 1 && hours.length > 1 ? which[0].at : undefined, thing = at ? `${m.name}, ${h.f.clock(`${today}T${at}`)}` : m.name;
   const plans = off.flatMap((x) => { const d = sayOff({ ...base, pause: { ...x, ...(at ? { at } : {}) } }, which.map((y) => y.id), thing, h, v); return d ? [d] : []; });
   if (!plans.length) return { text: say('offNothing', { thing }, quiet), options: [{ key: 'today', label: say('offToday', {}, quiet), deeds: [{ ...base, when: { day: today } }] }, { key: 'all', label: say('endIt', {}, v), deeds: [base] }, leave] };

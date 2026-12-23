@@ -340,6 +340,11 @@ export const LINES = table({
   noDose: { en: '{dose}: nothing is marked, and nothing was due.', hi: '{dose}: kuch mark nahi hai, aur koi dose tay nahi thi.' },
   cannotTell: { en: 'I cannot tell whether you took it.', hi: 'Li ya nahi, yeh kehna mushkil hai.' },
   cannotTellOf: { en: 'I cannot tell whether you took what is not marked.', hi: 'Jo mark nahi hai, woh li ya nahi, yeh kehna mushkil hai.' },
+  // Beside a mark, word for word as C2 gave them (board, 7989970352). Nothing about the next dose.
+  tookTwice: { en: 'Please ask a pharmacist or a doctor about that now.', hi: 'Iske baare mein abhi pharmacist ya doctor se poochhiye.' },
+  threwUp: { en: 'Whether it still counts, I cannot tell. Please ask a pharmacist or a doctor now.', hi: 'Woh ab bhi ginti mein hai ya nahi, yeh yahan se pata nahi chalta. Abhi pharmacist ya doctor se poochhiye.' },
+  unwellCall: { en: 'If you feel unwell, call {number}.', hi: 'Tabiyat theek na lage to {number} par call kijiye.' },
+  unwellLocal: { en: 'If you feel unwell, call your local emergency number.', hi: 'Tabiyat theek na lage to apne yahan ke emergency number par call kijiye.' },
   notSure: { en: 'I am not sure which one you mean.', hi: 'Pakka nahi ki kaunsi dawai ki baat hai.' },
   nothingMarked: { en: 'Kept, and nothing is marked. It rings as before.', hi: 'Baat rakh li hai, mark kuch nahi hua. Pehle ki tarah bajegi.' },
   markedNot: { en: 'Nothing is marked for {thing}.', hi: '{thing} ke liye kuch mark nahi hua.' },

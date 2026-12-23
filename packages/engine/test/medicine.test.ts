@@ -14,7 +14,7 @@ import type { Host } from '../src/host.ts';
 import type { Relay } from '../src/relay.ts';
 import { which } from '../../assistant/src/which.ts';
 import { file } from '../src/deeds.ts';
-import { agenda, medicine, rings, yes } from './medicines.ts';
+import { agenda, medicine, minuteOf, rings, yes } from './medicines.ts';
 
 /** Every fixed sentence in the five languages: what comes with each opening, and what is fetched. */
 const ABROAD = { ...HERE, ...FIVE };
@@ -132,7 +132,7 @@ test('what the person orders for a medicine is done, and only that: another hour
 test('said twice, on one device or on two, one medicine rings as one', async () => {
   const one = life(); for (let i = 0; i < 2; i++) await one.say('Take my insulin every day at 8 pm', daily('my insulin', '20:00')); assert.deepEqual((await rings(one.e)).filter((x) => /\bTwo\b/.test(x.title)), []); assert.equal(doses(one.e).length, 1);
   const two = life(), tablet = new Store('tablet', () => ist(TODAY, '16:41')); await two.say('Take my insulin every day at 8 pm', daily('my insulin', '20:00')); tablet.commit('meera', medicine('insulin', '20:00', { rule: { freq: 'day', from: TODAY, at: '20:00' } })); two.e.change(() => two.e.store.join(tablet.snapshot()));
-  assert.equal(doses(two.e).length, 2); const all = (await rings(two.e)).filter((x) => x.about === `dose@${TODAY}T20:00`); assert.deepEqual(all.map((x) => x.title), ['Medicine, 20:00', 'Medicine, 20:00']);
+  assert.equal(doses(two.e).length, 2); const all = (await rings(two.e)).filter((x) => minuteOf(x) === `dose@${TODAY}T20:00`); assert.deepEqual(all.map((x) => x.title), ['Medicine, 20:00', 'Medicine, 20:00']);
 });
 test('two sentences for one medicine: undoing the first, or forgetting its line on another device, loses no ring of the second', async () => {
   const { e, say } = life(); await say('Take Thyronorm every day at seven at night', daily('Thyronorm', '19:00')); const change = (await e.once('said', { id: [...e.store.haps()].filter((h) => h.act === 'said').at(-1)!.id })) && [...e.store.log.values()].at(-1)!; assert.ok(change);
@@ -196,7 +196,7 @@ test('a model that misreads everything files nothing, weighs nothing and answers
 test('his painkiller again at two is one reminder for today, and asking the pharmacist is a task', async () => {
   for (const acts of [[A('cannot', { what: 'medical' })], [A('log', { what: 'dressing changed', time: '08:00', day: 'today' }), A('task', { what: 'his painkiller', time: '14:00' })]]) {
     const { e, say, to } = life(); to(TODAY, '08:10'); const was = await rings(e), t = await yes(e, await say("Dressing on my husband's knee changed at eight, his painkiller again at two", ...acts)), now = await rings(e);
-    assert.notEqual(t.line, LINE24); assert.deepEqual(now.filter((x) => !was.some((y) => y.id === x.id)).map((x) => x.about), [`dose@${TODAY}T14:00`, `dose@${TODAY}T14:00`]);
+    assert.notEqual(t.line, LINE24); assert.deepEqual(now.filter((x) => !was.some((y) => y.id === x.id)).map(minuteOf), [`dose@${TODAY}T14:00`, `dose@${TODAY}T14:00`]);
   }
   for (const act of [A('task', { what: 'Preguntar al farmacéutico si puedo tomar el jarabe con las otras pastillas' }), A('cannot', { what: 'medical' })]) {
     const { e, say } = life(), was = await rings(e), t = await say('Preguntar al farmacéutico si puedo tomar el jarabe con las otras pastillas', act); assert.notEqual(t.line, LINE24); assert.equal(t.became.length, 1); assert.deepEqual(await rings(e), was);

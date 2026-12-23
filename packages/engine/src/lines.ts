@@ -157,6 +157,8 @@ export const L = {
   sideEmpty: 'Nothing waiting on this side.',
   lastDayToday: 'Today is the last day.',
   // what rings. A locked phone shows these to anyone: never a name, an illness or an amount
+  anotherTablet: (at: string, tablet: boolean) => `Another ${tablet ? 'tablet' : 'medicine'}, ${at}`,
+  othersTablet: (at: string, tablet: boolean) => `A ${tablet ? 'tablet' : 'medicine'} for somebody else, ${at}`, yours: 'Yours', somebody: 'Somebody else', tookIt: (which?: string) => `Taken${which ? `: ${which}` : ''}`,
   tablets: (n: number, at: string, all: boolean) => `${n === 1 ? (all ? 'Tablet' : 'Medicine') : `${upper(inWords(n))} ${all ? 'tablets' : 'medicines'}`}, ${at}`,
   reminder: (at: string) => `A reminder, ${at}`, oneAnswer: 'One thing needs an answer', oneEnds: 'One thing has its last day today', paid: 'I have paid it',
   hour: {

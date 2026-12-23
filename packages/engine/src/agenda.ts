@@ -1,6 +1,7 @@
 // What rings, and in which words. A phone sets its alarms from this and decides nothing. It is written far ahead, because while the app stays closed
 // nobody writes the next one.
-import { addDays, type Day, doseName, type Happening, type Id, instant, isDose, isMoney, minWall, sameDose, span, wall, type Wall, wallMin } from '@vidura/core';
+import { addDays, type Day, type Happening, type Id, instant, isDose, isMoney, minWall, span, type Thing, wall, type Wall, wallMin } from '@vidura/core';
+import type { Deed } from '@vidura/assistant';
 import { waiting } from './answers/bell.ts';
 import { nameOf } from './answers/rows.ts';
 import type { Go } from './api.ts';
@@ -8,6 +9,7 @@ import { upper } from './format.ts';
 import { L } from './lines.ts';
 import { fallsOn, openHours, rings } from './open-hour.ts';
 import type { Agenda, Entry } from './phone.ts';
+import { namesAt, type Tablet, tabletOf, wordsOf, same } from './tablets.ts';
 import type { Ctx } from './views/types.ts';
 
 /** How far ahead. A reminder asked for on Monday must ring on Friday, also when the app is not opened in between. */
@@ -16,7 +18,7 @@ const HALF = 30 * 60_000, HOURS = 3_600_000;
 /** When something that ends today is brought up, if it has no hour. The later one is for what was only said during the day. */
 const LAST_DAY = ['10:00', '18:00'];
 
-/** Medicines, in groups that are due at one minute: two tablets at eight are one ring and one "Taken". */
+/** Medicines, each with the minute it is due at. */
 export function doses(c: Ctx, from: Day, until: Day): { h: Happening; about: string }[] {
   return c.s.between(from, until).filter((h) => h.act === 'do' && h.when.start && h.slot && isDose(c.s, h))
     // Taken, it carries the minute it was taken. What it was due at is in its rule, or in the move that put it elsewhere.
@@ -26,15 +28,19 @@ export function doses(c: Ctx, from: Day, until: Day): { h: Happening; about: str
 /** Every hour that a dose had: by its rule, by each move, and where it was put by somebody who had not heard that it is taken. */
 export const hours = (c: Ctx, h: Happening): string[] => { const at = c.s.find(h.thing)?.rule?.at, lies = c.s.asWritten(h.id) as Happening | undefined; return [...(at && h.slot ? [wall(h.slot, at)] : []), ...[...(h.moves ?? []).map((m) => m.from), ...(lies && lies.when.start !== h.when.start ? [lies.when] : [])].flatMap((w) => w.start ?? [])].map((x) => `dose@${x}`); };
 
-const TABLET = /\b(tablets?|pills?|capsules?|goli)\b/i, go = (g: Go): string => JSON.stringify(g);
-/** One ring, one more after half an hour, then silence. No name on it: what a tablet is called can say what it is for. */
-function dose(about: string, at: number, day: Day, text: string): Entry[] {
-  const ring = (n: number, until: number): Entry => ({ id: `${about}/${n}`, at: at + n * HALF, until, exact: true, about, title: text, locked: text, buttons: [{ key: 'taken', label: 'Taken', whileLocked: true }, { key: 'later', label: 'Later', whileLocked: true, closes: true }], go: go({ to: 'day', day }) });
+const go = (g: Go): string => JSON.stringify(g);
+/** One ring, one more after half an hour, then silence. What it says is put in at the end, when everything that rings at that minute is known. */
+function dose(about: string, at: number, day: Day): Entry[] {
+  const ring = (n: number, until: number): Entry => ({ id: `${about}/${n}`, at: at + n * HALF, until, exact: true, about, title: '', locked: '', buttons: [], go: go({ to: 'day', day }) });
   return [ring(0, at + HALF), ring(1, at + 2 * HOURS)];
 }
 /** What the person wrote on their list, at the hour they gave it. It rings at that minute, as every hour that they gave, and as softly as before. Only an hour that Vidura thought of by itself may drift. */
 const plain = (about: string, at: number, title: string, clock: string, start: string, g: Go, done?: string): Entry => ({ id: `${about}/${start}`, at, until: at + 3 * HOURS, exact: true, soft: true, about, title, body: clock, locked: L.reminder(clock), buttons: done ? [{ key: 'done', label: done }] : [], go: go(g) });
 const again = (end: number, last: Day): Entry => ({ id: `open/${last}`, at: end + HOURS, until: end + 72 * HOURS, exact: false, title: L.openAgain, locked: L.openAgain, buttons: [], go: go({ to: 'day', day: last }) });
+
+/** Whose a tablet is that was said and is not filed yet: "Amma's", "Papa ki". The rules that read sentences know it better, and are not fetched for this: it holds until the answer is filed. */
+const WHOSE = /^(?:my )?(\p{L}[\p{L}\p{M}]*)(?:['’]s| k[aie])(?!\p{L})/iu;
+const saidOf = (c: Ctx, d: Deed): Tablet => { const name = d.dose || d.what, who = d.who?.name ?? WHOSE.exec(name)?.[1], p = who ? [...c.s.things('person')].find((t) => t.name.toLowerCase() === who.toLowerCase()) : undefined; return { name, ...(who && p?.id !== c.w.me ? { who: p?.name ?? upper(who), key: p?.id ?? who.toLowerCase() } : {}) }; };
 
 /** What stands in the list at an hour that the person gave it. A place that Vidura found for a task was never asked to ring, and an appointment has its row in the day. */
 function ownHour(c: Ctx, h: Happening): boolean {
@@ -51,22 +57,22 @@ export function agendaOf(c: Ctx): Agenda {
   const known = (id: Id | undefined, h?: Happening) => h?.moves?.at(-1)?.at ?? c.s.find(id)?.made ?? '';
 
   // Medicines ring on one device only, or someone could take a second tablet.
-  const byTime = new Map<string, Happening[]>(); if (rings(c)) for (const { h, about } of doses(c, addDays(c.today, -1), last)) byTime.set(about, [...byTime.get(about) ?? [], h]);
-  // The notice of an hour that a dose has left goes from the screen, and so does the one of a medicine that was stopped. But not where another tablet is still to be taken at that minute.
-  const left = (x: string) => { if (x.slice(5) <= c.now && !byTime.get(x)?.some((h) => h.state === 'planned')) over.add(x); };
-  for (const hs of byTime.values()) for (const h of hs) if (h.state === 'planned' && h.moves?.length) hours(c, h).forEach(left);
-  if (rings(c)) for (const t of c.s.things('rhythm')) if (t.state === 'dropped' && t.rule?.at && (t.closed ?? '') >= addDays(c.today, -1) && isDose(c.s, t)) for (const d of [addDays(c.today, -1), c.today, c.now.slice(0, 10)]) left(`dose@${wall(d, t.rule.at)}`);
-  for (const [about, hs] of byTime) {
-    const untaken = hs.filter((h) => h.state === 'planned'); if (!untaken.length) {
-      // It may have rung at any hour that it had, here or on a phone that had not heard yet that it is taken. Each of them leaves the screen, or somebody takes a second one.
-      // But not where another one is still to be taken at that minute.
-      if (hs[0].when.day <= c.today) for (const x of [about, ...hs.flatMap((h) => hours(c, h))]) if (!byTime.get(x)?.some((h) => h.state === 'planned')) over.add(x); continue;
+  // One tablet of one person is one ring. `byName`: every name a ring may have, the bare minute too, which is what a phone wrote before each tablet had its own.
+  const all = rings(c) ? doses(c, before, last) : [], byName = new Map<string, Happening[]>(), tablets = new Map<string, Tablet>(), asked = new Set<string>(), planned = (h: Happening) => h.state === 'planned'; for (const { h, about } of all) for (const x of [about, ...namesAt(c, about, h)]) byName.set(x, [...byName.get(x) ?? [], h]);
+  // The notice of an hour that a dose has left goes from the screen, and so does the one of a medicine that was stopped or taken. But not where something of that name is still to be taken.
+  const left = (x: string, r: Happening | Thing) => { if (x.slice(5) <= c.now) for (const n of [x, ...namesAt(c, x, r)]) if (!byName.get(n)?.some(planned)) over.add(n); };
+  for (const { h } of all) if (planned(h) && h.moves?.length) for (const x of hours(c, h)) left(x, h);
+  if (rings(c)) for (const t of c.s.things('rhythm')) if (t.state === 'dropped' && t.rule?.at && (t.closed ?? '') >= addDays(c.today, -1) && isDose(c.s, t)) for (const d of [addDays(c.today, -1), c.today, c.now.slice(0, 10)]) left(`dose@${wall(d, t.rule.at)}`, t);
+  // It may have rung at any hour that it had, here or on a phone that had not heard yet that it is taken. Each of them leaves the screen, or somebody takes a second one.
+  for (const { h, about } of all) if (!planned(h) && h.when.day <= c.today) for (const x of [about, ...hours(c, h)]) for (const n of [x, ...namesAt(c, x, h)]) if (!byName.get(n)?.some(planned)) over.add(n);
+  const minutes = new Map<string, Happening[]>(); for (const { h, about } of all) if (planned(h)) minutes.set(about, [...minutes.get(about) ?? [], h]);
+  for (const [minute, hs] of minutes) {
+    const at = span(hs[0].when, zone)![0] * 60_000; if (at <= now) open.push(minute, ...hs.flatMap((h) => namesAt(c, minute, h)));   // still to be taken, so a notice that is there stays, by whichever name
+    for (const [i, h] of hs.entries()) {
+      const tablet = tabletOf(c, h), twins = hs.filter((x) => same(tabletOf(c, x), tablet)); if (hs.findIndex((x) => same(tabletOf(c, x), tablet)) !== i) continue;
+      const about = twins.map((x) => namesAt(c, minute, x)[0]).sort()[0]; tablets.set(about, tablet);
+      if (twins.some((x) => known(x.thing, x) < x.when.start!)) entries.push(...dose(about, at, h.when.day));   // or it was said, or moved here, when that minute was over
     }
-    const at = span(untaken[0].when, zone)![0] * 60_000, clock = c.f.clock(untaken[0].when.start!), names = untaken.map((h) => doseName(c.s, h)),
-      // One medicine that two devices wrote down before they met is one medicine to take, and is never counted as two.
-      text = L.tablets(names.filter((x, i) => names.findIndex((y) => sameDose(x, y)) === i).length, clock, names.every((x) => TABLET.test(x)));
-    if (untaken.every((h) => known(h.thing, h) >= untaken[0].when.start!)) { open.push(about); continue; }  // still to be taken, so a notice that is there stays: it was said, or moved here, when that minute was over
-    entries.push(...dose(about, at, untaken[0].when.day, text));
   }
   const end = Math.max(0, ...entries.map((e) => e.at));
 
@@ -80,7 +86,7 @@ export function agendaOf(c: Ctx): Agenda {
     for (const x of behind) for (const w of x.at) entries.push({ id: `${x.about}/${w}`, at: ms(w), until: ms(w) + 12 * HOURS, exact: x.exact, about: x.about, title: L.oneAnswer, locked: x.said, buttons: [], go: go({ to: 'turn', id: h.id }) });
     // The app may stay closed after the answer, so the phone has the rings of each answer beforehand.
     for (const o of hours) {
-      const mine: Entry[] = []; for (const d of o.deeds!) if (!d.dose) { for (let day = when.slice(0, 10); d.when.at && day <= last; day = addDays(day, 1)) { const start = wall(day, d.when.at); if (start > when && fallsOn(d, day, when.slice(0, 10))) mine.push(plain(`then@${h.id}`, ms(start), upper(d.what), c.f.clock(start), start, { to: 'turn', id: h.id })); } } else for (let day = at[0].slice(0, 10); day <= last; day = addDays(day, 1)) { const start = wall(day, d.when.at!), of = `dose@${start}`; if (start >= at[0] && fallsOn(d, day, when.slice(0, 10)) && !byTime.has(of)) mine.push(...dose(of, ms(start), day, L.tablets(1, c.f.clock(start), TABLET.test(d.dose || d.what)))); }
+      const mine: Entry[] = []; for (const d of o.deeds!) if (!d.dose) { for (let day = when.slice(0, 10); d.when.at && day <= last; day = addDays(day, 1)) { const start = wall(day, d.when.at); if (start > when && fallsOn(d, day, when.slice(0, 10))) mine.push(plain(`then@${h.id}`, ms(start), upper(d.what), c.f.clock(start), start, { to: 'turn', id: h.id })); } } else for (let day = at[0].slice(0, 10); day <= last; day = addDays(day, 1)) { const start = wall(day, d.when.at!), of = `dose@${start}#${h.id}`; if (start >= at[0] && fallsOn(d, day, when.slice(0, 10)) && !byName.has(of) && !minutes.get(`dose@${start}`)?.some((x) => same(tabletOf(c, x), saidOf(c, d)))) { tablets.set(of, saidOf(c, d)); asked.add(of); mine.push(...dose(of, ms(start), day)); } }
       const until = Math.max(0, ...mine.filter((e) => !e.about?.startsWith('then@')).map((e) => e.at)); entries.push(...[...mine, ...(until && !end ? [again(until, last)] : [])].map((e) => ({ ...e, id: `${e.id}/${h.id}/${o.key}`, after: `${about}/${o.key}` })));
     }
   }
@@ -100,6 +106,10 @@ export function agendaOf(c: Ctx): Agenda {
     ends(t.id, t.due.day, t.due.at ? wall(t.due.day, t.due.at) : wall(addDays(t.due.day, 1), '00:00'), { title: t.name, body: L.lastDayToday, locked: L.oneEnds, buttons: [{ key: 'done', label: t.does?.some((e) => isMoney(e.unit)) ? L.paid : 'Done' }] }, { to: 'task', id: t.id });
   for (const q of waiting(c).questions) if (q.question?.expires) ends(q.id, minWall(wallMin(q.question.expires) - 1).slice(0, 10), q.question.expires, { title: q.name, locked: L.oneAnswer, buttons: [] }, { to: 'bell' });
 
+  // What a tablet's ring says hangs on what else rings at that minute. One that rings only after an answer changes nothing about the ones that are filed: the difference is in its own words.
+  const beside = (minute: string, late: boolean) => [...tablets].flatMap(([n, t]) => (n.startsWith(`${minute}#`) && (late || !asked.has(n)) ? [t] : []));
+  for (const e of entries) { const t = tablets.get(e.about ?? ''), minute = e.about?.split('#')[0] ?? ''; if (t) Object.assign(e, wordsOf(t, beside(minute, asked.has(e.about!)), c.f.clock(minute.slice(5)), asked.has(e.about!))); }
+
   // What was settled in the app lately is taken off the screen of the phone.
   for (const t of c.s.things()) if ((t.role === 'task' || t.role === 'question') && t.closed && t.closed.slice(0, 10) >= addDays(c.today, -1)) over.add(t.id);
   for (const h of c.s.between(addDays(c.today, -1), c.today)) if (h.slot && h.state !== 'planned' && !c.s.find(h.thing)?.serves) over.add(h.id);
@@ -107,5 +117,5 @@ export function agendaOf(c: Ctx): Agenda {
   if (end) entries.push(again(end, last));
   // Undone or deleted, a thing leaves nothing here to name. So the phone is told what still stands, and takes the notice of everything else away.
   open.push(...entries.filter((e) => e.until <= now && e.at >= since).map((e) => e.id));
-  return { rang: { since, open: open.sort() }, entries: entries.filter((e) => e.until > now).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1)), over: [...over].sort() };
+  return { rang: { since, open: [...new Set(open)].sort() }, entries: entries.filter((e) => e.until > now).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1)), over: [...over].sort() };
 }

@@ -56,7 +56,7 @@ test('answered on the locked phone while the app is closed: the phone rings by i
   assert.equal((await agenda(e)).entries.filter((w) => w.id.startsWith('open/')).every((w) => !!w.after), true, 'nothing says "open Vidura" before there is an answer');
   // Pressed at one past six, taken the next morning, and only opened after that.
   to('2026-12-18', '09:00'); assert.equal((await press(e, x, 'h06', ist('2026-12-17', '18:01'))).length, 1); const first = waits[0]; assert.equal((await press(e, first, 'taken', ist('2026-12-18', '06:05'))).length, 1);
-  assert.deepEqual((await doses(e)).slice(0, 2).map((w) => [w.id, when(w)]), [[`dose@2026-12-19T06:00/0`, '12-19T06:00'], [`dose@2026-12-19T06:00/1`, '12-19T06:30']]); assert.deepEqual(await asked(e), []);
+  assert.deepEqual((await doses(e)).slice(0, 2).map((w) => [w.id.replace(/#[^/]+/, ''), when(w)]), [[`dose@2026-12-19T06:00/0`, '12-19T06:00'], [`dose@2026-12-19T06:00/1`, '12-19T06:30']]); assert.deepEqual(await asked(e), []);
   const rows = (await day(e, '2026-12-18')).above.filter((r) => /thyroid/i.test(r.name)); assert.equal(rows.length, 1); assert.equal(rows[0].tick, 'done'); assert.ok(![...(await day(e, '2026-12-17')).above].some((r) => /thyroid tablet/i.test(r.name) && r.tick === 'open'), 'the evening before was never due');
   const was = e.store.face(); await press(e, x, 'h18', ist('2026-12-17', '18:02')); assert.equal(e.store.face(), was, 'a second press changes nothing');
 });

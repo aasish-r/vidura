@@ -17,6 +17,8 @@ const BREAKS = [
   ['what was undone stays on the screen', 'Rings.kt', 's.at >= since && stands.none', 'false && stands.none'],
   ['a tablet that is still to be taken leaves the screen', 'Rings.kt', '.map { rings -> rings.maxBy { it.value.at } }', '.map { rings -> rings.minBy { it.value.at } }'],
   ['the notice of an answered hour goes when the answer is filed', 'Rings.kt', 'id == it || id.startsWith("$it/")', 'id == it'],
+  ['a locked phone shows whose tablet it is, on the button', 'Rings.kt', '.map { it to it.label }', '.map { it to (it.open ?: it.label) }'],
+  ['an open phone does not say whose tablet it marks', 'Rings.kt', 'it to (it.open ?: it.label)', 'it to it.label'],
   ['the microphone goes quiet without a word', 'Speech.kt', 'if (asked) "" else "failed"', '""'],
   ['a chosen language is lost when the app is closed at once', 'Speech.kt', 'return kept.commit()', 'kept.apply(); return true'],
   ['nonsense that looks right: the second language is listened for in the place of the first', 'Speech.kt', 'among(wanted.take(1), all).isEmpty() -> "other"', 'false -> "other"'],

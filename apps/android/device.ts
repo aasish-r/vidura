@@ -282,6 +282,14 @@ await check('A notice goes when what rang is undone, deleted, done or moved in t
   await gone('moved', (k) => k === id['Buy stamps'], { do: 'move', id: id['Buy stamps'], day: next, at: '18:00' }, 1); must(own()[0] === id['Read the letter'], 'the one that nobody touched went');
   await told({ k: 'run', c: { do: 'undo', change: changes['Read the letter'] } }); return 'six rang, five went one by one, one stayed';
 });
+await check('Two people\'s tablets at one hour are two notices, and "Taken: Amma" marks hers alone', async () => {
+  await ownDay(); const clock = await page<string>("new Date(Math.ceil(Date.now() / 60000) * 60000 + 60000).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })");
+  const mine = await say(`Metformin every day at ${clock}`), hers = await say(`Amma's BP tablet every day at ${clock}`), all = (await told<{ entries: (Planned & { body?: string })[] }>({ k: 'agenda' })).entries.filter((x) => x.about?.startsWith('dose@')), of = (body: string) => all.find((x) => x.body === body)?.about, [m, a] = [of('Yours'), of('Amma')]; must(m && a, 'the agenda has no ring for each');
+  const lie = () => ringing().map((x) => x.key).filter((k) => k === m || k === a); await until('both ring', 150, () => lie().length === 2); sh('input keyevent 3'); sh('cmd statusbar expand-notifications'); await wait(1500);
+  await press('Taken: Amma').catch(async () => { await press('Expand'); await wait(1000); await picture('04-whose'); await press('Taken: Amma'); }); await until('hers goes', 10, () => !lie().includes(a)); must(lie().includes(m), 'mine went with it'); trySh('cmd statusbar collapse');
+  await ownDay(); const day = await page<string>("new Intl.DateTimeFormat('en-CA').format(Date.now() - 4 * 3600e3)"), row = async (name: RegExp) => Object.values(await told<Record<string, unknown>>({ k: 'once', view: 'day', input: { day } })).flatMap((x) => (Array.isArray(x) ? x as { name?: string; tick?: string }[] : [])).find((x) => name.test(x.name ?? ''))?.tick;
+  await until('hers is marked', 15, async () => await row(/BP tablet/) === 'done'); must(await row(/Metformin/) === 'open', 'mine is marked too'); must(lie().includes(m), 'mine left the screen when the app was opened'); for (const change of [mine, hers]) await told({ k: 'run', c: { do: 'undo', change } }); await until('nothing is left of them', 10, () => lie().length === 0); return undefined;
+});
 await check('After a restart it rings before the phone is opened once', async () => {
   await start(); await example(); await setAgenda([ring('boot', now() + 100_000, 'boot')]); if (byHand) await please('The phone will restart. Do NOT unlock it until this asks you to.');
   sh('sync'); trySh('reboot'); await wait(15_000); adb('wait-for-device'); await until('the phone is up', 240, () => sh('getprop sys.boot_completed') === '1');

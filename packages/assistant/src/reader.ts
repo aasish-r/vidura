@@ -10,7 +10,6 @@ import { dosesAlone } from './dose-alone.ts';
 import type { Medicine } from './hands.ts';
 import { advice } from './limits.ts';
 import { ending, JOINED, shape } from './shapes.ts';
-import { saidTaken } from './said-taken.ts';
 
 /** Things only the app can open or start. The engine turns each into a page or a command. */
 export type Opens = 'could' | 'leaves' | 'reads' | 'known' | 'export' | 'forgetEverything' | 'person';
@@ -121,7 +120,7 @@ function pattern(raw: string, open: string[], today?: Day): Act | null {
 export const readsAlone = (raw: string, o: { open?: string[]; name?: string; address?: string; today?: Day } = {}): boolean => isRequest(raw) && !advice(raw) && read(raw, o) !== null;
 
 /** `open`: titles of open things on this phone. Danger, sealed numbers and advice are looked for before this is called. */
-export function read(raw: string, o: { open?: string[]; name?: string; address?: string; today?: Day; medicines?: Medicine[]; names?: string[]; now?: string } = {}): Read | null {
+export function read(raw: string, o: { open?: string[]; name?: string; address?: string; today?: Day; medicines?: Medicine[]; names?: string[] } = {}): Read | null {
   if (!isRequest(raw)) return null;
   const open = o.open ?? [], s = raw.trim().toLowerCase().replace(/\s+/g, ' ').replace(/[.!?]+$/, '').replace(/^(hey |ok |okay )?vidura,? /, '');
   for (const [re, make] of COMMANDS) if (re.test(s)) return make();
@@ -129,7 +128,6 @@ export function read(raw: string, o: { open?: string[]; name?: string; address?:
   const dose = s.match(/^did i (?:already )?take (?:my |the )?(it|(?:[\p{L}-]+ ){0,3}(?:tablets?|pills?|medicines?|capsules?|drops|syrup|insulin|inhaler|injection))(?: today| already| yet| this morning)?$/u); if (dose) return command(act('ask_records', { what: dose[1] === 'it' ? 'medicine' : dose[1], day: 'today' }));
   const about = s.match(/^what did i say about (?:the |my )?(.{2,40}?)$/); if (about && !LOOSE.test(about[1])) return command(act('ask_words', { what: about[1] }));
   if (/^(add|invite|share (this |it )?with) (my )?(wife|husband|partner|mother|father|mom|mum|dad|brother|sister|family|[\p{Lu}][\p{Ll}]+)$/u.test(raw.trim().replace(/[.!]+$/, '').replace(/^Add/, 'add').replace(/^Invite/, 'invite').replace(/^Share/, 'share'))) return command(act('cannot', { what: 'share' }));
-  const had = saidTaken(raw, o.medicines, o.now); if (had) return { acts: had.map((x) => act('log', { what: x.what, day: 'today', ...(x.at ? { time: x.at as Act['time'] } : {}) })), unsure: 'none', tier: 'pattern', took: true, doses: had.map((x) => ({ said: x.said, hours: [] })) };
   // A medicine first: any other pattern would make an errand of "Metformin at 8 after breakfast".
   const taken = dosesAlone(raw, o.medicines, o.names), drug: Read | undefined = taken && { acts: taken.map((d) => d.act), unsure: 'none', tier: 'pattern', doses: taken.map(({ said, hours }) => ({ said, hours })) }; if (drug?.doses?.some((d) => d.hours.length)) return drug;
   const whole = pattern(raw, open, o.today); if (whole) return { acts: [whole], unsure: 'none', tier: 'pattern' };

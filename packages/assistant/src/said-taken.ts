@@ -2,31 +2,30 @@
 // A dose that is marked by mistake hides one that was missed, so every single word has to be understood: a word for "I took", the name of a medicine on record, a word for medicine, or one of the small words below.
 // With any other word ("half", "Amma", "yesterday", "almost", "to", "not", "did", "?") the sentence is not read, and it is shown to whoever asks "Did I take it?". No list of refusals has to be complete for that.
 // No native speaker and no clinician has read these words.
-import type { Medicine, Unread } from './hands.ts';
+import type { Medicine } from './hands.ts';
 import { partOf } from './daywords.ts';
 import { plain } from './meals.ts';
 import { namedIn, saysMedicine } from './medicine.ts';
 import { likeness } from './alike.ts';
 import { isHour } from './dose-alone.ts';
-import { aboutIt, hoursIn, partSaid } from './which.ts';
+import { usual } from './said-open.ts';
+import { hoursIn, partSaid } from './which.ts';
 
-/** Only the first person, or nobody named, and only what is over. "Vesukunnava" asks, "vesukovali" is a duty, "vesukundi" is somebody else, "tome" is an order, "li thi" may be any day. Longest first. */
-const I_TOOK = [
+/** Only the first person, or nobody named, and only what is over. "Vesukunnava" asks, "vesukovali" is a duty, "vesukundi" is somebody else, "tome" is an order, "li thi" may be any day. */
+const I_TOOK = new RegExp(` (?:${[
   // English
-  'has been taken', 'have been taken', 'is taken', 'have taken', 'have had', 'have swallowed', 'have done', 'took', 'taken', 'had', 'swallowed', 'popped', 'gulped down', 'gulped', 'eaten', 'is done', 'done',
-  // Hindi, in both ways of writing
-  ...['li hai', 'liya hai', 'li', 'liya', 'chuka hu', 'chuka hun', 'chuka hoon', 'chuki hu', 'chuki hun', 'chuki hoon', 'chuka', 'chuki'].flatMap((x) => ['kha ', 'khaa ', 'le ', 'nigal ', 'pi ', 'pee '].map((y) => y + x)),
-  'khali', 'leli', 'khayi hai', 'khaayi hai', 'khai hai', 'khaya hai', 'khayi', 'khaayi', 'khai', 'khaya', 'li hai', 'liya hai', 'li', 'liya',
-  ...['ली है', 'लिया है', 'ली', 'लिया', 'चुका हूँ', 'चुका हूं', 'चुकी हूँ', 'चुकी हूं', 'चुका', 'चुकी'].flatMap((x) => ['खा ', 'ले ', 'निगल ', 'पी '].map((y) => y + x)), 'खायी है', 'खाई है', 'खाया है', 'खायी', 'खाई', 'खाया', 'ली है', 'लिया है', 'ली', 'लिया',
+  '(?:has|have) been taken', 'is taken', 'have (?:taken|had|swallowed|done)', 'took|taken|had|swallowed|popped|eaten', 'gulped(?: down)?', '(?:is )?done',
+  // Hindi, in both ways of writing. "Goli khali hai" may be an empty strip
+  '(?:(?:kha{1,2}|le|nigal|pi|pee) )?(?:li|liya)(?: hai)?', '(?:kha{1,2}|le|nigal|pi|pee) chuk[ai](?: (?:hu|hun|hoon))?', 'khali|leli', '(?:kha{1,2}yi|khai|khaya)(?: hai)?',
+  '(?:(?:खा|ले|निगल|पी) )?(?:ली|लिया)(?: है)?', '(?:खा|ले|निगल|पी) चुक[ाी](?: (?:हूँ|हूं))?', '(?:खायी|खाई|खाया)(?: है)?',
   // Telugu
-  ...['ve', 'vee', 'te', 'tee', 'ti'].flatMap((x) => ['sukunnanu', 'sukunnaanu', 'sukunna', 'sukunnaa', 'skunna', 'skunnanu', 'skunnaa', 'skunnaanu', 'suku nnanu', 'sesukunna', 'sesukunnanu'].map((y) => x + y)), 'minganu', 'mingaanu', 'mingesanu', 'mingesaanu', 'minga', 'mingesa',
-  'వేసుకున్నాను', 'వేసుకున్నా', 'వేసేసుకున్నాను', 'వేసేసుకున్నా', 'తీసుకున్నాను', 'తీసుకున్నా', 'తీసేసుకున్నాను', 'మింగాను', 'మింగేశాను', 'మింగేసాను',
+  '(?:ve{1,2}|te{1,2}|ti)(?:se)?su?kun ?na{1,2}(?:nu)?', 'minga{1,2}(?:nu)?', 'minges(?:a|a{1,2}nu)', '(?:వేసు|వేసేసు|తీసు|తీసేసు)కున్నా(?:ను)?', 'మింగాను|మింగేశాను|మింగేసాను',
   // Tamil
-  ...['saptten', 'sapten', 'saapten', 'saaptten', 'sappitten', 'saappitten', 'sapitten', 'saapitten', 'saptuten', 'saptuttten', 'saptutten', 'saaptuten', 'saaptutten', 'saptachu', 'sapttachu', 'saaptachu', 'saptaachu', 'poten', 'potten', 'potuten', 'potutten', 'pottuten', 'pottutten', 'potachu', 'pottachu', 'potaachu', 'eduthen', 'eduththen', 'edutten', 'eduthuten', 'eduthutten', 'eduthukitten', 'eduthukiten', 'eduthachu', 'eduthaachu', 'vizhunginen'],
-  'சாப்பிட்டேன்', 'சாப்பிட்டுட்டேன்', 'சாப்பிட்டுவிட்டேன்', 'சாப்பிட்டு விட்டேன்', 'சாப்பிட்டாச்சு', 'போட்டேன்', 'போட்டுட்டேன்', 'போட்டுவிட்டேன்', 'போட்டுக்கிட்டேன்', 'போட்டுக்கொண்டேன்', 'போட்டாச்சு', 'எடுத்தேன்', 'எடுத்துட்டேன்', 'எடுத்துக்கிட்டேன்', 'எடுத்துக்கொண்டேன்', 'எடுத்துக் கொண்டேன்', 'எடுத்தாச்சு', 'விழுங்கினேன்',
-  // Spanish. Without its accent "tomé" is an order, and with it "tomó" is somebody else
-  'me la he tomado', 'me he tomado', 'he tomado', 'la he tomado', 'ya me la tomé', 'me la tomé', 'ya me la tome', 'me la tome', 'me tomé', 'ya me tome', 'me tome', 'ya tome', 'tomé', 'ya la tomé', 'la tomé', 'acabo de tomarme', 'acabo de tomar', 'tomada', 'tomado',
-].map((x) => x.normalize('NFC')).sort((a, b) => b.length - a.length);
+  'sa{1,2}pp?it?ten', 'sa{1,2}pt(?:h?en|ten|ut{1,3}en|a{1,2}chu|tachu)', 'pott?(?:en|ut?ten|uten|a{1,2}chu)', 'eduth?(?:t?h?en|t?ten|ut?ten|uten|ukit?ten|ukiten|a{1,2}chu)', 'vizhunginen',
+  '(?:சாப்பிட்|போட்)(?:டேன்|டுட்டேன்|டுவிட்டேன்|டு விட்டேன்|டாச்சு)', 'போட்டுக்(?:கிட்|கொண்)டேன்', 'எடுத்(?:தேன்|துட்டேன்|துக்கிட்டேன்|துக் ?கொண்டேன்|தாச்சு)', 'விழுங்கினேன்',
+  // Spanish. "Tome" alone is an order, and "tomó" is somebody else
+  '(?:me )?(?:la )?he tomado', '(?:ya )?me (?:la )?tom[ée]', '(?:ya )?(?:la )?tomé', 'ya tome', 'acabo de tomar(?:me)?', 'tomad[ao]',
+].join('|').normalize('NFC')})(?= )`, 'gu');
 /** Changes neither who, nor what, nor whether. No word for a no, a doubt, a duty, a share, another day, "again" or "both of us" may stand here. */
 const SMALL = new Set(('i ive my the a an this of for just now right already finally today ok okay yes yeah yep hi hey vidura sir madam and also too at by around about it one both dos rendu me um uh so hmm well '
   + 'maine mene main mai ne meri mera mere apni apna ki ka ke ko wali wala vali vala abhi aaj ha haan han ji ek bhi to toh aur dono baje ho '
@@ -41,15 +40,6 @@ const THIS_DAY = /(?<!\p{L})(?:aaj|आज)(?!\p{L}|\p{M})/u;
 /** More than one of a kind and "done": the strip may be empty. */
 const SEVERAL = /(?<!\p{L})(?:tablets|pills|capsules|medicines|goliyan|goliyaan)(?!\p{L})/u, OVER = /(?<!\p{L})done(?!\p{L})/u;
 
-/** The short words for it, and words in other letters, as the longer one that every other rule knows. */
-const SHORT: [RegExp, string][] = [[/(?<!\p{L})(?:tab|tabl|tablt|tablat|teblet|med|ma{1,2}th?ra|mandu|mandhu|ma{1,2}th?i?rai)(?!\p{L})/giu, 'tablet'], [/(?<!\p{L})(?:tabs|tablets?lu|mathiraiyum|maathiraiyum)(?!\p{L})/giu, 'tablets'], [/(?<!\p{L})(b\.?p\.?|thyroid|pressure|bipi|बीपी|थायराइड|थायरॉइड) (?:one|wali|wala|vali|vala|वाली|वाला)(?= |$)(?! (?:tablet|tab|goli|dawa|med|pill|गोली|दवा|टैब))/giu, '$1 tablet'], [/(?<!\p{L})(?:தைராய்டு|தைராயிடு|tiroides|tiroide|thairaid|thyriod|thyroyd)(?!\p{L}|\p{M})/giu, 'thyroid']];
-/** One illness, and two ways to say it. Only where a medicine on record has the other one in its name. */
-const PRESSURE = /(?<!\p{L})(?:blood ?pressure|b\.? p\.?(?=\s)|b\.p\.?|பிபி|(?:presi[oó]n|tensi[oó]n)(?: arterial)?)(?!\p{L}|\p{M})/giu, BP = /(?<!\p{L})(?:b\.?p\.?|b p|பிபி)(?!\p{L}|\p{M})/giu;
-export const usual = (raw: string, medicines: Medicine[] = []): string => {
-  const s = SHORT.reduce((x, [re, to]) => x.replace(re, to), raw.normalize('NFC')), has = (re: RegExp) => medicines.some((m) => re.test(m.name));
-  return (has(/\bbp\b/i) ? s.replace(PRESSURE, 'BP') : has(/\bblood pressure\b/i) ? s.replace(BP, 'blood pressure') : s).replace(/(?<!\p{L})(pastilla|comprimido|tablet) (?:del|de la|de el|de mi|de|para la|para el) (?=BP|thyroid)/giu, '$1 ');
-};
-
 /** Two of them, and that is all of it when two are on record. */
 const BOTH = /(?<!\p{L})(?:both|dono|donon|rendu|dos|दोनों|రెండు|ரெண்டு|இரண்டு)(?!\p{L}|\p{M})/u;
 /** `what`: the one that is named, by its own name, or only "tablet". `at`: the hour they say they took it at. `said`: the same in the plainest words, for the rules that look at it after this, so that no "finally" beside "tablet" is taken for a name. */
@@ -60,7 +50,7 @@ export function saidTaken(whole: string, medicines: Medicine[] = [], now = '23:5
   const flat = raw.toLowerCase().replace(/[’‘']/g, '').replace(/[.,!।…]+(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
   const day = THIS_DAY.test(flat) ? flat.replace(/(?<= (?:li|liya|khayi|khaya|ली|लिया|खाई|खायी|खाया)) (?:thi|tha|थी|था)(?= |$)/gu, '') : flat;
   let rest = ` ${day.replace(BESIDE, ' ')} `.replace(/\s+/g, ' '), took = 0;
-  for (const v of I_TOOK) while (rest.includes(` ${v} `)) { rest = rest.replace(` ${v} `, ' | '); took++; } if (!took || took > 2) return undefined;
+  rest = rest.replace(I_TOOK, () => { took++; return ' |'; }); if (!took || took > 2) return undefined;
   const words = rest.split(' ').filter((x) => x && x !== '|'),
     // "La" behind the name of a medicine is a kind of it, and before it an article.
     spoken = /(?<!\p{L})tom(?:é|e|ado|ada|ar|arme)(?!\p{L})/u.test(flat) ? raw.replace(/(?<!\p{L})(?:la|el|las|los|mi|mis) (?=\p{L})/giu, '') : raw, named = namedIn(spoken, medicines).filter((m, i, all) => all.findIndex((o) => plain(o.name) === plain(m.name)) === i), noun = words.some(saysMedicine);
@@ -79,17 +69,4 @@ export function saidTaken(whole: string, medicines: Medicine[] = [], now = '23:5
   if (!clock.some(Boolean)) return [made(what)];
   // The hours that it can have been: "at 9" at twenty past nine is this morning's. With none, or with two, nothing is read.
   const all = hoursIn(w.filter((x, i) => clock[i] || partOf(x) || x === 'at').join(' '), part), past = all.length === 1 ? all[0].filter((x) => x <= now) : []; return past.length === 1 ? [made(what, past[0])] : undefined;
-}
-
-/** Longer than this a sentence is cut in the answer: it stands whole in the day. */
-const QUOTED = 140;
-/** The sentence of today that nobody read and that may speak of this medicine (`of`: its name, or of all that are asked about): one that says it was taken before any other, and then the newest.
- *  Too many is a line too much, and too few may be a second dose, so only one that names another medicine, and one that asks, stays out. */
-export function openAbout(open: Unread[], of: string[], medicines: Medicine[]): Unread | undefined {
-  const mine = open.flatMap((x): (Unread & { took: boolean })[] => {
-    const parts = x.text.split(/(?<=[.!।?])\s+|\n+/).map((t) => t.trim()).filter(Boolean), text = parts.find((t) => {
-      if (/[?？]$/.test(t)) return false; const s = usual(t, medicines), named = namedIn(s, medicines); if (named.length) return named.some((m) => of.includes(m.name)); return saysMedicine(s) || aboutIt(s);
-    }); if (!text) return []; const s = ` ${usual(text).toLowerCase().replace(/[.,!।…]+(?=\s|$)/g, ' ')} `; return [{ ...x, text: text.length > QUOTED ? `${text.slice(0, QUOTED).replace(/\s+\S*$/, '')}…` : text, took: I_TOOK.some((v) => s.includes(` ${v} `)) }];
-  });
-  const { took: _, ...it } = [...mine].sort((a, b) => +b.took - +a.took || (a.at < b.at ? 1 : -1))[0] ?? { took: false }; return 'text' in it ? it as Unread : undefined;
 }

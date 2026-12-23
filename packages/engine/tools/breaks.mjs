@@ -28,7 +28,7 @@ const BREAKS = [
   ['another one is counted without a yes', 'packages/assistant/src/dose-turn.ts', 'if (x.took) {', 'if (x.took && false) {', 'said-taken', 'said twice it is asked'],
   ['no name among several, and one is marked', 'packages/assistant/src/which.ts', 'only.length === 1 && open.length', 'open.length === 1', 'medicine', 'one is due and they say'],
   ['"Did I take it?" passes over what nobody read', 'packages/engine/src/look.ts', 'open: notRead(c, not)', 'open: []', 'said-taken', 'a sentence that nobody read'],
-  ['a sentence about another tablet stands in the answer', 'packages/assistant/src/said-taken.ts', 'return named.some((m) => of.includes(m.name));', 'return true;', 'said-taken', 'a sentence that nobody read'],
+  ['a sentence about another tablet stands in the answer', 'packages/assistant/src/said-open.ts', 'return named.some((m) => of.includes(m.name));', 'return true;', 'said-taken', 'a sentence that nobody read'],
   ['at 00:40 the dose of the night before is marked', 'packages/engine/src/doses.ts', 'night ? next : c.today', 'c.today', 'said-taken', 'also after midnight'],
   ['an Undo of the first sentence takes the place from under all others', 'packages/core/src/store.ts', 'if (!frames.length) return changed;', 'return changed;', 'first', 'very first sentence is taken back'],
   ['an Undo takes a person from under what was said later', 'packages/core/src/store.ts', 'if (!frames.length) return changed;', 'return changed;', 'leans', 'dice over whole lives'],

@@ -19,7 +19,9 @@ const Name = ({ row }: { row: Row }) => (
 const inside = (row: Row, children: ComponentChildren) => (row.go ? <To place={row.go} class="row-in">{children}</To> : <div class="row-in">{children}</div>);
 
 /** What was marked last on this page: its Undo stands where its control stood, also when the row has moved to what is done. */
-const last = signal<{ id: string; change?: string; focus?: boolean }>();
+const last = signal<{ id: string; change?: string; focus?: boolean; line?: string }>();
+/** What the engine said of it, where a page has room for a line. */
+export const MarkSaid = () => (last.value?.line ? <p class="undone">{last.value.line}</p> : null);
 export const useMarks = (page: string) => useEffect(() => () => { last.value = undefined; }, [page]);
 const marking = (row: Row): boolean => row.tick === 'open' || !!row.mark || (last.value?.id === row.id && !!last.value.change);
 
@@ -32,13 +34,13 @@ function Mark({ row }: { row: Row }) {
     if (busy.current) return; busy.current = true;
     const d = await run(what); busy.current = false;
     if (!d.ok) { refused.told(d); return; }
-    refused.clear(); last.value = { id: row.id, focus: true, ...(undo && d.change ? { change: d.change } : {}) }; announce(d.line ?? said);
+    refused.clear(); last.value = { id: row.id, focus: true, ...(undo && d.change ? { change: d.change } : {}), ...(undo && d.line ? { line: d.line } : {}) }; announce(d.line ?? said);
   };
   const mark = (done: boolean) => void press({ do: 'tick', id: row.id, done }, `${row.name}: ${done ? (row.mark ? COPY.taken : COPY.done) : COPY.undone}`, done);
   return (
     <span class="mark" ref={box}>
       {change ? <Button key="undo" look="text" aria-label={`${COPY.undo}: ${row.name}`} onClick={() => void press({ do: 'undo', change }, COPY.undone, false)}>{COPY.undo}</Button>
-        : row.mark ? <Button key="mark" small look={row.tick === 'open' ? 'plain' : 'text'} aria-label={`${row.mark}: ${row.name}${row.time ? `, ${row.time.from}` : ''}`} onClick={() => mark(row.tick === 'open')}>{row.mark}</Button>
+        : row.mark ? <Button key="mark" small look={row.tick === 'open' && row.tone !== 'plan' ? 'plain' : 'text'} aria-label={`${row.mark}: ${row.name}${row.time ? `, ${row.time.from}` : ''}`} onClick={() => mark(row.tick === 'open')}>{row.mark}</Button>
         : row.tick === 'open' && <label key="ring" class="ring"><input type="checkbox" checked={false} aria-label={`Done: ${row.name}`} onChange={() => mark(true)} /><i /></label>}
       {refused.line}
     </span>

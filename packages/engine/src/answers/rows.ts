@@ -16,6 +16,8 @@ export function outsider(c: Ctx, r: Rec | undefined): { who: string } | undefine
 export { inSentence } from '@vidura/assistant/phrase';
 export const nameOf = (s: Store, h: Happening): string => h.text ?? s.find(h.thing)?.name ?? '';
 
+/** What repeats has a page where it can be ended, whether it rings or not: a class and the rent as well (027). Not what Vidura made, what only holds hours free, or what was read: a calendar would bring it back. */
+export const ends = (t: Thing): boolean => t.role === 'rhythm' && t.by !== 'vidura' && t.via !== 'read' && t.give !== 'hold';
 export function goTo(c: Ctx, r: Rec | undefined): Go | undefined {
   if (!r) return undefined;
   if (!isThing(r)) {
@@ -25,7 +27,7 @@ export function goTo(c: Ctx, r: Rec | undefined): Go | undefined {
   }
   switch (r.role) {
     case 'task': return { to: 'task', id: r.id };
-    case 'rhythm': return r.holder !== undefined ? { to: 'task', id: r.id } : c.s.find(r.serves)?.page ? { to: 'line', id: r.serves! } : !r.serves && r.give !== 'hold' && r.rule?.at && ['side', 'goal', 'project'].includes(c.s.find(r.parent)?.role ?? '') ? { to: 'task', id: r.id } : undefined;   // what was asked to ring has its page, where it can be stopped
+    case 'rhythm': return r.holder !== undefined ? { to: 'task', id: r.id } : c.s.find(r.serves)?.page ? { to: 'line', id: r.serves! } : ends(r) ? { to: 'task', id: r.id } : undefined;
     case 'goal': case 'project': return { to: 'goal', id: r.id };
     case 'line': return { to: 'line', id: r.id };
     case 'note': return { to: 'note', id: r.id };
@@ -95,6 +97,8 @@ export const nextDay = (c: Ctx, t: Thing): Happening | undefined => c.s.touching
 export const dueDose = (c: Ctx, t: Thing): Happening | undefined => c.s.between(c.today, c.now.slice(0, 10)).filter((h) => h.act === 'do' && h.thing === t.id && (h.state === 'planned' || h.state === 'done') && (h.when.start ?? `${h.when.day}T00:00`) <= c.now).sort((x, y) => ((x.when.start ?? x.when.day) < (y.when.start ?? y.when.day) ? -1 : 1)).at(-1);
 /** The next dose whose hour is still to come. */
 export const nextDose = (c: Ctx, t: Thing): Happening | undefined => c.s.between(c.today, addDays(c.today, 40)).find((h) => h.act === 'do' && h.thing === t.id && h.state === 'planned' && !!h.when.start && h.when.start > c.now);
+/** That one, where somebody may say that they took it already: only when it is of today or less than four hours away. The one after it is never meant. */
+export const earlyDose = (c: Ctx, t: Thing): Happening | undefined => { const h = nextDose(c, t); return h && (h.when.day === c.today || (span(h.when, c.w.zone)?.[0] ?? Infinity) <= c.w.now + 240) ? h : undefined; };
 /** Which turn of something that repeats is meant by "Done": the first of today that is still open, or else the next one, which is then done early. For opening it again, the last of today that was done. */
 export const turnNow = (c: Ctx, t: Thing, done: boolean): Happening | undefined => {
   if (isDose(c.s, t)) { const h = dueDose(c, t); return h?.state === (done ? 'planned' : 'done') ? h : undefined; }

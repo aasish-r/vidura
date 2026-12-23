@@ -35,4 +35,7 @@ const speak = sum([...closure([...speaks][0], true)].filter((f) => !always.has(f
 const paper = sum([...closure([...papers][0], true)].filter((f) => !always.has(f))); if (readers.size !== 1) throw new Error(`the reader of PDFs is ${readers.size} files here, and not one`);
 const reader = sum([...closure([...readers][0], true)].filter((f) => !always.has(f)));
 console.log(`The engine before the first day: ${kb(before)} KB, of ${kb(BEFORE)} KB. With what every opening fetches after it: ${kb(every)} KB, of ${kb(EVERY)} KB. The reader, when a PDF is handed over: ${kb(reader)} KB, of ${kb(READER)} KB. The rules for a paper: ${kb(paper)} KB, of ${kb(PAPER)} KB. The number words of India, when a sentence needs them: ${kb(table)} KB, of ${kb(TABLE)} KB. The gate for a medicine, when one is spoken of: ${kb(gate)} KB, of ${kb(GATE)} KB. What weighs a choice, when one is asked: ${kb(speak)} KB, of ${kb(SPEAK)} KB`);
-if (total > LIMIT || before > BEFORE || every > EVERY || reader > READER || paper > PAPER || table > TABLE || !table || gate > GATE || speak > SPEAK || !speak) process.exit(1);
+// Rounded, 20,480 of 20,000 reads "20 KB, of 20 KB". So what is over is named, to the byte.
+const over = ([['the first screen', total, LIMIT], ['the engine before the first day', before, BEFORE], ['every opening', every, EVERY], ['the reader of PDFs', reader, READER], ['the rules for a paper', paper, PAPER], ['the number words of India', table, TABLE], ['the gate for a medicine', gate, GATE], ['what weighs a choice', speak, SPEAK]] as const).filter(([, n, most]) => n > most);
+for (const [what, n, most] of over) console.error(`TOO BIG: ${what}, by ${n - most} bytes (${n} of ${most})`);
+if (over.length || !table || !speak) process.exit(1);

@@ -35,13 +35,13 @@ The hourly session, 23 December, 01:05 to 01:32 UTC. The keeper joins; I joined 
 
 ## The critical path to the first testers
 
-23 December, 01:25 UTC, by the keeper.
+23 December, 01:50 UTC, by the keeper.
 
 1. **Findings of weight high** (security, round 9: three), with their teams, privately. No `build/first` before they are mended. The lead's go for the branches below holds until the lead writes "wait".
-2. **`trial/next` is 9240aa75:** `heard3` 74e67f4, `fix-records` 7bdbdab, `first-tap` 5c140f0, `safari-calm` 623a9d0 with the clock mended (d7c5530). 2140e40 is read to the end: five of six runs green, web red only by the walk b1 (the test counted the day page as "on the way" when the device was quick; mended in 6892c91, in step 4).
-3. **Step 4 is on `build/step4` 2550e2d,** all in one: `quick4` a250afa with `hours`, `both-roads`, `twins-on-meet`, `lighter`; `one-question` f9da3c0; `by-hand` 2589f4d; U2's two tests of the first tap. 1,730 unit tests green on d82e04b. Its six runs were started at 01:18. Before it goes into `trial/next`: those runs, V1's one look at where a medicine is filed, and V4's two lines in `restore` (a device that has lost "Personal" already stays silent), which U2 builds. After them only check, engine and world are asked again. #50, #57 close with it.
-4. When web and check are green on `step4`: tell U1, who begins with Shanta and Kabir.
-5. Wait: `care-first` (G1 and the reviewer; the hourly session has settled its clashes on `step4`), `easy-in` (I1), `weigh3` (M1, set ten), U3's half sentence.
+2. **`trial/next` is a78d720:** step 4 with everything (`quick4`, `hours`, `both-roads`, `twins-on-meet`, `lighter`, `one-question`, `by-hand`) and `first-number` cf492cf8. Check and evaluation sets green on it; engine, web, Android and long syncing were green on 2550e2d, the same without `first-number` and #62. Those four come once more on the next joined commit.
+3. **The next step, all in one:** `leans` 5a214fe2 (V4 reads it), `done-today` bc7ff650 (V1: not yet, two faults for tablets, a mend is in V1's post 7975415490, U2 has it), the stage of U1 (`build/personas`, three rehearsals first), V4's two small lines after `first-number`. The first two are merged as d33d0a6 on this machine, no clash. Then check, engine, web, Android and long syncing, once, on a branch of its own.
+4. **Nobody is invited without `done-today`:** "Done" ends a daily reminder for good without it.
+5. Wait: `care-first` (on `build/care-on-step4` 4bedf2ff; C2 has something left), `easy-in` (I1), `weigh3` (M1, choices do not pass yet), U3's half sentence.
 6. One whole run on one commit, every speed for a fair machine, syncing the long way. Then `build/first`. #9 last.
 
 Merge by the commit that was approved, never by the name of a branch. Look at the exit code of lint. `npm run lines` asks all seven lists. Read the answer of a check before writing about it.

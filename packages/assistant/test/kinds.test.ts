@@ -241,14 +241,21 @@ test('a name that is an everyday word of that language is a word until something
   for (const s of ['bina ne 500 diye', 'bina aunty ko phone', 'lunch with Bina', 'lena ko 500 diye', 'call max at 5', 'karan bhai ko bolo', 'बिना ने कहा', 'kiran ne bola', 'asha paid 500']) { const h = hidden(s); assert.match(h.out, /[PN]1/, s); assert.equal(h.unsure, '', s); }
 });
 test('where nobody can tell a name from a word it is hidden, and whoever reads it is told', async () => {
-  for (const s of ['seema 500 lena hai', 'max 500 spent', 'ऐलेन 500', 'hans äter klockan sju']) { const h = hidden(s); if (s.startsWith('ऐ') && !/N1/.test(h.out)) continue; assert.match(h.out, /N1/, s); assert.match(h.unsure, /N1: a person, or only an everyday word of theirs/, s); assert.match(h.legend, /everyday word/, s); }
-  const sent = (await ask('seema pe ghar le lun?')).sent; assert.doesNotMatch(sent, /seema/i); assert.match(sent, /N1: a person, or only an everyday word of theirs/);
+  // Every one of these left the phone or was told apart in a version of 23 December that was read before it joined.
+  const DOUBT = ['seema 500 lena hai', 'max 500 spent', 'hans äter klockan sju', 'Karen is ill', 'Lena is coming', 'Lena 500', 'Lena ist krank', 'lunch karen 400', 'Bina ki shaadi hai', 'Bina bimar hai', 'Bharat ke saath khana', 'mera dost bharat bimar hai', 'Prasad ka birthday kal hai', 'Sean me debe 300', 'llamar a julio mañana', 'Julio viene mañana', 'appeler claire demain', 'Hans är sjuk idag', 'Kim hasta oldu', 'makan malam dengan bina besok', 'नवीन बीमार है', 'नवीन आया था', 'नवीन कल आएगा', 'bina 500', 'julio 300', 'kiran 500', 'pooja 500', 'ganesh 500', 'kiran aayi thi', 'carol is ill', 'पूजा कल', 'आशा 500'];
+  const said = new Set(DOUBT.map((s) => { const h = hidden(s), name = s.match(/seema|max|hans|karen|lena|bina|bharat|prasad|sean|julio|claire|kim|नवीन|kiran|pooja|ganesh|carol|पूजा|आशा/i)![0]; assert.ok(!h.out.toLowerCase().includes(name.toLowerCase()), `${s}: ${h.out}`); return `${h.unsure} ${h.legend.split(';')[0]}`; })); assert.deepEqual([...said].length, 1, [...said].join('\n')); assert.match([...said][0], /only an everyday word/);
+  for (const s of ['पूजा को 500 दिए', 'शांति ने बोला', 'कृति ने बोला', 'नीति को 500 दिए', 'रवि को 500 दिए', 'आशा ने 500 दिए', 'raj owes me 500']) { const h = hidden(s); assert.match(h.out, /^P1 /, s); assert.equal(h.unsure, '', s); }
+  assert.match(hidden('Karen Smith called').out, /^P1 N1 called/);
+  const sent = (await ask('seema pe ghar le lun?')).sent; assert.doesNotMatch(sent, /seema/i); assert.match(sent, /P1: a person, or only an everyday word of theirs/);
 });
 test('who is on record is hidden also where the name is a word', () => {
   const m = () => new Mask({ people: [{ id: 'p', name: 'Bina', is: 'sister' } as never], places: [] });
   const word = m(), out = word.hide('bina helmet nikal gaya'); assert.match(out, /^P1 /); assert.match(word.unsure(out), /P1: a person, or only/);
   const near = new Mask({ people: [{ id: 'k', name: 'Kiran' } as never], places: [] }); assert.equal(near.hide('करण को दिए'), near.hide('Karan को दिए').replace('N2', 'N1')); assert.match(near.hide('करण को दिए'), /^N1 /);
   const her = m(); assert.equal(her.unsure(her.hide('bina ne phone kiya')), '');
+});
+test('a stand-in is never cut in two', async () => {
+  const long = `${'so very '.repeat(48)}long, lunch karen or seema or max or lena ist or claire`, sent = JSON.parse((await ask(long)).sent)[0].input.choice as string, made = new Set(new Mask({ people: [], places: [] }).hide(long).match(/P\d+/g)); assert.ok(sent.length <= 400, `${sent.length}`); for (const x of sent.match(/[PN]\d*(?![a-z])/g) ?? []) assert.ok(made.has(x) || x === 'N', x);
 });
 test('a case ending is no part of a name', async () => {
   const yusuf = await ask('kimseye söyleme dedi. yusufa söyleyeyim mi, tek başına girecekmiş', [], { kind: 'theirs', line: 'Asking her first if N1 may know keeps both ways open.' }, {}, [{ name: 'Yusuf', is: '' }]); assert.doesNotMatch(yusuf.sent + yusuf.line, /yusufa/i); assert.match(yusuf.sent, /P1 söyleyeyim/);

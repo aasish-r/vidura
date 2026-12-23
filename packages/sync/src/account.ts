@@ -228,6 +228,8 @@ export class Account {
   #over(id: string): boolean { return this.#lock.ring.unsure.includes(id) && lapsed(this.#lock.ring, id, Math.floor(this.now() / QUARTER)); }
   /** Who signed a new key of the vault that does not open here. Copying has stopped on it. */
   get strange(): string | undefined { const b = this.#s.store.slot('strange'); return b ? text(b) : undefined; }
+  /** The key on paper that this device came in with before it was confirmed. It is good now, and that device knows it: whoever shuts it out is asked whether the key goes too. */
+  keyBehind(id: string): string | undefined { const { vouched, unsure, members } = this.#lock.ring, key = vouched.get(id); return key !== undefined && members.has(key) && !unsure.includes(key) ? key : undefined; }
   /** Who came in with a key on paper that is not confirmed yet. It is confirmed only when somebody has said whose they are. */
   get unanswered(): string[] { const { ring } = this.#lock; return ring.guests.has(this.#me) ? [] : cameWith(ring, ring.unsure.filter((id) => !this.#over(id))); }
   /** This passkey or key on paper was used here, is the right one, and does not open the records any more. On a new device it would be of no use. */

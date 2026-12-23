@@ -493,7 +493,9 @@ const BREAKS = [
   ["a device that was vouched for leaves the key behind", "packages/crypto/src/rules.ts", "const key = r.guests.get(id) ?? r.vouched.get(id);", "const key = r.guests.get(id);", "../sync/server", "vouched for by mistake"],
   ["a stranger uses up the day", "packages/sync/src/server.ts", "strange = true;", "strange = false;", "../sync/server", "cannot use up the day"],
   ["two devices with the same digits are both taken", "packages/sync/src/account.ts", "|| alike.length > 1) throw", ") throw", "../sync/gate", "two devices with the same digits"],
-  ["a name may hold the number that is asked for", "packages/engine/src/told.ts", ".replace(/\\p{Nd}(?:[^\\p{L}\\p{Nd}]*\\p{Nd}){3,}/gu, '')", "", "keys", "no number stands in it"],
+  ["a name may hold the number that is asked for", "packages/engine/src/told.ts", "(left-- > 0 ? n : '')", "n", "keys", "at most two signs of a number"],
+  ["the tie between a device and its key ends with the confirming", "packages/crypto/src/rules.ts", "!next.members.has(device) || !next.members.has(key)", "!next.members.has(device) || !next.unsure.includes(key)", "keys", "it is mine, said by mistake"],
+  ["nobody asks about the key that a device knows", "packages/engine/src/keys.ts", "if (key && !s.key) return { ok: false, line: L.keys.keyToo };", "", "keys", "it is mine, said by mistake"],
   // What it is not for
   ["a meeting's name goes along with the next sentence", "packages/engine/src/turns.ts", "r?.via === 'read' || h?.via === 'read' ?", "id === '' ?", "turns", "a meeting from a calendar"],
   ["what the phone declines is asked of a model", "packages/assistant/src/turn.ts", "if (no) return no;", "", "../assistant/guard", "the phone declines by itself"],

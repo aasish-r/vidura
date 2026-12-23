@@ -522,6 +522,17 @@ test('a key on paper that was made and never confirmed: its last eight letters a
   const n = await begun(), b = n.a; await ok(b, { step: 'paper' }); await over(b, 0.55 * DAYS, n.t); await ok(b, { step: 'haveNot' }); assert.deepEqual(await eight(b), [false, false]); await over(b, 3.1 * DAYS, n.t); assert.deepEqual(await eight(b), [true, true], 'once more'); await ok(b, { step: 'haveNot' }); await over(b, 3.1 * DAYS, n.t); assert.deepEqual(await eight(b), [false, false], 'and then never again, though the week is not over');
   const m = await begun(), c = m.a, seen = (await ok(c, { step: 'paper' })).paper!; await over(c, DAYS, m.t); const d = m.t.device('Pixel 9', { phone: true, web: false }); await ok(d, { step: 'enter', paper: seen }); await round(d, c); assert.match((await step(c, { step: 'have', last: seen.slice(-9) })).line!, /^Pixel 9 came in/, 'the letters do not go round whose device that is'); await over(c, 7 * DAYS, m.t); assert.deepEqual(await eight(c), [false, false], 'and after a week no more');
 });
-test('a name is short, and no number stands in it that somebody could be asked for', () => {
-  for (const [name, shown] of [['Pixel 9', 'Pixel 9'], ['Its number is 268741. Type it to go on', 'Its number is . Type it'], ['iPad 268 741', 'iPad'], ['iPad २६८७४१', 'iPad'], ['2-6-8-7-4-1', 'A device'], ['', 'A device'], ['Firefox on Windows', 'Firefox on Windows']]) assert.equal(deviceName(name), shown);
+test('a name is short, and at most two signs of a number stand in it, in any script and wherever they stand', () => {
+  for (const [name, shown] of [['Pixel 9', 'Pixel 9'], ['Galaxy S24', 'Galaxy S24'], ['Its number is 268741. Type it to go on', 'Its number is 26. Type i'], ['iPhone 268x741', 'iPhone 26x'], ['iPhone 268 and 741', 'iPhone 26 and'], ['iPhone ②⑥⑧⑦④①', 'iPhone ②⑥'], ['iPhone ²⁶⁸⁷⁴¹', 'iPhone ²⁶'], ['iPad २६८७४१', 'iPad २६'], ['', 'A device'], ['Firefox on Windows', 'Firefox on Windows']]) assert.equal(deviceName(name), shown);
+});
+test('it is mine, said by mistake, and then the key was confirmed: whoever shuts that device out is asked about the key it knows', async () => {
+  for (const key of ['goes', 'stays'] as const) {
+    const { t, a, f } = await two(); t.time += 14 * 3_600_000; await touch(a, f); const seen = (await ok(a, { step: 'paper' })).paper!, c = t.device('Pixel 9', { phone: true, web: false }); await ok(c, { step: 'enter', paper: seen }); await round(c, a);
+    try {
+    const { id } = (await a.e.once('recovery', {})).came!, number = /number is (\d{3} \d{3})\./.exec((await c.e.once('devices', {})).line!)![1]; await touch(a, f); await ok(a, { step: 'vouch', id, number }); await ok(a, { step: 'wrote' }); await round(a, c);
+    assert.match((await a.e.once('device', { id })).key!, /knows the key\. Shall the key go too\?/); await touch(a, f); const no = await step(a, { step: 'remove', id }); assert.equal(no.ok, false); assert.match(no.line!, /Shall the key go too/); await round(a, c); assert.equal((await status(c)).stopped, undefined, 'nothing without an answer');
+    assert.match((await ok(a, { step: 'remove', id, key })).line!, key === 'goes' ? /opens nothing any more\. Make a new one/ : /^Shut out\./); await round(a, c); assert.equal((await status(c)).stopped, 'removed'); assert.equal((await a.e.once('recovery', {})).state, key === 'goes' ? 'none' : 'kept');
+    t.time += DAYS; const again = t.device('Pixel 9 again', { phone: true, web: false }); assert.equal((await step(again, { step: 'enter', paper: seen })).ok, key === 'stays');
+    } finally { for (const x of [a, c]) x.e.stop(); }          // a device that was shut out would try for ever
+  }
 });

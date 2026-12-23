@@ -3,6 +3,8 @@
 # That web view is too old to hold the records, so the app has to say so in words, and not stay white or fall over.
 set -uo pipefail
 app=day.vidura.app.debug apks=$1 pictures=$2 bad=0; mkdir -p "$pictures"
+# It changes settings, fills the storage and empties the app. Never on somebody's phone.
+[ "$(adb shell getprop ro.hardware | tr -d '\r')" = ranchu ] || { echo "This is not an emulator, so nothing is done to it."; exit 1; }
 say() { echo "$1  $2" | tee -a "$pictures/checks.txt"; [ "$1" = pass ] || bad=1; }
 echo "Android $(adb shell getprop ro.build.version.release), $(adb shell dumpsys webviewupdate | grep 'Current WebView package')" | tee "$pictures/checks.txt"
 # The slow emulator's own home screen may stop answering, and its notice would cover the page. A stop of ours is looked for in the log.

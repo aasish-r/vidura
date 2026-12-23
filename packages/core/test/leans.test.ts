@@ -27,6 +27,12 @@ test('a tablet that is taken back ends, whatever hangs on it: its line stays for
   const s = made('aaaaaa'), one = s.commit('me', [T('pill', 'line', { line: { unit: 'dose', shape: 'sum', kind: 'body' } } as Partial<Thing>), T('hours', 'rhythm', { serves: 'pill', rule: { freq: 'day', from: DAY, at: '06:00' } })]); s.commit('me', [H('taken', { thing: 'hours', effects: [{ thing: 'pill', kind: 'reads', n: 1, unit: 'dose' }] })]);
   s.undo(one.at, 'me'); assert.deepEqual([stands(s, 'pill'), stands(s, 'hours'), stands(s, 'taken')], [true, false, true]);
 });
+test('a planned hour of something that was taken back holds nothing up, and one that was done does', () => {
+  for (const state of ['planned', 'done'] as const) {
+    const s = made('aaaaaa'), one = s.commit('me', [T('pill', 'line', { line: { unit: 'dose', shape: 'sum', kind: 'body' } } as Partial<Thing>), T('hours', 'rhythm', { serves: 'pill', rule: { freq: 'day', from: DAY, at: '06:00' } })]); s.commit('me', [H('dose', { state, thing: 'hours', effects: [{ thing: 'pill', kind: 'reads', n: 1, unit: 'dose' }] })]);
+    const u = s.undo(one.at, 'me'); assert.equal(stands(s, 'pill'), state === 'done', state); s.undo(u.change.at, 'me'); assert.ok(stands(s, 'pill') && stands(s, 'hours') && s.get('dose'), 'and all of it is back');
+  }
+});
 test('two devices compare what was taken off and not what they show: one with an older version, that knows nothing of leaning, holds the same', () => {
   const s = made('aaaaaa'), one = s.commit('me', [T('asha', 'person')]); s.commit('me', [H('lent', { about: 'asha' })]); s.undo(one.at, 'me'); assert.ok(stands(s, 'asha')); const old = made('bbbbbb'); old.join(structuredClone(s.snapshot()));
   old.recs.set('asha', { ...old.recs.get('asha')!, gone: true }); assert.equal(mergeOf(old).face(), mergeOf(s).face());

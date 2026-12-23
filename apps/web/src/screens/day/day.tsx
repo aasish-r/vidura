@@ -11,7 +11,7 @@ import { To } from '../../parts/link.tsx';
 import { MakeTask, NoRing } from '../../parts/leave.tsx';
 import { announce } from '../../parts/announce.tsx';
 import { OfferCard, useAsks } from '../../parts/offer.tsx';
-import { DayRow, ListRow, NowRow, Rows, SleepBand, StripRow } from '../../parts/rows.tsx';
+import { DayRow, ListRow, NowRow, Rows, SleepBand, StripRow, useMarks } from '../../parts/rows.tsx';
 import { Button, Pair, Said, Voice } from '../../parts/words.tsx';
 import { go } from '../../router.ts';
 import type { Place } from '../../routes.ts';
@@ -61,7 +61,7 @@ const answerHour = async (turn: string, key: string) => { const d = await run({ 
 
 /** The first day has no band for a night that Vidura did not see. A week with nothing in it is not drawn. */
 export function DayBody({ v, day, head = true }: { v: Day; day: string; head?: boolean }) {
-  const slept = v.sleptBefore;
+  const slept = v.sleptBefore; useMarks(day);
   return (
     <>
       {head && <DayHead v={v} />}
@@ -70,11 +70,11 @@ export function DayBody({ v, day, head = true }: { v: Day; day: string; head?: b
       <div class="day">
         {head && slept && <SleepBand parts={[slept.text, slept.up]} known={slept.known} go={slept.go} />}
         <ol role="list" class="rows plain">
-          {v.above.map((r) => <DayRow key={r.id} row={r} />)}
+          {v.above.map((r) => <DayRow key={r.id} row={r} marks />)}
           {v.now && <NowRow at={v.now} />}
           {v.waiting?.map((w) => <li key={w.id} class="unread"><Said>{w.text}</Said><p class="label">{w.note}</p>{w.held && <MakeTask turn={w.id} />}</li>)}
-          {v.today.map((r) => <DayRow key={r.id} row={r} when={COPY.today} />)}
-          {v.below.map((r) => <DayRow key={r.id} row={r} />)}
+          {v.today.map((r) => <DayRow key={r.id} row={r} when={COPY.today} marks />)}
+          {v.below.map((r) => <DayRow key={r.id} row={r} marks />)}
         </ol>
         {!head && v.empty && <Voice>{v.empty}</Voice>}
         {v.sleepAfter && <SleepBand parts={[v.sleepAfter.text, v.sleepAfter.note]} />}

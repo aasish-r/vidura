@@ -175,6 +175,7 @@ export async function again(said: string, before: { change?: string; deeds: Deed
   const plan = await resolve(reading, text, h, mask, v, sent);
   // Filed as heard, and read the same way now: there is nothing to say. A question is not worth raising either, because the first reading still stands.
   if (!plan.deeds.length || plan.question || same(before.deeds, plan.deeds)) return null;
+  if (h.me.medicines?.some((m) => m.at) && 'question' in (await gate()).stopSure(plan.deeds, keep, h, v)) return null;   // it rings on, as the first reading left it
   const done = await h.commit(plan.deeds, before.change), quiet = plainVoice(v), tell = (d: Deed[]) => d.map((x) => described(x, h, v)).join('; ');
   return { ...nothing(keep), state: 'done', line: say('rereadChanged', { before: tell(before.deeds), after: tell(plan.deeds) }, quiet), deeds: plan.deeds, change: done.change, sent };
 }
@@ -200,7 +201,7 @@ export async function settle(o: Option, said: string, h: Hands, before?: string)
   if (o.deeds?.length === 1) { const got = doseTurn(o.deeds[0], said, h, v); if ('question' in got) return { ...nothing(keep), state: 'asking', question: got.question }; o = { ...o, deeds: [got.deed] }; }
   // A button that says the hour and the days in full is the yes itself.
   if (o.time && o.deeds?.length) return filed(o.deeds, o.time, h, plainVoice(v), keep, undefined, /^[htd]\d*/.test(o.key));
-  return o.deeds?.length ? commit(o.deeds, h, v, keep, [], o.instead ? before : undefined) : { ...nothing(keep), line: say('kept', {}, plainVoice(v)) };
+  return o.deeds?.length ? commit(o.deeds, h, v, keep, [], o.instead ? before : undefined, o.key === 'end') : { ...nothing(keep), line: say('kept', {}, plainVoice(v)) };
 }
 
 /** "Undo" says what it took. Where something else may be meant, it names the last thing and asks. */
@@ -838,10 +839,11 @@ async function done(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, wo
   return heard ? a : silent(a, p.deeds, said, h, v);
 }
 
-async function commit(given: Deed[], h: Hands, v: Voice, keep: string, sent: Answer['sent'], instead?: string): Promise<Answer> {
+/** `sure`: the button said that it ends, or which day is left out. Else a medicine that would fall silent on words nobody understood is asked about first (stop-sure.ts). */
+async function commit(given: Deed[], h: Hands, v: Voice, keep: string, sent: Answer['sent'], instead?: string, sure = false): Promise<Answer> {
   const all = oneStart(given, h);
   // Which of its hours is meant comes with the medicines' file. A dose that was taken has been chosen already and waits for no file.
-  const asks = !!h.me.medicines?.some((m) => m.at) && all.some((d) => (d.dose && !d.turn && !d.another) || (d.do === 'correct' && !!d.when.at)), hour: { deeds: Deed[] } | { question: NonNullable<Answer['question']>; rest: Deed[] } = asks ? (await gate()).otherHour(all, keep, h, v) : { deeds: all }; if ('question' in hour) { const a = hour.rest.length ? await commit(hour.rest, h, v, keep, sent, instead) : undefined; return { ...a ?? { ...nothing(keep), sent }, state: 'asking', question: hour.question, line: a ? say('alsoKept', {}, plainVoice(v)) : undefined }; } const { deeds } = hour;
+  const asks = !!h.me.medicines?.some((m) => m.at) && all.some((d) => d.do === 'drop' || (d.dose && !d.turn && !d.another) || (d.do === 'correct' && !!d.when.at)), hour: { deeds: Deed[] } | { question: NonNullable<Answer['question']>; rest: Deed[] } = asks ? await gate().then((g) => { const x = g.otherHour(all, keep, h, v); return 'question' in x || sure ? x : g.stopSure(x.deeds, keep, h, v); }) : { deeds: all }; if ('question' in hour) { const a = hour.rest.length ? await commit(hour.rest, h, v, keep, sent, instead) : undefined; return { ...a ?? { ...nothing(keep), sent }, state: 'asking', question: hour.question, line: a ? say('alsoKept', {}, plainVoice(v)) : undefined }; } const { deeds } = hour;
   const done = await h.commit(deeds, instead), base: Answer = { ...nothing(keep), state: 'done', deeds, change: done.change, sent }, plans = deeds.find((d) => d.do === 'plan_day' || d.do === 'plan_week');
   if (!plans) return { ...base, line: confirm(deeds, h, v, done.untold) };
   const n = done.placed ?? 0, left = done.left ?? 0;

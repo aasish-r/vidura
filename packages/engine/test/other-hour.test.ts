@@ -54,11 +54,12 @@ test('of two hours the near one moves, and in doubt it is asked which', async ()
 // #73, number 3: of two doses the hour or the part of the day that was said chooses. Each with a reading by hand and with the phone alone, because one sentence has one answer.
 const ROADS = (words: string, act: Act): [string, Act[]][] => [[`${words} (by hand)`, [act]], [`${words} (the phone)`, []]];
 test('"Stop the morning metformin" stops that one, and the line says that the other rings on', async () => {
+  // What a model reads is asked first as well since the LEAD's rule for step8c, so the button is the first one and not always "End it". The words of both stand in stop-sure.test.ts.
   for (const words of ['Stop the morning metformin', 'No more metformin at 8 am', 'Stop the metformin at 8 am']) for (const [name, by] of ROADS(words, A('drop', { what: 'metformin', ...(/8/.test(words) ? { time: '08:00' } : {}) }))) {
-    const l = life('10:00', ...TWO()); let t = await l.say(words, ...by) as Awaited<ReturnType<typeof l.tap>>; if (t.question) t = await l.tap(t.id, 'End it'); assert.deepEqual([l.hours(), t.line], [['20:00'], 'Metformin at 08:00 is off. 20:00 rings on.'], name);
+    const l = life('10:00', ...TWO()); let t = await l.say(words, ...by) as Awaited<ReturnType<typeof l.tap>>; if (t.question) t = await l.tap(t.id, t.question.options[0].label); assert.deepEqual([l.hours(), t.line], [['20:00'], 'Metformin at 08:00 is off. 20:00 rings on.'], name);
   }
   // Taken already this morning: tonight's was left out for it.
-  const had = life('08:10', ...TWO()); await had.say('took my metformin'); had.to('10:00'); await had.say('No more metformin at 8 am', A('drop', { what: 'metformin', time: '08:00' })); assert.deepEqual([had.hours(), had.today()], [['20:00'], ['08:10 done', '20:00 planned']]);
+  const had = life('08:10', ...TWO()); await had.say('took my metformin'); had.to('10:00'); const q = await had.say('No more metformin at 8 am', A('drop', { what: 'metformin', time: '08:00' })); await had.tap(q.id, 'Stop it for good'); assert.deepEqual([had.hours(), had.today()], [['20:00'], ['08:10 done', '20:00 planned']]);
   const all = life('10:00', ...TWO()); await all.say('Stop metformin', A('drop', { what: 'metformin' })); assert.deepEqual(all.hours(), [], 'with no hour it is the whole of it');
   const none = life('10:00', ...TWO()), t = await none.say('Stop the metformin at 2 in the afternoon', A('drop', { what: 'metformin', time: '14:00' })); assert.deepEqual([t.question?.options.map((o) => o.label), none.hours()], [['Metformin, 08:00', 'Metformin, 20:00', 'All of them', 'Leave it'], ['08:00', '20:00']]);
 });

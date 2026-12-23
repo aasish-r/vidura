@@ -15,6 +15,8 @@ export const PEOPLE = {
 };
 /** What they speak at home, for whoever plays them. Without it a played Shanta gave her interview in German. */
 export const SPEAKS = { dani: 'English, with a word of Spanish now and then', grace: 'English and Swahili, mixed', ingrid: 'English, with a Norwegian word where none other fits', kabir: 'Hindi and English mixed, in Latin letters', nadia: 'English', rosa: 'Spanish', shanta: 'plain English, with a word of Marathi or Hindi now and then', thiago: 'Portuguese of Brazil' };
+/** Whose file says that they have nothing against an AI service. The lead wants at least two of the six to meet the real one. They may still say no, and the page then says so. */
+export const WILLING = ['grace', 'rosa', 'thiago'];
 /** Three of them get a second device. `day`: on which day of the play. `at`: when, on their own clock. Why, in their life, stands in docs/personas under "The second device", and they hear it on that day and not before.
  *  `old`: whether the first one is still at hand. `gives`: somebody else gets it afterwards, so nothing may be left on it. `keeper`: who keeps a passkey there. `same`: the same account as before, so a passkey that was made comes along. `own`: another maker's, which has none yet. `none`: a shared computer. `from`: how they get to the page. */
 export const SECOND = {

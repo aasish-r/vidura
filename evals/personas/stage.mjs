@@ -275,7 +275,7 @@ function page_of_results(gone) {
     existsSync(path.join(room, 'days.md')) ? ['days.md', 'interview.md', 'machine.md'].filter((f) => existsSync(path.join(room, f))).map((f) => readFileSync(path.join(room, f), 'utf8').trim()).join('\n\n') : ended ? readFileSync(notes, 'utf8').replace(/^# /gm, '## ').trim() : '## No notes\n\nThe agent stopped before it wrote any.', '', '## Minute by minute (simulated)', '', '| Minute | Their clock | They | |', '| --- | --- | --- | --- |',
     ...diary.map((d) => `| ${d.minute} | ${d.clock} | ${(d.note ? `*${d.note}*` : d.does).replaceAll('|', '/').replaceAll('\n', ' ')} | ${[d.picture && `[picture](pictures/${d.picture})`, ...(d.also ?? []), ...(d.aloud ?? []).map((a) => `“${a}”`)].filter(Boolean).join('; ').replaceAll('|', '/').replaceAll('\n', ' ')} |`), '', `Wiped afterwards: ${gone instanceof Error ? '**not seen to be gone**' : `"${gone}"`}`, ''];
   writeFileSync(path.join(out, 'README.md'), t.join('\n')); cpSync(path.join(room, 'pictures'), path.join(out, 'pictures'), { recursive: true });
-  for (const f of ['interview.json', 'machine.json']) if (existsSync(path.join(room, f))) copyFileSync(path.join(room, f), path.join(out, f));
+  for (const f of ['interview.json', 'machine.json', 'asked.json']) if (existsSync(path.join(room, f))) copyFileSync(path.join(room, f), path.join(out, f));
 }
 let closing = false;
 async function close() {

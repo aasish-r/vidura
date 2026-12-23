@@ -1,4 +1,4 @@
 # What the workflow "Paid answers" runs when this file changes: see paid.mjs. Replace the lines; do not add to them.
-second.mjs --from o10 --as sc10 --set used10 --only ey28,ey13,ey02,ey22,ey21,ey06 --looked sb10 --look opus-medium --write opus-medium --max-tokens 26000
-second.mjs --from o8 --as sb8 --set used8 --take 15 --look opus-medium --write opus-medium --max-tokens 26000
-second.mjs --from w3eight --as sa8 --set used8 --take 15 --look opus-medium --write today --max-tokens 26000
+second.mjs --as f10 --set used10 --max-tokens 34000
+second.mjs --as f9 --set used9 --max-tokens 30000
+second.mjs --as f8 --set used8 --max-tokens 36000

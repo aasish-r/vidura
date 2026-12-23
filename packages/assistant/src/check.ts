@@ -3,6 +3,8 @@ import { type Act, type Reading, UNSURE, VERBS } from './acts.ts';
 import { amountsIn, decimals, goalIn, parseAmount, parseMeasure } from './amounts.ts';
 import { claimed } from './abroad.ts';
 import { oversteps, parts } from './limits.ts';
+import { smallSaid } from './numbers.ts';
+import { foreign } from './tongues.ts';
 import { everyday, weekdays } from './tongues.ts';
 
 const FIELDS = ['what', 'gloss', 'who', 'amount', 'day', 'time', 'until', 'repeat'] as const;
@@ -158,7 +160,7 @@ export function lineFaults(line: string, ids: Iterable<string>, quotes: string[]
   if (/[!;—–]|\p{Extended_Pictographic}/u.test(bare)) bad.push('punctuation Vidura does not use');
   if ((line.match(/\{address\}/g) ?? []).length > 1 || /\b(madam|sir|ma'am)\b/i.test(bare)) bad.push('address');
   // Three short sentences are read as fast as two long ones, so words are counted, and sentences only when there are many words.
-  const long = line.trim().split(/\s+/).length, parts = sentences(bare); if (long > LONGEST_LINE || parts > 4 || (parts > 2 && long > 28)) bad.push('too long');
+  const long = line.trim().split(/\s+/).length, parts = sentences(bare); if (long > LONGEST_LINE || parts > 4) bad.push('too long');
   if (/\b(an?|saying) (no|yes) gives? up\b/i.test(bare)) bad.push('a worn phrase');
   // "You two sat till late" counts nobody, and "you said you must pay" is their own order to themselves.
   bare = bare.replace(/\b(you|we|they|these|those|the) two\b(?= (?:of|sat|went|had|were|have|are|did|spoke|talked|met|ate|sang|walked)\b)/gi, '$1').replace(/\b(you (?:said|wrote|told me|thought|noted)(?: that)?) (?:you|it|this) (?:must|should|had to|have to|has to|needed to|needs? to)\b/gi, '$1');
@@ -166,7 +168,7 @@ export function lineFaults(line: string, ids: Iterable<string>, quotes: string[]
   bare = bare.replace(/(?<!\p{L})(?:las|los|as|os|les|die|le|i) (?:dos|duas|dois|deux|beiden|zwei|due)(?! (?:d[ií]as|dias|jours|tage|giorni|noches|noites|nuits|n[aä]chte|notti|semanas|semaines|wochen|settimane|mes(?:es)|mois|monate|mesi|a[nñ]os|anos|ans|jahre|anni|horas|heures|stunden|ore|veces|vezes|fois|mal|volte|euros?|reais|mil)(?!\p{L}))(?!\p{L})/giu, '');
   // "Since jan" in the question lets the answer say January.
   const months = [...seen.matchAll(/\b(jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec|mon|tues?|wed|thur?s?|fri|sat|sun)\b/g)].map((m) => m[1].slice(0, 3)), short = (w: string) => months.includes(w.toLowerCase().slice(0, 3));
-  const own = (re: RegExp) => (bare.match(re) ?? []).some((w) => !seen.includes(w.toLowerCase()) && !(re === DAYS && short(w))), told = worths(seen);
+  const own = (re: RegExp) => (bare.match(re) ?? []).some((w) => !seen.includes(w.toLowerCase()) && !(re === DAYS && short(w))), told = new Set([...worths(seen), ...(typed && foreign(typed) ? smallSaid(typed) : [])]);
   const list = COUNTS[lang ?? 'hi'];                                                                      // no language named: English or Hindi
   if (list && (bare.match(list) ?? []).map((w) => w.toLowerCase().split(' ')[0]).some((w) => !shown.has(w) && !told.has(worth(w, lang ?? 'hi')))) bad.push('a count of its own'); if (own(DAYS)) bad.push('a day of its own');
   if (lang && weekdays(lang).some((d) => bare.toLowerCase().includes(d.toLowerCase()) && !seen.includes(d.toLowerCase()))) bad.push('a day of its own');

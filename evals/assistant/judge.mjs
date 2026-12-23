@@ -10,7 +10,7 @@ const run = (job, c, h, mask, v) => (job === 'weigh' ? weigh(c.said, { facts: c.
 export const speak = (job, c, send) => { const h = phone(send, c); return run(job, c, h, new Mask(h.me), voiceFor(h.me.address, c.said)); };
 /** `bad`: the wrong facts or form. `off`: rules of the voice that it breaks. `raw`: the line as it was written, with ids. */
 export async function judge(job, c, send) {
-  let raw = ''; const h = phone(async (j, i) => { const r = await send(j, i); if (r.ok) raw = String(r.out?.line ?? ''); return r; }, c), mask = new Mask(h.me), v = voiceFor(h.me.address, c.said), e = c.expect, bad = [];
+  let raw = ''; const h = phone(async (j, i) => { const r = await send(j, i); if (r.ok && j !== 'look') raw = String(r.out?.line ?? ''); return r; }, c), mask = new Mask(h.me), v = voiceFor(h.me.address, c.said), e = c.expect, bad = [];
   const o = await run(job, c, h, mask, v);
   if (o.why) bad.push(`held back: ${o.why}`);
   if (e.says && !e.says.some((id) => raw.includes(`{${id}}`))) bad.push(`says none of ${e.says}`);

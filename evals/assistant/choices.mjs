@@ -8,7 +8,7 @@ import { onlyEnglish, voiceFor } from '../../packages/assistant/src/lines.ts';
 import { at, jsonl } from './phone.mjs';
 
 const args = process.argv.slice(2), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d), only = opt('only', '').split(',').filter(Boolean), saved = new Map();
-for (const f of opt('file', '').split(',').filter(Boolean)) { const p = [`trials/ways-${f}.jsonl`, `recorded/ways-${f}.jsonl`].find((x) => fs.existsSync(at(x))); for (const r of jsonl(p)) saved.set(r.q, r); }   // a later file wins
+for (const f of opt('file', '').split(',').filter(Boolean)) { const p = [`trials/ways-${f}.jsonl`, `recorded/ways-${f}.jsonl`].find((x) => fs.existsSync(at(x))); for (const r of jsonl(p)) if ((r.job !== 'look' || r.flow) && r.out) saved.set(r.q, r); }   // a later file wins
 export async function shown(job, c, answers) {
   let row = null, asked = false; const o = await speak(job, c, async (j, input) => { asked = true; row = answers.get(question(j, input)); return row && !row.no ? { ok: true, out: row.out } : { ok: false, why: 'broken' }; });
   return { id: c.id, said: c.said, asked, found: Boolean(row), wrote: row?.out?.line ?? '', kind: row?.out?.kind ?? '', line: [o.line, onlyEnglish(o.voice ?? voiceFor((c.world ?? {}).address ?? '', c.said), o.tongue)].filter(Boolean).join(' '), why: o.why ?? '' };

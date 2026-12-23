@@ -97,7 +97,7 @@ test('a second loss is found by code, or there is no second sentence', async () 
   assert.equal(plan(boots, 'those boots are 40% off. get em?').form, 'one'); assert.ok(adds(fact('F1', 'no', 'without', 'The family. Everyone will be there.'), 'do we go for the barsi')); assert.ok(!adds(fact('F1', 'no', 'without', 'Movie with Élodie'), 'movie tonight w elodie?'));
   for (const s of ['Leaving them means going without the boots.', 'Without them you go without them.', 'Saying no means no boots.']) assert.equal((await answer('those boots are 40% off. get em?', boots, `The boots set the new bike back by {F1}. ${s}`)).line, 'The boots set the new bike back by ₹138.');
   assert.equal(quiet('Le scarpe costano {F1}. Altrimenti resti senza.', true), 'Le scarpe costano {F1}.');
-  const shift = w(fact('F1', 'yes', 'skipped', 'Swim, this time'), fact('F2', 'no', 'less', '{F2} less for the boat fund', inr(500000))); assert.equal(plan(shift, 'take the extra shift?').form, 'two'); assert.match((await answer('take the extra shift?', shift)).asked!.form, /^two sentences.*F2/);
+  const shift = w(fact('F1', 'yes', 'skipped', 'Swim, this time'), fact('F2', 'no', 'less', '{F2} less for the boat fund', inr(500000))); assert.equal(plan(shift, 'take the extra shift?').form, 'two'); assert.match((await answer('take the extra shift?', shift)).asked!.form, /what is lost otherwise, F2/);
 });
 test('this or that is not a yes or no to the first', async () => {
   for (const [s, code] of [['blue or green napkins', 'en'], ['praia ou piscina no domingo?', 'pt'], ['train ya bus?', 'en'], ['Kaffee oder Tee?', 'de'], ['rojo o azul?', 'es']]) assert.ok(either(s, code), s);

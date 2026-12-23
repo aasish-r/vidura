@@ -197,6 +197,8 @@ function everywhere(): Wide {
   wide = { has: (k) => by.has(k), get: (k) => { const had = seen.get(k); if (had) return had; const s = by.get(k); if (!s) return undefined; const all = s.split(' '), x = { langs: new Set(all.map((l) => l.replace('2', ''))), two: all.every((l) => l.endsWith('2')) }; seen.set(k, x); return x; } };
   return wide;
 }
+/** The small numbers that stand in a text as words, in any language of the table: "hon e bara sju" has a seven. */
+export const smallSaid = (text: string): Set<number> => { const here = new Set((text.match(/[\p{L}\p{M}'’]{3,}/gu) ?? []).map(plainly)), out = new Set<number>(); for (const all of Object.values(DIGITS)) all.split('|').forEach((ws, i) => { if (ws.split(' ').some((x) => x.length > 2 && here.has(plainly(x)))) out.add(i); }); return out; };
 /** Is it a word for a number in some language of the table? */
 export const digitWord = (w: string): boolean => { needWhole(w); return everywhere().has(plainly(w)); };
 /** Might there be a number in it that was said piece by piece? Three words in a row that could be a piece. Asked before anything dear is made ready. */

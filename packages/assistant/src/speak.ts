@@ -75,8 +75,8 @@ export interface Weighing { tongue?: string; /** The voice it was answered in, w
 /** What the model is told of the form. Code has already settled it: see `plan`. */
 const FORM = {
   one: () => 'one sentence: what it costs. Nothing else is lost by leaving it.',
-  two: (ids: string[]) => `two sentences: what it costs, then what is lost otherwise, ${ids.join(' or ')}.`,
-  either: () => 'they ask about two things. Speak of both: what the one costs, and what they go without if it is that one.',
+  two: (ids: string[]) => `what it costs, then what is lost otherwise, ${ids.join(' or ')}. The second only when it says more than that without it there is none.`,
+  either: () => 'they ask about two things. Both are in the line: what the one costs, and what the other asks or brings, in everyday words. Never only that then there is none of the first.',
   open: () => 'nothing on record bears on this. Say in kind what sort of question it is. No cost, no day, no room for it.',
   lost: () => 'somebody has died, and nothing hurries. Kind is theirs. No price and no day.',
   light: () => 'two things, and nothing on record hangs on them. Kind is light, unless it is theirs or they named nothing.',
@@ -122,7 +122,7 @@ export async function weigh(asked: string, given: Weighed, h: Hands, mask: Mask,
     : p.form === 'waits' ? FORM.waits(p.news.concat(side('yes')).find((f) => f.kind === 'clash')!.id, ids0) : p.form === 'unknown' ? `${FORM.unknown()} ${who} can tell.`
     : p.form === 'either' && matter && !p.losses.length ? `they ask about two things. Say what the one costs. What the other would mean is not known: say that, and that ${who} can tell.` : FORM[p.form](ids0);
   const r = await send('weigh', {
-    choice: one(asking, 400), form: `${asForm}${longAwake(said) ? ' They have been awake very long: what that means comes first.' : ''}${endsWork(said) && w.facts.some((f) => f.side === 'no' && f.kind === 'less') ? ' What staying earns is on no record: say so beside the sum.' : ''}`.slice(0, 260) + (before?.why ? ` Your last line could not be shown: ${one(before.line, 260)} The reason: ${one(before.why, 120)}. Write it anew, without that, and keep what was good in it.` : ''), ...(bareForm || !shownFacts.length ? {} : { facts: lines(w.facts.flatMap((f, i) => (shownFacts.includes(f) ? [row(f, i)] : [])), 2400) }),
+    choice: one(asking, 400), form: `${asForm}${longAwake(said) ? ' They have been awake very long: what that means comes first.' : ''}${endsWork(said) && w.facts.some((f) => f.side === 'no' && f.kind === 'less') ? ' What staying earns is on no record: say so beside the sum.' : ''}`.slice(0, 260) + (before?.why ? ` Your last line could not be shown: ${one(before.line, 260)} The reason: ${one(before.why, 240)}. Write it anew, without that, and keep what was good in it.` : ''), ...(bareForm || !shownFacts.length ? {} : { facts: lines(w.facts.flatMap((f, i) => (shownFacts.includes(f) ? [row(f, i)] : [])), 2400) }),
     ...(w.earlier ? { earlier: `S1 "${one(mask.hide(w.earlier.text), 280)}"` } : {}), ...(h.me.rules.length ? { rules: lines(h.me.rules.map((x) => one(mask.hide(x), 200)), 600) } : {}), lang: LANG(v), mood: mood(gentle, lost),
   }, [...w.facts.map((f, row) => ({ field: 'facts', row, of: w.of?.[f.id] ?? (f.about ? [f.about] : []) })), ...(w.earlier ? [{ field: 'earlier', of: [w.earlier.id] }] : []), ...(h.me.from?.rules ?? []).map((id, row) => ({ field: 'rules', row, of: [id] }))]);
   if (!r.ok) return { ...first, ...(bareForm ? { bare: true as const } : {}), why: r.why };
@@ -139,6 +139,12 @@ export async function weigh(asked: string, given: Weighed, h: Hands, mask: Mask,
   const ill = wronglyIll(written, [asking, ...told, ...h.me.rules.map((x) => mask.hide(x))], (t) => h.me.people.some((x) => x.id === mask.who(t)?.id)); if (ill) faults.push('an illness given to somebody who was not said to have it');
   // Nearly every line that is held back is a good one with one slip in it. So the writer hears what it was and writes once more.
   if (faults.length && !before && written) { const again = await weigh(asked, given, h, mask, send, v, { line: written, why: faults.join('; ') }); if (!again.why) return again; }
+  // Beside a grave there is one soft sentence, and nobody looks at it again.
+  // A good line is looked at once more, by a reader that did not write it. What it finds, the writer hears, once. Where nobody can look, the line stands as it is.
+  if (!faults.length && !before && !(lost && p.form === 'lost')) {
+    const seen = await send('look', { choice: one(asking, 400), ...(w.facts.length ? { facts: lines(w.facts.map(row), 2400) } : {}), line: one(written, 400) }, w.facts.map((f, i) => ({ field: 'facts', row: i, of: w.of?.[f.id] ?? (f.about ? [f.about] : []) }))), found = seen.ok ? (seen.out as { ok?: unknown; why?: unknown }) : undefined;
+    if (found?.ok === false && typeof found.why === 'string' && found.why.trim()) { const again = await weigh(asked, given, h, mask, send, v, { line: written, why: one(found.why, 240) }); if (!again.why) return again; }
+  }
   // The model saw something heavier, and its line broke a rule: then the phone does not come with a chore instead. It says that it cannot weigh this, and asks about whoever is touched.
   if (faults.length && o?.kind === 'heavier' && !heavy) first.line = plainly(fixedLine(lost ? { ...w, facts: [] } : w, h, plainVoice(v), (f) => shownAs(f, h, lang, said)?.text ?? '', { said, heavier: true, whom: mask.who(/(?<![A-Z])P\d+/.exec(asking)?.[0] ?? '')?.name }));
   if (ill && ownIllness(asked)) first.line = `${first.line} ${say('yourWords', { words: ownIllness(asked) }, plainVoice(v))}`;

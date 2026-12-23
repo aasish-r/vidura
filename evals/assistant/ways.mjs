@@ -46,7 +46,7 @@ export function request(name, job, input) {
   const out = { ...rest, model: w.model, max_tokens: Math.max(b.max_tokens, ROOM[w.effort]), ...(off ? { thinking: { type: 'disabled' } } : {}), output_config: { format: b.output_config.format, ...(off ? {} : { effort: w.effort }) } };
   const f = w.form ? short(out, w.form === 'lean' ? ['do', 'what', 'who', 'amount'] : undefined) : out; return w.brief ? brief(f) : f;
 }
-export const priceOf = (name, b) => WAYS[name].price ?? { 'claude-haiku-5-5': HAIKU, 'claude-sonnet-5-6': SONNET }[b.model];
+export const priceOf = (name, b) => WAYS[name].price ?? { 'claude-haiku-5-5': HAIKU, 'claude-sonnet-5-6': SONNET, 'claude-opus-5-6': OPUS }[b.model];
 /** For the cap alone, in hundredths of a cent. `tokens`: in, written, cached, out. */
 export const weight = (price, t) => (t[0] * price[0] + t[1] * price[1] + t[2] * price[2] + t[3] * price[3]) / 100;
 export const heaviest = (price, b) => weight(price, [b.messages[0].content.length + 200, Math.ceil((b.system[0].text.length + JSON.stringify(b.output_config).length) / 2.5) + 300, 0, b.max_tokens]);

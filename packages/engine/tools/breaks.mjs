@@ -18,6 +18,7 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['the class of 6 January is moved in English only', 'packages/assistant/src/right-one.ts', 'const m = monthOf(w); if (!m) return;', 'const m = /^[a-z]+(?:ry|ch|ber|st)$/i.test(w) ? monthOf(w) : undefined; if (!m) return;', '../assistant/right-one', 'in another language too'],
   ['two hours of one medicine fall on different days', 'packages/assistant/src/turn.ts', 'if (mine.length < 2) return all;', 'return all;', 'asked-first', 'two hours of one medicine'],
   ['a yes in words is only kept', 'packages/assistant/src/turn.ts', 'if (yn && (yn.old ? SURELY : YES).test(text))', 'if (yn && false)', 'asked-first', 'a yes or a no in words'],
   ['"ok" about lunch files a medicine', 'packages/assistant/src/turn.ts', '(yn.old ? SURELY : YES)', 'YES', 'asked-first', 'a yes or a no in words'],

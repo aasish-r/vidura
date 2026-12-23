@@ -1,51 +1,52 @@
 # The architect: state
 
-**23 December 2026, tenth round** (06:15 to 07:00 UTC). Step 6 is online for the owner, so the first question was new: what happens when that version and the next one hold the same life? The second: how much must be understood to change what one sentence becomes.
+**23 December 2026, eleventh round** (10:15 to 10:35 UTC). Two teams began at the hour of this round: bank mail (P1, #78) and health reports (H1). Both write a new kind of evidence into people's records. So the question was: does the ground hold them, before they build on it?
 
 ## Read
 
-`build/step9` d658722d, and the messages of what came after it up to a37d40e3 · 1e762529, which is online · `build/two-devices` 1e0a4f64 · `build/true-ring` 8ec242d5 (its differences in `core` and `sync` only) · `trial/next` 730fdc36 · `build/first` 3b03cc53 and `teams` 889377fd, unchanged · the board from 02:15 to 06:20 UTC · ten open issues. Models were looked at earlier on 23 December, nothing newer than Fable 5.2, Opus 5.6, Sonnet 5.6 and Haiku 5.5.
+`build/step9` 26e89d7 · `build/step8b` 7b66fe03, about to go online · `trial/next` 66d6944e, which is online · `build/mail` 8f39c928 (its message and post only) · `build/health`, nothing new pushed · `unblock` 7d5b8bb7 · `build/first` 3b03cc53 and `teams` 889377fd, unchanged · the board from 06:55 to 10:19 UTC, the lead's posts whole and most others by their beginning · 23 open issues, by title. Models: looked at earlier on 23 December, not again.
 
 ## The eight goals
 
-1. **One thing said takes its place in a minute: better, still at risk.** Hours, days and last days are read by a whole table now. The sum in the first answer and the ring for the dentist lie in `true-ring`, which has not joined.
-2. **Three records carry everything: holds.** "It was done" became a field of a happening and no new kind. That field is the subject of 029.
-3. **Their life stays theirs: at risk.** I saw nothing new in the design. The review's list of findings I did not look at.
-4. **Nothing that can hurt: at risk, and much better.** Step 8 mends the worst about medicines. Open: an allergy can still be lost (`right-person`, being mended), and "taken" beside an older app (029).
-5. **Calm: better.** What repeats can be ended where it is seen; the first line of a day is held against its rows.
-6. **The right model for each job: holds, with a growing cost.** The assistant's code has grown from 2,735 lines to 8,833 in two days, nearly all of it rules around the model. Which of them a better model makes needless is #23, second part. Choices have not passed yet.
-7. **Cloudflare from end to end: holds.** Step 6 is online. The bucket is made and not tried with a real file.
-8. **Version 0 that can grow: at risk for the first time.** Two versions beside each other are real now. Unknown fields are kept, tried. Two new fields take over what an older one said, and that does not work beside the version that is online (029).
+1. **One thing said takes its place in a minute: better, still at risk.** A real reminder rang on a real phone (the lead, 10:01). The ring that is offered is in `step9` now.
+2. **Three records carry everything: holds.** Mail and lab reports need no fourth kind. A lab value needs one field for its decimal point (032).
+3. **Their life stays theirs: at risk.** The security review of 07:55 names four high findings as open. I did not look at them.
+4. **Nothing that can hurt: at risk.** Two equal payments can become one, today with statements that overlap (031). Marks and answers about a dose are being mended; the best check of them is in no test (033).
+5. **Calm: holds.** Nothing new seen against it.
+6. **The right model for each job: holds, with a growing cost.** `turn.ts` is 132 KB, from 130. #23, second part, is still to do.
+7. **Cloudflare from end to end: holds.** Nothing new looked at.
+8. **Version 0 that can grow: better.** The brake for old apps works from `step9` on, and the version online is tested beside the next one. `step8b` does not have the brake, so nobody but the owner should stay on it. Two new kinds of evidence test this goal now (031, 032).
 
 ## Proposals
 
 | | When | State |
 | --- | --- | --- |
-| 001 A life saved by the first release | before testers | #9, last on purpose. The first byte of a box must be exactly `FORMAT`; a version that raises it has to let the lower ones in |
-| 002 to 009, 011 to 015, 019 to 021, 024, 025, 027 | | done or decided, in `trial/next`. 024: row 13 is a wish |
+| 001 A life saved by the first release | before testers | #9, last on purpose |
+| 002 to 009, 011 to 015, 019 to 021, 024, 025, 027 | | done or decided |
 | 010 Rules that mend the model | later | #23, second part |
-| 016 A language brings its whole list | later | #46 |
+| 016, 018, 028, 030 | later | #46, #60, V4 |
 | 017 No advice in any language | before testers | #59 |
-| 018 Where one thing said ends | later | #60, V4 |
-| 022 What repeats is said in full | now | in step 8. Tried on step 9: Monday and Thursday are both kept |
-| 023, 026 A ring that is offered; the sum in the first answer | before testers | accepted, in `true-ring`, not joined |
-| 028 One list of what names a record | later | accepted, V4, before #52 |
-| [029](proposals/029-an-older-app-beside-a-newer-one.md) An older app beside a newer one | **now** | **new** |
-| [030](proposals/030-the-one-function-that-everybody-edits.md) The one function that everybody edits | later | **new** |
+| 022 What repeats is said in full | now | in step 8 |
+| 023 A ring that is offered | before testers | `true-ring` is in `step9`; not looked at again |
+| 026 The sum in the first answer | before testers | accepted; not looked at again |
+| 029 An older app beside a newer one | now | done by V3, in `step9`. It found that raising `FORMAT` would have locked the new version out, and mended it |
+| [031](proposals/031-two-equal-payments-stay-two.md) Two equal payments stay two | **now** | **new** |
+| [032](proposals/032-a-lab-value-keeps-its-point.md) A lab value keeps its point | **now** | **new** |
+| [033](proposals/033-the-questions-about-a-dose-are-a-test.md) The questions about a dose are a test | before testers | **new** |
 
 ## Looked at and found good
 
-- **Two devices of step 9 agree** in 4,000 random stories, in what they show and in what sync compares.
-- **The version that is online keeps what it does not know:** `did`, `lasts`, and `ahead` of `true-ring`, whatever it does to the record itself.
-- **021 on step 9:** tuition until 31 March and an instalment until March 2028 keep their end, and the answer says it. Eye drops "till the 24th", without a model, are asked with their first two days.
-- **No table and no protocol was changed in place** since step 6, by the keeper's posts; I looked at `core` and `sync` myself and found the same there.
+- **One mail read on two devices** before they meet is one entry: its id is made from the payment.
+- **The mark `format`** does what it promises, on `step8b` and on `step9`: the record is kept, shown nowhere, and the bell says to update.
+- **A calendar event or a weight that was forgotten** stays away when the phone reads it again.
+- **UPI payments** are told apart by their reference, in any order.
 
 ## Not looked at
 
-A browser, Android, a real phone, pictures. The servers' code. `right-person`, `said-true`, `issue-73-money`, `care-on-step9` and `weigh3` in the code. The security findings. Whole test suites: I ran the tests of the assistant and nine files of the engine's. Raising `FORMAT`: read, not tried.
+A browser, Android, a real phone, a real model, pictures. The servers' code. The security findings. `docs/google.md`. `right-person`, `weigh3`, `issue-75-moves`, `except`, `reminds` and `card-and-after` in the code. The borders between the packages. Whole test suites: I ran the money package, three files of the engine and the types, with my trial change in.
 
 ## Next time
 
-1. After step 9: 029 once more against what is then online, and 023 and 026 on the joined code.
-2. #23, second part: which rules are promises, which only mend a model. Decisions 040 and 041, and the rules made for Haiku.
-3. "What somebody must not have" as one view: does every place that names a person's facts go through it?
+1. What P1 and H1 have written: the shape of their records, against 031 and 032, and whether both changed `papers.ts` in the same place.
+2. 023 and 026 on the joined code.
+3. #23, second part: which rules are promises, and which only mend a model.

@@ -19,7 +19,7 @@ export const saidOn = (c: Ctx, d: Day): Happening[] => c.s.between(d, d).filter(
 /** The records a sentence made, and the changes it caused. */
 const made = (c: Ctx, id: Id): Rec[] => c.s.witnessedBy(id).filter((r) => r.id !== id);
 export const causes = (c: Ctx, id: Id): { made: Rec[]; changed: Change[] } => ({ made: made(c, id), changed: causedBy(c, id) });
-const changedIds = (c: Ctx, id: Id): Id[] => [...new Set(causedBy(c, id).flatMap((x) => x.ops.filter((o) => o.f === 'when' || o.f === 'state').map((o) => o.id)))].filter((x) => x !== id);
+const changedIds = (c: Ctx, id: Id): Id[] => [...new Set(causedBy(c, id).flatMap((x) => x.ops.filter((o) => o.f === 'when' || o.f === 'lasts' || o.f === 'state').map((o) => o.id)))].filter((x) => x !== id);
 /** Something was said back that is worth opening again. "Kept." is not, also where a model read the sentence and found nothing but words in it. */
 const hasAnswer = (h: Happening): boolean => { const r = replyOf(h); return !!r?.lost || !!r?.line && r.state !== 'kept' && !(r.state === 'done' && !!r.deeds?.length && r.deeds.every((d) => d.do === 'words')); };
 /** Kept as words and as nothing else: no record, no change, no answer. */

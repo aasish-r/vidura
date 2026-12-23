@@ -5,7 +5,7 @@ import { saysOwed } from '@vidura/assistant/owing';
 import { ofDay } from './answers/drawing.ts';
 import { cameTo, nameOf, nextDay, outsider, strip } from './answers/rows.ts';
 import { replyOf } from './reply.ts';
-import { standingText } from './answers/track.ts';
+import { standingText } from './answers/standing.ts';
 import { spoken, upper } from './format.ts';
 import { L } from './lines.ts';
 import { searchable } from './saved.ts';

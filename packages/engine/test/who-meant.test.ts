@@ -1,0 +1,78 @@
+// Which medicine is meant is settled in one place, before every act on one (the LEAD's rule of 23 December): a name that the person did not say is never a reason to act, whoever wrote it.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { Act } from '@vidura/assistant';
+import { isDose, type Rec } from '@vidura/core';
+import { type Deed, WRITES } from '../../assistant/src/acts.ts';
+import type { Hands, Medicine } from '../../assistant/src/hands.ts';
+import { plainVoice } from '../../assistant/src/confirm.ts';
+import { voiceFor } from '../../assistant/src/lines.ts';
+import { meantIn, whoMeant } from '../../assistant/src/who-meant.ts';
+import { createEngine } from '../src/host.ts';
+import { medicine } from './medicines.ts';
+
+const DAY = '2026-12-23', ms = (at: string, day = DAY) => Date.parse(`${day}T${at}:00+05:30`), act = (d: Act['do'], what: string, m: Partial<Act> = {}): Act => ({ do: d, what, gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });
+type Med = [name: string, at: string];
+async function life(at: string, meds: Med[]) {
+  let acts: Act[] | undefined; const t = { now: ms('05:00', '2026-12-22') }, e = createEngine({ clock: () => (t.now += 5), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }), relay: async (job) => (acts && job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'offline' }) }); e.change(() => e.store.commit(e.ctx().w.me, meds.flatMap(([n, h]): Rec[] => medicine(n, h)))); t.now = ms(at); e.tick(); await e.run({ do: 'connect', source: 'model', on: true });
+  /** Every dose from today on, with its hour and how it stands. */
+  const doses = (name?: string) => e.store.between(DAY, '2027-01-10').filter((h) => h.act === 'do' && isDose(e.store, h)).map((h) => `${e.store.find(h.thing ?? '')?.name} ${h.when.start?.slice(5)} ${h.state}`).filter((x) => !name || x.startsWith(name)).sort();
+  const say = async (words: string, ...by: Act[]) => { acts = by.length ? by : undefined; const was = doses().join('\n'), a = await e.say(words); await e.idle(); const v = await e.once('turn', { id: a.id }); return { id: a.id, line: v.line, question: v.question, changed: doses().join('\n') !== was }; };
+  const tap = async (id: string, label: string) => { const v = await e.once('turn', { id }), o = v.question?.options.find((x) => x.label === label); assert.ok(o, `${label} of ${v.question?.options.map((x) => x.label)}`); await e.run({ do: 'choose', turn: id, key: o.key }); await e.idle(); return e.once('turn', { id }); };
+  return { e, doses, say, tap };
+}
+const VITAMINS: Med[] = [['Vitamin D', '09:00'], ['Vitamin B12', '20:00']], TWO: Med[] = [['Metformin', '20:00'], ['Thyronorm', '07:00']], STRENGTHS: Med[] = [['Thyronorm 25', '07:00'], ['Thyronorm 50', '20:00']], PEOPLE: Med[] = [['BP tablet', '20:00'], ["Papa's BP tablet", '08:00']];
+
+test('the words name a medicine only where no other one carries them as well', () => {
+  const is = (said: string, meds: Med[]) => { const x = meantIn(said, meds.map(([name], i) => ({ id: String(i), name }))); return [x.sure, ...x.of.map((m) => m.name)]; };
+  for (const [said, meds, want] of [
+    ['Stop the vitamin', VITAMINS, [false, 'Vitamin D', 'Vitamin B12']], ['Stop vitamin D', VITAMINS, [true, 'Vitamin D']], ['Stop B12', VITAMINS, [true, 'Vitamin B12']],
+    ['Skip Thyronorm today', STRENGTHS, [false, 'Thyronorm 25', 'Thyronorm 50']], ['Skip Thyronorm 50 today', STRENGTHS, [true, 'Thyronorm 50']],
+    ['Stop the BP tablet', PEOPLE, [true, 'BP tablet']], ["Stop Papa's BP tablet", PEOPLE, [true, "Papa's BP tablet"]], ["Stop Papa's tablet", PEOPLE, [true, "Papa's BP tablet"]],
+    ['Stop the tablet', TWO, [false]], ['Stop Metformin and Thyronorm', TWO, [true, 'Metformin', 'Thyronorm']], ['मेटफॉर्मिन बंद करो', TWO, [true, 'Metformin']],
+  ] as [string, Med[], (boolean | string)[]][]) assert.deepEqual(is(said, meds), want, said);
+});
+/** The one place by itself: what it is asked about, whatever stood before it. */
+const settled = (said: string, now: string, meds: Med[], ...deeds: Partial<Deed>[]): string[] | 'at once' => {
+  const all = meds.map(([name, at], i): Medicine => ({ id: `m${i}`, name, daily: true, at: at as Medicine['at'], doses: [{ id: `m${i}@${DAY}`, at: `${DAY}T${at}` as `${string}T${string}` as NonNullable<Medicine['doses']>[number]['at'] }] })), h = { me: { today: DAY, now: `${DAY}T${now}`, medicines: all } } as unknown as Hands;
+  const x = whoMeant(deeds.map((d) => ({ do: 'drop', what: d.dose ?? '', when: {}, id: all.find((m) => m.name === d.dose)?.id, ...d }) as Deed), said, h, plainVoice(voiceFor('', said))); return 'question' in x ? x.question.options.map((o) => o.label) : 'at once';
+};
+test('the one place asks by itself, also when nothing in front of it does', () => {
+  const both = ['Metformin', 'Thyronorm', 'Leave it'], took = { do: 'log' as const }, left = { do: 'log' as const, left: true as const };
+  assert.deepEqual(settled('I took my tablet', '20:05', TWO, { ...took, dose: 'Metformin' }), both, 'two are due'); assert.equal(settled('I took my tablet', '10:00', TWO, { ...took, dose: 'Thyronorm' }), 'at once', 'one is due');
+  assert.deepEqual(settled('I took my tablet', '10:00', TWO, { ...took, dose: 'Metformin' }), both, 'one is due, and the reader wrote the other');
+  assert.deepEqual(settled('Skip the tablet today', '10:00', TWO, { ...left, dose: 'Thyronorm' }), both, 'a wish can be about the one to come'); assert.equal(settled('I skipped my tablet', '10:00', TWO, { ...left, dose: 'Thyronorm' }), 'at once', 'told is what was due');
+  const one: Med[] = [['BP tablet', '20:00'], ['Metformin', '07:00']]; assert.deepEqual(settled('Stop the tablet', '10:00', one, { dose: 'BP tablet' }), ['BP tablet', 'Metformin', 'Leave it'], 'the word tablet is the name of neither'); assert.equal(settled('Stop the BP tablet', '10:00', one, { dose: 'BP tablet' }), 'at once');
+  assert.deepEqual(settled('Took the tablet', '10:00', PEOPLE, { ...took, dose: "Papa's BP tablet" }), ['BP tablet', "Papa's BP tablet", 'Leave it'], 'only Papa\'s is due, and nobody said Papa');
+  assert.equal(settled('Stop the tablet', '10:00', TWO, { dose: 'Metformin', picked: true }), 'at once', 'the person tapped its name');
+});
+test('no act there is touches a medicine that nobody named, whoever wrote its name', async () => {
+  // Every kind of act, so that a new one cannot come in without this test.
+  for (const kind of WRITES) for (const [words, meds] of [['Do that with the tablet', TWO], ['Change the vitamin to 9 pm', VITAMINS], ['Something about Thyronorm', STRENGTHS]] as [string, Med[]][]) for (const [name] of meds) for (const more of [{}, { time: '21:00' }, { day: 'today' }]) {
+    const l = await life('06:00', meds), t = await l.say(words, act(kind, name, more)); assert.equal(t.changed, false, `${words}, read as ${kind} ${name} ${JSON.stringify(more)}: ${t.line}`); l.e.stop();
+  }
+});
+test('a word that two names share, a dose left out and another hour: "Which one?", and only the one that is tapped changes', async () => {
+  for (const [words, meds, by, name, other] of [
+    ['Stop the vitamin', VITAMINS, act('drop', 'Vitamin D'), 'Vitamin D', 'Vitamin B12'], ['Skip the vitamin today', VITAMINS, act('drop', 'Vitamin B12', { day: 'today' }), 'Vitamin B12', 'Vitamin D'],
+    ['Skip the tablet today', TWO, act('log', 'Metformin'), 'Metformin', 'Thyronorm'], ['Skip Thyronorm today', STRENGTHS, act('log', 'Thyronorm 50'), 'Thyronorm 50', 'Thyronorm 25'],
+    ['Move the tablet to 9 pm', TWO, act('move', 'Metformin', { time: '21:00' }), 'Metformin', 'Thyronorm'], ['Take the tablet at 9 pm instead', TWO, act('move', 'Metformin', { time: '21:00' }), 'Metformin', 'Thyronorm'],
+  ] as [string, Med[], Act, string, string][]) {
+    const l = await life('10:00', meds), was = l.doses(), t = await l.say(words, by); assert.equal(t.changed, false, words); assert.match(t.question?.text ?? '', /(?:^|\. )Which one\?$/, words);   // the hour that was heard may stand before it
+    assert.deepEqual(t.question?.options.map((o) => o.label).sort(), [...meds.map(([n]) => n), 'Leave it'].sort(), words);
+    const rest = l.doses(other); await l.tap(t.id, name); assert.notDeepEqual(l.doses(), was, `${words}, ${name}`); assert.deepEqual(l.doses(other), rest, `${words}: ${other} stays`); l.e.stop();
+    const no = await life('10:00', meds), q = await no.say(words, by); await no.tap(q.id, 'Leave it'); assert.deepEqual(no.doses(), was, words); no.e.stop();
+  }
+});
+test('a mark goes at once only to the one tablet of one\'s own that is due, and "my" is never somebody else\'s', async () => {
+  for (const words of ['I took my tablet', 'Took the tablet', 'goli le li', 'I did not take my tablet', 'I skipped it']) {
+    const kind = act('log', 'Thyronorm'), one = await life('10:00', TWO), t = await one.say(words, kind); assert.deepEqual([t.changed, t.question], [true, undefined], `${words}: one is due`); assert.ok(one.doses('Metformin').every((x) => x.endsWith('planned')), words); one.e.stop();
+    for (const name of ['Metformin', 'Thyronorm']) { const both = await life('20:05', TWO), q = await both.say(words, act('log', name)); assert.deepEqual([q.changed, !!q.question], [false, true], `${words}: two are due, read as ${name}`); both.e.stop(); }
+    // Only Papa's is due, and then his and one's own.
+    for (const at of ['10:00', '20:05']) { const l = await life(at, PEOPLE), papa = l.doses("Papa's"); await l.say(words, act('log', "Papa's BP tablet")); assert.deepEqual(l.doses("Papa's"), papa, `${words} at ${at}`); l.e.stop(); }
+  }
+  const l = await life('20:05', PEOPLE), papa = l.doses("Papa's"), t = await l.say('I took my tablet', act('log', 'BP tablet')); assert.deepEqual([t.changed, t.question, l.doses("Papa's")], [true, undefined, papa]); l.e.stop();
+});
+test('what stands beside it in the sentence waits for no answer', async () => {
+  const l = await life('10:00', VITAMINS), t = await l.say('Stop the vitamin and remind me to call Kiran tomorrow at 5 pm', act('drop', 'Vitamin D'), act('task', 'Call Kiran', { day: 'tomorrow', time: '17:00' })); assert.equal(t.question?.text, 'Which one?'); assert.ok([...l.e.store.things()].some((x) => x.name === 'Call Kiran')); assert.ok(l.doses('Vitamin D').some((x) => x.endsWith('planned'))); l.e.stop();
+});

@@ -21,8 +21,8 @@ test('a German noun is nobody, and a person beside "mit" is somebody', () => {
   assert.equal(someoneElse({ what: 'Mittagessen' }, 'Sag das Mittagessen am Freitag ab', 'Mittagessen mit Asha', []), false); assert.equal(someoneElse({ what: 'Mittagessen mit Divya' }, 'Sag das Mittagessen mit Divya ab', 'Mittagessen mit Asha', []), true);
 });
 test('a time is found with its place in the sentence, and nothing else is one', () => {
-  const of = (said: string, day: `${number}-${number}-${number}` = T) => placesIn(said, day).places.map((p) => [p.from, p.to, p.lead, p.tail[0], !!p.twice]);
-  assert.deepEqual(of('No yoga from February'), [['2027-02-01', '2027-02-28', 'from', '', false]]); assert.deepEqual(of('Pas de yoga à partir de janvier'), [['2027-01-01', '2027-01-31', 'partir', '', false]]); assert.deepEqual(of('No yoga next week'), [['2027-01-04', '2027-01-10', 'yoga', '', false]]);
+  const of = (said: string, day: `${number}-${number}-${number}` = T) => placesIn(said, day).places.map((p) => [p.from, p.to, p.lead, p.ahead[0] ?? '', !!p.twice]);
+  assert.deepEqual(of('No yoga from February'), [['2027-02-01', '2027-02-28', 'from', '', false]]); assert.deepEqual(of('Pas de yoga à partir de janvier'), [['2027-01-01', '2027-01-31', 'de', '', false]]); assert.deepEqual(of('No yoga next week'), [['2027-01-04', '2027-01-10', 'yoga', '', false]]);
   assert.deepEqual(of('No yoga from 4 to 10 January').map((x) => x[0]), ['2027-01-04', '2027-01-10']); assert.deepEqual(of('Move it from the 13th to the 14th').map((x) => x[0]), ['2027-01-13', '2027-01-14']); assert.deepEqual(of("Remove Wednesday's yoga from my calendar", '2026-12-30'), [['2027-01-06', '2027-01-06', 'remove', 's', true]]);
-  for (const none of ['Amma comes from Pune', 'I am back late from office', 'I may march to work', 'We sat in the sun', 'Yoga at 7']) assert.deepEqual(of(none), [], none); assert.deepEqual(placesIn('Yoga at 7', T).loose, [7]);
+  for (const none of ['Amma comes from Pune', 'I am back late from office', 'I may march to work', 'We sat in the sun', 'Yoga at 7']) assert.deepEqual(of(none), [], none); assert.deepEqual([placesIn('Yoga at 7', T).loose, placesIn('Move yoga to Thursday, 6 people come', T).loose, placesIn('Pasa el yoga del 13 al jueves', T).loose], [[], [], [13]]);
 });

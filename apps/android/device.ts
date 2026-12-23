@@ -24,6 +24,7 @@ const line = (s: string) => { process.stdout.write(`${s}\n`); };
 async function othersBox() { const box = trySh('dumpsys window windows').match(/Application Not Responding: (\S+)/)?.[1]; if (box && !box.startsWith('day.vidura')) { line(`note  Android's box about ${box} was in the way`); await press('Wait').catch(() => {}); } }
 /** One check, one line. What `work` returns is the detail; what it throws is the reason. */
 async function check(name: string, work: () => Promise<string | undefined>) {
+  if (process.env.ONLY && !name.includes(process.env.ONLY)) return;
   if (!byHand) await othersBox();
   try { line(`pass  ${name}${((d) => (d ? `: ${d}` : ''))(await work())}`); } catch (e) { failed++; line(`fail  ${name}: ${(e as Error).message.split('\n')[0]}`); await picture(`failed-${name.replaceAll(/\W+/g, '-')}`); }
 }
@@ -410,14 +411,17 @@ if (byHand) {
     await start(); await example(); await wait(2000); const upright = await inTheWay(); sh('settings put system accelerometer_rotation 0'); sh('settings put system user_rotation 1'); await wait(4000); await picture('18-side'); const side = await inTheWay(); sh('settings put system user_rotation 0'); await wait(2000);
     must(upright.room[0] > 0 && side.room.some((n) => n > 0), 'the page was told of no bars'); must(!upright.words.length && !side.words.length, JSON.stringify([upright, side])); return `room above, right, below, left: ${upright.room.join(', ')} upright, ${side.room.join(', ')} on its side`;
   });
+  /** What the page's drawer holds by name, which pages are alive, and which this one is. No words. */
+  const drawer = () => page<string>(`(async () => { const db = await new Promise((ok, no) => { const o = indexedDB.open('vidura-demo'); o.onsuccess = () => ok(o.result); o.onerror = () => no(o.error); }), all = await new Promise((ok) => { const g = db.transaction('kept').objectStore('kept').getAllKeys(); g.onsuccess = () => ok(g.result); }); db.close();
+    const q = await navigator.locks.query(), short = (s) => s.replace(/@([\\w-]{4})[\\w-]*/, '@$1'), of = (l) => l.filter((x) => x.name.startsWith('vidura-demo@')).map((x) => short(x.name).slice(11)); return JSON.stringify({ me: sessionStorage.getItem('window').slice(0, 4), up: Math.round(performance.now()), kept: all.map(short), held: of(q.held), wait: of(q.pending), seen: document.visibilityState }); })()`);
   for (let n = 1, of = Number(process.env.FULL || 1); n <= of; n++) await check(`A new text size is there when the person comes back to the app, and the half-written sentence too${of > 1 ? `, ${n}` : ''}`, async () => {
     const line = () => page<number>("document.querySelector('.probe').offsetHeight"), words = 'Ask Amma about the', bar = "document.querySelector('.say textarea')";
-    await start(); await example('#/tasks'); const before = await line(); await page(`(() => { const t = ${bar}; t.value = ${JSON.stringify(words)}; t.dispatchEvent(new InputEvent('input', { bubbles: true })); })()`); await wait(500);
+    await start(); await example('#/tasks'); const before = await line(); await page(`(() => { const t = ${bar}; t.value = ${JSON.stringify(words)}; t.dispatchEvent(new InputEvent('input', { bubbles: true })); })()`); await wait(500); const left = await drawer();
     sh('input keyevent 3'); await wait(1000); sh('settings put system font_scale 1.5'); await wait(1500);      // away in the phone's settings, and back
     try {
       await start(); await drawn();
       // How long the words were away, by the page's own clock, and who else was still there: the page before may take its time to end.
-      const others = await page<number>("navigator.locks.query().then((q) => q.held.filter((l) => l.name.includes('vidura-demo@')).length - 1)"), away = Math.round(Number(await until('the half-written sentence', 10, async () => await page<string>(`${bar}.value`) === words && await page<number>('performance.now()'))));
+      const others = await page<number>("navigator.locks.query().then((q) => q.held.filter((l) => l.name.includes('vidura-demo@')).length - 1)"), away = Math.round(Number(await until('the half-written sentence', 10, async () => await page<string>(`${bar}.value`) === words && await page<number>('performance.now()')).catch(async (e: Error) => { throw new Error(`${e.message}. Before: ${left}. After: ${await drawer()}`); })));
       await wait(1500); const after = await line(); await picture('19-new-size');
       must(after > before * 1.2, `a line is ${after} px high, and was ${before}`); const at = await page<string>('location.search + location.hash'); must(at === '?demo#/tasks', `it came back at ${at}`);
       must(await page<string>(`${bar}.value`) === words, 'the sentence is there and gone again'); return `a line was ${before} px high and is ${after}; the words were back after ${away} ms, and ${others} page${others === 1 ? '' : 's'} before it had not ended`;

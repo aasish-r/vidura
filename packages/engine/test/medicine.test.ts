@@ -159,11 +159,13 @@ test('a course that is over is not "my tablet", and is never offered or picked w
   const late = life(); put(late.e, ...course); late.to(TODAY, '20:10'); const t = await late.say('Took Crocin', A('log', { what: 'Crocin' })); assert.equal(t.state, 'done'); assert.ok(doses(late.e).some((h) => h.state === 'done' && h.when.start === `${TODAY}T20:10`), 'as a dose of that medicine'); assert.deepEqual(await tonight(late.e, '2026-12-18'), []);
   const any = life(); put(any.e, ...medicine('Thyronorm', '20:00')); const was = await rings(any.e), q = await any.say('Done with that', A('done')); assert.ok(!q.question?.options.some((o) => /thyronorm|vitamin d/i.test(o.label)), JSON.stringify(q.question?.options)); assert.deepEqual(await rings(any.e), was);
 });
-test('"undo" takes back what was said last, and never reaches past it to a medicine', async () => {
+test('"undo" takes back what was said last, and reaches past it to a medicine only with a yes', async () => {
   const { e, say } = life(); const add = () => say('Take Korvanil every day at 8 pm', daily('Korvanil', '20:00'));
-  await add(); assert.equal((await tonight(e)).length, 2); assert.equal((await say('undo')).line, 'Back as it was.'); assert.deepEqual(await tonight(e), [], 'said last, it is taken back');
-  await add(); const was = await rings(e); await say('Lunch 450', A('spend', { what: 'lunch', amount: '450', day: 'today' })); assert.equal((await say('undo')).line, 'Back as it was.'); assert.deepEqual(await rings(e), was);
-  assert.equal((await say('undo')).line, 'There is nothing to take back.'); assert.deepEqual(await rings(e), was, 'a second one stops before the medicine');
+  await add(); assert.equal((await tonight(e)).length, 2); assert.equal((await say('undo')).line, 'Back as it was: Korvanil.'); assert.deepEqual(await tonight(e), [], 'said last, it is taken back');
+  await add(); const was = await rings(e); await say('Lunch 450', A('spend', { what: 'lunch', amount: '450', day: 'today' })); assert.equal((await say('undo')).line, 'Back as it was: Lunch.'); assert.deepEqual(await rings(e), was);
+  // It used to say that there was nothing to take back, which was not so (#75, 8). Now it names the medicine, and nothing changes before a yes.
+  const q = await say('undo'); assert.equal(q.state, 'asking'); assert.match(q.question!.text, /Korvanil/); assert.deepEqual(await rings(e), was, 'a second one stops before the medicine');
+  await e.run({ do: 'choose', turn: q.id, key: 'leave' }); assert.deepEqual(await rings(e), was);
   const k = [...e.store.things()].find((t) => t.role === 'rhythm' && t.name === 'Korvanil')!, off = await e.run({ do: 'forget', id: k.id }); assert.ok(off.ok); assert.deepEqual(await tonight(e), [], 'by its own name it goes');
 });
 test('a sentence that speaks of no medicine moves and drops none, whatever a model makes of it', async () => {

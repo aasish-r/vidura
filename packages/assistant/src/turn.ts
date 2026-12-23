@@ -154,9 +154,18 @@ export async function settle(o: Option, said: string, h: Hands, before?: string)
   if (o.pending) return ask(o.pending, v, { ...nothing(keep), state: 'asking' });
   if (o.tablet) return turn(said, { ...h, me: { ...h.me, tablet: o.tablet } });
   if (o.gives) { const { id, choice, line } = o.gives, change = await h.givesWay(id), a = await answerIt([choice], said, h, new Mask(h.me), v, nothing(keep), false, line); return { ...a, ...(change ? { change } : {}) }; }
+  if (o.undo) return { ...nothing(keep), ...await takenBack(h, v, o.undo) };
   if (o.stands) return { ...nothing(keep), state: 'done', line: say('noted', {}, plainVoice(v)) };
   if (o.time && o.deeds?.length) return filed(o.deeds, o.time, h, plainVoice(v), keep);
   return o.deeds?.length ? commit(o.deeds, h, v, keep, [], o.instead ? before : undefined) : { ...nothing(keep), line: say('kept', {}, plainVoice(v)) };
+}
+
+/** "Undo" says what it took. Where something else may be meant, it names the last thing and asks. */
+async function takenBack(h: Hands, v: Voice, yes?: string): Promise<Pick<Answer, 'line' | 'state' | 'question'>> {
+  const b = await h.undo(yes), quiet = plainVoice(v);
+  if (b.is === 'doubt') return { state: 'asking', question: { text: say('undoThis', { thing: b.what, day: b.day === h.me.today ? h.f.clock(b.clock) : `${h.f.day(b.day, { from: h.me.today })}, ${h.f.clock(b.clock)}` }, quiet), options: [{ key: 'undo', label: say('takeItBack', {}, v), undo: b.change }, { key: 'leave', label: say('leaveIt', {}, v), stands: true }] } };
+  if (b.is === 'forgotten') return { state: 'done', line: say('undoForgotten', {}, quiet) };
+  return { state: 'done', line: b.line ?? (b.is === 'nothing' ? say('nothingToUndo', {}, quiet) : b.what ? say('undoneThing', { thing: b.what }, quiet) : say('undone', {}, quiet)) };
 }
 
 /** What somebody who said no can still have with one tap: a task of their own words. The day and the hour in them are read here, and a medicine becomes what a medicine is.
@@ -619,7 +628,7 @@ async function done(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, wo
   if (r.acts.some((a) => a.do === 'care' || tooMany(a, said, h.me.medicines, namesOf(h.me)))) return { ...care(keep, h, v), sent };
   if (r.unclear) return { ...nothing(keep), sent, state: 'asking', question: whichTablet(said, v) };
   const p = await resolve(r, said, h, mask, v, sent), quiet = plainVoice(v), first = p.cannot[0], base = { ...nothing(keep), sent };
-  if (p.undo && !p.deeds.length) return { ...base, state: 'done', line: await h.undo() ? say('undone', {}, quiet) : say('nothingToUndo', {}, quiet) };
+  if (p.undo && !p.deeds.length) return { ...base, ...await takenBack(h, v) };
   if (heard) for (const d of p.deeds) d.heard = true;
   const refusal = first && [refuse(first, said, p.deeds, h, first.what === 'medical' ? quiet : v), onList(first, p.deeds, h, v)].filter(Boolean).join(' ');
   let a: Answer = p.deeds.length ? await commit(p.deeds, h, tender(said) ? quiet : v, keep, sent) : { ...base, line: p.line };

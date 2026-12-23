@@ -11,6 +11,10 @@ export const stampOf = (t: number, device: string): Stamp => t.toString(36).padS
 /** A stamp that is no time counts as none: one such change must not set this device's clock for good. */
 export const timeOf = (s: Stamp): number => { const t = parseInt(s.slice(0, 11), 36); return Number.isSafeInteger(t) ? t : 0; };
 export const deviceOf = (s: Stamp): string => s.slice(11);
+/** 2112 in millionths of a second, and half as much again. Between them only my own writes go, over a field that somebody dated there. */
+const FAR = 2 ** 52, REACH = FAR + 2 ** 51;
+/** Something written here that these records did not take. */
+export class NotKept extends Error { override name = 'NotKept'; }
 
 /** src: which change the value first came from, when it was put back by an undo. over: for words, the versions this one knowingly replaces; for `gone`, the ones it hides.
  * under: words written on a record that was already gone, and by which `gone`. They do not bring it back. */
@@ -259,7 +263,20 @@ export class Store {
 
   // ---------- writing
   /** t = max(last + 1, wall clock). So an edit made after seeing another always wins, even when a clock is a year out. */
-  private stamp(): Stamp { this.last = Math.max(this.last + 1, this.now() * 1000); const at = stampOf(this.last, this.device); this.history.add(at); return at; }
+  /** Later than all that was heard, and than what these writes go over. */
+  private stamp(ops: Op[] = []): Stamp {
+    let past = 0; for (const o of ops) if (!isWords(o.f)) { const t = timeOf(this.regs.get(o.id)?.[o.f]?.at ?? ''); if (t < REACH && t >= past) past = t + 1; }
+    this.last = Math.max(this.last + 1, this.now() * 1000, past); const at = stampOf(this.last, this.device); this.history.add(at); return at;
+  }
+  /** What a time moves my own clock to. Another's counts up to the year 2112 only: one that names the last time there is would leave no later one for anybody. My own always counts, or an app
+   *  that is opened again gives one stamp to two changes. */
+  private heard(at: Stamp): number { const t = timeOf(at); return deviceOf(at) === this.device || t < FAR ? t : 0; }
+  /** A change of my own. One that would not be taken is not made: whoever asked for it hears so, and is never told that it is kept. */
+  private keep(c: Change): Change {
+    const lost = (o: Op) => !isWords(o.f) && (this.regs.get(o.id)?.[o.f]?.at ?? '') >= c.at;
+    if (c.at && (!Number.isSafeInteger(parseInt(c.at.slice(0, 11), 36)) || this.log.has(keyOf(c)) || c.at <= (this.floor.get(this.device) ?? '') || c.ops.some(lost))) throw new NotKept('no later time is left for this');
+    this.receive(c); return c;
+  }
 
   /** Write records as they should now be. Only the fields that differ become ops. When nothing differs, `at` is empty: no stamp is taken,
    *  nothing is written, and there is nothing to send. */
@@ -271,7 +288,7 @@ export class Store {
       const keys = 'gone' in r && Object.keys(r).length === 2 ? ['gone'] : new Set([...Object.keys(old), ...Object.keys(neu)]);
       for (const f of keys) if (f !== 'id' && !same(old[f], neu[f])) ops.push({ id: r.id, f, v: neu[f], was: old[f], ...(regs?.[f] ? { wasSrc: regs[f].src } : {}), ...(isWords(f) ? { ...(regs?.[f] ? { over: [regs[f].at] } : {}), ...(neu.gone ? this.under(r.id) : {}) } : f === 'gone' && neu[f] ? { over: this.standing(r.id).map((x) => x.at) } : {}) });
     }
-    const c: Change = { at: ops.length ? this.stamp() : '', by, ...meta, ops }; this.receive(c); return c;
+    const c: Change = { at: ops.length ? this.stamp(ops) : '', by, ...meta, ops }; return this.keep(c);
   }
 
   /** What a person says or does again after it was forgotten is new, and takes the next id, with whatever names it in the same change. What a source brings
@@ -293,7 +310,7 @@ export class Store {
   /** Settle two versions of a person's words: this text stands, and every other version is knowingly replaced. */
   settle(by: Id, id: Id, f: string, v: unknown): Change {
     const reg = this.regs.get(id)![f], was = (this.recs.get(id) as unknown as Record<string, unknown>)[f];
-    const c: Change = { at: this.stamp(), by, ops: [{ id, f, v, was, wasSrc: reg.src, over: [reg.at, ...(reg.more ?? []).map((m) => m.at)] }] }; this.receive(c); return c;
+    const c: Change = { at: this.stamp(), by, ops: [{ id, f, v, was, wasSrc: reg.src, over: [reg.at, ...(reg.more ?? []).map((m) => m.at)] }] }; return this.keep(c);
   }
 
   /** The same door for my own changes and everyone else's. Any order, any number of times, same result. Returns the records it touched. */
@@ -302,7 +319,7 @@ export class Store {
     // A change that changes nothing is nobody's: were its stamp remembered here, and not by the device that made it, the next real change
     // under that stamp would be taken for one already here, and its words lost.
     if (!c.ops.length && !c.forget && !c.undoes) return touched;
-    this.last = Math.max(this.last, timeOf(c.at));
+    this.last = Math.max(this.last, this.heard(c.at));
     if (this.log.has(key) || c.at <= (this.floor.get(deviceOf(c.at)) ?? '') || this.echo(c)) return touched;
     if (c.at > (this.seen.get(deviceOf(c.at)) ?? '')) { for (const g of this.gaps) if (g.d === deviceOf(c.at) && !g.to) g.to = c.at; this.seen.set(deviceOf(c.at), c.at); this.dirty.seen = true; }
     if (c.forget) { this.erase(c.forget); for (const id of c.forget) touched.add(id); for (const id of this.untake(deviceOf(c.at) !== this.device)) touched.add(id); }
@@ -386,7 +403,7 @@ export class Store {
       if (src(o.id, o.f) !== (o.src ?? at)) kept.push(o);                      // o.src: undoing an undo
       else back(o.id, o.f, o.was, o.v, { src: o.wasSrc ?? '0', wasSrc: o.src ?? at });
     }
-    const change: Change = { at: this.stamp(), by, undoes: at, ops }; this.receive(change); return { change, kept };
+    const change: Change = { at: this.stamp(ops), by, undoes: at, ops }; return { change: this.keep(change), kept };
   }
   /** Is anything of this change still in the records? What `agree` took off is not, though nobody took it back. */
   holds(at: Stamp): boolean { return !!this.log.get(at)?.ops.some((o) => this.regs.get(o.id)?.[o.f]?.src === at && !this.recs.get(o.id)?.gone); }
@@ -419,14 +436,14 @@ export class Store {
         ops.push({ id, f, v: top ? top.v : want.v, was: rec[f], src: top ? top.src : want.src, wasSrc: r.src, over: [...bad, ...(top ? [top] : [])].map((x) => x.at) });
       }
     }
-    if (!ops.length) return undefined; const change: Change = { at: this.stamp(), by, from: source, say: EVENED, ops }; this.receive(change); return change;
+    if (!ops.length) return undefined; const change: Change = { at: this.stamp(ops), by, from: source, say: EVENED, ops }; return this.keep(change);
   }
 
   /**
    * Forget is not undo. The words go from the record, from every old change that carried them (each op holds the value before it), and from
    * anything that arrives later. Only the id stays, so nothing brings it back. A known line whose id is made from its source is not learned again.
    */
-  forget(ids: Id | Id[], by: Id): Change { const c: Change = { at: this.stamp(), by, forget: [ids].flat(), ops: [] }; this.receive(c); return c; }
+  forget(ids: Id | Id[], by: Id): Change { const c: Change = { at: this.stamp(), by, forget: [ids].flat(), ops: [] }; return this.keep(c); }
   /** All of a list at once: the history is gone through one time, however long the list is. */
   private erase(ids: Id[]): void {
     this.stale(); const gone = new Set(ids);
@@ -467,7 +484,7 @@ export class Store {
     this.stale();
     this.regs = new Registers(s.regs); this.forgotten = new Set(s.forgotten); this.seen = new Map(s.seen); this.floor = new Map(s.floor); this.gaps = structuredClone(s.gaps ?? []);
     for (const c of log) { const key = keyOf(c); this.log.set(key, c); this.note(key, c); }
-    for (const at of this.seen.values()) this.last = Math.max(this.last, timeOf(at));
+    for (const at of this.seen.values()) this.last = Math.max(this.last, this.heard(at));
   }
   /**
    * Take in another device's whole state, or a part of it, without losing anything that state has not seen. Returns the records it touched.
@@ -511,7 +528,7 @@ export class Store {
   saw(theirs: Iterable<[string, Stamp]>, gaps: Gap[] = []): void {
     this.dirty.seen = true;
     if (gaps.length || this.gaps.length) this.gaps = bothLack(this, { seen: new Map(theirs), gaps }, this.halfway).filter((g) => g.d !== this.device);
-    for (const [d, at] of theirs) { for (const m of [this.seen, this.floor]) if (at > (m.get(d) ?? '')) m.set(d, at); this.last = Math.max(this.last, timeOf(at)); }
+    for (const [d, at] of theirs) { for (const m of [this.seen, this.floor]) if (at > (m.get(d) ?? '')) m.set(d, at); this.last = Math.max(this.last, this.heard(at)); }
   }
 
   /**

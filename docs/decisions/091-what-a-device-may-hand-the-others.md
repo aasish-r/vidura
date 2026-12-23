@@ -21,6 +21,12 @@ Decided by V3 with the lead, 22 December 2026.
 - **Its own stamps.** A change counts only under the number of the device whose box it came in. Under another's it could make that one's next words look as if everybody had read them.
 - **No change is larger than 1 MB,** as ours never are.
 
+**Nobody moves another's clock to its end.** Each device counts on from the latest time that it has heard. Another's time counts only below 2^52, which is the year 2112; its own always counts, or an app that is opened again would give one stamp to two changes. Who writes over a later time goes just past it.
+
+**"Kept" is said only of what the records took.** A change of one's own that they would not take is not made at all, and whoever asked for it hears so, whatever the cause.
+
+**What a device has read** is kept as stretches of box numbers. Said of too little, two devices wait for each other for good. Said of too much, the others may delete what nobody has. After a snapshot two devices lack only what both of them lacked.
+
 **Nothing grows until it stops the fold.** A record larger than a part of a snapshot goes in pieces, some of its fields in each. One field always fits: beside the text that is shown stand older versions while all of them have 1 MB together, 200 at most, and at most 1,000 stamps of what was replaced before it came. The names of what was forgotten are spread over the parts as well.
 
 **A newer Vidura.** It still stops the copying, because leaving out is not ours to decide. Now the person may go on without it, as without a box that does not open (084). One tap holds for all that this device has written up to then, and so it does for boxes that do not open.
@@ -31,13 +37,14 @@ Decided by V3 with the lead, 22 December 2026.
 | --- | --- |
 | "I lack this", "I lack part of a snapshot" | Everything is written down again at once, and then at most every four hours for each device. A second wish waits and is not dropped |
 | "I have this" | Answered at most every ten minutes |
-| "I have folded" | The server is asked whether there is such a snapshot. Without that, a device that never folded could keep the others from it, and what was forgotten would lie on the server for good |
+| "I have folded" | The server is asked whether there is such a snapshot. Once for all the boxes of a round. Without that, a device that never folded could keep the others from it, and what was forgotten would lie on the server for good |
 | "My records looked like this" | One that says the same is enough. A single false word makes nobody doubt |
 
 **What stays open.**
 
 - A device that is in can take out every record, or fold and write down something else. It is the person's own device. Shutting it out and "Undo" are the answers.
 - After a real fold with a false checksum the others take themselves for different and stop folding, until one of them agrees with a snapshot again. Copying goes on.
-- A change may name a time far ahead, and then stands above every later one of that field. The bytes can not say what is far ahead.
+- A change may name a time far ahead. The bytes can not say what is far ahead, so it is taken in like any other. Where the time lies past the middle of what is left (2^52 + 2^51), only the device that wrote it can write over that field. Words can always be replaced, and every record can be forgotten.
+- Past the limits of what is kept (200 versions of one text, 1,000 stamps) the result depends on the order in which changes come. All devices get them in the same order from the server.
 
 **What would change our mind.** Records that are shared with other people: then "believed about the life" is no longer right.

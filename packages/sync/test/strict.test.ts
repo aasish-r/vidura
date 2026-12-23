@@ -4,12 +4,12 @@ import { test } from 'node:test';
 import { randomBytes } from 'node:crypto';
 import { deflateRawSync } from 'node:zlib';
 import * as fc from 'fast-check';
-import { type Change, mergeOf, packChange, stampOf, Store as Core } from '@vidura/core';
+import { type Change, mergeOf, NotKept, packChange, stampOf, Store as Core } from '@vidura/core';
 import { TooNew } from '@vidura/crypto';
 import { encode } from '../src/cbor.ts';
 import { boxIn, boxOut, partIn, UNPACKED, Unfit } from '../src/format.ts';
 import { tagOf } from '../src/merge.ts';
-import { type Call } from '../src/protocol.ts';
+import { type Call, LIMITS } from '../src/protocol.ts';
 import { FOLD, Fault, HELP } from '../src/sync.ts';
 import { type Device, World, all } from './world.ts';
 
@@ -59,6 +59,21 @@ test('a name that is well made and that nobody here knows is kept, handed on in 
   await rounds(a, b); assert.deepEqual([...a.sync.odd], []); a.put('two', { text: 'x' }); a.forget('two'); w.time += FOLD.mine + 1; await rounds(a, b); assert.ok(w.space.live); const n = w.fresh(); await rounds(n);
   for (const d of [a, b, n, n.reopened()]) { const r = d.core.recs.get('one') as unknown as Record<string, unknown>; assert.deepEqual([r.moodOf2028, r.songWords, r.glow], [{ like: ['rain', 3] }, 'la', 2]); } assert.equal((a.core.log.values().next().value as { hint?: string }).hint, 'later');
   b.put('one', { text: 'and mine' }); await rounds(b, a, n); assert.equal((n.core.recs.get('one') as unknown as { glow: number }).glow, 2, 'writing beside it takes nothing away'); assert.equal(all(n.core), all(a.core));
+});
+for (const [what, far] of [['the last time there is', Number.MAX_SAFE_INTEGER], ['the one before it', Number.MAX_SAFE_INTEGER - 1], ['the last that moves a clock', 2 ** 52 - 1], ['the first that does not', 2 ** 52]] as const) test(`a box that names ${what}: everybody goes on writing, and all of it arrives`, async () => {
+  const w = new World(), [a, b, third] = w.devices, c = new Changed(third); await rounds(a, b); a.put('p', { text: 'before', state: 'open' }); await rounds(a, b);
+  await c.send(pack({ changes: [json({ at: stampOf(far, tagOf(third.seat.dev)), by: 'me', ops: [['theirs', note]] })] })); await rounds(a, b); let ds = [a, b];
+  for (let i = 0; i < 6; i++) { if (i === 2 || i === 4) ds = ds.map((d) => d.reopened()); const d = ds[i % 2]; d.put(`n${i}`, { text: `n${i}` }); d.put('p', { text: `p${i}`, state: `s${i}` as never }); await rounds(d, ...ds); }
+  for (const d of [...ds, w.fresh()]) { await rounds(d); for (let i = 0; i < 6; i++) assert.deepEqual(d.texts(`n${i}`), [`n${i}`]); assert.deepEqual([d.texts('p'), d.core.find('p')?.state, [...d.sync.odd]], [['p5'], 's5', []]); assert.equal(all(d.core), all(ds[0].core)); }
+});
+test('a field dated where no later time is left cannot be written over, and that is said: nothing of it is kept, and all else goes on', async () => {
+  const w = new World(), [a, b, third] = w.devices, c = new Changed(third); a.put('p', { text: 'mine', state: 'open' }); await rounds(a, b);
+  await c.send(pack({ changes: [json({ at: stampOf(Number.MAX_SAFE_INTEGER, tagOf(third.seat.dev)), by: 'me', ops: [['p', [['state', 'done']]]] })] })); await rounds(a, b); const { size } = a.core.log;
+  assert.throws(() => a.put('p', { text: 'more', state: 'open' }), NotKept); assert.deepEqual([a.texts('p'), a.core.log.size], [['mine'], size]); a.put('p', { text: 'words go' }); a.put('q', { text: 'and this' }); await rounds(a, b); assert.deepEqual([b.texts('p'), b.texts('q')], [['words go'], ['and this']]);
+  a.forget('p'); await rounds(a, b); assert.equal(b.core.find('p'), undefined, 'and it can be forgotten'); assert.equal(all(a.core), all(b.core));
+});
+test('three hundred boxes that speak of a snapshot cost one question to the server', async () => {
+  const w = new World(), [a, , third] = w.devices, c = new Changed(third); for (let i = 0; i < 300; i++) await c.send(pack(i % 2 ? { changes: [], lacksMore: 9e9 } : { changes: [], fold: { upto: 9e9, face: 'x' } })); w.sent.length = 0; await a.sync.pull(); assert.equal(w.sent.filter((x) => x.call === 'pull').length, Math.ceil(300 / LIMITS.pull) * 2);
 });
 test('what a box unpacks to is counted while it unpacks', async () => {
   const big = new Uint8Array([1, ...deflateRawSync(new Uint8Array(400_000_000))]), before = process.memoryUsage().arrayBuffers; await assert.rejects(boxIn(big), Unfit); await assert.rejects(partIn(big), Unfit); assert.ok(process.memoryUsage().arrayBuffers - before < 3 * UNPACKED.part, 'and never held as a whole');

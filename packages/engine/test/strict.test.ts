@@ -1,10 +1,10 @@
 // The whole engine beside a device that sends whatever it likes: it says once whose it was, every page still opens, and so does the app.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { deflateRawSync } from 'node:zlib';
+import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import { stampOf } from '@vidura/core';
 import { rand } from '@vidura/crypto';
-import { Account, encode, MemoryStore, tagOf } from '@vidura/sync';
+import { Account, decode, encode, MemoryStore, tagOf } from '@vidura/sync';
 import { MemoryServer } from '@vidura/sync/memory';
 import type { Status } from '../src/api.ts';
 import { createEngine, type Host, type Joins } from '../src/host.ts';
@@ -18,7 +18,9 @@ async function beside() {
   const sql = nodeSql(), e = open(sql); await e.run({ do: 'write', text: 'A note of mine' }); await e.keys({ step: 'invite', code: server.invite() }); await e.wake(); const { paper } = await e.keys({ step: 'paper' }); await e.keys({ step: 'wrote' });
   const other = await Account.open({ store: new MemoryStore(), seeds: seeds() as never, transport: server.transport(), host: 'app.example', wait }); await other.enterWithPaper(paper!); let n = 0, k = 0;
   const send = async (plain: Uint8Array) => { n++; const r = await other.call('push', { items: [{ n, box: other.lock.seal({ at: 'box', dev: other.dev, n }, plain) }] }); assert.ok(!('no' in r)); }, pack = (v: unknown) => new Uint8Array([1, ...deflateRawSync(encode(v))]);
-  const change = (ops: unknown) => json({ at: stampOf(time * 1000 + ++k, tagOf(other.dev)), by: 'me', ops }); return { e, sql, open, send, pack, change, later: (ms: number) => { time += ms; } };
+  const change = (ops: unknown) => json({ at: stampOf(time * 1000 + ++k, tagOf(other.dev)), by: 'me', ops });
+  const read = async () => { let out = ''; for (let after = 0, head = 1; after < head;) { const r = await other.call('pull', { after, max: 100 }); assert.ok(!('no' in r) && !r.snap && r.rows.length); ({ head } = r); after = r.rows.at(-1)!.seq; for (const row of r.rows) out += (decode(inflateRawSync(other.lock.open({ at: 'box', dev: row.dev, n: row.n }, row.box).subarray(1))) as { changes: Uint8Array[] }).changes.map((c) => new TextDecoder().decode(c)).join('\n'); } return out; };
+  return { e, sql, open, send, pack, change, read, other, later: (ms: number) => { time += ms; } };
 }
 const pages = async (e: Host) => { for (const [v, q] of [['day', { day: '2026-12-17' }], ['week', { day: '2026-12-17' }], ['bell', {}], ['tasks', { side: 'personal' }], ['notes', {}], ['you', {}], ['devices', {}]] as const) await e.once(v as never, q as never); return (await e.once('notes', {})).items.map((x) => x.title).sort(); };
 
@@ -31,6 +33,18 @@ test('odd values under good names: every page opens, and the app too', async () 
   const x = await beside(); const fields = ['role', 'act', 'name', 'text', 'told', 'when', 'rule', 'does', 'line', 'needs', 'locked', 'format', 'effects', 'from', 'due', 'target', 'question', 'ask', 'file', 'reply', 'moves', 'state', 'thing', 'parent', 'made', 'sent_a', 'made2028']; let i = 0;
   for (const v of [5, 'x', null, [], {}, [null], [{}], true, '2026-12-17', { day: 5 }]) await x.send(x.pack({ changes: [x.change([...fields.map((f) => [`odd${i++}`, [['role', 'task'], ['name', 'n'], ['by', 'me'], ['via', 'said'], [f, v]].filter(([g], at, all) => all.findLastIndex(([h]) => h === g) === at)]), ...fields.map((f) => [`hap${i++}`, [['act', 'do'], ['by', 'me'], ['via', 'said'], ['state', 'done'], ['when', { day: '2026-12-17' }], ['effects', []], [f, v]].filter(([g], at, all) => all.findLastIndex(([h]) => h === g) === at)])])] }));
   await x.e.wake(); assert.equal((await status(x.e)).stopped, undefined); assert.ok((await pages(x.e)).includes('A note of mine')); assert.ok((await x.e.run({ do: 'write', text: 'Another' })).ok); x.e.stop(); const again = x.open(x.sql); assert.ok((await pages(again)).includes('Another')); await again.wake(); assert.equal((await status(again)).sync, 'synced');
+});
+for (const far of [Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER - 1, 2 ** 52 - 1]) test(`what is answered with ok is kept, also after another named ${far} as its time`, async () => {
+  const x = await beside(); await x.send(x.pack({ changes: [json({ at: stampOf(far, tagOf(x.other.dev)), by: 'me', ops: [['theirs', [['role', 'note'], ['name', 'Theirs'], ['by', 'me'], ['via', 'said']]]] })] })); await x.e.wake(); let e = x.e;
+  const said: string[] = []; for (const t of ['One', 'Two', 'Three', 'Four']) { if (t === 'Three') { e.stop(); e = x.open(x.sql); } if ((await e.run({ do: 'write', text: t })).ok) said.push(t); await e.wake(); }
+  assert.deepEqual(said, ['One', 'Two', 'Three', 'Four']); assert.equal((await status(e)).stopped, undefined); const have = await pages(e); for (const t of said) assert.ok(have.includes(t), t); e.stop(); assert.deepEqual(await pages(x.open(x.sql)), have);
+  const got = await x.read(); for (const t of said) assert.ok(got.includes(`"${t}"`), `${t} is on the way to the others: ${got.slice(0, 900)}`);
+});
+test('a task that somebody dated past every time: what cannot be kept is not answered with ok, and the app opens', async () => {
+  const x = await beside(), task = (fields: unknown[], at?: string) => json({ at: at ?? stampOf(NOON * 1000, tagOf(x.other.dev)), by: 'me', ops: [['task', fields]] });
+  await x.send(x.pack({ changes: [task([['role', 'task'], ['name', 'Call the bank'], ['by', 'me'], ['via', 'said'], ['made', '2026-12-17T10:00']])] })); await x.send(x.pack({ changes: [task([['state', 'open']], stampOf(Number.MAX_SAFE_INTEGER, tagOf(x.other.dev)))] })); await x.e.wake();
+  let heard: unknown; const done = await x.e.run({ do: 'tick', id: 'task', done: true }).catch((e: unknown) => { heard = e; return { ok: false }; }); assert.equal(done.ok, false, 'nothing of it is there, so nobody is told so'); if (heard) assert.match(String(heard), /NotKept/); assert.doesNotMatch(await x.read(), /"done"/);
+  assert.ok((await x.e.run({ do: 'write', text: 'And on' })).ok); await x.e.wake(); assert.equal((await status(x.e)).sync, 'synced'); x.e.stop(); assert.ok((await pages(x.open(x.sql))).includes('And on'));
 });
 test('a newer Vidura is said to be one, and with one tap it goes on without that', async () => {
   const x = await beside(); await x.send(new Uint8Array([2, 1])); await x.send(new Uint8Array([2, 2])); await x.send(x.pack({ changes: [x.change([['theirs', [['role', 'note'], ['name', 'After it'], ['by', 'me'], ['via', 'said']]]])] })); await x.e.wake();

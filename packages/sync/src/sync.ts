@@ -295,7 +295,7 @@ export class Sync {
   }
 
   async #take(rows: Row[]): Promise<void> {
-    const opened: Box[] = [], own = rows.some((r) => r.dev === this.#meta.dev) ? this.#store.boxes() : [], { skip } = this.#meta, lost = new Set<number>(), mine = new Set<number>(), odd = new Set<number>(); let copied = false, /** How far the server's own snapshot goes. */ there = this.#meta.folded;
+    const opened: Box[] = [], own = rows.some((r) => r.dev === this.#meta.dev) ? this.#store.boxes() : [], { skip } = this.#meta, lost = new Set<number>(), mine = new Set<number>(), odd = new Set<number>(); let copied = false, /** How far the server's own snapshot goes, and whether it was asked: once for all of these boxes. */ there = this.#meta.folded, asked = false;
     for (const r of rows) {
       const sent = r.dev === this.#meta.dev ? own.find((b) => b.n === r.n) : undefined;
       // A box under my number that I did not make: this device is a copy, or an old backup of one.
@@ -304,7 +304,7 @@ export class Sync {
         const { fold, lacksMore, ...box } = await this.#newer(() => this.#open(r.n, r.dev, r.box));
         // A device that says it folded is held to it. Were it believed, one that never did could keep everybody else from it, and what was forgotten would lie on the server for good.
         // The same for one that says which snapshot it could not read.
-        if (Math.max(fold?.upto ?? 0, lacksMore ?? 0) > there) { const now = await this.#account.call('pull', { after: 0, max: 1 }); if (!isNo(now)) there = now.snap?.upto ?? 0; }
+        if (!asked && Math.max(fold?.upto ?? 0, lacksMore ?? 0) > there) { asked = true; const now = await this.#account.call('pull', { after: 0, max: 1 }); if (!isNo(now)) there = now.snap?.upto ?? 0; }
         opened.push({ ...box, ...(fold && fold.upto <= there ? { fold } : {}), ...(lacksMore && lacksMore <= there ? { lacksMore } : {}) });
       } catch (e) {
         if (e instanceof Unfit) odd.add(r.dev);                                          // it opened, and is no box. That is so for every device, so nobody has to be asked

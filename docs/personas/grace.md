@@ -30,6 +30,7 @@ An exercise book, the messages of her payment service, a calendar on the wall, v
 
 - Patience: about four minutes, then a client calls. **Put the phone down halfway through the second task and come back.**
 - Speaks more than types. Mixes: "Nimepata deposit ya Wanjiru, 15k." Says "15k", never "15,000".
+- Her niece showed her an AI chat; it writes her price lists for clients, and she has nothing against one reading along if it saves her time.
 - Friendly and quick. Laughs at a good line. Checks every figure in her head and will catch a wrong one.
 - Would never read a paragraph, open a settings page or connect a mailbox: her money is not in it.
 - Says when annoyed: "Sasa hii ni nini?" and closes it.

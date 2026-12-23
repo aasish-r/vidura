@@ -21,7 +21,7 @@ const BREAKS = [
   ['words that somebody has changed are taken from the bar', 'src/say/say.ts', 'draft.value.trim() !== s.text || hearing.value', 'hearing.value', 'whoever has changed the words meanwhile'],
   ['the engine never hears what the phone allows', 'src/phone.ts', "void e.run({ do: 'ringing', ring });", 'void ring;', 'the answer says so itself'],
   ['an answer with notifications off leads nowhere', 'src/screens/say/turn.tsx', '{t.ringsOff && <LetRing />}', '', 'the answer says so itself'],
-  ['a sent sentence is not put away', 'src/say/say.ts', 'away = keep(waitingAs(s), s)', 'away = Promise.resolve()', 'sent as the app closes'],
+  ['a sentence that is read again is not put away', 'src/say/say.ts', 'const away = keep(waitingAs(s), s); sent(away);', 'const away = Promise.resolve(); sent(away);', 'read again as the app closes'],
   ['kept words are not locked', 'src/keep.ts', "await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(now)))", 'new TextEncoder().encode(JSON.stringify(now)).buffer', 'cannot be read as text'],
   ['kept words are not locked', 'src/keep.ts', "await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(now)));", 'new TextEncoder().encode(JSON.stringify(now)).buffer;', 'cannot be read as text'],
   ['the sentence waits for its answer', 'src/say/say.ts', "  show({ id: s.id, said, at: status.value?.moment ?? '', state: 'reading', became: [] });\n", '', 'on the page at once'],

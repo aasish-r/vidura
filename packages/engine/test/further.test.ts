@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { comes, everyView, mustCome, setFurther } from '../src/answers/index.ts';
 import { demoEngine } from '../src/demo.ts';
+import type { Host } from '../src/host.ts';
 
 const TODAY = '2026-12-17', settled = () => new Promise<void>((r) => { setTimeout(r, 30); });
 const without = async (work: () => Promise<void>) => { setFurther(false); try { await work(); } finally { setFurther(true); } };
@@ -19,6 +20,12 @@ test('when it does not come, whoever asked is told, nothing else stops, and the 
   let there = false; setFurther(false, async () => { if (!there) throw new TypeError('Failed to fetch'); return import('../src/further.ts'); });
   const e = demoEngine(), drawn: unknown[] = []; let told = 0; e.watch('track', { page: 'money' }, (t) => drawn.push(t), () => { told++; }); await settled(); assert.deepEqual([drawn.length, told], [0, 1]); await assert.rejects(e.once('week', { day: TODAY }), /Failed to fetch/);
   assert.equal((await e.say('Lunch 400')).state, 'done'); there = true; e.watch('track', { page: 'money' }, (t) => drawn.push(t)); for (let i = 0; i < 40 && !drawn.length; i++) await settled(); assert.equal(drawn.length, 1); e.stop();
+}));
+test('it comes in the quiet after the first day, before anybody opens a page, and again on waking when it did not: a lost connection takes no page away', () => without(async () => {
+  let there = false, asked = 0; setFurther(false, async () => { asked++; if (!there) throw new TypeError('Failed to fetch'); return import('../src/further.ts'); });
+  const e = demoEngine() as unknown as Host; assert.equal(asked, 0, 'not before the first day stands'); await e.ready(settled); assert.equal(asked, 1); assert.equal(mustCome('devices'), true);
+  there = true; await e.wake(); for (let i = 0; i < 40 && mustCome('devices'); i++) await settled(); assert.equal(asked, 2); assert.equal(mustCome('devices'), false);
+  there = false; let told = 0; const drawn: unknown[] = []; e.watch('devices', {}, (d) => drawn.push(d), () => { told++; }); await settled(); assert.deepEqual([drawn.length, told, asked], [1, 0, 2]); await e.wake(); await settled(); assert.equal(asked, 2, 'once here it is not fetched again'); e.stop();
 }));
 test('asked for once it is fetched too, and it says the same as with the file at hand', async () => {
   const at = demoEngine(), track = await at.once('track', { page: 'body' }), week = await at.once('week', { day: TODAY }); at.stop();

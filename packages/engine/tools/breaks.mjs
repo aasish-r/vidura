@@ -289,6 +289,8 @@ const BREAKS = [
   ['typed words do not call for the table', 'packages/assistant/src/numbers.ts', 'INDIC.test(text) || (text.match', 'INDIC.test(text) || (false as boolean) && (text.match', '../assistant/india', 'made from the table'],
   ['a page that has to be fetched is never drawn, and nobody is told', 'packages/engine/src/host.ts', 'mistake(e); failed?.(); }); return () => { left = true;', 'mistake(e); }); return () => { left = true;', 'further', 'when it does not come'],
   ['a page that was left is drawn all the same', 'packages/engine/src/host.ts', 'if (!left && !over) stop = begin();', 'stop = begin();', 'further', 'whoever has left it gets nothing'],
+  ['the other pages come only when one is opened', 'packages/engine/src/host.ts', 'const rules = read(); void ahead();', 'const rules = read();', 'further', 'in the quiet after the first day'],
+  ['pages that did not come are not asked for on waking', 'packages/engine/src/host.ts', 'async wake() { void ahead();', 'async wake() {', 'further', 'in the quiet after the first day'],
   ['one fetch that failed is the last one', 'packages/engine/src/answers/index.ts', '.finally(() => { coming = undefined; })', '', 'further', 'when it does not come'],
   ['a long number is a quantity by the word behind it', 'packages/assistant/src/numbers.ts', '!LONG.test(s) && SCALE', 'SCALE', '../assistant/quantity', 'four digits or more'],
   ['half a sum is a sum', 'packages/assistant/src/amounts.ts', 'if (cut) { cuts.push', 'if (cut && i < 0) { cuts.push', '../assistant/half', 'is no sum'],

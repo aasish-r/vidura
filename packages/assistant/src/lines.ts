@@ -17,6 +17,7 @@ export const LINES = table({
   // ---- Kept
   kept: { en: 'Kept.', hi: 'Rakh liya.' },
   noted: { en: 'Noted.', hi: 'Likh liya.' },
+  fileBeside: { en: 'I have kept {thing} with it, but I could not read what is in it. I can read bank and card statements.', hi: 'Iske saath {thing} bhi rakh li hai, par usmein kya likha hai, yeh padha nahi ja saka. Bank aur card ke statement padhe ja sakte hain.' },
   hereItIs: { en: 'Here it is.', hi: 'Yeh raha.' },
   noteKept: { en: 'Kept as a note.', hi: 'Note mein rakh liya.' },
   thing: { en: '{thing}, {when}.', hi: '{thing}, {when}.' },

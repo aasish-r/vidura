@@ -85,7 +85,7 @@ test('somebody who asked to be reminded is never left with "kept": it says that 
     const { e } = person('2026-12-22T09:40'); await no(e); const t = await e.say(said); assert.equal(t.state, 'asking', said); assert.match(t.question!.text, /cannot ring|kann nicht klingeln|baj nahi sakta/, said); assert.equal(e.store.things('task').length, 1, `${said}: it stands on the list already`);
     // Nobody answers: the question itself rings, and what it is about does not, unless its button was pressed.
     const before = await ringing(e); assert.ok(before.some((x) => !x.after && x.title === 'One thing needs an answer'), said); assert.ok(before.every((x) => !!x.after || !/Asha|bank/.test(`${x.title}`)), said);
-    const o = t.question!.options[0]; assert.match(o.label, /\d\d:00/); await e.run({ do: 'choose', turn: t.id, key: o.key }); assert.equal(e.store.things('task').filter((x) => x.state !== 'dropped').length, 1, `${said}: one, and not two`);
+    const o = t.question!.options.find((x) => /\d\d:00/.test(x.label))!; await e.run({ do: 'choose', turn: t.id, key: o.key }); assert.equal(e.store.things('task').filter((x) => x.state !== 'dropped').length, 1, `${said}: one, and not two`);
     const after = (await ringing(e)).filter((x) => !x.after); assert.deepEqual(after.map((x) => x.when.slice(0, 13)), [`2026-12-22T${/(\d\d):00/.exec(o.label)![1]}`], said);
   }
 });
@@ -121,7 +121,7 @@ test('of two medicines each is asked about with the hours of its own words', asy
   const u = await again(e, t.id); assert.deepEqual(u.question?.options.slice(0, 3).map((o) => o.label), ['18:00', '19:00', '20:00']); await e.run({ do: 'choose', turn: t.id, key: u.question!.options[2].key }); assert.deepEqual(doses(e), ['Thyroid tablet 07:00', 'BP tablet 20:00']);
 });
 test('after midnight, while the day before is still drawn, the next time an hour comes is still ahead', async () => {
-  const { e } = person('2026-12-23T00:36'); await no(e); const t = await e.say('Remind me to call Asha'); await e.run({ do: 'choose', turn: t.id, key: t.question!.options[0].key }); const at = (await ringing(e)).filter((x) => !x.after).map((x) => x.when); assert.deepEqual(at, ['2026-12-23T09:00']);
+  const { e } = person('2026-12-23T00:36'); await no(e); const t = await e.say('Remind me to call Asha'); await e.run({ do: 'choose', turn: t.id, key: 'h09' }); const at = (await ringing(e)).filter((x) => !x.after).map((x) => x.when); assert.deepEqual(at, ['2026-12-23T09:00']);
 });
 test('money in everyday words is filed; one number that could be money is one question, a yes files it, a no leaves the words unread', async () => {
   const { e, sent } = person('2026-12-22T13:40'); await no(e);

@@ -235,6 +235,8 @@ R4 asked for these. No model writes them. `{…}` is filled by the phone. The Hi
 | What a medicine was said with and nobody understood, before the question | I did not understand “{words}”. | “{words}” samajh nahi aaya. |
 | A medicine that is not to be taken | Kept. Nothing rings for this. | Rakh liya. Iske liye kuch nahi bajega. |
 | An hour of today that has passed, before the question | {time} has passed today. | Aaj {time} nikal gaya. |
+| Its buttons when no time was said. The time that was heard, if it is not certain, stands first with its hour | In 3 minutes, 15:29 · In 10 minutes · In 1 hour · This evening, 18:00 · Tomorrow morning, 09:00 · Another time · No reminder | 3 minute mein, 15:29 · 10 minute mein · Ek ghante mein · Aaj shaam, 18:00 · Kal subah, 09:00 · Koi aur waqt · Yaad mat dilao |
+| A reminder that will ring, outside English | | Paani peena. Yaad dilaya jayega: 15:29. |
 | Of two medicines one is refused, and the other is asked about | This does not ring yet. Shall I ring for “{thing}”? | Yeh abhi nahi bajega. Kya “{thing}” ke liye bajana hai? |
 | Nobody can tell which one is refused | This does not ring yet. Which one shall I ring for? | Yeh abhi nahi bajega. Kiske liye bajana hai? |
 | Buttons for a medicine with an end or a weekday | {time}, every day until {day} · {time}, every week from {day} | Roz {time}, {day} tak · Har hafte {time}, {day} se |

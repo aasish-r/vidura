@@ -100,6 +100,10 @@ const BREAKS = [
   ['after a move nobody hears who was not told', 'packages/engine/src/commands.ts', 'd.ok && who !== undefined ?', 'false ?', 'turns', 'after a move that touches'],
   ['to call Asha later is said to need telling her', 'packages/engine/src/untold.ts', "if (OWN.test(words.trim())) return;", '', 'turns', 'after a choice that touches'],
   ['a said move does not say who was not told', 'packages/assistant/src/turn.ts', 'confirm(deeds, h, v, done.untold)', 'confirm(deeds, h, v)', 'turns', 'after a move that touches'],
+  ['a last day that was said is lost, and it comes for ever', 'packages/engine/src/deeds.ts', '...(last ? { until: last } : {}), ', '', 'turns', 'until 31 March'],
+  ['the answer does not say the last day', 'packages/assistant/src/confirm.ts', "(!!d.repeat && !!d.when.untilDay) || ", '', 'turns', 'until 31 March'],
+  ['without an hour the answer does not say the last day', 'packages/assistant/src/confirm.ts', "if (d.repeat && d.when.untilDay) return say('thing'", "if (false) return say('thing'", 'turns', 'till the 20th'],
+  ['the very first answer leaves the last day out', 'packages/engine/src/answers/first.ts', "if (!isDose(c.s, r) && r.rule.until) return undefined;", '', 'first', 'last day in the very first'],
   ["what belongs to somebody loses its ending in capitals", 'packages/assistant/src/mask.ts', "poss = s.match(/['’]s$/i)", "poss = s.match(/['’]s$/)", '../assistant/jobs', 'keeps its ending'],
   ["a dollar in somebody's words is taken for an order", 'packages/assistant/src/mask.ts', 'text.replaceAll(w, () => typed)', 'text.replaceAll(w, typed)', '../assistant/jobs', 'a dollar in somebody'],
   ['a hundred joined to its number is no number', 'packages/assistant/src/amounts.ts', 'cur === null && !shift && joined(t)', 'false && joined(t)', '../assistant/tens', 'two to nine hundred in one word'],
@@ -527,7 +531,7 @@ const BREAKS = [
   ['a reader that says nothing of a doubt had none', 'packages/assistant/src/check.ts', "if (typeof o.unsure !== 'string') return null;", '', '../assistant/short', 'in the whole form a field that is missing'],
   ['asked this or that, the line says do it', 'packages/assistant/src/costs.ts', "(p.form === 'either' || either(o.said ?? '', code ?? v.reads)) && about ?", "p.form === 'one' && !about ?", '../assistant/weighing', 'asked "this or that"'],
   ['somebody else is sent to court', 'packages/assistant/src/speak.ts', '!lost && noWayOut(said, w.facts)', 'lost && noWayOut(said, w.facts)', '../assistant/weighing', 'what only this person can do'],
-  ['a pudding is mourned', 'packages/assistant/src/speak.ts', 'grie[fv]', 'grie', '../assistant/weighing', 'a pudding for grandmother'],
+  ['a pudding is mourned', 'packages/assistant/src/tender.ts', 'grie[fv]', 'grie', '../assistant/weighing', 'a pudding for grandmother'],
   ['three hundred a month is three hundred', 'packages/assistant/src/speak.ts', "often(said, f.value, lang, h.me.currency)]", "'']", '../assistant/weighing', 'what comes every month'],
   ['a child who cries is an item on a bill', 'packages/assistant/src/costs.ts', "WEEPS.test(s) && facts", "!WEEPS && facts", '../assistant/weighing', 'somebody who cries'],
   ['a hundred beside a number nobody can read is a hundred', 'packages/assistant/src/amounts.ts', '!LINK.has(before) && !(before in UNIT) && digitWord(before)', '!LINK.has(before) && !(before in UNIT) && !before', '../assistant/heard', 'a word for a number that cannot be read'],
@@ -828,7 +832,9 @@ const windows = (guard, broken) => { const mine = turn.then(() => new Promise((d
   const p = spawn('node', [testOf('windows'), 'chromium', guard], { cwd: root, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] }), end = ending(p); let out = ''; p.stdout.on('data', (x) => { out += x; }); p.stderr.on('data', (x) => { out += x; });
   p.on('close', (code, signal) => { end(); done(!/^(ok|FAIL) /m.test(out) ? 'did not run' : code === 0 ? 'passed' : signal ? 'ran out of time' : broken && !existsSync(seen) ? 'never loads that file' : 'failed'); });
 })); turn = mine; return mine; };
-const quick = only === '--lines', all = BREAKS.filter((b) => quick || b[0].includes(only)), healthy = new Map();          // --lines: only whether each line to break and its test are still there
+// SHARE=0/2 and 1/2: two machines, each with every second fault. A share that is none is red and not "all were noticed".
+const [share, of] = (process.env.SHARE || '0/1').split('/').map(Number); if (!(Number.isInteger(share) && Number.isInteger(of) && share >= 0 && share < of)) throw new Error(`no such share: ${process.env.SHARE}`);
+const quick = only === '--lines', all = BREAKS.filter((b, i) => quick || (i % of === share && b[0].includes(only))), healthy = new Map();          // --lines: only whether each line to break and its test are still there
 let missed = 0, count = 0, next = 0; const no = (word, what, why) => { console.log(`${word} ${what}: ${why}`); missed++; };
 async function one([what, name, from, to, file, guard]) {
   const at = path.join(root, name), times = readFileSync(at, 'utf8').split(from).length - 1;
@@ -842,6 +848,6 @@ async function one([what, name, from, to, file, guard]) {
   if (after === 'failed') console.log(`caught  ${what}`); else if (after === 'passed') no('MISSED ', what, 'its test passes'); else no('CRASHED', what, `its test ${after}, so nothing is proven`);
 }
 await Promise.all(Array.from({ length: availableParallelism() }, async () => { while (next < all.length) await one(all[next++]); }));
-console.log(missed ? `${missed} of ${all.length} went unnoticed` : `All ${all.length} were noticed`);
+console.log(`${missed ? `${missed} of ${all.length} went unnoticed` : `All ${all.length} were noticed`}${of > 1 && !quick ? `, share ${share} of ${of}` : ''}`);
 process.exit(missed ? 1 : 0);
 }

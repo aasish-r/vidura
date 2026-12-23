@@ -7,7 +7,8 @@ on:
   workflow_dispatch:
     inputs:
       ten: { description: 'The emulator, ten times over', type: boolean, default: false }
-      full: { description: 'How often a large file and a phone without room are tried', type: string, default: '' }
+      full: { description: 'How often a large file, a phone without room and a new text size are tried', type: string, default: '' }
+      only: { description: 'Only the checks on the emulator with these words in their name', type: string, default: '' }
       again: { description: 'Only this Kotlin test on the emulator, forty times, and the seconds of rest after each install', type: string, default: '' }
 permissions: { contents: read }
 # A newer push stops the run of the one before, but not where work is joined: every team waits for that answer, and it was cut off four times out of seven.
@@ -122,7 +123,7 @@ jobs:
       - name: The phone starts (nothing of ours has run yet)
         run: apps/android/phone.sh 'system-images;android-37.0;google_apis_playstore;x86_64' pixel_7 hw.cpu.ncore=4 hw.ramSize=4096M
       - name: Everything that is tried on the phone
-        env: { AGAIN: '${{ inputs.again }}', FULL: '${{ inputs.full }}' }
+        env: { AGAIN: '${{ inputs.again }}', FULL: '${{ inputs.full }}', ONLY: '${{ inputs.only }}' }
         run: apps/android/emulator.sh out pictures
       - if: always()
         run: '{ echo ''```''; cat pictures/checks.txt; echo ''```''; } >> "$GITHUB_STEP_SUMMARY"'

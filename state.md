@@ -34,17 +34,16 @@ At 00:16: 67 jobs waiting, at 00:20: 48. `quick4` asked for all six runs three t
 
 ## The critical path to the first testers
 
-23:58 UTC, by the keeper. Everybody stood still from 21:45 to 23:40.
+23 December, 00:38 UTC, by the keeper.
 
-1. **Two findings of weight high** (security, round 5), with their teams, privately. No `build/first` before they are mended. The keeper asks "go or wait" for each branch.
-2. `trial/next` is 9e1ea0b: `heard2`, `one-record`, `looked-at` with `not-told`, `keeps-trying`, `first-cut`. Two reds are to be explained first: **Safari on the Mac and the iPhone** ("never became ready", the engine silent; U2, ten runs each on 9e1ea0b and 6a12e46) and **Android**, the half-written sentence after a new text size (U3).
-3. `build/fix-records` (V2, #54), as soon as V2 names a commit with green runs.
-4. **The second step, held until 2 is known:** `build/second-step` 9cb5de5: `easy-in-first`, `easy-in-next`, `easy-in-short` 20b2894, `faster` a1463cc. 1,606 unit tests green before the last test came in, world but for #54. It meets `fix-records` in `host.ts`.
-5. The third: `hours` 563583c (V1 has said yes), `twins-on-meet`, `lighter`; they lie on `build/meet` 93cfb68. **Speed there: 3,735 ms of 3,000 for a sentence said as the day appears, and 1,002 of 1,000** (V4, `build/quick4`). Two reds are I1's: the walks, and "the button to come in moves under the finger".
-6. Wait: `care-first` (G1 and the reviewer), `easy-in` (I1), `weigh3` 4efae7f (M1, full run open).
-7. One whole run on one commit, every speed for a fair machine, syncing the long way. Then `build/first`. #9 last.
+1. **Findings of weight high** (security, round 9: three), with their teams, privately. No `build/first` before they are mended. The lead's go for the branches below holds until the lead writes "wait".
+2. **`trial/next` is 2140e40** since 00:36: `fix-records` 618752a and the ways in. All six runs are started. Safari's red of 9e1ea0b was the machine: 560 starts, every one came.
+3. Small ones, each when its team names a commit with green runs: U3's half sentence; `safari-calm` (U2, 8af71d9 or 623a9d0; merged here as e1a527b, U2's side in `engine.yml`); V2's 7bdbdab (the call of half past midnight, and a new number for its decision, there are two 135).
+4. **The third step:** `hours` 563583c, `twins-on-meet` bbaeb45, `lighter` ce6ec76, all on `build/meet` 93cfb68, and `one-question` f9da3c0, with `quick4` (V4), whose speed runs are in the queue. All together, so that no commit is over the limit of 3,000 ms. Two pieces of `one-question` are in 2140e40 already. V1 wants to look once at the place where a medicine is filed when `fix-records` meets it.
+5. Wait: `care-first` (G1 and the reviewer), `easy-in` (I1), `weigh3` (M1, set ten).
+6. One whole run on one commit, every speed for a fair machine, syncing the long way. Then `build/first`. #9 last.
 
-Merge by the commit that was approved, never by the name of a branch. Look at the exit code of lint. `npm run lines` asks all seven lists.
+Merge by the commit that was approved, never by the name of a branch. Look at the exit code of lint. `npm run lines` asks all seven lists. Read the answer of a check before writing about it.
 
 ## Chokes
 

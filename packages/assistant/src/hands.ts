@@ -10,6 +10,8 @@ import type { Opens } from './reader.ts';
 
 /** What the assistant may know without asking. Names and places are here only so that they can be hidden. */
 export interface Me extends Known {
+  /** A time counted from now that stands in this sentence (soon.ts). */
+  near?: { minutes: number; what: string; now: boolean; /** They asked to be reminded, and it is the only time in the sentence: it is asked about, and no rule makes another hour of its figures. */ ask?: string };
   now: Wall; today: Day;         // today as lived: before sleep it is still yesterday's date
   zone: string; currency: string; country: string;
   address: string;               // "madam", a name, or empty. Never leaves the phone
@@ -95,7 +97,7 @@ export interface Hands {
 /** Neither deeds nor pending: nothing changes. `stands`: what was filed already is right. `instead`: these deeds take the place of what was filed already. */
 /** `gives`: this fund gives way from now on, and then the choice that waited for it is answered. `line`: what is said about it whatever it costs. */
 /** `unread`: the sentence stays unread, for this reason, and is read later like any other. */
-export interface Option { key: string; label: string; undo?: string; unread?: Why; gives?: { id: Id; choice: Query; line?: string }; deeds?: Deed[]; pending?: Pending; stands?: true; instead?: true; time?: { every?: true; unsure?: true; like?: string[]; often?: string }; tablet?: 'medicine' | 'device' }
+export interface Option { key: string; label: string; undo?: string; unread?: Why; gives?: { id: Id; choice: Query; line?: string }; deeds?: Deed[]; pending?: Pending; /** So many minutes from the moment in which it is pressed. `at`: from when it was said, and the hour stands on the button. */ soon?: { minutes: number; at?: true }; stands?: true; instead?: true; time?: { every?: true; unsure?: true; like?: string[]; often?: string }; tablet?: 'medicine' | 'device' }
 /** `aside`: words that were said and not understood, such as "not on Sunday". The text names them, so nobody may answer where the text cannot be read. */
 export interface Asks { text: string; options: Option[]; pending?: Pending; rings?: string[]; next?: Asks[]; aside?: string }
 /** The whole list of what may be passed on (the lead's, 22 December 2026). What docs/guardrails.md declines is not on it, and neither is anything in doubt. */

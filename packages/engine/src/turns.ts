@@ -7,7 +7,7 @@ import { again, type Answer, blank, fillIndia, lacksIndia, NoTable, type Hands, 
 import { reminds } from '@vidura/assistant/remind';
 import type { Done, FutureCard, Go, Turn } from './api.ts';
 import { futureCard, moment } from './answers/futures.ts';
-import { causes, turnOf } from './answers/said.ts';
+import { causes, pickIn, turnOf } from './answers/said.ts';
 import { forget, goesWith, happening, marked, moved, toSave } from './commands.ts';
 import { file, idsFrom, legsFor } from './deeds.ts';
 import { tonight, upper, weekday } from './format.ts';
@@ -47,7 +47,7 @@ export interface Told {
 export interface Turns {
   say(text: string, here: Go | undefined, onStep: ((t: Turn) => void) | undefined, id: Id): Promise<Turn>;
   /** `at`: pressed on a reminder, which may be long before it is filed. */
-  choose(id: Id, key: string, at?: { day: Day; now: string }): Promise<Done>;
+  choose(id: Id, key: string, at?: { day: Day; now: string }, when?: { day?: Day; at: string }): Promise<Done>;
   /** Read again what had to wait. Stops at the first sentence that still cannot be read. */
   /** `now`: something changed, such as the connection, so do not wait for the next try. The day's limit still holds. */
   again(now?: true): Promise<void>;
@@ -192,8 +192,8 @@ export function turnsOf(o: Told): Turns {
   /** The plain answer for a sentence whose change stands and whose answer was never written. */
   const finish = (c: Ctx, id: Id) => { const all = causes(c, id).changed, change = all.at(-1)!.at; write(id, { state: 'done', change, counts: all.map((x) => x.at).filter((at) => deviceOf(at) === deviceOf(change)), line: say('noted', {}, { address: '', lang: 'en' }) }); };
 
-  const choose = async (id: Id, key: string, at?: { day: Day; now: string }): Promise<Done> => { if (!working.has(id)) begin(id); try { return await chosen(id, key, at); } finally { if (!working.has(id)) began.delete(id); o.met(); } };
-  async function chosen(id: Id, key: string, at?: { day: Day; now: string }): Promise<Done> {
+  const choose = async (id: Id, key: string, at?: { day: Day; now: string }, when?: { day?: Day; at: string }): Promise<Done> => { if (!working.has(id)) begin(id); try { return await chosen(id, key, at, when); } finally { if (!working.has(id)) began.delete(id); o.met(); } };
+  async function chosen(id: Id, key: string, at?: { day: Day; now: string }, when?: { day?: Day; at: string }): Promise<Done> {
     const h = get(id), r = replyOf(h); if (!h || !r) return { ok: false };
     if (r.sealedKind !== undefined) {
       const held = caught.get(id); if (key !== 'seal' && key !== 'forget') return { ok: false };
@@ -212,7 +212,14 @@ export function turnsOf(o: Told): Turns {
     if (r.weigh) return pickWay(h, r, key);
     // Nobody will read it, and it need not stay a dead end: it becomes a task, with the day and the hour that can be read here.
     const task = key === 'task' && r.state === 'kept' && isHeld(h) && !!h.text;
-    const option = r.question?.options.find((x) => x.key === key); if (!task && (!option || r.state !== 'asking')) return { ok: false };
+    let option = r.question?.options.find((x) => x.key === key) as Option | undefined;
+    // "Another time", with the day and the hour in the same step. An hour that is over is said, and nothing is changed.
+    if (when && option?.pending?.need === 'time') {
+      const p = option.pending, c = o.ctx(), day = when.day; if (!pickIn(c, r).pick || !/^([01]\d|2[0-3]):[0-5]\d$/.test(when.at) || (day && !/^\d{4}-\d\d-\d\d$/.test(day)) || (!day && !p.deed.repeat)) return { ok: false };
+      if (day && `${day}T${when.at}` <= c.now.slice(0, 16)) return { ok: false, line: say(day === c.now.slice(0, 10) ? 'hourGone' : 'dayGone', { time: c.f.clock(`${day}T${when.at}`) }, voice(c, h.text ?? '')) };
+      const { part: _, ...was } = p.deed.when; option = { key: 'at', label: '', deeds: [...(p.beside ?? []), { ...p.deed, when: { ...was, ...(day ? { day } : {}), at: when.at as `${number}:${number}` } }], ...(p.filed ? { instead: true } : {}) };
+    }
+    if (!task && (!option || r.state !== 'asking')) return { ok: false };
     await table(id, at, h.text ?? '', JSON.stringify(option ?? null));
     const { hands, kept, why } = handsFor(id, undefined, at, () => {}), a = await wholly(id, () => task ? asTask(h.text!, hands) : settle(option as Option, h.text ?? '', hands, r.change)), said = replyFor(id, a, kept, (option as Option | undefined)?.unread ?? why.last, r);
     // What the sentence had made before it asked stays part of its answer, with its Undo.

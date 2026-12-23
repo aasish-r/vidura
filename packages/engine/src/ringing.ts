@@ -1,7 +1,8 @@
 // May Vidura say that it will ring? Only where the phone has said yes. Where nothing can ring, the answer itself says so, because a small line under it was not read (#65).
 import { addDays, isDose, isThing, type Rec, type Wall } from '@vidura/core';
-import { say, voiceFor } from '@vidura/assistant/lines';
+import { say, type Voice, voiceFor } from '@vidura/assistant/lines';
 import { ringsAt } from './agenda.ts';
+import { upper } from './format.ts';
 import { rings } from './open-hour.ts';
 import type { Ctx } from './views/types.ts';
 
@@ -16,6 +17,11 @@ export function nextRing(c: Ctx, r: Rec): Wall | undefined {
   if (!isThing(r)) { const at = isDose(c.s, r) ? r.act === 'do' && r.state === 'planned' ? r.when.start : undefined : ringsAt(c, r); return at && at > c.now ? at : undefined; }
   if (r.state === 'dropped' || r.state === 'done') return undefined;
   const all = (r.rule ? c.s.between(c.today, addDays(r.rule.from > c.today ? r.rule.from : c.today, 32)) : c.s.touching(r.id)).filter((h) => h.thing === r.id); for (const h of all) { const at = nextRing(c, h); if (at) return at; } return undefined;
+}
+/** Outside English, and only where the phone will do it: "Paani peena. Yaad dilaya jayega: 15:29." The day is said unless it is today. */
+export function remindsLine(c: Ctx, all: Rec[], v: Voice): string | undefined {
+  const [r, ...more] = all.filter((x) => isThing(x) && x.role === 'task'), at = r && !isDose(c.s, r) && !more.length && promises(c) ? nextRing(c, r) : undefined; if (!at || !isThing(r)) return undefined; const day = at.slice(0, 10) === c.today ? '' : c.f.day(at.slice(0, 10), { from: c.today });
+  return `${upper(r.name)}. ${say('remindsAt', { when: [day, c.f.clock(at)].filter(Boolean).join(', ') }, v)}`;
 }
 const ASKS = [['ringsNot', 'whenFor'], ['ringsNotFor', 'isItFor'], ['ringsWhich', 'whichFor'], ['remindWhat', 'whatFor']] as const, GAP = '\u0000';
 /** A question of Vidura's as it is asked here. "This does not ring yet. When shall I remind you?" is a promise. Where nothing can ring the question says so, and only the hour is asked for. */

@@ -1,12 +1,13 @@
 // What was said, word for word, and what each sentence became.
 import { addDays, type Change, type Day, dayNo, type Happening, type Id, isThing, type Rec, livedOn, isDose } from '@vidura/core';
 import { say, voiceFor } from '@vidura/assistant/lines';
+import { reminds, saysLength } from '@vidura/assistant/remind';
 import type { Go, Row, Turn } from '../api.ts';
 import { spoken, tonight, upper } from '../format.ts';
 import { EXAMPLES, L } from '../lines.ts';
 import { type Reply, replyOf, waitedOut, WENT } from '../reply.ts';
 import { rings } from '../open-hour.ts';
-import { askedHere, silence, toRing } from '../ringing.ts';
+import { askedHere, promises, remindsLine, silence, toRing } from '../ringing.ts';
 import type { DayViews } from '../views/day.ts';
 import { anySent, sentOf } from '../went.ts';
 import type { Ctx, Impl } from '../views/types.ts';
@@ -54,19 +55,24 @@ const MAY_GO = { ask: 'mayGo', what: 'mayGoWhat', gets: 'mayGoGets', who: 'mayGo
 /** All of it in the language the sentence was said in, or all of it in English: the same rule as for its line. */
 const words = <K extends string>(h: Happening, keys: Record<K, string>): Record<K, string> => { const v = { ...voiceFor('', h.text ?? '') }; return Object.fromEntries(Object.entries(keys).map(([k, line]) => [k, say(line as 'mayGo', {}, v)])) as Record<K, string>; };
 /** An answer, drawn again. Its words and its figures are the ones it gave; the rows are read fresh, because a record may have moved since. */
+/** "Another time" of something that is no medicine: its day and its hour in one step, with today chosen already. What comes again has its days, so only the hour is asked. */
+export function pickIn(c: Ctx, r: Reply): { pick?: { key: string; day?: Day } } {
+  const o = r.question?.options.find((x) => x.key === 'other' && x.pending?.need === 'time'), p = o?.pending; if (p?.need !== 'time' || p.deed.dose || p.times || p.step || (p.deed.do !== 'task' && p.deed.do !== 'event')) return {};
+  return { pick: { key: 'other', ...(p.deed.repeat ? {} : { day: p.deed.when.day && p.deed.when.day >= c.now.slice(0, 10) ? p.deed.when.day : c.now.slice(0, 10) as Day }) } };
+}
 export function turnOf(c: Ctx, h: Happening): Turn {
   const r: Reply = replyOf(h) ?? { state: 'kept' }, back = !!r.change && c.s.undone(r.change!), quote = r.quote ? c.s.get(r.quote) : undefined, n = usedCount(c, h), first = isFirst(c, h, (id) => madeBy(c, id));
   const seen = r.show?.map((id) => c.s.get(id)).filter((x): x is Rec => !!x) ?? [], found = foundIn(c, seen), sums = (r.sums ?? []).map((x, i) => ({ id: `sum:${i}`, name: upper(x.covers), right: x.value }));
   const lists = [...(sums.length ? [{ title: L.theFigures, rows: sums }] : []), ...found], recalled = sentOf(h).some((x) => x.job === 'recall') ? n : 0, sent = r.leaving === 'forget' && (!!c.s.find(WENT) || anySent(c.s));
-  const own = voiceFor('', h.text ?? ''), will = first && r.state === 'done' && !/ I did not understand “/.test(r.line ?? '') && own.lang === 'en' && !own.other ? understood(c, madeBy(c, h.id), /\b(at|by) (\d|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|noon|midnight|half|quarter)|\d ?[ap]\.?m\b|\d:\d\d/i.test(h.text ?? ''), h.text ?? '') : undefined;
+  const own = voiceFor('', h.text ?? ''), ringing = !back && r.state === 'done' && !r.shows && (reminds(h.text ?? '') || saysLength(h.text ?? '')) ? madeBy(c, h.id) : undefined, one = ringing?.filter((x) => isThing(x) && x.role === 'task' && !isDose(c.s, x)).length === 1 && ringing.some((x) => toRing(c, x)) && promises(c), will = (first || one) && r.state === 'done' && !/ I did not understand “/.test(r.line ?? '') && own.lang === 'en' && !own.other ? understood(c, madeBy(c, h.id), /\b(at|by) (\d|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|noon|midnight|half|quarter)|\d ?[ap]\.?m\b|\d:\d\d/i.test(h.text ?? ''), h.text ?? '') : undefined;
   // Something here has an hour that a phone would ring at, and nothing can: the answer says so itself, in the language it was given in.
   const live = (r.state === 'done' || r.state === 'asking') && !back ? [...madeBy(c, h.id), ...changedIds(c, h.id).map((id) => c.s.get(id)).filter((x): x is Rec => !!x)] : [], hush = live.length ? silence(c) : undefined, mute = hush && live.some((x) => toRing(c, x)) ? hush : undefined, after = mute ? say(mute === 'no' ? 'ringsOff' : 'cannotRing', {}, own) : '';
   const whole = (line: string): string => after && !line.endsWith('?') ? `${line.replace(/([^.!?…])$/, '$1.')} ${after}` : line;
   // Has the question said it already? Then no small line under it says it once more.
   const text = r.question && askedHere(c, h.text ?? '', r.question.text), told = text !== r.question?.text;
   return {
-    id: h.id, said: h.text ?? '', at: atText(c, h), state: r.state, became: first ? madeBy(c, h.id).map((x) => placeRow(c, x)) : becameRows(c, h.id), ...(first ? { first: { title: L.first.now, foot: [c.place.kind === 'web' && !mute && madeBy(c, h.id).some(hasHour) ? L.first.noRing : '', (c.place.vault === undefined && !c.place.forgets) || copied(c) ? L.first.allSetup : ''].filter(Boolean).join(' ') } } : {}), ...(r.leaving ? { leaving: r.leaving, line: r.leaving === 'forget' ? L.forgetAll(c.place.kind, !!c.joined, sent) : c.s.things().some((t) => t.sealed) ? L.giveAllSealed : L.giveAll } : waitedOut(h, c.today) ? { line: L.notRead } : will ? { line: whole(will) } : r.line ? { line: whole(r.line) } : r.lost ? { line: L.answerGone } : {}), ...(r.change && !back ? { change: r.change } : {}),
-    ...(r.state === 'choosing' && r.cards ? { futures: r.cards } : {}), ...(nowGives(c, r, back)), ...(r.state === 'choosing' && r.more ? { another: true as const } : {}), ...(r.question && !r.chosen && (r.state === 'asking' || r.state === 'stopped') ? { question: { text: whole(text!), options: r.question.options.map(({ key, label }) => ({ key, label })) } } : {}),
+    id: h.id, said: h.text ?? '', at: atText(c, h), state: r.state, became: first ? madeBy(c, h.id).map((x) => placeRow(c, x)) : becameRows(c, h.id), ...(first ? { first: { title: L.first.now, foot: [c.place.kind === 'web' && !mute && madeBy(c, h.id).some(hasHour) ? L.first.noRing : '', (c.place.vault === undefined && !c.place.forgets) || copied(c) ? L.first.allSetup : ''].filter(Boolean).join(' ') } } : {}), ...(r.leaving ? { leaving: r.leaving, line: r.leaving === 'forget' ? L.forgetAll(c.place.kind, !!c.joined, sent) : c.s.things().some((t) => t.sealed) ? L.giveAllSealed : L.giveAll } : waitedOut(h, c.today) ? { line: L.notRead } : will ? { line: whole(will) } : one && r.line && !/samajh nahi|“|«|„/.test(r.line) && remindsLine(c, ringing!, own) ? { line: remindsLine(c, ringing!, own) } : r.line ? { line: whole(r.line) } : r.lost ? { line: L.answerGone } : {}), ...(r.change && !back ? { change: r.change } : {}),
+    ...(r.state === 'choosing' && r.cards ? { futures: r.cards } : {}), ...(nowGives(c, r, back)), ...(r.state === 'choosing' && r.more ? { another: true as const } : {}), ...(r.question && !r.chosen && (r.state === 'asking' || r.state === 'stopped') ? { question: { text: whole(text!), options: r.question.options.map(({ key, label }) => ({ key, label })), ...pickIn(c, r) } } : {}),
     ...(lists.length ? { lists } : {}), ...(seen.length ? { foot: L.searchedHere(c.place.kind, recalled) } : {}), ...(r.could ? { could: could(c, h.text ?? '') } : {}), ...(n ? { used: { count: n, go: { to: 'used' as const, answer: h.id } } } : {}), ...(r.shows && !back ? { shows: r.shows } : {}),
     ...(quote && !isThing(quote) && quote.text ? { quote: { intro: L.lastLikeThis, words: quote.text, go: { to: 'said' as const, id: quote.id } } } : {}), ...(r.care ? { care: r.care } : {}), ...(rings(c) && r.question?.rings && !told && !r.chosen && r.state === 'asking' ? { mayRing: true as const } : {}), ...(mute === 'no' || (told && silence(c) === 'no' && r.state === 'asking') ? { ringsOff: true as const } : {}), ...(r.provisional && r.waits !== 'held' ? { provisional: true as const } : {}), ...((r.waits === 'unasked' || r.waits === 'held') && !waitedOut(h, c.today) ? { unread: r.waits, ...(r.state === 'kept' ? r.waits === 'unasked' ? { mayGo: words(h, MAY_GO) } : { alone: spared(words(h, ALONE), h.text ?? '') } : {}) } : {}), ...(r.sealedKind !== undefined && r.state === 'stopped' ? { sealedKind: r.sealedKind } : {}), ...(r.go ? { go: r.go } : {}),
   };

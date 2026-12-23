@@ -112,7 +112,8 @@
 .moving { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 28px; padding-top: 8px; }
 /* What ends something for good stands below the rest, on a line of its own. */
 .ending { flex-basis: 100%; text-align: center; }
-.moving form { display: grid; gap: 10px; flex: 1; }
+.moving form, .pick-time { display: grid; gap: 10px; flex: 1; }
+.pick-time { padding-top: 10px; }
 
 /* The bell */
 .bell-list { display: grid; gap: 10px; }

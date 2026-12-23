@@ -2,7 +2,7 @@
 
 import { useSignal } from '@preact/signals';
 import type { Command, FutureCard, Go, Out, Row, Turn } from '@vidura/engine';
-import { useEffect } from 'preact/hooks';
+import { useEffect, useRef } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
 import { run, status, useView } from '../../engine.ts';
 import { announce } from '../../parts/announce.tsx';
@@ -13,7 +13,7 @@ import { LetRing, MakeTask, MayGo, NoRing, Older } from '../../parts/leave.tsx';
 import { To } from '../../parts/link.tsx';
 import { OfferCard, useAsks } from '../../parts/offer.tsx';
 import { DayRow, ListRow, NowRow, Rows, SleepBand } from '../../parts/rows.tsx';
-import { Button, Card, FootNote, Pair, Said, Undo, useRefused, Voice } from '../../parts/words.tsx';
+import { Button, Card, Field, FootNote, Pair, Said, Undo, useRefused, Voice } from '../../parts/words.tsx';
 import { back, go } from '../../router.ts';
 import { Saving } from '../../parts/saving.tsx';
 import { saveAll } from '../../save.ts';
@@ -116,10 +116,22 @@ function Choosing({ t, futures }: { t: Turn; futures: NonNullable<Turn['futures'
 }
 
 /** A question back, or a number that was stopped before it went anywhere. */
+/** The day and the hour in one step. Today is chosen already. */
+function PickTime({ turn, pick }: { turn: string; pick: NonNullable<NonNullable<Turn['question']>['pick']> }) {
+  const box = useRef<HTMLFormElement>(null), refused = useRefused(); useEffect(() => { box.current?.querySelector<HTMLInputElement>('input[type=time]')?.focus(); }, []);
+  const set = async (e: Event) => { e.preventDefault(); const f = new FormData(e.currentTarget as HTMLFormElement), day = f.get('day'); refused.told(await decide({ do: 'choose', turn, key: pick.key, when: { ...(day ? { day: String(day) as `${number}-${number}-${number}` } : {}), at: String(f.get('time')) } })); };
+  return (
+    <form class="pick-time" ref={box} aria-label={COPY.anotherTime} onSubmit={(e) => void set(e)}>
+      {pick.day ? <Pair><Field label={COPY.day} name="day" type="date" required defaultValue={pick.day} min={status.value?.dayAt} /><Field label={COPY.time} name="time" type="time" required /></Pair> : <Field label={COPY.time} name="time" type="time" required />}
+      <Button type="submit" small>{COPY.setTime}</Button>{refused.line}
+    </form>
+  );
+}
+
 function Asking({ t, question: q }: { t: Turn; question: NonNullable<Turn['question']> }) {
-  useAsks(); const lock = useLock(), choose = (key: string) => () => decide({ do: 'choose', turn: t.id, key });
-  const buttons = <Pair>{q.options.map((o, i) => <Button key={o.key} small look={t.state === 'stopped' && i === 0 ? 'main' : 'plain'} disabled={lock.busy} onClick={() => void (o.key === 'seal' ? lock.open(choose(o.key)) : choose(o.key)())}>{o.label}</Button>)}</Pair>;
-  if (t.state !== 'stopped') return <div class="gutter-card">{t.line !== q.text && <Voice>{q.text}</Voice>}{buttons}</div>;
+  useAsks(); const lock = useLock(), picking = useSignal(false), { pick } = q, choose = (key: string) => () => decide({ do: 'choose', turn: t.id, key });
+  const buttons = <Pair>{q.options.map((o, i) => <Button key={o.key} small {...(o.key === pick?.key ? { 'aria-expanded': picking.value } : {})} look={t.state === 'stopped' && i === 0 ? 'main' : 'plain'} disabled={lock.busy} onClick={() => { if (o.key === pick?.key) picking.value = !picking.value; else void (o.key === 'seal' ? lock.open(choose(o.key)) : choose(o.key)()); }}>{o.label}</Button>)}</Pair>;
+  if (t.state !== 'stopped') return <div class="gutter-card">{t.line !== q.text && <Voice>{q.text}</Voice>}{buttons}{picking.value && pick && <PickTime turn={t.id} pick={pick} />}</div>;
   return <><Card><div class="card-head sealed"><LockIcon /><h2>{COPY.keepSealed}</h2></div>{q.text !== t.line && <p class="second">{q.text}</p>}{buttons}</Card>{lock.gate}<FootNote>{COPY.caught}</FootNote></>;
 }
 

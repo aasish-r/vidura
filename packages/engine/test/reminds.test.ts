@@ -1,0 +1,116 @@
+// Everyday sentences of people who want to be reminded in a little while. None may ask back what was said, each rings at that very minute, and no name holds the time.
+// Clock: 23 December 2026, 15:26 in India, a phone that may ring, nobody else to read the sentence. No native speaker has read the ones that are not English.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { createEngine, type Options } from '../src/host.ts';
+import type { Agenda } from '../src/phone.ts';
+
+const START = Date.parse('2026-12-23T15:26:00+05:30');
+async function phone(at = START, o: Partial<Options> = {}) { let now = at; const e = createEngine({ clock: () => (now += 10), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), ...o }); await e.run({ do: 'ringing', ring: 'yes' }); await e.run({ do: 'connect', source: 'model', on: false }); return { e, later: (min: number) => { now += min * 60_000; } }; }
+type E = Awaited<ReturnType<typeof phone>>['e'];
+const wall = (ms: number) => new Date(ms + 19_800_000).toISOString().slice(5, 16).replace('T', ' ');
+const agenda = async (e: E) => { let a: Agenda | undefined; const stop = e.agenda((x) => { a = x; }); await new Promise((r) => setTimeout(r, 3)); stop(); return a!.entries; };
+const rung = async (e: E) => (await agenda(e)).filter((x) => !x.after && !/^(?:open|hour)[@/]/.test(x.id)).map((x) => `${wall(x.at)} ${x.title}`);
+const press = async (e: E, id: string, key: string, when?: { day?: `${number}-${number}-${number}`; at: string }) => { const d = await e.run({ do: 'choose', turn: id, key, ...(when ? { when } : {}) }); return { ...(await e.once('turn', { id })), ok: d.ok, told: d.line }; };
+const SAID: [said: string, name: string, minutes: number][] = [
+  ['drink water in 3 minutes', 'Drink water', 3],
+  ['remind me to drink water in 3 minutes', 'Drink water', 3],
+  ['remind me in 3 minutes to drink water', 'Drink water', 3],
+  ['in 3 minutes remind me to drink water', 'Drink water', 3],
+  ['drink water reminder 3 minutes', 'Drink water', 3],
+  ['drink water reminder in 3 mins', 'Drink water', 3],
+  ['reminder 3 mins drink water', 'Drink water', 3],
+  ['reminder in half an hour to call Asha', 'Call Asha', 30],
+  ['remind me in half an hour to call Asha', 'Call Asha', 30],
+  ['remind me in an hour to call Asha', 'Call Asha', 60],
+  ['remind me after 90 mins to switch off the geyser', 'Switch off the geyser', 90],
+  ['remind me in an hour and a half to check the rice', 'Check the rice', 90],
+  ['remind me 10 minutes from now to turn off the gas', 'Turn off the gas', 10],
+  ['set a timer for 10 minutes to check the rice', 'Check the rice', 10],
+  ['set an alarm for 20 minutes to check the oven', 'Check the oven', 20],
+  ['can you remind me in 5 minutes to lock the door?', 'Lock the door', 5],
+  ['please remind me in 2 hours to call the bank', 'Call the bank', 120],
+  ["don't let me forget to call Kiran in 15 minutes", 'Call Kiran', 15],
+  ['set a reminder in 45 minutes to pick up Divya', 'Pick up Divya', 45],
+  ['3 minute mein paani peena yaad dilana', 'Paani peena', 3],
+  ['3 minute baad paani peena yaad dilana', 'Paani peena', 3],
+  ['paani peena 3 minute baad yaad dilana', 'Paani peena', 3],
+  ['mujhe 10 minute baad gas band karna yaad dila dena', 'Gas band karna', 10],
+  ['aadhe ghante baad chai yaad dilana', 'Chai', 30],
+  ['aadhe ghante mein Asha ko call karna yaad dilana', 'Asha ko call karna', 30],
+  ['ek ghante baad kapde sukhana yaad dilana', 'Kapde sukhana', 60],
+  ['dedh ghante baad chai yaad dilana', 'Chai', 90],
+  ['dedh ghanta baad geyser band karna yaad dilana', 'Geyser band karna', 90],
+  ['dhai ghante baad doodh lana yaad dilana', 'Doodh lana', 150],
+  ['do ghante baad Asha ko call karna hai yaad dilana', 'Asha ko call karna', 120],
+  ['5 min baad remind karna chai banana', 'Chai banana', 5],
+  ['15 mins mein reminder laga do gas band karna', 'Gas band karna', 15],
+  ['yaad dilana 20 minute baad doodh lena', 'Doodh lena', 20],
+  ['bees minute baad yaad dilana doodh lena', 'Doodh lena', 20],
+  ['3 मिनट बाद पानी पीना याद दिलाना', 'पानी पीना', 3],
+  ['आधे घंटे में आशा को फ़ोन करना याद दिलाना', 'आशा को फ़ोन करना', 30],
+  ['डेढ़ घंटे बाद गैस बंद करना याद दिलाना', 'गैस बंद करना', 90],
+  ['मुझे 10 मिनट बाद चाय याद दिला देना', 'चाय', 10],
+  ['दो घंटे बाद कपड़े सुखाना याद दिलाना', 'कपड़े सुखाना', 120],
+  ['3 nimishallo neellu tagali gurthu cheyyi', 'Neellu tagali', 3],
+  ['3 nimishala tarvata neellu tagali gurthu cheyyi', 'Neellu tagali', 3],
+  ['neellu tagali 3 nimishallo gurthu cheyyi', 'Neellu tagali', 3],
+  ['ara gantalo Asha ki call cheyyali gurthu cheyyi', 'Asha ki call cheyyali', 30],
+  ['ganta tarvata gas aapali ani gurthu cheyyi', 'Gas aapali', 60],
+  ['naku padi nimishallo gurthu cheyyi tea tagali', 'Tea tagali', 10],
+  ['gantannaralo battalu teeyali gurthu cheyandi', 'Battalu teeyali', 90],
+  ['rendu gantala tarvatha paalu konali gurthu cheyyi', 'Paalu konali', 120],
+  ['3 నిమిషాల్లో నీళ్ళు తాగాలి గుర్తు చేయి', 'నీళ్ళు తాగాలి', 3],
+  ['అరగంటలో ఆశాకి ఫోన్ చేయాలి గుర్తు చేయి', 'ఆశాకి ఫోన్ చేయాలి', 30],
+  ['గంట తర్వాత గ్యాస్ ఆపాలి గుర్తు చెయ్యి', 'గ్యాస్ ఆపాలి', 60],
+  ['పది నిమిషాల తర్వాత టీ తాగాలి గుర్తు చేయండి', 'టీ తాగాలి', 10],
+  ['3 minute baad paani peena hai', 'Paani peena', 3],
+  ['3 nimishallo neellu tagali', 'Neellu tagali', 3],
+  ['remind me in 1 hour 20 minutes to call Asha', 'Call Asha', 80],
+  ['remind me in 1.5 hours to call Asha', 'Call Asha', 90],
+  ['lock the door reminder in 10 minutes', 'Lock the door', 10],
+  ['stretch in 20 mins', 'Stretch', 20],
+  ['remind me in quarter of an hour to stir the soup', 'Stir the soup', 15],
+  ['remind me in an hour and 30 minutes to check the oven', 'Check the oven', 90],
+  ['remind me in twenty five minutes to call Divya', 'Call Divya', 25],
+];
+test('sixty everyday sentences: none asks back, each rings at that minute, and no name holds the time', async () => {
+  assert.equal(SAID.length, 60); for (const [said, name, minutes] of SAID) {
+    const { e } = await phone(), t = await e.say(said), at = wall(START + minutes * 60_000); assert.equal(t.state, 'done', `${said}: ${t.question?.text}`); assert.deepEqual(await rung(e), [`${at} ${name}`], said);
+    assert.ok(t.line!.includes(at.slice(6)) && /I will remind you|Yaad dilaya jayega/.test(t.line!), `${said}: ${t.line}`);
+  }
+});
+test('the answer says it in the owner\'s words, the first time and later', async () => {
+  for (const before of [undefined, 'Buy milk']) for (const said of ['drink water in 3 minutes', 'drink water reminder 3 minutes']) { const { e } = await phone(); if (before) await e.say(before); assert.equal((await e.say(said)).line, 'Noted. I will remind you to drink water at 15:29.'); }
+  const { e } = await phone(); assert.equal((await e.say('Dentist in two hours')).line, 'Noted. I will keep today at 17:26 for the dentist.'); assert.deepEqual(await rung(e), [], 'an appointment does not ring by itself');
+});
+test('a time that was heard and is not certain is the first choice, with its hour, and nothing is set before a tap', async () => {
+  for (const [said, first, name] of [['remind me to meditate 10 minutes', 'In 10 minutes, 15:36', 'Meditate'], ['30 minute walk reminder', 'In 30 minutes, 15:56', 'Walk'], ['remind me in about 10 minutes to stir the soup', 'In 10 minutes, 15:36', 'Stir the soup'], ['remind me in 10-15 minutes to stir the soup', 'In 15 minutes, 15:41', 'Stir the soup'], ['remind me in about 1 hour 30 minutes to stir the soup', 'In 1 h 30 min, 16:56', 'Stir the soup']] as const) {
+    const { e } = await phone(), t = await e.say(said); assert.equal(t.question?.options[0].label, first, said); assert.deepEqual(await rung(e), [], said); await press(e, t.id, 'said'); assert.deepEqual(await rung(e), [`12-23 ${first.slice(-5)} ${name}`], said); assert.equal([...e.store.things('task')].length, 1, said);
+  }
+  // Nobody answers: the question rings at the hour that was heard. When that is over, the button sets nothing in the past.
+  const { e, later } = await phone(), t = await e.say('remind me to meditate 10 minutes'); assert.deepEqual((await agenda(e)).filter((x) => /^hour@/.test(x.id)).map((x) => wall(x.at)), ['12-23 15:36']);
+  later(20); const u = await press(e, t.id, 'said'); assert.match(u.question!.text, /^15:36 has passed today\./); assert.deepEqual(await rung(e), []);
+});
+test('what is no time from now is never offered as one', async () => {
+  for (const said of ['remind me to walk for 30 minutes', "don't remind me in 10 minutes", 'har 2 ghante paani peena yaad dilana', 'remind me 10 minutes after the meeting to call Asha', '2 ghante pehle yaad dilana']) { const { e } = await phone(), t = await e.say(said); assert.ok(!t.question?.options.some((o) => o.key === 'said'), said); assert.deepEqual(await rung(e), [], said); }
+});
+test('nothing was said about when: near times come first, counted from the tap, and none that has passed', async () => {
+  const labels = async (at: string) => { const { e } = await phone(Date.parse(`2026-12-23T${at}:00+05:30`)); return (await e.say('remind me to call Asha')).question!.options.map((o) => o.label); };
+  assert.deepEqual(await labels('15:26'), ['In 10 minutes', 'In 1 hour', 'This evening, 18:00', 'Tomorrow morning, 09:00', 'Another time', 'No reminder']); assert.equal((await labels('19:00'))[2], 'This evening, 21:00'); assert.deepEqual((await labels('22:00')).slice(0, 3), ['In 10 minutes', 'In 1 hour', 'Tomorrow morning, 09:00']); assert.deepEqual((await labels('01:00')).slice(0, 3), ['In 10 minutes', 'In 1 hour', 'This morning, 09:00']);
+  const { e, later } = await phone(), t = await e.say('remind me to call Asha'); later(30); await press(e, t.id, 'n10'); assert.deepEqual(await rung(e), ['12-23 16:06 Call Asha']);
+  // A phone in a pocket shows no "in 10 minutes": it would count from another moment.
+  const { e: f } = await phone(); await f.say('remind me to call Asha'); assert.ok((await agenda(f)).every((x) => !x.buttons.some((b) => /^(?:n10|n60|said)$/.test(b.key)) && !/\/(?:n10|n60|said)$/.test(x.after ?? '')));
+});
+test('"Another time" takes the day and the hour in one step, with today chosen already', async () => {
+  const { e } = await phone(), t = await e.say('remind me to call Asha'); assert.deepEqual(t.question!.pick, { key: 'other', day: '2026-12-23' });
+  const past = await press(e, t.id, 'other', { day: '2026-12-23', at: '15:00' }); assert.deepEqual([past.ok, past.told, past.state], [false, '15:00 has passed today.', 'asking']); assert.equal((await press(e, t.id, 'other', { day: '2026-12-22', at: '15:00' })).told, 'That day has passed.'); assert.equal((await press(e, t.id, 'other', { at: '15:40' })).ok, false); assert.deepEqual(await rung(e), []);
+  await press(e, t.id, 'other', { day: '2026-12-24', at: '07:15' }); assert.deepEqual(await rung(e), ['12-24 07:15 Call Asha']); assert.equal([...e.store.things('task')].length, 1);
+  const f = (await phone()).e, u = await f.say('Remind me to take my tablet'); assert.equal(u.question?.pick, undefined, 'a medicine has its own questions');
+});
+test('typed as an answer, a time from now counts, and the day beside an hour is not lost', async () => {
+  for (const [said, at] of [['in 5 minutes', '12-23 15:31'], ['aadhe ghante baad', '12-23 15:56'], ['tomorrow at 5 pm', '12-24 17:00'], ['at 5 pm', '12-23 17:00']] as const) { const { e } = await phone(); await e.say('remind me to call Asha'); await e.say(said); assert.deepEqual(await rung(e), [`${at} Call Asha`], said); }
+});
+test('a tablet in a little while is one dose, or is said back and asked, and never becomes an ordinary reminder', async () => {
+  for (const said of ['remind me to take my tablet in 3 minutes', '3 minute baad dawai yaad dilana', '3 nimishallo tablet vesukovali gurthu cheyyi']) { const { e } = await phone(), t = await e.say(said); assert.ok(`${t.line} ${t.question?.options[0].label}`.includes('15:29'), said); assert.ok(!/every day|Roz/.test(`${t.line} ${t.question?.options[0].label}`), said); assert.ok((await rung(e)).every((x) => /15:29 (?:Tablet|Medicine)|15:59/.test(x)), said); }
+});

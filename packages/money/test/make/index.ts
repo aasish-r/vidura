@@ -4,3 +4,6 @@ import '../../src/pdf-thread.ts';
 export { accountPdf, appPdf, cardPdf, SHAPES, type Account, type Card, type Tx } from './banks.ts';
 export { month, SECRETS } from './month.ts';
 export { mail, MAILS } from './mails.ts';
+
+/** Any PDF from words that are put somewhere on a page: a letter, or a lab's report. */
+export { type Page, type Word, writePdf } from './pdf-writer.ts';

@@ -36,7 +36,7 @@ if (fives.size !== 1) throw new Error(`the sentences in five languages are ${fiv
 const five = sum([...closure([...fives][0], true)].filter((f) => !always.has(f)));
 // What is done with a model's reading: fetched while one reads.
 if (understoods.size !== 1) throw new Error(`what follows a model's answer is ${understoods.size} files here, and not one`);
-const understood = sum([...closure([...understoods][0], true)].filter((f) => !always.has(f) && !papers.has(f) && !gates.has(f)));
+const understood = sum([...closure([...understoods][0], true)].filter((f) => !always.has(f) && !papers.has(f) && !gates.has(f) && !askeds.has(f)));
 // Whether a tablet was taken: fetched for somebody with a medicine on record, or when one is asked about.
 if (askeds.size !== 1) throw new Error(`the answers about a dose are ${askeds.size} files here, and not one`);
 const asked = sum([...closure([...askeds][0], true)].filter((f) => !always.has(f) && !papers.has(f) && !gates.has(f)));

@@ -57,8 +57,13 @@ test('an answer that was worded from it is taken out, and says why', async () =>
 test('the hours of work go along by the name of what they are from', async () => {
   const { e, went } = made(parrot(A('words', { what: 'x' }))); await yes(e); e.change(() => e.store.commit('me', [T('x', 'rhythm', 'Work', { give: 'hold', rule: { freq: 'week', on: [1, 2, 3, 4, 5], at: '09:15', minutes: 500, from: '2026-01-01' } })])); const t = await e.say('Not the small ones, the other kind'); assert.match(went[0].input.hours, /09:15/); await e.run({ do: 'forget', id: 'x' }); assert.doesNotMatch(JSON.stringify(e.store.get(t.id)), /09:15/); assert.match(await request(e, t.id), /a repeating plan that has since been forgotten/);
 });
+test('forgetting takes its words out of a line that was looked at once more, and out of the one that was written anew', async () => {
+  let tries = 0; const [, recs, said, act] = KINDS.find((k) => k[4] === 'weigh')!, sql = nodeSql(), answer = (b: Body): unknown => (b.job === 'weigh' ? { out: { tongue: 'English', kind: 'cost', line: tries++ ? 'Another evening for the marmalade would do.' : 'The marmalade waits for another evening.', quote: '' }, by: 'm low 12345678' } : b.job === 'look' ? { out: { ok: false, why: 'Something is missing.' }, by: 'm low 12345678' } : parrot(act)(b));
+  const { e, went } = made(answer, { sql }); await yes(e); e.change(() => e.store.commit('me', recs)); const t = await e.say(said); assert.deepEqual(went.filter((b) => b.job !== 'understand').map((b) => b.job), ['weigh', 'look', 'weigh']); assert.match(went.find((b) => b.job === 'look')!.input.line, HOLDS); assert.match(went.at(-1)!.input.form, HOLDS);
+  assert.ok((await e.run({ do: 'forget', id: 'x' })).ok); assert.doesNotMatch(all(e, sql), HOLDS); assert.doesNotMatch(await request(e, t.id), HOLDS);
+});
 test('every field of every job is known: whoever adds one says here whose words it holds', () => {
-  const theirs = ['now', 'currency', 'said', 'choice', 'question', 'words', 'form', 'lang', 'mood', 'missing'], taken = ['hours', 'people', 'before', 'things', 'facts', 'earlier', 'rules', 'found', 'sums'], background = ['read_paper', 'file_entry', 'guess'];      // those hang on no sentence, and no engine asks them yet
+  const theirs = ['now', 'currency', 'said', 'choice', 'question', 'words', 'form', 'lang', 'mood', 'missing'], taken = ['hours', 'people', 'before', 'things', 'facts', 'earlier', 'rules', 'found', 'sums', 'line'], background = ['read_paper', 'file_entry', 'guess'];      // those hang on no sentence, and no engine asks them yet
   for (const [job, { fields }] of Object.entries(jobs)) if (!background.includes(job)) for (const f of Object.keys(fields)) assert.ok(theirs.includes(f) || taken.includes(f), `${job}.${f}`);
 });
 test('a fund that was offered to give way leaves the question with its name', async () => {

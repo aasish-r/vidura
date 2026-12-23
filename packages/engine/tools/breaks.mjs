@@ -662,6 +662,8 @@ const BREAKS = [
   ["choices: a figure of the writer's own passes for theirs", "packages/assistant/src/check.ts", "'iu').test(typed) ? '' : m)", "'iu').test(typed) ? '' : '')", "../assistant/kinds", "a good line is not thrown away"],
   ["names: a new fan is called Navin", "packages/assistant/src/mask.ts", "ALONE(word, text) || NEW(word, next)", "ALONE(word, text)", "../assistant/kinds", "a good line is not thrown away"],
   ["choices: what the second look found is not heard", "packages/assistant/src/speak.ts", "if (found?.ok === false &&", "if (false &&", "../assistant/kinds", "looked at once more by itself"],
+  ["choices: a line that was looked at keeps what was forgotten", "packages/assistant/src/speak.ts", "[{ field: 'line', of: any }]", "[]", "forgotten", "a line that was looked at once more"],
+  ["choices: a line that was held back keeps what was forgotten", "packages/assistant/src/speak.ts", "[{ field: 'form', of: any }]", "[]", "forgotten", "takes its words out"],
   ["choices: the second look sees a name", "packages/assistant/src/speak.ts", "send('look', { choice: one(asking, 400)", "send('look', { choice: one(asked, 400)", "../assistant/kinds", "looked at once more by itself"],
   ["lines: the language of a line is not handed on", "packages/assistant/src/check.ts", "/g, '') : bare, lang);", "/g, '') : bare);", "../assistant/advice", "gives no advice"],
   ["lines: you owe is taken for you must", "packages/assistant/src/limits.ts", "line.replace(OWES, '')", "line", "../assistant/advice", "an honest line"],

@@ -103,8 +103,6 @@ export async function weigh(asked: string, given: Weighed, h: Hands, mask: Mask,
   if (!w.facts.length && (empty(asking) || leavesOpen(asking))) return { ...first, line: say(askBack(asking), {}, plainVoice(v)), bare: true, what: true };
   // Somebody has died, and nothing has to be settled. No model is asked, and no two ways are drawn.
   if (lost && p.form === 'lost' && !given.facts.some((f) => f.kind === 'less')) return { ...first, line: say('nothingNow', {}, plainVoice(v)), bare: true };
-  // Two things at one hour, and one of them nobody can do in their place. Both are named with what is lost, and no way out is offered that is none.
-  if (p.form === 'told' && !lost && noWayOut(said, w.facts) && w.facts.some((f) => f.side === 'no' && f.kind === 'without')) return first;
   // Nothing on record, and two ways that touch somebody: theirs to decide, and one thing that keeps both open.
   if (!lost && (p.form === 'open' || (p.form === 'light' && gentle))) first.line = `${say('yours', {}, plainVoice(v))} ${say('noteBoth', {}, plainVoice(v))}`;
   /** As the model is told it: money for something that is only sold later comes later, and what they end for good is not left out "this once". */

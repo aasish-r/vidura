@@ -199,7 +199,7 @@ test('a sum that comes back every quarter is said so', async () => {
 });
 test('work for somebody else\'s wedding can go to another, and being with a father cannot', async () => {
   const at = f('F1', 'yes', 'clash', 'Shaadi ki booking is at the same hour'), dad = f('F2', 'no', 'without', 'Babuji ke operation mein saath'), a = await ask('babuji ka operation 2 tareekh ko hai, usi din shaadi mein bajana hai', [at, dad]);
-  assert.equal(a.asked, 0); assert.match(a.line, /^Us din shaadi ki booking koi aur sambhal sakta hai kya/); assert.doesNotMatch(a.line, /chhoot/);
+  assert.match(a.line, /^Us din shaadi ki booking koi aur sambhal sakta hai kya/); assert.doesNotMatch(a.line, /chhoot/);
 });
 test('a line that is held back is asked for once more, with the reason, and not a third time', async () => {
   const facts = [f('F1', 'yes', 'moved', 'Bamboo, moved to {F1}'), f('F2', 'no', 'without', 'Taking him to school')], s = 'he says the teacher hit him. take him tomorrow?', h = new Engine({}).hands('turn-1'), seen: string[] = [];

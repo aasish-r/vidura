@@ -491,7 +491,7 @@ const BREAKS = [
   ['a field that is missing in the whole form is filled in', 'packages/assistant/src/relay.ts', "if (form === 'short') out = filled(out);", 'out = filled(out);', '../assistant/short', 'in the whole form a field that is missing'],
   ['a reader that says nothing of a doubt had none', 'packages/assistant/src/check.ts', "if (typeof o.unsure !== 'string') return null;", '', '../assistant/short', 'in the whole form a field that is missing'],
   ['asked this or that, the line says do it', 'packages/assistant/src/costs.ts', "(p.form === 'either' || either(o.said ?? '', code ?? v.reads)) && about ?", "p.form === 'one' && !about ?", '../assistant/weighing', 'asked "this or that"'],
-  ['somebody else is sent to court', 'packages/assistant/src/speak.ts', '!lost && noWayOut(said, w.facts)', 'lost && noWayOut(said, w.facts)', '../assistant/weighing', 'what only this person can do'],
+  ["somebody else is sent to court", "packages/assistant/src/costs.ts", "if (SOMEBODY_ELSE.test(own) && inPerson(said, facts))", "if (false)", "../assistant/weighing", "what only this person can do"],
   ['a pudding is mourned', 'packages/assistant/src/speak.ts', 'grie[fv]', 'grie', '../assistant/weighing', 'a pudding for grandmother'],
   ['three hundred a month is three hundred', 'packages/assistant/src/speak.ts', "often(said, f.value, lang, h.me.currency)]", "'']", '../assistant/weighing', 'what comes every month'],
   ['a hundred beside a number nobody can read is a hundred', 'packages/assistant/src/amounts.ts', '!LINK.has(before) && !(before in UNIT) && digitWord(before)', '!LINK.has(before) && !(before in UNIT) && !before', '../assistant/heard', 'a word for a number that cannot be read'],

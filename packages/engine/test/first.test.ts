@@ -1,6 +1,7 @@
 // The first minute and the first days, on this device alone: no invite, no model, nothing set up. docs/design/first-week.md has the words.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { Store } from '@vidura/core';
 import { createEngine, type Options } from '../src/host.ts';
 import type { Go } from '../src/api.ts';
 import { EXAMPLES } from '../src/lines.ts';
@@ -159,4 +160,11 @@ test('what repeats rings on, also after the very first sentence was answered wit
   const plain = life(); await plain.say('Remind me to water the plants every day at 7 pm'); const as = await rings(plain); assert.ok(as > 0, 'it rings at all');
   const tapped = life(), t = await tapped.say('Remind me to call the bank'); await tapped.run({ do: 'choose', turn: t.id, key: t.question!.options[0].key }); await tapped.say('Remind me to water the plants every day at 7 pm'); assert.equal(await rings(tapped), as, 'after a tap');
   const back = life(), f = await back.say('Remind me to call the bank'); await back.say('Remind me to water the plants every day at 7 pm'); await back.run({ do: 'undo', change: f.change! }); assert.equal(await rings(back), as, 'after an Undo of the first');
+});
+test('a device that has lost the place to an earlier version rings again as soon as it is opened, and not only when a sentence asks for the place', async () => {
+  const o = { clock: () => Date.UTC(2026, 11, 17, 5, 0), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }, rings = (x: ReturnType<typeof createEngine>) => new Promise<number>((yes) => { x.agenda((a) => { yes(a.entries.filter((y) => /plants/i.test(JSON.stringify(y))).length); }); });
+  const e = createEngine(o); await e.say('Remind me to water the plants every day at 7 pm'); const as = await rings(e), was = structuredClone(e.store.snapshot()), [, made] = was.regs.find(([id]) => id === 'personal')! as [string, Record<string, { at: string; src: string }>]; assert.ok(as > 0);
+  // As that version left it: the place is there, and marked as gone.
+  const gone = { ...was, recs: was.recs.map((x) => x.id === 'personal' ? { ...x, gone: true as const } : x), regs: was.regs.map(([id, x]) => id === 'personal' ? [id, { ...x, gone: { at: made.role.at, src: made.role.src, hides: [made.role.at] } }] : [id, x]) } as typeof was;
+  const records = new Store('phone1', o.clock); records.restore(gone, structuredClone([...e.store.log.values()])); assert.equal(await rings(createEngine({ ...o, records })), as);
 });

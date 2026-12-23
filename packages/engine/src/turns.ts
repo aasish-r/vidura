@@ -112,8 +112,9 @@ export function turnsOf(o: Told): Turns {
       me, f: o.ctx().f,
       async send<J extends JobName>(job: J, input: Input<J>, took?: Took[]) { if (job === 'weigh' || job === 'recall') from(took?.flatMap((t) => t.of) ?? []); const r = await send(id, job, input as Input, took); if (!r.ok) why.last = r.why; return r; },
       async find(words, among) { return named(o.ctx(at), words, among); },
-      async commit(deeds, instead) {
+      async commit(deeds, before) {
         return o.change((c) => {
+          const instead = before && c.s.numberOf(before);
           if (!get(id)) throw new Error('forgotten');                          // while it was read: nothing is made of words that are gone
           const now = at ? o.ctx(at) : c;
           // "7 pm", said after "Remind me to call Asha", replaces what the earlier sentence had made. That is no other reading of this one, so it is taken back like anything else.

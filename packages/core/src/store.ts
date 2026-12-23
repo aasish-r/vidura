@@ -287,7 +287,7 @@ export class Store {
   /** Write records as they should now be. Only the fields that differ become ops. When nothing differs, `at` is empty: no stamp is taken,
    *  nothing is written, and there is nothing to send. */
   commit(by: Id, wanted: (Rec | { id: Id; gone: true })[], meta: { from?: Id; say?: string } = {}): Change {
-    const next = this.again(wanted).filter((r) => !this.newer(r.id)); this.hold(next); const ops: Op[] = [];
+    const next = this.again(wanted).filter((r) => !this.newer(r.id)).map((r) => this.renamed.size && 'reply' in r && r.reply ? { ...r, reply: this.renumbered(r.reply) } : r); this.hold(next); const ops: Op[] = [];
     // A record named twice counts once, as it was named last. Two writes of one field under one stamp would end differently on different devices.
     for (const r of new Map(next.map((x) => [x.id, x])).values()) {
       const old = (this.recs.get(r.id) ?? {}) as Record<string, unknown>, neu = r as unknown as Record<string, unknown>, regs = this.regs.get(r.id);
@@ -490,6 +490,8 @@ export class Store {
     this.regs = new Registers(s.regs); this.forgotten = new Set(s.forgotten); this.seen = new Map(s.seen); this.floor = new Map(s.floor); this.gaps = structuredClone(s.gaps ?? []);
     for (const c of log) { const key = keyOf(c); this.log.set(key, c); this.note(key, c); }
     if (later) this.log.wait(later, () => { this.noted(); });
+    // A place that an earlier version took away is there again at once, and not only when a sentence asks for it.
+    for (const r of s.recs) if (r.gone && isPlace(r.id)) this.hide(r.id);
     for (const at of this.seen.values()) this.last = Math.max(this.last, timeOf(at));
   }
   /**
@@ -537,6 +539,11 @@ export class Store {
     for (const [d, at] of theirs) { for (const m of [this.seen, this.floor]) if (at > (m.get(d) ?? '')) m.set(d, at); this.last = Math.max(this.last, timeOf(at)); }
   }
 
+  /** Changes that got another number while this was open, by the one they had. A page that was drawn before, or an answer that is just being made, still says that one. */
+  private renamed = new Map<Stamp, Stamp>();
+  /** The number that this change has now. */
+  numberOf(at: Stamp): Stamp { return this.renamed.get(at) ?? at; }
+  private renumbered<T>(x: T): T { return (typeof x === 'string' ? this.numberOf(x) : Array.isArray(x) ? x.map((y) => this.renumbered(y)) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, this.renumbered(v)])) : x) as T; }
   /**
    * This device has a new tag: it is a restored backup of another, or it was used alone and now joins a vault. The other device goes on
    * writing under the old one, so what nobody has seen yet moves to the new tag, or two different changes could carry one stamp.
@@ -544,12 +551,15 @@ export class Store {
    */
   renumber(device: string, unsent: Change[]): Change[] {
     const old = this.device, to = new Map(unsent.map((c) => [c.at, c.at.slice(0, 11) + device])), n = (s: Stamp) => to.get(s) ?? s;
+    for (const [was, at] of this.renamed) this.renamed.set(was, n(at)); for (const [was, at] of to) this.renamed.set(was, at);
     const all = <T extends object>(x: T): T => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, STAMPS.has(k) ? (Array.isArray(v) ? v.map(n) : n(v as Stamp)) : v])) as T;
-    const change = (c: Change): Change => ({ ...all(c), ops: c.ops.map(all) });
+    // An answer names the changes that came of its sentence. With the old numbers there, nothing said before the vault answered could be taken back, and no question under it answered.
+    const change = (c: Change): Change => ({ ...all(c), ops: c.ops.map((o) => o.f === 'reply' ? this.renumbered(all(o)) : all(o)) });
     this.device = device; this.dirty.seen = true; this.history.moved(to);
     for (const id of new Set(unsent.flatMap((c) => c.ops.map((o) => o.id)))) {
       const regs = this.regs.get(id); if (!regs) continue;
       this.regs.set(id, Object.fromEntries(Object.entries(regs).map(([f, r]) => [f, { ...all(r), ...(r.more ? { more: r.more.map(all) } : {}) }]))); this.dirty.recs.add(id);
+      const rec = this.recs.get(id); if (rec && 'reply' in rec && rec.reply) this.recs.set(id, { ...rec, reply: this.renumbered(rec.reply) });
     }
     for (const [k, c] of [...this.log]) if (to.has(c.at)) { const x = change(c); this.stale(false); this.log.delete(k); this.log.set(keyOf(x), x); this.dirty.log.add(k).add(keyOf(x)); }
     this.regs.rest(); this.noted();

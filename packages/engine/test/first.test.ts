@@ -144,3 +144,19 @@ test('the first minute, with a tablet and no hour: one light question, one tap, 
   const { e } = person(WED); await e.run({ do: 'address', as: 'madam' }); const t = await e.say('I take a blood pressure tablet every morning, and I get migraines.'); assert.deepEqual([t.question?.text, t.question?.options.map((o) => o.label)], ['At what time each morning?', ['07:00', '08:00', '09:00', 'Another time', 'No reminder']]);
   await e.run({ do: 'choose', turn: t.id, key: t.question!.options[1].key }); const done = await e.once('turn', { id: t.id }); assert.equal(done.line, 'Noted, madam. I will ask about the blood pressure tablet at 08:00 each morning, and count the migraines as you mention them.'); assert.equal(done.first?.title, 'Now in your Vidura');
 });
+test('the hour is tapped under the very first sentence: its task stands in the list, once, and so does all that is said later', async () => {
+  // The first answer makes the place "Personal", and the tap puts another answer in its stead. The place belongs to what stands now, and to every sentence after it.
+  for (const tap of ['the first hour', 'No reminder']) for (const [said, name] of [['Remind me to water the plants on Friday', 'Water the plants'], ['Remind me to call the landlord', 'Call the landlord']]) {
+    const e = createEngine({ clock: () => Date.UTC(2026, 11, 17, 5, 0), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }), t = await e.say(said), key = (t.question!.options.find((o) => o.label === tap) ?? t.question!.options[0]).key;
+    const list = async () => [...JSON.stringify(await e.once('tasks', { side: 'personal' })).matchAll(/"name":"([^"]*)"/g)].map((m) => m[1]).filter((n) => n !== 'On their own' && n !== 'Personal' && n !== 'Work');
+    assert.ok((await e.run({ do: 'choose', turn: t.id, key })).ok); assert.deepEqual(await list(), [name], `${said}, ${tap}`);
+    await e.say('Remind me to call the bank'); assert.deepEqual((await list()).sort(), ['Call the bank', name].sort(), `${said}, ${tap}, and one more`);
+    await e.run({ do: 'undo', change: (await e.once('turn', { id: t.id })).change! }); assert.deepEqual(await list(), ['Call the bank'], 'an Undo of the first takes the first, and no place from under the second');
+  }
+});
+test('what repeats rings on, also after the very first sentence was answered with a tap or taken back: the two places are nobody\'s sentence', async () => {
+  const life = () => createEngine({ clock: () => Date.UTC(2026, 11, 17, 5, 0), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }), rings = (e: ReturnType<typeof life>) => new Promise<number>((yes) => { e.agenda((a) => { yes(a.entries.filter((x) => /plants/i.test(JSON.stringify(x))).length); }); });
+  const plain = life(); await plain.say('Remind me to water the plants every day at 7 pm'); const as = await rings(plain); assert.ok(as > 0, 'it rings at all');
+  const tapped = life(), t = await tapped.say('Remind me to call the bank'); await tapped.run({ do: 'choose', turn: t.id, key: t.question!.options[0].key }); await tapped.say('Remind me to water the plants every day at 7 pm'); assert.equal(await rings(tapped), as, 'after a tap');
+  const back = life(), f = await back.say('Remind me to call the bank'); await back.say('Remind me to water the plants every day at 7 pm'); await back.run({ do: 'undo', change: f.change! }); assert.equal(await rings(back), as, 'after an Undo of the first');
+});

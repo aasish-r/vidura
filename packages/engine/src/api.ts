@@ -35,6 +35,7 @@ export interface Row {
   id: Id; name: Text; note?: Text; right?: Text; go?: Go;
   tone?: 'plain' | 'done' | 'attention' | 'plan' | 'unknown';   // unknown: not marked, not seen, no data. Never drawn as zero
   tick?: 'open' | 'done';                                        // present only when it can be ticked
+  mark?: Text;                                                   // the word on that control, where it is not a plain ring: "Taken"
   time?: { from: Clock; to?: Clock };
   lead?: Text;                                                   // a day in front, where a clock would stand: 2 May
   strong?: true;                                                 // the one that matters most. One a day at most
@@ -94,6 +95,7 @@ export type Command =
   | { do: 'undo'; change: string }
   | { do: 'choose'; turn: Id; key: string }                      // a future, or an option of a question
   | { do: 'tick'; id: Id; done: boolean }
+  | { do: 'stop'; id: Id }                                       // something that repeats ends here. What was done stays
   | { do: 'place'; ids: Id[] | 'all'; from: Day; to: Day }       // plan these
   | { do: 'move'; id: Id; day: Day | null; at?: Clock }          // null: no day
   | { do: 'clear'; day: Day }                                    // take everything off a day. Medicines stay, and so do sleep and payments

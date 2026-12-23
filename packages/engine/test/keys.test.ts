@@ -68,6 +68,14 @@ test('the hour is tapped after the vault has answered, for a sentence from befor
   const t = new Town(), a = t.device('Chrome'), said = await a.e.say('Remind me to call the bank'); await ok(a, { step: 'invite', code: t.server.invite() }); await round(a);
   const d = await a.e.run({ do: 'choose', turn: said.id, key: said.question!.options[0].key }); assert.ok(d.ok, d.line); assert.equal((await a.e.once('turn', { id: said.id })).question, undefined); assert.equal([...JSON.stringify(await a.e.once('tasks', { side: 'personal' })).matchAll(/Call the bank/g)].length, 1);
 });
+test('the vault answers in the middle of a tap: the answer counts what stands and not what it has just replaced, at whatever moment', async () => {
+  const tap = async (at: number) => {
+    const e = createEngine({ clock: () => Date.UTC(2026, 11, 17, 5, 0), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }), t = await e.say('Remind me to call the bank'); let done = false; const p = e.run({ do: 'choose', turn: t.id, key: t.question!.options[0].key }).then((d) => { done = true; return d; });
+    for (let i = 0; i < at; i++) await Promise.resolve(); const middle = !done; if (at >= 0 && middle) e.store.renumber('zzzzzz', e.store.retold()); assert.ok((await p).ok); const { counts } = (e.store.get(t.id) as unknown as { reply: { counts: string[] } }).reply;
+    assert.ok(counts.every((c) => e.store.log.has(c)), 'it counts what is there'); const { change } = await e.once('turn', { id: t.id }); assert.ok((await e.run({ do: 'undo', change: change! })).ok); assert.ok(!JSON.stringify(await e.once('tasks', { side: 'personal' })).includes('Call the bank')); e.stop(); return { middle, n: counts.length };
+  };
+  const as = (await tap(-1)).n; let moments = 0; for (let at = 0; ; at++) { const { middle, n } = await tap(at); if (!middle) break; moments++; assert.equal(n, as, `moment ${at}`); } assert.ok(moments >= 4, `${moments} moments`);
+});
 test('only a device that is given a name: nothing is said yet, and nothing was lost', async () => {
   const t = new Town(), a = t.device('Chrome'); await ok(a, { step: 'invite', code: t.server.invite() }); await round(a); assert.equal((await status(a)).first, true); await write(a, 'x'); assert.equal((await status(a)).first, false);
 });

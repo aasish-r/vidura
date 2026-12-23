@@ -79,9 +79,12 @@ function sendNow(here: Go | undefined, stay = false) {
 
 /** At the start: puts back a half-written sentence, and then sends what the last visit did not get to send. Answers once the sentence is back. */
 export async function resume() {
-  const waiting = await readAll<Sent>('sent:');
+  const onTheirWay = async () => (await readAll<Sent>('sent:')).filter((s) => !answers.value.has(s.id)).sort((a, b) => a.at - b.at);
+  const send = async () => { for (const s of await onTheirWay()) await deliver(s).catch(() => {}); };
   // The app may have closed between putting a sentence away and emptying the bar. It is on its way then, and not half-written.
-  await leftBehind<Half>(DRAFT, (half, from) => !waiting.some((s) => s.text === half.text.trim()) && putBack(half, from));
+  const { later } = await leftBehind<Half>(DRAFT, async (half, from) => (await onTheirWay()).some((s) => s.text === half.text.trim()) ? false : putBack(half, from));
   allBack();
-  void (async () => { for (const s of waiting.sort((a, b) => a.at - b.at)) await deliver(s).catch(() => {}); })();
+  void send();
+  // The page before this one ends when it ends. It may have been sending something.
+  void later.then(() => { allBack(); return send(); });
 }

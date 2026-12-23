@@ -8,7 +8,7 @@ import { askedHere, silence } from '../ringing.ts';
 import { folded, saidOn } from './said.ts';
 import { inWords, tonight, upper, weekday } from '../format.ts';
 import { L, to } from '../lines.ts';
-import { dayRow, inSentence, nameOf, strip } from './rows.ts';
+import { dayRow, inSentence, nameOf, standsAt, strip } from './rows.ts';
 
 /** Measured in passing (the phone during deep work, an evening of screens). It has a line of its own and is not a row of the day. */
 const inPassing = (c: Ctx, h: Happening) => h.effects.some((e) => goesBy(e.thing, 'screen') || c.s.find(e.thing)?.serves);
@@ -80,7 +80,7 @@ function restOfWeek(c: Ctx): DayViews['day']['out']['rest'] {
 export const dayViews: Pick<Impl<DayViews>, 'day'> = {
   day(c, { day: d }) {
     const parts = dayOf(c.w, d), isToday = d === c.today, night = nightBefore(c, d);
-    const above = [...parts.above.filter((h) => !isSleep(h) && !inPassing(c, h)), ...parts.notMarked].sort((x, y) => (x.when.start ?? '') < (y.when.start ?? '') ? -1 : 1);
+    const above = [...parts.above.filter((h) => !isSleep(h) && !inPassing(c, h)), ...parts.notMarked].sort((x, y) => (standsAt(c, x) ?? '') < (standsAt(c, y) ?? '') ? -1 : 1);
     const below = parts.below.filter((h) => !isNight(c.s, h) && (giveOf(c.s, h) !== 'hold' || d > c.today)), rows = (hs: Happening[]): Row[] => hs.map((h) => dayRow(c, h));
     // One thing at most stands out: the longest task still ahead of her today.
     const chief = isToday ? below.filter((h) => c.s.find(h.thing)?.role === 'task' && (h.when.minutes ?? 0) >= 45).sort((x, y) => y.when.minutes! - x.when.minutes!)[0] : undefined;

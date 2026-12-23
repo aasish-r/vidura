@@ -98,7 +98,7 @@ export function papersOf(o: Reader) {
   };
   /** What the paper would write as life is now, or what it has to ask first. */
   const weighed = (c: Ctx, { paper, answers, open, shut }: Waiting): { f: Filing; records: Rec[]; asks?: Question } => {
-    const f = rules!.propose(paper, { s: c.s, me: c.w.me, pack: packOf(currencyOf(c.s, o.locale, o.zone)), today: c.today }, answers);
+    const f = rules!.propose(paper, { s: c.s, me: c.w.me, pack: packOf(currencyOf(c.s, o.locale, o.zone)), today: c.today, now: c.now }, answers);
     if (shut && answers[FINGER] !== 'keep') return { f, records: [], asks: { key: FINGER, text: L.finger, options: [{ key: 'open', label: L.openIt }, { key: 'keep', label: L.leaveIt }], finger: true } };
     if (f.needs.length) return { f, records: [], asks: asked(c, f.needs[0]) };
     const { records, asks } = clash(c, paper.id ?? '', f.records, answers);

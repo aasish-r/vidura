@@ -74,13 +74,15 @@ export function doubt(k: Known, askedToday: boolean): Doubt | undefined {
 
 /** "Asha owes me half." Her share leaves the spending line and becomes money owed by her. Nothing is lost to rounding: the shares always add up to the payment. */
 export function share(k: Known, id: Id, owes: { who: Id; n: number }[]): Rec[] {
-  const d = new Draft(k), h = d.get(id); if (!h || isThing(h)) return [];
-  const unit = h.effects.find((e) => e.kind === 'moves')?.unit, sum = owes.reduce((n, o) => n + o.n, 0); if (!unit || !owes.length || owes.some((o) => !Number.isSafeInteger(o.n) || o.n <= 0)) return [];
-  const spent = h.effects.filter((e) => e.kind === 'moves' && d.isSpend(e.thing)).reduce((n, e) => n + e.n!, 0); if (sum > spent) return [];
+  const d = new Draft(k), h = d.get(id), next = h && !isThing(h) ? sharedOut(d, h, owes) : undefined; if (!next) return []; d.set(next); return d.records();
+}
+/** The same payment with the shares of others in it, or nothing when they do not fit into it. */
+export function sharedOut(d: Draft, h: Happening, owes: { who: Id; n: number }[]): Happening | undefined {
+  const unit = h.effects.find((e) => e.kind === 'moves')?.unit, sum = owes.reduce((n, o) => n + o.n, 0); if (!unit || !owes.length || owes.some((o) => !Number.isSafeInteger(o.n) || o.n <= 0)) return undefined;
+  const spent = h.effects.filter((e) => e.kind === 'moves' && d.isSpend(e.thing)).reduce((n, e) => n + e.n!, 0); if (sum > spent) return undefined;
   const rest = h.effects.filter((e) => !(e.kind === 'moves' && d.isSpend(e.thing))), hers = h.effects.filter((e) => e.kind === 'moves' && d.isSpend(e.thing));
   const left = spent === sum ? [] : rescale([{ thing: '', kind: 'moves', n: -spent, unit }, ...hers], spent - sum, unit).slice(1);
-  d.set({ ...h, effects: [...rest.map((e) => (e.kind === 'serves' && e.unit === unit ? { ...e, n: Math.min(e.n!, spent - sum) } : e)).filter((e) => e.n !== 0), ...left, ...owes.map((o): Effect => ({ thing: owedBy(d, o.who, unit), kind: 'moves', n: o.n, unit }))] });
-  return d.records();
+  return { ...h, effects: [...rest.map((e) => (e.kind === 'serves' && e.unit === unit ? { ...e, n: Math.min(e.n!, spent - sum) } : e)).filter((e) => e.n !== 0), ...left, ...owes.map((o): Effect => ({ thing: owedBy(d, o.who, unit), kind: 'moves', n: o.n, unit }))] };
 }
 /** What someone owes her: a line like any other, above zero while it is open. */
 export function owedBy(d: Draft, who: Id, unit: string): Id {

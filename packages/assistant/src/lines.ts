@@ -78,6 +78,11 @@ export const LINES = table({
   notThen: { en: '{thing} is not in your day {day}. I changed nothing.', hi: '{day} {thing} aapke din mein nahi hai. Kuch nahi badla.' },
   droppedDay: { en: '{thing} is off {day}.', hi: '{thing}, {day}, hata diya.' },
   reading: { en: '{thing} {value}, {day}.', hi: '{thing} {value}, {day}.' },
+  putIn: { en: '{amount} into {thing}, {day}.', hi: '{thing} mein {amount}, {day}.' },
+  tookOut: { en: '{amount} out of {thing}, {day}.', hi: '{thing} se {amount}, {day}.' },
+  samePerson: { en: 'Is {a} the {b} you told me about?', hi: 'Kya {a} wahi {b} hai?' },
+  samePersonYes: { en: 'Yes, the same', hi: 'Haan, wahi' },
+  samePersonNo: { en: 'No, somebody else', hi: 'Nahi, koi aur' },
   doseTaken: { en: '{thing}, {time}: taken.', hi: '{thing}, {time}: le li.' },
   /** Asked, and never advised: what a second one means is for a pharmacist. */
   markedAnother: { en: 'The one of {time} is marked as taken at {at}. Did you take another?', hi: '{time} wali {at} par mark hai. Kya ek aur li?' },

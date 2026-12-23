@@ -13,10 +13,12 @@ const linesOn = (c: Ctx, page: Page) => c.s.things('line').filter((t) => t.page 
 const under = (c: Ctx, id: string, t: Thing): boolean => { const up = c.s.find(t.parent); return t.parent === id || (!!up && under(c, id, up)); };
 export const monthStart = (d: Day): Day => `${d.slice(0, 8)}01`;
 
+/** What a line is called. What somebody owes goes both ways, so its name follows its figure. */
+export const lineName = (c: Ctx, t: Thing): string => { const who = t.line?.kind === 'loan' && t.about ? c.s.find(t.about)?.name : undefined; return who ? (standing(c.s, t, c.today)?.v ?? 0) < 0 ? L.iOwe(who) : L.owesMe(who) : t.name; };
 /** Where a line stands, in words. The one place that says it, so Track, the goal and the line's own page agree. */
 export function standingText(c: Ctx, t: Thing): string | undefined {
   const at = standing(c.s, t, c.today), u = t.line!.unit; if (!at) return undefined;
-  if (at.is === 'balance') return t.line!.kind === 'loan' && at.v < 0 ? L.left(c.f.money(-at.v, u, { short: true })) : c.f.amount(at.v, u);
+  if (at.is === 'balance') return t.about && t.line!.kind === 'loan' ? c.f.money(Math.abs(at.v), u) : t.line!.kind === 'loan' && at.v < 0 ? L.left(c.f.money(-at.v, u, { short: true })) : c.f.amount(at.v, u);
   if (at.is === 'best') return `${c.f.amount(at.v, u)} so far`;
   if (at.is === 'mean') { const step = u === 'min' ? 5 : at.v >= 1000 ? 100 : 1; return `${c.f.amount(Math.round(at.v / step) * step, u)}${u === 'min' && goesBy(t.id, 'sleep') ? '' : ' a day'}`; }
   if (at.is === 'total') return isMoney(u) ? `${c.f.money(at.v, u)} in ${c.f.month(c.today)}` : at.n ? `${c.f.number(at.v)} this month` : 'none noted this month';
@@ -27,7 +29,7 @@ export function lineCard(c: Ctx, t: Thing): Card | undefined {
   if (t.line!.unit === 'cycle') return cycleCard(c, t);
   if (t.line!.unit === 'count' && t.line!.shape === 'sum') return countCard(c, t);
   const at = standing(c.s, t, c.today), value = standingText(c, t); if (!at || !value) return t.line!.kind === 'fund' ? { id: t.id, name: t.name, value: L.notSaid, note: L.howMuchThere, ...(t.target ? { aim: L.byDay(c.f.amount(t.target.value, t.line!.unit), long(c, t.target.by)) } : {}), go: { to: 'line', id: t.id } } : undefined;   // a fund is there before anybody says what it holds
-  const base: Card = { id: t.id, name: t.name, value, go: { to: 'line', id: t.id } }, holds = at.is === 'balance', u = t.line!.unit, monthly = holds ? monthlyInto(c, t) : undefined;
+  const base: Card = { id: t.id, name: lineName(c, t), value, go: { to: 'line', id: t.id } }, holds = at.is === 'balance', u = t.line!.unit, monthly = holds ? monthlyInto(c, t) : undefined;
   const old = oldBalance(c, t), note = [monthly ? `${c.f.money(monthly, u)} a month` : '', old].filter(Boolean).join(', '); if (note) base.note = note;
   if (t.target) { base.aim = L.byDay(`${c.f.amount(t.target.value, u)}${at.is === 'mean' ? ' a day' : ''}`, long(c, t.target.by)); if (holds) base.of = L.ofAll(c.f.amount(t.target.value, u)); }
   if (!holds && at.n < 3) return { ...base, tooFew: L.tooFew(at.n) };

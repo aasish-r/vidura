@@ -8,6 +8,11 @@ import path from 'node:path';
 const root = path.resolve(import.meta.dirname, '../../..');
 /** What is broken, in which file, what is replaced by what, and the test that must notice. */
 const BREAKS = [
+  ['the page is empty until the engine has answered', 'src/app.tsx', 'else if (!stands.current.full ||', 'else if (key ||', 'no picture between them is empty'],
+  ['the page of before can be pressed while it goes', 'src/parts/frame.tsx', " inert={is === 'leaving'}", '', 'no picture between them is empty'],
+  ['a sealed number stands on when its page is left', 'src/app.tsx', ' || GOES.has(stands.current.at.to)', '', 'a page with keys on it goes at once'],
+  ['whoever goes back while the next one comes gets the old page', 'src/app.tsx', 'n: opened.current.n + 1 };', 'n: keyOf(stands.current.at) === key ? stands.current.n : opened.current.n + 1 };', 'opened anew'],
+  ['the old page stands for ever', 'src/app.tsx', 'const LONGEST = 1000;', 'const LONGEST = 60_000;', 'no reason to show the old one'],
   ['a tick waits for the engine', 'src/parts/rows.tsx', "ask(to); const back", 'const back', 'before the engine has answered'],
   ['a tick the engine refused stays', 'src/parts/rows.tsx', '.then(back, back)', '.then(() => {}, back)', 'before the engine has answered'],
   ['a half-written sentence is not kept', 'src/say/draft.ts', 'return keep(HERE, text ?', 'return Promise.resolve(void text ?', 'half-written sentence'],
@@ -55,7 +60,7 @@ const BREAKS = [
   // the frame of every page
   ['a fact names the window', 'src/screens/you/known.tsx', "<Page ready={!!v}>\n      <BackBar />\n      {v && (", "<Page ready={!!v} date={v?.text}>\n      <BackBar />\n      {v && (", 'only ever called by fixed words'],
   ['the day beside it names the window', 'src/parts/frame.tsx', "if (!own || own.closest('.day-side')) return;", 'if (!own) return;', 'called after the right side', 'chromium-laptop'],
-  ['a form stays open under the next record', 'src/app.tsx', "key={'id' in at ? `${at.to} ${at.id}` : at.to} ", '', 'closes with its note'],
+  ['a form stays open under the next record', 'src/app.tsx', "('id' in at ? `${at.to} ${at.id}` : at.to);", 'at.to;', 'closes with its note'],
   ['turning the phone begins the page again', 'src/app.tsx', '<main key="main">', "<main key={laptop ? 'wide' : 'main'}>", 'stays when the phone is turned'],
   ['back forgets which link was opened', 'src/router.ts', 'if (!how.replace) links.set(', 'if (how.replace) links.set(', 'finds the link that was opened'],
   ['a day left at its top opens at now', 'src/router.ts', 'came.y ?? opening', 'came.y || opening', 'found at its top'],

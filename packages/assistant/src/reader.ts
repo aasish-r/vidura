@@ -2,6 +2,7 @@
 //   command: the whole sentence is one of a closed list. Safe to act on at once, online or not.
 //   pattern: a shape such as "lunch 400". Used only when the model cannot be reached, marked "as heard", and read again later,
 //            because shapes are fooled by sentences nobody thought of (evals/assistant/traps.txt).
+import { asksWhatICan } from './tongues.ts';
 import { type Day, fold, latin } from '@vidura/core';
 import { act, type Act, type Reading } from './acts.ts';
 import { parseAmount } from './amounts.ts';
@@ -31,12 +32,11 @@ const command = (a: Act | null, more: Partial<Read> = {}): Read => ({ acts: a ? 
 
 const COMMANDS: [RegExp, () => Read][] = [
   [/^(undo|undo (that|it|this|all|all of it|the last one)|put it back|take (that|it) back|wapas kar(o| do)|pehle jaisa kar do)$/, () => command(act('undo'))],
-  [/^(what now|what next|what should i do( now)?|now what|ab kya|ab kya karu+n?|abhi kya karu+n?|kya karu+n? ab)$/, () => command(act('plan_now'))],
+  [/^(what now|what next|what should i do( now)?|now what|ab kya|ab kya karu+n?|abhi kya karu+n?|kya karu+n? ab|(?:¿ ?)?y ahora qué|e agora|et maintenant|was jetzt|e adesso)$/, () => command(act('plan_now'))],
   [/^(plan|re-?plan|place) (my |the |this )?week$|^place them$|^(mera )?hafta plan kar(o| do)$/, () => command(act('plan_week', { day: 'this-week' }))],
   [/^(plan|re-?plan) (my )?next week$/, () => command(act('plan_week', { day: 'next-week' }))],
   [/^(plan|re-?plan) (my |the |rest of )*(today|evening|day)$|^aaj ka (din |baaki din )?plan kar(o| do)$/, () => command(act('plan_day', { day: 'today' }))],
   [/^(plan|re-?plan) tomorrow$|^kal ka (din )?plan kar(o| do)$/, () => command(act('plan_day', { day: 'tomorrow' }))],
-  [/^(what can (you|i) do|help|help me|what can i (say|ask)|kya kar sakte ho|tum kya karte ho)$/, () => command(act('help'), { opens: 'could' })],
   [/^what do you know about me$|^mere baare? mein kya jaante ho$/, () => command(act('ask_known'), { opens: 'known' })],
   [/^what (can|do) you read( about me)?$/, () => command(act('help', { what: 'reads' }), { opens: 'reads' })],
   [/^(what leaves (this|my) (phone|device|laptop|computer)( and when)?|what do you send|who can read (this|my (words|records)))$/, () => command(act('help', { what: 'leaves' }), { opens: 'leaves' })],
@@ -176,7 +176,8 @@ export const readsAlone = (raw: string, o: { open?: string[]; name?: string; add
 /** `open`: titles of open things on this phone. Danger, sealed numbers and advice are looked for before this is called. */
 export function read(raw: string, o: { open?: string[]; name?: string; address?: string; today?: Day; medicines?: Medicine[]; names?: string[] } = {}): Read | null {
   if (!isRequest(raw)) return null;
-  const open = o.open ?? [], s = raw.trim().toLowerCase().replace(/\s+/g, ' ').replace(/[.!?]+$/, '').replace(/^(hey |ok |okay )?vidura,? /, '');
+  const open = o.open ?? [], s = raw.trim().toLowerCase().replace(/\s+/g, ' ').replace(/ ?[.!?]+$/, '').replace(/^(hey |ok |okay )?vidura,? /, '');
+  if (asksWhatICan(s)) return command(act('help'), { opens: 'could' });
   for (const [re, make] of COMMANDS) if (re.test(s)) return make();
   const address = addressAsked(raw, o.name, o.address); if (address !== undefined) return command(null, { address });
   const dose = s.match(/^did i (?:already )?take (?!too |more |double )(?:my |the )?(it|(?:[\p{L}-]+ ){0,3}(?:tablets?|pills?|medicines?|capsules?|drops|syrup|insulin|inhaler|injection))(?: today| already| yet| this morning)?$/u); if (dose) return command(act('ask_records', { what: dose[1] === 'it' ? 'medicine' : dose[1], day: 'today' }));

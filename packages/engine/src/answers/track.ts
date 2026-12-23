@@ -6,7 +6,7 @@ import { inWords, spoken, upper, weekday } from '../format.ts';
 import { EXAMPLES, L, to } from '../lines.ts';
 import { weekOf } from './day.ts';
 import { clearsIn, type Dated, daysRead, draw, held, long, oldBalance, shortDate, sixMonths } from './drawing.ts';
-import { goTo, medicineRow, nextDay, spent, suggest, taskRow } from './rows.ts';
+import { ends, goTo, medicineRow, nextDay, spent, suggest, taskRow } from './rows.ts';
 
 const mineAlone = (t: Thing) => !t.with;
 const linesOn = (c: Ctx, page: Page) => c.s.things('line').filter((t) => t.page === page && mineAlone(t) && t.line!.unit !== 'dose');
@@ -128,10 +128,12 @@ export function whereItWent(c: Ctx, from: Day, until: Day): NonNullable<Card['ba
 }
 export const spendingText = (c: Ctx): string | undefined => { const { total, unit } = spending(c.s, monthStart(c.today), c.today); return total === null ? undefined : `${c.f.money(total, unit)} in ${c.f.month(c.today)}`; };
 
+/** Money that repeats leads to where it can be ended, and not to the line it is counted in. */
+const pageOfTurn = (c: Ctx, h: Happening): Pick<Row, 'go'> => { const t = c.s.find(h.thing), go = t && ends(t) ? { to: 'task' as const, id: t.id } : t?.role === 'task' ? goTo(c, t) : undefined; return go ? { go } : {}; };
 /** What is already committed to leave or arrive, soonest first. Nothing is forecast. */
 export function comingMoney(c: Ctx, days = 45): Row[] {
   const accounts = c.s.things().filter((t) => t.line?.kind === 'account' && mineAlone(t));
-  return accounts.flatMap((a) => committed(c.s, a.id, c.today, addDays(c.today, days)).filter((x) => x.n < 0).map((x, i) => ({ id: `${a.id}:${x.day}:${i}`, name: x.name, right: c.f.money(-x.n, a.line!.unit), note: c.f.day(x.day, { from: c.today }), tone: 'plan' as const, day: x.day })))
+  return accounts.flatMap((a) => committed(c.s, a.id, c.today, addDays(c.today, days)).filter((x) => x.n < 0).map((x, i) => ({ id: `${a.id}:${x.day}:${i}`, name: x.name, right: c.f.money(-x.n, a.line!.unit), note: c.f.day(x.day, { from: c.today }), tone: 'plan' as const, day: x.day, ...pageOfTurn(c, x.h) })))
     .sort((x, y) => (x.day < y.day ? -1 : 1)).map(({ day: _, ...row }) => row);
 }
 
@@ -152,7 +154,7 @@ function bodyLine(c: Ctx, lines: Thing[]): Line | undefined {
     if (Math.abs(by) < (time ? 10 : was * (level ? 0.01 : 0.05))) return [];
     return [{ name: t.name, by: time ? `${inWords(Math.abs(by))} minutes` : c.f.amount(level ? Math.abs(by) : Math.round(Math.abs(by) / (was >= 1000 ? 100 : 1)) * (was >= 1000 ? 100 : 1), u), how: time ? by < 0 ? 'shorter' as const : 'longer' as const : by < 0 ? 'lower' as const : 'higher' as const }];
   });
-  return moved.length ? L.bodyMoved(moved.slice(0, 2), month, to(c.address)) : undefined;
+  return moved.length ? L.bodyMoved(moved.slice(0, 2), month) : undefined;
 }
 /** Appointments and checks: health tasks, and health things that repeat rarely. What still needs a day comes first. `days`: only what is that near. */
 export function comingBody(c: Ctx, days = 400): Row[] {

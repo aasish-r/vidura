@@ -185,3 +185,7 @@ test('a device that has lost the place to an earlier version rings again as soon
   const gone = { ...was, recs: was.recs.map((x) => x.id === 'personal' ? { ...x, gone: true as const } : x), regs: was.regs.map(([id, x]) => id === 'personal' ? [id, { ...x, gone: { at: made.role.at, src: made.role.src, hides: [made.role.at] } }] : [id, x]) } as typeof was;
   const records = new Store('phone1', o.clock); records.restore(gone, structuredClone([...e.store.log.values()])); assert.equal(await rings(createEngine({ ...o, records })), as);
 });
+test('a last day in the very first sentence is said back, and is no "every Tuesday" for ever', async () => {
+  const relay: Options['relay'] = async (job) => job === 'understand' ? { ok: true, out: { acts: [{ do: 'event', what: 'tuition', gloss: '', who: '', amount: '', day: 'tue', time: '17:00', until: '2027-03-31', repeat: 'weekly' }], unsure: 'none' } } : { ok: false, why: 'late' };
+  const { e } = person(WED, { relay }); await e.run({ do: 'connect', source: 'model', on: true }); const t = await e.say('Tuition every Tuesday at 5 pm until 31 March'); assert.match(t.line!, /until Wed 31 Mar/); assert.equal(e.store.things('rhythm')[0].rule!.until, '2027-03-31');
+});

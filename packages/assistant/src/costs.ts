@@ -1,7 +1,8 @@
 // What a choice costs, in words. The phone's own line when no model writes one, the facts as a model is told them, and what a model's line may not do with them.
 import type { Fact } from '@vidura/core';
 import type { Me, Weighed } from './hands.ts';
-import { abroad, COSTS_ABROAD } from './abroad.ts';
+import { abroad } from './abroad.ts';
+import { COSTS_ABROAD } from './costs-abroad.ts';
 import { COSTS, say, type Voice } from './lines.ts';
 import { isName, Mask } from './mask.ts';
 

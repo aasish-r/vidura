@@ -10,6 +10,8 @@ export const SECRETS: Record<string, string[]> = {
   'android.yml/release': ['ANDROID_KEYSTORE', 'ANDROID_KEYSTORE_PASSWORD', 'ANDROID_KEY_ALIAS'],
   'paid.yml/ask': ['ANTHROPIC_API_KEY', 'DEEPSEEK_API_KEY'],
 };
+/** The GitHub environment that holds the secrets of each job, and says from which branch they may be taken. What stands in the workflow itself says nothing: a branch can change it. */
+export const PLACES: Record<string, string> = { 'deploy.yml/room': 'reading', 'look.yml/look': 'reading', 'usage.yml/usage': 'reading', 'deploy.yml/deploy': 'production', 'deploy.yml/live': 'production', 'android.yml/release': 'signing', 'paid.yml/ask': 'paid-tests' };
 /** The jobs that ask for more than to read the code, and for what. The first runs nothing but git, the second hands in what a scan found. */
 export const RIGHTS: Record<string, string> = { 'shots.yml/keep': '{ contents: write }', 'codeql.yml/scan': '{ contents: read, security-events: write }' };
 /** What `npx` may start: programs that package-lock.json holds, so that nothing is fetched by name. */
@@ -72,6 +74,7 @@ export function faults(name: string, yaml: string): string[] {
     const held = [...new Set([...t.matchAll(/\bsecrets\.(\w+)/g)].map((m) => m[1]))], may = SECRETS[key] ?? [];
     for (const s of held) if (!may.includes(s)) say(`${s} is not on the list for this job`, job);
     if (!held.length) continue;
+    if (!PLACES[key] || /^ {4}environment: (\S+)$/m.exec(t)?.[1] !== PLACES[key]) say(`takes a secret from outside the environment ${PLACES[key] ?? 'that PLACES names'}`, job);
     if (/^ {4}env:.*\bsecrets\b|^ {4}env:\s*$(\n {6,}.*)*\bsecrets\b/m.test(t)) say('a secret is given to the whole job, and not to the step that needs it', job);
     if (runs(t).some((r) => BUSY.test(r))) say('builds or tests beside a secret', job);
     if (runs(t).some((r) => /\$\{\{[^}]*\bsecrets\b/.test(r))) say('a secret stands inside a command. Hand it over in env', job);

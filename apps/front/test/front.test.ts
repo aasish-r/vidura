@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { files, site } from '../build.ts';
+import { files, site, unanswered } from '../build.ts';
 import { pages } from '../pages.ts';
 import { onRequest } from '../functions/v1/[[path]].ts';
 
@@ -71,6 +71,14 @@ test('the servers of our tests answer for a file as Pages does', () => {
   assert.deepEqual(['/', '/i', '/link', '/privacy', '/sw.js', '/assets/a.js'].map((p) => ask(p).file), ['/index.html', '/index.html', '/index.html', '/privacy.html', '/sw.js', '/assets/a.js']);
   assert.deepEqual(['/index.html', '/index', '/privacy.html', '/404.html'].map((p) => ask(p).to), ['/', '/', '/privacy', '/404'], 'a page has one address, and every other name of it is sent on');
   for (const none of ['/nothing', '/nothing.html', '/assets/', '/assets/b.js']) assert.deepEqual(ask(none), {}, none);
+});
+test('every file the service worker asks for is answered under that very name, or the site is not put together', () => {
+  const worker = (...names: string[]) => `var e=["./i","./link"],t=${JSON.stringify(names)};addEventListener("install",x)`, site = (...there: string[]) => (f: string) => there.includes(f);
+  const all = worker('./assets/a.js', './icon.svg', './privacy'), there = ['/index.html', '/privacy.html', '/assets/a.js', '/icon.svg'];
+  assert.deepEqual(unanswered(all, site(...there)), []);
+  for (const [file, name] of [['/index.html', './'], ['/privacy.html', './privacy'], ['/assets/a.js', './assets/a.js']]) assert.deepEqual(unanswered(all, site(...there.filter((f) => f !== file))), [name]);
+  assert.deepEqual(unanswered(worker('./privacy', './privacy.html'), site(...there)), ['./privacy.html'], 'a name that is sent on is no answer');
+  assert.throws(() => unanswered('var t=[]', site(...there)), /was not found/);
 });
 test('moving is two settings: the old address then lets the new one use its passkeys', () => {
   const moved = settings.replace(/"APP_HOST": "[^"]+"/, '"APP_HOST": "vidura.day"').replace('"ALSO_HOSTS": ""', '"ALSO_HOSTS": "vidura-app.pages.dev"');

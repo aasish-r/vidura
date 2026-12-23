@@ -38,7 +38,7 @@ class Played {
   end() { this.onend?.(); }
 }
 Object.assign(globalThis, {
-  location: { search: '', hostname: 'localhost', hash: '' }, SpeechRecognition: Played, window: { scrollY: 0, scrollTo() {} }, history: { pushState() {}, replaceState() {}, back() {} },
+  location: { search: '', hostname: 'localhost', hash: '' }, SpeechRecognition: Played, window: { scrollY: 0, scrollTo() {} }, history: { pushState() {}, replaceState() {}, back() {} }, addEventListener() {},   // what it does when the connection is back: e2e/early.spec.ts
   IDBKeyRange: { bound: (from: string) => ({ from }) }, indexedDB: { open: () => answer({ createObjectStore: () => store, transaction, close() {} }) },
 });
 const { HERE, draft, hearing, listen, stop, write, add } = await import('../src/say/draft.ts');

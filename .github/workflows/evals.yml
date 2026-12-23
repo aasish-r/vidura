@@ -36,6 +36,17 @@ jobs:
       - run: node evals/spent/run.mjs --show --check
       - run: node evals/heard/slips.mjs
       - run: node evals/medicines/run.mjs --show
+  # Every way of saying every hour, on every road. No model is asked, and one wrong hour is red.
+  hours:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy: { fail-fast: false, matrix: { part: [1/3, 2/3, 3/3] } }
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/packages
+      - run: node evals/hours/run.mjs all "$PART"
+        env: { PART: '${{ matrix.part }}' }
   # On its own, so that a stale answer elsewhere does not hide it. No model is asked.
   guard:
     runs-on: ubuntu-latest

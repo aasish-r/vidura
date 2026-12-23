@@ -188,7 +188,7 @@ In code the address is a slot, `{address}`, with its comma: "Two things{, addres
 | 34 | Offline | Kept on this phone. I will read it when there is a connection. |
 | 35 | A bad day, in their words | Kept. Tomorrow has nothing before eleven. |
 | 36 | A death, or worse news | I am sorry about your father. I have cleared today. Only your medicines will ring. |
-| 37 | Back after weeks away | One thing matters this week, the food card, by Friday. The rest can wait. |
+| 37 | Back after weeks away | One thing matters this week, the food card, by Friday. The rest can wait. Beside a medicine, or something late: One thing has a date this week, the food card, by Friday. With more: Two things have a date this week. The first is the dentist, on Thursday. |
 | 38 | Day's end, a full day | The film happened and the review moved. One thing for tomorrow, the call to Amma. |
 | 39 | Day's end, nothing recorded | A quiet page. Nothing to add. |
 | 40 | Nothing to say | Nothing else needs you today. |

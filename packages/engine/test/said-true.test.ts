@@ -30,7 +30,7 @@ test('"No, it was Arjun": the other one owes nothing any more, and an undo turns
   assert.deepEqual(await have(), ['Arjun owes you ₹500']); assert.ok(e.store.between('2026-12-28', '2026-12-28').some((h) => h.text === 'Lent to Arjun')); await say('undo'); assert.deepEqual(await have(), ['Asha owes you ₹500']);
 });
 test('a reminder for a day that is over is asked about, because it could never ring', async () => {
-  const { e, as, say, day } = await life(), t = await as('Remind me to call the bank on 20 December at 10', { do: 'task', what: 'call the bank', day: '2026-12-20', time: '10:00' }); assert.deepEqual([t.state, t.question?.text], ['asking', 'Sun 20 is past. Which day, for calling the bank?']); assert.equal([...e.store.things('task')].length, 0);
+  const { e, as, say, day } = await life(), t = await as('Remind me to call the bank on 20 December at 10', { do: 'task', what: 'call the bank', day: '2026-12-20', time: '10:00' }); assert.deepEqual([t.state, t.question?.text], ['asking', 'Sun 20 is past. Which day, for calling the bank?']); assert.deepEqual(t.question?.options.map((o) => o.label), ['20 Dec 2027 at 10:00'], 'no button for a day that is over'); assert.equal([...e.store.things('task')].length, 0);
   await say('tomorrow'); assert.deepEqual(day('2026-12-29'), ['Call the bank 10:00']);
 });
 test('"Actually every Friday" makes it every Friday, a task, an event and something that repeats already, and an undo turns it back', async () => {

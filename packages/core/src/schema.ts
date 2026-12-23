@@ -100,6 +100,10 @@ export interface Happening extends Base {
   state: 'planned' | 'done' | 'skipped';   // planned and already past = not marked, which is unknown. skipped = someone said it did not happen
   give?: Thing['give'];
   moves?: Move[];
+  /** That it was done, and when. A field of its own, so that a plan from a device that had not heard of it cannot take it back: see `standsAs`. Only the store writes it. */
+  did?: When;
+  /** How many minutes it was given after it had been made, 0 for none: also of its own, or a longer dentist would undo one that was moved elsewhere. */
+  lasts?: number;
   told?: { to: Id; text: string }[];  // the exact words a helper or a person was given. [] = nothing was told; absent = unknown
   instead?: Id;                  // the happening that pushed it, or that was chosen over it
   reply?: Record<string, unknown>;  // said: what was answered, as it was shown. An answer opened again later says what it said then
@@ -162,13 +166,27 @@ const when = like({ day }, { start: wall, minutes: num, zone: str }), effects = 
 const aThing = like({ id: str, role: str, name: str }, { ...base, text: str, parent: str, state: str, closed: wall, due: like({ day }, { at: clock }), minutes: num, guessed: list(str), leastMinutes: num, does: effects, members: list(str), serves: str, replaces: str, ends: list(str),
   needs: like({}, { windows: list(like({ from: clock, to: clock }, { on: list(num) })), notBefore: wall, after: str, place: str }), rule: like({ freq: (v) => v === 'day' || v === 'week' || v === 'month', from: day }, { every: (v) => num(v) && (v as number) >= 1, on: list(num), monthDay: num, until: day, at: clock, minutes: num }),
   line: like({ unit: str, shape: str }, { start: num }), target: like({ value: num, by: day, since: day }, { start: num }), ask: like({ of: str, thing: str, per: str }), file: like({ type: str, size: num }), question: like({ kind: str, ways: list(like({ label: str })) }, { expires: wall, guess: str }) });
-const aHappening = like({ id: str, act: str, state: str, when, effects }, { ...base, thing: str, slot: day, text: str, instead: str, moves: list(like({ from: when, at: wall })), told: list(like({ to: str, text: str })), reply: like({}) });
+const aHappening = like({ id: str, act: str, state: str, when, effects }, { ...base, thing: str, slot: day, text: str, instead: str, moves: list(like({ from: when, at: wall })), did: when, lasts: num, told: list(like({ to: str, text: str })), reply: like({}) });
 /** The newest `format` this version understands. */
 export const FORMAT = 1;
 /** A newer Vidura wrote it, and says that this one would misread it. It is kept as it is until this one is updated. */
 export const tooNew = (r: Rec): boolean => typeof r.format === 'number' && r.format > FORMAT;
 /** Can this record be read at all? A newer version, a bad paper or half a transfer can leave one that is not the shape every page relies on. */
 export const sound = (r: Rec): boolean => !tooNew(r) && (isThing(r) ? aThing(r) : aHappening(r));
+
+const alike = (a: When | undefined, b: When | undefined): boolean => a?.day === b?.day && a?.start === b?.start && a?.zone === b?.zone;
+/** What a happening says, from what was written on it. Two devices may have written before they met: one that it was done, or how long it is, the other that it is moved. What was done was done, whatever anybody planned. */
+export function standsAs(r: Rec): Rec {
+  if (isThing(r) || (r.did === undefined && r.lasts === undefined)) return r;
+  const { minutes, ...at } = r.when ?? {}, long = num(r.lasts) ? r.lasts || undefined : minutes, mine = when(r.did) ? r.did! : undefined, now = mine ?? (r.lasts === undefined ? r.when : { ...at, ...(long ? { minutes: long } : {}) } as When);
+  return (mine && r.state !== 'done') || (now && (!alike(now, r.when) || now.minutes !== minutes)) ? { ...r, ...(mine ? { state: 'done' as const } : {}), when: now } : r;
+}
+/** How that is written: `next` as somebody wants it to be, `was` as it lies there. Only what they changed. */
+export function writtenAs(next: Rec, was: Rec | undefined): Rec {
+  if (isThing(next) || next.act !== 'do') return next;
+  const { did: _, lasts: __, ...r } = next, old = was && !isThing(was) ? was : undefined, seen = old && standsAs(old) as Happening, same = alike(r.when, seen?.when), long = r.when?.minutes !== seen?.when?.minutes;
+  return { ...r, when: old && same ? old.when : r.when, ...(old && long ? { lasts: r.when.minutes ?? 0 } : old?.lasts === undefined ? {} : { lasts: old.lasts }), ...(r.state === 'done' ? { did: r.when } : {}) };
+}
 
 /** The rules a single record must keep. Returns what is wrong, in words. */
 /** `latest`: the last day on which something can have happened: today, and one more for time zones. */

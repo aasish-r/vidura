@@ -1,5 +1,6 @@
 // The seam with the engine. The assistant holds no state and touches no record, no clock and no network. Whatever it needs, it asks its Hands for.
 // An engine makes one Hands for each turn, under the turn's id. That is what makes the same id twice one sentence, even after a crash.
+import type { Standing } from './right-one.ts';
 import type { Clock, Day, Fact, Id, Taken, Wall } from '@vidura/core';
 import type { Deed, Query } from './acts.ts';
 import type { CareScreen } from './care.ts';
@@ -21,6 +22,8 @@ export interface Me extends Known {
   last?: Named & { text: string };   // what the last sentence changed, and how it was confirmed
   here?: Named;                  // the record on the screen it was said on
   rest?: true;                   // only what stands beside a thing the phone has declined: no piece of that becomes a task
+  /** The question with a yes in it that stands open, with the sentence it was about. `old`: not the last thing that was said. */
+  asks?: { yes: Option; no?: Option; said: string; old?: true };
   asked?: Pending;               // the last turn asked for one missing thing
   askedChange?: string;          // what that turn had filed already
   tablet?: 'medicine' | 'device';   // what "tablet" is in this sentence, when they were asked
@@ -36,13 +39,16 @@ export interface Took { field: string; row?: number; of: Id[] }
 export interface Named { id: Id; name: string; note?: string; outside?: true }           // note tells two of the same name apart: "Saturday"
 /** A medicine: what repeats, or its line when it is only for when it is needed. `daily`: it has a dose every day, so none of them can go to another day. `over`: its last day has passed, so "my tablet" does not mean it. */
 /** `waits`: a dose of today is neither taken nor left out. `due`: its hour has come, so it has just rung or is late. */
-export interface Medicine extends Named { daily?: true; over?: true; waits?: true; due?: true }
+/** `says`: what it repeats by, as Health shows it. `at`: the hour it goes on ringing at. Two a day are two of these with one name. */
+export interface Medicine extends Named { daily?: true; over?: true; waits?: true; due?: true; at?: Clock; says?: string; doses?: Dose[] }
+/** One dose of today, with the night that belongs to it. `at`: its hour, `took`: when it was taken. */
+export interface Dose { id: Id; at: Wall; took?: Wall }
 /** `what`: a choice that named nothing. `said` is that choice, and the answer is read together with it. `when`: it said an hour and nothing else, "every day at 6". */
 /** `step`: every so many hours, so the hour of the first one says them all.
  *  `like`: medicines on record whose names are close to this one. Which is meant is asked before anything is filed.
  *  `time`: at what time a medicine is taken. No hour is ever added to one by the phone. `times`: how many were said, as in "twice a day". `every`: no word said a day, so it is every day's and the answer offers the one day. `unsure`: nobody can tell whether it is a medicine, and that is asked next.
  *  `filed`: it stands on the list already and does not ring, so the answer takes its place. `beside`: what else that change holds, and keeps. `days`: for so many days. */
-export type Pending = { deed: Deed; need: 'amount' | 'day' | 'who' } | { deed: Deed; need: 'time'; times?: number; step?: number; every?: true; unsure?: true; like?: string[]; rings?: string[]; filed?: true; beside?: Deed[]; days?: number } | { need: 'what'; said: string; when?: true };
+export type Pending = { deed: Deed; need: 'amount' | 'day' | 'who' } | { deed: Deed; need: 'time'; times?: number; step?: number; every?: true; unsure?: true; like?: string[]; often?: string; right?: true; rings?: string[]; filed?: true; beside?: Deed[]; days?: number } | { need: 'what'; said: string; when?: true };
 
 /** `fast`: more in one minute than anybody says. `unasked`: the person has not been asked yet whether words may go to a model. `no`: they said no. `alone`: this device has no way to one, because it has no invite yet. */
 export type Why = 'offline' | 'late' | 'fast' | 'limit' | 'resting' | 'refused' | 'broken' | 'old' | 'unasked' | 'no' | 'alone';
@@ -57,20 +63,27 @@ export interface Sent { job: JobName; text: string; taken?: Taken[]; got?: strin
 export interface Found { id: Id; at: Day; from: 'said' | 'note' | 'known' | 'record'; text: string; by?: string }
 /** One figure the phone worked out. `value` is ready to draw, `kind` is what the model is told of it, `covers` is what it is a figure of. */
 export interface Sum { value: string; kind: 'an amount' | 'a count' | 'a length of time' | 'a day' | 'a reading'; covers: string; of?: Id[] }
-export interface Looked { found: Found[]; sums: Sum[]; missing: string[]; dose?: { is: 'taken' | 'unmarked' | 'later'; at: Clock } }
+export interface Looked { found: Found[]; sums: Sum[]; missing: string[]; dose?: { is: 'taken' | 'unmarked' | 'later'; at: Clock; of?: string[]; open?: Unread[] } }
+/** A sentence of today that nobody read, or that waits for an answer. It may say more about a tablet than its mark does. `asked`: Vidura asked something about it, and the question is `open` or was `left`. */
+export interface Unread { at: Clock; text: string; asked?: 'open' | 'left' }
 export interface Weighed { facts: Fact[]; ways: { id: string; moves: string[] }[]; earlier?: { id: Id; text: string }; tender?: boolean; of?: Record<string, Id[]>;
   /** Several funds could give way and none is marked. The person is asked which, once. */
   among?: { id: Id; name: string }[] }
 
+/** What became of "undo". doubt: nothing was taken back, because something else may be meant. `line`: what the records themselves have to say about it. */
+export type Back = { is: 'done'; what?: string; line?: string } | { is: 'doubt'; change: string; what: string; day: Day; clock: Clock } | { is: 'forgotten' } | { is: 'nothing'; line?: string };
 export interface Hands {
   me: Me;
   f: { money(minor: number, currency: string): string; minutes(n: number): string; amount(n: number, unit: string): string; day(d: Day, o?: { from?: Day; long?: boolean }): string; clock(c: Clock | Wall): string };
   send<J extends JobName>(job: J, input: Input<J>, took?: Took[]): Promise<Reply>;                       // through the relay, with one more try when an answer was garbled
   find(words: string, among: 'open' | 'entry' | 'known'): Promise<Named[]>;               // none, one, or several that fit equally well
+  /** How a thing that was found stands on record: whose it is, and its days that are ahead. */
+  stands?(id: Id): Standing | undefined;
   /** `cannot`: which of these the records would not hold as asked. Then nothing was written, none of the others either. */
   commit(deeds: Deed[], instead?: string): Promise<{ change: string; placed?: number; left?: number; untold?: string; cannot?: number[] }>;   // `untold`: whom it touches and nobody told; empty: several.
   // ONE change with one undo. `instead`: takes that change back in the same step
-  undo(): Promise<boolean>;
+  /** The last thing that was done before this sentence was said. `yes`: exactly this change, because they said yes to it. */
+  undo(yes?: string): Promise<Back>;
   futures(q: Query): Promise<Weighed | null>;                                             // null: nothing here bears on it
   /** From now on this fund gives way when money is spent that no plan knew of. The change can be undone. */
   givesWay(id: Id): Promise<string>;
@@ -81,7 +94,7 @@ export interface Hands {
 /** Neither deeds nor pending: nothing changes. `stands`: what was filed already is right. `instead`: these deeds take the place of what was filed already. */
 /** `gives`: this fund gives way from now on, and then the choice that waited for it is answered. `line`: what is said about it whatever it costs. */
 /** `unread`: the sentence stays unread, for this reason, and is read later like any other. */
-export interface Option { key: string; label: string; unread?: Why; gives?: { id: Id; choice: Query; line?: string }; deeds?: Deed[]; pending?: Pending; stands?: true; instead?: true; time?: { every?: true; unsure?: true; like?: string[] }; tablet?: 'medicine' | 'device' }
+export interface Option { key: string; label: string; undo?: string; unread?: Why; gives?: { id: Id; choice: Query; line?: string }; deeds?: Deed[]; pending?: Pending; stands?: true; instead?: true; time?: { every?: true; unsure?: true; like?: string[]; often?: string }; tablet?: 'medicine' | 'device' }
 /** `aside`: words that were said and not understood, such as "not on Sunday". The text names them, so nobody may answer where the text cannot be read. */
 export interface Asks { text: string; options: Option[]; pending?: Pending; rings?: string[]; next?: Asks[]; aside?: string }
 /** The whole list of what may be passed on (the lead's, 22 December 2026). What docs/guardrails.md declines is not on it, and neither is anything in doubt. */

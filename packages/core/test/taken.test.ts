@@ -30,3 +30,10 @@ test('whatever the order: all devices end alike, and no word of what was forgott
     for (const s of ss) { assert.equal(mergeOf(s).face(), mergeOf(ss[0]).face()); for (const id of s.forgotten) assert.ok(!all(s).includes(`SECRET ${id}`), id); }
   }), { numRuns: Number(process.env.RUNS ?? 500), examples: [[[{ k: 'ask', d: 2, q: 'q', from: ['a'] }, { k: 'join', d: 1, of: 2 }, { k: 'ask', d: 1, q: 'q', from: ['b'] }, { k: 'forget', d: 1, id: 'b' }]]] });
 });
+test('a snapshot that brings a forget first has all of the history here, and then changes something: a disk that is busy once makes no difference', () => {
+  const a = new Store('one', () => 1e12), b = new Store('two', () => 1e12 + 5); a.commit('me', [note('a')]); a.commit('me', [asked('q', 'one', ['a'])]); b.join(structuredClone(a.snapshot())); b.forget('a', 'me'); const log = [...a.log.values()]; let busy = true;
+  const x = new Store('one', () => 1e12), read = () => { if (busy) throw new Error('busy'); return structuredClone(log); }; x.restore(structuredClone(a.snapshot()), [], { upto: log.at(-1)!.at, step: () => Boolean(read()), rest: read }); const was = all2(x);
+  assert.throws(() => x.join(structuredClone(b.snapshot())), /busy/); assert.equal(all2(x), was, 'nothing was changed'); busy = false; x.join(structuredClone(b.snapshot())); assert.doesNotMatch(all(x), HOLDS); assert.equal(x.face(), b.face());
+});
+/** Without the history, which is what does not come. */
+const all2 = (s: Store) => JSON.stringify([[...s.recs.values()], [...s.forgotten]]);

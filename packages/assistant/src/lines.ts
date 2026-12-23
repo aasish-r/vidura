@@ -7,7 +7,7 @@
 // Spanish, Portuguese, French, German and Italian are in abroad.ts. A new line that a turn can say needs a row there, and a test asks for it.
 // `hi` is Hindi in Latin letters. It avoids forms that mark anyone's gender, Vidura's included. It NEEDS A NATIVE SPEAKER'S READ before release.
 
-import { ABROAD, abroad, claimed } from './abroad.ts';
+import { claimed, fillFive, hasFive, sentence } from './abroad.ts';
 import { codeOf, foreign, named } from './tongues.ts';
 
 type Entry = { readonly en: string; readonly hi?: string };
@@ -29,9 +29,28 @@ export const LINES = table({
   needsDay: { en: '{thing} still needs a day.', hi: '{thing} ka din abhi tay nahi.' },
   needDay: { en: '{thing} still need a day.', hi: '{thing} ka din abhi tay nahi.' },
   someNeedDay: { en: '{n} still need a day.', hi: '{n} ka din abhi tay nahi.' },
+  /** A medicine that rings already, and another hour. Two hours are never made of one in silence, and never one of two. */
+  ringsAlready: { en: '{thing} rings at {times} already. Shall it ring at {time} instead, or as well?', hi: '{thing} {times} par pehle se bajti hai. {time} par uski jagah baje, ya dono?' },
+  whichMoves: { en: '{thing} rings at {times}. Which one shall ring at {time}?', hi: '{thing} {times} par bajti hai. Kaun si {time} par baje?' },
+  fromTomorrow: { en: '{thing} is {time} from tomorrow. Today it stays at {at}.', hi: '{thing} kal se {time}. Aaj {at} par hi.' },
+  allOfThem: { en: 'All of them', hi: 'Sab' },
+  hourOff: { en: '{thing} at {time} is off. {times} rings on.', hi: '{thing}, {time}: band. {times} bajti rahegi.' },
+  doseOff: { en: '{thing}, {time}: left out today. {times} rings.', hi: '{thing}, {time}: aaj nahi. {times} bajegi.' },
+  /** A no about a medicine that rings. "Nothing rings for this" would be untrue. */
+  ringsOn: { en: 'I changed nothing. {thing} rings at {times} as before.', hi: 'Kuch nahi badla. {thing} pehle ki tarah {times} par bajegi.' },
+  insteadOf: { en: 'Instead of {time}', hi: '{time} ki jagah' },
+  asWell: { en: 'As well', hi: 'Dono' },
   thisOrNew: { en: 'Is this your {thing}, or a new one?', hi: 'Yeh aapki {thing} hai, ya nayi?' },
   oneOrNew: { en: 'Is this one of yours, or a new one?', hi: 'Yeh inme se ek hai, ya nayi?' },
   aNewOne: { en: 'A new one: {thing}', hi: 'Nayi: {thing}' },
+  isRight: { en: '{thing}, {days}, at {time}. First {first}, then {next}. Is that right?', hi: '{thing}, {days}, {time} baje. Pehle {first}, phir {next}. Theek hai?' },
+  onceDose: { en: '{thing}, {when}, this once.', hi: '{thing}, {when}, sirf ek baar.' },
+  onceRight: { en: '{thing}, {day}, at {time}. Is that right?', hi: '{thing}, {day}, {time} baje. Theek hai?' },
+  howOftenIs: { en: 'How often, for {thing}?', hi: '{thing} kitne din mein?' },
+  onceOrWeekly: { en: '{thing}: only on these days, or every week?', hi: '{thing}: sirf in dinon, ya har hafte?' },
+  onlyOn: { en: 'Only {days}', hi: 'Sirf {days}' },
+  noEnd: { en: '{days}, with no last day', hi: '{days}, bina aakhri din ke' },
+  howOften: { en: '{thing}, at {time}. How often? It does not ring yet.', hi: '{thing}, {time} baje. Kitne din mein? Yeh abhi nahi bajega.' },
   isMedicine: { en: 'Is {thing} a medicine?', hi: 'Kya {thing} dawai hai?' },
   yesMedicine: { en: 'Yes', hi: 'Haan' },
   endReminder: { en: 'Shall I end the reminder for {thing}?', hi: '{thing} ki yaad dilana band karun?' },
@@ -61,8 +80,15 @@ export const LINES = table({
   done: { en: '{thing}, done.', hi: '{thing}, ho gaya.' },
   dropped: { en: '{thing} is off.', hi: '{thing} hata diya.' },
   leftOut: { en: 'Noted. {thing}, left out {day}.', hi: 'Likh liya. {thing}, {day}, nahi li.' },
+  droppedFrom: { en: '{thing} is off from {day} on.', hi: '{thing}, {day} se, hata diya.' },
+  notThen: { en: '{thing} is not in your day {day}. I changed nothing.', hi: '{day} {thing} aapke din mein nahi hai. Kuch nahi badla.' },
   droppedDay: { en: '{thing} is off {day}.', hi: '{thing}, {day}, hata diya.' },
   reading: { en: '{thing} {value}, {day}.', hi: '{thing} {value}, {day}.' },
+  doseTaken: { en: '{thing}, {time}: taken.', hi: '{thing}, {time}: le li.' },
+  /** Asked, and never advised: what a second one means is for a pharmacist. */
+  markedAnother: { en: 'The one of {time} is marked as taken at {at}. Did you take another?', hi: '{time} wali {at} par mark hai. Kya ek aur li?' },
+  stillToCome: { en: 'The one of {time} is still to come. Did you take it already?', hi: '{time} wali abhi baaki hai. Kya woh le li?' },
+  thatOne: { en: 'Did you take the one of {time}?', hi: 'kya {time} wali li?' },
   happened: { en: 'Noted. {thing}, {day}.', hi: 'Likh liya. {thing}, {day}.' },
   counting: { en: 'I will keep count. {thing}, from today.', hi: 'Ginti aaj se. {thing}.' },
   goal: { en: '{thing}, {amount} by {day}.', hi: '{thing}, {amount}, {day} tak.' },
@@ -76,6 +102,12 @@ export const LINES = table({
   corrected: { en: 'That was wrong. It is {now}, and I have changed it.', hi: 'Woh galat tha. Ab {now} hai.' },
   correctedMove: { en: 'That was wrong. It is {now}, and I have moved it.', hi: 'Woh galat tha. Ab {now} hai.' },
   undone: { en: 'Back as it was.', hi: 'Pehle jaisa kar diya.' },
+  undoneThing: { en: 'Back as it was: {thing}.', hi: 'Pehle jaisa kar diya: {thing}.' },
+  undoThis: { en: 'The last thing that was changed is {thing}, {day}. Shall I take that back?', hi: 'Aakhri badlav hai: {thing}, {day}. Wapas kar dun?' },
+  takeItBack: { en: 'Take it back', hi: 'Haan, wapas karo' },
+  undoForgotten: { en: 'What was forgotten does not come back, so nothing was changed.', hi: 'Jo bhula diya, woh wapas nahi aata. Kuch nahi badla.' },
+  myMedicines: { en: 'On record: {list}.', hi: 'Record mein: {list}.' },
+  noMedicines: { en: 'No medicine with an hour is on record.', hi: 'Record mein samay wali koi dawai nahi hai.' },
   nothingToUndo: { en: 'There is nothing to take back.', hi: 'Wapas karne ko kuch nahi hai.' },
   rereadChanged: { en: 'I read this again and changed it. {before} is now {after}.', hi: 'Dobara padha aur badla. {before} ab {after} hai.' },
   wrongFact: { en: 'Noted. I will not use that line again.' },
@@ -118,6 +150,8 @@ export const LINES = table({
   ringsNotFor: { en: 'This does not ring yet. Shall I ring for “{thing}”?', hi: 'Yeh abhi nahi bajega. Kya “{thing}” ke liye bajana hai?' },
   ringsWhich: { en: 'This does not ring yet. Which one shall I ring for?', hi: 'Yeh abhi nahi bajega. Kiske liye bajana hai?' },
   eachDayAt: { en: '{time}, every day', hi: 'Roz {time}' },
+  daysOver: { en: 'Those days are over, so {thing} was not filed. Say it again with the days that are to come.', hi: 'Woh din nikal gaye, isliye {thing} nahi likhi. Aane wale dinon ke saath phir se kahein.' },
+  notRinging: { en: 'All right. {thing} does not ring.', hi: 'Theek hai. {thing} nahi bajegi.' },
   nothingRings: { en: 'Kept. Nothing rings for this.', hi: 'Rakh liya. Iske liye kuch nahi bajega.' },
   hourGone: { en: '{time} has passed today.', hi: 'Aaj {time} nikal gaya.' },
   ringsNot: { en: 'This does not ring yet. When shall I remind you?', hi: 'Yeh abhi nahi bajega. Kab yaad dilana hai?' },
@@ -266,6 +300,10 @@ export const LINES = table({
   gap: { en: 'I do not know about {days}, so I cannot say.', hi: '{days} ka pata nahi, isliye keh nahi sakte.' },
   taken: { en: 'Yes. You marked it at {time}.', hi: 'Haan. {time} par mark kiya tha.' },
   notMarked: { en: 'It is not marked. I cannot tell whether you took it.', hi: 'Mark nahi hai. Li ya nahi, yeh kehna mushkil hai.' },
+  /** #69: words of theirs that nobody read, or that wait for an answer. They stand before "It is not marked". */
+  saidUnread: { en: 'You said at {time}: “{words}” I have not read that.', hi: 'Aapne {time} par kaha tha: “{words}” Yeh padha nahi gaya.' },
+  saidOnly: { en: 'You said at {time}: “{words}”', hi: 'Aapne {time} par kaha tha: “{words}”' },
+  saidOpen: { en: 'You said at {time}: “{words}” My question about it is still open.', hi: 'Aapne {time} par kaha tha: “{words}” Uske baare mein sawaal abhi khula hai.' },
   notDueYet: { en: 'Not yet. It is due at {time}.', hi: 'Abhi nahi. {time} par leni hai.' },
   theseEntries: { en: '{amount} is these {n} entries.', hi: '{amount}, yeh {n} entry milakar.' },
 
@@ -298,7 +336,9 @@ export const LINES = table({
   dayNothingFixedLoose: { en: 'Nothing is fixed today. {n} have no day.' },
   dayFirstFixed: { en: '{thing} is at {time}. Nothing else is fixed.' },
   dayEmptyFirstWeek: { en: 'Nothing yet. Tell me one thing that has to happen this week.' },
-  dayBack: { en: 'One thing matters this week, {thing}, by {day}. The rest can wait.' },
+  dayBack: { en: 'One thing matters this week, {thing}, {when}. The rest can wait.' },
+  dayBackOnly: { en: 'One thing has a date this week, {thing}, {when}.' },
+  dayBackSome: { en: '{n} things have a date this week. The first is {thing}, {when}.' },
   dayBad: { en: 'Kept. Tomorrow has nothing before {time}.' },
   dayDeath: { en: 'I am sorry about {who}. I have cleared today. Only your medicines will ring.' },
   nightFull: { en: '{happened} happened and {moved} moved. One thing for tomorrow, {next}.' },
@@ -405,6 +445,9 @@ export type Slots<K extends LineKey> = Slot<(typeof LINES)[K]['en']>;
 /** `lang`: English, or Hindi in Latin letters. `other`: one of the languages in abroad.ts, and then every line is in it. `reads`: they wrote in a language that Vidura reads and does not speak. The answer is English then, and says so. */
 export interface Voice { address: string; lang?: 'en' | 'hi'; other?: string; reads?: string }
 export const voiceFor = (address: string, said: string): Voice => { const other = foreign(said); return { address, lang: other ? 'en' : tongue(said), ...(claimed(other) ? { other } : other ? { reads: other } : {}) }; };
+/** Before a sentence is answered: is it in one of the five, their lines are fetched. If they do not come, or not within four seconds, the answer is in English. True when they have just come, so that what was drawn without them can be drawn again. */
+export const readyFor = async (...said: string[]): Promise<boolean> => { if (hasFive() || !said.some((x) => claimed(foreign(x)))) return false; let late: ReturnType<typeof setTimeout> | undefined;
+  try { return await Promise.race([fillFive().then(() => true), new Promise<boolean>((no) => { late = setTimeout(no, 4000, false); })]); } catch { return false; } finally { clearTimeout(late); } };
 /** "I read Polish, but I can only answer in English so far." Empty when they are answered in their own language.
  *  `heard`: the language as the model that read the question names it. A name is said when only one of the two has one, or both have the same. When they disagree, no name. */
 export const onlyEnglish = (v: Voice, heard = ''): string => {
@@ -422,7 +465,7 @@ export function fillAddress(line: string, address: string): string {
 }
 /** One of Vidura's fixed sentences. The compiler knows which words each one needs. */
 export function say<K extends LineKey>(key: K, slots: { [S in Slots<K>]: string }, me: Voice): string {
-  const e: Entry = LINES[key], text = abroad(ABROAD, key, me.other) || (me.lang === 'hi' && e.hi) || e.en, filled = fillAddress(text, me.address);
+  const e: Entry = LINES[key], text = sentence(key, me.other) || (me.lang === 'hi' && e.hi) || e.en, filled = fillAddress(text, me.address);
   return upper(filled.replace(/\{(\w+)\}/g, (_, k) => (slots as Record<string, string>)[k] ?? '')).replace(/([.?])\.$/, '$1');
 }
 

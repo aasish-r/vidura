@@ -2,7 +2,7 @@
 // clean `main` after `npm run build --workspace apps/web && npm run build --workspace apps/front`:
 //   CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_API_TOKEN=... node workers/online.ts [--look | --day] [--anew N]
 //   --look      only what is looked at before. Changes nothing.
-//   --day       what can change by itself, looked at once a day (look.yml): the token, the secrets, the bucket, previews, the vaults. Needs no build, and a token that only reads.
+//   --day       what can change by itself, looked at once a day (look.yml): the token, the secrets, previews, the vaults. Needs no build, and a token that only reads.
 //   --anew N    the vaults made by what is online cannot be read by this version, there are N with something in them, and all of them may be deleted. The
 //               script asks for it when it counts them. It is refused for good once a version is online whose vaults go on.
 // It knows secrets by name only: Cloudflare never gives back what is in one. docs/going-online.md is the page to it.
@@ -208,7 +208,7 @@ const PARTS: { name: string; put(h: Hands, p: Plan): void; ask: Question; back: 
 /** What can go wrong while nobody does anything. A red run is a mail, long before the day it is needed. */
 export async function day(h: Hands, p: Plan): Promise<void> {
   h.say(`Once a day, nothing is changed (${p.version})`);
-  h.say(`  ${await theToken(h, true)}`); for (const one of [theSecrets, theBucket, noPreview]) h.say(`  ${one(h)}`);
+  h.say(`  ${await theToken(h, true)}`); for (const one of [theSecrets, noPreview]) h.say(`  ${one(h)}`);
   await theVaults(h, p);
 }
 /** Everything that is looked at before. The first that is not right ends it, and nothing has been changed. */

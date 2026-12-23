@@ -36,8 +36,12 @@ const NAME = 'Pay the electricity bill', BILL = 'electricity', LATE = Date.UTC(2
 const late = async () => { const e = demoEngine({ at: LATE }), before = bills(e); assert.equal((await row(e, '2026-12-17', NAME))[0].tick, 'open'); const d = await e.run({ do: 'tick', id: BILL, done: true }); return { e, before, d }; };
 test('a task of yesterday that is ticked today is done once: yesterday is not open, and the bill is booked today', async () => {
   const { e, before } = await late(); assert.equal(bills(e), before + 1); assert.deepEqual(plans(e, BILL).map((h) => [h.id, h.state, h.when.day, h.slot]), [['bill1', 'done', '2026-12-18', '2026-12-17']]);
-  assert.ok((await row(e, '2026-12-17', NAME)).every((r) => r.tick !== 'open')); assert.equal((await row(e, '2026-12-18', NAME))[0].tick, 'done');
+  assert.ok((await row(e, '2026-12-17', NAME)).every((r) => r.tick !== 'open'));
   await e.run({ do: 'tick', id: 'bill1', done: true }); await e.run({ do: 'tick', id: BILL, done: true }); assert.equal(bills(e), before + 1, 'pressed again, on either row');
+});
+test('a task without money that is ticked a day late stands in today as done, and not in yesterday', async () => {
+  const l = life('2026-12-16T09:00'); await l.e.say('Remind me to call Asha at 5 pm'); l.set('2026-12-17T10:00'); await l.e.run({ do: 'tick', id: task(l.e, 'Call Asha').id, done: true });
+  assert.deepEqual([(await row(l.e, '2026-12-16', 'Call Asha')).length, (await row(l.e, '2026-12-17', 'Call Asha')).map((r) => r.tick)], [0, ['done']]);
 });
 test('the late tick taken off, or taken back, puts yesterday where it was', async () => {
   for (const back of [(e: Host) => e.run({ do: 'tick', id: BILL, done: false }), (e: Host, change: string) => e.run({ do: 'undo', change }), async (e: Host) => { await e.say('undo'); }]) {

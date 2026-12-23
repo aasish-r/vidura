@@ -48,6 +48,7 @@ const clockAt = (by) => `{ const R = globalThis.__clock ??= Date, now = () => R.
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 const PASSKEYS = { protocol: 'ctap2', ctap2Version: 'ctap2_1', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true, hasPrf: true, defaultBackupEligibility: true, defaultBackupState: true };
 // Their phone holds the app's own files (apps/web/src/sw.ts), so it opens and reads without a connection too. That helper is shut out here, because no clock can be moved behind it. So the stage hands out the same files.
+// It is a little kinder than a real phone: there the files are held some seconds after the very first opening, and whoever loses the connection before that is not read. Nobody here loses it that early.
 const HELD = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.wasm': 'application/wasm', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' }; let head = {};
 /** One thing with a screen. `door`: where it reaches the service. A browser keeps the records of each address apart, so another door is another device. */
 async function device(as, door) {

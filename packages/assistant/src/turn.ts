@@ -602,8 +602,7 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
         if (!Object.keys(when).length) { wonder(say('whichDay', { thing: m.name }, v), [], { deed: { ...d, ...named }, need: 'day' }); continue; }
         p.deeds.push({ ...d, ...named }); continue;
       }
-      // Not simply now: said back with its first and its last day, and nothing ends before the yes.
-      const ahead = d.do === 'drop' ? (await stops()).offAsks(said, m, h, v) : 'now'; if (ahead !== 'now') { behind(ahead); continue; }
+      // Whether it is simply now, or said back with its days first, is asked where it is filed (`commit`).
       if (d.do === 'drop') { p.deeds.push({ ...d, ...named, when: ended(said, m) && !when.day ? when : { ...when, day: day ?? h.me.today } }); continue; }
       const left = leftOut(said, m); if (!left && d.do === 'done' && ended(said, m)) { p.line = say('couldNotFile', {}, plainVoice(v)); continue; }   // "finished with it" may be the tablet or the whole course, and a wrong tick would silence a ring
       if (left || d.do === 'done' || tookIt(said, m) || unnamed(d.what) || it || aboutIt(said)) {

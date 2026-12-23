@@ -6,13 +6,17 @@
 
 **What holds from now on**
 1. **Anything but now is said back in full, and nothing changes before the yes:** "Metformin: off from Tue 5 Jan to Thu 7 Jan. It rings again on Fri 8 Jan. Is that right?" For a stop: the last one that rings, and the first day that it does not.
-2. **The days are the person's own words,** whatever a reader wrote. Days that only a reader knows ("during the trip") are offered and never taken.
-3. **What can be two is two buttons with their days** ("stop it in February"). What nobody understood ("when the strip is over") is asked, and until then it rings as before.
-4. **Stopping adds nothing.** A last day that stands already is never put later, and days without a dose are said.
-5. **One of two hours a day goes only where it is named.** The other rings on.
-6. **A date that is taken out when a medicine is set** ("every day at 9 except 25 December") is not left out by its rule yet. It is named as not understood, nothing rings before an answer, and the day itself is never offered.
+2. **The days are the person's own words, and every word has to be accounted for.** A day that only a reader wrote is on no button. Is one word left over ("for a few days", "during the trip"), no day is offered: "Metformin still rings. Only this once, or for good?" with *Leave out today, 20:00*, *Stop it for good* and *Leave it*, in this order.
+3. **What can be two is two buttons with their days** ("stop it in February", "on 28 and 30 December").
+4. **A stop is done at once only when nothing but the stop and its name is said, and one dose only with its name, the leaving out and today** (the lead, 7990323329 and 7998142409). "Today" beside a stop is today's dose and never all. A no before the stop changes nothing and says so.
+5. **The same after "Which one?"**, and when a sentence is read again later.
+6. **A day that is over is no year of silence,** and another year is always written. A dose that rings already and goes with a yes is named with its day.
+7. **Stopping adds nothing.** A last day that stands already is never put later, and days without a dose are said. **Setting it again** lifts what was left out from the day that is said, and nothing rings twice. "Start it again" gives back only what was left out. Is there nothing, it says that nothing was changed; a course is not made longer.
+8. **One of two hours a day goes only where it is named.** The other rings on.
+9. **A date that is taken out when a medicine is set** ("every day at 9 except 25 December") is not left out by its rule yet. It is named as not understood, nothing rings before an answer, and the day itself is never offered.
+10. **A reader who says "taken" where no word of the sentence does is asked about:** "Did you take the one of 20:00?" (it adds to decision 152). 87 of 314 sentences that say nothing of the kind had marked the dose.
 
-"Stop Metformin today" stays one tap less: it is done at once, with Undo. "Stop Metformin" asks as before.
+"Stop Metformin today" stays one tap less: it is done at once, with Undo. "Stop Metformin" is done at once when a model reads it, and asked by the phone alone, as before.
 
 **Weighed**
 | | For | Against |
@@ -23,6 +27,8 @@
 
 **Not proven.** No native speaker and no clinician has read the words. Whether a medicine may be stopped is nobody's advice here: nothing is said about it.
 
+**What stops a medicine lies in a file of its own** (`stops.ts`), fetched when somebody stops or skips one. If it does not come, nothing is stopped and it rings on.
+
 **What would change our mind.** If people say yes without reading, the days have to stand larger than the question.
 
-Held by: `packages/engine/test/dose-off.test.ts` "said back with its days"; `packages/engine/test/dose-off.test.ts` "what nobody understood is asked"; `packages/engine/test/dose-off.test.ts` "a last day that stands"; `packages/engine/test/dose-off.test.ts` "one of two hours"; `packages/engine/test/dose-off.test.ts` "never the day that is offered".
+Held by: `packages/engine/test/dose-off.test.ts` "said back with its days"; `packages/engine/test/dose-off.test.ts` "what nobody understood is asked"; `packages/engine/test/dose-off.test.ts` "a last day that stands"; `packages/engine/test/dose-off.test.ts` "one of two hours"; `packages/engine/test/dose-off.test.ts` "never the day that is offered"; `packages/engine/test/dose-off.test.ts` "today is the last one"; `packages/engine/test/dose-off.test.ts` "the days that were said are said back"; `packages/engine/test/dose-off.test.ts` "set again or started again"; `packages/engine/test/stop-sure.test.ts` "a word that is left over"; `packages/engine/test/stop-sure.test.ts` "one dose goes at once only"; `packages/engine/test/stop-sure.test.ts` "a no before the stop"; `packages/engine/test/dose-mark.test.ts` "no word of taking".

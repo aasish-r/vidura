@@ -49,7 +49,7 @@ function daysOff(said: string, m: Medicine, today: Day): { off: Off; left: strin
   // "20 December", said on the 23rd, is the one that is over and not a year of silence. Nobody said the year.
   const far = (off: Off): boolean => typeof off !== 'string' && !/\d{4}/.test(said) && off.some((x) => [x.first, x.last].some((d) => d && d > addDays(today, 270)));
   const is = (off: Off) => ({ off: far(off) ? 'unclear' as const : off, left: rest }); if (AFTER_TODAY.test(said)) return rest.filter((w) => !/^(?:after|baad|despues|depois|apres|nach|dopo)$/.test(w)).length || places.some((p) => p.to > today) ? { off: 'unclear', left: rest } : { off: [{ first: addDays(today, 1) }], left: [] };
-  if (hear(said, m.name).not || PAST.test(said) || rest.some((w) => /^\d{1,2}$/.test(w) && +w > 0 && +w < 32)) return is('unclear');   // "on 28 and 30 December": one of the two was not read
+  if (hear(said, m.name).not || PAST.test(said)) return is('unclear');
   const real = places.filter((p) => !(p.from === today && p.to === today));
   // "In two weeks" may be when it begins, or for how long. No day is offered for it.
   if (span && (/^(?:in|within|dans|en|em|tra|fra|after|nach)$/.test(low[span.i - 2] ?? '') || /^(?:mein|me|lo|baad|later|tarvata|kazhichu)$/.test(low[span.i + 1] ?? ''))) return is('unclear');

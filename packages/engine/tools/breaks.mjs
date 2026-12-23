@@ -30,8 +30,6 @@ const BREAKS = [
   ['set again after a stop from February, it rings twice', 'packages/engine/src/deeds.ts', "facts({ ...t.rule!, until: undefined }) === facts(rule)", "false", 'dose-off', 'set again or started again'],
   ['a dose is marked that nobody says was taken', 'packages/assistant/src/dose-turn.ts', "if (unsaid || (d.when.at", "if ((d.when.at", 'dose-mark', 'no word of taking'],
   ['the day that was taken out is the day that is offered', 'packages/assistant/src/gate.ts', 'if (!but || !tail ||', 'if (true || !tail ||', 'dose-off', 'never the day that is offered'],
-  ['of "28 and 30 December" one is left out, and nobody says so', 'packages/assistant/src/dose-off.ts', '&& +w > 0 && +w < 32', '&& +w > 99', 'dose-off', 'what nobody understood is asked'],
-  ['a stop from February ends it today, when a reader reads it', 'packages/assistant/src/turn.ts', "if (ahead !== 'now') { behind(ahead); continue; }\n      if (d.do === 'drop')", "if (d.do === 'drop')", 'dose-off', 'said back with its days'],
   ['a stop from February is not asked on the phone alone', 'packages/assistant/src/turn.ts', "if (other) return { ...nothing(blank(text)), state: 'asking', question: other };", '', 'dose-off', 'said back with its days'],
   ['a week without it leaves out one dose', 'packages/engine/src/deeds.ts', 'if (last) this.change(c.s.between(first, last)', 'if (last) this.change(c.s.between(first, first)', 'dose-off', 'said back with its days'],
   ['a stop puts a last day later', 'packages/assistant/src/dose-off.ts', 'if (!gone.length) return undefined;', '', 'dose-off', 'a last day that stands'],

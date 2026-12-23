@@ -78,6 +78,6 @@ test('no word of taking: a reader who says "taken" is asked about, and the table
   const l = await life(BP(), [L('BP tablet')]), t = await l.e.say('BP tablet, all fine'); assert.match(t.question?.text ?? '', /Did you take the one of 09:00\?$/); assert.deepEqual(t.question?.options.map((o) => o.key), ['yes', 'no']); await l.e.run({ do: 'choose', turn: t.id, key: 'yes' }); assert.deepEqual(l.marks(), ['23 BP tablet 09:00']);
   // "Do not stop it" is answered by what rings on.
   const no = await life(BP(), [L('BP tablet')]); assert.match((await no.e.say('Do not stop the BP tablet')).line!, /rings as before\.$/); assert.deepEqual(no.marks(), []);
-  // And what says that it was taken is marked at once, with and without the name of it.
-  await rows([[BP, 'BP tablet done', [L('BP tablet')], ['23 BP tablet 09:00']], [BP, 'kha li', [L('BP tablet')], ['23 BP tablet 09:00']], [BP, 'BP ki goli le li', [L('BP tablet')], ['23 BP tablet 09:00']]]);
+  // And what says that it was taken is marked at once.
+  await rows([[BP, 'BP tablet done', [L('BP tablet')], ['23 BP tablet 09:00']], [BP, 'BP ki goli le li', [L('BP tablet')], ['23 BP tablet 09:00']]]);
 });

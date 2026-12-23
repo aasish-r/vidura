@@ -1,7 +1,7 @@
 // What a sentence becomes. A deed is already checked: every amount, day and person in it is settled, so here is only filing.
 // All deeds of one sentence are laid on one draft and written as one change, so that one Undo takes them all back.
 import { addDays, balance, canon, type Clock, type Day, dayNo, doseName, dow, type Effect, fold, type Happening, type Id, isDose, isThing, mins, pick, planWeek, type Rec, type Rule, sameDose, sideOf, type Thing, wall, type Window, goesBy } from '@vidura/core';
-import { type Deed, medicineIn, parseAmount, type When, type Who } from '@vidura/assistant';
+import { type Deed, medicineIn, parseAmount, type When, type Who, whoseIs } from '@vidura/assistant';
 import { Draft, lastTime, moves, owedBy, sort, UNSORTED } from '@vidura/money';
 import type { Go } from './api.ts';
 import { addressed, edited, happening, moved, ticked, title, withAmount } from './commands.ts';
@@ -152,8 +152,10 @@ class Filing {
     // Its dose of that day, at another hour: the one that is there is put there. A second one beside it would be a double dose.
     const due = x.repeat ? undefined : this.nearest(this.waiting(name, day), x.when.at); if (due) { if (due.when.start !== wall(day, x.when.at!)) this.change(moved(c, due.id, day, x.when.at)); return; }
     // The line gains this sentence as a witness, also when it was there: an Undo of the first sentence must not take it from under the second.
-    const line = there ?? this.thing('line', upper(name), { page: 'body', line: { unit: 'dose', shape: 'sum', kind: 'body' } }); this.put(line);
-    this.put(this.thing('rhythm', line.name, { serves: line.id, give: 'skip', rule, does: [{ thing: line.id, kind: 'reads', n: 1, unit: 'dose' }] }));
+    // Somebody else's: the person stands on both records, and the medicine keeps the name with the owner in it.
+    const own = whoseIs(name), who = this.person(x.who ?? (own ? { name: upper(own) } : undefined)), about = who && who !== c.w.me ? { about: who } : {};
+    const line = there ?? this.thing('line', upper(name), { ...about, page: 'body', line: { unit: 'dose', shape: 'sum', kind: 'body' } }); this.put(line);
+    this.put(this.thing('rhythm', line.name, { ...about, serves: line.id, give: 'skip', rule, does: [{ thing: line.id, kind: 'reads', n: 1, unit: 'dose' }] }));
   }
   /** Everything that repeats for a medicine of that name, on whichever device it was written down. With no name: for all of them. */
   private hours(name: string): Thing[] { return [...this.d.things()].filter((t) => t.role === 'rhythm' && t.rule && t.state !== 'dropped' && isDose(this.c.s, t) && (!name || sameDose(doseName(this.c.s, t), name) || sameDose(t.name, name))); }

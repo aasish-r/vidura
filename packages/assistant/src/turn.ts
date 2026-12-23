@@ -37,6 +37,7 @@ import { doseAlone, dosesAlone, hoursSaid, onlyWhen, saysNo } from './dose-alone
 import type { Apart } from './gate.ts';
 import { type Read, read as readHere } from './reader.ts';
 import { ownerOf } from './alike.ts';
+import { owned, withOwner } from './whose.ts';
 import { isMeasure } from './amount.ts';
 import { eitherHour, ending, JOINED } from './shapes.ts';
 import { shares } from './shares.ts';
@@ -178,7 +179,8 @@ export async function asTask(said: string, h: Hands): Promise<Answer> {
   return silent(a, a.deeds, text, h, v, !refused && CLOCK.test(words));
 }
 /** "I have taken the BP tablet": read here only when every word of it is understood (said-taken.ts). Those rules come with the gate, for somebody who has a tablet on record. If they cannot be fetched, the sentence goes on as any other. */
-async function heardTaken(text: string, me: Me): Promise<Read | undefined> {
+async function heardTaken(said: string, me: Me): Promise<Read | undefined> {
+  const text = owned(said);
   if (!me.medicines?.length || text.length > 120 || !isRequest(text)) return undefined;
   // It names a medicine or has a word for one, or those rules read nothing in it anyway. "Lunch 450" fetches no file.
   const plainly = usual(text, me.medicines); if (!saysMedicine(plainly) && !namedIn(plainly.replace(/(?<!\p{L})(?:la|el|mi) (?=\p{L})/giu, ''), me.medicines).length) return undefined; const rules = await gate().catch(() => undefined), had = rules?.saidTaken(text, me.medicines, me.now.slice(11, 16)); if (!had) return undefined;
@@ -191,7 +193,8 @@ async function several(r: Read, text: string, me: Me): Promise<boolean> {
 }
 /** A medicine and an hour are the request, whoever begins the sentence and with whatever word. So is a medicine for somebody who asks to be reminded. Only a no, a stop, a skip, an errand, a question or what is over stays out of it.
  *  undefined: it is not about a medicine to take. */
-async function medicineAlone(text: string, h: Hands): Promise<Answer | undefined> {
+async function medicineAlone(said: string, h: Hands): Promise<Answer | undefined> { const text = owned(said), a = await drugAlone(text, h); return a && text !== said ? { ...a, keep: blank(said) } : a; }   // the words stay as they were said
+async function drugAlone(text: string, h: Hands): Promise<Answer | undefined> {
   const me = h.me, meds = me.medicines ?? []; if (/[?？]/.test(text) || text.length > 240 || !(saysMedicine(text) || namesOne(text) || namedIn(text, meds).length)) return undefined;
   const move = await moveAlone(text, h) ?? await stopAlone(text, h); if (move) return move;
   const { takenApart, withoutAsking } = await gate(), bare = withoutAsking(text), s = mealed(plainWords(bare)); if (ERRAND.test(s) || SHOP.test(s) || NOT_TO_TAKE.test(s) || tablet(text, me) === 'device') return undefined;
@@ -261,7 +264,8 @@ const SOON = /(?<!\p{L})(?<!(?:har|every|each|cada|alle|ogni|toutes les) )(?:(?:
 /** What a model made of a medicine is held against the gate (gate.ts), which takes the person's own words apart: a no, one date, an end, every hour, how much, whose it is, how many medicines, and what nobody understood.
  *  Where the two do not say the same, the phone's own road answers for the medicines of this sentence. So one sentence has one answer, whoever read it, and a model can only make it more careful.
  *  undefined: they agree, and what was read stands. */
-async function secondLook(said: string, acts: Act[], own: Act[], h: Hands): Promise<{ deeds: Deed[]; a: Answer } | undefined> {
+async function secondLook(whole: string, acts: Act[], own: Act[], h: Hands): Promise<{ deeds: Deed[]; a: Answer } | undefined> {
+  const said = owned(whole);
   if (NO_HOURS.test(said)) return undefined; const { takenApart } = await gate(), me = h.me, meds = me.medicines ?? [], names = namesOf(me), today = me.today, small = (t: string) => plainWords(t).match(/[\p{L}\p{M}\p{N}]+/gu) ?? [], drug = (t: string) => saysMedicine(t) || namesOne(t) || namedIn(t, meds).length > 0;
   const others = new Set(acts.filter((a) => !own.includes(a)).flatMap((a) => [a.what, a.gloss, a.who, a.amount]).flatMap(small).filter((w) => w.length > 1)), mine = new Set(own.flatMap((a) => [a.what, a.gloss]).flatMap(small));
   // A piece of the sentence about something else that was read has its own place: "and paid 600 for dinner".
@@ -408,8 +412,8 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
   const about = said.split(JOINED).filter((x) => saysMedicine(x) || namesOne(x) || namedIn(x, h.me.medicines ?? []).length > 0), errand = about.length > 0 && about.every((x) => ERRAND.test(plainWords(x)));
   const pills = errand || 'tier' in r || kind === 'device' || kind === 'unclear' ? [] : r.acts.filter((x) => (x.do === 'task' || x.do === 'event') && !!doseIn({ ...x, repeat: 'daily' }, h.me.medicines, namesOf(h.me)) && !(h.me.medicines?.some((m) => endsIt(said, m.name)))), second = pills.length ? await secondLook(said, r.acts, pills, h) : undefined;
   if (second) { const { deeds, a } = second; p.deeds.push(...deeds); if (a.question && !(deeds.length === 1 && a.question.options.some((o) => o.key === 'once'))) { if (deeds.length && !a.question.rings) p.asksMedicine = true; behind(a.question); } else if (deeds.length === 1 && a.question) p.everyDay = deeds[0]; else if (!deeds.length && a.line) p.line = a.line; }
-  const whole = said, doses = 'tier' in r ? (r as Read).doses : undefined; for (const [i, x0] of r.acts.entries()) {
-    if (second && pills.includes(x0)) continue;
+  const whole = owned(said), doses = 'tier' in r ? (r as Read).doses : undefined; for (const [i, given] of r.acts.entries()) {
+    if (second && pills.includes(given)) continue; const x0 = /^(?:task|event|log|done|move|drop)$/.test(given.do) ? { ...given, what: withOwner(given.what, whole) } : given;
     const said = doses?.[i]?.said ?? whole;   // of several medicines each has its own hour and its own meal
     // The days of a medicine are the person's own words, whatever a reader made of them: one act has room for one day, and "every day" for "not on Sunday" is a dose too many.
     const may = !errand && kind !== 'device' && (x0.do === 'task' || x0.do === 'event') && !!doseIn({ ...x0, repeat: 'daily' }, h.me.medicines, namesOf(h.me)), days = may ? (await daysSaid()).rhythmIn(said, h.me.today) : undefined, x: typeof x0 = days ? { ...x0, day: '', until: '', repeat: 'daily' } : x0;
@@ -744,7 +748,7 @@ async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v: Voice
   /** A thing of a word or three can be named in a sentence of ours. A whole question pasted into one is broken. */
   const nothingOf = (x: string) => (x.trim().split(/\s+/).length < 4 && x.trim() !== said.trim() ? say('foundNothing', { words: x.trim() }, quiet) : say('notTold', {}, quiet));
   const seen: Looked = { found: [], sums: [], missing: [] }, words = q[0].what || said, any = () => seen.found.length || seen.sums.length;
-  const look = async (x: Query) => { const l = await h.look(x); seen.found.push(...l.found); seen.sums.push(...l.sums); seen.missing.push(...l.missing); seen.dose ??= l.dose; };
+  const mine = namedIn(owned(said), h.me.medicines ?? []).map((m) => m.name), look = async (x: Query) => { const l = await h.look(mine.length ? { ...x, mine } : x); seen.found.push(...l.found); seen.sums.push(...l.sums); seen.missing.push(...l.missing); seen.dose ??= l.dose; };
   for (const x of q) await look(x);
   // Whether a tablet was taken is the most dangerous sentence Vidura says, so no model says it.
   if (seen.dose) {

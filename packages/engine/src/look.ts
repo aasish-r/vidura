@@ -1,5 +1,5 @@
 // Looking things up: by word, by date and by line. The page that finds things and the answer to a question both look here, so they find the same.
-import { addDays, type Day, dayNo, dow, fold, type Happening, history, type Id, isMoney, isTask, isThing, match, noDay, near, nextBucket, pick, rank, type Rec, spending, standing, terms, type Thing, goesBy, livedOn } from '@vidura/core';
+import { addDays, type Day, dayNo, dow, fold, type Happening, history, type Id, isMoney, isTask, isThing, match, noDay, near, nextBucket, pick, rank, type Rec, sameDose, spending, standing, terms, type Thing, goesBy, livedOn } from '@vidura/core';
 import type { Found, Looked, Query, Sum, Unread } from '@vidura/assistant';
 import { ofDay } from './answers/drawing.ts';
 import { cameTo, nameOf, nextDay, outsider, strip } from './answers/rows.ts';
@@ -82,7 +82,7 @@ export function look(c: Ctx, q: Query, not?: Id): Looked & { ask?: Thing['ask'] 
 /** Did I take it? Only a mark answers that, and no mark is never "no". */
 function medicine(c: Ctx, q: Query, lines: Thing[], not?: Id): Looked['dose'] {
   if (!/\b(did|have|taken|take|took|li|liya|lee|khayi?|khaya)\b/i.test(q.said) || (q.when.day && q.when.day !== c.today)) return undefined;
-  const doses = lines.filter((t) => t.line!.unit === 'dose'), p = pick(c.s, q.what, doses), any = /\b(tablets?|pills?|medicines?|medication|dawai?|goli|dose|inhaler|insulin)\b/i.test(`${q.what} ${q.said}`), of = 'one' in p ? [p.one] : any ? doses : []; if (!of.length) return undefined;
+  const doses = lines.filter((t) => t.line!.unit === 'dose'), p = pick(c.s, q.what, doses), any = /\b(tablets?|pills?|medicines?|medication|dawai?|goli|dose|inhaler|insulin)\b/i.test(`${q.what} ${q.said}`), mine = doses.filter((t) => q.mine?.some((n) => sameDose(n, t.name))), of = mine.length ? mine : 'one' in p ? [p.one] : any ? doses : []; if (!of.length) return undefined;
   const hs = c.s.between(c.today, c.today).filter((h) => of.some((t) => c.s.find(h.thing)?.serves === t.id || h.effects.some((e) => e.thing === t.id && h.state === 'done'))); if (!hs.length) return undefined; const about = { of: of.map((t) => t.name), open: notRead(c, not) };
   // One of several left unmarked is the thing to say.
   const open = hs.filter((h) => h.state !== 'done'), due = open.find((h) => !h.when.start || h.when.start <= c.now); if (due) return { is: 'unmarked', at: due.when.start?.slice(11) ?? c.now.slice(11), ...about };

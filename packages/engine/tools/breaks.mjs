@@ -18,6 +18,11 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ["Papa's tablet is taken for one's own when it is written down", 'packages/assistant/src/alike.ts', "return a ? 'other' :", "return a && b ? 'other' :", 'two-people', 'two rings and two records'],
+  ['"Papa took his" marks nothing, or the wrong one', 'packages/assistant/src/whose.ts', "return as(TOOK, 'took ') ?? as(HAS, '') ?? said;", "return as(HAS, '') ?? said;", 'two-people', 'says nothing about the other'],
+  ['a model names the medicine, and Papa is lost', 'packages/assistant/src/whose.ts', 'return m && ownerOf', 'return m && false && ownerOf', 'two-people', 'says nothing about the other'],
+  ['whose it is stands nowhere on the record', 'packages/engine/src/deeds.ts', "about = who && who !== c.w.me ? { about: who } : {};\n    const line = there", "about = {};\n    const line = there", 'two-people', 'two rings and two records'],
+  ["Papa's is not marked, so one's own is not either", 'packages/engine/src/look.ts', "of = mine.length ? mine :", "of =", 'two-people', "is about one\\'s own"],
   ["Papa's tablet is stopped or moved, and it was one's own", 'packages/assistant/src/turn.ts', '&& !otherName(said) && ownerOf(said) === undefined', '', 'other-hour', 'never moves or stops'],
   ['"stop the morning one" stops both', 'packages/assistant/src/other-hour.ts', "if (by?.length === 1) return { deeds: put(as(by[0])) }; if (d.do === 'drop') return by ?", "if (d.do === 'drop') return by && false ?", 'other-hour', 'Stop the morning metformin'],
   ['"stop the one of eight" leaves out the one of tonight', 'packages/engine/src/deeds.ts', "this.hours(x.dose).filter((r) => r.id === x.replaces).map(", "this.hours(x.dose).slice(1).map(", 'other-hour', 'Stop the morning metformin'],

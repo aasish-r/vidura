@@ -58,5 +58,7 @@ export async function chains(): Promise<Chain[]> {
 export const DIR = new URL('../test/chains/', import.meta.url), pack = (k: Kept): Uint8Array => brotliCompressSync(JSON.stringify(k)), open = (file: string): Kept => JSON.parse(brotliDecompressSync(readFileSync(new URL(file, DIR))).toString()) as Kept;
 if (import.meta.main) {
   const version = process.argv[2] ?? ''; if (!/^[0-9a-f]{7}$/.test(version)) { console.log('Which version is online? Its first seven letters.'); process.exit(1); }
-  const kept: Kept = { version, chains: await chains() }; mkdirSync(DIR, { recursive: true }); writeFileSync(new URL(`${version}.br`, DIR), pack(kept)); console.log(`${kept.chains.length} chains of ${version}`);
+  // --anew "why": every vault made with it is begun anew, so there is nothing that a later version has to go on with. Only before anybody but us has one.
+  const at = process.argv.indexOf('--anew'), why = at < 0 ? undefined : process.argv[at + 1]?.trim(); if (at >= 0 && !why) { console.log('--anew wants to know why.'); process.exit(1); }
+  const kept: Kept = why ? { version, anew: why, chains: [] } : { version, chains: await chains() }; mkdirSync(DIR, { recursive: true }); writeFileSync(new URL(`${version}.br`, DIR), pack(kept)); console.log(`${kept.chains.length} chains of ${version}`);
 }

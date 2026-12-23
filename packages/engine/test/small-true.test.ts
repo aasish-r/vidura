@@ -1,5 +1,5 @@
 // Small things that a page said and that were not so: the minute, the evening at noon, a task under a question, a month that nobody lived here.
-import { couldBeTask } from '@vidura/assistant';
+import { couldBeTask } from '@vidura/assistant/could-be';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createEngine } from '../src/host.ts';

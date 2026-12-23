@@ -201,7 +201,7 @@ const BREAKS = [
   ['a no is smaller than a yes', 'src/parts/leave.tsx', '<Button small onClick={() => void answer(false)}>', '<Button look="text" onClick={() => void answer(false)}>', 'stands under the first sentence'],
   ['the no goes out of sight where the text is large', 'src/look/first.css', '.may-go { position: sticky;', '.may-go { position: static;', 'in sight at 390 by 780'],
   ['somebody says yes to a question they cannot see', 'src/parts/leave.tsx', '<p>{w.ask}</p>\n        <Pair>', '<Pair>', 'in sight at 320 by 568'],
-  ['a no leads nowhere', 'src/screens/say/turn.tsx', "{t.unread === 'held' && t.state === 'kept' && <div", '{false && <div', 'stands under the first sentence'],
+  ['a no leads nowhere', 'src/screens/say/turn.tsx', "{t.unread === 'held' && t.state === 'kept' && t.alone?.task && <div", '{false && <div', 'stands under the first sentence'],
   ['every browser is offered an icon', 'src/phone.ts', 'n.standalone === false && (', '!n.standalone || (', 'no other browser is offered'],
   ['a file that found no room is called saved', '../../packages/phone/src/android.ts', "code === 'stopped' ? code :", "code === 'stopped' ? 'saved' :", 'goes where the person says'],
   ['a long save says nothing', 'src/screens/say/turn.tsx', '<Saving />', '', 'says how far it is'],

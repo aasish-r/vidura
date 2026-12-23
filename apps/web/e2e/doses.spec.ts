@@ -10,7 +10,7 @@ test.use({ timezoneId: 'Asia/Kolkata', serviceWorkers: 'block' });
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
 /** The page and its worker both read this clock, and it goes on from where it is put. */
 async function clock(page: Page, at: string) {
-  let by = Date.parse(`${at}:00+05:30`) - Date.now();
+  let by = Date.parse(`${at}${at.length > 16 ? '' : ':00'}+05:30`) - Date.now();
   await page.route(/\/assets\/[^/]+\.js$/, async (route) => {
     const r = await route.fetch(), set = `{ const R = globalThis.__real ??= Date; if (globalThis.__by === undefined) { globalThis.__by = ${by}; (globalThis.__hears = new BroadcastChannel('clock')).onmessage = (e) => { globalThis.__by = e.data; }; const now = () => R.now() + globalThis.__by; globalThis.Date = new Proxy(R, { construct: (t, a, n) => Reflect.construct(t, a.length ? a : [now()], n), apply: () => new R(now()).toString(), get: (t, k) => (k === 'now' ? now : Reflect.get(t, k)) }); } }`;
     await route.fulfill({ response: r, body: `${set}\n${await r.text()}` });
@@ -63,4 +63,9 @@ test('a tablet is taken before its hour: said on its own page and on the page of
   await expect(its(/^Taken/)).toHaveCount(0); const early = its('I took it already: Metformin, 20:00'); await roomy(early); await fits(page); await page.screenshot({ path: `pictures/${info.project.name}/DoseEarly.png` }); await early.click();
   await expect(main).toContainText('The one of 20:00, taken at 19:2'); await expect(main).toContainText('taken 19:2'); await expect(its('Undo: Metformin')).toBeFocused(); await fits(page); await page.screenshot({ path: `pictures/${info.project.name}/DoseEarlyTaken.png` });
   await its('Undo: Metformin').click(); await expect(its('I took it already: Metformin, 20:00')).toBeVisible();
+});
+
+test('the page turns with the minute of the clock: a tablet of 20:00 can be marked at 20:00, whenever the page was opened', async ({ page, look }) => {
+  test.skip(look !== 'light', 'the clock has no look'); await clock(page, '2026-12-17T19:59:45'); await page.goto('/'); await button(page, 'Madam').click(); await tell(page, 'Metformin at 8 pm every day', /20:00/); await day(page, '2026-12-17');
+  const now = page.locator('.now .time'), taken = button(page, 'Taken: Metformin, 20:00'); await expect(now).toHaveText('19:59'); await expect(taken).toHaveCount(0); await expect(now).toHaveText('20:00', { timeout: 18_000 }); await expect(taken).toBeVisible({ timeout: 1000 });
 });

@@ -1,5 +1,5 @@
 // What was said, word for word, and what each sentence became.
-import { couldBeTask } from '@vidura/assistant';
+import { couldBeTask } from '@vidura/assistant/could-be';
 import { addDays, type Change, type Day, dayNo, type Happening, type Id, isThing, type Rec, livedOn, isDose } from '@vidura/core';
 import { say, voiceFor } from '@vidura/assistant/lines';
 import type { Go, Row, Turn } from '../api.ts';

@@ -1,4 +1,4 @@
-import { couldBeTask } from '@vidura/assistant';
+import { couldBeTask } from '@vidura/assistant/could-be';
 import { addDays, type Day, day as dayOf, dayNo, doseName, dow, giveOf, type Happening, type Thing, isDose, isNight, noDay, span, wallAt, goesBy, livedOn, pageOf } from '@vidura/core';
 import { say } from '@vidura/assistant/lines';
 import type { Row } from '../api.ts';

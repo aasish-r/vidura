@@ -219,7 +219,7 @@ export class Mask {
     const w = [...text.matchAll(/\p{L}[\p{L}\p{M}'’]*(?![\p{L}\p{M}'’\d])/gu)].map((m) => this.unglue(m[0], m.index)), nouns = this.german, titled = w.length > 3 && w.filter((m) => /^\p{Lu}/u.test(m[0])).length / w.length >= 0.6;
     let out = '', at = 0, named = false;
     w.forEach((m, i) => {
-      const s = m[0], poss = s.match(/['’]s$/)?.[0] ?? '', word = s.slice(0, s.length - poss.length), low = bare(word), prev = w[i - 1]?.[0] ?? '', next = w[i + 1]?.[0] ?? '';
+      const s = m[0], poss = s.match(/['’]s$/i)?.[0] ?? '', word = s.slice(0, s.length - poss.length), low = bare(word), prev = w[i - 1]?.[0] ?? '', next = w[i + 1]?.[0] ?? '';
       const gap = i ? text.slice(w[i - 1].index + prev.length, m.index) : '', starts = !m.glued && (!i || /[.!?\n:]|["“«„]$/.test(gap)), joins = touching(text.slice(m.index + s.length, w[i + 1]?.index));
       const p = this.find(word), keep = KIN.has(low) || THINGS.has(word) || NO_NAME.has(word) || BRANDS.has(low) || PLACES.has(low) || COMMON.has(low), indic = INDIC.test(word);
       const cue = ((TITLE.test(prev) && !DOES.test(word)) || (AFTER.test(next) && joins)) && !KIN.has(low) && !NO_NAME.has(word) && !STOP.has(low) && low.length > 1;

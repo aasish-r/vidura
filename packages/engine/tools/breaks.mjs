@@ -18,7 +18,10 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['a device that has lost the place stays silent after the update', 'packages/core/src/store.ts', 'if (r.gone && isPlace(r.id)) this.hide(r.id);', 'void r;', 'first', 'lost the place to an earlier'],
   ['an Undo of the first sentence takes the place from under all others', 'packages/core/src/store.ts', "goesBy(id, 'personal') || goesBy(id, 'work');", 'false;', 'first', 'very first sentence is taken back'],
+  ['an answer keeps the old number of its change', 'packages/core/src/store.ts', "o.f === 'reply' ? this.renumbered(all(o)) : all(o)", 'all(o)', 'keys', 'before the vault had answered'],
+  ['a button that was drawn before the vault answered takes back nothing', 'packages/engine/src/commands.ts', 'const undone = c.s.numberOf(cmd.change);', 'const undone = cmd.change;', 'keys', 'before the vault had answered'],
   ['an hour said on its own leaves the earlier sentence with a task of its own', 'packages/engine/src/turns.ts', 'else c.s.undo(instead, c.w.me);', '', 'first-no', 'the answer may be said as well'],
   ['a paper whose rules did not come is let go in silence', 'packages/engine/src/papers.ts', 'if (!rules) return keepFile(h, L.paper.notRead);', 'if (!rules) return { ok: true };', 'papers', 'rules for reading it do not come'],
   ['a moment gone by is of its calendar day', 'packages/core/src/screens.ts', 'nightOf(at) === at.slice(0, 10) ? at.slice(0, 10) : today({ ...w, now: instant(at, w.zone) })', 'at.slice(0, 10)', 'midnight', 'on every page'],
@@ -40,6 +43,8 @@ const BREAKS = [
   ['after a move nobody hears who was not told', 'packages/engine/src/commands.ts', 'd.ok && who !== undefined ?', 'false ?', 'turns', 'after a move that touches'],
   ['to call Asha later is said to need telling her', 'packages/engine/src/untold.ts', "if (OWN.test(words.trim())) return;", '', 'turns', 'after a choice that touches'],
   ['a said move does not say who was not told', 'packages/assistant/src/turn.ts', 'confirm(deeds, h, v, done.untold)', 'confirm(deeds, h, v)', 'turns', 'after a move that touches'],
+  ["what belongs to somebody loses its ending in capitals", 'packages/assistant/src/mask.ts', "poss = s.match(/['’]s$/i)", "poss = s.match(/['’]s$/)", '../assistant/jobs', 'keeps its ending'],
+  ["a dollar in somebody's words is taken for an order", 'packages/assistant/src/mask.ts', 'text.replaceAll(w, () => typed)', 'text.replaceAll(w, typed)', '../assistant/jobs', 'a dollar in somebody'],
   ['a hundred joined to its number is no number', 'packages/assistant/src/amounts.ts', 'cur === null && !shift && joined(t)', 'false && joined(t)', '../assistant/tens', 'two to nine hundred in one word'],
   ['an unknown joined hundred behind a Hindi thousand is overlooked', 'packages/assistant/src/amounts.ts', "&& !inNumber(w[to])) end = runs(to + 1);", "&& !inNumber(w[to])) end = -1;", '../assistant/tens', 'what only sounds like'],
   ['a short usual word between two numbers is let through', 'packages/assistant/src/amounts.ts', 'if (more || !usualWord) for', 'if (!usualWord) for', '../assistant/half', 'a word between two numbers cuts'],
@@ -71,7 +76,6 @@ const BREAKS = [
   ['after a move nobody hears who was not told', 'packages/engine/src/commands.ts', 'd.ok && who !== undefined ?', 'false ?', 'turns', 'after a move that touches'],
   ['to call Asha later is said to need telling her', 'packages/engine/src/untold.ts', "if (OWN.test(words.trim())) return;", '', 'turns', 'after a choice that touches'],
   ['a said move does not say who was not told', 'packages/assistant/src/turn.ts', 'confirm(deeds, h, v, done.untold)', 'confirm(deeds, h, v)', 'turns', 'after a move that touches'],
-  ["a dollar in somebody's words is taken for an order", 'packages/assistant/src/mask.ts', 'text.replaceAll(w, () => typed)', 'text.replaceAll(w, typed)', '../assistant/jobs', 'a dollar in somebody'],
   ['a source is called on because it was switched on', 'packages/engine/src/answers/you.ts', 'has = came(c, k)', 'has = on', 'phone', 'only once something has come'],
   ['a name in Telugu letters is another name', 'packages/core/src/search.ts', "latin(twin(s.normalize('NFC')))", 'latin(s)', '../core/scripts', 'a name is one name'],
   ['the spoken end of a name is lost', 'packages/core/src/search.ts', "s.replace(SPOKEN, '$1\\u0c3e')", 's', '../core/scripts', 'a name is one name'],

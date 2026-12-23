@@ -254,6 +254,20 @@ const BREAKS = [
   ["the hour of a tablet is as pale as before", "src/look/parts.css", "{ --ink-2: var(--ink-firm); ", "{ ", "two tablets that wait"],
   ["every row is drawn like a medicine", "src/parts/rows.tsx", "(x?.dose ? ' about-dose' : '')", "' about-dose'", "two tablets that wait"],
   ["the page slides away under the finger", "src/parts/rows.tsx", "{ minHeight: `${own.tall}px` }", "undefined", "two tablets that wait", "chromium-large"],
+  // ---- Choosing a day in the week (#80)
+  ["the week is another page for every day", "src/app.tsx", "wide.value && (at.to === 'today' || at.to === 'day') ? 'beside the week' : ", "", "at no moment is the week missing", "chromium-laptop"],
+  ["the day at the left is empty until the new one is there", "src/engine.ts", ": was.current && late !== key ? { ...was.current, old: true } : undefined;", ": undefined;", "at no moment is the week missing", "chromium-laptop"],
+  ["nothing in the week shows which day was chosen", "src/look/screens.css", ".chosen ul { outline: 2px solid var(--action); outline-offset: 1px; }", "", "the chosen day is marked in the week", "chromium-laptop"],
+  ["today loses its mark", "src/look/screens.css", ".is-today .letters { text-decoration: underline;", ".is-today .letters {", "the chosen day is marked in the week", "chromium-laptop"],
+  ["a screen reader is not told which day is chosen", "src/parts/timetable.tsx", "...(day === chosen ? { 'aria-current': 'page' as const } : {})", "", "the chosen day is marked in the week", "chromium-laptop"],
+  ["the back button goes through every day that was chosen", "src/screens/week/choose.ts", "replace: wide.value && place.value.to === 'day'", "replace: false", "from two days that were chosen", "chromium-laptop"],
+  ["Escape does not lead to today", "src/keys.ts", "      else if (place.value.to === 'day') toToday();\n", "", "from two days that were chosen", "chromium-laptop"],
+  ["the focus is lost with \"Back to today\"", "src/screens/week/choose.ts", "  if (how.focus && wide.value) reach.value = status.value?.dayAt;\n", "", "from two days that were chosen", "chromium-laptop"],
+  ["only the letters of a day can be pressed", "src/look/screens.css", ".day-column h2 a::after { content: ''; position: absolute; inset: 0; z-index: 1; }", "", "all of a column can be pressed", "chromium-laptop"],
+  ["the letters of a day are too low for a finger", "src/look/screens.css", "color: var(--ink-2); height: 44px;", "color: var(--ink-2); height: 22px;", "all of a column can be pressed", "chromium-laptop"],
+  ["the focus does not go with the arrow keys", "src/screens/week/choose.ts", "  if (how.focus) reach.value = day;\n", "", "the arrow keys go from day to day", "chromium-laptop"],
+  ["nobody who listens hears which day it is", "src/screens/day/day.tsx", "announce([`${v.title}, ${v.away ?? COPY.today}.`", "void ([`${v.title}, ${v.away ?? COPY.today}.`", "the arrow keys go from day to day", "chromium-laptop"],
+  ["the day moves also for whoever asked for less", "src/look/wide.css", "@media (prefers-reduced-motion: no-preference) {\n  .one-day", "@media all {\n  .one-day", "one short movement", "chromium-laptop"],
 ];
 
 // --lines: only whether each line to break is still there, and the test that must notice it. Some seconds, and no browser. Run it whenever you move a line or call a test something else, and after each merge.

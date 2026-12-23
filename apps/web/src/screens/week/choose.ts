@@ -14,7 +14,7 @@ export function choose(day: string, how: { focus?: boolean } = {}) {
   go({ to: 'day', day }, { still: wide.value, replace: wide.value && place.value.to === 'day' });
 }
 export function toToday(how: { focus?: boolean } = { focus: true }) {
-  if (how.focus && wide.value) reach.value = status.value?.dayAt;
   if (place.value.to === 'today') return;
+  if (how.focus && wide.value) reach.value = status.value?.dayAt;
   if (cameFrom.value?.to === 'today') back(); else go({ to: 'today' }, { still: wide.value });
 }

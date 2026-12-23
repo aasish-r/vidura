@@ -1076,6 +1076,11 @@ const BREAKS = [
   ["the first answer about a medicine does not say that it is one", "packages/engine/src/answers/first.ts", "right, ...(isDose(c.s, r) ? { dose: true as const } : {}),", "right,", "which-dose", "every row and page about a medicine says so"],
   ['an hour that is past stands below the line "now"', 'packages/core/src/screens.ts', 'x[isDose(w.s, h) ? 0 : 1] <= w.now', 'x[1] <= w.now', 'which-dose', 'stands between what has had its hour'],
   ['the line "now" is passed by what is still to come', 'packages/core/src/screens.ts', 'x[isDose(w.s, h) ? 0 : 1] <= w.now', 'x[0] <= w.now + 600', 'which-dose', 'stands between what has had its hour'],
+  // ---- Choosing a day in the week (#80)
+  ["a day ahead has a last night", "packages/engine/src/answers/day.ts", "(d > c.today || !hereBefore(c, d))", "!hereBefore(c, d)", "views", "another day says how far away it is"],
+  ["every night that was not seen is last night", "packages/engine/src/answers/day.ts", "d === c.today ? L.sleepNotSeen : L.nightNotSeen", "L.sleepNotSeen", "views", "another day says how far away it is"],
+  ["what may be said for a day names a weekday that is nearer", "packages/engine/src/answers/day.ts", "dayNo(d) - dayNo(c.today) < 7 ? weekday(d)", "dayNo(d) - dayNo(c.today) < 99 ? weekday(d)", "views", "another day says how far away it is"],
+  ["a day that is over is still to come", "packages/engine/src/lines.ts", "`in ${n} days` : `${-n} days ago`", "`in ${n} days` : `in ${-n} days`", "views", "another day says how far away it is"],
 ];
 
 const testOf = (file) => file === 'windows' ? 'packages/engine/e2e/forget.mjs' : file.startsWith('../') ? `packages/${file.slice(3).replace('/', '/test/')}.test.ts` : `packages/engine/test/${file}.test.ts`;

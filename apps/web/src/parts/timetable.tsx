@@ -59,7 +59,8 @@ const step = (chosen: string) => (e: KeyboardEvent) => {
 /** `onMove`: blocks can be dragged with a mouse. `chosen`: the day that stands beside the week. */
 export function Timetable({ week, chosen, onMove }: { week: Week; chosen?: string; onMove?: OnMove }) {
   const all = useRef<HTMLDivElement>(null), to = reach.value;
-  useEffect(() => { const a = to && [...all.current!.querySelectorAll<HTMLElement>(`[data-day="${to}"] a[href]`)].find((x) => x.checkVisibility()); if (a) { reach.value = undefined; a.focus({ preventScroll: true }); } }, [to, week]);
+  // Not before that day stands there: going back puts the focus where it was, and this comes after it.
+  useEffect(() => { const a = to && to === chosen && [...all.current!.querySelectorAll<HTMLElement>(`[data-day="${to}"] a[href]`)].find((x) => x.checkVisibility()); if (a) { reach.value = undefined; a.focus({ preventScroll: true }); } }, [to, chosen, week]);
   return (
     <div class="week-days" ref={all} onKeyDown={chosen ? step(chosen) : undefined}>
       <div class="timetable" style={{ '--minutes': week.minutes }}>

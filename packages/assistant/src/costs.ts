@@ -38,6 +38,8 @@ const payee = (x: string) => x.replace(/(?<=\p{L} ?\p{L}{3,}) (?:balance|payment
 const PUT_BY = /\b(fund|money|savings?|account|deposit|budget|pot|kitty|payment|cash|salary|wages|wallet|purse|paisa|paise)\b/i;
 /** Where money comes from, said aloud. `abroad`: they speak another language, so the title stays in quotation marks for whoever can bend it. */
 /** A title in quotation marks, with a small letter in front as in the middle of a sentence. German keeps its capitals. */
+/** What a fact is about, by its name alone, as it can stand in a list. */
+export const asThing = (f: Fact, me: Pick<Me, 'people' | 'places'>, v: Voice): string => { const x = thingOf(f); return v.other || v.reads ? x : asSpeech(x, me, v.lang === 'hi').replace(/^the /, ''); };
 const quoted = (x: string, me: Pick<Me, 'people' | 'places'>, code: string) => { const first = x.split(/[\s,]/)[0]; return `"${code === 'de' || [...me.people.map((p) => p.name), ...me.places].some((n) => n.toLowerCase().startsWith(first.toLowerCase())) || !/^\p{Lu}\p{Ll}+$/u.test(first) ? x : x[0].toLowerCase() + x.slice(1)}"`; };
 export function purse(x: string, me: Pick<Me, 'people' | 'places'>, o: { hi?: boolean; abroad?: string } = {}): string {
   if (o.abroad) return `the money for ${quoted(x, me, o.abroad)}`; const as = asSpeech(x, me, o.hi); return PUT_BY.test(x) ? (o.hi || /^(?:the|my|our|your|"|\S+['’]s?(?= )|\p{Ll}+ing )/iu.test(as) ? as : `the ${as}`) : o.hi ? `${as} ke paise` : `the money for ${as}`;

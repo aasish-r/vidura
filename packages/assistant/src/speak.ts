@@ -5,7 +5,7 @@ import type { Found, Hands, Looked, Reply, Took, Weighed } from './hands.ts';
 import { lineFaults } from './check.ts';
 import { readsOut, tame, wayOut } from './guard.ts';
 import { type Claimed, claimed, SPEAKS } from './abroad.ts';
-import { COMES_BACK, LENT, byWeight, fixedLine, forGood, longAwake, notReady, misspoken, ownIllness, plan, chore, quiet, stakes, unfounded, weighty, withoutChores, whoKnows, wronglyIll, theySaid, told as toldFact, soldLater } from './costs.ts';
+import { asThing, COMES_BACK, LENT, byWeight, fixedLine, forGood, longAwake, notReady, misspoken, ownIllness, plan, chore, quiet, stakes, unfounded, weighty, withoutChores, whoKnows, wronglyIll, theySaid, told as toldFact, soldLater } from './costs.ts';
 import { count, fillAddress, say, type Voice } from './lines.ts';
 import { atSight, type Careful, inDanger, kindOf, ours, unfit, words as carefulWords } from './careful.ts';
 import { askBack, empty, leavesOpen } from './nameless.ts';
@@ -158,6 +158,11 @@ export async function weigh(asked: string, given: Weighed, h: Hands, mask: Mask,
   if (faults.length && p.form === 'either' && matter && !p.losses.length) first.line = `${first.line} ${say('restNotKnown', { who: whoKnows(said, v) }, plainVoice(v))}`;
   if (bareForm && !w.ways.length && OF_ROOM.test(written)) faults.push('speaks of room where there is none to speak of');
   return { tongue, ...(faults.length ? { ...first, ...(bareForm ? { bare: true as const } : {}) } : { ...first, line: alone(once(fill(shown.text, values, speaker, lang)), o.kind === 'theirs' && !lost, v), ...cards(written), ...(bareForm ? { bare: true as const } : {}) }), quote: Boolean(w.earlier) && (o.quote === 'S1' || /["“]/.test(written)), ...(faults.length ? { why: faults.join('; ') } : {}) };
+}
+/** For somebody to whom help with choices is not open: what stands on that day and what is due, by name, and nothing about a yes or a no. No model is asked. Four at most. */
+export function known(w: Weighed, h: Pick<Hands, 'me'>, v: Voice): string {
+  const things = [...new Set(w.facts.filter((f) => f.side === 'yes' && ['moved', 'skipped', 'clash', 'late', 'unplaced', 'shorter', 'canMove'].includes(f.kind)).map((f) => tame(asThing(f, h.me, v))))].slice(0, 4);
+  return things.length ? say('notWeighedBut', { things: things.join(', ') }, plainVoice(v)) : say('notWeighed', {}, plainVoice(v));
 }
 /** A choice: first which kind it is. The question for the kind and the everyday weighing leave at the same moment, so nobody waits longer for an everyday one. Where it is a careful one, what was weighed is thrown away, unread.
  *  `sortOnly`: the phone found nothing to weigh, no hour, no price, no day. Somebody may still be in danger, so the kind is asked, and only a careful answer counts. */

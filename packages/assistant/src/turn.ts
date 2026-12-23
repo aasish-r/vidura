@@ -1053,6 +1053,11 @@ async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v: Voice
   const reason = (why: string | undefined): string | undefined => (why === 'limit' ? say('wordsUsed', { time: fresh(h) }, v) : why === 'resting' ? say('restingWords', {}, quiet) : undefined);
   if (choice) {
     const w = await h.futures(choice);
+    // The switch of an invite (#84 f): no model, no two ways, and no question that leads to them. Somebody else in danger is told what to do all the same: that is no help with a choice.
+    if (h.me.unweighed && !refusal) {
+      if (inPeril(said)) return { ...care(a.keep, h, v, said), sent: a.sent }; const words = w?.facts?.length ? await speak().catch(() => undefined) : undefined;
+      return { ...a, state: 'done', line: w && words ? words.known(w, h, v) : say('notWeighed', {}, quiet) };
+    }
     if (w?.among) return { ...a, state: 'asking', question: { text: say('whichGives', {}, quiet), options: w.among.map((t, i) => ({ key: `o${i + 1}`, label: t.name, gives: { id: t.id, choice, ...(refusal ? { line: refusal } : {}) } })) } };
     h.step({ state: 'choosing' });
     // What an investment would cost is shown, and nobody words it as a choice of ours: the line says that Vidura picks none.

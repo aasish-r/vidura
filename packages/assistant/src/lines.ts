@@ -236,6 +236,8 @@ export const LINES = table({
   ifNo: { en: 'If not, {costs}.', hi: 'Nahi to {costs}.' },
   restBelow: { en: 'The rest is below.', hi: 'Baaki neeche hai.' },
   noPlaceFound: { en: 'I did not find a place for it. Another day may have one.', hi: 'Iske liye jagah nahi mili. Kisi aur din shayad mile.' },
+  notWeighed: { en: 'I do not help with choices yet.', hi: 'Faislon mein madad abhi nahi ho paati.' },
+  notWeighedBut: { en: 'I do not help with choices yet. What you have told me that touches it: {things}.', hi: 'Faislon mein madad abhi nahi ho paati. Aapki batayi baatein jo isse judi hain: {things}.' },
   nothingToWeigh: { en: 'Nothing you have told me bears on this, so I have no cost to show.', hi: 'Aapki batayi kisi baat ka isse lena dena nahi, isliye dikhane ko koi keemat nahi hai.' },
   chosen: { en: 'Done. {thing} is {when}.', hi: 'Ho gaya. {thing} {when}.' },
   chosenPlain: { en: 'Done{, address}.', hi: 'Ho gaya{, address}.' },

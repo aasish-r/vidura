@@ -1,6 +1,7 @@
 // Two ways in which a sum in a reading is not this person's, or not known. Settled by the form of the sentence, whatever the reader wrote. Both came out of comparing readers: every one of them slipped here now and then.
-import type { Act, Reading } from './acts.ts';
+import type { Act, Deed, Reading } from './acts.ts';
 import { amountsIn, decimals, parseAmount } from './amounts.ts';
+import { OWING } from './owing.ts';
 
 const MONEY = /^(?:spend|receive|lend|borrow|goal|task|event)$/, plainly = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), W = String.raw`(?<![\p{L}\p{M}])`, E = String.raw`(?![\p{L}\p{M}])`;
 /** That `who` paid, as each language builds it: right behind the name, and never across a comma. "Otieno came, paid him 14k" and "Kiran ko 600 diye" are money that went to them. */
@@ -44,8 +45,11 @@ function halfSaid(r: Reading, said: string, usual: string): Reading {
 }
 /** Money that went from one to the other, to come back: "lent", "gave", "udhaar diye", "geliehen". */
 const HANDED = new RegExp(`${W}(?:lent|lend|loaned|borrowed|gave|given|handed|took|taken|udh?aa?r\\p{L}*|dhar|di[yt][ae]|diye|di|ditt[aei]|liy[ae]|liye|li|उधार|दि[एया][\\p{L}\\p{M}]*|दी|लि[एया][\\p{L}\\p{M}]*|ली|prest\\p{L}+|emprest\\p{L}+|prêt\\p{L}+|emprunt\\p{L}+|geliehen|verliehen|geborgt|leih\\p{L}*|gegeben|geleend|leende|lånat\\p{L}*|lånade|pinjam\\p{L}*|meminjam\\p{L}*|\\p{L}*kopesh\\p{L}*|\\p{L}*kopa|borç (?:ver|al)\\p{L}*|verdim|aldım|pożycz\\p{L}*|hiniram\\p{L}*|pahiram)${E}`, 'iu');
-/** That somebody owes: "owes me", "schuldet", "me debe", "dena hai". */
-const OWING = new RegExp(`${W}(?:ow(?:e|es|ed|ing)|den[aei]|dene|baa?k[iy]|bakaya|lautan[aei]|देन[ाेी]|बाकी|बाक़ी|लौटान[ाेी]|deb(?:e|en|o|emos)|dev(?:e|em|o|emos|ono|i)|doi(?:t|s|vent)|devons|schuld\\p{L}*|skyldig|hutang|utang|(?:na|ana|ni)daiwa|deni|borç(?:lu|um|lar)\\p{L}*|winien|winna|wisi|half (?:is )?(?:mine|his|hers|theirs)|(?:my|his|her|their) (?:half|share|part|third))${E}`, 'iu');
+const FUND = String.raw`(?:fund|account|pot|savings?|kitty|khaa?t[ae]|fondo|cuenta|conta|fonds?|compte|konto|conto|rekening|akaunti|hesap)`;
+const PUT = new RegExp(`${W}(?:add(?:ed)?|put|deposited|transferred|moved|paid|saved|topped up|daal\\p{L}*|dal\\p{L}*|jama|añadí|puse|metí|deposité|ingresé|adicionei|coloquei|depositei|ajouté|versé|mis|déposé|eingezahlt|gelegt|überwiesen|aggiunto|messo|versato)${E}`, 'iu');
+const TOOK = new RegExp(`${W}(?:took|taken|withdr[ae]w\\p{L}*|removed|pulled|nikaal\\p{L}*|nikal\\p{L}*|saqué|retiré|tirei|saquei|retiré|abgehoben|entnommen|prelevato|tolto)${E}`, 'iu'), STANDS = new RegExp(`${W}${FUND} (?:now |abhi |already )?(?:has|holds|is|stands|had|me(?:in)? [^,.]*(?:hai|hain))${E}`, 'iu');
+/** "Added 5,000 to the trip fund" is money that went in, and "the trip fund has 5,000" is what it holds. Undefined: what it holds. */
+export const flowOf = (said: string): Deed['flow'] => STANDS.test(said) ? undefined : TOOK.test(said) ? 'out' : PUT.test(said) ? 'in' : undefined;
 /** Whether a debt is all that a sentence tells, or whether money went from one to the other. The words nearest the name decide, and then the whole sentence. Where no word says it, a debt of one's own is only a debt:
  *  no account may gain what nobody saw come in. What somebody owes beside a payment of one's own is a part of that payment, and otherwise it left the account, as "Zoya, 300" always did. */
 export function onlyOwed(a: Act, r: Reading, said: string): boolean {

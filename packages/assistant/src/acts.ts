@@ -61,6 +61,7 @@ export interface Deed {
   dose?: string;                 // a medicine, by its name. On a log, empty: one of them, and nobody said which
   part?: true;                   // borrow: a part of what came in today is theirs. Nothing was borrowed, and the line does not say so
   owes?: true;                   // lend, borrow: somebody owes, and the sentence does not say that money went from one to the other. No account moves for it (docs/decisions/143)
+  flow?: 'in' | 'out';           // log: this was put into an account or a fund, or taken out of it. It is not what is there now
   left?: true;                   // log of a dose: it was left out, and not taken
   heard?: true;                  // read without a model. Shown "as heard" until it is read again
 }

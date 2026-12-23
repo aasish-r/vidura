@@ -101,3 +101,49 @@ test('with several accounts it asks which one, and the answer is the balance of 
   const x = start([account('a1', 'HDFC account'), account('a2', 'ICICI account')]), t = await x.say('My account has 50000', has('50000')); assert.equal(t.state, 'asking'); assert.deepEqual(t.question!.options.map((o) => o.label), ['HDFC account', 'ICICI account']);
   await x.e.run({ do: 'choose', turn: t.id, key: t.question!.options[1].key }); assert.deepEqual([x.of('a1'), x.of('a2')], [0, 50_000]); const n = await x.say('HDFC account has 700', A('log', { what: 'HDFC account', amount: '700' })); assert.equal(n.state, 'done'); assert.equal(x.of('a1'), 700);
 });
+
+// ---- #75, 29 to 33: money the wrong way round
+const lend = (amount: string, who = 'P1') => A('lend', { who, amount }), borrow = (amount: string, who = 'P1') => A('borrow', { who, amount }), ask = (who = 'P1', what = '') => A('ask_records', { what, who });
+const figures = (t: Awaited<ReturnType<ReturnType<typeof start>['say']>>) => (t.lists ?? []).flatMap((l) => l.rows.map((r) => `${r.name} ${r.right ?? ''}`.trim()));
+
+test('who owes whom is answered from the right side, on every page', async () => {
+  const x = start(); await x.say('I owe Kiran 4000', borrow('4000')); let t = await x.say('How much do I owe Kiran?', ask()); assert.match(t.line!, /4,000\. What you owe Kiran/); assert.ok(!/owes/.test(JSON.stringify([t.line, figures(t)])), JSON.stringify([t.line, figures(t)]));
+  const id = 'owed:kiran', page = await x.e.once('line', { id }); assert.equal(page.title, 'You owe Kiran'); assert.ok(!/Kiran owes/.test(JSON.stringify([page, await x.e.once('entries', { line: id }), await x.e.once('track', { page: 'money' }), await x.e.once('haveOwe', {})])));
+  const y = start(); await y.say('Kiran owes me 500', lend('500')); t = await y.say('How much does Kiran owe me?', ask('P1', 'owe')); assert.match(t.line!, /500\. What Kiran owes you/); assert.equal((await y.e.once('line', { id })).title, 'Kiran owes you');
+});
+test('what one person owes is never the answer about another', async () => {
+  const x = start(); await x.say('Kiran owes me 500', lend('500')); for (const a of [ask('P1', 'owe'), ask('P1'), ask('', 'P1 owes')]) { const t = await x.say('How much does Asha owe me?', a); assert.ok(!/500|Kiran/.test(JSON.stringify([t.line, figures(t)])), `${JSON.stringify(a)} ${t.line} ${figures(t)}`); }
+  for (const what of ['Divya', 'owe']) { const t = await x.say('How much does Divya owe me?', ask('Divya', what)); assert.ok(!/500|Kiran/.test(JSON.stringify([t.line, figures(t)])), t.line); } await x.say('I owe Asha 200', borrow('200')); assert.deepEqual(figures(await x.say('Who owes me money?', ask('', 'who owes me money'))).length, 2);
+});
+test('a loan taken back leaves nobody owing for what came back of it', async () => {
+  const x = start(); await x.say('My account has 50000', has('50000')); const t = await x.say('Lent Kiran 5000', lend('5000')); await x.say('Kiran paid back 2000', A('receive', { who: 'P1', amount: '2000' })); assert.deepEqual([x.of('account'), x.of('owed:kiran')], [47_000, 3000]);
+  const u = await x.e.run({ do: 'undo', change: t.change! }); assert.deepEqual([x.of('account'), x.of('owed:kiran')], [52_000, 0]); assert.ok(!/owe Kiran|Kiran owes/.test(JSON.stringify(await x.e.once('haveOwe', {}))));
+  await x.e.run({ do: 'undo', change: u.change! }); assert.equal(x.of('owed:kiran'), 3000, 'and with the loan the rest is owed again');
+  await x.say('I owe Kiran 700', borrow('700')); assert.equal(x.of('owed:kiran'), 2300); await x.say('Kiran paid back 3000', A('receive', { who: 'P1', amount: '3000' })); assert.equal(x.of('owed:kiran'), -700, 'each side is counted for itself');
+});
+test('a name with a second name is asked about before a debt goes to somebody new', async () => {
+  const said = 'Kiran Rao paid me back 500', acts = A('receive', { who: 'Kiran Rao', amount: '500' }), people = (e: Host) => e.store.things('person').filter((p) => /^Kiran/.test(p.name)).map((p) => p.name);
+  const x = start(); await x.say('Kiran owes me 500', lend('500')); const t = await x.say(said, acts); assert.equal(t.state, 'asking'); assert.equal(t.question!.text, 'Is Kiran Rao the Kiran you told me about?'); await x.e.run({ do: 'choose', turn: t.id, key: 'same' }); assert.equal(x.of('owed:kiran'), 0); assert.deepEqual(people(x.e), ['Kiran Rao']);
+  const y = start(); await y.say('Kiran owes me 500', lend('500')); const n = await y.say('Lent Kiran Rao 300', lend('300', 'Kiran Rao')); await y.e.run({ do: 'choose', turn: n.id, key: 'new' }); assert.equal(y.of('owed:kiran'), 500); assert.deepEqual(people(y.e).sort(), ['Kiran', 'Kiran Rao']);
+});
+test('"Paid Kiran 1500", read on the device alone, lowers what is owed to Kiran', async () => {
+  const x = start(); await x.say('I owe Kiran 4000', borrow('4000')); await x.e.run({ do: 'connect', source: 'model', on: false }); const t = await x.say('Paid Kiran 1500'); assert.equal(t.state, 'done'); assert.equal(x.of('owed:kiran'), -2500);
+  await x.say('Paid 90 for tea'); assert.equal(x.sum('food'), 90);
+});
+test('a rent that was paid before its day is not due once more, and the next one is', async () => {
+  const rent = (more: Partial<Act> = {}) => A('spend', { what: 'rent', amount: '22,000', ...more }), monthly = rent({ day: '2026-12-20', repeat: 'monthly' });
+  const due = (e: Host, a: string, b: string) => e.store.between(a, b).filter((h) => h.state === 'planned' && e.store.find(h.thing)?.name === 'Rent').map((h) => h.when.day), free = async (e: Host) => (await e.once('haveOwe', {})).free?.text;
+  const x = start(); await x.say('My account has 80000', has('80000')); await x.say('Rent is 22,000 on the 20th every month', monthly); x.wait(24 * 60);
+  const bike = start(); await bike.say('Rent is 22,000 on the 20th every month', monthly); await bike.say('Paid 300 for rent of a bike', A('spend', { what: 'rent of a bike', amount: '300' })); assert.deepEqual(due(bike.e, '2026-12-01', '2026-12-31'), ['2026-12-20'], 'another rent is another payment');
+  await x.say('Paid the rent, 22,000', rent({ what: 'the rent' }));
+  assert.deepEqual(due(x.e, '2026-12-01', '2027-01-31'), ['2027-01-20']); assert.equal(x.of('account'), 58_000); assert.equal(await free(x.e), 'Not promised yet: ₹36,000');
+  const y = start(); await y.say('My account has 80000', has('80000')); await y.say('Rent is 22,000 on the 20th every month', monthly); const t = await y.say('Paid the rent, 23,000', rent({ amount: '23,000' })); assert.equal(y.of('account'), 57_000, 'what was paid is what was said'); assert.deepEqual(due(y.e, '2026-12-01', '2026-12-31'), []);
+  await y.e.run({ do: 'undo', change: t.change! }); assert.deepEqual(due(y.e, '2026-12-01', '2026-12-31'), ['2026-12-20']); assert.equal(y.of('account'), 80_000);
+});
+test('what is put into a fund or taken out of it is not what it holds', async () => {
+  const log = (amount: string, what = 'trip fund') => A('log', { what, amount }), fund = (e: Host) => { const t = e.store.things('line').find((x) => x.line!.kind === 'fund')!; return balance(e.store, t, e.ctx().today)! / 100; };
+  const x = start(); await x.say('My account has 80000', has('80000')); await x.say('Save 60,000 for a trip by March', A('goal', { what: 'trip', amount: '60,000', day: '2027-03' })); await x.say('The trip fund has 20,000', log('20,000')); x.wait(60);
+  const t = await x.say('Added 5,000 to the trip fund', log('5,000')); assert.equal(t.line, '₹5,000 into Trip fund, today.'); assert.deepEqual([fund(x.e), x.of('account')], [25_000, 75_000]);
+  const out = await x.say('Took 2,000 out of the trip fund', log('2,000')); assert.equal(out.line, '₹2,000 out of Trip fund, today.'); assert.deepEqual([fund(x.e), x.of('account')], [23_000, 77_000]); x.wait(60);
+  await x.say('The trip fund has 30,000 in it now', log('30,000')); assert.equal(fund(x.e), 30_000); await x.say('Withdrew 1,000 from my account', has('1,000')); assert.equal(x.of('account'), 76_000);
+});

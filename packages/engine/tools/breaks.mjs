@@ -18,6 +18,15 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['what one owes is told the wrong way round', 'packages/engine/src/look.ts', 'covers: at.v < 0 ? L.whatIOwe(who) : L.whatOwesMe(who)', 'covers: L.whatOwesMe(who)', 'owes', 'who owes whom is answered'],
+  ['the page of a debt has one name for both ways', 'packages/engine/src/answers/track.ts', '(standing(c.s, t, c.today)?.v ?? 0) < 0 ? L.iOwe(who)', 'false ? L.iOwe(who)', 'owes', 'who owes whom is answered'],
+  ['somebody else\'s debt answers for a person nobody spoke of', 'packages/engine/src/look.ts', 'if (!p && q.who) return true;', 'if (!p && q.who) return false;', 'owes', 'never the answer about another'],
+  ['what came back of a loan that was taken back is owed', 'packages/core/src/lines.ts', "if (line.about && line.line!.kind === 'loan') paidBack(all, line.id);", '', 'owes', 'a loan taken back'],
+  ['a second name makes a second person without a question', 'packages/assistant/src/turn.ts', 'if (known.length === 1) { wonder(', 'if (known.length === 99) { wonder(', 'owes', 'a name with a second name'],
+  ['money paid to a person is a purchase called by a name', 'packages/engine/src/deeds.ts', 'x: Deed = of.length === 1 ?', 'x: Deed = of.length === 99 ?', 'owes', 'read on the device alone'],
+  ['a rent that was paid is due again', 'packages/engine/src/deeds.ts', "&& this.due(x, minor, currency, day)) return;", '&& false) return;', 'owes', 'a rent that was paid'],
+  ['any payment with the word rent in it is the rent', 'packages/engine/src/deeds.ts', '|| fold(nameOf(this.c.s, p))) === said;', "|| fold(nameOf(this.c.s, p))).split(' ').some((w) => said.includes(w));", 'owes', 'a rent that was paid'],
+  ['what is added to a fund is all it holds', 'packages/engine/src/deeds.ts', '    if (x.flow) {', '    if (false) {', 'owes', 'put into a fund'],
   ['what is told after a balance is lost in it', 'packages/core/src/lines.ts', "of !== `${r.when.day}T23:59` && told", 'false', 'owes', 'nothing that came after'],
   ['the end of a day does not hold all of that day', 'packages/core/src/lines.ts', "of !== `${r.when.day}T23:59` && told", 'told', 'owes', 'nothing that came after'],
   ['somebody else\'s part of a dinner leaves the account a second time', 'packages/engine/src/deeds.ts', '&& this.within(x, who, minor, currency)) return;', '&& false) return;', 'owes', 'who paid, who owes'],

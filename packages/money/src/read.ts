@@ -5,6 +5,8 @@ import { isDamaged } from './damage.ts';
 import type { Pack } from './pack.ts';
 import type { Secrets } from './passwords.ts';
 import { readStatements, type Paper } from './statement.ts';
+import type { Lab } from './lab/index.ts';
+import type { Row } from './pdf.ts';
 
 /** `today`: by the person's clock. No line on a paper can be later. */
 export interface ReadWith { pack: Pack; today: Day; secrets?: () => Promise<Secrets | undefined>; thread: Thread | 'here'; first?: string[]; limits?: Partial<Limits> }
@@ -21,6 +23,13 @@ export async function readPaper(bytes: Uint8Array, o: ReadWith): Promise<Paper> 
   try {
     const { statements, skipped, either, ...rest } = readStatements(got.rows, o.pack, o.today);
     if (statements.length) return { ok: true, id, statements, skipped, ...(either ? { either } : {}), ...((await isDamaged(bytes)) ? { damaged: true } : {}), ...(got.shape ? { shape: got.shape } : {}) };
-    return { ok: false, id, why: skipped ? 'unread' : 'not a statement', ...rest };
+    const lab = rest.due ? undefined : await labIn(got.rows, o.today, bytes);
+    return { ok: false, id, why: skipped ? 'unread' : 'not a statement', ...rest, ...(lab ? { lab } : {}) };
   } catch { return { ok: false, id, why: 'unread' }; }
+}
+/** More rows than any report has: then it is some other list, or a file that is meant to keep us busy. */
+const MOST = 4000;
+/** A paper that is no statement may be a lab's report. A file whose parts do not match their own checksum may have a wrong digit in it, and here no sum would notice. */
+async function labIn(rows: Row[], today: Day, bytes: Uint8Array): Promise<Lab | 'undated' | 'unread' | undefined> {
+  if (rows.length > MOST) return undefined; const { readLab } = await import('./lab/index.ts'), lab = readLab(rows, today); return typeof lab === 'object' && await isDamaged(bytes) ? 'unread' : lab;
 }

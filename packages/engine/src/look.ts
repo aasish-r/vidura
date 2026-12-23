@@ -125,12 +125,12 @@ interface Over { a: Day; b: Day; said: string; given?: boolean }
 function lineSums(c: Ctx, t: Thing, o: Over, sums: Sum[], missing: string[]): void {
   const u = t.line!.unit, held = ['account', 'loan', 'fund'].includes(t.line!.kind ?? ''), kind = isMoney(u) ? 'an amount' as const : u === 'min' ? 'a length of time' as const : u === 'count' ? 'a count' as const : 'a reading' as const;
   const now = standingText(c, t); if (now && (!o.given || held)) sums.push({ value: now, kind, covers: `${t.name}, ${asItStands(c, t)}`, of: [t.id] });
-  if (t.target) sums.push({ value: `${c.f.amount(t.target.value, u)} by ${spoken(c.f, t.target.by, c.today)}`, kind: 'a reading', covers: `the target of ${t.name}`, of: [t.id] });
+  if (t.target) sums.push({ value: `${c.f.amount(t.target.value, u, { decimals: t.decimals })} by ${spoken(c.f, t.target.by, c.today)}`, kind: 'a reading', covers: `the target of ${t.name}`, of: [t.id] });
   if (held || !o.given) return;
   const ps = history(c.s, t, 'day', o.a, o.b), vs = ps.filter((p) => p.v !== null).map((p) => p.v!); if (o.b > c.today || o.a > c.today) return;
   if (vs.length) {
     const v = t.line!.shape === 'sum' ? vs.reduce((x, y) => x + y, 0) : t.line!.shape === 'max' ? Math.max(...vs) : t.line!.shape === 'level' ? vs.at(-1)! : Math.round(vs.reduce((x, y) => x + y, 0) / vs.length);
-    sums.push({ value: c.f.amount(v, u), kind, covers: `${t.name}, ${o.said}${t.line!.shape === 'mean' && vs.length > 1 ? `, on average over ${vs.length} days with a reading` : t.line!.shape === 'max' ? ', the best' : ''}`, of: [t.id] });
+    sums.push({ value: c.f.amount(v, u, { decimals: t.decimals }), kind, covers: `${t.name}, ${o.said}${t.line!.shape === 'mean' && vs.length > 1 ? `, on average over ${vs.length} days with a reading` : t.line!.shape === 'max' ? ', the best' : ''}`, of: [t.id] });
   }
   if (t.line!.shape !== 'sum' && t.line!.shape !== 'max') for (const p of ps.filter((p) => p.v === null).slice(0, 7)) missing.push(spoken(c.f, p.day, c.today));
 }

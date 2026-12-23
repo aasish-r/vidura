@@ -88,3 +88,6 @@ export const LABS: LabCase[] = [
   c('results that end on one line', doc([HB, r('Platelet Count', '264', 'thou/mm3', '150 - 410')], { right: ['result'], at: { name: 40, result: 320, unit: 360, range: 440 } }), { hb, plt: '264 10³/µL [150 - 410]' }),
   c('an empty scan', writePdf({ pages: [{ words: [] }] }), {}, 0, { no: 'picture' }),
 ];
+
+/** A plain report of one day: name, result, unit and range of each row. */
+export const labReport = (day: string, rows: [string, string, string, string][], name?: string): Uint8Array => doc(rows.map((x) => r(...x)), { head: dates(day, undefined, name) });

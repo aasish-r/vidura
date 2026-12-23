@@ -5,6 +5,7 @@ import { DATE, dayOfText, type DateOrder } from './dates.ts';
 import { daysHold, ordersOf } from './days.ts';
 import type { Money } from './money.ts';
 import type { Kind, Pack, Secret } from './pack.ts';
+import type { Lab } from './lab/index.ts';
 import type { Row } from './pdf.ts';
 import { figure, foreignIn, labelled, linesOf, says, tables, type Figure, type Printed, type Table, unreadIn } from './table.ts';
 import { calm, clean, fold } from './text.ts';
@@ -28,7 +29,9 @@ export type Paper =
   // skipped: tables in the file that did not add up. either: the same paper with days read the two ways round, 3 April or 4 March, when both fit. `propose` asks
   // damaged: a part of the file does not match its own checksum. Nothing on it is filed without asking
   | { ok: true; id: string; statements: Statement[]; shape?: string; skipped: number; either?: Either[]; damaged?: true }
-  | { ok: false; id?: string; why: 'locked' | 'picture' | 'unread' | 'not a statement' | 'too big' | 'too slow' | 'broken'; missing?: Secret[]; because?: Because; rows?: string[]; due?: Due; ends?: string; issuer?: string };
+  | { ok: false; id?: string; why: 'locked' | 'picture' | 'unread' | 'not a statement' | 'too big' | 'too slow' | 'broken'; missing?: Secret[]; because?: Because; rows?: string[]; due?: Due; ends?: string; issuer?: string;
+      /** It is a lab's report. 'undated', 'unread': one that cannot be used. */
+      lab?: Lab | 'undated' | 'unread' };
 export interface Either { order: DateOrder; statements: Statement[] }
 /** Why a paper is unread: its sums do not hold, or its days cannot be right. */
 export type Because = 'sums' | 'days';

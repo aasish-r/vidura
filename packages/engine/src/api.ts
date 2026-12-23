@@ -109,6 +109,7 @@ export type Command =
   | { do: 'seal'; kind: string; value: string; over?: true }     // there is room for one of each kind. `over`: yes, take the place of the one that is there
   | { do: 'address'; as: string }                                // sir, madam, a name, or empty for none
   | { do: 'file'; name: string; type: string; bytes: Uint8Array; here?: Go }  // `here`: on a note it is put with that note, and a picture handed over on Notes becomes one. Elsewhere: a statement, a photo, a paper. A statement is read, and may come back with `asks`
+  | { do: 'open'; id: Id }                                       // the file itself, as it was handed over. It comes back as `file`
   | { do: 'read'; id: Id }                                       // read a file that is kept already, such as one shared from another app
   | { do: 'paper'; paper: Id; key: string; option: string }      // the answer to `asks`. The next question, or what was filed, comes back
   | { do: 'connect'; source: 'calendar' | 'health' | 'mail' | 'screen' | 'model' | 'counts'; on: boolean }   // counts: whether this device may answer a question about how Vidura is used, once a week at most. model: whether words may go to one. Nothing goes before a yes
@@ -134,6 +135,8 @@ export interface Done { ok: boolean; change?: string; line?: Line; go?: Go; file
   need?: 'finger' }                                              // open the lock with `keys` (step `finger`), and send the same command again
 /** What a paper cannot say by itself: whose account, which one, which way round the days are, whether a damaged file counts, which of two balances is right. Nothing is written before the answer. */
 export interface Asks { paper: Id; key: string; text: Line; options: { key: string; label: Text }[];
+  /** What was read, before any of it counts. `edit`: the figure, to be put right: send `paper` with the row's key and the figure, or `out` to leave it out. `mark`: the lab marked it. */
+  rows?: { key: string; name: Text; value: Text; note?: Text; mark?: Text; own?: true; left?: true; edit?: string; unit?: Text }[];
   finger?: true }                                                // open the lock with `keys` (step `finger`) before `open` is sent
 
 export interface Status {

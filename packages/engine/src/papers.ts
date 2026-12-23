@@ -2,6 +2,7 @@
 import { isThing, type Happening, type Id, type Rec } from '@vidura/core';
 import type { Answers, Filing, Need, Paper, ReadWith, Secrets } from '@vidura/money';
 import type { Asks, Done } from './api.ts';
+import type * as LabRules from './lab.ts';
 import { stretch } from './answers/covered.ts';
 import { spoken } from './format.ts';
 import { L } from './lines.ts';
@@ -9,7 +10,7 @@ import { currencyOf, packOf } from './place.ts';
 import { keep, type Statement } from './saved.ts';
 import type { Ctx } from './views/types.ts';
 
-type Rules = Pick<typeof import('./paper-rules.ts'), 'propose' | 'readPaper'>;
+type Rules = Pick<typeof import('./paper-rules.ts'), 'propose' | 'readPaper'> & Partial<Pick<typeof import('./paper-rules.ts'), 'lab'>>;
 /** `from`: the files it came from, if they are kept already. The paper takes their place. The same paper may have been shared twice. */
 interface Handed { bytes: Uint8Array; type: string; name: string; from?: Id[] }
 /** `open`: it has asked something before. From then on it is never filed without an answer. `shut`: sealed facts might open it, and the finger was missing. */
@@ -77,6 +78,8 @@ const unreadRows = (paper: Paper): string => { const rows = paper.ok ? [] : pape
 export function papersOf(o: Reader) {
   /** Papers with a question open. In memory only: a shared file is read again after a restart, and any other can be handed over again. */
   const waiting = new Map<Id, Waiting>(); let era = 0;
+  /** What is asked and written of a lab's report: fetched with the first one. */
+  let labs: typeof LabRules | undefined; const labIn = (w: Waiting) => (!w.paper.ok && typeof w.paper.lab === 'object' ? w.paper.lab : undefined);
   /** Fetched with the first paper. Nothing waits here before it has been read, so whoever weighs one has them. */
   let rules: Rules | undefined;
   /** All that is kept of a question is which file it is about. What a paper says is in the paper. */
@@ -87,9 +90,9 @@ export function papersOf(o: Reader) {
   };
   const base = (c: Ctx, h: Handed) => ({ by: c.w.me, via: 'said' as const, made: c.now, file: { type: h.type, size: h.bytes.length } }), gone = (h: Handed) => (h.from ?? []).map((id) => ({ id, gone: true as const }));
   /** Just the file, as it is. Nobody is told only that it was kept: that it was not read is said too. */
-  const keepFile = (h: Handed, line = L.paper.kept(h.name, isPdf(h.bytes) ? 'text' : h.type.startsWith('image/') ? 'picture' : 'file')): Done => {
+  const keepFile = (h: Handed, line = L.paper.kept(h.name, isPdf(h.bytes) ? 'text' : h.type.startsWith('image/') ? 'picture' : 'file'), page?: 'body'): Done => {
     if (h.from) { o.change(() => {}, () => [mark(h.from)]); return { ok: true, line }; }
-    return o.change(() => { const c = o.ctx(), id = c.id(), ch = c.s.commit(c.w.me, [{ id, role: 'file', name: h.name, ...base(c, h) }]); return { id, done: { ok: true, change: ch.at, line, kept: id } }; }, (x) => o.stored(x.id, h.bytes)).done;
+    return o.change(() => { const c = o.ctx(), id = c.id(), ch = c.s.commit(c.w.me, [{ id, role: 'file', name: h.name, ...(page ? { page } : {}), ...base(c, h) }]); return { id, done: { ok: true, change: ch.at, line, kept: id } }; }, (x) => o.stored(x.id, h.bytes)).done;
   };
   /** Nothing of it is filed. A file that was kept until now goes as well. */
   const putAway = (w: Waiting, line: string): Done => {
@@ -97,8 +100,10 @@ export function papersOf(o: Reader) {
     return o.change(() => { const c = o.ctx(), ch = c.s.commit(c.w.me, gone(w)); return { ok: true, ...(ch.ops.length ? { change: ch.at } : {}), line }; }, () => (w.open ? [] : [mark(w.from)]));
   };
   /** What the paper would write as life is now, or what it has to ask first. */
-  const weighed = (c: Ctx, { paper, answers, open, shut }: Waiting): { f: Filing; records: Rec[]; asks?: Question } => {
+  const weighed = (c: Ctx, w: Waiting): { f: Filing; records: Rec[]; asks?: Question } => {
+    const { paper, answers, open, shut } = w, lab = labIn(w);
     const f = rules!.propose(paper, { s: c.s, me: c.w.me, pack: packOf(currencyOf(c.s, o.locale, o.zone)), today: c.today, now: c.now }, answers);
+    if (lab && labs) { const asks = f.already ? undefined : labs.labAsks(c, lab, answers); return { f, records: [], ...(asks ? { asks } : {}) }; }
     if (shut && answers[FINGER] !== 'keep') return { f, records: [], asks: { key: FINGER, text: L.finger, options: [{ key: 'open', label: L.openIt }, { key: 'keep', label: L.leaveIt }], finger: true } };
     if (f.needs.length) return { f, records: [], asks: asked(c, f.needs[0]) };
     const { records, asks } = clash(c, paper.id ?? '', f.records, answers);
@@ -106,7 +111,21 @@ export function papersOf(o: Reader) {
     const still = open && !f.already && !Object.keys(answers).length ? { key: SHALL, text: L.paper.shall, options: ['file', 'leave'].map((key) => ({ key, label: L.paper.option[key] })) } : undefined;
     return { f, records, ...(asks ?? still ? { asks: asks ?? still } : {}) };
   };
+  /** A lab's report. The file is kept at once, so nothing is lost while they look at the rows, also over a restart. The values count when they say so. */
+  const goLab = (w: Waiting, lab: LabRules.Lab): Done => {
+    const id = w.paper.id ?? '', first = weighed(o.ctx(), w); waiting.delete(id); if (first.f.already) { putAway(w, ''); return { ok: true, line: L.paper.already }; }
+    if (first.asks) {
+      const kept = w.from ? undefined : keepFile(w, '', 'body'), from = w.from ?? [kept!.kept!]; waiting.set(id, { ...w, from, open: true }); o.change(() => {}, () => [mark(from, true)]);
+      return { ok: true, asks: { paper: id, ...first.asks }, ...(kept ? { kept: kept.kept!, change: kept.change! } : {}) };
+    }
+    if (labs!.onlyFile(w.answers)) { o.change(() => {}, () => [mark(w.from)]); return { ok: true, line: L.lab.justFile }; }
+    return o.change(() => {
+      const c = o.ctx(), files = (w.from ?? []).map((x) => c.s.find(x)), said = files.flatMap((t) => t?.from ?? []), all = labs!.labRecords(c, lab, w.answers, { id, role: 'file', name: w.name, ...base(c, w), ...(said.length ? { from: said } : {}) });
+      const ch = c.s.commit(c.w.me, [...all, ...gone(w)]); return { ok: true, change: ch.at, kept: id, line: L.lab.kept(all.filter((r) => 'lab' in r).length) };
+    }, () => o.stored(id, w.bytes));
+  };
   const go = (w: Waiting): Done => {
+    const lab = labIn(w); if (lab && labs) return goLab(w, lab); if (!w.paper.ok && w.paper.lab) return keepFile(w, `${w.paper.lab === 'undated' ? L.lab.undated(w.name) : L.lab.unread(w.name)} ${L.lab.say}`, 'body');
     const c = o.ctx(), { paper } = w, id = paper.id ?? '', { f, records, asks } = weighed(c, w), old = waiting.get(id); waiting.delete(id);
     if (asks) {
       const from = [...new Set([...old?.from ?? [], ...w.from ?? []])]; waiting.set(id, { ...w, ...(from.length ? { from, open: true } : {}) });
@@ -128,6 +147,7 @@ export function papersOf(o: Reader) {
     const c = o.ctx(), thread = o.thread();
     // pdf.js takes the bytes away to its own thread, and these are still to be kept.
     const paper = await rules.readPaper(h.bytes.slice(), { pack: packOf(currencyOf(c.s, o.locale, o.zone)), today: c.today, thread, first: o.shapes(), ...(o.secrets ? { secrets: o.secrets } : {}) }).finally(() => { if (thread !== 'here') thread.stop(); });
+    if (!paper.ok && typeof paper.lab === 'object') labs ??= await rules.lab?.(); if (mine !== era) return { ok: false };
     return mine === era ? go({ ...h, paper, answers, ...(open ? { open } : {}), ...(!paper.ok && paper.why === 'locked' && o.shut?.() ? { shut: true } : {}) }) : { ok: false };   // everything was forgotten while it was read
   };
   const there = (c: Ctx, id: Id) => !!c.s.find(id);
@@ -147,11 +167,12 @@ export function papersOf(o: Reader) {
     open(c: Ctx): { id: Id; title: string; asks: Asks }[] {
       return [...waiting].flatMap(([id, w]) => {
         const asks = w.from?.some((x) => there(c, x)) ? weighed(c, w).asks : undefined; if (!asks) return [];
-        const s = w.paper.ok && !w.paper.either && !w.paper.damaged ? w.paper.statements[0] : undefined; return [{ id, title: L.paper.here(s && c.f.month(s.to, { long: true })), asks: { paper: id, ...asks } }];
+        const lab = labIn(w); if (lab && labs) return [{ id, title: labs.labTitle(c, lab), asks: { paper: id, ...asks } }]; const s = w.paper.ok && !w.paper.either && !w.paper.damaged ? w.paper.statements[0] : undefined; return [{ id, title: L.paper.here(s && c.f.month(s.to, { long: true })), asks: { paper: id, ...asks } }];
       });
     },
     answer(paper: Id, key: string, option: string): Done | Promise<Done> {
       const w = waiting.get(paper); if (w && key === FINGER && option === 'open') return hand({ bytes: w.bytes, type: w.type, name: w.name, ...(w.from ? { from: w.from } : {}) }, w.open, { [FINGER]: 'open' });
+      const lab = w && labIn(w); if (w && lab && labs && !labs.fits(lab, w.answers, key, option)) return { ok: true, line: labs.cannotBe(lab, key), asks: { paper, ...weighed(o.ctx(), w).asks! } };
       return w ? go({ ...w, answers: { ...w.answers, [key]: option } }) : { ok: false, line: L.paper.again };
     },
     clear() { waiting.clear(); failed.clear(); shared = []; era++; },

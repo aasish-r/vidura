@@ -1,6 +1,7 @@
 { "name": "@vidura/money", "version": "0.0.0", "private": true, "type": "module", "sideEffects": ["*/pdf-thread.ts"],
   "exports": { ".": "./src/index.ts",
     "./mail": "./src/mail.ts",
+    "./lab": "./src/lab/index.ts",
     "./pdf-thread": "./src/pdf-thread.ts",
     "./fixtures": "./test/make/index.ts" },
   "dependencies": { "@vidura/core": "*", "pdfjs-dist": "6.5.438" } }

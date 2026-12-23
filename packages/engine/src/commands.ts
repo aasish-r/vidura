@@ -5,6 +5,7 @@ import { guessed, record, waysOf, waysToPlace } from './answers/bell.ts';
 import { nameOf, nextDay, spent, turnNow } from './answers/rows.ts';
 import { stopLine } from './answers/tasks.ts';
 import { cardLines, ON_CARD } from './answers/you.ts';
+import { goesWithPaper } from './answers/lab.ts';
 import { L } from './lines.ts';
 import { WENT, wentMark } from './reply.ts';
 import { asPlanned, untold } from './untold.ts';
@@ -127,7 +128,8 @@ export const goesWith = (c: Ctx, id: Id): Id[] => {
   const t = c.s.find(id), funds = t?.line?.kind === 'fund' ? [id] : t?.role === 'goal' || t?.role === 'project' ? c.s.things('line').filter((l) => l.parent === id && l.line!.kind === 'fund').map((l) => l.id) : [];
   // A deposit for a goal that is forgotten would leave the account every month, for nothing. What was put in has moved and stays, and so does the line that it lies on.
   const deposits = deposited(c, id).map((r) => r.id), ahead = deposits.flatMap((x) => c.s.touching(x).filter((h) => h.thing === x && h.state === 'planned').map((h) => h.id)), empty = funds.filter((x) => x !== id && !c.s.touching(x).some((h) => h.state === 'done'));
-  const hours = [...(t?.line?.unit === 'dose' ? c.s.things('rhythm').filter((r) => r.serves === id).map((r) => r.id) : []), ...deposits, ...ahead, ...empty];
+  const report = t?.role === 'file' ? goesWithPaper(c, id) : [];
+  const hours = [...report, ...(t?.line?.unit === 'dose' ? c.s.things('rhythm').filter((r) => r.serves === id).map((r) => r.id) : []), ...deposits, ...ahead, ...empty];
   return t ? [...new Set([...hours, ...[id, ...hours].flatMap((x) => around(c, x))])].filter((x) => x !== id) : [];
 };
 /** What is put into a goal, or into the line of its money, again and again. */
@@ -139,7 +141,7 @@ const ago = (c: Ctx, change: string): boolean => { const all = [...c.s.history].
 /** The name of what an undo left alone, because somebody has changed it since. */
 const named = (c: Ctx, ids: Id[]): string[] => [...new Set(ids.flatMap((id) => { const r = c.s.get(id); return r ? ['role' in r ? r.name : nameOf(c.s, r)] : []; }))];
 
-export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'read' | 'paper' | 'export' | 'forgetEverything' | 'leaveHere' | 'choose' | 'readOlder' | 'greet' | 'offered' | 'ringing' | 'mistake' | 'holdBack' | 'tell' }>): Done {
+export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'open' | 'read' | 'paper' | 'export' | 'forgetEverything' | 'leaveHere' | 'choose' | 'readOlder' | 'greet' | 'offered' | 'ringing' | 'mistake' | 'holdBack' | 'tell' }>): Done {
   const id = 'id' in cmd ? cmd.id : undefined, t = id ? c.s.find(id) : undefined;
   switch (cmd.do) {
     case 'undo': { const undone = c.s.numberOf(cmd.change); if (ago(c, undone)) return { ok: false, line: L.tooOld };

@@ -9,8 +9,8 @@ import { type Flag, flagOf, type Num, type Point, pointOf, type Range, rangeAndU
 import { named, type Test } from './tests.ts';
 import { exact, type Unit, unitOf } from './units.ts';
 
-/** `n`, `lo`, `hi`: in whole millionths of `unit`. `word`: a result in words, or a figure with "<" before it: neither is a point on a line. `range`: as the lab printed it. `out`: outside that range, by the lab's own figures or its own mark. `crit`: the lab itself marks it as critical. */
-export interface LabRow { test: string; n?: number; word?: string; unit?: string; lo?: number; hi?: number; range: string; out?: 'above' | 'below' | 'marked'; crit?: true }
+/** `n`, `lo`, `hi`: in whole millionths of `unit`. `word`: a result in words, or a figure with "<" before it: neither is a point on a line. `range`: as the lab printed it. `out`: outside that range, by the lab's own figures or its own mark. `crit`: the lab itself marks it as critical, in its own words, and on which page. */
+export interface LabRow { test: string; n?: number; word?: string; unit?: string; lo?: number; hi?: number; range: string; out?: 'above' | 'below' | 'marked'; crit?: string; page?: number }
 export interface Lab {
   day: Day; dated: 'collected' | 'reported';
   /** The day can be read two ways, and nothing on the paper says which. */
@@ -80,7 +80,7 @@ const printed = (r: Row) => clean(text(r.cells), PRINTED);
 function prove(l: Line, t: Test, more: string[], point: Point): LabRow | undefined {
   if (l.odd) return undefined; const got = resultOf(l.result, point, t.cells); if (!got) return undefined;
   const mark = l.flag ? flagOf(l.flag) : undefined; if ((l.flag && mark === undefined) || (mark !== undefined && got.flag !== undefined && mark !== got.flag)) return undefined; const flag: Flag | '' | undefined = mark ?? got.flag;
-  const crit = flag === 'crit' || flag === 'HH' || flag === 'LL' ? { crit: true as const } : {}, whole = clean([l.range, ...more].join('; '), 160); if (!whole) return undefined;
+  const crit = flag === 'crit' || flag === 'HH' || flag === 'LL' ? { crit: clean(mark === undefined ? /[a-z]{2,}|HH|LL/i.exec(l.result.replace(l.unit, ''))?.[0] ?? flag : l.flag, 24), page: l.row.page } : {}, whole = clean([l.range, ...more].join('; '), 160); if (!whole) return undefined;
   if (got.word) { if (!t.words || l.unit) return undefined; const usual = wordOf(l.range); if (!usual || more.length) return undefined; return { test: t.id, word: got.word, range: usual, ...(flag ? { out: 'marked' as const } : {}), ...crit }; }
   const n = got.n!, r = more.length ? undefined : rangeAndUnit(l.range, point, t.cells), units = [got.unit, l.unit ? unitOf(l.unit, t.cells) : undefined, r?.unit].filter((u): u is Unit => !!u); if (l.unit && !unitOf(l.unit, t.cells)) return undefined;
   if (new Set(units.map((u) => `${u.of} ${u.e}`)).size > 1) return undefined;

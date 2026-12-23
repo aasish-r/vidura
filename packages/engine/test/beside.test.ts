@@ -16,7 +16,7 @@ const file = (e: Host) => [...e.store.things('file')] as Thing[], tied = (e: Hos
 
 test('a paper that was not read is never only "kept"', async () => {
   const e = engine();
-  assert.equal((await hand(e)).line, 'I have kept letter.pdf. I could not read what is in it. What I can read is a statement of a bank, a card or a payment app.');
+  assert.equal((await hand(e)).line, 'I have kept letter.pdf. I could not read what is in it. What I can read is a lab’s report and a statement of a bank, a card or a payment app.');
   assert.match((await hand(e, 'letter.png', new Uint8Array([137, 80, 78, 71]), 'image/png')).line!, /^I have kept letter\.png\. It is a picture, and I cannot read what is in one\. What I can read is .*, as a PDF with text in it\.$/);
   assert.match((await hand(e, 'scan.pdf', scan())).line!, /^I have kept scan\.pdf\. It is a picture/);
   const none = createEngine({ clock: () => time.now, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN' }); assert.match((await hand(none)).line!, /I could not read what is in it/);

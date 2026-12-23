@@ -44,13 +44,26 @@ export const L = {
     rows: (rows: string[], more: number) => `${rows.length === 1 && !more ? 'This line on it I could not read' : `${upper(inWords(rows.length + more))} lines on it I could not read, such as`}: ${rows.map((r) => `"${r}"`).join(' and ')}.`,
     notRead: 'I have kept the file, but I could not read it.',
     /** Kept, and what is in it was not read. That is said, and so is what would have been read. */
-    kept: (name: string, is: 'text' | 'picture' | 'file') => `I have kept ${name}. ${is === 'picture' ? 'It is a picture, and I cannot read what is in one.' : 'I could not read what is in it.'} What I can read is a statement of a bank, a card or a payment app${is === 'text' ? '' : ', as a PDF with text in it'}.`, again: 'I no longer have that paper open. Hand it over once more.', noReader: 'I cannot read papers here.',
+    kept: (name: string, is: 'text' | 'picture' | 'file') => `I have kept ${name}. ${is === 'picture' ? 'It is a picture, and I cannot read what is in one.' : 'I could not read what is in it.'} What I can read is a lab’s report and a statement of a bank, a card or a payment app${is === 'text' ? '' : ', as a PDF with text in it'}.`, again: 'I no longer have that paper open. Hand it over once more.', noReader: 'I cannot read papers here.',
     locked: (missing: string[]) => { const names = missing.map((m) => SEALS[m]).filter(Boolean); return `This file is locked, so I have only kept it.${names.length ? ` Banks make the password of facts like these: ${names.join(', ')}. They belong under Sealed.` : ''}`; },
     damaged: 'This file is damaged, so a date on it may be wrong. Shall I file it all the same?', days: (d: string[]) => `Is the first line from ${d.join(' or ')}?`,
     whose: (kind: 'account' | 'card', ends?: string, holder?: string) => `${holder ? `This paper is made out to ${holder}. ` : ''}Is the ${kind}${ends ? ` ending ${ends}` : ''} yours?`,
     which: (kind: 'account' | 'card', ends?: string) => `Which ${kind} is this${ends ? `, ending ${ends}` : ''}?`,
     option: { mine: 'Yes, mine', 'not mine': 'Not mine', new: 'A new one', file: 'File it', leave: 'Leave it' } as Record<string, string>,
     twoBalances: (name: string, day: string) => `Two papers give ${name} a different balance for ${day}. Which one is right?`, thisPaper: (n: string) => `${n}, on this paper`, earlierPaper: (n: string) => `${n}, on the earlier one`,
+  },
+  noBytes: 'That file lies on another device of yours, and not here.',
+  // A lab's report. Only the lab's own range, named as the lab's. No "normal", no "high", and never what it means.
+  lab: {
+    paper: 'Lab report', of: (who: string) => `${who}: lab report`, here: (day?: string) => day ? `Your lab report of ${day} is here.` : 'A lab report is here.', count: 'count',
+    read: (n: number, day: string, reported: boolean) => `I have read ${n} ${n === 1 ? 'result' : 'results'} of ${day}${reported ? ', the day of the report' : ''}.`,
+    outside: (n: number, some: string[], more: number) => `${upper(inWords(n))} ${n === 1 ? 'lies' : 'lie'} outside the lab’s own range: ${some.join(', ')}${more ? ` and ${inWords(more)} more` : ''}.`,
+    meaning: 'What they mean is for your doctor.', marks: (what: string, mark: string, page?: number) => `${what}, “${mark}”${page ? `, on page ${page} of the paper` : ''}`, critical: (some: string[]) => `${some.join(', ')}. The lab marked this. Please call the lab or your doctor today.`, call: 'The lab marked this. Please call the lab or your doctor today.', marked: 'marked by the lab',
+    lost: (n: number, some: string[]) => `${upper(inWords(n))} ${n === 1 ? 'row' : 'rows'} I could not prove, so I left ${n === 1 ? 'it' : 'them'} out${some.length ? `: ${some.map((r) => `“${r.length > 60 ? `${r.slice(0, 60).trimEnd()}…` : r}”`).join(' and ')}` : ''}.`,
+    range: (r: string) => `the lab’s range: ${r}`, rangeIs: (r: string) => `The lab’s own range that day: ${r}.`, bandIs: (r: string) => `the lab’s range, ${r}`, printedRange: 'Beside each stands the lab’s own range.', leftOut: 'left out', dayOfReport: ', the day of the report', values: (n: number) => `${n} ${n === 1 ? 'value' : 'values'}`,
+    keep: (n: number) => n === 1 ? 'Keep it' : `Keep these ${n}`, onlyFile: 'Keep only the file', open: 'Open the paper', whichDay: 'On which day was this taken?', whose: (name: string) => `This report is made out to ${name}. Whose is it?`, mine: 'Mine', theirs: (name: string) => `${name}’s`,
+    kept: (n: number) => `${n === 1 ? 'It is' : `${upper(inWords(n))} values are`} on Track, under Body. I show ${n === 1 ? 'it' : 'them'} beside the next ones.`, justFile: 'Then I keep only the file.', undated: (name: string) => `I have kept ${name}. It is a lab’s report, and I found no day on it that I can rely on, so I took no value from it.`,
+    unread: (name: string) => `I have kept ${name}. It is a lab’s report, and I could not prove a single row of it, so I took no value from it.`, say: 'You can tell me a value yourself, for example “haemoglobin 11.2”.', notPossible: (name: string, unit: string) => `That cannot be ${name}${unit ? ` in ${unit}` : ''}. Nothing was changed.`,
   },
   // the two ways out
   exits: { all: 'Give me everything', allNote: 'One file to read, and one for programs', none: 'Forget everything', noneNote: 'Says what goes and what stays, and asks once' },
@@ -184,7 +197,7 @@ export const L = {
   noData: 'no data', noDataFor: (days: string, one: boolean) => `No data ${one ? `on ${days}` : `from ${days}`}.`, wentFrom: (a: string, then: string, b: string, now: string) => `From ${a} on ${then} to ${b} ${now === 'today' ? now : `on ${now}`}.`, standsAt: (v: string, at: string) => `${v} ${at === 'today' ? at : `on ${at}`}.`, wentTo: (a: string, then: string, b: string) => `From ${a} on ${then} to ${b}.`,
   left: (n: string) => `${n} left`, eachWeek: (n: string) => `${n} in the seven days before.`, usualDay: (day: string) => `near ${day}`, dayOneOn: (day: string) => `Day one on ${day}`, usualOn: (day: string) => `Your usual: near ${day}`,
   // a line and a goal
-  noneYet: 'Nothing here yet.', notSaid: 'Not said yet', howMuchThere: 'How much is there now?', unknown: 'not known', noReading: 'no reading', dayOne: 'day one',
+  noneYet: 'Nothing here yet.', nothingOnIt: 'nothing noted yet', notSaid: 'Not said yet', howMuchThere: 'How much is there now?', unknown: 'not known', noReading: 'no reading', dayOne: 'day one',
   asOf: (day: string) => `as of ${day}`, countedFrom: (day: string) => `counted from the balance of ${day}`, lately: (v: string) => `${v} on average, over the last four weeks.`, readOn: (day: string) => `read ${/^(today|yesterday)$/.test(day) ? day : `on ${day}`}`, latelyIs: 'on average lately', bestIs: 'the best so far', monthIs: 'this month so far',
   marked: (v: string) => `Marked: ${v}.`, noneMarked: 'Nothing is marked yet.', taken: 'taken',
   reached: (now: string, aim: string) => `${now}. The ${aim} is reached.`,

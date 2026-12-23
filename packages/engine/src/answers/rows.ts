@@ -41,7 +41,7 @@ export function goTo(c: Ctx, r: Rec | undefined): Go | undefined {
 /** What a finished happening came to: its distance, its length, its amount. The first reading on it is the one it is about. */
 export function cameTo(c: Ctx, h: Happening): string | undefined {
   const read = h.effects.find((e) => e.kind === 'reads' && e.n !== undefined && e.unit !== 'cycle' && e.unit !== 'dose');
-  if (read) return c.f.amount(read.n!, read.unit!);
+  if (read) return c.f.amount(read.n!, read.unit!, { decimals: h.lab?.decimals });
   const paid = spent(h); return paid ? c.f.money(paid.n, paid.unit) : undefined;
 }
 /** What a payment was, as one positive figure and where it went. A refund is negative. */

@@ -26,8 +26,8 @@ export interface Entry {
   /** `<about>/<button>`: silent until that button was pressed on this phone, and then from its next minute on. So an answer on a locked phone rings also while the app stays closed. */
   after?: string;
 }
-/** Everything that is to ring from now on. `over`: things that need no answer any more. */
-export interface Agenda { entries: Entry[]; over: string[] }
+/** Everything that is to ring from now on. `over`: things that need no answer any more. `rang`: of all that rang since then, only what is in `entries` or in `open` still stands. */
+export interface Agenda { entries: Entry[]; over: string[]; rang: { since: number; open: string[] } }
 
 export interface Desk {
   /** File these. Answers with the ids that are on disk now. A fact that was seen before counts as filed. `bytes` fetches a shared file. */

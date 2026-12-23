@@ -123,8 +123,9 @@ export interface Entry {
   after?: string;                   // handed back when the person taps it: a place in the app, as JSON
 }
 /** Everything that is to ring from now on. It replaces the last one whole. Write it far ahead: when the app is not opened, nobody writes the next one.
- *  over: things that need no answer any more. A ring about one of them is taken off the screen. */
-export interface Agenda { entries: Entry[]; over: string[] }
+ *  over: things that need no answer any more. A ring about one of them is taken off the screen.
+ *  rang: of all that rang since then, only the ids in `entries` and in `open` still stand. The notice of any other goes: what was undone or deleted leaves nothing behind that could be named in `over`. */
+export interface Agenda { entries: Entry[]; over: string[]; rang?: { since: number; open: string[] } }
 
 export interface Reminders {
   /** exact: false means "around eight", and the app should say so. */

@@ -208,8 +208,8 @@ test('a note that is being rewritten is there after leaving and after the app wa
   await picture(page, 'NoteChange');
   await page.evaluate(() => { location.hash = '#/notes'; }); await expect(page.getByRole('link', { name: 'Goa: places Asha mentioned', exact: false })).toBeVisible();
   await page.goBack(); await expect(note(page)).toHaveValue(`${was} Three tomatoes.`); await expect(note(page)).not.toBeFocused();
-  await page.waitForTimeout(100); await page.close();
-  const again = await context.newPage(); await again.goto(RASAM);
+  await page.waitForTimeout(100);
+  const again = await context.newPage(); await page.close(); await again.goto(RASAM);   // the next window stands first: WebKit sometimes hangs when its last one closes
   await expect(note(again)).toHaveValue(`${was} Three tomatoes.`);
   await button(again, 'Leave it').click(); await expect(button(again, 'Change it')).toBeFocused();
   await again.waitForTimeout(100); await again.reload(); await expect(button(again, 'Change it')).toBeVisible(); await expect(note(again)).toHaveCount(0);
@@ -217,9 +217,9 @@ test('a note that is being rewritten is there after leaving and after the app wa
 });
 
 test('a kept rewrite never saves over a newer note by itself, and goes when the note is forgotten', async ({ page, context }) => {
-  await page.goto(RASAM); await button(page, 'Change it').click(); await page.keyboard.type(' Three tomatoes.'); await page.waitForTimeout(100); await page.close();
+  await page.goto(RASAM); await button(page, 'Change it').click(); await page.keyboard.type(' Three tomatoes.'); await page.waitForTimeout(100); const newer = await context.newPage(); await page.close();
   // Another device has changed the note since.
-  const newer = await context.newPage(), went = await wire(newer, { views: { note: { title: 'Amma’s rasam', text: 'Tamarind first.', words: 'Amma’s rasam\n\nTamarind first.' } } }); await newer.goto(RASAM);
+  const went = await wire(newer, { views: { note: { title: 'Amma’s rasam', text: 'Tamarind first.', words: 'Amma’s rasam\n\nTamarind first.' } } }); await newer.goto(RASAM);
   await expect(note(newer)).toHaveValue(/Three tomatoes\.$/);
   await expect(newer.getByText('This was changed after you began.', { exact: false })).toBeVisible(); await expect(newer.getByText('Tamarind first.')).toBeVisible();
   await picture(newer, 'NoteNewer'); expect(went.ran).toEqual([]);
@@ -292,8 +292,8 @@ usual('a page that is loaded again waits for its own words when the old one ends
 usual('two rewrites of one note in two windows are both there after the app was closed, the newer one first', async ({ page, context }) => {
   await page.goto(RASAM); await button(page, 'Change it').click(); const was = await note(page).inputValue(); await page.keyboard.type(' Three tomatoes.'); await page.waitForTimeout(PUT_AWAY);
   const other = await context.newPage(); await other.goto(RASAM); await button(other, 'Change it').click(); await expect(note(other)).toHaveValue(was);
-  await other.keyboard.type(' No garlic.'); await other.waitForTimeout(PUT_AWAY); await page.close(); await other.close();
-  const third = await context.newPage(); await third.goto(RASAM); await expect(note(third)).toHaveValue(`${was} No garlic.`);
+  await other.keyboard.type(' No garlic.'); await other.waitForTimeout(PUT_AWAY); const third = await context.newPage(); await page.close(); await other.close();
+  await third.goto(RASAM); await expect(note(third)).toHaveValue(`${was} No garlic.`);
   await third.waitForTimeout(800); await third.reload(); await expect(note(third)).toHaveValue(`${was} No garlic.`);
   await button(third, 'Save').click(); await expect(note(third)).toHaveValue(`${was} Three tomatoes.`); await expect(note(third)).toBeFocused();
   await expect(third.getByText('This was changed after you began.', { exact: false })).toBeVisible(); await expect(third.locator('article.note-page')).toContainText('No garlic.');

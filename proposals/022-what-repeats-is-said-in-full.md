@@ -2,6 +2,8 @@
 
 **When: before the first testers, after `build/hours`. Size: half a day. For V1. This answers the lead's question of 18:54: where do words go that found no field, for money and for appointments?**
 
+**Looked at again on 23 December, 02:20, `trial/next` f4b7ece9: still true** for Physio (Mondays only) and the water tax (every month). When it is the very first sentence, a payment that comes again is answered worse still, without its sum: that is 026.
+
 **The answer in short.** For what happens **once**, leave it as it is. For what **comes again**, use the gate's reading of days, which V1 has built already.
 
 **Why the line runs there.** What happens once is seen on its day, and the sentence stands beside it. What comes again goes on for months, and nobody looks at the sentence any more.

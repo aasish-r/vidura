@@ -2,7 +2,7 @@
 
 **When: now, with `build/hours` or right behind it. Size: an hour. For V1.**
 
-**Looked at again on 23 December, `build/quick4` a250afa8 (all of `build/meet` is in it): unchanged.** `hours` is about to join without it. "Tuition every Tuesday at 5 pm until 31 March", read rightly, is still filed without an end.
+**Looked at again on 23 December, 02:20, `trial/next` f4b7ece9: still true, and `hours` has joined without it.** "Tuition every Tuesday at 5 pm until 31 March", read rightly, is filed without an end: 54 Tuesdays up to the end of 2027 instead of 15. "EMI of 12,000 every month until March 2028" is the same, now tried with an invented reading and no longer only read. Eye drops "till the 24th" are better: Vidura now asks, because it did not understand "till". Point 1 below, tried once more on `trial/next` with `done-today` and `true-ring`: no test of the core, the assistant or the engine goes red by it. And no row leads to a page where such a class could be stopped by hand (027).
 
 **What is wrong.** "Antibiotic for 7 days" is filed as every day, for good. The reader gets the last day right and puts it in `until`. Then `rule()` in `deeds.ts`, which makes the repeating record, does not look at it. `build/hours` mended this for what it knows to be a medicine. Everything else that repeats still loses its end: exercises, eye drops, a course of lessons, an instalment.
 

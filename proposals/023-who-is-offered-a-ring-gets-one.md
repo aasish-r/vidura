@@ -2,7 +2,7 @@
 
 **When: before the first testers. Size: an hour, once the lead has chosen. For whoever has the offers (I1) or the agenda.**
 
-**Looked at again on 23 December, `build/quick4` a250afa8 (all of `build/meet` is in it): unchanged.** The dentist is offered a ring and has none.
+**Looked at again on 23 December, 02:20, `trial/next` f4b7ece9 and `build/true-ring` d57c873c: still true, and now one line.** The lead said at 01:42 that appointments do not ring, as designed, and that the testers' weeks will show what people expect. Until that is decided the offer must not promise it, which is way 2 below. `true-ring` has the function for it already: `toRing` in `ringing.ts` asks the agenda's own rule. In `underAnswer` (`first.ts`), `made.filter((r) => toRing(c, r))` before the hours are looked at. Tried and thrown away: the dentist is no longer offered a ring and gets the next offer, the calendar; the plants at seven still get theirs. Two tests in `first.test.ts` go red, the two that hold the false promise. For I1, with `true-ring`.
 
 **What is wrong.** Two places decide by themselves what rings, and they do not agree.
 

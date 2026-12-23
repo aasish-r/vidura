@@ -298,8 +298,7 @@ export function createEngine(o: Options): Host {
     learn(); all(); if (life.store.aside().length > before) all();                         // what was drawn before one was left out knows it now
     readShared();
   };
-  /** Another device forgot a sentence, and what this one had made of it was off the records already: that goes with it. */
-  /** Words of something forgotten came in late, or had gone out from here before this device heard of it. They are gone from here by now. The forget is said once more, so that the locked copy is cleaned of them too. */
+  /** Another device forgot a sentence, and what this one had made of it was off the records already: that goes with it. And: words of something forgotten came in late, or had gone out from here before this device heard of it. They are gone from here by now. The forget is said once more, so that the locked copy is cleaned of them too. */
   const sayAgain = () => { const ids = [...new Set([...life.store.owes(), ...life.store.leavings()])]; if (ids.length && !over) try { change(() => life.store.forget(ids, me)); } catch { /* the disk is full: gone from the records all the same */ } };
   const status = (c: Ctx): Status => {
     const store = life.store, name = store.find(me)?.name || (/^(sir|madam|ma'am)$/i.test(c.address) ? '' : c.address), kept = store.between(addDays(c.today, -30), c.today).filter((h) => h.act === 'said'), m = model(), still = kept.filter(waits), older = still.filter((h) => isHeld(h) || !covered(store, h)).length;

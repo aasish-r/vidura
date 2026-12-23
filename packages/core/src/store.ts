@@ -425,7 +425,7 @@ export class Store {
         if (out.has(r.id) || o.of?.has(r.id) || named(r.id)) continue;
         const at = this.regs.get(r.id)?.gone?.at ?? '', by = r.from?.length ? r.from.map((x) => x.id) : [first.get(r.id)?.from].filter((x) => x !== undefined), now = (id: Id) => !!o.of?.has(id) || out.has(id);
         const all = by.length > 0 && by.every((id) => now(id) || this.forgotten.has(id)) && by.some((id) => now(id) || (forgot.get(id) ?? '') > at);
-        const old = !!o.before && at < o.before && this.history.past(at) && ('role' in r ? r.via === 'said' || r.via === 'sent' : r.via === 'said' || r.via === 'sent' || (r.act === 'do' && r.via === 'worked'));
+        const old = !!o.before && at < o.before && this.history.past(at) && (['said', 'sent'].includes(r.via) || ('act' in r && r.act === 'do' && r.via === 'worked'));
         if (all || old) { out.add(r.id); more ||= all; }
       }
     }

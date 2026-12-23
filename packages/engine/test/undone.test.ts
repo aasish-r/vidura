@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';
-import type { Rec } from '@vidura/core';
+import { History, type Rec, Store } from '@vidura/core';
 import { newLinkSecret } from '@vidura/crypto';
 import { Offline, type Seeds } from '@vidura/sync';
 import { MemoryServer } from '@vidura/sync/memory';
@@ -38,7 +38,8 @@ async function pair() {
   return { a: a.d, b: b.d, t, meet, days, late, all };
 }
 type Pair = Awaited<ReturnType<typeof pair>>;
-const everything = (d: Dev) => `${JSON.stringify(d.e.store.snapshot())}${whole(d.e.store)}${onDisk(d.sql)}${Buffer.from(d.sql.db.serialize()).toString('latin1')}`;
+/** All that can be read out of it: the records, the history, and the tables on its disk. Not the raw bytes of the file: what SQLite gives up there is a matter of its own. */
+const everything = (d: Dev) => `${JSON.stringify(d.e.store.snapshot())}${whole(d.e.store)}${onDisk(d.sql)}${(d.sql.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]).map(({ name }) => JSON.stringify(d.sql.db.prepare(`SELECT * FROM "${name}"`).all())).join('')}`;
 const clean = (d: Dev, why: string) => { const hits = [...d.e.store.recs.values()].filter((r) => HOLDS.test(JSON.stringify(r))); assert.deepEqual(hits, [], why); assert.doesNotMatch(everything(d), HOLDS, why); };
 const reply = (d: Dev, id: string) => replyOf(d.e.store.get(id) as never)!;
 const ok = async (p: Promise<{ ok: boolean }>, why = '') => { assert.ok((await p).ok, why); };
@@ -66,4 +67,81 @@ test('two devices read one sentence differently, and then it and all that can be
     for (const x of [p.a, p.b]) clean(x, why);
   }
   await p.days(1); clean(await p.late(), 'on a device linked the next day');
+});
+test('what is taken back can be brought back for thirty days, whole and on both devices; after that its words are gone everywhere, and only the id is left', async () => {
+  for (const [text, acts] of ROWS) {
+    const p = await pair(); await said(p, 'one', text, acts); const face = p.a.e.store.face(), made = [...p.a.e.store.recs.values()].filter((r) => !r.gone && r.id !== 'one' && HOLDS.test(JSON.stringify(r))).map((r) => r.id); assert.ok(made.length, text);
+    const back = await p.a.e.run({ do: 'undo', change: reply(p.a, 'one').change! }); assert.ok(back.ok); await p.meet(); await p.days(29); for (const id of made) assert.ok(p.b.e.store.recs.get(id)?.gone && p.b.e.store.recs.get(id), text);
+    assert.ok((await p.b.e.run({ do: 'undo', change: back.change! })).ok, `${text}: undone on the other device, on the 29th day`); await p.meet(); assert.equal(p.a.e.store.face(), face, `${text}: as before`); await p.days(40); assert.equal(p.a.e.store.face(), face, `${text}: and it stays`);
+    // Once more, and this time nobody wants it back. The sentence is theirs and stays.
+    assert.ok((await p.b.e.run({ do: 'forget', id: made[0] })).ok);
+    const q = await pair(); await said(q, 'one', text, acts); const all = [...q.a.e.store.recs.values()].filter((r) => r.id !== 'one' && HOLDS.test(JSON.stringify(r))).map((r) => r.id); await ok(q.a.e.run({ do: 'undo', change: reply(q.a, 'one').change! })); await q.meet(); await q.days(32); const c = await q.late();
+    for (const d of [q.a, q.b, c]) { assert.equal((d.e.store.get('one') as { text?: string }).text, text); for (const id of all) { assert.ok(d.e.store.forgotten.has(id), text); assert.ok(!d.e.store.recs.has(id) && !d.e.store.regs.has(id)); assert.ok([...d.e.store.log.values()].every((x) => x.ops.every((o) => o.id !== id))); } }
+  }
+});
+test('what can still be seen stays when its sentence is forgotten, and so does what something in sight hangs on', async () => {
+  const p = await pair(); await said(p, 'first', 'Paid 400 to the zorblax clinic', ROWS[0][1]); await said(p, 'other', 'Lunch 90', [A('spend', { what: 'lunch', amount: '90' })]);
+  // The first payment had made the account. It is taken back with its account in use by the second.
+  await ok(p.a.e.run({ do: 'undo', change: reply(p.a, 'first').change! })); await p.meet(); await ok(p.b.e.run({ do: 'forget', id: 'first' })); await p.meet(); for (const d of p.all) { clean(d, 'the first'); assert.ok(!d.e.store.forgotten.has('account'), 'the account of the other payment'); }
+  await ok(p.a.e.run({ do: 'forget', id: 'other' })); await p.meet(); for (const d of p.all) { const left = [...d.e.store.haps()].filter((h) => h.effects.some((e) => e.kind === 'moves')); assert.equal(left.length, 1, 'the money that moved'); assert.equal(left[0].effects[0].thing, 'account'); }
+  await p.days(40); await said(p, 'third', 'Tea 20', [A('spend', { what: 'tea', amount: '20' })]); for (const d of p.all) assert.equal(new Set([...d.e.store.haps()].flatMap((h) => h.effects.filter((e) => e.kind === 'moves' && e.n! < 0).map((e) => e.thing))).size, 1, 'one account for both');
+});
+test('one device forgets the sentence before it has heard what the other had made of it and taken back: the other says so', async () => {
+  const p = await pair(), pay = [A('spend', { what: 'zorblax clinic', amount: '400' })], id = 'apart'; await p.a.e.say('the zorblax thing, 400 it was', undefined, undefined, id); await p.meet(); p.a.cut = p.b.cut = true; p.t.time += 90 * 60_000;
+  p.b.acts = pay; p.b.e.tick(); await p.b.e.idle(); p.b.acts = undefined; await ok(p.b.e.run({ do: 'undo', change: reply(p.b, id).change! })); assert.match(everything(p.b), HOLDS); await ok(p.a.e.run({ do: 'forget', id })); await p.meet(); for (const d of p.all) clean(d, 'after they have met');
+});
+test('words that a sentence had written into something else, and that were taken back, leave the history with it', async () => {
+  const p = await pair(); await said(p, 'note', 'Note: keys are in the drawer', [A('note', { what: 'keys are in the drawer' })]); const note = p.a.e.store.things('note')[0].id; p.a.acts = [A('note', { what: 'zorblax has the other one' })]; await p.a.e.say('add zorblax has the other one', { to: 'note', id: note }, undefined, 'add'); await p.a.e.idle(); p.a.acts = undefined; await p.meet();
+  assert.match(p.b.e.store.find(note)!.text!, HOLDS); await ok(p.a.e.run({ do: 'undo', change: reply(p.a, 'add').change! })); await p.meet(); assert.doesNotMatch(p.b.e.store.find(note)!.text!, HOLDS); await ok(p.b.e.run({ do: 'forget', id: 'add' })); await p.meet(); for (const d of p.all) { clean(d, 'the history of the note'); assert.match(d.e.store.find(note)!.text!, /keys are in the drawer/i); }
+});
+test('records that an older version left in this state are cleaned at the next opening, and never on a guess', async () => {
+  const p = await pair(); await said(p, 'old', ...ROWS[3]); await ok(p.a.e.run({ do: 'undo', change: reply(p.a, 'old').change! })); await p.meet();
+  // The older version: it forgets the sentence, and nothing else.
+  const now = p.all.map((d) => d.e.store), kept = now.map((s) => s.leavings.bind(s)); for (const s of now) s.leavings = () => []; await ok(p.a.e.run({ do: 'forget', id: 'old' })); await p.meet(); assert.match(everything(p.a), HOLDS); assert.match(everything(p.b), HOLDS); now.forEach((s, i) => { s.leavings = kept[i]; });
+  await p.days(1); for (const d of p.all) clean(d, 'a day later'); clean(await p.late(), 'and on a new device');
+});
+test('the ids that are left say nothing: not which kind of record a forgotten sentence had made', async () => {
+  const KINDS = ['person', 'do', 'goal', 'line', 'task', 'known', 'note', 'rhythm', 'project', 'more', 'file', 'side', 'card', 'answer', 'reading', 'comment', 'said', 'event', 'habit', 'rule'], p = await pair(); let n = 0, tried = 0;
+  for (const [text, acts] of ROWS) for (const undo of [true, false]) {
+    const id = `ids${n++}`, before = new Set(p.a.e.store.recs.keys()); await said(p, id, text, acts); const made = [...p.a.e.store.recs.keys()].filter((x) => !before.has(x) && x !== id && /^[0-9a-v]{16}$/.test(x)); assert.ok(made.length, text); if (undo) await ok(p.a.e.run({ do: 'undo', change: reply(p.a, id).change! })); else for (const x of made) if (p.a.e.store.get(x)) await ok(p.a.e.run({ do: 'forget', id: x }));
+    await ok(p.a.e.run({ do: 'forget', id })); await p.meet(); const left = p.b.e.store.forgotten; for (const x of made) assert.ok(left.has(x), text);
+    // Everything that lies there, as somebody would try it who has the program. `recs` and `forgotten` are empty, so that no number is left out.
+    for (const from of left) for (const kind of KINDS) { const next = idsFrom({ s: { recs: new Map(), forgotten: new Set() } } as never, from); for (let i = 0; i < 12; i++) { tried++; assert.ok(!left.has(next(kind)), `${text}: ${from} made a ${kind}`); } }
+  }
+  assert.ok(tried > 10_000);
+});
+test('a phone whose clock has jumped does not take an Undo away, and what a source had brought does not go by its age', () => {
+  let at = Date.UTC(2026, 11, 17, 11), open = 0; const s = new Store('aaaa', () => at); s.history.open = () => open; const old = () => s.leavings({ before: History.before(at) });
+  s.commit('me', [{ id: 'one', act: 'said', by: 'me', via: 'said', text: 'x', state: 'done', effects: [], when: { day: '2026-12-17' } }] as never); const T = (id: string, via: string, from: string) => ({ id, role: 'known', name: `zorblax ${id}`, by: 'me', via, from: [{ id: from, as: 'said' }] }) as never;
+  const c = s.commit('me', [T('mine', 'said', 'one'), T('paper', 'read', 'bill')], { from: 'one' }); s.undo(c.at, 'me'); assert.ok(s.recs.get('mine')!.gone && s.recs.get('paper')!.gone); assert.deepEqual(old(), []);
+  at += 40 * DAY; open += 60_000; assert.deepEqual(old(), [], 'a minute later, by a clock that says forty days'); open += 31 * DAY; assert.deepEqual(old(), ['mine'], 'the paper may be handed over once more');
+  assert.deepEqual(s.leavings({ of: new Set(['bill']) }), ['paper'], 'and it goes with the paper');
+});
+test('what was taken back goes in one and the same change as its sentence: a device that stops right afterwards has left nothing', () => {
+  const s = new Store('aaaa', () => Date.UTC(2026, 11, 17, 11));
+  s.commit('me', [{ id: 'one', act: 'said', by: 'me', via: 'said', text: 'x', state: 'done', effects: [], when: { day: '2026-12-17' } }] as never); const c = s.commit('me', [{ id: 'mine', role: 'known', name: 'zorblax', by: 'me', via: 'said', from: [{ id: 'one', as: 'said' }] }] as never, { from: 'one' }); s.undo(c.at, 'me');
+  assert.deepEqual([...s.forget('one', 'me').forget!].sort(), ['mine', 'one']); assert.ok(!s.recs.has('mine') && !JSON.stringify([...s.log]).includes('zorblax'));
+});
+test('dice: said, taken back, brought back, forgotten, on two devices that meet now and then: no word outlives the forgetting unless it can be seen, and nothing in sight is lost', async () => {
+  const step = fc.constantFrom('say', 'say', 'undo', 'redo', 'forget sentence', 'forget record', 'meet', 'five days'), who = fc.constantFrom('a' as const, 'b' as const);
+  await fc.assert(fc.asyncProperty(fc.array(fc.tuple(step, who, fc.nat(ROWS.length - 1), fc.nat(5)), { minLength: 4, maxLength: 14 }), async (steps) => {
+    const p = await pair(), ids: string[] = [], undone: { id: string; at: string; time: number }[] = [], forgot = new Set<string>(); let n = 0; const why = JSON.stringify(steps);
+    p.a.cut = p.b.cut = true;
+    for (const [what, w, row, k] of steps) {
+      const d = p[w], id = ids[k % (ids.length || 1)], seen = () => new Set([...d.e.store.recs.values()].filter((r) => !r.gone && r.id !== id).map((r) => r.id)), before = seen();
+      if (what === 'say') { const x = `dice${n++}`; d.acts = ROWS[row][1]; await d.e.say(ROWS[row][0], undefined, undefined, x); await d.e.idle(); d.acts = undefined; ids.push(x); }
+      else if (what === 'meet') { await p.meet(); p.a.cut = p.b.cut = true; } else if (what === 'five days') { p.t.time += 5 * DAY; for (const x of p.all) { x.e.tick(); await x.e.idle(); } }
+      else if (!id) continue;
+      else if (what === 'undo') { const at = d.e.store.get(id) && reply(d, id)?.change; if (at) { const u = await d.e.run({ do: 'undo', change: at }); if (u.ok && u.change) undone.push({ id, at: u.change, time: p.t.time }); } }
+      else if (what === 'redo') { const u = undone.find((x) => x.id === id && d.e.store.history.get(x.at) && p.t.time - x.time < 29 * DAY); if (u && !forgot.has(id)) { const before = d.e.store.log.size; assert.ok((await d.e.run({ do: 'undo', change: u.at })).ok || d.e.store.log.size === before, why); } }
+      else if (what === 'forget sentence') { if (d.e.store.get(id)) { await ok(d.e.run({ do: 'forget', id }), why); forgot.add(id); const after = seen(); assert.deepEqual([...before].filter((x) => !after.has(x)), [], `something in sight went with the sentence: ${why}`); } }
+      else for (const r of [...d.e.store.recs.values()]) if (!r.gone && r.from?.some((x) => x.id === id) && d.e.store.get(r.id)) { await ok(d.e.run({ do: 'forget', id: r.id }), why); break; }
+    }
+    await p.meet(); await p.days(1);
+    for (const d of p.all) {
+      const all = [...d.e.store.recs.values()], hangs = (id: string) => all.some((x) => !x.gone && x.id !== id && JSON.stringify(x).includes(`"${id}"`));
+      for (const r of all) if (r.gone && r.from?.length && r.from.every((x) => forgot.has(x.id))) assert.ok(hangs(r.id), `left behind: ${JSON.stringify(r)} ${why}`);
+      for (const id of forgot) assert.ok(!d.e.store.recs.has(id), why);
+    }
+  }), { numRuns: Number(process.env.RUNS ?? 25) });
 });

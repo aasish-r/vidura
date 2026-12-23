@@ -124,7 +124,8 @@ test('what the person orders for a medicine is done, and only that: another hour
   r = await run("Move tonight's Thyronorm to nine", A('move', { what: 'Thyronorm', day: 'today', time: '21:00' })); assert.deepEqual([r.today, r.next], [['21:00', '21:30'], ['20:00', '20:30']]);
   r = await run('Move Thyronorm to tomorrow', A('move', { what: 'Thyronorm', day: 'tomorrow' })); assert.deepEqual([r.today.length, r.next.length, r.t.line], [2, 2, LINE24], 'one left out and one doubled is nobody\'s to arrange here');
   r = await run('Stop Thyronorm', A('drop', { what: 'Thyronorm' })); assert.deepEqual([r.today, r.next], [[], []]);
-  r = await run('Skip Thyronorm tomorrow', A('drop', { what: 'Thyronorm', day: 'tomorrow' })); assert.deepEqual([r.today.length, r.next.length, r.third.length], [2, 0, 2]);
+  // Until decision 153 this was done at once. What is not simply now is said back first (the LEAD, 7983456026), so nothing changes here before the yes; that the yes leaves out only that day is held with every other way of saying it in dose-off.test.ts.
+  r = await run('Skip Thyronorm tomorrow', A('drop', { what: 'Thyronorm', day: 'tomorrow' })); assert.match(r.t.question!.text, /off on Fri 18 Dec\. It rings again on Sat 19 Dec\. Is that right\?$/); assert.deepEqual([r.today.length, r.next.length, r.third.length], [2, 2, 2]);
   const { e } = life(); put(e, ...medicine('Thyronorm', '20:00')); assert.equal((await e.run({ do: 'move', id: `thyronormday@${TODAY}`, day: '2026-12-18' })).ok, false, 'nor by hand'); assert.equal((await tonight(e)).length, 2);
 });
 test('said twice, on one device or on two, one medicine rings as one', async () => {

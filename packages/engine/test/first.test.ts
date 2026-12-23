@@ -115,3 +115,10 @@ test('on Sunday evening "Plan my week" plans the week that comes', async () => {
   const plan = async (at: string) => { const { e, to } = person('2026-12-18T10:00'); await e.say('Call the landlord'); await e.say('Buy milk'); to(at); const t = await e.say('Plan my week'); return (await e.once('planned', { change: t.change! })).placed.length && [...e.store.haps()].filter((h) => h.act === 'do' && h.state === 'planned').map((h) => h.when.day).sort(); };
   for (const d of await plan('2026-12-20T18:00') || []) assert.ok(d >= '2026-12-21' && d <= '2026-12-27', d); assert.equal((await plan('2026-12-20T18:00') || []).length, 2); for (const d of await plan('2026-12-18T10:00') || []) assert.ok(d <= '2026-12-20', d);
 });
+
+test('the very first sentence is taken back: what was said after it stays in the list and rings on, because the two places are nobody\'s sentence', async () => {
+  const life = () => createEngine({ clock: () => Date.UTC(2026, 11, 17, 5, 0), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }), rings = (e: ReturnType<typeof life>) => new Promise<number>((yes) => { e.agenda((a) => { yes(a.entries.filter((x) => /plants/i.test(JSON.stringify(x))).length); }); });
+  const plain = life(); await plain.say('Remind me to water the plants every day at 7 pm'); const as = await rings(plain); assert.ok(as > 0, 'it rings at all');
+  const e = life(), f = await e.say('Remind me to call the bank'); await e.say('Remind me to oil the door'); await e.say('Remind me to water the plants every day at 7 pm'); await e.run({ do: 'undo', change: f.change! });
+  assert.equal(await rings(e), as); const list = JSON.stringify(await e.once('tasks', { side: 'personal' })); assert.match(list, /Oil the door/); assert.doesNotMatch(list, /Call the bank/);
+});

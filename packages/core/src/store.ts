@@ -121,6 +121,8 @@ function renamed<T>(x: T, now: (id: Id) => Id): T {
 }
 /** Is this the record with that name: `address`, or the one that took its place after it was forgotten. */
 export const goesBy = (id: Id | undefined, name: Id): boolean => id === name || (!!id && id.startsWith(`${name}~`));
+/** The two places that everything of one's own stands in. They are nobody's sentence, though the first sentence makes them: taken off with it, they left all that was said later in no place, not in the list and not among what rings. So nothing takes them away but forgetting everything. */
+const isPlace = (id: Id): boolean => goesBy(id, 'personal') || goesBy(id, 'work');
 
 export class Store {
   recs = new Map<Id, Rec>();
@@ -329,7 +331,7 @@ export class Store {
   private under(id: Id): { under?: Stamp } { return this.recs.get(id)?.gone ? { under: this.regs.get(id)!.gone.at } : {}; }
   /** `gone` is worked out from the registers and never merged as a value, so it comes out the same in whatever order the changes arrive. */
   private hide(id: Id): void {
-    const reg = this.regs.get(id)?.gone, hides = reg?.hides, gone = !!hides && this.standing(id).every((x) => hides.includes(x.at) || x.under === reg.at);
+    const reg = this.regs.get(id)?.gone, hides = reg?.hides, gone = !isPlace(id) && !!hides && this.standing(id).every((x) => hides.includes(x.at) || x.under === reg.at);
     if (gone !== !!this.recs.get(id)?.gone || !this.recs.has(id)) this.write(id, 'gone', gone || undefined);
   }
   private write(id: Id, f: string, v: unknown): void {
@@ -349,6 +351,7 @@ export class Store {
     const made = new Set(all.filter((o) => (o.f === 'role' || o.f === 'act') && o.was === undefined && o.wasSrc === undefined).map((o) => o.id));
     const back = (id: Id, f: string, v: unknown, was: unknown, more: Partial<Op>) => ops.push({ id, f, v, was, ...(isWords(f) ? { over: [this.regs.get(id)![f].at], ...this.under(id) } : f === 'gone' && v ? { over: this.standing(id).map((x) => x.at) } : {}), ...more });
     for (const id of made) {
+      if (isPlace(id)) continue;
       const touched = all.filter((o) => o.id === id && src(id, o.f) !== at);
       if (touched.length) kept.push(...touched); else back(id, 'gone', true, undefined, { wasSrc: src(id, 'gone'), over: this.standing(id).filter((x) => x.src === at).map((x) => x.at) });
     }
@@ -373,7 +376,7 @@ export class Store {
     const keep = theirs.filter(stands).sort((a, b) => (a.at < b.at ? 1 : -1)), rest = [...theirs.filter((c) => !keep.includes(c)), ...evened], from = new Set(rest.map((c) => c.at)), mine = new Set(evened.map((c) => c.at)), every = new Set(all.map((c) => c.at)), ops: Op[] = [];
     const makes = (cs: Change[], id: Id) => cs.some((c) => c.ops.some((o) => o.id === id && (o.f === 'role' || o.f === 'act') && o.was === undefined && o.wasSrc === undefined));
     for (const id of new Set(rest.flatMap((c) => c.ops.map((o) => o.id)))) {
-      const regs = this.regs.get(id), rec = this.recs.get(id) as unknown as Record<string, unknown> | undefined; if (!regs || !rec || this.forgotten.has(id) || this.newer(id)) continue;
+      const regs = this.regs.get(id), rec = this.recs.get(id) as unknown as Record<string, unknown> | undefined; if (!regs || !rec || this.forgotten.has(id) || this.newer(id) || isPlace(id)) continue;
       const made = makes(keep, id), evenedOut = !!rec.gone && from.has(regs.gone.src);
       if (rec.gone && !evenedOut) continue;                                     // a person took it back
       if (!made && makes(theirs, id)) {

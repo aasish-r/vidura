@@ -18,6 +18,7 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ["Papa's morning tablet is asked about, and the button makes it one's own", 'packages/assistant/src/turn.ts', 'ofOwner(named ?? loose?.act.what ?? rest, whole)', 'named ?? loose?.act.what ?? rest', 'two-people', 'may lose whose it is'],
   ['"taken", said without a connection, does not say which dose', 'packages/assistant/src/turn.ts', '(mute || here.took)', 'mute', 'said-taken', 'a service that cannot be reached'],
   ['somebody who asks what they take is sent to the pharmacist', 'packages/assistant/src/turn.ts', 'if (LISTS.test(text)) {', 'if (false) {', 'medicine-asked', 'is answered with what is on record'],
   ['a course that is over is among what is taken', 'packages/engine/src/turns.ts', '!(t.rule.until && t.rule.until < c.today) ?', 'true ?', 'medicine-asked', 'is answered with what is on record'],
@@ -301,6 +302,7 @@ const BREAKS = [
   ['a loose search marks a dose', 'packages/assistant/src/turn.ts', 'near.filter((n) => !meds.some((m) => m.id === n.id))', 'near', 'medicine', 'a reading, a test or an illness'],
   ['a run from the phone marks a dose', 'packages/engine/src/inbox.ts', '&& !isDose(c.s, h) && (h.state', '&& (h.state', 'medicine', 'a reading, a test or an illness'],
   ['a dose that was left out counts as taken', 'packages/engine/src/deeds.ts', "x.left ? [{ ...h, state: 'skipped' }] :", '', 'medicine', 'taken and left out'],
+  ['a dose of today that was left out counts as taken', 'packages/engine/src/deeds.ts', "x.left ? [{ ...it, state: 'skipped' }] :", '', 'medicine', 'taken and left out'],
   ['a dose skipped today ends the medicine', 'packages/assistant/src/turn.ts', 'ended(said, m) && !when.day ? when :', '!when.day ? when :', 'medicine', 'taken and left out'],
   // '"it" marks a dose that is not due' stood here. Whatever the sentence, dose-turn.ts asks before the hour now, so that fault is planted there: 'a dose is marked before its hour, and does not ring'.
   ['"not taken" in German is taken', 'packages/assistant/src/medicine.ts', '|| LEFT_ABROAD.test(plain) ||', '||', '../assistant/remedy', 'not taken is never taken'],
@@ -364,7 +366,7 @@ const BREAKS = [
   ['a reader says every day for today', 'packages/assistant/src/turn.ts', 'days.every((d) => d === g.once))', 'true)', 'both-roads', 'a sentence about a medicine ends the same'],
   ['a no that a reader dropped rings, on either road', 'packages/assistant/src/turn.ts', "same = g.refused === 'none' && ", 'same = ', 'both-roads', 'a sentence about a medicine ends the same'],
   ['how much, dropped by a reader, is dropped', 'packages/assistant/src/turn.ts', 'return all.every((w) => !/^\\d/.test(w) || new RegExp(', 'return all.every((w) => true || new RegExp(', 'both-roads', 'a sentence about a medicine ends the same'],
-  ['whose tablet it is, dropped by a reader, is dropped', 'packages/assistant/src/turn.ts', '&& (loose || !ownerOf(g.rest) || drugs.some((x) => ownerOf(x)));', '|| !!ownerOf(g.rest);', 'both-roads', 'a sentence about a medicine ends the same'],
+  ['whose tablet it is, dropped by a reader, is dropped', 'packages/assistant/src/turn.ts', '&& (loose || !ownerOf(g.rest) || drugs.some((x) => ownerOf(x)));', '|| !!ownerOf(g.rest);', 'two-people', 'may lose whose it is'],
   ['one act for two medicines is enough', 'packages/assistant/src/turn.ts', '(!alone || alone.length <= named.size)', 'true', 'both-roads', 'a sentence about a medicine ends the same'],
   ['an hour that fits the figure and not the words is filed', 'packages/assistant/src/turn.ts', '!d.act.time || own.some(', 'true || own.some(', 'both-roads', 'an hour, a day and a rhythm that nobody said'],
   ['a rhythm nobody said is filed', 'packages/assistant/src/turn.ts', "(!!g.days || !x.repeat || x.repeat === 'daily')", 'true', 'both-roads', 'an hour, a day and a rhythm that nobody said'],

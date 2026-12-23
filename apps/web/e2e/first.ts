@@ -11,9 +11,9 @@ export const FIRST: Shot[] = [
   { name: 'HelloName', moment: 'new', act: (p) => p.getByRole('button', { name: 'By my name' }).click() },
   { name: 'FirstSay', moment: 'new', act: hello },
   { name: 'FirstDone', moment: 'new', act: async (p) => { await hello!(p); await say(p, TABLET); await expect(p.getByText('Now in your Vidura')).toBeVisible(); } },
-  { name: 'FirstAsks', moment: 'new', act: async (p) => { await hello!(p); await say(p, HARD); await expect(p.getByRole('button', { name: 'Yes, they may' })).toBeVisible(); } },
-  { name: 'FirstYes', moment: 'new', act: async (p) => { await hello!(p); await say(p, HARD); await p.getByRole('button', { name: 'Yes, they may' }).click(); await expect(p.getByText('Now in your Vidura')).toBeVisible(); } },
-  { name: 'FirstNo', moment: 'new', act: async (p) => { await hello!(p); await say(p, HARD); await p.getByRole('button', { name: 'No, keep them here' }).click(); await expect(p.getByText('Kept, and not read.', { exact: false })).toBeVisible(); } },
+  { name: 'FirstAsks', moment: 'new', act: async (p) => { await hello!(p); await say(p, HARD); await expect(p.getByRole('button', { name: 'Yes, you may' })).toBeVisible(); } },
+  { name: 'FirstYes', moment: 'new', act: async (p) => { await hello!(p); await say(p, HARD); await p.getByRole('button', { name: 'Yes, you may' }).click(); await expect(p.getByText('Now in your Vidura')).toBeVisible(); } },
+  { name: 'FirstNo', moment: 'new', act: async (p) => { await hello!(p); await say(p, HARD); await p.getByRole('button', { name: 'No, keep it here' }).click(); await expect(p.getByText('Kept, and not read.', { exact: false })).toBeVisible(); } },
   { name: 'FirstDay', moment: 'new', act: async (p) => { await hello!(p); await say(p, 'Dentist on Tuesday at four, and call the landlord'); await p.getByRole('button', { name: 'Day' }).click(); await expect(p.locator('.day')).toBeVisible(); } },
 ];
 export const FIRST_LAPTOP: Shot[] = [{ name: 'WebHello', moment: 'new' }, { name: 'WebFirstSay', moment: 'new', act: hello }];

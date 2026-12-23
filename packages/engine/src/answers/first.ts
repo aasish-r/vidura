@@ -4,10 +4,12 @@ import { addDays, type Day, dow, type Happening, type Id, isDose, isThing, noDay
 import { count, say, type Voice } from '@vidura/assistant/lines';
 import { UNSORTED } from '@vidura/money';
 import { WORDS_MAX } from '@vidura/assistant/counting';
+import { openHours } from '../open-hour.ts';
 import { replyOf } from '../reply.ts';
 import type { Row } from '../api.ts';
-import { inWords, upper, weekday } from '../format.ts';
+import { inWords, upper, weekday, tonight } from '../format.ts';
 import { EXAMPLES, L } from '../lines.ts';
+import { lockWords } from '../own-lock.ts';
 import type { Device, FirstViews, Offer } from '../views/first.ts';
 import type { Ctx, Impl } from '../views/types.ts';
 import { moment } from './futures.ts';
@@ -36,17 +38,18 @@ export function placeRow(c: Ctx, r: Rec): Row {
 }
 
 /** What will happen now with each thing the first sentence made, from the records: the first time a person sees that they were understood. Undefined: something in it has no sentence of its own yet, and the usual answer stands.
- *  `hour`: the hour was said. One that was not is a proposal. */
+ *  `hour`: the hour was said. One that was not is a proposal. A medicine has none that was not said or tapped. */
 export function understood(c: Ctx, made: Rec[], hour: boolean): string | undefined {
-  const own = new Set(made.filter(isThing).map((t) => t.id)), near = (d: Day) => d === addDays(c.today, 1) ? 'tomorrow' : d < addDays(c.today, 7) ? moment(c, { day: d }) : c.f.day(d, { from: c.today, long: true }), when = (w: { day: Day; start?: string }) => `${near(w.day)}${w.start ? ` ${L.at} ${c.f.clock(w.start)}` : ''}`, small = (s: string) => /^\p{Lu}(?!\p{Lu})/u.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s, W = L.first.will;
+  const own = new Set(made.filter(isThing).map((t) => t.id)), near = (d: Day) => d === addDays(c.today, 1) ? 'tomorrow' : d < addDays(c.today, 7) ? moment(c, { day: d }) : c.f.day(d, { from: c.today, long: true }), when = (w: { day: Day; start?: string }) => `${tonight(w.start, c.today) ? 'tonight' : near(w.day)}${w.start ? ` ${L.at} ${c.f.clock(w.start)}` : ''}`, small = (s: string) => /^\p{Lu}(?!\p{Lu})/u.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s, W = L.first.will;
   // "I will keep writing to the landlord" would be a promise to write. What is to be done stands in its own words.
   const asTask = (name: string) => { const s = inSentence(name); return /^\p{L}+ing\b/u.test(s) && s.toLowerCase() !== name.toLowerCase() ? L.quote(name) : s; };
   const clause = (r: Rec): string | undefined => {
     if (!isThing(r)) { const paid = spent(r); if (paid) return W.count(c.f.money(paid.n, paid.unit), paid.into === UNSORTED ? undefined : small(c.s.find(paid.into)?.name ?? '')); const read = r.effects.find((e) => e.kind === 'reads'), line = c.s.find(read?.thing); if (line) return W.line(small(line.name)); return r.state === 'planned' && !r.effects.length ? W.hold(when(r.when), inSentence(nameOf(c.s, r))) : undefined; }
     if (r.rule) {
       if (c.s.find(r.serves)?.line?.kind === 'fund') return undefined;   // what goes into a fund has no place in the day. The usual answer says how much, how often and from when
+      if (isDose(c.s, r) && r.rule.until !== r.rule.from && (r.rule.until || r.rule.from > addDays(c.today, 1) || (r.rule.on?.length ?? 1) > 1)) return undefined;   // on some days, from a day or until one: the usual answer says the whole rule
       const { at, freq, every, on, from } = r.rule, days = on?.length ? on : [dow(from)], part = (every ?? 1) > 1 || freq === 'month' ? ruleText(c, r.rule) : freq === 'week' ? days.length === 5 && !days.includes(0) && !days.includes(6) ? 'every weekday' : days.length === 1 ? `every ${weekday(addDays('2026-12-20', days[0]))}` : ruleText(c, r.rule) : !at ? 'every day' : at < '12:00' ? 'each morning' : at < '17:00' ? 'each afternoon' : at < '21:00' ? 'each evening' : 'each night';   // 20 December 2026 is a Sunday
-      const time = at ? `${L.at} ${c.f.clock(at)}` : '', unless = at && !hour ? L.first.unless : ''; if (isDose(c.s, r) && r.rule.until === from) return `${W.ask(small(r.name), when({ day: from, ...(at ? { start: `${from}T${at}` } : {}) }))}${unless}`; return isDose(c.s, r) ? `${W.ask(small(r.name), [time, part].filter(Boolean).join(' '))}${unless}` : `${W.repeat(inSentence(r.name), [part, time].filter(Boolean).join(' '))}${unless}`;
+      const time = at ? `${L.at} ${c.f.clock(at)}` : '', unless = at && !hour && !isDose(c.s, r) ? L.first.unless : ''; if (isDose(c.s, r) && r.rule.until === from) return `${W.ask(small(r.name), when({ day: from, ...(at ? { start: `${from}T${at}` } : {}) }))}${unless}`; return isDose(c.s, r) ? `${W.ask(small(r.name), [time, part].filter(Boolean).join(' '))}${unless}` : `${W.repeat(inSentence(r.name), [part, time].filter(Boolean).join(' '))}${unless}`;
     }
     if (r.role === 'task') { const h = c.s.touching(r.id).find((x) => x.thing === r.id && x.state === 'planned'); return h ? W.hold(when(h.when), inSentence(r.name)) : r.due ? W.until(asTask(r.name), near(r.due.day)) : W.noDay(asTask(r.name)); }
     if (r.role === 'goal') return W.goal(inSentence(r.name, 'the'));
@@ -54,7 +57,8 @@ export function understood(c: Ctx, made: Rec[], hour: boolean): string | undefin
     return r.role === 'note' ? W.note : undefined;
   };
   // A plan is told with its task, a line with what it serves, and nobody is told that a person was written down.
-  const told = made.filter((r) => isThing(r) ? !(r.role === 'person' || r.role === 'service' || (r.role === 'line' && ((!!r.parent && own.has(r.parent)) || made.some((x) => (isThing(x) ? x.serves === r.id : x.effects.some((e) => e.thing === r.id)))))) : !(r.thing && own.has(r.thing))), all = told.map(clause);
+  const told = made.filter((r) => isThing(r) ? !(r.role === 'person' || r.role === 'service' || (r.role === 'line' && ((!!r.parent && own.has(r.parent)) || made.some((x) => (isThing(x) ? x.serves === r.id : x.effects.some((e) => e.thing === r.id)))))) : !(r.thing && own.has(r.thing))), all = [...told.filter((r) => isDose(c.s, r)), ...told.filter((r) => !isDose(c.s, r))].map(clause);   // a medicine first, also when its hour had to be asked for
+
   if (!all.length || all.length > 3 || all.some((x) => !x)) return undefined; const last = all.pop()!; return W.say(c.address ? `, ${c.address}` : '', all.length ? `${all.join(', ')}, and ${last}` : last);
 }
 
@@ -63,29 +67,39 @@ export function understood(c: Ctx, made: Rec[], hour: boolean): string | undefin
 /** An offer is remembered as the days it was seen. Two are enough, and one for the tile: it does not come back. */
 const offered = (c: Ctx, key: Offer['key']): Thing | undefined => c.s.find(`offer:${key}`);
 const daysOf = (t: Thing | undefined): Day[] => t?.text?.split(' ').filter(Boolean) ?? [];
-export const KEYS = ['ring', 'home', 'keep', 'calendar', 'health', 'statement', 'place', 'tile', 'counts'] as const satisfies readonly Offer['key'][];
+export const KEYS = ['ring', 'home', 'lock', 'keep', 'calendar', 'health', 'statement', 'place', 'tile', 'counts'] as const satisfies readonly Offer['key'][];
 /** `seen`: it was drawn today. `taken` and `no` end it. */
 export function noted(c: Ctx, key: Offer['key'], how: 'seen' | 'taken' | 'no'): Thing[] {
-  const was = offered(c, key), days = daysOf(was); if (how === 'seen' && (days.includes(c.today) || was?.state === 'done')) return [];
+  const was = offered(c, key), days = daysOf(was); if (how === 'seen' && (days.includes(c.today) || (was?.state === 'done' && !COMES_BACK.has(key)))) return [];
   return [{ ...(was ?? { id: `offer:${key}`, role: 'service' as const, name: key, by: c.w.me, via: 'worked' as const, made: c.now }), text: [...new Set([...days, c.today])].join(' '), state: how === 'seen' ? 'open' : 'done' }];
 }
+/** What one lost device would take everything without comes back, a week after it was last seen or refused, for as long as that is so. Whoever draws these has looked whether it still is. */
+const COMES_BACK = new Set<Offer['key']>(['lock', 'keep']);
 function open(c: Ctx, key: Offer['key']): boolean {
-  const t = offered(c, key), days = daysOf(t); if (t?.state === 'done') return false; if (days.includes(c.today)) return true;
-  return days.length < (key === 'tile' ? 1 : 2) && !KEYS.some((k) => k !== key && daysOf(offered(c, k)).includes(c.today));
+  const t = offered(c, key), days = daysOf(t), others = KEYS.some((k) => k !== key && daysOf(offered(c, k)).includes(c.today)); if (COMES_BACK.has(key) && days.length && !days.includes(c.today)) return days.at(-1)! <= addDays(c.today, -7) && !others;
+  if (t?.state === 'done') return false; if (days.includes(c.today)) return true;
+  return days.length < (key === 'tile' ? 1 : 2) && !others;
 }
 /** Has anything been said here for so many days? */
 const since = (c: Ctx, days: number): boolean => { for (const h of c.s.haps()) if (h.act === 'said' && h.when.day <= addDays(c.today, -days)) return true; return false; };
-const copied = (c: Ctx) => !!c.place.ways?.some((w) => !w.unsure) || !!c.place.paper || (c.place.devices?.length ?? 0) > 1;
+/** Would the records outlive this device? A passkey that stays on it goes with it. */
+export const copied = (c: Ctx): boolean => !!c.place.ways?.some((w) => !w.unsure && !w.stays) || !!c.place.paper || (c.place.devices?.length ?? 0) > 1;
+/** Have more than so many things been said here? */
+const over = (c: Ctx, most: number): boolean => { let n = 0; for (const h of c.s.haps()) if (h.act === 'said' && ++n > most) return true; return false; };
 /** More has been said here than anyone wants to say again. An empty icon would then be a loss. */
-const full = (c: Ctx): boolean => { let n = 0; for (const h of c.s.haps()) if (h.act === 'said' && ++n > 3) return true; return false; };
+const full = (c: Ctx): boolean => over(c, 3);
 
 function underAnswer(c: Ctx, made: Rec[], device: Device): Offer | undefined {
   const hours = made.flatMap((r) => isThing(r) ? (r.rule?.at ? [r.rule.at] : []) : r.state === 'planned' && r.when.start && r.when.start > c.now ? [r.when.start.slice(11)] : []), phone = c.place.kind === 'phone';
   if (device.ring === 'ask' && hours.length && open(c, 'ring')) return { key: 'ring', line: say('askNotify', { time: c.f.clock(hours[0]) }, plain), button: L.offer.allow };
   if (device.home && !copied(c)) {
     if (!full(c)) return !open(c, 'home') ? undefined : { key: 'home', line: say('askHome', {}, plain), button: L.offer.how, more: L.offer.homeSteps };
-    if (open(c, 'keep')) return { key: 'keep', line: say('askKeep', {}, plain), button: L.offer.makeKey, go: { to: 'recovery' } };
   }
+  // Decision 070: at the first thing kept in a browser, which may clear what it holds, and at the third on a phone. Only once there is a locked copy for a way in to open.
+  if (c.place.vault && !copied(c) && (!phone || over(c, 2))) {
+    if (device.finger && !c.place.ways?.some((w) => w.stays)) { if (open(c, 'lock')) return { key: 'lock', line: say('askLock', lockWords(c.place.own), plain), button: L.offer.lock }; }
+    else if (open(c, 'keep')) return { key: 'keep', line: say(device.home ? 'askKeep' : 'askPaper', {}, plain), button: L.offer.makeKey, go: { to: 'recovery' } };
+  } else if (device.home && !copied(c) && open(c, 'keep')) return { key: 'keep', line: say('askKeep', {}, plain), button: L.offer.makeKey, go: { to: 'recovery' } };
   if (!phone) return typed(c, made);
   if (made.some((r) => !isThing(r) && r.state === 'planned' && r.give === 'fixed') && !c.s.find('reads:calendar') && open(c, 'calendar')) return { key: 'calendar', line: say(made.some((r) => !isThing(r) && /\b(doctor|dentist|clinic|hospital|scan|check-?up|physio)\b/i.test(r.text ?? '')) ? 'askCalendar' : 'askMeetings', {}, plain), button: L.offer.connect };
   if (made.some((r) => !isThing(r) && r.effects.some((e) => goesBy(e.thing, 'sleep') || goesBy(e.thing, 'steps'))) && since(c, 2) && !c.s.find('reads:health') && open(c, 'health')) return { key: 'health', line: say('askHealth', {}, plain), button: L.offer.connect };
@@ -99,8 +113,8 @@ function typed(c: Ctx, made: Rec[]): Offer | undefined {
 }
 /** Sunday evening: what has no day may be placed. */
 function onDay(c: Ctx): Offer | undefined {
-  const n = noDay(c.s, c.w.me, c.today).length; if (dow(c.today) !== 0 || c.now.slice(11) < '17:00' || !n || !open(c, 'place')) return mayCount(c);
-  return { key: 'place', line: say(n === 1 ? 'sundayPlaceOne' : 'sundayPlace', { n: upper(inWords(n)) }, voice(c)), button: L.offer.place };
+  const all = noDay(c.s, c.w.me, c.today), n = all.length; if (dow(c.today) !== 0 || c.now.slice(11) < '17:00' || !n || !open(c, 'place')) return mayCount(c);
+  return { key: 'place', line: say(n === 1 ? 'sundayPlaceOne' : 'sundayPlace', { n: upper(inWords(n)), thing: all[0].name }, voice(c)), button: L.offer.place };
 }
 
 /** After something Vidura cannot do yet: shall it tell the people who make it? One offer for a kind of wish in a week, and none to somebody who said that nothing about their use may go. */
@@ -121,6 +135,12 @@ function mayCount(c: Ctx): Offer | undefined {
   return c.counts?.state === 'ask' && since(c, 7) && open(c, 'counts') && c.telling?.calm(c) ? { key: 'counts', line: say('askCounts', {}, plain), about: L.counts.about, button: L.counts.yes, no: L.counts.no, go: { to: 'leaves' } } : undefined;
 }
 
+/** One question at a time: while one of Vidura's is open on this page, nothing else is offered on it. What would have been waits for the answer, or for the next sentence that has one. */
+function asking(c: Ctx, turn: Id | undefined): boolean {
+  if (turn === undefined) return openHours(c).open.length > 0;
+  const h = c.s.get(turn), r = h && !isThing(h) ? replyOf(h) : undefined; return r?.state === 'asking' || r?.state === 'choosing' || r?.state === 'stopped' || (r?.waits === 'unasked' && c.model === 'ask');
+}
+
 export const firstViews: Impl<FirstViews> = {
   hello(c) {
     const h = c.now.slice(11), key = h >= '23:00' || h < '05:00' ? 'hello' : h < '12:00' ? 'helloMorning' : h < '17:00' ? 'helloAfternoon' : 'helloEvening', name = { label: L.first.byName }, titles = [{ label: L.first.madam, as: 'madam' }, { label: L.first.sir, as: 'sir' }];
@@ -128,6 +148,7 @@ export const firstViews: Impl<FirstViews> = {
   },
   begin: (c) => ({ line: c.address ? say('firstSay', {}, voice(c)) : say('firstSayBare', {}, plain), title: L.first.title, could: EXAMPLES.first, foot: L.first.foot }),
   offer(c, { turn, device }) {
+    if (asking(c, turn)) return {};
     if (turn === undefined) { const offer = onDay(c); return offer ? { offer } : {}; }
     const h = c.s.get(turn); if (!h || isThing(h) || h.when.day !== c.today) return {};
     const state = h.reply?.state, made = c.s.witnessedBy(turn).filter((r) => r.id !== turn), offer = (state === 'done' || state === 'asking') && made.length ? underAnswer(c, made, device) : undefined, wish = offer ? undefined : wishOffer(c, h), one = offer ?? wish; return one ? { offer: one } : {};

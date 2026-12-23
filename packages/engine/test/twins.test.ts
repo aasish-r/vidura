@@ -46,9 +46,9 @@ async function apart(p: Pair, text: string, a: Act[], b: Act[], first: 'a' | 'b'
 }
 
 test('the same sentence, read the same on both: every record once, and one Undo takes all of it back on both', async () => {
-  const p = await pair(), PILL = A('task', { what: 'take thyroid tablet', time: '06:00', repeat: 'daily' });
+  const p = await pair();
   const rows: [string, Act[]][] = [
-    ['Gave the plumber 400 for fixing the tap', [A('spend', { what: 'plumber for fixing the tap', amount: '400' })]], ['Lent Kiran 2,000 till payday', [A('lend', { who: 'Kiran', amount: '2,000' })]], ['Buy milk tomorrow', [A('task', { what: 'buy milk', day: 'tomorrow' })]], ['thyroid tablet every day at 6', [PILL]],
+    ['Gave the plumber 400 for fixing the tap', [A('spend', { what: 'plumber for fixing the tap', amount: '400' })]], ['Lent Kiran 2,000 till payday', [A('lend', { who: 'Kiran', amount: '2,000' })]], ['Buy milk tomorrow', [A('task', { what: 'buy milk', day: 'tomorrow' })]],
     ['Dinner with Asha on Saturday at 8', [A('event', { what: 'dinner with Asha', who: 'Asha', day: 'sat', time: '20:00' })]], ['400 for milk and 90 for bread', [A('spend', { what: 'milk', amount: '400' }), A('spend', { what: 'bread', amount: '90' })]], ['two times fifty for tea', [A('spend', { what: 'tea', amount: '50' }), A('spend', { what: 'tea', amount: '50' })]], ['Amma is allergic to nuts', [A('remember', { what: 'Amma is allergic to nuts', who: 'Amma' })]], ['Save 5,000 a month for Goa', [A('goal', { what: 'Goa', amount: '5,000', repeat: 'monthly' })]],
   ];
   for (const [text, acts] of rows) {
@@ -57,11 +57,14 @@ test('the same sentence, read the same on both: every record once, and one Undo 
     const u = await p.a.e.run({ do: 'undo', change: reply(p.a, id).change! }); assert.ok(u.ok, text); await p.meet(); for (const d of [p.a, p.b]) assert.deepEqual(kinds(d, id), [], `${text}: taken back`);
   }
 });
-test('two devices give a tablet another hour each: it rings at the later one and never at both', async () => {
-  const pill = (time: string, more: Partial<Act> = {}) => [A('task', { what: 'take thyroid tablet', time, repeat: 'daily', ...more })];
-  for (const first of ['a', 'b'] as const) for (const other of [pill('18:00'), [A('task', { what: 'take thyroid tablet', time: '18:00', day: 'tomorrow' })], [A('task', { what: 'take thyroid tablet', time: '09:00', repeat: 'daily' }), A('task', { what: 'take thyroid tablet', time: '18:00', repeat: 'daily' })]]) {
-    const p = await pair(), id = await apart(p, 'the thyroid tablet at 6 am, 9 or 6 pm', pill('06:00'), other, first), later = first === 'a' ? p.b : p.a, want = rings(later); await p.meet(); for (const d of [p.a, p.b]) assert.deepEqual(rings(d), want); assert.ok(want.some(Boolean));
-    assert.ok((await p.b.e.run({ do: 'undo', change: reply(p.b, id).change! })).ok); await p.meet(); for (const d of [p.a, p.b]) assert.ok(!rings(d).some(Boolean), 'taken back, it does not ring');
+/** "At 6" can be two hours, so it is asked (V1's rule), and the question stands on both. */
+const ASKED = 'Remind me to take thyroid tablet at 6 every day', tap = (d: Dev, id: string, key: string) => d.e.run({ do: 'choose', turn: id, key });
+async function asked(p: Pair): Promise<string> { const id = `pill${++n}`; p.a.acts = p.b.acts = undefined; const t = await p.a.e.say(ASKED, undefined, undefined, id); assert.deepEqual(t.question?.options.map((o) => o.key).slice(0, 2), ['h06', 'h18']); await p.meet(); p.a.cut = p.b.cut = true; return id; }
+test('the hour of a tablet is tapped on two devices, another one on each: it rings at the later one and never at both', async () => {
+  for (const [first, then] of [['h06', 'h18'], ['h18', 'h06'], ['h06', 'h06'], ['h06', 'none'], ['none', 'h18']]) for (const who of ['a', 'b'] as const) {
+    const p = await pair(), id = await asked(p), one = p[who], two = p[who === 'a' ? 'b' : 'a']; assert.ok((await tap(one, id, first)).ok); p.t.time += 60_000; assert.ok((await tap(two, id, then)).ok);
+    const want = rings(two); assert.equal(want.some(Boolean), then !== 'none'); assert.equal(rings(one).some(Boolean), first !== 'none'); await p.meet(); for (const d of [p.a, p.b]) assert.deepEqual(rings(d), want, `${first}, then ${then}`);
+    const { change } = reply(p.b, id); if (then === 'none' || !change) continue; assert.ok((await p.b.e.run({ do: 'undo', change })).ok); await p.meet(); for (const d of [p.a, p.b]) assert.ok(!rings(d).some(Boolean), 'taken back, it does not ring');
   }
 });
 test('two devices read another sum: one stands, and the other is asked about with one tap for each way', async () => {
@@ -135,6 +138,17 @@ test('dice: whatever two devices read, whenever they meet, one reading is on rec
   }), { numRuns: Number(process.env.RUNS ?? 30) });
   /** What this reading makes on a device of its own. */
   async function shapeAlone(acts: Act[], already: boolean): Promise<[string, number[]]> { const k = JSON.stringify([acts, already]), had = ALONE.get(k); if (had) return had; const x = await pair(), i = 'alone'; x.a.acts = undefined; await x.a.e.say(already ? ALREADY : LATER, undefined, undefined, i); x.t.time += 90 * 60_000; x.a.acts = acts; x.a.e.tick(); await x.a.e.idle(); const out: [string, number[]] = [shape(x.a, i), paid(x.a, i)]; ALONE.set(k, out); return out; }
+});
+test('dice for the medicine: taps on two devices, whenever they meet, and it rings at the hour of one tap or not at all', async () => {
+  const step = fc.constantFrom('a h06', 'b h06', 'a h18', 'b h18', 'a none', 'b none', 'a syncs', 'b syncs', 'a undoes', 'b undoes');
+  await fc.assert(fc.asyncProperty(fc.array(step, { minLength: 2, maxLength: 9 }), fc.constantFrom(0, 3_600_000, -3_600_000), async (steps, skew) => {
+    const p = await pair(), id = await asked(p); p.b.skew = skew; const could = new Set<string>(['']);
+    for (const s of steps) {
+      const d = s.startsWith('a') ? p.a : p.b, what = s.slice(2); p.t.time += 30_000; if (what === 'syncs') { d.cut = false; await d.go(); d.cut = true; } else if (what === 'undoes') { const { change } = reply(d, id); if (change && !d.e.store.undone(change)) await d.e.run({ do: 'undo', change }); }
+      else if ((await tap(d, id, what)).ok) { if (what !== 'none') could.add(what === 'h06' ? '06:00' : '18:00'); }
+    }
+    await p.meet(); p.b.skew = 0; const why = JSON.stringify({ steps, skew, reply: reply(p.a, id) }), now = rings(p.a); assert.deepEqual(rings(p.b), now, why); for (const day of now) assert.ok(could.has(day), `${day}: ${why}`); assert.ok(new Set(now.filter(Boolean)).size <= 1, why);
+  }), { numRuns: Number(process.env.RUNS ?? 25) });
 });
 const ALONE = new Map<string, [string, number[]]>();
 /** One that only a model can read, and one that the phone files for the time being and has read again. */

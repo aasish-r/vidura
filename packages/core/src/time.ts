@@ -57,6 +57,9 @@ export function dayOf(t: number, zone: string, wakes: { t: number; day: Day }[] 
   return mins(w.slice(11)) >= 240 || wakes.some((x) => x.t <= t && x.day === cal) ? cal : addDays(cal, -1);
 }
 
+/** The day whose night a clock time belongs to: half past midnight on Friday is Thursday's night. What is still to come is named by it, with or without a waking. */
+export const nightOf = (at: Day | Wall): Day => at.length > 10 && mins(at.slice(11, 16)) < 240 ? addDays(at.slice(0, 10), -1) : at.slice(0, 10);
+
 /** The days a rule gives, within [a, b]. A month without a 31st uses its last day, so rent is never lost. */
 export function days(r: Rule, a: Day, b: Day): Day[] {
   const out: Day[] = [], f0 = dayNo(r.from), lo = Math.max(f0, dayNo(a)), hi = Math.min(r.until ? dayNo(r.until) : Infinity, dayNo(b)), n = r.every ?? 1;

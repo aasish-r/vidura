@@ -85,7 +85,7 @@ test('twenty tablets are caught on the phone before anything is filed', async ()
 const daily = (what: string, time: string) => A('task', { what: `take ${what}`, time, repeat: 'daily' });
 test('no to "is that a medicine?" makes it an ordinary plan, yes changes nothing, and Undo takes either back', async () => {
   for (const key of ['yes', 'no']) {
-    const { e, say } = life(), was = e.store.between('2026-12-18', '2026-12-18').length, t = await say('Take Korvanil every day at eight', daily('Korvanil', '20:00')); assert.deepEqual(t.question?.options.map((o) => o.label), ['Yes', 'No']); assert.match(t.line!, /Korvanil/);
+    const { e, say } = life(), was = e.store.between('2026-12-18', '2026-12-18').length, t = await say('Take Korvanil every day at eight in the evening', daily('Korvanil', '20:00')); assert.deepEqual(t.question?.options.map((o) => o.label), ['Yes', 'No']); assert.match(t.line!, /Korvanil/);
     const d = await e.run({ do: 'choose', turn: t.id, key }); assert.ok(d.ok && d.change, 'there is something to take back'); const after = await e.once('turn', { id: t.id }); assert.equal(after.question, undefined);
     assert.deepEqual(await tonight(e), key === 'yes' ? ['20:00', '20:30'] : []); if (key === 'no') assert.equal((await agenda(e)).entries.filter((x) => x.title === 'Take Korvanil' && x.at === ist(TODAY, '20:00')).length, 1); assert.equal(e.store.between('2026-12-18', '2026-12-18').length, was + 1, 'one thing, and not two');
     await e.run({ do: 'undo', change: d.change! }); assert.equal(e.store.between('2026-12-18', '2026-12-18').length, was); assert.deepEqual(await tonight(e), []);
@@ -231,13 +231,16 @@ test('a word of the body is no medicine because a tablet is named after it', asy
 });
 test('a medicine said in any script rings every day, twice each time, and shows no name', async () => {
   const said: [words: string, what: string, gloss?: string][] = [['shaam ki dawai 8 baje yaad dilana', 'shaam ki dawai'], ['शाम की दवाई 8 बजे याद दिलाना', 'शाम की दवाई'], ['raatri 8 ki tablet gurthu cheyi', 'raatri tablet'], ['రాత్రి 8 కి టాబ్లెట్ గుర్తు చేయి', 'టాబ్లెట్'], ['రాత్రి 8 కి మాత్ర గుర్తు చేయి', 'మాత్ర', 'tablet'],
-    ['இரவு 8 மணிக்கு மாத்திரை ஞாபகப்படுத்து', 'மாத்திரை'], ['iravu 8 manikku maathirai', 'maathirai'], ['ರಾತ್ರಿ 8 ಗಂಟೆಗೆ ಮಾತ್ರೆ', 'ಮಾತ್ರೆ'], ['രാത്രി 8 മണിക്ക് ഗുളിക', 'ഗുളിക'], ['রাত 8 টায় ওষুধ', 'ওষুধ'], ['રાત્રે 8 વાગે ગોળી', 'ગોળી'], ['ਰਾਤ 8 ਵਜੇ ਦਵਾਈ', 'ਦਵਾਈ'], ['रात्री 8 वाजता गोळी', 'गोळी'], ['夜8時に薬', '薬'], ['таблетка в 8 вечера', 'таблетка'], ['حبة الضغط الساعة 8', 'حبة الضغط'], ['ማታ 2 ሰዓት ክኒን', 'ክኒን', 'pill'], ['Blutdrucktablette um 20 Uhr', 'Blutdrucktablette']];
+    ['இரவு 8 மணிக்கு மாத்திரை ஞாபகப்படுத்து', 'மாத்திரை'], ['iravu 8 manikku maathirai', 'maathirai'], ['ರಾತ್ರಿ 8 ಗಂಟೆಗೆ ಮಾತ್ರೆ', 'ಮಾತ್ರೆ'], ['രാത്രി 8 മണിക്ക് ഗുളിക', 'ഗുളിക'], ['রাত 8 টায় ওষুধ', 'ওষুধ'], ['રાત્રે 8 વાગે ગોળી', 'ગોળી'], ['ਰਾਤ 8 ਵਜੇ ਦਵਾਈ', 'ਦਵਾਈ'], ['रात्री 8 वाजता गोळी', 'गोळी'], ['夜8時に薬', '薬'], ['таблетка в 8 вечера', 'таблетка'], ['حبة الضغط الساعة 8 مساء', 'حبة الضغط'], ['ማታ 2 ሰዓት ክኒን', 'ክኒን', 'pill'], ['Blutdrucktablette um 20 Uhr', 'Blutdrucktablette']];
   for (const [words, what, gloss] of said) {
     const { e, say } = life(), t = await say(words, A('task', { what, time: '20:00', ...(gloss ? { gloss } : {}) }));
     for (const day of [TODAY, '2026-12-18', '2026-12-24']) assert.deepEqual(await tonight(e, day), ['20:00', '20:30'], `${words}, on ${day}: ${t.line}`);
     for (const x of await rings(e)) assert.ok(!`${x.title} ${x.locked} ${x.body ?? ''}`.includes(what), words);
   }
-  const { e, say } = life(), t = await say('కోర్వానిల్ 8 కి', A('task', { what: 'కోర్వానిల్', time: '20:00' })); assert.equal(t.state, 'asking'); assert.deepEqual(await tonight(e, '2026-12-18'), ['20:00', '20:30'], 'asked, and it rings until the answer is no');
+  // This was "కోర్వానిల్ 8 కి", which rang at 20:00 because the reader wrote it. It says no half of the day, so it is asked now, and the question rings at 20:00 and at 08:00: that sentence stands
+  // below, and with nobody answering for two days in open-hour.test.ts. The sentences above say a part of the day for the same reason.
+  { const { e, say } = life(), t = await say('కోర్వానిల్ 8 కి', A('task', { what: 'కోర్వానిల్', time: '20:00' })); assert.equal(t.state, 'asking'); assert.deepEqual((await agenda(e)).entries.filter((x) => x.about?.startsWith('hour@') && !x.after).map((x) => new Date(x.at + 5.5 * 3_600_000).toISOString().slice(11, 16)), ['20:00', '08:00']); }
+  const { e, say } = life(), t = await say('రాత్రి 8 కి కోర్వానిల్', A('task', { what: 'కోర్వానిల్', time: '20:00' })); assert.equal(t.state, 'asking'); assert.deepEqual(await tonight(e, '2026-12-18'), ['20:00', '20:30'], 'asked, and it rings until the answer is no');
 });
 test('taken and not taken, in letters of India', async () => {
   for (const [words, what, state] of [['टैबलेट ले ली', 'टैबलेट', 'done'], ['టాబ్లెట్ వేసుకున్నాను', 'టాబ్లెట్', 'done'], ['టాబ్లెట్ వేసుకోలేదు', 'టాబ్లెట్', 'skipped'], ['मैंने दवाई नहीं ली', 'दवाई', 'skipped'], ['மாத்திரை சாப்பிடல', 'மாத்திரை', 'skipped'], ['ಮಾತ್ರೆ ತಗೊಂಡಿಲ್ಲ', 'ಮಾತ್ರೆ', 'skipped'], ['ഗുളിക കഴിച്ചില്ല', 'ഗുളിക', 'skipped'], ['ওষুধ খাইনি', 'ওষুধ', 'skipped']] as const) {
@@ -258,8 +261,12 @@ test('in doubt nothing about a medicine changes, and it asks which one', async (
   const { e, say, to } = life(); put(e, ...two); to(TODAY, '20:30'); const t = await say('Took my tablet', A('log', { what: 'tablet' })), key = t.question!.options.find((o) => o.label === 'BP tablet')!.key; await e.run({ do: 'choose', turn: t.id, key });
   assert.deepEqual(doses(e).map((h) => h.state).sort(), ['done', 'planned'], 'the one that was tapped');
 });
+// "Thyronrom", with two letters changed, was in this list and ticked Thyronorm. One letter can be another medicine, so it is asked now (#57): below, and in medicine-names.test.ts.
+test('a name with a slip in it ticks nothing, and it asks for the one it is close to', async () => {
+  const { e, say, to } = life(); put(e, ...medicine('Thyronorm', '20:00'), ...medicine('BP tablet', '23:00')); to(TODAY, '20:10'); const t = await say('Thyronrom le li', A('log', { what: 'Thyronrom' })); assert.ok(doses(e).every((h) => h.state === 'planned')); const o = t.question?.options.find((x) => x.label.startsWith('Thyronorm')); assert.ok(o, t.line); await e.run({ do: 'choose', turn: t.id, key: o.key }); assert.deepEqual(doses(e).map((h) => `${h.thing} ${h.state}`), ['thyronormday done', 'bptabletday planned']);
+});
 test('one is due and they say that they took it: it is that one, in any script', async () => {
-  for (const [words, what] of [['I took it', 'it'], ['Took my tablet', 'tablet'], ['Took the night tablet', 'tablet'], ['Took my tablet for today', 'tablet'], ['le li', 'it'], ['kha li', ''], ['ले ली', 'it'], ['दवाई ले ली', 'दवाई'], ['మాత్ర వేసుకున్నాను', 'మాత్ర'], ['నేను నా మాత్ర వేసుకున్నాను', 'మాత్ర'], ['நான் மாத்திரை சாப்பிட்டேன்', 'மாத்திரை'], ['he tomado mi pastilla', 'pastilla'], ['Thyronrom le li', 'Thyronrom'], ['थायरोनॉर्म ले ली', 'थायरोनॉर्म']]) {
+  for (const [words, what] of [['I took it', 'it'], ['Took my tablet', 'tablet'], ['Took the night tablet', 'tablet'], ['Took my tablet for today', 'tablet'], ['le li', 'it'], ['kha li', ''], ['ले ली', 'it'], ['दवाई ले ली', 'दवाई'], ['మాత్ర వేసుకున్నాను', 'మాత్ర'], ['నేను నా మాత్ర వేసుకున్నాను', 'మాత్ర'], ['நான் மாத்திரை சாப்பிட்டேன்', 'மாத்திரை'], ['he tomado mi pastilla', 'pastilla'], ['थायरोनॉर्म ले ली', 'थायरोनॉर्म']]) {
     const { e, say, to } = life(); put(e, ...medicine('Thyronorm', '20:00'), ...medicine('BP tablet', '23:00')); to(TODAY, '20:10'); await say(words, A('log', { what })); assert.deepEqual(doses(e).map((h) => `${h.thing} ${h.state}`).sort(), ['bptabletday planned', 'thyronormday done'], words);
   }
 });
@@ -285,4 +292,13 @@ test('a medicine of another name is written down as it was said, and is none of 
 test('the question which one says the hour it heard, and only one that was said', async () => {
   const ask = async (words: string, time: string) => { const { e, say, to } = life(); put(e, ...medicine('Thyronorm', '20:00'), ...medicine('BP tablet', '20:15')); to(TODAY, '20:30'); const t = await say(words, A('log', { what: 'tablet', time })); assert.equal(t.state, 'asking', words); return t.question!.text; };
   assert.match(await ask('Took my tablet at 8', '20:00'), /20:00\. Which one\?$/); assert.match(await ask('8 baje dawai li', '20:00'), /20:00\. Kaun si\?$/); assert.equal(await ask('Took my tablet', '20:00'), 'Which one?');
+});
+test('a tablet for Manasi at 14,500 is a computer: it is weighed or written down, and gets no pharmacist', async () => {
+  for (const words of ['Should I get the tablet for Manasi at 14,500?', 'Can I take the tablet at 14,500 rupees?', 'मानसी के लिए 14,500 का टैबलेट ले लूँ क्या?']) { const { say } = life(), t = await say(words, A('choice', { what: 'tablet', amount: '14,500', day: 'today' })); assert.ok(!DECLINED.includes(t.line!), `${words}: ${t.line}`); assert.equal(t.state, 'choosing', words); }
+  const { e, say } = life(), was = await rings(e), t = await say('Charge the tablet at 8 tonight', A('task', { what: 'charge the tablet', day: 'today', time: '20:00' })); assert.equal(t.state, 'done'); assert.deepEqual(await rings(e), was); assert.match(t.line!, /tablet/i); assert.doesNotMatch(JSON.stringify(t), /zzdevice/);
+});
+test('"tablet", and nothing says which: one question, and either answer goes on from the sentence', async () => {
+  const { say, e } = life(), ask = () => say('Is the tablet ok?', A('choice', { what: 'tablet' })); let t = await ask(); assert.deepEqual([t.question?.text, t.question?.options.map((o) => o.label)], ['Is tablet a medicine?', ['Yes', 'No']]);
+  await e.run({ do: 'choose', turn: t.id, key: 'yes' }); assert.equal((await e.once('turn', { id: t.id })).line, LINE24); t = await ask(); await e.run({ do: 'choose', turn: t.id, key: 'no' }); assert.ok(!DECLINED.includes((await e.once('turn', { id: t.id })).line!));
+  const was = await rings(e), task = await say('Tablet for Manasi', A('task', { what: 'tablet for Manasi' })); assert.deepEqual(await rings(e), was); assert.notEqual(task.question?.text, 'At what time, for Tablet for Manasi?');
 });

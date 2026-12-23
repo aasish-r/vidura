@@ -1,6 +1,6 @@
 // A paper that was handed over: read it, ask what it cannot say by itself, and write what it proves as one change. The reading is @vidura/money's.
 import { isThing, type Happening, type Id, type Rec } from '@vidura/core';
-import { type Answers, type Filing, type Need, type Paper, propose, readPaper, type ReadWith, type Secrets } from '@vidura/money';
+import type { Answers, Filing, Need, Paper, ReadWith, Secrets } from '@vidura/money';
 import type { Asks, Done } from './api.ts';
 import { stretch } from './answers/covered.ts';
 import { spoken } from './format.ts';
@@ -9,6 +9,7 @@ import { currencyOf, packOf } from './place.ts';
 import { keep, type Statement } from './saved.ts';
 import type { Ctx } from './views/types.ts';
 
+type Rules = Pick<typeof import('./paper-rules.ts'), 'propose' | 'readPaper'>;
 /** `from`: the files it came from, if they are kept already. The paper takes their place. The same paper may have been shared twice. */
 interface Handed { bytes: Uint8Array; type: string; name: string; from?: Id[] }
 /** `open`: it has asked something before. From then on it is never filed without an answer. `shut`: sealed facts might open it, and the finger was missing. */
@@ -20,6 +21,8 @@ export interface Reader {
   change<T>(work: () => T, more?: (out: T) => Statement[]): T;
   /** The other thread, one for each file, so that a file that never ends can be ended. */
   thread(): ReadWith['thread'];
+  /** The rules for reading one, if not the usual file that is fetched for it. */
+  rules?(): Promise<Rules>;
   /** What banks make passwords of, from the lock. Asked for only when a file is locked, used and dropped. */
   secrets?(): Promise<Secrets | undefined>;
   /** There are sealed facts that could open it, and the finger was missing. */
@@ -74,6 +77,8 @@ const unreadRows = (paper: Paper): string => { const rows = paper.ok ? [] : pape
 export function papersOf(o: Reader) {
   /** Papers with a question open. In memory only: a shared file is read again after a restart, and any other can be handed over again. */
   const waiting = new Map<Id, Waiting>(); let era = 0;
+  /** Fetched with the first paper. Nothing waits here before it has been read, so whoever weighs one has them. */
+  let rules: Rules | undefined;
   /** All that is kept of a question is which file it is about. What a paper says is in the paper. */
   let shared = o.shared(); const reading = new Set<Id>(), failed = new Set<Id>();
   /** The list with these files marked, or taken off it. A file that was forgotten for good leaves it too. */
@@ -93,7 +98,7 @@ export function papersOf(o: Reader) {
   };
   /** What the paper would write as life is now, or what it has to ask first. */
   const weighed = (c: Ctx, { paper, answers, open, shut }: Waiting): { f: Filing; records: Rec[]; asks?: Question } => {
-    const f = propose(paper, { s: c.s, me: c.w.me, pack: packOf(currencyOf(c.s, o.locale, o.zone)), today: c.today }, answers);
+    const f = rules!.propose(paper, { s: c.s, me: c.w.me, pack: packOf(currencyOf(c.s, o.locale, o.zone)), today: c.today }, answers);
     if (shut && answers[FINGER] !== 'keep') return { f, records: [], asks: { key: FINGER, text: L.finger, options: [{ key: 'open', label: L.openIt }, { key: 'keep', label: L.leaveIt }], finger: true } };
     if (f.needs.length) return { f, records: [], asks: asked(c, f.needs[0]) };
     const { records, asks } = clash(c, paper.id ?? '', f.records, answers);
@@ -117,9 +122,12 @@ export function papersOf(o: Reader) {
   };
   const hand = async (h: Handed, open?: boolean, answers: Answers = {}): Promise<Done> => {
     if (!isPdf(h.bytes)) return keepFile(h);
-    const c = o.ctx(), mine = era, thread = o.thread();
+    const mine = era; rules ??= await (o.rules ?? (() => import('./paper-rules.ts')))().catch(() => undefined); if (mine !== era) return { ok: false };
+    // They did not come: the file is kept, and that it was not read is said. No sum is filed from it.
+    if (!rules) return keepFile(h, L.paper.notRead);
+    const c = o.ctx(), thread = o.thread();
     // pdf.js takes the bytes away to its own thread, and these are still to be kept.
-    const paper = await readPaper(h.bytes.slice(), { pack: packOf(currencyOf(c.s, o.locale, o.zone)), today: c.today, thread, first: o.shapes(), ...(o.secrets ? { secrets: o.secrets } : {}) }).finally(() => { if (thread !== 'here') thread.stop(); });
+    const paper = await rules.readPaper(h.bytes.slice(), { pack: packOf(currencyOf(c.s, o.locale, o.zone)), today: c.today, thread, first: o.shapes(), ...(o.secrets ? { secrets: o.secrets } : {}) }).finally(() => { if (thread !== 'here') thread.stop(); });
     return mine === era ? go({ ...h, paper, answers, ...(open ? { open } : {}), ...(!paper.ok && paper.why === 'locked' && o.shut?.() ? { shut: true } : {}) }) : { ok: false };   // everything was forgotten while it was read
   };
   const there = (c: Ctx, id: Id) => !!c.s.find(id);

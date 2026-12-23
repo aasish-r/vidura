@@ -25,7 +25,8 @@ export interface Act {
 }
 export const UNSURE = ['none', 'what', 'who', 'when', 'amount', 'meaning'] as const;
 export type Unsure = (typeof UNSURE)[number];
-export interface Reading { acts: Act[]; unsure: Unsure; loose?: { texts: string[]; was: Record<string, string> } }   // loose: numbers that nobody could name, left out of what is filed
+/** `unclear`: refused only because of the word "tablet", and nothing says whether that is a medicine or a computer. */
+export interface Reading { acts: Act[]; unsure: Unsure; unclear?: true; loose?: { texts: string[]; was: Record<string, string> } }   // loose: numbers that nobody could name, left out of what is filed
 export const act = (verb: Verb, more: Partial<Act> = {}): Act => ({ do: verb, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...more });
 
 /** Whole smallest units and an ISO code: 60000 INR is ₹600. */
@@ -55,6 +56,7 @@ export interface Deed {
   measure?: Measure;
   when: When;
   repeat?: 'daily' | 'weekdays' | 'weekly' | 'monthly';
+  days?: { on?: number[]; every?: number };   // beside `repeat`: on several days of the week (0 = Sunday), or each so many days. See rhythm.ts
   id?: Id;                       // the record it changes: move, done, drop, correct, forget
   dose?: string;                 // a medicine, by its name. On a log, empty: one of them, and nobody said which
   part?: true;                   // borrow: a part of what came in today is theirs. Nothing was borrowed, and the line does not say so

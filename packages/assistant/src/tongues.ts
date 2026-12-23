@@ -1,6 +1,6 @@
 // Which language a sentence is in, when it is neither English nor Hindi, and how the platform writes a day or a length of time there.
 // Vidura's own fixed sentences exist in English and in Hindi. A line that a model writes can be in any language, and what code puts into it has to be in the same one.
-import { addDays, type Day, dayNo, fold, latinOf, type Wall } from '@vidura/core';
+import { addDays, type Day, dayNo, fold, latinOf, nightOf, type Wall } from '@vidura/core';
 
 const words = (s: string) => new Set(s.split(' '));
 /** Small everyday words that point to one language. Words that are also English or Hindi in Latin letters are left out. */
@@ -91,8 +91,8 @@ const PARTS: Record<string, { today: string[]; tomorrow: string[]; on: (day: str
 };
 /** A day with an hour, in a language that is spoken here. A day more than a week away needs no hour. */
 function partAs(code: string, when: Wall, today: Day, country?: string): string | undefined {
-  const p = PARTS[code]; if (!p) return undefined; const day = when.slice(0, 10), away = dayNo(day) - dayNo(today), h = +when.slice(11, 13), i = h < 4 ? 3 : h < 12 ? 0 : h < 17 ? 1 : h < 21 ? 2 : 3;
-  return !away ? p.today[i] : away === 1 ? p.tomorrow[i] : away > 1 && away < 7 ? p.on(write(code, country, { weekday: 'long' }).format(at(day)), i) : dayAs(code, day, today, country);
+  const p = PARTS[code]; if (!p) return undefined; const day = nightOf(when), away = dayNo(day) - dayNo(today), h = +when.slice(11, 13), i = h < 4 ? 3 : h < 12 ? 0 : h < 17 ? 1 : h < 21 ? 2 : 3;
+  return !away ? p.today[i] : away === 1 ? p.tomorrow[i] : away > 1 && away < 7 ? p.on(write(code, country, { weekday: 'long' }).format(at(day)), i) : dayAs(code, when.slice(0, 10), today, country);
 }
 /** "ayer", "sábado", "3 de diciembre", and in plain digits "3/12". The day is always there. */
 export function dayAs(code: string, when: Day | Wall, today: Day, country?: string, year = false): string {

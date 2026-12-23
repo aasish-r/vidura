@@ -41,6 +41,20 @@ class RingsTest {
         assertEquals("filed alone changes nothing until the core has written", emptyList<String>(), ids(a.filed(listOf("fact")).due(511 * min)))
     }
 
+    @Test fun `the rings of an answer are silent until its button was pressed, and then they come while the app stays closed`() {
+        val held = { id: String, at: Long, about: String, after: String -> ring(id, at, about).copy(after = after) }
+        val r = Rings(listOf(ring("h1", 1080 * min, "h"), ring("h2", 1800 * min, "h"), held("e0", 1080 * min, "d0", "h/h18"), held("e1", 2520 * min, "d1", "h/h18"), held("e2", 2550 * min, "d1", "h/h18"), held("m1", 1800 * min, "d2", "h/h06")))
+        assertEquals("nobody has answered", listOf("h1", "h2"), ids(r.due(1100 * min)) + ids(r.shown(r.due(1100 * min)).due(1801 * min)))
+        assertEquals(1800 * min, r.next(1080 * min, true))
+        val a = Rings.of(r.shown(r.due(1081 * min)).pressed("fact", "h", false, "h18", 1081 * min).json())
+        assertEquals("the hour that was just answered is over, and the other question is gone", emptyList<String>(), ids(a.due(1801 * min)))
+        assertEquals(2520 * min, a.next(1081 * min, true))
+        assertEquals(listOf("e1"), ids(a.due(2521 * min)))
+        assertEquals("taken, it is as quiet as any other", emptyList<String>(), ids(a.shown(a.due(2521 * min)).answered("t", "d1").due(2551 * min)))
+        assertEquals("an agenda that does not know of the answer yet does not silence it", listOf("e1"), ids(a.replaced(r.entries, 1090 * min).due(2521 * min)))
+        assertEquals("no reminder is no reminder", emptyList<String>(), ids(r.pressed("fact", "h", false, "none", 1081 * min).due(2521 * min)))
+    }
+
     @Test fun `late is shown and too late is not`() {
         val r = Rings(listOf(ring("x", 480 * min, until = 500 * min)))
         assertEquals(1, r.due(500 * min - 1).size); assertEquals(0, r.due(500 * min).size); assertEquals(0, r.due(480 * min - 1).size)

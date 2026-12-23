@@ -1,6 +1,6 @@
 // The arithmetic of a line on a page. Time is 0 to 1 from the past edge to the future edge; the value is 0 to 1 across the lane.
 // Nothing is joined across a gap, and nothing is drawn after "now" but the plan's own path.
-import { addDays, bucketOf, committed, dayNo, FRESH, history, nextBucket, path, type Day, type Per, type Point, type Standing, standing, strokes, type Thing } from '@vidura/core';
+import { addDays, bucketOf, committed, dayNo, FRESH, history, nextBucket, path, type Day, type Per, type Point, type Standing, standing, strokes, type Thing, livedOn } from '@vidura/core';
 import type { Drawing, Mark } from '../views/track.ts';
 import type { Ctx } from '../views/types.ts';
 import { L } from '../lines.ts';
@@ -33,7 +33,7 @@ interface Lived { strokes: Point[][]; gaps: (Missing & { a: Day; b: Day })[] }  
 function lived(c: Ctx, t: Thing, over: Stretch, per: Per, steps: boolean): Lived {
   if (held(t)) {
     // A balance holds until it moves, and it is known from the day it was written down and not before.
-    const since = daysRead(c, t)[0], made = t.made?.slice(0, 10), first = made ? (since && since < made ? since : made) : over.from, all = history(c.s, t, 'day', first > over.from ? first : over.from, c.today).filter((p) => p.v !== null);
+    const since = daysRead(c, t)[0], made = t.made && livedOn(c.w, t.made), first = made ? (since && since < made ? since : made) : over.from, all = history(c.s, t, 'day', first > over.from ? first : over.from, c.today).filter((p) => p.v !== null);
     // Joined, only the turns are kept. As steps, the old balance still stands on the day of the new one, so the line goes straight across.
     const turns = all.flatMap((p, i) => { const moved = !!i && p.v !== all[i - 1].v; return !i || i === all.length - 1 || moved ? [...(steps && moved ? [{ ...p, v: all[i - 1].v }] : []), p] : []; });
     return { strokes: turns.length ? [turns] : [], gaps: [] };

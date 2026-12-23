@@ -11,7 +11,16 @@ GitHub runs 20 of our jobs at once. A team's own machine has four processors and
 
 **`npm run check` takes about five minutes on four processors, and under two on GitHub**, where four machines share the tests: `gh workflow run check.yml --ref <your branch>`. While nothing waits there, use it and work on meanwhile. A run on GitHub of the tree you close with counts as `check` in the line below.
 
+**One part of the web run:** `gh workflow run web.yml --ref <your branch> -f only=speed` (or `world`, `pictures`, `breaks`) takes one to five machines and not ten. While something is being mended, ask for the part that judges it, and for everything once, at the end. The run is called "Web app, only speed" and does not count as the whole.
+
 **`npm run lines`** says in two seconds whether every planted fault of the engine and of the pages still finds its line. It is part of `check`. Whoever moves a line, or merges, runs it before pushing: a break that points at nothing was found four times on 22 December, each time after half an hour on GitHub.
+
+## A wait has an end, and says what it saw
+
+- **Every wait in a test or a script has a limit of its own, about a minute, and when it is over it says what stood on the page instead.** Nothing ends a promise inside `page.evaluate` by itself. On 22 December the speed script waited so for a line that had become a question, 14 to 19 minutes a time until GitHub ended the job, and everybody took it for a slow server. `within` in `apps/web/e2e/speed/run.mjs` shows how it is done.
+- **A job that was stopped by its time limit is red and not "not measured".** Look which step it stood in before anything is said about why.
+- **Of a red, look first at what stood on the page** (`error-context.md` and the trace among the run's files), and only then run it again.
+- **A test that is started as a process of its own is ended with its whole group.** What a time limit leaves behind goes on running, and the next red on that machine is not yours.
 
 ## The same code is not tested twice
 

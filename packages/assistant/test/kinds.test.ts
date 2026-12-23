@@ -179,7 +179,7 @@ test('money that nobody is to know of, or that has to go today, is a warning bef
     assert.equal(weighty(s), kind, s); const a = await ask(s, [cost]); assert.match(a.sent, /that is the warning/, s); assert.match(a.sent, /F1 if they do/); assert.match(a.line, /12,000/, s); assert.doesNotMatch(a.line.split(/[.?]/)[0], /12,000/, s);
   }
   for (const s of ["dont tell anyone but i'm planning her party", 'keep it a secret till friday?', 'the sofa in the sale, 640, today only', 'the milkman needs 500 today']) assert.equal(weighty(s), undefined, s);
-  for (const code of ['es', 'pt', 'fr', 'de', 'it']) for (const k of ['tellNobody', 'onlyToday', 'somebodyHurt', 'oneOrOther', 'oneMoves', 'oneToAnother', 'otherOpen']) assert.ok(abroad(ABROAD, k, code), `${k} ${code}`);
+  for (const code of ['es', 'pt', 'fr', 'de', 'it']) for (const k of ['tellNobody', 'hasToBeToday', 'somebodyHurt', 'oneOrOther', 'oneMoves', 'oneToAnother', 'otherOpen']) assert.ok(abroad(ABROAD, k, code), `${k} ${code}`);
 });
 test('somebody who fell or was hit comes first, with a step for today', async () => {
   const chore = f('F1', 'yes', 'skipped', 'Choir, this time');

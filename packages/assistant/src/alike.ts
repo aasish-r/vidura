@@ -12,7 +12,7 @@ const FORM = /^(?:tab|tabs|tablets?|pills?|medicines?|medication|meds|capsules?|
 const LETTER: Record<string, string> = { e: 'a', ei: 'a', ay: 'a', bi: 'b', bii: 'b', si: 'c', ci: 'c', di: 'd', ti: 'd', dii: 'd', i: 'e', ii: 'e', ke: 'k' };
 const VITAMIN = /^(?:vit|vitamins?|vitami|vitamina|vitamine|multivitamins?)$/;
 
-const KIN = 'amma|ammi|mummy|mom|mum|mother|maa|papa|appa|abba|dad|daddy|father|nanna|naanna|dadi|dada|nani|nana|thatha|ammamma|paati|husband|wife|son|daughter|beta|beti|baby|bhai|didi|sister|brother|grandma|grandpa|mama|madre|padre|mae|pai|mere|pere|mutter|vater|oma|opa|nonna|nonno|abuela|abuelo';
+export const KIN = 'amma|ammi|mummy|mom|mum|mother|maa|papa|appa|abba|dad|daddy|father|nanna|naanna|dadi|dada|nani|nana|thatha|ammamma|paati|husband|wife|son|daughter|beta|beti|baby|bhai|didi|sister|brother|grandma|grandpa|mama|madre|padre|mae|pai|mere|pere|mutter|vater|oma|opa|nonna|nonno|abuela|abuelo';
 const OWNER = [/(?<!\p{L})(\p{L}[\p{L}\p{M}]+)['’]s(?!\p{L})/u, new RegExp(`(?<!\\p{L})(?:de |da |do |del |della |di |von |für |for )?(?:my |mi |ma |minha |meu |meine[rn]? |meri |mera |mia |mio )?(${KIN})(?!\\p{L})`, 'u')];
 /** Whose medicine it is, when somebody else is named: "Amma's thyroid tablet", "Kiran's insulin", "Amma ki goli". What is for a time of day is nobody's: "today's". */
 export function ownerOf(said: string): string | undefined { const s = lettersOf(said).toLowerCase().normalize('NFC'); for (const re of OWNER) { const w = re.exec(s)?.[1]; if (w && !/^(?:today|tonight|yesterday|tomorrow|doctor|let|it|that|what|day|night|morning|evening|sunday|monday|tuesday|wednesday|thursday|friday|saturday|here|there|he|she|who)$/.test(w)) return fold(w); } return undefined; }
@@ -43,7 +43,7 @@ const word = (t: Token, n: Token): 'same' | 'near' | undefined => (t.w === n.w &
 export function likeness(said: string, name: string, whole = false): Likeness {
   const is = alike(said, name, whole), a = ownerOf(said), b = ownerOf(name); if (a === b || is === 'none') return is;
   // Two people with the same medicine have two medicines.
-  return a && b ? 'other' : is === 'other' ? is : 'near';
+  return a ? 'other' : is === 'other' ? is : 'near';   // "The BP tablet", and only Papa's is on record: that may be his, so it is asked
 }
 function alike(said: string, name: string, whole: boolean): Likeness {
   const s = tokens(said), all = tokens(name), n = all.filter((t) => !FORM.test(t.raw) && !UNIT.test(t.raw)), words = n.filter((t, i) => !isKind(t, n[i - 1]) && !/^\d/.test(t.w)), kinds = n.filter((t, i) => isKind(t, n[i - 1])).map((t) => t.w), strong = all.map((_, i) => strength(all, i)).find((x) => x !== undefined) ?? n.filter((t) => /^\d+$/.test(t.w)).map((t) => +t.w)[0];

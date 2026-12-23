@@ -7,8 +7,8 @@ import { spoke } from './spoken.ts';
 
 export const draft = signal('');
 
-/** A sentence left half-written. Each window keeps its own. It comes back when the app is opened again, however late: nothing typed is thrown away without a word. */
-export interface Half { text: string; at: number }
+/** A sentence left half-written. Each window keeps its own. It comes back when the app is opened again, however late: nothing typed is thrown away without a word. `own`: `text` ends in an example that nobody has touched, and these are the words before it. */
+export interface Half { text: string; at: number; own?: string }
 export const DRAFT = 'draft', HERE = mine(DRAFT);
 
 const under = (before: string, words: string) => (!before.trim() ? words : words ? `${before}\n${words}` : before);
@@ -16,10 +16,10 @@ const under = (before: string, words: string) => (!before.trim() ? words : words
 let example: string | undefined;
 /** Whether any of the words in the bar were spoken. */
 let heard = false;
-function set(text: string, from?: string): Promise<void> {
-  example = undefined;
+function set(text: string, from?: string, before?: string): Promise<void> {
+  example = before;
   draft.value = text;
-  return keep(HERE, text ? { text, at: Date.now() } satisfies Half : undefined, from);
+  return keep(HERE, text ? { text, at: Date.now(), ...(before === undefined ? {} : { own: before }) } satisfies Half : undefined, from);
 }
 
 /** What the person typed. It ends the listening, so that nothing heard later is written over it. */
@@ -54,9 +54,7 @@ export function add(words: string, isExample: boolean): Promise<void> {
   settle();
   const before = example ?? draft.value;
   deaf();
-  const kept = set(under(before, words));
-  if (isExample) example = before;
-  return kept;
+  return set(under(before, words), undefined, isExample ? before : undefined);
 }
 
 /** The sentence is on its way. The drawer is emptied after `away`, so at every moment one of the two holds it. */
@@ -73,12 +71,12 @@ export function sent(away: Promise<void>) {
 let returned = '';
 /** At the start, once for each window that left something, the oldest first: so the newest stands last, where the caret is. Answers once it is in this window's own place. */
 export function putBack(half: Half, from: string): Promise<void> {
-  const all = under(returned, half.text), was = example;
+  // An example that nobody touched is no half sentence. It is not brought back.
+  const own = half.own ?? half.text, all = under(returned, own), was = example;
   /** Words that no longer stand under what came back, because somebody has changed that already, are left whole. */
-  const join = (t: string) => (returned && `${t}\n`.startsWith(`${returned}\n`) ? under(all, t.slice(returned.length + 1)) : under(half.text, t));
+  const join = (t: string) => (returned && `${t}\n`.startsWith(`${returned}\n`) ? under(all, t.slice(returned.length + 1)) : under(own, t));
   if (ear) ear.before = join(ear.before);
-  const kept = set(join(draft.value), from);
-  if (was !== undefined) example = join(was);
+  const kept = set(join(draft.value), from, was === undefined ? undefined : join(was));
   returned = all;
   return kept;
 }

@@ -34,7 +34,7 @@ const short = (d: string) => { if (/^(tmrw|tmw)$/i.test(d.trim())) return 'tomor
 
 /** What stands at the end about when: "on Tuesday at four", "every morning", "at eight". The rest is what it is about. */
 export function ending(words: string, today?: Day): { what: string; day?: string; until?: string; time?: string; repeat?: Act['repeat'] } | null {
-  let what = clocked(words).replace(/,? (?:please|pls)$/i, ''), day: string | undefined, said: string | undefined, repeat: Act['repeat'] | undefined, part: string | undefined;
+  let what = clocked(words).replace(/,? (?:please|pls)$/i, ''), day: string | undefined, said: string | undefined, repeat: Act['repeat'] | undefined, part: string | undefined, loose = false;
   for (let m: RegExpMatchArray | null, i = 0; i < 3; i++) {
     m = !said ? what.match(new RegExp(String.raw`^(.+?),? (?:at|by) ${HOUR}$`, 'i')) ?? what.match(/^(.+?),? (\d{1,2}(?::[0-5]\d)? ?[ap]m)$/i) : null;
     if (m) { what = m[1]; said = m[2]; continue; }
@@ -50,11 +50,14 @@ export function ending(words: string, today?: Day): { what: string; day?: string
     if (m && today && +m[2] >= 1 && +m[2] <= 28) {                     // the next one there is. The 29th to the 31st are not in every month, and are left alone
       const later = m[2].padStart(2, '0') > today.slice(8), month = +today.slice(5, 7) + (later ? 0 : 1); what = m[1]; day = `${+today.slice(0, 4) + (month > 12 ? 1 : 0)}-${String(((month - 1) % 12) + 1).padStart(2, '0')}-${m[2].padStart(2, '0')}`; continue;
     }
+    // "On Friday evening": the day is said, and the hour is still to be asked.
+    m = !day && !repeat && !part ? what.match(new RegExp(String.raw`^(.+?),? ((?:on |this |next )?(?:${DAYS}|tomorrow|tmrw|tmw)) (morning|afternoon|evening|night)$`, 'i')) : null;
+    if (m) { what = m[1]; day = short(m[2]); part = m[3].toLowerCase(); loose = true; continue; }
     m = !day && !repeat ? what.match(new RegExp(String.raw`^(.+?),? (${DAY})$`, 'i')) : null;
     if (m) { what = m[1]; day = short(m[2]); continue; }
     break;
   }
-  const time = said ? hour(said, part === 'morning' || UP.test(what) ? 'up' : part === 'night' || day === 'tonight' ? 'night' : part === 'evening' || part === 'afternoon' || EVENING.test(what) ? 'evening' : 'ahead') : part === 'morning' ? '08:00' : part === 'evening' ? '19:00' : part === 'night' ? '21:00' : undefined;
+  const time = said ? hour(said, part === 'morning' || UP.test(what) ? 'up' : part === 'night' || day === 'tonight' ? 'night' : part === 'evening' || part === 'afternoon' || EVENING.test(what) ? 'evening' : 'ahead') : loose ? part : part === 'morning' ? '08:00' : part === 'evening' ? '19:00' : part === 'night' ? '21:00' : undefined;
   if (time === null || (part === 'morning' && said && !/m$/i.test(said) && time?.startsWith('12'))) return null; if (day === 'tonight') day = 'today';   // "twelve in the morning" is said of either
   // "By Friday" is its last day and not its day. Any other small word left at the end belongs to a sentence that was not understood.
   const by = day && !time && !repeat && /^(.+?),? by$/i.exec(what); if (by) return { what: by[1].trim(), until: day }; if (day && /\b(by|before|until|till|after|since|from|than|the|a|an|every)$/i.test(what)) return null;

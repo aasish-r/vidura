@@ -3,7 +3,7 @@
 import { addDays, type Day, type Wall } from '@vidura/core';
 import type { Act } from './acts.ts';
 import { clocked } from './clock.ts';
-import { dateOf, rhythmIn, TOO } from './days-said.ts';
+import { dateOf, rhythmIn, type Said, TOO } from './days-said.ts';
 import { daySaid } from './daywords.ts';
 import type { Rhythm } from './rhythm.ts';
 
@@ -12,7 +12,12 @@ const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', '
 /** What does not hold for all of what comes again: "except 28 December", "but not this Friday", "unless it rains". */
 const BUT = /[, ]+(?:except(?: for)?|but not|but never|and not|not|unless|if|skipping|excluding|apart from|other than)(?!\p{L})(?:(?! at \d| from \d).)*/iu;
 /** The sentence without them, and what they were. */
-export const butFor = (said: string): { rest: string; over?: string } => { const but = BUT.exec(said); return but ? { rest: `${said.slice(0, but.index)}${said.slice(but.index + but[0].length)}`.trim(), over: but[0].replace(/^[, ]+/, '').trim() } : { rest: said }; };
+const butFor = (said: string): { rest: string; over?: string } => { const but = BUT.exec(said); return but ? { rest: `${said.slice(0, but.index)}${said.slice(but.index + but[0].length)}`.trim(), over: but[0].replace(/^[, ]+/, '').trim() } : { rest: said }; };
+/** How often it comes, as the person said it, with what does not hold for all of it named. "Every day except Sunday" is understood, and only what is not is left over. */
+export function oftenIn(said: string, today: Day): { read?: Said; over?: string; rest: string } {
+  const whole = rhythmIn(said, today); if (!TOO.test(said) || (whole && !whole.odd && !BUT.test(whole.rest)) || !BUT.test(said)) return { ...(whole ? { read: whole } : {}), rest: said };
+  const but = butFor(said), read = rhythmIn(but.rest, today); return { ...(read ? { read } : {}), ...(but.over ? { over: but.over } : {}), rest: but.rest };
+}
 export interface Timed { act?: Act; days?: Rhythm; over?: string; lost?: true; dates?: number[] }
 /** `read`: the reader of the phone. `alone`: nobody but the phone reads this sentence. */
 export function timed(said: string, o: { today: Day; now: Wall; country?: string }, read: (s: string) => Act | null): Timed | undefined {
@@ -25,9 +30,8 @@ export function timed(said: string, o: { today: Day; now: Wall; country?: string
   t = t.replace(/(?<!\p{L})(?:on )?(?:the )?day after tomorrow(?!\p{L})/iu, dated(addDays(o.today, 2)))
     .replace(new RegExp(String.raw`(?<!\p{L})(?<!once |every |each )(?:(?:in|after) ${N} (days?|weeks?)(?: time)?|${N} (days?|weeks?) from (?:now|today))(?!\p{L})`, 'iu'), (_, a, b, c, d) => dated(addDays(o.today, count(a ?? c) * (/^w/i.test(b ?? d) ? 7 : 1))))
     .replace(/(?<![\d/])(?:on )?(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?(?![\d/])/, (all, a: string, b: string) => { const [d, m] = o.country === 'US' ? [+b, +a] : [+a, +b], day = m >= 1 && m <= 12 ? dateOf(d, m, o.today) : undefined; return day ? dated(day) : all; });
-  // "Every day except Sunday" is understood, and only what is not is left over.
-  const again = TOO.test(t), whole = rhythmIn(t, o.today), but = again && (!whole || whole.odd || BUT.test(whole.rest)) ? butFor(t) : { rest: t }, over = but.over; t = but.rest;
-  const r = rhythmIn(t, o.today), days = r && !r.odd ? r : undefined;
+  const again = TOO.test(t), { read: r, over, rest: kept } = oftenIn(t, o.today); t = kept;
+  const days = r && !r.odd ? r : undefined;
   if (r?.odd && again) return { act: read(t.replace(r.odd, ' ').replace(/\s+/g, ' ')) ?? undefined, over: r.odd, lost: true };
   // With an hour and something that comes again a bare name is enough: "Book club at 7 pm".
   const act = read(days ? days.rest : t) ?? (days ? read(`${days.rest} every day`) : null); if (!act || (act.do !== 'task' && act.do !== 'event')) return days || again ? { ...(over ? { over } : {}), lost: true } : undefined;

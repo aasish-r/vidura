@@ -26,7 +26,7 @@ const BEFORE = /^(?:at|by|as|las|um|alle|a|and|y|e|et|und|aur)$/, AFTER = /^(?:a
 export const isHour = (w: string[], i: number): boolean => !isAmount(w, i, isNumber) && (/^\d{1,2}(?::\d\d)?$/.test(w[i]) ? hoursIn(w[i]).length > 0 && (/:/.test(w[i]) || w.filter((x) => /^\d/.test(x)).length === 1 || BEFORE.test(w[i - 1] ?? '') || AFTER.test(w[i + 1] ?? '') || isPart(w[i + 1] ?? '') || (isPart(w[i - 1] ?? '') && !AFTER.test(w[i - 1]))) : !ROUND.has(w[i]) && !/'/.test(w[i]) && hoursIn(w[i]).length > 0 && (BEFORE.test(w[i - 1] ?? '') || AFTER.test(w[i + 1] ?? '')));
 export const isPart = (x: string) => /^(?:am|pm)$/.test(x) || partSaid(x) !== undefined;
 /** The hours in these words, and nothing that only looks like one. */
-const hoursOf = (w: string[]): string[][] => { const t = w.filter((x, i) => isHour(w, i) || isPart(x) || /^(?:and|aur|y|et|und|meal\w+)$/.test(x)).join(' '); return hoursIn(t, partSaid(t)); };
+const hoursOf = (w: string[]): string[][] => { const t = w.filter((x, i) => isHour(w, i) || isPart(x) || (/^(?:at|by|um|las|alle)$/.test(x) && i + 1 < w.length && isHour(w, i + 1)) || /^(?:and|aur|y|et|und|meal\w+)$/.test(x)).join(' '); return hoursIn(t, partSaid(t)); };
 /** A word for "no" or "not", wherever it stands. Then nothing is read, because a no that is taken for a yes rings every day. "No" and "na" are small words in Portuguese, and a sentence with them stays unread too. */
 const NO = /(?<![\p{L}'])(?:no|not|never|none|without|don'?t|won'?t|can'?t|cannot|nahi+n?|nai|na|mat|nao|nunca|jamas|sem|sin|non|mai|senza|ne|pas|jamais|sans|nicht|nie|niemals|kein\p{L}*|ohne|stop\p{L}*|skip\p{L}*|band)(?![\p{L}'])/u;
 export const saysNo = (said: string): boolean => NO.test(plain(said)) || leftOut(plain(said));

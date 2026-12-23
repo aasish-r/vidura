@@ -2,7 +2,7 @@
 // "Today" is the day as lived: at 00:50, before sleep, tomorrow is still the day after she wakes.
 import { addDays, dow, type Clock, type Day, type Wall } from '@vidura/core';
 import type { Act, Part, When } from './acts.ts';
-import { hoursSaid } from './dose-alone.ts';
+import { hoursSaid, saysNo } from './dose-alone.ts';
 import { UP } from './shapes.ts';
 
 const WEEKDAY = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
@@ -29,7 +29,7 @@ export function resolveDay(word: string, today: Day): Pick<When, 'day' | 'week' 
 }
 
 /** Was it said of which half of the day this hour is? Then no guess has a say, in no language. */
-const told = (said: string, at: string): boolean => hoursSaid(said).some((x) => x.length === 1 && x[0] === at);
+const told = (said: string, at: string): boolean => !saysNo(said) && hoursSaid(said).some((x) => x.length === 1 && x[0] === at);
 /** It is told as something that was. */
 const WAS = /\b(was|had|were|tha|thi|went|met|did)\b/i;
 const AHEAD = new Set(['task', 'event', 'move', 'choice']);

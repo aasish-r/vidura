@@ -44,6 +44,8 @@ const around = (w: string[], i: number): string[] => { const stop = (x: string) 
 export function hoursIn(text: string, part = ''): string[][] {
   const s = figures(withMeals(clocked(text))).replace(/(\d)\.(?=\d\d(?!\d))/g, '$1:'), out: string[][] = [], w = s.match(/(?<![a-z\d:])\d{1,2}:\d\d|(?<![a-z\d:])\d+(?!\d)|[\p{L}\p{M}]+/gu) ?? [], pad = (h: number, m: string) => `${String(h).padStart(2, '0')}:${m}`;
   if (FROM_SIX.test(text)) return out;
+  // "6 and 7 in the morning", "every morning at 6 and 7": the one part of the day is for all of them. "6 in the evening and at 7" says nothing about seven.
+  const day = w.flatMap((x, i) => (partOf(x) ? [i] : [])), hour = w.flatMap((x, i) => (isNumber(x) && !isAmount(w, i, isNumber) ? [i] : [])), all = !day.length || hour.length < 2 || (day.length === 1 && !w.some((x) => /^[ap]m$/.test(x)) && (day[0] < hour[0] || day[0] > hour.at(-1)!)); if (!all) part = '';
   w.forEach((x, i) => {
     const t = /^(\d{1,2})(?::(\d\d))?$/.exec(x), h = t ? +t[1] : partOf(x) || (x === 'saat' && isNumber(w[i + 1] ?? '')) ? undefined : HOURS().get(x); if (h === undefined || (!t && /^(?:a|an|un|una|une|uno|um|uma|ein|eine|et|ek|do)$/.test(x) && !/^(?:am|pm|baje|bje|uhr|heures?|gante|gantala|mani|manikku|vaje|vage|vagye|horas?)$/.test(w[i + 1] ?? '')) || h > 23 || +(t?.[2] ?? 0) > 59) return;
     if (isAmount(w, i, isNumber) || unsure(w, i)) return;   // "2 tablets", "500 mg", "for 5 days", "6 at 9 pm", and a half or some minutes that nobody could reckon

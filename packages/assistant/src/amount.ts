@@ -23,7 +23,7 @@ export function isAmount(w: string[], i: number, n: (x: string) => boolean): boo
   if (saysMedicine(w[i - 1] ?? '') && /^\d+$/.test(w[i]) && /^\d+$/.test(after)) return true;
   // "6 at 9 pm": its hour comes right behind it.
   if (/^\d+$/.test(w[i]) && AT.test(after) && n(next)) return true;
-  // "10 subah 8 baje": so does this one, with the part of the day between them.
-  if (/^\d+$/.test(w[i]) && !MARK.test(after) && partOf(after) && n(next) && MARK.test(w[i + 3] ?? '')) return true;
+  // "10 subah 8 baje": so does this one, with the part of the day between them. "At 9 at night, 7:50 am" are two hours.
+  const front = w[i - 1] ?? ''; if (/^\d+$/.test(w[i]) && !AT.test(front) && !MARK.test(front) && !partOf(front) && !/^(?:and|aur|y|e|et|und)$/.test(front) && !MARK.test(after) && partOf(after) && n(next) && MARK.test(w[i + 3] ?? '')) return true;
   return OR.test(after) && n(next) && !MARK.test(w[i + 3] ?? '') && isAmount(w, i + 2, n);
 }

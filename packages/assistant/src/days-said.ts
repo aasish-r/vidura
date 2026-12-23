@@ -77,7 +77,7 @@ export function rhythmIn(said: string, today: Day): Said | undefined {
   take(NTH, (m) => { const day = +(m[1] ?? m[2] ?? m[3]); if (day < 1 || day > 31 || out.months) return false; out.months = 1; out.monthDay = day; return true; });
   take(TURN, (m) => { if (out.weeks || out.on) return false; out.weeks = 2; out.on = days(m[1]); return true; });
   for (const [r, unit, count] of ADVERBS) take(re(`(?:${ONCE} )?${r.source.slice(1, -1)}`), () => often(unit === 'weeks' ? 'WK' : 'MO', count));
-  take(FORTNIGHT, () => often('WK', 2)); take(UNITED, (m) => often(m[2], m[1] ? n(m[1]) : 1)); take(ONCE_A, (m) => (m[4] ? often(m[4], +m[3]) : often(m[1] ?? m[2], 1)));
+  take(FORTNIGHT, () => often('WK', 2)); take(re(`(?:${ONCE} )?(?:${EV}|a|per) (?:quarter|trimestre|quartal|trimestral)`), () => often('MO', 3)); take(UNITED, (m) => often(m[2], m[1] ? n(m[1]) : 1)); take(ONCE_A, (m) => (m[4] ? often(m[4], +m[3]) : often(m[1] ?? m[2], 1)));
   take(EVERY, (m) => { const each = m.slice(1).map((x) => n(x ?? '')).find((x) => x) ?? 2; if (out.every || out.weeks || out.months) bad = true; out.every = each; return each > 1; });
   take(SKIPS, (m) => { off = [...off, ...days(m[1] ?? m[2] ?? '')]; return true; });
   take(UNTIL, (m) => { if (out.until) bad = true; out.until = next(days(m[1] ?? m[2])[0]); return true; });
@@ -94,6 +94,6 @@ export function rhythmIn(said: string, today: Day): Said | undefined {
   const left = [...line.matchAll(ODD)].map((m) => said.slice(at[m.index].from, at[m.index + m[0].length - 1].to)), one = left.length === 1 && /^D\d$/.test([...line.matchAll(ODD)][0][0]) && !cut.length;
   if (bad) return { rest: said, odd: left.join(', ') || cut.map(([a, b]) => said.slice(a, b)).join(', ') }; if (left.length && !one) return { rest: said, odd: left.join(', ') };
   const inside = ODD_INSIDE.exec(said); if (inside) return { rest: said, odd: inside[0] };
-  if (!cut.length) return undefined; if (out.on?.length === 7) delete out.on; if (out.from && out.until && out.until < out.from) out.until = addDays(out.until, 7);
+  if (!cut.length) return undefined; if (out.on?.length === 7) delete out.on; if (out.weeks === 1 && out.on) delete out.weeks; if (out.from && out.until && out.until < out.from) out.until = addDays(out.until, 7);
   const rest = cut.sort((a, b) => b[0] - a[0]).reduce((s, [a, b]) => `${s.slice(0, a)} ${s.slice(b)}`, said).replace(/\s+([,.])/g, '$1').replace(/(?:\s*,)+\s*$/, '').replace(/\s+/g, ' ').trim(); return { ...out, rest, ...(dates && !out.weeks && !off.length && !/(?:^| )(?:every|each|daily|roz|har) /.test(line) ? { dates: true as const } : {}) };
 }

@@ -23,6 +23,7 @@ export interface Reply {
   care?: Turn['care']; sealedKind?: string;
   wish?: Answer['wish'];         // what may be offered to the people who make Vidura
   asksDose?: true;               // a question about a tablet: no task is offered for it
+  beside?: true;                 // taken twice, or it came up again
   uses?: Id[]; facts?: { text: string; about?: Id }[];
   waits?: Waits; provisional?: true;
   /** The records this answer was made from, by name or by their words. When one of them is forgotten, every device takes the answer out, and `lost` is what is left (core/taken.ts). */

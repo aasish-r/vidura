@@ -160,10 +160,15 @@ class Filing {
     this.change([...kept, { ...r, rule }]);
   }
   private medicine(x0: Deed): void {
+    if (x0.resumes) { for (const t of this.hours(x0.dose!)) { if (x0.goesOn && t.rule!.until && t.rule!.until !== t.rule!.from) { const { until: _, ...on } = t.rule!; this.put({ ...t, rule: on }); } this.lift(t.id, this.c.today); } return; }
     const { c } = this, name = (x0.dose || medicineIn(x0.what) || x0.what).trim(), x = x0, day = x.when.day ?? c.today;
     const there = [...this.d.things()].find((t) => t.role === 'line' && t.line?.unit === 'dose' && t.state !== 'dropped' && sameDose(t.name, name)), rule: Rule = x.repeat ? { ...this.rule(x), ...(x.when.untilDay ? { until: x.when.untilDay } : {}) } : { freq: 'day', from: day, until: day, at: x.when.at, minutes: 60 };
     // Said twice, it is one medicine: the same hours are not written down a second time, or it would ring for two.
-    const facts = (r: Rule) => canon({ freq: r.freq, every: r.every ?? 1, on: [...r.on ?? []].sort(), monthDay: r.monthDay ?? null, at: r.at ?? null, until: r.until ?? null }); if (this.hours(name).some((t) => facts(t.rule!) === facts(rule) && t.rule!.from <= rule.from)) return;
+    const facts = (r: Rule) => canon({ freq: r.freq, every: r.every ?? 1, on: [...r.on ?? []].sort(), monthDay: r.monthDay ?? null, at: r.at ?? null, until: r.until ?? null }); const from = rule.from > c.today ? rule.from : c.today, had = this.hours(name).find((t) => facts(t.rule!) === facts(rule) && t.rule!.from <= rule.from);
+    // Set again, and some of its days had been stopped: from the day that is said they ring again, or the week that was left out would stay silent behind "every day".
+    if (had) { this.lift(had.id, from); return; }
+    // It was stopped from a later day on. Set again, it goes on, and no second one rings beside it until then.
+    const ends = x.repeat && !rule.until ? this.hours(name).find((t) => t.rule!.until && t.rule!.until >= c.today && t.rule!.until !== t.rule!.from && facts({ ...t.rule!, until: undefined }) === facts(rule) && t.rule!.from <= rule.from) : undefined; if (ends) { const { until: _, ...on } = ends.rule!; this.put({ ...ends, rule: on }); this.lift(ends.id, from); return; }
     // The same medicine at the same hour, and now on other days: the rule is changed. A second one beside it would go on ringing on the day that was just left out.
     // "Instead of 21:00": that very hour goes, and its record goes on with the new one, so that what was taken stays with it.
     const old = x.replaces ? this.hours(name).find((t) => t.id === x.replaces) : undefined; if (old) { this.atHour(old, rule); return; }
@@ -176,6 +181,8 @@ class Filing {
     const line = there ?? this.thing('line', upper(name), { ...about, page: 'body', line: { unit: 'dose', shape: 'sum', kind: 'body' } }); this.put(line);
     this.put(this.thing('rhythm', line.name, { ...about, serves: line.id, give: 'skip', rule, does: [{ thing: line.id, kind: 'reads', n: 1, unit: 'dose' }] }));
   }
+  /** What was left out of this one and is still to come, from that day on, is due again. */
+  private lift(id: Id, from: Day): void { const { c } = this; this.change(c.s.touching(id).filter((h) => h.thing === id && h.act === 'do' && h.state === 'skipped' && !!h.slot && h.when.day >= from && (h.when.start ?? h.when.day) > c.now).map((h) => ({ ...h, state: 'planned' as const }))); }
   /** Everything that repeats for a medicine of that name, on whichever device it was written down. With no name: for all of them. */
   private hours(name: string): Thing[] { return [...this.d.things()].filter((t) => t.role === 'rhythm' && t.rule && t.state !== 'dropped' && isDose(this.c.s, t) && (!name || sameDose(doseName(this.c.s, t), name) || sameDose(t.name, name))); }
   private waiting(name: string, day: Day): Happening[] {
@@ -245,6 +252,12 @@ class Filing {
     if (x.dose) {   // one day's dose, or the whole medicine when they said that it has ended
       const own = x.turn ? happening(c, x.turn.id) : undefined; if (own) { if (own.state === 'planned') this.change([{ ...own, state: 'skipped' }]); return; }
       if (x.replaces) { this.change(this.hours(x.dose).filter((r) => r.id === x.replaces).map((r) => ({ ...r, state: 'dropped', closed: c.now }))); return; }
+      // From a day on, or some days of it, as they were said back. A last day that stands already is never put later: cancelling adds nothing.
+      if (x.pause) {
+        const { first, last, at } = x.pause, of = this.hours(x.dose).filter((r) => !at || r.rule!.at === at), ids = new Set(of.map((r) => r.id));
+        if (last) this.change(c.s.between(first, last).filter((o) => o.act === 'do' && o.state === 'planned' && !!o.slot && ids.has(o.thing!)).map((o) => ({ ...o, state: 'skipped' as const })));
+        else this.change(of.flatMap((r): Thing[] => { const until = addDays(first, -1), had = r.rule!.until; return had && had <= until ? [] : first <= c.today || (r.rule!.from && r.rule!.from > until) ? [{ ...r, state: 'dropped' as const, closed: c.now }] : [{ ...r, rule: { ...r.rule!, until } }]; })); return;
+      }
       if (x.when.day) { const o = this.nearest(this.waiting(x.dose, x.when.day), x.when.at); if (o) this.change([{ ...o, state: 'skipped' }]); } else this.change(this.hours(x.dose).map((r) => ({ ...r, state: 'dropped', closed: c.now }))); return;
     }
     // These days of it, or all from a day on. A series ends whole only when no day was said.

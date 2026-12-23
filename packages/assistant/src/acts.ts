@@ -63,6 +63,8 @@ export interface Deed {
   turns?: Id[];                  // drop or move of something that repeats: exactly these days of it, and no other
   from?: Day;                    // drop of something that repeats: from this day on, and not before
   off?: { first: Day; last?: Day };   // drop: more than one day goes, and these are the first and the last of them. Without a last one: all that would have come
+  /** Drop of a medicine: its doses from this day to the last one, or for good without a last one. `at`: only this hour of it. `says`: the days as they were said back, with the last dose before them and the next one after. */
+  pause?: { first: Day; last?: Day; at?: Clock; says?: { first: Day; last?: Day; next?: Day; before?: Day } };
   but?: [Day, Day][];            // something that comes again: not on these days
   note?: string;                 // something that comes again: a reason or a place, in the person's words. It limits nothing
   another?: true;                // log of a dose: one more than the one that is marked already, because the person said so
@@ -74,6 +76,11 @@ export interface Deed {
   owes?: true;                   // lend, borrow: somebody owes, and the sentence does not say that money went from one to the other. No account moves for it (docs/decisions/148)
   flow?: 'in' | 'out';           // log: this was put into an account or a fund, or taken out of it. It is not what is there now
   left?: true;                   // log of a dose: it was left out, and not taken
+  picked?: true;                 // drop or log of a medicine: the person chose it by a button, so which one is not asked again
+  all?: true;                    // drop of a medicine: "all of them", every hour it has. Which one is not asked again
+  resumes?: true;                // a medicine: what was left out of it and is still to come is due again. Nothing is added
+  goesOn?: true;                 // with `resumes`: its last day goes as well, because the person said so
+  clause?: string;               // with `left`: the part of the sentence that speaks of this medicine
   heard?: true;                  // read without a model. Shown "as heard" until it is read again
 }
 /** A question the phone can put to its own records: what to weigh, or what to look up. */

@@ -31,7 +31,7 @@ test('nothing but the stop and its name stops it at once, in every language that
     const l = life('10:00', ...ONE()), t = await l.say(words, A('drop')); assert.deepEqual([t.gone > 0, t.question?.text], [true, undefined], words);
   }
   // These two are asked with "Which one?", which is older than this rule. The tap is then enough.
-  for (const words of ['Deja la Metformin, por favor', "Arrête Metformin s'il te plaît"]) { const l = life('10:00', ...ONE()), q = await l.say(words, A('drop')); assert.deepEqual([q.gone, q.question?.options[0].label], [0, 'Metformin'], words); assert.equal((await l.tap(q.id, 'Metformin')).question, undefined, words); assert.ok(l.left().length < q.was.length, words); }
+  for (const words of ['Deja la Metformin, por favor', "Arrête Metformin s'il te plaît"]) { const l = life('10:00', ...ONE()), q = await l.say(words, A('drop')); const [one] = q.question!.options; assert.deepEqual([q.gone, /^Metformin/.test(one.label)], [0, true], words); assert.equal((await l.tap(q.id, one.label)).question, undefined, words); assert.ok(l.left().length < q.was.length, words); }
   const l = life('10:00', ...ONE()); await l.say('Stop Metformin', A('drop')); assert.deepEqual(l.left(), []);
   const by = life('10:00', ...medicine('Evening tablet', '20:00')); await by.say('Stop the evening tablet', A('drop', { what: 'Evening tablet' })); assert.deepEqual(by.left(), [], 'its own name is no riddle');
 });

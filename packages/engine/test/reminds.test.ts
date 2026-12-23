@@ -2,6 +2,8 @@
 // Clock: 23 December 2026, 15:26 in India, a phone that may ring, nobody else to read the sentence. No native speaker has read the ones that are not English.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { fillIndia } from '@vidura/assistant';
+import { soonIn } from '../../assistant/src/soon.ts';
 import { createEngine, type Options } from '../src/host.ts';
 import type { Agenda } from '../src/phone.ts';
 
@@ -113,4 +115,26 @@ test('typed as an answer, a time from now counts, and the day beside an hour is 
 });
 test('a tablet in a little while is one dose, or is said back and asked, and never becomes an ordinary reminder', async () => {
   for (const said of ['remind me to take my tablet in 3 minutes', '3 minute baad dawai yaad dilana', '3 nimishallo tablet vesukovali gurthu cheyyi']) { const { e } = await phone(), t = await e.say(said); assert.ok(`${t.line} ${t.question?.options[0].label}`.includes('15:29'), said); assert.ok(!/every day|Roz/.test(`${t.line} ${t.question?.options[0].label}`), said); assert.ok((await rung(e)).every((x) => /15:29 (?:Tablet|Medicine)|15:59/.test(x)), said); }
+});
+// ---- what a tester found who had not seen the rules
+test('a length is taken whole or not at all: half hours, two numbers side by side, a figure left over', async () => {
+  for (const [said, minutes, name] of [['savaa do ghante baad chai yaad dilana', 135, 'Chai'], ['saade teen ghante baad chai yaad dilana', 210, 'Chai'], ['dhed ghante baad chai yaad dilana', 90, 'Chai'], ['paune do ghante baad chai yaad dilana', 105, 'Chai'], ['రెండున్నర గంటల్లో పాలు కొనాలి గుర్తు చేయి', 150, 'పాలు కొనాలి'], ['paavu gantalo tea tagali gurthu cheyyi', 15, 'Tea tagali'], ['remind me in 1 hour 15 to call Asha', 75, 'Call Asha'], ["remind me in an hour's time to call Asha", 60, 'Call Asha'], ['motor band karna mat bhoolna 10 minute mein', 10, 'Motor band karna'], ['set a timer for 5 minutes', 5, 'Timer'], ['wake me up in 20 minutes', 20, 'Wake up']] as const) { const { e } = await phone(); await e.say(said); assert.deepEqual(await rung(e), [`${wall(START + minutes * 60_000)} ${name}`], said); }
+  for (const [said, first] of [['do teen minute baad chai yaad dilana', '3 minute mein, 15:29'], ['remind me in 1 hr 5 to call Asha', 'In 1 hour, 16:26'], ['remind me in 1 hour 15 people for the party', undefined], ['remind me in an hour or so to call Asha', 'In 1 hour, 16:26'], ['walked 30 minutes, remind me in 10 minutes to drink water', 'In 10 minutes, 15:36'], ['spent 200 on auto and remind me in 20 minutes to pay rent', 'In 20 minutes, 15:46'], ['remind me in 20 minutes there is no milk', 'In 20 minutes, 15:46']] as const) { const { e } = await phone(), t = await e.say(said); assert.equal(t.state, 'asking', said); if (first) assert.equal(t.question!.options[0].label, first, said); assert.deepEqual(await rung(e), [], said); }
+});
+test('counted from something else, refused, or only told: nothing is set, and no time of it is offered', async () => {
+  for (const said of ['khane ke 1 ghante baad walk karna yaad dilana', 'मीटिंग के 10 मिनट बाद आशा को फ़ोन करना याद दिलाना', 'meeting ayina 10 nimishala tarvata Asha ki call cheyyali gurthu cheyyi', '10 minute mein yaad mat dilana', '10 nimishallo gurthu cheyyaku', 'Asha 10 minute mein aa rahi hai', 'khana 10 minute mein ban jayega', 'home in 10 minutes']) { const { e } = await phone(), t = await e.say(said); assert.deepEqual(await rung(e), [], said); assert.ok(!t.question?.options.some((o) => o.key === 'said'), said); }
+});
+test('the dice: every length from a minute to a day, in figures, in four ways of writing', async () => {
+  await fillIndia(); const wrong: string[] = []; let n = 0;
+  for (let m = 1; m < 1440; m++) { const h = Math.floor(m / 60), r = m % 60; for (const s of [`remind me in ${m} minutes to call Asha`, `${m} minute baad chai yaad dilana`, `${m} मिनट बाद चाय याद दिलाना`, `${m} nimishallo tea tagali gurthu cheyyi`, ...(h ? [`remind me to call Asha in ${h} ${h === 1 ? 'hour' : 'hours'}${r ? ` ${r} minutes` : ''}`, ...(r ? [] : [`${h} ghante baad chai yaad dilana`, `${h} gantala tarvata tea tagali gurthu cheyyi`])] : [])]) { n++; const x = soonIn(s); if (!x?.sure || x.minutes !== m || !/^(?:Call Asha|Chai|चाय|Tea tagali)$/.test(x.what)) wrong.push(`${s}: ${x?.minutes} ${x?.what}`); } }
+  assert.deepEqual(wrong.slice(0, 5), []); assert.ok(n > 7000);
+});
+test('the other half of the talk: a day in Hindi with the hour, a tablet, nothing at all, and a button whose hour is over', async () => {
+  for (const [said, at] of [['kal subah 7 baje', '12-24 07:00'], ['aaj shaam 6 baje', '12-23 18:00']] as const) { const { e } = await phone(); await e.say('remind me to call Asha'); await e.say(said); assert.deepEqual(await rung(e), [`${at} Call Asha`], said); }
+  { const { e } = await phone(); await e.say('remind me to take my tablet'); await e.say('in 20 minutes'); assert.ok((await rung(e)).every((x) => /15:46|16:16/.test(x) && !/Pm/.test(x))); assert.ok((await rung(e)).length > 0); }
+  { const { e } = await phone(); await e.say('remind me in 10 minutes'); await e.say('nothing'); assert.deepEqual(await rung(e), []); }
+  { const { e } = await phone(); await e.say('remind me in 10 minutes'); await e.say('to call Asha'); assert.deepEqual(await rung(e), ['12-23 15:36 Call Asha']); }
+  { const { e, later } = await phone(Date.parse('2026-12-23T17:20:00+05:30')), t = await e.say('remind me to call Asha'); later(60); assert.match((await press(e, t.id, 'h18')).question!.text, /^18:00 has passed today\./); }
+  { const { e } = await phone(), t = await e.say('remind me in about 10 minutes to stir the soup'); await press(e, t.id, 'n60'); assert.deepEqual(await rung(e), ['12-23 16:26 Stir the soup'], 'no button leaves the time in the name'); }
+  { const { e } = await phone(), t = await e.say('remind me in about 20 minutes to take my tablet'); assert.equal(t.question?.options[0].label, 'In 20 minutes, 15:46'); await press(e, t.id, 'said'); assert.ok((await rung(e)).every((x) => !/12-24/.test(x)), 'one dose, and not every day'); }
 });

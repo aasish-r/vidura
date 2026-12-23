@@ -11,7 +11,7 @@ import type { Opens } from './reader.ts';
 /** What the assistant may know without asking. Names and places are here only so that they can be hidden. */
 export interface Me extends Known {
   /** A time counted from now that stands in this sentence (soon.ts). */
-  near?: { minutes: number; what: string; now: boolean; /** They asked to be reminded, and it is the only time in the sentence: it is asked about, and no rule makes another hour of its figures. */ ask?: string };
+  near?: { minutes: number; what: string; now: boolean; /** Its name may go without the time. */ marked: boolean; /** They asked to be reminded. */ asked: boolean; /** They asked to be reminded, and it is the only time in the sentence: it is asked about, and no rule makes another hour of its figures. */ ask?: string };
   now: Wall; today: Day;         // today as lived: before sleep it is still yesterday's date
   zone: string; currency: string; country: string;
   address: string;               // "madam", a name, or empty. Never leaves the phone

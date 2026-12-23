@@ -5,8 +5,6 @@ const find = (words) => [...document.querySelectorAll('button')].find((b) => b.t
 async function until(what, look, most) {
   for (let from = performance.now(), said = 1; ;) { const x = look(); if (x) return x; const ms = performance.now() - from; if (ms > most) throw new Error(`${what} did not come: ${document.body.innerText.slice(0, 200)}`); if (ms > said * 5000) { said++; void tell({ waits: what, ms: Math.round(ms), page: document.body.innerText.slice(0, 80) }); } await wait(50); }
 }
-/** The rows of the page of tasks. The day beside it on a wide screen, or still there on a slow phone, names what has no day too, and that is not a second one. */
-const ladders = () => [...document.querySelectorAll('main .name')].filter((x) => !x.closest('.day') && x.checkVisibility() && x.textContent.includes('Buy a ladder'));
 const opened = () => tell({ open: Math.round(performance.now()) });
 try {
   if (!n) {
@@ -15,7 +13,10 @@ try {
     await wait(100); bar.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true })); await until('the answer', () => document.querySelector('.turn .voice'), 30_000);
   } else {
     await until('the day', () => document.querySelector('.day'), 30_000); await opened(); location.hash = '#/tasks/personal';
-    await until('the ladder', () => ladders().length, 30_000); await wait(300); await tell({ ladder: ladders().length, page: document.body.innerText.slice(0, 200) });
+    // Counted in the list of tasks alone, and only once that list is there. The day names the ladder too: beside the tasks where there is room, and before them where the page is slow to change.
+    const all = (e) => (e?.innerText ?? '').split('Buy a ladder').length - 1, days = () => [...document.querySelectorAll('.day-side, .day')].filter((e) => !e.parentElement.closest('.day-side, .day')).reduce((sum, e) => sum + all(e), 0), listed = () => all(document.body) - days();
+    await until('the ladder in the list', () => listed() > 0, 30_000); await wait(300); const ladder = listed(), day = days();
+    await tell({ ladder, day, wide: innerWidth, ...(ladder === 1 && day < 2 ? {} : { page: document.body.innerText.replace(/\s*\n\s*/g, ' | ').slice(0, 600) }) });
   }
   if (n === 5) await tell({ end: true }); else { await wait(500); sessionStorage.setItem('opening', n + 1); if (n % 2) { location.hash = '#/'; await wait(100); location.reload(); } else location.href = `/?opening=${n + 1}`; }
 } catch (e) { await tell({ wrong: e.message, end: true }); }

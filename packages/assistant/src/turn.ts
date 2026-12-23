@@ -169,6 +169,8 @@ async function beginsWith(text: string, r: Pick<Reading, 'acts'> | undefined, v:
   // "Track headaches" is understood as it stands.
   const w = (!all.length || empty || (!loose && all.some((a) => a.do !== 'track')) ? rules.wishOf(text) : undefined) ?? (loose && (!r || empty) ? rules.wishOf(text, true) : undefined) ?? (track ? { kind: track } : undefined);
   // "Help me" is a heavy word by itself, and the most natural one here. Only where every other word is known does it mean no more than that. Whatever else is heavy goes to the care page, as everywhere.
+  // "Will you remind me of my tablet?" has its own road, with an hour at the end of it.
+  if (w && 'pick' in w && w.pick === 'medicine' && reminds(text)) return undefined;
   if (!w || (doubtful(text) && !('known' in w && w.known && !doubtful(text.replace(/\bhelp me\b/gi, 'please'))))) return undefined;
   return { ...nothing(keep), state: 'asking', question: rules.wishAsks({ need: 'wish', kind: w.kind, ...('pick' in w && w.pick ? { pick: w.pick } : {}) }, v) };
 }

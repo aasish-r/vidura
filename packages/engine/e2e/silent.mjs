@@ -11,7 +11,7 @@ const kind = process.argv[2], only = process.argv[3] ?? '', PORT = 8821, server 
 process.stdout.write(`${kind}\n`); const never = 'new Promise(() => {})';
 /** What is laid in front of the thread's own code. */
 const QUIET = {
-  'about its lock': `LockManager.prototype.request = () => ${never}; LockManager.prototype.query = () => ${never};`, 'about its small database': 'IDBFactory.prototype.open = () => ({});', 'about its folder': `StorageManager.prototype.getDirectory = () => ${never};`, 'about its files': `FileSystemFileHandle.prototype.createSyncAccessHandle = () => ${never};`,
+  'about its lock': `LockManager.prototype.request = () => ${never};`, 'about its small database': 'IDBFactory.prototype.open = () => ({});', 'about its folder': `StorageManager.prototype.getDirectory = () => ${never};`, 'about its files': `FileSystemFileHandle.prototype.createSyncAccessHandle = () => ${never};`,
 };
 /** `quiet`: how many threads get no answer. Each has a folder of its own: WebKit keeps nothing without one, and then nothing is asked. */
 const open = async (code, quiet) => { const ctx = await playwright[kind].launchPersistentContext(mkdtempSync(join(tmpdir(), 'silent-'))), p = await ctx.newPage(); let n = 0; await p.route(/src\/worker\.ts$/, async (r) => { const got = await r.fetch(); await r.fulfill({ response: got, body: `${n++ < quiet ? code : ''}\n${await got.text()}` }); }); await p.goto(url); await p.evaluate(() => { window.said = 0; window.engine.status((s) => { if (s.trouble === 'silent') window.said++; }); }); return { p, ctx, threads: () => n }; };
@@ -22,11 +22,11 @@ const kept = async (p) => { assert.equal(await p.evaluate(() => window.said), 0,
 await Promise.all(Object.entries(QUIET).map(([what, code]) => test(`the browser says nothing ${what}: the engine begins again, and what was written meanwhile is kept once`, async () => {
   const { p, ctx, threads } = await open(code, 1), wrote = p.evaluate(() => window.write('monsoon')); wrote.catch(() => {}); await until(p, () => window.now?.ready === true, 'never became ready', 25_000); assert.ok((await wrote).ok); await kept(p); assert.equal(threads(), 2); await ctx.close();
 })));
-await test('it stays silent: the page says so, asks again and again, and each time waits longer', async () => {
-  const { p, ctx, threads } = await open(QUIET['about its lock'], 99); await until(p, () => window.now?.trouble === 'silent', 'it says nothing', 15_000); await p.waitForTimeout(9000); const n = threads(); assert.ok(n >= 2 && n <= 4, `${n} threads`); await ctx.close(); return `${n} threads in some ten seconds`;
+await test('it is silent to everything: the page says so, and a new thread is tried only after a long time', async () => {
+  const { p, ctx, threads } = await open(`LockManager.prototype.request = () => ${never}; LockManager.prototype.query = () => ${never};`, 99); await until(p, () => window.now?.trouble === 'silent', 'it says nothing', 6000); assert.equal(threads(), 1); await p.waitForTimeout(9000); const n = threads(); assert.equal(n, 2); await ctx.close();
 });
-await test('it answers late, but it does: the engine waits long enough at last', async () => {
-  const { p, ctx, threads } = await open('const all = LockManager.prototype, { request, query } = all, later = (f) => async function (...a) { await new Promise((r) => { setTimeout(r, 4000); }); return f.apply(navigator.locks, a); }; all.request = later(request); all.query = later(query);', 99); await until(p, () => window.now?.ready === true, 'never became ready', 30_000); assert.equal(await p.evaluate(() => window.rows()), 0); const n = threads(); await ctx.close(); return `${n} threads`;
+await test('it answers late, but it does: one thread waits for it, and none is thrown away', async () => {
+  const { p, ctx, threads } = await open('const all = LockManager.prototype, { request, query } = all, later = (f) => async function (...a) { await new Promise((r) => { setTimeout(r, 4000); }); return f.apply(navigator.locks, a); }; all.request = later(request); all.query = later(query);', 99); await until(p, () => window.now?.ready === true, 'never became ready', 30_000); assert.equal(await p.evaluate(() => window.rows()), 0); assert.equal(threads(), 1); await ctx.close();
 });
 await test('another window holds the records and says nothing: that is no silence of the browser, and nothing begins again', async () => {
   const { p, ctx, threads } = await open('', 0); await until(p, () => window.now?.ready === true, 'never became ready', 15_000); const q = await ctx.newPage(); await p.evaluate(() => { window.engine.end({ ready: false }); });

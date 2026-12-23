@@ -10,6 +10,7 @@ import { everyMinute } from './minute.ts';
 import { posted } from './post.ts';
 import { readFirst } from './look-first.ts';
 import { L } from './lines.ts';
+import { patient } from './patience.ts';
 import { Newer, type Rows } from './saved.ts';
 import type { Place } from './views/types.ts';
 import { type Ask, CHANNEL, nothingYet, type Port, serve, type Start, type Tell, WINDOWS, type Word } from './wire.ts';
@@ -31,6 +32,12 @@ const went = async (part: () => unknown) => { try { await part(); return true; }
 /** SQLite as the page made it ready, or nothing when it could not. */
 let give: (m: WebAssembly.Module | undefined) => void; const made = new Promise<WebAssembly.Module | undefined>((yes) => { give = yes; });
 
+/** Each step to a file of the store is a question of its own, so that many slow ones are not one that is lost. The library asks them, and tells nobody. */
+function watchFiles(asked: <T>(p: Promise<T>) => Promise<T>): void {
+  const watched = <K extends string>(on: { prototype: Record<K, (...a: never[]) => Promise<unknown>> } | undefined, ...names: K[]) => { for (const n of names) { const was = on?.prototype[n]; if (was) on.prototype[n] = function (this: unknown, ...a: never[]) { return asked(was.apply(this, a)); }; } };
+  const all = globalThis as unknown as Record<string, { prototype: Record<string, (...a: never[]) => Promise<unknown>> } | undefined>;
+  watched(all.FileSystemDirectoryHandle, 'getDirectoryHandle', 'getFileHandle'); watched(all.FileSystemFileHandle, 'createSyncAccessHandle');
+}
 async function run(start: Start): Promise<void> {
   const { papers } = start, life = { ...(papers ? { papers: { thread: () => pdfThread(papers) } } : {}), clock: Date.now, open: () => performance.now(), random, ...(start.made ? { made: start.made } : {}), zone: start.zone, locale: start.locale, place: (): Place => ({ kind: start.key ? 'phone' : 'web', ...(start.own ? { own: start.own } : {}) }) };
   everyMinute(() => host?.tick());
@@ -39,12 +46,12 @@ async function run(start: Start): Promise<void> {
   // Made ready by the page while this thread read its own code (`Start.sqlite`), or fetched here.
   const from = new URL('../vendor/sqlite3.wasm', import.meta.url).href, store = start.sqlite ? made.then((m) => m ?? program(from)) : program(from), sqlite = Promise.all([init({ print() {}, printErr() {}, instantiateWasm(imports, done) { void store.then(async (m) => { done(await WebAssembly.instantiate(m, imports), m); }).catch(() => { /* said by `sqlite` */ }); } }), store]).then(([lib]) => lib);
   sqlite.catch(() => { /* it is waited for below, and fails there */ });
-  /** A browser may leave a question without an answer, for ever: on a simulated iPhone it did at the very first start. The same question asked by a new thread may get one, so the client begins again with a new one, and that one waits twice as long. What is only slow is so waited for at last. */
-  let ever = false; const patience = start.patience ?? PATIENCE, silent = () => { tell({ k: 'silent', untouched: !ever }); },
-    answered = <T>(asked: Promise<T>, within = patience): Promise<T> => { const t = setTimeout(silent, within); return asked.finally(() => { clearTimeout(t); }); };
-  // Said only when the second one gets no answer at once either: for a moment it would only frighten.
-  const saying = start.again ? setTimeout(() => { page.say(nothingYet(start, { trouble: 'silent' })); }, 2000) : undefined;
-  const keeps = answered(hasStorage()); let vault: Vault | undefined, knew = start.life, way: Joins | undefined;
+  /** A browser may leave a question about its own store without an answer, for ever. A new thread that asks again may get one, so the client begins again with a new one, and that one waits twice as long (patience.ts). */
+  let ever = false; const silence = () => { page.say(nothingYet(start, { trouble: 'silent' })); }, watch = patient({ patience: start.patience ?? PATIENCE, now: () => performance.now(), query: () => navigator.locks.query(), every: (ms, f) => { const t = setInterval(f, ms); return () => { clearInterval(t); }; }, waiting: silence, lost: () => { tell({ k: 'silent', untouched: !ever }); } });
+  watchFiles(watch.asked);
+  // For the second thread it is said soon, but not at once: for a moment it would only frighten.
+  const saying = start.again ? setTimeout(silence, 2000) : undefined;
+  const keeps = watch.asked(hasStorage()); let vault: Vault | undefined, knew = start.life, way: Joins | undefined;
   /** The disk went away under the engine, and this window is about to open the records again. `last`: when that was, `whole`: they are read at once from now on. */
   let lost = false, last = -Infinity, whole = false, slow: ReturnType<typeof setTimeout> | undefined;
   /** Not said of a moment that nobody notices. The pages stand meanwhile as they were drawn, and what is asked waits. */
@@ -74,7 +81,7 @@ async function run(start: Start): Promise<void> {
   };
   /** Hold the records for as long as nobody else asks for them. Then wait for our next turn. `alone`: this window keeps nothing. `over`: what it held was forgotten, and it begins nothing by itself. */
   const hold = async (): Promise<'next' | 'alone' | 'over'> => {
-    let kept: Beside; const near = answered(beside(start.key, knew)); near.catch(() => { /* it is waited for below, and fails there */ });
+    let kept: Beside; const near = watch.asked(beside(start.key, knew)); near.catch(() => { /* it is waited for below, and fails there */ });
     try { if (!await keeps) return 'alone'; kept = await near; } catch { if (!vault) return 'alone'; back(); page.say(nothingYet(start, { trouble: lost ? 'broken' : 'elsewhere' })); await new Promise((r) => { setTimeout(r, 3000); }); return 'next'; }
     try {
       if (!kept.over) return await held(kept);
@@ -86,7 +93,7 @@ async function run(start: Start): Promise<void> {
   const held = async (kept: Beside): Promise<'next' | 'over'> => {
     let db: Opened; knew = kept.life; tell({ k: 'life', life: knew }); way = roads && { ...roads, seeds: seedsOf(kept) };
     if (!vault) { vault = new Vault(await sqlite.catch((e: unknown) => { back(); page.say(nothingYet(start, { trouble: 'broken' })); throw e; })); at('sqlite'); }
-    try { db = await answered(vault.open(kept.key)); } catch (e) {
+    try { db = await vault.open(kept.key); } catch (e) {
       if (e instanceof Unreadable) { back(); page.say(nothingYet(start, { trouble: 'unreadable' })); throw e; }
       back(); page.say(nothingYet(start, { trouble: lost ? 'broken' : 'elsewhere' })); await new Promise((r) => { setTimeout(r, 3000); }); return 'next';      // never an empty store instead: try again
     }
@@ -123,11 +130,7 @@ async function run(start: Start): Promise<void> {
     else if (data === 'have' && !host) { back(); if (newer && !over) { back(); page.say(nothingYet(start, { trouble: 'elsewhere' })); } else word('please'); }
   };
   looked = start.looked ?? 0; word('please');
-  /** Whoever waits for this lock may wait for long, because another window has the records. Only when the browser does not even say who has it, or that nobody has, is it silent. */
-  const turn = () => {
-    const t = setInterval(() => { void answered(navigator.locks.query(), patience / 2).then((q) => { if (!got && !q.held?.some((l) => l.name === LOCK)) silent(); }, () => { /* it answered */ }); }, patience / 2); let got = false;
-    return navigator.locks.request(LOCK, () => { got = true; clearInterval(t); return hold(); });
-  };
+  const turn = () => { const given = watch.lock(LOCK); return navigator.locks.request(LOCK, () => { given(); return hold(); }); };
   let first: ReturnType<typeof turn> | undefined = turn();
   // The first question about a zone makes the browser fetch what it knows of zones, a good part of a tenth of a second on a slow phone. The thread has nothing to do now, and the first day needs it.
   try { wallAt(0, start.zone); } catch { /* a zone it does not know is met where it matters */ }

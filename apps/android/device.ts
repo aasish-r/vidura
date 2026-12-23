@@ -194,6 +194,7 @@ await check('Text shared from another app waits in the say bar', async () => {
   await page("(() => { const t = document.querySelector('.say textarea'); t.value = ''; t.dispatchEvent(new InputEvent('input', { bubbles: true })); })()"); return undefined;
 });
 
+if (process.env.ONLY) await start();                               // the checks before this one opened it otherwise
 await example();
 await check('Keys: a seed is kept in the phone’s hardware, and is there after the app was stopped', async () => {
   const before = await kotlin<{ database: string }>('Shell', 'start'), t = await page<number>("(async () => { const t = performance.now(); await Capacitor.nativePromise('Shell', 'start', {}); return Math.round(performance.now() - t); })()"); const had = (await kotlin<{ seed?: string }>('Keys', 'load', { which: 'vault' })).seed; must(!had, 'there was a seed already');

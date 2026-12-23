@@ -204,7 +204,7 @@ class Filing {
       if (r && w.at && !w.day) this.atHour(r, { ...r.rule!, at: w.at }); else { const o = (x.turn && happening(c, x.turn.id)) ?? this.nearest(this.waiting(x.dose, c.today), w.at) ?? (r && this.turnOf(r, undefined, 0)); if (o && (w.day || w.at)) this.change(moved(c, o.id, day, w.at)); } return;
     }
     if (t?.role === 'rhythm' && t.rule && (x.repeat || (!w.day && w.at))) { this.put({ ...t, rule: { ...t.rule, ...(x.repeat ? this.rule(x) : {}), ...(w.at ? { at: w.at } : {}), minutes: this.minutes(w) ?? t.rule.minutes } as Rule }); return; }   // "my run to seven": the rule itself
-    const what = h ?? (t?.role === 'rhythm' ? this.turnOf(t, undefined, 0) : undefined), id = what?.id ?? x.id, now = what ?? (t && this.planOf(t.id)), at = w.at ?? (w.part && now?.when.start ? PARTS[w.part].from : undefined), day = w.day ?? (w.at || w.part ? now?.when.day ?? c.today : undefined);
+    const what = h ?? (x.turns?.length === 1 ? happening(c, x.turns[0]) : undefined) ?? (t?.role === 'rhythm' ? this.turnOf(t, undefined, 0) : undefined), id = what?.id ?? x.id, now = what ?? (t && this.planOf(t.id)), at = w.at ?? (w.part && now?.when.start ? PARTS[w.part].from : undefined), day = w.day ?? (w.at || w.part ? now?.when.day ?? c.today : undefined);
     if (day) { this.change(moved(c, id, day, at)); return; }
     // "Next week", with no day: it waits without one until then.
     const owner = t ?? c.s.find(what?.thing), wait = this.limits(w); if (!owner || owner.role !== 'task' || !Object.keys(wait).length) return;
@@ -227,6 +227,9 @@ class Filing {
       if (x.replaces) { this.change(this.hours(x.dose).filter((r) => r.id === x.replaces).map((r) => ({ ...r, state: 'dropped', closed: c.now }))); return; }
       if (x.when.day) { const o = this.nearest(this.waiting(x.dose, x.when.day), x.when.at); if (o) this.change([{ ...o, state: 'skipped' }]); } else this.change(this.hours(x.dose).map((r) => ({ ...r, state: 'dropped', closed: c.now }))); return;
     }
+    // These days of it, or all from a day on. A series ends whole only when no day was said.
+    if (x.turns) { this.change(x.turns.flatMap((id) => { const o = happening(c, id); return o?.state === 'planned' ? [{ ...o, state: 'skipped' as const }] : []; })); return; }
+    if (x.from && t?.role === 'rhythm' && t.rule) { this.change([{ ...t, rule: { ...t.rule, until: addDays(x.from, -1) } }]); return; }
     if (h) { this.change([{ ...h, state: 'skipped' }]); return; } if (!t) return;
     if (t.role === 'rhythm' && x.when.day) { const o = this.turnOf(t, x.when.day, 0); if (o) this.change([{ ...o, state: 'skipped' }]); return; }
     const plan = this.planOf(t.id); this.change([{ ...t, state: 'dropped', closed: c.now }, ...(plan ? [{ id: plan.id, gone: true as const }] : [])]);

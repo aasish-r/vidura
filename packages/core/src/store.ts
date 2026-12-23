@@ -59,7 +59,7 @@ export interface Later { upto: string; step(): boolean; rest(): Change[] }
 /**
  * Every change, by its key. After some years nearly all of them are too old to be undone and say only which fields they wrote, and no page of today asks for
  * them. So they may come later: whoever asks for one of them, or walks through all, finds them here, because the asking fetches them. In between nothing about
- * them can be wrong, only slower. What is here already always stands before what is on the disk.
+ * them can be wrong, only slower.
  */
 export class Log extends Map<string, Change> {
   private later: Later | undefined;
@@ -73,7 +73,7 @@ export class Log extends Map<string, Change> {
   whole(): this {
     const { later } = this; if (!later) return this; this.later = undefined;
     let old: Change[]; try { old = later.rest(); } catch (e) { this.later = later; throw e; }
-    const had = [...super.entries()], here = new Set(had.map(([k]) => k)), all = old.map((c): [string, Change] => [keyOf(c), c]).filter(([k]) => !here.has(k));
+    const had = [...super.entries()], all = old.map((c): [string, Change] => [keyOf(c), c]);
     // As if everything had been read at once: up to `upto` in the order of the keys, and the others as they came.
     const first = [...all, ...had.filter(([k]) => k <= later.upto)].sort(([a], [b]) => (a < b ? -1 : 1)); super.clear();
     for (const [k, c] of first) super.set(k, c); for (const [k, c] of had) if (k > later.upto) super.set(k, c);

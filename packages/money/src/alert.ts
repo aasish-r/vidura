@@ -5,6 +5,7 @@ import type { Day } from '@vidura/core';
 import { DATE, dayOfText, plus } from './dates.ts';
 import { digitsOf, isCurrency, parseMinor, type Money } from './money.ts';
 import type { Kind } from './pack.ts';
+import { PLAIN as KNOWN } from './plain-words.ts';
 import type { Post } from './posts.ts';
 import { calm, clean } from './text.ts';
 
@@ -33,7 +34,7 @@ const AHEAD = word(String.raw`(?:will|shall) (?:\p{L}+ ){0,2}(?:be |get )?(?:\p{
 
 // ---- small print
 /** Words of what holds in general, and not of what happened: conditions, advice, warnings, offers. */
-const GENERAL = word(String.raw`if | never | always | any | unless | whenever | in case | please | kindly | do not | don['’]t | did you know | you can(?:not)? | to (?:dispute|report|know|stop|block|unsubscribe|view|manage|learn) | offer | t&c | terms | apply | earn | refer | voucher | bonus | disclaimer | confidential | liable | liability | need (?:funds|help|cash) | go green | not you | not done by you | having trouble | nicht richtig dargestellt | im browser | antworten sie nicht | spend rs | switch to | karte verloren | sperren sie | vous est adressé | write to | transaction reported late | view (?:it )?in | reply | call | sms | visit | subject to status | (?:is|are) authori[sz]ed by | member fdic | are protected | see something | lock your | as per rbi | p\.a | we['’]ll never | system generated | bitte | nie | niemals | falls | wenn | jamais | en cas | nunca | no responda | nooit | als u | mocht u`, 'iu');
+const GENERAL = word(String.raw`if | never | always | any | unless | whenever | in case | please | kindly | do not | don['’]t | did you know | you can(?:not)? | to (?:dispute|report|know|stop|block|unsubscribe|view|manage|learn) | offer | t&c | terms | apply | earn | refer | voucher | bonus | disclaimer | confidential | liable | liability | need (?:funds|help|cash) | go green | not you | not done by you | having trouble | nicht richtig dargestellt | im browser | antworten sie nicht | spend rs | switch to | karte verloren | sperren sie | vous est adressé | write to | transaction reported late | view (?:it )?in | reply | call | sms | visit | subject to status | (?:is|are) authori[sz]ed by | member fdic | equal housing | you are getting this | thank you for (?:banking|using our) | greetings from | offer valid | message rates | arranged overdrafts | are protected | see something | lock your | as per rbi | p\.a | we['’]ll never | system generated | bitte | nie | niemals | falls | wenn | jamais | en cas | nunca | no responda | nooit | als u | mocht u`, 'iu');
 const OWN = /[Xx*•]{2,}[ -]?\d{3}|(?:ending|endet|endziffern|terminada en|terminant par)(?: in| with| on)? \d{3}|(?:a\/c|account|card|konto|compte|cuenta) (?:no\.? ?)?[Xx*•(]*\d{3,4}(?!\d)/iu, DAYS = new RegExp(`(?<![\\p{L}\\d/.-])${DATE}(?![\\d/])`, 'giu');
 /** The mail without its small print. A sentence that has a day or an account of the person's in it is never small print, whatever else it says. */
 function noPrint(t: string, p: Post, sent: Day | undefined): string {
@@ -110,8 +111,16 @@ function sentence(t: string, at: number): [number, number] {
   return [from, to];
 }
 
+/** For the tool that gathers the words of plain alerts. */
+export const newsOf = (body: string, sent: Day | undefined, p: Post): string => noPrint(clean(body, 4000), p, sent);
 /** `subject` is part of what is read. `sent`: the day in the head of the mail, for one that prints none. */
-export function readAlert(body: string, subject: string, sent: Day | undefined, p: Post, issuer: { app?: boolean; card?: boolean }): Read {
+export function readAlert(body: string, subject: string, sent: Day | undefined, p: Post, issuer: { app?: boolean; card?: boolean; name?: string }): Read {
+  const got = judge(body, subject, sent, p, issuer); if (got.is === 'nothing' || got.is === 'unread') return got;
+  // Every word of the news has to be understood, or the mail may say something that nobody here has thought of.
+  return leftOver(newsOf(body, sent, p), got.payee, issuer.name ?? '').some((w) => !KNOWN.has(w)) ? { is: 'unread' } : got;
+}
+export { judge as judged };
+function judge(body: string, subject: string, sent: Day | undefined, p: Post, issuer: { app?: boolean; card?: boolean }): Read {
   const every = clean(body, 4000).replace(/(\d{1,2})(?:º)? de (\p{L}{3,12}) (?:de|del) (\d{4})/giu, '$1 $2 $3')
     // A heading that has the currency in it, or one line that gives it for the whole table.
     .replace(/\(\$(USD)\)\s*(?=\d)/g, '$1 ').replace(/\((Rs\.?|INR|₹|USD|\$|GBP|£|EUR|€)\)\s*[:|]*\s*(?=\d)/giu, '| $1 ').replace(/^(.*)all amounts (?:are )?in (INR|USD|GBP|EUR)\b/isu, (_, x: string, c: string) => `${x.replace(/(?<=\| )(?=\d[\d,]*\.\d{2}(?: (?:dr|cr))?(?: \||$))/giu, `${c} `)}all amounts in ${c}`), t = noPrint(every, p, sent), all = `${subject} | ${t}`, unread: Read = { is: 'unread' };
@@ -261,5 +270,21 @@ function kindOf(s: string, t: string, to: 'out' | 'in', back: boolean, on: 'acco
   if (has(String.raw`annual fee | late (?:payment )?fee | service charge | finance charge | maintenance charge | sms charges? | kontoführung\p{L}* | gebühr\p{L}* | comisión | frais`)) return 'fee';
   return 'spend';
 }
+/** Whole phrases that banks put around every alert. As phrases they say nothing about the payment; their words by themselves might. */
+const PHRASES = [
+  /(?:you(?:['’]re| are) (?:receiving|getting) this|this (?:alert|email|message) was sent)[^.|]*/giu, /as (?:you )?requested,?(?: we are letting you know that)?/giu, /this is an alert to help you? ?manage your/giu, /authori[sz]ation code ?[:-]* ?\S*/giu,
+  /(?:after|following) (?:the |this )?(?:above )?transaction,?/giu, /(?:which |that )?(?:is |was )?(?:above|over|more than|exceed(?:s|ed)) (?:the|your) (?:(?:\S+ )?amount |set |chosen |alert )*limit(?: you(?:['’]ve)? (?:set|chosen|specified))?/giu, /report (?:it|this|at once|suspicious)[^.|]*/giu,
+  /(?:as )?per the details given below/giu, /diese nachricht wurde automatisch erstellt/giu, /for more details,? on the service/giu, /as per your standing instructions?/giu, /in the app/giu, /last (?:4|four) digits?(?: of (?:your )?(?:debit |credit )?card)?/giu, /we(?:['’]re| are) writing to (?:confirm|inform you|tell you|let you know)/giu,
+];
+/** The words of the news that are left when everything a plain alert has is taken out: the sums, days, hours, numbers, the names of both sides, and what is still available. */
+export function leftOver(t: string, who: string, sender: string): string[] {
+  const names = new Set([...words(who), ...words(sender)]), money = String.raw`(?:(?:rs\.?|inr|₹|\$|£|€|usd|gbp|eur)[ :.]?\s?[\d.,'’]+(?:\/-)?|[\d.,'’]+ ?(?:€|£|eur|euro|inr|usd|gbp))(?: ?(?:cr|dr|inr|usd|gbp|eur))?`;
+  const rest = PHRASES.reduce((x, p) => x.replace(p, ' '), t)
+    .replace(new RegExp(String.raw`(?<!\p{L})(?:(?:your|the|current|new|closing|total|clear|updated?) )*(?:(?:credit )?limit\*?|avail(?:able|bl)?\.?|avl\.?|bal\.?|balance|remaining|neuer kontostand|kontostand|verfügbar\p{L}*|saldo(?: disponible)?|solde|limit|credit limit)(?:(?! and (?!limit)| but )[^.|]){0,80}?(?: \| )?${money}\*?`, 'giu'), ' ')
+    .replace(/(?:^|\| ?)(?:dear|hi|hello|hey|namaskar|hallo|guten tag|sehr geehrte\p{L}*|liebe\p{L}*|bonjour|hola|beste|estimad\p{L}*),?(?: [\p{L}./]+){0,6}?(?= ?[,!:|]|$)/giu, ' ').replace(new RegExp(money, 'giu'), ' ')
+    .replace(new RegExp(LABEL.source, 'giu'), ' ').replace(new RegExp(PATH.source, 'giu'), ' ').replace(new RegExp(DATE, 'giu'), ' ').replace(/\S*@\S*/gu, ' ').replace(/\b\d{1,2}[:.]\d{2}(?:[:.]\d{2})? ?(?:[ap]m)? ?(?:uhr|ist|et|edt|est|pt|pst|pdt|gmt|bst|ct|cdt|mt)?(?!\p{L})/giu, ' ').replace(/\S*\d\S*/gu, ' ').replace(/[Xx*•]{2,}/gu, ' ');
+  return words(rest).filter((w) => w.length > 1 && !names.has(w) && !isCurrency(w.toUpperCase()));
+}
+const words = (s: string): string[] => s.toLowerCase().match(/\p{L}[\p{L}\p{M}'’]*/gu) ?? [];
 /** The one sentence it was read from. "Why do you think this?" shows it, and it is all that is kept of the mail. */
 const line = (t: string, at: number): string => { const [a, b] = sentence(t, at), from = Math.max(a, at - 140); let s = t.slice(from, b); if (s.length < 40) s = t.slice(Math.max(0, from - 60), Math.min(t.length, b + 80)); return clean(s.replace(/ \| /g, ' '), 200); };

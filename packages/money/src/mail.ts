@@ -19,7 +19,7 @@ export type MailFact =
   | { is: 'unread'; id: Id; issuer: string; text?: string };                                          // from a known sender, and not proved. The text is dropped as soon as it was counted
 
 // ---- text
-const ENTITY: Record<string, string> = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", '#8377': '₹', '#x20b9': '₹', '#39': "'" };
+const ENTITY: Record<string, string> = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", '#8377': '₹', '#x20b9': '₹', '#39': "'", rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', ndash: '–', mdash: '–', hellip: '…', euro: '€', pound: '£', reg: '', bull: '•', middot: '·' };
 /** A mail as one line of plain text. Walked once from left to right, so that a mail made to be slow is not. */
 export function plain(m: Mail): string {
   if (!m.html) return clean((m.text ?? '').slice(0, 40_000).replace(/\r/g, '').replace(/[ \t]*\n(?:[ \t]*\n)+/g, ' | ').replace(/\n(?=[^\n]{0,40}?:|[-*•]|\p{Lu}[^\n]{0,28}\n)/gu, ' | '), 4000);

@@ -5,7 +5,7 @@ import test from 'node:test';
 import { count } from '../../../evals/mail/count.mjs';
 import { readMail } from '../src/index.ts';
 
-const root = new URL('../../../evals/mail/', import.meta.url), LEAST: Record<string, number> = { practice: 170, unseen: 105, unseen2: 45, unseen3: 100 };
+const root = new URL('../../../evals/mail/', import.meta.url), LEAST: Record<string, number> = { practice: 120, unseen: 82, unseen2: 38, unseen3: 70, unseen4: 18 };
 type Sample = { id: string; headers: [string, string][]; text?: string; html?: string; forged: boolean };
 for (const [set, least] of Object.entries(LEAST)) test(`the set ${set}: no payment, sum, sign, currency or day that a mail does not say, and it goes on reading what it read`, () => {
   const { right, wrong } = count(set); assert.equal(wrong, 0); assert.ok(right >= least, `${right}`);

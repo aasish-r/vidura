@@ -21,7 +21,7 @@ Neutral by rule: no open weakness is described here.
 - A named secret beside a medicine, an hour or a sum stops the sentence, as before.
 - No text from outside changed, moved or ended anything.
 - No name of a medicine or of a task stood on the locked screen.
-- The project's own tests that I ran: 1,599 of the packages, 80 of the servers and tools, and 93 of the vault in Cloudflare's runtime with files in a bucket, all green.
+- The project's own tests that I ran: 1,597 of the packages, 80 of the servers and tools, and 93 of the vault in Cloudflare's runtime with files in a bucket, all green.
 - No package has a known weakness.
 
 **Read and not run**

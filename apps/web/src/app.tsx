@@ -48,17 +48,22 @@ const SCREENS: { [K in Exclude<PlaceName, Left>]: ScreenFor<K> } = {
 const keyOf = (at: Place) => ('id' in at ? `${at.to} ${at.id}` : at.to);
 /** A page that has nothing to show after this long comes all the same. */
 const LONGEST = 1000;
+/** What may show a number, a key or a code goes the moment it is left. */
+const GOES = new Set<PlaceName>(['sealed', 'recovery', 'devices', 'device', 'link', 'enter']);
 /** The page that was opened, and until it has something to show the one before it. An engine that is busy for a moment, as after the first day, left the screen empty meanwhile. */
 function Screens() {
-  const at = place.value, key = keyOf(at), stands = useRef({ key, at, full: false }), [, again] = useState(0);
+  const at = place.value, key = keyOf(at), opened = useRef({ key, n: 0 }), stands = useRef({ n: 0, at, full: false }), [, again] = useState(0);
+  // Every opening is a new one, also of the page that still stands because the next has not come: it may have to ask again, or have something to put away.
+  if (key !== opened.current.key) opened.current = { key, n: opened.current.n + 1 };
+  const { n } = opened.current;
   // What is not drawn itself has nothing to keep.
-  if (key === stands.current.key || !stands.current.full) stands.current = { ...stands.current, key, at, ...(key === stands.current.key ? {} : { full: false }) };
-  const now = stands.current, coming = key !== now.key, swap = () => { if (stands.current.key !== key) { stands.current = { key, at, full: false }; again((n) => n + 1); } };
-  useEffect(() => { if (!coming) return; const t = setTimeout(swap, LONGEST); return () => { clearTimeout(t); }; }, [coming, key]);
-  const here = { is: coming ? 'leaving' as const : 'here' as const, drawn(yes: boolean) { if (stands.current.key === now.key) stands.current.full = yes; } };
+  if (n === stands.current.n) stands.current.at = at; else if (!stands.current.full || GOES.has(stands.current.at.to)) stands.current = { n, at, full: false };
+  const now = stands.current, coming = n !== now.n, swap = () => { if (opened.current.n === n && stands.current.n !== n) { stands.current = { n, at, full: false }; again((x) => x + 1); } };
+  useEffect(() => { if (!coming) return; const t = setTimeout(swap, LONGEST); return () => { clearTimeout(t); }; }, [coming, n]);
+  const here = { is: coming ? 'leaving' as const : 'here' as const, drawn(yes: boolean) { if (stands.current.n === now.n) stands.current.full = yes; } };
   return <>
-    <Standing.Provider key={now.key} value={here}><Screen at={now.at} /></Standing.Provider>
-    {coming && <Standing.Provider key={key} value={{ is: 'coming', drawn(yes) { if (yes) swap(); } }}><Screen at={at} /></Standing.Provider>}
+    <Standing.Provider key={now.n} value={here}><Screen at={now.at} /></Standing.Provider>
+    {coming && <Standing.Provider key={n} value={{ is: 'coming', drawn(yes) { if (yes) swap(); } }}><Screen at={at} /></Standing.Provider>}
   </>;
 }
 function Screen({ at }: { at: Place }) {

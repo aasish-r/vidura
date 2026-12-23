@@ -18,6 +18,8 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['"no yoga for two weeks from Wednesday" ends it for good', 'packages/assistant/src/right-one.ts', 'if (all.some((w, k) => !mine.has(k) && HOW_LONG.test(w))) return false;', '', 'right-one', 'only beside the thing itself'],
+  ['"no yoga, exams from Wednesday" ends yoga for good', 'packages/assistant/src/right-one.ts', '.every((x) => light(x)));', '.every((x) => !!x));', 'right-one', 'only beside the thing itself'],
   ['a "from" of another language ends yoga for good', 'packages/assistant/src/right-one.ts', 'if (p.in.some((code) => LEADS[code][kind]?.test(w))) return true;', 'if (Object.values(LEADS).some((of) => of[kind]?.test(w))) return true;', 'right-one', 'counts in its own language'],
   ['two days are joined across a dinner', 'packages/assistant/src/right-one.ts', "rest.every((w) => BETWEEN.test(w)) && !between.includes(',') ? q : undefined", 'q', 'right-one', 'counts in its own language'],
   ['"Wednesday se pehle" is "from Wednesday on"', 'packages/assistant/src/right-one.ts', "(/^(?:pehle|pahale|pahle)$/.test(y ?? '') ? 'before' : 'from')", "'from'", 'right-one', 'counts in its own language'],

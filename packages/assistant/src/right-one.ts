@@ -40,6 +40,19 @@ function leads(p: Place, kind: 'sure' | 'from' | 'until' | 'before' | 'after' | 
   if (p.in.includes('hi')) { const [x, y] = p.ahead; if (x === 'ke' && ((/^baad$/.test(y ?? '') && kind === 'after') || (/^(?:alawa|siva|siwa|sivay)$/.test(y ?? '') && kind === 'but')) || (/^(?:chhodkar|chhod|chodkar)$/.test(x === 'ko' ? y ?? '' : x ?? '') && kind === 'but')) return true; if (x === 'se' ? kind === (/^(?:pehle|pahale|pahle)$/.test(y ?? '') ? 'before' : 'from') : x === 'tak' && kind === 'until') return true; }
   for (const w of p.back) { if (p.in.some((code) => LEADS[code][kind]?.test(w))) return true; if (!BETWEEN.test(w)) return false; } return false;
 }
+/** Weeks, days or months that are counted, or a word for "while": then it is said for how long, and nothing ends for good. */
+const HOW_LONG = /^(?:days?|weeks?|months?|fortnights?|year|years|din|dino|hafte|hafton|haphte|mahine|mahina|mahino|dias?|semanas?|mes|meses|jours?|semaines?|mois|tage?n?|wochen?|monate?n?|giorn[oi]|settiman[ae]|mesi|mese|during|while|durante|mientras|enquanto|pendant|wahrend|solange|mentre)$/;
+/** Does this time belong to the thing that is cancelled? Nothing may stand between them but small words: "No yoga, exams from Wednesday" and "Wednesday se exam hai, yoga nahi" speak of the exams. */
+function belongs(p: Place, said: string, name: string, places: Place[]): boolean {
+  const marks = [...said.normalize('NFC').replace(/(?<=\d)\.(?= ?\p{L})/gu, ' ').matchAll(/[\p{L}\p{M}]+|\d+|[,;:.!?…–—()।]+/gu)].map((m) => (/^[\p{L}\p{M}\d]/u.test(m[0]) ? bare(m[0]) : ',')), all = marks.filter((w) => w !== ','), named = words(name).filter((w) => w.length > 2), at = marks.flatMap((w, k) => (w === ',' ? [] : [k]));
+  const is = (w: string) => /^(?:it|this|that|isko|ise|usko|lo|la|le|es|sie|ihn)$/.test(w) || named.some((n) => n === w || (w.length > 2 && (n.startsWith(w) || w.startsWith(n)))), mine = new Set(places.flatMap((x) => Array.from({ length: x.end - x.i + 1 }, (_, k) => x.i + k)));
+  if (all.some((w, k) => !mine.has(k) && HOW_LONG.test(w))) return false;
+  const light = (w: string) => w !== ',' && (SMALL.test(w) || ENDS.test(w) || REMOVES.test(w) || NEVER.test(w) || BETWEEN.test(w) || Object.values(LEADS).some((of) => [of.sure, of.from, of.until, of.before, of.after, of.to].some((x) => x?.test(w))) || /^(?:partir|se|tak|baad|pehle|pahale|pahle|on|onwards?|off|me|hoga|hogi|hai|won|dont|dem|zum|zur|mehr|vom|von|del|du)$/.test(w));
+  const second = joined(p, places), end = second?.end ?? p.end;                                    // "4 January se 6 January tak" is one time, and the thing stands before or behind all of it
+  // On record it may be written otherwise, "ioga" for "Yoga". Then the one word that is left over in a sentence without a comma is the thing.
+  const left = all.flatMap((w, k) => (mine.has(k) || light(w) ? [] : [k])), lone = !all.some((w, k) => is(w) && !mine.has(k)) && left.length === 1 && !marks.slice(0, -1).includes(',') ? left[0] : -1; if (lone >= 0) return true;
+  return all.some((w, k) => is(w) && !mine.has(k) && marks.slice(...(k < p.i ? [at[k] + 1, at[p.i]] : [at[end] + 1, at[k]])).every((x) => light(x)));
+}
 /** "From 4 to 10 January": the second of two days that are joined, with nothing between them but the word that joins them. */
 const joined = (p: Place, places: Place[]): Place | undefined => { const q = places[places.indexOf(p) + 1]; if (!q || q.to <= p.from) return undefined; const between = p.ahead.slice(0, q.i - p.end - 1), [first, ...rest] = between; return between.length === q.i - p.end - 1 && !!first && q.in.some((code) => LEADS[code].to.test(first)) && rest.every((w) => BETWEEN.test(w)) && !between.includes(',') ? q : undefined; };
 const REMOVES = /^(?:remove|delete|take|clear|cross|strike|cancel|drop|skip|hata\w*|quita\w*|saca\w*|borra\w*|elimina\w*|retir\w*|tira\w*|togli\w*|leva\w*|cancel\w*|annul\w*|supprim\w*|enlev\w*|streich\w*|losch\w*|entfern\w*)$/, NEVER = /^(?:no|not|kein\w*|nicht|sin|sem|pas|stop|quit|end|nahi\w*|nahin|nahim|band|mat|non|niente|basta)$/;
@@ -57,7 +70,7 @@ export function takenOff(w: When, said: string, name: string, x: Standing, place
   const all = words(said), next = x.turns.find((t) => !t.over) ?? x.turns[0], has = (re: RegExp) => all.some((y) => re.test(y)), given = spanOf(w, today), fits = (p: Place) => !!given && (p.from === given[0] || (!!p.whole && given[0] >= p.from && given[0] <= p.to));
   // What turns a day into its opposite, whatever the reader made of it: all but that one, only what comes after it, the last one there is.
   const near = places.filter((y) => !given || y.from === given[0] || y.to === given[1] || fits(y)); if (near.some((y) => leads(y, 'but'))) return { unread: true };
-  const past = near.find((y) => leads(y, 'after')); if (past) return has(NEVER) && !has(REMOVES) ? { on: addDays(past.to, 1) } : { ask: [{ on: addDays(past.to, 1) }] };
+  const past = near.find((y) => leads(y, 'after')); if (past) return has(NEVER) && !has(REMOVES) && belongs(past, said, name, places) ? { on: addDays(past.to, 1) } : { ask: [{ on: addDays(past.to, 1) }] };
   if (near.length === 1 && !near[0].whole && LAST_ONE.test(all.join(' '))) return { ask: [{ on: addDays(near[0].to, 1) }] };
   if (given && w.untilDay) return { span: given };
   // The reader left the time out, or has the last day for the only one: it is taken from the words.
@@ -70,13 +83,14 @@ export function takenOff(w: When, said: string, name: string, x: Standing, place
     return !next || (!w.at && !w.part && !rest.length && has(ENDS)) ? { all: true } : { ask: [{ span: [next.day, next.day] }, { on: next.day }] };
   }
   if (p) {
-    const until = joined(p, places); if (until) return { span: [p.from, until.to] };
-    if (leads(p, 'before')) return { span: [today, addDays(p.from, -1)] }; if (leads(p, 'until')) return { span: [today, p.whole ? addDays(p.from, -1) : p.to] };
+    // Said of something else, or for a time that is counted: then these words decide nothing alone, and in doubt it is the one day.
+    const its = belongs(p, said, name, places), until = joined(p, places), upTo: [Day, Day] | undefined = until ? [p.from, until.to] : leads(p, 'before') ? [today, addDays(p.from, -1)] : leads(p, 'until') ? [today, p.whole ? addDays(p.from, -1) : p.to] : undefined;
+    if (upTo) return its ? { span: upTo } : given ? { span } : { ask: [{ span: upTo }] };
     // A weekday that is today: this evening's, or the one in a week.
     if (p.twice && span[0] === p.from && x.turns.some((t) => t.day === today)) return { ask: [{ span: [today, today] }, { span: [p.from, p.from] }] };
     const from = leads(p, 'from'), onward = /^onwards?$/.test(p.ahead[0] ?? '') || (from && p.ahead[0] === 'on' && /^(?:,|and|please|pls|sir|madam|)$/.test(p.ahead[1] ?? ''));
     if (from === false && !p.whole && /(?:^| )(?:ends?|finish(?:es)?|endet|endet|termina|acaba|finisce|finit)(?: |$)/.test(all.join(' '))) return { ask: [{ span }, { on: addDays(p.to, 1) }] };
-    if (onward || leads(p, 'sure') || (from && has(NEVER) && !has(REMOVES))) return { on: span[0] }; if (from) return { ask: [{ span }, { on: span[0] }] };
+    const sure = onward || leads(p, 'sure'); if (its && (sure || (from && has(NEVER) && !has(REMOVES)))) return { on: span[0] }; if (sure || from) return { ask: [{ span }, { on: span[0] }] };
   }
   return given ? { span } : { ask: [{ span }, ...(next ? [{ on: next.day }] : [])] };
 }

@@ -33,7 +33,7 @@ export interface Plan { /** The first seven letters of the commit. */ version: s
 
 const VAULT = 'workers/vault/wrangler.jsonc', RELAY = 'workers/relay/wrangler.jsonc', PROJECT = 'vidura-app', DIST = 'apps/front/dist';
 export const BASE = `https://${PROJECT}.pages.dev`;
-interface Settings { name: string; vars: Record<string, string>; secrets: { required: string[] }; r2_buckets?: { binding: string; bucket_name: string }[]; triggers?: { crons: string[] } }
+interface Settings { name: string; vars: Record<string, string>; secrets: { required: string[] }; r2_buckets?: { binding: string; bucket_name: string }[]; limits?: { cpu_ms?: number } }
 const read = (h: Hands, file: string): string => readFileSync(path.join(h.root, file), 'utf8');
 const settings = (h: Hands, file: string): Settings => JSON.parse(read(h, file).replace(/^\s*\/\/.*$/gm, '')) as Settings;
 /** wrangler may print a word of its own before the JSON. An answer that is none is not an empty list. */
@@ -46,17 +46,17 @@ export function list(said: string): Record<string, unknown>[] {
 
 // --- Before anything is changed ---------------------------------------------------------------------------------------------------------------------
 
-/** Free plan: https://developers.cloudflare.com/workers/platform/limits/ and /pages/platform/limits/. */
-export const FREE = { workerBytes: 3 * 1024 * 1024, files: 20_000, fileBytes: 25 * 1024 * 1024, crons: 5 };
+/** `files` and `fileBytes` are what Pages takes: https://developers.cloudflare.com/pages/platform/limits/. `workerBytes` is our own: Cloudflare takes twenty times more, and ours have some hundred KB, so one of this size holds something that nobody meant to build in. */
+export const MOST = { workerBytes: 3 * 1024 * 1024, files: 20_000, fileBytes: 25 * 1024 * 1024 };
 
 export function theSite(h: Hands, p: Plan): string {
   const dist = path.join(h.root, DIST), all = existsSync(dist) ? readdirSync(dist, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => path.join(f.parentPath, f.name)) : [];
   for (const f of ['index.html', '_headers', '_routes.json', '.well-known/webauthn', '.well-known/assetlinks.json', 'assets']) if (!existsSync(path.join(dist, f))) throw new Stop(`The site is not whole: ${f} is missing.`, 'Build the web app and then the front.');
   if (!read(h, `${DIST}/_headers`).includes("require-trusted-types-for 'script'")) throw new Stop('The site has lost its rules (_headers).', 'Build the front again and look at apps/front/policy.ts.');
   if (!all.some((f) => f.endsWith('.js') && readFileSync(f, 'utf8').includes(p.version))) throw new Stop(`The site was not built from ${p.version}.`, 'Build the web app and then the front once more, from this very commit.');
-  const big = all.find((f) => statSync(f).size > FREE.fileBytes);
+  const big = all.find((f) => statSync(f).size > MOST.fileBytes);
   if (big) throw new Stop(`${path.relative(dist, big)} is larger than the 25 MB that Pages takes.`, 'Make it smaller, or leave it out.');
-  if (all.length > FREE.files) throw new Stop(`The site has ${all.length} files, and Pages takes ${FREE.files}.`, 'Look what was built into it.');
+  if (all.length > MOST.files) throw new Stop(`The site has ${all.length} files, and Pages takes ${MOST.files}.`, 'Look what was built into it.');
   return `the site is whole: ${all.length} files, none above 25 MB`;
 }
 
@@ -109,12 +109,13 @@ const SIZE = /gzip: ([\d.]+) (KiB|MiB)/;
 export function theLimits(h: Hands): string {
   const sizes = [VAULT, RELAY].map((file) => {
     const m = SIZE.exec(h.wrangler(['deploy', '--dry-run', '--config', file])), bytes = m ? Number(m[1]) * (m[2] === 'MiB' ? 1024 * 1024 : 1024) : Number.NaN;
-    if (!(bytes <= FREE.workerBytes)) throw new Stop(`${settings(h, file).name} does not fit the free plan, or its size is not known${m ? `: ${m[0]}` : ''}.`, 'The free plan takes 3 MB, squeezed. Look what was built into it.');
-    return `${settings(h, file).name} ${Math.round(bytes / 1024)} KB`;
+    if (!(bytes <= MOST.workerBytes)) throw new Stop(`${settings(h, file).name} is larger than we let it be, or its size is not known${m ? `: ${m[0]}` : ''}.`, 'We let it have 3 MB, squeezed. Look what was built into it.');
+    const s = settings(h, file), ms = s.limits?.cpu_ms;
+    // On the paid plan nothing else ends a request that runs in circles before half a minute, and each of them costs.
+    if (!ms) throw new Stop(`${s.name} has no limit for processor time.`, `Put "limits": { "cpu_ms": ... } into ${file}. docs/server.md, "Processor time", has the numbers.`);
+    return `${s.name} ${Math.round(bytes / 1024)} KB, at most ${ms} ms for a request`;
   });
-  const crons = [VAULT, RELAY].reduce((n, f) => n + (settings(h, f).triggers?.crons.length ?? 0), 0);
-  if (crons > FREE.crons) throw new Stop(`${crons} clocks, and the free plan has ${FREE.crons} for the whole account.`, 'Put two into one.');
-  return `the free plan has room: ${sizes.join(', ')} of 3,072 KB each, ${crons} clock${crons === 1 ? '' : 's'} of ${FREE.crons} (your other projects use the same five)`;
+  return `both Workers are of a good size: ${sizes.join('; ')}`;
 }
 
 /** The steps of the tables, as they stand in a commit, without their comments: a reworded comment changes no table. */

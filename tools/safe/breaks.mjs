@@ -24,6 +24,7 @@ const BREAKS = [
   ['a page says what a sentence costs us', 'docs/testing.md', '# Where a test runs', '# Where a test runs\n\nA sentence costs $77.', 'tools/safe/test/sums.test.ts'],
   ['a version goes online before its new address is there', 'workers/online.ts', 'if (said !== ours) throw', 'if (said !== said) throw', 'workers/shared/test/online.unit.test.ts', 'before anything is changed'],
   ['what is added to a file on the way is not noticed', 'workers/live.ts', 'if (!here.equals(there)) throw', 'if (!there.length) throw', 'workers/shared/test/online.unit.test.ts', 'the script puts the vault'],
+  ['a Worker may run without an end', 'workers/online.ts', 'if (!ms) throw', 'if (ms === 0) throw', 'workers/shared/test/online.unit.test.ts', 'before anything is changed'],
   ['the new address is not looked at afterwards', 'workers/online.ts', 'for (const at of [BASE, ...others(h).map((x) => `https://${x}`)])', 'for (const at of [BASE])', 'workers/shared/test/online.unit.test.ts', 'the page is asked for at both'],
   ['somebody who comes in at the new address is not asked for the old passkey', 'packages/phone/src/passkeys.ts', 'coming ? [...all.slice(first), ...all.slice(0, first)] : ', '', 'packages/phone/test/phone.test.ts', 'a passkey made at another address'],
   ['a closed sheet opens one for the other address', 'packages/phone/src/passkeys.ts', 'known ? [known] : ', '', 'packages/phone/test/phone.test.ts', 'a passkey made at another address'],

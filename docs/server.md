@@ -155,6 +155,8 @@ To read the sums, for the owner's page: `COUNT_KEY=... node workers/sums.ts http
 
 ## Limits of the free plan
 
+The account is on the paid plan since 23 December 2026, so nothing stops at these numbers any more. They are kept as our own warning: **Usage** and **Deploy** still look at half of them. What ends a request now is "Processor time", below.
+
 They are counted for the whole Cloudflare account, which has other projects. A day is a UTC day.
 
 | | A day | A normal person uses about ([R1's estimate](research/r1.md)) |
@@ -194,5 +196,23 @@ CPU time, measured on the live service on 21 December 2026 with about 80 calls, 
 | Pull | 1 ms | 1 and 7 ms |
 | Store 1 MB, as a file or a part of a snapshot | 2 ms | 6 and 9 ms |
 | Ask the relay (without a model yet) | 1 ms | |
+
+### Processor time
+
+`limits.cpu_ms` ends one request, one message or one alarm that takes longer. **Vault: 5,000. Relay: 1,000.** The vault's holds for its Worker and for each database. Waiting, for the model or the bucket, does not count. Without the two lines Cloudflare ends a request only after 30 seconds.
+
+Measured on 23 December 2026 with [`heaviest.ts`](../workers/shared/tools/heaviest.ts), in the local runtime, each request as large as our own rules let it be. All parts of the service are counted together, so each of them takes less:
+
+| Request | Processor time, most |
+| --- | --- |
+| The end of a fold that takes 86,000 boxes away, in a full vault | 212 ms |
+| Sixteen of the largest changes to the rings, in one request | 70 ms |
+| 100 boxes of 38 KB, near the 4 MB of one request | 34 ms |
+| Forget everything | 30 ms |
+| A part of a file, 1 MB | 28 ms |
+| Sign in to a full vault that slept | 18 ms |
+| The relay: the first question of a new Worker · a later one | 23 ms · 7 ms |
+
+So the limit lies more than twenty times above the dearest request, and forty times for the relay. Cloudflare's machines were about as fast as ours when both measured the same call. A device whose request was ended asks again. Whoever makes a request larger in `LIMITS` measures again.
 
 Few samples: watch the real figures as people come. The **Usage** workflow looks three times a day and fails when half of a limit is gone. Then: look at which project it is; if it is a stranger with a loop, wait for midnight, since vaults are safe and the app works offline; if it is real use, move to the $5 plan.

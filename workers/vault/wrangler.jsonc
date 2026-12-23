@@ -7,6 +7,8 @@
   // Reached only through the Pages project's service binding.
   "workers_dev": false,
   "preview_urls": false,
+  // For one request, one message or one alarm, in the Worker and in each database. The dearest honest one took 0.2 seconds: docs/server.md, "Processor time".
+  "limits": { "cpu_ms": 5000 },
   "exports": {
     "Vault": { "type": "durable-object", "storage": "sqlite" },
     "Door": { "type": "durable-object", "storage": "sqlite" }

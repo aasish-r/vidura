@@ -167,6 +167,16 @@ export const LINES = table({
   nothingRings: { en: 'Kept. Nothing rings for this.', hi: 'Rakh liya. Iske liye kuch nahi bajega.' },
   hourGone: { en: '{time} has passed today.', hi: 'Aaj {time} nikal gaya.' },
   ringsNot: { en: 'This does not ring yet. When shall I remind you?', hi: 'Yeh abhi nahi bajega. Kab yaad dilana hai?' },
+  /** The same four questions where nothing can ring: that first, and then they ask for the hour and promise nothing. */
+  pageSilent: { en: 'This page cannot ring.', hi: 'Yeh page baj nahi sakta.' },
+  phoneSilent: { en: 'Notifications are off, so nothing rings.', hi: 'Notifications band hain, isliye kuch nahi bajega.' },
+  whenFor: { en: 'When is it for?', hi: 'Yeh kab ke liye hai?' },
+  isItFor: { en: 'Is that hour for “{thing}”?', hi: 'Kya yeh waqt “{thing}” ke liye hai?' },
+  whatFor: { en: 'What is that hour for?', hi: 'Us waqt kya karna hai?' },
+  whichFor: { en: 'Which one is that hour for?', hi: 'Yeh waqt kiske liye hai?' },
+  /** Behind the answer to something with an hour, where nothing can ring. */
+  cannotRing: { en: 'This page cannot ring, so I cannot call you then.', hi: 'Yeh page baj nahi sakta, isliye us waqt yaad dilana yahan se nahi hoga.' },
+  ringsOff: { en: 'Notifications are off, so I cannot call you then.', hi: 'Notifications band hain, isliye us waqt yaad dilana yahan se nahi hoga.' },
   remindWhat: { en: 'What shall I remind you of then?', hi: 'Us waqt kya yaad dilana hai?' },
   whichDay: { en: 'Which day, for {thing}?', hi: '{thing} kis din?' },
   /** One number that could be a sum, in a sentence that nobody read. */
@@ -273,9 +283,9 @@ export const LINES = table({
   heardSeveral: { en: '{n} things, as heard. I will check them later.', hi: '{n} cheezein, jaisa suna. Baad mein jaanch hogi.' },
   offline: { en: 'Kept on this device. I will read it when there is a connection.', hi: 'Isi device par rakh liya. Connection aane par padha jayega.' },
   slow: { en: 'Kept. That took too long, so I will read it again shortly.', hi: 'Rakh liya. Der lag rahi thi, thodi der mein phir padha jayega.' },
-  unasked: { en: 'Kept. To read that, I need your yes.', hi: 'Rakh liya. Ise padhne ke liye aapki haan chahiye.' },
-  /** Nobody else reads it: they said no, or there is no way to a model. First that nothing is lost. */
-  notReadHere: { en: 'Your words are kept. I could not read them here.', hi: 'Aapki baat rakh li hai. Ise yahan padha nahi ja saka.' },
+  unasked: { en: 'I wrote that down under Notes. I do not understand it without help.', hi: 'Yeh Notes mein likh liya. Bina madad ke samajh nahi aaya.' },
+  /** Nobody else reads it: they said no, or there is no way to a model. Where it is, and that nothing else came of it. Never "kept" and "read": two people did not know what had been kept, or where. */
+  notReadHere: { en: 'I wrote that down under Notes. I did not understand it, so I have done nothing else.', hi: 'Yeh Notes mein likh liya. Samajh nahi aaya, isliye aur kuch nahi kiya gaya.' },
   // The question before any words go, and what stands round it. It is what somebody agrees to, so it is wholly in one language.
   mayGo: { en: 'May I ask an AI service to read longer sentences?', hi: 'Kya lambi baatein padhne ke liye ek AI service se poocha ja sakta hai?' },
   mayGoWhat: { en: 'With an AI service I can read longer sentences too, like this one.', hi: 'Ek AI service ke saath lambi baatein bhi padhi ja sakti hain, jaise yeh wali.' },
@@ -310,13 +320,26 @@ export const LINES = table({
   doNotKnow: { en: 'I do not know. You have not told me, and nothing I have read says so.', hi: 'Pata nahi. Aapne bataya nahi, aur kahin padha bhi nahi.' },
   gapToo: { en: 'I do not know about {days}.', hi: '{days} ka pata nahi.' },
   gap: { en: 'I do not know about {days}, so I cannot say.', hi: '{days} ka pata nahi, isliye keh nahi sakte.' },
-  taken: { en: 'Yes. You marked it at {time}.', hi: 'Haan. {time} par mark kiya tha.' },
-  notMarked: { en: 'It is not marked. I cannot tell whether you took it.', hi: 'Mark nahi hai. Li ya nahi, yeh kehna mushkil hai.' },
+  // What stands on record about a dose. Never a bare yes or no: every line has the name, the day and, among several, the hour, all of them in `dose` (decision 151).
+  marked: { en: '{dose}: marked at {time}.', hi: '{dose}: {time} par mark hai.' },
+  markedOnly: { en: '{dose}: marked.', hi: '{dose}: mark hai.' },
+  unmarked: { en: '{dose}: not marked.', hi: '{dose}: mark nahi hai.' },
+  wasLeft: { en: '{dose}: left out.', hi: '{dose}: chhodi gayi.' },
+  notDueYet: { en: '{dose}: not marked. It is due at {time}.', hi: '{dose}: mark nahi hai. {time} par leni hai.' },
+  noDose: { en: '{dose}: nothing is marked, and nothing was due.', hi: '{dose}: kuch mark nahi hai, aur koi dose tay nahi thi.' },
+  cannotTell: { en: 'I cannot tell whether you took it.', hi: 'Li ya nahi, yeh kehna mushkil hai.' },
+  cannotTellOf: { en: 'I cannot tell whether you took what is not marked.', hi: 'Jo mark nahi hai, woh li ya nahi, yeh kehna mushkil hai.' },
+  notSure: { en: 'I am not sure which one you mean.', hi: 'Pakka nahi ki kaunsi dawai ki baat hai.' },
+  noSuch: { en: 'I know of no {thing}.', hi: '{thing} mere record mein nahi hai.' },
+  markedAre: { en: 'Marked {day}: {list}.', hi: '{day} mark hai: {list}.' },
+  noMarks: { en: '{day}: nothing is marked.', hi: '{day}: kuch mark nahi hai.' },
+  lastDose: { en: '{thing}: last marked {day}.', hi: '{thing}: aakhri baar mark {day}.' },
+  neverMarked: { en: '{thing}: no mark is on record.', hi: '{thing}: koi mark nahi hai.' },
+  whichDoseDay: { en: 'Which day do you mean?', hi: 'Kis din ki baat hai?' },
   /** #69: words of theirs that nobody read, or that wait for an answer. They stand before "It is not marked". */
   saidUnread: { en: 'You said at {time}: “{words}” I have not read that.', hi: 'Aapne {time} par kaha tha: “{words}” Yeh padha nahi gaya.' },
   saidOnly: { en: 'You said at {time}: “{words}”', hi: 'Aapne {time} par kaha tha: “{words}”' },
   saidOpen: { en: 'You said at {time}: “{words}” My question about it is still open.', hi: 'Aapne {time} par kaha tha: “{words}” Uske baare mein sawaal abhi khula hai.' },
-  notDueYet: { en: 'Not yet. It is due at {time}.', hi: 'Abhi nahi. {time} par leni hai.' },
   theseEntries: { en: '{amount} is these {n} entries.', hi: '{amount}, yeh {n} entry milakar.' },
 
   onlyEnglish: { en: 'I read {language}, but I can only answer in English so far.' },
@@ -401,7 +424,7 @@ export const LINES = table({
   inviteOnly: { en: 'This is open only to invited people for now. You can look around, but I cannot answer yet.' },
   askNotify: { en: 'To ring you at {time}, I need your phone\'s leave.' },
   noNotify: { en: 'Then I will not ring. {thing} waits in your day.' },
-  askLock: { en: 'Lock this with {lock}. It can then open on your other devices too, and I never receive {it}.' },
+  askLock: { en: 'Lock this with {lock}, the way you {known}. {Who} checks it, and I never receive it. Your records can then open on your other devices too.' },
   noLock: { en: 'Then this device is the only way in. You can add it from your initial, at the top.' },
   askHome: { en: 'Safari clears what a page keeps when you have not touched it for seven days. An icon on your Home Screen is left alone. It starts empty, so now is the time.' },
   askWish: { en: 'Shall I tell the people who make Vidura?' },

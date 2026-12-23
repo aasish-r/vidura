@@ -18,6 +18,13 @@ test('words in a row are found as text, as base64 wherever it begins, and squeez
   for (const before of ['', 'a', 'ab', 'abc']) for (const how of ['base64', 'base64url'] as const) assert.deepEqual(put(around(Buffer.from(`${before}${WORDS} and more`).toString(how))), ['base64'], `${how} after "${before}"`);
   for (const k of [0, 1, 7]) assert.deepEqual(put(around(deflateRawSync(Buffer.from(`{"name":"${WORDS}","by":"me","made":"2026-12-17"}`.repeat(3))), k)), ['squeezed']);
 });
+test('bytes that happen to look like the beginning of something stored and not squeezed do not make plain words into squeezed ones', (t) => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'search-')), db = new DatabaseSync(path.join(dir, 'one.sqlite')); t.after(() => { db.close(); rmSync(dir, { recursive: true, force: true }); }); db.exec('CREATE TABLE log (box BLOB)');
+  // Two bits that say "stored", then a length and the same length turned round. After them the bytes come out as they lie. Among random bytes that is there now and then.
+  const head = Buffer.from([0x00, 0xff, 0x0f, 0x00, 0xf0]), put = (...all: (Uint8Array | string)[]) => { db.exec('DELETE FROM log; VACUUM'); for (const b of all) db.prepare('INSERT INTO log VALUES (?)').run(Buffer.from(b as string)); return search(dir, WORDS); }, squeezed = deflateRawSync(Buffer.from(`{"name":"${WORDS}"}`.repeat(3)));
+  assert.deepEqual(put(Buffer.concat([head, around(WORDS)])), ['text']); assert.deepEqual(put(Buffer.concat([head, around(Buffer.from(WORDS).toString('base64'))])), ['base64']);
+  assert.deepEqual(put(Buffer.concat([head, around(WORDS)]), squeezed), ['squeezed', 'text'], 'squeezed beside it is still found'); assert.deepEqual(put(squeezed), ['squeezed']);
+});
 test('the server tidies up while its disk is read: what moved out of the journal meanwhile is found all the same', () => {
   // The words lie in the journal only. After the first file has been read, SQLite writes them into the main file and takes the journal away.
   const dir = mkdtempSync(path.join(tmpdir(), 'vidura-tidy-'));

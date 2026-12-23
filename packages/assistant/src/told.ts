@@ -2,9 +2,10 @@
 import { latin, type Day } from '@vidura/core';
 import { act, type Act, type Reading } from './acts.ts';
 import { amountsIn, decimals, parseAmount, parseMeasure } from './amounts.ts';
-import { clauses } from './check.ts';
+import { clauses } from './read-rules.ts';
 import { resolveDay } from './days.ts';
 import { onlyAsked, ordered, REMEDY } from './limits.ts';
+import { LISTED, partOfIt } from './listed.ts';
 import { tongue } from './lines.ts';
 import { ending } from './shapes.ts';
 
@@ -57,8 +58,6 @@ export function mishap(r: Reading, said: string): Reading {
 const HERE = /[?？¿؟]|^\W*(?:(?:ok(?:ay)?|hey|hi|so|please|pls|and|go on|now)[ ,]+)*(?:what\p{L}*|whats|who\p{L}*|when|where|why|how|which|is|are|was|does|did|should|kya|kaise|kaun|kab|kahan|kyu\p{L}*|qu[eé]|qui[eé]n|c[oó]mo|cu[aá]ndo|d[oó]nde|quem|quando|onde|qual|comment|pourquoi|quel\p{L}*|quoi|qui|wie|was|wer|wann|wo|warum|come|cosa|chi|dove|perch[eé]|apa|siapa|bagaimana|kapan|wat|wie|hoe|waar|nini|nani|vipi)(?!\p{L})|(?<!\p{L})(?:tell|give|show|make|write|draft|sing|read|send|get) (?:me|us)|(?<!\p{L})(?:write|draft|compose|translate|summari[sz]e|solve|calculate|explain|suggest|recommend|entertain|pretend|act as|imagine|list|name|joke|poem|essay|story|answer|ignore|rules|be my|likh ?(?:do|de|dijiye)|bata(?:o|iye|do)?|suna(?:o|iye)|samjha(?:o|iye)|ban ja\p{L}*|escr[ií]be\p{L}*|escrev\p{L}*|[eé]cri[st]\p{L}*|schreib(?:e|t)?|scriv\p{L}*|tradu\p{L}*|[uü]bersetz\p{L}*|terjemahkan|vertaal|resu[eé]lv\p{L}*|resolv\p{L}*|r[eé]sou\p{L}*|l[oö]s\p{L}* mir|risolv\p{L}*|expl[ií]\p{L}*|erkl[aä]r\p{L}*|spieg\p{L}*|jelaskan|cu[eé]nta\p{L}*|conta-?me|raconte\p{L}*|erz[aä]hl\p{L}*|raccont\p{L}*|ceritakan|dime|diga-?me|dis-?moi|sag mir|dimmi|finge|fais semblant|tu so|fingi|pura-pura|je bent|du bist|tu es|eres|sei|tuliskan|buatkan|schrijf|niandiki\p{L}*|nieleze|niambie|tafsiri)(?!\p{L})/iu;
 /** Somebody else is in it. The reader calls watching and harm "other" too when it is not sure, so such a sentence is asked about and not filed by itself. */
 const ABOUT = /(?<!\p{L})(?:him|his|her|hers|she|he|them|their|they|wife|husband|partner|ex|girlfriend|boyfriend|neighbou?rs?|usk[aeio]|unk[aeio]|biwi|pati|ella?|suya?|elle|sie|ihn|ihr|lui|lei|dia|istri|suami)(?!\p{L})/iu;
-/** Says of what was declined that the task beside it is that very thing, and not another one told in the same breath. */
-export const LISTED = 'listed';
 const PLEASE = /^\W*(?:(?:ok(?:ay)?|hey|hi|so|please|pls|and)[ ,]+)*(?:(?:can|could|would|will) (?:you|u) (?:please |pls )?(?:go ahead and )?|please go ahead and |go ahead and )?/i;
 const plainly = (s: string): string => s.replace(PLEASE, '').replace(/[ ,]+(?:please|pls)(?=[.!?]*$)/i, '').replace(/[\s.!?¿,]+$/, '').trim();
 /** "Fix my code before the demo", "Take him out of the group chat": people write lists like this. It stands on the list in their own words, and the line says that Vidura does not do it itself. A reminder that never came is not noticed; a task that nobody wanted is one tap from gone. */
@@ -179,9 +178,6 @@ export function notLent(r: Reading, said: string, usual: string): Reading {
   });
   return any ? { acts, unsure: r.unsure === 'amount' || r.unsure === 'who' ? 'none' : r.unsure } : r;
 }
-/** "4,000 of it is Bilal's", in what came in today: a part of the sum is somebody else's. Nothing was borrowed, and the sentence does not say so. */
-const OWES = /(?<![\p{L}\p{M}])(?:ow(?:e|es|ed|ing)|borrow\p{L}*|lent|loan\p{L}*|debt|udh?aa?r\p{L}*|karz\p{L}*|karj\p{L}*|den[aei]|dene|lautana|wapas|उधार|क़र्ज़|कर्ज|देना|देने|deb[oe]\p{L}*|prest\p{L}+|devo|devemos|emprest\p{L}+|dois|devons|emprunt\p{L}*|schuld\p{L}*|leih\p{L}*|gelieh\p{L}+|devo|dobbiamo|prestito|utang|hutang|pinjam\p{L}*|deni|nadaiwa|borç\p{L}*|kadan|appu|baaki|baki)(?![\p{L}\p{M}])/iu;
-export const partOfIt = (r: Reading, said: string): boolean => r.acts.some((a) => a.do === 'receive') && r.acts.some((a) => a.do === 'borrow') && !OWES.test(said);
 /** "800 came in, half of it is Bilal's": the sum is known and the share is not said in figures. The words are kept, and nobody is asked. Where the sum itself is missing, that is asked for once, as ever. */
 export const shareOnly = (r: Reading, said: string): Reading => (partOfIt(r, said) && r.acts.some((a) => a.do === 'receive' && a.amount) && r.acts.some((a) => a.do === 'borrow' && !a.amount) ? { acts: r.acts.map((a) => (a.do === 'borrow' && !a.amount ? act('words', { what: a.gloss || a.what || said.trim(), who: a.who }) : a)), unsure: r.unsure === 'amount' ? 'none' : r.unsure } : r);
 /** "And his brother gave the same": the sum of the sentence before, when that had one and no more. */

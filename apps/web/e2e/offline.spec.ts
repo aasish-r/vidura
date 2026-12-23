@@ -127,6 +127,8 @@ test.describe('a new version', () => {
       const fresh = await context.newPage(); await fresh.goto(`${s.at}/fresh#/tasks/personal`); await expect(ladder(fresh)).toBeVisible({ timeout: 20_000 });
       await front(old);
       const line = old.getByRole('heading', { name: 'A newer Vidura wrote these records.', exact: false }); await expect(line).toBeVisible({ timeout: 20_000 });
+      // A window that opens asks for 0.3 seconds whether another one is gone, and takes over the words of one that ends just then. Nobody presses as fast as that, and a test does: so the new window has asked first.
+      await expect.poll(() => old.evaluate(async () => (await navigator.locks.query()).pending!.filter((l) => l.name!.startsWith('vidura-page@')).length)).toBe(0);
       await old.getByRole('main').getByRole('button').click();
       await expect(ladder(old)).toBeVisible({ timeout: 30_000 }); await expect(line).toHaveCount(0); await expect(bar(old)).toHaveValue('Ask Amma about the');
       const mine = await uses(old);

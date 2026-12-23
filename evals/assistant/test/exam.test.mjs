@@ -1,7 +1,7 @@
 // The exam itself is examined: a wrong scale would choose a wrong reader. node --test evals/assistant/test/exam.test.mjs
 import assert from 'node:assert/strict'; import { test } from 'node:test';
 import { body, reply } from '../../../packages/assistant/src/relay.ts';
-import { toReading } from '../../../packages/assistant/src/check.ts';
+import { toReading } from '../../../packages/assistant/src/read-rules.ts';
 import { sentences } from '../cases.mjs';
 import { answerOf, bar, between, pair, sheet, sign, wilson } from '../exam.mjs';
 import { askMaker, fits, MAKERS, nameless } from '../makers.mjs';

@@ -225,7 +225,10 @@ R4 asked for these. No model writes them. `{…}` is filled by the phone. The Hi
 | The ring about an open hour. No name in it | You asked me to remind you at 6. Morning or evening? | |
 | The same, with a part of the day, or with no hour | You asked me to remind you in the evening. At what time? | |
 | Nothing can ring on this phone | Notifications are off, so nothing can ring. It waits in your day. Open settings | |
-| Nothing can ring in a browser | A page in a browser cannot ring. It waits in your day. | |
+| Nothing can ring in a browser, under a question | A page in a browser cannot ring. It waits in your day. | |
+| The same, in the answer itself, behind what was filed | This page cannot ring, so I cannot call you then. | Yeh page baj nahi sakta, isliye us waqt yaad dilana yahan se nahi hoga. |
+| Notifications are off, in the answer itself. Open settings stands under it | Notifications are off, so I cannot call you then. | Notifications band hain, isliye us waqt yaad dilana yahan se nahi hoga. |
+| No hour was read, and nothing can ring here | This page cannot ring. When is it for? | Yeh page baj nahi sakta. Yeh kab ke liye hai? |
 | A medicine, and no day was said. It is filed, and one tap changes it | {thing}, every day at {time}. Only today | {thing}, har roz {time}. Sirf aaj |
 | Somebody asked to be reminded, and no hour was said or could be read. It stands on the list, with hours to tap | This does not ring yet. When shall I remind you? | Yeh abhi nahi bajega. Kab yaad dilana hai? |
 | A button for an hour of a medicine, when no day was understood | {time}, every day | Roz {time} |
@@ -239,7 +242,8 @@ R4 asked for these. No model writes them. `{…}` is filled by the phone. The Hi
 | Before the question about the yes: what it is good for, what leaves, that a no is fine, who it is | With an AI service I can read longer sentences too, like this one. It gets what you say and the few records an answer needs, without the names, addresses and numbers I recognise. If not, I still do reminders, lists and money here, and everything you say is kept. The service is Claude, by Anthropic. | Ek AI service ke saath lambi baatein bhi padhi ja sakti hain, jaise yeh wali. Use aapki baat milti hai, aur jawab ke liye zaroori thode records. Jo naam, pate aur number pehchane jate hain, woh nahi jate. Nahi bhi ho, to reminder, list aur paise ka hisaab yahan chalta rahega, aur aapki har baat rakhi jayegi. Yeh service Anthropic ka Claude hai. |
 | The question, which stands with its two answers | May I ask an AI service to read longer sentences? | Kya lambi baatein padhne ke liye ek AI service se poocha ja sakta hai? |
 | Its answers, neither bolder than the other | Yes, you may · No, keep it here | Haan, poochh lein · Nahi, yahin rahe |
-| Kept, and nobody else reads it: after a no, or with no way to a model | Your words are kept. I could not read them here. | Aapki baat rakh li hai. Ise yahan padha nahi ja saka. |
+| Not understood on the device, above that question. Never "kept" and "read": two readers did not know what had been kept, or where | I wrote that down under Notes. I do not understand it without help. | Yeh Notes mein likh liya. Bina madad ke samajh nahi aaya. |
+| The same, and nobody else reads it: after a no, or with no way to a model | I wrote that down under Notes. I did not understand it, so I have done nothing else. | Yeh Notes mein likh liya. Samajh nahi aaya, isliye aur kuch nahi kiya gaya. |
 | After a no, under a sentence with no number in it | For example, this I can read here: “Lunch 400” | Misaal ke liye, yeh yahan padha ja sakta hai: “Lunch 400 diye” |
 | A weight without a unit, where it could be either | 141: kilos or pounds? · 141 kg · 141 lb | 141: kilo ya pound? · 141 kg · 141 lb |
 | A last day, and no day of its own | Finish the form, by Friday. | Finish the form, Friday tak. |

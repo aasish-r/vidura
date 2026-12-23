@@ -9,7 +9,7 @@ import { announce } from '../../parts/announce.tsx';
 import { BackBar, Page } from '../../parts/frame.tsx';
 import { Futures } from '../../parts/futures.tsx';
 import { LockIcon } from '../../parts/icons.tsx';
-import { MakeTask, MayGo, NoRing, Older } from '../../parts/leave.tsx';
+import { LetRing, MakeTask, MayGo, NoRing, Older } from '../../parts/leave.tsx';
 import { To } from '../../parts/link.tsx';
 import { OfferCard, useAsks } from '../../parts/offer.tsx';
 import { DayRow, ListRow, NowRow, Rows, SleepBand } from '../../parts/rows.tsx';
@@ -185,7 +185,7 @@ export function Answer({ t }: { t: Turn }) {
       </div>
       {t.unread === 'unasked' && status.value?.model === 'ask' && t.mayGo && <MayGo words={t.mayGo} onYes={() => { said.value = true; }} />}
       {said.value && !going && !t.question && <Older />}
-      {t.unread === 'held' && t.state === 'kept' && t.alone?.task && <div class="gutter"><MakeTask turn={t.id} words={t.alone.task} /></div>}
+      {t.unread === 'held' && t.state === 'kept' && !t.noTask && t.alone?.task && <div class="gutter"><MakeTask turn={t.id} words={t.alone.task} /></div>}
       {t.alone?.try && <section class="gutter people-say works" aria-label={t.alone.works}><p class="second">{t.alone.works}</p><button type="button" onClick={() => void offer(t.alone!.try!)}>“{t.alone.try}”</button></section>}
       {t.unread === 'held' && status.value?.ready && !status.value.model && opens({ to: 'enter' }) && t.alone && <FootNote>{t.alone.invite} <To place={{ to: 'enter' }}>{t.alone.have}</To></FootNote>}
       {t.care && <Care care={t.care} />}
@@ -193,10 +193,10 @@ export function Answer({ t }: { t: Turn }) {
       {t.futures && t.state === 'choosing' && <Choosing t={t} futures={t.futures} />}
       {t.question && (t.state === 'asking' || t.state === 'stopped') && <Asking t={t} question={t.question} />}
       {t.mayRing && t.question && <NoRing />}
+      {t.ringsOff && <LetRing />}
       {t.shows && <Shown shows={t.shows} />}
       {t.first && <NowInVidura t={t} title={t.first.title} />}
       {rows && <Card><ul role="list" class="rows ruled in-card arriving">{t.became.map((r) => <ListRow key={r.id} row={r} />)}</ul></Card>}
-      {t.mayRing && !t.question && <NoRing />}
       {t.leaving && <Leaving how={t.leaving} />}
       {t.could && <Could could={t.could} />}
       {t.lists?.map((l) => <section key={l.title} class="gutter moved"><h2 class="label">{l.title}</h2><Rows>{l.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>)}

@@ -18,29 +18,35 @@ const Name = ({ row }: { row: Row }) => (
 );
 const inside = (row: Row, children: ComponentChildren) => (row.go ? <To place={row.go} class="row-in">{children}</To> : <div class="row-in">{children}</div>);
 
-/** What was marked last on this page: its Undo stands where its control stood, also when the row has moved to what is done. */
-const last = signal<{ id: string; change?: string; focus?: boolean; inMain?: boolean; line?: string }>();
+/** What was marked last on this page: its Undo stands where its control stood, also when the row has moved to what is done. `tall`: and takes the room it took, or a page at its end would slide away under the finger. */
+const last = signal<{ id: string; change?: string; focus?: boolean; inMain?: boolean; line?: string; tall?: number; waits?: true }>();
 /** What the engine said of it, where a page has room for a line. */
 export const MarkSaid = () => (last.value?.line ? <p class="undone">{last.value.line}</p> : null);
 export const useMarks = (page: string) => useEffect(() => () => { last.value = undefined; }, [page]);
-const marking = (row: Row): boolean => row.tick === 'open' || !!row.mark || (last.value?.id === row.id && !!last.value.change);
+const marking = (row: Row): boolean => row.tick === 'open' || !!row.mark || (last.value?.id === row.id && (!!last.value.change || !!last.value.waits));
 
-/** Marks one row where it stands: "Taken" for a tablet, the ring of Tasks for the rest. It is never part of the row's link. */
+/** Which tablet and which hour a press is about, in full. Two buttons that only say "Taken" cannot be told apart. */
+const markOf = (row: Row): string => `${row.mark}: ${[row.name, [row.note, row.time?.from].filter(Boolean).join(' ')].filter(Boolean).join(', ')}`;
+/** What a row about a medicine carries: its words are drawn as plainly as any on the page (look/parts.css). */
+export const aboutDose = (x: { dose?: true } | undefined): string => (x?.dose ? ' about-dose' : '');
+
+/** Marks one row where it stands: "Taken" and its name for a tablet, the ring of Tasks for the rest. It is never part of the row's link. */
 function Mark({ row }: { row: Row }) {
-  const box = useRef<HTMLSpanElement>(null), refused = useRefused(), busy = useRef(false), change = last.value?.id === row.id ? last.value.change : undefined;
+  const box = useRef<HTMLSpanElement>(null), refused = useRefused(), busy = useRef(false), own = last.value?.id === row.id ? last.value : undefined, change = own?.change;
   // The pressed control is gone, so the focus goes to what took its place, and a keyboard or a screen reader does not begin again at the top. A picture drawn before the answer came is left alone: its control goes.
   useEffect(() => { const now = last.peek(); if (now?.id !== row.id || !now.focus || now.change !== change || !box.current?.firstChild || !!box.current.closest('main') !== now.inMain) return; now.focus = false; if (!document.activeElement?.matches('textarea, input:not([type=checkbox])')) box.current?.querySelector<HTMLElement>('button, input')?.focus({ preventScroll: true }); });
   const press = async (what: Parameters<typeof run>[0], said: string, undo: boolean) => {
     if (busy.current) return; busy.current = true;
-    const inMain = !!box.current?.closest('main'), d = await run(what); busy.current = false;     // on a laptop the same row may stand beside the page as well
-    if (!d.ok) { refused.told(d); return; }
-    refused.clear(); last.value = { id: row.id, focus: true, inMain, ...(undo && d.change ? { change: d.change } : {}), ...(undo && d.line ? { line: d.line } : {}) }; announce(d.line ?? said);
+    const inMain = !!box.current?.closest('main'), before = last.peek(), tall = box.current?.offsetHeight; last.value = { ...(before?.id === row.id ? before : { id: row.id }), ...(tall ? { tall } : {}), waits: true };   // the row may be drawn as done before its Undo is known, and must not shrink between the two
+    const d = await run(what); busy.current = false;     // on a laptop the same row may stand beside the page as well
+    if (!d.ok) { if (last.peek()?.id === row.id) last.value = before; refused.told(d); return; }
+    refused.clear(); last.value = { id: row.id, focus: true, inMain, ...(tall ? { tall } : {}), ...(undo && d.change ? { change: d.change } : {}), ...(undo && d.line ? { line: d.line } : {}) }; announce(d.line ?? said);
   };
   const mark = (done: boolean) => void press({ do: 'tick', id: row.id, done }, `${row.name}: ${done ? (row.mark ? COPY.taken : COPY.done) : COPY.undone}`, done);
   return (
-    <span class="mark" ref={box}>
+    <span class="mark" ref={box} style={(change || own?.waits) && own?.tall ? { minHeight: `${own.tall}px` } : undefined}>
       {change ? <Button key="undo" look="text" aria-label={`${COPY.undo}: ${row.name}`} onClick={() => void press({ do: 'undo', change }, COPY.undone, false)}>{COPY.undo}</Button>
-        : row.mark ? <Button key="mark" small look={row.tick === 'open' && row.tone !== 'plan' ? 'plain' : 'text'} aria-label={`${row.mark}: ${row.name}${row.time ? `, ${row.time.from}` : ''}`} onClick={() => mark(row.tick === 'open')}>{row.mark}</Button>
+        : row.mark ? <Button key="mark" small look={row.tick === 'open' && row.tone !== 'plan' ? 'plain' : 'text'} onClick={() => mark(row.tick === 'open')}>{markOf(row)}</Button>
         : row.tick === 'open' && <label key="ring" class="ring"><input type="checkbox" checked={false} aria-label={`Done: ${row.name}`} onChange={() => mark(true)} /><i /></label>}
       {refused.line}
     </span>
@@ -49,7 +55,7 @@ function Mark({ row }: { row: Row }) {
 
 /** A row of the day. `when` stands in the time's place for a thing with a day and no hour. */
 export const DayRow = ({ row, when, marks }: { row: Row; when?: string; marks?: boolean }) => (
-  <li class={`row day-row tone-${row.tone ?? 'plain'}${row.time ? '' : ' no-hour'}${marks && marking(row) ? ' marks' : ''}`}>
+  <li class={`row day-row tone-${row.tone ?? 'plain'}${row.time ? '' : ' no-hour'}${marks && marking(row) ? ' marks' : ''}${aboutDose(row)}`}>
     {inside(row, <>
       <span class="time">{row.time ? row.time.from : when}</span>
       <Name row={row} />
@@ -92,7 +98,7 @@ export const StripRow = ({ row }: { row: Row & { strip: StripShape } }) => (
 
 /** The plain list row: a name, a second line, a value, and an arrow if it opens. */
 export const ListRow = ({ row, lead }: { row: Row; lead?: ComponentChildren }) => (
-  <li class={`row list-row tone-${row.tone ?? 'plain'}`}>
+  <li class={`row list-row tone-${row.tone ?? 'plain'}${aboutDose(row)}`}>
     {inside(row, <>
       {(lead ?? row.lead ?? row.time?.from) && <span class="lead">{lead ?? row.lead ?? row.time?.from}</span>}
       <Name row={row} />
@@ -108,7 +114,7 @@ export function TaskRow({ row, onTick }: { row: Row; onTick?: (id: string) => vo
   const [asked, ask] = useState<boolean>(), done = asked ?? row.tick === 'done';
   const tick = (to: boolean) => { ask(to); const back = () => { ask(undefined); }; run({ do: 'tick', id: row.id, done: to }).then(back, back); };
   return (
-    <li class={`row task-row tone-${row.tone ?? 'plain'}${done ? ' ticked' : ''}${row.tick ? '' : ' held-row'}`}>
+    <li class={`row task-row tone-${row.tone ?? 'plain'}${done ? ' ticked' : ''}${row.tick ? '' : ' held-row'}${aboutDose(row)}`}>
       {row.tick
         ? <label class="ring"><input type="checkbox" checked={done} aria-label={`Done: ${row.name}`} onChange={(e) => { onTick?.(row.id); tick(e.currentTarget.checked); }} /><i>{done && <Tick />}</i></label>
         : <span class="ring held"><i /></span>}

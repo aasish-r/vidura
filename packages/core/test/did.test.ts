@@ -59,3 +59,13 @@ test('a record that an older Vidura marked is as it was, and odd values in the n
   const a = device('a'); a.receive({ at: `0hozaaaaaaa${'z'.repeat(24)}`, by: 'me', ops: Object.entries(h({ state: 'done' })).filter(([f]) => f !== 'id').map(([f, v]) => ({ id: 'h', f, v })) }); assert.equal(of(a)!.state, 'done'); assert.equal(plain(a).text, 'Dentist');
   for (const v of [5, 'x', null, [], {}, { day: 5 }, true]) for (const f of ['did', 'lasts']) { const s = device('s'); s.commit('me', [h()]); s.receive({ at: `0hpzaaaaaaa${'z'.repeat(24)}`, by: 'me', ops: [{ id: 'h', f, v }] }); assert.doesNotThrow(() => { s.between(DAY, DAY); s.face(); s.snapshot(); again(s); }); }
 });
+test('taken, taken back, left out, and that taken back too: it is planned again, and no "done" that was taken back returns', () => {
+  const taken = { state: 'done' as const, when: { day: DAY, start: `${DAY}T09:00` } };
+  for (const made of ['before', 'with it'] as const) for (const then of [{ state: 'skipped' as const }, { when: { day: '2026-12-22', start: '2026-12-22T11:00' } }]) {
+    const a = device('a'), b = device('b'), both = (c: Change) => { b.receive(c); return c; }; if (made === 'before') both(a.commit('me', [h()]));
+    const first = both(a.commit('me', [h(taken)])); both(a.undo(first.at, 'me').change); const was = [a, b].map((s) => [s.get('h')?.gone, of(s)?.state]);
+    const next = both(a.commit('me', [h(then)])); both(a.undo(next.at, 'me').change);
+    for (const [i, s] of [a, b].entries()) { assert.deepEqual([s.get('h')?.gone, of(s)?.gone ? was[i][1] : of(s)?.state], was[i], `${made} ${JSON.stringify(then)}`); assert.equal(s.between(DAY, DAY).some((r) => r.state === 'done'), false); }
+    assert.equal(again(a).between(DAY, DAY).some((r) => r.state === 'done'), false); assert.equal(a.face(), b.face());
+  }
+});

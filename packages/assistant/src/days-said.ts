@@ -118,16 +118,30 @@ export function rhythmIn(raw: string, today: Day): Said | undefined {
   if (!cut.length) return undefined; if (out.on?.length === 7) delete out.on; if (out.weeks === 1 && out.on) delete out.weeks; if (out.from && out.until && out.until < out.from) out.until = addDays(out.until, 7);
   const rest = cut.sort((a, b) => b[0] - a[0]).reduce((s, [a, b]) => `${s.slice(0, a)} ${s.slice(b)}`, said).replace(/\s+([,.])/g, '$1').replace(/(?:\s*,)+\s*$/, '').replace(/\s+/g, ' ').trim(); return { ...out, rest, ...(dates && !out.weeks && !off.length && !/(?:^| )(?:every|each|daily|roz|har) /.test(line) ? { dates: true as const } : {}) };
 }
-
-const TODAY = /^(?:today|tonight|aaj|hoy|hoje|heute|oggi)$/, NEXT = /^next$/, TURNED = /^(?:proxim[oa]|que|prochaine?|nachste[nr]?|prossim[oa]|agle|last|letzten?|pasad[oa]|passad[oa]|scors[oa])$/, BESIDE = /^(?:the|st|nd|rd|th|of|de|den|der|dem|le|el|dia|il|o|am|ko|ki|ka)$/;
-/** Every day that the sentence names by itself: "6 January", "January 6", "Wednesday", "tomorrow", in the languages whose days are read. A weekday beside a date belongs to it: "Thursday 7 January" is one day. */
-export function daysNamed(said: string, today: Day): Day[] {
-  const t = [...said.normalize('NFC').matchAll(/[\p{L}\p{M}]+|\d+/gu)].map((m) => m[0]), low = t.map(bare), num = (i: number) => (/^\d{1,2}$/.test(t[i] ?? '') ? +t[i] : undefined), dates = new Map<number, Day>(), out: { i: number; day: Day }[] = [];
-  t.forEach((w, i) => { const m = monthOf(w); if (!m) return; const back = [1, 2, 3].find((k) => num(i - k) !== undefined && low.slice(i - k + 1, i).every((x) => BESIDE.test(x))), at = back ? i - back : num(i + 1) !== undefined ? i + 1 : -1, day = at < 0 || dates.has(at) ? undefined : dateOf(num(at)!, m, today); if (day) { dates.set(at, day); out.push({ i: Math.min(at, i), day }); } });
+const TODAY = /^(?:today|tonight|aaj|hoy|hoje|heute|oggi)$/, TURNED = /^(?:proxim[oa]|que|prochaine?|nachste[nr]?|prossim[oa]|agle|last|letzten?|pasad[oa]|passad[oa]|scors[oa])$/, BESIDE = /^(?:the|st|nd|rd|th|of|de|den|der|dem|le|el|dia|il|o|am|ko|ki|ka)$/, SHORT_ON = /^(?:on|this|to|from|next|ko|se)$/;
+const NEXT = /^(?:next|agle|agla|proxim[oa]|prochaine?|nachste[nrs]?|prossim[oa])$/, WEEK = /^(?:week|hafte|hafta|semana|semaine|woche|settimana)$/, VIENE = /^(?:proxim[oa]|prochaine?|prossim[oa]|viene|vem)$/;
+/** A time that a sentence names by itself, and where it stands in it. `twice`: a weekday that is today, so it may be today or the one in a week. `lead`: the word in front of it, `tail`: the two behind it. `whole`: a week or a month, and not one day. */
+export interface Place { i: number; end: number; from: Day; to: Day; twice?: true; whole?: true; lead: string; tail: [string, string] }
+/** All of them in their order, in the languages whose days are read: "6 January", "the 13th", "Wednesday", "tomorrow", "next week", "January". A weekday beside its date is one with it: "Thursday 7 January". `loose`: figures that none of them has used. */
+export function placesIn(said: string, today: Day): { places: Place[]; loose: number[] } {
+  const t = [...said.normalize('NFC').matchAll(/[\p{L}\p{M}]+|\d+/gu)].map((m) => m[0]), low = t.map(bare), num = (i: number) => (/^\d{1,2}$/.test(t[i] ?? '') ? +t[i] : undefined), used = new Set<number>(), out: Omit<Place, 'lead' | 'tail'>[] = [];
+  const put = (a: number, b: number, from: Day, to: Day = from, more: Partial<Place> = {}) => { for (let k = a; k <= b; k++) used.add(k); out.push({ i: a, end: b, from, to, ...more }); }, at = (i: number) => dayOf(t[i] ?? '');
+  // Dates first. A weekday in front of one belongs to it, and so does one behind it when nothing leads on from there: "6 January, Wednesday".
   t.forEach((w, i) => {
-    const d = dayOf(w), of = [i + 1, i + 2].some((k) => dates.has(k) || !!monthOf(t[k] ?? '')) && !/^(?:to|a|al|au|auf|zu|para|per|pour)$/.test(low[i + 1] ?? ''); if (TODAY.test(low[i])) out.push({ i, day: today }); else if (isTomorrow(w)) out.push({ i, day: addDays(today, 1) });
-    if (!d || d.many || of || TURNED.test(low[i - 1] ?? '') || TURNED.test(low[i + 1] ?? '') || (/^(?:sat|sun|wed|mar)$/.test(low[i]) && !/^(?:on|this|to|from|next)$/.test(low[i - 1] ?? ''))) return;
-    out.push({ i, day: NEXT.test(low[i - 1] ?? '') ? resolveDay(`next-${['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][d.i]}`, today)!.day! : addDays(today, ((d.i - dow(today) + 7) % 7) || 7) });
+    const m = monthOf(w); if (!m || used.has(i)) return; const back = [1, 2, 3].find((k) => num(i - k) !== undefined && low.slice(i - k + 1, i).every((x) => BESIDE.test(x))), n = back ? i - back : num(i + 1) !== undefined ? i + 1 : -1, day = n < 0 || used.has(n) ? undefined : dateOf(num(n)!, m, today); if (!day) return;
+    let a = Math.min(n, i), b = Math.max(n, i); if (/^(?:st|nd|rd|th)$/.test(low[b + 1] ?? '')) b++; const k = [a - 1, a - 2].find((x) => at(x) && !at(x)!.many && low.slice(x + 1, a).every((y) => BESIDE.test(y))); if (k !== undefined) a = k; put(a, b, day);
+    // "From 4 to 10 January": the first figure is of the same month.
+    const link = [a - 1, a - 2].find((x) => /^(?:to|till|until|through|bis|a|al|au|ate|se)$/.test(low[x] ?? '')), first = link === undefined ? undefined : num(link - 1), start = first && first < num(n)! && !used.has(link! - 1) ? (`${day.slice(0, 8)}${String(first).padStart(2, '0')}` as Day) : undefined; if (start && start >= today) put(link! - 1, link! - 1, start);
   });
-  return [...new Set(out.sort((a, b) => a.i - b.i).map((x) => x.day))];
+  t.forEach((w, i) => {
+    if (used.has(i)) return; const d = at(i), before = low[i - 1] ?? '', behind = low[i + 1] ?? '', monday = addDays(today, -((dow(today) + 6) % 7)), n = num(i);
+    if (TODAY.test(low[i])) put(i, i, today); else if (isTomorrow(w)) put(i, i, addDays(today, 1));
+    else if (WEEK.test(low[i])) { const next = NEXT.test(before) || VIENE.test(behind) || VIENE.test(low[i + 2] ?? ''); if (next || /^(?:this|is|esta|cette|diese|questa)$/.test(before)) { const from = next ? addDays(monday, 7) : monday; put(i - (NEXT.test(before) || !next ? 1 : 0), i, from, addDays(from, 6), { whole: true }); } }
+    else if (n && /^(?:st|nd|rd|th)$/.test(behind)) { const day = dateOf(n, undefined, today); if (day) put(i, i + 1, day); }
+    else if (d && !d.many && !TURNED.test(behind) && (NEXT.test(before) ? before === 'next' : !TURNED.test(before)) && !(/^(?:sat|sun|wed|mar)$/.test(low[i]) && !SHORT_ON.test(before))) {
+      const ahead = (d.i - dow(today) + 7) % 7; if (before === 'next') put(i - 1, i, addDays(monday, 7 + ((d.i + 6) % 7))); else if (!ahead && before === 'this') put(i, i, today); else put(i, i, addDays(today, ahead || 7), undefined, ahead ? {} : { twice: true });
+    } else { const m = monthOf(w); if (m && ((low[i].length > 3 && low[i] !== 'march') || SHORT_ON.test(before) || /^(?:in|until|till|by|of|for)$/.test(before))) { const y = +today.slice(0, 4) + (m < +today.slice(5, 7) ? 1 : 0), k = `${y}-${String(m).padStart(2, '0')}`; put(i, i, `${k}-01` as Day, addDays(`${m === 12 ? y + 1 : y}-${String((m % 12) + 1).padStart(2, '0')}-01` as Day, -1), { whole: true }); } }
+  });
+  const ART_ON = /^(?:the|on|el|la|le|il|den|dem|der|am|s|o|a|os|as)$/, lead = (i: number) => { let k = i - 1; while (k >= 0 && ART_ON.test(low[k]) && k > i - 3) k--; const two = `${low[k - 1] ?? ''} ${low[k] ?? ''}`; return /^(?:partir) d/.test(two) ? 'partir' : /^d[eè]s$/i.test(t[k] ?? '') && /è/i.test(t[k]) ? 'dès' : low[k] ?? ''; };
+  return { places: out.sort((a, b) => a.i - b.i).map((x) => ({ ...x, lead: lead(x.i), tail: [low[x.end + 1] ?? '', low[x.end + 2] ?? ''] })), loose: t.flatMap((_, i) => (num(i) && !used.has(i) ? [num(i)!] : [])) };
 }

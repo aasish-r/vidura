@@ -68,6 +68,25 @@ test('"today" beside a stop is today\'s dose and never all of them, also after "
 });
 /** Nothing here says that this one dose is left out, today, by the one who speaks. The reading is "left out" each time. */
 const NOT_THIS = ['No Metformin', 'No Metformin over the weekend', 'No Metformin at Christmas', 'No Metformin before the scan', 'No Metformin after the operation', 'Skip Metformin when fasting', 'weekend pe Metformin nahi lena', 'Diwali par Metformin nahi', 'व्रत के दिन मेटफॉर्मिन नहीं', 'Nas férias não tomo Metformin', 'Pas de Metformin à Noël', 'Am Wochenende kein Metformin', 'In vacanza non prendo Metformin', 'ninna Metformin vesukoledu', 'Ayer no tomé Metformin', 'Hier je n\'ai pas pris Metformin', 'Gestern habe ich Metformin nicht genommen', 'There is no Metformin left', 'I forgot to buy Metformin', 'Asha did not take Metformin', 'पापा ने मेटफॉर्मिन नहीं ली', 'I nearly missed Metformin', 'I did not take Metformin because of the scan tomorrow'];
+/** What became of today's dose. A reader who writes "taken" is another matter (decision 152), so here it only must not be left out. */
+const tonight = (l: ReturnType<typeof life>) => l.e.store.between(DAY, DAY).filter((h) => h.act === 'do' && isDose(l.e.store, h)).map((h) => h.state);
+test('an empty box leaves nothing out: "have" is small only beside a word that tells of a dose', async () => {
+  for (const at of ['10:00', '20:05']) for (const words of ['I have no Metformin tonight', 'Today I have no Metformin', 'I have no Metformin', 'Ich habe heute kein Metformin', 'Oggi non ho Metformin']) for (const by of [A('log'), A('drop'), A('drop', { day: 'today' })]) {
+    const l = life(at, ...ONE()), t = await l.say(words, by); assert.deepEqual(tonight(l), ['planned'], `${words}, read as ${by.do} ${by.day} at ${at}: ${t.line}`); if (words === 'I have no Metformin tonight') assert.ok(labels(t)?.includes('Leave it'), words);
+  }
+  for (const words of ['I have skipped Metformin', 'Heute habe ich Metformin nicht genommen']) { const l = life('20:05', ...ONE()); await l.say(words, A('log')); assert.deepEqual(tonight(l), ['skipped'], words); }
+});
+test('a no with a comma, or any mark between two parts, leaves nothing out', async () => {
+  for (const at of ['10:00', '20:05']) for (const words of ['No, Metformin tonight', 'No! Metformin tonight', 'No. Metformin tonight', 'No - Metformin tonight', 'No thanks, Metformin today', 'No, I have Metformin today', 'Metformin tonight, no', 'Metformin, no, tonight', 'Skip it, I have Metformin', 'I have Metformin, skip it', 'Stop. Metformin tonight', 'Skip! Metformin today', 'Skip, Metformin tonight', 'Metformin tonight. Skip']) for (const by of [A('log'), A('drop'), A('drop', { day: 'today' })]) {
+    const l = life(at, ...ONE()), t = await l.say(words, by); assert.ok(!tonight(l).includes('skipped') && l.left().includes('12-24T20:00'), `${words}, read as ${by.do} ${by.day} at ${at}: ${t.line}`);
+  }
+  for (const words of ['Please, skip Metformin tonight', 'Tonight, no Metformin', 'Skip Metformin tonight, please.', 'No Metformin tonight!', 'Skip Metformin']) { const l = life('10:00', ...ONE()); await l.say(words, A('drop', { day: 'today' })); assert.deepEqual(tonight(l), ['skipped'], words); }
+});
+test('nobody spoke of a medicine: a wrong reading does not even ask about one', async () => {
+  for (const words of ['Skip dinner tonight', 'I am not going to the gym tonight']) for (const what of ['Metformin', 'Metfornim']) for (const kind of ['log', 'done'] as const) for (const at of ['10:00', '20:05']) {
+    const l = life(at, ...ONE()), t = await l.say(words, A(kind, { what, day: 'today' })); assert.deepEqual([tonight(l), /Metformin/.test(t.question?.text ?? '')], [['planned'], false], `${words}, read as ${kind} ${what}: ${t.question?.text ?? t.line}`);
+  }
+});
 test('one dose goes at once only when nothing but its name, the leaving out and today is said', async () => {
   for (const at of ['10:00', '20:05']) for (const words of NOT_THIS) for (const by of [A('log'), A('log', { day: 'today' }), A('log', { what: 'Metformin not taken' }), A('drop', { day: 'today' })]) { const l = life(at, ...ONE()), t = await l.say(words, by); assert.equal(t.gone, 0, `${words}, read as ${by.do} ${by.day} at ${at}: ${t.line}`); }
   for (const words of ['Skip Metformin', 'Skip Metformin tonight', 'I will skip Metformin tonight', 'No Metformin today', 'I am not taking Metformin tonight', 'Metformin aaj chhod do']) { const l = life('10:00', ...ONE()), t = await l.say(words, A('drop', { day: 'today' })); assert.deepEqual([t.gone, t.question], [1, undefined], words); }

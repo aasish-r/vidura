@@ -17,8 +17,8 @@ const all = (list: string): RegExp => new RegExp(`(?<![\\p{L}\\p{M}])(?:${list.n
 const ENDS = all("i(?: have|'ve)? stopped|stop|end|quit|cancel|remove|delete|discontinue|no more|(?:band|bandh)(?: kar(?:o| do| dena| dijiye| dein))|rok do|roko|hata do|hatao|बंद (?:करो|कर दो|करें|कर दीजिए)|रोको|रोक दो|हटा दो|ఆపు|ఆపండి|ఆపెయ్యి|aapu|aapandi|aapeyi|நிறுத்து|நிறுத்துங்கள்|niruthu|niruthunga|deja|pare|arr[eê]te|arr[eê]tez|stoppe|stoppen|smetti");
 /** It is left out this once. */
 const LEAVES = all("(?:i will |i'll |i am going to |i'm going to )?(?:skip|leave out)|i am skipping|i'm skipping|skipping|skip kar(?:o| do| dena)");
-/** These leave it out only with "today" beside them: "no Metformin" may be an empty box, and "I am not taking it" may be for good. */
-const WITH_TODAY = all("no|(?:i will|i am|i'm) not (?:take|taking)|i won't take|not taking|(?:chh?od) (?:do|dena|dunga|dungi)|chh?odo|nahi+n? (?:lunga|lungi|loonga|loongi|lena|leni)|छोड़ (?:दो|देना)|छोड़ो|नहीं (?:लूंगा|लूंगी|लूँगा|लूँगी|लेना|लेनी)");
+/** These leave it out only with "today" beside them: "no Metformin" may be an empty box ("no" counts only right before the name: "No, Metformin tonight" is the opposite), and "I am not taking it" may be for good. */
+const WITH_TODAY = all("no(?= (?:my |the )?□)|(?:i will|i am|i'm) not (?:take|taking)|i won't take|not taking|(?:chh?od) (?:do|dena|dunga|dungi)|chh?odo|nahi+n? (?:lunga|lungi|loonga|loongi|lena|leni)|छोड़ (?:दो|देना)|छोड़ो|नहीं (?:लूंगा|लूंगी|लूँगा|लूँगी|लेना|लेनी)");
 /** Told: it was not taken. It is about a dose whose hour has come, or about yesterday's. */
 const TOLD = all("(?:i(?: have|'ve)? )?(?:skipped|missed|left out|forgot(?:ten)?(?: to take)?)|(?:i )?(?:did not|didn't|didnt|have not|haven't) (?:take|taken)|nahi+n? (?:li|liya|khayi|khaya|kha paya|kha payi|le paya|le payi)|(?:lena |lene |khana )?bhool (?:gaya|gayi)|chhoot ga(?:yi|ya)|नहीं (?:ली|लिया|खाई|खाया)|भूल (?:गया|गयी|गई)|vesukoledu|veskoledu|teesukoledu|marchipoyanu|వేసుకోలేదు|తీసుకోలేదు|మర్చిపోయాను|saapid(?:ala|avillai)|sapid(?:ala|avillai)|edukkala|edukkavillai|marandhutten|சாப்பிடல|சாப்பிடவில்லை|எடுக்கல|எடுக்கவில்லை|போடல|மறந்துட்டேன்|ತಗೊಂಡಿಲ್ಲ|ತೆಗೆದುಕೊಂಡಿಲ್ಲ|കഴിച്ചില്ല|খাইনি|घेतली नाही|no (?:tom[eé]|he tomado)|(?:me )?(?:olvid[eé]|salt[eé])(?: de)?(?: tomar)?|n[aã]o tomei|esqueci(?: de tomar)?|pulei|(?:je )?n'ai pas pris|(?:j'ai )?(?:oubli[eé]|saut[eé])(?: de prendre)?|nicht genommen|vergessen|ausgelassen|non ho preso|ho (?:dimenticato|saltato)(?: di prendere)?");
 /** "Do not stop it", "I never skip it", "band mat karo", "vergiss es nicht": nothing goes, whatever else is said. "No, stop it" has a comma and is none of these. */
@@ -29,9 +29,10 @@ const TODAY = all("(?:(?:just|only) )?(?:for )?(?:today|tonight)(?:'s)?(?: only)
 const FOR_TODAY = all('(?:just|only|for|sirf|सिर्फ) (?:for )?(?:today|tonight|aaj|आज)|(?:today|tonight) only');
 const YESTERDAY = all("yesterday(?:'s)?|last night(?:'s)?|kal(?: raat)?(?: ki)?|कल(?: रात)?(?: की)?|ninna|నిన్న|nettu|nethu|நேற்று|ayer|anoche|ontem(?: [aà] noite)?|hier(?: soir)?|gestern(?: abend)?|ieri(?: sera)?");
 /** They change nothing: courtesy, "my", the noun, now. "For" is not here ("for now"), nor "just", nor "alarm": while it rings, that may be the noise alone. */
-const SMALL = new Set(`please pls plz kindly now i it my the a have taking reminding tablet pill capsule medicine medication med syrup drops injection reminder reminders sir madam thanks
+const SMALL = new Set(`please pls plz kindly now i it my the a taking reminding tablet pill capsule medicine medication med syrup drops injection reminder reminders sir madam thanks
  abhi ko mera meri mere maine main mein ne kripya dawai dawa davai goli ji अभी को मेरा मेरी मेरे मैंने मैं ने कृपया दवा दवाई गोली टैबलेट जी ippudu naa na nenu mandu ఇప్పుడు నా నేను మందు టాబ్లెట్ ippo en naan marundhu maathirai இப்போது என் நான் மருந்து மாத்திரை ನಾನು ಮಾತ್ರೆ ഞാൻ ഗുളിക আমি ওষুধ
- la el mi las ahora pastilla medicina o os as meu minha agora remedio comprimido le ma mon maintenant medicament comprime je j ai ich habe die das den meine mein meinen jetzt bitte tablette medikament il lo mia mio ho adesso pastiglia compressa medicinale`.split(/\s+/).map(bare));
+ la el mi las ahora pastilla medicina o os as meu minha agora remedio comprimido le ma mon maintenant medicament comprime je ich die das den meine mein meinen jetzt bitte tablette medikament il lo mia mio adesso pastiglia compressa medicinale`.split(/\s+/).map(bare));
+const APART = new Set('please pls plz kindly sir madam thanks bitte kripya ji'.split(' '));
 const PHRASES = all("(?:ki|ka) (?:goli|dawai|dawa|davai|tablet)|(?:the |my )?reminders? (?:for|of)|reminding me (?:of|about|to take)|por favor|per favore|s'il (?:te|vous) pla[iî]t|deja de tomar|pare de tomar|arr[eê]tez? de prendre|smetti di prendere|thank you");
 const ALARM = all('alarms?|अलार्म|alarma|alarme|wecker|sveglia'), BOX = all('no more □ (?:tablets?|pills?|capsules?|strips?|medicines?)|no more (?:tablets?|pills?|capsules?|strips?) (?:of )?□');
 /** For a dose whose hour has come these say only which one. */
@@ -44,12 +45,15 @@ function hear(said: string, name: string): Heard {
   let s = ` ${said.normalize('NFC').replace(/[’‘]/g, "'")} `; const odd: string[] = s.match(/[^\p{L}\p{M}\p{N}\s.,!'()-]|\.\.+/gu) ?? [];
   // Its name goes first, each word of it once: "the evening tablet" may be what it is called.
   for (const w of words(name)) { const at = [...s.matchAll(/[\p{L}\p{M}]+|\d+/gu)].find((x) => bare(x[0]) === bare(w) || fold(x[0]) === fold(w) || (/[^\p{Script=Latin}\p{N}]/u.test(x[0]) && likeness(x[0], name) === 'same')); if (at) s = `${s.slice(0, at.index)}□${s.slice(at.index + at[0].length)}`; }
-  s = s.replace(/□(?: ?□)+/g, '□').replace(/[ \t\n]+/g, ' ');
+  s = s.replace(/□(?:[ .'-]*□)+/g, '□').replace(/[ \t\n]+/g, ' ');
   const not = NOT_OFF.some((r) => has(s, r)), today = has(s, TODAY), box = has(s, BOX), alarm = has(s, ALARM), yes = s.replace(TODAY, ' ').replace(/ +/g, ' '), yesterday = has(yes, YESTERDAY); let rest = yes; const take = (r: RegExp): number => { const n = rest.match(r)?.length ?? 0; rest = rest.replace(r, ' '); return n; };
   const told = take(TOLD), ends = take(ENDS), leaves = take(LEAVES), loose = take(WITH_TODAY); rest = rest.replace(PHRASES, ' '); if (ends) rest = rest.replace(/(?<!\p{L})(?:de tomar|de prendre|di prendere)(?!\p{L})/giu, ' ');
   // "Metformin stop" may be a dictated full stop, and "stop it for tonight only" is not said as plainly as "stop it tonight".
   if (ends && (/□ stop(?!\p{L})/u.test(s.toLowerCase()) || has(s, FOR_TODAY))) odd.push('stop');
-  const t = words(rest), over = t.filter((w) => !SMALL.has(bare(w))), left = [...odd, ...over, ...(box ? ['tablets'] : [])], one = told + ends + leaves + loose === 1;
+  // A mark between two parts of it says something as well: "Skip it, I have Metformin", "Stop. Metformin tonight". Only a please may stand apart.
+  if (yes.replace(PHRASES, ' ').split(/[,.!()]+/).filter((x) => words(x.replace(/□/g, 'x')).some((w) => !APART.has(bare(w)))).length > 1) odd.push(',');
+  // "Have" is small only in "I have not taken it": "I have no Metformin tonight" is an empty box.
+  const t = words(rest).filter((w) => !(told && /^(?:have|habe)$/i.test(w))), over = t.filter((w) => !SMALL.has(bare(w))), left = [...odd, ...over, ...(box ? ['tablets'] : [])], one = told + ends + leaves + loose === 1;
   const hour = (w: string, i: number): boolean => WHICH.has(bare(w)) || !!partOf(w) || /^(?:am|pm|baje)$/.test(bare(w)) || (/^\d{1,2}$/.test(w) && (/^(?:am|pm|baje)$/.test(bare(t[i + 1] ?? '')) || bare(t[i - 1] ?? '') === 'at'));
   return { how: !one ? 'neither' : told ? 'told' : ends ? 'ends' : 'leaves', today, yesterday, sure: leaves === 1, alarm, not, left, bar: (due) => (due ? [...odd, ...t.filter((w, i) => !SMALL.has(bare(w)) && !hour(w, i))] : left) };
 }

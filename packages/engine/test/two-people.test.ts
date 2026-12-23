@@ -35,7 +35,7 @@ test('what one of them took, moved, left out or stopped says nothing about the o
   }
 });
 test('"Did I take my BP tablet?" is about one\'s own, also when Papa\'s is not marked', async () => {
-  const l = life('phone'); await l.say(...MINE); await l.say(...HIS("Papa's BP tablet every day at 8 am")); l.to('08:05'); await l.say('took my BP tablet', A('log')); assert.equal((await l.say('Did I take my BP tablet?', A('ask_records'))).line, 'Yes. You marked it at 08:05.');
+  const l = life('phone'); await l.say(...MINE); await l.say(...HIS("Papa's BP tablet every day at 8 am")); l.to('08:05'); await l.say('took my BP tablet', A('log')); assert.equal((await l.say('Did I take my BP tablet?', A('ask_records'))).line, 'Today: yes. You marked it at 08:05.');
   const his = life('phone'); await his.say(...MINE); await his.say(...HIS("Papa's BP tablet every day at 8 am")); his.to('08:05'); await his.say('Papa took his BP tablet', A('log')); assert.match((await his.say('Did I take my BP tablet?', A('ask_records'))).line!, /not marked/);
 });
 test('only Papa\'s is on record: "the BP tablet" may be his or a new one, and nothing is taken for his', async () => {

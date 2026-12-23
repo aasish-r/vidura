@@ -9,6 +9,7 @@ import { standingText } from './answers/track.ts';
 import { spoken, upper } from './format.ts';
 import { L } from './lines.ts';
 import { searchable } from './saved.ts';
+import { hourOf } from './doses.ts';
 import type { Ctx } from './views/types.ts';
 
 export interface Hit { r: Rec; at: Day; from: Found['from']; text: string; fold: string; day: Day; score: number }
@@ -89,20 +90,24 @@ function debts(c: Ctx, q: Query, lines: Thing[], sums: Sum[]): boolean {
   for (const t of p ? all.filter((x) => x.about === p.id) : all) { const at = standing(c.s, t, c.today), who = c.s.find(t.about)!.name; if (at && (p || at.v)) sums.push({ value: c.f.money(Math.abs(at.v), t.line!.unit), kind: 'an amount', covers: at.v < 0 ? L.whatIOwe(who) : L.whatOwesMe(who), of: [t.id] }); }
   return !!p || sums.length > 0;
 }
-/** Did I take it? Only a mark answers that, and no mark is never "no". */
+/** Did I take it? Only a mark answers that, and no mark is never "no". Every dose of the days that are asked about, and nothing is concluded here: the words are in assistant/dose-asked.ts. */
 function medicine(c: Ctx, q: Query, lines: Thing[], not?: Id): Looked['dose'] {
-  if (!/\b(did|have|taken|take|took|li|liya|lee|khayi?|khaya)\b/i.test(q.said) || (q.when.day && q.when.day !== c.today)) return undefined;
-  const doses = lines.filter((t) => t.line!.unit === 'dose'), p = pick(c.s, q.what, doses), any = /\b(tablets?|pills?|medicines?|medication|dawai?|goli|dose|inhaler|insulin)\b/i.test(`${q.what} ${q.said}`), mine = doses.filter((t) => q.mine?.some((n) => sameDose(n, t.name))), of = mine.length ? mine : 'one' in p ? [p.one] : any ? doses : []; if (!of.length) return undefined;
-  const hs = c.s.between(c.today, c.today).filter((h) => of.some((t) => c.s.find(h.thing)?.serves === t.id || h.effects.some((e) => e.thing === t.id && h.state === 'done'))); if (!hs.length) return undefined; const about = { of: of.map((t) => t.name), open: notRead(c, not) };
-  // One of several left unmarked is the thing to say.
-  const open = hs.filter((h) => h.state !== 'done'), due = open.find((h) => !h.when.start || h.when.start <= c.now); if (due) return { is: 'unmarked', at: due.when.start?.slice(11) ?? c.now.slice(11), ...about };
-  const done = hs.filter((h) => h.state === 'done').at(-1); return done && !(new Set(of.map((t) => fold(doseName(c.s, t)))).size > 1 && open.length) ? { is: 'taken', at: done.when.start?.slice(11) ?? c.now.slice(11) } : open[0] ? { is: 'later', at: open[0].when.start!.slice(11), ...about } : undefined;
+  const took = q.took ?? (/\b(did|have|taken|take|took|li|liya|lee|khayi?|khaya)\b/i.test(q.said) ? { days: [q.when.day ?? c.today] } : undefined); if (!took) return undefined;
+  const doses = lines.filter((t) => t.line!.unit === 'dose'), p = pick(c.s, q.what, doses), any = !!q.took || /\b(tablets?|pills?|medicines?|medication|dawai?|goli|dose|inhaler|insulin)\b/i.test(`${q.what} ${q.said}`), mine = doses.filter((t) => q.mine?.some((n) => sameDose(n, t.name))), of = mine.length ? mine : 'one' in p ? [p.one] : any ? doses : []; if (!of.length) return undefined;
+  const line = (h: Happening) => of.find((t) => c.s.find(h.thing)?.serves === t.id || h.effects.some((e) => e.thing === t.id && h.state === 'done')), names = of.map((t) => t.name);
+  if (took.last) { const h = of.flatMap((t) => c.s.touching(t.id)).filter((x) => x.state === 'done' && line(x) && x.when.day <= c.today).sort((a, b) => ((a.when.start ?? a.when.day) < (b.when.start ?? b.when.day) ? -1 : 1)).at(-1); return { of: names, days: [], doses: [], open: notRead(c, h?.when.day ?? c.today, not), last: h ? { day: h.when.day, ...(h.when.start ? { took: h.when.start } : {}) } : null }; }
+  // Each dose by the calendar's day of its hour. One of half past midnight belongs to the night before as well, and in that very night only to it.
+  const early = (at: string) => at.slice(11) < '04:00', all = took.days.flatMap((of) => {
+    const next = addDays(of, 1), had = c.s.between(addDays(of, -1), next).flatMap((h) => { const t = line(h); if (!t) return []; const at = hourOf(c.s.find(h.thing), h); return [{ name: t.name, of, day: (at?.slice(0, 10) ?? h.when.day) as Day, state: h.state, ...(at ? { at } : {}), ...(h.state === 'done' && h.when.start ? { took: h.when.start } : {}) }]; });
+    const night = had.filter((x) => x.day === next && x.at && early(x.at) && x.at <= c.now && !took.days.includes(next)), late = of === c.today && c.now.slice(0, 10) === next; return [...had.filter((x) => x.day === of && !(late && x.at && early(x.at) && night.some((y) => y.name === x.name))), ...night];
+  }).sort((a, b) => ((a.at ?? a.took ?? a.day) < (b.at ?? b.took ?? b.day) ? -1 : 1));
+  if (!q.took && !all.length) return undefined; return { of: names, days: took.days, doses: all, open: notRead(c, [...took.days].sort()[0], not) };
 }
-/** What was said today, on any device, and was not read, was kept as words only, or waits for an answer to a question. Whether it speaks of a tablet is for the rules that read sentences (assistant/said-taken.ts). */
-function notRead(c: Ctx, not?: Id): Unread[] {
-  return c.s.between(c.today, c.today).filter((h) => h.act === 'said' && h.id !== not && !!h.text && !!h.when.start && !outsider(c, h)).flatMap((h) => {
-    const r = replyOf(h), at = h.when.start!.slice(11), text = h.text!; if (r?.state === 'asking') return [{ at, text, asked: 'open' as const }]; if (r?.state === 'kept' && !r.waits && r.of?.length) return [{ at, text, asked: 'left' as const }];   // it was asked about, and the answer was "Leave it" or "No"
-    return !r || r.waits || r.state === 'reading' || (r.state === 'kept' && !r.change) || (r.deeds?.length && r.deeds.every((d) => d.do === 'words' || d.do === 'note')) ? [{ at, text }] : [];
+/** What was said since that day, on any device, and was not read, was kept as words only, or waits for an answer to a question. Whether it speaks of a tablet is for the rules that read sentences (assistant/said-open.ts). */
+function notRead(c: Ctx, since: Day, not?: Id): Unread[] {
+  return c.s.between(since < c.today ? since : c.today, c.today).filter((h) => h.act === 'said' && h.id !== not && !!h.text && !!h.when.start && !outsider(c, h)).flatMap((h) => {
+    const r = replyOf(h), at = h.when.start!.slice(11), day = h.when.day, text = h.text!; if (r?.state === 'asking') return [{ at, day, text, asked: 'open' as const }]; if (r?.state === 'kept' && !r.waits && r.of?.length) return [{ at, day, text, asked: 'left' as const }];   // it was asked about, and the answer was "Leave it" or "No"
+    return !r || r.waits || r.state === 'reading' || (r.state === 'kept' && !r.change) || (r.deeds?.length && r.deeds.every((d) => d.do === 'words' || d.do === 'note')) ? [{ at, day, text }] : [];
   });
 }
 /** A medicine asked about on a day it is not due: when it was last marked, and when it is next due. */

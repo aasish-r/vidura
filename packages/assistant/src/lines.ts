@@ -303,13 +303,22 @@ export const LINES = table({
   doNotKnow: { en: 'I do not know. You have not told me, and nothing I have read says so.', hi: 'Pata nahi. Aapne bataya nahi, aur kahin padha bhi nahi.' },
   gapToo: { en: 'I do not know about {days}.', hi: '{days} ka pata nahi.' },
   gap: { en: 'I do not know about {days}, so I cannot say.', hi: '{days} ka pata nahi, isliye keh nahi sakte.' },
-  taken: { en: 'Yes. You marked it at {time}.', hi: 'Haan. {time} par mark kiya tha.' },
-  notMarked: { en: 'It is not marked. I cannot tell whether you took it.', hi: 'Mark nahi hai. Li ya nahi, yeh kehna mushkil hai.' },
+  // Whether a dose was marked. Each of them names the day it looked at (#77 h), and `day` holds the medicine and the hour too where there are several.
+  taken: { en: '{day}: yes. You marked it at {time}.', hi: '{day}: haan. {time} par mark kiya tha.' },
+  notMarked: { en: '{day}: it is not marked. I cannot tell whether you took it.', hi: '{day}: mark nahi hai. Li ya nahi, yeh kehna mushkil hai.' },
+  /** The same for several at once, and where "yes" would say the opposite: "Did I miss it?" */
+  wasMarked: { en: '{day}: marked at {time}.', hi: '{day}: {time} par mark hai.' },
+  unmarked: { en: '{day}: not marked.', hi: '{day}: mark nahi hai.' },
+  cannotTell: { en: 'I cannot tell whether you took what is not marked.', hi: 'Jo mark nahi hai, woh li ya nahi, yeh kehna mushkil hai.' },
+  noDose: { en: '{day}: nothing is marked, and no dose was due. I cannot tell whether you took it.', hi: '{day}: kuch mark nahi hai, aur koi dose tay nahi thi. Li ya nahi, yeh kehna mushkil hai.' },
+  lastDose: { en: 'The last one that is marked: {day}, {time}.', hi: 'Aakhri baar mark: {day}, {time}.' },
+  noneMarked: { en: 'None is marked. I cannot tell whether you took it.', hi: 'Koi bhi mark nahi hai. Li ya nahi, yeh kehna mushkil hai.' },
+  whichDoseDay: { en: 'Which day do you mean?', hi: 'Kis din ki baat hai?' },
   /** #69: words of theirs that nobody read, or that wait for an answer. They stand before "It is not marked". */
   saidUnread: { en: 'You said at {time}: “{words}” I have not read that.', hi: 'Aapne {time} par kaha tha: “{words}” Yeh padha nahi gaya.' },
   saidOnly: { en: 'You said at {time}: “{words}”', hi: 'Aapne {time} par kaha tha: “{words}”' },
   saidOpen: { en: 'You said at {time}: “{words}” My question about it is still open.', hi: 'Aapne {time} par kaha tha: “{words}” Uske baare mein sawaal abhi khula hai.' },
-  notDueYet: { en: 'Not yet. It is due at {time}.', hi: 'Abhi nahi. {time} par leni hai.' },
+  notDueYet: { en: '{day}: not yet. It is due at {time}.', hi: '{day}: abhi nahi. {time} par leni hai.' },
   theseEntries: { en: '{amount} is these {n} entries.', hi: '{amount}, yeh {n} entry milakar.' },
 
   onlyEnglish: { en: 'I read {language}, but I can only answer in English so far.' },

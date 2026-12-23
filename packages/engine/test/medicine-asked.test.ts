@@ -22,6 +22,6 @@ test('in Health a course that is over says so, and two hours are both there', as
 });
 test('one medicine that two devices wrote down is one: a minute after "taken" the answer is yes', async () => {
   const two = [...medicine('Thyronorm', '07:00'), ...medicine('Thyronorm', '08:00', {}, 'other')], l = life('07:05', ...two); await l.e.say('took Thyronorm'); l.to('07:06');
-  for (const words of ['Did I take Thyronorm today?', 'did I take my Thyronorm tablet', 'Have I taken Thyronorm already?']) assert.equal(await l.line(words), 'Yes. You marked it at 07:05.', words);
+  for (const words of ['Did I take Thyronorm today?', 'did I take my Thyronorm tablet', 'Have I taken Thyronorm already?']) assert.equal(await l.line(words), 'Today, 07:00: yes. You marked it at 07:05.', words);
   l.to('08:05'); assert.match((await l.line('Did I take Thyronorm today?'))!, /not marked/, 'the one of 08:00 is due now');
 });

@@ -18,6 +18,7 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['"home loan" goes out with a hole in it', 'packages/engine/src/turns.ts', '&& !COMMON_PLACE.test(t.name)', '', 'common-place', 'reaches a reader'],
   ['"every Monday except 28 December" comes on 28 December', 'packages/engine/src/deeds.ts', 'for (const [a, b] of x.but ?? [])', 'for (const [a, b] of [] as [Day, Day][])', 'except', 'a day that is left out'],
   ['a reader takes the day that is left out for the first one', 'packages/assistant/src/turn.ts', 'on: [dow(given)] }; d.when = open; }', 'on: [dow(given)] }; }', 'except', 'a day that is left out'],
   ['the rent of the 1st comes on the 18th, because 1 January is left out', 'packages/assistant/src/turn.ts', "if (d.repeat === 'monthly') {", 'if (false) {', 'except', 'the day of the month stay'],

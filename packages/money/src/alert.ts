@@ -147,7 +147,7 @@ function judge(body: string, subject: string, sent: Day | undefined, p: Post, is
     if (!said.concat(subject).some((s) => AHEAD.test(s)) || credit(all)) return moved(subject) || said.some((s) => way(s)) ? unread : { is: 'nothing', why: 'no money' };
     const day = dayIn(t, sum, p, sent, true); return day && (!sent || day >= sent) && !home ? { is: 'coming', money, day, payee: payee(t, sum, 'out'), ...where(t, issuer, p, 'out'), words: line(t, sum.at) } : unread;
   }
-  if (ASIDE.test(every) || TANGLED.test(all) || LOOSE.test(all) || UNCREDIT.test(all) || THEIRS.test(t)) return unread;
+  if (ASIDE.test(every) || TANGLED.test(all) || LOOSE.test(all) || UNCREDIT.test(all) || THEIRS.test(t) || RETOLD.test(t) || SPLIT.test(t) || said.some(pockets)) return unread;
   // Which way: from the sentence with the sum, then from the subject and the headings, and never from two that disagree.
   const typed = /(?:transaction|txn|tran|entry)?\.? ?(?:type|nature|dr ?\/ ?cr)[ :|–-]+(credit|debit|cr|dr)(?![\p{L}])/iu.exec(t)?.[1].toLowerCase(), told = typed && (typed.startsWith('c') ? 'in' as const : 'out' as const);
   const ways = told ? [told] : said.map(way).filter((w) => w !== undefined);
@@ -159,12 +159,18 @@ function judge(body: string, subject: string, sent: Day | undefined, p: Post, is
   if (first === 'out' && /credited (?:to|in|into) your|(?:gutgeschrieben|abonado en tu|abonado en su)/iu.test(t) && !/debited|abgebucht|cargado/iu.test(t)) return unread; if (first === 'in' && /debited from your/iu.test(t)) return unread;
   if (first === 'back' && (/(?:revers|storn)/iu.test(said.join(' ')) ? !/(?:credited|posted|refunded)/iu.test(t) : false)) return unread; if (first === 'back' && /(?:debited (?:from|to) your|deducted|we(?:['’]ve| have) (?:taken|charged)|charged to your)/iu.test(t)) return unread;
   if (first === 'in' && new RegExp(`(?:from|debited) (?:${YOURS} )?(?:\\p{L}+ ){0,3}(?:account|a/c) (?:ending |no\\.? )?[Xx*\\d]`, 'iu').test(t)) return unread;
-  const day = dayIn(t, sum, p, sent, false); if (!day || (sent && (day > plus(sent, 1) || day < plus(sent, -45)))) return unread;
+  const day = dayIn(t, sum, p, sent, false); if (!day || (sent && (day > plus(sent, 1) || day < plus(sent, -3)))) return unread;
   const back = first === 'back', to = back ? 'in' : first, about = where(t, issuer, p, to), shaped = said.filter(prose); if (shaped.length && !shaped.some((s) => anchored(s, to))) return unread; const kind = kindOf(`${said.join(' ')} ${subject} ${[...t.matchAll(LABEL)].map((m) => m.groups!.p).join(' ')}`, t, to, back, about.on), who = payee(t, sum, to), ref = refIn(t);
   return { is: 'entry', money, ...(home ? { home } : {}), way: to, day, payee: who, ...about, ...(ref ? { ref } : {}), kind, words: line(t, sum.at) };
 }
 
 // ---- the pieces
+/** A mail that looks back at something told before: a question, a survey, a reminder of it. The first telling counts, this one does not. */
+const RETOLD = /(?<!\p{L})(?:as (?:we|you|already|earlier|previously|before|said|told|mentioned)|already (?:told|wrote|said|informed)|we (?:wrote|told|said|informed)|earlier (?:mail|email|message|alert)|(?:please|kindly|to) rate|rate (?:us|our|your|this|it)|how (?:was|did|satisfied|happy)|(?:from )?(?:1|one) to (?:5|10|five|ten)|out of (?:5|10|five|ten)|survey|feedback|wie (?:zufrieden|war)|bewerte\p{L}*|wie bereits|comme (?:déjà|nous)|como (?:ya|te|le))(?!\p{L})/iu;
+/** Two accounts of the person in one sentence: money that only changed its pocket, told from both ends. */
+const pockets = (s: string): boolean => new Set([...s.matchAll(new RegExp(String.raw`${YOURS} (?:[\p{L}.&]+ ){0,5}?(?:account|acct|a\/c|ac|card|konto|karte|compte|carte|cuenta|tarjeta|rekening)[^|\d]{0,24}(\d{3,6})(?!\d)`, 'giu'))].map((m) => m[1])).size > 1;
+/** A sum whose digits do not stand together, "19 99" or cents set small beside it, can be a hundred times wrong. */
+const SPLIT = /\p{Sc} ?\d[\d,.]* \d\d(?![\d\-/.:,]|\.? (?:jan|feb|m[aä]r|apr|ma[iy]|jun|jul|aug|sep|o[ck]t|nov|de[cz]))/iu;
 const OUTS = word(OUT), INS = word(IN), BACKS = word(BACK), NOTYET = new RegExp(`(?<!\\p{L})${YET} ?$`, 'iu');
 const real = (s: string, re: RegExp) => [...s.matchAll(re)].filter((m) => !NOTYET.test(s.slice(Math.max(0, m.index - 40), m.index)));
 const moved = (s: string) => real(s, OUTS).length + real(s, INS).length + real(s, BACKS).length > 0;

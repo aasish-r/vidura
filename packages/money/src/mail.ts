@@ -27,7 +27,7 @@ export function plain(m: Mail): string {
   for (let i = 0; i < s.length && out.length < 40_000;) {
     const open = s.indexOf('<', i); if (open < 0) { out += s.slice(i); break; }
     out += s.slice(i, open); const hide = ['<style', '<script', '<!--'].find((t) => low.startsWith(t, open)), until = hide === '<!--' ? '-->' : hide ? `</${hide.slice(1)}` : '>', end = low.indexOf(until, open + 1); if (end < 0) break;
-    const close = hide && hide !== '<!--' ? s.indexOf('>', end) : end + until.length - 1; if (close < 0) break; out += BLOCK.test(low.slice(open, open + 12)) ? ' | ' : /^<\/?(?:b|i|u|a|em|strong|span|font|sup|sub|small)\b/.test(low.slice(open, open + 9)) ? '' : ' '; i = close + 1;
+    const close = hide && hide !== '<!--' ? s.indexOf('>', end) : end + until.length - 1; if (close < 0) break; out += BLOCK.test(low.slice(open, open + 12)) ? ' | ' : /^<\/?(?:b|i|u|a|em|strong|span|font|sup|sub|small)\b/.test(low.slice(open, open + 9)) ? (/\d$/.test(out) && /^<(?:sup|sub|small|font|span)\b/.test(low.slice(open, open + 6)) && /^\s*\d/.test(s.slice(close + 1, close + 9)) ? ' ' : '') : ' '; i = close + 1;
   }
   return clean(out.replace(/&(#?\w{1,8});/g, (all, e: string) => ENTITY[e.toLowerCase()] ?? all), 8000).replace(/ ?\|(?: ?\|)+ ?/g, ' | ').replace(/^ ?\| | \| ?$/g, '').slice(0, 4000);
 }

@@ -24,6 +24,29 @@ test('when the rules do not load, the words stand in the bar again and the page 
   } finally { await s.close(); }
 });
 
+// ---- the very first visit, and the connection goes before the files are kept
+const NONE = 'I need a connection once, before I can read. Your words are in the bar, and I read them when it is back.';
+/** The page is there, the rules are not, and now there is no connection. */
+async function cut(page: Page, s: Awaited<ReturnType<typeof site>>, words: string) {
+  s.breaks(/assets\/reading-/); await madam(page, s.at); await page.context().setOffline(true); await bar(page).fill(words); await page.keyboard.press('Enter');
+  await expect(page.locator('.turn .voice', { hasText: NONE })).toBeVisible(); await expect(bar(page)).toHaveValue(words);
+}
+const back = async (page: Page, s: Awaited<ReturnType<typeof site>>) => { s.mend(); await page.context().setOffline(false); };
+test('with no connection before the rules are there, the page says that this is why, and reads the sentence by itself when it is back', async ({ page }) => {
+  const s = await site(path.resolve(import.meta.dirname, '../dist')); try {
+    await cut(page, s, 'Buy a ladder by Friday'); const at = page.url(); await back(page, s);
+    await expect(page.locator('.turn .voice', { hasText: NONE })).toHaveCount(0); await expect(page.locator('.turn .voice').first()).toBeVisible(); await expect(bar(page)).toHaveValue(''); expect(page.url(), 'the answer stands where the words were said').toBe(at);
+    await page.goto(`${s.at}/#/tasks/personal`); await expect(ladder(page)).toHaveCount(1); await page.reload(); await expect(ladder(page)).toHaveCount(1); await expect(bar(page)).toHaveValue('');
+  } finally { await page.context().setOffline(false); await s.close(); }
+});
+test('whoever has changed the words meanwhile sends them, and nobody else', async ({ page }) => {
+  const s = await site(path.resolve(import.meta.dirname, '../dist')); try {
+    await cut(page, s, 'Buy a ladder by Friday'); await bar(page).fill('Buy a ladder by Friday, the small one'); await back(page, s); await page.waitForTimeout(1500);
+    await expect(bar(page)).toHaveValue('Buy a ladder by Friday, the small one'); await expect(page.locator('.turn .voice', { hasText: NONE })).toHaveCount(0); await page.goto(`${s.at}/#/tasks/personal`); await expect(ladder(page)).toHaveCount(0);
+    await bar(page).click(); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice').first()).toBeVisible(); await expect(bar(page)).toHaveValue('');
+  } finally { await page.context().setOffline(false); await s.close(); }
+});
+
 // ---- The number words of India are a file of their own too, fetched when a sentence needs them (docs/decisions/135)
 const PIN = 'otp एकवीस पंचवीस सत्तर', madam = async (page: Page, at: string) => { await page.goto(at); const b = page.getByRole('button', { name: 'Madam', exact: true }); await b.click(); await expect(b).toHaveCount(0); }, india = (f: string) => /assets\/india-/.test(f);
 test('a sentence that needs the number words of India waits for them, and no other one fetches them', async ({ page }) => {

@@ -50,7 +50,19 @@ const isNotRead = (e: unknown) => e instanceof Error && (e.name === 'NotRead' ||
 /** The words go back to where they were said from, above whatever was begun since. They leave the place where they waited in the same write, so they are not sent a second time at the next start. `away`: until they lie there, there is nothing to take out. */
 async function backInTheBar(s: Sent, away: Promise<void>) {
   await away; await putBack({ text: s.text, at: s.at }, waitingAs(s)).catch(() => {});      // a drawer that takes nothing: they stand in the bar all the same
-  show({ ...answers.value.get(s.id)!, state: 'kept', line: COPY.notReadYet });              // said once it is true, also for somebody who closes the page that very moment
+  const none = !navigator.onLine; toRead = none ? s : undefined;
+  show({ ...answers.value.get(s.id)!, state: 'kept', line: none ? COPY.noConnection : COPY.notReadYet });              // said once it is true, also for somebody who closes the page that very moment
+}
+/** The sentence that lies in the bar only because there is no connection. It is read when there is one, as was said. */
+let toRead: Sent | undefined;
+addEventListener('online', () => {
+  const s = toRead; toRead = undefined; if (!s) return;
+  // Whoever has changed the words, or speaks just now, has them in hand and sends them.
+  if (draft.value.trim() !== s.text || hearing.value) { show({ ...answers.value.get(s.id)!, line: COPY.notReadYet }); return; }
+  const away = keep(waitingAs(s), s); sent(away); show({ ...answers.value.get(s.id)!, state: 'reading', line: undefined }); leave(s, away);
+});
+function leave(s: Sent, away: Promise<void>) {
+  deliver(s).catch((e: unknown) => (isNotRead(e) ? backInTheBar(s, away) : show({ ...answers.value.get(s.id)!, state: 'kept', line: undefined })));   // it still waits in the drawer: tried again at the next start
 }
 
 /** Sends a sentence. Half a sentence that stands in the bar meanwhile stays there. `here`: where it was said. `stay`: the next one is being written already. */
@@ -61,7 +73,7 @@ export function send(text: string, here = asGo(place.value), stay = false) {
   if (draft.value.trim() === said) sent(away);
   show({ id: s.id, said, at: status.value?.moment ?? '', state: 'reading', became: [] });
   go({ to: 'turn', id: s.id }, { replace: place.value.to === 'turn', stay });   // an answer takes the place of the answer it follows
-  deliver(s).catch((e: unknown) => (isNotRead(e) ? backInTheBar(s, away) : show({ ...answers.value.get(s.id)!, state: 'kept', line: undefined })));   // it still waits in the drawer: tried again at the next start
+  leave(s, away);
 }
 
 /** Enter, or the arrow: sends what stands in the bar. While Vidura listens the last words are still on their way, so they are waited for. */

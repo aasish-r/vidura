@@ -35,6 +35,18 @@ test('the app opens again, and with no connection', async ({ page, context, brow
   await page.goto('/i#ABCDEFGHJK'); await expect(page.locator('main .voice', { hasText: 'Your invite is kept.' })).toBeVisible();
 });
 
+test('opened yesterday, and today with no connection: a sum said before anything else is there is read and answered', async ({ context, browserName }) => {
+  test.skip(browserName !== 'chromium', 'WebKit in Playwright cannot go offline with a service worker');
+  const s = await site(path.resolve(import.meta.dirname, '../dist')); try {
+    // The engine of the first visit lives a day earlier. What is kept for later is the file as it is.
+    s.before(/assets\/worker-/, 'const real = Date.now.bind(Date); Date.now = () => real() - 86_400_000;\n'); const first = await context.newPage(); const loaded = first.waitForResponse(/assets\/worker-/); await first.goto(`${s.at}/`); await loaded; s.mend();
+    await first.getByRole('button', { name: 'Madam', exact: true }).click(); await tell(first, 'Paid 340 at the canteen'); await first.evaluate(() => navigator.serviceWorker.ready); await first.close();
+    await context.setOffline(true); const asked = s.asked.length, page = await context.newPage(); await page.goto(`${s.at}/`); await bar(page).fill('Paid 20 for tea'); await page.keyboard.press('Enter');
+    await expect(page.locator('.turn .voice').first()).toContainText('20'); await expect(page.locator('.turn .voice', { hasText: 'could not read' })).toHaveCount(0); await expect(bar(page)).toHaveValue('');
+    const on = async (day: string) => { await page.goto(`${s.at}/#/words/${day}`); return page.locator('main'); }, day = (n: number) => new Date(Date.now() + 19_800_000 - n * 86_400_000 - 4 * 3_600_000).toISOString().slice(0, 10);
+    await expect(await on(day(0))).toContainText('Paid 20 for tea'); await expect(page.locator('main')).not.toContainText('canteen'); await expect(await on(day(1))).toContainText('Paid 340 at the canteen'); expect(s.asked.length, 'nothing was fetched').toBe(asked);
+  } finally { await context.setOffline(false); await s.close(); }
+});
 test('nothing for a later day is fetched while the first screen waits for its records, and nobody pays for the example', async ({ page }) => {
   let go = () => {}; const held = new Promise<void>((yes) => { go = yes; });
   await page.route(/assets\/worker-/, async (r) => { await held; await r.continue(); });

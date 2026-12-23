@@ -28,6 +28,7 @@ export const COPY = {
   onThisTask: 'On this task', keepSealed: 'Keep it sealed?', guessWas: 'Vidura’s sealed guess was', decided: 'Decided',
   caught: 'Numbers shaped like a PAN, a card or an Aadhaar are caught on this device before anything leaves it.',
   reading: 'Reading that.', kept: 'Your words are kept.', notReadYet: 'I could not read that yet. Your words are in the bar again.',
+  noConnection: 'I need a connection once, before I can read. Your words are in the bar, and I read them when it is back.',
   noMicrophone: 'I cannot hear you without the microphone. Typing works the same.',
   noSpeech: 'I cannot hear on this device yet. Typing works the same.', getSpeech: 'Getting what I need to hear you. Typing works meanwhile.',
   keyboardMay: 'I cannot hear you here. Your keyboard may, if it has a microphone.', itsMaker: 'Its maker then decides where your voice goes, not Vidura.', eitherScript: 'I cannot hear you here. Typing works in either script.',

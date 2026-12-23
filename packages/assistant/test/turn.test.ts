@@ -40,6 +40,20 @@ test('no title holds the words: a model may match one, and otherwise Vidura asks
   assert.equal((await run(said, e)).line, 'Passport form, done.');
   for (const id of ['', 'T9', 'x', 7]) { const n = new Engine({ understand: r, match_thing: { id } }), a = await run(said, n); assert.equal(a.state, 'asking'); assert.match(a.question!.text, /found nothing open called travel document thing/); assert.equal(n.live.length, 0); }
 });
+test('somebody was met, and it is on no list: it is noted, and nothing is asked', async () => {
+  const at = async (said: string, deed: object, more: [Verb, object][] = []) => { const e = new Engine({ understand: reading(['done', deed], ...more) }), a = await run(said, e); return { a, e }; };
+  for (const [said, deed, line] of [
+    ['I met Zoya yesterday', { what: 'met Zoya', who: 'Zoya', day: 'yesterday' }, 'Noted. Met Zoya, yesterday.'],
+    ['I met Zoya yesterday', { what: 'meet Zoya', who: 'Zoya', day: 'yesterday' }, 'Noted. Met Zoya, yesterday.'],
+    ['I met Zoya yesterday.', { what: '', who: 'Zoya', day: 'yesterday' }, 'Noted. Met Zoya, yesterday.'],
+    ['Had lunch with Zoya at the restaurant', { what: 'lunch with Zoya', who: 'Zoya' }, 'Noted. Lunch with Zoya, today.'],
+    ['I met the new neighbour', { what: 'met the new neighbour' }, 'Noted. Met the new neighbour, today.'],
+  ] as const) { const { a, e } = await at(said, deed); assert.equal(a.question, undefined, said); assert.equal(a.line, line); assert.deepEqual(e.live[0].deeds.map((d) => d.do), ['log']); }
+  // What may be on a list under another name is still asked, and so is a target, what did not happen, and the other act of a sentence that also holds a meeting.
+  for (const [said, deed] of [['called the plumber about the roof', { what: 'roof repair' }], ['I met my deadline', { what: 'met my deadline' }], ["I haven't met Zoya", { what: 'met Zoya', who: 'Zoya' }], ['mark meet Zoya as done', { what: 'meet Zoya', who: 'Zoya' }], ['I met Zoya and finished the visa papers', { what: 'visa papers', who: 'Zoya' }]] as const) {
+    const { a, e } = await at(said, deed); assert.equal(a.state, 'asking', said); assert.equal(e.live.length, 0, said);
+  }
+});
 test('"it" is what is on the screen, or what the last sentence changed', async () => {
   const e = new Engine({ understand: reading(['move', { what: 'it', day: 'fri' }]) });
   assert.equal((await run('move it to friday', e, { here: { id: 't2', name: 'Passport form' } })).deeds[0].id, 't2');

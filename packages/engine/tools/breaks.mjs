@@ -1015,6 +1015,8 @@ const BREAKS = [
   ['words go before they were shown', 'packages/engine/src/host.ts', 'if (!cmd.sure) return { ok: true, shown', 'if (false) return { ok: true, shown', 'counting', 'nothing goes before the tap'],
   ['a line about a medicine goes', 'packages/engine/src/telling.ts', "if (medicine(text) || advice(text)) return 'medicine';", '', 'counting', 'a medicine or a secret'],
   ['a wish is offered after what is declined', 'packages/assistant/src/turn.ts', "(no.every((x) => (WISHES as readonly string[]).includes(x))", "(no.length", 'counting', 'a wish is offered only after'],
+  ['a meeting is looked for on the list', 'packages/assistant/src/turn.ts', 'if (!found.length && was) {', 'if (false) {', '../assistant/turn', 'somebody was met, and it is on no list'],
+  ['the other act of a sentence with a meeting is noted unasked', 'packages/assistant/src/turn.ts', "if (!past(said) || !(", "if (!past(said) || false && !(", '../assistant/turn', 'somebody was met, and it is on no list'],
   ['a wish is offered on a hard day', 'packages/assistant/src/turn.ts', 'if (tender(said) || grief(said) || doubtful(said) || guard(said)) return undefined;', '', 'counting', 'no wish is offered on a hard day'],
   ['a wish is offered at every turn', 'packages/engine/src/answers/first.ts', '|| (day && turn !== h.id && day > addDays(c.today, -7))', '', 'counting', 'one offer for a kind of wish'],
   ['misuse goes from the box', 'packages/engine/src/telling.ts', "is === 'secret' ? 'misuse'", "is === 'secret' ? undefined", 'counting', 'what is misuse goes nowhere'],

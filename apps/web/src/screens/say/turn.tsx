@@ -131,6 +131,7 @@ const Care = ({ care }: { care: NonNullable<Turn['care']> }) => (
     <p>{care.danger.split(/(\d{3,})/).map((part, i) => (i % 2 ? <a key={part} href={`tel:${part}`} class="number">{part}</a> : part))}</p>
     {care.foot && <p class="second">{care.foot}</p>}
     <Button look="text" onClick={focusSay}>{care.stay}</Button>
+    {care.can && <Button look="text" class="quiet" onClick={() => void offer('What can you do?')}>{care.can}</Button>}
   </div>
 );
 

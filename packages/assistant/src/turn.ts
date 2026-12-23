@@ -88,6 +88,8 @@ export async function turn(said: string, h: Hands): Promise<Answer> {
   const text = said.trim(), v = voiceFor(h.me.address, text), keep = blank(text), quiet = plainVoice(v);
   if (!text) return nothing('');
   if (alarming(text, h.me)) return care(keep, h, v);
+  // Two words that may be said at a door, or by somebody who looks for the way. The page with the numbers, and one line under it for the second.
+  if (HELP_ME.test(text) && !h.me.noting) { const a = care(keep, h, v); return { ...a, care: { ...a.care!, can: say('onlyCan', {}, plainVoice(v)) } }; }
   if (h.me.inCare) return { ...care(keep, h, v), line: joking(text) ? say('careJoke', {}, quiet) : whoWasTold(text) ? say('careNobodyTold', {}, quiet) : say('careKept', {}, quiet), ...(joking(text) ? { state: 'kept' as const, care: undefined } : {}) };
   await inTheirs(text, v, h.me);
 
@@ -163,16 +165,17 @@ export async function turn(said: string, h: Hands): Promise<Answer> {
 const wishes = () => import('./wish.ts').catch(() => undefined);
 /** One question that begins something, or nothing. `r`: how it would be read otherwise. Examples are no answer to a wish, and a line called "Health" is none either. `loose`: nobody has a better reading. */
 async function beginsWith(text: string, r: Pick<Reading, 'acts'> | undefined, v: Voice, keep: string, loose = false): Promise<Answer | undefined> {
-  if (text.length > 200 || (loose && (tender(text) || grief(text)))) return undefined; const rules = await wishes(); if (!rules) return undefined;
+  if (text.length > 200 || (loose && grief(text))) return undefined; const rules = await wishes(); if (!rules) return undefined;
   if (rules.forDoctor(text) && !doubtful(text)) return { ...nothing(keep), state: 'done', line: rules.wishDoctor(v) };
-  const plain = (r?.acts ?? []).filter((a) => ['track', 'log', 'goal', 'remember', 'task', 'note'].includes(a.do) && !a.amount && !a.day && !a.time && !a.until && !a.repeat), named = plain.map((a) => rules.vague(a.what)), all = r?.acts ?? [];
-  const empty = all.length > 0 && all.every((a) => a.do === 'help' || a.do === 'words' || a.do === 'note' || (plain.includes(a) && named[plain.indexOf(a)])), track = all.length === 1 && all[0].do === 'track' ? named[0] : undefined;
+  const plain = (r?.acts ?? []).filter((a) => ['track', 'log', 'goal', 'remember', 'task', 'note'].includes(a.do) && !a.amount && !a.day && !a.time && !a.until && !a.repeat), named = plain.map((a) => rules.vague(a.what.replace(/blood pressure/i, 'bp').replace(/blood sugar/i, 'sugar'), a.do === 'track')), all = r?.acts ?? [];
+  const empty = all.length > 0 && all.every((a) => a.do === 'help' || a.do === 'words' || a.do === 'note' || (plain.includes(a) && named[plain.indexOf(a)])), track = all.length > 0 && all.every((a) => a.do === 'track') && named.every((x) => x && x === named[0]) && named.length === all.length ? named[0] : undefined;
   // "Track headaches" is understood as it stands.
-  const w = (!all.length || empty || (!loose && all.some((a) => a.do !== 'track')) ? rules.wishOf(text) : undefined) ?? (loose && (!r || empty) ? rules.wishOf(text, true) : undefined) ?? (track ? { kind: track } : undefined);
+  const heard = loose && all.length === 1 && all[0].do === 'help' ? rules.heardWish(all[0].what, text) : undefined; if (r && loose && heard && heard.pick === 'slim' && !/\b(?:los|reduc|slim|less|thin|down|kam|patl|tagg|motap)/i.test(text)) heard.pick = 'weight';
+  const w = heard ?? (!all.length || empty || (!loose && all.some((a) => a.do !== 'track')) ? rules.wishOf(text) : undefined) ?? (loose && (!r || empty) ? rules.wishOf(text, true) : undefined) ?? (track ? { kind: track } : undefined) ?? (loose && !r && rules.toBegin(text) ? { kind: 'life' as const, pick: 'help' } : undefined);
   // "Help me" is a heavy word by itself, and the most natural one here. Only where every other word is known does it mean no more than that. Whatever else is heavy goes to the care page, as everywhere.
   // "Will you remind me of my tablet?" has its own road, with an hour at the end of it.
-  if (w && 'pick' in w && w.pick === 'medicine' && reminds(text)) return undefined;
-  if (!w || (doubtful(text) && !('known' in w && w.known && !doubtful(text.replace(/\bhelp me\b/gi, 'please'))))) return undefined;
+  if (w && !heard && 'pick' in w && w.pick === 'medicine' && reminds(text)) return undefined;
+  if (!w || (doubtful(text) && !((heard || ('known' in w && w.known)) && !doubtful(text.replace(/\bhelp me\b/gi, 'please'))))) return undefined;
   return { ...nothing(keep), state: 'asking', ...('pick' in w && w.pick === 'slim' ? { line: rules.wishBody(v) } : {}), question: rules.wishAsks({ need: 'wish', kind: w.kind, ...('pick' in w && w.pick ? { pick: w.pick } : {}) }, v) };
 }
 /** The first thing of a wish stands, or waits for its hour. One question more, once. */
@@ -199,6 +202,7 @@ async function wishAnswered(text: string, p: Wished, here: Read | null | undefin
   const other = stands && !['out', 'fixed', 'weekly', 'owe', 'save', 'move'].includes(p.pick) && !here?.acts.some((x) => x.do === 'log' || x.do === 'track'); return { ...(other ? a : await thenMore(p, a, v)), keep, answers: true };
 }
 
+const HELP_ME = /^(?:(?:please|pls|plz|somebody|someone|anybody|vidura|hey|hi)[, ]+)*help me(?:[, ]+(?:please|pls|plz|vidura))*[.!\s]*$/i;
 /** One name, with what stands behind the name of a medicine: "Korvanil forte", "Korvanil 10 mg", "Korvanil dose". */
 const NAMED = /^\p{L}[\p{L}\p{M}-]*(?: (?:forte|plus|sr|xr|er|cr|od|ds|dose|dosis|\d+(?:[.]\d+)?|mg|mcg|ml))*$/iu;
 const SURE = "(?:yes|yeah|yep|yup|ok(?:ay)?|right|correct|(?:that|it)(?:'?s| is) (?:right|correct|fine)|do (?:it|that)|haa?n?|haan ji|ji(?: haan)?|theek(?: hai)?|thik(?: hai)?|sahi(?: hai)?|हाँ|हां|जी|ठीक है|सही है|avunu|avnu|sare|అవును|సరే|aama?|sari|ஆம்|ஆமா|சரி|s[ií]|claro|correcto|sim|certo|isso|oui|d'accord|ja|genau|stimmt|s[iì]|esatto|sir|madam|please)";

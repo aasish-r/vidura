@@ -35,7 +35,7 @@ const COMMANDS: [RegExp, () => Read][] = [
   [/^(plan|re-?plan) (my )?next week$/, () => command(act('plan_week', { day: 'next-week' }))],
   [/^(plan|re-?plan) (my |the |rest of )*(today|evening|day)$|^aaj ka (din |baaki din )?plan kar(o| do)$/, () => command(act('plan_day', { day: 'today' }))],
   [/^(plan|re-?plan) tomorrow$|^kal ka (din )?plan kar(o| do)$/, () => command(act('plan_day', { day: 'tomorrow' }))],
-  [/^(what can (you|i) do|help|help me|what can i (say|ask)|kya kar sakte ho|tum kya karte ho)$/, () => command(act('help'), { opens: 'could' })],
+  [/^(what can (you|i) do|help|what can i (say|ask)|kya kar sakte ho|tum kya karte ho)$/, () => command(act('help'), { opens: 'could' })],
   [/^what do you know about me$|^mere baare? mein kya jaante ho$/, () => command(act('ask_known'), { opens: 'known' })],
   [/^what (can|do) you read( about me)?$/, () => command(act('help', { what: 'reads' }), { opens: 'reads' })],
   [/^(what leaves (this|my) (phone|device|laptop|computer)( and when)?|what do you send|who can read (this|my (words|records)))$/, () => command(act('help', { what: 'leaves' }), { opens: 'leaves' })],

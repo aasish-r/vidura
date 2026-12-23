@@ -64,6 +64,8 @@ export function medicineRow(c: Ctx, h: Happening): Row {
 export function dayRow(c: Ctx, h: Happening): Row {
   if (isDose(c.s, h)) return medicineRow(c, h);
   const t = c.s.find(h.thing), row: Row = { id: h.id, name: nameOf(c.s, h), tone: 'plain', ...(goTo(c, h) ? { go: goTo(c, h)! } : {}) };
+  // Done on another day than this one was planned for. It is not open here either.
+  if (h.state === 'planned' && t?.role === 'task' && t.state === 'done' && h.when.day < c.today) return { ...row, tone: 'done', tick: 'done' };
   const x = span(h.when, c.w.zone);
   if (h.when.start) row.time = { from: c.f.clock(h.when.start) };
   if (h.state === 'done') { const right = cameTo(c, h); return { ...row, tone: 'done', ...(right ? { right } : {}), ...(t?.role === 'task' ? { tick: 'done' as const } : {}) }; }

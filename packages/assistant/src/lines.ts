@@ -329,6 +329,7 @@ export const LINES = table({
   noneSeenYou: { en: 'I see no allergy among what you told me about yourself, but I may not know the words. Look through it:', hi: 'Aapke apne baare mein mujhe koi allergy nahi dikhi, par ho sakta hai main woh shabd na jaanoon. Ek baar dekh lijiye:' },
   noneSeenBare: { en: 'I see no allergy among what you told me, but I may not know the words. Look through it:', hi: 'Aapki baaton mein mujhe koi allergy nahi dikhi, par ho sakta hai main woh shabd na jaanoon. Ek baar dekh lijiye:' },
   noAllergyToldOf: { en: 'You have not told me of an allergy of {who}, so there I cannot say.', hi: '{who} ki kisi allergy ke baare mein aapne nahi bataya, isliye kehna mushkil hai.' },
+  noAllergyToldYou: { en: 'You have not told me of an allergy of your own, so there I cannot say.', hi: 'Aapne apni kisi allergy ke baare mein nahi bataya, isliye kehna mushkil hai.' },
   noAllergyTold: { en: 'You have not told me of an allergy, so I cannot say.', hi: 'Aapne kisi allergy ke baare mein nahi bataya, isliye kehna mushkil hai.' },
   mustNot: { en: 'You told me: {facts}.', hi: 'Aapne bataya tha: {facts}.' },
   mustNotAlso: { en: 'You also told me: {facts}.', hi: 'Aapne yeh bhi bataya tha: {facts}.' },

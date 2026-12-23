@@ -938,7 +938,10 @@ async function done(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, wo
   if (also && !refusal) { if (p.question) p.question = { ...p.question, text: `${also} ${p.question.text}` }; else if (a.line && p.deeds.length) a = { ...a, line: `${a.line} ${also}` }; }
   // A task that somebody outside has to carry out. No reader is trusted to say that it has not happened.
   if (p.over && !refusal) { const line = say('notUnderstood', { words: p.over }, quiet); if (p.question) p.question = { ...p.question, text: `${line} ${p.question.text}` }; else if (a.line) a = { ...a, line: `${a.line} ${line}` }; }
+  // Something to do for somebody who must not have it. It is filed all the same, and what stands on record is said once, under it.
+  const eats = refusal || !a.line ? [] : [...new Set(p.deeds.filter((d) => d.do === 'task').flatMap((d) => h.never?.({ do: 'choice', what: d.what, ...(d.who ? { who: d.who } : {}), when: {}, said }, true)?.warn ?? []))], under = eats.length ? neverLine({ warn: eats, lifted: [], asked: false }, { ...quiet, reads: undefined, other: v.other } as Voice) : '';
   if (!refusal && a.line) { const none = outward(said, p.deeds.filter((d) => d.do === 'task')); if (none.length) a = { ...a, line: [a.line, ...none.map((k) => say(k, {}, quiet))].join(' ') }; }
+  if (under) { a = { ...a, line: `${a.line} ${under}` }; if (p.question) p.question = { ...p.question, text: `${under} ${p.question.text}` }; }
   // A number that nobody can name was left out. One question, and only when nothing more pressing is asked.
   if (r.loose && p.deeds.length && !p.question && !refusal) {
     const { texts, was } = r.loose, whole = p.deeds.map((d) => (Object.hasOwn(was, d.what) ? { ...d, what: was[d.what] } : d)), back = Object.keys(was).length ? whole : whole.map((d, i) => (i ? d : { ...d, what: `${d.what}, ${texts.join(', ')}` }));
@@ -1008,9 +1011,9 @@ function refuse(a: Act, said: string, deeds: Deed[], h: Hands, v: Voice): string
 
 /** Every line there is, the warnings first. Where none was seen, it is said that these words are not all there are, and there is something to look through. "Not told" only where nothing could mean them. */
 function neverLine(n: MustNot, v: Voice): string {
-  const { warn, lifted, asked, twins, look, others } = n, one = (o: { who?: string; me?: true; look: boolean }): string => (o.look ? (o.me ? say('noneSeenYou', {}, v) : o.who ? say('noneSeen', { who: cap(o.who) }, v) : say('noneSeenBare', {}, v)) : others && o.who ? say('noAllergyToldOf', { who: cap(o.who) }, v) : say('noAllergyTold', {}, v)), all = (x: string[]) => x.map((t) => `“${t}”`).join(', ');
+  const { warn, lifted, asked, twins, look, others } = n, told = (others ?? []).filter((o) => o.who), names = told.filter((o) => o.look).map((o) => cap(o.who!)).join(', '), one = (o: { who?: string; me?: true; look: boolean }): string => (o.look ? (o.me ? say('noneSeenYou', {}, v) : o.who ? say('noneSeen', { who: cap(o.who) }, v) : say('noneSeenBare', {}, v)) : others ? o.who ? say('noAllergyToldOf', { who: cap(o.who) }, v) : say('noAllergyToldYou', {}, v) : say('noAllergyTold', {}, v)), all = (x: string[]) => x.map((t) => `“${t}”`).join(', ');
   return [!others && !warn.length && !lifted.length ? one({ ...look, look: !!look }) : '', warn.length ? say('mustNot', { facts: all(warn) }, v) : '', lifted.length ? say(warn.length ? 'mustNotAlso' : 'mustNot', { facts: all(lifted) }, v) : '',
-    twins ? say('twoCalled', { n: count(twins.n, v.other ?? v.lang).toLowerCase(), name: twins.name }, v) : '', asked ? say('bellAsks', {}, v) : '', ...(others ?? []).map((o) => one({ ...o, ...(o.who ? {} : { me: true as const }) })), onlyEnglish(v)].filter(Boolean).join(' ');
+    twins ? say('twoCalled', { n: count(twins.n, v.other ?? v.lang).toLowerCase(), name: twins.name }, v) : '', asked ? say('bellAsks', {}, v) : '', ...told.filter((o) => !o.look).map(one), ...(others ?? []).filter((o) => !o.who).map((o) => one({ ...o, me: true })), names ? one({ who: names, look: true }) : '', onlyEnglish(v)].filter(Boolean).join(' ');
 }
 async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v: Voice, a: Answer, heard: boolean, refusal?: string): Promise<Answer> {
   const choice = q.find((x) => x.do === 'choice'), quiet = plainVoice(v), send: Send = heard ? async () => ({ ok: false, why: 'offline' }) : forWords(h, a.sent);
@@ -1018,17 +1021,19 @@ async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v: Voice
   const reason = (why: string | undefined): string | undefined => (why === 'limit' ? say('wordsUsed', { time: fresh(h) }, v) : why === 'resting' ? say('restingWords', {}, quiet) : undefined);
   if (choice) {
     // Giving or eating is not weighed while a warning stands: the warning is the answer.
-    const never = refusal ? undefined : h.never?.(choice); if (never && (never.warn.length || never.lifted.length || never.likely)) return { ...a, state: 'done', show: never.ids ?? [], line: neverLine(never, quiet) };
+    const never = refusal ? undefined : h.never?.(choice); if (never && !never.beside && (never.warn.length || never.lifted.length || never.likely)) return { ...a, state: 'done', show: never.ids ?? [], line: neverLine(never, quiet) };
     const w = await h.futures(choice);
     // "Nothing you have told me bears on this" is untrue where something stands on record that may be a warning in words nobody here knows.
     if (never && !w?.among && !w?.facts.length) return { ...a, state: 'done', show: never.ids ?? [], line: neverLine(never, quiet) };
     if (!w) return { ...a, state: 'done', line: refusal ?? say('nothingToWeigh', {}, quiet) };
-    if (w.among) return { ...a, state: 'asking', question: { text: say('whichGives', {}, quiet), options: w.among.map((t, i) => ({ key: `o${i + 1}`, label: t.name, gives: { id: t.id, choice, ...(refusal ? { line: refusal } : {}) } })) } };
+    // It stands on record and has no word of what was asked. It is told first, and the choice is weighed all the same.
+    const first = never?.beside === 'said' ? neverLine(never, { ...quiet, reads: undefined, other: v.other } as Voice) : '';
+    if (w.among) return { ...a, state: 'asking', question: { text: [first, say('whichGives', {}, quiet)].filter(Boolean).join(' '), options: w.among.map((t, i) => ({ key: `o${i + 1}`, label: t.name, gives: { id: t.id, choice, ...(refusal ? { line: refusal } : {}) } })) } };
     h.step({ state: 'choosing' });
     // What an investment would cost is shown, and nobody words it as a choice of ours: the line says that Vidura picks none.
     const o = await (await speak()).weigh(said, w, h, mask, refusal ? async () => ({ ok: false, why: 'offline' }) : send, v);
     if (o.what && !refusal) return ask({ need: 'what', said }, v, a);
-    const line = [refusal ?? reason(o.why) ?? o.line, onlyEnglish(o.voice ?? v, o.tongue)].filter(Boolean).join(' ');
+    const line = [first, refusal ?? reason(o.why) ?? o.line, onlyEnglish(o.voice ?? v, o.tongue)].filter(Boolean).join(' ');
     if (o.bare) return { ...a, state: 'done', line };
     return { ...a, state: 'choosing', line, order: { lead: o.lead, yes: o.yes, no: o.no, ...(o.quote && w.earlier ? { quote: w.earlier.id } : {}) }, uses: w.earlier && o.why === undefined ? [w.earlier.id] : [] };
   }

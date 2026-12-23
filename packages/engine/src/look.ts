@@ -3,7 +3,7 @@ import { addDays, type Day, dayNo, dow, fold, type Happening, history, type Id, 
 import type { DoseSeen, Found, Looked, Query, Sum, Unread } from '@vidura/assistant';
 import { saysOwed } from '@vidura/assistant/owing';
 import { near as alike, bodily, oneself, stuff } from './warning.ts';
-import { mustNot } from './must-not.ts';
+import { mustNot, offers, tastes } from './must-not.ts';
 import { doubts } from './apart.ts';
 import { askedAbout, called, others, says, theirs } from './called.ts';
 import { ofDay } from './answers/drawing.ts';
@@ -69,7 +69,7 @@ export function look(c: Ctx, q: Query, not?: Id): Looked & { ask?: Thing['ask'] 
   const never = q.took ? undefined : mustNot(c, q, who, undefined, not);
   if (never) { for (const id of never.ids) { const r = c.s.get(id), h = r && isThing(r) && r.role === 'known' ? { at: dayOf(c, r), from: 'known' as const, text: called(c, r) } : r && (hit(c, r) ?? { at: dayOf(c, r), from: 'record' as const, text: isThing(r) ? r.name : r.text ?? '' }); if (r && h) found.push({ id, at: h.at, from: h.from, text: h.text.replace(/\n+/g, ' / ') }); } return { found, sums, missing, never }; }
   // Whatever else is asked: a warning that stands for somebody who could be meant is told before the model's line, word for word (`must`). Before a day or a sum that was worked out here only when the question itself names food, a medicine or the body: "When did Kiran last eat nuts?"
-  const body = bodily(all), along = who.names.length || (oneself(all) && (q.do === 'ask_known' || body)) ? mustNot(c, q, who, 'handed', not) : undefined, before = (): Pick<Looked, 'must'> => (along?.warn.length && (body || (found.length && !(q.do === 'ask_records' && sums.length))) ? { must: along.warn } : {});
+  const body = bodily(all), along = who.names.length || body || (oneself(all) && (q.do === 'ask_known' || (offers(q.said) && tastes(q.said)))) ? mustNot(c, q, who, 'handed', not) : undefined, before = (): Pick<Looked, 'must'> => (along?.warn.length && (body || (!found.length && !sums.length && offers(q.said)) || (found.length && !(q.do === 'ask_records' && sums.length))) ? { must: along.warn } : {});
   if (q.do === 'ask_words') {
     words(['said', 'note']); words(['known'], (r) => !isThing(r) || !r.always); if (!found.length) words(['record']);
     // A line came from a sentence that may name nothing: "Make it 1.2 lakh." It is part of what was said.

@@ -68,4 +68,4 @@ const MY = /(?<![\p{L}'])(?:my|mine|mer[aei]|mis?|meus?|minhas?|mon|mes|mein\p{L
 export const ofMine = (text: string): boolean => oneself(text) || MY.test(bare(text)) || MY.test(text);
 /** Words that make a question and hold nothing by themselves: "What is Kiran allergic to?" has told nothing. */
 const PLAIN = /^(?:any\p{L}*|some\p{L}*|every\p{L}*|nothing|which|things?|foods?|avoid|else|still|ever|tell|about|if|whether|react\p{L}*|there|kya|kis\p{L}*|kaun\p{L}*|cheez\p{L}*|kuch|problems?|list|all?erg\p{L}*|whom?|who|have)$/u;
-export const holds = (text: string, names: string): boolean => stuff(text.replace(/(?<=\p{L}[\p{L}'’]* )\p{Lu}[\p{L}\p{M}]+/gu, ' '), names).some((w) => !PLAIN.test(w));
+export const holds = (text: string, names: string): boolean => stuff(!/^(?:what|which|who|kya|kis)/iu.test(text.trim()) ? text : text.replace(/(?<=\p{L}[\p{L}'’]* )\p{Lu}[\p{L}\p{M}]+/gu, ' '), names).some((w) => !PLAIN.test(w));

@@ -541,6 +541,7 @@ const BREAKS = [
   ['mail: a mail about a code is opened', 'packages/money/src/gmail.ts', "SECRET.test(clean(header(m, 'subject'), 300)) || ", '', '../money/mail', 'Gmail is asked for little'],
   ['mail: the text of a mail nobody could read is handed on', 'packages/money/src/gmail.ts', "f.is === 'unread' ? { is: 'unread', id: f.id, issuer: f.issuer } : f", 'f', '../money/mail', 'Gmail is asked for little'],
   ['mail: two sums, and the first is taken', 'packages/money/src/alert.ts', 'else if (different.length > 2) return unread;', '', '../money/mail', 'two sums or three'],
+  ['mail: money that went and came again is worked out', 'packages/money/src/alert.ts', 'if (TANGLED.test(all) || UNCREDIT.test(all) || THEIRS.test(t)) return unread;', '', '../money/mail-sets', 'no payment, sum, sign'],
   ['mail: a payment an app told of is an entry beside the bank', 'packages/money/src/mail-file.ts', "f.is === 'entry' && !f.app)", "f.is === 'entry')", 'bank-mail', 'that only an app tells of'],
   ['mail: a reading is filed although it was stopped', 'packages/engine/src/bank-mail.ts', 'if (!mailOn(o.ctx())) {', 'if (false) {', 'bank-mail', 'stopping asks'],
   ['mail: taking the entries out takes what a statement told', 'packages/engine/src/bank-mail.ts', 'onlyMail(h) ?', 'true ?', 'bank-mail', 'what a statement also told stays'],

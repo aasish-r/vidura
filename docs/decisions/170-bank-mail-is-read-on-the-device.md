@@ -31,6 +31,12 @@ Four sets of invented mails, written by somebody who had not seen the rules. The
 
 The twenty turned rule 3 round, from "what is known to be wrong is left out" to "only what is plain counts". `node evals/mail/count.mjs <set> --show` counts again, and a test holds that none is wrong on the sets we know. **No real mail has ever been read.**
 
+Held by: `packages/money/test/mail-sets.test.ts` "no payment, sum, sign, currency or day that a mail does not say"
+Held by: `packages/money/test/mail.test.ts` "only the signature Google checked is believed"
+Held by: `packages/engine/test/bank-mail.test.ts` "one reading is one change that one undo takes back"
+Held by: `apps/android/test/mail.test.ts` "the leave goes to Google"
+Held by: `apps/front/test/front.test.ts` "one address may speak to Gmail"
+
 ## The four questions
 
 - **What new can be read, by whom?** By the device: the person's Gmail, after a yes. Google's leave is for the whole mailbox and we use less; both pages say so. By our server: nothing. By Google: that this app asked. Another device of the person gets the entries and their sentences, locked, like every record.

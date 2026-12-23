@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { files, site, unanswered } from '../build.ts';
+import { files, page, site, unanswered } from '../build.ts';
 import { pages } from '../pages.ts';
 import { onRequest } from '../functions/v1/[[path]].ts';
 
@@ -65,6 +65,13 @@ test('the files the address needs come from the settings', () => {
   assert.deepEqual(on, ['microphone=(self)', 'publickey-credentials-get=(self)', 'publickey-credentials-create=(self)']);
   for (const bad of ['unsafe-inline', "'unsafe-eval'", 'http:', '*.']) assert.ok(!now._headers.includes(bad), bad);
   assert.ok(now._headers.split('\n').every((l) => l.length < 2000), 'Pages takes 2,000 characters a line');
+});
+test('switched off, nothing of ours may speak to Google; switched on, one address may speak to Gmail, and every other rule stands there too', () => {
+  const ID = '1234-abc.apps.googleusercontent.com', with1 = (mail: string) => site(settings, android, JSON.stringify({ mail })), off = files(site(settings, android)), on = files(with1(ID)); assert.equal((JSON.parse(readFileSync(new URL('../google.json', import.meta.url), 'utf8')) as { mail: string }).mail, '', 'off until the reviewer has said yes');
+  assert.ok(!/google/i.test(off._headers + off._redirects) && !off._redirects.includes('/m ')); assert.ok(on._redirects.includes('/m / 200\n'));
+  const rules = on._headers.split('\n\n').filter((r) => /google/i.test(r)); assert.equal(rules.length, 1); assert.match(rules[0], /^\/m\n {2}! Content-Security-Policy\n {2}Content-Security-Policy: /);
+  const parts = (h: string) => /^ {2}Content-Security-Policy: (.*)$/m.exec(h)![1].split('; '), plain = parts(on._headers), there = parts(rules[0]); assert.deepEqual(there.filter((p) => !plain.includes(p)), ["connect-src 'self' https://gmail.googleapis.com https://oauth2.googleapis.com/revoke"]); assert.equal(there.length, plain.length);
+  for (const bad of ['x" onload="', 'abc', `${ID}.evil.example`]) assert.throws(() => with1(bad)); assert.match(page('<meta name="google-mail" content="" />', ID), /content="1234-abc/); assert.throws(() => page('<p>', ID));
 });
 test('the servers of our tests answer for a file as Pages does', () => {
   const there = ['/index.html', '/privacy.html', '/404.html', '/sw.js', '/assets/a.js'], ask = (path: string) => pages(path, (f) => there.includes(f));

@@ -5,6 +5,8 @@ import { AT_MAIL, HEADERS } from '../../front/policy.ts';
 import { expect, test as base, usualWindow } from './errors.ts';
 import type { Look } from './playwright.config.ts';
 import { SITE } from './port.ts';
+import { playShell } from './wire.ts';
+import { gmailReader, readBox } from '@vidura/money';
 
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] }).extend(usualWindow);
 test.beforeEach(({ look }) => test.skip(look === 'laptop' || look === 'zoomed', 'behaviour does not change with the rest'));
@@ -37,6 +39,7 @@ const held = (page: Page) => page.evaluate(async () => JSON.stringify([{ ...loca
 test('before Google\'s page opens it is said what comes, no is as easy as yes, and then mail is read, said and taken back', async ({ page, context }, info) => {
   const { g, went } = await google(context, [spent('612.40', 'SAMPLE BISTRO'), spent('90.00', 'TEA SAMPLE')]); await open(page); await row(page).getByRole('button', { name: 'Connect' }).click();
   const said = page.locator('.mail-asks'), yes = said.getByRole('button', { name: 'Go on to Google' }), no = said.getByRole('button', { name: 'Not now' }); await expect(said).toContainText('has not checked this app'); await expect(said).toContainText('I may see all your mail'); await fits(page); await page.screenshot({ path: `pictures/${info.project.name}-mail-asks.png`, fullPage: true });
+  const wide = page.viewportSize()!; await page.setViewportSize({ width: 320, height: 640 }); await fits(page); await no.scrollIntoViewIfNeeded(); await expect(no).toBeInViewport({ ratio: 1 }); await expect(yes).toBeInViewport({ ratio: 0.9 }); await page.screenshot({ path: `pictures/${info.project.name}-mail-asks-320.png`, fullPage: true }); await page.setViewportSize(wide);
   const [a, b] = [await yes.boundingBox(), await no.boundingBox()]; expect(Math.abs(a!.height - b!.height)).toBeLessThan(2); await no.click(); await expect(said).toHaveCount(0); expect(went.asked).toHaveLength(0);
   await row(page).getByRole('button', { name: 'Connect' }).click(); await yes.click(); await expect(row(page)).toContainText('Is the card ending 4321 yours?', { timeout: 1 }).catch(() => {});
   await expect(row(page)).toContainText('One account I do not know yet', { timeout: 20_000 }); expect(new URL(page.url()).pathname).toBe('/'); const [q] = went.asked; expect(Object.fromEntries(q)).toMatchObject({ client_id: CLIENT, redirect_uri: `${SITE}/m`, response_type: 'token', scope: 'https://www.googleapis.com/auth/gmail.readonly' });
@@ -55,5 +58,15 @@ test('a no at Google, a box that was not ticked, and an answer nobody asked for:
   const { g, went } = await google(context, [spent('50.00', 'A SAMPLE')]);
   for (const [says, line] of [['no', 'Then I read no mail.'], ['unticked', 'was not ticked'], ['forged', 'did not ask for']] as const) { went.says = says; await open(page); await row(page).getByRole('button', { name: 'Connect' }).click(); await page.getByRole('button', { name: 'Go on to Google' }).click(); await expect(row(page)).toContainText(line, { timeout: 20_000 }); await expect(row(page).getByRole('button', { name: 'Connect' })).toBeVisible(); }
   await page.goto(`/m#access_token=${TOKEN}&state=x&scope=https://www.googleapis.com/auth/gmail.readonly`); await expect(row(page)).toContainText('did not ask for', { timeout: 20_000 }); expect(g.asked).toEqual([]);
+});
+test('in the phone\'s app the same is said first; then the phone asks Google and reads, and gives the leave back at the end', async ({ page, context }) => {
+  await context.route((u) => u.origin === SITE && u.pathname === '/', async (r) => { const got = await r.fetch(); await r.fulfill({ response: got, body: (await got.text()).replace('name="google-mail" content=""', 'name="google-mail" content="app"') }); }); await playShell(page);
+  const fact = await (async () => { const g = playGmail({ me: ME, mails: [spent('75.00', 'PHONE SAMPLE')] }); return { ...(await readBox(gmailReader(), (p) => g.ask(p), async () => {}))!, from: Date.now() }; })();
+  await page.addInitScript((mail) => { const c = (globalThis as unknown as { Capacitor: { nativePromise(p: string, m: string, o?: object): Promise<unknown> } }).Capacitor, before = c.nativePromise, went: string[] = []; let leave = 'ask', on = false; Object.assign(globalThis, { mailWent: went });
+    c.nativePromise = async (p, m, o) => { if (p !== 'Sources') return before(p, m, o); const names = (o as { names?: string[] })?.names ?? [], mine = names.includes('mail'); if (m === 'ask' && mine) { went.push('asked'); leave = 'yes'; } if (m === 'follow') { const was = on; on = mine; if (was && !mine) { went.push('gave back'); return { mailGone: true }; } return {}; }
+      if (m === 'read') { if (mine) went.push('read'); return { raw: JSON.stringify({ now: Date.now(), days: [], refused: [], ...(mine && leave === 'yes' ? { mail } : {}) }) }; } return { calendar: 'ask', sleep: 'ask', steps: 'ask', weight: 'ask', cycle: 'ask', exercise: 'ask', screen: 'ask', mail: leave }; }; }, fact);
+  const went = () => page.evaluate(() => (globalThis as unknown as { mailWent: string[] }).mailWent); await open(page); await row(page).getByRole('button', { name: 'Connect' }).click(); await expect(page.locator('.mail-asks')).toContainText('has not checked this app'); expect(await went()).toEqual([]);
+  await page.getByRole('button', { name: 'Go on to Google' }).click(); await expect.poll(went).toEqual(['asked', 'read']); await page.goto('/#/bell'); await page.getByRole('button', { name: 'Yes, mine' }).click(); await expect(page.getByText('1 entry from your mail.').first()).toBeVisible();
+  await page.goto('/#/reads'); await row(page).getByRole('button', { name: 'Stop reading mail' }).click(); await row(page).getByRole('button', { name: 'Keep them' }).click(); await expect(row(page)).toContainText('Google has taken the leave back.'); expect((await went()).at(-1)).toBe('gave back');
 });
 test('without a client id there is no mail anywhere, and /m reads nothing', async ({ page }) => { await page.goto('/#/reads'); await expect(page.locator('li.list-row').filter({ hasText: /^Statements/ })).toBeVisible({ timeout: 15_000 }); await expect(row(page)).toHaveCount(0); });

@@ -5,6 +5,9 @@ import { addDays, type Day, dow } from '@vidura/core';
 import { bare } from './daywords.ts';
 import { dayOf, isTomorrow, LANGS, monthOf, MONTHS, TOMORROW } from './day-names.ts';
 export { dayOf, isTomorrow, monthOf };
+/** For what looks at a sentence once more beside these rules (left-behind.ts). */
+export { clocked } from './clock.ts';
+export { bare, daySaid, partOf } from './daywords.ts';
 import { resolveDay } from './days.ts';
 import { HOURS } from './clock.ts';
 import { later } from './later.ts';

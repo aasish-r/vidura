@@ -146,7 +146,7 @@ class Filing {
     if (x.when.at && (x.dose || (x.repeat && medicineIn(x.what)))) { this.medicine(x); return; }
     const w = x.when, who = this.person(x.who), base = { parent: this.parent(), ...(who ? { about: who } : {}) };
     const does = x.money ? { does: this.legs(x, x.money.minor, x.money.currency) } : {};
-    if (x.repeat) { this.again(this.thing('rhythm', upper(x.what), { ...base, ...does, give: 'move', rule: this.rule(x) }), x); return; }
+    if (x.repeat) { this.again(this.thing('rhythm', upper(x.what), { ...base, ...does, ...(x.note ? { text: x.note } : {}), give: 'move', rule: this.rule(x) }), x); return; }
     const minutes = this.minutes(w), t = this.thing('task', upper(x.what), { ...base, ...does, ...this.limits(w), state: 'open', minutes: minutes ?? GUESSED_MINUTES, ...(minutes ? {} : { guessed: ['minutes'] }) }); this.put(t);
     if (w.day) this.put(this.hap({ id: `plan:${t.id}`, thing: t.id, state: 'planned', when: { day: w.day, ...(w.at ? { start: wall(w.day, w.at), minutes: t.minutes } : {}) } }));
   }
@@ -206,7 +206,7 @@ class Filing {
   }
   private event(x: Deed): void {
     const w = x.when, who = this.person(x.who), about = who ? { about: who } : {}, name = upper(x.what), day = w.day ?? this.c.today, minutes = this.minutes(w) ?? 60;
-    if (x.repeat) { this.again(this.thing('rhythm', name, { ...about, give: 'fixed', rule: this.rule(x) }), x); return; }
+    if (x.repeat) { this.again(this.thing('rhythm', name, { ...about, ...(x.note ? { text: x.note } : {}), give: 'fixed', rule: this.rule(x) }), x); return; }
     const effects = x.money ? this.legs(x, x.money.minor, x.money.currency) : [];
     // Several days are one record a day, so that each can be moved or taken off by itself. They are still one change.
     const n = w.untilDay && w.untilDay > day ? Math.min(60, dayNo(w.untilDay) - dayNo(day)) : 0;

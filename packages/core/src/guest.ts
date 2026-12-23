@@ -38,7 +38,9 @@ export function joined(a: Lay | undefined, b: Lay): Lay {
 
 // ---- the one door for a guest's bytes ----
 
-const STAMP = /^[0-9a-z]{15}$/, FIELD = /^[a-z][A-Za-z0-9_]{0,40}$/, OPS_MOST = 40_000, ID_MOST = 300, OVER_MOST = 200, VALUE_MOST = 300_000;
+const STAMP = /^[0-9a-z]{15}$/, FIELD = /^[a-z][A-Za-z0-9_]{0,40}$/, OPS_MOST = 40_000, ID_MOST = 300, OVER_MOST = 200;
+/** The longest value of a guest's, as text. */
+export const VALUE_MOST = 300_000;
 const str = (v: unknown): v is string => typeof v === 'string', obj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v), stamps = (v: unknown): v is Stamp[] => Array.isArray(v) && v.length <= OVER_MOST && v.every((x) => str(x) && STAMP.test(x));
 /** The fields that the index reads as soon as they come. Every other one is looked at with its whole record, and a record that cannot be read is set aside (`sound`). */
 const INDEX: Record<string, (v: unknown) => boolean> = {
@@ -47,11 +49,13 @@ const INDEX: Record<string, (v: unknown) => boolean> = {
 };
 function fits(o: unknown): o is Op {
   if (!obj(o) || !str(o.id) || !o.id || o.id.length > ID_MOST || !str(o.f) || !FIELD.test(o.f) || o.f === 'id' || o.f in {}) return false;
-  return o.v === undefined || o.v === null || ((!Object.hasOwn(INDEX, o.f) || INDEX[o.f](o.v)) && JSON.stringify(o.v).length <= VALUE_MOST);
+  return o.v === undefined || o.v === null || !Object.hasOwn(INDEX, o.f) || INDEX[o.f](o.v);
 }
 /** What is left of a guest's change: when, by whom, after which sentence, and which fields. What does not fit is left out, by the bytes alone: every device leaves out the same. */
 export function fromGuest(c: unknown, tag: string): Change | undefined {
   if (!obj(c) || !str(c.at) || !STAMP.test(c.at) || c.at.slice(11) !== tag || !str(c.by) || c.by.length > ID_MOST || !Array.isArray(c.ops) || c.ops.length > OPS_MOST) return undefined;
+  // Too long in one place: then none of it, or there would be a title here without its text. The device that wrote it says so.
+  if (c.ops.some((o) => obj(o) && o.v !== undefined && JSON.stringify(o.v).length > VALUE_MOST)) return undefined;
   const once = new Map<string, Op>();
   for (const o of c.ops) if (fits(o) && !once.has(`${o.id} ${o.f}`)) once.set(`${o.id} ${o.f}`, { id: o.id, f: o.f, ...(o.v === undefined ? {} : { v: o.v }), ...(stamps(o.over) ? { over: o.over } : {}) });
   return once.size ? { at: c.at, by: c.by, guest: true, ...(str(c.from) && c.from.length <= ID_MOST ? { from: c.from } : {}), ops: [...once.values()] } : undefined;

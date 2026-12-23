@@ -106,7 +106,7 @@ function why(e: unknown): string | undefined {
   if (e instanceof Outdated || e instanceof TooNew) return L.keys.update;
   if (e instanceof Fault) return L.keys.fault;
   if (e instanceof Unopenable) return L.keys.sealedLost;
-  if (e instanceof Refused) return ({ code: L.keys.code, lone: L.keys.lone, full: L.keys.tooMany, near: L.keys.near, unknown: L.keys.notOurs, gone: L.keys.forgotten, taken: L.keys.notFound } as Record<string, string>)[e.why] ?? L.keys.fault;
+  if (e instanceof Refused) return ({ code: L.keys.code, lone: L.keys.lone, full: L.keys.tooMany, near: L.keys.near, guests: L.keys.guests, unknown: L.keys.notOurs, gone: L.keys.forgotten, taken: L.keys.notFound } as Record<string, string>)[e.why] ?? L.keys.fault;
   return undefined;
 }
 

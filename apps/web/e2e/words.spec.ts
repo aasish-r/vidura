@@ -337,7 +337,7 @@ test('a copy that did not happen is said, on the page and aloud', async ({ page 
   await wire(page, { views: { recovery: { can: true, state: 'none' } }, keys: { paper: { ok: true, paper: PAPER }, code: { ok: true, secret: 's', link: 'http://localhost:4173/link#s' }, link: 'never', no: { ok: true } } });
   await page.goto('/?demo#/recovery'); await button(page, 'Show my key').click(); await button(page, 'Copy it').click();
   await expect(page.getByRole('main').getByText('I could not copy it. Write it down.')).toBeVisible(); await expect(told(page)).toContainText('I could not copy it. Write it down.'); await expect(button(page, 'Copy it')).toBeVisible(); await picture(page, 'KeyNotCopied');
-  await page.goto('/?demo#/link'); await button(page, 'Copy the link instead').click(); await expect(page.getByRole('main').getByText('I could not copy it. Use the code above.')).toBeVisible();
+  await page.goto('/?demo#/link'); await button(page, 'Copy the link').click(); await expect(page.getByRole('main').getByText('I could not copy it. Use the code above.')).toBeVisible();
 });
 
 test('the six digits are said one by one', async ({ page }) => {

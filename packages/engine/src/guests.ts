@@ -17,9 +17,9 @@ export function changes(c: Ctx, id: Id): Out<'device'>['changed'] {
   const rows = all.slice(0, MOST).map(([r, got]) => ({ id: `changed:${r}`, name: called(c, r), ...(c.s.recs.get(r)?.gone ? { note: L.keys.guest.out } : {}), right: c.came?.(got) ?? '' }));
   return { title: L.keys.guest.title, rows, ...(all.length > MOST ? { more: L.keys.guest.more(all.length - MOST) } : {}), can: !c.place.guestHere };
 }
-/** For the list of devices: a way to what was changed, when everybody who changed it is out. */
+/** For the list of devices: a way to what was changed, when somebody who came so is out. */
 export function changedOut(c: Ctx, here: Id[]): { out?: Row } {
-  const g = c.place.guests, ids = [...g?.values() ?? []], n = changedBy(c.s, g), last = ids.at(-1); if (!n || !last || ids.some((id) => here.includes(id))) return {};
+  const g = c.place.guests, ids = [...g?.values() ?? []], n = changedBy(c.s, g), last = ids.filter((id) => !here.includes(id)).at(-1); if (!n || !last) return {};
   return { out: { id: last, name: L.keys.guest.title, note: L.keys.guest.count(n), go: { to: 'device', id: last } } };
 }
 export function takeBack(c: Ctx): Done {

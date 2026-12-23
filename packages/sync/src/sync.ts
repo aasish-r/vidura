@@ -45,6 +45,8 @@ interface Meta {
    *  only lose more, but this device no longer folds, so it can never make its version the only one. It is over when both hold the same again. */
   /** How much each guest's device has written, in bytes, box by box in the order of the log. So every device stops taking it in at the same box. */
   laid: Record<string, number>;
+  /** This device is a guest itself, and something it wrote is not taken in by the others: there is no more room for it. */
+  unheard: boolean;
   differs: boolean;
   trimmed: number;                      // when old values last left the undo history
   fault: What | null; bad: Place | null;
@@ -62,7 +64,7 @@ interface Meta {
   told: Lost[];                         // boxes of mine that somebody could not open: what I lacked was said again for each
 }
 const NEW: Meta = {
-  dev: 0, n: 0, skew: 0, newest: '', cursor: 0, epoch: 0, read: {}, folded: 0, since: 0, forgets: false, forget: null, mark: null, joining: null, laid: {}, differs: false, trimmed: 0, fault: null, bad: null, skip: null, missing: null, ahead: 0, wants: false, has: [], told: [], less: {},
+  dev: 0, n: 0, skew: 0, newest: '', cursor: 0, epoch: 0, read: {}, folded: 0, since: 0, forgets: false, forget: null, mark: null, joining: null, laid: {}, unheard: false, differs: false, trimmed: 0, fault: null, bad: null, skip: null, missing: null, ahead: 0, wants: false, has: [], told: [], less: {},
 };
 
 /** When to fold. */
@@ -75,8 +77,8 @@ export const UNDO = 30 * 86_400_000;
 const nameOf = ([dev, n]: Lost): string => `${dev}:${n}`, PART = 'part', among = (all: Lost[] | undefined, x: Lost): boolean => !!all?.some((y) => y[0] === x[0] && y[1] === x[1]);
 /** It lacks part of a snapshot, and nothing has been put together yet. Such a device writes nothing down for the others. */
 const holed = (m: Meta): boolean => !!m.missing?.snap && !m.missing.pool, inside = (some: number[] | undefined, all: number[] | undefined): boolean => (some ?? []).every((d) => !!all?.includes(d));
-/** What guests may write in all, in bytes: years of somebody's own words, and never more than a phone holds easily. */
-export const ROOM = { each: 5_000_000, all: 20_000_000 };
+/** What one guest's device may write, in bytes: years of somebody's own words. How many of them may come in is limited too (GUESTS_MOST), so that all together never fill a phone. */
+export const ROOM = 5_000_000;
 const BOX_TEXT = 256_000, MARGIN = 5_000, AT_ONCE = 5_000;
 
 /** What Sync needs of an account: its number, the key, and a way to the server. */
@@ -131,6 +133,10 @@ export class Sync {
   /** Changes and boxes the server does not have yet. */
   /** The stamp of the last change that was given to it. */
   get newest(): string { return this.#meta.newest; }
+  /** A lock of the person's behind this device ends it: then all of it is written again. */
+  get unheard(): boolean { return this.#meta.unheard && !!this.#account.visitor; }
+  /** Something was written that the others leave out by its length. */
+  tooLong(): void { if (!this.#meta.unheard) this.#save({ unheard: true }); }
   get waiting(): number { return this.#store.waiting(); }
   get fault(): What | null { return this.#meta.fault; }
   /** This device disagrees with another about the records. Worth telling us about, if the person agrees. */
@@ -265,9 +271,9 @@ export class Sync {
   }
 
   async #take(rows: Row[]): Promise<void> {
-    const opened: Box[] = [], own = rows.some((r) => r.dev === this.#meta.dev) ? this.#store.boxes() : [], { skip } = this.#meta, words = this.#account.asGuest ?? new Map<string, string>(), theirs = new Set<Box>(), laid = { ...this.#meta.laid };
-    /** Counts a guest's box. false: this one, or all together, have written as much as there is room for. */
-    const room = (dev: number, changes: Uint8Array[]): boolean => { const n = changes.reduce((s, c) => s + c.length, 0), all = Object.values(laid).reduce((s, x) => s + x, 0); if ((laid[dev] ?? 0) + n > ROOM.each || all + n > ROOM.all) return false; if (n) laid[dev] = (laid[dev] ?? 0) + n; return true; };
+    const opened: Box[] = [], own = rows.some((r) => r.dev === this.#meta.dev) ? this.#store.boxes() : [], { skip } = this.#meta, words = this.#account.asGuest ?? new Map<string, string>(), theirs = new Set<Box>(), laid = { ...this.#meta.laid }; let unheard = false;
+    /** Counts a guest's box. false: it has written as much as there is room for. Each has its own, so none can take another's. */
+    const room = (dev: number, changes: Uint8Array[]): boolean => { const n = changes.reduce((s, c) => s + c.length, 0); if ((laid[dev] ?? 0) + n > ROOM) return false; if (n) laid[dev] = (laid[dev] ?? 0) + n; return true; };
     let copied = false, lost = -1, mine = -1;
     for (const r of rows) {
       const sent = r.dev === this.#meta.dev ? own.find((b) => b.n === r.n) : undefined;
@@ -279,7 +285,7 @@ export class Sync {
           const box = await this.#newer(async () => guestIn(this.#account.lock.open({ at: 'box', dev: r.dev, n: r.n }, r.box)));
           if (!word || box.proof !== word) { const one = { changes: room(r.dev, box.changes) ? box.changes : [] }; theirs.add(one); opened.push(one); continue; }
         }
-        const box = await this.#newer(() => this.#open(r.n, r.dev, r.box)), own = r.dev === this.#meta.dev ? words.get(tagOf(r.dev)) : undefined; if (own !== undefined && (!own || box.proof !== own)) room(r.dev, box.changes);
+        const box = await this.#newer(() => this.#open(r.n, r.dev, r.box)), own = r.dev === this.#meta.dev ? words.get(tagOf(r.dev)) : undefined; if (own !== undefined && (!own || box.proof !== own) && !room(r.dev, box.changes)) unheard = true;
         opened.push(box);
       } catch (e) {
         if (!(e instanceof Fault)) throw e;
@@ -291,7 +297,7 @@ export class Sync {
       }
     }
     // Look at every row first. The merge takes in all of them or none, because it cannot give anything back.
-    const m = structuredClone(this.#meta); m.laid = laid; const told = new Map(opened.flatMap((b) => (b.fold && !b.fold.lost?.length && !b.fold.pool ? [[b.fold.upto, b.fold.face] as const] : [])));
+    const m = structuredClone(this.#meta); m.laid = laid; m.unheard ||= unheard; const told = new Map(opened.flatMap((b) => (b.fold && !b.fold.lost?.length && !b.fold.pool ? [[b.fold.upto, b.fold.face] as const] : [])));
     let { cursor, epoch } = m; const read = { ...m.read };
     for (const i of opened.keys()) {
       const { seq, dev, n, box } = rows[i], e = seq === lost ? epoch : this.#epoch(box);

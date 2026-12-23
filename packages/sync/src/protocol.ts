@@ -50,6 +50,7 @@ export type Why =
   | 'gap'         // push: a box before these never arrived
   | 'copy'        // push: another device is using this device's number
   | 'closed'      // halfGet, halfPut: this account was a way into somebody's records and was closed, in `month`. For a year it is none again
+  | 'guests'      // no answer of the server's: enough devices came in by this account already
   | 'near'        // ringAdd: a guest by an account waits for a key on paper, and another device has been in use lately. It is let in there and not by waiting
   | 'clock'       // ringAdd: the change says another hour than ours. `now` is ours: make it again
   | 'behind'      // ringAdd: someone changed the ring first. fold: a newer snapshot exists

@@ -215,7 +215,7 @@ test('a guest’s parcel that does not fit stops nobody: it counts as empty, on 
 });
 test('there is so much room for a guest’s words, and every device stops at the same parcel, also one that comes by a snapshot', async () => {
   const w = new World(), [a, b, g] = w.devices; a.put('r1', { text: 'hers' }); await w.settle(); w.came = [2]; const many = 'z'.repeat(250_000), fill = async (from: number, n: number) => { for (let i = from; i < from + n; i++) g.put(`big${i}`, { text: `${many}${i}` }); await g.sync.push(); };
-  await fill(0, 12); await a.sync.pull(); await b.sync.pull(); b.forget('r1'); await b.sync.push(); await b.sync.pull(); assert.ok(await b.sync.fold()); const c = w.fresh(); await c.sync.pull(); await fill(12, 14); b.put('r2', { text: 'after it' }); await b.sync.push(); for (const x of [a, b, c]) await x.sync.pull();
+  await fill(0, 12); await a.sync.pull(); await b.sync.pull(); b.forget('r1'); await b.sync.push(); await b.sync.pull(); assert.ok(await b.sync.fold()); const c = w.fresh(); await c.sync.pull(); await fill(12, 14); b.put('r2', { text: 'after it' }); await b.sync.push(); for (const x of [a, b, c]) await x.sync.pull(); assert.ok(!b.sync.unheard);
   const kept = (x: Device) => [...x.core.recs.keys()].filter((id) => id.startsWith('big')).length; assert.deepEqual([kept(a), kept(b)], [kept(c), kept(c)]); assert.ok(kept(a) >= 15 && kept(a) < 21, `${kept(a)} of 26`); assert.deepEqual([a, b, c].map((x) => x.texts('r2')), [['after it'], ['after it'], ['after it']]); assert.equal(a.merge.face(), c.merge.face());
 });
 test('what a guest wrote before a lock stood behind it stays a guest’s, for whoever reads it later too, and what it writes after that is the person’s', async () => {

@@ -14,7 +14,7 @@
 // what the gate gave. A no, a closed sheet or silence is never taken for "there is no lock". test/gate.test.ts tries every step at a shut gate.
 import {
   type Bytes, type Holder, type Kind, Lock, type Member, NewerKey, PRF_INPUT, type PasskeyAnswer, type Passkeys, type Ring, RingError, QUARTER, accountFile, accountHolder, accountNote, newHalf, readAccountNote, type Sealed, type Signed, type Told, UNSURE, waitOf, type Which, type With, add, apply, askPaper, b64, BARE, commitment, concat, confirm, counted, create,
-  deviceId, digits, byAccount, hasLock, holder, isBare, isFirst, isLock, kept, lapsed, lockValue, mailboxName, memberEntry, memberOf, nameSealed, newDeviceSeed, newMemberId, newRecoverySecret, openNote, openValue, ownerId, packRing, paperHolder, paperName, paperNote, parseRecovery,
+  deviceId, digits, byAccount, cameBy, GUESTS_MOST, hasLock, holder, isBare, isFirst, isLock, kept, lapsed, lockValue, mailboxName, memberEntry, memberOf, nameSealed, newDeviceSeed, newMemberId, newRecoverySecret, openNote, openValue, ownerId, packRing, paperHolder, paperName, paperNote, parseRecovery,
   passkeyHolder, prove, rand, readPaperNote, recoveryText, remove, replay, sealNote, signIn, stopPaper, text, unpackRing, utf8,
 } from '@vidura/crypto';
 import { decode, encode } from './cbor.ts';
@@ -631,7 +631,7 @@ export class Account {
     if ('no' in as) throw new Refused(as.no);
     const read = () => this.#read(as);
     for (let have = await read(), tries = 0; ; have = await read(), tries++) {
-      const by = memberOf(have.vault, h), other = have.sealed && memberOf(have.sealed, s); if (!by) throw new Refused('unknown');
+      const by = memberOf(have.vault, h), other = have.sealed && memberOf(have.sealed, s); if (!by) throw new Refused('unknown'); if (by.kind === 'account' && cameBy(have.vault, by.id) >= GUESTS_MOST) throw new Refused('guests');
       const next = await this.#next(have.vault.ring), seed = newDeviceSeed(), sealed = { seed, h: await holder(seed) };
       const d = await draft(have, { me: by.id, h }, other ? { me: other.id, h: s } : null, async (v, x) => {
         // What came in is the lock itself. A new key on paper is not confirmed by it: that is said on a device that was in before.

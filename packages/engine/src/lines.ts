@@ -251,6 +251,7 @@ export const L = {
   copy: {
     none: 'These records are on this device only.', soon: 'The first locked copy is on its way.', last: (when: string) => `Last locked copy: ${when}.`, waiting: (n: number) => `Waiting to be copied: ${things(n)}.`,
     rests: (at: string) => `The server rests until ${at}.`, offline: 'It goes when there is a connection.',
+    unheard: 'Something you wrote here is not on your other devices. This one came in with your Google account, and there is no more room for it that way. Use {lock} here once, and all of it goes.',
     stopped: {
       copy: 'This is a copy of another device of yours, so I have stopped copying. Open your lock here, and it goes on as a device of its own.',
       full: 'The locked copy is full. New words are kept on this device only.', lone: 'This is a copy of your only device. Make a key on paper, and it can join.', update: 'A newer Vidura is needed before anything is copied. Load the page again.',
@@ -264,6 +265,7 @@ export const L = {
   keys: {
     offline: 'That needs a connection. Nothing was changed.', resting: 'The server is resting. Try again in a while. Nothing was changed.', failed: 'That did not work, and nothing was changed.',
     code: 'Most likely used already. If that was you, open your records here.', inviteWaits: 'Your invite is kept. I will use it when there is a connection.',
+    guests: 'Eight devices have come in with this Google account. For another one use {lock}, your key on paper or a device that is in already.',
     lone: 'First make a key on paper, or lock this with {lock}. Then a second device can come in.', tooMany: 'That is enough new ways in for one day. Tomorrow there can be more.',
     notOurs: 'That key does not open these records.', mistyped: 'A letter or two are not right in that key. Look at it once more.', noSecret: '{Lock} cannot open your records here. A key on paper can.',
     already: 'This device has its records already.', notFound: 'The two devices did not find each other. Start again with a new code.', nothingOpened: 'Nothing was opened.',

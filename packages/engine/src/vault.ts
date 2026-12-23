@@ -1,9 +1,10 @@
 // Sync, joined to the records. A change and the parcel that will carry it are written in one transaction, and so are a row from the server and what it held.
-import { type Change, mergeOf, openChange, packChange, deviceOf, type Id, type Stamp, wallAt } from '@vidura/core';
+import { type Change, mergeOf, openChange, packChange, deviceOf, VALUE_MOST, type Id, type Stamp, wallAt } from '@vidura/core';
 import { b64, Sealed, unb64 } from '@vidura/crypto';
 import { Account, type Clockwork, Shut, Loop, MemoryStore, Offline, type Seeds, type State, type Statement, type Store, Sync, sqlStore, tagOf, type Transport, Unopenable } from '@vidura/sync';
 import type { Status } from './api.ts';
 import { L } from './lines.ts';
+import { own } from './own-lock.ts';
 import { spoken } from './format.ts';
 import { keep, kept, type Life } from './saved.ts';
 import type { Sql } from './sql.ts';
@@ -56,7 +57,8 @@ const moment = (c: Ctx, ms: number): string => { const w = wallAt(Math.floor(ms 
 export async function openVault(o: VaultSetup & Around): Promise<Vault> {
   /** While a change of ours is being written, sync's rows wait here to go with it. */
   let gather: Statement[] | undefined, sync: Sync | undefined, loop: Loop | undefined, hush = () => {}, shown: Status['sync'] = 'none', merge = mergeOf(o.life().store, o.life());
-  const landed = (more: Statement[]) => { const life = o.life(), joining = merge.joining(); if (joining) life.joining = joining; else delete life.joining; o.land(more); };
+  let also: Statement[] = [];
+  const landed = (more: Statement[]) => { const life = o.life(), joining = merge.joining(); if (joining) life.joining = joining; else delete life.joining; const now = also; also = []; o.land([...now, ...more]); };
   let real: Store, over = false; const open = (): void => { if (over) throw new Ended(); };
   if (o.sql) { const { sql } = o; real = sqlStore((q, args) => sql.all(q, args), (mine) => { if (gather) gather.push(...mine); else { landed(mine); } }); }
   else { const memory = new MemoryStore(); real = { slot: (n) => memory.slot(n), pending: (n) => memory.pending(n), boxes: (n) => memory.boxes(n), waiting: () => memory.waiting(), write(w) { memory.write(w); if (!gather) landed([]); } }; }
@@ -72,6 +74,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
   const send = (changes: Change[]): Statement[] => {
     // The others would not take it, and could not take it back. Whoever asks for it is told so before (commands.ts); this is for whoever forgets to.
     if (account.visitor && changes.some((c) => c.forget)) throw new Error('a guest forgets nothing');
+    if (account.visitor && changes.some((c) => c.ops.some((x) => x.v !== undefined && JSON.stringify(x.v).length > VALUE_MOST))) sync!.tooLong();
     gather = []; told = changes.at(-1)!.at;
     try { sync!.add(changes.map((c) => ({ at: c.at, change: packChange(c) })), changes.some((c) => c.forget)); return [...gather, keep('told', told)]; } finally { gather = undefined; }
   };
@@ -80,7 +83,9 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
   const isGuest = (): void => { if (o.sql && !!kept<boolean>(o.sql, 'guest') !== (!!sync && account.visitor)) landed([keep('guest', !!sync && account.visitor)]); };
   function begin(): void {
     // Used alone until now: everything here goes in under the number this device was given.
-    const first = !store.slot('sync'), told0 = first ? face.renumber(tagOf(account.dev), o.life().store.retold().map(packChange) as never) : [], all = first && account.visitor ? o.life().store.begins(told0.map(openChange)).map(packChange) : told0;
+    // Whoever stops here stops before it or after it: that these are a guest's records stands on the disk together with them.
+    const first = !store.slot('sync'); if (first && account.visitor) also = [keep('guest', true)];
+    const told0 = first ? face.renumber(tagOf(account.dev), o.life().store.retold().map(packChange) as never) : [], all = first && account.visitor ? o.life().store.begins(told0.map(openChange)).map(packChange) : told0;
     // What was forgotten here before it came in is said once this device is no guest any more.
     if (account.visitor) o.life().store.owe(o.life().store.forgotten);
     sync = new Sync({ store, merge: face, account, now: o.clock, onEarly: draw, onWork: () => loop?.work() });
@@ -135,7 +140,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
       const n = sync?.waiting ?? s.waiting; if (n && shown === 'synced') shown = 'waiting';
       const why = stopped();
       const last = copied === undefined ? undefined : moment(c, copied);
-      const copy = why === 'update' && c.place.kind === 'phone' ? L.copyNeedsApp : why ? L.copy.stopped[why] : shown === 'synced' && last && !sync?.differs ? L.copy.last(last) : [n ? L.copy.waiting(n) : last ? L.copy.last(last) : L.copy.soon, shown === 'resting' ? L.copy.rests(c.f.clock(wallAt(Math.floor((Math.floor(o.clock() / 864e5) + 1) * 1440), c.w.zone))) : '', shown === 'offline' && n ? L.copy.offline : '', sync?.differs ? L.copy.differs : ''].filter(Boolean).join(' ');
+      const copy = sync?.unheard && !why ? own(L.copy.unheard, c.place.own) : why === 'update' && c.place.kind === 'phone' ? L.copyNeedsApp : why ? L.copy.stopped[why] : shown === 'synced' && last && !sync?.differs ? L.copy.last(last) : [n ? L.copy.waiting(n) : last ? L.copy.last(last) : L.copy.soon, shown === 'resting' ? L.copy.rests(c.f.clock(wallAt(Math.floor((Math.floor(o.clock() / 864e5) + 1) * 1440), c.w.zone))) : '', shown === 'offline' && n ? L.copy.offline : '', sync?.differs ? L.copy.differs : ''].filter(Boolean).join(' ');
       return { sync: shown, copy, ...base, ...(why ? { stopped: why } : {}), ...(last === undefined ? {} : { lastSynced: last }) };
     },
   };

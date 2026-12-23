@@ -19,6 +19,11 @@ test('an account lets a device in, and no more', async () => {
   const d = await entry(state, 'device'), inside = apply(state, await add(state, h, way.id, key, d)); assert.equal(inside.guests.get(d.id), 'account'); assert.equal(isLock(state, way), false); assert.equal(isFirst(state, me), true, 'beside an account the one device is still the first'); assert.equal(isFirst(state, way.id), false); assert.equal(isFirst(inside, d.id), false);
   const spare = await add(state, phone, me, key, await entry(state, 'passkey'), { lock: { id: way.id, h } }); refused(state, spare, /that is no lock/);
 });
+test('only eight devices come in by one adding of an account, those that are out again included, and one behind which a lock has stood does not count', async () => {
+  const { phone, me, key, state, h, way } = await ring(); let r = state; const came: string[] = []; for (let i = 0; i < 8; i++) { const d = await entry(r, 'device'); r = apply(r, await add(r, h, way.id, key, d)); came.push(d.id); } refused(r, await add(r, h, way.id, key, await entry(r, 'device')), /enough came in by this account/);
+  // One is taken out: it counts all the same. Somebody who lets a device in with their own lock is not kept from it.
+  const out = await remove(r, phone, me, key, [came[0]]); const less = apply(r, out.op); assert.deepEqual(less.left, [came[0]]); refused(less, await add(less, h, way.id, out.key, await entry(less, 'device')), /enough came in by this account/); assert.ok(apply(r, await add(r, phone, me, key, await entry(r, 'device'))));
+});
 test('an account does not open what is sealed, and no ring begins with one', async () => {
   const { h } = await ring(), phone = await holder(), s = await create(phone); refused(s.state, await add(s.state, phone, s.me, s.key, memberEntry(s.state.ring, h, 'account')), /does not open what is sealed/, 'sealed');
   await assert.rejects(async () => create(h, 'account'), /does not begin with an account/);

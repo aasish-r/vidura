@@ -82,6 +82,9 @@ const TOLD = 40
 const room = (all: Told[]): Told[] => { const of = (is: (t: Told) => boolean) => all.filter(is).slice(-TOLD), came = (t: Told) => t.did === 'add' && t.who.some((w) => w.kind === 'device'), keep = new Set([...of(came), ...of((t) => t.did === 'add' && !came(t)), ...of((t) => t.did === 'remove'), ...of((t) => t.did === 'ask' || t.did === 'stop')]); return all.filter((t) => keep.has(t)) }
 const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x))
 export const MAX_MEMBERS = 32
+/** So many devices may come in by one adding of an account, those that are out again included. One behind which a lock of the person's has stood since does not count. Each may fill only so much room on the others. */
+export const GUESTS_MOST = 8
+export const cameBy = (r: Ring, account: string): number => { const from = r.joined.get(account) ?? 0; return [...[...r.guests].filter(([, how]) => how === 'account').map(([id]) => id), ...r.left].filter((id) => (r.joined.get(id) ?? 0) > from).length }
 /** Who holds a key and can be counted on. A key on paper that may never have been seen is not among them. */
 export const counted = (r: Ring): Member[] => [...r.members.values()].filter((m) => !r.unsure.includes(m.id))
 /** Besides the devices, something opens this ring: a passkey, an account, or a key on paper that has been written down. */
@@ -254,6 +257,7 @@ export function step(prev: Ring | null, s: Signed, which: 'vault' | 'sealed' = '
       if (author.role !== 'owner') no('only an owner can add')
       if (prev.mustRotate) no('rotate first')
       if (prev.members.size >= MAX_MEMBERS) no('ring is full')
+      if (author.kind === 'account' && cameBy(prev, author.id) >= GUESTS_MOST) no('enough came in by this account')
       if (op.waited) {
         if (byAccount(prev, op.by)) next.waited.set(op.add.id, op.by)
         if (op.add.kind !== 'paper' || prev.asked?.by !== op.by) return no('that was not asked for')

@@ -221,7 +221,7 @@ function named(s: string): string {
 }
 /** Twelve figures for UPI and IMPS, or a longer code that is called a reference. A short one repeats, and a repeated number must not join two payments. */
 function refIn(t: string): string | undefined {
-  const m = /(?:ref(?:erence)?(?: ?(?:no|number|id|#))?|utr(?: ?(?:no|number))?|rrn|transaction (?:id|number|reference)|txn (?:id|no)|upi(?:\/p2[am])?|imps|neft|rtgs)[\s.:#|/-]*(?:is |no\.? ?|number |: ?)*(?<r>(?=[A-Z]*\d)[A-Z]{0,6}\d{8,22})(?![\d\p{L}])/iu.exec(t); return m?.groups!.r;
+  const m = /(?:ref(?:erence)?(?: ?(?:no|number|id|#))?|utr(?: ?(?:no|number))?|rrn|transaction (?:id|number|reference)|txn (?:id|no)|upi(?:\/p2[am])?|imps|neft|rtgs)[\s.:#|/-]*(?:is |no\.? ?|number |: ?)*(?<r>(?=[A-Z]*\d)[A-Z]{0,6}\d{8,22})(?![\d\p{L}])/iu.exec(t); return m ? m.groups!.r : undefined;
 }
 function kindOf(s: string, t: string, to: 'out' | 'in', back: boolean, on: 'account' | 'card'): Kind {
   const has = (w: string, x = s) => word(w, 'iu').test(x);

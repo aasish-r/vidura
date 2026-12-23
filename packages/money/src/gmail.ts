@@ -71,6 +71,7 @@ export function gmailReader(o: { after?: number; have?: Iterable<string> } = {})
         const a = answers[i] ?? { status: 0 }; if (a.status === 200) { took(j, a.body); return; }
         if (a.status === 401) { out.end = 'ended'; return; }
         if (a.status === 404 && j.id) { out.seen.push(j.id); return; }                                                        // thrown away in the meantime
+        if (a.status === 413 && j.is === 'mail') { out.seen.push(j.id!); out.opened++; out.facts.push({ is: 'unread', id: `mail:${j.id}`, issuer: '' }); return; }      // longer than a phone takes in one piece
         // 403 is also what Gmail says when too much was asked in a minute. If it goes on, it was no.
         if (j.tries >= TRIES) { if (out.end === 'all') out.end = a.status === 403 ? 'ended' : 'later'; return; }
         wait.push({ ...j, tries: j.tries + 1 }); pause = Math.max(pause, Math.min(30_000, 1000 * 2 ** j.tries));

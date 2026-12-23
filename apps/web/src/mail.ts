@@ -10,6 +10,8 @@ import { go } from './router.ts';
 
 /** Empty: switched off, and nothing offers it. In the phone's own app the phone reads, and not the page. */
 export const client: string = 'Capacitor' in globalThis || demoAt !== null ? '' : document.querySelector<HTMLMetaElement>('meta[name=google-mail]')?.content ?? '';
+/** In the phone's app, once Google knows it. There the phone reads by itself, and the page only shows it. */
+export const byPhone = 'Capacitor' in globalThis && demoAt === null && document.querySelector<HTMLMetaElement>('meta[name=google-mail]')?.content === 'app';
 /** What is going on, for the row of "What Vidura reads". */
 export const reading = signal(false);
 /** What came of it, said on the page that was loaded afresh. */

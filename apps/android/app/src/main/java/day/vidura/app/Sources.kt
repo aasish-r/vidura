@@ -13,7 +13,10 @@ import android.os.Process
 import android.provider.CalendarContract
 import android.provider.CalendarContract.Instances
 import android.provider.Settings
+import androidx.activity.result.ActivityResult
 import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.HealthConnectFeatures
 import androidx.health.connect.client.PermissionController
@@ -35,6 +38,7 @@ import com.getcapacitor.annotation.CapacitorPlugin
 import com.getcapacitor.annotation.Permission
 import com.getcapacitor.annotation.PermissionCallback
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -64,7 +68,7 @@ object Sources {
 
     /** One text for the readers. A source without leave, or one that fails, is left out: the reader takes that as "not known".
      *  `refused` names those that Android's own service said no to. It may do so although the leave is given (issue 26), and then that is not "nothing there". */
-    suspend fun raw(ctx: Context, names: Collection<String>, days: Int): String {
+    suspend fun raw(ctx: Context, names: Collection<String>, days: Int, asked: Boolean = false): String {
         val now = Instant.now(); val zone = ZoneId.systemDefault(); val today = LocalDate.now(zone)
         val dates = (days - 1L downTo 0L).map { today.minusDays(it) }
         fun LocalDate.start() = atStartOfDay(zone).toInstant()
@@ -74,6 +78,7 @@ object Sources {
         val refused = JSONArray()
         for (name in names) try {
             out.put(name, when (name) {
+                "mail" -> Mail.read(ctx, asked)
                 "calendar" -> calendar(ctx, from.toEpochMilli(), today.plusDays(AHEAD).start().toEpochMilli())
                 "screen" -> if (screenAllowed(ctx)) screen(ctx, maxOf(from, today.minusDays(SCREEN_DAYS.toLong()).start()).toEpochMilli(), now.toEpochMilli()) else null
                 else -> if (healthThere(ctx)) health(HealthConnectClient.getOrCreate(ctx), name, from, now, dates, zone) else null
@@ -140,9 +145,12 @@ class SourcesPlugin : Plugin() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private lateinit var healthSheet: ActivityResultLauncher<Set<String>>
     private var waiting: PluginCall? = null
+    private lateinit var mailSheet: ActivityResultLauncher<IntentSenderRequest>
+    private var mailClosed: CompletableDeferred<ActivityResult>? = null
 
     override fun load() {
         healthSheet = bridge.registerForActivityResult(PermissionController.createRequestPermissionResultContract()) { waiting?.let(::leave); waiting = null }
+        mailSheet = bridge.registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { mailClosed?.complete(it); mailClosed = null }
     }
     override fun handleOnDestroy() = scope.cancel()
 
@@ -158,6 +166,8 @@ class SourcesPlugin : Plugin() {
                     Kept.of(context).getBoolean("asked:$n", false) -> "no"
                     else -> "ask"
                 })
+                // Google is asked about mail only for somebody who wants it read.
+                out.put("mail", if ("mail" in Follow.names(context) || "mail" in call.strings("names")) Mail.leave(context) else "ask")
                 call.resolve(out)
             } catch (e: Exception) { call.failed(e) }
         }
@@ -169,6 +179,7 @@ class SourcesPlugin : Plugin() {
         val names = call.strings("names")
         when {
             "screen" in names -> { runCatching { activity.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.fromParts("package", context.packageName, null))) }; leave(call) }
+            "mail" in names -> scope.launch { val closed = CompletableDeferred<ActivityResult>(); mailClosed = closed; try { Mail.show(activity, mailSheet, closed) } catch (e: CancellationException) { throw e } catch (_: Exception) { }; leave(call) }
             "calendar" in names && !granted(Manifest.permission.READ_CALENDAR) -> { asked(Manifest.permission.READ_CALENDAR); requestPermissionForAlias("calendar", call, "calendarAnswered") }
             else -> askHealth(call)
         }
@@ -188,7 +199,7 @@ class SourcesPlugin : Plugin() {
     }
 
     @PluginMethod
-    fun read(call: PluginCall) { scope.launch { try { call.resolve(json("raw" to Sources.raw(context, call.strings("names"), call.getInt("days")!!.coerceIn(1, 30)))) } catch (e: Exception) { call.failed(e) } } }
+    fun read(call: PluginCall) { scope.launch { try { call.resolve(json("raw" to Sources.raw(context, call.strings("names"), call.getInt("days")!!.coerceIn(1, 30), call.getBoolean("asked", false)!!))) } catch (e: Exception) { call.failed(e) } } }
     @PluginMethod
-    fun follow(call: PluginCall) = call.answer { Follow.set(context, call.strings("names").toSet()); null }
+    fun follow(call: PluginCall) { scope.launch { try { val names = call.strings("names").toSet(); val stopped = "mail" in Follow.names(context) && "mail" !in names; Follow.set(context, names); if (stopped) call.resolve(json("mailGone" to Mail.stop(context))) else call.resolve() } catch (e: Exception) { call.failed(e) } } }
 }

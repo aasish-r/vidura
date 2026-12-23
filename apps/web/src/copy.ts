@@ -53,7 +53,7 @@ export const COPY = {
   source: {
     empty: 'Allowed. Nothing has come from it yet.', refused: 'Your phone allows it, and does not hand it over yet.', failed: 'I could not read it just now.', cannot: 'This phone has none.', stopped: 'Your phone stopped this.',
     again: 'Look again', on: 'On', notYet: 'Not yet', turnOff: (name: string) => `Nothing has come from ${name} yet. Turn it off`, soFar: (what: string) => `${what} so far`,
-    names: { calendar: 'calendar', sleep: 'sleep', steps: 'steps', weight: 'weight', cycle: 'cycle', exercise: 'exercise', screen: 'screen time' },
+    names: { calendar: 'calendar', sleep: 'sleep', steps: 'steps', weight: 'weight', cycle: 'cycle', exercise: 'exercise', screen: 'screen time', mail: 'mail' },
   },
   mail: {
     next: 'Google asks you next.',

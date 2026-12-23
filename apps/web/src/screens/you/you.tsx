@@ -4,7 +4,7 @@ import type { Asks, Go, Out } from '@vidura/engine';
 import { useEffect } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
 import { run, useView } from '../../engine.ts';
-import { came, client, reading, toGoogle } from '../../mail.ts';
+import { byPhone, came, client, reading, toGoogle } from '../../mail.ts';
 import { MADE } from '../../mistakes.ts';
 import { BackBar, Page } from '../../parts/frame.tsx';
 import { Chevron } from '../../parts/icons.tsx';
@@ -85,15 +85,17 @@ function Reading({ r }: { r: Source }) {
       : r.can && (shut ? <Button small onClick={() => void askPhone(r.source)}>{COPY.connect}</Button>
         : r.on ? <button type="button" class={on ? 'right plan strong is-on' : 'right is-on'} aria-label={on ? COPY.turnOff(r.name) : S.turnOff(r.name)} onClick={() => void connect(turn, false)}>{on ? S.on : S.notYet}</button>
         : <Button small onClick={() => void connect(turn, true)}>{COPY.connect}</Button>)}
-  </div>{again && <div class="ways"><button type="button" class="used" onClick={lookAgain}>{S.again}</button></div>}</li>
+  </div>{again && <div class="ways"><button type="button" class="used" onClick={() => void lookAgain()}>{S.again}</button></div>}</li>
   );
 }
 
 /** Mail in a browser: what Google will show is said before Google's page opens, and no is as easy as yes. Then one tap for each reading, and one to stop. */
 function MailRow({ r }: { r: Source }) {
+  // The phone asks Google itself as soon as mail is switched on, reads by itself from then on, and gives the leave back when it is switched off.
+  const shut = byPhone && r.on && ['ask', 'no'].includes(rowState('mail')?.is ?? ''), read = async () => { if (!byPhone) { await toGoogle('read'); return; } if (shut) { await askPhone('mail'); return; } if (r.on) { reading.value = true; try { await lookAgain(true); } finally { reading.value = false; } return; } refused.told(await run({ do: 'connect', source: 'mail', on: true })); asking.value = false; }, end = async () => { if (!byPhone) await toGoogle('stop'); };
   const M = COPY.mail, asking = useSignal(false), left = useSignal<Asks | undefined>(undefined), refused = useRefused();
-  const stop = async () => { const d = refused.told(await run({ do: 'connect', source: 'mail', on: false })); if (!d.ok) return; left.value = d.asks; came.value = undefined; if (!d.asks) await toGoogle('stop'); };
-  const settle = async (option: string) => { const d = refused.told(await run({ do: 'paper', paper: left.value!.paper, key: left.value!.key, option })); left.value = undefined; if (d.ok) await toGoogle('stop'); return d; };
+  const stop = async () => { const d = refused.told(await run({ do: 'connect', source: 'mail', on: false })); if (!d.ok) return; left.value = d.asks; came.value = undefined; if (!d.asks) await end(); };
+  const settle = async (option: string) => { const d = refused.told(await run({ do: 'paper', paper: left.value!.paper, key: left.value!.key, option })); left.value = undefined; if (d.ok) await end(); return d; };
   return (
     <li class="row list-row used-row"><div class="row-in">
       <span class="name">{r.name}<span class="note">{reading.value ? M.busy : r.note}</span>{refused.line}</span>
@@ -101,8 +103,8 @@ function MailRow({ r }: { r: Source }) {
     </div>
     {came.value && <div class="mail-said" role="status"><Voice>{came.value.line}</Voice>{came.value.change && <Undo key={came.value.change} change={came.value.change} />}{came.value.revoke && <a class="used" href="https://myaccount.google.com/connections" rel="noreferrer">{M.atGoogle}</a>}</div>}
     {left.value && <Paper title={M.stop} asks={left.value} onAnswer={settle} />}
-    {asking.value && !r.on && <div class="mail-asks"><h2>{M.next}</h2><p>{M.warns}</p><p>{M.wide}</p><p>{M.keeps}</p><p>{M.without}</p><Pair><Button look="firm" onClick={() => void toGoogle('read')}>{M.on}</Button><Button look="firm" onClick={() => { asking.value = false; }}>{M.no}</Button></Pair></div>}
-    {r.on && !reading.value && <div class="ways"><Button small onClick={() => void toGoogle('read')}>{M.again}</Button><button type="button" class="used" onClick={() => void stop()}>{M.stop}</button></div>}
+    {asking.value && !r.on && <div class="mail-asks"><h2>{M.next}</h2><p>{M.warns}</p><p>{M.wide}</p><p>{M.keeps}</p><p>{M.without}</p><Pair><Button look="firm" onClick={() => void read()}>{M.on}</Button><Button look="firm" onClick={() => { asking.value = false; }}>{M.no}</Button></Pair></div>}
+    {r.on && !reading.value && <div class="ways"><Button small onClick={() => void read()}>{shut ? COPY.connect : M.again}</Button><button type="button" class="used" onClick={() => void stop()}>{M.stop}</button></div>}
     </li>
   );
 }
@@ -115,7 +117,7 @@ export function ReadsScreen() {
     <Page ready={!!v}>
       <BackBar />
       {v && <div class="line"><Voice heading>{v.line}</Voice></div>}
-      {v && <div class="gutter-card stack"><div class="card"><ul role="list" class="rows ruled in-card">{v.rows.map((r) => (r.source === 'mail' && client ? <MailRow key={r.source} r={r} /> : <Reading key={r.source} r={r} />))}</ul></div>
+      {v && <div class="gutter-card stack"><div class="card"><ul role="list" class="rows ruled in-card">{v.rows.map((r) => (r.source === 'mail' && (client || byPhone) ? <MailRow key={r.source} r={r} /> : <Reading key={r.source} r={r} />))}</ul></div>
         <To place={v.leaves.go!} class="card link-card"><span>{v.leaves.name}</span><Chevron /></To></div>}
       {v && <FootNote>{v.foot}</FootNote>}
       {v && <Speaks />}

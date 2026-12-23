@@ -139,8 +139,8 @@ export interface Reminders {
 
 // ---- what the phone already knows ----
 
-export type SourceName = 'calendar' | 'sleep' | 'steps' | 'weight' | 'cycle' | 'exercise' | 'screen';
-export const SOURCES: readonly SourceName[] = ['calendar', 'sleep', 'steps', 'weight', 'cycle', 'exercise', 'screen'];
+export type SourceName = 'calendar' | 'sleep' | 'steps' | 'weight' | 'cycle' | 'exercise' | 'screen' | 'mail';
+export const SOURCES: readonly SourceName[] = ['calendar', 'sleep', 'steps', 'weight', 'cycle', 'exercise', 'screen', 'mail'];
 /** What came of reading a source. had: something was read. empty: it may be read, and nothing is there. refused: the leave is given and the phone hands nothing over all the same.
  *  failed: it could not be read just now. The rest is the leave itself. Only `had` may be called connected. */
 export type SourceState = 'had' | 'empty' | 'refused' | 'failed' | Exclude<Leave, 'yes'>;
@@ -149,9 +149,9 @@ export interface Sources {
   /** Ask for what the person just spoke of and nothing beside it. For `screen` this opens a page of the settings, and the answer comes with the next `leave`. */
   ask(names: SourceName[]): Promise<Record<SourceName, Leave>>;
   /** Read now. The facts are to be handed on like those from the inbox. refused: the phone's own service said no to these, which it may also do while `leave` says yes. */
-  read(names: SourceName[], days?: number): Promise<{ facts: Fact[]; refused: SourceName[] }>;
+  read(names: SourceName[], days?: number, asked?: boolean): Promise<{ facts: Fact[]; refused: SourceName[] }>;
   /** What the phone may read by itself while the app is closed. The whole list each time; empty is none. */
-  follow(names: SourceName[]): Promise<void>;
+  follow(names: SourceName[]): Promise<{ mailGone?: boolean } | void>;   // mailGone: mail was taken off the list, and whether Google says that the leave is gone
 }
 
 // ---- hearing ----

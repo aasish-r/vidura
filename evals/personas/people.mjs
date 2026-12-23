@@ -13,6 +13,8 @@ export const PEOPLE = {
   shanta: { ...usual, zone: 'Asia/Kolkata', locale: 'en-IN', opens: '2027-01-11T10:15', reads: 1.5, types: 1, text: 2 },
   thiago: { ...usual, zone: 'America/Sao_Paulo', locale: 'pt-BR', opens: '2027-01-18T14:35', slow: 2 },
 };
+/** What they speak at home, for whoever plays them. Without it a played Shanta gave her interview in German. */
+export const SPEAKS = { dani: 'English, with a word of Spanish now and then', grace: 'English and Swahili, mixed', ingrid: 'English, with a Norwegian word where none other fits', kabir: 'Hindi and English mixed, in Latin letters', nadia: 'English', rosa: 'Spanish', shanta: 'plain English, with a word of Marathi or Hindi now and then', thiago: 'Portuguese of Brazil' };
 /** Three of them get a second device. `day`: on which day of the play. `at`: when, on their own clock. Why, in their life, stands in docs/personas under "The second device", and they hear it on that day and not before.
  *  `old`: whether the first one is still at hand. `gives`: somebody else gets it afterwards, so nothing may be left on it. `keeper`: who keeps a passkey there. `same`: the same account as before, so a passkey that was made comes along. `own`: another maker's, which has none yet. `none`: a shared computer. `from`: how they get to the page. */
 export const SECOND = {
@@ -47,6 +49,20 @@ export function later(now, words, zone) {
 export function self(file) {
   return file.replace(/^## The second device[\s\S]*?(?=^## |(?![\s\S]))/m, '').replace(/^## Starting records[\s\S]*$/m, '').replace(/^## Five tasks[\s\S]*?(?=^## |(?![\s\S]))/m, '').trim();
 }
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+/** Their week, day by day, as their file tells it: `{ weekday, at, text }`. `at` is missing where the file names no hour, as on a day when they do not open it. */
+export function week(file) {
+  const part = /^## A week with Vidura\s*\n([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(file)?.[1] ?? '';
+  return part.split('\n').flatMap((l) => { const m = /^- \*\*(\w+)([^*]*)\*\*\s*(.*)$/.exec(l), d = m ? DAYS.indexOf(m[1]) : -1; return d < 0 ? [] : [{ weekday: d, at: /\d\d:\d\d/.exec(m[2])?.[0], text: `${m[1]}${m[2]} ${m[3]}` }]; });
+}
+/** The next day on which something happens in their week, after the day of `now`, which ends at four in the morning: when they take it out, and what stands there. What is only once in a week comes once. */
+export function nextDay(file, now, zone) {
+  const all = week(file), clock = new Date(wall(now, zone)).toISOString().slice(0, 16).replace('T', ' '), local = new Date(wall(now, zone) - 4 * 36e5);
+  for (let i = 1; i <= 7; i++) { const day = new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() + i)), date = day.toISOString().slice(0, 10), of = all.filter((x) => x.weekday === day.getUTCDay() && x.at && `${date} ${x.at}` > clock); if (of.length) return { at: `${date} ${of.map((x) => x.at).sort()[0]}`, says: of.map((x) => x.text) }; }
+  return undefined;
+}
+/** What stands in their week for the day and the hour it is now, and later that day. */
+export const dayOfWeek = (file, now, zone) => { const local = new Date(wall(now, zone)), clock = local.toISOString().slice(11, 16); return week(file).filter((x) => x.weekday === local.getUTCDay() && x.at && x.at >= clock).map((x) => x.text); };
 /** What they are told on the day of the second device: what happened in their life, and nothing about how it is done. */
 export const happens = (file) => /^## The second device\s*\n([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(file)?.[1].trim();
 /** What a page of notes has to hold before somebody may stop. A mark out of ten says nothing, so none is taken. */

@@ -4,7 +4,7 @@ import { execFile, spawn } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { asked, chosen, kept, QUESTIONS, sitDown } from './interview.mjs';
-import { HEADS, later, missing, moment, PEOPLE, self, shows } from './people.mjs';
+import { dayOfWeek, HEADS, later, missing, moment, nextDay, PEOPLE, self, shows, SPEAKS, week } from './people.mjs';
 import { draft, issueOf, pageOf, REASONS, undecided } from './table.mjs';
 import { evening, WANTS } from './wants.mjs';
 
@@ -13,7 +13,8 @@ const here = import.meta.dirname, root = path.resolve(here, '../..');
 for (const [name, p] of Object.entries(PEOPLE)) {
   assert.ok(shows(moment(p.opens, p.zone), p.zone).endsWith(p.opens.slice(11)), `${name}'s clock on the wall`);
   const file = readFileSync(path.join(root, 'docs/personas', `${name}.md`), 'utf8'), me = self(file);
-  assert.match(me, /^## A week with Vidura/m, `${name} has a week`); assert.match(me, /^## How to play/m);
+  assert.match(me, /^## A week with Vidura/m, `${name} has a week`); assert.ok(SPEAKS[name], `${name} speaks something`); assert.ok(week(file).filter((x) => x.at).length > 3, `${name}'s days have hours`);
+  assert.ok(dayOfWeek(file, moment(p.opens, p.zone), p.zone).length, `${name} is up to something at the first open`); assert.match(me, /^## How to play/m);
   for (const not of [/Done when/, /```/, /Five tasks/]) assert.doesNotMatch(me, not, `${name} knows what the test waits for`);
   assert.doesNotMatch(/## A week with Vidura[\s\S]*?(?=\n## )/.exec(file)[0], /\b(button|say bar|menu|tab|Track page|bottom|top right|corner)\b/i, `${name}'s week says where something is`);
 }
@@ -23,6 +24,8 @@ assert.throws(() => later(at, '2027-03-13 22:00', 'America/Chicago')); assert.th
 const good = HEADS.map((h) => `# ${h}\nSomething.\n`).join('\n');
 assert.deepEqual(missing(good), []); assert.equal(missing(good.replace('# One thing I liked\nSomething.', '# One thing I liked\n')).length, 1); assert.equal(missing(`${good}\n8/10`).length, 1); assert.equal(missing(good.replace('Something.', 'I paid 340 at 7/1.')).length, 0);
 
+const of = (n) => readFileSync(path.join(root, 'docs/personas', `${n}.md`), 'utf8'), after = (n, t) => nextDay(of(n), moment(t, PEOPLE[n].zone), PEOPLE[n].zone);
+assert.equal(after('shanta', '2027-01-11T10:40').at, '2027-01-12 09:10'); assert.equal(after('kabir', '2027-01-13T00:20').at, '2027-01-13 13:15', 'the evening goes on after midnight, and his Wednesday is still to come'); assert.equal(after('dani', '2027-01-10T01:20').at, '2027-01-11 11:15'); assert.equal(after('rosa', '2027-01-13T03:20').at, '2027-01-13 20:40'); assert.equal(after('dani', '2027-01-12T23:59').at, '2027-01-15 23:55', 'on Wednesday they do not open it'); assert.match(after('shanta', '2027-01-11T10:40').says[0], /Eye doctor/);
 // The interview: nobody is asked about money, a praise needs a moment that was, and "nothing" is an answer.
 assert.doesNotMatch(JSON.stringify(QUESTIONS), /\b(price|cost|pay|paying|subscription)\b/i); assert.equal(asked(false).length, 11); assert.equal(asked(true).length, 12);
 const lived = Array.from({ length: 60 }, (_, i) => ({ id: `1-${String(i + 1).padStart(2, '0')}`, day: 1, when: 'Monday 10:15', thinks: 'hm', feels: i === 30 ? 'annoyed' : 'fine', does: 'tap', words: 'x', image: 'AAAA' }));
@@ -50,6 +53,9 @@ const tulsi = 'Remind me to water the tulsi every day.', one = { sent: sent(tuls
 assert.equal(tapped.wishes[0].state, 'kept'); assert.deepEqual(states('shanta', { ...one, records: [one.records[0], rule('Water the tulsi')], agenda: [] }), ['missing'], 'no hour was chosen');
 assert.deepEqual(states('shanta', { ...one, agenda: [], day: '2027-01-14' }, tapped.state), ['missing'], 'the rule stands and nothing rings any more');
 assert.deepEqual(evening('shanta', { ...one, rang: [{ id: 't0', local: '2027-01-12 18:00' }], now: 2, day: '2027-01-13' }, tapped.state, tapped.due).quiet.map((q) => q.id), ['t1'], 'it was to ring and did not');
+
+// What fell due on the evening before belongs to the next look. Before this, whoever took it out in the morning saw "nothing" for ever.
+assert.deepEqual(evening('kabir', { sent: [], records: [], agenda: [], now: 20, day: '2027-01-14', rang: [{ id: 'a', at: 5, local: '2027-01-12 18:00' }, { id: 'b', at: 15, local: '2027-01-13 18:00' }] }, {}, [], 10).rang.map((r) => r.id), ['b']);
 
 // The table: what two did not understand is clear, a wish is the owner's, and nothing goes on while somebody has to decide.
 const days = [evening('shanta', { day, rang: [], agenda: [], sent: sent(thyroid), records: [sentence(thyroid, 's')] })], points = draft([{ name: 'shanta', end: '', ...talk, days }, { name: 'kabir', end: '', answers: { word: { ...says('?', '1-04', { word: 'relay' }) }, missing: { ...says('My friends.') } } }]), find = (t) => points.find((p) => t.test(p.point));

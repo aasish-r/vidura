@@ -151,7 +151,7 @@ export interface Status {
   older?: Line;                                                  // after a yes: sentences from before it wait, and are read only with `readOlder`
   start?: 'hello' | 'say';                                       // the first minute. hello: nobody has said how to be addressed. say: that is answered, and nothing has been said yet
   forgets?: true;                                                // this window keeps nothing after it closes
-  trouble?: 'broken' | 'lost' | 'unreadable' | 'newer' | 'elsewhere' | 'forgetting' | 'held';   // broken: the worker did not load, so nothing works until the page is opened again. lost: this device had records and they are not here now. unreadable: they are here and will not open. newer: a later Vidura wrote them. elsewhere: open in another tab, and still waiting for it. forgetting: everything is being forgotten, here or in another window. held: a window has not let go yet, and the wiping waits for it
+  trouble?: 'broken' | 'lost' | 'unreadable' | 'newer' | 'elsewhere' | 'forgetting' | 'held' | 'silent';   // silent: the browser does not answer about its own store, and is asked again.  broken: the worker did not load, so nothing works until the page is opened again. lost: this device had records and they are not here now. unreadable: they are here and will not open. newer: a later Vidura wrote them. elsewhere: open in another tab, and still waiting for it. forgetting: everything is being forgotten, here or in another window. held: a window has not let go yet, and the wiping waits for it
   moment: Text;                                                  // now, ready to draw: Thursday, 16:40
   bell: number; address: string; initial: string; locale: string; dayAt: Day;
 }

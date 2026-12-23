@@ -921,6 +921,12 @@ const BREAKS = [
   ['the page says nothing while the records are not to be had', 'packages/engine/src/worker.ts', "if (lost && !wipe) slow = setTimeout(", "if (lost && wipe) slow = setTimeout(", 'windows', 'taken away from an open page'],
   ['a yes to counting is kept, and "nothing was changed" is said', 'packages/engine/src/host.ts', ": rest; return [keep('counting', mine)]; });", ": rest; return []; }); if (mine) o.sql?.transaction([keep('counting', mine)]);", 'counting', 'a yes that cannot be written'],
   ['a line has gone, and "nothing was changed" is said', 'packages/engine/src/host.ts', 'try { writeCounting(next.after); } catch { /* then one more may go this month */ }', 'writeCounting(next.after);', 'counting', 'a line that has gone'],
+  // The browser gives no answer about its own store. Noticed by a real browser: e2e/silent.mjs
+  ['the engine waits for ever for an answer of the browser, and the page shows nothing', 'packages/engine/src/worker.ts', 'const t = setTimeout(silent, within);', 'const t = 0;', 'silent', 'about its folder'],
+  ['a lock that nobody answers for is waited for without end', 'packages/engine/src/worker.ts', 'void answered(navigator.locks.query(), patience / 2)', 'void navigator.locks.query()', 'silent', 'about its lock'],
+  ['the new thread has no more patience than the one before, so a slow browser is never waited for', 'packages/engine/src/client.ts', '(patience ?? 10_000) * 2', '(patience ?? 10_000) * 1', 'silent', 'it answers late'],
+  ['what was asked while the browser was silent is refused', 'packages/engine/src/client.ts', 'm.untouched); }', 'false); }', 'silent', 'about its files'],
+  ['a window that waits for its turn is taken for a silent browser', 'packages/engine/src/worker.ts', 'if (!got && !q.held?.some((l) => l.name === LOCK)) silent();', 'if (!got) silent();', 'silent', 'another window holds'],
   // Forgetting everything, with several windows. These are noticed by real windows: e2e/forget.mjs
   ['the window that forgot everything begins again and takes the records from a new one', 'packages/engine/src/worker.ts', "gone(yes); if (yes) return 'over';", 'gone(yes);', 'windows', 'waits its turn'],
   ['a new key and a new store are made behind the word "gone"', 'packages/engine/src/worker.ts', "gone(yes); if (yes) return 'over';", 'if (yes) knew = undefined; gone(yes);', 'windows', 'after the end nothing lies'],
@@ -928,7 +934,7 @@ const BREAKS = [
   ['looking at a window that has ended takes them too', 'packages/engine/src/worker.ts', "if (over) return; others({ is: 'looked'", "others({ is: 'looked'", 'windows', 'waits its turn'],
   ['what is asked of a window that has ended waits for ever', 'packages/engine/src/wire.ts', 'closed ||= last;', '', 'windows', 'waits its turn'],
   ['the other windows are not told that everything is being forgotten', 'packages/engine/src/worker.ts', "others({ is: 'forget', by: start.id ?? '', life: kept.life, line });", '', 'windows', '2 windows'],
-  ['a key is used again from one turn to the next', 'packages/engine/src/worker.ts', 'const near = beside(start.key, knew);', 'const near: Promise<Beside> = ((self as never as { b: Promise<Beside> }).b ??= beside(start.key, knew));', 'windows', 'key anew at each'],
+  ['a key is used again from one turn to the next', 'packages/engine/src/worker.ts', 'near = answered(beside(start.key, knew));', 'near: Promise<Beside> = ((self as never as { b: Promise<Beside> }).b ??= beside(start.key, knew));', 'windows', 'key anew at each'],
   ['gone is said while a window holds on', 'packages/engine/src/worker.ts', 'await alone; clearTimeout(slow);', 'clearTimeout(slow);', 'windows', 'cannot let go is waited for'],
   ['a window goes on with a life that is gone', 'packages/engine/src/browser.ts', 'knew !== undefined && was !== knew ? {}', 'false ? {}', 'windows', 'that slept finds out'],
   ['a wiping that stopped halfway is not finished', 'packages/engine/src/browser.ts', 'unfinished !== undefined ? { unfinished }', 'false ? { unfinished }', 'windows', 'after a wiping that was asked for'],
@@ -1096,7 +1102,7 @@ const BREAKS = [
   ['the line "now" is passed by what is still to come', 'packages/core/src/screens.ts', 'x[isDose(w.s, h) ? 0 : 1] <= w.now', 'x[0] <= w.now + 600', 'which-dose', 'stands between what has had its hour'],
 ];
 
-const testOf = (file) => file === 'windows' ? 'packages/engine/e2e/forget.mjs' : file.startsWith('../') ? `packages/${file.slice(3).replace('/', '/test/')}.test.ts` : `packages/engine/test/${file}.test.ts`;
+const REAL = ['windows', 'silent'], testOf = (file) => file === 'windows' ? 'packages/engine/e2e/forget.mjs' : file === 'silent' ? 'packages/engine/e2e/silent.mjs' : file.startsWith('../') ? `packages/${file.slice(3).replace('/', '/test/')}.test.ts` : `packages/engine/test/${file}.test.ts`;
 /** Where a test's name stands. The questions to the server stand in a file of their own, because the real one is asked them too. */
 const words = (file) => [testOf(file), ...(file === '../sync/server' ? ['packages/sync/test/suite.ts'] : [])].map((f) => path.join(root, f)).filter((f) => existsSync(f)).map((f) => readFileSync(f, 'utf8')).join('\n');
 /** A broken rule can make a test run for ever, and ending the process that started it leaves that test running, up to 10 GB of it. So each has a group of its own, and the whole group is ended: when its time is up, and when this script is stopped. */
@@ -1116,9 +1122,9 @@ const run = (file, guard, broken) => new Promise((done) => {
 });
 /** The same with real windows of a browser. The small server that hands them the code breaks the line on its way, so again no file is changed. One after the other: they share a port. */
 let turn = Promise.resolve();
-const windows = (guard, broken) => { const mine = turn.then(() => new Promise((done) => {
+const windows = (file, guard, broken) => { const mine = turn.then(() => new Promise((done) => {
   const seen = path.join(home, `${count++}`), env = { ...process.env, ...(broken ? { BREAK_SERVED: JSON.stringify({ ...broken, seen }) } : {}) };
-  const p = spawn('node', [testOf('windows'), 'chromium', guard], { cwd: root, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] }), end = ending(p); let out = ''; p.stdout.on('data', (x) => { out += x; }); p.stderr.on('data', (x) => { out += x; });
+  const p = spawn('node', [testOf(file), 'chromium', guard], { cwd: root, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] }), end = ending(p); let out = ''; p.stdout.on('data', (x) => { out += x; }); p.stderr.on('data', (x) => { out += x; });
   p.on('close', (code, signal) => { end(); done(!/^(ok|FAIL) /m.test(out) ? 'did not run' : code === 0 ? 'passed' : signal ? 'ran out of time' : broken && !existsSync(seen) ? 'never loads that file' : 'failed'); });
 })); turn = mine; return mine; };
 // SHARE=0/2 and 1/2: two machines, each with every second fault. A share that is none is red and not "all were noticed".
@@ -1131,9 +1137,9 @@ async function one([what, name, from, to, file, guard]) {
   if (!words(file).includes(guard)) return no('STALE  ', what, 'its test is not there');
   if (quick) return;
   // A test that fails by itself would seem to notice everything. Several breaks share a test, and it is asked once.
-  const key = `${file} ${guard}`; if (!healthy.has(key)) healthy.set(key, file === 'windows' ? windows(guard) : run(file, guard));
+  const key = `${file} ${guard}`; if (!healthy.has(key)) healthy.set(key, REAL.includes(file) ? windows(file, guard) : run(file, guard));
   const before = await healthy.get(key); if (before !== 'passed') return no('STALE  ', what, `with nothing broken its test ${before}`);
-  const after = file === 'windows' ? await windows(guard, { file: name, from, to }) : await run(file, guard, { url: pathToFileURL(realpathSync(at)).href, from, to });
+  const after = REAL.includes(file) ? await windows(file, guard, { file: name, from, to }) : await run(file, guard, { url: pathToFileURL(realpathSync(at)).href, from, to });
   if (after === 'failed') console.log(`caught  ${what}`); else if (after === 'passed') no('MISSED ', what, 'its test passes'); else no('CRASHED', what, `its test ${after}, so nothing is proven`);
 }
 await Promise.all(Array.from({ length: availableParallelism() }, async () => { while (next < all.length) await one(all[next++]); }));

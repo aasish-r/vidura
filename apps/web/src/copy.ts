@@ -83,6 +83,7 @@ export const COPY = {
     unreadable: 'Your records are here, and I cannot open them. I have changed nothing.',
     newer: 'A newer Vidura wrote these records. Load the page again to get it here too.',
     elsewhere: 'Moving here from your other window.',
+    silent: 'Your browser does not answer when I ask for your records. I keep asking.',
     forgetting: 'Everything is being forgotten.',
     held: 'Another window of this browser still holds your records. Close it, and the rest goes too.',
   },

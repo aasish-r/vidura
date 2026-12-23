@@ -85,7 +85,7 @@ export function confirm(deeds: Deed[], h: Speaker, v: Voice, untold?: string): s
       if (d.dose && !d.repeat && !d.days && d.when.day && d.when.at) return say('onceDose', { thing, when }, v);
       if (d.dose && d.repeat === 'daily' && d.when.at) return say('tablet', { thing, time: h.f.clock(d.when.at) }, v);
       if (d.repeat && hasDays(d)) return say('thing', { thing, when: daysText(d, h, v) }, v);      // no hour was said, but a last day was
-      if (!when) return say('thingNoDay', { thing }, v);
+      if (!when) return d.when.untilDay ? say('thingBy', { thing, when: whenText({ day: d.when.untilDay }, h, v) }, v) : say('thingNoDay', { thing }, v);
       return d.repeat ? say('thingRepeats', { thing, when, often: abroad(OFTEN_ABROAD, d.repeat, v.other) ?? OFTEN[v.lang === 'hi' ? 'hi' : 'en'][d.repeat] }, v) : say('thing', { thing, when }, v);
     }
     case 'move': return when ? say('moved', { thing, when }, v) : say('noDayNow', { thing }, v);
@@ -104,5 +104,7 @@ export function confirm(deeds: Deed[], h: Speaker, v: Voice, untold?: string): s
 }
 /** What a deed holds, in a few words: "₹400, lunch, today". Used when something changed from one thing into another. */
 export function described(d: Deed, h: Speaker, v: Voice): string {
-  return [d.money && h.f.money(d.money.minor, d.money.currency), d.measure?.text, d.what, d.who?.name, whenText(d.when, h, v)].filter(Boolean).join(', ');
+  // "Every Friday", and not the first of them as if it were the only one.
+  const often = d.repeat ? daysText(d.repeat === 'weekly' && !d.days && d.when.day ? { ...d, days: { on: [dow(d.when.day)] }, when: {} } : d, h, v) : '';
+  return [d.money && h.f.money(d.money.minor, d.money.currency), d.measure?.text, d.what, d.who?.name, ...(often ? [often, d.when.at && h.f.clock(d.when.at)] : [whenText(d.when, h, v)])].filter(Boolean).join(', ');
 }

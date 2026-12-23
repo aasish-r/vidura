@@ -26,7 +26,7 @@ function mixed(text: string): Id {
 }
 
 type Next = Rec | { id: Id; gone: true };
-export interface Filed { recs: Next[]; forget: Id[]; placed?: number; left?: number }
+export interface Filed { recs: Next[]; forget: Id[]; placed?: number; left?: number; cannot?: number[] }
 
 const PARTS: Record<NonNullable<When['part']>, Window> = { morning: { from: '07:00', to: '12:00' }, afternoon: { from: '12:00', to: '17:00' }, evening: { from: '17:00', to: '21:00' }, night: { from: '20:00', to: '23:00' } };
 /** What everyday words for spending mean. A shop's name is looked up first, by what it was last time. */
@@ -41,7 +41,7 @@ const GUESSED_MINUTES = 30;
 /** `home`: the currency they live in. A payment in another one is its own line, and is never added in. */
 export function file(c: Ctx, deeds: Deed[], from: Id, home: string, here?: Go): Filed {
   const f = new Filing(c, new Draft({ s: c.s, me: c.w.me, pack: packOf(home), today: c.today }), from, here), debt = (d: Deed) => Number(!!d.owes || !!d.part); for (const d of [...deeds].sort((a, b) => debt(a) - debt(b))) f.one(d);   // what is owed may be a part of a payment beside it
-  return f.out();
+  const cannot = deeds.flatMap((d, i) => (f.keepsTo(d) ? [] : [i])); return cannot.length ? { recs: [], forget: [], cannot } : f.out();
 }
 
 /** The money of something that was weighed, filed as if it had been said: which account, which kind, and any line that has to be made for it. */
@@ -55,6 +55,17 @@ class Filing {
   private gone: Next[] = []; private forget: Id[] = []; private placed?: number; private left?: number;
   private readonly own: (kind: string) => Id;
   constructor(c: Ctx, d: Draft, from: Id, here?: Go) { this.own = idsFrom(c, from); this.c = { ...c, id: () => this.own('more') }; this.d = d; this.from = from; this.here = here; }
+  /** Would the records hold what this deed claims, once it is filed? Only what changes something that is there: a medicine has its own answers. An answer that says more than the records is worse than none. */
+  keepsTo(x: Deed): boolean {
+    if ((x.do !== 'move' && x.do !== 'correct') || !x.id || x.dose || isDose(this.c.s, this.c.s.get(x.id))) return true; const w = x.when, all = [...this.d.records()], gone = new Set(this.gone.map((r) => r.id));
+    const there = [x.id, ...this.c.s.touching(x.id).filter((h) => h.act === 'do' && h.thing === x.id).map((h) => h.id)].flatMap((id) => (gone.has(id) ? [] : [all.find((r) => r.id === id) ?? this.c.s.get(id)])).filter((r): r is Rec => !!r), recs = [...all, ...there], rules = recs.flatMap((r) => (isThing(r) && r.rule ? [r.rule] : [])), days = recs.flatMap((r) => (isThing(r) ? [] : [r.when]));
+    if (x.repeat) return all.some((r) => isThing(r) && !!r.rule && (!w.at || r.rule.at === w.at));
+    if (w.day && !days.some((h) => h.day === w.day)) return false;
+    if (w.at && !days.some((h) => h.start?.slice(11) === w.at) && !rules.some((r) => r.at === w.at)) return false;
+    if (!w.day && !w.at && !w.part && (w.week || w.month) && !all.some((r) => isThing(r) && !!(r.needs?.notBefore ?? r.due))) return false;
+    if (x.do === 'correct' && x.who) { const who = this.person(x.who); return !!who && recs.some((r) => r.about === who); }
+    return true;
+  }
   out(): Filed { return { recs: [...this.d.records(), ...this.gone], forget: this.forget, ...(this.placed !== undefined ? { placed: this.placed, left: this.left ?? 0 } : {}) }; }
 
   /** Every new record names the sentence it came from. One that was there already gains it as one more witness. */
@@ -209,6 +220,7 @@ class Filing {
     }
     if (t?.role === 'rhythm' && t.rule && (x.repeat || (!w.day && w.at))) { this.put({ ...t, rule: { ...t.rule, ...(x.repeat ? this.rule(x) : {}), ...(w.at ? { at: w.at } : {}), minutes: this.minutes(w) ?? t.rule.minutes } as Rule }); return; }   // "my run to seven": the rule itself
     const what = h ?? (x.turns?.length === 1 ? happening(c, x.turns[0]) : undefined) ?? (t?.role === 'rhythm' ? this.turnOf(t, undefined, 0) : undefined), id = what?.id ?? x.id, now = what ?? (t && this.planOf(t.id)), at = w.at ?? (w.part && now?.when.start ? PARTS[w.part].from : undefined), day = w.day ?? (w.at || w.part ? now?.when.day ?? c.today : undefined);
+    if (x.repeat && !(t?.role === 'rhythm') && (t?.role === 'task' || (now && !now.thing))) { this.often({ ...x, what: '' }, t, now); return; }
     if (day) { this.change(moved(c, id, day, at)); return; }
     // "Next week", with no day: it waits without one until then.
     const owner = t ?? c.s.find(what?.thing), wait = this.limits(w); if (!owner || owner.role !== 'task' || !Object.keys(wait).length) return;
@@ -384,9 +396,18 @@ class Filing {
   }
 
   // ---- putting it right
+  /** "Actually every Friday": what stood once becomes one that repeats, with the hour it had. */
+  private often(x: Deed, t: Thing | undefined, plan: Happening | undefined): void {
+    const w = x.when, day = w.day ?? plan?.when.day, at = w.at ?? (plan?.when.start?.slice(11) as Clock | undefined), minutes = t?.minutes ?? plan?.when.minutes, who = t?.about ?? plan?.about;
+    const rule = this.rule({ ...x, when: { ...w, ...(day ? { day } : {}), ...(at ? { at } : {}) } });
+    this.put(this.thing('rhythm', x.what ? upper(x.what) : t?.name ?? plan?.text ?? '', { ...(t?.parent ? { parent: t.parent } : {}), ...(who ? { about: who } : {}), ...(t?.does ? { does: t.does } : {}), give: t ? 'move' : 'fixed', rule: { ...rule, ...(at && minutes ? { minutes } : {}) } as Rule }));
+    for (const r of [t, plan]) if (r) this.gone.push({ id: r.id, gone: true });
+  }
   private correct(x: Deed): void {
     const { c } = this, id = x.id, r = id ? c.s.get(id) : undefined; if (!id || !r) return; const w = x.when;
     const own = isThing(r) && x.replaces && x.when.at && !x.repeat && !x.what ? this.hours(doseName(c.s, r)).find((t) => t.id === x.replaces) : undefined; if (own) { this.atHour(own, { ...own.rule!, at: x.when.at! }); return; }
+    if (x.repeat && !isDose(c.s, r) && (isThing(r) ? r.role === 'task' : !r.thing && r.state === 'planned')) { this.often(x, isThing(r) ? r : undefined, isThing(r) ? this.planOf(id) : r); return; }
+    if (x.repeat && isThing(r) && r.role === 'rhythm' && r.rule && !isDose(c.s, r)) { this.put({ ...r, ...(x.what ? { name: upper(x.what) } : {}), rule: this.rule({ ...x, when: { ...(r.rule.at ? { at: r.rule.at } : {}), ...w } }) }); return; }
     if (isThing(r) && isDose(c.s, r)) {   // the medicine itself: its hours, and its name wherever it stands
       const at = w.at, all = r.line ? this.hours(r.name) : [r], next = x.repeat || at ? all.slice(0, 1).map((t) => ({ ...t, rule: { ...t.rule!, ...(x.repeat ? this.rule(x) : {}), ...(at ? { at } : {}) } as Rule })) : [];
       if (next.length) this.change(next); if (x.what) this.change((edited(c, id, { name: upper(x.what) }) ?? []).map((n) => 'role' in n && next.some((t) => t.id === n.id) ? { ...n, rule: next[0].rule } : n)); return;
@@ -399,8 +420,12 @@ class Filing {
     if (x.money) effects = (r.effects[0]?.unit === x.money.currency ? withAmount(r.effects, x.money.minor) : undefined) ?? this.legs({ ...x, do: 'spend', what: x.what || r.text || '' }, x.money.minor, x.money.currency);
     else if (x.measure?.n !== undefined) effects = r.effects.map((e) => e.kind === 'reads' && e.unit === x.measure!.unit ? { ...e, n: x.measure!.n } : e);
     if (x.what && paid) { const to = this.kind(x.what, r.effects.find((e) => e.kind === 'moves')!.unit!); effects = effects.map((e) => e.kind === 'moves' && this.d.isSpend(e.thing) ? { ...e, thing: to } : e); }
+    // "No, it was Arjun": who owes it is the line it stands on, and not only the name beside it.
+    const to = x.who ? this.person(x.who, r.effects.some((e) => this.d.thing(e.thing)?.line?.kind === 'loan')) : undefined, old = r.effects.flatMap((e) => { const l = this.d.thing(e.thing); return l?.line?.kind === 'loan' && l.about ? [l] : []; })[0], was = old && this.d.thing(old.about!)?.name;
+    if (to && old && old.about !== to) effects = effects.map((e) => (e.thing === old.id ? { ...e, thing: owedBy(this.d, to, old.line!.unit) } : e));
+    const text = x.what ? upper(x.what) : to && was && r.text?.includes(was) ? r.text.replace(was, () => this.d.thing(to)!.name) : undefined;
     const day = w.day ?? r.when.day, at = w.at ?? r.when.start?.slice(11), when = { ...r.when, day, ...(at ? { start: !w.at && !w.day ? r.when.start! : r.state === 'done' ? this.at(day, at) : wall(day, at) } : {}) };
-    this.put({ ...r, effects, when, ...(x.what ? { text: upper(x.what) } : {}), ...(x.who ? { about: this.person(x.who) } : {}), from: [...(r.from ?? []).filter((s) => s.id !== this.from), { id: this.from, as: 'said', ...(x.money ? { n: x.money.minor, unit: x.money.currency } : {}) }] });
+    this.put({ ...r, effects, when, ...(text ? { text } : {}), ...(to ? { about: to } : {}), from: [...(r.from ?? []).filter((s) => s.id !== this.from), { id: this.from, as: 'said', ...(x.money ? { n: x.money.minor, unit: x.money.currency } : {}) }] });
   }
 }
 /** What an account is called, when the words name one and nothing else: "my HDFC account", "bank balance". Empty: just the account. */

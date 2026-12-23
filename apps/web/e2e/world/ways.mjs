@@ -109,7 +109,7 @@ async function link(w, br, keeper, other, locked = true) {
   await w.tap(p, p.getByRole('link', { name: 'I have used Vidura before' }).or(b(p, 'I have used Vidura before')).first(), () => p.waitForTimeout(500), BEFORE);
   if (!await p.locator('svg.code').isVisible().catch(() => false)) { const way = b(p, /^Use (a device that is in already|my other device)$/); await w.tap(p, way, () => p.locator('svg.code').waitFor()); }
   // What the camera would read, taken from the page's own link.
-  await p.evaluate(() => { navigator.clipboard.writeText = async (t) => { window.code = t; }; }); await b(p, 'Copy the link instead').click(); const code = await p.evaluate(() => window.code);
+  await p.evaluate(() => { navigator.clipboard.writeText = async (t) => { window.code = t; }; }); await b(p, 'Copy the link').click(); const code = await p.evaluate(() => window.code);
   // The camera is pointed at the code, and what the camera shows is tapped. That tap is counted; the pointing is time of the person's.
   w.taps++; await w.go(old, `${at(0, 'link')}${code.slice(code.indexOf('#'))}`, () => b(old, /^(Use (my passkey|my fingerprint|my face or fingerprint|this computer’s lock)|Lock it|Start again)$/).or(old.locator('[data-digits]')).first().waitFor({ timeout: 20_000 }));
   if (await b(old, 'Start again').isVisible().catch(() => false)) { await w.read(old); return w.end(false, 'refused on the old one, and nothing there leads on'); }

@@ -34,13 +34,13 @@ At 00:16: 67 jobs waiting, at 00:20: 48. `quick4` asked for all six runs three t
 
 ## The critical path to the first testers
 
-23 December, 00:38 UTC, by the keeper.
+23 December, 01:25 UTC, by the keeper.
 
 1. **Findings of weight high** (security, round 9: three), with their teams, privately. No `build/first` before they are mended. The lead's go for the branches below holds until the lead writes "wait".
-2. **`trial/next` is 2140e40** since 00:36: `fix-records` 618752a and the ways in. All six runs are started. Safari's red of 9e1ea0b was the machine: 560 starts, every one came.
-3. Small ones, each when its team names a commit with green runs: U3's half sentence; `safari-calm` (U2, 8af71d9 or 623a9d0; merged here as e1a527b, U2's side in `engine.yml`); V2's 7bdbdab (the call of half past midnight, and a new number for its decision, there are two 135).
-4. **The third step:** `hours` 563583c, `twins-on-meet` bbaeb45, `lighter` ce6ec76, all on `build/meet` 93cfb68, and `one-question` f9da3c0, with `quick4` (V4), whose speed runs are in the queue. All together, so that no commit is over the limit of 3,000 ms. Two pieces of `one-question` are in 2140e40 already. V1 wants to look once at the place where a medicine is filed when `fix-records` meets it.
-5. Wait: `care-first` (G1 and the reviewer), `easy-in` (I1), `weigh3` (M1, set ten).
+2. **`trial/next` is 9240aa75:** `heard3` 74e67f4, `fix-records` 7bdbdab, `first-tap` 5c140f0, `safari-calm` 623a9d0 with the clock mended (d7c5530). 2140e40 is read to the end: five of six runs green, web red only by the walk b1 (the test counted the day page as "on the way" when the device was quick; mended in 6892c91, in step 4).
+3. **Step 4 is on `build/step4` 2550e2d,** all in one: `quick4` a250afa with `hours`, `both-roads`, `twins-on-meet`, `lighter`; `one-question` f9da3c0; `by-hand` 2589f4d; U2's two tests of the first tap. 1,730 unit tests green on d82e04b. Its six runs were started at 01:18. Before it goes into `trial/next`: those runs, V1's one look at where a medicine is filed, and V4's two lines in `restore` (a device that has lost "Personal" already stays silent), which U2 builds. After them only check, engine and world are asked again. #50, #57 close with it.
+4. When web and check are green on `step4`: tell U1, who begins with Shanta and Kabir.
+5. Wait: `care-first` (G1 and the reviewer; the hourly session has settled its clashes on `step4`), `easy-in` (I1), `weigh3` (M1, set ten), U3's half sentence.
 6. One whole run on one commit, every speed for a fair machine, syncing the long way. Then `build/first`. #9 last.
 
 Merge by the commit that was approved, never by the name of a branch. Look at the exit code of lint. `npm run lines` asks all seven lists. Read the answer of a check before writing about it.

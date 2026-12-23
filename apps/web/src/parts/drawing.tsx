@@ -76,10 +76,10 @@ export function Lane({ name, value, drawing: d, said = d.said, go }: { name: str
     <figure class="lane">
       <figcaption>{go ? <To place={go}>{words}</To> : words}</figcaption>
       <div class="lane-box">
+        {d.band && <div class="lane-in"><Band d={d} /></div>}
         <i class="lane-now" style={{ top: `${pin(d.now)}%` }} />
         {d.blocks && <Blocks d={d} />}
         <div class="lane-in">
-          <Band d={d} />
           <Strokes d={d} turn={down} />
           <Below d={d} />
           {here && <i class="dot" style={at(down(here))} />}
@@ -170,13 +170,13 @@ export function Chart({ drawing: d }: { drawing: Drawing }) {
     <figure class={`chart${noted ? ' noted' : d.target ? ' aimed' : ''}`}>
       <figcaption class="hidden">{d.said}</figcaption>
       <div class="chart-box" ref={box}>
+        {d.band && <div class="chart-in"><Band d={d} /></div>}
         {(!noted || d.years) && <Months d={d} name="chart-scale" />}
         <i class="lane-now" style={{ top: `${pin(d.now)}%` }} /><span class={near || !noted ? 'now-text left' : 'now-text'} aria-hidden="true" style={{ top: `${pin(d.now)}%` }}>Now</span>
         {d.blocks && <Blocks d={d} />}
         {noted && <svg class="leaders" aria-hidden="true">{d.marks.map((m, i) => tops[i] !== undefined && m.y !== undefined && <line key={m.text} x1={`${LEFT_AT + m.y * ACROSS}%`} y1={`${pin(m.x)}%`} x2={`${NOTES_AT - 1.5}%`} y2={tops[i] + 8} />)}</svg>}
         <div class="chart-in">
           {d.target && <><i class="guide" style={{ left: `${pin(d.target.y)}%`, top: '20px', height: `calc(${pin(d.target.x)}% - 20px)` }} /><span class="guide-text" aria-hidden="true" style={{ left: `${pin(d.target.y)}%` }}>{d.target.value}</span></>}
-          <Band d={d} />
           <Strokes d={d} turn={down} />
           {d.marks.map((m) => m.y !== undefined && <i key={m.text} class={m.ahead || m.plan ? 'dot goal small' : 'dot ring-dot past'} style={at(down({ x: m.x, y: m.y }))} />)}
           {here && <i class="dot" style={at(down(here))} />}

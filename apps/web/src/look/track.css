@@ -10,7 +10,7 @@
 .guide { position: absolute; width: 0; border-left: 2px dotted var(--edge); margin-left: -1px; }
 
 /* The lab's own range: the grey of an empty part, and a quiet edge, so that it is seen without colour. */
-.lab-band { position: absolute; top: -8px; bottom: -8px; min-width: 2px; background: var(--column); border-inline: 1px solid var(--edge); }
+.lab-band { position: absolute; top: -8px; bottom: -8px; min-width: 2px; background: var(--track); border-inline: 1px solid var(--edge); }
 .labs-card .lane-box { background: var(--canvas); }
 .labs-card .lab-band { background: var(--surface); }
 .open-paper { padding-top: 14px; }
@@ -183,8 +183,12 @@
 .handed .question { margin: 0; }
 .handed .question h2 { overflow-wrap: anywhere; }
 .read-values { margin-top: 10px; }
+/* However many rows there are, what can be answered stays in sight. */
+@media (min-height: 640px) { .handed .with-rows > .stack { position: sticky; bottom: -14px; margin-bottom: -14px; padding: 10px 0 14px; background: var(--surface); } }
+.with-rows > .stack { display: flex; flex-wrap: wrap; gap: 8px; }
+.with-rows > .stack .button { flex: 1 1 9rem; }
 .read-value { display: block; }
-.read-value .row-in { width: 100%; min-height: 48px; text-align: start; }
+.read-value .row-in { width: 100%; min-height: 48px; padding-block: 6px; text-align: start; }
 .read-value .right { text-align: end; color: var(--ink); font: var(--type-body); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .read-value .right .note { display: block; font: var(--type-meta); color: var(--ink-2); }
 .read-value.left-out .name, .read-value.left-out .right { color: var(--ink-2); }

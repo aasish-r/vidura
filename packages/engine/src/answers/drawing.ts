@@ -85,7 +85,7 @@ export function draw(c: Ctx, t: Thing, over: Stretch, o: How = {}): Drawing | un
   const first = line[0][0], end = line.at(-1)!.at(-1)!, same = ps.length === 1 || first.at === end.at, now = held(t) && !o.points ? standing(c.s, t, c.today) : undefined, of = now?.read && now.read < c.today ? `${end.value}, ${ofDay(c, now)}` : undefined;
   return {
     lived: line, ...(route ? { path: route } : {}), now: x(c.today), months: months.filter((m, i) => m.text !== months[i - 1]?.text), ...(target ? { target } : {}), ...(/^\d{4}$/.test(months[0]?.text ?? '') ? { years: true as const } : {}),
-    marks: placed(c, (o.marks ?? []).filter((m) => m.day >= over.from && m.day < over.to), x, [...line.flat()], route, o.near ?? NEAR), ...(gaps.length ? { gaps } : {}), ...(o.ends ? { ends: o.ends } : {}), ...(o.band ? { band: { from: o.band.lo === undefined ? 0 : y(o.band.lo), to: o.band.hi === undefined ? 1 : y(o.band.hi), text: o.band.text } } : {}),
+    marks: placed(c, (o.marks ?? []).filter((m) => m.day >= over.from && m.day < over.to), x, [...line.flat()], route, o.near ?? NEAR), ...(gaps.length ? { gaps } : {}), ...(o.ends ? { ends: o.ends } : {}), ...(o.band ? { band: { from: o.band.lo === undefined ? -0.3 : y(o.band.lo), to: o.band.hi === undefined ? 1.3 : y(o.band.hi), text: o.band.text } } : {}),
     said: [of ? same ? `${of}.` : L.wentTo(first.value, first.at, of) : same ? L.standsAt(end.value, end.at) : L.wentFrom(first.value, first.at, end.value, end.at), ...gaps.map((g) => g.said), t.target ? L.aiming(c.f.amount(t.target.value, unit, { decimals: t.decimals }), long(c, t.target.by)) : '', o.band ? `${o.band.text.charAt(0).toUpperCase()}${o.band.text.slice(1)}.` : ''].filter(Boolean).join(' '),
   };
 }

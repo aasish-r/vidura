@@ -10,9 +10,9 @@ type RowOf = NonNullable<Asks['rows']>[number];
 function Value({ row, onFix }: { row: RowOf; onFix: (key: string, option: string) => Promise<Done> }) {
   const [open, setOpen] = useState(false), [wrong, setWrong] = useState(''), send = async (option: string) => { const d = await onFix(row.key, option); setWrong(d.line ?? ''); if (!d.line) setOpen(false); };
   return (
-    <li class={row.left ? 'row read-value left-out' : 'row read-value'}>
+    <li class={row.left ? 'row list-row read-value left-out' : 'row list-row read-value'}>
       <button type="button" class="row-in" aria-expanded={open} onClick={() => { setWrong(''); setOpen(!open); }}>
-        <span class="name">{row.name}<span class="note">{[row.mark, row.note].filter(Boolean).join('. ')}</span></span>
+        <span class="name">{row.name}<span class="note">{[row.mark, row.note].filter(Boolean).join(', ')}</span></span>
         <span class="right">{row.value}{row.own && <span class="note">{COPY.putRight}</span>}</span>
       </button>
       {open && (
@@ -34,7 +34,7 @@ export function Paper({ title, asks, onAnswer }: { title: string; asks: Asks; on
   const pick = (option: string) => (asks.finger && option === 'open' ? lock.open(() => onAnswer(option)) : onAnswer(option));
   return (
     <>
-      <section class="card question">
+      <section class={asks.rows ? 'card question with-rows' : 'card question'}>
         <header><h2>{title}</h2><p>{asks.text}</p></header>
         {asks.rows && <ul role="list" class="rows ruled read-values" aria-label={COPY.whatIRead}>{asks.rows.map((r) => <Value key={r.key} row={r} onFix={(key, option) => onAnswer(option, key)} />)}</ul>}
         {asks.options.length > 0 && <div class="stack">{asks.options.map((o) => <Button key={o.key} look="firm" onClick={() => void pick(o.key)}>{o.label}</Button>)}</div>}

@@ -45,7 +45,7 @@ export function labLine(c: Ctx, t: Thing) {
   const all = valuesOn(c, t.id), h = all[0]; if (!h) return { title: t.name, text: L.noneYet, list: [] };
   const drawing = drawn(c, t, all, all.at(-1)!.when.day), when = (x: Value) => c.f.day(x.when.day, { from: c.today }), papers = [...new Map(all.flatMap((x) => { const p = paperOf(c, x); return p ? [[p.id, x] as const] : []; }))];
   return {
-    title: t.name, parent: { name: 'Body', go: { to: 'track' as const, page: 'body' as const } }, text: [`${figureOf(c, h)}, ${spoken(c.f, h.when.day, c.today)}.`, h.lab.range ? L.lab.rangeIs(plainRange(h.lab.range)) : ''].filter(Boolean).join(' '), ...(drawing ? { drawing } : {}), list: [],
+    title: t.name, text: [`${figureOf(c, h)}, ${spoken(c.f, h.when.day, c.today)}.`, h.lab.range ? L.lab.rangeIs(plainRange(h.lab.range)) : ''].filter(Boolean).join(' '), ...(drawing ? { drawing } : {}), list: [],
     values: all.slice(0, 40).map((x) => ({ id: x.id, name: when(x), right: figureOf(c, x), ...(range(x) ? { note: range(x)! } : {}) })), ...(papers.length ? { links: papers.slice(0, 6).map(([id, x]) => ({ id, name: `${L.lab.paper}, ${long(c, x.when.day)}`, go: { to: 'line' as const, id } })) } : {}),
   };
 }

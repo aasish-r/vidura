@@ -2,6 +2,8 @@
 
 **When: before the first testers. Size: an hour, once the lead has chosen. For whoever has the offers (I1) or the agenda.**
 
+**Looked at again on 23 December, `build/quick4` a250afa8 (all of `build/meet` is in it): unchanged.** The dentist is offered a ring and has none.
+
 **What is wrong.** Two places decide by themselves what rings, and they do not agree.
 
 - `underAnswer` in `first.ts` offers to ring for **everything that has an hour**.

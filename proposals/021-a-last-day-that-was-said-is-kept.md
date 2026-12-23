@@ -2,6 +2,8 @@
 
 **When: now, with `build/hours` or right behind it. Size: an hour. For V1.**
 
+**Looked at again on 23 December, `build/quick4` a250afa8 (all of `build/meet` is in it): unchanged.** `hours` is about to join without it. "Tuition every Tuesday at 5 pm until 31 March", read rightly, is still filed without an end.
+
 **What is wrong.** "Antibiotic for 7 days" is filed as every day, for good. The reader gets the last day right and puts it in `until`. Then `rule()` in `deeds.ts`, which makes the repeating record, does not look at it. `build/hours` mended this for what it knows to be a medicine. Everything else that repeats still loses its end: exercises, eye drops, a course of lessons, an instalment.
 
 **Proof.** The saved answers of the real reader, put through the whole engine (`build/hours` c301cfa). In our 770 sentences there are five where something repeats and has a last day. One of them (t16) is asked about and files nothing. The other four:

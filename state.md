@@ -1,21 +1,21 @@
 # The architect: state
 
-**22 December 2026, seventh round** (20:15 to 21:00 UTC). The lead's two questions from the board: where do words go that found no field, for money and appointments; and which promises to a person does no test hold. And how 020 was built.
+**23 December 2026, eighth round** (00:15 to 00:30 UTC). Three questions: is V4's "the old history comes later" safe for the shape of the log; are 021 to 023 still true on the joined code; is there a new model.
 
 ## Read
 
-`trial/next` 19702fae · `build/hours` c301cfa · `build/one-record` 18eb356 (its decision, and its code in passing) · `build/first` 3b03cc5, unchanged · `teams` 889377f · the board from 16:10 to 20:29 UTC · the open issues. Models looked at: earlier on 22 December, nothing newer than what we use. Due again next round.
+`trial/next` 9e1ea0b8 · `build/meet` 93cfb688 · `build/quick4` a250afa8 · `build/hours` 1426c125 (its log only) · `build/first` 3b03cc53, unchanged · `teams` 889377fd, unchanged · the board from 20:29 to 00:22 UTC · the titles of the issues. Models looked at: 23 December, nothing newer than Fable 5.2, Opus 5.6, Sonnet 5.6 and Haiku 5.5.
 
 ## The eight goals
 
-1. **One thing said takes its place in a minute: better, at risk.** Getting in is short now and the opening quick. But an appointment that is offered a ring never rings (023).
-2. **Three records carry everything: holds.** Several days, an end, every three months: the record can hold them all already. Only the way there is missing.
-3. **Their life stays theirs: holds, as far as I looked.** 019 is joined. The security review has open findings of its own.
-4. **Nothing that can hurt: at risk.** A course of drops or an antibiotic loses its last day (021). Two people's tablet can become one ring (024, row 1). 020 is built.
-5. **Calm: at risk in small things.** A set-up offer after a death, "madam" beside a weight (024).
-6. **The right model for each job: holds.** One of our own rules, `lastDay`, changes nothing any more in 770 saved answers, and spoils a right one (in 022, for #23).
+1. **One thing said takes its place in a minute: better, at risk.** A first start that was cut off no longer shuts somebody out. An appointment that is offered a ring still never rings (023).
+2. **Three records carry everything: holds.**
+3. **Their life stays theirs: at risk.** I saw nothing new in the design, but the security review counts three high findings open.
+4. **Nothing that can hurt: at risk.** A last day that was said is still lost for what is no medicine (021). "Nothing was changed" can be untrue (025). Medicines themselves are much better: 10,080 wrong readings, none filed.
+5. **Calm: better.** One question at a time is built, not joined. The small things in 024 are open.
+6. **The right model for each job: holds.** Choices do not pass their bar yet (set nine), and nobody is let in before they do.
 7. **Cloudflare from end to end: holds by its shape.** Rehearsed, not done.
-8. **Version 0 that can grow: better.** #45 and #49 are joined. #9 comes last, as agreed. An end that was lost before 021 is mended cannot be told from no end.
+8. **Version 0 that can grow: holds.** `quick4` changes when the history is read, not what is written. #9 comes last, as agreed.
 
 ## Proposals
 
@@ -29,25 +29,24 @@
 | 016 A language brings its whole list | later | #46 |
 | 017 No advice in any language | before testers | #59, built on `build/weigh3` |
 | 018 Where one thing said ends | after the join | #60, V4 |
-| 020 One sentence on two devices | before testers | #58, built on `build/one-record`, decision 137. Better than mine: no sum in the id, and one answer where the two read differently |
-| [021](proposals/021-a-last-day-that-was-said-is-kept.md) A last day that was said is kept | **now** | new |
-| [022](proposals/022-what-repeats-is-said-in-full.md) What repeats is said in full | before testers | new |
-| [023](proposals/023-who-is-offered-a-ring-gets-one.md) Who is offered a ring gets one | before testers | new, the lead has to choose |
-| [024](proposals/024-promises-that-no-test-holds.md) Promises that no test holds | rows 1 to 6 before testers | new, the table that was asked for |
+| 020 One sentence on two devices | before testers | #58, now in `trial/next` |
+| [021](proposals/021-a-last-day-that-was-said-is-kept.md) A last day that was said is kept | **now** | **no answer yet**, still true |
+| [022](proposals/022-what-repeats-is-said-in-full.md) What repeats is said in full | before testers | no answer yet, still true for Physio |
+| [023](proposals/023-who-is-offered-a-ring-gets-one.md) Who is offered a ring gets one | before testers | **no answer yet**, the lead has to choose |
+| [024](proposals/024-promises-that-no-test-holds.md) Promises that no test holds | rows 1 to 6 before testers | no answer yet, not looked at again |
+| [025](proposals/025-nothing-was-changed-is-true.md) "Nothing was changed" is true | before testers | new |
 
 ## Looked at and found good
 
-- **The gate for medicines** (`gate.ts`, `days-said.ts`). It is cut so that everything that repeats can use the reading of days, and no opening pays for it.
-- **What happens once needs no such gate.** Naming each word left over would ask after two of three right sentences.
-- **Most promises are held:** some 120 of about 150, by name and text.
+- **`build/quick4`.** Whoever asks for an old change gets all of them, so half never passes for all. The two tests that compare it with a store that had read everything ask the right question. Nothing on the disk changes, so going back a version costs nothing.
+- **A damaged page of the file** is met at the opening, with `quick4` and without.
 
 ## Not looked at
 
-Pictures, a browser, a real phone. `what-went` on the joined code. The borders between packages and the numbers of the decisions, this time. The branches for getting in. The 40 KB that V4 looks for. What the real reader makes of the new sentences: I call no model.
+A browser, Android, a real phone, pictures. `care-first`, `weigh3`, `easy-in`, `one-question`, `fix-records` in the code. The borders between packages. 022 beyond one sentence, and 024. 007 and 009 on the joined code.
 
 ## Next time
 
-1. 007 and 009 on the joined code, and a choice between futures on two devices with `one-record`.
-2. What the join of `build/meet` did: is the same thing now solved twice (`once`, `days`, `until`)?
+1. What the join of `build/meet` did: is the same thing now solved twice (`once`, `days`, `untilDay`)? Not done this time.
+2. 007 and 009 on the joined code, and a choice between futures on two devices.
 3. Decisions whose reason has gone: 040 against 041, and the rules made for Haiku.
-4. Anthropic's model pages.

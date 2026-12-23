@@ -2,7 +2,8 @@
 // and nothing about one is ever weighed. Every test here looks at what would ring, because that is what a person relies on.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ABROAD } from '../../assistant/src/abroad.ts';
+import { ABROAD as HERE } from '../../assistant/src/abroad.ts';
+import { FIVE } from '../../assistant/src/five.ts';
 import { Mask } from '../../assistant/src/mask.ts';
 import { understand } from '../../assistant/src/turn.ts';
 import { type Act, type Hands, LINES, type Me } from '@vidura/assistant';
@@ -12,6 +13,9 @@ import { demoEngine } from '../src/demo.ts';
 import type { Host } from '../src/host.ts';
 import type { Relay } from '../src/relay.ts';
 import { agenda, medicine, rings, yes } from './medicines.ts';
+
+/** Every fixed sentence in the five languages: what comes with each opening, and what is fetched. */
+const ABROAD = { ...HERE, ...FIVE };
 
 const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });
 const ist = (day: string, clock: string) => Date.parse(`${day}T${clock}:00+05:30`), TODAY = '2026-12-17';

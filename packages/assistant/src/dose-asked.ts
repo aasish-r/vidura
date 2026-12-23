@@ -129,7 +129,8 @@ export function whichDay(d: DaysAsked, h: Hands, v: Voice): Asks {
 const SAME: [RegExp, string][] = [[/^(?:th?yro\w*|thairo\w*|tiroid\w*|tireoid\w*|schilddrus\w*|eltroxin|levothyrox\w*)$/, 'thyroid'], [/^(?:bp|bipi|pressure|hypertension|hipertension|hipertensao|ipertensione|bluthochdruck|blutdruck\w*|tension|pression|pressione|pressao|presion)$/, 'bp'], [/^(?:sugar|shugar|diabet\w*|azucar|acucar|zucker\w*|sucre|zucchero|glucose)$/, 'sugar'], [/^(?:heart|corazon|coracao|coeur|herz\w*|cuore|dil|gunde)$/, 'heart'], [/^(?:vit|vitamins?|vitamin\w*)$/, 'vitamin'], [/^(?:iron|hierro|ferro|fer|eisen\w*)$/, 'iron'], [/^(?:calcium|calcio|kalzium)$/, 'calcium']];
 const same = (w: string): string => SAME.find(([r]) => r.test(w))?.[1] ?? w.replace(/(?<=\p{L}{3})s$/u, '');
 const wordsIn = (n: string): string[] => (n.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? []).map(bare);
-/** Does one word of a question fit a name on record? */
+const isVitamin = (w: string): boolean => same(bare(w.toLowerCase())) === 'vitamin';
+/** Does one word of a question fit a name on record? "Vitamin" alone is every one that is called so, and beside another word it is no fit by itself. */
 const fits = (w: string, n: string): boolean => { const x = same(bare(w.toLowerCase())); return x !== 'vitamin' && ownerOf(w) === undefined && !saysMedicine(w) && !GENERIC.test(x) && ((x.length > 1 && !GENERIC.test(x) && !LINKS.test(x) && wordsIn(n).some((y) => same(y) === x)) || namedIn(`${w} tablet`, [{ id: n, name: n }]).length > 0); }, far = (s: string): boolean => /[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}\p{M}]/u.test(s);
 /** Which medicines a question names. `known`: on record, by their names. `not`: what it names and nobody has on record, in the words that were said: "thyroid tablet", "syrup", "Papa's BP tablet". Neither: it is about whatever there is.
  *  `unsure`: it names one, and nobody can tell for certain whether that is on record: half a name, one with a slip in it, or one in another script. That is said, all marks are listed, and none is picked. In doubt this one: a denial that is wrong is a second tablet, and the mark of another one is a tablet left out. */
@@ -138,14 +139,16 @@ export function askedFor(said: string, names: string[], today: Day): { known: st
   const noun = (i: number) => !!t[i] && (saysMedicine(t[i].raw) || NOUNS.test(t[i].w)), link = (i: number) => !!t[i] && LINKS.test(t[i].w), and = (i: number) => !!t[i] && /^(?:and|aur|mariyu|y|e|et|und|or)$/.test(t[i].w), clock = (i: number) => /^\d{1,2}(?::\d\d)?$/.test(t[i].w) && (/^(?:am|pm|baje|o'clock|oclock|uhr|gantalaki)$/.test(t[i + 1]?.w ?? '') || /^(?:at|by|um|alle)$/.test(t[i - 1]?.w ?? ''));
   const says = (i: number): boolean => { if (!t[i] || noun(i)) return false; const w = t[i].w; if (/^[a-k]\d{0,2}$/.test(w) && same(t[i - 1]?.w ?? '') === 'vitamin') return true; T.lastIndex = 0; return left.has(w) && !SMALL().has(w) && !T.test(` ${w} `) && !MISSED.test(` ${w} `) && !partOf(w) && !ASIDE.test(w) && !clock(i) && !/^\d+(?:am|pm|mg|mcg|ml)$/.test(w) && !HOURS().has(w); };
   const known = new Set<string>(), not: string[] = []; let unsure = false; const plainly = said.replace(/\d{1,2}(?:[:.]\d\d)? ?(?:[ap]\.?m\b\.?|o'?clock|baje|uhr)/giu, ' '), mine = names.filter((n) => ownerOf(n) === own);
+  // In another script nobody can tell a person from a colour, so every word has to fit, on both sides: "पापा की बीपी की गोली" is not simply the BP tablet.
+  const whole = (name: string[], n: string) => name.every((x) => !far(x) || isVitamin(x) || fits(x, n)) && (!far(n) || (n.match(/[\p{L}\p{M}\p{N}]+/gu) ?? []).every((y) => saysMedicine(y) || GENERIC.test(bare(y)) || NOUNS.test(bare(y)) || LINKS.test(bare(y)) || SMALL().has(bare(y)) || name.some((x) => fits(x, y))));
   const about = (from: number[], thing: string, kind: string) => {
     const words = from.map((k) => t[k].raw).filter((x) => ownerOf(x) === undefined || own === undefined), name = words.length ? words : kind ? [kind] : []; if (!name.length && own === undefined) return;
-    const how = mine.map((n) => { if (!name.length) return 'yes'; const like = likeness(`${own ? `${own}'s ` : ''}${name.join(' ')}`, n); return like === 'other' ? 'no' : like === 'near' ? 'maybe' : like === 'same' || name.some((x) => fits(x, n)) ? likeness(plainly, n) === 'near' ? 'maybe' : 'yes' : name.some(far) || far(n) || (name.length === 1 && same(bare(name[0].toLowerCase())) === 'vitamin' && wordsIn(n).some((y) => same(y) === 'vitamin')) ? 'maybe' : 'no'; }), hit = mine.filter((_, i) => how[i] === 'yes');
+    const how = mine.map((n) => { if (!name.length) return 'yes'; if (name.length === 1 && isVitamin(name[0]) && wordsIn(n).some(isVitamin)) return 'yes'; const like = likeness(`${own ? `${own}'s ` : ''}${name.join(' ')}`, n); return like === 'other' ? 'no' : like === 'near' ? 'maybe' : like === 'same' || name.some((x) => fits(x, n)) ? likeness(plainly, n) === 'near' || !whole(name, n) ? 'maybe' : 'yes' : name.some(far) || far(n) ? 'maybe' : 'no'; }), hit = mine.filter((_, i) => how[i] === 'yes');
     if (hit.length) { for (const n of hit) known.add(n); return; } if (how.includes('maybe') || (own === undefined && name.some(far) && names.length)) { unsure = true; return; }
     const theirs = /(?:tiroid|tireoid)[\p{L}\p{M}]*/iu.exec(said)?.[0], it = theirs ? thing.replace(/thyroid/i, theirs) : thing; not.push(own && ownerOf(thing) === undefined ? `${t.find((x) => ownerOf(x.raw) === own)?.raw ?? own} ${it}`.trim() : it);
   };
   t.forEach((_, i) => {
-    if (!noun(i)) return; let a = i - 1; const from: number[] = [], back = () => { const one: number[] = []; while (link(a) && !says(a)) a--; while (says(a) && one.length < 3) one.unshift(a--); return one; }; from.push(...back());
+    if (!noun(i)) return; let a = i - 1; const from: number[] = [], back = () => { const one: number[] = []; while (link(a) && !says(a)) a--; while (says(a) && one.length < 3) { one.unshift(a--); if (link(a) && far(t[a].raw) && says(a - 1)) a--; } return one; }; from.push(...back());
     // "The calcium and BP tablets": two names before one word.
     while (from.length && and(a)) { a--; const one = back(); if (!one.length) break; about(one, text.slice(t[one[0]].from, t[one.at(-1)!].to), ''); }
     let b = i; if (!from.length) { let k = i + 1; while (link(k)) k++; while (says(k) && from.length < 2) { from.push(k); b = k++; } }
@@ -170,13 +173,17 @@ export function doseAnswer(seen: DoseSeen, said: string, asked: DaysAsked, h: Ha
   const before = [...(unsure ? [say('notSure', {}, quiet)] : []), ...not.map((thing) => say('noSuch', { thing }, quiet)), ...openAbout(seen.open, unsure ? names : not.length ? [] : of, h.me.medicines ?? [], !!not.length).map((x) => say(x.asked === 'open' ? 'saidOpen' : x.asked ? 'saidOnly' : 'saidUnread', { time: x.day && x.day !== today ? `${h.f.clock(x.at)} (${dayName(x.day, h, v)})` : h.f.clock(x.at), words: x.text }, quiet))];
   const end = (...x: string[]) => [...before, ...x].join(' '), when = (x: Seen) => `${dayName(x.day, h, v)}${x.took ? `, ${x.took.slice(0, 10) === x.day ? clock(x.took) : `${clock(x.took)} (${dayName(x.took.slice(0, 10) as Day, h, v)})`}` : ''}`;
   if (seen.last && !seen.doses.length && !of.length) return end(...(apart ? [] : [say('noMedicines', {}, quiet)]));
-  if (seen.last) return end(...of.flatMap((n) => { const x = seen.doses.find((y) => is(y, n)); return x ? [say('lastDose', { thing: n, day: when(x) }, quiet)] : apart ? [] : [say('neverMarked', { thing: n }, quiet)]; }));
+  if (seen.last) return end(...of.flatMap((n) => { const x = seen.doses.find((y) => is(y, n)); return x ? [say('lastDose', { thing: n, day: when(x) }, quiet)] : apart ? [] : [say('neverMarked', { thing: n }, quiet), say('cannotTell', {}, quiet)]; }));
   // One of half past midnight belongs to the night before as well, and in that very night only to it.
   const early = (x: Seen) => !!x.at && x.at.slice(11) < '04:00', late = now.slice(0, 10) !== today, of1 = (day: Day): Seen[] => {
     const next = addDays(day, 1), night = seen.doses.filter((x) => x.day === next && early(x) && (x.at! <= now || took(x)) && (asked.night || !asked.days.includes(next))); return [...seen.doses.filter((x) => x.day === day && !(early(x) && (asked.night || (late && day === today && night.some((y) => fold(y.name) === fold(x.name)))))), ...night];
   }, lines: string[] = []; let unknown = 0, stated = 0;
   // It asks about something else: what is marked is stated all the same, and nothing is said of the rest.
-  if (apart) return end(...asked.days.map((day) => { const all = of1(day).filter(took), open = of1(day).filter((x) => x.state === 'planned' && x.at && x.at <= now).map((x) => say('unmarked', { dose: up(`${x.name}, ${dayName(x.day, h, v)}`) }, quiet)); if (!all.length && open.length) return [...new Set(open)].join(' '); return all.length ? say('markedAre', { day: dayName(day, h, v), list: all.map((x) => [x.name, x.took ? clock(x.took) : ''].filter(Boolean).join(', ')).join('; ') }, quiet) : say('noMarks', { day: dayName(day, h, v) }, quiet); }));
+  if (apart) return end(...asked.days.map((day) => {
+    const all = of1(day), had = all.filter(took), open = [...new Set(all.filter((x) => x.state === 'planned' && x.at && x.at <= now).map((x) => up(`${x.name}, ${dayName(x.day, h, v)}`)))]; if (had.length) return say('markedAre', { day: dayName(day, h, v), list: had.map((x) => [x.name, x.took ? clock(x.took) : ''].filter(Boolean).join(', ')).join('; ') }, quiet);
+    // Not marked is not "not taken", and that is said wherever the first is said.
+    return [...(open.length ? open.map((dose) => say('unmarked', { dose }, quiet)) : [say('noMarks', { day: up(dayName(day, h, v)) }, quiet)]), say(open.length > 1 ? 'cannotTellOf' : 'cannotTell', {}, quiet)].join(' ');
+  }));
   for (const day of asked.days) {
     for (const n of of) {
       const all = of1(day).filter((x) => is(x, n)), at = asked.at?.length ? all.filter((x) => x.at && asked.at!.some((y) => y.includes(x.at!.slice(11, 16)))) : [], part = asked.part ? all.filter((x) => (x.at || x.took) && inPart(x.at ?? x.took!, asked.part!)) : [], mine = at.length ? at : part.length ? part : all;
@@ -185,7 +192,7 @@ export function doseAnswer(seen: DoseSeen, said: string, asked: DaysAsked, h: Ha
       if (!show.length) { lines.push(say('noDose', { dose: `${n}, ${dayName(day, h, v)}` }, quiet)); unknown++; continue; }
       for (const x of show) {
         const dose = up(`${n}, ${dayName(x.day, h, v)}${many && x.at ? `, ${clock(x.at)}` : ''}`), time = !x.took ? '' : x.took.slice(0, 10) === x.day || (early(x) && !late) ? clock(x.took) : `${clock(x.took)} (${dayName(x.took.slice(0, 10) as Day, h, v)})`;
-        if (took(x)) lines.push(time ? say('marked', { dose, time }, quiet) : say('markedOnly', { dose }, quiet)); else if (x.state === 'skipped') lines.push(say('wasLeft', { dose }, quiet)); else if (x.at && x.at > now) lines.push(say('notDueYet', { dose, time: clock(x.at) }, quiet)); else { unknown++; lines.push(say('unmarked', { dose }, quiet)); }
+        if (took(x)) lines.push(time ? say('marked', { dose, time }, quiet) : say('markedOnly', { dose }, quiet)); else if (x.state === 'skipped') lines.push(say('wasLeft', { dose }, quiet)); else if (x.at && x.at > now) { unknown++; lines.push(say('notDueYet', { dose, time: clock(x.at) }, quiet)); } else { unknown++; lines.push(say('unmarked', { dose }, quiet)); }
       }
     }
     if (!stated) { lines.push(say('noMarks', { day: up(dayName(day, h, v)) }, quiet)); unknown++; } stated = 0;

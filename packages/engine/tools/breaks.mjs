@@ -18,6 +18,8 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['"not marked" stands without "I cannot tell"', 'packages/assistant/src/dose-asked.ts', ", say(open.length > 1 ? 'cannotTellOf' : 'cannotTell', {}, quiet)].join", "].join", 'dose-asked', 'nobody can match for certain'],
+  ["Papa's tablet in Hindi letters is one's own", 'packages/assistant/src/dose-asked.ts', '|| !whole(name, n) ?', '|| false ?', 'dose-asked', 'nobody can match for certain'],
   ['a name is denied although a word of it is on record', 'packages/assistant/src/dose-asked.ts', 'if (hit.length) {', 'if (hit.length > 9) {', 'dose-asked', 'a name fits by a word'],
   ['a name in another script is denied', 'packages/assistant/src/dose-asked.ts', "name.some(far) || far(n) ||", "false ||", 'dose-asked', 'nobody can match for certain'],
   ['one is picked for a name that nobody can match', 'packages/assistant/src/dose-asked.ts', '{ unsure = true; return; }', '{ for (const n of mine) known.add(n); return; }', 'dose-asked', 'nobody can match for certain'],

@@ -77,7 +77,7 @@ test('a sentence that nobody read stands in the answer to "Did I take it?", befo
   const open = life('09:10', ...BP(), ...THYROID()); await open.e.say('took my tablet'); open.to('09:15'); assert.equal((await open.e.say('Did I take the BP tablet?')).line, `You said at 09:10: “took my tablet” My question about it is still open. ${cannot}`);
   const left = life('09:10', ...BP(), ...THYROID()); await pressed(left, 'took my tablet', 'Leave it'); assert.equal((await left.e.say('Did I take the BP tablet?')).line, `You said at 09:10: “took my tablet” ${cannot}`);
   // Before its hour: "Not yet" alone would send them to a second one just the same.
-  const early = life('08:00', ...BP()); await early.e.say(words); assert.match((await early.e.say('Did I take the BP tablet?')).line!, /^You said at 08:00: .+ BP tablet, today: not marked\. It is due at 09:00\.$/);
+  const early = life('08:00', ...BP()); await early.e.say(words); assert.match((await early.e.say('Did I take the BP tablet?')).line!, /^You said at 08:00: .+ BP tablet, today: not marked\. It is due at 09:00\. I cannot tell whether you took it\.$/);
   // Another tablet, lunch, and a day that is over say nothing about this one. A sentence that says it was taken stands before a newer one.
   const other = life('09:10', ...BP(), ...THYROID()); await other.e.say('finally swallowed that thyroid tablet, was late'); await other.e.say('the canteen was full again'); assert.equal((await other.e.say('Did I take the BP tablet?')).line, cannot);
   const newer = life('09:10', ...BP()); await newer.e.say(words); newer.to('09:12'); await newer.e.say('where is the BP tablet box, Kiran knows'); assert.match((await newer.e.say('Did I take the BP tablet?')).line!, /^You said at 09:10: /);

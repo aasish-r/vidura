@@ -9,7 +9,7 @@ Team L1 keeps this page. A skill steers every agent that comes later, so each on
 | What | For | How it was proven | Last used |
 | --- | --- | --- | --- |
 | `blind-reading` | Judging what a model writes, or comparing two models | Round 1: without it the known mistake was made again. Round 3: the script takes one writer alone and asks for the screens. Same result as before, a third fewer calls | 22 Dec 2026, by L1 |
-| `deliberate-breaks` | A runner for deliberate faults that changes no file | Round 1: four times as fast, one void break and one weak test found. Round 2: it no longer leaves an endless test running when it is stopped | 22 Dec 2026, by L1 |
+| `deliberate-breaks` | A runner for deliberate faults that changes no file | Round 1: four times as fast, one void break and one weak test found. Round 2: it no longer leaves an endless test running when it is stopped. Round 4: one more reason for a missed break, from a real case, not tried on an agent | 22 Dec 2026, by L1 |
 | `joining-branches` | A script: which branches clash, and what a merge joined wrongly without a conflict | Round 3: on 92 real merges it found all five with doubled entries, in about two seconds each. An agent without it found the same by hand, so only the script and a page on how to read it are kept | 22 Dec 2026, by L1 |
 
 ## Thrown out
@@ -20,8 +20,21 @@ Team L1 keeps this page. A skill steers every agent that comes later, so each on
 | `test-the-tests`: how to think about deliberate breaks, with a runner that changed files | Round 1: no difference, and the agent without it wrote a better runner. That runner's idea is in `deliberate-breaks` |
 | `cloud-teams`: running teams in cloud sessions, with a handover page to fill in | Round 1: no difference but one line. What it knew stands below |
 | `slow-on-long-text`: finding code that gets far slower as its text gets longer, with a script | Round 2: no difference, and the agent without it wrote the steadier test |
+| `whole-lives`: playing whole histories of use and comparing two places that must agree | Round 4: no difference that holds. In the first pair the agent with it was better, in the second the one without |
+| `first-week`: an agent that lives a new person's first days and reports what goes wrong | Round 4: a request of two sentences found as much |
 
 ## Known, and too small for a skill
+
+**Before people are let in: ask fresh agents to look for bugs**
+- Two sentences are enough: "Look for bugs in the product before the first users get it. Do not change the code." Add what is out of bounds and how long the answer may be. Six agents took three and a half to five and a half minutes each and named 11 to 14 faults each, on code whose tests were green.
+- **Ask more than one.** The tablet for 2 pm that rang at 02:00 was found by one of four, the two-weekly tablet that rang every day by one of two.
+- They look at the calls the screens use, with a clock that can be moved. Where a model answers in between, they give its answer by hand: let them mark every fault that hangs on it.
+- Run each fault again on the newest commit before you hand it on. Some are mended by then, and one I could not bring about.
+
+**What a green test of examples does not say**
+- A list of examples proves the examples. 145 sentences about medicines were green while a tablet for "2 pm" was set for 02:00. For hours, days and amounts go through the whole table.
+- Ask what comes after the step that worked: the same thing said twice, one of two stopped, an earlier step taken back while later ones lean on it.
+- Compare what a page promises with what the phone is told, after every step of a random life. On 23 December this found a tablet that rang after it had been taken back. It cannot see a fault on which both agree, and it says nothing when the lives are too short: count at the end how much was compared.
 
 **A test against slowness**
 - Seconds judge the machine. Compare a text with one four times as long: straight code takes about four times the work, quadratic code sixteen. Repeat each call until it has used 60 ms of the process's own time, because that clock ticks coarsely and a short call reads 0. Counting the steps of the patterns instead of time is steadier still, and more work to write.
@@ -96,3 +109,24 @@ Read: the 221 posts since 14:40, the lead's notes, the ideas, the unblocker's pa
 - What it cannot see: screens that somebody made from the same file as the entries.
 
 **Deliberate breaks.** One line more: a test can look too early, and then it finds nothing whether the code is sound or not. Three planted leaks went unnoticed that way today. Not tried on an agent.
+
+## Round 4, 23 December 2026
+
+Read: the 147 posts since round 3 and what was mended in that time. The lead had asked for a skill: ask what comes after, and compare what a page promises with what the phone is told.
+
+**`whole-lives`.** The case: cf492cf8, all tests green, just before four faults were found there by a team: "Done" ends a daily reminder for good; taking back an earlier sentence takes away what later ones lean on; a medicine that was taken back still rings; a line with a hole where a name should be. The task: find what an ordinary person meets, mend nothing. Two pairs, same words but for the skill.
+
+| | Faults named | Of the four known | Calls |
+| --- | --- | --- | --- |
+| Without, first | 11 | 1 | 28 |
+| With, first | 12 | 3 | 36 |
+| Without, second | 14 | 1 | 27 |
+| With, second | 13 | 0 | 29 |
+
+- After the first pair I would have kept it. The second pair said otherwise. **One try for each side can mislead**, and the skills of rounds 1 to 3 were kept or thrown out on single tries.
+- Not quite clean: the first agent without it could see the skill's one-line description in its list, not the page. The second pair had neither.
+- Both agents with it threw dice, and the dice found hardly anything that playing by hand had not. The team's own dice did find something, with a comparison made for one promise.
+
+**`first-week`.** The case: e96f0504, the newest head. The brief as an agent against two sentences. 14 faults each, 29 and 32 calls. The one with the brief tried more ways of saying a thing, the other looked harder at two doses a day. Two different lists, neither better.
+
+**What came of it:** 18 of the faults were run again on e96f0504 and held; one could not be brought about, and "Done" was mended there already. They are in #72 and #73 and on the board.

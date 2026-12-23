@@ -1,0 +1,12 @@
+import { life } from './life.ts'; const T = '2026-12-21T09:00', nu = (at = T) => life({ at, no: true }).start(); const h = (s: string) => console.log(`\n=== ${s}`);
+const pick = async (l: any, t: any, re: RegExp) => { const o = t.question?.options.find((x: any) => re.test(x.label)); if (!o) return console.log('  no such button'); await l.run({ do: 'choose', turn: t.id, key: o.key }); const u: any = await l.e.once('turn', { id: t.id }); console.log('    after the button:', u.state, u.line); };
+h('1'); let l: any = await nu(); let t: any = await l.say('Vitamin D 60000 once a week on Sunday'); await pick(l, t, /27/); await l.rings(4); l.at('2027-01-03T10:00'); await l.rings(4); await l.day('2027-01-03');
+h('2'); l = await nu(); await l.say('Methotrexate every Monday at 9 pm'); await l.rings(4); l.at('2026-12-28T20:59'); await l.rings(4); await l.view('bell');
+h('3'); l = await nu(); await l.say('Gym on Mon, Wed and Fri at 7 am'); await l.say('Dentist on Thu and Fri at 4 pm'); 
+h('4'); l = await nu(); t = await l.say('Train to Mysuru on Saturday 7.30 am'); await l.run({ do: 'choose', turn: t.id, key: 'task' }); console.log('   ', JSON.stringify(await l.e.once('turn', { id: t.id })).slice(0, 500)); await l.rings(4); await l.say('Remind me to call Divya the day after tomorrow at 6 pm'); await l.say('Remind me to call Asha on Friday evening');
+h('5'); l = await nu(); await l.say('Remind me in 20 minutes to switch off the geyser'); await l.rings(3);
+h('6'); l = await nu(); t = await l.say('Remind me to put the bins out every Monday except 28 December'); await pick(l, t, /09:00/); await l.rings(4);
+h('7'); l = await nu('2026-12-21T22:00'); await l.say('Remind me to wake up at 6'); await l.rings(2);
+h('8'); l = await nu(); t = await l.say('Remind me every day at 9 pm to lock the gate'); await pick(l, t, /21:00/); await l.rings(4);
+h('9'); l = await nu(); await l.say('Petrol 2000 on my HDFC card'); await l.say('Remind me to not call Asha at 5 pm'); await l.say('Paid 300 for parking tomorrow'); await l.say('Remind me to call the bank after 3 pm');
+process.exit(0);

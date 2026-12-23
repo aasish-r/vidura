@@ -99,12 +99,13 @@
 .row.marks.about-dose .row-in { flex-basis: 100%; min-height: 40px; }
 .about-dose > .mark { flex: 1 1 100%; min-width: 0; margin-left: 56px; justify-items: stretch; }
 .day-row.marks.about-dose:has(.mark .button) { padding-bottom: 10px; }
+.about-dose > .mark .button { min-height: 44px; }
 .day-row.marks:has(.mark .button) { padding-block: 4px; }
 .mark .button.small.plain { padding: 6px 14px; }
 .mark .ring input { left: -30px; }                                 /* 48 wide, and never beyond the edge of the page */
 .tone-done .name { color: var(--ink-2); }
 /* Every word about a medicine is drawn at 7 to 1, and nothing else changes. */
-.about-dose:not(.page-in), .page-in.about-dose > :not(.back-bar) { --ink-2: var(--ink-firm); --attention: var(--attention-firm); }
+.about-dose:not(.page-in), .page-in.about-dose > :not(.back-bar) { --ink-2: var(--ink-firm); --attention: var(--attention-firm); --on-block-done: var(--ink); }
 .day-row.tone-attention .right, .task-row.tone-attention .right, .list-row.tone-attention .right { color: var(--attention); }
 .day-row.tone-plan .right { color: var(--plan); font-weight: 600; }
 .list-row.tone-plan .right, .list-row.tone-attention .right { font-weight: 600; }

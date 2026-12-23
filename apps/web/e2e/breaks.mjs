@@ -243,7 +243,7 @@ const BREAKS = [
   // ---- Which tablet, and at 7 to 1 (#77)
   ["two buttons that both say only \"Taken\"", "src/parts/rows.tsx", "{markOf(row)}</Button>", "{row.mark}</Button>", "two tablets that wait"],
   ["the button does not say its hour", "src/parts/rows.tsx", "[row.note, row.time?.from].filter(Boolean).join(' ')", "row.note", "two tablets that wait"],
-  ["\"not marked\" is as pale as before", "src/look/parts.css", "--attention: var(--attention-firm); }", "}", "two tablets that wait"],
+  ["\"not marked\" is as pale as before", "src/look/parts.css", "--attention: var(--attention-firm); ", "", "two tablets that wait"],
   ["the hour of a tablet is as pale as before", "src/look/parts.css", "{ --ink-2: var(--ink-firm); ", "{ ", "two tablets that wait"],
   ["every row is drawn like a medicine", "src/parts/rows.tsx", "(x?.dose ? ' about-dose' : '')", "' about-dose'", "two tablets that wait"],
   ["the page slides away under the finger", "src/parts/rows.tsx", "{ minHeight: `${own.tall}px` }", "undefined", "two tablets that wait", "chromium-large"],

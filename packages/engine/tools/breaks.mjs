@@ -18,7 +18,7 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
-  ['"taken", said without a connection, does not say which dose', 'packages/assistant/src/turn.ts', '(mute || here.took)', 'mute', 'said-taken', 'a service that cannot be reached'],
+  ['"taken", said without a connection, does not say which dose', 'packages/assistant/src/turn.ts', '(mute || here?.took)', 'mute', 'said-taken', 'a service that cannot be reached'],
   ['somebody who asks what they take is sent to the pharmacist', 'packages/assistant/src/turn.ts', 'if (LISTS.test(text)) {', 'if (false) {', 'medicine-asked', 'is answered with what is on record'],
   ['a course that is over is among what is taken', 'packages/engine/src/turns.ts', '!(t.rule.until && t.rule.until < c.today) ?', 'true ?', 'medicine-asked', 'is answered with what is on record'],
   ['in Health a course that is over is every day', 'packages/engine/src/answers/line.ts', 'live = all.filter((r) => !r.until || r.until >= c.today)', 'live = all', 'medicine-asked', 'in Health a course'],

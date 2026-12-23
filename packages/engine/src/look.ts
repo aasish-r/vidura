@@ -1,5 +1,5 @@
 // Looking things up: by word, by date and by line. The page that finds things and the answer to a question both look here, so they find the same.
-import { addDays, type Day, dayNo, dow, fold, type Happening, history, type Id, isMoney, isTask, isThing, match, noDay, near, nextBucket, pick, rank, type Rec, sameDose, spending, standing, terms, type Thing, goesBy, livedOn } from '@vidura/core';
+import { addDays, type Day, dayNo, dow, fold, type Happening, history, type Id, isMoney, isTask, isThing, match, noDay, near, nextBucket, pick, rank, type Rec, sameDose, doseName, spending, standing, terms, type Thing, goesBy, livedOn } from '@vidura/core';
 import type { Found, Looked, Query, Sum, Unread } from '@vidura/assistant';
 import { ofDay } from './answers/drawing.ts';
 import { cameTo, nameOf, nextDay, outsider, strip } from './answers/rows.ts';
@@ -86,7 +86,7 @@ function medicine(c: Ctx, q: Query, lines: Thing[], not?: Id): Looked['dose'] {
   const hs = c.s.between(c.today, c.today).filter((h) => of.some((t) => c.s.find(h.thing)?.serves === t.id || h.effects.some((e) => e.thing === t.id && h.state === 'done'))); if (!hs.length) return undefined; const about = { of: of.map((t) => t.name), open: notRead(c, not) };
   // One of several left unmarked is the thing to say.
   const open = hs.filter((h) => h.state !== 'done'), due = open.find((h) => !h.when.start || h.when.start <= c.now); if (due) return { is: 'unmarked', at: due.when.start?.slice(11) ?? c.now.slice(11), ...about };
-  const done = hs.filter((h) => h.state === 'done').at(-1); return done && !(of.length > 1 && open.length) ? { is: 'taken', at: done.when.start?.slice(11) ?? c.now.slice(11) } : open[0] ? { is: 'later', at: open[0].when.start!.slice(11), ...about } : undefined;
+  const done = hs.filter((h) => h.state === 'done').at(-1); return done && !(new Set(of.map((t) => fold(doseName(c.s, t)))).size > 1 && open.length) ? { is: 'taken', at: done.when.start?.slice(11) ?? c.now.slice(11) } : open[0] ? { is: 'later', at: open[0].when.start!.slice(11), ...about } : undefined;
 }
 /** What was said today, on any device, and was not read, was kept as words only, or waits for an answer to a question. Whether it speaks of a tablet is for the rules that read sentences (assistant/said-taken.ts). */
 function notRead(c: Ctx, not?: Id): Unread[] {

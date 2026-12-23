@@ -164,7 +164,8 @@ test('"undo" takes back what was said last, and never reaches past it to a medic
   const { e, say } = life(); const add = () => say('Take Korvanil every day at 8 pm', daily('Korvanil', '20:00'));
   await add(); assert.equal((await tonight(e)).length, 2); assert.equal((await say('undo')).line, 'Back as it was.'); assert.deepEqual(await tonight(e), [], 'said last, it is taken back');
   await add(); const was = await rings(e); await say('Lunch 450', A('spend', { what: 'lunch', amount: '450', day: 'today' })); assert.equal((await say('undo')).line, 'Back as it was.'); assert.deepEqual(await rings(e), was);
-  assert.equal((await say('undo')).line, 'There is nothing to take back.'); assert.deepEqual(await rings(e), was, 'a second one stops before the medicine');
+  // It said "There is nothing to take back", which was not so (#75, 8). What rings is the same as before.
+  assert.match((await say('undo')).line!, /^I took nothing back\. The last thing that changed is Korvanil/); assert.deepEqual(await rings(e), was, 'a second one stops before the medicine');
   const k = [...e.store.things()].find((t) => t.role === 'rhythm' && t.name === 'Korvanil')!, off = await e.run({ do: 'forget', id: k.id }); assert.ok(off.ok); assert.deepEqual(await tonight(e), [], 'by its own name it goes');
 });
 test('a sentence that speaks of no medicine moves and drops none, whatever a model makes of it', async () => {

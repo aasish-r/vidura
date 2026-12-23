@@ -1,5 +1,6 @@
 // One sentence, from the moment it is said to the answer that stays with it. The assistant decides what is meant; everything it needs is given here, and every write is made here.
 // Few writes, each whole: the words at once, what goes to a model right before it goes, then the one change they caused, then the answer. A stop between any two loses nothing and does nothing twice.
+import { ruleText } from './answers/rows.ts';
 import { dosesNow } from './doses.ts';
 import { addDays, currencyOf as unitIn, type Day, deviceOf, doseName, EVENED, facts, type Future, givesWay, type Happening, type Id, instant, isDose, isDoseId, isTask, isThing, mins, type Proposal, type Rec, sentField, type Thing, wall, ways, weighty, type World, goesBy, livedOn } from '@vidura/core';
 import { again, type Answer, blank, fillIndia, lacksIndia, NoTable, type Hands, type Input, type JobName, meant, type Me, type Medicine, type Named, notTold, type Option, type Query, say, sealed, type Sent, settle, type Took, turn, type Voice, type Weighed, type Why, without, type Asks, asTask, type Pending, voiceFor } from '@vidura/assistant';
@@ -126,7 +127,7 @@ export function turnsOf(o: Told): Turns {
           return { change: ch?.ops.length ? ch.at : '', ...(ch?.ops.length && touches !== undefined ? { untold: touches } : {}), ...(f.placed !== undefined ? { placed: f.placed, left: f.left ?? 0 } : {}) };
         });
       },
-      async undo() { return o.change((c) => { const last = lastChange(c); if (!last || overMedicine(c, last, id)) return false; c.s.undo(last, c.w.me); return true; }); },
+      async undo() { return o.change((c) => { const last = lastChange(c); if (!last) return false; const beside = overMedicine(c, last, id); if (beside) return beside; c.s.undo(last, c.w.me); return true; }); },
       async futures(q) {
         const c = o.ctx(at), w = proposal(c, q); if (!w) return null; const [fs, i] = [futures(c, w), 0], x = weighed(c, w, fs, i), quote = earlier(c, [q.what, q.who?.name].filter(Boolean).join(' '), id, notFor(c, q.said));
         from([...waysFrom(w, fs), quote?.id]);
@@ -306,7 +307,7 @@ const saidBefore = (c: Ctx, id: Id): Happening[] => { const at = (h: Happening) 
 export function medicinesOf(c: Ctx): Medicine[] {
   const s = c.s, open = [...s.things()].filter((t) => t.state !== 'dropped' && !t.with && isDose(s, t)), hours = open.filter((t) => t.role === 'rhythm'), had = new Set(hours.map((t) => t.serves)), daily = (t: Thing) => t.rule?.freq === 'day' && (t.rule.every ?? 1) === 1 && t.rule.until !== t.rule.from ? { daily: true as const } : {}, over = (t: Thing) => t.rule?.until && t.rule.until < c.today ? { over: true as const } : {};
   const doses = dosesNow(c, hours), left = s.between(c.today, c.today).filter((h) => h.act === 'do' && h.state === 'planned' && !!h.slot && isDose(s, h)), now = (t: Thing) => { const mine = left.filter((h) => h.thing === t.id); return { ...(mine.length ? { waits: true as const } : {}), ...(mine.some((h) => (h.when.start ?? h.when.day) <= c.now) ? { due: true as const } : {}) }; };
-  return [...hours.flatMap((t) => [...new Set([doseName(s, t), t.name])].map((name) => ({ id: t.id, name, ...daily(t), ...over(t), ...now(t), ...(t.rule?.at && t.state !== 'done' && t.rule.until !== t.rule.from && !(t.rule.until && t.rule.until < c.today) ? { at: t.rule.at } : {}), ...((d) => (d.length ? { doses: d } : {}))(doses.filter((x) => x.of === t.id).map(({ of: _, ...x }) => x)) }))), ...open.filter((t) => t.line && !had.has(t.id)).map((t) => ({ id: t.id, name: t.name }))];
+  return [...hours.flatMap((t) => [...new Set([doseName(s, t), t.name])].map((name) => ({ id: t.id, name, ...daily(t), ...over(t), ...now(t), ...(t.rule?.at && t.state !== 'done' && t.rule.until !== t.rule.from && !(t.rule.until && t.rule.until < c.today) ? { at: t.rule.at, says: `${ruleText(c, t.rule)}, ${c.f.clock(`${c.today}T${t.rule.at}`)}` } : {}), ...((d) => (d.length ? { doses: d } : {}))(doses.filter((x) => x.of === t.id).map(({ of: _, ...x }) => x)) }))), ...open.filter((t) => t.line && !had.has(t.id)).map((t) => ({ id: t.id, name: t.name }))];
 }
 /** The two pages where words are a note, whatever they say. */
 const isNoting = (here: Go | undefined): boolean => here?.to === 'notes' || here?.to === 'note';
@@ -318,9 +319,10 @@ function lastChange(c: Ctx): string | undefined {
   return all.filter((x) => !x.undoes && x.say !== EVENED && c.s.holds(x.at) && !x.forget && !gone.has(x.at) && x.ops.length && !x.ops.every((q) => words(q.id))).sort((a, b) => (a.at < b.at ? 1 : -1))[0]?.at;
 }
 /** Would "undo" reach back over other sentences to a medicine? What it took back would be a ring, and nobody would see which. That one has its own Undo, beside it. */
-function overMedicine(c: Ctx, at: string, own: Id): boolean {
-  const x = c.s.history.get(at)!; if (!x.ops.some((q) => isDoseId(c.s, q.id))) return false;
-  for (const r of c.s.recs.values()) if (!isThing(r) && r.act === 'said' && r.id !== own && r.id !== x.from && (c.s.wrote(r.id, 'act') ?? '') > at) return true; return false;
+/** Its name, or false. */
+function overMedicine(c: Ctx, at: string, own: Id): string | false {
+  const x = c.s.history.get(at)!; const dose = x.ops.find((q) => isDoseId(c.s, q.id)); if (!dose) return false; const of = c.s.get(dose.id) ?? c.s.find(dose.id.replace(/@.*$/, ''));
+  for (const r of c.s.recs.values()) if (!isThing(r) && r.act === 'said' && r.id !== own && r.id !== x.from && (c.s.wrote(r.id, 'act') ?? '') > at) return (of && doseName(c.s, of)) || L.aMedicine; return false;
 }
 
 // ---- a choice

@@ -36,8 +36,8 @@ export interface Took { field: string; row?: number; of: Id[] }
 export interface Named { id: Id; name: string; note?: string; outside?: true }           // note tells two of the same name apart: "Saturday"
 /** A medicine: what repeats, or its line when it is only for when it is needed. `daily`: it has a dose every day, so none of them can go to another day. `over`: its last day has passed, so "my tablet" does not mean it. */
 /** `waits`: a dose of today is neither taken nor left out. `due`: its hour has come, so it has just rung or is late. */
-/** `at`: the hour it goes on ringing at. Two a day are two of these with one name. */
-export interface Medicine extends Named { daily?: true; over?: true; waits?: true; due?: true; at?: Clock; doses?: Dose[] }
+/** `says`: what it repeats by, as Health shows it. `at`: the hour it goes on ringing at. Two a day are two of these with one name. */
+export interface Medicine extends Named { daily?: true; over?: true; waits?: true; due?: true; at?: Clock; says?: string; doses?: Dose[] }
 /** One dose of today, with the night that belongs to it. `at`: its hour, `took`: when it was taken. */
 export interface Dose { id: Id; at: Wall; took?: Wall }
 /** `what`: a choice that named nothing. `said` is that choice, and the answer is read together with it. `when`: it said an hour and nothing else, "every day at 6". */
@@ -74,7 +74,8 @@ export interface Hands {
   find(words: string, among: 'open' | 'entry' | 'known'): Promise<Named[]>;               // none, one, or several that fit equally well
   commit(deeds: Deed[], instead?: string): Promise<{ change: string; placed?: number; left?: number; untold?: string }>;   // `untold`: whom it touches and nobody told; empty: several.
   // ONE change with one undo. `instead`: takes that change back in the same step
-  undo(): Promise<boolean>;
+  /** A name: the last thing that changed is this medicine, other sentences came after it, and it was left alone. */
+  undo(): Promise<boolean | string>;
   futures(q: Query): Promise<Weighed | null>;                                             // null: nothing here bears on it
   /** From now on this fund gives way when money is spent that no plan knew of. The change can be undone. */
   givesWay(id: Id): Promise<string>;

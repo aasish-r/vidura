@@ -86,6 +86,10 @@ export const LINES = table({
   corrected: { en: 'That was wrong. It is {now}, and I have changed it.', hi: 'Woh galat tha. Ab {now} hai.' },
   correctedMove: { en: 'That was wrong. It is {now}, and I have moved it.', hi: 'Woh galat tha. Ab {now} hai.' },
   undone: { en: 'Back as it was.', hi: 'Pehle jaisa kar diya.' },
+  /** The last thing that changed is a medicine, and other sentences came after it. It is not taken back unseen, and "nothing to take back" would be untrue. */
+  undoBeside: { en: 'I took nothing back. The last thing that changed is {thing}, and it has an Undo of its own, beside that answer.', hi: 'Kuch wapas nahi kiya. Aakhri badlaav {thing} mein tha, aur uska apna Undo usi jawab ke paas hai.' },
+  myMedicines: { en: 'On record: {list}.', hi: 'Record mein: {list}.' },
+  noMedicines: { en: 'No medicine with an hour is on record.', hi: 'Record mein samay wali koi dawai nahi hai.' },
   nothingToUndo: { en: 'There is nothing to take back.', hi: 'Wapas karne ko kuch nahi hai.' },
   rereadChanged: { en: 'I read this again and changed it. {before} is now {after}.', hi: 'Dobara padha aur badla. {before} ab {after} hai.' },
   wrongFact: { en: 'Noted. I will not use that line again.' },

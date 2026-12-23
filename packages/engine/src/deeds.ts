@@ -1,6 +1,6 @@
 // What a sentence becomes. A deed is already checked: every amount, day and person in it is settled, so here is only filing.
 // All deeds of one sentence are laid on one draft and written as one change, so that one Undo takes them all back.
-import { addDays, balance, canon, type Clock, type Day, dayNo, doseName, dow, type Effect, fold, type Happening, type Id, isDose, isThing, mins, pick, planWeek, type Rec, type Rule, ruleOf, sameDose, sideOf, type Thing, wall, type Window, goesBy } from '@vidura/core';
+import { addDays, balance, canon, type Clock, type Day, dayNo, days as daysOf, doseName, dow, type Effect, fold, type Happening, type Id, isDose, isThing, mins, pick, planWeek, type Rec, type Rule, ruleOf, sameDose, sideOf, type Thing, wall, type Window, goesBy } from '@vidura/core';
 import { type Deed, medicineIn, parseAmount, type When, type Who, whoseIs } from '@vidura/assistant';
 import { balanceOf, Draft, lastTime, moves, owedBy, sharedOut, sort, UNSORTED } from '@vidura/money';
 import type { Go } from './api.ts';
@@ -123,7 +123,7 @@ class Filing {
   // ---- when
   /** Something that comes again, without the days that were left out: each of them stands on record as left out, so that it can be put back. */
   private again(t: Thing, x: Deed): void {
-    this.put(t); for (const [a, b] of x.but ?? []) for (let day = a, n = 0; day <= b && n < 400; day = addDays(day, 1), n++) if (!t.rule!.on || t.rule!.on.includes(dow(day))) this.put({ id: `${t.id}@${day}`, act: 'do', ...this.mine, thing: t.id, slot: day, state: 'skipped', effects: [], when: { day, ...(t.rule!.at ? { start: wall(day, t.rule!.at) } : {}) } });
+    this.put(t); for (const [a, b] of x.but ?? []) for (const day of daysOf(t.rule!, a, b)) this.put({ id: `${t.id}@${day}`, act: 'do', ...this.mine, thing: t.id, slot: day, state: 'skipped', effects: [], when: { day, ...(t.rule!.at ? { start: wall(day, t.rule!.at) } : {}) } });
   }
   private rule(x: Deed): Rule {
     // An hour that has passed today begins tomorrow: nobody missed what they had not asked for yet.

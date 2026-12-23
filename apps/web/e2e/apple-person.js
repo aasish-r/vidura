@@ -5,8 +5,8 @@ const find = (words) => [...document.querySelectorAll('button')].find((b) => b.t
 async function until(what, look, most) {
   for (let from = performance.now(), said = 1; ;) { const x = look(); if (x) return x; const ms = performance.now() - from; if (ms > most) throw new Error(`${what} did not come: ${document.body.innerText.slice(0, 200)}`); if (ms > said * 5000) { said++; void tell({ waits: what, ms: Math.round(ms), page: document.body.innerText.slice(0, 80) }); } await wait(50); }
 }
-/** The rows of the page of tasks. The day beside it on a wide screen, or still there on a slow phone, names what has no day too, and that is not a second one. */
-const ladders = () => [...document.querySelectorAll('main .name')].filter((x) => !x.closest('.day') && x.checkVisibility() && x.textContent.includes('Buy a ladder'));
+/** The rows of the page of tasks, by its own list. The day beside it on a wide screen, or still there on a slow phone, names what has no day too: twice on 23 December that row was taken for the first look at this page. Whether the day names it is held by packages/engine/test/first-no.test.ts. */
+const ladders = () => [...document.querySelectorAll('main .groups .name, main .columns .name')].filter((x) => x.checkVisibility() && x.textContent.includes('Buy a ladder'));
 const opened = () => tell({ open: Math.round(performance.now()) });
 try {
   if (!n) {

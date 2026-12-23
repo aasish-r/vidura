@@ -4,6 +4,8 @@ import type { Deed, When } from './acts.ts';
 import type { Place, Tongue } from './days-said.ts';
 import { bare } from './daywords.ts';
 
+const later = <X>(make: () => X): (() => X) => { let had: X | undefined; return () => had ??= make(); };
+
 /** A thing as it stands on record: whose names it carries, whether it repeats, and its days that are still ahead, the soonest first. `over`: of today, its hour has passed and nobody has said anything. `last`: the last day it was given. `now`: the hour. */
 export interface Standing { names: string[]; repeats: boolean; last?: Day; now?: string; turns: { id: Id; day: Day; at?: Wall; over?: true }[] }
 
@@ -84,15 +86,28 @@ function pieceOf(all: string[], given: [Day, Day], places: Place[]): [Day, Day][
 /** Whichever is meant, the same days of the thing are in it. */
 const sameDays = (x: Standing, spans: [Day, Day][]): boolean => new Set(spans.map(([a, b]) => x.turns.filter((t) => t.day >= a && t.day <= b).map((t) => t.id).join())).size === 1;
 /** "Don't stop yoga", "yoga band mat karo": what is said not to be cancelled or moved stays as it is. */
-const VERB = '(?:stop|quit|end|cancel\\w*|delet\\w*|remov\\w*|drop|skip|move|shift|postpone|reschedule|change|pare[ns]?|quite[ns]?|suspend\\w*|elimin\\w*|borre\\w*|muev\\w*|mude\\w*|tire|apague|annul\\w*|supprim\\w*|arret\\w*|deplac\\w*|togli\\w*|spost\\w*|ferm\\w*)', LEAVE = [
-  new RegExp(`(?:^| )(?:do not|don t|dont|never|not|won t|wont|shouldn t|didn t|nao|ne|n|non|no(?= (?:cancele|pare|quite|suspend|elimin|borre|muev))) (?:(?:please|want to|wish to|need to|have to|going to|gonna|to|me|lo|la|le) )*${VERB}(?= |$)`),
-  /(?:^| )(?:band|cancel|radd|khatam|delete|shift|move|remove|skip)(?: kar\w*)? (?:mat|na|nahi\w*)(?= |$)|(?:^| )mat (?:hata\w*|rok\w*|badl\w*|chh?od\w*|(?:band|cancel|delete|skip|shift|move) )/, /(?:^| )(?:sag\w*|streich\w*|losch\w*|beend\w*|verschieb\w*|cancel\w*|stopp\w*) (?:\p{L}+ )*nicht(?: ab| auf)?(?= |$)|(?:^| )nicht (?:absag\w*|streich\w*|losch\w*|beend\w*|verschieb\w*|ausfall\w*)(?= |$)/u,
-];
-/** `alone`: nothing else is cancelled or moved in this sentence, so the thing need not be named beside the "don't". */
-export function leftAlone(said: string, name: string, alone: boolean): boolean {
-  const named = words(name).filter((y) => y.length > 2);
-  return said.split(/[,;.!?।]|(?<![\p{L}\p{M}])(?:but|and|aber|und|sondern|pero|sino|mas|mais|ma|aur|lekin|balki)(?![\p{L}\p{M}])/iu).some((part) => { const ws = words(part), s = ws.join(' '); return LEAVE.some((re) => re.test(s)) && (alone || ws.some((y) => named.includes(y) || /^(?:it|this|that)$/.test(y))); });
+const DROPS = 'stop|quit|end|cancel\\w*|delet\\w*|remov\\w*|drop|skip|pare[ns]?|quite[ns]?|suspend\\w*|elimin\\w*|borre\\w*|tire|apague|annul\\w*|supprim\\w*|arret\\w*|togli\\w*|ferm\\w*|sag\\w*|absag\\w*|streich\\w*|losch\\w*|beend\\w*|stopp\\w*|ausfall\\w*|band|radd|khatam|hata\\w*|rok\\w*|chh?od\\w*', MOVES = 'move|shift|postpone|reschedule|change|muev\\w*|mude\\w*|deplac\\w*|spost\\w*|verschieb\\w*|badl\\w*';
+/** "Don't", with the one thing that is not to be done: cancelled, or moved. */
+const DONT = later(() => [DROPS, MOVES].map((verb) => { const V = `(?:${verb})`, ANY = `(?:${DROPS}|${MOVES})`; return {
+  verb: new RegExp(`(?:^| )${V}(?= |$)`),
+  not: [
+    new RegExp(`(?:^| )(?:do not|don t|dont|never|not|won t|wont|shouldn t|didn t|nao|ne|n|non|no(?= (?:cancele|pare|quite|suspend|elimin|borre|muev))) (?:(?:please|want to|wish to|need to|have to|going to|gonna|to|me|lo|la|le) )*(?:${ANY} (?:or|nor|oder|ou|ya) )*${V}(?= |$)`),
+    new RegExp(`(?:^| )${V}(?: kar\\w*)? (?:mat|na|nahi\\w*)(?: kar\\w*)?(?= |$)|(?:^| )mat ${V}(?= |$)`), new RegExp(`(?:^| )${V} (?:\\p{L}+ )*nicht(?: ab| auf)?(?= |$)|(?:^| )nicht ${V}(?= |$)`, 'u'),
+  ] }; }));
+/** `alone`: nothing else is cancelled or moved in this sentence. A "don't" counts for its own verb and for what stands beside it: "Move yoga to Thursday, don't cancel it" moves it, and "Don't stop gym but cancel yoga" cancels yoga. */
+export function leftAlone(said: string, name: string, move: boolean, alone: boolean): boolean {
+  const named = words(name).filter((y) => y.length > 2), { verb, not } = DONT()[move ? 1 : 0], has = (s: string) => s.split(' ').some((y) => named.some((n) => alike(n, y))), it = /(?:^| )(?:it|this|that)(?= |$)/, no: string[] = [], rest: string[] = [];
+  for (const part of said.split(/[,;.!?।]|(?<![\p{L}\p{M}])(?:but|and|aber|und|sondern|pero|sino|mas|mais|ma|aur|lekin|balki|instead|rather)(?![\p{L}\p{M}])/iu)) {
+    const s = words(part).join(' '), m = not.map((re) => re.exec(s)).find((x) => x); if (!m) { rest.push(s); continue; }
+    const end = m.index + m[0].length, again = s.slice(end).search(verb); no.push(again < 0 ? s : s.slice(0, end + again)); if (again >= 0) rest.push(s.slice(end + again));
+  }
+  if (!no.length || rest.some((s) => has(s) && (verb.test(s) || s.split(' ').some((w) => NEVER.test(w))))) return false;
+  return no.some((s) => has(s) || it.test(s)) || (alone && !rest.some((s) => has(s) || verb.test(s)));
 }
+/** Does something stand beside a word that leaves it out? */
+export const isExcept = (said: string, places: Place[]): boolean => EXCEPT.test(words(said).join(' ')) || places.some((p) => leads(p, 'but'));
+/** The same for something that moves. "But" is not enough there: "Move yoga to Thursday, but on Friday I travel" leaves nothing out. `hour`: only an hour is new, so "not on 6 January" can only be left out. */
+export const keepsBack = (said: string, places: Place[], hour: boolean): boolean => EXCEPT.test(words(said).join(' ')) || (hour && places.some((p) => leads(p, 'but') || /^(?:not|nor|nicht|no|nao|pas|non)$/.test(p.back.find((w) => !BETWEEN.test(w)) ?? '')));
 /** What "no yoga", "stop yoga", "remove yoga" takes off. Whatever is not certain is asked: cancelling never ends or takes more than was named. */
 export function takenOff(w: When, said: string, name: string, x: Standing, places: Place[], today: Day): Off {
   const all = words(said), next = x.turns.find((t) => !t.over) ?? x.turns[0], has = (re: RegExp) => all.some((y) => re.test(y)), given = spanOf(w, today), fits = (p: Place) => !!given && (p.from === given[0] || (!!p.whole && given[0] >= p.from && given[0] <= p.to));
@@ -145,10 +160,18 @@ export function leftOutDays(places: Place[], said: string): { days: Place[]; oth
   const OPENS = /^(?:from|between|vom|von|del|desde|du|dal|do|de)$/, leftOut = (p: Place, upTo?: Place) => (upTo ? leads({ ...p, back: p.back.filter((w) => !OPENS.test(w)) }, 'but') || leads(upTo, 'but') : leads(p, 'but'));
   let skip = -1; for (const [i, p] of places.entries()) {
     if (i === skip) continue;
-    const upTo = joined(p, places), back = !upTo && !!tied(p, places), own = leftOut(p, upTo) || p.back.find((w) => !BETWEEN.test(w))?.match(NOT) || (p.in.includes('hi') && /^nahi+n?$/.test((p.ahead[0] === 'ko' ? p.ahead[1] : p.ahead[0]) ?? '')), more: boolean = open && i > 0 && listed(p, places[i - 1]);
+    const upTo = joined(p, places), back = !upTo && !!tied(p, places), own = leftOut(p, upTo) || p.back.find((w) => !BETWEEN.test(w))?.match(NOT) || (p.in.includes('hi') && /^nahi+n?$/.test((upTo ?? p).ahead.find((w) => !/^(?:ko|tak)$/.test(w)) ?? '')), more: boolean = open && i > 0 && listed(p, places[i - 1]);
     open = !!own || more; if (!open || p.plain) continue; if (upTo || back) skip = i + 1;
     if (back || (twice && /^(?:at|um|a|as|alle)$/.test((upTo ?? p).ahead[0] ?? ''))) other = /(?<!\p{L})(?:but|except|excepto|exceto|salvo|sauf|außer|ausser|tranne|aber|pero|mas|mais|ma)(?!\p{L}).*$/iu.exec(said)?.[0].replace(/[.!]+$/, ''); else out.push(upTo ? { ...p, to: upTo.to, end: upTo.end } : p);
   } return { days: out, ...(other ? { other } : {}) };
+}
+/** Whose exception is it, where several things stand in one sentence or two: the one that is named last before it, in the same sentence if there is one. Nothing, when none of them is found. */
+export function whose(p: Place, places: Place[], said: string, names: string[]): string | undefined {
+  const text = said.normalize('NFC'), ts = [...text.matchAll(/[\p{L}\p{M}]+|\d+/gu)], dated = new Set(places.flatMap((x) => Array.from({ length: x.end - x.i + 1 }, (_, k) => x.i + k))); let n = 0;
+  // A point ends a sentence, but not in "24. bis 26. Dezember".
+  const sentence = ts.map((m, i) => { const was = ts[i - 1], gap = was ? text.slice(was.index + was[0].length, m.index) : ''; if (/[!?;।\n]/.test(gap) || (/\.\s/.test(gap) && (!/^\d+$/.test(was[0]) || (/^\p{Lu}/u.test(m[0]) && !dated.has(i))))) n++; return n; });
+  const at = names.flatMap((name) => { const own = words(name).filter((w) => w.length > 2); return ts.flatMap((m, i) => (own.some((w) => alike(w, bare(m[0]))) ? [{ name, i }] : [])); }), here = at.filter((x) => sentence[x.i] === sentence[p.i]), before = (xs: typeof at) => xs.filter((x) => x.i < p.i).sort((a, b) => b.i - a.i)[0];
+  return (before(here) ?? here.sort((a, b) => a.i - b.i)[0] ?? before(at))?.name;
 }
 /** Which one of several days is moved. `turn`: this one. `ask`: these, and nobody can tell. `none`: a day was named on which it does not stand. `days`: to which day is what nobody can tell. */
 export function movedFrom(w: When, x: Standing, { places, loose }: { places: Place[]; loose: number[] }, today: Day): { turn?: Turn; ask?: Turn[]; none?: Day; days?: Day[] } {

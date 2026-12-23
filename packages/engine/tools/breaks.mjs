@@ -39,6 +39,7 @@ const BREAKS = [
   ['a stop puts a last day later', 'packages/assistant/src/dose-off.ts', 'if (!gone.length) return undefined;', '', 'dose-off', 'a last day that stands'],
   ['one of two hours takes the other with it', 'packages/engine/src/deeds.ts', '(r) => !at || r.rule!.at === at', '(r) => !!r', 'dose-off', 'one of two hours'],
   ['the strength in a name is a day', 'packages/assistant/src/dose-off.ts', '(x) => /\\d/.test(x) && mine.has(bare(x))', '(x) => !x', 'dose-off', 'the strength in a name'],
+  ['"home loan" goes out with a hole in it', 'packages/engine/src/turns.ts', '&& !COMMON_PLACE.test(t.name)', '', 'common-place', 'reaches a reader'],
   ['"every Monday except 28 December" comes on 28 December', 'packages/engine/src/deeds.ts', 'for (const [a, b] of x.but ?? [])', 'for (const [a, b] of [] as [Day, Day][])', 'except', 'a day that is left out'],
   ['a reader takes the day that is left out for the first one', 'packages/assistant/src/turn.ts', 'on: [dow(given)] }; d.when = open; }', 'on: [dow(given)] }; }', 'except', 'a day that is left out'],
   ['the rent of the 1st comes on the 18th, because 1 January is left out', 'packages/assistant/src/turn.ts', "if (d.repeat === 'monthly') {", 'if (false) {', 'except', 'the day of the month stay'],
@@ -530,6 +531,7 @@ const BREAKS = [
   ['a spoken yes stops it for good', 'packages/assistant/src/stop-sure.ts', "key: 'good', sure: true", "key: 'end', sure: true", 'stop-sure', 'the mild button stands first'],
   ['after "Which one?" a medicine is stopped unasked', 'packages/assistant/src/turn.ts', "o.instead ? before : undefined, !!o.sure || o.key === 'end')", "o.instead ? before : undefined, true)", 'stop-sure', 'the same rule asks'],
   ['a wrong reading ticks a dose', 'packages/assistant/src/which.ts', "asks([one]) : 'words';", "asks([one]) : one ? { m: one } : 'words';", 'stop-sure', 'nobody spoke of a medicine'],
+  ['a wrong reading ticks a dose', 'packages/assistant/src/which.ts', "asks([one]) : 'words';", "asks([one]) : one ? { m: one } : 'words';", 'medicine', 'a wrong reading with an amount'],
   ['any correction changes the last medicine', 'packages/assistant/src/turn.ts', "if (near && d.do === 'correct' && !repairs(", "if (false && near && !repairs(", 'medicine', 'a repair puts a medicine right only'],
   ['two are due and the first is ticked', 'packages/assistant/src/which.ts', "asks(open.length ? [...open, ...only] : [])", "(open.length ? { m: open[0] } : asks([]))", 'medicine', 'in doubt nothing about a medicine changes'],
   ['an hour that nobody said is written to a dose', 'packages/assistant/src/turn.ts', 'when.at && !hourSaid(when.at, said) && !soonSaid(when.at, said, h.me.now.slice(11, 16))) { const sure', 'false) { const sure', 'medicine', 'an hour that nobody said'],
@@ -549,6 +551,7 @@ const BREAKS = [
   ['a run from the phone marks a dose', 'packages/engine/src/inbox.ts', '&& !isDose(c.s, h) && (h.state', '&& (h.state', 'medicine', 'a reading, a test or an illness'],
   ['a dose that was left out counts as taken', 'packages/engine/src/deeds.ts', "x.left ? [{ ...it, state: 'skipped' }] :", '', 'medicine', 'taken and left out'],
   ['a dose that was left out counts as taken', 'packages/engine/src/deeds.ts', "x.left ? [{ ...h, state: 'skipped' }] :", '', 'medicine', 'each holds alone'],
+  ['a dose that was left out counts as taken, of a medicine that is not for every day', 'packages/engine/src/deeds.ts', "x.left ? [{ ...h, state: 'skipped' }] :", '', 'medicine', 'left out on a day that is over'],
   ['a dose of today that was left out counts as taken', 'packages/engine/src/deeds.ts', "x.left ? [{ ...it, state: 'skipped' }] :", '', 'medicine', 'taken and left out'],
   ['a dose skipped today ends the medicine', 'packages/assistant/src/turn.ts', 'ended(said, m) && !when.day ? when :', '!when.day ? when :', 'medicine', 'taken and left out'],
   // '"it" marks a dose that is not due' stood here. Whatever the sentence, dose-turn.ts asks before the hour now, so that fault is planted there: 'a dose is marked before its hour, and does not ring'.

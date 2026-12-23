@@ -7,7 +7,7 @@
 **What holds from now on.** A tablet that is not marked rings once more, and one that is marked wrongly is silent.
 1. **A day counts only beside the taking,** in the same part of the sentence. "Took the BP tablet, dinner yesterday was late" is today's. Where both could be, it is asked.
 2. **Each medicine has the day of its own part.** Of two that are named as taken, both are marked and both are named in the answer. Where that is not certain ("all my tablets"), none is, and it is said.
-3. **Nothing is marked when the taking has not happened or is not said to have:** will, nearly, almost, should have, spat out, if, whether, I wonder, not sure. The answer says that nothing is marked and that it rings as before, and the sentence stands in the answer to "Did I take it?".
+3. **Nothing is marked when the taking has not happened or is not said to have:** will, nearly, almost, should have, spat out, if, whether, I wonder, not sure; bought, carried along, a habit. "I haven't taken it yet" is still to come and goes on ringing; "did not take it today" is left out. The answer says that nothing is marked and that it rings as before, and the sentence stands in the answer to "Did I take it?".
 4. **Somebody else's tablet never marks one's own,** in any script. Who is named beside it is enough for a question.
 5. **Of two hours a day it is the one that was said,** and otherwise it is asked.
 

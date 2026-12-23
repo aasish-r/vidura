@@ -60,7 +60,7 @@ export interface Sent { job: JobName; text: string; taken?: Taken[]; got?: strin
 export interface Found { id: Id; at: Day; from: 'said' | 'note' | 'known' | 'record'; text: string; by?: string }
 /** One figure the phone worked out. `value` is ready to draw, `kind` is what the model is told of it, `covers` is what it is a figure of. */
 export interface Sum { value: string; kind: 'an amount' | 'a count' | 'a length of time' | 'a day' | 'a reading'; covers: string; of?: Id[] }
-export interface Looked { found: Found[]; sums: Sum[]; missing: string[]; dose?: { is: 'taken' | 'unmarked' | 'later'; at: Clock; of?: string[]; open?: Unread[] } }
+export interface Looked { found: Found[]; sums: Sum[]; missing: string[]; /** One fact, as two devices corrected it apart. */ apart?: string[]; dose?: { is: 'taken' | 'unmarked' | 'later'; at: Clock; of?: string[]; open?: Unread[] } }
 /** A sentence of today that nobody read, or that waits for an answer. It may say more about a tablet than its mark does. `asked`: Vidura asked something about it, and the question is `open` or was `left`. */
 export interface Unread { at: Clock; text: string; asked?: 'open' | 'left' }
 export interface Weighed { facts: Fact[]; ways: { id: string; moves: string[] }[]; earlier?: { id: Id; text: string }; tender?: boolean; of?: Record<string, Id[]>;

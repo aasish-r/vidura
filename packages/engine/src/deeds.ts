@@ -4,6 +4,7 @@ import { addDays, balance, canon, type Clock, type Day, dayNo, doseName, dow, ty
 import { type Deed, medicineIn, parseAmount, type When, type Who, whoseIs } from '@vidura/assistant';
 import { Draft, lastTime, moves, owedBy, sort, UNSORTED } from '@vidura/money';
 import type { Go } from './api.ts';
+import { renamed } from './called.ts';
 import { addressed, edited, happening, moved, ticked, title, withAmount } from './commands.ts';
 import { upper } from './format.ts';
 import { packOf } from './place.ts';
@@ -338,8 +339,17 @@ class Filing {
   }
 
   // ---- putting it right
+  /** "No, it was Arjun": the record is about him, his name stands where the other stood, and what was owed is his line. The other person keeps nothing of it. */
+  private whose(r: Rec, who: Who): Rec {
+    const on = isThing(r) || !r.thing ? undefined : this.d.thing(r.thing); if (on?.about && !isThing(r) && !r.about) { const next = this.whose(on, who); if (next !== on) this.change([next]); return r; }
+    const was = r.about ? this.d.thing(r.about) : undefined, now = this.person(who, true), to = now ? this.d.thing(now) : undefined; if (!now || !to || now === r.about) return r;
+    const old = was?.role === 'person' && was.id !== this.c.w.me ? was : undefined, say = (s: string | undefined) => (s !== undefined && old ? { s: renamed(s, old.name, to.name) } : { s });
+    if (isThing(r)) return { ...r, about: now, name: say(r.name).s!, ...(r.text === undefined ? {} : { text: say(r.text).s! }) };
+    return { ...r, about: now, ...(r.text === undefined ? {} : { text: say(r.text).s! }), effects: r.effects.map((e) => { const t = this.d.thing(e.thing); return old && t?.line?.kind === 'loan' && t.about === old.id ? { ...e, thing: owedBy(this.d, now, t.line.unit) } : e; }) };
+  }
   private correct(x: Deed): void {
-    const { c } = this, id = x.id, r = id ? c.s.get(id) : undefined; if (!id || !r) return; const w = x.when;
+    const { c } = this, id = x.id, given = id ? c.s.get(id) : undefined; if (!id || !given) return; const w = x.when, r = x.who ? this.whose(given, x.who) : given;
+    if (x.who && !x.what && !x.money && !x.measure && !w.day && !w.at && !x.repeat) { if (r !== given) this.change([r]); return; }
     const own = isThing(r) && x.replaces && x.when.at && !x.repeat && !x.what ? this.hours(doseName(c.s, r)).find((t) => t.id === x.replaces) : undefined; if (own) { this.atHour(own, { ...own.rule!, at: x.when.at! }); return; }
     if (isThing(r) && isDose(c.s, r)) {   // the medicine itself: its hours, and its name wherever it stands
       const at = w.at, all = r.line ? this.hours(r.name) : [r], next = x.repeat || at ? all.slice(0, 1).map((t) => ({ ...t, rule: { ...t.rule!, ...(x.repeat ? this.rule(x) : {}), ...(at ? { at } : {}) } as Rule })) : [];
@@ -354,7 +364,7 @@ class Filing {
     else if (x.measure?.n !== undefined) effects = r.effects.map((e) => e.kind === 'reads' && e.unit === x.measure!.unit ? { ...e, n: x.measure!.n } : e);
     if (x.what && paid) { const to = this.kind(x.what, r.effects.find((e) => e.kind === 'moves')!.unit!); effects = effects.map((e) => e.kind === 'moves' && this.d.isSpend(e.thing) ? { ...e, thing: to } : e); }
     const day = w.day ?? r.when.day, at = w.at ?? r.when.start?.slice(11), when = { ...r.when, day, ...(at ? { start: !w.at && !w.day ? r.when.start! : r.state === 'done' ? this.at(day, at) : wall(day, at) } : {}) };
-    this.put({ ...r, effects, when, ...(x.what ? { text: upper(x.what) } : {}), ...(x.who ? { about: this.person(x.who) } : {}), from: [...(r.from ?? []).filter((s) => s.id !== this.from), { id: this.from, as: 'said', ...(x.money ? { n: x.money.minor, unit: x.money.currency } : {}) }] });
+    this.put({ ...r, effects, when, ...(x.what ? { text: upper(x.what) } : {}), from: [...(r.from ?? []).filter((s) => s.id !== this.from), { id: this.from, as: 'said', ...(x.money ? { n: x.money.minor, unit: x.money.currency } : {}) }] });
   }
 }
 const owedLine = (who: Id, unit: string, home: string): Id => `owed:${who}${unit === home ? '' : `-${unit.toLowerCase()}`}`;

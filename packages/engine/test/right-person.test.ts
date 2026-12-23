@@ -1,0 +1,69 @@
+// Whose it is. A fact, a debt and a birthday belong to one person: they are found under that person, corrected to the right one, and never told of somebody else (#75, numbers 9, 10, 23 and 27).
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { IST } from '@vidura/core/demo';
+import type { Turn } from '../src/api.ts';
+import { createEngine, type Host } from '../src/host.ts';
+import { nodeSql } from './node-sql.ts';
+
+const at = (s: string) => Date.parse(`${s}:00+05:30`), BLANK = { do: '', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' };
+/** One life whose sentences are read by hand, as a model would give them: a name stands in for itself. */
+async function life(sql = nodeSql()) {
+  let now = at('2026-12-17T16:40'), acts: object[] = []; const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', sql, relay: (async (job: string) => (job === 'understand' ? { ok: true, out: { acts: acts.map((a) => ({ ...BLANK, ...a })), unsure: 'none' } } : { ok: false, why: 'late' })) as never }); await e.run({ do: 'connect', source: 'model', on: true });
+  return { e, go: (s: string) => { now = at(s); e.tick(); }, async say(words: string, ...as: object[]): Promise<Turn> { acts = as; const t = await e.say(words); await e.idle(); return t; } };
+}
+const known = (e: Host) => e.store.things('known').filter((t) => t.state !== 'dropped'), rowsOf = (t: Turn) => (t.lists ?? []).flatMap((l) => l.rows.map((r) => r.name)), all = (t: Turn) => [t.line ?? '', ...rowsOf(t)].join(' | '), person = (e: Host, name: string) => e.store.things('person').find((p) => p.name === name)?.id;
+const peanuts = { do: 'remember', what: 'allergic to peanuts', who: 'Kiran' };
+
+test('a fact is found under the person it is about, however the question was read, and says whose it is', async () => {
+  const l = await life(); await l.say('Remember that Kiran is allergic to peanuts', peanuts);
+  for (const q of [{ do: 'ask_known', what: '', who: 'Kiran' }, { do: 'ask_known', what: 'Kiran', who: 'Kiran' }, { do: 'ask_known', what: 'Kiran' }, { do: 'ask_known', what: 'food', who: 'Kiran' }, { do: 'ask_known', what: 'allergic', who: 'Kiran' }, { do: 'ask_records', what: 'allergic', who: 'Kiran' }, { do: 'ask_words', what: 'allergic', who: 'Kiran' }]) { const t = await l.say('What do you know about Kiran?', q); assert.match(all(t), /peanuts/, JSON.stringify(q)); if (q.do === 'ask_known') assert.match(all(t), /Kiran: Allergic to peanuts/, JSON.stringify(q)); }
+  assert.match(all(await l.say('Who is allergic to peanuts?', { do: 'ask_known', what: 'allergic peanuts' })), /Kiran: Allergic/);
+});
+test('what is known of one person is never told of another', async () => {
+  const l = await life(); await l.say('Remember that Kiran is allergic to peanuts', peanuts); await l.say('Remember that Asha likes tea', { do: 'remember', what: 'likes tea', who: 'Asha' });
+  for (const q of [{ do: 'ask_known', what: 'allergic', who: 'Asha' }, { do: 'ask_records', what: 'allergic', who: 'Asha' }, { do: 'ask_known', what: 'allergic to peanuts', who: 'Divya' }]) assert.doesNotMatch(rowsOf(await l.say('Is Asha allergic to anything?', q)).join(), /peanuts/i, JSON.stringify(q));
+});
+test('"No, it was Arjun": the fact, the debt, the task and the lunch are his, and nothing is left with Asha', async () => {
+  const wrong = { do: 'correct', who: 'Arjun' };
+  const f = await life(); await f.say('Remember that Asha is allergic to peanuts', { ...peanuts, who: 'Asha' }); const c = await f.say('No, it was Arjun', wrong); assert.match(c.line!, /Arjun/); assert.equal(known(f.e)[0].about, person(f.e, 'Arjun')); assert.doesNotMatch(rowsOf(await f.say('What do you know about Asha?', { do: 'ask_known', what: '', who: 'Asha' })).join(), /peanuts/i);
+  const named = await life(); await named.say('Remember that Asha is allergic to peanuts', { ...peanuts, what: "Asha is allergic to peanuts, so is Asha's son", who: 'Asha' }); await named.say('No, it was Arjun', wrong); assert.equal(known(named.e)[0].name, "Arjun is allergic to peanuts, so is Arjun's son");
+  const d = await life(); await d.say('Lent Asha 500', { do: 'lend', who: 'Asha', amount: '500' }); await d.say('No, it was Arjun', wrong); const owed = JSON.stringify(await d.e.once('haveOwe', {})); assert.match(owed, /Arjun owes you/); assert.doesNotMatch(owed, /Asha/); assert.ok(![...d.e.store.haps()].some((h) => h.act === 'do' && /Asha/.test(h.text ?? '')));
+  const t = await life(); await t.say('Call Asha tomorrow', { do: 'task', what: 'call Asha', who: 'Asha', day: 'tomorrow' }); await t.say('No, Arjun', wrong); assert.deepEqual(t.e.store.things('task').map((x) => [x.name, x.about === person(t.e, 'Arjun')]), [['Call Arjun', true]]);
+  const u = await life(); await u.say('Lunch with Asha on Saturday at 1 pm', { do: 'event', what: 'Lunch with Asha', who: 'Asha', day: 'sat', time: '13:00' }); const w = await u.say('No, with Arjun', wrong); assert.equal(w.line, 'That was wrong. It is Arjun, and I have changed it.'); assert.match(JSON.stringify(await u.e.once('day', { day: '2026-12-19' })), /Lunch with Arjun/);
+  assert.ok((await u.e.run({ do: 'undo', change: w.change! })).ok); assert.match(JSON.stringify(await u.e.once('day', { day: '2026-12-19' })), /Lunch with Asha/);
+});
+test('a correction that changes nothing does not say that it did', async () => {
+  const l = await life(); await l.say('Remember that Asha is allergic to peanuts', { ...peanuts, who: 'Asha' }); const t = await l.say('No, it was Asha', { do: 'correct', who: 'Asha' }); assert.doesNotMatch(t.line!, /changed/); assert.equal(t.change ?? '', '');
+});
+test('two people begin with that name: a correction asks which one', async () => {
+  const l = await life(); for (const n of ['Kiran Rao', 'Kiran Shah']) await l.say(`Call ${n} tomorrow`, { do: 'task', what: `call ${n}`, who: n, day: 'tomorrow' }); await l.say('Remember that Asha is allergic to peanuts', { ...peanuts, who: 'Asha' });
+  const t = await l.say('No, it was Kiran', { do: 'correct', who: 'Kiran' }); assert.equal(t.state, 'asking'); const a = await l.e.run({ do: 'choose', turn: t.id, key: t.question!.options.find((o) => o.label === 'Kiran Shah')!.key }); assert.ok(a.ok); assert.equal(known(l.e)[0].about, person(l.e, 'Kiran Shah'));
+});
+test('whose birthday: the one that was asked for, the coming one too, and never another', async () => {
+  const l = await life(), ask = (q: string, o: object) => l.say(q, { do: 'ask_records', ...o }); await l.say("Amma's birthday is on 4 January", { do: 'event', what: "Amma's birthday", who: 'Amma', day: '2027-01-04' }); await l.say("Asha's birthday was on 2 December", { do: 'event', what: "Asha's birthday", who: 'Asha', day: '2026-12-02' });
+  for (const o of [{ what: "Amma's birthday", who: 'Amma' }, { what: 'birthday', who: 'Amma' }, { what: "Amma's birthday" }]) { const t = await ask("When is Amma's birthday?", o); assert.match(t.line!, /4 Jan|Mon 4|January/, JSON.stringify(o)); assert.doesNotMatch(all(t), /Asha/, JSON.stringify(o)); }
+  for (const o of [{ what: "Divya's birthday", who: 'Divya' }, { what: 'birthday', who: 'Divya' }, { what: "Divya's birthday" }]) { const t = await ask("When is Divya's birthday?", o); assert.doesNotMatch(all(t), /Asha|Amma/, JSON.stringify(o)); assert.match(t.line!, /nothing|not told/i); }
+  // The same thing has been and is to come: "when is" asks for what comes, "when was" for what has been.
+  await l.say('Dentist was on 2 December', { do: 'event', what: 'dentist', day: '2026-12-02' }); await l.say('Dentist on 8 January at 10', { do: 'event', what: 'dentist', day: '2027-01-08', time: '10:00' }); assert.match((await ask('When is my dentist?', { what: 'dentist' })).line!, /8 Jan/); assert.match((await ask('When was I last at the dentist?', { what: 'dentist' })).line!, /2/); assert.doesNotMatch((await ask('When was I last at the dentist?', { what: 'dentist' })).line!, /8 Jan/);
+  assert.match((await ask("When was Asha's birthday?", { what: "Asha's birthday", who: 'Asha' })).line!, /2/);
+});
+
+/** The same life on two devices, apart for a while. */
+async function apart() {
+  const a = await life(), b = await life(); await a.say('Remember that Amma is allergic to nuts', { do: 'remember', what: 'Amma is allergic to nuts', who: 'Amma' }); b.e.store.join(a.e.store.snapshot()); const { id } = known(a.e)[0];
+  await b.e.run({ do: 'edit', id, set: { text: 'Amma is allergic to nuts and prawns' } }); a.go('2026-12-18T10:00'); await a.e.run({ do: 'edit', id, set: { text: 'Amma is not allergic to nuts' } });
+  const meet = () => { const x = a.e.store.snapshot(), y = b.e.store.snapshot(); a.e.store.join(y); b.e.store.join(x); a.e.tick(); b.e.tick(); }; meet(); return { a, b, meet };
+}
+type Asked = { id: string; asks?: { paper: string; key: string; text: string; options: { key: string; label: string }[] } };
+const question = async (e: Host) => ((await e.once('bell', {})).questions as Asked[]).filter((q) => q.asks?.key === 'versions');
+test('a fact that two devices corrected apart is asked about, and until then both are said and neither leads', async () => {
+  const { a, b, meet } = await apart(); for (const { e } of [a, b]) { const [q] = await question(e); assert.deepEqual(q.asks!.options.map((o) => o.label).sort(), ['Amma is allergic to nuts and prawns', 'Amma is not allergic to nuts', 'Both are right']); }
+  const t = await a.say('What is Amma allergic to?', { do: 'ask_known', what: 'allergic', who: 'Amma' }); assert.match(t.line!, /nuts and prawns.*not allergic|not allergic.*nuts and prawns/); assert.match(t.line!, /two devices/i);
+  const [q] = await question(a.e), right = q.asks!.options.find((o) => /prawns/.test(o.label))!; assert.ok((await a.e.run({ do: 'paper', paper: q.asks!.paper, key: 'versions', option: right.key })).ok); assert.deepEqual(known(a.e).map((k) => k.name), ['Amma is allergic to nuts and prawns']); assert.deepEqual(await question(a.e), []);
+  b.go('2026-12-18T12:00'); meet(); assert.deepEqual(known(b.e).map((k) => k.name), ['Amma is allergic to nuts and prawns']); assert.deepEqual(await question(b.e), []); assert.match((await b.say('What is Amma allergic to?', { do: 'ask_known', what: 'allergic', who: 'Amma' })).line!, /prawns/);
+});
+test('both may be right, and then nobody asks again', async () => {
+  const { a, b, meet } = await apart(), [q] = await question(a.e); assert.ok((await a.e.run({ do: 'paper', paper: q.asks!.paper, key: 'versions', option: 'both' })).ok); assert.equal(known(a.e).length, 2); assert.deepEqual(await question(a.e), []); meet(); assert.deepEqual(await question(b.e), []);
+  assert.equal((await a.e.run({ do: 'paper', paper: q.asks!.paper, key: 'versions', option: 'x' })).ok, false); assert.equal(known(b.e).length, 2);
+});

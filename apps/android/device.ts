@@ -58,8 +58,11 @@ const locked = () => /deviceLocked=1/.test(sh('dumpsys trust'));
 const lock = async () => { sh('input keyevent 223'); await until('the phone locks', 15, locked); };
 async function unlock() {
   if (byHand) { if (locked()) await please('Unlock the phone.'); return; }
-  sh('input keyevent 224'); await wait(500); sh('wm dismiss-keyguard'); await wait(1200); sh(`input text ${PIN}`); sh('input keyevent 66');
-  await until('the phone unlocks', 15, () => !locked());
+  // A slow phone that was asleep loses the first keys, and then waits with half a code. Three times at most: after five wrong ones Android makes everybody wait.
+  for (let n = 1; ; n++) {
+    sh('input keyevent 224'); await wait(500 * n); sh('wm dismiss-keyguard'); await wait(1200 * n); sh(`input text ${PIN}`); sh('input keyevent 66');
+    try { await until('the phone unlocks', 8, () => !locked()); if (n > 1) line(`note  the phone unlocked at the ${n}. try`); return; } catch (e) { if (n === 3) throw e; }
+  }
 }
 /** Finds a word on the screen, whichever app drew it, and presses it. */
 async function press(words: string) {
@@ -253,11 +256,11 @@ async function ownDay() { await start(); await page("location.href = '/'"); awai
 interface Turn { state: string; change?: string }
 interface Planned { id: string; at: number; about?: string; title: string; exact: boolean; soft?: true }
 const say = async (text: string) => { const t = await told<Turn>({ k: 'say', text }); must(t.change, `"${text}" was not filed: ${JSON.stringify(t).slice(0, 300)}`); return t.change; };
-const planned = async (title: string) => { const e = (await told<{ entries: Planned[] }>({ k: 'agenda' })).entries.find((x) => x.title === title); must(e, `nothing is to ring for ${title}`); return e; };
+const planned = async (title: string) => { const e = (await told<{ entries: Planned[] }>({ k: 'agenda' })).entries.filter((x) => x.title === title); must(e.length === 1, `${e.length} are to ring for ${title}, and not one`); return e[0]; };
 /** Swiped away, or closed by Android to have its memory: the process is gone, and what it asked of Android stays. "Force stop" in the settings is something else, and takes the alarms along. */
 const end = async () => { sh('input keyevent 3'); await wait(1500); await until('the app has ended', 20, () => { sh(`am kill ${APP}`); return !pid(); }); };
-for (const ended of [false, true]) await check(`A plain reminder rings within five seconds of its minute and softly, ${ended ? 'the app ended' : 'the app in the background'}, the phone in deep sleep`, async () => {
-  await ownDay(); const change = await say('Remind me to stretch in 2 minutes'), { at, about, exact, soft } = await planned('Stretch'); must(exact && soft, `the agenda says exact ${exact}, soft ${soft}`);
+for (const [ended, words, title] of [[false, 'stretch', 'Stretch'], [true, 'open the window', 'Open the window']] as const) await check(`A plain reminder rings within five seconds of its minute and softly, ${ended ? 'the app ended' : 'the app in the background'}, the phone in deep sleep`, async () => {
+  await ownDay(); const change = await say(`Remind me to ${words} in 2 minutes`), { at, about, exact, soft } = await planned(title); must(exact && soft, `the agenda says exact ${exact}, soft ${soft}`);
   await until('the alarm is set', 10, () => toRing(sh('dumpsys alarm'), APP) > 0); if (ended) await end(); await lock(); sh('dumpsys battery unplug'); trySh('dumpsys deviceidle force-idle');
   try {
     must(now() < at - 5000, 'its minute was there before the phone slept'); const deep = trySh('dumpsys deviceidle get deep'); if (ended) must(!pid(), 'the app runs again before it rings');
@@ -266,7 +269,7 @@ for (const ended of [false, true]) await check(`A plain reminder rings within fi
 });
 await check('A notice goes when what rang is undone, deleted, done or moved in the app, and a tablet when it is taken. What still stands stays', async () => {
   await ownDay(); const clock = await page<string>("new Date(Math.ceil(Date.now() / 60000) * 60000 + 120000).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })"), changes: Record<string, string> = {};
-  const names = { Stretch: 'stretch', 'Water the plants': 'water the plants', 'Call the bank': 'call the bank', 'Buy stamps': 'buy stamps', 'Read the letter': 'read the letter' };
+  const names = { 'Post the parcel': 'post the parcel', 'Water the plants': 'water the plants', 'Call the bank': 'call the bank', 'Buy stamps': 'buy stamps', 'Read the letter': 'read the letter' };
   for (const [title, words] of Object.entries(names)) changes[title] = await say(`Remind me to ${words} in 3 minutes`);
   await say(`Vitamin D tablet every day at ${clock}`); const id: Record<string, string> = {}; for (const title of Object.keys(names)) id[title] = (await planned(title)).about!;
   const own = () => ringing().map((x) => x.key).filter((k) => k.startsWith('dose@') || Object.values(id).includes(k)), lie = (n: number) => until(`${n} notices, and there are ${own().length}`, 15, () => own().length === n);
@@ -274,7 +277,7 @@ await check('A notice goes when what rang is undone, deleted, done or moved in t
   const gone = async (what: string, key: (k: string) => boolean, c: object, n: number) => { await told({ k: 'run', c }); await lie(n).catch((e: Error) => { throw new Error(`${what}: ${e.message}`); }); must(!own().some(key), `${what}: its own is still there, and another one went`); };
   const day = await page<string>("new Intl.DateTimeFormat('en-CA').format(Date.now() - 4 * 3600e3)"), d = await told<Record<string, unknown>>({ k: 'once', view: 'day', input: { day } }), dose = Object.values(d).flatMap((x) => (Array.isArray(x) ? x as { id?: string; name?: string }[] : [])).find((x) => /vitamin d/i.test(x.name ?? ''))?.id; must(dose, 'the tablet is not on the day');
   await gone('the tablet was taken', (k) => k.startsWith('dose@'), { do: 'tick', id: dose, done: true }, 5);
-  await gone('undone', (k) => k === id.Stretch, { do: 'undo', change: changes.Stretch }, 4); await gone('deleted', (k) => k === id['Water the plants'], { do: 'forget', id: id['Water the plants'] }, 3);
+  await gone('undone', (k) => k === id['Post the parcel'], { do: 'undo', change: changes['Post the parcel'] }, 4); await gone('deleted', (k) => k === id['Water the plants'], { do: 'forget', id: id['Water the plants'] }, 3);
   await gone('done', (k) => k === id['Call the bank'], { do: 'tick', id: id['Call the bank'], done: true }, 2); const next = await page<string>("new Intl.DateTimeFormat('en-CA').format(Date.now() + 20 * 3600e3)");
   await gone('moved', (k) => k === id['Buy stamps'], { do: 'move', id: id['Buy stamps'], day: next, at: '18:00' }, 1); must(own()[0] === id['Read the letter'], 'the one that nobody touched went');
   await told({ k: 'run', c: { do: 'undo', change: changes['Read the letter'] } }); return 'six rang, five went one by one, one stayed';

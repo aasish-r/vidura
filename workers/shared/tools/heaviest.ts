@@ -13,7 +13,6 @@ import { invites } from '../test/lives.ts';
 import { folder, HERE, service, type Service, tidy } from '../test/service.ts';
 
 const HOST = 'vidura-app.pages.dev', disk = folder('heaviest'), seen: Record<string, number[]> = {};
-const note = (name: string, ms: number): void => { seen[name] ??= []; seen[name].push(ms); };
 const spent = (pid: string): number => readdirSync(`/proc/${pid}/task`).reduce((n, t) => { try { return n + Number(readFileSync(`/proc/${pid}/task/${t}/schedstat`, 'utf8').split(' ')[0]); } catch { return n; } }, 0);
 /** Only the runtimes that this process started. */
 const runtimes = (): string[] => { try { return execFileSync('pgrep', ['-P', String(process.pid), '-x', 'workerd'], { encoding: 'utf8' }).split('\n').filter(Boolean); } catch { return []; } };

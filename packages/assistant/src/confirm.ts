@@ -69,6 +69,7 @@ export function confirm(deeds: Deed[], h: Speaker, v: Voice, untold?: string): s
   const d = deeds[0], thing = cap((d.dose || d.what).trim()), when = whenText(d.when, h, v), day = when || whenText({ day: h.me.today }, h, v);
   const amount = d.money ? h.f.money(d.money.minor, d.money.currency) : d.do === 'goal' ? d.measure?.text ?? '' : '', who = d.who?.name ?? '';
   if (d.heard) return amount && thing ? say('heardMoney', { amount, kind: thing.toLowerCase() }, v) : say('heard', { thing: thing || amount }, v);
+  if (d.rests?.length && (d.do === 'drop' || d.left)) { const at = d.turn?.at ?? d.when.at!; return say(d.turn ? 'doseOff' : 'hourOff', { thing, time: h.f.clock(at), times: d.rests.map((x) => h.f.clock(`${h.me.today}T${x}`)).join(', ') }, plainVoice(v)); }
   if (d.stays && d.dose && d.when.at) return say('fromTomorrow', { thing, time: h.f.clock(d.when.at), at: h.f.clock(d.stays) }, plainVoice(v));
   switch (d.do) {
     case 'spend': return d.what ? say('money', { amount, kind: d.what, day }, v) : say('moneyBare', { amount, day }, v);
@@ -85,7 +86,7 @@ export function confirm(deeds: Deed[], h: Speaker, v: Voice, untold?: string): s
     case 'move': return when ? say('moved', { thing, when }, v) : say('noDayNow', { thing }, v);
     case 'done': return say('done', { thing }, v);
     case 'drop': return d.when.day ? say('droppedDay', { thing, day }, v) : say('dropped', { thing }, v);
-    case 'log': if (d.turn && d.dose) return say('doseTaken', { thing: cap(d.dose), time: h.f.clock(d.turn.at) }, plainVoice(v)); if (d.left) return say('leftOut', { thing, day }, v); if (d.when.at && d.when.untilAt && /^(slept|sleep|soy[ai])$/i.test(d.what)) return say('slept', { from: h.f.clock(d.when.at), to: h.f.clock(d.when.untilAt) }, v); return d.measure || amount ? say('reading', { thing, value: d.measure?.text ?? amount, day }, v) : say('happened', { thing, day }, v);
+    case 'log': if (d.turn && d.dose && !d.left) return say('doseTaken', { thing: cap(d.dose), time: h.f.clock(d.turn.at) }, plainVoice(v)); if (d.left) return say('leftOut', { thing, day }, v); if (d.when.at && d.when.untilAt && /^(slept|sleep|soy[ai])$/i.test(d.what)) return say('slept', { from: h.f.clock(d.when.at), to: h.f.clock(d.when.untilAt) }, v); return d.measure || amount ? say('reading', { thing, value: d.measure?.text ?? amount, day }, v) : say('happened', { thing, day }, v);
     case 'track': return say('counting', { thing }, v);
     case 'goal': if (d.repeat && d.money) return say('goalDeposit', { thing, amount, often: abroad(OFTEN_ABROAD, d.repeat, v.other) ?? OFTEN[v.lang === 'hi' ? 'hi' : 'en'][d.repeat], day: whenText({ day: d.when.day }, h, v) }, v); return amount ? (when ? say('goal', { thing, amount, day: when }, v) : say('goalNoDay', { thing, amount }, v)) : say('goalNoAmount', { thing }, v);
     case 'remember': return say('remembered', {}, v);

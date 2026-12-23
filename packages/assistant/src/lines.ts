@@ -33,6 +33,11 @@ export const LINES = table({
   ringsAlready: { en: '{thing} rings at {times} already. Shall it ring at {time} instead, or as well?', hi: '{thing} {times} par pehle se bajti hai. {time} par uski jagah baje, ya dono?' },
   whichMoves: { en: '{thing} rings at {times}. Which one shall ring at {time}?', hi: '{thing} {times} par bajti hai. Kaun si {time} par baje?' },
   fromTomorrow: { en: '{thing} is {time} from tomorrow. Today it stays at {at}.', hi: '{thing} kal se {time}. Aaj {at} par hi.' },
+  allOfThem: { en: 'All of them', hi: 'Sab' },
+  hourOff: { en: '{thing} at {time} is off. {times} rings on.', hi: '{thing}, {time}: band. {times} bajti rahegi.' },
+  doseOff: { en: '{thing}, {time}: left out today. {times} rings.', hi: '{thing}, {time}: aaj nahi. {times} bajegi.' },
+  /** A no about a medicine that rings. "Nothing rings for this" would be untrue. */
+  ringsOn: { en: 'I changed nothing. {thing} rings at {times} as before.', hi: 'Kuch nahi badla. {thing} pehle ki tarah {times} par bajegi.' },
   insteadOf: { en: 'Instead of {time}', hi: '{time} ki jagah' },
   asWell: { en: 'As well', hi: 'Dono' },
   thisOrNew: { en: 'Is this your {thing}, or a new one?', hi: 'Yeh aapki {thing} hai, ya nayi?' },

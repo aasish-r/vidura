@@ -18,6 +18,13 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['"stop the morning one" stops both', 'packages/assistant/src/other-hour.ts', "if (by?.length === 1) return { deeds: put(as(by[0])) }; if (d.do === 'drop') return by ?", "if (d.do === 'drop') return by && false ?", 'other-hour', 'Stop the morning metformin'],
+  ['"stop the one of eight" leaves out the one of tonight', 'packages/engine/src/deeds.ts', "this.hours(x.dose).filter((r) => r.id === x.replaces).map(", "this.hours(x.dose).slice(1).map(", 'other-hour', 'Stop the morning metformin'],
+  ['"skip it tonight" leaves out the one of this morning', 'packages/assistant/src/other-hour.ts', 'const by = meantBy(all, said,', "const by = meantBy(all, '',", 'other-hour', 'said in the morning, leaves out'],
+  ['"skip it", and nobody asks which', 'packages/assistant/src/other-hour.ts', 'return ask(open, as);\n', 'return { deeds: put(as(open[0])) };\n', 'other-hour', 'said in the morning, leaves out'],
+  ['the evening one is said, and the near one moves', 'packages/assistant/src/other-hour.ts', "d.replaces ? rings.filter((m) => m.id === d.replaces) :", '', 'other-hour', 'it is that hour that moves'],
+  ['a move becomes the name of a medicine', 'packages/assistant/src/dose-alone.ts', '(?:move|shift|change|push|reschedule|cancel|from|doctor|', '(?:doctor|', 'other-hour', 'a move is no name'],
+  ['"Nothing rings for this" of a tablet that rings', 'packages/assistant/src/turn.ts', "return m && new Set(of.map((x) => fold(x.name))).size === 1 ? say('ringsOn'", "return m && false ? say('ringsOn'", 'other-hour', 'nobody is told that nothing rings'],
   ['a tablet that is moved is doubled', 'packages/assistant/src/turn.ts', 'if (move) return move;', '', 'other-hour', 'it is moved and not doubled'],
   ['a second hour is filed beside the first, and nothing says so', 'packages/assistant/src/other-hour.ts', 'if (!rings.length || !fresh.length)', 'if (rings.length || !fresh.length)', 'other-hour', 'instead, or as well'],
   ['moved to an hour that is over, tonight rings no more', 'packages/engine/src/deeds.ts', '...(open && over && !open.moves?.length ?', '...(open && !over && !open.moves?.length ?', 'other-hour', 'is over today'],
@@ -78,7 +85,7 @@ const BREAKS = [
   ['an hour said for tonight is put on a day that is over', 'packages/assistant/src/days.ts', "when.day === o.today && gone && (over", "when.day === o.today && !gone && (over", 'midnight', 'long over'],
   ['ten past midnight was a day ago', 'packages/engine/src/deeds.ts', "clock < '04:00' && next <= this.c.now ? next", "clock < '04:00' && next < '0' ? next", 'midnight', 'long over'],
   ['a call moved to a later hour of the night goes to the night before', 'packages/engine/src/commands.ts', "(clock < '04:00' || c.now.slice(0, 10) > to) ? addDays(to, 1)", "(clock < '04:00' || c.now.slice(0, 10) > to) ? to", 'midnight', 'long over'],
-  ['the tablet of the night before is taken again', 'packages/engine/src/deeds.ts', 'night = day === c.today && c.now.slice(0, 10) === next', 'night = day !== c.today && c.now.slice(0, 10) === next', 'midnight', 'the tablet of half past'],
+  ['the tablet of the night before is taken again', 'packages/engine/src/doses.ts', '(h.when.day === c.today || at <= c.now)', 'h.when.day === c.today', 'midnight', 'the tablet of half past'],
   ['after a choice nobody hears who was not told', 'packages/engine/src/turns.ts', 'if (who !== undefined) return', 'if (false) return', 'turns', 'after a choice that touches'],
   ['after a move nobody hears who was not told', 'packages/engine/src/commands.ts', 'd.ok && who !== undefined ?', 'false ?', 'turns', 'after a move that touches'],
   ['to call Asha later is said to need telling her', 'packages/engine/src/untold.ts', "if (OWN.test(words.trim())) return;", '', 'turns', 'after a choice that touches'],

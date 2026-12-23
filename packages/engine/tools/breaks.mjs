@@ -475,7 +475,8 @@ const BREAKS = [
   ['a monthly sum is no deposit', 'packages/engine/src/deeds.ts', 'if (each) { this.deposit(x, name, by); return; }', '', 'gives', 'a monthly sum'],
   ['a deposit is written over with the purchase', 'packages/engine/src/turns.ts', '!x.s.get(n.id) && !n.slot &&', '!x.s.get(n.id) &&', 'gives', 'one goal of their own'],
   ['Have and owe looks for the mark by itself', 'packages/engine/src/answers/line.ts', 'fund = free && givesWay(c.s, free.unit, c.today).one', 'fund = free && c.s.things().find((t) => t.takesSpare)', 'gives', 'Have and owe names'],
-  ['two phones write one payment twice', 'packages/money/src/file.ts', '`pay:${tag(`${what}|${nth}`)}`', '`pay:${tag(`${what}|${nth}|${Math.random()}`)}`', '../money/file', 'two phones: nothing is written twice'],
+  ['two phones write one payment twice', 'packages/money/src/file.ts', '`pay:${tag(`${what(l)}|${nth.get(l)}`)}`', '`pay:${tag(`${what(l)}|${nth.get(l)}|${Math.random()}`)}`', '../money/file', 'two phones: nothing is written twice'],
+  ['statements: equal lines are numbered from one again on each paper', 'packages/money/src/file.ts', ': mail ? 1 : n]', ': 1]', '../money/equal-statements', 'a statement with one tea'],
   // Medicines
   ['a film moves a dose', 'packages/core/src/futures.ts', '&& !isDose(s, h) && !p.drop', '&& !p.drop', 'medicine', 'a film over a medicine'],
   ['a proposal leaves a dose out', 'packages/core/src/futures.ts', 'drop: asked.drop.filter(own)', 'drop: asked.drop', 'medicine', 'a second door'],

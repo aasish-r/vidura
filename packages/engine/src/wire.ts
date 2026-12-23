@@ -92,7 +92,7 @@ export function connect(first: Port, shell?: Shell): Engine & { move(to: Port | 
     for (const [k, w] of waits) { waits.delete(k); w.fail(new Error('NotOpen')); }
   };
   const end = (s: Status) => {
-    port = undefined; dead = s; for (const { ask, draw } of draws.values()) if (ask.k === 'status') draw(s as never);
+    port = undefined; dead = s; ahead = undefined; for (const { ask, draw } of draws.values()) if (ask.k === 'status') draw(s as never);
     for (const [k, w] of waits) { waits.delete(k); w.fail(new Error('Stopped')); }
   };
   return {

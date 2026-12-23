@@ -227,6 +227,8 @@ const BREAKS = [
   ['a question takes the place of an answer that is there', 'packages/engine/src/twins.ts', '=> !!r.change || r.state === \'done\'', '=> !!r.change || r.state === \'asking\' || r.state === \'done\'', 'twins', 'gives way to nothing'],
   ['what somebody has worked on is taken from them', 'packages/core/src/store.ts', '|| mine.has(r.at))) ops.push({ id, f: \'gone\'', '|| mine.has(r.at) || r)) ops.push({ id, f: \'gone\'', 'twins', 'worked on what the other'],
   ['the first look fetches the rules in front of the day', 'packages/engine/src/look-first.ts', '  e.stop();\n', '', 'look-first', 'the first look only looks'],
+  ['a window told that everything is forgotten draws today again', 'packages/engine/src/wire.ts', 'port = undefined; dead = s; ahead = undefined;', 'port = undefined; dead = s;', 'wire', 'keeps no day'],
+  ['and so it does for a person with two windows', 'packages/engine/src/wire.ts', 'port = undefined; dead = s; ahead = undefined;', 'port = undefined; dead = s;', 'windows', 'in the same second'],
   ['what was sent along with the first look is shown again later', 'packages/engine/src/wire.ts', "if (w?.ask.k === 'status' && (m.out as Status).ready) ahead = undefined;", '', 'wire', 'today goes along'],
   ['today is drawn a second time from the first look', 'packages/engine/src/wire.ts', 'if (sent?.day === day) { h.last = sent.key; return; }', '', 'wire', 'today goes along'],
   ['whoever asked before today came gets nothing', 'packages/engine/src/wire.ts', 'if (asks(ask, m.day)) draw(m.out as never);', ';', 'wire', 'today goes along'],

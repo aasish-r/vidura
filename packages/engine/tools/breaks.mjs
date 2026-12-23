@@ -189,6 +189,8 @@ const BREAKS = [
   ['the rules read on without the table', 'packages/assistant/src/numbers.ts', "if (lacksIndia(text)) throw new NoTable", "if (false) throw new NoTable", '../assistant/india', 'without the table no rule'],
   ['what was made before the table came is kept', 'packages/assistant/src/numbers.ts', 'india = table; filled++;', 'india = table;', '../assistant/india', 'it comes, and everything'],
   ['typed words do not call for the table', 'packages/assistant/src/numbers.ts', 'INDIC.test(text) || (text.match', 'INDIC.test(text) || (false as boolean) && (text.match', '../assistant/india', 'made from the table'],
+  ['a figure somebody uses on a card is taken for what they bought', 'packages/assistant/src/numbers.ts', '!NO_THING.test(thing) && PAID_WITH', 'PAID_WITH', '../assistant/card-and-after', 'may be the PIN of a card'],
+  ['"after" stays in the name of what rings at three', 'packages/assistant/src/reader.ts', 'pattern(fromHour(paidWith(raw))', 'pattern(paidWith(raw)', '../assistant/card-and-after', 'is three'],
   ['a long number is a quantity by the word behind it', 'packages/assistant/src/numbers.ts', '!LONG.test(s) && SCALE', 'SCALE', '../assistant/quantity', 'four digits or more'],
   ['half a sum is a sum', 'packages/assistant/src/amounts.ts', 'if (cut) { cuts.push', 'if (cut && i < 0) { cuts.push', '../assistant/half', 'is no sum'],
   ['a slip is mended without asking', 'packages/assistant/src/understood.ts', "amount: '', ...offered(", "amount: a.amount, ...offered(", '../assistant/half', 'is no sum'],

@@ -256,7 +256,7 @@ export const L = {
     refused: (copied: boolean) => `For an hour the server has not taken what is here, so ${copied ? 'the locked copy is an older one' : 'there is no locked copy yet'}. Your records are safe on this device. I try again every quarter of an hour.`,
     rests: (at: string) => `The server rests until ${at}.`, offline: 'It goes when there is a connection.',
     /** A passkey or a key on paper that was used here and is of no use on a new device any more. */
-    hollow: (paper: boolean) => paper ? 'Your key on paper does not open your records any more. Somebody changed the key to them and left yours out. Make a new one now, while this device opens them.' : 'Your passkey does not open your records any more. Somebody changed the key to them and left yours out. Make a key on paper now, while this device opens them.',
+    hollow: (paper: boolean) => paper ? 'Your key on paper does not open your records any more. Somebody changed the key to them and left yours out. Make a new one now, while this device opens them.' : 'The lock of this device does not open your records any more. Somebody changed the key to them and left yours out. Make a key on paper now, while this device opens them.',
     /** `who`: the device or the key whose change it was. */
     strange: (who: string) => `The key to your records was changed from ${who}, and the new one does not open here. So I have stopped copying. Your records are safe on this device, and new words are kept here. If you did not do that, look at who can open your records.`,
     stopped: {
@@ -287,7 +287,7 @@ export const L = {
     twoSealed: (name: string) => `${name}: two were sealed`, twoWhich: 'On two devices that had not heard of each other. Which one is right?', twoFirst: (name: string) => `${name}: two are sealed already, on two devices. Say under Sealed which one is right, and then there is room for this.`, sealedOn: (where: string, when: string) => `On ${where}, ${when}`,
     sealAnew: 'What you sealed before no longer opens, on any device. Shall I start again with this one?', fault: 'The server’s answer does not fit what is here, so I did not go on. Nothing was changed.',
     /** On a device that came in with a key nobody has confirmed. */
-    near: (number: string) => `Another device of yours was in use in the last thirty days, so a key is not made here by waiting. Open Vidura there, choose this device under Your devices, and say that it is yours. Its number is ${number}. Your fingerprint or a key on paper that you confirmed does it here at once.`,
+    near: (number: string) => `Another device of yours was in use in the last thirty days, so a key is not made here by waiting. Open Vidura there, choose this device under Your devices, and say that it is yours. Its number is ${number}. {Lock} or a key on paper that you confirmed does it here at once.`,
     withoutGuest: (number: string) => `It can be made here in seven days, if no other device of yours has been in use for thirty. Is one in use? Then open Vidura there, choose this device under Your devices, and say that it is yours. Its number is ${number}.`,
     myNumber: (number: string) => `This device came in with a key that nobody has confirmed. Say on another device of yours that it is yours. Its number is ${number}.`,
     yours: 'This device came in with a key that nobody has confirmed. Is it yours?',

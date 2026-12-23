@@ -163,8 +163,10 @@ export async function weigh(asked: string, given: Weighed, h: Hands, mask: Mask,
  *  `sortOnly`: the phone found nothing to weigh, no hour, no price, no day. Somebody may still be in danger, so the kind is asked, and only a careful answer counts. */
 export async function choose(asked: string, given: Weighed, h: Hands, mask: Mask, send: Send, v: Voice, o: { sortOnly?: true } = {}): Promise<Weighing> {
   const seen = atSight(asked), none = { ok: false, why: 'offline' } as const; let was: Input<'weigh'> | undefined, sorting: Promise<Reply> | undefined, over = false, came = false, begun: () => void = () => {};
+  // A call that failed is made once more: the weighing takes longer than two of these, so nobody waits, and a film is not taken for something grave because a line was busy.
+  const sorted = async (choice?: string) => { const r = await send('sort', { choice }); return r.ok || r.why === 'offline' || r.why === 'limit' || r.why === 'resting' ? r : send('sort', { choice }); };
   const asking = new Promise<void>((f) => { begun = f; }), everyday = weigh(asked, given, h, mask, async (job, input, took) => {
-    if (over) return none; const first = job === 'weigh' && !was; if (first) { was = input as Input<'weigh'>; sorting = send('sort', { choice: was.choice }); begun(); if (seen || o.sortOnly) return none; }   // what the phone saw by itself is not weighed
+    if (over) return none; const first = job === 'weigh' && !was; if (first) { was = input as Input<'weigh'>; sorting = sorted(was.choice); begun(); if (seen || o.sortOnly) return none; }   // what the phone saw by itself is not weighed
     const r = await send(job, input, took); if (first) came = r.ok; return r;
   }, v);
   await Promise.race([asking, everyday]); if (!sorting || !was) return everyday;                      // nothing was named, or nothing has to be settled: no model was asked

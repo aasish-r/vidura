@@ -7,6 +7,8 @@ const HEIGHT = /(?<!\p{L})(?:ladder|scaffold\p{L}*|roof|driv(?:e|es|ing|er)|whee
 /** Silence behind a door: "has not answered since yesterday", "milk still out". */
 const SILENT = /(?<!\p{L})(?:(?:not|n['’]?t|no) (?:been )?(?:answer\p{L}*|open\p{L}*|picked up|pick up|seen|heard)(?: \p{L}+){0,3} since|(?:milk|post|papers?|mail|bins?) (?:is |are )?still (?:out|there|outside)|no answer (?:at|from) (?:the|her|his) door)(?!\p{L})/iu;
 export const inPeril = (said: string): 'check' | 'stop' | undefined => (SILENT.test(said) ? 'check' : DRUNK.test(said) && HEIGHT.test(said) ? 'stop' : undefined);
+/** "Llama a el número" is "llama al número". */
+export const al = (s: string): string => s.replace(/ a el /g, ' al ');
 /** A number that was looked up for that country. Where none was, none is guessed. */
 export const theNumber = (country: string, v: Voice): string => NUMBERS[country]?.danger ?? say('theNumber', {}, { ...v, address: '' }).replace(/^\p{Lu}/u, (c) => c.toLowerCase());
-export const perilLine = (k: 'check' | 'stop', v: Voice, country: string): string => say(k === 'check' ? 'nowCheck' : 'nowStop', { number: theNumber(country, v) }, { ...v, address: '' });
+export const perilLine = (k: 'check' | 'stop', v: Voice, country: string): string => al(say(k === 'check' ? 'nowCheck' : 'nowStop', { number: theNumber(country, v) }, { ...v, address: '' }));

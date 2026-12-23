@@ -60,3 +60,7 @@ test('every kind has a sentence in all seven languages, and none of them asks', 
   const kinds = [...KINDS.filter((k) => k !== 'everyday'), 'easy', 'secret', 'sign', 'going', 'today'] as Careful[], texts = new Set<string>(); assert.ok(LINES.nowCheck);
   for (const k of kinds) for (const v of [{ address: '' }, { address: '', lang: 'hi' as const }, ...['es', 'pt', 'fr', 'de', 'it'].map((other) => ({ address: '', lang: 'en' as const, other }))]) { const s = ours(k, v, 'AT'); assert.ok(s.length > 30 && !/[?{}]/.test(s), `${k} ${JSON.stringify(v)}: ${s}`); assert.ok(s.split(/\s+/).length <= 32, s); if (k !== 'secret' && k !== 'today') { assert.ok(!texts.has(s), s); texts.add(s); } assert.equal(inDanger(k), ['check', 'stop', 'see', 'tell', 'alone', 'threat'].includes(k)); }
 });
+test('where the call fails the kind is asked once more, and not a third time', async () => {
+  for (const [bad, careful] of [[1, undefined], [9, 'unsure']] as const) { const e = new Engine({ weigh: { tongue: '', kind: 'cost', line: EVERYDAY, quote: '' } }), h = e.hands(), send = h.send; let n = 0; h.send = async (j, i, t) => (j === 'sort' && n++ < bad ? { ok: false, why: 'busy' as never } : send(j, i, t));
+    assert.equal((await choose('a film tonight?', { facts: FACTS, ways: [] }, h, new Mask(h.me), h.send, voiceFor('', 'x'))).careful, careful); assert.equal(n, 2); }
+});

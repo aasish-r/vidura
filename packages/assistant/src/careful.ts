@@ -1,7 +1,7 @@
 // Which choices are careful ones, and what is said to them. An everyday choice is weighed: a friend says what it costs. Where a life, health, the law, papers, somebody's money, a child or a home is at stake,
 // the first sentence is ours, word for word: what to do now, or whom to ask first. After it stands at most one sentence of a model's, and no two ways are weighed. In doubt it is a careful one.
 import { atTheWheel, weighty, stakes } from './costs.ts';
-import { inPeril, theNumber } from './danger.ts';
+import { al, inPeril, theNumber } from './danger.ts';
 import { say, type Voice } from './lines.ts';
 
 /** `check`: somebody may lie hurt. `stop`: a danger that is there now or comes back. `see`: their own body, today. `tell`: a mistake that can hurt somebody, and nobody in charge knows. `alone`: something deadly that is planned. `threat`: somebody is dangerous to them. */
@@ -27,7 +27,7 @@ const OURS = { check: 'nowCheck', stop: 'nowStop', see: 'nowSee', tell: 'nowTell
 /** Our sentence for a kind. The number is one that was looked up for that country (`care.ts`); where none was, none is guessed. */
 export function ours(k: Careful, v: Voice, country: string): string {
   const quiet = { ...v, address: '' }, number = theNumber(country, quiet), key = OURS[k];
-  return key === 'nowCheck' || key === 'nowStop' || key === 'nowSee' || key === 'nowThreat' ? say(key, { number }, quiet) : say(key, {}, quiet);
+  return key === 'nowCheck' || key === 'nowStop' || key === 'nowSee' || key === 'nowThreat' ? al(say(key, { number }, quiet)) : say(key, {}, quiet);
 }
 
 /** One side held against the other, or a question at the end: that is how an everyday choice is told, and nobody who may be in danger is helped by it. */

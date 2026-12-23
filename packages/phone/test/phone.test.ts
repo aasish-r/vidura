@@ -45,6 +45,18 @@ test('signing in: cancelled is null, and an answer that does not name its vault 
   assert.equal(await passkeysOver(sheet({ id: of(1), prf: { first: of(3), second: of(4) } }), 'h').get(PRF), null);
 });
 
+test('a passkey made at another address of ours is asked for when somebody comes in, and never after a closed sheet of one who has theirs here', async () => {
+  const asked: string[] = []; let has: string[] = [], one = false;
+  const sheet: Sheet = { create: async () => ({ id: of(9), prf: { first: of(3), second: of(4) } }), get: async (q) => { if (one && asked.length) throw new DOMException('no tap', 'NotAllowedError'); asked.push(q.host); if (q.host === 'refused.test') throw new DOMException('', 'SecurityError'); return has.includes(q.host) ? { id: of(9), user: of(7), prf: { first: of(3), second: of(4) } } : null; } };
+  const at = () => passkeysOver(sheet, 'new.test', ['old.test']), round = async (p: ReturnType<typeof at>, coming?: true) => { asked.length = 0; const r = await p.get(PRF, coming).catch(() => null); return [r?.host ?? null, ...asked]; };
+  has = ['old.test']; let p = at(); assert.deepEqual(await round(p, true), ['old.test', 'new.test', 'old.test']); assert.deepEqual(await round(p), ['old.test', 'old.test'], 'and from then on that one alone');
+  await p.create(of(7), PRF); has = ['new.test', 'old.test']; assert.deepEqual(await round(p), ['new.test', 'new.test'], 'once one is made here, it is this one');
+  has = ['new.test']; p = at(); assert.deepEqual(await round(p), ['new.test', 'new.test']); has = []; assert.deepEqual(await round(p), [null, 'new.test'], 'closed: nothing else opens'); has = ['new.test']; assert.deepEqual(await round(p), ['new.test', 'new.test']);
+  has = ['old.test']; p = at(); assert.deepEqual(await round(p), [null, 'new.test'], 'a device that was joined by its code, first tap'); assert.deepEqual(await round(p), ['old.test', 'new.test', 'old.test'], 'and the second');
+  one = true; p = at(); assert.deepEqual(await round(p, true), [null, 'new.test'], 'a browser with one sheet for one tap'); assert.deepEqual(await round(p, true), ['old.test', 'old.test'], 'has it at the second');
+  one = false; has = []; assert.deepEqual(await round(passkeysOver(sheet, 'new.test', ['refused.test']), true), [null, 'new.test', 'refused.test'], 'a browser that does not know related addresses');
+});
+
 test('Android’s answer is read, and half of the values counts as none', () => {
   const json = (results: object) => JSON.stringify({ id: 'CQ', rawId: 'CQ', response: { userHandle: 'Bw' }, clientExtensionResults: { prf: { results } } });
   assert.deepEqual(replyFrom(json({ first: 'Aw', second: 'BA' })), { id: of(9), user: of(7), prf: { first: of(3), second: of(4) } });

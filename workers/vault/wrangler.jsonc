@@ -25,8 +25,8 @@
   "vars": {
     // Set by workers/online.ts to the commit it puts online. Every answer names it in the header x-vidura-version.
     "VERSION": "",
-    "APP_HOST": "vidura-app.pages.dev",
-    "ALSO_HOSTS": "",
+    "APP_HOST": "vidura.day",
+    "ALSO_HOSTS": "vidura-app.pages.dev",
     "FILES": "r2",
     // Model calls of each kind, per person per day (docs/research/r4.md, 3.9). Other limits are in packages/sync/src/protocol.ts.
     "LIMIT_READ": "150", "LIMIT_WORDS": "25", "LIMIT_PAPER": "60"

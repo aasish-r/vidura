@@ -132,7 +132,7 @@ These cost nothing now and are expensive later. The core has the fields already.
 
 | Setting | Now | Later |
 | --- | --- | --- |
-| `APP_HOST` | the Pages address | `vidura.day` |
+| `APP_HOST` | `vidura.day`, and the Pages address answers as before ([moving.md](moving.md)) | the same |
 | `FILES` | `r2`, the bucket `vidura-files` ([server.md](server.md#files-in-a-bucket)) | the same |
 | Passkeys | bound to the full host, stored beside each passkey | move rehearsed in a test |
 | Previews | never in the production Pages project | the same |

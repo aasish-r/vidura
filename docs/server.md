@@ -80,8 +80,8 @@ A paper key counts as a way in once the person has said that it is written down.
 
 | Where | Name | Now | Meaning |
 | --- | --- | --- | --- |
-| `workers/vault/wrangler.jsonc` | `APP_HOST` | `vidura-app.pages.dev` | Where the app lives. Every sign-in names it |
-| | `ALSO_HOSTS` | empty | Other addresses that still answer, with spaces between. Used during [a move](moving.md) |
+| `workers/vault/wrangler.jsonc` | `APP_HOST` | `vidura.day` | Where the app lives. Every sign-in names it |
+| | `ALSO_HOSTS` | `vidura-app.pages.dev` | Other addresses that still answer, with spaces between ([moving.md](moving.md)). One that somebody has used is never taken out in a hurry |
 | | `FILES` | `r2` | Where locked files sit: in the person's own database, or in a bucket bound as `BUCKET`. See [Files in a bucket](#files-in-a-bucket) |
 | | `VERSION`, and in the relay too | empty | Set by the script that puts it online: the commit. Every answer names it in the header `x-vidura-version` |
 | | `LIMIT_READ`, `LIMIT_WORDS`, `LIMIT_PAPER` | 150, 25, 60 | Model calls for one person in a day |
@@ -145,13 +145,13 @@ By hand, from a clean and newest `main`: `npm run check`, `npm run build --works
 To make invites:
 
 ```sh
-OWNER_KEY=... node workers/invite.ts https://vidura-app.pages.dev 5 14     # five codes, good for 14 days
-OWNER_KEY=... node workers/invite.ts https://vidura-app.pages.dev 50 14 forum     # the same with a word for the batch, to see later how many of them came
+OWNER_KEY=... node workers/invite.ts https://vidura.day 5 14     # five codes, good for 14 days
+OWNER_KEY=... node workers/invite.ts https://vidura.day 50 14 forum     # the same with a word for the batch, to see later how many of them came
 ```
 
 Do not give a batch of one a word: it would name somebody. The word `check` is for our own checks, which are counted nowhere.
 
-To read the sums, for the owner's page: `COUNT_KEY=... node workers/sums.ts https://vidura-app.pages.dev sums.json`, and with `words` behind it what people told us. [`sums.example.json`](../workers/sums.example.json) shows the file with invented numbers.
+To read the sums, for the owner's page: `COUNT_KEY=... node workers/sums.ts https://vidura.day sums.json`, and with `words` behind it what people told us. [`sums.example.json`](../workers/sums.example.json) shows the file with invented numbers.
 
 ## Limits of the free plan
 

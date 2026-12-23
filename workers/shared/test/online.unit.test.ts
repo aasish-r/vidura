@@ -49,7 +49,9 @@ class Cloud implements Hands {
     return '';
   }
   async api(at: string): ReturnType<Hands['api']> { if (at === 'tokens/verify') return { success: true, result: this.token }; if (!this.counts) return { success: false }; return { success: true, result: at.includes('/objects') ? Array.from({ length: 3 }, (_, i) => ({ id: `${i}`, hasStoredData: i < this.filled })) : [{ id: 'n', script: 'vidura-vault', class: 'Vault' }, { id: 'd', script: 'vidura-vault', class: 'Door' }] }; }
-  async fetch(at: string, init?: RequestInit): Promise<Response> { await this.#next; const { url } = await this.up(); return fetch(at.replace(/^https:\/\/[^/]+/, url), init); }
+  /** What stands at an address instead of our project. */
+  instead?: (at: string) => Response | undefined;
+  async fetch(at: string, init?: RequestInit): Promise<Response> { const other = this.instead?.(at); if (other) return other; await this.#next; const { url } = await this.up(); return fetch(at.replace(/^https:\/\/[^/]+/, url), init); }
   old(commit: string, file: string): string | undefined { return file !== 'workers/vault/src/tables.ts' ? undefined : commit === BEFORE ? FIRST : commit === '1012ca0' ? OLD.steps : undefined; }
   say(line: string): void { this.said.push(line); }
   async wait(): Promise<void> { await new Promise((r) => { setImmediate(r); }); }
@@ -70,6 +72,10 @@ test('it stops at the first part that is not right, touches none of those that c
     const c = new Cloud(); c[how] = part; const said = await run(c); assert.equal(c.did.length, done, `${how} ${part}: ${said}`); assert.ok(said.includes(says), said);
   }
 });
+test('the page is asked for at both addresses: what is put into it on the way to one of them ends it', { timeout: 120_000 }, async () => {
+  const c = new Cloud(); let on = false; c.instead = (at) => { on ||= c.did.some((d) => d.startsWith('pages deploy')); return on && at === 'https://vidura.day/' ? new Response('<!doctype html><script src="https://static.cloudflareinsights.com/beacon.min.js"></script>') : undefined; };
+  assert.match(await run(c), /the front is online and does not answer rightly: https:\/\/vidura\.day: another page than the one that was built/);
+});
 test('before anything is changed: whatever is not right ends it, and nothing was touched', { timeout: 120_000 }, async () => {
   const settings = (c: Cloud, change: (t: string) => string) => { const f = path.join(c.root, 'workers/vault/wrangler.jsonc'); writeFileSync(f, change(readFileSync(f, 'utf8'))); }, unbound = (t: string) => { const without = t.replace(/^\s*"r2_buckets": .*\n/m, ''); assert.notEqual(without, t, 'the settings bind no bucket any more'); return without; };
   const wrong: [string, (c: Cloud) => void, RegExp][] = [
@@ -79,6 +85,8 @@ test('before anything is changed: whatever is not right ends it, and nothing was
     ['a Worker that is too large', (c) => { c.size = 'Total Upload: 9 MiB / gzip: 3.1 MiB'; }, /does not fit the free plan/], ['a size that nobody knows', (c) => { c.size = 'done'; }, /its size is not known/],
     ['files in a bucket, and none is bound', (c) => { settings(c, unbound); }, /no bucket is bound/], ['a bucket that nobody has made', (c) => { c.made = false; }, /nothing good about the bucket vidura-files/],
     ['a bucket with a public address', (c) => { c.bucket = 'Public access is enabled at https://x.r2.dev'; }, /public r2\.dev address/], ['a bucket with a domain', (c) => { c.domains = 'domain: files.example.com\nenabled: Yes'; }, /may answer at a public name/],
+    ['a new address that leads nowhere', (c) => { c.instead = (at) => { if (at.startsWith('https://vidura.day')) throw new TypeError('fetch failed'); return undefined; }; }, /vidura\.day does not lead to our project yet: no answer.*it has to say Active/], ['a new address with something else behind it', (c) => { c.instead = (at) => (at.startsWith('https://vidura.day') ? new Response('{"origins":[]}') : undefined); }, /vidura\.day does not lead to our project yet: something else/],
+    ['the old address sends people on', (c) => { c.instead = (at) => (at.startsWith('https://vidura-app.pages.dev/.well') ? new Response(null, { status: 301, headers: { location: 'https://vidura.day/' } }) : undefined); }, /does not say whose passkeys may be used: status 301.*nothing may send people on/],
     ['a preview', (c) => { c.previews = [{ Id: 'x' }]; }, /is a preview deployment/], ['vaults that would be shut out', (c) => { c.filled = 2; }, /2 vaults with something in them.*start again with --anew 2/], ['vaults that nobody can count', (c) => { c.counts = false; }, /did not say whether there are vaults/],
     ['the wrong number', (c) => { c.filled = 2; c.plan.anew = 1; }, /There are 2 with something in them, and not 1/], ['starting anew, and nobody knows what is online', (c) => { c.source = ''; c.plan.anew = 0; }, /not known which version is online/],
   ];

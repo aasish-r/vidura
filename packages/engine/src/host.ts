@@ -280,7 +280,7 @@ export function createEngine(o: Options): Host {
   };
   /** Words of something forgotten came in late, or had gone out from here before this device heard of it. They are gone from here by now. The forget is said once more, so that the locked copy is cleaned of them too. */
   /** This device was a guest, and a lock of the person's has stood behind it since: what it wrote is theirs, and it says so. */
-  const vouch = () => { const s = life.store; if (!vault?.account.vault || vault.account.visitor || over || !s.laidHere()) return; try { change(() => s.vouch(me)); } catch { /* the disk is full: the next time */ } };
+  const vouch = () => { const s = life.store; if (!vault?.account.vault || vault.account.visitor || over || !s.laidHere()) return; try { change(() => s.vouch(me)); } catch (e) { mistake(e); /* the page goes on saying that it has not gone, and the next round tries again */ } };
   const sayAgain = () => { if (vault?.account.visitor) return; queueMicrotask(vouch); const ids = life.store.owes(); if (ids.length && !over) try { change(() => life.store.forget(ids, me)); } catch { /* the disk is full: gone from the records all the same */ } };
   const status = (c: Ctx): Status => {
     const store = life.store, name = store.find(me)?.name || (/^(sir|madam|ma'am)$/i.test(c.address) ? '' : c.address), kept = store.between(addDays(c.today, -30), c.today).filter((h) => h.act === 'said'), m = model(), still = kept.filter(waits), older = still.filter((h) => isHeld(h) || !covered(store, h)).length;

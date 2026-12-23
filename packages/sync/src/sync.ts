@@ -77,7 +77,7 @@ export const UNDO = 30 * 86_400_000;
 const nameOf = ([dev, n]: Lost): string => `${dev}:${n}`, PART = 'part', among = (all: Lost[] | undefined, x: Lost): boolean => !!all?.some((y) => y[0] === x[0] && y[1] === x[1]);
 /** It lacks part of a snapshot, and nothing has been put together yet. Such a device writes nothing down for the others. */
 const holed = (m: Meta): boolean => !!m.missing?.snap && !m.missing.pool, inside = (some: number[] | undefined, all: number[] | undefined): boolean => (some ?? []).every((d) => !!all?.includes(d));
-/** What one guest's device may write, in bytes: years of somebody's own words. How many of them may come in is limited too (GUESTS_MOST), so that all together never fill a phone. */
+/** What one guest's device may write, by weight (`weigh` in the core): some thousands of somebody's own records. How many of them may come in is limited too (GUESTS_MOST), so that all together never fill a phone. */
 export const ROOM = 5_000_000;
 const BOX_TEXT = 256_000, MARGIN = 5_000, AT_ONCE = 5_000;
 
@@ -273,7 +273,7 @@ export class Sync {
   async #take(rows: Row[]): Promise<void> {
     const opened: Box[] = [], own = rows.some((r) => r.dev === this.#meta.dev) ? this.#store.boxes() : [], { skip } = this.#meta, words = this.#account.asGuest ?? new Map<string, string>(), theirs = new Set<Box>(), laid = { ...this.#meta.laid }; let unheard = false;
     /** Counts a guest's box. false: it has written as much as there is room for. Each has its own, so none can take another's. */
-    const room = (dev: number, changes: Uint8Array[]): boolean => { const n = changes.reduce((s, c) => s + c.length, 0); if ((laid[dev] ?? 0) + n > ROOM) return false; if (n) laid[dev] = (laid[dev] ?? 0) + n; return true; };
+    const room = (dev: number, changes: Uint8Array[]): boolean => { const n = this.#merge.weigh(changes); if ((laid[dev] ?? 0) + n > ROOM) return false; if (n) laid[dev] = (laid[dev] ?? 0) + n; return true; };
     let copied = false, lost = -1, mine = -1;
     for (const r of rows) {
       const sent = r.dev === this.#meta.dev ? own.find((b) => b.n === r.n) : undefined;

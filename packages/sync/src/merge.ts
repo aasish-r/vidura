@@ -8,6 +8,8 @@ export interface Merge {
   receive(changes: Bytes[]): void;
   /** What a guest wrote, `tag`: it lies on the person's own records and never touches them. */
   guest(tag: string, changes: Bytes[]): void;
+  /** What these changes of a guest's weigh in the room it has. */
+  weigh(changes: Bytes[]): number;
   /** The whole state, in pieces. Part 0 is enough to draw today. */
   parts(): Bytes[];
   /** Take in one piece of another device's state. Any order, and again. What is here and not in it stays. */

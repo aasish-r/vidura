@@ -1,5 +1,5 @@
 // Sync, joined to the records. A change and the parcel that will carry it are written in one transaction, and so are a row from the server and what it held.
-import { type Change, mergeOf, openChange, packChange, deviceOf, VALUE_MOST, type Id, type Stamp, wallAt } from '@vidura/core';
+import { type Change, mergeOf, openChange, packChange, deviceOf, tooLong, type Id, type Stamp, wallAt } from '@vidura/core';
 import { b64, Sealed, unb64 } from '@vidura/crypto';
 import { Account, type Clockwork, Shut, Loop, MemoryStore, Offline, type Seeds, type State, type Statement, type Store, Sync, sqlStore, tagOf, type Transport, Unopenable } from '@vidura/sync';
 import type { Status } from './api.ts';
@@ -66,15 +66,16 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
   const account = await Account.open({ store, seeds: o.seeds, transport: typeof o.transport === 'function' ? await o.transport() : o.transport, host: o.host, now: o.clock, ...(o.wait ? { wait: o.wait } : {}) });
   /** What others wrote is drawn once a round has taken it in, and not after each of the small things sync keeps for itself. */
   type Whole = ConstructorParameters<typeof Sync>[0]['merge'];
-  const face = { receive: (cs: Uint8Array[]) => { open(); merge.receive(cs); seen = true; }, guest: (tag: string, cs: Uint8Array[]) => { open(); merge.guest(tag, cs); seen = true; }, parts: () => merge.parts(), join: (p: Uint8Array) => { open(); merge.join(p); seen = true; }, face: () => merge.face(), trim: (b: number) => { merge.trim(b); }, renumber: (t: string, u: Uint8Array[]) => merge.renumber(t, u), lack: (id: string, tags: string[]) => { merge.lack(id, tags); }, lacking: (ids: string[]) => { merge.lacking(ids); } } satisfies Record<keyof Whole, unknown> as Whole;
+  const face = { receive: (cs: Uint8Array[]) => { open(); merge.receive(cs); seen = true; }, guest: (tag: string, cs: Uint8Array[]) => { open(); merge.guest(tag, cs); seen = true; }, parts: () => merge.parts(), join: (p: Uint8Array) => { open(); merge.join(p); seen = true; }, face: () => merge.face(), trim: (b: number) => { merge.trim(b); }, renumber: (t: string, u: Uint8Array[]) => merge.renumber(t, u), lack: (id: string, tags: string[]) => { merge.lack(id, tags); }, weigh: (cs: Uint8Array[]) => merge.weigh(cs), lacking: (ids: string[]) => { merge.lacking(ids); } } satisfies Record<keyof Whole, unknown> as Whole;
   let seen = false; const draw = () => { if (seen) { seen = false; o.refresh(); } };
 
   /** The newest change of mine that was handed to sync. */
   let told = ''; const last = (): Stamp => (o.sql ? kept<Stamp>(o.sql, 'told') : told) ?? '';
+  const long = (c: Change): boolean => c.ops.some((x) => tooLong(x.v));
   const send = (changes: Change[]): Statement[] => {
     // The others would not take it, and could not take it back. Whoever asks for it is told so before (commands.ts); this is for whoever forgets to.
     if (account.visitor && changes.some((c) => c.forget)) throw new Error('a guest forgets nothing');
-    if (account.visitor && changes.some((c) => c.ops.some((x) => x.v !== undefined && JSON.stringify(x.v).length > VALUE_MOST))) sync!.tooLong();
+    if (account.visitor && changes.some(long)) sync!.tooLong();
     gather = []; told = changes.at(-1)!.at;
     try { sync!.add(changes.map((c) => ({ at: c.at, change: packChange(c) })), changes.some((c) => c.forget)); return [...gather, keep('told', told)]; } finally { gather = undefined; }
   };
@@ -91,6 +92,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
     sync = new Sync({ store, merge: face, account, now: o.clock, onEarly: draw, onWork: () => loop?.work() });
     // Something may have been said between the start of the engine and the moment the keys were there. It is in the log, and is sent now.
     const late = first ? [] : [...o.life().store.log.values()].filter((c) => !c.old && c.at > last() && c.at > sync!.newest && deviceOf(c.at) === o.life().store.device).sort((a, b) => (a.at < b.at ? -1 : 1));
+    if (account.visitor && all.some((c) => long(openChange(c)))) sync.tooLong();
     if (all.length) sync.add(all.map((change) => ({ at: openChange(change).at, change }))); else if (late.length) landed(send(late)); else landed([]);
     if (first) { told = o.life().store.seen.get(o.life().store.device) ?? ''; landed([keep('told', told)]); }
     isGuest();
@@ -140,7 +142,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
       const n = sync?.waiting ?? s.waiting; if (n && shown === 'synced') shown = 'waiting';
       const why = stopped();
       const last = copied === undefined ? undefined : moment(c, copied);
-      const copy = sync?.unheard && !why ? own(L.copy.unheard, c.place.own) : why === 'update' && c.place.kind === 'phone' ? L.copyNeedsApp : why ? L.copy.stopped[why] : shown === 'synced' && last && !sync?.differs ? L.copy.last(last) : [n ? L.copy.waiting(n) : last ? L.copy.last(last) : L.copy.soon, shown === 'resting' ? L.copy.rests(c.f.clock(wallAt(Math.floor((Math.floor(o.clock() / 864e5) + 1) * 1440), c.w.zone))) : '', shown === 'offline' && n ? L.copy.offline : '', sync?.differs ? L.copy.differs : ''].filter(Boolean).join(' ');
+      const copy = !why && (sync?.unheard || (!!sync && !account.visitor && o.life().store.laidHere())) ? own(L.copy.unheard, c.place.own) : why === 'update' && c.place.kind === 'phone' ? L.copyNeedsApp : why ? L.copy.stopped[why] : shown === 'synced' && last && !sync?.differs ? L.copy.last(last) : [n ? L.copy.waiting(n) : last ? L.copy.last(last) : L.copy.soon, shown === 'resting' ? L.copy.rests(c.f.clock(wallAt(Math.floor((Math.floor(o.clock() / 864e5) + 1) * 1440), c.w.zone))) : '', shown === 'offline' && n ? L.copy.offline : '', sync?.differs ? L.copy.differs : ''].filter(Boolean).join(' ');
       return { sync: shown, copy, ...base, ...(why ? { stopped: why } : {}), ...(last === undefined ? {} : { lastSynced: last }) };
     },
   };

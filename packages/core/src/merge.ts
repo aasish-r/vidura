@@ -1,7 +1,7 @@
 // The store as `sync` sees it: sealed parcels in, sealed parcels out (the lead's ruling: one merge, and it lives here).
 // `sync` never learns what a change or a part holds. Their insides are plain JSON, and can grow: an unknown field is kept and passed on.
 import { canon, type Change, type Op, type Reg, type Snapshot, type Stamp, type Store } from './store.ts';
-import { fromGuest, stands, type Lay } from './guest.ts';
+import { fromGuest, stands, weight, type Lay } from './guest.ts';
 import { isThing, type Id, type Rec } from './schema.ts';
 import { addDays } from './time.ts';
 
@@ -11,6 +11,8 @@ export interface Merge {
   receive(changes: Bytes[]): void;
   /** What a guest wrote, `tag`. It is read against a strict shape, and goes into the second layer. */
   guest(tag: string, changes: Bytes[]): void;
+  /** What these changes of a guest's weigh in the room it has. */
+  weigh(changes: Bytes[]): number;
   /** The whole state. Part 0 is enough to draw today. */
   parts(today?: string): Bytes[];
   /** Each part can be joined alone, in any order, and again. */
@@ -63,6 +65,7 @@ export function mergeOf(s: Store, held: { joining?: Joining; size?: number } = {
     joining: () => joining && { ...joining, over: [...s.halfway ?? []] },
     receive(changes) { for (const b of changes) s.receive(openChange(b)); },
     guest(tag, changes) { s.lay(changes.flatMap((b) => { try { return fromGuest(openChange(b), tag) ?? []; } catch { return []; } })); },
+    weigh: (changes) => changes.reduce((n, b) => { let c: unknown; try { c = openChange(b); } catch { /* it weighs its bytes */ } return n + weight(c, b.length); }, 0),
     parts(today = new Date(0).toISOString().slice(0, 10)) {
       const snap = s.snapshot(), regs = new Map(snap.regs), recs = new Map(snap.recs.map((r) => [r.id, r])), from = addDays(today, -14);
       // What today's screen needs goes first: everything that lasts, except finished tasks, and the last fourteen days.
@@ -89,7 +92,7 @@ export function mergeOf(s: Store, held: { joining?: Joining; size?: number } = {
     face() {
       const recs = [...s.regs].sort(([a], [b]) => (a < b ? -1 : 1)).map(([id, g]) => { const r = (s.layer.has(id) ? s.below.get(id) : s.recs.get(id)) as unknown as Record<string, unknown> | undefined;
         return [id, ...Object.keys(g).sort().filter((f) => g[f].at).map((f) => [f, g[f].at, r?.[f], g[f].more ?? []])]; }).filter((x) => x.length > 1);
-      const laid = [...s.layer].flatMap(([id, l]) => [...l].map(([f, x]) => [id, f, Object.keys(x.g ?? {}).sort().map((tag) => x.g![tag].at), stands(f, x, s.regs.get(id)?.[f]).map((g) => [g.at, g.v ?? null]), x.shut ?? [], x.open ?? []])).sort((a, b) => (`${a[0]} ${a[1]}` < `${b[0]} ${b[1]}` ? -1 : 1));
+      const laid = [...s.layer].flatMap(([id, l]) => [...l].map(([f, x]) => [id, f, stands(f, x, s.regs.get(id)?.[f]).map((g) => [g.at, g.v ?? null]), x.shut ?? [], x.open ?? []]).filter(([, , ...all]) => all.some((x) => x.length))).sort((a, b) => (`${a[0]} ${a[1]}` < `${b[0]} ${b[1]}` ? -1 : 1));
       return digest(canon([recs, [...s.forgotten].sort(), ...(laid.length ? [laid] : [])]));
     },
     trim(before) { s.trim(before); },

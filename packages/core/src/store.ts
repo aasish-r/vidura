@@ -2,7 +2,7 @@
 // A change is a list of whole-field writes under one stamp, so it lands everywhere or loses field by field, never torn.
 // The merge rules are R1's (docs/research/r1.md): a clock that a wrong wall clock cannot fool, words that are never dropped, a final forget.
 import { isThing, MINE, sound, tooNew, isWords, type Day, type Happening, type Id, type Rec, type Role, type Thing, type Wall } from './schema.ts';
-import { type Laid, type Lay, type Layer, joined, onTop, shown, stands } from './guest.ts';
+import { type Laid, type Lay, type Layer, joined, onTop, shown, stands, tooLong } from './guest.ts';
 import { holdsTaken, untaken } from './taken.ts';
 import { addDays, dayNo, days, wall } from './time.ts';
 
@@ -19,7 +19,7 @@ export const deviceOf = (s: Stamp): string => s.slice(11);
 export interface Op { id: Id; f: string; v?: unknown; was?: unknown; src?: Stamp; wasSrc?: Stamp; over?: Stamp[]; under?: Stamp; ends?: Stamp[]; back?: Stamp[]; laid?: Stamp }
 /** part: the audience this piece is locked for. old: its values have been dropped, so it can no longer be undone. */
 /** guest: a guest wrote it, so it goes into the second layer (guest.ts). got: when that came here, in milliseconds. */
-export interface Change { at: Stamp; by: Id; from?: Id; undoes?: Stamp; say?: string; part?: Id; forget?: Id[]; old?: true; guest?: true; got?: number; ops: Op[] }
+export interface Change { at: Stamp; by: Id; from?: Id; undoes?: Stamp; say?: string; part?: Id; forget?: Id[]; old?: true; guest?: true; got?: number; /** What this device wrote as a guest, said once more as the person's. Nobody goes back on that. */ vouch?: true; ops: Op[] }
 
 interface Version { at: Stamp; src: Stamp; v: unknown; under?: Stamp }
 /** at: who wins. src: which change this VALUE first came from. more: other versions of a person's words, still standing. dead: replaced before they arrived.
@@ -73,7 +73,7 @@ export class History {
   moved(to: ReadonlyMap<Stamp, Stamp>): void { for (const [was, at] of to) { const n = this.wrote.get(was); if (n !== undefined) this.wrote.set(at, n); } }
   /** The stamp before which everything is old, by this clock. */
   static before(now: number): Stamp { const at = now - UNDO_DAYS * 86_400_000; return at > 0 ? stampOf(at * 1000, '') : ''; }
-  isOld(c: Change, limit = History.before(this.now())): boolean { if (!c.old && c.got !== undefined) return c.got * 1000 < timeOf(limit); if (c.old || c.at >= limit) return !!c.old; const n = this.wrote.get(c.at); return n === undefined || this.open() - n >= UNDO_DAYS * 86_400_000; }
+  isOld(c: Change, limit = History.before(this.now())): boolean { if (c.vouch) return true; if (!c.old && c.got !== undefined) return c.got * 1000 < timeOf(limit); if (c.old || c.at >= limit) return !!c.old; const n = this.wrote.get(c.at); return n === undefined || this.open() - n >= UNDO_DAYS * 86_400_000; }
   get(k: string): Change | undefined { const c = this.log.get(k); return c && !c.old && this.isOld(c) ? slim(c) : c; }
   *entries(): Generator<[string, Change]> { const limit = History.before(this.now()); for (const [k, c] of this.log) yield [k, !c.old && this.isOld(c, limit) ? slim(c) : c]; }
   *values(): Generator<Change> { for (const [, c] of this.entries()) yield c; }
@@ -368,6 +368,9 @@ export class Store {
   /** This device was used alone and comes in as a guest: what it has goes into the second layer, here as on every other device. Answers with what is to be sent. What it had forgotten stays forgotten here. */
   begins(all: Change[]): Change[] {
     const out = all.map(({ forget: _, old: __, ...c }): Change => ({ ...c, guest: true, ops: c.ops.map(({ id, f, v, over }) => ({ id, f, v, ...(over ? { over: over.slice(0, 200) } : {}) })) })).filter((c) => c.ops.length);
+    // A value that is too long keeps out the change that holds it. So it goes by itself, and takes nothing along.
+    const used = new Set(out.map((c) => c.at)); for (const c of [...out]) { const long = c.ops.filter((o) => tooLong(o.v)); if (!long.length || long.length === c.ops.length) continue; c.ops = c.ops.filter((o) => !tooLong(o.v)); let t = timeOf(c.at), at = c.at; while (used.has(at)) at = stampOf(++t, deviceOf(c.at)); used.add(at); out.push({ ...c, at, ops: long }); }
+    out.sort((a, b) => (a.at < b.at ? -1 : 1));
     for (const [id, r] of this.recs) { this.unindex(r); this.dirty.recs.add(id); } for (const k of this.log.keys()) this.dirty.log.add(k);
     this.stale(); this.recs.clear(); this.regs = new Registers(); this.log.clear(); this.thingIds.clear(); this.odd.clear(); this.left.clear(); this.made.clear(); this.undoings.clear(); this.lay(out); return out;
   }
@@ -377,10 +380,11 @@ export class Store {
   private mine(g: Laid): boolean { return !g.again && deviceOf(g.at) === this.device; }
   /** This device is no guest any more: what it wrote as one is the person's, and it says so. */
   vouch(by: Id): Change[] {
-    const changes: Change[] = []; let ops: Op[] = [], size = 0; const done = () => { if (ops.length) { const c: Change = { at: this.stamp(), by, ops }; ops = []; size = 0; this.receive(c); changes.push(c); } };
+    const changes: Change[] = []; let ops: Op[] = [], size = 0; const done = () => { if (ops.length) { const c: Change = { at: this.stamp(), by, vouch: true, ops }; ops = []; size = 0; this.receive(c); changes.push(c); } }, bytes = new TextEncoder();
     for (const [id, l] of [...this.layer]) for (const [f, x] of [...l]) {
-      const reg = this.regs.get(id)?.[f], all = stands(f, x, reg), g = all.find((y) => this.mine(y)); if (!g) continue; const n = JSON.stringify(g.v ?? '').length; if (size && size + n > 400_000) done();
-      ops.push({ id, f, v: g.v, was: this.own(id)?.[f], ...(reg ? { wasSrc: reg.src } : {}), ends: isWords(f) ? [g.at] : all.filter((y) => y.at <= g.at).map((y) => y.at), ...(isWords(f) ? { over: reg?.at ? this.known(reg, g.over) : [] } : f === 'gone' && g.v ? { over: this.standing(id).map((y) => y.at) } : {}) }); size += n + 80;
+      const reg = this.regs.get(id)?.[f], all = stands(f, x, reg), g = all.find((y) => this.mine(y)); if (!g) continue; const op: Op = { id, f, v: g.v, ends: isWords(f) ? [g.at] : all.filter((y) => y.at <= g.at).map((y) => y.at), ...(isWords(f) ? { over: reg?.at ? this.known(reg, g.over) : [] } : f === 'gone' && g.v ? { over: this.standing(id).map((y) => y.at) } : {}) };
+      // By the bytes: a letter of Hindi has three. A change that is too large would be refused, and with it everything.
+      const n = bytes.encode(JSON.stringify(op)).length; if (size && size + n > 400_000) done(); ops.push(op); size += n;
     }
     done(); return changes;
   }

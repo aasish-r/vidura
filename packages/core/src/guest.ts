@@ -41,6 +41,7 @@ export function joined(a: Lay | undefined, b: Lay): Lay {
 const STAMP = /^[0-9a-z]{15}$/, FIELD = /^[a-z][A-Za-z0-9_]{0,40}$/, OPS_MOST = 40_000, ID_MOST = 300, OVER_MOST = 200;
 /** The longest value of a guest's, as text. */
 export const VALUE_MOST = 300_000;
+export const tooLong = (v: unknown): boolean => v !== undefined && JSON.stringify(v).length > VALUE_MOST;
 const str = (v: unknown): v is string => typeof v === 'string', obj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v), stamps = (v: unknown): v is Stamp[] => Array.isArray(v) && v.length <= OVER_MOST && v.every((x) => str(x) && STAMP.test(x));
 /** The fields that the index reads as soon as they come. Every other one is looked at with its whole record, and a record that cannot be read is set aside (`sound`). */
 const INDEX: Record<string, (v: unknown) => boolean> = {
@@ -55,11 +56,13 @@ function fits(o: unknown): o is Op {
 export function fromGuest(c: unknown, tag: string): Change | undefined {
   if (!obj(c) || !str(c.at) || !STAMP.test(c.at) || c.at.slice(11) !== tag || !str(c.by) || c.by.length > ID_MOST || !Array.isArray(c.ops) || c.ops.length > OPS_MOST) return undefined;
   // Too long in one place: then none of it, or there would be a title here without its text. The device that wrote it says so.
-  if (c.ops.some((o) => obj(o) && o.v !== undefined && JSON.stringify(o.v).length > VALUE_MOST)) return undefined;
+  if (c.ops.some((o) => obj(o) && tooLong(o.v))) return undefined;
   const once = new Map<string, Op>();
   for (const o of c.ops) if (fits(o) && !once.has(`${o.id} ${o.f}`)) once.set(`${o.id} ${o.f}`, { id: o.id, f: o.f, ...(o.v === undefined ? {} : { v: o.v }), ...(stamps(o.over) ? { over: o.over } : {}) });
   return once.size ? { at: c.at, by: c.by, guest: true, ...(str(c.from) && c.from.length <= ID_MOST ? { from: c.from } : {}), ops: [...once.values()] } : undefined;
 }
+/** What a guest's change weighs in the room it has. Not only its bytes: a hundred thousand records of a few letters each are more than a phone opens in a moment. */
+export function weight(c: unknown, bytes: number): number { const ops = obj(c) && Array.isArray(c.ops) ? c.ops : []; return bytes + 100 * (1 + ops.length) + 300 * new Set(ops.map((o) => (obj(o) ? o.id : ''))).size; }
 /** In the note that a guest's device makes of itself, only its name is its own. */
 const NAME = new Set(['role', 'name', 'by', 'via', 'made']);
 export const ownName = (guests: ReadonlySet<Id>) => (id: Id, f: string, rec: Rec | undefined): boolean => guests.has(id) && NAME.has(f) && !!rec && 'role' in rec && rec.role === 'service' && str(rec.name) && rec.name.length <= 80;

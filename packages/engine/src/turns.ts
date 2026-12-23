@@ -156,7 +156,7 @@ export function turnsOf(o: Told): Turns {
       ...(choosing ? { ...kept, cards: inOrder(kept.cards, a.order), ...(a.order?.quote ? {} : { quote: undefined }) } : {}), ...(!choosing && kept.ask ? { ask: kept.ask } : {}), ...(!choosing && kept.sums?.length ? { sums: kept.sums } : {}),
       ...(a.show?.length ? { show: a.show } : {}), ...(a.care ? { care: { ...a.care, foot: L.careFoot } } : {}),
       ...(a.opens === 'whatNow' ? { shows: { view: 'whatNow' as const, in: {} } } : a.opens === 'planned' && change ? { shows: { view: 'planned' as const, in: { change } } } : {}), ...(page ? { go: page } : {}), ...(leaving ? { leaving } : {}), ...(a.opens === 'could' ? { could: true as const } : {}),
-      ...(a.uses.length ? { uses: a.uses } : {}), ...(of.length ? { of } : {}), ...(a.again ? { waits: waitsFor(why) } : {}), ...(a.provisional ? { provisional: true as const } : {}), ...(a.wish ? { wish: a.wish } : {}),
+      ...(a.uses.length ? { uses: a.uses } : {}), ...(of.length ? { of } : {}), ...(a.again ? { waits: waitsFor(why) } : {}), ...(a.provisional ? { provisional: true as const } : {}), ...(a.wish ? { wish: a.wish } : {}), ...(a.asksDose ? { asksDose: true as const } : {}),
     };
   }
 

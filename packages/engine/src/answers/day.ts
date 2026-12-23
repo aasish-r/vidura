@@ -3,7 +3,7 @@ import { say } from '@vidura/assistant/lines';
 import type { Row } from '../api.ts';
 import type { DayViews } from '../views/day.ts';
 import type { Ctx, Impl } from '../views/types.ts';
-import { isHeld, replyOf, waitedOut, waits } from '../reply.ts';
+import { canBeTask, replyOf, waitedOut, waits } from '../reply.ts';
 import { openHours, rings } from '../open-hour.ts';
 import { folded, saidOn } from './said.ts';
 import { inWords, tonight, upper, weekday } from '../format.ts';
@@ -101,7 +101,7 @@ export const dayViews: Pick<Impl<DayViews>, 'day'> = {
       // "One thing has no day", and right under it stands which one.
       ...(isToday && bare && !first && !asks.length && !c.place.coming && !young && noDay(c.s, c.w.me, c.today).length ? { loose: noDay(c.s, c.w.me, c.today).slice(0, 3).map((t) => ({ id: t.id, name: t.name, tone: 'plain' as const, go: { to: 'task' as const, id: t.id } })) } : {}),
       ...(rest ? { rest } : {}),
-      ...(unread(c, d).length ? { waiting: unread(c, d).map((h) => ({ id: h.id, text: h.text ?? '', note: L.waitingFor(waitedOut(h, c.today) ? 'held' : replyOf(h)!.waits!), ...(isHeld(h) ? { held: true as const } : {}) })) } : {}),
+      ...(unread(c, d).length ? { waiting: unread(c, d).map((h) => ({ id: h.id, text: h.text ?? '', note: L.waitingFor(waitedOut(h, c.today) ? 'held' : replyOf(h)!.waits!), ...(canBeTask(h) ? { held: true as const } : {}) })) } : {}),
     };
   },
 };

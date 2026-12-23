@@ -118,5 +118,6 @@ export interface Answer {
   uses: Id[];                    // records whose words went with it
   wish?: Wish;                   // something Vidura cannot do yet and would be right to do one day. It may be offered to the people who make it
   provisional?: true;            // filed as heard
+  asksDose?: true;               // a question about a tablet that was not read. Nothing offers to make a task of it
   again?: true;                  // read this sentence again when there is a connection
 }

@@ -83,9 +83,10 @@ export function look(c: Ctx, q: Query, not?: Id): Looked & { ask?: Thing['ask'] 
 /** Did I take it? Every dose around the days that are asked about, and every mark, also one on a day when nothing was due. Nothing is concluded here: the words are in assistant/dose-asked.ts. */
 function doses(c: Ctx, q: Query & { took: NonNullable<Query['took']> }, lines: Thing[], not?: Id): DoseSeen {
   const all = lines.filter((t) => t.line!.unit === 'dose'), line = (h: Happening) => all.find((t) => c.s.find(h.thing)?.serves === t.id || h.effects.some((e) => e.thing === t.id && h.state === 'done'));
-  const of = (h: Happening): DoseSeen['doses'] => {
+  // A mark without an hour was made when it was said, and that tells two of them apart.
+  const took = (h: Happening) => h.when.start ?? h.from?.map((x) => c.s.get(x.id)).map((r) => (r && !isThing(r) && r.act === 'said' ? r.when.start : undefined)).find(Boolean), of = (h: Happening): DoseSeen['doses'] => {
     if (h.act !== 'do') return []; const t = line(h), loose = !t && h.state === 'done' && !h.thing && !h.effects.length && !!h.text; if (!t && !loose) return []; const at = t && hourOf(c.s.find(h.thing), h);
-    return [{ name: t ? t.name : h.text!, day: (at?.slice(0, 10) ?? h.when.day) as Day, state: h.state, ...(at ? { at } : {}), ...(h.state === 'done' && h.when.start ? { took: h.when.start } : {}), ...(loose ? { loose: true as const } : {}) }];
+    return [{ name: t ? t.name : h.text!, day: (at?.slice(0, 10) ?? h.when.day) as Day, state: h.state, ...(at ? { at } : {}), ...(h.state === 'done' && took(h) ? { took: took(h)! } : {}), ...(loose ? { loose: true as const } : {}) }];
   }, sorted = (x: DoseSeen['doses']) => x.sort((a, b) => ((a.at ?? a.took ?? a.day) < (b.at ?? b.took ?? b.day) ? -1 : 1));
   if (q.took.last) { const had = sorted(c.s.between(addDays(c.today, -400), addDays(c.today, 1)).filter((h) => h.state === 'done').flatMap(of)), last = had.filter((x, i) => !had.slice(i + 1).some((y) => sameDose(x.name, y.name))), from = last.map((x) => x.day).sort()[0]; return { doses: last, last: true, open: notRead(c, last.length === all.length && from ? from : addDays(c.today, -14), not) }; }
   const days = [...q.took.days].sort(); return { doses: sorted(c.s.between(addDays(days[0], -1), addDays(days.at(-1)!, 1)).flatMap(of)), open: notRead(c, days[0], not) };

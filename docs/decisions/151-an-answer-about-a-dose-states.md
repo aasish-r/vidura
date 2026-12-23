@@ -6,11 +6,12 @@
 
 **What holds from now on**
 1. **Every line has the name, the day and, among several, the hour:** "BP tablet, today: marked at 10:00." No yes and no no stands in it. "Did I miss it?" and "Did I take two?" get the same statement, and it answers them.
-2. **What is not on record comes first:** "I know of no thyroid tablet. Marked today: BP tablet, 10:00." So does somebody else's tablet.
-3. **The day is the one that was said.** One that is not understood is asked about. Every day but today has its date beside it. After midnight "last night" and "yesterday" can be two days, and both are shown.
-4. **Nothing is denied that is marked,** also when nothing was due that day.
-5. **What was said since and nobody read stands in the answer,** with its hour, whatever the marks say. A question is never quoted as something that was said: of a sentence that does both, only the half that tells is.
-6. **No model words it,** and a day that a reader gives counts only where the words say none. If the rules for this cannot be fetched, the question stays unread, and nothing else answers it.
+2. **What is not on record comes first:** "I know of no thyroid tablet. Marked today: BP tablet, 10:00." So does somebody else's tablet. It is said only when no word of the name fits anything on record, and never of a name in another script: a denial that is wrong sends somebody to a second tablet. What is on record and not marked is named behind it.
+3. **It is a question about a dose only when a medicine is named in it,** by a word for one or by a name on record, or when it is a bare "it". No task is offered for one that was not read.
+4. **The day is the one that was said.** One that is not understood is asked about. Every day but today has its date beside it. After midnight "last night" and "yesterday" can be two days, and both are shown.
+5. **Nothing is denied that is marked,** also when nothing was due that day.
+6. **What was said since and nobody read stands in the answer,** with its hour, whatever the marks say. A question is never quoted as something that was said: of a sentence that does both, only the half that tells is, and a doubt ("or was that the thyroid one?") stays whole.
+7. **No model words it,** and a day that a reader gives counts only where the words say none. If the rules for this cannot be fetched, the question stays unread, and nothing else answers it.
 
 **Weighed**
 | | For | Against |
@@ -19,8 +20,8 @@
 | Mend each case | small | that was tried, and the next reader found four more |
 | **State the record** | true also when the question was misunderstood | drier, and longer with several tablets |
 
-**Not proven.** No native speaker and no clinician has read the words. A name that is one word off ("white BP tablet") is said not to be known, and the mark of the BP tablet stands behind it.
+**Not proven.** No native speaker and no clinician has read the words. A few words for one illness are one in all the languages we answer in (thyroid, pressure, sugar, heart, iron, calcium, vitamin); for others a name in another language is denied, and what is on record stands behind it.
 
 **What would change our mind.** If people do not find their answer in the statement, its order changes, and not the rule.
 
-Held by: `packages/engine/test/dose-asked.test.ts` "the day that was said"; `packages/engine/test/dose-asked.test.ts` "what is not on record"; `packages/engine/test/dose-asked.test.ts` "after midnight both"; `packages/engine/test/dose-asked.test.ts` "when nothing was due"; `packages/engine/test/dose-asked.test.ts` "one thing told"; `packages/assistant/test/turn.test.ts` "never worded by a model".
+Held by: `packages/engine/test/dose-asked.test.ts` "the day that was said"; `packages/engine/test/dose-asked.test.ts` "what is not on record"; `packages/engine/test/dose-asked.test.ts` "after midnight both"; `packages/engine/test/dose-asked.test.ts` "when nothing was due"; `packages/engine/test/dose-asked.test.ts` "one thing told"; `packages/engine/test/dose-asked.test.ts` "a name fits by one word"; `packages/engine/test/dose-asked.test.ts` "nobody offers to make a task"; `packages/assistant/test/turn.test.ts` "never worded by a model".

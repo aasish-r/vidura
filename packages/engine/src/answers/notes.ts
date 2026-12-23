@@ -13,7 +13,7 @@ import { asideWords } from './bell.ts';
 import { shortDate } from './drawing.ts';
 import { fromWhom, goTo, outsider } from './rows.ts';
 import { onlyWords, stopped } from './said.ts';
-import { factText, whence } from './you.ts';
+import { factText, whence } from './known.ts';
 
 const MOST = 300;
 /** What a note is filed under: the goal or project it hangs on, and Health for whatever hangs on something of the body. */

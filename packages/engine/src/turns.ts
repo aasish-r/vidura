@@ -15,7 +15,7 @@ import { file, legsFor } from './deeds.ts';
 import { idsFrom } from './made-of.ts';
 import { tonight, upper, weekday } from './format.ts';
 import { L, SEALS } from './lines.ts';
-import { earlier, look, named, notFor } from './look.ts';
+import { earlier, named, notFor } from './look.ts';
 import { openHours } from './open-hour.ts';
 import { countryOf, currencyOf } from './place.ts';
 import type { Relay } from './relay.ts';
@@ -142,7 +142,7 @@ export function turnsOf(o: Told): Turns {
       },
       async givesWay(fund) { return o.change((c) => { const next = marked(c, fund), ch = next.length ? c.s.commit(c.w.me, next) : undefined; return ch?.ops.length ? ch.at : ''; }); },
       never(q, how) { const c = o.ctx(at), n = mustNot(c, q, askedAbout(c, q), how ?? 'choice', id); if (n && !how && !n.beside && (!n.look || n.likely)) from(n.ids); return n; },
-      async look(q) { const c = o.ctx(at), l = look(c, q, id); if (l.ask) kept.ask = l.ask; from([...l.found.map((f) => f.id), ...l.sums.flatMap((s) => s.of ?? [])]); kept.sums = [...kept.sums ?? [], ...l.sums.map(({ value, covers }) => ({ value, covers }))]; return l; },
+      async look(q) { const { look } = await lookUp(), c = o.ctx(at), l = look(c, q, id); if (l.ask) kept.ask = l.ask; from([...l.found.map((f) => f.id), ...l.sums.flatMap((s) => s.of ?? [])]); kept.sums = [...kept.sums ?? [], ...l.sums.map(({ value, covers }) => ({ value, covers }))]; return l; },
       step(a) { step({ ...(a.state ? { state: a.state } : {}), ...(a.line ? { line: a.line } : {}), ...(a.show ? { show: a.show } : {}), ...(a.state === 'choosing' ? kept : kept.sums ? { sums: kept.sums } : {}) }); },
     };
     return { hands, kept, why };
@@ -166,6 +166,8 @@ export function turnsOf(o: Told): Turns {
   }
 
   /** One fetch, however many wait for it. */
+  /** The rules for a question about the records come when one is asked. Without them it is not read yet, and is read again later. */
+  const lookUp = () => import('./look-up.ts').catch(() => { throw new NotRead('the rules for looking up did not come'); });
   let coming: Promise<void> | undefined; const fetched = () => coming ??= (o.fetches ?? fillIndia)().catch(() => { throw new NotRead('the table did not come'); }).finally(() => { coming = undefined; });
   /**
    * A table of number words is a file of its own (docs/decisions/135). A sentence that needs it waits for it here, before anything of it is written, sent or answered, and so does one

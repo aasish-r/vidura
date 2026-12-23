@@ -3,7 +3,7 @@ import { own } from '../own-lock.ts';
 import { sealedAt, sealedValues } from '../sealed.ts';
 import { addDays, dayNo, dow, type Happening, type Id, isThing, type Thing, goesBy, livedOn } from '@vidura/core';
 import type { Row } from '../api.ts';
-import { spoken, upper, weekday } from '../format.ts';
+import { upper, weekday } from '../format.ts';
 import { L, SEALS } from '../lines.ts';
 import { type Message, QUESTIONS, WORDS_MAX } from '@vidura/assistant/counting';
 import { replyOf } from '../reply.ts';
@@ -11,19 +11,13 @@ import type { YouViews } from '../views/you.ts';
 import { sentOf, whole } from '../went.ts';
 import type { Ctx, Impl } from '../views/types.ts';
 import { shortDate } from './drawing.ts';
+import { cardLines, cardSent, factRow, factText, facts, live, ON_CARD, usedIn, } from './known.ts';
 import { copied } from './first.ts';
 import { someNames } from './line.ts';
-import { dayRow, goTo, nameOf, outsider } from './rows.ts';
+import { came, handed, readable, } from './reads.ts';
+import { goTo, nameOf, outsider } from './rows.ts';
 import { atText } from './said.ts';
 
-export const ON_CARD = 20;
-const facts = (c: Ctx): Thing[] => c.s.things('known').filter((t) => !t.sealed && !t.with);
-const live = (t: Thing) => t.state !== 'dropped';
-/** How a known line reads. The form of address is stored as the word itself. */
-export const factText = (c: Ctx, t: Thing): string => goesBy(t.id, 'address') ? (t.text ? L.iCallYou(t.text) : L.noAddress) : t.name;
-/** Those of them that leave with an answer. How to address her is put in here, on the device, and is never sent. */
-const cardSent = (c: Ctx): Thing[] => cardLines(c).filter((t) => !goesBy(t.id, 'address'));
-export const cardLines = (c: Ctx): Thing[] => facts(c).filter((t) => live(t) && (t.always || goesBy(t.id, 'address'))).sort((a, b) => (goesBy(a.id, 'address') ? -1 : goesBy(b.id, 'address') ? 1 : (a.made ?? '') + a.id < (b.made ?? '') + b.id ? -1 : 1));
 
 type Shelf = 'people' | 'goals' | 'money' | 'body' | 'work' | 'you' | 'other';
 const SHELVES: Shelf[] = ['people', 'goals', 'money', 'body', 'work', 'you', 'other'];
@@ -35,34 +29,7 @@ function shelf(c: Ctx, t: Thing): Shelf {
   if (a.role === 'person' || a.role === 'group') return 'people'; if (a.role === 'service' || a.page === 'money' || a.line?.kind === 'account' || a.line?.kind === 'spend') return 'money'; if (a.page === 'body') return 'body';
   for (let p: Thing | undefined = a; p; p = c.s.find(p.parent)) { if (goesBy(p.id, 'work')) return 'work'; if (p.role === 'goal') return 'goals'; } return a.role === 'project' ? 'goals' : 'other';
 }
-/** Where a line came from, in a few words. */
-export function whence(c: Ctx, t: Thing): string {
-  const day = t.made && spoken(c.f, livedOn(c.w, t.made), c.today), src = t.from?.[0], of = src && c.s.get(src.id); if (t.via === 'worked') return L.workedOut;
-  return of && isThing(of) && of.role === 'note' ? outsider(c, of) ? L.fromShared(of.name) : L.fromNote(of.name) : day ? L.saidOn(day) : L.youToldMe;
-}
-const factRow = (c: Ctx, t: Thing): Row => ({ id: t.id, name: factText(c, t), note: whence(c, t), go: { to: 'fact', id: t.id } });
 const usedBy = (c: Ctx, id: Id): Happening[] => c.s.touching(id).filter((h) => h.act === 'said' && h.effects.some((e) => e.kind === 'uses' && e.thing === id)).sort((a, b) => ((a.when.start ?? a.when.day) < (b.when.start ?? b.when.day) ? 1 : -1));
-const READS = ['calendar', 'health', 'mail', 'screen'] as const;
-const reads = (c: Ctx, k: string): boolean => { const t = c.s.find(`reads:${k}`); return !!t && t.state !== 'dropped'; };
-/** Has anything ever come from it? That it was switched on is the person's wish and says nothing about it. */
-const CAME: Record<(typeof READS)[number], (h: Happening) => boolean> = {
-  calendar: (h) => h.via === 'read' && (h.id.startsWith('cal:') || (h.act === 'do' && !h.effects.length)), mail: () => false,
-  health: (h) => h.via === 'measured' && (/^(slept|steps|weight|cycle|moved):/.test(h.id) || h.effects.some((e) => ['sleep', 'steps', 'weight', 'cycle', 'exercise'].includes(e.thing))),
-  screen: (h) => h.via === 'measured' && (h.id.startsWith('screen:') || h.effects.some((e) => e.thing === 'screen')),
-};
-/** The stamp of the newest record that came from each, in one walk through all of them. Kept until something is written. */
-const newest = (c: Ctx): Partial<Record<(typeof READS)[number], string>> => c.s.once('came from', () => {
-  const out: Partial<Record<(typeof READS)[number], string>> = {};
-  for (const r of c.s.recs.values()) { if ((r.via !== 'read' && r.via !== 'measured') || r.gone || isThing(r)) continue; for (const k of READS) if (CAME[k](r)) { const at = c.s.wrote(r.id, 'act') ?? ''; if (at >= (out[k] ?? '')) out[k] = at; } }
-  return out;
-});
-const came = (c: Ctx, k: (typeof READS)[number]): boolean => reads(c, k) && newest(c)[k] !== undefined;
-/** When the phone last brought something new from it, for a device that cannot read it itself. */
-const lastNew = (c: Ctx, k: (typeof READS)[number]): string | undefined => { const last = newest(c)[k]; return last ? c.wrote?.(last).when : undefined; };
-/** What can be read at all. Mail waits for its switch, so nobody is offered it; one that is on is shown, so that it can be turned off. */
-const readable = (c: Ctx) => READS.filter((k) => k !== 'mail' || reads(c, k));
-const handed = (c: Ctx): Thing[] => c.s.things('file').filter((t) => !t.with && !t.parent);
-
 /** How many lines a page about one thing shows before "All 14". */
 const MOST = 6, WEEKS = 13;
 /** What the days themselves show about somebody: what is done with them on the same weekday in most of the last thirteen weeks, and how long it takes. */
@@ -78,7 +45,7 @@ function shown(c: Ctx, about: Id): Row[] {
   return out;
 }
 
-export const youViews: Impl<YouViews> = {
+export const youViews: Omit<Impl<YouViews>, 'reads'> = {
   you(c) {
     const here = c.place.kind, n = facts(c).filter(live).length, shut = c.s.things().filter((t) => t.sealed).length, can = readable(c), on = can.filter((k) => came(c, k)).length + (handed(c).length ? 1 : 0);
     return {
@@ -140,15 +107,6 @@ export const youViews: Impl<YouViews> = {
 
   sealed: (c) => ({ note: own(L.keys.sealedNote[c.place.lock ?? 'none'], c.place.own), none: c.place.coming || c.place.behind ? L.keys.sealedNotHere : L.keys.sealedNone, ...(c.place.sealedGone && Object.keys(SEALS).some((k) => sealedAt(c.s, k).thing?.sealed) ? { gone: L.keys.gone } : {}), rows: Object.entries(SEALS).map(([kind, name]) => { const t = sealedAt(c.s, kind).thing, all = sealedValues(c.s, kind); return { kind, name, use: L.sealUse[kind], set: !!t?.sealed, ...(t ? { id: t.id } : {}), ...(all.length > 1 ? { apart: all.map(({ at }) => { const w = c.wrote?.(at); return { key: at, note: w ? L.keys.sealedOn(w.where, w.when) : '' }; }) } : {}) }; }) }),
 
-  reads(c) {
-    const n = handed(c).length, kind = c.place.kind, phone = kind === 'phone', can = readable(c), at = c.address ? `, ${c.address}` : '';
-    const row = (k: (typeof READS)[number]) => { const on = reads(c, k), has = came(c, k), able = phone || k === 'mail'; return { source: k, name: L.reads[k].name, note: able ? L.reads[k].note : has ? L.byPhone(lastNew(c, k)) : L.onlyOnPhone, on, came: has, can: able, ...(on && (able || !has) ? { right: has ? L.on : L.notYet } : {}) }; };
-    return {
-      line: L.readsLine(kind, can.length + 1, at), foot: L.readsFoot, leaves: { id: 'leaves', name: L.whatLeaves(kind), go: { to: 'leaves' } },
-      rows: [...can.map(row), { source: 'files' as const, name: L.reads.files.name, note: L.reads.files.note, on: n > 0, came: n > 0, can: true, ...(n ? { right: c.f.count(n, 'file', 'files') } : {}) }],
-    };
-  },
-
   leaves(c) {
     const sent = [...c.s.haps()].filter((h) => h.act === 'said' && sentOf(h).length).sort((a, b) => ((a.when.start ?? '') < (b.when.start ?? '') ? 1 : -1)).slice(0, 30);
     return { title: L.whatLeavesTitle(c.place.kind), promises: L.promises(c.place.kind, !!c.joined, c.model, c.counts?.state), ...(c.counts ? { counts: countsOf(c, c.counts), tell: { title: L.tell.title, note: L.tell.note, max: WORDS_MAX } } : {}), foot: L.leavesFoot(c.place.kind), log: sent.map((h) => ({ id: h.id, name: h.text ?? '', right: atText(c, h), go: { to: 'used', answer: h.id } })) };
@@ -190,15 +148,4 @@ function outOf(c: Ctx, h: Happening): string[] {
   const r = replyOf(h)!, ids = [...r.uses ?? [], ...(r.facts ?? []).map((f) => f.about)], used = ids.map((id) => c.s.get(id ?? '')).filter((x) => !!x), things = [...c.s.things()], bodily = (t: Thing | undefined) => t?.page === 'body' || t?.line?.kind === 'body';
   const has = (of: (t: Thing) => boolean) => things.some((t) => !t.sealed && !t.with && of(t)), went = (of: (t: Thing) => boolean) => used.some((x) => isThing(x) ? of(x) : [x.thing, ...x.effects.map((e) => e.thing)].some((id) => { const t = c.s.find(id); return !!t && of(t); }));
   return [has(bodily) && !went(bodily) && !/\b(sleep|asleep|slept|weight)\b/i.test((r.facts ?? []).map((f) => f.text).join(' ') + (r.sums ?? []).map((x) => x.covers).join(' ')) ? L.health.toLowerCase() : '', has((t) => t.role === 'note') && !went((t) => t.role === 'note') ? L.yourNotes : ''].filter(Boolean);
-}
-
-/** Everything an answer took, by record and by figure. The count under the answer is the length of this. */
-export function usedIn(c: Ctx, h: Happening): { card: Row[]; rows: Row[] } {
-  const r = replyOf(h), sent = sentOf(h); if (!r || !sent.length) return { card: [], rows: [] };
-  const card = sent.some((x) => x.job === 'weigh') ? cardSent(c) : [], on = new Set(card.map((t) => t.id));
-  const rows = [...new Set(r.uses ?? [])].filter((id) => !on.has(id)).map((id): Row => {
-    const x = c.s.get(id), go = goTo(c, x); if (!x) return { id, name: L.goneSince };                    // it was used then, and has been forgotten since
-    return { id, name: isThing(x) ? factText(c, x) : x.act === 'said' ? L.quote(x.text ?? '') : nameOf(c.s, x), note: isThing(x) ? x.role === 'known' ? whence(c, x) : L.kinds[x.role] ?? x.role : x.act === 'said' ? L.saidOn(spoken(c.f, x.when.day, c.today)) : dayRow(c, x).time?.from ?? c.f.day(x.when.day, { from: c.today }), ...(go ? { go } : {}) };
-  });
-  return { card: card.map((t) => factRow(c, t)), rows: [...rows, ...(r.facts ?? []).map((f, i) => ({ id: `figure:${i}`, name: f.text }))] };
 }

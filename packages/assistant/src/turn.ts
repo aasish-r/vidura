@@ -891,21 +891,21 @@ function refuse(a: Act, said: string, deeds: Deed[], h: Hands, v: Voice): string
 
 /** Every line there is, the warnings first. Where none was seen, it is said that these words are not all there are, and there is something to look through. "Not told" only where nothing could mean them. */
 function neverLine(n: MustNot, v: Voice): string {
-  const { warn, lifted, asked, twins, look } = n, all = (x: string[]) => x.map((t) => `“${t}”`).join(', ');
-  return [look ? look.me ? say('noneSeenYou', {}, v) : look.who ? say('noneSeen', { who: cap(look.who) }, v) : say('noneSeenBare', {}, v) : !warn.length && !lifted.length ? say('noAllergyTold', {}, v) : '', warn.length ? say('mustNot', { facts: all(warn) }, v) : '', lifted.length ? say(warn.length ? 'mustNotAlso' : 'mustNot', { facts: all(lifted) }, v) : '',
-    twins ? say('twoCalled', { n: count(twins.n, v.other ?? v.lang).toLowerCase(), name: twins.name }, v) : '', asked ? say('bellAsks', {}, v) : '', onlyEnglish(v)].filter(Boolean).join(' ');
+  const { warn, lifted, asked, twins, look, others } = n, one = (o: { who?: string; me?: true; look: boolean }): string => (o.look ? (o.me ? say('noneSeenYou', {}, v) : o.who ? say('noneSeen', { who: cap(o.who) }, v) : say('noneSeenBare', {}, v)) : others && o.who ? say('noAllergyToldOf', { who: cap(o.who) }, v) : say('noAllergyTold', {}, v)), all = (x: string[]) => x.map((t) => `“${t}”`).join(', ');
+  return [!others && !warn.length && !lifted.length ? one({ ...look, look: !!look }) : '', warn.length ? say('mustNot', { facts: all(warn) }, v) : '', lifted.length ? say(warn.length ? 'mustNotAlso' : 'mustNot', { facts: all(lifted) }, v) : '',
+    twins ? say('twoCalled', { n: count(twins.n, v.other ?? v.lang).toLowerCase(), name: twins.name }, v) : '', asked ? say('bellAsks', {}, v) : '', ...(others ?? []).map((o) => one({ ...o, ...(o.who ? {} : { me: true as const }) })), onlyEnglish(v)].filter(Boolean).join(' ');
 }
-/** Warnings a line has to have, and has not: nothing of what they are about is in it. */
-const unsaid = (must: NonNullable<Looked['must']>, line: string): string[] => { const has = line.toLowerCase(); return must.filter((m) => !(m.about.length ? m.about : ['allerg']).some((w) => has.includes(w.length > 4 ? w.replace(/e?s$/, '') : w))).map((m) => m.text); };
-
 async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v: Voice, a: Answer, heard: boolean, refusal?: string): Promise<Answer> {
   const choice = q.find((x) => x.do === 'choice'), quiet = plainVoice(v), send: Send = heard ? async () => ({ ok: false, why: 'offline' }) : forWords(h, a.sent);
   /** Why there is no worded answer, said once, when it is not simply slow. */
   const reason = (why: string | undefined): string | undefined => (why === 'limit' ? say('wordsUsed', { time: fresh(h) }, v) : why === 'resting' ? say('restingWords', {}, quiet) : undefined);
   if (choice) {
     // Giving or eating is not weighed while a warning stands: the warning is the answer.
-    const never = refusal ? undefined : h.never?.(choice); if (never) return { ...a, state: 'done', show: never.ids ?? [], line: neverLine(never, quiet) };
-    const w = await h.futures(choice); if (!w) return { ...a, state: 'done', line: refusal ?? say('nothingToWeigh', {}, quiet) };
+    const never = refusal ? undefined : h.never?.(choice); if (never && (never.warn.length || never.lifted.length || never.likely)) return { ...a, state: 'done', show: never.ids ?? [], line: neverLine(never, quiet) };
+    const w = await h.futures(choice);
+    // "Nothing you have told me bears on this" is untrue where something stands on record that may be a warning in words nobody here knows.
+    if (never && !w?.among && !w?.facts.length) return { ...a, state: 'done', show: never.ids ?? [], line: neverLine(never, quiet) };
+    if (!w) return { ...a, state: 'done', line: refusal ?? say('nothingToWeigh', {}, quiet) };
     if (w.among) return { ...a, state: 'asking', question: { text: say('whichGives', {}, quiet), options: w.among.map((t, i) => ({ key: `o${i + 1}`, label: t.name, gives: { id: t.id, choice, ...(refusal ? { line: refusal } : {}) } })) } };
     h.step({ state: 'choosing' });
     // What an investment would cost is shown, and nobody words it as a choice of ours: the line says that Vidura picks none.
@@ -938,7 +938,7 @@ async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v: Voice
   if (!any()) return { ...a, state: 'done', line: gap ? say('gap', { days: [...new Set(seen.missing.map((m) => gap(m, h.me.today, { lang: v.other ?? v.lang, country: h.me.country }).text || `"${m}"`))].join(', ') }, quiet) : [nothingOf(words), onlyEnglish(v)].filter(Boolean).join(' ') };
   h.step({ state: 'done', show: seen.found.map((f) => f.id) });
   const o = await (await speak()).recall(said, seen, h, mask, send, v), told = o.none && !o.show.length && !seen.sums.length;
-  const own = reason(o.why) ?? (told ? nothingOf(words) : o.line), left = unsaid(seen.must ?? [], own);
+  const own = reason(o.why) ?? (told ? nothingOf(words) : o.line), left = seen.must ?? [];
   return { ...a, state: 'done', line: [left.length ? neverLine({ warn: left, lifted: [], asked: false }, { ...quiet, reads: undefined, other: v.other } as Voice) : '', own, onlyEnglish(v, o.tongue)].filter(Boolean).join(' '), show: o.show, uses: a.sent.some((s) => s.job === 'recall') ? seen.found.slice(-30).map((f) => f.id) : [] };
 }
 

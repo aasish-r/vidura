@@ -6,7 +6,7 @@ import { balanceOf, Draft, lastTime, moves, owedBy, sharedOut, sort, UNSORTED } 
 import type { Go } from './api.ts';
 import { given } from './apart.ts';
 import { idsFrom } from './made-of.ts';
-import { ownersOf } from './must-not.ts';
+import { filedFor } from './must-not.ts';
 import { unsettled } from './warning.ts';
 import { called, mine, renamed } from './called.ts';
 import { addressed, edited, happening, moved, ticked, title, withAmount } from './commands.ts';
@@ -99,7 +99,7 @@ class Filing {
   private remember(x: Deed): void {
     const text = x.what.trim(), named = x.who && !x.who.self ? this.person(x.who, true) : undefined, said = this.c.s.get(this.from), whole = said && !isThing(said) ? said.text ?? '' : '';
     // "He is allergic to penicillin", and no reader says who. He is somebody else, and what is known of him is nobody's until that is settled. It stands as it was said, and it is about that sentence.
-    const he = !x.who && !!whole && !ownersOf(this.c, text, whole).some((p) => p === this.c.w.me || p === 'any'), of = named ?? (x.who && !x.who.self ? undefined : he ? undefined : this.c.w.me);
+    const he = !x.who && !!whole && !filedFor(this.c, text, whole).some((p) => p === this.c.w.me || p === 'any'), of = named ?? (x.who && !x.who.self ? undefined : he ? undefined : this.c.w.me);
     const own = he && !unsettled(text) ? whole.replace(/^(?:please )?(?:remember|note|yaad rakh\p{L}*)(?: that| ki)?[ ,:]+/iu, '') : text; this.put(this.thing('known', of ?? he ? upper(own) : `${x.who!.name}: ${upper(text)}`, { about: of ?? this.from }));
   }
   // ---- who and where

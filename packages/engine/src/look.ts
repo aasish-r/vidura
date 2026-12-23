@@ -2,7 +2,7 @@
 import { addDays, type Day, dayNo, dow, fold, type Happening, history, type Id, isMoney, isTask, isThing, match, noDay, near, nextBucket, pick, rank, type Rec, sameDose, doseName, spending, standing, terms, type Thing, goesBy, livedOn } from '@vidura/core';
 import type { Found, Looked, Query, Sum, Unread } from '@vidura/assistant';
 import { saysOwed } from '@vidura/assistant/owing';
-import { near as alike, stuff } from './warning.ts';
+import { near as alike, oneself, stuff } from './warning.ts';
 import { mustNot } from './must-not.ts';
 import { doubts } from './apart.ts';
 import { askedAbout, called, others, says, theirs } from './called.ts';
@@ -67,8 +67,8 @@ export function look(c: Ctx, q: Query, not?: Id): Looked & { ask?: Thing['ask'] 
   // What somebody must not have is worked out before anything else, and answered with nothing beside it.
   const never = mustNot(c, q, who, undefined, not);
   if (never) { for (const id of never.ids) { const r = c.s.get(id), h = r && isThing(r) && r.role === 'known' ? { at: dayOf(c, r), from: 'known' as const, text: called(c, r) } : r && (hit(c, r) ?? { at: dayOf(c, r), from: 'record' as const, text: isThing(r) ? r.name : r.text ?? '' }); if (r && h) found.push({ id, at: h.at, from: h.from, text: h.text.replace(/\n+/g, ' / ') }); } return { found, sums, missing, never }; }
-  // Whatever else is asked: a warning that goes along is told, or the model may leave it out (`must`).
-  const along = who.names.length ? mustNot(c, q, who, 'handed', not) : undefined;
+  // Whatever else is asked: a warning that stands for somebody who could be meant is told before the model's line, word for word (`must`). Not before a day or a sum that was worked out here.
+  const along = who.names.length || (q.do === 'ask_known' && oneself(all)) ? mustNot(c, q, who, 'handed', not) : undefined;
   if (q.do === 'ask_words') {
     words(['said', 'note']); words(['known'], (r) => !isThing(r) || !r.always); if (!found.length) words(['record']);
     // A line came from a sentence that may name nothing: "Make it 1.2 lakh." It is part of what was said.
@@ -105,7 +105,7 @@ export function look(c: Ctx, q: Query, not?: Id): Looked & { ask?: Thing['ask'] 
   // Thirty are shown and handed on. The oldest of the others make room, and never a warning.
   if (along?.warn.length && found.length > 30) { const keep = new Set(along.ids); let over = found.length - 30; found.sort((x, y) => (x.at + x.id < y.at + y.id ? -1 : 1)); found.splice(0, found.length, ...found.filter((f) => keep.has(f.id) || over-- <= 0)); }
   const two = doubts(c).find((d) => d.is !== 'whose' && d.all.some((t) => found.some((f) => f.id === t.id)))?.all;
-  found.sort((x, y) => (x.at + x.id < y.at + y.id ? -1 : 1)); return { found, sums, missing, ...(ask ? { ask } : {}), ...(two ? { apart: two.map((t) => called(c, t)) } : {}), ...(along?.warn.length && along.ids.some((id) => found.some((f) => f.id === id)) ? { must: along.warn.map((text) => ({ text, about: stuff(text, who.names.join(' ')) })) } : {}) };
+  found.sort((x, y) => (x.at + x.id < y.at + y.id ? -1 : 1)); return { found, sums, missing, ...(ask ? { ask } : {}), ...(two ? { apart: two.map((t) => called(c, t)) } : {}), ...(along?.warn.length && found.length && !(q.do === 'ask_records' && sums.length) ? { must: along.warn } : {}) };
 }
 /** Who owes whom. About one person it is that person's or nothing: "How much does Arjun owe me?" is never answered with what Kiran owes. True: it was such a question. */
 function debts(c: Ctx, q: Query, lines: Thing[], sums: Sum[]): boolean {

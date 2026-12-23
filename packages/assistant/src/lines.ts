@@ -74,6 +74,8 @@ export const LINES = table({
   done: { en: '{thing}, done.', hi: '{thing}, ho gaya.' },
   dropped: { en: '{thing} is off.', hi: '{thing} hata diya.' },
   leftOut: { en: 'Noted. {thing}, left out {day}.', hi: 'Likh liya. {thing}, {day}, nahi li.' },
+  droppedFrom: { en: '{thing} is off from {day} on.', hi: '{thing}, {day} se, hata diya.' },
+  notThen: { en: '{thing} is not in your day {day}. I changed nothing.', hi: '{day} {thing} aapke din mein nahi hai. Kuch nahi badla.' },
   droppedDay: { en: '{thing} is off {day}.', hi: '{thing}, {day}, hata diya.' },
   reading: { en: '{thing} {value}, {day}.', hi: '{thing} {value}, {day}.' },
   doseTaken: { en: '{thing}, {time}: taken.', hi: '{thing}, {time}: le li.' },

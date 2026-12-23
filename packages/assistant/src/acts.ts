@@ -60,6 +60,8 @@ export interface Deed {
   id?: Id;                       // the record it changes: move, done, drop, correct, forget
   dose?: string;                 // a medicine, by its name. On a log, empty: one of them, and nobody said which
   turn?: { id: Id; at: Wall };   // log of a dose: exactly this one, and its hour
+  turns?: Id[];                  // drop or move of something that repeats: exactly these days of it, and no other
+  from?: Day;                    // drop of something that repeats: from this day on, and not before
   another?: true;                // log of a dose: one more than the one that is marked already, because the person said so
   replaces?: Id;                 // a medicine at another hour: this hour of it goes
   rests?: Clock[];               // with `replaces` or `turn`: its other hours, which ring on, and the line says so

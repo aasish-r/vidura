@@ -414,6 +414,8 @@ export class Store {
     if (gone) this.off.add(id); else this.off.delete(id);
     if (gone !== !!this.recs.get(id)?.gone || !this.recs.has(id)) this.write(id, 'gone', gone || undefined);
   }
+  /** Somebody gave it another sum, day or place after the sentence that made it was taken back. From then on it is theirs, and stays without anything that leans on it. An Undo of that change puts the older source back, and it is not theirs any more. */
+  private changedSince(id: Id): boolean { const regs = this.regs.get(id); return !!regs?.gone && Object.entries(regs).some(([f, r]) => f !== 'gone' && r.src > regs.gone.at); }
   /** What was taken off and is leaned on by something that stands, or by something that is leaned on itself. Worked out anew from nothing each time and never sent, so it comes out the same on every device. */
   private lean(): Set<Id> {
     const changed = new Set<Id>(), frames = [...this.off].filter((id) => FRAMES.has((this.recs.get(id) as Thing | undefined)?.role)), up = new Set<Id>(); if (!frames.length) return changed;
@@ -421,6 +423,7 @@ export class Store {
     // What is only planned for something that was taken back is shown nowhere (`idle`), so it holds nothing up either.
     const stands = (by: Id, id: Id) => { const r = this.recs.get(by); if (!r || by === id || down(by) || (!isThing(r) && r.thing !== id && plan(r) && down(r.thing!))) return false; return isThing(r) || r.thing === id || r.about === id || r.with === id || listed(r.effects).some((e) => e?.thing === id && e.kind !== 'uses'); };
     const leaned = (id: Id) => { for (const m of [this.byName, this.byThing]) for (const by of m.get(id) ?? []) if (stands(by, id)) return true; return false; };
+    for (const id of frames) if (this.changedSince(id)) up.add(id);
     for (let more = true; more;) { more = false; for (const id of frames) if (!up.has(id) && leaned(id)) { up.add(id); more = true; } }
     for (const id of frames) if (up.has(id) === !!this.recs.get(id)?.gone) { this.write(id, 'gone', up.has(id) ? undefined : true); changed.add(id); }
     return changed;

@@ -33,6 +33,8 @@ export const FIVE: Record<string, Row> = {
   moved: ['{thing} queda ahora: {when}{, address}.', '{thing} fica agora: {when}{, address}.', '{thing}, désormais {when}{, address}.', '{thing} ist jetzt {when}{, address}.', '{thing}, adesso {when}{, address}.'],
   noDayNow: ['{thing} ya no tiene día.', '{thing} já não tem dia.', "{thing} n'a plus de jour.", '{thing} hat jetzt keinen Tag.', '{thing} ora non ha un giorno.'],
   dropped: ['{thing}, quitado.', '{thing}, retirado.', '{thing}, retiré.', '{thing} ist gestrichen.', '{thing}, tolto.'],
+  droppedFrom: ['{thing}, quitado desde: {day}.', '{thing}, retirado a partir de: {day}.', '{thing}, retiré à partir de : {day}.', '{thing} ist gestrichen, ab: {day}.', '{thing}, tolto a partire da: {day}.'],
+  notThen: ['{thing}, {day}: no está en tu agenda. No cambié nada.', '{thing}, {day}: não está na sua agenda. Não mudei nada.', "{thing}, {day} : ce n'est pas dans votre journée. Je n'ai rien changé.", '{thing}, {day}: steht nicht in deinem Tag. Ich habe nichts geändert.', '{thing}, {day}: non è nella tua giornata. Non ho cambiato nulla.'],
   droppedDay: ['{thing}, {day}, quitado.', '{thing}, {day}, retirado.', '{thing}, {day}, retiré.', '{thing}, {day}, ist gestrichen.', '{thing}, {day}, tolto.'],
   reading: ['{thing} {value}, {day}.', '{thing} {value}, {day}.', '{thing} {value}, {day}.', '{thing} {value}, {day}.', '{thing} {value}, {day}.'],
   counting: ['Llevaré la cuenta. {thing}, desde hoy.', 'Vou contando. {thing}, a partir de hoje.', "Je tiens le compte. {thing}, dès aujourd'hui.", 'Ich zähle mit. {thing}, ab heute.', 'Tengo il conto. {thing}, da oggi.'],

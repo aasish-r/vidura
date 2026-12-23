@@ -1,6 +1,6 @@
 # The unblocker's page
 
-23 December, 02:31 UTC. Round 15. The critical path below is the keeper's, of 01:50, and older than steps 5 and 6: the board is newer. The results table is of 22 December.
+23 December, 02:31 UTC. Round 15. The critical path below is the keeper's, of 02:17, before step 6 was put together: the board is newer. The results table is of 22 December.
 
 ## Round 15
 

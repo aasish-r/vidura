@@ -6,7 +6,7 @@ import { ABROAD, abroad } from '../src/abroad.ts';
 import { LINES, onlyEnglish, voiceFor } from '../src/lines.ts';
 import { Mask } from '../src/mask.ts';
 import { askBack, empty } from '../src/nameless.ts';
-import { atTheWheel, either, forGood, weighty, withoutChores, inPerson, noWayOut, plan, soldLater } from '../src/costs.ts';
+import { atTheWheel, either, forGood, weighty, withoutChores, inPerson, plan, soldLater } from '../src/costs.ts';
 import { daysNamed, filled, moment } from '../src/moments.ts';
 import { recall, weigh } from '../src/speak.ts';
 import { bareNames, codeOf, foreign, readable } from '../src/tongues.ts';
@@ -67,9 +67,9 @@ test('two things at one hour, and they said so: the clash is not told back', () 
 });
 test('flowers or a cake for a wedding are work that somebody else can see to; the wedding itself is not', () => {
   const at = (text: string) => [f('F1', 'yes', 'clash', text)];
-  for (const s of ['Wedding flowers for Divya', 'Birthday cake order', 'Fotos']) { assert.ok(!inPerson('take the extra shift?', at(s)), s); assert.ok(!noWayOut('take the extra shift?', at(s)), s); }
-  for (const s of ['Wedding of Divya', 'Court hearing', 'Cresima di Kiran', 'Taufe von Asha', 'First communion']) { assert.ok(inPerson('take the extra shift?', at(s)), s); assert.ok(noWayOut('take the extra shift?', at(s)), s); }
-  assert.ok(noWayOut('the wedding flowers or not', at('Court hearing')));
+  for (const s of ['Wedding flowers for Divya', 'Birthday cake order', 'Fotos']) { assert.ok(!inPerson('take the extra shift?', at(s)), s); }
+  for (const s of ['Wedding of Divya', 'Court hearing', 'Cresima di Kiran', 'Taufe von Asha', 'First communion']) { assert.ok(inPerson('take the extra shift?', at(s)), s); }
+ 
 });
 test('a day they named in their own script or language may stand in the answer, and no other', async () => {
   for (const [s, c, want] of [['रविवार को चलूँ?', undefined, 'sunday'], ['ശനിയാഴ്ച പോകണോ', 'ml', 'saturday'], ['କାଲି ଯିବି କି', 'or', 'tomorrow'], ['কালকে যাব?', 'bn', 'tomorrow'], ['zaterdag naar zee?', 'nl', 'saturday']] as const) assert.equal(daysNamed(s, c), want, s);

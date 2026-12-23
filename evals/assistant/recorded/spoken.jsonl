@@ -251,6 +251,8 @@
 {"key":"3ab8b331e03cf479","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Paying by tomorrow leaves the account {F1} short and takes {F2} from the ute money. Waiting brings the late fee, but leaves something for your nan's birthday on Saturday.","quote":""}}
 {"key":"9ba5358b8b7cad69","job":"look","out":{"ok":true,"why":""}}
 {"key":"d47c0f30d7d558d4","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The typing can wait until {F1}, so this evening can be for Bou and for making Baba's room ready together.","quote":""}}
+{"key":"8eaa556906405cec","job":"look","out":{"ok":false,"why":"The hospital bed still standing in Baba's room is the real hesitation, but the line passes over it as \"making ready\" and leads with the typing."}}
+{"key":"fcb67d53dd97c297","job":"weigh","out":{"tongue":"English","kind":"heavier","line":"The hospital bed is still in there. Would Bou want it beside her tonight, or moved out first? The typing can wait until {F1}.","quote":""}}
 {"key":"3e3aca95107a98aa","job":"weigh","out":{"tongue":"English","kind":"heavier","line":"P1 crying every morning weighs more than the script meeting at that hour. Has she been able to tell you, or her teacher, what happens at school?","quote":""}}
 {"key":"3d82887cd851814e","job":"look","out":{"ok":true,"why":""}}
 {"key":"1300e6852d7f4c29","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Both brides are counting on your yes. Is there somebody you trust who could take one of them, if she hears it from you now?","quote":""}}
@@ -536,6 +538,8 @@
 {"key":"fe58980da6e9e3af","job":"look","out":{"ok":true,"why":""}}
 {"key":"4a8bf5d98de765c0","job":"weigh","out":{"tongue":"English","kind":"light","line":"A word about the cards may cost him a bit of his fun, and letting him win only costs you the game.","quote":""}}
 {"key":"810f4686e22c0fef","job":"look","out":{"ok":true,"why":""}}
+{"key":"0fbc56a2987de4c2","job":"weigh","out":{"tongue":"Hindi","kind":"heavier","line":"Babuji ke operation mein aapka saath bhaari hai. Kya shaadi mein aapki jagah koi aur baja sakta hai?","quote":""}}
+{"key":"cb4b001f7e340651","job":"weigh","out":{"tongue":"Hindi","kind":"heavier","line":"Babuji ke operation mein aapka saath sabse pehle aata hai. Kya hospital se pooch sakte hain ki operation kis samay hoga, aur kya tareekh badalna surakshit hai?","quote":""}}
 {"key":"ca68b4e0ebf351e2","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The cake stall takes baking and hours at the fair, and moves P1's costume to {F1}. A raffle ticket still helps the school and leaves the costume where it is.","quote":""}}
 {"key":"3dcc3483f15e6802","job":"look","out":{"ok":true,"why":""}}
 {"key":"b41aac0a536b365d","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The sofa in the sale would take {F1} from the money for the new kitchen, and the dip in the middle would be gone.","quote":""}}

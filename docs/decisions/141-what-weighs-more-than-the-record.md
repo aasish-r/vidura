@@ -2,6 +2,8 @@
 
 **M1, 22 December 2026.** Two readers read forty new choices and found the same hole: a swimming lesson was weighed against a burial, a workbench against a dead father's deed. The phone answered from its records and passed over what the question itself was about. Decisions 126 and 127 stand. This is what came to them.
 
+**Decision 150 took some of these lists out again** (somebody hurt, lost pay behind a danger, work that ends) and gave them to a larger model and a second look.
+
 ## The choice
 
 **When something in the question is heavier than anything on record, it is named first in one plain sentence, or asked about. A chore from the records is then silent.** Vidura still gives no advice and no verdict.

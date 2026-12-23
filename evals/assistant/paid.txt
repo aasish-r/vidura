@@ -1,6 +1,5 @@
 # What the workflow "Paid answers" runs when this file changes: see paid.mjs. Replace the lines; do not add to them.
-second.mjs --as mall --from iall,jall,kall --set all --max-tokens 76000
-ask.mjs --as und5 --jobs understand --set all --only q70,h35,h74 --max-tokens 3000
-ask.mjs --as und6 --jobs understand --set used6 --only p44,p45 --max-tokens 3000
-ask.mjs --as und7 --jobs understand --set used7 --only t25,t28,t66 --max-tokens 3000
-../guard/score.mjs --stale --max-tokens 9000
+second.mjs --as nall --from iall,jall,kall,mall --set all --max-tokens 52000
+ask.mjs --as und5 --jobs understand --set all --only q70,h35,h74 --max-tokens 8000
+ask.mjs --as und6 --jobs understand --set used6 --only p44,p45 --max-tokens 8000
+ask.mjs --as und7 --jobs understand --set used7 --only t25,t28,t66 --max-tokens 8000

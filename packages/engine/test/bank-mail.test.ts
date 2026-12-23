@@ -74,3 +74,7 @@ test('the sentence of a mail never goes to a model, whatever is asked', async ()
   for (const q of ['What did I spend at Sample Bistro?', 'What do you know about the bistro?', 'Why do you think I was at the bistro?', 'Was the bistro worth it?', 'Tell me about my card']) { await e.say(q); await e.idle(); }
   assert.ok(sent.length > before, 'the model was asked'); assert.ok(sent.every((x) => !/debited|towards|20:10|612|mail:/i.test(x)), sent.find((x) => /debited|towards|20:10|612|mail:/i.test(x)));
 });
+test('a payment that was undone does not come back, also when another device reads the same mail', async () => {
+  const e = engine(), mails = [card('90.00', 'TEA SAMPLE')]; await on(e); const was = spent(e), d = await reads(e, mails), read = await (async () => { const g = playGmail({ me: ME, mails }); return { ...(await readBox(gmailReader(), (p) => g.ask(p), async () => {}))!, from: NOW }; })(); assert.equal(spent(e) - was, 9_000);
+  await e.run({ do: 'undo', change: d.change! }); assert.equal(spent(e), was); const again = await e.run({ do: 'mail', read }); assert.equal(spent(e), was); assert.equal(again.change, undefined);
+});

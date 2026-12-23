@@ -1,5 +1,5 @@
 // The engine itself, wherever it runs: in a worker, in a test, or in the page of a demo. It is given the clock, the chance and the database.
-import { addDays, canon, type Day, deviceOf, type Id, instant, isThing, LARGEST, packChange, type Rec, Store, type Thing, timeOf, today as dayToday, UNDO_DAYS, wallAt, type World, wrong, livedOn } from '@vidura/core';
+import { addDays, canon, History, type Day, deviceOf, type Id, instant, isThing, LARGEST, packChange, type Rec, Store, type Thing, timeOf, today as dayToday, UNDO_DAYS, wallAt, type World, wrong, livedOn } from '@vidura/core';
 import { ASIDE, waiting } from './answers/bell.ts';
 import { calmly } from './calm.ts';
 import { answers } from './answers/index.ts';
@@ -15,7 +15,7 @@ import { isPdf, papersOf, type Reader, type Shared, TooLong } from './papers.ts'
 import type { Agenda, Bytes, Fact } from './phone.ts';
 import { COUNTS, type Counting, countsFrom, nextWords, nothing } from './counting.ts';
 import { plain, type Used, words as toldWords } from '@vidura/assistant/counting';
-import { current, keep, kept, type Life, load, type Rows, save, type Statement, remaking } from './saved.ts';
+import { current, keep, kept, type Life, load, renewed, type Rows, save, type Statement, remaking } from './saved.ts';
 import type { Eight, KeyBack, KeyStep, keysOf as KeysOf } from './keys.ts';
 import { type Relay, relayOver, type Way } from './relay.ts';
 import { count, say, type Voice } from '@vidura/assistant/lines';
@@ -156,10 +156,28 @@ export function createEngine(given: Options): Host {
    * none that is older than thirty days, wherever a person asks (`History` in the core). What this does is take them off the disk.
    */
   const LATEST = 60_000, tidy = () => { const day = new Date(sure()).toISOString().slice(0, 10); if (day !== trimmed) { trimmed = day; if (!tidying) tidyOne(); } };
-  let tidying = false, talking = 0, late = false; const lateAt = setTimeout(() => { late = true; if (!over) tidy(); }, LATEST); (lateAt as { unref?(): void }).unref?.();
+  let tidying = false, leaving = false, talking = 0, late = false; const lateAt = setTimeout(() => { late = true; if (!over) tidy(); }, LATEST); (lateAt as { unref?(): void }).unref?.();
   const tidyPiece = () => {
     tidying = false; if (over || adrift) return; if (talking && !late) { again(); return; }
-    const out = life.store.trim(sure() - UNDO_DAYS * 86_400_000, TIDY); if (o.sql) save(o.sql, life); if (out.length === TIDY) again();
+    const out = life.store.trim(sure() - UNDO_DAYS * 86_400_000, TIDY); if (o.sql) save(o.sql, life); if (out.length === TIDY) { again(); return; }
+    // What was taken back that long ago cannot come back any more. It leaves its id alone, on every device. So does what an older version left behind when its sentence was forgotten.
+    // While old changes are still on their way from the disk it waits for them: the opening is not held up for it.
+    leaving = life.store.log.waits; if (leaving) return;
+    const ids = life.store.leavings({ before: History.before(sure()) }).slice(0, TIDY); if (ids.length) { change(() => life.store.forget(ids, 'vidura')); if (ids.length === TIDY) { again(); return; } }
+    renew();
+  };
+  /**
+   * What was forgotten is in no table any more, but now and then pieces of it stay between the rows, where the database has moved something. So the file is written anew once a day if
+   * something was forgotten since the last time. The thread can answer nothing meanwhile, so it waits until nobody has asked for anything for some seconds. It is one transaction: whoever
+   * is stopped in the middle of it has the file as it was, and so has a disk without room. Then it is tried at the next tidying.
+   */
+  const REST = 5000; let used = 0, resting = false;
+  const renew = () => {
+    const { sql } = o; if (!sql || over || adrift || resting || (kept<number>(sql, 'renewed') ?? 0) === life.store.forgotten.size) return;
+    const was = used; resting = true; const at = setTimeout(() => {
+      resting = false; if (over || adrift) return; if (used !== was || said.size || talking || tidying || !indexed) { renew(); return; }
+      try { renewed(sql, life.store.forgotten.size); } catch { /* the next tidying tries again */ }
+    }, REST); (at as { unref?(): void }).unref?.();
   };
   // If the disk refuses, what it holds is still whole, and the next start tries again.
   const tidyOne = () => { try { tidyPiece(); } catch { reload(); } }, again = () => { tidying = true; setTimeout(tidyOne, 50); };
@@ -328,8 +346,8 @@ export function createEngine(given: Options): Host {
     learn(); all(); if (life.store.aside().length > before) all();                         // what was drawn before one was left out knows it now
     readShared();
   };
-  /** Words of something forgotten came in late, or had gone out from here before this device heard of it. They are gone from here by now. The forget is said once more, so that the locked copy is cleaned of them too. */
-  const sayAgain = () => { const ids = life.store.owes(); if (ids.length && !over && !adrift) try { change(() => life.store.forget(ids, me)); } catch { /* the disk is full: gone from the records all the same */ } };
+  /** Another device forgot a sentence, and what this one had made of it was off the records already: that goes with it. And: words of something forgotten came in late, or had gone out from here before this device heard of it. They are gone from here by now. The forget is said once more, so that the locked copy is cleaned of them too. */
+  const sayAgain = () => { const ids = [...new Set([...life.store.owes(), ...(life.store.log.waits ? [] : life.store.leavings())])]; if (ids.length && !over && !adrift) try { change(() => life.store.forget(ids, me)); } catch { /* the disk is full: gone from the records all the same */ } };
   const status = (c: Ctx): Status => {
     const store = life.store, name = store.find(me)?.name || (/^(sir|madam|ma'am)$/i.test(c.address) ? '' : c.address), kept = store.between(addDays(c.today, -30), c.today).filter((h) => h.act === 'said'), m = model(), still = kept.filter(waits), older = still.filter((h) => isHeld(h) || !covered(store, h)).length;
     // Someone who spoke before answering has begun already, and is not asked again.
@@ -494,7 +512,7 @@ export function createEngine(given: Options): Host {
       const quiet = async () => { await breath(); while (said.size) await Promise.allSettled(said); };
       if (!over) await (await read()).practise(quiet);
       // Three times, with a pause for a disk that is only busy. After that no undo and no forgetting would work here, and nobody would know why.
-      for (let failed = 0; !over && !adrift;) try { if (life.store.log.step()) return; await quiet(); } catch { if (++failed === 3) { drift('old'); return; } await new Promise((r) => { setTimeout(r, 250); }); }
+      for (let failed = 0; !over && !adrift;) try { if (life.store.log.step()) { if (leaving && !tidying) again(); return; } await quiet(); } catch { if (++failed === 3) { drift('old'); return; } await new Promise((r) => { setTimeout(r, 250); }); }
     },
     async wake() { await wake(); if (!over) { readWaiting(true); countNow(); } }, stop() { over = true; clearTimeout(lateAt); clearTimeout(soon); soon = undefined; keys?.end(); vault?.stop(); },
     async keys(s: KeyStep): Promise<KeyBack> {
@@ -502,12 +520,12 @@ export function createEngine(given: Options): Host {
       const p = theKeys().then((k) => k.step(s)).catch((): KeyBack => ({ ok: false, line: L.keys.failed })); said.add(p); try { return await p; } finally { said.delete(p); }
     },
     get store() { return life.store; }, ctx, change, tick() { if (adrift) return; tidy(); refresh(); readWaiting(); countNow(); if (inviteHeld) void wake(); }, async idle() { while (said.size) await Promise.allSettled(said); },
-    watch: (view, input, draw, failed) => watching((c) => answer(c, view, input), draw as never, failed, view === 'offer'),
+    watch: (view, input, draw, failed) => (used++, watching((c) => answer(c, view, input), draw as never, failed, view === 'offer')),
     agenda: (draw: (a: Agenda) => void) => watching(agendaOf, draw as never),
     async take(facts, bytes) {
       const done: string[] = []; for (const f of facts) try { await file(f, bytes); done.push(f.id); } catch (e) { mistake(e); /* it stays in the phone's inbox and is handed over again; the others go on */ } return done;
     },
-    async once(view, input) { const n = life.store.aside().length, out = steady(() => answer(ctx(), view, input)); if (life.store.aside().length > n) later(refresh); return out; },
+    async once(view, input) { used++; const n = life.store.aside().length, out = steady(() => answer(ctx(), view, input)); if (life.store.aside().length > n) later(refresh); return out; },
     async vault(setup) {
       const { openVault } = await import('./vault.ts'); const opened = await openVault({ ...setup, ...(o.sql ? { sql: o.sql } : {}), clock: o.clock, life: () => life, refresh() { refresh(); later(() => { met(); sayAgain(); }); }, up: () => { readWaiting(true); }, land(more) { try { land(more); } catch (e) { reload(); throw e; } } });
       // The records went to another window while this opened: the copy here must not go on.
@@ -516,11 +534,11 @@ export function createEngine(given: Options): Host {
       try { says(false); } catch { /* whatever it writes next says so too */ }
       return vault;
     },
-    async run(cmd: Command): Promise<Done> { const open = cmd.do === 'export' || cmd.do === 'seal' || (cmd.do === 'forgetEverything' && cmd.again) ? vault?.account.take() : undefined; try { return await perform(cmd, open); } catch (e) { if (e instanceof NotRead) return { ok: false, line: L.notReadYet }; mistake(e); return { ok: false, line: e instanceof TooLong ? L.tooLong : L.notWritten }; } finally { drawn(); } },        // one touch is for one thing, also when that came to nothing
+    async run(cmd: Command): Promise<Done> { used++; const open = cmd.do === 'export' || cmd.do === 'seal' || (cmd.do === 'forgetEverything' && cmd.again) ? vault?.account.take() : undefined; try { return await perform(cmd, open); } catch (e) { if (e instanceof NotRead) return { ok: false, line: L.notReadYet }; mistake(e); return { ok: false, line: e instanceof TooLong ? L.tooLong : L.notWritten }; } finally { drawn(); } },        // one touch is for one thing, also when that came to nothing
     async say(text: string, here?: Go, onStep?: (t: Turn) => void, id: Id = newId()): Promise<Turn> {
       const old = life.store.get(id); if (old && !('act' in old && old.act === 'said')) throw new Error('that id is taken');
       if (!text.trim()) return { id, said: '', at: '', state: 'kept', became: [] };
-      const p = read().then(({ turns }) => turns.say(text, here, onStep, id)); said.add(p); talking++; try { return await p; } finally { said.delete(p); talking--; drawn(); }
+      const p = read().then(({ turns }) => turns.say(text, here, onStep, id)); said.add(p); talking++; used++; try { return await p; } finally { said.delete(p); talking--; drawn(); }
     },
     status: (draw, failed) => watching(status, draw as never, failed),
   };

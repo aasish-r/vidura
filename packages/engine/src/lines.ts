@@ -14,6 +14,13 @@ export const L = {
   forgetAgain: (kind: 'phone' | 'web', joined: boolean, guest = false) => guest ? `Everything goes from this ${kind === 'phone' ? 'phone' : 'device'}. The key you came in with was never confirmed, so the locked copy and the other devices keep theirs. Shall I?` : joined ? 'Everything goes, from every device of yours and from the locked copy. Nobody can bring it back. Shall I?' : `Everything goes from this ${kind === 'phone' ? 'phone' : 'device'}, and nobody can bring it back. Shall I?`,
   noRoom: 'There is no room on this device to note that a copy was made, so I made none. Make some room, and try again.',
   notReached: 'I could not reach the locked copy, so nothing is forgotten yet. Try again when you are online.',
+  /** What stands in the place of a sentence that asked for something to be forgotten. */
+  askedToForget: 'You asked me to forget something.',
+  stillSaid: (n: number, day: string, made: string[]) => {
+    const some = made.slice(0, 3).map((x) => `“${x}”`), list = made.length > 3 ? `${some.join(', ')} and ${made.length - 3} more` : some.join(' and '), stay = made.length === 1 ? 'which stays' : 'which stay';
+    return n === 1 ? { text: made.length ? `What you said ${day} also made ${list}, ${stay}. The sentence itself still stands among your words.` : `What you said ${day} still stands among your words.`, label: 'Forget that too' }
+      : { text: `${made.length ? `What you said about it also made ${list}, ${stay}. ` : ''}${n} things you said about it still stand among your words.`, label: 'Forget them too' };
+  },
   forgotten: (joined: boolean) => joined ? 'Forgotten. It leaves your other devices when they next open.' : 'Forgotten.',
   cardFull: (n: number) => `The card holds ${inWords(n)} lines, and it is full. Take one off first.`,
   // the day

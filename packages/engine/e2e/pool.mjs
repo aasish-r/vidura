@@ -15,6 +15,8 @@ const cmds = {
   pause() { pool.pauseVfs(); return true; },
   async hold({ name }) { for await (const f of (await dir(name)).values()) { held = await f.createSyncAccessHandle(); return true; } return false; },
   drop() { held.close(); return true; },
+  /** Takes away most of what is kept for one last line. How much there was. */
+  async less({ bytes }) { const on = await (await (await navigator.storage.getDirectory()).getFileHandle('room')).createSyncAccessHandle(), was = on.getSize(); on.truncate(bytes); on.flush(); on.close(); return was; },
   async raw({ name, words }) { const all = []; for await (const f of (await dir(name)).values()) all.push(new Uint8Array(await (await f.getFile()).arrayBuffer())); const text = all.map((b) => { let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return s; }).join(''); return { bytes: text.length, found: words.filter((w) => text.includes(w)) }; },
 };
 addEventListener('message', async (e) => { try { postMessage({ ok: await cmds[e.data.cmd](e.data) }); } catch (x) { postMessage({ err: `${x.name}: ${x.message}`.slice(0, 200) }); } });

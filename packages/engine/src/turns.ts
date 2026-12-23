@@ -212,7 +212,7 @@ export function turnsOf(o: Told): Turns {
     const task = key === 'task' && r.state === 'kept' && isHeld(h) && !!h.text;
     const option = r.question?.options.find((x) => x.key === key); if (!task && (!option || r.state !== 'asking')) return { ok: false };
     await table(id, at, h.text ?? '', JSON.stringify(option ?? null));
-    const { hands, kept, why } = handsFor(id, undefined, at, () => {}), a = await wholly(id, () => task ? asTask(h.text!, hands) : settle(option as Option, h.text ?? '', hands, r.change)), said = replyFor(id, a, kept, why.last, r);
+    const { hands, kept, why } = handsFor(id, undefined, at, () => {}), a = await wholly(id, () => task ? asTask(h.text!, hands) : settle(option as Option, h.text ?? '', hands, r.change)), said = replyFor(id, a, kept, (option as Option | undefined)?.unread ?? why.last, r);
     // What the sentence had made before it asked stays part of its answer, with its Undo.
     let next = said.change || !r.change ? said : { ...said, change: r.change, ...(r.deeds ? { deeds: r.deeds } : {}), ...((option as Option | undefined)?.stands && r.line ? { line: r.line } : {}) }; if (r.question?.rings) next.hour = true; if (r.question?.next?.length) if (a.state === 'asking' && a.question?.pending?.need === 'time') next.question = { ...next.question!, next: r.question.next }; else next = asksNext(a.question && !next.line ? { ...next, line: a.question.text } : next, r.question.next);
     write(id, next); back.delete(id); return { ok: true, ...(next.change ? { change: next.change } : {}), ...(next.line ? { line: next.line } : {}) };
@@ -246,7 +246,7 @@ export function turnsOf(o: Told): Turns {
   }
   const recent = (c: Ctx) => c.s.between(addDays(c.today, -WAITS_DAYS), c.today).filter((h) => h.act === 'said' && !working.has(h.id));
   /** What a no came after waits for the person, here and on every other device, and says so where it stands. */
-  const hold = () => { const c = o.ctx(), hs = recent(c).filter((h) => waits(h) && !isHeld(h) && !covered(c.s, h)); if (hs.length) o.change((x) => { x.s.commit(x.w.me, hs.map((h) => ({ ...h, reply: { ...h.reply, waits: 'held', ...(h.reply?.state === 'kept' ? { line: say('saidNo', {}, voice(x, h.text ?? '')) } : {}) } }))); }); };
+  const hold = () => { const c = o.ctx(), hs = recent(c).filter((h) => waits(h) && !isHeld(h) && !covered(c.s, h)); if (hs.length) o.change((x) => { x.s.commit(x.w.me, hs.map((h) => ({ ...h, reply: { ...h.reply, waits: 'held', ...(h.reply?.state === 'kept' ? { line: say('notReadHere', {}, voice(x, h.text ?? '')) } : {}) } }))); }); };
   const run = (id: Id, work: () => Promise<Turn>): Promise<Turn> => { const had = working.get(id); if (had) return had; begin(id); const p = work().finally(() => { working.delete(id); back.delete(id); began.delete(id); o.met(); }); working.set(id, p); return p; };
   let rereading: Promise<void> | undefined, notBefore = 0, failed = 0, spentToday = false;
   /** After a failure the next try waits a minute, then two, up to an hour. Once the day's readings are used up, it waits for the next day of the relay. */
@@ -254,7 +254,7 @@ export function turnsOf(o: Told): Turns {
   return {
     busy: (id) => working.has(id) || began.has(id),
     async answered(yes) { if (yes) { if (!spentToday) notBefore = 0; failed = 0; } hold();
-      // "Kept, and not read" is no answer to somebody who asked to be reminded.
+      // "I could not read them here" is no answer to somebody who asked to be reminded.
       if (!yes) for (const h of recent(o.ctx()).filter((x) => isHeld(x) && x.when.day === o.ctx().today && reminds(x.text ?? '') && replyOf(x)?.state === 'kept')) await choose(h.id, 'task'); },
     release() { if (!spentToday) notBefore = 0; const c = o.ctx(), yes = c.s.writes(CONSENT).at(-1), hs = recent(c).filter(isHeld); if (yes && hs.length) o.change((x) => { x.s.commit(x.w.me, hs.map((h) => ({ ...h, reply: { ...h.reply, waits: 'offline', yes } }))); }); },
     say: (text, here, onStep, id) => run(id, () => { const wait = table(id, undefined, text); return wait ? wait.then(() => answer(id, text, here, onStep)) : answer(id, text, here, onStep); }), choose,

@@ -137,6 +137,10 @@ export const LINES = table({
   ringsNot: { en: 'This does not ring yet. When shall I remind you?', hi: 'Yeh abhi nahi bajega. Kab yaad dilana hai?' },
   remindWhat: { en: 'What shall I remind you of then?', hi: 'Us waqt kya yaad dilana hai?' },
   whichDay: { en: 'Which day, for {thing}?', hi: '{thing} kis din?' },
+  /** One number that could be a sum, in a sentence that nobody read. */
+  spentIt: { en: '{sum}: did you spend it?', hi: '{sum}: kya yeh kharch hue?' },
+  yesSpent: { en: 'Yes, {money}', hi: 'Haan, {money}' },
+  kilosOrPounds: { en: '{n}: kilos or pounds?', hi: '{n}: kilo ya pound?' },
   howMuch: { en: 'How much was it?', hi: 'Kitna tha?' },
   twoSums: { en: 'Your two devices read this differently: {a}, and {b}. Which is right?', hi: 'Aapke do devices ne ise alag padha: {a}, aur {b}. Kaun sa sahi hai?' },
   oneSum: { en: 'Your other device read {b} in this. Shall I file it?', hi: 'Aapke doosre device ne isme {b} padha. Likh lein?' },
@@ -238,8 +242,8 @@ export const LINES = table({
   offline: { en: 'Kept on this device. I will read it when there is a connection.', hi: 'Isi device par rakh liya. Connection aane par padha jayega.' },
   slow: { en: 'Kept. That took too long, so I will read it again shortly.', hi: 'Rakh liya. Der lag rahi thi, thodi der mein phir padha jayega.' },
   unasked: { en: 'Kept. To read that, I need your yes.', hi: 'Rakh liya. Ise padhne ke liye aapki haan chahiye.' },
-  saidNo: { en: 'Kept, and not read. On this device alone I read only simple things.', hi: 'Rakh liya, padha nahi. Sirf isi device par simple baatein hi padhi jati hain.' },
-  alone: { en: 'Kept. By myself I read only simple things so far.', hi: 'Rakh liya. Abhi yahan sirf simple baatein hi padhi jati hain.' },
+  /** Nobody else reads it: they said no, or there is no way to a model. First that nothing is lost. */
+  notReadHere: { en: 'Your words are kept. I could not read them here.', hi: 'Aapki baat rakh li hai. Ise yahan padha nahi ja saka.' },
   // The question before any words go, and what stands round it. It is what somebody agrees to, so it is wholly in one language.
   mayGo: { en: 'May I ask an AI service to read longer sentences?', hi: 'Kya lambi baatein padhne ke liye ek AI service se poocha ja sakta hai?' },
   mayGoWhat: { en: 'With an AI service I can read longer sentences too, like this one.', hi: 'Ek AI service ke saath lambi baatein bhi padhi ja sakti hain, jaise yeh wali.' },
@@ -250,7 +254,8 @@ export const LINES = table({
   mayGoYes: { en: 'Yes, you may', hi: 'Haan, poochh lein' },
   mayGoNo: { en: 'No, keep it here', hi: 'Nahi, yahin rahe' },
   makeTask: { en: 'Make it a task', hi: 'Ise kaam bana dein' },
-  thisWorks: { en: 'This I can read here:', hi: 'Yeh yahan padha ja sakta hai:' },
+  /** It stands under a sentence that was not read, and must not be taken for an answer to it. */
+  thisWorks: { en: 'For example, this I can read here:', hi: 'Misaal ke liye, yeh yahan padha ja sakta hai:' },
   worksHere: { en: 'Lunch 400', hi: 'Lunch 400 diye' },
   needInvite: { en: 'To read more than that, I need an invite.', hi: 'Isse zyada padhne ke liye ek invite chahiye.' },
   haveInvite: { en: 'I have one', hi: 'Mere paas hai' },

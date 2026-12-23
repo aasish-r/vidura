@@ -17,7 +17,7 @@
 
 **What can be seen stays.** A payment is not gone because its sentence is, and is forgotten by itself, as before.
 
-**What cannot be seen goes with it:** a record that the sentence had made and that was taken back, by Undo or because another device's reading did not stand. An Undo keeps the words, because it can be undone itself; with the sentence that ends. Each device does this for what it holds, so also for what the one that forgot never heard of. What such a sentence had changed in other records, and was taken back, leaves the history too.
+**What cannot be seen goes with it:** a record that the sentence had made and that was taken back, by Undo or because another device's reading did not stand. An Undo keeps the words, because it can be undone itself; with the sentence that ends. Each device does this for what it holds, so also for what the one that forgot never heard of. Where one device took something back before it had heard that the sentence was forgotten elsewhere, it says so itself, because nobody else can know. What such a sentence had changed in other records, and was taken back, leaves the history too.
 
 **After thirty days** what was taken back leaves its id alone, whether the sentence is forgotten or not. Until then an Undo of the Undo brings everything back.
 

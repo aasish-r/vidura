@@ -122,6 +122,17 @@ test('what was taken back goes in one and the same change as its sentence: a dev
   s.commit('me', [{ id: 'one', act: 'said', by: 'me', via: 'said', text: 'x', state: 'done', effects: [], when: { day: '2026-12-17' } }] as never); const c = s.commit('me', [{ id: 'mine', role: 'known', name: 'zorblax', by: 'me', via: 'said', from: [{ id: 'one', as: 'said' }] }] as never, { from: 'one' }); s.undo(c.at, 'me');
   assert.deepEqual([...s.forget('one', 'me').forget!].sort(), ['mine', 'one']); assert.ok(!s.recs.has('mine') && !JSON.stringify([...s.log]).includes('zorblax'));
 });
+test('taken back on one device that has not heard yet that its sentence is forgotten on the other: the words go as well, whichever came first', async () => {
+  for (const [text, acts] of ROWS) for (const [forgets, undoes] of [['a', 'b'], ['b', 'a']] as const) {
+    const p = await pair(), why = `${text}, forgotten on ${forgets}`; await said(p, 'one', text, acts); const change = reply(p.a, 'one').change!;
+    p.a.cut = p.b.cut = true; await ok(p[forgets].e.run({ do: 'forget', id: 'one' }), why); p.t.time += 60_000; assert.ok((await p[undoes].e.run({ do: 'undo', change })).ok, why); await p.meet(); for (const d of [p.a, p.b]) clean(d, why);
+  }
+});
+test('a payment that outlived its sentence and is taken back later can still be brought back', () => {
+  let at = Date.UTC(2026, 11, 17, 11); const s = new Store('aaaa', () => at);
+  s.commit('me', [{ id: 'one', act: 'said', by: 'me', via: 'said', text: 'x', state: 'done', effects: [], when: { day: '2026-12-17' } }] as never); const c = s.commit('me', [{ id: 'mine', role: 'known', name: 'zorblax', by: 'me', via: 'said', from: [{ id: 'one', as: 'said' }] }] as never, { from: 'one' });
+  s.forget('one', 'me'); at += 60_000; const back = s.undo(c.at, 'me').change; assert.deepEqual([...s.owes(), ...s.leavings()], []); s.undo(back.at, 'me'); assert.ok(!s.recs.get('mine')!.gone);
+});
 test('dice: said, taken back, brought back, forgotten, on two devices that meet now and then: no word outlives the forgetting unless it can be seen, and nothing in sight is lost', async () => {
   const step = fc.constantFrom('say', 'say', 'undo', 'redo', 'forget sentence', 'forget record', 'meet', 'five days'), who = fc.constantFrom('a' as const, 'b' as const);
   await fc.assert(fc.asyncProperty(fc.array(fc.tuple(step, who, fc.nat(ROWS.length - 1), fc.nat(5)), { minLength: 4, maxLength: 14 }), async (steps) => {

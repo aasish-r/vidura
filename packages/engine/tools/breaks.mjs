@@ -612,9 +612,11 @@ const BREAKS = [
   ["an Undo of an Undo comes too late after a day", 'packages/core/src/store.ts', "!!o.before && at < o.before && this.history.past(at)", "!!o.before", 'undone', "for thirty days"],
   ["a clock that jumped takes an Undo away", 'packages/core/src/store.ts', "at < o.before && this.history.past(at)", "at < o.before", 'undone', "clock has jumped"],
   ["a paper that was taken back can never be handed over again", 'packages/core/src/store.ts', "&& (['said', 'sent'].includes(r.via) || ('act' in r && r.act === 'do' && r.via === 'worked'));", ";", 'undone', "clock has jumped"],
-  ["words taken back from a note stay in its history", 'packages/core/src/store.ts', "this.erase(id); this.blank(id); touched.add(id); } for", "this.erase(id); touched.add(id); } for", 'undone', "into something else"],
+  ["words taken back from a note stay in its history", 'packages/core/src/store.ts', "this.erase(id); this.blank(id); touched.add(id); if", "this.erase(id); touched.add(id); if", 'undone', "into something else"],
   ["what was evened out comes back when the answer that stood is forgotten", 'packages/core/src/store.ts', "!made && (evenedOut || makes(theirs, id))", "!made && makes(theirs, id)", 'undone', "read one sentence differently"],
   ["the ids that are left say which kind of record it was", 'packages/engine/src/deeds.ts', "mixed(`${seed} ${kind} ${i}`)", "mixed(`${from} ${kind} ${i}`)", 'undone', "say nothing"],
+  ["what was taken back before the device had heard keeps its words", 'packages/core/src/store.ts', "new Set([...this.owed, ...late])", "new Set([...this.owed])", 'undone', "has not heard yet"],
+  ["a payment taken back after its sentence was forgotten can not be brought back", 'packages/core/src/store.ts', " && by.some((id) => now(id) || (forgot.get(id) ?? '') > at)", "", 'undone', "outlived its sentence"],
   // Forgetting everything, with several windows. These are noticed by real windows: e2e/forget.mjs
   ['the window that forgot everything begins again and takes the records from a new one', 'packages/engine/src/worker.ts', "gone(yes); if (yes) return 'over';", 'gone(yes);', 'windows', 'waits its turn'],
   ['a new key and a new store are made behind the word "gone"', 'packages/engine/src/worker.ts', "gone(yes); if (yes) return 'over';", 'if (yes) knew = undefined; gone(yes);', 'windows', 'after the end nothing lies'],

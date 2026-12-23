@@ -106,7 +106,13 @@ jobs:
     needs: sign
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    strategy: { fail-fast: false, max-parallel: 5, matrix: { time: "${{ fromJSON((inputs.ten || contains(github.event.head_commit.message, '[emulator ten times]')) && '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]' || '[1]') }}" } }
+    # Two phones side by side, each with half of the checks, because every join waits for this job. One phone where only one thing was asked for.
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        time: "${{ fromJSON((inputs.ten || contains(github.event.head_commit.message, '[emulator ten times]')) && '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]' || '[1]') }}"
+        half: "${{ fromJSON((inputs.again || inputs.only) && '[\"\"]' || '[\"1\", \"2\"]') }}"
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { persist-credentials: false }
@@ -123,13 +129,13 @@ jobs:
       - name: The phone starts (nothing of ours has run yet)
         run: apps/android/phone.sh 'system-images;android-37.0;google_apis_playstore;x86_64' pixel_7 hw.cpu.ncore=4 hw.ramSize=4096M
       - name: Everything that is tried on the phone
-        env: { AGAIN: '${{ inputs.again }}', FULL: '${{ inputs.full }}', ONLY: '${{ inputs.only }}' }
+        env: { AGAIN: '${{ inputs.again }}', FULL: '${{ inputs.full }}', ONLY: '${{ inputs.only }}', HALF: '${{ matrix.half }}' }
         run: apps/android/emulator.sh out pictures
       - if: always()
         run: '{ echo ''```''; cat pictures/checks.txt; echo ''```''; } >> "$GITHUB_STEP_SUMMARY"'
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         if: always()
-        with: { name: "${{ matrix.time == 1 && 'pictures' || format('pictures-{0}', matrix.time) }}", path: pictures, retention-days: 14 }
+        with: { name: "pictures${{ matrix.half && format('-half-{0}', matrix.half) }}${{ matrix.time != 1 && format('-{0}', matrix.time) || '' }}", path: pictures, retention-days: 14 }
 
   # Android 12, with the web view it came with.
   oldest:

@@ -30,13 +30,16 @@ if [ -n "${AGAIN:-}" ]; then
 fi
 # ONLY=<words>: only the checks of the page with these words in their name.
 if [ -n "${ONLY:-}" ]; then node "$here/device.ts" emulator "$pictures" | tee "$pictures/checks.txt"; exit; fi
-adb shell am instrument -w --no-hidden-api-checks day.vidura.app.debug.test/androidx.test.runner.AndroidJUnitRunner | tee "$pictures/tests.txt"
-grep -q '^OK (' "$pictures/tests.txt" || { echo 'fail  The tests against the real keystore, alarms and Health Connect'; bad=1; }
+# HALF=1 or 2: half of what follows, for two phones side by side. Without it one phone does all of it.
+[ "${HALF:-}" = 1 ] || {
+  adb shell am instrument -w --no-hidden-api-checks day.vidura.app.debug.test/androidx.test.runner.AndroidJUnitRunner | tee "$pictures/tests.txt"
+  grep -q '^OK (' "$pictures/tests.txt" || { echo 'fail  The tests against the real keystore, alarms and Health Connect'; bad=1; }
+}
 adb logcat -c
 node "$here/device.ts" emulator "$pictures" | tee "$pictures/checks.txt" || bad=1
 adb shell dumpsys dropbox --print data_app_anr > "$pictures/not-answering.txt" || { echo 'fail  Whether Vidura stopped answering cannot be looked up'; bad=1; }
 said='pass  Vidura never stopped answering'; if grep -q '^Process: day\.vidura\.app' "$pictures/not-answering.txt"; then said='fail  Vidura stopped answering: not-answering.txt'; bad=1; fi
 echo "$said" | tee -a "$pictures/checks.txt"
 adb logcat -d -v time '*:W' | grep -iE 'vidura|AndroidRuntime|FATAL|capacitor' | tail -300 > "$pictures/log.txt"
-"$here/release.sh" "$apks/app-release.apk" "$pictures" | tee -a "$pictures/checks.txt" || bad=1
+[ "${HALF:-}" = 1 ] || "$here/release.sh" "$apks/app-release.apk" "$pictures" | tee -a "$pictures/checks.txt" || bad=1
 exit $bad

@@ -1,4 +1,5 @@
-import { addDays, type Day, day as dayOf, dayNo, dow, giveOf, type Happening, isDose, isNight, noDay, span, wallAt, goesBy, livedOn, pageOf } from '@vidura/core';
+import { addDays, type Day, day as dayOf, dayNo, dow, giveOf, type Happening, type Thing, isDose, isNight, noDay, span, wallAt, goesBy, livedOn, pageOf } from '@vidura/core';
+import { say } from '@vidura/assistant/lines';
 import type { Row } from '../api.ts';
 import type { DayViews } from '../views/day.ts';
 import type { Ctx, Impl } from '../views/types.ts';
@@ -86,7 +87,7 @@ export const dayViews: Pick<Impl<DayViews>, 'day'> = {
     // While the hour of a medicine is open, nobody is told that nothing is fixed.
     const asks = isToday ? openHours(c).open.reverse().map(({ h, r }) => ({ id: h.id, said: h.text ?? '', text: r.question!.text, options: r.question!.options.map(({ key, label }) => ({ key, label })), ...(rings(c) ? { mayRing: true as const } : {}) })) : [];
     const bare = !above.length && !parts.noHour.length && !below.length, young = isToday && !firstDay(c);
-    const first = isToday ? firstPage(c, bare) : undefined, said = first ?? (isToday ? line(c, parts, night) : undefined), slept = sleptBefore(c, d), rest = isToday ? restOfWeek(c) : undefined;
+    const first = isToday ? firstPage(c, bare) ?? back(c) : undefined, said = first ?? (isToday ? line(c, parts, night) : undefined), slept = sleptBefore(c, d), rest = isToday ? restOfWeek(c) : undefined;
     return {
       title: c.f.day(d, { long: true }), isToday, ...(said && (!bare || first) ? { line: said } : {}),
       ...(isToday ? { now: c.f.clock(wallAt(c.w.now, c.w.zone)), nowLabel: 'now' } : {}),
@@ -108,6 +109,22 @@ function firstPage(c: Ctx, bare: boolean): string | undefined {
   const next = h && `${inSentence(nameOf(c.s, h))} is ${tonight(h.when.start, c.today) ? 'tonight' : h.when.day === addDays(c.today, 1) ? 'tomorrow' : `on ${weekday(h.when.day)}`}`, near = h && h.when.day <= addDays(c.today, 6);
   return n ? L.firstPage(upper(inWords(n)), n, near ? next : undefined) : near ? L.nextIs(upper(next!)) : undefined;
 }
+/** Back after a week or more without a word or a tick: one line says what has a date. The days between are blank, and nobody counts them.
+ *  "The rest can wait" is only said when it is so: not beside a medicine, and not beside what is late. */
+function back(c: Ctx): string | undefined {
+  if (c.place.coming || c.s.between(addDays(c.today, -7), addDays(c.today, -1)).some((h) => h.act === 'said' || (h.via !== 'read' && (h.state === 'done' || h.state === 'skipped'))) || !hereBefore(c, addDays(c.today, -7))) return undefined;
+  const until = addDays(c.today, 6), near = (d: Day) => d === c.today ? 'today' : d === addDays(c.today, 1) ? 'tomorrow' : weekday(d), tasks = c.s.things('task').filter((t) => t.state !== 'done' && t.state !== 'dropped' && (!t.holder || t.holder === c.w.me));
+  const by = tasks.filter((t) => t.due && t.due.day >= c.today && t.due.day <= until).map((t) => ({ day: t.due!.day, at: '~', id: t.id, thing: within(t.name), when: t.due!.day === c.today ? 'today' : `by ${near(t.due!.day)}` }));
+  // What comes round every week or every day is not news, and a medicine is never the thing that is named here.
+  const coming = c.s.between(c.today, until).filter((h) => h.act === 'do' && h.state === 'planned' && h.via !== 'read' && !isNight(c.s, h) && (!h.when.start || h.when.start > c.now)), hers = (h: Happening) => { const t = c.s.find(h.thing), give = giveOf(c.s, h); return give !== 'hold' && give !== 'squeeze' && !isDose(c.s, h) && t?.role !== 'rhythm' && !t?.serves && !(t?.holder && t.holder !== c.w.me) && !by.some((x) => x.id === h.thing); };
+  const on = coming.filter(hers).map((h) => { const day = pageOf(c.w, h); return { day, at: h.when.start ?? '~', id: h.id, thing: within(nameOf(c.s, h)), when: day <= addDays(c.today, 1) ? near(day) : `on ${near(day)}` }; });
+  const all = [...by, ...on].sort((x, y) => (x.day + x.at < y.day + y.at ? -1 : 1)), one = all[0]; if (!one) return undefined;
+  const { thing, when } = one, late = tasks.some((t) => (t.due && t.due.day < c.today) || c.s.touching(t.id).some((h) => h.thing === t.id && h.state === 'planned' && h.when.day < c.today));
+  return all.length > 1 ? say('dayBackSome', { n: upper(inWords(all.length)), thing, when }, PLAIN) : say(late || coming.some((h) => !hers(h) && h.when.start) ? 'dayBackOnly' : 'dayBack', { thing, when }, PLAIN);
+}
+/** A name in the middle of a sentence. */
+const within = (name: string): string => inSentence(name).replace(/^(?:The|A|An|My) /, (x) => x.toLowerCase());
+const PLAIN = { address: '', lang: 'en' as const };
 /** What the sentences of today made, as the rows under their answers count it. */
 const keptToday = (c: Ctx): number => folded(saidOn(c, c.today).flatMap((h) => c.s.witnessedBy(h.id))).length;
 /** Was anything written down here before this day? */

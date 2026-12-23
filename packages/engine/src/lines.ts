@@ -170,7 +170,7 @@ export const L = {
   overUsual: (month: string, by: string, over: boolean, why: string | undefined, a: string) => `${month} is ${by} ${over ? 'over' : 'under'} the usual by this day${a}.${why ? ` ${why} accounts for it.` : ''}`,
   firstMoney: (what: string) => `${what}. I will say where the month went once there is a month.`,
   /** What changed, and nothing about whether that is good. */
-  bodyMoved: (all: { name: string; by: string; how: 'lower' | 'higher' | 'shorter' | 'longer' }[], month: string, a: string) => all.map((x, i) => (i ? `${x.name} is ${x.by} ${x.how}.` : `${x.name} is ${x.by} ${x.how} than in ${month}${a}.`)).join(' '),
+  bodyMoved: (all: { name: string; by: string; how: 'lower' | 'higher' | 'shorter' | 'longer' }[], month: string) => all.map((x, i) => (i ? `${x.name} is ${x.by} ${x.how}.` : `${x.name} is ${x.by} ${x.how} than in ${month}.`)).join(' '),
   countThisMonth: (n: number, one: string, many: string) => `${upper(inWords(n))} ${n === 1 ? one : many} this month.`,
   matched: (a: string, b: string, each: string, address: string) => `${a} matched ${b} last week${address}: ${each} each.`,
   tookMore: (a: string, x: string, b: string, y: string) => `${a} took ${x} last week, and ${b} ${y}.`,

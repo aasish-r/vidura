@@ -152,7 +152,7 @@ function bodyLine(c: Ctx, lines: Thing[]): Line | undefined {
     if (Math.abs(by) < (time ? 10 : was * (level ? 0.01 : 0.05))) return [];
     return [{ name: t.name, by: time ? `${inWords(Math.abs(by))} minutes` : c.f.amount(level ? Math.abs(by) : Math.round(Math.abs(by) / (was >= 1000 ? 100 : 1)) * (was >= 1000 ? 100 : 1), u), how: time ? by < 0 ? 'shorter' as const : 'longer' as const : by < 0 ? 'lower' as const : 'higher' as const }];
   });
-  return moved.length ? L.bodyMoved(moved.slice(0, 2), month, to(c.address)) : undefined;
+  return moved.length ? L.bodyMoved(moved.slice(0, 2), month) : undefined;
 }
 /** Appointments and checks: health tasks, and health things that repeat rarely. What still needs a day comes first. `days`: only what is that near. */
 export function comingBody(c: Ctx, days = 400): Row[] {

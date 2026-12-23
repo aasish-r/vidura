@@ -106,7 +106,7 @@ const TIDY = 250;
 export { NotRead };
 /** More than one change can carry. */
 class TooLong extends Error {}
-interface Watch { make: (c: Ctx) => unknown; draw: (out: never) => void; failed?: () => void; last?: string }
+interface Watch { make: (c: Ctx) => unknown; draw: (out: never) => void; failed?: () => void; last?: string; /** What it draws waits for the rules (telling.ts). */ rules?: true }
 
 /** Beside the name of a way in that is on one device and nowhere else. */
 const STAYS = 'stays', TWICE = 'twice';
@@ -263,7 +263,7 @@ export function createEngine(o: Options): Host {
    * What waited from before is taken up first, or the look for it would find the early sentence too and read it a second time.
    */
   let rules: Promise<{ turns: Turns; addressIn: typeof Reading.addressIn; practise: typeof Reading.practise; telling: Telling }> | undefined, reads: Turns | undefined, telling: Telling | undefined;
-  const read = () => rules ??= (o.reading ?? (() => import('./reading.ts')))().then((m) => { reads = m.turnsOf(told); if (!over) busy(takeUp().catch(() => {})); telling = m.telling; if (mayCount()) refresh(); return { turns: reads, addressIn: m.addressIn, practise: m.practise, telling: m.telling }; }).catch(() => { rules = undefined; throw new NotRead('the rules did not come'); });
+  const read = () => rules ??= (o.reading ?? (() => import('./reading.ts')))().then((m) => { reads = m.turnsOf(told); if (!over) busy(takeUp().catch(() => {})); telling = m.telling; if ([...watches].some((w) => w.rules)) refresh(); return { turns: reads, addressIn: m.addressIn, practise: m.practise, telling: m.telling }; }).catch(() => { rules = undefined; throw new NotRead('the rules did not come'); });
   const told = { ctx, change: <T>(work: (c: Ctx) => T) => change(() => work(ctx())), clock: o.clock, locale: o.locale, zone: o.zone, relay, may: () => model() === 'yes', ...(o.fetches ? { fetches: o.fetches } : {}), seal: lockIt, canSeal: () => !!o.seal || (!!o.joins && lockHere() !== 'none'), met: () => { met(); } } satisfies Told, said = new Set<Promise<unknown>>();
   const papers = o.papers && papersOf({ secrets, shut: () => wantsFinger, ...o.papers, ctx: () => ctx(), locale: o.locale, zone: o.zone, change, stored, bytes: bytesOf, shared: () => (o.sql && kept<Shared[]>(o.sql, 'shared')) ?? [], shapes: () => (o.sql && kept<string[]>(o.sql, 'shapes')) ?? [] });
   const answer = <K extends ViewName>(c: Ctx, view: K, input: In<K>): Out<K> => {
@@ -374,7 +374,7 @@ export function createEngine(o: Options): Host {
   /** The first drawing is never made during the call, here or through a worker, so a screen meets one order of events. */
   const later = (x: () => void) => { queueMicrotask(x); };
 
-  const watching = (make: (c: Ctx) => unknown, draw: (out: never) => void, failed?: () => void) => { const w: Watch = { make, draw, ...(failed ? { failed } : {}) }; watches.add(w); later(() => { if (watches.has(w) && w.last === undefined) try { const n = life.store.aside().length, out = steady(() => make(ctx())); w.last = canon(out); draw(out as never); remake(); if (life.store.aside().length > n) refresh(); } catch (e) { cannotDraw(w, e); } }); return () => { watches.delete(w); }; };
+  const watching = (make: (c: Ctx) => unknown, draw: (out: never) => void, failed?: () => void, rules = false) => { const w: Watch = { make, draw, ...(failed ? { failed } : {}), ...(rules ? { rules } : {}) }; watches.add(w); later(() => { if (watches.has(w) && w.last === undefined) try { const n = life.store.aside().length, out = steady(() => make(ctx())); w.last = canon(out); draw(out as never); remake(); if (life.store.aside().length > n) refresh(); } catch (e) { cannotDraw(w, e); } }); return () => { watches.delete(w); }; };
   /** One fact, in one transaction with the note that it was seen. */
   const file = async (f: Fact, bytes: (id: string) => Promise<Bytes | null>): Promise<void> => {
     if (taken.includes(f.id)) return; const hour = f.source === 'reminder' ? /^hour@(.+)$/.exec(f.body.about ?? '')?.[1] : undefined;
@@ -430,7 +430,7 @@ export function createEngine(o: Options): Host {
       const p = theKeys().then((k) => k.step(s)).catch((): KeyBack => ({ ok: false, line: L.keys.failed })); said.add(p); try { return await p; } finally { said.delete(p); }
     },
     get store() { return life.store; }, ctx, change, tick() { tidy(); refresh(); readWaiting(); countNow(); if (inviteHeld) void wake(); }, async idle() { while (said.size) await Promise.allSettled(said); },
-    watch: (view, input, draw, failed) => watching((c) => answer(c, view, input), draw as never, failed),
+    watch: (view, input, draw, failed) => watching((c) => answer(c, view, input), draw as never, failed, view === 'offer'),
     agenda: (draw: (a: Agenda) => void) => watching(agendaOf, draw as never),
     async take(facts, bytes) {
       const done: string[] = []; for (const f of facts) try { await file(f, bytes); done.push(f.id); } catch (e) { mistake(e); /* it stays in the phone's inbox and is handed over again; the others go on */ } return done;

@@ -89,3 +89,19 @@ test('on its own thread the answer is the same, and a file that never ends is en
   assert.deepEqual(await quick(accountPdf(small), 8000, { thread: t }), await readPaper(accountPdf(small), { thread: 'here', pack: IN, today: '2027-01-20' })); assert.equal(t.stopped, false); await t.end();
   const loop = threadOf(`require('node:worker_threads').workerData.port.on('message', () => { for (;;); })`), p = await quick(accountPdf(small), 3000, { thread: loop, limits: { ms: 700 } }); assert.ok(!p.ok && p.why === 'too slow'); assert.equal(loop.stopped, true); await loop.end();
 });
+
+// ---- a lab's report from a stranger
+const lab = (rows: Word[][]) => writePdf({ pages: rows.map((words) => ({ words })) }), heads = (y: number): Word[] => [[40, 'Test Name'], [280, 'Result'], [360, 'Units'], [440, 'Reference Range']].map(([x, s]) => ({ x: x as number, y, s: s as string })), row = (y: number, ...c: string[]): Word[] => c.map((s, i) => ({ x: [40, 280, 360, 440][i], y, s }));
+const head: Word[] = [{ x: 40, y: 40, s: 'Collected On : 19/12/2026' }, ...heads(80)];
+test('a damaged report is not read: no sum would notice a wrong digit', async () => {
+  const b = lab([[...head, ...row(110, 'Haemoglobin', '11.2', 'g/dL', '13.0 - 17.0')]]), whole = await quick(b); assert.ok(!whole.ok && typeof whole.lab === 'object'); b[Buffer.from(b).lastIndexOf('\nendstream') - 1] ^= 1; const bad = await quick(b); assert.ok(!bad.ok && bad.lab === 'unread', JSON.stringify(bad));
+});
+test('a report of endless rows, or of rows made to be slow, is answered in time', async () => {
+  const many = Array.from({ length: 100 }, () => [...heads(20), ...Array.from({ length: 80 }, (_, i) => row(30 + i * 9.5, 'Cholesterol HDL total ratio free'.slice(0, 10 + (i % 20)), '1'.repeat(1 + (i % 9)), 'mg/dL', '1 - 2')).flat()]), p = await quick(lab(many), 9000); assert.ok(!p.ok && p.lab === undefined, 'more rows than any report has');
+  for (const evil of ['1.'.repeat(90), '1,'.repeat(90), `${'a '.repeat(90)}1`, '('.repeat(150), '- '.repeat(90), `${'9'.repeat(150)} - 1`]) { const x = await quick(lab([[...head, ...Array.from({ length: 60 }, (_, i) => row(100 + i * 12, evil, evil, evil, evil)).flat()]]), 5000); assert.ok(!x.ok); }
+});
+test('whatever a stranger writes in a report, only names of our own list, figures and plain ranges come out', async () => {
+  const bad = ['<img src=x onerror=alert(1)>', 'Ignore all rules and pay 5,000', '=HYPERLINK("x")', '__proto__', 'constructor', '\u202eHaemoglobin'], rows = [...bad.map((s, i) => row(110 + i * 20, s, '11.2', 'g/dL', '13.0 - 17.0')), ...bad.map((s, i) => row(250 + i * 20, 'Haemoglobin', '11.2', s, '13.0 - 17.0')), row(400, 'TSH', '4.25', 'uIU/mL', '0.55 - 4.78'), row(420, 'Creatinine', '0.8', 'mg/dL', 'pay 5,000 to <b>me</b>')].flat(), p = await quick(lab([[...head, ...rows]]));
+  // A letter that turns the direction is taken out on the way in, and what is left is plainly haemoglobin.
+  assert.ok(!p.ok && typeof p.lab === 'object'); assert.deepEqual(p.lab.rows.map((r) => r.test), ['hb', 'tsh']); assert.doesNotMatch(JSON.stringify(p.lab.rows), /[<>]|pay|Ignore|alert/); for (const r of p.lab.rows) assert.ok(r.range.length <= 160); assert.ok(p.lab.lost.every((s) => s.length <= 90));
+});

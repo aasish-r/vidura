@@ -73,6 +73,9 @@ function sorted(row: Row, heads: Head[]): Line {
   if (values.size > 1 || (by.range.length > 1 && !rangeAndUnit(text(by.range), undefined) && !rangeAndUnit(text(by.range), '.') && !rangeAndUnit(text(by.range), ','))) odd = true;
   return { row, name: text(by.name), method: text(by.method), result: text(by.result), before: text(by.before), unit: text(by.unit), range: text(by.range), flag: text(by.flag), odd };
 }
+/** A range for men and women, for ages or in steps is shown as it is printed. So every word of it has to be one that a range is made of: the rest is a stranger's text, and nobody reads it out as the lab's own range. */
+const RANGE_WORDS = new Set('male males m men man female females f women woman adult adults child children infant infants newborn neonate neonates boys girls years year yrs yr y months month mths days day weeks week old age ages aged and to or of the up upto less than more above below over under at from between for in normal desirable optimal near borderline high very low deficiency deficient insufficiency insufficient sufficiency sufficient toxicity toxic potential intoxication ideal acceptable good poor control fair prediabetes prediabetic pre diabetic diabetes diabetics non nondiabetic risk average moderate increased intermediate fasting post meal pregnancy pregnant trimester first second third 1st 2nd 3rd follicular luteal phase mid cycle ovulatory peak menopausal menopause premenopausal postmenopausal smoker smokers nonsmoker am pm morning evening hrs hours hour mg dl g l ml ng pg ug u iu miu uiu mmol umol nmol pmol mol fl cumm mm mm3 ul lakh lakhs thou mill million cells target goal negative positive equivocal reactive reference range therapeutic frauen manner erwachsene kinder jahre hommes femmes adultes hombres mujeres uomini donne'.split(' '));
+const isRange = (s: string): boolean => /\d/.test(s) && !/\d{7,}/.test(s.replace(/[\s.,-]/g, (c) => (c === ' ' ? ' ' : ''))) && !/[@\\{}#$]|\/\/|www/.test(s) && fold(s).split(' ').every((w) => /^\d+$/.test(w) || RANGE_WORDS.has(w));
 const PRINTED = 90;
 const printed = (r: Row) => clean(text(r.cells), PRINTED);
 
@@ -87,7 +90,7 @@ function prove(l: Line, t: Test, more: string[], point: Point): LabRow | undefin
   const none = t.in.find((x) => x.of === 'none'), found = units[0] ?? (none ? { of: 'none' as const, e: 0, text: '' } : undefined); if (!found) return undefined;
   const u: Unit = t.single && found.of === 'eq' ? { ...found, of: 'mol', text: found.text.replace('Eq', 'mol') } : found, fits = t.in.find((x) => x.of === u.of); if (!fits) return undefined;
   const seen = (x: Num) => value(x) * 10 ** (u.e - fits.e), v = seen(n); if (v < fits.lo * (1 - 1e-9) || v > fits.hi * (1 + 1e-9)) return undefined;
-  const range: Range | undefined = r?.range; if (!range && !/\d/.test(whole)) return undefined;
+  const range: Range | undefined = r?.range; if (!range && !isRange(whole)) return undefined; if (range && more.length) return undefined;
   // A range of this test in this unit lies where such figures lie. One that does not belongs to another row, or the unit does.
   if (range && ((range.lo && seen(range.lo) > fits.hi) || (range.hi && (seen(range.hi) < fits.lo || seen(range.hi) > fits.hi * 1.5)))) return undefined;
   const at = (x: Num | undefined) => (x ? exact(x.digits, x.decimals, u.e, u.e) : undefined), unit = u.text; if (at(n) === undefined) return undefined;

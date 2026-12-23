@@ -1,4 +1,4 @@
-import { addDays, type Day, day as dayOf, dayNo, dow, giveOf, type Happening, isDose, isNight, noDay, span, wallAt, goesBy, livedOn } from '@vidura/core';
+import { addDays, type Day, day as dayOf, dayNo, dow, giveOf, type Happening, isDose, isNight, noDay, span, wallAt, goesBy, livedOn, pageOf } from '@vidura/core';
 import type { Row } from '../api.ts';
 import type { DayViews } from '../views/day.ts';
 import type { Ctx, Impl } from '../views/types.ts';
@@ -56,8 +56,8 @@ function line(c: Ctx, parts: ReturnType<typeof dayOf>, night: Happening | undefi
 }
 
 /** The happenings of a day worth naming when there is room for two: what is hers to do, not the frame of the day. */
-const notable = (c: Ctx, d: Day): Happening[] => c.s.between(d, d).filter((h) => {
-  if (h.act !== 'do' || h.state !== 'planned' || !h.when.start || h.via === 'read') return false;
+const notable = (c: Ctx, d: Day): Happening[] => c.s.between(d, addDays(d, 1)).filter((h) => {
+  if (pageOf(c.w, h) !== d || h.act !== 'do' || h.state !== 'planned' || !h.when.start || h.via === 'read') return false;
   const t = c.s.find(h.thing), give = giveOf(c.s, h);
   return !(give === 'hold' || give === 'squeeze' || t?.sameDay || t?.serves || isNight(c.s, h) || (t?.holder && t.holder !== c.w.me));
 });

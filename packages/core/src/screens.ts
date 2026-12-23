@@ -19,9 +19,15 @@ const onMyDay = (w: World, h: Happening): boolean => {
   if (!t || !isThing(t)) return false;
   return t.role === 'task' || t.role === 'rhythm' && !t.serves && (t.holder === undefined || t.holder === w.me);
 };
+/** The page on which it stands. A day lasts until four, so the call of half past midnight is the last thing of the evening before and stands nowhere else. A night's sleep keeps the day it ends on.
+ *  Whoever is up for the day already, before four, has that hour on the day that has begun. */
+export function pageOf(w: World, h: Happening): Day {
+  const { day, start } = h.when; if (!start || start.slice(0, 10) !== day || nightOf(start) === day || isNight(w.s, h) || h.effects.some((e) => goesBy(e.thing, 'sleep'))) return day;
+  return instant(start, w.zone) <= w.now ? livedOn(w, start) : today(w) >= day ? day : nightOf(start);
+}
 /** One day: done above, not marked, planned below, and what has a day but no hour. */
 export function day(w: World, d: Day) {
-  const all = w.s.between(d, d).filter((h) => h.act === 'do' && h.state !== 'skipped' && onMyDay(w, h));
+  const all = w.s.between(d, addDays(d, 1)).filter((h) => pageOf(w, h) === d && h.act === 'do' && h.state !== 'skipped' && onMyDay(w, h));
   const from = (h: Happening) => span(h.when, w.zone)?.[0] ?? -1, inOrder = (hs: Happening[]) => hs.sort((a, b) => from(a) - from(b));
   const planned = all.filter((h) => h.state === 'planned'), timed = planned.filter((h) => h.when.start), past = (h: Happening) => span(h.when, w.zone)![1] <= w.now;
   return {

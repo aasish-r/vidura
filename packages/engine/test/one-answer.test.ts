@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';
 import { isDose } from '@vidura/core';
 import { createEngine, type Host } from '../src/host.ts';
-import { medicine } from './medicines.ts';
+import { medicine, yes } from './medicines.ts';
 
 const NOW = Date.parse('2026-12-22T09:40:00+05:30');
 function life(on: string[] = []) {
@@ -45,7 +45,7 @@ test('a reader is wrong in every way we know: it ends as the phone alone would e
 test('read rightly, it is filed at once, with a model as without', async () => {
   const wrong: string[] = [];
   for (const [words, acts, n] of [['insulin 12 units at 8 pm', [{ what: 'insulin 12 units', time: '20:00', ...D }], 1], ["Amma's thyroid tablet at 6 am", [{ what: "Amma's thyroid tablet", time: '06:00', ...D }], 1], ['thyroid tablet at 6 am and BP tablet at 9 pm', [{ what: 'thyroid tablet', time: '06:00', ...D }, { what: 'BP tablet', time: '21:00', ...D }], 2], ['Metformin at 8 am and 8 pm', [{ what: 'Metformin', time: '08:00', ...D }, { what: 'Metformin', time: '20:00', ...D }], 2], ['thyroid tablet at 6 pm today', [{ what: 'thyroid tablet', time: '18:00', day: 'today' }], 1], ['thyroid tablet at 6 am and call Asha tomorrow', [{ what: 'thyroid tablet', time: '06:00', ...D }, { what: 'call Asha', day: 'tomorrow' }], 1]] as [string, Partial<Act>[], number][]) {
-    const { e, model } = life(), t = await model(words, ...acts), x = await end(e); if (x.doses.length !== n || x.asks.length) wrong.push(`${words}: ${JSON.stringify(x)} ${t.state} ${t.line ?? ''} ${t.question?.text ?? ''}`);
+    const { e, model } = life(), t = await yes(e, await model(words, ...acts)), x = await end(e); if (x.doses.length !== n || x.asks.length) wrong.push(`${words}: ${JSON.stringify(x)} ${t.state} ${t.line ?? ''} ${t.question?.text ?? ''}`);
   }
   assert.deepEqual(wrong, []);
 });

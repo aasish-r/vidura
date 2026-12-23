@@ -34,6 +34,7 @@ export const LINES = table({
   aNewOne: { en: 'A new one: {thing}', hi: 'Nayi: {thing}' },
   isRight: { en: '{thing}, {days}, at {time}. First {first}, then {next}. Is that right?', hi: '{thing}, {days}, {time} baje. Pehle {first}, phir {next}. Theek hai?' },
   onceRight: { en: '{thing}, {day}, at {time}. Is that right?', hi: '{thing}, {day}, {time} baje. Theek hai?' },
+  noEnd: { en: '{days}, with no last day', hi: '{days}, bina aakhri din ke' },
   howOften: { en: '{thing}, at {time}. How often? It does not ring yet.', hi: '{thing}, {time} baje. Kitne din mein? Yeh abhi nahi bajega.' },
   isMedicine: { en: 'Is {thing} a medicine?', hi: 'Kya {thing} dawai hai?' },
   yesMedicine: { en: 'Yes', hi: 'Haan' },

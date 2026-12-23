@@ -1,7 +1,7 @@
 // A medicine whose hour is still open: "thyroid tablet at 6", and nobody has said of which half of the day. It must not be silence, so the question itself rings
 // at each hour it could be, once, until somebody answers. Until then nothing is due, so nothing counts as taken or missed.
-import { addDays, type Day, days, doseName, type Happening, isDose, isThing, sameDose, type Wall, wall } from '@vidura/core';
-import { type Deed, type Pending, ruleOf } from '@vidura/assistant';
+import { addDays, type Day, days, doseName, type Happening, isDose, isThing, ruleOf, sameDose, type Wall, wall } from '@vidura/core';
+import type { Deed, Pending } from '@vidura/assistant';
 import { L } from './lines.ts';
 import { type Reply, replyOf } from './reply.ts';
 import type { Ctx } from './views/types.ts';

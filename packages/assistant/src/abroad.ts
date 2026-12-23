@@ -24,6 +24,7 @@ export const ABROAD: Record<string, Row> = {
   aNewOne: ['Una nueva: {thing}', 'Um novo: {thing}', 'Un nouveau : {thing}', 'Ein neues: {thing}', 'Una nuova: {thing}'],
   isRight: ['{thing}, {days}, a las {time}. Primero {first}, luego {next}. ¿Es correcto?', '{thing}, {days}, às {time}. Primeiro {first}, depois {next}. Está certo?', "{thing}, {days}, à {time}. D'abord {first}, puis {next}. C'est bien ça ?", '{thing}, {days}, um {time}. Zuerst {first}, dann {next}. Stimmt das?', '{thing}, {days}, alle {time}. Prima {first}, poi {next}. È giusto?'],
   onceRight: ['{thing}, {day}, a las {time}. ¿Es correcto?', '{thing}, {day}, às {time}. Está certo?', "{thing}, {day}, à {time}. C'est bien ça ?", '{thing}, {day}, um {time}. Stimmt das?', '{thing}, {day}, alle {time}. È giusto?'],
+  noEnd: ['{days}, sin último día', '{days}, sem último dia', '{days}, sans dernier jour', '{days}, ohne letzten Tag', '{days}, senza ultimo giorno'],
   howOften: ['{thing}, a las {time}. ¿Cada cuánto? Aún no suena.', '{thing}, às {time}. Com que frequência? Ainda não toca.', '{thing}, à {time}. Tous les combien ? Cela ne sonne pas encore.', '{thing}, um {time}. Wie oft? Das klingelt noch nicht.', '{thing}, alle {time}. Ogni quanto? Non suona ancora.'],
   isMedicine: ['¿{thing} es una medicina?', '{thing} é um remédio?', '{thing}, est-ce un médicament ?', 'Ist {thing} ein Medikament?', '{thing} è una medicina?'],
   yesMedicine: ['Sí', 'Sim', 'Oui', 'Ja', 'Sì'],

@@ -1,9 +1,8 @@
 // The days of a medicine, on the deed and in words. How they are read from a sentence stands in days-said.ts, which is fetched with the gate when a medicine is spoken of.
-import { addDays, type Day, days as daysOf, dow, type Rule } from '@vidura/core';
+import type { Day, Often } from '@vidura/core';
 import type { Deed } from './acts.ts';
 
-/** `on`: the days of the week, 0 = Sunday. `every`: each so many days, `weeks` and `months` so many of those. `monthDay`: which day of the month. `from`, `until`: the first and the last day. */
-export interface Often { on?: number[]; every?: number; weeks?: number; months?: number; monthDay?: number }
+/** `from`, `until`: the first and the last day. How often: `Often` in core/src/repeat.ts. */
 export interface Rhythm extends Often { from?: Day; until?: Day }
 /** The deed on the days that were said. They take the place of whatever a reader made of them. */
 export function onDays(d: Deed, r: Rhythm | undefined): Deed {
@@ -11,22 +10,6 @@ export function onDays(d: Deed, r: Rhythm | undefined): Deed {
   const often: Often = { ...(r.on ? { on: r.on } : {}), ...(r.every ? { every: r.every } : {}), ...(r.weeks ? { weeks: r.weeks } : {}), ...(r.months ? { months: r.months } : {}), ...(r.monthDay ? { monthDay: r.monthDay } : {}) };
   return { ...rest, repeat: r.months ? 'monthly' : r.on || r.weeks ? 'weekly' : 'daily', ...(Object.keys(often).length ? { days: often } : {}), when: { ...when, ...(r.from ? { day: r.from } : {}), ...(r.until ? { untilDay: r.until } : {}) } };
 }
-
-type Repeats = Pick<Deed, 'when' | 'repeat' | 'days'>;
-/** What comes every so many weeks or months is counted from its first day, so that day has to stand in the deed before anything is said or filed. `from`: the first day on which it can be. */
-export function counted<T extends Repeats>(d: T, from: Day): T {
-  const o = d.days; if (!o || !(o.weeks || o.months)) return d; const start = d.when.day ?? from, on = o.months ? undefined : o.on ?? [dow(start)];
-  const first = o.monthDay ? daysOf({ freq: 'month', monthDay: o.monthDay, from: start }, start, addDays(start, 62))[0] : on ? [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(start, i)).find((x) => on.includes(dow(x)))! : start;
-  return { ...d, days: { ...o, ...(on ? { on } : { monthDay: o.monthDay ?? +start.slice(8) }) }, when: { ...d.when, day: first } };
-}
-/** The days of a deed as a rule. The records and every line about it are made from this one. */
-export function ruleOf(x: Repeats, from: Day): Rule {
-  const d = counted(x, from), o = d.days, first = d.when.day ?? from, until = d.when.untilDay && d.when.untilDay >= first ? { until: d.when.untilDay } : {}, n = (every: number | undefined) => (every && every > 1 ? { every } : {});
-  if (o?.months) return { freq: 'month', ...n(o.months), monthDay: o.monthDay!, from: first, ...until }; if (o?.on || o?.weeks) return { freq: 'week', ...n(o.weeks), on: o.on!, from: first, ...until }; if (o) return { freq: 'day', ...n(o.every), from: first, ...until };
-  return x.repeat === 'daily' ? { freq: 'day', from: first, ...until } : x.repeat === 'weekdays' ? { freq: 'week', on: [1, 2, 3, 4, 5], from: first, ...until } : x.repeat === 'monthly' ? { freq: 'month', monthDay: +first.slice(8), from: first, ...until } : x.repeat === 'weekly' ? { freq: 'week', on: [dow(first)], from: first, ...until } : { freq: 'day', from: first, until: first };
-}
-/** The first days on which it falls. */
-export const firstDays = (d: Repeats, from: Day, n: number): Day[] => { const r = ruleOf(d, from); return daysOf(r, r.from, addDays(r.from, 800)).slice(0, n); };
 
 type Tongue = { weeks(n: number): string; months(n: number): string; and: string; each(days: string): string; but(days: string): string; week: string; second: string; nth(n: number): string; from(day: string): string; until(day: string): string };
 const WORDS: Record<string, Tongue> = {

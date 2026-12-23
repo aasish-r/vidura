@@ -42,11 +42,11 @@ function refusal(all: Part[]): Refused {
   return free.every((f) => f.but || all.indexOf(f) < all.findIndex((p) => p.no && !p.aside)) ? { only: free.map((f) => f.x).join(', ') } : { which: all.filter((p) => p.drug).map((p) => p.x) };
 }
 
-const COUNT = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'], SPAN = String.raw`(\d{1,3}|${COUNT.join('|')}) (days?|weeks?|din|hafte|hafton)`, LONG = new RegExp(String.raw`(?<!\p{L})(?:(?:for|over)(?: the)?(?: next)? |(?:the )?next )${SPAN}(?!\p{L})(?! (?:a|per|in a) )|(?<!\p{L})(?<!(?:every|each|har) )${SPAN} (?:tak|ke liye|long)(?!\p{L})`, 'iu'),
+const COUNT = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'], SPAN = String.raw`(\d{1,3}|${COUNT.join('|')}) (days?|nights?|mornings?|evenings?|weeks?|din|raat|raaton|hafte|hafton|días?|dias?|noches|noites|semanas?|jours?|nuits|semaines?|tagen?|nächte|wochen?|giorni|notti|settimane)`, LONG = new RegExp(String.raw`(?<!\p{L})(?:(?:for|over|por|durante|pendant|für|per)(?: the| os| los| les| die| i)?(?: next| próximos| prochains| nächsten| prossimi)? |(?:the )?next )${SPAN}(?!\p{L})(?! (?:a|per|in a) )|(?<!\p{L})(?<!(?:every|each|har) )${SPAN} (?:tak|ke liye|long)(?!\p{L})`, 'iu'),
   /** "In 3 days", "3 din baad": one day, counted from today. "Once in 3 days" is how often. */
-  AWAY = new RegExp(String.raw`(?<!\p{L})(?<!once )(?:in|after) ${SPAN}(?!\p{L})(?! time)|(?<!\p{L})(?<!har )${SPAN} (?:baad|ke baad|from now|later)(?!\p{L})`, 'iu');
+  AWAY = new RegExp(String.raw`(?<!\p{L})(?<!once )(?:in|after|en|dentro de|em|daqui a|dans|tra|fra) ${SPAN}(?!\p{L})(?! time)|(?<!\p{L})(?<!har )${SPAN} (?:baad|ke baad|from now|later)(?!\p{L})`, 'iu');
 /** How many days such a piece is. */
-const span = (m: RegExpExecArray): number => { const [n, unit] = m[1] ? [m[1], m[2]] : [m[3], m[4]]; return (+n || COUNT.indexOf(n.toLowerCase()) + 1) * (/^(?:week|haft)/i.test(unit) ? 7 : 1); };
+const span = (m: RegExpExecArray): number => { const [n, unit] = m[1] ? [m[1], m[2]] : [m[3], m[4]]; return (+n || COUNT.indexOf(n.toLowerCase()) + 1) * (/^(?:week|haft|seman|semain|woche|settiman)/i.test(unit) ? 7 : 1); };
 const TODAY = /(?<!\p{L})(?:(?:only|just|sirf|solo|nur|seulement|só) )?(?:today|tonight|this (?:morning|afternoon|evening)|aaj|hoy|hoje|heute|oggi|aujourd['’]hui)(?: only)?(?!\p{L})/iu, TOMORROW = /(?<!\p{L})(?:(?:only|just|sirf|solo|nur|seulement|só) )?(?:tomorrow|kal|amanhã|demain|domani)(?: only)?(?!\p{L})/iu, WEEKDAY = /(?<!\p{L})(?:on |this |coming )?(sun|mon|tues|wednes|thurs|fri|satur)day(?!\p{L})/iu;
 /** To ask for a reminder, to take, every day, please and thank you, in the other languages, as `plain` writes them. They say nothing that a medicine would have to keep to. No word for "not" and none for a day is here. No native speaker has read them. */
 const ASKING = new Set((
@@ -97,6 +97,7 @@ export interface Apart {
 export function takenApart(said: string, today: Day, medicines: Medicine[] = [], names: string[] = []): Apart {
   let rest = withoutAsking(clocked(said.trim()).replace(/[.!]+$/, '')), step: number | undefined, last: number | undefined, once: Day | undefined;
   const cut = (re: RegExp) => { const m = re.exec(rest); if (m) rest = `${rest.slice(0, m.index)} ${rest.slice(m.index + m[0].length)}`.replace(/\s+([,.])/g, '$1').replace(/\s+/g, ' ').replace(/[ ,]+$/, '').trim(); return m; };
+  rest = rest.replace(/(?<!\p{L})(?:(?:once|one time) (?:a|per|every|each|in a) day|(?:once|one time) daily|una vez (?:al|por) día|uma vez (?:ao|por) dia|une fois par jour|einmal (?:am Tag|täglich|pro Tag)|una volta al giorno|(?:din mein|roz) ek baar|ek baar roz)(?!\p{L})/giu, 'every day');
   // For how long and in how many days come first, so that neither is taken for how often.
   { const m = LONG.exec(rest); if (m) { last = span(m); cut(LONG); } else { const away = AWAY.exec(rest); if (away) { once = addDays(today, span(away)); cut(AWAY); } } }
   const read = rhythmIn(rest, today), days = read?.odd ? undefined : read, often = read?.odd; if (days) rest = days.rest;

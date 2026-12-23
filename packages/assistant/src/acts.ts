@@ -1,6 +1,5 @@
 // The three shapes a sentence passes through: what the reader wrote (Act), what the phone made of it (Deed), what it became (the engine's records).
-import type { Clock, Day, Id } from '@vidura/core';
-import type { Often } from './rhythm.ts';
+import type { Clock, Day, Id, Often } from '@vidura/core';
 
 /** Verbs that write something down, in the order a person would think of them. */
 export const WRITES = ['spend', 'receive', 'lend', 'borrow', 'task', 'event', 'move', 'done', 'drop', 'log', 'track', 'goal', 'remember', 'forget', 'correct', 'note', 'words'] as const;

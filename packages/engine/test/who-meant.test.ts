@@ -81,3 +81,22 @@ test('a mark goes at once only to the one tablet of one\'s own that is due, and 
 test('what stands beside it in the sentence waits for no answer', async () => {
   const l = await life('10:00', VITAMINS), t = await l.say('Stop the vitamin and remind me to call Kiran tomorrow at 5 pm', act('drop', 'Vitamin D'), act('task', 'Call Kiran', { day: 'tomorrow', time: '17:00' })); assert.equal(t.question?.text, 'Which one?'); assert.ok([...l.e.store.things()].some((x) => x.name === 'Call Kiran')); assert.ok(l.doses('Vitamin D').some((x) => x.endsWith('planned'))); l.e.stop();
 });
+test('with only Papa\'s on record, "my" is still not his: it is asked, whoever read it (037)', async () => {
+  const PAPA: Med[] = [["Papa's BP tablet", '08:00']];
+  for (const [words, by] of [['Stop my tablet', act('drop', 'tablet')], ['Stop my tablet', act('drop', "Papa's BP tablet")], ['Stop my BP tablet', act('drop', "Papa's BP tablet")], ['I took my tablet', act('log', "Papa's BP tablet")], ['I took my BP tablet', act('log', "Papa's BP tablet")], ['Skip my tablet today', act('drop', "Papa's BP tablet", { day: 'today' })], ['Skip my tablet today', act('log', "Papa's BP tablet")], ['Move my tablet to 9 pm', act('move', "Papa's BP tablet", { time: '21:00' })], ['Move my BP tablet to 9 pm', act('move', "Papa's BP tablet", { time: '21:00' })], ['meri goli band karo', act('drop', "Papa's BP tablet")], ['Stop my Metformin', act('drop', "Papa's Metformin")], ['I took my Metformin', act('log', "Papa's Metformin")], ['Move my Metformin to 9 pm', act('move', "Papa's Metformin", { time: '21:00' })]] as [string, Act][]) {
+    for (const read of [[], [by]]) { const l = await life('10:00', words.includes('Metformin') ? [["Papa's Metformin", '08:00']] : PAPA), was = l.doses(), t = await l.say(words, ...read), how = `${words}, ${read.length ? `read as ${by.do} ${by.what}` : 'the phone alone'}: ${t.line} ${t.question?.text}`; assert.deepEqual(l.doses(), was, how); l.e.stop(); }
+  }
+  // The one place by itself: the same words are in his name, and nothing in front of it asks.
+  for (const said of ['Stop my Metformin', 'I took my Metformin']) assert.deepEqual(settled(said, '10:00', [["Papa's Metformin", '08:00']], { do: said.startsWith('I') ? 'log' : 'drop', dose: "Papa's Metformin" }), ["Papa's Metformin", 'Leave it'], said);
+  // Said to be his, or "the tablet" to stop or to move: at once, as before. And one's own only one stays as quick.
+  for (const [words, by, meds] of [["Move Papa's BP tablet to 9 pm", act('move', "Papa's BP tablet", { time: '21:00' }), PAPA], ['Move the tablet to 9 pm', act('move', "Papa's BP tablet", { time: '21:00' }), PAPA], ["Stop Papa's BP tablet", act('drop', "Papa's BP tablet"), PAPA], ['Stop my tablet', act('drop', 'BP tablet'), [['BP tablet', '08:00']]], ['Move my tablet to 9 pm', act('move', 'BP tablet', { time: '21:00' }), [['BP tablet', '08:00']]], ['I took my tablet', act('log', 'BP tablet'), [['BP tablet', '08:00']]]] as [string, Act, Med[]][]) {
+    const l = await life('10:00', meds), t = await l.say(words, by); assert.deepEqual([t.changed, t.question], [true, undefined], `${words}: ${t.line}`); l.e.stop();
+  }
+});
+test('"a vitamin" is not Vitamin A: a letter that is a little word counts only behind the word it belongs to', () => {
+  const AD: Med[] = [['Vitamin A', '09:00'], ['Vitamin D', '20:00']], both = ['Vitamin A', 'Vitamin D', 'Leave it'];
+  for (const said of ['Stop a vitamin', 'Skip a vitamin today']) for (const dose of ['Vitamin A', 'Vitamin D']) assert.deepEqual(settled(said, '10:00', AD, { dose }), both, `${said}, read as ${dose}`);
+  assert.deepEqual(settled('I took a vitamin', '20:05', AD, { do: 'log', dose: 'Vitamin A' }), both, 'two are due');
+  for (const said of ['Stop vitamin A', 'Stop the vitamin a', 'Vitamin A band karo']) assert.equal(settled(said, '10:00', AD, { dose: 'Vitamin A' }), 'at once', said);
+  assert.equal(settled('Stop vitamin D', '10:00', AD, { dose: 'Vitamin D' }), 'at once'); assert.deepEqual(settled('Stop vitamin A', '10:00', AD, { dose: 'Vitamin D' }), both, 'the reader wrote the other');
+});

@@ -312,7 +312,7 @@ async function moveAlone(text: string, h: Hands): Promise<Answer | undefined> {
   if (g.refused !== 'none' || g.over || g.days || g.last || g.step || (g.once && g.once !== me.today) || hours.length !== 1) return undefined;
   const named = namedIn(rest, meds), live = meds.filter((m) => m.at), of = named.length ? named : nobodyNamed(rest) ? live : [], [m] = of; if (!m || new Set(of.map((x) => fold(x.name))).size !== 1) return undefined;
   const v = voiceFor(me.address, text), keep = blank(text), deed: Deed = { do: 'move', what: m.name, dose: m.name, id: m.id, when: g.once ? { day: g.once } : {} };
-  if (hours[0].length === 1) return commit([{ ...chosen(deed), when: { ...deed.when, at: hours[0][0] as Deed['when']['at'] } }], h, v, keep, []);
+  if (hours[0].length === 1) return commit([{ ...(named.length ? chosen(deed) : deed), when: { ...deed.when, at: hours[0][0] as Deed['when']['at'] } }], h, v, keep, []);
   const q = askTime({ deed, need: 'time' }, h, v, hours[0]); return { ...nothing(keep), state: 'asking', question: { text: q.text, options: q.options, ...(q.pending ? { pending: q.pending } : {}) } };
 }
 /** "Stop the BP tablet at 9 pm", "skip my tablet tonight": one medicine on record and not a word more. To end it is asked first, as from every reader; to leave one out is done, with Undo. Which of several hours is chosen where everything is filed (other-hour.ts). */

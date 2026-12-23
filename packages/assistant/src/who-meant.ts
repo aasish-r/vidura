@@ -21,16 +21,18 @@ const BOTH = /(?<!\p{L})(?:both|all|dono|donon|sab|saari|rendu|irandu|ambas|ambo
 /** "Skip the tablet" is a wish, also where a reader writes it down as left out: it can be the one that is still to come. */
 const WISH = /(?<!\p{L})(?:skip|skipping|leave (?:it )?out|leave (?:the |my )?\S+ out|skip kar\w*|chh?od (?:do|dena|dunga|dungi)|chh?odo|छोड़ (?:दो|देना)|छोड़ो)(?!\p{L}|\p{M})/iu;
 
+/** "A vitamin" is not Vitamin A: a letter that is also a little word counts only right behind a word of the name. */
+const without = (name: string, said: string[]): string[] => said.filter((x, i) => !/^[aeioy]$/iu.test(x) || (i > 0 && words(name).some((n) => fold(n) === fold(said[i - 1]))));
 /** The words of a name that stand in the sentence, and whose it is. "Tablet" is every tablet's, and a number or a letter alone is nobody's: it only tells two apart that share a word. */
-function saidOf(name: string, said: string[], who: string | undefined): Set<string> {
-  const his = whoseIn(name), own = words(name).filter((w) => !saysMedicine(w) && fold(w) !== his), small = (w: string): boolean => /^(?:\p{L}|\d+)$/u.test(w), hit = own.filter((w) => said.some((x) => bare(x) === bare(w) || fold(x) === fold(w) || ((far(x) || far(w)) && likeness(x, w) === 'same')));
+function saidOf(name: string, all: string[], who: string | undefined): Set<string> {
+  const said = without(name, all), his = whoseIn(name), own = words(name).filter((w) => !saysMedicine(w) && fold(w) !== his), small = (w: string): boolean => /^(?:\p{L}|\d+)$/u.test(w), hit = own.filter((w) => said.some((x) => bare(x) === bare(w) || fold(x) === fold(w) || ((far(x) || far(w)) && likeness(x, w) === 'same')));
   return new Set([...(hit.some((w) => !small(w)) || own.every(small) ? hit.map(fold) : []), ...(his !== undefined && his === who ? [`@${his}`] : [])]);
 }
 const within = (a: Set<string>, b: Set<string>): boolean => [...a].every((x) => b.has(x)), distinct = (all: Medicine[]): Medicine[] => [...new Map(all.map((m) => [fold(m.name), m])).values()];
 
 /** Every medicine that the words name. `sure`: each by words that no other one has as well. "Vitamin" is said for both vitamins, "Vitamin D" for one, and "Metformin" for the one that is called so and not for Metformin SR. Without an owner in the words it is one's own, where one's own carries them too. */
 export function meantIn(said: string, all: Medicine[]): { of: Medicine[]; sure: boolean } {
-  const plain = usual(said, all).replace(/(?<!\p{L})(\p{L})\.(\p{L})(?!\p{L})\.?/gu, '$1$2'), w = words(plain), who = whoseIn(said), hits = distinct(all).map((m) => ({ m, own: saidOf(m.name, w, who), his: whoseIn(m.name) !== undefined, whole: words(m.name).every((x) => saysMedicine(x) || w.some((y) => fold(x) === fold(y))) })).filter((x) => x.own.size);
+  const plain = usual(said, all).replace(/(?<!\p{L})(\p{L})\.(\p{L})(?!\p{L})\.?/gu, '$1$2'), w = words(plain), who = whoseIn(said), hits = distinct(all).map((m) => ({ m, own: saidOf(m.name, w, who), his: whoseIn(m.name) !== undefined, whole: words(m.name).every((x) => saysMedicine(x) || without(m.name, w).some((y) => fold(x) === fold(y))) })).filter((x) => x.own.size);
   const mine = hits.filter((x) => who !== undefined || !x.his || !hits.some((y) => !y.his && within(x.own, y.own))), best = mine.filter((x) => !mine.some((y) => within(x.own, y.own) && (y.own.size > x.own.size || (y.whole && !x.whole)))), tied = best.filter((x) => best.some((y) => y !== x && within(x.own, y.own)));
   if (best.length) return { of: (tied.length ? tied : best).map((x) => x.m), sure: !tied.length };
   const by = distinct(namedIn(plain, all)); return { of: by, sure: by.length === 1 };
@@ -42,7 +44,7 @@ const inPart = (at: string, part: string): boolean => { const n = +at.slice(-5, 
 
 /** The deeds whose medicine the person named or can only have meant, and "Which one?" for the first of the others. The rest waits for no answer. */
 export function whoMeant(deeds: Deed[], said: string, h: Hands, v: Voice): { deeds: Deed[] } | { question: Asks; rest: Deed[] } {
-  const all = (h.me.medicines ?? []).filter((m) => !m.over), names = distinct(all); if (names.length < 2) return { deeds };
+  const all = (h.me.medicines ?? []).filter((m) => !m.over), names = distinct(all); if (names.length < 2 && !names.some((m) => whoseIn(m.name))) return { deeds };   // one's own only one is meant. The only one can be Papa's, and "my" is not his (037)
   const { of, sure } = meantIn(said, all), is = (a: Medicine, b: Medicine): boolean => fold(a.name) === fold(b.name) || a.id === b.id, my = myOwn(said), near = h.me.here ?? h.me.last;
   const at = hoursIn(said).flat(), part = partSaid(said) ?? (/(?<!\p{L})(?:tonight|raat)(?!\p{L})/iu.test(said) ? 'night' : undefined), then = (x: string, moves = false): boolean => (at.length && !moves ? at.includes(x.slice(-5)) : !part || inPart(x, part));
   const marked = (d: Deed): boolean => (d.do === 'log' || d.do === 'done') && !(d.left && WISH.test(said)), own = (m: Medicine): boolean => whoseIn(m.name) === undefined, some = (m: Medicine): Medicine[] => all.filter((x) => is(x, m));
@@ -53,11 +55,11 @@ export function whoMeant(deeds: Deed[], said: string, h: Hands, v: Voice): { dee
     const fit = names.filter((m) => (!my || own(m)) && some(m).some((x) => x.at && then(x.at, d.do === 'move' || d.do === 'correct'))); return fit.length ? fit : names;
   };
   const clear = (d: Deed): boolean => {
-    const m = touched(d, all); if (!m || d.picked) return true; if (of.length) return sure && of.some((x) => is(x, m));
+    const m = touched(d, all); if (!m || d.picked) return true; if (of.length) return sure && of.some((x) => is(x, m)) && (!my || own(m));
     // "It" is what stands on the screen, or what was spoken of just now ("No, at nine"), and no tablet that somebody else wrote.
     const marks = marked(d); if (near && is({ id: near.id.split('@')[0], name: near.name }, m) && !saysMedicine(said) && (h.me.here || d.do === 'correct' || (!marks && IT.test(said)))) return true;
     const list = open(d); if (BOTH.test(said) && list.every((x) => deeds.some((y) => y.do === d.do && ((z) => z && is(z, x))(touched(y, all))))) return true;
-    return list.length === 1 && is(list[0], m) && (!marks || own(m));
+    return list.length === 1 && is(list[0], m) && (own(m) || (!marks && !my));
   };
   const d = deeds.find((x) => !clear(x)); if (!d) return { deeds };
   const { turn: _, turns: __, replaces: ___, rests: ____, stays: _____, clause: ______, ...bareDeed } = d, list = open(d);

@@ -299,6 +299,7 @@ export const LINES = table({
   noDose: { en: '{dose}: nothing is marked, and nothing was due.', hi: '{dose}: kuch mark nahi hai, aur koi dose tay nahi thi.' },
   cannotTell: { en: 'I cannot tell whether you took it.', hi: 'Li ya nahi, yeh kehna mushkil hai.' },
   cannotTellOf: { en: 'I cannot tell whether you took what is not marked.', hi: 'Jo mark nahi hai, woh li ya nahi, yeh kehna mushkil hai.' },
+  notSure: { en: 'I am not sure which one you mean.', hi: 'Pakka nahi ki kaunsi dawai ki baat hai.' },
   noSuch: { en: 'I know of no {thing}.', hi: '{thing} mere record mein nahi hai.' },
   markedAre: { en: 'Marked {day}: {list}.', hi: '{day} mark hai: {list}.' },
   noMarks: { en: '{day}: nothing is marked.', hi: '{day}: kuch mark nahi hai.' },

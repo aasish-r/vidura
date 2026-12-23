@@ -8,7 +8,7 @@ import { plain } from './meals.ts';
 import { namedIn, saysMedicine } from './medicine.ts';
 import { likeness } from './alike.ts';
 import { isHour } from './dose-alone.ts';
-import { usual } from './said-open.ts';
+import { BESIDE, usual } from './said-open.ts';
 import { hoursIn, partSaid } from './which.ts';
 
 /** Only the first person, or nobody named, and only what is over. "Vesukunnava" asks, "vesukovali" is a duty, "vesukundi" is somebody else, "tome" is an order, "li thi" may be any day. */
@@ -26,22 +26,21 @@ const I_TOOK = new RegExp(` (?:${[
   // Spanish. "Tome" alone is an order, and "tomó" is somebody else
   '(?:me )?(?:la )?he tomado', '(?:ya )?me (?:la )?tom[ée]', '(?:ya )?(?:la )?tomé', 'ya tome', 'acabo de tomar(?:me)?', 'tomad[ao]',
 ].join('|').normalize('NFC')})(?= )`, 'gu');
+const word = (x: string, flags = 'u') => new RegExp(`(?<!\\p{L})(?:${x})(?!\\p{L}|\\p{M})`, flags);
 /** Changes neither who, nor what, nor whether. No word for a no, a doubt, a duty, a share, another day, "again" or "both of us" may stand here. */
 const SMALL = new Set(('i ive my the a an this of for just now right already finally today ok okay yes yeah yep hi hey vidura sir madam and also too at by around about it one both dos rendu me um uh so hmm well '
   + 'maine mene main mai ne meri mera mere apni apna ki ka ke ko wali wala vali vala abhi aaj ha haan han ji ek bhi to toh aur dono baje ho '
   + 'मैंने मैने मैं मेरी मेरा अपनी अपना की का के को वाली वाला अभी आज हाँ हां जी एक भी तो और दोनों बजे '
-  + 'nenu naa na ippude ippudu ivala ivvala ee roju eeroju indaka avunu haa andi oka okka mariyu rendu నేను నా ఇప్పుడే ఇప్పుడు ఇవాళ ఈరోజు ఈ రోజు ఇందాక అవును హా అండి ఒక మరియు రెండు '
-  + 'naan nan en ennoda ippo ippove ippothan ippodhan dhan ippo than thaan inniku innikku indru oru um நான் என் என்னோட இப்போ இப்போது இப்பதான் இப்போதான் தான் இன்னைக்கு இன்று ஒரு '
-  + 'listo yo ya mi mis la las el los de del para una hoy ahora mismo recien sí si a y').normalize('NFC').split(/\s+/));
-/** With food or water, which changes nothing about the dose. */
-const BESIDE = /(?<!\p{L})(?:(?:just )?(?:after|before|with) (?:my |the |some )?(?:breakfast|food|water|milk|tea|chai|coffee|lunch|dinner|eating|a glass of water)|(?:nashte|naashte|khane|khaane|khana khane) (?:ke|se) (?:baad|bad|pehle|pahle|sath|saath)|(?:paani|pani) (?:ke saath|ke sath|se)|(?:नाश्ते|खाने) (?:के|से) (?:बाद|पहले|साथ)|पानी के साथ|(?:después|despues|antes) del? (?:desayuno|desayunar|comer)|con agua|tiffin tarvata|tiffin tarvatha|టిఫిన్ తర్వాత|టిఫిన్ తరువాత)(?!\p{L}|\p{M})/gu;
+  + 'nenu naa na ippude ippudu ivala ivvala ee roju eeroju indaka avunu haa andi oka okka mariyu నేను నా ఇప్పుడే ఇప్పుడు ఇవాళ ఈరోజు ఈ రోజు ఇందాక అవును హా అండి ఒక మరియు రెండు '
+  + 'naan nan en ennoda ippo ippove ippothan ippodhan dhan than thaan inniku innikku indru oru நான் என் என்னோட இப்போ இப்போது இப்பதான் இப்போதான் தான் இன்னைக்கு இன்று ஒரு '
+  + 'listo yo ya mi mis la las el los de del para una hoy ahora mismo recien sí si y').normalize('NFC').split(/\s+/));
 /** "Li thi" was some day. With one of these it was today. */
-const THIS_DAY = /(?<!\p{L})(?:aaj|आज)(?!\p{L}|\p{M})/u;
+const THIS_DAY = word('aaj|आज');
 /** More than one of a kind and "done": the strip may be empty. */
-const SEVERAL = /(?<!\p{L})(?:tablets|pills|capsules|medicines|goliyan|goliyaan)(?!\p{L})/u, OVER = /(?<!\p{L})done(?!\p{L})/u;
+const SEVERAL = word('tablets|pills|capsules|medicines|goliyan|goliyaan'), OVER = /(?<!\p{L})done(?!\p{L})/u;
 
 /** Two of them, and that is all of it when two are on record. */
-const BOTH = /(?<!\p{L})(?:both|dono|donon|rendu|dos|दोनों|రెండు|ரெண்டு|இரண்டு)(?!\p{L}|\p{M})/u;
+const BOTH = word('both|dono|donon|rendu|dos|दोनों|రెండు|ரெண்டு|இரண்டு');
 /** `what`: the one that is named, by its own name, or only "tablet". `at`: the hour they say they took it at. `said`: the same in the plainest words, for the rules that look at it after this, so that no "finally" beside "tablet" is taken for a name. */
 export interface SaidTaken { what: string; at?: string; said: string }
 /** `now`: the clock, HH:MM. An hour that has not come today is not when something was taken. */

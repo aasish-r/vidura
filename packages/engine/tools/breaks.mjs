@@ -18,6 +18,9 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['two coffees are two rupees', 'packages/assistant/src/reader.ts', '(!sure && !(n &&', '(false && !(n &&', 'two-sums', 'how many of it'],
+  ['money that came in beside it is spent', 'packages/assistant/src/reader.ts', 'if (NOT_GONE.test(raw)) return null;', '', 'two-sums', 'not all of it plain'],
+  ['a sum of all the others is counted beside them', 'packages/assistant/src/reader.ts', 'if (at === 0) { acts.shift(); made.shift(); }', '', 'two-sums', 'all the others together'],
   ['a total that agrees is a third sum', 'packages/assistant/src/reader.ts', 'bits = bits.filter((x) => !totals.includes(x)); if', 'if', 'two-sums', 'on the device alone'],
   ['a total that does not agree is passed over', 'packages/assistant/src/reader.ts', '!== whole.minor ? { total: total[0] } : {}', '!== whole.minor ? {} : {}', 'two-sums', 'does not agree'],
   ['what is still due is spent', 'packages/assistant/src/reader.ts', 'HARD.test(what) || NO_THING.test(what)', 'HARD.test(what)', 'two-sums', 'not all of it plain'],

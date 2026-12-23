@@ -128,7 +128,8 @@ test('said twice, on one device or on two, one medicine rings as one', async () 
 });
 test('two sentences for one medicine: undoing the first, or forgetting its line on another device, loses no ring of the second', async () => {
   const { e, say } = life(); await say('Take Thyronorm every day at seven at night', daily('Thyronorm', '19:00')); const change = (await e.once('said', { id: [...e.store.haps()].filter((h) => h.act === 'said').at(-1)!.id })) && [...e.store.log.values()].at(-1)!; assert.ok(change);
-  const first = [...e.store.log.values()].filter((x) => x.ops.some((o) => e.store.get(o.id) && 'role' in (e.store.get(o.id) as Thing) && (e.store.get(o.id) as Thing).line?.unit === 'dose' && o.id !== 'vitamin' && o.id !== 'inhaler')).at(0)!; await say('Take Thyronorm every day at nine at night', daily('Thyronorm', '21:00')); assert.deepEqual(await tonight(e), ['19:00', '19:30', '21:00', '21:30']);
+  // "As well": without it a second hour is asked now, "instead, or as well?" (other-hour.test.ts).
+  const first = [...e.store.log.values()].filter((x) => x.ops.some((o) => e.store.get(o.id) && 'role' in (e.store.get(o.id) as Thing) && (e.store.get(o.id) as Thing).line?.unit === 'dose' && o.id !== 'vitamin' && o.id !== 'inhaler')).at(0)!; await say('Take Thyronorm every day at nine at night as well', daily('Thyronorm', '21:00')); assert.deepEqual(await tonight(e), ['19:00', '19:30', '21:00', '21:30']);
   await e.run({ do: 'undo', change: first.at }); assert.deepEqual(await tonight(e), ['21:00', '21:30']);
   const lost = life(); put(lost.e, medicine('Thyronorm', '20:00')[1]); assert.deepEqual(await tonight(lost.e), ['20:00', '20:30'], 'a medicine without its line still rings'); for (const [v, i] of [['day', { day: TODAY }], ['track', { page: 'body' }], ['health', {}]] as const) await lost.e.once(v, i as never);
 });

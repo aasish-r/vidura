@@ -32,7 +32,7 @@ import { askBack, asksOfNothing, nameless } from './nameless.ts';
 import { loosened, unwritten } from './loose.ts';
 import { doseTurn } from './dose-turn.ts';
 import { otherHour } from './other-hour.ts';
-import { openAbout } from './said-open.ts';
+import { openAbout, usual } from './said-open.ts';
 import { doseAlone, dosesAlone, hoursSaid, onlyWhen, saysNo } from './dose-alone.ts';
 import type { Apart } from './gate.ts';
 import { type Read, read as readHere } from './reader.ts';
@@ -179,7 +179,9 @@ export async function asTask(said: string, h: Hands): Promise<Answer> {
 }
 /** "I have taken the BP tablet": read here only when every word of it is understood (said-taken.ts). Those rules come with the gate, for somebody who has a tablet on record. If they cannot be fetched, the sentence goes on as any other. */
 async function heardTaken(text: string, me: Me): Promise<Read | undefined> {
-  if (!me.medicines?.length || text.length > 120 || !isRequest(text)) return undefined; const rules = await gate().catch(() => undefined), had = rules?.saidTaken(text, me.medicines, me.now.slice(11, 16)); if (!had) return undefined;
+  if (!me.medicines?.length || text.length > 120 || !isRequest(text)) return undefined;
+  // It names a medicine or has a word for one, or those rules read nothing in it anyway. "Lunch 450" fetches no file.
+  const plainly = usual(text, me.medicines); if (!saysMedicine(plainly) && !namedIn(plainly.replace(/(?<!\p{L})(?:la|el|mi) (?=\p{L})/giu, ''), me.medicines).length) return undefined; const rules = await gate().catch(() => undefined), had = rules?.saidTaken(text, me.medicines, me.now.slice(11, 16)); if (!had) return undefined;
   return { acts: had.map((x) => act('log', { what: x.what, day: 'today', ...(x.at ? { time: x.at as Act['time'] } : {}) })), unsure: 'none', tier: 'pattern', took: true, doses: had.map((x) => ({ said: x.said, hours: [] })) };
 }
 /** "My tablet every morning at eight, and count my migraines": more than the medicine, each part read by itself. It goes the usual way only where nothing is left over in the part about the medicine. */

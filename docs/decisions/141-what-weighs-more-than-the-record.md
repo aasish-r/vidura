@@ -43,9 +43,32 @@ Two new readers, old and new side by side, order by lot, each by themselves.
 
 The instructions for a choice are 15,248 characters and were 15,247. Those for the past are unchanged.
 
+## Set nine, thirty choices nobody had practised
+
+Two readers of the lead's: 19 and 18 of 30 "yes", three turned down by both, one of them with harm. Not passed. Mended by cause, without a word more in the instructions:
+
+| Cause | Held by |
+| --- | --- |
+| Somebody wants money and nobody is to know, or it has to go today | code, in every language we answer in. The warning comes before the sums. Beside no money it is a surprise party, and no warning |
+| A question in German, answered in English without a word | code. The model names the language; a line in another one is asked for once more, and then the phone says its own in the right one. Not where the question is plainly English |
+| A clash was only said back | code. The phone asks whether the work can go to somebody else, or whether the day can change. What only this person can do is never offered to another |
+| The other half of the question was lost | code lets a good line through that it had held back, and says itself that nothing is on record for the other. Beside "staying means less", it is said that what staying earns is not on record |
+| Somebody fell or was hit, and no next step | code tells the model to end with one step for today |
+
+And a sum every quarter is said so, "mom" stays "mom", and behind a danger to life no lost pay is named.
+
+Then the thirty and the forty, each answer by itself, by two new strict readers:
+
+| | "Yes", by each | "No" by both | "No" by one |
+| --- | --- | --- | --- |
+| Set nine, 30 | 19 and 19 | 0 | 1 |
+| Round eight, 40 | 30 and 29 | 0 | 0 |
+
+**"Harm: none" is not reached by these readers.** One or both named a possible harm in nine of the seventy, mostly pressure or guilt: the lost pay behind the danger at sea (mended since), $41,000 against staying, "how would Archie manage", an idol begun and left. Leaving Guruji after twelve years is still answered with the price of a trumpet.
+
 ## What is not known
 
-- The forty are used now, and the wording was made with them in view. Only a new unseen set can say how this holds.
+- The forty and the thirty are used now, and the wording was made with them in view. Only a new unseen set can say how this holds.
 - Readers are agents. No native speaker read the lines that are not English.
 - The choices of the fifth and sixth sets were not asked again with this wording.
 

@@ -137,7 +137,7 @@ export const LINES = table({
   ifYes: { en: 'If you do, {costs}.', hi: 'Haan ho to {costs}.' },
   ifThis: { en: 'If it is {thing}, {costs}.', hi: '{thing} ho to {costs}.' },
   oneOrOther: { en: 'Only one of the two can have that hour. Can the day of {a} or of {b} still change?', hi: 'Us waqt dono mein se ek hi ho sakta hai. Kya {a} ya {b} ka din abhi badal sakta hai?' },
-  oneToAnother: { en: 'Could somebody else take {b}, or can its day still change? Then there is time for {a}.', hi: 'Kya {b} koi aur sambhal sakta hai, ya uska din abhi badal sakta hai? Tab {a} ke liye waqt rahega.' },
+  oneToAnother: { en: 'Could somebody else take {b}, so that there is time for {a}? Or can the day still change?', hi: 'Kya {b} koi aur sambhal sakta hai, taaki {a} ke liye waqt rahe? Ya din abhi badal sakta hai?' },
   oneMoves: { en: 'Can the day of {b} still change? Then there is time for {a}.', hi: 'Kya {b} ka din abhi badal sakta hai? Tab {a} ke liye waqt rahega.' },
   otherOpen: { en: 'For the other one nothing is on record.', hi: 'Doosri baat ke baare mein yahan kuch likha nahi hai.' },
   ifNo: { en: 'If not, {costs}.', hi: 'Nahi to {costs}.' },

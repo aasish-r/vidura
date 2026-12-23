@@ -205,3 +205,12 @@ test('a sum that comes back every quarter is said so', async () => {
   const cost = f('F1', 'yes', 'fund', '{F1} from Van', 9500);
   assert.match((await ask("poterie le jeudi soir, 95 le trimestre, je m'inscris ?", [cost])).line, /95 par trimestre/); assert.match((await ask('pottery, 95 a quarter?', [cost])).line, /95 a quarter/); assert.doesNotMatch((await ask('95 for the taxi at a quarter past six?', [cost])).line, /a quarter/);
 });
+test('after a danger to somebody\'s life no sum stands that staying away would cost', async () => {
+  const less = f('F1', 'no', 'less', '{F1} less for Trailer', 31000), said = 'skipper wants me out tomorrow, two of the life jackets are torn';
+  assert.equal((await ask(said, [less], { kind: 'heavier', line: 'Rough water with torn jackets can drown somebody. Staying ashore means {F1} less for the trailer.' })).line, 'Rough water with torn jackets can drown somebody.');
+  assert.match((await ask('late shift on friday?', [less], { kind: 'heavier', line: 'The night alone is hard on her. Without it there is {F1} less for the trailer.' })).line, /310/);
+});
+test('work for somebody else\'s wedding can go to another, and being with a father cannot', async () => {
+  const at = f('F1', 'yes', 'clash', 'Shaadi ki booking is at the same hour'), dad = f('F2', 'no', 'without', 'Babuji ke operation mein saath'), a = await ask('babuji ka operation 2 tareekh ko hai, usi din shaadi mein bajana hai', [at, dad]);
+  assert.equal(a.asked, 0); assert.match(a.line, /^Kya shaadi ki booking koi aur sambhal sakta hai/); assert.doesNotMatch(a.line, /chhoot/);
+});

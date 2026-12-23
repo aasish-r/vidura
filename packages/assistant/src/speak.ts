@@ -152,7 +152,10 @@ const endsWork = (said: string) => /(?<!\p{L})(?:early retirement|retir(?:e|ing)
 const MOTHER = /(?<!\p{L})(m[aou]m)(?=['’]?s?(?!\p{L}))/giu;
 const called = (line: string, said: string) => { const own = [...new Set((said.match(MOTHER) ?? []).map((x) => x.toLowerCase()))]; return own.length === 1 ? line.replace(MOTHER, (m) => (m[0] === 'M' ? own[0][0].toUpperCase() + own[0].slice(1) : own[0])) : line; };
 /** Beside a child, a wound or a signature a chore is silent. */
-const lighter = (line: string, facts: Fact[], heavy: boolean) => (heavy ? withoutChores(line, facts) : line);
+const lighter = (line: string, facts: Fact[], heavy: boolean) => (heavy ? unpaid(withoutChores(line, facts), facts) : line);
+/** After "can drown somebody" no sum stands that staying away would cost: it would pull them out to sea. */
+const DEADLY = /(?<!\p{L})(?:drown\p{L}*|kill\p{L}*|deadly|cost (?:a|your|somebody['’]s) life|jaan ja\p{L}*|doob\p{L}*|ahog\p{L}*|matar\p{L}*|afog\p{L}*|noyer|noie\p{L}*|tuer|ertrink\p{L}*|t[oö]ten|annega\p{L}*|uccid\p{L}*)(?!\p{L})/iu;
+const unpaid = (line: string, facts: Fact[]) => { if (!DEADLY.test(line)) return line; const all = line.split(/(?<=[.?])\s+/), keep = all.filter((s) => DEADLY.test(s) || !facts.some((f) => f.side === 'no' && f.kind === 'less' && s.includes(`{${f.id}}`))); return keep.join(' '); };
 /** In grief the line ends with the first sentence that says something of the day. What comes after it is what staying away would mean. */
 const softly = (line: string, lost: boolean) => { const all = line.split(/(?<=[.?])\s+/); return !lost || all.length < 2 ? line : all.slice(0, Math.max(all.findIndex((s) => /\{F\d/.test(s)), 0) + 1).join(' '); };
 /** A name that stands in the line in its own letters, as they typed it, makes no other language of it: "with 美咲". */

@@ -1,3 +1,11 @@
+# The ninth set's choices, now used
+
+**Why it is here:** two readers read its thirty answers on 22 December 2026, and five causes were mended with them in view (decision 141). Free to read and to tune on. `spoken.mjs` takes `--set used9`, and it stands outside `all`.
+
+What follows is what its author wrote, unchanged. Where a command says `--set release`, write `--set used9`.
+
+---
+
 # Thirty choices
 
 The ninth set. No model has been run on it, and nobody but its author, a model, has read it. **Do not tune on it.** If a miss here leads to a change, write that down: from then on the case is used.

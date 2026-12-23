@@ -339,6 +339,7 @@ export class Store {
 
   /** The same door for my own changes and everyone else's. Any order, any number of times, same result. Returns the records it touched. */
   receive(c: Change): Set<Id> {
+    if (c.forget) this.log.whole();                            // it walks through every old change. If those cannot be had, nothing has been changed yet
     const touched = new Set<Id>(), key = keyOf(c);
     // A change that changes nothing is nobody's: were its stamp remembered here, and not by the device that made it, the next real change
     // under that stamp would be taken for one already here, and its words lost.
@@ -536,7 +537,8 @@ export class Store {
     const touched = new Set<Id>(), theirs = new Map(s.seen), mine = before ?? this.seen, gaps = new Map([[theirs, s.gaps ?? []], [mine, this.gaps]]);
     // Words in a gap that a later change replaced are known to be gone, also by one who has read nothing else from that device.
     const had = (seen: Map<string, Stamp>, at: Stamp, word: string) => gaps.get(seen)!.some((g) => g.over?.includes(word)) || (at <= (seen.get(deviceOf(at)) ?? '') && !gaps.get(seen)!.some((g) => inGap(g, at)));
-    const news = s.forgotten.filter((id) => !this.forgotten.has(id)); for (const id of news) { this.erase(id); touched.add(id); }
+    const news = s.forgotten.filter((id) => !this.forgotten.has(id)); if (news.length) this.log.whole();      // as in `receive`: first everything is here, and then it is changed
+    for (const id of news) { this.erase(id); touched.add(id); }
     if (news.length) for (const id of this.untake(true)) touched.add(id);
     const recs = new Map(s.recs.map((r) => [r.id, r as unknown as Record<string, unknown>]));
     for (const [id, regs] of s.regs) {

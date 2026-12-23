@@ -18,6 +18,7 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['beside the version that is online: a new field says what an older one said', 'packages/core/src/schema.ts', 'if (isThing(r) || (r.did === undefined && r.lasts === undefined)) return r;', "if (isThing(r)) return r; if (r.did === undefined && r.lasts === undefined) return r.moves ? { ...r, state: 'done' as const } : r;", 'beside-online', 'in any order'],
   ['the notice of an hour that a dose has left stays on the screen', 'packages/engine/src/agenda.ts', 'hours(c, h).forEach(left);', '', 'old-notice', 'its old notice goes'],
   ['"Taken" on an old notice is swallowed, and it rings again', 'packages/engine/src/inbox.ts', 'return [...there, ...moved].flatMap(', 'return there.flatMap(', 'old-notice', 'its old notice goes'],
   ['"Taken" on a notice for two takes the one that was moved as well', 'packages/engine/src/inbox.ts', 'const moved = there.length ? [] :', 'const moved =', 'old-notice', 'another tablet that is still due'],

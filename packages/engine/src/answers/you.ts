@@ -1,7 +1,7 @@
 // What Vidura knows, where each line came from, what an answer used, and what leaves the device.
 import { own } from '../own-lock.ts';
 import { sealedAt, sealedValues } from '../sealed.ts';
-import { addDays, dayNo, dow, type Happening, type Id, isThing, type Thing, goesBy, livedOn } from '@vidura/core';
+import { addDays, dayNo, dow, type Happening, type Id, isThing, spotOf, type Thing, goesBy, livedOn } from '@vidura/core';
 import type { Row } from '../api.ts';
 import { spoken, upper, weekday } from '../format.ts';
 import { L, SEALS } from '../lines.ts';
@@ -90,11 +90,13 @@ export const youViews: Impl<YouViews> = {
 
   known(c, { about }) {
     const all = facts(c), now = all.filter(live), always: Row = { id: 'card', name: L.always, note: L.goWithAll(cardSent(c).length), go: { to: 'card' } }, before = all.filter((t) => !live(t)).sort((a, b) => ((a.closed ?? a.made ?? '') < (b.closed ?? b.made ?? '') ? 1 : -1));
+    const places = [...c.s.things('place')].filter((t) => !!spotOf(t)).sort((a, b) => (a.name < b.name ? -1 : 1));
     const base = { always, groups: [] as Row[], rows: [] as Row[], before: [] as Row[] }, byDay = (ts: Thing[]) => [...ts].sort((a, b) => ((a.made ?? '') + a.id < (b.made ?? '') + b.id ? -1 : 1)).map((t) => factRow(c, t));
     if (about === undefined) {
       const groups = SHELVES.map((k) => ({ k, ts: now.filter((t) => shelf(c, t) === k) })).filter((x) => x.ts.length).map(({ k, ts }): Row => { const names = [...new Set(ts.map((t) => (t.about === c.w.me ? '' : c.s.find(t.about)?.name ?? '')))].filter(Boolean).sort(); return { id: k, name: L.shelves[k], ...(k !== 'you' && names.length ? { note: someNames(names) } : {}), right: String(ts.length), go: { to: 'known', about: k } }; });
-      return { ...base, title: L.whatIKnow, note: now.length ? L.knownNote(c.f.count(now.length, 'thing', 'things')) : L.knowNothing, groups: [...groups, ...(before.length ? [{ id: 'before', name: L.notInUse, note: L.replaced, right: String(before.length), go: { to: 'known' as const, about: 'before' } }] : [])] };
+      return { ...base, title: L.whatIKnow, note: now.length ? L.knownNote(c.f.count(now.length, 'thing', 'things')) : L.knowNothing, groups: [...groups, ...(places.length ? [{ id: 'places', name: L.shelfPlaces, note: someNames(places.map((t) => t.name)), right: String(places.length), go: { to: 'known' as const, about: 'places' } }] : []), ...(before.length ? [{ id: 'before', name: L.notInUse, note: L.replaced, right: String(before.length), go: { to: 'known' as const, about: 'before' } }] : [])] };
     }
+    if (about === 'places') return { ...base, title: L.shelfPlaces, note: L.placesNote, places: places.map((t) => ({ id: t.id, name: t.name, ask: L.forgetPlace(t.name) })) };
     if (about === 'before') return { ...base, title: L.notInUse, note: L.replaced, before: before.map((t) => factRow(c, t)) };
     if (about === 'people') {
       const who = new Map<Id, number>(); for (const t of now) if (shelf(c, t) === 'people') who.set(t.about!, (who.get(t.about!) ?? 0) + 1);

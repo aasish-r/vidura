@@ -163,6 +163,7 @@ export const L = {
   place: { early: { come: 'For when you are back.', go: 'For when you leave.', there: 'For when you are there.' }, byHour: (at: string, on: 'come' | 'go' | 'there') => `It is ${at}. I have not noticed you ${on === 'come' ? 'coming back' : on === 'go' ? 'leaving' : 'there'}.`, still: { come: 'Still when I am back', go: 'Still when I leave', there: 'Still when I am there' } },
   /** Before Android's own question. What leaves, to whom, and what is not kept. No promise about what Google does with it: nobody says. */
   whyPlace: 'To notice this while Vidura is closed, your phone\'s Google location service is given a circle around the place. It has to be allowed all the time. I keep where the place is, and never where you have been.',
+  shelfPlaces: 'Places', placesNote: 'Where these are is used on your phone, for reminders when you come or go. No model is told.', forgetPlace: (name: string) => `Forget where ${name} is? Its reminders ring by their hour.`,
   giveAllPlaces: 'Where your places are stands in them too, and the name of a Wi-Fi if you gave one.',
   placeKnown: (name: string) => `Noted. I know ${!COMMON_PLACE.test(name) ? name : /^home$/i.test(name) ? 'home' : `${/^(?:room|hostel|flat)$/i.test(name) ? 'your' : 'the'} ${name.toLowerCase()}`} now.`,
   reminder: (at: string) => `A reminder, ${at}`, oneAnswer: 'One thing needs an answer', oneEnds: 'One thing has its last day today', paid: 'I have paid it',

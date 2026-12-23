@@ -89,10 +89,12 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with: { node-version: 24 }
       - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with: { name: site, path: apps/front/dist }
       - name: Live check
         env: { OWNER_KEY: '${{ secrets.OWNER_KEY }}' }
-        run: node workers/live.ts https://vidura-app.pages.dev
+        run: node workers/live.ts https://vidura-app.pages.dev apps/front/dist
       # The old address first: whoever has the phone app from before the move calls that one.
       - name: Live check at the new address
         env: { OWNER_KEY: '${{ secrets.OWNER_KEY }}' }
-        run: node workers/live.ts https://vidura.day
+        run: node workers/live.ts https://vidura.day apps/front/dist

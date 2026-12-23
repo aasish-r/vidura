@@ -1,13 +1,16 @@
 // Walks the whole way through a running server, as one person would, and leaves nothing behind.
-//   OWNER_KEY=... node workers/live.ts https://vidura-app.pages.dev
+//   OWNER_KEY=... node workers/live.ts https://vidura.day [apps/front/dist]        with the site as it was built, every file of it is held against what the address gives
 // Uses the app's own transport, so it also proves that the client and the server agree.
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import path from 'node:path';
 import { Lock, add, create, holder, memberEntry, apply, prove, rand, signIn } from '@vidura/crypto';
 import { decode, encode } from '@vidura/sync/cbor';
 import { type Call, type In, type Out, type Pass, isNo } from '@vidura/sync/protocol';
 import { httpTransport } from '../packages/sync/src/http.ts';
+import { AS_A_BROWSER } from './online.ts';
 
-const base = process.argv[2] ?? 'http://localhost:8788', owner = process.env.OWNER_KEY ?? '', rounds = Number(process.env.ROUNDS ?? 1);
+const base = process.argv[2] ?? 'http://localhost:8788', built = process.argv[3], owner = process.env.OWNER_KEY ?? '', rounds = Number(process.env.ROUNDS ?? 1);
 const host = new URL(base).hostname === 'localhost' ? 'vidura-app.pages.dev' : new URL(base).hostname, net = httpTransport(base);
 const took: Record<string, number[]> = {};
 async function call<K extends Call>(name: K, body: In<K>, as?: Pass): Promise<Out<K>> {
@@ -32,6 +35,18 @@ for (const path of ['/i', '/link']) assert.deepEqual([(await got(path)).status, 
 assert.equal((await got('/no-such-page')).status, 404);
 assert.equal((await got('/v1/no-such-call', { method: 'POST' })).status, 404);
 say('front: the page, its policy and the two well-known files are right');
+// Byte for byte what we built. A host in between can write into a page by itself: a counting script, a mail address made unreadable, a script that loads the others.
+// It is asked as a browser asks, because such things may be done for browsers only.
+if (built) {
+  const files = readdirSync(built, { recursive: true }).map((f) => String(f).replaceAll(path.sep, '/')).filter((f) => statSync(path.join(built, f)).isFile() && !['_headers', '_redirects', '_routes.json', '404.html'].includes(f));
+  assert.ok(files.includes('index.html'), `${built} holds no site`);
+  const pages = files.map((f) => [f, `/${f === 'index.html' ? '' : f.replace(/\.html$/, '')}`]); for (const p of ['/i', '/link']) pages.push(['index.html', p]);
+  for (const [f, at] of pages) {
+    const r = await got(at, { headers: AS_A_BROWSER }), here = readFileSync(path.join(built, f)), there = Buffer.from(await r.arrayBuffer());
+    assert.equal(r.status, 200, at); if (!here.equals(there)) throw new Error(`${base}${at} is not the file we built: ${there.length} bytes there, ${here.length} here. Something is added on the way. docs/going-online.md, "What the zone needs"`);
+  }
+  say(`front: ${files.length} files, byte for byte as they were built`);
+} else say('front: NOT compared with what was built, because no folder was named');
 
 // --- one person, from an invite to forgetting everything ---
 const invites = await fetch(`${base}/v1/invites`, { method: 'POST', headers: { 'x-owner': owner }, body: encode({ count: rounds, days: 1, how: 'check' }) as Uint8Array<ArrayBuffer> });

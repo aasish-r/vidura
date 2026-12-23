@@ -1,7 +1,7 @@
 // workers/online.ts, from beginning to end: Cloudflare is played, and the service that it puts online is the real one in Cloudflare's local runtime.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { after, test } from 'node:test';
 import { files, site as page } from '../../../apps/front/build.ts';
@@ -62,8 +62,11 @@ test('the script puts the vault, the relay and the page online in this order, an
   const c = new Cloud(); assert.equal(await run(c), 'all is online'); assert.deepEqual(c.did.map((d) => d.replace(/ --(var|branch).*/, '')), ['deploy --config workers/vault/wrangler.jsonc', 'deploy --config workers/relay/wrangler.jsonc', 'pages deploy']);
   assert.deepEqual(c.said.filter((x) => /answers, and rightly/.test(x)).length, 3); assert.ok(c.said.some((x) => /MODEL_KEY is not set/.test(x)));
   // And the walk through the service as a made-up person, which comes next in the workflow. Nobody has set a key for the model yet, and later somebody does.
-  const walk = async () => { const { url } = await c.up(), p = spawn('node', ['workers/live.ts', url.replace('127.0.0.1', 'localhost')], { cwd: HERE, env: { ...process.env, OWNER_KEY: KEYS.OWNER_KEY } }); let out = ''; for (const s of [p.stdout, p.stderr]) s.on('data', (d) => { out += d; }); const code = await new Promise((r) => { p.on('close', r); }); await c.down(); return [code, out] as const; };
-  const [code, out] = await walk(); assert.equal(code, 0, out); assert.match(out, /relay: resting/); assert.match(out, /and forgotten/);
+  const dist = path.join(c.root, 'apps/front/dist'), walk = async (built = dist) => { const { url } = await c.up(), p = spawn('node', ['workers/live.ts', url.replace('127.0.0.1', 'localhost'), built], { cwd: HERE, env: { ...process.env, OWNER_KEY: KEYS.OWNER_KEY } }); let out = ''; for (const s of [p.stdout, p.stderr]) s.on('data', (d) => { out += d; }); const code = await new Promise((r) => { p.on('close', r); }); await c.down(); return [code, out] as const; };
+  const [code, out] = await walk(); assert.equal(code, 0, out); assert.match(out, /relay: resting/); assert.match(out, /front: \d+ files, byte for byte as they were built/);
+  // One byte more on the way to a page or to a script is enough.
+  for (const [f, says] of [['index.html', /localhost:\d+\/ is not the file we built/], ['assets/index.js', /\/assets\/index\.js is not the file we built/]] as const) { const other = folder('built'); cpSync(dist, other, { recursive: true }); writeFileSync(path.join(other, f), `${readFileSync(path.join(other, f), 'utf8')} `); const [red, why] = await walk(other); assert.equal(red, 1); assert.match(why, says); }
+  assert.match(out, /and forgotten/);
   c.model = (asked) => ({ id: 'msg_test', type: 'message', role: 'assistant', model: asked.model, stop_reason: 'end_turn', stop_sequence: null, usage: { input_tokens: 10, output_tokens: 10, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 }, content: [{ type: 'text', text: '{"words":["tap"]}' }] });
   const [again, more] = await walk(); assert.equal(again, 0, more); assert.match(more, /relay: answered/);
 });

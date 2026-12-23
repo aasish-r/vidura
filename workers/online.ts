@@ -193,8 +193,10 @@ export const askFront: Question = async (h, p) => {
   for (const at of [BASE, ...others(h).map((x) => `https://${x}`)]) { const no = await askPage(h, at); if (no) return at === BASE ? no : `${at}: ${no}`; }
   return (await askVault(h, p)) ?? askRelay(h, p);
 };
+/** What is written into a page on the way may be written for browsers only, so the page is asked for as a browser does it. */
+export const AS_A_BROWSER = { accept: 'text/html,application/xhtml+xml,*/*;q=0.8', 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36' };
 async function askPage(h: Hands, at: string): Promise<string | undefined> {
-  const r = await h.fetch(`${at}/`), page = new Uint8Array(await r.arrayBuffer());
+  const r = await h.fetch(`${at}/`, { headers: AS_A_BROWSER }), page = new Uint8Array(await r.arrayBuffer());
   if (!same(page, new Uint8Array(readFileSync(path.join(h.root, DIST, 'index.html'))))) return 'another page than the one that was built stands there';
   if (!(r.headers.get('content-security-policy') ?? '').includes("require-trusted-types-for 'script'")) return 'the page came without its rules';
   const script = /\bsrc="(?:\.?\/)?(assets\/[^"]+\.js)"/.exec(new TextDecoder().decode(page))?.[1];

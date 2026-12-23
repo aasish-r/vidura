@@ -21,6 +21,7 @@ import { sealedAt, sealedLine, sealedValues } from './sealed.ts';
 import type { Ctx } from './views/types.ts';
 import { kept as keeps } from './clean.ts';
 import { faultOf } from './fault.ts';
+import { takeBack } from './take-back.ts';
 import { asPlanned, untold } from './untold.ts';
 import { NotRead } from './not-read.ts';
 import { anySent, entryOf, namesOf, sentOf, together, whole, without as less } from './went.ts';
@@ -126,7 +127,7 @@ export function turnsOf(o: Told): Turns {
           return { change: ch?.ops.length ? ch.at : '', ...(ch?.ops.length && touches !== undefined ? { untold: touches } : {}), ...(f.placed !== undefined ? { placed: f.placed, left: f.left ?? 0 } : {}) };
         });
       },
-      async undo() { return o.change((c) => { const last = lastChange(c); if (!last || overMedicine(c, last, id)) return false; c.s.undo(last, c.w.me); return true; }); },
+      async undo(yes) { return o.change((c) => { const { of: ids, ...b } = takeBack(c, id, yes); if (b.is !== 'nothing') from(ids); return b; }); },
       async futures(q) {
         const c = o.ctx(at), w = proposal(c, q); if (!w) return null; const [fs, i] = [futures(c, w), 0], x = weighed(c, w, fs, i), quote = earlier(c, [q.what, q.who?.name].filter(Boolean).join(' '), id, notFor(c, q.said));
         from([...waysFrom(w, fs), quote?.id]);
@@ -312,16 +313,6 @@ export function medicinesOf(c: Ctx): Medicine[] {
 const isNoting = (here: Go | undefined): boolean => here?.to === 'notes' || here?.to === 'note';
 const clockAt = (m: number): string => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const undone = (c: Ctx, at: string): boolean => c.s.undone(at);
-/** The newest change that can still be taken back, whatever made it. The words of a sentence are not a change: they stay. */
-function lastChange(c: Ctx): string | undefined {
-  const all = [...c.s.history.fresh()], gone = new Set(all.map((x) => x.undoes).filter(Boolean)), words = (id: Id) => { const r = c.s.recs.get(id); return goesBy(id, 'reads:went') || (!!r && !isThing(r) && r.act === 'said'); };
-  return all.filter((x) => !x.undoes && x.say !== EVENED && c.s.holds(x.at) && !x.forget && !gone.has(x.at) && x.ops.length && !x.ops.every((q) => words(q.id))).sort((a, b) => (a.at < b.at ? 1 : -1))[0]?.at;
-}
-/** Would "undo" reach back over other sentences to a medicine? What it took back would be a ring, and nobody would see which. That one has its own Undo, beside it. */
-function overMedicine(c: Ctx, at: string, own: Id): boolean {
-  const x = c.s.history.get(at)!; if (!x.ops.some((q) => isDoseId(c.s, q.id))) return false;
-  for (const r of c.s.recs.values()) if (!isThing(r) && r.act === 'said' && r.id !== own && r.id !== x.from && (c.s.wrote(r.id, 'act') ?? '') > at) return true; return false;
-}
 
 // ---- a choice
 

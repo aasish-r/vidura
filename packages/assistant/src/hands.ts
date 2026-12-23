@@ -67,6 +67,8 @@ export interface Weighed { facts: Fact[]; ways: { id: string; moves: string[] }[
   /** Several funds could give way and none is marked. The person is asked which, once. */
   among?: { id: Id; name: string }[] }
 
+/** What became of "undo". doubt: nothing was taken back, because something else may be meant. `line`: what the records themselves have to say about it. */
+export type Back = { is: 'done'; what?: string; line?: string } | { is: 'doubt'; change: string; what: string; day: Day; clock: Clock } | { is: 'forgotten' } | { is: 'nothing'; line?: string };
 export interface Hands {
   me: Me;
   f: { money(minor: number, currency: string): string; minutes(n: number): string; amount(n: number, unit: string): string; day(d: Day, o?: { from?: Day; long?: boolean }): string; clock(c: Clock | Wall): string };
@@ -74,7 +76,8 @@ export interface Hands {
   find(words: string, among: 'open' | 'entry' | 'known'): Promise<Named[]>;               // none, one, or several that fit equally well
   commit(deeds: Deed[], instead?: string): Promise<{ change: string; placed?: number; left?: number; untold?: string }>;   // `untold`: whom it touches and nobody told; empty: several.
   // ONE change with one undo. `instead`: takes that change back in the same step
-  undo(): Promise<boolean>;
+  /** The last thing that was done before this sentence was said. `yes`: exactly this change, because they said yes to it. */
+  undo(yes?: string): Promise<Back>;
   futures(q: Query): Promise<Weighed | null>;                                             // null: nothing here bears on it
   /** From now on this fund gives way when money is spent that no plan knew of. The change can be undone. */
   givesWay(id: Id): Promise<string>;
@@ -84,7 +87,7 @@ export interface Hands {
 
 /** Neither deeds nor pending: nothing changes. `stands`: what was filed already is right. `instead`: these deeds take the place of what was filed already. */
 /** `gives`: this fund gives way from now on, and then the choice that waited for it is answered. `line`: what is said about it whatever it costs. */
-export interface Option { key: string; label: string; gives?: { id: Id; choice: Query; line?: string }; deeds?: Deed[]; pending?: Pending; stands?: true; instead?: true; time?: { every?: true; unsure?: true; like?: string[] }; tablet?: 'medicine' | 'device' }
+export interface Option { key: string; label: string; undo?: string; gives?: { id: Id; choice: Query; line?: string }; deeds?: Deed[]; pending?: Pending; stands?: true; instead?: true; time?: { every?: true; unsure?: true; like?: string[] }; tablet?: 'medicine' | 'device' }
 /** `aside`: words that were said and not understood, such as "not on Sunday". The text names them, so nobody may answer where the text cannot be read. */
 export interface Asks { text: string; options: Option[]; pending?: Pending; rings?: string[]; next?: Asks[]; aside?: string }
 /** The whole list of what may be passed on (the lead's, 22 December 2026). What docs/guardrails.md declines is not on it, and neither is anything in doubt. */

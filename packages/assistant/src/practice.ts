@@ -15,7 +15,7 @@ const SAID = ['Lunch 400', 'Lunch ₹400', 'Remind me to buy milk tomorrow', 'Th
 const NOBODY: Hands = {
   me: { people: [], places: [], now: '2026-01-01T12:00', today: '2026-01-01', zone: 'UTC', currency: 'INR', country: '', address: '', hours: '', rules: [], open: [] },
   f: { money: String, day: String, clock: String } as unknown as Hands['f'],
-  send: async () => ({ ok: false, why: 'offline' }), find: async () => [], commit: async () => ({ change: '' }), undo: async () => false, futures: async () => null, givesWay: async () => '', look: async () => ({ found: [], sums: [] }) as never, step() {},
+  send: async () => ({ ok: false, why: 'offline' }), find: async () => [], commit: async () => ({ change: '' }), undo: async () => ({ is: 'nothing' }), futures: async () => null, givesWay: async () => '', look: async () => ({ found: [], sums: [] }) as never, step() {},
 };
 const request = (said: string) => written('understand', { now: 'Thursday, 1 January 2026 at 12:00', hours: '', currency: 'INR', people: 'none', said });
 /** `breath` lets everything else have its turn between two pieces, a sentence that is said meanwhile too. */

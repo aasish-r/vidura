@@ -40,7 +40,11 @@ export function ticked(c: Ctx, id: Id, done: boolean): Rec[] {
   // "Done" on the page of something that repeats, where its ring leads to, is today's turn. It used to end all of it: nothing rang any more, and nobody was told.
   if (t.role === 'rhythm' && t.state !== 'done') { const turn = turnNow(c, t, done); return turn ? ticked(c, turn.id, done) : []; }
   if (!done) { const { closed: _, ...open } = t; const did = c.s.touching(t.id).filter((x) => x.thing === t.id && x.act === 'do' && x.state === 'done').at(-1); return [{ ...open, state: 'open' }, ...(did ? [{ ...unticked(c, did), effects: t.does ? [] : did.effects }] : [])]; }
-  const plan = h ?? nextDay(c, t), base: Happening = plan ?? { id: `done:${t.id}`, act: 'do', by: c.w.me, via: 'said', thing: t.id, state: 'done', effects: [], when: { day: c.today } };
+  // The next day it was planned for, or else the last one that went by: a task of yesterday is that task, and not a second one beside it that leaves yesterday open.
+  const own = c.s.touching(t.id).filter((x) => x.act === 'do' && x.thing === t.id), late = (h ? undefined : own.filter((x) => x.state === 'planned' && x.when.day < c.today).sort((a, b) => ((a.when.start ?? a.when.day) < (b.when.start ?? b.when.day) ? -1 : 1)).at(-1));
+  // Done already: a tap that came twice, or another day's row of the same task. What doing it does was booked once.
+  if (t.state === 'done' && own.some((x) => x.state === 'done')) return h && h.state !== 'done' ? [{ ...h, state: 'done', effects: [] }] : [];
+  const plan = h ?? nextDay(c, t) ?? (late && { ...late, slot: late.slot ?? late.when.day, when: { day: c.today } }), base: Happening = plan ?? { id: `done:${t.id}`, act: 'do', by: c.w.me, via: 'said', thing: t.id, state: 'done', effects: [], when: { day: c.today } };
   const ahead = !base.when.start || base.when.start > start;
   return [{ ...t, state: 'done', closed: c.now } as Thing, { ...base, state: 'done', ...early(base) ?? (ahead ? { when: { day: c.today } } : {}), effects: base.effects.length ? base.effects : t.does ?? [] }];
 }

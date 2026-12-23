@@ -447,6 +447,8 @@ export class Store {
   }
   /** Is anything of this change still in the records? What `agree` took off is not, though nobody took it back. */
   holds(at: Stamp): boolean { return !!this.log.get(at)?.ops.some((o) => this.regs.get(o.id)?.[o.f]?.src === at && !this.off.has(o.id)); }
+  /** Did this change take something off that is off to this day because of it? Nothing of it is in the records, and yet there is something to put back. */
+  removes(at: Stamp): boolean { return !!this.log.get(at)?.ops.some((o) => o.f === 'gone' && !!o.v && this.regs.get(o.id)?.gone?.src === at); }
 
   /**
    * Two devices worked on one sentence before they had met, and both wrote. Only what `stands` says is to stay: every field that another of the sentence's changes

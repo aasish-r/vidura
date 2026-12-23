@@ -600,14 +600,18 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
         if (how && d.do === 'drop' && !how.repeats) { const span = spanOf(when, h.me.today); if (span && how.turns.length && !how.turns.some((t) => t.day >= span[0] && t.day <= span[1])) { absent(when); continue; } }
         else if (how && d.do === 'drop' && !bad) {
           const off = takenOff(when, said, one.name, how, (await daysSaid()).placesIn(said, h.me.today).places, h.me.today), within = ([a, b]: [Day, Day]) => how.turns.filter((t) => t.day >= a && t.day <= b);
-          // The time as it is said back: a week or a month by its name, and one day by its date.
-          const g = spanOf(when, h.me.today), then = (a: Day, b?: Day): Deed['when'] => (g && g[0] === a && (!b || g[1] === b) ? when : a.endsWith('-01') && b !== a ? { month: a.slice(0, 7) } : b === addDays(a, 6) && dow(a) === 1 && !/\d/.test(said) ? { week: a } : b && b !== a ? { day: a, untilDay: b } : { day: a });
-          const only = (x: [Day, Day]): Deed => ({ ...mine, when: then(...x), turns: within(x).map((t) => t.id) }), onward = (a: Day): Deed => ({ ...mine, when: g?.[0] === a ? when : then(a, a.endsWith('-01') ? undefined : a), from: a }), over = (a: Day) => !how.turns.some((t) => t.day >= a) && !!how.last;
+          // The time as it is said back: a week or a month by its name when it is a whole one, and one day by its date.
+          const g = spanOf(when, h.me.today), month = (a: Day, b: Day) => a.endsWith('-01') && a.slice(0, 7) === b.slice(0, 7) && (b.endsWith('-31') || addDays(b, 1).slice(0, 7) !== a.slice(0, 7)), then = (a: Day, b: Day): Deed['when'] => (g && g[0] === a && g[1] === b ? when : month(a, b) ? { month: a.slice(0, 7) } : b === addDays(a, 6) && dow(a) === 1 && !/\d/.test(said) ? { week: a } : b !== a ? { ...(a === h.me.today ? {} : { day: a }), untilDay: b } : { day: a });
+          const few = (ts: typeof how.turns): Pick<Deed, 'off'> => (ts.length > 1 ? { off: { first: ts[0].day, last: ts.at(-1)!.day } } : {}), all = (ts: typeof how.turns): Pick<Deed, 'off'> => (how.last ? few(ts) : ts[0] ? { off: { first: ts[0].day } } : {});
+          const only = (x: [Day, Day]): Deed => ({ ...mine, when: then(...x), turns: within(x).map((t) => t.id), ...few(within(x)) }), onward = (a: Day): Deed => ({ ...mine, when: g?.[0] === a ? when : a.endsWith('-01') ? { month: a.slice(0, 7) } : { day: a }, from: a, ...all(how.turns.filter((t) => t.day >= a)) }), over = (a: Day) => !how.turns.some((t) => t.day >= a) && !!how.last;
+          if ('unread' in off) { p.line = say('couldNotFile', {}, plainVoice(v)); continue; }
           if ('ask' in off) {
-            const day = (x: Deed) => spell(x.when), options = off.ask.flatMap((x, i): Option[] => x.span ? (within(x.span).length ? [{ key: `only${i}`, label: say('onlyThen', { day: day(only(x.span)) }, v), deeds: [only(x.span)] }] : []) : over(x.on!) ? [] : [{ key: `on${i}`, label: say('fromThen', { day: day(onward(x.on!)) }, v), deeds: [onward(x.on!)] }]);
+            // A button for more than one day names the first and the last of them, before anything is taken away.
+            const day = (x: Deed) => (x.off?.last ? spell({ day: x.off.first, untilDay: x.off.last }) : spell(x.when)), start = (x: Deed) => date(x.off?.first ?? how.turns.find((t) => t.day >= x.from!)?.day ?? x.from!), options = off.ask.flatMap((x, i): Option[] => x.span ? (within(x.span).length ? [{ key: `only${i}`, label: say('onlyThen', { day: day(only(x.span)) }, v), deeds: [only(x.span)] }] : []) : over(x.on!) ? [] : [{ key: `on${i}`, label: say('fromThen', { day: start(onward(x.on!)) }, v), deeds: [onward(x.on!)] }]);
             if (options.length) wonder(off.ask.some((x) => x.on) ? say('onlyOrOn', {}, v) : say('whichOne', {}, v), [...options, leaveIt]); else absent(when); continue;
           }
-          if ('on' in off) { if (over(off.on)) { absent(then(off.on)); continue; } p.deeds.push(onward(off.on)); continue; }
+          if ('on' in off) { if (over(off.on)) { absent(onward(off.on).when); continue; } p.deeds.push(onward(off.on)); continue; }
+          if ('all' in off) Object.assign(d, all(how.turns));
           if ('span' in off) { if (!within(off.span).length) { absent(only(off.span).when); continue; } p.deeds.push(only(off.span)); continue; }
         }
         if (how && d.do === 'move') {

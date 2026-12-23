@@ -128,7 +128,7 @@ Said slowly, on its own page, with one button: "Begin again". No illustration, n
 
 > *This is the only device that can open your records. Keep a key on paper, and it is not.*
 
-**A new device asking in.** Six digits on both screens: "A new laptop wants to open your records. Go on only if it is in front of you and shows **418 207**."
+**A new device asking in.** Six digits on both screens: "Is your new device here, showing this number? **418 207**" Behind "Why?": "It will open all your records. If somebody told you this number or sent you here, say no."
 
 **A link for someone else** (after the first release): "Whoever opens this first is in. Send it to Kiran and nobody else."
 

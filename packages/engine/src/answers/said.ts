@@ -1,14 +1,14 @@
 // What was said, word for word, and what each sentence became.
-import { addDays, type Change, type Day, dayNo, type Happening, type Id, isThing, type Rec } from '@vidura/core';
+import { addDays, type Change, type Day, dayNo, type Happening, type Id, isThing, type Rec, livedOn } from '@vidura/core';
 import { tongue } from '@vidura/assistant/lines';
 import type { Go, Row, Turn } from '../api.ts';
-import { spoken, upper } from '../format.ts';
+import { spoken, tonight, upper } from '../format.ts';
 import { EXAMPLES, L } from '../lines.ts';
 import { type Reply, replyOf, waitedOut, WENT } from '../reply.ts';
 import type { DayViews } from '../views/day.ts';
 import { anySent, sentOf } from '../went.ts';
 import type { Ctx, Impl } from '../views/types.ts';
-import { isFirst, placeRow, understood } from './first.ts';
+import { copied, isFirst, placeRow, understood } from './first.ts';
 import { shortDate } from './drawing.ts';
 import { dayRow, fromWhom, goTo, outsider, spent, suggest, taskRow } from './rows.ts';
 import { causedBy } from '../twins.ts';
@@ -40,7 +40,7 @@ const madeBy = (c: Ctx, id: Id): Rec[] => folded(causes(c, id).made);
 /** The rows of what a sentence made or changed. */
 export const becameRows = (c: Ctx, id: Id): Row[] => {
   const made = madeBy(c, id), all = [...made.map((r) => r.id), ...changedIds(c, id)];
-  return [...new Set(all)].map((x) => c.s.get(x)).filter((r): r is Rec => !!r).map((r) => isThing(r) ? r.role === 'task' ? taskRow(c, r) : { id: r.id, name: r.name, note: L.kinds[r.role] ?? r.role, ...(goTo(c, r) ? { go: goTo(c, r)! } : {}) } : { ...dayRow(c, r), ...(r.when.day !== c.today ? { note: c.f.day(r.when.day, { from: c.today }) } : {}) });
+  return [...new Set(all)].map((x) => c.s.get(x)).filter((r): r is Rec => !!r).map((r) => isThing(r) ? r.role === 'task' ? taskRow(c, r) : { id: r.id, name: r.name, note: L.kinds[r.role] ?? r.role, ...(goTo(c, r) ? { go: goTo(c, r)! } : {}) } : { ...dayRow(c, r), ...(r.when.day !== c.today ? { note: tonight(r.when.start, c.today) ? 'tonight' : c.f.day(r.when.day, { from: c.today }) } : {}) });
 };
 export const atText = (c: Ctx, h: Happening): string => `${h.when.day === c.today || dayNo(c.today) - dayNo(h.when.day) < 7 ? c.f.day(h.when.day, { long: true }).split(/,? /)[0] : c.f.day(h.when.day, { from: c.today })}${h.when.start ? `, ${c.f.clock(h.when.start)}` : ''}`;
 /** What an answer took with it to the model, how many lines in all. Nothing was sent: nothing is said about it. */
@@ -54,7 +54,7 @@ export function turnOf(c: Ctx, h: Happening): Turn {
   const lists = [...(sums.length ? [{ title: L.theFigures, rows: sums }] : []), ...found], recalled = sentOf(h).some((x) => x.job === 'recall') ? n : 0, sent = r.leaving === 'forget' && (!!c.s.find(WENT) || anySent(c.s));
   const will = first && r.state === 'done' && tongue(h.text ?? '') === 'en' ? understood(c, madeBy(c, h.id), /\b(at|by) (\d|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|noon|midnight|half|quarter)|\d ?[ap]\.?m\b|\d:\d\d/i.test(h.text ?? '')) : undefined;
   return {
-    id: h.id, said: h.text ?? '', at: atText(c, h), state: r.state, became: first ? madeBy(c, h.id).map((x) => placeRow(c, x)) : becameRows(c, h.id), ...(first ? { first: { title: L.first.now, foot: [c.place.kind === 'web' && madeBy(c, h.id).some(rings) ? L.first.noRing : '', L.first.allSetup].filter(Boolean).join(' ') } } : {}), ...(r.leaving ? { leaving: r.leaving, line: r.leaving === 'forget' ? L.forgetAll(c.place.kind, !!c.joined, sent) : c.s.things().some((t) => t.sealed) ? L.giveAllSealed : L.giveAll } : waitedOut(h, c.today) ? { line: L.notRead } : will ? { line: will } : r.line ? { line: r.line } : r.lost ? { line: L.answerGone } : {}), ...(r.change && !back ? { change: r.change } : {}),
+    id: h.id, said: h.text ?? '', at: atText(c, h), state: r.state, became: first ? madeBy(c, h.id).map((x) => placeRow(c, x)) : becameRows(c, h.id), ...(first ? { first: { title: L.first.now, foot: [c.place.kind === 'web' && madeBy(c, h.id).some(rings) ? L.first.noRing : '', (c.place.vault === undefined && !c.place.forgets) || copied(c) ? L.first.allSetup : ''].filter(Boolean).join(' ') } } : {}), ...(r.leaving ? { leaving: r.leaving, line: r.leaving === 'forget' ? L.forgetAll(c.place.kind, !!c.joined, sent) : c.s.things().some((t) => t.sealed) ? L.giveAllSealed : L.giveAll } : waitedOut(h, c.today) ? { line: L.notRead } : will ? { line: will } : r.line ? { line: r.line } : r.lost ? { line: L.answerGone } : {}), ...(r.change && !back ? { change: r.change } : {}),
     ...(r.state === 'choosing' && r.cards ? { futures: r.cards } : {}), ...(nowGives(c, r, back)), ...(r.state === 'choosing' && r.more ? { another: true as const } : {}), ...(r.question && !r.chosen && (r.state === 'asking' || r.state === 'stopped') ? { question: { text: r.question.text, options: r.question.options.map(({ key, label }) => ({ key, label })) } } : {}),
     ...(lists.length ? { lists } : {}), ...(seen.length ? { foot: L.searchedHere(c.place.kind, recalled) } : {}), ...(r.could ? { could: EXAMPLES.can.map((g) => ({ ...g, say: suggest(c, g.say) })).filter((g) => g.say.length) } : {}), ...(n ? { used: { count: n, go: { to: 'used' as const, answer: h.id } } } : {}), ...(r.shows && !back ? { shows: r.shows } : {}),
     ...(quote && !isThing(quote) && quote.text ? { quote: { intro: L.lastLikeThis, words: quote.text, go: { to: 'said' as const, id: quote.id } } } : {}), ...(r.care ? { care: r.care } : {}), ...(r.provisional && r.waits !== 'held' ? { provisional: true as const } : {}), ...((r.waits === 'unasked' || r.waits === 'held') && !waitedOut(h, c.today) ? { unread: r.waits } : {}), ...(r.sealedKind !== undefined && r.state === 'stopped' ? { sealedKind: r.sealedKind } : {}), ...(r.go ? { go: r.go } : {}),
@@ -74,8 +74,8 @@ export const stopped = (s: string, i: number, all: string[]): string => i < all.
 /** A record that was found, in a list of what was found: its words, and its day. */
 export function foundRow(c: Ctx, r: Rec): Row {
   const go = goTo(c, r); if (isThing(r) && r.role === 'known') { const was = c.s.find(r.replaces), note = [whence(c, r), was ? L.beforeThat(was.name) : ''].filter(Boolean).map(stopped).join(' '); return { id: r.id, name: r.name, ...(note ? { note } : {}), ...(go ? { go } : {}) }; }
-  if (!isThing(r) ? r.act === 'said' : r.role === 'note') { const at = isThing(r) ? r.made?.slice(0, 10) : r.when.day; return { id: r.id, name: isThing(r) ? r.name : L.quote(r.text ?? ''), ...(at ? { lead: at === c.today ? 'today' : shortDate(c, at) } : {}), ...fromWhom(c, r), ...(go ? { go } : {}) }; }
-  const day = isThing(r) ? r.made?.slice(0, 10) : r.when.day, right = day ? { right: c.f.day(day, { from: c.today }) } : {};
+  if (!isThing(r) ? r.act === 'said' : r.role === 'note') { const at = isThing(r) ? r.made && livedOn(c.w, r.made) : r.when.day; return { id: r.id, name: isThing(r) ? r.name : L.quote(r.text ?? ''), ...(at ? { lead: at === c.today ? 'today' : shortDate(c, at) } : {}), ...fromWhom(c, r), ...(go ? { go } : {}) }; }
+  const day = isThing(r) ? r.made && livedOn(c.w, r.made) : r.when.day, right = day ? { right: c.f.day(day, { from: c.today }) } : {};
   return { id: r.id, name: isThing(r) ? r.name : r.text ?? dayRow(c, r).name, ...(isThing(r) ? { note: L.kinds[r.role] ?? r.role } : {}), ...right, ...(go ? { go } : {}) };
 }
 

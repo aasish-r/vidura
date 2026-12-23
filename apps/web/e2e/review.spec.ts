@@ -101,7 +101,7 @@ const shape = (page: Page) => page.locator('main').evaluate((m) => [...m.querySe
 for (const [kind, a, b] of KINDS) test(`nothing opened on one page of a kind stands on the next: ${kind}`, async ({ page, context }) => {
   const fresh = await context.newPage(); await open(fresh, a); await goes(fresh, b); await fresh.waitForTimeout(200); const want = await shape(fresh); await fresh.close();
   await open(page, b); await goes(page, a);
-  const skip = /^(Done|Send|Speak|Yes|Forget)|lost|Copy/;
+  const skip = /^(Done|Send|Speak|Yes|Forget)|lost|Copy|Not now$/;        // "Not now" on the page of this device goes back, as "Not lost" does on another's
   for (let i = 0; i < 12; i++) {
     const all = page.locator('main button:visible:not(.back-bar button), main summary');
     if (i >= await all.count()) break;

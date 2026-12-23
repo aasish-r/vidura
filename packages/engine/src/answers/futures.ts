@@ -1,7 +1,7 @@
 // A future as a card: how the stretch of day would look, and what it costs in words. The arithmetic is core's; nothing is worked out here.
 import { type Cost as Price, currencyOf, dayNo, type Future, type Happening, isMoney, type Thing, weighty } from '@vidura/core';
 import type { Cost, FutureCard, Row } from '../api.ts';
-import { upper, weekday } from '../format.ts';
+import { upper, weekday, tonight } from '../format.ts';
 import { L } from '../lines.ts';
 import type { Ctx } from '../views/types.ts';
 import { long } from './drawing.ts';
@@ -9,7 +9,7 @@ import { dayRow, inSentence, nameOf } from './rows.ts';
 
 /** Friday 21:00, today 18:00, Mon 4 Jan. Within a week the name of the day is enough. */
 export const moment = (c: Ctx, w: { day: string; start?: string }): string => {
-  const ahead = dayNo(w.day) - dayNo(c.today), day = !ahead ? 'today' : ahead > 0 && ahead < 7 ? weekday(w.day) : c.f.day(w.day, { from: c.today });
+  const ahead = dayNo(w.day) - dayNo(c.today), day = tonight(w.start, c.today) ? 'tonight' : !ahead ? 'today' : ahead > 0 && ahead < 7 ? weekday(w.day) : c.f.day(w.day, { from: c.today });
   return w.start ? `${day} ${c.f.clock(w.start)}` : day;
 };
 

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as fc from 'fast-check';
-import { days, dayOf, dow, instant, offset, span, wallAt, addDays } from '../src/time.ts';
+import { days, dayOf, dow, instant, offset, span, wallAt, addDays, nightOf } from '../src/time.ts';
 import { Store, type Change } from '../src/store.ts';
 import { T, H, pay, meera, at, IST } from '../src/meera.ts';
 import { greedy, search, starts, type Item, type Task } from '../src/plan.ts';
@@ -33,6 +33,7 @@ test('time: a day ends when you sleep, not at midnight', () => {
   const wakes = [{ t: instant('2026-12-17T06:30', IST), day: '2026-12-17' }];
   assert.equal(dayOf(instant('2026-12-18T01:40', IST), IST, wakes), '2026-12-17'); assert.equal(dayOf(instant('2026-12-18T01:40', IST), IST), '2026-12-17'); assert.equal(dayOf(instant('2026-12-18T04:10', IST), IST), '2026-12-18');
   assert.equal(dayOf(instant('2026-12-20T12:00', IST), IST, wakes), '2026-12-20', 'three days without sleep data do not become one long day');
+  assert.deepEqual(['2026-12-18T00:30', '2026-12-18T03:59', '2026-12-18T04:00', '2026-12-18'].map(nightOf), ['2026-12-17', '2026-12-17', '2026-12-18', '2026-12-18']);
 });
 test('time: rules. Rent on the 31st is never lost; every second week keeps its beat', async () => {
   assert.deepEqual(days({ freq: 'month', monthDay: 31, from: '2026-12-31' }, '2027-01-01', '2027-04-30'), ['2027-01-31', '2027-02-28', '2027-03-31', '2027-04-30']);

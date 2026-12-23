@@ -115,6 +115,8 @@ function apart(a: string, b: string, most: number): boolean {
 /** Without its accents. Plain letters have none and pass as they are: the whole table goes through here beside each number, and a page of "at 1 at 1" took five times as long. */
 const unmarked = (w: string) => (/^[a-z]*$/i.test(w) ? w : w.normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC'));
 /** The words that join two parts of a number. */
+/** Words that may stand around the figure within one sum: "about 500", "500 or so". The same ones that `parseAmount` takes out. */
+const AROUND = /\b(?:about|around|roughly|approx|or|so|only|total|almost|nearly|cash|lagbhag|karib)\b/;
 const JOINS = /^(?:and|y|e|et|aur)$/;
 /** Small words that stand before a sum as a matter of course, and behind one. */
 const SMALL: Record<string, Set<string>> = {
@@ -150,8 +152,20 @@ function scan(text: string, usual: string): { sums: (Parsed & { sure: boolean; t
   const runs = (from: number) => { let k = from; while (k < w.length && k < from + 24 && !(k > from && (w[k] === w[k - 1] || (/\d/.test(w[k]) && /\d/.test(w[k - 1])))) && (inNumber(w[k]) || (JOINS.test(w[k]) && inNumber(w[k + 1])))) k++; return k; };
   /** A number of more than six words has a hundred or a thousand in it. */
   const reach = (i: number) => { const n = Math.min(20, runs(i) - i + 1); return n > 6 && w.slice(i, i + n).some((x) => (x in UNIT && UNIT[x] >= 100) || worth(x)?.scaled) ? n : 6; };
-  for (let i = 0; i < w.length; i++) for (let n = Math.min(reach(i), w.length - i); n > 0; n--) {
-    const phrase = said(i, i + n), a = parseAmount(phrase, usual);
+  // Can this word stand in a sum at all? Asked once for a word, because a page of other words would try six lengths at each of them.
+  const asked = new Map<string, boolean>(), fits = (x: string) => { let is = asked.get(x); if (is === undefined) { is = /[\d×*/]/.test(x) || x === 'x' || inNumber(x) || JOINS.test(x) || AROUND.test(x) || CODE.test(x) || SIGNS.some(({ re }) => re.test(x)); asked.set(x, is); } return is; };
+  /** The number words of a language, and what a word may be a slip of in it: asked once each. */
+  const tables = new Map<string, string[]>(), tableOf = (l: string) => { let t = tables.get(l); if (!t) { t = l === 'units' ? BIG : l === 'en' ? EN : l === 'hi' ? HI : wordsIn(l); tables.set(l, t); } return t; };
+  const slipped = new Map<string, string[]>(), slips = (l: string, x: string, close: boolean) => { const k = `${l} ${close ? 1 : 0} ${x}`; let is = slipped.get(k); if (!is) { is = slipOf(x, tableOf(l), close); slipped.set(k, is); } return is; };
+  /** What was no sum the last time is none now. */
+  const none = new Set<string>();
+  const afarWord = new Map<string, boolean>(), only = (x: string) => { let is = afarWord.get(x); if (is === undefined) { is = !(x in NUM || x in UNIT || x in HALVES || x in SHIFT) && !JOINS.test(x) && isWorth(x) && !joined(x) && !AROUND.test(x) && !CODE.test(x) && !SIGNS.some(({ re }) => re.test(x)); afarWord.set(x, is); } return is; };
+  const fitting = (i: number) => { const most = Math.min(reach(i), w.length - i); let n = 0, figures = false, open = false, afar = false;
+    // Never one sum: two figures with no hundred, thousand or sign between them, and a figure beside a word that only the tables of numbers.ts know ("at 1", and "at" is eight somewhere).
+    for (; n < most && fits(w[i + n]); n++) { const x = w[i + n], figure = /\d/.test(x); if (figure ? open || afar : figures && only(x)) break; if (figure) { figures = open = !/[×*/]/.test(x) ; } else if (x in UNIT || x === 'x' || /[×*/]/.test(x)) open = false; else if (only(x)) afar = true; }
+    return n; };
+  for (let i = 0; i < w.length; i++) for (let n = fitting(i); n > 0; n--) {
+    const phrase = said(i, i + n); if (none.has(phrase)) continue; const a = parseAmount(phrase, usual); if (!a) none.add(phrase);
     if (a) {
       // "Aaru sau", "do sau aravai": a word for a number that cannot be read here, beside one that can. Then nobody knows the sum, least of all as the smaller half of it. It is asked for.
       const before = w[i - 1] ?? ';', after = w[i + n] ?? ';', strange = (x: string) => x !== ';' && !everyday(x) && !(x in UNIT);
@@ -172,7 +186,7 @@ function scan(text: string, usual: string): { sums: (Parsed & { sure: boolean; t
       // A language of India joins a number into one word, and not every such word is in the table: there any unknown word cuts it.
       const odd = (x: string | undefined) => x !== undefined && x !== ';' && !everyday(x) && !(x in UNIT) && !LINK.has(x) && !BESIDE.has(latinish(x)) && /\p{L}/u.test(x), big = mine.some((x) => (x in UNIT && UNIT[x] >= 100) || worth(x)?.scaled);
       // Behind it any such word. Before it only where the number of a hundred or a thousand is missing, or where the word looks like a slip of one: "rickshaw two thousand" is two thousand.
-      const bare = !ONE_OF.has(mine[0]) && (mine[0] in UNIT || Boolean(worth(mine[0])?.scaled)), like = (x: string) => readIn(phrase).flatMap((l) => slipOf(x, wordsIn(l))), figure = (x: string[]) => parseAmount(x.join(' '), usual)?.minor; let slip = false;
+      const bare = !ONE_OF.has(mine[0]) && (mine[0] in UNIT || Boolean(worth(mine[0])?.scaled)), like = (x: string) => readIn(phrase).flatMap((l) => slips(l, x, false)), figure = (x: string[]) => parseAmount(x.join(' '), usual)?.minor; let slip = false;
       if (odd(w[from - 1])) for (const c of like(w[from - 1])) { const v = figure([c, ...mine]); if (v !== undefined) { could.add(v); slip = true; } }
       const behind = odd(w[to]), end = behind ? runs(to + 1) : to; if (behind) for (const c of like(w[to])) for (let e = end; e > to; e--) { const v = figure([...mine, c, ...w.slice(to + 1, e)]); if (v !== undefined) { could.add(v); slip = true; break; } }
       return slip || (big && (behind || (bare && odd(w[from - 1])))) ? { to: end, could } : undefined;
@@ -182,7 +196,7 @@ function scan(text: string, usual: string): { sums: (Parsed & { sure: boolean; t
     // Hindi and Marathi or Gujarati alike, "ek hajar": a word that ends as their joined hundreds do, and is none that is known, cuts it as it would there.
     if (words && mine.some((x) => (x in UNIT && UNIT[x] >= 1000)) && /^\p{L}{2,}(?:sh[eo]|so|sau|शे|সো)$/u.test(w[to] ?? '') && !inNumber(w[to])) end = runs(to + 1);
     for (const l of langs) {
-      const table = l === 'units' ? BIG : l === 'en' ? EN : l === 'hi' ? HI : wordsIn(l), own = new Set(table), tongues = l === 'units' ? ['en', 'hi'] : langs, small = (x: string) => tongues.some((t) => SMALL[t].has(x)), quiet = (x: string) => x.length < 2 || small(x) || tongues.some((t) => USUAL[t].has(x)) || BESIDE.has(x), known = (x: string | undefined) => x === undefined || x === ';' || /\d/.test(x) || x.startsWith('~') || own.has(x) || SIGNS.some(({ re }) => { const y = unmarked(x); return re.exec(y)?.[0].length === y.length; });
+      const table = tableOf(l), own = new Set(table), tongues = l === 'units' ? ['en', 'hi'] : langs, small = (x: string) => tongues.some((t) => SMALL[t].has(x)), quiet = (x: string) => x.length < 2 || small(x) || tongues.some((t) => USUAL[t].has(x)) || BESIDE.has(x), known = (x: string | undefined) => x === undefined || x === ';' || /\d/.test(x) || x.startsWith('~') || own.has(x) || SIGNS.some(({ re }) => { const y = unmarked(x); return re.exec(y)?.[0].length === y.length; });
       // Behind it, or between it and the rest.
       for (const at of JOINS.test(w[to] ?? '') ? [to, to + 1] : [to]) {
         const x = w[at]; if (x === undefined || (JOINS.test(x) ? at + 1 in w : known(x))) continue;
@@ -191,14 +205,14 @@ function scan(text: string, usual: string): { sums: (Parsed & { sure: boolean; t
         for (let e = Math.min(rest, at + 12); e > at; e--) {
           const right = w.slice(at + 1, e), more = right.some((y) => /\p{L}/u.test(y) && !JOINS.test(y));
           if (more && !usualWord && !JOINS.test(x) && sum(left, right) !== undefined && l !== 'units') end = Math.max(end, rest);
-          let got = false; if (more || !usualWord) for (const c of slipOf(x, table, usualWord)) { const v = sum(left, [c], right); if (v !== undefined && !(more && right.length && JOINS.test(right[0]) && c === right[0])) { could.add(v); end = Math.max(end, rest); got = true; } }
+          let got = false; if (more || !usualWord) for (const c of slips(l, x, usualWord)) { const v = sum(left, [c], right); if (v !== undefined && !(more && right.length && JOINS.test(right[0]) && c === right[0])) { could.add(v); end = Math.max(end, rest); got = true; } }
           if (got) break;
         }
       }
       // Before it.
       const at = JOINS.test(w[from - 1] ?? '') ? from - 2 : from - 1, x = w[at]; if (l === 'units' || known(x) || (!tied[at + 1] && (x.length < 2 || small(x)))) continue;
       if (tied[at + 1]) end = Math.max(end, to);
-      for (const c of slipOf(x, table)) { const v = sum([c], w.slice(at + 1, to)); if (v !== undefined) { could.add(v); end = Math.max(end, to); } }
+      for (const c of slips(l, x, false)) { const v = sum([c], w.slice(at + 1, to)); if (v !== undefined) { could.add(v); end = Math.max(end, to); } }
     }
     return end < 0 ? undefined : { to: end, could };
   }

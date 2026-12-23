@@ -1,6 +1,6 @@
 // The words code puts into a sentence a model wrote: days, lengths of time and small counts, as people say them and in the language of the sentence.
 // "2026-12-19T10:00" is "Saturday morning" on the Thursday before, and "Saturday subah" in Hindi. The exact date and hour stand on the card below the line.
-import { addDays, type Day, dayNo, dow, type Wall } from '@vidura/core';
+import { addDays, type Day, dayNo, dow, nightOf, type Wall } from '@vidura/core';
 import { count } from './lines.ts';
 import { aroundNow, dayAs, foreign, lengthAs, spanAs, weekdays } from './tongues.ts';
 
@@ -30,7 +30,7 @@ const CALLED: Record<string, [RegExp, string]> = {
 const otherYear = (day: Day, today: Day, o: How): boolean => Boolean(o.when) && day.slice(0, 4) !== today.slice(0, 4) && Math.abs(dayNo(day) - dayNo(today)) > 120;
 export function moment(at: Day | Wall, today: Day, o: How = {}): Said {
   const code = other(o.lang); if (code) return { text: dayAs(code, at, today, o.country, otherYear(at.slice(0, 10), today, o)), as: 'day' };
-  const day = at.slice(0, 10), hi = o.lang === 'hi', p = at.length > 10 ? part(at.slice(11), hi) : '', away = dayNo(day) - dayNo(today), n = +day.slice(8), month = MONTHS[+day.slice(5, 7) - 1], week = DAYS[dow(day)], far = Math.abs(away) > 300 || otherYear(day, today, o) ? ` ${day.slice(0, 4)}` : '';
+  const day = at.slice(0, 10), hi = o.lang === 'hi', p = at.length > 10 ? part(at.slice(11), hi) : '', away = dayNo(nightOf(at)) - dayNo(today), n = +day.slice(8), month = MONTHS[+day.slice(5, 7) - 1], week = DAYS[dow(Math.abs(away) < 7 ? nightOf(at) : day)], far = Math.abs(away) > 300 || otherYear(day, today, o) ? ` ${day.slice(0, 4)}` : '';
   const called = o.said && CALLED[day.slice(5)]; if (called && called[0].test(o.said!) && Math.abs(away) < 300) return { text: p && o.part ? `${called[1]} ${p}` : called[1], as: 'day' };
   const near = (en: string, h: string): Said => ({ text: hi ? [h, p].filter(Boolean).join(' ') : en, as: 'name' });
   if (!away) return near(p === 'night' ? 'tonight' : p ? `this ${p}` : 'today', 'aaj');

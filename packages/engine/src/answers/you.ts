@@ -1,6 +1,7 @@
 // What Vidura knows, where each line came from, what an answer used, and what leaves the device.
+import { own } from '../own-lock.ts';
 import { sealedAt, sealedValues } from '../sealed.ts';
-import { addDays, dayNo, dow, type Happening, type Id, isThing, type Thing, goesBy } from '@vidura/core';
+import { addDays, dayNo, dow, type Happening, type Id, isThing, type Thing, goesBy, livedOn } from '@vidura/core';
 import type { Row } from '../api.ts';
 import { spoken, upper, weekday } from '../format.ts';
 import { L, SEALS } from '../lines.ts';
@@ -10,6 +11,7 @@ import type { YouViews } from '../views/you.ts';
 import { sentOf, whole } from '../went.ts';
 import type { Ctx, Impl } from '../views/types.ts';
 import { shortDate } from './drawing.ts';
+import { copied } from './first.ts';
 import { someNames } from './line.ts';
 import { dayRow, goTo, nameOf, outsider } from './rows.ts';
 import { atText } from './said.ts';
@@ -33,7 +35,7 @@ function shelf(c: Ctx, t: Thing): Shelf {
 }
 /** Where a line came from, in a few words. */
 export function whence(c: Ctx, t: Thing): string {
-  const day = t.made && spoken(c.f, t.made.slice(0, 10), c.today), src = t.from?.[0], of = src && c.s.get(src.id); if (t.via === 'worked') return L.workedOut;
+  const day = t.made && spoken(c.f, livedOn(c.w, t.made), c.today), src = t.from?.[0], of = src && c.s.get(src.id); if (t.via === 'worked') return L.workedOut;
   return of && isThing(of) && of.role === 'note' ? outsider(c, of) ? L.fromShared(of.name) : L.fromNote(of.name) : day ? L.saidOn(day) : L.youToldMe;
 }
 const factRow = (c: Ctx, t: Thing): Row => ({ id: t.id, name: factText(c, t), note: whence(c, t), go: { to: 'fact', id: t.id } });
@@ -75,7 +77,7 @@ export const youViews: Impl<YouViews> = {
       name: c.s.find(c.w.me)?.name || L.you, address: c.address ? L.callsYou(c.address) : L.noAddress,
       groups: [{ title: L.aboutYouHead, rows: [{ id: 'known', name: L.aboutYou, right: n ? c.f.count(n, 'thing', 'things') : L.none, go: { to: 'known' } }, { id: 'sealed', name: L.sealed, note: L.sealedNote, right: shut ? c.f.count(shut, 'thing', 'things') : L.none, go: { to: 'sealed' } }] },
         { title: L.connected, rows: [{ id: 'reads', name: L.whatIRead, right: L.someOn(on, can.length + 1), go: { to: 'reads' } }] },
-        { title: here === 'phone' ? L.thisPhone : L.thisDevice, rows: [{ id: 'leaves', name: L.whatLeaves(here), go: { to: 'leaves' } }, { id: 'devices', name: L.keys.yourDevices, note: c.place.copy ?? L.copy.none, go: { to: 'devices' } }, { id: 'recovery', name: L.recoveryKey, ...(c.place.eight ? { note: L.keys.eightAsk } : {}), right: c.place.paper ? L.keyKept : L.keyNone, go: { to: 'recovery' } }] }],
+        { title: here === 'phone' ? L.thisPhone : L.thisDevice, rows: [{ id: 'leaves', name: L.whatLeaves(here), go: { to: 'leaves' } }, { id: 'devices', name: L.keys.yourDevices, note: [c.place.vault && !copied(c) ? L.keys.onlyHere : '', c.place.copy ?? L.copy.none].filter(Boolean).join(' '), go: { to: 'devices' } }, { id: 'recovery', name: L.recoveryKey, ...(c.place.eight ? { note: L.keys.eightAsk } : {}), right: c.place.paper ? L.keyKept : L.keyNone, go: { to: 'recovery' } }] }],
       exits: [{ id: 'export', name: L.exits.all, note: L.exits.allNote, say: L.exits.all }, { id: 'forget', name: L.exits.none, note: L.exits.noneNote, say: L.exits.none }],
     };
   },
@@ -107,7 +109,7 @@ export const youViews: Impl<YouViews> = {
     const src = t.from?.map((x) => c.s.get(x.id)).find((r) => !!r), go = goTo(c, src), was = c.s.find(t.replaces);
     return {
       source: t.via === 'worked' ? L.workedOut : L.youToldMe, words: goesBy(t.id, 'address') ? t.text ?? '' : t.name, ask: was ? L.forgetWithOld : L.forgetFact, foot: L.factFoot(c.place.kind, !!c.joined, !!src && isThing(src) && src.role === 'note'),
-      text: factText(c, t), about: t.about === c.w.me ? L.you : c.s.find(t.about)?.name ?? '', always: !!t.always || goesBy(t.id, 'address'), since: t.made ? `${c.f.day(t.made.slice(0, 10), { long: true }).replace(/^\S+ /, '')} ${t.made.slice(0, 4)}` : L.unknown,
+      text: factText(c, t), about: t.about === c.w.me ? L.you : c.s.find(t.about)?.name ?? '', always: !!t.always || goesBy(t.id, 'address'), since: t.made ? `${c.f.day(livedOn(c.w, t.made), { long: true }).replace(/^\S+ /, '')} ${livedOn(c.w, t.made).slice(0, 4)}` : L.unknown,
       from: { text: t.via === 'worked' ? L.workedOut : src ? isThing(src) ? outsider(c, src) ? L.fromShared(src.name) : L.yourNote(src.name) : L.quote(src.text ?? '') : L.youToldMe, ...(go ? { go } : {}) },
       replaces: was ? [{ id: was.id, name: was.name, note: L.neverUsed }] : [], usedIn: usedBy(c, id).slice(0, 20).map((h) => ({ id: h.id, name: h.text ?? '', lead: shortDate(c, h.when.day), go: { to: 'turn', id: h.id } })),
     };
@@ -128,7 +130,7 @@ export const youViews: Impl<YouViews> = {
     };
   },
 
-  sealed: (c) => ({ note: L.keys.sealedNote[c.place.lock ?? 'none'], none: c.place.coming || c.place.behind ? L.keys.sealedNotHere : L.keys.sealedNone, ...(c.place.sealedGone && Object.keys(SEALS).some((k) => sealedAt(c.s, k).thing?.sealed) ? { gone: L.keys.gone } : {}), rows: Object.entries(SEALS).map(([kind, name]) => { const t = sealedAt(c.s, kind).thing, all = sealedValues(c.s, kind); return { kind, name, use: L.sealUse[kind], set: !!t?.sealed, ...(t ? { id: t.id } : {}), ...(all.length > 1 ? { apart: all.map(({ at }) => { const w = c.wrote?.(at); return { key: at, note: w ? L.keys.sealedOn(w.where, w.when) : '' }; }) } : {}) }; }) }),
+  sealed: (c) => ({ note: own(L.keys.sealedNote[c.place.lock ?? 'none'], c.place.own), none: c.place.coming || c.place.behind ? L.keys.sealedNotHere : L.keys.sealedNone, ...(c.place.sealedGone && Object.keys(SEALS).some((k) => sealedAt(c.s, k).thing?.sealed) ? { gone: L.keys.gone } : {}), rows: Object.entries(SEALS).map(([kind, name]) => { const t = sealedAt(c.s, kind).thing, all = sealedValues(c.s, kind); return { kind, name, use: L.sealUse[kind], set: !!t?.sealed, ...(t ? { id: t.id } : {}), ...(all.length > 1 ? { apart: all.map(({ at }) => { const w = c.wrote?.(at); return { key: at, note: w ? L.keys.sealedOn(w.where, w.when) : '' }; }) } : {}) }; }) }),
 
   reads(c) {
     const n = handed(c).length, kind = c.place.kind, phone = kind === 'phone', can = readable(c), at = c.address ? `, ${c.address}` : '';
@@ -153,7 +155,7 @@ export const youViews: Impl<YouViews> = {
     const ds = c.place.devices ?? [], ways = c.place.ways ?? [];
     return {
       ...(c.place.alone ? { line: L.keys.alone } : ds.some((d) => d.thisOne && d.guest) ? { line: L.keys.myNumber(ds.find((d) => d.thisOne)!.number ?? '') } : {}), copy: c.place.copy ?? L.copy.none, link: !!c.place.vault && ways.some((w) => !w.unsure), passkey: !!c.place.vault && !ways.some((w) => w.name === L.keys.passkey),
-      devices: ds.map((d) => ({ id: d.id, name: d.name, note: d.note, ...(d.thisOne ? {} : { go: { to: 'device' as const, id: d.id } }) })), ways: ways.map((w) => ({ id: w.id, name: w.name, note: w.note, go: w.name === L.keys.paper && !w.unsure ? { to: 'recovery' as const } : { to: 'device' as const, id: w.id } })),
+      devices: ds.map((d) => ({ id: d.id, name: d.name, note: d.note, ...(d.thisOne && !c.place.vault ? {} : { go: { to: 'device' as const, id: d.id } }) })), ways: ways.map((w) => ({ id: w.id, name: w.name, note: w.note, go: w.name === L.keys.paper && !w.unsure ? { to: 'recovery' as const } : { to: 'device' as const, id: w.id } })),
     };
   },
   device(c, { id }) {

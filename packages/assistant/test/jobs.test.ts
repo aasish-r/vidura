@@ -75,9 +75,13 @@ test('nothing listed in the masking cases leaves, and every line comes back, wit
 });
 const loose = (s: string) => s.replaceAll('आशा', 'Asha').toLowerCase();
 test('whatever a sentence holds, hiding and showing gives it back', async () => {
-  const bit = fc.oneof(fc.constantFrom('Asha', 'kiran', 'आशा', 'P1', 'N2', '+91 98450 12345', 'x@y.com', '5000', 'Dr Menon', 'Indiranagar', 'paid', '600', ',', '\n', 'आज'), fc.string({ maxLength: 8, unit: 'grapheme' }));
+  const bit = fc.oneof(fc.constantFrom('Asha', 'kiran', 'आशा', 'P1', 'N2', '+91 98450 12345', 'x@y.com', '5000', 'Dr Menon', 'Indiranagar', 'paid', '600', ',', '\n', 'आज', '$$', '$&', '$1', '🄀', '፩'), fc.string({ maxLength: 8, unit: 'grapheme' }));
   // Two names run together ("AshaKiran") may not be hidden. The gate then stops the request, so nothing leaves.
   await fc.assert(fc.property(fc.tuple(fc.array(bit, { maxLength: 10 }), fc.constantFrom(' ', '')).map(([x, gap]) => ({ s: x.join(gap), gap })), ({ s, gap }) => { const m = new Mask(me), t = m.hide(s), back = m.show(t); if (gap) assert.equal(back.text, recorded(s)); else assert.equal(loose(back.text), loose(s)); assert.deepEqual(back.bad, []); assert.ok(!leaks(t, me).includes('number')); if (gap) assert.ok(!leaks(t, me).includes('person')); }), { numRuns: 2000 });
+});
+test('a dollar in somebody\'s words is a dollar, whatever stands behind it', () => {
+  // The dice found the first two (#61): beside a sign that is written out for the reader, "$$" came back as "$", and "$&" as what had been found.
+  for (const s of ['🄀 $$', '$&፩', '፩ $&', '🄀$1', "፩ $' and $`", 'Asha owes 🄀 $$ and $&']) { const m = new Mask(me), t = m.hide(s), back = m.show(t); assert.equal(back.text, s, JSON.stringify(s)); assert.deepEqual(back.bad, []); }
 });
 test('a sign that nobody sees neither hides a stand-in nor comes back twice', () => {
   // The dice found the first: seed 9194276, "N2" and U+FFA0.

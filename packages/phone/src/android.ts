@@ -29,9 +29,9 @@ type Json = Record<string, unknown>;
 const prfJson = (q: Question) => ({ prf: { eval: { first: b64url(q.prf.first), second: b64url(q.prf.second) } } });
 /** The answer of Android's Credential Manager is the standard's own JSON. */
 export function replyFrom(json: string): Reply {
-  const c = JSON.parse(json) as { rawId?: string; id: string; response?: { userHandle?: string }; clientExtensionResults?: { prf?: { results?: { first?: string; second?: string } } } };
-  const got = c.clientExtensionResults?.prf?.results, user = c.response?.userHandle;
-  return { id: unb64(c.rawId ?? c.id), ...(user ? { user: unb64(user) } : {}), ...(got?.first && got.second ? { prf: { first: unb64(got.first), second: unb64(got.second) } } : {}) };
+  const c = JSON.parse(json) as { rawId?: string; id: string; response?: { userHandle?: string; authenticatorData?: string }; clientExtensionResults?: { prf?: { results?: { first?: string; second?: string } } } };
+  const got = c.clientExtensionResults?.prf?.results, user = c.response?.userHandle, data = c.response?.authenticatorData ? unb64(c.response.authenticatorData) : undefined;
+  return { id: unb64(c.rawId ?? c.id), ...(data && data.length > 32 ? { flags: data[32] } : {}), ...(user ? { user: unb64(user) } : {}), ...(got?.first && got.second ? { prf: { first: unb64(got.first), second: unb64(got.second) } } : {}) };
 }
 
 export function androidPhone(host: string, bridge: Bridge = (globalThis as unknown as { Capacitor: Bridge }).Capacitor): Phone {

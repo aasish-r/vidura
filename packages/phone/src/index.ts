@@ -64,7 +64,7 @@ export interface Keys {
 
 /** The two values a passkey turns into secrets. From @vidura/crypto, which owns them. */
 export interface PrfInput { vault: Bytes; sealed: Bytes }
-export interface PasskeyAnswer { credential: Bytes; host: string; vault: Bytes; prf?: { vault: Bytes; sealed: Bytes } }
+export interface PasskeyAnswer { credential: Bytes; host: string; vault: Bytes; /** true: it is on this device and nowhere else. false: its keeper has a second copy. Missing: the keeper did not say. */ stays?: boolean; prf?: { vault: Bytes; sealed: Bytes } }
 /** The same shape as `Passkeys` in @vidura/crypto. No part of the answer is ever sent anywhere: the `prf` values open the vault. */
 export interface Passkeys {
   /** `prf` is missing when the password manager gave none. Then the passkey opens nothing, and the app must say so. Throws when none was made, also when the person cancelled. */

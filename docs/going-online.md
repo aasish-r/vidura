@@ -4,7 +4,7 @@ One page for the owner, for the first opening and for every version after it. Th
 
 ## The first time
 
-1. **Secrets, by name** ([server.md](server.md), "Secrets"). Vault: `ID_KEY`, `TICKET_KEY`, `OWNER_KEY`, `VAPID`. Relay: `TICKET_KEY`, the same one. GitHub environment `production`: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `OWNER_KEY`. The repository itself: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_READ_TOKEN`. `MODEL_KEY` may come later.
+1. **Secrets, by name** ([server.md](server.md), "Secrets"). Vault: `ID_KEY`, `TICKET_KEY`, `OWNER_KEY`, `VAPID`. Relay: `TICKET_KEY`, the same one. GitHub environment `production`: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `OWNER_KEY`. GitHub environment `reading`: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_READ_TOKEN`. The repository itself holds none. `MODEL_KEY` may come later.
 2. **Actions, Deploy, `look`.** Nothing is changed. Do this a day before, so that a token that may do too little shows itself in time.
 3. **Actions, Deploy, `go`.**
 4. **Your own account,** in a browser and on the phone: an invite, a sentence, a key on paper, a second device.
@@ -79,7 +79,7 @@ Nothing is lost in any of them, and nobody has to do anything but load the page 
 | the relay's clock | it is there at all | [decision 121](decisions/121-the-instructions-stay-warm.md) |
 | a preview deployment | it is there at all | delete it at once |
 
-**Look** runs once a day by itself and is a mail when it is red. It changes nothing, and asks whether everything is still there that the next deployment needs: the token, the names of the secrets, the bucket, no preview, and vaults that go on. It uses the token that only reads, so nobody has to say yes to it. **The token that deploys it cannot see,** because that one lies behind your own yes. So make both on one day with one end: from two weeks before it, Look is red. Every Deploy says how long its own token is good for.
+**Look** runs once a day by itself and is a mail when it is red. It changes nothing, and asks whether everything is still there that the next deployment needs: the token, the names of the secrets, no preview, and vaults that go on. The bucket is looked at by each deployment and not by Look, whose token has no right to it. It uses the token that only reads, so nobody has to say yes to it. **The token that deploys it cannot see,** because that one lies behind your own yes. So make both on one day with one end: from two weeks before it, Look is red. Every Deploy says how long its own token is good for.
 
 **Once a day in the first weeks, two more places:**
 

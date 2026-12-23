@@ -10,6 +10,7 @@ import { bare, partOf } from './daywords.ts';
 import type { Asks, Dose, Hands, Medicine, Option } from './hands.ts';
 import { say, type Voice } from './lines.ts';
 import { saysMedicine } from './medicine.ts';
+import { partSaid } from './which.ts';
 
 const all = (list: string): RegExp => new RegExp(`(?<![\\p{L}\\p{M}])(?:${list.normalize('NFC')})(?![\\p{L}\\p{M}])`, 'giu');
 /** It ends. Exactly one of these stands in the sentence: "stop skipping it" is the opposite. "Stopped" only with "I": a reminder that stopped is a complaint. "Para" is also "for", so it is not here. */
@@ -43,7 +44,8 @@ export interface Heard { how: 'ends' | 'leaves' | 'told' | 'neither'; today: boo
 export function hear(said: string, name: string): Heard {
   let s = ` ${said.normalize('NFC').replace(/[’‘]/g, "'")} `; const odd: string[] = s.match(/[^\p{L}\p{M}\p{N}\s.,!'()-]|\.\.+/gu) ?? [];
   // Its name goes first, each word of it once: "the evening tablet" may be what it is called.
-  for (const w of words(name)) { const at = [...s.matchAll(/[\p{L}\p{M}]+|\d+/gu)].find((x) => bare(x[0]) === bare(w) || fold(x[0]) === fold(w) || (/[^\p{Script=Latin}\p{N}]/u.test(x[0]) && likeness(x[0], name) === 'same')); if (at) s = `${s.slice(0, at.index)}□${s.slice(at.index + at[0].length)}`; }
+  // Said is a name only by a word of its own: the "tablet" of "Thyroid tablet" is every tablet's.
+  let named = false; const own = words(name).filter((w) => !saysMedicine(w)); for (const w of words(name)) { const at = [...s.matchAll(/[\p{L}\p{M}]+|\d+/gu)].find((x) => bare(x[0]) === bare(w) || fold(x[0]) === fold(w) || (/[^\p{Script=Latin}\p{N}]/u.test(x[0]) && likeness(x[0], name) === 'same')); if (at) { s = `${s.slice(0, at.index)}□${s.slice(at.index + at[0].length)}`; named ||= !own.length || own.includes(w); } }
   s = s.replace(/□(?:[ .'-]*□)+/g, '□').replace(/[ \t\n]+/g, ' ');
   const not = NOT_OFF.some((r) => has(s, r)), today = has(s, TODAY), box = has(s, BOX), alarm = has(s, ALARM), yes = s.replace(TODAY, ' ').replace(/ +/g, ' '), yesterday = has(yes, YESTERDAY); let rest = yes; const take = (r: RegExp): number => { const n = rest.match(r)?.length ?? 0; rest = rest.replace(r, ' '); return n; };
   const told = take(TOLD), ends = take(ENDS), leaves = take(LEAVES), loose = take(WITH_TODAY); rest = rest.replace(PHRASES, ' '); if (ends) rest = rest.replace(/(?<!\p{L})(?:de tomar|de prendre|di prendere)(?!\p{L})/giu, ' ');
@@ -54,7 +56,7 @@ export function hear(said: string, name: string): Heard {
   // "Have" is small only in "I have not taken it": "I have no Metformin tonight" is an empty box.
   const t = words(rest).filter((w) => !(told && /^(?:have|habe)$/i.test(w))), over = t.filter((w) => !SMALL.has(bare(w))), left = [...odd, ...over, ...(box ? ['tablets'] : [])], one = told + ends + leaves + loose === 1;
   const hour = (w: string, i: number): boolean => WHICH.has(bare(w)) || !!partOf(w) || /^(?:am|pm|baje)$/.test(bare(w)) || (/^\d{1,2}$/.test(w) && (/^(?:am|pm|baje)$/.test(bare(t[i + 1] ?? '')) || bare(t[i - 1] ?? '') === 'at'));
-  return { how: !one ? 'neither' : told ? 'told' : ends ? 'ends' : 'leaves', today, yesterday, sure: leaves === 1, alarm, not, named: s.includes('□'), left, bar: (due) => (due ? [...odd, ...t.filter((w, i) => !SMALL.has(bare(w)) && !hour(w, i))] : left) };
+  return { how: !one ? 'neither' : told ? 'told' : ends ? 'ends' : 'leaves', today, yesterday, sure: leaves === 1, alarm, not, named, left, bar: (due) => (due ? [...odd, ...t.filter((w, i) => !SMALL.has(bare(w)) && !hour(w, i))] : left) };
 }
 
 const LINE = {
@@ -86,8 +88,9 @@ export function firstHeard(given: Deed[], said: string, h: Hands, v: Voice): { d
 export function stopSure(deeds: Deed[], said: string, h: Hands, v: Voice): { deeds: Deed[] } | { question: Asks; rest: Deed[] } {
   const today: Day = h.me.today, meds = h.me.medicines ?? [], now = h.me.now, quiet = { ...v, address: '' }, clock = (at: string): string => clockOf(h, at);
   const openOf = (m: Medicine): Dose[] => [...new Map(same(m, meds).flatMap((x) => x.doses ?? []).map((x) => [x.id, x])).values()].filter((x) => !x.took).sort((a, b) => (a.at < b.at ? -1 : 1));
-  // "Skip the tablet today", with two on record, and a reader wrote one of them: nobody said which.
-  const loose = deeds.find((d) => { const m = d.picked || d.turn ? undefined : of(d, meds); return !!m && !hear(said, m.name).named && saysMedicine(said) && new Set(meds.filter((x) => x.at).map((x) => fold(x.name))).size > 1; });
+  // "Skip the tablet today", with two on record, and a reader wrote one of them: nobody said which. "Tonight" says it, where only one of them rings in the evening. What was already left out is the one that was due.
+  const part = partSaid(said) ?? (/(?<!\p{L})(?:tonight|raat)(?!\p{L})/iu.test(said) ? 'night' : undefined), at = (x: Medicine): boolean => { const n = +x.at!.slice(0, 2); return !part || (part === 'morning' ? n >= 4 && n < 12 : part === 'afternoon' ? n >= 11 && n < 18 : n >= 16 || n < 4); };
+  const loose = deeds.find((d) => { const m = d.picked || d.do !== 'drop' ? undefined : of(d, meds), x = m && hear(said, m.name); return !!x && !x.named && x.how !== 'told' && saysMedicine(said) && new Set(meds.filter((y) => y.at && at(y)).map((y) => fold(y.name))).size > 1; });
   if (loose) return { rest: deeds.filter((d) => d !== loose), question: { text: say('whichOne', {}, quiet), options: [...[...new Map(meds.filter((x) => x.at).map((x) => [fold(x.name), x])).values()].slice(0, 4).map((x, i): Option => ({ key: `o${i + 1}`, label: x.name, deeds: [{ ...loose, id: x.id, dose: x.name, what: x.name, picked: true }] })), { key: 'leave', label: say('leaveIt', {}, v) }] } };
   const open = deeds.filter((d) => {
     const m = of(d, meds); if (!m || d.pause) return false; const day = d.when.day, x = hear(said, m.name); if (day && day !== today) return d.do === 'drop';

@@ -254,7 +254,7 @@ export class Mask {
       else if (TITLE.test(word) && joins && next) kind = '';                                                   // "Dr" is not the name, what follows is
       else if (cue) kind = 'P';
       else if (!PLURAL_TOO.has(low) && this.close(low)) kind = 'N';                                                                  // Karan is not a misspelt Kiran: hidden, and never tied to him
-      else if (listed && !both && !COMMON.has(low) && !(indic && KIN.has(low))) { kind = sure ? 'P' : is === 'maybe' ? 'N' : ''; doubt = !sure; }
+      else if (listed && !both && !COMMON.has(low) && !(indic && KIN.has(low))) { kind = sure ? (this.almost(word) ? 'N' : 'P') : is === 'maybe' ? 'N' : ''; doubt = !sure; }
       else if (both && !COMMON.has(low) && ((!starts && (/^\p{Lu}/u.test(word) && !titled || PERSON_NEXT.test(prev))) || (PERSON_DOES.test(next) && joins))) kind = 'P';
       else if (low === 'may' && /^May$/.test(word) && /^(told|said|called|is|was|asked|has|wants)$/i.test(next)) kind = 'P';
       else if (NAMED.test(prev) && /\b(is|named|naam|name is)\b/i.test(text.slice(0, m.index)) && !keep && !STOP.has(low)) kind = 'P';
@@ -279,6 +279,8 @@ export class Mask {
     const first = begins(this.known, word); return first.length === 1 ? first[0] : undefined;
   }
   private close = (low: string) => this.known.people.some((p) => [p.name, ...(p.also ?? [])].some((n) => near(low, bare(n))));
+  /** The same for a name in the letters of India beside one that is on record in Latin ones: "करण" is not Kiran, and not somebody nobody knows either. They differ in one vowel only. */
+  private almost = (word: string) => INDIC.test(word) && this.known.people.some((p) => [p.name, ...(p.also ?? [])].some((n) => { const a = sound(word), b = sound(n); return !INDIC.test(n) && bare(n).length > 4 && a.length === b.length && [...a].filter((c, i) => c !== b[i]).length === 1 && a.replace(/[aeiou]/g, '') === b.replace(/[aeiou]/g, ''); }));
 
   /** One line for each stand-in the reader may need to understand: "P1: husband". */
   legend(): string { return [...this.made].filter(([t]) => /^[PN]\d/.test(t)).map(([t, m]) => `${t}: ${(m.is && this.hide(m.is)) ?? (t[0] === 'P' ? 'a person' : 'a name')}${this.doubts.has(t) ? ', or an everyday word of theirs' : ''}`).join('; ') || 'none'; }

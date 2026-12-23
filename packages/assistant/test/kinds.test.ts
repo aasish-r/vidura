@@ -247,6 +247,7 @@ test('where nobody can tell a name from a word it is hidden, and whoever reads i
 test('who is on record is hidden also where the name is a word', () => {
   const m = () => new Mask({ people: [{ id: 'p', name: 'Bina', is: 'sister' } as never], places: [] });
   const word = m(), out = word.hide('bina helmet nikal gaya'); assert.match(out, /^P1 /); assert.match(word.unsure(out), /P1: a person, or only/);
+  const near = new Mask({ people: [{ id: 'k', name: 'Kiran' } as never], places: [] }); assert.equal(near.hide('करण को दिए'), near.hide('Karan को दिए').replace('N2', 'N1')); assert.match(near.hide('करण को दिए'), /^N1 /);
   const her = m(); assert.equal(her.unsure(her.hide('bina ne phone kiya')), '');
 });
 test('a case ending is no part of a name', async () => {

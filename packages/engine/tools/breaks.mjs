@@ -579,7 +579,7 @@ const BREAKS = [
   // The voice: what may leave, and what may be said
   ['a PIN is offered a place under Sealed', 'packages/engine/src/turns.ts', "['pan', 'card', 'lock'].includes(hit.kind)", "['pan', 'card', 'lock', 'code'].includes(hit.kind === 'code' ? 'code' : hit.kind)", 'turns', 'the code of a locker is locked'],
   ['paying the balance is taken for what is left', 'packages/assistant/src/told.ts', 'if (JUST_LEFT.test(low))', 'if (/balance|remaining|left/.test(low))', '../assistant/told', 'paying what was left'],
-  ['an everyday word is taken for a person', 'packages/assistant/src/mask.ts', "kind = sure ? 'P' : is === 'maybe' ? 'N' : '';", "kind = 'P';", '../assistant/kinds', 'a name that is an everyday word'],
+  ['an everyday word is taken for a person', 'packages/assistant/src/mask.ts', "kind = sure ? (this.almost(word) ? 'N' : 'P') : is === 'maybe' ? 'N' : '';", "kind = 'P';", '../assistant/kinds', 'a name that is an everyday word'],
   ['nobody says that a name may be a word', 'packages/assistant/src/mask.ts', 'if (t && doubt) this.doubts.add(t);', 'if (t && doubt) this.doubts.delete(t);', '../assistant/kinds', 'where nobody can tell a name from a word'],
   ['a name in doubt goes out as it is', 'packages/assistant/src/mask.ts', "is === 'maybe' ? 'N' : ''", "''", '../assistant/kinds', 'where nobody can tell a name from a word'],
   ['what a person does says nothing about a name', 'packages/assistant/src/mask.ts', "|| (PERSON_DOES.test(next) && joins))) kind = 'P';", ")) kind = 'P';", '../assistant/kinds', 'a name that is an everyday word'],

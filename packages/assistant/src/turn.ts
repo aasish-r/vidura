@@ -4,7 +4,6 @@ import { addDays, counted, dow, firstDays, fold, instant, wallAt } from '@vidura
 import { act, type Act, type Deed, isWrite, type Money, type Query, type Reading } from './acts.ts';
 import { decimals, goalIn, meantBy, type Parsed, parseAmount, parseMeasure } from './amounts.ts';
 import { careScreen, danger, doubtful, joking, whoWasTold } from './care.ts';
-import { heard, owed, pushed, settle as settleAmount, sold, ticked, toReading, unasked } from './check.ts';
 import { cap, confirm, daysText, described, hasDays, plainVoice, whenText } from './confirm.ts';
 import { END_SAID, onDays, type Rhythm } from './rhythm.ts';
 import { inSentence } from './phrase.ts';
@@ -46,7 +45,7 @@ import { eitherHour, ending, JOINED } from './shapes.ts';
 import { flowOf, onlyOwed, shares } from './shares.ts';
 import type { Send } from './speak.ts';
 import { grief, lines, tender } from './tender.ts';
-import { LISTED, onTheList, claims, dated, fever, forgets, halfDone, happened, howMuch, lastDay, leftOver, mends, mishap, notLent, partly, partOfIt, shareOnly, stillToCome, theSame } from './told.ts';
+import { LISTED, partOfIt } from './listed.ts';
 
 /** A PAN opens papers here, and a door, a locker or a bike has a code that somebody has to look up. Only these may be offered a place under Sealed. The PIN of a card, a password and a code that works once are blanked and kept nowhere. */
 const SEALED: Record<SealedKind, { en: string; hi: string; seal: boolean }> = {
@@ -70,7 +69,7 @@ const nearDose = (me: Me): boolean => { const near = me.here ?? me.last; return 
 /** What "tablet" is here, as they answered it or as the sentence says it. */
 const tablet = (text: string, me: Me): Tablet | undefined => { const t = tabletIs(text, me.medicines); return t && (me.tablet ?? t); };
 const wants = (text: string, me: Me) => advice(tablet(text, me) === 'device' ? asDevice(text) : text, me.medicines, namesOf(me), theirs(me)) ?? (nearDose(me) && /^(?:should|shall|can|could|may) i (?:skip|miss|move|double|stop|take|leave)\b.{0,12}\b(?:it|this|that|one)\b/i.test(text.trim()) ? 'take' as const : null);
-const limited = (r: Reading, text: string, me: Me): Reading => {
+export const limited = (r: Reading, text: string, me: Me): Reading => {
   const by = (x: Reading, t: string) => limit(x, t, { medicines: me.medicines, names: namesOf(me), near: nearDose(me), own: theirs(me) }), is = tablet(text, me); if (!is || is === 'medicine') return by(r, text);
   // Read once more with the word taken for a computer. Where nothing says which it is, and only that word made it a question about a dose, they are asked.
   const read = back(by({ ...r, acts: r.acts.map((a) => ({ ...a, what: asDevice(a.what), gloss: asDevice(a.gloss) })) }, asDevice(text))); if (is === 'device') return read; const usual = by(r, text), refused = (x: Reading) => x.acts.some((a) => a.do === 'cannot' && a.what === 'medical');
@@ -386,44 +385,23 @@ async function declined(text: string, h: Hands, v: Voice, keep: string): Promise
 
 /** What they call their own things and people. Money put into one of these is no investment to be picked. */
 const theirs = (me: Me): string[] => [...(me.own ?? []), ...me.places, ...me.people.flatMap((x) => [x.name, ...(x.also ?? [])])];
-/** "Co-op ki kisht NUMBER1", ticked off with the sum left in its name. The model cannot see that it is money; the phone can, by its thousands mark. Then it was paid. */
-function priced(a: Act, mask: Mask): Act {
-  const mark = !a.amount && /^(?:done|task|event)$/.test(a.do) ? /\s*\bNUMBER\d{1,2}\b/.exec(a.what) : null, typed = mark && mask.show(mark[0].trim()).text; if (!mark || !/^\d{1,3}(?:,\d{2,3})*,\d{3}$/.test(typed ?? '')) return a;
-  const what = a.what.replace(mark[0], '').trim(); return what ? { ...a, do: a.do === 'done' ? 'spend' : a.do, what, amount: mark[0].trim() } : a;
-}
 /** Does anything hang on the doubt? Money with no amount or nobody named, or a change to a thing that is not named. "10 ml to a litre, only the roses" is kept as it stands, and nobody is asked what it means. */
-const open = (a: Act): boolean => (/^(?:spend|receive)$/.test(a.do) ? !a.amount : /^(?:lend|borrow)$/.test(a.do) ? !a.amount || !a.who : /^(?:move|done|drop|correct|forget)$/.test(a.do) && IT.test(a.what));
+export const open = (a: Act): boolean => (/^(?:spend|receive)$/.test(a.do) ? !a.amount : /^(?:lend|borrow)$/.test(a.do) ? !a.amount || !a.who : /^(?:move|done|drop|correct|forget)$/.test(a.do) && IT.test(a.what));
 /** A mark such as {0} or {F1} that nobody said. Our own lines are filled in at such marks, so one that a model writes by itself counts as nothing written. */
-const LOOSE_MARK = /\{+[^{}]{0,40}\}+/g, unmarked = (s: string, said: string): string => /[{}]/.test(s) ? s.replace(LOOSE_MARK, (m) => (said.includes(m) ? m : ' ')).replace(/\s+/g, ' ').trim() : s;
-const LOOSE_ID = /(?<![\p{L}\p{N}])(?:p|n|place|amount|number)\d{1,2}(?![\p{L}\p{N}])/gu;                             // a stand-in in small letters would be shown as it is
+const LOOSE_MARK = /\{+[^{}]{0,40}\}+/g;
+export const unmarked = (s: string, said: string): string => /[{}]/.test(s) ? s.replace(LOOSE_MARK, (m) => (said.includes(m) ? m : ' ')).replace(/\s+/g, ' ').trim() : s;
 /** A sentence as acts, with names put back and our limits applied. The evaluation set scores exactly this. */
 export async function understand(text: string, h: Hands, mask: Mask, sent: Answer['sent']): Promise<{ reading: Reading } | { why: Why | 'leak' | 'doubt' }> {
   const said = mask.hide(text.replace(/\s*[\n\r\u2028\u2029]+\s*/g, ' / ')), before = h.me.last && !h.me.last.outside ? mask.hide(h.me.last.text.replace(/\s+/g, ' ')).slice(0, 300) : '';
   const now = `${new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${h.me.now}:00Z`))} at ${h.me.now.slice(11, 16)}`;
+  // What is done with the answer comes while the model reads. Without a connection there is no answer either, and so no opening pays for it. If it does not come, the words wait as they do without one.
+  const after = import('./understood.ts').catch(() => undefined);
   const r = await sender(h, sent)('understand', { now, hours: mask.hide(h.me.hours).slice(0, 80), currency: h.me.currency, people: mask.legend().slice(0, 600), ...(before ? { before } : {}), said: said.slice(0, LONGEST) }, [{ field: 'hours', of: h.me.from?.hours ?? [] }, { field: 'people', of: mask.whose() }, { field: 'before', of: h.me.from?.last ?? [] }]);
   if (!r.ok) return { why: r.why };
-  const raw = toReading(r.out); if (!raw) return { why: 'doubt' };
-  const bad: string[] = [], acts: Act[] = [], shown = { ...raw, acts: raw.acts.map((a) => priced(a, mask)).map((a) => { const o = { ...a }; for (const f of ['what', 'gloss', 'who', 'amount'] as const) { const s = mask.show(unmarked(o[f], text)); if (s.bad.length || (s.text.match(LOOSE_ID) ?? []).some((x) => !text.toLowerCase().includes(x))) bad.push('a stand-in nobody made'); o[f] = f === 'amount' && /^\d{1,3}(?:[ \u00a0\u202f]\d{3})+$/.test(s.text.trim()) ? s.text.replace(/\s/g, '') : s.text; } for (const f of ['time', 'until'] as const) if (/^[A-Z]+\d+$/.test(o[f])) { const t = /^(\d{1,2})[.:h](\d\d)$/.exec(mask.show(o[f]).text); o[f] = t && +t[1] < 24 && +t[2] < 60 ? `${t[1].padStart(2, '0')}:${t[2]}` : ''; } return o; }) };        // "7 240", with its "kr" left out
-  const money = shares(unasked(pushed(sold(owed(settleAmount(shown, text, h.me.currency), text), text, h.me.currency), text), text, h.me.currency), text, h.me.currency);
-  const filed = ticked(lastDay(fever(leftOver(money, text, h.me.currency), text), text, h.me.today), text, h.me.open.map((o) => o.name), h.me.currency), reading = dated(happened(howMuch(mends(shareOnly(notLent(stillToCome(halfDone(partly(forgets(filed, text), text), text, h.me.open.map((o) => o.name)), text), text, h.me.currency), text), text, h.me.last?.outside ? undefined : h.me.last?.text), text)), text, h.me.today);
-  for (const a of reading.acts) {
-    // An amount that was not said now is taken out: copied from the last sentence, or worked out in a model's head. A row that needs one then asks for it.
-    const o = heard(a, text, h.me.currency) ? a : { ...a, amount: '', ...offered(text, a.amount, h.me.currency) };
-    // One appointment read twice, once for each half of a name, is one appointment.
-    if (o.amount && reading.unsure === 'amount') reading.unsure = 'none';                                    // it was said, and code could read it
-    if (!acts.some((b) => ['event', 'task'].includes(o.do) && b.do === o.do && b.what === o.what && b.day === o.day && b.time === o.time)) acts.push(o);
-  }
-  // "Skip my tablet tonight", read by its name on record: nobody has to say the name of the only tablet there is.
-  const again = theSame({ acts, unsure: reading.unsure }, text, h.me.last?.outside ? undefined : h.me.last?.text, h.me.currency); acts.splice(0, acts.length, ...again.acts); reading.unsure = again.unsure;
-  const byName = (a: Act) => /^(?:move|done|drop)$/.test(a.do) && (saysMedicine(text) || namedIn(text, h.me.medicines ?? []).length > 0) && !!h.me.medicines?.some((m) => m.name.toLowerCase() === a.what.trim().toLowerCase());
-  const words = (r: Reading): Reading => { const named = r.acts.filter(byName), rest = r.acts.filter((a) => !byName(a)); if (!named.length) return ownWords(r, text, h.me.people, h.me.last?.outside ? '' : h.me.last?.text); return { ...r, acts: [...named, ...(rest.length ? ownWords({ ...r, acts: rest }, text, h.me.people, h.me.last?.outside ? '' : h.me.last?.text).acts : [])] }; };
-  if (bad.length) return { why: 'doubt' };
-  const listed = (r: Reading): Reading => (h.me.rest ? r : onTheList(r, text, h.me.today));
-  const held = limited({ acts: acts.length ? acts : [act('words', { what: text })], unsure: !acts.some(open) || acts.some((a) => a.do === 'cannot') || !acts.some((a) => isWrite(a.do)) ? 'none' : reading.unsure }, text, h.me), read = words(listed(mishap(claims(held, text), text))), { acts: filing, loose } = loosened(read.acts, text, mask.marks);
-  return { reading: { ...read, acts: filing, ...(held.unclear && filing.some((a) => a.do === 'cannot' && a.what === 'medical') ? { unclear: true as const } : {}), ...(loose ? { loose } : {}) } };
+  const rules = await after; return rules ? rules.understood(r.out, text, h.me, mask) : { why: 'offline' };
 }
 /** A sum in words with a slip in it: the one that the reader says, when the words can mean it, or else the only one they can mean. Several, and nothing is offered. */
-function offered(text: string, amount: string, usual: string): { offers?: Money[] } { const could = meantBy(text, usual), got = parseAmount(amount, could[0]?.currency ?? usual), one = could.find((m) => m.minor === got?.minor) ?? (could.length === 1 ? could[0] : undefined); return one ? { offers: [one] } : {}; }
+export function offered(text: string, amount: string, usual: string): { offers?: Money[] } { const could = meantBy(text, usual), got = parseAmount(amount, could[0]?.currency ?? usual), one = could.find((m) => m.minor === got?.minor) ?? (could.length === 1 ? could[0] : undefined); return one ? { offers: [one] } : {}; }
 /** The fields that hold the sentence itself. It is read together with the one before when that asked for a word. */
 const OWN = ['said', 'choice', 'question', 'words'];
 /** The only door out. It reads the finished request once more, and writes down what went. */

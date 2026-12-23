@@ -2,6 +2,7 @@
 // So two things must stay true: the first file does not pull in the second, and nothing a person says gets past the rules because they are not there yet.
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
+import { registerHooks } from 'node:module';
 import path from 'node:path';
 import { test } from 'node:test';
 import { readsAlone, say, setIndia, voiceFor } from '@vidura/assistant';
@@ -140,6 +141,16 @@ test('an English sentence waits too when somebody on record is written in such l
   await assert.rejects(p.e.say('Lunch 400'), { name: 'NotRead' }); assert.equal(p.said().length, 0); there = true; assert.equal((await p.e.say('Lunch 400')).state, 'done');
 }));
 test('the practice after the first day does without the table', () => without(async () => { const p = someone(undefined, { fetches: async () => { throw new Error('nobody asked for it'); } }); await p.e.ready(async () => {}); assert.equal(p.said().length, 0); }));
+test('what is done with a model\'s reading is no part of an opening, and when it cannot be fetched the words wait, nothing is filed, and the next opening files them once', async () => {
+  for (const first of ['packages/engine/src/worker.ts', 'packages/engine/src/reading.ts']) for (const f of ['understood', 'told', 'read-rules']) assert.ok(![...brings(first).keys()].map(of).includes(`packages/assistant/src/${f}.ts`), f);
+  let gone = true; const hook = registerHooks({ resolve: (what, c, next) => { if (gone && what === './understood.ts') throw new Error('it did not come'); return next(what, c); } }), sql = nodeSql(), relay: Options['relay'] = async (_j, _i, leaves) => { leaves?.(); return { ok: true, out: { acts: [{ do: 'task', what: 'ring the landlord', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' }], unsure: 'none' } }; };
+  try {
+    const p = person(undefined, { sql, relay }); await p.e.run({ do: 'connect', source: 'model', on: true }); const t = await p.e.say('the thing with the landlord, do not let it slip'); await p.e.idle();
+    assert.equal(t.state, 'kept'); assert.ok(t.line); assert.equal(p.e.store.things('task').length, 0); assert.equal(p.said().length, 1); p.e.stop();
+    gone = false; const q = person(undefined, { sql, relay }); await tick(); await tick(); await q.e.idle(); for (let i = 0; i < 100 && !q.e.store.things('task').length; i++) await tick(); await q.e.idle();
+    assert.deepEqual(q.e.store.things('task').map((x) => x.name), ['Ring the landlord']); assert.equal(q.said().length, 1, 'said once'); q.e.stop();
+  } finally { hook.deregister(); }
+});
 test('the table is no part of either file: only the call that fetches it names it', () => {
   for (const first of ['packages/engine/src/worker.ts', 'packages/engine/src/reading.ts']) assert.ok(![...brings(first).keys()].map(of).includes('packages/assistant/src/india.ts'));
   assert.deepEqual((JSON.parse(readFileSync(`${root}/packages/assistant/package.json`, 'utf8')) as { imports: unknown }).imports, { '#india': { node: './src/india.ts', default: './src/india-later.ts' } });

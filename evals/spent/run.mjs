@@ -8,7 +8,7 @@ import { parseAmount } from '../../packages/assistant/src/amounts.ts';
 import { read } from '../../packages/assistant/src/reader.ts';
 import { maybeSpent, spentOn } from '../../packages/assistant/src/spent.ts';
 const EXPECTED = { wrong: 0, filedMaybe: 0, filedNo: 0, askedNo: 99, spent: 0, askedMaybe: 0 };
-const show = process.argv.includes('--show'), rows = fs.readFileSync(new URL('fresh.jsonl', import.meta.url), 'utf8').trim().split('\n').map((l) => JSON.parse(l)), by = {}, n = { spent: 0, wrong: 0, asked: 0, silent: 0, filedMaybe: 0, askedMaybe: 0, filedNo: 0, askedNo: 0 };
+const show = process.argv.includes('--show'), rows = (process.argv.includes('--first') ? ['fresh'] : process.argv.includes('--second') ? ['second'] : ['fresh', 'second']).map((f) => fs.readFileSync(new URL(`${f}.jsonl`, import.meta.url), 'utf8').trim()).join('\n').trim().split('\n').map((l) => JSON.parse(l)), by = {}, n = { spent: 0, wrong: 0, asked: 0, silent: 0, filedMaybe: 0, askedMaybe: 0, filedNo: 0, askedNo: 0 };
 for (const r of rows) {
   const old = read(r.text, { today: '2026-12-17' })?.acts, a = spentOn(r.text) ?? (old?.length === 1 && old[0].do === 'spend' ? old[0] : null), q = a ? undefined : maybeSpent(r.text), sum = a && parseAmount(a.amount)?.minor / 100, k = `${r.lang} ${r.kind}`; by[k] ??= [0, 0]; by[k][1]++;
   const say = (what) => { if (show) console.log(`  ${what.padEnd(16)} ${r.lang} ${r.text}${a ? ` => ${sum} ${a.what} ${a.day}` : q ? ` => ${q.minor / 100}?` : ''}${r.note ? `   (${r.note})` : ''}`); };

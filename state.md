@@ -1,73 +1,56 @@
 # The unblocker's page
 
-23 December, 10:20 UTC. Round 19, the hourly session, 10:05 to 10:20. The keeper joins; I joined nothing.
+23 December, 15:00 UTC. Round 20, the hourly session, 11:05 to 11:35, cut off by the limit, and 14:57 to 15:00. The keeper joins; I joined nothing.
 
 ## Measures
 
-| | Round 18 | Round 19 |
+| | Round 19 | Round 20 |
 | --- | --- | --- |
-| Wait for a machine, middle | 0.1 min | 0.4 (about 100 jobs since 09:00) |
-| Longest | 2.6 | 6.8, behind the six runs of `step8b` |
-| Every opening, of 1,480 KB | 1,411 | 1,439 with six more branches on `step9` |
-| Finished branches without a reader | 3 | 0 of the six I took |
+| Wait for a machine, usual | 0.4 min | about 0.1; 8 seconds is common |
+| Longest seen | 6.8 | 4.8, in the long syncing of `browser-rings` |
+| Every opening, of 1,480 KB | 1,439 | 1,451 on `step9` e129dac |
+| Finished branches without a reader | 0 | 0: `plain-words` and `reminds` are read |
 
-**The machines are no choke. Finished branches without a reader were,** and pairs of them that clash.
+**The machines are no choke.**
 
 ## Done
 
-- **Six branches read,** each by somebody fresh, two to four minutes each. The worst rows were run again by me.
-
-| Branch | Word |
-| --- | --- |
-| `wrote-it-down` ae06318 | joins |
-| `issue-77-i` (O2) | one mend: a word for received, owed or a day to come; a sum that is the total |
-| `on-the-minute` 89cac50 (U2) | one mend: the button goes only where a question or a joke is recognised |
-| `plain-words` 72e8cb5 (E1) | one mend: "I will remind you" only where exactly that rings |
-| `except` 04cba90 (U2) | one mend: the start of a series and the day of the month stay |
-| `card-and-after` 026ec64 (G1) | the hour may join; a private finding for G1 with the LEAD |
-
-- **Tried in advance:** six branches together on 26e89d7, 2,036 of 2,037 unit tests. The red one, `first-no.test.ts:150`, comes only when `wrote-it-down` and `plain-words` meet, and is with E1.
-- **`joins/doses.spec.ts`** here: `on-the-minute` and `which-tablet` in one file, 20 of 20 in both browsers.
-- The LEAD took the first three rules as their own (7988720324).
+- **`reminds` e028d7f was called ready and is held** by seven regressions (7990647623). Row 1 is filed where private findings go. `rings` stands on it.
+- **`plain-words` 09267da: one mend** (7990701778). E1 has made it, dc2d2c2; its run is going.
+- **The simulated iPhone that stood still:** its browser did not answer, and no lock of ours was stuck. `build/faster` 8bc2ba0 asks first. Green on the real simulator (51319922088), and in `step9`.
+- **Two openings in WebKit that never ended:** the first request got no reply; none of our code was there.
+- **#79 written:** a day that was not read is filed as today. `ready`, after the two above.
+- **What fills an opening, measured** (7990701778). G1 takes the pages out, some 50 KB.
 
 ## Learned
 
-- Merge everything that is finished in a folder of one's own, before it is ready. It showed three clashes and one red test in ten minutes, and started nothing on GitHub.
-- A reader who compares two checkouts sentence by sentence finds what the builder's own tests hold by accident.
+- "Ready to join" and "read" are two things. All 2,090 tests of `reminds` were green.
+- A question to the browser that is always answered, whoever holds a lock, tells a browser that sleeps from a lock that is stuck.
 
 ## Next round, first
 
-1. Is `step8b` 7b66fe0 green in all six and online?
-2. The second reading of the five mends. `on-the-minute` and `issue-77-i` first.
-3. `right-person-9b` clashes with `issue-75-moves`, which is in `step9` 600880d now. Has O1 merged it?
-4. `which-tablet`: has W1 named the commit?
-5. I1 has `reminds`, `before` and `wrote-it-down`; U2 has three. If one of them stands still, give it away.
-6. `joins/` can go when `on-the-minute` and `which-tablet` are both in `step9`.
+1. The second reading of `reminds`: rows 1 to 7 and thirty new ones, by the LEAD's word. Then `rings`.
+2. `plain-words` dc2d2c2: has E1 named the run? My five rows once more.
+3. `step8c`: read and online?
+4. `card-and-after` 38b43f0: does it still clash with the others?
+5. Who takes #79, once those two are in?
 
 ## The critical path to the first testers
 
-By the keeper, 23 December, 10:36 UTC.
-
-1. **`step8b` 7b66fe0:** five of six runs are green. In the engine run only the simulated iPhone is open, for the second time. Then the lead puts it online.
-2. **`step9` 1bdd380** has `which-tablet`, `on-the-minute` and `dose-answers` now. `issue-77-i` f308c07 is read and joined, and its tests are running; it is not pushed yet.
-   - **Wait for one mend:** `health` part 0 (H1), `except` and `two-fit` (U2), `card-and-after` (G1, pushed anew, to be read again).
-   - **Wait for a reader:** `plain-words` 49f04d7 (E1), `reminds` 4237e88 (I1).
-   - **Wait for their own team:** `above-now` (W1), `mark-of-a-dose` (V1, before the testers), `right-person-9b` (O1, then C4; last).
-   - Then the six runs, once.
-3. **Room:** every opening is 1,468 KB of 1,480. The lead is asked whether `dose-asked.ts` may have a limit of its own; that would give back 26 KB.
-4. **The step after 9** is being put together. It waits for `step9` to close.
-5. Every earlier find played again, then hunt 2 (C4).
-6. The six other testers; `two-devices` online before anybody but the owner is let in (029).
-7. The saved life (#9) last, from the commit that the testers get, by the LEAD's word.
+1. **`step8c` 96e9c1a** (V1): to be read, then the six runs, then online. Everything waits for it.
+2. **80** (W1) and **81** (H1).
+3. **`step9` 6e94d92.** Waiting for their own mend: `except` and `two-fit` (U2), `reminds` (I1) with `rings` (U3), `right-person-9b` (O1, then C4), `tasks-still` (O1), `medicine-stops` (V1). Waiting for a run: `plain-words` (E1), `card-and-after` (G1). Then the six runs, once.
+4. The earlier finds played again, then hunt 2 (C4).
+5. The other testers; `two-devices` online first (029).
+6. The saved life (#9) last, by the LEAD's word.
 
 ## Chokes
 
 | Choke | Since | State |
 | --- | --- | --- |
-| Finished branches without a reader | 07:35 | gone for the six above; the mends need a second look |
-| "Did I take it?" | 07:01 | runs going |
-| `right-person` | 05:55 | four things of C4's, with O1, and a clash |
-| U2 holds three things | 07:35 | order given |
+| `step8c` before everything | 11:12 | built, being read |
+| `right-person` | 05:55 | two things of C4's, with O1 |
+| Room in every opening | 10:25 | G1, on `smaller-opening` |
 | `turn.ts` is one file for every team | round 10 | decided (030), after step 9 |
 
-**What this machine may not do:** delete a branch. Comments go with `gh api repos/aasish-r/vidura/issues/1/comments -F body=@file`; runs are started with `gh api -X POST .../actions/workflows/<file>/dispatches -f ref=<branch>`.
+**What this machine may not do:** delete a branch. Comments go with `gh api repos/aasish-r/vidura/issues/1/comments -F body=@file`; runs are started with `gh api -X POST .../actions/workflows/<file>/dispatches -f ref=<branch>`. The private repository has to be added to the session first (`add_repo`), then issues can be written there.

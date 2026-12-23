@@ -109,8 +109,8 @@ test('closing the sheet twice in a row leaves the page where it is', async ({ pa
 test('the next sentence that is begun while the last one still leaves keeps its bar', async ({ page }) => {
   const went = await onPhone(page);
   await shell(page, (s) => s.tile()); await expect.poll(() => shell(page, (s) => s.hear('Ring Amma'))).toBe(true);
-  // Enter while it listens: the sentence goes once the last words are there, and its page comes then. The bar is pressed before that.
-  await bar(page).press('Enter'); await bar(page).focus(); await expect(page).toHaveURL(/turn\//); await page.waitForTimeout(100);
+  // Enter while it listens: the sentence goes once the last words are there, and its page comes then. The bar is pressed before that: both in one go, or on a quick machine it has left already.
+  await bar(page).evaluate((t: HTMLTextAreaElement) => { t.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); t.focus(); }); await expect(page).toHaveURL(/turn\//); await page.waitForTimeout(100);
   await page.keyboard.type('milk'); await expect(bar(page)).toHaveValue('milk'); expect([...went.said.values()]).toEqual(['Lunch 400', 'Ring Amma']);
   await bar(page).fill(''); await expect(page.locator('.say.open')).toBeVisible();
   await page.goBack(); await expect(page.locator('.say.open')).toHaveCount(0); await expect(page).toHaveURL(/turn\//);
@@ -337,18 +337,18 @@ test('a copy that did not happen is said, on the page and aloud', async ({ page 
   await wire(page, { views: { recovery: { can: true, state: 'none' } }, keys: { paper: { ok: true, paper: PAPER }, code: { ok: true, secret: 's', link: 'http://localhost:4173/link#s' }, link: 'never', no: { ok: true } } });
   await page.goto('/?demo#/recovery'); await button(page, 'Show my key').click(); await button(page, 'Copy it').click();
   await expect(page.getByRole('main').getByText('I could not copy it. Write it down.')).toBeVisible(); await expect(told(page)).toContainText('I could not copy it. Write it down.'); await expect(button(page, 'Copy it')).toBeVisible(); await picture(page, 'KeyNotCopied');
-  await page.goto('/?demo#/link'); await button(page, 'Copy the link instead').click(); await expect(page.getByRole('main').getByText('I could not copy it. Use the code above.')).toBeVisible();
+  await page.goto('/?demo#/link'); await button(page, 'Copy the link').click(); await expect(page.getByRole('main').getByText('I could not copy it. Use the code above.')).toBeVisible();
 });
 
 test('the six digits are said one by one', async ({ page }) => {
   await wire(page, { keys: { code: { ok: true, secret: 's', link: 'http://localhost:4173/link#s' }, link: { ok: true, side: 'old', digits: '482 913' }, no: { ok: true } } });
   await page.goto('/?demo#/link'); await expect(page.locator('[data-digits]')).toHaveText('482 913');
-  await expect(told(page)).toContainText('A new device wants to open your records. 4 8 2 9 1 3');
+  await expect(told(page)).toContainText('Is your new device here, showing this number? 4 8 2 9 1 3');
 });
 
 test('a key that is refused is told at its field, until it is mended', async ({ page }) => {
   await wire(page, { keys: { enter: { ok: false, line: 'A letter or two are not right in that key.' } } });
-  await page.goto('/?demo#/enter'); const field = page.getByLabel(/key on paper/); await field.fill('AAAA'); await button(page, 'Open').click();
+  await page.goto('/?demo#/enter'); await button(page, 'Use my key on paper').click(); const field = page.getByLabel(/key on paper/); await expect(field).toBeFocused(); await field.fill('AAAA'); await button(page, 'Open').click();
   await expect(field).toBeFocused(); await expect(field).toHaveAttribute('aria-invalid', 'true'); await expect(field).toHaveAccessibleDescription('A letter or two are not right in that key.'); await picture(page, 'KeyRefused');
   await field.press('B'); await expect(field).not.toHaveAttribute('aria-invalid', 'true'); await expect(page.getByText('A letter or two are not right in that key.')).toHaveCount(0);
 });
@@ -356,5 +356,5 @@ test('a key that is refused is told at its field, until it is mended', async ({ 
 test('nothing on the page for coming in can be pressed before everything is in its place', async ({ page }) => {
   await wire(page, { keys: { ask: 'never' } }); await page.goto('/?demo#/enter');
   await expect(page.getByRole('heading', { name: 'I have used Vidura before' })).toBeVisible(); await page.waitForTimeout(300);
-  await expect(page.locator('[aria-busy=true]')).toHaveCount(1); await expect(page.getByLabel(/key on paper/)).toHaveCount(0); await expect(button(page, 'Open')).toHaveCount(0);
+  await expect(page.locator('[aria-busy=true]')).toHaveCount(1); await expect(page.locator('.card').getByRole('button')).toHaveCount(0);
 });

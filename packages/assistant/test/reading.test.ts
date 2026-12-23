@@ -35,6 +35,14 @@ test('days, from a Thursday', () => {
   const when = (time: string, said: string) => resolveWhen(act('task', { time }), { today, now: '2026-12-17T16:40', said }).when.at;
   assert.equal(when('06:00', 'gym at 6'), '18:00'); assert.equal(when('06:00', 'gym at 6 am'), '06:00'); assert.equal(when('18:00', 'gym at 6'), '18:00');
 });
+test('after midnight: an hour is put on the night or the day it is meant for, and tonight at one is not one in the afternoon', () => {
+  const on = (now: string, time: string, said: string, more: object = {}) => { const { when } = resolveWhen(act('task', { time, ...more }), { today, now, said }); return [when.day, when.at ?? when.part].join(' '); }, day = { day: 'today' };
+  for (const now of ['2026-12-17T12:00', '2026-12-17T22:00', '2026-12-18T00:18']) assert.equal(on(now, '01:00', 'lock the gate tonight at 1', day), '2026-12-18 01:00', now);
+  assert.equal(on('2026-12-17T12:00', '02:00', 'call at 2 today', day), '2026-12-17 14:00'); assert.equal(on('2026-12-17T12:00', '08:00', 'call tonight at 8', day), '2026-12-17 20:00');
+  assert.equal(on('2026-12-18T00:18', '16:00', 'dentist today at 4', day), '2026-12-18 16:00'); assert.equal(on('2026-12-18T00:18', '10:00', 'dentist at 10'), '2026-12-18 10:00'); assert.equal(on('2026-12-18T00:18', '00:10', 'call at ten past twelve'), '2026-12-19 00:10');
+  assert.equal(on('2026-12-18T00:18', 'evening', 'gym this evening', day), '2026-12-18 evening'); assert.equal(on('2026-12-18T00:18', 'night', 'read tonight', day), '2026-12-17 night');
+  assert.equal(on('2026-12-18T00:18', '16:00', 'I had the dentist today at 4', day), '2026-12-17 16:00', 'it is told as something that was'); assert.equal(on('2026-12-18T00:18', '16:00', 'move the dentist to 4 today', day), '2026-12-18 16:00');
+});
 test('a reading in the wrong shape is no reading; other capitals are the same word', () => {
   const a = act('spend', { what: 'x' }); assert.equal(toReading({ acts: [{ ...a, do: 'Spend' }], unsure: 'None' })?.acts[0].do, 'spend');
   for (const bad of [null, {}, { acts: 'x' }, { acts: [{ ...a, do: 'pay' }] }, { acts: [{ ...a, amount: 5 }] }, { acts: Array(9).fill(a) }]) assert.equal(toReading(bad), null);
@@ -43,7 +51,9 @@ test('an amount nobody said is caught, and a lone amount is read by code', () =>
   const said = 'Paid 600 for dinner', a = (amount: string) => act('spend', { amount });
   assert.ok(heard(a('600'), said, 'INR')); assert.ok(!heard(a('900'), said, 'INR')); assert.ok(heard(a('840/2'), 'half of 840', 'INR')); assert.ok(heard(a('18000'), 'gym 18k', 'INR')); assert.ok(!heard(a('8'), 'gym 18k', 'INR'));
   assert.ok(heard(act('log', { amount: '140/90' }), 'bp 140/90', 'INR')); assert.ok(!heard(act('log', { amount: '120/80' }), 'bp 140/90', 'INR'));
-  assert.equal(settle(one({ amount: '200' }), 'paune do sau ka recharge', 'INR').acts[0].amount, '175 inr'); assert.equal(settle(one({ amount: '5' }), 'milk 60, bread 40', 'INR').acts[0].amount, '5');
+  // A sum in words does not overrule a reader who gives another one: it is asked, with both to tap. Figures do.
+  const two = settle(one({ amount: '200' }), 'paune do sau ka recharge', 'INR').acts[0]; assert.equal(two.amount, ''); assert.deepEqual(two.offers?.map((m) => m.minor), [20_000, 17_500]); assert.equal(settle(one({ amount: '200' }), '175 ka recharge', 'INR').acts[0].amount, '175 inr'); assert.equal(settle(one({ amount: 'paune do sau' }), 'paune do sau ka recharge', 'INR').acts[0].amount, 'paune do sau');
+  assert.equal(settle(one({ amount: '5' }), 'milk 60, bread 40', 'INR').acts[0].amount, '5');
 });
 test('who owes whom is read by code when it is said plainly', () => {
   const r: Reading = { acts: [act('borrow', { who: 'P1', amount: '600' }), act('lend', { who: 'P2', amount: '1200' })], unsure: 'none' };

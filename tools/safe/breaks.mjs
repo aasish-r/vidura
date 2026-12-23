@@ -1,7 +1,7 @@
 // Tests of the tests: takes one protection away at a time and expects its test to fail. `node tools/safe/breaks.mjs`
 // It changes files and puts them back, so it runs in CI and not beside someone's work.
 import { spawnSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '../..');
@@ -13,7 +13,7 @@ const BREAKS = [
   ['install scripts run', '.npmrc', 'ignore-scripts=true', 'ignore-scripts=false', 'tools/safe/test/packages.test.ts'],
   ['a package has no checksum', 'package-lock.json', /"integrity": "sha512-[^"]+"/, '"integrity": ""', 'tools/safe/test/packages.test.ts'],
   ['a package ships that nobody listed', 'apps/web/shipped.txt', /^pdfjs-dist .*\n/m, '', 'apps/web/test/shipped.test.ts'],
-  ['the packages of a worker are not read', 'apps/web/vite.config.ts', 'plugins: () => [packages.worker()]', 'plugins: () => []', 'apps/web/test/shipped.test.ts'],
+  ['the packages of a worker are not read', 'apps/web/vite.config.ts', 'plugins: () => [sqlite(), packages.worker()]', 'plugins: () => []', 'apps/web/test/shipped.test.ts'],
   ['a script may stand in the page', 'apps/front/policy.ts', "script-src 'self'", "script-src 'self' 'unsafe-inline'", 'apps/front/test/front.test.ts'],
   ['the page may ask for the camera', 'apps/front/policy.ts', "['microphone=(self)'", "['camera=(self)', 'microphone=(self)'", 'apps/front/test/front.test.ts'],
   ['another app sends the page anywhere', 'apps/web/src/opened.ts', "&& (u.pathname === '/i' || u.pathname === '/link')", '', 'apps/web/test/opened.test.ts'],
@@ -38,6 +38,14 @@ const BREAKS = [
   ['a preview that nobody could count is none', 'workers/usage.ts', '!answer.success || !Array.isArray(answer.result)', '!Array.isArray(answer.result)', 'workers/shared/test/usage.unit.test.ts'],
 ];
 const say = (s) => process.stdout.write(`${s}\n`), run = (test, name) => spawnSync('node', ['--test', ...(name ? ['--test-name-pattern', name] : []), test], { cwd: root, encoding: 'utf8' });
+// --lines: only whether each line to break is still there, and the test that must notice it. No file is changed (npm run lines).
+if (process.argv[2] === '--lines') {
+  let bad = 0; for (const [what, file, from, , test, name] of BREAKS) {
+    const whole = readFileSync(path.join(root, file), 'utf8'), there = typeof from === 'string' ? whole.includes(from) : whole.search(from) >= 0, tests = existsSync(path.join(root, test)) ? readFileSync(path.join(root, test), 'utf8') : '';
+    const why = !there ? `${file} no longer holds what it breaks` : !tests || (name && !tests.includes(name)) ? `its test is not in ${test}` : ''; if (why) { bad++; say(`STALE   ${what}: ${why}`); }
+  }
+  say(bad ? `${bad} of ${BREAKS.length} prove nothing` : `All ${BREAKS.length} of the gates are there`); process.exit(bad ? 1 : 0);
+}
 for (const test of new Set(BREAKS.map((b) => b[4]))) if (run(test).status) { say(`${test} fails before anything is broken.`); process.exit(1); }
 let missed = 0;
 for (const [what, file, from, to, test, name] of BREAKS) {

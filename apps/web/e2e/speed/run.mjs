@@ -9,7 +9,7 @@ import { FAIR, judge, middle, MOST_SLOWER } from './judge.ts';
 
 const PORT = 4175, AT = `http://localhost:${PORT}`, TIMES = 5, SLOWER = Number(process.env.SLOWER ?? 4), RECORDS = Number(process.env.RECORDS ?? 50_000);
 const LOOK = { viewport: { width: 390, height: 844 }, hasTouch: true, locale: 'en-IN', timezoneId: 'Asia/Kolkata', reducedMotion: 'reduce', serviceWorkers: 'block' };
-/** What is promised, for the slowest of five. Where each comes from, and what changed when: docs/decisions/073-how-speed-is-measured.md. */
+/** What is promised, for the slowest of five, and for the first day after an opening also for the middle one. Where each comes from, and what changed when: docs/decisions/073-how-speed-is-measured.md. */
 const MOST = { opening: 1000, oneOfFive: 1500, small: 1000, tick: 100, sentence: 250, cold: 600, answer: 1000, early: 3000, memory: 250 };
 /** The fixed work that every figure is judged beside (judge.ts): a sum, and SQLite as delivered over a table that never changes. Nothing of Vidura is in it.
  *  It was our own opening with 300 records once, and then a slower opening made every machine look slow. If the SQLite in packages/engine/vendor is replaced, the number in judge.ts is measured again. */
@@ -65,20 +65,28 @@ async function engineOf(page) {
 const peak = (pid) => Number(readFileSync(`/proc/${pid}/status`, 'utf8').match(/VmHWM:\s+(\d+)/)?.[1] ?? 0) / 1000;
 /** Marks the moment the day is on the page and ready to be painted, counted from the opening. */
 const seeDay = () => { const look = () => { if (document.querySelector('.day .row') && !document.querySelector('[aria-busy=true]')) { o.disconnect(); requestAnimationFrame(() => { window.dayAt = performance.now(); }); } else if (!window.frameAt && document.querySelector('textarea')) window.frameAt = performance.now(); }, o = new MutationObserver(look); o.observe(document, { childList: true, subtree: true, attributes: true }); };
+const OVER = Symbol('over');
+/** Nothing ends a wait inside the page by itself. Without a limit, one that never came true held a machine for twenty minutes, three times on 22 December, and said nothing. */
+const within = async (page, what, doing) => {
+  let late; const over = new Promise((yes) => { late = setTimeout(yes, 60_000, OVER); }), got = await Promise.race([doing, over]); clearTimeout(late); if (got !== OVER) return got;
+  const stood = await Promise.race([page.locator('main').innerText({ timeout: 10_000 }).catch(() => 'nothing that could be read'), wait(15_000)]); throw new Error(`a minute, and nothing came: ${what}. On the page stood:\n${stood ?? 'nothing that could be read'}`);
+};
+/** An answer is a line of Vidura's in the turn. After "remind me to" it may be the question when, and that stands in a card behind the turn. */
+const LINE = '.turn .voice', LINE_OR_QUESTION = '.turn .voice, .turn ~ .gutter-card .voice';
 /** Says one sentence. When its words can be painted, and when the answer can. */
-const first = async (page, words) => { await page.locator('textarea').first().fill(words); return page.evaluate(async (w) => {
+const first = async (page, words, answer = LINE) => { await page.locator('textarea').first().fill(words); return within(page, `the answer to "${words}"`, page.evaluate(async ([w, answer]) => {
   const box = document.querySelector('textarea'), t = performance.now(), said = () => document.querySelector('.turn .said')?.textContent === w; box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
   if (!said()) await new Promise((yes) => { const o = new MutationObserver(() => { if (said()) { o.disconnect(); yes(); } }); o.observe(document.body, { childList: true, subtree: true, characterData: true }); });
-  document.body.getBoundingClientRect(); const laid = performance.now() - t; await new Promise((r) => requestAnimationFrame(r)); const drawn = performance.now() - t, voice = () => document.querySelector('.turn .voice');
+  document.body.getBoundingClientRect(); const laid = performance.now() - t; await new Promise((r) => requestAnimationFrame(r)); const drawn = performance.now() - t, voice = () => document.querySelector(answer);
   if (!voice()) await new Promise((yes) => { const o = new MutationObserver(() => { if (voice()) { o.disconnect(); yes(); } }); o.observe(document.body, { childList: true, subtree: true }); });
   await new Promise((r) => requestAnimationFrame(r)); return { laid, drawn, answered: performance.now() - t };
-}, words); };
+}, [words, answer])); };
 /** Ticks the first task that is not done, and waits until the page shows it done. */
-const tick = (page) => page.evaluate(async () => {
+const tick = (page) => within(page, 'the tick', page.evaluate(async () => {
   const box = [...document.querySelectorAll('.task-row input')].find((x) => !x.checked), row = box.closest('li'), id = row.querySelector('input').getAttribute('aria-label'), t = performance.now(), done = () => { const now = [...document.querySelectorAll('.task-row input')].find((x) => x.getAttribute('aria-label') === id); return !now || !!now.closest('li.ticked'); };
   box.click(); if (!done()) await new Promise((yes) => { const o = new MutationObserver(() => { if (done()) { o.disconnect(); yes(); } }); o.observe(document.body, { childList: true, subtree: true, attributes: true }); });
   await new Promise((r) => requestAnimationFrame(r)); return performance.now() - t;
-});
+}));
 
 const dir = mkdtempSync(path.join(tmpdir(), 'speed-'));
 try {
@@ -102,7 +110,7 @@ try {
     const d = mkdtempSync(path.join(tmpdir(), 'speed-')); cpSync(away, d, { recursive: true }); execFileSync('sync');
     const c = await chromium.launchPersistentContext(d, LOOK), page = c.pages()[0] ?? await c.newPage(); await page.addInitScript(seeDay); const { held, marks } = await engineOf(page), slow = await slowed(c.browser());
     await page.goto(AT, { waitUntil: 'commit' }); await page.waitForFunction(() => window.dayAt, undefined, { timeout: 120_000 }); days.push(await page.evaluate(() => window.dayAt)); early1.push((await first(page, 'Lunch 399')).answered); when.push(await marks());
-    await page.goto(`${AT}/#/tasks/personal`); await page.locator('.task-row').first().waitFor({ timeout: 60_000 }); later.push((await first(page, 'Remind me to buy soap')).answered); held1.push(await held()); await slow.stop(); await c.close(); rmSync(d, { recursive: true, force: true });
+    await page.goto(`${AT}/#/tasks/personal`); await page.locator('.task-row').first().waitFor({ timeout: 60_000 }); later.push((await first(page, 'Remind me to buy soap', LINE_OR_QUESTION)).answered); held1.push(await held()); await slow.stop(); await c.close(); rmSync(d, { recursive: true, force: true });
   }
   rmSync(away, { recursive: true, force: true }); const years = `Chromium, ${SLOWER} times slower: after years away,`;
   console.log(`${years} the first day: ${days.map((x) => Math.round(x)).join(', ')} ms\n${when.join('\n')}`);
@@ -113,12 +121,13 @@ try {
     const c = await chromium.launchPersistentContext(dir, LOOK), page = c.pages()[0] ?? await c.newPage(); await page.addInitScript(seeDay); const { held, marks } = await engineOf(page), slow = await slowed(c.browser());
     await page.goto(AT, { waitUntil: 'commit' }); await page.waitForFunction(() => window.dayAt, undefined, { timeout: 120_000 }); opening.push(await page.evaluate(() => window.dayAt)); const frame = await page.evaluate(() => Math.round(window.frameAt ?? 0)); memory.push(await held());
     const f = await first(page, `Lunch ${400 + i}`); sentence.push(f.drawn); early.push(f.answered); const parts = await marks(); await wait(1500);
-    await page.goto(`${AT}/#/tasks/personal`); await page.locator('.task-row').first().waitFor({ timeout: 60_000 }); const g = await first(page, `Remind me to buy ${['milk', 'bread', 'rice', 'salt', 'tea'][i]}`); sentence.push(g.drawn); answered.push(g.answered); await wait(1000);
+    await page.goto(`${AT}/#/tasks/personal`); await page.locator('.task-row').first().waitFor({ timeout: 60_000 }); const g = await first(page, `Remind me to buy ${['milk', 'bread', 'rice', 'salt', 'tea'][i]}`, LINE_OR_QUESTION); sentence.push(g.drawn); answered.push(g.answered); await wait(1000);
     await page.goto(`${AT}/#/tasks/personal`); await page.locator('.task-row input:not(:checked)').first().waitFor({ timeout: 60_000 }); ticks.push(await tick(page)); await wait(500); memory.push(await held());
     console.log(`${i + 1}: the page's frame ${frame} ms, day ${Math.round(opening.at(-1))} ms, sentence ${Math.round(sentence.at(-2))} ms, answered ${Math.round(early.at(-1))} ms, a later one ${Math.round(answered.at(-1))} ms, tick ${Math.round(ticks.at(-1))} ms, engine ${memory.slice(-2).map(Math.round).join(' and ')}MB; ${parts}`);
     process_.push(Math.max(...slow.pids().map(peak))); await slow.stop(); await c.close();
   }
-  say(`Chromium, ${SLOWER} times slower: opening to the first day`, opening, 'ms', MOST.opening);
+  const day = `Chromium, ${SLOWER} times slower: opening to the first day`; console.log(`${day}: ${opening.map((x) => Math.round(x)).join(', ')} ms`);       // judged like the same opening after years away
+  say(`${day}, the middle of five`, [middle(opening)], 'ms', MOST.opening); say(`${day}, the slowest of five`, [Math.max(...opening)], 'ms', MOST.oneOfFive);
   say(`Chromium, ${SLOWER} times slower: a tick`, ticks, 'ms', MOST.tick);
   say(`Chromium, ${SLOWER} times slower: the first sentence`, sentence, 'ms', MOST.sentence);
   say(`Chromium, ${SLOWER} times slower: a sentence is answered`, answered, 'ms', MOST.answer);

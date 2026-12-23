@@ -18,10 +18,12 @@ const LOCK = 'vidura-db', port = self as unknown as Port, page = serve(port), be
 const breath = () => new Promise<void>((go) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); go(); }; c.port2.postMessage(0); });
 /** How far the opening is. Only `npm run speed` looks, from outside. */
 const at = (what: string) => { performance.mark(what); };
-/** want: a person is looking at this tab and it does not have the records yet. wipe: everything is to be forgotten before the next start, and whoever asked waits for the answer. */
+/** looked: when somebody last looked at this window. The records belong where that was last. theirs: the same of the window whose word comes next; undefined: it is of a version that does not say. wipe: everything is to be forgotten before the next start, and whoever asked waits for the answer. */
 /** over: everything is forgotten, and this window shows the end. It holds nothing and asks for nothing, or it would take the records from a window that begins afresh. */
-let host: Host | undefined, letGo: (() => void) | undefined, asked = false, want = true, over = false, wipe: { line: string; gone(yes: boolean): void } | undefined;
-const tell = (m: Tell) => port.postMessage(m), others = (m: Word) => between.postMessage(m);
+let host: Host | undefined, letGo: (() => void) | undefined, asked = false, looked = 0, theirs: number | undefined, over = false, wipe: { line: string; gone(yes: boolean): void } | undefined;
+const tell = (m: Tell) => port.postMessage(m), others = (m: Word) => between.postMessage(m),
+  /** A window that has ended asks for nothing any more. */
+  word = (m: 'please' | 'have') => { if (over) return; others({ is: 'looked', at: looked }); others(m); };
 /** One part that will not go must not keep the others. */
 const went = async (part: () => unknown) => { try { await part(); return true; } catch { return false; } };
 
@@ -29,7 +31,7 @@ const went = async (part: () => unknown) => { try { await part(); return true; }
 let give: (m: WebAssembly.Module | undefined) => void; const made = new Promise<WebAssembly.Module | undefined>((yes) => { give = yes; });
 
 async function run(start: Start): Promise<void> {
-  const { papers } = start, life = { ...(papers ? { papers: { thread: () => pdfThread(papers) } } : {}), clock: Date.now, open: () => performance.now(), random, ...(start.made ? { made: start.made } : {}), zone: start.zone, locale: start.locale, place: (): Place => ({ kind: start.key ? 'phone' : 'web' }) };
+  const { papers } = start, life = { ...(papers ? { papers: { thread: () => pdfThread(papers) } } : {}), clock: Date.now, open: () => performance.now(), random, ...(start.made ? { made: start.made } : {}), zone: start.zone, locale: start.locale, place: (): Place => ({ kind: start.key ? 'phone' : 'web', ...(start.own ? { own: start.own } : {}) }) };
   setInterval(() => host?.tick(), 60_000);
   // The other ways of storing files start threads of their own and need headers that this page does not send.
   (globalThis as { sqlite3ApiConfig?: unknown }).sqlite3ApiConfig = { disable: { vfs: { opfs: true, 'opfs-wl': true, kvvfs: true } }, warn() {}, error() {}, log() {}, debug() {} };
@@ -56,7 +58,7 @@ async function run(start: Start): Promise<void> {
     await alone; clearTimeout(slow);
     if (files) await went(() => kept.forgotten());
     // Without its key a file cannot be opened, so either of the two is enough. On the phone the shell empties the rest.
-    const gone = files || key || !!start.key; if (gone) { over = true; want = false; } page.drop(gone);
+    const gone = files || key || !!start.key; if (gone) over = true; page.drop(gone);
     if (gone) others({ is: 'gone', line });
     free(); return gone;
   };
@@ -86,20 +88,25 @@ async function run(start: Start): Promise<void> {
     let shown = () => {}; const day = new Promise<void>((yes) => { shown = yes; });
     try { host = createEngine({ ...life, shown: day, ...(way ? { joins: way } : {}), sql: db.sql, rows: () => { const r = rows; rows = undefined; return r; }, about, saved, wipe: (line) => new Promise<boolean>((gone) => { wipe = { line, gone }; letGo?.(); }) }); }
     catch (e) { db.close(); page.say(nothingYet(start, { trouble: e instanceof Newer ? 'newer' : 'unreadable' })); throw e; }
-    want = false; page.attach(host); at('engine'); others('have');
+    page.attach(host); at('engine'); word('have');
     // The first day is on its way to the page. What only a sentence needs is made now, bit by bit. A sentence that comes before the end makes for itself what it needs.
     setTimeout(() => { shown(); void host?.ready(breath).catch(() => { /* the sentence that needs it fetches it again, and says so if it does not come */ }); }, 500);
     await new Promise<void>((done) => { letGo = done; if (asked || wipe) done(); });
     letGo = undefined; asked = false; page.detach(); host.stop(); shown(); await host.idle(); host = undefined;
     db.close();
     // "Gone" is said when it is gone. Whoever closes the window after reading it leaves nothing behind.
-    if (wipe) { const { line, gone } = wipe; wipe = undefined; want = true; const yes = await wiping(kept, line); gone(yes); if (yes) return 'over'; }
+    if (wipe) { const { line, gone } = wipe; wipe = undefined; const yes = await wiping(kept, line); gone(yes); if (yes) return 'over'; }
     else page.say(nothingYet(start, { trouble: 'elsewhere' }));
     return 'next';
   };
-  // The tab in front asks; the one that has the records lets go. A tab that was waiting longer may get them first, and is then asked in turn.
-  between.onmessage = ({ data }: MessageEvent<Word>) => { if (data === 'please') { asked = !!host; letGo?.(); } else if (data === 'have' && want && !host) others('please'); };
-  others('please');
+  // A window asks, and the one that has the records lets go if the other was looked at later. If not, it says that it has them. A tab that was waiting longer may get them first, and is then asked in turn.
+  between.onmessage = ({ data }: MessageEvent<Word>) => {
+    if (typeof data !== 'string') { if (data.is === 'looked') theirs = data.at; return; }
+    const newer = theirs === undefined || theirs > looked; theirs = undefined;
+    if (data === 'please') { if (newer) { asked = !!host; letGo?.(); } else if (host) word('have'); }
+    else if (data === 'have' && !host) { if (newer && !over) page.say(nothingYet(start, { trouble: 'elsewhere' })); else word('please'); }
+  };
+  looked = start.looked ?? 0; word('please');
   const turn = () => navigator.locks.request(LOCK, hold); let first: ReturnType<typeof turn> | undefined = turn();
   // The first question about a zone makes the browser fetch what it knows of zones, a good part of a tenth of a second on a slow phone. The thread has nothing to do now, and the first day needs it.
   try { wallAt(0, start.zone); } catch { /* a zone it does not know is met where it matters */ }
@@ -107,7 +114,7 @@ async function run(start: Start): Promise<void> {
     const end = await (first ?? turn()); first = undefined;
     if (end === 'over') return;
     // A private window keeps nothing after it closes. It works, and says so.
-    if (end === 'alone') { host = createEngine({ ...life, about: () => ({ forgets: true }) }); page.attach(host); return; }
+    if (end === 'alone') { host = createEngine({ ...life, place: () => ({ ...life.place(), forgets: true }), about: () => ({ forgets: true }) }); page.attach(host); return; }
   }
 }
 // No origin to ask for: only the page that started this thread holds the other end, and it can start none but our own (trusted.ts).
@@ -115,7 +122,7 @@ port.addEventListener('message', (e) => {
   const m = e.data as Ask;
   if (m.k === 'sqlite') give(m.module);
   if (m.k === 'open') void run(m.with).catch((e: unknown) => { if (!(e instanceof Unreadable || e instanceof Newer)) tell({ k: 'mistake', what: faultOf(e) }); /* the page has been told what is wrong, and nothing on disk was touched */ });
-  if (m.k === 'front') { if (host) { host.tick(); void host.wake(); } else if (!over) { want = true; others('please'); } }
+  if (m.k === 'front') { looked = m.at; if (host) { host.tick(); void host.wake(); } else word('please'); }
   if (m.k === 'away') void host?.wake();
 });
 // A phone comes out of a tunnel: send, take in, and read what waits, without waiting for the next minute.

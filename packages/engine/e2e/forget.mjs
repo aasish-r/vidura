@@ -68,7 +68,9 @@ await one('a window that waits its turn while the wiping runs begins afresh, and
   await answered(a); await ended(a); await ended(b); await until(n, () => window.now?.ready, 'the new window never begins');
   await n.waitForTimeout(1500); assert.deepEqual(await n.evaluate(() => [window.now.ready, window.now.trouble]), [true, undefined], 'the records were taken from it again'); assert.equal(await rows(n), 0);
   // Somebody looks at the window that has ended. It holds nothing and wants nothing.
-  await a.bringToFront(); await a.evaluate(() => window.dispatchEvent(new Event('focus'))); await n.waitForTimeout(500); assert.deepEqual(await n.evaluate(async () => (await navigator.locks.query()).pending.map((l) => l.name)), [], 'it waits for another turn'); assert.equal(await n.evaluate(() => window.now.ready), true, 'a window that has ended took the records');
+  // The new one gets them back within a moment, so every state it passes through is noted, and not only the last.
+  await n.evaluate((name) => { window.asks = 0; new BroadcastChannel(name).onmessage = (e) => { if (e.data === 'please') window.asks++; }; }, 'vidura-db'); await n.evaluate(() => { window.lost = []; window.engine.status((s) => { if (s.trouble) window.lost.push(s.trouble); }); });
+  await a.bringToFront(); await a.evaluate(() => window.dispatchEvent(new Event('focus'))); await n.waitForTimeout(500); assert.deepEqual(await n.evaluate(() => window.lost), [], 'the new window was without its records for a moment'); assert.equal(await n.evaluate(() => window.asks), 0, 'a window that has ended asks for the records'); assert.deepEqual(await n.evaluate(async () => (await navigator.locks.query()).pending.map((l) => l.name)), [], 'it waits for another turn'); assert.equal(await n.evaluate(() => window.now.ready), true, 'a window that has ended took the records');
   assert.equal(await a.evaluate(() => Promise.race([window.rows().then(() => 'answered', () => 'refused'), new Promise((r) => { setTimeout(r, 3000, 'left waiting'); })])), 'refused');
 });
 for (const ms of [0, 5, 20, 60, 150]) await one(`the window that asked is closed ${ms} ms later`, async ({ open }) => {

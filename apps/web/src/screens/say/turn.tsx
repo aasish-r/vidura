@@ -9,9 +9,9 @@ import { announce } from '../../parts/announce.tsx';
 import { BackBar, Page } from '../../parts/frame.tsx';
 import { Futures } from '../../parts/futures.tsx';
 import { LockIcon } from '../../parts/icons.tsx';
-import { MakeTask, MayGo, Older } from '../../parts/leave.tsx';
+import { MakeTask, MayGo, NoRing, Older } from '../../parts/leave.tsx';
 import { To } from '../../parts/link.tsx';
-import { OfferCard } from '../../parts/offer.tsx';
+import { OfferCard, useAsks } from '../../parts/offer.tsx';
 import { DayRow, ListRow, NowRow, Rows, SleepBand } from '../../parts/rows.tsx';
 import { Button, Card, FootNote, Pair, Said, Undo, useRefused, Voice } from '../../parts/words.tsx';
 import { back, go } from '../../router.ts';
@@ -117,7 +117,7 @@ function Choosing({ t, futures }: { t: Turn; futures: NonNullable<Turn['futures'
 
 /** A question back, or a number that was stopped before it went anywhere. */
 function Asking({ t, question: q }: { t: Turn; question: NonNullable<Turn['question']> }) {
-  const lock = useLock(), choose = (key: string) => () => decide({ do: 'choose', turn: t.id, key });
+  useAsks(); const lock = useLock(), choose = (key: string) => () => decide({ do: 'choose', turn: t.id, key });
   const buttons = <Pair>{q.options.map((o, i) => <Button key={o.key} small look={t.state === 'stopped' && i === 0 ? 'main' : 'plain'} disabled={lock.busy} onClick={() => void (o.key === 'seal' ? lock.open(choose(o.key)) : choose(o.key)())}>{o.label}</Button>)}</Pair>;
   if (t.state !== 'stopped') return <div class="gutter-card">{t.line !== q.text && <Voice>{q.text}</Voice>}{buttons}</div>;
   return <><Card><div class="card-head sealed"><LockIcon /><h2>{COPY.keepSealed}</h2></div>{q.text !== t.line && <p class="second">{q.text}</p>}{buttons}</Card>{lock.gate}<FootNote>{COPY.caught}</FootNote></>;
@@ -183,17 +183,20 @@ export function Answer({ t }: { t: Turn }) {
         {t.shows?.view === 'whatNow' ? <NowLine /> : t.line && !going && <Voice heading>{t.line}</Voice>}
         {t.state === 'kept' && !t.line && <p class="reading">{COPY.kept}</p>}
       </div>
-      {t.unread === 'unasked' && status.value?.model === 'ask' && <MayGo onYes={() => { said.value = true; }} />}
-      {said.value && !going && <Older />}
-      {t.unread === 'held' && t.state === 'kept' && <div class="gutter"><MakeTask turn={t.id} /></div>}
-      {t.unread === 'held' && status.value?.ready && !status.value.model && opens({ to: 'enter' }) && <FootNote>{COPY.first.alone} <To place={{ to: 'enter' }}>{COPY.first.invite}</To></FootNote>}
+      {t.unread === 'unasked' && status.value?.model === 'ask' && t.mayGo && <MayGo words={t.mayGo} onYes={() => { said.value = true; }} />}
+      {said.value && !going && !t.question && <Older />}
+      {t.unread === 'held' && t.state === 'kept' && <div class="gutter"><MakeTask turn={t.id} words={t.alone?.task} /></div>}
+      {t.alone && <section class="gutter people-say works" aria-label={t.alone.works}><p class="second">{t.alone.works}</p><button type="button" onClick={() => void offer(t.alone!.try)}>{t.alone.try}</button></section>}
+      {t.unread === 'held' && status.value?.ready && !status.value.model && opens({ to: 'enter' }) && t.alone && <FootNote>{t.alone.invite} <To place={{ to: 'enter' }}>{t.alone.have}</To></FootNote>}
       {t.care && <Care care={t.care} />}
       {t.gives && <div class="gutter now-gives"><p class="second">{t.gives}</p><Undo key={t.change} change={t.change!} /></div>}
       {t.futures && t.state === 'choosing' && <Choosing t={t} futures={t.futures} />}
       {t.question && (t.state === 'asking' || t.state === 'stopped') && <Asking t={t} question={t.question} />}
+      {t.mayRing && t.question && <NoRing />}
       {t.shows && <Shown shows={t.shows} />}
       {t.first && <NowInVidura t={t} title={t.first.title} />}
       {rows && <Card><ul role="list" class="rows ruled in-card arriving">{t.became.map((r) => <ListRow key={r.id} row={r} />)}</ul></Card>}
+      {t.mayRing && !t.question && <NoRing />}
       {t.leaving && <Leaving how={t.leaving} />}
       {t.could && <Could could={t.could} />}
       {t.lists?.map((l) => <section key={l.title} class="gutter moved"><h2 class="label">{l.title}</h2><Rows>{l.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>)}

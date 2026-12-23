@@ -1,4 +1,8 @@
 // How Vidura is used, as the device tells it: nothing before a yes, nothing that is not on the public list, one answer a week, and no words but by a tap.
+import { setIndia } from '@vidura/assistant';
+import { INDIA } from '../../assistant/src/india.ts';
+import { L } from '../src/lines.ts';
+import { telling } from '../src/telling.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { AGAIN, message, PLACES, QUESTIONS, type Question, STAYS, type Message } from '@vidura/assistant/counting';
@@ -96,7 +100,7 @@ test('the question: in the second week, on a calm day, both answers beside each 
   const seen = person(); await seen.e.say('Paid 600 for dinner'); await seen.go(8); for (let i = 0; i < 2; i++) { assert.ok(await offer(seen.e)); await seen.e.run({ do: 'offered', key: 'counts', how: 'seen' }); await seen.go(1); } assert.equal(await offer(seen.e), undefined, 'ignored twice is an answer too');
 });
 test('nobody is asked in a bad time, or where there is no way out', async () => {
-  for (const words of ['no point in anything today', 'The funeral is on Friday', 'Migraine again, bad one', 'Remind me to take my tablet at eight']) { const p = person(); await p.e.say('Paid 600 for dinner'); await p.go(8); assert.ok(await offer(p.e), 'it would be asked'); await p.e.say(words); assert.equal(await offer(p.e), undefined, words); await p.go(3); assert.equal(await offer(p.e), undefined, words); }
+  for (const words of ['no point in anything today', 'The funeral is on Friday', 'Migraine again, bad one', 'Remind me to take my tablet every morning at eight']) { const p = person(); await p.e.say('Paid 600 for dinner'); await p.go(8); assert.ok(await offer(p.e), 'it would be asked'); await p.e.say(words); assert.equal(await offer(p.e), undefined, words); await p.go(3); assert.equal(await offer(p.e), undefined, words); }
   const early = person(); await early.e.say('Paid 600 for dinner'); await early.go(8 - 3 / 24); assert.equal(await offer(early.e), undefined, 'not before noon');
   const alone = person({ send: undefined }); await alone.e.say('Paid 600 for dinner'); await alone.go(8); assert.equal(await offer(alone.e), undefined); const v = await leaves(alone.e); assert.equal(v.counts, undefined); assert.ok(!v.promises.some((x) => x.id === 'counts'));
 });
@@ -105,7 +109,7 @@ test('the answers come from the records of the last four weeks, and none of them
   assert.deepEqual(now(), { relied: false, unprompted: false, tasks: false, ring: false, choices: false, money: false, statement: false, goals: false, body: false }, 'too few sentences to say how many were taken back');
   await p.e.say('Paid 600 for dinner'); assert.equal(now().money, false, 'one day'); await p.go(1); await p.e.say('Paid 80 for tea'); assert.equal(now().money, true); await done('Buy milk'); assert.equal(now().tasks, true); assert.equal(now().relied, false);
   await p.go(7); await done('Buy bread'); await p.go(7); await done('Buy rice'); assert.deepEqual([now().relied, now().unprompted], [true, true]); await p.go(40); assert.deepEqual([now().relied, now().tasks, now().money], [false, false, false], day());
-  const t = person(); await t.e.say('Remind me to take my tablet at eight'); for (let i = 0; i < 9; i++) { await t.go(1); const dose = t.e.store.between(t.e.ctx().today, t.e.ctx().today).find((h) => h.slot); if (dose) await t.e.run({ do: 'tick', id: dose.id, done: true }); }
+  const t = person(); await t.e.say('Remind me to take my tablet every morning at eight'); for (let i = 0; i < 9; i++) { await t.go(1); const dose = t.e.store.between(t.e.ctx().today, t.e.ctx().today).find((h) => h.slot); if (dose) await t.e.run({ do: 'tick', id: dose.id, done: true }); }
   const said = truths(t.e.ctx(), 'android'); assert.equal(said.body, false); assert.equal(said.hours, true); for (const q of Object.values(QUESTIONS)) assert.doesNotMatch(q.ask.replace('Medicines are left out.', ''), /medicine|tablet|sealed|care/i);
   await p.e.say('Slept 11 to 6'); assert.equal(now().body, true); for (let i = 0; i < 20; i++) await p.e.say('Buy bread'); assert.equal(now().undone, false); for (let i = 0; i < 4; i++) { const x = await p.e.say('Buy onions'); assert.ok((await p.e.run({ do: 'undo', change: x.change! })).ok); } assert.equal(now().undone, true);
   const m = truths(demoEngine().ctx(), 'android'); assert.deepEqual([m.ring, m.goals, m.money, m.body], [undefined, true, true, true]);
@@ -116,6 +120,13 @@ test('a line to the makers: nothing goes before the tap, names are swapped out, 
   const p = demoPerson(); const { shown } = await tell(p.e, 'Asha and I  want one list. Call 98450 12345'); assert.ok(shown); assert.doesNotMatch(shown, /Asha|98450|12345/); assert.equal(p.sent.length, 0);
   const d = await tell(p.e, shown, true, 'wish'); assert.equal(d.line, 'Sent. I cannot tell you if or when something comes of it.'); assert.deepEqual(p.sent.map((x) => [x.to, JSON.parse(x.body)]), [['words', { kind: 'wish', words: shown, first: true, on: 'web', ticket: '' }]]);
   await tell(p.e, 'Two', true); assert.equal(JSON.parse(p.sent[1].body).first, false); assert.equal((await tell(p.e, '   ')).line, 'There is nothing to send yet.'); assert.ok((await tell(p.e, 'x'.repeat(900))).shown!.length <= 400);
+});
+test('a line that needs the table of number words waits for it, and goes nowhere when it does not come', async () => {
+  const p = demoPerson(); setIndia(undefined); try {
+    const fetch = telling.fetch; telling.fetch = async () => { throw new TypeError('Failed to fetch'); };
+    try { for (const sure of [undefined, true] as const) assert.deepEqual(await tell(p.e, 'otp एकवीस पंचवीस सत्तर', sure), { ok: false, line: L.notReadYet }); assert.equal(p.sent.length, 0); } finally { telling.fetch = fetch; }
+    assert.deepEqual(await tell(p.e, 'otp एकवीस पंचवीस सत्तर', true), { ok: false, line: L.tell.sealed }); assert.equal(p.sent.length, 0);
+  } finally { setIndia(INDIA); }
 });
 test('a line with danger, a medicine or a secret in it never goes, also when it is sent anyway', async () => {
   const p = demoPerson(); for (const sure of [undefined, true] as const) { for (const w of ['i want to kill myself', 'no point in living']) assert.deepEqual(await tell(p.e, w, sure), { ok: false, care: true }); for (const w of ['Tell me which tablet to take', 'My insulin should ring twice', 'मेरी दवाई दो बार बजे', 'నా టాబ్లెట్ రెండుసార్లు మోగాలి']) assert.match((await tell(p.e, w, sure)).line!, /medicine/); for (const w of ['my PAN is ABCPE1234F', 'the otp is 482913']) assert.match((await tell(p.e, w, sure)).line!, /number or a password/); }

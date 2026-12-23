@@ -74,14 +74,16 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with: { node-version: 24 }
-      - name: Boot a simulated iPhone
-        timeout-minutes: 9
-        run: |
-          id=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;const k=Object.keys(d).filter(k=>/iOS/.test(k)&&d[k].some(x=>/iPhone/.test(x.name))).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).pop();console.error(k);console.log(d[k].find(x=>/iPhone/.test(x.name)).udid)')
-          xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" -b
+      # Before the simulator: its first start leaves this machine with a load of 440 to 1,010 instead of 23 (51204760058), and Safari was timed in that.
       - name: Leave, reload, come back, and a start that fails, on the Mac
         timeout-minutes: 8
         run: node packages/engine/e2e/apple.mjs safari
+      # Its first start moves its settings, and takes five and a half to over eight minutes when all is well. With nine it was stopped twice on 22 December.
+      - name: Boot a simulated iPhone
+        timeout-minutes: 15
+        run: |
+          id=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;const k=Object.keys(d).filter(k=>/iOS/.test(k)&&d[k].some(x=>/iPhone/.test(x.name))).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).pop();console.error(k);console.log(d[k].find(x=>/iPhone/.test(x.name)).udid)')
+          xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" -b
       - name: The same on the iPhone
         timeout-minutes: 8
         run: node packages/engine/e2e/apple.mjs ios

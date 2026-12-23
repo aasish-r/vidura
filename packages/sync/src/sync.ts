@@ -1,7 +1,7 @@
 // One device's side of the vault: take in what others wrote, send what was written here, fold the log when it is long.
 // Nothing here runs on a timer (see loop.ts) and nothing here knows what a change means: it moves sealed parcels (see merge.ts).
 import { NewerKey, RingError, TooNew, equal } from '@vidura/crypto';
-import { type Account, Forgotten } from './account.ts';
+import { type Account, Forgotten, Refused } from './account.ts';
 import { decode, encode } from './cbor.ts';
 import { type Box, type Fold, type Head, type Lost, type Part, boxIn, boxOut, partIn, partOut } from './format.ts';
 import { type Merge, tagOf } from './merge.ts';
@@ -20,7 +20,7 @@ export type What =
   | 'broken'        // a box does not open: changed, or put in another's place. The person may say to go on without it: `goOn`
   | 'rolled-back'   // the server knows less than it did
   | 'ring'          // the list of devices does not follow from the one we know
-  | 'refused';      // the server says a request of ours breaks a rule
+  | 'refused';      // for an hour the server has said that a request of ours breaks a rule. Before that it is only waited for: see REFUSED
 /** The vault is full. Reading still works. */
 export class Full extends Error {}
 /** One change is too large to send. Files go through sendFile. */
@@ -46,6 +46,7 @@ interface Meta {
   differs: boolean;
   trimmed: number;                      // when old values last left the undo history
   fault: What | null; bad: Place | null;
+  refused: { from: number; at: number } | null;      // since when the server has plainly said no, and when it did last
   skip: Place | null;                   // the person said to go on without this one
   /** This device went on without these boxes. `seq`: the row of the last of them. `epoch`: the newest key epoch before the first. `snap`: part of the snapshot up to this row was
    *  lost, so it may lack a great deal, and never folds. `loose`: not even the numbers of the others' boxes are known. `had`: what it had read before
@@ -60,8 +61,12 @@ interface Meta {
   told: Lost[];                         // boxes of mine that somebody could not open: what I lacked was said again for each
 }
 const NEW: Meta = {
-  dev: 0, n: 0, skew: 0, newest: '', cursor: 0, epoch: 0, read: {}, folded: 0, since: 0, forgets: false, forget: null, mark: null, joining: null, differs: false, trimmed: 0, fault: null, bad: null, skip: null, missing: null, ahead: 0, wants: false, has: [], told: [], less: {},
+  dev: 0, n: 0, skew: 0, newest: '', cursor: 0, epoch: 0, read: {}, folded: 0, since: 0, forgets: false, forget: null, mark: null, joining: null, differs: false, trimmed: 0, fault: null, bad: null, refused: null, skip: null, missing: null, ahead: 0, wants: false, has: [], told: [], less: {},
 };
+
+/** A plain no is mostly a server that is a few minutes older than this page, and goes by itself. When it has been so for an hour, it is called a fault, and still tried.
+ *  `apart`: two that lie further from each other belong to two different days. */
+export const REFUSED = { hour: 3_600_000, apart: 1_800_000 } as const;
 
 /** When to fold. */
 export const FOLD = { boxes: 1000, bytes: 2_000_000, mine: 10 * 60_000, others: 86_400_000 } as const;
@@ -148,15 +153,22 @@ export class Sync {
       await this.#dropFiles();
       const now = this.#o.now();
       if (Math.abs(now - this.#meta.trimmed) > 86_400_000) { this.#merge.trim(now - UNDO); this.#save({ trimmed: now }); }
-      if (this.#meta.fault) this.#save({ fault: null, bad: null });                    // it has been to the end of the log, and everything fits
+      if (this.#meta.fault || this.#meta.refused) this.#save({ fault: null, bad: null, refused: null });                    // it has been to the end of the log, and everything fits
     } catch (e) {
-      const what = e instanceof Fault ? e.what : e instanceof RingError ? 'ring' as const : null;
+      const what = e instanceof Fault ? e.what : e instanceof RingError ? 'ring' as const : e instanceof Refused && e.why !== 'lone' && this.#longRefused() ? 'refused' as const : null;
       if (!what) throw e;
       this.#look = false; this.#save({ fault: what, bad: e instanceof Fault ? e.at : null });
       throw e instanceof Fault ? e : new Fault(what);
     }
   }
-  /** The person asked to try again. What stopped it is said until a round has found that all fits. */
+  /** Notes that the server said no, and says whether it has done so for an hour. */
+  #longRefused(): boolean {
+    const now = this.#o.now(), { refused: r } = this.#meta, from = r && now >= r.at && now - r.at <= REFUSED.apart ? r.from : now;
+    this.#save({ refused: { from, at: now } }); return now - from >= REFUSED.hour;
+  }
+  /** The server says no at the moment, and nothing has been sent since then. */
+  get refused(): boolean { return !!this.#meta.refused; }
+  /** It is time to look again, or the person asked to. What stopped it is said until a round has found that all fits. */
   retry(): void { this.#look = true; }
   /** A box does not open, and the person said to go on without it. Nothing on this device is lost. The other devices are asked to write everything
    *  down afresh, and what was in that box comes with it if one of them has it. false: this is not that kind of fault. */
@@ -211,12 +223,13 @@ export class Sync {
       if (!items.length) return;
       const r = await this.#account.call('push', { items: items.map(({ n, box }) => ({ n, box })) });
       if (!isNo(r)) { this.#save({}, { done: items[items.length - 1].n }); this.#clock(r.now); await this.#account.follow(r.ring); tries = 0; continue; }
-      if (++tries > 5) throw new Fault('refused');
+      if (++tries > 5) throw new Refused(r.no);
       if (r.no === 'old-key') await this.#relock(r.lastN ?? 0);
       else if (r.no === 'copy') { await this.#account.renew(); await this.settle(); await this.#box(); }
       else if (r.no === 'full') throw new Full('the vault is full');
       else if (r.no === 'unknown') throw new Forgotten('the vault has gone');
-      else throw new Fault(r.no === 'gap' ? 'rolled-back' : 'refused');
+      else if (r.no === 'gap') throw new Fault('rolled-back');
+      else throw new Refused(r.no);
     }
   }
   /** The key changed. What arrived under the old one is dropped here, and the rest is locked again under the new one, with the same numbers. */
@@ -238,7 +251,7 @@ export class Sync {
     await this.settle();
     for (;;) {
       const { cursor } = this.#meta, r = await this.#account.call('pull', { after: cursor, max: LIMITS.pull });
-      if (isNo(r)) { if (r.no === 'unknown') throw new Forgotten('the vault has gone'); throw new Fault('refused'); }
+      if (isNo(r)) { if (r.no === 'unknown') throw new Forgotten('the vault has gone'); throw new Refused(r.no); }
       if (r.head < Math.max(cursor, this.#meta.ahead)) throw new Fault('rolled-back');
       this.#clock(r.now); await this.#account.follow(r.ring);
       if (r.snap) { if (r.snap.upto <= cursor) throw new Fault('withheld'); await this.#join(r.snap); continue; }
@@ -367,7 +380,7 @@ export class Sync {
       const { joining } = this.#meta, i = joining!.next;
       if (i === snap.parts) break;
       const r = await this.#account.call('part', { snap: snap.id, i });
-      if (isNo(r)) { if (r.no === 'gone') return; throw new Fault('refused'); }      // replaced meanwhile: the next pull says by what
+      if (isNo(r)) { if (r.no === 'gone') return; throw new Refused(r.no); }      // replaced meanwhile: the next pull says by what
       let p: Part;
       try { p = await this.#newer(() => this.#openPart(snap, i, r.box)); } catch (e) {
         const { skip } = this.#meta; if (!(e instanceof Fault)) throw e;
@@ -437,7 +450,7 @@ export class Sync {
   /** Not folded. Another device was first, or the key changed, or it is too much for today: later. That a snapshot breaks a rule is a mistake of ours, and is shown:
    *  otherwise forgotten words would stay on the server, and nobody would know. */
   #notNow(why: Why): false {
-    if (why === 'bad') throw new Fault('refused');
+    if (why === 'bad') throw new Refused(why);
     if (why === 'full') this.#foldAfter = this.#o.now() + 3_600_000;
     return false;
   }
@@ -453,7 +466,7 @@ export class Sync {
         const box = this.#account.lock.seal({ at: 'file', file, i, parts }, body.subarray(i * FILE_TEXT, (i + 1) * FILE_TEXT)), r = await this.#account.call('filePut', { file, i, parts, box });
         if (!isNo(r)) break;
         if (r.no === 'full') throw new Full('the vault is full');
-        if (r.no !== 'old-key' || tries > 3) throw new Fault('refused');
+        if (r.no !== 'old-key' || tries > 3) throw new Refused(r.no);
         await this.#account.refresh();                                    // the key has changed: this part again, under the new one
       }
     }

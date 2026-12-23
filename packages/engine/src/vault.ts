@@ -1,5 +1,5 @@
 // Sync, joined to the records. A change and the parcel that will carry it are written in one transaction, and so are a row from the server and what it held.
-import { type Change, mergeOf, openChange, packChange, deviceOf, type Id, type Stamp, wallAt } from '@vidura/core';
+import { type Change, mergeOf, openChange, packChange, deviceOf, type Id, type Stamp, wallAt, livedOn } from '@vidura/core';
 import { b64, Sealed, unb64 } from '@vidura/crypto';
 import { Account, type Clockwork, Shut, Loop, MemoryStore, Offline, type Seeds, type State, type Statement, type Store, Sync, sqlStore, tagOf, type Transport, Unopenable } from '@vidura/sync';
 import type { Status } from './api.ts';
@@ -49,7 +49,7 @@ const SAID: Partial<Record<State, Status['sync']>> = { none: 'none', synced: 'sy
 class Ended extends Error { override name = 'Ended'; }
 /** There is no server to listen to any more: it would only be asked again and again. */
 const GONE = new Set<State>(['removed', 'forgotten']);
-const moment = (c: Ctx, ms: number): string => { const w = wallAt(Math.floor(ms / 60_000), c.w.zone), day = w.slice(0, 10); return `${day === c.today ? '' : `${spoken(c.f, day, c.today)}, `}${c.f.clock(w)}`; };
+const moment = (c: Ctx, ms: number): string => { const w = wallAt(Math.floor(ms / 60_000), c.w.zone), day = livedOn(c.w, w); return `${day === c.today ? '' : `${spoken(c.f, day, c.today)}, `}${c.f.clock(w)}`; };
 
 export async function openVault(o: VaultSetup & Around): Promise<Vault> {
   /** While a change of ours is being written, sync's rows wait here to go with it. */
@@ -77,10 +77,11 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
     const first = !store.slot('sync'), all = first ? face.renumber(tagOf(account.dev), o.life().store.retold().map(packChange) as never) : [];
     sync = new Sync({ store, merge: face, account, now: o.clock, onEarly: draw, onWork: () => loop?.work() });
     // Something may have been said between the start of the engine and the moment the keys were there. It is in the log, and is sent now.
-    const late = first ? [] : [...o.life().store.log.values()].filter((c) => !c.old && c.at > last() && deviceOf(c.at) === o.life().store.device).sort((a, b) => (a.at < b.at ? -1 : 1));
+    const late = first ? [] : o.life().store.log.here().map(([, c]) => c).filter((c) => !c.old && c.at > last() && deviceOf(c.at) === o.life().store.device).sort((a, b) => (a.at < b.at ? -1 : 1));
     if (all.length) sync.add(all.map((change) => ({ at: openChange(change).at, change }))); else if (late.length) landed(send(late)); else landed([]);
     if (first) { told = o.life().store.seen.get(o.life().store.device) ?? ''; landed([keep('told', told)]); }
-    loop = new Loop(sync, () => !!account.vault, (s) => { if (GONE.has(s.state)) hush(); seen = false; heard(s.state, s.last); o.refresh(); }, o.clockwork); hush = account.listen((head, ring) => loop?.heard(head, ring !== undefined && ring > account.lock.ring.n));
+    loop = new Loop(sync, () => !!account.vault, (s) => { if (GONE.has(s.state)) { hush(); quiet = true; } else if (quiet && s.state === 'synced') hear(); seen = false; heard(s.state, s.last); o.refresh(); }, o.clockwork);
+    let quiet = false; const hear = () => { quiet = false; hush = account.listen((head, ring) => loop?.heard(head, ring !== undefined && ring > account.lock.ring.n)); }; hear();
   }
   let copied = o.sql ? kept<number>(o.sql, 'copied') : undefined, was: State = 'none';
   /** Kept, because "Last locked copy: 9 days ago" has to be true after a restart too. */
@@ -92,6 +93,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
   const stopped = (): NonNullable<Status['stopped']> | undefined => { const s = loop?.status, kept = sync?.fault;
     // No answer is no all-clear: what stopped the copying stands until it has been looked at and fits.
     return !s || s.state === 'working' || SAID[s.state] ? kept ? kept === 'broken' ? 'broken' : 'fault' : undefined : s.what === 'broken' ? 'broken' : s.state as NonNullable<Status['stopped']>; };
+  const words = (why: NonNullable<Status['stopped']>): string => (why === 'fault' && sync?.fault === 'refused' ? L.copy.refused(!!copied) : L.copy.stopped[why]);
   if (account.vault) begin();
   return {
     account,
@@ -108,7 +110,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
     },
     async goOn() { if (!sync?.goOn()) return false; await loop!.now(); return true; },
     async again() { if (!sync || !loop) return false; sync.retry(); await loop.now(); if (sync.fault && SAID[loop.status.state]) throw new Offline('nobody answered'); return !sync.fault; },
-    stopped() { const why = stopped(); return why && L.copy.stopped[why]; },
+    stopped() { const why = stopped(); return why && words(why); },
     copied: () => copied, heard: () => loop?.status.state === 'synced' || loop?.status.state === 'waiting', now: () => sync?.now() ?? o.clock(),
     async go() { if (!sync) { if (!account.vault) return; begin(); } await loop!.now(); },
     stop() { hush(); loop?.stop(); }, end() { over = true; hush(); loop?.stop(); },
@@ -125,7 +127,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
       const n = sync?.waiting ?? s.waiting; if (n && shown === 'synced') shown = 'waiting';
       const why = stopped();
       const last = copied === undefined ? undefined : moment(c, copied);
-      const copy = why === 'update' && c.place.kind === 'phone' ? L.copyNeedsApp : why ? L.copy.stopped[why] : shown === 'synced' && last && !sync?.differs ? L.copy.last(last) : [n ? L.copy.waiting(n) : last ? L.copy.last(last) : L.copy.soon, shown === 'resting' ? L.copy.rests(c.f.clock(wallAt(Math.floor((Math.floor(o.clock() / 864e5) + 1) * 1440), c.w.zone))) : '', shown === 'offline' && n ? L.copy.offline : '', sync?.differs ? L.copy.differs : ''].filter(Boolean).join(' ');
+      const copy = why === 'update' && c.place.kind === 'phone' ? L.copyNeedsApp : why ? words(why) : shown === 'synced' && last && !sync?.differs ? L.copy.last(last) : [n ? L.copy.waiting(n) : last ? L.copy.last(last) : L.copy.soon, n && sync?.refused ? last ? L.copy.last(last) : L.copy.notYet : '', shown === 'resting' ? L.copy.rests(c.f.clock(wallAt(Math.floor((Math.floor(o.clock() / 864e5) + 1) * 1440), c.w.zone))) : '', shown === 'offline' && n ? L.copy.offline : '', sync?.differs ? L.copy.differs : ''].filter(Boolean).join(' ');
       return { sync: shown, copy, ...base, ...(why ? { stopped: why } : {}), ...(last === undefined ? {} : { lastSynced: last }) };
     },
   };

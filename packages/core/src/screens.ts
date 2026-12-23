@@ -1,12 +1,12 @@
 // What stands behind the screens: each is a question over the same three records. Nothing here writes.
 import { isMoney } from './currency.ts';
-import { isThing, type Day, type Happening, type Id, type Thing } from './schema.ts';
+import { isThing, type Day, type Happening, type Id, type Thing, type Wall } from './schema.ts';
 import { goesBy, type Store } from './store.ts';
 import { isDose } from './dose.ts';
 import { giveOf, opens, sideOf, weigh, without, type Future, type World } from './futures.ts';
 import { balance, history } from './lines.ts';
 import { search, why, type Block, type Item } from './plan.ts';
-import { addDays, dayNo, dayOf, instant, offset, span, wall, wallAt } from './time.ts';
+import { addDays, dayNo, dayOf, instant, nightOf, offset, span, wall, wallAt } from './time.ts';
 
 const name = (s: Store, h: Happening) => h.text ?? s.find(h.thing)?.name ?? '';
 
@@ -19,9 +19,15 @@ const onMyDay = (w: World, h: Happening): boolean => {
   if (!t || !isThing(t)) return false;
   return t.role === 'task' || t.role === 'rhythm' && !t.serves && (t.holder === undefined || t.holder === w.me);
 };
+/** The page on which it stands. A day lasts until four, so the call of half past midnight is the last thing of the evening before and stands nowhere else. A night's sleep keeps the day it ends on.
+ *  Whoever is up for the day already, before four, has that hour on the day that has begun. */
+export function pageOf(w: World, h: Happening): Day {
+  const { day, start } = h.when; if (!start || start.slice(0, 10) !== day || nightOf(start) === day || isNight(w.s, h) || h.effects.some((e) => goesBy(e.thing, 'sleep'))) return day;
+  return instant(start, w.zone) <= w.now ? livedOn(w, start) : today(w) >= day ? day : nightOf(start);
+}
 /** One day: done above, not marked, planned below, and what has a day but no hour. */
 export function day(w: World, d: Day) {
-  const all = w.s.between(d, d).filter((h) => h.act === 'do' && h.state !== 'skipped' && onMyDay(w, h));
+  const all = w.s.between(d, addDays(d, 1)).filter((h) => pageOf(w, h) === d && h.act === 'do' && h.state !== 'skipped' && onMyDay(w, h));
   const from = (h: Happening) => span(h.when, w.zone)?.[0] ?? -1, inOrder = (hs: Happening[]) => hs.sort((a, b) => from(a) - from(b));
   const planned = all.filter((h) => h.state === 'planned'), timed = planned.filter((h) => h.when.start), past = (h: Happening) => span(h.when, w.zone)![1] <= w.now;
   return {
@@ -39,6 +45,8 @@ export function today(w: World): Day {
     .filter((h) => h.state === 'done' && h.when.start && (h.when.minutes ?? 0) >= 180 && h.effects.some((e) => goesBy(e.thing, 'sleep'))).map((h) => ({ t: span(h.when, w.zone)![1], day: h.when.day })).sort((a, b) => a.t - b.t);
   return dayOf(w.now, w.zone, wakes);
 }
+/** The day on which something was done, as it was lived. This is the one place that turns a moment gone by into a day: its calendar day is one ahead between midnight and four. */
+export const livedOn = (w: World, at: Day | Wall): Day => nightOf(at) === at.slice(0, 10) ? at.slice(0, 10) : today({ ...w, now: instant(at, w.zone) });
 
 /** Tasks, TasksWork, TasksShared, WebTasks. A repeating chore is a task when someone holds it. */
 export const isTask = (t: Thing) => t.state !== 'done' && t.state !== 'dropped' && (t.role === 'task' || t.role === 'rhythm' && t.holder !== undefined);

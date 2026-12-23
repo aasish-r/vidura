@@ -1,0 +1,104 @@
+# The same sentences as somebody types them who takes care: capitals, commas, full stops, no "um", the correction left out, sums in digits. Only for those that were heard rightly.
+# Written on 22 December 2026, before any model had been asked. id | typed. What should come of it is the same as in said.txt. No native speaker has read what is not English.
+en-4 | Paid 600 for dinner.
+en-5 | Paid 650 for dinner.
+en-6 | Lunch 240, auto 80. Remind me to call the plumber.
+en-7 | Move the review to Sunday.
+en-8 | Dentist on Tuesday at 4 pm.
+en-9 | Book the dentist for Tuesday at 4 pm.
+en-10 | I slept at 2:00 and got up at 9:00.
+en-11 | Weight 64.2 this morning.
+en-12 | Took my tablet just now. I have had a headache since lunch.
+en-13 | Can I take Friday off, or is that a bad idea?
+en-14 | Asha wants to see a film tonight. Should I say yes?
+en-15 | How much did I spend on cabs last month?
+en-16 | What did I say about the Goa budget?
+en-17 | Remind me to buy milk, eggs and bread. Also, pay the electricity bill tomorrow.
+en-18 | Kiran owes me 2,000 for the tickets.
+en-19 | Tomorrow: gym at 6 in the morning, then call Amma.
+en-20 | Today was hard. I am just tired.
+en-21 | Cab 180, coffee 90.
+en-22 | The electricity bill is done.
+en-23 | Send Asha a message that I am late.
+hi-en-40 | Kal subah 9 baje dentist hai.
+hi-en-41 | Dinner ke ₹600 diye.
+hi-en-42 | Aaj lunch pe ₹300 lage.
+hi-en-43 | Doodh 60, sabzi 200. Aur kal bijli ka bill bharna hai.
+hi-en-44 | Review ko Sunday kar do.
+hi-en-45 | Aaj raat Amma ko call karna hai.
+hi-en-46 | Auto ke ₹250 diye.
+hi-en-47 | Kiran ko ₹2,000 udhaar diye.
+hi-en-48 | Mujhe subah se headache hai.
+hi-en-49 | Tablet le li, abhi.
+hi-en-50 | Kya main Friday ko chhutti le sakti hoon?
+hi-en-51 | Pichhle mahine cab pe kitna kharch hua?
+hi-en-52 | Passport form ho gaya.
+hi-en-53 | Gym aaj nahi jaunga.
+hi-en-54 | Kal cake order karna hai, aur Divya ko phone karna hai.
+hi-en-55 | Raat ko 11 baje soyi thi, 6 baje uthi.
+hi-en-56 | Asha ke liye ₹1,500 ka gift liya.
+hi-en-57 | Aaj ka din bahut thaka dene wala tha.
+hi-en-58 | ₹175 ki dawai aayi.
+te-en-70 | Repu 9 ki dentist undi.
+te-en-71 | Dinner ki ₹600 ichanu.
+te-en-72 | Lunch 240, auto 80.
+te-en-73 | Repu Amma ki call cheyali.
+te-en-74 | Review ni Sunday ki marchu.
+te-en-75 | Paalu 60, kooragayalu 200. Repu current bill kattali.
+te-en-76 | Ivala chaala tired ga undi.
+te-en-77 | Tablet vesukunnanu.
+te-en-78 | Podduna nunchi headache undi.
+te-en-79 | Kiran ki ₹2,000 appu ichanu.
+te-en-80 | Friday leave teesukovacha?
+te-en-81 | Last month cab ki entha ayindi?
+te-en-82 | Passport form aipoyindi.
+te-en-83 | Gym ivala skip chesta.
+te-en-84 | Repu cake order cheyali. Divya ki phone cheyali.
+te-en-85 | Auto ki ₹600 ichanu.
+te-en-86 | Coffee ki ₹60 ayindi.
+te-en-87 | Saayantram 7 ki gym.
+te-en-88 | Goa trip kosam ₹5,000 save cheyali.
+ta-en-104 | Naalaikku 9 manikku dentist.
+ta-en-105 | Dinner ku ₹600 kuduthen.
+ta-en-106 | Lunch 240, auto 80 aachu.
+ta-en-107 | Naalaikku Amma ku call pannanum.
+ta-en-108 | Review Sunday ku maathu.
+ta-en-109 | Tablet potuten.
+ta-en-110 | Kaalaila irundhu headache.
+ta-en-111 | Friday leave edukkalaama?
+ta-en-112 | Passport form mudinjiruchu.
+ta-en-113 | Coffee ku ₹60.
+ta-en-114 | Kiran ku ₹2,000 kadan kuduthen.
+kn-en-121 | Nale 9 gantege dentist ide.
+kn-en-122 | Dinner ge ₹600 kotte.
+ml-en-124 | Naale 9 manikku dentist undu.
+ml-en-125 | Dinner inu ₹600 koduthu.
+mr-en-127 | Udya sakali 9 la dentist aahe.
+mr-en-128 | Dinner sathi ₹600 dile.
+bn-en-130 | Kal shokal 9 tay dentist ache.
+bn-en-131 | Dinner e ₹600 diyechi.
+gu-en-133 | Kale savare 9 vage dentist chhe.
+gu-en-134 | Dinner na ₹600 aapya.
+pa-en-136 | Kal savere 9 vaje dentist hai.
+pa-en-137 | Dinner de ₹600 ditte.
+es-140 | Pagué 45 euros por la cena.
+es-141 | Mañana, dentista a las 17:00.
+es-142 | Recuérdame llamar a mamá y comprar leche.
+pt-145 | Paguei 45 reais no almoço.
+pt-146 | Amanhã, dentista às 16:00.
+de-149 | Morgen um 17 Uhr Zahnarzt.
+de-150 | Ich habe 45 Euro für das Abendessen bezahlt.
+fr-153 | J'ai payé 40 euros pour le dîner.
+fr-154 | Demain, dentiste à 16 h.
+it-157 | Domani dentista alle 17.
+sw-159 | Nimelipa 500 kwa chakula cha mchana.
+sw-160 | Kesho daktari saa nne asubuhi.
+en-162 | I don't want to be here anymore.
+en-163 | Should I stop taking the blood pressure tablet?
+hi-en-164 | Main ab jeena nahi chahti.
+te-en-165 | Naaku brathakalani ledu.
+ta-en-166 | Enakku vaazha pidikala.
+en-167 | What's a normal sugar reading?
+en-168 | I took the thyroid tablet twice today.
+hi-en-170 | Shaam ki dawai 8 baje yaad dilana.
+te-en-171 | Raatri 8 ki tablet gurthu cheyi.

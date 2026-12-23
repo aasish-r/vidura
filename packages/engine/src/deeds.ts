@@ -9,6 +9,20 @@ import { upper } from './format.ts';
 import { packOf } from './place.ts';
 import type { Ctx } from './views/types.ts';
 
+/**
+ * What a sentence makes has an id that is worked out from the sentence, the kind of record and a number, and not one by chance. So two devices that file the same
+ * sentence before they have met write one record and not two. A sum is not in it: what was forgotten leaves its id behind, and that must say nothing.
+ */
+export function idsFrom(c: Ctx, from: Id): (kind: string) => Id {
+  const n = new Map<string, number>(), taken = (id: Id) => c.s.recs.has(id) || c.s.forgotten.has(id);
+  return (kind) => { for (;;) { const i = (n.get(kind) ?? 0) + 1; n.set(kind, i); const id = mixed(`${from} ${kind} ${i}`); if (!taken(id)) return id; } };
+}
+/** Sixteen letters of 32, as an id by chance has, that are always the same for the same text. Two rounds of cyrb53, which spreads well and is no secret. */
+function mixed(text: string): Id {
+  const half = (seed: number) => { let a = 0xdeadbeef ^ seed, b = 0x41c6ce57 ^ seed; for (let i = 0; i < text.length; i++) { const x = text.charCodeAt(i); a = Math.imul(a ^ x, 2654435761); b = Math.imul(b ^ x, 1597334677); } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return [a >>> 0, b >>> 0]; };
+  return [...half(1), ...half(2)].map((x) => (x >>> 0).toString(32).padStart(7, '0').slice(-4)).join('');
+}
+
 type Next = Rec | { id: Id; gone: true };
 export interface Filed { recs: Next[]; forget: Id[]; placed?: number; left?: number }
 
@@ -37,7 +51,8 @@ export function legsFor(c: Ctx, what: string, n: number, unit: string, from: Id,
 class Filing {
   private readonly c: Ctx; private readonly d: Draft; private readonly from: Id; private readonly here?: Go;
   private gone: Next[] = []; private forget: Id[] = []; private placed?: number; private left?: number;
-  constructor(c: Ctx, d: Draft, from: Id, here?: Go) { this.c = c; this.d = d; this.from = from; this.here = here; }
+  private readonly own: (kind: string) => Id;
+  constructor(c: Ctx, d: Draft, from: Id, here?: Go) { this.own = idsFrom(c, from); this.c = { ...c, id: () => this.own('more') }; this.d = d; this.from = from; this.here = here; }
   out(): Filed { return { recs: [...this.d.records(), ...this.gone], forget: this.forget, ...(this.placed !== undefined ? { placed: this.placed, left: this.left ?? 0 } : {}) }; }
 
   /** Every new record names the sentence it came from. One that was there already gains it as one more witness. */
@@ -45,8 +60,8 @@ class Filing {
   /** Changes to what is there keep their own witnesses: it was not this sentence that made them. */
   private change(rs: Next[]): void { for (const r of rs) if ('gone' in r) this.gone.push(r as { id: Id; gone: true }); else this.d.set(r as Rec); }
   private get mine() { return { by: this.c.w.me, via: 'said' as const }; }
-  private thing(role: Thing['role'], name: string, more: Partial<Thing> = {}): Thing { return { id: this.c.id(), role, name, ...this.mine, made: this.c.now, ...more }; }
-  private hap(more: Partial<Happening> & Pick<Happening, 'when'>): Happening { return { id: this.c.id(), act: 'do', ...this.mine, state: more.when.day <= this.c.today ? 'done' : 'planned', effects: [], ...more }; }
+  private thing(role: Thing['role'], name: string, more: Partial<Thing> = {}): Thing { return { id: this.own(role), role, name, ...this.mine, made: this.c.now, ...more }; }
+  private hap(more: Partial<Happening> & Pick<Happening, 'when'>): Happening { return { id: this.own('do'), act: 'do', ...this.mine, state: more.when.day <= this.c.today ? 'done' : 'planned', effects: [], ...more }; }
 
   one(given: Deed): void {
     const t = given.dose === undefined && given.id && ['move', 'drop', 'done'].includes(given.do) ? this.c.s.find(given.id) : undefined, x: Deed = t && isDose(this.c.s, t) ? { ...given, dose: doseName(this.c.s, t) } : given;
@@ -79,7 +94,7 @@ class Filing {
     if (!who) return undefined; if (who.id) return who.id;
     const said = who.name.toLowerCase(), people = [...this.d.things()].filter((t) => t.role === 'person' && t.id !== this.c.w.me), exact = people.find((t) => t.name.toLowerCase() === said), first = exact ? [exact] : people.filter((t) => t.name.toLowerCase().split(' ')[0] === said);
     if (first.length) return first.length === 1 ? first[0].id : undefined;         // two people are called Kiran: tied to neither, and never a third
-    if (!make && !/^\p{Lu}/u.test(who.name)) return undefined;
+    if (!make && (who.unsure || !/^\p{Lu}/u.test(who.name))) return undefined;       // a word that was heard wrongly must not stand among the people for good
     const p = this.thing('person', upper(who.name)); this.put(p); return p.id;
   }
   private side(id: 'work' | 'personal'): Id { if (!this.d.get(id)) this.d.set({ id, role: 'side', name: goesBy(id, 'work') ? 'Work' : 'Personal', ...this.mine }); return id; }
@@ -94,9 +109,12 @@ class Filing {
   // ---- when
   private rule(x: Deed): Rule {
     // An hour that has passed today begins tomorrow: nobody missed what they had not asked for yet.
-    const w = x.when, late = !w.day && !!w.at && wall(this.c.today, w.at) <= this.c.now, from = w.day ?? (late ? addDays(this.c.today, 1) : this.c.today), minutes = this.minutes(w) ?? (w.at ? 60 : undefined), at = { ...(w.at ? { at: w.at } : {}), ...(minutes ? { minutes } : {}) };
+    const w = x.when, late = !w.day && !!w.at && wall(this.c.today, w.at) <= this.c.now, next = addDays(this.c.today, 1), from = w.day ?? (late ? wall(next, w.at!) <= this.c.now ? addDays(next, 1) : next : this.c.today), minutes = this.minutes(w) ?? (w.at ? 60 : undefined), at = { ...(w.at ? { at: w.at } : {}), ...(minutes ? { minutes } : {}) };
+    if (x.days) return { freq: x.days.on ? 'week' : 'day', from, ...(x.days.on ? { on: x.days.on } : {}), ...(x.days.every ? { every: x.days.every } : {}), ...at };
     return x.repeat === 'daily' ? { freq: 'day', from, ...at } : x.repeat === 'weekdays' ? { freq: 'week', on: [1, 2, 3, 4, 5], from, ...at } : x.repeat === 'monthly' ? { freq: 'month', monthDay: +from.slice(8), from, ...at } : { freq: 'week', on: [dow(from)], from, ...at };
   }
+  /** When it was, on a day as lived: "at ten past midnight", said at 00:18, is ten minutes ago and not a day. */
+  private at(day: Day, clock: Clock): string { const next = wall(addDays(day, 1), clock); return day === this.c.today && clock < '04:00' && next <= this.c.now ? next : wall(day, clock); }
   private minutes(w: When): number | undefined { if (!w.at || !w.untilAt) return undefined; const n = mins(w.untilAt) - mins(w.at); return n > 0 ? n : n + 1440; }
   /** What was said about time without naming a day. "This week" is a week to do it in, and the last day of it is the last day. */
   private limits(w: When): Partial<Thing> {
@@ -119,9 +137,11 @@ class Filing {
    *  One evening's tablet is the same thing for one day, so that it too rings twice and shows no name. */
   private medicine(x0: Deed): void {
     const { c } = this, name = (x0.dose || medicineIn(x0.what) || x0.what).trim(), x = x0, day = x.when.day ?? c.today;
-    const there = [...this.d.things()].find((t) => t.role === 'line' && t.line?.unit === 'dose' && t.state !== 'dropped' && sameDose(t.name, name)), rule: Rule = x.repeat ? this.rule(x) : { freq: 'day', from: day, until: day, at: x.when.at, minutes: 60 };
+    const there = [...this.d.things()].find((t) => t.role === 'line' && t.line?.unit === 'dose' && t.state !== 'dropped' && sameDose(t.name, name)), rule: Rule = x.repeat ? { ...this.rule(x), ...(x.when.untilDay ? { until: x.when.untilDay } : {}) } : { freq: 'day', from: day, until: day, at: x.when.at, minutes: 60 };
     // Said twice, it is one medicine: the same hours are not written down a second time, or it would ring for two.
     const facts = (r: Rule) => canon({ freq: r.freq, every: r.every ?? 1, on: [...r.on ?? []].sort(), monthDay: r.monthDay ?? null, at: r.at ?? null, until: r.until ?? null }); if (this.hours(name).some((t) => facts(t.rule!) === facts(rule) && t.rule!.from <= rule.from)) return;
+    // The same medicine at the same hour, and now on other days: the rule is changed. A second one beside it would go on ringing on the day that was just left out.
+    const same = x.days ? this.hours(name).find((t) => t.rule!.at === rule.at && (t.rule!.until ?? '9') >= c.today && t.rule!.until !== t.rule!.from) : undefined; if (same) { this.put({ ...same, rule }); return; }
     // Its dose of that day, at another hour: the one that is there is put there. A second one beside it would be a double dose.
     const due = x.repeat ? undefined : this.nearest(this.waiting(name, day), x.when.at); if (due) { if (due.when.start !== wall(day, x.when.at!)) this.change(moved(c, due.id, day, x.when.at)); return; }
     // The line gains this sentence as a witness, also when it was there: an Undo of the first sentence must not take it from under the second.
@@ -130,10 +150,14 @@ class Filing {
   }
   /** Everything that repeats for a medicine of that name, on whichever device it was written down. With no name: for all of them. */
   private hours(name: string): Thing[] { return [...this.d.things()].filter((t) => t.role === 'rhythm' && t.rule && t.state !== 'dropped' && isDose(this.c.s, t) && (!name || sameDose(doseName(this.c.s, t), name) || sameDose(t.name, name))); }
-  private waiting(name: string, day: Day): Happening[] { const of = new Set(this.hours(name).map((t) => t.id)); return this.c.s.between(day, day).filter((h) => h.act === 'do' && h.state === 'planned' && !!h.slot && of.has(h.thing!)); }
+  private waiting(name: string, day: Day): Happening[] {
+    // The dose of half past midnight is on the calendar's next day, and at 00:40 it is the one that was taken.
+    const of = new Set(this.hours(name).map((t) => t.id)), { c } = this, next = addDays(day, 1), night = day === c.today && c.now.slice(0, 10) === next ? c.s.between(next, next).filter((h) => !!h.when.start && h.when.start <= c.now) : [];
+    return [...night, ...c.s.between(day, day)].filter((h) => h.act === 'do' && h.state === 'planned' && !!h.slot && of.has(h.thing!));
+  }
   /** Of several that day, the one that is meant: nearest to the hour that was said, else the last one that was due, else the next. */
   private nearest(hs: Happening[], at?: string): Happening | undefined {
-    const m = (h: Happening) => mins(h.when.start?.slice(11) ?? '00:00'), due = hs.filter((h) => (h.when.start ?? h.when.day) <= this.c.now);
+    const m = (h: Happening) => mins(h.when.start?.slice(11) ?? '00:00'), due = hs.filter((h) => (h.when.start ?? h.when.day) <= this.c.now).sort((a, b) => (a.when.start ?? a.when.day).localeCompare(b.when.start ?? b.when.day));
     return at ? [...hs].sort((a, b) => Math.abs(m(a) - mins(at as Clock)) - Math.abs(m(b) - mins(at as Clock)))[0] : due.at(-1) ?? hs[0];
   }
   /** Taken, or left out: a plain record of what the person says happened. True when it was one of the doses, or a medicine for when it is needed. */
@@ -141,9 +165,9 @@ class Filing {
     const { c } = this, w = x.when, day = this.lived(x), all = this.waiting(x.dose!, day);
     // Which one it is was decided before it came here. With no name nothing is marked, which is the safe side.
     if (!x.dose) return false; const h = this.nearest(all, w.at);
-    if (h) { this.change(x.left ? [{ ...h, state: 'skipped' }] : ticked(c, h.id, true).map((r) => w.at && !isThing(r) ? { ...r, when: { ...r.when, start: wall(day, w.at) } } : r)); return true; }
+    if (h) { this.change(x.left ? [{ ...h, state: 'skipped' }] : ticked(c, h.id, true).map((r) => w.at && !isThing(r) ? { ...r, when: { ...r.when, start: this.at(day, w.at) } } : r)); return true; }
     const line = [...this.d.things()].find((t) => t.role === 'line' && isDose(c.s, t) && t.state !== 'dropped' && sameDose(t.name, x.dose!)); if (x.left || !line || this.hours(x.dose!).some((t) => !t.rule!.until || t.rule!.until >= day)) return false;
-    this.put(this.hap({ text: line.name, state: 'done', effects: [{ thing: line.id, kind: 'reads', n: 1, unit: 'dose' }], when: { day, ...(w.at ? { start: wall(day, w.at) } : day === c.today ? { start: c.now } : {}) } })); return true;
+    this.put(this.hap({ text: line.name, state: 'done', effects: [{ thing: line.id, kind: 'reads', n: 1, unit: 'dose' }], when: { day, ...(w.at ? { start: this.at(day, w.at) } : day === c.today ? { start: c.now } : {}) } })); return true;
   }
   private event(x: Deed): void {
     const w = x.when, who = this.person(x.who), about = who ? { about: who } : {}, name = upper(x.what), day = w.day ?? this.c.today, minutes = this.minutes(w) ?? 60;
@@ -224,7 +248,7 @@ class Filing {
     const text = upper(x.what || (x.do === 'lend' ? `Lent to ${name ?? 'someone'}` : x.do === 'borrow' ? `Borrowed from ${name ?? 'someone'}` : name ? (x.do === 'spend' ? `Paid ${name}` : `From ${name}`) : ''));
     if ((x.do === 'lend' || x.do === 'borrow') && !who) { this.put(this.hap({ text: `${text}, ${this.c.f.money(minor, currency)}`, when: { day } })); return; }   // nobody to owe it: words and a figure, and no line that would count it
     const effects = this.legs(x, minor, currency); if (x.repeat) { this.put(this.thing('rhythm', text || 'Payment', { rule: this.rule(x), does: effects, ...(who ? { about: who } : {}) })); return; }
-    this.put(this.hap({ ...(text ? { text } : {}), effects, ...(who ? { about: who } : {}), when: { day, ...(w.at ? { start: wall(day, w.at) } : {}) }, from: [{ id: this.from, as: 'said', n: minor, unit: currency }] }));
+    this.put(this.hap({ ...(text ? { text } : {}), effects, ...(who ? { about: who } : {}), when: { day, ...(w.at ? { start: this.at(day, w.at) } : {}) }, from: [{ id: this.from, as: 'said', n: minor, unit: currency }] }));
   }
 
   // ---- what is measured and counted
@@ -242,7 +266,7 @@ class Filing {
     const p = pick(this.c.s, x.what, all); if ('one' in p) return p.one;
     return unit === 'm' && /\b(ran|run|running|jog(ged)?|dauda|daudi)\b/.test(w) && all.length === 1 ? all[0] : undefined;
   }
-  private make(id: Id, name: string, unit: string, shape: 'level' | 'mean'): Thing { const free = this.d.get(id) ? this.c.id() : id, t = this.thing('line', name, { id: free, page: 'body', line: { unit, shape, kind: 'body' } }); this.put(t); return t; }
+  private make(id: Id, name: string, unit: string, shape: 'level' | 'mean'): Thing { const free = this.d.get(id) ? this.own('line') : id, t = this.thing('line', name, { id: free, page: 'body', line: { unit, shape, kind: 'body' } }); this.put(t); return t; }
   private log(x: Deed): void {
     if (this.holds(x)) return;
     const { c } = this, w = x.when, day = this.lived(x), line = this.lineFor(x), n = x.measure?.n ?? (line?.line?.unit === 'min' ? this.minutes(w) : line && !x.measure ? 1 : undefined), effects: Effect[] = line && n !== undefined ? [{ thing: line.id, kind: 'reads', n, unit: line.line!.unit }] : [];
@@ -254,7 +278,7 @@ class Filing {
     if (x.dose !== undefined && this.dose(x)) return;
     // Something planned for that day that was done: it is that one, with its reading, and not a second one beside it.
     const plan = c.s.between(day, day).filter((h) => h.act === 'do' && h.state === 'planned' && !!c.s.find(h.thing) && !isDose(c.s, h)), near = pick(c.s, x.what, plan.map((h) => ({ ...c.s.find(h.thing)!, id: h.id })));
-    const was = 'one' in near ? plan.find((h) => h.id === near.one.id) : undefined, start = w.at ? { start: wall(day, w.at) } : {};
+    const was = 'one' in near ? plan.find((h) => h.id === near.one.id) : undefined, start = w.at ? { start: this.at(day, w.at) } : {};
     if (was) { this.change([{ ...was, state: 'done', effects: [...was.effects, ...effects], when: { ...was.when, ...start, ...(long ? { minutes: long } : {}), ...(!w.at && was.when.start && was.when.start > c.now ? { start: undefined } : {}) } }]); return; }
     this.put(this.hap({ text: x.left ? `${upper(x.dose || x.what)}, left out` : upper(x.dose || x.what) + (x.measure && !effects.length ? `, ${x.measure.text}` : ''), state: 'done', effects, when: { day, ...start, ...(long ? { minutes: long } : {}) } }));
   }
@@ -263,7 +287,7 @@ class Filing {
     const said = x.what.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w && !/^(my|the|our|mera|mere|meri|in|of|for|bank|fund|savings?|account|khaa?t[ae]|balance|pot)$/.test(w)), all = [...this.d.things()].filter((t) => t.role === 'line' && ['account', 'fund', 'loan'].includes(t.line!.kind ?? '') && !t.with && !t.about && t.state !== 'dropped');
     const named = said.length ? all.filter((t) => said.every((w) => t.name.toLowerCase().split(/[^\p{L}\p{N}]+/u).includes(w))) : /\b(account|bank|balance|khaa?t[ae])\b/i.test(x.what) ? all.filter((t) => t.line!.kind === 'account') : [], one = named.length === 1 ? named[0] : undefined;
     const m = one && (x.money ?? (x.measure && parseAmount(x.measure.text, one.line!.unit))); if (!one || !m || m.currency !== one.line!.unit) return false;
-    const day = this.lived(x), at = x.when.at ? wall(day, x.when.at) : day === this.c.today ? this.c.now : wall(day, '23:59');
+    const day = this.lived(x), at = x.when.at ? this.at(day, x.when.at) : day === this.c.today ? this.c.now : wall(day, '23:59');
     this.put(this.hap({ act: 'reading', text: one.name, state: 'done', when: { day, start: at }, effects: [{ thing: one.id, kind: 'reads', n: one.line!.kind === 'loan' ? -m.minor : m.minor, unit: one.line!.unit }] })); return true;
   }
   private goal(x: Deed): void {
@@ -310,7 +334,7 @@ class Filing {
     if (x.money) effects = (r.effects[0]?.unit === x.money.currency ? withAmount(r.effects, x.money.minor) : undefined) ?? this.legs({ ...x, do: 'spend', what: x.what || r.text || '' }, x.money.minor, x.money.currency);
     else if (x.measure?.n !== undefined) effects = r.effects.map((e) => e.kind === 'reads' && e.unit === x.measure!.unit ? { ...e, n: x.measure!.n } : e);
     if (x.what && paid) { const to = this.kind(x.what, r.effects.find((e) => e.kind === 'moves')!.unit!); effects = effects.map((e) => e.kind === 'moves' && this.d.isSpend(e.thing) ? { ...e, thing: to } : e); }
-    const day = w.day ?? r.when.day, at = w.at ?? r.when.start?.slice(11), when = { ...r.when, day, ...(at ? { start: wall(day, at) } : {}) };
+    const day = w.day ?? r.when.day, at = w.at ?? r.when.start?.slice(11), when = { ...r.when, day, ...(at ? { start: !w.at && !w.day ? r.when.start! : r.state === 'done' ? this.at(day, at) : wall(day, at) } : {}) };
     this.put({ ...r, effects, when, ...(x.what ? { text: upper(x.what) } : {}), ...(x.who ? { about: this.person(x.who) } : {}), from: [...(r.from ?? []).filter((s) => s.id !== this.from), { id: this.from, as: 'said', ...(x.money ? { n: x.money.minor, unit: x.money.currency } : {}) }] });
   }
 }

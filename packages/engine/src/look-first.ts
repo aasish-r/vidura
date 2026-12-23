@@ -1,5 +1,5 @@
 // The first page after some years of records: the days around today, before the rest has been read.
-import { addDays, wallAt } from '@vidura/core';
+import { addDays, UNDO_DAYS, wallAt } from '@vidura/core';
 import type { Status } from './api.ts';
 import { createEngine, type Options } from './host.ts';
 import { glimpse, howMany, MANY, reading, type Rows } from './saved.ts';
@@ -23,5 +23,5 @@ export async function firstLook(sql: Sql, o: Options): Promise<{ status: Partial
 export async function readFirst(sql: Sql, o: Options, show: (s: Partial<Status>, day: (d: string) => Promise<unknown> | undefined) => void, breath: () => Promise<void>): Promise<Rows | undefined> {
   if (howMany(sql) < MANY) return undefined;
   const l = await firstLook(sql, o); show(l.status, l.day); await breath();      // today is worked out and on its way before the long part begins
-  for (const g = reading(sql); ;) { const x = g.next(); if (x.done) return x.value; await breath(); }
+  for (const g = reading(sql, o.clock() - UNDO_DAYS * 86_400_000); ;) { const x = g.next(); if (x.done) return x.value; await breath(); }
 }

@@ -5,6 +5,7 @@ import { useEffect } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
 import { status } from '../../engine.ts';
 import { getReady, passkeys, shell, step, touch } from '../../lock.ts';
+import { mine } from '../../own.ts';
 import { announce } from '../../parts/announce.tsx';
 import { Button, Card, Field } from '../../parts/words.tsx';
 
@@ -14,7 +15,7 @@ const G = COPY.keys.gate;
 /** `ways`: the work changes who can open the records. A phone asks for its own lock then, whatever became of its key to sealed facts. */
 /** `open` does the work behind the lock. `gate` is what to draw where the work was asked for: nothing, until the lock did not open by itself. */
 export function useLock(ways = false) {
-  const waits = useSignal<(() => Promise<Back>) | undefined>(undefined), line = useSignal(''), wrong = useSignal(''), busy = useSignal(false), typed = useSignal('');
+  const waits = useSignal<(() => Promise<Back>) | undefined>(undefined), line = useSignal(''), wrong = useSignal(''), busy = useSignal(false), typed = useSignal(''), byPaper = useSignal(false);
   useEffect(() => { void getReady(); }, []);
   const say = (words: string | undefined) => { line.value = words ?? ''; if (words) announce(words); };
   const work = async (what: () => Promise<Back>) => {
@@ -43,9 +44,9 @@ export function useLock(ways = false) {
     <Card label={G.finger}>
       <form class="keys-form" onSubmit={(e) => { e.preventDefault(); void paper(); }}>
         {line.value && <p>{line.value}</p>}
-        {passkeys.value && <Button look="main" onClick={() => { const what = waits.value; if (what) void once(() => finger(what)); }}>{G.passkey}</Button>}
-        <Field label={passkeys.value ? G.paper : G.paperOnly} wrong={wrong.value} value={typed.value} autocomplete="off" autocapitalize="characters" spellcheck={false} onInput={(e) => { typed.value = e.currentTarget.value; wrong.value = ''; }} />
-        <div class="pair"><Button type="submit" small disabled={!typed.value.trim()}>{G.open}</Button><Button small onClick={() => { waits.value = undefined; typed.value = ''; wrong.value = ''; say(undefined); }}>{COPY.keys.notNow}</Button></div>
+        {passkeys.value && <Button look="main" onClick={() => { const what = waits.value; if (what) void once(() => finger(what)); }}>{mine(G.passkey)}</Button>}
+        {!passkeys.value || byPaper.value ? <Field label={G.paperOnly} here={byPaper.value} wrong={wrong.value} value={typed.value} autocomplete="off" autocapitalize="characters" spellcheck={false} onInput={(e) => { typed.value = e.currentTarget.value; wrong.value = ''; }} /> : <Button look="text" onClick={() => { byPaper.value = true; }}>{G.paper}</Button>}
+        <div class="pair">{(!passkeys.value || byPaper.value) && <Button type="submit" small disabled={!typed.value.trim()}>{G.open}</Button>}<Button small onClick={() => { waits.value = undefined; byPaper.value = false; typed.value = ''; wrong.value = ''; say(undefined); }}>{COPY.keys.notNow}</Button></div>
       </form>
     </Card>
   ) : line.value ? <p class="foot">{line.value}</p> : null;

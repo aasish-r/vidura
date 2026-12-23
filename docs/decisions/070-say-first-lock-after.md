@@ -14,4 +14,6 @@
 
 **What it costs.** The daily limits have to count by device key until there is a passkey, so R1 must limit new device keys.
 
+**Built on 23 December, by I1.** Until then no offer existed: only Safari on an iPhone had one, for the key on paper. The offer comes back after a week, also after a no, for as long as one lost device would take everything. A passkey that never leaves its device does not end it. Each of these has a test and a planted fault.
+
 **What would change our mind.** R1 or R2 finds that a device without a passkey cannot be let in safely. Then the fingerprint goes between the sentence and FirstDone. Or testing shows that nobody minds it on Hello.

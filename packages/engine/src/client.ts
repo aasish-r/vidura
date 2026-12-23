@@ -3,6 +3,7 @@ import type { Engine } from './api.ts';
 import { faultIn } from './fault.ts';
 import { type Ask, CHANNEL, connect, nothingYet, type Port, type Shell, type Start, type Tell, WINDOWS, type Word } from './wire.ts';
 
+export { own, ownLock } from './own-lock.ts';
 export type { Start } from './wire.ts';
 /** Has this browser held records before? Read from what lies beside them (`browser.ts`), without the worker. "Forget everything" takes that word away too. */
 export const heldBefore = () => new Promise<boolean>((yes) => {
@@ -30,6 +31,8 @@ export interface Forgetting { letGo(): Promise<unknown>; gone(line: string): voi
 export function openEngine(make: () => Worker, given: Start, shell?: Shell, app?: Forgetting, mistake: (what: string) => void = () => {}): Engine {
   // The bundler's address counts from the page, and the worker lives elsewhere.
   const start: Start = { ...given, ...(given.papers ? { papers: new URL(given.papers, location.href).href } : {}), id: crypto.randomUUID() };
+  /** The windows of one browser compare these, so they come from one clock, the page's, and not from when a worker got round to it. */
+  const moment = () => performance.timeOrigin + performance.now(); let looked = document.visibilityState === 'visible' ? moment() : 0;
   let worker: Worker | undefined, life: string | undefined, leave = () => {}, going: { line: string; mine: boolean } | undefined, over = false, done: Promise<unknown> | undefined;
   const begin = () => {
     const w = make(); w.addEventListener('error', (e) => { const what = faultIn(e); if (what) mistake(what); if (w === worker) engine.broken(nothingYet(start, { trouble: 'broken' })); });
@@ -44,7 +47,7 @@ export function openEngine(make: () => Worker, given: Start, shell?: Shell, app?
       }
       if (m.k === 'gone') void letGo(m.line, false).then(() => { gone(m.line); });
     });
-    w.postMessage({ k: 'open', with: { ...start, ...(life === undefined ? {} : { life }) } } satisfies Ask); return w;
+    w.postMessage({ k: 'open', with: { ...start, looked, ...(life === undefined ? {} : { life }) } } satisfies Ask); return w;
   };
   worker = begin(); const engine = connect(worker as unknown as Port, shell), end = () => { worker?.terminate(); worker = undefined; };
   /** This window's share of the lock. It goes with the page, however that ends. */
@@ -70,7 +73,7 @@ export function openEngine(make: () => Worker, given: Start, shell?: Shell, app?
   addEventListener('pagehide', () => { leave(); end(); if (going) going.mine = false; if (!going) engine.move(undefined); });
   addEventListener('pageshow', () => { if (worker || over) return; if (app && !going) stay(); worker = begin(); if (!going) engine.move(worker as unknown as Port); });
   // A phone puts a page to sleep soon after it is covered. What was just said is sent before that, and not when it wakes.
-  const front = () => { worker?.postMessage({ k: document.visibilityState === 'visible' ? 'front' : 'away' } satisfies Ask); };
+  const front = () => { const seen = document.visibilityState === 'visible'; if (seen) looked = moment(); worker?.postMessage((seen ? { k: 'front', at: looked } : { k: 'away' }) satisfies Ask); };
   document.addEventListener('visibilitychange', front); addEventListener('focus', front);
   return engine;
 }

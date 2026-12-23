@@ -43,13 +43,19 @@ The keeper, O1 and I looked into the same red at the same time. Then I stopped a
 
 ## The critical path to the first testers
 
-1. `step7` 730fdc3 becomes `trial/next`: the keeper, with b70b3a1a.
-2. `step8`, the hours: V1 mends 1, 2, 3 and 5, G1 number 4. Then the six runs once.
-3. `five-tongues`: V4 reads it, and a test for the fetching after the day.
-4. `step9`: `bucket`, `two-devices` (V1 reads, V3's test with an older device), `right-one` (V4 reads), then `issue-73-money`, `true-ring`, `said-true`.
-5. `care-first`: C2 or C4, G1, the reviewer.
+23 December, 06:32 UTC, by the keeper.
+
+1. **Online for the owner since 04:55: 1e762529** (step 6). `trial/next` is step 7, 730fdc3.
+2. **`build/step8` 66d6944 is the next version for the owner,** with the hours, room and `bucket`. Green: check, web, long syncing, evaluation sets, the Mac, 1,909 unit tests. Open: one half of Android again (51261794004), and the engine's planted faults. Then `trial/next`, and the LEAD puts it online.
+3. **`build/step9` ac2983a** holds `two-devices`, `right-one`, `old-notice`. On top of it, tried together and not pushed: `issue-73-money`, `said-true`, `days-moved`. 1,912 bytes too many in every opening. `build/room2` takes 14 KB out, and needs 75 KB instead of 60 for what weighs a choice: **the LEAD decides.**
+4. **After that:** `right-person` (O1, C4 reads again), `true-ring` (I1), `care-first` (C2, or C4). V4 reads `right-one`, `by-own-hand`, `days-moved`. The six runs once, at the end.
+5. **`two-devices` goes online before anybody but the owner is let in** (029). V3: the online version beside the next one, as a test.
 6. A new hunt by C4 on the joined step. Testers only when it brings nothing dangerous.
-7. Findings of weight high: with their teams, privately.
+7. **030, taking `resolve` in `turn.ts` apart:** V4, when no branch has the file open. The keeper picks the hour.
+8. Findings of weight high: with their teams, privately. No `build/first` before they are mended.
+9. Later: `android-cuts`, `easy-in` (I1), `weigh3` after 4efae7f (set eleven), `main-rule` only with the first join to `main`.
+
+**Before a step is pushed,** also run the evaluations (the list is in `evals.yml`) and the planted faults of the files it touches. On step 8 both were red on GitHub first.
 
 ## Chokes
 

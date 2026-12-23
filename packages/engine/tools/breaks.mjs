@@ -20,7 +20,7 @@ const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(p
 const BREAKS = [
   ['a closed browser rings at the old hour', 'packages/engine/src/browser-rings.ts', 'drop = there.filter((x) => !want.has(x))', 'drop = there.filter(() => false)', 'browser-rings', 'while the browser is closed'],
   ['one that was closed puts back what the others have moved', 'packages/engine/src/browser-rings.ts', 'await v.go(); if (!o.ready()) return;', '', 'browser-rings', 'takes it in first'],
-  ['what waits already is asked for again and again', 'packages/engine/src/browser-rings.ts', 'if (was?.all === all &&', 'if (false as boolean &&', 'browser-rings', 'is not written again'],
+  ['what waits already is asked for again and again', 'packages/engine/src/browser-rings.ts', 'return was?.all === all &&', 'return (false as boolean) &&', 'browser-rings', 'is not written again'],
   ['a medicine rings in a browser before anybody has seen that it can be trusted', 'packages/engine/src/browser-rings.ts', "phone: true } as", 'phone: false } as', 'browser-rings', 'does not ring in a browser yet'],
   ['the hour is that of the device that writes it', 'packages/engine/src/browser-rings.ts', 'zone: r.zone }; return', '}; return', 'browser-rings', 'the place where the browser is'],
   ['nobody hears that a browser has stopped ringing', 'packages/engine/src/host.ts', 'stopped ? { notice: L.ringStopped }', '(false as boolean) ? { notice: L.ringStopped }', 'browser-rings', 'the bell says so'],

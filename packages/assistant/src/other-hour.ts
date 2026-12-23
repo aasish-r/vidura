@@ -1,8 +1,9 @@
 // A medicine that rings already, and an hour that it does not ring at (L1's find after #69): "Move my BP tablet to 8 am" made two of one, and nothing said so.
 // One that is moved is moved, and anything else is asked: instead, or as well? It stands before everything that is filed, whoever read the sentence and whichever button was tapped.
-import { fold } from '@vidura/core';
+import { addDays, fold } from '@vidura/core';
 import { CLAIMED } from './abroad.ts';
 import type { Deed } from './acts.ts';
+import { whenText } from './confirm.ts';
 import type { Asks, Dose, Hands, Medicine } from './hands.ts';
 import { say, type Voice } from './lines.ts';
 import { leftOut } from './medicine.ts';
@@ -16,15 +17,21 @@ const NEAR = 120, FURTHER = 240;
 
 const THERE = {
   all: ['{thing} rings at {time} already. Shall the one of {other} stop?', '{thing} {time} par pehle se bajti hai. Kya {other} wali band karun?', '{thing} ya suena a las {time}. ¿Termino la de las {other}?', '{thing} já toca às {time}. Encerro a das {other}?', "{thing} sonne déjà à {time}. J'arrête celui de {other} ?", '{thing} klingelt schon um {time}. Soll die von {other} enden?', '{thing} suona già alle {time}. Chiudo quella delle {other}?'],
+  off: ['{thing} at {time} is off until {day}. Shall it start again?', '{thing} {time} wali {day} tak band hai. Kya phir se shuru karun?', '{thing} de las {time} no suena hasta {day}. ¿Empieza otra vez?', '{thing} das {time} não toca até {day}. Começa de novo?', '{thing} de {time} ne sonne pas avant {day}. On recommence ?', '{thing} um {time} klingelt erst wieder {day}. Soll es wieder anfangen?', '{thing} delle {time} non suona fino a {day}. Ricomincia?'],
   today: ['{thing} rings at {time} already. Shall I leave out the one of {other} today?', '{thing} {time} par pehle se bajti hai. Kya aaj {other} wali chhod dun?', '{thing} ya suena a las {time}. ¿Omito hoy la de las {other}?', '{thing} já toca às {time}. Pulo hoje a das {other}?', "{thing} sonne déjà à {time}. Je saute celui de {other} aujourd'hui ?", '{thing} klingelt schon um {time}. Soll ich heute die von {other} auslassen?', '{thing} suona già alle {time}. Salto oggi quella delle {other}?'],
 };
 /** Moved to an hour at which the same medicine rings already: two tablets would ring as one, and one "Took it" would leave the other (#86). It is never done, and asked. No native speaker has read these lines. */
 function twoAtOnce(deeds: Deed[], h: Hands, v: Voice): { question: Asks; rest: Deed[] } | undefined {
-  for (const d of deeds) {
-    if ((d.do !== 'move' && d.do !== 'correct') || !d.dose || !d.when.at) continue; const mine = (h.me.medicines ?? []).filter((m) => fold(m.name) === fold(d.dose!)), at = d.when.at, today = !!d.when.day; if (today && d.when.day !== h.me.today) continue;
+  const tongue = v.other ? (CLAIMED as readonly string[]).indexOf(v.other) + 2 : v.lang === 'hi' ? 1 : 0, moves = deeds.filter((d) => (d.do === 'move' || d.do === 'correct') && d.dose && d.when.at);
+  for (const d of moves) {
+    // Two hours of one medicine are moved in one sentence: each is asked by the other's place, and none is ended for the other.
+    if (moves.some((x) => x !== d && fold(x.dose!) === fold(d.dose!))) continue; const mine = (h.me.medicines ?? []).filter((m) => fold(m.name) === fold(d.dose!)), at = d.when.at!, today = !!d.when.day; if (today && d.when.day !== h.me.today) continue;
     const all: { id: string; at: string }[] = today ? mine.flatMap((m) => m.doses ?? []).filter((x) => !x.took) : mine.filter((m) => m.at).map((m) => ({ id: m.id, at: m.at! })), off = all.filter((x) => x.at.slice(-5) !== at), from = all.find((x) => x.id === (today ? d.turn?.id : d.replaces)) ?? (!today && !d.replaces && off.length === 1 ? off[0] : undefined), there = all.find((x) => x !== from && x.at.slice(-5) === at); if (!from || !there || from.at.slice(-5) === at) continue;
-    const clock = (x: string) => h.f.clock((x.length > 5 ? x : `${h.me.today}T${x}`) as Dose['at']), rests = all.filter((x) => x !== from && (!today || x.at > h.me.now)).map((x) => x.at.slice(-5) as NonNullable<Medicine['at']>), base = { do: 'drop' as const, what: d.dose, dose: d.dose, id: from.id.split('@')[0], rests };
-    return { rest: deeds.filter((x) => x !== d), question: { text: THERE[today ? 'today' : 'all'][v.other ? (CLAIMED as readonly string[]).indexOf(v.other) + 2 : v.lang === 'hi' ? 1 : 0].replace('{thing}', () => d.dose!).replace('{time}', clock(there.at)).replace('{other}', clock(from.at)), options: [{ key: 'stop', sure: true, label: say(today ? 'yesMedicine' : 'endIt', {}, v), deeds: [today ? { ...base, turn: { id: from.id, at: from.at as Dose['at'] }, when: { day: h.me.today } } : { ...base, replaces: from.id, when: { at: from.at as NonNullable<Medicine['at']> } }] }, { key: 'leave', label: say('leaveIt', {}, v) }] } };
+    const clock = (x: string) => h.f.clock((x.length > 5 ? x : `${h.me.today}T${x}`) as Dose['at']), rests = all.filter((x) => x !== from && (!today || x.at > h.me.now)).map((x) => x.at.slice(-5) as NonNullable<Medicine['at']>), base = { do: 'drop' as const, what: d.dose!, dose: d.dose!, id: from.id.split('@')[0], rests };
+    // The one that rings there is left out for some days: ending this one would leave silence. Whether that one starts again is asked instead.
+    const next = today ? undefined : h.stands?.(there.id)?.turns.filter((t) => !t.over).map((t) => t.day).sort()[0], leave = { key: 'leave', label: say('leaveIt', {}, v) }; if (next && next > h.me.today && (next > addDays(h.me.today, 1) || `${h.me.today}T${there.at}` > h.me.now) && mine.find((m) => m.id === there.id)?.daily && !mine.find((m) => m.id === there.id)?.doses?.length)
+      return { rest: deeds.filter((x) => x !== d), question: { text: THERE.off[tongue].replace('{thing}', () => d.dose!).replace('{time}', clock(there.at)).replace('{day}', whenText({ day: next }, h, { ...v, address: '' })), options: [{ key: 'again', label: say('yesMedicine', {}, v), deeds: [{ do: 'task', what: d.dose!, dose: d.dose!, id: there.id, resumes: true, repeat: 'daily', when: { at: there.at as NonNullable<Medicine['at']> } }] }, leave] } };
+    return { rest: deeds.filter((x) => x !== d), question: { text: THERE[today ? 'today' : 'all'][tongue].replace('{thing}', () => d.dose!).replace('{time}', clock(there.at)).replace('{other}', clock(from.at)), options: [{ key: 'stop', sure: true, label: say(today ? 'yesMedicine' : 'endIt', {}, v), deeds: [today ? { ...base, turn: { id: from.id, at: from.at as Dose['at'] }, when: { day: h.me.today } } : { ...base, replaces: from.id, when: { at: from.at as NonNullable<Medicine['at']> } }] }, leave] } };
   } return undefined;
 }
 

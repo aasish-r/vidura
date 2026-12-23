@@ -123,3 +123,25 @@ test('"I will take it after all", and it is left out: it is not said to ring, an
   }
   const l = await life('10:00', ONE), t = await l.say('I will take Metformin after all', act('log', 'Metformin')); assert.deepEqual([t.line, t.question], ['Kept, and nothing is marked. It rings as before.', undefined], 'nothing is left out, so nothing is asked'); l.e.stop();
 });
+test('two hours of one medicine moved in one sentence: both move, and neither is ended for the other (#86)', async () => {
+  const l = await life('06:00', [['Metformin', '08:00'], ['Metformin', '20:00']]), t = await l.say('Move my Metformin to 9 am and 8 pm', act('move', 'Metformin', { time: '09:00' }), act('move', 'Metformin', { time: '20:00' }));
+  assert.equal(t.question, undefined); assert.deepEqual(l.doses().filter((x) => x.includes('12-24')), ['Metformin 12-24T09:00 planned', 'Metformin 12-24T20:00 planned']); l.e.stop();
+});
+test('the one that rings at that hour is left out: the other is not ended for it, so that something rings (#86)', async () => {
+  const l = await life('06:00', [['Metformin', '08:00'], ['Metformin', '20:00']]), off = await l.say('Stop the evening Metformin for five days', act('drop', 'Metformin')); await l.tap(off.id, 'Yes');
+  const t = await l.say('Move the morning Metformin to 8 pm', act('move', 'Metformin', { time: '20:00' })); assert.match(t.question?.text ?? '', /^Metformin at 20:00 is off until .*Shall it start again\?$/); await l.tap(t.id, 'Yes');
+  assert.deepEqual(l.doses().filter((x) => x.includes('12-24')), ['Metformin 12-24T08:00 planned', 'Metformin 12-24T20:00 planned']); l.e.stop();
+});
+test('a doubt, a no or another day starts nothing again, and the line says that it is off (#86)', async () => {
+  for (const words of ['I think I took Metformin', 'I will not take Metformin', 'I will take Metformin tomorrow']) {
+    const l = await life('10:00', [['Metformin', '20:00']]); await l.say('Skip Metformin tonight', act('drop', 'Metformin', { day: 'today' })); const t = await l.say(words, act('log', 'Metformin'));
+    assert.equal(t.question, undefined, words); assert.match(t.line ?? '', /^Metformin is off now\. It rings again on Thu 24 Dec/, words); l.e.stop();
+  }
+  const l = await life('10:00', [['Metformin', '20:00']]); await l.say('Stop Metformin', act('drop', 'Metformin')); const t = await l.say('I will take Metformin tonight', act('log', 'Metformin')); assert.equal(t.line, 'Kept. Nothing rings for this.', 'stopped for good'); l.e.stop();
+});
+test('after a mark: "I did not take it" takes it back, and "Skip it" leaves the next one alone until it is answered (#86)', async () => {
+  for (const words of ['Actually I skipped it', 'No, I did not take it', 'Skip it']) {
+    const l = await life('08:05', [['Metformin', '08:00'], ['Metformin', '20:00']]); await l.say('Took Metformin', act('log', 'Metformin')); const t = await l.say(words, act('drop', 'Metformin')), had = l.doses().some((x) => x.startsWith('Metformin 12-23T08:05 done'));
+    assert.equal(had, words === 'Skip it', words); assert.equal(!!t.question, words === 'Skip it', words); assert.ok(l.doses().includes('Metformin 12-23T20:00 planned'), words); l.e.stop();
+  }
+});

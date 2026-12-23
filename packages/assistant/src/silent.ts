@@ -18,15 +18,19 @@ const endsToo = (m: Medicine, h: Hands, v: Voice): string => { const last = same
 /** "I changed nothing. Metformin rings at 20:00 as before." */
 export const ringsOn = (m: Medicine, h: Hands, v: Voice): string => say('ringsOn', { thing: m.name, times: [...new Set(same(m, h.me.medicines ?? []).filter((y) => y.at).map((y) => clockOf(h, y.at!)))].sort().join(', ') }, { ...v, address: '' }) + endsToo(m, h, v);
 /** It is left out for some days, or tonight, and says nothing until then: the day it rings next. Only for one that is every day's, where a gap can be nothing else. */
-export function silentTill(m: Medicine, h: Hands): Day | undefined {
-  const mine = same(m, h.me.medicines ?? []).filter((x) => x.at); if (!mine.length || !mine.every((x) => x.daily)) return undefined; const next = mine.flatMap((x) => h.stands?.(x.id)?.turns ?? []).filter((t) => !t.over).map((t) => t.day).sort()[0], today = h.me.today;
+export function silentTill(m: Medicine, h: Hands, of = same(m, h.me.medicines ?? [])): Day | undefined {
+  const mine = of.filter((x) => x.at); if (!mine.length || !mine.every((x) => x.daily)) return undefined; const next = mine.flatMap((x) => h.stands?.(x.id)?.turns ?? []).filter((t) => !t.over).map((t) => t.day).sort()[0], today = h.me.today;
   return next && (next > addDays(today, 1) || (next > today && mine.some((x) => `${today}T${x.at}` > h.me.now && !x.doses?.length))) ? next : undefined;
 }
 export const offTill = (m: Medicine, next: Day, h: Hands, v: Voice): string => `${lineOf(LINE.off, v, { thing: m.name })} ${ringsSay([{ dose: m.name, next }], h, v)}`;
 /** "Metformin is off now. It rings again on Mon 28 Dec. Shall it start again?" `at`: today's was wanted at this hour, and the yes does both. */
 export const beginAgain = (m: Medicine, next: Day, h: Hands, v: Voice, at?: Medicine['at']): Asks => ({ text: `${offTill(m, next, h, v)} ${lineOf(LINE.begin, v, {})}`, options: [{ key: 'again', label: say('yesMedicine', {}, v), deeds: [{ do: 'task', what: m.name, dose: m.name, id: m.id, resumes: true, ...(at ? { when: { day: h.me.today, at } } : { repeat: 'daily' as const, when: { at: m.at! } }) }] }, { key: 'leave', label: say('leaveIt', {}, v) }] });
-/** "I will take it after all", and it is left out until some day: it does not ring as before, so whether it starts again is asked (#86). */
-export const wakes = (m: Medicine, h: Hands, v: Voice): Asks | undefined => { const next = silentTill(m, h); return next ? beginAgain(m, next, h, v) : undefined; };
+const WILL = /(?<!\p{L})(?:will|['’]ll|want to|going to|remind|after all|should|doch|will ich|lunga|lungi|loonga|loongi|leni|lena|yaad|voy a|tomar[eé]|vou|vais|prendrai|werde|prender[oò]|sto per)(?!\p{L})/iu, NOT = /(?<!\p{L})(?:not|won['’]?t|don['’]?t|never|no|nahi+n?|mat|nicht|n[aã]o|non|pas|think|maybe|perhaps|if|whether|tomorrow|kal|ma[nñ]ana|amanh[aã]|demain|morgen|domani)(?!\p{L})/iu;
+/** Said of one that does not ring now, where the line would be "It rings as before" (#86). "I will take it after all": whether it starts again is asked. A doubt, a no or another day only gets told until when it is off. Nothing: it does ring as before. */
+export function wakes(m: Medicine, said: string, h: Hands, v: Voice): { question: Asks } | { line: string } | undefined {
+  const mine = same(m, h.me.medicines ?? []), live = mine.filter((x) => x.at); if (!live.length) return { line: say('nothingRings', {}, { ...v, address: '' }) };
+  for (const x of live) { const next = silentTill(x, h, [x]); if (next) return WILL.test(said) && !NOT.test(said) ? { question: beginAgain(x, next, h, v) } : { line: offTill(x, next, h, v) }; } return undefined;
+}
 /** "Move tonight's Metformin to 9", and tonight's is not open, or the medicine is stopped: nothing would ring, so it is never said to be at nine. Left out, whether it starts again is asked. Taken already, or stopped for good, nothing is changed, and that is said. */
 export function silentMove(deeds: Deed[], h: Hands, v: Voice): { question?: Asks; kept?: string; rest: Deed[] } | undefined {
   for (const d of deeds) {

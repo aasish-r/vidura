@@ -1,0 +1,671 @@
+{
+  "about": "Twenty-two invented people for forty choices. Every case names one of them. No real person is meant.",
+  "hull": {
+    "about": "A fishmonger in Hull",
+    "now": "2030-01-15T18:10:00+00:00",
+    "zone": "Europe/London",
+    "country": "GB",
+    "locale": "en-GB",
+    "currency": "GBP",
+    "address": "",
+    "people": [
+      {
+        "name": "Gemma",
+        "is": "wife"
+      },
+      {
+        "name": "Alfie",
+        "is": "son, four"
+      },
+      {
+        "name": "Stan",
+        "is": "father"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Hessle"
+    ],
+    "hours": "Tue-Sat 05:00-15:00",
+    "lights_out": "21:30",
+    "open": [
+      "Cold counter",
+      "Van tax",
+      "Alfie: school place"
+    ]
+  },
+  "leadville": {
+    "about": "A ski patroller in Leadville",
+    "now": "2030-02-07T19:00:00-07:00",
+    "zone": "America/Denver",
+    "country": "US",
+    "locale": "en-US",
+    "currency": "USD",
+    "address": "",
+    "people": [
+      {
+        "name": "Kayla",
+        "is": "wife"
+      },
+      {
+        "name": "Owen",
+        "is": "son, six"
+      },
+      {
+        "name": "Ruth",
+        "is": "mother"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Turquoise Lake"
+    ],
+    "hours": "Thu-Mon 07:30-16:30",
+    "lights_out": "22:00",
+    "open": [
+      "Porch light",
+      "Boot liners",
+      "Owen: skis"
+    ]
+  },
+  "limerick": {
+    "about": "A baker of brown bread in Limerick whose mother died a year ago",
+    "now": "2030-03-12T20:00:00+00:00",
+    "zone": "Europe/Dublin",
+    "country": "IE",
+    "locale": "en-IE",
+    "currency": "EUR",
+    "address": "",
+    "people": [
+      {
+        "name": "Orla",
+        "is": "daughter, nine"
+      },
+      {
+        "name": "Cathal",
+        "is": "brother"
+      }
+    ],
+    "kin_words": [
+      "Mam"
+    ],
+    "places": [
+      "Corbally"
+    ],
+    "hours": "Mon-Fri 04:00-12:00",
+    "lights_out": "21:00",
+    "open": [
+      "Flour order",
+      "Attic insulation",
+      "Orla: dancing shoes"
+    ]
+  },
+  "regina": {
+    "about": "A grain inspector in Regina",
+    "now": "2030-09-10T18:30:00-06:00",
+    "zone": "America/Regina",
+    "country": "CA",
+    "locale": "en-CA",
+    "currency": "CAD",
+    "address": "",
+    "people": [
+      {
+        "name": "Joanne",
+        "is": "wife"
+      },
+      {
+        "name": "Eli",
+        "is": "son, fifteen"
+      },
+      {
+        "name": "Walter",
+        "is": "father"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Lakeview"
+    ],
+    "hours": "Mon-Fri 07:00-15:30",
+    "lights_out": "22:30",
+    "open": [
+      "Deck boards",
+      "Furnace check",
+      "Eli: hockey fees"
+    ]
+  },
+  "soweto": {
+    "about": "A grower of seedlings in Soweto",
+    "now": "2030-10-03T17:15:00+02:00",
+    "zone": "Africa/Johannesburg",
+    "country": "ZA",
+    "locale": "en-ZA",
+    "currency": "ZAR",
+    "address": "",
+    "people": [
+      {
+        "name": "Thandeka",
+        "is": "daughter, twelve"
+      },
+      {
+        "name": "Bongani",
+        "is": "brother"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Orlando West"
+    ],
+    "hours": "Mon-Sat 07:00-16:00",
+    "lights_out": "21:45",
+    "open": [
+      "Shade cloth",
+      "Seed order",
+      "Thandeka: school shoes"
+    ]
+  },
+  "lonavala": {
+    "about": "A maker of chikki in Lonavala",
+    "now": "2030-06-13T20:20:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Nandu",
+        "is": "brother"
+      },
+      {
+        "name": "Sushma",
+        "is": "wife"
+      },
+      {
+        "name": "Ved",
+        "is": "son, seven"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Khandala"
+    ],
+    "hours": "Mon-Sat 09:00-19:00",
+    "lights_out": "22:15",
+    "open": [
+      "Jaggery order",
+      "New boxes",
+      "Ved: umbrella"
+    ]
+  },
+  "kanpur": {
+    "about": "A foreman in a tannery in Kanpur",
+    "now": "2030-07-09T17:40:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Irfan",
+        "is": "brother"
+      },
+      {
+        "name": "Shabnam",
+        "is": "wife"
+      },
+      {
+        "name": "Zain",
+        "is": "son, five"
+      }
+    ],
+    "kin_words": [
+      "Ammi"
+    ],
+    "places": [
+      "Jajmau"
+    ],
+    "hours": "Mon-Sat 09:00-17:00",
+    "lights_out": "23:00",
+    "open": [
+      "Chhat ka kaam",
+      "Zain: dakhila",
+      "Boiler check"
+    ]
+  },
+  "salem": {
+    "about": "A maker of silver anklets in Salem",
+    "now": "2030-04-17T21:00:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Revathi",
+        "is": "wife"
+      },
+      {
+        "name": "Dinesh",
+        "is": "cousin"
+      },
+      {
+        "name": "Nila",
+        "is": "daughter, three"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Shevapet"
+    ],
+    "hours": "Mon-Sat 10:00-20:00",
+    "lights_out": "23:00",
+    "open": [
+      "Anklet order",
+      "Gas torch",
+      "Nila: school form"
+    ]
+  },
+  "nellore": {
+    "about": "A prawn farmer near Nellore",
+    "now": "2030-05-21T18:45:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Sireesha",
+        "is": "wife"
+      },
+      {
+        "name": "Chaitanya",
+        "is": "son, ten"
+      }
+    ],
+    "kin_words": [
+      "Nanna"
+    ],
+    "places": [
+      "Muthukur"
+    ],
+    "hours": "Every day 05:00-11:00",
+    "lights_out": "21:15",
+    "open": [
+      "Feed order",
+      "Net repair",
+      "Chaitanya: fees"
+    ]
+  },
+  "krishnanagar": {
+    "about": "A maker of clay dolls in Krishnanagar whose father died in the spring",
+    "now": "2030-08-20T16:30:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Rupa",
+        "is": "wife"
+      },
+      {
+        "name": "Tiya",
+        "is": "daughter, eight"
+      }
+    ],
+    "kin_words": [
+      "Baba"
+    ],
+    "places": [
+      "Ghurni"
+    ],
+    "hours": "Mon-Sat 08:00-18:00",
+    "lights_out": "22:30",
+    "open": [
+      "Dokaner rong",
+      "Clay order",
+      "Tiya: drawing book"
+    ]
+  },
+  "vigo": {
+    "about": "A mussel farmer in Vigo",
+    "now": "2030-11-12T19:30:00+01:00",
+    "zone": "Europe/Madrid",
+    "country": "ES",
+    "locale": "es-ES",
+    "currency": "EUR",
+    "address": "",
+    "people": [
+      {
+        "name": "Antía",
+        "is": "hija, siete"
+      },
+      {
+        "name": "Brais",
+        "is": "hermano"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Bouzas"
+    ],
+    "hours": "Mon-Fri 06:30-14:00",
+    "lights_out": "23:15",
+    "open": [
+      "Cuerdas de la batea",
+      "Revisión del motor",
+      "Antía: botas"
+    ]
+  },
+  "belem": {
+    "about": "A seller of açaí in Belém whose father died a month ago",
+    "now": "2030-03-19T07:00:00-03:00",
+    "zone": "America/Belem",
+    "country": "BR",
+    "locale": "pt-BR",
+    "currency": "BRL",
+    "address": "",
+    "people": [
+      {
+        "name": "Josué",
+        "is": "irmão"
+      },
+      {
+        "name": "Lívia",
+        "is": "filha, cinco"
+      },
+      {
+        "name": "Cida",
+        "is": "mãe"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Guamá"
+    ],
+    "hours": "Mon-Sat 09:00-17:00",
+    "lights_out": "22:00",
+    "open": [
+      "Conserto da barraca",
+      "Polpa",
+      "Lívia: uniforme"
+    ]
+  },
+  "brest": {
+    "about": "A restorer of lighthouse lenses in Brest",
+    "now": "2030-04-09T19:00:00+02:00",
+    "zone": "Europe/Paris",
+    "country": "FR",
+    "locale": "fr-FR",
+    "currency": "EUR",
+    "address": "",
+    "people": [
+      {
+        "name": "Gwenaël",
+        "is": "mari"
+      },
+      {
+        "name": "Loïse",
+        "is": "fille, dix"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Recouvrance"
+    ],
+    "hours": "Mon-Fri 08:30-17:00",
+    "lights_out": "23:00",
+    "open": [
+      "Lentille de Sein",
+      "Contrôle du toit",
+      "Loïse: flûte"
+    ]
+  },
+  "kiel": {
+    "about": "A sailmaker in Kiel",
+    "now": "2030-05-16T18:20:00+02:00",
+    "zone": "Europe/Berlin",
+    "country": "DE",
+    "locale": "de-DE",
+    "currency": "EUR",
+    "address": "",
+    "people": [
+      {
+        "name": "Birte",
+        "is": "Frau"
+      },
+      {
+        "name": "Jonte",
+        "is": "Sohn, sechs"
+      }
+    ],
+    "kin_words": [
+      "Mutter"
+    ],
+    "places": [
+      "Holtenau"
+    ],
+    "hours": "Mon-Fri 08:00-16:30",
+    "lights_out": "22:45",
+    "open": [
+      "Segel für die Regatta",
+      "Steuererklärung",
+      "Jonte: Seepferdchen"
+    ]
+  },
+  "lecce": {
+    "about": "A maker of papier-mâché saints in Lecce",
+    "now": "2030-10-17T17:50:00+02:00",
+    "zone": "Europe/Rome",
+    "country": "IT",
+    "locale": "it-IT",
+    "currency": "EUR",
+    "address": "",
+    "people": [
+      {
+        "name": "Donato",
+        "is": "compagno"
+      },
+      {
+        "name": "Ginevra",
+        "is": "figlia, quattro"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "San Pio"
+    ],
+    "hours": "Mon-Fri 09:00-17:00",
+    "lights_out": "23:30",
+    "open": [
+      "Presepe del Comune",
+      "Colla",
+      "Ginevra: grembiule"
+    ]
+  },
+  "tilburg": {
+    "about": "A mechanic of fairground rides in Tilburg",
+    "now": "2030-06-25T20:40:00+02:00",
+    "zone": "Europe/Amsterdam",
+    "country": "NL",
+    "locale": "nl-NL",
+    "currency": "EUR",
+    "address": "",
+    "people": [
+      {
+        "name": "Maartje",
+        "is": "vrouw"
+      },
+      {
+        "name": "Pim",
+        "is": "zoon, acht"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Goirke"
+    ],
+    "hours": "Wed-Sun 10:00-19:00",
+    "lights_out": "23:15",
+    "open": [
+      "Draaimolen smeren",
+      "Keuring",
+      "Pim: zwemtas"
+    ]
+  },
+  "krosno": {
+    "about": "A glass blower in Krosno",
+    "now": "2030-09-24T19:10:00+02:00",
+    "zone": "Europe/Warsaw",
+    "country": "PL",
+    "locale": "pl-PL",
+    "currency": "PLN",
+    "address": "",
+    "people": [
+      {
+        "name": "Halina",
+        "is": "matka"
+      },
+      {
+        "name": "Kuba",
+        "is": "syn, sześć"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Białobrzegi"
+    ],
+    "hours": "Mon-Fri 06:00-14:00",
+    "lights_out": "22:00",
+    "open": [
+      "Zamówienie na wazony",
+      "Przegląd pieca",
+      "Kuba: kapcie"
+    ]
+  },
+  "bursa": {
+    "about": "A dyer of silk in Bursa",
+    "now": "2030-02-19T20:15:00+03:00",
+    "zone": "Europe/Istanbul",
+    "country": "TR",
+    "locale": "tr-TR",
+    "currency": "TRY",
+    "address": "",
+    "people": [
+      {
+        "name": "Nermin",
+        "is": "anne"
+      },
+      {
+        "name": "Ceren",
+        "is": "kız, on bir"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Yıldırım"
+    ],
+    "hours": "Mon-Sat 08:30-18:30",
+    "lights_out": "23:00",
+    "open": [
+      "Tezgâh tamiri",
+      "Boya siparişi",
+      "Ceren: gözlük"
+    ]
+  },
+  "medan": {
+    "about": "A seller of durian in Medan",
+    "now": "2030-12-03T16:00:00+07:00",
+    "zone": "Asia/Jakarta",
+    "country": "ID",
+    "locale": "id-ID",
+    "currency": "IDR",
+    "address": "",
+    "people": [
+      {
+        "name": "Togar",
+        "is": "abang"
+      },
+      {
+        "name": "Butet",
+        "is": "anak, enam"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Padang Bulan"
+    ],
+    "hours": "Mon-Sat 10:00-21:00",
+    "lights_out": "23:30",
+    "open": [
+      "Sewa kios",
+      "Timbangan",
+      "Butet: sepatu"
+    ]
+  },
+  "mombasa": {
+    "about": "A carpenter of dhows in Mombasa",
+    "now": "2030-08-06T18:00:00+03:00",
+    "zone": "Africa/Nairobi",
+    "country": "KE",
+    "locale": "sw-KE",
+    "currency": "KES",
+    "address": "",
+    "people": [
+      {
+        "name": "Amina",
+        "is": "mke"
+      },
+      {
+        "name": "Juma",
+        "is": "mwana, kumi na tatu"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Likoni"
+    ],
+    "hours": "Mon-Sat 07:00-16:30",
+    "lights_out": "22:00",
+    "open": [
+      "Mbao za jahazi",
+      "Msumeno",
+      "Ada ya Juma"
+    ]
+  },
+  "gavle": {
+    "about": "A chimney sweep in Gävle whose mother has just died",
+    "now": "2030-01-22T17:20:00+01:00",
+    "zone": "Europe/Stockholm",
+    "country": "SE",
+    "locale": "sv-SE",
+    "currency": "SEK",
+    "address": "",
+    "people": [
+      {
+        "name": "Maja",
+        "is": "dotter, sju"
+      },
+      {
+        "name": "Göran",
+        "is": "pappa"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Brynäs"
+    ],
+    "hours": "Mon-Fri 07:00-15:30",
+    "lights_out": "22:15",
+    "open": [
+      "Begravningen",
+      "Bilbesiktning",
+      "Majas simskola"
+    ]
+  }
+}

@@ -59,8 +59,9 @@
 @media (pointer: coarse) {
   .laptop .day-row { min-height: 44px; }
   .laptop .sub-words a { min-height: 48px; }
-  .columns .ring { height: 48px; }
+  .columns .ring, .laptop .mark .ring { height: 48px; }
   .columns .ring input { width: 48px; height: 48px; left: -20px; }
+  .laptop .mark .ring input { height: 48px; }
 }
 
 /* A window that is enlarged to 300% or more, or a phone on its side: only the say bar stays in its place, and it is lower. */

@@ -37,7 +37,7 @@ const SCHEMA: Record<JobName, object> = {
   widen_search: shape({ words: list({ type: 'string' }, 'Six at most.') }),
   weigh: shape({
     tongue: TONGUE,
-    kind: one(['cost', 'theirs', 'which', 'light'], 'What sort of question it is.'),
+    kind: one(['cost', 'heavier', 'theirs', 'which', 'light'], 'What sort of question it is.'),
     line: text('What Vidura says, under 30 words, in the given form. Amounts, times and days only as {ids}. Empty when kind is which.'),
     quote: text('S1 if the line uses their earlier words, or they bear on this. Otherwise empty.'),
   }),

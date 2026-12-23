@@ -7,7 +7,8 @@ on:
   workflow_dispatch:
     inputs:
       ten: { description: 'The emulator, ten times over', type: boolean, default: false }
-      full: { description: 'How often a large file and a phone without room are tried', type: string, default: '' }
+      full: { description: 'How often a large file, a phone without room and a new text size are tried', type: string, default: '' }
+      only: { description: 'Only the checks on the emulator with these words in their name', type: string, default: '' }
       again: { description: 'Only this Kotlin test on the emulator, forty times, and the seconds of rest after each install. Or: cuts 20', type: string, default: '' }
 permissions: { contents: read }
 # A newer push stops the run of the one before, but not where work is joined: every team waits for that answer, and it was cut off four times out of seven.
@@ -119,7 +120,7 @@ jobs:
       - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         id: first
         continue-on-error: true           # judged below: a test that failed stays failed
-        env: &asked { AGAIN: '${{ inputs.again }}', FULL: '${{ inputs.full }}' }
+        env: &asked { AGAIN: '${{ inputs.again }}', FULL: '${{ inputs.full }}', ONLY: '${{ inputs.only }}' }
         with: &phone
           api-level: '37.0'
           target: google_apis_playstore   # built as phones are sold, so what a release may not do can be checked too

@@ -177,7 +177,7 @@ const BREAKS = [
   ['what was not done is not said beside what was', 'packages/assistant/src/turn.ts', 'if (p.deeds.length && p.lost) p.over ??= p.lost;', '', 'right-one', 'holds for its own thing'],
   ['"The rain will not stop" keeps yoga', 'packages/assistant/src/right-one.ts', '|instead|rather|so|because|', '|instead|rather|', 'right-one', 'holds for its own thing'],
   ['"But keep 6 January" takes the 6th', 'packages/assistant/src/right-one.ts', '|(?:keep|keeping)(?: |$)', '', 'right-one', 'however it is said'],
-  ['yoga goes on the day that was left out of yoga and gym', 'packages/assistant/src/right-one.ts', 'besides(p, said, as) ? [{ ...p, shared: true as const }] : []', '[]', 'right-one', 'however it is said'],
+  ['yoga goes on the day that was left out of yoga and gym', 'packages/assistant/src/right-one.ts', 'besides(p, said, as) || own[k].some((x) => together(said, as, x)) ? [{ ...p, shared: true as const }] : []', '[]', 'right-one', 'however it is said'],
   ['a Friday yoga goes this week, except Friday', 'packages/assistant/src/turn.ts', 'if (stays.length && !within(off.span).length && how.turns', 'if (!stays && how.turns', 'right-one', 'after the tap as well'],
   ['the gym stands on Tuesday, because there is a meeting on it', 'packages/assistant/src/right-one.ts', "(front[0] !== 'but' ||", "(front[0] !== 'butt' ||", 'right-one', 'however it is said'],
   ['of "yoga or gym" only the gym keeps the 6th', 'packages/assistant/src/right-one.ts', '|| own[k].some((x) => together(said, as, x))', '', 'right-one', 'however it is said'],

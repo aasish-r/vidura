@@ -4,8 +4,8 @@ import { addDays, type Day, dow, type Wall } from '@vidura/core';
 import { resolveDay } from './days.ts';
 import type { Act } from './acts.ts';
 import { clocked } from './clock.ts';
-import { dateOf, oneDay, rhythmIn, type Said, TOO } from './days-said.ts';
-import { daySaid } from './daywords.ts';
+import { dateOf, oneDay, placesIn, rhythmIn, type Said, TOO } from './days-said.ts';
+import { bare, daySaid, partOf } from './daywords.ts';
 import { END_SAID, type Rhythm } from './rhythm.ts';
 
 const NUMBERS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'], N = String.raw`(\d{1,3}|an?|half an|${NUMBERS.join('|')})`, count = (s: string): number => +s || (/^half/.test(s) ? 0.5 : /^an?$/.test(s) ? 1 : NUMBERS.indexOf(s.toLowerCase()) + 1);
@@ -43,6 +43,28 @@ export function timed(said: string, o: { today: Day; now: Wall; country?: string
   if (rhythm.on?.length === 1 && Object.keys(rhythm).length === 1) return { act: { ...act, day: ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][rhythm.on[0]], repeat: 'weekly' }, ...(over ? { over } : {}) };
   if (dates) return { act, dates: rhythm.on! };
   return { act, ...(days ? { days: { ...rhythm, ...(/^\d{4}-/.test(act.day) ? { from: act.day } : {}) } } : {}), ...(over ? { over } : {}) };
+}
+/** Words that carry nothing by themselves. What stands beside them decides. */
+const SMALL = /^(?:a|an|the|to|and|or|of|in|on|at|by|for|with|from|my|me|i|we|our|it|its|s|is|am|are|be|do|will|would|like|want|need|have|so|please|pls|plz|thanks|thank|you|sir|madam|vidura|hey|hi|hello|ok|okay|also|just|but|not|nor|except|excluding|apart|other|than|both|exactly|sharp|onwards|about|around|reminder|remind|set|put|add|ko|ka|ki|ke|mein|me|par|se|tak|aur|hai|hain|ho|karo|karna|kar|dena|do|mujhe|yaad|dila|dilana|el|la|los|las|un|una|de|del|al|con|en|por|para|que|y|a|o|os|as|um|uma|do|da|no|na|com|em|le|les|des|du|au|aux|et|avec|pour|chaque|der|die|das|den|dem|ein|eine|einen|um|mit|und|im|am|fur|mich|mir|bitte|il|lo|gli|di|con|per|alle|ogni|favor|gracias|obrigad[oa]|merci|danke|grazie)$/;
+/** What of a sentence about something that comes again stands in nothing that was read: "until the holidays", "when Kiran is home". Nobody needs to know the words for it. Whatever stands behind the thing and its times, or in front of them up to a comma, and is in none of the acts, is named. */
+export function leftBehind(whole: string, acts: Act[], today: Day): string[] {
+  const said = clocked(whole.normalize('NFC')), ts = [...said.matchAll(/[\p{L}\p{M}]+|\d+/gu)].map((m) => ({ from: m.index, to: m.index + m[0].length, w: bare(m[0]) })), n = ts.length, time = new Set<number>(), thing = new Set<number>(); if (!n) return [];
+  const cover = (r: RegExp) => { for (const m of said.matchAll(r)) for (const [i, t] of ts.entries()) if (t.from >= m.index && t.to <= m.index + m[0].length) time.add(i); };
+  for (const p of placesIn(said, today).places) for (let i = p.i; i <= p.end; i++) time.add(i);
+  cover(/(?:(?<!\p{L})(?:at|by|um|gegen|a las?|às|as|à|alle|vers|les|half past|quarter (?:past|to)) )?\d{1,2}(?:[:.]\d{2})?(?: ?(?:am|pm|a\.m|p\.m|o'?clock|baje|uhr|h|hrs))?(?!\p{L})(?! (?:days?|weeks?|months?|years?|times))/giu); cover(new RegExp(TOO.source, 'giu')); cover(/(?<!\p{L})(?:every|each|har|cada|jeden?|jede[ns]?|tous les|toutes les|todos? os|todas? as|todos? los|todas? las|ogni|tutti i|chaque)(?: (?:other|second|third|single|\d+|two|three|four|six))? \p{L}+/giu);
+  for (const [i, t] of ts.entries()) if (partOf(t.w) || daySaid(t.w) || daySaid(t.w.replace(/s$/, '')) || TOO.test(t.w) || /^(?:roz|rozana|rozaana|pratidin)$/.test(t.w)) time.add(i);
+  // "Until 30 March", "5 January se": the word that leads to a day or an hour goes with it. An hour is how long everything is that nobody gave a length.
+  for (let i = n - 1; i >= 0; i--) if (!time.has(i) && time.has(i + 1) && /^(?:until|till|til|from|since|starting|beginning|before|after|between|desde|hasta|ate|depuis|jusqu|des|partir|ab|bis|vom|seit|vor|nach|da|dal|dalla|fino|entre|the|el|la|le|il|den|dem|zum)$/.test(ts[i].w)) time.add(i);
+  cover(/(?<!\p{L})(?:for (?:an|one|1) hour|(?:ek|1) ghant[ae])(?!\p{L})/giu); if (acts.some((a) => a.until)) cover(/(?<!\p{L})(?:for )?(?:\d+|an?|one|two|three|half an) (?:minutes?|mins?|hours?|hrs?|days?|weeks?|months?)(?!\p{L})/giu);
+  const read = acts.flatMap((a) => [a.what, a.gloss, a.who, a.amount, a.until].flatMap((x) => (x ?? '').match(/[\p{L}\p{M}]+|\d+/gu) ?? []).map(bare)).filter((w) => w.length > 1), like = (a: string, b: string) => a === b || (a.length > 2 && b.length > 2 && (a.startsWith(b.slice(0, -1)) || b.startsWith(a.slice(0, -1))));
+  for (const [i, t] of ts.entries()) if (!time.has(i) && !SMALL.test(t.w) && read.some((w) => like(w, t.w))) thing.add(i); if (!thing.size) return [];
+  const known = (i: number) => time.has(i) || thing.has(i), first = Math.min(...time, n), out: string[] = [];
+  const name = (a: number, b: number) => { let from = a, to = b; while (from < to && known(from)) from++; const at = Array.from({ length: to - from }, (_, k) => from + k).filter((i) => !known(i) && !SMALL.test(ts[i].w)); if (!at.length) return; to = at.at(-1)! + 1; from = at[0]; while (from > a && !known(from - 1) && !/[,;.]/.test(said.slice(ts[from - 1].to, ts[from].from))) from--; while (to < b && /^(?:tak|par|mein|ko|se)$/.test(ts[to].w)) to++; out.push(said.slice(ts[from].from, ts[to - 1].to)); };
+  // In front, up to a comma, where neither the thing nor a time stands.
+  const comma = ts.findIndex((t, i) => i > 0 && /[,;]/.test(said.slice(ts[i - 1].to, t.from))); if (comma > 0 && ![...Array(comma).keys()].some((i) => time.has(i) || (thing.has(i) && acts.some((a) => bare(a.what).includes(ts[i].w))))) name(0, comma); else if (comma < 0 && first < n && ![...Array(first).keys()].some((i) => thing.has(i) && acts.some((a) => bare(a.what).includes(ts[i].w)))) name(0, first);
+  // Behind: from the first time on, each stretch between two times, and there only what stands behind the thing.
+  for (let i = first; i < n;) { if (time.has(i)) { i++; continue; } let end = i; while (end < n && !time.has(end)) end++; let from = i; for (let k = i; k < end; k++) if (thing.has(k) && acts.some((a) => bare(a.what).includes(ts[k].w))) from = k + 1; name(from, end); i = end; }
+  return out;
 }
 /** For what a reader made of one act: the day that was said, where it was left out, or beside the other one that was read. */
 export function dayOfIt(x: Act, said: string, today: Day): { x: Act; other?: string } {

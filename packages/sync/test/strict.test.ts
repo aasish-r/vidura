@@ -141,6 +141,14 @@ test('words that are nothing are no words, whichever came first', () => {
   assert.equal(all(of(first, then)), all(of(then, first))); assert.equal(mergeOf(of(first, then)).face(), mergeOf(of(then, first)).face()); const late = of(); mergeOf(late).join(mergeOf(of(then, first)).parts()[0]); assert.equal(all(late), all(of(first, then)));
 });
 
+test('a far time costs the one field that it stands on: whoever writes over it, or tries to, is heard by everybody afterwards', async () => {
+  for (const t of [2 ** 52 - 1, 2 ** 52, 2 ** 52 + 2 ** 51 - 1, Number.MAX_SAFE_INTEGER]) {
+    const w = new World(), [a, b, third] = w.devices, c = new Changed(third), its = (d: Device, id: string) => d.core.recs.get(id)?.minutes; a.put('one', { minutes: 1 }); a.put('two', { minutes: 1 }); await rounds(a, b);
+    await c.send(pack({ changes: [json({ at: stampOf(t, tagOf(third.seat.dev)), by: 'me', ops: [['one', [['minutes', 9]]]] })] })); await rounds(a, b); try { a.put('one', { minutes: 2 }); } catch { /* said, and nothing else is touched by it */ }
+    a.put('two', { minutes: 2 }); a.put('new', { minutes: 2 }); await rounds(a, b); for (let i = 3; i < 9; i++) for (const id of ['two', 'new']) { (i % 2 ? b : a).put(id, { minutes: i }); await rounds(a, b); assert.deepEqual([its(a, id), its(b, id)], [i, i], `${t}`); }
+    const n = w.fresh(); await rounds(n); n.put('two', { minutes: 20 }); await rounds(n, a, b); for (const d of [a, b, n, a.reopened()]) assert.equal(its(d, 'two'), 20); assert.equal(all(a.core), all(n.core));
+  }
+});
 /** One thing in it is changed, anywhere. */
 const damage = (v: unknown, at: number, put: unknown): unknown => {
   let i = 0; const walk = (x: unknown): unknown => { if (i++ === at) return put; if (Array.isArray(x)) return x.map(walk); if (x && typeof x === 'object' && !(x instanceof Uint8Array)) return Object.fromEntries(Object.entries(x).map(([k, y]) => (i++ === at ? [typeof put === 'string' && put ? put : 'k', walk(y)] : [k, walk(y)]))); return x; }; return walk(v);

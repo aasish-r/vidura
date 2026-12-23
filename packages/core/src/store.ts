@@ -11,8 +11,8 @@ export const stampOf = (t: number, device: string): Stamp => t.toString(36).padS
 /** A stamp that is no time counts as none: one such change must not set this device's clock for good. */
 export const timeOf = (s: Stamp): number => { const t = parseInt(s.slice(0, 11), 36); return Number.isSafeInteger(t) ? t : 0; };
 export const deviceOf = (s: Stamp): string => s.slice(11);
-/** 2112 in millionths of a second, and half as much again. Between them only my own writes go, over a field that somebody dated there. */
-const FAR = 2 ** 52, REACH = FAR + 2 ** 51;
+/** 2112 in millionths of a second. Past it another's time counts only while it is close to my own clock: a fixed end would be a time that somebody can name, and whoever wrote past it would be past the end. */
+const FAR = 2 ** 52, STEP = 2 ** 20;
 /** Something written here that these records did not take. */
 export class NotKept extends Error { override name = 'NotKept'; }
 
@@ -328,12 +328,13 @@ export class Store {
   /** t = max(last + 1, wall clock). So an edit made after seeing another always wins, even when a clock is a year out. */
   /** Later than all that was heard, and than what these writes go over. */
   private stamp(ops: Op[] = []): Stamp {
-    let past = 0; for (const o of ops) if (!isWords(o.f)) { const t = timeOf(this.regs.get(o.id)?.[o.f]?.at ?? ''); if (t < REACH && t >= past) past = t + 1; }
+    let past = 0; for (const o of ops) if (!isWords(o.f)) { const t = timeOf(this.regs.get(o.id)?.[o.f]?.at ?? ''); if (this.near(t) && t >= past) past = t + 1; }
     this.last = Math.max(this.last + 1, this.now() * 1000, past); const at = stampOf(this.last, this.device); this.history.add(at); return at;
   }
   /** What a time moves my own clock to. Another's counts up to the year 2112 only: one that names the last time there is would leave no later one for anybody. My own always counts, or an app
    *  that is opened again gives one stamp to two changes. */
-  private heard(at: Stamp): number { const t = timeOf(at); return deviceOf(at) === this.device || t < FAR ? t : 0; }
+  private heard(at: Stamp): number { const t = timeOf(at); return deviceOf(at) === this.device || this.near(t) ? t : 0; }
+  private near(t: number): boolean { return t < FAR || t - this.last <= STEP; }
   /** A change of my own. One that would not be taken is not made: whoever asked for it hears so, and is never told that it is kept. */
   private keep(c: Change): Change {
     const lost = (o: Op) => !isWords(o.f) && (this.regs.get(o.id)?.[o.f]?.at ?? '') >= c.at;
@@ -566,7 +567,7 @@ export class Store {
     if (later) this.log.wait(later, () => { this.noted(); });
     // Also for what an earlier version took away from under others: it is there again at once, and not only at the next change.
     this.off = new Set(s.recs.flatMap((r) => r.gone || (isThing(r) && FRAMES.has(r.role) && this.taken(r.id)) ? [r.id] : [])); for (const id of this.lean()) this.dirty.recs.add(id);
-    for (const at of this.seen.values()) this.last = Math.max(this.last, this.heard(at));
+    for (const at of [...this.seen.values()].sort()) this.last = Math.max(this.last, this.heard(at));
   }
   /**
    * Take in another device's whole state, or a part of it, without losing anything that state has not seen. Returns the records it touched.
@@ -611,7 +612,7 @@ export class Store {
   saw(theirs: Iterable<[string, Stamp]>, gaps: Gap[] = []): void {
     this.dirty.seen = true;
     if (gaps.length || this.gaps.length) this.gaps = bothLack(this, { seen: new Map(theirs), gaps }, this.halfway).filter((g) => g.d !== this.device);
-    for (const [d, at] of theirs) { for (const m of [this.seen, this.floor]) if (at > (m.get(d) ?? '')) m.set(d, at); this.last = Math.max(this.last, this.heard(at)); }
+    for (const [d, at] of [...theirs].sort(([, x], [, y]) => (x < y ? -1 : 1))) { for (const m of [this.seen, this.floor]) if (at > (m.get(d) ?? '')) m.set(d, at); this.last = Math.max(this.last, this.heard(at)); }
   }
 
   /** Changes that got another number while this was open, by the one they had. A page that was drawn before, or an answer that is just being made, still says that one. */

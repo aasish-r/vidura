@@ -1,7 +1,7 @@
 // A medicine whose hour is still open: "thyroid tablet at 6", and nobody has said of which half of the day. It must not be silence, so the question itself rings
 // at each hour it could be, once, until somebody answers. Until then nothing is due, so nothing counts as taken or missed.
-import { addDays, type Day, dayNo, doseName, dow, type Happening, isDose, isThing, sameDose, type Wall, wall } from '@vidura/core';
-import type { Pending } from '@vidura/assistant';
+import { addDays, type Day, days, doseName, type Happening, isDose, isThing, ruleOf, sameDose, type Wall, wall } from '@vidura/core';
+import type { Deed, Pending } from '@vidura/assistant';
 import { L } from './lines.ts';
 import { type Reply, replyOf } from './reply.ts';
 import type { Ctx } from './views/types.ts';
@@ -40,16 +40,12 @@ const stillSilent = (c: Ctx, h: Happening, p: Dose): boolean => c.s.witnessedBy(
 /** What rings, with no name in it: "You asked me to remind you at 6. Morning or evening?" */
 function words(c: Ctx, hours: string[], p: Dose | undefined): string {
   const twice = hours.length === 2 && Math.abs(+hours[0].slice(0, 2) - +hours[1].slice(0, 2)) === 12 && hours[0].slice(3) === hours[1].slice(3), sorted = [...hours].sort(), n = +sorted[0]?.slice(0, 2) || 12, m = sorted[0]?.slice(3), at = m === '00' ? `${n}` : `${n}:${m}`;
-  if (!p) return L.hour.what(hours.length ? twice ? at : c.f.clock(wall(c.today, sorted[0])) : undefined); if (twice && !p.times) return L.hour.which(at, half(sorted[0]), half(sorted[1]));
+  if (!p || p.often || p.right) return L.hour.what(hours.length ? twice ? at : c.f.clock(wall(c.today, sorted[0])) : undefined); if (twice && !p.times) return L.hour.which(at, half(sorted[0]), half(sorted[1]));
   return p.times ? L.hour.times : L.hour.when(p.deed.when.part);
 }
 const half = (at: string): string => { const n = +at.slice(0, 2); return n === 0 ? 'midnight' : n < 12 ? 'morning' : n === 12 ? 'midday' : n < 17 ? 'afternoon' : 'evening'; };
 
 /** On which of these days a dose falls, as it would be filed. */
-export function fallsOn(o: { when: { day?: Day; untilDay?: Day }; repeat?: string; days?: { on?: number[]; every?: number } }, day: Day, said: Day): boolean {
-  const from = o.when.day ?? said; if (day < from || (o.when.untilDay && day > o.when.untilDay)) return false;
-  if (o.days?.on && !o.days.on.includes(dow(day))) return false; if (o.days) return !o.days.every || dayNo(day) >= dayNo(from) && (dayNo(day) - dayNo(from)) % o.days.every === 0;
-  return o.repeat === 'daily' ? true : o.repeat === 'weekdays' ? dow(day) % 6 !== 0 : o.repeat === 'weekly' ? dow(day) === dow(from) : o.repeat === 'monthly' ? day.slice(8) === from.slice(8) : day === from;
-}
+export const fallsOn = (o: Pick<Deed, 'when' | 'repeat' | 'days'>, day: Day, said: Day): boolean => days(ruleOf(o, said), day, day).length > 0;
 /** The phone rings for medicines, or a browser when there is no phone. */
 export const rings = (c: Ctx): boolean => c.place.kind === 'phone' || !c.place.devices?.some((d) => !d.thisOne && d.phone);

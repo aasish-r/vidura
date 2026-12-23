@@ -6,7 +6,7 @@ import { type Act, LINES } from '@vidura/assistant';
 import { ABROAD } from '../../assistant/src/abroad.ts';
 import { demoEngine } from '../src/demo.ts';
 import type { Relay } from '../src/relay.ts';
-import { medicine, rings } from './medicines.ts';
+import { medicine, rings, yes } from './medicines.ts';
 
 const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });
 const DECLINED = [LINES.medicine.en, (LINES.medicine as { hi: string }).hi, ...ABROAD.medicine, LINES.meaning.en, ...ABROAD.meaning];
@@ -79,8 +79,8 @@ test('to be reminded of a tablet is no question about a dose: it asks at what ti
 const ist = (at: number) => new Date(at + 5.5 * 3_600_000).toISOString().slice(0, 16), BP = A('task', { what: 'take my BP tablet', repeat: 'daily' });
 /** The hours at which the medicines rang that were not there before, first rings only. */
 const added = async (first: Act, words: string, ...answers: (string | { tap: string })[]) => {
-  const { e, say } = life(), was = new Set((await rings(e)).map((x) => x.id)), out: string[] = []; let t = await say(words, first); out.push(t.question?.text ?? t.line ?? '');
-  for (const a of answers) { if (typeof a === 'string') t = await say(a, A('words', { what: a })); else { await e.run({ do: 'choose', turn: t.id, key: t.question!.options.find((o) => o.label === a.tap)!.key }); } out.push(t.question ? t.question.options.map((o) => o.label).join('|') : t.line ?? ''); }
+  const { e, say } = life(), was = new Set((await rings(e)).map((x) => x.id)), out: string[] = []; let t = await yes(e, await say(words, first)); out.push(t.question?.text ?? t.line ?? '');
+  for (const a of answers) { if (typeof a === 'string') t = await yes(e, await say(a, A('words', { what: a }))); else { await e.run({ do: 'choose', turn: t.id, key: t.question!.options.find((o) => o.label === a.tap)!.key }); } out.push(t.question ? t.question.options.map((o) => o.label).join('|') : t.line ?? ''); }
   return { out, at: [...new Set((await rings(e)).filter((x) => !was.has(x.id) && x.id.endsWith('/0')).map((x) => ist(x.at)))] };
 };
 test('no hour is added to a medicine: it is asked, in the words of an ordinary answer', async () => {
@@ -101,7 +101,7 @@ test('the usual hours of a part of the day are buttons, none is chosen, and ther
   assert.deepEqual(await labels('Take my BP tablet every morning', { repeat: 'daily', time: 'morning' }), ['At what time each morning?', '07:00', '08:00', '09:00', 'Another time', 'No reminder']);
   assert.deepEqual(await labels('Take my BP tablet every night', { repeat: 'daily', time: '21:00' }), ['At what time each night?', '20:00', '21:00', '22:00', 'Another time', 'No reminder']);
   assert.deepEqual(await labels('roz raat BP ki goli', { what: 'BP ki goli', repeat: 'daily' }), ['Roz raat kitne baje?', '20:00', '21:00', '22:00', 'Koi aur waqt', 'Yaad mat dilao']);
-  assert.deepEqual(await labels('Take my BP tablet tonight', { day: 'today', time: 'night' }, '20:30'), ['At what time, for BP tablet?', '21:00', '22:00', 'Another time', 'No reminder'], 'an hour that has passed is not offered');
+  assert.deepEqual(await labels('Take my BP tablet tonight', { day: 'today', time: 'night' }, '20:30'), ['At what time, for BP tablet?', 'Today at 21:00', 'Today at 22:00', 'Another time', 'No reminder'], 'an hour that has passed is not offered');
   assert.deepEqual(await labels('Take my BP tablet every day', { repeat: 'daily' }), ['At what time, for BP tablet?', 'No reminder']);
   const r = await added(A('task', { what: 'take my BP tablet', repeat: 'daily', time: 'morning' }), 'Take my BP tablet every morning', { tap: 'Another time' }, '6:30'); assert.ok(r.at.length >= 7 && r.at.every((x) => x.endsWith('06:30')), r.at.join());
 });
@@ -123,7 +123,7 @@ test('said aloud, with no question mark: a choice is held all the same, and some
   for (const [, a, b] of ASKED) for (const words of [a, b].map((x) => x.replace(/[?？؟;¿]/g, '').trim())) { const t = await say(words, A('choice', { what: words })); assert.ok(DECLINED.includes(t.line!), `${words}: ${t.line}`); await say(words, A('task', { what: words, day: 'today', time: '17:00' })); assert.deepEqual(await rings(e), was, words); }
 });
 test('an hour of a medicine that can be read two ways is asked, whoever read it, with these two and no other', async () => {
-  const run = async (words: string, m: Partial<Act>, clock = '10:00') => { const { e, say } = life(clock), was = new Set((await rings(e)).map((x) => x.id)), t = await say(words, A('task', m)), at = [...new Set((await rings(e)).filter((x) => !was.has(x.id) && x.id.endsWith('/0')).map((x) => ist(x.at).slice(11)))]; return [t.question?.options.map((o) => o.label).join() ?? '', at.join()]; };
+  const run = async (words: string, m: Partial<Act>, clock = '10:00') => { const { e, say } = life(clock), was = new Set((await rings(e)).map((x) => x.id)), t = await yes(e, await say(words, A('task', m))), at = [...new Set((await rings(e)).filter((x) => !was.has(x.id) && x.id.endsWith('/0')).map((x) => ist(x.at).slice(11)))]; return [t.question?.options.map((o) => o.label).join() ?? '', at.join()]; };
   // Said at ten in the morning, six was the evening's to a phone that guessed.
   assert.deepEqual(await run('Remind me to take my thyroid tablet at 6', { what: 'take my thyroid tablet', time: '18:00' }), ['06:00,18:00,Another time,No reminder', '']); assert.deepEqual(await run('Remind me thyroid tablet at 6', { what: 'thyroid tablet' }), ['06:00,18:00,Another time,No reminder', '']);
   assert.deepEqual(await run('goli 8 baje', { what: 'goli', time: '20:00' }), ['08:00,20:00,Another time,No reminder', '']); assert.deepEqual(await run('గోలీ టాబ్లెట్ 8 గంటలకు', { what: 'టాబ్లెట్', time: '20:00' }), ['08:00,20:00,Another time,No reminder', '']);
@@ -139,7 +139,7 @@ test('no word says a day, so it is every day, whatever the reader wrote, and one
     const { e, t, days } = await run(words, { what, day, time: '20:00' }); assert.ok((await days()).length >= 7, `${words}, read as ${day || 'no day'}: ${t.question?.text ?? t.line}`); assert.equal(t.question?.options.length, 1, words); assert.match(t.question!.text, /20:00/); if (/^tablet/.test(words)) assert.deepEqual([t.question!.text, t.question!.options[0].label], ['Tablet, every day at 20:00.', 'Only today']);
     await e.run({ do: 'choose', turn: t.id, key: 'once' }); assert.deepEqual(await days(), ['2026-12-17'], `${words}, only today`);
   }
-  for (const [words, m, want] of [['tablet at 8 pm today', { day: 'today' }, ['2026-12-17']], ['aaj raat 8 baje goli', { what: 'goli', day: 'today' }, ['2026-12-17']], ['ఈ రోజు రాత్రి 8 కి టాబ్లెట్', { what: 'టాబ్లెట్', day: 'today' }, ['2026-12-17']], ['tablet tomorrow at 8 pm', { day: 'tomorrow' }, ['2026-12-18']], ['Tablette heute um 20 Uhr', { what: 'Tablette', day: 'today' }, ['2026-12-17']], ['tablet on Saturday at 8 pm', { day: 'sat' }, ['2026-12-19']]] as [string, Partial<Act>, string[]][]) { const { t, days } = await run(words, { what: 'tablet', time: '20:00', ...m }); assert.deepEqual(await days(), want, words); assert.equal(t.question, undefined, words); }
+  for (const [words, m, want] of [['tablet at 8 pm today', { day: 'today' }, ['2026-12-17']], ['aaj raat 8 baje goli', { what: 'goli', day: 'today' }, ['2026-12-17']], ['ఈ రోజు రాత్రి 8 కి టాబ్లెట్', { what: 'టాబ్లెట్', day: 'today' }, ['2026-12-17']], ['tablet tomorrow at 8 pm', { day: 'tomorrow' }, ['2026-12-18']], ['Tablette heute um 20 Uhr', { what: 'Tablette', day: 'today' }, ['2026-12-17']], ['tablet on Saturday at 8 pm', { day: 'sat' }, ['2026-12-19']]] as [string, Partial<Act>, string[]][]) { const { e, t: asked, days } = await run(words, { what: 'tablet', time: '20:00', ...m }); assert.deepEqual(await days(), [], `${words}: before the yes`); const t = await yes(e, asked); assert.deepEqual(await days(), want, words); assert.equal(t.question, undefined, words); }
   // Said to be every day, there is nothing to offer.
   assert.equal((await run('tablet every day at 8 pm', { what: 'tablet', time: '20:00', repeat: 'daily' })).t.question, undefined);
   // The hour was asked for first: the answer to that says every day, and offers the one day too.

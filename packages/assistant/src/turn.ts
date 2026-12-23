@@ -179,7 +179,7 @@ export async function asTask(said: string, h: Hands): Promise<Answer> {
   const a = await commit([{ do: 'task', what: refused ? words : cap(bare), when: {} }], h, v, keep, []);
   return silent(a, a.deeds, text, h, v, !refused && CLOCK.test(words));
 }
-/** "I have taken the BP tablet": read here only when every word of it is understood (said-taken.ts). Those rules come with every opening, for somebody who has a tablet on record. If they cannot be fetched, the sentence goes on as any other. */
+/** "I have taken the BP tablet": read here only when every word of it is understood (said-taken.ts). Those rules come with every opening, for somebody who has a tablet on record. */
 async function heardTaken(text: string, me: Me): Promise<Read | undefined> {
   if (!me.medicines?.length || text.length > 120 || !isRequest(text)) return undefined;
   // It names a medicine or has a word for one, or those rules read nothing in it anyway. "Lunch 450" fetches no file.

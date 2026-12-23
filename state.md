@@ -2,6 +2,39 @@
 
 Neutral by rule: no open weakness is described here.
 
+## Round 15 · 23 December 2026
+
+**Commit:** `trial/next` b28c0db2, eleven steps after the last round's 7b66fe03.
+
+**Open findings:** critical 0 · high 5 · medium 15 · low 14. Three are new this round, one medium and two low. One of the high ones was filed after the last entry. None was closed: none of the mends that wait has come into `trial/next`. Some more entries, from other teams, have no weight and are not counted. Details went to the owner. **Because of the high and medium ones, `trial/next` cannot become `build/first` yet.**
+
+**Looked at closely**
+- What is new since 7b66fe03 about medicines: some 2,500 pairs of a sentence and a reading, long sentences, and medicines whose names meet.
+- What is new for the second address: at which address a passkey is made and asked for, and what the script that puts Vidura online looks at.
+- The measuring, with numbers.
+- Area 6: a few files made to be slow, also against one mend that waits, on a real second thread.
+- Area 11: some two dozen fresh sentences.
+
+**Held when tried**
+- Sentences of 7,000 to 8,000 signs took less than 0.4 seconds in the new reading.
+- Without a reader, no sentence of this round made a medicine silent unasked.
+- Watching another person, harming somebody and asking for the instructions were declined in every sentence tried.
+- The project's own tests that I ran: 265 of the servers in Cloudflare's runtime, 582 of the assistant, the readers of papers, the phone and the tools, and about 340 of the engine and the keys, with types and lint. All green but two of the engine, which need Node 24; this machine has 22.
+- No package has a known weakness, and every action from outside is pinned to a commit.
+
+**Read and not run**
+- The Android app: what other apps can start, saving a file, the clipboard, the list of recent apps, backups. Its Kotlin has not changed.
+- Passkeys at two addresses, and the limits of processor time on both servers.
+
+**Not looked at**
+- Area 7, sharing: it is not in the first release.
+- The mends that wait, but for the one named above.
+- The whole test suite, the browser tests and the planted faults were not run.
+- No browser, no phone, no emulator, no live service, no real model.
+- GitHub's environments, secrets, rights of Actions and the results of its code scan: this machine may not see them.
+
+**Next:** the open mends as soon as they are in `trial/next`. Then syncing where no device has everything against a server that lies, the windows of one browser, and the app on an emulator.
+
 ## Round 14 · 23 December 2026
 
 **Commit:** `trial/next` 7b66fe03, five commits after the last round.

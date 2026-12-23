@@ -21,8 +21,8 @@ export function num(s: string, point: Point): Num | undefined {
   return { digits: g.join('') + (rest ?? ''), decimals: rest?.length ?? 0 };
 }
 
-export type Flag = 'H' | 'L' | 'HH' | 'LL' | 'crit' | 'A';
-const FLAGS: Record<string, Flag> = { h: 'H', high: 'H', hi: 'H', '↑': 'H', '▲': 'H', l: 'L', low: 'L', lo: 'L', '↓': 'L', '▼': 'L', hh: 'HH', ll: 'LL', 'critical high': 'HH', 'critical low': 'LL', 'high critical': 'HH', 'low critical': 'LL', 'panic high': 'HH', 'panic low': 'LL', critical: 'crit', crit: 'crit', panic: 'crit', c: 'crit', a: 'A', abnormal: 'A', '*': 'A', '**': 'A' };
+export type Flag = 'H' | 'L' | 'HH' | 'LL' | 'crit' | 'A' | '*';
+const FLAGS: Record<string, Flag> = { h: 'H', high: 'H', hi: 'H', '↑': 'H', '▲': 'H', l: 'L', low: 'L', lo: 'L', '↓': 'L', '▼': 'L', hh: 'HH', ll: 'LL', 'critical high': 'HH', 'critical low': 'LL', 'high critical': 'HH', 'low critical': 'LL', 'panic high': 'HH', 'panic low': 'LL', critical: 'crit', crit: 'crit', panic: 'crit', a: 'A', abnormal: 'A', '*': '*', '**': '*' };
 /** Undefined: nothing that is a mark. '': "N" and "Normal", which the lab wrote and nobody here repeats. */
 export const flagOf = (s: string): Flag | '' | undefined => { const t = s.trim().toLowerCase().replace(/^[([]|[)\]]$/g, '').replace(/\s+/g, ' '); return /^(?:n|normal|within range)$/.test(t) ? '' : FLAGS[t]; };
 
@@ -38,7 +38,7 @@ export function rangeOf(s: string, point: Point): Range | undefined {
 }
 /** A range with a unit before or behind it. */
 export function rangeAndUnit(s: string, point: Point, cells?: boolean): { range: Range; unit?: Unit } | undefined {
-  const plain = rangeOf(s, point); if (plain) return { range: plain };
+  if (s.length > 80) return undefined; const plain = rangeOf(s, point); if (plain) return { range: plain };
   const words = s.trim().split(/\s+/); for (let i = 1; i < words.length; i++) for (const [r, u] of [[words.slice(0, i), words.slice(i)], [words.slice(i), words.slice(0, i)]] as const) { const range = rangeOf(r.join(' '), point), unit = range && unitOf(u.join(' '), cells); if (range && unit) return { range, unit }; }
   return undefined;
 }

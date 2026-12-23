@@ -101,10 +101,10 @@ const TABLE: Line[] = [
 ];
 
 /** Words that say how or in what it was measured, and nothing about what it is. "Urine", "free", "total", "direct", "fasting" are never among them. */
-const ASIDE = new Set('serum plasma s sr edta whole venous sample specimen level levels value estimation estimated? test assay hplc clia eclia cmia elisa elfa fia ria god pod ise ifcc uv kinetic enzymatic photometry spectrophotometry turbidimetry immunoturbidimetry nephelometry colorimetric method automated analyzer calculated? citrate fluoride naf by the of in chemiluminescence chemiluminescent immunoassay microparticle enhanced fluorescence'.split(' ').filter((w) => !w.endsWith('?')));
+const ASIDE = new Set('serum plasma sr edta whole venous sample specimen level levels value estimation estimated? test assay hplc clia eclia cmia elisa elfa fia ria god pod ise ifcc uv kinetic enzymatic photometry spectrophotometry turbidimetry immunoturbidimetry nephelometry colorimetric method automated analyzer calculated? citrate fluoride naf by the of in chemiluminescence chemiluminescent immunoassay microparticle enhanced fluorescence'.split(' ').filter((w) => !w.endsWith('?')));
 /** "R.B.C." is RBC, and "S.G.O.T." is SGOT. Two letters stay two: "S. K" is no word. */
 const initials = (s: string): string => s.replace(/(?<![\p{L}\p{N}])\p{L}(?: \p{L}(?![\p{L}\p{N}])){2,}/gu, (x) => x.replace(/ /g, ''));
-export const wordsOf = (s: string): string[] => initials(fold(s)).split(' ').filter((w) => w && !ASIDE.has(w));
+export const wordsOf = (s: string): string[] => initials(fold(s)).split(' ').filter((w, i) => w && !ASIDE.has(w) && !(w === 's' && !i));
 
 export const TESTS: Test[] = TABLE.map(([id, name, as, units, more = '']) => {
   const cells = /\/ul/.test(units);
@@ -119,6 +119,8 @@ export function named(printed: string, urine = false): Test | undefined {
   // HDL to LDL is another figure than LDL to HDL. The words are the same, so in a ratio they have to stand in the order of the name.
   const inOrder = (a: string[]) => !a.includes('ratio') || a.filter((w) => w !== 'ratio').every((w, i, all) => !i || words.indexOf(all[i - 1]) <= words.indexOf(w));
   const hit = TESTS.filter((t) => { if (!!t.urine !== own) return false; const covered = new Set(own ? ['urine'] : []); for (const a of t.as) if (a.every((w) => has.has(w)) && inOrder(a)) for (const w of a) covered.add(w); return covered.size > (own ? 1 : 0) && words.every((w) => covered.has(w)); });
+  // "Cholesterol / HDL" is one figure over another, and neither of them.
+  const parts = printed.split('/').map((s) => s.trim()).filter(Boolean); if (parts.length === 2 && !has.has('ratio')) { const [a, b] = parts.map((s) => named(s, urine)); if (a && b && a !== b) return undefined; }
   if (hit.length < 2) return hit[0];
   // "Haemoglobin A1c" holds the name of haemoglobin too, but does not cover it. Two that both cover all of it are told apart by the one that has the whole of it as a name.
   const whole = hit.filter((t) => t.as.some((a) => a.length === words.length && a.every((w) => has.has(w)))); return whole.length === 1 ? whole[0] : undefined;

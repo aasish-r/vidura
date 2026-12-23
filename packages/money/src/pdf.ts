@@ -8,7 +8,7 @@ import type { Secret } from './pack.ts';
 export const LIMITS = { bytes: 10_000_000, pages: 120, cells: 120_000, letters: 3_000_000, ms: 20_000, tries: 400 };
 export type Limits = typeof LIMITS;
 
-export interface Cell { x: number; r: number; s: string; gap?: true }                    // left edge, right edge, words; gap: a sign stood in it or beside it that the file does not name
+export interface Cell { x: number; r: number; s: string; gap?: true }                    // left edge, right edge, words; gap: something is not told by the words alone: a sign the file does not name, or a small raised figure behind another
 export interface Row { page: number; y: number; h: number; cells: Cell[] }               // y grows downwards; h is the height of the letters
 
 /** Where pdf.js does its work. The engine always gives one for a file from outside: a small file can unpack into a huge one, and a timer cannot interrupt its own thread. `stop` can.
@@ -94,12 +94,12 @@ export function rowsOf(items: Placed[], page: number): Row[] {
     if (last && Math.abs(last.y - i.y) <= Math.max(1.5, 0.3 * Math.min(last.h, i.h))) last.raw.push(i); else rows.push({ page, y: i.y, h: i.h, cells: [], raw: [i] });
   }
   return rows.map(({ raw, ...row }) => {
-    const parts = raw.flatMap((i) => { const each = (i.r - i.x) / Math.max(1, i.s.length); return [...i.s.matchAll(/\S+(?: \S+)*/g)].map((m, k) => ({ x: i.x + m.index * each, r: i.x + (m.index + m[0].length) * each, s: m[0], apart: k > 0 })); }).sort((a, b) => a.x - b.x);
-    const cells: Cell[] = [];
+    const parts = raw.flatMap((i) => { const each = (i.r - i.x) / Math.max(1, i.s.length); return [...i.s.matchAll(/\S+(?: \S+)*/g)].map((m, k) => ({ x: i.x + m.index * each, r: i.x + (m.index + m[0].length) * each, s: m[0], apart: k > 0, y: i.y, h: i.h })); }).sort((a, b) => a.x - b.x);
+    const cells: Cell[] = []; let was: Placed | undefined;
     for (const p of parts) {
       const c = cells.at(-1), gap = c ? p.x - c.r : 0;
       // A space in typewriter text is 0.6 of the height. Two figures side by side are two columns, however close.
-      if (c && !p.apart && gap > -0.3 * row.h && gap < (/\d\W*$/.test(c.s) && /^\W*\d/.test(p.s) ? 0.3 : 0.7) * row.h) { c.s += (gap > 0.12 * row.h ? ' ' : '') + p.s; c.r = Math.max(c.r, p.r); } else cells.push({ x: p.x, r: p.r, s: p.s });
+      if (c && !p.apart && gap > -0.3 * row.h && gap < (/\d\W*$/.test(c.s) && /^\W*\d/.test(p.s) ? 0.3 : 0.7) * row.h) { if (was && gap <= 0.12 * row.h && /\d$/.test(c.s) && /^\d/.test(p.s) && (Math.abs(was.y - p.y) > 0.08 * row.h || Math.min(was.h, p.h) < 0.85 * Math.max(was.h, p.h))) c.gap = true; c.s += (gap > 0.12 * row.h ? ' ' : '') + p.s; c.r = Math.max(c.r, p.r); } else cells.push({ x: p.x, r: p.r, s: p.s }); was = p;
     }
     const gone = cells.map((c) => unnamed(c.s)), empty = cells.map((c) => !clean(c.s));
     return { ...row, cells: cells.map((c, k): Cell => ({ ...c, s: clean(c.s), ...(gone[k] || (gone[k - 1] && empty[k - 1]) || (gone[k + 1] && empty[k + 1]) ? { gap: true } : {}) })).filter((c) => c.s) };

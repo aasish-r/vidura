@@ -49,7 +49,7 @@ async function round(seed) {
     for (const [i, [what, go, seen]] of STEPS.entries()) {
       if (i < stop) { did[what] = Date.now(); await go(); await seen(); saw[what] = Date.now(); await wait(roll() * 150); continue; }
       const id = pid(), ended = new Promise((r) => { spawn('adb', ['shell', CUTS[cut](id, late)], { stdio: 'ignore' }).on('close', r); }); did[what] = Date.now();
-      await go().then(() => { did[`${what} done`] = Date.now(); return seen(); }).then(() => { if (pid() === id) saw[what] = Date.now(); }).catch(() => {}); await ended; await until('the end of the app', 15, () => pid() !== id);
+      await go().then(() => { did[`${what} done`] = Date.now(); return seen(); }).then(() => { if (pid() === id) saw[what] = Date.now(); }).catch(() => {}); await ended; await until('the end of the app', 15, () => pid() !== id); break;
     }
   } catch (e) { out.lost = `before the cut: ${e.message}`; return out; }
   try {

@@ -58,10 +58,14 @@ function opened(b: Buffer): Buffer[] {
 const OPENED = new Map<string, Buffer[]>();
 /** In which forms these words lie there. Empty: in none that we know. `read`: called after each file, for the test of a disk that changes meanwhile. */
 export function search(dir: string, words: string, read: () => void = () => {}): string[] {
-  const all = forms(words), found = new Set<string>(), look = (b: Buffer, how = '') => { for (const [form, f] of all) if (b.includes(f)) found.add(how || form); };
+  const all = forms(words), found = new Set<string>(), look = (b: Buffer) => { for (const [form, f] of all) if (b.includes(f)) found.add(form); };
   const disk = still(dir, () => ({ whole: files(dir).map((f) => { const b = readFileSync(f); read(); return b; }), rows: rows(dir) }));
   for (const b of disk.whole) look(b);
-  for (const { value } of disk.rows) { look(value); for (const o of opened(value)) look(o, 'squeezed'); }
+  for (const { value } of disk.rows) {
+    look(value);
+    // Among what can be squeezed there are pieces that are only stored, and those open as they lie. Random bytes look like the beginning of one now and then. So what lies there openly was not squeezed.
+    for (const o of opened(value)) if (all.some(([, f]) => o.includes(f) && !value.includes(f))) found.add('squeezed');
+  }
   return [...found].sort();
 }
 /** Is there a row in this table whose value begins so? */

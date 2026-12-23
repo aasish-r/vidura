@@ -245,7 +245,11 @@ class Filing {
     }
     // These days of it, or all from a day on. A series ends whole only when no day was said.
     if (x.turns) { this.change(x.turns.flatMap((id) => { const o = happening(c, id); return o?.state === 'planned' ? [{ ...o, state: 'skipped' as const }] : []; })); return; }
-    if (x.from && t?.role === 'rhythm' && t.rule) { this.change([{ ...t, rule: { ...t.rule, until: addDays(x.from, -1) } }]); return; }
+    if (x.from && t?.role === 'rhythm' && t.rule) {
+      // An earlier last day stays, or ending it would bring days back. Whatever stands on a day behind the end by itself, because it was moved, goes as well, and what was moved in front of it stays.
+      const last = addDays(x.from, -1), late = c.s.touching(t.id).filter((o) => o.thing === t.id && o.act === 'do' && o.state === 'planned' && o.when.day >= x.from!);
+      this.change([...(t.rule.until && t.rule.until <= last ? [] : [{ ...t, rule: { ...t.rule, until: last } }]), ...late.map((o) => ({ ...o, state: 'skipped' as const }))]); return;
+    }
     if (h) { this.change([{ ...h, state: 'skipped' }]); return; } if (!t) return;
     if (t.role === 'rhythm' && x.when.day) { const o = this.turnOf(t, x.when.day, 0); if (o) this.change([{ ...o, state: 'skipped' }]); return; }
     const plan = this.planOf(t.id); this.change([{ ...t, state: 'dropped', closed: c.now }, ...(plan ? [{ id: plan.id, gone: true as const }] : [])]);

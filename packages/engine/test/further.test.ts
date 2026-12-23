@@ -27,6 +27,7 @@ test('asked for once it is fetched too, and it says the same as with the file at
 test('the file is no part of an opening: only the call that fetches it names it', () => {
   const src = new URL('../src/', import.meta.url).pathname, seen = new Set<string>(), look = (f: string): void => { if (seen.has(f)) return; seen.add(f); for (const m of readFileSync(f, 'utf8').matchAll(/^(?:import|export)(?! type)[^'"]*from '(\.[^']+)'/gm)) look(new URL(m[1], `file://${f}`).pathname); };
   for (const first of ['worker.ts', 'reading.ts', 'host.ts']) look(src + first); for (const f of ['further', 'answers/track', 'answers/line', 'answers/week', 'answers/you']) assert.ok(!seen.has(`${src}${f}.ts`), f); assert.ok(seen.has(`${src}answers/known.ts`));
+  assert.ok(!seen.has(`${src}look-up.ts`), 'nor is what looks things up'); assert.ok(seen.has(`${src}look.ts`));
   assert.ok(Object.keys(everyView()).includes('track')); assert.equal(typeof comes, 'function');
   assert.deepEqual((JSON.parse(readFileSync(`${src}../package.json`, 'utf8')) as { imports: unknown }).imports, { '#further': { node: './src/further.ts', default: './src/further-later.ts' } });
 });

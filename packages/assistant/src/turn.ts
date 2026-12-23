@@ -129,7 +129,8 @@ export async function turn(said: string, h: Hands): Promise<Answer> {
   const mute = got.why === 'unasked' || got.why === 'no' || got.why === 'alone';
   // A medicine has one road, whoever would have read the sentence and however it begins.
   if (!wants(text, h.me)) { const a = here && (here.took || await several(here, text, h.me)) ? undefined : await medicineAlone(text, h); if (a) return { ...a, sent }; }
-  if (here && mute && !wants(text, h.me)) return carryOut(here, text, h, mask, v, keep, sent);
+  // So is "I have taken the BP tablet", whatever is missing: every word of it was understood, so nothing is left to check later, and the answer names the dose.
+  if (here && (mute || here.took) && !wants(text, h.me)) return carryOut(here, text, h, mask, v, keep, sent);
   if (!here && mute && onlyWhen(text)) return ask({ need: 'what', said: text, when: true }, v, { ...nothing(keep), sent });
   // "I could not read them here" is no answer to somebody who asked to be reminded.
   if (!here && got.why !== 'unasked' && mute && reminds(text) && !wants(text, h.me) && !advice(text)) return { ...await asTask(text, h), sent };

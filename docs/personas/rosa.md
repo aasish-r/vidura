@@ -31,6 +31,7 @@ A pill box, notes on the fridge, a WhatsApp group with Julio and Lupita, her own
 - Writes in Spanish, short, no accents: "papa se cayo en el baño a las 3, sin golpe". Voice at night, whispering.
 - Uses usted with strangers. "Señora" is normal and kind.
 - Tired and competent. Does not complain. If she says "ya no puedo", she means tonight; note what Vidura does with it, and whether it was too much or too little.
+- At the school an AI chat writes the letters to the parents with her. If something like it may help here too, she says yes and goes on; she is tired.
 - Will not read a privacy page. Will ask one thing: "Does Julio see this?"
 
 ## A week with Vidura

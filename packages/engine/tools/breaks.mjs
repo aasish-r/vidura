@@ -18,6 +18,14 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['two hours of one medicine fall on different days', 'packages/assistant/src/turn.ts', 'if (mine.length < 2) return all;', 'return all;', 'asked-first', 'two hours of one medicine'],
+  ['a yes in words is only kept', 'packages/assistant/src/turn.ts', 'if (yn && (yn.old ? SURELY : YES).test(text))', 'if (yn && false)', 'asked-first', 'a yes or a no in words'],
+  ['"ok" about lunch files a medicine', 'packages/assistant/src/turn.ts', '(yn.old ? SURELY : YES)', 'YES', 'asked-first', 'a yes or a no in words'],
+  ['with two open questions a yes is lost', 'packages/engine/src/turns.ts', 'return last ? { id: last.x.h.id', 'return false && last ? { id: last.x.h.id', 'asked-first', 'a yes or a no in words'],
+  ['the question comes after the first dose', 'packages/assistant/src/turn.ts', 'if (`${first}T${at}` < up) p.rings = [at];', '', 'asked-first', 'no later than the first dose'],
+  ['the yes at the hour of the dose loses that dose', 'packages/assistant/src/turn.ts', 'on === h.me.now.slice(0, 10) && !x.when.day', 'false', 'asked-first', 'a yes that comes late'],
+  ['a course that is over is filed, and nothing rings', 'packages/assistant/src/turn.ts', 'if (o.deeds.every(over))', 'if (false)', 'asked-first', 'a yes that comes late'],
+  ['a medicine nobody knows lies in the day in silence', 'packages/assistant/src/turn.ts', ': TAKES.test(`${said} ${d.what}`)', ': false', 'asked-first', 'that nobody knows'],
   ['"taken", said without a connection, does not say which dose', 'packages/assistant/src/turn.ts', '(mute || here?.took)', 'mute', 'said-taken', 'a service that cannot be reached'],
   ['somebody who asks what they take is sent to the pharmacist', 'packages/assistant/src/turn.ts', 'if (LISTS.test(text)) {', 'if (false) {', 'medicine-asked', 'is answered with what is on record'],
   ['a course that is over is among what is taken', 'packages/engine/src/turns.ts', '!(t.rule.until && t.rule.until < c.today) ?', 'true ?', 'medicine-asked', 'is answered with what is on record'],
@@ -343,7 +351,7 @@ const BREAKS = [
   ["answered in words, and the question goes on ringing", "packages/engine/src/turns.ts", "if (a.answers && before) over(before.id);", "", 'open-hour', "two medicines in one sentence"],
   ["said again with its hour, and the question goes on ringing", "packages/engine/src/open-hour.ts", "!left.length && (saidSince(c, h, p) ||", "!left.length && (false ||", 'open-hour', "answered in words"],
   ["\"another time\" silences the question", "packages/assistant/src/turn.ts", "on = { ...p, ...(task ? { rings } : {}) }", "on = { ...p }", 'open-hour', "\"Another time\" is no answer yet"],
-  ["a question about an hour can be answered for a quarter of an hour only", "packages/engine/src/turns.ts", "return open.length === 1 ? {", "return false ? {", 'open-hour', "\"Another time\" is no answer yet"],
+  ["a question about an hour can be answered for a quarter of an hour only", "packages/engine/src/turns.ts", 'if (open.length === 1) return { id: open[0].h.id', 'if (open.length > 9) return { id: open[0].h.id', 'open-hour', "\"Another time\" is no answer yet"],
   ["no hour was said, and nothing rings about it", "packages/engine/src/open-hour.ts", "[NO_HOUR.map(next).sort()[0]]", "[]", 'open-hour', "with only a part of the day"],
   ["of two medicines in one sentence the second is lost", "packages/assistant/src/turn.ts", "if (p.question?.rings) p.question.next = [...p.question.next ?? [], q]; else", "if (p.question?.rings) return; else", 'open-hour', "two medicines in one sentence"],
   ["the second medicine rings only after the first is answered", "packages/engine/src/agenda.ts", "for (const x of behind) for", "for (const x of []) for", 'open-hour', "two medicines in one sentence"],
@@ -825,7 +833,7 @@ const BREAKS = [
   ['a dose of today that waits for its yes is silent', 'packages/assistant/src/turn.ts', "if (!next) p.rings = deeds.map((x) => x.when.at!);", "", 'how-often', 'one dose on one day'],
   ['"for 10 nights" is also ten at night', 'packages/assistant/src/gate.ts', "(days?|nights?|mornings?", "(days?|mornings?", 'how-often', 'for so many nights'],
   ['"tonight" after midnight is the evening that is over', 'packages/assistant/src/turn.ts', "(x === me.today && me.today < tz ? tz : x)", "(x)", 'how-often', 'ten past midnight'],
-  ['a word nobody can place goes into the day and never rings', 'packages/assistant/src/turn.ts', "!/\\s/.test(d.what) && strange(", "false && strange(", 'how-often', 'a medicine by its name alone'],
+  ['a word nobody can place goes into the day and never rings', 'packages/assistant/src/turn.ts', "'tier' in r ? !/\\s/.test(d.what)", "'tier' in r ? false", 'how-often', 'a medicine by its name alone'],
   ['with a reader only the first of two days is kept', 'packages/assistant/src/turn.ts', "mine = may ? undefined : await comesAgain(r, read0, said, h)", "mine = undefined", 'what-repeats', 'the days in the records'],
   ['every three months is every month', 'packages/core/src/repeat.ts', "return { freq: 'month', ...n(o.months),", "return { freq: 'month',", 'what-repeats', 'the days in the records'],
   ['a payment that comes again is not said as one', 'packages/assistant/src/confirm.ts', "const paid = d.repeat ?", "const paid = false ?", 'what-repeats', 'the days in the records'],

@@ -21,6 +21,8 @@ export interface Me extends Known {
   last?: Named & { text: string };   // what the last sentence changed, and how it was confirmed
   here?: Named;                  // the record on the screen it was said on
   rest?: true;                   // only what stands beside a thing the phone has declined: no piece of that becomes a task
+  /** The question with a yes in it that stands open, with the sentence it was about. `old`: not the last thing that was said. */
+  asks?: { yes: Option; no?: Option; said: string; old?: true };
   asked?: Pending;               // the last turn asked for one missing thing
   askedChange?: string;          // what that turn had filed already
   tablet?: 'medicine' | 'device';   // what "tablet" is in this sentence, when they were asked

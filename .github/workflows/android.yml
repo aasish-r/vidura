@@ -8,7 +8,7 @@ on:
     inputs:
       ten: { description: 'The emulator, ten times over', type: boolean, default: false }
       full: { description: 'How often a large file and a phone without room are tried', type: string, default: '' }
-      again: { description: 'Only this Kotlin test on the emulator, forty times, and the seconds of rest after each install', type: string, default: '' }
+      again: { description: 'Only this Kotlin test on the emulator, forty times, and the seconds of rest after each install. Or: cuts 20', type: string, default: '' }
 permissions: { contents: read }
 # A newer push stops the run of the one before, but not where work is joined: every team waits for that answer, and it was cut off four times out of seven.
 concurrency: { group: 'android-${{ github.ref }}${{ inputs.again }}', cancel-in-progress: "${{ github.ref != 'refs/heads/build/first' && github.ref != 'refs/heads/build/ui' }}" }

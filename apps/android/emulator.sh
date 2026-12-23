@@ -16,6 +16,8 @@ done
 put() { local n; for n in 1 2 3; do adb wait-for-device; adb install -r "$1" && return; echo "install $n of $1 failed"; sleep 10; done; return 1; }
 put "$apks/app-debug.apk" && put "$apks/app-debug-androidTest.apk" || exit 1
 touch "$pictures/begun"            # from here on a failure is ours, and the workflow starts no second emulator
+# AGAIN="cuts <how many>": the first minute, ended by the system at that many random moments.
+case "${AGAIN:-}" in cuts*) read -r _ many <<< "$AGAIN"; node "$here/cuts.mjs" "${many:-20}" "$((RANDOM * 32768 + RANDOM))" | tee "$pictures/checks.txt"; bad=${PIPESTATUS[0]}; adb logcat -d -v time '*:W' | grep -iE 'vidura|AndroidRuntime|FATAL' | tail -400 > "$pictures/log.txt"; exit "$bad";; esac
 # AGAIN="<name of a Kotlin test> <seconds>": only that one, forty times, each after a fresh install and that many seconds of rest, for one that fails at random.
 if [ -n "${AGAIN:-}" ]; then
   read -r name rest <<< "$AGAIN"

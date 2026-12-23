@@ -115,6 +115,7 @@ const BREAKS = [
   ['the answer does not say the last day', 'packages/assistant/src/confirm.ts', "(!!d.repeat && !!d.when.untilDay) || ", '', 'turns', 'until 31 March'],
   ['without an hour the answer does not say the last day', 'packages/assistant/src/confirm.ts', "if (d.repeat && hasDays(d)) return say('thing'", "if (false) return say('thing'", 'turns', 'till the 20th'],
   ['the very first answer leaves the last day out', 'packages/engine/src/answers/first.ts', "if (!isDose(c.s, r) && r.rule.until) return undefined;", '', 'first', 'last day in the very first'],
+  ['a sentence that breaks off after "and" brings the reading down', 'packages/assistant/src/dose-alone.ts', "boolean => i < w.length && !isAmount", 'boolean => !isAmount', '../assistant/dose-alone', 'breaks off'],
   ["what belongs to somebody loses its ending in capitals", 'packages/assistant/src/mask.ts', "poss = s.match(/['’]s$/i)", "poss = s.match(/['’]s$/)", '../assistant/jobs', 'keeps its ending'],
   ["a dollar in somebody's words is taken for an order", 'packages/assistant/src/mask.ts', 'text.replaceAll(w, () => typed)', 'text.replaceAll(w, typed)', '../assistant/jobs', 'a dollar in somebody'],
   ['a hundred joined to its number is no number', 'packages/assistant/src/amounts.ts', 'cur === null && !shift && joined(t)', 'false && joined(t)', '../assistant/tens', 'two to nine hundred in one word'],

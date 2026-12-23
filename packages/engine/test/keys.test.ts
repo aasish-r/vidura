@@ -56,6 +56,18 @@ test('an invite makes a place for what was said before it; without a connection 
   const b = t.device('Chrome', { sql: a.sql, seeds: a.seeds }); await new Promise((r) => { setTimeout(r, 30); }); await round(b); const s = await status(b);
   assert.equal(s.sync, 'synced'); assert.match(s.copy!, /^Last locked copy: \d/); assert.equal(s.alone, true); assert.equal(t.server.spaces.size, 1); assert.deepEqual(b.sql.all("SELECT v FROM kept WHERE k = 'invite'"), []);
 });
+test('what was said before the vault had answered can be taken back afterwards, and so can what is shown of it: joining gives every change another number', async () => {
+  const t = new Town(), a = t.device('Chrome'), said = await a.e.say('Remind me to water the plants on Friday'), there = async () => /Water the plants/.test(JSON.stringify(await a.e.once('tasks', { side: 'personal' }))); assert.ok(await there());
+  await ok(a, { step: 'invite', code: t.server.invite() }); await round(a); const now = await a.e.once('turn', { id: said.id }); assert.notEqual(now.change, said.change, 'it has another number, or this proves nothing'); assert.ok(a.e.store.history.get(now.change!), 'and the answer says that one');
+  assert.ok(!JSON.stringify([...a.e.store.log.values()]).includes(said.change!), 'nor does the old one stand in what the other devices get');
+  const e = await a.e.run({ do: 'undo', change: now.change! }); assert.ok(e.ok, e.line); assert.equal(await there(), false); assert.ok((await a.e.run({ do: 'undo', change: e.change! })).ok); assert.ok(await there());
+  // A page that was drawn before still has the number from before on its button.
+  assert.ok((await a.e.run({ do: 'undo', change: said.change! })).ok); assert.equal(await there(), false);
+});
+test('the hour is tapped after the vault has answered, for a sentence from before it', async () => {
+  const t = new Town(), a = t.device('Chrome'), said = await a.e.say('Remind me to call the bank'); await ok(a, { step: 'invite', code: t.server.invite() }); await round(a);
+  const d = await a.e.run({ do: 'choose', turn: said.id, key: said.question!.options[0].key }); assert.ok(d.ok, d.line); assert.equal((await a.e.once('turn', { id: said.id })).question, undefined); assert.equal([...JSON.stringify(await a.e.once('tasks', { side: 'personal' })).matchAll(/Call the bank/g)].length, 1);
+});
 test('only a device that is given a name: nothing is said yet, and nothing was lost', async () => {
   const t = new Town(), a = t.device('Chrome'); await ok(a, { step: 'invite', code: t.server.invite() }); await round(a); assert.equal((await status(a)).first, true); await write(a, 'x'); assert.equal((await status(a)).first, false);
 });

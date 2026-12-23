@@ -19,6 +19,8 @@ const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(p
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
   ['an Undo of the first sentence takes the place from under all others', 'packages/core/src/store.ts', "goesBy(id, 'personal') || goesBy(id, 'work');", 'false;', 'first', 'very first sentence is taken back'],
+  ['an answer keeps the old number of its change', 'packages/core/src/store.ts', "o.f === 'reply' ? this.renumbered(all(o)) : all(o)", 'all(o)', 'keys', 'before the vault had answered'],
+  ['a button that was drawn before the vault answered takes back nothing', 'packages/engine/src/commands.ts', 'const undone = c.s.numberOf(cmd.change);', 'const undone = cmd.change;', 'keys', 'before the vault had answered'],
   ['an hour said on its own leaves the earlier sentence with a task of its own', 'packages/engine/src/turns.ts', 'else c.s.undo(instead, c.w.me);', '', 'first-no', 'the answer may be said as well'],
   ['a paper whose rules did not come is let go in silence', 'packages/engine/src/papers.ts', 'if (!rules) return keepFile(h, L.paper.notRead);', 'if (!rules) return { ok: true };', 'papers', 'rules for reading it do not come'],
   ['a moment gone by is of its calendar day', 'packages/core/src/screens.ts', 'nightOf(at) === at.slice(0, 10) ? at.slice(0, 10) : today({ ...w, now: instant(at, w.zone) })', 'at.slice(0, 10)', 'midnight', 'on every page'],

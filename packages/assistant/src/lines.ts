@@ -81,6 +81,12 @@ export const LINES = table({
   dropped: { en: '{thing} is off.', hi: '{thing} hata diya.' },
   leftOut: { en: 'Noted. {thing}, left out {day}.', hi: 'Likh liya. {thing}, {day}, nahi li.' },
   droppedFrom: { en: '{thing} is off from {day} on.', hi: '{thing}, {day} se, hata diya.' },
+  firstLast: { en: 'First {a}, last {b}.', hi: 'Pehla {a}, aakhri {b}.' },
+  firstAll: { en: 'First {a}, and all after it.', hi: 'Pehla {a}, aur uske baad ke sab.' },
+  notThere: { en: '{thing} is not in your day {day}.', hi: '{day} {thing} aapke din mein nahi hai.' },
+  onlyOrOn: { en: 'Only then, or from then on?', hi: 'Sirf tab, ya tab se aage bhi?' },
+  onlyThen: { en: 'Only {day}', hi: 'Sirf {day}' },
+  fromThen: { en: 'From {day} on', hi: '{day} se aage sab' },
   notThen: { en: '{thing} is not in your day {day}. I changed nothing.', hi: '{day} {thing} aapke din mein nahi hai. Kuch nahi badla.' },
   droppedDay: { en: '{thing} is off {day}.', hi: '{thing}, {day}, hata diya.' },
   reading: { en: '{thing} {value}, {day}.', hi: '{thing} {value}, {day}.' },
@@ -276,9 +282,9 @@ export const LINES = table({
   heardSeveral: { en: '{n} things, as heard. I will check them later.', hi: '{n} cheezein, jaisa suna. Baad mein jaanch hogi.' },
   offline: { en: 'Kept on this device. I will read it when there is a connection.', hi: 'Isi device par rakh liya. Connection aane par padha jayega.' },
   slow: { en: 'Kept. That took too long, so I will read it again shortly.', hi: 'Rakh liya. Der lag rahi thi, thodi der mein phir padha jayega.' },
-  unasked: { en: 'Kept. To read that, I need your yes.', hi: 'Rakh liya. Ise padhne ke liye aapki haan chahiye.' },
-  /** Nobody else reads it: they said no, or there is no way to a model. First that nothing is lost. */
-  notReadHere: { en: 'Your words are kept. I could not read them here.', hi: 'Aapki baat rakh li hai. Ise yahan padha nahi ja saka.' },
+  unasked: { en: 'I wrote that down under Notes. I do not understand it without help.', hi: 'Yeh Notes mein likh liya. Bina madad ke samajh nahi aaya.' },
+  /** Nobody else reads it: they said no, or there is no way to a model. Where it is, and that nothing else came of it. Never "kept" and "read": two people did not know what had been kept, or where. */
+  notReadHere: { en: 'I wrote that down under Notes. I did not understand it, so I have done nothing else.', hi: 'Yeh Notes mein likh liya. Samajh nahi aaya, isliye aur kuch nahi kiya gaya.' },
   // The question before any words go, and what stands round it. It is what somebody agrees to, so it is wholly in one language.
   mayGo: { en: 'May I ask an AI service to read longer sentences?', hi: 'Kya lambi baatein padhne ke liye ek AI service se poocha ja sakta hai?' },
   mayGoWhat: { en: 'With an AI service I can read longer sentences too, like this one.', hi: 'Ek AI service ke saath lambi baatein bhi padhi ja sakti hain, jaise yeh wali.' },

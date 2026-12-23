@@ -246,6 +246,13 @@ const BREAKS = [
   ["a yes and a no to ringing say each other's line", "src/parts/offer.tsx", "end(got === 'yes' ? shell ? COPY.willRing : COPY.rangOnce : COPY.noRing", "end(got !== 'yes' ? shell ? COPY.willRing : COPY.rangOnce : COPY.noRing", "leave to ring is asked"],
   ["nothing says that it is being read", "src/screens/say/turn.tsx", "slow.value = true; }, 1000)", "slow.value = true; }, 100000)", "in the first second"],
   ["\"Reading that.\" flashes up at every sentence", "src/screens/say/turn.tsx", "slow.value = true; }, 1000)", "slow.value = true; }, 10)", "in the first second"],
+  // ---- Which tablet, and at 7 to 1 (#77)
+  ["two buttons that both say only \"Taken\"", "src/parts/rows.tsx", "{markOf(row)}</Button>", "{row.mark}</Button>", "two tablets that wait"],
+  ["the button does not say its hour", "src/parts/rows.tsx", "[row.note, row.time?.from].filter(Boolean).join(' ')", "row.note", "two tablets that wait"],
+  ["\"not marked\" is as pale as before", "src/look/parts.css", "--attention: var(--attention-firm); ", "", "two tablets that wait"],
+  ["the hour of a tablet is as pale as before", "src/look/parts.css", "{ --ink-2: var(--ink-firm); ", "{ ", "two tablets that wait"],
+  ["every row is drawn like a medicine", "src/parts/rows.tsx", "(x?.dose ? ' about-dose' : '')", "' about-dose'", "two tablets that wait"],
+  ["the page slides away under the finger", "src/parts/rows.tsx", "{ minHeight: `${own.tall}px` }", "undefined", "two tablets that wait", "chromium-large"],
 ];
 
 // --lines: only whether each line to break is still there, and the test that must notice it. Some seconds, and no browser. Run it whenever you move a line or call a test something else, and after each merge.

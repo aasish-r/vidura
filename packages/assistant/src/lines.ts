@@ -161,6 +161,7 @@ export const LINES = table({
   whichTimes: { en: 'At what times, for {thing}?', hi: '{thing} kis kis waqt?' },
   eachDayUntil: { en: '{time}, every day until {day}', hi: 'Roz {time}, {day} tak' },
   eachWeekFrom: { en: '{time}, every week from {day}', hi: 'Har hafte {time}, {day} se' },
+  notAllChecked: { en: 'I could not check whether I took in all of it.', hi: 'Sab kuch samjha ya nahi, yeh jaanch nahi ho payi.' },
   notUnderstood: { en: 'I did not understand “{words}”.', hi: '“{words}” samajh nahi aaya.' },
   ringsNotFor: { en: 'This does not ring yet. Shall I ring for “{thing}”?', hi: 'Yeh abhi nahi bajega. Kya “{thing}” ke liye bajana hai?' },
   ringsWhich: { en: 'This does not ring yet. Which one shall I ring for?', hi: 'Yeh abhi nahi bajega. Kiske liye bajana hai?' },
@@ -301,7 +302,13 @@ export const LINES = table({
   makeTask: { en: 'Make it a task', hi: 'Ise kaam bana dein' },
   /** It stands under a sentence that was not read, and must not be taken for an answer to it. */
   thisWorks: { en: 'For example, this I can read here:', hi: 'Misaal ke liye, yeh yahan padha ja sakta hai:' },
-  worksHere: { en: 'Lunch 400', hi: 'Lunch 400 diye' },
+  /** A question. An example that files something would stand in the records of whoever only tries it (#77). */
+  worksHere: { en: 'What now?', hi: 'Ab kya karun?' },
+  /** The answer to "What can you do?", in Hindi and the five. English has more of them (`EXAMPLES` in the engine). Each is read on the device alone. */
+  canKeep: { en: 'To keep', hi: 'Rakhne ke liye' },
+  canDecide: { en: 'To decide', hi: 'Tay karne ke liye' },
+  sayMoney: { en: 'Lunch 400', hi: 'Lunch 400 diye' },
+  sayDose: { en: 'Remind me to take my tablet every morning at eight', hi: 'Roz subah 8 baje dawai yaad dilana' },
   needInvite: { en: 'To read more than that, I need an invite.', hi: 'Isse zyada padhne ke liye ek invite chahiye.' },
   haveInvite: { en: 'I have one', hi: 'Mere paas hai' },
   olderOne: { en: 'One older sentence is waiting. Shall I read it too?', hi: 'Ek purani baat rukhi hai. Use bhi padh lein?' },

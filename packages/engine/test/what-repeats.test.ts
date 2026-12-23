@@ -35,6 +35,8 @@ const SAID: [string, Partial<Act>, string[], RegExp][] = [
   ['Maid 500 every Monday and Friday', M('Maid', '500', { day: 'mon', repeat: 'weekly' }), ['2026-12-25', '2026-12-28', '2027-01-01'], /₹500, Maid, every Monday and Friday/],
   ['Salary 90,000 comes on the 31st of every month', { do: 'receive', what: 'Salary', amount: '90,000', day: '2026-12-31', repeat: 'monthly' }, ['2026-12-31', '2027-01-31', '2027-02-28'], /₹90,000 in, Salary, every month/],
   ['Gym fee 1,500 every quarter', M('Gym fee', '1,500'), ['2026-12-22', '2027-03-22'], /₹1,500, Gym fee, every 3 months/],
+  // Money that comes again: what a reader left out (said-back) looks only at tasks and appointments, so here nothing else says it.
+  ['Gym fee 1,500 every quarter unless I am away', M('Gym fee', '1,500'), ['2026-12-22', '2027-03-22'], /I did not understand “unless I am away”/],
 ];
 test('with a reader: the days in the records are the days that were said, and the line says all of them', async () => {
   const wrong: string[] = [];

@@ -115,8 +115,8 @@ const STOP = list('the my our your his her their this that it me him them us you
 /** "Ved la ekta zop yet nahi": alone, in Marathi, and "one" in Bengali. */
 const ALONE = (word: string, text: string) => word === 'ekta' && (/^(?:mr|bn)$/.test(foreign(text) ?? '') || /(?<!\p{L})(?:la|udya|zop|aahe|ahe|nako|ami|amar|taka|khub|hobe|korbo|debo|nebo|jabo)(?!\p{L})/iu.test(text));
 /** "नवीन पंखा" is a new fan in Marathi and Hindi. Beside anything that is not a thing it is somebody. */
-const NEW = (word: string, next: string) => word === 'नवी' || (word === 'नवीन' && NEW_THING.test(next));
-const I_AM = (word: string, prev: string, next: string, text: string) => ALONE(word, text) || NEW(word, next) || /^niñ[oa]s?$/iu.test(word) || word === 'ben' && (/^(?:ik|je|jij)$/i.test(prev) || /^(?:ik|je|jij)$/i.test(next) || foreign(text) === 'tr' || /(?<!\p{L})\p{L}{2,}(?:[ıiuü]yor[ıu]?m|[yd]?[ıiuü]m)(?!\p{L})/iu.test(text) && /[ışğ]/i.test(text));
+const NEW = (word: string, next: string, text: string) => word === 'नवी' || (word === 'नवीन' && NEW_THING.test(next) && (!DOING.test(next) || WANTED.test(text)));
+const I_AM = (word: string, prev: string, next: string, text: string) => ALONE(word, text) || NEW(word, next, text) || /^niñ[oa]s?$/iu.test(word) || word === 'ben' && (/^(?:ik|je|jij)$/i.test(prev) || /^(?:ik|je|jij)$/i.test(next) || foreign(text) === 'tr' || /(?<!\p{L})\p{L}{2,}(?:[ıiuü]yor[ıu]?m|[yd]?[ıiuü]m)(?!\p{L})/iu.test(text) && /[ışğ]/i.test(text));
 
 /** "Insulin lena bhool gayi": to take, and no Lena. "Lena ko 500 diye" is her. */
 /** What only a person does, gets or is called: "bina ne", "lena ko 500", "asha owes me". */
@@ -126,10 +126,14 @@ const PERSON_IS = /^(?:(?:aa?y|ga?y|aaye?g|jaye?g|bol|boleg|rah|kart|kareg|baith
 const SPEAKS = /^(?:कहा|कहना|कहती|कहता|बोला|बोली|बताया|बताना|पूछा|पूछना|फोन|फ़ोन|কল|ফোন|বলা|বলেছে|বললাম)$/u;
 /** "Without papers", and no papers of Bina's: what somebody goes without. Only what is on this list is the word; everything else is hidden. */
 const WITHOUT = /^(?:k[aā]+g[a-z]*z(?:at|on|an|aan|ath)?|ka+ga+[jz]\p{L}*|tick?ets?|ticketan|helmets?|railing|papers?|documents?|visa|passport|licen[cs]e|insurance|receipt|bill|(?:seat ?)?belt|mask|chasham?a|chini|cheeni|namak|doodh|dawai|dawa|paise|paisa|matlab|wajah|ijaa?zat|permission|soche|pu+ch+e|bataye|bataaye|dekhe|khaye|khaaye|nahaye|soye|ruke|काग[\p{L}\p{M}]*|टिकट|हेलमेट|पैसे|बताए|पूछे|सोचे|खाए|चीनी|नमक|दवाई|दवा|वजह|मतलब|इजाज़?त)$/iu;
+/** "Bina ticket 500", "bina doodh laayi": a sum behind the thing, or that somebody brought it. */
+const HERS = /^\s*\S+\s+(?:₹\s*)?(?:\d{2}|\uE000)|^\s*\S+ (?:laa?yi|laa?ya|le aa?yi|le aa?ya)(?!\p{L})/iu;
 const NEW_THING = /^(?:पंखा|पंखे|घर|गाडी|गाड़ी|फोन|मोबाईल|मोबाइल|कपडे|कपड़े|साडी|साड़ी|नोकरी|नौकरी|शाळा|स्कूल|वर्ष|साल|पुस्तक|किताब|बूट|जूते|चष्मा|चश्मा|कार|बाइक|सायकल|साइकिल|काम|दुकान|टीव्ही|टीवी|फ्रिज)$/u;
+/** Where somebody goes, or what they do: "नवीन घर आया" is Naveen who came home. With these it is a new one only where one is wanted or bought. */
+const DOING = /^(?:घर|गाडी|गाड़ी|फोन|मोबाईल|मोबाइल|नोकरी|नौकरी|शाळा|स्कूल|वर्ष|साल|पुस्तक|किताब|कार|बाइक|सायकल|साइकिल|काम|दुकान|टीव्ही|टीवी)$/u, WANTED = /(?<![\p{L}\p{M}])(?:लेना|लेनी|लेने|लाना|लानी|खरीद[\p{L}\p{M}]*|ख़रीद[\p{L}\p{M}]*|चाहिए|चाहिये|घ्याय[\p{L}\p{M}]*|घेणे|आणाय[\p{L}\p{M}]*|हवा|हवी|हवे|हवं|पाहिजे)(?![\p{L}\p{M}])/u;
 /** The signs that a name of the list is only a word here, for the few where the word is on every other page. Never that it might be one: where the sign is missing, it is hidden. */
-function isWord(low: string, word: string, prev: string, before: string, next: string, code: string | undefined): boolean {
-  if (low === 'bina' || word === 'बिना') return WITHOUT.test(next) && (code === undefined || /^(?:hi|pa|gu|mr|ur|xx)$/.test(code));
+function isWord(low: string, word: string, prev: string, before: string, next: string, code: string | undefined, hers = false): boolean {
+  if (low === 'bina' || word === 'बिना') return !hers && WITHOUT.test(next) && (code === undefined || /^(?:hi|pa|gu|mr|ur|xx)$/.test(code));
   if (low === 'julio') return code === 'es' && (/^(?:para|en|desde|hasta|este)$/i.test(prev) || (/^de$/i.test(prev) && /^(?:mes|principios|mediados|finales|fines)$/i.test(before)));
   if (low === 'uma') return code === 'pt' && /^(?:vez|semana|hora|consulta|coisa|pessoa|casa|conta|noite|viagem|reuni[aã]o|caixa|garrafa|pizza|mesa|aula|festa|camisa|bicicleta|cadeira|\p{L}+(?:ção|ssão|dade|gem))$/iu.test(next);
   if (low === 'amar') return code === 'bn' && /^(?:taka|ma|baba|mone|kachhe|kache|jonno|ghor|bari|phone|matha|pet|shathe|sathe)$/i.test(next);
@@ -137,7 +141,8 @@ function isWord(low: string, word: string, prev: string, before: string, next: s
   if (low === 'hari') return /^(?:senin|selasa|rabu|kamis|jumat|sabtu|minggu)$/i.test(next) || (code === 'id' && /^(?:ini|itu|libur)$/i.test(next));
   return low === 'donna' && code === 'it' && /^(?:una|la|questa|quella)$/i.test(prev);
 }
-const TO_TAKE = (word: string, prev: string, next: string) => /^(?:lena|lene|leni)$/.test(word) && (/^(?:hai|hain|tha|thi|bhool\p{L}*|bhul\p{L}*|padega|padegi|chahiye|hoga|hogi|mat|nahi|nahin|band|shuru|yaad|sahi|theek|zaroori)$/iu.test(next) || /^(?:kar|karwa|karva|bana|banwa|le|de|rakh|khareed|kharid|bhej|poo?ch|puch|dekh|sun|likh)$/i.test(prev));
+const INDIA = /^(?:hi|mr|gu|pa|bn|ur|xx)$/;
+const TO_TAKE = (word: string, prev: string, next: string, code: string | undefined) => /^(?:lena|lene|leni)$/.test(word) && (/^(?:hai|hain|tha|thi|bhool\p{L}*|bhul\p{L}*|padega|padegi|chahiye|hoga|hogi|mat|nahi|nahin|band|shuru|yaad|sahi|theek|zaroori)$/iu.test(next) || ((code === undefined || INDIA.test(code)) && /^(?:kar|karwa|karva|bana|banwa|rakh|khareed|kharid|bhej|poo?ch|puch|dekh|sun|likh)$/i.test(prev)));
 
 /** Something unseen, or a ring or a stroke, right behind a digit. */
 const DISGUISED = /\p{N}[\p{Cf}\p{Cc}\p{M}\p{Default_Ignorable_Code_Point}]/u;
@@ -254,7 +259,7 @@ export class Mask {
       const owner = p || poss ? [] : lostApostrophe(this.known, word, next && joins ? next : '', !starts && !titled && /^\p{Lu}/u.test(word));
       if (owner.length) { out += `${text.slice(at, m.index)}${this.token(owner.length > 1 ? 'N' : 'P', word.slice(0, -1), owner.length > 1 ? undefined : owner[0])}'s`; at = m.index + s.length; named = false; return; }
       // What says that it is a person. Only the sentence around it counts, never which name it is: whoever reads that something may be a word learns nothing about the word.
-      const sure = cue || Boolean(poss) || PERSON_NEXT.test(prev) || TO_WHOM.test(prev) || (PERSON_DOES.test(next) && joins) || (!starts && !titled && !nouns && /^\p{Lu}/u.test(word)), word_ = !sure && (I_AM(word, prev, next, text) || TO_TAKE(word, prev, next) || (joins && isWord(low, word, prev, w[i - 2]?.[0] ?? '', next, code)) || (low === 'julio' && isWord(low, word, prev, w[i - 2]?.[0] ?? '', next, code)));
+      const sure = cue || Boolean(poss) || PERSON_NEXT.test(prev) || TO_WHOM.test(prev) || (PERSON_DOES.test(next) && joins) || (!starts && !titled && !nouns && /^\p{Lu}/u.test(word)), word_ = !sure && (I_AM(word, prev, next, text) || TO_TAKE(word, prev, next, code) || (joins && isWord(low, word, prev, w[i - 2]?.[0] ?? '', next, code, HERS.test(text.slice(m.index + s.length)))) || (low === 'julio' && isWord(low, word, prev, w[i - 2]?.[0] ?? '', next, code)));
       const behind = text.slice(m.index + s.length), ahead = text.slice(0, m.index), money = /^\s*(?:(?:₹|rs\.?|inr|[$€£])\s*)?(?!20[23]\d(?!\d))\d{2,}(?![\d:.]*\s?(?:am|pm|h|:))/i.test(behind) || sum(+(/^\s*\uE000(\d+)\uE001/.exec(behind)?.[1] ?? -1)) || /(?:^|[^\d:.])(?!20[23]\d\s)\d{2,}\s$/.test(ahead) || sum(+(/\uE000(\d+)\uE001\s$/.exec(ahead)?.[1] ?? -1));
       // "रवि को 500 दिए": Ravi and Sunday are one word. What gets a sum or is spoken to is somebody.
       const given = heard !== '' && NO_NAME.has(word) && (SOUNDS.has(heard) || ALSO_SOUNDS.has(heard)) && joins && /^(?:को|ने|কে)$/u.test(next) && (/^\s*\S+\s*(?:₹\s*)?(?:\d|\uE000)/u.test(behind) || SPEAKS.test(w[i + 2]?.[0] ?? ''));

@@ -1,2 +1,3 @@
 # What the workflow "Paid answers" runs when this file changes: see paid.mjs. Replace the lines; do not add to them.
-second.mjs --as p11 --from set11 --set used11 --only ez22,ez03,ez19,ez27,ez12,ez13 --max-tokens 40000
+../guard/score.mjs --stale --max-tokens 10000
+ask.mjs --as und7 --jobs understand --set used7 --only t28,t66,t25 --max-tokens 8000

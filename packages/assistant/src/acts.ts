@@ -44,7 +44,7 @@ export interface When {
   untilAt?: Clock;
 }
 /** No `id`: someone not on the list of people. `unsure`: nothing in the sentence says that it is a person, so it may be a word heard wrongly, and nobody new is made of it. */
-export interface Who { name: string; id?: Id; unsure?: true }
+export interface Who { name: string; id?: Id; unsure?: true; /** The person who speaks: "No, that is me." */ self?: true }
 
 /** One checked act. The engine turns it into records and has nothing left to parse, guess or add up. */
 export interface Deed {

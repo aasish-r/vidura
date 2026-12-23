@@ -20,9 +20,13 @@ test('a fact is found under the person it is about, however the question was rea
   for (const q of [{ do: 'ask_known', what: '', who: 'Kiran' }, { do: 'ask_known', what: 'Kiran', who: 'Kiran' }, { do: 'ask_known', what: 'Kiran' }, { do: 'ask_known', what: 'food', who: 'Kiran' }, { do: 'ask_known', what: 'allergic', who: 'Kiran' }, { do: 'ask_records', what: 'allergic', who: 'Kiran' }, { do: 'ask_words', what: 'allergic', who: 'Kiran' }]) { const t = await l.say('What do you know about Kiran?', q); assert.match(all(t), /peanuts/, JSON.stringify(q)); if (q.do === 'ask_known') assert.match(all(t), /Kiran: Allergic to peanuts/, JSON.stringify(q)); }
   assert.match(all(await l.say('Who is allergic to peanuts?', { do: 'ask_known', what: 'allergic peanuts' })), /Kiran: Allergic/);
 });
+test('a fact that shares no word with the question is found under the person, beside others that share many', async () => {
+  const l = await life(); await l.say('Remember that Kiran lives in Mysuru', { do: 'remember', what: 'lives in Mysuru', who: 'Kiran' }); await l.say('Remember that Kiran wants green tea with honey', { do: 'remember', what: 'Kiran wants green tea with honey', who: 'Kiran' }); assert.match(all(await l.say('What do you know about Kiran and green tea with honey?', { do: 'ask_known', what: 'green tea honey', who: 'Kiran' })), /Kiran: Lives in Mysuru/);
+});
 test('what is known of one person is never told of another', async () => {
   const l = await life(); await l.say('Remember that Kiran is allergic to peanuts', peanuts); await l.say('Remember that Asha likes tea', { do: 'remember', what: 'likes tea', who: 'Asha' });
   for (const q of [{ do: 'ask_known', what: 'allergic', who: 'Asha' }, { do: 'ask_records', what: 'allergic', who: 'Asha' }, { do: 'ask_known', what: 'allergic to peanuts', who: 'Divya' }]) assert.doesNotMatch(rowsOf(await l.say('Is Asha allergic to anything?', q)).join(), /peanuts/i, JSON.stringify(q));
+  for (const q of [{ do: 'ask_known', what: 'tea', who: 'Kiran' }, { do: 'ask_records', what: 'tea', who: 'Kiran' }]) assert.doesNotMatch(rowsOf(await l.say('Does Kiran like tea?', q)).join(), /tea/i, JSON.stringify(q));
 });
 test('"No, it was Arjun": the fact, the debt, the task and the lunch are his, and nothing is left with Asha', async () => {
   const wrong = { do: 'correct', who: 'Arjun' };
@@ -59,9 +63,13 @@ type Asked = { id: string; asks?: { paper: string; key: string; text: string; op
 const question = async (e: Host) => ((await e.once('bell', {})).questions as Asked[]).filter((q) => q.asks?.key === 'versions');
 test('a fact that two devices corrected apart is asked about, and until then both are said and neither leads', async () => {
   const { a, b, meet } = await apart(); for (const { e } of [a, b]) { const [q] = await question(e); assert.deepEqual(q.asks!.options.map((o) => o.label).sort(), ['Amma is allergic to nuts and prawns', 'Amma is not allergic to nuts', 'Both are right']); }
-  const t = await a.say('What is Amma allergic to?', { do: 'ask_known', what: 'allergic', who: 'Amma' }); assert.match(t.line!, /nuts and prawns.*not allergic|not allergic.*nuts and prawns/); assert.match(t.line!, /two devices/i);
+  const t = await a.say('What is Amma allergic to?', { do: 'ask_known', what: 'allergic', who: 'Amma' }); assert.match(t.line!, /nuts and prawns.*not allergic|not allergic.*nuts and prawns/); assert.equal(t.line, 'You told me: “Amma is allergic to nuts and prawns”. You also told me: “Amma is not allergic to nuts”. The bell asks which is right.');
   const [q] = await question(a.e), right = q.asks!.options.find((o) => /prawns/.test(o.label))!; assert.ok((await a.e.run({ do: 'paper', paper: q.asks!.paper, key: 'versions', option: right.key })).ok); assert.deepEqual(known(a.e).map((k) => k.name), ['Amma is allergic to nuts and prawns']); assert.deepEqual(await question(a.e), []);
   b.go('2026-12-18T12:00'); meet(); assert.deepEqual(known(b.e).map((k) => k.name), ['Amma is allergic to nuts and prawns']); assert.deepEqual(await question(b.e), []); assert.match((await b.say('What is Amma allergic to?', { do: 'ask_known', what: 'allergic', who: 'Amma' })).line!, /prawns/);
+});
+test('the same for a fact that is no allergy: both are said, and no model picks one', async () => {
+  const a = await life(), b = await life(); await a.say('Remember that Amma lives in Pune', { do: 'remember', what: 'Amma lives in Pune', who: 'Amma' }); b.e.store.join(a.e.store.snapshot()); const { id } = known(a.e)[0]; await b.e.run({ do: 'edit', id, set: { text: 'Amma lives in Mysuru' } }); a.go('2026-12-18T10:00'); await a.e.run({ do: 'edit', id, set: { text: 'Amma lives in Goa' } }); a.e.store.join(b.e.store.snapshot()); a.e.tick();
+  const t = await a.say('Where does Amma live?', { do: 'ask_known', what: 'lives', who: 'Amma' }); assert.match(t.line!, /two devices/i); assert.match(t.line!, /Mysuru/); assert.match(t.line!, /Goa/);
 });
 test('both may be right, and then nobody asks again', async () => {
   const { a, b, meet } = await apart(), [q] = await question(a.e); assert.ok((await a.e.run({ do: 'paper', paper: q.asks!.paper, key: 'versions', option: 'both' })).ok); assert.equal(known(a.e).length, 2); assert.deepEqual(await question(a.e), []); meet(); assert.deepEqual(await question(b.e), []);

@@ -161,6 +161,7 @@ export const LINES = table({
   whichTimes: { en: 'At what times, for {thing}?', hi: '{thing} kis kis waqt?' },
   eachDayUntil: { en: '{time}, every day until {day}', hi: 'Roz {time}, {day} tak' },
   eachWeekFrom: { en: '{time}, every week from {day}', hi: 'Har hafte {time}, {day} se' },
+  notAllChecked: { en: 'I could not check whether I took in all of it.', hi: 'Sab kuch samjha ya nahi, yeh jaanch nahi ho payi.' },
   notUnderstood: { en: 'I did not understand “{words}”.', hi: '“{words}” samajh nahi aaya.' },
   ringsNotFor: { en: 'This does not ring yet. Shall I ring for “{thing}”?', hi: 'Yeh abhi nahi bajega. Kya “{thing}” ke liye bajana hai?' },
   ringsWhich: { en: 'This does not ring yet. Which one shall I ring for?', hi: 'Yeh abhi nahi bajega. Kiske liye bajana hai?' },

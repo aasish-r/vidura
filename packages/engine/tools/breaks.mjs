@@ -184,6 +184,7 @@ const BREAKS = [
   ['"until the holidays" is dropped, because a model left it out', 'packages/assistant/src/turn.ts', 'if (left) p.over = left;\n    }', '}', 'said-back', 'left out of something that comes again'],
   ['"because my back hurts" is called misunderstood', 'packages/assistant/src/left-behind.ts', "{ left: piece } : { note: piece };\n  const place", "{ left: piece } : { left: piece };\n  const place", 'said-back', 'a reason and a place limit nothing'],
   ['an end that stands behind a reason goes into the note, and nobody hears of it', 'packages/assistant/src/left-behind.ts', "LIMIT.test(s.replace(REASON, ''))", 'false', 'said-back', 'a reason and a place limit nothing'],
+  ['nobody could look whether something was left out, and nobody says so', 'packages/assistant/src/turn.ts', 'if (!more) p.unlooked = true;', '', 'said-back', 'cannot be fetched'],
   ['a last day that was taken in is called misunderstood', 'packages/assistant/src/left-behind.ts', 'if (!time.has(i) && time.has(i + 1) &&', 'if (!time.size && time.has(i + 1) &&', 'said-back', 'was taken in is not called'],
   ['which yoga is moved is guessed', 'packages/assistant/src/turn.ts', 'if (m.ask) {', 'if (m.ask && !m) {', 'right-one', 'is asked, and the answer moves'],
   ['somebody who asks what they take is sent to the pharmacist', 'packages/assistant/src/turn.ts', 'if (LISTS.test(text)) {', 'if (false) {', 'medicine-asked', 'is answered with what is on record'],

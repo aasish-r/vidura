@@ -1,5 +1,6 @@
 // What does not hold for all of something that comes again is said back and never dropped, also when a model read the sentence and left it out (LEAD, 8000004076).
 import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 import { createEngine } from '../src/host.ts';
 
@@ -9,6 +10,11 @@ async function said(words: string, ...acts: object[]) {
   const e = createEngine({ clock: () => Date.parse('2026-12-23T10:00:00+05:30'), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: (async (job: string) => job === 'understand' ? { ok: true, out: { acts: acts.map((x) => ({ ...blank, ...x })), unsure: 'none' } } : { ok: false, why: 'late' }) as never }); await e.run({ do: 'connect', source: 'model', on: true });
   const t = await e.say(words), out = { line: `${t.line ?? ''} ${t.question?.text ?? ''}`, again: e.store.things('rhythm').length, note: e.store.things('rhythm')[0]?.text, page: (await e.once('task', { id: e.store.things('rhythm')[0]?.id ?? '' }).catch(() => undefined))?.facts }; e.stop(); return out;
 }
+// First, because a file that has come once is not asked for again.
+test('the rules for it cannot be fetched: the reminder is filed as it was read, and it is said that nobody looked', async () => {
+  const gone = registerHooks({ resolve(s, c, next) { if (s.endsWith('/left-behind.ts')) throw new Error('no connection'); return next(s, c); } });
+  try { const t = await said('Yoga every Monday at 7 pm until the holidays', YOGA); assert.equal(t.again, 1); assert.match(t.line, /I could not check whether I took in all of it\./); assert.doesNotMatch(t.line, /^Noted/); } finally { gone.deregister(); }
+});
 test('what a model left out of something that comes again is named, whatever the words are', async () => {
   for (const [words, left] of [
     ['Yoga every Monday at 7 pm until the holidays', 'until the holidays'], ['Yoga every Monday at 7 pm when Kiran is home', 'when Kiran is home'], ['Yoga every Monday at 7 pm during term', 'during term'], ['Yoga every Monday at 7 pm but only in winter', 'but only in winter'], ['Yoga every Monday at 7 pm as long as my knee is fine', 'as long as my knee is fine'],

@@ -1,14 +1,15 @@
-// What a model left out of a sentence about something that comes again. Fetched with what is done with a model's reading (understood.ts).
+// What a model left out of a sentence about something that comes again. Fetched only for that.
+// It brings no rules of its own about days: whoever fetches it has them already and hands them over, so no file grows by it.
 import type { Day } from '@vidura/core';
 import type { Act } from './acts.ts';
-import { clocked } from './clock.ts';
-import { placesIn, TOO } from './days-said.ts';
-import { bare, daySaid, partOf } from './daywords.ts';
+
+/** The rules about days and hours (days-said.ts). */
+type Days = Pick<typeof import('./days-said.ts'), 'placesIn' | 'TOO' | 'bare' | 'daySaid' | 'partOf' | 'clocked'>;
 
 /** Words that carry nothing by themselves. What stands beside them decides. */
 const SMALL = /^(?:a|an|the|to|and|or|of|in|on|at|by|for|with|from|my|me|i|we|our|it|its|s|is|am|are|be|do|will|would|like|want|need|have|so|please|pls|plz|thanks|thank|you|sir|madam|vidura|hey|hi|hello|ok|okay|also|just|but|not|nor|except|excluding|apart|other|than|both|exactly|sharp|onwards|about|around|reminder|remind|set|put|add|ko|ka|ki|ke|mein|me|par|se|tak|aur|hai|hain|ho|karo|karna|kar|dena|do|mujhe|yaad|dila|dilana|el|la|los|las|un|una|de|del|al|con|en|por|para|que|y|a|o|os|as|um|uma|do|da|no|na|com|em|le|les|des|du|au|aux|et|avec|pour|chaque|der|die|das|den|dem|ein|eine|einen|um|mit|und|im|am|fur|mich|mir|bitte|il|lo|gli|di|con|per|alle|ogni|favor|gracias|obrigad[oa]|merci|danke|grazie)$/;
 /** What of a sentence about something that comes again stands in nothing that was read: "until the holidays", "when Kiran is home". Nobody needs to know the words for it. Whatever stands behind the thing and its times, or in front of them up to a comma, and is in none of the acts, is named. */
-export function leftBehind(whole: string, acts: Act[], today: Day): string[] {
+export function leftBehind(whole: string, acts: Act[], today: Day, { placesIn, TOO, bare, daySaid, partOf, clocked }: Days): string[] {
   const said = clocked(whole.normalize('NFC')), ts = [...said.matchAll(/[\p{L}\p{M}]+|\d+/gu)].map((m) => ({ from: m.index, to: m.index + m[0].length, w: bare(m[0]) })), n = ts.length, time = new Set<number>(), thing = new Set<number>(); if (!n) return [];
   const cover = (r: RegExp) => { for (const m of said.matchAll(r)) for (const [i, t] of ts.entries()) if (t.from >= m.index && t.to <= m.index + m[0].length) time.add(i); };
   for (const p of placesIn(said, today).places) for (let i = p.i; i <= p.end; i++) time.add(i);
@@ -33,9 +34,9 @@ const REASON = /^(?:because|so that|since i|since my|kyunki|kyonki|taaki|taki|po
 /** What may put an end or a condition to it. Beside a reason it leaves room for doubt, and then the words are said back. */
 const LIMIT = /(?:^| )(?:until|till|til|when|whenever|if|unless|only|except|during|while|before|after|as long as|not|jab|tak|agar|sirf|bas|hasta|cuando|si|solo|salvo|ate|quando|se|so|apenas|bis|wenn|solange|nur|wahrend|jusqu\p{L}*|quand|tant que|seulement|fino|finche|mentre)(?= |$)/u;
 /** A reason, and a place where one does it, limit nothing: "because my back hurts", "in the park". They are the note of the thing, in the person's words. All else is `left`. */
-export function asNote(piece: string): { note?: string; left?: string } {
+export function asNote(piece: string, { bare }: Pick<Days, 'bare'>): { note?: string; left?: string } {
   const ts = [...piece.matchAll(/[\p{L}\p{M}]+|\d+/gu)], s = ts.map((m) => bare(m[0])).join(' ');
   if (REASON.test(s)) return LIMIT.test(s.replace(REASON, '')) ? { left: piece } : { note: piece };
   const place = PLACE.exec(s); if (!place) return { left: piece }; const n = place[0].split(' ').length; if (n >= ts.length) return { note: piece };
-  const rest = asNote(piece.slice(ts[n].index)), front = piece.slice(0, ts[n - 1].index + ts[n - 1][0].length); return rest.left ? { note: front, left: rest.left } : { note: piece };
+  const rest = asNote(piece.slice(ts[n].index), { bare }), front = piece.slice(0, ts[n - 1].index + ts[n - 1][0].length); return rest.left ? { note: front, left: rest.left } : { note: piece };
 }

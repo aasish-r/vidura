@@ -78,8 +78,7 @@ test('a half-written sentence is there again after the app is closed', async ({ 
   await page.goto('/?demo');
   await bar(page).pressSequentially('Call the plumber on Sat');
   await page.waitForTimeout(100);
-  await page.close();
-  const again = await context.newPage();
+  const again = await context.newPage(); await page.close();   // the next window stands first, as below
   await again.goto('/?demo');
   await expect(bar(again)).toHaveValue('Call the plumber on Sat');
   await bar(again).fill('');
@@ -97,8 +96,7 @@ test('a sentence sent as the app closes is still delivered', async ({ page, cont
   await expect(page.locator('.turn .said')).toBeVisible();
   const where = page.url();
   await page.waitForTimeout(100);
-  await page.close();
-  const again = await context.newPage();
+  const again = await context.newPage(); await page.close();   // an empty window stands first: WebKit sometimes hangs when its last one closes
   await again.goto(where);
   await expect(again.locator('.turn .said')).toHaveText('Lunch with the team, 400');
   await expect(again.locator('.turn .voice')).toContainText('₹400');

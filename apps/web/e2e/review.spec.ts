@@ -83,7 +83,8 @@ test('the Undo of a block that was dragged is gone when another week is opened',
   on(look, 'laptop');
   await open(page);
   // The other week was looked at before, so it is there at once. One that has to be fetched first would take the Undo away by itself, and prove nothing.
-  await goes(page, '#/day/2026-12-29'); await expect(page.locator('main h1')).not.toContainText('14'); await page.goBack(); await expect(page.locator('main h1')).toContainText('14');
+  // From one day to another: from the day as it is now the whole page is opened anew, and the Undo goes with it.
+  await goes(page, '#/day/2026-12-18'); await expect(page.locator('main h1')).toContainText('14'); await goes(page, '#/day/2026-12-29'); await expect(page.locator('main h1')).not.toContainText('14'); await page.goBack(); await expect(page.locator('main h1')).toContainText('14');
   const box = (await page.locator('.block.movable', { hasText: 'Review' }).boundingBox())!;
   await page.mouse.move(box.x + 20, box.y + 10); await page.mouse.down(); await page.mouse.move(box.x + 20 + box.width, box.y + 10, { steps: 5 }); await page.mouse.up();
   await expect(page.locator('main').getByRole('button', { name: 'Undo' })).toBeVisible();

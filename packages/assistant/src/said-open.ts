@@ -14,6 +14,8 @@ export const usual = (raw: string, medicines: Medicine[] = []): string => {
   return (has(/\bbp\b/i) ? s.replace(PRESSURE, 'BP') : has(/\bblood pressure\b/i) ? s.replace(BP, 'blood pressure') : s).replace(/(?<!\p{L})(pastilla|comprimido|tablet) (?:del|de la|de el|de mi|de|para la|para el) (?=BP|thyroid)/giu, '$1 ');
 };
 
+/** With food or water, which changes nothing about the dose. */
+export const BESIDE = /(?<!\p{L})(?:(?:just )?(?:after|before|with) (?:my |the |some )?(?:breakfast|food|water|milk|tea|chai|coffee|lunch|dinner|eating|a glass of water)|(?:naa?shte|(?:khana )?khaa?ne) (?:ke|se) (?:baa?d|p[ae]hle|saa?th)|paa?ni (?:ke saa?th|se)|(?:नाश्ते|खाने) (?:के|से) (?:बाद|पहले|साथ)|पानी के साथ|(?:después|despues|antes) del? (?:desayuno|desayunar|comer)|con agua|tiffin tarvata|tiffin tarvatha|టిఫిన్ తర్వాత|టిఫిన్ తరువాత)(?!\p{L}|\p{M})/gu;
 /** Longer than this a sentence is cut in the answer: it stands whole in the day. */
 const QUOTED = 140;
 /** The sentence of today that nobody read and that may speak of this medicine (`of`: its name, or of all that are asked about): one that says it was taken before any other, and then the newest.

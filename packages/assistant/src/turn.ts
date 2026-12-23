@@ -134,7 +134,8 @@ export async function turn(said: string, h: Hands): Promise<Answer> {
   // A medicine has one road, whoever would have read the sentence and however it begins.
   if (!wants(text, h.me)) { const a = here && (here.took || await several(here, text, h.me)) ? undefined : await medicineAlone(text, h); if (a) return { ...a, sent }; }
   const alone = wants(text, h.me) ? undefined : here?.took ? here : await withWhen(here, text, h);
-  if (alone && mute) return carryOut(alone, text, h, mask, v, keep, sent);
+  // "I have taken the BP tablet" goes this way whatever is missing: every word of it was understood, so nothing is left to check later, and the answer names the dose.
+  if (alone && (mute || here?.took)) return carryOut(alone, text, h, mask, v, keep, sent);
   if (!here && mute && onlyWhen(text)) return ask({ need: 'what', said: text, when: true }, v, { ...nothing(keep), sent });
   // "I could not read them here" is no answer to somebody who asked to be reminded.
   if (!here && got.why !== 'unasked' && mute && reminds(text) && !wants(text, h.me) && !advice(text)) return { ...await asTask(text, h), sent };
@@ -218,7 +219,7 @@ const CLOCK_AT = /^\d\d:\d\d$/;
 async function heardTaken(said: string, me: Me): Promise<Read | undefined> {
   const text = owned(said);
   if (!me.medicines?.length || text.length > 120 || !isRequest(text)) return undefined;
-  // It names a medicine or has a word for one, or those rules read nothing in it anyway. "Lunch 450" fetches no file.
+  // It names a medicine or has a word for one, or those rules read nothing in it anyway.
   const plainly = usual(text, me.medicines); if (!saysMedicine(plainly) && !namedIn(plainly.replace(/(?<!\p{L})(?:la|el|mi) (?=\p{L})/giu, ''), me.medicines).length) return undefined; const had = saidTaken(text, me.medicines, me.now.slice(11, 16)); if (!had) return undefined;
   return { acts: had.map((x) => act('log', { what: x.what, day: 'today', ...(x.at ? { time: x.at as Act['time'] } : {}) })), unsure: 'none', tier: 'pattern', took: true, doses: had.map((x) => ({ said: x.said, hours: [] })) };
 }

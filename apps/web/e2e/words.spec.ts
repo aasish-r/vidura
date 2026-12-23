@@ -268,6 +268,14 @@ for (const what of ['half a sentence', 'a sentence on its way'] as const) usual(
   if (what === 'half a sentence') { await expect(bar(anew)).toHaveValue('Call Amma tomorrow', { timeout: 5000 }); return; }
   await expect.poll(() => [...went.said.values()]).toEqual(['Call Amma tomorrow']); await expect(bar(anew)).toHaveValue(''); await anew.goto('/#/tasks/personal'); await expect(anew.getByText('Call Amma', { exact: true })).toHaveCount(1);
 });
+for (const where of ['a browser', 'the phone'] as const) usual(`a start so slow that the browser answers late does not take a window that has ended for an open one, in ${where}`, async ({ page, context }) => {
+  if (where === 'the phone') await onPhone(page); else await page.goto('/?demo#/tasks');
+  await bar(page).fill('Ask Amma about the'); await page.waitForTimeout(300);
+  const anew = await context.newPage(); if (where === 'the phone') { await wire(anew); await playShell(anew); }
+  // Nobody holds the lock any more, and still the answer comes only after everybody has stopped waiting for it.
+  await anew.addInitScript(() => { const real = LockManager.prototype.request as (...a: unknown[]) => Promise<unknown>; LockManager.prototype.request = async function (this: LockManager, ...a: unknown[]) { if (performance.now() < 1500 && /@/.test(String(a[0])) && a.length === 3) await new Promise((go) => { setTimeout(go, 1600); }); return real.apply(this, a); } as typeof LockManager.prototype.request; });
+  await page.close(); await anew.goto(where === 'the phone' ? '/#/tasks' : '/?demo#/tasks'); await expect(bar(anew)).toBeVisible(); await expect(bar(anew)).toHaveValue('Ask Amma about the', { timeout: 8000 });
+});
 usual('a page that is loaded again waits for its own words when the old one ends late', async ({ page, context }) => {
   await page.goto('/?demo#/tasks'); await bar(page).fill('Ask Amma about the'); await page.waitForTimeout(300);
   // Another page stands in line for the old one's lock, gets it first, and gives it back after three seconds: the same as an old page that lingers.

@@ -65,10 +65,12 @@ const before = (() => { try { const id = sessionStorage.getItem('window'); sessi
 /** The phone shows one page at a time. Any other one there is on its way out, however long Android takes over that. In a browser it may well be a window that stays open. */
 const alone = 'Capacitor' in globalThis, LONG = 30_000;
 /** Pages that this one stands in the place of. They are known by their locks too: one of them may write its last words only after this one has looked for them. */
-async function makingRoom(): Promise<string[]> {
-  if (!alone || !locks) return before ? [before] : [];
+const makingRoom = async (): Promise<string[]> => (alone ? await alive(true) : before ? [before] : []);
+/** The other pages that hold their lock at this moment. `coming`: also those that ask for one, or are asked for. */
+async function alive(coming = false): Promise<string[]> {
+  if (!locks) return [];
   const { held = [], pending = [] } = await locks.query(), start = lockOf('');
-  return [...held, ...pending].flatMap((l) => (l.name?.startsWith(start) && l.name !== lockOf(me) ? [l.name.slice(start.length)] : []));
+  return [...held, ...(coming ? pending : [])].flatMap((l) => (l.name?.startsWith(start) && l.name !== lockOf(me) ? [l.name.slice(start.length)] : []));
 }
 
 /** What windows that are gone have left under names that begin so, the oldest first. A window that is open keeps its own.
@@ -92,7 +94,9 @@ export async function leftBehind<T extends { at: number }>(start: string, take: 
     return open;
   };
   const last = await makingRoom(), ids = [...new Set([...(await names()).map(of), ...last])], open = await round(ids, (id) => (id === before ? 1000 : 300));
-  return { later: round(open.filter((id) => last.includes(id)), () => (alone ? undefined : LONG)).then(() => {}) };
+  // A page that starts slowly gets its answer after the time is over, although nobody holds that lock. So whoever is not there is asked about once more, without hurry.
+  const there = open.length ? await alive() : [];
+  return { later: round(open.filter((id) => alone || last.includes(id) || !there.includes(id)), () => (alone ? undefined : LONG)).then(() => {}) };
 }
 
 const next = new Map<string, unknown>();

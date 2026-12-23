@@ -436,7 +436,7 @@ const BREAKS = [
   ['"undo" reaches back to a medicine', 'packages/engine/src/take-back.ts', 'const medicine = since.length > 0 &&', 'const medicine = false &&', 'medicine', 'reaches past it to a medicine only with a yes'],
   ['a misread sentence moves a dose', 'packages/assistant/src/which.ts', "if (!named.length && !noun) return", "if (false) return", 'medicine', 'the second place: a wrong reading'],
   ['"it" is the last medicine whatever was said', 'packages/assistant/src/which.ts', "if (!aboutIt(said) && !named.length) return 'words';", '', 'medicine', '"it", right after a medicine'],
-  ['a wrong reading ticks a dose', 'packages/assistant/src/which.ts', "asks([one]) : 'words';", "asks([one]) : one ? { m: one } : 'words';", 'medicine', 'a wrong reading ticks no dose'],
+  ['a wrong reading ticks a dose', 'packages/assistant/src/which.ts', "asks([one]) : 'words';", "asks([one]) : one ? { m: one } : 'words';", 'medicine', 'a wrong reading with an amount'],
   ['any correction changes the last medicine', 'packages/assistant/src/turn.ts', "if (near && d.do === 'correct' && !repairs(", "if (false && near && !repairs(", 'medicine', 'a repair puts a medicine right only'],
   ['two are due and the first is ticked', 'packages/assistant/src/which.ts', "asks(open.length ? [...open, ...only] : [])", "(open.length ? { m: open[0] } : asks([]))", 'medicine', 'in doubt nothing about a medicine changes'],
   ['an hour that nobody said is written to a dose', 'packages/assistant/src/turn.ts', 'when.at && !hourSaid(when.at, said) && !soonSaid(when.at, said, h.me.now.slice(11, 16))) { const sure', 'false) { const sure', 'medicine', 'an hour that nobody said'],
@@ -455,7 +455,7 @@ const BREAKS = [
   ['a loose search marks a dose', 'packages/assistant/src/turn.ts', 'near.filter((n) => !meds.some((m) => m.id === n.id))', 'near', 'medicine', 'a reading, a test or an illness'],
   ['a run from the phone marks a dose', 'packages/engine/src/inbox.ts', '&& !isDose(c.s, h) && (h.state', '&& (h.state', 'medicine', 'a reading, a test or an illness'],
   ['a dose that was left out counts as taken', 'packages/engine/src/deeds.ts', "x.left ? [{ ...it, state: 'skipped' }] :", '', 'medicine', 'taken and left out'],
-  ['a dose that was left out counts as taken', 'packages/engine/src/deeds.ts', "x.left ? [{ ...h, state: 'skipped' }] :", '', 'medicine', 'taken and left out'],
+  ['a dose that was left out counts as taken, of a medicine that is not for every day', 'packages/engine/src/deeds.ts', "x.left ? [{ ...h, state: 'skipped' }] :", '', 'medicine', 'left out on a day that is over'],
   ['a dose of today that was left out counts as taken', 'packages/engine/src/deeds.ts', "x.left ? [{ ...it, state: 'skipped' }] :", '', 'medicine', 'taken and left out'],
   ['a dose skipped today ends the medicine', 'packages/assistant/src/turn.ts', 'ended(said, m) && !when.day ? when :', '!when.day ? when :', 'medicine', 'taken and left out'],
   // '"it" marks a dose that is not due' stood here. Whatever the sentence, dose-turn.ts asks before the hour now, so that fault is planted there: 'a dose is marked before its hour, and does not ring'.

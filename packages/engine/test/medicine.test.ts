@@ -235,6 +235,17 @@ test('"it", right after a medicine, is that medicine only when the sentence says
 test('a wrong reading ticks no dose and corrects none that nobody spoke of', async () => {
   for (const [words, own] of MISREAD) { await misread('Thyronorm', words, A('done', { what: own, gloss: 'Thyronorm', day: 'today' })); for (const what of ['tablet', 'Thyronorm', 'Thyronrom']) await misread('Thyronorm', words, A('log', { what, day: 'today' })); await misread('Thyronorm', words, A('correct', { what: own, time: '21:00', day: 'today' }), true); }
 });
+test('a wrong reading with an amount ticks no dose that is due either: that one goes the older way, past the rules for marks', async () => {
+  for (const [words] of MISREAD) for (const what of ['tablet', 'Thyronorm', 'Thyronrom']) for (const kind of ['log', 'done'] as const) {
+    const { e, say, to } = life(); put(e, ...medicine('Thyronorm', '20:00')); to(TODAY, '20:10'); const t = await say(words, A(kind, { what, amount: '2', day: 'today' })), why = `${words}, read as ${kind} "${what}": ${t.line}`;
+    assert.deepEqual(doses(e).map((h) => h.state), ['planned'], why); assert.ok(!t.question?.options.some((o) => /Thyronorm/.test(o.label)), why);
+  }
+});
+test('a medicine that is not for every day, left out on a day that is over, is written down as left out', async () => {
+  const weekly = medicine('Alendronate', '20:00', { rule: { freq: 'week', on: [3], from: '2026-12-02', at: '20:00' } }), run = async (words: string, m: Partial<Act>) => { const { e, say, to } = life(); put(e, ...weekly); to(TODAY, '10:00'); const t = await say(words, A('log', { what: 'Alendronate', ...m })); return [t.question?.text, doses(e, '2026-12-16').map((h) => h.state)]; };
+  assert.deepEqual(await run('I skipped Alendronate yesterday', { day: '-1d' }), [undefined, ['skipped']]);
+  assert.deepEqual(await run('I took Alendronate yesterday', { day: '-1d' }), [undefined, ['done']]);
+});
 test('a word of the body is no medicine because a tablet is named after it', async () => {
   for (const kind of ['move', 'drop'] as const) await misread('Heart tablet', 'Skip the heart to heart with Kiran tonight', wrong(kind, { what: 'heart tablet' }));
 });

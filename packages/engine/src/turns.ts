@@ -14,6 +14,7 @@ import { tonight, upper, weekday } from './format.ts';
 import { L, SEALS } from './lines.ts';
 import { earlier, look, named, notFor } from './look.ts';
 import { openHours } from './open-hour.ts';
+import { nextRing, promises } from './ringing.ts';
 import { countryOf, currencyOf } from './place.ts';
 import type { Relay } from './relay.ts';
 import { causedBy } from './twins.ts';
@@ -299,6 +300,7 @@ function meOf(o: Told, id: Id, here: Go | undefined, at: { day: Day; now: string
   const prev = saidBefore(c, id).at(-1), r = replyOf(prev);
   const changed = prev && r?.change && prev.when.day === c.today && !undone(c, r.change) ? causes(c, prev.id) : undefined, touched = changed && [...changed.made.map((x) => x.id), ...changed.changed.flatMap((x) => x.ops.map((q) => q.id))].map((x) => s.get(x)).filter((x): x is Rec => !!x && !(isThing(x) && ['person', 'side', 'line'].includes(x.role) && !(x.role === 'line' && x.target)));
   // A task and its day are two records and one thing to a person: the task is what "it" means.
+  const reminds = remindedLast(c, id);
   const it = touched?.find((x) => isThing(x)) ?? touched?.[0], last = it && nameFor(c, it.id), on = here && 'id' in here ? nameFor(c, here.id) : undefined, hoursOf = things.find((t) => t.role === 'rhythm' && t.give === 'hold' && t.rule?.at && t.state !== 'dropped'), hours = hoursOf?.rule;
   const rules = things.filter((t) => !out.has(t.id) && t.always && t.state !== 'dropped' && !t.sealed && !goesBy(t.id, 'address'));
   const open = things.filter((t) => (isTask(t) || (t.role === 'rhythm' && !goesBy(t.serves, 'sleep') && t.give !== 'hold') || t.role === 'goal') && t.state !== 'done' && t.state !== 'dropped').sort((a, b) => ((b.made ?? '') + b.id < (a.made ?? '') + a.id ? -1 : 1));
@@ -310,8 +312,18 @@ function meOf(o: Told, id: Id, here: Go | undefined, at: { day: Day; now: string
     medicines: medicinesOf(c),
     accounts: things.filter((t) => t.line?.kind === 'account' && !t.with && t.state !== 'dropped').map((t) => ({ id: t.id, name: t.name })),
     own: things.filter((t) => ['line', 'goal', 'project'].includes(t.role) && t.state !== 'dropped').map((t) => t.name),
-    ...(last ? { last: { ...last, text: r?.line ?? '' } } : {}), from: { hours: hoursOf ? [hoursOf.id] : [], rules: rules.map((t) => t.id), last: prev && last ? [prev.id, last.id, ...r?.of ?? [], ...r?.uses ?? []] : [], asked: prev ? [prev.id] : [] }, ...(on ? { here: on } : {}), ...(asked ? { ...(asked.pending ? { asked: asked.pending } : {}), ...(asked.asks ? { asks: asked.asks } : {}), ...(asked.change ? { askedChange: asked.change } : {}) } : {}), ...(inCare ? { inCare: true as const } : {}), ...(isNoting(here) ? { noting: true as const } : {}),
+    ...(reminds.length ? { reminds } : {}), ...(last ? { last: { ...last, text: r?.line ?? '' } } : {}), from: { hours: hoursOf ? [hoursOf.id] : [], rules: rules.map((t) => t.id), last: prev && last ? [prev.id, last.id, ...r?.of ?? [], ...r?.uses ?? []] : [], asked: prev ? [prev.id] : [] }, ...(on ? { here: on } : {}), ...(asked ? { ...(asked.pending ? { asked: asked.pending } : {}), ...(asked.asks ? { asks: asked.asks } : {}), ...(asked.change ? { askedChange: asked.change } : {}) } : {}), ...(inCare ? { inCare: true as const } : {}), ...(isNoting(here) ? { noting: true as const } : {}),
   };
+}
+/** What was made to ring, or moved, a moment ago: "cancel that" is about this. Sentences that changed nothing and asked nothing are looked past, because that is how somebody tries again. A medicine comes along only to be named: it is stopped by its own rules. */
+function remindedLast(c: Ctx, id: Id): NonNullable<Me['reminds']> {
+  for (const h of saidBefore(c, id).slice(-3).reverse()) {
+    const r = replyOf(h); if (!r || !h.when.start || instant(c.now, c.w.zone) - instant(h.when.start, c.w.zone) > FRESH) return []; if (r.state === 'kept' && !r.change) continue;
+    if (r.state !== 'done' || !r.change || undone(c, r.change) || !r.deeds?.length || !r.deeds.every((d) => ['task', 'event', 'move'].includes(d.do) && d.when.at && !d.turns)) return [];
+    const k = causes(c, h.id), ids = [...new Set([...k.made.map((x) => x.id), ...k.changed.flatMap((x) => x.ops.map((q) => q.id))].flatMap((x) => { const q = c.s.get(x); return q && !isThing(q) && q.thing ? [x, q.thing] : [x]; }))], recs = ids.map((x) => c.s.get(x)).filter((x): x is Rec => !!x), things = recs.filter((x) => isThing(x) && (isTask(x) || x.role === 'rhythm') && x.state !== 'done' && x.state !== 'dropped'), of = things.length ? things : recs.filter((x) => !isThing(x) && x.state === 'planned' && !x.thing);
+    return of.flatMap((x) => { const from = c.s.get(x.from?.[0]?.id ?? ''), said = from && !isThing(from) ? from.text ?? '' : '', is = isDose(c.s, x) ? 'dose' as const : !isThing(x) ? 'event' as const : x.rule ? 'again' as const : undefined, at = nextRing(c, x) ?? (isThing(x) ? c.s.touching(x.id).find((q) => q.thing === x.id && q.state === 'planned' && q.when.start)?.when.start : x.when.start), name = isThing(x) ? x.name : x.text; return at && name ? [{ id: x.id, name, at, said, ...(promises(c) && nextRing(c, x) ? { rings: true as const } : {}), ...(is ? { is } : {}) }] : []; });
+  }
+  return [];
 }
 /** The question that a short answer belongs to: the one just asked, or else the one hour of a medicine that is still open. */
 type AskedBy = { id: Id; pending?: Pending; change?: string; asks?: NonNullable<Me['asks']> };

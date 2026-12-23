@@ -5,7 +5,9 @@ const EN = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nin
 const N = String.raw`(\d{1,3}(?:\.\d)?|an?|half an|${[...EN].reverse().join('|')})`, UNIT = '(minutes?|mins?|hours?|hrs?)', MORE = String.raw`(?:( and a half)|(?: and|,)? (\d{1,2}) (?:minutes?|mins?))?`;
 /** Behind it stands what it is counted from, or what lasts so long: then it is not from now. */
 const NOT_NOW = '(?! (?:of|after|before|past|earlier|later than|and|or|to \\d)(?![\\p{L}\\p{M}]))';
-const ENGLISH = new RegExp(String.raw`(?<![\p{L}\p{N}])(?:(?:in|after) ${N} ${UNIT}${MORE}(?: from now| time)?|${N} ${UNIT}${MORE} from now)(?![\p{L}\p{N}-])${NOT_NOW}`, 'iu');
+/** Another number with a unit right behind it belongs to the length, also behind a full stop: "1 hr. 30 min." It is not read here, and not cut short either. */
+const NO_MORE = String.raw`(?!\.?,? ?(?:and )?(?:\d+(?:[.,]\d+)?|½|half|a|an|${EN.join('|')})(?: a)?[ -]?(?:h|hours?|hrs?|m|min|mins|minutes?|half|quarter)(?!\p{L}))`;
+const ENGLISH = new RegExp(String.raw`(?<![\p{L}\p{N}])(?:(?:in|after) ${N} ${UNIT}${MORE}(?: from now| time)?|${N} ${UNIT}${MORE} from now)(?![\p{L}\p{N}-])${NOT_NOW}${NO_MORE}`, 'iu');
 
 /** Where it stands in the sentence, and which day and hour it is. undefined: nothing of the kind, or it is not from now. */
 export function fromNow(said: string, now: Wall): { at: number; to: number; day: Day; time: string } | undefined {

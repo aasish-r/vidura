@@ -171,6 +171,8 @@ export const LINES = table({
   nothingRings: { en: 'Kept. Nothing rings for this.', hi: 'Rakh liya. Iske liye kuch nahi bajega.' },
   remindsAt: { en: 'I will remind you {when}.', hi: 'Yaad dilaya jayega: {when}.' },
   dayGone: { en: 'That day has passed.', hi: 'Woh din nikal gaya.' },
+  ringsNoMore: { en: '{thing} is cancelled. It will not ring.', hi: '{thing} cancel kar diya. Ab nahi bajega.' },
+  ringsStill: { en: 'I did not understand that. {thing} still rings at {time}.', hi: 'Samajh nahi aaya. {thing} abhi bhi {time} bajega.' },
   hourGone: { en: '{time} has passed today.', hi: 'Aaj {time} nikal gaya.' },
   ringsNot: { en: 'This does not ring yet. When shall I remind you?', hi: 'Yeh abhi nahi bajega. Kab yaad dilana hai?' },
   /** The same four questions where nothing can ring: that first, and then they ask for the hour and promise nothing. */

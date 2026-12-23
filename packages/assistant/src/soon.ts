@@ -30,10 +30,16 @@ const HALF_SAID = /(?<![\p{L}\p{M}\d])(?:\d+|do|dho|tin|teen|chaa?r|paa?n?ch|ch?
 const MONEY = /₹|(?<!\p{L})(?:spent|paid|earned|received|got|lent|borrowed|bought|rs|rupees?|rupaye|kharch\p{L}*|liya|diya|diye|kharid\p{L}*)(?!\p{L})/iu;
 /** "Gas band karna hai", "neellu tagali": something to do, without a word for reminding. */
 const TO_DO = /(?:\p{L}{2,}n[ae](?: (?:hai|he|h|hain))?|\p{L}{2,}a?ali|[\p{L}\p{M}]+(?:ना|नी)(?: (?:है|हैं))?|[\p{L}\p{M}]+ాలి)$/iu;
+/** Right before a length these are a piece of its number: "1:30 hours", "two hundred minutes". */
+const PIECE = /[\d:.,/]\s*$|(?<!\p{L})(?:hundred|thousand|sau|hazaa?r|सौ|vanda|వంద|cien(?:to)?|cem|cent|hundert|cento)\s*$/iu;
+/** "Do teen minute", "10 15 minutes": one or the other. */
+const nearby = (a: Token, b: Token): boolean => { const n = (t: Token) => t.signs!.find(([s]) => s === 'n')![1]; return n(b) > n(a) && n(b) - n(a) <= 10; };
+/** What somebody says of themselves is no errand. It may be a reminder all the same, so it is asked. */
+const OF_ME = /^(?:i(?:'m|'ve|'d|'ll)?|main|mai|mera|meri|मैं|मेरा|मेरी|nenu|naa|నేను|నా|yo|eu|je|ich|io)(?![\p{L}\p{M}])(?! (?:need|have|got|must|should|ought|am supposed|had better)(?!\p{L}))|^j'/iu;
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Endings of Telugu are cut off their word: "nimishallo" is "nimisha lo". */
-const loosen = (s: string): string => s.normalize('NFC').replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x966)).replace(/[౦-౯]/g, (d) => String(d.charCodeAt(0) - 0xc66)).replace(/[’‘`´]/g, "'").replace(/(?<!\p{L})(n[iu]m[iu]sh\p{L}*?|(?:ara)?gant\p{L}*?)l{1,2}o(?!\p{L})/giu, '$1 lo').replace(/(నిమిష|నిముష|గంట|అరగంట)(?:ా)?(?:ల్లో|లలో|ల లో)/gu, (_, w: string) => `${w.startsWith('గ') || w.startsWith('అ') ? w : `${w}ాలు`} లో`).replace(/(నిమిషం|నిముషం|గంట|గంటన్నర)లో/gu, '$1 లో').replace(/\s+/g, ' ').trim();
+const loosen = (s: string): string => s.normalize('NFC').replace(/(\d) ?([½¼¾])/g, (_, d: string, f: string) => `${d}${{ '½': '.5', '¼': '.25', '¾': '.75' }[f]}`).replace(/(?<!\p{L})(hrs?|mins?|std)\.(?=\s*(?:$|[\p{Ll}\d]))/giu, '$1').replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x966)).replace(/[౦-౯]/g, (d) => String(d.charCodeAt(0) - 0xc66)).replace(/[’‘`´]/g, "'").replace(/(?<!\p{L})(n[iu]m[iu]sh\p{L}*?|(?:ara)?gant\p{L}*?)l{1,2}o(?!\p{L})/giu, '$1 lo').replace(/(నిమిష|నిముష|గంట|అరగంట)(?:ా)?(?:ల్లో|లలో|ల లో)/gu, (_, w: string) => `${w.startsWith('గ') || w.startsWith('అ') ? w : `${w}ాలు`} లో`).replace(/(నిమిషం|నిముషం|గంట|గంటన్నర)లో/gu, '$1 లో').replace(/\s+/g, ' ').trim();
 /** What is left when the time and the asking are gone. */
 function nameOf(rest: string): string {
   let s = rest.replaceAll('¦', ' ').replace(new RegExp(`${L}(?:${ASK})${R}`, 'giu'), ' ¦ ').replace(/\s+/g, ' ');
@@ -49,7 +55,9 @@ export function soonIn(said: string): Soon | undefined {
     const run = all.slice(from, to); i = j - 1; if (!run.some((t) => has(t, 'u'))) continue;
     let minutes = measured(run, text).minutes ?? (run.length === 1 && FROM.test(text.slice(run[0].to)) && /^(?:ganta|ghante|గంట|घंटे)$/iu.test(run[0].w) ? 60 : undefined), exact = minutes !== undefined;
     // "About ten minutes", "10 to 15 minutes": no hour is set by it, and the last length in it is what is offered.
-    for (let k = 1; minutes === undefined && k < run.length; k++) minutes = measured(run.slice(k), text).minutes;
+    // Only behind "or", "to" and the like is the rest a length of its own. The end of "one half hour" or "1:30 hours" is another time than the one that was said.
+    for (let k = 1; minutes === undefined && k < run.length; k++) if (has(run[k - 1], 'x') || /^[-–]$/.test(run[k - 1].w) || (has(run[k - 1], 'n') && has(run[k], 'n') && run[k + 1] && has(run[k + 1], 'u') && nearby(run[k - 1], run[k]))) minutes = measured(run.slice(k), text).minutes;
+    if (PIECE.test(text.slice(0, run[0].at))) minutes = undefined;
     if (!minutes || minutes >= DAY) continue; const at = run[0].at, end = run.at(-1)!.to, before = text.slice(0, at), after = text.slice(end); if (EVERY.test(before) && !IN.test(before)) return undefined;
     const lead = IN.exec(before), tail = FROM.exec(after); if (!lead && (/^\s*after(?!\p{L})/iu.test(after) || (OF_IT.test(before) && tail))) return undefined; if (!lead && !tail && (LASTS.test(after) || (LASTING.test(before) && !/(?:reminder|alarm|timer|alert) for\s*$/iu.test(before)))) continue; if (lead && /^\s*(?:of|before|ago|after|past)(?!\p{L})/iu.test(after)) return undefined; if (lead && !/(?:in|after|en|em|dans|nach|tra|fra|de|a|d'ici)\s*$/iu.test(lead[0]) && !/just|exactly|next/i.test(lead[0])) exact = false;
     // Whatever stands right before it must be no piece of a number, and a word for an hour alone is one hour only where nothing else could belong to it.
@@ -63,6 +71,27 @@ export function soonIn(said: string): Soon | undefined {
     found.push({ at: lead ? lead.index : at, to: end + (tail ? tail[0].length : 0), minutes, exact, marked: !!lead || !!tail || close });
   }
   if (!found.length || REFUSED.test(text.replace(new RegExp(`${L}(?:${FORGET})${R}`, 'giu'), ' '))) return undefined; const one = found.filter((x) => x.marked).length === 1 ? found.find((x) => x.marked)! : found[0], rest = `${text.slice(0, one.at)} ${text.slice(one.to)}`.replace(/\s+/g, ' ').trim(), timer = /(?<!\p{L})(timer|alarm|wake me up)(?!\p{L})/iu.exec(text)?.[1], what = nameOf(rest.replace(/^or so(?!\p{L})| or so(?!\p{L})/iu, '')) || (timer ? cap(timer.toLowerCase().replace(' me', '')) : ''), asked = asks.length > 0 || TO_DO.test(rest.replace(/[?.!, ]+$/, ''));
-  const sure = found.length === 1 && one.exact && one.marked && asked && !CLOCK.test(rest) && !daySaid(what) && !TOO.test(rest) && !/[.;!?](?=\s+\S)/.test(text) && !NOT.test(rest.replace(new RegExp(`${L}(?:${FORGET})${R}`, 'giu'), ' ')) && !(MONEY.test(rest) && /\d/.test(rest)) && !(/,/.test(what) && /\d/.test(what));
+  const sure = found.length === 1 && one.exact && one.marked && asked && !OF_ME.test(what) && !CLOCK.test(rest) && !daySaid(what) && !TOO.test(rest) && !/[.;!?](?=\s+\S)/.test(text) && !NOT.test(rest.replace(new RegExp(`${L}(?:${FORGET})${R}`, 'giu'), ' ')) && !(MONEY.test(rest) && /\d/.test(rest)) && !(/,/.test(what) && /\d/.test(what));
   return { minutes: one.minutes, sure, what, asked, rest, alone: !CLOCK.test(rest) && !daySaid(rest) && !TOO.test(rest), marked: one.marked, now: found.length === 1 && one.exact && one.marked && !/[.;!?](?=\s+\S)/.test(text) };
+}
+
+// "Cancel that", "no, 5 minutes": said right after something was made to ring. The whole sentence has to be understood.
+const NO = "(?:no+|nope|nah|sorry|oops|wait|actually|arre+|nahi+n?|नहीं|अरे|kaadu|kadu|కాదు|n[ãa]o|non|nein|ach)", THAT = "(?:that|it|this|isko|ise|usko|use|yeh|ye|इसे|उसे|यह|adi|idi|అది)", BELL = '(?:reminder|alarm|timer|alert|one|रिमाइंडर|अलार्म)';
+const END = "(?: (?:please|pls|now|again|any ?more|at all|kindly|andi|yaar|thanks|thank you))*", CANCEL = new RegExp(`^(?:${NO}[,.! ]+)*(?:please |pls |just )?(?:${[
+  `(?:cancel|delete|remove|stop|drop|scrap|kill|clear|turn off|switch off|forget|leave|skip)(?: (?:${THAT}(?: ${BELL})?|(?:the|my|that|this)(?: last)? ${BELL}))?`, "(?:turn|switch) (?:it|that) off", '(?:never ?mind|nevermind)(?: that)?', "(?:do not|don'?t|dont) (?:remind me|ring|bother)(?: (?:of|about) (?:that|it|this))?", 'no (?:reminder|alarm|need)(?: (?:needed|for (?:that|it)))?', "(?:i )?(?:do not|don'?t|dont) (?:need|want) (?:that|it|this|the reminder|a reminder)",
+  `(?:${THAT} |reminder |alarm )?(?:cancel|delete|remove|band|bandh|hata|hataa|rehne|chhod|chod)(?: (?:kar|kr))?(?:o| do| de| dena| dijiye|karo|kardo)?`, `(?:${THAT} )?(?:yaad |yad )?mat (?:dila\\p{L}*|bajana|karo|karna)`, "(?:yaad|yad) (?:nahi|na) dila\\p{L}*", 'rehne do|chhodo|chodo|jaane do|zarurat nahi(?: hai)?',
+  '(?:इसे |उसे )?(?:कैंसल|कैंसिल|रद्द|बंद) कर(?:ो| दो| देना| दीजिए)|(?:इसे |उसे )?हटा(?:ओ| दो| देना)|रहने दो|(?:याद )?मत दिलाना|छोड़ो', '(?:adi |idi )?(?:cancel|delete) chey?y?\\p{L}*|(?:gurthu |gurtu )?(?:cheyyaku|cheyyoddu|cheyakandi)|vaddu(?:le)?|oddu|(?:అది )?(?:క్యాన్సిల్|రద్దు) చె[\\p{L}\\p{M}]*|వద్దు',
+  "canc[eé]la(?:lo|la|r)?|b[óo]rralo|olv[íi]dalo|d[ée]jalo|no (?:me lo recuerdes|importa|hace falta)", 'cancel(?:a|e|ar)(?: isso)?|apag(?:a|ue)(?: isso)?|esquece|deixa(?: pra l[áa])?|n[ãa]o precisa', "annule(?:r)?(?:-le|-la| [çc]a)?|supprime(?:-le| [çc]a)?|laisse tomber|oublie(?: [çc]a)?|pas la peine", '(?:storniere|l[öo]sch|l[öo]sche|streich|streiche) (?:das|es)|abbrechen|vergiss (?:es|das)|lass (?:es|das)|doch nicht|nicht n[öo]tig', 'annulla(?:lo|la)?|cancella(?:lo|la)?|lascia (?:stare|perdere)|non (?:importa|serve)',
+].join('|')})${END}[.! ]*$`, 'iu');
+/** "No, tomorrow at 6" says the day, and a length counts from now. "Make it 6 pm" leaves the day as it was. */
+export const namesDay = (rest: string): boolean => daySaid(rest) || TOO.test(rest) || tokensOf(loosen(rest)).some((t) => t.signs?.some(([s]) => s === 'u'));
+/** It takes back or changes the last thing, whether or not the rest is understood. */
+const CHANGE = new RegExp(`^(?:please )?(?:(?:${NO})(?![\\p{L}\\p{M}])|cancel|delete|remove|stop|(?:make|change|move|set|push|shift|postpone|delay) (?:it|that|this|the reminder)|(?:i )?mean(?:t)?(?!\\p{L})|rather|instead|not )|(?<!\\p{L})(?:instead|rather|cancel|mat|nahi)[.! ]*$|^${THAT} (?!is|was)`, 'iu');
+export const cancels = (said: string): boolean => CANCEL.test(said.normalize('NFC').replace(/[’`´]/g, "'").replace(/\s+/g, ' ').trim());
+export const changes = (said: string): boolean => cancels(said) || CHANGE.test(said.trim());
+const LEAD = new RegExp(`^(?:please |pls )?(?:(?:${NO})(?![\\p{L}\\p{M}])[,.!: ]*)*(?:(?:please |pls |but |i mean(?:t)?,? |rather |better |let'?s (?:say|make it) |say |(?:make|change|move|set|push|shift|postpone) (?:it|that|this|the reminder|isko|ise)(?: to| for)? |(?:isko|ise|usko|use|इसे|उसे) |remind me |hazlo |mach(?:e)? (?:es|das) |plut[ôo]t |doch |mejor |melhor |meglio ))*`, 'iu'), TAIL = /[,. ]*(?:instead|rather|please|pls|kar (?:do|dena)|kardo|karo|कर (?:दो|देना)|cheyyi|cheyyandi|yaad dilana|याद दिलाना|plut[ôo]t|lieber|mejor|invece)[.! ]*$/iu;
+/** The time in "no, 5 minutes", "make it 6 pm", "nahi 5 minute baad", if nothing else stands in it. A length alone is counted from now. */
+export function corrects(said: string): string | undefined {
+  const text = said.normalize('NFC').replace(/[’`´]/g, "'").replace(/\s+/g, ' ').trim(), body = text.replace(LEAD, ''), rest = body.replace(TAIL, '').replace(/[.! ]+$/, ''); if (!rest || /(?<!\p{L})(?:more|extra|later|earlier|sooner|aur|zyada|kam|pehle|not|और|पहले)(?!\p{L})/iu.test(rest) || (body === text && rest === body) || /[?;]/.test(rest)) return undefined;
+  const loose = loosen(rest), all = tokensOf(loose); if (all.length && all.every((t) => t.signs) && measured(all, loose).minutes) return `in ${rest}`; return /^\d{1,2}(?:[:.]\d\d)?(?: ?[ap]\.?m\.?)?$/i.test(rest) ? `at ${rest}` : rest;
 }

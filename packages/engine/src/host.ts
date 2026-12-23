@@ -10,6 +10,7 @@ import { createFormat, type Format, spoken } from './format.ts';
 import { L, SEALS } from './lines.ts';
 import { own as called } from './own-lock.ts';
 import { filed } from './inbox.ts';
+import { MAIL_ASKS, type MailKept, mailOf, mailOn, type MailRead, type Post } from './bank-mail.ts';
 import { agendaOf } from './agenda.ts';
 import { isPdf, papersOf, type Reader, type Shared } from './papers.ts';
 import type { Agenda, Bytes, Fact } from './phone.ts';
@@ -78,6 +79,8 @@ export interface Options {
   joins?: Joins;
   /** What it takes to read a statement: another thread for each file, and the sealed facts that passwords are made of. Left out: a paper is kept and not read. */
   papers?: Pick<Reader, 'thread' | 'secrets' | 'rules'>;
+  /** Whether bank mail can be read here at all, and how its rules are fetched. Left out: mail is not offered. */
+  mail?: Pick<Post, 'rules'>;
 }
 /** `base`: the app's own address. `name`: what to call this device in the list of devices. `post`: one question to the relay, with nothing that says who asks. */
 export interface Joins extends VaultSetup { base: string; name: string; post: Way['post']; reaches?: Way['reaches'];
@@ -197,7 +200,7 @@ export function createEngine(given: Options): Host {
       const w = wallAt(Math.floor(timeOf(at) / 60_000_000), o.zone), id = deviceOf(at) === store.device ? 'me' : vault?.account.holderOf(deviceOf(at)), where = id === 'me' ? L.thisDevice.toLowerCase() : id && store.find(`holder:${id}`)?.name;
       return { where: where ?? L.keys.aDevice, when: `${spoken(f, livedOn(c.w, w), c.today)} at ${f.clock(w)}` };
     };
-    if (papers) c.papers = () => papers.open(c); return c;
+    if (papers || o.mail) c.papers = () => [...papers?.open(c) ?? [], ...mail.open(c)]; if (o.mail) c.mail = mail.state; return c;
   };
   // ---- the vault: opened when there is one, or when the page first asks for something about keys
   let joining: Promise<Vault> | undefined, keys: ReturnType<typeof KeysOf> | undefined, keyless = false, wantsFinger = false, inviteHeld: string | undefined;
@@ -215,7 +218,7 @@ export function createEngine(given: Options): Host {
   /** This device, and every new way in, gets a name and a day in the person's own records. The ring itself knows neither. */
   const nameThem = () => { const s = life.store, fresh = (vault?.account.holders ?? []).filter((h) => (h.me || h.kind !== 'device') && !s.find(`holder:${h.id}`)); if (fresh.length) change(() => s.commit(me, fresh.map((h) => ({ id: `holder:${h.id}`, role: 'service' as const, name: h.me ? o.joins!.name : h.kind === 'paper' ? L.keys.paper : L.keys.passkey, by: me, via: 'said' as const, made: ctx().now })))); };
   /** What this thread holds beside the records goes with them. */
-  const nothingHeld = () => { files.clear(); papers?.clear(); taken = []; mistakes = []; counting = undefined; };
+  const nothingHeld = () => { files.clear(); papers?.clear(); mail.clear(); taken = []; mistakes = []; counting = undefined; };
   const theKeys = async () => {
     // Fetched first, and only then looked: two steps at once would each make their own, and a link begun in one is not known to the other.
     const { keysOf } = await import('./keys.ts');
@@ -277,6 +280,7 @@ export function createEngine(given: Options): Host {
   const read = () => rules ??= (o.reading ?? (() => import('./reading.ts')))().then((m) => { reads = m.turnsOf(told); if (!over) busy(takeUp().catch(() => {})); telling = m.telling; if (life.store.things('line').some((l) => l.line?.unit === 'dose')) void m.warm(); void m.readyFor(...life.store.between(addDays(ctx().today, -30), ctx().today).flatMap((h) => h.act === 'said' && h.text ? [h.text] : [])).then((came) => { if (came && !over) refresh(); }); if ([...watches].some((w) => w.rules)) refresh(); return { turns: reads, addressIn: m.addressIn, practise: m.practise, telling: m.telling }; }).catch(() => { rules = undefined; throw new NotRead('the rules did not come'); });
   const told = { ctx, change: <T>(work: (c: Ctx) => T) => change(() => work(ctx())), clock: o.clock, locale: o.locale, zone: o.zone, relay, may: () => model() === 'yes', ...(o.fetches ? { fetches: o.fetches } : {}), seal: lockIt, canSeal: () => !!o.seal || (!!o.joins && lockHere() !== 'none'), met: () => { met(); } } satisfies Told, said = new Set<Promise<unknown>>();
   const papers = o.papers && papersOf({ secrets, shut: () => wantsFinger, ...o.papers, ctx: () => ctx(), locale: o.locale, zone: o.zone, change, stored, bytes: bytesOf, shared: () => (o.sql && kept<Shared[]>(o.sql, 'shared')) ?? [], shapes: () => (o.sql && kept<string[]>(o.sql, 'shapes')) ?? [] });
+  const mail = mailOf({ ...o.mail, ctx: () => ctx(), locale: o.locale, zone: o.zone, clock: o.clock, change, kept: () => (o.sql ? kept<MailKept>(o.sql, 'mail') : undefined) });
   const answer = <K extends ViewName>(c: Ctx, view: K, input: In<K>): Out<K> => {
     const fn = answers[view] as ((c: Ctx, input: In<K>) => Out<K>) | undefined; if (!fn) throw new Error(`no such view: ${view}`);
     return fn(c, input);
@@ -333,8 +337,10 @@ export function createEngine(given: Options): Host {
         const t = life.store.find(cmd.id), bytes = t?.role === 'file' && t.file ? bytesOf(cmd.id) : undefined; if (!papers || !bytes || !t?.file) return { ok: false, line: L.paper.noReader };
         return papers.hand({ bytes, type: t.file.type, name: t.name, from: [t.id] });
       }
+      case 'mail': return !o.mail ? { ok: false } : cmd.read ? mail.take(cmd.read as MailRead) : { ok: mailOn(ctx()), since: mail.since() };
       case 'paper': if (cmd.key === ASIDE && life.store.newer(cmd.paper)) return { ok: false, line: L.asideNewer() };
         if (cmd.key === ASIDE) return cmd.option === 'forget' && life.store.aside().some((r) => r.id === cmd.paper) ? change(() => { life.store.forget(cmd.paper, me); return { ok: true }; }) : { ok: false };
+        if (cmd.paper === MAIL_ASKS) return mail.answer(cmd.key, cmd.option);
         return papers?.answer(cmd.paper, cmd.key, cmd.option) ?? { ok: false, line: L.paper.noReader };
       case 'export': {
         const c = ctx(), text = (s: string) => new TextEncoder().encode(s); if (cmd.as === 'data') return { ok: true, file: { name: `vidura-${c.today}.json`, type: 'application/json', bytes: text(data(c, bytesOf, { ...(o.made ? { made: o.made } : {}), mistakes })) } };
@@ -376,6 +382,7 @@ export function createEngine(given: Options): Host {
       case 'connect': {
         // For this device a yes to counting is the record and its own mark together, so they are written together.
         let mine: Counting | undefined; const done = change(() => run(ctx(), cmd), () => { if (cmd.source !== 'counts') return []; const { yes: _, next: __, ...rest } = readCounting(), at = life.store.writes(COUNTS).at(-1); mine = cmd.on && at ? { ...rest, yes: at } : rest; return [keep('counting', mine)]; });
+        if (cmd.source === 'mail' && done.ok) { if (!cmd.on) { const asks = mail.stopped(); return { ...done, line: L.mail.stopped, ...(asks ? { asks } : {}) }; } change(() => {}, () => mail.began()); }
         if (cmd.source === 'model' && done.ok) { await read().then(({ turns }) => turns.answered(cmd.on), () => { /* the yes or the no stands, and whatever waits is looked at with it before it is read */ }); readWaiting(); }
         if (mine) { counting = mine; refresh(); if (cmd.on) countNow(); return { ...done, ok: true, line: cmd.on ? L.counts.said : L.counts.saidNo }; } return done; }
       // The answer to the first question, in their own words. Anything else is a sentence, and the screen sends it as one.
@@ -396,6 +403,8 @@ export function createEngine(given: Options): Host {
     if (taken.includes(f.id)) return; const hour = f.source === 'reminder' ? /^hour@(.+)$/.exec(f.body.about ?? '')?.[1] : undefined;
     // Which hour a medicine has was answered on the reminder. It is the button of that sentence, pressed at that minute.
     if (hour && f.source === 'reminder') { const m = Math.floor(Math.min(f.at, o.clock()) / 60_000); await (await read()).turns.choose(hour, f.body.button, { day: dayToday({ ...ctx().w, now: m }), now: wallAt(m, o.zone) }); }
+    // What a mailbox said has its own way: its rules are fetched first, and one reading is one change.
+    if (f.source === 'mail') { const next = [...taken, f.id].slice(-1000); await mail.take(f.body as MailRead, () => [keep('taken', next)]); taken = [...taken, f.id].slice(-1000); return; }
     const shared = f.source === 'share' && f.kind === 'file' ? await bytes(f.id) : undefined;
     const now = Math.floor(Math.min(f.at, o.clock()) / 60_000), then = ctx({ day: dayToday({ ...ctx().w, now }), now: wallAt(now, o.zone) }), next = [...taken, f.id].slice(-1000); let id: Id | undefined;
     change(() => { id = filed(then, f, shared); }, () => [keep('taken', next), ...(id && shared ? stored(id, shared) : []), ...(papers && id && shared && isPdf(shared) ? [papers.toRead(id)] : [])]); taken = next;

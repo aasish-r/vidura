@@ -82,6 +82,7 @@ export function source(c: Ctx, from: Source[] | undefined): { text: string; go?:
   const h = r && !('role' in r) ? r as Happening : undefined, t = r && 'role' in r ? r as Thing : undefined, day = h?.when.day ?? (t?.made && livedOn(c.w, t.made)), when = day ? spoken(c.f, day, c.today) : undefined, go = goTo(c, r);
   const theirs = outsider(c, r); if (theirs) return { text: theirs.who ? `${L.fromWhom(theirs.who)}${when ? `, ${when}` : ''}.` : `${L.sharedWithYou}${when ? ` ${when}` : ''}.`, ...(go ? { go } : {}) };
   const read = s.as === 'statement' || s.as === 'app' ? 'a statement' : s.as === 'bank mail' || s.as === 'shop mail' ? 'a mail' : undefined; if (!read && !['said', 'note', 'device', 'helper'].includes(s.as)) return undefined;   // a kind of witness that a later version added
+  if (s.id.startsWith('mail:') && s.words) return { text: L.mail.why(when ?? '', s.words) };
   const text = s.as === 'said' ? `You said it${when ? ` ${when}` : ''}${h?.when.start ? `, ${c.f.clock(h.when.start)}` : ''}.` : s.as === 'note' ? `From your note${t ? ` “${t.name}”` : ''}.` : s.as === 'device' ? 'Measured on this phone.' : s.as === 'helper' ? 'From a helper.' : `Read on this phone from ${read}${when ? ` of ${when}` : ''}.`;
   return { text, ...(go ? { go } : {}) };
 }

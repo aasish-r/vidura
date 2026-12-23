@@ -1,7 +1,7 @@
 // What Vidura knows, where each line came from, what an answer used, and what leaves the device.
 import { own } from '../own-lock.ts';
 import { sealedAt, sealedValues } from '../sealed.ts';
-import { addDays, dayNo, dow, type Happening, type Id, isThing, type Thing, goesBy, livedOn } from '@vidura/core';
+import { addDays, dayNo, dow, type Happening, type Id, isThing, type Thing, goesBy, livedOn, wallAt } from '@vidura/core';
 import type { Row } from '../api.ts';
 import { spoken, upper, weekday } from '../format.ts';
 import { L, SEALS } from '../lines.ts';
@@ -44,7 +44,7 @@ const READS = ['calendar', 'health', 'mail', 'screen'] as const;
 const reads = (c: Ctx, k: string): boolean => { const t = c.s.find(`reads:${k}`); return !!t && t.state !== 'dropped'; };
 /** Has anything ever come from it? That it was switched on is the person's wish and says nothing about it. */
 const CAME: Record<(typeof READS)[number], (h: Happening) => boolean> = {
-  calendar: (h) => h.via === 'read' && (h.id.startsWith('cal:') || (h.act === 'do' && !h.effects.length)), mail: () => false,
+  calendar: (h) => h.via === 'read' && (h.id.startsWith('cal:') || (h.act === 'do' && !h.effects.length)), mail: (h) => !!h.from?.some((s) => s.id.startsWith('mail:')),
   health: (h) => h.via === 'measured' && (/^(slept|steps|weight|cycle|moved):/.test(h.id) || h.effects.some((e) => ['sleep', 'steps', 'weight', 'cycle', 'exercise'].includes(e.thing))),
   screen: (h) => h.via === 'measured' && (h.id.startsWith('screen:') || h.effects.some((e) => e.thing === 'screen')),
 };
@@ -57,8 +57,13 @@ const newest = (c: Ctx): Partial<Record<(typeof READS)[number], string>> => c.s.
 const came = (c: Ctx, k: (typeof READS)[number]): boolean => reads(c, k) && newest(c)[k] !== undefined;
 /** When the phone last brought something new from it, for a device that cannot read it itself. */
 const lastNew = (c: Ctx, k: (typeof READS)[number]): string | undefined => { const last = newest(c)[k]; return last ? c.wrote?.(last).when : undefined; };
-/** What can be read at all. Mail waits for its switch, so nobody is offered it; one that is on is shown, so that it can be turned off. */
-const readable = (c: Ctx) => READS.filter((k) => k !== 'mail' || reads(c, k));
+/** What can be read at all. Mail is offered only where it can be read; one that is on is shown everywhere, so that it can be turned off. */
+const readable = (c: Ctx) => READS.filter((k) => k !== 'mail' || !!c.mail || reads(c, k));
+/** What came of the mail so far, in the place of what it would read. */
+const mailNote = (c: Ctx, on: boolean): string => {
+  const k = c.mail?.(), day = (ms: number) => spoken(c.f, livedOn(c.w, wallAt(Math.floor(ms / 60_000), c.w.zone)), c.today); if (!k || !on) return c.mail ? L.mail.note : L.onlyOnPhone;
+  return k.ended ? L.mail.endedNote(day(k.ended.at)) : k.last ? L.mail.readOn(k.added, day(k.last.at)) : k.after !== undefined ? L.mail.lastRead(day((k.after + 86_400) * 1000)) : L.mail.note;
+};
 const handed = (c: Ctx): Thing[] => c.s.things('file').filter((t) => !t.with && !t.parent);
 
 /** How many lines a page about one thing shows before "All 14". */
@@ -140,7 +145,7 @@ export const youViews: Impl<YouViews> = {
 
   reads(c) {
     const n = handed(c).length, kind = c.place.kind, phone = kind === 'phone', can = readable(c), at = c.address ? `, ${c.address}` : '';
-    const row = (k: (typeof READS)[number]) => { const on = reads(c, k), has = came(c, k), able = phone || k === 'mail'; return { source: k, name: L.reads[k].name, note: able ? L.reads[k].note : has ? L.byPhone(lastNew(c, k)) : L.onlyOnPhone, on, came: has, can: able, ...(on && (able || !has) ? { right: has ? L.on : L.notYet } : {}) }; };
+    const row = (k: (typeof READS)[number]) => { const on = reads(c, k), has = came(c, k), able = k === 'mail' ? !!c.mail : phone; return { source: k, name: L.reads[k].name, note: k === 'mail' ? mailNote(c, on) : able ? L.reads[k].note : has ? L.byPhone(lastNew(c, k)) : L.onlyOnPhone, on, came: has, can: able, ...(on && (able || !has) ? { right: has ? L.on : L.notYet } : {}) }; };
     return {
       line: L.readsLine(kind, can.length + 1, at), foot: L.readsFoot, leaves: { id: 'leaves', name: L.whatLeaves(kind), go: { to: 'leaves' } },
       rows: [...can.map(row), { source: 'files' as const, name: L.reads.files.name, note: L.reads.files.note, on: n > 0, came: n > 0, can: true, ...(n ? { right: c.f.count(n, 'file', 'files') } : {}) }],

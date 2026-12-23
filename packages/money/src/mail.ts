@@ -1,90 +1,62 @@
 // Bank mail, read on the phone. Text in, facts out: no screen, no network, no browser interface, so the same code runs in Android's background engine.
-// Built, and off: see MAIL. A mail is believed for one reason only, the domain that signed it. Nothing written in it is ever followed.
+// A mail is believed for one reason only, the domain that signed it. Nothing written in it is ever followed.
 import type { Day, Id } from '@vidura/core';
 import { dayOfText } from './dates.ts';
-import { parseMinor, type Money } from './money.ts';
-import type { Pack } from './pack.ts';
-import { calm, clean, fold } from './text.ts';
-import { currencyOf } from './table.ts';
-import { kindOf, type Line } from './statement.ts';
-
-/** Off until the owner has a Google project. The engine does not ask for mail while this is false, and `readMail` reads nothing unless told to. */
-export const MAIL = false;
+import { readAlert } from './alert.ts';
+import type { Money } from './money.ts';
+import { POSTS, type Post, type Sender } from './posts.ts';
+import { header, signers, under, whole, writtenTo } from './signed.ts';
+import type { Line } from './statement.ts';
+import { clean } from './text.ts';
 
 export interface Mail { id: Id; headers: [string, string][]; html?: string; text?: string }
+/** name: what the sender is called. home: the currency its accounts are in. app: a payment app, which never makes an entry by itself. */
+interface From { id: Id; issuer: string; name: string; home: string; ends?: string; on: 'account' | 'card'; app?: true }
 export type MailFact =
-  | { is: 'entry'; id: Id; issuer: string; pattern: string; unit: string; line: Line; ends?: string; on: 'account' | 'card' }
-  | { is: 'coming' | 'renews' | 'bill'; id: Id; issuer: string; pattern: string; money?: Money; day: Day; payee: string; ends?: string; on: 'account' | 'card'; words: string }
-  | { is: 'nothing'; id: Id; why: 'off' | 'not proven' | 'code' | 'failed' | 'offer' | 'asked' }
-  | { is: 'unread'; id: Id; issuer: string; text: string };                                          // from a known bank, in words nobody has read yet. `text` may go to `read_paper`, masked
-
-// ---- who signed it
-/** The domains whose signature Google checked. Only the first such header counts, and only Google's: a sender can write any number of others further down. */
-export function signers(m: Mail): string[] {
-  const h = m.headers.find(([k]) => k.toLowerCase() === 'authentication-results')?.[1].replace(/\s+/g, ' ').trim() ?? ''; if (!/^mx\.google\.com\s*;/i.test(h)) return [];
-  return h.split(';').filter((x) => /^\s*dkim=pass\b/i.test(x)).flatMap((x) => /\bheader\.(?:i=[^\s@]*@|d=)([a-z0-9.-]+)/i.exec(x)?.[1].toLowerCase() ?? []);
-}
-export const issuerOf = (m: Mail, p: Pack): string | undefined => { const by = signers(m); return p.issuers.find((i) => i.signers.some((s) => by.some((d) => d === s || d.endsWith(`.${s}`))))?.id; };
+  | { is: 'entry'; unit: string; line: Line } & From
+  | { is: 'coming' | 'bill'; money: Money; day: Day; payee: string; words: string } & From
+  | { is: 'nothing'; id: Id; why: 'not proven' | 'not to you' | 'code' | 'failed' | 'offer' | 'asked' | 'no money' }
+  | { is: 'unread'; id: Id; issuer: string; text?: string };                                          // from a known sender, and not proved. The text is dropped as soon as it was counted
 
 // ---- text
 const ENTITY: Record<string, string> = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", '#8377': '₹', '#x20b9': '₹', '#39': "'" };
 /** A mail as one line of plain text. Walked once from left to right, so that a mail made to be slow is not. */
 export function plain(m: Mail): string {
-  if (!m.html) return clean((m.text ?? '').slice(0, 40_000), 4000);
+  if (!m.html) return clean((m.text ?? '').slice(0, 40_000).replace(/\r/g, '').replace(/[ \t]*\n(?:[ \t]*\n)+/g, ' | ').replace(/\n(?=[^\n]{0,40}?:|[-*•]|\p{Lu}[^\n]{0,28}\n)/gu, ' | '), 4000);
   const s = m.html.slice(0, 200_000), low = s.toLowerCase(); let out = '';
   for (let i = 0; i < s.length && out.length < 40_000;) {
     const open = s.indexOf('<', i); if (open < 0) { out += s.slice(i); break; }
     out += s.slice(i, open); const hide = ['<style', '<script', '<!--'].find((t) => low.startsWith(t, open)), until = hide === '<!--' ? '-->' : hide ? `</${hide.slice(1)}` : '>', end = low.indexOf(until, open + 1); if (end < 0) break;
-    const close = hide && hide !== '<!--' ? s.indexOf('>', end) : end + until.length - 1; if (close < 0) break; out += ' '; i = close + 1;
+    const close = hide && hide !== '<!--' ? s.indexOf('>', end) : end + until.length - 1; if (close < 0) break; out += BLOCK.test(low.slice(open, open + 12)) ? ' | ' : /^<\/?(?:b|i|u|a|em|strong|span|font|sup|sub|small)\b/.test(low.slice(open, open + 9)) ? '' : ' '; i = close + 1;
   }
-  return clean(out.replace(/&(#?\w{1,8});/g, (all, e: string) => ENTITY[e.toLowerCase()] ?? all), 4000);
+  return clean(out.replace(/&(#?\w{1,8});/g, (all, e: string) => ENTITY[e.toLowerCase()] ?? all), 8000).replace(/ ?\|(?: ?\|)+ ?/g, ' | ').replace(/^ ?\| | \| ?$/g, '').slice(0, 4000);
 }
+const BLOCK = /^<\/?(?:p|div|tr|td|th|table|br|li|ul|ol|h[1-6]|section|title|head|body)\b/;
 
-// ---- patterns
-const AMOUNT = String.raw`(?<cur>Rs\.?|₹|[A-Z]{3})\s?(?<amount>\d[\d,]*(?:\.\d+)?)`;
-const compiled = new Map<string, RegExp>();
-const re = (text: string) => { const r = compiled.get(text) ?? new RegExp(text.replace('{A}', AMOUNT), 'iu'); compiled.set(text, r); return r; };
+// ---- reading
+/** Who on our list signed it. A sender with two countries is taken in the one whose money the mail speaks of. */
+export function senderOf(m: Mail, text = ''): { post: Post; sender: Sender } | undefined {
+  const by = signers(m); if (!by.length) return undefined;
+  const all = POSTS.flatMap((post) => post.senders.filter((x) => x.signers.some((s) => by.some((d) => under(d, s)))).map((sender) => ({ post, sender }))); if (all.length < 2) return all[0];
+  const count = (u: string) => (text.match(MONEY[u] ?? /$^/g) ?? []).length; return all.sort((a, b) => count(b.post.unit) - count(a.post.unit))[0];
+}
+const MONEY: Record<string, RegExp> = { INR: /\bRs\b|₹|\bINR\b/gi, USD: /\$|\bUSD\b/g, GBP: /£|\bGBP\b/g, EUR: /€|\bEUR\b/g };
 
-export function readMail(m: Mail, p: Pack, o: { on?: boolean } = {}): MailFact {
+/** `me`: the address of this mailbox. A mail that was written to somebody else is not read as this person's. */
+export function readMail(m: Mail, o: { me?: string } = {}): MailFact {
   const nothing = (why: Extract<MailFact, { is: 'nothing' }>['why']): MailFact => ({ is: 'nothing', id: m.id, why });
-  if (!(o.on ?? MAIL)) return nothing('off');
-  const issuer = issuerOf(m, p); if (!issuer) return nothing('not proven');
-  const text = plain(m); for (const r of p.refuse) if (re(r.text).test(text)) return nothing(r.why);
-  for (const s of p.mails) {
-    if (s.issuer !== '*' && s.issuer !== issuer) continue;
-    const g = re(s.text).exec(text)?.groups; if (!g) continue;
-    const got = fields(g, p); if (!got.money || !got.day) return { is: 'unread', id: m.id, issuer, text };
-    const on = s.on ?? (/card/i.test(g.on ?? '') ? 'card' : 'account'), common = { id: m.id, issuer, pattern: s.id, ...(got.ends ? { ends: got.ends } : {}), on } as const;
-    if (s.what !== 'entry') return { is: s.what, ...common, money: got.money, day: got.day, payee: got.payee, words: sentence(text, g[0] ?? '', got.payee) };
-    const n = s.way === 'in' ? got.money.n : -got.money.n;
-    return { is: 'entry', ...common, unit: got.money.unit, line: { day: got.day, n, words: sentence(text, g.amount ?? '', got.payee), payee: got.payee, ...(got.ref ? { ref: got.ref } : {}), kind: s.kind ?? kindOf(got.payee, n, on, p) } };
-  }
-  return { is: 'unread', id: m.id, issuer, text };
+  if (!senderOf(m)) return nothing('not proven'); if (o.me !== undefined && !toMe(m, o.me)) return nothing('not to you');
+  const text = plain(m), from = senderOf(m, text)!, { post, sender } = from, sent = dayOfHead(header(m, 'date')), r = readAlert(text, clean(header(m, 'subject'), 300), sent, post, sender);
+  if (r.is === 'nothing') return nothing(r.why); if (r.is === 'unread') return { is: 'unread', id: m.id, issuer: sender.id, text };
+  const common = { id: m.id, issuer: sender.id, name: sender.name, home: post.unit, on: r.on, ...(r.ends ? { ends: r.ends } : {}), ...(sender.app ? { app: true as const } : {}) }, payee = r.payee || sender.name;
+  if (r.is !== 'entry') return { is: r.is, ...common, money: r.money, day: r.day, payee, words: r.words };
+  const n = r.way === 'in' ? r.money.n : -r.money.n, foreign = r.home ? { n, unit: r.money.unit } : undefined, own = r.home ?? r.money;
+  return { is: 'entry', ...common, unit: own.unit, line: { day: r.day, n: r.way === 'in' ? own.n : -own.n, words: r.words, payee, ...(r.ref ? { ref: r.ref } : {}), kind: r.kind, ...(foreign ? { foreign } : {}) } };
 }
-function fields(g: Record<string, string | undefined>, p: Pack) {
-  const unit = g.cur ? currencyOf(g.cur, p) : p.unit, n = unit && g.amount ? parseMinor(g.amount, unit, p.decimal) : null, day = g.date ? dayOfText(g.date.trim(), p.dates) : null, digits = g.ends?.replace(/\D/g, '') ?? '';
-  return { money: unit && n ? { n, unit } : undefined, day, payee: calm(clean(g.payee ?? '', 80)), ref: g.ref, ends: digits.length >= 3 ? digits.slice(-4) : undefined };
-}
-/** The one sentence an entry was read from, kept so that "why do you think this?" has an answer. */
-const sentence = (text: string, amount: string, payee: string): string => { const at = Math.max(0, text.indexOf(amount || payee)), from = Math.max(text.lastIndexOf('. ', at) + 1, at - 120, 0); return clean(text.slice(from, from + 200), 200); };
-
-// ---- an answer from the `read_paper` job
-const squash = (s: string) => s.toLowerCase().replace(/[\s,]+/g, '');
-/** What the assistant package hands back for a mail no pattern could read. Its fields stand in the mail; it has the last digits from code and not from the model. */
-export interface Answer { is: 'paid' | 'received' | 'returned' | 'due'; shop: string; money: Money; date: string; ends: string }
-/**
- * Believe an answer only as far as the mail carries it. The amount must stand near a verb for money moving, the same way as the answer says, and every other figure in
- * the mail must be explained as a limit or a balance. Something that is only due is left alone: a stranger's mail read by a model is no commitment.
- */
-export function check(f: Extract<MailFact, { is: 'unread' }>, a: Answer, p: Pack): Extract<MailFact, { is: 'entry' }> | undefined {
-  const { text } = f, all = [...text.matchAll(new RegExp(AMOUNT, 'gu'))].flatMap((m) => { const unit = currencyOf(m.groups!.cur, p), n = unit && parseMinor(m.groups!.amount, unit, p.decimal); return n ? [{ at: m.index, n, unit, s: m.groups!.amount }] : []; });
-  const hit = all.find((x) => x.n === a.money.n && x.unit === a.money.unit), day = dayOfText(a.date, p.dates), payee = calm(clean(a.shop, 80)); if (!hit || !day || !/\p{L}{2}/u.test(payee) || ![a.shop, a.date].every((s) => squash(text).includes(squash(s)))) return undefined;
-  if (all.some((x) => x.n !== hit.n && !p.figures.some((w) => fold(text.slice(Math.max(0, x.at - 60), x.at)).includes(fold(w))))) return undefined;
-  const near = (words: string[]) => Math.min(...words.flatMap((w) => [...text.matchAll(new RegExp(`\\b${w}\\b`, 'gi'))].map((m) => Math.abs(m.index - hit.at)))), out = near(p.verbs.out), into = near(p.verbs.in);
-  if (Math.min(out, into) > 80 || out === into || a.is === 'due' || (out < into) !== (a.is === 'paid')) return undefined;
-  const on = /credit card/i.test(text) ? 'card' : 'account', n = a.is === 'paid' ? -hit.n : hit.n;
-  return { is: 'entry', id: f.id, issuer: f.issuer, pattern: 'read_paper', unit: hit.unit, on, ...(/^\d{4}$/.test(a.ends) ? { ends: a.ends } : {}), line: { day, n, words: sentence(text, hit.s, payee), payee, kind: a.is === 'returned' ? 'refund' : kindOf(payee, n, on, p) } };
-}
+/** Its signature covers the address, and that address is this mailbox. */
+export const toMe = (m: Mail, me: string): boolean => writtenTo(m, me) && signers(m).some((d) => POSTS.some((p) => p.senders.some((x) => x.signers.some((s) => under(d, s)))) && whole(m, d));
+/** The day in the head of a mail, as it is written there: the bank's own clock. */
+function dayOfHead(s: string): Day | undefined { const m = /(\d{1,2}) (\p{L}{3}) (\d{4})/u.exec(s); return m ? dayOfText(m[0], { order: 'dmy' }) ?? undefined : undefined; }
 
 /** Gmail's own message format to ours. Pure: Kotlin or the browser fetches, this only unpacks. */
 interface GmailPart { mimeType?: string; filename?: string; body?: { data?: string }; parts?: GmailPart[]; headers?: { name: string; value: string }[] }

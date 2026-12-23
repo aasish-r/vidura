@@ -2,6 +2,8 @@
 // a browser has no inbox. If the two ever differ, the line that joins them in the app does not compile.
 
 export type Bytes = Uint8Array<ArrayBuffer>;
+/** One reading of a mailbox. `from`: when it began. What stands in `facts` is @vidura/money's. */
+export interface MailBody { from: number; facts: unknown[]; seen: string[]; opened: number; others: number; end: 'all' | 'later' | 'ended' }
 export interface Stretch { from: number; to: number }
 export type CalendarEvent = { id: string; title: string; place?: string; calendar: string } & ({ from: number; to: number } | { day: string; last: string });
 export type What =
@@ -15,6 +17,8 @@ export type What =
   | { source: 'weight'; kind: 'readings'; body: Stretch & { readings: { at: number; grams: number }[] } }
   | { source: 'cycle'; kind: 'days'; body: Stretch & { days: string[] } }
   | { source: 'exercise'; kind: 'sessions'; body: Stretch & { sessions: { from: number; to: number; what: string; title?: string }[] } }
+  /** What bank mails said, read on this device. The mails are not in it. */
+  | { source: 'mail'; kind: 'read'; body: MailBody }
   | { source: 'screen'; kind: 'day'; body: { day: string; minutes: number; whole: boolean; apps: { name: string; minutes: number }[] } };
 /** `at`: when it happened, which may be long before it is filed. */
 export type Fact = { id: string; at: number } & What;

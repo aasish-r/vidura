@@ -1,0 +1,2 @@
+/** The rules that turn read mails into entries, in a file of their own: fetched when there is something from a mail, and not at every opening. */
+export { proposeMail } from '@vidura/money';

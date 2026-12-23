@@ -14,5 +14,6 @@ export { doubt, owedBy, sharedOut, lastTime, past, share, sort, teach, UNSORTED,
 /** For a payment that was said: the same lines and the same shops as one that was read. */
 export { balanceOf, Draft, moves } from './draft.ts';
 export { commitTo, repeats, type Repeat } from './ahead.ts';
-export { check, fromGmail, MAIL, readMail, type Answer, type Mail, type MailFact } from './mail.ts';
-export { proposeMail } from './mail-file.ts';
+export { fromGmail, readMail, type Mail, type MailFact } from './mail.ts';
+export { type Asked, GMAIL, gmailReader, LEAVE, readBox, type ReadBox as MailBox, type Told as MailTold } from './gmail.ts';
+export { proposeMail, type MailFiling } from './mail-file.ts';

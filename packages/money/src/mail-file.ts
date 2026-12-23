@@ -4,36 +4,49 @@ import { past, sort, UNSORTED } from './categories.ts';
 import { addDays, Draft, gap, leg, moves, total, type Known } from './draft.ts';
 import { type Answers, bill, empty, fileLines, type Filing, home } from './file.ts';
 import type { MailFact } from './mail.ts';
+import { POSTS } from './posts.ts';
 import { nameOf, noise } from './match.ts';
 import { estimate } from './money.ts';
 import type { Line } from './statement.ts';
 import { alike, fold, tag } from './text.ts';
 
+/** apart: told by a payment app alone. The bank tells of the same payment, so it is counted here and not filed twice. */
+export type MailFiling = Filing & { apart: number; /** From an account that is asked about first. */ held: Id[] };
+type Entry = Extract<MailFact, { is: 'entry' }>;
 /**
  * Facts from mails to records. Entries for accounts that are known are filed at once. An account nobody has confirmed is asked about, all of them together, and until
  * then nothing from it counts. A foreign amount is written with an estimate if the day's rate is there; the statement's own figure replaces it later.
  */
-export function proposeMail(all: MailFact[], k: Known, answers: Answers = {}): Filing {
-  const out = empty(), d = new Draft(k), odd = (f: MailFact) => (f.is === 'entry' ? f.line.day > addDays(k.today, 1) || f.line.day < addDays(k.today, -400) : 'day' in f && (f.day < addDays(k.today, -60) || f.day > addDays(k.today, 400))), told = new Set([...k.s.haps()].flatMap((h) => (h.from ?? []).map((s) => s.id))), fresh = all.filter((f) => !told.has(f.id)), facts = fresh.filter((f) => !odd(f)),     // a mail read twice says nothing new, and a day that cannot be right is not used
-    seen = past(d), unit = k.pack.unit;
-  const account = (f: { issuer: string; ends?: string; on: 'account' | 'card' }): Id | undefined => home(d, { kind: f.on, unit, proof: 'none', from: k.today, to: k.today, lines: [], left: 0, issuer: f.issuer, ...(f.ends ? { ends: f.ends } : {}) }, answers, out, true);
-  const groups = Map.groupBy(facts.filter((f) => f.is === 'entry'), (f) => `${f.on}|${f.issuer}|${f.ends ?? ''}`);
-  for (const fs of groups.values()) {
-    const at = account(fs[0]); if (!at) continue;
+export function proposeMail(all: MailFact[], known: Known, answers: Answers = {}): MailFiling {
+  const k: Known = { ...known, pack: { ...known.pack, issuers: POSTS.flatMap((p) => p.senders.map((x) => ({ ...x, words: [] }))) } }, out = { ...empty(), apart: 0, held: [] as Id[] }, d = new Draft(k);
+  const odd = (f: MailFact) => (f.is === 'entry' ? f.line.day > addDays(k.today, 1) || f.line.day < addDays(k.today, -400) : 'day' in f && (f.day < addDays(k.today, -60) || f.day > addDays(k.today, 400)));   // a day that cannot be right is not used
+  const told = new Set([...k.s.haps()].flatMap((h) => (h.from ?? []).map((s) => s.id))), fresh = all.filter((f) => !told.has(f.id)), facts = fresh.filter((f) => !odd(f)), seen = past(d);           // a mail read twice says nothing new
+  const homes = new Map<string, Id | undefined>(), account = (f: Exclude<MailFact, { is: 'nothing' | 'unread' }>): Id | undefined => {
+    const key = [f.on, f.issuer, f.home, f.ends].join('|'); if (!homes.has(key)) homes.set(key, home(d, { kind: f.on, unit: f.home, proof: 'none', from: k.today, to: k.today, lines: [], left: 0, issuer: f.issuer, ...(f.ends ? { ends: f.ends } : {}) }, answers, out, true));
+    const at = homes.get(key); if (!at && out.needs.some((n) => n.kind === f.on && n.issuer === f.issuer && n.ends === f.ends && n.unit === f.home)) out.held.push(f.id); return at;
+  };
+  for (const fs of Map.groupBy(facts.filter((f): f is Entry => f.is === 'entry' && !f.app), (f) => [f.on, f.issuer, f.home, f.ends].join('|')).values()) {
+    const [at] = fs.map(account), unit = fs[0].home; if (!at) continue;
     const lines = new Map(fs.map((f) => {
       if (f.unit === unit) return [f.line, f.id] as const;
       const abroad = { n: f.line.n, unit: f.unit }, e = k.rates && estimate(abroad, unit, k.rates); return [{ ...f.line, n: e?.n ?? 0, foreign: abroad, about: true } as Line, f.id] as const;
     }));
     fileLines(d, at, [...lines.keys()], { id: (l) => lines.get(l)!, as: 'bank mail', unit, add: true }, seen, out);
   }
+  for (const f of facts) if (f.is === 'entry' && f.app) { if (explains(d, f)) out.counts.agreed++; else out.apart++; }
   for (const f of facts) {
-    if (f.is !== 'coming' && f.is !== 'renews' && f.is !== 'bill') continue;
-    const at = account(f); if (!at || (f.money && f.money.unit !== unit)) continue; const src: Source = { id: f.id, as: 'bank mail', ...(f.money ? { n: f.money.n } : {}), words: f.words };
-    if (f.is === 'bill') { if (f.money) bill(d, at, { n: f.money.n, by: f.day }, unit, src, addDays(f.day, -30)); continue; }
-    commit(d, at, f.payee, f.day, f.money?.n, unit, src, seen);
+    if (f.is !== 'coming' && f.is !== 'bill') continue; if (f.app) { out.apart++; continue; }
+    const at = account(f), unit = f.home; if (!at || f.money.unit !== unit) continue; const src: Source = { id: f.id, as: 'bank mail', n: f.money.n, words: f.words };
+    if (f.is === 'bill') bill(d, at, { n: f.money.n, by: f.day }, unit, src, addDays(f.day, -30)); else commit(d, at, f.payee, f.day, f.money.n, unit, src, seen);
   }
   out.counts.unread = fresh.filter((f) => f.is === 'unread' || odd(f)).length;
   return { ...out, records: d.records() };
+}
+/** One more witness to a payment that a bank has told of: the same reference, or the only one of that sum on that day with that name. It changes no figure. */
+function explains(d: Draft, f: Entry): boolean {
+  const n = Math.abs(f.line.n), near = d.between(addDays(f.line.day, -3), addDays(f.line.day, 3)).filter((h) => h.act === 'do' && h.state === 'done' && !h.with && total(h, f.unit) === n), ref = f.line.ref;
+  const same = ref ? near.filter((h) => h.from?.some((s) => s.ref === ref)) : [], alone = same.length ? same : near.filter((h) => h.when.day === f.line.day && alike(nameOf(d, h), f.line.payee, noise(d)) && !(ref && h.from?.some((s) => s.ref && s.ref !== ref))); if (alone.length !== 1) return false;
+  d.set({ ...alone[0], from: [...(alone[0].from ?? []), { id: f.id, as: 'app', n, ...(ref ? { ref } : {}), words: f.line.words }] }); return true;
 }
 /** Something that will happen because someone has committed to it: the bank's notice before a debit, a shop's renewal date. Drawn below now, exact. */
 function commit(d: Draft, account: Id, payee: string, day: Day, n: number | undefined, unit: string, src: Source, seen: ReturnType<typeof past>): void {

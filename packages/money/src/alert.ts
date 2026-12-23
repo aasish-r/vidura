@@ -55,6 +55,8 @@ const ASIDE = word(String.raw`(?:on|a|the|this|authori[sz]ation) hold | pre-?aut
  */
 const TANGLED = word(String.raw`(?:sent|came|come|paid|given|gave|taken|put|credited|brought|moved) (?:it |them )?back | back (?:from|to) your | (?:took|taken|take) [^|.]{0,40}? back | returned | by mistake | in error | erroneous(?:ly)? | incorrect(?:ly)? | wrong(?:ly)? | twice | duplicate | dispute[ds]? | chargeback | proved | valid charge | temporary credit | provisional | charged again | cancell?ed | did not (?:give|dispense) | not dispensed | adjust(?:ed|ment) | re-?credited | re-?debited | initiated | in progress | being processed | under process | pending | subject to | realisation | realization | (?:after|until|under) clear(?:ing|ance) | for deposit | check deposit | cheque deposit | (?:received|got) your (?:cheque|check) | after review | usually available | pre-?authori[sz]ation | authori[sz]ation hold | on hold | blocked | held | earmarked | reserved | released | converted (?:in)?to | between your | your own (?:account|card) | exchanged | zurückgebucht | rückgabe | rücklastschrift | zurückgegeben | vorgemerkt | irrtümlich | devuelto por | retenido | anulado | annulé | rejeté | teruggeboekt | gestorneerd | veranlasst`, 'iu');
 /** A credit that is taken away again. "Credit card" is no credit. */
+/** A "not" in the news itself, a guess, a sum over many payments, or a word about another mail. The small print is gone by now, so none of these is said in passing. */
+const LOOSE = word(String.raw`not | no (?=(?:money|amount|payment|debit|charge|funds|longer|transaction|se)(?!\p{L})) | without | nor | cannot | hasn['’]t | haven['’]t | wasn['’]t | weren['’]t | didn['’]t | isn['’]t | nicht | kein\p{L}* | sin | pas | aucun\p{L}* | niet | geen | approx\p{L}* | roughly | estimated? | about (?=[\p{Sc}R]) | weekly | monthly summary | summary of (?!your transaction) | (?:last|past|previous) (?:week|month|quarter|year|\d+ days) | so far | in total | altogether | correction | corrected | revised | supersedes | earlier (?:mail|email|message|alert) | ignore | partial(?:ly)? | split | your share | on behalf | as an example | for example | test (?:mail|message|alert|transaction)`, 'iu');
 const UNCREDIT = /(?:credit(?!\s?card)|refund|cashback|salary|deposit)[^|]{0,60}(?:revers|debited|taken|withdrawn|recover|deducted)|(?:revers|recover|withdr)\p{L}*[^|]{0,30}(?:credit(?!\s?card)|refund|cashback|salary)/iu;
 /** Somebody else's account was credited. */
 const THEIRS = /(?:account|a\/c|ac)(?: no\.?)? \S+ of (?!your)\p{L}|(?<!on )(?:account|a\/c) of (?!your)\p{L}/iu;
@@ -72,6 +74,7 @@ const ONLY = word(String.raw`cashback | emi of | (?:annual |membership |late |jo
 const AFTER = word(String.raw`(?:or|and) (?:above|more|less|below) | is (?:your|the) (?:\p{L}+ ){0,3}(?:balance|limit) | (?:is )?available | (?:is )?(?:left|remaining) | (?:total )?(?:balance|limit) | verfügbar | (?:cashback|reward)`, 'iu');
 
 const DAY_WORD = word('on | dated | date | datum | am | vom | el | fecha | le | du | op | at | value date | transaction date | date time', 'iu');
+const TIMES = /^[\s-]?(?:lakhs?|lacs?|crores?|thousand|million|billion|mn|bn|tausend|mio|mrd|mil(?:lones)?|millions?|duizend|miljoen|k)(?![\p{L}])/iu;
 interface Sum { at: number; to: number; money?: Money; text: string }
 
 /** Every sum in the text, also one whose currency or figure cannot be told: then `money` is missing, and nobody may pass over it. */
@@ -81,6 +84,8 @@ function sums(t: string, p: Post): Sum[] {
   for (const m of t.matchAll(re)) {
     const g = m.groups!, mark = (g.a ?? g.b).replace(/[.:]$/, ''), unit = unitOf(mark, g.c, p); if (unit === null) continue;
     const figure = (g.n ?? g.m).replace(/[.,]$/, ''), n = unit ? parse(figure, unit, p.decimal) : null;
+    // "Rs 1.5 lakh" is not one rupee fifty: the word behind the figure makes it another one.
+    if (TIMES.test(t.slice(m.index + m[0].length, m.index + m[0].length + 14))) { out.push({ at: m.index, to: m.index + m[0].length, text: m[0] }); continue; }
     out.push({ at: m.index, to: m.index + m[0].length, text: m[0], ...(unit && n !== null ? { money: { n, unit } } : {}) });
   }
   return out;
@@ -133,7 +138,7 @@ export function readAlert(body: string, subject: string, sent: Day | undefined, 
     if (!said.concat(subject).some((s) => AHEAD.test(s)) || credit(all)) return moved(subject) || said.some((s) => way(s)) ? unread : { is: 'nothing', why: 'no money' };
     const day = dayIn(t, sum, p, sent, true); return day && (!sent || day >= sent) && !home ? { is: 'coming', money, day, payee: payee(t, sum, 'out'), ...where(t, issuer, p, 'out'), words: line(t, sum.at) } : unread;
   }
-  if (ASIDE.test(every) || TANGLED.test(all) || UNCREDIT.test(all) || THEIRS.test(t)) return unread;
+  if (ASIDE.test(every) || TANGLED.test(all) || LOOSE.test(all) || UNCREDIT.test(all) || THEIRS.test(t)) return unread;
   // Which way: from the sentence with the sum, then from the subject and the headings, and never from two that disagree.
   const typed = /(?:transaction|txn|tran|entry)?\.? ?(?:type|nature|dr ?\/ ?cr)[ :|–-]+(credit|debit|cr|dr)(?![\p{L}])/iu.exec(t)?.[1].toLowerCase(), told = typed && (typed.startsWith('c') ? 'in' as const : 'out' as const);
   const ways = told ? [told] : said.map(way).filter((w) => w !== undefined);

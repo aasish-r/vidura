@@ -17,7 +17,8 @@ export const L = {
   // the day
   freeAfterOne: (thing: string, a: string) => `${upper(thing)} stands between you and a free evening${a}.`,
   freeAfterSome: (n: number, a: string) => `${upper(inWords(n))} things stand between you and a free evening${a}.`,
-  freeAlready: (a: string) => `Nothing is waiting${a}. The evening is yours.`,
+  /** `clock`: "12:16". At noon there is more left than the evening, and late at night there is nothing left to give. */
+  freeAlready: (a: string, clock: string) => `Nothing is waiting${a}.${clock < '04:00' || clock >= '22:00' ? '' : clock >= '12:00' && clock < '17:00' ? ' The rest of the day is yours.' : ' The evening is yours.'}`,
   lastDay: (thing: string, alone = true) => `${thing} is on its last day.${alone ? ' The rest of today can move.' : ''}`,
   onlyThis: (thing: string, at: string, a: string) => `${thing} at ${at}${a}. Nothing else is waiting.`,
   isAt: (thing: string, at: string) => `${thing} is at ${at}.`,

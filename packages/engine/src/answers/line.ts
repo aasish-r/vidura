@@ -142,7 +142,7 @@ export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'entries' | 'ha
     const hours = dose ? c.s.things('rhythm').filter((r) => r.state !== 'dropped' && !!r.rule && mineToo(r) && (r.holder === undefined || r.holder === c.w.me) && (!r.rule.until || r.rule.until >= c.today)).map((r) => ({ id: r.id, name: `${upper(ruleText(c, r.rule!))}${r.rule!.at ? ` at ${c.f.clock(`${c.today}T${r.rule!.at}`)}` : ''}`, stop: L.stopThis })) : [];
     return {
       ...(doses.length || next ? { doses: [...doses, ...(next && !doses.some((h) => h.id === next.id) ? [next] : [])].map((h) => ({ ...medicineRow(c, h), go: undefined, ...(h.when.day < c.now.slice(0, 10) ? { note: L.yesterday } : {}), ...(h.state === 'done' ? { mark: 'Open it again' } : h.id === next?.id ? { tick: 'open' as const, mark: L.already } : {}) })) } : {}), ...(hours.length ? { hours } : {}),
-      title: lineName(c, t), ...(up && goTo(c, up) ? { parent: { name: up.name, go: goTo(c, up)! } } : {}), text: lineText(c, t), ...(note ? { note } : {}), ...(drawing ? { drawing } : {}), list: listOf(c, t), ...(asks.length ? { asks } : {}), ...(links.length ? { links } : {}),
+      title: lineName(c, t), ...(dose ? { dose: true as const } : {}), ...(up && goTo(c, up) ? { parent: { name: up.name, go: goTo(c, up)! } } : {}), text: lineText(c, t), ...(note ? { note } : {}), ...(drawing ? { drawing } : {}), list: listOf(c, t), ...(asks.length ? { asks } : {}), ...(links.length ? { links } : {}),
       ...(step ? { step } : {}), ...(broke ? { broke } : {}), ...(kinds.length ? { kinds, kindsTitle: L.whereWent(c.f.month(c.today, { long: true })) } : {}),
     };
   },
@@ -192,7 +192,7 @@ export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'entries' | 'ha
     const name = c.s.find(c.w.me)?.name;
     return {
       ...(name ? { name } : {}), about: kept.filter((t) => t.role === 'known').map((t) => ({ id: t.id, name: t.name, ...(t.text ? { note: t.text } : {}), go: { to: 'fact', id: t.id } })),
-      medicines: kept.filter((t) => t.line?.unit === 'dose').map((t) => { const n = said(t) ?? t.text; return { id: t.id, name: t.name, ...(n ? { note: n } : {}), go: { to: 'line', id: t.id } }; }),
+      medicines: kept.filter((t) => t.line?.unit === 'dose').map((t) => { const n = said(t) ?? t.text; return { id: t.id, name: t.name, dose: true as const, ...(n ? { note: n } : {}), go: { to: 'line', id: t.id } }; }),
       papers: kept.filter((t) => t.role === 'file').sort((a, b) => ((a.made ?? '') < (b.made ?? '') ? 1 : -1)).map((t) => ({ id: t.id, name: t.name, note: [paperNote(c, t) ?? (t.made && long(c, livedOn(c.w, t.made))), kind(t)].filter(Boolean).join(', '), ...(paperNote(c, t) ? { go: { to: 'line' as const, id: t.id } } : {}) })),
       coming: comingBody(c), ...(kept.some((t) => t.role === 'known' || t.role === 'file' || t.line?.unit === 'dose') ? {} : { line: L.noHealth, examples: suggest(c, EXAMPLES.body) }),
     };

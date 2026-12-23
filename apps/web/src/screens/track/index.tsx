@@ -8,7 +8,7 @@ import { Bars, Chart, Lane, Lanes, LineSpark, ShareBar, Weeks } from '../../part
 import { BackBar, Page, SubWords, TopBar } from '../../parts/frame.tsx';
 import { Chevron } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
-import { DayRow, ListRow, MarkSaid, Rows, TaskRow, useMarks } from '../../parts/rows.tsx';
+import { aboutDose, DayRow, ListRow, MarkSaid, Rows, TaskRow, useMarks } from '../../parts/rows.tsx';
 import { Button, Pair, Title, Undo, useRefused, useSaid, Voice } from '../../parts/words.tsx';
 import { openPaper } from '../../save.ts';
 import { offer } from '../../say/say-bar.tsx';
@@ -190,7 +190,7 @@ function OpenPaper({ of }: { of: { id: string; name: string } }) {
 export function LineScreen({ at }: { at: Extract<Go, { to: 'line' }> }) {
   const v = useView('line', { id: at.id }); useMarks(at.id);
   return (
-    <Page ready={!!v}>
+    <Page ready={!!v} look={aboutDose(v)}>
       <BackBar right={v?.parent && <To place={v.parent.go}>{v.parent.name}</To>} />
       {v && !v.title && <Nothing name={NAMES.line} />}
       {v?.title && (

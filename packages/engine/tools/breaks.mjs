@@ -24,7 +24,7 @@ const BREAKS = [
   ['of "24 to 26 December" only the two ends are left out', 'packages/assistant/src/right-one.ts', 'out.push(upTo ? { ...p, to: upTo.to, end: upTo.end } : p)', 'out.push(p, ...(upTo ? [upTo] : []))', 'except', 'all the days between'],
   ['a line between two dates joins nothing', 'packages/assistant/src/days-said.ts', '{ ...x0, dash: true as const }', 'x0', 'except', 'all the days between'],
   ['"except 28 December 2027" leaves out the one of this year', 'packages/assistant/src/days-said.ts', 'b++; day = year as Day;', '', 'except', 'the year that is said'],
-  ['a day is left out that was none of its days, and nobody says so', 'packages/assistant/src/turn.ts', 'left.length < named.length ? exceptIn(said, true)', '!named ? exceptIn(said, true)', 'except', 'none of its days'],
+  ['a day is left out that was none of its days, and nobody says so', 'packages/assistant/src/turn.ts', 'missed = !shared && left.length < named.length', 'missed = !shared && !named', 'except', 'none of its days'],
   ['"except 4 January to 28 December" leaves out the one day', 'packages/assistant/src/right-one.ts', 'back = !upTo && !!tied(p, places)', 'back = !upTo && !!p.dash', 'except', 'all the days between'],
   ['the plants lose the day that only yoga leaves out', 'packages/assistant/src/turn.ts', 'const owner = beside.length > 1 && all.length', 'const owner = beside.length > 99 && all.length', 'except', 'belongs to the thing'],
   ['nobody can tell whose exception it is, and nobody says so', 'packages/assistant/src/turn.ts', 'else if (nobodys) p.over ??= exceptIn(said, true);', '', 'except', 'belongs to the thing'],

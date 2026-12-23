@@ -89,18 +89,22 @@ export function ruleText(c: Ctx, r: Rule): string {
 /** The next planned day of a task, if it has one. */
 export const nextDay = (c: Ctx, t: Thing): Happening | undefined => c.s.touching(t.id).filter((h) => h.act === 'do' && h.thing === t.id && h.state === 'planned' && h.when.day >= c.today).sort((a, b) => (a.when.start ?? a.when.day).localeCompare(b.when.start ?? b.when.day))[0];
 
+/** The newest dose of a medicine whose hour has come, by the clock and not by our day: at 00:40 the one of 00:30 has just rung, though our day is still yesterday's. One whose hour is still to come is marked in the day, where its hour stands beside it (V1). */
+export const dueDose = (c: Ctx, t: Thing): Happening | undefined => c.s.between(c.today, c.now.slice(0, 10)).filter((h) => h.act === 'do' && h.thing === t.id && (h.state === 'planned' || h.state === 'done') && (h.when.start ?? `${h.when.day}T00:00`) <= c.now).sort((x, y) => ((x.when.start ?? x.when.day) < (y.when.start ?? y.when.day) ? -1 : 1)).at(-1);
+/** The next dose whose hour is still to come. */
+export const nextDose = (c: Ctx, t: Thing): Happening | undefined => c.s.between(c.today, addDays(c.today, 40)).find((h) => h.act === 'do' && h.thing === t.id && h.state === 'planned' && !!h.when.start && h.when.start > c.now);
 /** Which turn of something that repeats is meant by "Done": the first of today that is still open, or else the next one, which is then done early. For opening it again, the last of today that was done. */
 export const turnNow = (c: Ctx, t: Thing, done: boolean): Happening | undefined => {
+  if (isDose(c.s, t)) { const h = dueDose(c, t); return h?.state === (done ? 'planned' : 'done') ? h : undefined; }
   const of = (from: Day, to: Day, state: 'planned' | 'done') => c.s.between(from, to).filter((h) => h.act === 'do' && h.thing === t.id && h.state === state);
-  // Tomorrow's tablet is never taken today by a tap on a page.
-  return done ? of(c.today, c.today, 'planned')[0] ?? (isDose(c.s, t) ? undefined : of(c.today, addDays(c.today, 40), 'planned')[0]) : of(c.today, c.today, 'done').at(-1);
+  return done ? of(c.today, c.today, 'planned')[0] ?? of(c.today, addDays(c.today, 40), 'planned')[0] : of(c.today, c.today, 'done').at(-1);
 };
 /** Is it done? Something that repeats is done for today, and open again tomorrow. */
-export const isDone = (c: Ctx, t: Thing): boolean => t.state === 'done' || (t.role === 'rhythm' && !!turnNow(c, t, false) && !c.s.between(c.today, c.today).some((h) => h.act === 'do' && h.thing === t.id && h.state === 'planned'));
+export const isDone = (c: Ctx, t: Thing): boolean => t.state === 'done' || (t.role === 'rhythm' && (isDose(c.s, t) ? dueDose(c, t)?.state === 'done' : !!turnNow(c, t, false) && !c.s.between(c.today, c.today).some((h) => h.act === 'do' && h.thing === t.id && h.state === 'planned')));
 /** A row of the task list: when it will be done, or how long there is. */
 export function taskRow(c: Ctx, t: Thing): Row {
   const row: Row = { id: t.id, name: t.name, go: { to: 'task', id: t.id }, tone: 'plain' };
-  if (t.with && t.holder !== c.w.me) row.note = t.holder ? `${c.s.find(t.holder)?.name ?? 'Someone else'} holds it` : 'no one yet'; else row.tick = isDone(c, t) ? 'done' : 'open';
+  if (t.with && t.holder !== c.w.me) row.note = t.holder ? `${c.s.find(t.holder)?.name ?? 'Someone else'} holds it` : 'no one yet'; else if (!isDose(c.s, t)) row.tick = isDone(c, t) ? 'done' : 'open';   // a dose is marked where its hour stands
   if (t.state === 'done') return { ...row, tone: 'done', ...(t.closed ? { right: c.f.day(livedOn(c.w, t.closed), { from: c.today }) } : {}) };
   if (t.rule) return { ...row, right: ruleText(c, t.rule) };
   const h = nextDay(c, t), due = t.due?.day, day = (d: string) => c.f.day(d, { from: c.today });

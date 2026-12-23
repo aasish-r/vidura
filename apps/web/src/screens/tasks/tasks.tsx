@@ -39,7 +39,7 @@ type Task = Out<'task'>;
 /** What can be done with it, and what was just done, with the way back. Another day or hour is a form here; saying it, or dragging its block on a laptop, does the same. */
 function Acts({ id, v }: { id: string; v: Task }) {
   const did = useSignal<{ change?: string; said?: string }>({}), open = useSignal(false), refused = useRefused(), place = useInPlace(), { line, say } = useSaid();
-  const press = async (key: Task['buttons'][number]['key']) => {
+  const press = async (key: Task['buttons'][number]['key'], of = id) => {
     if (key === 'place') { focusSay(); return; }
     did.value = {};
     if (key === 'not-today') {
@@ -48,8 +48,12 @@ function Acts({ id, v }: { id: string; v: Task }) {
       if (!d.ok && d.line) refused.told(d); else { refused.clear(); const said = [COPY.offToday, d.line].filter(Boolean).join(' '); did.value = { change: d.change, said }; say(said); }
       return;
     }
-    const d = refused.told(await run({ do: 'tick', id, done: key === 'done' }));
+    const d = refused.told(await run({ do: 'tick', id: of, done: key === 'done' }));
     if (d.ok) { if (d.go) go(d.go); else if (key === 'done') back(); }
+  };
+  const stop = async () => {
+    const d = refused.told(await run({ do: 'stop', id }));
+    if (d.ok) { did.value = { change: d.change, said: d.line }; if (d.line) say(d.line); }
   };
   const move = async (e: SubmitEvent) => {
     e.preventDefault();
@@ -59,18 +63,19 @@ function Acts({ id, v }: { id: string; v: Task }) {
   };
   return (
     <div class="gutter-card">
-      <Pair>{v.buttons.map((b, i) => <Button key={b.key} small look={i === 0 ? 'main' : 'plain'} onClick={() => void press(b.key)}>{b.label}</Button>)}</Pair>
-      {!v.done && (
+      <Pair>{v.buttons.map((b, i) => <Button key={b.key} small look={i === 0 ? 'main' : 'plain'} onClick={() => void press(b.key, b.of)}>{b.label}</Button>)}</Pair>
+      {(!v.done || v.stop) && (
         <div class="moving">
           {did.value.said && <p class="undone" tabIndex={-1} ref={line}>{did.value.said}</p>}
           {did.value.change && <Undo key={did.value.change} change={did.value.change} look="text" onDone={() => { did.value = { change: did.value.change }; }} />}
-          {!open.value && <Button look="text" ref={place.button} onClick={() => { open.value = true; did.value = {}; refused.clear(); place.opened(); }}>{COPY.move}</Button>}
+          {!open.value && !v.done && !v.ended && <Button look="text" ref={place.button} onClick={() => { open.value = true; did.value = {}; refused.clear(); place.opened(); }}>{COPY.move}</Button>}
           {open.value && (
             <form aria-label={COPY.move} tabIndex={-1} ref={place.box as { current: HTMLFormElement | null }} onSubmit={(e) => void move(e)}>
               <Pair><Field label={COPY.day} name="day" type="date" required defaultValue={status.value?.dayAt} /><Field label={COPY.time} name="time" type="time" /></Pair>
               <Button type="submit" small>{COPY.moveIt}</Button>
             </form>
           )}
+          {!open.value && v.stop && <div class="ending"><Button look="text" onClick={() => void stop()}>{v.stop}</Button></div>}
         </div>
       )}
       {refused.line}

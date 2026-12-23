@@ -1,5 +1,6 @@
 // What people say after a tablet, read on the phone alone (#69). None is marked wrongly: that is worth more than a question too few.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { isDose, type Rec } from '@vidura/core';
 import { createEngine } from '../src/host.ts';
@@ -77,4 +78,13 @@ test('a sentence that nobody read stands in the answer to "Did I take it?", befo
   const other = life('09:10', ...BP(), ...THYROID()); await other.e.say('finally swallowed that thyroid tablet, was late'); await other.e.say('the canteen was full again'); assert.equal((await other.e.say('Did I take the BP tablet?')).line, cannot);
   const newer = life('09:10', ...BP()); await newer.e.say(words); newer.to('09:12'); await newer.e.say('where is the BP tablet box, Kiran knows'); assert.match((await newer.e.say('Did I take the BP tablet?')).line!, /^You said at 09:10: /);
   const next = life('09:10', ...BP()); await next.e.say(words); next.to('09:15', '2026-12-23'); assert.equal((await next.e.say('Did I take the BP tablet?')).line, cannot);
+});
+test('400 sentences of helpers who saw no rule: none is marked wrongly, and no fewer are read than on the day this was written', async () => {
+  // evals/medicines/took.jsonl. The first 220 shaped the lists of words, the other 180 were counted before anything was changed for them: 38 of 80 read, 100 of 100 traps left alone. Of what is not read, the net below holds every one that speaks of a tablet.
+  const rows = readFileSync(new URL('../../../evals/medicines/took.jsonl', import.meta.url), 'utf8').trim().split('\n').map((x) => JSON.parse(x) as { said: string; want: string; has: string }); let read = 0;
+  for (const { said, want, has } of rows) {
+    const l = life('09:20', ...medicine(has, '09:00', {}, 'mine'), ...THYROID()), t = await l.e.say(said), marked = l.taken('2026-12-20', '2026-12-24').map((x) => (x.startsWith('mine') ? 'mine' : 'thyroid')), right = want === 'both' ? ['mine', 'thyroid'] : want === 'thyroid' ? ['thyroid'] : want === 'which' || want === 'none' ? [] : ['mine'];
+    if (marked.length) assert.deepEqual(marked, right, said); if (want !== 'none' && (marked.length || t.question)) read++;
+  }
+  assert.equal(rows.length, 400); assert.ok(read >= 111, `${read} of ${rows.filter((x) => x.want !== 'none').length} are read`);
 });

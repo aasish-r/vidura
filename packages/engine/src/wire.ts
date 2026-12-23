@@ -1,4 +1,5 @@
 // The same Engine over messages. A page holds a `connect`ed engine; the worker holds the real one behind `serve`.
+import type { OwnLock } from './own-lock.ts';
 import { canon, type Id } from '@vidura/core';
 import type { Command, Engine, Go, Status, Turn, ViewName } from './api.ts';
 import type { KeyStep } from './keys.ts';
@@ -15,6 +16,8 @@ export interface Start { locale: string; zone: string; key?: Uint8Array; papers?
   id?: string; life?: string;
   /** When somebody last looked at this window (`Ask`, 'front'). 0: it was opened behind the others. */
   looked?: number;
+  /** What somebody's own lock is on this device. */
+  own?: OwnLock;
   /** Which version of the app this is. */
   made?: string;
   /** SQLite comes in a message of its own (`Ask`, 'sqlite'), made ready by whoever started the thread. Left out: the thread fetches it. */
@@ -92,7 +95,7 @@ export function connect(first: Port, shell?: Shell): Engine & { move(to: Port | 
     for (const [k, w] of waits) { waits.delete(k); w.fail(new Error('NotOpen')); }
   };
   const end = (s: Status) => {
-    port = undefined; dead = s; for (const { ask, draw } of draws.values()) if (ask.k === 'status') draw(s as never);
+    port = undefined; dead = s; ahead = undefined; for (const { ask, draw } of draws.values()) if (ask.k === 'status') draw(s as never);
     for (const [k, w] of waits) { waits.delete(k); w.fail(new Error('Stopped')); }
   };
   return {

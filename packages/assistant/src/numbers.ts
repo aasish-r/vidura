@@ -83,7 +83,7 @@ export const lacksIndia = (text: string): boolean => !india && needsIndia(text);
 /** Fetches it. Throws when it does not come. */
 export async function fillIndia(): Promise<void> { if (!india) setIndia((await import('./india.ts')).INDIA); }
 /** For `fillIndia`, and for the tests, which take it away. */
-export function setIndia(table: Record<string, string> | undefined): void { india = table; filled++; values = undefined; wide = undefined; met.clear(); doubted.clear(); alike.clear(); }
+export function setIndia(table: Record<string, string> | undefined): void { india = table; filled++; values = undefined; wide = undefined; met.clear(); doubted.clear(); alike.clear(); weighed.clear(); }
 /** The net under it: no rule about numbers reads such a text without the table, whichever way it came here. */
 export const needWhole = (text: string): void => { if (lacksIndia(text)) throw new NoTable('the table of India is not here'); };
 /** Made at the first call, and once more after the table has come. */
@@ -158,10 +158,17 @@ function inOne(all: string[], lang: string): { n: number; scaled: boolean } | nu
 }
 /** What a phrase of number words is worth, when every word of it belongs to one language and all languages that could be meant say the same. Else null, and the person is asked. `scaled`: a hundred or a thousand is in it. `indian`: by a table of a language of India. */
 export function worth(phrase: string): { n: number; scaled: boolean; indian: boolean } | null {
-  needWhole(phrase);
+  if (/\d/.test(phrase)) return null;                                        // every word of it has to be a word
+  const had = weighed.get(phrase); if (had !== undefined) return had;
+  needWhole(phrase); const is = weigh(phrase); if (weighed.size > 2000) weighed.clear(); weighed.set(phrase, is); return is;
+}
+/** What was asked already. A long text asks for the same words again and again. Forgotten when the table of India comes. */
+const weighed = new Map<string, ReturnType<typeof weigh>>(), TONGUES = Object.keys(LINKS);
+function weigh(phrase: string): { n: number; scaled: boolean; indian: boolean } | null {
   const all = phrase.toLowerCase().replace(/(?<=\p{L})[-\u2010\u2011](?=\p{L})/gu, ' ').trim().split(/\s+/); if (!all[0] || all.length > 20) return null;
-  if (all.some((w) => { const m = means(w); return m.has('') || (!m.size && !Object.values(LINKS).some((l) => l.has(w))); })) return null;
-  const found = Object.keys(LINKS).flatMap((l) => { const x = inOne(all, l); return x ? { ...x, indian: !LINKS[l].size } : []; }); return found.length && found.every((x) => x.n === found[0].n) ? found[0] : null;
+  // Only the languages that every word of it belongs to are tried.
+  let langs = TONGUES; for (const w of all) { const m = means(w); if (m.has('')) return null; langs = langs.filter((l) => m.has(l) || LINKS[l].has(w)); if (!langs.length) return null; }
+  let one: { n: number; scaled: boolean; indian: boolean } | null = null; for (const l of langs) { const x = inOne(all, l); if (!x) continue; if (one && one.n !== x.n) return null; one ??= { ...x, indian: !LINKS[l].size }; } return one;
 }
 /** The languages this phrase can be read in as a number, by the tables above. */
 export const readIn = (phrase: string): string[] => { const all = phrase.toLowerCase().split(/[\s-]+/); return Object.keys(LINKS).filter((l) => inOne(all, l)); };

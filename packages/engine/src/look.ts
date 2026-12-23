@@ -1,5 +1,5 @@
 // Looking things up: by word, by date and by line. The page that finds things and the answer to a question both look here, so they find the same.
-import { addDays, type Day, dayNo, dow, fold, type Happening, history, type Id, isMoney, isTask, isThing, match, noDay, near, nextBucket, pick, rank, type Rec, spending, standing, terms, type Thing, goesBy } from '@vidura/core';
+import { addDays, type Day, dayNo, dow, fold, type Happening, history, type Id, isMoney, isTask, isThing, match, noDay, near, nextBucket, pick, rank, type Rec, spending, standing, terms, type Thing, goesBy, livedOn } from '@vidura/core';
 import type { Found, Looked, Query, Sum } from '@vidura/assistant';
 import { ofDay } from './answers/drawing.ts';
 import { cameTo, nameOf, nextDay, outsider, strip } from './answers/rows.ts';
@@ -10,7 +10,7 @@ import { searchable } from './saved.ts';
 import type { Ctx } from './views/types.ts';
 
 export interface Hit { r: Rec; at: Day; from: Found['from']; text: string; fold: string; day: Day; score: number }
-const dayOf = (c: Ctx, r: Rec): Day => isThing(r) ? r.made?.slice(0, 10) ?? c.today : r.when.day;
+const dayOf = (c: Ctx, r: Rec): Day => isThing(r) ? r.made ? livedOn(c.w, r.made) : c.today : r.when.day;
 /** What may be found. Words that brought up the care page are never quoted back, and what a person only asked is not something they told. */
 function kindOf(r: Rec): Hit['from'] | undefined {
   if (r.gone || r.sealed) return undefined;
@@ -68,7 +68,7 @@ export function look(c: Ctx, q: Query, not?: Id): Looked & { ask?: Thing['ask'] 
     if (line && line.line!.kind !== 'spend') lineSums(c, line, { a, b: until, said, given }, sums, missing);
     else if (money || line) spendSums(c, goesBy(line?.id, 'spending') ? undefined : line, q, { a, b: until, said }, sums, found, row);
     else if (FREE.test(all) && given) { for (let d = a < c.today ? c.today : a; d <= b && sums.length < 7; d = addDays(d, 1)) sums.push({ value: strip(c, d).spoken.replace(/ free$/, ''), kind: 'a length of time', covers: `free on ${c.f.day(d, { long: true })}, outside sleep, work and what is planned` }); }
-    else if (WAITED.test(all)) for (const t of noDay(c.s, c.w.me, c.today).filter((t) => t.made).sort((x, y) => (x.made! < y.made! ? -1 : 1)).slice(0, 3)) found.push({ id: t.id, at: t.made!.slice(0, 10), from: 'record', text: `${t.name}. No day yet` });
+    else if (WAITED.test(all)) for (const t of noDay(c.s, c.w.me, c.today).filter((t) => t.made).sort((x, y) => (x.made! < y.made! ? -1 : 1)).slice(0, 3)) found.push({ id: t.id, at: livedOn(c.w, t.made!), from: 'record', text: `${t.name}. No day yet` });
     else {
       const h = q.what ? last(c, q.what) : undefined;
       if (h && WHEN.test(all)) { sums.push({ value: spoken(c.f, h.when.day, c.today), kind: 'a day', covers: `the last time: ${nameOf(c.s, h)}`, of: [h.id] }); found.push(row(h)); }

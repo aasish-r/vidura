@@ -6,8 +6,9 @@ import { UNSORTED } from '@vidura/money';
 import { WORDS_MAX } from '@vidura/assistant/counting';
 import { replyOf } from '../reply.ts';
 import type { Row } from '../api.ts';
-import { inWords, upper, weekday } from '../format.ts';
+import { inWords, upper, weekday, tonight } from '../format.ts';
 import { EXAMPLES, L } from '../lines.ts';
+import { lockWords } from '../own-lock.ts';
 import type { Device, FirstViews, Offer } from '../views/first.ts';
 import type { Ctx, Impl } from '../views/types.ts';
 import { moment } from './futures.ts';
@@ -38,7 +39,7 @@ export function placeRow(c: Ctx, r: Rec): Row {
 /** What will happen now with each thing the first sentence made, from the records: the first time a person sees that they were understood. Undefined: something in it has no sentence of its own yet, and the usual answer stands.
  *  `hour`: the hour was said. One that was not is a proposal. */
 export function understood(c: Ctx, made: Rec[], hour: boolean): string | undefined {
-  const own = new Set(made.filter(isThing).map((t) => t.id)), near = (d: Day) => d === addDays(c.today, 1) ? 'tomorrow' : d < addDays(c.today, 7) ? moment(c, { day: d }) : c.f.day(d, { from: c.today, long: true }), when = (w: { day: Day; start?: string }) => `${near(w.day)}${w.start ? ` ${L.at} ${c.f.clock(w.start)}` : ''}`, small = (s: string) => /^\p{Lu}(?!\p{Lu})/u.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s, W = L.first.will;
+  const own = new Set(made.filter(isThing).map((t) => t.id)), near = (d: Day) => d === addDays(c.today, 1) ? 'tomorrow' : d < addDays(c.today, 7) ? moment(c, { day: d }) : c.f.day(d, { from: c.today, long: true }), when = (w: { day: Day; start?: string }) => `${tonight(w.start, c.today) ? 'tonight' : near(w.day)}${w.start ? ` ${L.at} ${c.f.clock(w.start)}` : ''}`, small = (s: string) => /^\p{Lu}(?!\p{Lu})/u.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s, W = L.first.will;
   // "I will keep writing to the landlord" would be a promise to write. What is to be done stands in its own words.
   const asTask = (name: string) => { const s = inSentence(name); return /^\p{L}+ing\b/u.test(s) && s.toLowerCase() !== name.toLowerCase() ? L.quote(name) : s; };
   const clause = (r: Rec): string | undefined => {
@@ -63,29 +64,39 @@ export function understood(c: Ctx, made: Rec[], hour: boolean): string | undefin
 /** An offer is remembered as the days it was seen. Two are enough, and one for the tile: it does not come back. */
 const offered = (c: Ctx, key: Offer['key']): Thing | undefined => c.s.find(`offer:${key}`);
 const daysOf = (t: Thing | undefined): Day[] => t?.text?.split(' ').filter(Boolean) ?? [];
-export const KEYS = ['ring', 'home', 'keep', 'calendar', 'health', 'statement', 'place', 'tile', 'counts'] as const satisfies readonly Offer['key'][];
+export const KEYS = ['ring', 'home', 'lock', 'keep', 'calendar', 'health', 'statement', 'place', 'tile', 'counts'] as const satisfies readonly Offer['key'][];
 /** `seen`: it was drawn today. `taken` and `no` end it. */
 export function noted(c: Ctx, key: Offer['key'], how: 'seen' | 'taken' | 'no'): Thing[] {
-  const was = offered(c, key), days = daysOf(was); if (how === 'seen' && (days.includes(c.today) || was?.state === 'done')) return [];
+  const was = offered(c, key), days = daysOf(was); if (how === 'seen' && (days.includes(c.today) || (was?.state === 'done' && !COMES_BACK.has(key)))) return [];
   return [{ ...(was ?? { id: `offer:${key}`, role: 'service' as const, name: key, by: c.w.me, via: 'worked' as const, made: c.now }), text: [...new Set([...days, c.today])].join(' '), state: how === 'seen' ? 'open' : 'done' }];
 }
+/** What one lost device would take everything without comes back, a week after it was last seen or refused, for as long as that is so. Whoever draws these has looked whether it still is. */
+const COMES_BACK = new Set<Offer['key']>(['lock', 'keep']);
 function open(c: Ctx, key: Offer['key']): boolean {
-  const t = offered(c, key), days = daysOf(t); if (t?.state === 'done') return false; if (days.includes(c.today)) return true;
-  return days.length < (key === 'tile' ? 1 : 2) && !KEYS.some((k) => k !== key && daysOf(offered(c, k)).includes(c.today));
+  const t = offered(c, key), days = daysOf(t), others = KEYS.some((k) => k !== key && daysOf(offered(c, k)).includes(c.today)); if (COMES_BACK.has(key) && days.length && !days.includes(c.today)) return days.at(-1)! <= addDays(c.today, -7) && !others;
+  if (t?.state === 'done') return false; if (days.includes(c.today)) return true;
+  return days.length < (key === 'tile' ? 1 : 2) && !others;
 }
 /** Has anything been said here for so many days? */
 const since = (c: Ctx, days: number): boolean => { for (const h of c.s.haps()) if (h.act === 'said' && h.when.day <= addDays(c.today, -days)) return true; return false; };
-const copied = (c: Ctx) => !!c.place.ways?.some((w) => !w.unsure) || !!c.place.paper || (c.place.devices?.length ?? 0) > 1;
+/** Would the records outlive this device? A passkey that stays on it goes with it. */
+export const copied = (c: Ctx): boolean => !!c.place.ways?.some((w) => !w.unsure && !w.stays) || !!c.place.paper || (c.place.devices?.length ?? 0) > 1;
+/** Have more than so many things been said here? */
+const over = (c: Ctx, most: number): boolean => { let n = 0; for (const h of c.s.haps()) if (h.act === 'said' && ++n > most) return true; return false; };
 /** More has been said here than anyone wants to say again. An empty icon would then be a loss. */
-const full = (c: Ctx): boolean => { let n = 0; for (const h of c.s.haps()) if (h.act === 'said' && ++n > 3) return true; return false; };
+const full = (c: Ctx): boolean => over(c, 3);
 
 function underAnswer(c: Ctx, made: Rec[], device: Device): Offer | undefined {
   const hours = made.flatMap((r) => isThing(r) ? (r.rule?.at ? [r.rule.at] : []) : r.state === 'planned' && r.when.start && r.when.start > c.now ? [r.when.start.slice(11)] : []), phone = c.place.kind === 'phone';
   if (device.ring === 'ask' && hours.length && open(c, 'ring')) return { key: 'ring', line: say('askNotify', { time: c.f.clock(hours[0]) }, plain), button: L.offer.allow };
   if (device.home && !copied(c)) {
     if (!full(c)) return !open(c, 'home') ? undefined : { key: 'home', line: say('askHome', {}, plain), button: L.offer.how, more: L.offer.homeSteps };
-    if (open(c, 'keep')) return { key: 'keep', line: say('askKeep', {}, plain), button: L.offer.makeKey, go: { to: 'recovery' } };
   }
+  // Decision 070: at the first thing kept in a browser, which may clear what it holds, and at the third on a phone. Only once there is a locked copy for a way in to open.
+  if (c.place.vault && !copied(c) && (!phone || over(c, 2))) {
+    if (device.finger && !c.place.ways?.some((w) => w.stays)) { if (open(c, 'lock')) return { key: 'lock', line: say('askLock', lockWords(c.place.own), plain), button: L.offer.lock }; }
+    else if (open(c, 'keep')) return { key: 'keep', line: say(device.home ? 'askKeep' : 'askPaper', {}, plain), button: L.offer.makeKey, go: { to: 'recovery' } };
+  } else if (device.home && !copied(c) && open(c, 'keep')) return { key: 'keep', line: say('askKeep', {}, plain), button: L.offer.makeKey, go: { to: 'recovery' } };
   if (!phone) return typed(c, made);
   if (made.some((r) => !isThing(r) && r.state === 'planned' && r.give === 'fixed') && !c.s.find('reads:calendar') && open(c, 'calendar')) return { key: 'calendar', line: say(made.some((r) => !isThing(r) && /\b(doctor|dentist|clinic|hospital|scan|check-?up|physio)\b/i.test(r.text ?? '')) ? 'askCalendar' : 'askMeetings', {}, plain), button: L.offer.connect };
   if (made.some((r) => !isThing(r) && r.effects.some((e) => goesBy(e.thing, 'sleep') || goesBy(e.thing, 'steps'))) && since(c, 2) && !c.s.find('reads:health') && open(c, 'health')) return { key: 'health', line: say('askHealth', {}, plain), button: L.offer.connect };

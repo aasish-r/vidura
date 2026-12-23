@@ -5,14 +5,15 @@ import { type Bytes, concat, hash, newLinkSecret, parseRecovery, rand, utf8, PRF
 import { CameIn, NotThat, Fault, Forgotten, LinkFailed, Offline, Outdated, Refused, Removed, Resting, Shut, Strange, Unopenable } from '@vidura/sync';
 import type { Id } from '@vidura/core';
 import { L } from './lines.ts';
+import { own, type OwnLock } from './own-lock.ts';
 import type { Vault } from './vault.ts';
 
 /** What the browser or the phone gave back after a finger, a face or a code. The same shape as in packages/phone. `prf` opens the vault: it is passed on at once and kept nowhere. */
-export interface Touched { credential: Bytes; host: string; vault: Bytes; prf?: { vault: Bytes; sealed: Bytes } }
+export interface Touched { credential: Bytes; host: string; vault: Bytes; stays?: boolean; prf?: { vault: Bytes; sealed: Bytes } }
 export type KeyStep =
   | { step: 'invite'; code: string }                              // from the address of an invite. Without a connection it is kept and used later
   | { step: 'ask' }                                               // what a passkey has to be asked. Ask for it before the tap, because a browser opens its sheet only right after one
-  | { step: 'passkey'; made: Touched }                            // one was made: let it in
+  | { step: 'passkey'; made: Touched; /** A device waits with this code. The touch that makes the very first lock lets that one in too, and opens nothing else. */ goOn?: string }                            // one was made: let it in
   | { step: 'finger'; with?: Touched; paper?: string }            // opens the lock of the sealed facts for the next step or command, for a minute at most
   | { step: 'paper' }                                             // make a key on paper. It comes back once, in `paper`
   | { step: 'wait' }                                              // no lock is at hand: ask for a key on paper, to be made on this device in three days. Every device says so until then
@@ -42,6 +43,14 @@ export interface KeyBack {
   ok: boolean; line?: string;
   /** Touch the passkey or type the paper key (`finger`), and then ask again. */
   need?: 'finger';
+  /** The records are here, as far as the server has them. */
+  whole?: true;
+  /** No second device before something besides this one opens the records. */
+  lone?: true;
+  /** This invite has made a place already, or never could. */ used?: true;
+  /** This device, after it let another one in: it may be the one that is given away. */ me?: Id;
+  /** The passkey is on this device and nowhere else, so a key on paper is still needed. */
+  stays?: true;
   /** This Vidura is too old for the server, or for what another device wrote. Only a newer one can go on. */
   outdated?: true;
   /** `first`: open the lock with `finger` before a passkey is made, or it would be made for nothing. */
@@ -52,6 +61,8 @@ export interface KeyBack {
 }
 
 export interface KeysOf {
+  /** What somebody's own lock is on this device, for the words. */
+  own?: OwnLock | undefined;
   /** Opens this device's place if it is not open yet. */
   vault(): Promise<Vault>;
   /** The app's own address, for the link in a code. */
@@ -64,6 +75,8 @@ export interface KeysOf {
   eight: { get(): Eight | undefined; set(e: Eight | undefined): void };
   /** This device is in a vault now, or something was let in or taken out. */
   changed(what: 'joined' | 'ring'): void;
+  /** Is this way in on this device and nowhere else, or does its keeper have a second copy? Written down beside its name. */
+  kept(id: Id, stays: boolean): void;
   /** One sealed fact, or all that were sealed apart. undefined: there is none. */
   reveal(kind: string): Promise<Pick<KeyBack, 'value' | 'values' | 'line'> | undefined>;
   /** This one of them is right. false: it is not there, or does not open. */
@@ -96,6 +109,8 @@ function why(e: unknown): string | undefined {
 
 export function keysOf(o: KeysOf) {
   let linking: { stop: AbortController; yes?: () => Promise<void>; side: 'old' | 'new' } | undefined, timer: ReturnType<typeof setTimeout> | undefined;
+  /** The touch that made the very first lock, for the link with this code and for nothing else: once, and for a minute at the most. */
+  let waiting: { secret: string; by: Touched } | undefined;
   const end = () => { linking?.stop.abort(); linking = undefined; };
   /** The lock is shut again after the step it was opened for. */
   const shut = (v: Vault) => { clearTimeout(timer); v.account.shut(); };
@@ -105,6 +120,8 @@ export function keysOf(o: KeysOf) {
 
   /** This device is in. Are the records? If copying stopped on the way, that is what is said, and not that they need a connection. */
   const came = (v: Vault, all: string): string => { const why = v.stopped(); return v.copied() !== undefined ? all : why ? `${L.keys.inside} ${why}` : L.keys.coming; };
+
+  const whole = (v: Vault) => (v.copied() !== undefined && !v.stopped() ? { whole: true as const } : {});
 
   async function begin(code: string): Promise<KeyBack> {
     const v = await o.vault(); if (v.account.vault) { o.invite.set(undefined); return { ok: true }; }
@@ -119,6 +136,8 @@ export function keysOf(o: KeysOf) {
 
   async function step(s: KeyStep): Promise<KeyBack> {
     if (s.step === 'invite') return begin(s.code);
+    // It is for that one link. Whatever else is asked for first ends it.
+    const touched = s.step === 'link' && s.secret === waiting?.secret ? waiting.by : undefined; if (s.step !== 'ask') waiting = undefined;
     const v = await o.vault(), { account } = v;
     switch (s.step) {
       case 'ask': return { ok: true, ask: { ...(account.vault ? { user: account.vault } : {}), input: PRF_INPUT, ...(account.guarded ? { first: true as const } : {}) } };
@@ -130,8 +149,11 @@ export function keysOf(o: KeysOf) {
         clearTimeout(timer); timer = setTimeout(() => { account.shut(); }, MINUTE); (timer as { unref?(): void }).unref?.(); return { ok: true };
       }
       case 'passkey': {
-        const made = await account.addPasskey({ create: async () => s.made, get: async () => null }); shut(v);
-        if (!made) return { ok: false, line: L.keys.noSecret }; o.changed('ring'); void v.go(); return { ok: true, line: opens(v, made.id) ? L.keys.locked : `${L.keys.locked} ${L.keys.withoutSealed}` };
+        const none = !account.holders.some((h) => !h.unsure && h.kind !== 'device'), made = await account.addPasskey({ create: async () => s.made, get: async () => null }); shut(v);
+        // Whoever makes the first lock in order to let a device in has just touched it. A second touch of the same lock would prove nothing more. K1's conditions stand at `waiting`.
+        if (made && s.goOn && none) { waiting = { secret: s.goOn, by: s.made }; const mine = waiting, late = setTimeout(() => { if (waiting === mine) waiting = undefined; }, MINUTE); (late as { unref?(): void }).unref?.(); }
+        if (!made) return { ok: false, line: L.keys.noSecret }; const { stays } = s.made; o.changed('ring'); if (stays !== undefined) o.kept(made.id, stays); void v.go();
+        const line = stays ? L.keys.lockedHere : stays === false ? L.keys.locked : L.keys.lockedSomewhere; return { ok: true, line: opens(v, made.id) ? line : `${line} ${L.keys.withoutSealed}`, ...(stays ? { stays: true as const } : {}) };
       }
       case 'paper': {
         const paper = await account.newPaper(), salt = b64(rand(16)), made = account.holders.findLast((h) => h.unsure)?.id, at = account.now(); if (made) o.eight.set({ id: made, at, salt, tag: tagOf(salt, lastOf(paper)), noes: 0, after: at + 12 * 60 * MINUTE });
@@ -161,18 +183,19 @@ export function keysOf(o: KeysOf) {
         const inside = s.with ? await account.enterWithPasskey({ create: async () => s.with!, get: async () => s.with! }) : await account.enterWithPaper(s.paper ?? '');
         if (!inside) return { ok: false, line: s.with ? L.keys.noSecret : L.keys.notOurs };
         o.invite.set(undefined); o.changed('joined'); await v.go();
-        return { ok: true, line: `${came(v, L.keys.back(o.upTo()))}${account.guest ? ` ${L.keys.guest}` : ''}` };
+        return { ok: true, line: `${came(v, L.keys.back(o.upTo()))}${account.guest ? ` ${L.keys.guest}` : ''}`, ...whole(v) };
       }
       case 'code': { const secret = b64(newLinkSecret()); return { ok: true, secret, link: `${o.base}/link#${secret}` }; }
       case 'link': {
         end(); let secret: Bytes; try { secret = unb64(s.secret); } catch { return { ok: false, line: L.keys.notFound }; } if (secret.length !== 32) return { ok: false, line: L.keys.notFound };
         const stop = new AbortController(), side = account.vault ? 'old' as const : 'new' as const; linking = { stop, side }; const mine = linking;
-        const { digits, yes } = side === 'old' ? await account.linkOther(secret, stop.signal).then((x) => ({ digits: x.digits, yes: x.letIn })) : await account.linkHere(secret, stop.signal).then((x) => ({ digits: x.digits, yes: x.come }));
-        shut(v); if (linking !== mine) return { ok: false }; mine.yes = yes; return { ok: true, digits: `${digits.slice(0, 3)} ${digits.slice(3)}`, side };
+        if (touched && side === 'old') await account.unlock(touched);
+        try { const { digits, yes } = side === 'old' ? await account.linkOther(secret, stop.signal).then((x) => ({ digits: x.digits, yes: x.letIn })) : await account.linkHere(secret, stop.signal).then((x) => ({ digits: x.digits, yes: x.come }));
+        shut(v); if (linking !== mine) return { ok: false }; mine.yes = yes; return { ok: true, digits: `${digits.slice(0, 3)} ${digits.slice(3)}`, side }; } finally { if (touched) shut(v); }
       }
       case 'yes': {
         const mine = linking; if (!mine?.yes) return { ok: false, line: L.keys.notFound }; await mine.yes(); if (linking === mine) linking = undefined;
-        o.changed(mine.side === 'new' ? 'joined' : 'ring'); await v.go(); return { ok: true, line: mine.side === 'old' ? L.keys.letIn : came(v, L.keys.joined) };
+        o.changed(mine.side === 'new' ? 'joined' : 'ring'); await v.go(); return { ok: true, line: mine.side === 'old' ? L.keys.letIn : came(v, L.keys.joined), ...(mine.side === 'new' ? whole(v) : { me: account.holders.find((h) => h.me)!.id }) };
       }
       case 'no': end(); shut(v); return { ok: true, line: L.keys.nothingOpened };
       case 'remove': {
@@ -188,19 +211,21 @@ export function keysOf(o: KeysOf) {
       case 'show': { const { half } = account; try { const got = await o.reveal(s.kind); return got ? { ok: true, ...got } : { ok: false }; } catch (e) { if (half && e instanceof Shut) return { ok: false, need: 'finger', line: L.keys.withoutSealed }; throw e; } finally { shut(v); } }
     }
   }
-  return {
-    begin,
-    async step(s: KeyStep): Promise<KeyBack> {
+  /** Every line about keys goes out here, and here it gets the word for the lock in this person's hand. */
+  const worded = (b: KeyBack): KeyBack => (b.line ? { ...b, line: own(b.line, o.own) } : b), told = async (s: KeyStep): Promise<KeyBack> => {
       try { return await step(s); } catch (e) {
         if (e instanceof Shut) return { ok: false, need: 'finger' };
         if (e instanceof NotThat) return { ok: false, line: e.alike ? L.keys.alike : L.keys.notThat };
         if (e instanceof Refused && e.why === 'near') return { ok: false, line: L.keys.near(mine(await o.vault())) };
         if (e instanceof CameIn) { o.changed('ring'); return { ok: false, line: L.keys.cameWith(o.nameOf(e.ids[0])) }; }
         if (e instanceof Outdated || e instanceof TooNew) return { ok: false, line: o.app ? L.keys.updateApp : L.keys.update, outdated: true };
-        return { ok: false, line: why(e) ?? L.keys.failed };
+        return { ok: false, line: why(e) ?? L.keys.failed, ...(e instanceof Refused && e.why === 'lone' ? { lone: true as const } : {}), ...(e instanceof Refused && e.why === 'code' ? { used: true as const } : {}) };
       }
-    },
+    };
+  return {
+    begin,
+    step: async (s: KeyStep): Promise<KeyBack> => worded(await told(s)),
     /** Everything is being forgotten, or the records move to another window. */
-    end() { end(); clearTimeout(timer); },
+    end() { end(); waiting = undefined; clearTimeout(timer); },
   };
 }

@@ -43,8 +43,10 @@ export function ticked(c: Ctx, id: Id, done: boolean): Rec[] {
 }
 
 /** Another day or hour for one thing. `null` takes its day away. */
-export function moved(c: Ctx, id: Id, day: Day | null, clock?: string): (Rec | { id: Id; gone: true })[] {
+export function moved(c: Ctx, id: Id, to: Day | null, clock?: string): (Rec | { id: Id; gone: true })[] {
   const h = happening(c, id), of = h ? undefined : c.s.find(id), from = h ?? (of && nextDay(c, of));
+  // Put at half past midnight in the evening, it is for this night, and that hour is on the calendar's next day.
+  const day = to === c.today && clock && from?.state !== 'done' && wall(to, clock) <= c.now && (clock < '04:00' || c.now.slice(0, 10) > to) ? addDays(to, 1) : to;
   // A day taken from a repeating thing is left out for good. Taking the record away would only let the rule put it back.
   if (day === null) return !from ? [] : [c.s.find(from.thing)?.role === 'rhythm' ? { ...from, state: 'skipped' } : { id: from.id, gone: true }];
   const minutes = from?.when.minutes ?? of?.minutes, at = clock ?? from?.when.start?.slice(11), when = { day, ...(at ? { start: wall(day, at) } : {}), ...(minutes ? { minutes } : {}), ...(from?.when.zone ? { zone: from.when.zone } : {}) };
@@ -123,7 +125,7 @@ const ago = (c: Ctx, change: string): boolean => { const all = [...c.s.history].
 /** The name of what an undo left alone, because somebody has changed it since. */
 const named = (c: Ctx, ids: Id[]): string[] => [...new Set(ids.flatMap((id) => { const r = c.s.get(id); return r ? ['role' in r ? r.name : nameOf(c.s, r)] : []; }))];
 
-export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'read' | 'paper' | 'export' | 'forgetEverything' | 'choose' | 'readOlder' | 'greet' | 'offered' | 'mistake' | 'holdBack' | 'tell' }>): Done {
+export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'read' | 'paper' | 'export' | 'forgetEverything' | 'leaveHere' | 'choose' | 'readOlder' | 'greet' | 'offered' | 'mistake' | 'holdBack' | 'tell' }>): Done {
   const id = 'id' in cmd ? cmd.id : undefined, t = id ? c.s.find(id) : undefined;
   switch (cmd.do) {
     case 'undo': { if (ago(c, cmd.change)) return { ok: false, line: L.tooOld };

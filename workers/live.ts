@@ -9,6 +9,7 @@ import { decode, encode } from '@vidura/sync/cbor';
 import { type Call, type In, type Out, type Pass, isNo } from '@vidura/sync/protocol';
 import { httpTransport } from '../packages/sync/src/http.ts';
 import { AS_A_BROWSER } from './online.ts';
+import { forged } from './forged.ts';
 
 const base = process.argv[2] ?? 'http://localhost:8788', built = process.argv[3], owner = process.env.OWNER_KEY ?? '', rounds = Number(process.env.ROUNDS ?? 1);
 const host = new URL(base).hostname === 'localhost' ? 'vidura-app.pages.dev' : new URL(base).hostname, net = httpTransport(base);
@@ -80,7 +81,7 @@ for (const code of (decode(new Uint8Array(await invites.arrayBuffer())) as { cod
     const { tickets } = await call('tickets', { kind: 'read' }, me), ask = (ticket: string) => got('/v1/ask', { method: 'POST', body: JSON.stringify({ job: 'widen_search', version: 1, input: { question: 'that tap' }, ticket }) }).then((r) => r.json() as Promise<{ no?: string; out?: unknown }>);
     const first = await ask(tickets[0]);
     assert.ok('out' in first || first.no === 'resting', `the relay: ${first.no}`);
-    assert.equal((await ask(`${tickets[1].slice(0, -2)}AA`)).no, 'ticket');
+    assert.equal((await ask(forged(tickets[1]))).no, 'ticket');
     if ('out' in first) assert.equal((await ask(tickets[0])).no, 'spent');
     say(`relay: ${first.no ?? 'answered'}`);
   } finally { await call('erase', { sure: true }, me); }

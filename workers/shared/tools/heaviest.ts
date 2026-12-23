@@ -7,21 +7,20 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { add, apply, create, holder, Lock, memberEntry, prove, rand, remove, signIn } from '@vidura/crypto';
 import { nextRing } from '@vidura/crypto/server';
-import { encode } from '@vidura/sync/cbor';
 import { type Call, type In, isNo, LIMITS, type Out, type Pass } from '@vidura/sync/protocol';
 import { httpTransport } from '../../../packages/sync/src/http.ts';
 import { invites } from '../test/lives.ts';
-import { folder, HERE, KEYS, service, type Service, tidy } from '../test/service.ts';
+import { folder, HERE, service, type Service, tidy } from '../test/service.ts';
 
 const HOST = 'vidura-app.pages.dev', disk = folder('heaviest'), seen: Record<string, number[]> = {};
-const note = (name: string, ms: number): void => { seen[name] ??= []; seen[name].push(ms); };
 const spent = (pid: string): number => readdirSync(`/proc/${pid}/task`).reduce((n, t) => { try { return n + Number(readFileSync(`/proc/${pid}/task/${t}/schedstat`, 'utf8').split(' ')[0]); } catch { return n; } }, 0);
 /** Only the runtimes that this process started. */
 const runtimes = (): string[] => { try { return execFileSync('pgrep', ['-P', String(process.pid), '-x', 'workerd'], { encoding: 'utf8' }).split('\n').filter(Boolean); } catch { return []; } };
 const model = () => ({ id: 'msg_test', type: 'message', role: 'assistant', model: 'x', stop_reason: 'end_turn', stop_sequence: null, usage: { input_tokens: 10, output_tokens: 10, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 }, content: [{ type: 'text', text: '{"words":["tap"]}' }] });
 let s: Service, pid = '';
 const start = async () => { const old = new Set(runtimes()); s = await service(HERE, { disk, version: 'abcdef1', model, vars: { FILES: 'r2' } }); pid = runtimes().find((p) => !old.has(p))!; };
-async function cost<T>(name: string, f: () => Promise<T>): Promise<T> { const from = spent(pid), r = await f(); await new Promise((d) => { setTimeout(d, 60); }); note(name, (spent(pid) - from) / 1e6); return r; }
+const keep = (name: string, ms: number) => { const all = seen[name] ?? []; all.push(ms); seen[name] = all; };
+async function cost<T>(name: string, f: () => Promise<T>): Promise<T> { const from = spent(pid), r = await f(); await new Promise((d) => { setTimeout(d, 60); }); keep(name, (spent(pid) - from) / 1e6); return r; }
 
 await start();
 const [code] = await invites(s, 1), h = await holder(), g = await create(h), net = () => httpTransport(s.url);
@@ -60,7 +59,6 @@ await cost('forget everything', () => call('erase', { sure: true }, me)); await 
 // Changes to a ring, as the server checks them: a removal that leaves 31 of 32 holders, sixteen in one request (eight for each ring). Here on Node, whose engine is the same.
 let full = g.state; const others = []; for (let i = 0; i < 31; i++) { const o = await holder(), m = memberEntry(full.ring, o, 'device'); full = apply(full, await add(full, h, g.me, g.key, m)); others.push(m.id); }
 const gone = (await remove(full, h, g.me, g.key, [others[0]])).op; await nextRing(full, gone);
-for (let i = 0; i < 9; i++) { const from = process.cpuUsage(); for (let k = 0; k < 16; k++) await nextRing(full, gone); const u = process.cpuUsage(from); note('sixteen of the largest changes to a ring', (u.user + u.system) / 1000); }
-void encode; void KEYS;
+for (let i = 0; i < 9; i++) { const from = process.cpuUsage(); for (let k = 0; k < 16; k++) await nextRing(full, gone); const u = process.cpuUsage(from); keep('sixteen of the largest changes to a ring', (u.user + u.system) / 1000); }
 for (const [name, all] of Object.entries(seen)) { const o = [...all].sort((a, b) => a - b); process.stdout.write(`${name.padEnd(52)} ${o[o.length >> 1].toFixed(1).padStart(8)} ms in the middle, ${o.at(-1)!.toFixed(1).padStart(8)} at most, of ${o.length}\n`); }
 process.exit(0);

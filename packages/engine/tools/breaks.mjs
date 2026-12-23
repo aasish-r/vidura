@@ -850,7 +850,7 @@ const BREAKS = [
   ['a reader that writes 02:00 for 2 pm is believed', 'packages/assistant/src/turn.ts', "daySaidOf(asSaid(read0, whole), whole, h)", "daySaidOf(read0, whole, h)", 'hours', 'a reader who writes the other half'],
   ['every 2 weeks is for two weeks', 'packages/assistant/src/gate.ts', "(?:(?:for|over|por|", "(?:(?:every|for|over|por|", 'how-often', 'every so many weeks'],
   ['a dose every two weeks is filed without a yes', 'packages/assistant/src/turn.ts', "if (!yes && deeds[0]?.dose && !atOnce(deeds))", "if (false)", 'how-often', 'every so many weeks'],
-  ['with a model a weekly dose is filed without a yes', 'packages/assistant/src/turn.ts', "if (!atOnce([dose])) { behind(", "if (false) { behind(", 'dose-question', 'no word says a day'],
+  ['with a model a weekly dose is filed without a yes', 'packages/assistant/src/turn.ts', "if (!atOnce([dose])) { behind(", "if (false) { behind(", 'how-often', 'nothing filed before the yes'],
   ['"twice a week" is every day', 'packages/assistant/src/turn.ts', "if (g.often && hours.length)", "if (false && hours.length)", 'how-often', 'how often is asked'],
   ['a yes can be given on a locked screen that does not show what it is for', 'packages/assistant/src/turn.ts', "rings: p.rings!, aside: text,", "rings: p.rings!,", 'how-often', 'two doses on one day'],
   ['what waits for its yes asks for an hour that was said', 'packages/engine/src/open-hour.ts', "if (!p || p.often || p.right)", "if (!p)", 'how-often', 'two doses on one day'],

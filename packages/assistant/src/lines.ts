@@ -117,6 +117,9 @@ export const LINES = table({
   ringsNot: { en: 'This does not ring yet. When shall I remind you?', hi: 'Yeh abhi nahi bajega. Kab yaad dilana hai?' },
   remindWhat: { en: 'What shall I remind you of then?', hi: 'Us waqt kya yaad dilana hai?' },
   whichDay: { en: 'Which day, for {thing}?', hi: '{thing} kis din?' },
+  /** One number that could be a sum, in a sentence that nobody read. */
+  spentIt: { en: '{sum}: did you spend it?', hi: '{sum}: kya yeh kharch hue?' },
+  yesSpent: { en: 'Yes, {money}', hi: 'Haan, {money}' },
   howMuch: { en: 'How much was it?', hi: 'Kitna tha?' },
   twoSums: { en: 'Your two devices read this differently: {a}, and {b}. Which is right?', hi: 'Aapke do devices ne ise alag padha: {a}, aur {b}. Kaun sa sahi hai?' },
   oneSum: { en: 'Your other device read {b} in this. Shall I file it?', hi: 'Aapke doosre device ne isme {b} padha. Likh lein?' },
@@ -225,7 +228,8 @@ export const LINES = table({
   mayGoYes: { en: 'Yes, you may', hi: 'Haan, poochh lein' },
   mayGoNo: { en: 'No, keep it here', hi: 'Nahi, yahin rahe' },
   makeTask: { en: 'Make it a task', hi: 'Ise kaam bana dein' },
-  thisWorks: { en: 'This I can read here:', hi: 'Yeh yahan padha ja sakta hai:' },
+  /** It stands under a sentence that was not read, and must not be taken for an answer to it. */
+  thisWorks: { en: 'For example, this I can read here:', hi: 'Misaal ke liye, yeh yahan padha ja sakta hai:' },
   worksHere: { en: 'Lunch 400', hi: 'Lunch 400 diye' },
   needInvite: { en: 'To read more than that, I need an invite.', hi: 'Isse zyada padhne ke liye ek invite chahiye.' },
   haveInvite: { en: 'I have one', hi: 'Mere paas hai' },

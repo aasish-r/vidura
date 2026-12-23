@@ -28,6 +28,7 @@ const LANES = [
         { run: node('evals/masking/caught.mjs', '--show') },
         { run: node('evals/assistant/perfect.mjs', '--min', '0.99', '--lost', '0') },
         { run: node('evals/heard/run.mjs', '--show', '--check') },
+        { run: node('evals/spent/run.mjs', '--show', '--check') },
         ...['en,es', 'pt,fr,te'].map((x) => ({ run: node('evals/heard/slips.mjs', `--only=${x}`) })),
         { run: node('evals/guard/score.mjs', '--floor') },
         { run: node('evals/guard/score.mjs', 'recorded', '--floor') },

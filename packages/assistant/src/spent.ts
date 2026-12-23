@@ -39,10 +39,10 @@ const COUNTED = any(String.raw`am|pm|baj[ae]y?|ghant[ae]|hours?|hrs?|h|min|mins|
   kgs?|kilos?|g|gms?|grams?|kms?|kilometers?|m|meters?|miles?|cm|mm|ft|feet|inch(?:es)?|ml|l|lit(?:er|re)s?|mg|mcg|units?|degrees?|deg|percent|kcal|calories|bpm|mbps|gb|mb|steps|kadam|laps|rounds|sets|reps|pushups?|push-ups?|squats?|pages?|panne|chapters?|marks|runs?|wickets?|overs|goals?|points?|votes|likes|followers|views|number|nambar|no
   nimisha\w*|kilomitar|kilometar|kilomeetar|mark|logo|log[ao]n?|aadmi|janalu
   tablets?|goli|goliyan|maathirai|maatralu|pills?|capsules?|drops|puffs|doses?|spoons?|chammach|log|logon|people|persons?|members|kids|bachche|bacche|students|guests|mandi|per|peru|eggs?|ande|rotis?|chapatis?|idlis?|dosas?|cups?|gila+s|glass|glasses|bottles?|packets?|pieces?|pcs|copies|tickets?|seats?|photos?|videos?|messages?|msgs?|calls?|mails?|emails?|times|baar|floors?|manzil|st|nd|rd|th|se|sey`);
-const NUMBERED = any(String.raw`hall|room|flat|house|bus|train|gate|platform|sector|floor|class|page|chapter|ch|no|number|nambar|num|seat|row|bed|ward|block|plot|lane|line|route|exit|unit|level|version|v|episode|ep|season|part|step|day|week|year|age|umar|umr|weight|wazan|vajan|wajan|vazan|height|sugar|glucose|bp|pulse|temp|temperature|fever|bukhar|battery|score|scored|rank|roll|marks|exam|test|iphone|galaxy|pixel|redmi|oneplus|windows|ps|gta|at|by|till|until|after|before|since|born|pin|code|otp|cvv|account|ac|upto|above|below|under|max|min|limit|budget|target|goal`);
+const NUMBERED = any(String.raw`hall|room|flat|house|bus|train|gate|platform|sector|floor|class|page|chapter|ch|no|number|nambar|num|seat|row|bed|ward|block|plot|lane|line|route|exit|unit|level|version|v|episode|ep|season|part|step|day|week|year|age|umar|umr|weight|wazan|vajan|wajan|vazan|height|sugar|glucose|bp|pulse|temp|temperature|fever|bukhar|battery|score|scored|rank|roll|marks|exam|test|iphone|galaxy|pixel|redmi|oneplus|windows|ps|gta|at|by|till|until|after|before|since|born|pin|code|otp|cvv|account|ac|upto|above|below|under|max|min|limit|budget|target|goal|in`);
 const alone = (re: () => RegExp, w: Word | undefined) => !!w && re().exec(w.low)?.[0] === w.low;
 /** A reading, or somebody's age: "bukhar 102 tak gaya", "Meera 26 ki ho gayi". */
-const READING = any(String.raw`bukhar|bukha+r|fever|jwaram|kaichal|temperature|sugar|bp|weight|wazan|vajan`), CURE = any(String.raw`dawai|dava|medicines?|tablets?|doctor|test|strips?|kilo|kg`), AGE = /^(?:k[aei] )?ho g[ay]/;
+const READING = any(String.raw`weigh(?:ed|s)?|measured|bukhar|bukha+r|fever|jwaram|kaichal|temperature|sugar|bp|weight|wazan|vajan`), CURE = any(String.raw`dawai|dava|medicines?|tablets?|doctor|test|strips?|kilo|kg`), AGE = /^(?:k[aei] )?ho g[ay]/;
 const reads = ({ words, to }: Sum): boolean => { const line = words.map((w) => w.low).join(' '); return (READING().test(line) && !CURE().test(line)) || (AGE.test(words.slice(to).map((w) => w.low).join(' ')) && !WENT().test(line.replace(/ho g[ay]\w*/g, ''))); };
 const counts = ({ words, from, to, bare, ...x }: Sum): boolean => bare && (reads({ words, from, to, bare, ...x }) || alone(NUMBERED, words[from - 1]) || alone(COUNTED, words[to]));
 
@@ -58,6 +58,8 @@ const WENT = any(String.raw`(?:u+r?da+h?|ud+h?a+|u[dr]+h?|ph?oo?n?k|fu+n?k|thok|
 /** Bought, eaten, filled, booked: money went for the thing itself. */
 const GOT = any(String.raw`khar?ee?d[aei]*(?: ${DID})?|kharid[aei]*(?: ${DID})?|(?:mang|bhar|dal|kar)a?[vw]?a+y?[aei]*(?: ${DID})?|[a-z]{3,}[vw]a+[yi][aei]*(?: ${DID})?|(?:order|book|le|kha|pi+) ${DID}|le a+y?[aei]+|kh[ae]+y[aei]+|pi+y?[aei]+|li|li[ay]?[aei]|liy[aei]|bought|(?<=mujhse.*)le li[ay]?e|le li[ay]?e(?= .*mujhse)
   (?:chey|ch[ei])y?inch[ae]+nu?|kon+[ae]+nu?|ch[ei]su?kun+[ae]+nu?|(?<=(?:hundi|gudi).*)v[ei]+s[ae]+nu?|(?<=ticket.*)[ei]+d[ue]t+h?en|v[ae]a?n?g[iu]+nen|v[ae]+n?gi+t+en`);
+/** "Paid 200 less", "paid 1200 for four of us": a plain English sentence is not read here. It takes a word of ours beside the English one. */
+const ENGLISH = /^(?:spend|spent|pay|paid|bought)$/, OURS = any(String.raw`ka|ke|ki|ko|me|mein|mei|pe|par|aaj|kal|abhi|maine|yaar|bhai|kiy?[ae]|hu[ae]|lo|la|le|ku|kosam|ivala|innaiku|inniki|eeroju|ninna|nethu|naanu?|nenu`);
 /** "520 ka dinner kiya": done, for that sum. */
 const DONE = /(?<=\| (?:ka|ki|ke) (?:[a-z]+ ){1,3}|(?<![a-z])(?:recharge|payment|shopping|repair|service|servicing|booking) )(?:kar )?(?:kiy?[ae]|diy[ae]|liy[ae]|karay?[ae]|karwaya)(?![a-z])/;
 /** Somebody it was handed to is no thing it was spent on: that may be lent. */
@@ -67,6 +69,7 @@ const HANDED = /^(?:de|di|diy?[ae]|di[ay]?e|i+ch|k[uo]d[ue]t|pay|paid|spend|spen
 
 /** Money that is to be paid, came back or came in, a no, a wish, a plan, a price that is only asked. */
 const ELSE = any(String.raw`nah?i+n?|nai|mat|not|no|never|without|bina|didn.?t|don.?t|kitn[aei]|kya|kaisa|how|what|agar|if|shayad|maybe|ya|or|but|lekin|magar|aur|and|mari+yu|mattum
+  less|extra|more|fewer|advance|zy?a+da+|ka+m|split|share|claim|each|half|a+dh[aei]|per|us|among|between
   kaash|kash|laut\w*|tirigi|thirigi|thirumb\w*|tirumb\w*|kit+a ir[ui]n\w*|padipoy\w*|tholan\w*|walked|said|(?:i+c+h+|pet+|kon+|kat+)(?:adu|a+ru|indi)|(?:k[uo]d[ue]th?|va+ngin|kat+in|po+t+)(?:a|a+n|a+r|a+ru|a+nga|a+l)
   mil|mil[aei]|mil[ae]?g[aei]|milenge|received?|got|salary|refund\w*|cashback|credit\w*|jeet[aei]*|jit[aei]*|kamay[ae]*|won|earned|wapas|vapas|back|return\w*|udh?a+r|dha+r|appu|kadh?an|katan|rin|loan|lent|borrow\w*|owes?|karz|ba+ki|pending|due|bach[aei]*|bachay[ae]|gir[aei]*|found|lost|kho|gum
   chahiye|chaiye|karn[aei]|den[aei]|bharn[aei]|len[aei]|dun?g[ai]|denge|deg[aei]|dedo|do|karung[ai]|padeg[aei]|lageg[aei]|lagenge|will|need|want\w*|should|must|price|rate|daam|keemat|costs?|sale|offer|discount|off|budget|limit|goal|target|save|saved|remind\w*|yaad|tomorrow|next
@@ -90,7 +93,7 @@ const TRADE = any(String.raw`[vw]a+l[aei]|driver|guard|maid|bai|dhobi|malik|secu
 const TO = /^(?:ko|ku|kku|to|kitta)$/, GROWN = /[a-z]{2}(?:kku|kki)$/, WHEN = /^(?:subah|sham|shaam|raat|dopahar|kal|aaj|morning|evening|night)$/;
 /** "Kiran ko", "கிரண் க்கு": money handed to somebody who is no trade. "ki" is "to" only beside a Telugu verb: in Hindi it is "of". */
 export const toSomebody = (s: string | Word[]): boolean => {
-  const all = typeof s === 'string' ? wordsOf(s) : s, telugu = all.some((x) => /^i+c+h?h?[ae]/.test(x.low)), some = (w: string, x: Word) => !/\d/.test(w) && !WHEN.test(w) && !alone(TRADE, { ...x, low: w });
+  const all = typeof s === 'string' ? wordsOf(s) : s, telugu = all.some((x) => /^i+(?:c+h*)+[ae]/.test(x.low)), some = (w: string, x: Word) => !/\d/.test(w) && !WHEN.test(w) && !alone(TRADE, { ...x, low: w });
   return all.some((x, i) => { if (alone(TRADE, all[i - 1])) return false; const next = all[i + 1]?.low ?? ''; return ((TO.test(next) || (telugu && next === 'ki')) && some(x.low === 'ji' ? all[i - 1]?.low ?? 'ji' : x.low, x)) || ((GROWN.test(x.low) || (telugu && /[a-z]{3}ki$/.test(x.low))) && some(x.low.replace(/(?:u?kku|i?kki|ki)$/, ''), x)); });
 };
 /** Words that say nothing about what it went for. */
@@ -105,16 +108,16 @@ export function spentOn(raw: string, usual = 'INR'): Act | null {
   const had = HAD_TO.test(line); if (had) line = line.replace(HAD_TO, 'diye diye').replace(CAME(), (x) => x.split(' ').map(() => 'the').join(' ')); else if (CAME().test(line.replace(/(?<![a-z])(?:le|de) a+y?[aei]+/, '').replace(/(?<![a-z])(?<!pais[ae] )a+y[aei]+(?= .*\| (?:diy?e|kharch|lag|paid|spent))/, ''))) return null;
   // "Samosa aur chai, 110 kharcha hua": two things for one sum. After the sum, "and" begins another thing.
   if (ELSE().test(line.replace(/(?<= )(?:aur|and)(?= .*\|)|(?<![a-z])karne(?= k[aei] )/g, 'the')) || OTHER_DAY().test(line) || (byAnother(words) && !/(?<![a-z])mujh?se(?![a-z])/.test(line)) || TOGETHER().test(line) || GIVEN_ME.test(line)) return null;
-  const went = WENT().exec(line) ?? GOT().exec(line) ?? DONE.exec(line); if (!went || (HANDED.test(went[0]) && toSomebody(words))) return null;
+  const went = WENT().exec(line) ?? GOT().exec(line) ?? DONE.exec(line); if (!went || (ENGLISH.test(went[0]) && !OURS().test(line)) || (HANDED.test(went[0]) && toSomebody(words))) return null;
   // What is left when the sum, the word for spending and the small words are taken out is what it went for.
   const before = line.slice(0, went.index).split(' ').filter(Boolean).length, long = went[0].split(' ').length, low = line.split(' '), left = rest.map((w, i) => ({ own: w.own, low: low[i] })).filter((_, i) => i < before || i >= before + long), what = thingIn(left); if (what.length > 5) return null;
   return act('spend', { what: what.map((w) => w.own).join(' '), amount: sum.said, day: left.some((w) => YESTERDAY.has(w.low)) ? 'yesterday' : 'today' });
 }
 
 /** The one number in a sentence that nobody could read, where it could well be money the person spent: it is worth a question. Not where it is an hour, a date, a dose, a count or a reading, is owed or came in, or stands beside a code or a card. */
-export function maybeSpent(raw: string, usual = 'INR'): { minor: number; what: string; yesterday: boolean } | undefined {
-  if (/[?;:/%°]/.test(raw.replace(/\/-/g, '')) || sealed(raw).length || speaks(raw)) return undefined; const sum = oneSum(raw, usual); if (!sum || counts(sum) || sum.minor > 10_000_000 || (sum.bare && (sum.minor < 1000 || /^(?:19|20)\d\d$/.test(sum.said)))) return undefined;
+export function maybeSpent(raw: string, usual = 'INR'): { said: string; minor: number; what: string; yesterday: boolean } | undefined {
+  if (/[?;:/%°]/.test(raw.replace(/\/-/g, '')) || sealed(raw).length || speaks(raw) || /\d (?:a|an|per) [a-z]/i.test(raw)) return undefined; const sum = oneSum(raw, usual); if (!sum || counts(sum) || sum.minor > 10_000_000 || (sum.bare && (sum.minor < 1000 || /^(?:19|20)\d\d$/.test(sum.said)))) return undefined;
   const { words, from, to } = sum, line = words.map((w) => w.low).join(' '); if (alone(CAME, words[to]) && !/bill/.test(line)) return undefined;                  // "88 aaye": marks, or money that came
   if (ELSE().test(line.replace(HAD_TO, '').replace(/(?<=(?:bill|biyyam).*)vachindi(?![a-z])|(?<=bill.*)vandhuchu(?![a-z])/, '')) || OTHER_DAY().test(line) || byAnother(words) || GIVEN_ME.test(line)) return undefined;
-  return { minor: sum.minor, what: thingIn([...words.slice(0, from), ...words.slice(to)]).map((w) => w.own).join(' '), yesterday: words.some((w) => YESTERDAY.has(w.low)) };
+  return { said: words.slice(from, to).map((w) => w.own).join(' '), minor: sum.minor, what: thingIn([...words.slice(0, from), ...words.slice(to)]).map((w) => w.own).join(' '), yesterday: words.some((w) => YESTERDAY.has(w.low)) };
 }

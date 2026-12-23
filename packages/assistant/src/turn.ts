@@ -22,6 +22,7 @@ import { daySaid } from './daywords.ts';
 import { asDevice, back, type Tablet, tabletIs } from './device.ts';
 import { tabletWord } from './remedy.ts';
 import { reminds } from './remind.ts';
+import { maybeSpent } from './spent.ts';
 import { mealed, mealPart, plain as plainWords } from './meals.ts';
 import { aboutIt, hourMarked, hourSaid, hoursIn, partSaid, repairs, soonSaid, timeOnly, which } from './which.ts';
 import { doseIn, ended, endsIt, ERRAND, leftOut, meant, namedIn, namesOne, NOT_TO_TAKE, oddName, onlyNow, overdose, saysMedicine, SHOP, strange, timesADay, tooMany, tookIt, unnamed } from './medicine.ts';
@@ -123,6 +124,8 @@ export async function turn(said: string, h: Hands): Promise<Answer> {
   if (!here && mute && onlyWhen(text)) return ask({ need: 'what', said: text, when: true }, v, { ...nothing(keep), sent });
   // "Kept, and not read" is no answer to somebody who asked to be reminded.
   if (!here && got.why !== 'unasked' && mute && reminds(text) && !wants(text, h.me) && !advice(text)) return { ...await asTask(text, h), sent };
+  // Kept and not read, and one number in it could well be money: one question, and no example that looks like an answer.
+  const sum = !here && mute && !wants(text, h.me) && !advice(text) ? maybeSpent(text, h.me.currency) : undefined; if (sum) return { ...nothing(keep), ...wasSpent(sum, got.why!, h, v), sent };
   if (wants(text, h.me)) return { ...await carryOut(limited({ acts: here?.acts ?? [], unsure: 'none' }, text, h.me), text, h, mask, v, keep, sent, true), ...later };
   if (here) return { ...await carryOut(here, text, h, mask, v, keep, sent, true), provisional: true, ...later };
   const weighing = await bare(text, h, mask, v, keep, sent); if (weighing) return { ...weighing, ...later };
@@ -152,6 +155,7 @@ const same = (a: Deed[], b: Deed[]) => { const key = (d: Deed) => JSON.stringify
 export async function settle(o: Option, said: string, h: Hands, before?: string): Promise<Answer> {
   const v = voiceFor(h.me.address, said), keep = blank(said);
   if (o.pending) return ask(o.pending, v, { ...nothing(keep), state: 'asking' });
+  if (o.unread) return { ...nothing(keep), line: without(o.unread, h, v), again: true };
   if (o.tablet) return turn(said, { ...h, me: { ...h.me, tablet: o.tablet } });
   if (o.gives) { const { id, choice, line } = o.gives, change = await h.givesWay(id), a = await answerIt([choice], said, h, new Mask(h.me), v, nothing(keep), false, line); return { ...a, ...(change ? { change } : {}) }; }
   if (o.stands) return { ...nothing(keep), state: 'done', line: say('noted', {}, plainVoice(v)) };
@@ -514,6 +518,12 @@ function taskOrMoney(said: string, h: Hands, v: Voice): { state: 'asking'; quest
   const what = said.slice(0, 200), spend: Deed = { do: 'spend', what, when: { day: h.me.today } };
   return { state: 'asking', question: { text: say('taskOrMoney', {}, plainVoice(v)), options: [
     { key: 'task', label: say('aTask', {}, v), deeds: [{ do: 'task', what, when: {} }] }, { key: 'money', label: say('someMoney', {}, v), pending: { deed: spend, need: 'amount' } }, { key: 'words', label: say('onlyWords', {}, v) }] } };
+}
+/** "340: did you spend it?" A no leaves the words as they are. */
+function wasSpent(s: NonNullable<ReturnType<typeof maybeSpent>>, why: Why, h: Hands, v: Voice): { state: 'asking'; question: NonNullable<Answer['question']> } {
+  const money = { minor: s.minor, currency: h.me.currency };
+  return { state: 'asking', question: { text: say('spentIt', { sum: s.said }, plainVoice(v)), options: [
+    { key: 'yes', label: say('yesSpent', { money: h.f.money(money.minor, money.currency) }, v), deeds: [{ do: 'spend', what: s.what, money, when: { day: s.yesterday ? addDays(h.me.today, -1) : h.me.today } }] }, { key: 'no', label: say('noMedicine', {}, v), unread: why }] } };
 }
 /** "138 bucks", said where no money is called that. Guessed, it would stand in the records as rupees or dollars that nobody spent. */
 const whichMoney = (d: Deed, among: Money[], h: Hands, v: Voice): { text: string; options: Option[] } => ({ text: say('whichMoney', {}, plainVoice(v)), options: [...new Map([...among, { minor: among[0].minor, currency: h.me.currency }].map((m) => [m.currency, m])).values()].slice(0, 5).map((m) => ({ key: m.currency.toLowerCase(), label: h.f.money(m.minor, m.currency), deeds: [{ ...d, money: m }] })) });

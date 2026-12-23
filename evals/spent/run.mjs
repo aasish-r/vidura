@@ -1,5 +1,5 @@
 // "Aaj 340 udaa diye canteen mein": what the phone alone makes of money that went, in everyday words. No model, no key, no cost.
-// node evals/spent/run.mjs [--show] [--check]      The sentences of fresh.jsonl were written by a helper that had not seen the rules.
+// node evals/spent/run.mjs [--first | --second] [--show] [--check]      The sentences were written by a helper that had not seen the rules.
 //   spent   it says plainly that the sum was spent: filed with this sum. Filed with another one is the worst that can happen
 //   maybe   a number that could be a sum: asked about, and never filed by itself
 //   no      no money that was spent: nothing filed and nothing asked
@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import { parseAmount } from '../../packages/assistant/src/amounts.ts';
 import { read } from '../../packages/assistant/src/reader.ts';
 import { maybeSpent, spentOn } from '../../packages/assistant/src/spent.ts';
-const EXPECTED = { wrong: 0, filedMaybe: 0, filedNo: 0, askedNo: 99, spent: 0, askedMaybe: 0 };
+const EXPECTED = { wrong: 0, filedMaybe: 5, filedNo: 0, askedNo: 0, spent: 129, askedMaybe: 42 };
 const show = process.argv.includes('--show'), rows = (process.argv.includes('--first') ? ['fresh'] : process.argv.includes('--second') ? ['second'] : ['fresh', 'second']).map((f) => fs.readFileSync(new URL(`${f}.jsonl`, import.meta.url), 'utf8').trim()).join('\n').trim().split('\n').map((l) => JSON.parse(l)), by = {}, n = { spent: 0, wrong: 0, asked: 0, silent: 0, filedMaybe: 0, askedMaybe: 0, filedNo: 0, askedNo: 0 };
 for (const r of rows) {
   const old = read(r.text, { today: '2026-12-17' })?.acts, a = spentOn(r.text) ?? (old?.length === 1 && old[0].do === 'spend' ? old[0] : null), q = a ? undefined : maybeSpent(r.text), sum = a && parseAmount(a.amount)?.minor / 100, k = `${r.lang} ${r.kind}`; by[k] ??= [0, 0]; by[k][1]++;

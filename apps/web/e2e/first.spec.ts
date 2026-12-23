@@ -73,10 +73,24 @@ for (const [width, height] of [[320, 568], [390, 780], [780, 390], [1360, 700]] 
 });
 test('the first day of somebody who says no: what is offered works, a tablet keeps its hour, and nothing is asked twice', async ({ page }) => {
   await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, HARD); await button(page, 'No, keep it here').click();
-  await expect(page.getByText('This I can read here:')).toBeVisible(); await button(page, 'Lunch 400').click(); await expect(bar(page)).toHaveValue('Lunch 400'); await bar(page).press('Enter'); await expect(page.locator('.turn .voice')).toContainText('₹400');
+  await expect(page.getByText('For example, this I can read here:')).toBeVisible(); await button(page, '“Lunch 400”').click(); await expect(bar(page)).toHaveValue('Lunch 400'); await bar(page).press('Enter'); await expect(page.locator('.turn .voice')).toContainText('₹400');
   await tell(page, 'My thyroid tablet, at 6, the small one'); await expect(button(page, '06:00, every day')).toBeVisible(); await expect(button(page, '18:00, every day')).toBeVisible(); await button(page, '06:00, every day').click(); await expect(page.locator('.turn .voice')).toContainText('06:00');
   await tell(page, 'Every day at 6 in the morning, please.'); await expect(page.getByText('What shall I remind you of then?')).toBeVisible(); await tell(page, 'water the plants'); await expect(page.locator('.turn .voice')).toContainText('06:00');
   await expect(button(page, 'Yes, you may')).toHaveCount(0);
+});
+test('an example that was tapped and not touched is gone when the app is opened again, what stood before it is not, and one that was changed stays', async ({ page }) => {
+  // The new demo begins anew each time; the words in the bar are kept in the browser.
+  const example = button(page, '“Lunch 400”'), unread = async () => { await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, HARD); await button(page, 'No, keep it here').click(); await expect(example).toBeVisible(); };
+  const reopened = async (words: string) => { await page.waitForTimeout(300); await page.goto('about:blank'); await page.goto('/?demo=new'); await expect(button(page, 'Madam')).toBeVisible(); await page.waitForTimeout(300); await button(page, 'Madam').click(); await expect(bar(page)).toHaveValue(words); };
+  await unread(); await example.click(); await expect(bar(page)).toHaveValue('Lunch 400'); await reopened('');
+  await unread(); await bar(page).fill('milk'); await example.click(); await expect(bar(page)).toHaveValue('milk\nLunch 400'); await reopened('milk');
+  await unread(); await example.click(); await bar(page).fill('Lunch 450'); await reopened('Lunch 450');
+});
+test('one number that could be money is one question with two answers, and no example stands there', async ({ page }) => {
+  await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, HARD); await button(page, 'No, keep it here').click();
+  await tell(page, 'aaj 340 udaa diye canteen mein'); await expect(page.locator('.turn .voice')).toContainText('₹340');
+  await tell(page, '340 yaar scene hai canteen'); await expect(page.getByText('340: kya yeh kharch hue?')).toBeVisible(); await expect(page.locator('.works')).toHaveCount(0); await expect(button(page, 'Nahi')).toBeVisible();
+  await button(page, 'Haan, ₹340').click(); await expect(page.locator('.turn .voice')).toContainText('₹340'); await expect(page.getByText('kya yeh kharch hue')).toHaveCount(0);
 });
 test('the day of Shanta, with large text: her tablets are read here, the question says who would read more, and a reminder without an hour says so', async ({ page }) => {
   await grow(page, 'large'); await page.setViewportSize({ width: 390, height: 780 }); await page.goto('/?demo=new'); await button(page, 'Madam').click();

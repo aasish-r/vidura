@@ -455,7 +455,9 @@ export class Store {
       if (src(o.id, o.f) !== (o.src ?? at)) kept.push(o);                      // o.src: undoing an undo
       else back(o.id, o.f, o.was, o.v, { src: o.wasSrc ?? '0', wasSrc: o.src ?? at });
     }
-    const change: Change = { at: this.stamp(), by, undoes: at, ops }; this.receive(change); return { change, kept };
+    const now = this.stamp();
+    // What is taken off again is taken off with everything this very change puts back into it, or an old "done" would lift it out.
+    const change: Change = { at: now, by, undoes: at, ops: ops.map((o) => (o.f === 'gone' && o.v ? { ...o, over: [...o.over ?? [], now] } : o)) }; this.receive(change); return { change, kept };
   }
   /** Is anything of this change still in the records? What `agree` took off is not, though nobody took it back. */
   holds(at: Stamp): boolean { return !!this.log.get(at)?.ops.some((o) => this.regs.get(o.id)?.[o.f]?.src === at && !this.off.has(o.id)); }

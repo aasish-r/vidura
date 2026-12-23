@@ -5,6 +5,7 @@ import type { DayViews } from '../views/day.ts';
 import type { Ctx, Impl } from '../views/types.ts';
 import { canBeTask, replyOf, waitedOut, waits } from '../reply.ts';
 import { openHours, rings } from '../open-hour.ts';
+import { askedHere, silence } from '../ringing.ts';
 import { folded, saidOn } from './said.ts';
 import { inWords, tonight, upper, weekday } from '../format.ts';
 import { L, to } from '../lines.ts';
@@ -88,7 +89,7 @@ export const dayViews: Pick<Impl<DayViews>, 'day'> = {
     // One thing at most stands out: the longest task still ahead of her today.
     const chief = isToday ? below.filter((h) => c.s.find(h.thing)?.role === 'task' && (h.when.minutes ?? 0) >= 45).sort((x, y) => y.when.minutes! - x.when.minutes!)[0] : undefined;
     // While the hour of a medicine is open, nobody is told that nothing is fixed.
-    const asks = isToday ? openHours(c).open.reverse().map(({ h, r }) => ({ id: h.id, said: h.text ?? '', text: r.question!.text, options: r.question!.options.map(({ key, label }) => ({ key, label })), ...(rings(c) ? { mayRing: true as const } : {}) })) : [];
+    const asks = isToday ? openHours(c).open.reverse().map(({ h, r }) => ({ id: h.id, said: h.text ?? '', text: askedHere(c, h.text ?? '', r.question!.text), options: r.question!.options.map(({ key, label }) => ({ key, label })), ...(rings(c) && !(silence(c) === 'cannot' && askedHere(c, h.text ?? '', r.question!.text) !== r.question!.text) ? { mayRing: true as const } : {}) })) : [];
     const bare = !above.length && !parts.noHour.length && !below.length, young = isToday && !firstDay(c);
     const first = isToday ? firstPage(c, bare) ?? back(c) : undefined, said = first ?? (isToday ? line(c, parts, night) : undefined), slept = sleptBefore(c, d), rest = isToday ? restOfWeek(c) : undefined;
     return {

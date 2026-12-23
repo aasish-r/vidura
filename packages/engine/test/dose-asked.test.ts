@@ -133,6 +133,17 @@ test('a name that nobody can match for certain is said to be unsure, all marks a
   assert.equal(await asks([...medicine('BP tablet', '08:00'), ...medicine('Calcium', '08:00', {}, 'other')], 'थायरॉइड की गोली ली क्या?'), 'Pakka nahi ki kaunsi dawai ki baat hai. Aaj mark hai: BP tablet, 08:10; Calcium, 08:10.', 'all of them, and none is picked');
   assert.match(await asks([...medicine('Calcium', '08:00'), ...medicine('Vitamin D', '08:00', {}, 'other')], 'Did I take vitamin C?'), /^I know of no vitamin C\. /, 'and this one is certain');
 });
+test('the day of a mark is in the words as well, whatever a reader wrote', async () => {
+  // "It went down yesterday", read as today, marked today's: nothing rang any more, and the answer said that it was taken.
+  const said = async (words: string, m: Partial<Act>) => { const l = life('09:10', BP(), { do: 'log', ...m }); await l.e.run({ do: 'connect', source: 'model', on: true }); await l.e.say(words); return l.e.store.between('2026-12-15', WED).filter((h) => h.act === 'do' && h.state === 'done' && isDose(l.e.store, h) || (h.act === 'do' && h.state === 'done' && /BP/.test(h.text ?? ''))).map((h) => h.when.day); };
+  for (const words of ['took the BP tablet yesterday, forgot to say', 'that BP tablet finally went down yesterday after a long fight', 'BP tablet kal li thi, batana bhool gaya', 'nethu BP tablet potten, solla marandhuten', 'took the BP tablet on Monday, forgot to say']) for (const day of ['today', '', 'yesterday']) assert.deepEqual(await said(words, { day }), ['2026-12-21'], `${words} (${day})`);
+  for (const words of ['took the BP tablet sometime last week, forgot to say', 'forgot the BP tablet yesterday but took it now', 'took the BP tablet a few days ago I think it was']) assert.deepEqual(await said(words, { day: 'today' }), [], `${words}: nobody can tell, so nothing is marked`);
+  for (const words of ['just had the BP tablet, finally, after a long fight', 'took my daily BP tablet before the walk, at last', 'BP tablet done for the day, happy now']) assert.deepEqual(await said(words, { day: 'today' }), ['2026-12-22'], words);
+});
+test('two names in one tablet, and "everything"', async () => {
+  const l = life('09:10', medicine('Calcium and Vitamin D', '09:00')); for (const words of ['Did I take vitamin D?', 'Did I take the calcium?', 'Did I take my vitamins?', 'Did I take Calcium and Vitamin D?', 'Did I take everything today?']) assert.equal(await l.line(words), `Calcium and Vitamin D, today: not marked. ${CANNOT}`, words); assert.match((await l.line('Did I take vitamin C?'))!, /^I know of no vitamin C\./);
+  const none = life('09:10', BP()); await none.e.run({ do: 'connect', source: 'model', on: false }); assert.notEqual((await none.e.say('Did I pack everything today?')).noTask, true);
+});
 test('a question about a tablet is read without its mark, is not quoted, and nobody offers to make a task of it', async () => {
   const l = life('09:10', BP()); assert.equal(await l.line('maine BP goli li kya'), `BP tablet, today: not marked. ${CANNOT}`); await l.e.say('took the BP tablet'); assert.equal(await l.line('Have I already had my BP tablet today?'), 'BP tablet, today: marked at 09:10.');
   const u = life('09:10', BP()); await u.e.run({ do: 'connect', source: 'model', on: false }); const t = await u.e.say('is the BP tablet the white thing in the drawer?'); assert.equal(t.unread, 'held'); assert.equal(t.noTask, true); assert.ok((await u.e.once('day', { day: '2026-12-22' })).waiting!.every((w) => !w.held));

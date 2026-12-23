@@ -38,7 +38,7 @@ export function LockOffer({ when, first, onDone }: { when: boolean; first?: stri
     <Card>
       {first ? <Voice>{mine(LOCK.first)}</Voice> : <p>{mine(LOCK.line)}</p>}
       {said.value && <p class="second">{said.value} <To place={{ to: 'recovery' }} class="used">{LOCK.paper}</To></p>}
-      {gate.gate ?? <Pair><Button look="main" small disabled={busy.value} onClick={() => void lock()}>{LOCK.yes}</Button><Button small onClick={() => finish({ ok: true, line: LOCK.no }, 'no')}>{COPY.keys.notNow}</Button></Pair>}
+      {gate.gate ?? <Pair beside><Button look="main" small disabled={busy.value} onClick={() => void lock()}>{LOCK.yes}</Button><Button small onClick={() => finish({ ok: true, line: LOCK.no }, 'no')}>{COPY.keys.notNow}</Button></Pair>}
       {first && <Why><p>{mine(LOCK.firstWhy)}</p><To place={{ to: 'recovery' }} class="used">{LOCK.paper}</To></Why>}
     </Card>
   );

@@ -47,6 +47,8 @@ export class Removed extends Error {}
 export class Refused extends Error { readonly why: Why; constructor(why: Why) { super(why); this.why = why; } }
 /** Nobody answered in time, or the notes do not fit together. Start again with a new code. */
 export class LinkFailed extends Error {}
+/** The person said no on the device that is in. */
+export class SaidNo extends LinkFailed {}
 /** This device belongs to a vault, and its own key has gone. What it holds is untouched. */
 export class KeyLost extends Error {}
 /** The sealed values stay shut: no fingerprint was given, or this device was never let in. `lost`: this device's own key to them has gone, so asking again will not help. */
@@ -648,7 +650,7 @@ export class Account {
   /** The first note waits for a person. Those between are written by the other device at once, so for a few seconds it is asked often. */
   #get(secret: Bytes, slot: Slot, stop?: AbortSignal): Promise<Bytes> { return this.#patiently(() => this.#look(secret, slot), stop, slot !== 'old1'); }
   /** On the device that is already in. `stop`: the person went away. Show the digits, ask, and only then `letIn`. */
-  async linkOther(secret: Bytes, stop?: AbortSignal): Promise<{ digits: string; letIn: () => Promise<void> }> {
+  async linkOther(secret: Bytes, stop?: AbortSignal): Promise<{ digits: string; letIn: () => Promise<void>; refuse: () => Promise<void> }> {
     const vault = this.#needVault(); if (this.alone) await this.refresh(); if (this.alone) throw new Refused('lone');
     let leave = await this.#gate(); const opens = !!leave.opens;
     if (leave.opens?.born) { await this.#change(() => {}, leave); leave = leave.made(); }        // the newcomer agrees to a ring that is there
@@ -670,10 +672,12 @@ export class Account {
         }, leave);
         await this.#put(secret, 'old3', utf8('in'), stop);
       },
+      // The person said no. The other device is told that, and nothing else. Sealed like every note and as long as `in`, so the server cannot tell the two apart. Nobody waits for it.
+      refuse: async () => { await this.#s.transport.call('linkPut', { name: mailboxName(secret), slot: 'old3', body: sealNote(secret, 'old3', utf8('no')) }); },
     };
   }
-  /** On the new device. `come` finishes once the person has said yes on the other one. */
-  async linkHere(secret: Bytes, stop?: AbortSignal): Promise<{ digits: string; come: () => Promise<void> }> {
+  /** On the new device. `come` finishes once the person has said yes on the other one. `refused`: they said no there before anybody said yes here. */
+  async linkHere(secret: Bytes, stop?: AbortSignal): Promise<{ digits: string; come: () => Promise<void>; refused: () => Promise<boolean> }> {
     this.#mustBeNew();
     const old1 = await this.#get(secret, 'old1', stop), [vault, ring, sealedRing] = decode(old1) as [Bytes, string, string | null];
     const next = await this.#next(ring), seed = newDeviceSeed(), sealed = { seed, h: await holder(seed) };
@@ -681,15 +685,19 @@ export class Account {
     await this.#put(secret, 'new1', new1, stop);
     const old2 = await this.#get(secret, 'old2', stop);
     await this.#put(secret, 'new2', new2, stop);
+    const saidNo = (note: Bytes | undefined): boolean => !!note && new TextDecoder().decode(note) === 'no'; let coming = false;
     return {
       digits: digits(secret, { old1, new1, old2, new2 }),
+      refused: () => this.#patiently(async () => { if (coming) return false; const note = await this.#look(secret, 'old3'); return note && saidNo(note); }, stop),
       come: async () => {
+        coming = true;
         // The ring itself says when this device is in. The note only says it sooner: the other device may have been stopped before it could leave one.
         let looks = 0;
         const as = await this.#patiently(async () => {
-          if (!await this.#look(secret, 'old3') && ++looks % 5) return undefined;
+          const note = await this.#look(secret, 'old3'); if (!note && ++looks % 5) return undefined;
           const s = await this.#session(next.h, vault); if (!('no' in s)) return s;
           if (s.no !== 'unknown') throw new LinkFailed(s.no);
+          if (saidNo(note)) throw new SaidNo('they said no');           // asked after the ring, because the ring is what counts
           return undefined;
         }, stop), got = await this.#patiently(() => this.#read(as), stop).catch((e: unknown) => { throw e instanceof RingError ? new LinkFailed('another vault') : e; });
         // Our consent was to these two rings. A server that shows us others is caught here.

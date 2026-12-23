@@ -1,6 +1,6 @@
 // What rings, and in which words. A phone sets its alarms from this and decides nothing. It is written far ahead, because while the app stays closed
 // nobody writes the next one.
-import { addDays, type Day, doseName, type Happening, type Id, instant, isDose, isMoney, minWall, sameDose, span, wall, wallMin } from '@vidura/core';
+import { addDays, type Day, doseName, type Happening, type Id, instant, isDose, isMoney, minWall, sameDose, span, wall, type Wall, wallMin } from '@vidura/core';
 import { waiting } from './answers/bell.ts';
 import { nameOf } from './answers/rows.ts';
 import type { Go } from './api.ts';
@@ -35,6 +35,16 @@ function dose(about: string, at: number, day: Day, text: string): Entry[] {
 /** What the person wrote on their list, at the hour they gave it. */
 const plain = (about: string, at: number, title: string, clock: string, start: string, g: Go, done?: string): Entry => ({ id: `${about}/${start}`, at, until: at + 3 * HOURS, exact: false, about, title, body: clock, locked: L.reminder(clock), buttons: done ? [{ key: 'done', label: done }] : [], go: go(g) });
 const again = (end: number, last: Day): Entry => ({ id: `open/${last}`, at: end + HOURS, until: end + 72 * HOURS, exact: false, title: L.openAgain, locked: L.openAgain, buttons: [], go: go({ to: 'day', day: last }) });
+
+/** What stands in the list at an hour that the person gave it. A place that Vidura found for a task was never asked to ring, and an appointment has its row in the day. */
+function ownHour(c: Ctx, h: Happening): boolean {
+  const t = c.s.find(h.thing); return !!t && !!h.when.start && (t.role === 'task' || (t.role === 'rhythm' && !t.serves && ['side', 'goal', 'project'].includes(c.s.find(t.parent)?.role ?? ''))) && h.moves?.at(-1)?.by !== 'vidura';
+}
+/** When it rings, if it does. The one rule for it: the phone, the offer and every answer ask here, so nothing promises what does not ring. A medicine has its own. */
+export function ringsAt(c: Ctx, h: Happening): Wall | undefined {
+  const t = c.s.find(h.thing); if (h.act !== 'do' || h.state !== 'planned' || h.via !== 'said' || h.gone || t?.state === 'done' || t?.state === 'dropped' || (t?.holder !== undefined && t.holder !== c.w.me)) return undefined;
+  return ownHour(c, h) ? h.when.start : undefined;
+}
 
 export function agendaOf(c: Ctx): Agenda {
   const zone = c.w.zone, ms = (w: string) => instant(w, zone) * 60_000, now = c.w.now * 60_000, last = addDays(c.today, DAYS), entries: Entry[] = [], over = new Set<string>();
@@ -75,12 +85,10 @@ export function agendaOf(c: Ctx): Agenda {
     }
   }
 
-  // What the person gave an hour to, on the page of tasks. A place that Vidura found for a task was never asked to ring, and an appointment has its row in the day.
+  // What the person gave an hour to.
   for (const h of c.s.between(c.today, last)) {
-    const t = c.s.find(h.thing); if (!t || h.act !== 'do' || h.state !== 'planned' || !h.when.start || h.via !== 'said' || t.state === 'done' || t.state === 'dropped' || (t.holder !== undefined && t.holder !== c.w.me)) continue;
-    if (!(t.role === 'task' || (t.role === 'rhythm' && !t.serves && ['side', 'goal', 'project'].includes(c.s.find(t.parent)?.role ?? ''))) || h.moves?.at(-1)?.by === 'vidura' || known(t.id, h) >= h.when.start) continue;
-    const at = span(h.when, zone)![0] * 60_000, clock = c.f.clock(h.when.start), about = t.role === 'task' ? t.id : h.id;
-    entries.push(plain(about, at, nameOf(c.s, h), clock, h.when.start, { to: 'task', id: t.id }, t.does?.some((e) => isMoney(e.unit)) ? L.paid : 'Done'));
+    const t = c.s.find(h.thing), when = isDose(c.s, h) ? undefined : ringsAt(c, h); if (!t || !when || known(t.id, h) >= when) continue;
+    entries.push(plain(t.role === 'task' ? t.id : h.id, span(h.when, zone)![0] * 60_000, nameOf(c.s, h), c.f.clock(when), when, { to: 'task', id: t.id }, t.does?.some((e) => isMoney(e.unit)) ? L.paid : 'Done'));
   }
 
   // What ends today and has no hour of its own.

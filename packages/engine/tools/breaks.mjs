@@ -182,7 +182,7 @@ const BREAKS = [
   ['the gym stands on Tuesday, because there is a meeting on it', 'packages/assistant/src/right-one.ts', "(front[0] !== 'but' ||", "(front[0] !== 'butt' ||", 'right-one', 'however it is said'],
   ['of "yoga or gym" only the gym keeps the 6th', 'packages/assistant/src/right-one.ts', '|| own[k].some((x) => together(said, as, x))', '', 'right-one', 'however it is said'],
   ['"until the holidays" is dropped, because a model left it out', 'packages/assistant/src/turn.ts', 'if (left) p.over = left; }', '}', 'said-back', 'left out of something that comes again'],
-  ['a last day that was taken in is called misunderstood', 'packages/assistant/src/when-said.ts', 'if (!time.has(i) && time.has(i + 1) &&', 'if (!time.size && time.has(i + 1) &&', 'said-back', 'was taken in is not called'],
+  ['a last day that was taken in is called misunderstood', 'packages/assistant/src/left-behind.ts', 'if (!time.has(i) && time.has(i + 1) &&', 'if (!time.size && time.has(i + 1) &&', 'said-back', 'was taken in is not called'],
   ['which yoga is moved is guessed', 'packages/assistant/src/turn.ts', 'if (m.ask) {', 'if (m.ask && !m) {', 'right-one', 'is asked, and the answer moves'],
   ['somebody who asks what they take is sent to the pharmacist', 'packages/assistant/src/turn.ts', 'if (LISTS.test(text)) {', 'if (false) {', 'medicine-asked', 'is answered with what is on record'],
   ['a course that is over is among what is taken', 'packages/engine/src/turns.ts', '!(t.rule.until && t.rule.until < c.today) ?', 'true ?', 'medicine-asked', 'is answered with what is on record'],

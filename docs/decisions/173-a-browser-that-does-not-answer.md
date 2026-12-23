@@ -13,4 +13,6 @@
 
 **What would change our mind.** A phone that needs more than ten seconds when all is well: it would begin twice for nothing.
 
-Held by `packages/engine/e2e/silent.mjs`, in Chromium and WebKit; Firefox runs it on GitHub only.
+Held by: `packages/engine/e2e/silent.mjs` "the engine begins again"; `packages/engine/e2e/silent.mjs` "each time waits longer"; `packages/engine/e2e/silent.mjs` "that is no silence of the browser"
+
+Seen in Chromium and WebKit. Firefox runs it on GitHub only.

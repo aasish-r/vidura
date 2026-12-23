@@ -16,19 +16,19 @@ const QUIET = {
 /** `quiet`: how many threads get no answer. Each has a folder of its own: WebKit keeps nothing without one, and then nothing is asked. */
 const open = async (code, quiet) => { const ctx = await playwright[kind].launchPersistentContext(mkdtempSync(join(tmpdir(), 'silent-'))), p = await ctx.newPage(); let n = 0; await p.route(/src\/worker\.ts$/, async (r) => { const got = await r.fetch(); await r.fulfill({ response: got, body: `${n++ < quiet ? code : ''}\n${await got.text()}` }); }); await p.goto(url); await p.evaluate(() => { window.said = 0; window.engine.status((s) => { if (s.trouble === 'silent') window.said++; }); }); return { p, ctx, threads: () => n }; };
 const until = async (p, f, what, ms) => { try { await p.waitForFunction(f, undefined, { timeout: ms }); } catch { throw new Error(`${what}. Status: ${JSON.stringify(await p.evaluate(() => [window.now, window.faults, window.workers]))}`); } };
-const step = async (name, f) => { if (!name.includes(only)) return; const at = Date.now(); try { const note = await f(); process.stdout.write(`ok    ${name}${note ? ` · ${note}` : ''} · ${Date.now() - at} ms\n`); } catch (e) { failed++; process.stdout.write(`FAIL  ${name}\n      ${String(e.message).slice(0, 500)}\n`); } };
+const test = async (name, f) => { if (!name.includes(only)) return; const at = Date.now(); try { const note = await f(); process.stdout.write(`ok    ${name}${note ? ` · ${note}` : ''} · ${Date.now() - at} ms\n`); } catch (e) { failed++; process.stdout.write(`FAIL  ${name}\n      ${String(e.message).slice(0, 500)}\n`); } };
 const kept = async (p) => { assert.equal(await p.evaluate(() => window.said), 0, 'it was said for a moment'); assert.equal((await p.evaluate(() => window.now)).trouble, undefined); assert.equal(await p.evaluate(() => window.rows()), 1); };
 
-await Promise.all(Object.entries(QUIET).map(([what, code]) => step(`the browser says nothing ${what}: the engine begins again, and what was written meanwhile is kept once`, async () => {
+await Promise.all(Object.entries(QUIET).map(([what, code]) => test(`the browser says nothing ${what}: the engine begins again, and what was written meanwhile is kept once`, async () => {
   const { p, ctx, threads } = await open(code, 1), wrote = p.evaluate(() => window.write('monsoon')); wrote.catch(() => {}); await until(p, () => window.now?.ready === true, 'never became ready', 25_000); assert.ok((await wrote).ok); await kept(p); assert.equal(threads(), 2); await ctx.close();
 })));
-await step('it stays silent: the page says so, asks again and again, and each time waits longer', async () => {
+await test('it stays silent: the page says so, asks again and again, and each time waits longer', async () => {
   const { p, ctx, threads } = await open(QUIET['about its lock'], 99); await until(p, () => window.now?.trouble === 'silent', 'it says nothing', 15_000); await p.waitForTimeout(9000); const n = threads(); assert.ok(n >= 2 && n <= 4, `${n} threads`); await ctx.close(); return `${n} threads in some ten seconds`;
 });
-await step('it answers late, but it does: the engine waits long enough at last', async () => {
+await test('it answers late, but it does: the engine waits long enough at last', async () => {
   const { p, ctx, threads } = await open('const all = LockManager.prototype, { request, query } = all, later = (f) => async function (...a) { await new Promise((r) => { setTimeout(r, 4000); }); return f.apply(navigator.locks, a); }; all.request = later(request); all.query = later(query);', 99); await until(p, () => window.now?.ready === true, 'never became ready', 30_000); assert.equal(await p.evaluate(() => window.rows()), 0); const n = threads(); await ctx.close(); return `${n} threads`;
 });
-await step('another window holds the records and says nothing: that is no silence of the browser, and nothing begins again', async () => {
+await test('another window holds the records and says nothing: that is no silence of the browser, and nothing begins again', async () => {
   const { p, ctx, threads } = await open('', 0); await until(p, () => window.now?.ready === true, 'never became ready', 15_000); const q = await ctx.newPage(); await p.evaluate(() => { window.engine.end({ ready: false }); });
   let n = 0; await q.route(/src\/worker\.ts$/, async (r) => { n++; await r.continue(); }); await q.addInitScript(() => { window.seen = 'hidden'; Object.defineProperty(document, 'visibilityState', { get: () => window.seen }); }); await q.goto(url); await q.waitForTimeout(7000); assert.equal(n, 1); assert.equal(threads(), 1); assert.notEqual((await q.evaluate(() => window.now))?.trouble, 'silent'); await ctx.close();
 });

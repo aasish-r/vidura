@@ -6,6 +6,7 @@ import { type Day, fold, latin } from '@vidura/core';
 import { act, type Act, type Reading } from './acts.ts';
 import { parseAmount } from './amounts.ts';
 import { clocked } from './clock.ts';
+import { byAnother, spentOn, toSomebody } from './spent.ts';
 import { isRequest } from './door.ts';
 import { dosesAlone } from './dose-alone.ts';
 import type { Medicine } from './hands.ts';
@@ -17,7 +18,9 @@ import { ending, JOINED, shape } from './shapes.ts';
 export type Opens = 'could' | 'leaves' | 'reads' | 'known' | 'export' | 'forgetEverything' | 'person';
 /** `days`: how often, taken out of the words before they were read. `over`: words about when that nobody understood. `lost`: no day is known, and it is asked. `dates`: several days that may be dates. All four from when-said.ts.
  *  `doses`: for each act its own words and the hours in them, as they were said. `wide`: they asked for a task to be made of it, so an hour that can be read two ways is asked whatever it is about. */
-export interface Read extends Reading { tier: 'command' | 'pattern'; opens?: Opens; address?: string; doses?: { said: string; hours: string[][] }[]; wide?: true; days?: Rhythm; over?: string; lost?: true; dates?: number[] }
+export interface Read extends Reading { tier: 'command' | 'pattern'; opens?: Opens; address?: string; doses?: { said: string; hours: string[][] }[]; wide?: true; days?: Rhythm; over?: string; lost?: true; dates?: number[];
+  /** Somebody says that they took it, and every word of that was understood. No rule for a new medicine looks at it. */
+  took?: true }
 
 const command = (a: Act | null, more: Partial<Read> = {}): Read => ({ acts: a ? [a] : [], unsure: 'none', tier: 'command', ...more });
 
@@ -107,11 +110,11 @@ function pattern(raw: string, open: string[], today?: Day): Act | null {
   if (is(`^(?:paid|spent) (${AMOUNT}) (?:for|on|at) (?:the |a |my )?(.{2,40})$`)) return spend(m![1], m![2]);
   if (is(`^(?:paid|spent) (${AMOUNT})$`)) return spend(m![1], '');
   if (is(`^(?:paid|spent) (?:for )?(?:the |a |my )?([a-z][a-z ]{1,30}?) (${AMOUNT})(?: in cash| cash)?$`)) return spend(m![2], m![1]);
-  if (is(`^([\\p{L}][\\p{L} ]{1,40}?),? (?:ke |ka |ki |was |pe |par )?(${AMOUNT})(?: diye| diya| kharch(?: kiye| hue| ho gaye)?| lage| rupaye diye)?$`) && (PAID.test(s) || /,(?!\d)/.test(t) || SPENDS.test(m![1])) && !NOT_MONEY.test(m![1]) && (PAID.test(s) || (parseAmount(m![2])?.minor ?? 0) >= SMALL)) return spend(m![2], m![1].replace(/^aaj /, ''));
+  if (is(`^([\\p{L}][\\p{L} ]{1,40}?),? (?:ke |ka |ki |was |pe |par )?(${AMOUNT})(?: diye| diya| kharch(?: kiye| hue| ho gaye)?| lage| rupaye diye)?$`) && (PAID.test(s) || /,(?!\d)/.test(t) || SPENDS.test(m![1])) && !NOT_MONEY.test(m![1]) && !toSomebody(t) && !byAnother(t) && (PAID.test(s) || (parseAmount(m![2])?.minor ?? 0) >= SMALL)) return spend(m![2], m![1].replace(/^aaj /, ''));
   if (is(/^(?:remind me to|yaad dilana) (?!never|not)(.{3,60})$/)) return task(t.slice(-m![1].length), today);
   if (is(/^(?:move|shift|push) (?:the |my )?(.{2,40}?) to (.{3,30})$/)) { const w = only(m![1], open) && dayTime(m![2]); return w ? act('move', { what: m![1], ...w }) : null; }
   if (is(/^(?:done with|finished|completed) (?:the |my )?(.{2,40})$/)) return only(m![1], open) ? act('done', { what: m![1] }) : null;
-  if (is(/^(?:weight|weighed) (\d{2,3}(?:\.\d)?)(?: ?kg)?(?: this morning| today)?$/)) return act('log', { what: 'weight', amount: m![1], day: 'today' });
+  if (is(/^(?:weight|weighed) (\d{2,3}(?:\.\d)?)(?: ?(kgs?|kilos?|lbs?|pounds))?(?: this morning| today)?$/)) return act('log', { what: 'weight', amount: [m![1], m![2]].filter(Boolean).join(' '), day: 'today' });
   if (is(/^(ran|walked) (\d{1,3}(?:\.\d{1,2})? ?km)$/)) return act('log', { what: m![1] === 'ran' ? 'run' : 'walk', amount: m![2], day: 'today' });
   if (is(/^(?:took (?:the|my) (?:tablet|medicine|pill)|dawai (?:le li|kha li))$/)) return act('log', { what: 'tablet', day: 'today' });
   return null;
@@ -131,7 +134,8 @@ export function read(raw: string, o: { open?: string[]; name?: string; address?:
   if (/^(add|invite|share (this |it )?with) (my )?(wife|husband|partner|mother|father|mom|mum|dad|brother|sister|family|[\p{Lu}][\p{Ll}]+)$/u.test(raw.trim().replace(/[.!]+$/, '').replace(/^Add/, 'add').replace(/^Invite/, 'invite').replace(/^Share/, 'share'))) return command(act('cannot', { what: 'share' }));
   // A medicine first: any other pattern would make an errand of "Metformin at 8 after breakfast".
   const taken = dosesAlone(raw, o.medicines, o.names), drug: Read | undefined = taken && { acts: taken.map((d) => d.act), unsure: 'none', tier: 'pattern', doses: taken.map(({ said, hours }) => ({ said, hours })) }; if (drug?.doses?.some((d) => d.hours.length)) return drug;
-  const whole = pattern(raw, open, o.today); if (whole) return { acts: [whole], unsure: 'none', tier: 'pattern' };
+  // Everyday words for money that went. Only what the patterns leave.
+  const whole = pattern(raw, open, o.today) ?? spentOn(raw); if (whole) return { acts: [whole], unsure: 'none', tier: 'pattern' };
   if (drug) return drug;
   // "Lunch 240, auto 80, remind me to call the plumber": several sentences, each of which must be sure on its own.
   const parts = raw.split(JOINED).filter((x) => x.trim()); if (parts.length < 2 || parts.length > 6) return null;

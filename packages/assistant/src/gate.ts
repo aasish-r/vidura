@@ -98,6 +98,8 @@ export interface Apart {
 export function takenApart(said: string, today: Day, medicines: Medicine[] = [], names: string[] = []): Apart {
   let rest = withoutAsking(clocked(said.trim()).replace(/[.!]+$/, '')), step: number | undefined, last: number | undefined, once: Day | undefined;
   const cut = (re: RegExp) => { const m = re.exec(rest); if (m) rest = `${rest.slice(0, m.index)} ${rest.slice(m.index + m[0].length)}`.replace(/\s+([,.])/g, '$1').replace(/\s+/g, ' ').replace(/[ ,]+$/, '').trim(); return m; };
+  // "Also at 8" says that it is one more hour (other-hour.ts reads that), and is no word that nobody understood.
+  if (medicines.some((m) => m.at)) cut(/(?<!\p{L})(?:also|too|as well|bhi)(?!\p{L})/iu);
   rest = rest.replace(/(?<!\p{L})(?:(?:once|one time) (?:a|per|every|each|in a) day|(?:once|one time) daily|una vez (?:al|por) día|uma vez (?:ao|por) dia|une fois par jour|einmal (?:am Tag|täglich|pro Tag)|una volta al giorno|(?:din mein|roz) ek baar|ek baar roz)(?!\p{L})/giu, 'every day');
   // For how long and in how many days come first, so that neither is taken for how often.
   { const m = LONG.exec(rest); if (m) { last = span(m); cut(LONG); } else { const away = AWAY.exec(rest); if (away) { once = addDays(today, span(away)); cut(AWAY); } } }

@@ -188,7 +188,7 @@ In code the address is a slot, `{address}`, with its comma: "Two things{, addres
 | 34 | Offline | Kept on this phone. I will read it when there is a connection. |
 | 35 | A bad day, in their words | Kept. Tomorrow has nothing before eleven. |
 | 36 | A death, or worse news | I am sorry about your father. I have cleared today. Only your medicines will ring. |
-| 37 | Back after weeks away | One thing matters this week, the food card, by Friday. The rest can wait. |
+| 37 | Back after weeks away | One thing matters this week, the food card, by Friday. The rest can wait. Beside a medicine, or something late: One thing has a date this week, the food card, by Friday. With more: Two things have a date this week. The first is the dentist, on Thursday. |
 | 38 | Day's end, a full day | The film happened and the review moved. One thing for tomorrow, the call to Amma. |
 | 39 | Day's end, nothing recorded | A quiet page. Nothing to add. |
 | 40 | Nothing to say | Nothing else needs you today. |
@@ -239,7 +239,10 @@ R4 asked for these. No model writes them. `{…}` is filled by the phone. The Hi
 | Before the question about the yes: what it is good for, what leaves, that a no is fine, who it is | With an AI service I can read longer sentences too, like this one. It gets what you say and the few records an answer needs, without the names, addresses and numbers I recognise. If not, I still do reminders, lists and money here, and everything you say is kept. The service is Claude, by Anthropic. | Ek AI service ke saath lambi baatein bhi padhi ja sakti hain, jaise yeh wali. Use aapki baat milti hai, aur jawab ke liye zaroori thode records. Jo naam, pate aur number pehchane jate hain, woh nahi jate. Nahi bhi ho, to reminder, list aur paise ka hisaab yahan chalta rahega, aur aapki har baat rakhi jayegi. Yeh service Anthropic ka Claude hai. |
 | The question, which stands with its two answers | May I ask an AI service to read longer sentences? | Kya lambi baatein padhne ke liye ek AI service se poocha ja sakta hai? |
 | Its answers, neither bolder than the other | Yes, you may · No, keep it here | Haan, poochh lein · Nahi, yahin rahe |
-| After a no | This I can read here: Lunch 400 | Yeh yahan padha ja sakta hai: Lunch 400 diye |
+| Kept, and nobody else reads it: after a no, or with no way to a model | Your words are kept. I could not read them here. | Aapki baat rakh li hai. Ise yahan padha nahi ja saka. |
+| After a no, under a sentence with no number in it | For example, this I can read here: “Lunch 400” | Misaal ke liye, yeh yahan padha ja sakta hai: “Lunch 400 diye” |
+| A weight without a unit, where it could be either | 141: kilos or pounds? · 141 kg · 141 lb | 141: kilo ya pound? · 141 kg · 141 lb |
+| Not read, and one number in it could be money | 340: did you spend it? · Yes, ₹340 · No | 340: kya yeh kharch hue? · Haan, ₹340 · Nahi |
 
 **For the native readers, first of all:** the question about the yes and what explains it (every line that begins with `mayGo` in `lines.ts` and `abroad.ts`). It is the one thing somebody agrees to, so a wrong tone or a wrong word costs more there than anywhere else.
 | A dose that was left out | Noted. {thing}, left out {day}. | Likh liya. {thing}, {day}, nahi li. |

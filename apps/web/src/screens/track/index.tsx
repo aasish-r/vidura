@@ -8,7 +8,7 @@ import { Bars, Chart, Lane, Lanes, LineSpark, ShareBar, Weeks } from '../../part
 import { BackBar, Page, SubWords, TopBar } from '../../parts/frame.tsx';
 import { Chevron } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
-import { DayRow, ListRow, Rows, TaskRow, useMarks } from '../../parts/rows.tsx';
+import { DayRow, ListRow, MarkSaid, Rows, TaskRow, useMarks } from '../../parts/rows.tsx';
 import { Button, Pair, Title, Undo, useRefused, useSaid, Voice } from '../../parts/words.tsx';
 import { offer } from '../../say/say-bar.tsx';
 
@@ -191,7 +191,7 @@ export function LineScreen({ at }: { at: Extract<Go, { to: 'line' }> }) {
         <>
           <Title note={v.text}>{v.title}</Title>
           {v.note && <p class="gutter second">{v.note}</p>}
-          {v.doses && <section class="gutter listed"><h2 class="label">{COPY.thisDay}</h2><ul role="list" class="rows ruled">{v.doses.map((r) => <DayRow key={r.id} row={r} marks />)}</ul></section>}
+          {v.doses && <section class="gutter listed"><h2 class="label">{COPY.thisDay}</h2><ul role="list" class="rows ruled">{v.doses.map((r) => <DayRow key={r.id} row={r} marks />)}</ul><MarkSaid /></section>}
           <div class="cards">
             {v.drawing && <Chart drawing={v.drawing} />}
             {v.asks?.map((r) => <section key={r.id} class="card row-card waits"><Rows><ListRow row={r} lead={<i class="dot-waits" />} /></Rows></section>)}

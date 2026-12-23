@@ -3,6 +3,7 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { filesIn, pages } from './pages.ts';
 import { HEADERS } from './policy.ts';
 
 export interface Site { hosts: string[]; android: { package: string; certs: string[] } }
@@ -37,6 +38,14 @@ export function files(s: Site): Record<string, string> {
   };
 }
 
+/** The names the service worker asks for and this site would not answer with a file. It takes all of its files or none, so one of them would
+ *  mean that nobody's Vidura opens without a connection, and nobody would be told. A name that is sent on is no answer: it cannot be opened from there. */
+export function unanswered(worker: string, has: (file: string) => boolean): string[] {
+  const list = /\[(?:"\.\/[^"]*",?)+\]/g, names = (worker.match(list) ?? []).map((x) => JSON.parse(x) as string[]).find((x) => x.includes('./privacy'));
+  if (!names) throw new Error('the list of files was not found in sw.js, so nobody can say whether the app opens without a connection');
+  return ['./', ...names].filter((n) => !pages(n.slice(1), has).file);
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const here = import.meta.dirname, out = join(here, 'dist'), app = process.argv[2] ?? join(here, '../web/dist');
   rmSync(out, { recursive: true, force: true });
@@ -46,5 +55,6 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const made = files(site(readFileSync(join(here, '../../workers/vault/wrangler.jsonc'), 'utf8'), readFileSync(join(here, 'android.json'), 'utf8')));
   mkdirSync(join(out, '.well-known'), { recursive: true });
   for (const [name, text] of Object.entries(made)) writeFileSync(join(out, name), text);
+  if (built) { const gone = unanswered(readFileSync(join(out, 'sw.js'), 'utf8'), filesIn(out)); if (gone.length) throw new Error(`the service worker asks for what this site does not answer: ${gone.join(' ')}`); }
   process.stdout.write(`${built ? 'the app' : 'the plain page, because there is no app build yet'} -> ${out}\n`);
 }

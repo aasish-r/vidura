@@ -19,9 +19,10 @@ export async function firstLook(sql: Sql, o: Options): Promise<{ status: Partial
  * Until this is done there is no engine, and `Status.ready` is false. That is how anybody asks whether everything has been read. A part of the records
  * answers for the days around today and for nothing else: the agenda, a search, a sum, a command and a sentence wait in `serve` for the engine, and
  * nothing is written. So a stop in the middle leaves the records, and the rings the phone has, as they were.
+ * `whole`: the old half of the history as well, because it did not come afterwards the last time.
  */
-export async function readFirst(sql: Sql, o: Options, show: (s: Partial<Status>, day: (d: string) => Promise<unknown> | undefined) => void, breath: () => Promise<void>): Promise<Rows | undefined> {
+export async function readFirst(sql: Sql, o: Options, show: (s: Partial<Status>, day: (d: string) => Promise<unknown> | undefined) => void, breath: () => Promise<void>, whole = false): Promise<Rows | undefined> {
   if (howMany(sql) < MANY) return undefined;
   const l = await firstLook(sql, o); show(l.status, l.day); await breath();      // today is worked out and on its way before the long part begins
-  for (const g = reading(sql, o.clock() - UNDO_DAYS * 86_400_000); ;) { const x = g.next(); if (x.done) return x.value; await breath(); }
+  for (const g = reading(sql, whole ? undefined : o.clock() - UNDO_DAYS * 86_400_000); ;) { const x = g.next(); if (x.done) return x.value; await breath(); }
 }

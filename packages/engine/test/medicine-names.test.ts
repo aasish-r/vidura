@@ -28,6 +28,7 @@ test('two names are one medicine only when they are the same', () => {
   for (const [a, b] of [['Vitamin D', 'vitamin d tablet'], ['Vitamin D', 'विटामिन डी'], ['Vitamin D', 'విటమిన్ డి'], ['Vitamin D', 'விட்டமின் டி'], ['Vitamin B12', 'vitamin B 12'], ['Vitamin B12', 'B12'], ['Metformin', 'Metformin 500 mg'], ['Thyronorm 25', 'Thyronorm 25 mcg tablet'], ['Thyronorm', 'थायरोनॉर्म'], ['Heart tablet', 'heart ki goli']]) assert.equal(likeness(b, a, true), 'same', `${b} for ${a}`);
   for (const [said, name, is] of [['took vitamin C and vitamin D', 'Vitamin D', 'same'], ['took vitamin C at 6', 'Vitamin D', 'other'], ['Thyronorm 6 baje le li', 'Thyronorm 50', 'same'], ['took Thyronorm 25 at 6', 'Thyronorm 50', 'near'], ['took Metformin SR', 'Metformin', 'near']] as const) assert.equal(likeness(said, name), is, `${said}: ${name}`);
 });
+const hoursAt = (s: Store, at: string) => [...s.things('rhythm')].some((x) => x.rule?.at === at);
 test('a new medicine is never filed as the one beside it, with a model and without', async () => {
   const wrong: string[] = [];
   for (const [a, b, is] of PAIRS) for (const road of ['model', 'alone'] as const) {
@@ -36,6 +37,8 @@ test('a new medicine is never filed as the one beside it, with a model and witho
     if (made.some((x) => x.name === a)) bad('filed as the other'); if (is === 'other' && !made.length && t.state !== 'asking' ) bad('silent');
     if (is === 'near') { if (made.length) bad('filed, and not asked'); const o = t.question?.options ?? []; if (!t.question?.text.includes(a) || !o.some((x) => x.label.toLowerCase().includes(b.toLowerCase()))) { bad('not asked with both names'); continue; }
       const two = life(a), u = road === 'model' ? await two.model(words, { what: `${b} tablet`, time: '08:00', repeat: 'daily' }) : await two.alone(words); await e.run({ do: 'choose', turn: t.id, key: 'new' }); await two.e.run({ do: 'choose', turn: u.id, key: 's1' });
+      // It is that one, and it rings at 20:00 already: "instead, or as well?" comes next now (other-hour.test.ts).
+      if (!hoursAt(two.e.store, '08:00')) await two.e.run({ do: 'choose', turn: u.id, key: 'well' }); else bad('a second hour, and nobody asked');
       const hours = (s: Store, n: RegExp | string) => [...s.things('rhythm')].filter((x) => isDose(s, x) && (typeof n === 'string' ? x.name === n : n.test(x.name))).map((x) => x.rule?.at).sort().join(); if (hours(e.store, a) !== '20:00') bad('a new one, and the old one changed'); if ([...e.store.things('line')].filter((x) => x.line?.unit === 'dose').length !== 2) bad('a new one has no line of its own'); if (hours(two.e.store, a) !== '08:00,20:00') bad('this one, and it did not get the hour'); }
   }
   assert.deepEqual(wrong, []);

@@ -98,7 +98,7 @@ let acts = 0, newest = 0;
 export function act(): (change: string | undefined) => void { const mine = ++acts; return (change) => { if (mine < newest) return; newest = mine; lastChange.value = change; }; }
 export async function run(c: Command): Promise<Done> {
   const made = act(), d = await (await engine).run(c);
-  if (d.ok && c.do === 'forgetEverything') { await letGo(); await gone(d.line ?? ''); }
+  if (d.ok && (c.do === 'forgetEverything' || c.do === 'leaveHere')) { await letGo(); await gone(d.line ?? ''); }
   if (d.ok) { made(c.do === 'undo' ? undefined : d.change); tookBack.value = undefined; }
   return d;
 }

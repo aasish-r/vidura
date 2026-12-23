@@ -1,6 +1,6 @@
 // The records on disk. Everything a change touched is written in one transaction, so a stop at any moment leaves the state before it or after it.
 // The store in memory answers every question; the tables exist to start again from, and to search.
-import { addDays, type Change, type Day, fold, FORMAT, type Gap, type Id, isThing, type Joining, type Op, type Rec, type Reg, sound, type Stamp, Store, type Written } from '@vidura/core';
+import { addDays, type Change, type Day, fold, FORMAT, type Gap, type Id, isThing, type Joining, type Later, type Op, type Rec, type Reg, sound, type Stamp, stampOf, Store, type Written } from '@vidura/core';
 import type { Sql } from './sql.ts';
 
 export interface Statement { sql: string; args?: unknown[] }
@@ -54,9 +54,9 @@ export const searchable = (r: Rec): string => r.gone ? '' : isThing(r) ? [r.name
 export interface Life { store: Store; joining?: Joining }
 /** A whole table, a thousand rows at a time and in order: the text of fifty thousand records at once is more memory than the records take.
  *  The rows of a piece come as one JSON text. In a browser each cell of its own is a walk between two languages, and those took longer than the reading. */
-function* all<T>(sql: Sql, table: string, by: string, row: string, first: string | number): Generator<T[]> {
+function* all<T>(sql: Sql, table: string, by: string, row: string, first: string | number, only = 'true'): Generator<T[]> {
   for (let after = first; ;) {
-    const { n, last, rows } = sql.all<{ n: number; last: string | number; rows: string }>(`SELECT count(*) AS n, max(${by}) AS last, '[' || group_concat(${row}, ',') || ']' AS rows FROM (SELECT * FROM ${table} WHERE ${by} > ? ORDER BY ${by} LIMIT 1000)`, [after])[0];
+    const { n, last, rows } = sql.all<{ n: number; last: string | number; rows: string }>(`SELECT count(*) AS n, max(${by}) AS last, '[' || group_concat(${row}, ',') || ']' AS rows FROM (SELECT * FROM ${table} WHERE ${by} > ? AND ${only} ORDER BY ${by} LIMIT 1000)`, [after])[0];
     if (n) yield JSON.parse(rows) as T[]; if (n < 1000) return; after = last;
   }
 }
@@ -71,12 +71,20 @@ const readChange = (c: Change | Short, known: Map<string, string[]>): Change => 
   return { ...rest, old: true, ops };
 };
 /** What is on disk, read but not yet a store. */
-export interface Rows { recs: Rec[]; regs: [Id, Record<string, Reg> | Written][]; log: Change[] }
+export interface Rows { recs: Rec[]; regs: [Id, Record<string, Reg> | Written][]; log: Change[]; later?: Later }
 /** The reading takes seconds after some years, so it is done in pieces, and between two of them the worker can answer. Nothing may be written meanwhile. */
-export function* reading(sql: Sql): Generator<void, Rows> {
+export function* reading(sql: Sql, upto?: number): Generator<void, Rows> {
   prepare(sql); const out: Rows = { recs: [], regs: [], log: [] }, known = new Map<string, string[]>();
   for (const rows of all<[Id, Rec | null, Record<string, Reg> | Written]>(sql, 'rec', 'n', "'[' || json_quote(id) || ',' || coalesce(body, 'null') || ',' || stamps || ']'", 0)) { for (const [id, r, stamps] of rows) { if (r) out.recs.push(r); out.regs.push([id, stamps]); } yield; }
-  for (const rows of all<Change | Short>(sql, 'log', 'key', 'body', '')) { for (const x of rows) out.log.push(readChange(x, known)); yield; }
+  // A change written short is old and stays so. `upto` only says where to stop looking for one that is not, and how far back somebody has to ask before the rest is read.
+  const at = upto === undefined ? '' : stampOf(upto * 1000, ''), old = `key <= '${at}' AND instr(body, '"wrote":[')`;
+  for (const rows of all<Change | Short>(sql, 'log', 'key', 'body', '', at ? `NOT (${old})` : 'true')) { for (const x of rows) out.log.push(readChange(x, known)); yield; }
+  if (at) {
+    let had: Change[], from: Generator<void>; const begin = () => { had = []; from = (function* () { for (const rows of all<Change | Short>(sql, 'log', 'key', 'body', '', old)) { for (const x of rows) had.push(readChange(x, known)); yield; } })(); }; begin();
+    // A reading that failed begins again, or half of it would pass for all.
+    const step = () => { try { return !!from.next().done; } catch (e) { begin(); throw e; } };
+    out.later = { upto: at, step, rest: () => { while (!step()); return had; } };
+  }
   return out;
 }
 /** The ids that were forgotten: they say under which one a record with a name of its own stands now. */
@@ -129,9 +137,9 @@ export function load(sql: Sql, clock: () => number, tag: () => string, rows?: Ro
   prepare(sql);
   const kept = new Map(sql.all<{ k: string; v: string }>('SELECT k, v FROM kept').map((x) => [x.k, x.v])), read = <T>(k: string): T | undefined => kept.has(k) ? JSON.parse(kept.get(k)!) as T : undefined;
   let device = read<string>('device'); if (!device) { device = tag(); sql.run('INSERT INTO kept VALUES (?, ?)', ['device', JSON.stringify(device)]); }
-  const store = new Store(device, clock), { recs, regs, log } = rows ?? whole(sql);
+  const store = new Store(device, clock), { recs, regs, log, later } = rows ?? whole(sql);
   const snap = { recs, regs, forgotten: gone(sql), seen: read<[string, Stamp][]>('seen') ?? [], floor: read<[string, Stamp][]>('floor') ?? [], gaps: read<Gap[]>('gaps') ?? [] };
-  store.restore(snap, log);
+  store.restore(snap, log, later);
   const joining = read<Joining>('joining'); return { store, ...(joining ? { joining } : {}) };
 }
 

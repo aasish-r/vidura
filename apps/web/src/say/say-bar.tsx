@@ -8,7 +8,7 @@ import { useView } from '../engine.ts';
 import { announce } from '../parts/announce.tsx';
 import { wide } from '../parts/frame.tsx';
 import { ClipIcon, MicIcon, PaperIcon, SendIcon, StopIcon } from '../parts/icons.tsx';
-import { offering } from '../parts/offer.tsx';
+import { asks, offering } from '../parts/offer.tsx';
 import { allowRinging, askedToSpeak, wantsToRing } from '../phone.ts';
 import { cover, over, place, uncover } from '../router.ts';
 import { add, draft, hearing, listen, settle, stop, write } from './draft.ts';
@@ -136,7 +136,7 @@ export function SayBar() {
         {open && offers && <CouldSay could={offers.could} choose={() => files.current?.click()} />}
         <HandedList />
         <input ref={files} type="file" hidden multiple accept={takes} aria-label={COPY.handOver} onChange={(e) => { const f = e.currentTarget; if (f.files?.length) hand([...f.files]); f.value = ''; if (over.value) uncover(); }} />
-        {!trouble.value && wantsToRing.value && offering.value !== 'ring' && <p class="trouble">{COPY.toRing(hour(wantsToRing.value))} <button type="button" onClick={ring}>{COPY.allow}</button></p>}
+        {!trouble.value && wantsToRing.value && !asks.value && offering.value !== 'ring' && <p class="trouble">{COPY.toRing(hour(wantsToRing.value))} <button type="button" onClick={ring}>{COPY.allow}</button></p>}
         {trouble.value && !(trouble.value === 'none' && text) && <p class="trouble">{words(trouble.value)}{maker.value && <><br />{COPY.itsMaker}</>}{trouble.value === 'fetch' && <> <button type="button" onClick={get}>{COPY.fetchIt}</button></>}{trouble.value === 'other' && <span class="pick"><button type="button" onClick={() => void listenInstead()}>{COPY.otherEar.listen(heardNames())}</button> <button type="button" onClick={typeInstead}>{COPY.otherEar.keyboard}</button></span>}</p>}
         <form onSubmit={(e) => { e.preventDefault(); say(); }}>
           {(here?.to === 'notes' || here?.to === 'note') && <button type="button" class="clip" aria-label={COPY.handOver} onClick={() => files.current?.click()}><ClipIcon /></button>}

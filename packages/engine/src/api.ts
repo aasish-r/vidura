@@ -77,8 +77,13 @@ export interface Turn {
   go?: Go;                        // the page a sentence asked for: "what do you know about me"
   quote?: { intro: Text; words: Text; go?: Go };                        // the person's own words after the last choice like this one
   care?: { stay: Text; danger: Text; calls: { name: Text; tel: string; note?: Text }[]; foot?: Text };   // state `care`: who to call. Fixed words, never from a model
+  mayRing?: true;                 // a medicine of this sentence is to ring here, or the question about its hour. A device that cannot ring says so under it
   provisional?: true;             // read without a model; will be read again
   unread?: 'unasked' | 'held';    // kept, and not read. unasked: with `Status.model` at `ask`, the question whether words may go to a model stands under it. held: they said no, or there is no way to a model yet. Then `choose` with the key `task` makes it a task
+  /** `unread` is `unasked`: the question before any words go to a model, wholly in the language of the sentence. `yes` and `no` answer it with `connect`. */
+  mayGo?: { ask: Line; what: Line; gets: Line; who: Line; more: Text; without: Line; yes: Text; no: Text };
+  /** `unread` is `held`: what still helps. `task`: the button for `choose` with the key `task`. `try`: one sentence that this device does read. A tap puts it in the bar. */
+  alone?: { task: Text; works: Text; try: Text; invite: Text; have: Text };
   first?: { title: Text; foot: Text };                                  // the first sentence that became something, on its day: its rows say where each thing went
   sealedKind?: Text;              // state `stopped`: what kind of number was caught. Never the number. `question` then offers `seal` and `forget`; the engine holds the number until one is chosen
 }
@@ -112,10 +117,12 @@ export type Command =
   | { do: 'tell'; kind: 'wish' | 'word'; words: string; sure?: true }
   | { do: 'readOlder' }                                          // the sentences of `Status.older`
   | { do: 'export'; as?: 'page' | 'data' }                       // page: to read in any browser. data: the same records for another program, with the files that were handed over
+  | { do: 'leaveHere'; without?: true }                      // this device alone lets go of everything. Not while it is the only way in, and not before all of it is in the locked copy
   | { do: 'forgetEverything'; sure: true };
 
 export interface Done { ok: boolean; change?: string; line?: Line; go?: Go; file?: { name: string; type: string; bytes: Uint8Array }; asks?: Asks;
   what?: Text;                                                   // what an undo took back: its name, and how many more there were
+  files?: true;                                                  // `leaveHere`: files lie on this device alone, and nothing was changed. Ask, and send it again with `without`
   taken?: true;                                                  // one of this kind is sealed already, and nothing was changed. `line` says so. Ask, and send it again with `over`
   shown?: Text;                                                  // for `tell`: the words as they would go. The person may change them
   care?: true;                                                   // for `tell`: this is no line for us. Say it in the bar, where the care page answers

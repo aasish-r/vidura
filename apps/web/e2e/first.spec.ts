@@ -2,7 +2,7 @@
 import { test as base, expect, type Page } from './errors.ts';
 import type { Look } from './playwright.config.ts';
 import { SITE } from './port.ts';
-import { say } from './screens.ts';
+import { grow, say } from './screens.ts';
 
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
 test.beforeEach(({ look }) => test.skip(look !== 'light', 'behaviour does not change with the look'));
@@ -21,15 +21,15 @@ test('from nothing to a first thing in its place, on this device alone, in well 
   await expect(page.getByRole('navigation')).toHaveCount(0);                      // nothing to look round in yet
   await button(page, 'Madam').click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Madam, then. What should I keep an eye on? One thing is enough, or everything at once.');
-  await button(page, 'Remind me to take my tablet at eight').click();
-  await expect(bar(page)).toHaveValue('Remind me to take my tablet at eight');    // an example is put in the bar, and files nothing
+  await button(page, 'Remind me to take my tablet every morning at eight').click();
+  await expect(bar(page)).toHaveValue('Remind me to take my tablet every morning at eight');    // an example is put in the bar, and files nothing
   await expect(page.locator('.turn')).toHaveCount(0);
   await tell(page, 'Dentist tomorrow at four, and call the landlord');        // not a weekday: said on that day it could be two, and would be asked
   await expect(page.locator('.turn .said')).toHaveText('Dentist tomorrow at four, and call the landlord');
   const card = page.getByRole('region', { name: 'Now in your Vidura' });
   await expect(card.getByRole('listitem')).toHaveCount(2); await expect(card).toContainText('Dentist'); await expect(card).toContainText('16:00'); await expect(card).toContainText('no day yet');
-  await expect(page.locator('.turn .voice')).toHaveText('Noted, madam. I will keep tomorrow at 16:00 for the dentist, and keep “Call the landlord” on your list until it has a day.');
-  await expect(page.getByText('That is all the setup there is.', { exact: false })).toBeVisible();
+  await expect(page.locator('.turn .voice')).toHaveText('Noted, madam. I will keep tomorrow at 16:00 for the dentist, and keep “Call the landlord” on your list.');
+  await expect(page.getByText('That is all the setup there is.', { exact: false }), 'not while everything goes with this one device').toHaveCount(0);
   expect(Date.now() - began, 'the app\'s own share of the minute').toBeLessThan(15_000);
   expect(sent, 'nothing left the device').toEqual([]);
   // The way back is beside what was made, and the first minute is over.
@@ -49,19 +49,47 @@ test('a name is typed, never guessed, and a sentence in place of the answer is a
 
 test('the question before anything goes to a model stands under the first sentence that needs it, once, and a no is kept', async ({ page }) => {
   await page.goto('/?demo=new'); await button(page, 'Madam').click();
-  await tell(page, 'Paid 600 for dinner'); await expect(page.getByText('Now in your Vidura')).toBeVisible(); await expect(button(page, 'Yes, they may')).toHaveCount(0);
+  await tell(page, 'Paid 600 for dinner'); await expect(page.getByText('Now in your Vidura')).toBeVisible(); await expect(button(page, 'Yes, you may')).toHaveCount(0);
   await tell(page, HARD); await expect(page.locator('.turn .voice')).toHaveText('Kept. To read that, I need your yes.');
   await expect(page.getByRole('link', { name: 'What leaves, and when' })).toBeVisible();
-  const [yes, no] = await Promise.all(['Yes, they may', 'No, keep them here'].map((n) => button(page, n).evaluate((b) => { const s = getComputedStyle(b), r = b.getBoundingClientRect(); return [s.backgroundColor, s.borderColor, s.fontWeight, Math.round(r.width), Math.round(r.height)].join(' '); })));
+  const [yes, no] = await Promise.all(['Yes, you may', 'No, keep it here'].map((n) => button(page, n).evaluate((b) => { const s = getComputedStyle(b), r = b.getBoundingClientRect(); return [s.backgroundColor, s.borderColor, s.fontWeight, Math.round(r.width), Math.round(r.height)].join(' '); })));
   expect(yes, 'a no is as near as a yes').toBe(no);
-  await button(page, 'No, keep them here').click(); await expect(page.locator('.turn .voice')).toHaveText('Kept, and not read. On this device alone I read only simple things.');
-  await tell(page, HARD); await expect(page.locator('.turn .voice')).toContainText('Kept, and not read'); await expect(button(page, 'Yes, they may')).toHaveCount(0);
+  await button(page, 'No, keep it here').click(); await expect(page.locator('.turn .voice')).toHaveText('Kept, and not read. On this device alone I read only simple things.');
+  await tell(page, HARD); await expect(page.locator('.turn .voice')).toContainText('Kept, and not read'); await expect(button(page, 'Yes, you may')).toHaveCount(0);
   await button(page, 'Make it a task').click(); await expect(button(page, 'Make it a task')).toHaveCount(0); await expect(filed(page)).toHaveText(new RegExp(HARD)); await expect(button(page, 'Undo')).toBeVisible();
+});
+for (const [width, height] of [[320, 568], [390, 780], [780, 390], [1360, 700]] as const) test(`the question, its yes and its no are in sight at ${width} by ${height}, also with large text, wherever the page stands`, async ({ page }) => {
+  await grow(page, 'large'); await page.setViewportSize({ width, height }); await page.goto('/?demo=new'); await button(page, 'Madam').click();
+  for (const [said, ask, yes, no] of [[HARD, 'May I ask an AI service to read longer sentences?', 'Yes, you may', 'No, keep it here'], ['Heute habe ich in der Kantine viel Geld ausgegeben', 'Darf ich einen KI-Dienst bitten, längere Sätze zu lesen?', 'Ja, gern', 'Nein, es bleibt hier']] as const) {
+    await tell(page, said); await expect(button(page, yes)).toBeVisible(); await expect(page.locator('.may-go p').first()).toHaveText(ask);
+    for (const to of [0, 0.5, 1]) {
+      await page.evaluate((x) => { scrollTo(0, x * document.documentElement.scrollHeight); }, to); await page.waitForTimeout(50);
+      expect(await page.locator('.may-go p').first().evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && e.contains(document.elementFromPoint(r.left + 5, r.top + 5)); }), `"${ask}" at ${to}`).toBe(true);
+      for (const name of [yes, no]) expect(await button(page, name).evaluate((b) => { const r = b.getBoundingClientRect(), at = (x: number, y: number) => b.contains(document.elementFromPoint(x, y)); return r.top >= 0 && r.bottom <= innerHeight && at(r.left + r.width / 2, r.top + 3) && at(r.left + r.width / 2, r.bottom - 3); }), `${name} at ${to}`).toBe(true);
+    }
+    // The words above them can all be read: the last line comes out from under the two answers.
+    const last = page.locator('.card:has(+ .may-go) p:last-child'); expect(await last.evaluate((e) => e.getBoundingClientRect().bottom <= document.querySelector('.may-go')!.getBoundingClientRect().top + 1)).toBe(true);
+  }
+});
+test('the first day of somebody who says no: what is offered works, a tablet keeps its hour, and nothing is asked twice', async ({ page }) => {
+  await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, HARD); await button(page, 'No, keep it here').click();
+  await expect(page.getByText('This I can read here:')).toBeVisible(); await button(page, 'Lunch 400').click(); await expect(bar(page)).toHaveValue('Lunch 400'); await bar(page).press('Enter'); await expect(page.locator('.turn .voice')).toContainText('₹400');
+  await tell(page, 'My thyroid tablet, at 6, the small one'); await expect(button(page, '06:00, every day')).toBeVisible(); await expect(button(page, '18:00, every day')).toBeVisible(); await button(page, '06:00, every day').click(); await expect(page.locator('.turn .voice')).toContainText('06:00');
+  await tell(page, 'Every day at 6 in the morning, please.'); await expect(page.getByText('What shall I remind you of then?')).toBeVisible(); await tell(page, 'water the plants'); await expect(page.locator('.turn .voice')).toContainText('06:00');
+  await expect(button(page, 'Yes, you may')).toHaveCount(0);
+});
+test('the day of Shanta, with large text: her tablets are read here, the question says who would read more, and a reminder without an hour says so', async ({ page }) => {
+  await grow(page, 'large'); await page.setViewportSize({ width: 390, height: 780 }); await page.goto('/?demo=new'); await button(page, 'Madam').click();
+  await tell(page, 'Remind me to take my thyroid tablet at 6 before breakfast and BP tablet at 9 after breakfast, please'); await expect(page.locator('.turn .voice')).toContainText('thyroid tablet at 06:00'); await expect(page.locator('.turn .voice')).toContainText('BP tablet at 09:00');
+  await tell(page, HARD); const card = page.locator('.card:has(+ .may-go)'); await expect(card).toContainText('The service is Claude, by Anthropic.'); const words = await card.innerText(); expect(['longer sentences', 'It gets what you say', 'If not, I still do reminders', 'Claude'].map((x) => words.indexOf(x)).every((x, i, all) => x >= 0 && (!i || x > all[i - 1]))).toBe(true);
+  await button(page, 'No, keep it here').click(); await expect(page.locator('.turn .voice')).toContainText('Kept, and not read');
+  // Asked to be reminded, and no hour: it says so, and an hour is one tap.
+  await tell(page, 'Remind me to call Asha'); await expect(page.getByText('This does not ring yet. When shall I remind you?')).toBeVisible(); await button(page, 'No reminder').click(); await expect(button(page, 'No reminder')).toHaveCount(0);
 });
 test('a new person saves for something each month, asks about a purchase, and the cost names that goal; its page says so', async ({ page }) => {
   await page.goto('/?demo=new'); await button(page, 'Madam').click();
   await tell(page, 'Save 10,000 a month for Goa'); await expect(page.locator('.turn .voice')).toContainText('₹10,000 monthly, from Fri 1 Jan');
-  await tell(page, 'Should I buy shoes for 5,000?'); await button(page, 'Yes, they may').click();
+  await tell(page, 'Should I buy shoes for 5,000?'); await button(page, 'Yes, you may').click();
   await expect(page.getByText("₹5,000 out of January's Goa deposit")).toBeVisible();
   // A second goal: now it cannot be known, so it is asked, once.
   await tell(page, 'Save 5,000 every month for a laptop'); await tell(page, 'Should I buy shoes for 5,000?'); await expect(page.getByText('Which one gives way?')).toBeVisible();
@@ -71,7 +99,7 @@ test('a new person saves for something each month, asks about a purchase, and th
 });
 test('after a yes the sentence is read where it stands', async ({ page }) => {
   await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, HARD);
-  await button(page, 'Yes, they may').click(); await expect(page.getByText('Now in your Vidura')).toBeVisible(); await expect(page.locator('.turn .said')).toHaveText(HARD); await expect(filed(page)).toContainText('landlord about the heating');
+  await button(page, 'Yes, you may').click(); await expect(page.getByText('Now in your Vidura')).toBeVisible(); await expect(page.locator('.turn .said')).toHaveText(HARD); await expect(filed(page)).toContainText('landlord about the heating');
 });
 
 test('on an iPhone in Safari the Home Screen is offered after the first useful thing, with its reason, and once', async ({ browser }) => {
@@ -118,4 +146,15 @@ for (const lost of [2, 99]) test(`the store's program file does not come ${lost 
   if (lost === 2 || await page.evaluate(() => navigator.storage.getDirectory().then(() => false, () => true))) await expect(button(page, 'Madam')).toBeVisible();   // a window that keeps nothing needs no store
   else { await expect(page.getByText('I could not open your records just now.')).toBeVisible({ timeout: 15_000 }); await expect(button(page, 'Try again')).toBeVisible(); }
   await expect.poll(() => asked, { timeout: 15_000 }).toBeGreaterThan(2); expect(wrong, 'nothing fails unheard').toEqual([]);
+});
+test('whoever comes back finds the way in before anything else on the first page, by eye and by keyboard', async ({ page }) => {
+  await page.goto('/'); const back = button(page, 'I have used Vidura before'); await expect(back).toBeVisible();
+  const [mine, first] = [(await back.boundingBox())!, (await page.getByRole('heading', { level: 1 }).boundingBox())!]; expect(mine.y + mine.height).toBeLessThanOrEqual(first.y + 1); expect(mine.height).toBeGreaterThanOrEqual(44);
+  expect(await page.locator('main').evaluate((m) => (m as HTMLElement).innerText.trim().split('\n')[0])).toBe('I have used Vidura before');
+});
+test('the button for one’s own lock has the word for the device it is on', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'WebKit on this machine has no passkeys, and shows no such button');
+  for (const [ua, words] of [['Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 Chrome/146.0.0.0 Mobile Safari/537.36', 'Use my fingerprint'], ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 Version/18.5 Mobile/15E148 Safari/604.1', 'Use my face or fingerprint'], ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/146.0.0.0 Safari/537.36', 'Use this computer’s lock']]) {
+    const context = await browser.newContext({ userAgent: ua, baseURL: SITE, viewport: { width: 390, height: 844 } }), page = await context.newPage(); await page.goto('/#/enter'); await expect(button(page, words)).toBeVisible(); await context.close();
+  }
 });

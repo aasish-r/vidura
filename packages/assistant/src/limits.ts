@@ -3,7 +3,8 @@
 import { latin } from '@vidura/core';
 import { act, type Act, isWrite, type Reading } from './acts.ts';
 import { dueAt, toAsk } from './dosing.ts';
-import { inEnglish, marksQuestion, reminds } from './remedy.ts';
+import { inEnglish, marksQuestion } from './remedy.ts';
+import { reminds } from './remind.ts';
 import { hourSaid } from './which.ts';
 import type { Medicine } from './hands.ts';
 import { aboutDose, asksDose, ERRAND, meant, saysMedicine, SHOP } from './medicine.ts';

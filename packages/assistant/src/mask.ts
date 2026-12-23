@@ -219,7 +219,7 @@ export class Mask {
     const w = [...text.matchAll(/\p{L}[\p{L}\p{M}'’]*(?![\p{L}\p{M}'’\d])/gu)].map((m) => this.unglue(m[0], m.index)), nouns = this.german, titled = w.length > 3 && w.filter((m) => /^\p{Lu}/u.test(m[0])).length / w.length >= 0.6;
     let out = '', at = 0, named = false;
     w.forEach((m, i) => {
-      const s = m[0], poss = s.match(/['’]s$/)?.[0] ?? '', word = s.slice(0, s.length - poss.length), low = bare(word), prev = w[i - 1]?.[0] ?? '', next = w[i + 1]?.[0] ?? '';
+      const s = m[0], poss = s.match(/['’]s$/i)?.[0] ?? '', word = s.slice(0, s.length - poss.length), low = bare(word), prev = w[i - 1]?.[0] ?? '', next = w[i + 1]?.[0] ?? '';
       const gap = i ? text.slice(w[i - 1].index + prev.length, m.index) : '', starts = !m.glued && (!i || /[.!?\n:]|["“«„]$/.test(gap)), joins = touching(text.slice(m.index + s.length, w[i + 1]?.index));
       const p = this.find(word), keep = KIN.has(low) || THINGS.has(word) || NO_NAME.has(word) || BRANDS.has(low) || PLACES.has(low) || COMMON.has(low), indic = INDIC.test(word);
       const cue = ((TITLE.test(prev) && !DOES.test(word)) || (AFTER.test(next) && joins)) && !KIN.has(low) && !NO_NAME.has(word) && !STOP.has(low) && low.length > 1;
@@ -265,7 +265,7 @@ export class Mask {
   whose(): Id[] { return [...this.made.values()].flatMap((m) => (m.is && m.id ? [m.id] : [])); }
   /** Put the words back. `bad` names stand-ins this phone never made: an answer that holds one is thrown away. */
   show(text: string): { text: string; bad: string[] } {
-    const bad: string[] = []; for (const [w, typed] of [...this.worded].sort(([a], [b]) => b.length - a.length)) text = text.replaceAll(w, typed);   // the longest first: one may begin with another
+    const bad: string[] = []; for (const [w, typed] of [...this.worded].sort(([a], [b]) => b.length - a.length)) text = text.replaceAll(w, () => typed);   // the longest first: one may begin with another. A function, because `$&` and `$$` in somebody's words are words and no order to replace()
     const out = text.replace(TOKEN, (t, _k, _n, at: number) => { const before = text[at - 1] ?? ''; if (/[A-Za-z_]/.test(before) && !this.joined.has(before + t)) return t; const m = this.made.get(t); if (!m) bad.push(t); return m?.text ?? t; }); return { text: out, bad };
   }
   who(token: string): { name: string; id?: Id } | undefined { const m = this.made.get(token.match(TOKEN)?.[0] ?? ''); return m && { name: m.text, ...(m.id ? { id: m.id } : {}) }; }

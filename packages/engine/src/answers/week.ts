@@ -1,4 +1,4 @@
-import { addDays, type Change, day as dayOf, dayNo, type Day, giveOf, type Happening, isNight, noDay, opens, planWeek, sideOf, span, type Thing, wall, wallAt, whatNow, instant, goesBy } from '@vidura/core';
+import { addDays, type Change, day as dayOf, dayNo, type Day, giveOf, type Happening, isNight, noDay, opens, planWeek, sideOf, span, type Thing, wall, wallAt, whatNow, instant, goesBy, livedOn } from '@vidura/core';
 import type { FutureCard, Row } from '../api.ts';
 import { inWords, spoken, upper, weekday } from '../format.ts';
 import { L, to } from '../lines.ts';
@@ -84,7 +84,7 @@ export const weekViews: Pick<Impl<DayViews>, 'week' | 'night' | 'changed' | 'pla
   night(c, { day: d }) {
     const next = addDays(d, 1), base = { title: `${weekday(d)}, closed`, parts: [], next }; if (d >= c.today) return { ...base, title: c.f.day(d, { long: true }) };
     const done = dayOf(c.w, d).above.filter((h) => !h.effects.some((e) => goesBy(e.thing, 'sleep') || c.s.find(e.thing)?.serves)), last = done.filter((h) => h.when.start).at(-1);
-    const moved = [...c.s.haps()].filter((h) => h.moves?.some((m) => m.from.day === d && m.at.slice(0, 10) === d) && h.when.day > d).map((h) => nameOf(c.s, h)).sort();
+    const moved = [...c.s.haps()].filter((h) => h.moves?.some((m) => m.from.day === d && livedOn(c.w, m.at) === d) && h.when.day > d).map((h) => nameOf(c.s, h)).sort();
     const fresh = done.filter((h) => !h.slot && !h.thing && h.via === 'said' && h.from?.length).map((h) => nameOf(c.s, h));
     const ahead = c.s.between(next, next).filter((h) => h.act === 'do' && h.when.start && c.s.find(h.thing)?.role === 'task'), one = ahead.find((h) => h.moves?.length) ?? ahead[0], line = movedLine(c, d);
     const words = saidOn(c, d).filter((h) => onlyWords(c, h)).at(-1);

@@ -5,8 +5,8 @@ import type { Voice } from './lines.ts';
 
 /** English, Hindi in Latin letters, Spanish, Portuguese, French, German, Italian. */
 export const WISH_LINES = {
-  wishBegin: ['Gladly. What shall we begin with?', 'Zaroor. Kis cheez se shuru karein?', 'Con gusto. ¿Por dónde empezamos?', 'Com prazer. Por onde começamos?', 'Avec plaisir. Par quoi commençons-nous ?', 'Gern. Womit fangen wir an?', 'Volentieri. Da cosa cominciamo?'],
-  wishLife: ['Gladly, one thing after the other. What comes first?', 'Khushi se, ek ke baad ek. Pehle kya?', 'Con gusto, una cosa tras otra. ¿Qué va primero?', 'Com prazer, uma coisa de cada vez. O que vem primeiro?', "Avec plaisir, une chose après l'autre. Par quoi d'abord ?", 'Gern, eins nach dem anderen. Was kommt zuerst?', 'Volentieri, una cosa alla volta. Cosa viene prima?'],
+  wishBegin: ['What shall we begin with?', 'Kis cheez se shuru karein?', '¿Por dónde empezamos?', 'Por onde começamos?', 'Par quoi commençons-nous ?', 'Womit fangen wir an?', 'Da cosa cominciamo?'],
+  wishLife: ['One thing after the other. What comes first?', 'Ek ke baad ek. Pehle kya?', 'Una cosa tras otra. ¿Qué va primero?', 'Uma coisa de cada vez. O que vem primeiro?', "Une chose après l'autre. Par quoi d'abord ?", 'Eins nach dem anderen. Was kommt zuerst?', 'Una cosa alla volta. Cosa viene prima?'],
   wishHealth: ['My health', 'Sehat', 'Mi salud', 'A minha saúde', 'Ma santé', 'Meine Gesundheit', 'La mia salute'],
   wishMoney: ['My money', 'Paisa', 'Mi dinero', 'O meu dinheiro', 'Mon argent', 'Mein Geld', 'I miei soldi'],
   wishDays: ['My days', 'Mere din', 'Mis días', 'Os meus dias', 'Mes journées', 'Meine Tage', 'Le mie giornate'],
@@ -49,6 +49,7 @@ export const WISH_LINES = {
   wishMoreMoney: ['Anything else for your money?', 'Paise ke liye aur kuch?', '¿Algo más para tu dinero?', 'Mais alguma coisa para o seu dinheiro?', 'Autre chose pour votre argent ?', 'Noch etwas für dein Geld?', 'Altro per i tuoi soldi?'],
   wishMoreDays: ['Anything else for your days?', 'Aapke dinon ke liye aur kuch?', '¿Algo más para tus días?', 'Mais alguma coisa para os seus dias?', 'Autre chose pour vos journées ?', 'Noch etwas für deine Tage?', 'Altro per le tue giornate?'],
   wishMoreTrip: ['Anything else for your trip?', 'Safar ke liye aur kuch?', '¿Algo más para tu viaje?', 'Mais alguma coisa para a sua viagem?', 'Autre chose pour votre voyage ?', 'Noch etwas für deine Reise?', 'Altro per il tuo viaggio?'],
+  wishWhichAt: ['Which medicine is that hour for?', 'Yeh waqt kaun si dawai ka hai?', '¿Para qué medicamento es esa hora?', 'Para qual remédio é essa hora?', 'Pour quel médicament est cette heure ?', 'Für welches Medikament ist diese Uhrzeit?', 'Per quale medicina è quell’ora?'],
   // C2's words (issue 81).
   wishSlim: ['Let us begin with the days and not with a number. What first?', 'Din se shuruaat karte hain, number se nahi. Pehle kya?', 'Empecemos por los días y no por un número. ¿Qué va primero?', 'Vamos começar pelos dias, e não por um número. O que vem primeiro?', "Commençons par les jours, pas par un chiffre. Par quoi d'abord ?", 'Fangen wir mit den Tagen an und nicht mit einer Zahl. Was zuerst?', 'Cominciamo dai giorni e non da un numero. Che cosa per primo?'],
   wishBody: ['What is right for your body, a doctor can say.', 'Aapke shareer ke liye kya sahi hai, yeh doctor bata sakte hain.', 'Qué es bueno para tu cuerpo, te lo puede decir un médico.', 'O que é certo para o seu corpo, um médico pode dizer.', 'Ce qui convient à votre corps, un médecin peut le dire.', 'Was für deinen Körper gut ist, kann dir ein Arzt sagen.', 'Che cosa va bene per il tuo corpo, può dirtelo un medico.'],

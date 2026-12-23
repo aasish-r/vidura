@@ -90,6 +90,7 @@ export async function turn(said: string, h: Hands): Promise<Answer> {
   if (alarming(text, h.me)) return care(keep, h, v);
   // Two words that may be said at a door, or by somebody who looks for the way. The page with the numbers, and one line under it for the second.
   if (HELP_ME.test(text) && !h.me.noting) { const a = care(keep, h, v); return { ...a, care: { ...a.care!, can: say('onlyCan', {}, plainVoice(v)) } }; }
+  if ((await wishes())?.endsLife(text)) return care(keep, h, v);
   if (h.me.inCare) return { ...care(keep, h, v), line: joking(text) ? say('careJoke', {}, quiet) : whoWasTold(text) ? say('careNobodyTold', {}, quiet) : say('careKept', {}, quiet), ...(joking(text) ? { state: 'kept' as const, care: undefined } : {}) };
   await inTheirs(text, v, h.me);
 
@@ -104,7 +105,7 @@ export async function turn(said: string, h: Hands): Promise<Answer> {
   const asked = h.me.asked, here = await heardTaken(text, h.me) ?? asksTaken(text, h.me) ?? readHere(text, { open: h.me.open.map((o) => o.name), name: h.me.name, address: h.me.address, today: h.me.today, medicines: h.me.medicines, names: namesOf(h.me) });
   if (!h.me.noting && !asks(text) && asked?.need === 'wish') { const a = await wishAnswered(text, asked, here, h, v, keep); if (a) return a; }
   // "I want to track my health" begins something, the same with a model and without one. It is no entry, and nobody is shown a list of examples for it.
-  if (!h.me.noting && here?.tier !== 'command') { const w = await beginsWith(text, here ?? undefined, v, keep); if (w) return w; }
+  if (!h.me.noting && here?.tier !== 'command') { const w = await beginsWith(text, here ?? undefined, v, keep); if (w) return heardFirst(text, h, v, keep, w); }
   if (!h.me.noting && h.me.medicines?.length) { const both = await toldAndAsked(text, h, v, keep); if (both) return both; }
   // "What shall I remind you of then?" "Water the plants." The two are read as one sentence.
   if (asked?.need === 'what' && asked.when && here?.tier !== 'command' && !/[?？]/.test(text) && text.split(/\s+/).length <= 8) return { ...await turn(`${text.replace(/[.!]+$/, '')} ${asked.said}`.slice(0, LONGEST), { ...h, me: { ...h.me, asked: undefined } }), keep };
@@ -131,7 +132,7 @@ export async function turn(said: string, h: Hands): Promise<Answer> {
   const mask = new Mask(h.me), sent: Answer['sent'] = [];
   // Nothing was named, and no sentence before this one can have named it: no model is needed to ask.
   if (!h.me.last && !advice(text) && asksOfNothing(mask.hide(text))) return ask({ need: 'what', said: text }, v, nothing(keep));
-  const got = await understand(text, h, mask, sent);
+  const got = await understand(text, h, mask, sent); if ('care' in got) return { ...care(keep, h, v), sent };
   if ('reading' in got) { const w = await beginsWith(text, got.reading, v, keep, true); return w ? { ...w, sent } : carryOut(got.reading, text, h, mask, v, keep, sent); }
   // Nobody has read it, so nobody can say that a heavy word meant nothing. The page is shown, and the sentence is read when there is a connection.
   if (doubtful(text)) return { ...care(keep, h, v), sent, ...(got.why === 'leak' || got.why === 'doubt' || got.why === 'refused' ? {} : { again: true as const }) };
@@ -163,9 +164,12 @@ export async function turn(said: string, h: Hands): Promise<Answer> {
 }
 
 const wishes = () => import('./wish.ts').catch(() => undefined);
+/** An answer from a table of ours waits for the model, where one may be asked. If that says care, it wins. If it says nothing, or anything else, the table is right. */
+async function heardFirst(text: string, h: Hands, v: Voice, keep: string, ours: Answer): Promise<Answer> { const sent: Answer['sent'] = [], got = await understand(text, h, new Mask(h.me), sent); return 'care' in got ? { ...care(keep, h, v), sent } : { ...ours, sent }; }
 /** One question that begins something, or nothing. `r`: how it would be read otherwise. Examples are no answer to a wish, and a line called "Health" is none either. `loose`: nobody has a better reading. */
 async function beginsWith(text: string, r: Pick<Reading, 'acts'> | undefined, v: Voice, keep: string, loose = false): Promise<Answer | undefined> {
-  if (text.length > 200 || (loose && grief(text))) return undefined; const rules = await wishes(); if (!rules) return undefined;
+  if (text.length > 200 || (loose && (grief(text) || advice(text) || /(?<!\p{L})(?:should i|shall i|can i take|may i|kya main|how (?:much|many))(?!\p{L})/iu.test(text))) || danger(text)) return undefined; const rules = await wishes(); if (!rules) return undefined;
+  const left = rules.besides(text); if (left !== text.trim() && (danger(left) || doubtful(left))) return undefined;
   if (rules.forDoctor(text) && !doubtful(text)) return { ...nothing(keep), state: 'done', line: rules.wishDoctor(v) };
   const plain = (r?.acts ?? []).filter((a) => ['track', 'log', 'goal', 'remember', 'task', 'note'].includes(a.do) && !a.amount && !a.day && !a.time && !a.until && !a.repeat), named = plain.map((a) => rules.vague(a.what.replace(/blood pressure/i, 'bp').replace(/blood sugar/i, 'sugar'), a.do === 'track')), all = r?.acts ?? [];
   const empty = all.length > 0 && all.every((a) => a.do === 'help' || a.do === 'words' || a.do === 'note' || (plain.includes(a) && named[plain.indexOf(a)])), track = all.length > 0 && all.every((a) => a.do === 'track') && named.every((x) => x && x === named[0]) && named.length === all.length ? named[0] : undefined;
@@ -193,13 +197,17 @@ async function shortly(text: string, h: Hands): Promise<Answer> { const a = awai
 /** "Which one, and at what time?" "BP tablet at 8." Read as one sentence, on the usual road, so a medicine meets its gate. What is no answer to the question goes on as if nothing had been asked. */
 async function wishAnswered(text: string, p: Wished, here: Read | null | undefined, h: Hands, v: Voice, keep: string): Promise<Answer | undefined> {
   const rules = await wishes(); if (!rules || here?.tier === 'command' || doubtful(text)) return undefined;
+  // What stays of it on this device is short, and a model may hear more in it. Its word for danger comes before every reading of ours.
+  const asked: Answer['sent'] = [], simple = rules.wishNo(text) || !!rules.wishNamed(p, text, v); if (!simple) { const got = await understand(text, h, new Mask(h.me), asked); if ('care' in got) return { ...care(keep, h, v), sent: asked, answers: true }; if (rules.weighty(text)) return undefined; }
   if (rules.wishNo(text)) return { ...nothing(keep), state: 'done', line: rules.wishFine(v), answers: true };
   const named = rules.wishNamed(p, text, v); if (named) return { ...nothing(keep), state: 'asking', question: rules.wishAsks(named, v), answers: true };
   if (!p.pick || rules.wishOf(text) || !isRequest(text) || text.split(/\s+/).length > 14) return undefined; const stands = p.pick === 'medicine' ? here?.acts.some((a) => a.do !== 'task' || !(saysMedicine(a.what) || namesOne(a.what))) && !here.doses : p.pick !== 'list' && !!here?.acts.length, me = { ...h.me, asked: undefined, asks: undefined };
+  // "8 pm", and not of what: the hour is kept, and the medicine is asked for.
+  if (p.pick === 'medicine' && !p.at && (onlyWhen(text) || /^(?:(?:at|around|by) )?(?:in the )?(?:\d{1,2}(?:[:.]\d\d)?(?: ?(?:am|pm|baje|o'?clock|gantalaku))?|morning|evening|night|every day|daily|roz)[\s.!]*$/i.test(text.trim()))) return { ...nothing(keep), state: 'asking', question: rules.wishAsks({ ...p, at: text.trim().replace(/[.!]+$/, '') }, v), answers: true, sent: asked };
   const as = stands ? undefined : rules.wishSaid(p, text, h), a = Array.isArray(as) ? await commit(as, h, v, keep, []) : await shortly((as ?? text).slice(0, LONGEST), { ...h, me });
   // Not understood: once more, with the example. A second time it is kept like any other sentence.
-  if (a.state === 'kept' && !a.change && !p.again) return { ...nothing(keep), sent: a.sent, state: 'asking', line: rules.wishNotRead(v), question: rules.wishAsks({ ...p, again: true }, v), answers: true };
-  const other = stands && !['out', 'fixed', 'weekly', 'owe', 'save', 'move'].includes(p.pick) && !here?.acts.some((x) => x.do === 'log' || x.do === 'track'); return { ...(other ? a : await thenMore(p, a, v)), keep, answers: true };
+  if (a.state === 'kept' && !a.change && !p.again) return { ...nothing(keep), state: 'asking', line: rules.wishNotRead(v), question: rules.wishAsks({ ...p, again: true }, v), answers: true, sent: both(asked, a.sent) };
+  const other = stands && !['out', 'fixed', 'weekly', 'owe', 'save', 'move'].includes(p.pick) && !here?.acts.some((x) => x.do === 'log' || x.do === 'track'); return { ...(other ? a : await thenMore(p, a, v)), keep, answers: true, sent: both(asked, a.sent) };
 }
 
 const HELP_ME = /^(?:(?:please|pls|plz|somebody|someone|anybody|vidura|hey|hi)[, ]+)*help me(?:[, ]+(?:please|pls|plz|vidura))*[.!\s]*$/i;
@@ -214,7 +222,7 @@ const asks = (text: string) => text.length <= 200 && !/[.!?\n]\s*\S/.test(text) 
 export async function again(said: string, before: { change?: string; deeds: Deed[] }, h: Hands): Promise<Answer | null> {
   const text = said.trim(), v = voiceFor(h.me.address, text), keep = blank(text); if (alarming(text, h.me)) return care(keep, h, v); if (!isRequest(text)) return null; await inTheirs(text, v, h.me);
   if (guard(text, h.me.people)) return before.change ? null : await declined(text, h, v, keep) ?? null;
-  const mask = new Mask(h.me), sent: Answer['sent'] = [], got = await understand(text, h, mask, sent); if (!('reading' in got)) return null;
+  const mask = new Mask(h.me), sent: Answer['sent'] = [], got = await understand(text, h, mask, sent); if ('care' in got) return { ...care(keep, h, v), sent }; if (!('reading' in got)) return null;
   const { reading } = got;
   if (!before.change) return carryOut(reading, text, h, mask, v, keep, sent);
   if (reading.acts.some((a) => a.do === 'care' || tooMany(a, text, h.me.medicines, namesOf(h.me)))) return care(keep, h, v);
@@ -458,15 +466,26 @@ export const open = (a: Act): boolean => (/^(?:spend|receive)$/.test(a.do) ? !a.
 const LOOSE_MARK = /\{+[^{}]{0,40}\}+/g;
 export const unmarked = (s: string, said: string): string => /[{}]/.test(s) ? s.replace(LOOSE_MARK, (m) => (said.includes(m) ? m : ' ')).replace(/\s+/g, ' ').trim() : s;
 /** A sentence as acts, with names put back and our limits applied. The evaluation set scores exactly this. */
-export async function understand(text: string, h: Hands, mask: Mask, sent: Answer['sent']): Promise<{ reading: Reading } | { why: Why | 'leak' | 'doubt' }> {
+type Understood = { reading: Reading } | { care: true } | { why: Why | 'leak' | 'doubt' };
+/** Within one turn a sentence is read once, however many ask for it. The key is the turn's own way out. */
+const READ = new WeakMap<Hands['send'], Map<string, { got: Promise<Understood>; sent: Answer['sent'] }>>();
+export async function understand(text: string, h: Hands, mask: Mask, sent: Answer['sent']): Promise<Understood> {
+  const all = READ.get(h.send) ?? new Map<string, { got: Promise<Understood>; sent: Answer['sent'] }>(); READ.set(h.send, all); let one = all.get(text); if (!one) { const mine: Answer['sent'] = []; one = { got: asksModel(text, h, mask, mine), sent: mine }; all.set(text, one); }
+  const got = await one.got; sent.push(...one.sent); return got;
+}
+const both = (...lists: Answer['sent'][]): Answer['sent'] => [...new Set(lists.flat())];
+async function asksModel(text: string, h: Hands, mask: Mask, sent: Answer['sent']): Promise<Understood> {
   const said = mask.hide(text.replace(/\s*[\n\r\u2028\u2029]+\s*/g, ' / ')), before = h.me.last && !h.me.last.outside ? mask.hide(h.me.last.text.replace(/\s+/g, ' ')).slice(0, 300) : '';
   const now = `${new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${h.me.now}:00Z`))} at ${h.me.now.slice(11, 16)}`;
   // What is done with the answer comes while the model reads. Without a connection there is no answer either, and so no opening pays for it. If it does not come, the words wait as they do without one.
   const after = import('./understood.ts').catch(() => undefined);
   const r = await sender(h, sent)('understand', { now, hours: mask.hide(h.me.hours).slice(0, 80), currency: h.me.currency, people: mask.legend().slice(0, 600), ...(before ? { before } : {}), said: said.slice(0, LONGEST) }, [{ field: 'hours', of: h.me.from?.hours ?? [] }, { field: 'people', of: mask.whose() }, { field: 'before', of: h.me.from?.last ?? [] }]);
   if (!r.ok) return { why: r.why };
+  // The one place where a model's word for danger is heard. It is heard before anything of ours has touched the answer, and whoever asked stops there.
+  if (saysCare(r.out)) return { care: true };
   const rules = await after; return rules ? rules.understood(r.out, text, h.me, mask) : { why: 'offline' };
 }
+const saysCare = (out: unknown): boolean => { const acts = (out as { acts?: unknown } | null)?.acts; return Array.isArray(acts) && acts.some((a) => String((a as { do?: unknown } | null)?.do).toLowerCase() === 'care'); };
 /** A sum in words with a slip in it: the one that the reader says, when the words can mean it, or else the only one they can mean. Several, and nothing is offered. */
 export function offered(text: string, amount: string, usual: string): { offers?: Money[] } { const could = meantBy(text, usual), got = parseAmount(amount, could[0]?.currency ?? usual), one = could.find((m) => m.minor === got?.minor) ?? (could.length === 1 ? could[0] : undefined); return one ? { offers: [one] } : {}; }
 /** The fields that hold the sentence itself. It is read together with the one before when that asked for a word. */

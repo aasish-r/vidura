@@ -51,8 +51,8 @@ export interface Dose { id: Id; at: Wall; took?: Wall }
  *  `time`: at what time a medicine is taken. No hour is ever added to one by the phone. `times`: how many were said, as in "twice a day". `every`: no word said a day, so it is every day's and the answer offers the one day. `unsure`: nobody can tell whether it is a medicine, and that is asked next.
  *  `filed`: it stands on the list already and does not ring, so the answer takes its place. `beside`: what else that change holds, and keeps. `days`: for so many days. */
 export type Pending = { deed: Deed; need: 'amount' | 'day' | 'who' } | { deed: Deed; need: 'time'; times?: number; step?: number; every?: true; unsure?: true; like?: string[]; often?: string; right?: true; rings?: string[]; filed?: true; beside?: Deed[]; days?: number; wished?: Wished } | { need: 'what'; said: string; when?: true } | Wished;
-/** "I want to track my health", and what of it was chosen (wish.ts). `pick`: the way to begin that was chosen. `had`: one thing stands already, so nothing more is asked after this one. `again`: the answer was not understood once. */
-export interface Wished { need: 'wish'; kind: 'health' | 'money' | 'days' | 'trip' | 'life'; pick?: string; had?: string[]; again?: true }
+/** "I want to track my health", and what of it was chosen (wish.ts). `pick`: the way to begin that was chosen. `had`: one thing stands already, so nothing more is asked after this one. `again`: the answer was not understood once. `at`: an hour was said, and not of what. */
+export interface Wished { need: 'wish'; kind: 'health' | 'money' | 'days' | 'trip' | 'life'; pick?: string; had?: string[]; again?: true; at?: string }
 
 /** `fast`: more in one minute than anybody says. `unasked`: the person has not been asked yet whether words may go to a model. `no`: they said no. `alone`: this device has no way to one, because it has no invite yet. */
 /** `turned`: our server answered and let nobody in. `busy`: the reader has too much to do. `shut`: the device has a connection, as far as it knows, and the server was not reached or let nobody in. */

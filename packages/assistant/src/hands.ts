@@ -33,7 +33,7 @@ export interface Me extends Known {
   noting?: true;                 // said on Notes or on an open note: it is a note as it stands, and no model reads it
   chosen?: { name: string; tel: string };
   /** The places they named, and whether this device may know when it is at one: `here`, once it is asked for (`ask`), not (`no`), or never (`cannot`, a page). Names only: where a place is does not come to the assistant. */
-  where?: { can: 'here' | 'ask' | 'no' | 'cannot'; all: { id: Id; name: string; known?: true }[] };
+  where?: { can: 'here' | 'ask' | 'no' | 'cannot'; all: { id: Id; name: string; known?: true }[]; /** When their day usually ends, as their own records have it. */ end?: Clock };
   /** Which records these words are from: the hours, each rule in its order, what the last answer said, and the sentence that is asked about still. They go along with what is sent, so that forgetting one of them finds its words again. */
   from?: { hours?: Id[]; rules?: Id[]; last?: Id[]; asked?: Id[]; said?: Id[] };
 }

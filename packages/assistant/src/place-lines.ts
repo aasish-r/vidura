@@ -5,7 +5,10 @@ import { spoken, type Voice } from './lines.ts';
 export const PLACE_LINES = {
   placeOr: { en: '{when}. If I cannot tell by {time}, then at {time}.', hi: '{when}. {time} tak pata na chale, to {time} par.' },
   myHour: { en: 'I chose the hour.', hi: 'Yeh waqt Vidura ne chuna hai.' },
-  whereIs: { en: 'Set for {time}. Where is {place}? Once I know, I can ring {when}.', hi: '{time} ke liye rakha hai. {place} kahan hai? Pata ho, to {when} baj sakta hai.' },
+  /** The hour first: it stands, whatever becomes of the place. */
+  whereIs: { en: 'At {time}. If you tell me when you are {there}, I can do it as you arrive.', hi: '{time} par. {there} hone par batayein, to pahunchte hi yaad dilaya ja sakta hai.' },
+  whereGo: { en: 'At {time}. If you tell me when you are {there}, I can do it as you leave.', hi: '{time} par. {there} hone par batayein, to nikalte waqt yaad dilaya ja sakta hai.' },
+  without: { en: 'Without that, at {time} at the latest', hi: 'Uske bina, der se der {time} par' },
   thereNow: { en: 'I am there now', hi: 'Abhi wahin hoon' },
   notNow: { en: 'Not now', hi: 'Abhi nahi' },
   hourOnly: { en: '{thing}, {time}. I cannot tell from here where you are, so the hour counts.', hi: '{thing}, {time}. Yahan se jagah ka pata nahi chalta, isliye waqt hi chalega.' },

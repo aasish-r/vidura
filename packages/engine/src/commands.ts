@@ -6,6 +6,7 @@ import { nameOf, nextDay, spent, turnNow } from './answers/rows.ts';
 import { stopLine } from './answers/tasks.ts';
 import { cardLines, ON_CARD } from './answers/you.ts';
 import { L } from './lines.ts';
+import { thisPhone } from './near.ts';
 import { WENT, wentMark } from './reply.ts';
 import { asPlanned, untold } from './untold.ts';
 import { sentOf } from './went.ts';
@@ -53,7 +54,7 @@ export function ticked(c: Ctx, id: Id, done: boolean): Rec[] {
 
 /** Another day or hour for one thing. `null` takes its day away. */
 /** A reminder with a place that is given another hour on this phone rings on this phone from then on. So a phone that lies in a drawer does not keep it. */
-const mineNow = (c: Ctx, h: Happening): Partial<Happening> => (h.byPlace && c.place.kind === 'phone' && h.byPlace.phone !== c.s.device ? { byPlace: { ...h.byPlace, phone: c.s.device } } : {});
+const mineNow = (c: Ctx, h: Happening): Partial<Happening> => (h.byPlace && c.place.kind === 'phone' && h.byPlace.phone !== c.s.device ? { byPlace: { ...h.byPlace, phoneName: undefined, ...thisPhone(c) } } : {});
 export function moved(c: Ctx, id: Id, to: Day | null, clock?: string): (Rec | { id: Id; gone: true })[] {
   const h = happening(c, id), of = h ? undefined : c.s.find(id), from = h ?? (of && nextDay(c, of));
   // Put at half past midnight in the evening, it is for this night, and that hour is on the calendar's next day.

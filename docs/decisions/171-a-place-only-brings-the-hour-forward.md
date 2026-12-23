@@ -26,7 +26,7 @@
 
 1. **Coming counts after being away.** Away means outside for 5 minutes: a position that jumps is no leaving. The first look after a circle is set only says where one is.
 2. **"After dinner" has a beginning.** Coming back before 19:00 does not count (breakfast 07:00, lunch 12:00). So a walk to the shop at five is no dinner.
-3. **An hour that nobody said** is 22:30 after dinner, 15:30 after lunch, 11:00 after breakfast, 19:00 on leaving. Otherwise 21:00, then 22:30, then 09:00: the first that is half an hour ahead. The answer says "I chose the hour", and another one is one tap. An hour the thing had already stays.
+3. **An hour that nobody said** is 22:30 after dinner, 15:30 after lunch, 11:00 after breakfast, 19:00 on leaving. Otherwise 21:00, then 22:30, then 09:00: the first that is half an hour ahead. Where the records have a usual end of the day, the chosen hour lies half an hour before it. The answer says "I chose the hour", and another one is one tap. An hour the thing had already stays.
 4. **Fields of their own,** harmless when ignored: `byPlace` on the planned happening, `spot` and `net` on the place. `needs.place` stays what it was, where a thing can be done. A `byPlace` that cannot be read costs the place and never the record.
 5. **A place is learnt with "I am there now" and is then a record of its own.** An Undo of the first sentence does not take it along. Everybody's names (home, room, office) are not hidden from a reader; a name of one's own is.
 6. **Two places of one name:** the one that is known counts. Saying "I am there now" again moves it, and that is also how somebody moves house. Whoever needs two gives them two names.
@@ -40,7 +40,7 @@
 3. **What stops them:** no record says when somebody came, left or stayed, nor that the place and not the hour rang. The core is not told. A notice says "For when you are back", a locked one only "A reminder, 22:30". No coordinate goes to a model, a log, a notice or an error: the assistant is given names only. A mail makes no reminder.
 4. **When that fails:** the place falls away, the hour rings.
 
-**For the security reviewer above all:** (a) may the circles lie in the file that opens before the first unlock? Otherwise a restarted phone in a pocket watches nothing until it is unlocked, and the hour rings. **Our proposal: after the first unlock only,** in a file apart, and the hours stay where they are. (b) Is Google's service acceptable, said plainly before the question?
+**For the security reviewer above all.** The lead agrees with both proposals (issue 82) and leaves the last word to the reviewer. (a) may the circles lie in the file that opens before the first unlock? Otherwise a restarted phone in a pocket watches nothing until it is unlocked, and the hour rings. **Our proposal: after the first unlock only,** in a file apart, and the hours stay where they are. (b) Is Google's service acceptable, said in one sentence before Android's question? "To notice this while Vidura is closed, your phone's Google location service is given the place." Whoever does not want that has the hour.
 
 ## Weighed
 
@@ -51,7 +51,7 @@
 
 ## What it does not do
 
-It tells a building and not a room. A dinner in the same house rings by the hour, unless the Wi-Fi notices. **If the one phone is off or lost, no other rings** until the reminder is given an hour there. "This phone is lost" and "Close Vidura here" have to hand it over: that belongs to part E. Said on a page while somebody has two phones, both ring by the hour, as any reminder does today. "Force stop" takes the hour along with everything else until Vidura is opened.
+It tells a building and not a room. A dinner in the same house rings by the hour, unless the Wi-Fi notices. **If the one phone is off or lost, no other rings** until the reminder is given an hour there. "This phone is lost" and "Close Vidura here" have to hand it over: that belongs to part E. Until then the answer on every other device says which phone rings it. Said on a page while somebody has two phones, both ring by the hour, as any reminder does today. "Force stop" takes the hour along with everything else until Vidura is opened.
 
 ## What would change our mind
 

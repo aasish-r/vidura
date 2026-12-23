@@ -12,10 +12,11 @@ export type Meal = 'breakfast' | 'lunch' | 'dinner';
 export const MEAL_FROM: Record<Meal, Clock> = { breakfast: '07:00', lunch: '12:00', dinner: '19:00' };
 /** When most people are back from it, and a little later. */
 const AFTER: Record<Meal, Clock> = { breakfast: '11:00', lunch: '15:30', dinner: '22:30' };
-/** The hour behind a place when nobody said one. Always ahead, at least half an hour. Vidura's own guess, and shown as one. */
-export function hourBehind(now: Wall, o: { meal?: Meal; on?: ByPlace['on']; day?: Day } = {}): Wall {
+/** The hour behind a place when nobody said one. Always ahead, at least half an hour. Vidura's own guess, and shown as one. `end`: when their day usually ends. The guess lies half an hour before that, while there is still time. */
+export function hourBehind(now: Wall, o: { meal?: Meal; on?: ByPlace['on']; day?: Day; end?: Clock } = {}): Wall {
   const today = now.slice(0, 10), day = o.day && o.day > today ? o.day : today, least = minWall(wallMin(now) + 30);
-  const could = [...(o.meal ? [AFTER[o.meal]] : o.on === 'go' ? ['19:00'] : []), '21:00', '22:30'].map((at) => wall(day, at));
+  const could = [...(o.meal ? [AFTER[o.meal]] : o.on === 'go' ? ['19:00'] : []), '21:00', '22:30'].map((at) => wall(day, at)), bed = o.end && o.end >= '18:00' ? minWall(wallMin(wall(day, o.end)) - 30) : undefined;
+  if (bed && bed >= least) for (const [i, x] of could.entries()) if (x > bed) could[i] = bed;
   // In the small hours it is for the morning that comes.
   return (now.slice(11) < '04:00' && day === today ? undefined : could.find((x) => x >= least)) ?? [wall(day, '09:00'), wall(addDays(day, 1), '09:00')].find((x) => x >= least)!;
 }

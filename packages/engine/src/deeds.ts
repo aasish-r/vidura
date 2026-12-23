@@ -7,6 +7,7 @@ import type { Go } from './api.ts';
 import { addressed, edited, happening, moved, ticked, title, withAmount } from './commands.ts';
 import { nameOf } from './answers/rows.ts';
 import { upper } from './format.ts';
+import { thisPhone } from './near.ts';
 import { L } from './lines.ts';
 import { packOf } from './place.ts';
 import type { Ctx } from './views/types.ts';
@@ -154,7 +155,7 @@ class Filing {
   private byPlace(x: Deed): Partial<Happening> {
     const p = x.byPlace, { c } = this; if (!p || !x.when.at) return {}; let t = (p.id ? c.s.find(p.id) : undefined) ?? [...c.s.things('place')].find((x) => x.name === p.name && !!spotOf(x));
     if (!t || t.role !== 'place') { t = this.thing('place', p.name); this.put(t); }
-    return { byPlace: { place: t.id, on: p.on, ...(p.from ? { from: p.from } : {}), ...(c.place.kind === 'phone' ? { phone: c.s.device } : {}) } };
+    return { byPlace: { place: t.id, on: p.on, ...(p.from ? { from: p.from } : {}), ...thisPhone(c) } };
   }
   /** Something to take: a line that counts the doses, and the hours it is due. It has its own answer to "did I take it?", and clearing a day never clears it.
    *  One evening's tablet is the same thing for one day, so that it too rings twice and shows no name. */

@@ -1,6 +1,6 @@
 // A reminder that a place may bring forward. The place has no ring of its own: it only calls the ring of the hour early, under the same id. So it cannot ring twice,
 // and whatever goes wrong with the place, the hour is on the phone already (docs/decisions/171).
-import { addDays, type Happening, hourAfter, instant, isDose, placeOf, spotOf, type Thing, type Wall } from '@vidura/core';
+import { addDays, type ByPlace, type Clock, goesBy, type Happening, hourAfter, instant, isDose, placeOf, spotOf, type Thing, type Wall } from '@vidura/core';
 import type { Circle, Early, Entry } from './phone.ts';
 import { L } from './lines.ts';
 import type { Ctx } from './views/types.ts';
@@ -21,3 +21,12 @@ export function broughtForward(c: Ctx, h: Happening, when: Wall, ring: Entry, la
   const next = then.slice(0, 10) <= addDays(last, 1) ? { ...again(then), about: `still@${ring.about}`, after: `${ring.about}/still` } : undefined;
   return { entries: [{ ...ring, body: L.place.byHour(c.f.clock(when), p.on), buttons: next ? [...ring.buttons, { key: 'still', label: L.place.still[p.on] }] : ring.buttons }, ...(next ? [next] : [])], circle, early: [early(ring), ...(next ? [early(next)] : [])] };
 }
+/** When their day usually ends: the hour of sleep they set, or the middle one of the last nights that were measured, of five at least. After midnight it says nothing about an evening. */
+export function dayEnds(c: Ctx): Clock | undefined {
+  for (const t of c.s.things('rhythm')) if (t.rule?.at && t.state !== 'dropped' && goesBy(t.serves, 'sleep')) return t.rule.at >= '18:00' ? t.rule.at : undefined;
+  const nights = c.s.between(addDays(c.today, -14), c.today).filter((h) => h.state === 'done' && !!h.when.start && (h.when.minutes ?? 0) >= 180 && h.effects.some((e) => goesBy(e.thing, 'sleep'))).map((h) => h.when.start!.slice(11)).filter((x) => x >= '18:00' || x < '06:00').sort((a, b) => ((a < '12:00' ? `1${a}` : `0${a}`) < (b < '12:00' ? `1${b}` : `0${b}`) ? -1 : 1)), middle = nights.length >= 5 ? nights[nights.length >> 1] : undefined; return middle && middle >= '18:00' ? middle : undefined;
+}
+/** Which other phone rings it, by the name that phone gave itself. Said on every other device, so that nobody waits here. */
+export const elsewhere = (c: Ctx, h: Happening): string | undefined => { const p = placeOf(h) as ByPlace | undefined; return p?.phone && p.phone !== c.s.device ? p.phoneName ?? '' : undefined; };
+/** The phone that rings from now on, and what it is called in the list of devices. */
+export const thisPhone = (c: Ctx): Pick<ByPlace, 'phone' | 'phoneName'> => { const name = c.place.devices?.find((d) => d.thisOne)?.name; return c.place.kind === 'phone' ? { phone: c.s.device, ...(name ? { phoneName: name } : {}) } : {}; };

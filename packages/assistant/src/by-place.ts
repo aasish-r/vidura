@@ -76,7 +76,7 @@ const LEFT = new RegExp(`${L}(?:when|whenever|unless|until|till|if|before|after|
 export const maybePlace = (said: string): boolean => said.length <= 240 && /\p{L}/u.test(said);
 
 /** `own`: the names of places they have named themselves. */
-export function placeIn(said: string, now: Wall, today: Day, own: string[] = []): PlaceSays | undefined {
+export function placeIn(said: string, now: Wall, today: Day, own: string[] = [], end?: Clock): PlaceSays | undefined {
   if (!maybePlace(said)) return undefined;
   // Word by word, so that a piece that was understood in Latin letters can be taken out of the sentence as it was written.
   const words = said.normalize('NFC').replace(/[[\]"“”()]/g, ' ').replace(/’/g, "'").match(/[\p{L}\p{M}\d\u200c\u200d][\p{L}\p{M}\d'\u200c\u200d]*(?:[:.]\d\d)?|[,.;!?]/gu) ?? [], low = words.map((w) => norm(w).replace(/\s+/g, '') || w), gone = new Set<number>();
@@ -99,7 +99,7 @@ export function placeIn(said: string, now: Wall, today: Day, own: string[] = [])
   trim(HEAD); trim(TAIL); const what = kept.filter(Boolean).join(' ').replace(/ ([,.;!?])/g, '$1').replace(/\s+/g, ' ').replace(/ (?:hai|hain|है|हैं)$/u, '').trim(), lowWhat = plain.filter(Boolean).join(' ');
   if (!asked && !DO.test(`${lowWhat} `) && !(TO_DO.test(lowWhat) && !/(?:^| )(?:the|a) /.test(lowWhat))) return undefined; if (/\?\s*$/.test(said) && !/^\s*(?:can|could|will|would|kya)\b/i.test(said)) return undefined;
   const self = /^(?:this|that|it|iska|isko|ise|yeh|ye|iske bare me[in]*|idi|dini gurinchi)$/.test(lowWhat), base = from && from > now ? from : now;
-  return { is: 'mine', read: { place: { key, name }, on, back: on === 'come' && (!!(g.b?.trim() || g.b2) || !!e), what: self ? '' : what, ...(self ? { this: true as const } : {}), ...(from && from > now ? { from } : meal && from ? { from } : {}), hour: hour ?? hourBehind(base, { ...(meal ? { meal } : {}), on, day }), guessed: !hour, ...(every ? { every: true as const } : {}), ...(left ? { left } : {}), rest } };
+  return { is: 'mine', read: { place: { key, name }, on, back: on === 'come' && (!!(g.b?.trim() || g.b2) || !!e), what: self ? '' : what, ...(self ? { this: true as const } : {}), ...(from && from > now ? { from } : meal && from ? { from } : {}), hour: hour ?? hourBehind(base, { ...(meal ? { meal } : {}), on, day, ...(end ? { end } : {}) }), guessed: !hour, ...(every ? { every: true as const } : {}), ...(left ? { left } : {}), rest } };
 }
 /** The hour that was said. "At 8" in the afternoon is this evening: the next time it is eight. */
 function at(t: Record<string, string | undefined>, day: Day, now: Wall): Wall {
@@ -107,6 +107,8 @@ function at(t: Record<string, string | undefined>, day: Day, now: Wall): Wall {
   const could = am ? [h] : pm ? [h + 12] : [h, h + 12], all = could.map((x) => wall(day, c(x))); return all.find((x) => x > now && (day === now.slice(0, 10) || x.slice(11) >= '07:00')) ?? minWall(wallMin(all[0]) + 1440);
 }
 
+/** "in your room", "at the office", "home": where somebody is who is there. */
+export const placeAt = (p: PlaceSaid, hi: boolean): string => (hi ? `${nameIn(p, true)} par` : p.key === 'home' ? 'at home' : `${['room', 'flat', 'hostel'].includes(p.key) ? 'in' : 'at'} ${nameIn(p)}`);
 /** How the place stands in a line. English and Hindi in Latin letters; every other language is answered in English, as everywhere. */
 export function placeWhen(r: Pick<PlaceRead, 'place' | 'on' | 'back'>, hi: boolean, after?: string): string {
   const { key } = r.place, name = nameIn(r.place, hi);

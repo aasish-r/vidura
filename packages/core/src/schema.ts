@@ -119,7 +119,7 @@ export interface Happening extends Base {
 }
 /** come: on coming in after having been away. go: on leaving. there: on being there. `from`: not before this, such as dinner. Where the place is stands in the place and nowhere else.
  *  `phone`: the tag of the one phone that rings it, where it was said. Two that both watched and rang would ring twice. Without it any phone does, as for any reminder. */
-export interface ByPlace { place: Id; on: 'come' | 'go' | 'there'; from?: Wall; phone?: string }
+export interface ByPlace { place: Id; on: 'come' | 'go' | 'there'; from?: Wall; phone?: string; phoneName?: string }
 /** Where a place is, in hundred-thousandths of a degree, about a metre. Written whole. Never in a request, a log, a notice or an error. */
 export interface Spot { lat: number; lon: number }
 

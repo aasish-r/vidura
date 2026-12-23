@@ -44,15 +44,16 @@ My own 24 trial starts are left out of this table.
 
 ## The critical path to the first testers
 
-23 December, 02:17 UTC, by the keeper.
+23 December, 05:17 UTC, by the keeper.
 
-1. **Findings of weight high** (security, round 9: three), with their teams, privately. No `build/first` before they are mended. The lead's go for the branches below holds until the lead writes "wait".
-2. **`trial/next` is a78d720.** It becomes `build/step5` f4b7ece (`leans` with V4's 964bc460, U1's stage) as soon as Android 51222764873 is green, by the lead's word of 02:12. Web with speed and check are green. Engine: 1 of 703 planted faults missed, mended in `build/faster` b0566c7. Long syncing: one part of ten red, older than the step, V3 has it.
-3. **Step 6** is merged on the keeper's machine as 4e4e860, not pushed: `done-today-read` 16f1eb8, `ui-load` cf9d208, `weigh3` 4efae7f (by that commit, `paid.txt` left out). All evaluation runs green, unit tests running. Missing: U2's button that names the hour with #64, read by V1; `build/faster` b0566c7 once its Android run is green. #65 (I1), #66 (E1), #69 (V1, `build/taken`) if they are ready.
-4. **Nobody is invited without `done-today`.** The other six testers wait for #64, #65, #66 and #69.
-5. **Size:** 1,469 KB of 1,480 with step 6. K1 is asked to make one copy of `@noble` out of two (33 KB). Until then `step6` alone may pass the limit by up to 20 KB (the lead, 02:12).
-6. Wait: `care-first` (on `build/care-on-step4` 4bedf2ff; C2 says when), `easy-in` (I1), `weigh3` after 4efae7f (set ten is being read).
-7. One whole run on one commit, every speed for a fair machine, syncing the long way. Then `build/first`. #9 last.
+1. **Vidura is online for the owner since 04:55: 1e762529,** the same as `trial/next`. Nothing that is online is changed in place (`STEPS` in `workers/vault/src/tables.ts`, the protocol, what a device keeps). Before every join: `git diff --name-only 1e762529 <commit> -- workers packages/sync/src packages/crypto/src packages/core/src/schema.ts packages/engine/src/saved.ts`.
+2. **`build/step7` 087e15c** holds everything but the hours: `taken` 09c6740, `last-day`, `one-copy-new`, `room`, `faster`, `personas`, `no-connection`, `nothing-changed-read`, `undo-tick`, `ends`, `first-spend`, `promises`. Its six runs are asked for: check and web on 087e15c, the other four on 980a9b0 (the same app). It becomes `trial/next` when they are green, and with a yes from E1 and W1.
+3. **After it, in this order:** G1's `said-hours` (2 pm rings at two at night without it, "every Monday" never rings, "till the 24th" never ends), I1's `true-ring` (I1 puts it on `step7`), `taken` d3d1e06, `build/bucket` (S1; the first change of the servers since we are online).
+4. **The six other testers, and the owner's next version, wait for the hours.** Nobody trusts Vidura with a real tablet before that.
+5. **Findings of weight high** (security, round 9: three), with their teams, privately. Masking: `vidura-private` issue 28, V4. No `build/first` before they are mended.
+6. **Size:** 1,456 KB of 1,480, the medicines' file 15 of 20, what weighs a choice 46 of 60 in a file of its own. `npm run opening` names what is over; look at its exit code.
+7. Wait: `care-first` (on `build/care-on-step4` 4bedf2ff; C2), `easy-in` (I1; the only branch that changes servers, protocol and disk), `weigh3` after 4efae7f (set eleven).
+8. One whole run on one commit, every speed for a fair machine, syncing the long way. Then `build/first`, which only the lead opens. #9 last.
 
 Merge by the commit that was approved, never by the name of a branch. Look at the exit code of lint. `npm run lines` asks all seven lists. Read the answer of a check before writing about it.
 

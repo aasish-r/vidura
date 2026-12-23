@@ -122,7 +122,7 @@ export async function turn(said: string, h: Hands): Promise<Answer> {
   if (!wants(text, h.me)) { const a = here && await several(here, text, h.me) ? undefined : await medicineAlone(text, h); if (a) return { ...a, sent }; }
   if (here && mute && !wants(text, h.me)) return carryOut(here, text, h, mask, v, keep, sent);
   if (!here && mute && onlyWhen(text)) return ask({ need: 'what', said: text, when: true }, v, { ...nothing(keep), sent });
-  // "Kept, and not read" is no answer to somebody who asked to be reminded.
+  // "I could not read them here" is no answer to somebody who asked to be reminded.
   if (!here && got.why !== 'unasked' && mute && reminds(text) && !wants(text, h.me) && !advice(text)) return { ...await asTask(text, h), sent };
   // Kept and not read, and one number in it could well be money: one question, and no example that looks like an answer.
   const sum = !here && mute && !wants(text, h.me) && !advice(text) ? maybeSpent(text, h.me.currency) : undefined; if (sum) return { ...nothing(keep), ...wasSpent(sum, got.why!, h, v), sent };
@@ -341,8 +341,7 @@ export function without(why: Why, h: Hands, v: Voice): string {
     case 'broken': return say('failed', {}, quiet);
     case 'refused': return say('notMine', {}, quiet);
     case 'unasked': return say('unasked', {}, quiet);
-    case 'no': return say('saidNo', {}, quiet);
-    case 'alone': return say('alone', {}, quiet);
+    case 'no': case 'alone': return say('notReadHere', {}, quiet);
   }
 }
 /** The day's allowance is counted from midnight UTC. In India that is half past five in the morning. */

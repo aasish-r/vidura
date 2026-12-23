@@ -217,8 +217,8 @@ export const LINES = table({
   offline: { en: 'Kept on this device. I will read it when there is a connection.', hi: 'Isi device par rakh liya. Connection aane par padha jayega.' },
   slow: { en: 'Kept. That took too long, so I will read it again shortly.', hi: 'Rakh liya. Der lag rahi thi, thodi der mein phir padha jayega.' },
   unasked: { en: 'Kept. To read that, I need your yes.', hi: 'Rakh liya. Ise padhne ke liye aapki haan chahiye.' },
-  saidNo: { en: 'Kept, and not read. On this device alone I read only simple things.', hi: 'Rakh liya, padha nahi. Sirf isi device par simple baatein hi padhi jati hain.' },
-  alone: { en: 'Kept. By myself I read only simple things so far.', hi: 'Rakh liya. Abhi yahan sirf simple baatein hi padhi jati hain.' },
+  /** Nobody else reads it: they said no, or there is no way to a model. First that nothing is lost. */
+  notReadHere: { en: 'Your words are kept. I could not read them here.', hi: 'Aapki baat rakh li hai. Ise yahan padha nahi ja saka.' },
   // The question before any words go, and what stands round it. It is what somebody agrees to, so it is wholly in one language.
   mayGo: { en: 'May I ask an AI service to read longer sentences?', hi: 'Kya lambi baatein padhne ke liye ek AI service se poocha ja sakta hai?' },
   mayGoWhat: { en: 'With an AI service I can read longer sentences too, like this one.', hi: 'Ek AI service ke saath lambi baatein bhi padhi ja sakti hain, jaise yeh wali.' },

@@ -22,6 +22,33 @@ const goes = async (page: Page, hash: string) => {
 const top = (page: Page) => page.evaluate(() => Math.round(scrollY));
 const inside = (page: Page, sel: string) => page.locator('main').locator(sel);
 
+// ---- A page that is not there yet
+
+/** The engine is busy for a moment, as after the first day on a slow phone: whoever asks for the tasks is heard that much later. */
+const lateTasks = (page: Page, ms: number) => page.addInitScript((late) => {
+  const post = Worker.prototype.postMessage as (this: Worker, m: unknown, ...r: unknown[]) => void;
+  Worker.prototype.postMessage = function (this: Worker, m: { k?: string; view?: string }, ...r: unknown[]) { if (m?.k === 'watch' && m.view === 'tasks') { if (late) setTimeout(() => { post.call(this, m, ...r); }, late); } else post.call(this, m, ...r); } as typeof Worker.prototype.postMessage;
+}, ms);
+/** What each picture of the browser had below the four words: nothing, the page of before, or the new one. */
+const pictures = (page: Page, hash: string, ms: number) => page.evaluate(([h, most]) => new Promise<{ seen: string[]; title: string }>((yes) => {
+  const seen: string[] = [], from = performance.now();
+  const look = () => {
+    const pages = [...document.querySelectorAll<HTMLElement>('main .page-in')].filter((x) => x.checkVisibility()), full = pages.filter((x) => [...x.children].some((y) => !y.matches('.top-bar, .hidden') && y.textContent?.trim()));
+    const now = !full.length ? 'empty' : full.length > 1 ? 'two' : full[0].inert ? 'before' : full[0].getAttribute('aria-busy') === 'true' ? 'half' : 'there'; if (seen.at(-1) !== now) seen.push(now);
+    if (performance.now() - from < (most as number)) requestAnimationFrame(look); else yes({ seen, title: document.title });
+  };
+  addEventListener('popstate', () => { requestAnimationFrame(look); }, { once: true }); location.hash = h as string;
+}), [hash, ms] as const);
+test('the page of before stands until the new one has something to show, and no picture between them is empty', async ({ page, look }) => {
+  on(look, 'light'); await lateTasks(page, 600); await open(page); const { seen, title } = await pictures(page, '#/tasks/personal', 1500);
+  expect(seen).toEqual(['before', 'there']); expect(title).toMatch(/^Tasks/); await expect(page.locator('main .page-in')).toHaveCount(1); expect(await top(page)).toBe(0);
+  // Whoever goes back meanwhile is back at once, and can press again.
+  await page.reload(); await filled(page); await page.evaluate(() => { location.hash = '#/'; }); await filled(page); await page.evaluate(() => { location.hash = '#/tasks/work'; }); await expect(page.locator('main .page-in[inert]')).toHaveCount(1); await page.goBack(); await expect(page.locator('main .page-in')).toHaveCount(1); await expect(page.locator('main .page-in[inert]')).toHaveCount(0);
+});
+test('a page that does not come at all is no reason to show the old one for ever', async ({ page, look }) => {
+  on(look, 'light'); await lateTasks(page, 0); await open(page); const { seen, title } = await pictures(page, '#/tasks/personal', 1800); expect(seen).toEqual(['before', 'empty']); expect(title).toMatch(/^Tasks/);
+});
+
 // ---- What the window is called
 
 const FIXED = new Set<string>([...Object.values(NAMES), ...Object.values(PAGES), COPY.first.title]);

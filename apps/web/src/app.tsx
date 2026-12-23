@@ -1,12 +1,12 @@
 import { signal } from '@preact/signals';
 import type { FunctionComponent } from 'preact';
-import { useLayoutEffect, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { COPY } from './copy.ts';
 import { emptied, failed, known, run, status, stillHere, tookBack } from './engine.ts';
 import { inShell } from './offline.ts';
 import { Announcer } from './parts/announce.tsx';
 import { CannotShow, Safe, TryAgain } from './parts/cannot-show.tsx';
-import { Words, wide } from './parts/frame.tsx';
+import { Standing, Words, wide } from './parts/frame.tsx';
 import { LoadAgain } from './parts/load-again.tsx';
 import { Button, Forget } from './parts/words.tsx';
 import { go, over, place, uncover } from './router.ts';
@@ -44,12 +44,27 @@ const SCREENS: { [K in Exclude<PlaceName, Left>]: ScreenFor<K> } = {
   track: TrackScreen, goal: GoalScreen, line: LineScreen, entries: EntriesScreen, haveOwe: HaveOweScreen, health: HealthScreen,
 };
 
-function Screen() {
-  const at = place.value;
+/** One thing's page never becomes another's: an open form or an Undo would then act on the wrong record. */
+const keyOf = (at: Place) => ('id' in at ? `${at.to} ${at.id}` : at.to);
+/** A page that has nothing to show after this long comes all the same. */
+const LONGEST = 1000;
+/** The page that was opened, and until it has something to show the one before it. An engine that is busy for a moment, as after the first day, left the screen empty meanwhile. */
+function Screens() {
+  const at = place.value, key = keyOf(at), stands = useRef({ key, at, full: false }), [, again] = useState(0);
+  // What is not drawn itself has nothing to keep.
+  if (key === stands.current.key || !stands.current.full) stands.current = { ...stands.current, key, at, ...(key === stands.current.key ? {} : { full: false }) };
+  const now = stands.current, coming = key !== now.key, swap = () => { if (stands.current.key !== key) { stands.current = { key, at, full: false }; again((n) => n + 1); } };
+  useEffect(() => { if (!coming) return; const t = setTimeout(swap, LONGEST); return () => { clearTimeout(t); }; }, [coming, key]);
+  const here = { is: coming ? 'leaving' as const : 'here' as const, drawn(yes: boolean) { if (stands.current.key === now.key) stands.current.full = yes; } };
+  return <>
+    <Standing.Provider key={now.key} value={here}><Screen at={now.at} /></Standing.Provider>
+    {coming && <Standing.Provider key={key} value={{ is: 'coming', drawn(yes) { if (yes) swap(); } }}><Screen at={at} /></Standing.Provider>}
+  </>;
+}
+function Screen({ at }: { at: Place }) {
   if (wide.value && (at.to === 'today' || at.to === 'day')) return <WeekScreen day={at.to === 'day' ? at.day : undefined} />;
   const Here = SCREENS[at.to as keyof typeof SCREENS] as FunctionComponent<{ at: Place }>;
-  // One thing's page never becomes another's: an open form or an Undo would then act on the wrong record.
-  return <Here key={'id' in at ? `${at.to} ${at.id}` : at.to} at={at} />;
+  return <Here key={keyOf(at)} at={at} />;
 }
 
 /** Whoever pressed Tab last works by keyboard, until they press something. It is known before the browser moves on, so the way is open already for the first Tab. */
@@ -108,7 +123,7 @@ export function App() {
       <div key="page" class={`${laptop ? 'laptop' : 'phone'}${first ? ' beginning' : ''}${faded ? ' faded' : ''}`} inert={faded} onFocusIn={() => { if (open) uncover(); }}>
         {laptop && <header key="words"><span class="wordmark">Vidura</span><Words /></header>}
         {laptop && <section key="day" class="day-side" aria-label="The day"><Safe of={at}><DayScreen at={at.to === 'day' ? at : { to: 'today' }} /></Safe></section>}
-        <main key="main">{tookBack.value && !first && <p class="undone took-back" dir="auto">{tookBack.value}</p>}<CannotShow />{first ? <Safe key="first"><FirstMinute /></Safe> : <><CameBack /><AskedCard /><Safe key="screen" of={at}><Screen /></Safe></>}</main>
+        <main key="main">{tookBack.value && !first && <p class="undone took-back" dir="auto">{tookBack.value}</p>}<CannotShow />{first ? <Safe key="first"><FirstMinute /></Safe> : <><CameBack /><AskedCard /><Safe key="screen" of={at}><Screens /></Safe></>}</main>
       </div>
       <Announcer key="heard" />
       {!wide.value && <SayBar key="bar" />}

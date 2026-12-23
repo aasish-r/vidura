@@ -88,6 +88,7 @@ test('two tablets that wait: each button shows which one and which hour, Undo co
   await page.goto('/'); await button(page, 'Madam').click(); await tell(page, 'Thyronorm at 6 am every day', /06:00/); await plain(page.locator('main .about-dose'), 'the first answer', 2); await tell(page, 'Water the plants every day at 7 am', /07:00/); await tell(page, 'BP tablet at 9 am every day', /09:00/); await plain(page.locator('main .about-dose'), 'the answer', 2);
   await set('2026-12-17T09:40'); await day(page, '2026-12-16'); await day(page, '2026-12-17');
   const both = page.getByRole('button', { name: /^Taken/ }); await expect(both).toHaveText(['Taken: Thyronorm, 06:00', 'Taken: BP tablet, 09:00']); await picture('DoseTwo'); await fits(page);
+  const above = (of: Locator) => of.evaluate((x) => x.getBoundingClientRect().bottom <= x.ownerDocument.querySelector('[data-now]')!.getBoundingClientRect().top + 1); for (const n of ['Thyronorm', 'BP tablet']) expect(await above(row(n)), `${n} has had its hour, so it stands above now`).toBe(true);
   for (const b of await both.all()) { await roomy(b); expect(await b.evaluate((x) => x.scrollWidth <= x.clientWidth + 1), 'no word of it is cut').toBe(true); }
   const words = await plain(page.locator('.day-row.about-dose'), 'the day', 8); expect(words).toContain('not marked');
   if (look === 'laptop') await plain(page.locator('.block.about-dose'), 'the timetable', 6);

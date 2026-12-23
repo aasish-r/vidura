@@ -9,7 +9,7 @@ import { BackBar, Page, SubWords, TopBar } from '../../parts/frame.tsx';
 import { Chevron } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
 import { aboutDose, DayRow, ListRow, MarkSaid, Rows, TaskRow, useMarks } from '../../parts/rows.tsx';
-import { Button, Pair, Title, Undo, useRefused, useSaid, Voice } from '../../parts/words.tsx';
+import { Button, Pair, StillTested, Title, Undo, useRefused, useSaid, Voice } from '../../parts/words.tsx';
 import { offer } from '../../say/say-bar.tsx';
 
 type Track = Out<'track'>;
@@ -201,6 +201,7 @@ export function LineScreen({ at }: { at: Extract<Go, { to: 'line' }> }) {
           {v.kinds && <section class="gutter listed"><h2 class="label">{v.kindsTitle}</h2><Bars bars={v.kinds} /></section>}
           {!v.drawing && v.list.length > 0 && <section class="gutter listed"><h2 class="label">{COPY.figures}</h2><Rows>{v.list.map((x) => <ListRow key={x.when} row={{ id: x.when, name: x.when, right: x.value }} />)}</Rows></section>}
           <Hours key={`${at.id} hours`} hours={v.hours} />
+          {v.testing && <StillTested line={v.testing} />}
           {v.links && <div class="gutter quiet-links"><Rows>{v.links.map((r) => <ListRow key={r.id} row={r} />)}</Rows></div>}
         </>
       )}

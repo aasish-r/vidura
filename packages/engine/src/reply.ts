@@ -25,6 +25,7 @@ export interface Reply {
   asksDose?: true;               // a question about a tablet: no task is offered for it
   uses?: Id[]; facts?: { text: string; about?: Id }[];
   waits?: Waits; provisional?: true;
+  medicine?: true;               // the sentence speaks of a medicine, as the rules saw when it was answered
   /** The records this answer was made from, by name or by their words. When one of them is forgotten, every device takes the answer out, and `lost` is what is left (core/taken.ts). */
   of?: Id[]; lost?: true;
   /** The changes this answer knew of: those it made, and those of the answer before it. `asked`: what else had been made of the sentence, and is settled: another device's answer that the person was asked about, or one that a better one replaced (twins.ts). */

@@ -63,6 +63,7 @@ export interface Turn {
   id: Id; said: Text; at: Text;   // at: when it was said, ready to draw. Thursday, 16:42
   state: 'reading' | 'done' | 'choosing' | 'asking' | 'kept' | 'stopped' | 'care';
   line?: Line;                    // Vidura's one or two sentences
+  testing?: Line;                 // it is about a medicine, and medicines are still being tested
   became: Row[];                  // the records this sentence made or changed
   change?: string;                // for `undo`. One sentence, one undo
   futures?: FutureCard[];         // state `choosing`

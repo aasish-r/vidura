@@ -99,6 +99,8 @@ export const LINES = table({
   samePerson: { en: 'Is {a} the {b} you told me about?', hi: 'Kya {a} wahi {b} hai?' },
   samePersonYes: { en: 'Yes, the same', hi: 'Haan, wahi' },
   samePersonNo: { en: 'No, somebody else', hi: 'Nahi, koi aur' },
+  /** Under every answer about a medicine, until medicines are tested (engine/src/tested.ts has the switch). */
+  testing: { en: 'Vidura is still being tested. Do not rely on it alone for medicines yet.', hi: 'Vidura abhi test ho raha hai. Dawaiyon ke liye abhi sirf is par bharosa mat kijiye.' },
   doseTaken: { en: '{thing}, {time}: taken.', hi: '{thing}, {time}: le li.' },
   /** Asked, and never advised: what a second one means is for a pharmacist. */
   markedAnother: { en: 'The one of {time} is marked as taken at {at}. Did you take another?', hi: '{time} wali {at} par mark hai. Kya ek aur li?' },

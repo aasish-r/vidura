@@ -1,4 +1,5 @@
 // What was said, word for word, and what each sentence became.
+import { couldBeTask } from '@vidura/assistant/could-be';
 import { addDays, type Change, type Day, dayNo, type Happening, type Id, isThing, type Rec, livedOn, isDose } from '@vidura/core';
 import { say, voiceFor } from '@vidura/assistant/lines';
 import type { Go, Row, Turn } from '../api.ts';
@@ -43,7 +44,7 @@ const madeBy = (c: Ctx, id: Id): Rec[] => folded(made(c, id));
 /** The rows of what a sentence made or changed. */
 export const becameRows = (c: Ctx, id: Id): Row[] => {
   const made = madeBy(c, id), all = [...made.map((r) => r.id), ...changedIds(c, id)];
-  return [...new Set(all)].map((x) => c.s.get(x)).filter((r): r is Rec => !!r).map((r) => isThing(r) ? r.role === 'task' ? taskRow(c, r) : { id: r.id, name: r.name, note: L.kinds[r.role] ?? r.role, ...(goTo(c, r) ? { go: goTo(c, r)! } : {}) } : { ...dayRow(c, r), ...(r.when.day !== c.today ? { note: tonight(r.when.start, c.today) ? 'tonight' : c.f.day(r.when.day, { from: c.today }) } : {}) });
+  return [...new Set(all)].map((x) => c.s.get(x)).filter((r): r is Rec => !!r).map((r) => isThing(r) ? r.role === 'task' ? taskRow(c, r) : { id: r.id, name: r.name, note: L.kinds[r.role] ?? r.role, ...(isDose(c.s, r) ? { dose: true as const } : {}), ...(goTo(c, r) ? { go: goTo(c, r)! } : {}) } : { ...dayRow(c, r), ...(r.when.day !== c.today ? { note: tonight(r.when.start, c.today) ? 'tonight' : c.f.day(r.when.day, { from: c.today }) } : {}) });
 };
 export const atText = (c: Ctx, h: Happening): string => `${h.when.day === c.today || dayNo(c.today) - dayNo(h.when.day) < 7 ? c.f.day(h.when.day, { long: true }).split(/,? /)[0] : c.f.day(h.when.day, { from: c.today })}${h.when.start ? `, ${c.f.clock(h.when.start)}` : ''}`;
 /** What an answer took with it to the model, how many lines in all. Nothing was sent: nothing is said about it. */
@@ -72,7 +73,7 @@ export function turnOf(c: Ctx, h: Happening): Turn {
   };
 }
 /** "Lunch 400" under "340 for lunch" is taken for a wrong answer. So no example stands under a sentence with a number in it. */
-const spared = ({ try: example, ...rest }: Record<keyof typeof ALONE, string>, said: string) => (/\p{N}/u.test(said) ? rest : { ...rest, try: example });
+const spared = ({ try: example, task, ...rest }: Record<keyof typeof ALONE, string>, said: string) => ({ ...rest, ...(couldBeTask(said) ? { task } : {}), ...(/\p{N}/u.test(said) ? {} : { try: example }) });
 /** The fund that was just put in the place of the one that gives way, while the choice that asked for it stands open. */
 function nowGives(c: Ctx, r: Reply, back: boolean): { gives?: string } {
   const id = r.state === 'choosing' && r.change && !back ? c.s.history.get(r.change)?.ops.find((o) => o.f === 'takesSpare' && o.v)?.id : undefined, t = c.s.find(id); return t ? { gives: L.nowGives(t.name) } : {};
@@ -89,7 +90,7 @@ export function foundRow(c: Ctx, r: Rec): Row {
   const go = goTo(c, r); if (isThing(r) && r.role === 'known') { const was = c.s.find(r.replaces), note = [whence(c, r), was ? L.beforeThat(was.name) : ''].filter(Boolean).map(stopped).join(' '); return { id: r.id, name: r.name, ...(note ? { note } : {}), ...(go ? { go } : {}) }; }
   if (!isThing(r) ? r.act === 'said' : r.role === 'note') { const at = isThing(r) ? r.made && livedOn(c.w, r.made) : r.when.day; return { id: r.id, name: isThing(r) ? r.name : L.quote(r.text ?? ''), ...(at ? { lead: at === c.today ? 'today' : shortDate(c, at) } : {}), ...fromWhom(c, r), ...(go ? { go } : {}) }; }
   const day = isThing(r) ? r.made && livedOn(c.w, r.made) : r.when.day, right = day ? { right: c.f.day(day, { from: c.today }) } : {};
-  return { id: r.id, name: isThing(r) ? r.name : r.text ?? dayRow(c, r).name, ...(isThing(r) ? { note: L.kinds[r.role] ?? r.role } : {}), ...right, ...(go ? { go } : {}) };
+  return { id: r.id, name: isThing(r) ? r.name : r.text ?? dayRow(c, r).name, ...(isThing(r) ? { note: L.kinds[r.role] ?? r.role } : {}), ...(isDose(c.s, r) ? { dose: true as const } : {}), ...right, ...(go ? { go } : {}) };
 }
 
 /** What a person could say now. In the first weeks only what can be answered: a choice needs a yes to the model and a week with something in it. */

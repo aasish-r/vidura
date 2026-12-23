@@ -32,6 +32,13 @@ const BREAKS = [
   ['the later of two hours is marked for the morning', 'packages/assistant/src/turn.ts', 'fit.length ? fit : hours).map', 'hours.slice(-1)).map', 'dose-mark', 'two hours a day'],
   ['"forgot it yesterday but took it now" is left out', 'packages/assistant/src/dose-mark.ts', '!own[k].meds.length && states[k]; k++', 'false; k++', 'dose-mark', 'left out and taken in one'],
   ['a tablet that is on record in Hindi letters is denied in English', 'packages/assistant/src/dose-asked.ts', 'whoseIn(n) === own);', 'ownerOf(n) === own);', 'dose-table', 'for every medicine'],
+  ['the clock counts its minute from the opening', 'packages/engine/src/minute.ts', '60_000 - (now % 60_000) + 25', '60_000', 'small-true', 'turns with the clock'],
+  ['one minute that fails stops the clock', 'packages/engine/src/minute.ts', '{ next(); call(); }', '{ call(); next(); }', 'small-true', 'turns with the clock'],
+  ['at noon the evening is given away', 'packages/engine/src/lines.ts', "clock >= '12:00' && clock < '17:00'", 'false', 'small-true', 'the rest of the day'],
+  ['"Call Mother" in Bengali is taken for a question, because "to" is written like the end of "who"', 'packages/assistant/src/could-be.ts', 'const ASKS_NATIVE = /(?<![\\p{L}\\p{M}])', 'const ASKS_NATIVE = /', 'small-true', 'under a question'],
+  ['"Can you call the plumber" gets no button', 'packages/assistant/src/could-be.ts', 'if (plain !== s) return true;', '', 'small-true', 'under a question'],
+  ['"Make it a task" stands under a question', 'packages/assistant/src/could-be.ts', 'return !(FIRST.test(s) || ', 'return !(false && FIRST.test(s) || ', 'small-true', 'under a question'],
+  ['"One more than a month ago", in the first week', 'packages/engine/src/answers/tasks.ts', 'if (![...c.s.things()].some(', 'if (false && ![...c.s.things()].some(', 'small-true', 'a month ago'],
   ['a tablet with two names is not known by one of them', 'packages/assistant/src/dose-asked.ts', 'return all.length > 1 ? [n, ...all', 'return all.length > 9 ? [n, ...all', 'dose-asked', 'two names in one tablet'],
   ['"not marked" stands without "I cannot tell"', 'packages/assistant/src/dose-asked.ts', ", say(open.length > 1 ? 'cannotTellOf' : 'cannotTell', {}, quiet)].join", "].join", 'dose-asked', 'nobody can match for certain'],
   ["Papa's tablet in Hindi letters is one's own", 'packages/assistant/src/dose-asked.ts', '|| !whole(name, n) ?', '|| false ?', 'dose-asked', 'nobody can match for certain'],
@@ -915,7 +922,7 @@ const BREAKS = [
   ['what somebody else spent is filed as the person\'s own', 'packages/assistant/src/spent.ts', '(byAnother(words) && !/(?<![a-z])mujh?se(?![a-z])/.test(line)) || TOGETHER', 'TOGETHER', '../assistant/spent', 'money that may be owed'],
   ['a fever is asked about as money', 'packages/assistant/src/spent.ts', 'bare && (reads({ words, from, to, bare, ...x }) || ', 'bare && (', '../assistant/spent', 'one number that could be a sum'],
   ['a no to "did you spend it" says that it was read', 'packages/assistant/src/turn.ts', "label: say('noMedicine', {}, v), unread: why }", "label: say('noMedicine', {}, v) }", 'first-no', 'money in everyday words'],
-  ['an example stands under a sentence with a number, like a wrong answer', 'packages/engine/src/answers/said.ts', '(/\\p{N}/u.test(said) ? rest :', '(false ? rest :', 'first-no', 'money in everyday words'],
+  ['an example stands under a sentence with a number, like a wrong answer', 'packages/engine/src/answers/said.ts', '(/\\p{N}/u.test(said) ? {} :', '(false ? {} :', 'first-no', 'money in everyday words'],
   ['one number that could be money is left without a question', 'packages/assistant/src/turn.ts', '? maybeSpent(text, h.me.currency) : undefined;', '? undefined : undefined;', 'first-no', 'money in everyday words'],
   ['a task made of a sentence loses its hour in silence', 'packages/assistant/src/turn.ts', "text, h, v, !refused && CLOCK.test(words));", "text, h, v, false);", 'first-no', 'keeps what was said'],
   ['"kept" is the last word for somebody who asked to be reminded', 'packages/assistant/src/turn.ts', "return heard ? a : silent(a, p.deeds, said, h, v);", "return a;", 'first-no', 'never left with "kept"'],
@@ -1050,6 +1057,9 @@ const BREAKS = [
   ["a line that could not be proved is left out without a word", "packages/engine/src/papers.ts", "unread ? L.paper.unread(unread) : ''", "''", "papers", "a line of a paper that could not be proved"],
   ["nothing ends the waiting", "packages/engine/src/relay.ts", "AbortSignal.timeout(WAITS[kind])", "new AbortController().signal", "relay", "no wait is longer than sixteen seconds"],
   ["the app waits a minute", "packages/assistant/src/jobs.ts", "read: 16_000, words", "read: 60_000, words", "relay", "no wait is longer than sixteen seconds"],
+  // ---- Which tablet, and at 7 to 1 (#77)
+  ["a row about a medicine does not say that it is one", "packages/engine/src/answers/rows.ts", "name, dose: true as const, ...(to", "name, ...(to", "which-dose", "every row and page about a medicine says so"],
+  ["the first answer about a medicine does not say that it is one", "packages/engine/src/answers/first.ts", "right, ...(isDose(c.s, r) ? { dose: true as const } : {}),", "right,", "which-dose", "every row and page about a medicine says so"],
 ];
 
 const testOf = (file) => file === 'windows' ? 'packages/engine/e2e/forget.mjs' : file.startsWith('../') ? `packages/${file.slice(3).replace('/', '/test/')}.test.ts` : `packages/engine/test/${file}.test.ts`;

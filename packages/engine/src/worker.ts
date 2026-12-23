@@ -6,6 +6,7 @@ import type { Status } from './api.ts';
 import { type Beside, beside, hasStorage, type Opened, program, Unreadable, Vault } from './browser.ts';
 import { faultOf } from './fault.ts';
 import { createEngine, type Host, type Joins } from './host.ts';
+import { everyMinute } from './minute.ts';
 import { posted } from './post.ts';
 import { readFirst } from './look-first.ts';
 import { L } from './lines.ts';
@@ -32,7 +33,7 @@ let give: (m: WebAssembly.Module | undefined) => void; const made = new Promise<
 
 async function run(start: Start): Promise<void> {
   const { papers } = start, life = { ...(papers ? { papers: { thread: () => pdfThread(papers) } } : {}), clock: Date.now, open: () => performance.now(), random, ...(start.made ? { made: start.made } : {}), zone: start.zone, locale: start.locale, place: (): Place => ({ kind: start.key ? 'phone' : 'web', ...(start.own ? { own: start.own } : {}) }) };
-  setInterval(() => host?.tick(), 60_000);
+  everyMinute(() => host?.tick());
   // The other ways of storing files start threads of their own and need headers that this page does not send.
   (globalThis as { sqlite3ApiConfig?: unknown }).sqlite3ApiConfig = { disable: { vfs: { opfs: true, 'opfs-wl': true, kvvfs: true } }, warn() {}, error() {}, log() {}, debug() {} };
   // Made ready by the page while this thread read its own code (`Start.sqlite`), or fetched here.

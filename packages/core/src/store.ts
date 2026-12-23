@@ -11,8 +11,9 @@ export const stampOf = (t: number, device: string): Stamp => t.toString(36).padS
 /** A stamp that is no time counts as none: one such change must not set this device's clock for good. */
 export const timeOf = (s: Stamp): number => { const t = parseInt(s.slice(0, 11), 36); return Number.isSafeInteger(t) ? t : 0; };
 export const deviceOf = (s: Stamp): string => s.slice(11);
-/** 2112 in millionths of a second. Past it another's time counts only while it is close to my own clock: a fixed end would be a time that somebody can name, and whoever wrote past it would be past the end. */
-const FAR = 2 ** 52, STEP = 2 ** 20;
+/** Another's time counts up to ten years past now. The end moves on with the time itself, so nobody can name the last one before it, and nobody can walk the others towards the end of all times step by step:
+ *  clocks that stand ahead wait there, and each change is far less than the time that passes. `SURE`: a device whose clock has stopped is not further back than this. In millionths of a second. */
+const AHEAD = 10 * 365.25 * 86_400e6, SURE = Date.UTC(2026, 11, 1) * 1000;
 /** Something written here that these records did not take. */
 export class NotKept extends Error { override name = 'NotKept'; }
 
@@ -326,11 +327,11 @@ export class Store {
 
   // ---------- writing
   /** t = max(last + 1, wall clock). So an edit made after seeing another always wins, even when a clock is a year out. */
-  private stamp(): Stamp { this.last = Math.max(this.last + 1, this.now() * 1000); const at = stampOf(this.last, this.device); this.history.add(at); return at; }
-  /** What a time moves my own clock to. Another's counts up to the year 2112 only: one that names the last time there is would leave no later one for anybody. My own always counts, or an app
+  /** `over`: what is written over. Its time may have lain too far ahead when it came, and not any more. */
+  private stamp(over: Op[] = []): Stamp { for (const o of over) if (!isWords(o.f)) this.last = Math.max(this.last, this.heard(this.regs.get(o.id)?.[o.f]?.at ?? '')); this.last = Math.max(this.last + 1, this.now() * 1000); const at = stampOf(this.last, this.device); this.history.add(at); return at; }
+  /** What a time moves my own clock to. Another's counts up to ten years from now only: one that names the last time there is would leave no later one for anybody. My own always counts, or an app
    *  that is opened again gives one stamp to two changes. */
-  private heard(at: Stamp): number { const t = timeOf(at); return deviceOf(at) === this.device || this.near(t) ? t : 0; }
-  private near(t: number): boolean { return t < FAR || t - this.last <= STEP; }
+  private heard(at: Stamp): number { const t = timeOf(at); return deviceOf(at) === this.device || t <= Math.max(this.now() * 1000, SURE) + AHEAD ? t : 0; }
   /** A change of my own. One that would not be taken is not made: whoever asked for it hears so, and is never told that it is kept. */
   private keep(c: Change): Change {
     const lost = (o: Op) => !isWords(o.f) && (this.regs.get(o.id)?.[o.f]?.at ?? '') >= c.at;
@@ -348,7 +349,7 @@ export class Store {
       const keys = 'gone' in r && Object.keys(r).length === 2 ? ['gone'] : new Set([...Object.keys(old), ...Object.keys(neu)]);
       for (const f of keys) if (f !== 'id' && !same(old[f], neu[f])) ops.push({ id: r.id, f, v: neu[f], was: old[f], ...(regs?.[f] ? { wasSrc: regs[f].src } : {}), ...(isWords(f) ? { ...(regs?.[f] ? { over: [regs[f].at] } : {}), ...(neu.gone ? this.under(r.id) : {}) } : f === 'gone' && neu[f] ? { over: this.standing(r.id).map((x) => x.at) } : {}) });
     }
-    const c: Change = { at: ops.length ? this.stamp() : '', by, ...meta, ops }; return this.keep(c);
+    const c: Change = { at: ops.length ? this.stamp(ops) : '', by, ...meta, ops }; return this.keep(c);
   }
 
   /** What a person says or does again after it was forgotten is new, and takes the next id, with whatever names it in the same change. What a source brings
@@ -478,7 +479,7 @@ export class Store {
       if (src(o.id, o.f) !== (o.src ?? at)) kept.push(o);                      // o.src: undoing an undo
       else back(o.id, o.f, o.was, o.v, { src: o.wasSrc ?? '0', wasSrc: o.src ?? at });
     }
-    const change: Change = { at: this.stamp(), by, undoes: at, ops }; return { change: this.keep(change), kept };
+    const change: Change = { at: this.stamp(ops), by, undoes: at, ops }; return { change: this.keep(change), kept };
   }
   /** Is anything of this change still in the records? What `agree` took off is not, though nobody took it back. */
   holds(at: Stamp): boolean { return !!this.log.get(at)?.ops.some((o) => this.regs.get(o.id)?.[o.f]?.src === at && !this.off.has(o.id)); }
@@ -511,7 +512,7 @@ export class Store {
         ops.push({ id, f, v: top ? top.v : want.v, was: rec[f], src: top ? top.src : want.src, wasSrc: r.src, over: [...bad, ...(top ? [top] : [])].map((x) => x.at) });
       }
     }
-    if (!ops.length) return undefined; const change: Change = { at: this.stamp(), by, from: source, say: EVENED, ops }; return this.keep(change);
+    if (!ops.length) return undefined; const change: Change = { at: this.stamp(ops), by, from: source, say: EVENED, ops }; return this.keep(change);
   }
 
   /**
@@ -563,7 +564,7 @@ export class Store {
     if (later) this.log.wait(later, () => { this.noted(); });
     // Also for what an earlier version took away from under others: it is there again at once, and not only at the next change.
     this.off = new Set(s.recs.flatMap((r) => r.gone || (isThing(r) && FRAMES.has(r.role) && this.taken(r.id)) ? [r.id] : [])); for (const id of this.lean()) this.dirty.recs.add(id);
-    for (const at of [...this.seen.values()].sort()) this.last = Math.max(this.last, this.heard(at));
+    for (const at of this.seen.values()) this.last = Math.max(this.last, this.heard(at));
   }
   /**
    * Take in another device's whole state, or a part of it, without losing anything that state has not seen. Returns the records it touched.
@@ -608,7 +609,7 @@ export class Store {
   saw(theirs: Iterable<[string, Stamp]>, gaps: Gap[] = []): void {
     this.dirty.seen = true;
     if (gaps.length || this.gaps.length) this.gaps = bothLack(this, { seen: new Map(theirs), gaps }, this.halfway).filter((g) => g.d !== this.device);
-    for (const [d, at] of [...theirs].sort(([, x], [, y]) => (x < y ? -1 : 1))) { for (const m of [this.seen, this.floor]) if (at > (m.get(d) ?? '')) m.set(d, at); this.last = Math.max(this.last, this.heard(at)); }
+    for (const [d, at] of theirs) { for (const m of [this.seen, this.floor]) if (at > (m.get(d) ?? '')) m.set(d, at); this.last = Math.max(this.last, this.heard(at)); }
   }
 
   /** Changes that got another number while this was open, by the one they had. A page that was drawn before, or an answer that is just being made, still says that one. */

@@ -46,7 +46,7 @@ export class Device {
   readonly w: World; readonly seat: Seat; readonly sync: Sync; readonly disk: Disk; readonly core: Core; readonly merge: Merge; skew = 0; early = 0; heardEarly = () => {};
   constructor(w: World, seat: Seat, disk = new Disk(), skew = 0) {
     this.w = w; this.seat = seat; this.disk = disk; this.skew = skew;
-    ({ core: this.core, merge: this.merge } = disk.open(tagOf(seat.dev), () => this.sync.now(), w.partSize));
+    ({ core: this.core, merge: this.merge } = disk.open(tagOf(seat.dev), () => (this.sync as Sync | undefined)?.now() ?? w.time + skew, w.partSize));
     this.sync = new Sync({ store: disk, merge: this.merge, account: seat, now: () => w.time + this.skew, onEarly: () => { this.early++; this.heardEarly(); } });
     // A difference heals by itself, so whoever looks only at the end would miss a false alarm on the way. Every state that reaches the disk is looked at.
     const write = disk.write.bind(disk); disk.write = (x) => { const m = x.slots?.sync; if (m && (decode(m) as { differs: boolean }).differs) w.differed++; write(x); };

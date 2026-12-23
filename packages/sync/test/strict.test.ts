@@ -153,6 +153,24 @@ test('a device whose own clock was once two hundred years ahead never gives one 
   const w = new World(), [a] = w.devices, was = w.time; w.time = Date.UTC(2200, 0, 1); a.put('one', { text: 'far' }); w.time = was; const again = a.reopened(); for (const id of ['two', 'three']) again.put(id, { text: id });
   const at = ['one', 'two', 'three'].map((id) => again.core.wrote(id, 'text')!); assert.deepEqual([...at].sort(), at); assert.equal(new Set(at).size, 3); assert.deepEqual(again.reopened().texts('three'), ['three']);
 });
+test('several times in one box, each a little further, lead nobody away: a new device can change what the others wrote afterwards', async () => {
+  const TEN = 10 * 365.25 * 86_400e6; for (const ts of [[2 ** 52 - 1, Number.MAX_SAFE_INTEGER], [2 ** 52 - 1, 2 ** 52 + 2 ** 20 - 2, 2 ** 52 + 2 ** 21 - 4, 2 ** 52 + 3 * 2 ** 20 - 6, Number.MAX_SAFE_INTEGER], 'near'] as const) {
+    const w = new World(), [a, b, third] = w.devices, c = new Changed(third); a.put('one', { minutes: 1 }); await rounds(a, b); const near = w.time * 1000 + TEN - 1000;
+    await c.send(pack({ changes: (ts === 'near' ? [near, near + 999, Number.MAX_SAFE_INTEGER] : ts).map((t, i) => json({ at: stampOf(t, tagOf(third.seat.dev)), by: 'me', ops: [[`x${i}`, note]] })) })); await rounds(a, b);
+    a.put('one', { minutes: 2 }); b.put('two', { minutes: 2 }); await rounds(a, b); a.forget('x0'); w.time += FOLD.mine + 1; await rounds(a, b); assert.ok(w.space.live, 'a new one reads only the snapshot');
+    const n = w.fresh(); await rounds(n); n.put('one', { minutes: 5 }); n.put('two', { minutes: 5 }); await rounds(n, a, b); for (const d of [a, b, n]) assert.deepEqual(['one', 'two'].map((id) => (d.core.recs.get(id) as { minutes?: number }).minutes), [5, 5]); assert.equal(all(a.core), all(n.core));
+  }
+});
+test('a field dated a little too far ahead can be written over when that is no longer so', async () => {
+  const w = new World(), [a, b, third] = w.devices, c = new Changed(third); a.put('p', { minutes: 1 }); await rounds(a, b); await c.send(pack({ changes: [json({ at: stampOf((w.time + 3_600_000) * 1000 + 10 * 365.25 * 86_400e6, tagOf(third.seat.dev)), by: 'me', ops: [['p', [['minutes', 9]]]] })] })); await rounds(a, b);
+  assert.throws(() => a.put('p', { minutes: 2 }), NotKept); w.time += 3_700_000; a.put('p', { minutes: 2 }); await rounds(a, b); b.put('p', { minutes: 3 }); await rounds(b, a); for (const d of [a, b]) assert.equal((d.core.recs.get('p') as { minutes?: number }).minutes, 3);
+});
+test('what is written after another was heard is later in the history, too, whatever it is written on and however wrong my clock is', () => {
+  const mine = new Core('a'.repeat(24), () => Date.UTC(2026, 11, 20)), other = new Core('b'.repeat(24), () => Date.UTC(2027, 5, 1)), rec = { role: 'note' as const, name: 'x', by: 'me', via: 'said' as const }, theirs = other.commit('me', [{ ...rec, id: 'theirs' }]); mine.receive(theirs); assert.ok(mine.commit('me', [{ ...rec, id: 'mine' }]).at > theirs.at);
+});
+test('a device whose clock has stopped in 1970 can still change what the others wrote', () => {
+  const mine = new Core('a'.repeat(24), () => 5000), other = new Core('b'.repeat(24), () => Date.UTC(2027, 5, 1)), rec = { id: 'p', role: 'note' as const, name: 'x', by: 'me', via: 'said' as const }; mine.receive(other.commit('me', [{ ...rec, minutes: 1 } as never])); mine.commit('me', [{ ...rec, minutes: 2 } as never]); assert.equal((mine.recs.get('p') as { minutes?: number }).minutes, 2);
+});
 /** One thing in it is changed, anywhere. */
 const damage = (v: unknown, at: number, put: unknown): unknown => {
   let i = 0; const walk = (x: unknown): unknown => { if (i++ === at) return put; if (Array.isArray(x)) return x.map(walk); if (x && typeof x === 'object' && !(x instanceof Uint8Array)) return Object.fromEntries(Object.entries(x).map(([k, y]) => (i++ === at ? [typeof put === 'string' && put ? put : 'k', walk(y)] : [k, walk(y)]))); return x; }; return walk(v);

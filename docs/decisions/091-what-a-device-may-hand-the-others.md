@@ -21,7 +21,7 @@ Decided by V3 with the lead, 22 December 2026.
 - **Its own stamps.** A change counts only under the number of the device whose box it came in. Under another's it could make that one's next words look as if everybody had read them.
 - **No change is larger than 1 MB,** as ours never are.
 
-**Nobody moves another's clock to its end.** Each device counts on from the latest time that it has heard. Another's time counts below 2^52, which is the year 2112, and past that only while it is less than about a second (2^20) ahead of one's own clock; its own always counts, or an app that is opened again would give one stamp to two changes. There is no fixed end, because somebody could name the last time before it, and whoever wrote over that would be past the end with everything they write from then on.
+**Nobody moves another's clock to its end.** Each device counts on from the latest time that it has heard. Another's time counts up to ten years past now; its own always counts, or an app that is opened again would give one stamp to two changes. Weighed and left: a fixed end, because somebody could name the last time before it, and whoever wrote over that would be past the end with everything they write from then on; and "as long as it is near my own clock", because a few times in one box, each a little further, lead the devices that are here away, and one that comes in later from a snapshot is near nobody. An end that moves with the time can be neither named nor walked past: a clock that stands ahead goes on by a millionth of a second for each change, and the end by a million of them each second. This is about each device's own clock, so two devices need not agree on it, and the shape above stays without a clock.
 
 **"Kept" is said only of what the records took.** A change of one's own that they would not take is not made at all, and whoever asked for it hears so, whatever the cause.
 
@@ -44,7 +44,7 @@ Decided by V3 with the lead, 22 December 2026.
 
 - A device that is in can take out every record, or fold and write down something else. It is the person's own device. Shutting it out and "Undo" are the answers.
 - After a real fold with a false checksum the others take themselves for different and stop folding, until one of them agrees with a snapshot again. Copying goes on.
-- A change may name a time far ahead. The bytes can not say what is far ahead, so it is taken in like any other. Where the time lies past 2112 and far from everybody's clock, only the device that wrote it can write over that one field. Words can always be replaced, and every record can be forgotten.
+- A change may name a time far ahead. The bytes can not say what is far ahead, so it is taken in like any other. Where the time lies more than ten years ahead, only the device that wrote it can write over that one field, until it lies nearer. The same is so for a device whose own clock was once that far ahead. Words can always be replaced, and every record can be forgotten.
 - Past the limits of what is kept (200 versions of one text, 1,000 stamps) the result depends on the order in which changes come. All devices get them in the same order from the server.
 
 **What would change our mind.** Records that are shared with other people: then "believed about the life" is no longer right.

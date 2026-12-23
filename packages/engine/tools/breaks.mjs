@@ -28,6 +28,7 @@ const BREAKS = [
   ['after the app was opened again, what nobody leans on any more stays', 'packages/core/src/store.ts', 'FRAMES.has(r.role) && this.taken(r.id)', 'FRAMES.has(r.role) && false', '../core/leans', 'dice'],
   ['a device that joined points at what is gone', 'packages/core/src/store.ts', 'for (const id of this.lean()) touched.add(id);', '', '../core/leans', 'dice'],
   ['a tablet that was taken back rings on, because a dose hangs on it', 'packages/core/src/store.ts', "'goal', 'project', 'line']);", "'goal', 'project', 'line', 'rhythm']);", '../core/leans', 'a tablet that is taken back'],
+  ['a hidden hour of something that was taken back holds up what it counts on', 'packages/core/src/store.ts', 'plan(r) && down(r.thing!)', 'false', '../core/leans', 'holds nothing up'],
   ['two versions that hold the same say they do not', 'packages/core/src/merge.ts', "f === 'gone' ? s.isOff(id) || undefined : r?.[f]", 'r?.[f]', '../core/leans', 'compare what was taken off'],
   ['a record whose lists are no lists stops the opening', 'packages/core/src/store.ts', '(Array.isArray(x) ? x : [])', '(x ?? [])', '../core/leans', 'names nobody'],
   ['a disk that fails leaves half of a device with another number', 'packages/core/src/store.ts', 'this.log.whole();                                                             // before', '// before', '../core/later', 'gets another number'],

@@ -27,8 +27,6 @@ const BREAKS = [
   ['a course that is over is filed, and nothing rings', 'packages/assistant/src/turn.ts', 'if (o.deeds.every(over))', 'if (false)', 'asked-first', 'a yes that comes late'],
   ['a medicine nobody knows lies in the day in silence', 'packages/assistant/src/turn.ts', ': TAKES.test(`${said} ${d.what}`)', ': false', 'asked-first', 'that nobody knows'],
   ['"taken", said without a connection, does not say which dose', 'packages/assistant/src/turn.ts', '(mute || here?.took)', 'mute', 'said-taken', 'a service that cannot be reached'],
-  ["Papa's morning tablet is asked about, and the button makes it one's own", 'packages/assistant/src/turn.ts', 'ofOwner(named ?? loose?.act.what ?? rest, whole)', 'named ?? loose?.act.what ?? rest', 'two-people', 'may lose whose it is'],
-  ['"taken", said without a connection, does not say which dose', 'packages/assistant/src/turn.ts', '(mute || here.took)', 'mute', 'said-taken', 'a service that cannot be reached'],
   ["Papa's morning tablet is asked about, and the button makes it one's own", 'packages/assistant/src/turn.ts', '?? rest, whole);', "?? rest, '');", 'two-people', 'may lose whose it is'],
   ['somebody who asks what they take is sent to the pharmacist', 'packages/assistant/src/turn.ts', 'if (LISTS.test(text)) {', 'if (false) {', 'medicine-asked', 'is answered with what is on record'],
   ['a course that is over is among what is taken', 'packages/engine/src/turns.ts', '!(t.rule.until && t.rule.until < c.today) ?', 'true ?', 'medicine-asked', 'is answered with what is on record'],

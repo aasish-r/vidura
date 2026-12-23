@@ -27,6 +27,8 @@ const BREAKS = [
   ['a Worker may run without an end', 'workers/online.ts', 'if (!ms) throw', 'if (ms === 0) throw', 'workers/shared/test/online.unit.test.ts', 'before anything is changed'],
   ['the new address is not looked at afterwards', 'workers/online.ts', 'for (const at of [BASE, ...others(h).map((x) => `https://${x}`)])', 'for (const at of [BASE])', 'workers/shared/test/online.unit.test.ts', 'the page is asked for at both'],
   ['somebody who comes in at the new address is not asked for the old passkey', 'packages/phone/src/passkeys.ts', 'coming ? [...all.slice(first), ...all.slice(0, first)] : ', '', 'packages/phone/test/phone.test.ts', 'a passkey made at another address'],
+  ['a passkey is asked for wherever the page is served from', 'packages/phone/src/here.ts', 'return ours(host, hosts) ? web :', 'return host ? web :', 'packages/phone/test/phone.test.ts', 'a passkey is asked for at our own'],
+  ['nobody notices that no sentence is read', 'workers/live.ts', "['done', 'asking', 'choosing'].includes(read.state) && !read.unread", 'read.id', 'workers/shared/test/online.unit.test.ts', 'the script puts the vault'],
   ['a closed sheet opens one for the other address', 'packages/phone/src/passkeys.ts', 'known ? [known] : ', '', 'packages/phone/test/phone.test.ts', 'a passkey made at another address'],
   ['a forged ticket is now and then a good one', 'workers/forged.ts', "${ticket.at(-2) === 'A' ? 'B' : 'A'}${ticket.at(-1)}", 'AA', 'workers/shared/test/forged.unit.test.ts'],
   ['a raised number is not noticed', 'tools/safe/back.ts', 'now[i]! > online[i]!', 'false', 'tools/safe/test/back.test.ts'],

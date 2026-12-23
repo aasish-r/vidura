@@ -34,7 +34,7 @@ class Cloud implements Hands {
   breaks?: 'vault' | 'relay' | 'front'; bad?: 'vault' | 'relay' | 'front';
   now = { vault: HERE, relay: HERE, front: HERE }; names: Record<string, string> = {}; #up?: Promise<Service>;
   constructor() { site(this.root, this.version); }
-  up(): Promise<Service> { const { names } = this; this.#up ??= service(HERE, { disk: this.disk, from: this.now, version: names.vault ?? '', relayVersion: names.relay ?? '', ...(names.front ? { dist: path.join(this.root, 'apps/front/dist') } : {}), ...(this.model ? { model: this.model } : {}) }); return this.#up; }
+  up(): Promise<Service> { const { names } = this; this.#up ??= service(HERE, { disk: this.disk, from: this.now, version: names.vault ?? '', relayVersion: names.relay ?? '', ...(names.front ? { dist: path.join(this.root, 'apps/front/dist') } : {}), ...(this.model ? { model: this.model } : {}), ...(this.hosts ? { vars: this.hosts } : {}) }); return this.#up; }
   async down(): Promise<void> { const s = this.#up; this.#up = undefined; await (await s)?.stop(); }
   #next: Promise<void> = Promise.resolve();
   #put(part: 'vault' | 'relay' | 'front', version: string): void { if (this.breaks === part) throw new Error('wrangler said no'); this.#next = this.down().then(() => { this.now = { ...this.now, [part]: this.root }; this.names = { ...this.names, [part]: this.bad === part ? '7654321' : version }; }); }
@@ -49,6 +49,8 @@ class Cloud implements Hands {
     return '';
   }
   async api(at: string): ReturnType<Hands['api']> { if (at === 'tokens/verify') return { success: true, result: this.token }; if (!this.counts) return { success: false }; return { success: true, result: at.includes('/objects') ? Array.from({ length: 3 }, (_, i) => ({ id: `${i}`, hasStoredData: i < this.filled })) : [{ id: 'n', script: 'vidura-vault', class: 'Vault' }, { id: 'd', script: 'vidura-vault', class: 'Door' }] }; }
+  /** Other addresses than the settings', for the vault. */
+  hosts?: Record<string, string>;
   /** What stands at an address instead of our project. */
   instead?: (at: string) => Response | undefined;
   async fetch(at: string, init?: RequestInit): Promise<Response> { const other = this.instead?.(at); if (other) return other; await this.#next; const { url } = await this.up(); return fetch(at.replace(/^https:\/\/[^/]+/, url), init); }
@@ -62,13 +64,17 @@ test('the script puts the vault, the relay and the page online in this order, an
   const c = new Cloud(); assert.equal(await run(c), 'all is online'); assert.deepEqual(c.did.map((d) => d.replace(/ --(var|branch).*/, '')), ['deploy --config workers/vault/wrangler.jsonc', 'deploy --config workers/relay/wrangler.jsonc', 'pages deploy']);
   assert.deepEqual(c.said.filter((x) => /answers, and rightly/.test(x)).length, 3); assert.ok(c.said.some((x) => /MODEL_KEY is not set/.test(x)));
   // And the walk through the service as a made-up person, which comes next in the workflow. Nobody has set a key for the model yet, and later somebody does.
-  const dist = path.join(c.root, 'apps/front/dist'), walk = async (built = dist) => { const { url } = await c.up(), p = spawn('node', ['workers/live.ts', url.replace('127.0.0.1', 'localhost'), built], { cwd: HERE, env: { ...process.env, OWNER_KEY: KEYS.OWNER_KEY } }); let out = ''; for (const s of [p.stdout, p.stderr]) s.on('data', (d) => { out += d; }); const code = await new Promise((r) => { p.on('close', r); }); await c.down(); return [code, out] as const; };
-  const [code, out] = await walk(); assert.equal(code, 0, out); assert.match(out, /relay: resting/); assert.match(out, /front: \d+ files, byte for byte as they were built/);
+  const dist = path.join(c.root, 'apps/front/dist'), walk = async (built = dist, ...more: string[]) => { const { url } = await c.up(), p = spawn('node', ['workers/live.ts', url.replace('127.0.0.1', 'localhost'), built, ...more], { cwd: HERE, env: { ...process.env, OWNER_KEY: KEYS.OWNER_KEY } }); let out = ''; for (const s of [p.stdout, p.stderr]) s.on('data', (d) => { out += d; }); const code = await new Promise((r) => { p.on('close', r); }); await c.down(); return [code, out] as const; };
+  const [code, out] = await walk(dist, '--no-model'); assert.equal(code, 0, out); assert.match(out, /the app: came in\. NOT asked for/);
+  const [unread, why] = await walk(); assert.equal(unread, 1); assert.match(why, /only the model can read was not read\. The person sees: ".+"\. The relay: resting/); assert.match(out, /relay: resting/); assert.match(out, /front: \d+ files, byte for byte as they were built/);
   // One byte more on the way to a page or to a script is enough.
   for (const [f, says] of [['index.html', /localhost:\d+\/ is not the file we built/], ['assets/index.js', /\/assets\/index\.js is not the file we built/]] as const) { const other = folder('built'); cpSync(dist, other, { recursive: true }); writeFileSync(path.join(other, f), `${readFileSync(path.join(other, f), 'utf8')} `); const [red, why] = await walk(other); assert.equal(red, 1); assert.match(why, says); }
   assert.match(out, /and forgotten/);
-  c.model = (asked) => ({ id: 'msg_test', type: 'message', role: 'assistant', model: asked.model, stop_reason: 'end_turn', stop_sequence: null, usage: { input_tokens: 10, output_tokens: 10, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 }, content: [{ type: 'text', text: '{"words":["tap"]}' }] });
-  const [again, more] = await walk(); assert.equal(again, 0, more); assert.match(more, /relay: answered/);
+  const ACT = { do: 'task', what: 'renew the passport', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' };
+  c.model = (asked) => ({ id: 'msg_test', type: 'message', role: 'assistant', model: asked.model, stop_reason: 'end_turn', stop_sequence: null, usage: { input_tokens: 10, output_tokens: 10, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 }, content: [{ type: 'text', text: JSON.stringify(JSON.stringify(asked).includes('that tap') ? { words: ['tap'] } : { acts: [ACT], unsure: 'none' }) }] });
+  const [again, more] = await walk(); assert.equal(again, 0, more); assert.match(more, /relay: answered/); assert.match(more, /a sentence was read that only the model can read/);
+  // As it was on 23 December: the page stands at an address that the vault does not know.
+  c.hosts = { APP_HOST: 'elsewhere.example', ALSO_HOSTS: '' }; const [out2, shut] = await walk(); assert.equal(out2, 1); assert.match(shut, /session: proof|cannot come in/);
 });
 test('it stops at the first part that is not right, touches none of those that come after, and says what to do', { timeout: 120_000 }, async () => {
   for (const [how, part, done, says] of [['breaks', 'vault', 1, 'could not be put online'], ['bad', 'vault', 1, 'the vault is online and does not answer rightly: 7654321 answers, and not abcdef1'], ['breaks', 'relay', 2, 'New already: the vault'], ['bad', 'relay', 2, 'the relay is online and does not answer rightly'], ['breaks', 'front', 3, 'New already: the vault and the relay']] as const) {

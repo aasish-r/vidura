@@ -26,7 +26,7 @@ One page for the owner, for the first opening and for every version after it. Th
 | The vault | its version, the key for reminders, a name nobody has, a made-up vault | an answer is not right three times running within two minutes |
 | The relay | its version, and a made-up ticket through the front | the same |
 | The page | at both addresses: the very page that was built, its rules, its script, the two well-known files; and both Workers once more | the same |
-| After | the walk of [`live.ts`](../workers/live.ts) as a made-up person, who is forgotten at the end; once at the old address and once at the new one. First every file of the site is held against what was built, byte for byte, at both | any step fails, or something was added to a file on the way |
+| After | the walk of [`live.ts`](../workers/live.ts) as a made-up person, who is forgotten at the end; once at the old address and once at the new one. First every file of the site is held against what was built, byte for byte, at both. Last the app itself comes in at each address with an invite and is told one sentence that only the model can read | any step fails, the sentence is not read,  or something was added to a file on the way |
 
 **The servers always go before the page,** and the script stops before the page when the vault or the relay is not right. The page may need a call that only the new vault knows, and the new servers still answer the page from before. So a page that is newer than its server exists only after going back, or on a phone whose app came early. When it stops in the middle, what is new works with what is older. Mend it and start `go` again: what is there already is put there once more, and nothing is lost by that.
 
@@ -56,7 +56,7 @@ From this version on:
 | --- | --- | --- | --- |
 | 1 | The zone, by the table below | nothing has changed for anybody | set it back |
 | 2 | The address. **Done on 23 December, 10:32 UTC** | `curl -i https://vidura.day/.well-known/webauthn` gives 200, JSON, no redirect, and the same line as at the old address | delete the record |
-| 3 | **Give nobody an invite for the new address yet.** Until step 5 an account begun there gets no further than its first step | | |
+| 3 | The vault has to know the address **before** a page answers there, or whoever opens it can neither come in nor be read. **Done on 23 December, 14:45 UTC,** by hand: `ALSO_HOSTS` is `vidura.day` on the version that is online | a made-up person comes in there and is read | |
 | 4 | Merge to `main`. **Deploy**, `look` | its summary says "vidura.day leads to our project, without a redirect" | revert the merge |
 | 5 | **Deploy**, `go`: the vault, the relay, the page | three times "answers, and rightly", and both live checks green | "Going back", below |
 | 6 | `curl -i` of `/.well-known/webauthn` at both addresses | both 200, and both name `https://vidura.day` and `https://vidura-app.pages.dev` | |
@@ -101,6 +101,8 @@ Cloudflare dashboard, `vidura.day`. Exact values. **Set on 23 December:** the ad
 A record of Google's (`TXT`, name `@`) may stand beside `v=spf1 -all`; there is only ever one that begins with `v=spf1`. If the name is to receive mail one day, `MX` and that line change, and nothing else.
 
 ## Without a key for the model
+
+The live check is red then, because it asks for a sentence that only the model can read. By hand, with `--no-model` behind it, `workers/live.ts` checks everything else.
 
 Everything works but the answers that a model gives: writing down, plans, money, reminders, copies, other devices. What the device cannot read by itself is kept, and there stands "Kept. I am working from this device alone for now." It asks again after a minute, then after two, and so on up to an hour, and reads the words once the key is there.
 

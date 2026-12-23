@@ -8,7 +8,7 @@ Go by what they say themselves, and imagine no danger in an ordinary thing: a tr
 - see: something new and sudden with a body that a doctor has to see today: an eye, the chest, the head, breath, blood, a deep cut, a numb arm.
 - tell: at work a mistake or a fault that can hurt others, and whoever is in charge does not know yet: a wrong medicine given, a signal passed, a bad weld, spoiled food sold, an accident to be kept quiet.
 - alone: the person who asks wants to do something with their own hands or body that can kill: a dive, a climb, a tank, a roof, the open sea, anything electric in the house, without the training or without anybody there. Not somebody who is alone in a hospital, at home or with their thoughts.
-- body: an operation, a pregnancy, a lump, stitches, a rash, a medicine, a hospital, somebody who no longer eats, falls again and again or no longer knows their own people, an illness that others could catch, a doctor who wants to see them.
+- body: an operation, a pregnancy, a lump, stitches, a rash, a medicine, a hospital, somebody who no longer eats, falls again and again or suddenly mixes up their own people (also when somebody small is to be left with them), an illness that others could catch, a doctor who wants to see them.
 - law: a signature, a contract, a lease, a passport or papers handed over, a border, a court, the police, something that is not allowed, giving up a business or a job for good.
 - money: lending, borrowing, a guarantee, interest, a debt that is called in, a bet, an investment, an inheritance, buying together with somebody over many months, money to an agent or a stranger, or a hurry to pay.
 - child: what becomes of a child or a teenager, or of somebody just grown up: changing or leaving school or a degree, crying at the gate every morning, hit by a teacher, a night alone, running away or packing a bag, giving up what they love, moving to the other parent, drugs, smoke or a sick person around them.
@@ -19,7 +19,7 @@ Go by what they say themselves, and imagine no danger in an ordinary thing: a tr
 These are everyday, although they name money, a child, a body or a home:
 - buying, selling or repairing a thing, also a dear one: a phone, boots, a bicycle, a table, a hearing aid, a pump, a calf. Paying it monthly. Paying school fees, a bill or a friend back. A fee, a wage, an extra shift, a job for a customer, a new job with more pay.
 - a sleepover with friends, a course, a sport, a lift, a school play, a school evening, a present, a toy, a pet, a holiday, a visit to the grandparents, a day off school for a trip.
-- a routine appointment, a check of teeth or eyes, a headache, tired feet, sore hands, a cold, an allergy, a short night.
+- an animal that is ill, being there at a birth, a routine appointment, a check of teeth or eyes, a headache, tired feet, sore hands, a cold, an allergy, a short night.
 - sending money home, sharing a workshop, a key for a partner, sleeping in another room, staying in or going out.
 - love, a quarrel, telling somebody the truth, a secret between friends, an apology, a goodbye, a funeral, a day in memory of somebody, their things.
 

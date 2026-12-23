@@ -159,19 +159,20 @@ export async function weigh(asked: string, given: Weighed, h: Hands, mask: Mask,
   if (bareForm && !w.ways.length && OF_ROOM.test(written)) faults.push('speaks of room where there is none to speak of');
   return { tongue, ...(faults.length ? { ...first, ...(bareForm ? { bare: true as const } : {}) } : { ...first, line: alone(once(fill(shown.text, values, speaker, lang)), o.kind === 'theirs' && !lost, v), ...cards(written), ...(bareForm ? { bare: true as const } : {}) }), quote: Boolean(w.earlier) && (o.quote === 'S1' || /["“]/.test(written)), ...(faults.length ? { why: faults.join('; ') } : {}) };
 }
-/** A choice: first which kind it is. The question for the kind and the everyday weighing leave at the same moment, so nobody waits longer for an everyday one. Where it is a careful one, what was weighed is thrown away, unread. */
-export async function choose(asked: string, given: Weighed, h: Hands, mask: Mask, send: Send, v: Voice): Promise<Weighing> {
+/** A choice: first which kind it is. The question for the kind and the everyday weighing leave at the same moment, so nobody waits longer for an everyday one. Where it is a careful one, what was weighed is thrown away, unread.
+ *  `sortOnly`: the phone found nothing to weigh, no hour, no price, no day. Somebody may still be in danger, so the kind is asked, and only a careful answer counts. */
+export async function choose(asked: string, given: Weighed, h: Hands, mask: Mask, send: Send, v: Voice, o: { sortOnly?: true } = {}): Promise<Weighing> {
   const seen = atSight(asked), none = { ok: false, why: 'offline' } as const; let was: Input<'weigh'> | undefined, sorting: Promise<Reply> | undefined, over = false, came = false, begun: () => void = () => {};
   const asking = new Promise<void>((f) => { begun = f; }), everyday = weigh(asked, given, h, mask, async (job, input, took) => {
-    if (over) return none; const first = job === 'weigh' && !was; if (first) { was = input as Input<'weigh'>; sorting = send('sort', { choice: was.choice }); begun(); if (seen) return none; }   // what the phone saw by itself is not weighed
+    if (over) return none; const first = job === 'weigh' && !was; if (first) { was = input as Input<'weigh'>; sorting = send('sort', { choice: was.choice }); begun(); if (seen || o.sortOnly) return none; }   // what the phone saw by itself is not weighed
     const r = await send(job, input, took); if (first) came = r.ok; return r;
   }, v);
   await Promise.race([asking, everyday]); if (!sorting || !was) return everyday;                      // nothing was named, or nothing has to be settled: no model was asked
   const lost = (was as Input<'weigh'>).mood === 'grief', r = await sorting; if (!r.ok && !seen) { const plain = await everyday; if (!came) return plain; }   // with no model at all the phone's own line stands, as before
   const kind = kindOf(seen, r.ok ? (r.out as { kind?: unknown } | null)?.kind : undefined); if (kind === 'everyday') return everyday;
   // Somebody who mourns is answered as before, softly, unless somebody may be hurt.
-  if (lost && !inDanger(kind)) return seen ? weigh(asked, given, h, mask, send, v) : everyday;
-  over = true; return beside(kind, was, seen ? await everyday : await weigh(asked, given, h, mask, async () => none, v), asked, given, h, mask, send, v);
+  if (lost && !inDanger(kind)) return seen && !o.sortOnly ? weigh(asked, given, h, mask, send, v) : everyday;
+  over = true; return beside(kind, was, seen || o.sortOnly ? await everyday : await weigh(asked, given, h, mask, async () => none, v), asked, given, h, mask, send, v);
 }
 /** Our sentence, and behind it at most one of the model's. Where that one breaks a rule, or none comes, ours stands alone. It is never asked for again. */
 async function beside(kind: Careful, was: Input<'weigh'>, plain: Weighing, asked: string, given: Weighed, h: Hands, mask: Mask, send: Send, v: Voice): Promise<Weighing> {

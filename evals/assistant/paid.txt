@@ -1,2 +1,2 @@
 # What the workflow "Paid answers" runs when this file changes: see paid.mjs. Replace the lines; do not add to them.
-../guard/score.mjs --stale --max-tokens 14000
+../guard/score.mjs --stale --set fifth --max-tokens 13000

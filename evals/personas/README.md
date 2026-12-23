@@ -46,12 +46,12 @@ One line in `evals/assistant/paid.txt` on a `build/voice…` branch, and the wor
 - The results lie in the run as `personas-simulated`. The log shows tokens only.
 - `node evals/personas/play.mjs pretend --who kabir,shanta --days 2` goes the same way with nobody at the other end, for nothing.
 
-## Afterwards: twelve questions, the machine's side, one table
+## Afterwards: thirteen questions, the machine's side, one table
 
 `play.mjs` does all three by itself when somebody's days are over, also when they gave up or the cap was reached. A part of the purse is kept back for it.
 
 1. **The interview** (`interview.mjs`). The same person, in a conversation of its own, with who they are, their own diary and up to 36 of their own pictures. The questions are fixed and hope for nothing; "nothing" is a good answer. Every answer names the line of the diary it comes from, and a praise that names none is thrown away. Nobody is asked what it should cost, and what somebody says about that is left out. Most of them have one device, so only the three below are asked about a second one.
-2. **The machine's side** (`wants.mjs`). Each evening the stage asks the engine, beside the page, what is filed and what would ring. For every sentence stands what became of it. `wants.mjs` holds what each person wants, taken from their week: kept, missing, wrong, or "somebody has to read it" where the answer is words. What they never said stands there too. **It can be wrong:** whoever pressed Undo wanted it gone, and it still says missing. So look at the day before you believe it.
+2. **The machine's side** (`wants.mjs`). Each evening the stage asks the engine, beside the page, what is filed and what would ring. For every sentence stands what became of it. `wants.mjs` holds what each person wants, taken from their week: kept, missing, wrong, or "somebody has to read it" where the answer is words. What they never said stands there too. **It can be wrong:** whoever pressed Undo wanted it gone, and it still says missing. So look at the day before you believe it. **And what their own week prescribes is no finding.** Shanta's week tells her to tap something wrong on Wednesday and to meet something small and grey on Sunday. She did, and explained both with the page. What the page has to do with it has to be measured.
 3. **The table** (`table.mjs`). `out/points.json` and `out/table.md`: the point, who, how often, which kind, how bad, when, whether the machine saw it too, and one of two piles. What a rule can tell is filled in. The rest has a question mark, and somebody decides.
 
 ```
@@ -77,6 +77,8 @@ From then on they can put one down and take up the other, point a phone's camera
 **What is made up here:** the fingerprint is the test browser's own, and it always works. "The same account" is the same made-up keeper at another address. The iPhone is this browser with another name and size, and no Safari. The computer has no passkey and offers none from a phone nearby, as a real one might.
 
 `node evals/personas/rehearse-second.mjs` goes through all of it by a script, and is part of `npm run tested -- world`.
+
+**The AI service.** Shanta and Kabir refuse it. In the files of Grace, Rosa and Thiago (`WILLING`) stands that they use such a thing already and have nothing against it, so that somebody meets the real one. They are not told to say yes. The machine's side shows what went to the model, already masked by the device, what came back, and how long it took. A pretended run goes red when no question reaches the model.
 
 ## What this stage cannot show
 

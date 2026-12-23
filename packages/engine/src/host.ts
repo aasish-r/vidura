@@ -77,7 +77,7 @@ export interface Options {
   /** The way to a vault and to the relay behind it. Opened when this device has a place in one, or when `keys` first asks. Left out: this device stays alone. */
   joins?: Joins;
   /** What it takes to read a statement: another thread for each file, and the sealed facts that passwords are made of. Left out: a paper is kept and not read. */
-  papers?: Pick<Reader, 'thread' | 'secrets'>;
+  papers?: Pick<Reader, 'thread' | 'secrets' | 'rules'>;
 }
 /** `base`: the app's own address. `name`: what to call this device in the list of devices. `post`: one question to the relay, with nothing that says who asks. */
 export interface Joins extends VaultSetup { base: string; name: string; post: Way['post']; reaches?: Way['reaches'];
@@ -297,6 +297,13 @@ export function createEngine(o: Options): Host {
   };
   /** Draw again only what really changed. Views are pure, so the same records and clock give the same text. */
   const refresh = () => {
+    // One sentence changes the records up to three times. Whoever said it waits for the answer, so the pages are drawn once, when it is there or as soon as the sentence waits for something itself.
+    if (talking) { soon ??= setTimeout(drawAll, 0); return; }
+    drawAll();
+  };
+  let soon: ReturnType<typeof setTimeout> | undefined; const drawn = () => { if (soon !== undefined) drawAll(); };
+  const drawAll = () => {
+    clearTimeout(soon); soon = undefined;
     const before = life.store.aside().length;
     // A page that cannot be drawn is a mistake of ours. It must not stop the other pages, or make a change look as if it had failed: it is thrown on its own, where it is seen.
     const all = () => { for (const w of watches) try { const out = steady(() => w.make(ctx())), key = canon(out); if (key !== w.last) { w.last = key; w.draw(out as never); } } catch (e) { cannotDraw(w, e); } };
@@ -393,7 +400,7 @@ export function createEngine(o: Options): Host {
         } catch { return { ok: false, line: L.tell.offline }; }
         writeCounting(next); return { ok: true, line: L.tell.sent };
       }
-      case 'connect': { const done = change(() => run(ctx(), cmd)); if (cmd.source === 'model' && done.ok) { await read().then(({ turns }) => { turns.answered(cmd.on); }, () => { /* the yes or the no stands, and whatever waits is looked at with it before it is read */ }); readWaiting(); }
+      case 'connect': { const done = change(() => run(ctx(), cmd)); if (cmd.source === 'model' && done.ok) { await read().then(({ turns }) => turns.answered(cmd.on), () => { /* the yes or the no stands, and whatever waits is looked at with it before it is read */ }); readWaiting(); }
         if (cmd.source === 'counts') { const { yes: _, next: __, ...rest } = readCounting(), at = life.store.writes(COUNTS).at(-1); writeCounting(cmd.on && at ? { ...rest, yes: at } : rest); if (cmd.on) countNow(); return { ...done, ok: true, line: cmd.on ? L.counts.said : L.counts.saidNo }; } return done; }
       // The answer to the first question, in their own words. Anything else is a sentence, and the screen sends it as one.
       case 'greet': { const as = (await read()).addressIn(cmd.said); return as === undefined ? { ok: false } : change(() => run(ctx(), { do: 'address', as })); }
@@ -409,7 +416,10 @@ export function createEngine(o: Options): Host {
   const watching = (make: (c: Ctx) => unknown, draw: (out: never) => void, failed?: () => void) => { const w: Watch = { make, draw, ...(failed ? { failed } : {}) }; watches.add(w); later(() => { if (watches.has(w) && w.last === undefined) try { const n = life.store.aside().length, out = steady(() => make(ctx())); w.last = canon(out); draw(out as never); remake(); if (life.store.aside().length > n) refresh(); } catch (e) { cannotDraw(w, e); } }); return () => { watches.delete(w); }; };
   /** One fact, in one transaction with the note that it was seen. */
   const file = async (f: Fact, bytes: (id: string) => Promise<Bytes | null>): Promise<void> => {
-    if (taken.includes(f.id)) return; const shared = f.source === 'share' && f.kind === 'file' ? await bytes(f.id) : undefined;
+    if (taken.includes(f.id)) return; const hour = f.source === 'reminder' ? /^hour@(.+)$/.exec(f.body.about ?? '')?.[1] : undefined;
+    // Which hour a medicine has was answered on the reminder. It is the button of that sentence, pressed at that minute.
+    if (hour && f.source === 'reminder') { const m = Math.floor(Math.min(f.at, o.clock()) / 60_000); await (await read()).turns.choose(hour, f.body.button, { day: dayToday({ ...ctx().w, now: m }), now: wallAt(m, o.zone) }); }
+    const shared = f.source === 'share' && f.kind === 'file' ? await bytes(f.id) : undefined;
     const now = Math.floor(Math.min(f.at, o.clock()) / 60_000), then = ctx({ day: dayToday({ ...ctx().w, now }), now: wallAt(now, o.zone) }), next = [...taken, f.id].slice(-1000); let id: Id | undefined;
     change(() => { id = filed(then, f, shared); }, () => [keep('taken', next), ...(id && shared ? stored(id, shared) : []), ...(papers && id && shared && isPdf(shared) ? [papers.toRead(id)] : [])]); taken = next;
   };
@@ -448,8 +458,12 @@ export function createEngine(o: Options): Host {
     if (vault || joining || hasPlace()) await joined().then((v) => v.go()).catch(() => { /* said in Status */ });
   };
   const host: Host = {
-    async ready(breath) { if (!over) await (await read()).practise(breath); },
-    async wake() { await wake(); if (!over) { readWaiting(true); countNow(); } }, stop() { over = true; clearTimeout(lateAt); keys?.end(); vault?.stop(); },
+    async ready(breath) {
+      // A sentence that is being read needs the thread more than this does.
+      const quiet = async () => { await breath(); while (said.size) await Promise.allSettled(said); };
+      if (!over) await (await read()).practise(quiet); while (!over && !life.store.log.step()) await quiet();
+    },
+    async wake() { await wake(); if (!over) { readWaiting(true); countNow(); } }, stop() { over = true; clearTimeout(lateAt); clearTimeout(soon); soon = undefined; keys?.end(); vault?.stop(); },
     async keys(s: KeyStep): Promise<KeyBack> {
       if (!o.joins) return { ok: false, line: o.about?.().forgets ? L.keys.privateWindow : L.keys.noVault };
       const p = theKeys().then((k) => k.step(s)).catch((): KeyBack => ({ ok: false, line: L.keys.failed })); said.add(p); try { return await p; } finally { said.delete(p); }
@@ -467,11 +481,11 @@ export function createEngine(o: Options): Host {
       if (over) { opened.stop(); throw new Error('the records are elsewhere now'); } vault = opened;
       return vault;
     },
-    async run(cmd: Command): Promise<Done> { const open = cmd.do === 'export' || cmd.do === 'seal' || (cmd.do === 'forgetEverything' && cmd.again) ? vault?.account.take() : undefined; try { return await perform(cmd, open); } catch (e) { if (e instanceof NotRead) return { ok: false, line: L.notReadYet }; mistake(e); return { ok: false, line: e instanceof TooLong ? L.tooLong : L.notWritten }; }  },        // one touch is for one thing, also when that came to nothing
+    async run(cmd: Command): Promise<Done> { const open = cmd.do === 'export' || cmd.do === 'seal' || (cmd.do === 'forgetEverything' && cmd.again) ? vault?.account.take() : undefined; try { return await perform(cmd, open); } catch (e) { if (e instanceof NotRead) return { ok: false, line: L.notReadYet }; mistake(e); return { ok: false, line: e instanceof TooLong ? L.tooLong : L.notWritten }; } finally { drawn(); } },        // one touch is for one thing, also when that came to nothing
     async say(text: string, here?: Go, onStep?: (t: Turn) => void, id: Id = newId()): Promise<Turn> {
       const old = life.store.get(id); if (old && !('act' in old && old.act === 'said')) throw new Error('that id is taken');
       if (!text.trim()) return { id, said: '', at: '', state: 'kept', became: [] };
-      const p = read().then(({ turns }) => turns.say(text, here, onStep, id)); said.add(p); talking++; try { return await p; } finally { said.delete(p); talking--; }
+      const p = read().then(({ turns }) => turns.say(text, here, onStep, id)); said.add(p); talking++; try { return await p; } finally { said.delete(p); talking--; drawn(); }
     },
     status: (draw, failed) => watching(status, draw as never, failed),
   };

@@ -28,8 +28,8 @@ export class Walk {
     const fresh = count(text, this.seen); this.every += count(all, this.whole);
     if (fresh) this.screens++; this.words += fresh;
   }
-  /** Our side's time: from the tap to what it leads to. */
-  async tap(page, target, then, upTo) { await this.read(page, upTo); await target.waitFor(); const t = performance.now(); await target.click(); this.taps++; await then?.(); this.ms += performance.now() - t; await this.read(page); }
+  /** Our side's time: from the tap to what it leads to. `home`: the line that says one is in. Where it stands already, the way has ended with it, and the words of the day under it are not on the way. */
+  async tap(page, target, then, upTo, home) { await this.read(page, upTo); await target.waitFor(); const t = performance.now(); await target.click(); this.taps++; await then?.(); this.ms += performance.now() - t; await this.read(page, home && (await page.locator('main').innerText()).split('\n').map((x) => x.trim()).find((x) => home.test(x))); }
   async type(page, target, words) { await target.waitFor(); await this.read(page); await target.fill(words); this.typed += words.length; }
   async go(page, url, then, upTo) { const t = performance.now(); await page.goto(url); await then(); this.ms += performance.now() - t; await this.read(page, upTo); }
   end(works, more = '') { return { way: this.name, works, taps: this.taps, touches: this.touches, typed: this.typed, words: this.words, every: this.every, screens: this.screens, ours: Math.round(this.ms) / 1000, ...(more ? { note: more } : {}) }; }
@@ -43,7 +43,10 @@ const SAID = ['Remind me to water the plants', 'Remind me to call the bank', 'Re
 async function first(w, p, sentences = 1) {
   await w.go(p, at(0, `i#${await world('invite')}`), () => b(p, 'Madam').waitFor());
   await w.tap(p, b(p, 'Madam'), () => sees(p, 'People say things like'));
-  for (const s of SAID.slice(0, sentences)) { await w.type(p, p.getByRole('textbox', { name: 'Tell Vidura, or ask' }), s); await p.keyboard.press('Enter'); w.taps++; await p.locator('.turn .voice').last().waitFor(); await p.waitForTimeout(400); await w.read(p); await b(p, 'No, keep them here').click({ timeout: 300 }).then(() => { w.taps++; }, () => {}); }
+  for (const s of SAID.slice(0, sentences)) { await w.type(p, p.getByRole('textbox', { name: 'Tell Vidura, or ask' }), s); await p.keyboard.press('Enter'); w.taps++; await p.locator('.turn .voice, .gutter-card .voice').first().waitFor(); await p.waitForTimeout(400); await w.read(p);
+    // A question is an answer too. It gets its own, and nothing else may be offered beside it.
+    const asked = p.locator('main .gutter-card'); if (await asked.isVisible().catch(() => false)) { if (await b(p, /^Lock it$/).isVisible()) throw new Error('something else is offered beside a question'); await w.tap(p, asked.getByRole('button', { name: 'No reminder' }), () => asked.waitFor({ state: 'hidden' })); await p.waitForTimeout(400); await w.read(p); }
+    await b(p, 'No, keep them here').click({ timeout: 300 }).then(() => { w.taps++; }, () => {}); }
 }
 /** The lock, from wherever somebody is offered it. `led`: Vidura itself offered it; otherwise they had to look for it. */
 async function lock(w, p) {
@@ -64,12 +67,13 @@ const whole = async (p) => { await hash(p, '#/tasks/personal'); return has(p, 'W
 /** Straight to the day, or a page with a button that leads there. */
 const inside = async (w, p) => { const done = b(p, 'Done'); if (await done.isVisible().catch(() => false)) await w.tap(p, done, () => p.waitForTimeout(100)); };
 const cameIn = (p) => Promise.race([sees(p, /^(Back\.|You are in\.)/, 15_000), p.waitForFunction(() => !!document.querySelector('.cane, .day-page, [data-in]'), undefined, { timeout: 15_000 })]);
+const HOME = /^(Back\.|You are in\.)/;
 async function comeByFinger(w, p, door, start = '') {
   await w.go(p, at(door, start), () => b(p, 'Madam').waitFor(), BEFORE);
-  await w.tap(p, p.getByRole('link', { name: 'I have used Vidura before' }).or(b(p, 'I have used Vidura before')).first(), () => p.waitForTimeout(500), BEFORE);
+  await w.tap(p, p.getByRole('link', { name: 'I have used Vidura before' }).or(b(p, 'I have used Vidura before')).first(), () => p.waitForTimeout(500), BEFORE, HOME);
   const mine = b(p, FINGER), t = performance.now();
   // It may ask for the finger by itself. Where it does not, the button is tapped.
-  await sees(p, /^(Back\.|You are in\.)/, 3000).then(() => { w.ms += performance.now() - t; }, () => w.tap(p, mine, () => cameIn(p)));
+  await sees(p, HOME, 3000).then(() => { w.ms += performance.now() - t; }, () => w.tap(p, mine, () => cameIn(p), undefined, HOME));
   await inside(w, p); return whole(p);
 }
 

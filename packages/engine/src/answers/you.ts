@@ -48,9 +48,15 @@ const CAME: Record<(typeof READS)[number], (h: Happening) => boolean> = {
   health: (h) => h.via === 'measured' && (/^(slept|steps|weight|cycle|moved):/.test(h.id) || h.effects.some((e) => ['sleep', 'steps', 'weight', 'cycle', 'exercise'].includes(e.thing))),
   screen: (h) => h.via === 'measured' && (h.id.startsWith('screen:') || h.effects.some((e) => e.thing === 'screen')),
 };
-const came = (c: Ctx, k: (typeof READS)[number]): boolean => { if (reads(c, k)) for (const r of c.s.recs.values()) if (!r.gone && !isThing(r) && CAME[k](r)) return true; return false; };
+/** The stamp of the newest record that came from each, in one walk through all of them. Kept until something is written. */
+const newest = (c: Ctx): Partial<Record<(typeof READS)[number], string>> => c.s.once('came from', () => {
+  const out: Partial<Record<(typeof READS)[number], string>> = {};
+  for (const r of c.s.recs.values()) { if ((r.via !== 'read' && r.via !== 'measured') || r.gone || isThing(r)) continue; for (const k of READS) if (CAME[k](r)) { const at = c.s.wrote(r.id, 'act') ?? ''; if (at >= (out[k] ?? '')) out[k] = at; } }
+  return out;
+});
+const came = (c: Ctx, k: (typeof READS)[number]): boolean => reads(c, k) && newest(c)[k] !== undefined;
 /** When the phone last brought something new from it, for a device that cannot read it itself. */
-const lastNew = (c: Ctx, k: (typeof READS)[number]): string | undefined => { let last = ''; for (const r of c.s.recs.values()) if (!r.gone && !isThing(r) && CAME[k](r)) { const at = c.s.wrote(r.id, 'act') ?? ''; if (at > last) last = at; } return last ? c.wrote?.(last).when : undefined; };
+const lastNew = (c: Ctx, k: (typeof READS)[number]): string | undefined => { const last = newest(c)[k]; return last ? c.wrote?.(last).when : undefined; };
 /** What can be read at all. Mail waits for its switch, so nobody is offered it; one that is on is shown, so that it can be turned off. */
 const readable = (c: Ctx) => READS.filter((k) => k !== 'mail' || reads(c, k));
 const handed = (c: Ctx): Thing[] => c.s.things('file').filter((t) => !t.with && !t.parent);

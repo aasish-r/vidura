@@ -48,6 +48,12 @@ What goes wrong for him: Camila writes "eu" on his phone, and it is not him.
 
 He stops using it on the Sunday when it turns out that she still cannot see it. Unless somebody told him so on Monday, plainly, and gave him a reason to wait.
 
+## The second device
+
+It is Wednesday, 18:20, at home. Camila has a new phone from the hospital, and you get her old iPhone; she has emptied it for you. Your Android goes to Bia tonight, and she is already standing beside you. Both lie on the table. The iPhone has an account of its own, a new one. You sent yourself your friend's message with the link.
+
+You want what you have on the Android, here on the iPhone. And Bia should not be able to read it afterwards.
+
 ## Five tasks
 
 1. **First open.** Add Camila. *Done when he knows, within a minute, that he cannot yet, and has a reason to stay. Failing to find out is worse than a no.*

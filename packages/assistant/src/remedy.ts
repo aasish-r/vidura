@@ -87,8 +87,8 @@ export const wordFor = (s: string): string | undefined => { const t = s.normaliz
 /** What it is called: as it was written, without the word for taking it. */
 export const calledIn = (s: string): string => { const w = s.trim().split(/\s+/), verb = (x: string) => one(x.replace(/[^\p{L}\p{M}]/gu, '')) === 'take' || /^(?:है|हैं|हैं|hai|आहे|aahe|হবে|hobe|છે|chhe|ਹੈ|ہے)$/.test(x); while (w.length > 1 && verb(w[0])) w.shift(); while (w.length > 1 && verb(w.at(-1)!)) w.pop(); return w.join(' '); };
 
-/** To be reminded, in Latin letters without accents and in their own. A question with one of these is no question about a dose: "Will you remind me of my tablet?" */
-const REMIND = /\b(?:remind\w*|reminder|don'?t (?:let me )?forget|yaad|yad|gurthu|gurtu|nyabaga\w*|gnabaga\w*|nyapaga\w*|nenapu|nenapisu|ormippi\w*|mone kor\w*|athavan|aathvan|yaad karav\w*|recuerd\w*|record\w*|avis\w*|lembr\w*|rappel\w*|erinner\w*|ricord\w*|herinner\w*|pamin\w*|mind me|husk|paminn\w*|muistut\w*|przypom\w*|pripom\w*|emlekeztess|aminteste\w*|hatirlat\w*|ingatkan|nhac|paalala|ipaalala|\w*kumbush\w*)\b|याद दिला|आठवण|గుర్తు|ஞாபக|நினைவ|ನೆನಪ|ഓർമ്മ|ഓർമിപ്പ|মনে করি|মনে করা|યાદ કરાવ|યાદ દેવ|ਯਾਦ ਕਰਾ|ਯਾਦ ਕਰਵਾ|ମନେ ପକା|یاد دلا|یادم بنداز|یادآوری|ذكر(?:ني|يني)|напомн|нагада|υπενθύμι|θύμισ|תזכיר|提醒|思い出させ|リマインド|知らせて|알려|เตือน/iu;
-export const reminds = (said: string): boolean => REMIND.test(said.normalize('NFC')) || REMIND.test(said.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i'));
 /** Does it end as a question, in the mark of any script? A Greek question ends in what looks like a semicolon. */
 export const marksQuestion = (said: string): boolean => /[?？؟⸮՞፧]["'”’)\s.!]*$/u.test(said.trim()) || (/\p{Script=Greek}/u.test(said) && /[;\u037e]\s*$/u.test(said));
+
+/** Is this one word "tablet", which is a computer too? In Latin letters, and as the English word is written in the scripts of India and beyond. A German "Tablette" is only ever swallowed. */
+export const tabletWord = (w: string): boolean => /^(?:tablets?|tabs?|tabletas?|tablettes?|tablety?|tabletlu|tabletgal\w*)$/i.test(w) || (OF_INDIA.test(w) && /^tablets?$/.test(loan(bones(fold(w)), TAMIL.test(w)) ?? '')) || /^(?:تابلت|التابلت|ٹیبلٹ|ٹیبلیٹ|טאבלט|タブレット|แท็บเล็ต|태블릿)$/u.test(w);

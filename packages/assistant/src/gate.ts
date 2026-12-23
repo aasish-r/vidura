@@ -69,7 +69,7 @@ export function wordsLeft(raw: string, name = ''): string {
   const s = mealed(plain(raw.trim().replace(/[.!]+$/, ''))), w = wordsOf(s), own = new Set(wordsOf(plain(name))), as = raw.match(/(?:[\p{L}\p{M}\p{N}'-]|\u200c|\u200d)+/gu) ?? [];
   // "Thyroid and BP tablet": both say which. The "other" of "every other day" does not.
   const names = (i: number): boolean => saysWhich(w[i]) && w.slice(i + 1, i + 4).some((y, k, near) => saysMedicine(y) && near.slice(0, k).every((z) => saysWhich(z) || /^(?:and|aur|y|e|et|und|ki|ka)$/.test(z)));
-  const odd = new Set(w.filter((x, i) => !ROUND.has(x) && !ASKING.has(x) && !isPart(x) && !isHour(w, i) && !(isAmount(w, i, isNumber) && (isMeasure(w[i + 1] ?? '') || saysMedicine(w[i + 1] ?? ''))) && !isMeasure(x) && !own.has(x) && !saysMedicine(x) && !names(i) && !/^\d/.test(x) && x.length > 1));
+  const odd = new Set(w.filter((x, i) => !ROUND.has(x) && !ASKING.has(x) && !isPart(x) && !isHour(w, i) && !(isAmount(w, i, isNumber) && (isMeasure(w[i + 1] ?? '') || saysMedicine(w[i + 1] ?? ''))) && !isMeasure(x) && !own.has(x) && !saysMedicine(x) && !names(i) && (/^\d/.test(x) ? !isAmount(w, i, isNumber) : x.length > 1)));
   const at = as.map((x) => odd.has(plain(x))), runs: string[] = []; for (let i = 0; i < as.length; i++) {
     if (!at[i]) continue; let a = i, b = i; while (a > 0 && /^(?:for|on|not|but|only|from|until|every|each|in|with|a|the|next|to|\d+)$/i.test(as[a - 1])) a--;
     for (let k = b + 1; k <= b + 4 && k < as.length && !/^\d/.test(as[k]); k++) if (at[k]) b = k; if (/^(?:other|alternate|second|third)$/i.test(as[b]) && /^days?$/i.test(as[b + 1] ?? '')) b++; runs.push(as.slice(a, b + 1).join(' ')); i = b;

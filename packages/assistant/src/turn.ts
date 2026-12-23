@@ -58,6 +58,8 @@ const SEALED: Record<SealedKind, { en: string; hi: string; seal: boolean }> = {
 };
 /** Danger, also by the name of a medicine that only the records know. Before a model is asked and before anything is filed. */
 /** The gate before a medicine and the words for its days come when a medicine is spoken of, and what weighs a choice or tells from the records when one of the two is asked. No opening pays for them. */
+/** For somebody who has a medicine on record those rules are fetched with the others, before a sentence waits for them. */
+export const warm = (): Promise<void> => Promise.all([gate(), daysSaid()]).then(() => {}, () => {});
 const gate = () => import('./gate.ts'), daysSaid = () => import('./days-said.ts'), speak = () => import('./speak.ts');
 const alarming = (text: string, me: Me) => danger(text) || overdose(text, me.medicines);
 /** What cannot be a medicine, because it is somebody, somewhere or something on the list. */

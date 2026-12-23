@@ -34,7 +34,7 @@ const HALF_OF = 'первого второго третьего четверто
 const AND = /^(?:y|e|et|und|and|na)$/, UNIT = /^(?:o'?clock|oclock|uhr|uur|h|hrs?|hours?|heures?|horas?|ore|baje|bje|bajke|bajkar|bajakar|vajata|vajta|vajun|vagye|vage|vaje|gant\w*|mani\w*|بجے|noon)$/, MARK = /^(?:ba?je|baj\w*|vaj\w*|vag\w*|بجے|ko)$/;
 const HALF = list('dreißig media meia demie demi mezza mezzo bucuk bucukta trinta trenta treinta trente thirty dreissig muppai'), QUARTER = list('quarto cuarto quart fifteen quinze quince quindici funfzehn padihenu'), MINUTE = /^(?:min\w*|nimis\w*|nimit\w*|nimid\w*)$/;
 /** Halves, quarters and other parts of an hour in the languages we read. Beside a number that no rule above has reckoned, they say that it is not the whole hour. */
-const PARTLY = list('half quarter past thirty fifteen halb viertel dreiviertel halv half kvart kwart puoli wpol pol kwadrans pul ctvrt fel negyed jumatate sfert половина половине половину пол четверть четверти чверть пів μιση μισι τεταρτο bucuk bucukta ceyrek nusf noss rubu והחצי וחצי ורבע רבע חצי نصف والنصف ونصف ونص ربع والربع وربع الا إلا نیم ونیم setengah seperempat ruoi rưoi kalahati nusu robo kasorobo sadhe saadhe sade sava sawa savva soya paune pavane pona media meia demie demi mezza mezzo cuarto quart quarto menos moins meno pavu kal mukkal ساڑھے سوا پونے half ครึ่ง 半 반 pichle innum');
+const PARTLY = list('twenty veinte venti vinte vingt zwanzig forty cuarenta quarenta quaranta quarante vierzig cincuenta cinquenta cinquanta cinquante funfzig half quarter past thirty fifteen halb viertel dreiviertel halv half kvart kwart puoli wpol pol kwadrans pul ctvrt fel negyed jumatate sfert половина половине половину пол четверть четверти чверть пів μιση μισι τεταρτο bucuk bucukta ceyrek nusf noss rubu והחצי וחצי ורבע רבע חצי نصف والنصف ونصف ونص ربع والربع وربع الا إلا نیم ونیم setengah seperempat ruoi rưoi kalahati nusu robo kasorobo sadhe saadhe sade sava sawa savva soya paune pavane pona media meia demie demi mezza mezzo cuarto quart quarto menos moins meno pavu kal mukkal ساڑھے سوا پونے half ครึ่ง 半 반 pichle innum');
 const pm = (k: string | undefined): 'am' | 'pm' | undefined => (k === 'am' || k === 'pm' ? k : undefined), two = (n: number) => String(n).padStart(2, '0');
 /** `raw` with each hour in one form. Every other word stays as it was written. */
 export function clocked(raw: string): string {
@@ -89,11 +89,14 @@ export function clocked(raw: string): string {
 const SWEDISH = /(?<!\p{L})(?:kl|klockan|kvart|halv|på)(?!\p{L})/iu;
 /** In Ethiopia and in Swahili the day is counted from six, so a figure there is no hour of this clock. */
 export const FROM_SIX = /\p{Script=Ethiopic}|(?<!\p{L})saa(?!\p{L})/iu;
+const FEW = list('cinque dieci cinco diez dez');
 export const NOON = /^(?:noon|midday|mediodia|mezzogiorno|mittag|mittags|midi|meio-?dia)$/, MIDNIGHT = /^(?:midnight|mitternacht|minuit|medianoche|mezzanotte|meia-?noite)$/;
 /** Does something beside the number at this place say that it is not the whole hour, or are its minutes in a word that nobody reckoned? `w`: the words after `clocked`. */
 export function unsure(w: string[], i: number): boolean {
   if (/^\d+:\d\d$/.test(w[i])) return false; if (w[i] === 'ett' && w.some((x) => SWEDISH.test(x) || x === 'pa')) return true; const odd = (x: string | undefined) => !!x && (PARTLY.has(small(x)) || (!/^\d/.test(x) && TENS().has(small(x)))), next = UNIT.test(w[i + 1] ?? '') ? i + 2 : i + 1;
-  return odd(w[i - 1]) || odd(w[next]) || (AND.test(w[next] ?? '') && odd(w[next + 1])) || (/^(?:do|vor|nach|over|voor|i|o|para)$/.test(w[i - 1] ?? '') && odd(w[i - 2])) || MINUTE.test(w[next + 1] ?? '');
+  // "Alle otto e dieci", "a las ocho y diez": ten past eight, or eight and ten. Nobody can tell, so neither is an hour.
+  const few = (x: string | undefined) => FEW.has(small(x ?? '')), and = (x: string | undefined) => x === 'y' || x === 'e'; if ((and(w[next]) && few(w[next + 1])) || (few(w[i]) && and(w[i - 1]))) return true;
+  return odd(w[i - 1]) || odd(w[next]) || (/^(?:y|e|et|und|and|na|και|och|og|ja|и|і|i|a|ve|aur)$/.test(w[next] ?? '') && odd(w[next + 1])) || (/^(?:do|vor|nach|over|voor|i|o|para)$/.test(w[i - 1] ?? '') && odd(w[i - 2])) || MINUTE.test(w[next + 1] ?? '');
 }
 /** The figure of a digit in any script: they stand ten in a row. */
 export const digit = (d: string): number => { let c = d.codePointAt(0)!, n = 0; while (n < 9 && /\p{Nd}/u.test(String.fromCodePoint(c - 1)) && (c > 57 || c > 48)) { c--; n++; } return d.codePointAt(0)! < 58 ? +d : n; };

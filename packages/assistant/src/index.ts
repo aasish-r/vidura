@@ -15,7 +15,7 @@ export { inSentence } from './phrase.ts';
 export { medicineIn } from './shapes.ts';
 export { whoseIs } from './whose.ts';
 export { saysMedicine, meant, overdose } from './medicine.ts';
-export { again, asTask, askTime, atHours, settle, turn, without } from './turn.ts';
+export { again, asTask, askTime, atHours, settle, turn, warm, without } from './turn.ts';
 export { hoursIn } from './which.ts';
 export * from './guess.ts';
 export * from './background.ts';

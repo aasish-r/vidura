@@ -24,7 +24,7 @@ const DAILY = /\b(?:(?:every|each) ?(?:day|morning|afternoon|evening|night)|har 
 export const wordsOf = (s: string): string[] => figures(s).replace(/([ap])\.\s?m\b\.?/g, '$1m').replace(/(\d)(?=ta\p{L}*(?!\p{L}))/gu, '$1 ').replace(/(\d)\.(?=\d\d\b)/g, '$1:').match(/\d{1,2}:\d\d|\d+(?=[ap]m\b)|[\p{L}\p{N}'-]+/gu) ?? [];
 const BEFORE = /^(?:at|by|as|las|um|alle|a|and|y|e|et|und|aur)$/, AFTER = /^(?:am|pm|baje|bje|o'?clock|uhr|h|heures?|ore|gant\w+|mani\w*|vaj\w+|vag\w+|ta|tay)$/;
 /** Is the word at this place an hour? A figure is, when it is the only one or stands where an hour stands: in "insulin 10 at 8" the ten is how much. A word is only where an hour can stand: "once" is eleven in Spanish, and "jeden" is one in Polish. */
-export const isHour = (w: string[], i: number): boolean => !isAmount(w, i, isNumber) && (/^\d{1,2}(?::\d\d)?$/.test(w[i]) ? hoursIn(w[i]).length > 0 && (/:/.test(w[i]) || w.filter((x) => /^\d/.test(x)).length === 1 || BEFORE.test(w[i - 1] ?? '') || AFTER.test(w[i + 1] ?? '') || isPart(w[i + 1] ?? '') || (isPart(w[i - 1] ?? '') && !AFTER.test(w[i - 1]))) : !ROUND.has(w[i]) && !/'/.test(w[i]) && hoursIn(w[i]).length > 0 && (BEFORE.test(w[i - 1] ?? '') || AFTER.test(w[i + 1] ?? '')));
+export const isHour = (w: string[], i: number): boolean => !isAmount(w, i, isNumber) && (/^\d{1,2}(?::\d\d)?$/.test(w[i]) ? hoursIn(w[i]).length > 0 && (/:/.test(w[i]) || w.filter((x) => /^\d/.test(x)).length === 1 || BEFORE.test(w[i - 1] ?? '') || AFTER.test(w[i + 1] ?? '') || (/^(?:and|aur|et|und)$/.test(w[i + 1] ?? '') && i + 2 < w.length && isHour(w, i + 2)) || isPart(w[i + 1] ?? '') || (isPart(w[i - 1] ?? '') && !AFTER.test(w[i - 1]))) : !ROUND.has(w[i]) && !/'/.test(w[i]) && hoursIn(w[i]).length > 0 && (BEFORE.test(w[i - 1] ?? '') || AFTER.test(w[i + 1] ?? '')));
 export const isPart = (x: string) => /^(?:am|pm)$/.test(x) || partSaid(x) !== undefined;
 /** The hours in these words, and nothing that only looks like one. */
 const hoursOf = (w: string[]): string[][] => { const t = w.filter((x, i) => isHour(w, i) || isPart(x) || (/^(?:at|by|um|las|alle)$/.test(x) && i + 1 < w.length && isHour(w, i + 1)) || /^(?:and|aur|y|et|und|meal\w+)$/.test(x)).join(' '); return hoursIn(t, partSaid(t)); };
@@ -52,7 +52,9 @@ export function doseAlone(raw: string, medicines: Medicine[] = [], names: string
     if (JOINS.test(w[b + 1] ?? '')) { let c = b + 2; while (THE.test(w[c] ?? '')) c++; const from = c; while (c < w.length && !round(w[c]) && c - from < 3) c++; if (c > from) b = c - 1; }
   }
   // How much of it is part of its name, as they said it. It is never read as an hour and never reckoned with: "insulin 10 at 8".
-  if (/^\d+(?:units?|iu|mg|mcg|ml)?$/.test(w[b + 1] ?? '') ? !isHour(w, b + 1) : isNumber(w[b + 1] ?? '') && isMeasure(w[b + 2] ?? '')) { b++; if (isMeasure(w[b + 1] ?? '')) b++; }
+  // "BP tablet 6 and 7 pm": two hours, and no tablet that is called "6".
+  const joined = /^(?:and|aur|y|e|et|und|or|to|ya|o|ou|oder|bis|&)$/.test(w[b + 2] ?? '') && isHour(w, b + 3); if (joined && /^\d/.test(w[b + 1] ?? '')) { /* it stays an hour */ }
+  else if (/^\d+(?:units?|iu|mg|mcg|ml)?$/.test(w[b + 1] ?? '') ? !isHour(w, b + 1) : isNumber(w[b + 1] ?? '') && isMeasure(w[b + 2] ?? '')) { b++; if (isMeasure(w[b + 1] ?? '')) b++; }
   const rest = [...w.slice(0, a), ',', ...w.slice(b + 1)]; if (b - a > 6 || w.slice(a, b + 1).some((x) => NO_NAME.test(x)) || (asked ? i < 0 || w.some((x) => NO_NAME.test(x)) : !rest.every((x) => x === ',' || round(x)))) return undefined;
   // Beside words that nobody understood, a second hour may be somebody's dinner, and a second medicine would be lost.
   if (!rest.every((x) => x === ',' || round(x)) && (hoursOf(rest).length > 1 || rest.some((x) => noun(x) || called(x)))) return undefined;

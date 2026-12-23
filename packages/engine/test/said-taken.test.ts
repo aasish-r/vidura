@@ -72,12 +72,12 @@ test('it is the newest dose whose hour has come, also after midnight', async () 
   const night = life('00:40', ...medicine('Telma', '00:30')); await night.e.say('took Telma'); assert.deepEqual(night.e.store.between('2026-12-21', '2026-12-23').filter((h) => isDose(night.e.store, h)).map((h) => `${h.slot} ${h.state}`).sort(), ['2026-12-21 planned', `${DAY} done`, '2026-12-23 planned']);
 });
 test('a sentence that nobody read stands in the answer to "Did I take it?", before "I cannot tell"', async () => {
-  const words = 'finally swallowed that BP tablet, was late', cannot = 'It is not marked. I cannot tell whether you took it.';
+  const words = 'finally swallowed that BP tablet, was late', cannot = 'BP tablet, today: not marked. I cannot tell whether you took it.';
   for (const ask of ['Did I take the BP tablet?', 'Did I take it?']) { const l = life('09:10', ...BP()); assert.equal((await l.e.say(words)).state, 'kept'); l.to('09:15'); assert.equal((await l.e.say(ask)).line, `You said at 09:10: “${words}” I have not read that. ${cannot}`, ask); assert.deepEqual(l.taken(), [], 'it marks nothing'); }
   const open = life('09:10', ...BP(), ...THYROID()); await open.e.say('took my tablet'); open.to('09:15'); assert.equal((await open.e.say('Did I take the BP tablet?')).line, `You said at 09:10: “took my tablet” My question about it is still open. ${cannot}`);
   const left = life('09:10', ...BP(), ...THYROID()); await pressed(left, 'took my tablet', 'Leave it'); assert.equal((await left.e.say('Did I take the BP tablet?')).line, `You said at 09:10: “took my tablet” ${cannot}`);
   // Before its hour: "Not yet" alone would send them to a second one just the same.
-  const early = life('08:00', ...BP()); await early.e.say(words); assert.match((await early.e.say('Did I take the BP tablet?')).line!, /^You said at 08:00: .+ Not yet\. It is due at 09:00\.$/);
+  const early = life('08:00', ...BP()); await early.e.say(words); assert.match((await early.e.say('Did I take the BP tablet?')).line!, /^You said at 08:00: .+ BP tablet, today: not marked\. It is due at 09:00\.$/);
   // Another tablet, lunch, and a day that is over say nothing about this one. A sentence that says it was taken stands before a newer one.
   const other = life('09:10', ...BP(), ...THYROID()); await other.e.say('finally swallowed that thyroid tablet, was late'); await other.e.say('the canteen was full again'); assert.equal((await other.e.say('Did I take the BP tablet?')).line, cannot);
   const newer = life('09:10', ...BP()); await newer.e.say(words); newer.to('09:12'); await newer.e.say('where is the BP tablet box, Kiran knows'); assert.match((await newer.e.say('Did I take the BP tablet?')).line!, /^You said at 09:10: /);

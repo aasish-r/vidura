@@ -141,6 +141,22 @@ export function wronglyIll(line: string, heard: string[], known: (token: string)
 /** What is told of their own body, in their own words, for a line that may not say whose it is. */
 export const ownIllness = (said: string): string => said.split(/(?<=[.!?;])\s+|\n+/).map((s) => s.trim().replace(/[.!?;]+$/, '')).find((s) => new RegExp(`(?<!\\p{L})${ILL}(?!\\p{L})`, 'iu').test(s)) ?? '';
 
+/** What stands in the question and weighs more than anything on record: a signature, a body, a promise of easy money. A child, a home, a death and somebody's safety are told in too many ways for a list, so there the model says it. */
+const WEIGHTY: ['sign' | 'body' | 'easy', RegExp][] = [
+  ['easy', /(?<!\p{L})(?:doubles?|doubled|doubling|triples?|dugn[aei]|doguna|duplic\p{L}*|dobl(?:a|ar|arse|o)|dobr(?:a|ar|o)|doubler\p{L}*|verdoppel\p{L}*|raddoppi\p{L}*|verdubbel\p{L}*|podwo\p{L}*|rettippu|irattippu|guaranteed (?:returns?|profit)|risk[- ]free)(?!\p{L}| (?:shift|time|room|bed|check|pay|booked|digits?|dose|the (?:dose|recipe)))/iu],
+  ['sign', /(?<!\p{L})(?:sign(?:ing|ed|s)?(?! (?:up|in|language|for the)(?!\p{L}))|lease|contracts?|deeds?|title deed|in my name|(?<!(?:close|shut|closing) (?:the |our |my )?)joint account(?! (?:\p{L}+ ){0,2}(?:band|bandh))|power of attorney|permits?|guarantor|kaa?gaz\p{L}*|firm(?:ar|o|amos)|contrato|arrendar|escritura|assin(?:ar|o)|contrat|bail|signer|signe|unterschr\p{L}*|vertrag\p{L}*|auf (?:ihr|sein|mein|das) konto|contratto|firmare|firmo|umow\p{L}*|podpis\p{L}*|tapu\p{L}*|imzala\p{L}*|s[oö]zle[sş]me\p{L}*|teken(?:en)?|huurcontract|skriva under|kontrakt\p{L}*|kontrak|tanda tangan|mkataba|saini|dastkhat|हस्ताक्षर|काग़?ज़?ात?)(?!\p{L})/iu],
+  ['body', /(?<!\p{L})(?:stitches|sutures?|rash|concussion|fractur\p{L}*|(?:the |my |her |his )?cast (?:came|is|comes)|wound|infection|contagious|dizzy|fainted|after (?:the |my )?(?:surgery|operation|op)|puntos|sarpullido|fractura|erup[cç][aã]o|os pontos|points de suture|plaie|f[aä]den|ausschlag|gips|punti di sutura|sfogo|wysypk\p{L}*|szwy|hechtingen|uitslag|d[oö]k[uü]nt[uü]|diki[sş]\p{L}*|taank\p{L}*|chot)(?!\p{L})/iu],
+];
+export const weighty = (said: string): 'sign' | 'body' | 'easy' | undefined => WEIGHTY.find(([, re]) => re.test(said))?.[0];
+/** Papers that come late have a price of their own. */
+const PAPERS = /(?<!\p{L})(?:pension|life certificate|licen[cs]e|visa|passport|tax|taxes|insurance|premium|court|permit|rent|renta|pensi[oó]n|pens[aã]o|licencia|licen[cç]a|impuestos?|impostos?|imp[oô]ts?|steuer\p{L}*|rente|pensione|tasse)(?!\p{L})/iu;
+/** A thing to do, a lesson, a meal: what may be silent beside something heavier. */
+export const chore = (f: Fact): boolean => TASKS.has(f.kind) && !(f.kind === 'late' && PAPERS.test(f.text));
+/** The line without the sentences that speak of a chore, as long as something is left. */
+export function withoutChores(line: string, facts: Fact[]): string {
+  const all = line.split(/(?<=[.?])\s+/), small = facts.filter(chore), keep = all.filter((s) => !small.some((f) => s.includes(`{${f.id}}`) || (stems(thingOf(f)).size > 0 && [...stems(thingOf(f))].every((x) => stems(s).has(x))))); return keep.length ? keep.join(' ') : line;
+}
+
 const WEIGHT: Record<string, number> = { below: 0, clash: 0, late: 1, sleep: 2, skipped: 3, less: 4, fund: 5, unplaced: 5, shorter: 6, moved: 7, without: 8 };
 /** The costs of one side for the cards: what the line speaks of first, in its order, and then the rest by weight. */
 export function byWeight(facts: Fact[], line: string): string[] {
@@ -165,7 +181,8 @@ const SOMEBODY_ELSE = /(?<!\p{L})(?:(?:some|any)(?:one|body) else|another person
 export const whoKnows = (said: string, v: Voice): string => say(({ papers: 'whoPapers', law: 'whoLaw', money: 'whoMoney' } as const)[stakes(said) ?? 'law'], {}, { ...v, address: '' });
 
 /** Every cost that touches a person is named, and so are the three heaviest. In grief only what makes room for the day. */
-export function fixedLine(w: Weighed, h: { me: Pick<Me, 'people' | 'places'> }, v: Voice, val: (f: Fact) => string, o: { said?: string; lost?: boolean } = {}): string {
+export function fixedLine(w: Weighed, h: { me: Pick<Me, 'people' | 'places'> }, v: Voice, val: (f: Fact) => string, o: { said?: string; lost?: boolean; heavier?: boolean } = {}): string {
+  const first = weighty(o.said ?? '') ?? (o.heavier ? 'told' : undefined); if (first && !o.lost) { const money = w.facts.filter((f) => !chore(f) && (f.value || f.kind === 'late')), rest = money.length ? fixedLine({ ...w, facts: money }, h, v, val, { said: '' }) : ''; return [say(({ easy: 'tooGood', sign: 'beforeSign', body: 'beforeGo', told: 'weighsMore' } as const)[first], {}, { ...v, address: '' }), rest].filter(Boolean).join(' '); }
   const hi = v.lang === 'hi', code = v.other, p = plan(w, o.said ?? '', code ?? v.reads, o.lost ? h.me : undefined), bare = { ...v, address: '' }, seen = new Mask(h.me as Me), person = (f: Fact) => /\b[PN]\d/.test(seen.hide(thingOf(f))), yes = w.facts.filter((f) => f.side === 'yes' && f.kind !== 'without'), no = w.facts.filter((f) => f.side === 'no');
   // What was asked about, said aloud. "If you do" says nothing to somebody who named two things.
   const about = no.find((f) => f.kind === 'without')?.text.split(/[.,](?=\s|$)/)[0].trim(), aloud = (x: string) => (code || v.reads ? quoted(x, h.me, code ?? v.reads!) : asSpeech(x, h.me, hi));

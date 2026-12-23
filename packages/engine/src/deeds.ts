@@ -164,9 +164,16 @@ class Filing {
   private dose(x: Deed): boolean {
     const { c } = this, w = x.when, day = this.lived(x), all = this.waiting(x.dose!, day);
     // Which one it is was decided before it came here. With no name nothing is marked, which is the safe side.
-    if (!x.dose) return false; const h = this.nearest(all, w.at);
+    if (!x.dose) return false; if (x.another) return this.oneMore(x, day);
+    // Which hour was settled with the person's own words. If another device marked just that one meanwhile, there is nothing left to mark, and no other dose takes its place.
+    if (x.turn) { const it = happening(c, x.turn.id); if (it?.state === 'done') return true; if (it) { this.change(ticked(c, it.id, true).map((r) => (w.at && !isThing(r) ? { ...r, when: { ...r.when, start: this.at(day, w.at) } } : r))); return true; } }
+    const h = this.nearest(all, w.at);
     if (h) { this.change(x.left ? [{ ...h, state: 'skipped' }] : ticked(c, h.id, true).map((r) => w.at && !isThing(r) ? { ...r, when: { ...r.when, start: this.at(day, w.at) } } : r)); return true; }
-    const line = [...this.d.things()].find((t) => t.role === 'line' && isDose(c.s, t) && t.state !== 'dropped' && sameDose(t.name, x.dose!)); if (x.left || !line || this.hours(x.dose!).some((t) => !t.rule!.until || t.rule!.until >= day)) return false;
+    if (x.left || this.hours(x.dose!).some((t) => !t.rule!.until || t.rule!.until >= day)) return false; return this.oneMore(x, day);
+  }
+  /** Taken beside the hours: when it was needed, or once more, because the person said so. It is counted, and no dose of the day is marked by it. */
+  private oneMore(x: Deed, day: Day): boolean {
+    const { c } = this, w = x.when, line = [...this.d.things()].find((t) => t.role === 'line' && isDose(c.s, t) && t.state !== 'dropped' && sameDose(t.name, x.dose!)); if (!line) return false;
     this.put(this.hap({ text: line.name, state: 'done', effects: [{ thing: line.id, kind: 'reads', n: 1, unit: 'dose' }], when: { day, ...(w.at ? { start: this.at(day, w.at) } : day === c.today ? { start: c.now } : {}) } })); return true;
   }
   private event(x: Deed): void {

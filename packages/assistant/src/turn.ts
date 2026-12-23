@@ -30,6 +30,8 @@ import { type Declined, guard, leaning, neverSent, ownWords, spared, tame } from
 import { gap } from './moments.ts';
 import { askBack, asksOfNothing, nameless } from './nameless.ts';
 import { loosened, unwritten } from './loose.ts';
+import { doseTurn } from './dose-turn.ts';
+import { openAbout } from './said-taken.ts';
 import { doseAlone, dosesAlone, hoursSaid, onlyWhen, saysNo } from './dose-alone.ts';
 import type { Apart } from './gate.ts';
 import { type Read, read as readHere } from './reader.ts';
@@ -80,7 +82,7 @@ export async function turn(said: string, h: Hands): Promise<Answer> {
     return { ...nothing(keep), state: 'stopped', line: say(k.seal ? 'sealedCaught' : 'secretCaught', { kind }, quiet), sealed: { name: kind, seal: k.seal } };
   }
   const no = h.me.noting && !asks(text) ? undefined : await declined(text, h, v, keep); if (no) return no;
-  const asked = h.me.asked, here = readHere(text, { open: h.me.open.map((o) => o.name), name: h.me.name, address: h.me.address, today: h.me.today, medicines: h.me.medicines, names: namesOf(h.me) });
+  const asked = h.me.asked, here = readHere(text, { open: h.me.open.map((o) => o.name), name: h.me.name, address: h.me.address, today: h.me.today, now: h.me.now.slice(11, 16), medicines: h.me.medicines, names: namesOf(h.me) });
   // "What shall I remind you of then?" "Water the plants." The two are read as one sentence.
   if (asked?.need === 'what' && asked.when && here?.tier !== 'command' && !/[?？]/.test(text) && text.split(/\s+/).length <= 8) return { ...await turn(`${text.replace(/[.!]+$/, '')} ${asked.said}`.slice(0, LONGEST), { ...h, me: { ...h.me, asked: undefined } }), keep };
   if (asked?.need === 'what' && here?.tier !== 'command' && !/[?？]/.test(text) && text.split(/\s+/).length <= 5) {
@@ -118,7 +120,7 @@ export async function turn(said: string, h: Hands): Promise<Answer> {
   // Nothing may go to a model. What the phone can read alone is then the reading, and not a first guess at it: nobody will check it later.
   const mute = got.why === 'unasked' || got.why === 'no' || got.why === 'alone';
   // A medicine has one road, whoever would have read the sentence and however it begins.
-  if (!wants(text, h.me)) { const a = here && await several(here, text, h.me) ? undefined : await medicineAlone(text, h); if (a) return { ...a, sent }; }
+  if (!wants(text, h.me)) { const a = here && (here.took || await several(here, text, h.me)) ? undefined : await medicineAlone(text, h); if (a) return { ...a, sent }; }
   if (here && mute && !wants(text, h.me)) return carryOut(here, text, h, mask, v, keep, sent);
   if (!here && mute && onlyWhen(text)) return ask({ need: 'what', said: text, when: true }, v, { ...nothing(keep), sent });
   // "Kept, and not read" is no answer to somebody who asked to be reminded.
@@ -155,6 +157,8 @@ export async function settle(o: Option, said: string, h: Hands, before?: string)
   if (o.tablet) return turn(said, { ...h, me: { ...h.me, tablet: o.tablet } });
   if (o.gives) { const { id, choice, line } = o.gives, change = await h.givesWay(id), a = await answerIt([choice], said, h, new Mask(h.me), v, nothing(keep), false, line); return { ...a, ...(change ? { change } : {}) }; }
   if (o.stands) return { ...nothing(keep), state: 'done', line: say('noted', {}, plainVoice(v)) };
+  // "Which one?" "BP tablet." Before its hour, or when it is marked already, that is the next question.
+  if (o.deeds?.length === 1) { const got = doseTurn(o.deeds[0], said, h, v); if ('question' in got) return { ...nothing(keep), state: 'asking', question: got.question }; o = { ...o, deeds: [got.deed] }; }
   if (o.time && o.deeds?.length) return filed(o.deeds, o.time, h, plainVoice(v), keep);
   return o.deeds?.length ? commit(o.deeds, h, v, keep, [], o.instead ? before : undefined) : { ...nothing(keep), line: say('kept', {}, plainVoice(v)) };
 }
@@ -163,7 +167,7 @@ export async function settle(o: Option, said: string, h: Hands, before?: string)
  *  What cannot be read is said, because an hour that is lost in silence is a dose that nobody rings for. */
 export async function asTask(said: string, h: Hands): Promise<Answer> {
   const text = said.trim(), v = voiceFor(h.me.address, text), keep = blank(text), words = text.replace(/[.!]+$/, ''), mask = new Mask(h.me); if (alarming(text, h.me)) return care(keep, h, v);
-  const here = readHere(text, { open: h.me.open.map((o) => o.name), today: h.me.today, medicines: h.me.medicines, names: namesOf(h.me) }), dose = here && await several(here, text, h.me) ? undefined : await medicineAlone(text, h); if (dose) return dose; if (here?.tier === 'pattern') return carryOut({ ...here, wide: true } as Read, text, h, mask, v, keep, []);
+  const here = readHere(text, { open: h.me.open.map((o) => o.name), today: h.me.today, now: h.me.now.slice(11, 16), medicines: h.me.medicines, names: namesOf(h.me) }), dose = here && (here.took || await several(here, text, h.me)) ? undefined : await medicineAlone(text, h); if (dose) return dose; if (here?.tier === 'pattern') return carryOut({ ...here, wide: true } as Read, text, h, mask, v, keep, []);
   const { takenApart, withoutAsking } = await gate(), bare = withoutAsking(words) || words, refused = saysMedicine(words) && (saysNo(words) || NOT_TAKEN.test(words)), e = refused ? null : ending(bare, h.me.today);
   // A medicine with no hour and no part of the day: only when.
   const drug = refused || NOT_TAKEN.test(words) || SOME_DAY.test(words) ? undefined : doseIn(act('task', { what: bare, repeat: 'daily' }), h.me.medicines, namesOf(h.me)); if (drug?.sure) return aboutDose(text, h, takenApart(text, h.me.today, h.me.medicines, namesOf(h.me)), drug.name);
@@ -443,7 +447,9 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
       }
       if (d.do === 'drop') { p.deeds.push({ ...d, ...named, when: ended(said, m) && !when.day ? when : { ...when, day: day ?? h.me.today } }); continue; }
       const left = leftOut(said, m); if (!left && d.do === 'done' && ended(said, m)) { p.line = say('couldNotFile', {}, plainVoice(v)); continue; }   // "finished with it" may be the tablet or the whole course, and a wrong tick would silence a ring
-      if (left || d.do === 'done' || tookIt(said, m) || unnamed(d.what) || it || aboutIt(said)) { p.deeds.push({ ...d, ...named, do: 'log', ...(left ? { left: true as const } : {}), when: { ...when, day } }); continue; }
+      if (left || d.do === 'done' || tookIt(said, m) || unnamed(d.what) || it || aboutIt(said)) {
+        const got = doseTurn({ ...d, ...named, do: 'log', ...(left ? { left: true as const } : {}), when: { ...when, day } }, said, h, v); if ('deed' in got) p.deeds.push(got.deed); else behind(got.question); continue;
+      }
     }
     switch (d.do) {
       case 'spend': case 'receive': case 'lend': case 'borrow':
@@ -702,7 +708,11 @@ async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v: Voice
   const look = async (x: Query) => { const l = await h.look(x); seen.found.push(...l.found); seen.sums.push(...l.sums); seen.missing.push(...l.missing); seen.dose ??= l.dose; };
   for (const x of q) await look(x);
   // Whether a tablet was taken is the most dangerous sentence Vidura says, so no model says it.
-  if (seen.dose) return { ...a, state: 'done', line: seen.dose.is === 'taken' ? say('taken', { time: h.f.clock(seen.dose.at) }, quiet) : seen.dose.is === 'unmarked' ? say('notMarked', {}, quiet) : say('notDueYet', { time: h.f.clock(seen.dose.at) }, quiet) };
+  if (seen.dose) {
+    const { is, at } = seen.dose, line = is === 'taken' ? say('taken', { time: h.f.clock(at) }, quiet) : is === 'unmarked' ? say('notMarked', {}, quiet) : say('notDueYet', { time: h.f.clock(at) }, quiet);
+    // What they said themselves, and nobody read, stands before "I cannot tell": whoever trusts that line alone may take a second one (#69).
+    const open = is === 'taken' ? undefined : openAbout(seen.dose.open ?? [], seen.dose.of ?? [], h.me.medicines ?? []); return { ...a, state: 'done', line: open ? `${say(open.asked === 'open' ? 'saidOpen' : open.asked ? 'saidOnly' : 'saidUnread', { time: h.f.clock(open.at), words: open.text }, quiet)} ${line}` : line };
+  }
   if (!any() && !seen.missing.length) {
     const r = await send('widen_search', { question: mask.hide(said.replace(/\s+/g, ' ')).slice(0, 400) }), other = r.ok ? (r.out as { words?: unknown })?.words : [];
     const more = Array.isArray(other) ? other.filter((x): x is string => typeof x === 'string' && /^[\p{L}\p{M}'-]{2,30}$/u.test(x)).slice(0, 6) : []; if (more.length) await look({ ...q[0], what: more.join(' ') });

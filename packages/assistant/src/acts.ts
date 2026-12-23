@@ -1,5 +1,5 @@
 // The three shapes a sentence passes through: what the reader wrote (Act), what the phone made of it (Deed), what it became (the engine's records).
-import type { Clock, Day, Id } from '@vidura/core';
+import type { Clock, Day, Id, Wall } from '@vidura/core';
 
 /** Verbs that write something down, in the order a person would think of them. */
 export const WRITES = ['spend', 'receive', 'lend', 'borrow', 'task', 'event', 'move', 'done', 'drop', 'log', 'track', 'goal', 'remember', 'forget', 'correct', 'note', 'words'] as const;
@@ -59,6 +59,8 @@ export interface Deed {
   days?: { on?: number[]; every?: number };   // beside `repeat`: on several days of the week (0 = Sunday), or each so many days. See rhythm.ts
   id?: Id;                       // the record it changes: move, done, drop, correct, forget
   dose?: string;                 // a medicine, by its name. On a log, empty: one of them, and nobody said which
+  turn?: { id: Id; at: Wall };   // log of a dose: exactly this one, and its hour
+  another?: true;                // log of a dose: one more than the one that is marked already, because the person said so
   part?: true;                   // borrow: a part of what came in today is theirs. Nothing was borrowed, and the line does not say so
   left?: true;                   // log of a dose: it was left out, and not taken
   heard?: true;                  // read without a model. Shown "as heard" until it is read again

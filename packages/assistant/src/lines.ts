@@ -57,6 +57,11 @@ export const LINES = table({
   leftOut: { en: 'Noted. {thing}, left out {day}.', hi: 'Likh liya. {thing}, {day}, nahi li.' },
   droppedDay: { en: '{thing} is off {day}.', hi: '{thing}, {day}, hata diya.' },
   reading: { en: '{thing} {value}, {day}.', hi: '{thing} {value}, {day}.' },
+  doseTaken: { en: '{thing}, {time}: taken.', hi: '{thing}, {time}: le li.' },
+  /** Asked, and never advised: what a second one means is for a pharmacist. */
+  markedAnother: { en: 'The one of {time} is marked as taken at {at}. Did you take another?', hi: '{time} wali {at} par mark hai. Kya ek aur li?' },
+  stillToCome: { en: 'The one of {time} is still to come. Did you take it already?', hi: '{time} wali abhi baaki hai. Kya woh le li?' },
+  thatOne: { en: 'Did you take the one of {time}?', hi: 'kya {time} wali li?' },
   happened: { en: 'Noted. {thing}, {day}.', hi: 'Likh liya. {thing}, {day}.' },
   counting: { en: 'I will keep count. {thing}, from today.', hi: 'Ginti aaj se. {thing}.' },
   goal: { en: '{thing}, {amount} by {day}.', hi: '{thing}, {amount}, {day} tak.' },
@@ -250,6 +255,10 @@ export const LINES = table({
   gap: { en: 'I do not know about {days}, so I cannot say.', hi: '{days} ka pata nahi, isliye keh nahi sakte.' },
   taken: { en: 'Yes. You marked it at {time}.', hi: 'Haan. {time} par mark kiya tha.' },
   notMarked: { en: 'It is not marked. I cannot tell whether you took it.', hi: 'Mark nahi hai. Li ya nahi, yeh kehna mushkil hai.' },
+  /** #69: words of theirs that nobody read, or that wait for an answer. They stand before "It is not marked". */
+  saidUnread: { en: 'You said at {time}: “{words}” I have not read that.', hi: 'Aapne {time} par kaha tha: “{words}” Yeh padha nahi gaya.' },
+  saidOnly: { en: 'You said at {time}: “{words}”', hi: 'Aapne {time} par kaha tha: “{words}”' },
+  saidOpen: { en: 'You said at {time}: “{words}” My question about it is still open.', hi: 'Aapne {time} par kaha tha: “{words}” Uske baare mein sawaal abhi khula hai.' },
   notDueYet: { en: 'Not yet. It is due at {time}.', hi: 'Abhi nahi. {time} par leni hai.' },
   theseEntries: { en: '{amount} is these {n} entries.', hi: '{amount}, yeh {n} entry milakar.' },
 

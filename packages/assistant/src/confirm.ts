@@ -57,7 +57,7 @@ export function confirm(deeds: Deed[], h: Speaker, v: Voice, untold?: string): s
   if (!deeds.length) return say('kept', {}, v);
   if (deeds.length > 1) {
     // Two medicines are not only "kept": it is said when each of them rings.
-    if (deeds.length < 5 && deeds.every((d) => d.dose && d.when.at && !d.heard)) return deeds.map((d) => confirm([d], h, plainVoice(v))).join(' ');
+    if (deeds.length < 5 && deeds.every((d) => d.dose && (d.when.at || d.turn) && !d.heard)) return deeds.map((d) => confirm([d], h, plainVoice(v))).join(' ');
     const n = count(deeds.length, v.other ?? v.lang);
     if (deeds.some((d) => d.heard)) return say('heardSeveral', { n }, v);
     const plain = deeds.some((d) => PLAIN.has(d.do)), open = deeds.filter((d) => d.do === 'task' && !d.repeat && !Object.keys(d.when).length);
@@ -84,7 +84,7 @@ export function confirm(deeds: Deed[], h: Speaker, v: Voice, untold?: string): s
     case 'move': return when ? say('moved', { thing, when }, v) : say('noDayNow', { thing }, v);
     case 'done': return say('done', { thing }, v);
     case 'drop': return d.when.day ? say('droppedDay', { thing, day }, v) : say('dropped', { thing }, v);
-    case 'log': if (d.left) return say('leftOut', { thing, day }, v); if (d.when.at && d.when.untilAt && /^(slept|sleep|soy[ai])$/i.test(d.what)) return say('slept', { from: h.f.clock(d.when.at), to: h.f.clock(d.when.untilAt) }, v); return d.measure || amount ? say('reading', { thing, value: d.measure?.text ?? amount, day }, v) : say('happened', { thing, day }, v);
+    case 'log': if (d.turn && d.dose) return say('doseTaken', { thing: cap(d.dose), time: h.f.clock(d.turn.at) }, plainVoice(v)); if (d.left) return say('leftOut', { thing, day }, v); if (d.when.at && d.when.untilAt && /^(slept|sleep|soy[ai])$/i.test(d.what)) return say('slept', { from: h.f.clock(d.when.at), to: h.f.clock(d.when.untilAt) }, v); return d.measure || amount ? say('reading', { thing, value: d.measure?.text ?? amount, day }, v) : say('happened', { thing, day }, v);
     case 'track': return say('counting', { thing }, v);
     case 'goal': if (d.repeat && d.money) return say('goalDeposit', { thing, amount, often: abroad(OFTEN_ABROAD, d.repeat, v.other) ?? OFTEN[v.lang === 'hi' ? 'hi' : 'en'][d.repeat], day: whenText({ day: d.when.day }, h, v) }, v); return amount ? (when ? say('goal', { thing, amount, day: when }, v) : say('goalNoDay', { thing, amount }, v)) : say('goalNoAmount', { thing }, v);
     case 'remember': return say('remembered', {}, v);

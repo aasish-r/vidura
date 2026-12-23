@@ -97,11 +97,13 @@ const distinct = (list: Medicine[]): Medicine[] => { const out: Medicine[] = [];
 export function which(d: Pick<Deed, 'do' | 'what' | 'gloss' | 'measure' | 'money'>, said: string, all: Medicine[], o: { it: boolean; near?: Medicine; today: boolean }): Which {
   if (!all.length || d.measure || d.money) return undefined; const marks = d.do === 'log' || d.do === 'done', noun = saysMedicine(said), named = namedIn(said, all), meds = all.filter((m) => !m.over);
   const waits = meds.filter((m) => m.waits), due = meds.filter((m) => m.due), asks = (list: Medicine[]): Which => ({ ask: distinct(list.length ? list : waits.length ? waits : meds).slice(0, 5) });
+  // Taken, and no name: with one medicine that has an hour today it is that one. With several it is asked, also when only one is due (#69): the other may have been taken early, and a wrong "taken" is worse than a question.
+  const sure = (by: Medicine[], open: Medicine[]): Which => { const fit = distinct(by), left = leftOut(said), only = distinct(meds.filter((m) => m.doses?.length)); return fit.length === 1 ? { m: fit[0] } : fit.length ? asks(fit) : left ? ((x) => (x.length === 1 ? { m: x[0] } : asks(x)))(distinct(open)) : only.length === 1 && open.length ? { m: only[0] } : asks(open.length ? [...open, ...only] : []); };
   if (o.it) {
     if (!o.near && !(marks && aboutIt(said))) return undefined;
     if (!aboutIt(said) && !named.length) return 'words';
     if (!marks) return named.length && !named.some((m) => m.id === o.near!.id) ? (distinct(named).length === 1 ? { m: named[0] } : asks(named)) : { m: o.near! };
-    const fit = distinct(named.length ? named : due); return fit.length === 1 ? { m: fit[0] } : asks(fit);
+    return sure(named, due);
   }
   const mine = all.filter((m) => likeness(d.what, m.name, true) !== 'other' && likeness(said, m.name) !== 'other'), loose = meant(d.what, mine, `${d.what} ${said}`), some = loose.length > 0 || unnamed(d.what), beside = !!d.gloss && (meant(d.gloss, all, `${d.gloss} ${said}`).length > 0 || unnamed(d.gloss)); if (!some && !beside) return undefined;
   const m0 = distinct(loose.length ? loose : beside ? meant(d.gloss!, all, `${d.gloss} ${said}`) : []), one = m0.length === 1 ? m0[0] : undefined;
@@ -111,6 +113,7 @@ export function which(d: Pick<Deed, 'do' | 'what' | 'gloss' | 'measure' | 'money
   if (!named.length && !noun) return !some || !marks ? undefined : one && (tookIt(said) || leftOut(said)) && tokens(said).some((w) => norm(one.name).split(' ').some((n) => fold(n) === fold(w))) ? asks([one]) : 'words';
   // "Took the blood pressure tablet", and there is none on record: it has a name of its own, so none of ours is meant and nothing is in doubt. It is written down as it was said.
   if (!one && !named.length && otherName(said)) return undefined;
+  if (marks && o.today && !one && !named.length) return sure([], due.length ? due : waits);
   const fit = distinct(named.length ? named : marks ? (o.today ? (due.length ? due : waits) : meds) : o.today && waits.length ? waits : meds);
   return fit.length === 1 && (!one || fold(one.name) === fold(fit[0].name) || one.id === fit[0].id) ? { m: fit[0] } : asks(fit);
 }

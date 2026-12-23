@@ -16,7 +16,7 @@ test('no sentence stands in both, and without the file each one is said in Engli
   for (const other of CLAIMED) for (const k of Object.keys(FIVE)) { const line = say(k as LineKey, slots, { ...none, other }); assert.equal(line, say(k as LineKey, slots, none), k); assert.ok(line.trim(), k); }
 });
 test('danger, medicines, what rings and secrets are said in their language without any file', () => {
-  const must: LineKey[] = ['care', 'careKept', 'careNobodyTold', 'noHelp', 'young', 'tooTired', 'medicine', 'meaning', 'taken', 'notMarked', 'notDueYet', 'doseTaken', 'markedAnother', 'stillToCome', 'isRight', 'howOften', 'whatTime', 'anotherTime', 'noReminder', 'ringsNot', 'hourGone', 'endReminder', 'sealedCaught', 'secretCaught', 'failed', 'offline', 'notUnderstood'];
+  const must: LineKey[] = ['care', 'careKept', 'careNobodyTold', 'noHelp', 'young', 'tooTired', 'medicine', 'meaning', 'marked', 'markedOnly', 'unmarked', 'wasLeft', 'noDose', 'notSure', 'noSuch', 'markedAre', 'noMarks', 'lastDose', 'neverMarked', 'cannotTell', 'cannotTellOf', 'whichDoseDay', 'notDueYet', 'doseTaken', 'markedAnother', 'stillToCome', 'isRight', 'howOften', 'whatTime', 'anotherTime', 'noReminder', 'ringsNot', 'hourGone', 'endReminder', 'sealedCaught', 'secretCaught', 'failed', 'offline', 'notUnderstood'];
   for (const code of CLAIMED) for (const k of must) { const line = sentence(k, code); assert.ok(line, `${k}, ${code}`); assert.notEqual(line, LINES[k].en, `${k}, ${code}`); }
 });
 test('the first sentence in one of the five fetches them, English and Hindi do not, and danger does not wait for them', async () => {

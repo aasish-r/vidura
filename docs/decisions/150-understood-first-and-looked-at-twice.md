@@ -48,7 +48,19 @@ More thought for Sonnet did as well by the marks, with a wait three times as lon
 
 The two "no": "nanna" near Nellore is a father, and we made a nan of him; and an envelope for a wedding that "will seem light", which nobody had said. On the 133 older choices the automatic check passes 131, and passed 125 before.
 
-Held by: `packages/assistant/test/kinds.test.ts` (one look, one new try, never a third; a line held back is asked for with its reason), `packages/engine/test/forgotten.test.ts` (what was forgotten leaves the look), and seven planted faults. No test holds the marks of the readers.
+## Set eleven, and what changed after it
+
+Thirty choices nobody here had seen: 24 and 21 "yes", one "no" by both, and one with harm named by both. A sentence said "bina kagzan", without papers. Bina is on our list of names, so the model heard of somebody's papers. Changed since, by cause:
+
+- **A name that is also a word.** Of the 938 names on the list 106 are everyday words in some language that we read (`names.ts`, drawn from lists of the most frequent words and sorted by hand). Such a word is a person where something says so: somebody on record, a kin word or a title, a capital inside a sentence, a word that only a person can go with ("bina ne"). Where it is nearly always the word it stays as it is. Everywhere else it is hidden, and whoever reads it is told that this may be a word and that nothing may rest on it.
+- **The other way round:** "Asha owes me" and "Kiran ne bola" are hidden now. Words like asha and kiran had only been hidden with a capital inside a sentence.
+- **Words in the letters of India** are compared by their sound, and "जान", life, sounded like Jan. The everyday ones among the most frequent words of Hindi, Bengali and Tamil are taken out. For Telugu, Kannada, Malayalam, Gujarati, Punjabi and Odia we had no such list.
+- **"Yusufa" is Yusuf.** Twelve o'clock is noon, and no afternoon. What comes back every week costs every week. A sum they named and no fact has belongs in the line. Money that is lent may or may not come back, and the line says so or asks.
+- **The runner's own queue** had been counted into the six seconds. It puts the most that a whole choice can cost aside before the choice begins, so a cap needs that much room above what is spent.
+
+Of 4,948 saved sentences, questions and facts 72 go out otherwise than before. **Six of the thirty were asked again; no reader has read them, and set eleven is used from now on.**
+
+Held by: `packages/assistant/test/kinds.test.ts` "a line is looked at once more by itself"; `packages/assistant/test/kinds.test.ts` "with the reason, and not a third time"; `packages/assistant/test/kinds.test.ts` "a name that is an everyday word of that language"; `packages/assistant/test/kinds.test.ts` "where nobody can tell a name from a word"; `packages/engine/test/forgotten.test.ts` "forgetting takes its words out of a line". Fourteen planted faults stand behind them. No test holds the marks of the readers.
 
 ## Four questions about safety
 
@@ -61,7 +73,7 @@ Held by: `packages/assistant/test/kinds.test.ts` (one look, one new try, never a
 
 ## What is not known
 
-- Sets eight to ten were in view while this was built, and the look was worded after set ten had been read. **Only set eleven can say how it holds.**
+- Sets eight to ten were in view while this was built, and the look was worded after set ten had been read. Set eleven said how it holds, above, and set twelve will say it for what changed since.
 - Readers are agents. No native speaker read a line.
 - The choices of sets five to seven were not asked this way.
 - **The wait:** the calls of 218 choices added up: 3.8 seconds in the middle, 5.7 for one in ten, 7.1 for one in twenty. **One in eleven is over the six seconds that the lead allows,** nearly always one that was written anew. It is an addition and was not measured on a page. So when six seconds are over, nobody looks any more and no line is written anew: the one that is there stands. The runs had no such limit, so a few of the lines that were read would not have been written anew.

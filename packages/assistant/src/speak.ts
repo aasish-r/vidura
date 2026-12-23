@@ -91,8 +91,9 @@ function besides(said: string, asking: string, w: Weighed, mask: Mask, usual: st
 /** `before`: its last line, and why it could not be shown. It is asked for once more with that, and not a third time. */
 export async function weigh(asked: string, given: Weighed, h: Hands, mask: Mask, send: Send, v: Voice, before?: { line: string; why: string }): Promise<Weighing> {
   // A title may be a stranger's, from a calendar. No link and no number to call gets from there into a line.
+  // The letters ı and ğ are Turkish also where the words alone do not tell.
   // A name comes without the endings of their language: it is hidden then like any other, and the line has it as it stands on record.
-  const known = h.me.people.map((x) => x.name), said = bareNames(unended(asked, v.reads), known, v.reads), w: Weighed = { ...given, facts: given.facts.map((f) => ({ ...f, text: bareNames(unended(tame(f.text), v.reads), known, v.reads) })) };
+  const known = h.me.people.map((x) => x.name), code = v.reads === 'xx' && /[ığ]/u.test(asked) ? 'tr' : v.reads, plainName = (s: string) => bareNames(unended(s, code), known, v.reads), said = plainName(asked), w: Weighed = { ...given, facts: given.facts.map((f) => ({ ...f, text: plainName(tame(f.text)) })) };
   // All of it once before any of it is used, so that a name that is hidden in one line is hidden in every line, even where it is typed in small letters.
   const quoted = v.other ?? v.reads; for (const t of [said, ...w.facts.map((f) => toldFact(f, h.me, false, quoted)), w.earlier?.text ?? '', ...h.me.rules]) mask.hide(t);
   const side = (s: Fact['side']) => w.facts.filter((f) => f.side === s), asking = mask.hide(said), lost = mask.mourned || grief(`${said} ${w.facts.map((f) => f.text).join(' ')}`) || (LEFT.test(said) && h.me.people.some((x) => gone(x.is))) || notReady(said), lang = spoken(v), p = plan(w, said, v.other ?? v.reads, lost ? h.me : undefined);

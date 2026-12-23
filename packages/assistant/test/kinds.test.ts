@@ -249,7 +249,8 @@ test('who is on record is hidden also where the name is a word', () => {
   const word = m(), out = word.hide('bina helmet nikal gaya'); assert.match(out, /^P1 /); assert.match(word.unsure(out), /P1: a person, or only/);
   const her = m(); assert.equal(her.unsure(her.hide('bina ne phone kiya')), '');
 });
-test('a case ending is no part of a name', () => {
+test('a case ending is no part of a name', async () => {
+  const yusuf = await ask('kimseye söyleme dedi. yusufa söyleyeyim mi, tek başına girecekmiş', [], { kind: 'theirs', line: 'Asking her first if N1 may know keeps both ways open.' }, {}, [{ name: 'Yusuf', is: '' }]); assert.doesNotMatch(yusuf.sent + yusuf.line, /yusufa/i); assert.match(yusuf.sent, /P1 söyleyeyim/);
   assert.equal(unended('kimseye söyleme. yusufa söyleyeyim mi', 'tr'), 'kimseye söyleme. Yusuf söyleyeyim mi'); assert.equal(unended('call yusufa tomorrow', undefined), 'call yusufa tomorrow'); assert.equal(unended('Joanna geldi', 'tr'), 'Joanna geldi');
 });
 test('twelve o\'clock is noon and no afternoon', () => {

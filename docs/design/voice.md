@@ -228,6 +228,8 @@ R4 asked for these. No model writes them. `{…}` is filled by the phone. The Hi
 | Nothing can ring in a browser, under a question | A page in a browser cannot ring. It waits in your day. | |
 | Asked to be reminded before something, and the phone may ring | I will remind you at 16:00. | Yaad dilaya jayega: 16:00. |
 | The same, and the phone was not asked yet or it is another device's to do | The reminder is for 16:00. | Yaad dilane ka waqt: 16:00. |
+| How long before was not understood. Behind "I did not understand …" | How long before shall I remind you? | Kitni der pehle yaad dilana hai? |
+| The same, where nothing can ring | How long before should it be? | Kitni der pehle ka waqt hai? |
 | The same, and it is too late for it | That is too soon for a reminder before it. | Usse pehle yaad dilane ka waqt nikal gaya. |
 | The same, in the answer itself, behind what was filed | This page cannot ring, so I cannot call you then. | Yeh page baj nahi sakta, isliye us waqt yaad dilana yahan se nahi hoga. |
 | Notifications are off, in the answer itself. Open settings stands under it | Notifications are off, so I cannot call you then. | Notifications band hain, isliye us waqt yaad dilana yahan se nahi hoga. |

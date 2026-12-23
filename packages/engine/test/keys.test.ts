@@ -430,6 +430,12 @@ test('closing Vidura on one device alone: not while nothing else opens the recor
   a.d.cut = false; await round(a); assert.match((await a.e.run({ do: 'leaveHere' })).line!, /^Closed here/); assert.equal(gone.length, 1); assert.equal(t.server.spaces.size, 1, 'the locked copy stays');
   const b = t.device('Chrome'); await ok(b, { step: 'enter', with: f.touch((await ok(b, { step: 'ask' })).ask!) }); await round(b); assert.deepEqual(await notes(b), ['In the lift', 'Said before the invite']);
 });
+test('one question at a time: while Vidura asks for an hour the lock is not offered; it comes under the answer, or with the next sentence that has one', async () => {
+  for (const how of ['answered', 'left open'] as const) {
+    const { a } = await begun(), t = await a.e.say('Remind me to water the plants'); assert.equal(t.state, 'asking'); assert.ok(a.e.store.things('task').length, 'it is written down already'); assert.equal(await offer(a, { finger: true, home: true }), undefined, how);
+    if (how === 'answered') assert.ok((await a.e.run({ do: 'choose', turn: t.id, key: t.question!.options.at(-1)!.key })).ok); else await a.e.say('Buy milk'); assert.equal((await offer(a, { finger: true }))?.key, 'lock', how);
+  }
+});
 test('while one lost device would take everything that is said under You, never "all the setup", and the offer comes back a week later, also after a no', async () => {
   const { t, a, f } = await begun(), at = (days: number) => { t.time = NOON + days * 864e5; }, foot = async (id: string) => (await a.e.once('turn', { id }))!.first?.foot, row = async () => (await a.e.once('you', {})).groups.flatMap((g) => g.rows).find((r) => r.id === 'devices')!.note!;
   const first = (await a.e.say('Buy milk')).id; assert.doesNotMatch(await foot(first) ?? '', /all the setup/); assert.match(await row(), /^Only this device opens your records\./);

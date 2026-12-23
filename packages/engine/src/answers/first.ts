@@ -4,6 +4,7 @@ import { addDays, type Day, dow, type Happening, type Id, isDose, isThing, noDay
 import { count, say, type Voice } from '@vidura/assistant/lines';
 import { UNSORTED } from '@vidura/money';
 import { WORDS_MAX } from '@vidura/assistant/counting';
+import { openHours } from '../open-hour.ts';
 import { replyOf } from '../reply.ts';
 import type { Row } from '../api.ts';
 import { inWords, upper, weekday, tonight } from '../format.ts';
@@ -134,6 +135,12 @@ function mayCount(c: Ctx): Offer | undefined {
   return c.counts?.state === 'ask' && since(c, 7) && open(c, 'counts') && c.telling?.calm(c) ? { key: 'counts', line: say('askCounts', {}, plain), about: L.counts.about, button: L.counts.yes, no: L.counts.no, go: { to: 'leaves' } } : undefined;
 }
 
+/** One question at a time: while one of Vidura's is open on this page, nothing else is offered on it. What would have been waits for the answer, or for the next sentence that has one. */
+function asking(c: Ctx, turn: Id | undefined): boolean {
+  if (turn === undefined) return openHours(c).open.length > 0;
+  const h = c.s.get(turn), r = h && !isThing(h) ? replyOf(h) : undefined; return r?.state === 'asking' || r?.state === 'choosing' || r?.state === 'stopped' || (r?.waits === 'unasked' && c.model === 'ask');
+}
+
 export const firstViews: Impl<FirstViews> = {
   hello(c) {
     const h = c.now.slice(11), key = h >= '23:00' || h < '05:00' ? 'hello' : h < '12:00' ? 'helloMorning' : h < '17:00' ? 'helloAfternoon' : 'helloEvening', name = { label: L.first.byName }, titles = [{ label: L.first.madam, as: 'madam' }, { label: L.first.sir, as: 'sir' }];
@@ -141,6 +148,7 @@ export const firstViews: Impl<FirstViews> = {
   },
   begin: (c) => ({ line: c.address ? say('firstSay', {}, voice(c)) : say('firstSayBare', {}, plain), title: L.first.title, could: EXAMPLES.first, foot: L.first.foot }),
   offer(c, { turn, device }) {
+    if (asking(c, turn)) return {};
     if (turn === undefined) { const offer = onDay(c); return offer ? { offer } : {}; }
     const h = c.s.get(turn); if (!h || isThing(h) || h.when.day !== c.today) return {};
     const state = h.reply?.state, made = c.s.witnessedBy(turn).filter((r) => r.id !== turn), offer = (state === 'done' || state === 'asking') && made.length ? underAnswer(c, made, device) : undefined, wish = offer ? undefined : wishOffer(c, h), one = offer ?? wish; return one ? { offer: one } : {};

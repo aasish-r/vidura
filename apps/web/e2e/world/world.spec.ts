@@ -152,6 +152,10 @@ test('a private window says that it keeps nothing, and does not use up the invit
   const code = await world<string>('invite'), closed = await browser.newContext(), page = await closed.newPage(); await page.goto(at(THREE, `i#${code}`)); await expect(says(page, /^This window keeps nothing after you close it/)).toBeVisible(SLOW); await closed.close();
   const usual = await context.newPage(); await usual.goto(at(THREE, `i#${code}`)); await goes(usual, '#/devices'); await copied(usual);
 });
+test('one question at a time: the lock waits until the hour is answered, and then stands under the answer', async ({ context }) => {
+  const page = await withFinger(context); await page.goto(at(ONE, `i#${await world<string>('invite')}`)); await button(page, 'Madam').click(); await say(page, 'Remind me to water the plants'); const asked = page.locator('main .gutter-card'); await expect(asked).toBeVisible(); await page.waitForTimeout(1500);
+  await expect(button(page, 'Lock it')).toHaveCount(0); await expect(page.locator('.offer, .lock-offer')).toHaveCount(0); await asked.getByRole('button', { name: 'No reminder' }).click(); await expect(asked).toHaveCount(0); await expect(button(page, 'Lock it')).toBeVisible(SLOW);
+});
 test('the browser is asked to keep the records, by the page, once something is kept and not before', async ({ context, browserName }) => {
   test.skip(browserName !== 'chromium'); const page = await context.newPage(); await page.addInitScript(() => { navigator.storage.persist = async () => { (globalThis as { asked?: number }).asked = ((globalThis as { asked?: number }).asked ?? 0) + 1; return false; }; }); const asked = () => page.evaluate(() => (globalThis as { asked?: number }).asked ?? 0);
   await page.goto(at(THREE)); await expect(page.locator('.page-in')).toBeVisible(); await page.waitForTimeout(500); expect(await asked()).toBe(0); await say(page, 'Remind me to water the plants'); await expect.poll(asked).toBe(1); await goes(page, '#/devices'); await expect(says(page, 'This browser may clear what it keeps')).toBeVisible(); await button(page, 'Ask it to keep my records').click(); await expect.poll(asked).toBe(2);

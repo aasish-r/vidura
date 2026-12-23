@@ -16,6 +16,9 @@ import { Button, Pair, Voice } from './words.tsx';
 
 /** What is offered on the open page. The say bar does not ask the same thing under it. */
 export const offering = signal<Offer['key'] | undefined>(undefined);
+/** Questions of Vidura's that are open on this page. While there is one, nothing else is offered beside it, in the bar either. */
+export const asks = signal(0);
+export function useAsks() { useEffect(() => { asks.value++; return () => { asks.value--; }; }, []); }
 /** Not through `run`: it is no change of the person's, so Ctrl+Z must not take it back. */
 const note = async (c: Command) => (await engine).run(c);
 

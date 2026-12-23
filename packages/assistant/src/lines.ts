@@ -84,6 +84,8 @@ export const LINES = table({
   notThen: { en: '{thing} is not in your day {day}. I changed nothing.', hi: '{day} {thing} aapke din mein nahi hai. Kuch nahi badla.' },
   droppedDay: { en: '{thing} is off {day}.', hi: '{thing}, {day}, hata diya.' },
   reading: { en: '{thing} {value}, {day}.', hi: '{thing} {value}, {day}.' },
+  sumsDiffer: { en: '{sums} make {made}, and you said {total}. Shall I keep them as they are?', hi: '{sums} milkar {made} hote hain, aur aapne {total} kaha. Aise hi rakhun?' },
+  sumsKeep: { en: 'Keep {sums}', hi: '{sums} rakho' },
   putIn: { en: '{amount} into {thing}, {day}.', hi: '{thing} mein {amount}, {day}.' },
   tookOut: { en: '{amount} out of {thing}, {day}.', hi: '{thing} se {amount}, {day}.' },
   samePerson: { en: 'Is {a} the {b} you told me about?', hi: 'Kya {a} wahi {b} hai?' },

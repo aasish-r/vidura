@@ -18,6 +18,11 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['a total that agrees is a third sum', 'packages/assistant/src/reader.ts', 'bits = bits.filter((x) => !totals.includes(x)); if', 'if', 'two-sums', 'on the device alone'],
+  ['a total that does not agree is passed over', 'packages/assistant/src/reader.ts', '!== whole.minor ? { total: total[0] } : {}', '!== whole.minor ? {} : {}', 'two-sums', 'does not agree'],
+  ['what is still due is spent', 'packages/assistant/src/reader.ts', 'HARD.test(what) || NO_THING.test(what)', 'HARD.test(what)', 'two-sums', 'not all of it plain'],
+  ['stones are money', 'packages/assistant/src/reader.ts', 'return a && known(a.what) ? a : null;', 'return a;', 'two-sums', 'not all of it plain'],
+  ['what somebody else paid beside it is spent as well', 'packages/assistant/src/reader.ts', ' && !PAYER.test(x.what) && (', ' && (', 'two-sums', 'not all of it plain'],
   ['beside the version that is online: a new field says what an older one said', 'packages/core/src/schema.ts', 'if (isThing(r) || (r.did === undefined && r.lasts === undefined)) return r;', "if (isThing(r)) return r; if (r.did === undefined && r.lasts === undefined) return r.moves ? { ...r, state: 'done' as const } : r;", 'beside-online', 'in any order'],
   ['the class of 6 January is moved in English only', 'packages/assistant/src/days-said.ts', 'const m = monthOf(w); if (!m) return;', 'const m = /^[a-z]+(?:ry|ch|ber|st)$/i.test(w) ? monthOf(w) : undefined; if (!m) return;', '../assistant/right-one', 'in another language too'],
   ['the notice of an hour that a dose has left stays on the screen', 'packages/engine/src/agenda.ts', 'hours(c, h).forEach(left);', '', 'old-notice', 'its old notice goes'],

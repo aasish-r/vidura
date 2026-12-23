@@ -329,6 +329,7 @@ export function createEngine(given: Options): Host {
         if (papers) return papers.hand({ bytes: cmd.bytes, type: cmd.type, name: cmd.name }); const id = newId();
         return change(() => { const c = ctx(), ch = c.s.commit(me, [{ id, role: 'file', name: cmd.name, by: me, via: 'said', made: c.now, file: { type: cmd.type, size: cmd.bytes.length } }]); return { ok: true, change: ch.at }; }, () => stored(id, cmd.bytes));
       }
+      case 'open': { const t = life.store.find(cmd.id), bytes = t?.role === 'file' ? bytesOf(cmd.id) : undefined; return t && bytes ? { ok: true, file: { name: /\.\w{2,4}$/.test(t.name) ? t.name : `${t.name}${t.file?.type === 'application/pdf' ? '.pdf' : ''}`, type: t.file?.type ?? '', bytes } } : { ok: false, line: L.noBytes }; }
       case 'read': {
         const t = life.store.find(cmd.id), bytes = t?.role === 'file' && t.file ? bytesOf(cmd.id) : undefined; if (!papers || !bytes || !t?.file) return { ok: false, line: L.paper.noReader };
         return papers.hand({ bytes, type: t.file.type, name: t.name, from: [t.id] });

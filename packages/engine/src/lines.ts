@@ -51,6 +51,12 @@ export const L = {
     option: { mine: 'Yes, mine', 'not mine': 'Not mine', new: 'A new one', file: 'File it', leave: 'Leave it' } as Record<string, string>,
     twoBalances: (name: string, day: string) => `Two papers give ${name} a different balance for ${day}. Which one is right?`, thisPaper: (n: string) => `${n}, on this paper`, earlierPaper: (n: string) => `${n}, on the earlier one`,
   },
+  noBytes: 'That file lies on another device of yours, and not here.',
+  // What a lab measured, written down by a later version. Only the lab's own range, named as the lab's.
+  lab: {
+    paper: 'Lab report', of: (who: string) => `${who}: lab report`, call: 'The lab marked this. Please call the lab or your doctor today.', marked: 'marked by the lab',
+    range: (r: string) => `the lab’s range: ${r}`, rangeIs: (r: string) => `The lab’s own range that day: ${r}.`, bandIs: (r: string) => `the lab’s range, ${r}`, printedRange: 'Beside each stands the lab’s own range.', dayOfReport: ', the day of the report', values: (n: number) => `${n} ${n === 1 ? 'value' : 'values'}`, open: 'Open the paper',
+  },
   // the two ways out
   exits: { all: 'Give me everything', allNote: 'One file to read, and one for programs', none: 'Forget everything', noneNote: 'Says what goes and what stays, and asks once' },
   giveAll: 'Everything I keep, made into files on this device. They are readable by anyone who has them.', giveAllSealed: 'Everything I keep, made into files on this device, except what is sealed. They are readable by anyone who has them.',
@@ -183,7 +189,7 @@ export const L = {
   noData: 'no data', noDataFor: (days: string, one: boolean) => `No data ${one ? `on ${days}` : `from ${days}`}.`, wentFrom: (a: string, then: string, b: string, now: string) => `From ${a} on ${then} to ${b} ${now === 'today' ? now : `on ${now}`}.`, standsAt: (v: string, at: string) => `${v} ${at === 'today' ? at : `on ${at}`}.`, wentTo: (a: string, then: string, b: string) => `From ${a} on ${then} to ${b}.`,
   left: (n: string) => `${n} left`, eachWeek: (n: string) => `${n} in the seven days before.`, usualDay: (day: string) => `near ${day}`, dayOneOn: (day: string) => `Day one on ${day}`, usualOn: (day: string) => `Your usual: near ${day}`,
   // a line and a goal
-  noneYet: 'Nothing here yet.', notSaid: 'Not said yet', howMuchThere: 'How much is there now?', unknown: 'not known', noReading: 'no reading', dayOne: 'day one',
+  noneYet: 'Nothing here yet.', nothingOnIt: 'nothing noted yet', notSaid: 'Not said yet', howMuchThere: 'How much is there now?', unknown: 'not known', noReading: 'no reading', dayOne: 'day one',
   asOf: (day: string) => `as of ${day}`, countedFrom: (day: string) => `counted from the balance of ${day}`, lately: (v: string) => `${v} on average, over the last four weeks.`, readOn: (day: string) => `read ${/^(today|yesterday)$/.test(day) ? day : `on ${day}`}`, latelyIs: 'on average lately', bestIs: 'the best so far', monthIs: 'this month so far',
   marked: (v: string) => `Marked: ${v}.`, noneMarked: 'Nothing is marked yet.', taken: 'taken',
   reached: (now: string, aim: string) => `${now}. The ${aim} is reached.`,

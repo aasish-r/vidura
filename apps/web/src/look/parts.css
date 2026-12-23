@@ -23,7 +23,7 @@
 .voice-first { font: var(--type-voice-first); }
 .line, .day-line { padding: 10px 20px 6px; }
 .title { padding: 4px 20px 12px; display: grid; gap: 4px; }
-.title h1 { font: var(--type-title); }
+.title h1 { font: var(--type-title); overflow-wrap: anywhere; }
 .title p { font: var(--type-second); color: var(--ink-2); }
 .foot { padding: 12px 20px 0; font: var(--type-meta); color: var(--ink-2); }
 .foot a { display: inline-flex; align-items: center; min-height: 48px; margin-block: -14px; }

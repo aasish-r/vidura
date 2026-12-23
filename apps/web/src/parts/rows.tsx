@@ -16,7 +16,9 @@ const Name = ({ row }: { row: Row }) => (
     {row.name}{row.note && <span class="note">{row.note}</span>}
   </span>
 );
-const inside = (row: Row, children: ComponentChildren) => (row.go ? <To place={row.go} class="row-in">{children}</To> : <div class="row-in">{children}</div>);
+/** What a row's link does and says, where that is more than going there. */
+type Pressed = { open?: () => void; onKeyDown?: (e: KeyboardEvent) => void; 'aria-current'?: 'page' };
+const inside = (row: Row, children: ComponentChildren, more: Pressed = {}) => (row.go ? <To place={row.go} class="row-in" {...more}>{children}</To> : <div class="row-in">{children}</div>);
 
 /** What was marked last on this page: its Undo stands where its control stood, also when the row has moved to what is done. `tall`: and takes the room it took, or a page at its end would slide away under the finger. */
 const last = signal<{ id: string; change?: string; focus?: boolean; inMain?: boolean; line?: string; tall?: number; waits?: true }>();
@@ -86,13 +88,13 @@ export const Strip = ({ strip }: { strip: StripShape }) => (
 );
 
 /** A day ahead, as a bar. */
-export const StripRow = ({ row }: { row: Row & { strip: StripShape } }) => (
-  <li class="row strip-row">
+export const StripRow = ({ row, ...pressed }: { row: Row & { strip: StripShape } } & Pressed) => (
+  <li class={`row strip-row${pressed['aria-current'] ? ' chosen' : ''}`} data-day={row.id}>
     {inside(row, <>
       <span class="time">{row.name}</span>
       <span class="strip-in"><Strip strip={row.strip} />{row.note && <span class="note one-line">{row.note}</span>}</span>
       <Chevron />
-    </>)}
+    </>, pressed)}
   </li>
 );
 

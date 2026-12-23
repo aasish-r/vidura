@@ -28,9 +28,13 @@ export const L = {
   nothingYet: 'Nothing yet. Tell me one thing that has to happen this week.',
   firstPage: (count: string, n: number, next: string | undefined) => `A first page. ${count} ${n === 1 ? 'thing' : 'things'} kept${next ? `, and ${next}` : ''}.`,
   nextIs: (next: string) => `${next}. Nothing is fixed today.`,
-  nothingThen: 'Nothing is fixed on this day.',
+  nothingThen: 'Nothing is fixed yet.',
+  /** How far a day is from today, behind its name. */
+  away: (n: number) => n === 1 ? 'tomorrow' : n === -1 ? 'yesterday' : n > 0 ? `in ${n} days` : `${-n} days ago`,
+  /** What could be said for a day ahead. No name in it: whom somebody would like to meet is not for us to guess. */
+  forDay: (day: string) => `Lunch on ${day} at one`,
   nothingWritten: 'Nothing was written down on this day.',
-  sleepNotSeen: 'Last night · not seen',
+  sleepNotSeen: 'Last night · not seen', nightNotSeen: 'The night before · not seen',
   finger: 'This file is locked. Shall I open it with what is sealed here?', openIt: 'Open it', leaveIt: 'Leave it locked',
   noLock: 'There is no lock on this device yet, so I did not keep that number.',
   fileSize: 'A file can be 25 MB at most, and not empty.',

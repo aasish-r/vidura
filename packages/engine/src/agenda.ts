@@ -23,6 +23,9 @@ export function doses(c: Ctx, from: Day, until: Day): { h: Happening; about: str
     .map((h) => { const at = c.s.find(h.thing)?.rule?.at, due = h.state === 'done' && at && !h.moves?.length ? wall(h.slot!, at) : h.when.start!; return { h, about: `dose@${due}` }; });
 }
 
+/** Every hour that a dose had: by its rule, by each move, and where it was put by somebody who had not heard that it is taken. */
+const hours = (c: Ctx, h: Happening): string[] => { const at = c.s.find(h.thing)?.rule?.at, lies = c.s.asWritten(h.id) as Happening | undefined; return [...(at && h.slot ? [wall(h.slot, at)] : []), ...[...(h.moves ?? []).map((m) => m.from), ...(lies && lies.when.start !== h.when.start ? [lies.when] : [])].flatMap((w) => w.start ?? [])].map((x) => `dose@${x}`); };
+
 const TABLET = /\b(tablets?|pills?|capsules?|goli)\b/i, go = (g: Go): string => JSON.stringify(g);
 /** One ring, one more after half an hour, then silence. No name on it: what a tablet is called can say what it is for. */
 function dose(about: string, at: number, day: Day, text: string): Entry[] {
@@ -40,7 +43,11 @@ export function agendaOf(c: Ctx): Agenda {
   // Medicines ring on one device only, or someone could take a second tablet.
   const byTime = new Map<string, Happening[]>(); if (rings(c)) for (const { h, about } of doses(c, addDays(c.today, -1), last)) byTime.set(about, [...byTime.get(about) ?? [], h]);
   for (const [about, hs] of byTime) {
-    const open = hs.filter((h) => h.state === 'planned'); if (!open.length) { if (hs[0].when.day <= c.today) over.add(about); continue; }
+    const open = hs.filter((h) => h.state === 'planned'); if (!open.length) {
+      // It may have rung at any hour that it had, here or on a phone that had not heard yet that it is taken. Each of them leaves the screen, or somebody takes a second one.
+      // But not where another one is still to be taken at that minute.
+      if (hs[0].when.day <= c.today) for (const x of [about, ...hs.flatMap((h) => hours(c, h))]) if (!byTime.get(x)?.some((h) => h.state === 'planned')) over.add(x); continue;
+    }
     const at = span(open[0].when, zone)![0] * 60_000, clock = c.f.clock(open[0].when.start!), names = open.map((h) => doseName(c.s, h)),
       // One medicine that two devices wrote down before they met is one medicine to take, and is never counted as two.
       text = L.tablets(names.filter((x, i) => names.findIndex((y) => sameDose(x, y)) === i).length, clock, names.every((x) => TABLET.test(x)));

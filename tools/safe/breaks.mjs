@@ -10,6 +10,7 @@ const BREAKS = [
   ['an action goes by its version', '.github/workflows/check.yml', /@[0-9a-f]{40} # v5\.1\.0/, '@v5', 'tools/safe/test/workflows.test.ts'],
   ['the build gets the signing key', '.github/workflows/android.yml', "env: { BUILD_NUMBER: '${{ github.run_number }}' }", "env: { KEY: '${{ secrets.ANDROID_KEYSTORE }}' }", 'tools/safe/test/workflows.test.ts'],
   ['the pictures are drawn with the right to write', '.github/workflows/shots.yml', 'permissions: { contents: read }', 'permissions: { contents: write }', 'tools/safe/test/workflows.test.ts'],
+  ['a secret is taken from any branch', '.github/workflows/look.yml', '    environment: reading\n', '', 'tools/safe/test/workflows.test.ts'],
   ['install scripts run', '.npmrc', 'ignore-scripts=true', 'ignore-scripts=false', 'tools/safe/test/packages.test.ts'],
   ['a package has no checksum', 'package-lock.json', /"integrity": "sha512-[^"]+"/, '"integrity": ""', 'tools/safe/test/packages.test.ts'],
   ['a package ships that nobody listed', 'apps/web/shipped.txt', /^pdfjs-dist .*\n/m, '', 'apps/web/test/shipped.test.ts'],

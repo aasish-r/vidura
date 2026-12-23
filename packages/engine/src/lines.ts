@@ -12,7 +12,7 @@ export const L = {
   andMore: (name: string, n: number) => `${name.replace(/\.$/, '')} and ${n} more`,
   leftAlone: (names: string[]) => `I put it back, except ${names.length > 2 ? `${names.length} things` : names.join(' and ')}, changed since then.`,
   notReached: 'I could not reach the locked copy, so nothing is forgotten yet. Try again when you are online.',
-  forgotten: (joined: boolean) => joined ? 'Forgotten. It leaves your other devices when they next open.' : 'Forgotten.',
+  forgotten: (joined: boolean, deposits = false) => `Forgotten${deposits ? ', and what was to be put in each time with it' : ''}.${joined ? ' It leaves your other devices when they next open.' : ''}`,
   cardFull: (n: number) => `The card holds ${inWords(n)} lines, and it is full. Take one off first.`,
   // the day
   freeAfterOne: (thing: string, a: string) => `${upper(thing)} stands between you and a free evening${a}.`,
@@ -134,7 +134,7 @@ export const L = {
     madam: 'Madam', sir: 'Sir', byName: 'By my name',
     about: 'I am software that uses AI, and I am for adults, 18 and over. Your records are kept locked on this device. No sentence goes to an AI model before you say yes.',
     title: 'People say things like', foot: 'Tap one to change it, or say your own.',
-    now: 'Now in your Vidura', allSetup: 'That is all the setup there is.', noRing: 'A page in a browser cannot ring. What has an hour waits in your day.', fridayOff: 'Can I take Friday off?', unless: ', unless you say otherwise',
+    now: 'Now in your Vidura', thisOnce: 'this once', allSetup: 'That is all the setup there is.', noRing: 'A page in a browser cannot ring. What has an hour waits in your day.', fridayOff: 'Can I take Friday off?', unless: ', unless you say otherwise',
     will: {
       say: (a: string, what: string) => `Noted${a}. I will ${what}.`,
       ask: (what: string, time: string) => `ask about the ${what} ${time}`, repeat: (what: string, time: string) => `put ${what} in your day ${time}`,
@@ -158,7 +158,7 @@ export const L = {
   reminder: (at: string) => `A reminder, ${at}`, oneAnswer: 'One thing needs an answer', oneEnds: 'One thing has its last day today', paid: 'I have paid it',
   hour: {
     which: (at: string, a: string, b: string) => `You asked me to remind you at ${at}. ${upper(a)} or ${b}?`, times: 'You asked me to remind you. At what times?',
-    when: (part?: string) => `You asked me to remind you${part ? part === 'night' ? ' at night' : ` in the ${part}` : ''}. At what time?`, what: (at?: string) => `You asked me to remind you${at ? ` at ${at}` : ''}. I have a question about it.`,
+    when: (part?: string) => `You asked me to remind you${part ? part === 'night' ? ' at night' : ` in the ${part}` : ''}. At what time?`, right: (at: string) => `You asked me to remind you at ${at}. I have a question about it, and nothing rings before you answer.`, what: (at?: string) => `You asked me to remind you${at ? ` at ${at}` : ''}. I have a question about it.`,
   },
   openAgain: 'Open Vidura once, so that I can go on reminding you.',
   noDayYet: 'It has no day yet.',

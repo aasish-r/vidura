@@ -258,6 +258,24 @@ test('when what tells from the records cannot be fetched, that is said, and noth
   } finally { await s.close(); }
 });
 
+test('the sentences in five languages are fetched when one of the five is spoken, and not before', async ({ page, look }) => {
+  small(look);
+  // As for the gate above: tools/size.ts leaves them out of what every opening pays, and this is why it may.
+  const s = await site(path.resolve(import.meta.dirname, '../dist')), five = () => s.asked.filter((f) => /assets\/five-/.test(f)).length;
+  try {
+    await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Paid 240 for lunch'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice')).toBeVisible(); await page.waitForTimeout(3000); expect(five(), 'nobody has spoken one of them').toBe(0);
+    await bar(page).fill('Llamar al banco mañana por la mañana'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice').last()).toHaveText('Tus palabras están guardadas. Aquí no he podido leerlas.'); expect(five()).toBeGreaterThan(0);
+  } finally { await s.close(); }
+});
+test('when the sentences in five languages cannot be fetched, the answer is in English', async ({ page, look }) => {
+  small(look);
+  const s = await site(path.resolve(import.meta.dirname, '../dist'));
+  try {
+    await page.route('**/assets/five-*', (r) => r.abort()); await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Llamar al banco mañana por la mañana'); await page.keyboard.press('Enter');
+    await expect(page.locator('.turn .voice').last()).toHaveText('Your words are kept. I could not read them here.');
+  } finally { await s.close(); }
+});
+
 test('a paper that leaves a question open asks, and nothing is kept from "Leave it"', async ({ page, look }, info) => {
   small(look);
   await page.goto('/#/track');

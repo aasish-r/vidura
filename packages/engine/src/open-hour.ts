@@ -40,7 +40,7 @@ const stillSilent = (c: Ctx, h: Happening, p: Dose): boolean => c.s.witnessedBy(
 /** What rings, with no name in it: "You asked me to remind you at 6. Morning or evening?" */
 function words(c: Ctx, hours: string[], p: Dose | undefined): string {
   const twice = hours.length === 2 && Math.abs(+hours[0].slice(0, 2) - +hours[1].slice(0, 2)) === 12 && hours[0].slice(3) === hours[1].slice(3), sorted = [...hours].sort(), n = +sorted[0]?.slice(0, 2) || 12, m = sorted[0]?.slice(3), at = m === '00' ? `${n}` : `${n}:${m}`;
-  if (!p || p.often || p.right) return L.hour.what(hours.length ? twice ? at : c.f.clock(wall(c.today, sorted[0])) : undefined); if (twice && !p.times) return L.hour.which(at, half(sorted[0]), half(sorted[1]));
+  if (p?.right && hours.length) return L.hour.right(c.f.clock(wall(c.today, sorted[0]))); if (!p || p.often || p.right) return L.hour.what(hours.length ? twice ? at : c.f.clock(wall(c.today, sorted[0])) : undefined); if (twice && !p.times) return L.hour.which(at, half(sorted[0]), half(sorted[1]));
   return p.times ? L.hour.times : L.hour.when(p.deed.when.part);
 }
 const half = (at: string): string => { const n = +at.slice(0, 2); return n === 0 ? 'midnight' : n < 12 ? 'morning' : n === 12 ? 'midday' : n < 17 ? 'afternoon' : 'evening'; };

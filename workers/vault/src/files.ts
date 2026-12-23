@@ -52,10 +52,13 @@ export class Files {
     const box = p.box ?? await (await this.bucket().get(this.at(file, i)))?.arrayBuffer();
     return box ? { parts: p.parts, box } : null;
   }
+  /** Before anything is said to be gone: throws when the list names parts in a bucket, and none is bound. `file`: only this one. */
+  reach(file?: ArrayBuffer): void { if (!this.env.BUCKET && this.sql().exec(`SELECT 1 FROM file WHERE box IS NULL${file ? ' AND file = ?' : ''} LIMIT 1`, ...(file ? [file] : [])).toArray().length) this.bucket(); }
   /** One file, whole or not. The bucket first and the list after: stopped between the two, asking again does the rest. `still`: asked when it is its turn. */
   drop(file: ArrayBuffer, still: () => boolean = () => true): Promise<void> {
     return this.next(async () => {
       if (!this.open() || !still()) return;
+      this.reach(file);
       const parts = this.parts(file), away = this.sql().exec('SELECT 1 FROM half WHERE file = ?1 UNION ALL SELECT 1 FROM file WHERE file = ?1 AND box IS NULL LIMIT 1', file).toArray().length > 0;
       if (parts !== undefined && away && this.env.BUCKET) await this.bucket().delete(Array.from({ length: parts }, (_, i) => this.at(file, i)));
       if (this.open()) for (const t of ['file', 'half']) this.sql().exec(`DELETE FROM ${t} WHERE file = ?`, file);

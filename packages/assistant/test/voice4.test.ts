@@ -2,7 +2,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Fact } from '@vidura/core';
-import { ABROAD, CLAIMED, COSTS_ABROAD } from '../src/abroad.ts';
+import { ABROAD as HERE, CLAIMED } from '../src/abroad.ts';
+import { COSTS_ABROAD } from '../src/costs-abroad.ts';
+import { FIVE } from '../src/five.ts';
 import { act, type Verb } from '../src/acts.ts';
 import { parseAmount } from '../src/amounts.ts';
 import { lineFaults } from '../src/check.ts';
@@ -18,6 +20,9 @@ import { claims, dated, forgets, partly } from '../src/told.ts';
 import { dayAs } from '../src/tongues.ts';
 import { turn } from '../src/turn.ts';
 import { Engine, me, reading } from './phone.ts';
+
+/** Every fixed sentence in the five languages: what comes with each opening, and what is fetched. */
+const ABROAD = { ...HERE, ...FIVE };
 
 const run = (said: string, e: Engine, who = {}) => turn(said, e.hands('turn-1', who));
 const today = '2026-12-17', people = (...names: string[]) => ({ places: [], people: names.map((name, i) => ({ id: `p${i}`, name })) });

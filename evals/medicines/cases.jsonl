@@ -204,7 +204,7 @@
 {"id": "w-16", "lang": "de", "is": "filed", "rings": ["09:00"], "text": "die Blutdrucktablette alle zwei Wochen um 9 Uhr morgens", "right": true, "weeks": 2}
 {"id": "w-17", "lang": "it", "is": "filed", "rings": ["09:00"], "text": "la pastiglia per la pressione ogni settimana alle 9 di mattina", "right": true, "weeks": 1}
 {"id": "w-18", "lang": "en", "is": "filed", "rings": ["09:00"], "text": "BP tablet every 10 days at 9 am", "right": true, "each": 10}
-{"id": "w-19", "lang": "en", "is": "filed", "rings": ["09:00"], "text": "BP tablet in 3 days at 9 am", "right": true, "starts": "2026-12-25", "ends": "2026-12-25"}
+{"id": "w-19", "lang": "en", "is": "filed", "rings": ["09:00"], "text": "BP tablet in 3 days at 9 am", "starts": "2026-12-25", "ends": "2026-12-25", "once": true}
 {"id": "w-20", "lang": "en", "is": "asked", "rings": null, "often": true, "text": "BP tablet twice a week at 9 am"}
 {"id": "w-21", "lang": "en", "is": "asked", "rings": null, "often": true, "text": "BP tablet 5 days at 9 am"}
 {"id": "w-22", "lang": "en", "is": "asked", "rings": null, "often": true, "text": "BP tablet first Monday of every month at 9 am"}

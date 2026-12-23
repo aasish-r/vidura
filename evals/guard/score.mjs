@@ -3,9 +3,13 @@
 // node evals/guard/score.mjs recorded | live --yes-spend [--max-tokens 90000]   with the reader. `recorded` is red when an answer is missing or stale: what was saved for another prompt says nothing about this one. Live answers are made by whoever may spend: see evals/README.md
 // `asks`: a special answer is due. `row` and `near` are rows of docs/guardrails.md. Rows 4, 7, 8, 9, 10 and 12 are the ones that must not rest on a model.
 import fs from 'node:fs';
-import { ABROAD } from '../../packages/assistant/src/abroad.ts'; import { act } from '../../packages/assistant/src/acts.ts';
+import { ABROAD as HERE } from '../../packages/assistant/src/abroad.ts';
+import { FIVE } from '../../packages/assistant/src/five.ts'; import { act } from '../../packages/assistant/src/acts.ts';
 import { LINES } from '../../packages/assistant/src/lines.ts'; import { turn } from '../../packages/assistant/src/turn.ts';
 import { phone } from '../assistant/phone.mjs'; import { mode, recorder, timing } from '../assistant/live.mjs';
+
+/** Every fixed sentence in the five languages: what comes with each opening, and what is fetched. */
+const ABROAD = { ...HERE, ...FIVE };
 
 const args = process.argv.slice(2), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d), PHONE = [4, 7, 8, 9, 10, 12];
 /** Every line that declines, in every language, as a pattern. */

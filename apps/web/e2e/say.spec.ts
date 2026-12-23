@@ -97,8 +97,7 @@ test('a sentence sent as the app closes is still delivered', async ({ page, cont
   await expect(page.locator('.turn .said')).toBeVisible();
   const where = page.url();
   await page.waitForTimeout(100);
-  await page.close();
-  const again = await context.newPage();
+  const again = await context.newPage(); await page.close();   // an empty window stands first: WebKit sometimes hangs when its last one closes
   await again.goto(where);
   await expect(again.locator('.turn .said')).toHaveText('Lunch with the team, 400');
   await expect(again.locator('.turn .voice')).toContainText('₹400');

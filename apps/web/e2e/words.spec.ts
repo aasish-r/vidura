@@ -366,3 +366,8 @@ test('a key on paper that was never confirmed: its last eight letters are asked 
   await page.goto('/?demo#/recovery'); const field = page.getByLabel('The last eight letters'), yes = button(page, 'I have it'); await expect(page.getByText('Type its last eight letters.')).toBeVisible(); await expect(yes).toBeDisabled(); await field.fill('ABCD-EFGH'); await expect(yes).toBeEnabled();
   await picture(page, 'LastEight'); await yes.click(); await expect(page.getByText('Those are not its last eight letters.').first()).toBeVisible(); await expect(field).toBeFocused(); await button(page, 'I do not have it').click(); await expect(page.getByText('Then make a new one.').first()).toBeVisible();
 });
+
+test('a device that knows the key on paper: shutting it out has two answers about the key, and none is taken for granted', async ({ page }) => {
+  const went = await wire(page, { views: { device: { name: 'Pixel 9', note: 'Since today', thisOne: false, is: 'device', lost: [], key: 'Shall the key go too?' } }, keys: { remove: { ok: true, line: 'Shut out.' } } }); void went;
+  await page.goto('/?demo#/device/x'); await expect(page.getByText('Shall the key go too?')).toBeVisible(); await expect(button(page, 'Shut it out')).toHaveCount(0); await expect(button(page, 'Only the device')).toBeVisible(); await picture(page, 'KeyToo'); await button(page, 'Shut out both').click(); await expect(page.getByText('Shut out.').first()).toBeVisible();
+});

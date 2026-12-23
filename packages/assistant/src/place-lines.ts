@@ -6,9 +6,11 @@ export const PLACE_LINES = {
   placeOr: { en: '{when}. If I cannot tell by {time}, then at {time}.', hi: '{when}. {time} tak pata na chale, to {time} par.' },
   myHour: { en: 'I chose the hour.', hi: 'Yeh waqt Vidura ne chuna hai.' },
   /** The hour first: it stands, whatever becomes of the place. */
-  whereIs: { en: 'At {time}. If you tell me when you are {there}, I can do it as you arrive.', hi: '{time} par. {there} hone par batayein, to pahunchte hi yaad dilaya ja sakta hai.' },
-  whereGo: { en: 'At {time}. If you tell me when you are {there}, I can do it as you leave.', hi: '{time} par. {there} hone par batayein, to nikalte waqt yaad dilaya ja sakta hai.' },
+  whereIs: { en: 'At {time}.{mine} If you tell me when you are {there}, I can do it as you arrive.', hi: '{time} par.{mine} {there} hone par batayein, to pahunchte hi yaad dilaya ja sakta hai.' },
+  whereGo: { en: 'At {time}.{mine} If you tell me when you are {there}, I can do it as you leave.', hi: '{time} par.{mine} {there} hone par batayein, to nikalte waqt yaad dilaya ja sakta hai.' },
   without: { en: 'Without that, at {time} at the latest', hi: 'Uske bina, der se der {time} par' },
+  /** Asked twice already: the place can be taught on its shelf, and nothing is offered any more. */
+  atHour: { en: 'At {time}.', hi: '{time} par.' },
   /** After a no. It costs the place and nothing else. */
   thenHour: { en: 'Then at {time}.', hi: 'To phir {time} par.' },
   thereNow: { en: 'I am there now', hi: 'Abhi wahin hoon' },

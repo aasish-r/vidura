@@ -50,7 +50,7 @@ The lead and the security reviewer agree to both open points, on these condition
 1. **The circles lie in a file of their own that opens only after the first unlock.** It holds those of open reminders and no others, and goes with them. The hours stay where they are and ring before it.
 2. **Google's service gets the least:** a position, a radius, and a request id made by chance on the phone. No name, no words, no id of ours.
 3. **What comes back carries that id alone,** to a receiver no other app can call, and stands in no log.
-4. **It is said before Android's question:** "To notice this while Vidura is closed, your phone's Google location service is given a circle around the place." No claim about what Google does with it.
+4. **It is said before Android's question:** "To notice this while Vidura is closed, your phone has to allow your location all the time. Google's location service on it is given a circle around the place. I keep where the place is, never where you have been." No claim about what Google does with it.
 5. **"One id is shown once" rests on the phone's own list.** The id holds the hour, so a new hour is a new ring, also after the place has rung. A ring that came early is remembered by its hour and not by the minute it rang: the list forgets after three days, and Friday's may ring on Monday.
 6. `play-services-location` is a new package. Its size in the finished app is measured and written here before it joins.
 

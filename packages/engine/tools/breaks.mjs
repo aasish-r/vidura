@@ -18,6 +18,7 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['somebody is asked for ever where home is', 'packages/assistant/src/by-place-turn.ts', '(place?.asked ?? 0) < 2', '(place?.asked ?? 0) < 99', 'near', 'asked twice at most'],
   ['"if I am at home" is cut out of a sentence about a tablet', 'packages/assistant/src/by-place-turn.ts', 'await turn(text, {', 'await turn(r.rest, {', 'near', 'goes whole to the rules'],
   ['the hour hangs on the phone it was said on', 'packages/engine/src/agenda.ts', 'const of = t.role === \'task\' ? t.id : h.id, at', 'if (h.byPlace?.phone && h.byPlace.phone !== c.s.device) continue; const of = t.role === \'task\' ? t.id : h.id, at', 'near', 'the hour rings on every one'],
   ['from when on it counts stays behind when the hour moves', 'packages/core/src/places.ts', 'wall(addDays(hour.slice(0, 10), -p.from.back), p.from.at)', 'wall(\'2026-12-23\', p.from.at)', 'near', 'moves with the hour'],

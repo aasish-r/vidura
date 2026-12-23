@@ -26,3 +26,5 @@ export function dayEnds(c: Ctx): Clock | undefined {
   for (const t of c.s.things('rhythm')) if (t.rule?.at && t.state !== 'dropped' && goesBy(t.serves, 'sleep')) return t.rule.at >= '18:00' ? t.rule.at : undefined;
   const nights = c.s.between(addDays(c.today, -14), c.today).filter((h) => h.state === 'done' && !!h.when.start && (h.when.minutes ?? 0) >= 180 && h.effects.some((e) => goesBy(e.thing, 'sleep'))).map((h) => h.when.start!.slice(11)).filter((x) => x >= '18:00' || x < '06:00').sort((a, b) => ((a < '12:00' ? `1${a}` : `0${a}`) < (b < '12:00' ? `1${b}` : `0${b}`) ? -1 : 1)), middle = nights.length >= 5 ? nights[nights.length >> 1] : undefined; return middle && middle >= '18:00' ? middle : undefined;
 }
+/** "Today, 22:30, or when you are back": what stands under the thing, once the place is known. */
+export function orWhen(c: Ctx, h: Happening): string { const p = placeOf(h); return p && spotOf(c.s.find(p.place)) ? `, ${L.place.or[p.on]}` : ''; }

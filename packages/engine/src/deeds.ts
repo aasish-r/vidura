@@ -152,8 +152,8 @@ class Filing {
   }
   /** The place that may bring it forward. It is made once and found again. Only the phone it was said on rings it; said on a page, any phone does. */
   private byPlace(x: Deed): Partial<Happening> {
-    const p = x.byPlace, { c } = this; if (!p || !x.when.at) return {}; let t = (p.id ? c.s.find(p.id) : undefined) ?? [...c.s.things('place')].find((x) => x.name === p.name && !!spotOf(x));
-    if (!t || t.role !== 'place') { t = this.thing('place', p.name); this.put(t); }
+    const p = x.byPlace, { c } = this; if (!p || !x.when.at) return {}; let t = (p.id ? c.s.find(p.id) : undefined) ?? ((all) => all.find((x) => !!spotOf(x)) ?? all[0])([...c.s.things('place')].filter((x) => x.name === p.name));
+    if (!t || t.role !== 'place') { t = this.thing('place', p.name, p.asks ? { asked: 1 } : {}); this.put(t); } else if (p.asks && !spotOf(t)) this.change([{ ...t, asked: (t.asked ?? 0) + 1 }]);
     return { byPlace: { place: t.id, on: p.on, from: beforeHour(p.from ?? c.now, wall(x.when.day ?? c.today, x.when.at), !!p.from), ...(c.place.kind === 'phone' ? { phone: c.s.device } : {}) } };
   }
   /** Something to take: a line that counts the doses, and the hours it is due. It has its own answer to "did I take it?", and clearing a day never clears it.

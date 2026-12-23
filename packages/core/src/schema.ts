@@ -84,6 +84,7 @@ export interface Thing extends Base {
   locked?: string;               // on a sealed record: the value under its second lock, base64url. No list, search, export or model ever gets it
   // a place
   spot?: Spot;                   // where it is, once the person has said "I am there now". Without it the hour alone counts
+  asked?: number;                // a place: how often they were asked where it is. Twice at most, whatever they answered
   // knowing and asking
   always?: true;                 // goes with every answer; twenty at most
   question?: { kind: string; ways: Proposal[]; of?: Id; expires?: Wall; guess?: string; right?: boolean; answer?: string;

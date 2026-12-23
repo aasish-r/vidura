@@ -1,6 +1,6 @@
 // Looking things up: by word, by date and by line. The page that finds things and the answer to a question both look here, so they find the same.
 import { addDays, type Day, dayNo, dow, fold, type Happening, history, type Id, isMoney, isTask, isThing, match, noDay, near, nextBucket, pick, rank, type Rec, sameDose, doseName, spending, standing, terms, type Thing, goesBy, livedOn } from '@vidura/core';
-import type { Found, Looked, Query, Sum, Unread } from '@vidura/assistant';
+import type { DoseSeen, Found, Looked, Query, Sum, Unread } from '@vidura/assistant';
 import { saysOwed } from '@vidura/assistant/owing';
 import { ofDay } from './answers/drawing.ts';
 import { cameTo, nameOf, nextDay, outsider, strip } from './answers/rows.ts';
@@ -64,7 +64,7 @@ export function look(c: Ctx, q: Query, not?: Id): Looked & { ask?: Thing['ask'] 
   }
   else if (q.do === 'ask_known') words(['known', 'note']);
   else {
-    const lines = c.s.things('line').filter((t) => !t.with && t.state !== 'dropped' && t.name), dose = medicine(c, q, lines, not); if (dose) return { found, sums, missing, dose };
+    const lines = c.s.things('line').filter((t) => !t.with && t.state !== 'dropped' && t.name); if (q.took) { return { found, sums, missing, dose: doses(c, { ...q, took: q.took }, lines, not) }; }
     const m = pick(c.s, q.what, lines.filter((t) => t.line!.unit === 'dose')); if ('one' in m) { doseDays(c, m.one, sums); return { found, sums, missing }; }
     if (debts(c, q, lines, sums)) return { found, sums, missing };
     const p = pick(c.s, q.what || q.said, lines.filter((t) => t.line!.unit !== 'dose')), line = 'one' in p ? p.one : undefined, money = SPEND.test(all);
@@ -90,18 +90,16 @@ function debts(c: Ctx, q: Query, lines: Thing[], sums: Sum[]): boolean {
   for (const t of p ? all.filter((x) => x.about === p.id) : all) { const at = standing(c.s, t, c.today), who = c.s.find(t.about)!.name; if (at && (p || at.v)) sums.push({ value: c.f.money(Math.abs(at.v), t.line!.unit), kind: 'an amount', covers: at.v < 0 ? L.whatIOwe(who) : L.whatOwesMe(who), of: [t.id] }); }
   return !!p || sums.length > 0;
 }
-/** Did I take it? Only a mark answers that, and no mark is never "no". Every dose of the days that are asked about, and nothing is concluded here: the words are in assistant/dose-asked.ts. */
-function medicine(c: Ctx, q: Query, lines: Thing[], not?: Id): Looked['dose'] {
-  const took = q.took ?? (/\b(did|have|taken|take|took|li|liya|lee|khayi?|khaya)\b/i.test(q.said) ? { days: [q.when.day ?? c.today] } : undefined); if (!took) return undefined;
-  const doses = lines.filter((t) => t.line!.unit === 'dose'), p = pick(c.s, q.what, doses), any = !!q.took || /\b(tablets?|pills?|medicines?|medication|dawai?|goli|dose|inhaler|insulin)\b/i.test(`${q.what} ${q.said}`), mine = doses.filter((t) => q.mine?.some((n) => sameDose(n, t.name))), of = mine.length ? mine : 'one' in p ? [p.one] : any ? doses : []; if (!of.length) return undefined;
-  const line = (h: Happening) => of.find((t) => c.s.find(h.thing)?.serves === t.id || h.effects.some((e) => e.thing === t.id && h.state === 'done')), names = of.map((t) => t.name);
-  if (took.last) { const h = of.flatMap((t) => c.s.touching(t.id)).filter((x) => x.state === 'done' && line(x) && x.when.day <= c.today).sort((a, b) => ((a.when.start ?? a.when.day) < (b.when.start ?? b.when.day) ? -1 : 1)).at(-1); return { of: names, days: [], doses: [], open: notRead(c, h?.when.day ?? c.today, not), last: h ? { day: h.when.day, ...(h.when.start ? { took: h.when.start } : {}) } : null }; }
-  // Each dose by the calendar's day of its hour. One of half past midnight belongs to the night before as well, and in that very night only to it.
-  const early = (at: string) => at.slice(11) < '04:00', all = took.days.flatMap((of) => {
-    const next = addDays(of, 1), had = c.s.between(addDays(of, -1), next).flatMap((h) => { const t = line(h); if (!t) return []; const at = hourOf(c.s.find(h.thing), h); return [{ name: t.name, of, day: (at?.slice(0, 10) ?? h.when.day) as Day, state: h.state, ...(at ? { at } : {}), ...(h.state === 'done' && h.when.start ? { took: h.when.start } : {}) }]; });
-    const night = had.filter((x) => x.day === next && x.at && early(x.at) && x.at <= c.now && !took.days.includes(next)), late = of === c.today && c.now.slice(0, 10) === next; return [...had.filter((x) => x.day === of && !(late && x.at && early(x.at) && night.some((y) => y.name === x.name))), ...night];
-  }).sort((a, b) => ((a.at ?? a.took ?? a.day) < (b.at ?? b.took ?? b.day) ? -1 : 1));
-  if (!q.took && !all.length) return undefined; return { of: names, days: took.days, doses: all, open: notRead(c, [...took.days].sort()[0], not) };
+/** Did I take it? Every dose around the days that are asked about, and every mark, also one on a day when nothing was due. Nothing is concluded here: the words are in assistant/dose-asked.ts. */
+function doses(c: Ctx, q: Query & { took: NonNullable<Query['took']> }, lines: Thing[], not?: Id): DoseSeen {
+  const all = lines.filter((t) => t.line!.unit === 'dose'), line = (h: Happening) => all.find((t) => c.s.find(h.thing)?.serves === t.id || h.effects.some((e) => e.thing === t.id && h.state === 'done'));
+  // A mark without an hour was made when it was said, and that tells two of them apart.
+  const took = (h: Happening) => h.when.start ?? h.from?.map((x) => c.s.get(x.id)).map((r) => (r && !isThing(r) && r.act === 'said' ? r.when.start : undefined)).find(Boolean), of = (h: Happening): DoseSeen['doses'] => {
+    if (h.act !== 'do') return []; const t = line(h), loose = !t && h.state === 'done' && !h.thing && !h.effects.length && !!h.text; if (!t && !loose) return []; const at = t && hourOf(c.s.find(h.thing), h);
+    return [{ name: t ? t.name : h.text!, day: (at?.slice(0, 10) ?? h.when.day) as Day, state: h.state, ...(at ? { at } : {}), ...(h.state === 'done' && took(h) ? { took: took(h)! } : {}), ...(loose ? { loose: true as const } : {}) }];
+  }, sorted = (x: DoseSeen['doses']) => x.sort((a, b) => ((a.at ?? a.took ?? a.day) < (b.at ?? b.took ?? b.day) ? -1 : 1));
+  if (q.took.last) { const had = sorted(c.s.between(addDays(c.today, -400), addDays(c.today, 1)).filter((h) => h.state === 'done').flatMap(of)), last = had.filter((x, i) => !had.slice(i + 1).some((y) => sameDose(x.name, y.name))), from = last.map((x) => x.day).sort()[0]; return { doses: last, last: true, open: notRead(c, last.length === all.length && from ? from : addDays(c.today, -14), not) }; }
+  const days = [...q.took.days].sort(); return { doses: sorted(c.s.between(addDays(days[0], -1), addDays(days.at(-1)!, 1)).flatMap(of)), open: notRead(c, days[0], not) };
 }
 /** What was said since that day, on any device, and was not read, was kept as words only, or waits for an answer to a question. Whether it speaks of a tablet is for the rules that read sentences (assistant/said-open.ts). */
 function notRead(c: Ctx, since: Day, not?: Id): Unread[] {

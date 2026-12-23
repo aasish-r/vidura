@@ -66,8 +66,9 @@ export interface Found { id: Id; at: Day; from: 'said' | 'note' | 'known' | 'rec
 /** One figure the phone worked out. `value` is ready to draw, `kind` is what the model is told of it, `covers` is what it is a figure of. */
 export interface Sum { value: string; kind: 'an amount' | 'a count' | 'a length of time' | 'a day' | 'a reading'; covers: string; of?: Id[] }
 export interface Looked { found: Found[]; sums: Sum[]; missing: string[]; dose?: DoseSeen }
-/** What the records say of a medicine on the days that were asked about. `of`: the asked day that a dose belongs to, `day`: its own, which is the next one for a dose in the night. `at`: its hour. `last`: they asked when it was last, and null is never. */
-export interface DoseSeen { of: string[]; days: Day[]; doses: { name: string; of: Day; day: Day; at?: Wall; state: 'planned' | 'done' | 'skipped'; took?: Wall }[]; open: Unread[]; last?: { day: Day; took?: Wall } | null }
+/** Every dose on record around the days that are asked about, of every medicine, and `open`: what was said since and nobody read. Which of them the question means is decided by its words (dose-asked.ts).
+ *  `day`: the calendar's day of its hour, `at`. `loose`: written down as taken without a medicine that rings, or on a day it was not due. `last`: the last mark of each, when they asked for that. */
+export interface DoseSeen { doses: { name: string; day: Day; at?: Wall; state: 'planned' | 'done' | 'skipped'; took?: Wall; loose?: true }[]; open: Unread[]; last?: true }
 /** A sentence that nobody read since the day that is asked about, or that waits for an answer. It may say more about a tablet than its mark does. `asked`: Vidura asked something about it, and the question is `open` or was `left`. */
 export interface Unread { at: Clock; day?: Day; text: string; asked?: 'open' | 'left' }
 export interface Weighed { facts: Fact[]; ways: { id: string; moves: string[] }[]; earlier?: { id: Id; text: string }; tender?: boolean; of?: Record<string, Id[]>;
@@ -122,5 +123,6 @@ export interface Answer {
   uses: Id[];                    // records whose words went with it
   wish?: Wish;                   // something Vidura cannot do yet and would be right to do one day. It may be offered to the people who make it
   provisional?: true;            // filed as heard
+  asksDose?: true;               // a question about a tablet that was not read. Nothing offers to make a task of it
   again?: true;                  // read this sentence again when there is a connection
 }

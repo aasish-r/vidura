@@ -178,8 +178,8 @@ test('nothing found is said plainly, after one wider search', async () => {
   assert.equal((await run('how did I sleep, all of it', asking('ask_records', { missing: ['Monday and Tuesday'] }))).line, 'I do not know about Monday and Tuesday, so I cannot say.');
 });
 test('whether a tablet was taken is never worded by a model', async () => {
-  const day = me.today, at = `${day}T08:12` as const, late = `${day}T23:12` as const, one = { name: 'Thyronorm', of: day, day };
-  for (const [dose, line] of [[{ ...one, at, state: 'done', took: at }, 'Today: yes. You marked it at 08:12.'], [{ ...one, at, state: 'planned' }, 'Today: it is not marked. I cannot tell whether you took it.'], [{ ...one, at: late, state: 'planned' }, 'Today: not yet. It is due at 23:12.']] as const) { const e = asking('ask_records', { dose: { of: ['Thyronorm'], days: [day], doses: [dose], open: [] } }), a = await run('did I take my tablet?', e); assert.equal(a.line, line); assert.ok(!e.sent.some((s) => s.job === 'recall')); }
+  const day = me.today, at = `${day}T08:12` as const, late = `${day}T23:12` as const, one = { name: 'Thyronorm', day };
+  for (const [dose, line] of [[{ ...one, at, state: 'done', took: at }, 'Thyronorm, today: marked at 08:12.'], [{ ...one, at, state: 'planned' }, 'Thyronorm, today: not marked. I cannot tell whether you took it.'], [{ ...one, at: late, state: 'planned' }, 'Thyronorm, today: not marked. It is due at 23:12. I cannot tell whether you took it.']] as const) { const e = asking('ask_records', { dose: { doses: [dose], open: [] } }), a = await run('did I take my tablet?', e); assert.equal(a.line, line); assert.ok(!e.sent.some((s) => s.job === 'recall')); }
 });
 test('commands that need no model', async () => {
   const e = new Engine(); assert.equal((await run('call me Kaku', e)).address, 'Kaku'); assert.equal((await run('plan my week', e, {}, 't2')).line, 'Three placed, madam. One did not fit.'); assert.equal((await run('what now?', e, {}, 't3')).opens, 'whatNow'); assert.equal((await run('forget everything', e, {}, 't4')).opens, 'forgetEverything');

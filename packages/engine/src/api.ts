@@ -84,6 +84,8 @@ export interface Turn {
   /** `unread` is `unasked`: the question before any words go to a model, wholly in the language of the sentence. `yes` and `no` answer it with `connect`. */
   mayGo?: { ask: Line; what: Line; gets: Line; who: Line; more: Text; without: Line; yes: Text; no: Text };
   /** `unread` is `held`: what still helps. `task`: the button for `choose` with the key `task`. `try`: one sentence that this device does read. A tap puts it in the bar. Not there where their own sentence has a number: it would look like a wrong answer to it. */
+  /** No button for `task` under it: it asked about a tablet. */
+  noTask?: true;
   alone?: { task: Text; works: Text; try?: Text; invite: Text; have: Text };
   first?: { title: Text; foot: Text };                                  // the first sentence that became something, on its day: its rows say where each thing went
   sealedKind?: Text;              // state `stopped`: what kind of number was caught. Never the number. `question` then offers `seal` and `forget`; the engine holds the number until one is chosen

@@ -1,5 +1,5 @@
 // "Did I take the BP tablet yesterday?" (#77 h) and "I have taken the BP tablet, did I take the thyroid one?" (#69). Whoever trusts a wrong answer may take a second tablet.
-// One rule: the answer names the day it looked at, a day that was not understood is asked about, and a sentence that nobody read stands in every answer about the tablet it may speak of.
+// The answer states what stands on record, with the name, the day and the hour, and never a bare yes or no. What is not on record comes first. A day that was not understood is asked about. A sentence that nobody read stands in every answer about the tablet it may speak of.
 // No native speaker has read these sentences.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -37,53 +37,107 @@ test('the day that was said is the day that is looked at, in every language, and
     if (t.state === 'kept') { const r = life('09:10', [...BP(), ...THYROID()], { day: 'today' }); await r.e.say('I have taken the BP tablet.'); await r.e.run({ do: 'connect', source: 'model', on: true }); r.to('10:00', WED); t = await r.e.say(words); }
     if (want === 'odd') { assert.equal(t.state, 'asking', `${words}: ${t.line}`); assert.equal(t.line, undefined, words); assert.ok(t.question!.options.length >= 3); continue; }
     assert.equal(t.state, 'done', `${words}: ${t.question?.text}`); const line = t.line!, days = want === 'none' ? [WED] : want.split(',');
-    for (const d of days) if (d === WED) assert.match(line, /^(?:today|aaj|hoy|hoje|aujourd.hui|heute|oggi)|(?:Today|Aaj|Heute):/i, `${words}: ${line}`); else assert.ok(named(line, d), `${words}: ${line}`);
-    const yes = days.length === 1 && days[0] === '2026-12-22'; assert.equal(line.includes('09:10'), days.includes('2026-12-22'), `${words}: ${line}`); if (yes) assert.match(line, /: ?(?:yes|haan|sí|sim|oui|ja|sì)\./, `${words}: ${line}`);
+    for (const d of days) if (d === WED) assert.match(line, /, (?:today|aaj|hoy|hoje|aujourd.hui|heute|oggi) ?:/i, `${words}: ${line}`); else assert.ok(named(line, d), `${words}: ${line}`);
+    assert.ok(line.includes('BP tablet, '), `${words}: ${line}`); assert.doesNotMatch(line, /(?:^|[:.] )(?:yes|no|haan|nahi|sí|sim|não|oui|non|ja|nein|sì)[.,]/i, `${words}: ${line}`); assert.equal(line.includes('09:10'), days.includes('2026-12-22'), `${words}: ${line}`);
   }
   assert.ok(n >= 150, `${n}`);
 });
 test('the day that is asked for is chosen with a tap, and only that day is answered', async () => {
   const l = life('09:10', BP()); await l.e.say('I have taken the BP tablet.'); l.to('10:00', WED); const t = await l.e.say('Did I take the BP tablet this week?'); assert.equal(t.question!.text, 'Which day do you mean?'); assert.deepEqual(t.question!.options.map((o) => o.label), ['Today', 'Yesterday, Tue 22 Dec', 'Mon 21 Dec']);
-  await l.e.run({ do: 'choose', turn: t.id, key: 'd2' }); assert.equal((await l.e.once('turn', { id: t.id })).line, 'Yesterday, Tue 22 Dec: yes. You marked it at 09:10.');
+  await l.e.run({ do: 'choose', turn: t.id, key: 'd2' }); assert.equal((await l.e.once('turn', { id: t.id })).line, 'BP tablet, yesterday, Tue 22 Dec: marked at 09:10.');
   const on = life('10:00', BP(), undefined, WED); assert.deepEqual((await on.e.say('Did I take the BP tablet on Wednesday?')).question!.options.map((o) => o.label), ['Today', 'Yesterday, Tue 22 Dec', 'Mon 21 Dec', 'Wed 16 Dec'], 'on a Wednesday it can be two');
 });
 test('a reader that writes "today", or a week, does not overrule the words', async () => {
   const words = 'Hey so tell me honestly did I end up having taken that BP tablet';
-  for (const [rest, day, want] of [[' on Monday, I wonder', 'today', /^Mon 21 Dec: /], [' some week, I wonder', 'today', undefined], [' then, I wonder', 'this-week', undefined], [', I wonder', 'yesterday', /^Yesterday, Tue 22 Dec: /], [', I wonder', 'today', /^Today: /]] as const) {
+  for (const [rest, day, want] of [[' on Monday, I wonder', 'today', /^BP tablet, Mon 21 Dec: /], [' some week, I wonder', 'today', undefined], [' then, I wonder', 'this-week', undefined], [', I wonder', 'yesterday', /^BP tablet, yesterday, Tue 22 Dec: /], [', I wonder', 'today', /^BP tablet, today: /]] as const) {
     const l = life('10:00', BP(), { day }, WED); await l.e.run({ do: 'connect', source: 'model', on: true }); const t = await l.e.say(words + rest); if (want) assert.match(t.line ?? '', want, rest); else assert.equal(t.question?.text, 'Which day do you mean?', rest);
   }
 });
 test('two a day: the hour stands beside the day, and the part of the day that was said chooses', async () => {
   const l = life('08:11', TWO()); await l.e.say('took my metformin'); l.to('21:00');
-  assert.equal(await l.line('Did I take metformin?'), 'Today, 08:00: marked at 08:11. Today, 20:00: not marked. I cannot tell whether you took what is not marked.');
-  for (const words of ['Did I take metformin this morning?', 'Did I take metformin at 8 am?']) assert.equal(await l.line(words), 'Today, 08:00: yes. You marked it at 08:11.', words);
-  l.to('10:00', WED); assert.equal(await l.line('Did I take metformin yesterday morning?'), 'Yesterday, Tue 22 Dec, 08:00: yes. You marked it at 08:11.'); assert.equal(await l.line('Did I take metformin last night?'), `Yesterday, Tue 22 Dec, 20:00: it is not marked. ${CANNOT}`);
+  const MANY = 'I cannot tell whether you took what is not marked.'; for (const words of ['Did I take metformin?', 'Did I take metformin twice today?', 'Did I take two metformin tablets?']) assert.equal(await l.line(words), `Metformin, today, 08:00: marked at 08:11. Metformin, today, 20:00: not marked. ${MANY}`, words);
+  for (const words of ['Did I take metformin this morning?', 'Did I take metformin at 8 am?']) assert.equal(await l.line(words), 'Metformin, today, 08:00: marked at 08:11.', words); assert.equal(await l.line('Did I take metformin tonight?'), `Metformin, today, 20:00: not marked. ${CANNOT}`);
+  l.to('10:00', WED); assert.equal(await l.line('Did I take metformin yesterday morning?'), 'Metformin, yesterday, Tue 22 Dec, 08:00: marked at 08:11.'); assert.equal(await l.line('Did I take metformin last night?'), `Metformin, yesterday, Tue 22 Dec, 20:00: not marked. ${CANNOT}`);
+});
+test('"last night" is one night in the morning, and after midnight both that it can be', async () => {
+  const l = life('21:05', medicine('BP tablet', '21:00')); await l.e.say('took the BP tablet'); l.to('00:40', WED); const both = 'BP tablet, yesterday, Mon 21 Dec: not marked. BP tablet, today, Tue 22 Dec: marked at 21:05. I cannot tell whether you took what is not marked.';
+  for (const words of ['Did I take the BP tablet last night?', 'Did I take the BP tablet yesterday?']) assert.equal(await l.line(words), both, words); assert.equal(await l.line('Did I take the BP tablet?'), 'BP tablet, today, Tue 22 Dec: marked at 21:05.');
+  l.to('07:30', WED); for (const words of ['Did I take the BP tablet last night?', 'Did I take the BP tablet at night?', 'Did I take the BP tablet yesterday?']) assert.equal(await l.line(words), 'BP tablet, yesterday, Tue 22 Dec: marked at 21:05.', words); assert.match((await l.line('raat ko BP ki goli li kya?'))!, /^BP tablet, kal, Tue 22 Dec: 21:05/); assert.equal(await l.line('Did I take the BP tablet?'), 'BP tablet, today: not marked. It is due at 21:00. I cannot tell whether you took it.');
 });
 test('a dose of the night is found from both days, and says its own date', async () => {
-  const l = life('00:40', medicine('BP tablet', '00:30'), undefined, WED); await l.e.say('took the BP tablet'); assert.equal(await l.line('Did I take the BP tablet?'), 'Wed 23 Dec: yes. You marked it at 00:40.');
-  l.to('12:00', WED); assert.equal(await l.line('Did I take the BP tablet?'), 'Today: yes. You marked it at 00:40.'); assert.match((await l.line('Did I take the BP tablet last night?'))!, /Yesterday, Tue 22 Dec, 00:30: not marked\. Today, 00:30: marked at 00:40\./);
+  const l = life('00:40', medicine('BP tablet', '00:30'), undefined, WED); await l.e.say('took the BP tablet'); const own = 'BP tablet, Wed 23 Dec, 00:30: marked at 00:40.'; assert.equal(await l.line('Did I take the BP tablet?'), own);
+  l.to('12:00', WED); assert.equal(await l.line('Did I take the BP tablet?'), 'BP tablet, today, 00:30: marked at 00:40.'); assert.equal(await l.line('Did I take the BP tablet last night?'), 'BP tablet, today, 00:30: marked at 00:40.');
 });
-test('"Did I miss it?" is not answered with yes, and "when" is answered with the last one', async () => {
+test('what is not on record comes first, and nobody gets the mark of another tablet for it', async () => {
+  const l = life('10:00', BP()); await l.e.say('took the BP tablet'); l.to('10:08');
+  for (const [words, thing] of [['Did I take the thyroid tablet?', 'thyroid tablet'], ['Did I take the thyroid one?', 'thyroid tablet'], ['Did I take the syrup?', 'syrup'], ['Did I take the insulin?', 'insulin'], ["Did I take Papa's BP tablet?", "Papa's BP tablet"], ['Did I take my vitamin tablet?', 'vitamin tablet'], ['Did I take Dolo?', 'Dolo'], ['thyroid tablet vesukunnana?', 'thyroid tablet'], ['thyroid mathirai saptena?', 'thyroid']] as const) { const line = (await l.line(words))!; assert.ok(line.startsWith(`I know of no ${thing}`) && line.endsWith('. Marked today: BP tablet, 10:00.'), `${words}: ${line}`); }
+  for (const words of ['¿Tomé la pastilla para la tiroides?', 'Tomei o xarope?', "Ai-je pris le comprimé pour la thyroïde ?", 'Habe ich die Schilddrüsen Tablette genommen?', 'Ho preso la pillola della tiroide?', 'thyroid ki goli li kya?', 'Papa ki goli li kya?']) assert.match((await l.line(words))!, /^(?:No me consta|Não tenho|Je n'ai rien|Das steht|Non ho nulla|Thyroid ki goli mere|Papa ki goli mere|I know of no xarope).*BP tablet, 10:00\.$/, words);
+  assert.equal(await l.line('Did I take the BP tablet and the syrup?'), 'I know of no syrup. BP tablet, today: marked at 10:00.'); assert.equal(await l.line('Did I take the thyroid tablet yesterday?'), `I know of no thyroid tablet. BP tablet, yesterday, Mon 21 Dec: not marked. ${CANNOT}`);
+  // Two people: each has their own.
+  const two = life('10:00', [...BP(), ...medicine("Papa's BP tablet", '08:00', {}, 'papa')]); await two.e.say('took my BP tablet'); assert.equal(await two.line('Did I take my BP tablet?'), 'BP tablet, today: marked at 10:00.'); assert.equal(await two.line("Did I take Papa's BP tablet?"), `Papa's BP tablet, today: not marked. ${CANNOT}`);
+  // Nothing on record at all.
+  const none = life('10:00', []); assert.equal(await none.line('Did I take the thyroid tablet?'), `I know of no thyroid tablet. Today: nothing is marked. ${CANNOT}`); assert.equal(await none.line('Did I take my tablet?'), `Today: nothing is marked. ${CANNOT}`);
+});
+test('a mark on a day when nothing was due is stated, also when it was said without an hour', async () => {
+  const l = life('10:00', medicine('BP tablet', '09:00', { rule: { freq: 'week', on: [1], from: '2026-12-07', at: '09:00' } }), undefined, WED); await l.e.say('I took the BP tablet');
+  for (const words of ['Did I take it?', 'Did I take the BP tablet?']) assert.equal(await l.line(words), 'BP tablet, today: marked at 10:00.', words); assert.equal(await l.line('Did I take the BP tablet yesterday?'), `BP tablet, yesterday, Tue 22 Dec: nothing is marked, and nothing was due. ${CANNOT}`); assert.equal(await l.line('When did I last take the BP tablet?'), 'BP tablet: last marked today, 10:00.');
+  // Said twice there are two marks, and the hour of each tells them apart.
+  l.to('13:16', WED); await l.e.say('I took the BP tablet'); assert.equal(await l.line('Did I take the BP tablet?'), 'BP tablet, today: marked at 10:00. BP tablet, today: marked at 13:16.');
+});
+test('left out, undone and moved are stated as they stand', async () => {
+  const said = async (...words: string[]) => { const l = life('09:05', BP()); for (const w of words) await l.e.say(w); return l.line('Did I take the BP tablet?'); };
+  assert.equal(await said('skip my BP tablet today'), 'BP tablet, today: left out.'); assert.equal(await said('took the BP tablet', 'undo'), `BP tablet, today: not marked. ${CANNOT}`); assert.equal(await said('move my BP tablet to 11 am today'), 'BP tablet, today: not marked. It is due at 11:00. I cannot tell whether you took it.');
+});
+test('"Did I miss it?" gets the same statement, and "when" the last mark, with what nobody read', async () => {
   const l = life('09:10', [...BP(), ...THYROID()]); await l.e.say('I have taken the BP tablet.'); l.to('10:00', WED);
-  for (const words of ['Did I miss the BP tablet yesterday?', 'Did I forget the BP tablet yesterday?']) assert.equal(await l.line(words), 'Yesterday, Tue 22 Dec: marked at 09:10.', words);
-  assert.equal(await l.line('When did I last take the BP tablet?'), 'The last one that is marked: yesterday, Tue 22 Dec, 09:10.'); assert.equal(await l.line('When did I last take the thyroid tablet?'), `None is marked. ${CANNOT}`);
+  for (const words of ['Did I miss the BP tablet yesterday?', 'Did I forget the BP tablet yesterday?']) assert.equal(await l.line(words), 'BP tablet, yesterday, Tue 22 Dec: marked at 09:10.', words);
+  for (const words of ['When did I last take the BP tablet?', 'When did I take the BP tablet?']) assert.equal(await l.line(words), 'BP tablet: last marked yesterday, Tue 22 Dec, 09:10.', words);
+  const u = life('10:00', BP()); await u.e.say('finally swallowed that BP tablet, was late'); u.to('10:00', WED); assert.equal(await u.line('When did I last take the BP tablet?'), 'You said at 10:00 (yesterday, Tue 22 Dec): “finally swallowed that BP tablet, was late” I have not read that. BP tablet: no mark is on record. I cannot tell whether you took it.');
 });
 test('one thing told and one asked in a sentence: both are read, or the sentence stands in every answer', async () => {
-  const read = 'BP tablet, 09:00: taken. Thyroid tablet, today: it is not marked. I cannot tell whether you took it.';
-  for (const words of ['I have taken the BP tablet, did I take the thyroid one?', 'I have taken the BP tablet. Did I take the thyroid tablet?', 'Did I take the thyroid tablet? I have taken the BP tablet.', 'I have taken the BP tablet but did I take the thyroid one?']) { const l = life('09:40', [...BP(), ...THYROID()]); assert.equal(await l.line(words), read, words); assert.equal(l.taken(), 1, words); assert.equal(await l.line('Did I take the BP tablet?'), 'Today: yes. You marked it at 09:40.', words); }
+  const read = `BP tablet, 09:00: taken. Thyroid tablet, today: not marked. ${CANNOT}`;
+  for (const words of ['I have taken the BP tablet, did I take the thyroid one?', 'I have taken the BP tablet. Did I take the thyroid tablet?', 'Did I take the thyroid tablet? I have taken the BP tablet.', 'I have taken the BP tablet but did I take the thyroid one?']) { const l = life('09:40', [...BP(), ...THYROID()]); assert.equal(await l.line(words), read, words); assert.equal(l.taken(), 1, words); assert.equal(await l.line('Did I take the BP tablet?'), 'BP tablet, today: marked at 09:40.', words); }
   // Not read: nothing is marked, and no answer about either of the two leaves the sentence out. Also a "yes", and also on the next day.
-  for (const words of ['I think I have taken the BP tablet, but did I take the thyroid one?', 'finally swallowed that BP tablet did I take the thyroid one?', 'popped the BP tablet or was that the thyroid one?']) {
-    const l = life('09:40', [...BP(), ...THYROID()]), said = `You said at 09:40: “${words}” I have not read that. `; assert.equal((await l.e.say(words)).state, 'kept', words); assert.equal(l.taken(), 0, words);
-    for (const ask of ['Did I take the BP tablet?', 'Did I take the thyroid tablet?']) assert.equal(await l.line(ask), `${said}Today: it is not marked. ${CANNOT}`, `${words} ${ask}`);
-    await l.e.say('took the BP tablet'); assert.equal(await l.line('Did I take the BP tablet?'), `${said}Today: yes. You marked it at 09:40.`, words);
-    l.to('10:00', WED); assert.match((await l.line('Did I take the BP tablet yesterday?'))!, /^You said at 09:40 \(yesterday, Tue 22 Dec\): .+ Yesterday, Tue 22 Dec: yes\./, words); assert.equal(await l.line('Did I take the BP tablet?'), `Today: it is not marked. ${CANNOT}`, 'and says nothing about today');
+  // Only the half that tells is quoted: a question is nothing that was said. A doubt of their own is, whole, and for both tablets that it names.
+  for (const [words, half] of [['I think I have taken the BP tablet, but did I take the thyroid one?', 'I think I have taken the BP tablet'], ['finally swallowed that BP tablet did I take the thyroid one?', 'finally swallowed that BP tablet'], ['popped the BP tablet or was that the thyroid one?', 'popped the BP tablet or was that the thyroid one?']]) {
+    const l = life('09:40', [...BP(), ...THYROID()]), said = `You said at 09:40: “${half}” I have not read that. `; assert.equal((await l.e.say(words)).state, 'kept', words); assert.equal(l.taken(), 0, words);
+    assert.equal(await l.line('Did I take the BP tablet?'), `${said}BP tablet, today: not marked. ${CANNOT}`, words);
+    await l.e.say('took the BP tablet'); assert.equal(await l.line('Did I take the BP tablet?'), `${said}BP tablet, today: marked at 09:40.`, words);
+    l.to('10:00', WED); assert.match((await l.line('Did I take the BP tablet yesterday?'))!, /^You said at 09:40 \(yesterday, Tue 22 Dec\): .+ BP tablet, yesterday, Tue 22 Dec: marked at 09:40\.$/, words); assert.equal(await l.line('Did I take the BP tablet?'), `BP tablet, today: not marked. ${CANNOT}`, 'and says nothing about today');
   }
   // It names one and speaks of the other too.
   const l = life('09:40', [...BP(), ...THYROID()]); await l.e.say('swallowed the thyroid tablet somehow and the other one too'); assert.match((await l.line('Did I take the BP tablet?'))!, /^You said at 09:40: /);
   // A question alone says nothing about a tablet.
-  const q = life('09:40', BP()); await q.e.say('is the BP tablet the white thing in the drawer?'); assert.equal(await q.line('Did I take the BP tablet?'), `Today: it is not marked. ${CANNOT}`);
+  const q = life('09:40', BP()); for (const w of ['is the BP tablet the white thing in the drawer?', 'is it the white one, the BP tablet?', 'where is the BP tablet box']) await q.e.say(w); assert.equal(await q.line('Did I take the BP tablet?'), `BP tablet, today: not marked. ${CANNOT}`);
 });
-test('a day without a dose says so, and somebody else\'s question goes another way', async () => {
-  const weekly = medicine('BP tablet', '09:00', { rule: { freq: 'week', on: [1], from: '2026-12-07', at: '09:00' } }), l = life('10:00', weekly, undefined, WED); assert.equal(await l.line('Did I take the BP tablet yesterday?'), `Yesterday, Tue 22 Dec: nothing is marked, and no dose was due. ${CANNOT}`);
-  for (const words of ['Did I buy the BP tablet yesterday?', 'Did I take the bus yesterday?', 'Can I take the BP tablet with milk?']) assert.doesNotMatch((await l.line(words)) ?? '', /marked/, words);
+test('a name fits by a word of it, whatever hour, amount or script stands beside it, and is not denied', async () => {
+  const at = (recs: Rec[]) => life('08:10', recs), denied = /know of no|record mein nahi|consta|steht bei mir/, M = 'Metformin, today, 08:00: ';
+  const two = at(TWO()); await two.e.say('took metformin'); for (const words of ['Did I take the 8 am metformin?', 'Did I take metformin 500?', 'Did I take the 500 mg metformin tablet?']) assert.equal(await two.line(words), `${M}marked at 08:10.`, words);
+  const hindi = at(medicine('बीपी की गोली', '08:00')); for (const words of ['बीपी की गोली ली क्या?', 'Did I take the BP tablet?', 'गोली ली क्या?']) { const line = (await hindi.line(words))!; assert.match(line, /^बीपी की गोली, /, words); assert.doesNotMatch(line, denied, words); }
+  const b12 = at(medicine('Vitamin B12 tablet', '08:00')); for (const words of ['Did I take B12?', 'Did I take vitamin B12?', 'Did I take my vitamins?', 'Did I take the vitamin?', 'Did I take my vitamin tablet?']) assert.match((await b12.line(words))!, /^Vitamin B12 tablet, today: not marked/, words); for (const words of ['Did I take Vitamin D?', 'Did I take the vitamin D tablet?']) assert.match((await b12.line(words))!, /^I know of no vitamin D/i, words);
+  for (const words of ['Did I take my BP?', 'Did I take the BP?']) { const bp = at(BP()); assert.equal(await bp.line(words), 'BP tablet, today: not marked. It is due at 09:00. I cannot tell whether you took it.', words); }
+  const own = at(medicine('Thyronorm', '08:00')); for (const words of ['Did I take the thyroid tablet?', 'Habe ich die Schilddrüsen Tablette genommen?', '¿Tomé la pastilla para la tiroides?']) { const line = (await own.line(words))!; assert.match(line, /^Thyronorm, /, words); assert.doesNotMatch(line, denied, words); }
+  assert.equal(await own.line('Did I take the BP tablet?'), `I know of no BP tablet. Thyronorm, today: not marked. ${CANNOT}`, 'and what is on record is not left out where it is not marked');
+  const both = at([...medicine('BP tablet', '08:00'), ...medicine('Calcium', '08:00')]); await both.e.say('took the BP tablet'); for (const words of ['Did I take the calcium and BP tablets?', 'Did I take the BP tablet and the calcium?', 'Which tablets did I take today?', 'How many tablets did I take today?']) { const line = (await both.line(words))!; assert.match(line, /BP tablet, today: marked at 08:10\./, words); assert.match(line, /Calcium, today: not marked\./, words); assert.doesNotMatch(line, denied, words); }
+  // "The vitamin" is every one that is called so, each by its name.
+  const vits = at([...medicine('Vitamin D', '08:00'), ...medicine('Vitamin B12 tablet', '08:00', {}, 'b'), ...medicine('Calcium', '08:00', {}, 'c')]); for (const words of ['Did I take the vitamin?', 'Did I take my vitamins?']) { const line = (await vits.line(words))!; assert.match(line, /Vitamin D, today: not marked\. Vitamin B12 tablet, today: not marked\./, words); assert.doesNotMatch(line, /Calcium|sure/, words); }
+  const none = at([]); assert.equal(await none.line('When did I last take my tablet?'), 'No medicine with an hour is on record.'); assert.equal(await none.line('When did I last take the thyroid tablet?'), 'I know of no thyroid tablet.');
+});
+test('a name that nobody can match for certain is said to be unsure, all marks are listed, and none is picked', async () => {
+  const asks = async (recs: Rec[], words: string, mark = true) => { const l = life('08:10', recs); if (mark) for (const h of l.e.store.between('2026-12-22', '2026-12-22').filter((x) => x.act === 'do')) await l.e.run({ do: 'tick', id: h.id, done: true }); return (await l.line(words))!; };
+  const unsure = /^(?:I am not sure which one you mean\. |Pakka nahi ki kaunsi dawai ki baat hai\. )/;
+  // Another script on either side, half a name, a slip in it, another strength, another kind.
+  for (const [name, all] of [['बीपी की गोली', 'थायरॉइड की गोली ली क्या?|पापा की गोली ली क्या?|Did I take the thyroid tablet?|Did I take Metformin?'], ['BP tablet', 'थायरॉइड की गोली ली क्या?|थायराइड की गोली ली क्या?|థైరాయిడ్ మాత్ర వేసుకున్నానా?'], ['బీపీ మాత్ర', 'థైరాయిడ్ మాత్ర వేసుకున్నానా?'], ['பிபி மாத்திரை', 'தைராய்டு மாத்திரை சாப்பிட்டேனா?'], ['बीपी की गोली', 'पापा की बीपी की गोली ली क्या?'], ['पापा की बीपी की गोली', 'बीपी की गोली ली क्या?|Did I take the BP tablet?'], ['BP tablet', 'పాపా BP మాత్ర వేసుకున్నానా?'], ['Thyronorm 50', 'Did I take Thyronrom?|Did I take Thyronorm 25?'], ['Metformin', 'Did I take Metformin SR?']]) for (const words of all.split('|')) {
+    const line = await asks(medicine(name, '08:00'), words); assert.match(line, unsure, `${name}: ${words}: ${line}`); assert.ok(line.includes(`${name}, 08:10.`), `${words}: ${line}`); const open = await asks(medicine(name, '08:00'), words, false); assert.match(open, unsure, words); assert.match(open, /(?:I cannot tell whether you took it|kehna mushkil hai)\.$/, `${words}: not marked is not "not taken"`);
+  }
+  assert.equal(await asks([...medicine('BP tablet', '08:00'), ...medicine('Calcium', '08:00', {}, 'other')], 'थायरॉइड की गोली ली क्या?'), 'Pakka nahi ki kaunsi dawai ki baat hai. Aaj mark hai: BP tablet, 08:10; Calcium, 08:10.', 'all of them, and none is picked');
+  assert.match(await asks([...medicine('Calcium', '08:00'), ...medicine('Vitamin D', '08:00', {}, 'other')], 'Did I take vitamin C?'), /^I know of no vitamin C\. /, 'and this one is certain');
+});
+test('a question about a tablet is read without its mark, is not quoted, and nobody offers to make a task of it', async () => {
+  const l = life('09:10', BP()); assert.equal(await l.line('maine BP goli li kya'), `BP tablet, today: not marked. ${CANNOT}`); await l.e.say('took the BP tablet'); assert.equal(await l.line('Have I already had my BP tablet today?'), 'BP tablet, today: marked at 09:10.');
+  const u = life('09:10', BP()); await u.e.run({ do: 'connect', source: 'model', on: false }); const t = await u.e.say('is the BP tablet the white thing in the drawer?'); assert.equal(t.unread, 'held'); assert.equal(t.noTask, true); assert.ok((await u.e.once('day', { day: '2026-12-22' })).waiting!.every((w) => !w.held));
+  const other = await u.e.say('is the blue thing in the drawer hers?'); assert.equal(other.unread, 'held'); assert.equal(other.noTask, undefined);
+});
+test('somebody else\'s question goes another way', async () => {
+  const l = life('10:00', BP()); for (const words of ['Did I buy the BP tablet yesterday?', 'Did I take the bus yesterday?', 'Can I take the BP tablet with milk?', 'Should I take the BP tablet?', 'Have I taken a decision on the flat?', 'When did I last take a holiday?', 'When did I last take a photo of the bill?', 'Did I have a meeting on Tuesday?', 'Did I take it to the shop?', 'Did I do it?', 'Did I take it seriously?', 'Did I take my tablet to work?', 'Did I take my medicines with me?', 'Did I take my BP reading?']) { const t = await l.e.say(words); assert.doesNotMatch(t.line ?? '', /marked/, words); assert.equal(t.question, undefined, words); }
 });

@@ -98,7 +98,7 @@ export async function turn(said: string, h: Hands): Promise<Answer> {
     return { ...nothing(keep), state: 'stopped', line: say(k.seal ? 'sealedCaught' : 'secretCaught', { kind }, quiet), sealed: { name: kind, seal: k.seal } };
   }
   if (LISTS.test(text)) { const all = [...new Map((h.me.medicines ?? []).filter((m) => m.at && m.says).map((m) => [`${m.name} ${m.says}`, `${m.name}, ${m.says}`])).values()]; return { ...nothing(keep), state: 'done', line: all.length ? say('myMedicines', { list: all.join('; ') }, quiet) : say('noMedicines', {}, quiet) }; }
-  if (h.me.medicines?.length) await doses();
+  if (h.me.medicines?.length || (/[?？]/.test(text) && (saysMedicine(text) || namesOne(text)))) await doses();
   const no = h.me.noting && !asks(text) ? undefined : await declined(undated(text, h.me), h, v, keep); if (no) return no;
   const asked = h.me.asked, here = await heardTaken(text, h.me) ?? asksTaken(text, h.me) ?? readHere(text, { open: h.me.open.map((o) => o.name), name: h.me.name, address: h.me.address, today: h.me.today, medicines: h.me.medicines, names: namesOf(h.me) });
   if (!h.me.noting && h.me.medicines?.length) { const both = await toldAndAsked(text, h, v, keep); if (both) return both; }
@@ -154,7 +154,7 @@ export async function turn(said: string, h: Hands): Promise<Answer> {
   if (wants(text, h.me)) return { ...await carryOut(limited({ acts: here?.acts ?? [], unsure: 'none' }, text, h.me), text, h, mask, v, keep, sent, true), ...later };
   if (alone) return { ...await carryOut(alone, text, h, mask, v, keep, sent, true), provisional: true, ...later };
   const weighing = await bare(text, h, mask, v, keep, sent); if (weighing) return { ...weighing, ...later };
-  return { ...nothing(keep), line: without(got.why, h, v), sent, ...later };
+  return { ...nothing(keep), line: without(got.why, h, v), sent, ...((h.me.medicines?.length || saysMedicine(text) || namesOne(text)) && (await doses())?.asksOfDose(text, h.me.medicines ?? []) ? { asksDose: true as const } : {}), ...later };
 }
 
 /** One name, with what stands behind the name of a medicine: "Korvanil forte", "Korvanil 10 mg", "Korvanil dose". */
@@ -257,7 +257,7 @@ async function toldAndAsked(text: string, h: Hands, v: Voice, keep: string): Pro
     const cut = [text.slice(0, m.index), text.slice(m.index + m[0].length)].map((x) => x.trim().replace(/^(?:and|but|so) /i, '')); if (!cut[0] || !cut[1]) continue;
     for (const [told, asked] of [[cut[0], cut[1]], [cut[1], cut[0]]]) {
       if (/[?？]/.test(told)) continue; const had = await heardTaken(told.replace(/[.!,;]+$/, ''), h.me), q = had && asksTaken(`${asked.replace(/[?？.!]+$/, '')}?`, h.me); if (!had || !q || rules!.daysAsked(asked, h.me.today).odd) continue;
-      const mask = new Mask(h.me), a = await carryOut(had, told, h, mask, v, keep, []), b = await answerIt([{ do: 'ask_records', what: q.acts[0].what, when: {}, said: asked, took: { days: [], named: true } }], asked, h, mask, v, nothing(keep), true); return { ...a, line: [a.line, b.line].filter(Boolean).join(' ') };
+      const mask = new Mask(h.me), a = await carryOut(had, told, h, mask, v, keep, []), b = await answerIt([{ do: 'ask_records', what: q.acts[0].what, when: {}, said: asked }], asked, h, mask, v, nothing(keep), true); return { ...a, line: [a.line, b.line].filter(Boolean).join(' ') };
     }
   } return undefined;
 }
@@ -937,16 +937,17 @@ async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v: Voice
   /** A thing of a word or three can be named in a sentence of ours. A whole question pasted into one is broken. */
   const nothingOf = (x: string) => (x.trim().split(/\s+/).length < 4 && x.trim() !== said.trim() ? say('foundNothing', { words: x.trim() }, quiet) : say('notTold', {}, quiet));
   const seen: Looked = { found: [], sums: [], missing: [] }, words = q[0].what || said, any = () => seen.found.length || seen.sums.length;
-  const meds = h.me.medicines ?? [], rules = meds.length ? await doses() : undefined; if (meds.length && !rules) return { ...a, state: 'kept', line: say('failed', {}, quiet), again: true };
-  const tells = !!rules?.asksTook(said), mine = (tells ? rules!.askedOf : namedIn)(owned(said), meds).map((m) => m.name), dosing = tells && (mine.length || q.some((x) => saysMedicine(`${x.what} ${usual(said, meds)}`))) ? rules!.daysAsked(usual(said, meds), h.me.today) : undefined, w = q[0].when;
-  // Which day it is about is in their words. A week, or a day that nobody understood, is asked, and never answered with today (#77 h).
-  if (dosing && !h.me.doseDay && !rules!.asksWhen(said, dosing) && (dosing.odd || (!dosing.days.length && (w.week || w.month || w.untilDay || (w.day && w.day > h.me.today))))) return { ...a, state: 'asking', question: rules!.whichDay(dosing, h, v) };
-  const took = dosing && { days: h.me.doseDay ? [h.me.doseDay] : dosing.days.length ? dosing.days : [w.day ?? h.me.today], ...(!h.me.doseDay && rules!.asksWhen(said, dosing) ? { last: true as const } : {}) };
-  const look = async (x: Query) => { const l = await h.look({ ...x, ...(mine.length ? { mine } : {}), ...(took ? { took } : {}) }); seen.found.push(...l.found); seen.sums.push(...l.sums); seen.missing.push(...l.missing); seen.dose ??= l.dose; };
+  const meds = h.me.medicines ?? [], rules = meds.length || saysMedicine(said) || namesOne(said) ? await doses() : undefined; if (meds.length && !rules) return { ...a, state: 'kept', line: say('failed', {}, quiet), again: true };
+  const tells = !!rules?.asksTook(said) && (rules.askedOf(owned(said), meds).length > 0 || q.some((x) => saysMedicine(`${x.what} ${usual(said, meds)}`))), dosing = tells ? rules!.daysAsked(usual(said, meds), h.me.today, h.me.now) : undefined, w = q[0].when;
+  const mine = tells ? [] : namedIn(owned(said), meds).map((m) => m.name), look = async (x: Query) => { const l = await h.look(mine.length ? { ...x, mine } : x); seen.found.push(...l.found); seen.sums.push(...l.sums); seen.missing.push(...l.missing); };
+  // Whether a tablet was taken is the most dangerous sentence Vidura says, so no model says it, and no yes and no no stands in it: only what is on record, with its name, its day and its hour (decision 151).
+  if (dosing) {
+    const last = !h.me.doseDay && rules!.asksWhen(said, dosing), days = h.me.doseDay ? [h.me.doseDay] : dosing.days.length ? dosing.days : [w.day ?? h.me.today];
+    // Which day it is about is in their words. A week, or a day that nobody understood, is asked, and never answered with today (#77 h).
+    if (!h.me.doseDay && !last && (dosing.odd || (!dosing.days.length && (w.week || w.month || w.untilDay || (w.day && w.day > h.me.today))))) return { ...a, state: 'asking', question: rules!.whichDay(dosing, h, v) };
+    const l = await h.look({ ...q[0], took: { days, ...(last ? { last: true as const } : {}) } }); if (l.dose) return { ...a, state: 'done', line: rules!.doseAnswer(l.dose, said, { ...dosing, days }, h, v) };
+  }
   for (const x of q) await look(x);
-  // Whether a tablet was taken is the most dangerous sentence Vidura says, so no model says it.
-  // What they said themselves, and nobody read, stands before it (#69).
-  if (seen.dose) return { ...a, state: 'done', line: (rules ?? await import('./dose-asked.ts')).doseAnswer(seen.dose, said, dosing ?? { days: [], rest: '' }, h, v, q[0].took?.named) };
   if (!any() && !seen.missing.length) {
     const r = await send('widen_search', { question: mask.hide(said.replace(/\s+/g, ' ')).slice(0, 400) }), other = r.ok ? (r.out as { words?: unknown })?.words : [];
     const more = Array.isArray(other) ? other.filter((x): x is string => typeof x === 'string' && /^[\p{L}\p{M}'-]{2,30}$/u.test(x)).slice(0, 6) : []; if (more.length) await look({ ...q[0], what: more.join(' ') });

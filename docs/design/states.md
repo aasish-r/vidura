@@ -149,9 +149,9 @@ The commonest reminder has the most dangerous copy.
 
 | State | Row | Asked "Did I take it?" |
 | --- | --- | --- |
-| Marked | "08:00, taken 08:12" | "Today: yes. You marked it at 08:12." |
-| Due, not marked | "08:00, not marked" in `attention` | "Today: it is not marked. I cannot tell whether you took it." |
-| Not due | "20:00" | "Today: not yet. It is due at 20:00." |
+| Marked | "08:00, taken 08:12" | "Thyronorm, today: marked at 08:12." |
+| Due, not marked | "08:00, not marked" in `attention` | "Thyronorm, today: not marked. I cannot tell whether you took it." |
+| Not due | "20:00" | "Thyronorm, today: not marked. It is due at 20:00. I cannot tell whether you took it." |
 
 "Not marked" is never "not taken" or "missed". Vidura never advises taking another. One ring, one more after 30 minutes, then silence. **After "Taken", nothing about that tablet rings again that day.** R2's open key cannot be used while the phone is locked, so "Taken" on the lock screen must cancel the next ring at once, without opening the records, and file itself at the next unlock. Reviews of a leading medicine app name exactly that fault, and one says it made them doubt themselves.
 

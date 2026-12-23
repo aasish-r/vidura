@@ -75,5 +75,5 @@ export interface Deed {
 }
 /** A question the phone can put to its own records: what to weigh, or what to look up. */
 /** `mine`: the medicines on record that the words name, and nobody else's. Only the rules for reading know that. */
-/** `took`: it asks whether a medicine was taken, on these days, or when it was last. `named`: the answer names it, because the sentence spoke of another one too. */
-export interface Query { mine?: string[]; took?: { days: Day[]; last?: true; named?: true }; do: 'choice' | 'ask_records' | 'ask_words' | 'ask_known'; what: string; gloss?: string; who?: Who; money?: Money; when: When; said: string }
+/** `took`: it asks whether a medicine was taken, on these days, or when it was last. */
+export interface Query { mine?: string[]; took?: { days: Day[]; last?: true }; do: 'choice' | 'ask_records' | 'ask_words' | 'ask_known'; what: string; gloss?: string; who?: Who; money?: Money; when: When; said: string }

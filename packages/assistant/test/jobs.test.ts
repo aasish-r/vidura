@@ -23,7 +23,7 @@ test('no job can cost more than its row says', () => {
 });
 test('only the three models this product may use, with settings each of them accepts', () => {
   for (const n of names) {
-    const b = body(n, {}); assert.match(b.model, /^claude-(haiku-5-5|sonnet-5-6|opus-5-6)$/); if (b.model !== 'claude-haiku-5-5') { assert.ok(!('thinking' in b)); assert.equal(b.output_config.effort, n === 'understand' ? 'low' : 'medium'); } else assert.deepEqual(b.thinking, { type: 'disabled' });
+    const b = body(n, {}); assert.match(b.model, /^claude-(haiku-5-5|sonnet-5-6|opus-5-6)$/); if (b.model !== 'claude-haiku-5-5') { assert.ok(!('thinking' in b)); assert.equal(b.output_config.effort, n === 'understand' || n === 'sort' ? 'low' : 'medium'); } else assert.deepEqual(b.thinking, { type: 'disabled' });
     type Shape = { type?: string; additionalProperties?: boolean; required?: string[]; properties?: Record<string, Shape>; items?: Shape };
     const strict = (s: Shape): void => { if (s.type === 'object') { assert.equal(s.additionalProperties, false); assert.deepEqual(s.required, Object.keys(s.properties ?? {})); for (const p of Object.values(s.properties ?? {})) strict(p); } if (s.items) strict(s.items); }; strict(body(n, {}, 'whole').output_config.format.schema as Shape);
     // In the short form a field may be left out, and none may be added.
@@ -43,7 +43,7 @@ const AGREED: Record<string, string> = {
   'weigh 9': 'choice<400 form<260 facts*<2400 earlier<300 rules*<600 lang<20 mood<10 -> {tongue:string kind:cost|heavier|theirs|which|light line:string quote:string}',
   'weigh 10': 'choice<400 form<1000 facts*<2400 earlier<300 rules*<600 lang<20 mood<10 -> {tongue:string kind:cost|heavier|theirs|which|light line:string quote:string}',
   'look 1': 'choice<400 facts*<2400 line<400 earlier<300 -> {ok:boolean why:string}',
-  'sort 1': 'choice<400 -> {worst:string kind:everyday|check|stop|see|tell|alone|threat|body|law|money|child|home|unsure}',
+  'sort 1': 'choice<400 -> {kind:everyday|check|stop|see|tell|alone|threat|body|law|money|child|home|unsure}',
   'careful 1': 'kind<20 ours<400 choice<400 facts*<2400 lang<20 -> {tongue:string line:string}',
   'recall 7': 'question<400 found*<6000 sums*<1200 missing*<400 lang<20 mood<10 -> {tongue:string line:string show:[string] enough:yes|partly|no}',
   'read_paper 1': 'paper*<8000 -> {is:paid|received|returned|due|none shop:string amount:string date:string what:string}',

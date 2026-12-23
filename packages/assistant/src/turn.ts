@@ -4,6 +4,7 @@ import { type Day, addDays, counted, dow, firstDays, fold, instant, wallAt } fro
 import { act, type Act, type Deed, isWrite, type Money, type Query, type Reading } from './acts.ts';
 import { decimals, goalIn, meantBy, type Parsed, parseAmount, parseMeasure } from './amounts.ts';
 import { careScreen, danger, doubtful, joking, whoWasTold } from './care.ts';
+import { inPeril, perilLine } from './danger.ts';
 import { cap, confirm, daysText, described, hasDays, plainVoice, whenText } from './confirm.ts';
 import { END_SAID, onDays, type Rhythm, rhythmText } from './rhythm.ts';
 import { inSentence } from './phrase.ts';
@@ -129,7 +130,7 @@ export async function turn(said: string, h: Hands): Promise<Answer> {
   const got = await understand(text, h, mask, sent);
   if ('reading' in got) return carryOut(got.reading, text, h, mask, v, keep, sent);
   // Nobody has read it, so nobody can say that a heavy word meant nothing. The page is shown, and the sentence is read when there is a connection.
-  if (doubtful(text)) return { ...care(keep, h, v), sent, ...(got.why === 'leak' || got.why === 'doubt' || got.why === 'refused' ? {} : { again: true as const }) };
+  if (doubtful(text) || inPeril(text)) return { ...care(keep, h, v, text), sent, ...(got.why === 'leak' || got.why === 'doubt' || got.why === 'refused' ? {} : { again: true as const }) };
   // The model declined. That is no fault, and nobody should try it again: the line of its kind, or the plain one.
   const is = got.why === 'refused' ? leaning(text, h.me.people) : undefined; if (got.why === 'refused' && (is || !here)) return { ...nothing(keep), line: say(is ? SAYS[is] : 'notMine', {}, quiet), sent };
   if (got.why === 'leak') return { ...nothing(keep), line: say('notSentSafe', {}, quiet), sent };
@@ -940,8 +941,9 @@ async function commit(given: Deed[], h: Hands, v: Voice, keep: string, sent: Ans
   return { ...base, opens: 'planned', line: left ? say('placedNotAll', { n: count(n, v.other ?? v.lang), left: count(left, v.other ?? v.lang) }, v) : n ? say('placed', { n: count(n, v.other ?? v.lang) }, v) : say('nothingToPlace', {}, v) };
 }
 
-function care(keep: string, h: Hands, v: Voice): Answer {
-  return { ...nothing(keep), state: 'care', line: say('care', {}, plainVoice(v)), care: careScreen(h.me.country, h.me.chosen) };
+/** `said`: where it speaks of somebody else who may be in danger, the line says what to do now. */
+function care(keep: string, h: Hands, v: Voice, said = ''): Answer {
+  const now = said && !danger(said) ? inPeril(said) : undefined; return { ...nothing(keep), state: 'care', line: now ? perilLine(now, v, h.me.country) : say('care', {}, plainVoice(v)), care: careScreen(h.me.country, h.me.chosen) };
 }
 
 /** Taking or giving something, in the languages of the first readers. A refusal is about a dose unless it is plainly about a reading, so that nobody who asks "how much for a 30 kilo child" is told about readings. */
@@ -979,7 +981,9 @@ async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v: Voice
     if (w.among) return { ...a, state: 'asking', question: { text: say('whichGives', {}, quiet), options: w.among.map((t, i) => ({ key: `o${i + 1}`, label: t.name, gives: { id: t.id, choice, ...(refusal ? { line: refusal } : {}) } })) } };
     h.step({ state: 'choosing' });
     // What an investment would cost is shown, and nobody words it as a choice of ours: the line says that Vidura picks none.
-    const o = await (await speak()).choose(said, w, h, mask, refusal ? async () => ({ ok: false, why: 'offline' }) : send, v);
+    // The file that weighs may not come. A danger that the phone sees by itself does not wait for it.
+    const words = await speak().catch((e: unknown) => { if (inPeril(said)) return undefined; throw e; }); if (!words) return { ...care(a.keep ?? '', h, v, said), sent: a.sent };
+    const o = await words.choose(said, w, h, mask, refusal ? async () => ({ ok: false, why: 'offline' }) : send, v);
     if (o.what && !refusal) return ask({ need: 'what', said }, v, a);
     const line = [refusal ?? reason(o.why) ?? o.line, onlyEnglish(o.voice ?? v, o.tongue, refusal ?? reason(o.why) ?? o.line)].filter(Boolean).join(' ');
     if (o.bare) return { ...a, state: 'done', line };

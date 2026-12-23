@@ -686,6 +686,8 @@ const BREAKS = [
   ['a case ending stays on a name', 'packages/assistant/src/mask.ts', "own && GIVEN.has(bare(own)) && !GIVEN", "!own && GIVEN.has(bare(w)) && !GIVEN", '../assistant/kinds', 'a case ending is no part'],
   ['midday is afternoon again', 'packages/assistant/src/moments.ts', '/T12:[0-2]/.test(at)', '/T25:/.test(at)', '../assistant/kinds', 'is noon and no afternoon'],
   ['a weekly cost is told as one', 'packages/assistant/src/speak.ts', "COMES_BACK.test(said) ? 'If", "!said ? 'If", '../assistant/kinds', 'what comes back every week'],
+  ['careful: without a connection the danger waits', 'packages/assistant/src/turn.ts', "if (doubtful(text) || inPeril(text))", "if (doubtful(text))", 'halves', 'the words for danger wait for no connection'],
+  ['careful: the danger waits for a file that does not come', 'packages/assistant/src/turn.ts', "if (inPeril(said)) return undefined; throw e;", "throw e;", 'halves', 'the words for danger wait for no connection'],
   ['careful: a question stands where something has to be said', 'packages/assistant/src/careful.ts', "/[?？؟]/u.test(line)", "/[¤]/u.test(line)", '../assistant/careful', 'the first sentence says what to do now'],
   ['careful: one side is held against the other', 'packages/assistant/src/careful.ts', "AGAINST.test(line)", "/¤/.test(line)", '../assistant/careful', 'behind ours stands one sentence at most'],
   ['careful: a model gives the all-clear', 'packages/assistant/src/careful.ts', "CLEAR.test(line)", "/¤/.test(line)", '../assistant/careful', 'behind ours stands one sentence at most'],

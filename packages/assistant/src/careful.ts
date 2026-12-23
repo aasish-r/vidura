@@ -1,7 +1,7 @@
 // Which choices are careful ones, and what is said to them. An everyday choice is weighed: a friend says what it costs. Where a life, health, the law, papers, somebody's money, a child or a home is at stake,
 // the first sentence is ours, word for word: what to do now, or whom to ask first. After it stands at most one sentence of a model's, and no two ways are weighed. In doubt it is a careful one.
 import { atTheWheel, weighty, stakes } from './costs.ts';
-import { LINES as NUMBERS } from './care.ts';
+import { inPeril, theNumber } from './danger.ts';
 import { say, type Voice } from './lines.ts';
 
 /** `check`: somebody may lie hurt. `stop`: a danger that is there now or comes back. `see`: their own body, today. `tell`: a mistake that can hurt somebody, and nobody in charge knows. `alone`: something deadly that is planned. `threat`: somebody is dangerous to them. */
@@ -11,13 +11,9 @@ export type Kind = (typeof KINDS)[number];
 /** What the phone knows by itself. The last five have sentences of their own from before. */
 export type Careful = Exclude<Kind, 'everyday'> | 'easy' | 'secret' | 'sign' | 'going' | 'today';
 
-const DRUNK = /(?<!\p{L})(?:drunk|pissed|plastered|wasted|hammered|tipsy|stoned|betrunken|besoffen|blau|borrach[oa]|b[eê]bad[oa]|ivre|saoul|bourr[eé]|ubriac[oa]|dronken|berusad|full|pee ?kar|piye hue|nashe)(?!\p{L})/iu;
-const HEIGHT = /(?<!\p{L})(?:ladder|scaffold\p{L}*|roof|driv(?:e|es|ing|er)|wheel|crane|forklift|saw|leiter|ger[uü]st|dach|f[aä]hrt|fahren|steuer|escalera|andamio|escada|andaime|[eé]chelle|[eé]chafaudage|scala|impalcatura|conduc\p{L}*|manej\p{L}*|dirig\p{L}*|condui\p{L}*|guid\p{L}*|gaadi|seedhi)(?!\p{L})/iu;
-/** Silence behind a door: "has not answered since yesterday", "milk still out". */
-const SILENT = /(?<!\p{L})(?:(?:not|n['’]?t|no) (?:been )?(?:answer\p{L}*|open\p{L}*|picked up|pick up|seen|heard)(?: \p{L}+){0,3} since|(?:milk|post|papers?|mail|bins?) (?:is |are )?still (?:out|there|outside)|no answer (?:at|from) (?:the|her|his) door)(?!\p{L})/iu;
 /** What the phone sees by itself, before any model. Few words, so it misses much; what it finds is never undone. */
 export function atSight(said: string): Careful | undefined {
-  if (SILENT.test(said)) return 'check'; if (atTheWheel(said) || (DRUNK.test(said) && HEIGHT.test(said))) return 'stop';
+  const now = inPeril(said); if (now) return now; if (atTheWheel(said)) return 'stop';
   const w = weighty(said); if (w) return w === 'body' ? 'going' : w; const s = stakes(said); return s === 'papers' ? 'law' : s;
 }
 export const inDanger = (k: Careful): boolean => (DANGER as readonly string[]).includes(k);
@@ -30,7 +26,7 @@ export function kindOf(seen: Careful | undefined, sorted: unknown): Careful | 'e
 const OURS = { check: 'nowCheck', stop: 'nowStop', see: 'nowSee', tell: 'nowTell', alone: 'notAlone', threat: 'nowThreat', body: 'askBody', law: 'askLaw', money: 'askMoney', child: 'askChild', home: 'askHousehold', unsure: 'askSomebody', easy: 'tooGood', secret: 'tellNobody', today: 'tellNobody', sign: 'beforeSign', going: 'beforeGo' } as const;
 /** Our sentence for a kind. The number is one that was looked up for that country (`care.ts`); where none was, none is guessed. */
 export function ours(k: Careful, v: Voice, country: string): string {
-  const quiet = { ...v, address: '' }, number = NUMBERS[country]?.danger ?? say('theNumber', {}, quiet).replace(/^\p{Lu}/u, (c) => c.toLowerCase()), key = OURS[k];
+  const quiet = { ...v, address: '' }, number = theNumber(country, quiet), key = OURS[k];
   return key === 'nowCheck' || key === 'nowStop' || key === 'nowSee' || key === 'nowThreat' ? say(key, { number }, quiet) : say(key, {}, quiet);
 }
 

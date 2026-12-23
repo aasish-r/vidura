@@ -44,7 +44,7 @@ const SCHEMA: Record<JobName, object> = {
     quote: text('S1 if the line uses their earlier words, or they bear on this. Otherwise empty.'),
   }),
   look: shape({ ok: { type: 'boolean' }, why: text('What was misunderstood or left out, in one sentence. Empty when ok.') }),
-  sort: shape({ worst: text('The worst that could really come of it, in at most ten words. Empty when it is nothing much.'), kind: one(KINDS) }),
+  sort: shape({ kind: one(KINDS) }),
   careful: shape({ tongue: TONGUE, line: text('One sentence of at most 22 words, or empty when ours says enough. Amounts and days only as {ids}.') }),
   recall: shape({
     tongue: TONGUE,

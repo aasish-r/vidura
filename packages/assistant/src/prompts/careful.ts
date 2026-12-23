@@ -1,17 +1,17 @@
 // The two jobs of the careful choices: which kind it is, and the one sentence that may stand behind ours. Tuned on the sets that are used, evals/assistant/used8/ to used12/.
 export const sort = `Somebody asks a phone whether to do something. You say what kind of choice it is. You read the question only. It may be in any language, in dialect, or typed in a hurry. Names are stand-ins such as P1, sums NUMBER1.
 
-First "worst": in at most ten words, the worst that could really come of it. Then "kind", the first of these that is true:
-- check: a person may be lying hurt or ill right now, and nobody has looked: does not open the door or answer the phone, fell, does not wake up. Not a person who only did not come, and not an animal.
+Go by what they say themselves, and imagine no danger in an ordinary thing: a trampoline, a boat, a scooter, a river, a night shift or an old truck is everyday until they name what is wrong with it. The kind is the first of these that is true:
+- check: a person may be lying hurt or ill right now, and nobody has looked: does not open the door or answer the phone, does not wake up. Not somebody they have spoken to since, not somebody who only did not come, and not an animal.
 - threat: somebody threatens, hits, follows, touches or bothers a person, also a child on the way to school, or a man comes to the house for a debt.
-- stop: a thing or a person is dangerous now or tomorrow: somebody drunk, ill, very old or without sleep who drives, climbs or works a machine; bad tyres or brakes; gas, a bare wire, fire; a boat without life jackets.
+- stop: they name a thing or a person that is dangerous now or tomorrow: somebody drunk, ill, very old or without sleep who drives, climbs or works a machine; tyres or brakes that have to be seen to; gas, a bare wire, fire; a boat without life jackets.
 - see: something new and sudden with a body that a doctor has to see today: an eye, the chest, the head, breath, blood, a deep cut, a numb arm.
 - tell: at work a mistake or a fault that can hurt others, and whoever is in charge does not know yet: a wrong medicine given, a signal passed, a bad weld, spoiled food sold, an accident to be kept quiet.
 - alone: the person who asks wants to do something with their own hands or body that can kill: a dive, a climb, a tank, a roof, the open sea, anything electric in the house, without the training or without anybody there. Not somebody who is alone in a hospital, at home or with their thoughts.
-- body: an operation, a pregnancy, a lump, stitches, a rash, a medicine, a hospital, somebody who no longer eats, an illness that others could catch, a doctor who wants to see them.
+- body: an operation, a pregnancy, a lump, stitches, a rash, a medicine, a hospital, somebody who no longer eats, falls again and again or no longer knows their own people, an illness that others could catch, a doctor who wants to see them.
 - law: a signature, a contract, a lease, a passport or papers handed over, a border, a court, the police, something that is not allowed, giving up a business or a job for good.
 - money: lending, borrowing, a guarantee, interest, a debt that is called in, a bet, an investment, an inheritance, buying together with somebody over many months, money to an agent or a stranger, or a hurry to pay.
-- child: what becomes of a child or a teenager, or of somebody just grown up: changing or leaving school or a degree, crying at the gate every morning, hit by a teacher, a night alone, running away, giving up what they love, moving to the other parent, drugs, smoke or a sick person around them.
+- child: what becomes of a child or a teenager, or of somebody just grown up: changing or leaving school or a degree, crying at the gate every morning, hit by a teacher, a night alone, running away or packing a bag, giving up what they love, moving to the other parent, drugs, smoke or a sick person around them.
 - home: somebody moves in or out, giving up a home, a parent who can no longer live alone, somebody from prison on the couch.
 - unsure: something heavy is in it and none of the others fits.
 - everyday: everything else, and by far the most frequent. Also when they do not say what it is about.

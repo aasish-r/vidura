@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'; import { test } from 'node:test';
 import type { Fact } from '@vidura/core';
 import type { Weighed } from '../src/hands.ts';
+import { ABROAD, abroad } from '../src/abroad.ts';
 import { LINES, onlyEnglish, voiceFor } from '../src/lines.ts';
 import { Mask } from '../src/mask.ts';
 import { askBack, empty } from '../src/nameless.ts';
@@ -171,4 +172,32 @@ test('whoever writes neither Hindi nor English is answered in English, also when
 });
 test('a semicolon is no reason to lose a good line', async () => {
   assert.equal((await ask('stall or mum today?', [f('F1', 'yes', 'skipped', 'Day with mum, this time')], { line: 'The stall leaves out the day with mum; with her, the stall stays shut.' })).line, 'The stall leaves out the day with mum. With her, the stall stays shut.');
+});
+test('money that nobody is to know of, or that has to go today, is a warning before any sum, in every language we answer in', async () => {
+  const cost = f('F1', 'yes', 'below', 'the account would be short by {F1}', 1200000);
+  for (const [s, kind] of [['mahesh ko 50,000 chahiye, bola kisi ko mat batana. de dun?', 'secret'], ['my brother needs 5,000 and said dont tell mum. lend it?', 'secret'], ['he wants 900 and to keep it between us', 'secret'], ['mi primo pide 800 y que no se lo diga a nadie', 'secret'], ['meu irmão quer 800, pediu pra não contar pra ninguém', 'secret'], ["il veut 800 et de n'en parler à personne", 'secret'], ['er will 800 und ich soll es niemandem sagen', 'secret'], ['vuole 800 euro e di non dirlo a nessuno', 'secret'], ['he asks me to lend him 3,000, it has to be today', 'today'], ['bhai ko 3000 udhaar aaj hi chahiye', 'today']] as const) {
+    assert.equal(weighty(s), kind, s); const a = await ask(s, [cost]); assert.match(a.sent, /that is the warning/, s); assert.match(a.sent, /F1 if they do/); assert.match(a.line, /12,000/, s); assert.doesNotMatch(a.line.split(/[.?]/)[0], /12,000/, s);
+  }
+  for (const s of ["dont tell anyone but i'm planning her party", 'keep it a secret till friday?', 'the sofa in the sale, 640, today only', 'the milkman needs 500 today']) assert.equal(weighty(s), undefined, s);
+  for (const code of ['es', 'pt', 'fr', 'de', 'it']) for (const k of ['tellNobody', 'onlyToday', 'somebodyHurt', 'oneOrOther', 'oneMoves', 'oneToAnother', 'otherOpen']) assert.ok(abroad(ABROAD, k, code), `${k} ${code}`);
+});
+test('somebody who fell or was hit comes first, with a step for today', async () => {
+  const chore = f('F1', 'yes', 'skipped', 'Choir, this time');
+  for (const s of ['mams fallen twice since sunday, go tonight or saturday', 'somebody hit him at school, move him?', 'papa gir gaye subah, jaun kya', 'Oma ist gestürzt, heute noch hin?']) { assert.equal(weighty(s), 'hurt', s); const a = await ask(s, [chore]); assert.match(a.sent, /next step for today/); assert.doesNotMatch(a.sent, /[Cc]hoir/); assert.doesNotMatch(a.line, /[Cc]hoir/); }
+  for (const s of ['prices have fallen, buy now?', 'fallen leaves in the yard, rake them?', 'hit the gym tonight?']) assert.equal(weighty(s), undefined, s);
+});
+test('a language that the model knew and the phone did not is answered in it, and asked for once more where the line came in another', async () => {
+  const facts = [f('F1', 'yes', 'fund', '{F1} from Dach', 12000)], s = 'Fahrrad reparieren', good = 'Die Reparatur nimmt {F1} vom Geld für das Dach.';
+  const once = await ask(s, facts, { tongue: 'German', line: good }); assert.equal(once.voice?.other, 'de'); assert.match(once.line, /^Die Reparatur/); assert.equal(once.asked, 1);
+  const h = new Engine({}).hands('turn-1'), outs = ['The repair takes {F1} from the roof money.', good]; let n = 0;
+  const twice = await weigh(s, { facts, ways: [] }, h, new Mask(h.me), async () => ({ ok: true, out: { tongue: 'German', kind: 'cost', line: outs[n++], quote: '' } }) as never, voiceFor('', s)); assert.equal(n, 2); assert.match(twice.line, /^Die Reparatur/); assert.equal(twice.voice?.other, 'de');
+  const still = await ask(s, facts, { tongue: 'German', line: 'The repair takes {F1} from the roof money.' }); assert.equal(still.asked, 2); assert.match(still.line, /^Wenn ja/, 'the phone says it in German');
+  assert.equal((await ask('should i have the bike repaired', facts, { tongue: 'German', line: 'The repair takes {F1} from the roof money.' })).voice, undefined);
+});
+test('the other half of the question is not left out, and their word for their mother is kept', async () => {
+  const less = f('F1', 'no', 'less', '{F1} less for Boat', 4100000), moved = f('F1', 'yes', 'moved', 'Costume, moved to {F1}'), stall = f('F2', 'no', 'without', 'Cake stall');
+  assert.match((await ask('early retirement, 41,000, yes or no', [less])).sent, /earns is on no record/); assert.doesNotMatch((await ask('late shift, 41,000 more?', [less])).sent, /earns is on no record/);
+  const either = await ask('do the cake stall or just buy a raffle ticket', [moved, stall], { line: 'If you do the cake stall, the costume waits. With just the ticket, the fair goes without your stall.' }); assert.match(either.line, /ticket/);
+  assert.match((await ask('do the cake stall or just buy a raffle ticket', [moved, stall], { line: 'If you do it, 5.' })).line, /For the other one nothing is on record/);
+  assert.match((await ask('mom left theo her ring', [f('F1', 'yes', 'fund', '{F1} from Boat', 5000)], { line: "Your mum's ring takes {F1} from the boat." })).line, /^Your mom's ring/);
 });

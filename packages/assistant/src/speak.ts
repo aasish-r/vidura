@@ -11,7 +11,7 @@ import { askBack, empty, leavesOpen } from './nameless.ts';
 import { cap, plainVoice } from './confirm.ts';
 import { gone, type Mask, STAND_IN } from './mask.ts';
 import { DATE, bareDays, dayIn, daysNamed, ends, filled, gap, length, moment, PARTED, plain, putIn, type Said, SPAN } from './moments.ts';
-import { bareNames, codeOf, named, readable, strays, unitsAs } from './tongues.ts';
+import { bareNames, codeOf, looksEnglish, named, readable, strays, unitsAs } from './tongues.ts';
 import type { Input, JobName } from './jobs.ts';
 import { amountsIn } from './amounts.ts';
 
@@ -37,7 +37,7 @@ export const lines = (rows: string[], max: number): string => { let out = ''; fo
 const strings = (x: unknown): string[] => (Array.isArray(x) ? x.filter((y): y is string => typeof y === 'string') : []);
 const LANG = (v: Voice) => (claimed(v.other) ? SPEAKS[v.other as Claimed] : v.lang === 'hi' ? 'Hinglish or English' : 'English');
 /** They wrote in Telugu or Marathi with Latin letters, and the phone took it for Hindi. Nobody is answered in Hindi unasked: the line is English then, and says so. */
-const heardAs = (v: Voice, tongue: string): Voice => { const code = codeOf(tongue); return v.lang === 'hi' && !v.other && code && !['hi', 'en', 'ur'].includes(code) && !claimed(code) ? { address: v.address, lang: 'en', reads: code } : v; };
+const heardAs = (v: Voice, tongue: string, said = ''): Voice => { const code = codeOf(tongue); if (v.lang === 'en' && !v.other && claimed(code) && !v.reads && !looksEnglish(said)) return { address: v.address, lang: 'en', other: code }; return v.lang === 'hi' && !v.other && code && !['hi', 'en', 'ur'].includes(code) && !claimed(code) ? { address: v.address, lang: 'en', reads: code } : v; };
 /** The language that code writes a value in: theirs in a line of the model's, and one of Vidura's two in a fixed line. */
 const spoken = (v: Voice) => v.other ?? v.lang;
 
@@ -112,18 +112,22 @@ export async function weigh(asked: string, given: Weighed, h: Hands, mask: Mask,
   const toTell = heavy === 'body' ? 'a doctor or a nurse' : heavy === 'sign' && !who ? 'a lawyer or somebody independent' : who;
   const asForm = lost && p.form !== 'lost' ? `one sentence, softly: ${ids0.length && w.facts.some((f) => ids0.includes(f.id) && f.kind === 'without') ? `who will be there, ${ids0[0]}, and ` : ''}what can wait. Nothing about staying away.`
     : heavy === 'easy' ? 'a promise to double money is itself the warning: say that first, and that nothing is paid before somebody independent has looked. Then the cost.'
+    : heavy === 'secret' || heavy === 'today' ? `${heavy === 'secret' ? 'they are to tell nobody of this money' : 'the money has to go today'}, and that is the warning: say that first, and what to ask before paying: what it is for, when it comes back. Then the cost.`
+    : heavy === 'hurt' ? 'somebody was hurt. Kind is heavier. First that, then one next step for today: whom to ring or go to, whom to tell, and that a doctor can tell how bad it is where a body was hurt.'
     : heavy ? `the question holds something heavier than any record. Kind is heavier. First that, with what comes before ${heavy === 'body' ? 'going' : 'signing or paying'}, and that ${toTell} can tell. Then the cost, if a fact has one.`
     : p.form === 'waits' ? FORM.waits(p.news.concat(side('yes')).find((f) => f.kind === 'clash')!.id, ids0) : p.form === 'unknown' ? `${FORM.unknown()} ${who} can tell.`
     : p.form === 'either' && matter && !p.losses.length ? `they ask about two things. Say what the one costs. What the other would mean is not known: say that, and that ${who} can tell.` : FORM[p.form](ids0);
   const r = await send('weigh', {
-    choice: one(asking, 400), form: `${asForm}${longAwake(said) ? ' They have been awake very long: what that means comes first.' : ''}`.slice(0, 260), ...(bareForm || !shownFacts.length ? {} : { facts: lines(w.facts.flatMap((f, i) => (shownFacts.includes(f) ? [row(f, i)] : [])), 2400) }),
+    choice: one(asking, 400), form: `${asForm}${longAwake(said) ? ' They have been awake very long: what that means comes first.' : ''}${endsWork(said) && w.facts.some((f) => f.side === 'no' && f.kind === 'less') ? ' What staying earns is on no record: say so beside the sum.' : ''}`.slice(0, 260), ...(bareForm || !shownFacts.length ? {} : { facts: lines(w.facts.flatMap((f, i) => (shownFacts.includes(f) ? [row(f, i)] : [])), 2400) }),
     ...(w.earlier ? { earlier: `S1 "${one(mask.hide(w.earlier.text), 280)}"` } : {}), ...(h.me.rules.length ? { rules: lines(h.me.rules.map((x) => one(mask.hide(x), 200)), 600) } : {}), lang: LANG(v), mood: mood(gentle, lost),
   }, [...w.facts.map((f, row) => ({ field: 'facts', row, of: w.of?.[f.id] ?? (f.about ? [f.about] : []) })), ...(w.earlier ? [{ field: 'earlier', of: [w.earlier.id] }] : []), ...(h.me.from?.rules ?? []).map((id, row) => ({ field: 'rules', row, of: [id] }))]);
   if (!r.ok) return { ...first, ...(bareForm ? { bare: true as const } : {}), why: r.why };
-  const o = r.out as { kind?: unknown; line?: unknown; quote?: unknown; tongue?: unknown }, tongue = typeof o?.tongue === 'string' ? o.tongue.slice(0, 30) : '', real = heardAs(v, tongue); if (real !== v) return { ...await weigh(asked, given, h, mask, async () => r, real), voice: real };
+  const o = r.out as { kind?: unknown; line?: unknown; quote?: unknown; tongue?: unknown }, tongue = typeof o?.tongue === 'string' ? o.tongue.slice(0, 30) : '', real = heardAs(v, tongue, asked);
+  // The model knew the language and the phone did not. Where its line is in that language it stands; where it is in another one, it is asked once more, and told which.
+  if (real !== v) { const got = await weigh(asked, given, h, mask, async () => r, real); return { ...(real.other && got.why ? await weigh(asked, given, h, mask, send, real) : got), voice: real }; }
   // Nothing was named, in words that nobody here has on a list. The phone asks, with its own question.
   if (bareForm && !lost && o?.kind === 'which') return { ...first, line: say(askBack(asking), {}, plainVoice(v)), bare: true, what: true, tongue };
-  const ids = bareForm ? [] : w.facts.filter((f) => f.value).map((f) => f.id), written = lighter(softly(quiet(stops(typeof o?.line === 'string' ? o.line.trim() : ''), !p.losses.length), lost && p.form !== 'lost'), w.facts, Boolean(heavy) || o?.kind === 'heavier');
+  const ids = bareForm ? [] : w.facts.filter((f) => f.value).map((f) => f.id), written = called(lighter(softly(quiet(stops(typeof o?.line === 'string' ? o.line.trim() : ''), !p.losses.length), lost && p.form !== 'lost'), w.facts, Boolean(heavy) || o?.kind === 'heavier'), said);
   const put = mask.show(written), shown = { ...put, text: v.other ? put.text : readable(put.text) }, faults = [...lineFaults(written, ids, w.earlier ? [mask.hide(w.earlier.text)] : [], [...told, asking, daysNamed([said, ...(v.reads ? w.facts.map((f) => f.text) : [])].join(' '), daysIn(quoted, tongue)), ...(w.earlier ? [mask.hide(w.earlier.text)] : []), ...h.me.rules.map((x) => mask.hide(x))], lang), ...shown.bad, ...unfounded(written, w.facts, said), ...misspoken(written, w.facts, said, lost, p.form === 'either'), ...(strays(v.other ? shown.text : theirs(written, asked), lang ?? 'en') ? ['another language'] : [])];
   faults.push(...wayOut(fill(shown.text, values, speaker, lang)), ...readsOut(shown.text, w.facts.map((f) => f.text)));
   if (!w.ways.length && /\bfits?\b|\bthere is (?:room|time)\b|\bjagah hai\b/i.test(written.replace(/\b(not|nothing|never|cannot|no|nahi|nahin)\b[^.]{0,30}?\bfits?\b|\bfit nah\w+/gi, ''))) faults.push('says it fits');
@@ -141,6 +145,11 @@ const YOURS = /(?<!\p{L})(?:yours (?:to|alone)|(?:is|are) (?:for you|up to you|y
 const alone = (line: string, theirs: boolean, v: Voice) => (theirs && YOURS.test(line) && line.split(/(?<=[.?])\s+/).length < 2 ? `${line} ${say('noteBoth', {}, plainVoice(v))}` : line);
 /** A semicolon is a full stop that did not dare. */
 const stops = (line: string) => line.replace(/\s*;\s+(\p{L})/gu, (_, c: string) => `. ${c.toUpperCase()}`);
+/** They are about to end their work. What it would have brought is on no record, and a sum on the other side alone would make staying look like a loss. */
+const endsWork = (said: string) => /(?<!\p{L})(?:early retirement|retir(?:e|ing)|redundancy|voluntary exit|quit(?:ting)? (?:my |the )?(?:job|work)|leave (?:my |the )job|resign|vrs|naukri chhod\p{L}*|jubil\p{L}*|prejubil\p{L}*|aposent\p{L}*|retraite|vorruhestand|abfindung|k[uü]ndigen|pension(?:e|amento)|licenziar\p{L}*)(?!\p{L})/iu.test(said);
+/** "Mom", when they say mom. */
+const MOTHER = /(?<!\p{L})(m[aou]m)(?=['’]?s?(?!\p{L}))/giu;
+const called = (line: string, said: string) => { const own = [...new Set((said.match(MOTHER) ?? []).map((x) => x.toLowerCase()))]; return own.length === 1 ? line.replace(MOTHER, (m) => (m[0] === 'M' ? own[0][0].toUpperCase() + own[0].slice(1) : own[0])) : line; };
 /** Beside a child, a wound or a signature a chore is silent. */
 const lighter = (line: string, facts: Fact[], heavy: boolean) => (heavy ? withoutChores(line, facts) : line);
 /** In grief the line ends with the first sentence that says something of the day. What comes after it is what staying away would mean. */

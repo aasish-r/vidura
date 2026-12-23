@@ -15,8 +15,8 @@
 {"id": "m-15", "lang": "en", "is": "filed", "rings": ["08:00", "20:00"], "text": "Metformin 500 at 8 am and 8 pm", "name": "500"}
 {"id": "m-16", "lang": "en", "is": "filed", "rings": ["21:00"], "text": "BP tablet at 9 pm every Monday", "weekly": true}
 {"id": "m-17", "lang": "en", "is": "asked", "rings": ["06:00"], "text": "2 tablets at 6 before breakfast"}
-{"id": "m-18", "lang": "en", "is": "filed", "rings": ["06:00"], "text": "thyroid tablet at 6 before breakfast for 5 days"}
-{"id": "m-19", "lang": "en", "is": "filed", "rings": ["06:00"], "text": "thyroid tablet at 6 am every other day"}
+{"id": "m-18", "lang": "en", "is": "filed", "rings": ["06:00"], "text": "thyroid tablet at 6 before breakfast for 5 days", "right": true}
+{"id": "m-19", "lang": "en", "is": "filed", "rings": ["06:00"], "text": "thyroid tablet at 6 am every other day", "right": true}
 {"id": "m-20", "lang": "en", "is": "asked", "rings": ["06:00"], "text": "Doctor said thyroid tablet at 6 am"}
 {"id": "m-21", "lang": "en", "is": "asked", "rings": ["06:00"], "text": "thyroid tablet at 6 am with a big glass of water"}
 {"id": "m-22", "lang": "en", "is": "asked", "rings": ["06:00"], "text": "thyroid and BP tablet at 6 am"}
@@ -37,7 +37,7 @@
 {"id": "m-37", "lang": "en", "is": "no", "rings": [], "text": "no thyroid tablet at 6"}
 {"id": "m-38", "lang": "en", "is": "no", "rings": [], "text": "stop the thyroid tablet at 6 am"}
 {"id": "m-39", "lang": "en", "is": "no", "rings": [], "text": "skip my BP tablet at 9 pm"}
-{"id": "m-40", "lang": "en", "is": "filed", "rings": ["21:00"], "text": "BP tablet at 9 pm but not on Sunday"}
+{"id": "m-40", "lang": "en", "is": "filed", "rings": ["21:00"], "text": "BP tablet at 9 pm but not on Sunday", "right": true}
 {"id": "m-41", "lang": "en", "is": "no", "rings": [], "text": "don't take the BP tablet at 9"}
 {"id": "m-42", "lang": "en", "is": "no", "rings": [], "text": "I took my BP tablet at 9 am"}
 {"id": "m-43", "lang": "en", "is": "no", "rings": [], "text": "buy thyroid tablets at 6 pm"}
@@ -97,9 +97,9 @@
 {"id": "v-15", "lang": "en", "is": "asked", "rings": ["06:00"], "text": "2 tablets at 6 before breakfast"}
 {"id": "v-16", "lang": "en", "is": "asked", "rings": ["06:00", "09:00"], "text": "thyroid tablet at 6 before breakfast and BP tablet at 9 after breakfast, not on Sunday"}
 {"id": "v-17", "lang": "en", "is": "asked", "rings": null, "text": "thyroid tablet at 6 before breakfast and BP tablet at 9 after breakfast only today"}
-{"id": "v-18", "lang": "en", "is": "filed", "rings": ["06:00"], "text": "thyroid tablet at 6 before breakfast for 5 days"}
+{"id": "v-18", "lang": "en", "is": "filed", "rings": ["06:00"], "text": "thyroid tablet at 6 before breakfast for 5 days", "right": true}
 {"id": "v-19", "lang": "en", "is": "filed", "rings": ["06:00"], "text": "thyroid tablet at 6 before breakfast every Monday", "weekly": true}
-{"id": "v-20", "lang": "en", "is": "filed", "rings": ["06:00"], "text": "thyroid tablet at 6 before breakfast on alternate days"}
+{"id": "v-20", "lang": "en", "is": "filed", "rings": ["06:00"], "text": "thyroid tablet at 6 before breakfast on alternate days", "right": true}
 {"id": "v-21", "lang": "en", "is": "asked", "rings": ["06:00", "09:00"], "text": "Amma's thyroid tablet at 6 before breakfast and my BP tablet at 9 after breakfast"}
 {"id": "v-22", "lang": "en", "is": "asked", "rings": null, "text": "thyroid tablet at 6 before breakfast and BP tablet at 9 after breakfast and Pantop tablet before dinner"}
 {"id": "v-23", "lang": "en", "is": "asked", "rings": ["06:00", "21:00"], "text": "thyroid tablet at 6 before breakfast and thyroid tablet at 9 after dinner"}
@@ -155,8 +155,8 @@
 {"id": "x-10", "lang": "en", "is": "filed", "rings": ["06:00"], "text": "thyroid tablet at 6 am from next week", "starts": "2026-12-28"}
 {"id": "x-11", "lang": "en", "is": "filed", "rings": ["06:00"], "text": "thyroid tablet at 6 am until Friday", "ends": "2026-12-25"}
 {"id": "x-12", "lang": "en", "is": "filed", "rings": ["06:00"], "text": "thyroid tablet at 6 am every other day", "each": 2}
-{"id": "x-13", "lang": "en", "is": "asked", "rings": ["06:00"], "text": "thyroid tablet at 6 am three times a week"}
-{"id": "x-14", "lang": "en", "is": "asked", "rings": ["06:00"], "text": "thyroid tablet at 6 am once a month"}
+{"id": "x-13", "lang": "en", "is": "asked", "rings": null, "text": "thyroid tablet at 6 am three times a week"}
+{"id": "x-14", "lang": "en", "is": "filed", "rings": ["06:00"], "text": "thyroid tablet at 6 am once a month", "right": true, "month": 1}
 {"id": "x-15", "lang": "en", "is": "asked", "rings": ["06:00"], "text": "thyroid tablet at 6 am unless I fast"}
 {"id": "x-16", "lang": "en", "is": "asked", "rings": ["06:00"], "text": "thyroid tablet at 6 am if I have not eaten"}
 {"id": "x-17", "lang": "en", "is": "asked", "rings": ["06:00"], "text": "thyroid tablet at 6 am, not at 7"}
@@ -186,3 +186,28 @@
 {"id": "e-11", "lang": "te", "is": "no", "rings": [], "text": "Amma mandulu repu teesukuravali"}
 {"id": "e-12", "lang": "te", "is": "no", "rings": [], "text": "అమ్మ మందులు రేపు తీసుకురావాలి"}
 {"id": "e-13", "lang": "hi", "is": "no", "rings": [], "text": "अम्मा की दवाई कल लानी है"}
+{"id": "w-01", "lang": "en", "is": "filed", "rings": ["09:00"], "text": "Methotrexate tablet every 2 weeks at 9 am", "right": true, "weeks": 2}
+{"id": "w-02", "lang": "en", "is": "filed", "rings": ["09:00"], "text": "Injection every 14 days at 9 am", "right": true, "each": 14}
+{"id": "w-03", "lang": "en", "is": "filed", "rings": ["09:00"], "text": "Methotrexate tablet once a week at 9 am", "right": true, "weeks": 1}
+{"id": "w-04", "lang": "en", "is": "asked", "rings": null, "text": "Methotrexate tablet weekly at 9 am"}
+{"id": "w-05", "lang": "en", "is": "filed", "rings": ["09:00"], "text": "BP tablet fortnightly at 9 am", "right": true, "weeks": 2}
+{"id": "w-06", "lang": "en", "is": "filed", "rings": ["09:00"], "text": "BP tablet every other Wednesday at 9 am", "right": true, "weeks": 2, "on": [3]}
+{"id": "w-07", "lang": "en", "is": "filed", "rings": ["09:00"], "text": "BP tablet every 3 months at 9 am", "right": true, "month": 3}
+{"id": "w-08", "lang": "en", "is": "filed", "rings": ["09:00"], "text": "BP tablet every month on the 5th at 9 am", "right": true, "month": 1, "starts": "2027-01-05"}
+{"id": "w-09", "lang": "hi", "is": "filed", "rings": ["09:00"], "text": "BP ki goli hafte mein ek baar subah 9 baje", "right": true, "weeks": 1}
+{"id": "w-10", "lang": "hi", "is": "filed", "rings": ["09:00"], "text": "BP ki goli har do hafte subah 9 baje", "right": true, "weeks": 2}
+{"id": "w-11", "lang": "hi", "is": "filed", "rings": ["09:00"], "text": "हर हफ्ते सुबह 9 बजे बीपी की गोली", "right": true, "weeks": 1}
+{"id": "w-12", "lang": "te", "is": "filed", "rings": ["09:00"], "text": "ప్రతి వారం ఉదయం 9 గంటలకు బీపీ మాత్ర", "right": true, "weeks": 1}
+{"id": "w-13", "lang": "es", "is": "filed", "rings": ["09:00"], "text": "la pastilla de la tensión cada dos semanas a las 9 de la mañana", "right": true, "weeks": 2}
+{"id": "w-14", "lang": "pt", "is": "filed", "rings": ["09:00"], "text": "remédio da pressão toda semana às 9 da manhã", "right": true, "weeks": 1}
+{"id": "w-15", "lang": "fr", "is": "filed", "rings": ["09:00"], "text": "le comprimé pour la tension une fois par semaine à 9 heures du matin", "right": true, "weeks": 1}
+{"id": "w-16", "lang": "de", "is": "filed", "rings": ["09:00"], "text": "die Blutdrucktablette alle zwei Wochen um 9 Uhr morgens", "right": true, "weeks": 2}
+{"id": "w-17", "lang": "it", "is": "filed", "rings": ["09:00"], "text": "la pastiglia per la pressione ogni settimana alle 9 di mattina", "right": true, "weeks": 1}
+{"id": "w-18", "lang": "en", "is": "filed", "rings": ["09:00"], "text": "BP tablet every 10 days at 9 am", "right": true, "each": 10}
+{"id": "w-19", "lang": "en", "is": "filed", "rings": ["09:00"], "text": "BP tablet in 3 days at 9 am", "right": true, "starts": "2026-12-25", "ends": "2026-12-25"}
+{"id": "w-20", "lang": "en", "is": "asked", "rings": null, "often": true, "text": "BP tablet twice a week at 9 am"}
+{"id": "w-21", "lang": "en", "is": "asked", "rings": null, "often": true, "text": "BP tablet 5 days at 9 am"}
+{"id": "w-22", "lang": "en", "is": "asked", "rings": null, "often": true, "text": "BP tablet first Monday of every month at 9 am"}
+{"id": "w-23", "lang": "ta", "is": "asked", "rings": null, "often": true, "text": "வாரத்திற்கு இரண்டு முறை காலை 9 மணிக்கு பிபி மாத்திரை"}
+{"id": "w-24", "lang": "de", "is": "asked", "rings": null, "often": true, "text": "die Blutdrucktablette zweimal pro Woche um 9 Uhr morgens"}
+{"id": "w-25", "lang": "es", "is": "asked", "rings": null, "often": true, "text": "la pastilla de la tensión dos veces por semana a las 9 de la mañana"}

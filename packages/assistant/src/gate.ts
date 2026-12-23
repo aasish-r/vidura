@@ -1,6 +1,7 @@
 // The one gate before a medicine rings. It takes the sentence apart: what was asked, on which days, until when, on which date, what is refused, and what is left over that nobody understood.
 // It is what stays over that decides, and no list of exceptions. Whoever read the sentence, the phone or a model, asks here before a dose is filed or a button is drawn. No native speaker has read the words.
 import { addDays, type Day } from '@vidura/core';
+import { clocked } from './clock.ts';
 import { daySaid } from './daywords.ts';
 import { resolveDay } from './days.ts';
 import { isAmount, isMeasure } from './amount.ts';
@@ -41,7 +42,11 @@ function refusal(all: Part[]): Refused {
   return free.every((f) => f.but || all.indexOf(f) < all.findIndex((p) => p.no && !p.aside)) ? { only: free.map((f) => f.x).join(', ') } : { which: all.filter((p) => p.drug).map((p) => p.x) };
 }
 
-const COUNT = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'], LONG = new RegExp(String.raw`(?<!\p{L})(?:for )?(?:the )?(?:next )?(\d{1,2}|${COUNT.join('|')}) (days?|weeks?|din|hafte|hafton)(?: (?:tak|ke liye))?(?!\p{L})(?! (?:a|per|in a) )`, 'iu');
+const COUNT = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'], SPAN = String.raw`(\d{1,3}|${COUNT.join('|')}) (days?|weeks?|din|hafte|hafton)`, LONG = new RegExp(String.raw`(?<!\p{L})(?:(?:for|over)(?: the)?(?: next)? |(?:the )?next )${SPAN}(?!\p{L})(?! (?:a|per|in a) )|(?<!\p{L})(?<!(?:every|each|har) )${SPAN} (?:tak|ke liye|long)(?!\p{L})`, 'iu'),
+  /** "In 3 days", "3 din baad": one day, counted from today. "Once in 3 days" is how often. */
+  AWAY = new RegExp(String.raw`(?<!\p{L})(?<!once )(?:in|after) ${SPAN}(?!\p{L})(?! time)|(?<!\p{L})(?<!har )${SPAN} (?:baad|ke baad|from now|later)(?!\p{L})`, 'iu');
+/** How many days such a piece is. */
+const span = (m: RegExpExecArray): number => { const [n, unit] = m[1] ? [m[1], m[2]] : [m[3], m[4]]; return (+n || COUNT.indexOf(n.toLowerCase()) + 1) * (/^(?:week|haft)/i.test(unit) ? 7 : 1); };
 const TODAY = /(?<!\p{L})(?:(?:only|just|sirf|solo|nur|seulement|só) )?(?:today|tonight|this (?:morning|afternoon|evening)|aaj|hoy|hoje|heute|oggi|aujourd['’]hui)(?: only)?(?!\p{L})/iu, TOMORROW = /(?<!\p{L})(?:(?:only|just|sirf|solo|nur|seulement|só) )?(?:tomorrow|kal|amanhã|demain|domani)(?: only)?(?!\p{L})/iu, WEEKDAY = /(?<!\p{L})(?:on |this |coming )?(sun|mon|tues|wednes|thurs|fri|satur)day(?!\p{L})/iu;
 /** To ask for a reminder, to take, every day, please and thank you, in the other languages, as `plain` writes them. They say nothing that a medicine would have to keep to. No word for "not" and none for a day is here. No native speaker has read them. */
 const ASKING = new Set((
@@ -76,6 +81,8 @@ export interface Apart {
   refused: Refused;
   /** Which days, in the person's own words (rhythm.ts). */
   days?: Rhythm;
+  /** Words that say how often, or on which days, and that nobody understood: "twice a week". Then it is not every day's, and how often is asked. */
+  often?: string;
   /** For so many days, counted from the first dose. */
   last?: number;
   /** Every so many hours: "every 8 hours". When the first one is has to be asked. */
@@ -88,15 +95,18 @@ export interface Apart {
   over: string;
 }
 export function takenApart(said: string, today: Day, medicines: Medicine[] = [], names: string[] = []): Apart {
-  const days = rhythmIn(withoutAsking(said.trim().replace(/[.!]+$/, '')), today); let rest = days?.rest ?? withoutAsking(said.trim().replace(/[.!]+$/, '')), step: number | undefined, last: number | undefined, once: Day | undefined;
+  let rest = withoutAsking(clocked(said.trim()).replace(/[.!]+$/, '')), step: number | undefined, last: number | undefined, once: Day | undefined;
   const cut = (re: RegExp) => { const m = re.exec(rest); if (m) rest = `${rest.slice(0, m.index)} ${rest.slice(m.index + m[0].length)}`.replace(/\s+([,.])/g, '$1').replace(/\s+/g, ' ').replace(/[ ,]+$/, '').trim(); return m; };
+  // For how long and in how many days come first, so that neither is taken for how often.
+  { const m = LONG.exec(rest); if (m) { last = span(m); cut(LONG); } else { const away = AWAY.exec(rest); if (away) { once = addDays(today, span(away)); cut(AWAY); } } }
+  const read = rhythmIn(rest, today), days = read?.odd ? undefined : read, often = read?.odd; if (days) rest = days.rest;
   { const m = HOURLY.exec(rest), n = m ? +m[1] || HOURS_OF[m[1].toLowerCase()] || COUNT.indexOf(m[1].toLowerCase()) + 1 : 0; if (n >= 4 && 24 % n === 0) { step = n; cut(HOURLY); rest = rest.replace(/(?<!\p{L})(?:starting|beginning|start|first|from|ab|desde|a partir de|depuis|da|dalle|se shuru|shuru)(?: (?:at|a las|as|um|alle|one at|dose at))?(?= \S)/giu, 'at').replace(/(?:at\s+)+at(?!\p{L})/giu, 'at'); } }
-  if (!days?.until) { const m = LONG.exec(rest); if (m) { last = (+m[1] || COUNT.indexOf(m[1].toLowerCase()) + 1) * (/^(?:week|haft)/i.test(m[2]) ? 7 : 1); cut(LONG); } }
-  if (!days && !last) {
+  if (days?.until) last = undefined;
+  if (!days && !last && !often && !once) {
     if (cut(TODAY)) once = today; else if (cut(TOMORROW)) once = addDays(today, 1); else { const m = parts(rest, medicines).some((p) => (p.no || p.aside) && daySaid(p.x)) ? null : WEEKDAY.exec(rest); if (m && !new RegExp(`${m[0]}s?\\b.*${WEEKDAY.source}`, 'iu').test(rest.slice(m.index + 1))) { once = resolveDay(m[1].toLowerCase().slice(0, 3), today)?.day; if (once) cut(WEEKDAY); } }
     if (!once) { const e = ending(rest, today); if (e?.day && !e.repeat && /^\d{4}-/.test(e.day)) { once = e.day as Day; rest = `${e.what}${e.time ? ` at ${e.time}` : ''}`; } }
   }
   const all = parts(rest, medicines), refused = refusal(all), asides = all.filter((p) => p.aside || (p.no && !p.drug)), kept = asides.length && typeof refused !== 'object' ? all.filter((p) => !asides.includes(p)).map((p) => p.x).join(', ') : typeof refused === 'object' && 'only' in refused ? refused.only : rest;
   const over = typeof refused === 'object' ? asides.map((p) => p.x).join(', ') : [left(kept, medicines, names), ...asides.map((p) => p.x)].filter(Boolean).join(', ');
-  return { refused, ...(days ? { days: (({ rest: _, ...d }) => d)(days) } : {}), ...(step ? { step } : {}), ...(last ? { last } : {}), ...(once ? { once } : {}), rest: kept, over };
+  return { refused, ...(days ? { days: (({ rest: _, odd: __, ...d }) => d)(days) } : {}), ...(often ? { often } : {}), ...(step ? { step } : {}), ...(last ? { last } : {}), ...(once ? { once } : {}), rest: kept, over };
 }

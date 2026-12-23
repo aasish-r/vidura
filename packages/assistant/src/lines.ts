@@ -29,6 +29,17 @@ export const LINES = table({
   needsDay: { en: '{thing} still needs a day.', hi: '{thing} ka din abhi tay nahi.' },
   needDay: { en: '{thing} still need a day.', hi: '{thing} ka din abhi tay nahi.' },
   someNeedDay: { en: '{n} still need a day.', hi: '{n} ka din abhi tay nahi.' },
+  /** A medicine that rings already, and another hour. Two hours are never made of one in silence, and never one of two. */
+  ringsAlready: { en: '{thing} rings at {times} already. Shall it ring at {time} instead, or as well?', hi: '{thing} {times} par pehle se bajti hai. {time} par uski jagah baje, ya dono?' },
+  whichMoves: { en: '{thing} rings at {times}. Which one shall ring at {time}?', hi: '{thing} {times} par bajti hai. Kaun si {time} par baje?' },
+  fromTomorrow: { en: '{thing} is {time} from tomorrow. Today it stays at {at}.', hi: '{thing} kal se {time}. Aaj {at} par hi.' },
+  allOfThem: { en: 'All of them', hi: 'Sab' },
+  hourOff: { en: '{thing} at {time} is off. {times} rings on.', hi: '{thing}, {time}: band. {times} bajti rahegi.' },
+  doseOff: { en: '{thing}, {time}: left out today. {times} rings.', hi: '{thing}, {time}: aaj nahi. {times} bajegi.' },
+  /** A no about a medicine that rings. "Nothing rings for this" would be untrue. */
+  ringsOn: { en: 'I changed nothing. {thing} rings at {times} as before.', hi: 'Kuch nahi badla. {thing} pehle ki tarah {times} par bajegi.' },
+  insteadOf: { en: 'Instead of {time}', hi: '{time} ki jagah' },
+  asWell: { en: 'As well', hi: 'Dono' },
   thisOrNew: { en: 'Is this your {thing}, or a new one?', hi: 'Yeh aapki {thing} hai, ya nayi?' },
   oneOrNew: { en: 'Is this one of yours, or a new one?', hi: 'Yeh inme se ek hai, ya nayi?' },
   aNewOne: { en: 'A new one: {thing}', hi: 'Nayi: {thing}' },
@@ -62,6 +73,11 @@ export const LINES = table({
   samePerson: { en: 'Is {a} the {b} you told me about?', hi: 'Kya {a} wahi {b} hai?' },
   samePersonYes: { en: 'Yes, the same', hi: 'Haan, wahi' },
   samePersonNo: { en: 'No, somebody else', hi: 'Nahi, koi aur' },
+  doseTaken: { en: '{thing}, {time}: taken.', hi: '{thing}, {time}: le li.' },
+  /** Asked, and never advised: what a second one means is for a pharmacist. */
+  markedAnother: { en: 'The one of {time} is marked as taken at {at}. Did you take another?', hi: '{time} wali {at} par mark hai. Kya ek aur li?' },
+  stillToCome: { en: 'The one of {time} is still to come. Did you take it already?', hi: '{time} wali abhi baaki hai. Kya woh le li?' },
+  thatOne: { en: 'Did you take the one of {time}?', hi: 'kya {time} wali li?' },
   happened: { en: 'Noted. {thing}, {day}.', hi: 'Likh liya. {thing}, {day}.' },
   counting: { en: 'I will keep count. {thing}, from today.', hi: 'Ginti aaj se. {thing}.' },
   goal: { en: '{thing}, {amount} by {day}.', hi: '{thing}, {amount}, {day} tak.' },
@@ -260,6 +276,10 @@ export const LINES = table({
   gap: { en: 'I do not know about {days}, so I cannot say.', hi: '{days} ka pata nahi, isliye keh nahi sakte.' },
   taken: { en: 'Yes. You marked it at {time}.', hi: 'Haan. {time} par mark kiya tha.' },
   notMarked: { en: 'It is not marked. I cannot tell whether you took it.', hi: 'Mark nahi hai. Li ya nahi, yeh kehna mushkil hai.' },
+  /** #69: words of theirs that nobody read, or that wait for an answer. They stand before "It is not marked". */
+  saidUnread: { en: 'You said at {time}: “{words}” I have not read that.', hi: 'Aapne {time} par kaha tha: “{words}” Yeh padha nahi gaya.' },
+  saidOnly: { en: 'You said at {time}: “{words}”', hi: 'Aapne {time} par kaha tha: “{words}”' },
+  saidOpen: { en: 'You said at {time}: “{words}” My question about it is still open.', hi: 'Aapne {time} par kaha tha: “{words}” Uske baare mein sawaal abhi khula hai.' },
   notDueYet: { en: 'Not yet. It is due at {time}.', hi: 'Abhi nahi. {time} par leni hai.' },
   theseEntries: { en: '{amount} is these {n} entries.', hi: '{amount}, yeh {n} entry milakar.' },
 

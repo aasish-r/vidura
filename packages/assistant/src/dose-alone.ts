@@ -32,7 +32,7 @@ export const saysNo = (said: string): boolean => NO.test(plain(said)) || leftOut
 /** A day was said, so it is not every day's. "De la mañana" is the morning, and not tomorrow. */
 const someDay = (said: string): boolean => daySaid(said.replace(/\b(?:de|por) la mañana/giu, ' '));
 /** Who said it, or what is to happen with it. None of these is in the name of a medicine. */
-const NO_NAME = /^(?:doctor|dr|said|says|told|tell|ask|he|she|they|we|you|it|is|was|new|which|what|when|if|not|no|never|don'?t|stop|skip|miss|took|taken|after|before|with|without|until|or|but|than|instead|double|half|two|three|once|next|last|nahi|mat|band|nicht|kein\w*|sin|sem|sans|ohne|senza|charge|charger|cover|screen)$/;
+const NO_NAME = /^(?:move|shift|change|push|reschedule|cancel|from|doctor|dr|said|says|told|tell|ask|he|she|they|we|you|it|is|was|new|which|what|when|if|not|no|never|don'?t|stop|skip|miss|took|taken|after|before|with|without|until|or|but|than|instead|double|half|two|three|once|next|last|nahi|mat|band|nicht|kein\w*|sin|sem|sans|ohne|senza|charge|charger|cover|screen)$/;
 const JOINS = /^(?:ki|ka|ke|de|del|da|do|para|pour|per|for|fur|gegen|contre|contra)$/, THE = /^(?:the|my|la|el|los|las|o|a|os|as|le|les|il|lo|die|den|das|mi|minha|meine|ma|mia)$/;
 
 /** `act`: with its hour only where one was said that can be no other. The question about any other is asked where a medicine is filed (turn.ts). `hours`: every one that was said, with two for one that can be of the morning or of the evening. */

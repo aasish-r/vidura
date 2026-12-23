@@ -4,7 +4,7 @@ import type { Day } from '@vidura/core';
 import { ask } from './background.ts';
 import type { Hands } from './hands.ts';
 import { Mask } from './mask.ts';
-import { lines } from './speak.ts';
+import { lines } from './tender.ts';
 
 /** A kind is a question, what it is about, and a band of stake: "renewal · streaming · under 2000". Start narrow. */
 export interface Asked { kind: string; day: Day; answer: string; guess?: string; checked?: true; undone?: true }   // checked: asked although trusted. undone: a choice made for them that they took back

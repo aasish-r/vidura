@@ -37,7 +37,10 @@ export interface Took { field: string; row?: number; of: Id[] }
 export interface Named { id: Id; name: string; note?: string; outside?: true }           // note tells two of the same name apart: "Saturday"
 /** A medicine: what repeats, or its line when it is only for when it is needed. `daily`: it has a dose every day, so none of them can go to another day. `over`: its last day has passed, so "my tablet" does not mean it. */
 /** `waits`: a dose of today is neither taken nor left out. `due`: its hour has come, so it has just rung or is late. */
-export interface Medicine extends Named { daily?: true; over?: true; waits?: true; due?: true }
+/** `at`: the hour it goes on ringing at. Two a day are two of these with one name. */
+export interface Medicine extends Named { daily?: true; over?: true; waits?: true; due?: true; at?: Clock; doses?: Dose[] }
+/** One dose of today, with the night that belongs to it. `at`: its hour, `took`: when it was taken. */
+export interface Dose { id: Id; at: Wall; took?: Wall }
 /** `what`: a choice that named nothing. `said` is that choice, and the answer is read together with it. `when`: it said an hour and nothing else, "every day at 6". */
 /** `step`: every so many hours, so the hour of the first one says them all.
  *  `like`: medicines on record whose names are close to this one. Which is meant is asked before anything is filed.
@@ -58,7 +61,9 @@ export interface Sent { job: JobName; text: string; taken?: Taken[]; got?: strin
 export interface Found { id: Id; at: Day; from: 'said' | 'note' | 'known' | 'record'; text: string; by?: string }
 /** One figure the phone worked out. `value` is ready to draw, `kind` is what the model is told of it, `covers` is what it is a figure of. */
 export interface Sum { value: string; kind: 'an amount' | 'a count' | 'a length of time' | 'a day' | 'a reading'; covers: string; of?: Id[] }
-export interface Looked { found: Found[]; sums: Sum[]; missing: string[]; dose?: { is: 'taken' | 'unmarked' | 'later'; at: Clock } }
+export interface Looked { found: Found[]; sums: Sum[]; missing: string[]; dose?: { is: 'taken' | 'unmarked' | 'later'; at: Clock; of?: string[]; open?: Unread[] } }
+/** A sentence of today that nobody read, or that waits for an answer. It may say more about a tablet than its mark does. `asked`: Vidura asked something about it, and the question is `open` or was `left`. */
+export interface Unread { at: Clock; text: string; asked?: 'open' | 'left' }
 export interface Weighed { facts: Fact[]; ways: { id: string; moves: string[] }[]; earlier?: { id: Id; text: string }; tender?: boolean; of?: Record<string, Id[]>;
   /** Several funds could give way and none is marked. The person is asked which, once. */
   among?: { id: Id; name: string }[] }

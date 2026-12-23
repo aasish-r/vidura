@@ -1,0 +1,58 @@
+// A medicine that rings already, and an hour that it does not ring at (L1's find after #69): "Move my BP tablet to 8 am" made two of one, and nothing said so.
+// One that is moved is moved, and anything else is asked: instead, or as well? It stands before everything that is filed, whoever read the sentence and whichever button was tapped.
+import { fold } from '@vidura/core';
+import type { Deed } from './acts.ts';
+import type { Asks, Dose, Hands, Medicine } from './hands.ts';
+import { say, type Voice } from './lines.ts';
+import { leftOut } from './medicine.ts';
+import { hoursIn, partSaid } from './which.ts';
+
+/** They said themselves that it is one more. "Second" and "another" are not among them: "every second week". */
+const MORE = /(?<!\p{L})(?:also|too|as well|additionally|one more|bhi|aur ek|tambi[eé]n|tamb[eé]m|aussi|auch|anche|भी)(?!\p{L}|\p{M})/iu;
+const mins = (at: string): number => +at.slice(0, 2) * 60 + +at.slice(3), apart = (a: string, b: string): number => { const d = Math.abs(mins(a) - mins(b)); return Math.min(d, 1440 - d); };
+/** Of two hours, one is meant without a word when it is this near and the next one is this much further. */
+const NEAR = 120, FURTHER = 240;
+
+type Ring = Medicine & { at: NonNullable<Medicine['at']> };
+const ringsOf = (h: Hands, names: Set<string>): Ring[] => [...new Map((h.me.medicines ?? []).filter((m): m is Ring => !!m.at && names.has(fold(m.name))).map((m) => [m.id, m])).values()].sort((a, b) => (a.at < b.at ? -1 : 1));
+/** The ones that the words mean by an hour or by a part of the day. `not`: the hour it goes to, which is no word for where it is. Undefined: they say neither. */
+function meantBy<T extends { at: string }>(all: T[], said: string, not?: string): T[] | undefined {
+  const from = not ? said.replace(/(?<!\p{L})(?:to|instead|ko)(?!\p{L}).*$/iu, '') : said, hours = hoursIn(from).filter((x) => !not || from !== said || !x.includes(not)); if (hours.length) return all.filter((x) => hours.some((y) => y.includes(x.at.slice(-5))));
+  const part = partSaid(from); return part && (!not || from !== said) ? all.filter((x) => { const n = +x.at.slice(-5, -3); return part === 'morning' ? n >= 4 && n < 12 : part === 'afternoon' ? n >= 11 && n < 18 : n >= 16 || n < 4; }) : undefined;
+}
+/** Which dose or which hour is stopped, left out, moved or put right (#73). The hour or the part of the day that was said chooses it. Where that is not clear it is asked, and nothing is taken for it that is only near. */
+function chosen(deeds: Deed[], said: string, h: Hands, v: Voice): { deeds: Deed[] } | { question: Asks; rest: Deed[] } {
+  const d = deeds.find((x) => x.dose && !x.turn && !x.replaces && ((x.do === 'log' && x.left) || x.do === 'drop' || (x.do === 'move' && x.when.at) || (x.do === 'correct' && x.when.at))); if (!d) return { deeds };
+  const names = new Set([fold(d.dose!)]), quiet = { ...v, address: '' }, today = !!d.when.day, clock = (at: string) => h.f.clock((at.length > 5 ? at : `${h.me.today}T${at}`) as Dose['at']), put = (x: Deed): Deed[] => deeds.map((y) => (y === d ? x : y)), label = (at: string) => `${d.dose}, ${clock(at)}`;
+  const ask = (list: { at: string }[], as: (x: never) => Deed, all?: Deed): { question: Asks; rest: Deed[] } => ({ rest: deeds.filter((x) => x !== d), question: { text: say('whichOne', {}, quiet), options: [...list.slice(0, 4).map((x, i) => ({ key: `d${i + 1}`, label: label(x.at), deeds: [as(x as never)] })), ...(all ? [{ key: 'all', label: say('allOfThem', {}, v), deeds: [all] }] : []), { key: 'leave', label: say('leaveIt', {}, v) }] } });
+  if (today) {
+    if (d.when.day !== h.me.today) return { deeds };
+    const all = [...new Map((h.me.medicines ?? []).filter((m) => names.has(fold(m.name))).flatMap((m) => m.doses ?? []).map((x) => [x.id, x])).values()].sort((a, b) => (a.at < b.at ? -1 : 1)), open = all.filter((x) => !x.took); if (!open.length) return { deeds };
+    const as = (x: Dose): Deed => { const rests = open.filter((y) => y !== x && y.at > h.me.now).map((y) => y.at.slice(-5) as NonNullable<Medicine['at']>); return { ...d, turn: { id: x.id, at: x.at }, ...(all.length > 1 && rests.length ? { rests } : {}) }; };
+    const by = meantBy(all, said, d.do === 'move' ? d.when.at : undefined), fits = by?.filter((x) => !x.took); if (by) return fits!.length === 1 && by.length === 1 ? { deeds: put(as(fits![0])) } : ask(fits!.length ? fits! : open, as);
+    // "I skipped it" is about the last one that was due. "Skip it" can be the one that is due and the one that comes.
+    const due = open.filter((x) => x.at <= h.me.now); if (open.length === 1) return { deeds: put(as(open[0])) }; if (d.do === 'log' && leftOut(said) && due.length) return { deeds: put(as(due.at(-1)!)) }; return ask(open, as);
+  }
+  const rings = ringsOf(h, names); if (!rings.length || (d.do !== 'drop' && rings.length === 1)) return { deeds };
+  const by = meantBy(rings, said, d.do === 'drop' ? undefined : d.when.at), as = (m: Ring): Deed => ({ ...d, replaces: m.id, ...(d.do === 'drop' ? { when: { ...d.when, at: m.at }, ...(rings.length > 1 ? { rests: rings.filter((x) => x !== m).map((x) => x.at) } : {}) } : {}) });
+  if (by?.length === 1) return { deeds: put(as(by[0])) }; if (d.do === 'drop') return by ? ask(by.length ? by : rings, as, rings.length > 1 ? d : undefined) : { deeds };
+  if (by?.length) return ask(by, as); return { deeds };
+}
+
+/** The deeds as they may be filed, or the question that comes first. `rest`: what else the sentence holds, and is filed meanwhile. */
+export function otherHour(given: Deed[], said: string, h: Hands, v: Voice): { deeds: Deed[] } | { question: Asks; rest: Deed[] } {
+  // "No, at nine" right after it: the record says that it is a medicine.
+  const which = chosen(given.map((d) => { const m = d.do === 'correct' && !d.dose && d.when.at ? h.me.medicines?.find((x) => x.id === d.id) : undefined; return m ? { ...d, dose: m.name } : d; }), said, h, v); if ('question' in which) return which; const { deeds } = which;
+  const mine = deeds.filter((d) => d.dose && d.when.at && !d.beside && (!d.replaces || d.do === 'move' || d.do === 'correct') && (((d.do === 'move' || d.do === 'correct') && !d.when.day) || ((d.do === 'task' || d.do === 'event') && d.repeat && !d.when.untilDay))), names = new Set(mine.map((d) => fold(d.dose!))); if (names.size !== 1) return { deeds };
+  const rings = ringsOf(h, names), fresh = mine.filter((d) => !rings.some((m) => m.at === d.when.at)); if (!rings.length || !fresh.length) return { deeds };
+  const [d] = fresh, moves = d.do === 'move' || d.do === 'correct', clock = (at: string) => h.f.clock(`${h.me.today}T${at}` as `${string}T${string}` as Parameters<Hands['f']['clock']>[0]), quiet = { ...v, address: '' }, now = h.me.now.slice(11, 16),
+    // Moved to eight in the morning at ten: tonight's would be gone, and nobody told. It stays for today (deeds.ts does it), and the line says so. One o'clock at night is this night's, so nothing stays for it: that would be two in four hours.
+    instead = (m: (typeof rings)[number]) => ({ replaces: m.id, ...(d.when.at! <= now && d.when.at! >= '04:00' && m.at > now && m.doses?.some((x) => x.id.startsWith(m.id) && !x.took && x.at > h.me.now) ? { stays: m.at } : {}) }), as = (m: (typeof rings)[number]): Deed[] => mine.map((x) => (x === d ? { ...x, ...instead(m) } : { ...x, beside: true }));
+  if (moves) {
+    // Which of them goes there was said (`chosen`), or it is the one that is plainly near.
+    const near = d.replaces ? rings.filter((m) => m.id === d.replaces) : [...rings].sort((a, b) => apart(a.at, d.when.at!) - apart(b.at, d.when.at!)); if (near.length === 1 || (apart(near[0].at, d.when.at!) <= NEAR && apart(near[1].at, d.when.at!) >= FURTHER)) return { deeds: deeds.map((x) => (x === d ? { ...x, ...instead(near[0]) } : x)) };
+  } else if (MORE.test(said)) return { deeds };
+  const list = rings.map((m) => clock(m.at)).join(', '), at = fresh.map((x) => clock(x.when.at!)).join(', ');
+  return { rest: deeds.filter((x) => !mine.includes(x)), question: { text: say(moves ? 'whichMoves' : 'ringsAlready', { thing: d.dose!, times: list, time: at }, quiet), options: [
+    ...rings.slice(0, 4).map((m) => ({ key: `i${m.at.slice(0, 2)}${m.at.slice(3)}`, label: say('insteadOf', { time: clock(m.at) }, v), deeds: as(m) })), ...(moves ? [] : [{ key: 'well', label: say('asWell', {}, v), deeds: mine.map((x): Deed => ({ ...x, beside: true })) }]), { key: 'leave', label: say('leaveIt', {}, v) }] } };
+}

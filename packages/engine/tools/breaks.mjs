@@ -36,6 +36,32 @@ const BREAKS = [
   ['the first balance is said to be kept, and is not', 'packages/engine/src/deeds.ts', ' : this.newAccount(x, all);', ' : undefined;', 'owes', 'the first word about an account'],
   ['the balance of what is owed makes an account', 'packages/engine/src/deeds.ts', 'if (name && !bank && !OWN_KIND.test(name)) return undefined;', '', 'owes', 'no account of theirs'],
   ['a balance goes to one of several accounts without a question', 'packages/assistant/src/turn.ts', '(h.me.accounts?.length ?? 0) > 1', '(h.me.accounts?.length ?? 0) > 99', 'owes', 'with several accounts'],
+  ["Papa's tablet is stopped or moved, and it was one's own", 'packages/assistant/src/turn.ts', '&& !otherName(said) && ownerOf(said) === undefined', '', 'other-hour', 'never moves or stops'],
+  ['"stop the morning one" stops both', 'packages/assistant/src/other-hour.ts', "if (by?.length === 1) return { deeds: put(as(by[0])) }; if (d.do === 'drop') return by ?", "if (d.do === 'drop') return by && false ?", 'other-hour', 'Stop the morning metformin'],
+  ['"stop the one of eight" leaves out the one of tonight', 'packages/engine/src/deeds.ts', "this.hours(x.dose).filter((r) => r.id === x.replaces).map(", "this.hours(x.dose).slice(1).map(", 'other-hour', 'Stop the morning metformin'],
+  ['"skip it tonight" leaves out the one of this morning', 'packages/assistant/src/other-hour.ts', 'const by = meantBy(all, said,', "const by = meantBy(all, '',", 'other-hour', 'said in the morning, leaves out'],
+  ['"skip it", and nobody asks which', 'packages/assistant/src/other-hour.ts', 'return ask(open, as);\n', 'return { deeds: put(as(open[0])) };\n', 'other-hour', 'said in the morning, leaves out'],
+  ['the evening one is said, and the near one moves', 'packages/assistant/src/other-hour.ts', "d.replaces ? rings.filter((m) => m.id === d.replaces) :", '', 'other-hour', 'it is that hour that moves'],
+  ['a move becomes the name of a medicine', 'packages/assistant/src/dose-alone.ts', '(?:move|shift|change|push|reschedule|cancel|from|doctor|', '(?:doctor|', 'other-hour', 'a move is no name'],
+  ['"Nothing rings for this" of a tablet that rings', 'packages/assistant/src/turn.ts', "return m && new Set(of.map((x) => fold(x.name))).size === 1 ? say('ringsOn'", "return m && false ? say('ringsOn'", 'other-hour', 'nobody is told that nothing rings'],
+  ['a tablet that is moved is doubled', 'packages/assistant/src/turn.ts', 'if (move) return move;', '', 'other-hour', 'it is moved and not doubled'],
+  ['a second hour is filed beside the first, and nothing says so', 'packages/assistant/src/other-hour.ts', 'if (!rings.length || !fresh.length)', 'if (rings.length || !fresh.length)', 'other-hour', 'instead, or as well'],
+  ['moved to an hour that is over, tonight rings no more', 'packages/engine/src/deeds.ts', '...(open && over && !open.moves?.length ?', '...(open && !over && !open.moves?.length ?', 'other-hour', 'is over today'],
+  ['moved to one at night, there are two in four hours', 'packages/engine/src/deeds.ts', "rule.at >= '04:00' && wall(", 'wall(', 'other-hour', 'is over today'],
+  ['of two hours one is moved by a guess', 'packages/assistant/src/other-hour.ts', 'apart(near[1].at, d.when.at!) >= FURTHER', 'true', 'other-hour', 'in doubt it is asked which'],
+  ['"Instead of 21:00" leaves the one of 21:00', 'packages/engine/src/deeds.ts', 'if (old) { this.atHour(old, rule); return; }', '', 'other-hour', 'instead, or as well'],
+  ['a word that nobody understood is passed over, and half a tablet is a whole one', 'packages/assistant/src/said-taken.ts', 'if (!words.every((x, i) => clock[i] ||', 'if (words.length > 99 && !words.every((x, i) => clock[i] ||', 'said-taken', 'what only sounds like it'],
+  ['the strip is empty, and a tablet is marked', 'packages/assistant/src/said-taken.ts', 'if (SEVERAL.test(flat) && OVER.test(flat)) return undefined;', '', 'said-taken', 'what only sounds like it'],
+  ['an hour that has not come is written to a dose', 'packages/assistant/src/said-taken.ts', 'all[0].filter((x) => x <= now)', 'all[0].slice(0, 1)', 'said-taken', 'what only sounds like it'],
+  ['both of three are marked', 'packages/assistant/src/said-taken.ts', 'return two.length === 2 &&', 'return two.length > 1 &&', 'said-taken', 'both of two'],
+  ['a dose is marked before its hour, and does not ring', 'packages/assistant/src/dose-turn.ts', 'if (x.at > now) return ask', "if (x.at > '9') return ask", 'said-taken', 'before its hour'],
+  ['said twice, the next dose is marked', 'packages/assistant/src/dose-turn.ts', 'due(fits.length ? fits : all)', 'due((fits.length ? fits : all).filter((y) => !y.took))', 'said-taken', 'said twice in the morning'],
+  ['the button of the question marks before the hour', 'packages/assistant/src/turn.ts', "if ('question' in got) return { ...nothing(keep), state: 'asking', question: got.question }; o =", "if ('question' in got) o = { ...o }; else o =", 'said-taken', 'before its hour'],
+  ['another one is counted without a yes', 'packages/assistant/src/dose-turn.ts', 'if (x.took) {', 'if (x.took && false) {', 'said-taken', 'said twice it is asked'],
+  ['no name among several, and one is marked', 'packages/assistant/src/which.ts', 'only.length === 1 && open.length', 'open.length === 1', 'medicine', 'one is due and they say'],
+  ['"Did I take it?" passes over what nobody read', 'packages/engine/src/look.ts', 'open: notRead(c, not)', 'open: []', 'said-taken', 'a sentence that nobody read'],
+  ['a sentence about another tablet stands in the answer', 'packages/assistant/src/said-open.ts', 'return named.some((m) => of.includes(m.name));', 'return true;', 'said-taken', 'a sentence that nobody read'],
+  ['at 00:40 the dose of the night before is marked', 'packages/engine/src/doses.ts', 'night ? next : c.today', 'c.today', 'said-taken', 'also after midnight'],
   ['"Done" in the morning marks the tablet of this evening, and it does not ring', 'packages/engine/src/answers/rows.ts', '(h.when.start ?? `${h.when.day}T00:00`) <= c.now)', 'true)', 'which-dose', 'in the morning, with the dose'],
   ['"Done" ten minutes after half past midnight marks another night', 'packages/engine/src/answers/rows.ts', 'c.s.between(c.today, c.now.slice(0, 10)).filter(', 'c.s.between(c.today, c.today).filter(', 'which-dose', 'half past midnight'],
   ['a button for a dose of yesterday says only its hour', 'packages/engine/src/lines.ts', "before ? 'yesterday ' : ''", "''", 'which-dose', 'the button names its hour'],
@@ -78,11 +104,15 @@ const BREAKS = [
   ['an hour said for tonight is put on a day that is over', 'packages/assistant/src/days.ts', "when.day === o.today && gone && (over", "when.day === o.today && !gone && (over", 'midnight', 'long over'],
   ['ten past midnight was a day ago', 'packages/engine/src/deeds.ts', "clock < '04:00' && next <= this.c.now ? next", "clock < '04:00' && next < '0' ? next", 'midnight', 'long over'],
   ['a call moved to a later hour of the night goes to the night before', 'packages/engine/src/commands.ts', "(clock < '04:00' || c.now.slice(0, 10) > to) ? addDays(to, 1)", "(clock < '04:00' || c.now.slice(0, 10) > to) ? to", 'midnight', 'long over'],
-  ['the tablet of the night before is taken again', 'packages/engine/src/deeds.ts', 'night = day === c.today && c.now.slice(0, 10) === next', 'night = day !== c.today && c.now.slice(0, 10) === next', 'midnight', 'the tablet of half past'],
+  ['the tablet of the night before is taken again', 'packages/engine/src/doses.ts', '(h.when.day === c.today || at <= c.now)', 'h.when.day === c.today', 'midnight', 'the tablet of half past'],
   ['after a choice nobody hears who was not told', 'packages/engine/src/turns.ts', 'if (who !== undefined) return', 'if (false) return', 'turns', 'after a choice that touches'],
   ['after a move nobody hears who was not told', 'packages/engine/src/commands.ts', 'd.ok && who !== undefined ?', 'false ?', 'turns', 'after a move that touches'],
   ['to call Asha later is said to need telling her', 'packages/engine/src/untold.ts', "if (OWN.test(words.trim())) return;", '', 'turns', 'after a choice that touches'],
   ['a said move does not say who was not told', 'packages/assistant/src/turn.ts', 'confirm(deeds, h, v, done.untold)', 'confirm(deeds, h, v)', 'turns', 'after a move that touches'],
+  ['a last day that was said is lost, and it comes for ever', 'packages/engine/src/deeds.ts', '...(last ? { until: last } : {}), ', '', 'turns', 'until 31 March'],
+  ['the answer does not say the last day', 'packages/assistant/src/confirm.ts', "(!!d.repeat && !!d.when.untilDay) || ", '', 'turns', 'until 31 March'],
+  ['without an hour the answer does not say the last day', 'packages/assistant/src/confirm.ts', "if (d.repeat && d.when.untilDay) return say('thing'", "if (false) return say('thing'", 'turns', 'till the 20th'],
+  ['the very first answer leaves the last day out', 'packages/engine/src/answers/first.ts', "if (!isDose(c.s, r) && r.rule.until) return undefined;", '', 'first', 'last day in the very first'],
   ["what belongs to somebody loses its ending in capitals", 'packages/assistant/src/mask.ts', "poss = s.match(/['’]s$/i)", "poss = s.match(/['’]s$/)", '../assistant/jobs', 'keeps its ending'],
   ["a dollar in somebody's words is taken for an order", 'packages/assistant/src/mask.ts', 'text.replaceAll(w, () => typed)', 'text.replaceAll(w, typed)', '../assistant/jobs', 'a dollar in somebody'],
   ['a hundred joined to its number is no number', 'packages/assistant/src/amounts.ts', 'cur === null && !shift && joined(t)', 'false && joined(t)', '../assistant/tens', 'two to nine hundred in one word'],
@@ -242,7 +272,7 @@ const BREAKS = [
   ['"it" is the last medicine whatever was said', 'packages/assistant/src/which.ts', "if (!aboutIt(said) && !named.length) return 'words';", '', 'medicine', '"it", right after a medicine'],
   ['a wrong reading ticks a dose', 'packages/assistant/src/which.ts', "asks([one]) : 'words';", "asks([one]) : one ? { m: one } : 'words';", 'medicine', 'a wrong reading ticks no dose'],
   ['any correction changes the last medicine', 'packages/assistant/src/turn.ts', "if (near && d.do === 'correct' && !repairs(", "if (false && near && !repairs(", 'medicine', 'a repair puts a medicine right only'],
-  ['two are due and the first is ticked', 'packages/assistant/src/which.ts', "const fit = distinct(named.length ? named : due); return fit.length === 1 ?", "const fit = distinct(named.length ? named : due); return fit.length ?", 'medicine', 'in doubt nothing about a medicine changes'],
+  ['two are due and the first is ticked', 'packages/assistant/src/which.ts', "asks(open.length ? [...open, ...only] : [])", "(open.length ? { m: open[0] } : asks([]))", 'medicine', 'in doubt nothing about a medicine changes'],
   ['an hour that nobody said is written to a dose', 'packages/assistant/src/turn.ts', 'when.at && !hourSaid(when.at, said) && !soonSaid(when.at, said, h.me.now.slice(11, 16))) { const sure', 'false) { const sure', 'medicine', 'an hour that nobody said'],
   ['the heart is a heart tablet', 'packages/assistant/src/medicine.ts', "!whole.includes(own(m.name)[0]))).filter((m) => {", "!whole.includes(own(m.name)[0]))).filter((m) => { if (m) return true;", 'medicine', 'a word of the body is no medicine'],
   ['a name that nobody said is moved or dropped', 'packages/assistant/src/guard.ts', "if (['move', 'done', 'drop', 'forget'].includes(a.do) && !(a.do === 'move'", "if (false && !(a.do === 'move'", 'medicine', 'the first place: a name that nobody said'],
@@ -260,7 +290,7 @@ const BREAKS = [
   ['a run from the phone marks a dose', 'packages/engine/src/inbox.ts', '&& !isDose(c.s, h) && (h.state', '&& (h.state', 'medicine', 'a reading, a test or an illness'],
   ['a dose that was left out counts as taken', 'packages/engine/src/deeds.ts', "x.left ? [{ ...h, state: 'skipped' }] :", '', 'medicine', 'taken and left out'],
   ['a dose skipped today ends the medicine', 'packages/assistant/src/turn.ts', 'ended(said, m) && !when.day ? when :', '!when.day ? when :', 'medicine', 'taken and left out'],
-  ['"it" marks a dose that is not due', 'packages/assistant/src/which.ts', "distinct(named.length ? named : due); return", "distinct(named.length ? named : waits); return", 'medicine', 'taken and left out'],
+  // '"it" marks a dose that is not due' stood here. Whatever the sentence, dose-turn.ts asks before the hour now, so that fault is planted there: 'a dose is marked before its hour, and does not ring'.
   ['"not taken" in German is taken', 'packages/assistant/src/medicine.ts', '|| LEFT_ABROAD.test(plain) ||', '||', '../assistant/remedy', 'not taken is never taken'],
   ['"Which one?" does not say the hour it heard', 'packages/assistant/src/turn.ts', '`${heard}${say(', '`${say(', 'medicine', 'the question which one says the hour'],
   ['a tablet of another name is one of ours', 'packages/assistant/src/which.ts', "if (!one && !named.length && otherName(said))", "if (false && otherName(said))", 'medicine', 'a medicine of another name'],
@@ -510,7 +540,7 @@ const BREAKS = [
   ['a reader that says nothing of a doubt had none', 'packages/assistant/src/check.ts', "if (typeof o.unsure !== 'string') return null;", '', '../assistant/short', 'in the whole form a field that is missing'],
   ['asked this or that, the line says do it', 'packages/assistant/src/costs.ts', "(p.form === 'either' || either(o.said ?? '', code ?? v.reads)) && about ?", "p.form === 'one' && !about ?", '../assistant/weighing', 'asked "this or that"'],
   ['somebody else is sent to court', 'packages/assistant/src/speak.ts', '!lost && noWayOut(said, w.facts)', 'lost && noWayOut(said, w.facts)', '../assistant/weighing', 'what only this person can do'],
-  ['a pudding is mourned', 'packages/assistant/src/speak.ts', 'grie[fv]', 'grie', '../assistant/weighing', 'a pudding for grandmother'],
+  ['a pudding is mourned', 'packages/assistant/src/tender.ts', 'grie[fv]', 'grie', '../assistant/weighing', 'a pudding for grandmother'],
   ['three hundred a month is three hundred', 'packages/assistant/src/speak.ts', "often(said, f.value, lang, h.me.currency)]", "'']", '../assistant/weighing', 'what comes every month'],
   ['a child who cries is an item on a bill', 'packages/assistant/src/costs.ts', "WEEPS.test(s) && facts", "!WEEPS && facts", '../assistant/weighing', 'somebody who cries'],
   ['a hundred beside a number nobody can read is a hundred', 'packages/assistant/src/amounts.ts', '!LINK.has(before) && !(before in UNIT) && digitWord(before)', '!LINK.has(before) && !(before in UNIT) && !before', '../assistant/heard', 'a word for a number that cannot be read'],
@@ -725,7 +755,7 @@ const BREAKS = [
   ['a dinner at nine is an hour of the tablet', 'packages/assistant/src/meals.ts', '|(?:${LANDS[k][0]}|${LANDS[k][1]})${THEN})(?!', '|(?:${LANDS[k][0]}|${LANDS[k][1]})${THEN}?)(?!', '../assistant/dose-alone', 'with several medicines too'],
   ['of two medicines one is read and the other is lost', 'packages/assistant/src/dose-alone.ts', "return all.every((d) => !!d) &&", "return all.some((d) => !!d) &&", '../assistant/dose-alone', 'with several medicines too'],
   ['each of two medicines is given the hours of both', 'packages/assistant/src/turn.ts', "const said = doses?.[i]?.said ?? whole;", "const said = whole;", 'first-no', 'the hours of its own words'],
-  ['two tablets are only "kept"', 'packages/assistant/src/confirm.ts', "deeds.every((d) => d.dose && d.when.at && !d.heard)", "false", 'first-no', 'the day of Shanta, in the languages'],
+  ['two tablets are only "kept"', 'packages/assistant/src/confirm.ts', "deeds.every((d) => d.dose && (d.when.at || d.turn) && !d.heard)", "false", 'first-no', 'the day of Shanta, in the languages'],
   ['"only today" for one tablet throws the other away', 'packages/assistant/src/turn.ts', "p.everyDay && p.deeds.length === 1 &&", "p.everyDay &&", 'first-no', 'the other one stays'],
   ['"avoid the tablet" is a tablet of that name', 'packages/assistant/src/dose-alone.ts', 'if (odd && !asked && !oddName(', 'if (false && !oddName(', '../assistant/dose-alone', 'a word before "tablet"'],
   ['what stands beside a medicine and is not understood is passed over', 'packages/assistant/src/turn.ts', 'const clear = only || over || named ?', 'const clear = only || named ?', 'button-words', 'every word that was left over'],
@@ -740,7 +770,7 @@ const BREAKS = [
   ['a button for five days does not say so', 'packages/assistant/src/turn.ts', '(d.when.untilDay ? say(', "(d.what === '' ? say(", 'medicine-hours', 'what was said and not understood'],
   ['the medicine that is not to be taken is in the question', 'packages/assistant/src/gate.ts', "'only' in refused ? refused.only : rest;", "'only' in refused ? rest : rest;", 'medicine-hours', 'of two medicines one is not to be taken'],
   ['a no whose end nobody can tell is about the first one only', 'packages/assistant/src/gate.ts', 'f.but || all.indexOf(f) <', 'f.but || true || all.indexOf(f) <', 'medicine-hours', 'of two medicines one is not to be taken'],
-  ['a pattern hides the hour of a medicine in its name', 'packages/assistant/src/turn.ts', 'const a = here && await several(here, text, h.me) ?', 'const a = here ?', 'button-words', 'every word that was left over'],
+  ['a pattern hides the hour of a medicine in its name', 'packages/assistant/src/turn.ts', 'const a = here && (here.took || await several(here, text, h.me)) ?', 'const a = here ?', 'button-words', 'every word that was left over'],
   ['a reminder asked for after midnight is set for the day before', 'packages/assistant/src/turn.ts', '{ day: over ? addDays(now, 1) : now }', '{ day: over ? addDays(h.me.today, 1) : h.me.today }', 'first-no', 'after midnight, while the day before'],
   ['how much is an hour in a sentence', 'packages/assistant/src/amount.ts', "if (MEASURE.test(after) || SPAN.test(after) || saysMedicine(after)) return true;", '', 'medicine-hours', 'on the phone alone: no hour that nobody said'],
   ['how much is an hour for what a model read', 'packages/assistant/src/which.ts', "if (isAmount(all, i, isNumber)) return false;", '', 'one-answer', 'how much is no hour when it was taken'],
@@ -811,7 +841,9 @@ const windows = (guard, broken) => { const mine = turn.then(() => new Promise((d
   const p = spawn('node', [testOf('windows'), 'chromium', guard], { cwd: root, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] }), end = ending(p); let out = ''; p.stdout.on('data', (x) => { out += x; }); p.stderr.on('data', (x) => { out += x; });
   p.on('close', (code, signal) => { end(); done(!/^(ok|FAIL) /m.test(out) ? 'did not run' : code === 0 ? 'passed' : signal ? 'ran out of time' : broken && !existsSync(seen) ? 'never loads that file' : 'failed'); });
 })); turn = mine; return mine; };
-const quick = only === '--lines', all = BREAKS.filter((b) => quick || b[0].includes(only)), healthy = new Map();          // --lines: only whether each line to break and its test are still there
+// SHARE=0/2 and 1/2: two machines, each with every second fault. A share that is none is red and not "all were noticed".
+const [share, of] = (process.env.SHARE || '0/1').split('/').map(Number); if (!(Number.isInteger(share) && Number.isInteger(of) && share >= 0 && share < of)) throw new Error(`no such share: ${process.env.SHARE}`);
+const quick = only === '--lines', all = BREAKS.filter((b, i) => quick || (i % of === share && b[0].includes(only))), healthy = new Map();          // --lines: only whether each line to break and its test are still there
 let missed = 0, count = 0, next = 0; const no = (word, what, why) => { console.log(`${word} ${what}: ${why}`); missed++; };
 async function one([what, name, from, to, file, guard]) {
   const at = path.join(root, name), times = readFileSync(at, 'utf8').split(from).length - 1;
@@ -825,6 +857,6 @@ async function one([what, name, from, to, file, guard]) {
   if (after === 'failed') console.log(`caught  ${what}`); else if (after === 'passed') no('MISSED ', what, 'its test passes'); else no('CRASHED', what, `its test ${after}, so nothing is proven`);
 }
 await Promise.all(Array.from({ length: availableParallelism() }, async () => { while (next < all.length) await one(all[next++]); }));
-console.log(missed ? `${missed} of ${all.length} went unnoticed` : `All ${all.length} were noticed`);
+console.log(`${missed ? `${missed} of ${all.length} went unnoticed` : `All ${all.length} were noticed`}${of > 1 && !quick ? `, share ${share} of ${of}` : ''}`);
 process.exit(missed ? 1 : 0);
 }

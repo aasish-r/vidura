@@ -140,7 +140,7 @@ export async function turn(said: string, h: Hands): Promise<Answer> {
   const alone = wants(text, h.me) ? undefined : here?.took ? here : await withWhen(here, text, h);
   // "I have taken the BP tablet" goes this way whatever is missing: every word of it was understood, so nothing is left to check later, and the answer names the dose.
   if (alone && (mute || here?.took)) return carryOut(alone, text, h, mask, v, keep, sent);
-  if (!here && mute && (onlyWhen(text) || ONLY_SOON.test(text))) return ask({ need: 'what', said: text, when: true }, v, { ...nothing(keep), sent });
+  if (!here && mute && onlyWhen(text)) return ask({ need: 'what', said: text, when: true }, v, { ...nothing(keep), sent });
   // "I could not read them here" is no answer to somebody who asked to be reminded.
   if (!here && got.why !== 'unasked' && mute && reminds(text) && !wants(text, h.me) && !advice(text)) return { ...await asTask(text, h), sent };
   // Kept and not read, and one number in it could well be money: one question, and no example that looks like an answer.
@@ -255,20 +255,12 @@ async function medicineAlone(said: string, h: Hands): Promise<Answer | undefined
 async function drugAlone(text: string, h: Hands): Promise<Answer | undefined> {
   const me = h.me, meds = me.medicines ?? []; if (/[?？]/.test(text) || text.length > 240 || !(saysMedicine(text) || namesOne(text) || namedIn(text, meds).length)) return undefined;
   const move = await moveAlone(text, h) ?? await stopAlone(text, h); if (move) return move;
-  const { takenApart, withoutAsking } = await gate(); text = await soonDose(text, me); const bare = withoutAsking(text), s = mealed(plainWords(bare)); if (ERRAND.test(s) || SHOP.test(s) || NOT_TO_TAKE.test(s) || tablet(text, me) === 'device') return undefined;
+  const { takenApart, withoutAsking } = await gate(), bare = withoutAsking(text), s = mealed(plainWords(bare)); if (ERRAND.test(s) || SHOP.test(s) || NOT_TO_TAKE.test(s) || tablet(text, me) === 'device') return undefined;
   const g = takenApart(text, me.today, meds, namesOf(me)); if (OVER.test(mealed(plainWords(g.rest)))) return undefined; const timed = !!(g.step || hoursSaid(bare).length || partSaid(g.rest) || mealPart(g.rest) || timesADay(g.rest)); if (!timed && !reminds(text)) return undefined;
   // A no files nothing and offers nothing. That nothing rings is said, because silence could be a tablet somebody waits for.
   if (g.refused === 'all') return { ...nothing(blank(text)), state: 'done', line: asBefore(text, h) };
   return aboutDose(text, h, g);
 }
-/** "Take my BP tablet in 20 minutes": once, at an hour that the clock gives. Counted from a meal, or with how often it comes, it is not from now. */
-async function soonDose(text: string, me: Me): Promise<string> {
-  if (!saysWhen(text) || TOO_OFTEN.test(text) || mealPart(text) || timesADay(text)) return text; const { fromNow } = await gate(), x = fromNow(text, me.now); if (!x || hoursSaid(`${text.slice(0, x.at)} , ${text.slice(x.to)}`).length || daySaid(`${text.slice(0, x.at)} , ${text.slice(x.to)}`)) return text;
-  return `${text.slice(0, x.at)}${text.slice(x.to)}`.replace(/\s+/g, ' ').replace(/[ ,.!]+$/, '').trim() + `${x.day === me.today ? (x.hindi ? ' aaj' : ' today') : x.day === addDays(me.today, 1) ? ' tomorrow' : ` ${x.day}`} at ${x.time}`;
-}
-/** "Remind me in 20 minutes", and not of what. */
-const ONLY_SOON = /^(?:please |pls )?remind me,? (?:in|after) (?:\d{1,3}|an?|half an|one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty|forty) (?:minutes?|mins?|hours?|hrs?)[.! ]*$/i;
-const TOO_OFTEN = /(?<!\p{L})(?:every|each|daily|roz|rozana|har|again|then|हर|रोज़?|starting|start)(?!\p{L})/iu;
 /** "Move my BP tablet to 8 am": one medicine on record, one hour, and not a word more. Anything else goes on to the question about what was not understood. */
 const MOVES = /^(?:please |pls |can you |could you )*(?:move|shift|change|push|reschedule|mueve|cambia|pasa)(?!\p{L})|(?<!\p{L})(?:shift kar(?:o| do| dena)|badal do|kar do|kardo|kar dena)$/iu;
 /** "My tablet", and no other name beside it and no other person: only then the one that is on record is meant. "Papa's BP tablet" is not one's own. */

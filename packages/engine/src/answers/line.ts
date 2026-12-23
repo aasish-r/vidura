@@ -1,5 +1,5 @@
 // The pages under Track: a goal, a line, every entry, what is had and owed, and the health record. A figure that Track shows too comes from the same function.
-import { addDays, canGive, committed, type Day, fresh, givesWay, goal, type Happening, haveOwe, history, type Id, isMoney, judge, nextBucket, path, spending, standing, startOf, type StepDay, type Thing, goesBy, livedOn } from '@vidura/core';
+import { addDays, canGive, committed, type Day, doseName, fresh, givesWay, goal, type Happening, haveOwe, history, type Id, isDose, isMoney, judge, nextBucket, path, sameDose, spending, standing, startOf, type StepDay, type Thing, goesBy, livedOn } from '@vidura/core';
 import type { Line, Row } from '../api.ts';
 import { inWords, spoken, upper, weekday } from '../format.ts';
 import { EXAMPLES, L, to } from '../lines.ts';
@@ -10,7 +10,7 @@ import { weekOf } from './day.ts';
 import { waiting } from './bell.ts';
 import { uncoveredText } from './covered.ts';
 import { clearsIn, type Dated, daysRead, draw, held, long, ofDay, oldBalance, shortDate, sixMonths, type Stretch } from './drawing.ts';
-import { goTo, nameOf, nextDay, ruleText, spent, suggest, taskRow } from './rows.ts';
+import { goTo, medicineRow, nameOf, nextDay, ruleText, spent, suggest, taskRow } from './rows.ts';
 import { comingBody, courseLine, cycleAt, cycleDrawing, cycleText, lineCard, monthStart, standingText, whereItWent, young } from './track.ts';
 
 // ---- a line
@@ -134,7 +134,11 @@ export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'entries' | 'ha
     const cycle = t.line.unit === 'cycle' ? cycleAt(c, t) : undefined, few = !held(t) && readings(c, t) < 3, drawing: Drawing | undefined = cycle ? cycleDrawing(c, cycle) : few ? undefined : draw(c, t, over, { ...(t.line.shape === 'sum' ? { per: 'month' as const } : young(c, t) ? { per: 'day' as const } : {}), ...(held(t) ? { steps: true as const } : {}), marks: marksOf(c, t), near: 0.046 });
     const step = stepOf(c, t), broke = brokeOf(c, t), kinds = givesWay(c.s, t.line.unit, c.today).one?.id === t.id ? whereItWent(c, monthStart(c.today), c.today) : [], asks = asksOn(c, t), money = isMoney(t.line.unit), mine = [...c.s.touching(t.id)].some((h) => isEntry(c, h, t.id)), note = held(t) ? uncoveredText(c, [t], monthStart(c.today), c.today) : '';
     const links: Row[] = [...(money && mine ? [{ id: 'entries', name: L.itsEntries, go: { to: 'entries' as const, line: t.id } }] : []), ...(money ? [{ id: 'money', name: L.everything, go: { to: 'track' as const, page: 'money' as const } }] : [])];
+    // Up to the clock's own date: at 00:40 the dose of 00:30 is due, though the day is still yesterday's.
+    const dose = t.line.unit === 'dose', mineToo = (r: Thing | Happening) => isDose(c.s, r) && sameDose(doseName(c.s, r), t.name), doses = dose ? c.s.between(c.today, c.now.slice(0, 10)).filter((h) => h.act === 'do' && mineToo(h) && (h.when.day <= c.today || (h.when.start ?? '9') <= c.now)).map((h) => ({ ...medicineRow(c, h), go: undefined, ...(h.state === 'done' ? { mark: 'Open it again' } : {}) })) : [];
+    const hours = dose ? c.s.things('rhythm').filter((r) => r.state !== 'dropped' && !!r.rule && mineToo(r) && (r.holder === undefined || r.holder === c.w.me) && (!r.rule.until || r.rule.until >= c.today)).map((r) => ({ id: r.id, name: `${upper(ruleText(c, r.rule!))}${r.rule!.at ? ` at ${c.f.clock(`${c.today}T${r.rule!.at}`)}` : ''}`, stop: L.stopThis })) : [];
     return {
+      ...(doses.length ? { doses } : {}), ...(hours.length ? { hours } : {}),
       title: t.name, ...(up && goTo(c, up) ? { parent: { name: up.name, go: goTo(c, up)! } } : {}), text: lineText(c, t), ...(note ? { note } : {}), ...(drawing ? { drawing } : {}), list: listOf(c, t), ...(asks.length ? { asks } : {}), ...(links.length ? { links } : {}),
       ...(step ? { step } : {}), ...(broke ? { broke } : {}), ...(kinds.length ? { kinds, kindsTitle: L.whereWent(c.f.month(c.today, { long: true })) } : {}),
     };

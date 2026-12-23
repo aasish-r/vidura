@@ -46,9 +46,41 @@ One line in `evals/assistant/paid.txt` on a `build/voice…` branch, and the wor
 - The results lie in the run as `personas-simulated`. The log shows tokens only.
 - `node evals/personas/play.mjs pretend --who kabir,shanta --days 2` goes the same way with nobody at the other end, for nothing.
 
+## Afterwards: twelve questions, the machine's side, one table
+
+`play.mjs` does all three by itself when somebody's days are over, also when they gave up or the cap was reached. A part of the purse is kept back for it.
+
+1. **The interview** (`interview.mjs`). The same person, in a conversation of its own, with who they are, their own diary and up to 36 of their own pictures. The questions are fixed and hope for nothing; "nothing" is a good answer. Every answer names the line of the diary it comes from, and a praise that names none is thrown away. Nobody is asked what it should cost, and what somebody says about that is left out. Most of them have one device, so only the three below are asked about a second one.
+2. **The machine's side** (`wants.mjs`). Each evening the stage asks the engine, beside the page, what is filed and what would ring. For every sentence stands what became of it. `wants.mjs` holds what each person wants, taken from their week: kept, missing, wrong, or "somebody has to read it" where the answer is words. What they never said stands there too. **It can be wrong:** whoever pressed Undo wanted it gone, and it still says missing. So look at the day before you believe it.
+3. **The table** (`table.mjs`). `out/points.json` and `out/table.md`: the point, who, how often, which kind, how bad, when, whether the machine saw it too, and one of two piles. What a rule can tell is filled in. The rest has a question mark, and somebody decides.
+
+```
+node evals/personas/table.mjs page evals/personas/out/points.json     # after deciding. Refuses while something is open, then writes table.md and issues.json
+```
+
+**Clear** is only a promise broken, a task that cannot be done, a wrong record, a word that two people did not understand, or medicine, danger and privacy; and only if the mend is small, can be undone and does not go against the philosophy. It becomes an issue with the label `ready`. **Everything else is the owner's,** with one line for and one against, and nobody builds it before the owner has read it.
+
+## The second device
+
+Getting in is where people leave. So three of them get a second device on their second or third day (`SECOND` in `people.mjs`), and hear why only then. It stands in their file in docs/personas under "The second device": what happened in their life, what they want, and not how it is done.
+
+| Who | What | The old one |
+| --- | --- | --- |
+| Dani, second day | another phone, with the same account as before | gone, and nothing of it at hand |
+| Rosa, third day | the school's computer, which others use too | in her bag |
+| Thiago, third day | Camila's old iPhone, with an account of its own | on the table, and goes to Bia tonight |
+
+From then on they can put one down and take up the other, point a phone's camera at the other screen (it reads the picture that is really drawn there), and open a link they sent themselves. A key on paper is at hand if they said that they wrote it down, and only then.
+
+**The machine counts** from the moment they hold it: taps, fingers, new words, the time worked out from their speeds, and wrong turns (Back, tapping what is not there, a page seen before). At the end it looks into the records of the new device: everything is there, a part, a new beginning without the old, or not in. And whether the lock had been offered before, and taken. **Whoever lost the phone without the lock has lost the records. Nobody helps them; that is the result.**
+
+**What is made up here:** the fingerprint is the test browser's own, and it always works. "The same account" is the same made-up keeper at another address. The iPhone is this browser with another name and size, and no Safari. The computer has no passkey and offers none from a phone nearby, as a real one might.
+
+`node evals/personas/rehearse-second.mjs` goes through all of it by a script, and is part of `npm run tested -- world`.
+
 ## What this stage cannot show
 
-- **Nothing rings.** A web page that is closed has no alarm here. Reminders, the lock screen and the tile need the Android app.
+- **Nothing rings.** A web page that is closed has no alarm here. The machine's side says what an Android phone would have been told to ring, and not that it rang. Reminders, the lock screen and the tile need the Android app.
 - **The keyboard is told and not drawn.** Without that a tap into a field looked as if nothing had happened, and the first simulated Kabir gave up over it. That was a fault of the stage and not of Vidura.
 - No keyboard covers half the screen, and no real microphone hears a wrong word. `type` stands for both.
 - The fingerprint always works, once they say yes. Shanta's works one time in three.

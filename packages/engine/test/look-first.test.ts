@@ -23,6 +23,9 @@ test('the first look shows the same day and the same bell as all the records do,
     const sql = kept(from), at = now + later * HOUR, e = createEngine({ ...options(at, me), sql }); let compared = 0;
     const rows = (await e.once('day', { day: TODAY })); const some = [...rows.below, ...rows.today, ...rows.above].filter((r) => r.tick).slice(0, 2);
     if (some[0]) await e.run({ do: 'tick', id: some[0].id, done: some[0].tick !== 'done' }); if (some[1]) await e.run({ do: 'move', id: some[1].id, day: addDays(TODAY, 2) }); await e.say('Paid 600 for dinner'); await e.say('Dentist tomorrow at 4 pm');
+    // A row of the day has to name something that is not open any more, or nobody would notice that the first look had not fetched it. Which rows can be ticked is the page's affair and changes, so one is finished here in any case.
+    const h = e.store.between(addDays(TODAY, -1), addDays(TODAY, 8)).find((x) => x.act === 'do' && x.state === 'planned' && e.store.find(x.thing)?.role === 'task')!; await e.run({ do: 'tick', id: h.id, done: true });
+    assert.equal(e.store.find(h.thing)?.state, 'done'); assert.ok(e.store.between(addDays(TODAY, -1), addDays(TODAY, 8)).some((x) => x.thing === h.thing), 'and it still stands on one of the days that are compared');
     const look = await firstLook(sql, options(at, me)), s = await new Promise((yes) => { e.status(yes as never); }) as Record<string, unknown>;
     for (const [k, v] of Object.entries(look.status)) assert.deepEqual(v, s[k], `${k}, ${later} hours`);
     for (let d = addDays(TODAY, -1); d <= addDays(TODAY, 8); d = addDays(d, 1)) { const quick = look.day(d); if (!quick) continue; compared++; assert.equal(canon(await quick), canon(await e.once('day', { day: d })), `${me}, ${d}, ${later} hours`); }

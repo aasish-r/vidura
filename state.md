@@ -8,7 +8,8 @@ The hourly session, 23 December, 00:05 to 00:30 UTC. (Round 12 stands on the boa
 
 - **Safari, which held the second step:** U2's ten rounds on each commit have ended. Mac: none over 30 s, the longest wait 12.1 s on 9e1ea0b and 8.4 s on 6a12e46. iPhone: one late on each, 56.2 and 31.7 s, then fine. Slow, and the old commit as slow as the new one. The red of 21:33 on the Mac did not come back; its cause is likely, not shown.
 - **Why slow:** load 23 before the simulated iPhone starts, 440 to 1,010 after. `build/faster` b26a8320 asks the Mac first. Run once in that order on `try/safari-mac-first` (51204760058, green), not yet in `engine.yml` itself.
-- **`-f only=speed`** (or world, pictures, breaks) for `web.yml`, same commit: one machine asked for and not ten (51207470786, not ended when this was written).
+- **`-f only=speed`** (or world, pictures, breaks) for `web.yml`, same commit: one machine and not ten, 6.5 minutes from asking to the result (51207470786).
+- **Red there by one figure:** WebKit's first painting on a fresh machine, 654 ms of 600. Over in 3 of 13 measurements, always the first of five openings. Given to V4.
 - **Trap for whoever reads U2's logs:** a late opening is written "READY after 56179 ms TOO LATE, script ...". My first search passed over those lines.
 
 | Wait for an ordinary machine, by the hour the job was made | jobs | middle | nine of ten | longest |
@@ -24,7 +25,7 @@ At 00:16: 67 jobs waiting, at 00:20: 48. `quick4` asked for all six runs three t
 ## Next round, first
 
 1. Did U2 object to the Safari reading? Has the second step (50b8e9d4, `fix-records` 618752a in it) gone in, after U3's small branch?
-2. 51207470786: did speed alone end well? Does anybody use it?
+2. Does anybody ask for speed alone now? Has V4 looked at WebKit's first painting?
 3. The iPhone goes over 30 s in 2 of 20 rounds, whatever the code. The limit is the lead's.
 4. Clashes beside the second step are import lines only (`turns.ts`, `limits.ts`), and `turn.tsx` between `care-first` and `one-question`, not opened.
 5. `care-first`: needs 9f7b9db1 (speed was stopped at 20 minutes), and `say.spec.ts:359` is red in WebKit.

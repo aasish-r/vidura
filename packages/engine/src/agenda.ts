@@ -5,7 +5,6 @@ import { waiting } from './answers/bell.ts';
 import { nameOf } from './answers/rows.ts';
 import type { Go } from './api.ts';
 import { upper } from './format.ts';
-import { testing } from './tested.ts';
 import { L } from './lines.ts';
 import { fallsOn, openHours, rings } from './open-hour.ts';
 import type { Agenda, Entry } from './phone.ts';
@@ -30,7 +29,7 @@ export const hours = (c: Ctx, h: Happening): string[] => { const at = c.s.find(h
 const TABLET = /\b(tablets?|pills?|capsules?|goli)\b/i, go = (g: Go): string => JSON.stringify(g);
 /** One ring, one more after half an hour, then silence. No name on it: what a tablet is called can say what it is for. */
 function dose(about: string, at: number, day: Day, text: string): Entry[] {
-  const ring = (n: number, until: number): Entry => ({ id: `${about}/${n}`, at: at + n * HALF, until, exact: true, about, title: text, ...(testing() ? { body: testing()! } : {}), locked: text, buttons: [{ key: 'taken', label: 'Taken', whileLocked: true }, { key: 'later', label: 'Later', whileLocked: true, closes: true }], go: go({ to: 'day', day }) });
+  const ring = (n: number, until: number): Entry => ({ id: `${about}/${n}`, at: at + n * HALF, until, exact: true, about, title: text, locked: text, buttons: [{ key: 'taken', label: 'Taken', whileLocked: true }, { key: 'later', label: 'Later', whileLocked: true, closes: true }], go: go({ to: 'day', day }) });
   return [ring(0, at + HALF), ring(1, at + 2 * HOURS)];
 }
 /** What the person wrote on their list, at the hour they gave it. */

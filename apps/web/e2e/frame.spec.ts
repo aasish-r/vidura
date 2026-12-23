@@ -45,6 +45,14 @@ test('the page of before stands until the new one has something to show, and no 
   // Whoever goes back meanwhile is back at once, and can press again.
   await page.reload(); await filled(page); await page.evaluate(() => { location.hash = '#/'; }); await filled(page); await page.evaluate(() => { location.hash = '#/tasks/work'; }); await expect(page.locator('main .page-in[inert]')).toHaveCount(1); await page.goBack(); await expect(page.locator('main .page-in')).toHaveCount(1); await expect(page.locator('main .page-in[inert]')).toHaveCount(0);
 });
+test('a page with keys on it goes at once, also when the next one has nothing to show yet', async ({ page, look }) => {
+  on(look, 'light'); await lateTasks(page, 600); await open(page, '#/sealed'); expect((await pictures(page, '#/tasks/personal', 1200)).seen).toEqual(['empty', 'there']);
+});
+test('whoever goes back while the next page is coming finds the page opened anew, with no form left open on it', async ({ page, look }) => {
+  on(look, 'light'); await lateTasks(page, 0); await open(page, '#/notes');
+  await page.evaluate(() => { const own = document.querySelector('main .page-in')!; (own as HTMLElement).dataset.first = 'yes'; location.hash = '#/tasks/personal'; }); await expect(page.locator('main .page-in[inert]')).toHaveCount(1);
+  await page.goBack(); await expect(page.locator('main .page-in')).toHaveCount(1); await expect(page.locator('main .page-in[inert]')).toHaveCount(0); await expect(page.locator('main .page-in[data-first]')).toHaveCount(0); await filled(page);
+});
 test('a page that does not come at all is no reason to show the old one for ever', async ({ page, look }) => {
   on(look, 'light'); await lateTasks(page, 0); await open(page); const { seen, title } = await pictures(page, '#/tasks/personal', 1800); expect(seen).toEqual(['before', 'empty']); expect(title).toMatch(/^Tasks/);
 });

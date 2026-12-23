@@ -31,7 +31,10 @@ test('on a bad day nothing is offered, whichever sentence comes next, and an ord
   for (const words of BAD) {
     const p = person(WED, PHONE); await p.says(words); const t = await p.says('Dentist on Tuesday at four'); assert.ok(p.e.store.witnessedBy(t.id).length, 'something was made');
     for (const d of [ALL, { ring: 'ask' }, { home: true }, { tile: true }, {}] as Device[]) assert.equal(await p.offer(t.id, d), undefined, `${words}: ${JSON.stringify(d)}`);
+    // An appointment never asks for leave to ring, so only a task shows that it is not asked on such a day.
+    const call = await p.says('Call the bank on Tuesday at five'); assert.equal(await p.offer(call.id, { ring: 'ask' }), undefined, `${words}: a task`);
   }
+  { const p = person(WED, PHONE); assert.equal(await p.offer((await p.says('Call the bank on Tuesday at five')).id, { ring: 'ask' }), 'ring', 'on any other day it is'); }
   for (const words of ['Buy milk', 'Lunch 400', 'The film with Kiran was too long', 'Call the painter', 'I never regret an evening with Asha']) { const p = person(WED, PHONE); await p.says(words); assert.equal(await p.offer((await p.says('Dentist on Tuesday at four')).id), 'calendar', words); }
 });
 test('on a bad day a tablet that could not ring still asks for leave to ring, and nothing else is asked under it', async () => {

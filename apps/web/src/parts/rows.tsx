@@ -19,7 +19,7 @@ const Name = ({ row }: { row: Row }) => (
 const inside = (row: Row, children: ComponentChildren) => (row.go ? <To place={row.go} class="row-in">{children}</To> : <div class="row-in">{children}</div>);
 
 /** What was marked last on this page: its Undo stands where its control stood, also when the row has moved to what is done. */
-const last = signal<{ id: string; change?: string; focus?: boolean; line?: string }>();
+const last = signal<{ id: string; change?: string; focus?: boolean; inMain?: boolean; line?: string }>();
 /** What the engine said of it, where a page has room for a line. */
 export const MarkSaid = () => (last.value?.line ? <p class="undone">{last.value.line}</p> : null);
 export const useMarks = (page: string) => useEffect(() => () => { last.value = undefined; }, [page]);
@@ -29,12 +29,12 @@ const marking = (row: Row): boolean => row.tick === 'open' || !!row.mark || (las
 function Mark({ row }: { row: Row }) {
   const box = useRef<HTMLSpanElement>(null), refused = useRefused(), busy = useRef(false), change = last.value?.id === row.id ? last.value.change : undefined;
   // The pressed control is gone, so the focus goes to what took its place, and a keyboard or a screen reader does not begin again at the top. A picture drawn before the answer came is left alone: its control goes.
-  useEffect(() => { const now = last.peek(); if (now?.id !== row.id || !now.focus || now.change !== change || !box.current?.firstChild) return; now.focus = false; if (!document.activeElement?.matches('textarea, input:not([type=checkbox])')) box.current?.querySelector<HTMLElement>('button, input')?.focus({ preventScroll: true }); });
+  useEffect(() => { const now = last.peek(); if (now?.id !== row.id || !now.focus || now.change !== change || !box.current?.firstChild || !!box.current.closest('main') !== now.inMain) return; now.focus = false; if (!document.activeElement?.matches('textarea, input:not([type=checkbox])')) box.current?.querySelector<HTMLElement>('button, input')?.focus({ preventScroll: true }); });
   const press = async (what: Parameters<typeof run>[0], said: string, undo: boolean) => {
     if (busy.current) return; busy.current = true;
-    const d = await run(what); busy.current = false;
+    const inMain = !!box.current?.closest('main'), d = await run(what); busy.current = false;     // on a laptop the same row may stand beside the page as well
     if (!d.ok) { refused.told(d); return; }
-    refused.clear(); last.value = { id: row.id, focus: true, ...(undo && d.change ? { change: d.change } : {}), ...(undo && d.line ? { line: d.line } : {}) }; announce(d.line ?? said);
+    refused.clear(); last.value = { id: row.id, focus: true, inMain, ...(undo && d.change ? { change: d.change } : {}), ...(undo && d.line ? { line: d.line } : {}) }; announce(d.line ?? said);
   };
   const mark = (done: boolean) => void press({ do: 'tick', id: row.id, done }, `${row.name}: ${done ? (row.mark ? COPY.taken : COPY.done) : COPY.undone}`, done);
   return (

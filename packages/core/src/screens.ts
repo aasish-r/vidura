@@ -14,6 +14,7 @@ const name = (s: Store, h: Happening) => h.text ?? s.find(h.thing)?.name ?? '';
 const onMyDay = (w: World, h: Happening): boolean => {
   const t = h.thing ? w.s.get(h.thing) : undefined;
   if (h.when.start) return !(t && isThing(t) && t.holder && t.holder !== w.me);
+  if (h.slot && isDose(w.s, h)) return !(t && isThing(t) && t.holder && t.holder !== w.me);   // a tablet that was taken, and nobody knows at what minute
   if (h.effects.length) return false;                                          // a payment or a count has a day but no hour, and lives on its line
   if (!h.thing) return true;                                                   // a birthday, a holiday, a dentist whose hour nobody has said
   if (!t || !isThing(t)) return false;

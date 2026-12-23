@@ -1,4 +1,4 @@
-import { addDays, type Day, day as dayOf, dayNo, dow, giveOf, type Happening, isDose, isNight, noDay, span, wallAt, goesBy, livedOn, pageOf } from '@vidura/core';
+import { addDays, type Day, day as dayOf, dayNo, doseName, dow, giveOf, type Happening, isDose, isNight, noDay, span, wallAt, goesBy, livedOn, pageOf } from '@vidura/core';
 import type { Row } from '../api.ts';
 import type { DayViews } from '../views/day.ts';
 import type { Ctx, Impl } from '../views/types.ts';
@@ -7,7 +7,7 @@ import { openHours, rings } from '../open-hour.ts';
 import { folded, saidOn } from './said.ts';
 import { inWords, tonight, upper, weekday } from '../format.ts';
 import { L, to } from '../lines.ts';
-import { dayRow, inSentence, nameOf, standsAt, strip } from './rows.ts';
+import { dayRow, ends, inSentence, nameOf, standsAt, strip } from './rows.ts';
 
 /** Measured in passing (the phone during deep work, an evening of screens). It has a line of its own and is not a row of the day. */
 const inPassing = (c: Ctx, h: Happening) => h.effects.some((e) => goesBy(e.thing, 'screen') || c.s.find(e.thing)?.serves);
@@ -46,12 +46,15 @@ function line(c: Ctx, parts: ReturnType<typeof dayOf>, night: Happening | undefi
   if (big.length === 1) return L.freeAfterOne(inSentence(nameOf(c.s, big[0]), 'one'), a);
   if (big.length > 1) return L.freeAfterSome(big.length, a);
   const out = ahead.filter((h) => !role(h));
-  if (out.length) return L.onlyThis(nameOf(c.s, out[0]), at(out[0]), a);
+  // Nobody is told that nothing waits above a tablet or a reminder that does. The frame of a day, as dinner, waits for nobody.
+  const asks = (h: Happening) => { const t = c.s.find(h.thing); return isDose(c.s, h) || t?.role !== 'rhythm' || (ends(t) && !t.sameDay && !t.serves && t.give !== 'squeeze'); };
+  const open = [...parts.notMarked, ...parts.noHour, ...parts.below].filter(asks), next = ahead.find(asks), only = (h: Happening) => open.every((x) => x.id === h.id) ? L.onlyThis(nameOf(c.s, h), at(h), a) : L.isAt(isDose(c.s, next!) ? doseName(c.s, next!) : nameOf(c.s, next!), at(next!));
+  if (out.length) return only(out[0]);
   const last = parts.noHour.find((h) => c.s.find(h.thing)?.due?.day === c.today);
-  if (last) return L.lastDay(upper(inSentence(nameOf(c.s, last))));
-  if (tasks.length) return L.onlyThis(nameOf(c.s, tasks[0]), at(tasks[0]), a);
-  // A tablet that is due is waiting, so nobody is told that nothing is.
-  if ([...parts.notMarked, ...parts.below].some((h) => h.when.start && h.when.start <= c.now && isDose(c.s, h))) return L.nothingAhead;
+  if (last) return L.lastDay(upper(inSentence(nameOf(c.s, last))), !open.some((h) => isDose(c.s, h)));
+  if (tasks.length) return only(tasks[0]);
+  if (next) return L.isAt(isDose(c.s, next) ? doseName(c.s, next) : nameOf(c.s, next), at(next));
+  if (open.length && (parts.above.length || parts.below.length || parts.notMarked.length)) return L.nothingAhead;
   return parts.above.length || parts.below.length ? L.freeAlready(a) : undefined;
 }
 

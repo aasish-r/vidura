@@ -121,10 +121,15 @@ function pattern(raw: string, open: string[], today?: Day): Act | null {
   return null;
 }
 
+/** "Petrol 2000 on my HDFC card": what it was paid with is kept in the words, and is no part of what it was for. Only behind a sum. */
+const paidWith = (said: string): string => said.replace(/(?<=\p{L}.*(?<![\p{L}\d])(?:rs\.? ?|₹ ?)?\d[\d,]*(?:\.\d\d?)?(?:\/-)?(?: for [\p{L} ]{2,30}?)?) (?:on|with|by|via|from) (?:(?:my|the|our) )?(?:\p{L}+ ){0,3}(?:cards?|account)(?=(?: today)?[.!]*$)/iu, '');
 /** "Call the bank after 3 pm": it is asked for at three. Not "10 minutes after 3 pm", and not "after the 3 pm meeting". */
-const fromHour = (said: string): string => said.replace(/(?<!\d |minutes? |mins? |hours? |hrs? |an |soon |right |not |never |until |till )(?<![\p{L}\p{N}])(?:(?:any ?time |some ?time )?(?:after|from|past)|around|about)(?= \d{1,2}(?:[:.]\d\d ?(?:[ap]\.?m\.?)?| ?[ap]\.?m\.?)(?:[.!]*$|,? (?:today|tonight|tomorrow|on|every|this|next|please|pls)(?!\p{L})))/iu, 'at');
+const fromHour = (said: string): string => said.replace(/(?<!\d |minutes? |mins? |hours? |hrs? |an |soon |right |not |never |until |till )(?<![\p{L}\p{N}])(?:(?:any ?time |some ?time )?(?:after|from)|around|about)(?= \d{1,2}(?:[:.]\d\d ?(?:[ap]\.?m\.?)?| ?[ap]\.?m\.?)(?:[.!]*$|,? (?:today|tonight|tomorrow|on|every|this|next|please|pls)(?!\p{L})))/iu, 'at')
+  // "At 3 pm tomorrow" is "tomorrow at 3 pm".
+  .replace(/(?<=\S) at (\d{1,2}(?:[:.]\d\d)? ?[ap]\.?m\.?) ((?:on |this |next )?(?:today|tomorrow|(?:mon|tues|wednes|thurs|fri|satur|sun)day))(?=[.!]*$)/iu, ' $2 at $1');
 /** "Call the bank before", at three: what stands before the hour belongs to when. Rather unread, and asked. */
-const hanging = (x: Act | null): Act | null => (x && ['task', 'event'].includes(x.do) && x.time && /(?:^| )(?:before|until|till|after|since|from|than|past|around|about|between)$/i.test(x.what) ? null : x);
+export const hangs = (what: string): boolean => /(?:^| )(?:before|until|till|after|since|from|than|past|around|about|between)$/i.test(what);
+const hanging = (x: Act | null): Act | null => (x && ['task', 'event'].includes(x.do) && x.time && hangs(x.what) ? null : x);
 /** Whether the phone can read this by itself. What is suggested to somebody who has not said yes to a model must be. */
 export const readsAlone = (raw: string, o: { open?: string[]; name?: string; address?: string; today?: Day } = {}): boolean => isRequest(raw) && !advice(raw) && read(raw, o) !== null;
 
@@ -141,9 +146,9 @@ export function read(raw: string, o: { open?: string[]; name?: string; address?:
   // A medicine first: any other pattern would make an errand of "Metformin at 8 after breakfast".
   const taken = dosesAlone(raw, o.medicines, o.names), drug: Read | undefined = taken && { acts: taken.map((d) => d.act), unsure: 'none', tier: 'pattern', doses: taken.map(({ said, hours }) => ({ said, hours })) }; if (drug?.doses?.some((d) => d.hours.length)) return drug;
   // Everyday words for money that went. Only what the patterns leave.
-  const whole = hanging(pattern(fromHour(raw), open, o.today)) ?? spentOn(raw); if (whole) return { acts: [whole], unsure: 'none', tier: 'pattern' };
+  const whole = hanging(pattern(fromHour(paidWith(raw)), open, o.today)) ?? spentOn(raw); if (whole) return { acts: [whole], unsure: 'none', tier: 'pattern' };
   if (drug) return drug;
   // "Lunch 240, auto 80, remind me to call the plumber": several sentences, each of which must be sure on its own.
   const parts = raw.split(JOINED).filter((x) => x.trim()); if (parts.length < 2 || parts.length > 6) return null;
-  const all = parts.map((x) => hanging(pattern(fromHour(x), open, o.today))); return all.every((x) => x !== null) ? { acts: all as Act[], unsure: 'none', tier: 'pattern' } : null;
+  const all = parts.map((x) => hanging(pattern(fromHour(paidWith(x)), open, o.today))); return all.every((x) => x !== null) ? { acts: all as Act[], unsure: 'none', tier: 'pattern' } : null;
 }

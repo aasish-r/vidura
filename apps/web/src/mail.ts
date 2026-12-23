@@ -8,10 +8,11 @@ import { COPY } from './copy.ts';
 import { demoAt } from './keep.ts';
 import { go } from './router.ts';
 
+const given = demoAt === null && 'document' in globalThis ? document.querySelector<HTMLMetaElement>('meta[name=google-mail]')?.content ?? '' : '', shell = 'Capacitor' in globalThis;
 /** Empty: switched off, and nothing offers it. In the phone's own app the phone reads, and not the page. */
-export const client: string = 'Capacitor' in globalThis || demoAt !== null ? '' : document.querySelector<HTMLMetaElement>('meta[name=google-mail]')?.content ?? '';
+export const client: string = shell ? '' : given;
 /** In the phone's app, once Google knows it. There the phone reads by itself, and the page only shows it. */
-export const byPhone = 'Capacitor' in globalThis && demoAt === null && document.querySelector<HTMLMetaElement>('meta[name=google-mail]')?.content === 'app';
+export const byPhone = shell && given === 'app';
 /** What is going on, for the row of "What Vidura reads". */
 export const reading = signal(false);
 /** What came of it, said on the page that was loaded afresh. */

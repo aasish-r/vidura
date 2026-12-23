@@ -30,8 +30,9 @@ async function main(args) {
 
   const run = (b, i) => new Promise((done) => {
     const seen = path.join(dir, `${i}`), { NODE_TEST_CONTEXT: _, ...env } = process.env, broken = i !== undefined;
+    env.NODE_COMPILE_CACHE = path.join(dir, 'compiled');       // what Node made of the files is used again by the next test; it goes by their content, so a broken file is never taken for the whole one
     if (broken) env.BREAK_ONE = JSON.stringify({ url: pathToFileURL(realpathSync(b.file)).href, from: b.from, to: b.to, seen });
-    const p = spawn(process.execPath, [...(broken ? ['--import', import.meta.url] : []), '--test', '--test-reporter=tap', `--test-name-pattern=${b.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, b.test], { env, detached: true });
+    const p = spawn(process.execPath, [...(broken ? ['--import', import.meta.url] : []), '--test-reporter=tap', `--test-name-pattern=${b.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, b.test], { env, detached: true });
     running.add(p); let late = false, out = ''; const timer = setTimeout(() => { late = true; end(p); }, seconds * 1000); p.stdout.on('data', (x) => { out += x; }); p.stderr.on('data', (x) => { out += x; });
     p.on('close', (code) => {
       running.delete(p); clearTimeout(timer);

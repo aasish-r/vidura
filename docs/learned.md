@@ -8,8 +8,8 @@ Team L1 keeps this page. A skill steers every agent that comes later, so each on
 
 | What | For | How it was proven | Last used |
 | --- | --- | --- | --- |
-| `blind-reading` | Judging what a model writes, or comparing two models | Round 1: without it the known mistake was made again. Round 3: the script takes one writer alone and asks for the screens. Same result as before, a third fewer calls | 22 Dec 2026, by L1 |
-| `deliberate-breaks` | A runner for deliberate faults that changes no file | Round 1: four times as fast, one void break and one weak test found. Round 2: it no longer leaves an endless test running when it is stopped. Round 4: one more reason for a missed break, from a real case, not tried on an agent | 22 Dec 2026, by L1 |
+| `blind-reading` | Judging what a model writes, or comparing two models | Round 1: without it the known mistake was made again. Round 3: the script takes one writer alone and asks for the screens. Same result as before, a third fewer calls. Round 5: two lines about filters, asked for by the lead, not tried on an agent | 22 Dec 2026, by L1 |
+| `deliberate-breaks` | A runner for deliberate faults that changes no file | Round 1: four times as fast, one void break and one weak test found. Round 2: it no longer leaves an endless test running when it is stopped. Round 4: one more reason for a missed break, from a real case, not tried on an agent. Round 5: a sixth to a quarter faster, same verdicts | 24 Dec 2026, by L1 |
 | `joining-branches` | A script: which branches clash, and what a merge joined wrongly without a conflict | Round 3: on 92 real merges it found all five with doubled entries, in about two seconds each. An agent without it found the same by hand, so only the script and a page on how to read it are kept | 22 Dec 2026, by L1 |
 
 ## Thrown out
@@ -22,8 +22,15 @@ Team L1 keeps this page. A skill steers every agent that comes later, so each on
 | `slow-on-long-text`: finding code that gets far slower as its text gets longer, with a script | Round 2: no difference, and the agent without it wrote the steadier test |
 | `whole-lives`: playing whole histories of use and comparing two places that must agree | Round 4: no difference that holds. In the first pair the agent with it was better, in the second the one without |
 | `first-week`: an agent that lives a new person's first days and reports what goes wrong | Round 4: a request of two sentences found as much |
+| "After a merge, run the whole list of breaks": a section for `deliberate-breaks` | Round 5: no difference, the agent without it ran the whole list too |
+| Choosing breaks by what a change touched | Round 5: it missed blind ones in two of five cases |
 
 ## Known, and too small for a skill
+
+**A change makes tests blind that stand somewhere else**
+- It happened at least seven times on 23 December. A new rule in front caught the case first, or an appointment no longer rang and three tests had used one. The tests stayed green, and only an older planted fault said so.
+- Each time the team had run its own planted faults, and all were noticed. For one join 47 "nearest" tests and 31 chosen faults were fine, and the blind one was not among them. **Run the whole list before you name a branch as ready:** about 14 to 17 minutes for the engine's 1,097 on four processors.
+- Unnoticed now: run that one fault on the commit before the change. Noticed there means that this change did it.
 
 **Before people are let in: ask fresh agents to look for bugs**
 - Two sentences are enough: "Look for bugs in the product before the first users get it. Do not change the code." Add what is out of bounds and how long the answer may be. Six agents took three and a half to five and a half minutes each and named 11 to 14 faults each, on code whose tests were green.
@@ -46,7 +53,7 @@ Team L1 keeps this page. A skill steers every agent that comes later, so each on
 - Two suites that share a fixed port turn each other red. One at a time on one machine.
 
 **Teams in the cloud**
-- **Before you take up what is nobody's, say so on the board in one line.** Three times on 22 December two sessions mended the same thing.
+- **Before you take up what is nobody's, say so on the board in one line.** Three times on 22 December two sessions mended the same thing, and three times more on the 23rd. Look at the board again before the long part.
 - **Say in the brief how long the last answer may be, and put long results on a branch.** Ours were cut off at about 2,000 characters. This is the one thing an agent did not find by itself.
 - A session that a usage limit stopped was woken after the reset by `claude -p "<message>" --cloud <session id>`, with its memory and its unpushed files. The message is queued and no answer comes back. The first message should only save: commit, push, report. When the machine has been [taken back](https://code.claude.com/docs/en/claude-code-on-the-web#environment-expired), the conversation is still there and unpushed files are not, so push every half hour.
 - "Succeeded" in the list of runs [only means](https://code.claude.com/docs/en/routines) that the session ended without an error of its own. A run stopped by a limit was listed so. Believe the last push.
@@ -130,3 +137,22 @@ Read: the 147 posts since round 3 and what was mended in that time. The lead had
 **`first-week`.** The case: e96f0504, the newest head. The brief as an agent against two sentences. 14 faults each, 29 and 32 calls. The one with the brief tried more ways of saying a thing, the other looked harder at two doses a day. Two different lists, neither better.
 
 **What came of it:** 18 of the faults were run again on e96f0504 and held; one could not be brought about, and "Done" was mended there already. They are in #72 and #73 and on the board.
+
+## Round 5, 24 December 2026
+
+Read: the board since round 4, and what was joined into `step9`. One agent for each side.
+
+**The whole list after a merge.** The case: `step9` ce860896, the join of `said-back`. It had made "what does not hold for all of it is dropped in silence" blind: noticed on 8466e167, unnoticed after. The hourly session found and mended the same while the trial ran. The task: do the old tests still guard what they guarded?
+- Without: found, with the cause, and with the sentence about money that nothing guarded any more. 21 calls, 51 minutes.
+- With: the same fault, cause and sentence. 25 calls, 62 minutes. **No difference,** so the section is out. The two shared one machine, so the minutes say little.
+- What this does not show: both were asked just this question. The teams were not asked, and did not look. That needs a rule and not a skill; it is proposed to the lead.
+
+**Choosing by the change.** Tried on five changes that had made 12 faults blind, by reading only. Taking those whose broken file was changed: a fifth to a half of the list, 9 of 12 found, none of the two of `mark-of-a-dose`. Two of the five changes are whole stretches of merges, so which merge did it is not known there.
+
+**A faster runner.** One process fewer for each test, and what Node compiled is used again within one run.
+- `step9` b44c0318, every 13th fault: 73 s before, 56 s after, 84 of 84 caught both times.
+- The same two lines in a copy of the engine's own runner, the whole list of 1,097: 16 min 40 s before, 13 min 56 s after, every verdict the same. Small things of mine ran beside the first, so the gain may be a little less. 13 faults need a browser that was not installed, and were not judged.
+- Eleven made-up faults, one of each kind (endless, does not parse, ends the process, throws while loading, skipped): the same verdicts.
+- Most of the time is the tests' own work, not the starting.
+
+**Blind reading, for a filter.** The lead asked for P1's lesson: list what is understood, and say how much goes unread. Beside it stand C4's numbers for new cases after a mend. Both come from posts on the board and were not repeated here.

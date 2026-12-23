@@ -229,7 +229,7 @@ const BREAKS = [
   ['twenty tablets are one dose when only the records know the name', 'packages/assistant/src/turn.ts', 'danger(text) || overdose(text, me.medicines)', 'danger(text)', 'medicine', 'twenty tablets are caught'],
   ['a fever of 101 is a hundred and one tablets', 'packages/assistant/src/medicine.ts', 'if (apart(i, i + 1 + j)) continue;', '', '../assistant/medicine', 'a reading beside a medicine'],
   ['twenty tablets with no word for taking them are filed', 'packages/assistant/src/turn.ts', "a.do === 'care' || tooMany(a, said, h.me.medicines, namesOf(h.me))", "a.do === 'care'", 'medicine', 'twenty tablets are caught'],
-  ['"undo" reaches back to a medicine', 'packages/engine/src/turns.ts', '|| overMedicine(c, last, id)', '', 'medicine', '"undo" takes back what was said last'],
+  ['"undo" reaches back to a medicine', 'packages/engine/src/take-back.ts', 'const medicine = since.length > 0 &&', 'const medicine = false &&', 'medicine', 'reaches past it to a medicine only with a yes'],
   ['a misread sentence moves a dose', 'packages/assistant/src/which.ts', "if (!named.length && !noun) return", "if (false) return", 'medicine', 'the second place: a wrong reading'],
   ['"it" is the last medicine whatever was said', 'packages/assistant/src/which.ts', "if (!aboutIt(said) && !named.length) return 'words';", '', 'medicine', '"it", right after a medicine'],
   ['a wrong reading ticks a dose', 'packages/assistant/src/which.ts', "asks([one]) : 'words';", "asks([one]) : one ? { m: one } : 'words';", 'medicine', 'a wrong reading ticks no dose'],

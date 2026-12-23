@@ -31,7 +31,9 @@ export function follow(o: Opened) {
 export const wantsToRing = signal<number | undefined>(undefined);
 /** Nothing can ring on this device. no: notifications are off for Vidura in the phone's settings. cannot: a page in a browser. */
 export const silent = signal<'no' | 'cannot' | undefined>(undefined);
-const hush = (ring: Leave) => { silent.value = ring === 'no' || ring === 'cannot' ? ring : undefined; return ring; };
+/** Tells the engine what the phone allows, so that no answer promises more. Set once the engine is there. */
+let tell = (_: Leave | undefined): void => {}, may: Leave | undefined;
+const hush = (ring: Leave) => { may = ring; tell(ring); silent.value = ring === 'no' || ring === 'cannot' ? ring : undefined; return ring; };
 /** The phone's own page where notifications are switched on again. */
 export const letItRing = async () => (await phone).settings('reminders');
 async function mayRing(p: Phone, a: Agenda) {
@@ -82,8 +84,11 @@ export async function joinPhone(engine: Promise<Engine>, offer: (words: string) 
   if (demoAt !== null) return;                                              // someone else's life: none of it rings here, and nothing of this phone's goes into it
   p.on((n) => { if (n.is === 'opened') follow(n.opened); });
   // They may have been switched on in the settings meanwhile.
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && silent.value) void p.reminders.leave().then((x) => hush(x.ring)); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && (shell || silent.value)) void p.reminders.leave().then((x) => hush(x.ring)); });
   const e = await engine, none = async () => null;
+  // Not through `run`: it is no change of the person's. A browser needs no word about itself.
+  tell = (ring) => { if (shell && ring && ring !== 'cannot') void e.run({ do: 'ringing', ring }); };
+  if (shell) void p.reminders.leave().then((x) => hush(x.ring));
   join(p, {
     // Shared text goes in the say bar, to be read and sent by the person: a stranger wrote it. The rest is for the records.
     take: async (facts, bytes) => {
@@ -91,7 +96,7 @@ export async function joinPhone(engine: Promise<Engine>, offer: (words: string) 
       for (const f of facts) if (f.source === 'share' && f.kind === 'text') { await offer(f.body.text); offered.push(f.id); } else rest.push(f);
       return rest.length ? [...offered, ...await e.take(rest, bytes)] : offered;   // the engine may still be opening. An app that is closed in that time would put the same words in the bar twice
     },
-    agenda: (draw) => e.agenda((a) => { draw(a); void mayRing(p, a); }),
+    agenda: (draw) => e.agenda((a) => { draw(a); tell(may); void mayRing(p, a); }),   // said again each time: the engine may be a new one
   });
   const read = reader(p, (facts) => e.take(facts, none), (states) => { sources.value = states; });
   desk = read;

@@ -2,7 +2,7 @@
 // It has a way of its own beside views and commands. A page keeps what those give back and draws it again, and a key must never be in there.
 // What was touched or typed is used for one step and then dropped. Nothing here is written down, except an invite that still waits for a connection.
 import { type Bytes, newLinkSecret, parseRecovery, PRF_INPUT, unb64, b64, TooNew } from '@vidura/crypto';
-import { Fault, Forgotten, LinkFailed, Offline, Outdated, Refused, Removed, Resting, Shut, Unopenable } from '@vidura/sync';
+import { Fault, Forgotten, LinkFailed, Offline, Outdated, Refused, Removed, Resting, SaidNo, Shut, Unopenable } from '@vidura/sync';
 import type { Id } from '@vidura/core';
 import { L } from './lines.ts';
 import { own, type OwnLock } from './own-lock.ts';
@@ -26,6 +26,7 @@ export type KeyStep =
   | { step: 'code' }                                              // a new code for a second device, to show
   | { step: 'link'; secret: string }                              // the same code on both devices. Answers with the six digits
   | { step: 'yes' } | { step: 'no' }                              // the digits are the same, or not. On the new device `yes` waits for the other one's yes
+  | { step: 'whether' }                                           // on the new device, while its digits stand there: was it no on the other one? Answers with the line then, and with nothing once it is over some other way
   | { step: 'remove'; id: string }                                // a lost device, or a way in that is not to be used again
   | { step: 'hear' }                                              // ask the server now, because somebody looks at what may have changed. The pages draw what came
   | { step: 'keep'; kind: string; key: string }                   // of two that were sealed apart, this one is right. The other goes
@@ -33,7 +34,7 @@ export type KeyStep =
   | { step: 'show'; kind: string };                               // one sealed fact, for the eyes
 /** Every step, and whether it could change who can open the records. test/gate.test.ts tries each that does at a shut lock, so a new one has to be put here. */
 export const STEPS = {
-  invite: false, ask: false, finger: false, hear: false, show: false, goOn: false, again: false, code: false, no: false, enter: false, wait: false, stop: false, keep: false,
+  invite: false, ask: false, finger: false, hear: false, show: false, goOn: false, again: false, code: false, no: false, whether: false, enter: false, wait: false, stop: false, keep: false,
   passkey: true, paper: true, wrote: true, link: true, yes: true, remove: true, renew: true, afresh: true,
 } as const satisfies Record<KeyStep['step'], boolean>;
 export interface KeyBack {
@@ -86,6 +87,7 @@ const MINUTE = 60_000;
 function why(e: unknown): string | undefined {
   if (e instanceof Offline) return L.keys.offline;
   if (e instanceof Resting) return L.keys.resting;
+  if (e instanceof SaidNo) return L.keys.saidNo;
   if (e instanceof LinkFailed) return L.keys.notFound;
   if (e instanceof Forgotten) return L.keys.forgotten;
   if (e instanceof Removed) return L.keys.removed;
@@ -97,7 +99,7 @@ function why(e: unknown): string | undefined {
 }
 
 export function keysOf(o: KeysOf) {
-  let linking: { stop: AbortController; yes?: () => Promise<void>; side: 'old' | 'new' } | undefined, timer: ReturnType<typeof setTimeout> | undefined;
+  let linking: { stop: AbortController; yes?: () => Promise<void>; /** The new device asks for a no with it, and the other one leaves it. */ no?: () => Promise<unknown>; said?: true; side: 'old' | 'new' } | undefined, timer: ReturnType<typeof setTimeout> | undefined;
   /** The touch that made the very first lock, for the link with this code and for nothing else: once, and for a minute at the most. */
   let waiting: { secret: string; by: Touched } | undefined;
   const end = () => { linking?.stop.abort(); linking = undefined; };
@@ -172,14 +174,16 @@ export function keysOf(o: KeysOf) {
         end(); let secret: Bytes; try { secret = unb64(s.secret); } catch { return { ok: false, line: L.keys.notFound }; } if (secret.length !== 32) return { ok: false, line: L.keys.notFound };
         const stop = new AbortController(), side = account.vault ? 'old' as const : 'new' as const; linking = { stop, side }; const mine = linking;
         if (touched && side === 'old') await account.unlock(touched);
-        try { const { digits, yes } = side === 'old' ? await account.linkOther(secret, stop.signal).then((x) => ({ digits: x.digits, yes: x.letIn })) : await account.linkHere(secret, stop.signal).then((x) => ({ digits: x.digits, yes: x.come }));
-        shut(v); if (linking !== mine) return { ok: false }; mine.yes = yes; return { ok: true, digits: `${digits.slice(0, 3)} ${digits.slice(3)}`, side }; } finally { if (touched) shut(v); }
+        try { const { digits, yes, no } = side === 'old' ? await account.linkOther(secret, stop.signal).then((x) => ({ digits: x.digits, yes: x.letIn, no: x.refuse as () => Promise<unknown> })) : await account.linkHere(secret, stop.signal).then((x) => ({ digits: x.digits, yes: x.come, no: x.refused as () => Promise<unknown> }));
+        shut(v); if (linking !== mine) return { ok: false }; mine.yes = yes; mine.no = no; return { ok: true, digits: `${digits.slice(0, 3)} ${digits.slice(3)}`, side }; } finally { if (touched) shut(v); }
       }
       case 'yes': {
-        const mine = linking; if (!mine?.yes) return { ok: false, line: L.keys.notFound }; await mine.yes(); if (linking === mine) linking = undefined;
+        const mine = linking; if (!mine?.yes) return { ok: false, line: L.keys.notFound }; mine.said = true; await mine.yes(); if (linking === mine) linking = undefined;
         o.changed(mine.side === 'new' ? 'joined' : 'ring'); await v.go(); return { ok: true, line: mine.side === 'old' ? L.keys.letIn : came(v, L.keys.joined), ...(mine.side === 'new' ? whole(v) : { me: account.holders.find((h) => h.me)!.id }) };
       }
-      case 'no': end(); shut(v); return { ok: true, line: L.keys.nothingOpened };
+      // Whoever goes away while the digits stand there has not said yes either, and the other device need not wait for them. After a yes nothing is said against it.
+      case 'no': { const mine = linking; end(); shut(v); if (mine?.side === 'old' && !mine.said) void mine.no?.().catch(() => { /* then it waits, as long as the code is good */ }); return { ok: true, line: L.keys.nothingOpened }; }
+      case 'whether': { const mine = linking; if (mine?.side !== 'new' || !mine.no) return { ok: false }; const no = await mine.no().catch(() => false); if (!no || linking !== mine || mine.said) return { ok: false }; end(); return { ok: false, line: L.keys.saidNo }; }
       case 'remove': {
         const kind = account.holders.find((h) => h.id === s.id)?.kind; let whole: boolean;
         try { whole = await account.remove([s.id]); } finally { shut(v); }

@@ -114,6 +114,12 @@ test('in, but the records have not come: nothing here says that there is nothing
   let answer = () => {}; const slow = new Promise<void>((yes) => { answer = yes; }), quick = b.joins.transport.call; b.joins.transport.call = (async (name: 'pull', body: never, token?: string) => { await slow; return quick(name, body, token); }) as never;
   const asked = b.e.keys({ step: 'hear' }); await new Promise((r) => { setTimeout(r, 5); }); assert.equal(await none(), 'Nothing sealed has reached this device yet.'); answer(); await asked; assert.equal(await none(), 'Nothing is sealed yet.');
 });
+test('a no on the first device is told on the new one at once, before its own yes and after it, and nothing more; a yes is never taken for a no', async () => {
+  const { t, a } = await begun(), paper = await paperKey(a), NO = 'Your other device said no. Nothing was opened.', b = t.device('Laptop'), meet = async () => { await touchPaper(a, paper); const secret = (await ok(a, { step: 'code' })).secret!; await Promise.all([ok(a, { step: 'link', secret }), ok(b, { step: 'link', secret })]); };
+  await meet(); const heard = step(b, { step: 'whether' }); await ok(a, { step: 'no' }); assert.deepEqual(await heard, { ok: false, line: NO }); assert.equal((await step(b, { step: 'yes' })).ok, false, 'that meeting is over');
+  await meet(); const yes = step(b, { step: 'yes' }); await ok(a, { step: 'no' }); assert.deepEqual([(await yes).ok, (await yes).line], [false, NO]); assert.equal((await a.e.once('devices', {})).devices.length, 1);
+  await meet(); const quiet = step(b, { step: 'whether' }); const [x, y] = await Promise.all([ok(a, { step: 'yes' }), ok(b, { step: 'yes' })]); await ok(a, { step: 'no' }); assert.match(x.line!, /It is in/); assert.match(y.line!, /You are in/); assert.equal((await quiet).line, undefined); await round(a, b); assert.deepEqual(await notes(b), ['Said before the invite']);
+});
 test('one touch makes the first lock and lets the device in that waits for it, and it opens nothing else: no other link, no key on paper, not a second time, and not where a lock was before', async () => {
   const { t, a, f } = await begun(), b = t.device('Laptop'), secret = async (x = a) => (await ok(x, { step: 'code' })).secret!, waits = await secret(), first = async (x: Dev, y: Finger, goOn: string) => ok(x, { step: 'passkey', made: y.touch((await ok(x, { step: 'ask' })).ask!), goOn }); assert.equal((await step(a, { step: 'link', secret: waits })).lone, true);
   assert.match((await first(a, f, waits)).line!, /^Locked/); await ok(a, { step: 'ask' });
@@ -476,7 +482,7 @@ test('closing one device never ends what lies there alone: a file, what only it 
 });
 test('the word for one’s own lock follows the device in the hand, in every answer about keys and under the first answer', async () => {
   for (const [kind, word] of [['finger', 'your fingerprint'], ['face', 'your face or fingerprint'], ['computer', 'this computer’s lock']] as const) {
-    const { a, f } = await begun({ own: kind }); await a.e.say('Buy milk'); assert.ok((await offer(a, { finger: true }))!.line.startsWith(`Lock this with ${word}.`)); assert.ok((await step(a, { step: 'link', secret: b64(rand(32)) })).line!.includes(word)); assert.ok((await lockIt(a, f)).line!.startsWith(`Locked with ${word}`)); assert.ok((await a.e.once('sealed', {})).note.toLowerCase().includes(word));
+    const { a, f } = await begun({ own: kind }); await a.e.say('Buy milk'); assert.ok((await offer(a, { finger: true }))!.line.startsWith(`Lock this with ${word}, the way you `)); assert.ok((await step(a, { step: 'link', secret: b64(rand(32)) })).line!.includes(word)); assert.ok((await lockIt(a, f)).line!.startsWith(`Locked with ${word}`)); assert.ok((await a.e.once('sealed', {})).note.toLowerCase().includes(word));
     assert.deepEqual((await a.e.once('devices', {})).ways.map((w) => w.name), ['Your device’s lock'], 'in the list it is the same everywhere');
   }
 });

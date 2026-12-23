@@ -80,9 +80,9 @@ export function DevicesScreen() {
 }
 
 export function DeviceScreen({ at }: { at: Extract<Go, { to: 'device' }> }) {
-  const v = useView('device', { id: at.id }), lock = useLock(true), line = useSignal(''), left = useSignal(''), files = useSignal(false), leaving = useSignal(false);
+  const v = useView('device', { id: at.id }), lock = useLock(true), line = useSignal(''), left = useSignal(''), files = useSignal(false), still = useSignal<string | undefined>(undefined), leaving = useSignal(false);
   /** Needs no lock: whoever closes it opens nothing, and nothing goes that is not elsewhere. */
-  const leave = async () => { leaving.value = true; try { const d = await run({ do: 'leaveHere', ...(files.value ? { without: true as const } : {}) }); if (!d.ok) { files.value = !!d.files; left.value = d.line ?? COPY.keys.failed; announce(left.value); } } finally { leaving.value = false; } };
+  const leave = async () => { leaving.value = true; try { const d = await run({ do: 'leaveHere', ...(files.value ? { without: true as const } : {}), ...(still.value ? { still: still.value } : {}) }); if (!d.ok) { files.value = !!d.files; still.value = d.still; left.value = d.line ?? COPY.keys.failed; announce(left.value); } } finally { leaving.value = false; } };
   const out = (key?: 'goes' | 'stays') => lock.open(async () => { const d = await step({ step: 'remove', id: at.id, ...(key ? { key } : {}) }); if (d.ok) { line.value = d.line ?? ''; announce(line.value); } return d; });
   const mine = (number: string) => lock.open(async () => { const d = await step({ step: 'vouch', id: at.id, number }); if (d.ok) { line.value = d.line ?? ''; announce(line.value); } return d; });
   return (
@@ -93,7 +93,7 @@ export function DeviceScreen({ at }: { at: Extract<Go, { to: 'device' }> }) {
       {line.value ? <div class="gutter"><Voice>{line.value}</Voice></div> : v && v.is !== 'gone' && !v.guest && (v.thisOne ? (
         <Card>
           <p>{ONE.thisOne}</p><p class="second">{ONE.leaveNote}</p>
-          <Pair><Button small disabled={leaving.value} onClick={() => void leave()}>{files.value ? ONE.leaveWithout : ONE.leave}</Button><Button small onClick={back}>{COPY.keys.notNow}</Button></Pair>
+          <Pair><Button small disabled={leaving.value} onClick={() => void leave()}>{files.value ? ONE.leaveWithout : still.value ? ONE.leaveStill : ONE.leave}</Button><Button small onClick={back}>{COPY.keys.notNow}</Button></Pair>
           {left.value && <p class="second">{left.value}</p>}
         </Card>
       ) : (

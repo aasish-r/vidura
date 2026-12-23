@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { b64, hash, rand } from '@vidura/crypto';
+import { deviceOf, stampOf, timeOf } from '@vidura/core';
 import { Account, Offline, Outdated, Refused } from '@vidura/sync';
 import { MemoryServer, type Space } from '@vidura/sync/memory';
 
@@ -630,7 +631,41 @@ test('closing one device: a guest is not another device of hers, until she has s
   const gone: string[] = [], { t, a, f } = await begun({ wipe: async (line) => { gone.push(line); return true; } }), shut = async () => (await a.e.run({ do: 'leaveHere' })).line!;
   await ok(a, { step: 'passkey', made: { ...f.touch((await ok(a, { step: 'ask' })).ask!), stays: true } }); await touch(a, f); const left = (await ok(a, { step: 'paper' })).paper!, c = t.device('New laptop'); await ok(c, { step: 'enter', paper: left }); await round(c, a);
   const seen = (await a.e.once('devices', {})).devices.find((d) => d.name === 'New laptop')!; assert.ok(seen); assert.match(await shut(), /Nothing but this device/); assert.deepEqual(gone, []);
-  const number = /number is (\d{3} \d{3})\./.exec((await c.e.once('devices', {})).line!)![1]; await touch(a, f); await ok(a, { step: 'vouch', id: seen.id, number }); await round(a, c); assert.match(await shut(), /^Closed here/); assert.equal(gone.length, 1);
+  const number = /number is (\d{3} \d{3})\./.exec((await c.e.once('devices', {})).line!)![1]; await touch(a, f); await ok(a, { step: 'vouch', id: seen.id, number }); await round(a, c); assert.match(await shut(), /^Your records stay on New laptop\. Do you still have it\?/); assert.deepEqual(gone, []); assert.equal((await a.e.run({ do: 'leaveHere', still: seen.id })).ok, true); assert.equal(gone.length, 1);
+});
+test('the devices are closed one after the other: one that is closed is counted no more, the list says so, and the last one stays, also with something sealed', async () => {
+  for (const sealed of [false, true]) {
+    const gone: string[] = [], wipe = async (line: string) => { gone.push(line); return true; }, { t, a, f } = await begun({ wipe }), leave = async (x: Dev, more: object = {}) => x.e.run({ do: 'leaveHere', ...more });
+    const lock = async () => touch(a, f), add = async (name: string) => { const x = t.device(name, { wipe }); await lock(); const { secret } = await ok(a, { step: 'code' }); await Promise.all([ok(a, { step: 'link', secret: secret! }), ok(x, { step: 'link', secret: secret! })]); await Promise.all([ok(a, { step: 'yes' }), ok(x, { step: 'yes' })]); await round(a, x); return x; };
+    await ok(a, { step: 'passkey', made: { ...f.touch((await ok(a, { step: 'ask' })).ask!), stays: true } }); assert.match((await leave(a)).line!, /Nothing but this device/); if (sealed) { await lock(); assert.ok((await a.e.run({ do: 'seal', kind: 'pan', value: 'ABCPE1234F' })).ok); }
+    const b = await add('Kiran’s old laptop'), c = await add('Phone'); await round(a, b, c, a); const rows = async (x: Dev) => (await x.e.once('devices', {}));
+    // Which it relies on is named, and an answer about other devices is no answer.
+    const asks = await leave(b); assert.match(asks.line!, /^Your records stay on .+ and .+\. Do you still have one of them\?/); assert.equal(asks.ok, false); assert.equal((await leave(b, { still: 'x' })).ok, false); assert.deepEqual(gone, []);
+    assert.equal((await leave(b, { still: asks.still })).ok, true); await round(a, c); const row = (await rows(a)).devices.find((d) => d.name === 'Kiran’s old laptop')!; assert.match(row.note!, /^Says that it was closed, /); assert.equal((await rows(a)).line, undefined);
+    const next = await leave(a); if (sealed) { assert.match((await leave(a, { still: next.still })).line!, /^Only this device opens what you sealed/); assert.equal(gone.length, 1); }
+    assert.match(next.line!, /^Your records stay on Phone\. Do you still have it\?/);
+    if (!sealed) { assert.equal((await leave(a, { still: next.still })).ok, true); await round(c); assert.match((await rows(c)).line!, /only device that can open/); await write(c, 'Said last'); await round(c); const last = await leave(c); assert.equal(last.ok, false); assert.match(last.line!, /Nothing but this device/); assert.equal(gone.length, 2); assert.ok((await notes(c)).includes('Said last')); }
+  }
+});
+test('two that close at the same moment: at least one stays. And one that has said so and was not emptied is counted again as soon as it writes', async () => {
+  const gone: string[] = []; let empties = true; const wipe = async (line: string) => { if (empties) gone.push(line); return empties; }, { t, a, f } = await begun({ wipe }), sql = nodeSql(), seeds = wallet(true), b = t.device('Phone', { wipe, sql, seeds }); await ok(a, { step: 'passkey', made: { ...f.touch((await ok(a, { step: 'ask' })).ask!), stays: true } }); await touch(a, f);
+  const { secret } = await ok(a, { step: 'code' }); await Promise.all([ok(a, { step: 'link', secret: secret! }), ok(b, { step: 'link', secret: secret! })]); await Promise.all([ok(a, { step: 'yes' }), ok(b, { step: 'yes' })]); await round(a, b, a);
+  const leave = (x: Dev, still?: string) => x.e.run({ do: 'leaveHere', ...(still ? { still } : {}) }), closed = async (x: Dev) => (await x.e.once('devices', {})).devices.filter((d) => /closed/.test(d.note ?? '')).length, x = (await leave(a)).still!, y = (await leave(b)).still!;
+  empties = false; const not = await leave(b, y); assert.equal(not.ok, false); await round(a); assert.equal(await closed(a), 1); assert.match((await leave(a, x)).line!, /Nothing but this device/);
+  // Its word stands for as long as it says nothing else, whatever else it says.
+  const { s } = a.e.ctx(), said = s.wrote(`holder:${x}`, 'text')!, then = stampOf(timeOf(said) + 1, deviceOf(said)); s.receive({ at: then, by: 'me', ops: [{ id: 'later', f: 'role', v: 'note' }, { id: 'later', f: 'name', v: 'Still here' }] }); assert.equal(await closed(a), 0);
+  const again = t.device('Phone', { wipe, sql, seeds }); await round(again, a, again); assert.deepEqual([await closed(a), await closed(again)], [0, 0], 'it is still in use');
+  empties = true; const both = await Promise.all([leave(a, x), leave(again, y)]); assert.ok(both.some((d) => !d.ok)); assert.equal(gone.length, both.filter((d) => d.ok).length);
+});
+test('the last word of a device that closes: not without a connection, not when the other one goes at the same moment, and taken back by whatever it writes later', async () => {
+  const gone: string[] = [], wipe = async (line: string) => { gone.push(line); return true; }, { t, a, f } = await begun({ wipe }), b = t.device('Phone', { wipe }); await ok(a, { step: 'passkey', made: { ...f.touch((await ok(a, { step: 'ask' })).ask!), stays: true } }); await touch(a, f);
+  const { secret } = await ok(a, { step: 'code' }); await Promise.all([ok(a, { step: 'link', secret: secret! }), ok(b, { step: 'link', secret: secret! })]); await Promise.all([ok(a, { step: 'yes' }), ok(b, { step: 'yes' })]); await round(a, b, a);
+  const leave = (x: Dev, still?: string) => x.e.run({ do: 'leaveHere', ...(still ? { still } : {}) }), closed = async (x: Dev) => (await x.e.once('devices', {})).devices.filter((d) => /closed/.test(d.note ?? '')).length, [x, y] = [(await leave(a)).still!, (await leave(b)).still!];
+  // The line goes just as it has said so.
+  const real = a.joins.transport.call; let n = 0; a.joins.transport.call = (async (call: string, body: unknown, as: unknown) => { if (call === 'push' && ++n === 1) { a.d.cut = true; throw new Offline('cut'); } return real(call as never, body as never, as as never); }) as never;
+  assert.match((await leave(a, x)).line!, /has not reached/); a.d.cut = false; a.joins.transport.call = real; await round(a, b); assert.deepEqual([gone.length, await closed(b)], [0, 0], 'it goes on, and nobody takes it for closed');
+  // One after the other in the same moment: each has asked and heard yes before the other was gone.
+  const first = await leave(b, y), then = await leave(a, x); assert.deepEqual([first.ok, then.ok, gone.length], [true, false, 1]); assert.match(then.line!, /Nothing but this device/);
 });
 test('the word for one’s own lock follows the device in the hand, in every answer about keys and under the first answer', async () => {
   for (const [kind, word] of [['finger', 'your fingerprint'], ['face', 'your face or fingerprint'], ['computer', 'this computer’s lock']] as const) {

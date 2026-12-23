@@ -18,12 +18,13 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['a slip in the morning silences the tablet of the evening', 'packages/engine/src/answers/rows.ts', 'c.w.now + 240 ?', 'c.w.now + 700 ?', 'which-dose', 'four hours before'],
   ['a goal whose day somebody changed by hand goes with the last deposit', 'packages/core/src/store.ts', 'if (this.changedSince(id)) up.add(id);', '', 'goals', 'changed by hand after its sentence'],
   ['the deposit for a forgotten goal goes on leaving the account', 'packages/engine/src/commands.ts', '...deposits, ...ahead, ...empty];', '...empty];', 'goals', 'takes its monthly deposit with it'],
   ['a deposit that was moved to another day outlives its goal', 'packages/engine/src/commands.ts', '...deposits, ...ahead, ...empty];', '...deposits, ...empty];', 'goals', 'what was put in stays'],
   ['only what rings has a page where it can be ended', 'packages/engine/src/answers/rows.ts', "t.via !== 'read' && t.give !== 'hold'", "t.via !== 'read' && t.give !== 'hold' && !!t.rule?.at && !!t.parent", 'which-dose', 'ended by hand from a row'],
   ['the row of the rent on Track leads nowhere', 'packages/engine/src/answers/track.ts', 'return go ? { go } : {}; };', 'return {}; };', 'which-dose', 'ended by hand from a row'],
-  ['the tablet of tomorrow is offered as taken already', 'packages/engine/src/answers/rows.ts', '<= c.w.now + 240)', '<= c.w.now + 24000)', 'which-dose', 'I took it already'],
+  ['the tablet of tomorrow is offered as taken already', 'packages/engine/src/answers/rows.ts', '<= c.w.now + 240 ?', '<= c.w.now + 24000 ?', 'which-dose', 'I took it already'],
   ['two hours before noon and one in the evening: the wrong one is offered early', 'packages/engine/src/answers/line.ts', "dose && !doses.some((h) => h.state === 'planned' && (h.when.start ?? '') <= c.now) ?", 'dose ?', 'which-dose', 'only when none that is due waits'],
   ['a tablet marked a day later says a minute that nobody knows', 'packages/engine/src/commands.ts', 'if (h && done && isDose(c.s, h) && h.when.day < c.today)', 'if (false)', 'which-dose', 'no minute that nobody knows'],
   ['a tablet without its minute is gone from the day', 'packages/core/src/screens.ts', 'if (h.slot && isDose(w.s, h))', 'if (false)', 'which-dose', 'no minute that nobody knows'],

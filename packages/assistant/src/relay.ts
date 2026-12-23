@@ -4,11 +4,13 @@ import { type Input, type Job, type JobName, jobs, written } from './jobs.ts';
 import { UNSURE, VERBS } from './acts.ts';
 import { understand, understandShort } from './prompts/understand.ts';
 import { look, recall, weigh } from './prompts/speak.ts';
+import { careful, sort } from './prompts/careful.ts';
+import { KINDS } from './careful.ts';
 import { file_entry, guess, match_thing, read_paper, widen_search } from './prompts/small.ts';
 
 export { jobs, LIMITS, wrong as check } from './jobs.ts';
 
-const PROMPT: Record<JobName, string> = { understand, match_thing, widen_search, weigh, look, recall, read_paper, file_entry, guess };
+const PROMPT: Record<JobName, string> = { understand, match_thing, widen_search, weigh, look, sort, careful, recall, read_paper, file_entry, guess };
 
 const text = (description: string) => ({ type: 'string', description }), one = (values: readonly string[], description = '') => ({ type: 'string', enum: [...values], ...(description ? { description } : {}) });
 const list = (items: object, description = '') => ({ type: 'array', items, ...(description ? { description } : {}) });
@@ -42,6 +44,8 @@ const SCHEMA: Record<JobName, object> = {
     quote: text('S1 if the line uses their earlier words, or they bear on this. Otherwise empty.'),
   }),
   look: shape({ ok: { type: 'boolean' }, why: text('What was misunderstood or left out, in one sentence. Empty when ok.') }),
+  sort: shape({ kind: one(KINDS) }),
+  careful: shape({ tongue: TONGUE, line: text('One sentence of at most 22 words, or empty when ours says enough. Amounts and days only as {ids}.') }),
   recall: shape({
     tongue: TONGUE,
     line: text('The answer, which comes first, under 30 words. Amounts, times, days and counts only as {ids}.'),

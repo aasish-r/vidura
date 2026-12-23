@@ -113,7 +113,7 @@ export function turnsOf(o: Told): Turns {
     const from = (ids: readonly (Id | undefined)[]) => { const all = namesOf(o.ctx().s, ids.filter((x) => x !== undefined)); if (!all.length) return; for (const x of all) of.add(x); kept.of = [...of]; };
     const hands: Hands = {
       me, f: o.ctx().f,
-      async send<J extends JobName>(job: J, input: Input<J>, took?: Took[]) { if (job === 'weigh' || job === 'recall') from(took?.flatMap((t) => t.of) ?? []); const r = await send(id, job, input as Input, took); if (!r.ok) why.last = r.why; return r; },
+      async send<J extends JobName>(job: J, input: Input<J>, took?: Took[]) { if (job === 'weigh' || job === 'careful' || job === 'recall') from(took?.flatMap((t) => t.of) ?? []); const r = await send(id, job, input as Input, took); if (!r.ok) why.last = r.why; return r; },
       async find(words, among) { return named(o.ctx(at), words, among); },
       stands(id, until) { return standsNow(o.ctx(at), id, until); },
       async commit(deeds, before) {

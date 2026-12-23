@@ -38,6 +38,10 @@ export const jobs = {
     fields: { choice: { max: 400 }, form: { max: 1000 }, facts: { max: 2400, many: true }, earlier: { max: 300 }, rules: { max: 600, many: true }, ...SPOKEN } }),
   // That line once more before it is shown: was the question understood, who can be hurt, which half is missing
   look: job({ ...WEIGHS, version: 1, kind: 'read', maxTokens: 1600, timeoutMs: 5000, units: 580, fields: { choice: { max: 400 }, facts: { max: 2400, many: true }, line: { max: 400 }, earlier: { max: 300 } } }),
+  // What kind of choice it is, asked at the same time as the weighing: one word, from the question alone
+  sort: job({ ...HAIKU, version: 1, kind: 'read', maxTokens: 40, timeoutMs: 4000, units: 4, fields: { choice: { max: 400 } } }),
+  // One sentence at most, to stand behind ours where a life, health, papers, money, a child or a home is at stake
+  careful: job({ ...WEIGHS, version: 1, kind: 'read', maxTokens: 1600, timeoutMs: 8000, units: 580, fields: { kind: { max: 20 }, ours: { max: 400 }, choice: { max: 400 }, facts: { max: 2400, many: true }, lang: { max: 20 } } }),
   // The answer to a question about the past
   recall: job({ ...SPEAKS, version: 7, kind: 'words', maxTokens: 3200, timeoutMs: 12000, units: 640,
     fields: { question: { max: 400 }, found: { max: 6000, many: true }, sums: { max: 1200, many: true }, missing: { max: 400, many: true }, ...SPOKEN } }),

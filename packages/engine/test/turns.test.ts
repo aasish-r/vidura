@@ -102,7 +102,7 @@ test('while nothing can be read, the way to the model is not asked every minute'
 // ---- choices
 const choice = A('choice', { what: 'the film', who: 'P1', amount: '600', day: 'today', time: '19:30' }), film = reads(choice);
 /** The same with a model that words it: it names the third cost, which then leads the card, and finds her earlier words worth quoting. */
-const worded: Relay = async (job, i) => job === 'weigh' ? { ok: true, out: { quote: 'S1', line: 'It fits if one thing moves to {F3}.' } } : film(job, i);
+const worded: Relay = async (job, i) => job === 'sort' ? { ok: true, out: { kind: 'everyday' } } : job === 'weigh' ? { ok: true, out: { quote: 'S1', line: 'It fits if one thing moves to {F3}.' } } : film(job, i);
 test('the film: figures first, two futures with their costs, her own words, and one Undo for all of it', async () => {
   const e = demoEngine({ relay: worded }), was = life(e.store), steps: Turn[] = [], t = await e.say('Should I go to the film with Asha tonight at 7:30? 600', undefined, (x) => steps.push(x));
   assert.deepEqual(steps.map((x) => x.state), ['reading', 'choosing']); assert.equal(steps[1].futures!.length, 2, 'the figures come before the words'); assert.equal(steps[1].line, undefined);

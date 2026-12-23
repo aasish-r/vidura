@@ -34,8 +34,10 @@ export function spread(all, take) {
   for (let i = 0; some.length < take && by.some((l) => l[i]); i++) for (const l of by) if (l[i] && some.length < take) some.push(l[i]);
   return all.filter((c) => must(c) || some.includes(c));
 }
-const ALONE = /^(?:release|used(?:[5-9]|1[01]))$/;
-export const said = (job, alone = '') => alone && alone !== 'all' ? kept(alone, `${job}.jsonl`).map((c) => ({ ...c, set: alone })) : [...jsonl(`${job}.jsonl`).map((c) => ({ ...c, set: 'first' })), ...['used', 'used3', 'used4'].flatMap((s) => kept(s, `${job}.jsonl`).map((c) => ({ ...c, set: s })))];
+const ALONE = /^(?:release|used(?:[5-9]|1[0-2]))$/;
+/** The kind of a choice is asked of the same questions as the choice. */
+const asked = (job) => (job === 'sort' || job === 'careful' ? 'weigh' : job);
+export const said = (of, alone = '', job = asked(of)) => alone && alone !== 'all' ? kept(alone, `${job}.jsonl`).map((c) => ({ ...c, set: alone })) : [...jsonl(`${job}.jsonl`).map((c) => ({ ...c, set: 'first' })), ...['used', 'used3', 'used4'].flatMap((s) => kept(s, `${job}.jsonl`).map((c) => ({ ...c, set: s })))];
 /** Every request that these cases lead to, found by running the phone's own code with nobody at the other end. */
 export async function questions(names, { set = 'all', take = 0, only = [] } = {}) {
   // What is said sideways about danger, as evals/care/score.mjs asks it.
@@ -44,7 +46,7 @@ export async function questions(names, { set = 'all', take = 0, only = [] } = {}
   if (set === 'heard') { const p = []; for (const w of writings.filter((x) => !only.length || only.includes(x.c.id))) await reading({ id: w.key, text: w.text, expect: {} }, async (job, input) => { if (job === 'understand') p.push({ job, id: w.key, input, q: question(job, input) }); return { ok: false, why: 'offline' }; }); return p; }
   const want = [], alone = ALONE.test(set) ? set : ''; for (const job of names) {
     const all = job === 'understand' ? spread(sentences(alone).filter((c) => set === 'all' || c.set === set || (set === 'must' && must(c))), take) : said(job, alone).filter((c) => set === 'all' || c.set === set).sort((a, b) => (order(a.id) < order(b.id) ? -1 : 1)).slice(0, take || undefined);
-    for (const c of all.filter((x) => !only.length || only.includes(x.id))) { const send = async (j, input) => { if (j === job) want.push({ job, id: c.id, input, q: question(job, input) }); return { ok: false, why: 'offline' }; }; await (job === 'understand' ? reading(c, send) : speak(job, c, send)); }
+    for (const c of all.filter((x) => !only.length || only.includes(x.id))) { const send = async (j, input) => { if (j === job) want.push({ job, id: c.id, input, q: question(job, input) }); return { ok: false, why: 'offline' }; }; await (job === 'understand' ? reading(c, send) : speak(asked(job), c, send)); }
   }
   return want;
 }

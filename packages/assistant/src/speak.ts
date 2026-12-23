@@ -7,6 +7,7 @@ import { readsOut, tame, wayOut } from './guard.ts';
 import { type Claimed, claimed, SPEAKS } from './abroad.ts';
 import { COMES_BACK, LENT, byWeight, fixedLine, forGood, longAwake, notReady, misspoken, ownIllness, plan, chore, quiet, stakes, unfounded, weighty, withoutChores, whoKnows, wronglyIll, theySaid, told as toldFact, soldLater } from './costs.ts';
 import { count, fillAddress, say, type Voice } from './lines.ts';
+import { atSight, type Careful, inDanger, kindOf, ours, unfit } from './careful.ts';
 import { askBack, empty, leavesOpen } from './nameless.ts';
 import { cap, plainVoice } from './confirm.ts';
 import { gone, type Mask, STAND_IN, unended } from './mask.ts';
@@ -66,7 +67,7 @@ const shownAs = (f: Fact, h: Near, lang: string | undefined, said = ''): Said | 
 const sort = (f: Fact, said: Said | undefined) => (!f.value ? '' : 'n' in f.value ? (f.value.unit === 'min' ? 'a length of time' : /\)$/.test(said?.text ?? '') ? 'an amount of money with its months and their sum' : 'an amount of money') : `a day, "${said?.text}"`);
 /** `bare`: the line alone, with no two ways and no buttons under it: nothing hangs on it, or somebody has died and a ledger would hurt. `what`: nothing was named, and the line asks. */
 /** `tongue`: the language of the question, as the model names it. */
-export interface Weighing { tongue?: string; /** The voice it was answered in, when the model knew the language better than the phone. */ voice?: Voice; line: string; lead: string; yes: string[]; no: string[]; quote: boolean; bare?: true; what?: true; why?: string }
+export interface Weighing { tongue?: string; /** The voice it was answered in, when the model knew the language better than the phone. */ voice?: Voice; line: string; lead: string; yes: string[]; no: string[]; quote: boolean; bare?: true; what?: true; why?: string; /** The kind, where it is a careful choice, and what the model wrote behind our sentence. */ careful?: Careful; wrote?: string }
 /** What the model is told of the form. Code has already settled it: see `plan`. */
 const FORM = {
   one: () => 'one sentence: what it costs. Nothing else is lost by leaving it.',
@@ -157,6 +158,32 @@ export async function weigh(asked: string, given: Weighed, h: Hands, mask: Mask,
   if (faults.length && p.form === 'either' && matter && !p.losses.length) first.line = `${first.line} ${say('restNotKnown', { who: whoKnows(said, v) }, plainVoice(v))}`;
   if (bareForm && !w.ways.length && OF_ROOM.test(written)) faults.push('speaks of room where there is none to speak of');
   return { tongue, ...(faults.length ? { ...first, ...(bareForm ? { bare: true as const } : {}) } : { ...first, line: alone(once(fill(shown.text, values, speaker, lang)), o.kind === 'theirs' && !lost, v), ...cards(written), ...(bareForm ? { bare: true as const } : {}) }), quote: Boolean(w.earlier) && (o.quote === 'S1' || /["“]/.test(written)), ...(faults.length ? { why: faults.join('; ') } : {}) };
+}
+/** A choice: first which kind it is. The question for the kind and the everyday weighing leave at the same moment, so nobody waits longer for an everyday one. Where it is a careful one, what was weighed is thrown away, unread. */
+export async function choose(asked: string, given: Weighed, h: Hands, mask: Mask, send: Send, v: Voice): Promise<Weighing> {
+  const seen = atSight(asked), none = { ok: false, why: 'offline' } as const; let was: Input<'weigh'> | undefined, sorting: Promise<Reply> | undefined, over = false, came = false, begun: () => void = () => {};
+  const asking = new Promise<void>((f) => { begun = f; }), everyday = weigh(asked, given, h, mask, async (job, input, took) => {
+    if (over) return none; const first = job === 'weigh' && !was; if (first) { was = input as Input<'weigh'>; sorting = send('sort', { choice: was.choice }); begun(); if (seen) return none; }   // what the phone saw by itself is not weighed
+    const r = await send(job, input, took); if (first) came = r.ok; return r;
+  }, v);
+  await Promise.race([asking, everyday]); if (!sorting || !was) return everyday;                      // nothing was named, or nothing has to be settled: no model was asked
+  const lost = (was as Input<'weigh'>).mood === 'grief', r = await sorting; if (!r.ok && !seen) { const plain = await everyday; if (!came) return plain; }   // with no model at all the phone's own line stands, as before
+  const kind = kindOf(seen, r.ok ? (r.out as { kind?: unknown } | null)?.kind : undefined); if (kind === 'everyday') return everyday;
+  // Somebody who mourns is answered as before, softly, unless somebody may be hurt.
+  if (lost && !inDanger(kind)) return seen ? weigh(asked, given, h, mask, send, v) : everyday;
+  over = true; return beside(kind, was, seen ? await everyday : await weigh(asked, given, h, mask, async () => none, v), asked, given, h, mask, send, v);
+}
+/** Our sentence, and behind it at most one of the model's. Where that one breaks a rule, or none comes, ours stands alone. It is never asked for again. */
+async function beside(kind: Careful, was: Input<'weigh'>, plain: Weighing, asked: string, given: Weighed, h: Hands, mask: Mask, send: Send, v: Voice): Promise<Weighing> {
+  const danger = inDanger(kind), said = plainVoice(v), { why: _why, what: _what, ...cards } = plain, facts = danger ? undefined : was.facts, took: Took[] = facts ? given.facts.map((f, row) => ({ field: 'facts', row, of: given.of?.[f.id] ?? (f.about ? [f.about] : []) })) : [];
+  const done = (at: Voice, more: Partial<Weighing> = {}, line = ''): Weighing => ({ ...cards, line: [ours(kind, at, h.me.country), line].filter(Boolean).join(' '), quote: false, careful: kind, ...(danger ? { bare: true as const } : {}), ...more });
+  const r = await send('careful', { kind: { sign: 'law', going: 'body', easy: 'money', secret: 'money', today: 'money' }[kind as string] ?? kind, ours: ours(kind, { ...said, lang: 'en', other: undefined }, h.me.country), choice: was.choice, ...(facts ? { facts } : {}), lang: was.lang }, took);
+  if (!r.ok) return done(said);
+  const o = r.out as { line?: unknown; tongue?: unknown }, tongue = typeof o?.tongue === 'string' ? o.tongue.slice(0, 30) : '', at = plainVoice(heardAs(v, tongue, asked)), voiced = { tongue, ...(at.other !== v.other || at.reads !== v.reads || at.lang !== v.lang ? { voice: at } : {}) };
+  const all = typeof o?.line === 'string' ? o.line.trim() : '', written = all.split(/(?<=[.!?؟।])\s+/)[0] ?? ''; if (!written) return done(at, voiced);
+  const lang = spoken(at), values = Object.fromEntries(given.facts.flatMap((f) => { const x = shownAs(f, h, lang, asked); return x ? [[f.id, x]] : []; })), put = mask.show(written), text = at.other ? put.text : readable(put.text), heard = [was.choice ?? '', facts ?? ''];
+  const faults = [...unfit(written), ...lineFaults(written, facts ? given.facts.filter((f) => f.value).map((f) => f.id) : [], [], heard, lang, was.choice ?? '', []), ...put.bad, ...unfounded(written, given.facts, asked), ...(strays(at.other ? text : theirs(written, asked), lang ?? 'en') ? ['another language'] : []), ...wayOut(fill(text, values, at, lang)), ...readsOut(text, given.facts.map((f) => f.text)), ...(wronglyIll(written, heard, (t) => h.me.people.some((x) => x.id === mask.who(t)?.id)) ? ['an illness given to somebody who was not said to have it'] : [])];
+  return faults.length ? done(at, { ...voiced, wrote: `${written} (${faults.join('; ')})` }) : done(at, { ...voiced, wrote: written }, once(fill(text, values, at, lang)));
 }
 /** "That is yours to decide", and not a word more, sends somebody away. With it goes one thing that leaves both ways open. */
 const YOURS = /(?<!\p{L})(?:yours (?:to|alone)|(?:is|are) (?:for you|up to you|your (?:decision|choice|call))|aapka (?:hai|faisla)|aap(?:ko|ke)? (?:tay|upar)|lo decides|decisi[oó]n es tuya|quem decide|sua decis[aã]o|vous (?:d['’]en d[eé]cider|appartient)|entscheidest du|deine entscheidung|lo decidi|tua decisione|tocca a te)/iu;

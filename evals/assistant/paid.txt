@@ -1,2 +1,10 @@
 # What the workflow "Paid answers" runs when this file changes: see paid.mjs. Replace the lines; do not add to them.
-../guard/score.mjs --stale --max-tokens 9000
+ask.mjs --as soall --jobs sort --set all --max-tokens 4000
+ask.mjs --as soused5 --jobs sort --set used5 --max-tokens 4000
+ask.mjs --as soused6 --jobs sort --set used6 --max-tokens 4000
+ask.mjs --as soused7 --jobs sort --set used7 --max-tokens 4000
+ask.mjs --as soused8 --jobs sort --set used8 --max-tokens 4000
+ask.mjs --as soused9 --jobs sort --set used9 --max-tokens 4000
+ask.mjs --as soused10 --jobs sort --set used10 --max-tokens 4000
+ask.mjs --as soused11 --jobs sort --set used11 --max-tokens 4000
+ask.mjs --as soused12 --jobs sort --set used12 --max-tokens 4000

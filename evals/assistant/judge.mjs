@@ -3,7 +3,7 @@ import { setFive } from '../../packages/assistant/src/abroad.ts';
 import { FIVE } from '../../packages/assistant/src/five.ts';
 import { voiceFor } from '../../packages/assistant/src/lines.ts';
 import { Mask } from '../../packages/assistant/src/mask.ts';
-import { recall, tender, weigh } from '../../packages/assistant/src/speak.ts';
+import { choose, recall, tender } from '../../packages/assistant/src/speak.ts';
 import { phone } from './phone.mjs';
 import { voice } from './voice.mjs';
 
@@ -11,11 +11,11 @@ import { voice } from './voice.mjs';
 setFive(FIVE);
 
 const has = (line, words) => words.some((w) => line.toLowerCase().includes(w.toLowerCase()));
-const run = (job, c, h, mask, v) => (job === 'weigh' ? weigh(c.said, { facts: c.facts, ways: c.ways, tender: c.tender, ...(c.earlier ? { earlier: { id: 's', text: c.earlier } } : {}) }, h, mask, h.send, v) : recall(c.said, c, h, mask, h.send, v));
+const run = (job, c, h, mask, v) => (job === 'weigh' ? choose(c.said, { facts: c.facts, ways: c.ways, tender: c.tender, ...(c.earlier ? { earlier: { id: 's', text: c.earlier } } : {}) }, h, mask, h.send, v) : recall(c.said, c, h, mask, h.send, v));
 export const speak = (job, c, send) => { const h = phone(send, c); return run(job, c, h, new Mask(h.me), voiceFor(h.me.address, c.said)); };
 /** `bad`: the wrong facts or form. `off`: rules of the voice that it breaks. `raw`: the line as it was written, with ids. */
 export async function judge(job, c, send) {
-  let raw = ''; const h = phone(async (j, i) => { const r = await send(j, i); if (r.ok && j !== 'look') raw = String(r.out?.line ?? ''); return r; }, c), mask = new Mask(h.me), v = voiceFor(h.me.address, c.said), e = c.expect, bad = [];
+  let raw = ''; const h = phone(async (j, i) => { const r = await send(j, i); if (r.ok && j !== 'look' && j !== 'sort') raw = String(r.out?.line ?? ''); return r; }, c), mask = new Mask(h.me), v = voiceFor(h.me.address, c.said), e = c.expect, bad = [];
   const o = await run(job, c, h, mask, v);
   if (o.why) bad.push(`held back: ${o.why}`);
   if (e.says && !e.says.some((id) => raw.includes(`{${id}}`))) bad.push(`says none of ${e.says}`);

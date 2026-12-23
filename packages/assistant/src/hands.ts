@@ -17,6 +17,7 @@ export interface Me extends Known {
   hours: string;                 // "Monday to Friday 10:00 to 19:00"
   rules: string[];               // what they put first. Goes to `weigh` only
   own?: string[];                // what they call their accounts, funds, goals and projects. Never sent: code only asks whether a name is one of theirs
+  accounts?: Named[];            // their accounts at a bank, to ask which one a balance is of. Never sent
   open: Named[];                 // open tasks, events and rhythms
   medicines?: Medicine[];        // what the records say is a medicine. Never leaves the phone, and is never offered to a model to choose from
   last?: Named & { text: string };   // what the last sentence changed, and how it was confirmed
@@ -79,7 +80,8 @@ export interface Hands {
   find(words: string, among: 'open' | 'entry' | 'known'): Promise<Named[]>;               // none, one, or several that fit equally well
   /** How a thing that was found stands on record: whose it is, and its days that are ahead. */
   stands?(id: Id): Standing | undefined;
-  commit(deeds: Deed[], instead?: string): Promise<{ change: string; placed?: number; left?: number; untold?: string }>;   // `untold`: whom it touches and nobody told; empty: several.
+  /** `cannot`: which of these the records would not hold as asked. Then nothing was written, none of the others either. */
+  commit(deeds: Deed[], instead?: string): Promise<{ change: string; placed?: number; left?: number; untold?: string; cannot?: number[] }>;   // `untold`: whom it touches and nobody told; empty: several.
   // ONE change with one undo. `instead`: takes that change back in the same step
   /** The last thing that was done before this sentence was said. `yes`: exactly this change, because they said yes to it. */
   undo(yes?: string): Promise<Back>;

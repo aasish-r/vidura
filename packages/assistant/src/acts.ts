@@ -68,6 +68,8 @@ export interface Deed {
   stays?: Clock;                 // with `replaces`: the new hour is over for today, so today's dose stays at this one, and the line says so
   beside?: true;                 // a medicine at one more hour: the person said so
   part?: true;                   // borrow: a part of what came in today is theirs. Nothing was borrowed, and the line does not say so
+  owes?: true;                   // lend, borrow: somebody owes, and the sentence does not say that money went from one to the other. No account moves for it (docs/decisions/148)
+  flow?: 'in' | 'out';           // log: this was put into an account or a fund, or taken out of it. It is not what is there now
   left?: true;                   // log of a dose: it was left out, and not taken
   heard?: true;                  // read without a model. Shown "as heard" until it is read again
 }

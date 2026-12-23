@@ -1,4 +1,5 @@
 // What Vidura says after writing something down. Fixed sentences only: no model words a confirmation.
+import { parseAmount } from './amounts.ts';
 import { addDays, dow, nightOf, type Day } from '@vidura/core';
 import type { Deed, When } from './acts.ts';
 import type { Hands } from './hands.ts';
@@ -84,13 +85,13 @@ export function confirm(deeds: Deed[], h: Speaker, v: Voice, untold?: string): s
       if (d.dose && !d.repeat && !d.days && d.when.day && d.when.at) return say('onceDose', { thing, when }, v);
       if (d.dose && d.repeat === 'daily' && d.when.at) return say('tablet', { thing, time: h.f.clock(d.when.at) }, v);
       if (d.repeat && hasDays(d)) return say('thing', { thing, when: daysText(d, h, v) }, v);      // no hour was said, but a last day was
-      if (!when) return say('thingNoDay', { thing }, v);
+      if (!when) return d.when.untilDay ? say('thingBy', { thing, when: whenText({ day: d.when.untilDay }, h, v) }, v) : say('thingNoDay', { thing }, v);
       return d.repeat ? say('thingRepeats', { thing, when, often: abroad(OFTEN_ABROAD, d.repeat, v.other) ?? OFTEN[v.lang === 'hi' ? 'hi' : 'en'][d.repeat] }, v) : say('thing', { thing, when }, v);
     }
     case 'move': return when ? say('moved', { thing, when }, v) : say('noDayNow', { thing }, v);
     case 'done': return say('done', { thing }, v);
     case 'drop': if (d.from) return say('droppedFrom', { thing, day: when || whenText({ day: d.from }, h, v) }, v); if (d.turns && d.when.untilDay) return say('droppedDay', { thing, day: rhythmText({ ...(d.when.day ? { from: d.when.day } : {}), until: d.when.untilDay }, v.other ?? v.lang ?? 'en', (x) => whenText({ day: x }, h, v)) }, v); return d.when.day || (d.turns && when) ? say('droppedDay', { thing, day }, v) : say('dropped', { thing }, v);
-    case 'log': if (d.turn && d.dose && !d.left) return say('doseTaken', { thing: cap(d.dose), time: h.f.clock(d.turn.at) }, plainVoice(v)); if (d.left) return say('leftOut', { thing, day }, v); if (d.when.at && d.when.untilAt && /^(slept|sleep|soy[ai])$/i.test(d.what)) return say('slept', { from: h.f.clock(d.when.at), to: h.f.clock(d.when.untilAt) }, v); return d.measure || amount ? say('reading', { thing, value: d.measure?.text ?? amount, day }, v) : say('happened', { thing, day }, v);
+    case 'log': if (d.flow) return say(d.flow === 'in' ? 'putIn' : 'tookOut', { thing, amount: amount || h.f.money(parseAmount(d.measure!.text, h.me.currency)!.minor, parseAmount(d.measure!.text, h.me.currency)!.currency), day }, v); if (d.turn && d.dose && !d.left) return say('doseTaken', { thing: cap(d.dose), time: h.f.clock(d.turn.at) }, plainVoice(v)); if (d.left) return say('leftOut', { thing, day }, v); if (d.when.at && d.when.untilAt && /^(slept|sleep|soy[ai])$/i.test(d.what)) return say('slept', { from: h.f.clock(d.when.at), to: h.f.clock(d.when.untilAt) }, v); return d.measure || amount ? say('reading', { thing, value: d.measure?.text ?? amount, day }, v) : say('happened', { thing, day }, v);
     case 'track': return say('counting', { thing }, v);
     case 'goal': if (d.repeat && d.money) return say('goalDeposit', { thing, amount, often: abroad(OFTEN_ABROAD, d.repeat, v.other) ?? OFTEN[v.lang === 'hi' ? 'hi' : 'en'][d.repeat], day: whenText({ day: d.when.day }, h, v) }, v); return amount ? (when ? say('goal', { thing, amount, day: when }, v) : say('goalNoDay', { thing, amount }, v)) : say('goalNoAmount', { thing }, v);
     case 'remember': return say('remembered', {}, v);
@@ -103,5 +104,7 @@ export function confirm(deeds: Deed[], h: Speaker, v: Voice, untold?: string): s
 }
 /** What a deed holds, in a few words: "₹400, lunch, today". Used when something changed from one thing into another. */
 export function described(d: Deed, h: Speaker, v: Voice): string {
-  return [d.money && h.f.money(d.money.minor, d.money.currency), d.measure?.text, d.what, d.who?.name, whenText(d.when, h, v)].filter(Boolean).join(', ');
+  // "Every Friday", and not the first of them as if it were the only one.
+  const often = d.repeat ? daysText(d.repeat === 'weekly' && !d.days && d.when.day ? { ...d, days: { on: [dow(d.when.day)] }, when: {} } : d, h, v) : '';
+  return [d.money && h.f.money(d.money.minor, d.money.currency), d.measure?.text, d.what, d.who?.name, ...(often ? [often, d.when.at && h.f.clock(d.when.at)] : [whenText(d.when, h, v)])].filter(Boolean).join(', ');
 }

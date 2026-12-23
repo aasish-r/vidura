@@ -2,7 +2,7 @@
 // Who is believed: the paper says how much, when, where and to whom. She says what it was for. A question is asked only when nothing can be filed without the answer.
 import { type Day, type Happening, type Id, type Rec, type Source, type Thing, balance, rescale, trust } from '@vidura/core';
 import { past, shopKey, sort, UNSORTED, type Past } from './categories.ts';
-import { addDays, Draft, gap, leg, moves, reading, total, type Known, type Spot } from './draft.ts';
+import { addDays, Draft, gap, balanceOf, leg, moves, reading, total, type Known, type Spot } from './draft.ts';
 import { best, fit, nameOf, noise, onlySaid } from './match.ts';
 import type { Due, Line, Paper, Statement } from './statement.ts';
 import { alike, fold, tag } from './text.ts';
@@ -165,11 +165,10 @@ function land(d: Draft, l: Line, account: Id, w: As, seen: Past): Happening {
       const buy = d.between(addDays(l.day, -120), l.day).filter((h) => h.state === 'done' && h.act === 'do' && total(h, w.unit) >= n && h.effects.some((e) => e.kind === 'moves' && e.n! > 0 && d.isSpend(e.thing)) && alike(nameOf(d, h), l.payee, noise(d))).sort((a, b) => Number(total(b, w.unit) === n) - Number(total(a, w.unit) === n) || b.when.day.localeCompare(a.when.day))[0];
       const bought = buy?.effects.find((e) => e.kind === 'moves' && e.n! > 0 && d.isSpend(e.thing)), line = bought?.thing ?? sort(d, l.payee, w.unit, seen)?.line ?? at(UNSORTED), h = make(line); return buy ? { ...h, effects: [...h.effects, { thing: buy.id, kind: 'uses' }] } : h;   // never income
     }
-    case 'receive': { const owes = [...d.things()].find((t) => t.id.startsWith('owed:') && t.about && t.line?.unit === w.unit && sameName(d.thing(t.about)?.name ?? '', l.payee) && balanceOf(d, t) >= n); return make(owes?.id ?? at('money-in')); }
+    case 'receive': { const owes = [...d.things()].find((t) => t.id.startsWith('owed:') && t.about && t.line?.unit === w.unit && sameName(d.thing(t.about)?.name ?? '', l.payee) && balanceOf(d, t) >= n); const h = make(owes?.id ?? at('money-in')); return owes ? { ...h, effects: [...h.effects, { thing: owes.id, kind: 'uses' }] } : h; }
     default: return make(sort(d, l.payee, w.unit, seen)?.line ?? at(UNSORTED));
   }
 }
-const balanceOf = (d: Draft, t: Thing) => (balance(d.k.s, t, d.k.today) ?? 0) + d.records().reduce((n, r) => ('role' in r ? n : n + leg(r, t.id, t.line!.unit) - (d.k.s.get(r.id) ? leg(d.k.s.get(r.id) as Happening, t.id, t.line!.unit) : 0)), 0);
 /** One of her own accounts, named by its number at the other end. Her name there is not enough, and neither is an equal amount. */
 function ownAccount(d: Draft, l: Line, account: Id, unit: string): Id | undefined {
   if (!['spend', 'receive'].includes(l.kind)) return undefined;

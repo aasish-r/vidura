@@ -113,6 +113,9 @@ test('early on the page of a medicine: the next one only, and only when none tha
   assert.deepEqual(await rows(), [['08:00', 'Taken', undefined], ['20:00', undefined, undefined]]); const [first] = (await e.once('line', { id })).doses!; await e.run({ do: 'tick', id: first.id, done: true });
   assert.deepEqual(await rows(), [['08:00', 'Open it again', undefined], ['20:00', undefined, undefined]]); at('18T16:30'); assert.deepEqual((await rows())![1], ['20:00', 'I took it already', undefined]); at('18T21:00'); assert.deepEqual((await rows())!.map((r) => r[1]), ['Open it again', 'Taken']);
   at('19T05:30'); assert.deepEqual(await rows(), [['08:00', 'I took it already', undefined], ['20:00', undefined, undefined]]);
+  // Two that lie less than four hours apart: while the first one waits, "I took it already" beside the second would mark the wrong one.
+  const near = person(); await near.says('Metformin at 8 am and 11 am every day'); const both = near.e.store.things('line')[0].id, marks = async () => (await near.e.once('line', { id: both })).doses!.map((r) => [r.time?.from, r.mark]); near.at('18T08:10'); assert.deepEqual(await marks(), [['08:00', 'Taken'], ['11:00', undefined]]);
+  await near.e.run({ do: 'tick', id: (await near.e.once('line', { id: both })).doses![0].id, done: true }); assert.deepEqual(await marks(), [['08:00', 'Open it again'], ['11:00', 'I took it already']]);
 });
 test('at 00:40 two rows of 00:30 are told apart, and yesterday\'s says no minute that nobody knows', async () => {
   const { e, at, says } = person(); await says('Metformin at 00:30 every day'); const id = e.store.things('line')[0].id; at('19T00:40'); const two = (await e.once('line', { id })).doses!; assert.deepEqual(two.map((r) => [r.time?.from, r.note, r.mark]), [['00:30', 'yesterday', 'Taken'], ['00:30', undefined, 'Taken']]);

@@ -18,10 +18,33 @@ const amount = (h: Happening, line: Thing): number | undefined => {
 /** Everything that landed on a line, oldest first, as figures only. One page asks for the same line dozens of times, and an account of some years has thousands of entries. */
 interface Landed { day: Day; n: number; said?: number }
 const landed = (s: Store, line: Thing): Landed[] => s.once(`landed ${line.id} ${line.line!.unit}`, () => {
-  const all: (Landed & { at: string })[] = [];
-  for (const h of s.touching(line.id)) { if (h.state !== 'done') continue; const n = amount(h, line), said = h.effects.find((e) => e.thing === line.id && e.kind === 'reads')?.n; if (n !== undefined) all.push({ day: h.when.day, at: h.when.start ?? h.when.day, n, ...(said === undefined ? {} : { said }) }); }
-  return all.sort((x, y) => (x.at < y.at ? -1 : x.at > y.at ? 1 : 0));
+  const all: (Landed & { at: string; h: Happening; place: number })[] = [], held = ['account', 'loan', 'fund'].includes(line.line!.kind ?? ''), given = new Map<Day, Happening[]>();
+  for (const h of s.touching(line.id)) { if (h.state !== 'done') continue; const n = amount(h, line), said = h.effects.find((e) => e.thing === line.id && e.kind === 'reads')?.n; if (n !== undefined) all.push({ day: h.when.day, at: h.when.start ?? h.when.day, n, ...(said === undefined ? {} : { said }), h, place: 0 }); }
+  if (held) {   // what was paid on the day of a balance stands before it or after it
+    for (const x of all) if (x.said !== undefined) given.set(x.day, [...given.get(x.day) ?? [], x.h]);
+    for (const hs of given.values()) hs.sort((a, b) => ((a.when.start ?? '') < (b.when.start ?? '') ? -1 : (a.when.start ?? '') > (b.when.start ?? '') ? 1 : 0));
+    for (const x of all) { const hs = given.get(x.day); if (hs) x.place = x.said !== undefined ? 2 * hs.indexOf(x.h) + 1 : 2 * (hs.findLastIndex((r) => after(s, x.h, r)) + 1); }
+    all.sort((x, y) => (x.day !== y.day ? (x.day < y.day ? -1 : 1) : x.place - y.place || (x.at < y.at ? -1 : x.at > y.at ? 1 : 0)));
+  } else all.sort((x, y) => (x.at < y.at ? -1 : x.at > y.at ? 1 : 0));
+  if (line.about && line.line!.kind === 'loan') paidBack(all, line.id);
+  return all.map(({ day, n, said }) => ({ day, n, ...(said === undefined ? {} : { said }) }));
 });
+/** What somebody pays back ends a debt and never turns it round. So when the loan is taken back and the 2,000 that came for it stay, nobody owes them. An entry that pays back says so: it `uses` the line of the debt.
+ *  Each side is counted for itself, what they owe and what is owed to them, and the entry's part in the difference is what it moves. */
+function paidBack(all: { n: number; h: Happening }[], line: Id): void {
+  if (!all.some((x) => x.h.effects.some((e) => e.kind === 'uses' && e.thing === line))) return;
+  let lent = 0, theirs = 0, borrowed = 0, mine = 0, was = 0;
+  for (const x of all) {
+    const back = x.h.effects.some((e) => e.kind === 'uses' && e.thing === line); if (x.n > 0) { if (back) mine += x.n; else lent += x.n; } else if (back) theirs -= x.n; else borrowed -= x.n;
+    const now = Math.max(0, lent - theirs) - Math.max(0, borrowed - mine); x.n = now - was; was = now;
+  }
+}
+/** Was this paid after that balance of the same day was given? By their hours. What was told without an hour was paid after it when it was told after it, and a balance of the end of a day holds all of that day.
+ *  A paper without an hour tells nothing about the order, and is held to be in the balance (docs/decisions/148). */
+function after(s: Store, h: Happening, r: Happening): boolean {
+  const at = h.when.start, of = r.when.start, told = (s.wrote(h.id, 'state') ?? '') > (s.wrote(r.id, 'state') ?? ''); if (!of) return !!at;
+  if (at && at !== of) return at > of; return h.via !== 'read' && of !== `${r.when.day}T23:59` && told;
+}
 
 /** What happened, in buckets. sum adds; mean is per day WITH data; max is the best; level is a balance or the last reading. */
 export function history(s: Store, line: Thing, per: Per, a: Day, b: Day): Point[] {

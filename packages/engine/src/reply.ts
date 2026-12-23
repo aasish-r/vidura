@@ -1,6 +1,6 @@
 // What an answer leaves behind on the sentence it answered. It is stored with the sentence, so that an answer opened again says what it said then.
 import { addDays, type Day, type Happening, type Id, type Proposal, type Stamp, type Store, type Thing } from '@vidura/core';
-import type { Answer, Deed, Option, Pending } from '@vidura/assistant';
+import type { Answer, Asks, Deed, Option, Pending } from '@vidura/assistant';
 import type { FutureCard, Go, Turn } from './api.ts';
 
 /** A choice as it was put: enough to weigh it again when one way is taken, because life may have moved since. */
@@ -10,7 +10,8 @@ export interface Reply {
   line?: string;
   change?: string;
   deeds?: Deed[];
-  question?: { text: string; options: Option[] };
+  question?: Asks;   // rings: see `Answer` in the assistant
+  hour?: true;                   // it asked for the hour of a medicine, and that is over: what rang about it is taken off the screen
   pending?: Pending;
   weigh?: Weighing; at?: number; cards?: FutureCard[]; more?: true; chosen?: string;   // at: which of the ways is shown beside staying
   quote?: Id;
@@ -48,8 +49,10 @@ export const wentMark = (): Thing => ({ id: WENT, role: 'service', name: 'model'
  * on whatever device it was said. Worked out from the records each time a sentence is about to go, so that no road leads round it.
  */
 export function covered(s: Store, h: Happening): boolean {
+  // The stamps of the record are never older than its last write in the history. If they all came before the sentence, nothing came after it, and the history need not be fetched for that.
+  const said = s.wrote(h.id, 'act') ?? ''; if (Object.values(s.regs.get(CONSENT) ?? {}).every((r) => r.at <= said)) return true;
   const all = s.writes(CONSENT); if (!all.length || replyOf(h)?.yes === all.at(-1)) return true;
-  const at = s.wrote(h.id, 'act') ?? '', after = all.filter((x) => x > at).length, open = s.find(CONSENT)?.state === 'open';
+  const after = all.filter((x) => x > said).length, open = s.find(CONSENT)?.state === 'open';
   return !after || (open && after === 1 && all.length === 1);
 }
 export interface Spoken { said: string; day: Day; at: string }

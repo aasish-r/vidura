@@ -1,4 +1,4 @@
-# 149 · A time counted from now is read on the phone, or offered first
+# 152 · A time counted from now is read on the phone, or offered first
 
 23 December 2026 · team I1, on the owner's first try on a real phone. The core for English and Hindi is G1's (`from-now.ts`)
 

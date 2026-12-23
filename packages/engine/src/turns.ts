@@ -115,7 +115,7 @@ export function turnsOf(o: Told): Turns {
       me, f: o.ctx().f,
       async send<J extends JobName>(job: J, input: Input<J>, took?: Took[]) { if (job === 'weigh' || job === 'recall') from(took?.flatMap((t) => t.of) ?? []); const r = await send(id, job, input as Input, took); if (!r.ok) why.last = r.why; return r; },
       async find(words, among) { return named(o.ctx(at), words, among); },
-      stands(id) { return standsNow(o.ctx(at), id); },
+      stands(id, until) { return standsNow(o.ctx(at), id, until); },
       async commit(deeds, before) {
         return o.change((c) => {
           const instead = before && c.s.numberOf(before);
@@ -263,7 +263,7 @@ export function turnsOf(o: Told): Turns {
   return {
     busy: (id) => working.has(id) || began.has(id),
     async answered(yes) { if (yes) { if (!spentToday) notBefore = 0; failed = 0; } hold();
-      // "I could not read them here" is no answer to somebody who asked to be reminded.
+      // "I did not understand it" is no answer to somebody who asked to be reminded.
       if (!yes) for (const h of recent(o.ctx()).filter((x) => isHeld(x) && x.when.day === o.ctx().today && reminds(x.text ?? '') && replyOf(x)?.state === 'kept')) await choose(h.id, 'task'); },
     release() { if (!spentToday) notBefore = 0; const c = o.ctx(), yes = c.s.writes(CONSENT).at(-1), hs = recent(c).filter(isHeld); if (yes && hs.length) o.change((x) => { x.s.commit(x.w.me, hs.map((h) => ({ ...h, reply: { ...h.reply, waits: 'offline', yes } }))); }); },
     say: (text, here, onStep, id) => run(id, () => { const wait = table(id, undefined, text); return wait ? wait.then(() => answer(id, text, here, onStep)) : answer(id, text, here, onStep); }), choose,
@@ -286,10 +286,11 @@ const waitsFor = (why: Why | undefined): Waits => why === 'no' || why === 'alone
 
 const voice = (c: Ctx, said: string): Voice => voiceFor(c.address, said);
 /** For a sentence that cancels or moves something: whose it is, and its days of the coming months. */
-const standsNow = (c: Ctx, id: Id): Standing | undefined => {
+const standsNow = (c: Ctx, id: Id, until?: Day): Standing | undefined => {
   const t = c.s.find(id), h = t ? undefined : happening(c, id); if (!t && !h) return undefined; const who = [t?.about, t?.with, t?.holder, h?.about, h?.with].flatMap((x) => { const p = x && x !== c.w.me ? c.s.find(x) : undefined; return p ? [p.name, p.text ?? ''] : []; });
-  const ahead = h ? [h] : c.s.between(c.today, addDays(c.today, 200)).filter((x) => x.thing === id && x.act === 'do' && x.state === 'planned' && (x.when.start ?? `${x.when.day}T24`) > c.now);
-  return { names: who, repeats: t?.role === 'rhythm', turns: ahead.map((x) => ({ id: x.id, day: x.when.day, ...(x.when.start ? { at: x.when.start } : {}) })) };
+  // As far as was asked about, and a season at least. What stood today and was neither done nor left out is still there to be cancelled or moved.
+  const far = [addDays(c.today, 200), until ?? ''].sort().at(-1)! as Day, end = far > addDays(c.today, 800) ? addDays(c.today, 800) : far, ahead = h ? [h] : c.s.between(c.today, end).filter((x) => x.thing === id && x.act === 'do' && x.state === 'planned');
+  return { names: who, repeats: t?.role === 'rhythm', now: c.now.slice(0, 10) > c.today ? '24' : c.now.slice(11), ...(t?.rule?.until ? { last: t.rule.until } : {}), turns: ahead.map((x) => ({ id: x.id, day: x.when.day, ...(x.when.start ? { at: x.when.start } : {}), ...((x.when.start ?? `${x.when.day}T24`) <= c.now ? { over: true as const } : {}) })) };
 };
 const nameFor = (c: Ctx, id: Id): Named | undefined => { const r = c.s.get(id), h = r && !isThing(r) ? r : happening(c, id); const from = r?.via === 'read' || h?.via === 'read' ? { outside: true as const } : {}; if (r && isThing(r)) return { id, name: r.name, ...from }; return h ? { id, ...from, name: h.text ?? c.s.find(h.thing)?.name ?? '', note: upper(moment(c, h.when)) } : undefined; };
 

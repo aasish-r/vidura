@@ -76,7 +76,7 @@ From then on they can put one down and take up the other, point a phone's camera
 
 **What is made up here:** the fingerprint is the test browser's own, and it always works. "The same account" is the same made-up keeper at another address. The iPhone is this browser with another name and size, and no Safari. The computer has no passkey and offers none from a phone nearby, as a real one might.
 
-`node evals/personas/rehearse-second.mjs` goes through all of it by a script. It walks the ways of `build/easy-in` and is red without them, so it comes into `npm run tested` together with that branch.
+`node evals/personas/rehearse-second.mjs` goes through all of it by a script, and is part of `npm run tested -- world`.
 
 ## What this stage cannot show
 

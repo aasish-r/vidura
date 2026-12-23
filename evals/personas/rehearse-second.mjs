@@ -1,5 +1,5 @@
 // The second device, gone through by a script and not by an agent: Dani with and without the lock, Rosa at the school's computer, Thiago with an iPhone. Needs `vite build` in apps/web.
-// It walks the ways of build/easy-in and is red without them. `node evals/personas/rehearse-second.mjs`
+// `node evals/personas/rehearse-second.mjs`
 import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -23,7 +23,7 @@ async function stage(name, play) {
 const lock = async (go) => { await go(/asks for your finger/, 'tap', 'Lock it'); await go(/Locked with your fingerprint/, 'finger', 'yes'); await go(/./, 'wait', '5'); };
 /** The first device is not locked yet, so the way leads past the lock. Both show the same digits, and both are asked. */
 const byCode = async (go, say) => {
-  assert.ok(!(await say('camera')).ok, 'nothing to read yet'); await say('other'); let code = await say('tap', 'Use a device that is in already'); if (!code.ok) { await say('scroll', 'down'); code = await say('tap', 'Use a device that is in already'); } assert.ok(code.ok, code.text); if (!/img/.test(code.text)) await go(/img/, 'wait', '2');
+  assert.ok(!(await say('camera')).ok, 'nothing to read yet'); await say('other'); let code = await say('tap', 'Use my other device'); if (!code.ok) { await say('scroll', 'down'); code = await say('tap', 'Use my other device'); } assert.ok(code.ok, code.text); if (!/img/.test(code.text)) await go(/img/, 'wait', '2');
   await say('other'); let r = await go(/Lock it|Use my|It is the same/, 'camera');
   for (let i = 0; i < 6 && !/"It is the same"/.test(r); i++) r = await go(/Lock it|Use my|It is the same|asks for your finger/, ...(/asks for your finger/.test(r) ? ['finger', 'yes'] : /"Lock it"/.test(r) ? ['tap', 'Lock it'] : /"Use my fingerprint"/.test(r) ? ['tap', 'Use my fingerprint'] : ['wait', '3']));
   await say('tap', 'It is the same'); await say('other'); await say('tap', 'It is the same'); await say('wait', '4'); await say('wait', '4');
@@ -38,7 +38,7 @@ const ways = {
 };
 const done = {}, list = Object.entries(ways), run = async (some) => { for (const [n, w] of some) { done[n] = await w(); console.log(`${n}: ${JSON.stringify({ ...done[n], face: undefined })}`); } };
 // Two at a time, and the two Danis one after the other: they would have the same ports.
-await Promise.all([run([list[0], list[3]]), run([list[1], list[2]])]);
+const wrong = (await Promise.allSettled([run([list[0], list[3]]), run([list[1], list[2]])])).find((r) => r.status === 'rejected'); if (wrong) throw wrong.reason;   // only when both have cleared their stage
 for (const n of ['Dani, who took the lock', 'Rosa, at the computer', 'Thiago, with the iPhone']) { assert.equal(done[n].end, 'everything is there', n); assert.ok(done[n].taps > 0 && done[n].words > 0 && done[n].seconds > 0 && done[n].touches > 0, n); }
 assert.equal(done['Thiago, with the iPhone'].left, true, 'he did not close the old one'); assert.equal(done['Rosa, at the computer'].left, undefined);
 const lost = done['Dani, who did not']; assert.equal(lost.end, 'began again without the old', 'the same words are not the same record'); assert.equal(lost.there, 0); assert.equal(lost.offered, true); assert.equal(lost.locked, false);

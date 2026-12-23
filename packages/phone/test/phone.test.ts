@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import type { Passkeys as CryptoPasskeys } from '@vidura/crypto';
 import type { Seeds } from '@vidura/sync';
 import * as fc from 'fast-check';
+import { ours, phoneHere } from '../src/here.ts';
 import { androidPhone, type Bridge, languages, PART, replyFrom } from '../src/android.ts';
 import { b64url, unb64 } from '../src/bytes.ts';
 import type { Agenda, Fact, Nudge, Phone } from '../src/index.ts';
@@ -55,6 +56,11 @@ test('a passkey made at another address of ours is asked for when somebody comes
   has = ['old.test']; p = at(); assert.deepEqual(await round(p), [null, 'new.test'], 'a device that was joined by its code, first tap'); assert.deepEqual(await round(p), ['old.test', 'new.test', 'old.test'], 'and the second');
   one = true; p = at(); assert.deepEqual(await round(p, true), [null, 'new.test'], 'a browser with one sheet for one tap'); assert.deepEqual(await round(p, true), ['old.test', 'old.test'], 'has it at the second');
   one = false; has = []; assert.deepEqual(await round(passkeysOver(sheet, 'new.test', ['refused.test']), true), [null, 'new.test', 'refused.test'], 'a browser that does not know related addresses');
+});
+
+test('a passkey is asked for at our own addresses and nowhere else', async () => {
+  const mine = ['new.test', 'old.test']; assert.deepEqual(['new.test', 'old.test', 'localhost', 'x.old.test', 'new.test.example', 'NEW.test', ''].map((h) => ours(h, mine)), [true, true, true, false, false, false, false]); assert.equal(ours('x', []), true, 'no build made this page');
+  const p = (await phoneHere('x.old.test', mine)).passkeys; assert.equal(await p.get(PRF, true), null); await assert.rejects(p.create(of(7), PRF), /not at this address/);
 });
 
 test('Android’s answer is read, and half of the values counts as none', () => {

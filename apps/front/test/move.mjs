@@ -81,6 +81,14 @@ assert.match(own, /^\d+,/); assert.notEqual(own, lock); step('a second passkey, 
 assert.deepEqual(await app('get'), [NEW, own]); step('and the app takes that one from then on');
 await at(STRANGER);
 assert.equal(await passkey('get', OLD), 'SecurityError'); step('another site may not use it');
+/** How often the app opened a sheet, and what came of it. */
+const sheets = () => page.evaluate(async ([hosts, input]) => {
+  let n = 0; for (const k of ['get', 'create']) { const real = navigator.credentials[k].bind(navigator.credentials); navigator.credentials[k] = (...a) => { n++; return real(...a); }; }
+  const { passkeys } = await (await import('/ours.js')).phoneHere(location.hostname, hosts), ask = { vault: new Uint8Array(input.first), sealed: new Uint8Array(input.second) };
+  const got = await passkeys.get(ask, true), made = await passkeys.create(new Uint8Array(32), ask).then(() => 'made', () => 'refused'); return [n, got, made];
+}, [hosts, input]);
+assert.deepEqual(await sheets(), [0, null, 'refused']); step('and our own page, served from there, opens no sheet');
 await at(PREVIEW);
 assert.equal(await passkey('get', OLD), lock); step('a preview below the old address CAN use it, which is why there must never be one');
+assert.deepEqual(await sheets(), [0, null, 'refused']); step('our own page opens no sheet there either');
 await browser.close(); door.close(); server.close();

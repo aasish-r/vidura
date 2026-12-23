@@ -1,7 +1,8 @@
 // The days that a sentence names, in the languages whose days are read. Monday 28 December 2026.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { daysNamed, movedFrom, someoneElse } from '../src/right-one.ts';
+import { daysNamed } from '../src/days-said.ts';
+import { movedFrom, someoneElse } from '../src/right-one.ts';
 
 const T = '2026-12-28';
 test('every day that a sentence names, and a weekday beside its date is one with it', () => {
@@ -13,8 +14,8 @@ test('every day that a sentence names, and a weekday beside its date is one with
 });
 const weekly = { names: [], repeats: true, turns: ['2026-12-30', '2027-01-06', '2027-01-13'].map((day) => ({ id: `y@${day}`, day, at: `${day}T19:00` as const })) };
 test('in another language too the class that was named is moved', () => {
-  assert.equal(movedFrom({ day: '2027-01-07' }, 'Déplace le yoga du 6 janvier au jeudi 7 janvier', weekly, T).turn?.day, '2027-01-06'); assert.equal(movedFrom({ day: '2027-01-08' }, 'Mueve el yoga del 6 de enero al 8 de enero', weekly, T).turn?.day, '2027-01-06');
-  assert.equal(movedFrom({ day: '2027-01-07' }, 'Déplace le yoga du 5 janvier au 7 janvier', weekly, T).none, '2027-01-05'); assert.equal(movedFrom({ day: '2027-01-07' }, 'Mueve el yoga al 7 de enero', weekly, T).ask?.length, 2);
+  assert.equal(movedFrom({ day: '2027-01-07' }, weekly, daysNamed('Déplace le yoga du 6 janvier au jeudi 7 janvier', T)).turn?.day, '2027-01-06'); assert.equal(movedFrom({ day: '2027-01-08' }, weekly, daysNamed('Mueve el yoga del 6 de enero al 8 de enero', T)).turn?.day, '2027-01-06');
+  assert.equal(movedFrom({ day: '2027-01-07' }, weekly, daysNamed('Déplace le yoga du 5 janvier au 7 janvier', T)).none, '2027-01-05'); assert.equal(movedFrom({ day: '2027-01-07' }, weekly, daysNamed('Mueve el yoga al 7 de enero', T)).ask?.length, 2);
 });
 test('a German noun is nobody, and a person beside "mit" is somebody', () => {
   assert.equal(someoneElse({ what: 'Mittagessen' }, 'Sag das Mittagessen am Freitag ab', 'Mittagessen mit Asha', []), false); assert.equal(someoneElse({ what: 'Mittagessen mit Divya' }, 'Sag das Mittagessen mit Divya ab', 'Mittagessen mit Asha', []), true);

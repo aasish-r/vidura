@@ -592,7 +592,7 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
           if (from) d.from = from; else if (then && !then.length) { absent(when); continue; } else if (then && how.repeats) d.turns = then.map((t) => t.id);
         }
         if (how && d.do === 'move') {
-          const m = movedFrom(when, said, how, h.me.today); if (m.none) { absent({ day: m.none }); continue; } if (m.turn) d.turns = [m.turn.id];
+          const m = movedFrom(when, how, how.repeats && when.day ? (await daysSaid()).daysNamed(said, h.me.today) : []); if (m.none) { absent({ day: m.none }); continue; } if (m.turn) d.turns = [m.turn.id];
           if (m.ask) { wonder(say('whichOne', {}, v), m.ask.map((t, i) => ({ key: `o${i + 1}`, label: `${one.name}, ${h.f.day(t.day, { from: h.me.today })}`, deeds: [{ ...d, id: one.id, what: one.name, turns: [t.id] }] }))); continue; }
         }
         d.id = one.id; if (d.do !== 'correct') d.what = one.name;

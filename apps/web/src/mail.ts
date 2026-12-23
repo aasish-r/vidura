@@ -6,6 +6,7 @@ import type { Command, Done, Engine } from '@vidura/engine';
 import { arrived } from './arrival.ts';
 import { COPY } from './copy.ts';
 import { demoAt } from './keep.ts';
+import { came } from './mail-said.ts';
 import { go } from './router.ts';
 
 const given = demoAt === null && 'document' in globalThis ? document.querySelector<HTMLMetaElement>('meta[name=google-mail]')?.content ?? '' : '', shell = 'Capacitor' in globalThis;
@@ -15,8 +16,6 @@ export const client: string = shell ? '' : given;
 export const byPhone = shell && given === 'app';
 /** What is going on, for the row of "What Vidura reads". */
 export const reading = signal(false);
-/** What came of it, said on the page that was loaded afresh. */
-export const came = signal<{ line: string; change?: string; revoke?: true } | undefined>(undefined);
 
 const ASKED = 'mail-asked', CAME = 'mail-came', OLD = 600_000;
 type How = 'read' | 'stop';
@@ -47,8 +46,8 @@ export function after(): void {
 
 const plain: RequestInit = { credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer' };
 let back: ReturnType<typeof answer>;
-/** Google said no, or nobody had asked. Then this page has nothing to do: true, and it is on its way to being loaded afresh, before anything of the app has begun. */
-export function turnedAway(): boolean { back = answer(); if (!back || back.leave) return false; afresh({ line: back.line!, ...(back.how === 'stop' ? { revoke: true } : {}) }); return true; }
+/** Google said no, or nobody had asked. Then this page has nothing to do, and is loaded afresh before the engine has begun. `first`: what the page was fetching already, which must not be cut off. */
+export async function turnedAway(first: Promise<unknown>): Promise<void> { back = answer(); if (!back || back.leave) return; await first.catch(() => {}); afresh({ line: back.line!, ...(back.how === 'stop' ? { revoke: true } : {}) }); await new Promise(() => {}); }
 /** Back from Google with the leave. `engine`: the records, once they are open. */
 export async function fromGoogle(engine: Promise<Engine>): Promise<void> {
   const a = back; back = undefined; if (!a?.leave) return; go({ to: 'reads' }, { replace: true }); let leave: string | undefined = a.leave; delete a.leave;

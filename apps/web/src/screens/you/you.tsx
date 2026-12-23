@@ -4,7 +4,8 @@ import type { Asks, Go, Out } from '@vidura/engine';
 import { useEffect } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
 import { run, useView } from '../../engine.ts';
-import { byPhone, came, client, reading, toGoogle } from '../../mail.ts';
+import { came } from '../../mail-said.ts';
+import { byPhone, client, reading, toGoogle } from '../../mail.ts';
 import { MADE } from '../../mistakes.ts';
 import { BackBar, Page } from '../../parts/frame.tsx';
 import { Chevron } from '../../parts/icons.tsx';
@@ -94,7 +95,7 @@ function MailRow({ r }: { r: Source }) {
   // The phone asks Google itself as soon as mail is switched on, reads by itself from then on, and gives the leave back when it is switched off.
   const shut = byPhone && r.on && ['ask', 'no'].includes(rowState('mail')?.is ?? ''), read = async () => { if (!byPhone) { await toGoogle('read'); return; } if (shut) { await askPhone('mail'); return; } if (r.on) { reading.value = true; try { await lookAgain(true); } finally { reading.value = false; } return; } refused.told(await run({ do: 'connect', source: 'mail', on: true })); asking.value = false; }, end = async () => { if (!byPhone) await toGoogle('stop'); };
   const M = COPY.mail, asking = useSignal(false), left = useSignal<Asks | undefined>(undefined), refused = useRefused();
-  const stop = async () => { const d = refused.told(await run({ do: 'connect', source: 'mail', on: false })); if (!d.ok) return; left.value = d.asks; came.value = undefined; if (!d.asks) await end(); };
+  const stop = async () => { came.value = undefined; const d = refused.told(await run({ do: 'connect', source: 'mail', on: false })); if (!d.ok) return; left.value = d.asks; if (!d.asks) await end(); };
   const settle = async (option: string) => { const d = refused.told(await run({ do: 'paper', paper: left.value!.paper, key: left.value!.key, option })); left.value = undefined; if (d.ok) await end(); return d; };
   return (
     <li class="row list-row used-row"><div class="row-in">

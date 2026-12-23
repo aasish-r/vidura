@@ -8,7 +8,7 @@ import { join, type Reader, reader } from '@vidura/phone/join';
 import { demoAt } from './keep.ts';
 import { doorIn, placeIn } from './opened.ts';
 import { COPY } from './copy.ts';
-import { came } from './mail.ts';
+import { came } from './mail-said.ts';
 import { speaksOften } from './say/spoken.ts';
 import { go } from './router.ts';
 import { address, placeAt } from './routes.ts';

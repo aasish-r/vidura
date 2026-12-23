@@ -1,5 +1,5 @@
 // Tests of the tests: breaks one rule at a time, builds, and expects the test that guards it to fail. `node e2e/breaks.mjs`
-// It breaks copies, several side by side, and changes no file here. `node e2e/breaks.mjs world` for those that need the server too. SHARE=0/2 runs a half of them.
+// It breaks copies, several side by side, and changes no file here. `node e2e/breaks.mjs world` for those that need the server too. SHARE=0/2 runs a half of them. Words of a fault's name run only those: `node e2e/breaks.mjs 'a sent sentence'`.
 import { execFile, execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
@@ -8,6 +8,11 @@ import path from 'node:path';
 const root = path.resolve(import.meta.dirname, '../../..');
 /** What is broken, in which file, what is replaced by what, and the test that must notice. */
 const BREAKS = [
+  ['the page is empty until the engine has answered', 'src/app.tsx', 'else if (!stands.current.full ||', 'else if (key ||', 'no picture between them is empty'],
+  ['the page of before can be pressed while it goes', 'src/parts/frame.tsx', " inert={is === 'leaving'}", '', 'no picture between them is empty'],
+  ['a sealed number stands on when its page is left', 'src/app.tsx', ' || GOES.has(stands.current.at.to)', '', 'a page with keys on it goes at once'],
+  ['whoever goes back while the next one comes gets the old page', 'src/app.tsx', 'n: opened.current.n + 1 };', 'n: keyOf(stands.current.at) === key ? stands.current.n : opened.current.n + 1 };', 'opened anew'],
+  ['the old page stands for ever', 'src/app.tsx', 'const LONGEST = 1000;', 'const LONGEST = 60_000;', 'no reason to show the old one'],
   ['a tick waits for the engine', 'src/parts/rows.tsx', "ask(to); const back", 'const back', 'before the engine has answered'],
   ['a tick the engine refused stays', 'src/parts/rows.tsx', '.then(back, back)', '.then(() => {}, back)', 'before the engine has answered'],
   ['a half-written sentence is not kept', 'src/say/draft.ts', 'return keep(HERE, text ?', 'return Promise.resolve(void text ?', 'half-written sentence'],
@@ -21,7 +26,7 @@ const BREAKS = [
   ['words that somebody has changed are taken from the bar', 'src/say/say.ts', 'draft.value.trim() !== s.text || hearing.value', 'hearing.value', 'whoever has changed the words meanwhile'],
   ['the engine never hears what the phone allows', 'src/phone.ts', "void e.run({ do: 'ringing', ring });", 'void ring;', 'the answer says so itself'],
   ['an answer with notifications off leads nowhere', 'src/screens/say/turn.tsx', '{t.ringsOff && <LetRing />}', '', 'the answer says so itself'],
-  ['a sent sentence is not put away', 'src/say/say.ts', 'away = keep(waitingAs(s), s)', 'away = Promise.resolve()', 'sent as the app closes'],
+  ['a sentence that is read again is not put away', 'src/say/say.ts', 'const away = keep(waitingAs(s), s); sent(away);', 'const away = Promise.resolve(); sent(away);', 'read again as the app closes'],
   ['kept words are not locked', 'src/keep.ts', "await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(now)))", 'new TextEncoder().encode(JSON.stringify(now)).buffer', 'cannot be read as text'],
   ['kept words are not locked', 'src/keep.ts', "await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(now)));", 'new TextEncoder().encode(JSON.stringify(now)).buffer;', 'cannot be read as text'],
   ['the sentence waits for its answer', 'src/say/say.ts', "  show({ id: s.id, said, at: status.value?.moment ?? '', state: 'reading', became: [] });\n", '', 'on the page at once'],
@@ -55,7 +60,7 @@ const BREAKS = [
   // the frame of every page
   ['a fact names the window', 'src/screens/you/known.tsx', "<Page ready={!!v}>\n      <BackBar />\n      {v && (", "<Page ready={!!v} date={v?.text}>\n      <BackBar />\n      {v && (", 'only ever called by fixed words'],
   ['the day beside it names the window', 'src/parts/frame.tsx', "if (!own || own.closest('.day-side')) return;", 'if (!own) return;', 'called after the right side', 'chromium-laptop'],
-  ['a form stays open under the next record', 'src/app.tsx', "key={'id' in at ? `${at.to} ${at.id}` : at.to} ", '', 'closes with its note'],
+  ['a form stays open under the next record', 'src/app.tsx', "('id' in at ? `${at.to} ${at.id}` : at.to);", 'at.to;', 'closes with its note'],
   ['turning the phone begins the page again', 'src/app.tsx', '<main key="main">', "<main key={laptop ? 'wide' : 'main'}>", 'stays when the phone is turned'],
   ['back forgets which link was opened', 'src/router.ts', 'if (!how.replace) links.set(', 'if (how.replace) links.set(', 'finds the link that was opened'],
   ['a day left at its top opens at now', 'src/router.ts', 'came.y ?? opening', 'came.y || opening', 'found at its top'],
@@ -262,10 +267,11 @@ if (process.argv[2] === '--lines') {
   const alone = BREAKS.filter(([, , , , guard, project = 'chromium-light']) => { const r = new RegExp(guard, 'i'); return !(project === 'world' ? tests.world : tests.usual.filter((t) => t.project === project)).some((t) => r.test(t.all)); }); for (const [what, , , , guard] of alone) console.log(`ALONE   ${what}: no test is called "${guard}"`);
   const bad = new Set([...gone, ...alone]).size; console.log(bad ? `${bad} of ${BREAKS.length} prove nothing` : `All ${BREAKS.length} lines are there, and the tests that must notice them`); process.exit(bad ? 1 : 0);
 }
-const [share0, of] = (process.env.SHARE ?? '0/1').split('/').map(Number), place = process.argv[2] === 'world' ? 'world' : 'usual', mine = BREAKS.filter((b) => (b[5] === 'world') === (place === 'world')).filter((_, i) => i % of === share0);
+const [share0, of] = (process.env.SHARE ?? '0/1').split('/').map(Number), place = process.argv[2] === 'world' ? 'world' : 'usual', words = process.argv[['world', 'usual'].includes(process.argv[2]) ? 3 : 2] ?? '', mine = BREAKS.filter((b) => (b[5] === 'world') === (place === 'world') && b[0].includes(words)).filter((_, i) => i % of === share0);
+if (words && !mine.length) { console.log(`No fault here has "${words}" in its name${place === 'world' ? '' : '. Those that need the server: world, and then the words'}`); process.exit(1); }
 if (!mine.length) { console.log('No break is in this share, so nothing is proven'); process.exit(1); }
 // The world has one set of ports, so there it is one after the other. Elsewhere one processor stays free: a test that fails for want of time would seem to notice.
-const lanes = place === 'world' ? 1 : Math.min(6, Math.max(1, availableParallelism() - 1)), home = mkdtempSync(path.join(tmpdir(), 'breaks-'));
+const lanes = place === 'world' ? 1 : Math.min(6, mine.length, Math.max(1, availableParallelism() - 1)), home = mkdtempSync(path.join(tmpdir(), 'breaks-'));
 process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => process.exit(1));
 /** Each lane breaks a copy of its own, as the files stand now, so nothing here is changed. */

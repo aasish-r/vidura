@@ -55,7 +55,9 @@ export function understood(c: Ctx, made: Rec[], hour: boolean, said = ''): strin
       if (r.does?.some((e) => e.kind === 'moves' && isMoney(e.unit))) return undefined;   // the rent: the usual answer says the sum
       if (isDose(c.s, r) && r.rule.until !== r.rule.from && (r.rule.until || r.rule.from > addDays(c.today, 1) || (r.rule.on?.length ?? 1) > 1)) return undefined;   // on some days, from a day or until one: the usual answer says the whole rule
       const { at, freq, every, on, from } = r.rule, days = on?.length ? on : [dow(from)], part = (every ?? 1) === 1 && freq === 'month' ? `every month on day ${r.rule.monthDay ?? +from.slice(8)}` : (every ?? 1) > 1 ? ruleText(c, r.rule) : freq === 'week' ? days.length === 5 && !days.includes(0) && !days.includes(6) ? 'every weekday' : days.length === 1 ? `every ${weekday(addDays('2026-12-20', days[0]))}` : ruleText(c, r.rule) : !at ? 'every day' : at < '12:00' ? 'each morning' : at < '17:00' ? 'each afternoon' : at < '21:00' ? 'each evening' : 'each night';   // 20 December 2026 is a Sunday
-      const time = at ? `${L.at} ${c.f.clock(at)}` : '', unless = at && !hour && !isDose(c.s, r) ? L.first.unless : ''; if (isDose(c.s, r) && r.rule.until === from) return `${dose(small(r.name), `${when({ day: from, ...(at ? { start: `${from}T${at}` } : {}) })}, ${L.first.thisOnce}`)}${unless}`; return isDose(c.s, r) ? `${dose(small(r.name), [time, part].filter(Boolean).join(' '))}${unless}` : `${((ring) => (ring ? W.remind(ring, [time, part].filter(Boolean).join(' ')) : W.repeat(inSentence(r.name), [part, time].filter(Boolean).join(' '))))(reminds(r))}${unless}`;
+      // With a day left out, not every one of them rings, and the usual line names it.
+      const but = except(c, r), ring = but ? undefined : reminds(r);
+      const time = at ? `${L.at} ${c.f.clock(at)}` : '', unless = at && !hour && !isDose(c.s, r) ? L.first.unless : ''; if (isDose(c.s, r) && r.rule.until === from) return `${dose(small(r.name), `${when({ day: from, ...(at ? { start: `${from}T${at}` } : {}) })}, ${L.first.thisOnce}`)}${unless}`; return isDose(c.s, r) ? `${dose(small(r.name), [time, part].filter(Boolean).join(' '))}${unless}` : `${ring ? W.remind(ring, [time, part].filter(Boolean).join(' ')) : W.repeat(inSentence(r.name), [part, time].filter(Boolean).join(' '))}${but}${unless}`;
     }
     if (r.role === 'task') { const h = c.s.touching(r.id).find((x) => x.thing === r.id && x.state === 'planned'); const ring = h && reminds(r); return h ? ring ? W.remind(ring, when(h.when)) : W.hold(when(h.when), /^The /.test(r.name) ? small(r.name) : inSentence(r.name)) : r.due ? W.until(asTask(r.name), near(r.due.day)) : W.noDay(asTask(r.name)); }
     if (r.role === 'goal') return W.goal(inSentence(r.name, 'the'));
@@ -75,6 +77,14 @@ const offered = (c: Ctx, key: Offer['key']): Thing | undefined => c.s.find(`offe
 const daysOf = (t: Thing | undefined): Day[] => t?.text?.split(' ').filter(Boolean) ?? [];
 export const KEYS = ['ring', 'home', 'lock', 'keep', 'calendar', 'health', 'statement', 'place', 'tile', 'counts'] as const satisfies readonly Offer['key'][];
 /** `seen`: it was drawn today. `taken` and `no` end it. */
+/** The days that the same sentence left out: "every Monday, except Mon 28 Dec". They are read from what stands on record. */
+function except(c: Ctx, r: Thing): string {
+  const by = new Set(r.from?.map((x) => x.id)), days = c.s.touching(r.id).filter((h) => h.thing === r.id && !!h.slot && h.state === 'skipped' && h.from?.some((x) => by.has(x.id))).map((h) => h.slot!).sort(), say = (d: Day) => c.f.day(d, { from: c.today });
+  if (!days.length) return '';
+  // Days that follow one another are said by the first and the last of them, and never across one that stands.
+  const stands = c.s.between(days[0], days.at(-1)!).filter((h) => h.thing === r.id && h.state === 'planned').map((h) => h.when.day), runs: Day[][] = []; for (const d of days) { const last = runs.at(-1); if (last && !stands.some((x) => x > last.at(-1)! && x < d)) last.push(d); else runs.push([d]); }
+  const all = runs.flatMap((x) => (x.length > 3 ? [`${say(x[0])} to ${say(x.at(-1)!)}`] : x.map(say))); return L.first.except(all.length > 2 ? `${all.slice(0, -1).join(', ')} and ${all.at(-1)}` : all.join(' and '));
+}
 export function noted(c: Ctx, key: Offer['key'], how: 'seen' | 'taken' | 'no'): Thing[] {
   const was = offered(c, key), days = daysOf(was); if (how === 'seen' && (days.includes(c.today) || (was?.state === 'done' && !COMES_BACK.has(key)))) return [];
   return [{ ...(was ?? { id: `offer:${key}`, role: 'service' as const, name: key, by: c.w.me, via: 'worked' as const, made: c.now }), text: [...new Set([...days, c.today])].join(' '), state: how === 'seen' ? 'open' : 'done' }];

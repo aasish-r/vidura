@@ -10,7 +10,7 @@ test.use({ timezoneId: 'Asia/Kolkata', serviceWorkers: 'block' });
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
 /** The page and its worker both read this clock, and it goes on from where it is put. */
 async function clock(page: Page, at: string) {
-  let by = Date.parse(`${at}:00+05:30`) - Date.now();
+  let by = Date.parse(`${at}${at.length > 16 ? '' : ':00'}+05:30`) - Date.now();
   await page.route(/\/assets\/[^/]+\.js$/, async (route) => {
     const r = await route.fetch(), set = `{ const R = globalThis.__real ??= Date; if (globalThis.__by === undefined) { globalThis.__by = ${by}; (globalThis.__hears = new BroadcastChannel('clock')).onmessage = (e) => { if (typeof e.data !== 'number') return; globalThis.__by = e.data; if (!globalThis.document) globalThis.__hears.postMessage('heard'); }; const now = () => R.now() + globalThis.__by; globalThis.Date = new Proxy(R, { construct: (t, a, n) => Reflect.construct(t, a.length ? a : [now()], n), apply: () => new R(now()).toString(), get: (t, k) => (k === 'now' ? now : Reflect.get(t, k)) }); } }`;
     await route.fulfill({ response: r, body: `${set}\n${await r.text()}` });
@@ -98,4 +98,8 @@ test('two tablets that wait: each button shows which one and which hour, Undo co
   const undo = button(page, 'Undo: Thyronorm'), there = (await undo.boundingBox())!; await picture('DoseTwoTaken'); expect(there.x <= x && x <= there.x + there.width && there.y <= y && y <= there.y + there.height, `the finger is still on it: ${x}, ${y} in ${JSON.stringify(there)}`).toBe(true); await fits(page);
   await plain(page.locator('.day-row.about-dose'), 'one that is marked', 8); if (look === 'laptop') { await expect(page.locator('.block.done.about-dose')).toHaveCount(1); await plain(page.locator('.block.about-dose'), 'the timetable, with one that is marked', 6); }
   await row('Thyronorm').getByRole('link').click(); await expect(button(page, 'Stop this: Every day at 06:00')).toBeVisible(); await plain(page.locator('main .page-in > :not(.back-bar)'), 'its own page', 6); await fits(page); await picture('DoseTwoPage');
+});
+test('the page turns with the minute of the clock: a tablet of 20:00 can be marked at 20:00, whenever the page was opened', async ({ page, look }) => {
+  test.skip(look !== 'light', 'the clock has no look'); await clock(page, '2026-12-17T19:59:45'); await page.goto('/'); await button(page, 'Madam').click(); await tell(page, 'Metformin at 8 pm every day', /20:00/); await day(page, '2026-12-17');
+  const now = page.locator('.now .time'), taken = button(page, 'Taken: Metformin, 20:00'); await expect(now).toHaveText('19:59'); await expect(taken).toHaveCount(0); await expect(now).toHaveText('20:00', { timeout: 18_000 }); await expect(taken).toBeVisible({ timeout: 1000 });
 });

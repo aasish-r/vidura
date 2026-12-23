@@ -1,56 +1,51 @@
 # The architect: state
 
-**23 December 2026, ninth round** (02:15 to 02:40 UTC). Three questions: what is still true of 021 to 025 on the joined code; does the new rule of what leans on what know every field that names a record; are teams solving one thing in two ways.
+**23 December 2026, tenth round** (06:15 to 07:00 UTC). Step 6 is online for the owner, so the first question was new: what happens when that version and the next one hold the same life? The second: how much must be understood to change what one sentence becomes.
 
 ## Read
 
-`trial/next` f4b7ece9 (it was `build/step5` when I began) · `build/done-today` 591fc95a and e96f0504 · `build/true-ring` d57c873c · `build/first-spend` 63f1bdde (its differences only) · `build/first` 3b03cc53 and `teams` 889377fd, unchanged · the board from 23:43 to 02:23 UTC · the titles of the issues. Models looked at: 23 December, nothing newer than Fable 5.2, Opus 5.6, Sonnet 5.6 and Haiku 5.5.
+`build/step9` d658722d, and the messages of what came after it up to a37d40e3 · 1e762529, which is online · `build/two-devices` 1e0a4f64 · `build/true-ring` 8ec242d5 (its differences in `core` and `sync` only) · `trial/next` 730fdc36 · `build/first` 3b03cc53 and `teams` 889377fd, unchanged · the board from 02:15 to 06:20 UTC · ten open issues. Models were looked at earlier on 23 December, nothing newer than Fable 5.2, Opus 5.6, Sonnet 5.6 and Haiku 5.5.
 
 ## The eight goals
 
-1. **One thing said takes its place in a minute: at risk.** The first minute on a slow line is much better. But the first answer to a rent leaves out the sum and says "in your day day 1" (026), and the dentist is still offered a ring that never comes (023).
-2. **Three records carry everything: holds.** The night's faults were all about records that point at each other, and none needed a fourth kind.
-3. **Their life stays theirs: at risk.** I saw nothing new in the design. When I last looked, the security review counted high findings open; I did not look again.
-4. **Nothing that can hurt: at risk.** A last day that was said is still lost for what is no medicine, and `hours` has joined without it (021). "Nothing was changed" can be untrue (025). Tablets are in the hands of V1 and U2, and L1 has just named four more faults there.
-5. **Calm: better.** One question at a time is joined. What repeats and does not ring cannot be stopped by hand (027).
-6. **The right model for each job: holds.** Set ten did not pass, and nobody is let in before one does. The lead's next step, fewer fences of our own, is what #23 asks for.
-7. **Cloudflare from end to end: holds by its shape.** Rehearsed, not done.
-8. **Version 0 that can grow: holds.** The rule of leaning is worked out and never sent, so it can change later. Its list of fields is written by hand (028).
+1. **One thing said takes its place in a minute: better, still at risk.** Hours, days and last days are read by a whole table now. The sum in the first answer and the ring for the dentist lie in `true-ring`, which has not joined.
+2. **Three records carry everything: holds.** "It was done" became a field of a happening and no new kind. That field is the subject of 029.
+3. **Their life stays theirs: at risk.** I saw nothing new in the design. The review's list of findings I did not look at.
+4. **Nothing that can hurt: at risk, and much better.** Step 8 mends the worst about medicines. Open: an allergy can still be lost (`right-person`, being mended), and "taken" beside an older app (029).
+5. **Calm: better.** What repeats can be ended where it is seen; the first line of a day is held against its rows.
+6. **The right model for each job: holds, with a growing cost.** The assistant's code has grown from 2,735 lines to 8,833 in two days, nearly all of it rules around the model. Which of them a better model makes needless is #23, second part. Choices have not passed yet.
+7. **Cloudflare from end to end: holds.** Step 6 is online. The bucket is made and not tried with a real file.
+8. **Version 0 that can grow: at risk for the first time.** Two versions beside each other are real now. Unknown fields are kept, tried. Two new fields take over what an older one said, and that does not work beside the version that is online (029).
 
 ## Proposals
 
 | | When | State |
 | --- | --- | --- |
-| 001 A life saved by the first release | before testers | #9, last on purpose. **For whoever does it:** the first byte of a box must be exactly `FORMAT`; a version that raises it has to let the lower ones in (`format.ts`, `envelope.ts`, `rules.ts`) |
-| 002 to 004, 006, 008, 011 to 015, 019, 020 | | in `trial/next` |
-| 005 Opus 5.6 on the two that speak | | decided: Sonnet stays (#13). The lead now wants it compared once more for choices alone |
-| 007, 009 What was sent, what came back | | in `trial/next`. Read again: written before it goes, in one place, 43 tests green. #21 can be closed, as far as I see |
-| 010 Rules that mend the model | later | #23 |
+| 001 A life saved by the first release | before testers | #9, last on purpose. The first byte of a box must be exactly `FORMAT`; a version that raises it has to let the lower ones in |
+| 002 to 009, 011 to 015, 019 to 021, 024, 025, 027 | | done or decided, in `trial/next`. 024: row 13 is a wish |
+| 010 Rules that mend the model | later | #23, second part |
 | 016 A language brings its whole list | later | #46 |
-| 017 No advice in any language | before testers | #59, in step 6 with `weigh3` |
-| 018 Where one thing said ends | after the join | #60, V4 |
-| [021](proposals/021-a-last-day-that-was-said-is-kept.md) A last day that was said is kept | **now** | **no answer yet, third round.** One line, tried again |
-| [022](proposals/022-what-repeats-is-said-in-full.md) What repeats is said in full | before testers | no answer yet, still true |
-| [023](proposals/023-who-is-offered-a-ring-gets-one.md) Who is offered a ring gets one | before testers | no answer yet. **Now one line,** with `true-ring` |
-| [024](proposals/024-promises-that-no-test-holds.md) Promises that no test holds | rows 1 to 6 before testers | no answer yet, not looked at again |
-| [025](proposals/025-nothing-was-changed-is-true.md) "Nothing was changed" is true | before testers | no answer yet. `reload` in `host.ts` is as it was; read, not tried again |
-| [026](proposals/026-the-first-answer-says-the-sum.md) The first answer says the sum | before testers | **new** |
-| [027](proposals/027-what-repeats-can-be-ended-where-it-is-seen.md) What repeats can be ended where it is seen | before testers | **new**, for U2 |
-| [028](proposals/028-one-list-of-what-names-a-record.md) One list of what names a record | later | **new** |
+| 017 No advice in any language | before testers | #59 |
+| 018 Where one thing said ends | later | #60, V4 |
+| 022 What repeats is said in full | now | in step 8. Tried on step 9: Monday and Thursday are both kept |
+| 023, 026 A ring that is offered; the sum in the first answer | before testers | accepted, in `true-ring`, not joined |
+| 028 One list of what names a record | later | accepted, V4, before #52 |
+| [029](proposals/029-an-older-app-beside-a-newer-one.md) An older app beside a newer one | **now** | **new** |
+| [030](proposals/030-the-one-function-that-everybody-edits.md) The one function that everybody edits | later | **new** |
 
 ## Looked at and found good
 
-- **`done-today` and `true-ring` meet without a clash.** Five tests are red on `true-ring` by itself (`first-no`, `midnight`): its new words are not in them yet.
-- **"Does it ring?" moves to one place** on `true-ring` (`ownHour`, used by the agenda and by the answer). The offer is the last one that decides by itself (023).
-- **The rule of leaning** begins from nothing each time and is never sent. Two devices compare what was taken off and not what is shown, so an older version beside a newer one is no difference.
-- **`imports.test.ts` is green on `trial/next`:** the borders between packages are what `docs/architecture.md` says.
+- **Two devices of step 9 agree** in 4,000 random stories, in what they show and in what sync compares.
+- **The version that is online keeps what it does not know:** `did`, `lasts`, and `ahead` of `true-ring`, whatever it does to the record itself.
+- **021 on step 9:** tuition until 31 March and an instalment until March 2028 keep their end, and the answer says it. Eye drops "till the 24th", without a model, are asked with their first two days.
+- **No table and no protocol was changed in place** since step 6, by the keeper's posts; I looked at `core` and `sync` myself and found the same there.
 
 ## Not looked at
 
-A browser, Android, a real phone, pictures. `care-first`, `weigh3`, `easy-in`, `no-connection` in the code. Two devices, one of them with the older version, beyond what V4 wrote. The first answer in other languages. 024.
+A browser, Android, a real phone, pictures. The servers' code. `right-person`, `said-true`, `issue-73-money`, `care-on-step9` and `weigh3` in the code. The security findings. Whole test suites: I ran the tests of the assistant and nine files of the engine's. Raising `FORMAT`: read, not tried.
 
 ## Next time
 
-1. After step 6: 021, 023, 026 and 027 once more on what was joined.
-2. A choice between futures on two devices.
-3. Decisions whose reason has gone: 040 against 041, and the rules made for Haiku. The lead's "fewer fences" makes this the right moment.
+1. After step 9: 029 once more against what is then online, and 023 and 026 on the joined code.
+2. #23, second part: which rules are promises, which only mend a model. Decisions 040 and 041, and the rules made for Haiku.
+3. "What somebody must not have" as one view: does every place that names a person's facts go through it?

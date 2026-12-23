@@ -6,7 +6,7 @@ import { decimals, goalIn, meantBy, type Parsed, parseAmount, parseMeasure } fro
 import { careScreen, danger, doubtful, joking, whoWasTold } from './care.ts';
 import { heard, owed, pushed, settle as settleAmount, sold, ticked, toReading, unasked } from './check.ts';
 import { cap, confirm, daysText, described, hasDays, plainVoice, whenText } from './confirm.ts';
-import { onDays, type Rhythm } from './rhythm.ts';
+import { END_SAID, onDays, type Rhythm } from './rhythm.ts';
 import { inSentence } from './phrase.ts';
 import { resolveDay, resolveWhen } from './days.ts';
 import { isRequest, LONGEST } from './door.ts';
@@ -215,11 +215,7 @@ function asSaid(x: Act, said: string): Act {
   return (!x.time && hourMarked(said)) || (CLOCK_AT.test(x.time) && x.time.slice(3) === at.slice(3) && Math.abs(+x.time.slice(0, 2) - +at.slice(0, 2)) === 12) ? { ...x, time: at } : x;
 }
 /** A day that was said and that the reader left out is put in from the sentence, as the hour is. Where the two differ, `other` is the one that was said, and it is asked. */
-async function daySaidOf(x: Act, said: string, h: Hands): Promise<{ x: Act; other?: string }> {
-  if (!['task', 'event'].includes(x.do) || x.repeat || x.until || saysNo(said)) return { x }; const { oneDay, TOO } = await daysSaid(); if (TOO.test(said)) return { x };
-  const one = oneDay(said, h.me.today); if (!one) return { x }; if (!x.day) return { x: { ...x, day: one.as } };
-  const read = resolveDay(x.day, h.me.today)?.day; return read && read !== one.day && !(dow(read) === dow(one.day) && one.as.length === 3) ? { x, other: one.day } : { x };
-}
+async function daySaidOf(x: Act, said: string, h: Hands): Promise<{ x: Act; other?: string }> { return !['task', 'event'].includes(x.do) || x.repeat || x.until || saysNo(said) ? { x } : (await gate()).dayOfIt(x, said, h.me.today); }
 const CLOCK_AT = /^\d\d:\d\d$/;
 /** "I have taken the BP tablet": read here only when every word of it is understood (said-taken.ts). Those rules come with every opening, for somebody who has a tablet on record. */
 async function heardTaken(said: string, me: Me): Promise<Read | undefined> {
@@ -717,21 +713,13 @@ function isRight(all: Deed[], h: Hands, v: Voice): NonNullable<Answer['question'
   if (!next) p.rings = deeds.map((x) => x.when.at!);
   return { text, rings: p.rings!, aside: text, pending: p, options: [{ key: 'right', label: say('yesMedicine', {}, v), deeds }, { key: 'other', label: say('anotherTime', {}, v), pending: p }, ...none(p, v)] };
 }
-/** A last day was said and nobody can read it: "until Easter". Then the button says that there is none. */
-const END_SAID = /^(?:until|till|til|up to|hasta|até|ate|jusqu|bis|fino)(?!\p{L})/iu;
 /** For what is no medicine: how often, with what each answer files on the button. */
 const eachOften = (d: Deed, h: Hands, v: Voice): Option[] => { const { days: _, repeat: __, ...rest } = d; return ([['week', { repeat: 'weekly', days: { weeks: 1 } }], ['weeks', { repeat: 'weekly', days: { weeks: 2 } }], ['month', { repeat: 'monthly', days: { months: 1 } }], ['daily', { repeat: 'daily' }]] as [string, Pick<Deed, 'repeat' | 'days'>][]).map(([key, how]) => { const deed = counted({ ...rest, ...how }, since(d, h)); return { key, label: deed.when.at ? does(h.f.clock(`${h.me.today}T${deed.when.at}`), deed, h, v) : cap(daysText(deed, h, v)), deeds: [deed] }; }); };
 /** How often something comes is what the person said, and not what fits into one word of a reader: "every Monday and Thursday", "every three months". Only where one act alone comes again, or the days could go to the wrong one. */
 async function comesAgain(r: Reading, x: Act, said: string, h: Hands): Promise<{ odd?: string; over?: string; dates?: true; other?: Rhythm } & Rhythm | undefined> {
   if ('tier' in r) { const { days, over, lost, dates } = r as Read; return days || over || dates ? { ...days, ...(dates ? { on: dates, dates: true as const } : {}), ...(over ? lost ? { odd: over } : { over } : {}) } : undefined; }
   const of = (a: Act) => ['task', 'event', 'spend', 'receive'].includes(a.do), again = r.acts.filter((a) => of(a) && a.repeat); if (!of(x) || (!x.repeat && !saysWhen(said)) || (again.length ? again.length > 1 || again[0] !== x : r.acts.length > 1)) return undefined;
-  const { TOO } = await daysSaid(), { oftenIn } = await gate(); if (!x.repeat && !TOO.test(said)) return undefined; const but = oftenIn(said, h.me.today), { read } = but, over = but.over ? { over: but.over } : {}; if (!read) return but.over ? over : undefined;
-  // A last day has its own field, and a reader fills it. What is only that is left to it.
-  if (read.odd) return END_SAID.test(read.odd) ? over : { odd: read.odd }; const { rest: _, dates: __, ...days } = read, day = resolveDay(x.day, h.me.today)?.day, same = Object.keys(days).filter((k) => k !== 'until').join() === (x.repeat === 'weekly' ? 'on' : x.repeat === 'monthly' ? days.monthDay ? 'months,monthDay' : 'months' : 'none') && (days.on?.length ?? 1) === 1 && (days.months ?? 1) === 1;
-  // The reader has the same rhythm and another day of it, or none at all: "every Monday", read as every week from today.
-  const start = day ?? (days.months || days.weeks ? (await daysSaid()).oneDay(read.rest, h.me.today)?.day : undefined), off = !!day && !!x.repeat && (days.on ? !days.on.includes(dow(day)) : !!days.monthDay && +day.slice(8) !== days.monthDay && x.repeat === 'monthly');
-  if (off && x.repeat !== 'daily') return { ...days, ...over, other: x.repeat === 'monthly' ? { months: 1, monthDay: +day!.slice(8) } : { on: [dow(day!)] } };
-  if ((same && day) || !(days.on || days.every || days.weeks || days.months)) return but.over ? over : undefined; return { ...days, ...((days.weeks || days.months || days.every) && !days.from && start ? { from: start } : {}), ...over };
+  return (await gate()).rhythmOf(x, said, h.me.today);
 }
 /** Something speaks against "every day", and nobody understood it. Every answer says all of what it does, and each day stands last. */
 function howOften(all: Deed[], words: string, h: Hands, v: Voice, like?: string[]): NonNullable<Answer['question']> {

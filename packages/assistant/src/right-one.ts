@@ -56,7 +56,9 @@ function belongs(p: Place, said: string, name: string, places: Place[]): boolean
   return all.some((w, k) => is(w) && !mine.has(k) && marks.slice(...(k < p.i ? [at[k] + 1, at[p.i]] : [at[end] + 1, at[k]])).every((x) => light(x)));
 }
 /** "From 4 to 10 January": the second of two days that are joined, with nothing between them but the word that joins them. */
-const joined = (p: Place, places: Place[]): Place | undefined => { const q = places[places.indexOf(p) + 1]; if (!q || q.to <= p.from) return undefined; if (p.dash) return q; const between = p.ahead.slice(0, q.i - p.end - 1), [first, ...rest] = between; return between.length === q.i - p.end - 1 && !!first && q.in.some((code) => LEADS[code].to.test(first)) && rest.every((w) => BETWEEN.test(w)) && !between.includes(',') ? q : undefined; };
+const joined = (p: Place, places: Place[]): Place | undefined => { const q = tied(p, places); return q && q.to > p.from ? q : undefined; };
+/** Whichever of the two comes first: "4 January to 28 December" is joined as well, and nobody can tell what it means. */
+const tied = (p: Place, places: Place[]): Place | undefined => { const q = places[places.indexOf(p) + 1]; if (!q) return undefined; if (p.dash) return q; const between = p.ahead.slice(0, q.i - p.end - 1), [first, ...rest] = between; return between.length === q.i - p.end - 1 && !!first && q.in.some((code) => LEADS[code].to.test(first)) && rest.every((w) => BETWEEN.test(w)) && !between.includes(',') ? q : undefined; };
 const REMOVES = /^(?:remove|delete|take|clear|cross|strike|cancel|drop|skip|hata\w*|quita\w*|saca\w*|borra\w*|elimina\w*|retir\w*|tira\w*|togli\w*|leva\w*|cancel\w*|annul\w*|supprim\w*|enlev\w*|streich\w*|losch\w*|entfern\w*)$/, NEVER = /^(?:no|not|kein\w*|nicht|sin|sem|pas|stop|quit|end|nahi\w*|nahin|nahim|band|mat|non|niente|basta)$/;
 /** Words that end a thing for good, when nothing else is said beside it and its name. */
 const ENDS = /^(?:stop|quit|end|ended|over|finished|anymore|more|good|ever|forever|all|every|whole|entire|series|completely|altogether|band|khatam|bas|terminar?|acab\w*|dejar|deja|parar?|todas?|todos?|siempre|sempre|mais|mas|plus|arret\w*|toute?s?|beende\w*|aufhoren|mehr|alle|ganz|basta|smett\w*|piu|tutt[ei])$/;
@@ -131,7 +133,7 @@ export function takenOff(w: When, said: string, name: string, x: Standing, place
 }
 
 /** Words that leave something out and nothing else, with what stands behind them, or in Hindi before them. "But" alone is not one of them. */
-export const exceptIn = (said: string): string | undefined => (/(?<!\p{L})(?:except|excluding|excepto|exceto|excepté|sauf|außer|ausser|tranne|eccetto)(?!\p{L}).*$/isu.exec(said) ?? /^.*?(?<!\p{L})(?:chhod ?kar|ke (?:alawa|siva|siwa|sivay)|छोड़ ?कर|छोड़ ?कर|के अलावा|के सिवा(?:य)?)(?![\p{L}\p{M}])/isu.exec(said))?.[0].replace(/[.!।]+$/, '');
+export const exceptIn = (said: string, loose = false): string | undefined => (/(?<!\p{L})(?:except|excluding|excepto|exceto|excepté|sauf|außer|ausser|tranne|eccetto)(?!\p{L}).*$/isu.exec(said) ?? /^.*?(?<!\p{L})(?:chhod ?kar|ke (?:alawa|siva|siwa|sivay)|छोड़ ?कर|छोड़ ?कर|के अलावा|के सिवा(?:य)?)(?![\p{L}\p{M}])/isu.exec(said) ?? (loose ? /(?<!\p{L})(?:but|not|aber|nicht|pero|no|mas|não|mais|pas|ma|non)(?!\p{L}).*$/isu.exec(said) : null))?.[0].replace(/[.!।]+$/, '');
 /** "28 December and 4 January": nothing stands between them but what makes a list. */
 const listed = (p: Place, before: Place): boolean => { let n = p.i - before.end - 1; if (n > 3) return false; for (const w of p.back) { if (w !== ',' && n-- === 0) return true; if (!/^(?:and|or|nor|not|und|y|e|et|aur|o|ou|oder|ya|,)$/.test(w) && !BETWEEN.test(w)) return false; } return true; };
 /** The days that something which comes again leaves out: "every Monday except 28 December", "but not on 4 January, nor on the 11th". A weekday by its name alone is a rule of its own ("every day but Sunday"). `rest`: is anything left of these words when they are read? */
@@ -143,7 +145,7 @@ export function leftOutDays(places: Place[], said: string): { days: Place[]; oth
   const OPENS = /^(?:from|between|vom|von|del|desde|du|dal|do|de)$/, leftOut = (p: Place, upTo?: Place) => (upTo ? leads({ ...p, back: p.back.filter((w) => !OPENS.test(w)) }, 'but') || leads(upTo, 'but') : leads(p, 'but'));
   let skip = -1; for (const [i, p] of places.entries()) {
     if (i === skip) continue;
-    const upTo = joined(p, places), back = !upTo && !!p.dash, own = leftOut(p, upTo) || p.back.find((w) => !BETWEEN.test(w))?.match(NOT) || (p.in.includes('hi') && /^nahi+n?$/.test((p.ahead[0] === 'ko' ? p.ahead[1] : p.ahead[0]) ?? '')), more: boolean = open && i > 0 && listed(p, places[i - 1]);
+    const upTo = joined(p, places), back = !upTo && !!tied(p, places), own = leftOut(p, upTo) || p.back.find((w) => !BETWEEN.test(w))?.match(NOT) || (p.in.includes('hi') && /^nahi+n?$/.test((p.ahead[0] === 'ko' ? p.ahead[1] : p.ahead[0]) ?? '')), more: boolean = open && i > 0 && listed(p, places[i - 1]);
     open = !!own || more; if (!open || p.plain) continue; if (upTo || back) skip = i + 1;
     if (back || (twice && /^(?:at|um|a|as|alle)$/.test((upTo ?? p).ahead[0] ?? ''))) other = /(?<!\p{L})(?:but|except|excepto|exceto|salvo|sauf|außer|ausser|tranne|aber|pero|mas|mais|ma)(?!\p{L}).*$/iu.exec(said)?.[0].replace(/[.!]+$/, ''); else out.push(upTo ? { ...p, to: upTo.to, end: upTo.end } : p);
   } return { days: out, ...(other ? { other } : {}) };

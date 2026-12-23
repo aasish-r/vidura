@@ -614,10 +614,12 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
     if (mine?.over) p.over = mine.over;
     // "Every Monday except 28 December": the reader has no place for it, and may even take that day for the first one.
     if (d.repeat && !d.dose && (d.do === 'task' || d.do === 'event')) {
-      const { placesIn } = await daysSaid(), seen = placesIn(said, h.me.today), { days: left, other } = leftOutDays(seen.places, said); if (other) p.over ??= other;
-      if (!left.length && !other && !d.days?.on) p.over ??= exceptIn(said);
+      const { placesIn } = await daysSaid(), seen = placesIn(said, h.me.today), { days: named, other } = leftOutDays(seen.places, said); if (other) p.over ??= other;
+      // "Every Monday except 28 December 2027", and that is a Tuesday: nothing is left out, so it is said back.
+      const on = d.repeat === 'weekdays' ? [1, 2, 3, 4, 5] : d.repeat !== 'weekly' ? undefined : d.days?.on ?? (when.day && !named.some((x) => when.day! >= x.from && when.day! <= x.to) ? [dow(when.day)] : undefined), hits = (x: { from: Day; to: Day }) => !on || Array.from({ length: 7 }, (_, i) => addDays(x.from, i)).some((y) => y <= x.to && on.includes(dow(y))), left = named.filter(hits), missed = left.length < named.length ? exceptIn(said, true) : undefined;
+      if (missed) p.over ??= missed; else if (!left.length && !other && !d.days?.on) p.over ??= exceptIn(said);
       if (left.length) {
-        d.but = left.map((x) => [x.from, x.to]); if (p.over && spoken(p.over, placesIn, h.me.today)) delete p.over;
+        d.but = left.map((x) => [x.from, x.to]); if (p.over && !missed && spoken(p.over, placesIn, h.me.today)) delete p.over;
         // An exception only leaves days out. The start that was said stays, and so does the day of the month: a reader may have given the day that is left out for either.
         if (when.day && left.some((x) => when.day! >= x.from && when.day! <= x.to)) {
           const own = seen.places.filter((x) => !x.whole && !left.some((y) => x.i >= y.i && x.i <= y.end)), given = when.day, { day: _, ...open } = when, start = own.find((x) => x.from === given);

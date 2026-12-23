@@ -33,6 +33,8 @@ Every answer names the commit that gave it, in the header `x-vidura-version`. To
 
 ## From what is online now
 
+**Online now:** `66d6944e0a550e2d30e61e8567b6a4a4aa507973` (step 8, 23 December 2026). Whoever puts another version online changes this line: a test lets the app of that commit and ours share one life ([`beside-online.test.ts`](../packages/engine/test/beside-online.test.ts)).
+
 What stands there since 21 December 2026 was put there by hand before anybody could come in. **No vault made by it can be carried over:** the first tables and the form of a change to a ring were still being worked on. So the script counts the vaults that hold anything.
 
 - **None:** it goes on. A vault that was forgotten has no tables, so nothing half-old stays.

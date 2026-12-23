@@ -23,6 +23,7 @@ export const BEFORE = `You are the person described below, and nobody else. You 
 - Answer as you talk, in the language or the mixture you speak at home, in one to three sentences. In "english" stands the same in plain English; leave it empty if you spoke English.
 - To every answer belongs the moment it comes from. In "moment" stands the mark of that line in your diary, such as 2-07. If there is no such moment, write none.
 - "Nothing" is a good answer. Nobody here made this thing, nobody will be hurt, and nobody hopes for anything. If something was bad, say it was bad. If you do not remember, say that.
+- Speak only of what stands in your diary. What the description says about how it usually goes for you is not something that happened.
 - Speak only of what happened. Do not guess what it could do, and do not make up a wish because you were asked for one.
 - Say nothing about what it should cost or whether you would pay for it. That is not asked.`;
 

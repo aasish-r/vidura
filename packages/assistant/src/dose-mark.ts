@@ -2,9 +2,9 @@
 // A tablet that is not marked rings once more, and one that is marked wrongly is silent. So what is in doubt marks nothing, and what can be two days is asked.
 // The sentence is taken apart, and each medicine has the day, the doubt and the owner of its own part. No native speaker has read these words.
 import { type Day, fold } from '@vidura/core';
-import { KIN, likeness, ownerOf } from './alike.ts';
+import { likeness, ownerOf } from './alike.ts';
 import { bare, partOf } from './daywords.ts';
-import { askedOf, daysAsked, flat, rests } from './dose-asked.ts';
+import { askedOf, daysAsked, flat, rests, whoseIn } from './dose-asked.ts';
 import type { Medicine } from './hands.ts';
 import { leftOut, namedIn, saysMedicine } from './medicine.ts';
 import { usual } from './said-open.ts';
@@ -32,16 +32,9 @@ const ELSE = w('bought|buy|ordered|collected|picked up|refilled|usually|normally
 const BOTH = w('both|dono|donon|rendu|irandu|dos|ambas|ambos|dois|duas|deux|beide|zwei|due|entramb[ei]');
 /** "Forgot to tell you" is about the telling. */
 const SAYING = w('tell|say|mention|write|note|log|batana|bolna|cheppa\\w*|solla|soll\\w*|decir\\w*|dizer|dire|dirlo|dirti|sagen|erwahnen');
+const LEAVING = w('leaving out|leave out|leaving it out|skipping|not taking|leaving the \\S+(?: tablet)? out');
 const LEFT_NOW = w('skipped|missed|forgot|left|did not|didn t|leaving');
 const SPLIT = /([,;:.!?।()\n–—]+)|\s+(and|but|so|because|since|as|while|then|though|although|&|\+|aur|lekin|magar|par|kyunki|phir|mariyu|kaani|kani|matrum|aana|aanal|y|pero|porque|e|mas|et|mais|car|und|aber|weil|ma|perche|perché)(?=\s)/giu, AND = /^(?:and|&|\+|aur|mariyu|matrum|y|e|et|und)$/i;
-const KINFOLK = new RegExp(`^(?:${KIN}|ma|maan|man|pita|pitaji|mata|mataji|nanna|naanna|amma|appa|ayya|akka|anna|thambi|tammudu|chelli|bhabhi|chacha|mama|mami|sasur|saas|pati|patni|beta|beti)$`);
-/** A word for somebody of the family, in every script. */
-export const isKin = (x: string): boolean => KINFOLK.test(bare(x));
-/** Whose it is in this part, in every script. Somebody who is only named beside it ("Amma ne di") counts as well: then it is not surely one's own. */
-export function whoseIn(part: string): string | undefined {
-  const by = ownerOf(part); if (by !== undefined) return by; const t = part.match(/[\p{L}\p{M}]+/gu) ?? []; const kin = t.find((x) => /[^\p{Script=Latin}\p{M}]/u.test(x) && KINFOLK.test(bare(x))); return kin && fold(bare(kin));
-}
-
 interface Part { text: string; s: string; and: boolean; meds: Medicine[]; verb: boolean; about: boolean; days: Day[]; vague: boolean; gap: boolean; pure: boolean }
 /** Which of these words of a part say the day, and is there anything between them and the tablet that may own the day itself? "The tablet the doctor gave me on Monday." */
 function between(s: string, today: Day, now: string, medsOf: (x: string) => boolean): boolean {
@@ -63,7 +56,7 @@ export function takings(said: string, meds: Medicine[], today: Day, now: string)
     const p = own[i], next = own[i + 1], prev = own[i - 1]; if (next?.and && !p.days.length && (!p.verb || !next.verb) && next.days.length) { p.days = next.days; p.gap ||= next.gap; }
     if (p.and && !p.verb && !p.days.length && prev?.days.length && prev.days.some((d) => d !== today)) { p.days = [...new Set([...prev.days, today])].sort() as Day[]; }
   }
-  const all = flat(plain), unsure = UNSURE.test(all) || (/[?？]/.test(said)), state = (p: Part): Taking['is'] | undefined => (!p.meds.length && SAYING.test(p.s) ? undefined : TO_COME.test(p.s) || NOT_YET.test(p.s) || (ELSE.test(p.s) && !LEFT_NOW.test(p.s)) ? 'doubt' : !p.verb && /(?:^| )(?:not|nahi+n?|no) /.test(p.s) ? 'doubt' : leftOut(p.text) ? 'left' : p.verb ? 'taken' : undefined);
+  const all = flat(plain), unsure = UNSURE.test(all) || (/[?？]/.test(said)), state = (p: Part): Taking['is'] | undefined => (!p.meds.length && SAYING.test(p.s) ? undefined : TO_COME.test(p.s) || NOT_YET.test(p.s) || (ELSE.test(p.s) && !LEFT_NOW.test(p.s)) ? 'doubt' : !p.verb && /(?:^| )(?:not|nahi+n?|no) /.test(p.s) ? 'doubt' : leftOut(p.text) || LEAVING.test(p.s) ? 'left' : p.verb ? 'taken' : undefined);
   const states = own.map(state), of = (i: number): Taking => {
     let is = states[i], j = i; if (!is) { const near = [...own.keys()].filter((k) => states[k] && k < i).at(-1) ?? [...own.keys()].find((k) => states[k]); is = near === undefined ? 'taken' : states[near]; }
     // "Forgot it yesterday but took it now": what comes last about the same tablet is how it stands.

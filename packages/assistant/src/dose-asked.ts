@@ -4,8 +4,7 @@
 // A file of its own, fetched at once for whoever has a medicine on record. Where it does not come, the question stays unread (turn.ts). No native speaker has read these words.
 import { addDays, type Clock, type Day, dow, fold } from '@vidura/core';
 import type { Act } from './acts.ts';
-import { likeness, ownerOf, slips } from './alike.ts';
-import { isKin, whoseIn } from './dose-mark.ts';
+import { KIN, likeness, ownerOf, slips } from './alike.ts';
 import { HOURS } from './clock.ts';
 import { bare, type DayPart, daySaid, partOf } from './daywords.ts';
 import { later } from './later.ts';
@@ -128,6 +127,14 @@ export function whichDay(d: DaysAsked, h: Hands, v: Voice): Asks {
   const t = h.me.today, all = [...new Set([...d.days, ...(d.again ? [t, d.again] : []), t, addDays(t, -1), addDays(t, -2)])].filter((x) => x <= t).slice(0, 4).sort().reverse();
   return { text: say('whichDoseDay', {}, { ...v, address: '' }), options: all.map((day, i) => ({ key: `d${i + 1}`, label: ((x) => x.charAt(0).toUpperCase() + x.slice(1))(dayName(day, h, v)), doseDay: day })) };
 }
+const KINFOLK = new RegExp(`^(?:${KIN}|ma|maan|man|pita|pitaji|mata|mataji|nanna|naanna|amma|appa|ayya|akka|anna|thambi|tammudu|chelli|bhabhi|chacha|mama|mami|sasur|saas|pati|patni|beta|beti)$`);
+/** A word for somebody of the family, in every script. */
+export const isKin = (x: string): boolean => KINFOLK.test(bare(x));
+/** Whose it is in this part, in every script. Somebody who is only named beside it ("Amma ne di") counts as well: then it is not surely one's own. */
+export function whoseIn(part: string): string | undefined {
+  const by = ownerOf(part); if (by !== undefined) return by; const t = part.match(/[\p{L}\p{M}]+/gu) ?? []; const kin = t.find((x) => /[^\p{Script=Latin}\p{M}]/u.test(x) && KINFOLK.test(bare(x))); return kin && fold(bare(kin));
+}
+
 /** The same thing in the languages that are answered in, so that "Schilddrüsen" is no unknown tablet to whoever has one for the thyroid. No illness is concluded from a name here, but for the few that carry it. */
 const SAME: [RegExp, string][] = [[/^(?:th?yro\w*|thairo\w*|tiroid\w*|tireoid\w*|schilddrus\w*|eltroxin|levothyrox\w*)$/, 'thyroid'], [/^(?:bp|bipi|pressure|hypertension|hipertension|hipertensao|ipertensione|bluthochdruck|blutdruck\w*|tension|pression|pressione|pressao|presion)$/, 'bp'], [/^(?:sugar|shugar|diabet\w*|azucar|acucar|zucker\w*|sucre|zucchero|glucose)$/, 'sugar'], [/^(?:heart|corazon|coracao|coeur|herz\w*|cuore|dil|gunde)$/, 'heart'], [/^(?:vit|vitamins?|vitamin\w*)$/, 'vitamin'], [/^(?:iron|hierro|ferro|fer|eisen\w*)$/, 'iron'], [/^(?:calcium|calcio|kalzium)$/, 'calcium']];
 const same = (w: string): string => SAME.find(([r]) => r.test(w))?.[1] ?? w.replace(/(?<=\p{L}{3})s$/u, '');
@@ -171,7 +178,6 @@ const GENERIC = /^(?:tab|tabs|tablets?|tabletlu|pills?|medicines?|medications?|m
 const ASIDE = /^(?:which|what|how|many|much|kaun|kaunsi|konsi|kitni|kitne|kitna|que|cual|cuales|cuantas|cuantos|quais|quantos|quantas|quels|quelles|combien|welche|wieviele|viele|quali|quante|quanti|evi|enni|enna|ethana|ethanai|calendar|two|twice|once|again|other|both|all|any|some|enough|extra|another|second|first|half|whole|same|my|that|those|these|honestly|really|usual|regular|daily|dono|donon|doosr[iae]|dusr[iae]|sab|sari|saari|rendu|anni|ella|dos|dois|deux|zwei|due|ambas|ambos|beide|tutte|toutes|todas|todos|otra|outra|autre|andere|altra|everything|kuch|sabhi|ellam|ellaam|annee|todo|tudo|tout|alles|tutto)$/;
 /** A small word that names nothing. */
 export const rests = (x: string): boolean => SMALL().has(x) || ASIDE.test(x) || LINKS.test(x) || /^[\d:#|]+$/.test(x);
-export { takings } from './dose-mark.ts';
 type Seen = DoseSeen['doses'][number];
 /** The answer. `open`: what was said since and nobody read stands before the marks, whatever they say, and after a name that nobody has on record. */
 export function doseAnswer(seen: DoseSeen, said: string, asked: DaysAsked, h: Hands, v: Voice): string {

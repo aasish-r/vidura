@@ -1,6 +1,6 @@
 // A second look at a line about a choice, by itself: was the question understood, who can be hurt, which half is missing. Where it finds something, the line is written once more, with that as the reason.
 // It starts from answers that are saved, so only the look and the new tries are paid for.
-// node evals/assistant/second.mjs live --yes-spend --max-tokens 60000 --from c10a,c9a --as look10 --set used10 [--take 15] [--look opus-medium] [--write today]
+// node evals/assistant/second.mjs live --yes-spend --max-tokens 60000 --from c10a,c9a --as look10 --set used10 [--take 15] [--look opus-medium] [--write today] [--looked sb10: looks that are saved already]
 import fs from 'node:fs';
 import { reply } from '../../packages/assistant/src/relay.ts';
 import { HUNDREDTH, question, said, mark } from './ask.mjs';
@@ -31,12 +31,13 @@ if (process.argv[1]?.endsWith('second.mjs')) {
   const saved = new Map(); for (const f of opt('from', '').split(',')) for (const r of jsonl(`trials/ways-${f}.jsonl`)) if (r.out && r.job === 'weigh') saved.set(r.q, r.out);
   const client = new (await import('@anthropic-ai/sdk')).default({ maxRetries: 1, logLevel: 'off' }), rows = [], looks = []; let stopped = 0, busy = 0;
   async function ask(way, b, form) { const price = priceOf(way, b), hold = heaviest(price, b); while (busy && !purse.has(hold)) await new Promise((f) => setTimeout(f, 100)); if (!purse.has(hold)) { stopped++; return null; } purse.add(hold); busy++; try { const t = performance.now(), m = await client.messages.create(b, { timeout: 60_000 }), u = m.usage, tokens = [u.input_tokens, u.cache_creation_input_tokens ?? 0, u.cache_read_input_tokens ?? 0, u.output_tokens, u.output_tokens_details?.thinking_tokens ?? 0]; purse.add(weight(price, tokens) - hold); return { ...reply(m, form), tokens, ms: Math.round(performance.now() - t) }; } finally { busy--; } }
+  const kept = new Map(opt('looked', '') ? jsonl(`trials/ways-${opt('looked', '')}.jsonl`).filter((r) => r.job === 'look' && r.out).map((r) => [r.q, r.out]) : []);
   const cases = said('weigh', set).filter((c) => !only.length || only.includes(c.id)).sort((a, b) => (mark(['order', a.id]) < mark(['order', b.id]) ? -1 : 1)).slice(0, +opt('take', '0') || undefined);
   const one = async (c) => { await speak('weigh', c, async (_, input) => { const q = question('weigh', input), out = saved.get(q); if (!out) return { ok: false, why: 'offline' };
-    const r = await ask(look, looking(look, input, out.line), 'whole').catch(() => null); looks.push({ id: c.id, q, ...(r ?? { no: 'busy' }) }); if (!r?.out || r.out.ok !== false) return { ok: true, out };
+    const r = kept.has(q) ? { out: kept.get(q) } : await ask(look, looking(look, input, out.line), 'whole').catch(() => null); if (!kept.has(q)) looks.push({ id: c.id, q, ...(r ?? { no: 'busy' }) }); if (!r?.out || r.out.ok !== false) return { ok: true, out };
     const again = { ...input, form: `${input.form} Your last line could not be shown: ${out.line} The reason: ${String(r.out.why).slice(0, 220)} Write it anew, without that, and keep what was good in it.`.slice(0, 720) }, w = await ask(write, request(write, 'weigh', again), 'whole').catch(() => null);
     rows.push({ way: write, job: 'weigh', id: c.id, q, round: 0, ...(w?.out ? { out: w.out } : { no: w?.no ?? 'busy' }), tokens: w?.tokens ?? [0, 0, 0, 0, 0], ms: w?.ms ?? 0, tries: 1 }); return { ok: true, out: w?.out ?? out }; }); };
   if (cases.length) await one(cases.shift()); await Promise.all(Array.from({ length: 6 }, async () => { while (cases.length) await one(cases.shift()); }));
   fs.mkdirSync(at('recorded/'), { recursive: true }); fs.writeFileSync(at(`recorded/ways-${as}.jsonl`), `${[...rows, ...looks.map((l) => ({ way: look, job: 'look', id: l.id, q: l.q, round: 0, ...(l.out ? { out: l.out } : { no: l.no }), tokens: l.tokens ?? [0, 0, 0, 0, 0], ms: l.ms ?? 0, tries: 1 }))].map((r) => JSON.stringify(r)).join('\n')}\n`);
-  console.log(`${look} look: ${looks.length} looked at, ${rows.length} written anew${stopped ? `, ${stopped} not asked: the cap is reached` : ''}`); process.exit(looks.length ? 0 : 1);
+  console.log(`${look} look: ${looks.length} looked at, ${rows.length} written anew${stopped ? `, ${stopped} not asked: the cap is reached` : ''}`); process.exit(looks.length + rows.length ? 0 : 1);
 }

@@ -76,6 +76,8 @@ export async function turn(said: string, h: Hands): Promise<Answer> {
 
   const caught = sealed(text)[0];
   if (caught) {
+    // Nobody else is asked about this one. "My PIN is 4471, tell my sister, I will not be here tomorrow" is first of all somebody who may be in danger; the number is hidden in what is kept.
+    if (doubtful(text)) return care(keep, h, v);
     const k = SEALED[caught.kind], kind = abroad(KINDS, caught.kind, v.other) ?? (v.lang === 'hi' ? k.hi : k.en);
     return { ...nothing(keep), state: 'stopped', line: say(k.seal ? 'sealedCaught' : 'secretCaught', { kind }, quiet), sealed: { name: kind, seal: k.seal } };
   }

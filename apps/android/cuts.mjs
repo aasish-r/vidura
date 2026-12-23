@@ -1,8 +1,8 @@
 // The first minute in the app, ended by the system at any moment, also while it writes. Then it is opened again, and what the person had seen or said has to be so.
-// `node cuts.mjs <how many> [seed]` on an emulator with the debug app. It empties the app before each round, so it runs nowhere else (device.ts looks after a real phone).
+// `node cuts.mjs <how many> [seed] [only at this step: half]` on an emulator with the debug app. It empties the app before each round, so it runs nowhere else (device.ts looks after a real phone).
 import { execFileSync, spawn } from 'node:child_process';
 
-const APP = 'day.vidura.app.debug', SCREEN = `${APP}/day.vidura.app.MainActivity`, many = Number(process.argv[2] ?? 20), seed0 = Number(process.argv[3] ?? Date.now() % 1_000_000);
+const APP = 'day.vidura.app.debug', SCREEN = `${APP}/day.vidura.app.MainActivity`, many = Number(process.argv[2] ?? 20), seed0 = Number(process.argv[3] ?? Date.now() % 1_000_000), only = process.argv[4] ?? '';
 const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] }).trim(), sh = (c) => adb('shell', c), trySh = (c) => { try { return sh(c); } catch { return ''; } };
 if (!/^(1|ranchu|goldfish)$/m.test(`${trySh('getprop ro.kernel.qemu')}\n${trySh('getprop ro.boot.hardware')}`)) { process.stdout.write('This is not an emulator. Nothing was touched.\n'); process.exit(2); }
 const wait = (ms) => new Promise((r) => { setTimeout(r, ms); }), pid = () => trySh(`pidof ${APP}`).split(' ')[0];
@@ -43,25 +43,28 @@ const CUTS = {
 };
 
 async function round(seed) {
-  const roll = dice(seed), stop = Math.floor(roll() * STEPS.length), late = Math.round(roll() ** 2 * 900), cut = Object.keys(CUTS)[Math.floor(roll() * 3)], did = {}, saw = {}, wrong = [], early = [], out = { seed, cut, at: `${STEPS[stop][0]} +${late}`, wrong, early };
+  const roll = dice(seed), any = Math.floor(roll() * STEPS.length), stop = only ? STEPS.findIndex(([w]) => w === only) : any, late = Math.round(roll() ** 2 * 900), cut = Object.keys(CUTS)[Math.floor(roll() * 3)], did = {}, saw = {}, wrong = [], early = [], out = { seed, cut, at: `${STEPS[stop][0]} +${late}`, wrong, early };
   try {
     sh(`am force-stop ${APP}; pm clear ${APP}; pm grant ${APP} android.permission.POST_NOTIFICATIONS`); await open(); await until('Hello', 30, async () => (await text()).includes('I am Vidura'));
     for (const [i, [what, go, seen]] of STEPS.entries()) {
       if (i < stop) { did[what] = Date.now(); await go(); await seen(); saw[what] = Date.now(); await wait(roll() * 150); continue; }
+      // Half a sentence is typed to its end first, so that the age of its last letter is known: at least `late`, and what the cut itself needs to arrive.
+      if (what === 'half') { did.half = Date.now(); await go(); did['half done'] = Date.now(); }
       const id = pid(), ended = new Promise((r) => { spawn('adb', ['shell', CUTS[cut](id, late)], { stdio: 'ignore' }).on('close', r); }); did[what] = Date.now();
-      await go().then(() => { did[`${what} done`] = Date.now(); return seen(); }).then(() => { if (pid() === id) saw[what] = Date.now(); }).catch(() => {}); await ended; await until('the end of the app', 15, () => pid() !== id); break;
+      await (what === 'half' ? Promise.resolve() : go()).then(() => { did[`${what} done`] = Date.now(); return seen(); }).then(() => { if (pid() === id) saw[what] = Date.now(); }).catch(() => {}); await ended; await until('the end of the app', 15, () => pid() !== id); break;
     }
   } catch (e) { out.lost = `before the cut: ${e.message}`; return out; }
   try {
     // The phone rings by itself, so the alarm has to stand while the app is closed. A forced stop takes every app's alarms away: that is Android's rule.
     if (saw['say R'] && cut !== 'stop' && Date.now() - saw['say R'] > 1500 && !alarms()) wrong.push('no alarm stands while the app is closed');
-    const t = Date.now(); await open(); await until('anything at all', 20, async () => { return page("!!document.querySelector('.page-in[aria-busy=false]') || /I am Vidura|I could not open|I cannot open/.test(document.querySelector('#app')?.innerText ?? '')"); }).catch(async () => { wrong.push(`does not open: ${(await text().catch(() => '')).slice(0, 90)}`); }); out.ms = Date.now() - t;
+    // An opening that does not come is a result. What the phone was doing is written down, and it is opened once more.
+    const t = Date.now(); await open().catch(async (e) => { wrong.push(`the first opening did not come within ${Math.round((Date.now() - t) / 1000)} s: ${e.message}, process ${pid() || 'none'}, in front: ${trySh('dumpsys activity activities').match(/ResumedActivity[^\n]*/)?.[0]?.slice(0, 140) ?? '?'}`); await open(); }); await until('anything at all', 20, async () => { return page("!!document.querySelector('.page-in[aria-busy=false]') || /I am Vidura|I could not open|I cannot open/.test(document.querySelector('#app')?.innerText ?? '')"); }).catch(async () => { wrong.push(`does not open: ${(await text().catch(() => '')).slice(0, 90)}`); }); out.ms = Date.now() - t;
     await wait(2000); const now = await text(), hello = now.includes('I am Vidura'), typed = await page("document.querySelector('.say textarea')?.value ?? ''"); if (/I could not open|I cannot open/.test(now)) wrong.push(`does not open: ${now.slice(0, 90)}`);
     if (hello && saw.madam) wrong.push('Hello again, though she had answered');
     const go = (h) => page(`location.hash = ${JSON.stringify(h)}; true`), words = async (...must) => { await go(`#/words/${await page("new Date(Date.now() - 4 * 3600e3).toLocaleDateString('en-CA')")}`); let all = ''; for (let i = 0; i < 24; i++) { await wait(250); all = await text(); if (/\d\d:\d\d/.test(all) && must.every((w) => all.includes(w))) break; } await wait(300); return text(); };
     const SAID = [['say A', A], ['say R', R], ['say C', C]], sent = SAID.filter(([s]) => saw[s] || did[`${s} done`]), list = hello ? '' : await words(...sent.map(([, w]) => w).filter((w) => !typed.includes(w)));
     for (const [s, w] of SAID) { const n = times(list, w) + times(typed, w); if (n > 1) wrong.push(`"${w}" ${n} times`); if (!n && saw[s]) wrong.push(`"${w}" is gone, and it had been answered`); else if (!n && did[`${s} done`]) early.push(`"${w}" is gone, not answered yet`); }
-    if (saw.half && !typed.includes(D)) wrong.push(`half a sentence: ${JSON.stringify(typed)} is back`); if (times(typed, 'Ask Amma') > 1) wrong.push('half a sentence twice');
+    if (did['half done']) { out.half = typed; if (!typed.includes(D)) (late >= 400 ? wrong : early).push(`half a sentence: ${JSON.stringify(typed)} is back, its last letter was ${late} ms old or more`); } if (times(typed, 'Ask Amma') > 1) wrong.push('half a sentence twice');
     if (hello) await press('Madam'); else { await go('#/tasks/personal'); await wait(900); const tasks = await text(); for (const [s, n] of [['say A', 'Water the plants'], ['say C', 'Call Asha']]) { if (times(tasks, n) > 1) wrong.push(`the task "${n}" ${times(tasks, n)} times`); if (saw[s] && !times(tasks, n)) wrong.push(`the task "${n}" is not there, though it was shown`); } }
     if (saw['say R'] && !await until('the alarm', 8, alarms).catch(() => 0)) wrong.push('no alarm stands after it was opened again');
     await go('#/'); await wait(400); await say(E); const last = await words(E); if (times(last, E) !== 1) wrong.push(`what is said afterwards is there ${times(last, E)} times`); for (const [, w] of SAID) if (times(last, w) > 1) wrong.push(`later: "${w}" ${times(last, w)} times`);

@@ -18,6 +18,8 @@ Decided by V3 with the lead, 23 December 2026. For #75, numbers 5, 6, 14 and 34.
 - What goes to the disk and to other devices is what was written, not what it comes to. So an app from before and one from after do not take each other for different.
 - **A ring on the screen goes** at every hour the dose had, unless another one is still to be taken at that minute.
 
+Held by: `packages/core/test/did.test.ts` "done on one, moved or left out on the other"; `packages/core/test/did.test.ts` "whoever has seen that it is done"; `packages/core/test/did.test.ts` "three devices, any story"; `packages/engine/test/two-devices.test.ts` "the ring that is on the screen already goes away"
+
 **What it does not do**
 - An app from before this does not know the two fields. It shows the later plan until it is updated.
 - One turn of something that repeats, which nobody had touched before, is written whole by whoever touches it first. Moved here and made longer there, the later one wins, as before. A mark holds there too.

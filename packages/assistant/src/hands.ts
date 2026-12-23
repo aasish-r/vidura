@@ -55,8 +55,8 @@ export type Pending = { deed: Deed; need: 'amount' | 'day' | 'who' } | { deed: D
 export interface Wished { need: 'wish'; kind: 'health' | 'money' | 'days' | 'trip' | 'life'; pick?: string; had?: string[]; again?: true }
 
 /** `fast`: more in one minute than anybody says. `unasked`: the person has not been asked yet whether words may go to a model. `no`: they said no. `alone`: this device has no way to one, because it has no invite yet. */
-/** `shut`: the device has a connection, as far as it knows, and the server was not reached or let nobody in. */
-export type Why = 'offline' | 'shut' | 'late' | 'fast' | 'limit' | 'resting' | 'refused' | 'broken' | 'old' | 'unasked' | 'no' | 'alone';
+/** `turned`: our server answered and let nobody in. `busy`: the reader has too much to do. `shut`: the device has a connection, as far as it knows, and the server was not reached or let nobody in. */
+export type Why = 'offline' | 'shut' | 'turned' | 'busy' | 'late' | 'fast' | 'limit' | 'resting' | 'refused' | 'broken' | 'old' | 'unasked' | 'no' | 'alone';
 /** `by`: which model, how hard it thought, and a fingerprint of its instructions, as the relay says. `went`: there is no answer, and the words had left all the same. */
 export type Reply = { ok: true; out: unknown; by?: string } | { ok: false; why: Why; went?: true; by?: string };
 /** One request that left. `text`: word for word what went. `got`: what came back, as it came, without anything that belongs under the lock. `by`: who wrote that.
@@ -101,9 +101,9 @@ export interface Hands {
 
 /** Neither deeds nor pending: nothing changes. `stands`: what was filed already is right. `instead`: these deeds take the place of what was filed already. */
 /** `gives`: this fund gives way from now on, and then the choice that waited for it is answered. `line`: what is said about it whatever it costs. */
-/** `wished`: what this begins was wished for, and one question may follow it. `drops`: not now. Nothing is written, and nothing comes back to it. */
+/** `wished`: what this begins was wished for, and one question may follow it. `drops`: not now. Nothing is written, and nothing comes back to it. `person`: the page with people to talk to. */
 /** `unread`: the sentence stays unread, for this reason, and is read later like any other. */
-export interface Option { key: string; label: string; undo?: string; unread?: Why; gives?: { id: Id; choice: Query; line?: string }; deeds?: Deed[]; pending?: Pending; stands?: true; instead?: true; time?: { every?: true; unsure?: true; like?: string[]; often?: string }; tablet?: 'medicine' | 'device'; doseDay?: Day; wished?: Wished; drops?: true }
+export interface Option { key: string; label: string; undo?: string; unread?: Why; gives?: { id: Id; choice: Query; line?: string }; deeds?: Deed[]; pending?: Pending; stands?: true; instead?: true; time?: { every?: true; unsure?: true; like?: string[]; often?: string }; tablet?: 'medicine' | 'device'; doseDay?: Day; wished?: Wished; drops?: true; person?: true }
 /** `aside`: words that were said and not understood, such as "not on Sunday". The text names them, so nobody may answer where the text cannot be read. */
 export interface Asks { text: string; options: Option[]; pending?: Pending; rings?: string[]; next?: Asks[]; aside?: string }
 /** The whole list of what may be passed on (the lead's, 22 December 2026). What docs/guardrails.md declines is not on it, and neither is anything in doubt. */

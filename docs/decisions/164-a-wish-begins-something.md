@@ -23,6 +23,10 @@ Money, days, a trip and "my life" go the same way. All of it is one table in `pa
 
 **Nothing is ever counted under "Health", "Money" or "Life",** whoever read the sentence.
 
+**"Help me" is a heavy word, and the most natural one here.** The care page steps back only when every word of the sentence is known to the table, and nothing heavy is left once "help me" is taken out. "Help me save him" stays with the page. "Can you help me?" alone gets the first question, with a way to a person under it.
+
+**Why a sentence was not read** is now four sentences: no connection, the server not reached, turned away by it, and too busy.
+
 ## How well it reads
 
 Three times 80 wishes and 80 sentences that only sound like one, in English, Hindi in both of its letters and Telugu in both, by somebody who had not seen the rules (`packages/assistant/test/wishes.json`). **At first sight**, before the rules were mended with them:
@@ -45,7 +49,7 @@ The five were mended ("Trip ke liye ticket book karni hai"). **So of ten everyda
 ## Left out, on purpose
 
 - **A lab report and blood sugar are not offered yet.** Only what works today is offered. Both come with the reports.
-- **Losing weight** is met without a number to aim at. The words are ours; C2 has the last one.
+- **Losing weight** begins with the days and not with a number, in the words of C2: moving, meals, sleep. No target, and weighing is not among the buttons. "5 kilos by March" stays in the words that are kept.
 
 Held by: `packages/engine/test/wish.test.ts` "each beginning is walked to its end"
 Held by: `packages/engine/test/wish.test.ts` "wishes nobody had seen, "

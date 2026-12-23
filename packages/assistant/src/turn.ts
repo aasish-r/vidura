@@ -164,6 +164,7 @@ const wishes = () => import('./wish.ts').catch(() => undefined);
 /** One question that begins something, or nothing. `r`: how it would be read otherwise. Examples are no answer to a wish, and a line called "Health" is none either. `loose`: nobody has a better reading. */
 async function beginsWith(text: string, r: Pick<Reading, 'acts'> | undefined, v: Voice, keep: string, loose = false): Promise<Answer | undefined> {
   if (text.length > 200 || (loose && (tender(text) || grief(text)))) return undefined; const rules = await wishes(); if (!rules) return undefined;
+  if (rules.forDoctor(text) && !doubtful(text)) return { ...nothing(keep), state: 'done', line: rules.wishDoctor(v) };
   const plain = (r?.acts ?? []).filter((a) => ['track', 'log', 'goal', 'remember', 'task', 'note'].includes(a.do) && !a.amount && !a.day && !a.time && !a.until && !a.repeat), named = plain.map((a) => rules.vague(a.what)), all = r?.acts ?? [];
   const empty = all.length > 0 && all.every((a) => a.do === 'help' || a.do === 'words' || a.do === 'note' || (plain.includes(a) && named[plain.indexOf(a)])), track = all.length === 1 && all[0].do === 'track' ? named[0] : undefined;
   // "Track headaches" is understood as it stands.
@@ -172,7 +173,7 @@ async function beginsWith(text: string, r: Pick<Reading, 'acts'> | undefined, v:
   // "Will you remind me of my tablet?" has its own road, with an hour at the end of it.
   if (w && 'pick' in w && w.pick === 'medicine' && reminds(text)) return undefined;
   if (!w || (doubtful(text) && !('known' in w && w.known && !doubtful(text.replace(/\bhelp me\b/gi, 'please'))))) return undefined;
-  return { ...nothing(keep), state: 'asking', question: rules.wishAsks({ need: 'wish', kind: w.kind, ...('pick' in w && w.pick ? { pick: w.pick } : {}) }, v) };
+  return { ...nothing(keep), state: 'asking', ...('pick' in w && w.pick === 'slim' ? { line: rules.wishBody(v) } : {}), question: rules.wishAsks({ need: 'wish', kind: w.kind, ...('pick' in w && w.pick ? { pick: w.pick } : {}) }, v) };
 }
 /** The first thing of a wish stands, or waits for its hour. One question more, once. */
 async function thenMore(p: Wished, a: Answer, v: Voice): Promise<Answer> {
@@ -225,6 +226,7 @@ const same = (a: Deed[], b: Deed[]) => { const key = (d: Deed) => JSON.stringify
 export async function settle(o: Option, said: string, h: Hands, before?: string): Promise<Answer> {
   await readyFor(said);
   const v = voiceFor(h.me.address, said), keep = blank(said);
+  if (o.person) return care(keep, h, v);
   if (o.drops) return { ...nothing(keep), state: 'done', line: (await wishes())?.wishFine(v) ?? say('noted', {}, plainVoice(v)) };
   if (o.wished) { const { wished, ...rest } = o; return thenMore(wished, await settle(rest, said, h, before), v); }
   if (o.pending?.need === 'wish') { const rules = await wishes(); return rules ? { ...nothing(keep), state: 'asking', question: rules.wishAsks(o.pending, v) } : { ...nothing(keep), line: say('failed', {}, plainVoice(v)) }; }
@@ -476,6 +478,8 @@ export function without(why: Why, h: Hands, v: Voice): string {
   const quiet = plainVoice(v);
   switch (why) {
     case 'offline': return say('offline', {}, quiet);
+    case 'turned': return say('turned', {}, quiet);
+    case 'busy': return say('busy', {}, quiet);
     case 'shut': return say('shut', {}, quiet);
     case 'late': return say('slow', {}, quiet);
     case 'fast': return say('tooFast', {}, quiet);

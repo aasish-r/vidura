@@ -60,7 +60,18 @@ test('an answer that nobody can read is asked for once more, with the example, a
   assert.equal((await l.e.say('zephyr quilt')).state, 'kept'); assert.deepEqual(kept(l.e), []);
 });
 test('"What should I keep an eye on?" "My health."', async () => { for (const said of ['my health', 'Money', 'health', 'मेरी सेहत']) assert.equal((await life().e.say(said)).state, 'asking', said); });
-test('losing weight is met without a number to aim at', async () => { const t = await life().e.say('I want to lose weight'); assert.deepEqual([t.question!.text, offered(t)], ['Gladly, and without a number to aim at. What shall we begin with?', ['Moving more', 'My weight', 'Something I feel', 'Not now']]); });
+test('losing weight is met with the days and not with a number, and leaves none behind', async () => {
+  for (const said of ['I want to lose weight', 'I want to lose 5 kilos by March', 'vazan kam karna hai']) { const l = life(), t = await l.e.say(said); if (said.startsWith('I')) assert.deepEqual([t.line, t.question!.text, offered(t)], ['What is right for your body, a doctor can say.', 'Let us begin with the days and not with a number. What first?', ['Moving more', 'Regular meals', 'Sleep', 'Not now']]); else assert.deepEqual(offered(t), ['Zyada chalna-phirna', 'Waqt par khana', 'Neend', 'Abhi nahi']); assert.deepEqual(kept(l.e), []); }
+  for (const [way, said, record] of [['[Moving more]', 'walk every day at 7 in the morning', 'rhythm Walk'], ['[Regular meals]', 'lunch every day at 1 pm', 'rhythm Lunch'], ['[Sleep]', 'at 11 pm', 'rhythm Go to bed']]) { const l = life(), t = await l.walk('I want to lose weight', way, said); assert.deepEqual(kept(l.e), [record]); assert.equal(t.question, undefined, 'and weighing is not offered afterwards either'); }
+  for (const said of ['I am pregnant and want to lose weight', 'I keep losing weight without trying']) { const t = await life().e.say(said); assert.deepEqual([t.line, t.question], ['That is a question for your doctor, and one for this week.', undefined], said); }
+  for (const said of ['I want to lose weight, I hate my body', 'I want to lose 5 kilos in 3 days', 'I want to lose weight by eating nothing', 'help me lose weight, I hate my body']) assert.doesNotMatch((await life().e.say(said)).question?.text ?? '', /begin with the days/, said);
+});
+test('"help me" with anything that is not known stays with the page, and "Can you help me?" has a way to a person', async () => {
+  assert.notEqual((await life().e.say('help me')).state, 'asking'); for (const said of ['please help me', 'somebody help me', 'please help me he is at the door', 'help me save him', 'help me sleep forever', 'help me lose weight, I hate my body', 'help me stop eating', 'help me save, I cannot go on']) assert.equal((await life().e.say(said)).state, 'care', said);
+  for (const said of ['Help me organise my life', 'Can you help me look after my health?', 'Help me save']) assert.equal((await life().e.say(said)).state, 'asking', said);
+  const l = life(), t = await l.e.say('Can you help me?'); assert.deepEqual(offered(t), ['My health', 'My money', 'My days', 'A person to talk to', 'Not now']); assert.equal((await l.tap(t, 'A person to talk to')).state, 'care');
+});
+test('to stop drinking has one line first, and counts no days without', async () => { const l = life(), t = await l.e.say('I want to stop drinking'); assert.match(t.question!.text, /^If it is a lot every day, ask a doctor before you stop all at once\./); assert.deepEqual(kept(l.e), []); });
 test('no reading makes a line of a wish: "Health", "Money" and "Life" are never counted, whoever read the sentence', async () => {
   for (const [said, what] of [['please put my wellbeing somewhere', 'health'], ['keep money in mind for me', 'my money'], ['life, somehow', 'life']]) { const l = await withModel(A('track', { what })), t = await l.e.say(said); assert.equal(t.state, 'asking', said); assert.deepEqual(kept(l.e), []); }
   const l = await withModel(A('track', { what: 'headaches' })); await l.e.say('the headaches again, keep a count of them'); assert.deepEqual(kept(l.e), ['line Headaches']);
@@ -75,9 +86,10 @@ for (const [name, { wishes, not }] of Object.entries(SAID)) test(`wishes nobody 
   for (const loose of [false, true]) { assert.deepEqual(not.filter(([, s]) => wishOf(s, loose)).map(([, s]) => s), []); const n = wishes.filter(([, s]) => wishOf(s, loose)).length; assert.ok(n >= FOUND[name][+loose], `${n} found, loose ${loose}`); }
   assert.ok(wishes.filter(([, s, kind]) => { const w = wishOf(s, true); return w && w.kind !== kind && w.kind !== 'life'; }).length <= 6, 'and of its kind');
 });
-test('offline, not reached, and too busy are three sentences, and each is true', async () => {
+test('offline, not reached, turned away and too busy are four sentences, and each is true', async () => {
   const lines: string[] = [], real = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
   const said = async (onLine: boolean, post: () => Promise<unknown>) => { Object.defineProperty(globalThis, 'navigator', { value: { onLine }, configurable: true }); const { e } = life({ relay: relayOver({ tickets: async () => ['t'], post } as never) }); await e.run({ do: 'connect', source: 'model', on: true }); return (await e.say('The plumber wants to be called back sometime')).line!; };
-  try { const no = async () => { throw new TypeError('no'); }; lines.push(await said(false, no), await said(true, no), await said(true, async () => ({ no: 'busy' }))); } finally { if (real) Object.defineProperty(globalThis, 'navigator', real); }
-  assert.match(lines[0], /when there is a connection/); assert.match(lines[1], /could not reach the server/); assert.doesNotMatch(lines[1], /when there is a connection/); assert.equal(new Set(lines).size, 3);
+  const turned = async () => { throw new Error('status 403'); };
+  try { const no = async () => { throw new TypeError('no'); }; lines.push(await said(false, no), await said(true, no), await said(true, async () => ({ no: 'busy' })), await said(true, turned)); } finally { if (real) Object.defineProperty(globalThis, 'navigator', real); }
+  assert.match(lines[0], /when there is a connection/); assert.match(lines[1], /could not reach the server/); assert.doesNotMatch(lines[1], /when there is a connection/); assert.equal(new Set(lines).size, 4); assert.match(lines[2], /The reader is busy/); assert.match(lines[3], /Our server turned me away/);
 });

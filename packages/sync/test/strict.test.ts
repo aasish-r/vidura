@@ -149,6 +149,10 @@ test('a far time costs the one field that it stands on: whoever writes over it, 
     const n = w.fresh(); await rounds(n); n.put('two', { minutes: 20 }); await rounds(n, a, b); for (const d of [a, b, n, a.reopened()]) assert.equal(its(d, 'two'), 20); assert.equal(all(a.core), all(n.core));
   }
 });
+test('a device whose own clock was once two hundred years ahead never gives one time to two changes, also when it is opened again', async () => {
+  const w = new World(), [a] = w.devices, was = w.time; w.time = Date.UTC(2200, 0, 1); a.put('one', { text: 'far' }); w.time = was; const again = a.reopened(); for (const id of ['two', 'three']) again.put(id, { text: id });
+  const at = ['one', 'two', 'three'].map((id) => again.core.wrote(id, 'text')!); assert.deepEqual([...at].sort(), at); assert.equal(new Set(at).size, 3); assert.deepEqual(again.reopened().texts('three'), ['three']);
+});
 /** One thing in it is changed, anywhere. */
 const damage = (v: unknown, at: number, put: unknown): unknown => {
   let i = 0; const walk = (x: unknown): unknown => { if (i++ === at) return put; if (Array.isArray(x)) return x.map(walk); if (x && typeof x === 'object' && !(x instanceof Uint8Array)) return Object.fromEntries(Object.entries(x).map(([k, y]) => (i++ === at ? [typeof put === 'string' && put ? put : 'k', walk(y)] : [k, walk(y)]))); return x; }; return walk(v);

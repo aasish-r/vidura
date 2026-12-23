@@ -326,11 +326,7 @@ export class Store {
 
   // ---------- writing
   /** t = max(last + 1, wall clock). So an edit made after seeing another always wins, even when a clock is a year out. */
-  /** Later than all that was heard, and than what these writes go over. */
-  private stamp(ops: Op[] = []): Stamp {
-    let past = 0; for (const o of ops) if (!isWords(o.f)) { const t = timeOf(this.regs.get(o.id)?.[o.f]?.at ?? ''); if (this.near(t) && t >= past) past = t + 1; }
-    this.last = Math.max(this.last + 1, this.now() * 1000, past); const at = stampOf(this.last, this.device); this.history.add(at); return at;
-  }
+  private stamp(): Stamp { this.last = Math.max(this.last + 1, this.now() * 1000); const at = stampOf(this.last, this.device); this.history.add(at); return at; }
   /** What a time moves my own clock to. Another's counts up to the year 2112 only: one that names the last time there is would leave no later one for anybody. My own always counts, or an app
    *  that is opened again gives one stamp to two changes. */
   private heard(at: Stamp): number { const t = timeOf(at); return deviceOf(at) === this.device || this.near(t) ? t : 0; }
@@ -352,7 +348,7 @@ export class Store {
       const keys = 'gone' in r && Object.keys(r).length === 2 ? ['gone'] : new Set([...Object.keys(old), ...Object.keys(neu)]);
       for (const f of keys) if (f !== 'id' && !same(old[f], neu[f])) ops.push({ id: r.id, f, v: neu[f], was: old[f], ...(regs?.[f] ? { wasSrc: regs[f].src } : {}), ...(isWords(f) ? { ...(regs?.[f] ? { over: [regs[f].at] } : {}), ...(neu.gone ? this.under(r.id) : {}) } : f === 'gone' && neu[f] ? { over: this.standing(r.id).map((x) => x.at) } : {}) });
     }
-    const c: Change = { at: ops.length ? this.stamp(ops) : '', by, ...meta, ops }; return this.keep(c);
+    const c: Change = { at: ops.length ? this.stamp() : '', by, ...meta, ops }; return this.keep(c);
   }
 
   /** What a person says or does again after it was forgotten is new, and takes the next id, with whatever names it in the same change. What a source brings
@@ -482,7 +478,7 @@ export class Store {
       if (src(o.id, o.f) !== (o.src ?? at)) kept.push(o);                      // o.src: undoing an undo
       else back(o.id, o.f, o.was, o.v, { src: o.wasSrc ?? '0', wasSrc: o.src ?? at });
     }
-    const change: Change = { at: this.stamp(ops), by, undoes: at, ops }; return { change: this.keep(change), kept };
+    const change: Change = { at: this.stamp(), by, undoes: at, ops }; return { change: this.keep(change), kept };
   }
   /** Is anything of this change still in the records? What `agree` took off is not, though nobody took it back. */
   holds(at: Stamp): boolean { return !!this.log.get(at)?.ops.some((o) => this.regs.get(o.id)?.[o.f]?.src === at && !this.off.has(o.id)); }
@@ -515,7 +511,7 @@ export class Store {
         ops.push({ id, f, v: top ? top.v : want.v, was: rec[f], src: top ? top.src : want.src, wasSrc: r.src, over: [...bad, ...(top ? [top] : [])].map((x) => x.at) });
       }
     }
-    if (!ops.length) return undefined; const change: Change = { at: this.stamp(ops), by, from: source, say: EVENED, ops }; return this.keep(change);
+    if (!ops.length) return undefined; const change: Change = { at: this.stamp(), by, from: source, say: EVENED, ops }; return this.keep(change);
   }
 
   /**

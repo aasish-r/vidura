@@ -4,7 +4,7 @@ import { L } from './lines.ts';
 import type { Ctx } from './views/types.ts';
 import { warns } from './warning.ts';
 
-const WORD = /[\p{L}\p{M}]+/gu, tokens = (s: string): string[] => s.match(WORD) ?? [], words = (s: string): string[] => tokens(s).map(fold);
+const WORD = /[\p{L}\p{M}]+/gu, tokens = (s: unknown): string[] => (typeof s === 'string' ? s.match(WORD) : null) ?? [], words = (s: string): string[] => tokens(s).map(fold);
 /** Could these two names be one person? "Kiran" and "Kiran Rao" could, "Kiran Rao" and "Kiran Shah" could not. */
 export const same = (a: string, b: string): boolean => { const [x, y] = [words(a), words(b)].sort((p, q) => p.length - q.length); return x.length > 0 && x.every((w) => y.includes(w)); };
 /** Does this text speak of somebody who could have that name? "Kiran Shah" is not Kiran Rao, and "Kiran" alone may be. */

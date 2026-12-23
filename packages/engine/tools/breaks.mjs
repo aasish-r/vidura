@@ -20,7 +20,7 @@ const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(p
 const BREAKS = [
   ['what one owes is told the wrong way round', 'packages/engine/src/look.ts', 'covers: at.v < 0 ? L.whatIOwe(who) : L.whatOwesMe(who)', 'covers: L.whatOwesMe(who)', 'owes', 'who owes whom is answered'],
   ['the page of a debt has one name for both ways', 'packages/engine/src/answers/track.ts', '(standing(c.s, t, c.today)?.v ?? 0) < 0 ? L.iOwe(who)', 'false ? L.iOwe(who)', 'owes', 'who owes whom is answered'],
-  ['somebody else\'s debt answers for a person nobody spoke of', 'packages/engine/src/look.ts', 'if (!p && q.who) return true;', 'if (!p && q.who) return false;', 'owes', 'never the answer about another'],
+  ['somebody else\'s debt answers for a person nobody spoke of', 'packages/engine/src/look.ts', 'if (!p && q.who) return true;', '', 'owes', 'never the answer about another'],
   ['what came back of a loan that was taken back is owed', 'packages/core/src/lines.ts', "if (line.about && line.line!.kind === 'loan') paidBack(all, line.id);", '', 'owes', 'a loan taken back'],
   ['a second name makes a second person without a question', 'packages/assistant/src/turn.ts', 'if (known.length === 1) { wonder(', 'if (known.length === 99) { wonder(', 'owes', 'a name with a second name'],
   ['money paid to a person is a purchase called by a name', 'packages/engine/src/deeds.ts', 'x: Deed = of.length === 1 ?', 'x: Deed = of.length === 99 ?', 'owes', 'read on the device alone'],

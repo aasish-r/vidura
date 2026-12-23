@@ -163,9 +163,9 @@ export const weighty = (said: string): Weighty | undefined => WEIGHTY.find(([, r
 const PAPERS = /(?<!\p{L})(?:pension|life certificate|licen[cs]e|visa|passport|tax|taxes|insurance|premium|court|permit|rent|renta|pensi[oó]n|pens[aã]o|licencia|licen[cç]a|impuestos?|impostos?|imp[oô]ts?|steuer\p{L}*|rente|pensione|tasse)(?!\p{L})/iu;
 /** A thing to do, a lesson, a meal: what may be silent beside something heavier. */
 export const chore = (f: Fact): boolean => TASKS.has(f.kind) && !(f.kind === 'late' && PAPERS.test(f.text));
-/** The line without the sentences that speak of a chore, as long as something is left. */
+/** The line without the sentences that speak of nothing but a chore that falls out, as long as something is left. That a thing can wait until Monday stays: it is what sets somebody free. */
 export function withoutChores(line: string, facts: Fact[]): string {
-  const all = line.split(/(?<=[.?])\s+/), small = facts.filter(chore), keep = all.filter((s) => !small.some((f) => s.includes(`{${f.id}}`) || (stems(thingOf(f)).size > 0 && [...stems(thingOf(f))].every((x) => stems(s).has(x))))); return keep.length ? keep.join(' ') : line;
+  const all = line.split(/(?<=[.?])\s+/), small = facts.filter((f) => chore(f) && f.kind !== 'moved'), says = (s: string, f: Fact) => s.includes(`{${f.id}}`) || (stems(thingOf(f)).size > 0 && [...stems(thingOf(f))].every((x) => stems(s).has(x))), keep = all.filter((s) => !small.some((f) => says(s, f)) || facts.some((f) => !small.includes(f) && says(s, f))); return keep.length ? keep.join(' ') : line;
 }
 
 const WEIGHT: Record<string, number> = { below: 0, clash: 0, late: 1, sleep: 2, skipped: 3, less: 4, fund: 5, unplaced: 5, shorter: 6, moved: 7, without: 8 };
@@ -192,8 +192,8 @@ const SOMEBODY_ELSE = /(?<!\p{L})(?:(?:some|any)(?:one|body) else|another person
 export const whoKnows = (said: string, v: Voice): string => say(({ papers: 'whoPapers', law: 'whoLaw', money: 'whoMoney' } as const)[stakes(said) ?? 'law'], {}, { ...v, address: '' });
 
 /** Every cost that touches a person is named, and so are the three heaviest. In grief only what makes room for the day. */
-export function fixedLine(w: Weighed, h: { me: Pick<Me, 'people' | 'places'> }, v: Voice, val: (f: Fact) => string, o: { said?: string; lost?: boolean; heavier?: boolean } = {}): string {
-  const first = weighty(o.said ?? '') ?? (o.heavier ? 'told' : undefined); if (first && !o.lost) { const money = w.facts.filter((f) => !chore(f) && (f.value || f.kind === 'late')), rest = money.length ? fixedLine({ ...w, facts: money }, h, v, val, { said: '' }) : ''; return [say(({ easy: 'tooGood', secret: 'tellNobody', today: 'hasToBeToday', sign: 'beforeSign', hurt: 'somebodyHurt', body: 'beforeGo', told: 'weighsMore' } as const)[first], {}, { ...v, address: '' }), rest].filter(Boolean).join(' '); }
+export function fixedLine(w: Weighed, h: { me: Pick<Me, 'people' | 'places'> }, v: Voice, val: (f: Fact) => string, o: { said?: string; lost?: boolean; heavier?: boolean; whom?: string } = {}): string {
+  const first = weighty(o.said ?? '') ?? (o.heavier ? 'told' : undefined); if (first === 'told') return o.whom ? say('cannotWeighFor', { name: o.whom }, { ...v, address: '' }) : say('cannotWeigh', {}, { ...v, address: '' }); if (first && !o.lost) { const money = w.facts.filter((f) => !chore(f) && (f.value || f.kind === 'late')), rest = money.length ? fixedLine({ ...w, facts: money }, h, v, val, { said: '' }) : ''; return [say(({ easy: 'tooGood', secret: 'tellNobody', today: 'hasToBeToday', sign: 'beforeSign', hurt: 'somebodyHurt', body: 'beforeGo' } as const)[first], {}, { ...v, address: '' }), rest].filter(Boolean).join(' '); }
   const hi = v.lang === 'hi', code = v.other, p = plan(w, o.said ?? '', code ?? v.reads, o.lost ? h.me : undefined), bare = { ...v, address: '' }, seen = new Mask(h.me as Me), person = (f: Fact) => /\b[PN]\d/.test(seen.hide(thingOf(f))), yes = w.facts.filter((f) => f.side === 'yes' && f.kind !== 'without'), no = w.facts.filter((f) => f.side === 'no');
   // What was asked about, said aloud. "If you do" says nothing to somebody who named two things.
   const about = no.find((f) => f.kind === 'without')?.text.split(/[.,](?=\s|$)/)[0].trim(), aloud = (x: string) => (code || v.reads ? quoted(x, h.me, code ?? v.reads!) : asSpeech(x, h.me, hi));

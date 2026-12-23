@@ -41,6 +41,7 @@ const AGREED: Record<string, string> = {
   'weigh 7': 'choice<400 form<160 facts*<2400 earlier<300 rules*<600 lang<20 mood<10 -> {tongue:string kind:cost|theirs|which|light line:string quote:string}',
   'weigh 8': 'choice<400 form<200 facts*<2400 earlier<300 rules*<600 lang<20 mood<10 -> {tongue:string kind:cost|theirs|which|light line:string quote:string}',
   'weigh 9': 'choice<400 form<260 facts*<2400 earlier<300 rules*<600 lang<20 mood<10 -> {tongue:string kind:cost|heavier|theirs|which|light line:string quote:string}',
+  'weigh 10': 'choice<400 form<720 facts*<2400 earlier<300 rules*<600 lang<20 mood<10 -> {tongue:string kind:cost|heavier|theirs|which|light line:string quote:string}',
   'recall 7': 'question<400 found*<6000 sums*<1200 missing*<400 lang<20 mood<10 -> {tongue:string line:string show:[string] enough:yes|partly|no}',
   'read_paper 1': 'paper*<8000 -> {is:paid|received|returned|due|none shop:string amount:string date:string what:string}',
   'file_entry 1': 'shop<80 size<20 before*<400 kinds*<1000 -> {pick:string}',

@@ -113,7 +113,9 @@ const STOP = list('the my our your his her their this that it me him them us you
 /** "Ik ben allergisch", "ben hastayım": the small word for "I am" and for "I", which elsewhere is somebody's name. In small letters only. In Dutch only beside "I" or "you", in Turkish when the sentence is Turkish. */
 /** "Ved la ekta zop yet nahi": alone, in Marathi, and "one" in Bengali. */
 const ALONE = (word: string, text: string) => word === 'ekta' && (/^(?:mr|bn)$/.test(foreign(text) ?? '') || /(?<!\p{L})(?:la|udya|zop|aahe|ahe|nako|ami|amar|taka|khub|hobe|korbo|debo|nebo|jabo)(?!\p{L})/iu.test(text));
-const I_AM = (word: string, prev: string, next: string, text: string) => ALONE(word, text) || word === 'ben' && (/^(?:ik|je|jij)$/i.test(prev) || /^(?:ik|je|jij)$/i.test(next) || foreign(text) === 'tr' || /(?<!\p{L})\p{L}{2,}(?:[ıiuü]yor[ıu]?m|[yd]?[ıiuü]m)(?!\p{L})/iu.test(text) && /[ışğ]/i.test(text));
+/** "नवीन पंखा" is a new fan in Marathi and Hindi. Before "ला" or "ने" it is somebody. */
+const NEW = (word: string, next: string) => word === 'नवी' || (word === 'नवीन' && next !== '' && !/^(?:ला|ने|नी|को|का|की|के|से|चा|ची|चे|च्या|शी|कडे|आणि|और)$/u.test(next));
+const I_AM = (word: string, prev: string, next: string, text: string) => ALONE(word, text) || NEW(word, next) || word === 'ben' && (/^(?:ik|je|jij)$/i.test(prev) || /^(?:ik|je|jij)$/i.test(next) || foreign(text) === 'tr' || /(?<!\p{L})\p{L}{2,}(?:[ıiuü]yor[ıu]?m|[yd]?[ıiuü]m)(?!\p{L})/iu.test(text) && /[ışğ]/i.test(text));
 
 /** "Insulin lena bhool gayi": to take, and no Lena. "Lena ko 500 diye" is her. */
 const TO_TAKE = (word: string, next: string) => /^(?:lena|lene|leni)$/.test(word) && /^(?:hai|hain|tha|thi|bhool\p{L}*|bhul\p{L}*|padega|padegi|chahiye|hoga|hogi|mat|nahi|nahin|band|shuru|yaad)$/iu.test(next);

@@ -139,13 +139,15 @@ const sentences = (s: string): number => s.split(/[.?](?:\s|$)/).filter((x) => x
 export const LONGEST_LINE = 36;
 const TELLS = /^(?:at|by|on|in|to|from|for|since|till|until|about|around|only|just|of|and|or|is|was|are|were|the|over|under|than|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\p{L}*|(?:sun|mon|tue|wed|thu|fri|sat)\p{L}*)$/iu;
 /** A line a model wrote for Vidura to say. `ids`: what it may name. `quotes`: their own words, which may be repeated exactly. `given`: the texts it was shown, where a name such as "Q4 plan" may hold a digit. Returns what is wrong. */
-export function lineFaults(line: string, ids: Iterable<string>, quotes: string[] = [], given: string[] = [], lang?: string): string[] {
+export function lineFaults(line: string, ids: Iterable<string>, quotes: string[] = [], given: string[] = [], lang?: string, typed = ''): string[] {
   const bad: string[] = [], seen = given.join(' ').toLowerCase(), shown = new Set(seen.match(/[\p{L}\p{N}]+/gu)), known = new Set([...ids, 'address']); let bare = line;
   for (const m of line.matchAll(/\{([^}]*)\}/g)) if (!known.has(m[1])) bad.push(`unknown id ${m[1]}`);
   for (const m of line.matchAll(/["“]([^"”]+)["”]/g)) { const q = m[1].replace(/[.,]$/, ''); if (quotes.some((x) => x.includes(q))) bare = bare.replace(m[0], ''); else bad.push('a quotation nobody said'); }
   bare = bare.replace(/\{[^}]*\}/g, '');
   // "Class at 9", said back word for word, is theirs.
   bare = bare.replace(/(?<!\p{L})(\p{L}{3,}) at \d{1,2}(?::\d{2})?(?![\p{N}%]|[.,:]\d)/giu, (m) => (new RegExp(`(?<!\\p{L})${m}(?!\\p{N}|[.,:]\\d)`, 'iu').test(seen) ? '' : m));
+  // A small number that they typed themselves, "8 tonight", "he is only 3", is theirs and no figure of the writer's.
+  bare = bare.replace(/(?<![\p{L}\p{N}.,:])(\d{1,2})(?![\p{L}\p{N}%]|[.,:]\d)( (?:min|h|hours?|days?|weeks?|months?|years?|times|km|k|percent|rupees|euros?|dollars|pounds|ghante|din|hafte|mahine|saal|baar|horas?|d[ií]as?|semanas?|mes(?:es)?|a[nñ]os?|anos?|heures?|jours?|semaines?|mois|ans|stunden?|tagen?|wochen?|monaten?|jahren?|ore|giorni|settimane|mesi|anni)\p{L}*)?/giu, (m, n: string, unit = '') => (new RegExp(`(?<![\\p{N}.,:])${n}(?![\\p{N}%]|[.,:]\\d)${unit}`, 'iu').test(typed) ? '' : m));
   // The 8 of "class 8" is part of a name when the same two words stand in what was given. "At 8" is not.
   bare = bare.replace(/(?<!\p{L})(\p{L}{2,}) (\d{1,2})(?![\p{N}%]|[.,:]\d)/gu, (m, w: string) => (!TELLS.test(w) && new RegExp(`(?<!\\p{L})${w} ${m.slice(w.length + 1)}(?!\\p{N}|[.,:]\\d)`, 'iu').test(seen) ? w : m));
   // "No 40 wants her gutters done": a house by its number, and the line may call it that.
@@ -161,7 +163,7 @@ export function lineFaults(line: string, ids: Iterable<string>, quotes: string[]
   // "You two sat till late" counts nobody, and "you said you must pay" is their own order to themselves.
   bare = bare.replace(/\b(you|we|they|these|those|the) two\b(?= (?:of|sat|went|had|were|have|are|did|spoke|talked|met|ate|sang|walked)\b)/gi, '$1').replace(/\b(you (?:said|wrote|told me|thought|noted)(?: that)?) (?:you|it|this) (?:must|should|had to|have to|has to|needed to|needs? to)\b/gi, '$1');
   // "Las dos cosas": the pair that was just named, and no count.
-  bare = bare.replace(/(?<!\p{L})(?:las|los|as|os|les|die|le|i) (?:dos|duas|dois|deux|beiden|zwei|due)(?= (?:cosas|coisas|choses|dinge|sachen|cose)(?!\p{L})|[.,?]|$)/giu, '');
+  bare = bare.replace(/(?<!\p{L})(?:las|los|as|os|les|die|le|i) (?:dos|duas|dois|deux|beiden|zwei|due)(?! (?:d[ií]as|dias|jours|tage|giorni|noches|noites|nuits|n[aä]chte|notti|semanas|semaines|wochen|settimane|mes(?:es)|mois|monate|mesi|a[nñ]os|anos|ans|jahre|anni|horas|heures|stunden|ore|veces|vezes|fois|mal|volte|euros?|reais|mil)(?!\p{L}))(?!\p{L})/giu, '');
   // "Since jan" in the question lets the answer say January.
   const months = [...seen.matchAll(/\b(jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec|mon|tues?|wed|thur?s?|fri|sat|sun)\b/g)].map((m) => m[1].slice(0, 3)), short = (w: string) => months.includes(w.toLowerCase().slice(0, 3));
   const own = (re: RegExp) => (bare.match(re) ?? []).some((w) => !seen.includes(w.toLowerCase()) && !(re === DAYS && short(w))), told = worths(seen);

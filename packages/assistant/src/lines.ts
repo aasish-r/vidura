@@ -149,7 +149,8 @@ export const LINES = table({
   /** What stands in the question and is heavier than anything on record. */
   beforeSign: { en: 'Before you sign or pay, a lawyer or somebody independent can tell what it binds you to.', hi: 'Sign karne ya paise dene se pehle vakeel ya koi alag vyakti bata sakta hai ki isse aap kis baat mein bandhte hain.' },
   beforeGo: { en: 'Whether your body is ready for it, a doctor or a nurse can tell before you go.', hi: 'Sharir iske liye taiyaar hai ya nahi, yeh jaane se pehle doctor ya nurse bata sakte hain.' },
-  weighsMore: { en: 'What you tell me here weighs more than anything on record.', hi: 'Jo aapne yahan bataya, woh record ki har baat se bhaari hai.' },
+  cannotWeighFor: { en: 'I cannot weigh this one for you. What would help {name} most right now?', hi: 'Yeh tolna mere bas mein nahi hai. {name} ko abhi sabse zyada kis baat se madad milegi?' },
+  cannotWeigh: { en: 'I cannot weigh this one for you. Who is touched by it most, and what would help them right now?', hi: 'Yeh tolna mere bas mein nahi hai. Isse sabse zyada kis par asar padega, aur unhe abhi kis baat se madad milegi?' },
   tooGood: { en: 'A promise to double money is itself the warning. Nothing is lost by paying nothing until somebody independent has looked.', hi: 'Paisa dugna karne ka vaada khud ek chetavni hai. Kisi alag vyakti ke dekhne tak kuch na dene se koi nuksaan nahi.' },
   tellNobody: { en: 'Being asked to tell nobody is reason enough to ask first what the money is for, and when it comes back.', hi: 'Kisi ko na batane ki baat hi wajah hai pehle yeh poochhne ki, ki paise kis liye hain aur kab wapas aayenge.' },
   hasToBeToday: { en: 'That it has to be today is reason enough to ask first what the money is for, and when it comes back.', hi: 'Aaj hi dene ki baat hi wajah hai pehle yeh poochhne ki, ki paise kis liye hain aur kab wapas aayenge.' },

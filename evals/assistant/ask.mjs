@@ -34,7 +34,7 @@ export function spread(all, take) {
   for (let i = 0; some.length < take && by.some((l) => l[i]); i++) for (const l of by) if (l[i] && some.length < take) some.push(l[i]);
   return all.filter((c) => must(c) || some.includes(c));
 }
-const ALONE = /^(?:release|used[56789])$/;
+const ALONE = /^(?:release|used(?:[5-9]|10))$/;
 export const said = (job, alone = '') => alone && alone !== 'all' ? kept(alone, `${job}.jsonl`).map((c) => ({ ...c, set: alone })) : [...jsonl(`${job}.jsonl`).map((c) => ({ ...c, set: 'first' })), ...['used', 'used3', 'used4'].flatMap((s) => kept(s, `${job}.jsonl`).map((c) => ({ ...c, set: s })))];
 /** Every request that these cases lead to, found by running the phone's own code with nobody at the other end. */
 export async function questions(names, { set = 'all', take = 0, only = [] } = {}) {

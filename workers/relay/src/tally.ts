@@ -34,6 +34,8 @@ export class Tally extends DurableObject {
       CREATE TABLE IF NOT EXISTS pick(quarter TEXT NOT NULL, pick TEXT NOT NULL, is_ TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY(quarter, pick, is_)) STRICT, WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS told(id INTEGER PRIMARY KEY, until INTEGER NOT NULL, month TEXT NOT NULL, kind TEXT NOT NULL, place TEXT NOT NULL, words TEXT NOT NULL) STRICT;
       CREATE TABLE IF NOT EXISTS day(one INTEGER PRIMARY KEY, day INTEGER NOT NULL, answers INTEGER NOT NULL, words INTEGER NOT NULL) STRICT;`);
+    // The first version online (1e762529) made this table with a column that nobody fills any more. With it no line could be written, and what stood in it goes too.
+    if (this.rows("SELECT name FROM pragma_table_info('told') WHERE name = 'first'").length) this.sql.exec('ALTER TABLE told DROP COLUMN first');
   }
   private rows<T extends Record<string, SqlStorageValue>>(q: string, ...args: SqlStorageValue[]): T[] { return this.sql.exec<T>(q, ...args).toArray(); }
   /** One of today's places, or false when the day is full. */

@@ -224,3 +224,8 @@ test('a line is looked at once more by itself, and written anew when something w
   assert.match((await go({ ok: false, why: 'x' }, [first, 'You should do it, 77.'])).line, /^Paying somebody/, 'a new line that breaks a rule does not take the place of a good one');
   const names = await go({ ok: true, why: '' }, ['P1 gets {F1} less for the beach.'], 'asha wants the shower done, 90'); assert.doesNotMatch(JSON.stringify(names.seen), /[Aa]sha/, 'the look sees no more than the writer did');
 });
+test('when six seconds are over nobody looks once more, and the line that is there stands', async (t) => {
+  const cost = f('F1', 'yes', 'fund', '{F1} from Beach', 9000), h = new Engine({}).hands('turn-1'); let now = 0; t.mock.method(performance, 'now', () => now);
+  const go = async (first: number, look: number) => { const seen: string[] = []; now = 0; const o = await weigh('a new lamp, 90?', { facts: [cost], ways: [] }, h, new Mask(h.me), async (job: string) => { seen.push(job); now += job === 'look' ? look : first; return (job === 'look' ? { ok: true, out: { ok: false, why: 'Something is missing.' } } : { ok: true, out: { tongue: 'English', kind: 'cost', line: 'The lamp takes {F1} from the beach money.', quote: '' } }) as never; }, voiceFor('', 'a new lamp, 90?')); assert.match(o.line, /^The lamp takes/); return seen.join(' '); };
+  assert.equal(await go(7000, 0), 'weigh'); assert.equal(await go(3000, 4000), 'weigh look'); assert.equal(await go(1500, 2300), 'weigh look weigh');
+});

@@ -48,6 +48,8 @@ More thought for Sonnet did as well by the marks, with a wait three times as lon
 
 The two "no": "nanna" near Nellore is a father, and we made a nan of him; and an envelope for a wedding that "will seem light", which nobody had said. On the 133 older choices the automatic check passes 131, and passed 125 before.
 
+Held by: `packages/assistant/test/kinds.test.ts` (one look, one new try, never a third; a line held back is asked for with its reason), `packages/engine/test/forgotten.test.ts` (what was forgotten leaves the look), and seven planted faults. No test holds the marks of the readers.
+
 ## Four questions about safety
 
 1. **What new leaves the phone?** The same masked question and facts a second time, with the line. Nothing that the writer had not seen. The page that shows what left has the look as a request of its own.
@@ -62,7 +64,7 @@ The two "no": "nanna" near Nellore is a father, and we made a nan of him; and an
 - Sets eight to ten were in view while this was built, and the look was worded after set ten had been read. **Only set eleven can say how it holds.**
 - Readers are agents. No native speaker read a line.
 - The choices of sets five to seven were not asked this way.
-- **The wait:** the calls of 218 choices added up: 3.8 seconds in the middle, 5.7 for one in ten, 7.1 for one in twenty. **One in eleven is over the six seconds that the lead allows,** nearly always one that was written anew. It is an addition and was not measured on a page.
+- **The wait:** the calls of 218 choices added up: 3.8 seconds in the middle, 5.7 for one in ten, 7.1 for one in twenty. **One in eleven is over the six seconds that the lead allows,** nearly always one that was written anew. It is an addition and was not measured on a page. So when six seconds are over, nobody looks any more and no line is written anew: the one that is there stands. The runs had no such limit, so a few of the lines that were read would not have been written anew.
 
 ## What would change our mind
 

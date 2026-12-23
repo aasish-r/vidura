@@ -113,6 +113,8 @@ export async function weigh(asked: string, given: Weighed, h: Hands, mask: Mask,
   // A line may hold the words of any of them. So a line that goes along once more leaves with each of them, when it is forgotten.
   const any = [...new Set([...w.facts.flatMap((f) => w.of?.[f.id] ?? (f.about ? [f.about] : [])), ...(w.earlier ? [w.earlier.id] : []), ...(h.me.from?.rules ?? [])])];
   const earlier = w.earlier ? { earlier: `S1 "${one(mask.hide(w.earlier.text), 280)}"` } : {}, took: { field: string; row?: number; of: string[] }[] = [...w.facts.map((f, row) => ({ field: 'facts', row, of: w.of?.[f.id] ?? (f.about ? [f.about] : []) })), ...(w.earlier ? [{ field: 'earlier', of: [w.earlier.id] }] : [])];
+  /** Six seconds are what somebody waits for a line. When they are over, the one that is there stands, and nothing more is asked about it. */
+  const began = performance.now(), soon = () => performance.now() - began < 6000;
   const r = await send('weigh', {
     choice: one(asking, 400), form: `${asForm}${longAwake(said) ? ' They have been awake very long: what that means comes first.' : ''}`.slice(0, 260) + (before?.why ? ` Your last line could not be shown: ${one(before.line, 260)} The reason: ${one(before.why, 240)}. Write it anew, without that, and keep what was good in it.` : ''), ...(bareForm || !shownFacts.length ? {} : { facts: lines(w.facts.flatMap((f, i) => (shownFacts.includes(f) ? [row(f, i)] : [])), 2400) }),
     ...earlier, ...(h.me.rules.length ? { rules: lines(h.me.rules.map((x) => one(mask.hide(x), 200)), 600) } : {}), lang: LANG(v), mood: mood(gentle, lost),
@@ -133,9 +135,9 @@ export async function weigh(asked: string, given: Weighed, h: Hands, mask: Mask,
   if (faults.length && !before && written) { const again = await weigh(asked, given, h, mask, send, v, { line: written, why: faults.join('; ') }); if (!again.why) return again; }
   // Beside a grave there is one soft sentence, and nobody looks at it again.
   // A good line is looked at once more, by a reader that did not write it. What it finds, the writer hears, once. Where nobody can look, the line stands as it is.
-  if (!faults.length && !before && !(lost && p.form === 'lost')) {
+  if (!faults.length && !before && !(lost && p.form === 'lost') && soon()) {
     const seen = await send('look', { choice: one(asking, 400), ...(w.facts.length ? { facts: lines(w.facts.map(row), 2400) } : {}), line: one(written, 400), ...earlier }, [...took, ...(any.length ? [{ field: 'line', of: any }] : [])]), found = seen.ok ? (seen.out as { ok?: unknown; why?: unknown }) : undefined;
-    if (found?.ok === false && typeof found.why === 'string' && found.why.trim()) { const again = await weigh(asked, given, h, mask, send, v, { line: written, why: one(found.why, 240) }); if (!again.why) return again; }
+    if (found?.ok === false && typeof found.why === 'string' && found.why.trim() && soon()) { const again = await weigh(asked, given, h, mask, send, v, { line: written, why: one(found.why, 240) }); if (!again.why) return again; }
   }
   // The model saw something heavier, and its line broke a rule: then the phone does not come with a chore instead. It says that it cannot weigh this, and asks about whoever is touched.
   if (faults.length && o?.kind === 'heavier' && !heavy) first.line = plainly(fixedLine(lost ? { ...w, facts: [] } : w, h, plainVoice(v), (f) => shownAs(f, h, lang, said)?.text ?? '', { said, heavier: true, whom: mask.who(/(?<![A-Z])P\d+/.exec(asking)?.[0] ?? '')?.name }));

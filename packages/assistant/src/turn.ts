@@ -989,15 +989,17 @@ async function done(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, wo
   let a: Answer = p.deeds.length ? await commit(p.deeds, h, tender(said) ? quiet : v, keep, sent) : { ...base, line: p.line ?? also };
   if (p.unmarked?.length && p.deeds.length && a.line) a = { ...a, line: `${a.line} ${say('markedNot', { thing: p.unmarked.join(', ') }, quiet)}` };
   if (a.question) return p.question ? { ...a, question: { ...a.question, next: [p.question] } } : a;   // another hour of a medicine: instead, or as well?
-  if (refusal) { const n = first.what === 'medical' ? h.never?.({ do: 'choice', what: said, when: {}, said }) : undefined; a = { ...a, state: 'done', line: [n?.warn.length ? neverLine({ ...n, lifted: [] }, quiet) : '', refusal].filter(Boolean).join(' ') }; }
+  if (refusal) { const n = first.what === 'medical' ? h.never?.({ do: 'choice', what: said, when: {}, said }, 'unread') : undefined; a = { ...a, state: 'done', line: [n?.warn.length ? neverLine({ ...n, lifted: [] }, quiet) : '', refusal].filter(Boolean).join(' ') }; }
   // What was named and not touched is said beside what was done, or it would seem to be done as well.
   if (also && !refusal) { if (p.question) p.question = { ...p.question, text: `${also} ${p.question.text}` }; else if (a.line && p.deeds.length) a = { ...a, line: `${a.line} ${also}` }; }
   // A task that somebody outside has to carry out. No reader is trusted to say that it has not happened.
   if (p.over && !refusal) { const line = say('notUnderstood', { words: p.over }, quiet); if (p.question) p.question = { ...p.question, text: `${line} ${p.question.text}` }; else if (a.line) a = { ...a, line: `${a.line} ${line}` }; }
   // Something to do for somebody who must not have it. It is filed all the same, and what stands on record is said once, under it.
-  const eats = refusal || !a.line ? [] : [...new Set(p.deeds.filter((d) => d.do === 'task').flatMap((d) => h.never?.({ do: 'choice', what: d.what, ...(d.who ? { who: d.who } : {}), when: {}, said }, 'task')?.warn ?? []))], under = eats.length ? neverLine({ warn: eats, lifted: [], asked: false }, { ...quiet, reads: undefined, other: v.other } as Voice) : '';
+  // "Kiran is coming for dinner, I am making pad thai" is an appointment, and the same.
+  const eats = refusal ? [] : [...new Set(p.deeds.filter((d) => d.do === 'task' || d.do === 'event').flatMap((d) => h.never?.({ do: 'choice', what: d.what, ...(d.who ? { who: d.who } : {}), when: {}, said }, 'task')?.warn ?? []))], under = eats.length ? neverLine({ warn: eats, lifted: [], asked: false }, { ...quiet, reads: undefined, other: v.other } as Voice) : '';
   if (!refusal && a.line) { const none = outward(said, p.deeds.filter((d) => d.do === 'task')); if (none.length) a = { ...a, line: [a.line, ...none.map((k) => say(k, {}, quiet))].join(' ') }; }
-  if (under) { a = { ...a, line: `${a.line} ${under}` }; if (p.question) p.question = { ...p.question, text: `${under} ${p.question.text}` }; }
+  if (under && a.line) a = { ...a, line: `${a.line} ${under}` };
+  if (under) { if (p.question) p.question = { ...p.question, text: `${under} ${p.question.text}` }; }
   // A number that nobody can name was left out. One question, and only when nothing more pressing is asked.
   if (r.loose && p.deeds.length && !p.question && !refusal) {
     const { texts, was } = r.loose, whole = p.deeds.map((d) => (Object.hasOwn(was, d.what) ? { ...d, what: was[d.what] } : d)), back = Object.keys(was).length ? whole : whole.map((d, i) => (i ? d : { ...d, what: `${d.what}, ${texts.join(', ')}` }));
@@ -1013,7 +1015,7 @@ async function done(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, wo
   if (p.now) return { ...a, state: 'done', line: a.change ? a.line : undefined, opens: 'whatNow' };
   if (p.help && !p.deeds.length && !refusal) return p.help.what === 'ai' || /\b(ai|bot|human|person|real|robot)\b/i.test(said) ? { ...a, state: 'done', line: say('iAmSoftware', {}, quiet) } : { ...a, state: 'done', line: say('couldSay', {}, quiet), opens: 'could' };
   if (!a.line && !a.question) a.line = say(p.deeds.length ? 'noted' : 'kept', {}, quiet);
-  return heard ? a : silent(a, p.deeds, said, h, v, false, p.over && !refusal ? say('notUnderstood', { words: p.over }, quiet) : '');
+  const last = heard ? a : silent(a, p.deeds, said, h, v, false, p.over && !refusal ? say('notUnderstood', { words: p.over }, quiet) : ''); return under && !last.line?.includes(under) ? { ...last, line: [last.line, under].filter(Boolean).join(' ') } : last;
 }
 
 async function commit(given: Deed[], h: Hands, v: Voice, keep: string, sent: Answer['sent'], instead?: string): Promise<Answer> {

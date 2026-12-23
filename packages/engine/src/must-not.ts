@@ -113,8 +113,8 @@ function apiece(q: Pick<Query, 'said' | 'what'>, who: Asked, c: Ctx): (Asked & {
 function ofOne(c: Ctx, q: Pick<Query, 'said' | 'what'> & { money?: unknown }, who: Asked, as?: 'handed' | 'choice' | 'task' | 'unread', not?: Id, self?: boolean): MustNot | undefined {
   const whole = `${q.said} ${q.what}`, text = bare(whole), about = warns(whole), named = who.names.length > 0, unknown = named || self ? undefined : stranger(q.said), given = unknown ? [unknown] : who.names;
   // "Mummy" and "my son" are nobody's name, unless somebody stands on record by it. Whoever is on record could be meant.
-  const names = given.filter((n) => !unsettled(n) || people(c, n).length > 0), he = !self && !names.length && (given.length > 0 || unsettled(whole)), foreign = new Set(names.length ? c.s.things('person').filter((p) => p.id !== c.w.me && names.every((n) => otherLetters(p.name, n) && !otherLetters(p.name, p.name))).map((p) => p.id) : []);
-  const me = self !== undefined ? self : names.length || he ? (as === 'handed' ? BESIDE : SELF).test(text) : oneself(whole) || /\b(?:my|mer[aei]|mis?|meus?|minhas?|mes|mie[i]?) (?:\w+ )?(?:all?er|intoler|food|diet)/u.test(text), all = !names.length && !he && !me, food = FOOD.test(text), offer = !PAST.test(text) && !q.money && (food || (GIVE.test(text) && (as === 'choice' || MAY.test(text))));
+  const names = given.filter((n) => !unsettled(n) || people(c, n).length > 0), letter = as === 'unread' && !names.length && !self && otherLetters(q.said, 'a') && bodily(q.said), he = letter || (!self && !names.length && (given.length > 0 || unsettled(whole))), foreign = new Set(names.length ? c.s.things('person').filter((p) => p.id !== c.w.me && names.every((n) => otherLetters(p.name, n) && !otherLetters(p.name, p.name))).map((p) => p.id) : []);
+  const me = self !== undefined ? self : letter ? oneself(whole) : names.length || he ? (as === 'handed' ? BESIDE : SELF).test(text) : oneself(whole) || /\b(?:my|mer[aei]|mis?|meus?|minhas?|mes|mie[i]?) (?:\w+ )?(?:all?er|intoler|food|diet)/u.test(text), all = !names.length && !he && !me, food = FOOD.test(text), offer = !PAST.test(text) && !q.money && (food || (GIVE.test(text) && (as === 'choice' || MAY.test(text))));
   if (!about && !offer && as !== 'handed' && as !== 'task' && as !== 'unread') return undefined;
   const other = (own: string): boolean => names.length > 0 && !names.some((n) => says(own, n)) && who.rest.some((n) => n.includes(' ') && says(own, n)), byLetters = (own: string): boolean => (names.some((n) => letters(own, n)) && !other(own)) || (me && ofMine(own));
   const fits = (l: Line, sure: boolean): boolean => all || (!sure && byLetters(l.own)) || (names.length > 0 && (names.some((n) => says(l.own, n) || says(l.text, n)) || (sure && names.every((n) => otherLetters(l.own, n)) && (l.of[0] === 'any' || l.of[0] === 'he')))) || l.of.some((p) => {
@@ -140,6 +140,7 @@ function ofOne(c: Ctx, q: Pick<Query, 'said' | 'what'> & { money?: unknown }, wh
     // A warning stands, and it has no word of what was asked: "peanuts" and "the Thai place". Then nobody says that none was seen. It goes before the answer (`handed`), or before the weighing.
     else if (!as) return undefined;
     else if (all && !food && !bodily(text)) return undefined;
+    else if (me && !names.length && !tastes(text) && !bodily(whole) && !maybeDish(q.what || q.said, who.rest.join(' '))) return undefined;      // "Should I take the late train?"
     else beside = !all && (names.length > 0 || he || tastes(text)) ? 'said' : 'idle';
   } }
   if (!hard.length) hits = hits.filter((l) => l.warn);                            // "can eat nuts" answers nothing by itself

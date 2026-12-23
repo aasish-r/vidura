@@ -150,6 +150,7 @@ test('a warning that has no word of what is asked is told, and it is never said 
     { const line = (await l.say(q, { do: act, what: 'x', who })).line!; assert.match(line, /^You told me: /, q); assert.match(line, food, `${q} ${act}`); assert.doesNotMatch(line, /I see no allergy|bears on/, q); }
   // It is weighed all the same, and what was asked of something else is not answered with an allergy of mine.
   await l.say('Team call today at 8 pm', { do: 'event', what: 'Team call', day: 'today', time: '20:00' }); const t = await l.say('Shall we take Kiran to the Thai place today at 8 pm?', { do: 'choice', what: 'take Kiran to the Thai place', who: 'Kiran', day: 'today', time: '20:00' }); assert.equal(t.state, 'choosing'); assert.match(t.line!, /^You told me: “Kiran: Allergic to peanuts”\. ./);
+  const m = await life(); await m.say('I am allergic to eggs', { do: 'remember', what: 'allergic to eggs' }); for (const [w, what] of [['Should I take the late train?', 'take the late train'], ['Should I take the job?', 'take the job']]) assert.doesNotMatch((await m.say(w, { do: 'choice', what })).line!, /llergi/, w); assert.match((await m.say('Should I order the omelette?', { do: 'choice', what: 'order the omelette' })).line!, /eggs/);
   assert.doesNotMatch((await l.say('Should I take the late train today at 8 pm?', { do: 'choice', what: 'take the late train', day: 'today', time: '20:00' })).line!, /llergi/);
 });
 test('one half turned out to be somebody else\'s, and the other half is still mine', async () => {
@@ -157,7 +158,8 @@ test('one half turned out to be somebody else\'s, and the other half is still mi
 });
 test('to be done for somebody who must not have it: it is filed, and the warning is said once under it', async () => {
   const l = await life(); await l.told('Kiran', 'allergic to peanuts'); const task = async (words: string, who = 'Kiran') => (await l.say(words, { do: 'task', what: words, who })).line!;
-  const t = await task('Order peanut chikki for Kiran'); assert.match(t, /You told me: “Kiran: Allergic to peanuts”\.$/); assert.equal(t.match(/llergic/g)!.length, 1); assert.equal(l.e.store.things('task').length, 1); for (const w of ['Buy snacks for Kiran', 'Order satay for Kiran', 'Kiran ke liye laddoo mangwao']) assert.match(await task(w), /llergic to peanuts/, w);
+  const t = await task('Order peanut chikki for Kiran'); assert.match(t, /You told me: “Kiran: Allergic to peanuts”\.$/); assert.equal(t.match(/llergic/g)!.length, 1); assert.equal(l.e.store.things('task').length, 1); for (const w of ['Buy snacks for Kiran', 'Pack lunch for Kiran', 'Order satay for Kiran', 'Kiran ke liye laddoo mangwao']) assert.match(await task(w), /llergic to peanuts/, w);
+  const event = async (words: string, what: string) => (await l.say(words, { do: 'event', what, who: 'Kiran', day: 'today', time: '20:00' })).line!; assert.match(await event('Kiran is coming for dinner tonight, I am making pad thai', 'Dinner with Kiran'), /llergic to peanuts/); assert.doesNotMatch(await event('Lunch with Kiran today at 8 pm', 'Lunch with Kiran'), /llergic/);
   for (const [w, who] of [['Call Kiran', 'Kiran'], ['Buy a book for Kiran', 'Kiran'], ['Order peanut chikki', '']] as const) assert.doesNotMatch(await task(w, who), /llergic/, w);
 });
 test('without a model, too late or past the day\'s share: whoever is named with what may be food has the record shown, and nothing is weighed', async () => {
@@ -170,6 +172,11 @@ test('without a model, too late or past the day\'s share: whoever is named with 
     const own = await say('Should I eat the satay?'); assert.match(own, /“Allergic to eggs”/); assert.doesNotMatch(own, /peanuts/);
     for (const q of ['Call Kiran tomorrow', 'Buy a book for Kiran', 'When is Kiran coming?', 'Kiran ka birthday kab hai?', 'Should I lend Kiran 500?', 'Kiran came home late', 'Should I take the job?', 'Should I go to the film tonight?']) assert.doesNotMatch(await say(q), /llergic/, `${why}: ${q}`);
   }
+});
+test('kept without a model, and asked without one: also in other letters, also of a medicine, also for the list', async () => {
+  const e = createEngine({ clock: () => at('2026-12-17T10:00'), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', sql: nodeSql(), relay: (async () => ({ ok: false, why: 'late' })) as never }), say = async (w: string) => { const t = await e.say(w); await e.idle(); return [t.line, t.question?.text].filter(Boolean).join(' '); };
+  await say('Kiran is allergic to peanuts'); for (const q of ['Should I give Kiran nuts?', 'किरण को मूंगफली दे सकते हैं?', 'Kiran kann keine Nüsse essen?', 'Crocin for Kiran?', 'Buy milk for Kiran']) assert.match(await say(q), /“Kiran is allergic to peanuts”/, q);
+  for (const q of ['कल मीटिंग कब है?', 'Should I eat the omelette?', 'Buy milk']) assert.doesNotMatch(await say(q), /llergic/, q);
 });
 test('two are asked for: both are told, each with what is known of them', async () => {
   const l = await life(); await l.told('Asha', 'allergic to milk'); await l.say("Kiran's throat closes up from nuts", { do: 'remember', what: 'throat closes up from nuts', who: 'Kiran' }); const t = await l.say('What are Asha and Kiran allergic to?', { do: 'ask_known', what: 'allergic', who: 'Asha and Kiran' });

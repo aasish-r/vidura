@@ -10,6 +10,7 @@ import { Chevron } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
 import { DayRow, ListRow, MarkSaid, Rows, TaskRow, useMarks } from '../../parts/rows.tsx';
 import { Button, Pair, Title, Undo, useRefused, useSaid, Voice } from '../../parts/words.tsx';
+import { openPaper } from '../../save.ts';
 import { offer } from '../../say/say-bar.tsx';
 
 type Track = Out<'track'>;
@@ -62,6 +63,7 @@ function Body({ v }: { v: Track }) {
         </section>
       ))}
       {rest.length > 0 && <section class="card lines-card"><AllLanes groups={rest} /></section>}
+      {v.labs && <section class="card lines-card labs-card" aria-label={COPY.labs}><AllLanes groups={[{ cards: v.labs.cards }]} />{v.labs.row && <Rows>{<ListRow row={v.labs.row} />}</Rows>}</section>}
       <RowCard title={COPY.medicinesToday} rows={v.medicines ?? []} />
       <RowCard title={COPY.comingUp} rows={v.coming} />
       {v.rows.map((r) => (r.note ? <section key={r.id} class="card row-card"><h2 class="label">{r.name}</h2><Rows><ListRow row={{ ...r, name: r.note, note: undefined }} /></Rows></section> : <RowCard key={r.id} rows={[r]} />))}
@@ -181,6 +183,10 @@ function Hours({ hours = [] }: { hours?: Out<'line'>['hours'] }) {
     </section>
   );
 }
+/** The paper itself, as it was handed over. */
+function OpenPaper({ of }: { of: { id: string; name: string } }) {
+  const said = useSignal(''); return <><Button onClick={() => { void openPaper(of.id).then((x) => { said.value = x; if (x) announce(x); }); }}>{of.name}</Button>{said.value && <p class="second">{said.value}</p>}</>;
+}
 export function LineScreen({ at }: { at: Extract<Go, { to: 'line' }> }) {
   const v = useView('line', { id: at.id }); useMarks(at.id);
   return (
@@ -197,6 +203,8 @@ export function LineScreen({ at }: { at: Extract<Go, { to: 'line' }> }) {
             {v.asks?.map((r) => <section key={r.id} class="card row-card waits"><Rows><ListRow row={r} lead={<i class="dot-waits" />} /></Rows></section>)}
             <Step key={at.id} s={v.step} />
           </div>
+          {v.values && v.values.length > 0 && <section class="titled"><RowCard rows={v.values} /></section>}
+          {v.open && <div class="gutter open-paper"><OpenPaper of={v.open} /></div>}
           {v.broke?.bars && <section class="gutter listed"><h2 class="label">{v.broke.title}</h2><Bars bars={v.broke.bars} /></section>}
           {v.kinds && <section class="gutter listed"><h2 class="label">{v.kindsTitle}</h2><Bars bars={v.kinds} /></section>}
           {!v.drawing && v.list.length > 0 && <section class="gutter listed"><h2 class="label">{COPY.figures}</h2><Rows>{v.list.map((x) => <ListRow key={x.when} row={{ id: x.when, name: x.when, right: x.value }} />)}</Rows></section>}

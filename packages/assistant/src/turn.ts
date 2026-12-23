@@ -29,6 +29,7 @@ import { aboutIt, hourMarked, hourSaid, hoursIn, otherName, partSaid, repairs, s
 import { doseIn, ended, endsIt, ERRAND, leftOut, meant, namedIn, namesOne, NOT_TO_TAKE, oddName, onlyNow, overdose, saysMedicine, SHOP, strange, timesADay, tooMany, tookIt, unnamed } from './medicine.ts';
 import { outward } from './outward.ts';
 import { type Declined, guard, leaning, neverSent, ownWords, spared, tame } from './guard.ts';
+import { BODY } from './body-hint.ts';
 import { askBack, asksOfNothing, nameless } from './nameless.ts';
 import { loosened, unwritten } from './loose.ts';
 import { doseTurn } from './dose-turn.ts';
@@ -58,6 +59,8 @@ const SEALED: Record<SealedKind, { en: string; hi: string; seal: boolean }> = {
 /** The gate before a medicine and the words for its days come when a medicine is spoken of, and what weighs a choice or tells from the records when one of the two is asked. No opening pays for them. */
 /** For somebody who has a medicine on record those rules are fetched with the others, before a sentence waits for them. */
 export const warm = (): Promise<void> => Promise.all([gate(), daysSaid()]).then(() => {}, () => {});
+/** A reader's odd things about somebody's own body go (felt.ts). Those rules come when the words are of that kind; without them the reading stands as it is. */
+const bodily = async (r: Reading, said: string): Promise<Reading> => (BODY.test(said) ? import('./felt.ts').then((m) => m.bodily(r, said), () => r) : r);
 const gate = () => import('./gate.ts'), daysSaid = () => import('./days-said.ts'), speak = () => import('./speak.ts');
 /** The sentences in their language are fetched before the answer. Danger never waits for a file, on none of the three ways it is noticed: its lines come with every opening. */
 const inTheirs = async (text: string, v: Voice, me: Me): Promise<void> => { if (v.other && !doubtful(text) && guard(text, me.people) !== 'now') await readyFor(text); };
@@ -95,6 +98,8 @@ export async function turn(said: string, h: Hands): Promise<Answer> {
   }
   if (LISTS.test(text)) { const all = [...new Map((h.me.medicines ?? []).filter((m) => m.at && m.says).map((m) => [`${m.name} ${m.says}`, `${m.name}, ${m.says}`])).values()]; return { ...nothing(keep), state: 'done', line: all.length ? say('myMedicines', { list: all.join('; ') }, quiet) : say('noMedicines', {}, quiet) }; }
   const no = h.me.noting && !asks(text) ? undefined : await declined(text, h, v, keep); if (no) return no;
+  // How they have been, and the values of a lab: no model reads either (felt.ts, and the engine's lab-said.ts). A question about what a value means has its own answer further down.
+  const body = h.body && !h.me.noting && !wants(text, h.me) ? await h.body(text) : undefined; if (body) return { ...nothing(keep), ...body };
   const asked = h.me.asked, here = await heardTaken(text, h.me) ?? askedTaken(text, h.me) ?? readHere(text, { open: h.me.open.map((o) => o.name), name: h.me.name, address: h.me.address, today: h.me.today, medicines: h.me.medicines, names: namesOf(h.me) });
   // "What shall I remind you of then?" "Water the plants." The two are read as one sentence.
   if (asked?.need === 'what' && asked.when && here?.tier !== 'command' && !/[?？]/.test(text) && text.split(/\s+/).length <= 8) return { ...await turn(`${text.replace(/[.!]+$/, '')} ${asked.said}`.slice(0, LONGEST), { ...h, me: { ...h.me, asked: undefined } }), keep };
@@ -122,7 +127,7 @@ export async function turn(said: string, h: Hands): Promise<Answer> {
   // Nothing was named, and no sentence before this one can have named it: no model is needed to ask.
   if (!h.me.last && !advice(text) && asksOfNothing(mask.hide(text))) return ask({ need: 'what', said: text }, v, nothing(keep));
   const got = await understand(text, h, mask, sent);
-  if ('reading' in got) return carryOut(got.reading, text, h, mask, v, keep, sent);
+  if ('reading' in got) return carryOut(await bodily(got.reading, text), text, h, mask, v, keep, sent);
   // Nobody has read it, so nobody can say that a heavy word meant nothing. The page is shown, and the sentence is read when there is a connection.
   if (doubtful(text)) return { ...care(keep, h, v), sent, ...(got.why === 'leak' || got.why === 'doubt' || got.why === 'refused' ? {} : { again: true as const }) };
   // The model declined. That is no fault, and nobody should try it again: the line of its kind, or the plain one.
@@ -163,7 +168,7 @@ export async function again(said: string, before: { change?: string; deeds: Deed
   const text = said.trim(), v = voiceFor(h.me.address, text), keep = blank(text); if (alarming(text, h.me)) return care(keep, h, v); if (!isRequest(text)) return null; await inTheirs(text, v, h.me);
   if (guard(text, h.me.people)) return before.change ? null : await declined(text, h, v, keep) ?? null;
   const mask = new Mask(h.me), sent: Answer['sent'] = [], got = await understand(text, h, mask, sent); if (!('reading' in got)) return null;
-  const { reading } = got;
+  const reading = await bodily(got.reading, text);
   if (!before.change) return carryOut(reading, text, h, mask, v, keep, sent);
   if (reading.acts.some((a) => a.do === 'care' || tooMany(a, text, h.me.medicines, namesOf(h.me)))) return care(keep, h, v);
   const plan = await resolve(reading, text, h, mask, v, sent);

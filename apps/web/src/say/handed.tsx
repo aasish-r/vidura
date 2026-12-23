@@ -7,7 +7,7 @@ import { type Handed, handed, held, putAway, settle } from './hand.ts';
 function One({ h }: { h: Handed }) {
   const d = h.done;
   if (!d) return <li class="handed-one"><p>{COPY.readingFile(h.name)}</p></li>;
-  if (d.asks) return <li><Paper title={h.name} asks={d.asks} onAnswer={(option) => settle(h, d.asks!, option)} /></li>;
+  if (d.asks) return <li><Paper title={h.name} asks={d.asks} onAnswer={(option, key) => settle(h, d.asks!, option, key)} /></li>;
   return <li class="handed-one"><p><span class="second">{h.name}</span>{d.line}</p>{d.change && <Undo change={d.change} />}<Button look="text" small onClick={() => putAway(h.id)}>{COPY.close}</Button></li>;
 }
 export const HandedList = () => (

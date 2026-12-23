@@ -38,7 +38,7 @@ const Asked = ({ q }: { q: Question }) => {
 
 /** Papers answered while the app is open. The question is gone from the records then, so what became of it is kept here, with its Undo. */
 const filed = signal<{ change: string; title: string; line?: Line }[]>([]);
-const settle = async (title: string, { paper, key }: Asks, option: string) => {
+const settle = async (title: string, { paper, key: own }: Asks, option: string, key = own) => {
   const d = await run({ do: 'paper', paper, key, option });
   if (d.change) filed.value = [{ change: d.change, title, line: d.line }, ...filed.value];
   if (d.line) announce(d.line);
@@ -67,7 +67,7 @@ export function BellScreen() {
       {v?.notice && <p class="gutter second notice"><To place={v.notice.go}>{v.notice.text}</To></p>}
       {v?.told && <section class="gutter"><h2 class="label">{COPY.keys.told}</h2><Rows>{v.told.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows><p class="second">{v.told.foot}</p></section>}
       <div class="bell-list">
-        {v?.questions.map((q) => (q.decided ? <Decided key={q.id} q={q} d={q.decided} /> : q.asks ? <Paper key={q.id} title={q.title} asks={q.asks} onAnswer={(option) => settle(q.title, q.asks!, option)} /> : <Asked key={q.id} q={q} />))}
+        {v?.questions.map((q) => (q.decided ? <Decided key={q.id} q={q} d={q.decided} /> : q.asks ? <Paper key={q.id} title={q.title} asks={q.asks} onAnswer={(option, key) => settle(q.title, q.asks!, option, key)} /> : <Asked key={q.id} q={q} />))}
         {filed.value.map((f) => (
           <section key={f.change} class="card question">
             <header class="with-undo"><div><p class="plan strong">{COPY.decided}</p><h2>{f.title}</h2></div><Undo change={f.change} /></header>

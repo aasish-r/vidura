@@ -1,0 +1,3 @@
+// The unit in which a value is meant when nobody says one, by its kind and its power of ten.
+const UNITS: Record<string, string> = { 'mass 1': 'g/dL', 'mass -2': 'mg/dL', 'mass -5': 'µg/dL', 'mass -8': 'ng/dL', 'mass -6': 'ng/mL', 'mass -9': 'pg/mL', 'mass -3': 'mg/L', 'mol -3': 'mmol/L', 'mol -6': 'µmol/L', 'mol -9': 'nmol/L', 'mol -12': 'pmol/L', 'act 0': 'U/L', 'act 3': 'IU/mL', 'act -3': 'µIU/mL', 'percent 0': '%', 'fl 0': 'fL', 'pg 0': 'pg', 'rate 0': 'mm/h', 'sec 0': 's', 'flow 0': 'mL/min/1.73m2', 'permol 0': 'mmol/mol', 'pergram 0': 'mg/g' };
+export const TEXT = (of: string, e: number): string => UNITS[`${of} ${e}`] ?? '';

@@ -18,6 +18,8 @@ const along = (p: Point): [number, number] => [pin(p.x), pin(1 - p.y)];
 /** One reading by itself is a dot: a stroke of no length, with round ends. */
 const path = (points: Point[], turn: (p: Point) => [number, number]) => `M${points.map((p) => turn(p).join(' ')).join('L')}${points.length === 1 ? 'h0.01' : ''}`;
 
+/** The lab's own range, behind the line. It is a plain band: no colour of it says good or bad, and it has its words in the list that is read out. */
+const Band = ({ d }: { d: Drawing }) => (d.band ? <i class="lab-band" aria-hidden="true" style={{ left: `${pin(d.band.from)}%`, right: `${pin(1 - d.band.to)}%` }} /> : null);
 function Strokes({ d, turn }: { d: Drawing; turn: (p: Point) => [number, number] }) {
   return (
     <svg class="strokes" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
@@ -77,6 +79,7 @@ export function Lane({ name, value, drawing: d, said = d.said, go }: { name: str
         <i class="lane-now" style={{ top: `${pin(d.now)}%` }} />
         {d.blocks && <Blocks d={d} />}
         <div class="lane-in">
+          <Band d={d} />
           <Strokes d={d} turn={down} />
           <Below d={d} />
           {here && <i class="dot" style={at(down(here))} />}
@@ -173,6 +176,7 @@ export function Chart({ drawing: d }: { drawing: Drawing }) {
         {noted && <svg class="leaders" aria-hidden="true">{d.marks.map((m, i) => tops[i] !== undefined && m.y !== undefined && <line key={m.text} x1={`${LEFT_AT + m.y * ACROSS}%`} y1={`${pin(m.x)}%`} x2={`${NOTES_AT - 1.5}%`} y2={tops[i] + 8} />)}</svg>}
         <div class="chart-in">
           {d.target && <><i class="guide" style={{ left: `${pin(d.target.y)}%`, top: '20px', height: `calc(${pin(d.target.x)}% - 20px)` }} /><span class="guide-text" aria-hidden="true" style={{ left: `${pin(d.target.y)}%` }}>{d.target.value}</span></>}
+          <Band d={d} />
           <Strokes d={d} turn={down} />
           {d.marks.map((m) => m.y !== undefined && <i key={m.text} class={m.ahead || m.plan ? 'dot goal small' : 'dot ring-dot past'} style={at(down({ x: m.x, y: m.y }))} />)}
           {here && <i class="dot" style={at(down(here))} />}

@@ -3,7 +3,7 @@
 import { ruleText } from './answers/rows.ts';
 import { dosesNow } from './doses.ts';
 import { addDays, currencyOf as unitIn, type Day, deviceOf, doseName, EVENED, facts, type Future, givesWay, type Happening, type Id, instant, isDose, isDoseId, isTask, isThing, mins, type Proposal, type Rec, sentField, type Thing, wall, ways, weighty, type World, goesBy, livedOn } from '@vidura/core';
-import { again, type Answer, blank, fillIndia, lacksIndia, NoTable, type Hands, type Input, type JobName, meant, type Me, type Medicine, type Named, notTold, type Option, type Query, say, sealed, type Standing, type Sent, settle, type Took, turn, type Voice, type Weighed, type Why, without, type Asks, asTask, type Pending, voiceFor } from '@vidura/assistant';
+import { again, type Answer, blank, BODY, fillIndia, lacksIndia, NoTable, type Hands, type Input, type JobName, meant, type Me, type Medicine, type Named, notTold, type Option, type Query, say, sealed, type Standing, type Sent, settle, type Took, turn, type Voice, type Weighed, type Why, without, type Asks, asTask, type Pending, voiceFor } from '@vidura/assistant';
 import { reminds } from '@vidura/assistant/remind';
 import type { Done, FutureCard, Go, Turn } from './api.ts';
 import { futureCard, moment } from './answers/futures.ts';
@@ -24,6 +24,7 @@ import { kept as keeps } from './clean.ts';
 import { faultOf } from './fault.ts';
 import { takeBack } from './take-back.ts';
 import { asPlanned, untold } from './untold.ts';
+import type { Near } from './lab-said.ts';
 import { NotRead } from './not-read.ts';
 import { anySent, entryOf, namesOf, sentOf, together, whole, without as less } from './went.ts';
 
@@ -41,6 +42,8 @@ export interface Told {
   may(): boolean;
   /** How the table of number words is fetched, when a test wants another way. */
   fetches?(): Promise<void>;
+  /** The report that was handed over in the same breath, once it is read. */
+  report?(): Promise<Near | undefined>;
   /** Work on a sentence has ended. What another device wrote about it meanwhile is looked at now. */
   met(): void;
 }
@@ -139,6 +142,14 @@ export function turnsOf(o: Told): Turns {
       },
       async givesWay(fund) { return o.change((c) => { const next = marked(c, fund), ch = next.length ? c.s.commit(c.w.me, next) : undefined; return ch?.ops.length ? ch.at : ''; }); },
       async look(q) { const c = o.ctx(at), l = look(c, q, id); if (l.ask) kept.ask = l.ask; from([...l.found.map((f) => f.id), ...l.sums.flatMap((s) => s.of ?? [])]); kept.sums = [...kept.sums ?? [], ...l.sums.map(({ value, covers }) => ({ value, covers }))]; return l; },
+      async body(text) {
+        // Fetched with the first sentence of that kind. Without them it goes the usual way.
+        if (!BODY.test(text)) return undefined; const m = await import('./lab-said.ts').catch(() => undefined); if (!m) return undefined; const { askedOfLab, toldOfBody, toldOfLab } = m;
+        const c = o.ctx(at), got = await toldOfBody(c, text, async () => o.report?.()) ?? await askedOfLab(c, text) ?? await toldOfLab(c, text, () => idsFrom(o.ctx(), id)('do')); if (!got) return undefined;
+        const { sums, recs, deeds, ...answer } = got; if (sums) kept.sums = sums; if (!get(id)) throw new Error('forgotten');
+        if (recs) { const ch = o.change((x) => x.s.commit(x.w.me, recs.map((r) => ({ ...r, from: [...r.from ?? [], { id, as: 'said' as const }] })), { from: id })); return { ...answer, ...(ch.ops.length ? { change: ch.at } : {}) }; }
+        return deeds ? { ...answer, deeds, change: (await hands.commit(deeds)).change } : answer;
+      },
       step(a) { step({ ...(a.state ? { state: a.state } : {}), ...(a.line ? { line: a.line } : {}), ...(a.show ? { show: a.show } : {}), ...(a.state === 'choosing' ? kept : kept.sums ? { sums: kept.sums } : {}) }); },
     };
     return { hands, kept, why };

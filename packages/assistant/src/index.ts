@@ -24,3 +24,5 @@ export { foreign, named } from './tongues.ts';
 export { guard } from './guard.ts';
 export { notTold } from './confirm.ts';
 export * from './rhythm.ts';
+export { BODY } from './body-hint.ts';
+export { resolveDay } from './days.ts';

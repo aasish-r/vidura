@@ -89,3 +89,5 @@ export const onlyFile = (a: LabAnswers): boolean => a[WHOSE] === 'leave' || a[RO
 /** Can this answer be taken? A figure that is typed has to be one that this test can have in this unit. */
 export function fits(lab: Lab, a: LabAnswers, key: string, option: string): boolean { if (!key.startsWith(FIX) || option === 'out') return true; const r = lab.rows.find((x) => FIX + keyOf(x) === key); return !!r && (option === '' || !!put(r, option)) && !a[ROWS]; }
 export const cannotBe = (lab: Lab, key: string): string => { const r = lab.rows.find((x) => FIX + keyOf(x) === key); return L.lab.notPossible(named(testOf(r?.test ?? '')?.name ?? ''), r?.unit ?? ''); };
+/** What is said of it in the answer to the sentence beside it. */
+export const brief = (lab: Lab, a: LabAnswers): { n: number; day: Day } => ({ n: rowsNow(lab, a).filter((x) => !x.left).length, day: dayOf(lab, a) });

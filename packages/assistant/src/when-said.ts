@@ -6,6 +6,7 @@ import type { Act } from './acts.ts';
 import { clocked } from './clock.ts';
 import { dateOf, oneDay, rhythmIn, type Said, TOO } from './days-said.ts';
 import { daySaid } from './daywords.ts';
+import { fromNow, inClock } from './from-now.ts';
 import { END_SAID, type Rhythm } from './rhythm.ts';
 
 const NUMBERS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'], N = String.raw`(\d{1,3}|an?|half an|${NUMBERS.join('|')})`, count = (s: string): number => +s || (/^half/.test(s) ? 0.5 : /^an?$/.test(s) ? 1 : NUMBERS.indexOf(s.toLowerCase()) + 1);
@@ -19,6 +20,8 @@ export function oftenIn(said: string, today: Day): { read?: Said; over?: string;
   const whole = rhythmIn(said, today); if (!TOO.test(said) || (whole && !whole.odd && !BUT.test(whole.rest)) || !BUT.test(said)) return { ...(whole ? { read: whole } : {}), rest: said };
   const but = butFor(said), read = rhythmIn(but.rest, today); return { ...(read ? { read } : {}), ...(but.over ? { over: but.over } : {}), rest: but.rest };
 }
+/** "Remind me" in Hindi, with its small words. */
+const ASKS = /(?<![\p{L}\p{M}])(?:(?:mujh?e|muje|मुझे|zara|ज़रा)(?= .*(?:yaad|याद))|(?:(?:ko|ka|ki|ke|की|का|के|को) )?(?:yaad|याद) (?:dila\p{L}*(?: (?:do|dena|dijiye))?|kara\p{L}*(?: (?:do|dena))?|दिला[\p{L}\p{M}]*(?: (?:दो|देना))?|करा[\p{L}\p{M}]*(?: (?:दो|देना))?)(?: (?:ki|कि))?)(?![\p{L}\p{M}])/giu;
 export interface Timed { act?: Act; days?: Rhythm; over?: string; lost?: true; dates?: number[] }
 /** `read`: the reader of the phone. `alone`: nobody but the phone reads this sentence. */
 export function timed(said: string, o: { today: Day; now: Wall; country?: string }, read: (s: string) => Act | null): Timed | undefined {
@@ -26,8 +29,11 @@ export function timed(said: string, o: { today: Day; now: Wall; country?: string
   // "Remind me in 20 minutes to switch off the geyser": when stands before what.
   t = t.replace(/^(remind me) ((?:every|each|on|at|in|after|by|tomorrow|today|tonight|next|this|daily|weekly|once|the day after|the \d|\d|(?:mon|tues|wednes|thurs|fri|satur|sun)day).*?),? (?:to|that|about) (?!\d)(.+)$/i, '$1 to $3 $2');
   // Minutes and hours from now are an hour of the clock, and days from now are a date.
-  const soon = new RegExp(String.raw`(?<!\p{L})(?:(?:in|after) ${N} (minutes?|mins?|hours?|hrs?)|${N} (minutes?|mins?|hours?|hrs?) from now)(?!\p{L})`, 'iu').exec(t);
-  if (soon) { const all = Math.round(count(soon[1] ?? soon[3]) * (/^h/i.test(soon[2] ?? soon[4]) ? 60 : 1)) + +o.now.slice(11, 13) * 60 + +o.now.slice(14, 16), day = addDays(o.now.slice(0, 10), Math.floor(all / 1440)), at = all % 1440, h = Math.floor(at / 60); t = `${t.slice(0, soon.index)}${t.slice(soon.index + soon[0].length)}`.replace(/\s+/g, ' ').trim(); t = `${t} ${dated(day)} at ${h % 12 || 12}:${String(at % 60).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; }
+  // In Hindi the request stands anywhere: "mujhe 10 minute baad yaad dilana paani peena".
+  const soon = fromNow(t, o.now); if (soon) {
+    let what = `${t.slice(0, soon.at)} ${t.slice(soon.to)}`.replace(/\s+/g, ' ').replace(/ ,/g, ',').trim(); if (soon.hindi) { const bare = what.replace(ASKS, ' ').replace(/\s+/g, ' ').replace(/^[ ,]+|[ ,]+$/g, ''); what = !bare ? what : bare === what ? bare : `remind me to ${bare}`; }
+    t = `${what} ${dated(soon.day)} at ${inClock(soon.time)}`;
+  }
   t = t.replace(/(?<!\p{L})(?:on )?(?:the )?day after tomorrow(?!\p{L})/iu, dated(addDays(o.today, 2)))
     .replace(new RegExp(String.raw`(?<!\p{L})(?<!once |every |each )(?:(?:in|after) ${N} (days?|weeks?)(?: time)?|${N} (days?|weeks?) from (?:now|today))(?!\p{L})`, 'iu'), (_, a, b, c, d) => dated(addDays(o.today, count(a ?? c) * (/^w/i.test(b ?? d) ? 7 : 1))))
     .replace(/(?<![\d/])(?:on )?(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?(?![\d/])/, (all, a: string, b: string) => { const [d, m] = o.country === 'US' ? [+b, +a] : [+a, +b], day = m >= 1 && m <= 12 ? dateOf(d, m, o.today) : undefined; return day ? dated(day) : all; });

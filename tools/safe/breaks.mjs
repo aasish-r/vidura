@@ -28,6 +28,7 @@ const BREAKS = [
   ['the new address is not looked at afterwards', 'workers/online.ts', 'for (const at of [BASE, ...others(h).map((x) => `https://${x}`)])', 'for (const at of [BASE])', 'workers/shared/test/online.unit.test.ts', 'the page is asked for at both'],
   ['somebody who comes in at the new address is not asked for the old passkey', 'packages/phone/src/passkeys.ts', 'coming ? [...all.slice(first), ...all.slice(0, first)] : ', '', 'packages/phone/test/phone.test.ts', 'a passkey made at another address'],
   ['a closed sheet opens one for the other address', 'packages/phone/src/passkeys.ts', 'known ? [known] : ', '', 'packages/phone/test/phone.test.ts', 'a passkey made at another address'],
+  ['a forged ticket is now and then a good one', 'workers/forged.ts', "${ticket.at(-2) === 'A' ? 'B' : 'A'}${ticket.at(-1)}", 'AA', 'workers/shared/test/forged.unit.test.ts'],
   ['a raised number is not noticed', 'tools/safe/back.ts', 'now[i]! > online[i]!', 'false', 'tools/safe/test/back.test.ts'],
   ['the script goes on when a part does not answer rightly', 'workers/online.ts', 'right = why ? 0 : right + 1;', 'right++;', 'workers/shared/test/online.unit.test.ts', 'it stops at the first part'],
   ['a part that answers is not asked which version it is', 'workers/online.ts', 'return v === p.version ? undefined :', 'return v ? undefined :', 'workers/shared/test/online.unit.test.ts', 'the questions after each part'],

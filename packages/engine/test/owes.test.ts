@@ -1,4 +1,4 @@
-// Who paid, who owes, and what a balance knows: the table of docs/decisions/143, row by row. An account moves only by what left it or came into it.
+// Who paid, who owes, and what a balance knows: the table of docs/decisions/148, row by row. An account moves only by what left it or came into it.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';

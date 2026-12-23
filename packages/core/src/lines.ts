@@ -40,7 +40,7 @@ function paidBack(all: { n: number; h: Happening }[], line: Id): void {
   }
 }
 /** Was this paid after that balance of the same day was given? By their hours. What was told without an hour was paid after it when it was told after it, and a balance of the end of a day holds all of that day.
- *  A paper without an hour tells nothing about the order, and is held to be in the balance (docs/decisions/143). */
+ *  A paper without an hour tells nothing about the order, and is held to be in the balance (docs/decisions/148). */
 function after(s: Store, h: Happening, r: Happening): boolean {
   const at = h.when.start, of = r.when.start, told = (s.wrote(h.id, 'state') ?? '') > (s.wrote(r.id, 'state') ?? ''); if (!of) return !!at;
   if (at && at !== of) return at > of; return h.via !== 'read' && of !== `${r.when.day}T23:59` && told;

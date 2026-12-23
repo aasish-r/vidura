@@ -86,6 +86,29 @@ test('the day of Shanta, with large text: her tablets are read here, the questio
   // Asked to be reminded, and no hour: it says so, and an hour is one tap.
   await tell(page, 'Remind me to call Asha'); await expect(page.getByText('This does not ring yet. When shall I remind you?')).toBeVisible(); await button(page, 'No reminder').click(); await expect(button(page, 'No reminder')).toHaveCount(0);
 });
+test('a sentence nobody here can read, with a heavy word in it: the way to a person stands beside "Kept", large enough for a finger', async ({ page }) => {
+  await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, HARD); await button(page, 'No, keep it here').click(); await tell(page, 'since the wedding there is a lot of beating in that house');
+  const near = page.getByRole('button', { name: /^If somebody is in danger/ }); await expect(near).toBeVisible(); expect((await near.boundingBox())!.height).toBeGreaterThanOrEqual(43); await near.click();
+  await expect(page.getByText('I have told nobody.', { exact: false })).toBeVisible(); await expect(page.locator('a[href="tel:14416"]')).toBeVisible();
+});
+const HEAVY = 'since the wedding there is a lot of beating in that house', toHeavy = async (page: Page) => { await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, HARD); await button(page, 'No, keep it here').click(); await expect(page.getByText('This I can read here:')).toBeVisible(); await tell(page, HEAVY); await expect(page.getByRole('button', { name: /^If somebody is in danger/ })).toBeVisible(); };
+test('the way to a person is there: no example stands beside it, and the next ordinary sentence has one again', async ({ page }) => {
+  await toHeavy(page); await expect(page.getByText('This I can read here:')).toHaveCount(0); await expect(page.locator('.works')).toHaveCount(0);
+  await tell(page, HARD); await expect(page.getByText('This I can read here:')).toBeVisible(); await expect(page.getByRole('button', { name: /^If somebody is in danger/ })).toHaveCount(0);
+});
+test('the way to a person is there: a task is a quiet link behind it, large enough to touch, and still makes one', async ({ page }) => {
+  await toHeavy(page); const near = page.getByRole('button', { name: /^If somebody is in danger/ }), task = button(page, 'Make it a task'), look = (l: typeof task) => l.evaluate((e) => { const s = getComputedStyle(e); return [s.borderTopWidth, s.backgroundColor, s.textDecorationLine, s.fontSize, s.color].join(' '); });
+  expect(await look(task)).toBe(await look(near)); const a = (await near.boundingBox())!, b = (await task.boundingBox())!; expect(b.y).toBeGreaterThanOrEqual(a.y + a.height - 1); expect(b.height).toBeGreaterThanOrEqual(44); await task.click();
+  await expect(filed(page)).toHaveText(new RegExp(HEAVY, 'i')); await expect(button(page, 'Undo')).toBeVisible();
+});
+for (const [width, height, big] of [[320, 568, false], [360, 740, false], [390, 780, true], [320, 568, true]] as const) test(`the way to a person at ${width} by ${height}${big ? ' with large text' : ''}: it begins where the line above it does, and the say bar never covers it`, async ({ page }) => {
+  if (big) await grow(page, 'large'); await page.setViewportSize({ width, height }); await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, HARD); await button(page, 'No, keep it here').click(); await tell(page, 'since the wedding there is a lot of beating in that house');
+  const near = page.getByRole('button', { name: /^If somebody is in danger/ }); await expect(near).toBeVisible();
+  const free = () => near.evaluate((b) => { const r = b.getBoundingClientRect(), at = (y: number) => b.contains(document.elementFromPoint(r.left + r.width / 2, y)); return r.top >= 0 && r.bottom <= innerHeight && at(r.top + 3) && at(r.bottom - 3); });
+  // On the smallest phone with large text the answer fills the page, and one push of the finger brings it up.
+  if (big && height < 600) await page.evaluate(() => { scrollTo(0, document.documentElement.scrollHeight); }); await expect.poll(free).toBe(true);
+  const left = (l: ReturnType<typeof page.locator>) => l.evaluate((e) => { const all = document.createRange(); all.selectNodeContents(e); return Math.min(...[...all.getClientRects()].map((r) => r.left)); }); expect(Math.abs(await left(near) - await left(page.locator('.turn .voice').last()))).toBeLessThan(6);
+});
 test('a new person saves for something each month, asks about a purchase, and the cost names that goal; its page says so', async ({ page }) => {
   await page.goto('/?demo=new'); await button(page, 'Madam').click();
   await tell(page, 'Save 10,000 a month for Goa'); await expect(page.locator('.turn .voice')).toContainText('₹10,000 monthly, from Fri 1 Jan');

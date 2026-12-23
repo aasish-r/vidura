@@ -77,6 +77,8 @@ export interface Turn {
   shows?: { view: 'changed' | 'planned'; in: { change: string } } | { view: 'whatNow'; in: Record<string, never> };
   go?: Go;                        // the page a sentence asked for: "what do you know about me"
   quote?: { intro: Text; words: Text; go?: Go };                        // the person's own words after the last choice like this one
+  /** Beside "Kept": the way to the care page. Send `choose` with the key `care`. */
+  near?: Text;
   care?: { stay: Text; danger: Text; calls: { name: Text; tel: string; note?: Text }[]; foot?: Text };   // state `care`: who to call. Fixed words, never from a model
   mayRing?: true;                 // a medicine of this sentence is to ring here, or the question about its hour. A device that cannot ring says so under it
   provisional?: true;             // read without a model; will be read again

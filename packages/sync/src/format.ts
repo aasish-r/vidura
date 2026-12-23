@@ -27,7 +27,8 @@ async function wrap(v: unknown): Promise<Bytes> {
   out[0] = FORMAT; out.set(z, 1); return out;
 }
 async function unwrap(b: Bytes): Promise<unknown> {
-  if (b[0] !== FORMAT) throw new TooNew('written by a newer Vidura');
+  // A lower one is from an app before this, and is read. Whoever raises FORMAT must still know how each lower one is made.
+  if (b[0] < 1 || b[0] > FORMAT) throw new TooNew('written by a newer Vidura');
   return decode(await through(b.subarray(1), new DecompressionStream('deflate-raw')));
 }
 export const boxOut = (b: Box): Promise<Bytes> => wrap(b);

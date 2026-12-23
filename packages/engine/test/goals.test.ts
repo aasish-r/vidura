@@ -46,3 +46,16 @@ test('a balance that is said is a reading: of an account by name, and a loan is 
   const h = await e.once('haveOwe', {}); assert.deepEqual([h.have.map((r) => r.right), h.owe.map((r) => r.right), h.free?.text], [['₹40,000'], ['₹50,000'], 'Not promised yet: ₹40,000']);
   await e.run({ do: 'undo', change: a.change! }); assert.deepEqual((await e.once('haveOwe', {})).have, []);
 });
+const monthly = A('goal', { what: 'trip', amount: '5,000', repeat: 'monthly', day: 'today' });
+test('a goal that is forgotten takes its monthly deposit with it, and nothing leaves the account for it any more (#73)', async () => {
+  const { e, say } = start(); await say('Save 60,000 for a trip by March', trip); await say('Save 5,000 every month for the trip', monthly); const [goal] = e.store.things('goal'), coming = async () => (await e.once('track', { page: 'money' })).coming.map((r) => r.name); assert.equal(e.store.things('rhythm').length, 1); assert.ok((await coming()).length);
+  const d = await e.run({ do: 'forget', id: goal.id }); assert.equal(d.line, 'Forgotten, and what was to be put in each time with it.'); assert.deepEqual([e.store.things('rhythm').length, e.store.things('line').some((l) => l.line!.kind === 'fund'), await coming()], [0, false, []]);
+});
+test('what was put in stays with its line when the goal is forgotten, and only what was to come goes', async () => {
+  const { e, say } = start(); await say('Save 60,000 for a trip by March', trip); await say('Save 5,000 every month for the trip', monthly); const [r] = e.store.things('rhythm'), first = e.ctx().s.between('2026-12-17', '2027-02-01').filter((h) => h.thing === r.id); await e.run({ do: 'tick', id: first[0].id, done: true }); await e.run({ do: 'move', id: first[1].id, day: '2027-01-20' });
+  const fund = e.store.things('line').find((l) => l.line!.kind === 'fund')!.id; await e.run({ do: 'forget', id: e.store.things('goal')[0].id }); const left = e.ctx().s.between('2026-12-01', '2027-06-01').filter((h) => h.act === 'do'); assert.deepEqual(left.map((h) => [h.id, h.state]), [[first[0].id, 'done']]); assert.ok(e.store.find(fund)); assert.equal(e.store.things('rhythm').length, 0);
+});
+test('a goal that was changed by hand after its sentence was taken back stays when the last deposit goes (#63)', async () => {
+  const { e, say } = start(), one = await say('Save 60,000 for a trip by March', trip), two = await say('Save 5,000 every month for the trip', monthly); await e.run({ do: 'undo', change: one.change! }); const [goal] = e.store.things('goal'); assert.ok(goal);
+  assert.ok((await e.run({ do: 'edit', id: goal.id, set: { due: { day: '2027-05-31' } } } as never)).ok); await e.run({ do: 'undo', change: two.change! }); assert.equal(e.store.find(goal.id)?.due?.day, '2027-05-31');
+});

@@ -86,6 +86,7 @@ test('a model finds a wish that no word list knows, by one word of its own list,
   for (const what of ['', 'reads', 'buy my thing', '__proto__']) { const l = await withModel(A('help', { what })); assert.equal((await l.e.say(said)).state, 'done', what); }
   const l = await withModel(A('help', { what: 'health' }), A('task', { what: 'call the bank' })); await l.e.say('call the bank, and I want to look after myself somehow'); assert.ok(kept(l.e).includes('task Call the bank'));
 });
+test('before anybody else has read it, one strange word is enough to leave a sentence alone', () => { for (const s of ['I want to plan the wedding week', 'help me track the lizards in my life', 'I want to organise a money heist']) assert.equal(wishOf(s), undefined, s); assert.ok(wishOf('I want to plan my week')); });
 test('"Track headaches" says what to count, and is no wish', async () => { const l = life(); await l.e.say('Track headaches'); assert.deepEqual(kept(l.e), ['line Headaches']); });
 
 type Set3 = { wishes: [string, string, string][]; not: [string, string][] };

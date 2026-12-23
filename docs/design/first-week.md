@@ -9,13 +9,17 @@ Walking the eight [personas](../personas/README.md) through the drawn screens on
 1. **The fingerprint comes before the reason.** The canvas note says it follows straight after Hello. Shanta's bank told her never to do that. Ingrid leaves. Nobody has anything worth locking yet.
 2. **Hello does not say that this is an AI, or that words leave the phone.** Ingrid looks for it first. The model provider's [usage policy](https://www.anthropic.com/legal/aup) also requires telling people that they are dealing with an AI, at the start of a session or in the interface.
 3. **Two of the six examples cannot be answered on the first day.** "Where did my money go this month?" and "Can I take Friday off?" need records. A person who taps one meets an empty answer in the first minute.
-4. **Tapping an example files somebody else's life.** "Tap one to try it" on "Remind me to take my tablet at eight" would put a tablet in Kabir's day.
+4. **Tapping an example files somebody else's life.** "Tap one to try it" on "Remind me to take my tablet at eight in the morning" would put a tablet in Kabir's day.
 5. **The first promise cannot be kept as drawn.** "I will ask about the tablet at eight each morning" needs leave to notify. On Android 13 and later a new app's notifications are [off by default](https://developer.android.com/develop/ui/views/notifications/notification-permission) until the person allows them. Nothing on the screen asks. An inexact alarm may also arrive [up to an hour late](https://developer.android.com/develop/background-work/services/alarms); an exact one needs a permission that a new install does not have.
 6. **The money is in rupees and lakhs for everyone.**
 
 ## The first minute, word for word
 
 ### Hello · 0 seconds
+
+> **I have used Vidura before**
+
+This stands above everything, small and underlined. Whoever comes back has read the rest once, and at a slow reading speed that page was most of the wait. One tap asks for their own lock. (23 December, I1.)
 
 > *Good evening. I am Vidura. I keep track of things so that you do not have to.*
 
@@ -42,7 +46,7 @@ With no address: *What should I keep an eye on? One thing is enough, or everythi
 | Example | Why it is here |
 | --- | --- |
 | Dentist on Tuesday at four, and call the landlord | Shows that a messy sentence is welcome. **First in the list** |
-| Remind me to take my tablet at eight | The commonest daily thing, and it repeats |
+| Remind me to take my tablet every morning at eight | The commonest daily thing, and it repeats |
 | Paid 600 for dinner | Money with no symbol: the currency is the phone's |
 | I want to save for a trip by March | A goal, and Vidura asks how much |
 | Count my headaches | Something watched, with no target |
@@ -65,10 +69,12 @@ The card "Now in your Vidura", with where each thing went, and Undo. Then **one*
 | Order | If | Vidura says | Button |
 | --- | --- | --- | --- |
 | 1 | Something has a time | To ring you at eight, I need your phone's leave. | Allow |
-| 2 | The browser may forget, or this is the third thing kept | Lock this with your fingerprint. It then opens on your other devices too, and I never receive the fingerprint. | Lock it |
+| 2 | The browser may forget, or this is the third thing kept. Again after a week, while one lost device would take everything | Lock this with your fingerprint. It can then open on your other devices too, and I never receive the fingerprint. | Lock it |
 | 3 | A connection bears on what was said | Doctor's appointments can come from your calendar. | Connect |
 
 > That is all the setup there is.
+
+This line is said only once something besides this one device opens the records.
 
 If the phone says no to 1: *Then I will not ring. The tablet waits in your day.* It is not asked again unless the person asks for a reminder.
 
@@ -112,7 +118,7 @@ Lines need weeks. Until a line has three readings it is a row with a count, not 
 | 5 | Offer to read bank mail, if three payments were typed | "You have typed four payments. Your bank's mail could do that." |
 | Any, once | Offer the "Say it" tile on the phone, after the third sentence that was spoken. Shown on one day only, and never again after a no | "“Say it” can stand among your phone's quick settings. One press there, and I listen." |
 | 6 | Nothing | |
-| 7, Sunday, after 17:00 | Offer to place what has no day | *Three things have no day. Shall I place them?* |
+| 7, Sunday, after 17:00 | Offer to place what has no day | *Three things have no day. Shall I place them?* With one thing, its name: *Call the landlord has no day. Shall I place it?* |
 
 **Two silent days:** nothing. **A week of silence:** nothing. There is no "we miss you". On the return, the day opens at now, one line says what matters, and the days between are blank and not counted.
 

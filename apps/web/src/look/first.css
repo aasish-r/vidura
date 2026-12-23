@@ -1,6 +1,8 @@
 /* The first minute */
 .first { padding: calc(64px + var(--roof)) 24px 0; display: grid; gap: 24px; max-width: 480px; }
 .first.hello { padding-top: calc(clamp(40px, 13vh, 112px) + var(--roof)); }
+/* Above the greeting, where reading begins, and small enough that somebody new reads on past it. */
+.first .back-again { margin: -24px 0 -8px; }
 .first h2 { font: var(--type-body); font-weight: 500; color: var(--ink-2); }
 .first .notice { font: var(--type-meta); color: var(--ink-2); margin-top: -8px; }
 .notice a, a.in-line { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
@@ -9,6 +11,14 @@
 .people-say, .people-say ul { display: grid; gap: 8px; }
 .people-say button { width: 100%; min-height: 44px; padding: 10px 16px; border: 1px solid var(--field); border-radius: var(--radius-band); background: var(--surface); text-align: left; }
 .people-say .foot { padding: 2px 0 0; }
+/* The yes and the no to a model. The page scrolls under them, and they stay above the bar. */
+.may-go { position: sticky; bottom: calc(var(--say) + var(--safe) + var(--keyboard)); z-index: 1; margin: 0 16px; padding: 12px 16px 16px; background: var(--surface); border-radius: 0 0 var(--radius-card) var(--radius-card); }
+.card:has(+ .may-go) { border-end-start-radius: 0; border-end-end-radius: 0; padding-bottom: 12px; }
+.card:has(+ .may-go) p + p { margin-top: 10px; }
+.may-go .pair { margin-top: 10px; }
+.gutter-card + .card { margin-top: 16px; }
+.laptop .may-go { margin-inline: 0; }
+.works { margin-top: 16px; }
 .now-in .list-row { min-height: 54px; }
 .now-in .list-row .row-in { padding-block: 8px; }
 .now-in + .button, .now-in + .undone { margin-top: 8px; }
@@ -16,6 +26,7 @@
 .offer p { flex: 1; min-width: 0; }
 .offer .button { flex: none; }
 .card + .card.offer, .card + .undo-row + .card.offer { margin-top: 16px; }
+.card + .lock-offer, .card + .undo-row + .lock-offer { margin-top: 16px; }
 .day-line + .card.offer { margin-bottom: 12px; }
 [data-text='large'] .card.offer { flex-direction: column; align-items: flex-start; }
 

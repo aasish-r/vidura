@@ -103,7 +103,7 @@ export function mergeOf(s: Store, held: { joining?: Joining; /** For tests. 1: e
     /** Everything two devices must agree on: each field, who wrote it, every version of a person's words, and what is forgotten. */
     face() {
       const recs = [...s.regs].sort(([a], [b]) => (a < b ? -1 : 1)).map(([id, g]) => { const r = s.recs.get(id) as unknown as Record<string, unknown> | undefined;
-        return [id, ...Object.keys(g).sort().filter((f) => g[f].at).map((f) => [f, g[f].at, r?.[f], g[f].more ?? []])]; }).filter((x) => x.length > 1);
+        return [id, ...Object.keys(g).sort().filter((f) => g[f].at).map((f) => [f, g[f].at, f === 'gone' ? s.isOff(id) || undefined : r?.[f], g[f].more ?? []])]; }).filter((x) => x.length > 1);
       return digest(canon([recs, [...s.forgotten].sort()]));
     },
     trim(before) { s.trim(before); },

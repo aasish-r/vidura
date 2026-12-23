@@ -58,6 +58,19 @@ The lead asked for 800 ms on a fair machine with 50,000 records, where it was ne
 - **SQLite's program** was fetched only after the thread had read all of its own code. The page compiles it meanwhile and hands it over. If it cannot, the thread fetches it itself, with three tries.
 - **The price:** the empty page with its bar stands some 40 ms later on that machine, because the thread now has work at the same time.
 
+## Later: a sentence said as the day appears
+
+With 50,000 records such a sentence waited over three seconds on a slow phone: one to read everything, 0.4 to put it together, and more than one and a half to read the sentence and answer. In turn on one machine, five openings each, the middle wait went from 3,224 ms to 2,488. The first day is as fast as before.
+
+- **The old half of the history comes later.** After some years nearly every change is too old to be undone and says only which fields it wrote. Reading those took more than a quarter of the time, and an ordinary sentence asks for none of them. They stay on the disk until somebody asks (`Log` in `packages/core/src/store.ts`) or until a quiet moment. Whoever asks for one, or walks through all, gets all of them, so nothing can be missing, only slower. A change that can still be undone is always read at once, whatever its date. `packages/core/test/later.test.ts` asks two stores the same things in any order, one that read everything and one that did not.
+- **One sentence draws the pages once.** It changes the records up to three times, and every page was made again each time. Now they are made when the answer is there, or as soon as the sentence waits for something itself, such as a model.
+- **The practice waits for a sentence.** On a slow phone it began in the middle of the real one.
+- **Two walks through all records are gone** that nobody needed: one for what the phone reads was made up to five times, and the words for a day were made ready for "Lunch 400".
+
+**Tried and dropped:** fetching the rules while the records are read. The answer came 330 ms sooner after the records, and the records 315 ms later, because it is one thread.
+
+**The price:** an undo, or a look at an old sentence, in the first second after the opening waits for the rest of the history: about a tenth of a second here, four tenths on a slow phone.
+
 ## Nothing gets past the rules because they are not there yet
 
 - **There is one way to them,** `read` in `host.ts`. A sentence, a choice and an answer all go through it, and it gives them to nobody before the file is there. So a sentence said early waits. Nothing of it is written down, sent, sealed or answered meanwhile.

@@ -1,4 +1,4 @@
-import { addDays, type Future, instant, isThing, noDay, type Rec, sideOf, type Thing, tooNew, wallAt, weigh } from '@vidura/core';
+import { addDays, type Future, instant, isThing, noDay, type Rec, sideOf, type Thing, tooNew, wallAt, weigh, livedOn } from '@vidura/core';
 import { count } from '@vidura/assistant/lines';
 import type { TaskViews } from '../views/tasks.ts';
 import type { Ctx, Impl } from '../views/types.ts';
@@ -44,7 +44,7 @@ function lapsed(c: Ctx, q: Thing): string | undefined { const h = c.s.get(q.ques
 const renewal = (q: Thing) => q.question!.kind.startsWith('renewal');
 export const bellViews: Pick<Impl<TaskViews>, 'bell'> = {
   bell(c) {
-    const { questions, tasks, papers, apart } = waiting(c), n = questions.length + tasks.length + papers.length + apart.length + (c.place.eight ? 1 : 0), decided = c.s.things('question').filter((t) => t.state === 'done' && t.closed?.slice(0, 10) === wallAt(c.w.now, c.w.zone).slice(0, 10));
+    const { questions, tasks, papers, apart } = waiting(c), n = questions.length + tasks.length + papers.length + apart.length + (c.place.eight ? 1 : 0), decided = c.s.things('question').filter((t) => t.state === 'done' && !!t.closed && livedOn(c.w, t.closed) === c.today);
     const days = (q: Thing) => { const e = q.question?.expires?.slice(0, 10); return !e ? undefined : e <= addDays(c.today, 1) ? L.decideToday : `${L.decideBy} ${c.f.day(e, { from: c.today })}`; };
     return {
       ...(c.place.notice ? { notice: { text: c.place.notice, go: { to: 'devices' as const } } } : {}),
@@ -55,7 +55,7 @@ export const bellViews: Pick<Impl<TaskViews>, 'bell'> = {
         ...questions.map((q) => ({ id: q.id, ...(days(q) ? { when: days(q)! } : {}), title: q.name, ...(guessed(q) ? { guess: L.guessSealed } : {}),
           futures: waysOf(c, q).map(({ key, f }) => futureCard(c, f, key, { ...(renewal(q) ? { next: f.costs.some((x) => x.k === 'without') ? L.cancelYourself : L.renewsItself } : {}) })) })),
         ...decided.map((q) => {
-          const change = [...c.s.history.values()].filter((x) => !x.old && x.ops.some((o) => o.id === q.id && o.f === 'state' && o.v === 'done')).at(-1)?.at, g = guessed(q), right = record(c, q.question!.kind), stop = `ask:${q.question!.kind}`;
+          const change = [...c.s.history.fresh()].filter((x) => x.ops.some((o) => o.id === q.id && o.f === 'state' && o.v === 'done')).at(-1)?.at, g = guessed(q), right = record(c, q.question!.kind), stop = `ask:${q.question!.kind}`;
           return { id: q.id, title: lapsed(c, q) ?? q.name, futures: [], ...(change ? { decided: { change, ...(g ? { guess: { text: g, ...(right.length >= ENOUGH ? { right, note: L.guessNote(right.filter(Boolean).length, right.length) } : {}) } } : {}),
             ...(right.length >= BLOCK && right.filter(Boolean).length >= BLOCK - 2 && !c.s.find(stop) ? { offer: { id: stop, line: L.stopAsking(c.address ? `, ${c.address}` : ''), options: [{ key: 'stop', label: 'Stop asking' }, { key: 'keep', label: 'Keep asking' }] } } : {}) } } : {}) };
         }),

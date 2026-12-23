@@ -1,16 +1,20 @@
 name: Web app
+run-name: "Web app${{ inputs.only && inputs.only != 'all' && format(', only {0}', inputs.only) || '' }}"
 on:
   push:
     branches: [main, build/first, build/ui]          # where work is joined. A team tests on its own machine (docs/testing.md) and starts this by hand when it needs it
     paths: ['.github/actions/**', 'apps/web/**', 'apps/front/**', 'packages/**', 'workers/**', 'docs/design/tokens.json', '.github/workflows/web.yml', 'package-lock.json']
   workflow_dispatch:
-    inputs: { sealed: { description: 'Sealed facts, twenty times over', type: boolean, default: false } }
+    inputs:
+      sealed: { description: 'Sealed facts, twenty times over', type: boolean, default: false }
+      only: { description: 'One part and not all ten machines. The name of the run says so, and it does not count as the whole', type: choice, options: [all, speed, world, pictures, breaks], default: all }
 permissions: { contents: read }
 # A newer push stops the run of the one before, but not where work is joined: every team waits for that answer, and it was cut off four times out of seven.
-concurrency: { group: 'web-${{ github.ref }}', cancel-in-progress: "${{ github.ref != 'refs/heads/build/first' && github.ref != 'refs/heads/build/ui' }}" }
+concurrency: { group: "web-${{ github.ref }}${{ inputs.only != 'all' && inputs.only || '' }}", cancel-in-progress: "${{ github.ref != 'refs/heads/build/first' && github.ref != 'refs/heads/build/ui' }}" }
 jobs:
   # Each browser on a machine of its own.
   pictures:
+    if: ${{ !inputs.only || inputs.only == 'all' || inputs.only == 'pictures' }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     strategy: { fail-fast: false, matrix: { browser: [chromium, webkit], half: [1, 2] } }
@@ -39,7 +43,7 @@ jobs:
         with: { name: 'traces-${{ matrix.browser }}-${{ matrix.half }}', path: apps/web/test-results, retention-days: 7, if-no-files-found: ignore }
   # Both browsers' pictures together, and beside the drawn ones, also when a test was red.
   sheets:
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && (!inputs.only || inputs.only == 'all' || inputs.only == 'pictures') }}
     needs: pictures
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -58,6 +62,7 @@ jobs:
         with: { name: pictures, path: apps/web/pictures, retention-days: 14 }
   # A life of 50,000 records on a slowed processor: opening, a tick, the first sentence, and what the engine holds. Alone on its machine.
   speed:
+    if: ${{ !inputs.only || inputs.only == 'all' || inputs.only == 'speed' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     outputs: { slow: '${{ steps.measure.outputs.slow }}' }
@@ -94,6 +99,7 @@ jobs:
         env: { BOTH_WAYS: "${{ (github.ref_name == 'main' || github.ref_name == 'build/first') && 'yes' || 'no' }}" }
   # Breaks one rule at a time and expects its test to fail.
   breaks:
+    if: ${{ !inputs.only || inputs.only == 'all' || inputs.only == 'breaks' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy: { fail-fast: false, matrix: { include: [{ place: usual, share: 0/2 }, { place: usual, share: 1/2 }, { place: world, share: 0/2 }, { place: world, share: 1/2 }] } }
@@ -109,6 +115,7 @@ jobs:
         working-directory: apps/web
   # The whole way, from an invite to a lost phone, against our own server in Cloudflare's local runtime.
   world:
+    if: ${{ !inputs.only || inputs.only == 'all' || inputs.only == 'world' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

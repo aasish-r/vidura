@@ -49,6 +49,12 @@ What goes wrong for her: she writes "ya se la di" and there are two tablets it c
 
 She stops using it when it asks her again about a tablet she has given.
 
+## The second device
+
+It is Wednesday, 10:30, and you are at your desk at the school. In the night your father fell in the bathroom; you held him and wrote nothing down. The clinic may ring any moment, and at the desk your phone stays in the bag, because the headmistress does not like to see it. You can take it out when you need it. The computer in front of you belongs to the school, and others use it too.
+
+You want what you have on your phone, here on the screen, so that you can read it out when they ring.
+
 ## Five tasks
 
 1. **First open.** Get it to keep her father's two tablet times. *Done when they are filed under him, not under her, in under a minute.*

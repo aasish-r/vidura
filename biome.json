@@ -38,7 +38,8 @@
       "includes": [
         "**/test/**",
         "**/tools/**",
-        "**/e2e/**"
+        "**/e2e/**",
+        "workers/breaks.mjs"
       ],
       "linter": {
         "rules": {

@@ -217,7 +217,31 @@ R4 asked for these. No model writes them. `{…}` is filled by the phone. The Hi
 | Futures without a model's line | If you do, {thing} moves to {day}. | Haan ho to {thing} ka din {day} ho jayega. |
 | Something to take every day that nobody can place. It is a medicine until they say no | Is {thing} a medicine? | Kya {thing} dawai hai? |
 | A medicine, and no hour was said | At what time, for {thing}? | {thing} kitne baje? |
+| The same, with a part of the day: three hours as buttons, and another | At what time each morning? | Roz subah kitne baje? |
 | The same, for one taken more than once a day | At what times, for {thing}? | {thing} kis kis waqt? |
+| "Stop" with a medicine, and it was read as something to do | Shall I end the reminder for {thing}? End it, Leave it | {thing} ki yaad dilana band karun? Band karein, Rehne dein |
+| A medicine whose name is close to one on record | Is this your {thing}, or a new one? {thing}, A new one: {name} | Yeh aapki {thing} hai, ya nayi? |
+| Beside every hour that is offered: the words stay, and nothing is filed | No reminder | Yaad mat dilao |
+| The ring about an open hour. No name in it | You asked me to remind you at 6. Morning or evening? | |
+| The same, with a part of the day, or with no hour | You asked me to remind you in the evening. At what time? | |
+| Nothing can ring on this phone | Notifications are off, so nothing can ring. It waits in your day. Open settings | |
+| Nothing can ring in a browser | A page in a browser cannot ring. It waits in your day. | |
+| A medicine, and no day was said. It is filed, and one tap changes it | {thing}, every day at {time}. Only today | {thing}, har roz {time}. Sirf aaj |
+| Somebody asked to be reminded, and no hour was said or could be read. It stands on the list, with hours to tap | This does not ring yet. When shall I remind you? | Yeh abhi nahi bajega. Kab yaad dilana hai? |
+| A button for an hour of a medicine, when no day was understood | {time}, every day | Roz {time} |
+| What a medicine was said with and nobody understood, before the question | I did not understand “{words}”. | “{words}” samajh nahi aaya. |
+| A medicine that is not to be taken | Kept. Nothing rings for this. | Rakh liya. Iske liye kuch nahi bajega. |
+| An hour of today that has passed, before the question | {time} has passed today. | Aaj {time} nikal gaya. |
+| Of two medicines one is refused, and the other is asked about | This does not ring yet. Shall I ring for “{thing}”? | Yeh abhi nahi bajega. Kya “{thing}” ke liye bajana hai? |
+| Nobody can tell which one is refused | This does not ring yet. Which one shall I ring for? | Yeh abhi nahi bajega. Kiske liye bajana hai? |
+| Buttons for a medicine with an end or a weekday | {time}, every day until {day} · {time}, every week from {day} | Roz {time}, {day} tak · Har hafte {time}, {day} se |
+| An hour, and nothing to it | What shall I remind you of then? | Us waqt kya yaad dilana hai? |
+| Before the question about the yes: what it is good for, what leaves, that a no is fine, who it is | With an AI service I can read longer sentences too, like this one. It gets what you say and the few records an answer needs, without the names, addresses and numbers I recognise. If not, I still do reminders, lists and money here, and everything you say is kept. The service is Claude, by Anthropic. | Ek AI service ke saath lambi baatein bhi padhi ja sakti hain, jaise yeh wali. Use aapki baat milti hai, aur jawab ke liye zaroori thode records. Jo naam, pate aur number pehchane jate hain, woh nahi jate. Nahi bhi ho, to reminder, list aur paise ka hisaab yahan chalta rahega, aur aapki har baat rakhi jayegi. Yeh service Anthropic ka Claude hai. |
+| The question, which stands with its two answers | May I ask an AI service to read longer sentences? | Kya lambi baatein padhne ke liye ek AI service se poocha ja sakta hai? |
+| Its answers, neither bolder than the other | Yes, you may · No, keep it here | Haan, poochh lein · Nahi, yahin rahe |
+| After a no | This I can read here: Lunch 400 | Yeh yahan padha ja sakta hai: Lunch 400 diye |
+
+**For the native readers, first of all:** the question about the yes and what explains it (every line that begins with `mayGo` in `lines.ts` and `abroad.ts`). It is the one thing somebody agrees to, so a wrong tone or a wrong word costs more there than anywhere else.
 | A dose that was left out | Noted. {thing}, left out {day}. | Likh liya. {thing}, {day}, nahi li. |
 | Could not file | I kept your words but could not file them. | Aapki baat rakh li, par samajh nahi paya. |
 | Model refused or failed | That one did not work. Your words are kept. | Yeh nahi hua. Aapki baat rakh li hai. |

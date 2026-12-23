@@ -50,6 +50,12 @@ test('today goes along with the first look: drawn at once for whoever asks, befo
     const again: string[] = []; client.watch('day', { day: TODAY }, (out) => { again.push(canon(out)); }); await until(() => again.length > 0); await rest(); assert.deepEqual(again, [drawn[1]], 'what was sent along is not shown any more'); close();
   }
 });
+test('a window that is told that everything is forgotten keeps no day: whoever asks for today afterwards gets nothing, also when it was asked a moment before', async () => {
+  const { s, client, close } = pair(), day = await demoEngine().once('day', { day: TODAY }), drawn: unknown[] = [], watch = () => client.watch('day', { day: TODAY }, (out) => { drawn.push(out); }), start = { locale: 'en-IN', zone: 'Asia/Kolkata' }; client.status(() => {});
+  s.look(nothingYet(start, { dayAt: TODAY }), async () => day); await rest(); watch(); await rest(); assert.equal(drawn.length, 1, 'until then it is drawn at once');
+  watch(); client.end(nothingYet(start, { trouble: 'forgetting' })); await rest(); assert.equal(drawn.length, 1, 'asked just before'); watch(); await rest(); assert.equal(drawn.length, 1, 'asked afterwards');
+  client.end(nothingYet(start, { trouble: 'held' })); watch(); await rest(); assert.equal(drawn.length, 1); close();
+});
 test('a worker that never spoke did not load: the page is told, and nothing waits for ever. One that spoke is not called broken', async () => {
   const { s, client, close } = pair(), troubles: unknown[] = []; client.status((x) => troubles.push(x.trouble)); const asked = assert.rejects(client.once('tasks', { side: 'work' }), /NotOpen/); client.broken(nothingYet({ locale: 'en-IN', zone: 'Asia/Kolkata' }, { trouble: 'broken' })); await asked; assert.deepEqual(troubles, ['broken']); await assert.rejects(client.run(DO[0]), /NotOpen/, 'nor what is asked later'); const later: unknown[] = []; client.status((x) => later.push(x.trouble)); assert.deepEqual(later, ['broken'], 'and who comes late is told');
   s.attach(demoEngine()); await until(() => troubles.length > 1); client.broken(nothingYet({ locale: 'en-IN', zone: 'Asia/Kolkata' }, { trouble: 'broken' })); assert.deepEqual(troubles, ['broken', undefined]); close();

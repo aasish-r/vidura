@@ -1,5 +1,5 @@
 // What Vidura says after writing something down. Fixed sentences only: no model words a confirmation.
-import { addDays, dow } from '@vidura/core';
+import { addDays, dow, nightOf, type Day } from '@vidura/core';
 import type { Deed, When } from './acts.ts';
 import type { Hands } from './hands.ts';
 import { abroad, OFTEN_ABROAD } from './abroad.ts';
@@ -7,6 +7,7 @@ import { count, say, type Voice } from './lines.ts';
 import { aroundNow, dayAs } from './tongues.ts';
 import { inSentence } from './phrase.ts';
 import { TODO } from './shapes.ts';
+import { rhythmText } from './rhythm.ts';
 
 export type Speaker = Pick<Hands, 'f' | 'me'>;
 const HI: Record<string, string> = { today: 'aaj', tomorrow: 'kal', yesterday: 'kal' }, PARTS = { morning: 'subah', afternoon: 'dopahar', evening: 'shaam', night: 'raat' };
@@ -17,15 +18,18 @@ const HOUR = { morning: '09:00', afternoon: '14:00', evening: '19:00', night: '2
 function whenAbroad(w: When, h: Speaker, code: string): string {
   const today = h.me.today, country = h.me.country, monday = addDays(today, -((dow(today) + 6) % 7));
   if (w.part) return dayAs(code, `${w.day ?? today}T${HOUR[w.part]}`, today, country);
-  const day = w.day ? dayAs(code, w.day, today, country) : w.week ? (w.week === monday || w.week === addDays(monday, 7) ? aroundNow(code, w.week === monday ? 0 : 1, 'week', country) ?? '' : dayAs(code, w.week, today, country)) : w.month ? new Intl.DateTimeFormat(code, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${w.month}-01T00:00:00Z`)) : '';
+  const day = tonight(w, h) ? dayAs(code, `${today}T${HOUR.night}`, today, country) : w.day ? dayAs(code, w.day, today, country) : w.week ? (w.week === monday || w.week === addDays(monday, 7) ? aroundNow(code, w.week === monday ? 0 : 1, 'week', country) ?? '' : dayAs(code, w.week, today, country)) : w.month ? new Intl.DateTimeFormat(code, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${w.month}-01T00:00:00Z`)) : '';
   return [day, w.at ? `${AT[code] ?? ''} ${h.f.clock(w.at)}`.trim() : ''].filter(Boolean).join(' ');
 }
+/** An hour after midnight that is still to come, in the night this day ends with: the calendar has it tomorrow, and nobody says so. */
+const tonight = (w: When, h: Speaker): boolean => { const at = w.day && w.at && `${w.day}T${w.at}`; return !!at && w.day! > h.me.today && nightOf(at) === h.me.today && at > h.me.now; };
 /** "Saturday at 10:00", "tomorrow morning", "next week". Empty when nothing was said about when. */
 export function whenText(w: When, h: Speaker, v: Voice): string {
   if (v.other) return whenAbroad(w, h, v.other);
   const hi = v.lang === 'hi', today = h.me.today, monday = addDays(today, -((dow(today) + 6) % 7));
   let day = '';
-  if (w.day) { day = h.f.day(w.day, { from: today }); if (hi) day = HI[day.toLowerCase()] ?? day; }
+  if (tonight(w, h)) day = hi ? `${HI.today} ${PARTS.night}` : 'tonight';
+  else if (w.day) { day = h.f.day(w.day, { from: today }); if (hi) day = HI[day.toLowerCase()] ?? day; }
   else if (w.week) day = w.week === monday ? (hi ? 'is hafte' : 'this week') : w.week === addDays(monday, 7) ? (hi ? 'agle hafte' : 'next week') : h.f.day(w.week, { from: today });
   else if (w.month) day = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${w.month}-01T00:00:00Z`));
   if (w.at) return day ? `${day}${hi ? ', ' : ' at '}${h.f.clock(w.at)}` : h.f.clock(w.at);
@@ -42,12 +46,18 @@ export const aboutWhat = (what: string): string => what.trim().replace(new RegEx
 const MANY = /(?:[^s]s|\band\b.*)$/i;
 /** Vidura tells nobody anything, and says so where somebody else is touched. */
 export const notTold = (who: string, v: Voice): string => (who ? say('untold', { who: cap(who) }, plainVoice(v)) : say('untoldBare', {}, plainVoice(v)));
+/** On more than one day a week, not on every day, or with a first or a last day: then the days are said in full. */
+export const hasDays = (d: Deed): boolean => !!d.days || (!!d.dose && !!d.repeat && (!!d.when.untilDay || (d.repeat === 'daily' && !!d.when.day)));
+/** "every day but Sunday", "every Monday and Thursday, until Friday", "every day, from Monday". */
+export const daysText = (d: Deed, h: Speaker, v: Voice): string => { const code = v.other ?? v.lang ?? 'en', day = (x: string) => whenText({ day: x as Day }, h, v), text = rhythmText({ ...d.days, ...(d.when.day ? { from: d.when.day } : {}), ...(d.when.untilDay ? { until: d.when.untilDay } : {}) }, code, day), often = d.days ? '' : abroad(OFTEN_ABROAD, d.repeat ?? 'daily', v.other) ?? (v.lang === 'hi' ? OFTEN.hi : { ...OFTEN.en, daily: 'every day', weekly: 'every week', monthly: 'every month' })[d.repeat ?? 'daily']; return [often, text].filter(Boolean).join(', '); };
 /** The one or two sentences after a change. `v` says how they are addressed and in which language. */
 export function confirm(deeds: Deed[], h: Speaker, v: Voice, untold?: string): string {
   // Two sentences at the most, so with several things at once this one goes before the one about a day that is missing: that stands in the list.
   if (untold !== undefined && deeds.length) return `${deeds.length === 1 ? confirm(deeds, h, v) : say(deeds.length === 2 ? 'both' : 'several', { n: count(deeds.length, v.other ?? v.lang) }, v)} ${notTold(untold, v)}`;
   if (!deeds.length) return say('kept', {}, v);
   if (deeds.length > 1) {
+    // Two medicines are not only "kept": it is said when each of them rings.
+    if (deeds.length < 5 && deeds.every((d) => d.dose && d.when.at && !d.heard)) return deeds.map((d) => confirm([d], h, plainVoice(v))).join(' ');
     const n = count(deeds.length, v.other ?? v.lang);
     if (deeds.some((d) => d.heard)) return say('heardSeveral', { n }, v);
     const plain = deeds.some((d) => PLAIN.has(d.do)), open = deeds.filter((d) => d.do === 'task' && !d.repeat && !Object.keys(d.when).length);
@@ -66,6 +76,7 @@ export function confirm(deeds: Deed[], h: Speaker, v: Voice, untold?: string): s
     case 'borrow': return d.part && who ? say('partTheirs', { who: cap(who), amount }, v) : who ? say('youOwe', { who: cap(who), amount }, v) : say('youOweBare', { amount }, v);
     case 'task': case 'event': {
       const thing = cap([(d.dose || d.what).trim(), amount].filter(Boolean).join(', '));                 // "The electricity bill, ₹1,814": a sum that was said is said again
+      if (d.when.at && hasDays(d)) return say('thingOn', { thing, days: daysText(d, h, v), time: h.f.clock(d.when.at) }, v);
       if (d.dose && d.repeat === 'daily' && d.when.at) return say('tablet', { thing, time: h.f.clock(d.when.at) }, v);
       if (!when) return say('thingNoDay', { thing }, v);
       return d.repeat ? say('thingRepeats', { thing, when, often: abroad(OFTEN_ABROAD, d.repeat, v.other) ?? OFTEN[v.lang === 'hi' ? 'hi' : 'en'][d.repeat] }, v) : say('thing', { thing, when }, v);

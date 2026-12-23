@@ -34,10 +34,10 @@ const LEADS: Record<Tongue, { sure?: RegExp; from?: RegExp; until: RegExp; befor
   es: { sure: /^(?:desde|partir)$/, until: /^hasta$/, before: /^antes$/, after: /^(?:despues|tras)$/, but: /^(?:excepto|salvo|menos)$/, to: /^(?:a|al|hasta)$/ }, pt: { sure: /^(?:desde|partir)$/, until: /^ate$/, before: /^antes$/, after: /^(?:depois|apos)$/, but: /^(?:exceto|menos|salvo)$/, to: /^(?:a|ao|ate)$/ }, fr: { sure: /^(?:dès|partir)$/, until: /^jusqu\w*$/, before: /^avant$/, after: /^apres$/, but: /^(?:sauf|excepte)$/, to: /^(?:au|a|jusqu\w*)$/ },
   de: { sure: /^ab$/, until: /^bis$/, before: /^vor$/, after: /^nach$/, but: /^(?:ausser|bis auf)$/, to: /^bis$/ }, it: { sure: /^partire$/, from: /^(?:da|dal|dalla|dall)$/, until: /^fino$/, before: /^prima$/, after: /^dopo$/, but: /^(?:tranne|eccetto|salvo)$/, to: /^(?:a|al|alla|fino)$/ },
 };
-const BETWEEN = /^(?:the|on|this|el|la|le|il|o|den|dem|der|am|zum|zur|de|del|du|da|do|di|dal|a|al|alla|ao|au|s)$/;
+const BETWEEN = /^(?:the|on|in|im|en|em|this|el|la|le|il|o|den|dem|der|am|zum|zur|de|del|du|da|do|di|dal|a|al|alla|ao|au|s)$/;
 /** What stands in front of a day, or behind it in Hindi, and says how it is meant. */
 function leads(p: Place, kind: 'sure' | 'from' | 'until' | 'before' | 'after' | 'but'): boolean {
-  if (p.in.includes('hi')) { const [x, y] = p.ahead; if (x === 'ke' && ((/^baad$/.test(y ?? '') && kind === 'after') || (/^(?:alawa|siva|siwa|sivay)$/.test(y ?? '') && kind === 'but')) || (/^(?:chhodkar|chhod|chodkar)$/.test(x === 'ko' ? y ?? '' : x ?? '') && kind === 'but')) return true; if (x === 'se' ? kind === (/^(?:pehle|pahale|pahle)$/.test(y ?? '') ? 'before' : 'from') : x === 'tak' && kind === 'until') return true; }
+  if (p.in.includes('hi')) { const [x, y] = kind === 'but' && p.ahead[0] === 'tak' ? p.ahead.slice(1) : p.ahead; if (x === 'ke' && ((/^baa?d$/.test(y ?? '') && kind === 'after') || (/^(?:alawa|alava|siva|siwa|sivay)$/.test(y ?? '') && kind === 'but')) || (/^(?:chh?od[ae]?kar|chh?od)$/.test(x === 'ko' ? y ?? '' : x ?? '') && kind === 'but')) return true; if (x === 'se' ? kind === (/^(?:pehle|pahale|pahle)$/.test(y ?? '') ? 'before' : 'from') : x === 'tak' && kind === 'until') return true; }
   for (const w of p.back) { if (p.in.some((code) => LEADS[code][kind]?.test(w))) return true; if (!BETWEEN.test(w)) return false; } return false;
 }
 /** Weeks, days or months that are counted, or a word for "while": then it is said for how long, and nothing ends for good. */
@@ -54,7 +54,9 @@ function belongs(p: Place, said: string, name: string, places: Place[]): boolean
   return all.some((w, k) => is(w) && !mine.has(k) && marks.slice(...(k < p.i ? [at[k] + 1, at[p.i]] : [at[end] + 1, at[k]])).every((x) => light(x)));
 }
 /** "From 4 to 10 January": the second of two days that are joined, with nothing between them but the word that joins them. */
-const joined = (p: Place, places: Place[]): Place | undefined => { const q = places[places.indexOf(p) + 1]; if (!q || q.to <= p.from) return undefined; const between = p.ahead.slice(0, q.i - p.end - 1), [first, ...rest] = between; return between.length === q.i - p.end - 1 && !!first && q.in.some((code) => LEADS[code].to.test(first)) && rest.every((w) => BETWEEN.test(w)) && !between.includes(',') ? q : undefined; };
+const joined = (p: Place, places: Place[]): Place | undefined => { const q = tied(p, places); return q && q.to > p.from ? q : undefined; };
+/** Whichever of the two comes first: "4 January to 28 December" is joined as well, and nobody can tell what it means. */
+const tied = (p: Place, places: Place[]): Place | undefined => { const q = places[places.indexOf(p) + 1]; if (!q) return undefined; if (p.dash) return q; const between = p.ahead.slice(0, q.i - p.end - 1), [first, ...rest] = between; return between.length === q.i - p.end - 1 && !!first && q.in.some((code) => LEADS[code].to.test(first)) && rest.every((w) => BETWEEN.test(w)) && !between.includes(',') ? q : undefined; };
 const REMOVES = /^(?:remove|delete|take|clear|cross|strike|cancel|drop|skip|hata\w*|quita\w*|saca\w*|borra\w*|elimina\w*|retir\w*|tira\w*|togli\w*|leva\w*|cancel\w*|annul\w*|supprim\w*|enlev\w*|streich\w*|losch\w*|entfern\w*)$/, NEVER = /^(?:no|not|kein\w*|nicht|sin|sem|pas|stop|quit|end|nahi\w*|nahin|nahim|band|mat|non|niente|basta)$/;
 /** Words that end a thing for good, when nothing else is said beside it and its name. */
 const ENDS = /^(?:stop|quit|end|ended|over|finished|anymore|more|good|ever|forever|all|every|whole|entire|series|completely|altogether|band|khatam|bas|terminar?|acab\w*|dejar|deja|parar?|todas?|todos?|siempre|sempre|mais|mas|plus|arret\w*|toute?s?|beende\w*|aufhoren|mehr|alle|ganz|basta|smett\w*|piu|tutt[ei])$/;
@@ -95,6 +97,36 @@ export function takenOff(w: When, said: string, name: string, x: Standing, place
   return given ? { span } : { ask: [{ span }, ...(next ? [{ on: next.day }] : [])] };
 }
 
+/** Words that leave something out and nothing else, with what stands behind them, or in Hindi before them. "But" alone is not one of them. */
+export const exceptIn = (said: string, loose = false): string | undefined => (/(?<!\p{L})(?:except|excluding|excepto|exceto|excepté|sauf|außer|ausser|tranne|eccetto)(?!\p{L}).*$/isu.exec(said) ?? /^.*?(?<!\p{L})(?:chhod ?kar|ke (?:alawa|siva|siwa|sivay)|छोड़ ?कर|छोड़ ?कर|के अलावा|के सिवा(?:य)?)(?![\p{L}\p{M}])/isu.exec(said) ?? (loose ? /(?<!\p{L})(?:but|not|aber|nicht|pero|no|mas|não|mais|pas|ma|non)(?!\p{L}).*$/isu.exec(said) : null))?.[0].replace(/[.!।]+$/, '');
+/** "28 December and 4 January": nothing stands between them but what makes a list. */
+const listed = (p: Place, before: Place): boolean => { let n = p.i - before.end - 1; if (n > 3) return false; for (const w of p.back) { if (w !== ',' && n-- === 0) return true; if (!/^(?:and|or|nor|not|und|y|e|et|aur|o|ou|oder|ya|,)$/.test(w) && !BETWEEN.test(w)) return false; } return true; };
+/** The days that something which comes again leaves out: "every Monday except 28 December", "but not on 4 January, nor on the 11th". A weekday by its name alone is a rule of its own ("every day but Sunday"). `rest`: is anything left of these words when they are read? */
+export function leftOutDays(places: Place[], said: string): { days: Place[]; other?: string } {
+  // "At seven, but on 4 January at eight" is another hour, and no day off. That cannot be filed, so it is said back.
+  const twice = (said.match(/(?<!\p{L})(?:at|um|a las|às|à|alle) \d{1,2}/giu) ?? []).length > 1; let other: string | undefined;
+  const NOT = /^(?:not|nor|nicht|no|nao|pas|non)$/, out: Place[] = []; let open = false;
+  /** "Except from 24 to 26 December": the word that opens a stretch of days stands between. */
+  const OPENS = /^(?:from|between|vom|von|del|desde|du|dal|do|de)$/, leftOut = (p: Place, upTo?: Place) => (upTo ? leads({ ...p, back: p.back.filter((w) => !OPENS.test(w)) }, 'but') || leads(upTo, 'but') : leads(p, 'but'));
+  let skip = -1; for (const [i, p] of places.entries()) {
+    if (i === skip) continue;
+    // "Except Fridays and 28 December": the Fridays are a rule of their own, and the date is left out as well.
+    const upTo = joined(p, places), back = !upTo && !!tied(p, places), past = p.back.findIndex((w) => !/^(?:and|or|nor|on|the|,|(?:sun|mon|tues|wednes|thurs|fri|satur)days?)$/.test(w)), too = past > 0 && /^(?:except|excluding|but)$/.test(p.back[past]) && p.back.slice(0, past).some((w) => /days?$/.test(w)), own = leftOut(p, upTo) || too || p.back.find((w) => !BETWEEN.test(w))?.match(NOT) || (p.in.includes('hi') && /^nahi+n?$/.test((upTo ?? p).ahead.find((w) => !/^(?:ko|tak)$/.test(w)) ?? '')), more: boolean = open && i > 0 && listed(p, places[i - 1]);
+    open = !!own || more; if (!open || p.plain) continue; if (upTo || back) skip = i + 1;
+    if (back || (twice && /^(?:at|um|a|as|alle)$/.test((upTo ?? p).ahead[0] ?? ''))) other = /(?<!\p{L})(?:but|except|excepto|exceto|salvo|sauf|außer|ausser|tranne|aber|pero|mas|mais|ma)(?!\p{L}).*$/iu.exec(said)?.[0].replace(/[.!]+$/, ''); else out.push(upTo ? { ...p, to: upTo.to, end: upTo.end } : p);
+  } return { days: out, ...(other ? { other } : {}) };
+}
+const BOTH = /^(?:both|each|dono|donon|beide|beides|ambos|ambas|entrambi|entrambe|deux)$/;
+/** Whose exception is it, where several things stand in one sentence or two: the one that is named last before it, in the same sentence if there is one, and all of them beside "both". Nothing, when none of them is found. */
+export function whose(p: Place, places: Place[], said: string, names: string[]): string[] {
+  if ([...p.back, ...p.ahead].some((w) => BOTH.test(w))) return names;
+  const text = said.normalize('NFC'), ts = [...text.matchAll(/[\p{L}\p{M}]+|\d+/gu)], dated = new Set(places.flatMap((x) => Array.from({ length: x.end - x.i + 1 }, (_, k) => x.i + k))); let n = 0;
+  // A point ends a sentence, but not in "24. bis 26. Dezember".
+  const sentence = ts.map((m, i) => { const was = ts[i - 1], gap = was ? text.slice(was.index + was[0].length, m.index) : ''; if (/[!?;।\n]/.test(gap) || (/\.\s/.test(gap) && (!/^\d+$/.test(was[0]) || (/^\p{Lu}/u.test(m[0]) && !dated.has(i))))) n++; return n; });
+  // "Morning walk" and "evening walk": only the word that they do not share tells them apart.
+  const at = names.flatMap((name) => { const every = words(name).filter((w) => w.length > 2), only = every.filter((w) => !names.some((y) => y !== name && words(y).some((x) => alike(x, w)))), own = only.length ? only : every; return ts.flatMap((m, i) => (own.some((w) => alike(w, bare(m[0]))) ? [{ name, i }] : [])); }), here = at.filter((x) => sentence[x.i] === sentence[p.i]), before = (xs: typeof at) => xs.filter((x) => x.i < p.i).sort((a, b) => b.i - a.i)[0];
+  const one = before(here) ?? here.sort((a, b) => a.i - b.i)[0] ?? before(at); return one ? [one.name] : [];
+}
 /** Which one of several days is moved. `turn`: this one. `ask`: these, and nobody can tell. `none`: a day was named on which it does not stand. `days`: to which day is what nobody can tell. */
 export function movedFrom(w: When, x: Standing, { places, loose }: { places: Place[]; loose: number[] }, today: Day): { turn?: Turn; ask?: Turn[]; none?: Day; days?: Day[] } {
   const next = x.turns.find((t) => !t.over) ?? x.turns[0]; if (!x.repeats || !w.day || !next) return {};

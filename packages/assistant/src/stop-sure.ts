@@ -33,6 +33,7 @@ export const SMALL = new Set(`please pls plz kindly now i it my the a taking rem
  la el mi las ahora pastilla medicina o os as meu minha agora remedio comprimido le ma mon maintenant medicament comprime je ich die das den meine meinen jetzt bitte tablette medikament il lo mia mio adesso pastiglia compressa medicinale`.split(/\s+/).map(bare));
 const APART = new Set('please pls plz kindly sir madam thanks bitte kripya ji'.split(' '));
 const PHRASES = all("(?:ki|ka) (?:goli|dawai|dawa|davai|tablet)|(?:the |my )?reminders? (?:for|of)|reminding me (?:of|about|to take)|por favor|per favore|s'il (?:te|vous) pla[iî]t|deja de tomar|pare de tomar|arr[eê]tez? de prendre|smetti di prendere|thank you");
+const GOOD = all('for good|for ever|forever|for always|hamesha(?: ke liye)?|हमेशा|para siempre|de vez|para sempre|pour de bon|pour toujours|f[uü]r immer|ganz|per sempre');
 const ALARM = all('alarms?|अलार्म|alarma|alarme|wecker|sveglia'), BOX = all('no more □ (?:tablets?|pills?|capsules?|strips?|medicines?)|no more (?:tablets?|pills?|capsules?|strips?) (?:of )?□');
 /** For a dose whose hour has come these say only which one. */
 const WHICH = new Set('dose one evening morning afternoon night noon raat subah shaam dopahar at wali'.split(' ').map(bare));
@@ -74,9 +75,14 @@ const of = (d: Deed, meds: Medicine[]): Medicine | undefined => (d.do === 'drop'
 export function firstHeard(given: Deed[], said: string, h: Hands, v: Voice): { deeds: Deed[]; kept?: string; question?: Asks } {
   let question: Asks | undefined; const meds = h.me.medicines ?? [], kept: string[] = [], deeds = given.flatMap((d0) => {
     let d = d0; const own = d.do === 'drop' && !d.dose && d.id?.includes('@') ? meds.find((x) => x.at && x.id === d.id!.split('@')[0]) : undefined;
-    // "Took it", and then "Forget it": the drop is about the dose that was marked. What was taken never becomes left out, and what is left out is not left out again (#86).
-    if (own?.doses?.some((x) => x.id === d.id && x.took)) d = { ...d, id: own.id, dose: own.name, what: own.name, when: { day: h.me.today } };
-    else if (own && !own.doses?.some((x) => x.id === d.id) && hear(said, own.name).how !== 'leaves') { const next = silentTill(own, h); if (next) { question ??= beginAgain(own, next, h, v); kept.push(offTill(own, next, h, v)); return []; } }
+    // "Took it", and then "Forget it": what was taken never becomes left out by that, only by "I did not take it" (#86). "Skip it" is then about another one, and is asked.
+    if (own) {
+      const how = hear(said, own.name).how, all = { ...d, id: own.id, dose: own.name, what: own.name, when: {} }, mark = own.doses?.find((x) => x.id === d.id);
+      if (mark?.took) { if (how !== 'told') d = how === 'leaves' ? all : { ...all, when: { day: h.me.today } }; }
+      // What is left out is not left out again. "For good" is another wish, and is asked with its days.
+      else if (!mark && has(said, GOOD)) d = all;
+      else if (!mark && (how === 'ends' || how === 'neither')) { const next = silentTill(own, h); if (next) { question ??= beginAgain(own, next, h, v); kept.push(offTill(own, next, h, v)); return []; } }
+    }
     const m = of(d, meds); if (!m) return [d]; const x = hear(said, m.name);
     if (x.not) { const next = silentTill(m, h); if (next) question ??= beginAgain(m, next, h, v); kept.push(next ? offTill(m, next, h, v) : ringsOn(m, h, v)); return []; }
     return [d.do === 'drop' && !d.when.day && x.today ? { ...d, when: { ...d.when, day: h.me.today } } : d];

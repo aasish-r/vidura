@@ -44,15 +44,15 @@ My own 24 trial starts are left out of this table.
 
 ## The critical path to the first testers
 
-23 December, 05:17 UTC, by the keeper.
+23 December, 05:57 UTC, by the keeper.
 
 1. **Vidura is online for the owner since 04:55: 1e762529,** the same as `trial/next`. Nothing that is online is changed in place (`STEPS` in `workers/vault/src/tables.ts`, the protocol, what a device keeps). Before every join: `git diff --name-only 1e762529 <commit> -- workers packages/sync/src packages/crypto/src packages/core/src/schema.ts packages/engine/src/saved.ts`.
-2. **`build/step7` 087e15c** holds everything but the hours: `taken` 09c6740, `last-day`, `one-copy-new`, `room`, `faster`, `personas`, `no-connection`, `nothing-changed-read`, `undo-tick`, `ends`, `first-spend`, `promises`. Its six runs are asked for: check and web on 087e15c, the other four on 980a9b0 (the same app). It becomes `trial/next` when they are green, and with a yes from E1 and W1.
-3. **After it, in this order:** G1's `said-hours` (2 pm rings at two at night without it, "every Monday" never rings, "till the 24th" never ends), I1's `true-ring` (I1 puts it on `step7`), `taken` d3d1e06, `build/bucket` (S1; the first change of the servers since we are online).
-4. **The six other testers, and the owner's next version, wait for the hours.** Nobody trusts Vidura with a real tablet before that.
-5. **Findings of weight high** (security, round 9: three), with their teams, privately. Masking: `vidura-private` issue 28, V4. No `build/first` before they are mended.
-6. **Size:** 1,456 KB of 1,480, the medicines' file 15 of 20, what weighs a choice 46 of 60 in a file of its own. `npm run opening` names what is over; look at its exit code.
-7. Wait: `care-first` (on `build/care-on-step4` 4bedf2ff; C2), `easy-in` (I1; the only branch that changes servers, protocol and disk), `weigh3` after 4efae7f (set eleven).
+2. **`build/step7` 730fdc3** becomes `trial/next` when its engine run with the Mac, 51257627028, says that "Buy a ladder" is there once in Safari, and with a yes from E1 (`first-spend`) and W1 (`promises`). One planted fault is not noticed there, "whose tablet it is, dropped by a reader"; `taken` b70b3a1 mends it. All other runs are green.
+3. **`build/step8` 4ab1cf2** holds the hours. All unit tests, check and evaluation sets are green. It waits for `said-hours-read` (V1), `day-said` and `this-once` (G1), then `taken` b70b3a1 and `five-tongues` 3b52069 (#76, 38 KB of room; V4 reads). Then all runs once, the engine with the Mac. **It is the owner's next version, and what the testers begin on.**
+4. **`build/step9` 882bcee** is a base without runs: `bucket`, `two-devices`, `right-one`. Then, each settled by its author: `issue-73-money` (O2), `true-ring` (I1), `said-true` (E1). The six runs once, at the end.
+5. **Findings of weight high** (security, round 9: three), with their teams, privately. No `build/first` before they are mended.
+6. **Size** with `five-tongues`: 602 KB of 700 before the first day, 1,441 of 1,480 for every opening. `npm run opening` names what is over; look at its exit code.
+7. Wait: `care-first` (`build/care-on-step7`; C2, or C4 if C2 has not written by 06:30), `easy-in` (I1), `weigh3` after 4efae7f (set eleven).
 8. One whole run on one commit, every speed for a fair machine, syncing the long way. Then `build/first`, which only the lead opens. #9 last.
 
 Merge by the commit that was approved, never by the name of a branch. Look at the exit code of lint. `npm run lines` asks all seven lists. Read the answer of a check before writing about it.

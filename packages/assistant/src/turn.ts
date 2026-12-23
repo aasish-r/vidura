@@ -981,7 +981,7 @@ async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v: Voice
     // What an investment would cost is shown, and nobody words it as a choice of ours: the line says that Vidura picks none.
     const o = await (await speak()).weigh(said, w, h, mask, refusal ? async () => ({ ok: false, why: 'offline' }) : send, v);
     if (o.what && !refusal) return ask({ need: 'what', said }, v, a);
-    const line = [refusal ?? reason(o.why) ?? o.line, onlyEnglish(o.voice ?? v, o.tongue)].filter(Boolean).join(' ');
+    const line = [refusal ?? reason(o.why) ?? o.line, onlyEnglish(o.voice ?? v, o.tongue, refusal ?? reason(o.why) ?? o.line)].filter(Boolean).join(' ');
     if (o.bare) return { ...a, state: 'done', line };
     return { ...a, state: 'choosing', line, order: { lead: o.lead, yes: o.yes, no: o.no, ...(o.quote && w.earlier ? { quote: w.earlier.id } : {}) }, uses: w.earlier && o.why === undefined ? [w.earlier.id] : [] };
   }
@@ -1007,7 +1007,7 @@ async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v: Voice
   if (!any()) return { ...a, state: 'done', line: gap ? say('gap', { days: [...new Set(seen.missing.map((m) => gap(m, h.me.today, { lang: v.other ?? v.lang, country: h.me.country }).text || `"${m}"`))].join(', ') }, quiet) : [nothingOf(words), onlyEnglish(v)].filter(Boolean).join(' ') };
   h.step({ state: 'done', show: seen.found.map((f) => f.id) });
   const o = await (await speak()).recall(said, seen, h, mask, send, v), told = o.none && !o.show.length && !seen.sums.length;
-  return { ...a, state: 'done', line: [reason(o.why) ?? (told ? nothingOf(words) : o.line), onlyEnglish(v, o.tongue)].filter(Boolean).join(' '), show: o.show, uses: a.sent.some((s) => s.job === 'recall') ? seen.found.slice(-30).map((f) => f.id) : [] };
+  return { ...a, state: 'done', line: [reason(o.why) ?? (told ? nothingOf(words) : o.line), onlyEnglish(v, o.tongue, reason(o.why) ?? (told ? nothingOf(words) : o.line))].filter(Boolean).join(' '), show: o.show, uses: a.sent.some((s) => s.job === 'recall') ? seen.found.slice(-30).map((f) => f.id) : [] };
 }
 
 const SHOULD = /^(?:should i|shall i|can i|could i|is it (?:ok|okay|fine) if i|kya (?:main|mai) )\s*(.{3,80}?)\s*(today|tonight|tomorrow|on \w+day)?\s*\?$/i;

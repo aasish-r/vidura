@@ -491,9 +491,10 @@ export const voiceFor = (address: string, said: string): Voice => { const other 
 export const readyFor = async (...said: string[]): Promise<boolean> => { if (hasFive() || !said.some((x) => claimed(foreign(x)))) return false; let late: ReturnType<typeof setTimeout> | undefined;
   try { return await Promise.race([fillFive().then(() => true), new Promise<boolean>((no) => { late = setTimeout(no, 4000, false); })]); } catch { return false; } finally { clearTimeout(late); } };
 /** "I read Polish, but I can only answer in English so far." Empty when they are answered in their own language.
+ *  `line`: what it stands under. The note is in the language of that, and in no third one.
  *  `heard`: the language as the model that read the question names it. A name is said when only one of the two has one, or both have the same. When they disagree, no name. */
-export const onlyEnglish = (v: Voice, heard = ''): string => {
-  const theirs = codeOf(heard), spoken = v.other ?? (v.lang === 'hi' ? 'hi' : 'en'), code = v.reads && v.reads !== 'xx' ? (theirs && theirs !== v.reads ? 'xx' : v.reads) : theirs && theirs !== spoken && theirs !== 'en' && theirs !== 'hi' && !claimed(theirs) ? theirs : v.reads ?? '';
+export const onlyEnglish = (v: Voice, heard = '', line = ''): string => {
+  const theirs = codeOf(heard), spoken = v.other ?? ((line ? tongue(line) : v.lang) === 'hi' ? 'hi' : 'en'), code = v.reads && v.reads !== 'xx' ? (theirs && theirs !== v.reads ? 'xx' : v.reads) : theirs && theirs !== spoken && theirs !== 'en' && theirs !== 'hi' && !claimed(theirs) ? theirs : v.reads ?? '';
   if (code && spoken === 'hi') return named(code) ? say('onlyHindi', { language: named(code) }, v) : '';
   return !code || v.other ? '' : named(code) ? say('onlyEnglish', { language: named(code) }, v) : say('onlyEnglishBare', {}, v);
 };

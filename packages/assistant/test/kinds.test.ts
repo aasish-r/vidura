@@ -273,3 +273,19 @@ test('what comes back every week costs every week, a sum they named is in the li
   assert.match((await ask('they pay 900 for it. teach on sunday?', skipped)).sent, /They named \S+, and no fact has it/);
   assert.match((await ask('lend my cousin 5000?', [f('F1', 'yes', 'fund', '{F1} from School', 500000)])).sent, /whether and when it comes back is not known/);
 });
+
+// What two readers turned down in set twelve.
+test('an answer is in the language of the question, also where the phone takes one language for its neighbour', async () => {
+  const facts = [f('F1', 'yes', 'skipped', 'Sábado con Noa, this time')], said = 'me ofrecen bajar a 38 metros yo solo, 500 pavos en mano el sábado. me tiro o no'; assert.equal(foreign(said), 'es');
+  // The phone hears Portuguese, the model Spanish: the line stands when it is Spanish, and a Portuguese one is never shown.
+  const near = 'a proposta no sábado, com a Noa em casa'; assert.equal(foreign(near), 'pt');
+  assert.equal((await ask(near, facts, { tongue: 'Spanish', line: 'El sábado con Noa se queda fuera esta vez.' })).line, 'El sábado con Noa se queda fuera esta vez.');
+  for (const s of [said, near]) assert.doesNotMatch((await ask(s, facts, { tongue: 'Spanish', line: 'Sozinho a 38 metros, não há ninguém para ajudar.' })).line, /Sozinho|não/);
+});
+test('the note about the language is in the language of the line above it', () => {
+  const hi = { address: '', lang: 'hi' as const }; assert.match(onlyEnglish(hi, 'Marathi', 'He comes every day without missing one.'), /^I read Marathi, but/); assert.match(onlyEnglish(hi, 'Filipino', 'The rebond takes 500 from the fund.'), /^I read Filipino, but/); assert.match(onlyEnglish(hi, 'Marathi', 'Roz aata hai, aur yeh bahut kuch kehta hai.'), /samajh aati hai/);
+});
+test('an occasion is no place, and an office phrase is no answer', async () => {
+  for (const s of ['uwi sa Pasko', 'money for Pasko', 'viaje de Navidad', 'Geld für Ostern']) assert.equal(new Mask({ people: [], places: [] }).hide(s), s);
+  const a = await ask('swap my bbq for his smoker?', [f('F1', 'no', 'without', 'A smoker')], { line: 'Nothing else has to give way for the smoker.' }); assert.doesNotMatch(a.line, /give way/);
+});

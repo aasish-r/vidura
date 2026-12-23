@@ -235,6 +235,7 @@ const TASKS = new Set(['moved', 'skipped', 'late', 'unplaced', 'shorter']);
 export function misspoken(line: string, facts: Fact[], said: string, lost: boolean, two = false): string[] {
   const bad: string[] = [], own = line.replace(/["“][^"”]*["”]/g, '');
   if ((!two && STILL.test(own)) || /\bfits?,? with(?:out)?\b|\bshorter by\b/i.test(own)) bad.push("a scheduler's words");
+  if (/(?<!\p{L})(?:nothing|no (?:one|thing)) (?:else |here )?(?:(?:has|have|needs) to |must |will |would )?gives? way(?!\p{L})/iu.test(own)) bad.push("an office's words: say what is different about the thing itself");
   for (const f of facts) if (f.kind === 'less' && OWED.test(thingOf(f)) && new RegExp(`(?<!\\p{L})(?:gets?|has|have|receives?|with|of|goes|queda con|ha|fica com|hat|a|tiene|tem) \\{${f.id}\\} (?:less|menos|in meno|a menos|weniger|de moins)(?! (?:to|towards?|for|para|per|pour|für)(?!\\p{L}))|(?:ko|mein) \\{${f.id}\\} kam (?:mil|ja)`, 'iu').test(own)) bad.push('a debt that seems to shrink');
   if (!lost) for (const f of facts) if (f.kind === 'less' && new RegExp(`\\{${f.id}\\} (?:would |will )?(?:go|goes|come|comes) (?:in)?to\\b`, 'i').test(own)) bad.push('money that never comes in, spoken of as money that does');
   if (SOMEBODY_ELSE.test(own) && inPerson(said, facts)) bad.push('somebody else in a place that is theirs alone');

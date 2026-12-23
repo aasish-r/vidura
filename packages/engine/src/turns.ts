@@ -1,7 +1,7 @@
 // One sentence, from the moment it is said to the answer that stays with it. The assistant decides what is meant; everything it needs is given here, and every write is made here.
 // Few writes, each whole: the words at once, what goes to a model right before it goes, then the one change they caused, then the answer. A stop between any two loses nothing and does nothing twice.
 import { ruleText } from './answers/rows.ts';
-import { dosesNow } from './doses.ts';
+import { dosesNow, ringsNow } from './doses.ts';
 import { addDays, currencyOf as unitIn, type Day, deviceOf, doseName, EVENED, facts, type Future, givesWay, type Happening, type Id, instant, isDose, isDoseId, isTask, isThing, mins, type Proposal, type Rec, sentField, type Thing, wall, ways, weighty, type World, goesBy, livedOn } from '@vidura/core';
 import { again, type Answer, blank, fillIndia, lacksIndia, NoTable, type Hands, type Input, type JobName, meant, type Me, type Medicine, type Named, notTold, type Option, type Query, say, sealed, type Standing, type Sent, settle, type Took, turn, type Voice, type Weighed, type Why, without, type Asks, asTask, type Pending, voiceFor } from '@vidura/assistant';
 import { reminds } from '@vidura/assistant/remind';
@@ -126,7 +126,8 @@ export function turnsOf(o: Told): Turns {
           const f = file(now, deeds, id, me.currency, here), by = deeds.every((d) => d.do === 'plan_day' || d.do === 'plan_week') ? 'vidura' : c.w.me, was = asPlanned(c, f.recs.map((x) => x.id)), ch = f.recs.length ? c.s.commit(by, f.recs, { from: id }) : undefined;
           const touches = deeds.some((d) => d.do === 'move' || d.do === 'drop') ? untold(now, was) : undefined;
           for (const x of f.forget) forget(c, [x, ...goesWith(c, x)]);
-          return { ...(f.cannot ? { cannot: f.cannot } : {}), change: ch?.ops.length ? ch.at : '', ...(ch?.ops.length && touches !== undefined ? { untold: touches } : {}), ...(f.placed !== undefined ? { placed: f.placed, left: f.left ?? 0 } : {}) };
+          const rings = ringsNow(now, deeds);
+          return { ...(rings.length ? { rings } : {}), ...(f.cannot ? { cannot: f.cannot } : {}), change: ch?.ops.length ? ch.at : '', ...(ch?.ops.length && touches !== undefined ? { untold: touches } : {}), ...(f.placed !== undefined ? { placed: f.placed, left: f.left ?? 0 } : {}) };
         });
       },
       async undo(yes) { return o.change((c) => { const { of: ids, ...b } = takeBack(c, id, yes); if (b.is !== 'nothing') from(ids); return b; }); },

@@ -75,8 +75,10 @@ export interface Deed {
   owes?: true;                   // lend, borrow: somebody owes, and the sentence does not say that money went from one to the other. No account moves for it (docs/decisions/148)
   flow?: 'in' | 'out';           // log: this was put into an account or a fund, or taken out of it. It is not what is there now
   left?: true;                   // log of a dose: it was left out, and not taken
+  picked?: true;                 // drop or log of a medicine: the person chose it by a button, so which one is not asked again
   all?: true;                    // drop of a medicine: "all of them", every hour it has. Which one is not asked again
   resumes?: true;                // a medicine: what was left out of it and is still to come is due again. Nothing is added
+  goesOn?: true;                 // with `resumes`: its last day goes as well, because the person said so
   clause?: string;               // with `left`: the part of the sentence that speaks of this medicine
   heard?: true;                  // read without a model. Shown "as heard" until it is read again
 }

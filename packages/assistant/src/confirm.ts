@@ -2,7 +2,7 @@
 import { parseAmount } from './amounts.ts';
 import { addDays, dow, nightOf, type Day } from '@vidura/core';
 import type { Deed, When } from './acts.ts';
-import type { Hands } from './hands.ts';
+import type { Hands, Rings } from './hands.ts';
 import { abroad, OFTEN_ABROAD } from './abroad.ts';
 import { count, say, type Voice } from './lines.ts';
 import { aroundNow, dayAs } from './tongues.ts';
@@ -40,10 +40,13 @@ export function whenText(w: When, h: Speaker, v: Voice): string {
 
 /** "Metformin: off from Tue 5 Jan to Thu 7 Jan. It rings again on Fri 8 Jan." The same before the yes and after it. */
 export function offLine(d: Deed, thing: string, h: Speaker, v: Voice): string {
-  const s = d.pause!.says!, quiet = { ...v, address: '' }, other = (x: Day) => x.slice(0, 4) !== h.me.today.slice(0, 4), day = (x: Day) => (v.other ? new Intl.DateTimeFormat(v.other, { weekday: 'short', day: 'numeric', month: 'short', ...(other(x) ? { year: 'numeric' as const } : {}), timeZone: 'UTC' }).format(new Date(`${x}T00:00:00Z`)) : `${h.f.day(x)}${other(x) && !/\d{4}/.test(h.f.day(x)) ? ` ${x.slice(0, 4)}` : ''}`);   // another year is always written
+  const s = d.pause!.says!, quiet = { ...v, address: '' }, day = dayIn(h, v);
   if (!s.last) return s.before ? say('offFrom', { thing, first: day(s.first), last: day(s.before) }, quiet) : say('offFromNow', { thing, first: day(s.first) }, quiet);
   const again = s.next ? say('ringsAgain', { next: day(s.next) }, quiet) : say('ringsNoMore', {}, quiet); return `${s.last === s.first ? say('offOn', { thing, first: day(s.first) }, quiet) : say('offSpan', { thing, first: day(s.first), last: day(s.last) }, quiet)} ${again}`;
 }
+export const dayIn = (h: Speaker, v: Voice) => (x: Day): string => { const other = x.slice(0, 4) !== h.me.today.slice(0, 4); return v.other ? new Intl.DateTimeFormat(v.other, { weekday: 'short', day: 'numeric', month: 'short', ...(other ? { year: 'numeric' as const } : {}), timeZone: 'UTC' }).format(new Date(`${x}T00:00:00Z`)) : `${h.f.day(x)}${other && !/\d{4}/.test(h.f.day(x)) ? ` ${x.slice(0, 4)}` : ''}`; };   // another year is always written
+/** Every line that names an hour of a medicine names its first ring too, where that is not the next one, and an end that stands. */
+export const ringsSay = (all: Rings[] | undefined, h: Speaker, v: Voice): string => { const day = dayIn(h, v), quiet = { ...v, address: '' }; return [...new Set((all ?? []).flatMap((r) => [...(r.next ? [say('ringsAgain', { next: day(r.next) }, quiet)] : []), ...(r.last ? [say('lastIs', { day: day(r.last) }, quiet)] : [])]))].join(' '); };
 /** Nothing about a body, a debt or a loss carries the address. */
 const PLAIN = new Set(['log', 'track', 'borrow', 'forget', 'words', 'note']);
 export const plainVoice = (v: Voice): Voice => ({ ...v, address: '' });
@@ -61,7 +64,7 @@ export const daysText = (d: Deed, h: Speaker, v: Voice): string => { const code 
 export function confirm(deeds: Deed[], h: Speaker, v: Voice, untold?: string): string {
   // Nobody loses a term of classes without seeing it: whenever more than one day went, the first and the last of them are named, whatever else is said.
   const day = (x: Day) => whenText({ day: x }, h, v), gone = deeds.filter((d) => d.off).map((d) => { const { first, last } = d.off!, s = last ? say('firstLast', { a: day(first), b: day(last) }, plainVoice(v)) : say('firstAll', { a: day(first) }, plainVoice(v)); return deeds.length > 1 ? `${cap(d.what)}: ${s}` : s; });
-  return [done(deeds, h, v, untold), ...deeds.filter((d) => d.but).map((d) => butNot(d, h, v)), ...gone].join(' ');
+  return [done(deeds, h, v, untold), ...new Set(deeds.filter((d) => d.but).map((d) => butNot(d, h, v))), ...gone].join(' ');
 }
 /** "Except Mon 28 Dec.": what was left out is said back, or nobody knows that it was heard. */
 export function butNot(d: Deed, h: Speaker, v: Voice): string {

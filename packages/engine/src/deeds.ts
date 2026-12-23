@@ -160,7 +160,7 @@ class Filing {
     this.change([...kept, { ...r, rule }]);
   }
   private medicine(x0: Deed): void {
-    if (x0.resumes) { for (const t of this.hours(x0.dose!)) this.lift(t.id, this.c.today); return; }
+    if (x0.resumes) { for (const t of this.hours(x0.dose!)) { if (x0.goesOn && t.rule!.until && t.rule!.until !== t.rule!.from) { const { until: _, ...on } = t.rule!; this.put({ ...t, rule: on }); } this.lift(t.id, this.c.today); } return; }
     const { c } = this, name = (x0.dose || medicineIn(x0.what) || x0.what).trim(), x = x0, day = x.when.day ?? c.today;
     const there = [...this.d.things()].find((t) => t.role === 'line' && t.line?.unit === 'dose' && t.state !== 'dropped' && sameDose(t.name, name)), rule: Rule = x.repeat ? { ...this.rule(x), ...(x.when.untilDay ? { until: x.when.untilDay } : {}) } : { freq: 'day', from: day, until: day, at: x.when.at, minutes: 60 };
     // Said twice, it is one medicine: the same hours are not written down a second time, or it would ring for two.

@@ -4,13 +4,13 @@
 import { addDays, type Clock, type Day, fold } from '@vidura/core';
 import type { Deed } from './acts.ts';
 import { HOURS } from './clock.ts';
-import { offLine } from './confirm.ts';
+import { dayIn, offLine, ringsSay } from './confirm.ts';
 import { bare, partOf } from './daywords.ts';
 import { monthOf } from './day-names.ts';
 import { type Place, placesIn } from './days-said.ts';
-import type { Asks, Hands, Medicine, Option } from './hands.ts';
+import type { Answer, Asks, Hands, Medicine, Option } from './hands.ts';
 import { say, type Voice } from './lines.ts';
-import { hear } from './stop-sure.ts';
+import { SMALL as CALM, hear, ringsOn, TODAY } from './stop-sure.ts';
 import { namedIn, saysMedicine } from './medicine.ts';
 import { takenOff } from './right-one.ts';
 import { hoursIn, partSaid } from './which.ts';
@@ -19,10 +19,10 @@ import { hoursIn, partSaid } from './which.ts';
 const ENDS = /(?<!\p{L})(?:stop\w*|quit|end|ends|no more|never|not any ?more|discontinue\w*|pause|hold|suspend|band|bandh|roko|rok|aapu|aapeyi|aapey|niruth\w*|nirutt\w*|ఆపు|ఆపెయ్యి|நிறுத்து|बंद|रोको|deja|dejar|para|parar|suspende|arr[eê]te\w*|stoppe\w*|absetzen|setze?|pausier\w*|smett\w*|sospend\w*|interromp\w*)(?!\p{L}|\p{M})/iu;
 const LEAVES = /(?<!\p{L})(?:no|not|skip|leave out|without|dont|don't|do not|nahi+n?|mat|chh?od\w*|vaddu|vendam|वद्दु|नहीं|मत|వద్దు|வேண்டாம்|sin|sem|sans|pas|ohne|kein\w*|nicht|senza|niente|nessun\w*|non|salta\w*|pula\w*|saute\w*)(?!\p{L}|\p{M})/iu;
 /** Changes nothing about what is stopped, or when. */
-const SMALL = new Set(`i im we my the a an to of for on in at it please pls kindly now just and then will shall want going am is are be take taking reminder reminders remind me about vidura sir madam do dont don t s ring rings ringing dose doses medicine tablet
- ko ki ka ke kar karo karna karni dena de mera meri mere mujhe abhi se tak liye lena leni leta leti le hai hoon hun raha rahi din dino bhi toh
- nenu na naa ni nu ku nunchi varaku kosam cheyyi cheyi naan en ennoda la irundhu varai varaikkum edukka edukkala pannu panna
- yo mi mis el los las del por para durante que viene proximo proxima desde partir hasta tomar tomo eu meu minha o os as da no vem ate um uma je mon ma mes les du des au pendant jusqu prochaine prochain prends plus ne n ich mein meine meinen meiner die der das den dem ab bis fur nachste nachsten nachster nehme nehmen io mio mia il lo gli di dal per fino prossima prossimo prendo prendere this next coming last from until till through onwards starting between whole`.split(/\s+/)), LEAD = /^(?:from|until|till|til|to|through|thru|after|before|starting|beginning|onwards?|se|tak|ab|bis|nach|vor|desde|hasta|partir|ate|jusqu\w*|apres|avant|dopo|fino|dal|da|dalla|depois|despues|nunchi|varaku|varai|irundhu)$/;
+const SMALL = new Set([...CALM, ...`im we an to of for on in at just and then will shall want going am is are be take remind me about vidura do dont don t s ring rings ringing dose doses
+ ki ka ke kar karo karna karni dena de mujhe se tak liye lena leni leta leti hai hoon hun raha rahi din dino bhi toh
+ ni nu ku nunchi varaku kosam cheyyi cheyi ennoda irundhu varai varaikkum edukka edukkala pannu panna
+ yo mis los del por para durante que viene proximo proxima desde partir hasta tomar tomo eu da no vem ate um uma mes les du des au pendant jusqu prochaine prochain prends plus n meiner der dem ab bis fur nachste nachsten nachster nehme nehmen io gli di dal per fino prossima prossimo prendo prendere this next coming last from until till through onwards starting between whole`.split(/\s+/).map(bare)]), LEAD = /^(?:from|until|till|til|to|through|thru|after|before|starting|beginning|onwards?|se|tak|ab|bis|nach|vor|desde|hasta|partir|ate|jusqu\w*|apres|avant|dopo|fino|dal|da|dalla|depois|despues|nunchi|varaku|varai|irundhu)$/;
 const UNIT: [RegExp, number][] = [[/^(?:days?|din|dino|dinon|roju\w*|naal\w*|nal|natkal\w*|dias?|jours?|tage?n?|giorn[oi])$/, 1], [/^(?:weeks?|haft[ae]|hafton|haphte|varam|vaaram|varal\w*|vaaral\w*|semanas?|semaines?|wochen?|settiman[ae])$/, 7], [/^(?:fortnight)$/, 14]];
 const words = (s: string): string[] => (s.normalize('NFC').match(/[\p{L}\p{M}]+|\d+/gu) ?? []);
 const count = (w: string): number | undefined => (/^\d{1,2}$/.test(w) ? +w : /^(?:a|an|one|ek|oka|oru|una?|une|eine[rnm]?|uma?|un)$/.test(w) ? 1 : HOURS().get(w));
@@ -33,7 +33,7 @@ const spelled = (s: string): string => s.replace(/(?<!\d)(\d{1,2})(?:st|nd|rd|th
 const AFTER_TODAY = /(?<!\p{L})(?:after (?:today|tonight)|aaj ke baad|आज के बाद|despu[eé]s de hoy|depois de hoje|apr[eè]s aujourd['’]hui|nach heute|dopo oggi)(?!\p{L})/iu;
 /** "I stopped it on Monday" tells of what was. */
 const PAST = /(?<!\p{L})(?:stopped|quitted|ended|cancelled|canceled|paused)(?!\p{L})/iu;
-const NOW = "(?:today|tonight|aaj|आज|hoy|hoje|aujourd['’]hui|heute|oggi|eeroju|ivala|inniku)", TODAY_IN = new RegExp(`(?<!\\p{L})${NOW}(?!\\p{L})`, 'iu'), TODAY_AND = new RegExp(`(?<!\\p{L})${NOW} ?(?:,|and|&|aur|और|y|e|et|und|to|till|until) `, 'iu');
+const TODAY_AND = new RegExp(`${TODAY.source} ?(?:,|and|&|aur|और|y|e|et|und|to|till|until) `, 'iu');
 /** `now`: nothing says a time, or only today. `unclear`: something does, and nobody can tell which. Else what may be meant, the likeliest first. */
 export type Off = 'now' | 'unclear' | { first: Day; last?: Day }[];
 /** `left`: words that nobody understood. The phone alone carries out nothing where there are any. */
@@ -45,7 +45,7 @@ function daysOff(said: string, m: Medicine, today: Day): { off: Off; left: strin
   // "For three days", "do hafte": from the day that is said, or from today.
   const span = low.map((w, i) => { const u = UNIT.find(([r]) => r.test(w)), n = u && !used.has(i) && i ? count(low[i - 1]) : undefined; return n && !used.has(i - 1) ? { i, days: n * u![1] } : undefined; }).find((x) => x);
   if (span) { used.add(span.i); used.add(span.i - 1); }
-  const rest = low.filter((w, i) => !used.has(i) && !mine.has(w) && !SMALL.has(w) && !LEAD.test(w) && !partOf(w) && !ENDS.test(t[i]) && !LEAVES.test(t[i]) && !saysMedicine(t[i]) && !/^(?:today|tonight|aaj|aj|hoy|hoje|heute|oggi|eeroju|ivala|inniku|more|out|skip|baje|am|pm)$/.test(w) && !namedIn(`${t[i]} tablet`, [m]).length && !HOURS().has(w) && !(/^\d{1,2}$/.test(w) && /^(?:am|pm|baje|oclock|o|uhr)$/.test(low[i + 1] ?? '')) && !(/^\d\d$/.test(w) && /^\d{1,2}$/.test(low[i - 1] ?? '')) && !(w === 'clock'));
+  const rest = low.filter((w, i) => !used.has(i) && !mine.has(w) && !SMALL.has(w) && !LEAD.test(w) && !partOf(w) && !ENDS.test(t[i]) && !LEAVES.test(t[i]) && !saysMedicine(t[i]) && !/^(?:more|out|skip|baje|am|pm)$/.test(w) && t[i].search(TODAY) < 0 && !namedIn(`${t[i]} tablet`, [m]).length && !HOURS().has(w) && !(/^\d{1,2}$/.test(w) && /^(?:am|pm|baje|oclock|o|uhr)$/.test(low[i + 1] ?? '')) && !(/^\d\d$/.test(w) && /^\d{1,2}$/.test(low[i - 1] ?? '')) && !(w === 'clock'));
   // "20 December", said on the 23rd, is the one that is over and not a year of silence. Nobody said the year.
   const far = (off: Off): boolean => typeof off !== 'string' && !/\d{4}/.test(said) && off.some((x) => [x.first, x.last].some((d) => d && d > addDays(today, 270)));
   const is = (off: Off) => ({ off: far(off) ? 'unclear' as const : off, left: rest }); if (AFTER_TODAY.test(said)) return rest.filter((w) => !/^(?:after|baad|despues|depois|apres|nach|dopo)$/.test(w)).length || places.some((p) => p.to > today) ? { off: 'unclear', left: rest } : { off: [{ first: addDays(today, 1) }], left: [] };
@@ -54,7 +54,7 @@ function daysOff(said: string, m: Medicine, today: Day): { off: Off; left: strin
   // "In two weeks" may be when it begins, or for how long. No day is offered for it.
   if (span && (/^(?:in|within|dans|en|em|tra|fra|after|nach)$/.test(low[span.i - 2] ?? '') || /^(?:mein|me|lo|baad|later|tarvata|kazhichu)$/.test(low[span.i + 1] ?? ''))) return is('unclear');
   // "Today and tomorrow" begins today. Said in any other way beside another day, today is nobody's to place.
-  const now = TODAY_IN.test(sentence); if (now && real.length) return is(real.length === 1 && real[0].from === addDays(today, 1) && TODAY_AND.test(sentence) ? [{ first: today, last: real[0].to }] : 'unclear');
+  const now = sentence.search(TODAY) >= 0; if (now && real.length) return is(real.length === 1 && real[0].from === addDays(today, 1) && TODAY_AND.test(sentence) ? [{ first: today, last: real[0].to }] : 'unclear');
   if ([...real].sort((x, y) => x.i - y.i).some((p, i, t) => i > 0 && p.from < t[i - 1].from)) return is('unclear');   // "from 7 January to 5 January"
   if (span) { const from = real.find((p) => p.to > today)?.from ?? today; if (real.length > 1) return is('unclear'); return is([{ first: from, last: addDays(from, span.days - 1) }]); }
   if (!real.length) return is(loose.length ? 'unclear' : 'now');   // a day that only a reader wrote is on no button
@@ -100,9 +100,16 @@ export function offAlone(said: string, h: Hands, v: Voice): Asks | undefined {
   if (!(ENDS.test(said) || LEAVES.test(said)) || /[?？]/.test(said)) return undefined; const all = h.me.medicines ?? [], said1 = new Set(words(said).map(bare)), by = namedIn(said, all), named = (by.length ? by : all.filter((x) => { const own = words(x.name).filter((w) => !saysMedicine(w) && !/^\d+$/.test(w)).map(bare); return own.length > 0 && own.every((w) => said1.has(w)); })).filter((x) => x.at), [m] = named; if (!m || new Set(named.map((x) => fold(x.name))).size !== 1) return undefined;
   const { off, left } = daysOff(said, m, h.me.today); if (off === 'now' || left.length) return undefined; const q = offAsks(said, m, h, v); return q === 'now' ? undefined : q;
 }
-const AGAIN = /^(?:please |pls )?(?:(?:start|begin|resume|restart|continue|unpause)(?: (?:taking|ringing|reminding me (?:of|about)|the reminders? (?:for|of)|with))? (.+?)(?: again| now| please)*|(.+?) (?:phir se|fir se|wapas|dobara|दोबारा|फिर से) (?:shuru|chalu|start|शुरू|चालू) (?:karo|kar do|kijiye|करो|कर दो|कीजिए))$/iu;
+const AGAIN = /^(?:please |pls )?(?:(?:start|begin|resume|restart|continue|unpause)(?: (?:taking|ringing|reminding me (?:of|about)|the reminders? (?:for|of)|with))? (.+?)(?: again| now| please)*|(.+?) (?:phir se|fir se|wapas|dobara|दोबारा|फिर से) (?:shuru|chalu|start|शुरू|चालू) (?:karo|kar do|kijiye|करो|कर दो|कीजिए)|(?:do not|don['’]?t) (?:stop|end|pause) (.+?)(?: (?:in|from|on|until|for) .+?)?,? after all)$/iu;
 /** "Start it again", and not a word more: which medicine it is. Its hours stand on record, so none is asked for. */
-export function resumed(said: string, h: Hands): Medicine | undefined {
-  const m = AGAIN.exec(said.trim().replace(/[.!]+$/, '')), what = m?.[1] ?? m?.[2]; if (!what || (!/again|resume|restart|continue|unpause/i.test(said) && !m?.[2])) return undefined; const all = (h.me.medicines ?? []).filter((x) => x.at), last = (h.me.here ?? h.me.last)?.id;
+function resumed(said: string, h: Hands): Medicine | undefined {
+  const m = AGAIN.exec(said.trim().replace(/[.!]+$/, '')), what = m?.[1] ?? m?.[2] ?? m?.[3]; if (!what || (!/again|resume|restart|continue|unpause/i.test(said) && m?.[1])) return undefined; const all = (h.me.medicines ?? []).filter((x) => x.at), last = (h.me.here ?? h.me.last)?.id;
   if (/^(?:it|that|ise|isko|use|usko|इसे|उसे)$/iu.test(what)) return all.find((x) => x.id === last || last?.startsWith(`${x.id}@`)) ?? (new Set(all.map((x) => fold(x.name))).size === 1 ? all[0] : undefined); const by = namedIn(what, all); return new Set(by.map((x) => fold(x.name))).size === 1 && !hear(what, by[0].name).left.length ? by[0] : undefined;
+}
+/** What was left out rings again. Where an end stands, whether it goes on after that is asked: it may be the last day of a course, and nobody makes that longer by guessing. */
+export async function startAgain(said: string, h: Hands, v: Voice): Promise<Pick<Answer, 'state' | 'line' | 'question' | 'change'> | undefined> {
+  const m = resumed(said, h); if (!m) return undefined; const quiet = { ...v, address: '' }, mine = (h.me.medicines ?? []).filter((x) => x.at && fold(x.name) === fold(m.name)), deed: Deed = { do: 'task', what: m.name, dose: m.name, id: m.id, resumes: true, when: { at: m.at! } };
+  const done = await h.commit([deed]), last = done.rings?.map((x) => x.last).find((x) => x), first = done.rings?.map(({ last: _, ...x }) => x), line = done.change ? [`${m.name}, ${[...new Set(mine.map((x) => x.says ?? ''))].join('; ')}.`, ringsSay(first, h, v)].filter(Boolean).join(' ') : undefined;
+  if (last) return { state: 'asking', ...(done.change ? { change: done.change, line } : {}), question: { text: say('goOn', { thing: m.name, day: dayIn(h, v)(last) }, quiet), options: [{ key: 'yes', sure: true, label: say('yesMedicine', {}, v), deeds: [{ ...deed, ...(m.daily ? { repeat: 'daily' as const } : {}), goesOn: true }] }, { key: 'leave', label: say('leaveIt', {}, v) }] } };
+  return { state: 'done', ...(done.change ? { change: done.change, line } : { line: [ringsOn(m, h, v), ringsSay(first, h, v)].filter(Boolean).join(' ') }) };
 }

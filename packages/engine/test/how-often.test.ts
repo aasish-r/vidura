@@ -52,7 +52,7 @@ test('one dose on one day, all of it said, is filed at once, rings once, and the
     const { e, say } = life(acts), t = await say(words); assert.ok(t.state === 'done' && /this once/.test(t.line ?? ''), `${words}: ${t.line} ${t.question?.text ?? ''}`); assert.deepEqual([...new Set((await rings(e)).map((x) => new Date(x.at + 5.5 * 3_600_000).toISOString().slice(0, 10)))], [when.slice(0, 10)], words); assert.equal(e.store.things('rhythm').length, 1);
     await e.say('Paid 600 for dinner'); const again = await say(words.replace('BP', 'sugar')); if (!acts) assert.match(again.line!, /this once\.$/, 'and in the usual answer too');
   }
-  for (const words of ['BP tablet today at 9 pm unless I had one', 'BP tablet today at 6']) { const { e, say } = life(), t = await say(words); assert.equal(t.state, 'asking', words); assert.equal(e.store.things('rhythm').length, 0, words); }
+  for (const words of ['BP tablet today at 9 pm unless I had one', 'BP tablet tomorrow at 6']) { const { e, say } = life(), t = await say(words); assert.equal(t.state, 'asking', words); assert.equal(e.store.things('rhythm').length, 0, words); }
 });
 test('two doses on one day wait for their yes, and the question itself comes at their hours and names no medicine', async () => {
   const { e, say } = life(), t = await say('BP tablet today at 2 pm and 9 pm'); assert.match(t.question!.text, /BP tablet, today, at 14:00, 21:00\. Is that right\?/); assert.deepEqual(await rings(e), []);

@@ -135,6 +135,15 @@ test('a line with danger, a medicine or a secret in it never goes, also when it 
 test('five lines a month, and a sixth is kept with its reason; without a yes to anything a line may still be sent', async () => {
   const p = demoPerson(); await counts(p.e, false); for (let i = 0; i < 5; i++) assert.ok((await tell(p.e, `line ${i}`, true)).ok); assert.equal((await tell(p.e, 'line 6', true)).line, 'Five this month have gone. This one is kept here.'); assert.equal(p.sent.length, 5); await p.go(31); assert.ok((await tell(p.e, 'next month', true)).ok); assert.equal(JSON.parse(p.sent[5].body).first, true);
 });
+test('a yes that cannot be written is no yes: neither in the records nor beside them', async () => {
+  const sql = nodeSql(), p = person({ sql }); await p.e.say('Paid 600 for dinner'); await p.e.idle(); const real = sql.transaction, may = async () => (await leaves(p.e)).promises.find((x) => x.id === 'counts')!.change!.on === false;
+  sql.transaction = (x) => { if (x.some((s) => s.args?.[0] === 'counting')) throw new Error('full'); real(x); };
+  const d = await counts(p.e, true); assert.deepEqual([d.ok, d.line], [false, 'I could not write that down. Nothing was changed.']); assert.equal(await may(), false); assert.equal(p.e.store.find('reads:counts'), undefined); sql.transaction = real; assert.ok((await counts(p.e, true)).ok); assert.equal(await may(), true); p.e.stop();
+});
+test('a line that has gone is said to have gone, also when the count of it cannot be written', async () => {
+  const sql = nodeSql(), p = person({ sql }); await p.e.say('Paid 600 for dinner'); await p.e.idle(); sql.step = () => { throw new Error('full'); };
+  const d = await tell(p.e, 'Share a list', true); assert.equal(p.sent.length, 1); assert.deepEqual([d.ok, d.line], [true, 'Sent. I cannot tell you if or when something comes of it.']); p.e.stop();
+});
 /** Meera, whose Asha is in her records. */
 function demoPerson(): ReturnType<typeof person> { const p = person(); p.e.store.commit('me', [{ id: 'asha', role: 'person', name: 'Asha', by: 'me', via: 'said' }]); return p; }
 

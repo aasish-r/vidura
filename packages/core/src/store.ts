@@ -339,6 +339,7 @@ export class Store {
 
   /** The same door for my own changes and everyone else's. Any order, any number of times, same result. Returns the records it touched. */
   receive(c: Change): Set<Id> {
+    if (c.forget) this.log.whole();                            // it walks through every old change. If those cannot be had, nothing has been changed yet
     const touched = new Set<Id>(), key = keyOf(c);
     // A change that changes nothing is nobody's: were its stamp remembered here, and not by the device that made it, the next real change
     // under that stamp would be taken for one already here, and its words lost.

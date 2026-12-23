@@ -128,14 +128,14 @@ function judge(body: string, subject: string, sent: Day | undefined, p: Post, is
     // A heading that has the currency in it, or one line that gives it for the whole table.
     .replace(/\(\$(USD)\)\s*(?=\d)/g, '$1 ').replace(/\((Rs\.?|INR|₹|USD|\$|GBP|£|EUR|€)\)\s*[:|]*\s*(?=\d)/giu, '| $1 ').replace(/^(.*)all amounts (?:are )?in (INR|USD|GBP|EUR)\b/isu, (_, x: string, c: string) => `${x.replace(/(?<=\| )(?=\d[\d,]*\.\d{2}(?: (?:dr|cr))?(?: \||$))/giu, `${c} `)}all amounts in ${c}`), t = noPrint(every, p, sent), all = `${subject} | ${t}`, unread: Read = { is: 'unread' };
   for (const [why, re] of NOT) if (re.test(all)) return { is: 'nothing', why };
-  const found = sums(t, p); if (!found.length) return { is: 'nothing', why: 'no money' };
+  const found = sums(t, p); const none = (): Read => (OWN.test(t) && moved(all) ? unread : { is: 'nothing', why: 'no money' }); if (!found.length) return none();
 
   // A statement of a card or a bill: what is owed, and by when.
   const owed = due(t, found, p); if (owed === 'due') return unread; if (owed && (TANGLED.test(all) || owed.loose && moved(t))) return unread; if (owed) return { is: 'bill', money: owed.money, day: owed.day, payee: '', ...where(t, issuer, p, 'out'), words: line(t, owed.at) };
 
   const before = (s: Sum, i: number) => t.slice(Math.max(sentence(t, s.at)[0], found[i - 1]?.to ?? 0, s.at - 48), s.at), cells = (s: Sum) => { const at = t.lastIndexOf(' | ', s.at - 1), from = t.lastIndexOf(' | ', at - 1); return s.at - at <= 5 && at > 0 ? t.slice(Math.max(from + 3, 0, at - 48), at) : ''; };
   const explained = (s: Sum, i: number) => { const near = `${cells(s)} ${before(s, i)}`, hits = [...near.matchAll(FIGURE)], last = hits.at(-1); if (last) { const rest = near.slice(last.index + last[0].length), then = t.slice(s.to, Math.min(sentence(t, s.at)[1], found[i + 1]?.at ?? t.length, s.to + 60)); if (!moved(rest) && !(ONLY.test(last[0]) && moved(then))) return true; } return new RegExp(`^\\s?${AFTER.source}`, 'iu').test(t.slice(s.to, s.to + 40)); };
-  const some = found.filter((s) => s.money?.n !== 0), first1 = some.filter((s) => !explained(s, found.indexOf(s))), main = first1.length ? first1 : some.filter((s) => { const near = `${cells(s)} ${before(s, found.indexOf(s))}`; return ONLY.test(near) || ONLY.test(t.slice(s.to, s.to + 24)); }); if (!main.length) return { is: 'nothing', why: 'no money' };
+  const some = found.filter((s) => s.money?.n !== 0), first1 = some.filter((s) => !explained(s, found.indexOf(s))), main = first1.length ? first1 : some.filter((s) => { const near = `${cells(s)} ${before(s, found.indexOf(s))}`; return ONLY.test(near) || ONLY.test(t.slice(s.to, s.to + 24)); }); if (!main.length) return none();
   if (main.some((s) => !s.money)) return unread;
   const different = [...new Map(main.map((s) => [`${s.money!.n}${s.money!.unit}`, s])).values()]; let sum = different[0], home: Money | undefined;
   if (different.length === 2) { const [a, b] = different, own = a.money!.unit === p.unit ? a : b, other = own === a ? b : a; if (own.money!.unit !== p.unit || other.money!.unit === p.unit) return unread; sum = other; home = own.money; }
@@ -147,7 +147,7 @@ function judge(body: string, subject: string, sent: Day | undefined, p: Post, is
   const later = LATER.test(all);
   if (later) {
     if (credit(all) && said.every((s) => LATER.test(s))) return { is: 'nothing', why: 'no money' };
-    if (!said.concat(subject).some((s) => AHEAD.test(s)) || credit(all)) return moved(subject) || said.some((s) => way(s)) ? unread : { is: 'nothing', why: 'no money' };
+    if (!said.concat(subject).some((s) => AHEAD.test(s)) || credit(all)) return moved(subject) || said.some((s) => way(s)) ? unread : none();
     const day = dayIn(t, sum, p, sent, true); return day && (!sent || day >= sent) && !home ? { is: 'coming', money, day, payee: payee(t, sum, 'out'), ...where(t, issuer, p, 'out'), words: line(t, sum.at) } : unread;
   }
   if (ASIDE.test(every) || TANGLED.test(all) || LOOSE.test(all) || UNCREDIT.test(all) || THEIRS.test(t) || RETOLD.test(t) || SPLIT.test(t) || said.some(pockets)) return unread;
@@ -157,7 +157,7 @@ function judge(body: string, subject: string, sent: Day | undefined, p: Post, is
   // A sentence that has the sum and no word for how it moved proves nothing, whatever stands elsewhere. Only a table says these apart.
   if (!ways.length && said.some((s) => s.split(' ').length > 8)) return unread;
   const signed = main.map((s) => /^[^\d]*([-–+])/u.exec(s.text)?.[1]).find(Boolean), wide = ways.length ? ways : definite([way(subject), way(t)]), first = wide[0] ?? (signed ? signed === '+' ? 'in' : 'out' : undefined); if (signed && first && (signed === '+') !== (first !== 'out')) return unread;
-  if (!first) return { is: 'nothing', why: 'no money' }; if (first === 'both' || wide.some((w) => w !== first)) return unread;
+  if (!first) return OWN.test(t) || moved(all) ? unread : { is: 'nothing', why: 'no money' }; if (first === 'both' || wide.some((w) => w !== first)) return unread;
   // The rest of the mail must not say the opposite about the person's own side.
   if (first === 'out' && /credited (?:to|in|into) your|(?:gutgeschrieben|abonado en tu|abonado en su)/iu.test(t) && !/debited|abgebucht|cargado/iu.test(t)) return unread; if (first === 'in' && /debited from your/iu.test(t)) return unread;
   if (first === 'back' && (/(?:revers|storn)/iu.test(said.join(' ')) ? !/(?:credited|posted|refunded)/iu.test(t) : false)) return unread; if (first === 'back' && /(?:debited (?:from|to) your|deducted|we(?:['’]ve| have) (?:taken|charged)|charged to your)/iu.test(t)) return unread;

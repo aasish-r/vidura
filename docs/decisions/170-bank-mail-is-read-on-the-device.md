@@ -31,13 +31,16 @@ Invented mails, one set to practise on and the others written by somebody who ha
 | `unseen3`, new ways to mislead | 70 | 29 | 38 | **3** |
 | `unseen4`: plain, misleading, and in the simplest words | 149 | 34 | 106 | **9** |
 | `unseen5`: the same three kinds again | 159 | 41 | 115 | **3** |
+| `unseen6`: the same, with small print nobody had seen | 160 | 13 | 147 | 0 |
+| `unseen7`: the same, half of the misleading ones hidden in the small print | 160 | 7 | 153 | 0 |
 
 The twenty turned rule 3 round, from "what is known to be wrong is left out" to "only what is plain counts". The nine brought "every word must be known": a list of what is suspicious is never finished, a list of what is understood can be. The three were cents set small beside the dollars, a second telling of an old payment, and money between two own accounts; each is closed as a kind and not as a mail.
 
-**The price is reading less.** All sets now, tuned on: practice 127 of 186, `unseen` 86 of 129, `unseen2` 41 of 129, `unseen3` 76 of 159, `unseen4` 20 of 159, `unseen5` 42 of 159, and none wrong. Of the plain payments in `unseen5`, 26 of 44 are read; of the misleading ones nearly none, which is intended. `node evals/mail/count.mjs <set> --show` counts again, and a test holds that none is wrong on the sets we know. **No real mail has ever been read.**
+**Two first looks in a row, 320 mails, had nothing wrong. The price is reading very little of what is new.** After `unseen6` common sentences of advice are set aside whole, unless they say what became of this very payment; with that 39 of its 55 plain payments are read, and in `unseen7`, with other small print again, 2 of 56 plain payments were read. So a bank whose small print nobody has seen is mostly unread, and it says so. All sets now: practice 125 of 186, `unseen` 86 of 129, `unseen2` 39 of 129, `unseen3` 77 of 159, `unseen4` 19 of 159, `unseen5` 46 of 159, `unseen6` 51 of 160, `unseen7` 7 of 160, none wrong. After `unseen7` one thing was changed: more of what is not understood is counted as unread and not passed over. It made no new entry in any set. The way to read more is the banks' real small print, seen once each, or a sentence that comes back word for word under many mails of one bank; not a looser rule. `node evals/mail/count.mjs <set> --show` counts again, and a test holds that none is wrong on the sets we know. In all sets together 38 of some 790 payments are passed over without being counted as unread, mostly where a mail names no word for how money moved, or is taken for a failed one; that is a known gap. **No real mail has ever been read.**
 
 Held by: `packages/money/test/mail-sets.test.ts` "no payment, sum, sign, currency or day that a mail does not say"
 Held by: `packages/money/test/mail.test.ts` "money goes the way the sentence says or it is left unread"
+Held by: `packages/money/test/mail.test.ts` "small print is set aside only where it speaks in general"
 Held by: `packages/money/test/mail.test.ts` "only the signature Google checked is believed"
 Held by: `packages/engine/test/bank-mail.test.ts` "one reading is one change that one undo takes back"
 Held by: `apps/android/test/mail.test.ts` "the leave goes to Google"

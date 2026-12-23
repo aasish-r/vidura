@@ -98,6 +98,9 @@ test('small print is set aside only where it speaks in general: what it says of 
   for (const print of ['A failed UPI payment is returned to your account on its own, mostly within one working day.', 'Get an instant loan of up to Rs.8,00,000 against your deposit.', 'Response time: up to 48 hours.', 'Download our app to set limits.']) for (const line of [`${news} ${print}`, `${print} ${news}`]) { const f = read(mail('hdfc', line)); assert.deepEqual([f.is, f.is === 'entry' && f.line.n], ['entry', -42_000], line); }
   for (const print of ['This failed payment is returned to your account.', 'The payment was returned to your account.', 'A failed payment was returned to your account on 17-12-26.', 'Download our app to see why this payment was declined.', 'Response time: this payment was not made.']) for (const line of [`${news} ${print}`, `${print} ${news}`]) assert.notEqual(read(mail('hdfc', line)).is, 'entry', line);
 });
+test('a mail about the own account that tells of money and is not understood is counted as unread, not passed over', () => {
+  for (const line of ['Credited to your A/c: XX1234 Amount: seventeen thousand rupees', 'Card ending 4321 at SHOP SAMPLE on 17-12-26: Rs.500.00', 'खाता XX1234 debited ₹४२५.०० SHOP SAMPLE']) assert.equal(read(mail('hdfc', line)).is, 'unread', line);
+});
 test('hostile mail is quick, and never more than text', async () => {
   const slow = ['<style'.repeat(30_000), '<'.repeat(200_000), '<!--'.repeat(50_000), `Rs.1.00 has been debited from account 1234 to VPA ${'a '.repeat(90_000)}`, 'Total Amount Due: Rs. 1.00 '.repeat(8_000), 'Rs.1 to Rs.1 towards '.repeat(9_000)];
   for (const html of slow) { const t = performance.now(); read(mail('hdfc', html, true)); assert.ok(performance.now() - t < 1500, `${html.slice(0, 20)}: ${performance.now() - t}`); }

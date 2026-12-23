@@ -625,6 +625,7 @@ const BREAKS = [
   ['mail: two sums, and the first is taken', 'packages/money/src/alert.ts', 'else if (different.length > 2) return unread;', '', '../money/mail', 'two sums or three'],
   ['mail: money that went and came again is worked out', 'packages/money/src/alert.ts', 'if (ASIDE.test(every) || TANGLED.test(all) || LOOSE.test(all) || UNCREDIT.test(all) || THEIRS.test(t) ||', 'if (', '../money/mail', 'said in plain words'],
   ['mail: split digits and a second telling count', 'packages/money/src/alert.ts', ' || RETOLD.test(t) || SPLIT.test(t) || said.some(pockets)', '', '../money/mail', 'split digits'],
+  ['mail: small print hides what became of this payment', 'packages/money/src/alert.ts', 'ABOUT.test(s) && !PERHAPS.test(s) ||', '', '../money/mail', 'speaks in general'],
   ['mail: the direction need not stand beside the own account', 'packages/money/src/alert.ts', 'if (shaped.length && !shaped.some((s) => anchored(s, to))) return unread;', '', '../money/mail', 'plainest words'],
   ['mail: a payment that was undone comes back with the next reading', 'packages/money/src/mail-file.ts', '[...k.s.recs.values()].flatMap(', '[...k.s.haps()].flatMap(', 'bank-mail', 'that was undone does not come back'],
   ['mail: a word nobody here understands is passed over', 'packages/money/src/alert.ts', 'some((w) => !KNOWN.has(w))', 'some(() => false)', '../money/mail-sets', 'no payment, sum, sign'],

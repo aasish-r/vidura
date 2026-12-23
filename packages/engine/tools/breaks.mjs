@@ -43,6 +43,7 @@ const BREAKS = [
   ['after a move nobody hears who was not told', 'packages/engine/src/commands.ts', 'd.ok && who !== undefined ?', 'false ?', 'turns', 'after a move that touches'],
   ['to call Asha later is said to need telling her', 'packages/engine/src/untold.ts', "if (OWN.test(words.trim())) return;", '', 'turns', 'after a choice that touches'],
   ['a said move does not say who was not told', 'packages/assistant/src/turn.ts', 'confirm(deeds, h, v, done.untold)', 'confirm(deeds, h, v)', 'turns', 'after a move that touches'],
+  ["what belongs to somebody loses its ending in capitals", 'packages/assistant/src/mask.ts', "poss = s.match(/['’]s$/i)", "poss = s.match(/['’]s$/)", '../assistant/jobs', 'keeps its ending'],
   ["a dollar in somebody's words is taken for an order", 'packages/assistant/src/mask.ts', 'text.replaceAll(w, () => typed)', 'text.replaceAll(w, typed)', '../assistant/jobs', 'a dollar in somebody'],
   ['a hundred joined to its number is no number', 'packages/assistant/src/amounts.ts', 'cur === null && !shift && joined(t)', 'false && joined(t)', '../assistant/tens', 'two to nine hundred in one word'],
   ['an unknown joined hundred behind a Hindi thousand is overlooked', 'packages/assistant/src/amounts.ts', "&& !inNumber(w[to])) end = runs(to + 1);", "&& !inNumber(w[to])) end = -1;", '../assistant/tens', 'what only sounds like'],

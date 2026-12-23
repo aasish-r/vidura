@@ -74,10 +74,18 @@ test('nothing listed in the masking cases leaves, and every line comes back, wit
   assert.ok(missed <= 3, `${missed} got through`);
 });
 const loose = (s: string) => s.replaceAll('आशा', 'Asha').toLowerCase();
+/** "ashas place" comes back as "Asha's place", which is meant so, and has a test of its own below. The dice threw it as "AshaS" (seed 1061769251, #62). */
+const ownedBy = (s: string) => s.replace(/(?<![\p{L}\p{M}])(asha|kiran)s(?![\p{L}\p{M}])/giu, (m) => `${/^a/i.test(m) ? 'Asha' : 'Kiran'}'s`);
+/** Names run into other words: either spelling will do. */
+const owned = (s: string) => loose(s).replace(/(asha|kiran)['’]s/gu, '$1s');
 test('whatever a sentence holds, hiding and showing gives it back', async () => {
-  const bit = fc.oneof(fc.constantFrom('Asha', 'kiran', 'आशा', 'P1', 'N2', '+91 98450 12345', 'x@y.com', '5000', 'Dr Menon', 'Indiranagar', 'paid', '600', ',', '\n', 'आज', '$$', '$&', '$1', '🄀', '፩'), fc.string({ maxLength: 8, unit: 'grapheme' }));
+  const bit = fc.oneof(fc.constantFrom('Asha', 'kiran', 'ashas', 'KIRANS', "Asha's", "ASHA'S", 'kiran’s', 'आशा', 'P1', 'N2', '+91 98450 12345', 'x@y.com', '5000', 'Dr Menon', 'Indiranagar', 'paid', '600', ',', '\n', 'आज', '$$', '$&', '$1', '🄀', '፩'), fc.string({ maxLength: 8, unit: 'grapheme' }));
   // Two names run together ("AshaKiran") may not be hidden. The gate then stops the request, so nothing leaves.
-  await fc.assert(fc.property(fc.tuple(fc.array(bit, { maxLength: 10 }), fc.constantFrom(' ', '')).map(([x, gap]) => ({ s: x.join(gap), gap })), ({ s, gap }) => { const m = new Mask(me), t = m.hide(s), back = m.show(t); if (gap) assert.equal(back.text, recorded(s)); else assert.equal(loose(back.text), loose(s)); assert.deepEqual(back.bad, []); assert.ok(!leaks(t, me).includes('number')); if (gap) assert.ok(!leaks(t, me).includes('person')); }), { numRuns: 2000 });
+  await fc.assert(fc.property(fc.tuple(fc.array(bit, { maxLength: 10 }), fc.constantFrom(' ', '')).map(([x, gap]) => ({ s: x.join(gap), gap })), ({ s, gap }) => { const m = new Mask(me), t = m.hide(s), back = m.show(t); if (gap) assert.equal(back.text, recorded(ownedBy(s))); else assert.equal(owned(back.text), owned(s)); assert.deepEqual(back.bad, []); assert.ok(!leaks(t, me).includes('number')); if (gap) assert.ok(!leaks(t, me).includes('person')); }), { numRuns: 2000 });
+});
+test('what belongs to somebody keeps its ending, also in capitals', () => {
+  // Found while the dice of #62 were thrown harder: "Asha'S" came back as "Asha".
+  for (const [s, back] of [["ASHA'S PLACE", "Asha'S PLACE"], ['lunch at KIRAN’S', 'lunch at Kiran’S'], ["Asha'S", "Asha'S"], ["Asha's place", "Asha's place"]]) { const m = new Mask(me), t = m.hide(s); assert.doesNotMatch(t, /asha|kiran/i); assert.deepEqual(m.show(t), { text: back, bad: [] }); assert.deepEqual(leaks(t, me), []); }
 });
 test('a dollar in somebody\'s words is a dollar, whatever stands behind it', () => {
   // The dice found the first two (#61): beside a sign that is written out for the reader, "$$" came back as "$", and "$&" as what had been found.

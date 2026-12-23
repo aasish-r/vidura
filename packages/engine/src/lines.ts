@@ -158,7 +158,7 @@ export const L = {
   reminder: (at: string) => `A reminder, ${at}`, oneAnswer: 'One thing needs an answer', oneEnds: 'One thing has its last day today', paid: 'I have paid it',
   hour: {
     which: (at: string, a: string, b: string) => `You asked me to remind you at ${at}. ${upper(a)} or ${b}?`, times: 'You asked me to remind you. At what times?',
-    when: (part?: string) => `You asked me to remind you${part ? part === 'night' ? ' at night' : ` in the ${part}` : ''}. At what time?`, what: (at?: string) => `You asked me to remind you${at ? ` at ${at}` : ''}. I have a question about it.`,
+    when: (part?: string) => `You asked me to remind you${part ? part === 'night' ? ' at night' : ` in the ${part}` : ''}. At what time?`, right: (at: string) => `You asked me to remind you at ${at}. I have a question about it, and nothing rings before you answer.`, what: (at?: string) => `You asked me to remind you${at ? ` at ${at}` : ''}. I have a question about it.`,
   },
   openAgain: 'Open Vidura once, so that I can go on reminding you.',
   noDayYet: 'It has no day yet.',

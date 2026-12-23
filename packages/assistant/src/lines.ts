@@ -141,6 +141,8 @@ export const LINES = table({
   ringsNotFor: { en: 'This does not ring yet. Shall I ring for “{thing}”?', hi: 'Yeh abhi nahi bajega. Kya “{thing}” ke liye bajana hai?' },
   ringsWhich: { en: 'This does not ring yet. Which one shall I ring for?', hi: 'Yeh abhi nahi bajega. Kiske liye bajana hai?' },
   eachDayAt: { en: '{time}, every day', hi: 'Roz {time}' },
+  daysOver: { en: 'Those days are over, so {thing} was not filed. Say it again with the days that are to come.', hi: 'Woh din nikal gaye, isliye {thing} nahi likhi. Aane wale dinon ke saath phir se kahein.' },
+  notRinging: { en: 'All right. {thing} does not ring.', hi: 'Theek hai. {thing} nahi bajegi.' },
   nothingRings: { en: 'Kept. Nothing rings for this.', hi: 'Rakh liya. Iske liye kuch nahi bajega.' },
   hourGone: { en: '{time} has passed today.', hi: 'Aaj {time} nikal gaya.' },
   ringsNot: { en: 'This does not ring yet. When shall I remind you?', hi: 'Yeh abhi nahi bajega. Kab yaad dilana hai?' },

@@ -11,7 +11,7 @@ import type { Agenda, Entry } from './phone.ts';
 import type { Ctx } from './views/types.ts';
 
 /** How far ahead. A reminder asked for on Monday must ring on Friday, also when the app is not opened in between. */
-const DAYS = 21;
+export const DAYS = 21;
 const HALF = 30 * 60_000, HOURS = 3_600_000;
 /** When something that ends today is brought up, if it has no hour. The later one is for what was only said during the day. */
 const LAST_DAY = ['10:00', '18:00'];

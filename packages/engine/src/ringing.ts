@@ -1,7 +1,7 @@
 // May Vidura say that it will ring? Only where the phone has said yes. Where nothing can ring, the answer itself says so, because a small line under it was not read (#65).
-import { addDays, isDose, isThing, type Rec, type Wall } from '@vidura/core';
+import { addDays, isDose, isThing, type Rec, type Thing, type Wall } from '@vidura/core';
 import { say, voiceFor } from '@vidura/assistant/lines';
-import { ringsAt } from './agenda.ts';
+import { DAYS, ringsAt } from './agenda.ts';
 import { rings } from './open-hour.ts';
 import type { Ctx } from './views/types.ts';
 
@@ -23,4 +23,17 @@ export function askedHere(c: Ctx, said: string, text: string): string {
   const hush = silence(c); if (!hush) return text; const v = voiceFor('', said);
   for (const [ring, plain] of ASKS) { const [a, b] = say(ring, { thing: GAP }, v).split(GAP), i = text.indexOf(a), end = b === undefined ? i + a.length : text.indexOf(b, i + a.length); if (i >= 0 && end >= 0) return `${text.slice(0, i)}${say(hush === 'no' ? 'phoneSilent' : 'pageSilent', {}, v)} ` + say(plain, { thing: text.slice(i + a.length, end) }, v) + text.slice(b === undefined ? end : end + b.length); }
   return text;
+}
+/** What may stand beside the name of a thing for its ring to be all that was said: a day, one hour, and the asking itself. */
+const BESIDE = new Set('remind me to of about please pls vidura hey ok okay can could you will the at on by this today tomorrow tonight in morning afternoon evening night noon midnight am pm a m p o clock half past quarter every each day daily monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september october november december jan feb mar apr jun jul aug sep sept oct nov dec st nd rd th one two three four five six seven eight nine ten eleven twelve'.split(' '));
+/** More than one thing, another hour, or a condition: one ring cannot be all of it. */
+const MORE = /\b(?:before|after|until|till|unless|except|every|each|daily|again|twice|times|then|later|if|when|while|minutes?|hours?|noon|midnight|tomorrow|tonight)\b|\d ?[ap]\.?m\b|\b(?:at|by) \d|\d:\d/i;
+/** "I will remind you" is a promise. It is kept only where the one thing that was made rings at the hour that was said, nothing else was said, and the phone holds that ring already. In doubt the usual line stands, which promises nothing. */
+export function promised(c: Ctx, r: Thing, said: string): boolean {
+  if (!promises(c) || isDose(c.s, r)) return false; const at = nextRing(c, r); if (!at || at.slice(0, 10) >= addDays(c.today, DAYS)) return false;
+  const low = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim(), name = low(r.name).replace(/^do not /, ''), all = low(said), i = all.indexOf(name); if (i < 0 || MORE.test(name)) return false;
+  const rest = `${all.slice(0, i)} ${all.slice(i + name.length)}`, words = rest.match(/\d+|\p{L}+/gu) ?? []; if (/[/,;-]\s*\d/.test(rest) || (rest.match(/\d{1,2}(?::\d{2})? ?[ap]\.?m\b|\bat (?:\d|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|noon|midnight)|\d:\d\d/g)?.filter((x) => !/^at \d/.test(x)).length ?? 0) > 1 || (rest.match(/\bat\b/g)?.length ?? 0) > 1) return false;
+  // One day at most, and the hour that rings is one of the figures that were said.
+  const h = +at.slice(11, 13), figures = words.filter((w) => /^\d+$/.test(w)).map(Number); if (new Set(words.filter((w) => /^(?:today|tomorrow|tonight|(?:mon|tues|wednes|thurs|fri|satur|sun)day)$/.test(w))).size > 1 || (figures.length > 0 && !/\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|noon|midnight)\b/.test(rest) && !figures.some((n) => n === h || n === h % 12 || (n === 12 && h % 12 === 0)))) return false;
+  return words.every((w) => /^\d+$/.test(w) || BESIDE.has(w) || (w === 'not' && /^do not /i.test(r.name)));
 }

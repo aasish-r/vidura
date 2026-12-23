@@ -5,6 +5,7 @@
 import { type Day, fold, latin } from '@vidura/core';
 import { act, type Act, type Reading } from './acts.ts';
 import { parseAmount } from './amounts.ts';
+import { OWN_CARD } from './numbers.ts';
 import { clocked } from './clock.ts';
 import { byAnother, known, spentOn, toSomebody } from './spent.ts';
 import { isRequest } from './door.ts';
@@ -123,10 +124,11 @@ function pattern(raw: string, open: string[], today?: Day): Act | null {
   return null;
 }
 
-/** "Petrol 2000 on my HDFC card": what it was paid with is kept in the words, and is no part of what it was for. Only behind a sum. */
-const paidWith = (said: string): string => said.length > 160 ? said : said.replace(/(?<=\p{L}.*(?<![\p{L}\d])(?:rs\.? ?|₹ ?)?\d[\d,]*(?:\.\d\d?)?(?:\/-)?(?: for [\p{L} ]{2,30}?)?) (?:on|with|by|via|from) (?:(?:my|the|our) )?(?:\p{L}+ ){0,3}(?:cards?|account)(?=(?: today)?[.!]*$)/iu, '');
+/** "Petrol 2000 on my HDFC card": what it was paid with is kept in the words, and is no part of what it was for. Only behind a sum, only a card of one's own, and not when somebody is named who paid: "Kiran bought groceries 900 on my card". */
+const WITH_CARD = new RegExp(String.raw`(?<=\p{L}.*(?<![\p{L}\d])(?:rs\.? ?|₹ ?)?\d[\d,]*(?:\.\d\d?)?(?:\/-)?(?: for [\p{L} ]{2,30}?)?) (?:on|with|by|via|from) ${OWN_CARD}(?=(?: today)?[.!]*$)`, 'iu'), SOMEBODY_PAID = /^(?!(?:i|we|just|today|yesterday|have|i['’]ve)\s)\P{Nd}*?\S\s+(?:paid|spent|bought|gave)(?!\p{L})/iu;
+const paidWith = (said: string): string => said.length > 160 || SOMEBODY_PAID.test(said) ? said : said.replace(WITH_CARD, '');
 /** "Call the bank after 3 pm": it is asked for at three. Not "10 minutes after 3 pm", and not "after the 3 pm meeting". */
-const fromHour = (said: string): string => said.replace(/(?<!\d |minutes? |mins? |hours? |hrs? |an |soon |right |not |never |until |till )(?<![\p{L}\p{N}])(?:(?:any ?time |some ?time )?(?:after|from)|around|about)(?= \d{1,2}(?:[:.]\d\d ?(?:[ap]\.?m\.?)?| ?[ap]\.?m\.?)(?:[.!]*$|,? (?:tomorrow|on|every|this|next|please|pls)(?!\p{L})))/iu, 'at')
+const fromHour = (said: string): string => said.replace(/(?<!\d |minutes? |mins? |hours? |hrs? |an |soon |right |just |only |shortly |bit |little |long |well |straight |directly |immediately |days? |weeks? |not |never |until |till )(?<![\p{L}\p{N}])(?:(?:any ?time |some ?time )?(?:after|from)|around|about)(?= \d{1,2}(?:[:.]\d\d ?(?:[ap]\.?m\.?)?| ?[ap]\.?m\.?)(?:[.!]*$|,? (?:tomorrow|on|every|this|next|please|pls)(?!\p{L})))/iu, 'at')
   // "At 3 pm tomorrow" is "tomorrow at 3 pm".
   .replace(/(?<=\S) at (\d{1,2}(?:[:.]\d\d)? ?[ap]\.?m\.?) ((?:on |this |next )?(?:tomorrow|(?:mon|tues|wednes|thurs|fri|satur|sun)day))(?=[.!]*$)/iu, ' $2 at $1');
 /** "Call the bank before", at three: what stands before the hour belongs to when. Rather unread, and asked. */

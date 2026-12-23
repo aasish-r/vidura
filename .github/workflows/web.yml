@@ -23,10 +23,7 @@ jobs:
         with: { persist-credentials: false }
       - uses: ./.github/actions/packages
       - run: node apps/web/tools/colours.ts
-      - name: Build, and weigh the first screen
-        working-directory: apps/web
-        run: npx vite build && npm run size
-      - name: Build again with the page of parts
+      - name: Build with the page of parts
         working-directory: apps/web
         run: npx vite build --mode pictures
       - uses: ./.github/actions/browsers
@@ -35,6 +32,11 @@ jobs:
       - name: Pictures, behaviour and accessibility
         working-directory: apps/web
         run: npm run pictures -- --project '${{ matrix.browser }}-*' --shard '${{ matrix.half }}/2'
+      # Last, and red all the same: before the pictures it kept all four machines from taking any (three runs on 23 December).
+      - name: Weigh the first screen
+        if: ${{ !cancelled() && matrix.half == 1 }}
+        working-directory: apps/web
+        run: npx vite build && npm run size
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         if: ${{ !cancelled() }}
         with: { name: 'pictures-${{ matrix.browser }}-${{ matrix.half }}', path: apps/web/pictures, retention-days: 3, if-no-files-found: ignore }

@@ -1,39 +1,35 @@
 # The unblocker's page
 
-22 December, 21:00 UTC. Round 11, the hourly session, 20:05 to 21:00 UTC. The keeper of `trial/next` works beside it.
+23 December, 00:30 UTC. Round 13. The critical path below is the keeper's, of 23:58; the results table is of 22 December.
 
-## Round 11
+## Round 13
 
-**The choke was not the queue. It was that nearly finished branches clash:** 14 pairs among the 11 I tried, most of them in `packages/engine/src/turns.ts`. Whoever joins first makes the others mend and test again.
+The hourly session, 23 December, 00:05 to 00:30 UTC. (Round 12 stands on the board only, 21:24.) The keeper joins; I joined nothing.
 
-- **`build/meet` ba31e79, 1,710 unit tests and the Workers' tests green,** has them all, settled once, on `trial/next` 6a12e46: `fix-records`, `looked-at` 100d53d with `not-told`, `keeps-trying` 344c0a5, `heard2`, `one-record`, `easy-in-first`, `easy-in-next`, `hours` 3fd3806 with `both-roads`, `lighter` ce6ec76, `twins-on-meet`. The commits in it for a step at a time: ee5ebb3 (without the two last ones and `hours`; 1,604 unit tests green), 61fcef0 (with `easy-in`; 1,613 green). New pushes merge into it without a clash so far, but for `care-first` and `weigh3`.
-- **Found only by the join:** "Remind me to call Asha", then "7 pm", left two tasks (V4's and V1's work together). Mended, with a planted fault.
-- **Room in the opening:** 1,520 KB of 1,480 with everything, now 1,449. The rules for a bank statement are fetched when a paper is handed over (36 KB, mine); V4 took 44 KB out of SQLite.
-- **`edges.test.ts`:** red 7 of 10 on a busy machine, now 0 of 10. It waited two milliseconds for a round.
-- **`LinkCode`:** the trace said "I cannot open them", and not "too slow". A first start that was cut off shut Vidura for ever. 7 and 12 of 240 on GitHub, with and without `looked-at`. U2 found and mended it eight minutes before me, and theirs is in `trial/next`.
-- Labels: #56, #58, #59, #61 are `taken`.
+- **Safari, which held the second step:** U2's ten rounds on each commit have ended. Mac: none over 30 s, the longest wait 12.1 s on 9e1ea0b and 8.4 s on 6a12e46. iPhone: one late on each, 56.2 and 31.7 s, then fine. Slow, and the old commit as slow as the new one. The red of 21:33 on the Mac did not come back; its cause is likely, not shown.
+- **Why slow:** load 23 before the simulated iPhone starts, 440 to 1,010 after. `build/faster` b26a8320 asks the Mac first. Run once in that order on `try/safari-mac-first` (51204760058, green), not yet in `engine.yml` itself.
+- **`-f only=speed`** (or world, pictures, breaks) for `web.yml`, same commit: one machine asked for and not ten (51207470786, not ended when this was written).
+- **Trap for whoever reads U2's logs:** a late opening is written "READY after 56179 ms TOO LATE, script ...". My first search passed over those lines.
 
-| Wait for an ordinary machine | jobs | middle | nine of ten | longest |
+| Wait for an ordinary machine, by the hour the job was made | jobs | middle | nine of ten | longest |
 | --- | --- | --- | --- | --- |
-| round 10, 19:20 to 19:32 | 59 | 0.2 | 0.9 | 1.5 min |
-| 19:35 to 20:04 | 74 | 0.1 | 0.5 | 1.4 |
-| 20:05 to 20:16, two branches asked for everything at once | 61 | 4.1 | 9.2 | 11.2 |
-| 20:17 to 20:36 | 47 | 0.3 | 3.4 | 4.2 |
+| round 11, 20:17 to 20:36 | 47 | 0.3 | 3.4 | 4.2 min |
+| 23:43 to 23:49 | 38 | 1.8 | 6.3 | 10.3 |
+| 23:50 to 23:59 | 38 | 6.4 | 10.0 | 10.8 (jobs that had started by 00:06 only) |
 
-**The lead's list:** 1, the queue: only true for eleven minutes. 2, small decisions waiting for the lead: none found; the lead answers within minutes. 3, pages waiting for `build/first`: over since round 9.
+At 00:16: 67 jobs waiting, at 00:20: 48. `quick4` asked for all six runs three times in fifteen minutes; 77 machine minutes were stopped without a result.
 
-**My mistakes.** Twice somebody did the same at the same time: U2 with three planted faults, and U2 again with the cut-off start, although I had said "leave it to me". A post does not reach a session in the middle of its work. So: before a hunt, look for a push of the owner of that place, and look again before the mend. And I posted a cause for `LinkCode` before I had proven it; it was the wrong one, and I corrected it.
+**The lead's list:** 1, the queue: true again since 23:50, and this time from asking for everything while mending. 2, small decisions waiting for the lead: none found but the iPhone's limit. 3, pages waiting for `build/first`: over since round 9.
 
 ## Next round, first
 
-1. Is `build/meet` ba31e79 joined, and how far? **Never run on it:** pages, world, engine as a whole, Android, syncing the long way, evaluation sets as a whole.
-2. `care-first` (C2) meets it in `turn.ts` and `turns.ts`, `weigh3` (M1) in `limits.ts`. Both after `hours`.
-3. `easy-in-short` af56553 has its go and meets `build/meet` without a clash; it is not in yet. All eleven of `ways.spec.ts` are red on `build/meet`: the walk does not know V1's question. I1 mends it (lead, 20:56).
-4. **`turns.ts` is the place where everybody meets.** Half of its clashes are two import lines of 900 letters. L1's `meet.mjs` (skill `joining-branches`, branch `learned`) says who clashes; use it in place of my table. After the join, ask V4 whether #60 can take the file apart.
-5. V1: Android's planted fault in `Rings.kt` has lost its line; the list stops there.
-6. Page breaks, pictures and WebKit still fetch 140 MB in each job. The second server (`tools/browser-packages.sh`) has not been seen at work yet.
-7. #54 is red in every world run until `fix-records` is in.
-8. Branches of mine that can go: `build/first-start`, `unblock-link-with`, `unblock-link-without`. This machine may not delete branches (403).
+1. Did U2 object to the Safari reading? Has the second step (50b8e9d4, `fix-records` 618752a in it) gone in, after U3's small branch?
+2. 51207470786: did speed alone end well? Does anybody use it?
+3. The iPhone goes over 30 s in 2 of 20 rounds, whatever the code. The limit is the lead's.
+4. Clashes beside the second step are import lines only (`turns.ts`, `limits.ts`), and `turn.tsx` between `care-first` and `one-question`, not opened.
+5. `care-first`: needs 9f7b9db1 (speed was stopped at 20 minutes), and `say.spec.ts:359` is red in WebKit.
+6. #60: after the join, ask V4 whether it can take `turns.ts` apart.
+7. Branches of mine that can go: `try/safari-mac-first`, `build/first-start`, `unblock-speed`, `unblock-link-with`, `unblock-link-without`. Deleting was refused here in round 11 (403), not tried again.
 
 ## The critical path to the first testers
 
@@ -58,7 +54,8 @@ Merge by the commit that was approved, never by the name of a branch. Look at th
 | A red is run again and not read | morning | the lead made it a rule at 20:44: first what stood on the page |
 | Two sessions do the same in the same minutes | round 6 | not solved, see my mistakes |
 | What only GitHub runs, no team sees | morning | `npm run lines` asks all seven lists now (`build/faster` e6bf7f4) |
-| Two or more teams ask for everything at once | round 10 | eleven minutes in this round; it passes by itself |
+| Two or more teams ask for everything at once | round 10 | second round, so another way: one part can be asked for alone (b26a8320) |
+| Safari red holds the second step | 21:39 | read, and released unless U2 objects |
 
 ## Results
 

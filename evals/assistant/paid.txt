@@ -1,3 +1,2 @@
 # What the workflow "Paid answers" runs when this file changes: see paid.mjs. Replace the lines; do not add to them.
-second.mjs --as carall --from iall,jall,kall,mall,nall --set all --max-tokens 62000
-second.mjs --as car12b --from set12,car12 --set used12 --only fa03,fa28 --max-tokens 38000
+../guard/score.mjs --stale --max-tokens 14000

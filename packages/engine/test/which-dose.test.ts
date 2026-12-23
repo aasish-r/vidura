@@ -81,3 +81,23 @@ test('the rent never rang, so nobody says that it will not ring again; and a tas
   await e.say('Rent is 22,000 on the 1st'); const [t] = e.store.things('rhythm'); assert.ok(t, 'the rent repeats'); assert.equal((await e.run({ do: 'stop', id: t.id })).line, 'Stopped. It will not come again.'); await e.run({ do: 'connect', source: 'model', on: false });
   await e.say('Remind me to call the bank tomorrow at 5 pm'); const [bank] = e.store.things('task'); assert.equal((await page(e, bank.id)).stop, undefined); assert.equal((await e.run({ do: 'stop', id: bank.id })).ok, false);
 });
+
+const rowOf = async (e: Host, day: string, name: string) => { const v = await e.once('day', { day }); return [...v.above, ...v.today, ...v.below].filter((r) => r.name === name); };
+test('on the Day page a tablet can be marked from its hour on and not before, and yesterday\'s from yesterday\'s page', async () => {
+  const { e, at, says } = person(), [id] = await says('Metformin at 8 pm every day'); const [before] = await rowOf(e, '2026-12-17', 'Metformin'); assert.deepEqual([before.tick, before.mark, before.right], [undefined, undefined, undefined]); assert.equal(before.go?.to, 'line');
+  at('17T20:01'); const [due] = await rowOf(e, '2026-12-17', 'Metformin'); assert.deepEqual([due.tick, due.mark, due.right], ['open', 'Taken', 'not marked']);
+  at('18T09:00'); const [late] = await rowOf(e, '2026-12-17', 'Metformin'); assert.deepEqual([late.tick, late.mark], ['open', 'Taken']); assert.equal((await rowOf(e, '2026-12-18', 'Metformin'))[0].tick, undefined);
+  assert.ok((await e.run({ do: 'tick', id: late.id, done: true })).ok); assert.deepEqual(taken(e), ['17']); assert.equal((await rings(e))[0], '18T20:00'); assert.ok(id);
+});
+test('a dose that was marked stays in the day where it was due, with the minute it was taken beside it', async () => {
+  const { e, at, says } = person(); await says('Thyronorm at 6 am every day', 'Metformin at 9 am every day'); at('18T14:00'); const names = async () => { const v = await e.once('day', { day: '2026-12-18' }); return v.above.map((r) => r.name); }; assert.deepEqual(await names(), ['Thyronorm', 'Metformin']);
+  const [row] = await rowOf(e, '2026-12-18', 'Thyronorm'); await e.run({ do: 'tick', id: row.id, done: true }); assert.deepEqual(await names(), ['Thyronorm', 'Metformin']); const [now] = await rowOf(e, '2026-12-18', 'Thyronorm'); assert.deepEqual([now.time?.from, now.right], ['06:00', 'taken 14:00']);
+});
+test('the page of a medicine holds today\'s doses with their hours, and every hour can be stopped', async () => {
+  const { e, at, says } = person(); await says('Metformin at 8 am and 8 pm every day', 'Thyronorm at 6 am every day'); at('18T08:10'); const id = e.store.things('line').find((t) => t.name === 'Metformin')!.id, v = await e.once('line', { id });
+  assert.deepEqual(v.doses!.map((r) => [r.time?.from, r.mark]), [['08:00', 'Taken'], ['20:00', undefined]]); assert.deepEqual(v.hours!.map((h) => [h.name, h.stop]).sort(), [['Every day at 08:00', 'Stop this'], ['Every day at 20:00', 'Stop this']]);
+  await e.run({ do: 'stop', id: v.hours!.find((h) => h.name.endsWith('08:00'))!.id }); assert.deepEqual((await e.once('line', { id })).hours!.map((h) => h.name), ['Every day at 20:00']);
+});
+test('what is ahead of now has no control in the day, and what has a day and no hour has one', async () => {
+  const { e } = person(); await e.say('Remind me to call the bank today at 5 pm'); assert.equal((await rowOf(e, '2026-12-17', 'Call the bank'))[0].tick, undefined);
+});

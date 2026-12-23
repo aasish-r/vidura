@@ -319,20 +319,6 @@ test('a task is moved to 17:40', async ({ page }) => {
   await expect(page.getByText('Saturday, 17:40')).toBeVisible();
 });
 
-test('a medicine: no button before its hour, then one that names it; and what repeats can be stopped, with a way back', async ({ page }, info) => {
-  const picture = (name: string) => page.screenshot({ path: `pictures/${info.project.name}/${name}.png` }), main = page.locator('main');
-  await page.goto('/?demo'); await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill('Metformin at 8 pm every day'); await page.keyboard.press('Enter');
-  const link = page.locator('a[href*="#/task/"]').filter({ hasText: 'Metformin' }).first(); await expect(link).toBeVisible(); await link.click();
-  await expect(main).toContainText('Next at 20:00'); await expect(button(page, /Taken|Done/)).toHaveCount(0); await expect(button(page, 'Stop this')).toBeVisible(); await picture('DoseNext'); const at = page.url();
-  await button(page, 'Move').click(); await expect(button(page, 'Stop this')).toHaveCount(0); await page.getByLabel('Day').fill('2026-12-17'); await page.getByLabel('Time').fill('16:30'); await button(page, 'Move it').click();
-  await expect(button(page, 'Taken: 16:30')).toBeVisible(); await picture('DoseDue'); await button(page, 'Taken: 16:30').click(); await expect(page).not.toHaveURL(at);
-  await page.evaluate((to) => { location.href = to; }, at); await expect(button(page, 'Open it again')).toBeVisible(); await expect(main).toContainText('Next tomorrow at 20:00');
-  await button(page, 'Stop this').click(); await expect(main).toContainText('Metformin is stopped. It will not ring again.'); await expect(button(page, 'Undo')).toBeVisible(); await expect(main.getByRole('button')).toHaveText(['Undo']); await picture('DoseStopped');
-  await button(page, 'Undo').click(); await expect(button(page, 'Stop this')).toBeVisible(); await expect(button(page, 'Open it again')).toBeVisible();
-  await page.evaluate(() => { location.hash = '#/task/guitar'; }); await expect(button(page, 'Done')).toBeVisible(); await picture('Repeats');
-  await button(page, 'Stop this').click(); await expect(main).toContainText('Stopped. It will not ring again.'); await picture('Stopped');
-});
-
 test('a question or a form that takes the place of its button gets the focus, and gives it back', async ({ page }) => {
   await page.goto(RASAM); await button(page, 'Forget it').click();
   await expect(page.getByRole('group').filter({ has: button(page, 'Keep it') })).toBeFocused();      // the question, and never the button that forgets

@@ -64,9 +64,9 @@ function Acts({ id, v }: { id: string; v: Task }) {
   return (
     <div class="gutter-card">
       <Pair>{v.buttons.map((b, i) => <Button key={b.key} small look={i === 0 ? 'main' : 'plain'} onClick={() => void press(b.key, b.of)}>{b.label}</Button>)}</Pair>
-      {(!v.done || v.stop) && (
+      {(!v.done || v.stop || did.value.change) && (
         <div class="moving">
-          {did.value.said && <p class="undone" tabIndex={-1} ref={line}>{did.value.said}</p>}
+          {did.value.said && !v.ended && <p class="undone" tabIndex={-1} ref={line}>{did.value.said}</p>}
           {did.value.change && <Undo key={did.value.change} change={did.value.change} look="text" onDone={() => { did.value = { change: did.value.change }; }} />}
           {!open.value && !v.done && !v.ended && <Button look="text" ref={place.button} onClick={() => { open.value = true; did.value = {}; refused.clear(); place.opened(); }}>{COPY.move}</Button>}
           {open.value && (

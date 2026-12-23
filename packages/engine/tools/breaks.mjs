@@ -18,6 +18,14 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['"Done" in the morning marks the tablet of this evening, and it does not ring', 'packages/engine/src/answers/rows.ts', '(h.when.start ?? `${h.when.day}T00:00`) <= c.now)', 'true)', 'which-dose', 'in the morning, with the dose'],
+  ['"Done" ten minutes after half past midnight marks another night', 'packages/engine/src/answers/rows.ts', 'c.s.between(c.today, c.now.slice(0, 10)).filter(', 'c.s.between(c.today, c.today).filter(', 'which-dose', 'half past midnight'],
+  ['a button for a dose of yesterday says only its hour', 'packages/engine/src/lines.ts', "before ? 'yesterday ' : ''", "''", 'which-dose', 'the button names its hour'],
+  ['a tablet can be marked in the day before its hour', 'packages/engine/src/answers/rows.ts', "...(due ? { right: 'not marked', tick: 'open' as const, mark: 'Taken' } : {})", "tick: 'open' as const, mark: 'Taken', ...(due ? { right: 'not marked' } : {})", 'which-dose', 'from its hour on and not before'],
+  ['a tablet that was marked jumps to the minute of the tap', 'packages/engine/src/answers/day.ts', "(standsAt(c, x) ?? '') < (standsAt(c, y) ?? '')", "(x.when.start ?? '') < (y.when.start ?? '')", 'which-dose', 'stays in the day where it was due'],
+  ['one hour of a medicine is stopped, and the line says that nothing rings any more', 'packages/engine/src/lines.ts', 'pays: boolean) => rests.length ?', 'pays: boolean) => rests.length > 9 ?', 'which-dose', 'one of two hours is stopped'],
+  ['a tablet that was moved rings on after "Stop this"', 'packages/core/src/store.ts', "(isThing(t) && t.role === 'rhythm' && t.state === 'dropped')", 'false', 'which-dose', 'does not ring on after'],
+  ['the page of a medicine shows no dose of today', 'packages/engine/src/answers/line.ts', 'doses.length ? { doses } : {}', '{}', 'which-dose', 'the page of a medicine holds'],
   ['a tablet that was taken back rings once more, because it had been opened again', 'packages/core/src/store.ts', '!!this.blind?.has(r.id) || this.idle(r)', '!!this.blind?.has(r.id)', 'first', 'taken back after what came of it'],
   ['"Done" where a ring leads to ends the reminder for good', 'packages/engine/src/commands.ts', "if (t.role === 'rhythm' && t.state !== 'done')", 'if (false)', 'first', 'where its ring leads to'],
   ['a page shows an hour at which nothing rings', 'packages/engine/src/commands.ts', "if (t.role === 'rhythm' && t.state !== 'done')", 'if (false)', 'page-rings', 'dice over whole lives'],

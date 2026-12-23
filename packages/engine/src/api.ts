@@ -35,6 +35,7 @@ export interface Row {
   id: Id; name: Text; note?: Text; right?: Text; go?: Go;
   tone?: 'plain' | 'done' | 'attention' | 'plan' | 'unknown';   // unknown: not marked, not seen, no data. Never drawn as zero
   tick?: 'open' | 'done';                                        // present only when it can be ticked
+  mark?: Text;                                                   // the word on that control, where it is not a plain ring: "Taken"
   time?: { from: Clock; to?: Clock };
   lead?: Text;                                                   // a day in front, where a clock would stand: 2 May
   strong?: true;                                                 // the one that matters most. One a day at most

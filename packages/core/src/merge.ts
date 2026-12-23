@@ -1,7 +1,7 @@
 // The store as `sync` sees it: sealed parcels in, sealed parcels out (the lead's ruling: one merge, and it lives here).
 // `sync` never learns what a change or a part holds. Their insides are plain JSON, and can grow: an unknown field is kept and passed on.
-import { canon, type Change, type Op, type Reg, type Snapshot, type Stamp, type Store } from './store.ts';
-import { fromGuest, stands, weight, type Lay } from './guest.ts';
+import { canon, deviceOf, type Change, type Op, type Reg, type Snapshot, type Stamp, type Store } from './store.ts';
+import { flat, fromGuest, stands, weight, type Lay } from './guest.ts';
 import { isThing, type Id, type Rec } from './schema.ts';
 import { addDays } from './time.ts';
 
@@ -48,6 +48,10 @@ export function packChange(c: Change): Bytes {
 export function openChange(b: Bytes): Change {
   const c = JSON.parse(read.decode(b)) as Packed; return { ...c, ops: c.ops.flatMap(([id, writes]) => writes.map((w): Op => (Array.isArray(w) ? { id, f: w[0], v: w[1] } : { id, ...w }))) };
 }
+/** What the others take in of a guest's change. */
+const taken = (b: Bytes, tag: string): Change | undefined => { if (!flat(b)) return undefined; try { return fromGuest(openChange(b), tag); } catch { return undefined; } };
+/** Do they take in all of it? The device that wrote it asks, so that it never says "copied" of something that is left out. */
+export const takenWhole = (c: Change): boolean => taken(packChange(c), deviceOf(c.at))?.ops.length === c.ops.length;
 /** Characters in a part, well under the largest box. A long life gets larger parts and not more of them: the server keeps 200 at most. */
 const SIZE = 400_000, MOST = 190;
 
@@ -64,8 +68,8 @@ export function mergeOf(s: Store, held: { joining?: Joining; size?: number } = {
   return {
     joining: () => joining && { ...joining, over: [...s.halfway ?? []] },
     receive(changes) { for (const b of changes) s.receive(openChange(b)); },
-    guest(tag, changes) { s.lay(changes.flatMap((b) => { try { return fromGuest(openChange(b), tag) ?? []; } catch { return []; } })); },
-    weigh: (changes) => changes.reduce((n, b) => { let c: unknown; try { c = openChange(b); } catch { /* it weighs its bytes */ } return n + weight(c, b.length); }, 0),
+    guest(tag, changes) { s.lay(changes.flatMap((b) => taken(b, tag) ?? [])); },
+    weigh: (changes) => changes.reduce((n, b) => { let c: unknown; if (flat(b)) try { c = openChange(b); } catch { /* it weighs its bytes */ } return n + weight(b, c); }, 0),
     parts(today = new Date(0).toISOString().slice(0, 10)) {
       const snap = s.snapshot(), regs = new Map(snap.regs), recs = new Map(snap.recs.map((r) => [r.id, r])), from = addDays(today, -14);
       // What today's screen needs goes first: everything that lasts, except finished tasks, and the last fourteen days.

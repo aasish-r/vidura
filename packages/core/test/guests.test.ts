@@ -73,7 +73,11 @@ test('a device that turns out to be hers says what it wrote as a guest once more
 });
 
 test('many small records weigh more than their letters, and what is no change weighs its bytes', () => {
-  const l = new Life(), m = mergeOf(l.a), at = stampOf(NOW * 1000, GUEST), tiny = packChange({ at, by: 'me', ops: Array.from({ length: 1000 }, (_, i) => ({ id: `r${i}`, f: 'q', v: 1 })) }), one = packChange({ at, by: 'me', ops: made('new', 'Call Kiran') }); assert.ok(m.weigh([tiny]) > 400_000 && tiny.length < 40_000); assert.ok(m.weigh([one]) < 2500); assert.equal(m.weigh([new Uint8Array(50)]), 150 + 0);
+  const l = new Life(), m = mergeOf(l.a), at = stampOf(NOW * 1000, GUEST), tiny = packChange({ at, by: 'me', ops: Array.from({ length: 1000 }, (_, i) => ({ id: `r${i}`, f: 'q', v: 1 })) }), one = packChange({ at, by: 'me', ops: made('new', 'Call Kiran') }); assert.ok(m.weigh([tiny]) > 400_000 && tiny.length < 40_000); assert.ok(m.weigh([one]) < 2500); assert.equal(m.weigh([new Uint8Array(50)]), 50);
+  // Many pieces inside one value, and text that only looks like them.
+  const value = (v: unknown) => packChange({ at, by: 'me', ops: [{ id: 'milk', f: 'q', v }] }), empty = value(Array.from({ length: 60_000 }, () => ({}))); assert.ok(empty.length < 200_000 && m.weigh([empty]) > 4_500_000); assert.ok(m.weigh([value('{},[\\"'.repeat(30_000))]) < 400_000);
+  // Very deep: it is not even read, by nobody, and stops nothing.
+  const before = l.seen(), deep = (n: number) => { let v: unknown = 1; for (let i = 0; i < n; i++) v = [v]; return value(v); }; for (const n of [40, 3000]) m.guest(GUEST, [deep(n)]); assert.equal(l.seen(), before); m.guest(GUEST, [deep(5)]); m.face(); assert.equal(l.a.standsOf().size, 1);
 });
 test('no guest keeps another from writing, and an Undo opens only what it had shut', () => {
   const l = new Life(), before = l.seen(); sends(l.a, { at: `zzzzzzzzzzz${EVIL}`, by: 'me', ops: [l.to('milk', 'state', 'done'), ...Array.from({ length: 300 }, (_, i) => ({ id: 'milk', f: `f${i}`, v: 1 }))] }, EVIL); l.back(); assert.equal(l.seen(), before); l.comes([l.to('milk', 'state', 'waiting'), l.to('milk', 'name', 'From her tablet')]); assert.equal(l.a.thing('milk').state, 'waiting'); assert.equal(l.a.thing('milk').name, 'From her tablet'); l.back();

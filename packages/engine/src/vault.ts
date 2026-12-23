@@ -1,5 +1,5 @@
 // Sync, joined to the records. A change and the parcel that will carry it are written in one transaction, and so are a row from the server and what it held.
-import { type Change, mergeOf, openChange, packChange, deviceOf, tooLong, type Id, type Stamp, wallAt } from '@vidura/core';
+import { type Change, mergeOf, openChange, packChange, deviceOf, takenWhole, type Id, type Stamp, wallAt } from '@vidura/core';
 import { b64, Sealed, unb64 } from '@vidura/crypto';
 import { Account, type Clockwork, Shut, Loop, MemoryStore, Offline, type Seeds, type State, type Statement, type Store, Sync, sqlStore, tagOf, type Transport, Unopenable } from '@vidura/sync';
 import type { Status } from './api.ts';
@@ -71,11 +71,10 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
 
   /** The newest change of mine that was handed to sync. */
   let told = ''; const last = (): Stamp => (o.sql ? kept<Stamp>(o.sql, 'told') : told) ?? '';
-  const long = (c: Change): boolean => c.ops.some((x) => tooLong(x.v));
   const send = (changes: Change[]): Statement[] => {
     // The others would not take it, and could not take it back. Whoever asks for it is told so before (commands.ts); this is for whoever forgets to.
     if (account.visitor && changes.some((c) => c.forget)) throw new Error('a guest forgets nothing');
-    if (account.visitor && changes.some(long)) sync!.tooLong();
+    if (account.visitor && !changes.every(takenWhole)) sync!.tooLong();
     gather = []; told = changes.at(-1)!.at;
     try { sync!.add(changes.map((c) => ({ at: c.at, change: packChange(c) })), changes.some((c) => c.forget)); return [...gather, keep('told', told)]; } finally { gather = undefined; }
   };
@@ -92,7 +91,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
     sync = new Sync({ store, merge: face, account, now: o.clock, onEarly: draw, onWork: () => loop?.work() });
     // Something may have been said between the start of the engine and the moment the keys were there. It is in the log, and is sent now.
     const late = first ? [] : [...o.life().store.log.values()].filter((c) => !c.old && c.at > last() && c.at > sync!.newest && deviceOf(c.at) === o.life().store.device).sort((a, b) => (a.at < b.at ? -1 : 1));
-    if (account.visitor && all.some((c) => long(openChange(c)))) sync.tooLong();
+    if (account.visitor && !all.every((c) => takenWhole(openChange(c)))) sync.tooLong();
     if (all.length) sync.add(all.map((change) => ({ at: openChange(change).at, change }))); else if (late.length) landed(send(late)); else landed([]);
     if (first) { told = o.life().store.seen.get(o.life().store.device) ?? ''; landed([keep('told', told)]); }
     isGuest();

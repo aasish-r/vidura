@@ -55,14 +55,27 @@ function fits(o: unknown): o is Op {
 /** What is left of a guest's change: when, by whom, after which sentence, and which fields. What does not fit is left out, by the bytes alone: every device leaves out the same. */
 export function fromGuest(c: unknown, tag: string): Change | undefined {
   if (!obj(c) || !str(c.at) || !STAMP.test(c.at) || c.at.slice(11) !== tag || !str(c.by) || c.by.length > ID_MOST || !Array.isArray(c.ops) || c.ops.length > OPS_MOST) return undefined;
-  // Too long in one place: then none of it, or there would be a title here without its text. The device that wrote it says so.
+  // Too long in one place: then none of it, or there would be a title here without its text. The device that wrote it says so. (What a device brings along has been cut apart before: `begins`.)
   if (c.ops.some((o) => obj(o) && tooLong(o.v))) return undefined;
   const once = new Map<string, Op>();
   for (const o of c.ops) if (fits(o) && !once.has(`${o.id} ${o.f}`)) once.set(`${o.id} ${o.f}`, { id: o.id, f: o.f, ...(o.v === undefined ? {} : { v: o.v }), ...(stamps(o.over) ? { over: o.over } : {}) });
   return once.size ? { at: c.at, by: c.by, guest: true, ...(str(c.from) && c.from.length <= ID_MOST ? { from: c.from } : {}), ops: [...once.values()] } : undefined;
 }
-/** What a guest's change weighs in the room it has. Not only its bytes: a hundred thousand records of a few letters each are more than a phone opens in a moment. */
-export function weight(c: unknown, bytes: number): number { const ops = obj(c) && Array.isArray(c.ops) ? c.ops : []; return bytes + 100 * (1 + ops.length) + 300 * new Set(ops.map((o) => (obj(o) ? o.id : ''))).size; }
+/** A change is this deep at the most, its own brackets included. Ours are not half of it. */
+const DEEP = 30;
+/** One look over the bytes before anything is read: how many pieces there are, and how deep they lie in one another. What stands in quotes is text, and counts as its bytes alone. */
+export function pieces(b: Uint8Array): { count: number; deep: number } {
+  let count = 0, deep = 0, most = 0, quoted = false;
+  for (let i = 0; i < b.length; i++) {
+    const x = b[i]; if (quoted) { if (x === 92) i++; else if (x === 34) quoted = false; continue; }
+    if (x === 34) quoted = true; else if (x === 44) count++; else if (x === 123 || x === 91) { count++; if (++deep > most) most = deep; } else if (x === 125 || x === 93) deep--;
+  }
+  return { count, deep: most };
+}
+/** Is it worth reading at all? */
+export const flat = (b: Uint8Array): boolean => pieces(b).deep <= DEEP;
+/** What a guest's change weighs in the room it has. Not only its bytes: whatever is made of very many small pieces, records or anything else, is more than a phone opens in a moment. */
+export function weight(b: Uint8Array, c: unknown): number { const ops = obj(c) && Array.isArray(c.ops) ? c.ops : []; return b.length + 40 * pieces(b).count + 300 * new Set(ops.map((o) => (obj(o) ? o.id : ''))).size; }
 /** In the note that a guest's device makes of itself, only its name is its own. */
 const NAME = new Set(['role', 'name', 'by', 'via', 'made']);
 export const ownName = (guests: ReadonlySet<Id>) => (id: Id, f: string, rec: Rec | undefined): boolean => guests.has(id) && NAME.has(f) && !!rec && 'role' in rec && rec.role === 'service' && str(rec.name) && rec.name.length <= 80;

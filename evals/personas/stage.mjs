@@ -117,10 +117,10 @@ const write = (does, more = {}) => { const row = { minute: minute(), clock: show
 /** The roles and names in reading order. Addresses are no part of what anybody hears. */
 const reader = async () => (await page.locator('body').ariaSnapshot().catch(() => '')).split('\n').filter((l) => !/^\s*- \/url:/.test(l)).join('\n');
 /** The key on paper that the page showed them, for forgetting everything afterwards. It is kept in this process and written nowhere. */
-let paper = '';
+let shownKey = '';
 async function see(does, more) {
   for (let i = 0; i < 20 && await page.locator('[aria-busy=true]').count().catch(() => 0); i++) await wait(150);
-  const key = page.locator('[data-paper]'); if (await key.count().catch(() => 0)) paper = await key.textContent().catch(() => null) ?? paper;
+  const key = page.locator('[data-paper]'); if (await key.count().catch(() => 0)) shownKey = await key.textContent().catch(() => null) ?? shownKey;
   const text = await reader(), lines = text.split('\n').map((l) => l.trim()), fresh = lines.filter((l) => !hand.heard.has(l)), read = fresh.join(' ').replace(/^- \w+|[":\-[\]]/g, ' ').split(/\s+/).filter(Boolean).length; hand.heard = new Set(lines); if (/"Lock it"/.test(text)) offered = true;
   // Only what is new is read. The rest was read before.
   spent += read / who.reads;
@@ -270,7 +270,7 @@ async function forget() {
     await yes.click({ timeout: 5000 });
     // It is asked once more, in a box of its own, and then for the lock where the person made one. Their finger says yes, or the key on paper that they were shown.
     await page.getByRole('button', { name: 'Yes, forget it all' }).click({ timeout: 15_000 }); const typed = page.getByLabel(/our key on paper$/);
-    for (let i = 0; i < 60 && !await gone.isVisible(); i++) { if (finger) { const f = finger; finger = undefined; f(true); } else if (paper && await typed.isVisible() && !await typed.inputValue()) { await typed.fill(paper); await page.keyboard.press('Enter'); } await wait(1000); }
+    for (let i = 0; i < 60 && !await gone.isVisible(); i++) { const asks = devices.find((d) => d.finger); if (asks) { const f = asks.finger; asks.finger = undefined; f(true); } else if (shownKey && await typed.isVisible() && !await typed.inputValue()) { await typed.fill(shownKey); await page.keyboard.press('Enter'); } await wait(1000); }
     await gone.waitFor({ timeout: 1000 }); const line = await gone.innerText(); await page.screenshot({ path: path.join(out, 'gone-simulated.png') }); return line;
   } catch (e) { await page.screenshot({ path: path.join(out, 'not-gone-simulated.png') }).catch(() => {}); return e; }
 }

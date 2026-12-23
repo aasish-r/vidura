@@ -58,7 +58,7 @@ One line in `evals/assistant/paid.txt` on a `build/voice…` branch, and the wor
 node evals/personas/table.mjs page evals/personas/out/points.json     # after deciding. Refuses while something is open, then writes table.md and issues.json
 ```
 
-**Clear** is only a promise broken, a task that cannot be done, a wrong record, a word that two people did not understand, or medicine, danger and privacy; and only if the mend is small, can be undone and does not go against the philosophy. It becomes an issue with the label `ready`. **Everything else is the owner's,** with one line for and one against, and nobody builds it before the owner has read it.
+**Clear** is only a promise broken, a task that cannot be done, a wrong record, a word that two people did not understand, or medicine, danger and privacy; and only if the mend is small, can be undone and does not go against the philosophy. It becomes an issue with the label `ready`. Whoever cannot do what our own page asks of them has met a fault and has no wish. **Everything else is the owner's,** with one line for and one against, and nobody builds it before the owner has read it.
 
 ## The second device
 

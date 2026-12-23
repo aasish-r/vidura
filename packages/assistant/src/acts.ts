@@ -74,7 +74,7 @@ export interface Deed {
   flow?: 'in' | 'out';           // log: this was put into an account or a fund, or taken out of it. It is not what is there now
   left?: true;                   // log of a dose: it was left out, and not taken
   /** task, move: a place may bring its hour forward. The hour is always there, in `when`. `guessed`: nobody said it, so it is Vidura's own. `id`: a place on record; without one it is made. */
-  byPlace?: { name: string; id?: Id; on: 'come' | 'go' | 'there'; from?: Wall; guessed?: true; /** "when you are back in your room": how the line says it, once the place is known. */ says?: string };
+  byPlace?: { name: string; id?: Id; on: 'come' | 'go' | 'there'; from?: Wall; guessed?: true; /** The line with both halves, once the place is known: only the hour is still open in it, as `{time}`. */ says?: string };
   heard?: true;                  // read without a model. Shown "as heard" until it is read again
 }
 /** A question the phone can put to its own records: what to weigh, or what to look up. */

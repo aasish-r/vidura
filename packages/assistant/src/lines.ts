@@ -14,18 +14,6 @@ type Entry = { readonly en: string; readonly hi?: string };
 const table = <const T extends Record<string, Entry>>(t: T): T => t;
 
 export const LINES = table({
-  // ---- By a place
-  placeOr: { en: '{when}. If I cannot tell by {time}, then at {time}.', hi: '{when}. {time} tak pata na chale, to {time} par.' },
-  myHour: { en: 'I chose the hour.', hi: 'Yeh waqt Vidura ne chuna hai.' },
-  whereIs: { en: 'Set for {time}. Where is {place}? Once I know, I can ring {when}.', hi: '{time} ke liye rakha hai. {place} kahan hai? Pata ho, to {when} baj sakta hai.' },
-  thereNow: { en: 'I am there now', hi: 'Abhi wahin hoon' },
-  notNow: { en: 'Not now', hi: 'Abhi nahi' },
-  hourOnly: { en: '{thing}, {time}. I cannot tell from here where you are, so the hour counts.', hi: '{thing}, {time}. Yahan se jagah ka pata nahi chalta, isliye waqt hi chalega.' },
-  onlyYou: { en: 'I only go by where you are, never by where somebody else is. Give me an hour, and I will remind you then.', hi: 'Sirf aapki jagah dekhi jaati hai, kisi aur ki nahi. Koi waqt batayein, tab yaad dilaya jayega.' },
-  doseNoPlace: { en: 'A medicine does not wait for a place.', hi: 'Dawai kisi jagah ka intezaar nahi karti.' },
-  placeOnce: { en: 'By a place I can remind you once, not every day. Which shall it be?', hi: 'Jagah se sirf ek baar yaad dilaya ja sakta hai, roz nahi. Kya rakhein?' },
-  thisOnce: { en: 'This once', hi: 'Sirf ek baar' },
-  everyDayAt: { en: 'Every day at {time}', hi: 'Roz {time} par' },
   // ---- Kept
   kept: { en: 'Kept.', hi: 'Rakh liya.' },
   noted: { en: 'Noted.', hi: 'Likh liya.' },
@@ -517,7 +505,11 @@ export function fillAddress(line: string, address: string): string {
 }
 /** One of Vidura's fixed sentences. The compiler knows which words each one needs. */
 export function say<K extends LineKey>(key: K, slots: { [S in Slots<K>]: string }, me: Voice): string {
-  const e: Entry = LINES[key], text = sentence(key, me.other) || (me.lang === 'hi' && e.hi) || e.en, filled = fillAddress(text, me.address);
+  const e: Entry = LINES[key]; return spoken(sentence(key, me.other) || (me.lang === 'hi' && e.hi) || e.en, slots, me);
+}
+/** The same for a line that lies in a file of its own, because few sentences need it (place-lines.ts). */
+export function spoken(text: string, slots: { [s: string]: string }, me: Voice): string {
+  const filled = fillAddress(text, me.address);
   return upper(filled.replace(/\{(\w+)\}/g, (_, k) => (slots as Record<string, string>)[k] ?? '')).replace(/([.?])\.$/, '$1');
 }
 

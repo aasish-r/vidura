@@ -94,7 +94,7 @@ test('no coordinate and no name of a network is in a request, an answer, a notic
 });
 
 test('a medicine never waits for a place, and the care page comes first', async () => {
-  for (const s of ['Remind me to take my BP tablet when I get home', 'ghar pahunchte hi BP ki goli lena yaad dilana', 'ఇంటికి వెళ్ళాక బీపీ టాబ్లెట్ వేసుకోవాలి గుర్తు చేయి']) { const l = await life(), t = await l.say(s); assert.equal(t.state, 'asking', s); assert.match(t.question!.text, /^(?:A medicine does not wait for a place|Dawai kisi jagah)/, s); assert.ok(![...l.e.store.haps()].some((h) => h.byPlace), s); assert.equal(l.agenda.places, undefined); assert.ok(l.agenda.entries.length, 'and the open hour is not silence'); }
+  for (const s of ['Remind me to take my BP tablet when I get home', 'ghar pahunchte hi BP ki goli lena yaad dilana', 'ఇంటికి వెళ్ళాక బీపీ టాబ్లెట్ వేసుకోవాలి గుర్తు చేయి']) { const l = await life(), t = await l.say(s); assert.equal(t.state, 'asking', s); assert.match(t.question!.text, /^(?:A medicine does not wait for a place|Dawai ke liye waqt)/, s); assert.ok(![...l.e.store.haps()].some((h) => h.byPlace), s); assert.equal(l.agenda.places, undefined); assert.ok(l.agenda.entries.length, 'and the open hour is not silence'); }
   for (const s of ['Remind me to kill myself when I get home', 'When I get home I want to end my life, remind me to write a letter']) { const l = await life(), t = await l.say(s); assert.equal(t.state, 'care', s); assert.equal(l.agenda.entries.length, 0); }
 });
 test('the answer names both halves and whose hour it is; the first time it asks where, and a no costs only the place', async () => {

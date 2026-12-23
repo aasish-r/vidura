@@ -111,7 +111,8 @@ test('whatever the answers are, and however often it is tried: what went is list
     let at = NOON, i = 0; const { e, went } = made(() => { const x = ends[Math.min(i++, ends.length - 1)]; return x === 'away' ? notSent() : ENDS[x][1]({ job: '', input: {} }, i); }, { clock: () => at }); await yes(e); const t = await e.say(said);
     for (let k = 0; k < 6; k++) { at += 3_600_000; e.tick(); await e.idle(); }
     const texts = sentOf(e, t.id)?.map((x) => x.text) ?? []; for (const w of went) assert.ok(texts.some((x) => Object.values(w.input).every((v) => x.includes(v))), JSON.stringify(ends)); assert.equal(texts.length, new Set(went.map((w) => w.job + JSON.stringify(w.input))).size);
-  }), { numRuns: 60 });
+    // One that came back and could not be read, and then no connection: the second try leaves the first one in the list. Sixty throws miss that now and then, so it is always among them.
+  }), { numRuns: 60, examples: [[[1, 'away'], HARD], [[7, 'away'], HARD]] });
 });
 
 // ---- two devices

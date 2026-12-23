@@ -44,7 +44,7 @@ const NO_TITLE = [
   String.raw`mat (?:bolo|kaho|bulao|boliye|kahiye|bulaiye) (?:mujhe |mujhko )?T`,
 ];
 const TAIL = String.raw`(?:,? (?:please|pls|plz|yaar|na|every time|every single time|each time|all the time|so much|so often|again|any ?more|now|from now on|at all|always|to me|in every (?:line|sentence|message)|baar baar|har baar|ab|aage se))*`;
-const quietly = (current = '') => { const own = current.toLowerCase().trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), t = own ? `(?:${TITLE}|${own})` : TITLE; return new RegExp(`^(?:please |pls |plz |kindly |hey |ok |okay |and )*(?:${NO_TITLE.map((x) => x.replace(/\bT\b/g, t)).join('|')})${TAIL}$`); };
+const quietly = (current = '') => { const own = current.toLowerCase().trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), t = own ? `(?:${TITLE}|${own})` : TITLE; return new RegExp(`^(?:please |pls |plz |kindly |hey |ok |okay |and )*(?:${NO_TITLE.map((x) => x.replace(/\bT\b/g, () => t)).join('|')})${TAIL}$`); };
 /** "Call me Kaku", "stop saying sir", "mujhe madam mat bolo". Empty: no address at all. undefined: the sentence is not about that. `current`: what Vidura says now. */
 export function addressAsked(text: string, name = '', current = ''): string | undefined {
   if (!isRequest(text)) return undefined;

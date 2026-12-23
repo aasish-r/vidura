@@ -18,6 +18,15 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['what is told after a balance is lost in it', 'packages/core/src/lines.ts', "of !== `${r.when.day}T23:59` && told", 'false', 'owes', 'nothing that came after'],
+  ['the end of a day does not hold all of that day', 'packages/core/src/lines.ts', "of !== `${r.when.day}T23:59` && told", 'told', 'owes', 'nothing that came after'],
+  ['somebody else\'s part of a dinner leaves the account a second time', 'packages/engine/src/deeds.ts', '&& this.within(x, who, minor, currency)) return;', '&& false) return;', 'owes', 'who paid, who owes'],
+  ['a debt puts money into the account', 'packages/engine/src/deeds.ts', '    if (x.owes) {   //', '    if (false) {   //', 'owes', 'who paid, who owes'],
+  ['money that was lent does not leave the account', 'packages/assistant/src/shares.ts', 'if (gave) return false;', '', 'owes', 'who paid, who owes'],
+  ['a part of what came in is counted as money that came in as well', 'packages/engine/src/deeds.ts', '    if (x.part) {', '    if (false) {', 'owes', 'theirs is no income'],
+  ['the first balance is said to be kept, and is not', 'packages/engine/src/deeds.ts', ' : this.newAccount(x, all);', ' : undefined;', 'owes', 'the first word about an account'],
+  ['the balance of what is owed makes an account', 'packages/engine/src/deeds.ts', 'if (name && !bank && !OWN_KIND.test(name)) return undefined;', '', 'owes', 'no account of theirs'],
+  ['a balance goes to one of several accounts without a question', 'packages/assistant/src/turn.ts', '(h.me.accounts?.length ?? 0) > 1', '(h.me.accounts?.length ?? 0) > 99', 'owes', 'with several accounts'],
   ['"Done" in the morning marks the tablet of this evening, and it does not ring', 'packages/engine/src/answers/rows.ts', '(h.when.start ?? `${h.when.day}T00:00`) <= c.now)', 'true)', 'which-dose', 'in the morning, with the dose'],
   ['"Done" ten minutes after half past midnight marks another night', 'packages/engine/src/answers/rows.ts', 'c.s.between(c.today, c.now.slice(0, 10)).filter(', 'c.s.between(c.today, c.today).filter(', 'which-dose', 'half past midnight'],
   ['a button for a dose of yesterday says only its hour', 'packages/engine/src/lines.ts', "before ? 'yesterday ' : ''", "''", 'which-dose', 'the button names its hour'],

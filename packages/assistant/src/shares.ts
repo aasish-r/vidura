@@ -20,10 +20,11 @@ function notMine(r: Reading, said: string, usual: string): Reading {
   if (I_PAID.test(said)) return r; const worth = (s: string) => parseAmount(s, usual)?.minor;
   const debts = r.acts.filter((a) => a.do === 'borrow' && a.who && a.amount), theirs = (a: Act): boolean => {
     if (a.do !== 'spend' || !a.amount) return false; const whole = worth(a.amount); if (!whole) return false;
-    return debts.some((d) => { const part = worth(d.amount); if (!part || part >= whole) return false;
-      const who = plainly(d.who); return !toThem(who).test(said) && (worth(d.amount.split(/[/×x*]/)[0]) === whole || theyPaid(who).test(said)); });
+    return debts.some((d) => { const part = worth(d.amount); if (!part || part > whole) return false;
+      const who = plainly(d.who); return !toThem(who).test(said) && ((part < whole && worth(d.amount.split(/[/×x*]/)[0]) === whole) || theyPaid(who).test(said)); });
   };
-  const acts = r.acts.filter((a) => !theirs(a)); return acts.length === r.acts.length ? r : { ...r, acts };
+  const gone = r.acts.filter(theirs); if (!gone.length) return r;
+  return { ...r, acts: r.acts.filter((a) => !gone.includes(a)).map((a) => (a.do === 'borrow' && !a.what && gone.length === 1 ? { ...a, what: gone[0].what } : a)) };   // what it was for is still known
 }
 
 /** Words that carry a sum on: "22 more", "the other 22", "baaki 22". */
@@ -40,5 +41,17 @@ function halfSaid(r: Reading, said: string, usual: string): Reading {
     return [...said.matchAll(new RegExp(String.raw`((?:\S+\s+){0,3})(?<![\d.,₹$€£])${plainly(n)}(?![\d.,]*\d)((?:[\s,]+\S+){0,3})`, 'giu'))].some((m) => (m.index ?? 0) + m[1].length > from && MORE.test(`${m[1].replace(/^.*[;.!?]/s, '')} | ${m[2].replace(/[;.!?].*$/s, '')}`) && !named(n, m[2].trim().split(/[\s,]+/)[0]));
   };
   if (!r.acts.some(open)) return r; return { acts: r.acts.map((a) => (open(a) ? { ...a, amount: '' } : a)), unsure: r.unsure === 'amount' ? 'none' : r.unsure };
+}
+/** Money that went from one to the other, to come back: "lent", "gave", "udhaar diye", "geliehen". */
+const HANDED = new RegExp(`${W}(?:lent|lend|loaned|borrowed|gave|given|handed|took|taken|udh?aa?r\\p{L}*|dhar|di[yt][ae]|diye|di|ditt[aei]|liy[ae]|liye|li|उधार|दि[एया][\\p{L}\\p{M}]*|दी|लि[एया][\\p{L}\\p{M}]*|ली|prest\\p{L}+|emprest\\p{L}+|prêt\\p{L}+|emprunt\\p{L}+|geliehen|verliehen|geborgt|leih\\p{L}*|gegeben|geleend|leende|lånat\\p{L}*|lånade|pinjam\\p{L}*|meminjam\\p{L}*|\\p{L}*kopesh\\p{L}*|\\p{L}*kopa|borç (?:ver|al)\\p{L}*|verdim|aldım|pożycz\\p{L}*|hiniram\\p{L}*|pahiram)${E}`, 'iu');
+/** That somebody owes: "owes me", "schuldet", "me debe", "dena hai". */
+const OWING = new RegExp(`${W}(?:ow(?:e|es|ed|ing)|den[aei]|dene|baa?k[iy]|bakaya|lautan[aei]|देन[ाेी]|बाकी|बाक़ी|लौटान[ाेी]|deb(?:e|en|o|emos)|dev(?:e|em|o|emos|ono|i)|doi(?:t|s|vent)|devons|schuld\\p{L}*|skyldig|hutang|utang|(?:na|ana|ni)daiwa|deni|borç(?:lu|um|lar)\\p{L}*|winien|winna|wisi|half (?:is )?(?:mine|his|hers|theirs)|(?:my|his|her|their) (?:half|share|part|third))${E}`, 'iu');
+/** Whether a debt is all that a sentence tells, or whether money went from one to the other. The words nearest the name decide, and then the whole sentence. Where no word says it, a debt of one's own is only a debt:
+ *  no account may gain what nobody saw come in. What somebody owes beside a payment of one's own is a part of that payment, and otherwise it left the account, as "Zoya, 300" always did. */
+export function onlyOwed(a: Act, r: Reading, said: string): boolean {
+  if (a.do !== 'lend' && a.do !== 'borrow') return false;
+  const near = a.who ? said.split(/[,;.!?\n।]\s*|\s(?:and|but|aur|lekin|y|e|et|und|dan|na)\s/iu).filter((c) => new RegExp(`${W}${plainly(a.who)}`, 'iu').test(c)) : [];
+  for (const text of [...(near.length ? [near.join(' , ')] : []), said]) { const gave = HANDED.test(text), owes = OWING.test(text); if (gave) return false; if (owes) return true; }
+  return a.do === 'borrow' || r.acts.some((x) => x.do === 'spend');
 }
 export const shares = (r: Reading, said: string, usual: string): Reading => halfSaid(notMine(r, said, usual), said, usual);

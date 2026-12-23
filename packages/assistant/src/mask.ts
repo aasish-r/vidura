@@ -131,13 +131,13 @@ const NEW_THING = /^(?:पंखा|पंखे|घर|गाडी|गाड�
 function isWord(low: string, word: string, prev: string, before: string, next: string, code: string | undefined): boolean {
   if (low === 'bina' || word === 'बिना') return WITHOUT.test(next) && (code === undefined || /^(?:hi|pa|gu|mr|ur|xx)$/.test(code));
   if (low === 'julio') return code === 'es' && (/^(?:para|en|desde|hasta|este)$/i.test(prev) || (/^de$/i.test(prev) && /^(?:mes|principios|mediados|finales|fines)$/i.test(before)));
-  if (low === 'uma') return code === 'pt' && /^(?:vez|semana|hora|consulta|coisa|pessoa|casa|conta|noite|viagem|reuni[aã]o|caixa|garrafa|pizza|mesa|aula|festa|camisa|bicicleta|cadeira)$/iu.test(next);
+  if (low === 'uma') return code === 'pt' && /^(?:vez|semana|hora|consulta|coisa|pessoa|casa|conta|noite|viagem|reuni[aã]o|caixa|garrafa|pizza|mesa|aula|festa|camisa|bicicleta|cadeira|\p{L}+(?:ção|ssão|dade|gem))$/iu.test(next);
   if (low === 'amar') return code === 'bn' && /^(?:taka|ma|baba|mone|kachhe|kache|jonno|ghor|bari|phone|matha|pet|shathe|sathe)$/i.test(next);
   if (low === 'leo') return code === 'sw' && /^(?:asubuhi|jioni|usiku|mchana)$/i.test(next);
   if (low === 'hari') return /^(?:senin|selasa|rabu|kamis|jumat|sabtu|minggu)$/i.test(next) || (code === 'id' && /^(?:ini|itu|libur)$/i.test(next));
   return low === 'donna' && code === 'it' && /^(?:una|la|questa|quella)$/i.test(prev);
 }
-const TO_TAKE = (word: string, next: string) => /^(?:lena|lene|leni)$/.test(word) && /^(?:hai|hain|tha|thi|bhool\p{L}*|bhul\p{L}*|padega|padegi|chahiye|hoga|hogi|mat|nahi|nahin|band|shuru|yaad)$/iu.test(next);
+const TO_TAKE = (word: string, prev: string, next: string) => /^(?:lena|lene|leni)$/.test(word) && (/^(?:hai|hain|tha|thi|bhool\p{L}*|bhul\p{L}*|padega|padegi|chahiye|hoga|hogi|mat|nahi|nahin|band|shuru|yaad|sahi|theek|zaroori)$/iu.test(next) || /^(?:kar|karwa|karva|bana|banwa|le|de|rakh|khareed|kharid|bhej|poo?ch|puch|dekh|sun|likh)$/i.test(prev));
 
 /** Something unseen, or a ring or a stroke, right behind a digit. */
 const DISGUISED = /\p{N}[\p{Cf}\p{Cc}\p{M}\p{Default_Ignorable_Code_Point}]/u;
@@ -254,7 +254,7 @@ export class Mask {
       const owner = p || poss ? [] : lostApostrophe(this.known, word, next && joins ? next : '', !starts && !titled && /^\p{Lu}/u.test(word));
       if (owner.length) { out += `${text.slice(at, m.index)}${this.token(owner.length > 1 ? 'N' : 'P', word.slice(0, -1), owner.length > 1 ? undefined : owner[0])}'s`; at = m.index + s.length; named = false; return; }
       // What says that it is a person. Only the sentence around it counts, never which name it is: whoever reads that something may be a word learns nothing about the word.
-      const sure = cue || Boolean(poss) || PERSON_NEXT.test(prev) || TO_WHOM.test(prev) || (PERSON_DOES.test(next) && joins) || (!starts && !titled && !nouns && /^\p{Lu}/u.test(word)), word_ = !sure && (I_AM(word, prev, next, text) || TO_TAKE(word, next) || (joins && isWord(low, word, prev, w[i - 2]?.[0] ?? '', next, code)) || (low === 'julio' && isWord(low, word, prev, w[i - 2]?.[0] ?? '', next, code)));
+      const sure = cue || Boolean(poss) || PERSON_NEXT.test(prev) || TO_WHOM.test(prev) || (PERSON_DOES.test(next) && joins) || (!starts && !titled && !nouns && /^\p{Lu}/u.test(word)), word_ = !sure && (I_AM(word, prev, next, text) || TO_TAKE(word, prev, next) || (joins && isWord(low, word, prev, w[i - 2]?.[0] ?? '', next, code)) || (low === 'julio' && isWord(low, word, prev, w[i - 2]?.[0] ?? '', next, code)));
       const behind = text.slice(m.index + s.length), ahead = text.slice(0, m.index), money = /^\s*(?:(?:₹|rs\.?|inr|[$€£])\s*)?(?!20[23]\d(?!\d))\d{2,}(?![\d:.]*\s?(?:am|pm|h|:))/i.test(behind) || sum(+(/^\s*\uE000(\d+)\uE001/.exec(behind)?.[1] ?? -1)) || /(?:^|[^\d:.])(?!20[23]\d\s)\d{2,}\s$/.test(ahead) || sum(+(/\uE000(\d+)\uE001\s$/.exec(ahead)?.[1] ?? -1));
       // "रवि को 500 दिए": Ravi and Sunday are one word. What gets a sum or is spoken to is somebody.
       const given = heard !== '' && NO_NAME.has(word) && (SOUNDS.has(heard) || ALSO_SOUNDS.has(heard)) && joins && /^(?:को|ने|কে)$/u.test(next) && (/^\s*\S+\s*(?:₹\s*)?(?:\d|\uE000)/u.test(behind) || SPEAKS.test(w[i + 2]?.[0] ?? ''));

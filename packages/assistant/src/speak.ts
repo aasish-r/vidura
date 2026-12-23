@@ -81,7 +81,7 @@ const FORM = {
 /** This line is only looked at once more, in another language. */
 const NOT_AGAIN = { line: '', why: '' };
 /** A question as it goes out, and behind it which stand-in may be a word and no person. A cut through "P12" would leave P1, who is somebody else. */
-const asks = (asking: string, mask: Mask): string => { const u = mask.unsure(asking); const s = one(asking, 400 - u.length); return (s.length < one(asking, 1e4).length ? s.replace(/[A-Z]+\d*$/, '') : s) + u; };
+export const asks = (asking: string, mask: Mask): string => { const u = mask.unsure(asking); const s = one(asking, 400 - u.length); return (s.length < one(asking, 1e4).length ? s.replace(/[A-Z]+\d*$/, '') : s) + u; };
 /** What code sees in the question and the facts do not say: that it comes back, that money is lent, and a sum that they named and no fact has. */
 function besides(said: string, asking: string, w: Weighed, mask: Mask, usual: string): string {
   const sums = (asking.match(/(?:NUMBER|AMOUNT)\d+/g) ?? []).filter((t) => amountsIn(mask.who(t)?.name ?? '', usual).some((a) => !w.facts.some((f) => f.value && 'n' in f.value && f.value.n === a.minor)));

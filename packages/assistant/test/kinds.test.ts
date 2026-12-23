@@ -8,7 +8,7 @@ import { Mask, unended } from '../src/mask.ts';
 import { askBack, empty } from '../src/nameless.ts';
 import { COMES_BACK, atTheWheel, either, forGood, weighty, withoutChores, inPerson, plan, soldLater } from '../src/costs.ts';
 import { daysNamed, filled, moment } from '../src/moments.ts';
-import { recall, weigh } from '../src/speak.ts';
+import { asks, recall, weigh } from '../src/speak.ts';
 import { bareNames, codeOf, foreign, readable } from '../src/tongues.ts';
 import { Engine } from './phone.ts';
 import { setFive } from '../src/abroad.ts';
@@ -246,7 +246,7 @@ test('where nobody can tell a name from a word it is hidden, and whoever reads i
   const said = new Set(DOUBT.map((s) => { const h = hidden(s), name = s.match(/seema|max|hans|karen|lena|bina|bharat|prasad|sean|julio|claire|kim|नवीन|kiran|pooja|ganesh|carol|पूजा|आशा/i)![0]; assert.ok(!h.out.toLowerCase().includes(name.toLowerCase()), `${s}: ${h.out}`); return `${h.unsure} ${h.legend.split(';')[0]}`; })); assert.deepEqual([...said].length, 1, [...said].join('\n')); assert.match([...said][0], /only an everyday word/);
   for (const s of ['पूजा को 500 दिए', 'शांति ने बोला', 'कृति ने बोला', 'नीति को 500 दिए', 'रवि को 500 दिए', 'आशा ने 500 दिए', 'raj owes me 500']) { const h = hidden(s); assert.match(h.out, /^P1 /, s); assert.equal(h.unsure, '', s); }
   // "diya" is "gave" far more often than a name, and "the" says nothing of a person.
-  for (const s of ['khana order kar diya 350', 'skip the exams', 'mark the gas bill', 'rose 5pm', 'summer 2027', 'joy at 10:30']) assert.doesNotMatch(hidden(s).out, /[PN]\d/, s);
+  for (const s of ['khana order kar diya 350', 'chhuri tez karwa lena', 'faz uma sessão comigo agora', 'skip the exams', 'mark the gas bill', 'rose 5pm', 'summer 2027', 'joy at 10:30']) assert.doesNotMatch(hidden(s).out, /[PN]\d/, s);
   assert.match(hidden('Karen Smith called').out, /^P1 N1 called/);
   const sent = (await ask('seema pe ghar le lun?')).sent; assert.doesNotMatch(sent, /seema/i); assert.match(sent, /P1: a person, or only an everyday word of theirs/);
 });
@@ -256,8 +256,9 @@ test('who is on record is hidden also where the name is a word', () => {
   const near = new Mask({ people: [{ id: 'k', name: 'Kiran' } as never], places: [] }); assert.equal(near.hide('करण को दिए'), near.hide('Karan को दिए').replace('N2', 'N1')); assert.match(near.hide('करण को दिए'), /^N1 /);
   const her = m(); assert.equal(her.unsure(her.hide('bina ne phone kiya')), '');
 });
-test('a stand-in is never cut in two', async () => {
-  const long = `${'so very '.repeat(48)}long, lunch karen or seema or max or lena ist or claire`, sent = JSON.parse((await ask(long)).sent)[0].input.choice as string, made = new Set(new Mask({ people: [], places: [] }).hide(long).match(/P\d+/g)); assert.ok(sent.length <= 400, `${sent.length}`); for (const x of sent.match(/[PN]\d*(?![a-z])/g) ?? []) assert.ok(made.has(x) || x === 'N', x);
+test('a stand-in is never cut in two', () => {
+  const names = 'divya meera arjun suresh manoj gareth karthik gauri nikhil nadia otieno kunal ruchi sameer raghav vaishali'.split(' ');
+  for (let pad = 0; pad < 40; pad++) { const long = `${'so '.repeat(70)}${'x'.repeat(pad)} with ${names.join(' and with ')} with ${names.slice(0, 9).join(' and with ')}`, m = new Mask({ people: [], places: [] }), full = m.hide(long), sent = asks(full, m); assert.ok(sent.length <= 400); assert.ok(full.startsWith(`${sent}`) && !/^\d/.test(full.slice(sent.length)), sent.slice(-30)); }
 });
 test('a case ending is no part of a name', async () => {
   const yusuf = await ask('kimseye söyleme dedi. yusufa söyleyeyim mi, tek başına girecekmiş', [], { kind: 'theirs', line: 'Asking her first if N1 may know keeps both ways open.' }, {}, [{ name: 'Yusuf', is: '' }]); assert.doesNotMatch(yusuf.sent + yusuf.line, /yusufa/i); assert.match(yusuf.sent, /P1 söyleyeyim/);

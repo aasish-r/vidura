@@ -579,7 +579,7 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
       // "Skip it on Friday" is no record of what was, and is asked with its days.
       if (only && leftOut(said) && !WAS_LEFT.test(said)) { const ahead = (await stops()).offAsks(said, only, h, v); if (ahead !== 'now') { behind(ahead); continue; } }
       // A promise, a doubt, or one that did not stay down: nothing is marked, and the sentence stands in the answer to "Did I take it?".
-      if (x.is === 'doubt' || (given && given > today && !x.day)) { p.unmarked = [...new Set([...p.unmarked ?? [], ...(only ? [only.name] : [])])]; p.line ??= say('nothingMarked', {}, plainVoice(v)); continue; }
+      if (x.is === 'doubt' || (given && given > today && !x.day)) { p.unmarked = [...new Set([...p.unmarked ?? [], ...(only ? [only.name] : [])])]; const off = only?.at && !p.question && (await meantOf()).wakes(only, h, v); if (off) { behind(off); continue; } p.line ??= say('nothingMarked', {}, plainVoice(v)); continue; }
       // The day beside the taking. One that a reader took from another part of the sentence may be right or not: then both are offered.
       const elsewhere = !x.day && !x.days && given && given < today && marking!.daysAsked(whole, today, h.me.now).days.includes(given), days = x.days ?? (elsewhere ? [given, today] : [x.day ?? given ?? today]), left = x.is === 'left';
       const at = (m: Named, day: Day): { label: string; deed: Deed }[] => {

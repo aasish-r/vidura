@@ -25,6 +25,8 @@ export function silentTill(m: Medicine, h: Hands): Day | undefined {
 export const offTill = (m: Medicine, next: Day, h: Hands, v: Voice): string => `${lineOf(LINE.off, v, { thing: m.name })} ${ringsSay([{ dose: m.name, next }], h, v)}`;
 /** "Metformin is off now. It rings again on Mon 28 Dec. Shall it start again?" `at`: today's was wanted at this hour, and the yes does both. */
 export const beginAgain = (m: Medicine, next: Day, h: Hands, v: Voice, at?: Medicine['at']): Asks => ({ text: `${offTill(m, next, h, v)} ${lineOf(LINE.begin, v, {})}`, options: [{ key: 'again', label: say('yesMedicine', {}, v), deeds: [{ do: 'task', what: m.name, dose: m.name, id: m.id, resumes: true, ...(at ? { when: { day: h.me.today, at } } : { repeat: 'daily' as const, when: { at: m.at! } }) }] }, { key: 'leave', label: say('leaveIt', {}, v) }] });
+/** "I will take it after all", and it is left out until some day: it does not ring as before, so whether it starts again is asked (#86). */
+export const wakes = (m: Medicine, h: Hands, v: Voice): Asks | undefined => { const next = silentTill(m, h); return next ? beginAgain(m, next, h, v) : undefined; };
 /** "Move tonight's Metformin to 9", and tonight's is not open, or the medicine is stopped: nothing would ring, so it is never said to be at nine. Left out, whether it starts again is asked. Taken already, or stopped for good, nothing is changed, and that is said. */
 export function silentMove(deeds: Deed[], h: Hands, v: Voice): { question?: Asks; kept?: string; rest: Deed[] } | undefined {
   for (const d of deeds) {

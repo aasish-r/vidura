@@ -13,7 +13,7 @@ import { usual } from './said-open.ts';
 import { hoursIn, myOwn, partSaid } from './which.ts';
 
 // What stops a medicine takes these from here and not from their own file, so that they come once.
-export { beginAgain, clockOf, lineOf, offTill, ringsOn, same, silentMove, silentTill } from './silent.ts';
+export { beginAgain, clockOf, lineOf, offTill, ringsOn, same, silentMove, silentTill, wakes } from './silent.ts';
 
 const words = (s: string): string[] => s.normalize('NFC').replace(/['’]s(?!\p{L})/gu, '').match(/[\p{L}\p{M}\p{N}]+/gu) ?? [], far = (w: string): boolean => /[^\p{Script=Latin}\p{M}\p{N}]/u.test(w);
 const IT = /(?<!\p{L})(?:it|that|this|ise|isko|use|usko|lo|la|le|es|ihn|sie|इसे|उसे)(?!\p{L}|\p{M})/iu;

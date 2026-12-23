@@ -72,7 +72,11 @@ const line = (key: keyof typeof LINE, v: Voice, slots: Record<string, string>): 
 const of = (d: Deed, meds: Medicine[]): Medicine | undefined => (d.do === 'drop' || (d.do === 'log' && d.left) ? meds.find((m) => m.at && (m.id === (d.replaces ?? d.id) || (!!d.dose && fold(m.name) === fold(d.dose)))) : undefined);
 /** Before the question which hour is meant. "Stop it today", and the reader lost the day: it is today's, and never all of them. "Do not stop it": nothing goes, and `kept` says that it rings on. */
 export function firstHeard(given: Deed[], said: string, h: Hands, v: Voice): { deeds: Deed[]; kept?: string; question?: Asks } {
-  let question: Asks | undefined; const meds = h.me.medicines ?? [], kept: string[] = [], deeds = given.flatMap((d) => {
+  let question: Asks | undefined; const meds = h.me.medicines ?? [], kept: string[] = [], deeds = given.flatMap((d0) => {
+    let d = d0; const own = d.do === 'drop' && !d.dose && d.id?.includes('@') ? meds.find((x) => x.at && x.id === d.id!.split('@')[0]) : undefined;
+    // "Took it", and then "Forget it": the drop is about the dose that was marked. What was taken never becomes left out, and what is left out is not left out again (#86).
+    if (own?.doses?.some((x) => x.id === d.id && x.took)) d = { ...d, id: own.id, dose: own.name, what: own.name, when: { day: h.me.today } };
+    else if (own && !own.doses?.some((x) => x.id === d.id) && hear(said, own.name).how !== 'leaves') { const next = silentTill(own, h); if (next) { question ??= beginAgain(own, next, h, v); kept.push(offTill(own, next, h, v)); return []; } }
     const m = of(d, meds); if (!m) return [d]; const x = hear(said, m.name);
     if (x.not) { const next = silentTill(m, h); if (next) question ??= beginAgain(m, next, h, v); kept.push(next ? offTill(m, next, h, v) : ringsOn(m, h, v)); return []; }
     return [d.do === 'drop' && !d.when.day && x.today ? { ...d, when: { ...d.when, day: h.me.today } } : d];

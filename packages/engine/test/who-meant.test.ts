@@ -15,7 +15,7 @@ import { medicine } from './medicines.ts';
 const DAY = '2026-12-23', ms = (at: string, day = DAY) => Date.parse(`${day}T${at}:00+05:30`), act = (d: Act['do'], what: string, m: Partial<Act> = {}): Act => ({ do: d, what, gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });
 type Med = [name: string, at: string];
 async function life(at: string, meds: Med[]) {
-  let acts: Act[] | undefined; const t = { now: ms('05:00', '2026-12-22') }, e = createEngine({ clock: () => (t.now += 5), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }), relay: async (job) => (acts && job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'offline' }) }); e.change(() => e.store.commit(e.ctx().w.me, meds.flatMap(([n, h]): Rec[] => medicine(n, h)))); t.now = ms(at); e.tick(); await e.run({ do: 'connect', source: 'model', on: true });
+  let acts: Act[] | undefined; const t = { now: ms('05:00', '2026-12-22') }, e = createEngine({ clock: () => (t.now += 5), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }), relay: async (job) => (acts && job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'offline' }) }); e.change(() => e.store.commit(e.ctx().w.me, meds.flatMap(([n, h], i): Rec[] => medicine(n, h, {}, meds.findIndex(([m]) => m === n) < i ? `${n.toLowerCase()}${i}` : undefined)))); t.now = ms(at); e.tick(); await e.run({ do: 'connect', source: 'model', on: true });
   /** Every dose from today on, with its hour and how it stands. */
   const doses = (name?: string) => e.store.between(DAY, '2027-01-10').filter((h) => h.act === 'do' && isDose(e.store, h)).map((h) => `${e.store.find(h.thing ?? '')?.name} ${h.when.start?.slice(5)} ${h.state}`).filter((x) => !name || x.startsWith(name)).sort();
   const say = async (words: string, ...by: Act[]) => { acts = by.length ? by : undefined; const was = doses().join('\n'), a = await e.say(words); await e.idle(); const v = await e.once('turn', { id: a.id }); return { id: a.id, line: v.line, question: v.question, changed: doses().join('\n') !== was }; };
@@ -99,4 +99,27 @@ test('"a vitamin" is not Vitamin A: a letter that is a little word counts only b
   assert.deepEqual(settled('I took a vitamin', '20:05', AD, { do: 'log', dose: 'Vitamin A' }), both, 'two are due');
   for (const said of ['Stop vitamin A', 'Stop the vitamin a', 'Vitamin A band karo']) assert.equal(settled(said, '10:00', AD, { dose: 'Vitamin A' }), 'at once', said);
   assert.equal(settled('Stop vitamin D', '10:00', AD, { dose: 'Vitamin D' }), 'at once'); assert.deepEqual(settled('Stop vitamin A', '10:00', AD, { dose: 'Vitamin D' }), both, 'the reader wrote the other');
+});
+test('one medicine never rings twice at one hour: moved to where it rings already, it is asked (#86)', async () => {
+  const TWICE: Med[] = [['Metformin', '08:00'], ['Metformin', '20:00']], count = (l: string[]) => l.filter((x) => x === 'Metformin 12-24T20:00 planned').length;
+  for (const [words, more] of [['Move the morning Metformin to 8 pm', {}], ['Move Metformin to 8 pm', {}], ["Move this morning's Metformin to 8 pm", { day: 'today' }]] as [string, Partial<Act>][]) for (const read of [[], [act('move', 'Metformin', { time: '20:00', ...more })]]) {
+    const l = await life('10:00', TWICE), was = l.doses(), t = await l.say(words, ...read); assert.deepEqual(l.doses(), was, words); if (!read.length && !t.question) { l.e.stop(); continue; }   // the phone alone may leave it to a reader
+    assert.match(t.question?.text ?? '', /^Metformin rings at 20:00 already\. Shall .*08:00/, words); await l.tap(t.id, 'day' in more ? 'Yes' : 'End it');
+    assert.equal(count(l.doses()), 1, words); assert.equal(l.doses().includes('Metformin 12-24T08:00 planned'), 'day' in more, words); assert.ok(l.doses().includes('Metformin 12-23T20:00 planned'), words); assert.ok(!l.doses().includes('Metformin 12-23T08:00 planned'), words); l.e.stop();
+    const no = await life('10:00', TWICE), q = await no.say(words, ...read); await no.tap(q.id, 'Leave it'); assert.deepEqual(no.doses(), was, words); no.e.stop();
+  }
+});
+test('what was marked as taken never becomes left out by "Forget it": the mark stays, and it is asked (#86)', async () => {
+  for (const words of ['Forget it', 'Cancel that', 'Cancel it', 'Stop it', 'Skip it']) {
+    const l = await life('10:00', TWO); await l.say('Took Thyronorm', act('log', 'Thyronorm')); const was = l.doses(); assert.ok(was.includes('Thyronorm 12-23T10:00 done'));
+    const t = await l.say(words, act('drop', 'Thyronorm')); assert.deepEqual([l.doses(), !!t.question], [was, true], `${words}: ${t.line}`); l.e.stop();
+  }
+});
+test('"I will take it after all", and it is left out: it is not said to ring, and the yes makes it ring (#86)', async () => {
+  const ONE: Med[] = [['Metformin', '20:00']], tonight = 'Metformin 12-23T20:00 planned';
+  for (const [words, by] of [['I will take Metformin after all', 'log'], ['Remind me of Metformin tonight', 'log'], ['Ich nehme Metformin doch', 'log'], ['Cancel that', 'drop']] as [string, Act['do']][]) {
+    const l = await life('10:00', ONE); await l.say('Skip Metformin tonight', act('drop', 'Metformin', { day: 'today' })); assert.ok(!l.doses().includes(tonight));
+    const t = await l.say(words, act(by, 'Metformin')); assert.doesNotMatch(t.line ?? '', /as before|noted/i, words); assert.ok(t.question, words); await l.tap(t.id, 'Yes'); assert.ok(l.doses().includes(tonight), words); l.e.stop();
+  }
+  const l = await life('10:00', ONE), t = await l.say('I will take Metformin after all', act('log', 'Metformin')); assert.deepEqual([t.line, t.question], ['Kept, and nothing is marked. It rings as before.', undefined], 'nothing is left out, so nothing is asked'); l.e.stop();
 });

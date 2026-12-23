@@ -1,6 +1,7 @@
 // A medicine that rings already, and an hour that it does not ring at (L1's find after #69): "Move my BP tablet to 8 am" made two of one, and nothing said so.
 // One that is moved is moved, and anything else is asked: instead, or as well? It stands before everything that is filed, whoever read the sentence and whichever button was tapped.
 import { fold } from '@vidura/core';
+import { CLAIMED } from './abroad.ts';
 import type { Deed } from './acts.ts';
 import type { Asks, Dose, Hands, Medicine } from './hands.ts';
 import { say, type Voice } from './lines.ts';
@@ -12,6 +13,20 @@ const MORE = /(?<!\p{L})(?:also|too|as well|additionally|one more|bhi|aur ek|tam
 const mins = (at: string): number => +at.slice(0, 2) * 60 + +at.slice(3), apart = (a: string, b: string): number => { const d = Math.abs(mins(a) - mins(b)); return Math.min(d, 1440 - d); };
 /** Of two hours, one is meant without a word when it is this near and the next one is this much further. */
 const NEAR = 120, FURTHER = 240;
+
+const THERE = {
+  all: ['{thing} rings at {time} already. Shall the one of {other} stop?', '{thing} {time} par pehle se bajti hai. Kya {other} wali band karun?', '{thing} ya suena a las {time}. ¿Termino la de las {other}?', '{thing} já toca às {time}. Encerro a das {other}?', "{thing} sonne déjà à {time}. J'arrête celui de {other} ?", '{thing} klingelt schon um {time}. Soll die von {other} enden?', '{thing} suona già alle {time}. Chiudo quella delle {other}?'],
+  today: ['{thing} rings at {time} already. Shall I leave out the one of {other} today?', '{thing} {time} par pehle se bajti hai. Kya aaj {other} wali chhod dun?', '{thing} ya suena a las {time}. ¿Omito hoy la de las {other}?', '{thing} já toca às {time}. Pulo hoje a das {other}?', "{thing} sonne déjà à {time}. Je saute celui de {other} aujourd'hui ?", '{thing} klingelt schon um {time}. Soll ich heute die von {other} auslassen?', '{thing} suona già alle {time}. Salto oggi quella delle {other}?'],
+};
+/** Moved to an hour at which the same medicine rings already: two tablets would ring as one, and one "Took it" would leave the other (#86). It is never done, and asked. No native speaker has read these lines. */
+function twoAtOnce(deeds: Deed[], h: Hands, v: Voice): { question: Asks; rest: Deed[] } | undefined {
+  for (const d of deeds) {
+    if ((d.do !== 'move' && d.do !== 'correct') || !d.dose || !d.when.at) continue; const mine = (h.me.medicines ?? []).filter((m) => fold(m.name) === fold(d.dose!)), at = d.when.at, today = !!d.when.day; if (today && d.when.day !== h.me.today) continue;
+    const all: { id: string; at: string }[] = today ? mine.flatMap((m) => m.doses ?? []).filter((x) => !x.took) : mine.filter((m) => m.at).map((m) => ({ id: m.id, at: m.at! })), off = all.filter((x) => x.at.slice(-5) !== at), from = all.find((x) => x.id === (today ? d.turn?.id : d.replaces)) ?? (!today && !d.replaces && off.length === 1 ? off[0] : undefined), there = all.find((x) => x !== from && x.at.slice(-5) === at); if (!from || !there || from.at.slice(-5) === at) continue;
+    const clock = (x: string) => h.f.clock((x.length > 5 ? x : `${h.me.today}T${x}`) as Dose['at']), rests = all.filter((x) => x !== from && (!today || x.at > h.me.now)).map((x) => x.at.slice(-5) as NonNullable<Medicine['at']>), base = { do: 'drop' as const, what: d.dose, dose: d.dose, id: from.id.split('@')[0], rests };
+    return { rest: deeds.filter((x) => x !== d), question: { text: THERE[today ? 'today' : 'all'][v.other ? (CLAIMED as readonly string[]).indexOf(v.other) + 2 : v.lang === 'hi' ? 1 : 0].replace('{thing}', () => d.dose!).replace('{time}', clock(there.at)).replace('{other}', clock(from.at)), options: [{ key: 'stop', sure: true, label: say(today ? 'yesMedicine' : 'endIt', {}, v), deeds: [today ? { ...base, turn: { id: from.id, at: from.at as Dose['at'] }, when: { day: h.me.today } } : { ...base, replaces: from.id, when: { at: from.at as NonNullable<Medicine['at']> } }] }, { key: 'leave', label: say('leaveIt', {}, v) }] } };
+  } return undefined;
+}
 
 type Ring = Medicine & { at: NonNullable<Medicine['at']> };
 const ringsOf = (h: Hands, names: Set<string>): Ring[] => [...new Map((h.me.medicines ?? []).filter((m): m is Ring => !!m.at && names.has(fold(m.name))).map((m) => [m.id, m])).values()].sort((a, b) => (a.at < b.at ? -1 : 1));
@@ -42,7 +57,7 @@ function chosen(deeds: Deed[], said: string, h: Hands, v: Voice): { deeds: Deed[
 /** The deeds as they may be filed, or the question that comes first. `rest`: what else the sentence holds, and is filed meanwhile. */
 export function otherHour(given: Deed[], said: string, h: Hands, v: Voice): { deeds: Deed[] } | { question: Asks; rest: Deed[] } {
   // "No, at nine" right after it: the record says that it is a medicine.
-  const which = chosen(given.map((d) => { const m = d.do === 'correct' && !d.dose && d.when.at ? h.me.medicines?.find((x) => x.id === d.id) : undefined; return m ? { ...d, dose: m.name } : d; }), said, h, v); if ('question' in which) return which; const { deeds } = which;
+  const which = chosen(given.map((d) => { const m = d.do === 'correct' && !d.dose && d.when.at ? h.me.medicines?.find((x) => x.id === d.id) : undefined; return m ? { ...d, dose: m.name } : d; }), said, h, v); if ('question' in which) return which; const { deeds } = which, two = twoAtOnce(deeds, h, v); if (two) return two;
   const mine = deeds.filter((d) => d.dose && d.when.at && !d.beside && (!d.replaces || d.do === 'move' || d.do === 'correct') && (((d.do === 'move' || d.do === 'correct') && !d.when.day) || ((d.do === 'task' || d.do === 'event') && d.repeat))), names = new Set(mine.map((d) => fold(d.dose!))); if (names.size !== 1) return { deeds };
   const rings = ringsOf(h, names), fresh = mine.filter((d) => !rings.some((m) => m.at === d.when.at)); if (!rings.length || !fresh.length) return { deeds };
   const [d] = fresh, moves = d.do === 'move' || d.do === 'correct', clock = (at: string) => h.f.clock(`${h.me.today}T${at}` as `${string}T${string}` as Parameters<Hands['f']['clock']>[0]), quiet = { ...v, address: '' }, now = h.me.now.slice(11, 16),

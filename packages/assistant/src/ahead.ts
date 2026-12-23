@@ -75,21 +75,23 @@ const BEFORE = word("before(?:hand)?|earlier|ahead|prior|in advance|pehl[aei]|pa
 /** Behind it: "before it", "vor dem". The article goes with it, and the name stays. */
 const OF = /^\s+(?:of time|it|that|then|the|my|to|del|de la|de|do|da|du|le|la|l'|dem|der|den|meinem|dello|della|dell'|di|usse|us se)(?![\p{L}\p{M}])/iu;
 /** The words that ask for it, in the languages we answer in. */
-const ASK = word(`remind(?:ing)? me(?: about it| of it| of| to| that)?|(?:set|give me|send me|with|add|need|want|and) (?:an?|the|any) (?:reminder|alert|alarm)(?: for)?|(?:an? )?(?:reminder|alert)s?|yaad (?:(?:mat|na|nahi|nahin|bhi) )?(?:dila\\p{L}*|kara\\p{L}*|dilw\\p{L}*)(?: (?:do|dena|dijiye|dijiyega|mujhe|chahiye))?|(?:remind|reminder|alert) (?:mat )?(?:kar\\p{L}*|dena|do|chahiye|set)(?: (?:do|dena|dijiye))?|(?:bata|bol|bataa)(?:na|ne|do|o)?(?: (?:dena|do|dijiye|dijiyega))?|(?:रिमाइंडर|रिमाइंड)(?: (?:मत )?(?:कर[\\p{L}\\p{M}]*|दे[\\p{L}\\p{M}]*|चाहिए|लगा[\\p{L}\\p{M}]*))?|बता(?:ना|ने|ओ)?(?: (?:देना|दो|दीजिए|दीजिएगा))?|sag\\p{L}* (?:mir )?|gib mir |bescheid|याद (?:(?:मत|ना|न|नहीं|भी) )?(?:दिला[\\p{L}\\p{M}]*|करा[\\p{L}\\p{M}]*)(?: (?:दो|देना|दीजिए|दीजिएगा|मुझे))?|(?:me |melo |que me )?recu[eé]rd[ea]\\p{L}*(?: de)?|(?:me |que me )?av[ií]s[ea]\\p{L}*(?: de)?|recordarme(?:lo)?|recordatorio|aviso|(?:que )?(?:me )?lembr[ea]\\p{L}*(?:-me)?(?: de| do| da)?|lembrete|(?:me |le |la )?rappel\\p{L}*(?:-le)?(?:[- ]moi)?(?: de)?|pr[ée]v(?:iens|enez|enir|enue?s?)[- ]?(?:moi)?(?: de)?|(?:mich )?erinner\\p{L}*(?: mich)?(?: bitte)?(?: daran| an(?: den| die| das)?)?|ricord[aei]\\p{L}*(?: di| del| della)?|avvis[aei]\\p{L}*(?: di| del| della)?|promemoria|mi (?:ricordi|avvisi)|(?:me )?(?:lo )?recuerdes?`);
+const ASK = word(`remind(?:ing)? me(?: about it| of it| of| to| that)?|(?:set|give me|send me|with|add|need|want|and) (?:an?|the|any) (?:reminder|alert|alarm)(?: for)?|(?:an? )?(?:reminder|alert)s?|yaad (?:(?:mat|na|nahi|nahin|bhi) )?(?:dila\\p{L}*|kara\\p{L}*|dilw\\p{L}*)(?: (?:do|dena|dijiye|dijiyega|mujhe|chahiye))?|(?:remind|reminder|alert) (?:mat )?(?:kar\\p{L}*|dena|do|chahiye|set)(?: (?:do|dena|dijiye))?|(?:bata|bol|bataa)(?:na|ne|do|o)?(?: (?:dena|do|dijiye|dijiyega))?|(?:रिमाइंडर|रिमाइंड)(?: (?:मत )?(?:कर[\\p{L}\\p{M}]*|दे[\\p{L}\\p{M}]*|चाहिए|लगा[\\p{L}\\p{M}]*))?|बता(?:ना|ने|ओ)?(?: (?:देना|दो|दीजिए|दीजिएगा))?|sag\\p{L}*(?: mir)?|gib mir|याद (?:(?:मत|ना|न|नहीं|भी) )?(?:दिला[\\p{L}\\p{M}]*|करा[\\p{L}\\p{M}]*)(?: (?:दो|देना|दीजिए|दीजिएगा|मुझे))?|(?:me |melo |que me )?recu[eé]rd[ea]\\p{L}*(?: de)?|(?:me |que me )?av[ií]s[ea]\\p{L}*(?: de)?|recordarme(?:lo)?|recordatorio|aviso|(?:que )?(?:me )?lembr[ea]\\p{L}*(?:-me)?(?: de| do| da)?|lembrete|(?:me |le |la )?rappel\\p{L}*(?:-le)?(?:[- ]moi)?(?: de)?|pr[ée]v(?:iens|enez|enir|enue?s?)[- ]?(?:moi)?(?: de)?|(?:mich )?erinner\\p{L}*(?: mich)?(?: bitte)?(?: daran| an(?: den| die| das)?)?|ricord[aei]\\p{L}*(?: di| del| della)?|avvis[aei]\\p{L}*(?: di| del| della)?|promemoria|mi (?:ricordi|avvisi)|(?:me )?(?:lo )?recuerdes?`);
 /** Whatever takes it back. "No" before a day is Portuguese for "on the". */
-const NOT = word("not|n't|\\p{L}+n['’]t|dont|never|without|cancel|skip|stop|forget|no(?! (?:s[áa]bado|domingo|dia|s[áa]b|dom)(?!\\p{L}))|none|nobody|nothing|ness?un\\p{L}*|nessun\\p{L}*|ning[uú]n\\p{L}*|nenhum\\p{L}*|aucun\\p{L}*|nada|nulla|niente|rien|nichts|kabhi|कभी|nahi|nahin|nahee|mat|bina|na(?= yaad| dila)|नहीं|नही|मत|बिना|ना|न|sin|nunca|n[ãa]o|sem|nem|pas|sans|jamais|inutile|nicht|kein\\p{L}*|ohne|nie|niemals|non|senza|mai(?= ricord)|instead of|rather than");
-const FILLER = word("con|com|avec|with|mir|dir|du|mich|dich|kannst|k[öo]nntest|puedes|puede|pode|peux-tu|pouvez-vous|merci|puoi|ko|को|से|mera|meri|koi|कोई|कृपया|kripya|please|pls|kindly|also|and|aur|y|e|et|und|then|again|just|exactly|only|mujhe|mujhko|मुझे|मुझको|और|bitte|genau|auch|por favor|tambi[ée]n|s'il (?:vous|te) pla[îi]t|svp|aussi|per favore|anche|there(?:'s| is)?|need(?:ed)?|to|i|do|me|can|could|you|would|want|need|es|braucht|il n'y a|pas besoin(?: de)?|hace falta|precisa|necesit\\p{L}*|quiero|quero|je|ne|veux|voglio|ich|will|bisogno|che|que|de|di|serve|ki|zaroorat|zarurat|की|ज़रूरत|है|hai|chahiye|c'è|hay|h[áa]|keine?|brauche|ist|n[öo]tig|wo|it|bhi|भी|mi|ho|se|usse|उससे|इससे|isse|uske|उसके|the|a|an|una?|uma?|une?|eine?n?");
+const NOT = word("never ?mind|leave it|forget it|scrap|delete|remove|turn off|switch off|nah|nope|dnt|d[ée]jal[oa]|tampoco|evit[ae]\\p{L}*|deixa|arr[êe]te\\p{L}*|laisse\\p{L}*|smett\\p{L}*|lascia\\p{L}*|lass (?:es|gut|das|mal)|h[öo]r auf|rehne d\\p{L}*|रहने द[\\p{L}\\p{M}]*|chhod\\p{L}*|छोड़[\\p{L}\\p{M}]*|not|n't|\\p{L}+n['’]t|dont|never|without|cancel|skip|stop|forget|no(?! (?:s[áa]bado|domingo|dia|s[áa]b|dom)(?!\\p{L}))|none|nobody|nothing|ness?un\\p{L}*|nessun\\p{L}*|ning[uú]n\\p{L}*|nenhum\\p{L}*|aucun\\p{L}*|nada|nulla|niente|rien|nichts|kabhi|कभी|nahi|nahin|nahee|mat|bina|na(?= yaad| dila)|नहीं|नही|मत|बिना|ना|न|sin|nunca|n[ãa]o|sem|nem|pas|sans|jamais|inutile|nicht|kein\\p{L}*|ohne|nie|niemals|non|senza|mai(?= ricord)|instead of|rather than");
+const FILLER = word("bescheid|con|com|avec|with|mir|dir|du|mich|dich|kannst|k[öo]nntest|puedes|puede|pode|peux-tu|pouvez-vous|merci|puoi|ko|को|से|mera|meri|koi|कोई|कृपया|kripya|please|pls|kindly|also|and|aur|y|e|et|und|then|again|just|exactly|only|mujhe|mujhko|मुझे|मुझको|और|bitte|genau|auch|por favor|tambi[ée]n|s'il (?:vous|te) pla[îi]t|svp|aussi|per favore|anche|there(?:'s| is)?|need(?:ed)?|to|i|do|me|can|could|you|would|want|need|es|braucht|il n'y a|pas besoin(?: de)?|hace falta|precisa|necesit\\p{L}*|quiero|quero|je|ne|veux|voglio|ich|will|bisogno|che|que|de|di|serve|ki|zaroorat|zarurat|की|ज़रूरत|है|hai|chahiye|c'è|hay|h[áa]|keine?|brauche|ist|n[öo]tig|wo|it|bhi|भी|mi|ho|se|usse|उससे|इससे|isse|uske|उसके|the|a|an|una?|uma?|une?|eine?n?");
 
 /** `minutes`: the length, understood to its last word. Without it `words` were not, and are to be named. `rest`: the sentence without them. `own`: something to do by itself, so long before something else. */
 export interface Ahead { rest: string; words: string; minutes?: number; own?: true }
 const is = (t: Token, sign: Sign): boolean => !!t.signs?.some(([s]) => s === sign);
 /** "Std.", "Min.": the stop belongs to the short word. */
 const dot = (all: Token[], i: number, last = false): boolean => all[i].w === '.' && !!all[i - 1] && is(all[i - 1], 'u') && all[i - 1].to === all[i].at && (!!all[i + 1]?.signs || last);
+/** What is given or dripped, in the words that the lists for medicines leave out. In doubt it is one. */
+const JAB = /(?<!\p{L})(?:jabs?|shots?|vaccin\p{L}*|vacun\p{L}*|vacin\p{L}*|impf\p{L}*|chemo\p{L}*|quimio\p{L}*|inye\p{L}*|inje\p{L}*|iniezion\p{L}*|spritzen?|piq[uû]\p{L}*|gocce|gotas|gouttes|tropfen|sui|kadha|ors|pastill\p{L}*|p[ií]ldoras?|comprimid\p{L}*|tabletten?|dawai?|teeka|kemo)(?!\p{L})|सुई|टीका|काढ़ा|दवा/iu;
 const spans = (re: RegExp, s: string): [number, number][] => [...s.matchAll(re)].map((m) => [m.index, m.index + m[0].length]);
 /** undefined: nobody asked to be reminded so long before something, or it is about a medicine or a meal, or it is only a "before" that says when. */
 export function aheadIn(said: string, medicines: Medicine[] = []): Ahead | undefined {
   let text = said.normalize('NFC').trim(); const before0 = spans(BEFORE, text); if (!before0.length || !spans(ASK, text).length) return undefined;
-  if (saysMedicine(text) || namesOne(text) || meant(text, medicines).length || mealPart(text) || /(?<!\p{L})(?:take|taking|breakfast|lunch|dinner|supper|meals?|food|khana|khane|nashta)(?!\p{L})/iu.test(text)) return undefined;
+  if (JAB.test(text) || saysMedicine(text) || namesOne(text) || meant(text, medicines).length || mealPart(text) || /(?<!\p{L})(?:take|taking|breakfast|lunch|dinner|supper|meals?|food|khana|khane|nashta)(?!\p{L})/iu.test(text)) return undefined;
   text = text.replace(/[’‘`´]/g, "'");
   const tokens: Token[] = [...text.matchAll(/\d+(?:[.,]\d+)?|\p{L}[\p{L}\p{M}]*(?:-\p{L}[\p{L}\p{M}]*)*'?|[^\s]/gu)].map((m) => ({ w: m[0], at: m.index, to: m.index + m[0].length }));
   for (const [i, t] of tokens.entries()) { const all = signsOf(t.w, tokens[i - 1]?.w, tokens[i + 1]?.w); if (all) t.signs = all; }
@@ -103,19 +105,38 @@ export function aheadIn(said: string, medicines: Medicine[] = []): Ahead | undef
     found.push({ at: odd.at, ...(alone(tokens, i, text, asks) ? {} : { torn: true as const }), to: e + (of ? of[0].length : 0), ...(of ? { of: true as const } : {}), ...got });
   }
   if (!found.length) return undefined;
-  // What stands between the asking and the length has to be nothing, or something of its own behind a stop.
-  const nots = spans(NOT, text), fill = spans(FILLER, text), one = found.length === 1 && asks.length === 1 ? found[0] : undefined, gap = (a: number, b: number): string => { let s = text.slice(a, b), k = a; void k; for (const [x, y] of [...fill].reverse()) if (x >= a && y <= b) s = s.slice(0, x - a) + ' '.repeat(y - x) + s.slice(y - a); return s.replace(/\s+/g, ''); };
-  const ask = asks[0], first = Math.min(ask[0], found[0].at), between = one && (ask[0] < one.at ? gap(ask[1], one.at) : gap(one.to, ask[0])), stop = !!one && /[,.;:!–—-]\s*(?:(?:and|aur|और|y|e|et|und)\s+)?$/iu.test(text.slice(0, one.at)), behind = one ? text.slice(Math.max(ask[1], one.to)).replace(/[\s.,!?¿¡]+/g, '') : '';
-  const own = !!one && ask[0] < one.at && !!between && !stop && !!behind, plain = !!one && !nots.length && (!between || /^[,;:]$/.test(between) || (one.at < ask[0] && !behind && !!one.of && !/(?<!\p{L})(?:an|daran|zu|to)(?!\p{L})/iu.test(text.slice(one.to, ask[0]))) || (ask[0] < one.at && stop && !behind && /\p{L}/u.test(between ?? '')));
-  const minutes = plain && !one!.torn ? one!.minutes : undefined;
-  // The words that are named: from the first of them to the last, with a "not" and whatever stands beside.
-  const marked = [...asks, ...found.map((f): [number, number] => [f.at, f.to]), ...nots].sort((a, b) => a[0] - b[0]), joined: [number, number][] = [];
-  for (const [a, b] of marked) { const l = joined.at(-1); if (l && (a <= l[1] || /^[\s,&]*$/.test(gap(l[1], a)))) l[1] = Math.max(l[1], b); else joined.push([a, b]); }
-  if (nots.length) for (const j of joined) for (const t of tokens) if (t.at >= j[1] && t.signs && /^[\s,]*$/.test(text.slice(j[1], t.at))) j[1] = t.to;
-  const words = joined.filter(([a, b]) => found.some((f) => f.at < b && f.to > a) || nots.some(([x, y]) => x < b && y > a) || joined.length === 1).map(([a, b]) => text.slice(a, b).replace(OFF, '')).join(' … '); void first;
-  let rest = text; for (const [a, b] of [...joined].reverse()) rest = `${rest.slice(0, a)} ${CUT} ${rest.slice(b)}`;
-  return { rest: tidy(rest), words: words.trim(), ...(minutes === undefined ? {} : { minutes }), ...(own ? { own: true as const } : {}) };
+  const nots = spans(NOT, text), one = found.length === 1 && asks.length === 1 ? found[0] : undefined, first = Math.min(asks[0][0], found[0].at), last = Math.max(asks.at(-1)![1], found.at(-1)!.to);
+  /** What is left of a piece without the words that say nothing. */
+  const left = (a: number, b: number, more: [number, number][] = []): string => { let s = text.slice(a, b); for (const [x, y] of [...FILLED(text), ...more]) if (x >= a && y <= b) s = s.slice(0, x - a) + ' '.repeat(y - x) + s.slice(y - a); return s.replace(/[\s.,;:!?¿¡…–—-]+/g, ''); };
+  const words = (a: number, b = text.length): string => (b < text.length ? text.slice(a, b).replace(OFF, '') : text.slice(a, b)).replace(/^[\s,.;:!?…–—-]+|[\s,.;:!?…–—-]+$/g, ''), own = (): Ahead => ({ rest: tidy(text), words: words(first, last), own: true });
+  const stops = spans(STOP, text), known = one && !one.torn && !nots.length ? one.minutes : undefined, got = (rest: string, w: string, minutes?: number): Ahead => ({ rest: tidy(rest), words: w, ...(minutes === undefined ? {} : { minutes }) });
+  // "Dentist on Friday at 5 pm, remind me an hour before": the clause of the reminder is the last one, and every word of it and behind it has to be known.
+  if (left(0, first, nots)) {
+    const stop = stops.filter(([, b]) => b <= first).at(-1)?.[1] ?? 0; let from = first; for (let was = -1; was !== from;) { was = from; for (const [a, b] of [...FILLED(text), ...nots]) if (a >= stop && a < from && !text.slice(b, from).trim() && b <= from) from = a; }
+    const touches = !!left(stop, from, nots), joined = /(?<!\p{L})(?:and|aur|और|y|e|et|und|se|से)(?!\p{L})/iu.test(text.slice(from, first));
+    // With no stop between them, the reminder begins behind an hour, a day or an "and". "Tell Asha to remind me" is no such thing.
+    if (touches && !joined && !HOUR_ENDS.test(text.slice(stop, from).trim())) { if (!stop || !left(0, stop)) return own(); from = stop; }
+    else if (!touches) from = Math.max(stop, 0);
+    const clean = !left(from, first) && (!one || !left(Math.min(asks[0][1], one.to), Math.max(asks[0][0], one.at))) && !left(last, text.length);
+    return got(text.slice(0, from), words(from), clean ? known : undefined);
+  }
+  // "Remind me an hour before the dentist on Friday at 5 pm": what stands behind it is the thing, or between it and the asking.
+  // "…, never mind", "… before 5": nothing is named behind it, so it is about what was said last, or about nothing.
+  const from = nots.some(([, b]) => b <= first) ? 0 : first, after = text.slice(last); if (left(last, text.length) && ((nots.some(([a]) => a >= last) && !/\d/.test(after)) || !/\p{L}/u.test(left(last, text.length, nots)))) return got('', words(from));
+  if (!one) return got(after, words(from, last));
+  const early = asks[0][0] < one.at, a = early ? asks[0][1] : one.to, b = early ? one.at : asks[0][0], between = left(a, b), behind = left(last, text.length);
+  // "Reminder: dentist on Friday at 5 pm, an hour before."
+  if (between && early) return !behind && stops.some(([x, y]) => x >= a && !left(y, b)) ? got(text.slice(a, b), words(b), known) : own();
+  if (between) return behind ? own() : got(text.slice(a, b), words(first, one.to), known);
+  // "…, I mean two": behind the thing only its day or its hour may follow a stop. The rest is named.
+  const odd = stops.find(([x, y]) => x > last && left(last, x) && left(y, text.length) && !HOUR_ENDS.test(text.slice(y).replace(/[\s.!?]+$/, '')));
+  return odd ? got(text.slice(last, odd[0]), `${words(from, last)} … ${words(odd[1])}`) : got(after, words(from, last), known);
 }
+/** Where one part of a sentence ends. The point of an hour, a short word or a number is none. */
+const STOP = /[,;:!?](?=\s|$)|[¿¡]|(?:\.{2,}|…)|\.(?=\s|$)|\s[–—-]\s/gu;
+const HOUR_ENDS = /(?:\d|(?<!\p{L})(?:[ap]\.?m\.?|h|hrs?|uhr|baje|o'clock|heures?|horas?|ore|tarde|noche|noite|manh[ãa]|ma[ñn]ana|pomeriggio|sera|soir|matin|morgens?|abends?|today|tomorrow|tonight|noon|\p{L}+day|kal|aaj|hoy|hoje|amanh[ãa]|demain|domani|heute|(?:frei|sams|sonn|mon|diens|donners)tag|mittwoch|viernes|s[áa]bado|domingo|lunes|martes|mi[ée]rcoles|jueves|(?:lun|mar|mercre|jeu|vendre|same)di|dimanche|(?:luned|marted|mercoled|gioved|venerd)[ìi]|sabato|domenica|sexta|segunda|ter[çc]a|quarta|quinta)|बजे|कल|आज)$/iu;
+const THANKS = word("thanks?(?: you)?|thx|ok(?:ay)?|sir|madam|gracias|obrigad[oa]|merci|danke|grazie|shukriya|dhanyavaad|शुक्रिया|धन्यवाद|por favor|lo|la|le|es|me lo|c'est|si");
+const FILLED = (text: string): [number, number][] => [...spans(FILLER, text), ...spans(THANKS, text)];
 /** What stands in front of the length: the beginning, a stop, the asking or a word that says nothing. Never one more word of a length, also behind a stop: "10, 15 minutes", "one hr. and thirty minutes". The hour of the thing itself is none. */
 function alone(all: Token[], i: number, text: string, asks: [number, number][]): boolean {
   let k = i - 1; while (k >= 0 && (/^[.,;:!–—-]$/.test(all[k].w) || is(all[k], 'a'))) k--; const t = all[k]; if (!t || asks.some(([a, b]) => t.at < b && t.to > a)) return true;
@@ -132,17 +153,13 @@ const measured = (all: Token[], text: string): { minutes?: number } => {
     let j = i; if (words(t)) for (let k = Math.min(all.length, i + 4); k > i + 1; k--) { const part = all.slice(i, k), n = words(part.at(-1)!) && part.every((x) => words(x) || is(x, 'a') || is(x, 't')) ? numbered(text.slice(t.at, part.at(-1)!.to)) : undefined; if (n !== undefined) { out.push({ sign: 'n', n }); j = k - 1; break; } }
     if (j > i) { i = j; continue; } for (const [sign, n] of t.signs) out.push({ sign, n });
   }
-  const minutes = lengthOf(out); return minutes === undefined ? {} : { minutes };
+  // "1.30 hours" is an hour and a half to most who write it, and 78 minutes to a machine.
+  if (all.some((x) => /[.,]\d/.test(x.w) && !/[.,](?:\d|25|50|75)$/.test(x.w))) return {}; const minutes = lengthOf(out); return minutes === undefined ? {} : { minutes };
 };
-const EDGES = /^(?:[\s,.;:!–—-]|(?:and|to|the|my|und|den|die|das|dem|der|y|el|la|mi|e|o|a|meu|minha|et|le|il|lo|aur|di|de|del|do|da|du|please|bitte)(?![\p{L}\p{M}'’]))+|(?:[\s,;:–—-]|(?<![\p{L}\p{M}])(?:and|und|y|e|et|aur|और|mujhe|मुझे|please|bitte|por favor))+(?=[.!]*$)/giu;
-/** Where words were taken out. */
-const CUT = '\u0001', EMPTY = word("have|has|had|been|be|is|are|actually|rather|if|so|voglio|essere|stato|etre|[êe]tre|besoin|musst|m[üu]sst|brauche|doch|nein|mejor|anzi|lascia stare|lascia perdere|laisse tomber|laisse|tomber|deixa|pra l[áa]|d[ée]jalo|rehne do|रहने दो|चाहिए|जरूरत|lo|le|la|les|il|ben|well|sag|tu|vous|te|you|leave it|forget it|nevermind|never mind|lass|gut");
-/** The part of the sentence that asked for the reminder: what says nothing at its two ends goes with it. */
-const clause = (s: string): string => s.split(/(?<=[,.;!?¿¡])(?=\s|$)|(?=[¿¡])/u).map((c) => { const cut = c.includes(CUT); let x = c.replaceAll(CUT, ' '); const stop = /[,.;!?]\s*$/.exec(x)?.[0] ?? ''; x = x.slice(0, x.length - stop.length); for (let was = ''; was !== x;) { was = x; for (const re of [FILLER, EMPTY]) for (const [a, b] of spans(re, x).reverse()) { if (!/[\p{L}\d]/u.test(x.slice(b)) || !/[\p{L}\d]/u.test(x.slice(0, a))) x = `${x.slice(0, a)} ${x.slice(b)}`; } } return !/[\p{L}\d]/u.test(x) ? ' ' : cut ? x + stop.replace('?', '') : c; }).join('');
-const tidy = (raw: string): string => clause(raw).replace(/\s+/g, ' ').replace(/ ([,.;!])/g, '$1').replace(/([,.;!])(?:\s*[,.;!])+/g, '$1').trim().replace(EDGES, '').replace(EDGES, '').replace(/([,.;!?])[,.;]+$/, '$1').trim();
+const tidy = (raw: string): string => raw.replace(/\s+/g, ' ').replace(/^[\s,.;:!?…–—-]+|[\s,;:…–—-]+$/g, '').replace(/(?:[\s,]+(?:thanks?(?: you)?|thx|please|gracias|obrigad[oa]|merci|danke|grazie|bitte|ok(?:ay)?))+[\s.!?]*$/iu, '').replace(/([.!])[\s.,!?]+$/, '$1').replace(/[\s?]+$/, '');
 
-/** Which of these gets it: the one thing with a day. Of several, none. */
-const target = (deeds: Deed[]): Deed | undefined => { const all = deeds.filter((d) => (d.do === 'event' || d.do === 'task' || d.do === 'move') && d.dose === undefined && (d.when.at || d.when.day || d.repeat)); return all.length === 1 ? all[0] : undefined; };
+/** Which of these gets it: the one thing that came of the sentence, with a day. Of several, none. */
+const target = (deeds: Deed[]): Deed | undefined => { if (deeds.length !== 1) return undefined; const all = deeds.filter((d) => (d.do === 'event' || d.do === 'task' || d.do === 'move') && d.dose === undefined && (d.when.at || d.when.day || d.repeat)); return all.length === 1 ? all[0] : undefined; };
 /** One that has a day and no hour can be reminded of whole days before. An hour before no hour is nothing. */
 export const takesAhead = (deeds: Deed[], minutes: number): boolean => { const t = target(deeds); return !!t && (!!t.when.at || t.do === 'move' || minutes % DAY === 0); };
 export const withAhead = (deeds: Deed[], minutes: number): Deed[] => { const t = target(deeds); return !t || !takesAhead(deeds, minutes) ? deeds : deeds.map((d) => (d === t ? { ...d, ahead: minutes } : d)); };

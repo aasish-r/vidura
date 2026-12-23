@@ -18,6 +18,9 @@
 A wrong length is worse than none, because a ring at the wrong hour is noticed by nobody. So:
 
 - **A length is taken only when every word of it was understood.** A number, a unit, and the few ways two of them are joined ("an hour and a half", "sawa ghanta", "dreiviertel Stunde"). One word left over, a second length, "about", "a few", or a "not" anywhere in the sentence: nothing is taken. The rest is done, the words are named, and Vidura asks: "I did not understand “remind me an hour or two before”. How long before shall I remind you?"
+- **The whole part of the reminder counts, with whatever stands behind it.** "…, never mind", "…, I mean two", "… on Thursday": the dentist is filed as said, and that part is named and asked about. Words are never cut out of the middle.
+- **What nobody here can read gets no hour of today.** "Zahnarzt am Freitag um 17 Uhr" without a model, or "fri": the whole sentence is named, and the hour is asked for.
+- **Said afterwards, it is about something that can ring.** Not a sum that was paid, nor a task with no day; and an hour before a thing without an hour is asked about.
 - **With a medicine or a meal nothing is read at all.** Such a sentence is answered as it was before this decision, also when a model finds the medicine only later.
 - **No hour is made up.** For "Call Asha an hour before the dentist", for two things in one sentence, and for a move with a reminder in it, the hour is asked for.
 
@@ -27,7 +30,7 @@ A wrong length is worse than none, because a ring at the wrong hour is noticed b
 
 **Security.** Nothing new can be read, and a little less goes to the model. A locked phone shows "A reminder, 16:00" and never what it is. Whoever could write such a record could write the thing itself. If it fails, a reminder does not come: that is why the answer says the hour.
 
-Held by: `packages/engine/test/ringing.test.ts` "what the offer names is on the agenda, at that very hour"; `packages/engine/test/ringing.test.ts` "the reminder goes with the thing"; `packages/engine/test/ringing.test.ts` "is named and asked, the rest is done"; `packages/engine/test/ringing.test.ts` "a medicine answers as if nothing had been read ahead"; `packages/assistant/test/ahead.test.ts` "is read as what it is, or not at all"; `packages/assistant/test/ahead.test.ts` "are never taken for one"
+Held by: `packages/engine/test/ringing.test.ts` "what the offer names is on the agenda, at that very hour"; `packages/engine/test/ringing.test.ts` "the reminder goes with the thing"; `packages/engine/test/ringing.test.ts` "is named and asked, the rest is done"; `packages/engine/test/ringing.test.ts` "a medicine answers as if nothing had been read ahead"; `packages/engine/test/ringing.test.ts` "whatever stands behind the reminder is a part of it"; `packages/engine/test/ringing.test.ts` "said afterwards it is about what can ring"; `packages/assistant/test/ahead.test.ts` "is read as what it is, or not at all"; `packages/assistant/test/ahead.test.ts` "are never taken for one"
 
 **Measured.** Every length from 1 minute to 2 days, in figures and in words, in eight ways of writing: 68,680 sentences, none read wrong. In Hindi about one in eight is asked instead of read, for number words our table does not know in that spelling. The words come from somebody who saw no code (`packages/assistant/test/lengths.json`).
 

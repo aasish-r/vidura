@@ -144,7 +144,7 @@ export async function turn(said: string, h: Hands): Promise<Answer> {
   if (alone && (mute || here?.took)) return carryOut(alone, text, h, mask, v, keep, sent);
   if (!here && mute && onlyWhen(text)) return ask({ need: 'what', said: text, when: true }, v, { ...nothing(keep), sent });
   // "I did not understand it" is no answer to somebody who asked to be reminded.
-  if (!here && got.why !== 'unasked' && mute && (reminds(text) || h.me.reminded !== undefined) && !wants(text, h.me) && !advice(text)) return { ...await (h.me.reminded !== undefined && TANGLED(text) ? inOwnWords(text, text, h, v, keep) : asTask(text, h)), sent };
+  if (!here && got.why !== 'unasked' && mute && (reminds(text) || h.me.reminded !== undefined) && !wants(text, h.me) && !advice(text)) { if (h.me.reminded !== undefined) throw new Untold(); return { ...await asTask(text, h), sent }; }
   // Kept and not read, and one number in it could well be money: one question, and no example that looks like an answer.
   const sum = !here && mute && !wants(text, h.me) && !advice(text) ? maybeSpent(text, h.me.currency) : undefined; if (sum) return { ...nothing(keep), ...wasSpent(sum, got.why!, h, v), sent };
   if (wants(text, h.me)) return { ...await carryOut(limited({ acts: here?.acts ?? [], unsure: 'none' }, text, h.me), text, h, mask, v, keep, sent, true), ...later };
@@ -157,17 +157,24 @@ export async function turn(said: string, h: Hands): Promise<Answer> {
  *  Words that were not understood to the last one are named, and how long before is asked. undefined: it is about a medicine after all, and goes the way of every medicine, whole. */
 async function leading(lead: Ahead, text: string, h: Hands, v: Voice, keep: string): Promise<Answer | undefined> {
   const { rest, minutes, words } = lead, quiet = plainVoice(v), unread = say('notUnderstood', { words }, quiet), { last } = h.me;
-  if (!rest) {
+  // "Remind me an hour before the dentist", said right after the dentist: it is that one, and no second.
+  const same = !!last && bareName(rest) === bareName(last.name);
+  if (!rest || same) {
     if (last && (h.me.medicines?.some((m) => m.id === last.id) || meant(last.name, h.me.medicines).length || saysMedicine(last.name))) return undefined;
     const put = (m: number): Deed[] => [{ do: 'move', what: last!.name, id: last!.id, when: {}, ahead: m }];
     if (!last) return minutes === undefined ? { ...nothing(keep), line: unread } : ask({ need: 'what', said: text, when: true }, v, nothing(keep));
-    if (minutes === undefined) return { ...nothing(keep), state: 'asking', question: howLong(unread, put, true, h, v, { deeds: put(0) }) };
+    if (!last.rings) return { ...nothing(keep), line: unread };
+    // An hour before a thing that has no hour is nothing. Only whole days are.
+    if (minutes === undefined || (last.rings === 'day' && minutes % 1440 !== 0)) return { ...nothing(keep), state: 'asking', question: howLong(unread, put, last.rings === 'hour', h, v, { deeds: put(0) }) };
     const deeds = put(minutes), { change } = await h.commit(deeds); return { ...nothing(keep), state: 'done', line: say('noted', {}, quiet), deeds, change };
   }
+  // The name alone of something that stands already: which of its days, nobody here can say, and a second one is not made.
+  if (h.me.open.some((o) => bareName(o.name) === bareName(rest))) return { ...nothing(keep), line: unread };
   // Something to do by itself, so long before something else: "Call Asha an hour before the dentist". Its hour is not worked out here, so it is asked for.
   if (lead.own) return rest.length < 3 ? undefined : inOwnWords((await gate()).withoutAsking(text), words, h, v, keep);
-  let a: Answer; try { a = await turn(rest, sooner(h, minutes)); } catch (e) { if (e instanceof Dosed) return undefined; throw e; }
+  let a: Answer; try { a = await turn(rest, sooner(h, minutes, rest)); } catch (e) { if (e instanceof Dosed) return undefined; if (e instanceof Untold) return inOwnWords(rest, text.replace(/[\s.!]+$/, ''), h, v, keep); throw e; }
   if (dosed(a)) return undefined; a = { ...a, keep };
+  if (minutes !== undefined && a.deeds.length > 1) return saying(a, unread);
   if (minutes !== undefined) return a.state === 'kept' || a.question || takesAhead(a.deeds, minutes) ? onAnswer(a, minutes) : a.deeds.length ? saying(a, unread) : a;
   if (a.state !== 'done' || !a.deeds.length) return a.state === 'kept' ? a : saying(a, unread);
   const hour = takesAhead(a.deeds, 60); return hour || takesAhead(a.deeds, 1440) ? { ...a, state: 'asking', line: undefined, question: howLong(unread, (m) => withAhead(a.deeds, m), hour, h, v, { stands: true }) } : saying(a, unread);
@@ -176,9 +183,9 @@ async function leading(lead: Ahead, text: string, h: Hands, v: Voice, keep: stri
 async function inOwnWords(what: string, unread: string, h: Hands, v: Voice, keep: string): Promise<Answer> {
   const a = await commit([{ do: 'task', what: cap(what.replace(/[.!]+$/, '')), when: {} }], h, v, keep, []); return saying(silent(a, a.deeds, 'remind me', { ...h, me: { ...h.me, reminded: undefined } }, v), say('notUnderstood', { words: unread }, plainVoice(v)));
 }
-/** Another day for something, or two hours or two days in one sentence: a plain task made of it would ring at one of them, and nobody could say at which. */
-const CLOCKS = /(?<![\p{L}\d])(?:\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm|a\.m\.?|p\.m\.?|uhr|h|hrs|baje|बजे|heures?)(?![\p{L}])|(?:at|um|a las|las|às|as|à|alle|ore) \d{1,2}(?:[:.]\d{2})?|\d{1,2}:\d{2})/giu, OTHER_DAY = /(?<!\p{L})(?:move|shift|resched\p{L}*|postpone|cancel|change|bring forward|put off|verschieb\p{L}*|verleg\p{L}*|absag\p{L}*|mueve|mover|cambia\p{L}*|aplaza\p{L}*|cancel\p{L}*|muda\p{L}*|adia\p{L}*|d[ée]plac\p{L}*|d[ée]cal\p{L}*|repouss\p{L}*|annul\p{L}*|spost\p{L}*|rimand\p{L}*|badal\p{L}*|बदल\p{L}*)(?!\p{L})/iu;
-const TANGLED = (s: string): boolean => OTHER_DAY.test(s) || new Set([...s.matchAll(CLOCKS)].map((m) => m.index)).size > 1;
+/** "Fri", "Sat": a day that was said short and was not read. Nothing is put on today for it. */
+const SHORT = /(?<!\p{L})(sun|mon|tue|wed|thu|fri|sat)(?:s|rs?)?(?!\p{L})/iu, missedDay = (said: string, deeds: Deed[], today: string): boolean => { const d = SHORT.exec(said)?.[1].toLowerCase(); return !!d && new Date(`${today}T00:00Z`).getUTCDay() !== ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].indexOf(d) && deeds.some((x) => x.when.day === today); };
+const bareName = (s: string): string => s.toLowerCase().replace(/^(?:the|my|el|la|le|il|der|die|das|den|dem|o|a) /, '').replace(/[\s.,!?]+$/, '');
 /** What was not understood is said, in front of a question and behind an answer. */
 const saying = (a: Answer, line: string): Answer => (a.question ? { ...a, question: { ...a.question, text: `${line} ${a.question.text}` } } : { ...a, line: [a.line, line].filter(Boolean).join(' ') });
 function howLong(unread: string, deeds: (minutes: number) => Deed[], hour: boolean, h: Hands, v: Voice, none: Pick<Option, 'deeds' | 'stands'>): NonNullable<Answer['question']> {
@@ -186,7 +193,9 @@ function howLong(unread: string, deeds: (minutes: number) => Deed[], hour: boole
 }
 /** A medicine came out of the rest, before anything was filed. */
 class Dosed extends Error {}
-const sooner = (h: Hands, minutes: number | undefined): Hands => ({ ...h, me: { ...h.me, whole: true, reminded: minutes ?? 0 }, commit: (deeds, instead) => { if (deeds.some((d) => d.dose !== undefined)) throw new Dosed(); return h.commit(minutes === undefined ? deeds : withAhead(deeds, minutes), instead); } });
+/** Nobody here can read the rest. A plain task made of it would ring at one of its hours on a day that nobody named. */
+class Untold extends Error {}
+const sooner = (h: Hands, minutes: number | undefined, said: string): Hands => ({ ...h, me: { ...h.me, whole: true, reminded: minutes ?? 0 }, commit: (deeds, instead) => { if (deeds.some((d) => d.dose !== undefined)) throw new Dosed(); if (missedDay(said, deeds, h.me.today)) throw new Untold(); return h.commit(minutes === undefined ? deeds : withAhead(deeds, minutes), instead); } });
 
 /** One name, with what stands behind the name of a medicine: "Korvanil forte", "Korvanil 10 mg", "Korvanil dose". */
 const NAMED = /^\p{L}[\p{L}\p{M}-]*(?: (?:forte|plus|sr|xr|er|cr|od|ds|dose|dosis|\d+(?:[.]\d+)?|mg|mcg|ml))*$/iu;
@@ -199,7 +208,7 @@ const asks = (text: string) => text.length <= 200 && !/[.!?\n]\s*\S/.test(text) 
 export async function again(said: string, before: { change?: string; deeds: Deed[] }, h: Hands): Promise<Answer | null> {
   const text = said.trim(), v = voiceFor(h.me.address, text), keep = blank(text); if (alarming(text, h.me)) return care(keep, h, v); if (!isRequest(text)) return null;
   const lead = h.me.whole ? undefined : aheadIn(text, h.me.medicines);
-  if (lead?.rest && !lead.own) try { const a = await again(lead.rest, { ...before, deeds: before.deeds.map(({ ahead: _, ...d }) => d) }, sooner(h, lead.minutes)); if (!a || !dosed(a)) return a && { ...(lead.minutes === undefined ? saying(a, say('notUnderstood', { words: lead.words }, plainVoice(v))) : onAnswer(a, lead.minutes)), keep }; } catch (e) { if (!(e instanceof Dosed)) throw e; }
+  if (lead?.rest && !lead.own) try { const a = await again(lead.rest, { ...before, deeds: before.deeds.map(({ ahead: _, ...d }) => d) }, sooner(h, lead.minutes, lead.rest)); if (!a || !dosed(a)) return a && { ...(lead.minutes === undefined ? saying(a, say('notUnderstood', { words: lead.words }, plainVoice(v))) : onAnswer(a, lead.minutes)), keep }; } catch (e) { if (!(e instanceof Dosed) && !(e instanceof Untold)) throw e; }
   await inTheirs(text, v, h.me);
   if (guard(text, h.me.people)) return before.change ? null : await declined(text, h, v, keep) ?? null;
   const mask = new Mask(h.me), sent: Answer['sent'] = [], got = await understand(text, h, mask, sent); if (!('reading' in got)) return null;

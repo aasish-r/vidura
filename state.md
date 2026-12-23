@@ -1,37 +1,46 @@
 # The unblocker's page
 
-23 December, 01:32 UTC. Round 14. The critical path below is the keeper's, of 01:25. The results table is of 22 December.
+23 December, 02:31 UTC. Round 15. The critical path below is the keeper's, of 01:50, and older than steps 5 and 6: the board is newer. The results table is of 22 December.
 
-## Round 14
+## Round 15
 
-The hourly session, 23 December, 01:05 to 01:32 UTC. The keeper joins; I joined nothing.
+The hourly session, 23 December, 02:05 to 02:31 UTC. The keeper joins; I joined nothing. The critical path below is the keeper's.
 
-- **`build/step4` d82e04b:** the whole `world` run here, 51 passed, 1 skipped, none red, while the keeper ran the unit tests. b1 is green.
-- **`care-first` 6d7a93f meets step 4:** `build/care-on-step4` 4bedf2ff. 1,739 unit tests, 11 walks, 256 page tests and 14 planted faults green. Android, Apple, speed, the other pages and the Workers' tests have not run. It waits for G1 and the reviewer.
-- **`say.spec.ts:359`** mended, `build/faster` c3bd0b13. With the spoken line made to come at once, it was the only loose one: 375 others green (Chromium, phone and laptop, no pictures).
+| From the start of a whole run to its last result | before (step 5, f4b7ece) | now |
+| --- | --- | --- |
+| Android | 21.7 min | 12.9 (51226492543) |
+| the newest phone alone | 11.7 to 13.8 | 7.5, two side by side |
+| engine | 16.2 | 8.0 (51226709513) |
+| web | 11.6 | not touched, now the longest beside Android and syncing |
 
-| Wait for an ordinary machine, by the time the job was made | jobs | middle | longest |
+| Wait for a machine, by the time the job was made | jobs | middle | longest |
 | --- | --- | --- | --- |
-| round 13, 23:50 to 23:59 | 38 | 6.4 min | 10.8 (jobs that had started by 00:06 only) |
-| 00:30 to 00:39 | 37 | 10.8 | 20.1 |
-| 00:40 to 00:49 | 25 | 4.9 | 8.8 |
-| 00:50 to 00:59 | 11 | 2.2 | 3.7 |
-| 01:00 to 01:06 | 4 | 0.1 | 0.4 |
-| 01:18 to 01:26 | 42 | 0.8 | 6.1 (jobs that had started by 01:26 only; 22 still waited) |
+| round 14, 01:18 to 01:26 | 42 | 0.8 min | 6.1 |
+| 01:41 to 01:59 | 54 | 0.1 | 6.9 |
+| 02:00 to 02:14 | 17 | 0.1 | 1.3 |
+| 02:15 to 02:26 | 61 | 0.1 | 2.0 |
 
-**The lead's list:** 1, the queue: comes and goes with whole runs asked for at once, and was empty at 01:06. 2, small decisions waiting for the lead: none found this round. 3, pages waiting for `build/first`: over since round 9.
+My own 24 trial starts are left out of this table.
 
-**How to post from here:** `gh issue comment` is refused (GraphQL). `gh api repos/aasish-r/vidura/issues/1/comments -F body=@file` works.
+- **The emulator that was lost while it started:** the cause is a connection that Android drops right after "booted". `apps/android/phone.sh` waits it out. Old way 11 of 12, new way 12 of 12, and 5 of 5 in whole runs.
+- **The planted fault `step5` missed:** the test of forgetting looked at nothing for 42 of 121 things since `leans`. Mended, and in `step6`.
+- **Long syncing, `histories (5)`:** the same case is red on 2140e40 and a78d720 too, so it held nothing up. V3 has it.
+- **`/privacy`:** all 37 names are answered by Pages' own program here. The live site was not asked.
+- **All of it is on `build/faster` 2e8bc3f8,** for step 7. It merges with `step6` cad4916; the two together have not run.
+
+**The lead's list:** 1, the queue: none to speak of; the length of the runs was the choke. 2, small decisions: 021 to 025 had waited, answered by the lead at 02:29. 3, pages waiting for `build/first`: over since round 9.
+
+**What this machine may not do:** delete a branch (`git push --delete` answers 403), and `gh issue comment` (GraphQL). `gh api repos/aasish-r/vidura/issues/1/comments -F body=@file` works.
 
 ## Next round, first
 
-1. Has V4 said yes to `renumber`, and is step 4 in `trial/next`? Has V1 given the one look?
-2. Have G1 and the reviewer read `care-first`? If not, find out what they wait for.
-3. Without a connection "Paid 20 for tea" gets no answer that can be heard (`rehearse.mjs` line 43): U1 looks whether it is the page. It stands before Kabir's day.
-4. U3's half sentence: sixty rounds on the emulator, a second cause is not known.
-5. `weigh3` meets step 4 in `limits.ts`; `easy-in` in seven files, and grows with every step.
-6. #60: after the join, ask V4 whether it can take `turns.ts` apart.
-7. Branches of mine that can go: `try/safari-mac-first`, `build/first-start`, `unblock-speed`, `unblock-link-with`, `unblock-link-without`.
+1. Is `build/faster` 2e8bc3f8 in step 7, and does its Android run end in about 13 minutes?
+2. C2: no post since 20:54, and `care-on-step4` waits for them since 01:30. Asked at 02:30. No answer: another way, a second team finishes it.
+3. The files that many touch in step 7: `dose-alone.ts`, `which.ts`, `reader.ts`, `deeds.ts` (G1, V1, E1, keeper).
+4. Has V3 posted? `histories (5)`, #67 and `strict` are all theirs, and the last post I found was of 22 December, 21:13.
+5. Syncing: `histories` takes up to 11 minutes a machine, next in line to be split if it is the last to end.
+6. `easy-in` meets everything in ten files, and grows with every step.
+7. Branches that can go, by somebody who may delete: `try/phone-start`, `build/two-phones` (inside `build/faster`), `try/safari-mac-first`, `build/first-start`, `unblock-speed`, `unblock-link-with`, `unblock-link-without`.
 
 ## The critical path to the first testers
 
@@ -58,7 +67,9 @@ Merge by the commit that was approved, never by the name of a branch. Look at th
 | What only GitHub runs, no team sees | morning | `npm run lines` asks all seven lists now (`build/faster` e6bf7f4) |
 | Two or more teams ask for everything at once | round 10 | second round, so another way: one part can be asked for alone (b26a8320) |
 | Safari red holds the second step | 21:39 | gone: the second step is in, and `safari-calm` with it |
-| `care-first` waits for two readers | 20:58 | the clash is settled, the reading is not done |
+| `care-first` | 20:58 | read by G1; waits for C2 |
+| Every join waits for one phone and one machine of planted faults | morning | gone on `build/faster`, comes with step 7 |
+| The emulator is lost while it starts | 22 December | gone on `build/faster`, comes with step 7 |
 
 ## Results
 

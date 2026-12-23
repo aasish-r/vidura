@@ -60,3 +60,12 @@ test('with a model at hand no value, no name and no word of a report leaves, wha
   const { e, sent } = await ready(); await keep(e, await hand(e)); for (const said of ['How has my health been lately?', 'Should I go to the film tonight or rest?', 'What did I say about my report?', 'Tell me about my cholesterol and my week', 'Plan my week around my health', 'What happened on 19 December?']) await e.say(said);
   const all = sent.join('\n'); assert.ok(sent.length, 'something was asked'); for (const x of ['11.2', '212', '18.4', '4.25', 'g/dL', 'SAMPLE', 'Lab report', 'MCV', '13.0']) assert.ok(!all.includes(x), `${x} in ${all.slice(0, 400)}`);
 });
+
+test('a value of somebody else is never answered with their own', async () => {
+  const { e } = await ready(); await keep(e, await hand(e)); for (const q of ["What was Arjun's haemoglobin?", "What was my mother's haemoglobin?", 'Amma ka hb kitna tha?', "Show Asha's sugar"]) { const t = await e.say(q); assert.doesNotMatch(JSON.stringify(t), /11\.2|92 mg/, q); assert.match(t.line!, /no value|koi value nahi/, q); }
+  assert.match((await e.say("What was my blood test's haemoglobin?")).line!, /11\.2/);
+});
+test('whether it is normal, healthy, enough or a problem is not for Vidura, and another year has its own values', async () => {
+  const { e } = await ready(); await keep(e, await hand(e)); for (const q of ['Is my haemoglobin abnormal?', 'Is my haemoglobin healthy?', 'Is my haemoglobin a problem?', 'Is my vitamin D enough?', 'Is my vitamin D deficient?', 'What is the ideal haemoglobin?', 'Is my haemoglobin 11?']) assert.doesNotMatch(JSON.stringify(await e.say(q)), /11\.2|18\.4/, q);
+  for (const q of ['What was my haemoglobin in 2024?', 'What was my haemoglobin yesterday?']) assert.match((await e.say(q)).line!, /no value/, q); assert.match((await e.say('What was my haemoglobin in 2026?')).line!, /11\.2/);
+});

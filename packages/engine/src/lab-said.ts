@@ -1,7 +1,7 @@
 // What is said about a lab's values and about how somebody has been: read on this device, from the records, and never by a model. It comes with the rules for a sentence.
-import { type Day, type Happening, type Id, type LabValue, type Rec, type Thing } from '@vidura/core';
+import { addDays, type Day, type Happening, type Id, type LabValue, type Rec, type Thing } from '@vidura/core';
 import { bodyTold } from '@vidura/assistant/felt';
-import { type Answer, type Deed, resolveDay, say, type Voice, voiceFor } from '@vidura/assistant';
+import { type Answer, type Deed, ownerOf, resolveDay, say, type Voice, voiceFor } from '@vidura/assistant';
 import type { Lab } from './lab.ts';
 import { figureOf, isLabLine, isValue, plainRange } from './answers/lab.ts';
 import { spoken } from './format.ts';
@@ -40,7 +40,13 @@ const MAYBE = /\b(?:h[ae]{1,2}moglobin|hb|hgb|hba1c|a1c|tsh|t3|t4|ft3|ft4|vitami
 
 /** What to take or eat for it is somebody else's to say, and a value given as the answer would sound like a yes. */
 const REMEDIES = /\b(?:supplements?|tablets?|pills?|medicines?|capsules?|syrup|dose|dawai?|goli|mandu|maatra)\b|दवा|गोली|మందు|మాత్ర/iu;
-const JUDGES = /\b(?:kam|zyada|jyada|theek|thik|sahi|kharab|normal|high|low|good|bad|fine|okay|worse|better|worry|matlab|mean|means|ekkuva|takkuva|baagund\w*|why|cause\w*|because|kyu?n|kyon|enduku|improve|raise|increase|reduce|lower|bring (?:up|down)|badh\w*|ghat\w*|diet|foods?|fruits?|exercise|treat\w*|cure|risk|disease|danger\w*|serious|cancer|diabet\w*|anaemi\w*|anemi\w*)\b|क्यों|बढ़ा|घटा|ఎందుకు|పెంచ|కారణం|कारण|कम|ज़्यादा|ज्यादा|ठीक|खराब|सामान्य|मतलब|తక్కువ|ఎక్కువ|బాగు|అర్థం/iu;
+const JUDGES = /\b(?:kam|zyada|jyada|theek|thik|sahi|kharab|normal|high|low|good|bad|fine|okay|worse|better|worry|matlab|mean|means|ekkuva|takkuva|baagund\w*|why|cause\w*|because|kyu?n|kyon|enduku|improve|raise|increase|reduce|lower|bring (?:up|down)|badh\w*|ghat\w*|diet|foods?|fruits?|exercise|treat\w*|cure|risk|disease|danger\w*|serious|abnormal\w*|healthy|unhealthy|problem\w*|enough|ideal|deficien\w*|lacking|concern\w*|alarming|should be|supposed|safe|optimal|cancer|diabet\w*|anaemi\w*|anemi\w*)\b|क्यों|बढ़ा|घटा|ఎందుకు|పెంచ|కారణం|कारण|कम|ज़्यादा|ज्यादा|ठीक|खराब|सामान्य|मतलब|తక్కువ|ఎక్కువ|బాగు|అర్థం/iu;
+/** Whoever a value is asked of, when it is somebody else: "Arjun's", "my mother's", "Amma ka". */
+function theirs(text: string): string | undefined {
+  const own = /(?<!\p{L})(\p{L}[\p{L}\p{M}]*)(?:['’]s| k[aie])(?!\p{L})/giu, not = /^(?:what|it|that|here|there|this|let|lab|labs|report|reports|test|tests|blood|today|yesterday|month|year|week|day|kal|aaj|pichhle|pichhli|mahine|saal|hafte|doctor|body|health|lets|mer[aie]|apn[aie]|us|is|sab|vitamin|sugar|khoon)$/i;
+  for (const m of text.matchAll(own)) if (!not.test(m[1]) && !MAYBE.test(m[1]) && !CALLED.some(([re]) => re.test(m[1]))) return cap(m[1]); const kin = ownerOf(text); return kin && !not.test(kin) && !MAYBE.test(kin) ? cap(kin) : undefined;
+}
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const MONTHS = 'january february march april may june july august september october november december'.split(' ');
 /** "What was my haemoglobin?", "show my last blood test", "meri report mein sugar kitni thi": the value, its unit and its day, as they stand on record. */
 export async function askedOfLab(c: Ctx, text: string): Promise<Said | undefined> {
@@ -48,9 +54,12 @@ export async function askedOfLab(c: Ctx, text: string): Promise<Said | undefined
   const { TESTS, wordsOf } = await labs(), said = new Set(wordsOf(text.replace(/[?？]/g, ' '))), hits = TESTS.flatMap((t) => { const most = Math.max(0, ...t.as.filter((a) => a.every((w) => said.has(w)) && (a.length > 1 || a[0].length > 1)).map((a) => a.length)); return most ? [{ t, most }] : []; }), top = Math.max(0, ...hits.map((h) => h.most));
   const ids = [...new Set([...called, ...hits.filter((h) => h.most === top && !called.length).map((h) => h.t.id)])]; if (!ids.length && !report) return undefined;
   const who = c.s.things('person').find((p) => p.id !== c.w.me && p.name.length > 2 && text.toLowerCase().includes(p.name.toLowerCase().split(' ')[0])), v: Voice = { ...voiceFor(c.address, text), address: '' }, month = MONTHS.findIndex((m) => m !== 'may' && new RegExp(`\\b${m}\\b`, 'i').test(text)) + 1;
-  const all = ([...c.s.haps()].filter((h) => isValue(h) && h.state === 'done' && h.about === who?.id) as (Happening & { lab: LabValue })[]).filter((h) => (!ids.length || ids.includes(h.lab.test)) && (!month || +h.when.day.slice(5, 7) === month)).sort((a, b) => (a.when.day < b.when.day ? 1 : a.when.day > b.when.day ? -1 : 0));
+  const year = /\b(20\d\d)\b/.exec(text)?.[1] ?? (/\blast year\b|\bpichhle saal\b/i.test(text) ? String(+c.today.slice(0, 4) - 1) : /\bthis year\b/i.test(text) ? c.today.slice(0, 4) : undefined), near = /\b(?:today|aaj)\b/i.test(text) ? 0 : /\byesterday\b/i.test(text) ? 1 : undefined, span: [Day, Day] | undefined = year ? [`${year}-01-01` as Day, `${year}-12-31` as Day] : near !== undefined ? [addDays(c.today, -near), addDays(c.today, -near)] : undefined;
+  const all = ([...c.s.haps()].filter((h) => isValue(h) && h.state === 'done' && h.about === who?.id) as (Happening & { lab: LabValue })[]).filter((h) => (!ids.length || ids.includes(h.lab.test)) && (!month || +h.when.day.slice(5, 7) === month) && (!span || (h.when.day >= span[0] && h.when.day <= span[1]))).sort((a, b) => (a.when.day < b.when.day ? 1 : a.when.day > b.when.day ? -1 : 0));
+  // "What was Arjun's haemoglobin?" is never answered with their own.
+  const named = theirs(text); if (named && !who) return { state: 'done', line: say('labNone', { thing: `${named}: ${ids.length ? TESTS.find((t) => t.id === ids[0])!.name : say('labValues', {}, v)}` }, v) };
   // "Mera hb kam hai kya": the figure is on record, and whether it is little is not for us to say.
-  if (REMEDIES.test(text)) return { state: 'done', line: say('medicine', {}, v) }; if (JUDGES.test(text)) return { state: 'done', line: say('meaning', {}, v) };
+  if (REMEDIES.test(text)) return { state: 'done', line: say('medicine', {}, v) }; if (JUDGES.test(text) || /^(?:is|are|isn'?t|does|do i|am i)\b/i.test(text.trim())) return { state: 'done', line: say('meaning', {}, v) };
   if (!all.length) {
     // A line of their own by that name, from before there were reports, is answered as ever.
     if (!hits.length && !report) return undefined; if (c.s.things('line').some((l) => !isLabLine(l) && l.state !== 'dropped' && ids.some((id) => TESTS.find((t) => t.id === id)?.as.some((a) => a.join(' ') === l.name.toLowerCase())))) return undefined;

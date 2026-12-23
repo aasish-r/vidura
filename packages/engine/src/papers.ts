@@ -173,12 +173,12 @@ export function papersOf(o: Reader) {
     },
     answer(paper: Id, key: string, option: string): Done | Promise<Done> {
       const w = waiting.get(paper); if (w && key === FINGER && option === 'open') return hand({ bytes: w.bytes, type: w.type, name: w.name, ...(w.from ? { from: w.from } : {}) }, w.open, { [FINGER]: 'open' });
-      const lab = w && labIn(w); if (w && lab && labs && !labs.fits(lab, w.answers, key, option)) return { ok: true, line: labs.cannotBe(lab, key), asks: { paper, ...weighed(o.ctx(), w).asks! } };
+      const lab = w && labIn(w); if (w && lab && labs && !labs.fits(o.ctx(), lab, w.answers, key, option)) return { ok: true, line: labs.cannotBe(lab, key), asks: { paper, ...weighed(o.ctx(), w).asks! } };
       return w ? go({ ...w, answers: { ...w.answers, [key]: option } }) : { ok: false, line: L.paper.again };
     },
     /** A lab's report among these files: how many values it has, and of which day. Whether they count is still to be asked, or was answered just now. */
     near(files: Id[]): { name: string; n: number; day: string } | undefined {
-      for (const w of waiting.values()) { const lab = labIn(w); if (lab && labs && w.from?.some((x) => files.includes(x))) return { name: w.name, ...labs.brief(lab, w.answers) }; }
+      for (const w of waiting.values()) { const lab = labIn(w); if (lab && labs && w.from?.some((x) => files.includes(x))) return { name: w.name, ...labs.brief(o.ctx(), lab, w.answers) }; }
       const c = o.ctx(); for (const id of files) { const all = valuesOf(c, id); if (all.length) return { name: c.s.find(id)!.name, n: all.length, day: all[0].when.day }; } return undefined;
     },
     clear() { waiting.clear(); failed.clear(); shared = []; era++; },

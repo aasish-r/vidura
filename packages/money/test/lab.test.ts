@@ -58,3 +58,39 @@ test('lab: a sign that the file does not name is no empty place', () => {
 test('lab: HDL to LDL is not LDL to HDL', () => {
   assert.equal(named('LDL / HDL Ratio')?.id, 'r.ldl'); assert.equal(named('HDL / LDL Ratio'), undefined);
 });
+
+/** Rows at the columns of one plain report, with what may stand above or below them. */
+const sheet = (top: string[][], ...rows: string[][]) => readLab(rowsOf([...top, ['Test Name', 'Result', 'Units', 'Reference Range'], ...rows].flatMap((r, i) => r.map((s, k) => cell([30, 230, 310, 390][k], 20 + i * 22, s, 9))).filter((c) => c.s), 1), TODAY);
+const DAY = ['Collected On :', '19/12/2026'], ids = (l: ReturnType<typeof readLab>) => (l && typeof l === 'object' ? l.rows.map((r) => r.test) : l ?? 'none');
+test('lab: whose report it is, however the name is printed, and never two people as one', () => {
+  for (const [label, name, holder] of [['Patient Name :', 'Mr. Arjun Example 34 Y/M', 'Arjun Example'], ['Patient Name / Age / Sex :', 'Arjun Example / 34 / M', 'Arjun Example'], ['Customer Name :', 'Arjun Example', 'Arjun Example'], ['Patient :', 'Arjun Example [M/34]', 'Arjun Example'], ['Patient Name :', '12345', '']]) { const l = sheet([DAY, [label, name]], NA); assert.ok(l && typeof l === 'object'); assert.equal(l.holder, holder, `${label} ${name}`); }
+  const two = [[['Patient Name :', 'Meera Example'], DAY, ['Test Name', 'Result', 'Units', 'Reference Range'], NA], [['Patient Name :', 'Arjun Example'], DAY, ['Test Name', 'Result', 'Units', 'Reference Range'], TSH('9.1')]].flatMap((rows, p) => rowsOf(rows.flatMap((r, i) => r.map((s, k) => cell([30, 230, 310, 390][k], 20 + i * 22, s, 9))), p + 1));
+  assert.equal(readLab(two, TODAY), 'unread'); two[4].cells[1].s = 'Mrs Meera Example'; assert.deepEqual(ids(readLab(two, TODAY)), ['na', 'tsh']);
+});
+test('lab: what was measured in urine is not filed as blood, wherever that is said', () => {
+  const low = ['Sodium', '120', 'mmol/L', '40 - 220']; assert.deepEqual(ids(sheet([DAY], low)), ['na']);
+  assert.equal(ids(sheet([DAY, ['Sample Type : Urine', 'Reported On : 20/12/2026']], low)), 'unread');
+  for (const under of ['(Urine)', 'Specimen: Urine']) { const at = (y: number, ...r: string[]) => r.map((s, k) => cell([30, 230, 310, 390][k], y, s, 9)); assert.equal(ids(readLab(rowsOf([...at(20, ...DAY), ...at(44, 'Test Name', 'Result', 'Units', 'Reference Range'), ...at(66, ...low), ...at(77, under)], 1), TODAY)), 'unread', under); }
+  const five = (...r: string[]) => r.map((s, k) => cell([30, 230, 310, 390, 500][k], 0, s, 9)), y = (n: number, c: ReturnType<typeof five>) => c.map((x) => ({ ...x, y: n })); assert.equal(ids(readLab(rowsOf([...y(20, five(...DAY)), ...y(44, five('Test Name', 'Result', 'Units', 'Reference Range', 'Sample Type')), ...y(66, five(...low, 'Urine'))], 1), TODAY)), 'unread');
+});
+test('lab: results of another day are not those of this one', () => {
+  assert.deepEqual(ids(sheet([DAY], NA, ['PREVIOUS RESULTS (12/06/2026)'], TSH('9.1'))), ['na']);
+  const at = (y: number, ...r: string[]) => r.map((s, k) => cell([30, 230, 310, 390][k], y, s, 9)); assert.equal(ids(readLab(rowsOf([...at(20, ...DAY), ...at(44, 'Test Name', 'Result', 'Units', 'Reference Range'), ...at(55, '', '12/06/2026').slice(1), ...at(70, ...TSH('9.1'))], 1), TODAY)), 'unread');
+  assert.deepEqual(ids(readLab(rowsOf([...at(20, ...DAY), ...at(44, 'Test Name', 'Result', 'Units', 'Reference Range'), ...at(55, '', '19/12/2026').slice(1), ...at(70, ...TSH('9.1'))], 1), TODAY)), ['tsh']);
+});
+test('lab: a mark that may mean something else says nothing, and ranges between two rows belong to neither', () => {
+  const hb = (result: string) => sheet([DAY], NA, ['Haemoglobin', result, 'g/dL', '13.0 - 17.0']), star = hb('14.0 *'); assert.ok(star && typeof star === 'object'); assert.deepEqual(star.rows.map((r) => [r.test, r.out, r.crit]), [['na', undefined, undefined], ['hb', undefined, undefined]]); assert.deepEqual(ids(hb('14.0 C')), ['na']);
+  const at = (y: number, ...r: string[]) => r.map((s, k) => cell([30, 230, 310, 390][k], y, s, 9)).filter((c) => c.s), l = readLab(rowsOf([...at(20, ...DAY), ...at(44, 'Test Name', 'Result', 'Units', 'Reference Range'), ...at(66, 'Glucose, Fasting', '92', 'mg/dL', '70 - 100'), ...at(77, '', '', '', 'Male: 13.0 - 17.0'), ...at(88, 'Haemoglobin', '12.5', 'g/dL'), ...at(99, '', '', '', 'Female: 12.0 - 15.0'), ...at(140, ...NA)], 1), TODAY); assert.deepEqual(ids(l), ['na']);
+  assert.equal(ids(sheet([DAY], ['Haemoglobin', '14.0', 'g/dL', 'over 98765 43210 more risk'])), 'unread');
+});
+test('lab: a name that only holds another name is not that test', () => {
+  for (const s of ['Protein S, Total', 'Hb S', 'Cholesterol/HDL', 'Cholesterol / HDL']) assert.equal(named(s), undefined, s); for (const [s, id] of [['S. Creatinine', 'creat'], ['S Creatinine', 'creat'], ['SGOT/AST', 'ast'], ['Haemoglobin', 'hb']]) assert.equal(named(s)?.id, id, s);
+  const at = (y: number, ...r: string[]) => r.map((s, k) => cell([30, 230, 310, 390][k], y, s, 9)); assert.equal(ids(readLab(rowsOf([...at(20, ...DAY), ...at(44, 'Test Name', 'Result', 'Units', 'Reference Range'), ...at(66, 'Bilirubin', '0.3', 'mg/dL', '0.0 - 0.4'), ...at(82, 'Direct')], 1), TODAY)), 'unread');
+});
+test('lab: a small raised figure behind a value is not a digit of it', () => {
+  const at = (y: number, ...r: string[]) => r.map((s, k) => cell([30, 230, 310, 390][k], y, s, 9)), row = at(66, 'Potassium', '5.6', 'mmol/L', '3.5 - 5.1'); assert.equal(ids(readLab(rowsOf([...at(20, ...DAY), ...at(44, 'Test Name', 'Result', 'Units', 'Reference Range'), ...row, { ...cell(row[1].r, 64.6, '1', 6) }], 1), TODAY)), 'unread');
+});
+test('lab: a row that is there to keep us busy does not', () => {
+  const many = Array.from({ length: 20_000 }, (_, i) => cell(390 + i * 0.01, 66, '777', 9)), at = (y: number, ...r: string[]) => r.map((s, k) => cell([30, 230, 310, 390][k], y, s, 9)), began = performance.now();
+  const rows = rowsOf([...at(20, ...DAY), ...at(44, 'Test Name', 'Result', 'Units', 'Reference Range'), ...many], 1); readLab(rows, TODAY); assert.ok(performance.now() - began < 3000, `${Math.round(performance.now() - began)} ms`);
+});

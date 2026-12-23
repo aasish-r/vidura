@@ -47,6 +47,16 @@ Sixteen invented reports, 461 results, laid out as labs in India print them by s
 - **Three layouts are not read:** values in cards, dots between name and value without headings, and a page whose font shows "<" and "-" without naming them in the file.
 - **That last one showed a fault:** such a sign vanished in silence, and "<0.01" would have been 0.01. A cell that lost a sign now proves nothing, and neither does a day.
 
+## A second pair of eyes
+
+Before it joins, somebody who had not written the reader tried to break it, and found 17 ways. Each is mended and has a test. What changed in the rules:
+
+- **Whose report it is** is asked whenever the name is not wholly theirs. A family name is nobody's, a name that cannot be read is asked about, and a file with two people in it is not read.
+- **Where a sample came from** is read in its own column and under the name of a test as well.
+- **Results of another day** (a title such as "Previous results", a date over the column) are left out and said.
+- **A star says nothing.** At some labs it means "abnormal", at others "not accredited".
+- **Forgetting** a paper takes what was taken back before, and forgetting a person takes what was measured in them.
+
 ## The four questions
 
 1. **What new can be read, by whom?** On the device: the values. Outside it: nothing. No value, name of a lab or word of a report is in any request, log or error.

@@ -1,7 +1,7 @@
 // A lab's report, once it is read: what is shown before anything counts, whose it is, and what is written when they say yes. Comes with the rules for a paper, and never at an opening.
 // Each value is a reading of its own, tied to the paper it was read from. So one Undo takes back the whole report, forgetting the paper takes every value of it, and forgetting one line takes that line's values.
 import { type Day, fold, type Happening, type Id, type LabValue, type Rec, type Thing } from '@vidura/core';
-import { exact, type Lab, type LabRow, STEP, testOf, unitOf } from '@vidura/money/lab';
+import { exact, num, type Lab, type LabRow, STEP, testOf, unitOf } from '@vidura/money/lab';
 import type { Asks } from './api.ts';
 import { labFigure, plainRange } from './answers/lab.ts';
 import { spoken } from './format.ts';
@@ -12,26 +12,32 @@ export type { Lab } from '@vidura/money/lab';
 export type LabAnswers = Record<string, string>;
 const WHOSE = 'whose', DAY = 'day', ROWS = 'rows', FIX = 'fix:';
 const words = (s: string) => fold(s).split(/[^\p{L}\p{M}]+/u).filter((w) => [...w].length > 2);
-const same = (a: string, b: string) => { const A = words(a); return words(b).some((w) => A.includes(w)); };
+/** Is this the same person? Every word of the shorter name stands in the longer one, and one name alone has to be the first: "Sharma" is a whole family, and "Mrs Sharma" says no more than that. */
+const same = (a: string, b: string) => {
+  const title = /^(?:mrs?|ms|miss|mister|madam|sir|smt|shri|dr|frau|herr)\b/i.test(a.trim()), plain = (s: string) => words(s.replace(/^(?:mrs?|ms|miss|mister|madam|sir|smt|shri|dr|frau|herr)\b\.?/i, '')), [x, y] = [plain(a), plain(b)].sort((p, q) => p.length - q.length);
+  return x.length > 0 && !(title && plain(a).length < 2) && x.every((w) => y.includes(w)) && (x.length > 1 || x[0] === y[0]);
+};
 const calm = (s: string) => (/\p{Ll}/u.test(s) ? s : s.toLowerCase().replace(/(^|[\s.'-])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase()));
 
 /** Whose is it? Nothing is asked when the paper bears their own name, or none. */
 function whose(c: Ctx, lab: Lab): Omit<Asks, 'paper'> | undefined {
-  const own = c.s.find(c.w.me)?.name || (/^(?:sir|madam|ma'am)?$/i.test(c.address) ? '' : c.address), holder = lab.holder; if (!holder || (own && same(own, holder))) return undefined;
+  const own = c.s.find(c.w.me)?.name || (/^(?:sir|madam|ma'am)?$/i.test(c.address) ? '' : c.address), holder = lab.holder; if (holder === undefined || (own && holder && same(own, holder))) return undefined;
   const people = c.s.things('person').filter((p) => p.id !== c.w.me && p.state !== 'dropped'), fits = people.filter((p) => same(p.name, holder)), name = calm(holder);
-  return { key: WHOSE, text: L.lab.whose(name), options: [{ key: 'mine', label: L.lab.mine }, ...(fits.length ? fits.slice(0, 3).map((p) => ({ key: p.id, label: L.lab.theirs(p.name) })) : [{ key: 'new', label: L.lab.theirs(name) }]), { key: 'leave', label: L.lab.onlyFile }] };
+  return { key: WHOSE, text: holder ? L.lab.whose(name) : L.lab.whoseUnread, options: [{ key: 'mine', label: L.lab.mine }, ...(holder ? fits : people).slice(0, 3).map((p) => ({ key: p.id, label: L.lab.theirs(p.name) })), ...(holder && !people.some((p) => words(p.name).sort().join() === words(holder).sort().join()) ? [{ key: 'new', label: L.lab.theirs(name) }] : []), { key: 'leave', label: L.lab.onlyFile }] };
 }
 const owner = (c: Ctx, a: LabAnswers): Id | undefined => (a[WHOSE] && !['mine', 'new', 'leave'].includes(a[WHOSE]) ? c.s.find(a[WHOSE])?.id : undefined);
 
+/** "1,235" is a thousand and more where a comma parts the thousands, and hardly more than one where it is the point. */
+const pointHere = (c: Ctx): '.' | ',' => (c.f.number(1.5, 1).includes(',') ? ',' : '.');
 /** The rows as they would be written, with what the person put right or left out. */
-export function rowsNow(lab: Lab, a: LabAnswers): { row: LabRow; own?: true; left?: true }[] {
-  return lab.rows.map((row) => { const x = a[FIX + keyOf(row)]; if (x === undefined) return { row }; if (x === 'out') return { row, left: true as const }; const y = put(row, x); return y ? { row: y, own: true as const } : { row }; });
+export function rowsNow(c: Ctx, lab: Lab, a: LabAnswers): { row: LabRow; own?: true; left?: true }[] {
+  return lab.rows.map((row) => { const x = a[FIX + keyOf(row)]; if (x === undefined) return { row }; if (x === 'out') return { row, left: true as const }; const y = put(row, x, pointHere(c)); return y ? { row: y, own: true as const } : { row }; });
 }
 const keyOf = (r: LabRow) => `${r.test}${r.unit?.endsWith('/µL') ? '#' : ''}`;
 /** A figure they typed in the place of one that was read. In the same unit, and possible in it, or it is not taken. */
-function put(r: LabRow, typed: string): LabRow | undefined {
-  const t = typed.trim().replace(',', '.'), test = testOf(r.test), m = /^(\d{1,9})(?:\.(\d{1,6}))?$/.exec(t), u = r.unit === undefined ? { of: 'none' as const, e: 0 } : unitOf(r.unit, test?.cells), fam = test?.in.find((x) => x.of === u?.of); if (!m || !u || !fam) return undefined;
-  const v = Number(t) * 10 ** (u.e - fam.e), n = exact(m[1] + (m[2] ?? ''), m[2]?.length ?? 0, 0, 0); if (n === undefined || v < fam.lo || v > fam.hi) return undefined;
+function put(r: LabRow, typed: string, point: '.' | ','): LabRow | undefined {
+  const own = typed.trim(), f = num(own, point) ?? num(own, point === '.' ? ',' : '.'), test = testOf(r.test), u = r.unit === undefined ? { of: 'none' as const, e: 0 } : unitOf(r.unit, test?.cells), fam = test?.in.find((x) => x.of === u?.of); if (!f || !u || !fam) return undefined;
+  const v = (Number(f.digits) / 10 ** f.decimals) * 10 ** (u.e - fam.e), n = exact(f.digits, f.decimals, 0, 0); if (n === undefined || v < fam.lo || v > fam.hi) return undefined;
   const { word: _, out: __, crit: ___, page: ____, ...rest } = r, out = rest.hi !== undefined && n > rest.hi ? 'above' as const : rest.lo !== undefined && n < rest.lo ? 'below' as const : undefined; return { ...rest, n, ...(out ? { out } : {}) };
 }
 
@@ -40,7 +46,7 @@ export function labAsks(c: Ctx, lab: Lab, a: LabAnswers): Omit<Asks, 'paper'> | 
   if (a[WHOSE] === 'leave' || a[ROWS]) return undefined;
   if (lab.either && !lab.either.includes(a[DAY])) return { key: DAY, text: L.lab.whichDay, options: lab.either.map((d) => ({ key: d, label: c.f.day(d, { long: true, from: c.today }) })) };
   const w = whose(c, lab); if (w && !a[WHOSE]) return w;
-  const now = rowsNow(lab, a), on = now.filter((x) => !x.left), crit = on.filter((x) => x.row.crit), out = on.filter((x) => x.row.out && !x.row.crit), name = (r: LabRow) => testOf(r.test)?.name ?? r.test, fig = (r: LabRow) => labFigure(c, r);
+  const now = rowsNow(c, lab, a), on = now.filter((x) => !x.left), crit = on.filter((x) => x.row.crit), out = on.filter((x) => x.row.out && !x.row.crit), name = (r: LabRow) => testOf(r.test)?.name ?? r.test, fig = (r: LabRow) => labFigure(c, r);
   const day = spoken(c.f, dayOf(lab, a), c.today), text = [
     ...(crit.length ? [L.lab.critical(crit.map((x) => L.lab.marks(`${name(x.row)} ${fig(x.row)}`, x.row.crit!, x.row.page)))] : []), L.lab.read(on.length, day, lab.dated === 'reported'),
     ...(out.length ? [L.lab.outside(out.length, out.slice(0, 5).map((x) => `${named(name(x.row))} ${fig(x.row)}${x.row.range ? ` (${plainRange(x.row.range)})` : ''}`), Math.max(0, out.length - 5))] : []), ...(crit.length || out.length ? [L.lab.meaning] : []),
@@ -59,7 +65,7 @@ export function labRecords(c: Ctx, lab: Lab, a: LabAnswers, paper: Thing): Rec[]
   const base = { by: c.w.me, via: 'read' as const, from: [{ id: paper.id, as: 'lab' as const }] }, day = dayOf(lab, a), out: Rec[] = [], hash = paper.id.replace(/^file:/, '');
   let who = owner(c, a); if (a[WHOSE] === 'new' && lab.holder) { who = `person:${c.id()}`; out.push({ id: who, role: 'person', name: calm(lab.holder), by: c.w.me, via: 'said', made: c.now }); }
   const about = who ? { about: who } : {}, person = who ? (c.s.find(who)?.name ?? calm(lab.holder ?? '')) : undefined; out.push({ ...paper, name: L.lab.paper, page: 'body', ...about });
-  for (const { row: r, left } of rowsNow(lab, a)) {
+  for (const { row: r, left } of rowsNow(c, lab, a)) {
     if (left) continue; const t = testOf(r.test); if (!t) continue;
     const value: LabValue = { test: r.test, name: t.name, decimals: STEP, ...(r.word ? { word: r.word } : {}), ...(r.unit ? { unit: r.unit } : {}), ...(r.range ? { range: r.range } : {}), ...(r.out ? { out: r.out } : {}), ...(r.crit ? { crit: r.crit, ...(r.page ? { page: r.page } : {}) } : {}), ...(lab.dated === 'reported' ? { dated: 'reported' } : {}) };
     const id = `lab:${hash}:${keyOf(r)}`, hap = (more: Pick<Happening, 'effects'>, v: LabValue): Happening => ({ id, act: 'reading', state: 'done', text: t.name, when: { day }, ...base, ...about, format: 2, lab: v, ...more });
@@ -87,7 +93,7 @@ export const labTitle = (c: Ctx, lab: Lab): string => L.lab.here(lab.either ? un
 /** They want the file kept, and nothing from it. */
 export const onlyFile = (a: LabAnswers): boolean => a[WHOSE] === 'leave' || a[ROWS] === 'leave';
 /** Can this answer be taken? A figure that is typed has to be one that this test can have in this unit. */
-export function fits(lab: Lab, a: LabAnswers, key: string, option: string): boolean { if (!key.startsWith(FIX) || option === 'out') return true; const r = lab.rows.find((x) => FIX + keyOf(x) === key); return !!r && (option === '' || !!put(r, option)) && !a[ROWS]; }
+export function fits(c: Ctx, lab: Lab, a: LabAnswers, key: string, option: string): boolean { if (!key.startsWith(FIX) || option === 'out') return true; const r = lab.rows.find((x) => FIX + keyOf(x) === key); return !!r && (option === '' || !!put(r, option, pointHere(c))) && !a[ROWS]; }
 export const cannotBe = (lab: Lab, key: string): string => { const r = lab.rows.find((x) => FIX + keyOf(x) === key); return L.lab.notPossible(named(testOf(r?.test ?? '')?.name ?? ''), r?.unit ?? ''); };
 /** What is said of it in the answer to the sentence beside it. */
-export const brief = (lab: Lab, a: LabAnswers): { n: number; day: Day } => ({ n: rowsNow(lab, a).filter((x) => !x.left).length, day: dayOf(lab, a) });
+export const brief = (c: Ctx, lab: Lab, a: LabAnswers): { n: number; day: Day } => ({ n: rowsNow(c, lab, a).filter((x) => !x.left).length, day: dayOf(lab, a) });

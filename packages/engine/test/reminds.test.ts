@@ -144,3 +144,55 @@ test('an hour that the person gave rings at that very minute, as softly as befor
   { const { e } = await phone(); await e.say('Pay the electricity bill by Friday'); const own = (await agenda(e)).filter((x) => /electricity/i.test(x.title)); assert.ok(own.length > 0 && own.every((x) => !x.exact), 'nobody gave it an hour'); }
   { const { e } = await phone(); await e.say('Metformin every day at 8 am'); assert.ok((await agenda(e)).filter((x) => x.about?.startsWith('dose@')).every((x) => x.exact && !x.soft)); }
 });
+
+const asksAt = async (e: E) => (await agenda(e)).filter((x) => x.id.startsWith('hour@')).map((x) => wall(x.at));
+test('a question about a reminder rings itself, until it is answered: nobody waits for something that never comes', async () => {
+  for (const [said, at] of [['Remind me in about 10 minutes to call Asha', '12-23 15:36'], ['Remind me in a few minutes to call Asha', '12-23 18:00'], ['Remind me to call Asha', '12-23 18:00'], ['Remind me in 1:30 hours to call Asha', '12-23 18:00'], ['Remind me in 10 minutes', '12-23 15:36']] as const) { const { e } = await phone(); await e.say(said); assert.deepEqual(await asksAt(e), [at], said); }
+  const { e } = await phone(), t = await e.say('Remind me in about 10 minutes to call Asha'); await press(e, t.id, 'n60'); assert.deepEqual([await asksAt(e), await rung(e)], [[], ['12-23 16:26 Call Asha']]);
+});
+test('a length with a full stop in it is read whole or asked, never cut short', async () => {
+  for (const [said, at] of [['Remind me to call Asha in 1 hr. 30 min.', '16:56'], ['Remind me in 2 hrs. 15 mins. to call Asha', '17:41'], ['Remind me in 5 min. to call Asha', '15:31'], ['Remind me in 1½ hours to call Asha', '16:56'], ['Remind me in 24 hours to call Asha', '15:26'], ['Remind me to call Asha in 24 hours 30 minutes', '15:56']] as const) { const { e } = await phone(); await e.say(said); const all = await rung(e); assert.equal(all.length, 1, said); assert.match(all[0], new RegExp(`${at} Call Asha$`), said); }
+  { const { e } = await phone(); await e.say('Remind me to call Asha in 25 hours. 30 minutes'); assert.deepEqual(await rung(e), []); }
+  await fillIndia(); const wrong: string[] = [];
+  for (let h = 1; h < 12; h++) for (let m = 1; m < 60; m += 3) for (const s of [`${h} hr. ${m} min.`, `${h} hrs. and ${m} mins`, `${h} hours. ${m} minutes`, `${h} hr, ${m} min.`]) { const x = soonIn(`Remind me to call Asha in ${s}`); if (x?.sure && x.minutes !== h * 60 + m) wrong.push(s); }
+  assert.deepEqual(wrong, []);
+  for (const s of ['1 hour. 30 minutes', '1 hr. 30 min.', '1 hour, half an hour', '2 hrs. a quarter']) { const { e } = await phone(); await e.say(`Dentist in ${s}`); const all = [...e.store.haps()].filter((x) => x.act === 'do' && x.when.start); assert.ok(all.every((x) => !/T1[67]:26/.test(x.when.start!)), s); }
+});
+test('no button holds the end of a length that was not understood', async () => {
+  for (const said of ['Remind me in 1:30 hours to call Asha', 'Remind me in two hundred minutes to call Asha', 'Remind me in one half hour to call Asha', 'Remind me in 1:10 hours to call Asha']) { const { e } = await phone(), t = await e.say(said); assert.ok(t.state === 'done' || t.question!.options[0].key === 'n10', `${said}: ${t.question?.options[0].label}`); }
+  { const { e } = await phone(), t = await e.say('Remind me in 10 or 15 minutes to call Asha'); assert.equal(t.question!.options[0].label, 'In 15 minutes, 15:41'); }
+});
+test('"remind me in 10 minutes" is counted from there, and what is a sentence of its own is filed as that', async () => {
+  { const { e, later } = await phone(); await e.say('Remind me in 10 minutes'); later(8); await e.say('Call Asha'); assert.deepEqual([await rung(e), await asksAt(e)], [['12-23 15:36 Call Asha'], []]); }
+  { const { e, later } = await phone(); await e.say('Remind me in 10 minutes'); later(12); const t = await e.say('Call Asha'); assert.equal(t.state, 'asking'); assert.match(t.question!.text, /^15:36 has passed today\./); assert.deepEqual(await rung(e), []); }
+  for (const [said, name] of [['Paid 500 for petrol', 'Petrol'], ['Milk 60', 'Milk'], ['Weight 72', undefined]] as const) { const { e } = await phone(); await e.say('Remind me in 10 minutes'); const t = await e.say(said); assert.equal(t.state, 'done', said); if (name) assert.ok([...e.store.haps()].some((x) => x.text === name && x.effects.length > 0), said); assert.deepEqual(await asksAt(e), ['12-23 15:36'], said); await e.say('Call Asha'); assert.deepEqual(await rung(e), ['12-23 15:36 Call Asha'], said); }
+  { const { e } = await phone(); await e.say('Remind me in 10 minutes'); const t = await e.say('took my thyroid tablet'); assert.notEqual(t.state, 'asking'); assert.deepEqual(await rung(e), []); }
+});
+test('"cancel that" right after a reminder: it rings no more, and one Undo brings it back', async () => {
+  for (const said of ['cancel that', 'Cancel it.', 'no, cancel that please', 'delete it', 'cancel the reminder', 'stop', 'stop reminding me', 'ok cancel', 'never mind', "don't remind me", 'cancel karo', 'yaad mat dilana', 'rehne do', 'रहने दो', 'vaddu', 'వద్దు', 'cancélalo', 'esquece', 'laisse tomber', 'vergiss es', 'annulla']) {
+    const { e } = await phone(); await e.say('Remind me to call Asha in 10 minutes'); const t = await e.say(said); assert.equal(t.state, 'done', said); assert.match(t.line!, /Call Asha/, said); assert.deepEqual(await rung(e), [], said); await e.say('undo'); assert.deepEqual(await rung(e), ['12-23 15:36 Call Asha'], said);
+  }
+  { const { e } = await phone(); await e.say('Remind me to call Asha every day at 5 pm'); await e.say('cancel that'); assert.deepEqual(await rung(e), []); }
+});
+test('"no, 5 minutes" right after a reminder moves it, and it rings once', async () => {
+  for (const [first, said, at] of [['in 10 minutes', 'no, 5 minutes', '12-23 15:31'], ['in 10 minutes', 'make it 20 minutes', '12-23 15:46'], ['in 10 minutes', 'sorry, half an hour', '12-23 15:56'], ['in 10 minutes', 'nahi 5 minute baad', '12-23 15:31'], ['in 10 minutes', 'नहीं, 5 मिनट', '12-23 15:31'], ['at 5 pm', 'no, at 6', '12-23 18:00'], ['at 5 pm', 'change it to 5:30', '12-23 17:30'], ['tomorrow at 5 pm', 'make it 6 pm', '12-24 18:00'], ['tomorrow at 5 pm', 'no, 5 minutes', '12-23 15:31'], ['at 5 pm', 'no, 6 pm tomorrow', '12-24 18:00'], ['at 5 pm', 'no, 1 hr. 30 min.', '12-23 16:56'], ['tomorrow at 5 pm', 'no, today at 6 pm', '12-23 18:00']] as const) {
+    const { e } = await phone(); await e.say(`Remind me to call Asha ${first}`); const t = await e.say(said); assert.equal(t.state, 'done', said); assert.deepEqual(await rung(e), [`${at} Call Asha`], `${first}, ${said}`); assert.match(t.line!, new RegExp(at.slice(6)), said); assert.ok((await agenda(e)).filter((x) => /Call Asha/.test(x.title)).every((x) => x.exact && x.soft), said);
+  }
+  { const { e } = await phone(); await e.say('Remind me to call Asha in 10 minutes'); assert.equal((await e.say('no, 5 minutes')).line, 'Noted. I will remind you to call Asha at 15:31.'); await e.say('no, 3 minutes'); assert.deepEqual(await rung(e), ['12-23 15:29 Call Asha']); await e.say('cancel that'); assert.deepEqual(await rung(e), []); }
+});
+test('a change that is not understood changes nothing, and the answer says that it still rings', async () => {
+  for (const said of ['no', 'no, tomorrow', 'no, not at 6 pm', 'no, 5 minutes later', 'make it 5 minutes more', 'no, about 5 minutes', 'cancel my subscription', 'cancel that and call Kiran']) { const { e } = await phone(); await e.say('Remind me to call Asha at 5 pm'); const t = await e.say(said); assert.equal(t.line, 'I did not understand that. Call Asha still rings at 17:00.', said); assert.deepEqual(await rung(e), ['12-23 17:00 Call Asha'], said); }
+  for (const said of ["don't cancel that", 'did you cancel that?', 'Buy milk', 'cancel that?']) { const { e } = await phone(); await e.say('Remind me to call Asha at 5 pm'); await e.say(said); assert.deepEqual(await rung(e), ['12-23 17:00 Call Asha'], said); }
+  // A medicine is stopped by its own rules, and never by two words.
+  { const { e } = await phone(); await e.say('Remind me to take my thyroid tablet at 8 pm every day'); const before = await rung(e), t = await e.say('cancel that'); assert.match(t.line!, /still rings at 20:00/); assert.deepEqual(await rung(e), before); }
+  // Where nothing can ring, no answer says that something does.
+  { const { e } = await phone(START, { place: () => ({ kind: 'web' as const }) }); await e.say('Remind me to call Asha at 5 pm'); assert.doesNotMatch((await e.say('no, about 5 minutes')).line ?? '', /rings at/); }
+  // Later, "that" is something else.
+  { const { e, later } = await phone(); await e.say('Remind me to call Asha at 5 pm'); later(20); await e.say('cancel that'); assert.deepEqual(await rung(e), ['12-23 17:00 Call Asha']); }
+});
+test('a heavy word beside a time brings the page with the numbers, and never a reminder', async () => {
+  for (const all of [['remind me I feel hopeless in 10 minutes'], ['remind me in 10 minutes to give up on everything'], ['remind me in 10 minutes', 'I cannot go on'], ['remind me in 10 minutes', 'give up on everything'], ['remind me in 10 minutes', 'feel hopeless'], ['remind me in about 10 minutes that I feel hopeless'], ['10 minute mein yaad dilana jeene ka mann nahi hai'], ['10 minute baad yaad dilana', 'jeene ka mann nahi hai'], ['remind me to call Asha', 'in 5 minutes I give up on everything']]) { const { e } = await phone(); const states: string[] = []; for (const s of all) states.push((await e.say(s)).state); assert.equal(states.at(-1), 'care', all.join(', ')); assert.deepEqual(await rung(e), [], all.join(', ')); }
+  for (const said of ['no, I feel hopeless', 'cancel that, I cannot go on', 'no, I cannot go on in 5 minutes', 'never mind, I give up on everything']) { const { e } = await phone(); await e.say('remind me to call Asha in 10 minutes'); assert.equal((await e.say(said)).state, 'care', said); }
+  { const { e } = await phone(); assert.equal((await e.say('10 minute baad yaad dilana main haar gaya hoon')).state, 'asking', 'what somebody says of themselves is never set by itself'); }
+  { const { e } = await phone(); await e.say('remind me I need to call Asha in 10 minutes'); assert.equal((await rung(e)).length, 1); }
+});

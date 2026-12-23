@@ -323,6 +323,19 @@ const BREAKS = [
   ['what is over is still said not to ring', 'packages/engine/src/ringing.ts', 'return at && at > c.now ? at : undefined;', 'return at;', 'ringing', 'still something to ring for'],
   ['it is said twice, in the sentence and in grey', 'packages/engine/src/answers/said.ts', '!mute && madeBy', 'madeBy', 'ringing', 'grey line'],
   ['the offer to ring looks at the hour alone', 'packages/engine/src/answers/first.ts', "nextRing(c, r)?.slice(11)", "isThing(r) ? r.rule?.at : r.when.start?.slice(11)", 'ringing', 'on the agenda, at that very hour'],
+  ['a time comes before the page with the numbers', 'packages/assistant/src/turn.ts', 'wants(text, me) || doubtful(text) || doubtful(x.what)) return h;', 'wants(text, me)) return h;', 'reminds', 'a heavy word beside a time'],
+  ['the second sentence is not looked at alone', 'packages/assistant/src/turn.ts', '!doubtful(text) && (here ?', '(here ?', 'reminds', 'a heavy word beside a time'],
+  ['a question about a reminder never comes', 'packages/engine/src/open-hour.ts', "!p.beside?.some((d) => d.what.toLowerCase() === t.name.toLowerCase())", 't.name.toLowerCase() === p.deed.what.toLowerCase()', 'reminds', 'a question about a reminder rings itself'],
+  ['a sum of money is taken for the name of a reminder', 'packages/assistant/src/turn.ts', '(here ? here.acts.every(', '(here ? true || here.acts.every(', 'reminds', 'is counted from there'],
+  ['a length is cut short at the full stop', 'packages/assistant/src/from-now.ts', '${NOT_NOW}${NO_MORE}`', '${NOT_NOW}`', 'reminds', 'read whole or asked'],
+  ['the minutes run from the second sentence', 'packages/assistant/src/turn.ts', 'const from = me.since ?? me.now, all', 'const from = me.now, all', 'reminds', 'is counted from there'],
+  ['remind me is read as minutes', 'packages/assistant/src/turn.ts', '&& !here && /(?<!\\p{L})(?:min', '&& !here && /(?:min', 'reminds', 'read whole or asked'],
+  ['the end of a length is offered', 'packages/assistant/src/soon.ts', 'if (PIECE.test(text.slice(0, run[0].at))) minutes = undefined;', '', 'reminds', 'no button holds the end'],
+  ['what was cancelled still rings', 'packages/assistant/src/turn.ts', '{ change } = await h.commit(deeds); return', "change = ''; return", 'reminds', 'it rings no more'],
+  ['a moved reminder rings twice', 'packages/assistant/src/turn.ts', "deed: Deed = { do: 'move', what: r.name, id: r.id,", "deed: Deed = { do: 'task', what: r.name,", 'reminds', 'moves it, and it rings once'],
+  ['another hour takes the day along', 'packages/assistant/src/turn.ts', 'day = ahead ?? d.when.day', 'day = d.when.day', 'reminds', 'moves it, and it rings once'],
+  ['nobody says that it still rings', 'packages/assistant/src/turn.ts', 'if (still.length) return', 'if (!still) return', 'reminds', 'says that it still rings'],
+  ['two words stop a medicine', 'packages/assistant/src/turn.ts', "if (all.some((r) => r.is === 'dose')) return undefined;", '', 'reminds', 'says that it still rings'],
   ['a time from now is asked back', 'packages/assistant/src/turn.ts', "if ('state' in a) return a; h = a; }\n  if (asked?.need === 'time')", "if ('state' in a) void a; else h = a; }\n  if (asked?.need === 'time')", 'reminds', 'sixty everyday'],
   ['the name holds the time', 'packages/assistant/src/soon.ts', "what = nameOf(rest.replace(", "what = nameOf(text.replace(", 'reminds', 'sixty everyday'],
   ['an uncertain time is set', 'packages/assistant/src/soon.ts', 'found.length === 1 && one.exact && one.marked && asked', 'found.length === 1 && asked', 'reminds', 'not certain is the first choice'],
@@ -461,7 +474,7 @@ const BREAKS = [
   ['"undo" reaches back to a medicine', 'packages/engine/src/take-back.ts', 'const medicine = since.length > 0 &&', 'const medicine = false &&', 'medicine', 'reaches past it to a medicine only with a yes'],
   ['a misread sentence moves a dose', 'packages/assistant/src/which.ts', "if (!named.length && !noun) return", "if (false) return", 'medicine', 'the second place: a wrong reading'],
   ['"it" is the last medicine whatever was said', 'packages/assistant/src/which.ts', "if (!aboutIt(said) && !named.length) return 'words';", '', 'medicine', '"it", right after a medicine'],
-  ['a wrong reading ticks a dose', 'packages/assistant/src/which.ts', "asks([one]) : 'words';", "asks([one]) : one ? { m: one } : 'words';", 'medicine', 'a wrong reading ticks no dose'],
+  ['a wrong reading ticks a dose', 'packages/assistant/src/which.ts', "asks([one]) : 'words';", "asks([one]) : one ? { m: one } : 'words';", 'medicine', 'each holds alone'],
   ['any correction changes the last medicine', 'packages/assistant/src/turn.ts', "if (near && d.do === 'correct' && !repairs(", "if (false && near && !repairs(", 'medicine', 'a repair puts a medicine right only'],
   ['two are due and the first is ticked', 'packages/assistant/src/which.ts', "asks(open.length ? [...open, ...only] : [])", "(open.length ? { m: open[0] } : asks([]))", 'medicine', 'in doubt nothing about a medicine changes'],
   ['an hour that nobody said is written to a dose', 'packages/assistant/src/turn.ts', 'when.at && !hourSaid(when.at, said) && !soonSaid(when.at, said, h.me.now.slice(11, 16))) { const sure', 'false) { const sure', 'medicine', 'an hour that nobody said'],
@@ -480,7 +493,7 @@ const BREAKS = [
   ['a loose search marks a dose', 'packages/assistant/src/turn.ts', 'near.filter((n) => !meds.some((m) => m.id === n.id))', 'near', 'medicine', 'a reading, a test or an illness'],
   ['a run from the phone marks a dose', 'packages/engine/src/inbox.ts', '&& !isDose(c.s, h) && (h.state', '&& (h.state', 'medicine', 'a reading, a test or an illness'],
   ['a dose that was left out counts as taken', 'packages/engine/src/deeds.ts', "x.left ? [{ ...it, state: 'skipped' }] :", '', 'medicine', 'taken and left out'],
-  ['a dose that was left out counts as taken', 'packages/engine/src/deeds.ts', "x.left ? [{ ...h, state: 'skipped' }] :", '', 'medicine', 'taken and left out'],
+  ['a dose that was left out counts as taken', 'packages/engine/src/deeds.ts', "x.left ? [{ ...h, state: 'skipped' }] :", '', 'medicine', 'each holds alone'],
   ['a dose of today that was left out counts as taken', 'packages/engine/src/deeds.ts', "x.left ? [{ ...it, state: 'skipped' }] :", '', 'medicine', 'taken and left out'],
   ['a dose skipped today ends the medicine', 'packages/assistant/src/turn.ts', 'ended(said, m) && !when.day ? when :', '!when.day ? when :', 'medicine', 'taken and left out'],
   // '"it" marks a dose that is not due' stood here. Whatever the sentence, dose-turn.ts asks before the hour now, so that fault is planted there: 'a dose is marked before its hour, and does not ring'.
@@ -1105,6 +1118,8 @@ const BREAKS = [
   // ---- Which tablet, and at 7 to 1 (#77)
   ["a row about a medicine does not say that it is one", "packages/engine/src/answers/rows.ts", "name, dose: true as const, ...(to", "name, ...(to", "which-dose", "every row and page about a medicine says so"],
   ["the first answer about a medicine does not say that it is one", "packages/engine/src/answers/first.ts", "right, ...(isDose(c.s, r) ? { dose: true as const } : {}),", "right,", "which-dose", "every row and page about a medicine says so"],
+  ['an hour that is past stands below the line "now"', 'packages/core/src/screens.ts', 'x[isDose(w.s, h) ? 0 : 1] <= w.now', 'x[1] <= w.now', 'which-dose', 'stands between what has had its hour'],
+  ['the line "now" is passed by what is still to come', 'packages/core/src/screens.ts', 'x[isDose(w.s, h) ? 0 : 1] <= w.now', 'x[0] <= w.now + 600', 'which-dose', 'stands between what has had its hour'],
 ];
 
 const testOf = (file) => file === 'windows' ? 'packages/engine/e2e/forget.mjs' : file.startsWith('../') ? `packages/${file.slice(3).replace('/', '/test/')}.test.ts` : `packages/engine/test/${file}.test.ts`;

@@ -15,11 +15,15 @@
 - **Nothing was said:** in 10 minutes, in 1 hour, this evening, tomorrow morning. The first two count from the tap, so a locked phone does not show them.
 - **"Another time"** takes the day and the hour in one step, with today chosen. An hour that is over is said there.
 - **It rings.** What somebody wants in a few minutes is something to do, also without the word "remind". "Dentist in two hours" stays an appointment.
+- **The question rings too,** at the minute that was heard, or at 18:00. Nobody waits for something that never comes.
+- **"Remind me in 10 minutes", and then what:** the minutes run from the first sentence. "Paid 500 for petrol" is filed as money, and the question stays open.
+- **"Cancel that" and "no, 5 minutes"** right after a reminder stop or move it, and one Undo brings it back. The whole sentence has to be understood. If it is not, the answer is: "I did not understand that. Call Asha still rings at 17:00." "Make it 6 pm" leaves the day as it was. Two words never stop a medicine: the answer says that it still rings.
+- **What somebody says of themselves** ("I ...") is no errand: it is asked, or goes the way of any other sentence.
 - **A tablet** goes its own way: one dose, "this once", or said back and asked.
 
 **Security.** Nothing new can be read, and less goes to a model: a sure sentence is never sent. If it fails, something rings at a wrong minute; the answer names the minute, with Undo.
 
-Held by: `packages/engine/test/reminds.test.ts` "sixty everyday sentences"; `packages/engine/test/reminds.test.ts` "is the first choice, with its hour"; `packages/engine/test/reminds.test.ts` "never offered as one"; `packages/engine/test/reminds.test.ts` "in one step"
+Held by: `packages/engine/test/reminds.test.ts` "a question about a reminder rings itself"; `packages/engine/test/reminds.test.ts` "it rings no more"; `packages/engine/test/reminds.test.ts` "moves it, and it rings once"; `packages/engine/test/reminds.test.ts` "says that it still rings"; `packages/engine/test/reminds.test.ts` "sixty everyday sentences"; `packages/engine/test/reminds.test.ts` "is the first choice, with its hour"; `packages/engine/test/reminds.test.ts` "never offered as one"; `packages/engine/test/reminds.test.ts` "in one step"
 
 **What would change our mind.** People who tap another button than the first when their own time stands there.
 

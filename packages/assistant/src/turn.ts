@@ -143,7 +143,7 @@ export async function turn(said: string, h: Hands): Promise<Answer> {
   // "I have taken the BP tablet" goes this way whatever is missing: every word of it was understood, so nothing is left to check later, and the answer names the dose.
   if (alone && (mute || here?.took)) return carryOut(alone, text, h, mask, v, keep, sent);
   if (!here && mute && onlyWhen(text)) return ask({ need: 'what', said: text, when: true }, v, { ...nothing(keep), sent });
-  // "I could not read them here" is no answer to somebody who asked to be reminded.
+  // "I did not understand it" is no answer to somebody who asked to be reminded.
   if (!here && got.why !== 'unasked' && mute && (reminds(text) || h.me.reminded !== undefined) && !wants(text, h.me) && !advice(text)) return { ...await (h.me.reminded !== undefined && TANGLED(text) ? inOwnWords(text, text, h, v, keep) : asTask(text, h)), sent };
   // Kept and not read, and one number in it could well be money: one question, and no example that looks like an answer.
   const sum = !here && mute && !wants(text, h.me) && !advice(text) ? maybeSpent(text, h.me.currency) : undefined; if (sum) return { ...nothing(keep), ...wasSpent(sum, got.why!, h, v), sent };

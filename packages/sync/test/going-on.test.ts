@@ -6,7 +6,8 @@ import * as fc from 'fast-check';
 import { bothLack, Store as Core, mergeOf } from '@vidura/core';
 import { rand, TooNew } from '@vidura/crypto';
 import { Refused } from '../src/account.ts';
-import { FOLD, Fault } from '../src/sync.ts';
+import { boxIn, boxOut } from '../src/format.ts';
+import { FOLD, Fault, HELP } from '../src/sync.ts';
 import { decode, encode } from '../src/cbor.ts';
 import { LIMITS } from '../src/protocol.ts';
 import { type Device, World, all } from './world.ts';
@@ -131,6 +132,18 @@ test('what one device never got is not unknown to another that had read it: a wo
 // Found by the same dice. b had read exactly as far as the snapshot goes, the word that it was made went bad, and whoever made it left. b never heard of it, and each waited for the other.
 test('a snapshot that nobody told of is heard of from the one that could not read it, and then somebody writes everything down', async () => {
   const w = await lived(story('a write p,a fold,a hole,a spoil p,b write p,a write p,a late p,b write p,a fold,a leave,a hole,a late p,a write p,a write p,a write p,a write p')); assert.deepEqual(w.devices.map((d) => d.texts('p')), [['p7', 'p2'], ['p7', 'p2']]); await folds(w);
+});
+// The third that they found. b had a hole, began to read again, and got what c could not open. It has to say so, or c waits for somebody who has it, and b for somebody with everything.
+test('what came in after it began to read again is known to be here, and said to the one that lacks it', async () => {
+  const w = await lived(story('a write p,a fold,a hole,b write p,a fold,a hole,a write p,a write p,a spoil p 1,b write p,a late p 2,a leave,a write p,a hole,a write p,a write p')); assert.equal(w.devices[0].texts('p').length, 3); await folds(w);
+});
+// Two snapshots with holes, and boxes between them that b never read. It says that it has none of them.
+test('a box that lay between two snapshots with holes is not said to be here', async () => {
+  const w = new World(), [a, b, c] = w.devices; a.put('p', { text: 'p' }); await a.sync.round(); await a.sync.fold(); hole(w, 0); await a.sync.push(); await willing(b);
+  a.put('q', { text: 'q' }); await a.sync.push(); const { n } = w.space.log.at(-1)!; a.put('r', { text: 'r' }); await a.sync.round(); await a.sync.fold(); for (let i = 0; i < w.space.live!.parts; i++) hole(w, i); await a.sync.push(); a.put('s', { text: 's' }); await a.sync.push(); await willing(b); assert.deepEqual([b.texts('q'), b.texts('s')], [[], ['s']]);
+  const last = w.space.log.filter((r) => r.dev === a.seat.dev).at(-1)!.n; assert.ok(last > n + 1); const say = async (wants: [number, number][]) => { await c.seat.call('push', { items: [{ n: ++k, box: c.seat.lock.seal({ at: 'box', dev: c.seat.dev, n: k }, await boxOut({ changes: [], wants })) }] }); }; let k = 0;
+  w.time += HELP.read; await say([[a.seat.dev, n], [a.seat.dev, last + 100], [a.seat.dev, last]]); await willing(b); w.time += HELP.read; await willing(b);
+  const row = w.space.log.filter((r) => r.dev === b.seat.dev).at(-1)!, said = (await boxIn(b.seat.lock.open({ at: 'box', dev: row.dev, n: row.n }, row.box))).has; assert.deepEqual(said, [[a.seat.dev, last]]);
 });
 test('after a snapshot two devices lack only what both of them lacked', async () => {
   const at = (n: number) => `${String(n).padStart(11, '0')}dev`, side = fc.record({ seen: fc.nat(12), gaps: fc.array(fc.record({ id: fc.constantFrom('x', 'y'), from: fc.nat(12), to: fc.option(fc.nat(13), { nil: undefined }), over: fc.array(fc.nat(12), { maxLength: 2 }) }), { maxLength: 3 }) });

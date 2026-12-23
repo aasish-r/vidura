@@ -78,8 +78,7 @@ test('a half-written sentence is there again after the app is closed', async ({ 
   await page.goto('/?demo');
   await bar(page).pressSequentially('Call the plumber on Sat');
   await page.waitForTimeout(100);
-  await page.close();
-  const again = await context.newPage();
+  const again = await context.newPage(); await page.close();   // the next window stands first, as below
   await again.goto('/?demo');
   await expect(bar(again)).toHaveValue('Call the plumber on Sat');
   await bar(again).fill('');

@@ -1,5 +1,5 @@
 // Tests of the tests: breaks one rule at a time, builds, and expects the test that guards it to fail. `node e2e/breaks.mjs`
-// It breaks copies, several side by side, and changes no file here. `node e2e/breaks.mjs world` for those that need the server too. SHARE=0/2 runs a half of them.
+// It breaks copies, several side by side, and changes no file here. `node e2e/breaks.mjs world` for those that need the server too. SHARE=0/2 runs a half of them. Words of a fault's name run only those: `node e2e/breaks.mjs 'a sent sentence'`.
 import { execFile, execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
@@ -283,10 +283,11 @@ if (process.argv[2] === '--lines') {
   const alone = BREAKS.filter(([, , , , guard, project = 'chromium-light']) => { const r = new RegExp(guard, 'i'); return !(project === 'world' ? tests.world : tests.usual.filter((t) => t.project === project)).some((t) => r.test(t.all)); }); for (const [what, , , , guard] of alone) console.log(`ALONE   ${what}: no test is called "${guard}"`);
   const bad = new Set([...gone, ...alone]).size; console.log(bad ? `${bad} of ${BREAKS.length} prove nothing` : `All ${BREAKS.length} lines are there, and the tests that must notice them`); process.exit(bad ? 1 : 0);
 }
-const [share0, of] = (process.env.SHARE ?? '0/1').split('/').map(Number), place = process.argv[2] === 'world' ? 'world' : 'usual', mine = BREAKS.filter((b) => (b[5] === 'world') === (place === 'world')).filter((_, i) => i % of === share0);
+const [share0, of] = (process.env.SHARE ?? '0/1').split('/').map(Number), place = process.argv[2] === 'world' ? 'world' : 'usual', words = process.argv[['world', 'usual'].includes(process.argv[2]) ? 3 : 2] ?? '', mine = BREAKS.filter((b) => (b[5] === 'world') === (place === 'world') && b[0].includes(words)).filter((_, i) => i % of === share0);
+if (words && !mine.length) { console.log(`No fault here has "${words}" in its name${place === 'world' ? '' : '. Those that need the server: world, and then the words'}`); process.exit(1); }
 if (!mine.length) { console.log('No break is in this share, so nothing is proven'); process.exit(1); }
 // The world has one set of ports, so there it is one after the other. Elsewhere one processor stays free: a test that fails for want of time would seem to notice.
-const lanes = place === 'world' ? 1 : Math.min(6, Math.max(1, availableParallelism() - 1)), home = mkdtempSync(path.join(tmpdir(), 'breaks-'));
+const lanes = place === 'world' ? 1 : Math.min(6, mine.length, Math.max(1, availableParallelism() - 1)), home = mkdtempSync(path.join(tmpdir(), 'breaks-'));
 process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => process.exit(1));
 /** Each lane breaks a copy of its own, as the files stand now, so nothing here is changed. */

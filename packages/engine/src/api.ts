@@ -38,6 +38,7 @@ export interface Row {
   mark?: Text;                                                   // the word on that control, where it is not a plain ring: "Taken". On a row of tone 'plan' it is said before its hour, and quietly
   time?: { from: Clock; to?: Clock };
   lead?: Text;                                                   // a day in front, where a clock would stand: 2 May
+  dose?: true;                                                   // it says something about a medicine, so its words are drawn as plainly as any on the page
   strong?: true;                                                 // the one that matters most. One a day at most
 }
 
@@ -84,8 +85,10 @@ export interface Turn {
   unread?: 'unasked' | 'held';    // kept, and not read. unasked: with `Status.model` at `ask`, the question whether words may go to a model stands under it. held: they said no, or there is no way to a model yet. Then `choose` with the key `task` makes it a task
   /** `unread` is `unasked`: the question before any words go to a model, wholly in the language of the sentence. `yes` and `no` answer it with `connect`. */
   mayGo?: { ask: Line; what: Line; gets: Line; who: Line; more: Text; without: Line; yes: Text; no: Text };
-  /** `unread` is `held`: what still helps. `task`: the button for `choose` with the key `task`. `try`: one sentence that this device does read. A tap puts it in the bar. Not there where their own sentence has a number: it would look like a wrong answer to it. */
-  alone?: { task: Text; works: Text; try?: Text; invite: Text; have: Text };
+  /** `unread` is `held`: what still helps. `task`: the button for `choose` with the key `task`, where the words may be something to do. `try`: one sentence that this device does read. A tap puts it in the bar. Not there where their own sentence has a number: it would look like a wrong answer to it. */
+  alone?: { task?: Text; works: Text; try?: Text; invite: Text; have: Text };
+  /** No button for `task` under it: it asked about a tablet. */
+  noTask?: true;
   first?: { title: Text; foot: Text };                                  // the first sentence that became something, on its day: its rows say where each thing went
   sealedKind?: Text;              // state `stopped`: what kind of number was caught. Never the number. `question` then offers `seal` and `forget`; the engine holds the number until one is chosen
 }
@@ -126,6 +129,7 @@ export type Command =
 
 export interface Done { ok: boolean; change?: string; line?: Line; go?: Go; file?: { name: string; type: string; bytes: Uint8Array }; asks?: Asks;
   what?: Text;                                                   // what an undo took back: its name, and how many more there were
+  kept?: Id;                                                     // the file that was kept as it is, and not read
   files?: true;                                                  // `leaveHere`: files lie on this device alone, and nothing was changed. Ask, and send it again with `without`
   taken?: true;                                                  // one of this kind is sealed already, and nothing was changed. `line` says so. Ask, and send it again with `over`
   shown?: Text;                                                  // for `tell`: the words as they would go. The person may change them

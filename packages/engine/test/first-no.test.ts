@@ -62,7 +62,7 @@ test('an hour with nothing to it is asked what for, and the two are read as one'
   const { e } = person('2026-12-22T09:40'); await no(e); const t = await e.say('Every day at 6 in the morning, please.'); assert.equal(t.question?.text, 'This page cannot ring. What is that hour for?'); await e.say('thyroid tablet'); assert.deepEqual(doses(e), ['Thyroid tablet 06:00']);
 });
 test('one answer, one language: the question about the yes, what stands round it, and what stands there after a no', async () => {
-  const EN = /\b(?:the|your|this|need|keep|words|here|task)\b/i;
+  const EN = /\b(?:the|your|this|need|keep|words|here|task|wrote|understand|nothing)\b/i;
   for (const [said, yes, english] of [['aaj canteen mein bahut paise kharch ho gaye yaar', 'Haan, poochh lein', false], ['Hoy gasté mucho dinero en la cafetería con Lucía', 'Sí, puedes', false], ['Hoje gastei muito dinheiro na cantina com a Lúcia', 'Sim, pode', false], ["Aujourd'hui j'ai beaucoup dépensé à la cantine avec Lucie", 'Oui, allez-y', false], ['Heute habe ich in der Kantine viel Geld ausgegeben', 'Ja, gern', false], ['Oggi ho speso molti soldi in mensa con Lucia', 'Sì, puoi', false],
     ['Someone should ask the landlord about the heating', 'Yes, you may', true], ['ఈరోజు క్యాంటీన్లో చాలా ఖర్చు చేశాను', 'Yes, you may', true]] as const) {
     const { e } = person('2026-12-22T13:40'), t = await e.say(said); assert.equal(t.unread, 'unasked', said); assert.equal(t.mayGo!.yes, yes, said); const asked = [t.line!, ...Object.values(t.mayGo!)]; await no(e);

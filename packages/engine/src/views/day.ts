@@ -11,7 +11,7 @@ export interface DayViews {
     empty?: Line;
     loose?: Row[];              // what `empty` counts as having no day: the first three, each to be opened. The rest is on Tasks
     asks?: { id: string; said: Text; text: Text; options: { key: string; label: Text }[]; mayRing?: true }[];   // on top of today until it is answered: at what time is this medicine? Send the key back with `choose`
-    waiting?: { id: string; text: Text; note: Text; held?: true }[];           // said today and not read yet: the words themselves, and why they wait. held: nobody will read it, so `choose` with the key `task` makes it a task
+    waiting?: { id: string; text: Text; note: Text; held?: true }[];           // said today and not read yet: the words themselves, and why they wait. held: nobody will read it, and it may be something to do, so `choose` with the key `task` makes it a task
     /** The rest of the week, under the day. Absent while nothing is in it. `say` is the sentence its button says for the person. */
     rest?: { text: Text; rows: (Row & { strip: Strip })[]; next?: { name: Text; text: Text; button?: Text; say?: Text } };
   } };
@@ -19,7 +19,7 @@ export interface DayViews {
   week: { in: { day: Day }; out: {
     title: Text; line?: Line; from: Clock; to: Clock; minutes: number; hours: { at: number; label: Text }[]; now?: { day: Day; at: number };
     days: { day: Day; label: Text; name: Text; isToday: boolean; past: boolean; go: Go; shortNight?: Text; strip: Strip;   // label: T 17. name: Thursday 17 December
-      blocks: { id: string; name: Text; at: number; minutes: number; kind: 'sleep' | 'sleepAhead' | 'done' | 'planned' | 'fixed' | 'new' | 'unmarked'; time: Text; go?: Go; daily?: true }[] }[];   // daily: it is there every day of this week at this hour, so it steps back
+      blocks: { id: string; name: Text; at: number; minutes: number; kind: 'sleep' | 'sleepAhead' | 'done' | 'planned' | 'fixed' | 'new' | 'unmarked'; time: Text; go?: Go; dose?: true; daily?: true }[] }[];   // daily: it is there every day of this week at this hour, so it steps back
     noDay: { count: number; text: Text };
   } };
   /** How a day closed: its last row, and a short note. No parts and no words: no note. `next` is the day that opens under it. */

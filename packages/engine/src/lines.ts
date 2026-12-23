@@ -17,7 +17,8 @@ export const L = {
   // the day
   freeAfterOne: (thing: string, a: string) => `${upper(thing)} stands between you and a free evening${a}.`,
   freeAfterSome: (n: number, a: string) => `${upper(inWords(n))} things stand between you and a free evening${a}.`,
-  freeAlready: (a: string) => `Nothing is waiting${a}. The evening is yours.`,
+  /** `clock`: "12:16". At noon there is more left than the evening, and late at night there is nothing left to give. */
+  freeAlready: (a: string, clock: string) => `Nothing is waiting${a}.${clock < '04:00' || clock >= '22:00' ? '' : clock >= '12:00' && clock < '17:00' ? ' The rest of the day is yours.' : ' The evening is yours.'}`,
   lastDay: (thing: string, alone = true) => `${thing} is on its last day.${alone ? ' The rest of today can move.' : ''}`,
   onlyThis: (thing: string, at: string, a: string) => `${thing} at ${at}${a}. Nothing else is waiting.`,
   isAt: (thing: string, at: string) => `${thing} is at ${at}.`,
@@ -42,7 +43,9 @@ export const L = {
     here: (month?: string) => month ? `Your statement for ${month} is here.` : 'A statement is here.', shall: 'Shall I file it?',
     already: 'I have this paper already.', nothingKept: 'Then I have kept nothing from it.', noSum: 'This statement does not add up on my reading, so I have kept only the total and the due date.',
     rows: (rows: string[], more: number) => `${rows.length === 1 && !more ? 'This line on it I could not read' : `${upper(inWords(rows.length + more))} lines on it I could not read, such as`}: ${rows.map((r) => `"${r}"`).join(' and ')}.`,
-    notRead: 'I have kept the file, but I could not read it.', again: 'I no longer have that paper open. Hand it over once more.', noReader: 'I cannot read papers here.',
+    notRead: 'I have kept the file, but I could not read it.',
+    /** Kept, and what is in it was not read. That is said, and so is what would have been read. */
+    kept: (name: string, is: 'text' | 'picture' | 'file') => `I have kept ${name}. ${is === 'picture' ? 'It is a picture, and I cannot read what is in one.' : 'I could not read what is in it.'} What I can read is a statement of a bank, a card or a payment app${is === 'text' ? '' : ', as a PDF with text in it'}.`, again: 'I no longer have that paper open. Hand it over once more.', noReader: 'I cannot read papers here.',
     locked: (missing: string[]) => { const names = missing.map((m) => SEALS[m]).filter(Boolean); return `This file is locked, so I have only kept it.${names.length ? ` Banks make the password of facts like these: ${names.join(', ')}. They belong under Sealed.` : ''}`; },
     damaged: 'This file is damaged, so a date on it may be wrong. Shall I file it all the same?', days: (d: string[]) => `Is the first line from ${d.join(' or ')}?`,
     whose: (kind: 'account' | 'card', ends?: string, holder?: string) => `${holder ? `This paper is made out to ${holder}. ` : ''}Is the ${kind}${ends ? ` ending ${ends}` : ''} yours?`,

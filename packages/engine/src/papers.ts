@@ -86,10 +86,10 @@ export function papersOf(o: Reader) {
     shared = [...shared.filter((x) => !from.includes(x.id) && o.ctx().s.recs.has(x.id)), ...(asked ? from.map((id) => ({ id, asked })) : [])]; return keep('shared', shared);
   };
   const base = (c: Ctx, h: Handed) => ({ by: c.w.me, via: 'said' as const, made: c.now, file: { type: h.type, size: h.bytes.length } }), gone = (h: Handed) => (h.from ?? []).map((id) => ({ id, gone: true as const }));
-  /** Just the file, as it is. */
-  const keepFile = (h: Handed, line?: string): Done => {
-    if (h.from) { o.change(() => {}, () => [mark(h.from)]); return { ok: true, ...(line ? { line } : {}) }; }
-    return o.change(() => { const c = o.ctx(), id = c.id(), ch = c.s.commit(c.w.me, [{ id, role: 'file', name: h.name, ...base(c, h) }]); return { id, done: { ok: true, change: ch.at, ...(line ? { line } : {}) } }; }, (x) => o.stored(x.id, h.bytes)).done;
+  /** Just the file, as it is. Nobody is told only that it was kept: that it was not read is said too. */
+  const keepFile = (h: Handed, line = L.paper.kept(h.name, isPdf(h.bytes) ? 'text' : h.type.startsWith('image/') ? 'picture' : 'file')): Done => {
+    if (h.from) { o.change(() => {}, () => [mark(h.from)]); return { ok: true, line }; }
+    return o.change(() => { const c = o.ctx(), id = c.id(), ch = c.s.commit(c.w.me, [{ id, role: 'file', name: h.name, ...base(c, h) }]); return { id, done: { ok: true, change: ch.at, line, kept: id } }; }, (x) => o.stored(x.id, h.bytes)).done;
   };
   /** Nothing of it is filed. A file that was kept until now goes as well. */
   const putAway = (w: Waiting, line: string): Done => {
@@ -114,7 +114,7 @@ export function papersOf(o: Reader) {
     }
     if (f.already) { putAway(w, ''); return { ok: true, line: L.paper.already }; }
     if (w.answers[SHALL] === 'leave' || (!f.records.length && (paper.ok || settled(w.answers)))) return putAway(w, L.paper.nothingKept);
-    if (!f.records.length) return keepFile(w, paper.ok || paper.why === 'not a statement' ? undefined : paper.why === 'locked' ? L.paper.locked(paper.missing ?? []) : L.paper.notRead + unreadRows(paper));
+    if (!f.records.length) return keepFile(w, paper.ok || paper.why === 'not a statement' ? undefined : paper.why === 'picture' ? L.paper.kept(w.name, 'picture') : paper.why === 'locked' ? L.paper.locked(paper.missing ?? []) : L.paper.notRead + unreadRows(paper));
     const mine = records.map((r) => (r.id === id ? { ...r, ...base(c, w) } : r)), shape = paper.ok ? paper.shape : undefined;
     return o.change(() => {
       const ch = c.s.commit(c.w.me, [...mine, ...gone(w)]); return { ok: true, change: ch.at, line: paper.ok ? told(c, f) : L.paper.noSum + unreadRows(paper) };

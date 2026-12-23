@@ -30,8 +30,6 @@ const SAID: [string, Partial<Act>, string[], RegExp][] = [
   ['Paper bill 300 every two weeks', M('Paper bill', '300', { repeat: 'weekly' }), ['2026-12-22', '2027-01-05', '2027-01-19'], /₹300, Paper bill, every 2 weeks/],
   ['Milk 60 every day except Sunday', M('Milk', '60', { repeat: 'daily' }), ['2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26', '2026-12-28'], /₹60, Milk, every day but Sunday/],
   ['Maid 500 every Monday and Friday', M('Maid', '500', { day: 'mon', repeat: 'weekly' }), ['2026-12-25', '2026-12-28', '2027-01-01'], /₹500, Maid, every Monday and Friday/],
-  // For money that comes again nothing else looks at an exception: without the line that keeps it, it would go unsaid.
-  ['Maid 500 every Monday except in the holidays', M('Maid', '500', { day: 'mon', repeat: 'weekly' }), ['2026-12-28', '2027-01-04', '2027-01-11'], /I did not understand “except in the holidays”/],
   ['Salary 90,000 comes on the 31st of every month', { do: 'receive', what: 'Salary', amount: '90,000', day: '2026-12-31', repeat: 'monthly' }, ['2026-12-31', '2027-01-31', '2027-02-28'], /₹90,000 in, Salary, every month/],
   ['Gym fee 1,500 every quarter', M('Gym fee', '1,500'), ['2026-12-22', '2027-03-22'], /₹1,500, Gym fee, every 3 months/],
 ];

@@ -4,6 +4,8 @@ import type { Deed, When } from './acts.ts';
 import type { Place, Tongue } from './days-said.ts';
 import { bare } from './daywords.ts';
 
+const later = <X>(make: () => X): (() => X) => { let had: X | undefined; return () => had ??= make(); };
+
 /** A thing as it stands on record: whose names it carries, whether it repeats, and its days that are still ahead, the soonest first. `over`: of today, its hour has passed and nobody has said anything. `last`: the last day it was given. `now`: the hour. */
 export interface Standing { names: string[]; repeats: boolean; last?: Day; now?: string; turns: { id: Id; day: Day; at?: Wall; over?: true }[] }
 
@@ -26,7 +28,7 @@ export function spanOf(w: When, today: Day): [Day, Day] | undefined {
 }
 type Turn = Standing['turns'][number];
 /** What is taken off a thing that comes again. `span`: these days of it. `on`: from that day on, for good. `all`: the whole of it. `ask`: nobody can tell, and these are offered. `unread`: all but some, which is not done here. */
-export type Off = { unread: true } | { span: [Day, Day] } | { on: Day } | { all: true } | { ask: { span?: [Day, Day]; on?: Day }[] };
+export type Off = { unread: true } | { span: [Day, Day]; but?: [Day, Day][] } | { on: Day } | { all: true } | { ask: { span?: [Day, Day]; on?: Day }[] };
 
 /** The words that lead on from a day or up to it, language by language. They count only in the language of the word for the day itself, and only where they touch it. `sure`: from then on. `from`: may also say off which day it is taken: "remove yoga from Wednesday". `after`: from the day behind it on. `but`: all but that one. `to`: joins two days, when nothing else stands between them. */
 const LEADS: Record<Tongue, { sure?: RegExp; from?: RegExp; until: RegExp; before: RegExp; after: RegExp; but: RegExp; to: RegExp }> = {
@@ -38,8 +40,12 @@ const BETWEEN = /^(?:the|on|in|im|en|em|this|el|la|le|il|o|den|dem|der|am|zum|zu
 /** What stands in front of a day, or behind it in Hindi, and says how it is meant. */
 function leads(p: Place, kind: 'sure' | 'from' | 'until' | 'before' | 'after' | 'but'): boolean {
   if (p.in.includes('hi')) { const [x, y] = kind === 'but' && p.ahead[0] === 'tak' ? p.ahead.slice(1) : p.ahead; if (x === 'ke' && ((/^baa?d$/.test(y ?? '') && kind === 'after') || (/^(?:alawa|alava|siva|siwa|sivay)$/.test(y ?? '') && kind === 'but')) || (/^(?:chh?od[ae]?kar|chh?od)$/.test(x === 'ko' ? y ?? '' : x ?? '') && kind === 'but')) return true; if (x === 'se' ? kind === (/^(?:pehle|pahale|pahle)$/.test(y ?? '') ? 'before' : 'from') : x === 'tak' && kind === 'until') return true; }
+  // "Apart from 6 January", "other than on the 6th": this "from" is no beginning.
+  const apart = p.in.includes('en') && /^(?:(?:the|on|in) )*(?:from (?:apart|aside)|than other|unless|(?:is |its |it )+unless)(?: |$)/.test(p.back.join(' ')); if (apart) return kind === 'but';
   for (const w of p.back) { if (p.in.some((code) => LEADS[code][kind]?.test(w))) return true; if (!BETWEEN.test(w)) return false; } return false;
 }
+/** "Starting on Wednesday", "from Wednesday on": it is meant for good. */
+export const fromThen = (p: Place): boolean => leads(p, 'sure') || /^onwards?$/.test(p.ahead[0] ?? '') || (leads(p, 'from') && p.ahead[0] === 'on');
 /** Weeks, days or months that are counted, or a word for "while": then it is said for how long, and nothing ends for good. */
 const HOW_LONG = /^(?:days?|weeks?|months?|fortnights?|year|years|din|dino|hafte|hafton|haphte|mahine|mahina|mahino|dias?|semanas?|mes|meses|jours?|semaines?|mois|tage?n?|wochen?|monate?n?|giorn[oi]|settiman[ae]|mesi|mese|during|while|durante|mientras|enquanto|pendant|wahrend|solange|mentre)$/;
 /** Does this time belong to the thing that is cancelled? Nothing may stand between them but small words: "No yoga, exams from Wednesday" and "Wednesday se exam hai, yoga nahi" speak of the exams. */
@@ -67,11 +73,82 @@ const WHILE = /(?<!\p{L})(?:during|while|for|until|till|when|unless|if|only|next
 const LAST_ONE = /(?:^| )(?:last (?!week|month|year|night|time|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|ultim[oa] |derniere? |letzte[srn]? |aakhri |akhri )/;
 const words = (s: string): string[] => (s.match(/[\p{L}\p{M}]+|\d+/gu) ?? []).map(bare);
 
+/** Words that leave something out and nothing else. "But" alone is not one of them. */
+const EXCEPT = /(?:^| )(?:except|apart from|aside from|other than|unless|excluding|excepto|exceto|excepte|sauf|ausser|tranne|eccetto|chh?od[ae]?kar|ke (?:alawa|alava|siva|siwa|sivay))(?= |$)/;
+/** "The first week of January" is a piece of the month, and a reader has only the month for it. Which seven days these are, two people may see differently. */
+function pieceOf(all: string[], given: [Day, Day], places: Place[]): [Day, Day][] | 'unread' | undefined {
+  const month = places.find((y) => y.whole && y.from.endsWith('-01') && y.from.slice(0, 7) === given[0].slice(0, 7)); if (!month || !(given[0] === month.from || given[0].slice(0, 7) === given[1].slice(0, 7))) return undefined;
+  const front = all.slice(Math.max(0, month.i - 5), month.i).join(' '), behind = all.slice(month.end + 1, month.end + 6).join(' '), d = (n: number) => addDays(month.from, n), last = month.to, back = (n: number) => addDays(last, -n), weekday = (x: Day) => (new Date(`${x}T00:00Z`).getUTCDay() + 6) % 7;
+  const m = /(?:^| )(first|1st|last|second|2nd|third|3rd|fourth|4th) (week|half)(?: of| in)?(?: the)?$/.exec(front) ?? /^(?:ke|ki|ka) (pehle|pahale|pahle|aakhri|akhri|akhiri|aakhiri)(?: ke)? (hafte|haphte|haphate)(?: |$)/.exec(behind);
+  if (!m) return /(?:^| )(?:first|last|second|third|fourth|early|mid|middle|late|end|beginning|start|half|weeks?|weekends?|days?|halfte|anfang|mitte|ende|woche|semanas?|semaine|quincena|mitad|debut|fin|fine|inizio|meta|settimana|comeco|inicio|principios|finales|metade)(?: of| in| de| do| di| des)?(?: the)?$/.test(front) || /^(?:ke|ki|ka) (?:\p{L}+ )?(?:hafte|haphte|haphate|shuru|shuruaat|aakhir|akhir|ant|beech|bich)(?: |$)/u.test(behind) ? 'unread' : undefined;
+  const which = /^(?:first|1st|pehle|pahale|pahle)$/.test(m[1]) ? 0 : /^(?:last|aakhri|akhri|akhiri|aakhiri)$/.test(m[1]) ? -1 : +/2nd|second/.test(m[1]) || (/3rd|third/.test(m[1]) ? 2 : 3);
+  if (m[2] === 'half') return which === 0 ? [[month.from, d(14)]] : which === 1 || which === -1 ? [[d(15), last]] : 'unread';
+  const whole = which < 0 ? back(6 + ((weekday(last) + 1) % 7)) : d((7 - weekday(month.from)) % 7 + 7 * which); return [which < 0 ? [back(6), last] : [d(7 * which), d(7 * which + 6)], [whole, addDays(whole, 6)]];
+}
+/** Whichever is meant, the same days of the thing are in it. */
+const sameDays = (x: Standing, spans: [Day, Day][]): boolean => new Set(spans.map(([a, b]) => x.turns.filter((t) => t.day >= a && t.day <= b).map((t) => t.id).join())).size === 1;
+/** "Don't stop yoga", "yoga band mat karo": what is said not to be cancelled or moved stays as it is. */
+const DROPS = 'stop|quit|end|cancel\\w*|delet\\w*|remov\\w*|drop|skip|pare[ns]?|quite[ns]?|suspend\\w*|elimin\\w*|borre\\w*|tire|apague|annul\\w*|supprim\\w*|arret\\w*|togli\\w*|ferm\\w*|sag\\w*|absag\\w*|streich\\w*|losch\\w*|beend\\w*|stopp\\w*|ausfall\\w*|band|radd|khatam|hata\\w*|rok\\w*|chh?od\\w*', MOVES = 'move|shift|postpone|reschedule|change|muev\\w*|mude\\w*|deplac\\w*|spost\\w*|verschieb\\w*|badl\\w*';
+/** "Don't", with the one thing that is not to be done: cancelled, or moved. */
+const DONT = later(() => [DROPS, MOVES].map((verb) => { const V = `(?:${verb})`, ANY = `(?:${DROPS}|${MOVES})`; return {
+  verb: new RegExp(`(?:^| )${V}(?= |$)`),
+  not: [
+    new RegExp(`(?:^| )(?:do not|don t|dont|never|not|won t|wont|shouldn t|didn t|haven t|havent|have not|hasn t|has not|nao|ne|n|non|no(?= (?:cancele|pare|quite|suspend|elimin|borre|muev))) (?:(?:please|let me|let us|let him|let her|let them|ever|want to|wish to|need to|have to|going to|gonna|to|me|lo|la|le) )*(?:${ANY} (?:or|nor|oder|ou|ya) )*${V}(?= |$)`),
+    new RegExp(`(?:^| )${V}(?: kar\\w*)? (?:mat|na|nahi\\w*)(?: kar\\w*)?(?= |$)|(?:^| )mat ${V}(?= |$)`), new RegExp(`(?:^| )${V} (?:\\p{L}+ )*nicht(?: ab| auf)?(?= |$)|(?:^| )nicht ${V}(?= |$)`, 'u'),
+  ] }; }));
+/** `alone`: nothing else is cancelled or moved in this sentence. A "don't" counts for its own verb and for what stands beside it: "Move yoga to Thursday, don't cancel it" moves it, and "Don't stop gym but cancel yoga" cancels yoga. */
+export function leftAlone(said: string, name: string, move: boolean, alone: boolean): boolean {
+  const named = words(name).filter((y) => y.length > 2), { verb, not } = DONT()[move ? 1 : 0], has = (s: string) => s.split(' ').some((y) => named.some((n) => alike(n, y))), it = /(?:^| )(?:it|this|that)(?= |$)/, no: string[] = [], rest: string[] = [];
+  for (const part of said.split(/[,;.!?।]|(?<![\p{L}\p{M}])(?:but|and|aber|und|sondern|pero|sino|mas|mais|ma|aur|lekin|balki|instead|rather|so|because|since|therefore|denn|weil|deshalb|porque|donc|perche|kyunki|isliye)(?![\p{L}\p{M}])/iu)) {
+    let s = words(part).join(' '), m = not.map((re) => re.exec(s)).find((x) => x); if (!m) { rest.push(s); continue; }
+    // "No yoga on Wednesday the rain will not stop": what stands in front says for itself what is to be done.
+    const front = s.slice(0, m.index); if (has(front) && (verb.test(front) || front.split(' ').some((w) => NEVER.test(w)))) { rest.push(front); s = s.slice(m.index); m = not.map((re) => re.exec(s)).find((x) => x)!; }
+    const end = m.index + m[0].length, again = s.slice(end).search(verb); no.push(again < 0 ? s : s.slice(0, end + again)); if (again >= 0) rest.push(s.slice(end + again));
+  }
+  if (!no.length || rest.some((s) => (has(s) || it.test(s)) && (verb.test(s) || s.split(' ').some((w) => NEVER.test(w))))) return false;
+  return no.some((s) => has(s) || it.test(s)) || (alone && !rest.some((s) => has(s) || verb.test(s)));
+}
+/** "But not on Tuesday", "but keep 6 January", "I will still go on the 6th": these words stand right in front of a day that stays, the nearest first. */
+const STAYS = /^(?:(?:not|nor|nicht)(?: |$)|(?:no|nao|pas|non) (?:pero|mas|mais|ma|sino)(?: |$)|(?:keep|keeping)(?: |$)|(?:\p{L}+ )?still(?: |$))/u;
+/** "But on Tuesday I have a meeting" says something else of that day, and leaves nothing out. "But 6 January is fine" does, and so does a "but" with the day alone. */
+const stays = (p: Place): boolean => { const front = p.back.filter((w) => !BETWEEN.test(w)); if (STAYS.test(front.join(' '))) return true; return leads(p, 'but') && (front[0] !== 'but' || /^(?:$|, |,$|and |or |please|(?:is|will be) (?:fine|ok|okay|good|on|all)|stays|remains|stands|works)/.test(p.ahead.join(' '))); };
+/** "Yoga or gym", "no yoga and no gym": two things that are said in one breath, with nothing between them but small words. */
+const together = (said: string, a: string, b: string): boolean => {
+  const ws = said.split(/[.!?;।]/).map((x) => words(x)), at = (s: string[], name: string) => { const own = words(name).filter((w) => w.length > 2); return s.flatMap((w, i) => (own.some((x) => alike(x, w)) ? [i] : [])); };
+  return ws.some((s) => at(s, a).some((i) => at(s, b).some((k) => i !== k && s.slice(Math.min(i, k) + 1, Math.max(i, k)).every((w) => /^(?:and|or|nor|no|not|my|the|class|classes|aur|ya|na|und|oder|kein\w*|y|o|ni|sin|e|ou|nem|sem|et|pas|de|ne|non|niente)$/.test(w)))));
+};
+/** Is this thing named in front of the day, with no comma and no point between them? */
+const besides = (p: Place, said: string, as: string): boolean => { const text = said.normalize('NFC'), ts = [...text.matchAll(/[\p{L}\p{M}]+|\d+/gu)], front = text.slice(0, ts[p.i].index).split(/[,;.!?।]/).at(-1)!, named = words(as).filter((w) => w.length > 2); return words(front).some((w) => named.some((n) => alike(n, w))); };
+/** What this thing is called in the sentence, and everything that is to be done in it. */
+export interface Beside { as: string; all: string[] }
+const EVERYONE = /^(?:everyone|everybody|anyone|anybody|nobody|people|all|us|family|sab|sabko|sabhi|todos|todas|tous|toutes|alle|allen|jeder|tutti|tutte)$/;
+/** The days that are left out of this one thing. An exception holds for its own thing alone, and only one that is about time is one: "everyone except Kiran" is none. 'unread': there is one, and nobody can tell what it leaves out, or of what. */
+export function leftOutOf(said: string, places: Place[], { as, all }: Beside): (Place & { shared?: true; no?: true })[] | 'unread' {
+  const out: (Place & { no?: true })[] = places.filter((p, i) => stays(p) || (i > 0 && stays(places[i - 1]) && listed(p, places[i - 1]))), own = out.map((p) => (all.length > 1 ? whose(p, places, said, all) : [as]));
+  if (own.some((x) => !x.length)) return 'unread'; for (const [k, p] of out.entries()) if (!leads(p, 'but') && /^(?:not|nor|nicht|no|nao|pas|non)$/.test(p.back.find((w) => !BETWEEN.test(w)) ?? '')) out[k] = { ...p, no: true };
+  // "No yoga and no gym in January except on 6 January": it may be said of both, so neither takes it.
+  if (out.length) return out.flatMap((p, k) => (own[k].includes(as) ? [p] : besides(p, said, as) || own[k].some((x) => together(said, as, x)) ? [{ ...p, shared: true as const }] : []));
+  // "Except in the holidays": no day that is known, but said of this thing.
+  const named = words(as).filter((w) => w.length > 2), vague = said.split(/[,;.!?।]/).some((part) => { const ws = words(part), s = ws.join(' '), m = EXCEPT.exec(s); if (!m || !(ws.some((w) => named.some((n) => alike(n, w))) || (all.length < 2 && !/[,;.!?।]\s*\S/.test(said)))) return false; const at = s.slice(0, m.index).split(' ').filter(Boolean); return !at.some((w) => EVERYONE.test(w)); });
+  return vague ? 'unread' : [];
+}
 /** What "no yoga", "stop yoga", "remove yoga" takes off. Whatever is not certain is asked: cancelling never ends or takes more than was named. */
-export function takenOff(w: When, said: string, name: string, x: Standing, places: Place[], today: Day): Off {
+export function takenOff(w: When, said: string, name: string, x: Standing, places: Place[], today: Day, kept = leftOutOf(said, places, { as: name, all: [name] })): Off {
+  if (kept === 'unread') return { unread: true };
   const all = words(said), next = x.turns.find((t) => !t.over) ?? x.turns[0], has = (re: RegExp) => all.some((y) => re.test(y)), given = spanOf(w, today), fits = (p: Place) => !!given && (p.from === given[0] || (!!p.whole && given[0] >= p.from && given[0] <= p.to));
   // What turns a day into its opposite, whatever the reader made of it: all but that one, only what comes after it, the last one there is.
-  const near = places.filter((y) => !given || y.from === given[0] || y.to === given[1] || fits(y)); if (near.some((y) => leads(y, 'but'))) return { unread: true };
+  const near = places.filter((y) => !given || y.from === given[0] || y.to === given[1] || fits(y)); const others = places.filter((y) => !leads(y, 'but') && !kept.some((k) => k.i === y.i));
+  // "Cancel yoga on Wednesday, not Thursday": the day that goes is said by itself.
+  if (kept.length && given && given[0] === given[1] && !kept.some((y) => y.from <= given[0] && y.to >= given[0])) return takenOff(w, said, name, x, others, today, []);
+  if (kept.length) {
+    // "No yoga this week except Friday": the week without that day. Only where the time around it is certain and every day that stays is understood; otherwise nothing is taken.
+    const inner = given && !kept.some((y) => y.from === given[0]) && given[0] !== given[1] ? w : others.length === 1 && others[0].whole && !(['sure', 'from', 'until', 'before', 'after'] as const).some((k) => leads(others[0], k)) ? { day: others[0].from, untilDay: others[0].to } : undefined, base = kept.length && inner ? takenOff(inner, said.replace(/\p{L}+/gu, (y) => (EXCEPT.test(bare(y)) ? ',' : y)), name, x, others, today, []) : undefined;
+    if (!base || !('span' in base)) return { unread: true }; const [a, b] = base.span;
+    // A weekday by its name alone is that day of every week in the time that was said.
+    const but = kept.flatMap((y): [Day, Day][] => (!y.plain ? [[y.from, y.to]] : x.turns.filter((t) => t.day >= a && t.day <= b && (Date.parse(t.day) - Date.parse(y.from)) % (7 * 864e5) === 0).map((t) => [t.day, t.day])));
+    return kept.every((y) => y.plain || (y.to >= a && y.from <= b)) ? { span: [a, b], but } : { unread: true };
+  }
+  const piece = given && !w.untilDay ? pieceOf(all, given, places) : undefined; if (piece) return piece === 'unread' ? { unread: true } : sameDays(x, piece) ? { span: piece[0] } : { ask: piece.map((span) => ({ span })) };
   const past = near.find((y) => leads(y, 'after')); if (past) return has(NEVER) && !has(REMOVES) && belongs(past, said, name, places) ? { on: addDays(past.to, 1) } : { ask: [{ on: addDays(past.to, 1) }] };
   if (near.length === 1 && !near[0].whole && LAST_ONE.test(all.join(' '))) return { ask: [{ on: addDays(near[0].to, 1) }] };
   if (given && w.untilDay) return { span: given };
@@ -98,7 +175,7 @@ export function takenOff(w: When, said: string, name: string, x: Standing, place
 }
 
 /** Words that leave something out and nothing else, with what stands behind them, or in Hindi before them. "But" alone is not one of them. */
-export const exceptIn = (said: string, loose = false): string | undefined => (/(?<!\p{L})(?:except|excluding|excepto|exceto|excepté|sauf|außer|ausser|tranne|eccetto)(?!\p{L}).*$/isu.exec(said) ?? /^.*?(?<!\p{L})(?:chhod ?kar|ke (?:alawa|siva|siwa|sivay)|छोड़ ?कर|छोड़ ?कर|के अलावा|के सिवा(?:य)?)(?![\p{L}\p{M}])/isu.exec(said) ?? (loose ? /(?<!\p{L})(?:but|not|aber|nicht|pero|no|mas|não|mais|pas|ma|non)(?!\p{L}).*$/isu.exec(said) : null))?.[0].replace(/[.!।]+$/, '');
+export const exceptIn = (said: string, loose = false): string | undefined => (/(?<!\p{L})(?:except|excluding|apart from|aside from|other than|unless|excepto|exceto|excepté|sauf|außer|ausser|tranne|eccetto)(?!\p{L}).*$/isu.exec(said) ?? /^.*?(?<!\p{L})(?:chhod ?kar|ke (?:alawa|siva|siwa|sivay)|छोड़ ?कर|छोड़ ?कर|के अलावा|के सिवा(?:य)?)(?![\p{L}\p{M}])/isu.exec(said) ?? (loose ? /(?<!\p{L})(?:but|not|aber|nicht|pero|no|mas|não|mais|pas|ma|non)(?!\p{L}).*$/isu.exec(said) : null))?.[0].replace(/[.!।]+$/, '');
 /** "28 December and 4 January": nothing stands between them but what makes a list. */
 const listed = (p: Place, before: Place): boolean => { let n = p.i - before.end - 1; if (n > 3) return false; for (const w of p.back) { if (w !== ',' && n-- === 0) return true; if (!/^(?:and|or|nor|not|und|y|e|et|aur|o|ou|oder|ya|,)$/.test(w) && !BETWEEN.test(w)) return false; } return true; };
 /** The days that something which comes again leaves out: "every Monday except 28 December", "but not on 4 January, nor on the 11th". A weekday by its name alone is a rule of its own ("every day but Sunday"). `rest`: is anything left of these words when they are read? */

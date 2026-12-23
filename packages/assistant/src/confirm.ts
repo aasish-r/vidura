@@ -55,7 +55,7 @@ export const daysText = (d: Deed, h: Speaker, v: Voice): string => { const code 
 export function confirm(deeds: Deed[], h: Speaker, v: Voice, untold?: string): string {
   // Nobody loses a term of classes without seeing it: whenever more than one day went, the first and the last of them are named, whatever else is said.
   const day = (x: Day) => whenText({ day: x }, h, v), gone = deeds.filter((d) => d.off).map((d) => { const { first, last } = d.off!, s = last ? say('firstLast', { a: day(first), b: day(last) }, plainVoice(v)) : say('firstAll', { a: day(first) }, plainVoice(v)); return deeds.length > 1 ? `${cap(d.what)}: ${s}` : s; });
-  return [done(deeds, h, v, untold), ...deeds.filter((d) => d.but).map((d) => butNot(d, h, v)), ...gone].join(' ');
+  return [done(deeds, h, v, untold), ...new Set(deeds.filter((d) => d.but).map((d) => butNot(d, h, v))), ...gone].join(' ');
 }
 /** "Except Mon 28 Dec.": what was left out is said back, or nobody knows that it was heard. */
 export function butNot(d: Deed, h: Speaker, v: Voice): string {

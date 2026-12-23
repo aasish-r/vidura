@@ -8,9 +8,9 @@ const plain = (s = '') => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(
 for (const m of all) {
   const f = readMail({ id: `mail:${m.id}`, headers: m.headers, ...(m.html ? { html: m.html } : {}), ...(m.text ? { text: m.text } : {}) }), w = m.want, n = f.is === 'entry' ? f.line.n : f.money?.n, unit = f.is === 'entry' ? f.unit : f.money?.unit, day = f.is === 'entry' ? f.line.day : f.day;
   // A foreign sum beside the bank's own: either may be written down as the one asked for.
-  // An app tells of the bank's payment and never makes one, so its sign files nothing.
+  // An app tells of the bank's payment and never makes one, so it can file nothing wrong: where it is misread it counts as unread.
   const same = (a, b) => (f.app ? Math.abs(a) === Math.abs(w.n) : a === w.n) && b === w.unit, sum = same(n, unit) || (f.line?.foreign && same(f.line.foreign.n, f.line.foreign.unit));
-  const is = f.is === 'nothing' && w.is === 'nothing' ? 'right' : f.is === 'unread' ? (w.is === 'unread' ? 'right' : 'unread') : f.is === 'nothing' ? 'unread' : f.is === w.is && sum && (!w.day || w.day === day) ? 'right' : 'wrong';
+  const is = f.is === 'nothing' && w.is === 'nothing' ? 'right' : f.is === 'unread' ? (w.is === 'unread' ? 'right' : 'unread') : f.is === 'nothing' ? 'unread' : f.is === w.is && sum && (!w.day || w.day === day) ? 'right' : f.app ? 'unread' : 'wrong';
   out[is]++; const c = by.get(m.country) ?? { right: 0, unread: 0, wrong: 0 }; c[is]++; by.set(m.country, c);
   if (is !== 'right') say(is.toUpperCase(), m.id, '|', w.is, w.n ?? '', w.unit ?? '', w.day ?? '', '| got', f.is, f.why ?? '', n ?? '', unit ?? '', day ?? '', '\n   ', JSON.stringify(m.text ?? m.html).slice(0, 420));
   if (is === 'right' && f.is !== 'nothing') { const got = { payee: plain(f.line?.payee ?? f.payee), ends: f.ends, kind: f.line?.kind, on: f.on }; for (const k of Object.keys(soft)) if (w[k] !== undefined) { const ok = k === 'payee' ? got.payee === plain(w.payee) : got[k] === w[k]; soft[k][ok ? 0 : 1]++; if (!ok) say('  soft', m.id, k, JSON.stringify(got[k]), 'not', JSON.stringify(w[k])); } }

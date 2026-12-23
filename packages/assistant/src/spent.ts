@@ -52,18 +52,18 @@ const WENT = any(String.raw`(?:u+r?da+h?|ud+h?a+|u[dr]+h?|ph?oo?n?k|fu+n?k|thok|
   k[h]?arch?u? (?:ch[ei]s[ae]+nu?|pet+[ae]+nu?|ay+ay+i|ay+ay|a[iy]+indi|a[iy]+poy(?:indi|ayi)|poyindi|poyayi)|i+chc?h?[ae]+(?:nu?)?|kat+[ae]+nu?|kat+[ei]+s[ae]+nu?|pet+[ae]+nu?|kot+inch[ae]+nu?|vadil(?:indi|ayi)|taga?l[ei]s[ae]+nu?|poyayi|poyindi|ay+ay+i|a[iy]+indi|a[iy]+poy(?:indi|ayi)
   (?:s|ch|c)el+a+vu? (?:pan+[ei]+n|pan+in+en|pan+it+en|a+ch+u|a+[iy]*d[ui]ch+u|ayiruchu|senj?en|seithen|seidhen)|(?:s|ch|c)el+a+vu|selava+chu|k[uo]d[ue]t+h?en|k[uo]d[ue]t+h?[ui]t+(?:en|u)|kat+[ei]+nen|kat+it+en|po+t+en|poch+u|poyi?d[ui]ch+u|poiruch+u|a+ch+u|a+[yi]+d[ui]ch+u|kaali`);
 /** Bought, eaten, filled, booked: money went for the thing itself. */
-const GOT = any(String.raw`khar?ee?d[aei]*(?: ${DID})?|kharid[aei]*(?: ${DID})?|(?:mang|bhar|dal|kar)a?[vw]?a+y?[aei]*(?: ${DID})?|(?:order|recharge|book|le|kha|pi+) ${DID}|le a+y?[aei]+|kh[ae]+y[aei]+|pi+y?[aei]+|li|li[ay]?[aei]|liy[aei]|bought
+const GOT = any(String.raw`khar?ee?d[aei]*(?: ${DID})?|kharid[aei]*(?: ${DID})?|(?:mang|bhar|dal|kar)a?[vw]?a+y?[aei]*(?: ${DID})?|(?:order|book|le|kha|pi+) ${DID}|le a+y?[aei]+|kh[ae]+y[aei]+|pi+y?[aei]+|li|li[ay]?[aei]|liy[aei]|bought
   (?:chey|ch[ei])y?inch[ae]+nu?|kon+[ae]+nu?|v[ae]a?n?g[iu]+nen|v[ae]+n?gi+t+en`);
 /** "520 ka dinner kiya": done, for that sum. */
-const DONE = /(?<=\| (?:ka|ki|ke) (?:[a-z]+ ){1,3})kiy?[ae](?![a-z])/;
+const DONE = /(?<=\| (?:ka|ki|ke) (?:[a-z]+ ){1,3}|(?<![a-z])(?:recharge|payment|shopping|repair|service|servicing|booking) )(?:kar )?(?:kiy?[ae]|diy[ae]|liy[ae]|karay?[ae]|karwaya)(?![a-z])/;
 /** Somebody it was handed to is no thing it was spent on: that may be lent. */
 const HANDED = /^(?:de|di|diy?[ae]|di[ay]?e|i+ch|k[uo]d[ue]t|pay|paid|spend|spent)/;
 
 // ---- What makes it another thing
 
 /** Money that is to be paid, came back or came in, a no, a wish, a plan, a price that is only asked. */
-const ELSE = any(String.raw`nah?i+n?|nai|mat|not|no|never|without|bina|didn.?t|don.?t|kitn[aei]|kya|kaisa|how|what|agar|if|shayad|maybe|ya|or|but|lekin|magar
-  mil|mil[aei]|mil[ae]?g[aei]|milenge|received?|got|salary|refund\w*|cashback|credit\w*|jeet[aei]*|jit[aei]*|kamay[ae]*|won|earned|wapas|vapas|back|return\w*|udh?a+r|loan|lent|borrow\w*|owes?|karz|ba+ki|pending|due|bach[aei]*|bachay[ae]|gir[aei]*|found|lost|kho|gum
+const ELSE = any(String.raw`nah?i+n?|nai|mat|not|no|never|without|bina|didn.?t|don.?t|kitn[aei]|kya|kaisa|how|what|agar|if|shayad|maybe|ya|or|but|lekin|magar|aur|and|mari+yu|mattum
+  mil|mil[aei]|mil[ae]?g[aei]|milenge|received?|got|salary|refund\w*|cashback|credit\w*|jeet[aei]*|jit[aei]*|kamay[ae]*|won|earned|wapas|vapas|back|return\w*|udh?a+r|dha+r|appu|kadh?an|katan|rin|loan|lent|borrow\w*|owes?|karz|ba+ki|pending|due|bach[aei]*|bachay[ae]|gir[aei]*|found|lost|kho|gum
   chahiye|chaiye|karn[aei]|den[aei]|bharn[aei]|len[aei]|dun?g[ai]|denge|deg[aei]|dedo|do|karung[ai]|padeg[aei]|lageg[aei]|lagenge|will|need|want\w*|should|must|price|rate|daam|keemat|costs?|sale|offer|discount|off|budget|limit|goal|target|save|saved|remind\w*|yaad|tomorrow|next
   ivvali|ivv?a+li|kavali|kat+a+li|repu|istha\w*|vachindi|vachayi|ledu|[a-z]+a?ledu|undi|venum|vendum|[a-z]+anum|irukku|illa|illai|vandhuchu|vanthuchu|varum|na+laikku|(?:pann|kudukk?|vaang|katt|pod)a?la`);
 /** Something came: money, or what the money went for. */
@@ -75,11 +75,19 @@ const YESTERDAY = list('yesterday kal ninna nethu nettu nethiku netru nethikku n
 /** "Kabir ne": somebody else did it. "Maine" is the speaker. */
 export const byAnother = (s: string | Word[]): boolean => (typeof s === 'string' ? wordsOf(s) : s).some((x, i, w) => x.low === 'ne' && i > 0 && !/^(?:mai+n?|me|mein|hum|ham)$/.test(w[i - 1].low));
 const KIN = list('bhai behen didi mummy papa mom dad maa amma appa anna akka dost friend uncle aunty wife husband pati patni beta beti roommate');
-/** "Kiran ko", "Meera ku": a word with a capital, or one of the family, and the little word for "to". */
-export const toSomebody = (s: string | Word[]): boolean => (typeof s === 'string' ? wordsOf(s) : s).some((x, i, w) => (KIN.has(x.low) || /^\p{Lu}\p{Ll}/u.test(x.own)) && (/^(?:ko|ku|kku|to|kitta)$/.test(w[i + 1]?.low ?? '') || (w[i + 1]?.low === 'ki' && w.some((y) => /^i+chc?h?/.test(y.low)))));
+/** What money is handed over for, and the trades it is handed to. Who else it was given to may owe it: that is asked, because a name in Tamil letters, or typed small, looks like any word. */
+const TRADE = any(String.raw`[vw]a+l[aei]|driver|guard|maid|bai|dhobi|nai|darzi|tailor|plumber|electrician|mechanic|carpenter|painter|doctor|dukaanda+r|dukanda+r|shop|shopkeeper|chemist|pujari|pandit|priest|barber|cook|watchman|sweeper|waiter|coolie|conductor|bhikhari|beggar|landlord|tution|tuition|teacher|akka+ ?kadai|kadai|karar|karan|karanga|vadiki|va+du|atani|ayana
+  auto|cab|taxi|uber|ola|rapido|bus|train|metro|petrol|diesel|gas|cylinder|parking|toll|ticket|lunch|dinner|breakfast|tiffin|tea|chaa?i|vadai|bajji|coffee|snacks?|food|saapa+du|sapa+du|bhojanam|canteen|mess|hotel|biryani|juice|milk|doodh|paalu|pa+l|sabzi|vegetables|kaai|kura+galu|groceries|kirana|maligai|rent|kiraya|addhe|vadagai|vaadagai|bill|current|recharge|phone|mobile|internet|wifi|net|data|medicines?|dawai|mandulu|marundhu|marunthu|hospital|checkup|test|fees?|school|college|books?|xerox|print|stationery|haircut|salon|parlour|gym|movie|cinema|padam|film|dress|clothes|shoes|shopping|gift|temple|kovil|gudi|mandir|repair|service|laundry|flowers?|poolu|poo|tip|tips|donation`);
+/** The little word for "to", on its own, or grown onto a name: "Ravikku", "రవికి". Hindi says "ko" of somebody; Telugu "ki" and Tamil "ku" stand behind things as well. */
+const TO = /^(?:ko|ku|kku|to|kitta)$/, GROWN = /[a-z]{2}(?:kku|kki)$/, WHEN = /^(?:subah|sham|shaam|raat|dopahar|kal|aaj|morning|evening|night)$/;
+/** "Kiran ko", "கிரண் க்கு": money handed to somebody who is no trade. "ki" is "to" only beside a Telugu verb: in Hindi it is "of". */
+export const toSomebody = (s: string | Word[]): boolean => {
+  const all = typeof s === 'string' ? wordsOf(s) : s, telugu = all.some((x) => /^i+c+h?h?[ae]/.test(x.low)), some = (w: string, x: Word) => !/\d/.test(w) && !WHEN.test(w) && !alone(TRADE, { ...x, low: w });
+  return all.some((x, i) => { const next = all[i + 1]?.low ?? ''; return ((TO.test(next) || (telugu && next === 'ki')) && some(x.low, x)) || ((GROWN.test(x.low) || (telugu && /[a-z]{3}ki$/.test(x.low))) && some(x.low.replace(/(?:u?kku|i?kki|ki)$/, ''), x)); });
+};
 /** Words that say nothing about what it went for. */
 const SMALL = list(`aaj aj today abhi abi just now subah sham shaam raat ko dopahar morning evening night bhai yaar yar arre are oh ugh haha maine mene mainne main mai me mein men mei ne hum humne hamne ham apne apna apni mera meri mere my i we the a an sirf bas only total kul poora poore pura pure almost lagbhag kareeb karib approx about around phir fir se bhi hi to toh na hai hain the tha thi ho
-  ka ke ki pe par per on for in at of ku kku lo la le kosam kosame daggara daggira meeda mida kaaga kaga ikku ikki inniki innaiku innaikku innikki innikku ivala ivvala ee eeroju iroju ivalla nenu naanu naan nan naa en ena oru oka konchem konjam aur and da ra di ga tho`);
+  ka ke ki pe par per on for in at of ku kku lo la le kosam kosame daggara daggira meeda mida kaaga kaga ikku ikki inniki innaiku innaikku innikki innikku ivala ivvala ee eeroju iroju ivalla nenu naanu naan nan naa en ena oru oka konchem konjam da ra di ga tho`);
 const thingIn = (w: Word[]) => w.filter((x) => x.low !== '|' && !SMALL.has(x.low) && !YESTERDAY.has(x.low));
 
 /** Money that somebody says they spent. null: this is not plainly said, or not only that. */
@@ -87,7 +95,8 @@ export function spentOn(raw: string, usual = 'INR'): Act | null {
   if (/[?;]/.test(raw)) return null; const sum = oneSum(raw, usual); if (!sum || counts(sum)) return null;
   const { words, from, to } = sum, rest = [...words.slice(0, from), { own: '|', low: '|' }, ...words.slice(to)]; let line = rest.map((w) => w.low).join(' ').replace(/(?<![a-z])ma[jz]+a+ a+ ?gaya(?![a-z])/, (x) => x.split(' ').map(() => 'the').join(' '));
   const had = HAD_TO.test(line); if (had) line = line.replace(HAD_TO, 'diye diye').replace(CAME(), (x) => x.split(' ').map(() => 'the').join(' ')); else if (CAME().test(line.replace(/(?<![a-z])(?:le|de) a+y?[aei]+/, ''))) return null;
-  if (ELSE().test(line) || OTHER_DAY().test(line) || byAnother(words)) return null;
+  // "Samosa aur chai, 110 kharcha hua": two things for one sum. After the sum, "and" begins another thing.
+  if (ELSE().test(line.replace(/(?<= )(?:aur|and)(?= .*\|)/g, 'the')) || OTHER_DAY().test(line) || byAnother(words)) return null;
   const went = WENT().exec(line) ?? GOT().exec(line) ?? DONE.exec(line); if (!went || (HANDED.test(went[0]) && toSomebody(words))) return null;
   // What is left when the sum, the word for spending and the small words are taken out is what it went for.
   const before = line.slice(0, went.index).split(' ').filter(Boolean).length, long = went[0].split(' ').length, low = line.split(' '), left = rest.map((w, i) => ({ own: w.own, low: low[i] })).filter((_, i) => i < before || i >= before + long), what = thingIn(left); if (what.length > 5) return null;

@@ -77,6 +77,8 @@ const FROM = re(`(?:from|starting|beginning|start|desde|a partir de|a partir del
 
 /** The months by their names, in the languages whose dates are read. */
 const MONTHS = later((): Map<string, number> => { const out = new Map<string, number>(); for (const code of ['en', 'hi', 'es', 'pt', 'fr', 'de', 'it', 'te', 'ta', 'kn', 'ml', 'mr', 'bn', 'gu']) for (const month of ['long', 'short'] as const) for (let i = 0; i < 12; i++) { const w = bare(new Intl.DateTimeFormat(code, { month, timeZone: 'UTC' }).format(Date.UTC(2026, i, 15))).replace(/[^\p{L}]/gu, ''); if (w.length > 2 && !out.has(w)) out.set(w, i + 1); } out.set('sept', 9); return out; });
+export const monthOf = (w: string): number | undefined => { const b = bare(w); return b.length > 2 ? MONTHS().get(b) : undefined; };
+export const isTomorrow = (w: string): boolean => TOMORROW().has(bare(w));
 /** The next such date there is. A day that this month does not have is none. */
 export function dateOf(day: number, month: number | undefined, today: Day): Day | undefined {
   const [y, m] = [+today.slice(0, 4), +today.slice(5, 7)]; for (let i = 0; i < (month ? 2 : 13); i++) { const at = month ? new Date(Date.UTC(y + i, month - 1, day)) : new Date(Date.UTC(y, m - 1 + i, day)), text = at.toISOString().slice(0, 10); if (at.getUTCDate() === day && text >= today) return text; } return undefined;

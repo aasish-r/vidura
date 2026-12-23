@@ -93,6 +93,11 @@ test('split digits, a second telling and money between two own accounts are left
   for (const line of ['your card 4321 was credited INR 560.00 by your account 1234 on 17-12-26.', 'INR 560.00 has been debited from your account 1234 to your card 4321 on 17-12-26.', 'on 17-12-26 you spent Rs.2,150.00 at SPA SAMPLE, as we wrote that day.']) assert.notEqual(read(mail('hdfc', `Dear Customer, ${line}`)).is, 'entry', line);
   const m = mail('hdfc', 'Dear Customer, on 10-12-26 you spent Rs.2,150.00 at SPA SAMPLE.'); for (const [day, is] of [['11', 'entry'], ['17', 'unread']]) assert.equal(read({ ...m, headers: [...m.headers, ['Date', `Thu, ${day} Dec 2026 10:00:00 +0530`]] }).is, is, 'told a week later it is a second telling');
 });
+test('small print is set aside only where it speaks in general: what it says of this payment still counts', () => {
+  const news = 'Rs.420.00 has been debited from your account 1234 to KIRAN SAMPLE on 17-12-26.';
+  for (const print of ['A failed UPI payment is returned to your account on its own, mostly within one working day.', 'Get an instant loan of up to Rs.8,00,000 against your deposit.', 'Response time: up to 48 hours.', 'Download our app to set limits.']) for (const line of [`${news} ${print}`, `${print} ${news}`]) { const f = read(mail('hdfc', line)); assert.deepEqual([f.is, f.is === 'entry' && f.line.n], ['entry', -42_000], line); }
+  for (const print of ['This failed payment is returned to your account.', 'The payment was returned to your account.', 'A failed payment was returned to your account on 17-12-26.', 'Download our app to see why this payment was declined.', 'Response time: this payment was not made.']) for (const line of [`${news} ${print}`, `${print} ${news}`]) assert.notEqual(read(mail('hdfc', line)).is, 'entry', line);
+});
 test('hostile mail is quick, and never more than text', async () => {
   const slow = ['<style'.repeat(30_000), '<'.repeat(200_000), '<!--'.repeat(50_000), `Rs.1.00 has been debited from account 1234 to VPA ${'a '.repeat(90_000)}`, 'Total Amount Due: Rs. 1.00 '.repeat(8_000), 'Rs.1 to Rs.1 towards '.repeat(9_000)];
   for (const html of slow) { const t = performance.now(); read(mail('hdfc', html, true)); assert.ok(performance.now() - t < 1500, `${html.slice(0, 20)}: ${performance.now() - t}`); }

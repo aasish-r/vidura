@@ -103,7 +103,7 @@ const only = (what: string, open: string[]): boolean => {
 };
 function pattern(raw: string, open: string[], today?: Day): Act | null {
   const t = clocked(raw).trim().replace(/\s+/g, ' ').replace(/[.!]+$/, ''), s = t.toLowerCase(); let m: RegExpMatchArray | null; const is = (re: string | RegExp) => (m = s.match(re instanceof RegExp ? re : new RegExp(re, 'u')));
-  const simple = shape(raw, today); if (simple && !/\?/.test(raw)) return simple;
+  const simple = shape(raw, today); if (simple && !/\?/.test(raw)) return hanging(simple);
   // "I took it", "I skipped my tablet": the whole sentence, and nothing beside it. What it was taken or left out of is for the records to say.
   if (is(/^(?:i )?(?:have |just |already )*(?:took|taken|skipped|missed|didn['’]?t take|did not take) (?:(it|them)|(?:the|my) (tablets?|pills?|medicines?|capsules?|insulin))(?: (?:now|just now|already|today))?$/)) return act('log', { what: m![1] ? 'it' : m![2], day: 'today' });
   if (HARD.test(t)) return null;
@@ -121,6 +121,10 @@ function pattern(raw: string, open: string[], today?: Day): Act | null {
   return null;
 }
 
+/** "Call the bank after 3 pm": it is asked for at three. Not "10 minutes after 3 pm", and not "after the 3 pm meeting". */
+const fromHour = (said: string): string => said.replace(/(?<!\d |minutes? |mins? |hours? |hrs? |an |soon |right |not |never |until |till )(?<![\p{L}\p{N}])(?:(?:any ?time |some ?time )?(?:after|from|past)|around|about)(?= \d{1,2}(?:[:.]\d\d ?(?:[ap]\.?m\.?)?| ?[ap]\.?m\.?)(?:[.!]*$|,? (?:today|tonight|tomorrow|on|every|this|next|please|pls)(?!\p{L})))/iu, 'at');
+/** "Call the bank before", at three: what stands before the hour belongs to when. Rather unread, and asked. */
+const hanging = (x: Act | null): Act | null => (x && ['task', 'event'].includes(x.do) && x.time && /(?:^| )(?:before|until|till|after|since|from|than|past|around|about|between)$/i.test(x.what) ? null : x);
 /** Whether the phone can read this by itself. What is suggested to somebody who has not said yes to a model must be. */
 export const readsAlone = (raw: string, o: { open?: string[]; name?: string; address?: string; today?: Day } = {}): boolean => isRequest(raw) && !advice(raw) && read(raw, o) !== null;
 
@@ -137,9 +141,9 @@ export function read(raw: string, o: { open?: string[]; name?: string; address?:
   // A medicine first: any other pattern would make an errand of "Metformin at 8 after breakfast".
   const taken = dosesAlone(raw, o.medicines, o.names), drug: Read | undefined = taken && { acts: taken.map((d) => d.act), unsure: 'none', tier: 'pattern', doses: taken.map(({ said, hours }) => ({ said, hours })) }; if (drug?.doses?.some((d) => d.hours.length)) return drug;
   // Everyday words for money that went. Only what the patterns leave.
-  const whole = pattern(raw, open, o.today) ?? spentOn(raw); if (whole) return { acts: [whole], unsure: 'none', tier: 'pattern' };
+  const whole = hanging(pattern(fromHour(raw), open, o.today)) ?? spentOn(raw); if (whole) return { acts: [whole], unsure: 'none', tier: 'pattern' };
   if (drug) return drug;
   // "Lunch 240, auto 80, remind me to call the plumber": several sentences, each of which must be sure on its own.
   const parts = raw.split(JOINED).filter((x) => x.trim()); if (parts.length < 2 || parts.length > 6) return null;
-  const all = parts.map((x) => pattern(x, open, o.today)); return all.every((x) => x !== null) ? { acts: all as Act[], unsure: 'none', tier: 'pattern' } : null;
+  const all = parts.map((x) => hanging(pattern(fromHour(x), open, o.today))); return all.every((x) => x !== null) ? { acts: all as Act[], unsure: 'none', tier: 'pattern' } : null;
 }

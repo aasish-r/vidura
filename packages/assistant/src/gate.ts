@@ -13,6 +13,7 @@ import { namedIn, namesOne, saysMedicine, saysWhich } from './medicine.ts';
 import { isNumber } from './which.ts';
 import { rhythmIn, type Said } from './days-said.ts';
 import type { Rhythm } from './rhythm.ts';
+export { fromNow } from './from-now.ts';
 export { dayOfIt, rhythmOf, timed } from './when-said.ts';
 import { ending } from './shapes.ts';
 

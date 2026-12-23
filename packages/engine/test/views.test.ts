@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { canon } from '@vidura/core';
-import { answers } from '../src/answers/index.ts';
+import { everyView } from '../src/answers/index.ts';
 import { demoEngine } from '../src/demo.ts';
 import { createEngine, type Host } from '../src/host.ts';
 import { ALL } from './every-view.ts';
+
+const answers = everyView();
 
 const TODAY = '2026-12-17';
 test('every view there is has a test here', () => assert.deepEqual([...new Set(ALL.map(([v]) => v))].sort(), Object.keys(answers).sort()));

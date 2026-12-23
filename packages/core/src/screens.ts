@@ -26,11 +26,13 @@ export function pageOf(w: World, h: Happening): Day {
   const { day, start } = h.when; if (!start || start.slice(0, 10) !== day || nightOf(start) === day || isNight(w.s, h) || h.effects.some((e) => goesBy(e.thing, 'sleep'))) return day;
   return instant(start, w.zone) <= w.now ? livedOn(w, start) : today(w) >= day ? day : nightOf(start);
 }
+/** Has its hour gone by? What lasts is over at its end. A tablet is a moment: the length it is given only makes room for it on a page. */
+export const isPast = (w: World, h: Happening): boolean => { const x = span(h.when, w.zone); return !!x && x[isDose(w.s, h) ? 0 : 1] <= w.now; };
 /** One day: done above, not marked, planned below, and what has a day but no hour. */
 export function day(w: World, d: Day) {
   const all = w.s.between(d, addDays(d, 1)).filter((h) => pageOf(w, h) === d && h.act === 'do' && h.state !== 'skipped' && onMyDay(w, h));
   const from = (h: Happening) => span(h.when, w.zone)?.[0] ?? -1, inOrder = (hs: Happening[]) => hs.sort((a, b) => from(a) - from(b));
-  const planned = all.filter((h) => h.state === 'planned'), timed = planned.filter((h) => h.when.start), past = (h: Happening) => span(h.when, w.zone)![1] <= w.now;
+  const planned = all.filter((h) => h.state === 'planned'), timed = planned.filter((h) => h.when.start), past = (h: Happening) => isPast(w, h);
   return {
     above: inOrder(all.filter((h) => h.state === 'done')),
     noHour: planned.filter((h) => !h.when.start),

@@ -36,7 +36,7 @@ import { saidTaken } from './said-taken.ts';
 import { openAbout, usual } from './said-open.ts';
 import { doseAlone, dosesAlone, hoursSaid, onlyWhen, saysNo } from './dose-alone.ts';
 import type { Apart } from './gate.ts';
-import { type Read, read as readHere } from './reader.ts';
+import { type Read, read as readHere, hangs } from './reader.ts';
 import { saysWhen } from './says-when.ts';
 import { ownerOf } from './alike.ts';
 import { ofOwner, owned, withOwner } from './whose.ts';
@@ -140,7 +140,7 @@ export async function turn(said: string, h: Hands): Promise<Answer> {
   const alone = wants(text, h.me) ? undefined : here?.took ? here : await withWhen(here, text, h);
   // "I have taken the BP tablet" goes this way whatever is missing: every word of it was understood, so nothing is left to check later, and the answer names the dose.
   if (alone && (mute || here?.took)) return carryOut(alone, text, h, mask, v, keep, sent);
-  if (!here && mute && onlyWhen(text)) return ask({ need: 'what', said: text, when: true }, v, { ...nothing(keep), sent });
+  if (!here && mute && (onlyWhen(text) || ONLY_SOON.test(text))) return ask({ need: 'what', said: text, when: true }, v, { ...nothing(keep), sent });
   // "I could not read them here" is no answer to somebody who asked to be reminded.
   if (!here && got.why !== 'unasked' && mute && reminds(text) && !wants(text, h.me) && !advice(text)) return { ...await asTask(text, h), sent };
   // Kept and not read, and one number in it could well be money: one question, and no example that looks like an answer.
@@ -209,7 +209,7 @@ async function takenBack(h: Hands, v: Voice, yes?: string): Promise<Pick<Answer,
 export async function asTask(said: string, h: Hands): Promise<Answer> {
   const text = said.trim(), v = voiceFor(h.me.address, text), keep = blank(text), words = text.replace(/[.!]+$/, ''), mask = new Mask(h.me); if (alarming(text, h.me)) return care(keep, h, v); await inTheirs(text, v, h.me);
   const here = await heardTaken(text, h.me) ?? readHere(text, { open: h.me.open.map((o) => o.name), today: h.me.today, medicines: h.me.medicines, names: namesOf(h.me) }), dose = here && (here.took || await several(here, text, h.me)) ? undefined : await medicineAlone(text, h); if (dose) return dose; const timely = here?.took ? null : await withWhen(here, text, h); if (timely && timely !== here) return carryOut({ ...timely, wide: true } as Read, text, h, mask, v, keep, []); if (here?.tier === 'pattern') return carryOut({ ...here, wide: true } as Read, text, h, mask, v, keep, []);
-  const { takenApart, withoutAsking } = await gate(), bare = withoutAsking(words) || words, refused = saysMedicine(words) && (saysNo(words) || NOT_TAKEN.test(words)), e = refused ? null : ending(clocked(bare), h.me.today);
+  const { takenApart, withoutAsking } = await gate(), bare = withoutAsking(words) || words, refused = saysMedicine(words) && (saysNo(words) || NOT_TAKEN.test(words)), e0 = refused ? null : ending(clocked(bare), h.me.today), e = e0 && e0.time && hangs(e0.what) ? null : e0;
   // A medicine with no hour and no part of the day: only when.
   const drug = refused || NOT_TAKEN.test(words) || SOME_DAY.test(words) ? undefined : doseIn(act('task', { what: bare, repeat: 'daily' }), h.me.medicines, namesOf(h.me)); if (drug?.sure) return aboutDose(text, h, takenApart(text, h.me.today, h.me.medicines, namesOf(h.me)), drug.name);
   // Words about a medicine that is not to be taken: they are kept as they stand, and no dose is made of them on any way.
@@ -266,6 +266,8 @@ async function soonDose(text: string, me: Me): Promise<string> {
   if (!saysWhen(text) || TOO_OFTEN.test(text) || mealPart(text) || timesADay(text)) return text; const { fromNow } = await gate(), x = fromNow(text, me.now); if (!x || hoursSaid(`${text.slice(0, x.at)} , ${text.slice(x.to)}`).length || daySaid(`${text.slice(0, x.at)} , ${text.slice(x.to)}`)) return text;
   return `${text.slice(0, x.at)}${text.slice(x.to)}`.replace(/\s+/g, ' ').replace(/[ ,.!]+$/, '').trim() + `${x.day === me.today ? (x.hindi ? ' aaj' : ' today') : x.day === addDays(me.today, 1) ? ' tomorrow' : ` ${x.day}`} at ${x.time}`;
 }
+/** "Remind me in 20 minutes", and not of what. */
+const ONLY_SOON = /^(?:please |pls )?remind me,? (?:in|after) (?:\d{1,3}|an?|half an|one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty|forty) (?:minutes?|mins?|hours?|hrs?)[.! ]*$/i;
 const TOO_OFTEN = /(?<!\p{L})(?:every|each|daily|roz|rozana|har|again|then|हर|रोज़?|starting|start)(?!\p{L})/iu;
 /** "Move my BP tablet to 8 am": one medicine on record, one hour, and not a word more. Anything else goes on to the question about what was not understood. */
 const MOVES = /^(?:please |pls |can you |could you )*(?:move|shift|change|push|reschedule|mueve|cambia|pasa)(?!\p{L})|(?<!\p{L})(?:shift kar(?:o| do| dena)|badal do|kar do|kardo|kar dena)$/iu;

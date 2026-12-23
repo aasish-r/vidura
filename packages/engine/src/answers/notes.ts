@@ -1,6 +1,6 @@
 // Everything kept in words: notes, the words of a day, and the search over all of it.
 import { listed } from '../called.ts';
-import { type Happening, type Id, isThing, type Thing, livedOn } from '@vidura/core';
+import { type Happening, type Id, isThing, type Thing, livedOn, isDose } from '@vidura/core';
 import type { Go, Row } from '../api.ts';
 import { title } from '../commands.ts';
 import { spoken, upper } from '../format.ts';
@@ -55,7 +55,7 @@ export const noteViews: Impl<NoteViews> = {
     if (!words.trim()) return { line: within ? L.searchKnown : L.searchAll, groups: [] };
     const theirs = (h: Hit) => !!outsider(c, h.r), hits = best(words, search(c, words, within ? { from: ['known'] } : {})).slice(0, 60), of = (from: Hit['from'] | 'shared') => hits.filter((h) => (from === 'shared' ? theirs(h) : h.from === from && !theirs(h))).sort((a, b) => (a.at + a.r.id < b.at + b.r.id ? -1 : 1));
     const row = (h: Hit): Row => {
-      const go: Go | undefined = goTo(c, h.r), day = h.at === c.today ? 'today' : shortDate(c, h.at); if (h.from !== 'known') return { id: h.r.id, name: 'name' in h.r ? h.r.name : h.r.text ?? '', lead: day, ...fromWhom(c, h.r), ...(go ? { go } : {}) };
+      const go: Go | undefined = goTo(c, h.r), day = h.at === c.today ? 'today' : shortDate(c, h.at); if (h.from !== 'known') return { id: h.r.id, name: 'name' in h.r ? h.r.name : h.r.text ?? '', lead: day, ...(isDose(c.s, h.r) ? { dose: true as const } : {}), ...fromWhom(c, h.r), ...(go ? { go } : {}) };
       const t = h.r as Thing, was = c.s.find(t.replaces); const note = [whence(c, t), was ? L.beforeThat(was.name) : ''].filter(Boolean).map(stopped).join(' '); return { id: t.id, name: listed(c, t), ...(note ? { note } : {}), ...(go ? { go } : {}) };
     };
     const odd = within ? [] : c.s.aside().filter((r) => !r.sealed && asideWords(c, r).toLowerCase().includes(words.trim().toLowerCase())).map((r): Row => ({ id: r.id, name: asideWords(c, r), go: { to: 'bell' } })); const groups = ([['said', L.youSaid], ['note', of('note').length === 1 ? L.aNoteGroup : L.notesGroup], ['shared', L.sharedWithYou], ['known', L.iKnow], ['record', L.inRecords]] as const).map(([from, title]) => ({ title, rows: of(from).map(row) })).concat({ title: L.notShown, rows: odd }).filter((g) => g.rows.length);

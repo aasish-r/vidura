@@ -150,6 +150,14 @@ test('two are asked for: both are told, each with what is known of them', async 
   const m = await life(); await m.told('Asha', 'allergic to milk'); assert.equal(await m.ask('What are Asha and Divya allergic to?', { what: 'allergic', who: 'Asha' }), 'You told me: “Asha: Allergic to milk”. You have not told me of an allergy of Divya, so there I cannot say.'); await m.told('Kiran', 'allergic to nuts'); assert.equal(await m.ask('What are Asha and Kiran allergic to?', { what: 'allergic' }), 'You told me: “Asha: Allergic to milk”, “Kiran: Allergic to nuts”.');
 });
 test('"never forget that Kiran is allergic" takes nothing back', () => { for (const s of ["Don't forget Kiran is allergic to nuts", 'Never forget that Kiran is allergic to nuts']) { assert.ok(warns(s), s); assert.ok(!lifts(s), s); } });
+test('a day or a sum is told alone, only before a day that is asked of food, a medicine or the body the warning stands first', async () => {
+  const l = await life(); await l.told('Kiran', 'allergic to peanuts'); await l.say('I am allergic to eggs', { do: 'remember', what: 'allergic to eggs' }); await l.say('I met Kiran today', { do: 'log', what: 'met Kiran', who: 'Kiran' }); await l.say('Kiran ate mango today', { do: 'log', what: 'ate mango', who: 'Kiran' });
+  const met = await l.ask('When did I last meet Kiran?', { do: 'ask_records', what: 'met', who: 'Kiran' }); assert.doesNotMatch(met, /llergic/); assert.match(met, /today/i);
+  for (const what of ['nuts', 'mango']) assert.match(await l.ask(`When did Kiran last eat ${what}?`, { do: 'ask_records', what, who: 'Kiran' }), /^You told me: “Kiran: Allergic to peanuts”\./, what);
+  await l.say('I had lunch with Kiran today', { do: 'log', what: 'Lunch with Kiran', who: 'Kiran', day: 'today' }); assert.match(await l.ask('When did I last have lunch with Kiran?', { do: 'ask_records', what: 'lunch', who: 'Kiran' }), /^You told me: “Kiran: Allergic to peanuts”\. Today/);
+  assert.match(await l.ask('When did I last eat dosa?', { do: 'ask_records', what: 'dosa' }), /^You told me: “Allergic to eggs”\. I found nothing about dosa/);
+  const mine = await l.ask('When did I last eat eggs?', { do: 'ask_records', what: 'eggs' }); assert.match(mine, /^You told me: “Allergic to eggs”\./); assert.doesNotMatch(await l.ask('When did I last go to the bank?', { do: 'ask_records', what: 'bank' }), /llergic/);
+});
 test('a model that names the food is not believed to have named the warning', async () => {
   const l = await life({ model: 'Kiran loves peanut chikki and tea.' }); await l.told('Kiran', 'allergic to peanuts'); await l.told('Kiran', 'fond of tea'); for (const o of [{ what: 'like' }, { do: 'ask_words', what: 'like' }]) assert.equal(await l.ask('What does Kiran like?', { who: 'Kiran', ...o }), 'You told me: “Kiran: Allergic to peanuts”. Kiran loves peanut chikki and tea.');
 });

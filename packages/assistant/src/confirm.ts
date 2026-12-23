@@ -53,12 +53,17 @@ export const hasDays = (d: Deed): boolean => !!d.days || (!!d.repeat && !!d.when
 export const daysText = (d: Deed, h: Speaker, v: Voice): string => { const code = v.other ?? v.lang ?? 'en', day = (x: string) => whenText({ day: x as Day }, h, v), text = rhythmText({ ...d.days, ...(d.when.day ? { from: d.when.day } : {}), ...(d.when.untilDay ? { until: d.when.untilDay } : {}) }, code, day), often = d.days ? '' : abroad(OFTEN_ABROAD, d.repeat ?? 'daily', v.other) ?? (v.lang === 'hi' ? OFTEN.hi : { ...OFTEN.en, daily: 'every day', weekly: 'every week', monthly: 'every month' })[d.repeat ?? 'daily']; return [often, text].filter(Boolean).join(', '); };
 /** The one or two sentences after a change. `v` says how they are addressed and in which language. */
 export function confirm(deeds: Deed[], h: Speaker, v: Voice, untold?: string): string {
+  // Nobody loses a term of classes without seeing it: whenever more than one day went, the first and the last of them are named, whatever else is said.
+  const day = (x: Day) => whenText({ day: x }, h, v), gone = deeds.filter((d) => d.off).map((d) => { const { first, last } = d.off!, s = last ? say('firstLast', { a: day(first), b: day(last) }, plainVoice(v)) : say('firstAll', { a: day(first) }, plainVoice(v)); return deeds.length > 1 ? `${cap(d.what)}: ${s}` : s; });
+  return [done(deeds, h, v, untold), ...gone].join(' ');
+}
+function done(deeds: Deed[], h: Speaker, v: Voice, untold?: string): string {
   // Two sentences at the most, so with several things at once this one goes before the one about a day that is missing: that stands in the list.
-  if (untold !== undefined && deeds.length) return `${deeds.length === 1 ? confirm(deeds, h, v) : say(deeds.length === 2 ? 'both' : 'several', { n: count(deeds.length, v.other ?? v.lang) }, v)} ${notTold(untold, v)}`;
+  if (untold !== undefined && deeds.length) return `${deeds.length === 1 ? done(deeds, h, v) : say(deeds.length === 2 ? 'both' : 'several', { n: count(deeds.length, v.other ?? v.lang) }, v)} ${notTold(untold, v)}`;
   if (!deeds.length) return say('kept', {}, v);
   if (deeds.length > 1) {
     // Two medicines are not only "kept": it is said when each of them rings.
-    if (deeds.length < 5 && deeds.every((d) => d.dose && (d.when.at || d.turn) && !d.heard)) return deeds.map((d) => confirm([d], h, plainVoice(v))).join(' ');
+    if (deeds.length < 5 && deeds.every((d) => d.dose && (d.when.at || d.turn) && !d.heard)) return deeds.map((d) => done([d], h, plainVoice(v))).join(' ');
     const n = count(deeds.length, v.other ?? v.lang);
     if (deeds.some((d) => d.heard)) return say('heardSeveral', { n }, v);
     const plain = deeds.some((d) => PLAIN.has(d.do)), open = deeds.filter((d) => d.do === 'task' && !d.repeat && !Object.keys(d.when).length);

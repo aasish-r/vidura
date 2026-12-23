@@ -3,6 +3,7 @@
 // No native speaker has read this list.
 import { addDays, type Day, dow } from '@vidura/core';
 import { bare } from './daywords.ts';
+import { resolveDay } from './days.ts';
 import { HOURS } from './clock.ts';
 import { later } from './later.ts';
 import type { Rhythm } from './rhythm.ts';
@@ -116,4 +117,17 @@ export function rhythmIn(raw: string, today: Day): Said | undefined {
   const inside = ODD_INSIDE.exec(said); if (inside) return { rest: said, odd: inside[0] };
   if (!cut.length) return undefined; if (out.on?.length === 7) delete out.on; if (out.weeks === 1 && out.on) delete out.weeks; if (out.from && out.until && out.until < out.from) out.until = addDays(out.until, 7);
   const rest = cut.sort((a, b) => b[0] - a[0]).reduce((s, [a, b]) => `${s.slice(0, a)} ${s.slice(b)}`, said).replace(/\s+([,.])/g, '$1').replace(/(?:\s*,)+\s*$/, '').replace(/\s+/g, ' ').trim(); return { ...out, rest, ...(dates && !out.weeks && !off.length && !/(?:^| )(?:every|each|daily|roz|har) /.test(line) ? { dates: true as const } : {}) };
+}
+
+const TODAY = /^(?:today|tonight|aaj|hoy|hoje|heute|oggi)$/, NEXT = /^next$/, TURNED = /^(?:proxim[oa]|que|prochaine?|nachste[nr]?|prossim[oa]|agle|last|letzten?|pasad[oa]|passad[oa]|scors[oa])$/, BESIDE = /^(?:the|st|nd|rd|th|of|de|den|der|dem|le|el|dia|il|o|am|ko|ki|ka)$/;
+/** Every day that the sentence names by itself: "6 January", "January 6", "Wednesday", "tomorrow", in the languages whose days are read. A weekday beside a date belongs to it: "Thursday 7 January" is one day. */
+export function daysNamed(said: string, today: Day): Day[] {
+  const t = [...said.normalize('NFC').matchAll(/[\p{L}\p{M}]+|\d+/gu)].map((m) => m[0]), low = t.map(bare), num = (i: number) => (/^\d{1,2}$/.test(t[i] ?? '') ? +t[i] : undefined), dates = new Map<number, Day>(), out: { i: number; day: Day }[] = [];
+  t.forEach((w, i) => { const m = monthOf(w); if (!m) return; const back = [1, 2, 3].find((k) => num(i - k) !== undefined && low.slice(i - k + 1, i).every((x) => BESIDE.test(x))), at = back ? i - back : num(i + 1) !== undefined ? i + 1 : -1, day = at < 0 || dates.has(at) ? undefined : dateOf(num(at)!, m, today); if (day) { dates.set(at, day); out.push({ i: Math.min(at, i), day }); } });
+  t.forEach((w, i) => {
+    const d = dayOf(w), of = [i + 1, i + 2].some((k) => dates.has(k) || !!monthOf(t[k] ?? '')) && !/^(?:to|a|al|au|auf|zu|para|per|pour)$/.test(low[i + 1] ?? ''); if (TODAY.test(low[i])) out.push({ i, day: today }); else if (isTomorrow(w)) out.push({ i, day: addDays(today, 1) });
+    if (!d || d.many || of || TURNED.test(low[i - 1] ?? '') || TURNED.test(low[i + 1] ?? '') || (/^(?:sat|sun|wed|mar)$/.test(low[i]) && !/^(?:on|this|to|from|next)$/.test(low[i - 1] ?? ''))) return;
+    out.push({ i, day: NEXT.test(low[i - 1] ?? '') ? resolveDay(`next-${['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][d.i]}`, today)!.day! : addDays(today, ((d.i - dow(today) + 7) % 7) || 7) });
+  });
+  return [...new Set(out.sort((a, b) => a.i - b.i).map((x) => x.day))];
 }

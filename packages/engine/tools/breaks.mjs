@@ -18,7 +18,7 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
-  ['the class of 6 January is moved in English only', 'packages/assistant/src/right-one.ts', 'const m = monthOf(w); if (!m) return;', 'const m = /^[a-z]+(?:ry|ch|ber|st)$/i.test(w) ? monthOf(w) : undefined; if (!m) return;', '../assistant/right-one', 'in another language too'],
+  ['the class of 6 January is moved in English only', 'packages/assistant/src/days-said.ts', 'const m = monthOf(w); if (!m) return;', 'const m = /^[a-z]+(?:ry|ch|ber|st)$/i.test(w) ? monthOf(w) : undefined; if (!m) return;', '../assistant/right-one', 'in another language too'],
   ['the notice of an hour that a dose has left stays on the screen', 'packages/engine/src/agenda.ts', 'hours(c, h).forEach(left);', '', 'old-notice', 'its old notice goes'],
   ['"Taken" on an old notice is swallowed, and it rings again', 'packages/engine/src/inbox.ts', 'return [...there, ...moved].flatMap(', 'return there.flatMap(', 'old-notice', 'its old notice goes'],
   ['"Taken" on a notice for two takes the one that was moved as well', 'packages/engine/src/inbox.ts', 'const moved = there.length ? [] :', 'const moved =', 'old-notice', 'another tablet that is still due'],

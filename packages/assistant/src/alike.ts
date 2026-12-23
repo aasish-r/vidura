@@ -31,7 +31,7 @@ const isKind = (t: Token, after: Token | undefined): boolean => /^[a-z]\d{1,2}$/
 /** A number behind a name is how strong it is, unless it is an hour or how many: "Thyronorm 50", and not "Thyronorm at 6" or "Thyronorm 6 baje". */
 const strength = (ts: Token[], i: number): number | undefined => { const t = ts[i]; if (!t || !/^\d+(?:\.\d+)?$/.test(t.w)) return undefined; const next = ts[i + 1]?.raw ?? ''; return UNIT.test(next) || (+t.w > 24 && !/^(?:am|pm|baje|uhr|tablets|pills|minutes?|min|days?|din)$/.test(next)) ? +t.w : undefined; };
 const bones = (w: string) => w.replace(/c(?=[eiy])/g, 's').replace(/c/g, 'k').replace(/[aeiouy]/g, '').replace(/(.)\1+/g, '$1');
-function slips(a: string, b: string): number {
+export function slips(a: string, b: string): number {
   if (Math.abs(a.length - b.length) > 2) return 3; let before: number[] = [], row = Array.from({ length: b.length + 1 }, (_, j) => j);
   for (let i = 1; i <= a.length; i++) { const next = [i]; for (let j = 1; j <= b.length; j++) { next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) next[j] = Math.min(next[j], before[j - 2] + 1); } before = row; row = next; }
   return row[b.length];

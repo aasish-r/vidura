@@ -11,6 +11,8 @@ const own = (c: Ctx, t: Thing) => t.holder === undefined || t.holder === c.w.me;
 function pileOn(c: Ctx, side: string, day: Day): number | undefined {
   const all = c.s.things().filter((t) => (t.role === 'task' || (t.role === 'rhythm' && t.holder !== undefined)) && sideOf(c.s, t) === side && own(c, t));
   if (all.some((t) => !t.made || (!isTask(t) && !t.closed))) return undefined;
+  // Nothing that was written down is as old as that: then nobody knows how many there were, and it was not none.
+  if (![...c.s.things()].some((t) => !!t.made && t.by !== 'vidura' && livedOn(c.w, t.made) <= day)) return undefined;
   return all.filter((t) => livedOn(c.w, t.made!) <= day && (!t.closed || livedOn(c.w, t.closed) > day)).length;
 }
 const age = (c: Ctx, id: string) => `${c.s.find(id)?.made ?? '9'}|${id}`;

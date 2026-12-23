@@ -95,7 +95,8 @@ test('two tablets that wait: each button shows which one and which hour, Undo co
   // What is no medicine looks as it did.
   const [grey, now] = await row('Water the plants').locator('.time').evaluate((e) => { const probe = document.body.appendChild(document.createElement('i')); probe.style.color = 'var(--ink-2)'; const was = getComputedStyle(probe).color; probe.remove(); return [was, getComputedStyle(e).color]; }); expect(now).toBe(grey);
 
-  const first = both.first(), at = (await first.boundingBox())!, x = at.x + at.width / 2, y = at.y + at.height / 2; await first.click(); await expect(row('Thyronorm')).toContainText('taken 09:4'); await expect(row('BP tablet')).toContainText('not marked');
+  const first = both.first(); await first.evaluate((b) => { b.scrollIntoView({ block: 'center' }); });   // whoever taps it sees all of it
+  const at = (await first.boundingBox())!, x = at.x + at.width / 2, y = at.y + at.height / 2; await first.click(); await expect(row('Thyronorm')).toContainText('taken 09:4'); await expect(row('BP tablet')).toContainText('not marked');
   const undo = button(page, 'Undo: Thyronorm'), there = (await undo.boundingBox())!; await picture('DoseTwoTaken'); expect(there.x <= x && x <= there.x + there.width && there.y <= y && y <= there.y + there.height, `the finger is still on it: ${x}, ${y} in ${JSON.stringify(there)}`).toBe(true); await fits(page);
   await plain(page.locator('.day-row.about-dose'), 'one that is marked', 8); if (look === 'laptop') { await expect(page.locator('.block.done.about-dose')).toHaveCount(1); await plain(page.locator('.block.about-dose'), 'the timetable, with one that is marked', 6); }
   await row('Thyronorm').getByRole('link').click(); await expect(button(page, 'Stop this: Every day at 06:00')).toBeVisible(); await plain(page.locator('main .page-in > :not(.back-bar)'), 'its own page', 6); await fits(page); await picture('DoseTwoPage');

@@ -85,16 +85,19 @@ async function device(as, door) {
   await context.route('**/assets/*.js', async (r) => {
     const file = r.request().url().split('/').pop();
     if (file.startsWith('__clock')) { await r.fulfill({ contentType: 'text/javascript', body: clockAt(ahead) }); return; }
+    // LATE: the rules for reading come six seconds late, as on a slow line. For rehearse.mjs, so that it proves something on a quick machine too.
+    if (process.env.LATE && !d.off && /^reading-/.test(file)) { await wait(6000); if (d.off) { await held(r); return; } }
     if (away || !/^(worker|pdf-thread)-/.test(file)) { await r.continue(); return; }
     const o = await r.fetch(); await r.fulfill({ response: o, body: `import './__clock.js';\n${await o.text()}` });
   });
   page.on('response', (r) => { if (!d.off && r.request().isNavigationRequest() && r.ok() && r.url().startsWith(`${d.site}/`)) head = r.headers(); });
-  if (!away) await context.route((u) => d.off && u.href.startsWith(`${d.site}/`), async (r) => {
+  const held = async (r) => {
     const asked = new URL(r.request().url()).pathname, name = ['/', '/i', '/link'].includes(asked) ? '/index.html' : asked, at = path.join(root, 'apps/web/dist', name), kind = HELD[path.extname(name)];
     if (r.request().method() !== 'GET' || !kind || name.includes('..') || !existsSync(at)) { await (/__clock/.test(asked) ? r.fallback() : r.abort('internetdisconnected')); return; }
     const body = readFileSync(at), clock = /^\/assets\/(worker|pdf-thread)-/.test(name) ? "import './__clock.js';\n" : '', { 'content-length': _, 'content-encoding': __, ...rest } = kind === 'text/html' ? head : {};
     await r.fulfill({ headers: { ...rest, 'content-type': kind }, body: Buffer.concat([Buffer.from(clock), body]) });
-  });
+  };
+  if (!away) await context.route((u) => d.off && u.href.startsWith(`${d.site}/`), held);
   if (!away) await context.addInitScript(clockAt(ahead));
   return d;
 }

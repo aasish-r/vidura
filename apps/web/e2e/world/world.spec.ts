@@ -70,6 +70,14 @@ const arrived = () => expect.poll(async () => { const all = await world<string[]
 async function onlyLocked(...words: string[]) {
   await arrived(); for (const w of words) expect(await world('holds', w), `${w}, on the server`).toEqual([]);
 }
+for (const width of [320, 360, 390]) test(`the yes and the no of the lock are seen together at ${width}, however large the text`, async ({ context }, info) => {
+  const page = await withFinger(context); await page.addInitScript(() => { document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = '200%'; }); }); await page.setViewportSize({ width, height: 780 });
+  await page.goto(at(ONE, `i#${await world<string>('invite')}`)); await say(page, 'Buy milk'); const yes = button(page, 'Lock it'), no = page.locator('.lock-offer').getByRole('button', { name: 'Not now' }); await expect(yes).toBeVisible(SLOW);
+  await expect(page.locator('.lock-offer')).toContainText('Lock this with this computer’s lock, the way you sign in to it. The computer checks it, and I never receive it.');
+  const [a, b] = await Promise.all([yes, no].map((x) => x.evaluate((e) => { const r = e.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), left: r.left, right: r.right, cut: e.scrollWidth > e.clientWidth }; })));
+  expect([b.top, b.bottom], 'one row').toEqual([a.top, a.bottom]); expect(a.right).toBeLessThan(b.left); expect(b.right).toBeLessThanOrEqual(width); expect([a.cut, b.cut]).toEqual([false, false]);
+  await no.scrollIntoViewIfNeeded(); await page.screenshot({ path: info.outputPath(`lock-${width}.png`) });
+});
 test('the first two requests of a first minute are ended half-way: the page sends them again without a word, and the person notices nothing', async ({ context }) => {
   await world('ends', '2'); const page = await context.newPage(), sent: number[] = []; page.on('response', (r) => { if (r.url().endsWith('/v1/begin')) sent.push(r.status()); });
   await page.addInitScript(() => { const all: string[] = []; Object.assign(window, { stood: all }); new MutationObserver(() => { const t = document.body?.innerText ?? ''; if (t !== all.at(-1)) all.push(t); }).observe(document, { subtree: true, childList: true, characterData: true }); });
@@ -165,6 +173,13 @@ async function pasted(page: Page): Promise<string> {
   await expect(button(page, 'Copied')).toBeVisible(); await page.evaluate(() => { const t = document.createElement('textarea'); t.id = 'pasted'; document.body.append(t); t.focus(); }); await page.keyboard.press('ControlOrMeta+v');
   const box = page.locator('#pasted'); await expect(box).not.toHaveValue(''); const words = await box.inputValue(); await box.evaluate((t) => { t.remove(); }); return words;
 }
+for (const first of ['before', 'after'] as const) test(`a no on the first device is said on the new one at once, ${first} its own yes, and it can start again`, async ({ context }) => {
+  const page = await withFinger(context); await begun(page); await lockIt(page); await goes(page, '#/devices'); await copied(page);
+  const other = await context.newPage(); await other.goto(at(TWO, '#/link')); await expect(other.locator('svg.code')).toBeVisible(SLOW); await other.evaluate(() => { navigator.clipboard.writeText = async (t) => { (globalThis as unknown as { code: string }).code = t; }; }); await button(other, 'Copy the link').click();
+  const { hash } = new URL(await other.evaluate(() => (globalThis as unknown as { code: string }).code)), digits = page.locator('[data-digits]'), lock = button(page, 'Use this computer’s lock'); await page.goto(at(ONE, `link${hash}`)); await expect(digits.or(lock)).toBeVisible(SLOW); if (await lock.isVisible()) await lock.click(); await expect(digits).toBeVisible(SLOW); await expect(other.locator('[data-digits]')).toBeVisible(SLOW);
+  if (first === 'after') await button(other, 'It is the same').click(); await button(page, 'It is not').click(); await expect(says(page, 'Nothing was opened.')).toBeVisible();
+  await expect(says(other, 'Your other device said no. Nothing was opened.')).toBeVisible({ timeout: 10_000 }); await expect(other.locator('[data-digits]')).toHaveCount(0); await button(other, 'Start again').click(); await expect(other.locator('svg.code')).toBeVisible(SLOW);
+});
 test('a second device with six digits: the same on both, and in only after both said yes', async ({ context }) => {
   await context.grantPermissions(['clipboard-write']); const page = await context.newPage(); await begun(page); const key = await paperKey(page); await goes(page, '#/devices'); await button(page, 'Let another device in').click(); await expect(says(page, 'This needs your lock.')).toBeVisible(SLOW); await expect(page.locator('svg.code')).toHaveCount(0); await typeKey(page, key); await expect(page.locator('svg.code')).toBeVisible(SLOW);
   await button(page, 'Copy the link').click(); const link = await pasted(page); expect(link).toMatch(new RegExp(`^http://localhost:${ONE}/link#[\\w-]{43}$`));
@@ -211,7 +226,7 @@ test('two tabs of one browser: the vault goes with the records to the tab in fro
 const sayYes = async (page: Page) => { await goes(page, '#/leaves'); await button(page, 'Yes, my words may go').click(); await expect(button(page, 'Stop sending my words')).toBeVisible(); };
 const HARD = 'zephyr quilt marmalade ponder', heard = () => world<string[]>('heard');
 test('a sentence that the device cannot read goes to the model only after a yes, and nothing with it says who asks', async ({ context }) => {
-  const page = await context.newPage(); await begun(page); await say(page, HARD); await expect(says(page, 'Kept. To read that, I need your yes.')).toBeVisible(); await page.waitForTimeout(1500); expect(await heard()).toEqual([]);
+  const page = await context.newPage(); await begun(page); await say(page, HARD); await expect(says(page, 'I wrote that down under Notes. I do not understand it without help.')).toBeVisible(); await page.waitForTimeout(1500); expect(await heard()).toEqual([]);
   await sayYes(page); await hasTask(page, 'Oil the gate'); const all = await heard(); expect(all.length).toBeGreaterThan(0); expect(all[0]).toContain('zephyr'); expect(all[0]).not.toMatch(/Bearer|"user_id"|metadata/); await onlyLocked('zephyr');
 });
 /** The words that "What I used" shows for the sentence at the top of the list of what left. */

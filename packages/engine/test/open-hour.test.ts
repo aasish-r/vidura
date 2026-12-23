@@ -83,7 +83,7 @@ test('with only a part of the day, or with no hour at all, the question rings on
   ] as const) { const { e, say } = life(); await say(words, A('task', { what: 'thyroid tablet', ...act })); const rs = await asked(e); assert.deepEqual(rs.map(when), [at], words); assert.equal(rs[0].locked, line); assert.ok(rs[0].buttons.length <= 3); }
 });
 test('a phone does the ringing, so a browser beside it says nothing about it', async () => {
-  const { e, say } = life(); const t = await say('thyroid tablet at 6', A('task', { what: 'thyroid tablet', time: '18:00' })); assert.equal(t.mayRing, true); await e.run({ do: 'choose', turn: t.id, key: 'h18' }); assert.equal((await e.once('turn', { id: t.id })).mayRing, true, 'also once it is filed');
+  const { e, say } = life(); const t = await say('thyroid tablet at 6', A('task', { what: 'thyroid tablet', time: '18:00' })); assert.equal(t.mayRing, true); await e.run({ do: 'choose', turn: t.id, key: 'h18' }); assert.equal((await e.once('turn', { id: t.id })).mayRing, undefined, 'filed: nothing is asked any more');
   assert.equal((await say('Call Asha at 7 pm', A('task', { what: 'call Asha', time: '19:00' }))).mayRing, undefined);
 });
 test('two medicines in one sentence: both ring, and the second is asked after the first', async () => {

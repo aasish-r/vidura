@@ -5,7 +5,7 @@ import { type Bytes, type PRF_INPUT, type PasskeyAnswer, type Passkeys, type Whi
 import { sign } from '../../crypto/src/identity.ts';
 import { opMsg } from '../../crypto/src/rules.ts';
 import { type Change, type Thing, packChange } from '@vidura/core';
-import { Account, Copied, Declined, Forgotten, KeyLost, LinkFailed, Refused, Removed, type Seeds, Shut, Unopenable } from '../src/account.ts';
+import { Account, Copied, Declined, Forgotten, KeyLost, LinkFailed, Refused, Removed, SaidNo, type Seeds, Shut, Unopenable } from '../src/account.ts';
 import { decode, encode } from '../src/cbor.ts';
 import { MemoryServer } from '../src/memory.ts';
 import { tagOf } from '../src/merge.ts';
@@ -349,4 +349,11 @@ test('a server that rests while two devices meet is waited out, and they still m
   const tired = () => { let asked = 0; return t.server.transport((call, _, after) => { if (!after && linking.has(call) && asked++ % 4 === 0) { rested++; throw new Resting(60_000); } }); };
   t.transport = tired(); const one = await t.device(phone.store, phone.wallet); t.transport = tired(); const two = await t.device(); await t.link(one, two); assert.ok(rested > 4, String(rested));
   assert.equal(two.account.holders.filter((h) => h.kind === 'device').length, 2);
+});
+test('the no of the first device looks to the server like its yes, and the ring counts more than a no', async () => {
+  const { sealNote } = await import('@vidura/crypto'), size = async (say: 'letIn' | 'refuse') => { const { t, phone } = await ready(), laptop = await t.device(), secret = newLinkSecret(), [old, fresh] = await Promise.all([phone.account.linkOther(secret), laptop.account.linkHere(secret)]); t.wire = []; await old[say](); const last = t.wire.filter((w) => w.call === 'linkPut'); if (say === 'refuse') { assert.equal(await fresh.refused(), true); await assert.rejects(fresh.come(), SaidNo); assert.equal(phone.account.holders.filter((h) => h.kind === 'device').length, 1); } else await fresh.come(); assert.equal(last.length, 1); return last[0].bytes.length; };
+  assert.equal(await size('letIn'), await size('refuse'));
+  // Whoever photographed the code leaves a no in the place of the last note. The person has said yes, and the device is in.
+  const { t, phone } = await ready(), laptop = await t.device(), secret = newLinkSecret(), [old, fresh] = await Promise.all([phone.account.linkOther(secret), laptop.account.linkHere(secret)]);
+  await old.letIn(); const { call } = t.transport; t.transport.call = (async (c: Call, body: never, as?: Pass) => (c === 'linkGet' ? { body: sealNote(secret, 'old3', utf8('no')) } : call.call(t.transport, c, body, as))) as typeof call; await fresh.come(); assert.ok(laptop.account.vault);
 });

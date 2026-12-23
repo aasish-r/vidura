@@ -24,7 +24,7 @@ test('the question stands on the day with its hours and "No reminder", and goes 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   await page.screenshot({ path: `pictures/${info.project.name}/OpenHour.png` });
   if (browserName === 'chromium') { await page.reload(); await expect(asks).toBeVisible(); }   // the WebKit of the tests keeps nothing over a reload
-  await asks.getByRole('button', { name: '18:00' }).click(); await expect(asks).toHaveCount(0); await expect(page.locator('main')).toContainText(/at 18:00 each evening|every day at 18:00/); await expect(page.getByRole('button', { name: 'Undo' }).first()).toBeVisible();
+  await asks.getByRole('button', { name: '18:00' }).click(); await expect(asks).toHaveCount(0); await expect(page.locator('main')).toContainText(/at 18:00 each evening|every day at 18:00/); await expect(page.locator('main')).not.toContainText('cannot'); await expect(page.getByRole('button', { name: 'Undo' }).first()).toBeVisible();
 });
 test('notifications are off: that stands under the question at once, with the way to the settings', async ({ page, look }, info) => {
   await phone(page, 'no'); await begin(page); await expect(page.getByText(OFF).first()).toBeVisible(); await today(page, look); await expect(page.locator('.asks')).toContainText(OFF);
@@ -32,4 +32,11 @@ test('notifications are off: that stands under the question at once, with the wa
   await page.locator('.asks').getByRole('button', { name: 'Open settings' }).click(); expect(await page.evaluate(() => (globalThis as unknown as { asked: string[] }).asked.length)).toBe(1);
   await page.evaluate(() => { (globalThis as unknown as { leave: string }).leave = 'yes'; document.dispatchEvent(new Event('visibilitychange')); }); await expect(page.getByText(OFF)).toHaveCount(0);
 });
-test('a browser says so as well', async ({ page }) => { await begin(page); await expect(page.getByText(PAGE).first()).toBeVisible(); });
+test('notifications are off: the answer says so itself, with the way to switch them on, and no longer once they are on', async ({ page, look }) => {
+  await phone(page, 'no'); await begin(page); await page.getByRole('button', { name: '18:00' }).click(); const voice = page.locator('main'); await expect(voice).toContainText('Notifications are off, so I cannot call you then.'); await expect(voice).not.toContainText('I will ask'); void look;
+  await page.getByRole('button', { name: 'Open settings' }).click(); expect(await page.evaluate(() => (globalThis as unknown as { asked: string[] }).asked.length)).toBe(1);
+  await page.evaluate(() => { (globalThis as unknown as { leave: string }).leave = 'yes'; document.dispatchEvent(new Event('visibilitychange')); }); await expect(voice).not.toContainText('Notifications are off'); await expect(page.getByRole('button', { name: 'Open settings' })).toHaveCount(0);
+});
+test('a browser says so as well, under the question, and then in the answer itself and nowhere else', async ({ page }) => {
+  await begin(page); await expect(page.getByText(PAGE).first()).toBeVisible(); await expect(page.locator('main')).not.toContainText('remind you'); await page.getByRole('button', { name: '18:00' }).click(); await expect(page.locator('main')).toContainText('This page cannot ring, so I cannot call you then.'); await expect(page.getByText(PAGE)).toHaveCount(0); await expect(page.locator('main')).not.toContainText('I will ask');
+});

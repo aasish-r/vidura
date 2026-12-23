@@ -19,6 +19,9 @@ const BREAKS = [
   ['a sentence waits for ever though the connection is back', 'src/say/say.ts', 'toRead = none ? s : undefined; if', 'toRead = undefined; if', 'the page says that this is why'],
   ['one try is all, and the connection was not quite there', 'src/say/say.ts', 'tries < PAUSES.length)', 'tries < 0)', 'online before anything can be fetched'],
   ['words that somebody has changed are taken from the bar', 'src/say/say.ts', 'draft.value.trim() !== s.text || hearing.value', 'hearing.value', 'whoever has changed the words meanwhile'],
+  ['the engine never hears what the phone allows', 'src/phone.ts', "void e.run({ do: 'ringing', ring });", 'void ring;', 'the answer says so itself'],
+  ['an answer with notifications off leads nowhere', 'src/screens/say/turn.tsx', '{t.ringsOff && <LetRing />}', '', 'the answer says so itself'],
+  ['a sent sentence is not put away', 'src/say/say.ts', 'away = keep(waitingAs(s), s)', 'away = Promise.resolve()', 'sent as the app closes'],
   ['kept words are not locked', 'src/keep.ts', "await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(now)))", 'new TextEncoder().encode(JSON.stringify(now)).buffer', 'cannot be read as text'],
   ['kept words are not locked', 'src/keep.ts', "await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(now)));", 'new TextEncoder().encode(JSON.stringify(now)).buffer;', 'cannot be read as text'],
   ['the sentence waits for its answer', 'src/say/say.ts', "  show({ id: s.id, said, at: status.value?.moment ?? '', state: 'reading', became: [] });\n", '', 'on the page at once'],
@@ -201,7 +204,7 @@ const BREAKS = [
   ['a no is smaller than a yes', 'src/parts/leave.tsx', '<Button small onClick={() => void answer(false)}>', '<Button look="text" onClick={() => void answer(false)}>', 'stands under the first sentence'],
   ['the no goes out of sight where the text is large', 'src/look/first.css', '.may-go { position: sticky;', '.may-go { position: static;', 'in sight at 390 by 780'],
   ['somebody says yes to a question they cannot see', 'src/parts/leave.tsx', '<p>{w.ask}</p>\n        <Pair>', '<Pair>', 'in sight at 320 by 568'],
-  ['a no leads nowhere', 'src/screens/say/turn.tsx', "{t.unread === 'held' && t.state === 'kept' && t.alone?.task && <div", '{false && <div', 'stands under the first sentence'],
+  ['a no leads nowhere', 'src/screens/say/turn.tsx', "{t.unread === 'held' && t.state === 'kept' && !t.noTask && t.alone?.task && <div", '{false && <div', 'stands under the first sentence'],
   ['every browser is offered an icon', 'src/phone.ts', 'n.standalone === false && (', '!n.standalone || (', 'no other browser is offered'],
   ['a file that found no room is called saved', '../../packages/phone/src/android.ts', "code === 'stopped' ? code :", "code === 'stopped' ? 'saved' :", 'goes where the person says'],
   ['a long save says nothing', 'src/screens/say/turn.tsx', '<Saving />', '', 'says how far it is'],
@@ -215,6 +218,7 @@ const BREAKS = [
   ['words leave squeezed and not locked', '../../packages/sync/src/sync.ts', "return this.#account.lock.seal({ at: 'box', dev: this.#meta.dev, n }, plain); }", "const locked = this.#account.lock.seal({ at: 'box', dev: this.#meta.dev, n }, plain), more = plain, all = new Uint8Array(locked.length + more.length); all.set(locked); all.set(more, locked.length); return all; }", 'keeps what is said only locked', 'world'],
   ['the browser is never asked to keep the records', 'src/engine.ts', 'void (ASKS_ALOUD ?', 'void (true ?', 'asked to keep the records', 'world'],
   ['what came of locking is gone before it is read', 'src/screens/keys/devices.tsx', 'if (done.value) return', 'if (done.value && when) return', 'two browsers, one life', 'world'],
+  ['the no of the lock lies under its yes, out of sight', 'src/look/parts.css', '  .pair.beside { grid-template-columns: repeat(2, minmax(0, 1fr)); }', '', 'seen together at 360', 'world'],
   ['the invite stays in the address', 'src/arrival.ts', "  history.replaceState(null, '',", "  void (null, '',", 'shown once, a wrong one', 'world'],
   ['the button always says fingerprint', 'src/own.ts', 'own(line, OWN)', 'own(line)', 'has the word for the device it is on'],
   ['whoever comes back has to look for the way in', 'src/look/first.css', '.first .back-again { margin: -24px 0 -8px; }', '.first .back-again { order: 9; }', 'finds the way in before anything else'],
@@ -240,6 +244,13 @@ const BREAKS = [
   ["a yes and a no to ringing say each other's line", "src/parts/offer.tsx", "end(yes ? COPY.willRing : COPY.noRing", "end(yes ? COPY.noRing : COPY.willRing", "leave to ring is asked"],
   ["nothing says that it is being read", "src/screens/say/turn.tsx", "slow.value = true; }, 1000)", "slow.value = true; }, 100000)", "in the first second"],
   ["\"Reading that.\" flashes up at every sentence", "src/screens/say/turn.tsx", "slow.value = true; }, 1000)", "slow.value = true; }, 10)", "in the first second"],
+  // ---- Which tablet, and at 7 to 1 (#77)
+  ["two buttons that both say only \"Taken\"", "src/parts/rows.tsx", "{markOf(row)}</Button>", "{row.mark}</Button>", "two tablets that wait"],
+  ["the button does not say its hour", "src/parts/rows.tsx", "[row.note, row.time?.from].filter(Boolean).join(' ')", "row.note", "two tablets that wait"],
+  ["\"not marked\" is as pale as before", "src/look/parts.css", "--attention: var(--attention-firm); ", "", "two tablets that wait"],
+  ["the hour of a tablet is as pale as before", "src/look/parts.css", "{ --ink-2: var(--ink-firm); ", "{ ", "two tablets that wait"],
+  ["every row is drawn like a medicine", "src/parts/rows.tsx", "(x?.dose ? ' about-dose' : '')", "' about-dose'", "two tablets that wait"],
+  ["the page slides away under the finger", "src/parts/rows.tsx", "{ minHeight: `${own.tall}px` }", "undefined", "two tablets that wait", "chromium-large"],
 ];
 
 // --lines: only whether each line to break is still there, and the test that must notice it. Some seconds, and no browser. Run it whenever you move a line or call a test something else, and after each merge.

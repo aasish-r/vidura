@@ -14,7 +14,7 @@ async function person() {
 const BINS = { do: 'task', what: 'put the bins out', day: 'mon', repeat: 'weekly' }, MONDAYS = ['12-21', '12-28', '01-04', '01-11', '01-18'], YOGA = { do: 'event', what: 'yoga', day: 'mon', time: '19:00', repeat: 'weekly' };
 test('a day that is left out is left out and said, also when the reader took it for the first one, and an hour that is tapped keeps it', async () => {
   for (const act of [BINS, { ...BINS, day: '2026-12-28' }, undefined]) {
-    const { e, say, days } = await person(), t = await say('Remind me to put the bins out every Monday except 28 December', act); assert.match(t.question!.text, /^Except Mon 28\. This does not ring yet/); assert.deepEqual(days(), MONDAYS.filter((d) => d !== '12-28')); await e.run({ do: 'choose', turn: t.id, key: t.question!.options[0].key }); assert.deepEqual(days(), MONDAYS.filter((d) => d !== '12-28'), 'with its hour'); assert.match((await e.once('turn', { id: t.id })).line!, /[Ee]xcept Mon 28/);
+    const { e, say, days } = await person(), t = await say('Remind me to put the bins out every Monday except 28 December', act); assert.match(t.question!.text, /^Except Mon 28\. This page cannot ring/); assert.deepEqual(days(), MONDAYS.filter((d) => d !== '12-28')); await e.run({ do: 'choose', turn: t.id, key: t.question!.options[0].key }); assert.deepEqual(days(), MONDAYS.filter((d) => d !== '12-28'), 'with its hour'); assert.match((await e.once('turn', { id: t.id })).line!, /[Ee]xcept Mon 28/);
     const rings = await new Promise<string[]>((yes) => { const stop = e.agenda((a) => { yes(a.entries.filter((x) => /bins/i.test(x.title)).map((x) => new Date(x.at + 19_800_000).toISOString().slice(5, 10))); queueMicrotask(() => stop()); }); }); assert.ok(rings.includes('12-21') && rings.includes('01-04') && !rings.includes('12-28'), rings.join()); e.stop();
   }
 });
@@ -26,7 +26,7 @@ test('several days, a week, a month, and this one: each is left out, and the ans
   const second = await person(); await second.say('Remind me to call the bank tomorrow'); const t = await second.say('Yoga every Monday at 7 pm but not on 4 January', YOGA); assert.match(t.line!, /Except Mon 4 Jan\./, 'also when it is not the first sentence');
 });
 test('an exception that is not understood is said back, also where the hour is asked', async () => {
-  const { say } = await person(); await say('Remind me to call the bank tomorrow'); const t = await say('Remind me to put the bins out every Monday except in the holidays', BINS); assert.match(t.question!.text, /I did not understand “except[^”]*holidays”\. This does not ring yet/);
+  const { say } = await person(); await say('Remind me to call the bank tomorrow'); const t = await say('Remind me to put the bins out every Monday except in the holidays', BINS); assert.match(t.question!.text, /I did not understand “except[^”]*holidays”\. This page cannot ring/);
 });
 test('another hour on one day is no day off: nothing is left out, and it is said that it was not understood', async () => {
   const { say, days } = await person(); await say('Remind me to call the bank tomorrow'); const t = await say('Yoga every Monday at 7 pm but on 4 January at 8 pm', YOGA); assert.deepEqual(days().filter((d) => MONDAYS.includes(d)), MONDAYS); assert.doesNotMatch(t.line!, /[Ee]xcept/); assert.match(`${t.line} ${t.question?.text}`, /did not understand/);

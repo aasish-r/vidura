@@ -3,6 +3,8 @@
 // No native speaker has read this list.
 import { addDays, type Day, dow } from '@vidura/core';
 import { bare } from './daywords.ts';
+import { dayOf, isTomorrow, LANGS, monthOf, MONTHS, TOMORROW } from './day-names.ts';
+export { dayOf, isTomorrow, monthOf };
 import { resolveDay } from './days.ts';
 import { HOURS } from './clock.ts';
 import { later } from './later.ts';
@@ -14,7 +16,6 @@ export interface Said extends Rhythm { rest: string; odd?: string; dates?: true 
 export const TOO = /(?<!\p{L})(?:every|each|daily|weekly|monthly|yearly|annually|fortnightly|quarterly|alternate|(?:once|twice|thrice|\d+ times|two times|three times) (?:an?|per|in an?|every)|on (?:week(?:day|end)s|(?:mon|tues|wednes|thurs|fri|satur|sun)days))(?!\p{L})/iu;
 
 /** A week, a month and a year in every language the platform knows, one, two and many of them, with how people write them besides. For a sentence they are one sign each. */
-const LANGS = 'en hi es pt fr de it te ta kn ml mr bn gu pa or ur nl sv da fi pl cs hu ro ru uk el tr ar fa he id vi fil sw ja zh ko th ka hy km lo my si am mn kk uz az bg sr hr sk sl et lv lt sq mk ca eu gl is ne as sd ps ku'.split(' ');
 const UNITS = later((): Map<string, 'WK' | 'MO' | 'YR'> => {
   const out = new Map<string, 'WK' | 'MO' | 'YR'>([...'hafta hafton hafte haphte haphta varam vaaram varaniki vaaraniki varalu vaaraalu varala vaarala varattirku vaarathukku varattil athvada athvadya athvadyat athvadyatun soptaho shoptaho soptahe semanas'.split(' ').map((w) => [w, 'WK'] as const), ...'mahina mahinon mahine mahinya mahinyat nela nelaku nelalu nelala masam maasam masattirku tingalu tingalige mash mase monats monatlich'.split(' ').map((w) => [w, 'MO'] as const), ...'saal varsham jahres'.split(' ').map((w) => [w, 'YR'] as const)]);
   for (const code of LANGS) for (const [unit, as] of [['week', 'WK'], ['month', 'MO'], ['year', 'YR']] as const) { const f = new Intl.NumberFormat(code, { style: 'unit', unit, unitDisplay: 'long' }); for (const n of [1, 2, 3, 5]) for (const w of f.format(n).split(/[\s\u00a0]+/)) { const b = bare(w).replace(/[\p{Nd}.,]/gu, ''); if (b.length > 2 && !/^(?:sal|nam|ano|mas|let|vit|any|leto|leta|luna|mesa)$/.test(b) && !out.has(b)) out.set(b, as); } }
@@ -32,18 +33,7 @@ const ODD_INSIDE = /隔日|週|周|주\s?\d|주일|주간|[每毎][月年]|[一�
 /** "Weekly", in one word. */
 const ADVERBS: [RegExp, 'weeks' | 'months', number][] = [[/^(?:weekly|semanal(?:mente)?|hebdomadaires?|wochentlich|settimanal\w*|saptahik|haftawar|haftalik)$/, 'weeks', 1], [/^(?:fortnightly|quinzenal(?:mente)?|quincenal(?:mente)?|vierzehntagig|quindicinal\w*|pakshik)$/, 'weeks', 2], [/^(?:monthly|mensual(?:mente)?|mensal(?:mente)?|mensuel\w*|monatlich|mensil\w*|masik|mahinevar)$/, 'months', 1], [/^(?:quarterly|trimestral(?:mente)?|trimestriel\w*|vierteljahrlich|trimestral\w*)$/, 'months', 3], [/^(?:yearly|annually|anual(?:mente)?|annuel\w*|jahrlich|annual\w*|varshik|salana)$/, 'months', 12]];
 
-/** The days by their names, from the platform itself, with the ways people shorten, double and spell them. `many`: a form that means each of them. */
-const dayNames = later((): Map<string, number> => {
-  const out = new Map<string, number>(), add = (w: string, i: number) => { const b = bare(w); if (b.length > 2 && !out.has(b)) out.set(b, i); };
-  for (const code of 'en hi mr te ta kn ml bn gu pa or ur es pt fr de it nl sv da fi pl cs hu ro ru uk el tr'.split(' ')) for (let i = 0; i < 7; i++) { const w = new Intl.DateTimeFormat(code, { weekday: 'long', timeZone: 'UTC' }).format(Date.UTC(2026, 11, 20 + i)).split(/[\s-]/)[0]; if (w.length > 3) add(w, i); }
-  ['sun ravivar raviwar itvaar itwar itvar aaditvar adivaram domingo domenica', 'mon somvar somwar somavaram lunedi segunda', 'tue tues mangalvar mangalwar mangal mangalavaram martedi terca', 'wed weds budhvar budhwar budh budhavaram mercoledi quarta', 'thu thur thurs guruvar guruwar veervar brihaspativar guruvaram giovedi quinta', 'fri shukravar shukrawar shukra sukravaram venerdi sexta', 'sat shanivar shaniwar shanivaram sabado sabato'].forEach((all, i) => { for (const w of all.split(' ')) add(w, i); });
-  return out;
-});
-const MANY: [RegExp, string][] = [[/^(.+(?:day|di|dag|tag))s$/, '$1'], [/^(sunday|monday|tuesday|wednesday|thursday|friday|saturday|domingo|sabado|segunda|terca|quarta|quinta|sexta|dimanche|sabato)s$/, '$1'], [/^(.+dag)en$/, '$1'], [/^(sun|mon|tue|wed|thu|fri|sat)s$/, '$1']], ALWAYS = /^(?:lunes|martes|miercoles|jueves|viernes)$/;
-/** "सात" is seven, and "sat" only once it is in Latin letters: the short English names count only where they were written so. */
-export const dayOf = (w: string): { i: number; many: boolean } | undefined => { const all = dayNames(), b = bare(w); if (b.length < 5 && SHORT.test(b) && !/^[\p{Script=Latin}\p{M}]+$/u.test(w)) return undefined; const i = all.get(b); if (i !== undefined) return { i, many: false }; for (const [re, as] of MANY) { const one = b.replace(re, as), n = one === b ? undefined : all.get(one); if (n !== undefined) return { i: n, many: true }; } return undefined; };
-
-const SHORT = /^(?:sun|mon|tues?|weds?|thurs?|thu|thur|fri|sat|sats|suns|mons)$/;
+const ALWAYS = /^(?:lunes|martes|miercoles|jueves|viernes)$/;
 const DAY = String.raw`(?:D\d)`, ART = String.raw`(?:on|the|los|el|las|le|la|les|am|an|den|os|o|as|aos|nos|no|na|nas|di|il|i|ai) `, AND = String.raw`(?: ,)?(?: (?:and|or|y|e|et|und|o|ou|oder|aur|ya|mariyu|matrum|marrum|mattu|&|\/))?`, LIST = `${DAY}(?:${AND} (?:${ART})?${DAY})*`;
 const NOT = '(?:but not|but never|and not|and never|not|never|except for|except|excluding|apart from|other than|but|menos|excepto|salvo|exceto|sauf|pas|ausser|aber nicht|nicht|tranne|eccetto|non|nunca|jamais|mai|behalve|no(?= (?:los|el) ))', OFF = String.raw`(?: (?:ko|ke|ka|din|nu))*(?: (?:nahi+n?|na+hi+n?|chh?o[dr]\w*|mat|band|vad+u|tap+a|beda|venda))(?: (?:kar|ke|karke|siva+y))?`;
 const EACH = '(?:only on|every|each|only|just|sirf|keval|har|nur|solo|somente|apenas|seulement|cada|todos los|todas las|todos os|todas as|toda|todo|chaque|tous les|toutes les|jeden|jede|jedes|ogni|tutti i|tutte le|prati|elke|iedere)', COUNT: Record<string, number> = { two: 2, second: 2, other: 2, alternate: 2, three: 3, third: 3, four: 4, dos: 2, tres: 3, dois: 2, deux: 2, trois: 3, zwei: 2, zweiten: 2, drei: 3, dritten: 3, due: 2, tre: 3, do: 2, doosre: 2, dusre: 2, teen: 3 };
@@ -55,8 +45,6 @@ const EVERY = re(`(?:every|each|once every|once in|once in every) ${NUM} days?|(
 const ONCE = '(?:once|one time|1 time|ek baar|una vez|uma vez|une fois|einmal|una volta)', EV = '(?:every|each|har|cada|a cada|toda|todas as|todos os|todas las|todos los|todo|tous les|toutes les|chaque|jeden|jede|jedes|alle|ogni|tutti i|tutte le|tutti gli|prati|dar|proti|ovvoru|ella|elke|iedere|om de|varje|var|hver|joka|co|kazdy|kazda|her|setiap|moi|tuwing|kila)';
 const UNITED = re(`(?:${ONCE} )?(?:in )?${EV}(?: (?!WK|MO|YR)(\\S+))? (WK|MO|YR)(?: (?:mein|me|ko|okasari|oru murai))?(?: (?:${ONCE}|ek din))?`), ONCE_A = re(`${ONCE} (?:a|per|in a|por|a la|al|par|pro|die|in der|pro|im|alla|al|ao) (WK|MO|YR)|(WK|MO|YR)(?: (?:mein|me|ko))? (?:ek (?:baar|bar|din|dafa)|okasari)|${ONCE} (?:in )?(?:every )?(\\d{1,2}) (WK|MO|YR)`), FORTNIGHT = re(`(?:${ONCE} )?(?:${EV}|a|per) fortnight`);
 const NTH = re(`(?:on )?(?:the |el |le |il |am |dia )?(\\d{1,2})(?:st|nd|rd|th|er)? (?:of |de |di |del |do |da )?${EV} MO|${EV} MO (?:on )?(?:the |el |le |il |dia |am )?(\\d{1,2})(?:st|nd|rd|th|er)|${EV} MO (?:ki |ke |ko )?(\\d{1,2}) (?:tareekh|tarikh|taareekh|tarik)(?: ko)?`), TURN = re(`(?:on )?(?:(?:every|each|har|jeden|ogni|cada|un) (?:other|alternate|second|2nd|doosre|dusre|zweiten|secondo)|alternate) (${DAY})`);
-/** "Tomorrow", in one word that means nothing else. "Kal" is also yesterday, and "morgen" and "mañana" are also the morning. */
-const TOMORROW = later((): Set<string> => { const out = new Set(['tmrw', 'repu', 'naale', 'nale', 'naalai', 'naalaikku', 'udya']); for (const code of LANGS) { const w = bare(new Intl.RelativeTimeFormat(code, { numeric: 'auto' }).format(1, 'day')); if (w.length > 3 && /^[\p{L}\p{M}]+$/u.test(w) && !/^(?:kal|morgen|manana|main[ae]|huomenna morgen)$/.test(w)) out.add(w); } return out; });
 /** What turns a day into something else than its date: "next Friday", "by Friday", "the Friday before". */
 const TURNS = /(?<!\p{L})(?:next|last|previous|past|by|before|until|till|after|since|from|ago|every|each|not|never|no|than|proximo|proxima|pasado|pasada|passado|passada|que vem|prochaine?|derniere?|nachsten?|letzten?|prossim[oa]|scors[oa]|bis|vor|nach|seit|ab|avant|apres|depuis|jusqu|des|antes|despues|depois|desde|ate|hasta|prima|dopo|fino|tak|se|pehle|baad|agle|agla|pichhl[ea]|varaku|munde|tarvata)(?!\p{L})/u;
 /** The one day that a sentence says: a day of the week, tomorrow, or a date. Two of them, or one with a word that turns it, are none, and neither is a name: "Black Friday". */
@@ -76,10 +64,6 @@ const ODD = new RegExp(`(?<=^| )(?:(?:twice|thrice|\\S+ times|\\S+ days?) (?:an?
 const WEEKDAYS = re('(?:(?:on|every) )?(?:the )?(?:weekdays?|working days?)'), WEEKENDS = re('(?:(?:on|every|at) )?(?:the )?weekends?|(?:los )?fines de semana|(?:nos |aos )?fins de semana|(?:le |les )?week ends?|am wochenende|(?:nel |nei )?weekend');
 const FROM = re(`(?:from|starting|beginning|start|desde|a partir de|a partir del|a partir do|ab|dal|da|a partir du|des) (?:on )?(?:${ART})?(?:next )?(${DAY}|next WK|tomorrow)(?: on| onwards?)?|(${DAY}) se(?: (?:shuru|le kar|lekar))?`), UNTIL = re(`(?:until|till|til|up to|hasta|ate|jusqu a|jusqu au|bis|fino a) (?:${ART})?(?:next )?(${DAY})|(${DAY}) tak`);
 
-/** The months by their names, in the languages whose dates are read. */
-const MONTHS = later((): Map<string, number> => { const out = new Map<string, number>(); for (const code of ['en', 'hi', 'es', 'pt', 'fr', 'de', 'it', 'te', 'ta', 'kn', 'ml', 'mr', 'bn', 'gu']) for (const month of ['long', 'short'] as const) for (let i = 0; i < 12; i++) { const w = bare(new Intl.DateTimeFormat(code, { month, timeZone: 'UTC' }).format(Date.UTC(2026, i, 15))).replace(/[^\p{L}]/gu, ''); if (w.length > 2 && !out.has(w)) out.set(w, i + 1); } out.set('sept', 9); return out; });
-export const monthOf = (w: string): number | undefined => { const b = bare(w); return b.length > 2 ? MONTHS().get(b) : undefined; };
-export const isTomorrow = (w: string): boolean => TOMORROW().has(bare(w));
 /** The next such date there is. A day that this month does not have is none. */
 export function dateOf(day: number, month: number | undefined, today: Day): Day | undefined {
   const [y, m] = [+today.slice(0, 4), +today.slice(5, 7)]; for (let i = 0; i < (month ? 2 : 13); i++) { const at = month ? new Date(Date.UTC(y + i, month - 1, day)) : new Date(Date.UTC(y, m - 1 + i, day)), text = at.toISOString().slice(0, 10); if (at.getUTCDate() === day && text >= today) return text; } return undefined;

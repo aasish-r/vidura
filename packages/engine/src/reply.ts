@@ -22,6 +22,7 @@ export interface Reply {
   here?: Go;                     // state `reading`, said on Notes: where, so that it is still a note if the app ended before it was filed
   care?: Turn['care']; sealedKind?: string;
   wish?: Answer['wish'];         // what may be offered to the people who make Vidura
+  asksDose?: true;               // a question about a tablet: no task is offered for it
   uses?: Id[]; facts?: { text: string; about?: Id }[];
   waits?: Waits; provisional?: true;
   /** The records this answer was made from, by name or by their words. When one of them is forgotten, every device takes the answer out, and `lost` is what is left (core/taken.ts). */
@@ -39,6 +40,8 @@ export const waits = (h: Happening): boolean => h.act === 'said' && !!replyOf(h)
 /** A sentence waits this many days to be read. After that it stays as it was said, and nothing may promise otherwise. */
 export const WAITS_DAYS = 30;
 export const waitedOut = (h: Happening, today: Day): boolean => waits(h) && replyOf(h)!.state === 'kept' && h.when.day < addDays(today, -WAITS_DAYS);
+/** Held, and it can become a task with one tap. */
+export const canBeTask = (h: Happening): boolean => isHeld(h) && !replyOf(h)!.asksDose;
 export const isHeld = (h: Happening): boolean => waits(h) && replyOf(h)!.waits === 'held';
 export const CONSENT = 'reads:model';
 /** That words once went to a model, and nothing about them. It outlives the sentences: "Forget everything" must say that a provider may still have something. */

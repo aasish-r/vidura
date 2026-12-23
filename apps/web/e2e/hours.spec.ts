@@ -32,13 +32,14 @@ test('notifications are off: that stands under the question at once, with the wa
   await page.locator('.asks').getByRole('button', { name: 'Open settings' }).click(); expect(await page.evaluate(() => (globalThis as unknown as { asked: string[] }).asked.length)).toBe(1);
   await page.evaluate(() => { (globalThis as unknown as { leave: string }).leave = 'yes'; document.dispatchEvent(new Event('visibilitychange')); }); await expect(page.getByText(OFF)).toHaveCount(0);
 });
+// On a wide page the day stands beside the answer and asks the same, so the tap is made in the answer.
 test('notifications are off: the answer says so itself, with the way to switch them on, and no longer once they are on', async ({ page, look }) => {
-  await phone(page, 'no'); await begin(page); await page.getByRole('button', { name: '18:00' }).click(); const voice = page.locator('main'); await expect(voice).toContainText('Notifications are off, so I cannot call you then.'); await expect(voice).not.toContainText('I will ask'); void look;
+  await phone(page, 'no'); await begin(page); await page.locator('main').getByRole('button', { name: '18:00' }).click(); const voice = page.locator('main'); await expect(voice).toContainText('Notifications are off, so I cannot call you then.'); await expect(voice).not.toContainText('I will ask'); void look;
   await page.getByRole('button', { name: 'Open settings' }).click(); expect(await page.evaluate(() => (globalThis as unknown as { asked: string[] }).asked.length)).toBe(1);
   await page.evaluate(() => { (globalThis as unknown as { leave: string }).leave = 'yes'; document.dispatchEvent(new Event('visibilitychange')); }); await expect(voice).not.toContainText('Notifications are off'); await expect(page.getByRole('button', { name: 'Open settings' })).toHaveCount(0);
 });
 test('a browser says so as well, under the question, and then in the answer itself and nowhere else', async ({ page }) => {
-  await begin(page); await expect(page.getByText(PAGE).first()).toBeVisible(); await expect(page.locator('main')).not.toContainText('remind you'); await page.getByRole('button', { name: '18:00' }).click(); await expect(page.locator('main')).toContainText('This page cannot ring, so I cannot call you then.'); await expect(page.getByText(PAGE)).toHaveCount(0); await expect(page.locator('main')).not.toContainText('I will ask');
+  await begin(page); await expect(page.getByText(PAGE).first()).toBeVisible(); await expect(page.locator('main')).not.toContainText('remind you'); await page.locator('main').getByRole('button', { name: '18:00' }).click(); await expect(page.locator('main')).toContainText('This page cannot ring, so I cannot call you then.'); await expect(page.getByText(PAGE)).toHaveCount(0); await expect(page.locator('main')).not.toContainText('I will ask');
 });
 for (const where of ['under the answer', 'on the day'] as const) test(`"Another time" takes the day and the hour in one step ${where}, today chosen, and an hour that is over is said there`, async ({ page, look }, info) => {
   await phone(page, 'yes'); await page.goto('/'); await page.getByRole('button', { name: 'Madam' }).click(); await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill('Remind me to call Asha'); await page.keyboard.press('Enter'); await expect(page.getByRole('button', { name: 'In 10 minutes' }).first()).toBeVisible();

@@ -231,6 +231,10 @@ const BREAKS = [
   ['a newer page is told that it is too old', '../../packages/engine/src/relay.ts', "early: 'resting'", "early: 'old'", 'for the minutes in which', 'world'],
   ['words that came before there was a key for the model are put away', '../../packages/engine/src/turns.ts', "why === 'no' || why === 'alone' ? 'held'", "why === 'no' || why === 'alone' || why === 'resting' ? 'held'", 'before there is a key for the model', 'world'],
   ['a stopped copy is not said in the bell', 'src/screens/bell/bell.tsx', '{v?.notice && <p', '{v?.notice && !v.notice && <p', 'put back to an earlier day', 'world'],
+  // ---- Promises that no test held (proposal 024)
+  ["a yes and a no to ringing say each other's line", "src/parts/offer.tsx", "end(yes ? COPY.willRing : COPY.noRing", "end(yes ? COPY.noRing : COPY.willRing", "leave to ring is asked"],
+  ["nothing says that it is being read", "src/screens/say/turn.tsx", "slow.value = true; }, 1000)", "slow.value = true; }, 100000)", "in the first second"],
+  ["\"Reading that.\" flashes up at every sentence", "src/screens/say/turn.tsx", "slow.value = true; }, 1000)", "slow.value = true; }, 10)", "in the first second"],
 ];
 
 // --lines: only whether each line to break is still there, and the test that must notice it. Some seconds, and no browser. Run it whenever you move a line or call a test something else, and after each merge.

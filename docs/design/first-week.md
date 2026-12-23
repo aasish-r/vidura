@@ -58,7 +58,7 @@ With no address: *What should I keep an eye on? One thing is enough, or everythi
 
 ### The sentence · about 20 seconds
 
-The words become the dark bubble at once. Beneath it the results land one at a time, 80 ms apart, as the phone files them. No spinner in the first second. After that, one line in `meta`: "Reading that." After six seconds the phone stops waiting and says the offline line; the words are already kept.
+The words become the dark bubble at once. Beneath it the results land one at a time, 80 ms apart, as the phone files them. No spinner in the first second. After that, one line in `meta`: "Reading that." After sixteen seconds the phone stops waiting and says the offline line; the words are already kept. (Most sentences are read in two. Why sixteen: [041](../decisions/041-sonnet-reads.md).)
 
 ### FirstDone · about 25 seconds
 
@@ -105,7 +105,9 @@ Lines need weeks. Until a line has three readings it is a row with a count, not 
 
 ## The first week, day by day
 
-**One offer a day at most, and none on a bad day.** An offer that is ignored twice does not come back.
+**One offer a day at most, and none on a bad day.** An offer that is ignored twice does not come back. A bad day: words of anger, sadness, fear or pain on it, a day that was cleared, and the week after a death or after the care page. One thing is still asked then: for leave to ring, under a medicine that could not ring without it.
+
+Held by: `packages/engine/test/promises.test.ts` "on a bad day nothing is offered"; `packages/engine/test/promises.test.ts` "on a bad day a tablet that could not ring"; `apps/web/e2e/words.spec.ts` "leave to ring is asked"
 
 | Day | What Vidura may do unasked | Words |
 | --- | --- | --- |
@@ -115,12 +117,14 @@ Lines need weeks. Until a line has three readings it is a row with a count, not 
 | 3 | Offer the health hub, if sleep or steps were mentioned | "Sleep can come from your phone's health hub." |
 | 3 or 4 | Put a question in the say bar's list, once six things are in the week | "Can I take Friday off?" |
 | 4 | The recovery key. **The same day as the fingerprint** if this is the only device and the passkey cannot open the vault (R2) | As drawn |
-| 5 | Offer to read bank mail, if three payments were typed | "You have typed four payments. Your bank's mail could do that." |
+| 5 | Offer to read bank mail, if three payments were typed | "You have typed four payments. A statement from your bank could do that." |
 | Any, once | Offer the "Say it" tile on the phone, after the third sentence that was spoken. Shown on one day only, and never again after a no | "“Say it” can stand among your phone's quick settings. One press there, and I listen." |
 | 6 | Nothing | |
 | 7, Sunday, after 17:00 | Offer to place what has no day | *Three things have no day. Shall I place them?* With one thing, its name: *Call the landlord has no day. Shall I place it?* |
 
-**Two silent days:** nothing. **A week of silence:** nothing. There is no "we miss you". On the return, the day opens at now, one line says what matters, and the days between are blank and not counted.
+**Two silent days:** nothing. **A week of silence:** nothing. There is no "we miss you". On the return, the day opens at now, one line says what has a date this week, and the days between are blank and not counted. "The rest can wait" is said only when it is true: not beside a medicine, and not beside something that is late.
+
+Held by: `packages/engine/test/promises.test.ts` "after weeks away one line says"; `packages/engine/test/promises.test.ts` "beside a medicine nobody is told"
 
 ## Eight walks
 
@@ -160,6 +164,8 @@ Someone empties their head in one breath, and it lands in the right places while
 
 ### 2. The cost, seen (Ask, Bell, PlanWeek)
 
+**A wish, and not built** (the lead, 23 December 2026). Until it is, a future says its costs in words.
+
 Today the two futures are two lists of words. The philosophy promises more: the Goa line "bends by ₹600 in one future and stays whole in the other". Nobody drew the bend.
 
 - Inside each future, under "It costs", draw the parts that exist: the `strip` for a day that moves, or a short length of the line for a goal that bends. Same component, 10 to 40 px high. Nothing new to learn.
@@ -173,7 +179,7 @@ Nobody else hands you back what *you* said the last time you stood here.
 
 - Only their words, whole, with the date. In quotation marks and in Inter: the drawn screen sets them in Vidura's own italic, which makes them look like Vidura's opinion.
 - Once per choice. Only from a choice of the same kind, with the same person or the same cost.
-- **Never** words said in anger, grief or pain, unless asked for. If the phone cannot tell, it stays silent.
+- **Never** words said in anger, grief or pain, unless asked for. If the phone cannot tell, it stays silent. So nothing about health is quoted, nothing said on a bad day, and nothing in a script the rules cannot judge. Held by: `packages/engine/test/promises.test.ts` "words of anger, grief or pain never come back"; `packages/engine/test/promises.test.ts` "what was said after the last choice"
 - Both ways: the evening they were glad of, and the one they paid for.
 - **Bar:** in testing, "how did it know that?" and never "why is it bringing that up?"
 

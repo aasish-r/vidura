@@ -11,7 +11,7 @@ import { mealed, plain } from './meals.ts';
 import type { Medicine } from './hands.ts';
 import { namedIn, namesOne, saysMedicine, saysWhich } from './medicine.ts';
 import { isNumber } from './which.ts';
-import { rhythmIn } from './days-said.ts';
+import { rhythmIn, type Said } from './days-said.ts';
 import type { Rhythm } from './rhythm.ts';
 export { dayOfIt, rhythmOf, timed } from './when-said.ts';
 import { ending } from './shapes.ts';
@@ -79,6 +79,8 @@ export function wordsLeft(raw: string, name = ''): string {
 /** The words of it that no rule used. Where every word was understood there are none, and what the medicine is called is not one of them. */
 const left = (kept: string, medicines: Medicine[], names: string[]): string => (dosesAlone(kept, medicines, names) ?? dosesAlone(`remind me ${kept}`, medicines, names) ? '' : wordsLeft(kept, [doseAlone(kept, medicines, names, true)?.act.what, ...kept.split(/\s+/).filter((x) => namesOne(x) || namedIn(x, medicines).length > 0)].filter(Boolean).join(' ')));
 const HOURLY = new RegExp(String.raw`(?<!\p{L})(?:every|each|har|cada|a cada|toutes les|alle|ogni|prati|once every) (\d{1,2}|${COUNT.join('|')}|twelve|chaar|char|chhe|cheh|aath|barah|cuatro|seis|ocho|doce|quatro|oito|doze|quatre|six|huit|douze|vier|sechs|acht|zwolf|zwölf|quattro|sei|otto|dodici) ?(?:hours?|hourly|hrs?|h|ghant[ea]|horas?|heures?|stunden?|ore|gantal\w*)(?: (?:mein|me|ki|ke))?(?!\p{L})`, 'iu'), HOURS_OF: Record<string, number> = { twelve: 12, chaar: 4, char: 4, chhe: 6, cheh: 6, aath: 8, barah: 12, cuatro: 4, seis: 6, ocho: 8, doce: 12, quatro: 4, oito: 8, doze: 12, quatre: 4, huit: 8, douze: 12, vier: 4, sechs: 6, acht: 8, zwolf: 12, zwölf: 12, quattro: 4, sei: 6, otto: 8, dodici: 12 };
+/** The days of a medicine alone. "In 3 days" and "for 3 days" are no "every 3 days". */
+export const daysOf = (said: string, today: Day): Said | undefined => rhythmIn(said.replace(AWAY, ' ').replace(LONG, ' '), today);
 export interface Apart {
   refused: Refused;
   /** Which days, in the person's own words (rhythm.ts). */

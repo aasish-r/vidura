@@ -90,6 +90,7 @@ test('once a day: what can change by itself is looked at without a build, and a 
   const ends = (days: number) => (c: Cloud) => { c.token = { status: 'active', expires_on: new Date(Date.now() + (days + 0.5) * 86_400_000).toISOString() }; };
   assert.match(await at(() => {}), /good for 90 more days[\s\S]*secrets are there[\s\S]*no preview[\s\S]*none has anything in it/); assert.match(await at((c) => { c.token = { status: 'active' }; }), /has no end/);
   assert.match(await at(ends(14)), /good for 14 more days/); assert.match(await at(ends(13)), /STOPPED .*ends in 13 days/); assert.match(await at(ends(13), look), /good for 13 more days\. Make a new one soon/); assert.match(await at((c) => { c.token = { status: 'expired' }; }, look), /STOPPED .*not good any more/);
+  assert.doesNotMatch(await at((c) => { c.made = false; }), /bucket|STOPPED/, 'the token that only reads has no right to the bucket, so the daily look asks nothing about it'); assert.match(await at((c) => { c.made = false; }, look), /STOPPED .*bucket/);
   for (const [spoil, says] of [[(c: Cloud) => { c.secrets.relay = []; }, /STOPPED Not set/], [(c: Cloud) => { c.previews = [{}]; }, /STOPPED .*preview/], [(c: Cloud) => { c.filled = 1; }, /STOPPED 1 vault/]] as const) assert.match(await at(spoil), says);
 });
 test('starting anew: only with the number that was counted, and never again once this version is online', { timeout: 120_000 }, async () => {

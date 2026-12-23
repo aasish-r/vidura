@@ -16,6 +16,7 @@ const opened = async (code: string): Promise<Lib> => {
 };
 test('the parts that no phone needs are gone, and the one way of keeping files that we use is there', () => {
   const less = slim(whole); assert.ok(whole.length - less.length > 80_000, `${whole.length - less.length} letters less`); for (const w of ['initWorker1API', 'sqlite3.opfs = ', 'JsStorageDb = ', 'sqlite3.vtab = ']) assert.ok(!less.includes(w), w); assert.ok(less.includes('sqlite3.installOpfsSAHPoolVfs = '));
+  assert.ok(!less.includes("Module['_sqlite3_open']")); assert.throws(() => slim(whole.replace('sqlite3.installOpfsSAHPoolVfs = ', 'sqlite3.x = _sqlite3_open; sqlite3.installOpfsSAHPoolVfs = ')), /_sqlite3_open is used by its second name/);
 });
 test('a library that is not the one we know stops the build', () => { assert.throws(() => slim(whole.replace('sqlite3.vtab = vtab;', '')), /SQLite/); assert.throws(() => slim('nothing')); });
 test('what is left gives what the whole one gives: every call and every number of it, and the same answers', async () => {

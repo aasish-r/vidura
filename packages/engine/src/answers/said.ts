@@ -16,7 +16,7 @@ import { shortDate } from './drawing.ts';
 import { dayRow, fromWhom, goTo, outsider, spent, suggest, taskRow } from './rows.ts';
 import { aboutFile, joined } from '../beside.ts';
 import { causedBy } from '../twins.ts';
-import { usedIn, whence } from './you.ts';
+import { usedIn, whence } from './known.ts';
 
 export const saidOn = (c: Ctx, d: Day): Happening[] => c.s.between(d, d).filter((h) => h.act === 'said' && !outsider(c, h));
 /** The records a sentence made, and the changes it caused. */

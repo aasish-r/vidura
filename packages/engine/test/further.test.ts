@@ -1,0 +1,40 @@
+// Week, Track, a line's own page and You are a file that comes when one of them is opened (answers/index.ts). Nothing else may need it, and whoever opens one gets it drawn, or is told.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { comes, everyView, mustCome, setFurther } from '../src/answers/index.ts';
+import { demoEngine } from '../src/demo.ts';
+import type { Host } from '../src/host.ts';
+
+const TODAY = '2026-12-17', settled = () => new Promise<void>((r) => { setTimeout(r, 30); });
+const without = async (work: () => Promise<void>) => { setFurther(false); try { await work(); } finally { setFurther(true); } };
+test('the day, a sentence, a thing to do, the bell and a note need nothing of it, and what is watched is drawn at once', () => without(async () => {
+  const e = demoEngine(), days: unknown[] = []; e.watch('day', { day: TODAY }, (d) => days.push(d)); assert.ok((await e.say('Lunch 400')).id); await settled(); assert.ok(days.length > 0);
+  for (const v of ['day', 'turn', 'tasks', 'task', 'bell', 'note', 'offer', 'reads'] as const) assert.equal(mustCome(v), false, v); for (const v of ['week', 'track', 'line', 'known', 'devices'] as const) assert.equal(mustCome(v), true, v); e.stop();
+}));
+test('a page of it is drawn when the file is there, like any other, and goes on being drawn; whoever has left it gets nothing', () => without(async () => {
+  const e = demoEngine(), here: unknown[] = [], left: unknown[] = []; const stop = e.watch('track', { page: 'money' }, (t) => here.push(t)), leave = e.watch('week', { day: TODAY }, (w) => left.push(w)); leave(); assert.deepEqual(here, [], 'never during the call');
+  for (let i = 0; i < 40 && !here.length; i++) await settled(); assert.equal(here.length, 1); assert.deepEqual(left, []); await e.say('Lunch 400'); await settled(); assert.equal(here.length, 2, 'a change is drawn'); stop(); await e.say('Chai 20'); await settled(); assert.equal(here.length, 2); e.stop();
+}));
+test('when it does not come, whoever asked is told, nothing else stops, and the next page tries again', () => without(async () => {
+  let there = false; setFurther(false, async () => { if (!there) throw new TypeError('Failed to fetch'); return import('../src/further.ts'); });
+  const e = demoEngine(), drawn: unknown[] = []; let told = 0; e.watch('track', { page: 'money' }, (t) => drawn.push(t), () => { told++; }); await settled(); assert.deepEqual([drawn.length, told], [0, 1]); await assert.rejects(e.once('week', { day: TODAY }), /Failed to fetch/);
+  assert.equal((await e.say('Lunch 400')).state, 'done'); there = true; e.watch('track', { page: 'money' }, (t) => drawn.push(t)); for (let i = 0; i < 40 && !drawn.length; i++) await settled(); assert.equal(drawn.length, 1); e.stop();
+}));
+test('it comes in the quiet after the first day, before anybody opens a page, and again on waking when it did not: a lost connection takes no page away', () => without(async () => {
+  let there = false, asked = 0; setFurther(false, async () => { asked++; if (!there) throw new TypeError('Failed to fetch'); return import('../src/further.ts'); });
+  const e = demoEngine() as unknown as Host; assert.equal(asked, 0, 'not before the first day stands'); await e.ready(settled); assert.equal(asked, 1); assert.equal(mustCome('devices'), true);
+  there = true; await e.wake(); for (let i = 0; i < 40 && mustCome('devices'); i++) await settled(); assert.equal(asked, 2); assert.equal(mustCome('devices'), false);
+  there = false; let told = 0; const drawn: unknown[] = []; e.watch('devices', {}, (d) => drawn.push(d), () => { told++; }); await settled(); assert.deepEqual([drawn.length, told, asked], [1, 0, 2]); await e.wake(); await settled(); assert.equal(asked, 2, 'once here it is not fetched again'); e.stop();
+}));
+test('asked for once it is fetched too, and it says the same as with the file at hand', async () => {
+  const at = demoEngine(), track = await at.once('track', { page: 'body' }), week = await at.once('week', { day: TODAY }); at.stop();
+  await without(async () => { const e = demoEngine(); assert.deepEqual(await e.once('track', { page: 'body' }), track); assert.deepEqual(await e.once('week', { day: TODAY }), week); e.stop(); });
+});
+test('the file is no part of an opening: only the call that fetches it names it', () => {
+  const src = new URL('../src/', import.meta.url).pathname, seen = new Set<string>(), look = (f: string): void => { if (seen.has(f)) return; seen.add(f); for (const m of readFileSync(f, 'utf8').matchAll(/^(?:import|export)(?! type)[^'"]*from '(\.[^']+)'/gm)) look(new URL(m[1], `file://${f}`).pathname); };
+  for (const first of ['worker.ts', 'reading.ts', 'host.ts']) look(src + first); for (const f of ['further', 'answers/track', 'answers/line', 'answers/week', 'answers/you']) assert.ok(!seen.has(`${src}${f}.ts`), f); assert.ok(seen.has(`${src}answers/known.ts`));
+  assert.ok(!seen.has(`${src}look-up.ts`), 'nor is what looks things up'); assert.ok(seen.has(`${src}look.ts`));
+  assert.ok(Object.keys(everyView()).includes('track')); assert.equal(typeof comes, 'function');
+  assert.deepEqual((JSON.parse(readFileSync(`${src}../package.json`, 'utf8')) as { imports: unknown }).imports, { '#further': { node: './src/further.ts', default: './src/further-later.ts' } });
+});

@@ -7,11 +7,13 @@ import * as fc from 'fast-check';
 import type { Act } from '@vidura/assistant';
 import { canon } from '@vidura/core';
 import type { In, ViewName } from '../src/api.ts';
-import { answers } from '../src/answers/index.ts';
+import { everyView } from '../src/answers/index.ts';
 import { goesWith } from '../src/commands.ts';
 import { demoEngine } from '../src/demo.ts';
 import type { Host } from '../src/host.ts';
 import { ALL } from './every-view.ts';
+
+const answers = everyView();
 
 const BROKEN = /undefined|NaN|Infinity|\[object|"name":""|"title":"","text"/;
 type Page = [string, () => unknown];

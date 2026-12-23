@@ -382,7 +382,7 @@ export function createEngine(given: Options): Host {
       case 'connect': {
         // For this device a yes to counting is the record and its own mark together, so they are written together.
         let mine: Counting | undefined; const done = change(() => run(ctx(), cmd), () => { if (cmd.source !== 'counts') return []; const { yes: _, next: __, ...rest } = readCounting(), at = life.store.writes(COUNTS).at(-1); mine = cmd.on && at ? { ...rest, yes: at } : rest; return [keep('counting', mine)]; });
-        if (cmd.source === 'mail' && done.ok) { if (!cmd.on) { const asks = mail.stopped(); return { ...done, line: L.mail.stopped, ...(asks ? { asks } : {}) }; } change(() => {}, () => mail.began()); }
+        if (cmd.source === 'mail') { if (!cmd.on) { const asks = done.ok ? mail.stopped() : undefined; return { ...done, ...(done.ok ? { line: L.mail.stopped } : {}), ...(asks ? { asks } : {}) }; } change(() => {}, () => mail.began()); return { ...done, ok: true }; }
         if (cmd.source === 'model' && done.ok) { await read().then(({ turns }) => turns.answered(cmd.on), () => { /* the yes or the no stands, and whatever waits is looked at with it before it is read */ }); readWaiting(); }
         if (mine) { counting = mine; refresh(); if (cmd.on) countNow(); return { ...done, ok: true, line: cmd.on ? L.counts.said : L.counts.saidNo }; } return done; }
       // The answer to the first question, in their own words. Anything else is a sentence, and the screen sends it as one.

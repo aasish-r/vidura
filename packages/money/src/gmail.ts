@@ -33,7 +33,7 @@ const HEADERS = ['Authentication-Results', 'DKIM-Signature', 'From', 'To', 'Subj
 const id = /^[\w-]{1,64}$/;
 
 /** `after`: seconds, for what is new since. Left out: the last 90 days. `have`: ids that were seen before. */
-export function gmailReader(o: { after?: number; have?: Iterable<string> }) {
+export function gmailReader(o: { after?: number; have?: Iterable<string> } = {}) {
   const have = new Set(o.have), since = o.after === undefined ? 'newer_than:90d' : `after:${Math.floor(o.after)}`;
   const out: ReadBox = { facts: [], seen: [], opened: 0, others: 0, end: 'all' };
   const lists: string[] = []; for (let i = 0; i < DOMAINS.length; i += NAMES) lists.push(`messages?${query({ q: `from:(${DOMAINS.slice(i, i + NAMES).join(' OR ')}) ${since} -subject:(otp OR password OR "one time" OR "verification code")`, maxResults: '500', fields: 'messages/id,nextPageToken' })}`);

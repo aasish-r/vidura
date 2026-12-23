@@ -18,7 +18,7 @@ export const under = (domain: string, of: string) => domain === of || domain.end
 export function whole(m: Mail, domain: string): boolean {
   const tags = (s: string) => new Map(s.split(';').map((t) => { const at = t.indexOf('='); return [t.slice(0, at).trim().toLowerCase(), t.slice(at + 1).trim()] as const; }));
   const mine = all(m, 'dkim-signature').map(tags).filter((t) => { const d = t.get('d')?.toLowerCase(); return !!d && (under(domain, d) || under(d, domain)); });
-  return mine.every((t) => !t.has('l') && (t.get('h') ?? '').toLowerCase().split(':').some((h) => h.trim() === 'to'));
+  return mine.length > 0 && mine.every((t) => !t.has('l') && (t.get('h') ?? '').toLowerCase().split(':').some((h) => h.trim() === 'to'));
 }
 
 /** Gmail takes a.b+c@gmail.com for ab@gmail.com. Anywhere else every letter counts. */

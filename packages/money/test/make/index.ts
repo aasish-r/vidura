@@ -3,4 +3,5 @@
 import '../../src/pdf-thread.ts';
 export { accountPdf, appPdf, cardPdf, SHAPES, type Account, type Card, type Tx } from './banks.ts';
 export { month, SECRETS } from './month.ts';
-export { mail, MAILS } from './mails.ts';
+export { mail, MAILS, ME, signed } from './mails.ts';
+export { playGmail } from './gmail.ts';

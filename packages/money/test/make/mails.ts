@@ -2,7 +2,8 @@
 import type { Mail } from '../../src/mail.ts';
 const SIGNED: Record<string, string> = { hdfc: 'hdfcbank.net', icici: 'icicibank.com', axis: 'axisbank.com', sbicard: 'sbicard.com', yes: 'yesbank.in' };
 let n = 0;
-export const signed = (domain: string): [string, string][] => [['Delivered-To', 'someone'], ['Authentication-Results', `mx.google.com;\r\n dkim=pass header.i=@${domain} header.s=k1 header.b=abc;\r\n spf=pass smtp.mailfrom=${domain}; dmarc=pass header.from=${domain}`]];
+export const ME = 'meera@mail.example';
+export const signed = (domain: string): [string, string][] => [['Delivered-To', 'someone'], ['Authentication-Results', `mx.google.com;\r\n dkim=pass header.i=@${domain} header.s=k1 header.b=abc;\r\n spf=pass smtp.mailfrom=${domain}; dmarc=pass header.from=${domain}`], ['DKIM-Signature', `v=1; a=rsa-sha256; d=${domain}; s=k1; h=from:to:subject:date; bh=abc; b=abc`], ['From', `alerts@${domain}`], ['To', ME], ['Subject', 'About your account']];
 export const mail = (bank: string, body: string, html = false): Mail => ({ id: `mail:${++n}`, headers: signed(SIGNED[bank] ?? bank), ...(html ? { html: body } : { text: body }) });
 
 export const MAILS: { name: string; mail: Mail; want: Record<string, unknown> }[] = [
@@ -10,7 +11,7 @@ export const MAILS: { name: string; mail: Mail; want: Record<string, unknown> }[
   { name: 'UPI, newer wording, HTML', mail: mail('hdfc', '<html><style>p{color:red}</style><p>Dear Customer,</p><p>Rs.310.00&nbsp;is debited from your account ending <b>1234</b> towards VPA uber.sample@okbank (UBER SAMPLE) on 17-12-26.</p><p>UPI transaction reference no.: 600000000106.</p></html>', true), want: { is: 'entry', n: -31_000, payee: 'Uber Sample', ref: '600000000106', ends: '1234' } },
   { name: 'UPI, money in', mail: mail('hdfc', 'Rs.2,350.00 has been credited to account **1234 from VPA asha.sample@okbank ASHA SAMPLE on 16-12-26. Your UPI transaction reference number is 600000000110.'), want: { is: 'entry', n: 235_000, day: '2026-12-16', kind: 'receive' } },
   { name: 'card', mail: mail('hdfc', 'Rs.3,499.00 is debited from your HDFC Bank Credit Card ending 4321 towards ZARA SAMPLE on 16 Dec, 2026 at 18:42:10.'), want: { is: 'entry', on: 'card', n: -349_900, day: '2026-12-16', payee: 'Zara Sample', ends: '4321' } },
-  { name: 'card reversal is a refund', mail: mail('hdfc', 'Transaction reversal of Rs.999.00 has been initiated to your HDFC Bank Credit Card ending 4321. From Merchant:SAMPLE SHOP Date Time:17 Dec, 2026 at 09:12:00'), want: { is: 'entry', kind: 'refund', n: 99_900, payee: 'Sample Shop' } },
+  { name: 'a reversal that has only begun is not money yet', mail: mail('hdfc', 'Transaction reversal of Rs.999.00 has been initiated to your HDFC Bank Credit Card ending 4321. From Merchant:SAMPLE SHOP Date Time:17 Dec, 2026 at 09:12:00'), want: { is: 'unread' } },
   { name: 'the limit is not the amount', mail: mail('icici', 'Your ICICI Bank Credit Card XX8765 has been used for a transaction of INR 1,27,000.50 on Dec 5, 2026 at 12:40:41. Info: SAMPLE STORE. The Available Credit Limit on your card is INR 1,50,321.18.'), want: { is: 'entry', n: -12_700_050, day: '2026-12-05', ends: '8765' } },
   { name: 'abroad keeps its currency', mail: mail('icici', 'Your ICICI Bank Credit Card XX8765 has been used for a transaction of USD 20.00 on Dec 17, 2026 at 12:40:41. Info: SAMPLE SOFTWARE. The Available Credit Limit on your card is INR 1,50,321.18.'), want: { is: 'entry', unit: 'USD', n: -2_000 } },
   { name: 'card bill paid is not income', mail: mail('icici', 'We have received payment of INR 12,300.00 on your ICICI Bank Credit Card account XX8765 on 17-Dec-26.'), want: { is: 'entry', kind: 'card-payment', n: 1_230_000 } },
@@ -23,5 +24,6 @@ export const MAILS: { name: string; mail: Mail; want: Record<string, unknown> }[
   { name: 'a failed payment is nothing', mail: mail('sbicard', 'Your transaction of Rs.500.00 at SAMPLE SHOP was declined.'), want: { is: 'nothing', why: 'failed' } },
   { name: 'being asked for money is nothing', mail: mail('hdfc', 'KIRAN SAMPLE has requested Rs.500.00 from you.'), want: { is: 'nothing', why: 'asked' } },
   { name: 'a look-alike sender', mail: mail('hdfcbank.net.offers.example', 'Rs.420.00 has been credited to account **1234 from VPA x@y Z on 17-12-26. Your UPI transaction reference number is 600000000105.'), want: { is: 'nothing', why: 'not proven' } },
-  { name: 'a wording nobody has read is not guessed at', mail: mail('hdfc', 'Dear Meera Sample, you spent Rs.1,499.00 with HOTSTAR SAMPLE on 18-12-26 using card 4321. Ref 600000000999.'), want: { is: 'unread' } },
+  { name: 'a wording that was never seen, and says it all', mail: mail('hdfc', 'Dear Meera Sample, you spent Rs.1,499.00 with HOTSTAR SAMPLE on 18-12-26 using card 4321. Ref 600000000999.'), want: { is: 'entry', n: -149_900, day: '2026-12-18', payee: 'Hotstar Sample' } },
+  { name: 'two sums and no word which is the payment', mail: mail('hdfc', 'Rs.420.00 and Rs.560.00 were debited from account 1234 on 17-12-26.'), want: { is: 'unread' } },
 ];

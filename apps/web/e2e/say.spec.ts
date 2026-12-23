@@ -357,11 +357,13 @@ test('a person’s own records open, are found again after leaving, and move to 
 });
 
 test('whoever moves something that touches somebody else by hand is told that nobody told them: in the week, and on the page of the thing', async ({ page, look }) => {
-  test.skip(look !== 'laptop' && look !== 'light'); const line = page.getByText('has not been told; that part is yours.');
+  test.skip(look !== 'laptop' && look !== 'light'); const words = 'Arjun has not been told; that part is yours.';
+  // It stands there twice: once to be seen, and a moment later once for a screen reader. Both are wanted.
+  const told = async () => { await expect(page.getByRole('main').getByText(words, { exact: true })).toBeVisible(); await expect(page.getByRole('status').filter({ hasText: words })).toHaveText(words); };
   if (look === 'laptop') {
     await page.goto('/?demo#/week'); const block = page.locator('.block.movable', { hasText: 'flats' }).first(); await block.scrollIntoViewIfNeeded(); const b = (await block.boundingBox())!;
-    await page.mouse.move(b.x + 20, b.y + 10); await page.mouse.down(); await page.mouse.move(b.x + 20 + b.width, b.y + 10, { steps: 5 }); await page.mouse.up(); await expect(line).toHaveText('Arjun has not been told; that part is yours.'); await expect(page.getByRole('main').getByRole('button', { name: 'Undo' })).toBeVisible(); return;
+    await page.mouse.move(b.x + 20, b.y + 10); await page.mouse.down(); await page.mouse.move(b.x + 20 + b.width, b.y + 10, { steps: 5 }); await page.mouse.up(); await told(); await expect(page.getByRole('main').getByRole('button', { name: 'Undo' })).toBeVisible(); return;
   }
   await page.goto('/?demo#/task/flats'); await page.getByRole('button', { name: 'Move', exact: true }).click(); await page.getByLabel('Day', { exact: true }).fill('2026-12-22'); await page.getByRole('button', { name: 'Move it' }).click();
-  await expect(line).toHaveText('Arjun has not been told; that part is yours.');
+  await told();
 });

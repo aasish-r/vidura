@@ -1,6 +1,6 @@
 # What the owner sets up at Google
 
-By P1, 23 December 2026, from Google's pages of that day. For bank mail ([issue 78](https://github.com/aasish-r/vidura/issues/78)). Signing in with Google has its own page, `docs/easy-in.md` on the branch `build/easy-in`. **I have not opened Google's console,** so a button may have another name. What I could not check stands at the end.
+By P1, 23 December 2026, from Google's pages of that day. One list for both: bank mail ([issue 78](https://github.com/aasish-r/vidura/issues/78)) and signing in with Google, whose steps are I1's (`docs/easy-in.md` on the branch `build/easy-in`, decision 140). **Do it once, when `vidura.day` is ours.** **I have not opened Google's console,** so a button may have another name. What I could not check stands at the end.
 
 ## In short
 
@@ -10,8 +10,8 @@ By P1, 23 December 2026, from Google's pages of that day. For bank mail ([issue 
 | How do friends get in? | *Vidura mail* is **External** and **In production**, without Google's check. At most 100 people in its whole life, until Google has checked it |
 | What does the web page need? | One client of the kind **Web application** |
 | What does the app need? | One client of the kind **Android**, tied to `day.vidura.app` and to **the real signing key** |
-| What do you send us? | The web client's id. **Nothing secret** |
-| What can be done today? | Steps 1 to 5. Step 6 waits for the real signing key |
+| What do you send us? | The ids of the two web clients. **Nothing secret** |
+| When? | Once `vidura.day` is ours: everything but the last step. That one waits for the real signing key |
 | When does the first real mailbox connect? | **Only after the security reviewer has read the reader.** Setting up the project connects nothing |
 
 ## Why two projects and not one
@@ -32,33 +32,62 @@ The research (R5) planned a project for friends and another for the public. **I 
 
 ## The steps
 
-Use an account of yours that will stay, with two-step sign-in on. If Google asks about billing, say no: nothing here needs it.
+Use an account of yours that will stay, with two-step sign-in on. If Google asks about billing, say no: nothing here needs it. `vidura.day` comes first everywhere, and the address of today stands beside it as the second.
 
-1. **Make the project.** [console.cloud.google.com](https://console.cloud.google.com) → the list of projects at the top → *New project* → name **Vidura mail**. Do not use one that is there already.
-2. **Switch Gmail on.** *APIs & Services → Library* → **Gmail API** → *Enable*. Nothing else.
-3. **Google Auth Platform → Get started / Branding.**
-   - App name: **Vidura**. An address for help and one for Google's own mails: people see the first one, so take one that is meant for it.
-   - Home page `https://vidura-app.pages.dev`, privacy page `https://vidura-app.pages.dev/privacy.html`.
-   - *Authorised domains*: `vidura-app.pages.dev`. **If it is refused, stop here and go on when `vidura.day` is ours.** Then `vidura.day` stands in all three places.
-   - **No logo.** A logo starts a check of its own.
-4. **Audience and data.**
+### Before: show Google that the domain is yours
+
+1. `vidura.day` is ours and lies at Cloudflare ([moving.md](moving.md), "Before").
+2. [search.google.com/search-console](https://search.google.com/search-console), with the **same** Google account → *Add property* → **Domain** → `vidura.day`. Google shows a line that begins with `google-site-verification=`.
+3. Cloudflare → `vidura.day` → *DNS* → *Add record*: type **TXT**, name `@`, and that line as its content. Back at Google: *Verify*. It can take some minutes. Leave the record there for good.
+
+### Project 1: Vidura mail
+
+4. **Make it.** [console.cloud.google.com](https://console.cloud.google.com) → the list of projects at the top → *New project* → name **Vidura mail**. Do not use one that is there already.
+5. **Switch Gmail on.** *APIs & Services → Library* → **Gmail API** → *Enable*. Nothing else.
+6. **Google Auth Platform → Get started / Branding.**
+
+   | Field | What goes in |
+   | --- | --- |
+   | App name | `Vidura` |
+   | Address for help, and the one for Google's own mails | People see the first one, so take one that is meant for it |
+   | Home page | `https://vidura.day` |
+   | Privacy page | `https://vidura.day/privacy.html` |
+   | Authorised domains | `vidura.day`, and as the second `vidura-app.pages.dev`. If the second is refused, leave it out, and its line in step 8 too |
+   | Logo | None. A logo starts a check of its own |
+
+7. **Audience and data.**
    - *Audience*: **External**. Never *Personal*: that is for you alone and [cannot be changed later](https://support.google.com/cloud/answer/15549945).
    - *Data access → Add scopes*: only `https://www.googleapis.com/auth/gmail.readonly`. It stands under "restricted". No other, not even name or email.
    - *Audience → Publish app*, so that it says **In production**. In *Testing* the leave ends [after seven days](https://support.google.com/cloud/answer/15549945). When Google speaks of a check, **do not hand it in yet.**
-5. **The web page's client.** *Clients → Create client* → **Web application**, name "Web page".
-   - *Authorised redirect URIs*: `https://vidura-app.pages.dev/m`, exactly so, with no stroke at the end. Later also `https://vidura.day/m`.
+8. **The web page's client.** *Clients → Create client* → **Web application**, name "Web page".
+   - *Authorised redirect URIs*, two lines, exactly so, with no stroke at the end:
+     1. `https://vidura.day/m`
+     2. `https://vidura-app.pages.dev/m`
    - *Authorised JavaScript origins*: leave empty.
    - It shows a **client secret. Leave it there.** Do not copy, download or send it. We do not use it.
-   - **Send the lead the client id.** It ends in `.apps.googleusercontent.com` and is public.
-6. **The app's client. It waits for the real signing key** (next section). *Clients → Create client* → **Android**, name "Android app".
-   - *Package name*: `day.vidura.app`
-   - *SHA-1*: from the real key. On the computer where it lies, and it asks for the key's password:
 
-     ```sh
-     keytool -list -v -keystore <your key file> -alias <its name> | grep SHA1
-     ```
+### Project 2: Vidura sign-in
 
-   - Nothing to send: Google knows the app by these two. Only say that it is there.
+9. **Make it:** as step 4, with the name **Vidura sign-in**.
+10. **Switch Drive on:** as step 5, with **Google Drive API** and nothing else.
+11. **Branding:** exactly the table of step 6.
+12. **Audience and data.** *External*. *Data access*: two scopes, `openid` and `https://www.googleapis.com/auth/drive.appdata`. Both should stand under "non-sensitive". Nothing else. Then *Publish app* → **In production**: with these two there is no warning page and no limit of 100.
+13. **The web page's client,** as step 8, with these two lines:
+     1. `https://vidura.day/g`
+     2. `https://vidura-app.pages.dev/g`
+
+### Then
+
+14. **Send the lead the two client ids,** and which is which. They end in `.apps.googleusercontent.com` and are public. Until the lead puts them in, nothing changes for anybody, and no mailbox can be connected.
+15. **Later, when the real signing key is there** (next section): project **Vidura mail** → *Clients → Create client* → **Android**, name "Android app".
+    - *Package name*: `day.vidura.app`
+    - *SHA-1*: from the real key. On the computer where it lies, and it asks for the key's password:
+
+      ```sh
+      keytool -list -v -keystore <your key file> -alias <its name> | grep SHA1
+      ```
+
+    - Nothing to send: Google knows the app by these two. Only say that it is there.
 
 **Do not make:** an API key, a service account, a client of the kind "Desktop", or anything in Firebase. Firebase makes Android clients by itself and takes the app's name and key.
 
@@ -91,20 +120,21 @@ So **the web page can be the first to read mail,** and the app follows with the 
 | App | Google's own part of Android (`AuthorizationClient`), without the "server" kind | In the app, an hour. Google's part renews it |
 | Page | The whole page goes to Google and comes back to `/m`. The answer stands behind the `#`, which no browser sends to a server | In that one page, until the mail is read |
 
-**Google advises against this way for new web pages,** and I say it here so that nobody is surprised. The other two are worse for us: a script of Google's inside our page, which could read what stands there, or a secret on our server, through which every token would pass. I1 came to the same for sign-in (decision 140). `/m` is a page of its own, without the person's records, and the only one that may speak to Gmail. If Google closes this way, the button in the browser stops, and the app and the statements go on.
+**Google advises against this way for new web pages,** and I say it here so that nobody is surprised. The other two are worse for us: a script of Google's inside our page, which could read what stands there, or a secret on our server, through which every token would pass. I1 came to the same for sign-in (decision 140). `/m` is the one address of ours whose rules let it speak to Gmail. When the mail is read, the app is loaded afresh without that right. If Google closes this way, the button in the browser stops, and the app and the statements go on.
 
 ## Later
 
-- **When the address changes** to `vidura.day`: step 3 and one more line in step 5. The app's client stays.
-- **Before more than 100 people:** Google's check. It needs a domain of our own, a home page and a privacy page there, a film of how somebody says yes, and a yearly look by a lab that Google names. The whole takes months, so begin about three before. One of its rules is that the use must be on [Google's list](https://developers.google.com/workspace/workspace-api-user-data-developer-policy); money entries are not named there, so **a no is possible.** Statements do not depend on it.
-- **A client nobody uses for six months is deleted,** and Google writes 30 days before. So the address in step 3 has to be read by somebody.
+- **When nobody uses the old address any more:** take the second line out of steps 6, 8, 11 and 13.
+- **Before more than 100 people:** Google's check. It needs the domain shown to be ours (steps 1 to 3), a home page and a privacy page there, a film of how somebody says yes, and a yearly look by a lab that Google names. The whole takes months, so begin about three before. One of its rules is that the use must be on [Google's list](https://developers.google.com/workspace/workspace-api-user-data-developer-policy); money entries are not named there, so **a no is possible.** Statements do not depend on it.
+- **A client nobody uses for six months is deleted,** and Google writes 30 days before. So the address in step 6 has to be read by somebody.
 - **Never delete the project.** The app's name and key may stay taken, and the 100 begin again only in a new one.
 
 ## Not checked
 
 - **The console itself.** Names and order of the buttons are from Google's help.
-- **Whether `vidura-app.pages.dev` is taken as a domain.** It should be: `pages.dev` is on the public list of endings below which each name is its own. Google's page also says that the home page must lie on a domain that one has shown to own. I read that as a rule of the check, and not of step 4.
-- **Whether Google lets "In production" be pressed** with this home page. If not: wait for `vidura.day`. Do not fall back on *Testing* for friends.
+- **Whether `vidura-app.pages.dev` is taken as the second domain.** It should be: `pages.dev` is on the public list of endings below which each name is its own. Without it, mail and sign-in work at `vidura.day` only.
+- **Whether Google looks at the home page** when *Publish app* is pressed. If it does, `vidura.day` has to answer first ([moving.md](moving.md), step 1 of "The steps"). Do not fall back on *Testing* for friends.
+- **Whether `openid` alone, without the email, is enough for sign-in** (I1's open question).
 - **Whether the Android client works without a web client beside it.** Google's guide makes both, and says the second one is for a server, which we do not have. There is one here anyway.
 - **Whether the app gets a new token in the background,** with no screen. Google says "without any user interaction"; it has to be tried on a phone.
 - **Whether Google keeps the page's way open for new clients.** I found no date for its end.

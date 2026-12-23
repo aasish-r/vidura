@@ -19,6 +19,7 @@ export interface Source {
   id: Id; as: 'statement' | 'bank mail' | 'app' | 'shop mail' | 'said' | 'note' | 'device' | 'helper';   // app: a payment app's own statement
   n?: number; unit?: Unit;       // the amount this one gave, and its currency when that is not the record's own: then the record holds an estimate
   ref?: string; words?: string;  // the bank's number for it, and the words as printed. A stranger's text: shown, compared, never sent to a model
+  at?: string;                   // the day this one gives for a payment that was made, and the minute if it prints one: "2026-12-16 14:05". A mail that only announces a payment has none
 }
 
 /** On every record. Who raised it, how it came, and who may see it. */

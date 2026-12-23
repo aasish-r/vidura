@@ -607,7 +607,7 @@ const BREAKS = [
   ['a first start that was cut off can never be opened again', 'packages/engine/src/browser.ts', 'await this.pool.reserveMinimumCapacity(POOL.initialCapacity!);', '', 'browser', 'has all its places'],
   // Forgotten has to be true also for what was taken back
   ["what was taken back stays when its sentence is forgotten", 'packages/core/src/store.ts', "for (const id of this.leavings({ of: all })) all.add(id);", "", 'undone', "one and the same change"],
-  ["what the other device had made of a forgotten sentence stays there", 'packages/engine/src/host.ts', "...life.store.owes(), ...life.store.leavings()", "...life.store.owes()", 'undone', "before it has heard"],
+  ["what the other device had made of a forgotten sentence stays there", 'packages/engine/src/host.ts', "...life.store.owes(), ...life.store.leavings()", "...life.store.owes()", 'undone', "is away again"],
   ["a payment in sight goes with its sentence", 'packages/core/src/store.ts', "[...this.recs.values()].filter((r) => r.gone && !this.newer(r.id))", "[...this.recs.values()].filter((r) => !this.newer(r.id))", 'undone', "can still be seen"],
   ["the account of another payment goes", 'packages/core/src/store.ts', "|| o.of?.has(r.id) || named(r.id)) continue;", "|| o.of?.has(r.id)) continue;", 'undone', "can still be seen"],
   ["what was taken back keeps its words for ever", 'packages/engine/src/host.ts', "{ before: History.before(sure()) }", "{}", 'undone', "for thirty days"],

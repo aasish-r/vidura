@@ -90,6 +90,12 @@ test('one device forgets the sentence before it has heard what the other had mad
   const p = await pair(), pay = [A('spend', { what: 'zorblax clinic', amount: '400' })], id = 'apart'; await p.a.e.say('the zorblax thing, 400 it was', undefined, undefined, id); await p.meet(); p.a.cut = p.b.cut = true; p.t.time += 90 * 60_000;
   p.b.acts = pay; p.b.e.tick(); await p.b.e.idle(); p.b.acts = undefined; await ok(p.b.e.run({ do: 'undo', change: reply(p.b, id).change! })); assert.match(everything(p.b), HOLDS); await ok(p.a.e.run({ do: 'forget', id })); await p.meet(); for (const d of p.all) clean(d, 'after they have met');
 });
+test('the device that took it back is away again: the one that forgot the sentence sees it on hearing of the Undo, and does not wait for the other', async () => {
+  for (const [text, acts] of ROWS) {
+    const p = await pair(); await said(p, 'one', text, acts); const change = reply(p.b, 'one').change!; p.a.cut = true; await ok(p.b.e.run({ do: 'undo', change }), text); await p.b.go(); p.b.cut = true;
+    p.t.time += 60_000; await ok(p.a.e.run({ do: 'forget', id: 'one' }), text); p.a.cut = false; for (let i = 0; i < 3; i++) await p.a.go(); clean(p.a, text); await p.meet(); for (const d of p.all) clean(d, text);
+  }
+});
 test('words that a sentence had written into something else, and that were taken back, leave the history with it', async () => {
   const p = await pair(); await said(p, 'note', 'Note: keys are in the drawer', [A('note', { what: 'keys are in the drawer' })]); const note = p.a.e.store.things('note')[0].id; p.a.acts = [A('note', { what: 'zorblax has the other one' })]; await p.a.e.say('add zorblax has the other one', { to: 'note', id: note }, undefined, 'add'); await p.a.e.idle(); p.a.acts = undefined; await p.meet();
   assert.match(p.b.e.store.find(note)!.text!, HOLDS); await ok(p.a.e.run({ do: 'undo', change: reply(p.a, 'add').change! })); await p.meet(); assert.doesNotMatch(p.b.e.store.find(note)!.text!, HOLDS); await ok(p.b.e.run({ do: 'forget', id: 'add' })); await p.meet(); for (const d of p.all) { clean(d, 'the history of the note'); assert.match(d.e.store.find(note)!.text!, /keys are in the drawer/i); }

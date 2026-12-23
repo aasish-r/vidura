@@ -48,6 +48,7 @@ export function LinkScreen() {
   const wait = async () => {
     const d = await step({ step: 'link', secret: code.value!.secret });
     if (here.value && !d.need) {
+      if (d.ok && d.side === 'new') void step({ step: 'whether' }).then((no) => { if (here.value && no.line && at.value === d) { at.value = undefined; line.value = no.line; announce(no.line); } });
       if (d.ok) { at.value = d; if (d.digits) announce(`${d.side === 'old' ? K.oldAsks : K.newAsks} ${d.digits.replace(/\D/g, '').split('').join(' ')}`); }   // one by one, so that they are read as digits
       else if (d.line) { line.value = d.line; lone.value = !!d.lone; announce(d.line); }
     }

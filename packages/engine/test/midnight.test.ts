@@ -37,7 +37,7 @@ for (const { now, was, day } of CLOCKS) {
 test('an hour after midnight that is still to come is tonight, from the evening before until it has come', async () => {
   for (const now of ['2026-12-17T12:00', '2026-12-17T22:00', '2026-12-18T00:18']) {
     const l = life(now), { e } = l; await e.run({ do: 'connect', source: 'model', on: true }); await e.run({ do: 'write', text: 'A first line' }); await l.say('Paid 600 for dinner', act('spend', { what: 'dinner', amount: '600' }));
-    const t = await l.say('Remind me tonight at 00:30 to lock the gate', act('task', { what: 'lock the gate', day: 'today', time: '00:30' })), task = e.store.things('task')[0]; assert.match(t.line!, /, tonight at 00:30\.$/, now);
+    const t = await l.say('Remind me tonight at 00:30 to lock the gate', act('task', { what: 'lock the gate', day: 'today', time: '00:30' })), task = e.store.things('task')[0]; assert.match(t.line!, /, tonight at 00:30\.( This page cannot ring, so I cannot call you then\.)?$/, now);
     assert.deepEqual([...e.store.haps()].filter((h) => h.thing === task.id).map((h) => h.when.start), ['2026-12-18T00:30'], now);
     assert.equal((await e.once('task', { id: task.id }))!.facts?.find((f) => f.label === 'Planned')?.value, 'Tonight, 00:30'); assert.match(JSON.stringify(await e.once('tasks', { side: 'personal' })), /tonight 00:30/); assert.ok(!/tomorrow|Fri 18/i.test(JSON.stringify(t)), now);
     // An hour of the morning is not of this night.

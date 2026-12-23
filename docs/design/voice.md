@@ -225,7 +225,13 @@ R4 asked for these. No model writes them. `{…}` is filled by the phone. The Hi
 | The ring about an open hour. No name in it | You asked me to remind you at 6. Morning or evening? | |
 | The same, with a part of the day, or with no hour | You asked me to remind you in the evening. At what time? | |
 | Nothing can ring on this phone | Notifications are off, so nothing can ring. It waits in your day. Open settings | |
-| Nothing can ring in a browser | A page in a browser cannot ring. It waits in your day. | |
+| Nothing can ring in a browser, under a question | A page in a browser cannot ring. It waits in your day. | |
+| Asked to be reminded before something, and the phone may ring | I will remind you at 16:00. | Yaad dilaya jayega: 16:00. |
+| The same, and the phone was not asked yet or it is another device's to do | The reminder is for 16:00. | Yaad dilane ka waqt: 16:00. |
+| The same, and it is too late for it | That is too soon for a reminder before it. | Usse pehle yaad dilane ka waqt nikal gaya. |
+| The same, in the answer itself, behind what was filed | This page cannot ring, so I cannot call you then. | Yeh page baj nahi sakta, isliye us waqt yaad dilana yahan se nahi hoga. |
+| Notifications are off, in the answer itself. Open settings stands under it | Notifications are off, so I cannot call you then. | Notifications band hain, isliye us waqt yaad dilana yahan se nahi hoga. |
+| No hour was read, and nothing can ring here | This page cannot ring. When is it for? | Yeh page baj nahi sakta. Yeh kab ke liye hai? |
 | A medicine, and no day was said. It is filed, and one tap changes it | {thing}, every day at {time}. Only today | {thing}, har roz {time}. Sirf aaj |
 | Somebody asked to be reminded, and no hour was said or could be read. It stands on the list, with hours to tap | This does not ring yet. When shall I remind you? | Yeh abhi nahi bajega. Kab yaad dilana hai? |
 | A button for an hour of a medicine, when no day was understood | {time}, every day | Roz {time} |

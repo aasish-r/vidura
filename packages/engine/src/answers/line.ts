@@ -1,4 +1,5 @@
 // The pages under Track: a goal, a line, every entry, what is had and owed, and the health record. A figure that Track shows too comes from the same function.
+import { mailWords } from './tasks.ts';
 import { addDays, canGive, committed, type Day, doseName, fresh, givesWay, goal, type Happening, haveOwe, history, type Id, isDose, isMoney, judge, nextBucket, path, type Rule, sameDose, spending, standing, startOf, type StepDay, type Thing, goesBy, livedOn } from '@vidura/core';
 import type { Line, Row } from '../api.ts';
 import { inWords, spoken, upper, weekday } from '../format.ts';
@@ -158,7 +159,8 @@ export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'entries' | 'ha
       const base = { id: h.id, name: nameOf(c.s, h) || k?.kind || L.payment, ...(right ? { right } : {}) };
       if (asked.has(h.id)) return { ...base, note: L.notSure, tone: 'attention' as const, go: { to: 'bell' as const } };
       if (h.id === ask && options.length) return { ...base, note: L.notSure, tone: 'attention' as const, asks: { text: L.whatWasIt, options } };
-      return { ...base, ...(k?.kind ? { note: k.kind } : {}), ...(k?.saved ? { tone: 'plan' as const } : {}), ...(into ? { go: into } : {}) };
+      const why = mailWords(c, h);
+      return { ...base, ...(why ? { why } : {}), ...(k?.kind ? { note: k.kind } : {}), ...(k?.saved ? { tone: 'plan' as const } : {}), ...(into ? { go: into } : {}) };
     };
     const s = spending(c.s, first, last), given = goalId ? goal(c.s, goalId).money : undefined, one = given ? (given.times ? given.n : null) : t?.line?.kind === 'spend' && !goesBy(t.id, 'spending') ? s.by.find((x) => x.t.id === t.id)?.v : line === undefined || own ? undefined : s.total, n = hs.length;
     const said: Line | undefined = one !== undefined && one !== null ? L.theseEntries(c.f.money(one, s.unit), given ? n : hs.filter((h) => h.effects.some((e) => e.kind === 'moves' && e.unit === s.unit)).length) : hs.some((h) => h.via === 'read') ? L.readHere : undefined;

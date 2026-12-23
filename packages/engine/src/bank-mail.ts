@@ -25,6 +25,8 @@ export interface MailKept {
   last?: { change: string; at: number; added: number };
   /** Google's leave has gone without a word from the person: when, and whether it was said. */
   ended?: { at: number; said?: true };
+  /** It was stopped, and what becomes of its entries was not answered yet. */
+  left?: true;
 }
 const EMPTY = (): MailKept => ({ have: [], waiting: [], needs: [], answers: {}, unread: 0, apart: 0, others: 0, added: 0 });
 /** The name under which its questions stand in the bell. */
@@ -44,7 +46,7 @@ export const onlyMail = (r: Rec): boolean => !isThing(r) && r.via === 'read' && 
 export const mailOn = (c: Ctx): boolean => { const t = c.s.find('reads:mail'); return !!t && t.state !== 'dropped'; };
 
 export function mailOf(o: Post) {
-  let k = o.kept() ?? EMPTY(), leaving = false, line: Promise<unknown> = Promise.resolve(); const save = (next: MailKept): Statement => { k = next; return keep('mail', next); };
+  let k = o.kept() ?? EMPTY(), line: Promise<unknown> = Promise.resolve(); const save = (next: MailKept): Statement => { k = next; return keep('mail', next); };
   /** One after the other: two readings at once would each file what the other has just filed. */
   const inTurn = <T>(work: () => Promise<T>): Promise<T> => { const p = line.then(work, work); line = p.catch(() => {}); return p; };
   const file = (rules: Rules, facts: Told[], counts: Pick<ReadBox, 'others'>, more: Partial<MailKept>, also: Statement[] = []): Done & { added: number } => {
@@ -58,7 +60,7 @@ export function mailOf(o: Post) {
   };
   const question = (c: Ctx): { id: Id; title: string; asks: Asks } | undefined => {
     const n = k.needs[0], at = (ms: number) => spoken(c.f, livedOn(c.w, wallAt(Math.floor(ms / 60_000), c.w.zone)), c.today), ask = (key: string, title: string, text: string, options: Asks['options']) => ({ id: MAIL_ASKS, title, asks: { paper: MAIL_ASKS, key, text, options } });
-    if (leaving) return ask(LEFT, L.mail.stopped, L.mail.whatOf, [{ key: 'keep', label: L.mail.keepThem }, { key: 'forget', label: L.mail.takeOut }]);
+    if (k.left) return ask(LEFT, L.mail.stopped, L.mail.whatOf, [{ key: 'keep', label: L.mail.keepThem }, { key: 'forget', label: L.mail.takeOut }]);
     if (n && mailOn(c)) return ask(n.key, L.mail.wrote(n.issuer ?? ''), n.about === 'whose' ? L.paper.whose(n.kind, n.ends) : L.paper.which(n.kind, n.ends), n.options.map((x) => ({ key: x.key, label: x.name ?? L.paper.option[x.key] ?? x.key })));
     if (k.ended && !k.ended.said && mailOn(c)) return ask(ENDED, L.mail.ended(at(k.ended.at)), L.mail.endedHow, [{ key: 'ok', label: L.mail.endedOk }]);
     return undefined;
@@ -78,17 +80,17 @@ export function mailOf(o: Post) {
     }),
     answer: (key: string, option: string): Promise<Done> => inTurn(async () => {
       if (key === ENDED) { if (k.ended) { const next = { ...k, ended: { ...k.ended, said: true as const } }; o.change(() => {}, () => [save(next)]); } return { ok: true }; }
-      if (key === LEFT) { if (!leaving) return { ok: false }; const d = option === 'forget' ? takeOut() : { ok: true }; leaving = false; o.change(() => {}, () => [save(EMPTY())]); return d; }
+      if (key === LEFT) { if (!k.left) return { ok: false }; const d = option === 'forget' ? takeOut() : { ok: true }; o.change(() => {}, () => [save(EMPTY())]); return d; }
       const n = k.needs[0]; if (!n || n.key !== key || !n.options.some((x) => x.key === option)) return { ok: false };
       const rules = await load(), d = file(rules, k.waiting, { others: 0 }, { answers: { ...k.answers, [key]: option } }), next = question(o.ctx());
       return option === 'not mine' ? { ok: true, line: L.mail.notYours, ...(next ? { asks: next.asks } : {}) } : { ok: true, ...(d.change ? { change: d.change } : {}), ...(d.added ? { line: d.line ?? '' } : {}), ...(next ? { asks: next.asks } : {}) };
     }),
     open: (c: Ctx) => { const q = question(c); return q ? [q] : []; },
     /** It is connected, anew or again: nothing of an earlier leave is held against it. */
-    began(): Statement[] { leaving = false; const { ended: _, ...rest } = k; return [save(rest)]; },
+    began(): Statement[] { const { ended: _, left: __, ...rest } = k; return [save(rest)]; },
     /** It is stopped. What waited for an answer goes, and what was filed is asked about. */
-    stopped(): Asks | undefined { const some = [...o.ctx().s.haps()].some((h) => h.from?.some(ofMail)); leaving = some; o.change(() => {}, () => [save({ ...EMPTY(), have: k.have })]); if (!some) o.change(() => {}, () => [save(EMPTY())]); return question(o.ctx())?.asks; },
-    clear() { k = EMPTY(); leaving = false; },
+    stopped(): Asks | undefined { const some = [...o.ctx().s.haps()].some((h) => h.from?.some(ofMail)); o.change(() => {}, () => [save({ ...EMPTY(), ...(some ? { left: true as const } : {}) })]); return question(o.ctx())?.asks; },
+    clear() { k = EMPTY(); },
   };
   /** What came from mails alone goes, as one change. What a statement or the person also told stays, without the mail behind it. */
   function takeOut(): Done {

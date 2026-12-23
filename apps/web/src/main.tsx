@@ -14,6 +14,7 @@ import { useInvite } from './screens/keys/link.tsx';
 import { connect, engine } from './engine.ts';
 import { startKeys } from './keys.ts';
 import { keepFiles } from './offline.ts';
+import { after, fromGoogle } from './mail.ts';
 import { joinPhone } from './phone.ts';
 import { noteMistakes } from './mistakes.ts';
 import { CannotShow, Safe } from './parts/cannot-show.tsx';
@@ -39,6 +40,7 @@ startKeys();
 takeDrops();
 void connect(() => opening);
 if (arrived.invite) void useInvite(arrived.invite);
+after(); void fromGoogle(engine);
 // Words shared from another app come after a half-written sentence is back in the bar. `offer` puts them under it.
 void resume().then(() => joinPhone(engine, (words) => offer(words, 'shared')));
 void putBackRewrites();

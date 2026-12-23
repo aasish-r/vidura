@@ -9,13 +9,14 @@ import { demoAt } from './keep.ts';
 import { joins } from './lock.ts';
 import { OWN } from './own.ts';
 import { MADE, mistake } from './mistakes.ts';
+import { client } from './mail.ts';
 import { follow, phone } from './phone.ts';
 
 /** This person's records. `?demo` opens Meera's life instead, kept in memory and gone when the window closes; `?demo=2026-12-18T07:10` opens it at that moment, and `?demo=new` is somebody's first minute. */
 export async function start(): Promise<Engine> {
   const at = demoAt;
   const way = joins(), { locale, timeZone } = Intl.DateTimeFormat().resolvedOptions();
-  const open = (key?: Uint8Array, shell?: Phone['keys']) => openEngine(thread, { locale: navigator.language || locale, zone: timeZone, papers, made: MADE, own: OWN, ...(at === null ? { sqlite: true as const } : {}), ...(key ? { key } : {}), ...(way ? { joins: way } : {}) }, shell, at === null ? forgetting : undefined, mistake);
+  const open = (key?: Uint8Array, shell?: Phone['keys']) => openEngine(thread, { locale: navigator.language || locale, zone: timeZone, papers, ...(client ? { mail: true as const } : {}), made: MADE, own: OWN, ...(at === null ? { sqlite: true as const } : {}), ...(key ? { key } : {}), ...(way ? { joins: way } : {}) }, shell, at === null ? forgetting : undefined, mistake);
   // In a browser the thread needs nothing from the page, so it is told to open at once and does its part while the page is drawn. In the phone's shell it waits for the key.
   const early = 'Capacitor' in globalThis ? undefined : open(), device = await phone, here = await device.start();
   follow(here.opened);                                                                               // what the app was opened for

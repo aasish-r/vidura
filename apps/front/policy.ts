@@ -5,6 +5,9 @@ export const POLICY = [
   "worker-src 'self'", "manifest-src 'self'", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'", "require-trusted-types-for 'script'", 'trusted-types vidura',
 ].join('; ');
 
+/** At /m alone, where the page comes back from Google with the leave to read mail: it may also speak to Gmail, and give the leave back (docs/decisions/170). */
+export const AT_MAIL = POLICY.replace("connect-src 'self'", "connect-src 'self' https://gmail.googleapis.com https://oauth2.googleapis.com/revoke");
+
 /** On every file. */
 export const HEADERS: Record<string, string> = {
   'Content-Security-Policy': POLICY,

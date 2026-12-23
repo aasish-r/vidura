@@ -1,17 +1,19 @@
 // You: what is known, what is read, what leaves, and the two ways out. And what one answer used.
 import { useSignal } from '@preact/signals';
-import type { Go, Out } from '@vidura/engine';
+import type { Asks, Go, Out } from '@vidura/engine';
 import { useEffect } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
 import { run, useView } from '../../engine.ts';
+import { came, client, reading, toGoogle } from '../../mail.ts';
 import { MADE } from '../../mistakes.ts';
 import { BackBar, Page } from '../../parts/frame.tsx';
 import { Chevron } from '../../parts/icons.tsx';
 import { Older } from '../../parts/leave.tsx';
 import { To } from '../../parts/link.tsx';
 import { ListRow, Rows } from '../../parts/rows.tsx';
-import { Button, FootNote, Title, useRefused, Voice } from '../../parts/words.tsx';
+import { Button, FootNote, Pair, Title, Undo, useRefused, Voice } from '../../parts/words.tsx';
 import { askPhone, lookAgain, rowState } from '../../phone.ts';
+import { Paper } from '../../parts/paper.tsx';
 import { PRIVACY } from '../../privacy.ts';
 import { send } from '../../say/say.ts';
 import { Group } from './known.tsx';
@@ -87,6 +89,24 @@ function Reading({ r }: { r: Source }) {
   );
 }
 
+/** Mail in a browser: what Google will show is said before Google's page opens, and no is as easy as yes. Then one tap for each reading, and one to stop. */
+function MailRow({ r }: { r: Source }) {
+  const M = COPY.mail, asking = useSignal(false), left = useSignal<Asks | undefined>(undefined), refused = useRefused();
+  const stop = async () => { const d = refused.told(await run({ do: 'connect', source: 'mail', on: false })); if (!d.ok) return; left.value = d.asks; came.value = undefined; if (!d.asks) await toGoogle('stop'); };
+  const settle = async (option: string) => { const d = refused.told(await run({ do: 'paper', paper: left.value!.paper, key: left.value!.key, option })); left.value = undefined; if (d.ok) await toGoogle('stop'); return d; };
+  return (
+    <li class="row list-row used-row"><div class="row-in">
+      <span class="name">{r.name}<span class="note">{reading.value ? M.busy : r.note}</span>{refused.line}</span>
+      {!r.on && !asking.value && !left.value && <Button small onClick={() => { asking.value = true; }}>{COPY.connect}</Button>}
+    </div>
+    {came.value && <div class="mail-said" role="status"><Voice>{came.value.line}</Voice>{came.value.change && <Undo key={came.value.change} change={came.value.change} />}{came.value.revoke && <a class="used" href="https://myaccount.google.com/connections" rel="noreferrer">{M.atGoogle}</a>}</div>}
+    {left.value && <Paper title={M.stop} asks={left.value} onAnswer={settle} />}
+    {asking.value && !r.on && <div class="mail-asks"><h2>{M.next}</h2><p>{M.warns}</p><p>{M.wide}</p><p>{M.keeps}</p><p>{M.without}</p><Pair><Button look="firm" onClick={() => void toGoogle('read')}>{M.on}</Button><Button look="firm" onClick={() => { asking.value = false; }}>{M.no}</Button></Pair></div>}
+    {r.on && !reading.value && <div class="ways"><Button small onClick={() => void toGoogle('read')}>{M.again}</Button><button type="button" class="used" onClick={() => void stop()}>{M.stop}</button></div>}
+    </li>
+  );
+}
+
 export function ReadsScreen() {
   const v = useView('reads', {});
   // The phone's settings are another app. Whoever comes back from there finds what is true now.
@@ -95,7 +115,7 @@ export function ReadsScreen() {
     <Page ready={!!v}>
       <BackBar />
       {v && <div class="line"><Voice heading>{v.line}</Voice></div>}
-      {v && <div class="gutter-card stack"><div class="card"><ul role="list" class="rows ruled in-card">{v.rows.map((r) => <Reading key={r.source} r={r} />)}</ul></div>
+      {v && <div class="gutter-card stack"><div class="card"><ul role="list" class="rows ruled in-card">{v.rows.map((r) => (r.source === 'mail' && client ? <MailRow key={r.source} r={r} /> : <Reading key={r.source} r={r} />))}</ul></div>
         <To place={v.leaves.go!} class="card link-card"><span>{v.leaves.name}</span><Chevron /></To></div>}
       {v && <FootNote>{v.foot}</FootNote>}
       {v && <Speaks />}

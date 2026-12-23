@@ -76,6 +76,9 @@ export function stopLine(c: Ctx, t: Thing): string {
   return L.stoppedNow(name, t.rule?.at ? c.f.clock(`${c.today}T${t.rule.at}`) : '', [...new Set(rests)], pays);
 }
 
+/** "Why do you think this?", for what was read in a mail: the one sentence it stands in. */
+export const mailWords = (c: Ctx, h: Happening): string | undefined => { const s = h.from?.findLast((x) => x.id.startsWith('mail:') && x.words); return s?.words ? L.mail.why(spoken(c.f, h.when.day, c.today), s.words) : undefined; };
+
 /** "You said it today, 08:05." Where a record came from, in words, and the way back to it. */
 export function source(c: Ctx, from: Source[] | undefined): { text: string; go?: Row['go'] } | undefined {
   const s = from?.at(-1), r = s && c.s.get(s.id); if (!s) return undefined;

@@ -200,3 +200,6 @@
   .entry .name { flex-basis: 100%; }
   .entry .kind { max-width: 100%; flex: 1; }
 }
+
+.entry-why { font: var(--type-meta); color: var(--ink-2); padding-bottom: 8px; overflow-wrap: anywhere; }
+.entry-why summary { min-height: 44px; align-content: center; cursor: pointer; }

@@ -49,8 +49,8 @@ test('a sentence that is read again as the app closes is still delivered', async
   const s = await site(path.resolve(import.meta.dirname, '../dist')); try {
     await cut(page, s, 'Buy a ladder by Friday'); const go = s.hold(/assets\/reading-/), asked = () => s.asked.filter(reading).length, before = asked(); await back(page, s);
     // The bar has let go of the words and the rules are still on their way. So there is only one place left where the words can lie.
-    await expect.poll(asked).toBeGreaterThan(before); await expect(bar(page)).toHaveValue(''); await page.waitForTimeout(100); await page.close(); go();
-    const again = await context.newPage(); await again.goto(`${s.at}/#/tasks/personal`); await expect(ladder(again)).toHaveCount(1); await expect(bar(again)).toHaveValue('');
+    await expect.poll(asked).toBeGreaterThan(before); await expect(bar(page)).toHaveValue(''); await page.waitForTimeout(100); const again = await context.newPage(); await page.close(); go();   // an empty window stands first: WebKit sometimes hangs when its last one closes
+    await again.goto(`${s.at}/#/tasks/personal`); await expect(ladder(again)).toHaveCount(1); await expect(bar(again)).toHaveValue('');
   } finally { await context.setOffline(false); await s.close(); }
 });
 test('whoever has changed the words meanwhile sends them, and nobody else', async ({ page }) => {

@@ -27,6 +27,8 @@ const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 't
 function file(req) {
   let name = decodeURIComponent(new URL(req.url).pathname);
   if (name === '/' || name === '/i' || name === '/link') name = '/index.html';
+  // Pages answers /privacy from privacy.html. Without that the service worker, which takes all of its files or none, is never ready here.
+  if (!path.extname(name) && existsSync(path.join(dist, `${name}.html`))) name += '.html';
   const at = path.join(dist, name);
   if (!at.startsWith(dist + path.sep) || !existsSync(at) || !statSync(at).isFile()) return new Response('nothing here', { status: 404, headers: HEADERS });
   return new Response(readFileSync(at), { headers: { ...HEADERS, 'content-type': TYPES[at.split('.').pop()] ?? 'application/octet-stream' } });

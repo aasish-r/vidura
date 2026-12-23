@@ -50,6 +50,12 @@ What goes wrong for them: they type while walking, so half a sentence goes off t
 
 They stop using it on the day it counts what they did not do.
 
+## The second device
+
+It is Monday, 11:15, your day off. Last night at work your phone slid off the shelf into the fryer. It is gone, and nobody can get anything out of it. This morning you got another one, second-hand, and signed in with the same account as always. Your chats are back, and in one of them stands your friend's message with the link.
+
+You want what you had there, here.
+
 ## Five tasks
 
 1. **First open.** At 00:50, on break: "dentist monday, text landlord abt the heat, marco has my saturday". *Done when three things are in three right places in one go, under a minute, with no question they did not need.*

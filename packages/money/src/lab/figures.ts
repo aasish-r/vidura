@@ -12,7 +12,7 @@ const says = (s: string): Point | 'open' => { const m = /^(\d+)([.,])(\d+)$/.exe
 /** Which sign the paper writes for the point. Both, or neither, is nothing to rely on. */
 export function pointOf(texts: string[]): Point { const all = new Set(texts.flatMap((t) => (t.match(new RegExp(RAW, 'g')) ?? []).map(says)).filter((x) => x === '.' || x === ',')); return all.size === 1 ? [...all][0] as Point : undefined; }
 export function num(s: string, point: Point): Num | undefined {
-  if (/^\d+$/.test(s)) return s.length > 9 || /^0\d/.test(s) ? undefined : { digits: s, decimals: 0 };
+  if (/^\d+$/.test(s)) return s.length > 9 || /^0\d\d/.test(s) ? undefined : { digits: s, decimals: 0 };
   const own = says(s); if (own === '.' || own === ',') { if (point && own !== point) return undefined; const [a, b] = s.split(own); return b.length > 6 || /^0\d/.test(a) ? undefined : { digits: a + b, decimals: b.length }; }
   if (!point) return undefined; if (own === 'open' && s.includes(point)) { const [a, b] = s.split(point); return { digits: a + b, decimals: b.length }; }
   const group = point === '.' ? ',' : '.', [whole, rest, more] = s.split(point); if (more !== undefined || (rest !== undefined && !/^\d{1,6}$/.test(rest))) return undefined;

@@ -82,7 +82,7 @@ export const LABS: LabCase[] = [
   c('no range and no unit: left out, and said', doc([{ name: 'VLDL Cholesterol', result: '24', unit: 'mg/dL' }, r('Ferritin', '18.2', '', '15 - 150'), HB]), { hb }, 2),
   c('one test twice, alike and not alike', doc([HB, HB, TSH, r('TSH', '4.52', 'µIU/mL', '0.55 - 4.78')]), { hb }, 2),
   c('shares and counts have the same names', doc([{ title: 'DIFFERENTIAL LEUCOCYTE COUNT' }, r('Neutrophils', '58.0', '%', '40.0 - 80.0'), { title: 'ABSOLUTE LEUCOCYTE COUNT' }, r('Neutrophils', '4.18', 'thou/mm3', '2.00 - 7.00')]), { neut: '58 % [40.0 - 80.0]', 'neut#': '4.18 10³/µL [2.00 - 7.00]' }),
-  c('a table that explains is not a result', doc([HB, { title: 'Interpretation' }, r('TSH', '10.0', 'µIU/mL', '4.5 - 20.0'), r('Glucose, Fasting', '126', 'mg/dL', '100 - 125')]), { hb }),
+  c('a table that explains is not a result, and its rows are said', doc([HB, { title: 'Interpretation' }, r('TSH', '10.0', 'µIU/mL', '4.5 - 20.0'), r('Glucose, Fasting', '126', 'mg/dL', '100 - 125')]), { hb }, 2),
   c('a point that got lost', doc([r('Haemoglobin', '112', 'g/dL', '13.0 - 17.0'), r('Potassium', '43', 'mmol/L', '3.5 - 5.1'), TSH]), { tsh }, 2),
   c('small print, close rows', doc([HB, TSH, GLU, r('Urea', '22.1', 'mg/dL', '13.0 - 43.0')], { size: 7, step: 9 }), { hb, tsh, 'glu.f': glu, urea: '22.1 mg/dL [13.0 - 43.0]' }),
   c('results that end on one line', doc([HB, r('Platelet Count', '264', 'thou/mm3', '150 - 410')], { right: ['result'], at: { name: 40, result: 320, unit: 360, range: 440 } }), { hb, plt: '264 10³/µL [150 - 410]' }),

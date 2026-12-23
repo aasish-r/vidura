@@ -1,6 +1,6 @@
 // pdf.js, loaded the first time a file is opened. It is used for one thing: words and where they stand on the page.
 // Never loaded: its viewer, its script sandbox, its fonts and its image decoders. So a script inside a file has nothing to run it.
-import { clean } from './text.ts';
+import { clean, unnamed } from './text.ts';
 import { quickCheck } from './lock6.ts';
 import { candidates, missing, type Secrets } from './passwords.ts';
 import type { Secret } from './pack.ts';
@@ -8,7 +8,7 @@ import type { Secret } from './pack.ts';
 export const LIMITS = { bytes: 10_000_000, pages: 120, cells: 120_000, letters: 3_000_000, ms: 20_000, tries: 400 };
 export type Limits = typeof LIMITS;
 
-export interface Cell { x: number; r: number; s: string }                                // left edge, right edge, words
+export interface Cell { x: number; r: number; s: string; gap?: true }                    // left edge, right edge, words; gap: a sign stood in it or beside it that the file does not name
 export interface Row { page: number; y: number; h: number; cells: Cell[] }               // y grows downwards; h is the height of the letters
 
 /** Where pdf.js does its work. The engine always gives one for a file from outside: a small file can unpack into a huge one, and a timer cannot interrupt its own thread. `stop` can.
@@ -101,6 +101,7 @@ export function rowsOf(items: Placed[], page: number): Row[] {
       // A space in typewriter text is 0.6 of the height. Two figures side by side are two columns, however close.
       if (c && !p.apart && gap > -0.3 * row.h && gap < (/\d\W*$/.test(c.s) && /^\W*\d/.test(p.s) ? 0.3 : 0.7) * row.h) { c.s += (gap > 0.12 * row.h ? ' ' : '') + p.s; c.r = Math.max(c.r, p.r); } else cells.push({ x: p.x, r: p.r, s: p.s });
     }
-    return { ...row, cells: cells.map((c) => ({ ...c, s: clean(c.s) })).filter((c) => c.s) };
+    const gone = cells.map((c) => unnamed(c.s)), empty = cells.map((c) => !clean(c.s));
+    return { ...row, cells: cells.map((c, k): Cell => ({ ...c, s: clean(c.s), ...(gone[k] || (gone[k - 1] && empty[k - 1]) || (gone[k + 1] && empty[k + 1]) ? { gap: true } : {}) })).filter((c) => c.s) };
   }).filter((r) => r.cells.length);
 }

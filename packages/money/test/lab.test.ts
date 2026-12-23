@@ -4,10 +4,10 @@ import { test } from 'node:test';
 import * as fc from 'fast-check';
 import './make/index.ts';
 import { type Lab, readLab } from '../src/lab/read.ts';
-import { TESTS } from '../src/lab/tests.ts';
+import { named, TESTS } from '../src/lab/tests.ts';
 import { STEP, unitOf } from '../src/lab/units.ts';
 import { open, rowsOf } from '../src/pdf.ts';
-import { type LabCase, LABS } from './make/labs.ts';
+import { LABS, type LabCase } from './make/labs.ts';
 
 export const TODAY = '2026-12-23';
 const face = (l: Lab) => Object.fromEntries(l.rows.map((r) => [r.test + (r.unit?.endsWith('/µL') && l.rows.some((x) => x !== r && x.test === r.test) ? '#' : ''), `${[r.word ?? r.n! / 10 ** STEP, r.unit].filter((x) => x !== undefined).join(' ')} [${r.range}]`]));
@@ -44,3 +44,17 @@ test('dice: whatever a report looks like, a value that is read is the one that w
 });
 const UNITS = ['g/dL', 'mg/dL', 'µg/dL', 'ng/dL', 'ng/mL', 'pg/mL', 'mg/L', 'g/L', 'mmol/L', 'µmol/L', 'nmol/L', 'pmol/L', 'U/L', 'IU/mL', 'mIU/mL', 'µIU/mL', '%', 'fL', 'pg', 'mm/hr', 'sec', 'mL/min/1.73m2', 'mmol/mol', '10^3/µL', 'million/µL'];
 const UNIT = (of: string, e: number) => (of === 'none' ? '' : UNITS.find((u) => { const x = unitOf(u, of === 'cells'); return x?.of === of && x.e === e; }) ?? assert.fail(`${of} ${e}`));
+
+// Some fonts show "<", "-" or a figure and give it no name in the file. What is left looks like another value: "<0.01" is then 0.01, and the 19th is the 9th.
+const report = (...rows: string[][]) => readLab(rowsOf([['Collected On : ', '19/12/2026'], ['Test Name', 'Result', 'Units', 'Reference Range'], ...rows].flatMap((r, i) => r.map((s, k) => cell([30, 230, 310, 390, 210][k], 20 + i * 22, s, 9))).filter((c) => c.s), 1), TODAY);
+const NA = ['Sodium', '141', 'mmol/L', '136 - 146'], TSH = (result: string, range = '0.55 - 4.78') => ['TSH', result, 'µIU/mL', range];
+test('lab: a sign that the file does not name is no empty place', () => {
+  const got = (...rows: string[][]) => { const l = report(...rows); assert.ok(l && typeof l === 'object', String(l)); return [l.rows.map((r) => r.test), l.lost.length]; };
+  assert.deepEqual(got(NA, TSH('0.01')), [['na', 'tsh'], 0]);
+  assert.deepEqual(got(NA, TSH('\ue0810.01')), [['na'], 1]); assert.deepEqual(got(NA, TSH('0.01', '\ue0814.78')), [['na'], 1]); assert.deepEqual(got(NA, ['TSH', '0.01', 'µIU/mL', '0.55 - 4.78', '\ue081']), [['na'], 1]);
+  const day = (s: string) => { const l = readLab(rowsOf([['Collected On', s], ['Test Name', 'Result', 'Units', 'Reference Range'], NA].flatMap((r, i) => r.map((s, k) => cell([30, 230, 310, 390][k], 20 + i * 22, s, 9))), 1), TODAY); return typeof l === 'object' ? l.day : l; };
+  assert.equal(day('19/12/2026'), '2026-12-19'); assert.equal(day('\ue0919/12/2026'), 'undated');
+});
+test('lab: HDL to LDL is not LDL to HDL', () => {
+  assert.equal(named('LDL / HDL Ratio')?.id, 'r.ldl'); assert.equal(named('HDL / LDL Ratio'), undefined);
+});

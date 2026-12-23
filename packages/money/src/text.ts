@@ -3,6 +3,9 @@ const INVISIBLE = /[\p{Cc}\p{Cs}\p{Co}\u00ad\u061c\u180e\u200b\u200e\u200f\u2028
 // The two joiners shape letters in Hindi and other Indic scripts. Anywhere else they only hide things.
 const JOINER = /(?<![\u0900-\u0dff])[\u200c\u200d]|[\u200c\u200d](?![\u0900-\u0dff])/gu;
 
+/** A sign that the file shows and does not name: some fonts give "<", "-" or a figure a number of their own. `clean` drops it, so whoever reads a value has to know that something stood there. */
+export const unnamed = (s: string): boolean => /[\p{Co}\p{Cs}\ufffd]|[\u0000-\u0008\u000e-\u001f\u007f]/u.test(s);
+
 /** One line of visible text, cut to a length. Control characters, direction changes and hidden characters are gone. */
 export const clean = (s: string, max = 200): string => {
   const t = s.slice(0, max * 8).normalize('NFC').replace(/[\t\n\r\v\f\u0085\u00a0\u2028\u2029]/g, ' ').replace(INVISIBLE, '').replace(JOINER, '').replace(/\s+/g, ' ').trim();

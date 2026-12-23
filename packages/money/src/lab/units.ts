@@ -16,8 +16,8 @@ put('permol', 0, 'mmol/mol', 'mmol/mol', 'mmol/molhb'); put('pergram', 0, 'mg/g'
 const MANY: Record<string, number> = { '': 0, cells: 0, thou: 3, thousand: 3, thousands: 3, k: 3, '10^3': 3, '10*3': 3, '103': 3, x103: 3, 'x10^3': 3, 'x10*3': 3, '10e3': 3, x10e3: 3, x103cells: 3, '10^3cells': 3, tsd: 3, 'tsd.': 3, mil: 3, lakh: 5, lakhs: 5, lac: 5, lacs: 5, 'lakhs.': 5, '10^5': 5, m: 6, mill: 6, million: 6, millions: 6, mio: 6, 'mio.': 6, '10^6': 6, '10*6': 6, '106': 6, x106: 6, 'x10^6': 6, 'x10*6': 6, '10e6': 6, x10e6: 6, 'mill.': 6 };
 const CELLS: Record<number, string> = { 6: '/µL', 9: '10³/µL', 11: 'lakh/µL', 12: 'million/µL' };
 const cells = (e: number, text = CELLS[e]): Unit | undefined => (text ? { of: 'cells', e, text } : undefined);
-/** Millions a microlitre in a language that says "mil" for a thousand would be a thousandfold wrong, so "mil" alone is a unit nobody can name. */
-delete MANY.mil;
+/** "mil" is a million on some Indian papers and a thousand in Spanish. Only one of the two is possible for any count of cells (tests.ts), so the other falls at its bounds. */
+MANY.mil = 6;
 
 const RAISED: Record<string, string> = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9' };
 export const small = (s: string): string => s.replace(/[⁰¹²³⁴-⁹]+/g, (x) => `^${[...x].map((c) => RAISED[c]).join('')}`).normalize('NFKC').toLowerCase().replace(/[μµ]/g, 'u').replace(/\s+/g, '').replace(/[×✕]/g, 'x').replace(/^\((.*)\)$/, '$1').replace(/^\[(.*)\]$/, '$1');

@@ -33,6 +33,20 @@ A statement adds up, and a report does not. So a row is proven by five things th
 - *LOINC codes and names.* The licence allows a small part. We send results to no other system, so our own short names are enough, and none of that list is copied into the code.
 - *Changing millimoles into milligrams.* The rounded figure is none that the lab printed. Only powers of ten are changed, exactly; anything else is a line of its own.
 
+## The exam
+
+Sixteen invented reports, 461 results, laid out as labs in India print them by somebody who had not seen the reader (`packages/money/test/make/unseen.json`).
+
+| | Layouts read | Results read | Wrong |
+| --- | --- | --- | --- |
+| At first sight | 7 of 16 | 172 | 0 |
+| After general mends, none of them for one lab | 13 of 16 | 311 | 0 |
+
+- **The second line is no exam any more,** because the reader has seen these layouts. How it does on the next lab is closer to the first line.
+- **Of the 150 that are not read, 27 stand in a layout that is read and under a name we know.** The others stand in the three layouts below, or are tests that are not in our list, or answers in words of their own ("Straw", "O positive"). In the 13 layouts each result is read, or shown as one that was not.
+- **Three layouts are not read:** values in cards, dots between name and value without headings, and a page whose font shows "<" and "-" without naming them in the file.
+- **That last one showed a fault:** such a sign vanished in silence, and "<0.01" would have been 0.01. A cell that lost a sign now proves nothing, and neither does a day.
+
 ## The four questions
 
 1. **What new can be read, by whom?** On the device: the values. Outside it: nothing. No value, name of a lab or word of a report is in any request, log or error.
@@ -43,6 +57,8 @@ A statement adds up, and a report does not. So a row is proven by five things th
 The name of the person is compared and not kept, unless they choose it for somebody whose report it is. The doctor's name and the patient's number are not looked for.
 
 Held by: `packages/money/test/lab.test.ts` "dice: whatever a report looks like"
+Held by: `packages/money/test/unseen.test.ts` "unseen: "
+Held by: `packages/money/test/lab.test.ts` "a sign that the file does not name"
 Held by: `packages/money/test/hostile.test.ts` "whatever a stranger writes in a report"
 Held by: `packages/engine/test/lab.test.ts` "nothing counts before they say so"
 

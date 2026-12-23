@@ -38,15 +38,17 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
+import org.junit.ClassRule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** Against the real keystore, the real alarms and the real Health Connect. Never on somebody's own phone: it writes test data. */
+/** Against the real keystore, the real alarms and the real Health Connect. Never on somebody's own phone: before each test it empties the inbox and the ringing plan, and one of them deletes the key to the vault. */
 @RunWith(AndroidJUnit4::class)
 class OnTheEmulatorTest {
+    companion object { @ClassRule @JvmField val only = EmulatorOnly() }
     private val test = InstrumentationRegistry.getInstrumentation()
     private val ctx: Context = test.targetContext
     private val notes = ctx.getSystemService(NotificationManager::class.java)

@@ -47,7 +47,7 @@ const MANY = /(?:[^s]s|\band\b.*)$/i;
 /** Vidura tells nobody anything, and says so where somebody else is touched. */
 export const notTold = (who: string, v: Voice): string => (who ? say('untold', { who: cap(who) }, plainVoice(v)) : say('untoldBare', {}, plainVoice(v)));
 /** On more than one day a week, not on every day, or with a first or a last day: then the days are said in full. */
-export const hasDays = (d: Deed): boolean => !!d.days || (!!d.dose && !!d.repeat && (!!d.when.untilDay || (d.repeat === 'daily' && !!d.when.day)));
+export const hasDays = (d: Deed): boolean => !!d.days || (!!d.repeat && !!d.when.untilDay) || (!!d.dose && !!d.repeat && (!!d.when.untilDay || (d.repeat === 'daily' && !!d.when.day)));
 /** "every day but Sunday", "every Monday and Thursday, until Friday", "every day, from Monday". */
 export const daysText = (d: Deed, h: Speaker, v: Voice): string => { const code = v.other ?? v.lang ?? 'en', day = (x: string) => whenText({ day: x as Day }, h, v), text = rhythmText({ ...d.days, ...(d.when.day ? { from: d.when.day } : {}), ...(d.when.untilDay ? { until: d.when.untilDay } : {}) }, code, day), often = d.days ? '' : abroad(OFTEN_ABROAD, d.repeat ?? 'daily', v.other) ?? (v.lang === 'hi' ? OFTEN.hi : { ...OFTEN.en, daily: 'every day', weekly: 'every week', monthly: 'every month' })[d.repeat ?? 'daily']; return [often, text].filter(Boolean).join(', '); };
 /** The one or two sentences after a change. `v` says how they are addressed and in which language. */
@@ -78,6 +78,7 @@ export function confirm(deeds: Deed[], h: Speaker, v: Voice, untold?: string): s
       const thing = cap([(d.dose || d.what).trim(), amount].filter(Boolean).join(', '));                 // "The electricity bill, ₹1,814": a sum that was said is said again
       if (d.when.at && hasDays(d)) return say('thingOn', { thing, days: daysText(d, h, v), time: h.f.clock(d.when.at) }, v);
       if (d.dose && d.repeat === 'daily' && d.when.at) return say('tablet', { thing, time: h.f.clock(d.when.at) }, v);
+      if (d.repeat && d.when.untilDay) return say('thing', { thing, when: daysText(d, h, v) }, v);      // no hour was said, but a last day was
       if (!when) return say('thingNoDay', { thing }, v);
       return d.repeat ? say('thingRepeats', { thing, when, often: abroad(OFTEN_ABROAD, d.repeat, v.other) ?? OFTEN[v.lang === 'hi' ? 'hi' : 'en'][d.repeat] }, v) : say('thing', { thing, when }, v);
     }

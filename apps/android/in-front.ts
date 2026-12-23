@@ -6,3 +6,8 @@ export function inFront(out: string, app: string): boolean {
   const task = top.match(/\.GrantPermissionsActivity (t\d+)\b/)?.[1];
   return !!task && new RegExp(`ActivityRecord\\{\\S+ u\\d+ ${app.replaceAll('.', '\\.')}/\\S+ ${task}\\b`).test(out);
 }
+
+/** The rings that Android still has to ring for this app, from what `dumpsys alarm` says. Each waiting alarm is a few lines: the app is named in the first and what it is for in a later one.
+ *  Further down the same words come again, in lists of what has rung already, and those do not count. */
+export const toRing = (out: string, app: string): number =>
+  out.split(/^(?=\s*\S+ #\d+: Alarm\{)/m).slice(1).filter((a) => { const [first, ...rest] = a.split('\n'); return first.includes(` ${app}}`) && rest.slice(0, 3).some((l) => /^\s*tag=.*:day\.vidura\.app\.RING\b/.test(l)); }).length;

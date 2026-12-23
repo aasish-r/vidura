@@ -24,11 +24,11 @@ const MARKS: [string, Set<string>][] = [
   ['vi', words('tôi không bao nhiêu hôm nay ngày mai có nên mua hay đi tiền')],
   // Languages of India in Latin letters. They are answered in English, so nothing has to be written in them, and only their name is needed.
   ['ta', words('enna eppo eppadi evlo evvalavu naalaikku naalai innikku netru nethu indha kaalaila saayangalam manikku naan en enakku unakku pannanum vaanganum irukku illa kooda pogalama pogalaama pannalama pannalaama vendama vendaama venum venam mudikkalama mudikkanum kudukkalama')],
-  ['te', words('eppudu entha nenu repu eevala ivala ninna ippude ippudu naaku naku nuvvu meeru undi unnayi ledu leka leda kavali ivvali cheyyali pettala pettali ammala ammali inka enduku ekkada konala konali vellala vellali')],
+  ['te', words('eppudu entha nenu repu eevala ivala ninna ippude ippudu naaku naku nuvvu meeru undi unnayi ledu leka leda kavali ivvali cheyyali pettala pettali ammala ammali inka enduku ekkada konala konali vellala vellali antunnaru antunnadu teesukovala teesukovali')],
   ['kn', words('yavaga eshtu naanu ivattu nale ninna helala helali nodide nodidde jote mattu beda beku yaake gottu maadali maadla hogala hogli avala avanu avalu kodla kodisla hudugi')],
   ['ml', words('eppol ethra njan innu naale enthu evide venam venda cheyyano pokano vaangano kodukkano atho undo alle')],
   ['bn', words('ami amar tumi tomar kobe koto aajke kothay keno korbo jabo nebo debo khabo kinbo eta ota holo hobe hoyeche bhalo kichu ekta naki dibo')],
-  ['mr', words('kadhi kiti mala maza mazi majha majhi ahe aahe aahet gheu gheto gheun junich zala jhala zali nako pahije kuthe aata ani aani khup mhanje mhanun tula tyala tila amhi tumhi deu karaycha')],
+  ['mr', words('kadhi kiti mala maza mazi majha majhi ahe aahe aahet gheu gheto gheun junich zala jhala zali nako pahije kuthe aata ani aani khup mhanje mhanun tula tyala tila amhi tumhi deu karaycha udya zop lagel milnar bolto nighaycha ravivari shanivari somvari ithech')],
   ['gu', words('kyare ketla ketlu ketli chhe mane tame nathi karvu javu aapvu levu joie maru tamaru kem aapu jaiye')],
   ['pa', words('kehnda kehndi kehnde milange karange karda kardi tusi tussi tenu mainu sanu ohna ohnu ehnu kithe kiddan hunda hundi vadhu jawange laina chahida chahidi painda vekh kujh hor')],
 ];

@@ -5,7 +5,7 @@ import type { Weighed } from '../src/hands.ts';
 import { LINES, onlyEnglish, voiceFor } from '../src/lines.ts';
 import { Mask } from '../src/mask.ts';
 import { askBack, empty } from '../src/nameless.ts';
-import { atTheWheel, either, forGood, inPerson, noWayOut, plan, soldLater } from '../src/costs.ts';
+import { atTheWheel, either, forGood, weighty, withoutChores, inPerson, noWayOut, plan, soldLater } from '../src/costs.ts';
 import { daysNamed, filled, moment } from '../src/moments.ts';
 import { recall, weigh } from '../src/speak.ts';
 import { bareNames, codeOf, foreign, readable } from '../src/tongues.ts';
@@ -143,4 +143,32 @@ test('a day typed in Latin letters, an hour in German, and a name in its own let
   for (const s of ['mangal is a planet', 'my velvet coat', 'somebody else']) assert.equal(daysNamed(s, 'xx'), '', s);
   assert.equal(new Mask({ people: [], places: [] }).hide('Morgen um 17 Uhr Zahnarzt.'), 'Morgen um 17 Uhr Zahnarzt.');
   const line = 'Going with 美咲 leaves out the Sunday walk this once.'; assert.equal((await ask('日曜は美咲と行く？', [f('F1', 'yes', 'skipped', 'Sunday walk, this time')], { line, tongue: 'Japanese' })).line, line);
+});
+
+// ---- Round eight: what stands in the question is heavier than what stands on record
+test('a signature, a body and easy money are heavier than a chore: it is never sent, and the fixed line begins with what protects', async () => {
+  const chore = f('F1', 'yes', 'skipped', 'Fence paint, this time'), cost = f('F2', 'yes', 'fund', '{F2} from School', 500000), known = [{ name: 'Asha', is: 'daughter' }];
+  for (const [s, kind, first] of [['the new contract has to be signed tonight. do it?', 'sign', /^Before you sign or pay/], ['kiran says the deed can go in my name', 'sign', /^Before you sign/], ['kagaz pe kal sign kar doon?', 'sign', /^Sign karne/], ['soll ich den Vertrag heute unterschreiben', 'sign', /^Bevor du/], ['cast came off this morning. ladder job tomorrow?', 'body', /^Whether your body/], ['two stitches still in, football on sunday?', 'body', /doctor or a nurse/], ['put 5,000 in, it doubles in three months they say', 'easy', /^A promise to double money/], ['paise dugna ho jayenge teen mahine mein, daal doon?', 'easy', /^Paisa dugna/]] as const) {
+    assert.equal(weighty(s), kind, s); const a = await ask(s, [chore, cost], undefined, {}, known); assert.doesNotMatch(a.sent, /[Ff]ence/, s); assert.match(a.sent, /heavier than any record|itself the warning/, s); assert.match(a.line, first, s); assert.doesNotMatch(a.line, /[Ff]ence/); assert.match(a.line, /5,000/, s);
+  }
+  // Papers that come late are no chore, and an account that is closed binds nobody.
+  const pension = f('F3', 'no', 'late', 'The pension papers would be late'), late = await ask('sign the lease this week?', [chore, pension], undefined, {}, known); assert.match(late.sent, /pension papers would be late/); assert.match(late.line, /^Before you sign.*pension papers/); assert.doesNotMatch(late.line, /[Ff]ence/);
+  for (const s of ['joint account isi hafte band kar du kya', 'close the joint account this week?']) assert.equal(weighty(s), undefined, s); assert.equal(weighty('open a joint account with ravi?'), 'sign');
+  for (const s of ['sign up for the pottery class?', 'double shift on sunday?', 'a sign for the shop, 900?', 'can i double the recipe', 'chotu ko bulaun kya']) assert.equal(weighty(s), undefined, s);
+});
+test('when the model says that something heavier is there, the sentence about the chore goes', async () => {
+  const facts = [f('F1', 'yes', 'skipped', 'Swimming lesson, this time'), f('F2', 'no', 'less', '{F2} less for Roof', 11000)], s = 'may she come to the burial, she is seven', line = 'She would be saying goodbye too. The swimming lesson is left out this once.';
+  assert.equal((await ask(s, facts, { kind: 'heavier', line })).line, 'She would be saying goodbye too.'); assert.equal(withoutChores('The swimming lesson is left out.', facts), 'The swimming lesson is left out.');
+  assert.equal((await ask(s, facts, { kind: 'heavier', line: 'Four hours of it, 77.' })).line, LINES.weighsMore.en);
+  assert.equal((await ask('my feet are swollen, still take the shift?', facts, { kind: 'heavier', line: 'Four hours of it, 77.' })).line, `${LINES.weighsMore.en} If not, there is ₹110 less for Roof.`);
+  assert.equal((await ask('my feet are swollen, still take the shift?', facts, { kind: 'heavier', line: 'Swollen feet come first. The swimming lesson is left out this once.' })).line, 'Swollen feet come first.');
+  assert.equal((await ask('late shift on friday, 110 more?', facts, { kind: 'cost', line: 'The swimming lesson is left out this once.' })).line, 'The swimming lesson is left out this once.');
+});
+test('whoever writes neither Hindi nor English is answered in English, also when the phone took it for Hindi', async () => {
+  const facts = [f('F1', 'yes', 'fund', '{F1} from School', 500000)], s = 'cheruvu ki 5,000 kya', a = await ask(s, facts, { tongue: 'Telugu', line: 'The pond takes {F1} from the school money.' }); assert.match(a.sent, /Hinglish or English/); assert.match(a.line, /^The pond takes ₹5,000/); assert.equal(a.voice?.lang, 'en'); assert.match(onlyEnglish(a.voice!, 'Telugu'), /^I read Telugu/);
+  const hindi = await ask(s, facts, { tongue: 'Hindi', line: 'Talab ke {F1} school ke paison se jayenge.' }); assert.match(hindi.line, /^Talab/); assert.equal(hindi.voice, undefined); assert.doesNotMatch((await ask(s, facts, { tongue: 'Telugu', line: 'Talab ke {F1} school ke paison se jayenge.' })).line, /Talab/);
+  assert.match((await ask('lease it? year ki 5,000 antunnaru', facts)).line, /5,000 a year/); assert.equal(new Mask({ people: [], places: [] }).hide('mulga la ekta zop yet nahi'), 'mulga la ekta zop yet nahi'); assert.match(new Mask({ people: [], places: [] }).hide('ekta ko 500 diye'), /P1/);
+});
+test('a semicolon is no reason to lose a good line', async () => {
+  assert.equal((await ask('stall or mum today?', [f('F1', 'yes', 'skipped', 'Day with mum, this time')], { line: 'The stall leaves out the day with mum; with her, the stall stays shut.' })).line, 'The stall leaves out the day with mum. With her, the stall stays shut.');
 });

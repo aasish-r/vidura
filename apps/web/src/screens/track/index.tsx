@@ -8,8 +8,8 @@ import { Bars, Chart, Lane, Lanes, LineSpark, ShareBar, Weeks } from '../../part
 import { BackBar, Page, SubWords, TopBar } from '../../parts/frame.tsx';
 import { Chevron } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
-import { ListRow, Rows, TaskRow } from '../../parts/rows.tsx';
-import { Button, Pair, Title, Undo, Voice } from '../../parts/words.tsx';
+import { DayRow, ListRow, Rows, TaskRow, useMarks } from '../../parts/rows.tsx';
+import { Button, Pair, Title, Undo, useRefused, useSaid, Voice } from '../../parts/words.tsx';
 import { offer } from '../../say/say-bar.tsx';
 
 type Track = Out<'track'>;
@@ -167,8 +167,22 @@ function Step({ s }: { s?: Out<'line'>['step'] }) {
     </section>
   ) : null;
 }
+/** What a medicine repeats by, and the quiet way to end it. What came of it stands here until the page is left, with the way back. */
+function Hours({ hours = [] }: { hours?: Out<'line'>['hours'] }) {
+  const did = useSignal<{ change?: string; said?: string }>({}), refused = useRefused(), { line, say } = useSaid();
+  const stop = async (id: string) => { did.value = {}; const d = refused.told(await run({ do: 'stop', id })); if (d.ok) { did.value = { change: d.change, said: d.line }; if (d.line) say(d.line); } };
+  if (!hours.length && !did.value.change) return null;
+  return (
+    <section class="gutter listed repeats">
+      {hours.length > 0 && <><h2 class="label">{COPY.itsHours}</h2><ul role="list" class="rows ruled">{hours.map((h) => <li key={h.id} class="row list-row"><div class="row-in"><span class="name">{h.name}</span></div><Button look="text" aria-label={`${h.stop}: ${h.name}`} onClick={() => void stop(h.id)}>{h.stop}</Button></li>)}</ul></>}
+      {did.value.said && <p class="undone" tabIndex={-1} ref={line}>{did.value.said}</p>}
+      {did.value.change && <Undo key={did.value.change} change={did.value.change} look="text" onDone={() => { did.value = { change: did.value.change }; }} />}
+      {refused.line}
+    </section>
+  );
+}
 export function LineScreen({ at }: { at: Extract<Go, { to: 'line' }> }) {
-  const v = useView('line', { id: at.id });
+  const v = useView('line', { id: at.id }); useMarks(at.id);
   return (
     <Page ready={!!v}>
       <BackBar right={v?.parent && <To place={v.parent.go}>{v.parent.name}</To>} />
@@ -177,6 +191,7 @@ export function LineScreen({ at }: { at: Extract<Go, { to: 'line' }> }) {
         <>
           <Title note={v.text}>{v.title}</Title>
           {v.note && <p class="gutter second">{v.note}</p>}
+          {v.doses && <section class="gutter listed"><h2 class="label">{COPY.thisDay}</h2><ul role="list" class="rows ruled">{v.doses.map((r) => <DayRow key={r.id} row={r} marks />)}</ul></section>}
           <div class="cards">
             {v.drawing && <Chart drawing={v.drawing} />}
             {v.asks?.map((r) => <section key={r.id} class="card row-card waits"><Rows><ListRow row={r} lead={<i class="dot-waits" />} /></Rows></section>)}
@@ -185,6 +200,7 @@ export function LineScreen({ at }: { at: Extract<Go, { to: 'line' }> }) {
           {v.broke?.bars && <section class="gutter listed"><h2 class="label">{v.broke.title}</h2><Bars bars={v.broke.bars} /></section>}
           {v.kinds && <section class="gutter listed"><h2 class="label">{v.kindsTitle}</h2><Bars bars={v.kinds} /></section>}
           {!v.drawing && v.list.length > 0 && <section class="gutter listed"><h2 class="label">{COPY.figures}</h2><Rows>{v.list.map((x) => <ListRow key={x.when} row={{ id: x.when, name: x.when, right: x.value }} />)}</Rows></section>}
+          <Hours key={`${at.id} hours`} hours={v.hours} />
           {v.links && <div class="gutter quiet-links"><Rows>{v.links.map((r) => <ListRow key={r.id} row={r} />)}</Rows></div>}
         </>
       )}

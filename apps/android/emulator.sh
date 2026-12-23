@@ -2,6 +2,8 @@
 # emulator.sh <folder with the three APKs> <folder for pictures>: everything that can be tried with nobody there. In CI.
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd); apks=$1 pictures=$2 bad=0; mkdir -p "$pictures"
+# It changes settings, fills the storage and empties the app. Never on somebody's phone.
+[ "$(adb shell getprop ro.hardware | tr -d '\r')" = ranchu ] || { echo "This is not an emulator, so nothing is done to it."; exit 1; }
 # On a slow machine other apps stop answering for a while, mostly the phone's own start page while it starts. Android's box about that lies on everything that is tried next:
 # our app is not in front then, and Back closes the box. No new box is shown from here on, and one that is there already is answered with "Wait".
 # That may not hide one about Vidura, so at the end it is looked up whether Vidura ever stopped answering.
@@ -27,6 +29,8 @@ if [ -n "${AGAIN:-}" ]; then
   done | tee "$pictures/checks.txt"
   ! grep -q '^fail' "$pictures/checks.txt"; exit
 fi
+# ONLY=<words>: only the checks of the page with these words in their name.
+if [ -n "${ONLY:-}" ]; then node "$here/device.ts" emulator "$pictures" | tee "$pictures/checks.txt"; exit; fi
 adb shell am instrument -w --no-hidden-api-checks day.vidura.app.debug.test/androidx.test.runner.AndroidJUnitRunner | tee "$pictures/tests.txt"
 grep -q '^OK (' "$pictures/tests.txt" || { echo 'fail  The tests against the real keystore, alarms and Health Connect'; bad=1; }
 adb logcat -c

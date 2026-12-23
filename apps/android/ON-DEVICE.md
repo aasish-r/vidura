@@ -4,6 +4,22 @@ About 25 minutes, with a Pixel 7. An emulator in CI already checks everything it
 
 Each check prints one line, `pass` or `fail`, with the reason or the figure. Copy the lines to the board.
 
+## On a phone that somebody uses
+
+**Do not run `device.ts` there, or any other script of this folder.** `device.ts phone` empties `day.vidura.app.debug` first and last, and whoever keeps records in it has lost them. It asks before.
+
+Six of the Kotlin tests only look, and may run there. They look at how the app stands to the rest of the phone: which doors are open to other apps, what it asks for, that nothing goes into a backup, and how the page, the web view and the keyboard are set. The phone has to be unlocked, because three of them open the app for a moment. The app is closed first, as by swiping it away; half a sentence in the bar is kept.
+
+```sh
+adb install -r --user 0 out/app-debug-androidTest.apk
+adb shell am instrument -w --user 0 -e class day.vidura.app.PhoneSafeTest day.vidura.app.debug.test/androidx.test.runner.AndroidJUnitRunner
+adb uninstall --user 0 day.vidura.app.debug.test
+```
+
+`OK (6 tests)` is a pass. Take the test app from the same run as the app on the phone. If Android refuses it because of its signature, stop there: never uninstall the app itself, its records go with it. Afterwards open Vidura once, so that it hands its rings to the phone again.
+
+All other Kotlin tests refuse to run on a phone. They empty the inbox and the plan of what rings, delete a key, write into the calendar and Health Connect, take leave for themselves, clear the clipboard, type, or take pictures of the list of recent apps.
+
 ## Before you start
 
 1. **Which app.** Use the debug build. It is called `day.vidura.app.debug`, so it sits beside the real app and never touches its records. At the end the script empties it.
@@ -19,7 +35,7 @@ Each check prints one line, `pass` or `fail`, with the reason or the figure. Cop
    ```sh
    adb install -r --user 0 out/app-debug.apk
    ```
-   If Android says that the signatures do not match, an app signed with another key is there: `adb uninstall day.vidura.app.debug`. That removes test data only.
+   If Android says that the signatures do not match, an app signed with another key is there: `adb uninstall day.vidura.app.debug`. That removes everything in it, so only where nobody keeps records in it.
 
 ## Run it
 

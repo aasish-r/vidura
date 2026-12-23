@@ -92,9 +92,8 @@ export function DeviceScreen({ at }: { at: Extract<Go, { to: 'device' }> }) {
       {v?.guest && !line.value && <Card><Mine ask={v.guest} busy={lock.busy} onYes={mine} onNo={() => out()} /></Card>}
       {line.value ? <div class="gutter"><Voice>{line.value}</Voice></div> : v && v.is !== 'gone' && !v.guest && (v.thisOne ? (
         <Card>
-          <p>{ONE.thisOne}</p><p class="second">{ONE.leaveNote}</p>
+          <p>{ONE.thisOne}</p>{left.value ? <p>{left.value}</p> : <p class="second">{ONE.leaveNote}</p>}
           <Pair><Button small disabled={leaving.value} onClick={() => void leave()}>{files.value ? ONE.leaveWithout : still.value ? ONE.leaveStill : ONE.leave}</Button><Button small onClick={back}>{COPY.keys.notNow}</Button></Pair>
-          {left.value && <p class="second">{left.value}</p>}
         </Card>
       ) : (
         <Card>

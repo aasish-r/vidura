@@ -24,7 +24,7 @@ export interface ReadBox {
 }
 export type Step = { ask: string[]; wait?: number } | { done: ReadBox };
 
-/** At most so many a time. One reading of 90 days is rarely above a few hundred. */
+/** At most so many a time. One reading of 90 days is rarely above a few hundred. When there are more, the next reading goes on with them. */
 export const MOST = 1500;
 const AT_ONCE = 10, NAMES = 25, TRIES = 5;
 /** Subjects that say themselves that the mail is a code or about getting in. Such a mail is left out of the search, and skipped again by its subject when it is there all the same. */
@@ -33,7 +33,8 @@ const HEADERS = ['Authentication-Results', 'DKIM-Signature', 'From', 'To', 'Subj
 const id = /^[\w-]{1,64}$/;
 
 /** `after`: seconds, for what is new since. Left out: the last 90 days. `have`: ids that were seen before. */
-export function gmailReader(o: { after?: number; have?: Iterable<string> } = {}) {
+export function gmailReader(o: { after?: number; have?: Iterable<string>; most?: number } = {}) {
+  const most = o.most ?? MOST; let more = false;
   const have = new Set(o.have), since = o.after === undefined ? 'newer_than:90d' : `after:${Math.floor(o.after)}`;
   const out: ReadBox = { facts: [], seen: [], opened: 0, others: 0, end: 'all' };
   const lists: string[] = []; for (let i = 0; i < DOMAINS.length; i += NAMES) lists.push(`messages?${query({ q: `from:(${DOMAINS.slice(i, i + NAMES).join(' OR ')}) ${since} -subject:(otp OR password OR "one time" OR "verification code")`, maxResults: '500', fields: 'messages/id,nextPageToken' })}`);
@@ -42,15 +43,16 @@ export function gmailReader(o: { after?: number; have?: Iterable<string> } = {})
   const next = (pause?: number): Step => {
     if (out.end !== 'all') return { done: out };
     // Whole mails first: a stop then leaves the fewest that were looked at and not read.
-    wait.sort((a, b) => ORDER[a.is] - ORDER[b.is]); now = wait.splice(0, AT_ONCE); return now.length ? { ask: now.map((j) => j.path), ...(pause ? { wait: pause } : {}) } : { done: out };
+    wait.sort((a, b) => ORDER[a.is] - ORDER[b.is]); now = wait.splice(0, AT_ONCE); return now.length ? { ask: now.map((j) => j.path), ...(pause ? { wait: pause } : {}) } : { done: more ? { ...out, end: 'later' } : out };
   };
   const took = (j: Job, body: unknown): void => {
     const b = (body ?? {}) as Record<string, unknown>;
     if (j.is === 'me') { me = typeof b.emailAddress === 'string' ? b.emailAddress : ''; if (!me) { out.end = 'later'; return; } wait.push(...lists.map((path) => ({ path, is: 'list' as const, tries: 0 }))); return; }
     if (j.is === 'list') {
       const ids = (Array.isArray(b.messages) ? b.messages : []).map((m) => (m as { id?: unknown } | null)?.id).filter((x): x is string => typeof x === 'string' && id.test(x) && !have.has(x) && !found.has(x));
-      for (const x of ids.slice(0, MOST - found.size)) { found.add(x); wait.push({ path: `messages/${x}?format=metadata&${HEADERS.map((h) => `metadataHeaders=${h}`).join('&')}&fields=id,payload/headers`, is: 'top', id: x, tries: 0 }); }
-      if (typeof b.nextPageToken === 'string' && found.size < MOST) wait.push({ path: `${j.path.replace(/&pageToken=[^&]*/, '')}&pageToken=${encodeURIComponent(b.nextPageToken)}`, is: 'list', tries: 0 });
+      if (ids.length > most - found.size || (typeof b.nextPageToken === 'string' && found.size + ids.length >= most)) more = true;
+      for (const x of ids.slice(0, most - found.size)) { found.add(x); wait.push({ path: `messages/${x}?format=metadata&${HEADERS.map((h) => `metadataHeaders=${h}`).join('&')}&fields=id,payload/headers`, is: 'top', id: x, tries: 0 }); }
+      if (typeof b.nextPageToken === 'string' && found.size < most) wait.push({ path: `${j.path.replace(/&pageToken=[^&]*/, '')}&pageToken=${encodeURIComponent(b.nextPageToken)}`, is: 'list', tries: 0 });
       return;
     }
     const m = fromGmail(b as unknown as Parameters<typeof fromGmail>[0]), done = () => { out.seen.push(j.id!); }; if (b.id !== j.id) { done(); return; }

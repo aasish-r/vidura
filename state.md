@@ -1,36 +1,37 @@
 # The unblocker's page
 
-23 December, 00:30 UTC. Round 13. The critical path below is the keeper's, of 23:58; the results table is of 22 December.
+23 December, 01:32 UTC. Round 14. The critical path below is the keeper's, of 00:38; the board is newer. The results table is of 22 December.
 
-## Round 13
+## Round 14
 
-The hourly session, 23 December, 00:05 to 00:30 UTC. (Round 12 stands on the board only, 21:24.) The keeper joins; I joined nothing.
+The hourly session, 23 December, 01:05 to 01:32 UTC. The keeper joins; I joined nothing.
 
-- **Safari, which held the second step:** U2's ten rounds on each commit have ended. Mac: none over 30 s, the longest wait 12.1 s on 9e1ea0b and 8.4 s on 6a12e46. iPhone: one late on each, 56.2 and 31.7 s, then fine. Slow, and the old commit as slow as the new one. The red of 21:33 on the Mac did not come back; its cause is likely, not shown.
-- **Why slow:** load 23 before the simulated iPhone starts, 440 to 1,010 after. `build/faster` b26a8320 asks the Mac first. Run once in that order on `try/safari-mac-first` (51204760058, green), not yet in `engine.yml` itself.
-- **`-f only=speed`** (or world, pictures, breaks) for `web.yml`, same commit: one machine and not ten, 6.5 minutes from asking to the result (51207470786).
-- **Red there by one figure:** WebKit's first painting on a fresh machine, 654 ms of 600. Over in 3 of 13 measurements, always the first of five openings. Given to V4.
-- **Trap for whoever reads U2's logs:** a late opening is written "READY after 56179 ms TOO LATE, script ...". My first search passed over those lines.
+- **`build/step4` d82e04b:** the whole `world` run here, 51 passed, 1 skipped, none red, while the keeper ran the unit tests. b1 is green.
+- **`care-first` 6d7a93f meets step 4:** `build/care-on-step4` 4bedf2ff. 1,739 unit tests, 11 walks, 256 page tests and 14 planted faults green. Android, Apple, speed, the other pages and the Workers' tests have not run. It waits for G1 and the reviewer.
+- **`say.spec.ts:359`** mended, `build/faster` c3bd0b13. With the spoken line made to come at once, it was the only loose one: 375 others green (Chromium, phone and laptop, no pictures).
 
-| Wait for an ordinary machine, by the hour the job was made | jobs | middle | nine of ten | longest |
-| --- | --- | --- | --- | --- |
-| round 11, 20:17 to 20:36 | 47 | 0.3 | 3.4 | 4.2 min |
-| 23:43 to 23:49 | 38 | 1.8 | 6.3 | 10.3 |
-| 23:50 to 23:59 | 38 | 6.4 | 10.0 | 10.8 (jobs that had started by 00:06 only) |
+| Wait for an ordinary machine, by the time the job was made | jobs | middle | longest |
+| --- | --- | --- | --- |
+| round 13, 23:50 to 23:59 | 38 | 6.4 min | 10.8 (jobs that had started by 00:06 only) |
+| 00:30 to 00:39 | 37 | 10.8 | 20.1 |
+| 00:40 to 00:49 | 25 | 4.9 | 8.8 |
+| 00:50 to 00:59 | 11 | 2.2 | 3.7 |
+| 01:00 to 01:06 | 4 | 0.1 | 0.4 |
+| 01:18 to 01:26 | 42 | 0.8 | 6.1 (jobs that had started by 01:26 only; 22 still waited) |
 
-At 00:16: 67 jobs waiting, at 00:20: 48. `quick4` asked for all six runs three times in fifteen minutes; 77 machine minutes were stopped without a result.
+**The lead's list:** 1, the queue: comes and goes with whole runs asked for at once, and was empty at 01:06. 2, small decisions waiting for the lead: none found this round. 3, pages waiting for `build/first`: over since round 9.
 
-**The lead's list:** 1, the queue: true again since 23:50, and this time from asking for everything while mending. 2, small decisions waiting for the lead: none found but the iPhone's limit. 3, pages waiting for `build/first`: over since round 9.
+**How to post from here:** `gh issue comment` is refused (GraphQL). `gh api repos/aasish-r/vidura/issues/1/comments -F body=@file` works.
 
 ## Next round, first
 
-1. Did U2 object to the Safari reading? Has the second step (50b8e9d4, `fix-records` 618752a in it) gone in, after U3's small branch?
-2. Does anybody ask for speed alone now? Has V4 looked at WebKit's first painting?
-3. The iPhone goes over 30 s in 2 of 20 rounds, whatever the code. The limit is the lead's.
-4. Clashes beside the second step are import lines only (`turns.ts`, `limits.ts`), and `turn.tsx` between `care-first` and `one-question`, not opened.
-5. `care-first`: needs 9f7b9db1 (speed was stopped at 20 minutes), and `say.spec.ts:359` is red in WebKit.
+1. Has V4 said yes to `renumber`, and is step 4 in `trial/next`? Has V1 given the one look?
+2. Have G1 and the reviewer read `care-first`? If not, find out what they wait for.
+3. Without a connection "Paid 20 for tea" gets no answer that can be heard (`rehearse.mjs` line 43): U1 looks whether it is the page. It stands before Kabir's day.
+4. U3's half sentence: sixty rounds on the emulator, a second cause is not known.
+5. `weigh3` meets step 4 in `limits.ts`; `easy-in` in seven files, and grows with every step.
 6. #60: after the join, ask V4 whether it can take `turns.ts` apart.
-7. Branches of mine that can go: `try/safari-mac-first`, `build/first-start`, `unblock-speed`, `unblock-link-with`, `unblock-link-without`. Deleting was refused here in round 11 (403), not tried again.
+7. Branches of mine that can go: `try/safari-mac-first`, `build/first-start`, `unblock-speed`, `unblock-link-with`, `unblock-link-without`.
 
 ## The critical path to the first testers
 
@@ -55,7 +56,8 @@ Merge by the commit that was approved, never by the name of a branch. Look at th
 | Two sessions do the same in the same minutes | round 6 | not solved, see my mistakes |
 | What only GitHub runs, no team sees | morning | `npm run lines` asks all seven lists now (`build/faster` e6bf7f4) |
 | Two or more teams ask for everything at once | round 10 | second round, so another way: one part can be asked for alone (b26a8320) |
-| Safari red holds the second step | 21:39 | read, and released unless U2 objects |
+| Safari red holds the second step | 21:39 | gone: the second step is in, and `safari-calm` with it |
+| `care-first` waits for two readers | 20:58 | the clash is settled, the reading is not done |
 
 ## Results
 

@@ -1,7 +1,7 @@
 // What a sentence becomes. A deed is already checked: every amount, day and person in it is settled, so here is only filing.
 // All deeds of one sentence are laid on one draft and written as one change, so that one Undo takes them all back.
-import { addDays, balance, canon, type Clock, type Day, dayNo, doseName, dow, type Effect, fold, type Happening, type Id, isDose, isThing, mins, pick, planWeek, type Rec, type Rule, sameDose, sideOf, type Thing, wall, type Window, goesBy } from '@vidura/core';
-import { type Deed, medicineIn, parseAmount, type When, type Who } from '@vidura/assistant';
+import { addDays, balance, canon, type Clock, type Day, dayNo, doseName, dow, type Effect, fold, type Happening, type Id, isDose, isThing, mins, pick, planWeek, type Rec, type Rule, ruleOf, sameDose, sideOf, type Thing, wall, type Window, goesBy } from '@vidura/core';
+import { type Deed, medicineIn, parseAmount, type When, type Who, whoseIs } from '@vidura/assistant';
 import { balanceOf, Draft, lastTime, moves, owedBy, sharedOut, sort, UNSORTED } from '@vidura/money';
 import type { Go } from './api.ts';
 import { addressed, edited, happening, moved, ticked, title, withAmount } from './commands.ts';
@@ -31,8 +31,8 @@ export interface Filed { recs: Next[]; forget: Id[]; placed?: number; left?: num
 const PARTS: Record<NonNullable<When['part']>, Window> = { morning: { from: '07:00', to: '12:00' }, afternoon: { from: '12:00', to: '17:00' }, evening: { from: '17:00', to: '21:00' }, night: { from: '20:00', to: '23:00' } };
 /** What everyday words for spending mean. A shop's name is looked up first, by what it was last time. */
 const SPOKEN: [RegExp, string][] = [
-  [/\b(gift|present for)\b/i, 'gift'], [/\b(rent|kiraya)\b/i, 'rent'], [/\b(lunch|dinner|breakfast|brunch|coffee|tea|chai|snacks?|food|khana|nashta|groceries|grocery|sabzi|vegetables|fruits?|milk|doodh|kirana|restaurant|cafe|café|pizza|biryani)\b/i, 'food'],
-  [/\b(cab|auto|taxi|metro|bus|train|flights?|tickets? to|petrol|diesel|fuel|parking|toll|rickshaw)\b/i, 'travel'], [/\b(electricity|bijli|recharge|phone bill|internet|wi-?fi|broadband|gas|water|bills?|subscription|maintenance)\b/i, 'bills'],
+  [/\b(gift|present for)\b/i, 'gift'], [/\b(rent|kiraya)\b/i, 'rent'], [/\b(lunch|dinner|breakfast|brunch|coffee|tea|chai|snacks?|food|khana|nashta|groceries|grocery|sabzi|vegetables|fruits?|milk|doodh|kirana|restaurant|cafe|café|pizza|biryani|canteen|mess|tiffin|samosas?|vada ?pav|dosa|idli|juice|swiggy|zomato|bhojanam|saap+a+du)\b/i, 'food'],
+  [/\b(cab|auto|taxi|metro|bus|train|flights?|tickets? to|petrol|diesel|fuel|parking|toll|rickshaw|uber|ola|rapido)\b/i, 'travel'], [/\b(electricity|bijli|recharge|phone bill|internet|wi-?fi|broadband|gas|water|bills?|subscription|maintenance)\b/i, 'bills'],
   [/\b(films?|movies?|cinema|concert|party|drinks|picnic|play|match tickets?)\b/i, 'outings'], [/\b(clothes|kapde|shoes|shirt|jeans|dress|kurta|saree|headphones|furniture|books?)\b/i, 'shopping'], [/\b(doctor|medicines?|dawai?|pharmacy|chemist|dentist|hospital|tests?|physio)\b/i, 'health'], [/\binsurance|premium\b/i, 'insurance'],
 ];
 const BACK = /\b(back|return(ed)?|owed?|repa(id|y)|settle[d]?|wapas|lauta\w*|udhaar|loan)\b/i;
@@ -112,9 +112,8 @@ class Filing {
   // ---- when
   private rule(x: Deed): Rule {
     // An hour that has passed today begins tomorrow: nobody missed what they had not asked for yet.
-    const w = x.when, late = !w.day && !!w.at && wall(this.c.today, w.at) <= this.c.now, next = addDays(this.c.today, 1), from = w.day ?? (late ? wall(next, w.at!) <= this.c.now ? addDays(next, 1) : next : this.c.today), minutes = this.minutes(w) ?? (w.at ? 60 : undefined), last = w.untilDay && w.untilDay >= from ? w.untilDay : undefined, at = { ...(last ? { until: last } : {}), ...(w.at ? { at: w.at } : {}), ...(minutes ? { minutes } : {}) };   // a last day that was said is kept: "until 31 March" is not for ever
-    if (x.days) return { freq: x.days.on ? 'week' : 'day', from, ...(x.days.on ? { on: x.days.on } : {}), ...(x.days.every ? { every: x.days.every } : {}), ...at };
-    return x.repeat === 'daily' ? { freq: 'day', from, ...at } : x.repeat === 'weekdays' ? { freq: 'week', on: [1, 2, 3, 4, 5], from, ...at } : x.repeat === 'monthly' ? { freq: 'month', monthDay: +from.slice(8), from, ...at } : { freq: 'week', on: [dow(from)], from, ...at };
+    const w = x.when, late = !w.day && !!w.at && wall(this.c.today, w.at) <= this.c.now, next = addDays(this.c.today, 1), from = w.day ?? (late ? wall(next, w.at!) <= this.c.now ? addDays(next, 1) : next : this.c.today), minutes = this.minutes(w) ?? (w.at ? 60 : undefined), at = { ...(w.at ? { at: w.at } : {}), ...(minutes ? { minutes } : {}) };   // a last day that was said is kept: "until 31 March" is not for ever
+    return { ...ruleOf(x, from), ...at };
   }
   /** When it was, on a day as lived: "at ten past midnight", said at 00:18, is ten minutes ago and not a day. */
   private at(day: Day, clock: Clock): string { const next = wall(addDays(day, 1), clock); return day === this.c.today && clock < '04:00' && next <= this.c.now ? next : wall(day, clock); }
@@ -155,8 +154,10 @@ class Filing {
     // Its dose of that day, at another hour: the one that is there is put there. A second one beside it would be a double dose.
     const due = x.repeat ? undefined : this.nearest(this.waiting(name, day), x.when.at); if (due) { if (due.when.start !== wall(day, x.when.at!)) this.change(moved(c, due.id, day, x.when.at)); return; }
     // The line gains this sentence as a witness, also when it was there: an Undo of the first sentence must not take it from under the second.
-    const line = there ?? this.thing('line', upper(name), { page: 'body', line: { unit: 'dose', shape: 'sum', kind: 'body' } }); this.put(line);
-    this.put(this.thing('rhythm', line.name, { serves: line.id, give: 'skip', rule, does: [{ thing: line.id, kind: 'reads', n: 1, unit: 'dose' }] }));
+    // Somebody else's: the person stands on both records, and the medicine keeps the name with the owner in it.
+    const own = whoseIs(name), who = this.person(x.who ?? (own ? { name: upper(own) } : undefined)), about = who && who !== c.w.me ? { about: who } : {};
+    const line = there ?? this.thing('line', upper(name), { ...about, page: 'body', line: { unit: 'dose', shape: 'sum', kind: 'body' } }); this.put(line);
+    this.put(this.thing('rhythm', line.name, { ...about, serves: line.id, give: 'skip', rule, does: [{ thing: line.id, kind: 'reads', n: 1, unit: 'dose' }] }));
   }
   /** Everything that repeats for a medicine of that name, on whichever device it was written down. With no name: for all of them. */
   private hours(name: string): Thing[] { return [...this.d.things()].filter((t) => t.role === 'rhythm' && t.rule && t.state !== 'dropped' && isDose(this.c.s, t) && (!name || sameDose(doseName(this.c.s, t), name) || sameDose(t.name, name))); }
@@ -269,7 +270,7 @@ class Filing {
     // "Paid Kiran 1500", read on the device alone, names nobody but what it was for. A person on the list is a person.
     const of = !given.who && /^(?:spend|receive)$/.test(given.do) && given.what ? [...this.d.things()].filter((t) => t.role === 'person' && t.id !== this.c.w.me && (fold(t.name) === fold(given.what) || fold(t.name).split(' ')[0] === fold(given.what))) : [], x: Deed = of.length === 1 ? { ...given, what: '', who: { id: of[0].id, name: of[0].name } } : given;
     const { minor, currency } = x.money!, w = x.when, day = w.day ?? this.c.today, who = this.person(x.who, x.do === 'lend' || x.do === 'borrow'), name = who ? this.d.thing(who)?.name : x.who?.name;
-    const text = upper(x.what || (x.owes && name ? x.do === 'lend' ? L.owesMe(name) : L.iOwe(name) : x.do === 'lend' ? `Lent to ${name ?? 'someone'}` : x.do === 'borrow' ? `Borrowed from ${name ?? 'someone'}` : name ? (x.do === 'spend' ? `Paid ${name}` : `From ${name}`) : ''));
+    const text = upper(x.what || (x.owes && name ? x.do === 'lend' ? L.owesMe(name) : L.iOwe(name) : x.do === 'lend' ? `Lent to ${name ?? 'someone'}` : x.do === 'borrow' ? `Borrowed from ${name ?? 'someone'}` : name ? (x.do === 'spend' ? `Paid ${name}` : `From ${name}`) : x.do === 'spend' ? 'Spent' : ''));
     if ((x.do === 'lend' || x.do === 'borrow') && !who) { this.put(this.hap({ text: `${text}, ${this.c.f.money(minor, currency)}`, when: { day } })); return; }   // nobody to owe it: words and a figure, and no line that would count it
     if (x.do === 'spend' && !x.repeat && this.due(x, minor, currency, day)) return;
     if (who && !x.repeat && (x.owes || x.part) && this.within(x, who, minor, currency)) return;

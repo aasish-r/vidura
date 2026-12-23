@@ -11,9 +11,14 @@ const BREAKS = [
   ['a tick waits for the engine', 'src/parts/rows.tsx', "ask(to); const back", 'const back', 'before the engine has answered'],
   ['a tick the engine refused stays', 'src/parts/rows.tsx', '.then(back, back)', '.then(() => {}, back)', 'before the engine has answered'],
   ['a half-written sentence is not kept', 'src/say/draft.ts', 'return keep(HERE, text ?', 'return Promise.resolve(void text ?', 'half-written sentence'],
+  ['an example nobody touched comes back as a half sentence', 'src/say/draft.ts', 'const own = half.own ?? half.text,', 'const own = half.text,', 'an example that was tapped'],
   ['the open hour of a medicine is not on the day', 'src/screens/day/day.tsx', '{v.asks && <Asks asks={v.asks} />}', '', 'the question stands on the day'],
   ['nothing can ring, and nobody says so', 'src/phone.ts', "silent.value = ring === 'no' || ring === 'cannot' ? ring : undefined;", 'silent.value = undefined;', 'notifications are off'],
-  ['a sent sentence is not put away', 'src/say/say.ts', 'away = keep(waitingAs(s), s)', 'away = Promise.resolve()', 'sent as the app closes'],
+  ['a sent sentence is not put away', 'src/say/say.ts', 'here }, away = keep(waitingAs(s), s)', 'here }, away = Promise.resolve()', 'sent as the app closes'],
+  ['nobody says that the connection is the reason', 'src/say/say.ts', 'line: none ? COPY.noConnection : COPY.notReadYet', 'line: COPY.notReadYet', 'the page says that this is why'],
+  ['a sentence waits for ever though the connection is back', 'src/say/say.ts', 'toRead = none ? s : undefined; if', 'toRead = undefined; if', 'the page says that this is why'],
+  ['one try is all, and the connection was not quite there', 'src/say/say.ts', 'tries < PAUSES.length)', 'tries < 0)', 'online before anything can be fetched'],
+  ['words that somebody has changed are taken from the bar', 'src/say/say.ts', 'draft.value.trim() !== s.text || hearing.value', 'hearing.value', 'whoever has changed the words meanwhile'],
   ['kept words are not locked', 'src/keep.ts', "await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(now)))", 'new TextEncoder().encode(JSON.stringify(now)).buffer', 'cannot be read as text'],
   ['kept words are not locked', 'src/keep.ts', "await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(now)));", 'new TextEncoder().encode(JSON.stringify(now)).buffer;', 'cannot be read as text'],
   ['the sentence waits for its answer', 'src/say/say.ts', "  show({ id: s.id, said, at: status.value?.moment ?? '', state: 'reading', became: [] });\n", '', 'on the page at once'],
@@ -124,10 +129,10 @@ const BREAKS = [
   ['large text is not large', 'e2e/screens.ts', "document.documentElement.style.fontSize = '200%'", "document.documentElement.style.fontSize = '100%'", ' Main$', 'chromium-large'],
   // Words that get lost, and answers that are not given
   ['heard words take the place of the draft', 'src/say/draft.ts', 'void set(under(mine.before, h.words))', 'void set(h.words)', 'under half a sentence, and the last words'],
-  ['shared words take the place of the draft', 'src/say/draft.ts', 'const kept = set(under(before, words));', 'const kept = set(words);', 'under half a sentence, and the last words'],
+  ['shared words take the place of the draft', 'src/say/draft.ts', 'return set(under(before, words), undefined,', 'return set(words, undefined,', 'under half a sentence, and the last words'],
   ['what is heard is written over what was typed', 'src/say/draft.ts', 'export function write(text: string) {\n  deaf();', 'export function write(text: string) {', 'not written over by what is heard'],
   ['Enter does not wait for the last words', 'src/say/say.ts', 'if (hearing.value) void heardOut()', 'if (hearing.value && !here) void heardOut()', 'under half a sentence, and the last words'],
-  ['a word is lost in some order', 'src/say/draft.ts', "return keep(HERE, text ? { text, at: Date.now() }", "return keep(HERE, text && !text.includes('\\n') ? { text, at: Date.now() }", 'in whatever order'],
+  ['a word is lost in some order', 'src/say/draft.ts', "return keep(HERE, text ? { text, at: Date.now(),", "return keep(HERE, text && !text.includes('\\n') ? { text, at: Date.now(),", 'in whatever order'],
   ['the bar is let go of only when the page is painted', 'src/say/say-bar.tsx', 'useEffect(() => effect(() => { if (!over.value && !wide.peek()) area.current?.blur(); }), []);', 'useEffect(() => { if (!over.value && !wide.value) area.current?.blur(); }, [over.value]);', 'pressed as the page changes'],
   ['a sheet that closes takes the bar from whoever pressed it again', 'src/router.ts', 'if (again && samePage) lay();', 'void again;', 'pressed as its sheet closes'],
   ['a second tap beside the sheet leaves the page', 'src/router.ts', 'if (over.value && !closing) {', 'if (over.value) {', 'closing the sheet twice'],
@@ -231,6 +236,10 @@ const BREAKS = [
   ['a newer page is told that it is too old', '../../packages/engine/src/relay.ts', "early: 'resting'", "early: 'old'", 'for the minutes in which', 'world'],
   ['words that came before there was a key for the model are put away', '../../packages/engine/src/turns.ts', "why === 'no' || why === 'alone' ? 'held'", "why === 'no' || why === 'alone' || why === 'resting' ? 'held'", 'before there is a key for the model', 'world'],
   ['a stopped copy is not said in the bell', 'src/screens/bell/bell.tsx', '{v?.notice && <p', '{v?.notice && !v.notice && <p', 'put back to an earlier day', 'world'],
+  // ---- Promises that no test held (proposal 024)
+  ["a yes and a no to ringing say each other's line", "src/parts/offer.tsx", "end(yes ? COPY.willRing : COPY.noRing", "end(yes ? COPY.noRing : COPY.willRing", "leave to ring is asked"],
+  ["nothing says that it is being read", "src/screens/say/turn.tsx", "slow.value = true; }, 1000)", "slow.value = true; }, 100000)", "in the first second"],
+  ["\"Reading that.\" flashes up at every sentence", "src/screens/say/turn.tsx", "slow.value = true; }, 1000)", "slow.value = true; }, 10)", "in the first second"],
 ];
 
 // --lines: only whether each line to break is still there, and the test that must notice it. Some seconds, and no browser. Run it whenever you move a line or call a test something else, and after each merge.

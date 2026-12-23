@@ -16,3 +16,5 @@
 **Tried.** The 40 tests of `packages/crypto`, the fixed vectors and the recorded ring among them, and the 211 of `packages/sync`. And the build before against this one, 40 seeds: the same public keys, the same signatures, each opens what the other sealed, and neither opens what was damaged.
 
 **What would change our mind.** An `hpke-noble` that takes `post-quantum` 0.8: then the `overrides` go. `apps/web/shipped.txt` shows a second copy at once, because it lists each version.
+
+Held by: `packages/crypto/test/vectors.test.ts` "fixed vectors"; `packages/crypto/test/vectors.test.ts` "recorded ring"

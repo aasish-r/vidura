@@ -2,6 +2,8 @@
 
 By O2, 23 December 2026, for issue #73, numbers 7 and 8 and the balance, and #75, 29 to 33. Accepted by the lead.
 
+Held by: `packages/engine/test/owes.test.ts`, row by row, and eighteen planted faults that name it.
+
 **The rule.** An account moves only by what left it or came into it. Who owes whom is another matter and never moves it. A balance knows everything that was told before it, and nothing that came after.
 
 ## The table

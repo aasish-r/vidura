@@ -29,7 +29,7 @@ test('a dose at half past midnight: Done ten minutes later is that one, and not 
 });
 test('the button names its hour, and the day when it was yesterday; before the hour the next one stands there and no button', async () => {
   const { e, at, says } = person(), [id] = await says('Metformin at 8 pm every day');
-  assert.deepEqual(await words(e, id), ['Next at 20:00']); assert.equal((await e.run({ do: 'tick', id, done: true })).ok, false);
+  assert.deepEqual(await words(e, id), ['I took it already', 'Next at 20:00']); assert.equal((await e.run({ do: 'tick', id, done: true })).ok, false);
   at('17T20:05'); assert.deepEqual(await words(e, id), ['Taken: 20:00']);
   at('18T00:40'); assert.deepEqual(await words(e, id), ['Taken: yesterday 20:00'], 'after midnight the clock says yesterday');
   at('17T20:05'); await press(e, id); const [open, next] = await words(e, id); assert.equal(open, 'Open it again'); assert.match(next, /^Next tomorrow at 20:00$/);
@@ -49,12 +49,12 @@ test('due at ten in the evening and marked after midnight: yesterday\'s, and ton
   assert.deepEqual(await words(e, id), ['Taken: yesterday 22:00']); await press(e, id); assert.deepEqual(taken(e), ['17']); assert.equal((await rings(e))[0], '18T22:00');
 });
 test('a page left open over the next hour marks the dose that its button named', async () => {
-  const { e, at, says } = person(), [id] = await says('Metformin at 8 pm every day'); at('18T19:59'); const old = (await page(e, id)).buttons[0]; at('18T20:01');
-  if (old) { await e.run({ do: 'tick', id: old.of!, done: true }); assert.deepEqual(taken(e), ['17']); } assert.ok((await words(e, id)).includes('Taken: 20:00'));
+  const { e, at, says } = person(), [id] = await says('Metformin at 8 pm every day'); at('18T00:40'); const old = (await page(e, id)).buttons[0]; assert.equal(old.label, 'Taken: yesterday 20:00'); at('18T20:01');
+  assert.ok((await e.run({ do: 'tick', id: old.of!, done: true })).ok); assert.deepEqual(taken(e), ['17']); assert.ok((await words(e, id)).includes('Taken: 20:00'));
 });
 test('moved to eleven tonight: no button before eleven, and then with eleven on it', async () => {
   const { e, at, says } = person(), [id] = await says('Metformin at 8 pm every day'); const h = e.ctx().s.between('2026-12-17', '2026-12-17').find((x) => x.thing === id)!; await e.run({ do: 'move', id: h.id, day: '2026-12-17', at: '23:00' });
-  at('17T20:30'); assert.deepEqual(await words(e, id), ['Next at 23:00']); at('17T23:05'); assert.deepEqual(await words(e, id), ['Taken: 23:00']);
+  at('17T20:30'); assert.deepEqual(await words(e, id), ['I took it already', 'Next at 23:00']); at('17T23:05'); assert.deepEqual(await words(e, id), ['Taken: 23:00']);
 });
 test('"Stop this": what repeats rings no more, what was done stays, and Undo brings all of it back', async () => {
   const { e, at, says } = person(), [id] = await says('Water the plants every day at 7 pm'), left = () => new Promise<number>((yes) => { e.agenda((a) => { yes(a.entries.filter((x) => x.title === 'Water the plants').length); }); });
@@ -100,4 +100,37 @@ test('the page of a medicine holds today\'s doses with their hours, and every ho
 });
 test('what is ahead of now has no control in the day, and what has a day and no hour has one', async () => {
   const { e } = person(); await e.say('Remind me to call the bank today at 5 pm'); assert.equal((await rowOf(e, '2026-12-17', 'Call the bank'))[0].tick, undefined);
+});
+
+test('"I took it already": the next dose is taken now, it does not ring, and the one after it does', async () => {
+  const { e, at, says } = person(), [id] = await says('Metformin at 8 pm every day'); at('17T19:25'); const early = (await page(e, id)).buttons.find((b) => b.key === 'early')!; assert.equal(early.label, 'I took it already');
+  const d = await e.run({ do: 'tick', id: early.of!, done: true }); assert.equal(d.line, 'The one of 20:00, taken at 19:25.'); assert.deepEqual(taken(e), ['17']); assert.equal((await rings(e))[0], '18T20:00');
+  assert.deepEqual((await page(e, id)).buttons.map((b) => b.key), ['reopen'], 'the one of tomorrow is never offered'); const [row] = await rowOf(e, '2026-12-17', 'Metformin'); assert.deepEqual([row.time?.from, row.right], ['20:00', 'taken 19:25']);
+  await e.run({ do: 'undo', change: d.change! }); assert.equal((await rings(e))[0], '17T20:00'); at('17T20:05'); assert.deepEqual(await words(e, id), ['Taken: 20:00']);
+});
+test('early on the page of a medicine: the next one only, and only when none that is due waits', async () => {
+  const { e, at, says } = person(); await says('Metformin at 8 am and 8 pm every day'); const id = e.store.things('line')[0].id, rows = async () => (await e.once('line', { id })).doses?.map((r) => [r.time?.from, r.mark, r.note]); at('18T08:10');
+  assert.deepEqual(await rows(), [['08:00', 'Taken', undefined], ['20:00', undefined, undefined]]); const [first] = (await e.once('line', { id })).doses!; await e.run({ do: 'tick', id: first.id, done: true });
+  assert.deepEqual(await rows(), [['08:00', 'Open it again', undefined], ['20:00', 'I took it already', undefined]]); at('18T21:00'); assert.deepEqual((await rows())!.map((r) => r[1]), ['Open it again', 'Taken']);
+  at('19T05:30'); assert.deepEqual(await rows(), [['08:00', 'I took it already', undefined], ['20:00', undefined, undefined]]);
+});
+test('at 00:40 two rows of 00:30 are told apart, and yesterday\'s says no minute that nobody knows', async () => {
+  const { e, at, says } = person(); await says('Metformin at 00:30 every day'); const id = e.store.things('line')[0].id; at('19T00:40'); const two = (await e.once('line', { id })).doses!; assert.deepEqual(two.map((r) => [r.time?.from, r.note, r.mark]), [['00:30', 'yesterday', 'Taken'], ['00:30', undefined, 'Taken']]);
+  const b = person(); await b.says('Metformin at 8 pm every day'); b.at('18T09:00'); const [late] = await rowOf(b.e, '2026-12-17', 'Metformin'), d = await b.e.run({ do: 'tick', id: late.id, done: true }); const [now] = await rowOf(b.e, '2026-12-17', 'Metformin'); assert.deepEqual([now.time?.from, now.right, now.tone], ['20:00', 'taken', 'done']);
+  await b.e.run({ do: 'undo', change: d.change! }); assert.deepEqual((await rowOf(b.e, '2026-12-17', 'Metformin')).map((r) => [r.time?.from, r.right]), [['20:00', 'not marked']]);
+});
+/** Said as people say it, by the way that reads it. The last is how a sentence comes back from the model. */
+const REPEATS: [string, object?][] = [['Water the plants every day at 7 pm'], ['Water the plants every Friday'], ['Tuition every Tuesday at 5 pm'], ['Yoga class every day at 7 am'], ['Metformin at 8 pm every day'], ['Rent is 22,000 on the 1st', { do: 'spend', what: 'rent', gloss: '', who: '', amount: '22,000', day: '2027-01-01', time: '', until: '', repeat: 'monthly' }]];
+test('whatever repeats can be ended by hand from a row that shows it, on Day, Week or Track', async () => {
+  for (const [said, act] of REPEATS) {
+    const e = createEngine({ clock: () => Date.parse('2026-12-17T10:00:00+05:30'), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: (async () => ({ ok: true, out: { acts: act ? [act] : [], unsure: 'none' } })) as never }); await e.run({ do: 'connect', source: 'model', on: !!act }); await e.say(said);
+    const [r] = e.store.things('rhythm'), days = await Promise.all(Array.from({ length: 8 }, (_, i) => e.once('day', { day: `2026-12-${17 + i}` }))), all = [...days, await e.once('week', { day: '2026-12-22' } as never), await e.once('track', { page: 'money' })]; assert.ok(r, said);
+    const goes = [...new Set(JSON.stringify(all).match(/"go":\{"to":"(?:task|line)","id":"[^"]+"/g) ?? [])].map((x) => JSON.parse(`{${x}}}`).go as { to: 'task' | 'line'; id: string }), ways: string[] = [];
+    for (const g of goes) { if (g.to === 'task') { if (g.id === r.id && (await e.once('task', { id: g.id })).stop) ways.push('task'); } else if ((await e.once('line', { id: g.id })).hours?.some((h) => h.id === r.id)) ways.push('line'); }
+    assert.ok(ways.length, `${said}: nothing leads to where it can be ended`); e.stop();
+  }
+});
+test('a class is not done before it began, and what was read from a calendar is not stopped here', async () => {
+  const { e, at } = person(); await e.say('Tuition every Tuesday at 5 pm'); const [t] = e.store.things('rhythm'); assert.deepEqual((await page(e, t.id)).buttons.map((b) => b.key), []); at('22T18:10'); assert.deepEqual((await page(e, t.id)).buttons.map((b) => b.key), ['done']); assert.equal((await page(e, t.id)).facts.find((f) => f.label === 'Repeats')?.value, 'Tue, weekly, 17:00');
+  e.change(() => e.store.commit('me', [{ ...t, id: 'read', name: 'Stand-up', via: 'read' }])); assert.equal((await page(e, 'read')).stop, undefined);
 });

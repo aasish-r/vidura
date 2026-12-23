@@ -1,5 +1,5 @@
 // Looking things up: by word, by date and by line. The page that finds things and the answer to a question both look here, so they find the same.
-import { addDays, type Day, dayNo, dow, fold, type Happening, history, type Id, isMoney, isTask, isThing, match, noDay, near, nextBucket, pick, rank, type Rec, spending, standing, terms, type Thing, goesBy, livedOn } from '@vidura/core';
+import { addDays, type Day, dayNo, dow, fold, type Happening, history, type Id, isMoney, isTask, isThing, match, noDay, near, nextBucket, pick, rank, type Rec, sameDose, doseName, spending, standing, terms, type Thing, goesBy, livedOn } from '@vidura/core';
 import type { Found, Looked, Query, Sum, Unread } from '@vidura/assistant';
 import { saysOwed } from '@vidura/assistant/owing';
 import { ofDay } from './answers/drawing.ts';
@@ -92,11 +92,11 @@ function debts(c: Ctx, q: Query, lines: Thing[], sums: Sum[]): boolean {
 /** Did I take it? Only a mark answers that, and no mark is never "no". */
 function medicine(c: Ctx, q: Query, lines: Thing[], not?: Id): Looked['dose'] {
   if (!/\b(did|have|taken|take|took|li|liya|lee|khayi?|khaya)\b/i.test(q.said) || (q.when.day && q.when.day !== c.today)) return undefined;
-  const doses = lines.filter((t) => t.line!.unit === 'dose'), p = pick(c.s, q.what, doses), any = /\b(tablets?|pills?|medicines?|medication|dawai?|goli|dose|inhaler|insulin)\b/i.test(`${q.what} ${q.said}`), of = 'one' in p ? [p.one] : any ? doses : []; if (!of.length) return undefined;
+  const doses = lines.filter((t) => t.line!.unit === 'dose'), p = pick(c.s, q.what, doses), any = /\b(tablets?|pills?|medicines?|medication|dawai?|goli|dose|inhaler|insulin)\b/i.test(`${q.what} ${q.said}`), mine = doses.filter((t) => q.mine?.some((n) => sameDose(n, t.name))), of = mine.length ? mine : 'one' in p ? [p.one] : any ? doses : []; if (!of.length) return undefined;
   const hs = c.s.between(c.today, c.today).filter((h) => of.some((t) => c.s.find(h.thing)?.serves === t.id || h.effects.some((e) => e.thing === t.id && h.state === 'done'))); if (!hs.length) return undefined; const about = { of: of.map((t) => t.name), open: notRead(c, not) };
   // One of several left unmarked is the thing to say.
   const open = hs.filter((h) => h.state !== 'done'), due = open.find((h) => !h.when.start || h.when.start <= c.now); if (due) return { is: 'unmarked', at: due.when.start?.slice(11) ?? c.now.slice(11), ...about };
-  const done = hs.filter((h) => h.state === 'done').at(-1); return done && !(of.length > 1 && open.length) ? { is: 'taken', at: done.when.start?.slice(11) ?? c.now.slice(11) } : open[0] ? { is: 'later', at: open[0].when.start!.slice(11), ...about } : undefined;
+  const done = hs.filter((h) => h.state === 'done').at(-1); return done && !(new Set(of.map((t) => fold(doseName(c.s, t)))).size > 1 && open.length) ? { is: 'taken', at: done.when.start?.slice(11) ?? c.now.slice(11) } : open[0] ? { is: 'later', at: open[0].when.start!.slice(11), ...about } : undefined;
 }
 /** What was said today, on any device, and was not read, was kept as words only, or waits for an answer to a question. Whether it speaks of a tablet is for the rules that read sentences (assistant/said-taken.ts). */
 function notRead(c: Ctx, not?: Id): Unread[] {
@@ -156,9 +156,14 @@ export function notFor(c: Ctx, said: string): Set<Id> {
   for (const h of c.s.haps()) if (h.act === 'answer' && h.instead && h.thing && h.id.startsWith('not:')) { const q = c.s.get(h.instead), ws = q && !isThing(q) ? terms(q.text ?? '').map(fold) : []; if (ws.length && ws.filter((w) => now.has(w)).length >= 0.6 * Math.max(ws.length, now.size)) out.add(h.thing); }
   return out;
 }
-/** Their own words after an earlier choice like this one: what they said about it later, not what they asked. */
+/** What a sentence became that is words and nothing else: no sum, no reading, no task. */
+const WORDS = new Set(['words', 'note', 'remember']);
+/** Kept as words, and read. One that still waits may be anything. */
+const asWords = (h: Happening): boolean => { const r = replyOf(h); return !r || (!r.lost && !r.waits && (r.state === 'done' || r.state === 'kept') && (r.deeds?.length ? r.deeds.every((d) => WORDS.has(d.do)) : !r.line || r.state === 'kept')); };
+/** Their own words after an earlier choice like this one: what they said about it later, not what they asked. Words of a bad day never come back, and without the rules that tell (telling.ts) nothing does. */
 export function earlier(c: Ctx, words: string, not: Id, out: Set<Id> = new Set()): { id: Id; text: string } | undefined {
-  const h = best(words, search(c, words, { from: ['said'], not })).filter((x) => !isThing(x.r) && !outsider(c, x.r) && !out.has(x.r.id) && !x.text.includes('?') && x.text.length <= 280 && !(x.r as Happening).reply?.line && x.at <= c.today && dayNo(c.today) - dayNo(x.at) <= 400)[0]; return h && { id: h.r.id, text: h.text };
+  const { telling } = c; if (!telling) return undefined;
+  const h = best(words, search(c, words, { from: ['said'], not })).filter((x) => !isThing(x.r) && !outsider(c, x.r) && !out.has(x.r.id) && !x.text.includes('?') && x.text.length <= 280 && asWords(x.r) && x.at <= c.today && dayNo(c.today) - dayNo(x.at) <= 400).find((x) => telling.again(c, x.r as Happening)); return h && { id: h.r.id, text: h.text };
 }
 /** Things a sentence may mean by a name. `note` tells two of the same name apart by their day. */
 export function named(c: Ctx, words: string, among: 'open' | 'entry' | 'known'): { id: Id; name: string; note?: string }[] {

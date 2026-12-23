@@ -11,6 +11,7 @@ import { EXAMPLES, L } from '../src/lines.ts';
 import * as reading from '../src/reading.ts';
 import { replyOf } from '../src/reply.ts';
 import { nodeSql } from './node-sql.ts';
+import { medicine } from './medicines.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..'), of = (f: string) => path.relative(root, f);
 /** What a file brings along at once: every import and export from another file, and nothing that is only a type or is fetched later. */
@@ -34,6 +35,28 @@ test('what is loaded before the first day holds none of the rules for reading a 
 test('the examples a device reads by itself are the ones its rules read, whoever it is and whatever the day', () => {
   const flat = (x: unknown): string[] => (typeof x === 'string' ? [x] : x && typeof x === 'object' ? Object.values(x).flatMap(flat) : []), all = new Set(flat({ ...EXAMPLES, can: EXAMPLES.can.map((x) => x.say) })); assert.ok(all.size > 25);
   for (const x of all) for (const name of ['', 'Meera']) for (const address of ['', 'madam', 'Meera']) for (const today of ['2026-12-17', '2027-02-28'] as const) assert.equal(EXAMPLES.here.includes(x), readsAlone(x, { name, address, today }), x);
+});
+/** What each example must leave behind, said word for word on a new device whose person said no to a model. "Read" alone is not enough: "Weight 64.1" was read, confirmed, and stood on no line. */
+const LEAVES: Record<string, RegExp> = {
+  'Dentist on Tuesday at four': /^do Dentist 2026-12-22T16:00/m, 'Dentist on Tuesday at four, and call the landlord': /^do Dentist 2026-12-22T16:00[\s\S]*^thing Call the landlord/m, 'Paid 600 for dinner': /^\S+ Dinner .*INR:-60000 INR:60000/m, 'Lunch with the team, 400': /^\S+ Lunch with the team .*INR:-40000 INR:40000/m,
+  'Note: the blue tiles, not the green': /^thing The blue tiles, not the green/m, 'Remind me to take my tablet every morning at eight': /^thing Tablet .*08:00/m, 'I want to save for a trip by March': /^thing Trip/m, 'Save for a trip by March': /^thing Trip/m, 'Count my headaches': /^thing Headaches/m,
+  'Remind me to pay the electricity bill': /^thing Pay the electricity bill/m, 'Weight 64.1': /^thing Weight[\s\S]*^\S+ Weight .*g:64100/m, 'Slept 11 to 6': /^\S+ Slept .*min:420/m, 'Buy milk and eggs': /^thing Buy milk and eggs/m, 'Call the landlord on Friday at five': /^do Call the landlord 2026-12-18T17:00/m, 'Pay rent on the 5th': /^do Pay rent 2027-01-05/m,
+  // Answers, and nothing to file.
+  'What now?': /^shows whatNow/m, 'Plan my week': /^line ./m, 'Plan tomorrow': /^line ./m, 'What did I say about the budget?': /^line .*budget/m, 'What do you know about me?': /^goes known/m, 'What can you do?': /^could Dentist/m, 'Call me by my name': /^line ./m,
+};
+test('every example that a device offers without a model does what it says, word for word', async () => {
+  assert.deepEqual(Object.keys(LEAVES).sort(), [...EXAMPLES.here].sort());
+  for (const [x, left] of Object.entries(LEAVES)) {
+    const e = createEngine({ clock: () => Date.UTC(2026, 11, 17, 6, 30), random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN' }); await e.run({ do: 'connect', source: 'model', on: false });
+    const t = await e.say(x), c = e.store, of = (id: string | undefined) => c.find(id ?? '')?.name ?? '';
+    const all = [`line ${t.line ?? ''}`, `shows ${t.shows?.view ?? ''}`, `goes ${t.go?.to ?? ''}`, `could ${t.could?.[0]?.say[0] ?? ''}`, ...[...c.recs.values()].flatMap((r) => ('act' in r ? r.act === 'said' ? [] : [`${r.act} ${r.text ?? of(r.thing)} ${r.when.start ?? r.when.day} ${(r.effects ?? []).map((f) => `${f.unit}:${f.n}`).join(' ')}`] : [`thing ${r.name} ${JSON.stringify(r.rule ?? '')}`]))].join('\n');
+    assert.match(all, left, x); assert.equal(t.unread, undefined, x);
+  }
+});
+test('a weight goes onto its line in the unit that was said; with none said it is kilos where people weigh in kilos, and a question elsewhere', async () => {
+  const said = async (x: string, locale: string, key?: string) => { const e = createEngine({ clock: () => Date.UTC(2026, 11, 17, 6, 30), random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: locale === 'en-US' ? 'America/New_York' : 'Asia/Kolkata', locale }); await e.run({ do: 'connect', source: 'model', on: false }); const t = await e.say(x); if (key) { assert.equal(t.question?.options.length, 2, x); await e.run({ do: 'choose', turn: t.id, key }); } else assert.equal(t.question, undefined, x); return e.store.touching('weight').flatMap((h) => h.effects.map((f) => f.n)); };
+  assert.deepEqual(await said('Weight 64.1', 'en-IN'), [64100]); assert.deepEqual(await said('Weight 64.1 kg', 'en-US'), [64100]); assert.deepEqual(await said('Weight 141 lb', 'en-IN'), [63956]);
+  assert.deepEqual(await said('Weight 141', 'en-US', 'lb'), [63956]); assert.deepEqual(await said('Weight 180', 'en-IN', 'lb'), [81647]);
 });
 
 type Rules = typeof reading;
@@ -65,6 +88,9 @@ test('the rules are fetched after the first day, and at once when somebody speak
   const p1 = { asked: 0 }; let day: () => void = () => {}; const shown = new Promise<void>((yes) => { day = yes; }), p = person(async () => { p1.asked++; return reading; }, { shown });
   await tick(); assert.equal(p1.asked, 0); day(); await tick(); await p.e.idle(); assert.equal(p1.asked, 1); await p.e.say('Lunch 400'); assert.equal(p1.asked, 1);
   const q1 = { asked: 0 }, q = person(async () => { q1.asked++; return reading; }, { shown: new Promise(() => {}) }); await tick(); assert.equal(q1.asked, 0); assert.equal((await q.e.say('Lunch 400')).state, 'done'); assert.equal(q1.asked, 1); assert.equal(replyOf(q.said()[0] as never)?.state, 'done'); q.e.stop();
+});
+test('whoever has a medicine on record has its rules with the others, before a sentence waits for them; for anybody else they stay where they are', async () => {
+  for (const [has, want] of [[true, 1], [false, 0]] as const) { let warmed = 0; const p = person(async () => ({ ...reading, warm: async () => { warmed++; } }), { shown: tick() }); if (has) p.e.change(() => p.e.store.commit(p.e.ctx().w.me, medicine('Thyronorm', '08:00'))); await tick(); await tick(); await p.e.idle(); assert.equal(warmed, want, String(has)); p.e.stop(); }
 });
 test('the practice after the first day writes nothing down and sends nothing, and a sentence said in the middle of it is answered', async () => {
   const p = person(); await p.e.run({ do: 'connect', source: 'model', on: true }); await p.e.idle(); const before = JSON.stringify([...p.e.store.recs.values()]); let said: Promise<{ state: string }> | undefined, n = 0;

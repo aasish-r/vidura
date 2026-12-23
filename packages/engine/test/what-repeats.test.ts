@@ -61,3 +61,20 @@ test('to wake up at six, said at ten at night, is the morning', async () => { co
 test('"Make it a task": the day and the hour that were said, and no other', async () => {
   for (const [words, days] of [['Train to Mysuru on Saturday 7.30 am', ['2026-12-26T07:30']], ['Call Asha on Friday evening', ['2026-12-25']]] as const) { const { e, on, say } = life(), t = await say(words); await e.run({ do: 'choose', turn: t.id, key: 'task' }); const next = await e.once('turn', { id: t.id }); assert.deepEqual(on(), days, `${words}: ${next.line} ${next.question?.text}`); }
 });
+test('a day that was said and that the reader left out is put in from the sentence: "every Monday" is no Tuesday', async () => {
+  const wrong: string[] = [];
+  for (const [words, act, days] of [...SAID, ['Yoga every Monday at 7 am', E('Yoga', { time: '07:00' }), ['2026-12-28T07:00', '2027-01-04T07:00']], ['Yoga jeden Montag um 7 Uhr morgens', E('Yoga', { time: '07:00' }), ['2026-12-28T07:00', '2027-01-04T07:00']], ['Yoga cada lunes a las 7 de la mañana', E('Yoga', { time: '07:00' }), ['2026-12-28T07:00', '2027-01-04T07:00']], ['har somvar yoga subah 7 baje', E('yoga', { time: '07:00' }), ['2026-12-28T07:00', '2027-01-04T07:00']]] as [string, Partial<Act>, string[]][]) {
+    if (words.startsWith('Call Amma every two')) continue; const { on, say } = life([{ ...act, day: '' }]), t = await say(words), got = on(days.length); if (got.join() !== days.join()) wrong.push(`${words}: ${got.join()} | ${t.line ?? t.question?.text}`);
+  }
+  // One time, and not every week.
+  for (const [words, what, time, day] of [['Dentist on Friday at 2 pm', 'Dentist', '14:00', '2026-12-25T14:00'], ['Dentist tomorrow at 2 pm', 'Dentist', '14:00', '2026-12-23T14:00'], ['Dentist on 4 January at 2 pm', 'Dentist', '14:00', '2027-01-04T14:00'], ['Dentista el viernes a las 14:00', 'Dentista', '14:00', '2026-12-25T14:00'], ['Zahnarzt am Freitag um 14 Uhr', 'Zahnarzt', '14:00', '2026-12-25T14:00'], ['dentist demain à 14h', 'dentist', '14:00', '2026-12-23T14:00'], ['शुक्रवार को डेंटिस्ट दोपहर 2 बजे', 'डेंटिस्ट', '14:00', '2026-12-25T14:00']] as const) { const { on, say } = life([{ do: 'event', what, time }]), t = await say(words); if (on().join() !== day) wrong.push(`${words}: ${on().join()} | ${t.line ?? t.question?.text}`); }
+  assert.deepEqual(wrong, []);
+});
+test('where the day that was said and the day a reader gives differ, it is asked, with both in full, and each button files its own', async () => {
+  for (const [words, act, labels, files] of [['Yoga every Monday at 7 am', E('Yoga', { day: 'tue', time: '07:00' }), ['07:00, every Monday', '07:00, every Tuesday'], ['2026-12-28T07:00', '2027-01-04T07:00']], ['Rent 22,000 every month on the 1st', M('Rent', '22,000', { day: '2027-01-05' }), ['Every month, from Fri 1 Jan', 'Every month, from Tue 5 Jan'], ['2027-01-01', '2027-02-01']], ['Dentist on Friday at 2 pm', { do: 'event', what: 'Dentist', day: 'sat', time: '14:00' }, ['Fri 25 at 14:00', 'Sat 26 at 14:00'], ['2026-12-25T14:00']]] as [string, Partial<Act>, string[], string[]][]) {
+    const { e, on, say } = life([act]), t = await say(words); assert.equal(t.state, 'asking', `${words}: ${t.line}`); assert.deepEqual([on(), t.question!.options.map((o) => o.label)], [[], labels], words); await e.run({ do: 'choose', turn: t.id, key: 'said' }); assert.deepEqual(on(files.length), files, words);
+  }
+});
+test('a day that is a part of a name, or that is turned by a word beside it, is left to the reader', async () => {
+  for (const [words, act] of [['Make the list for Black Friday', { what: 'Make the list for Black Friday' }], ['Finish the form before Friday', { what: 'Finish the form before Friday' }], ['Call Asha, not on Friday', { what: 'Call Asha' }], ['Tell Asha about Monday or Friday', { what: 'Tell Asha about Monday or Friday' }], ['Dentist next Friday at 2 pm', { do: 'event', what: 'Dentist', day: 'next-fri', time: '14:00' }]] as [string, Partial<Act>][]) { const { on, say } = life([act]), t = await say(words); assert.notEqual(t.state, 'asking', `${words}: ${t.question?.text}`); assert.ok(!on().some((d) => d.startsWith('2026-12-25')), words); }
+});

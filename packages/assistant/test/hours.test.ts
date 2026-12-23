@@ -5,9 +5,12 @@ import { test } from 'node:test';
 // @ts-expect-error: a plain script, shared with the evaluation
 import { all, written } from '../../../evals/hours/table.mjs';
 import { clocked } from '../src/clock.ts';
+import { dayOf, oneDay, rhythmIn } from '../src/days-said.ts';
+import { DIGITS } from '../src/digits.ts';
 import { hoursSaid } from '../src/dose-alone.ts';
 import { hoursIn } from '../src/which.ts';
 
+const READ = 'en hi es pt fr de it te ta kn ml mr bn gu pa or ur nl sv da fi pl cs hu ro ru uk el tr ar fa he id vi fil sw'.split(' ');
 type Way = { lang: string; said: string; at: string };
 test('each hour of the day, in every way it is said: the hour that was meant or a question, and never another hour', () => {
   const ways = all() as Way[], wrong: string[] = []; let right = 0, tried = 0; assert.ok(ways.length > 23_000);
@@ -33,4 +36,8 @@ test('half past, a quarter and minutes are never made rounder: what nobody can r
 test('one part of the day is for all the hours only where it can be, and what is written twice stays the same', () => {
   assert.deepEqual(hoursIn('alle otto e dieci di sera'), [], 'ten past eight, or eight and ten'); assert.deepEqual(hoursSaid('at 6 and 7 in the morning'), [['06:00'], ['07:00']]); assert.deepEqual(hoursIn('6 in the evening and at 7'), [['18:00'], ['07:00', '19:00']]); assert.deepEqual(hoursIn('8 and 2 pm'), [['08:00', '20:00'], ['14:00']]); assert.deepEqual(hoursIn('dopahar 2 baje'), [['14:00']]); assert.deepEqual(hoursIn('12 noon and 12 midnight'), [['12:00'], ['00:00']]);
   for (const x of written() as Way[]) assert.equal(clocked(clocked(x.said)), clocked(x.said), x.said);
+});
+test('no word for a number is a day of the week, in no language that we read: "सात" is seven and no Saturday', () => {
+  const wrong: string[] = []; for (const [code, all] of Object.entries(DIGITS)) { if (!READ.includes(code)) continue; for (const w of all.split(/[|\s]+/)) if (w && dayOf(w)) wrong.push(`${code} ${w}: ${dayOf(w)!.i}`); }
+  assert.deepEqual(wrong, []); for (const s of ['जिम सात बजे', 'gym sat baje', 'BP की गोली सुबह सात बजे']) { assert.equal(oneDay(s, '2026-12-17'), undefined, s); assert.equal(rhythmIn(s, '2026-12-17'), undefined, s); }
 });

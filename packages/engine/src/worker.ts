@@ -97,7 +97,9 @@ async function run(start: Start): Promise<void> {
     setTimeout(() => { shown(); void host?.ready(breath).catch(() => { /* the sentence that needs it fetches it again, and says so if it does not come */ }); }, 500);
     await new Promise<void>((done) => { letGo = done; if (asked || wipe || lost) done(); });
     if (lost && !wipe) slow = setTimeout(() => { page.say(nothingYet(start, { trouble: 'broken' })); }, 1500);
-    letGo = undefined; asked = false; page.detach(); host.stop(); shown(); await host.idle(); host = undefined;
+    letGo = undefined; asked = false; page.detach(); host.stop(); shown();
+    // One that is lost writes nothing any more, so nobody waits for what it still asks of a model. The sentence is sent again.
+    if (!lost) await host.idle(); host = undefined;
     // A disk that answers nothing may not answer to this either. Then it is opened again all the same.
     try { db.close(); } catch (e) { if (!lost) throw e; }
     // "Gone" is said when it is gone. Whoever closes the window after reading it leaves nothing behind.

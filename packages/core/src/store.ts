@@ -537,7 +537,8 @@ export class Store {
     const touched = new Set<Id>(), theirs = new Map(s.seen), mine = before ?? this.seen, gaps = new Map([[theirs, s.gaps ?? []], [mine, this.gaps]]);
     // Words in a gap that a later change replaced are known to be gone, also by one who has read nothing else from that device.
     const had = (seen: Map<string, Stamp>, at: Stamp, word: string) => gaps.get(seen)!.some((g) => g.over?.includes(word)) || (at <= (seen.get(deviceOf(at)) ?? '') && !gaps.get(seen)!.some((g) => inGap(g, at)));
-    const news = s.forgotten.filter((id) => !this.forgotten.has(id)); for (const id of news) { this.erase(id); touched.add(id); }
+    const news = s.forgotten.filter((id) => !this.forgotten.has(id)); if (news.length) this.log.whole();      // as in `receive`: first everything is here, and then it is changed
+    for (const id of news) { this.erase(id); touched.add(id); }
     if (news.length) for (const id of this.untake(true)) touched.add(id);
     const recs = new Map(s.recs.map((r) => [r.id, r as unknown as Record<string, unknown>]));
     for (const [id, regs] of s.regs) {

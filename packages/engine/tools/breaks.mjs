@@ -39,6 +39,7 @@ const BREAKS = [
   ['a hidden hour of something that was taken back holds up what it counts on', 'packages/core/src/store.ts', 'plan(r) && down(r.thing!)', 'false', '../core/leans', 'holds nothing up'],
   ['two versions that hold the same say they do not', 'packages/core/src/merge.ts', "f === 'gone' ? s.isOff(id) || undefined : r?.[f]", 'r?.[f]', '../core/leans', 'compare what was taken off'],
   ['a record whose lists are no lists stops the opening', 'packages/core/src/store.ts', '(Array.isArray(x) ? x : [])', '(x ?? [])', '../core/leans', 'names nobody'],
+  ['a snapshot changes something before all of the history is here', 'packages/core/src/store.ts', 'if (news.length) this.log.whole();', '', '../core/taken', 'brings a forget first'],
   ['a disk that fails leaves half of a device with another number', 'packages/core/src/store.ts', 'this.log.whole();                                                             // before', '// before', '../core/later', 'gets another number'],
   ['an answer counts what it has just replaced, when the vault answers in the middle', 'packages/engine/src/turns.ts', 'c.s.numberOf(x) !== at', 'x !== at', 'keys', 'in the middle of a tap'],
   ['an answer counts what was there before it, when the vault answers in the middle', 'packages/engine/src/turns.ts', 'some((x) => c.s.numberOf(x) === at)', 'some((x) => x === at)', 'keys', 'in the middle of a tap'],

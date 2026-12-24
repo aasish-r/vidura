@@ -8,6 +8,7 @@ import { Offline, type Seeds } from '@vidura/sync';
 import { MemoryServer } from '@vidura/sync/memory';
 import * as fc from 'fast-check';
 import { bothParts, lostParts } from '../src/both-parts.ts';
+import { run } from '../src/commands.ts';
 import { createEngine, type Host } from '../src/host.ts';
 import type { Relay } from '../src/relay.ts';
 import { replyOf } from '../src/reply.ts';
@@ -39,7 +40,7 @@ test('one device changes the days and the other the hour, the last day or the le
 test('one device changes the sum and the other who it was: both hold, and it balances', () => {
   for (const turn of [false, true]) { const t = town(2), [a, b] = turn ? [...t.all].reverse() : t.all; t.pay(a, effects(50000, 'Arjun')); t.pay(b, effects(60000, 'Kiran')); t.meet(); assert.deepEqual(t.paid(a), effects(60000, 'Arjun')); }
   // A payment that was shared among more people is another payment. It is not put together by halves.
-  const t = town(2), [a, b] = t.all, shared = [...effects(50000, 'Kiran').slice(0, 1), { ...effects(25000, 'Kiran')[1] }, { ...effects(25000, 'Asha')[1] }]; t.pay(a, effects(60000, 'Kiran')); t.pay(b, shared); t.meet(); assert.deepEqual(t.paid(a), shared);
+  const shared = [...effects(50000, 'Kiran').slice(0, 1), { ...effects(25000, 'Kiran')[1] }, { ...effects(25000, 'Asha')[1] }]; for (const last of [true, false]) { const t = town(2), [a, b] = t.all, says = [() => t.pay(a, effects(60000, 'Kiran')), () => t.pay(b, shared)]; for (const say of last ? says : says.reverse()) say(); t.meet(); assert.deepEqual(t.paid(a), last ? shared : effects(60000, 'Kiran')); }
 });
 test('what was said last about one part holds, also when the other device was the later one with the rest', () => {
   const t = town(2), [a, b] = t.all; t.say(b, { at: '22:00' }); t.say(a, { at: '21:00' }); t.say(b, { freq: 'week', on: [1] }); t.meet(); assert.deepEqual(t.rule(a), { ...RULE, at: '21:00', freq: 'week', on: [1] });
@@ -126,6 +127,6 @@ test('in sentences: who owes it on one device and how much on the other, and an 
   for (const who of [true, false]) {
     const p = await pair(); await p.say(p.a.e, 'Lent Kiran 500', kiran); await p.meet(); assert.equal(owes(p.b.e), 'Kiran 500'); p.cut(); const [first, then] = who ? [arjun, more] : [more, arjun];
     await p.say(p.a.e, ...first); const at = await p.say(p.b.e, ...then); await p.meet(); for (const d of [p.a, p.b]) assert.equal(owes(d.e), 'Arjun 600');
-    const u = await p.b.e.run({ do: 'undo', change: at }); assert.ok(u.ok); assert.equal(owes(p.b.e), who ? 'Arjun 500' : 'Kiran 600'); await p.meet(); assert.equal(owes(p.a.e), who ? 'Arjun 500' : 'Kiran 600');
+    p.b.e.change(() => { const u = run(p.b.e.ctx(), { do: 'undo', change: at }); assert.ok(u.ok); assert.equal(u.line, undefined); assert.equal(owes(p.b.e), who ? 'Arjun 500' : 'Kiran 600', 'in the same breath'); }); await p.meet(); assert.equal(owes(p.a.e), who ? 'Arjun 500' : 'Kiran 600');
   }
 });

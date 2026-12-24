@@ -216,6 +216,8 @@ export function turnsOf(o: Told): Turns {
     // Nobody will read it, and it need not stay a dead end: it becomes a task, with the day and the hour that can be read here.
     const task = key === 'task' && r.state === 'kept' && isHeld(h) && !!h.text;
     const option = r.question?.options.find((x) => x.key === key); if (!task && (!option || r.state !== 'asking')) return { ok: false };
+    // It does something this version has never heard of. Nothing is written, so the question stays open for the one that knows (proposal 040).
+    if (option && beyond(option as Option)) return { ok: false, line: L.asideNewer() };
     await table(id, at, h.text ?? '', JSON.stringify(option ?? null));
     const { hands, kept, why } = handsFor(id, undefined, at, () => {}), a = await wholly(id, () => task ? asTask(h.text!, hands) : settle(option as Option, h.text ?? '', hands, r.change)), said = replyFor(id, a, kept, (option as Option | undefined)?.unread ?? why.last, r);
     // What the sentence had made before it asked stays part of its answer, with its Undo.
@@ -311,9 +313,16 @@ function meOf(o: Told, id: Id, here: Go | undefined, at: { day: Day; now: string
 }
 /** The question that a short answer belongs to: the one just asked, or else the one hour of a medicine that is still open. */
 type AskedBy = { id: Id; pending?: Pending; change?: string; asks?: NonNullable<Me['asks']> };
+/** What a button can do here, and what only says how. A field that is on neither list was written by a newer Vidura. */
+const DOES = ['deeds', 'pending', 'stands', 'undo', 'unread', 'gives', 'tablet', 'doseDay'] as const satisfies (keyof Option)[], HOW = ['key', 'label', 'sure', 'which', 'instead', 'time'] as const satisfies (keyof Option)[];
+/** Every field of a button is on one of the two lists, or the types do not fit. */
+const known: ReadonlySet<string> = new Set<Exclude<keyof Option, (typeof DOES)[number] | (typeof HOW)[number]> extends never ? string : never>([...DOES, ...HOW]);
+const NEEDS: Record<Pending['need'], true> = { amount: true, day: true, who: true, time: true, what: true };
+/** A button that does nothing this version knows, and something that it does not. */
+const beyond = (o: Option): boolean => (o.pending ? !Object.hasOwn(NEEDS, o.pending.need) : !DOES.some((f) => o[f] !== undefined) && Object.keys(o).some((f) => !known.has(f)));
 /** A question that a yes or a no answers. "Which one?" is none. */
 function yesNo(h: Happening, r: Reply, old: boolean): Pick<AskedBy, 'asks'> {
-  const all = r.state === 'asking' ? (r.question?.options ?? []) as Option[] : [], yes = all.find((o) => /^(?:right|yes|end)$/.test(o.key)), no = all.find((o) => /^(?:no|none|leave)$/.test(o.key)); return yes ? { asks: { yes, ...(no ? { no } : {}), said: h.text ?? '', ...(old ? { old: true as const } : {}) } } : {};
+  const all = r.state === 'asking' ? ((r.question?.options ?? []) as Option[]).filter((x) => !beyond(x)) : [], yes = all.find((o) => /^(?:right|yes|end)$/.test(o.key)), no = all.find((o) => /^(?:no|none|leave)$/.test(o.key)); return yes ? { asks: { yes, ...(no ? { no } : {}), said: h.text ?? '', ...(old ? { old: true as const } : {}) } } : {};
 }
 function askedBy(c: Ctx, id: Id): AskedBy | undefined {
   const prev = saidBefore(c, id).at(-1), r = replyOf(prev); if (prev?.when.start && r && (r.pending || yesNo(prev, r, false).asks) && instant(c.now, c.w.zone) - instant(prev.when.start, c.w.zone) <= FRESH) return { id: prev.id, ...(r.pending ? { pending: r.pending } : {}), ...yesNo(prev, r, false), ...(r.change ? { change: r.change } : {}) };

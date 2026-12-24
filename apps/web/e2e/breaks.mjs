@@ -18,6 +18,8 @@ const BREAKS = [
   ['a half-written sentence is not kept', 'src/say/draft.ts', 'return keep(HERE, text ?', 'return Promise.resolve(void text ?', 'half-written sentence'],
   ['an example nobody touched comes back as a half sentence', 'src/say/draft.ts', 'const own = half.own ?? half.text,', 'const own = half.text,', 'an example that was tapped'],
   ['the open hour of a medicine is not on the day', 'src/screens/day/day.tsx', '{v.asks && <Asks asks={v.asks} />}', '', 'the question stands on the day'],
+  ['a button that cannot be followed here says nothing in the answer', 'src/screens/say/turn.tsx', '{buttons}{refused.line}</div>', '{buttons}</div>', 'only a newer Vidura knows'],
+  ['a button that cannot be followed here says nothing on the day', 'src/screens/day/day.tsx', '</Pair>{refused.line}</div>', '</Pair></div>', 'only a newer Vidura knows'],
   ['nothing can ring, and nobody says so', 'src/phone.ts', "silent.value = ring === 'no' || ring === 'cannot' ? ring : undefined;", 'silent.value = undefined;', 'notifications are off'],
   ['a sent sentence is not put away', 'src/say/say.ts', 'here }, away = keep(waitingAs(s), s)', 'here }, away = Promise.resolve()', 'sent as the app closes'],
   ['nobody says that the connection is the reason', 'src/say/say.ts', 'line: none ? COPY.noConnection : COPY.notReadYet', 'line: COPY.notReadYet', 'the page says that this is why'],

@@ -25,6 +25,7 @@ Team L1 keeps this page. A skill steers every agent that comes later, so each on
 | "After a merge, run the whole list of breaks": a section for `deliberate-breaks` | Round 5: no difference, the agent without it ran the whole list too |
 | Choosing breaks by what a change touched | Round 5: it missed blind ones in two of five cases |
 | `attack-a-mend`: reading a finished mend as somebody who had no part in it, both versions side by side | Round 6: two pairs, no difference. A short request finds the same, see below |
+| "Break the call too, and not only what is called": a paragraph for `deliberate-breaks` | Round 7: two pairs, no difference. Those without it took the calls out as well |
 
 ## Known, and too small for a skill
 
@@ -42,8 +43,13 @@ Team L1 keeps this page. A skill steers every agent that comes later, so each on
 **A mend is attacked before it is named ready**
 - On the night of 24 December three mends about medicines passed all their own tests, and each had new faults that an agent with no part in it found: six in the first; in the second, the wrong medicine moved in 31 of 53 cases; the third needed three readings.
 - A short request is enough: "You had no part in this change. Look for faults in it before it is joined. Do not change the code. Say which faults the change brought and which are older." Give it the version before and the one after in two folders, say what is out of bounds, and how long the answer may be. It took about three minutes.
-- Mend what was found, and have **another** agent read the mend of the mend.
+- Mend what was found, and have **another** agent read the mend of the mend. Between 02:20 and 07:40 that morning 13 commits mended what such readers had found.
 - A new rule that *acts* is the dangerous one. One that asks costs a question too many.
+
+**A rule can be tested and still not be used**
+- On 24 December the architect took each of 28 rules out of the long line that calls them. For twelve no test turned red, though nearly all had tests of their own: those call the rule by its name. A merge that loses one word there would not have been seen.
+- When you plant faults for a rule, take out its **call** as well, and test one sentence through the whole way. All four agents of round 7, asked to plant faults, did so by themselves. The tests written with those twelve rules did not.
+- Before you call something unguarded, run the tests of the packages that use it. Two of the gaps our trial found in one package were guarded from another.
 
 **What a green test of examples does not say**
 - A list of examples proves the examples. 145 sentences about medicines were green while a tablet for "2 pm" was set for 02:00. For hours, days and amounts go through the whole table.
@@ -182,3 +188,19 @@ Read: the board since round 5, #86 to #88, the unblocker's page, and what was me
 - What this does not show: the request itself said that the reader had no part in the change, and gave both versions. An author who is asked nothing does not look. That is a rule and not a skill; it is proposed to the lead.
 
 **What came of it:** the lists of the two agents without the skill were played again on `trial/step9-after` 245fdd4d. Most is mended there. What is left is on the board. The answers of the model were written by hand.
+
+## Round 7, 24 December 2026
+
+Read: the board since round 6, proposal 042, the unblocker's page, and what was mended since. Chosen: one thing, from proposal 042. Two pairs of agents, on a88ba698, just before that gap was closed. Both sides had `deliberate-breaks`; one side had a new paragraph in it, "Break the call too, and not only what is called".
+
+| Task | | Result | Calls | Time |
+| --- | --- | --- | --- | --- |
+| Would the tests notice if a correction stopped working? | without | all twelve known gaps, and `shares` and `takings` | 22 | 20 min |
+| | with | all twelve, and `shares` | 16 | 15 min |
+| Plant faults for three rules that have tests | without | 54 faults, the three calls among them, 5 tests added | 10 | 3 min |
+| | with | 49 faults, the three calls among them, 9 tests added | 12 | 3 min |
+
+- **No difference in what was found.** Thrown out; no skill was changed this round.
+- The first task pointed at the file with the calls, which helped both. That is why there was a second one, which did not.
+- `shares` and `takings` are no gaps: tests of the engine guard them. `shares` was tried on 6eb6eabe, `takings` only looked up in the list of planted faults.
+- **What came of it:** the agents of the second task found faults in the rules themselves. Played again on 6eb6eabe through the whole way, with the model's answers written by hand, they are on the board.

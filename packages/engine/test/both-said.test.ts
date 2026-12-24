@@ -346,6 +346,7 @@ for (const [name, rows] of [
   ['ticked and taken back before the link, and the day is moved after it', [['tick1 undo1 link1 move0', '22:00 planned'], ['tick0 undo0 link1 move1', '22:00 planned']]],
   ['taken back on one, taken on the other, and then moved on the first: it was taken', [['tick0 undo0 tick1 move0 link1', 'done'], ['tick0 undo0 tick1 skip0 link1', 'done']]],
   ['marked twice and taken back twice, and the move on the other one holds', [['tick0 undo0 tick0 move1 link1 undo0', '22:00 planned'], ['tick0 undo0 tick0 skip1 link1 undo0', '20:00 skipped']]],
+  ['ticked and taken back on one, left out on the other, and that taken back and moved after the link', [['tick1 skip0 undo1 link1 undo0 move0', '22:00 planned']]],
   ['taken back on one, and marked again on another', [['tick0 link2 undo0 link1 tick2', 'done']]],
 ] as [string, [string, string][]][]) test(`by steps: ${name}`, async () => {
   for (const [what, want] of rows) for (const order of orders(/2/.test(what) ? 3 : 2)) { const got = await steps(order, what); for (const [i, x] of got.states.entries()) { assert.equal(x.length, 1); assert.ok(x[0].endsWith(want), `${what}, ${order.join('')}: ${x[0]}`); assert.equal(got.rings[i], want.endsWith('planned') ? 2 : 0, `${what}, ${order.join('')}`); } }
@@ -358,6 +359,16 @@ test('the sentence is taken back, and then the tick that had gone over: it rings
   }
 });
 
+// Row e of #100: while the two are apart, neither hears what the other takes back. The word that is left is the sentence of the first, and nothing marks it any more.
+test('a mark is taken back on one while the other, apart, takes back its sentence: it rings', async () => {
+  for (const order of orders(2)) for (const i of [0, 1]) for (const kind of ['tick', 'skip']) {
+    const t = await town(), [x, y] = names(t, order[0]), told = [await t.say(0, DAILY, undefined, x), await t.say(1, DAILY, undefined, y)], e = t.e[i]; t.at(`${D}T19:00`);
+    const mark = kind === 'tick' ? await tick(e, D) : (await t.say(i, 'Skip Metformin today', skip)).change!; await t.link(); t.cut();
+    assert.ok((await e.run({ do: 'undo', change: mark })).ok); assert.ok((await t.e[1 - i].run({ do: 'undo', change: told[1 - i].change! })).ok); await t.meet();
+    for (const z of t.e) { assert.deepEqual(doses(z, D), ['20:00 planned'], `${order} ${i} ${kind}`); assert.equal((await rings(z, D)).length, 2, `${order} ${i} ${kind}`); }
+    const n = t.e.map((z) => z.store.log.size); await t.meet(); assert.deepEqual(t.e.map((z) => z.store.log.size), n, 'nothing more is written'); t.stop();
+  }
+});
 test('an Undo that is taken back after a move puts nothing back, says so, and the moved dose rings (#100)', async () => {
   for (const first of [0, 1]) for (const i of [0, 1]) for (const before of [true, false]) {
     const t = await town(), [x, y] = names(t, first); if (before) { await t.link(); t.cut(); } await t.say(0, DAILY, undefined, x); await t.say(1, DAILY, undefined, y); if (before) await t.meet(); else await t.link(); t.at(`${D}T19:00`);

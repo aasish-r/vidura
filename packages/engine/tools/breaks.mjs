@@ -18,7 +18,10 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
-  ['a mark that was taken back comes back with the next word about that day', 'packages/engine/src/both-said.ts', 'if (x.say === EVENED) continue;\n', 'if (x.say === EVENED || cancels(x)) continue;\n', 'both-said', 'it is left out and not marked as taken'],
+  ['a mark that was taken back comes back with the next word about that day', 'packages/engine/src/both-said.ts', 'if (x.say === EVENED) { for', 'if (cancels(x)) continue; if (x.say === EVENED) { for', 'both-said', 'it is left out and not marked as taken'],
+  ['a day that is moved after two became one is marked with an old tick', 'packages/engine/src/both-said.ts', "if (o.id === id && o.f !== 'gone') every[o.f] = o.v; continue;", 'void o; continue;', 'both-said', 'taken back and moved after the link'],
+  ['a mark that another device took back stays on the one that is left, and nothing rings', 'packages/engine/src/both-said.ts', 'return strayed(c);', 'return undefined;', 'both-said', 'apart, takes back its sentence'],
+  ['a mark that was put back when the two were parted stays, and nothing rings', 'packages/engine/src/both-said.ts', '!(came && put(id))', 'true', 'both-said', 'apart, takes back its sentence'],
   ['what was taken back and put back counts as taken back, and nothing rings', 'packages/core/src/store.ts', '(this.undoings.get(at) ?? []).some((u) => !this.undone(u))', 'this.undoings.has(at)', 'both-said', 'put back again rings as it says'],
   ['an Undo that put nothing back marks a moved dose as taken', 'packages/engine/src/both-said.ts', 'if (x.undoes && !idle(x))', 'if (x.undoes)', 'both-said', 'puts nothing back, says so'],
   ['two versions correct each other for ever', 'packages/core/src/store.ts', 'return !had || since(had.at, o.id);', 'return true;', 'beside-online', 'come to rest'],

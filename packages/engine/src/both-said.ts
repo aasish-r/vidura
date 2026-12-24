@@ -66,7 +66,8 @@ function acts(c: Ctx, t: Thing, d: Day, { of, back, cancels }: Past): Act[] {
   const base = Object.fromEntries(stands), up = first.gone, off = !!up && back(up.src) !== !!up.v;     // taken off, or put there by something that was taken back
   let out: Act[] = (base.act || base.did) && !off ? [{ at: [...MARK.map((f) => base[f]?.src ?? '0'), up?.v ? '0' : up?.src ?? '0'].sort().at(-1)!, t, set: Object.fromEntries(Object.entries(base).map(([f, x]) => [f, x.v])) }] : [];
   for (const x of seen) {
-    if (x.say === EVENED) continue;
+    // No deed, but it lies there from then on: whoever marks a day anew that was taken off writes only what differs from it (#100, row j).
+    if (x.say === EVENED) { for (const o of x.ops) if (o.id === id && o.f !== 'gone') every[o.f] = o.v; continue; }
     const ops = x.ops.filter((o) => o.id === id && (!o.src || o.src === x.at || !!x.undoes)), set = Object.fromEntries(ops.filter((o) => o.f !== 'gone').map((o) => [o.f, o.v])), was = { ...every }, gone = ops.find((o) => o.f === 'gone'); Object.assign(every, set); if (x.undoes || back(x.at)) continue;     // an Undo is no deed, but what it put back lies there from then on
     // Marked once more after it was taken off, only what differs was written, and the rest is what lay there.
     if (gone?.v) { out = []; continue; }
@@ -124,12 +125,23 @@ function endedBefore(c: Ctx, to: Thing, t: Thing): boolean { const f = to.state 
 export function heldByOther(c: Ctx, at: Stamp): boolean { const x = c.s.history.get(at), all = new Map(notes(c).map((q) => [loserOf(q), q.question!.of!])); return !!x && all.size > 0 && x.ops.some((o) => { const [t, d] = o.id.split('@'), to = d && all.get(t); return !!to && !!dayOf(c, occ(to, d)) && MARK.some((f) => src(c, occ(to, d), f) === at); }); }
 
 /** A mark went over to the one that stands, and then the two were parted. Is the mark taken back, it goes there too, and what was done to that one itself is left (#100). While they are one, `marks` sees to it. */
-export function letGo(c: Ctx, at: Stamp): void {
-  const joined = new Set(notes(c).filter((q) => q.question!.answer !== 'two').flatMap((q) => [loserOf(q), q.question!.of!])), on = new Set((c.s.history.get(at)?.ops ?? []).filter((o) => MARK.includes(o.f) && o.v !== undefined).map((o) => o.id));
-  for (const x of on) for (const t of c.s.things('rhythm')) {
-    const id = occ(t.id, x.slice(x.indexOf('@') + 1)); if (id === x || joined.has(t.id) || !MARK.some((f) => src(c, id, f) === at) || !dayOf(c, id)) continue;
-    const m = marks(c, t, [t], pastOf(c, [t])); write(c, { set: m.set.filter((y) => y.id === id), gone: m.gone.filter((y) => y === id) });
+function strays(c: Ctx, at: Stamp, x: Change, came = false): { set: Put[]; gone: Id[] }[] {
+  const days = new Set(x.ops.filter((o) => MARK.includes(o.f) && o.v !== undefined && o.id.includes('@')).map((o) => o.id)); if (!days.size) return [];
+  const joined = new Set(notes(c).filter((q) => q.question!.answer !== 'two').flatMap((q) => [loserOf(q), q.question!.of!])), out: { set: Put[]; gone: Id[] }[] = [];
+  // Its own day too, where the other device put it back when it parted the two, and had not heard that the mark was taken back.
+  const put = (id: Id): boolean => { const w = c.s.wrote(id, 'gone'); return !!w && !c.s.isOff(id) && c.s.history.get(w)?.say === EVENED; };
+  for (const d of days) for (const t of c.s.things('rhythm')) {
+    const id = occ(t.id, d.slice(d.indexOf('@') + 1)); if ((id === d && !(came && put(id))) || joined.has(t.id) || !MARK.some((f) => src(c, id, f) === at) || !dayOf(c, id)) continue;
+    const m = marks(c, t, [t], pastOf(c, [t])), set = m.set.filter((y) => y.id === id), gone = m.gone.filter((y) => y === id); if (set.length || gone.length) out.push({ set, gone });
   }
+  return out;
+}
+export function letGo(c: Ctx, at: Stamp): void { const x = c.s.history.get(at); if (x) for (const m of strays(c, at, x)) write(c, m); }
+/** The same for a mark that was taken back on another device, while this one, apart, parted the two (#100, row e). */
+function strayed(c: Ctx): (() => void) | undefined {
+  const all = new Map<Stamp, Change>(), undone = new Set<Stamp>(); for (const x of c.s.history.fresh()) { all.set(x.at, x); if (x.undoes) undone.add(x.undoes); }
+  for (const at of undone) { const x = all.get(at); if (!x || x.undoes || !c.s.undone(at)) continue; const [m] = strays(c, at, x, true); if (m) return () => { write(c, m); }; }
+  return undefined;
 }
 
 /** What is to be done so that what was said twice stands once. Nothing, when all is well. Asked first, so that nothing is written, sent or drawn anew for it. */
@@ -157,7 +169,7 @@ export function saidOnBoth(c: Ctx): (() => void) | undefined {
   const no = new Set(list.filter((q) => q.question!.answer === 'two').map(loserOf)), by = new Map<string, Thing[]>();
   for (const t of c.s.things('rhythm')) if (live(t) && !(t.rule!.until && t.rule!.until < c.today)) { const k = `${t.rule!.freq} ${t.rule!.at ?? ''} ${fold(t.name.trim())}`, had = by.get(k); if (had) had.push(t); else by.set(k, [t]); }
   for (const ts of by.values()) if (ts.length > 1) { ts.sort((a, b) => (a.id < b.id ? -1 : 1)); for (const [i, a] of ts.entries()) for (const b of ts.slice(i + 1)) if (!no.has(b.id) && same(c, a, b)) return () => { one(c, a, b); }; }
-  return undefined;
+  return strayed(c);
 }
 function one(c: Ctx, a: Thing, b: Thing): void {
   // From its first day on, and it was written down when it was said first: today's dose, which only the earlier one has, still rings.

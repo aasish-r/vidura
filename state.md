@@ -1,38 +1,39 @@
 # The unblocker's page
 
-24 December, 04:00 UTC. Round 28, 02:05 to 04:00. The round of 03:05 is at work beside it on #90 and #86 row 13 (`build/issue-86c`).
+24 December, 04:35 UTC. Round 29, 03:05 to 04:35. The round of 04:05 is at work beside it on #91, #86 row 19 and the dice of `held.test.ts` (`build/issue-86d`).
 
 ## Measures
 
-| | Round 27 | Round 28 |
+| | Round 28 | Round 29 |
 | --- | --- | --- |
-| Runs waiting when I looked | none | **none,** three going |
-| All six kinds on one commit, from asking to the last answer | about 35 minutes | **about 25** (03:31 to 03:55) |
+| Runs waiting when I looked | none | **none** that waited for a machine; six of one session |
+| All six kinds on one commit, from asking to the last answer | about 25 minutes | **18** (04:03 to 04:21), and 9 more for one part again |
 | Teams that pushed or posted since 17:08, architect and L1 aside | none | **none** |
-| `step9-ready` waits for one word | 5.5 hours | **7 hours** |
+| `step9-ready` waits for one word | 7 hours | **7 hours 40** |
 
 **The LEAD's three beliefs:** (1) The queue: not true any more. (2) True: one word. (3) Not true any more: what follows is built on what waits.
 
 ## Done
 
-- **`trial/step9-after` e2b016fd:** #86 rows 10 and 12, and #89. Check 51501029145, engine with every planted fault 51501032383, web 51501035267, Android 51501040874 and evaluation sets 51501038053 are green. **Syncing 51501043981 is red** in one of five sets of dice. The seed fails on 245fdd4d as well, so it is older than this round; no syncing code changed. It is with the LEAD.
-- **#89 and #90** made ready from the architect's 039 and 040, a few minutes after I read them. #89 is built.
-- L1's five finds stand as rows 13 to 17 of #86.
+- **`trial/step9-after` c41b5d8b:** e2b016fd with **#90** and **#86 row 13.** Check 51505628151, web 51505631771, engine with every planted fault 51505635413, evaluation sets 51505642709, syncing 51505646089, Android 51505639081 (one part at the second try: the lock prompt of the emulator gave no answer).
+- **Two red parts on fe6e64ae were no faults of the code** and were started again: a test with a limit in seconds, and two WebKit windows that hung.
+- **A planted fault that was noticed only sometimes** ("a sentence to try is sent") is noticed every time: the test asks for the address now.
+- New: #91, rows 18 to 20 of #86.
 
 ## Learned
 
-- **Again: what acts brought the faults, what refuses did not.** Row 10 was right when it asked only for a certain day and otherwise changed nothing.
-- **A proposal that says "it refuses nothing that was right" was measured on kinds chosen to be wrong.** A reader with 149 ordinary cases found four in minutes. Play the same cases on the code before and after, and read every answer that changed.
-- Two planted-fault or page tests were red once and green without a change in them: "a sentence to try is sent", and two WebKit pages that never opened (`page.goto`).
-- All planted faults of the engine take over ten minutes here; on GitHub two machines share them.
+- **The reader who had no part in it, twice:** 13 findings, then 7. My own tests were green both times. The first version of row 13 could silence tonight's dose.
+- The dice then found one more in what I had mended after the second reading.
+- **`long.test.ts`, "a page is kept", will be red by chance again:** its limit is 1.5 s, its comment says 120 ms, and one piece ("a.") takes 0.65 s here on `step9`, against 10 ms on `build/first`. Either that text is made faster or the limit is measured against prose, as its neighbours do. I loosened nothing.
+- Three suites beside each other on one machine turn limits in seconds red.
 
 ## The critical path to the first testers
 
 1. One word of the LEAD: `step9-ready` 266d38ec with `day-once` 55954a16 becomes `build/step9`.
 2. `step9-after` follows, **before `step9` goes online:** #89 mends something that is new in it. The row for `silent` in the size table is the LEAD's to allow.
-3. The red dice in syncing.
+3. The red dice in syncing (with the LEAD). They were green in this round's run, by other dice: that says nothing about the fault.
 4. The security reviewer looks at it. No invite while a critical, high or medium finding is open.
-5. #90, #86 rows 13 to 17 and the hours of row 6, #84.
+5. #86 rows 14 to 20 and the hours of row 6, #84. Row 19 is being built on `build/issue-86d`.
 6. `wish`, after M1's recording; `reminds` with `rings`, `right-person-9b`, `weigh3`; `later-lines` last.
 7. The earlier finds played again, hunt 2, the saved life (#9).
 
@@ -47,4 +48,4 @@
 | `right-person-9b` | 17:05 | C4 |
 | `reminds` with `rings` | 15:30 | I1, three rows |
 
-**What this machine may not do:** nothing was refused in this round but cancelling a run that had ended. Posts went by `gh api repos/.../issues/1/comments`. Not tried: a phone, a real model.
+**What this machine may not do:** nothing was refused in this round. Not tried: a phone, a real model.

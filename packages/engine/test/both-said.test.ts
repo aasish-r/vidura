@@ -139,6 +139,29 @@ test('"Is Zorbix a medicine?" answered on either of two linked devices, or on bo
   }
 });
 
+/** A sentence that moved a medicine for every day, on linked devices, up to its last button "Only today". `more`: what else it held. */
+async function everyDay(more = '', ...acts: Act[]) {
+  const t = await town(), said = `Take Metformin every day at 22:00 and Move Metformin to 22:00${more}`; await t.link(); await t.say(0, DAILY); await t.say(0, said, [A('task', { what: 'Metformin', time: '22:00', repeat: 'daily' }), A('move', { what: 'Metformin', time: '22:00' }), ...acts], undefined, true);
+  const id = t.e[0].store.between(D, D).find((h) => h.act === 'said' && h.text === said)!.id, tap = async (i: number, label: string) => { const o = (await t.e[i].once('turn', { id })).question!.options.find((x) => x.label === label); assert.ok(o, label); await t.e[i].run({ do: 'choose', turn: id, key: o.key }); await t.e[i].idle(); return t.e[i].once('turn', { id }); };
+  await tap(0, '22:00, every day'); await tap(0, 'Metformin'); await t.meet(); t.cut(); return { t, tap, stands: () => t.e.map((e) => [hours(e).map((x) => x.rule!.at).join(), doses(e, D).join(), e.store.things('task').map((x) => x.name).join()]) };
+}
+test('"Only today", tapped on the device that did not hear the sentence: today alone, and every other day stays, on both', async () => {
+  for (const i of [0, 1]) for (const milk of ['', 'Buy milk']) {
+    const l = await everyDay(milk && ' and buy milk', ...(milk ? [A('task', { what: 'Buy milk' })] : [])), u = await l.tap(i, 'Only today'); assert.match(u.line!, /today at 22:00, this once/); await l.t.meet(); for (const x of l.stands()) assert.deepEqual(x, ['20:00', '22:00 planned', milk], `on ${i}, ${milk}`);
+    // Nobody puts the hour back and forth until both are tired of it: then it would come out right by chance, and ring at the wrong hour meanwhile.
+    for (const x of l.t.e) assert.equal([...x.store.history.values()].flatMap((c) => (c.say && !c.from ? c.ops.filter((o) => o.f === 'rule') : [])).length, 0, `on ${i}, ${milk}`);
+    l.t.at('2026-12-18T09:00'); await l.t.meet(); for (const x of l.t.e) assert.deepEqual(doses(x, '2026-12-18'), ['20:00 planned']); l.t.stop();
+  }
+});
+test('one device takes its answer about the medicine back and the other gives one, while apart: the milk stays, and what the line says rings', async () => {
+  for (const i of [0, 1]) {
+    const l = await everyDay(' and buy milk', A('task', { what: 'Buy milk' })), u = await l.tap(i, 'Only today'); await l.t.e[i].run({ do: 'undo', change: u.change! }); l.t.at(`${D}T10:30`); const w = await l.tap(1 - i, 'Only today'); await l.t.meet(); for (const x of l.stands()) assert.deepEqual(x, ['20:00', '22:00 planned', 'Buy milk'], `${i} took it back`);
+    await l.t.e[i].run({ do: 'undo', change: w.change! }); await l.t.meet(); for (const x of l.stands()) assert.deepEqual(x, ['20:00', '20:00 planned', 'Buy milk'], `${i} took the other one back too`); l.t.stop();
+    const W = 'Remind me to take Zorbix every day at 9 pm and buy milk', t = await town(); await t.link(); await t.e[0].say(W); await t.e[0].idle(); await t.meet(); const id = t.e[0].store.between(D, D).find((h) => h.act === 'said' && h.text === W)!.id; t.cut();
+    await t.e[i].run({ do: 'choose', turn: id, key: 'no' }); await t.e[i].run({ do: 'undo', change: (await t.e[i].once('turn', { id })).change! }); t.at(`${D}T10:30`); await t.e[1 - i].run({ do: 'choose', turn: id, key: 'yes' }); await t.meet(); for (const e of t.e) { assert.deepEqual(e.store.things('task').map((x) => x.name), ['Buy milk'], `${i}`); assert.deepEqual(hours(e).map((x) => x.name), ['Zorbix'], `${i}`); } t.stop();
+  }
+});
+
 test('an Undo names what somebody changed on the other device, and not the account that both of them made (proposal 049)', async () => {
   const spend = (n: string) => A('spend', { what: 'lunch', amount: n }), task = (what: string) => A('task', { what }), log = (amount: string) => A('log', { what: 'weight', amount, gloss: 'kg' });
   for (const [mine, act, theirs, other] of [['Lunch 200', spend('200'), 'Lunch 340', spend('340')], ['Buy milk', task('Buy milk'), 'Buy bread', task('Buy bread')], ['Weight 71', log('71'), 'Weight 72', log('72')]] as const) for (const first of [true, false]) {

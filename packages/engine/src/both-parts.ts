@@ -3,6 +3,7 @@
 // Each part is what was said last about it and not taken back. It says what should stand and not what to turn back, so two devices may do it at once, and once more changes nothing.
 import { canon, type Change, deviceOf, type Effect, EVENED, History, type Id, isThing, type Op, type Rec, type Rule, type Stamp } from '@vidura/core';
 import { replyOf } from './reply.ts';
+import { timeIn } from './twins.ts';
 import type { Ctx } from './views/types.ts';
 
 type Parts = Record<string, string>;
@@ -49,11 +50,16 @@ function named(c: Ctx, w: Write): string[] | undefined {
   const same = (x?: string) => (x ?? '').toLowerCase() === rec.name.toLowerCase(), own = deeds.filter((d) => same(d.dose) || same(d.what)); return [...(own.some((d) => d.repeat || d.days) ? ['days'] : []), ...(own.some((d) => d.when.at) ? ['hour'] : [])];
 }
 
+/** Its own sentence was answered again, and what this wrote was taken off the records for that ("Only today", tapped on the laptop, of what the phone had filed for every day). The evening out of that sentence says so (`agree`), and the last one counts. */
+function replaced(ws: Write[], w: Write): boolean {
+  const mine = (at?: Stamp) => !!at && timeIn(at) === timeIn(w.at), last = w.c.from ? ws.findLast((x) => x.c.say === EVENED && x.c.from === w.c.from && (mine(x.o.src) || mine(x.o.wasSrc))) : undefined; return !!last && !mine(last.o.src);
+}
+
 /** `gone`: a change that is just being taken back. `whole`: nothing of it was said anew since. */
 function missing(c: Ctx, ws: Write[], gone?: Stamp): Lost | undefined {
   const { id, f, was: start } = ws[0].o, top = ws.find((w) => w.at === c.s.wrote(id, f)); if (!top || !c.s.get(id) || c.s.newer(id)) return undefined;
   /** Taken back, and not only asked to be: an Undo that found something newer here left this alone, and said so. */
-  const back = (at: Stamp): boolean => at === gone || ws.some((w) => w.c.undoes === at && !back(w.at)), said = ws.filter((w) => w.c.say !== EVENED && !w.c.undoes), stand = said.filter((w) => !back(w.at));
+  const back = (at: Stamp): boolean => at === gone || settled.has(at) || ws.some((w) => w.c.undoes === at && !back(w.at)), said = ws.filter((w) => w.c.say !== EVENED && !w.c.undoes), settled = new Set(ws.filter((w) => replaced(ws, w)).map((w) => w.at)), stand = said.filter((w) => !back(w.at));
   // One sentence that two devices read has one answer (twins.ts). Which of them holds is settled there, and nothing is put together here.
   if (said.some((w) => w.c.from && said.some((x) => x.c.from === w.c.from && deviceOf(x.at) !== deviceOf(w.at)))) return undefined;
   // What was taken back is older than what can be seen here. Then this device does not know what it was.

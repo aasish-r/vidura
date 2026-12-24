@@ -87,7 +87,9 @@ function one(c: Ctx, h: Happening, r: Reply, all: Change[], others: Change[]): v
     c.s.commit(c.w.me, [{ ...h, reply: { ...a, ...(r.asked ? { asked: r.asked } : {}) } as unknown as Record<string, unknown> }]); return;       // and what this one had made, if anything, is looked at with that answer
   }
   // Somebody took the sentence back on the other device, before it had heard of this answer. They meant the sentence.
-  const devices = new Set(others.map((x) => deviceOf(x.at))), gone = [...devices].some((d) => { const own = others.filter((x) => deviceOf(x.at) === d); return own.some(back) && own.every((x) => back(x) || !c.s.holds(x.at)); });
+  // Where their answer was about one medicine of it, and the rest stood on another change, they meant that answer: the milk stays, and so does the answer given here.
+  const rest = (x: Change) => !!answerWith(c, h.id, x.at)?.counts?.some((k) => all.some((y) => timeIn(y.at) === timeIn(k) && !back(y)));
+  const devices = new Set(others.map((x) => deviceOf(x.at))), gone = [...devices].some((d) => { const own = others.filter((x) => deviceOf(x.at) === d); return own.some(back) && own.every((x) => back(x) || !c.s.holds(x.at)) && !own.some((x) => back(x) && rest(x)); });
   const stand = gone ? [] : mine.filter((x) => !c.s.undone(x.at)), ats = new Set(stand.map((x) => x.at)), still = stillOf(r.less); c.s.agree(h.id, (x, id) => ats.has(x.at) && still(x, id), 'vidura');
   const fresh = others.filter((x) => !r.asked?.some((k) => timeIn(k) === timeIn(x.at)) && !c.s.undone(x.at)); if (gone || r.chosen === 'no' || !fresh.length || (mine.length && !stand.length)) return;
   const here = sums(stand), there = sums(fresh), more = beyond(there, here); if (!more.length) return;

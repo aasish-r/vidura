@@ -18,6 +18,9 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['"Only today" on the other device: the parts of a rule are put back over it, and every day is changed', 'packages/engine/src/both-parts.ts', 'return !!last && !mine(last.o.src);', 'return false;', 'both-said', 'that did not hear the sentence'],
+  ['an Undo of an answer about the medicine takes the milk on the other device', 'packages/engine/src/twins.ts', ' && !own.some((x) => back(x) && rest(x))', '', 'both-said', 'takes its answer about the medicine back'],
+  ["the dose that was set here goes with another device's Undo of its own", 'packages/core/src/store.ts', ' || (made && !!took && from.has(took))', '', 'both-said', 'takes its answer about the medicine back'],
   ['"Only today" takes one of two answers back, and every day is changed', 'packages/engine/src/twins.ts', 'const all = causedBy(c, id), ids', 'const all = causedBy(c, id).slice(-1), ids', 'held', 'row 46'],
   ['the milk goes with the answer about the medicine', 'packages/engine/src/twins.ts', 'filter((i) => goes.has(i)); return of.length', 'filter(() => true); return of.length', 'held', 'what else the sentence held stays'],
   ['"No" to "Is it a medicine?" is said of the whole sentence', 'packages/engine/src/twins.ts', 'return names.size === 1 ? [...names][0] : undefined;', 'return undefined;', 'both-said', 'the milk of that sentence is on both'],

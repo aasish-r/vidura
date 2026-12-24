@@ -491,7 +491,8 @@ export class Store {
     for (const id of new Set(all.flatMap((c) => c.ops.map((o) => o.id)))) {
       const keep = last.filter((c) => stands(c, id)), rest = [...last.filter((c) => !keep.includes(c)), ...evened], from = new Set(rest.map((c) => c.at)); if (!rest.some((c) => c.ops.some((o) => o.id === id))) continue;
       const regs = this.regs.get(id), rec = this.asWritten(id) as unknown as Record<string, unknown> | undefined; if (!regs || !rec || this.forgotten.has(id) || this.newer(id)) continue;
-      const made = makes(keep, id), off = this.off.has(id), evenedOut = off && from.has(regs.gone.src);
+      // Taken off by an evening, or by an Undo of another device's answer that does not stand: the one that stands made it too, and has not been taken back.
+      const made = makes(keep, id), off = this.off.has(id), took = off ? this.log.get(regs.gone.src)?.undoes : undefined, evenedOut = off && (from.has(regs.gone.src) || (made && !!took && from.has(took)));
       if (off && !evenedOut) continue;                                     // a person took it back
       if (!made && makes(theirs, id)) {
         if (!off && Object.entries(regs).every(([f, r]) => f === 'gone' || !r.src || r.src === '0' || every.has(r.src) || mine.has(r.at))) ops.push({ id, f: 'gone', v: true, over: this.standing(id).map((x) => x.at) }); continue;

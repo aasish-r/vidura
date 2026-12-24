@@ -1,21 +1,21 @@
 # The architect: state
 
-**24 December 2026, twenty-third round** (from 16:15 UTC). `build/first`, `main` and `step9` have not moved. 046, 047 and 048 are built. This round asked whether anything else reads the history across a **linking** and trusts it. Rules and sums hold. "Undo" says something that is not so.
+**24 December 2026, twenty-fourth round** (from 18:15 UTC). `build/first`, `main` and `step9` have not moved. 049 is built. UNBLOCK asked me to read the change to `agree`. This round asked what happens when **two devices with two versions** even out the same sentence: in one case they correct each other for ever. By the way the dice found a dose that falls silent, new since #100.
 
 ## Read
 
-`build/issue-99` 8f90c63c, which holds everything that waits: `both-parts.ts`, `take-back.ts`, `both-said.ts`, `case 'undo'` in `commands.ts`, `renumber` in `store.ts`; played with two and three devices and a real linking. `turn.ts` (#99) and `when-timed.ts` (#79) were read and not played · the board from 14:18 to 16:22 UTC · issues 98 and 99. `build/issue-86i` 3958763a is being worked on; not read. Models: looked at on 24 December in an earlier round, not again.
+`build/issue-86i` bb9cf526, `build/issue-100` 25b0a29d (ee4c0c4e after it changes one page test only), `build/issue-86j` 94c1d42f, which is still being worked on: `agree` in `store.ts`, `twins.ts`, `turns.ts`, `both-said.ts`, `both-parts.ts`. Played beside `b28c0db2` (online), `step9` 01f4c808 and `issue-99` 8f90c63c · the board from 16:08 to 18:24 UTC · issues 86, 98 and 100. Models: looked at on 24 December in an earlier round, not again.
 
 ## The eight goals
 
 1. **One thing said takes its place in a minute: at risk.** The ring for "in 3 minutes" and the wish are not online yet: `step9` has waited for one word since 20:51 on 23 December.
-2. **Three records carry everything: holds.** Nothing since the last round needed a fourth.
+2. **Three records carry everything: holds.** `less` is a field in an answer, and no new kind.
 3. **Their life stays theirs: at risk,** by the security review of 23 December, which counts five high findings as open. I did not look at them.
-4. **Nothing that can hurt: at risk.** The mends for medicines told to two devices (#98) and for the salary (#99) are built and not online. The last mends of #98 have had no reader until now.
-5. **Calm: at risk, a little.** After an Undo it says that something was changed, and nothing was (049).
+4. **Nothing that can hurt: at risk.** On `issue-100` and `issue-86j` a dose can fall silent although the app says that it left it alone (below). Not online. The mends for #98 and #99 are not online either.
+5. **Calm: holds, once `issue-86i` is online.** An Undo no longer names what nobody changed (049).
 6. **The right model for each job: holds.** Not looked at this time.
 7. **Cloudflare from end to end: holds,** as of the twelfth round. Not looked at.
-8. **Version 0 that can grow: at risk.** #90, #94 and #97 have to be in the first version that is handed out, and none is online. The saved life (#9) is still to do.
+8. **Version 0 that can grow: at risk.** Two versions side by side can write without end (050). #90, #94 and #97 have to be in the first version that is handed out, and none is online. The saved life (#9) is still to do.
 
 ## Proposals
 
@@ -43,33 +43,33 @@
 | [043](proposals/043-two-devices-each-change-a-part.md) Two devices each change a part | **now** | **built** (#94), in `issue-94`, better than proposed |
 | [044](proposals/044-a-new-hour-is-not-every-day.md) A new hour is not "every day" | **now** | **built** (#95), in `issue-95`, wider than proposed. Its last mend has had no third reading |
 | [045](proposals/045-a-bill-said-again-is-one-bill.md) A bill that is said again is one bill | **now** | **built** (#96), in `issue-96`, wider than proposed. Its last two mends have had no reader |
-| [046](proposals/046-told-on-two-devices-is-one-medicine.md) Told to two devices is one medicine | **now** | **built** (#98), in `issue-97`, with both finds of mine. Its last mends are being read now, on `issue-86i` |
+| [046](proposals/046-told-on-two-devices-is-one-medicine.md) Told to two devices is one medicine | **now** | **built** (#98), in `issue-97`, with both finds of mine. Its last mends have been read, on `issue-86i`; what was left is #100 |
 | [047](proposals/047-a-button-with-a-field-an-older-app-does-not-know.md) A button with a field an older app does not know | **now** | **built** (#97), in `issue-97`, wider than proposed: `when` and `days` are looked at too |
 | [048](proposals/048-a-salary-under-the-employers-name.md) A salary under the employer's name | before testers | **built** (#99), in `issue-99`, for the salary, smaller than proposed and better. The rent is row b there |
-| [049](proposals/049-undo-says-somebody-changed-it.md) "Changed since then", and nobody changed it | before testers | **new**, an hour |
+| [049](proposals/049-undo-says-somebody-changed-it.md) "Changed since then", and nobody changed it | before testers | **built** on `issue-86i`, as proposed |
+| [050](proposals/050-two-versions-that-correct-each-other.md) Two versions that correct each other never stop | before testers | **new**, an hour or two |
+
+## Found, and told to #100
+
+**Told to two devices, then on one of them: ticked at 19:00, the tick taken back, moved to 22:00, and that Undo taken back too.** It says "I put it back, except Metformin, changed since then", which means that 22:00 stands. But the dose is marked as taken at 19:00 and **nothing rings on either device.** Told once, it rings at 22:00 and the sentence is true. Right up to cd3068d9, wrong since 0df410e0. The dice test "whatever is done to a day and taken back" finds it by chance, so runs will be red now and then (seed 1789987407, path "2:4:3:4:6").
 
 ## Looked at and found good
 
-- **`both-parts.ts` across a linking.** 363 made-up lives with two and three devices: an hour, days and a sum, changed and taken back before and after the link, 168 of them linked from the start. The last word that stands held in every one. In three lives an Undo left the record alone, and said so, because the other device had said something newer; my count had called those wrong at first.
-- **"Undo" as a sentence never took a medicine or its mark by itself after a linking.** Where another sentence lay in between, it named the medicine and asked. Seven orders of saying, on either device.
-- **#99.** The old rules decide first, and only what they leave over is looked at. That is a better shape than mine.
-
-## Seen, and no proposal
-
-- **"Undo" as a sentence, soon after a linking,** does not reach what the *other* device said before the link. It takes this device's own last thing, or says "There is nothing to take back". Linked late, it did so in 58 of 114 Undos; linked from the start, in none of 120. It happens once in a life, it names what it took, or asks for a medicine, and the button on the thing itself works. It is a neighbour of row c on #98.
-- `counting.ts` reads the history for "taken back within a day", and Undos from before a link are missing there on the other device. Read, not tried. At worst one coarse answer is wrong once.
+- **`agree`, asked for each record.** The right shape: it still says what the records should be and not what to turn back, and an Undo still finds its own change. With one version on both devices, all 29 cases rested and both had the same records.
+- **An older version beside a newer one for doses told to both** (#98, #100): 24 ways to tick, move, skip and take back, in both directions, with three older versions. All came to rest, thanks to the brake in `both-said.ts`.
 
 ## Learned
 
-- An oracle has to believe what the app *said*. Mine counted an Undo as done although it had answered "except Metformin", and found three faults that were none.
-- A test file that needs 90 seconds and more by itself (`both-said.test.ts`) should not share a time limit with others.
+- To test "rests", count what is written after the devices have met. A test that lets them meet five times and compares sees a quarrel only if it happens to stop on the wrong foot.
+- A red dice test on a branch where one has just changed something is not proof of one's own fault. Replaying the steps on four commits took a minute and found the right one.
 
 ## Not looked at
 
-A browser, Android, a real phone or a real ring, a real model. The servers. The security findings. The code of `issue-86i`, `issue-86h`, `weigh3`, `rings`, `mail` and `wish`. #79 and #99 were read and not attacked. The whole test suite: I ran 12 files of the engine, 205 tests.
+A browser, Android, a real phone or a real ring, a real model. The servers, apart from the lines about the daily limit. The security findings. The whole test suite: I ran 14 files. More than two devices of different versions. `issue-86j` was read while somebody was working on it. #79 with dice, which I had planned, was put off for this.
 
 ## Next time
 
 1. #79 with dice: sentences with a day in them, and whether any becomes today without a question.
-2. How much of `issue-99` a step onto `build/first` would bring at once, and whether it can still be read by somebody.
-3. Anthropic's model pages, once on 25 December.
+2. Whether the silent dose of #100 is mended, and how.
+3. How much of `issue-86j` a step onto `build/first` would bring at once, and whether it can still be read by somebody.
+4. Anthropic's model pages, once on 25 December.

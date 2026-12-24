@@ -26,6 +26,7 @@ import { faultOf, isMistake, type Mistake, withMistake } from './fault.ts';
 import { countryOf } from './place.ts';
 import { CONSENT, covered, isHeld, replyOf, waits, WAITS_DAYS } from './reply.ts';
 import { even, uneven } from './twins.ts';
+import { bothParts, lostParts } from './both-parts.ts';
 import type { Sql } from './sql.ts';
 import type * as Reading from './reading.ts';
 import type { Telling } from './telling.ts';
@@ -419,7 +420,8 @@ export function createEngine(given: Options): Host {
   /** Something came in from another device, or the work on a sentence has ended: every sentence has one answer again. */
   const met = () => {
     if (over || adrift) return; const busyHere = (id: Id) => reads?.busy(id) ?? false;
-    for (let i = 0; i < 3 && uneven(ctx(), busyHere).length; i++) { const n = life.store.log.size; try { change(() => { even(ctx(), busyHere); }); } catch (e) { mistake(e); return; } if (life.store.log.size === n) return; }
+    for (let i = 0; i < 3 && uneven(ctx(), busyHere).length; i++) { const n = life.store.log.size; try { change(() => { even(ctx(), busyHere); }); } catch (e) { mistake(e); return; } if (life.store.log.size === n) break; }
+    if (lostParts(ctx()).length) try { change(() => { bothParts(ctx()); }); } catch (e) { mistake(e); }
   };
   const readWaiting = (now?: true) => {
     const inAMinute = () => { /* it waits, and is tried again then */ }; if (reads) { busy(takeUp(now).catch(inAMinute)); return; }

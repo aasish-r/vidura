@@ -344,6 +344,11 @@ export class Store {
     const c: Change = { at: this.stamp(), by, ops: [{ id, f, v, was, wasSrc: reg.src, over: [reg.at, ...(reg.more ?? []).map((m) => m.at)] }] }; this.receive(c); return c;
   }
 
+  /** One field as it should be when what two devices wrote is put together. `src`: the change whose Undo takes it back from here. It is no act of anybody, so no Undo reaches for it by itself. */
+  restate(by: Id, id: Id, f: string, v: unknown, src: Stamp): Change {
+    const rec = this.asWritten(id)!; this.hold([{ ...rec, [f]: v } as Rec]); const c: Change = { at: this.stamp(), by, say: EVENED, ops: [{ id, f, v, was: (rec as unknown as Record<string, unknown>)[f], src, wasSrc: this.regs.get(id)![f].src }] }; this.receive(c); return c;
+  }
+
   /** The same door for my own changes and everyone else's. Any order, any number of times, same result. Returns the records it touched. */
   receive(c: Change): Set<Id> {
     if (c.forget) this.log.whole();                            // it walks through every old change. If those cannot be had, nothing has been changed yet

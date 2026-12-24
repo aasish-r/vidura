@@ -425,9 +425,9 @@ export function createEngine(given: Options): Host {
     if (over || adrift) return; const busyHere = (id: Id) => reads?.busy(id) ?? false;
     for (let i = 0; i < 3 && uneven(ctx(), busyHere).length; i++) { const n = life.store.log.size; try { change(() => { even(ctx(), busyHere); }); } catch (e) { mistake(e); return; } if (life.store.log.size === n) break; }
     if (lostParts(ctx()).length) try { change(() => { bothParts(ctx()); }); } catch (e) { mistake(e); }
-    if (sameMarks(bare())) try { change(() => { sameMarks(bare())?.(); }); } catch (e) { mistake(e); }
+    const c = bare(); if (sameMarks(c)) try { change(() => { sameMarks(c)?.(); }); } catch (e) { mistake(e); }
     // What was said on both, last: the parts of each are put together before two are compared. `bare`: this looks after every sentence, and needs nothing that only a page needs.
-    if (saidOnBoth(bare())) try { change(() => { bothSaid(bare()); }); } catch (e) { mistake(e); }
+    if (saidOnBoth(c)) try { change(() => { bothSaid(bare()); }); } catch (e) { mistake(e); }
   };
   const readWaiting = (now?: true) => {
     const inAMinute = () => { /* it waits, and is tried again then */ }; if (reads) { busy(takeUp(now).catch(inAMinute)); return; }

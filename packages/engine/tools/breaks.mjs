@@ -22,7 +22,7 @@ const BREAKS = [
   ['days that are put back are lost, and every day rings', 'packages/engine/src/commands.ts', 'all.map((x) => asLeft(c, x))', 'all.map(() => new Map())', 'held', 'and put back again are there again'],
   ['a day that was ticked rings again once "No" is taken back', 'packages/engine/src/commands.ts', 'const along = sameMarks(c); along?.();', 'const along = undefined as ReturnType<typeof sameMarks>;', 'held', 'the day stays ticked'],
   ['a tick that is taken back stays on the one it had gone over to, and nothing rings', 'packages/engine/src/since-said.ts', 'if (copied && !c.s.isOff(id) && c.s.undone(src)) gone.push(id);', 'if (false) void copied;', 'held', 'the day stays ticked'],
-  ['ticked on one device and "No" on the other: it rings again on both', 'packages/engine/src/host.ts', 'if (sameMarks(bare())) try', 'if (false) try', 'both-said', 'ticked on one device and'],
+  ['ticked on one device and "No" on the other: it rings again on both', 'packages/engine/src/host.ts', 'if (sameMarks(c)) try', 'if (false) try', 'both-said', 'ticked on one device and'],
   ['a mark that came back stands twice', 'packages/engine/src/since-said.ts', "at(from, 'state')?.src === own) gone.push(from);", "at(from, 'state')?.src === own) void from;", 'held', 'the day stays ticked'],
   ['their days are taken back after "Only today" was, and every day stays moved', 'packages/engine/src/twins.ts', 'if (undos.some((y) => y.at > when && put(', 'if (true || undos.some((y) => y.at > when && put(', 'held', 'after "Only today" was'],
   ['a sentence that was put back before "Only today" was taken back counts as put back after it', 'packages/engine/src/twins.ts', 'y.at > when && put(', 'put(', 'held', 'after "Only today" was'],

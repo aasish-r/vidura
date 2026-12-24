@@ -59,3 +59,28 @@ test('the mark holds after a restart, and is gone when the newer Vidura takes it
   // The laptop of this test is no newer than this code, so what a newer one would send is written by hand.
   const { at: stamp } = laptop.commit('meera', [{ id: 'x', role: 'note', name: 'x', by: 'meera', via: 'said' }]); again.receive({ at: stamp, by: 'meera', ops: [{ id: 'goa', f: 'format', v: undefined }] }); assert.ok(again.find('goa')); assert.equal(again.newer('goa'), false); assert.deepEqual((again.find('goa') as unknown as { later: unknown }).later, { evening: '20:00' });
 });
+/** Her tablet's hour is asked, and a newer Vidura hangs its own buttons under the question. */
+async function asked(...options: object[]) {
+  const phone = meera(), e = createEngine({ ...base, records: phone }); await e.say('Remind me to take my tablet at 6', undefined, undefined, 'q'); const h = phone.get('q') as Happening, reply = h.reply as { state: string; question: { options: object[] } }; assert.equal(reply.state, 'asking');
+  phone.commit('meera', [{ ...h, reply: { ...reply, question: { ...reply.question, options } } } as unknown as Rec]); const now = () => JSON.stringify([...phone.recs]); return { e, phone, now, state: () => ((phone.get('q') as Happening).reply as { state: string }).state };
+}
+test('a button that only a newer Vidura knows writes nothing, says so, and leaves the question open', async () => {
+  for (const later of [{ opens: 'people' }, { opens: 'people', sure: true }, { pending: { need: 'wish', kind: 'health' } }, { opens: 'people', deeds: [] }, { opens: 'people', stands: true }, { deeds: [{ do: 'invite', what: 'Kiran', when: {} }] }]) {
+    const { e, now, state } = await asked({ key: 'person', label: 'A person to talk to', ...later }, { key: 'no', label: 'Not now' }), was = now();
+    assert.deepEqual(await e.run({ do: 'choose', turn: 'q', key: 'person' }), { ok: false, line: LINE }); assert.equal(now(), was, JSON.stringify(later)); assert.equal(state(), 'asking');
+    assert.equal((await e.run({ do: 'choose', turn: 'q', key: 'no' })).ok, true, 'the button beside it is known'); assert.equal(state(), 'kept'); e.stop();
+  }
+});
+test('a button that does something known is followed, whatever a newer Vidura adds to it', async () => {
+  const { e, state } = await asked({ key: 'x', label: 'Milk', deeds: [{ do: 'task', what: 'Buy milk', when: {} }], later: { sundays: true } }); assert.equal((await e.run({ do: 'choose', turn: 'q', key: 'x' })).ok, true); assert.equal(state(), 'done');
+  assert.match(JSON.stringify([...e.store.recs]), /"Buy milk"/); e.stop();
+});
+test('a yes in words does not close a question whose yes only a newer Vidura knows', async () => {
+  const { e, state } = await asked({ key: 'yes', label: 'Yes', opens: 'people' }, { key: 'no', label: 'No' }); await e.say('Yes'); await e.idle(); assert.equal(state(), 'asking'); e.stop();
+});
+test('a question that waits for something only a newer Vidura knows spoils none of the sentences after it', async () => {
+  for (const pending of [{ need: 'wish', kind: 'health' }, { need: 'wish', deed: { do: 'task', what: 'x', when: {} } }]) {
+    const { e, phone, state } = await asked({ key: 'no', label: 'Not now' }), h = phone.get('q') as Happening; phone.commit('meera', [{ ...h, reply: { ...(h.reply as object), pending } } as unknown as Rec]);
+    for (const words of ['Milk 40', 'Remind me to call Asha tomorrow at 5 pm']) { const t = await e.say(words); assert.equal(t.state, 'done', `${words}: ${t.line}`); } assert.equal(state(), 'asking'); e.stop();
+  }
+});

@@ -75,8 +75,8 @@ test('a line that was used can be left out of the next answer', async ({ page })
 test('"What can you do?" puts a sentence in the bar and never sends it', async ({ page }) => {
   await page.goto('/?demo');
   await tell(page, 'What can you do?');
-  const first = page.locator('.could button').first(), words = await first.textContent();
-  await first.click();
+  const first = page.locator('.could button').first(), words = await first.textContent(), where = () => page.evaluate(() => location.href), here = await where();
+  await first.click(); expect(await where(), 'the page of before stays drawn while the next one comes, so the address is asked').toBe(here);
   await expect(bar(page)).toHaveValue(words!);
   await expect(page.locator('.turn .said')).toHaveText('What can you do?');
 });

@@ -93,7 +93,7 @@ export function otherName(said: string): boolean {
 const distinct = (list: Medicine[]): Medicine[] => { const out: Medicine[] = []; for (const m of list) if (!out.some((o) => o.id === m.id || fold(o.name) === fold(m.name))) out.push(m); return out; };
 
 /** "My" is never somebody else's. */
-const MINE = /(?<!\p{L})(?:my|mine|meri|mera|mere|apni|apna|naa|enoda|mi|mis|minha|meu|ma|mon|mes|meine[nrms]?|mein|mia|mio|मेरी|मेरा|मेरे|अपनी|నా|என்)(?!\p{L}|\p{M})/iu;
+export const MINE = /(?<!\p{L})(?:my|mine|meri|mera|mere|apni|apna|naa|enoda|mi|mis|minha|meu|ma|mon|mes|meine[nrms]?|mein|mia|mio|मेरी|मेरा|मेरे|अपनी|నా|என்)(?!\p{L}|\p{M})/iu;
 export const myOwn = (said: string): boolean => MINE.test(said) && ownerOf(said) === undefined;
 
 /** `near`: the medicine that was spoken of last, when the reading only says "it". `today`: no other day was said. */

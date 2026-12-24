@@ -9,7 +9,7 @@ import { ringsSay, whenText } from './confirm.ts';
 import { bare, partOf } from './daywords.ts';
 import type { Asks, Dose, Hands, Medicine, Option } from './hands.ts';
 import { say, type Voice } from './lines.ts';
-import { beginAgain, clockOf, lineOf, offTill, ringsOn, same, silentTill } from './who-meant.ts';
+import { beginAgain, clockOf, lineOf, offTill, ringsOn, same, silentTill } from './silent.ts';
 
 const all = (list: string): RegExp => new RegExp(`(?<![\\p{L}\\p{M}])(?:${list.normalize('NFC')})(?![\\p{L}\\p{M}])`, 'giu');
 /** It ends. Exactly one of these stands in the sentence: "stop skipping it" is the opposite. "Stopped" only with "I": a reminder that stopped is a complaint. "Para" is also "for", so it is not here. */

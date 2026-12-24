@@ -10,7 +10,7 @@ import { monthOf } from './day-names.ts';
 import { type Place, placesIn } from './days-said.ts';
 import type { Answer, Asks, Hands, Medicine, Option } from './hands.ts';
 import { say, type Voice } from './lines.ts';
-import { ringsOn } from './who-meant.ts';
+import { ringsOn } from './silent.ts';
 import { SMALL as CALM, hear, TODAY } from './stop-sure.ts';
 import { namedIn, saysMedicine } from './medicine.ts';
 import { takenOff } from './right-one.ts';

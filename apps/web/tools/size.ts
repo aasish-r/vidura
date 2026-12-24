@@ -35,7 +35,7 @@ interface Part {
   /** Fetched at every opening after all, in the quiet after the first day. */
   quiet?: true;
 }
-const PAPER = 'the rules for a paper', GATE = 'the gate for a medicine', DOSE = 'the answers about a dose', MEANT = 'which medicine is meant';
+const PAPER = 'the rules for a paper', GATE = 'the gate for a medicine', DOSE = 'the answers about a dose', MEANT = 'which medicine is meant', SILENT = 'how a tablet rings that is not changed';
 /** Files that are fetched only when somebody needs them. A new one is a new row. */
 const PARTS: Part[] = [
   { what: 'the reader of PDFs', when: 'when one is handed over', is: /^pdf-(?!thread)/, most: 520_000 },
@@ -52,7 +52,9 @@ const PARTS: Part[] = [
   { what: DOSE, when: 'with a medicine on record, or when one is asked about', is: /^dose-asked-/, most: 30_000, without: [PAPER, GATE] },
   // If one of these two does not come, nothing is stopped or moved and it rings on. The answers about a dose are there already: they come with every sentence once a medicine is on record.
   { what: MEANT, when: 'before a medicine is stopped, moved or marked', is: /^who-meant-/, most: 10_000, without: [PAPER, GATE, DOSE] },
-  { what: 'what stops a medicine', when: 'when somebody stops one or leaves a dose out', is: /^stops-/, most: 27_000, without: [PAPER, GATE, DOSE, MEANT] },
+  { what: 'what stops a medicine', when: 'when somebody stops one or leaves a dose out', is: /^stops-/, most: 27_000, without: [PAPER, GATE, DOSE, MEANT, SILENT] },
+  // A mark needs none of it, so it does not come with the row above.
+  { what: SILENT, when: 'when one is moved, stopped or begun again', is: /^silent-/, most: 4_000, without: [PAPER, GATE, DOSE, MEANT] },
 ];
 
 const assets = path.join(dist, 'assets'), size = (f: string) => statSync(path.join(assets, f)).size, sum = (files: Iterable<string>) => [...files].reduce((n, f) => n + size(f), 0);

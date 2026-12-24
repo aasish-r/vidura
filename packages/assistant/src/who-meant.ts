@@ -12,9 +12,6 @@ import { namedIn, saysMedicine } from './medicine.ts';
 import { usual } from './said-open.ts';
 import { hoursIn, MINE, myOwn, partSaid } from './which.ts';
 
-// What stops a medicine takes these from here and not from their own file, so that they come once.
-export { beginAgain, clockOf, lineOf, offTill, ringsOn, same, silentMove, silentTill, standsAs, wakes } from './silent.ts';
-
 const words = (s: string): string[] => s.normalize('NFC').replace(/['’]s(?!\p{L})/gu, '').match(/[\p{L}\p{M}\p{N}]+/gu) ?? [], far = (w: string): boolean => /[^\p{Script=Latin}\p{M}\p{N}]/u.test(w);
 const IT = /(?<!\p{L})(?:it|that|this|ise|isko|use|usko|lo|la|le|es|ihn|sie|इसे|उसे)(?!\p{L}|\p{M})/iu;
 const BOTH = /(?<!\p{L})(?:both|all|dono|donon|sab|saari|rendu|irandu|ambas|ambos|todas|todos|toutes|tous|deux|beide|alle|entramb[ei]|tutt[ei])(?!\p{L}|\p{M})/iu;

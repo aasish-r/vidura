@@ -3,7 +3,8 @@ import { danger, doubtful } from './care.ts';
 
 /** The parts of what was said, by the marks between them. "14,500" and "9:30" are one word. */
 export const partsOf = (text: string): string[] => text.split(/(?:[!?;…\n।؟？–—]|[.,:](?!\d))+/).filter((x) => /[\p{L}]/u.test(x));
-const each = (text: string): string[] => [text, ...partsOf(text), ...text.split(/(?:[!?;…\n।؟？–—]|[.,:](?!\d))+|(?<!\p{L})(?:and|but|so|aur|lekin|y|pero|e|mas|et|mais|und|aber|ma)(?!\p{L})/iu).filter((x) => /[\p{L}]/u.test(x))];
+/** Each part once: the same words weigh the same, and a page of "a.a.a." has thousands of them. */
+const each = (text: string): string[] => [...new Set([text, ...partsOf(text), ...text.split(/(?:[!?;…\n।؟？–—]|[.,:](?!\d))+|(?<!\p{L})(?:and|but|so|aur|lekin|y|pero|e|mas|et|mais|und|aber|ma)(?!\p{L})/iu).filter((x) => /[\p{L}]/u.test(x))])];
 /** Danger in one part is danger, whatever stands beside it. */
 export const dangerIn = (text: string): boolean => each(text).some(danger);
 /** What a tablet is for says nothing about today: "Did I take my depression tablet?" */

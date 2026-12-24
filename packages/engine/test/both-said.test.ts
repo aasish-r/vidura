@@ -188,3 +188,29 @@ test('marked again after the mark was taken back, on the same device or on the o
     if (before) await t.link(); else await t.meet(); await tick(t.e[i], D); await t.meet(); for (const e of t.e) { assert.deepEqual(doses(e, D), ['20:05 done']); assert.deepEqual(await rings(e, D), []); } t.stop();
   }
 });
+test('the mark is taken off on either device after they became one: it rings; and the same move said twice holds', async () => {
+  for (const first of [0, 1]) for (const i of [0, 1]) {
+    const t = await town(), [x, y] = names(t, first); await t.link(); t.cut(); await t.say(0, DAILY, undefined, x); await t.say(1, DAILY, undefined, y); t.at(`${D}T19:50`); await tick(t.e[1], D); await t.meet(); const h = t.e[i].store.between(D, D).find((z) => z.slot)!; assert.ok((await t.e[i].run({ do: 'tick', id: h.id, done: false })).ok); await t.meet();
+    for (const e of t.e) { assert.deepEqual(doses(e, D), ['20:00 planned']); assert.equal((await rings(e, D)).length, 2); }
+    await t.say(1, 'Move Metformin to 10 pm today', later); await t.meet(); await t.say(i, 'Move Metformin to 10 pm today', later); await t.meet(); for (const e of t.e) assert.deepEqual(doses(e, D), ['22:00 planned']); t.stop();
+    const u = await town(), [v, w] = names(u, first); await u.link(); u.cut(); await u.say(0, DAILY, undefined, v); await u.say(1, DAILY, undefined, w); await u.say(1, 'Move Metformin to 10 pm today', later); await u.meet(); await u.say(i, 'Move Metformin to 10 pm today', later); await u.meet(); for (const e of u.e) assert.deepEqual(doses(e, D), ['22:00 planned'], 'the first word on the other one'); u.stop();
+  }
+});
+test('a device that comes back after two months with a mark: it is taken', async () => {
+  for (const first of [0, 1]) { const t = await town(3), [x, y] = names(t, first), L = '2027-02-10'; await t.link(2); await t.say(0, DAILY, undefined, x); await t.meet(); t.all[2].away = t.all[2].cut = true; await t.say(1, DAILY, undefined, y); await t.link(1); t.at(`${L}T20:05`); await tick(t.e[2], L); t.all[2].away = false; await t.meet(); for (const e of t.e) { assert.deepEqual(doses(e, L), ['20:05 done']); assert.deepEqual(await rings(e, L), []); } t.stop(); }
+});
+/** A life with two that became one, beside one in which the medicine was told once and all is done to that. */
+test('by dice: whatever is done to a day and taken back, it is as if the medicine had been told once', async () => {
+  const step = fc.record({ d: fc.nat(1), act: fc.constantFrom('tick', 'untick', 'skip', 'move', 'undo', 'redo') });
+  await fc.assert(fc.asyncProperty(fc.array(step, { minLength: 1, maxLength: 7 }), fc.nat(1), async (steps, first) => {
+    const seen: string[][] = []; for (const twin of [false, true]) {
+      const t = await town(), [x, y] = names(t, first), done: { change: string; back?: string }[] = []; await t.link(); if (!twin) t.cut(); await t.say(0, DAILY, undefined, x); if (twin) await t.meet(); else await t.say(1, DAILY, undefined, y); await t.meet(); t.at(`${D}T19:00`); const all: string[] = [];
+      for (const s of steps) {
+        const e = t.e[s.d], h = e.store.between(D, D).find((z) => z.slot)!; let change: string | undefined;
+        if (s.act === 'tick' || s.act === 'untick') { if ((h.state === 'done') === (s.act === 'tick')) continue; change = (await e.run({ do: 'tick', id: h.id, done: s.act === 'tick' })).change; } else if (s.act === 'move') { if (h.state !== 'planned') continue; change = (await e.run({ do: 'move', id: h.id, day: D, at: '22:00' })).change; } else if (s.act === 'skip') { if (h.state !== 'planned') continue; change = (await t.say(s.d, 'Skip Metformin today', skip)).change; }
+        else { const u = done.findLast((z) => !z.back === (s.act === 'undo')); if (!u) continue; const got = await e.run({ do: 'undo', change: s.act === 'undo' ? u.change : u.back! }); if (got.ok) { if (s.act === 'undo') u.back = got.change; else delete u.back; } }
+        if (change) done.push({ change }); await t.meet(); assert.deepEqual(doses(t.e[0], D), doses(t.e[1], D)); all.push(`${s.act}: ${doses(e, D).map((z) => (z.endsWith('planned') ? z : z.slice(6)))}`);
+      } seen.push(all); t.stop();
+    } assert.deepEqual(seen[0], seen[1]);
+  }), { numRuns: +(process.env.DICE ?? 12) });
+});

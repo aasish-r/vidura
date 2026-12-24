@@ -85,6 +85,8 @@ class Filing {
     if (x.do === 'correct' && w.day && w.day !== c.today && [...had].some(([d, n]) => (will.get(d) ?? 0) < n) && [...will].some(([d, n]) => had.has(d) && n > had.get(d)!)) return false;
     // Put on a day that has a dose of its own, nothing is moved, and the day it was taken from still has its dose.
     if (x.do === 'move' && w.day && !(w.at && w.day === c.today)) { const of = new Set(this.hours(name).map((t) => t.id)); if (!this.d.records().some((r) => of.has(r.id) || (!isThing(r) && of.has(r.thing!)))) return false; }
+    // Its last day stands, and none of its days is left before it: at the new hour it would never ring (#95).
+    if (x.do === 'move' && w.at && !w.day && this.hours(name).some((t) => t.rule!.at === w.at && !!t.rule!.until && t.rule!.until >= c.today && t.rule!.until < until) && !now(c.today, until).some((at) => at > c.now)) return false;
     if (!w.at) return true; const has = (at?: string) => at?.slice(11) === w.at;
     // One that was taken is not moved: it would be said to ring, and the hour at which it was taken would be another one.
     if (w.day) return now(w.day, w.at < '04:00' ? addDays(w.day, 1) : w.day, x.do === 'correct' || undefined).some(has);
@@ -210,7 +212,7 @@ class Filing {
    *  One evening's tablet is the same thing for one day, so that it too rings twice and shows no name. */
   /** A medicine at another hour from now on. Is that hour over for today, and today's dose still to come? Then today's stays where it is: it would neither ring at the old hour nor at the new one. An hour before four in the morning is this night's, and rings, where it has a dose tomorrow: a weekly one would lose its week. */
   private atHour(r: Thing, rule: Rule): void {
-    const { c } = this, open = c.s.between(c.today, c.today).find((h) => h.act === 'do' && h.thing === r.id && h.state === 'planned' && !!h.slot && !!h.when.start), next = addDays(c.today, 1), over = !!rule.at && (rule.at >= '04:00' || !c.s.between(next, next).some((h) => h.act === 'do' && h.thing === r.id && h.state === 'planned' && !!h.slot)) && wall(c.today, rule.at) <= c.now;
+    const { c } = this, open = c.s.between(c.today, c.today).find((h) => h.act === 'do' && h.thing === r.id && h.state === 'planned' && !!h.slot && !!h.when.start), next = addDays(c.today, 1), over = !!rule.at && (rule.at >= '04:00' || (!!open && open.when.start! > c.now && !c.s.between(next, next).some((h) => h.act === 'do' && h.thing === r.id && h.state === 'planned' && !!h.slot))) && wall(c.today, rule.at) <= c.now;
     // One that has rung already and is not marked: it is written down where it goes, with the hour it leaves, so that the notice on the screen can go and "Taken" on it still finds it.
     const kept = !open || open.moves?.length ? [] : over ? [{ ...open }] : open.when.start! <= c.now && rule.at ? moved(c, open.id, c.today, rule.at) : [];
     this.change([...kept, { ...r, rule }]);

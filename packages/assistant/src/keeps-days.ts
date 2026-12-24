@@ -40,9 +40,11 @@ export function keepsDays(deeds: Deed[], mine: Deed[], has: Ring[], said: string
   const open = (x: Deed) => x.repeat === 'daily' && !x.days && !x.but?.length && !x.when.day && !x.when.untilDay && !x.everyDay && !everyDaySaid(said), fresh = mine.filter((x) => !rings.some((m) => m.at === x.when.at)), name = mine[0].dose!, had = line('stands', v, { thing: name, had: all(rings, h, quiet) }), times = fresh.map((x) => clock(x.when.at!)).join(', ');
   if (!live.length || !mine.every(open)) {
     const full = (xs: Deed[]) => xs.map((x) => howOften(x, x.when.at!, h, quiet)).join('; '), take = (m: Ring, y: Deed): Deed[] => mine.map((x) => (x === y ? { ...x, ...as(m, x) } : { ...x, beside: true }));
-    if (fresh.length) return { rest, question: { text: `${had} ${line('either', v, { fresh: full(fresh) })}`, options: [...rings.slice(0, 4).map((m) => ({ key: `i${m.at.replace(':', '')}`, label: say('insteadOf', { time: clock(m.at) }, v), deeds: take(m, fresh[0]) })), { key: 'well', label: say('asWell', {}, v), deeds: mine.map((x): Deed => ({ ...x, beside: true })) }, leave] } };
+    if (fresh.length) return { rest, question: { text: `${had} ${line('either', v, { fresh: full(mine) })}`, options: [...rings.slice(0, 4).map((m) => ({ key: `i${m.at.replace(':', '')}`, label: say('insteadOf', { time: clock(m.at) }, v), deeds: take(m, fresh[0]) })), { key: 'well', label: say('asWell', {}, v), deeds: mine.map((x): Deed => ({ ...x, beside: true })) }, leave] } };
+    // One that rings every day until its last one only goes on, as it always did.
+    const some = (m: Ring) => !!m.often && (!live.length || Object.keys(m.often).some((k) => k !== 'until'));
     // The hour it has, and now every day: "daily" may have been said of something else, so it is never done unasked. Other days, or a last one, have been said back in full already.
-    if (!mine.some((x) => x.repeat === 'daily' && !x.days && !x.when.day && !x.when.untilDay && rings.some((m) => m.at === x.when.at && m.often))) return undefined;
+    if (!mine.some((x) => x.repeat === 'daily' && !x.days && !x.when.day && !x.when.untilDay && rings.some((m) => m.at === x.when.at && some(m)))) return undefined;
     return { rest, question: { text: `${had} ${line('every', v, { fresh: full(mine) })}`, options: [{ key: 'every', label: say('yesMedicine', {}, v), deeds: mine.map((y): Deed => ({ ...y, beside: true })) }, leave] } };
   }
   // The hours it has: nothing is written, and it is said when it rings.

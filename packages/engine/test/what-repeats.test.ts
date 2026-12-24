@@ -98,6 +98,6 @@ test('"take out 2 chairs" and "set 4 plates" name no month, and "5 de out" does 
   for (const [words, time] of [['Remind me to take out 2 chairs at 5 pm', '17:00'], ['Remind me to set 4 plates at 7 pm', '19:00'], ['Remind me to print out 12 copies at 6 pm', '18:00'], ['Remind me to set 2 alarms tonight at 9', '21:00']]) for (const read of ['today', '']) {
     const { on, say } = life([{ do: 'task', what: words.replace(/^Remind me to | (?:tonight )?at .*$/g, ''), day: read, time }]), t = await say(words); if (t.question || !on().join().endsWith(`T${time}`) || on().join().startsWith('2027')) wrong.push(`${words} (${read}): ${on().join()} | ${t.question?.text ?? t.line}`);
   }
-  for (const [words, day] of [['5 de out', '10-05'], ['5 out', '10-05'], ['12 de set', '09-12'], ['il 4 set', '09-04'], ['on 5 Oct', '10-05']]) if (oneDay(words, '2026-12-23')?.day !== `2027-${day}`) wrong.push(`${words}: ${oneDay(words, '2026-12-23')?.day}`);
+  for (const [words, day] of [['5 de out', '10-05'], ['5 out', '10-05'], ['12 de set', '09-12'], ['12º set', '09-12'], ['il 4 set', '09-04'], ['on 5 Oct', '10-05']]) if (oneDay(words, '2026-12-23')?.day !== `2027-${day}`) wrong.push(`${words}: ${oneDay(words, '2026-12-23')?.day}`);
   assert.deepEqual(wrong, []);
 });

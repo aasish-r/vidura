@@ -468,3 +468,17 @@ test('ticked on one device and "No" said on the other, apart: the day is ticked 
     if (apart) t.cut(); assert.ok((await t.e[apart ? i : 1 - i].run({ do: 'undo', change: took })).ok); await t.meet(); for (const x of t.e) assert.equal(today(x), 'planned', `${i}: the tick is taken back, and it rings`); t.stop();
   }
 });
+test('"No" and marks on two devices that are apart: they come to rest, the last word about the day holds, and what was taken does not ring again (#86, row 66)', { timeout: 60_000 }, async () => {
+  const W = 'Remind me to take Zorbix every day at 9 pm', today = (x: Host) => x.store.between(D, D).filter((h) => h.slot).map((h) => h.state).join(), dose = (x: Host) => x.store.between(D, D).find((h) => h.slot && h.state === 'planned')!;
+  type Do = (x: Host, id: string) => Promise<unknown>; const no: Do = async (x, id) => { await x.run({ do: 'choose', turn: id, key: 'no' }); await x.idle(); }, took: Do = (x) => tick(x, D), skip: Do = async (x) => x.change(() => x.store.commit('me', [{ ...dose(x), state: 'skipped' }])), later: Do = (x) => x.run({ do: 'move', id: dose(x).id, day: D, at: '21:45' });
+  for (const [what, steps, want] of [['ticked and left out', [[0, no], [0, took], [1, skip]], 'skipped'], ['"No" on both after a tick', [[0, took], [0, no], [1, no]], 'done'], ['ticked, and moved on the other', [[1, took], [0, later], [0, no]], 'done']] as [string, [number, Do][], string][]) for (const turn of [0, 1]) {
+    const t = await town(); await t.link(); await t.say(0, W, A('task', { what: 'take Zorbix', time: '21:00', repeat: 'daily' }), undefined, true); await t.meet(); t.cut(); const id = t.e[0].store.between(D, D).find((h) => h.act === 'said' && h.text === W)!.id; let min = 1;
+    for (const [i, act] of steps) { t.at(`${D}T10:0${min++}`); await act(t.e[(i + turn) % 2], id); }
+    await t.meet(); const n = t.e.map((x) => x.store.log.size); await t.meet(); assert.deepEqual(t.e.map((x) => x.store.log.size), n, `${what}: at rest`); for (const x of t.e) assert.equal(today(x), want, `${what}, ${turn}`); t.stop();
+  }
+});
+test('of two medicines at one hour the tick goes over to its own', async () => {
+  const W = 'Remind me to take Zorbix every day at 9 pm and take Qumbix every day at 9 pm', z = (what: string) => A('task', { what, time: '21:00', repeat: 'daily' }), t = await town(); await t.link(); await t.say(0, W, [z('take Zorbix'), z('take Qumbix')], undefined, true); await t.meet(); t.cut();
+  const day = (x: Host) => x.store.between(D, D).filter((h) => h.slot).map((h) => `${x.store.find(h.thing)?.name} ${h.state}`).sort(), id = t.e[0].store.between(D, D).find((h) => h.act === 'said' && h.text === W)!.id, mine = t.e[1].store.between(D, D).find((h) => h.slot && /Zorbix/.test(t.e[1].store.find(h.thing)?.name ?? ''))!;
+  assert.ok((await t.e[1].run({ do: 'tick', id: mine.id, done: true })).ok); await t.e[0].run({ do: 'choose', turn: id, key: 'no' }); await t.e[0].idle(); await t.meet(); for (const x of t.e) { const all = day(x); assert.ok(all.some((y) => /Zorbix done/.test(y)) && !all.some((y) => /Zorbix planned/.test(y)) && all.some((y) => /Qumbix planned/.test(y)), all.join()); } t.stop();
+});

@@ -56,7 +56,7 @@ const AWORD = /^(?:out|set)$/;
 export function oneDay(raw: string, today: Day): { day: Day; as: string } | undefined {
   const said = raw.normalize('NFC'), t = [...said.replace(/(?<!\d)\d{1,2}:\d{2}(?!\d)/g, ' at ').matchAll(/[\p{L}\p{M}]+|\d+/gu)].map((m) => m[0]), all: { day: Day; as: string }[] = []; if (TURNS.test(bare(said))) return undefined;
   for (const [i, w] of t.entries()) {
-    const d = /^sat$/i.test(w) && /^ba?je/i.test(t[i + 1] ?? '') ? undefined : dayOf(w), b = bare(w), before = t[i - 1] ?? '', behind = t[i + 1] ?? '', month = b.length > 2 && !(AWORD.test(b) && !/^(?:\d{1,2}|de|di)$/i.test(before)) ? MONTHS().get(b) : undefined;
+    const d = /^sat$/i.test(w) && /^ba?je/i.test(t[i + 1] ?? '') ? undefined : dayOf(w), b = bare(w), before = t[i - 1] ?? '', behind = t[i + 1] ?? '', month = b.length > 2 && !(AWORD.test(b) && !/^(?:\d{1,2}|de|di|[ºª])$/i.test(before)) ? MONTHS().get(b) : undefined;
     // "At 5 pm on March 14", "March the 14th": the figure behind the month is the day, where the one in front of it is an hour or there is none. "Le 1er mars 17h" stays the first.
     const follows = /^\d{1,2}$/.test(behind) ? behind : /^the$/i.test(behind) && /^(?:st|nd|rd|th)$/.test(t[i + 3] ?? '') ? t[i + 2] : '', first = /^(?:on|at|am|pm|m|clock|baje|uhr|h|hrs?)$/i.test(before) || ![2, 3].some((k) => /^\d{1,2}$/.test(t[i - k] ?? ''));
     if (d && !d.many) { if (/^(?:sat|sun|wed|mar)$/i.test(w) && !/^(?:on|this)$/i.test(before)) return undefined; if (i && /^\p{Lu}/u.test(before) && i > 1) return undefined; all.push({ day: addDays(today, ((d.i - dow(today) + 7) % 7) || 7), as: ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][d.i] }); }

@@ -1,6 +1,6 @@
 // "Is Zorbix a medicine?", answered "No" after somebody had put it to another hour, moved one evening of it, ticked it or stopped it. The answer writes it down anew, as no
 // medicine, and what they had done to it goes with it. Without that it rang at both hours, or came again after it was ticked (#86, rows 55 and 57).
-import { addDays, canon, type Change, doseName, EVENED, type Happening, isDose, isThing, occ, occurrence, type Rec, type Rule, sameDose, type Stamp, type Id, type Thing } from '@vidura/core';
+import { addDays, canon, deviceOf, fold, type Change, doseName, EVENED, type Happening, isDose, isThing, occ, occurrence, type Rec, type Rule, sameDose, type Stamp, type Id, type Thing } from '@vidura/core';
 import type { Deed } from '@vidura/assistant';
 import { oftenOf } from './doses.ts';
 import { replyOf, WAITS_DAYS } from './reply.ts';
@@ -59,7 +59,7 @@ function pairs(c: Ctx): [Thing, Thing][] {
     const all = causedBy(c, h.id), no = all.find((x) => timeIn(x.at) === timeIn(r.change!)); if (!no || no.old) continue;
     const made = makes(no).flatMap((id) => thing(id) ?? []).filter((t) => !t.serves && !t.does?.some((e) => e.unit === 'dose')), old = [...new Set(all.flatMap((x) => (x.at < no.at ? makes(x) : [])))].flatMap((id) => thing(id) ?? []).filter((t) => !!t.serves || !!t.does?.some((e) => e.unit === 'dose'));
     for (const y of made) {
-      const rule = no.ops.find((o) => o.id === y.id && o.f === 'rule')?.v as Rule | undefined, same = old.filter((x) => !!rule && pairDays(x.rule!) === pairDays(rule)), [x] = same.length ? same : made.length === 1 ? old : [];
+      const rule = no.ops.find((o) => o.id === y.id && o.f === 'rule')?.v as Rule | undefined, alike = old.filter((x) => !!rule && pairDays(x.rule!) === pairDays(rule)), named = alike.filter((x) => fold(y.name).includes(fold(x.name))), same = alike.length > 1 ? named : alike, [x] = same.length ? same : made.length === 1 ? old : [];
       if (x && (same.length === 1 || old.length === 1) && c.s.isOff(x.id) !== c.s.isOff(y.id)) out.push(c.s.isOff(x.id) ? [y, x] : [x, y]);
     }
   }
@@ -67,17 +67,25 @@ function pairs(c: Ctx): [Thing, Thing][] {
 }
 type Put = { id: Id; f: string; v: unknown; src: Stamp };
 /** A day that was ticked or left out on the one that is away now was this very day of the one that is there, or it would ring once more (#86, row 66). It says what should be and not what to turn back:
- *  the last thing somebody did to that day holds, whichever of the two they did it to, and is it taken back, the day is open again. The mark keeps the change it came from. Nothing comes back when all is well. */
+ *  the last thing somebody did to that day holds, whichever of the two they did it to. Is a mark that went over taken back, the day is open again. The mark keeps the change it came from. Nothing comes back when all is well. */
 export function sameMarks(c: Ctx): (() => void) | undefined {
   const set: Put[] = [], gone: Id[] = [], at = (id: Id, f: string) => c.s.regs.get(id)?.[f];
   /** The change that said how this day stands, where somebody did it to this very record, and it was not taken back. */
-  const deed = (id: Id): Stamp | undefined => { const src = at(id, 'state')?.src, x = src ? c.s.history.get(src) : undefined; return x && !x.old && x.say !== EVENED && x.ops.some((o) => o.id === id && o.f === 'state') && !c.s.undone(x.at) ? x.at : undefined; };
+  const deed = (id: Id, f = 'state'): Stamp | undefined => { const src = at(id, f)?.src, x = src ? c.s.history.get(src) : undefined; return x && !x.old && x.say !== EVENED && x.ops.some((o) => o.id === id && o.f === f) && !c.s.undone(x.at) ? x.at : undefined; };
   for (const [to, off] of pairs(c)) for (let i = -WAITS_DAYS; i <= WAITS_DAYS; i++) {
-    const d = addDays(c.today, i), id = occ(to.id, d), from = occ(off.id, d), here = c.s.asWritten(id) as Happening | undefined, there = c.s.asWritten(from) as Happening | undefined; if ((!here && !there) || c.s.forgotten.has(id) || c.s.forgotten.has(from) || c.s.newer(id) || c.s.newer(from)) continue;
-    const theirs = deed(from), own = deed(id), src = at(id, 'state')?.src, copied = !!src && src !== '0' && !!here && !own && !c.s.history.get(src)?.ops.some((o) => o.id === id) && c.s.history.get(at(id, 'state')!.at)?.say === EVENED;
+    const d = addDays(c.today, i), id = occ(to.id, d), from = occ(off.id, d), here = c.s.asWritten(id) as Happening | undefined, lies = c.s.asWritten(from) as Happening | undefined; if ((!here && !lies) || c.s.forgotten.has(id) || c.s.forgotten.has(from) || c.s.newer(id) || c.s.newer(from)) continue;
+    // Taken on one device and moved on the other, apart: it was taken.
+    const mark = lies?.did !== undefined ? deed(from, 'did') : undefined, there: Happening | undefined = mark ? { ...lies!, state: 'done', when: lies!.did! } : lies;
+    const theirs = mark ?? deed(from), did = deed(id), by = did ? c.s.history.get(did) : undefined;
+    // An answer that took a day along is nobody's word about that day where it is only planned, or where that answer does not stand any more: what was taken stays taken.
+    const own = by?.from && theirs && (here?.state === 'planned' || c.s.isOff(id)) ? undefined : did, src = at(id, 'state')?.src, copied = !!src && src !== '0' && !!here && !own && !c.s.history.get(src)?.ops.some((o) => o.id === id) && c.s.history.get(at(id, 'state')!.at)?.say === EVENED;
     if (theirs && there && (there.state === 'done' || there.state === 'skipped') && !(own && own > theirs)) {
       const next = { ...occurrence(to, d), state: there.state, when: there.when, ...(there.did !== undefined ? { did: there.did } : {}) } as unknown as Record<string, unknown>, now = (here ?? {}) as unknown as Record<string, unknown>;
-      if (!c.s.isOff(id) && ['state', 'when', 'did'].every((f) => canon(now[f]) === canon(next[f]))) { /* it stands there */ } else { for (const f of new Set([...Object.keys(next), ...(now.moves ? ['moves'] : [])])) if (f !== 'id') set.push({ id, f, v: next[f], src: theirs }); if (c.s.isOff(id)) set.push({ id, f: 'gone', v: undefined, src: '0' }); }
+      // Only what differs, or it would be written for ever. And what this device has said once, and nobody has touched since, it does not say again: two versions that know other rules would never stop.
+      const differs = [...new Set([...Object.keys(next), 'moves', 'did'])].filter((f) => f !== 'id' && canon(now[f]) !== canon(next[f])), away = c.s.isOff(id);
+      const changes = [...c.s.writes(id), ...c.s.writes(from)].flatMap((k) => c.s.history.get(k) ?? []), end = changes.filter((x) => x.say !== EVENED).map((x) => x.at).sort().at(-1) ?? '';
+      const said = changes.some((x) => x.say === EVENED && deviceOf(x.at) === c.s.device && x.at > end && x.ops.some((o) => o.id === id && o.src === theirs));
+      if (!said && (away || differs.length)) { for (const f of differs) set.push({ id, f, v: next[f], src: theirs }); if (away) set.push({ id, f: 'gone', v: undefined, src: '0' }); }
       if (!c.s.isOff(from)) gone.push(from);
     }
     // And what had gone over to the other one goes from there, now that this one is there again.

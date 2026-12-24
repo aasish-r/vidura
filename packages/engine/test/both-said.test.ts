@@ -270,6 +270,12 @@ test('three devices, each told, two of them marked it before their link; both ta
 test('a dose that was moved long ago, and is still to come, is where it was put after the link', async () => {
   for (const first of [0, 1]) for (const i of [0, 1]) { const t = await town(), [x, y] = names(t, first), L = '2027-01-22'; await t.say(0, DAILY, undefined, x); await t.say(1, DAILY, undefined, y); const h = t.e[i].store.between(L, L).find((z) => z.slot)!; assert.ok((await t.e[i].run({ do: 'move', id: h.id, day: L, at: '22:00' })).ok); t.at('2027-01-21T09:00'); await t.link(); for (const e of t.e) assert.deepEqual(doses(e, L), ['22:00 planned']); t.stop(); }
 });
+test('ticked early and taken back, and only weeks later linked: the day is where it is put after that', async () => {
+  for (const first of [0, 1]) for (const i of [0, 1]) {
+    const t = await town(), [x, y] = names(t, first), L = '2027-01-22', on = (e: Host) => e.store.between(L, L).find((z) => z.slot)!; await t.say(0, DAILY, undefined, x); await t.say(1, DAILY, undefined, y); const mark = await tick(t.e[i], L); assert.ok((await t.e[i].run({ do: 'undo', change: mark })).ok);
+    t.at('2027-01-21T09:00'); await t.link(); assert.ok((await t.e[0].run({ do: 'move', id: on(t.e[0]).id, day: L, at: '22:00' })).ok); await t.meet(); for (const e of t.e) assert.deepEqual(doses(e, L), ['22:00 planned'], `${first} ${i}`); t.stop();
+  }
+});
 
 // What a second reader found, as steps: a digit is the device, the first two or three are told apart and `link1` joins the second to the first. Each in every order of who stays.
 const orders = (n: number): number[][] => (n === 1 ? [[0]] : orders(n - 1).flatMap((o) => Array.from({ length: n }, (_, i) => [...o.slice(0, i), n - 1, ...o.slice(i)])));
@@ -294,6 +300,7 @@ for (const [name, rows] of [
   ['a tick from before the link is taken back, and the other device hears of it though nothing was left to write', [['tick0 tick1 link1 undo0 undo1', '20:00 planned']]],
   ['ticked and moved before the link, and each takes its own back while apart', [['tick1 move0 link1 undo0 undo1', '20:00 planned']]],
   ['a tick over a move, taken back, gives back the move below it', [['move1 tick1 link1 undo1', '22:00 planned']]],
+  ['ticked and taken back before the link, and the day is moved after it', [['tick1 undo1 link1 move0', '22:00 planned'], ['tick0 undo0 link1 move1', '22:00 planned']]],
   ['taken back on one, and marked again on another', [['tick0 link2 undo0 link1 tick2', 'done']]],
 ] as [string, [string, string][]][]) test(`by steps: ${name}`, async () => {
   for (const [what, want] of rows) for (const order of orders(/2/.test(what) ? 3 : 2)) { const got = await steps(order, what); for (const [i, x] of got.states.entries()) { assert.equal(x.length, 1); assert.ok(x[0].endsWith(want), `${what}, ${order.join('')}: ${x[0]}`); assert.equal(got.rings[i], want.endsWith('planned') ? 2 : 0, `${what}, ${order.join('')}`); } }

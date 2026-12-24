@@ -42,7 +42,7 @@ const BREAKS = [
   ['taken, and a second dose stands beside it', 'packages/engine/src/turns.ts', "file(now, took ? [] : deeds,", "file(now, deeds,", 'held', 'no second one stands beside it'],
   ['a medicine that was told to two devices rings twice', 'packages/engine/src/both-said.ts', "return () => { one(c, a, b); }; }\n", "return undefined; }\n", 'both-said', 'a medicine stands once'],
   ['a mark that comes late stays on the one that went', 'packages/engine/src/both-said.ts', "if (m.set.length || m.gone.length) return", "if (false) return", 'both-said', 'a third device'],
-  ['taken back before the link, a mark is there on the others', 'packages/engine/src/both-said.ts', "base.act && !off ?", "base.act ?", 'both-said', 'both take it back, one after the other'],
+  ['taken back long before the link, a mark comes to life again', 'packages/engine/src/both-said.ts', "base.act && !off ?", "base.act ?", 'both-said', 'only weeks later linked'],
   ['marked again after the mark was taken back, it is open', 'packages/engine/src/both-said.ts', "gone ? { ...was, ...set } : set", "set", 'both-said', 'marked again'],
   ['a mark that comes after two months is not looked at', 'packages/engine/src/both-said.ts', " || c.s.touching(id).some((h) => h.thing === id && h.id === occ(id, h.slot ?? ''))", "", 'both-said', 'after two months'],
   ['an Undo from before the link points at nobody, and the first mark stands again', 'packages/engine/src/both-said.ts', "back(up.src) !== !!up.v", "!!up.v", 'both-said', 'taken back, marked again'],

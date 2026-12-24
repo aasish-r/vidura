@@ -70,14 +70,19 @@ class Filing {
     if (x.do === 'correct' && x.what && w.at && fold(x.what.trim()) !== name && c.s.things('rhythm').filter((t) => t.state !== 'dropped' && isDose(c.s, t) && fold(doseName(c.s, t).trim()) === name && t.rule?.until !== t.rule?.from && (t.rule?.until ?? '9') >= c.today).length > 1) return false;
     const gone = new Set(this.gone.map((r) => r.id)), until = addDays(c.today, 40), open = dosesOf(c.s, name, [...c.s.things('rhythm')], [], new Set()), now = dosesOf(c.s, name, [...this.d.things('rhythm')], this.d.records(), gone); if (twice(now(c.today, until)) > twice(open(c.today, until))) return false;
     if (x.do !== 'move' && x.do !== 'correct') return true;
+    // An open dose that is put to an hour that is over would be silent (#86, row 19).
+    if (this.d.records().some((r) => !isThing(r) && r.act === 'do' && r.state === 'planned' && !!r.when.start && r.when.start <= c.now.slice(0, 16) && isDose(c.s, r) && fold(doseName(c.s, r).trim()) === name && r.when.start !== this.wasAt(r))) return false;
     // Put on a day that has a dose of its own, nothing is moved, and the day it was taken from still has its dose.
     if (x.do === 'move' && w.day && !(w.at && w.day === c.today)) { const of = new Set(this.hours(name).map((t) => t.id)); if (!this.d.records().some((r) => of.has(r.id) || (!isThing(r) && of.has(r.thing!)))) return false; }
     if (!w.at) return true; const has = (at?: string) => at?.slice(11) === w.at;
-    if (w.day) return now(w.day, w.at < '04:00' ? addDays(w.day, 1) : w.day, true).some(has);
+    // One that was taken is not moved: it would be said to ring, and the hour at which it was taken would be another one.
+    if (w.day) return now(w.day, w.at < '04:00' ? addDays(w.day, 1) : w.day, x.do === 'correct' || undefined).some(has);
     if (this.hours(name).some((t) => t.rule!.at === w.at && (t.rule!.until ?? '9') >= c.today && (x.do === 'correct' || t.rule!.until !== t.rule!.from))) return true;
     // What is put right can be one dose of one day, planned or taken.
     if (x.do === 'move') return false; const it = x.id ? this.d.get(x.id) : undefined, from = addDays(c.today, -40), was = new Set(open(from, until, true)); return (!!it && !isThing(it) && it.state !== 'skipped' && has(it.when.start)) || now(from, until, true).some((at) => has(at) && !was.has(at));
   }
+  /** The hour that a dose had before this sentence, its rule's where it had no record of its own. */
+  private wasAt(r: Happening): string | undefined { const old = this.c.s.get(r.id); if (old && !isThing(old)) return old.when.start; const at = r.thing ? this.c.s.find(r.thing)?.rule?.at : undefined; return r.slot && at ? `${r.slot}T${at}` : undefined; }
   /** "Thyronorm", where Thyronorm 50 is another one on record, and "the morning one", which is an hour and no name. A word that two names share, a syrup or whose it is, makes them no one medicine. */
   private notItsName(what: string, name: string): boolean {
     const { c } = this, words = (x: string) => (x.normalize('NFC').toLowerCase().match(/[\p{L}\p{M}]+/gu) ?? []).filter((w) => !NO_NAME.test(w)).map(fold), own = words(name), hours = new Set((what.toLowerCase().match(new RegExp(AN_HOUR, 'giu')) ?? []).map(fold)), said = words(what), within = (x: string[], y: string[]) => x.length > 0 && x.every((w) => y.includes(w)); if (fold(what.trim()) === name) return false;

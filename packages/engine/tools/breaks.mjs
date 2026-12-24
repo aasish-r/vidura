@@ -18,6 +18,9 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['a number behind "#" is taken for a date', 'packages/assistant/src/mask.ts', "text[at - 1] === '#' ? null : pieces(run)", "pieces(run)", '../assistant/jobs', 'a number behind'],
+  ['a dose is moved to an hour that is over, and is silent', 'packages/engine/src/deeds.ts', "&& r.when.start !== this.wasAt(r))) return false;", "&& false)) return false;", 'held', 'moved to an hour that is over'],
+  ['a dose that was taken is moved, and said to ring', 'packages/engine/src/deeds.ts', "x.do === 'correct' || undefined).some(has);", "true).some(has);", 'held', 'moved to an hour that is over'],
   ['"the evening one" of a single evening moves the daily one', 'packages/assistant/src/other-hour.ts', "if (rings.length && by && d.do !== 'drop' && !(ever && by.length))", "if (false)", 'other-hour', 'only a single evening has one'],
   ['of two single evenings the first is taken', 'packages/assistant/src/other-hour.ts', "if (once.length === 1 && good.length", "if (once.length && good.length", 'other-hour', 'only a single evening has one'],
   ['a single evening is moved to an hour that is over, and is silent', 'packages/assistant/src/other-hour.ts', "`${x.day}T${d.when.at}` > h.me.now", "true", 'other-hour', 'where it would fall silent'],

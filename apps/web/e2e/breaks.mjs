@@ -264,6 +264,7 @@ const BREAKS = [
   ["a screen reader is not told which day is chosen", "src/parts/timetable.tsx", "...(day === chosen ? { 'aria-current': 'page' as const } : {})", "", "the chosen day is marked in the week", "chromium-laptop"],
   ["the back button goes through every day that was chosen", "src/screens/week/choose.ts", "replace: wide.value && place.value.to === 'day'", "replace: false", "from two days that were chosen", "chromium-laptop"],
   ["Escape does not lead to today", "src/keys.ts", "      else if (place.value.to === 'day') toToday();\n", "", "from two days that were chosen", "chromium-laptop"],
+  ["pressed twice, \"Back to today\" goes past today", "src/screens/week/choose.ts", "if (left === place.value) return;", "", "twice in a row is once", "chromium-laptop"],
   ["the focus is lost with \"Back to today\"", "src/screens/week/choose.ts", "  if (how.focus && wide.value) reach.value = status.value?.dayAt;\n", "", "from two days that were chosen", "chromium-laptop"],
   ["only the letters of a day can be pressed", "src/look/screens.css", ".day-column h2 a::after { content: ''; position: absolute; inset: 0; z-index: 1; }", "", "all of a column can be pressed", "chromium-laptop"],
   ["the letters of a day are too low for a finger", "src/look/screens.css", "color: var(--ink-2); height: 44px;", "color: var(--ink-2); height: 22px;", "all of a column can be pressed", "chromium-laptop"],

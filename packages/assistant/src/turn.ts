@@ -1050,6 +1050,8 @@ async function commit(given: Deed[], h: Hands, v: Voice, keep: string, sent: Ans
   // What the records would not hold is never said to be so. "Next week" is no day for something that has an hour: that is asked.
   if (done.cannot) {
     const d = deeds[done.cannot[0]], rest = deeds.filter((_, k) => !done.cannot!.includes(k)), a = rest.length ? await commit(rest, h, v, keep, sent, instead) : { ...nothing(keep), sent };
+    // A tablet: which hours it rings at, as before, and never "Which day?".
+    const pill = h.me.medicines?.find((m) => m.at && (m.id === d.id || (!!d.dose && fold(m.name) === fold(d.dose)))); if (pill || d.dose) { const line = pill && !instead ? await meantOf().then((m) => m.standsAs(pill, h, v)).catch(() => undefined) : undefined; return { ...a, line: [a.line, line ?? say('notChanged', {}, plainVoice(v))].filter(Boolean).join(' ') }; }
     if (d.do === 'move' && !d.when.day) { const q = ask({ deed: d, need: 'day' }, v, { ...a, line: rest.length ? say('alsoKept', {}, plainVoice(v)) : undefined }); return { ...q, question: { ...q.question!, options: daysFor(d, h, v) } }; }
     return  { ...a, line: [a.line, say('notChanged', {}, plainVoice(v))].filter(Boolean).join(' ') };
   }

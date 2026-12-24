@@ -13,8 +13,11 @@ export function choose(day: string, how: { focus?: boolean } = {}) {
   if (how.focus) reach.value = day;
   go({ to: 'day', day }, { still: wide.value, replace: wide.value && place.value.to === 'day' });
 }
+/** The page that is being left. Twice in a row is once: the second would go back past today, to the page before it or out of Vidura. */
+let left: typeof place.value | undefined;
 export function toToday(how: { focus?: boolean } = { focus: true }) {
   if (place.value.to === 'today') return;
   if (how.focus && wide.value) reach.value = status.value?.dayAt;
-  if (cameFrom.value?.to === 'today') back(); else go({ to: 'today' }, { still: wide.value });
+  if (left === place.value) return;
+  if (cameFrom.value?.to === 'today') { left = place.value; back(); } else go({ to: 'today' }, { still: wide.value });
 }

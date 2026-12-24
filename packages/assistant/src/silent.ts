@@ -23,6 +23,8 @@ export function silentTill(m: Medicine, h: Hands, of = same(m, h.me.medicines ??
   return next && (next > addDays(today, 1) || (next > today && mine.some((x) => `${today}T${x.at}` > h.me.now && !x.doses?.length))) ? next : undefined;
 }
 export const offTill = (m: Medicine, next: Day, h: Hands, v: Voice): string => `${lineOf(LINE.off, v, { thing: m.name })} ${ringsSay([{ dose: m.name, next }], h, v)}`;
+/** Nothing was changed, and that is how it stands: its hours, or until when it is off. */
+export const standsAs = (m: Medicine, h: Hands, v: Voice): string => { const off = silentTill(m, h); return off ? offTill(m, off, h, v) : ringsOn(m, h, v); };
 /** "Metformin is off now. It rings again on Mon 28 Dec. Shall it start again?" `at`: today's was wanted at this hour, and the yes does both. */
 export const beginAgain = (m: Medicine, next: Day, h: Hands, v: Voice, at?: Medicine['at']): Asks => ({ text: `${offTill(m, next, h, v)} ${lineOf(LINE.begin, v, {})}`, options: [{ key: 'again', label: say('yesMedicine', {}, v), deeds: [{ do: 'task', what: m.name, dose: m.name, id: m.id, resumes: true, ...(at ? { when: { day: h.me.today, at } } : { repeat: 'daily' as const, when: { at: m.at! } }) }] }, { key: 'leave', label: say('leaveIt', {}, v) }] });
 const WILL = /(?<!\p{L})(?:will|['’]ll|want to|going to|remind|after all|should|doch|will ich|lunga|lungi|loonga|loongi|leni|lena|yaad|voy a|tomar[eé]|vou|vais|prendrai|werde|prender[oò]|sto per)(?!\p{L})/iu, NOT = /(?<!\p{L})(?:not|won['’]?t|don['’]?t|never|no|nahi+n?|mat|nicht|n[aã]o|non|pas|think|maybe|perhaps|if|whether|tomorrow|kal|ma[nñ]ana|amanh[aã]|demain|morgen|domani)(?!\p{L})/iu;
@@ -38,6 +40,6 @@ export function silentMove(deeds: Deed[], h: Hands, v: Voice): { question?: Asks
     const mine = (h.me.medicines ?? []).filter((x) => x.id === d.id || fold(x.name) === fold(d.dose!)), today = mine.flatMap((x) => x.doses ?? []); if (!d.when.day && mine.some((x) => x.at)) continue; if (today.some((x) => !x.took) || mine.some((x) => x.at && !x.daily)) continue;
     const m = mine.find((x) => x.at), rest = deeds.filter((x) => x !== d), next = m && mine.flatMap((x) => h.stands?.(x.id)?.turns ?? []).filter((t) => !t.over).map((t) => t.day).sort()[0];
     if (m && next && !today.length) return { question: beginAgain(m, next, h, v, `${h.me.today}T${d.when.at}` > h.me.now ? d.when.at : undefined), rest };
-    const off = m && silentTill(m, h); return { kept: m && off ? offTill(m, off, h, v) : m ? ringsOn(m, h, v) : say('notChanged', {}, { ...v, address: '' }), rest };
+    return { kept: m ? standsAs(m, h, v) : say('notChanged', {}, { ...v, address: '' }), rest };
   } return undefined;
 }

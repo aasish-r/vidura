@@ -6,6 +6,7 @@ import { balanceOf, Draft, lastTime, moves, owedBy, sharedOut, sort, UNSORTED } 
 import type { Go } from './api.ts';
 import { addressed, edited, happening, moved, ticked, title, withAmount } from './commands.ts';
 import { nameOf } from './answers/rows.ts';
+import { dosesOf, twice } from './doses.ts';
 import { upper } from './format.ts';
 import { L } from './lines.ts';
 import { packOf } from './place.ts';
@@ -41,7 +42,8 @@ const GUESSED_MINUTES = 30;
 /** `home`: the currency they live in. A payment in another one is its own line, and is never added in. */
 export function file(c: Ctx, deeds: Deed[], from: Id, home: string, here?: Go): Filed {
   const f = new Filing(c, new Draft({ s: c.s, me: c.w.me, pack: packOf(home), today: c.today }), from, here), debt = (d: Deed) => Number(!!d.owes || !!d.part); for (const d of [...deeds].sort((a, b) => debt(a) - debt(b))) f.one(d);   // what is owed may be a part of a payment beside it
-  const cannot = deeds.flatMap((d, i) => (f.keepsTo(d) ? [] : [i])); return cannot.length ? { recs: [], forget: [], cannot } : f.out();
+  // Of one medicine everything that was said is done, or nothing: half of "the evening one to ten and the morning one to eight" is another plan than anybody had.
+  const not = new Set(deeds.filter((d) => !f.keepsTo(d)).map((d) => f.medicineOf(d) ?? d)), cannot = deeds.flatMap((d, i) => (not.has(f.medicineOf(d) ?? d) ? [i] : [])); return cannot.length ? { recs: [], forget: [], cannot } : f.out();
 }
 
 /** The money of something that was weighed, filed as if it had been said: which account, which kind, and any line that has to be made for it. */
@@ -55,9 +57,19 @@ class Filing {
   private gone: Next[] = []; private forget: Id[] = []; private placed?: number; private left?: number;
   private readonly own: (kind: string) => Id;
   constructor(c: Ctx, d: Draft, from: Id, here?: Go) { this.own = idsFrom(c, from); this.c = { ...c, id: () => this.own('more') }; this.d = d; this.from = from; this.here = here; }
-  /** Would the records hold what this deed claims, once it is filed? Only what changes something that is there: a medicine has its own answers. An answer that says more than the records is worse than none. */
+  /** The medicine a deed is about, as it is called on record before the deed. */
+  medicineOf(x: Deed): string | undefined { const r = x.id ? this.c.s.get(x.id) : undefined, name = isDose(this.c.s, r) ? doseName(this.c.s, r!) : x.dose || (x.repeat && x.when.at && (x.do === 'task' || x.do === 'event') ? medicineIn(x.what) : undefined); return name && fold(name.trim()); }
+  /** The same for a medicine. An hour that is said rings, no medicine comes to have two doses at one minute, and a correction gives none the name of another one. */
+  private keepsDose(x: Deed, name: string): boolean {
+    const { c } = this, w = x.when, other = x.do === 'correct' && !!x.what && fold(x.what.trim()) !== name && [...c.s.things('line'), ...c.s.things('rhythm')].some((t) => t.state !== 'dropped' && isDose(c.s, t) && sameDose(doseName(c.s, t), x.what)); if (other) return false;
+    const gone = new Set(this.gone.map((r) => r.id)), open = dosesOf(c.s, name, [...c.s.things('rhythm')], [], new Set()), now = dosesOf(c.s, name, [...this.d.things('rhythm')], this.d.records(), gone); if (twice(now(c.today, addDays(c.today, 40))) > twice(open(c.today, addDays(c.today, 40)))) return false;
+    if ((x.do !== 'move' && x.do !== 'correct') || !w.at) return true;
+    if (!w.day) return this.hours(name).some((t) => t.rule!.at === w.at && (t.rule!.until ?? '9') >= c.today && t.rule!.until !== t.rule!.from);
+    return now(w.day, w.at < '04:00' ? addDays(w.day, 1) : w.day, true).some((at) => at.slice(11) === w.at);
+  }
+  /** Would the records hold what this deed claims, once it is filed? Only what changes something that is there, and everything about a medicine. An answer that says more than the records is worse than none. */
   keepsTo(x: Deed): boolean {
-    if ((x.do !== 'move' && x.do !== 'correct') || !x.id || x.dose || isDose(this.c.s, this.c.s.get(x.id))) return true; const w = x.when, all = [...this.d.records()], gone = new Set(this.gone.map((r) => r.id));
+    const dose = this.medicineOf(x); if (dose) return this.keepsDose(x, dose); if ((x.do !== 'move' && x.do !== 'correct') || !x.id) return true; const w = x.when, all = [...this.d.records()], gone = new Set(this.gone.map((r) => r.id));
     const there = [x.id, ...this.c.s.touching(x.id).filter((h) => h.act === 'do' && h.thing === x.id).map((h) => h.id)].flatMap((id) => (gone.has(id) ? [] : [all.find((r) => r.id === id) ?? this.c.s.get(id)])).filter((r): r is Rec => !!r), recs = [...all, ...there], rules = recs.flatMap((r) => (isThing(r) && r.rule ? [r.rule] : [])), days = recs.flatMap((r) => (isThing(r) ? [] : [r.when]));
     if (x.repeat) return all.some((r) => isThing(r) && !!r.rule && (!w.at || r.rule.at === w.at));
     if (w.day && !days.some((h) => h.day === w.day)) return false;

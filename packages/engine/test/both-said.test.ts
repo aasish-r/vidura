@@ -322,6 +322,7 @@ for (const [name, rows] of [
   ['a tick over a move, taken back, gives back the move below it', [['move1 tick1 link1 undo1', '22:00 planned']]],
   ['ticked and taken back before the link, and the day is moved after it', [['tick1 undo1 link1 move0', '22:00 planned'], ['tick0 undo0 link1 move1', '22:00 planned']]],
   ['taken back on one, taken on the other, and then moved on the first: it was taken', [['tick0 undo0 tick1 move0 link1', 'done'], ['tick0 undo0 tick1 skip0 link1', 'done']]],
+  ['marked twice and taken back twice, and the move on the other one holds', [['tick0 undo0 tick0 move1 link1 undo0', '22:00 planned'], ['tick0 undo0 tick0 skip1 link1 undo0', '20:00 skipped']]],
   ['taken back on one, and marked again on another', [['tick0 link2 undo0 link1 tick2', 'done']]],
 ] as [string, [string, string][]][]) test(`by steps: ${name}`, async () => {
   for (const [what, want] of rows) for (const order of orders(/2/.test(what) ? 3 : 2)) { const got = await steps(order, what); for (const [i, x] of got.states.entries()) { assert.equal(x.length, 1); assert.ok(x[0].endsWith(want), `${what}, ${order.join('')}: ${x[0]}`); assert.equal(got.rings[i], want.endsWith('planned') ? 2 : 0, `${what}, ${order.join('')}`); } }

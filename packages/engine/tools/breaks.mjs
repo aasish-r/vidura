@@ -18,6 +18,13 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['beside a second medicine a weekly one becomes every day\'s', 'packages/assistant/src/other-hour.ts', "for (const name of names) {", "for (const name of names.size > 1 ? [] : names) {", 'keeps-days', 'beside another medicine'],
+  ['of two questions in one sentence the second is lost', 'packages/assistant/src/turn.ts', "a?.question ? { ...hour.question, next:", "false && a?.question ? { ...hour.question, next:", 'keeps-days', 'beside another medicine'],
+  ['"every day" at the hour it has is done unasked', 'packages/assistant/src/keeps-days.ts', "if (!mine.some((x) => x.repeat === 'daily' &&", "if (true || !mine.some((x) => x.repeat === 'daily' &&", 'keeps-days', 'at the hour it has is asked'],
+  ['a correction that a reader calls daily is every day\'s', 'packages/assistant/src/other-hour.ts', "if (daily && !daily.everyDay", "if (false && daily && !daily.everyDay", 'keeps-days', 'at the hour it has is asked'],
+  ['a week\'s dose is lost to one at night', 'packages/engine/src/deeds.ts', "(rule.at >= '04:00' || !c.s", "(rule.at >= '04:00' || false && !c.s", 'keeps-days', 'takes nobody a weekly dose'],
+  ['a course with none left is moved, and never rings', 'packages/assistant/src/keeps-days.ts', "const live = has.filter((m) => !m.often?.until ||", "const live = has.filter((m) => true ||", 'keeps-days', 'takes nobody a weekly dose'],
+  ['one more hour is filed that never rings', 'packages/assistant/src/keeps-days.ts', "if (!can.length) return { rest, kept: had };", "", 'keeps-days', 'takes nobody a weekly dose'],
   ['a name that ends in another letter owes the other way round', 'packages/assistant/src/read-rules.ts', "(?![\\\\p{L}\\\\p{M}\\\\p{N}])`, 'iu')", "\\\\b`, 'iu')", '../assistant/reading', 'who owes whom'],
   ['"borrowed 600, paid back 200" is no debt', 'packages/assistant/src/read-rules.ts', "(a.do !== 'borrow' || !", "(true || !", '../assistant/reading', 'who owes whom'],
   ['a fever is filed for a person called "bp"', 'packages/assistant/src/told.ts', "!OTHER.test(", "!!(", '../assistant/told', 'a fever beside a medicine'],
@@ -321,7 +328,7 @@ const BREAKS = [
   ['a tablet that is moved is doubled', 'packages/assistant/src/turn.ts', 'if (move) return move;', '', 'other-hour', 'it is moved and not doubled'],
   ['a second hour is filed beside the first, and nothing says so', 'packages/assistant/src/other-hour.ts', 'if (!rings.length) return { deeds };', 'if (rings.length) return { deeds };', 'other-hour', 'instead, or as well'],
   ['moved to an hour that is over, tonight rings no more', 'packages/engine/src/deeds.ts', ': over ? [{ ...open }] :', ': over ? [] :', 'other-hour', 'is over today'],
-  ['moved to one at night, there are two in four hours', 'packages/engine/src/deeds.ts', "rule.at >= '04:00' && wall(", 'wall(', 'other-hour', 'is over today'],
+  ['moved to one at night, there are two in four hours', 'packages/engine/src/deeds.ts', "(rule.at >= '04:00' || !c.s", "(true || !c.s", 'other-hour', 'is over today'],
   ['of two hours one is moved by a guess', 'packages/assistant/src/other-hour.ts', 'apart(near[1].at, d.when.at!) >= FURTHER', 'true', 'other-hour', 'in doubt it is asked which'],
   ['"Instead of 21:00" leaves the one of 21:00', 'packages/engine/src/deeds.ts', 'if (old) { this.atHour(old, rule); return; }', '', 'other-hour', 'instead, or as well'],
   ['a word that nobody understood is passed over, and half a tablet is a whole one', 'packages/assistant/src/said-taken.ts', 'if (!words.every((x, i) => clock[i] ||', 'if (words.length > 99 && !words.every((x, i) => clock[i] ||', 'said-taken', 'what only sounds like it'],

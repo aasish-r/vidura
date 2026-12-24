@@ -61,7 +61,7 @@ test('the hour it has: nothing is written, nothing that was left out comes back,
   // Every day's is as it was: nothing asked, nothing new.
   const daily = life(); await daily.say('Take Metformin every day at 8 pm'); await daily.say('Take Metformin at 8 pm'); assert.deepEqual(daily.rules(), [EVERY('20:00')]);
   // The last one of a course was today's, and it is over: what is said now begins anew.
-  const over = life(); await over.set('Take Crocin at 8 pm for 3 days'); over.to('2026-12-24T20:30'); await over.say('took my Crocin'); const x = await over.say('Take Crocin at 9 pm'); assert.deepEqual(x.question?.options.map((o) => o.label), ['Instead of 20:00', 'As well', 'Leave it']);
+  const over = life(); await over.set('Take Crocin at 8 pm for 3 days'); over.to('2026-12-24T20:30'); await over.say('took my Crocin'); const x = await over.say('Take Crocin at 9 pm'); assert.match(x.question!.text, /Shall it ring every day, 21:00 instead, or as well\?$/);
 });
 test('today\'s dose stays where the new hour is over, a move says the days that stay, and an Undo gives the hour back', async () => {
   const l = life(); await l.set('Take Methotrexate every Tuesday at 8 pm'); const t = await l.say('Take Methotrexate at 9 am'), done = await l.tap(t.id, 'Instead of 20:00'); assert.equal(done.line, 'Methotrexate is 09:00 from tomorrow. Today it stays at 20:00. It rings every Tuesday.'); assert.deepEqual([...new Set((await l.days()).map((x) => x.slice(0, 13)))].slice(0, 2), ['2026-12-22T20', '2026-12-29T09']);
@@ -73,4 +73,29 @@ test('the question names the days in every language that Vidura answers in', asy
   for (const [words, text] of [['Methotrexate raat 9 baje', /^Methotrexate pehle se bajti hai: har Sunday, 20:00\. Kya uski jagah 21:00 par baje\?$/], ['recuérdame tomar Methotrexate a las 9 de la noche', /ya suena: cada domingo, 20:00\. ¿Que suene a las 21:00/], ['me lembra de tomar Methotrexate às 9 da noite', /já toca: cada domingo, 20:00\. Deve tocar às 21:00/], ['rappelle-moi de prendre Methotrexate à 21 heures', /sonne déjà : chaque dimanche, 20:00\. Doit-il sonner à 21:00/], ['Erinnere mich an Methotrexate um 21 Uhr', /klingelt schon: jeden Sonntag, 20:00\. Soll es stattdessen um 21:00/], ['ricordami di prendere Methotrexate alle 21', /suona già: ogni domenica, 20:00\. Deve suonare alle 21:00/]] as const) {
     const l = life(); await l.set(SOME[0]); const t = await l.say(words, T('21:00')); assert.match(t.question?.text ?? '', text, `${words}: ${t.line}`); await l.tap(t.id, /20:00/); assert.deepEqual(l.rules(), [{ ...SUNDAY, at: '21:00' }], words);
   }
+});
+// What an independent reader found in the first version.
+test('beside another medicine in one sentence it keeps its days too, and the other one is seen to', async () => {
+  const M = (what: string, time: string) => A('task', { what, time, repeat: 'daily' }), of = (l: ReturnType<typeof life>, name: RegExp) => l.e.store.things('rhythm').filter((x) => x.state !== 'dropped' && name.test(x.name)).map((x) => `${x.rule!.freq} ${x.rule!.at}`);
+  for (const by of [[], [M('Methotrexate', '20:00'), M('Crocin', '21:00')]]) { const l = life(); await l.set(SOME[0]); const t = await l.say('Take Methotrexate at 8 pm and Crocin at 9 pm', ...by); assert.match(t.line!, /Methotrexate rings already: every Sunday, 20:00\./); assert.deepEqual([of(l, /Metho/), of(l, /Crocin/)], [['week 20:00'], ['day 21:00']]); }
+  for (const by of [[], [M('Methotrexate', '21:00'), M('Metformin', '09:00')]]) {
+    const l = life(); await l.set(SOME[0]); await l.say('Take Metformin every day at 8 am'); const t = await l.say('Take Methotrexate at 9 pm and Metformin at 9 am', ...by); assert.match(t.question!.text, /^Methotrexate rings already: every Sunday/); await l.tap(t.id, 'Instead of 20:00'); assert.deepEqual([of(l, /Metho/), of(l, /Metf/)], [['week 21:00'], ['day 08:00']]);
+    const then = await l.e.once('turn', { id: t.id }); assert.match(then.question!.text, /^Metformin rings at 08:00 already/, 'the other one is asked next'); await l.tap(t.id, 'Instead of 08:00'); assert.deepEqual([of(l, /Metho/), of(l, /Metf/)], [['week 21:00'], ['day 09:00']]);
+  }
+});
+test('"every day" at the hour it has is asked, whoever or whatever it was said of', async () => {
+  for (const [words, ...by] of [['Take Methotrexate every day at 8 pm'], ['Take Methotrexate every day at 8 pm', T('20:00')], ['I take my vitamins daily; Methotrexate at 8 pm', T('20:00')]] as [string, ...Act[]][]) {
+    const l = life(); await l.set(SOME[0]); const t = await l.say(words, ...by); assert.equal(t.question?.text, 'Methotrexate rings already: every Sunday, 20:00. Shall it ring every day, 20:00 instead?', words); assert.deepEqual(l.rules(), [SUNDAY]); await l.tap(t.id, 'Yes'); assert.deepEqual(l.rules(), [EVERY('20:00')], words);
+  }
+  const also = life(); await also.set(SOME[0]); const t = await also.say('I take vitamins daily; Methotrexate also at 9 am', T('09:00')); assert.equal(t.state, 'asking'); assert.deepEqual(also.rules(), [SUNDAY]);
+  const no = life(); await no.set(SOME[0]); const q = await no.say('Take Methotrexate at 9 pm', T('21:00')); await no.tap(q.id, 'Instead of 20:00'); await no.say('No, 10 pm', A('correct', { what: 'Methotrexate', time: '22:00', repeat: 'daily' })); assert.deepEqual(no.rules(), [{ ...SUNDAY, at: '22:00' }]);
+});
+test('one at night takes nobody a weekly dose, and nothing is moved to where it never rings', async () => {
+  const at = async (l: ReturnType<typeof life>) => [...new Set(l.e.store.between('2026-12-22', '2027-02-28').filter((h) => isDose(l.e.store, h) && h.state === 'planned' && h.when.start! > '2026-12-22T10:00').map((h) => h.when.start!))].slice(0, 2);
+  for (const words of ['Take Methotrexate at 1 am', 'Move Methotrexate to 1 am']) { const l = life(); await l.set('Take Methotrexate every Tuesday at 8 pm'); const t = await l.say(words, ...(words.startsWith('Move') ? [A('move', { what: 'Methotrexate', time: '01:00' })] : [])), done = t.question ? await l.tap(t.id, 'Instead of 20:00') : t; assert.match(done.line!, /Today it stays at 20:00\./, words); assert.deepEqual(await at(l), ['2026-12-22T20:00', '2026-12-29T01:00'], words); }
+  // One that rings tomorrow as well has its night there: two would be one too many.
+  const daily = life(); await daily.say('Take Metformin every day at 8 pm'); await daily.say('Move Metformin to 1 am'); assert.deepEqual(await at(daily), ['2026-12-23T01:00', '2026-12-24T01:00']);
+  // The last day stands, and none of its days is left before it: a Tuesday, until a Monday.
+  for (const [words, label] of [['Take Methotrexate at 9 pm', 'Instead of 20:00'], ['Take Methotrexate at 8 pm', 'Yes']] as const) { const l = life(); await l.set('Take Methotrexate every Tuesday at 8 pm for 2 weeks'); l.to('2026-12-30T10:00'); const was = l.rules(), t = await l.say(words); assert.match(t.question!.text, /every Tuesday, until .*20:00\. Shall it ring every day, /, words); assert.deepEqual(l.rules(), was); await l.tap(t.id, label); assert.equal((await at(l)).filter((x) => x > '2026-12-30').length > 0, true, words); }
+  const last = life(); await last.set('Take Crocin at 8 pm for 3 days'); last.to('2026-12-24T10:00'); const t = await last.say('Take Crocin also at 9 am'); assert.equal(t.question, undefined); assert.match(t.line!, /^Crocin rings already: every day, until today, 20:00\./); assert.equal(last.rules().length, 1);
 });

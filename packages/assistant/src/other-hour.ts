@@ -74,9 +74,9 @@ function chosen(deeds: Deed[], said: string, h: Hands, v: Voice): { deeds: Deed[
   if (by?.length) return ask(by, as); return { deeds };
 }
 
-/** This hour of it goes to the one of `d`. Moved to eight in the morning at ten: tonight's would be gone, and nobody told. It stays for today (deeds.ts does it), and the line says so. One o'clock at night is this night's, so nothing stays for it: that would be two in four hours. */
+/** This hour of it goes to the one of `d`. Moved to eight in the morning at ten: tonight's would be gone, and nobody told. It stays for today (deeds.ts does it), and the line says so. One o'clock at night is this night's, so nothing stays for it: that would be two in four hours. But a weekly one has none tomorrow, and tonight's would be a week's dose that nobody misses: it stays. */
 function insteadOf(m: Ring, d: Deed, h: Hands): Partial<Deed> {
-  const o = m.doses?.find((x) => x.id.startsWith(m.id) && !x.took && x.at > h.me.now); return { replaces: m.id, ...(d.when.at! <= h.me.now.slice(11, 16) && d.when.at! >= '04:00' && o ? { stays: o.at.slice(-5) as Ring['at'] } : {}) };
+  const o = m.doses?.find((x) => x.id.startsWith(m.id) && !x.took && x.at > h.me.now); return { replaces: m.id, ...(d.when.at! <= h.me.now.slice(11, 16) && o && (d.when.at! >= '04:00' || !h.stands?.(m.id)?.turns.some((t) => t.day === addDays(h.me.today, 1))) ? { stays: o.at.slice(-5) as Ring['at'] } : {}) };
 }
 /** The deeds as they may be filed, or the question that comes first. `rest`: what else the sentence holds, and is filed meanwhile. */
 export function otherHour(given: Deed[], said: string, h: Hands, v: Voice, days?: typeof import('./keeps-days.ts')): { deeds: Deed[] } | { question: Asks; rest: Deed[] } | { kept: string; rest: Deed[] } {
@@ -87,11 +87,17 @@ export function otherHour(given: Deed[], said: string, h: Hands, v: Voice, days?
   }
   // "No, at nine" right after it: the record says that it is a medicine.
   const which = chosen(given.map((d) => { const m = d.do === 'correct' && !d.dose && d.when.at ? h.me.medicines?.find((x) => x.id === d.id) : undefined; return m ? { ...d, dose: m.name } : d; }), said, h, v); if ('question' in which) return which; const { deeds } = which, two = twoAtOnce(deeds, h, v); if (two) return two;
-  const mine = deeds.filter((d) => d.dose && d.when.at && !d.beside && (!d.replaces || d.do === 'move' || d.do === 'correct') && (((d.do === 'move' || d.do === 'correct') && !d.when.day) || ((d.do === 'task' || d.do === 'event') && d.repeat))), names = new Set(mine.map((d) => fold(d.dose!))); if (names.size !== 1) return { deeds };
+  const mine = deeds.filter((d) => d.dose && d.when.at && !d.beside && (!d.replaces || d.do === 'move' || d.do === 'correct') && (((d.do === 'move' || d.do === 'correct') && !d.when.day) || ((d.do === 'task' || d.do === 'event') && d.repeat))), names = new Set(mine.map((d) => fold(d.dose!)));
+  // Not simply every day's: the hour changes, and its days stay (keeps-days.ts, fetched where one is on record). Without that file nothing is filed. Each medicine of the sentence for itself: beside another one it would be every day's, unasked.
+  for (const name of names) {
+    const has = ringsOf(h, new Set([name])), of = mine.filter((x) => fold(x.dose!) === name), set = of.filter((x) => x.do === 'task' || x.do === 'event'), daily = of.find((x) => x.do === 'correct' && x.repeat === 'daily' && !x.days && !x.when.untilDay); if ((!set.length && !daily) || !has.some((m) => m.often)) continue; if (!days) throw new Error('its days are not looked after');
+    // "No, 10 pm": a reader wrote "daily" beside it, and nobody said so.
+    if (daily && !daily.everyDay && !days.everyDaySaid(said)) { const { repeat: _, ...rest } = daily; return otherHour(deeds.map((x) => (x === daily ? rest : x)), said, h, v, days); }
+    const kept = days.keepsDays(deeds, set, has, said, h, v, MORE.test(said), (m, x) => insteadOf(m, x, h)); if (kept) return kept;
+  }
+  if (names.size !== 1) return { deeds };
   const rings = ringsOf(h, names), fresh = mine.filter((d) => !rings.some((m) => m.at === d.when.at)); if (!rings.length) return { deeds };
-  // Not simply every day's: the hour changes, and its days stay (keeps-days.ts, fetched where one is on record). Without that file nothing is filed.
-  const set = mine.filter((x) => x.do === 'task' || x.do === 'event'); if (set.length && !days && rings.some((m) => m.often)) throw new Error('its days are not looked after');
-  const kept = days?.keepsDays(deeds, set, rings, said, h, v, MORE.test(said), (m, x) => insteadOf(m, x, h)); if (kept) return kept; if (!fresh.length) return { deeds };
+  if (!fresh.length) return { deeds };
   const [d] = fresh, moves = d.do === 'move' || d.do === 'correct', clock = (at: string) => h.f.clock(`${h.me.today}T${at}` as `${string}T${string}` as Parameters<Hands['f']['clock']>[0]), quiet = { ...v, address: '' },
     as = (m: (typeof rings)[number]): Deed[] => mine.map((x) => (x === d ? { ...x, ...insteadOf(m, d, h) } : { ...x, beside: true }));
   if (moves) {

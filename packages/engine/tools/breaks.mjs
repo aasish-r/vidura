@@ -18,11 +18,14 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['a rule changes by itself when its old changes can no longer be seen', 'packages/engine/src/both-parts.ts', "&& x.w.at >= sure)) return undefined;", "|| true)) return undefined;", 'both-parts', 'a month later nothing'],
+  ['"every day" that was said last does not hold against another device', 'packages/engine/src/both-parts.ts', "(p === 'days' && x.says)", "false", 'both-parts', '"every day" that was said last'],
+  ['the earlier sentence is taken back, and its part stays', 'packages/engine/src/commands.ts', "partsBack(c, all[i], x.kept)", "x.kept", 'both-parts', 'nothing of either is left'],
   ['the days of a medicine go when another device moves its hour', 'packages/engine/src/both-parts.ts', "days: canon({ freq, every: every ?? 1, on, monthDay })", "days: ''", 'both-parts', 'in sentences: the days'],
   ['the sum of a payment goes when another device says who it was', 'packages/engine/src/both-parts.ts', "{ sum: canon(", "{ sum: ((_) => '')(", 'both-parts', 'in sentences: who owes'],
   ['a part that was taken back comes again from another device', 'packages/engine/src/both-parts.ts', "!back(w.at));", "true);", 'both-parts', 'with an Undo in between'],
   ['after an Undo the part of the other device is away until they meet', 'packages/engine/src/commands.ts', "bothParts(c); look();", "look();", 'both-parts', 'in sentences: who owes'],
-  ['an Undo no longer finds the sentence it is for', 'packages/engine/src/both-parts.ts', "src: stand.at(-1)?.at ??", "src: top.at ??", 'both-parts', 'an Undo takes back'],
+  ['an Undo no longer finds the sentence it is for', 'packages/engine/src/both-parts.ts', "src: stand.at(-1)?.at ??", "src: stand[0]?.at ??", 'both-parts', 'an Undo takes back'],
   ['a payment that was shared since is put together by halves', 'packages/engine/src/both-parts.ts', "v.length !== (start as Effect[]).length", "false", 'both-parts', 'the sum and the other who'],
   ['nobody looks for a lost part when devices meet', 'packages/engine/src/host.ts', "if (lostParts(ctx()).length) try", "if (false) try", 'both-parts', 'in sentences: the days'],
   ['a night comes to have two, one at ten and one at one', 'packages/engine/src/deeds.ts', "(will.get(c.today) ?? 0) > (had.get(c.today) || 99)", "false", 'held', 'has one dose and not two'],

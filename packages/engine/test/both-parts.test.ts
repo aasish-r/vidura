@@ -7,7 +7,7 @@ import { newLinkSecret } from '@vidura/crypto';
 import { Offline, type Seeds } from '@vidura/sync';
 import { MemoryServer } from '@vidura/sync/memory';
 import * as fc from 'fast-check';
-import { bothParts, lostParts } from '../src/both-parts.ts';
+import { bothParts, lostParts, partsBack } from '../src/both-parts.ts';
 import { run } from '../src/commands.ts';
 import { createEngine, type Host } from '../src/host.ts';
 import type { Relay } from '../src/relay.ts';
@@ -29,8 +29,8 @@ function town(n: number) {
   all[0].commit('me', [{ ...base, id: 'pill', role: 'rhythm', name: 'Metformin', give: 'fixed', rule: RULE }, { ...base, id: 'account:me', role: 'line', name: 'Account' }, ...['Kiran', 'Arjun', 'Asha'].map((name) => ({ ...base, id: name, role: 'person' as const, name })), { ...base, id: 'loan', act: 'moved', state: 'done', text: 'Lent', when: { day: '2026-12-17' }, effects: effects(50000, 'Kiran') }] as Rec[]); meet();
   const rule = (s: Store) => { const r = s.get('pill')!; return isThing(r) ? r.rule! : assert.fail(); }, paid = (s: Store) => { const r = s.get('loan')!; return isThing(r) ? assert.fail() : r.effects; };
   const say = (s: Store, part: Partial<Rule>, less: (keyof Rule)[] = []) => { const r = { ...rule(s), ...part }; for (const k of less) delete r[k]; return s.commit('me', [{ ...s.get('pill')!, rule: r } as Rec]).at; };
-  const pay = (s: Store, e: Effect[]) => s.commit('me', [{ ...s.get('loan')!, effects: e } as Rec]).at, undo = (s: Store, at: Stamp) => { const { kept } = s.undo(at, 'me'); bothParts(ctx(s)); return kept.length; };
-  return { all, go, meet, rule, paid, say, pay, undo, box };
+  const pay = (s: Store, e: Effect[]) => s.commit('me', [{ ...s.get('loan')!, effects: e } as Rec]).at, undo = (s: Store, at: Stamp) => { const kept = partsBack(ctx(s), at, s.undo(at, 'me').kept); bothParts(ctx(s)); return kept.length; };
+  return { all, go, meet, rule, paid, say, pay, undo, box, wait(hours: number) { t += hours * 3_600_000; } };
 }
 
 test('one device changes the days and the other the hour, the last day or the length: both hold, whichever was later', () => {
@@ -52,10 +52,11 @@ test('three devices each change a part, and meet one after the other in any orde
   for (const said of ORDERS) for (const met of ORDERS) for (const again of ORDERS) { const t = town(3); for (const i of said) t.say(t.all[i], parts[i]); for (const i of [...met, ...again]) t.go(t.all[i]); t.meet(); assert.deepEqual(t.rule(t.all[0]), { ...RULE, ...parts[0], ...parts[1], ...parts[2] }); }
 });
 test('an Undo takes back the part of its own sentence, on whichever device, and the other part stays', () => {
-  for (const where of [0, 1]) for (const later of [0, 1]) {
+  for (const where of [0, 1]) for (const later of [0, 1]) for (const order of [[later, 1 - later], [1 - later, later]]) {
     const t = town(2), says = [() => t.say(t.all[0], { freq: 'week', on: [1, 4] }), () => t.say(t.all[1], { at: '21:00' })], ats: Stamp[] = []; for (const i of [1 - later, later]) ats[i] = says[i](); t.meet();
-    assert.equal(t.undo(t.all[where], ats[later]), 0); const left = later ? { ...RULE, freq: 'week', on: [1, 4] } : { ...RULE, at: '21:00' }; assert.deepEqual(t.rule(t.all[where]), left, 'at once, and not when they meet again'); t.meet(); assert.deepEqual(t.rule(t.all[0]), left);
-    assert.equal(t.undo(t.all[where], ats[1 - later]), 0, 'and then the other'); t.meet(); assert.deepEqual(t.rule(t.all[0]), RULE);
+    for (const x of t.all) assert.ok(x.holds(ats[later]), 'the later sentence is still the one that "Undo" means');
+    assert.equal(t.undo(t.all[where], ats[order[0]]), 0); const left = order[0] ? { ...RULE, freq: 'week', on: [1, 4] } : { ...RULE, at: '21:00' }; assert.deepEqual(t.rule(t.all[where]), left, 'at once, and not when they meet again'); t.meet(); assert.deepEqual(t.rule(t.all[0]), left);
+    assert.equal(t.undo(t.all[where], ats[order[1]]), 0, 'and then the other'); t.meet(); assert.deepEqual(t.rule(t.all[0]), RULE);
   }
 });
 
@@ -67,7 +68,7 @@ const RUNS = +(process.env.RUNS ?? 300), START = { days: DAYS[0], last: undefine
 function play(n: number, all: Step[]) {
   const t = town(n), said: { at: Stamp; part: keyof typeof START; v: unknown; was: unknown; d: number; back?: true | undefined; anew?: true }[] = [];
   for (const x of all) {
-    const s = t.all[x.d], r = t.rule(s), e = t.paid(s), note = (part: keyof typeof START, v: unknown, was: unknown, at: () => Stamp) => { if (canon(v) !== canon(was)) said.push({ at: at(), part, v, was, d: x.d }); };
+    t.wait(5); const s = t.all[x.d], r = t.rule(s), e = t.paid(s), note = (part: keyof typeof START, v: unknown, was: unknown, at: () => Stamp) => { if (canon(v) !== canon(was)) said.push({ at: at(), part, v, was, d: x.d }); };
     if (x.do === 'go') t.go(s);
     else if (x.do === 'undo') { const own = said.filter((y) => y.d === x.d && !y.back && !y.anew).at(-1); if (own && t.undo(s, own.at) === 0) { own.back = true; said.push({ ...own, back: undefined, v: own.was, anew: true }); } }
     else if (x.do === 'sum') { const v = 50000 + x.n * 1000; note('sum', v, e[1].n, () => t.pay(s, effects(v, e[1].thing))); }
@@ -80,12 +81,28 @@ function play(n: number, all: Step[]) {
   t.meet(); const r = t.rule(t.all[0]), e = t.paid(t.all[0]); assert.deepEqual(e, effects(e[1].n!, e[1].thing), 'it balances');
   const is: Record<string, unknown> = { days: { freq: r.freq, ...(r.on ? { on: r.on } : {}), ...(r.every ? { every: r.every } : {}) }, last: r.until, hour: r.at, long: r.minutes, sum: e[1].n, who: e[1].thing };
   for (const [part, start] of Object.entries(START)) { const of = said.filter((y) => y.part === part), may = [of.filter((y) => !y.back && !y.anew), of].map((l) => canon(l.length ? l.at(-1)!.v : start)); assert.ok(may.includes(canon(is[part])), `${part}: ${canon(is[part])}, and not ${may.join(' or ')}`); }
+  return t;
 }
 test('by dice, two to four devices: no part is lost, and what was said last about each part stands everywhere', async () => {
   await fc.assert(fc.property(steps(false), (x) => { play(x.n, x.steps); }), { numRuns: RUNS });
 });
 test('by dice, with an Undo in between: what was taken back stays away, and the rest stands', async () => {
   await fc.assert(fc.property(steps(true), (x) => { play(x.n, x.steps); }), { numRuns: RUNS });
+});
+
+test('a month later nothing changes by itself: what was put together stays, what was taken back stays away', () => {
+  const monday = { freq: 'week' as const, on: [1, 4] }, LIVES: ((t: ReturnType<typeof town>) => void)[] = [
+    (t) => { const [a, b] = t.all, at = t.say(a, monday); t.wait(48); t.undo(a, at); t.meet(); t.say(b, { at: '21:00' }); },
+    (t) => { const [a, b] = t.all; t.say(a, monday); t.wait(5); t.say(b, { at: '21:00' }); t.meet(); t.wait(240); t.say(a, { at: '22:00' }); },
+    (t) => { const [a, b] = t.all; t.say(a, { minutes: 50 }); t.wait(5); const at = t.say(b, { minutes: 50 }); t.wait(5); t.undo(b, at); t.meet(); t.say(a, { at: '22:00' }); },
+  ];
+  for (const [i, live] of LIVES.entries()) { const t = town(2), [a, b] = t.all; live(t); t.meet(); const rule = t.rule(a); for (let n = 0; n < 200; n++) { t.wait(5); t.go(a); t.go(b); assert.deepEqual(t.rule(a), rule, `${i}, after ${n} times five hours`); } }
+});
+test('by dice, a month later: what was put together, or taken back, does not change by itself when the old changes can no longer be seen', async () => {
+  await fc.assert(fc.property(steps(true), fc.array(fc.nat(3), { maxLength: 3 }), (x, hours) => {
+    const t = play(x.n, x.steps), [a, b] = t.all; t.wait(24 * 14); for (const h of hours) { t.say(a, { at: `1${h}:30` }); t.wait(5); } t.meet(); const rule = t.rule(a), paid = t.paid(a); t.wait(24 * 12);
+    for (let i = 0; i < 100; i++) { t.wait(5); t.go(a); t.go(b); assert.deepEqual([t.rule(a), t.paid(a)], [rule, paid], `after ${i} times five hours`); }
+  }), { numRuns: Math.ceil(RUNS / 3) });
 });
 
 /** Two whole engines with a server between them. `act`: how a model reads what is said; without it, it is read on the device. */
@@ -129,4 +146,12 @@ test('in sentences: who owes it on one device and how much on the other, and an 
     await p.say(p.a.e, ...first); const at = await p.say(p.b.e, ...then); await p.meet(); for (const d of [p.a, p.b]) assert.equal(owes(d.e), 'Arjun 600');
     p.b.e.change(() => { const u = run(p.b.e.ctx(), { do: 'undo', change: at }); assert.ok(u.ok); assert.equal(u.line, undefined); assert.equal(owes(p.b.e), who ? 'Arjun 500' : 'Kiran 600', 'in the same breath'); }); await p.meet(); assert.equal(owes(p.a.e), who ? 'Arjun 500' : 'Kiran 600');
   }
+});
+test('in sentences: "every day" that was said last holds, also where it was every day before', async () => {
+  const p = await pair(); await p.say(p.a.e, 'Take Metformin every day at 8 pm'); await p.meet(); p.cut(); await p.say(p.a.e, 'Take Metformin only on Mondays and Thursdays at 8 pm'); await p.say(p.b.e, 'Take Metformin every day at 9 pm'); await p.meet();
+  for (const d of [p.a, p.b]) assert.deepEqual(pill(d.e).map((r) => [r.freq, r.at]), [['day', '21:00']]);
+});
+test('in sentences: the earlier one is taken back first and then the later: nothing of either is left, and nothing untrue is said', async () => {
+  const p = await pair(); await p.say(p.a.e, 'Take Metformin every day at 8 pm'); await p.meet(); p.cut(); const one = await p.say(p.a.e, 'Take Metformin only on Mondays and Thursdays at 8 pm'), two = await p.say(p.b.e, 'Move Metformin to 9 pm'); await p.meet();
+  for (const [change, at] of [[one, '21:00'], [two, '20:00']]) { const u = await p.a.e.run({ do: 'undo', change }); assert.ok(u.ok); assert.equal(u.line, undefined); await p.meet(); for (const d of [p.a, p.b]) assert.deepEqual(pill(d.e).map((r) => [r.freq, r.at]), [['day', at]]); }
 });

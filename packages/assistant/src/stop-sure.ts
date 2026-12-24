@@ -71,8 +71,8 @@ const LINE = {
 };
 const line = (key: keyof typeof LINE, v: Voice, slots: Record<string, string>): string => lineOf(LINE[key], v, slots);
 
-/** Tomorrow, where a reader says so too: "mañana" alone may be the morning. */
-const KAL = /(?<!\p{L})(?:kal|कल|repu|nalai|naalai\w*|(?<!la )mañana|amanhã|demain|morgen|domani)(?!\p{L}|\p{M})/iu;
+/** The day stands in the words themselves, and not only in what a reader wrote. */
+export const daySaid = (said: string, day: Day, today: Day): boolean => ((p) => p.length === 1 && p[0].from === day && p[0].to === day)(placesIn(said, today).places);
 const of = (d: Deed, meds: Medicine[]): Medicine | undefined => (d.do === 'drop' || (d.do === 'log' && d.left) ? meds.find((m) => m.at && (m.id === (d.replaces ?? d.id) || (!!d.dose && fold(m.name) === fold(d.dose)))) : undefined);
 /** Before the question which hour is meant. "Stop it today", and the reader lost the day: it is today's, and never all of them. "Do not stop it": nothing goes, and `kept` says that it rings on. */
 export function firstHeard(given: Deed[], said: string, h: Hands, v: Voice): { deeds: Deed[]; kept?: string; question?: Asks } {
@@ -109,7 +109,7 @@ export function stopSure(deeds: Deed[], said: string, h: Hands, v: Voice): { dee
     const { replaces: _____, ...dose } = base, on = (day: Day, more: Partial<Deed> = {}): Deed => ({ ...dose, ...more, when: { day } }), mine = d.replaces ? doses.filter((y) => y.id.startsWith(d.replaces!)) : turn ? doses.filter((y) => y.id === turn.id) : doses, some = mine.length ? mine.slice(0, 2) : [];
     // Today's by their hours. Is none of today's left, it is the next one.
     // Another day was said, and by the person: that day is offered, by its hours, and never today's in its place. One that only a reader wrote is on no button.
-    const then = d.when.day && d.when.day > today && !d.replaces && !turn && ((d.when.day === addDays(today, 1) && KAL.test(said.normalize('NFC'))) || placesIn(said, today).places.some((p) => p.from === d.when.day && p.to === d.when.day)) ? d.when.day : undefined, there = then ? same(m, meds).filter((y) => y.at && (h.stands ? h.stands(y.id, then)?.turns.some((t) => t.day === then) : y.daily)) : [];
+    const then = d.when.day && d.when.day > today && !d.replaces && !turn && daySaid(said, d.when.day, today) ? d.when.day : undefined, there = then ? same(m, meds).filter((y) => y.at && (h.stands ? h.stands(y.id, then)?.turns.some((t) => t.day === then) : y.daily)) : [];
     const next = addDays(today, 1), once: Option[] = then ? there.slice(0, 3).map((y, i) => ({ key: `once${i ? i + 1 : ''}`, sure: true, label: line('leave', v, { day: there.length > 1 ? `${named(then)}, ${clock(y.at!)}` : named(then) }), deeds: [{ ...dose, id: y.id, when: { day: then, at: y.at! } }] })) : some.length ? some.map((y, i) => ({ key: `once${i ? i + 1 : ''}`, sure: true, label: line('leave', v, { day: `${named(today)}, ${clock(y.at)}` }), deeds: [on(today, { turn: { id: y.id, at: y.at }, ...((z) => (z.length ? { rests: z } : {}))(doses.filter((z) => z !== y && z.at > now).map((z) => z.at.slice(-5) as NonNullable<Medicine['at']>)) })] })) : m.daily ? [{ key: 'once', sure: true, label: line('leave', v, { day: named(next) }), deeds: [on(next)] }] : [];
     const good: Option = { key: 'good', sure: true, label: line('stop', v, {}), deeds: [{ ...base, ...(d.replaces && rests ? { rests } : {}), when }] };
     // "I forgot it", before its hour or with "yesterday": it is an older one.
@@ -117,7 +117,7 @@ export function stopSure(deeds: Deed[], said: string, h: Hands, v: Voice): { dee
     if (x.how === 'told' && ((!x.left.length && !x.today && !(turn ? turn.at <= now : doses.some((y) => y.at <= now))) || (x.yesterday && past))) {
       const ahead = some.find((y) => y.at > now); return { text: line(ahead ? 'ahead' : 'before', v, { thing, time: ahead ? clock(ahead.at) : '' }), options: [{ key: 'yes', sure: true, label: line('yes', v, {}), deeds: [{ do: 'log', what: m.name, dose: m.name, id: m.id, left: true, when: { day: addDays(today, -1) } }] }, ...once.slice(0, 1), leave] };
     }
-    if (x.how === 'told') return { text: line('out', v, { thing, day: named(some.length ? today : next) }), options: [...once, leave] };
+    if (x.how === 'told') return { text: line('out', v, { thing, day: named(then ?? (some.length ? today : next)) }), options: [...once, leave] };
     // While it rings, "stop the alarm" may be the noise alone.
     if (x.alarm && doses.some((y) => y.at <= now)) return { text: line('good', v, { thing }), options: [{ key: 'leave', label: line('quiet', v, {}), stands: true }, ...once, good] };
     return { text: line('good', v, { thing }), options: [...once, good, leave] };

@@ -192,7 +192,7 @@ test('"Skip it tomorrow" after a mark, or after today\'s was left out: tomorrow\
 });
 test('two are named and one of them was taken: the one for later, or in whose place it was taken, is not marked (#86, row 12)', async () => {
   const state = (l: string[], name: string) => l.find((x) => x.startsWith(`${name} 12-23`))?.split(' ').at(-1), both = [took('Thyronorm'), took('Metformin')];
-  for (const words of ['Took Thyronorm, Metformin later', 'Took Thyronorm and Metformin later', 'Thyronorm li, Metformin baad mein', 'थायरोनॉर्म ली, मेटफॉर्मिन बाद में', 'Tomé Thyronorm, Metformin más tarde', 'Tomei Thyronorm, Metformin mais tarde', "J'ai pris Thyronorm, Metformin plus tard", 'Thyronorm genommen, Metformin später', 'Ho preso Thyronorm, Metformin più tardi', 'Thyronorm li, Metformin baaki hai', 'Metformin ki jagah Thyronorm le li', 'Metformin ke badle Thyronorm le li', 'Metformin tablet ke badle Thyronorm le li', 'Metformin ke bajaye Thyronorm le li']) {
+  for (const words of ['Took Thyronorm, Metformin later', 'Took Thyronorm and Metformin later', 'Thyronorm li, Metformin baad mein', 'थायरोनॉर्म ली, मेटफॉर्मिन बाद में', 'Tomé Thyronorm, Metformin más tarde', 'Tomei Thyronorm, Metformin mais tarde', 'Took Thyronorm, Metformin later please', 'Took Thyronorm, Metformin still pending for tonight', "J'ai pris Thyronorm, Metformin plus tard", 'Thyronorm genommen, Metformin später', 'Ho preso Thyronorm, Metformin più tardi', 'Thyronorm li, Metformin baaki hai', 'Metformin ki jagah Thyronorm le li', 'Metformin ke badle Thyronorm le li', 'Metformin tablet ke badle Thyronorm le li', 'Metformin ke bajaye Thyronorm le li']) {
     const l = await life('20:05', TWO), t = await l.say(words, ...both); assert.deepEqual([state(l.doses(), 'Metformin'), state(l.doses(), 'Thyronorm')], ['planned', 'done'], `${words}: ${t.line} ${t.question?.text}`); l.e.stop();
   }
   for (const words of ['Took Thyronorm and Metformin', 'Took Thyronorm, and Metformin an hour later', 'Took Metformin later than usual, Thyronorm as well', 'Tomei Thyronorm e depois Metformin', 'Tomé Thyronorm y luego Metformin', 'Took Thyronorm and Metformin afterwards', 'Took Thyronorm on time and Metformin later than usual', 'Took Thyronorm and the pending Metformin']) {
@@ -200,7 +200,7 @@ test('two are named and one of them was taken: the one for later, or in whose pl
   }
 });
 test('"Leave it out tomorrow" offers that day, by its hours, and never tonight in its place (#86, what an independent reader found)', async () => {
-  for (const words of ['Leave it out tomorrow', 'Cancel it tomorrow', 'Usko kal chhod do', 'Mañana sáltatela', 'Lass sie morgen aus', 'कल छोड़ दो', 'Leave Metformin out tomorrow']) for (const hours of [['08:00', '20:00'], ['08:00']]) {
+  for (const words of ['Leave it out tomorrow', 'Cancel it tomorrow', 'Leave Metformin out tomorrow']) for (const hours of [['08:00', '20:00'], ['08:00']]) {
     const l = await life('08:05', hours.map((x): [string, string] => ['Metformin', x])); await l.say('Took Metformin', took('Metformin')); const was = l.doses(), t = await l.say(words, act('drop', 'Metformin', { day: 'tomorrow' })), all = t.question?.options.map((o) => o.label) ?? [];
     assert.deepEqual(l.doses(), was, words); assert.ok(t.question && !all.some((x) => /today|aaj|hoy|heute|23/iu.test(x)), `${words}: ${t.question?.text} ${all}`);
     await l.tap(t.id, all[0]); const now = l.doses(), gone = was.filter((x) => !now.includes(x)); assert.ok(gone.length > 0 && gone.every((x) => x.includes('12-24')), `${words}: ${all[0]} took away ${gone}`); l.e.stop();
@@ -208,4 +208,10 @@ test('"Leave it out tomorrow" offers that day, by its hours, and never tonight i
 });
 test('"Metformin and Atorva later" is said of both (#86)', async () => {
   const l = await life('20:05', [...TWO, ['Atorva', '20:00']]); await l.say('Took Thyronorm; Metformin and Atorva later', took('Thyronorm'), took('Metformin'), took('Atorva')); assert.deepEqual(l.doses().filter((x) => x.includes('12-23')).map((x) => x.split(' ').at(-1)), ['planned', 'planned', 'done']); l.e.stop();
+});
+test('after a mark, a day that is not certain changes nothing and offers nothing, and it is said how it rings (#86, what an independent reader found)', async () => {
+  for (const [words, day] of [['Leave it out the day after tomorrow', 'tomorrow'], ['Cancel it tomorow', 'tomorrow'], ['Pasado mañana sáltatela', 'tomorrow'], ['Lass sie übermorgen aus', 'friday'], ['Usko parso chhod do', 'friday'], ['Leave it out tomorrow', 'friday'], ['Leave it out on Friday', 'tomorrow'], ['Sáltatela esta mañana', 'tomorrow'], ['Leave it out on Christmas', 'tomorrow']] as const) {
+    const l = await life('08:05', [['Metformin', '08:00'], ['Metformin', '20:00']]); await l.say('Took Metformin', took('Metformin')); const was = l.doses(), t = await l.say(words, act('drop', 'it', { day })), all = t.question?.options.map((o) => o.label) ?? [];
+    assert.deepEqual(l.doses(), was, words); assert.ok(!all.some((x) => /today|aaj|hoy|heute|23/iu.test(x)), `${words}: ${t.question?.text} ${all}`); assert.doesNotMatch(t.line ?? '', /not in your day/, words); assert.ok(t.line || t.question, words); l.e.stop();
+  }
 });

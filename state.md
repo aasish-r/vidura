@@ -1,36 +1,37 @@
 # The unblocker's page
 
-24 December, 20:10 UTC. Round 43 (19:05, `issue-100b`). Rounds 41 and 42 are closed.
+24 December, 21:00 UTC. Round 44 (20:05, `issue-86k`). Round 43 was 19:05, `issue-100b`.
 
 ## Measures
 
-| | Round 41 | Round 43 |
+| | Round 43 | Round 44 |
 | --- | --- | --- |
-| Six kinds of runs started at once, waiting for a machine | up to 5 minutes | **up to 9 minutes**: some 45 jobs share about 20 machines |
-| The whole engine run | 18 to 23 minutes, the Mac | 20 minutes; the Mac job itself took 10 |
-| Web runs red by one speed line alone, on a fair machine | not counted | **4 of 34 today** |
-| Lives by dice about two or three linked devices | 649 | some 1,350, and a reader's 870; none bad |
-| `step9` waits for one word | more than 21 hours | **more than 23 hours** |
+| Web, from start to result | 14 minutes | 16 |
+| Engine, from start to result | 20 minutes | 13 |
+| `step9` waits for one word | more than 23 hours | **more than 24 hours** |
+| Commits that nobody has joined | not counted | **199** on top of `step9` |
 
-**The LEAD's three beliefs:** (1) The queue: only when one session starts all six kinds at once; not the choke. (2) True: one word. (3) Not true any more.
+**The LEAD's three beliefs:** (1) The queue: not the choke, nothing waited. (2) True, and it is one word. (3) Not true any more: the page branches are long inside.
+
+**The choke under the choke:** nobody joins. The owner was told by a notification to the phone this round, because posts on the board have not reached anybody for a day.
 
 ## Done
 
-- **`build/issue-100b` c09e1006** holds all that waits: `issue-100`, `issue-86j` fb26ad32, and #100 rows e and j, the two silent doses that were left. Its runs: check, web with speed, Android, engine and evaluation sets are green on exactly that commit. **Syncing is red by one random test, #101,** which fails on `step9` c41b5d8b in the same way.
-- **An independent reader** read the mends of #100 that had had none: nothing new, four older faults (rows l to o).
-- **#101 is new:** words that were replaced stand again on one of two devices. Older than all this, with steps that show it every time.
-- **#86 row 60 is decided:** the answer holds. To be built for a medicine alone.
-- **The slow first answer was taken apart:** plain work in some twenty places, no cheap mend. The LEAD is asked for a ruling on how it is judged.
+- **#86, rows 55 to 58,** on `build/issue-86k` 6e868489, a fast-forward of `issue-100b` c09e1006.
+- **#101,** with another cause than its title.
+- New issues: #102 (two devices each lack one box), #103 to #105 (the architect's 051 to 053, all yes).
 
-**Wrong on the way:** my first version walked the history after every sentence for everybody. A test of keys noticed it, because it counts how often the clock is read; I had taken it for chance. And my mend made an older step useless, which the planted faults told me; the step is gone.
+## Runs on 6e868489
+
+Check, web with speed, engine and evaluation sets are green. Syncing is green on 53ba460b, and nothing of syncing, the core or the servers changed after it. Android is green at the second try: the emulator's own launcher had stopped answering and lay over the app.
 
 ## The critical path to the first testers
 
 1. One word of the LEAD: `git push origin c41b5d8b:refs/heads/build/step9`.
-2. After it, `build/issue-100b`: a fast-forward that holds every branch before it. **Not bb9cf526,** which changes every day where "Only today" was tapped on the other device.
+2. Then one commit that holds all the rest: 6e868489. **Not bb9cf526,** which changes every day where "Only today" was tapped on the other device.
 3. The private mend: the LEAD says who reads it and where it goes in.
 4. The security reviewer looks at it. No invite while a critical, high or medium finding is open.
-5. **#86 rows 55, 56** (rings twice on one single device); **#100 row m** (silent), l and n, thought through together; #86 rows 58, 60, 45; #99 row a; #79 row a; #95 rows a, e, f, g; #96 rows a to f; #84.
+5. #100 rows m, l, n together; #86 row 59, then 60 (decided: the answer holds; to be built for a medicine alone), 45, 61; #103, #105, #104; #102; #99 row a; #79 row a; #95 rows a, e, f, g; #96 rows a to f; #84.
 6. `wish`, after M1's recording; `reminds` with `rings`, `right-person-9b`, `weigh3`; `later-lines` last.
 7. The earlier finds played again, hunt 2, the saved life (#9).
 
@@ -46,18 +47,19 @@
 | `right-person-9b` | 23 Dec 17:05 | C4 |
 | `reminds` with `rings` | 23 Dec 15:30 | I1, three rows |
 | How often a real model writes `today` for a named day (#92) | 24 Dec 05:20 | V4, with the next paid run |
-| "One said as the day appears": the slowest of five against 3 seconds | 24 Dec 09:43 | the lead, a ruling |
+| "One said as the day appears", at most 3 seconds, red by itself now and then: a ruling is asked for (post of 19:46) | 24 Dec 09:43 | the lead |
+| The emulator's own launcher stops answering and covers the app: red without a fault of ours | 24 Dec 20:49 | the next round, if it comes again |
 
 ## For the next round
 
-- `issue-100b` is the base.
-- Rows 55 and 56: `agree` keeps a rule that somebody changed, and the "No" files a new one beside it. Read, not traced.
-- #101: a named test first, then the cause. Until then a long syncing run may be red by it.
-- Rows l and n: what the reader tried, and what each broke, is on #100.
-- Start check, engine and web first, and the other three when those are green: a red one then comes sooner. Not tried yet.
+- Base: `build/issue-86k` 6e868489. First #100 rows m, l, n; then #86 row 59 and #105, one line.
+- **No reading yet:** the last form of `putBack` and `madeAnew` in `twins.ts`. Tests, planted faults and 68 lives by dice, of which the one bad is row 59.
 
 ## Learned
 
+- **An issue can have the cause the wrong way round.** #101 said that old words came back. They had never been replaced: the other device lacked them. Print what each side holds, step by step, before mending.
+- A reader before the last run, twice this round: seven faults of mine that all my tests had passed. The second reading cost nine minutes beside the runs.
+- A mend in the core reaches every Undo there is. Ask first whether the place that knows the answer can do it.
 - Green in all six kinds says that the tests agree, and not that the answer is right. The fault of round 40 needed one tap on the second device, and no test had tapped there.
 - Two repairs that each say what a record should be can work against each other. Whoever adds one asks which others write the same field.
 - After a mend, play the planted faults of that file before the big run: one had gone blunt, and it cost a whole engine run.
@@ -74,7 +76,7 @@
 - The best dice compare with a twin: the same steps in a life where the trouble cannot happen.
 - A question that is asked more often must take the answers people type: "5 January" was no answer to "Which day?".
 - A mend that asks more can also move what was right. Playing the same 1,500 sentences before and after found it both times; my own tests did not.
-- A test that fails in one folder sixteen times and never in the other is no chance. Compare with the base before calling it that.
-- When a mend covers what an older step did, take the older step out. The planted fault that goes unnoticed says which one.
 
 **What this machine may not do:** nothing was refused but `gh issue comment` (it needs GraphQL; `gh api` works). Not tried: a phone, a real model.
+- A test that fails in one folder sixteen times and never in the other is no chance. Compare with the base before calling it that.
+- When a mend covers what an older step did, take the older step out. The planted fault that goes unnoticed says which one.

@@ -1,5 +1,5 @@
 // What is on record already of a payment that is said (proposal 045, #96). Only looked up here; whether it is the same, or takes the place of one, is asked before anything is filed.
-import { addDays, type Day, days as daysOf, dow, fold, type Id, isDose, type Rule, ruleOf, type Thing } from '@vidura/core';
+import { addDays, type Day, dayNo, days as daysOf, dow, fold, type Id, isDose, type Rule, ruleOf, type Thing } from '@vidura/core';
 import type { Deed, Paying } from '@vidura/assistant';
 import { oftenOf } from './doses.ts';
 import type { Ctx } from './views/types.ts';
@@ -13,16 +13,18 @@ export function paysOf(c: Ctx, t: Thing): { out: boolean; n: number; unit: strin
   const own = (k?: string) => k === 'account' || k === 'cash'; return own(kind(to.thing)) === own(kind(from.thing)) ? undefined : { out: own(kind(from.thing)), n: to.n!, unit: to.unit };
 }
 const ends = (r: Rule): boolean => !!r.until && r.until === r.from, monthDay = (r: Rule): number => r.monthDay ?? +r.from.slice(8), week = (r: Rule): string => [...r.on?.length ? r.on : [dow(r.from)]].sort().join();
-const asOften = (a: Rule, b: Rule): boolean => a.freq === b.freq && (a.every ?? 1) === (b.every ?? 1), sameDays = (a: Rule, b: Rule): boolean => asOften(a, b) && (a.freq !== 'month' || monthDay(a) === monthDay(b)) && (a.freq !== 'week' || week(a) === week(b)), onIt = (r: Rule, d: Day): boolean => daysOf(r, d, d).length > 0;
+export const asOften = (a: Rule, b: Rule): boolean => a.freq === b.freq && (a.every ?? 1) === (b.every ?? 1);
+const sameDays = (a: Rule, b: Rule): boolean => asOften(a, b) && (a.freq !== 'month' || monthDay(a) === monthDay(b)) && (a.freq !== 'week' || week(a) === week(b)), onIt = (r: Rule, d: Day): boolean => daysOf(r, d, d).length > 0;
 /** The time that one payment of this rule is for, and this day lies in: its month or week, and as many before it as lie between two of them. */
 export function turnOf(r: Rule, d: Day): [Day, Day] {
   const n = (r.every ?? 1) - 1; if (r.freq === 'day') return [addDays(d, -n), d]; if (r.freq === 'week') { const monday = addDays(d, -((dow(d) + 6) % 7)); return [addDays(monday, -7 * n), addDays(monday, 6)]; }
   const m = +d.slice(0, 4) * 12 + +d.slice(5, 7) - 1 - n; return [`${Math.floor(m / 12)}-${String(m % 12 + 1).padStart(2, '0')}-01`, `${d.slice(0, 7)}-31`];
 }
-/** From when on these days count in the place of the ones on record. What has been paid for a month or a week is not due once more in it. */
+const PERIOD = { day: 1, week: 7, month: 30 };
+/** From when on these days count in the place of the ones on record. What has been paid is not due once more in the same month or week, and where it comes less often, not within half the time between two. */
 function firstOf(c: Ctx, t: Thing, rule: Rule): Day {
   const paid = asOften(t.rule!, rule) ? c.s.touching(t.id).filter((h) => h.act === 'do' && h.thing === t.id && h.state === 'done' && h.slot && !onIt(rule, h.slot)).map((h) => h.slot!) : [];
-  return daysOf(rule, rule.from, addDays(rule.from, 1200)).find((d) => { const [a, b] = turnOf(rule, d); return !paid.some((s) => s >= a && s <= b); }) ?? rule.from;
+  return daysOf(rule, rule.from, addDays(rule.from, 1200)).find((d) => { const [a, b] = turnOf({ ...rule, every: 1 }, d), half = PERIOD[rule.freq] * (rule.every ?? 1) / 2; return !paid.some((s) => (s >= a && s <= b) || ((rule.every ?? 1) > 1 && Math.abs(dayNo(d) - dayNo(s)) < half)); }) ?? rule.from;
 }
 
 export function paysNow(c: Ctx, sentence: Id, d: Deed): Paying[] {
@@ -34,14 +36,15 @@ export function paysNow(c: Ctx, sentence: Id, d: Deed): Paying[] {
     const p = paysOf(c, t); if (!p || p.out !== out || p.unit !== currency) return false;
     // One name with two people is two. Where only one of them says whom it goes to, it may be the same, and that is asked.
     if (of !== undefined && t.about && t.about !== c.w.me && t.about !== of) return false;
+    if (t.id === d.replaces) return true;   // it was named by a button, and may be called otherwise by now
     return bare ? !!of && t.about === of && (!!who && [`paid ${who}`, `from ${who}`].map(fold).includes(fold(t.name))) : named(t.name) === said;
   });
   return has.map((t): Paying => {
     const { n } = paysOf(c, t)!, r = t.rule!, { until: _, ...often } = oftenOf(r) ?? {}, ahead = c.s.between(c.today, addDays(c.today, 800)).filter((h) => h.thing === t.id && h.act === 'do' && h.state === 'planned').map((h) => ({ day: (h.slot ?? h.when.day) as Day, n: h.effects.find((e) => e.kind === 'moves' && e.n! > 0)?.n ?? n })).sort((a, b) => (a.day < b.day ? -1 : 1));
     // A rise from March on: until then it is the old sum, and that is said as well.
     const next = ahead.find((x) => x.n === n)?.day, early = ahead[0] && ahead[0].n !== n ? ahead[0] : undefined;
-    // "The last day of the month", read in February, is the 28th. It is no other day than the 31st.
-    const day = d.when.day, short = !!day && !d.days?.monthDay && r.freq === 'month' && asOften(r, rule) && addDays(day, 1).endsWith('-01') && monthDay(r) > +day.slice(8), keeps = short || (!!d.anyDay && asOften(r, rule)), first = keeps ? ahead[0]?.day ?? firstOf(c, t, r) : firstOf(c, t, rule);
+    // "The last day of the month", read in February, is the 28th. It is no other day than the 31st. "From March" keeps the 5th, and begins there.
+    const day = d.when.day, short = !!day && !d.days?.monthDay && r.freq === 'month' && asOften(r, rule) && addDays(day, 1).endsWith('-03-01') && monthDay(r) > +day.slice(8), keeps = short || (!!d.anyDay && asOften(r, rule)), start = short ? day : d.when.month ? `${d.when.month}-01` : d.when.week ?? '', first = keeps ? ahead.find((x) => x.day >= start)?.day ?? ahead[0]?.day ?? firstOf(c, t, r) : firstOf(c, t, rule);
     const same = n === minor && (keeps || (sameDays(r, rule) && ((r.every ?? 1) === 1 || !next || onIt(rule, next)) && (!day || !next || (early ? day >= next : day <= next)))) && (!d.when.untilDay || d.when.untilDay === r.until) && (!d.when.at || d.when.at === r.at) && (of === undefined || t.about === of);
     return { id: t.id, name: t.name, money: { minor: n, currency }, often, first, ...(next ? { next } : {}), ...(early ? { before: { money: { minor: early.n, currency }, day: early.day } } : {}), ...(r.until ? { until: r.until } : {}), ...(same ? { same: true as const } : {}), ...(keeps ? { keeps: true as const } : {}) };
   });

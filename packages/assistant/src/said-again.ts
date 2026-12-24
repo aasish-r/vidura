@@ -33,7 +33,7 @@ export function saidAgain(given: Deed[], h: Hands, v: Voice): { deeds: Deed[] } 
   const quiet = { ...v, address: '' }, deeds: Deed[] = [];
   for (const [i, x] of given.entries()) {
     if (!x.repeat || !x.money || x.dose || x.beside) { deeds.push(x); continue; }
-    const { replaces, was, ...d } = x, has = h.pays?.(d) ?? [];
+    const { replaces, was, ...said } = x, open = !x.when.day && x.repeat !== 'weekdays' && !x.days?.on && !x.days?.monthDay && !x.days?.every, d: Deed = open ? { ...said, anyDay: true } : said, has = h.pays?.({ ...d, ...(replaces ? { replaces } : {}) }) ?? [];
     // A button that was tapped: what it names may be stopped, paid or of another sum by now, also through the answer before this one.
     const tapped = replaces ? has.find((p) => p.id === replaces) : undefined; if (tapped && was && sum(tapped.money, h) === sum(was, h)) { deeds.push(instead(d, tapped)); continue; }
     if (!has.length) { deeds.push(d); continue; }

@@ -637,7 +637,11 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
     }
     switch (d.do) {
       case 'spend': case 'receive': case 'lend': case 'borrow':
-        if (d.repeat && d.repeat !== 'weekdays' && !when.day && !d.days?.on && !d.days?.monthDay && !d.days?.every) d.anyDay = true; d.when = when.day || bad ? when : { ...when, day: h.me.today };
+        if (d.repeat && d.repeat !== 'weekdays' && !when.day && !d.days?.on && !d.days?.monthDay && !d.days?.every) {
+          // "From March", and no day in it: the day on record stays, and it begins there.
+          d.anyDay = true; const x = when.month || when.week ? undefined : (await daysSaid()).placesIn(said, h.me.today).places.find((y) => y.whole && y.from > h.me.today); if (x) Object.assign(when, x.to === addDays(x.from, 6) ? { week: x.from } : { month: x.from.slice(0, 7) });
+        }
+        d.when = when.day || bad ? when : { ...when, day: h.me.today };
         if (!money) { wonder(say('howMuch', {}, v), (a.offers ?? thousandth(a.amount, h.me.currency) ?? []).map((m, i) => ({ key: `sum${i + 1}`, label: h.f.money(m.minor, m.currency), deeds: [{ ...d, money: m }] })), { deed: d, need: 'amount' }); continue; }
         // "Kiran Rao paid me back 500", and there is a Kiran without a second name: the same one, or somebody else? A debt on the wrong name is two wrong debts.
         if (d.who && !d.who.id && /\s/.test(d.who.name.trim())) {

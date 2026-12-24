@@ -18,6 +18,8 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['the days are taken back, and "Only today" is every day', 'packages/engine/src/twins.ts', ', ...back.flatMap((x) => x.ops.map((o) => from(o.src)))', '', 'held', 'after its days were changed'],
+  ['"changed since then" is said of what nobody changed', 'packages/engine/src/twins.ts', "return !!x?.from && !x.undoes && x.say !== EVENED && x.ops.some((o) => o.f === 'role' && o.v === 'rhythm' && o.was === undefined);", 'return !!x;', 'held', 'found nothing to put back says so'],
   ['"Only today" after two devices had changed its rule: the hour that was taken back is put on top again', 'packages/engine/src/both-parts.ts', 'return !!r && (!stillOf(r.less)(w.c, w.o.id) || (among(r.asked) && !among(r.counts)));', 'return false;', 'both-said', 'its days changed on either device'],
   ['"Only today" after its days were changed, and every day stays moved', 'packages/engine/src/turns.ts', 'if (less && deeds[0].dose) hourBefore(', 'if (false) hourBefore(', 'held', 'after its days were changed'],
   ['"Only today" takes back an hour that somebody gave it since', 'packages/engine/src/since-said.ts', ' || now.rule.at !== last.at) continue;', ') continue;', 'held', 'after its days were changed'],
@@ -25,9 +27,9 @@ const BREAKS = [
   ['"No" leaves the changed hour beside the new one, and it rings twice', 'packages/engine/src/since-said.ts', "if (c.s.get(h.now.id)) out.push", 'if (false) out.push', 'held', 'goes on from what was done since'],
   ['"No" plans again what was ticked', 'packages/engine/src/since-said.ts', 'for (const x of h.days)', 'for (const x of [] as Happening[])', 'held', 'goes on from what was done since'],
   ['"No" begins again what was stopped', 'packages/engine/src/since-said.ts', "if (now.state === 'dropped') return [];", '', 'held', 'goes on from what was done since'],
-  ['what an answer had replaced comes back when the sentence is put back, and it rings twice', 'packages/engine/src/commands.ts', 'for (const x of all) putBack(c, x);', '', 'held', 'put back in any order'],
-  ['an answer that was taken back keeps away what the sentence had made', 'packages/engine/src/twins.ts', ' || c.s.undone(r.change)) return;', ') return;', 'held', 'put back in any order'],
-  ['an Undo that put nothing back says that it did', 'packages/engine/src/commands.ts', 'if (was.length) return { ok: true', 'if (false) return { ok: true', 'held', 'found nothing to put back says so'],
+  ['what an answer had replaced comes back when the sentence is put back, and it rings twice', 'packages/engine/src/commands.ts', 'for (const x of all) putBack(c, x, took.map((t) => t.change));', '', 'held', 'put back in any order'],
+  ['an answer that was taken back keeps away what the sentence had made', 'packages/engine/src/twins.ts', ' || c.s.undone(r.change)) continue;', ') continue;', 'held', 'put back in any order'],
+  ['an Undo that put nothing back says that it did', 'packages/engine/src/commands.ts', 'if (away && !left.length) return', 'if (false) return', 'held', 'found nothing to put back says so'],
   ['a mark that was taken back comes back with the next word about that day', 'packages/engine/src/both-said.ts', 'if (x.say === EVENED) { for', 'if (cancels(x)) continue; if (x.say === EVENED) { for', 'both-said', 'it is left out and not marked as taken'],
   ['a day that is moved after two became one is marked with an old tick', 'packages/engine/src/both-said.ts', "if (o.id === id && o.f !== 'gone') every[o.f] = o.v; continue;", 'void o; continue;', 'both-said', 'taken back and moved after the link'],
   ['a mark that another device took back stays on the one that is left, and nothing rings', 'packages/engine/src/both-said.ts', 'return strayed(c);', 'return undefined;', 'both-said', 'apart, takes back its sentence'],

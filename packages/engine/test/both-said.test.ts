@@ -159,6 +159,9 @@ test('its days changed on either device, and "Only today" tapped on either: thei
     l.t.at(`${D}T10:30`); assert.match((await l.tap(taps, 'Only today')).line!, /today at 22:00, this once/); await l.t.meet(); for (const e of l.t.e) assert.deepEqual([hours(e).map((y) => `${y.rule!.freq} ${y.rule!.on} ${y.rule!.at}`), doses(e, D)], [['week 1,4 20:00'], ['22:00 planned']], `days on ${who}, tapped on ${taps}, ${heard ? 'heard' : 'apart'}`); l.t.stop();
   }
 });
+test('a tick that is taken back where its medicine gave way to the other device: the dose is open again, and nobody is said to have changed it', async () => {
+  for (const first of [0, 1]) { const t = await town(), [x, y] = names(t, first); await t.say(0, DAILY, undefined, x); await t.say(1, DAILY, undefined, y); const ticks = [0, 1].map((i) => tick(t.e[i], D)); const own = await ticks[1]; await t.link(); const u = await t.e[1].run({ do: 'undo', change: own }); assert.ok(u.ok); assert.equal(u.line, undefined, `${first}`); t.stop(); }
+});
 test('one device takes its answer about the medicine back and the other gives one, while apart: the milk stays, and what the line says rings', async () => {
   for (const i of [0, 1]) {
     const l = await everyDay(' and buy milk', A('task', { what: 'Buy milk' })), u = await l.tap(i, 'Only today'); await l.t.e[i].run({ do: 'undo', change: u.change! }); l.t.at(`${D}T10:30`); const w = await l.tap(1 - i, 'Only today'); await l.t.meet(); for (const x of l.stands()) assert.deepEqual(x, ['20:00', '22:00 planned', 'Buy milk'], `${i} took it back`);

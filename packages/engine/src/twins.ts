@@ -64,9 +64,19 @@ export function together(c: Ctx, at: Stamp): Stamp[] {
 }
 
 /** A sentence was taken back and is put back. Where an answer to it stands, what that answer had replaced stays away, or a medicine would ring beside what it was made into (#86, row 56). Where the answer was taken back as well, all of it is there again. */
-export function putBack(c: Ctx, at: Stamp): void {
-  const undone = c.s.history.get(at)?.undoes, id = undone && c.s.history.get(undone)?.from, h = id ? c.s.get(id) : undefined, r = h && !isThing(h) ? replyOf(h) : undefined; if (!id || !r?.change || !r.counts || c.s.undone(r.change)) return;
-  const known = new Set(r.counts.map(timeIn)), still = stillOf(r.less); c.s.agree(id, (x, i) => known.has(timeIn(x.at)) && !c.s.undone(x.at) && still(x, i), 'vidura');
+export function putBack(c: Ctx, at: Stamp, back: Change[]): void {
+  // And the days that somebody had set after "Only today" are taken back: what lies under them is the hour of the sentence, and that answer had taken it off (#86, row 58).
+  const from = (x: Stamp | undefined) => (x ? c.s.history.get(x)?.from : undefined), ids = new Set([from(c.s.history.get(at)?.undoes), ...back.flatMap((x) => x.ops.map((o) => from(o.src)))]);
+  for (const id of ids) {
+    const h = id ? c.s.get(id) : undefined, r = h && !isThing(h) ? replyOf(h) : undefined; if (!id || !r?.change || !r.counts || c.s.undone(r.change)) continue;
+    const known = new Set(r.counts.map(timeIn)), still = stillOf(r.less); c.s.agree(id, (x, i) => known.has(timeIn(x.at)) && !c.s.undone(x.at) && still(x, i), 'vidura');
+  }
+}
+/** The names of these records, where an answer has written all of them down anew as something else ("No, it is no medicine"). An Undo of what was done to them before that puts nothing back. */
+export function madeAnew(c: Ctx, ids: Id[]): string[] | undefined {
+  const by = (id: Id) => { const at = c.s.asWritten(id)?.gone ? c.s.wrote(id, 'gone') : undefined, x = at ? c.s.history.get(at) : undefined; return !!x?.from && !x.undoes && x.say !== EVENED && x.ops.some((o) => o.f === 'role' && o.v === 'rhythm' && o.was === undefined); };
+  if (!ids.length || !ids.every(by)) return undefined;
+  const names = [...new Set(ids.flatMap((id) => { const r = c.s.asWritten(id), t = r && !isThing(r) ? c.s.asWritten(r.thing!) : r; return t && isThing(t) ? [t.name] : []; }))]; return names.length ? names : undefined;
 }
 
 /** Makes every sentence of the last weeks one answer again. Called whenever something from another device came in. `busy`: it is being read here right now, and is looked at afterwards. */

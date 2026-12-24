@@ -21,6 +21,7 @@ const BREAKS = [
   ['what was replaced and is written again in one answer goes once more', 'packages/core/src/store.ts', "?.say === EVENED;", "?.say === 'never';", 'held', 'is said to ring today at 22:00'],
   ['after two Undos what stood first is not back', 'packages/core/src/store.ts', "?.say === EVENED;", "?.say !== 'never';", 'held', 'two Undos in a row'],
   ['that nothing rings tonight any more goes unsaid', 'packages/engine/src/doses.ts', "(out || quiet)", "(out)", 'held', 'from one at night back'],
+  ['"rings again tomorrow" is said where another hour rings today', 'packages/engine/src/doses.ts', "h.thing !== t.id && h.act === 'do'", "false && h.act === 'do'", 'held', 'from one at night back'],
   ['a sentence is forgotten, and the medicine rings on other days', 'packages/engine/src/both-parts.ts', "if (all.some((x) => !x.says)) return undefined;", "for (const x of all) x.says ??= [];", 'both-parts', 'forgetting a sentence'],
   ['an Undo names something that nobody has changed', 'packages/engine/src/both-parts.ts', "o.f !== 'from' || !done.has(o.id)", "true", 'both-parts', 'nothing untrue is said'],
   ['a rule changes by itself when its old changes can no longer be seen', 'packages/engine/src/both-parts.ts', "&& x.w.at >= sure)) return undefined;", "|| true)) return undefined;", 'both-parts', 'a month later nothing'],

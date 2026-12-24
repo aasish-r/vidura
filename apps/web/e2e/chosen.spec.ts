@@ -69,7 +69,8 @@ test('Escape first closes what lies open, and only then goes back to today', asy
 test('a week that is changed keeps the old one until the new one is there', async ({ page, look }) => {
   on(look, 'laptop'); await late(page, 400); await open(page); await watching(page); const title = page.locator('main .week-head h1'); await page.evaluate(() => { const all: string[] = []; Object.assign(globalThis, { titles: all }); const look = () => { const now = document.querySelector('main .week-head h1')?.textContent ?? 'none'; if (all.at(-1) !== now) all.push(now); requestAnimationFrame(look); }; look(); });
   await page.evaluate(() => { location.hash = '#/day/2027-01-04'; }); await expect(title).toHaveText('Week of 4 January'); await page.goBack(); await expect(title).toHaveText('Week of 14 December');
-  expect(await page.evaluate(() => (globalThis as unknown as { titles: string[] }).titles)).toEqual(['Week of 14 December', 'Week of 4 January', 'Week of 14 December']); for (const x of await page.evaluate(() => (globalThis as unknown as { seen: string[] }).seen)) expect(x).toMatch(/^(the same|a) week \| \w+day/);
+  // The page writes a title down with its next frame, and the test can be quicker than that.
+  await expect.poll(() => page.evaluate(() => (globalThis as unknown as { titles: string[] }).titles)).toEqual(['Week of 14 December', 'Week of 4 January', 'Week of 14 December']); for (const x of await page.evaluate(() => (globalThis as unknown as { seen: string[] }).seen)) expect(x).toMatch(/^(the same|a) week \| \w+day/);
 });
 
 test('a block that is pulled quickly comes along, and the browser does not drag the link of its day instead', async ({ page, look, browserName }) => {

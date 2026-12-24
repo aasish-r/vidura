@@ -1,36 +1,38 @@
 # The unblocker's page
 
-24 December, 18:35 UTC. Round 41 (17:05, `issue-100`). Round 42 (18:05, `issue-86j`) is at work.
+24 December, 19:35 UTC. Round 42 (18:05, `issue-86j`). Round 41 (17:05, `issue-100`) left no page here: its closing post is on the board, 18:35.
 
 ## Measures
 
-| | Round 40 | Round 41 |
+| | Round 40 | Round 42 |
 | --- | --- | --- |
-| Runs waiting for a machine | up to 5 minutes | up to 5 minutes, for the Mac |
-| The slowest planted-fault machine of the engine | 857 seconds, two machines | **385 seconds, four machines** |
-| What the engine run waits for now | the Mac, 18 minutes | **the Mac, 18 to 23 minutes**; so the whole run is no shorter yet |
-| Red runs that were chance | none | one web run: a test that trusted 100 ms. Mended |
-| Lives by dice about two or three linked devices | | 649 on the last version of the app, none bad |
-| `step9` waits for one word | more than 20 hours | **more than 21 hours** |
+| Six kinds of runs on one commit | 20 minutes, all green | 20 minutes; **four green, two red by one line each** (e529d246) |
+| Planted faults of the engine, the slowest machine | 857 seconds (two machines) | about 430 (four machines, round 41) |
+| The engine run as a whole | 20 minutes | 13, and it still waits for the Mac, 10 minutes |
+| `step9` waits for one word | more than 20 hours | **more than 22 hours** |
 
 **The LEAD's three beliefs:** (1) The queue: not the choke. (2) True: one word. (3) Not true any more.
 
+**The choke under the choke:** since the teams stopped, each hour puts another branch on a pile that nobody joins, and each hour finds faults that the hour before had made. Round 40's did, and it was green in all six kinds.
+
 ## Done
 
-- **`build/issue-100`** holds all that waits, a fast-forward of `build/step9` and of `issue-86i` bb9cf526. The app is the same from aa59fb19 on. There: web (second try), Android, syncing, evaluation sets and check are green. Engine is on 25b0a29d, which changes one test. ee4c0c4e changes one page test.
-- **#100, rows a, b, c.** What each device had marked before the link is read back from what our own rewrite found, and not guessed. The case "lost" is gone.
-- **An independent reader found three more,** one of them old: one early dose held up every other medicine.
-- **`build/faster` ab80a160:** the planted faults on four machines.
+- **The second reading of the rebuilt answer (#86).** It had a fault of its own: "Only today", tapped on the other linked device, changed every day. **So bb9cf526 must not become `step9`;** c41b5d8b does not have it.
+- Mended beside it: milk and lunch lost when one of two answers is taken back; an answer whose Undo is taken back; the architect's silent dose on #100; a mark that came back when the dose was left out; #86 row 42.
+- **Proposal 050:** two versions that correct each other come to rest.
+- An independent reader, about 1,900 lives. What it found and is not mended: #86 rows 55 to 60. Two of them ring twice.
 
-**Wrong on the way:** the first version of #100 let a taken dose ring again, and two devices write for ever; the reader found both. One of my mends then lost a tick that was put back; the dice found it.
+## Runs on e529d246
+
+Check, Android, syncing and evaluation sets are green. **Web is red by speed** (see below, the session of 19:05 has it). **Engine is red by one planted fault** whose test had gone blunt through my mend; fb26ad32 mends the test, noticed 4 of 4 times here, **and engine has not run again on it.**
 
 ## The critical path to the first testers
 
 1. One word of the LEAD: `git push origin c41b5d8b:refs/heads/build/step9`.
-2. After it, in one line, each holding the one before: `issue-95`, `issue-86h`, `issue-96` e811b0cf, `issue-97` 7cbe95ce, which holds `issue-79`, `issue-99` 8f90c63c, `issue-86i` bb9cf526, and then `issue-100`, which holds them all. **One push does it all, since each is a fast-forward of the one before.** bb9cf526 is green in all six on exactly that commit.
+2. Then one commit that holds all the rest: `issue-100b` with fb26ad32 merged, when its six runs are green. Every branch before it is inside.
 3. The private mend: the LEAD says who reads it and where it goes in.
 4. The security reviewer looks at it. No invite while a critical, high or medium finding is open.
-5. **#100 row e**, still a silent dose; then rows f, h, i; #86 rows 45, 42; #99 row a; #79 row a; #95 rows a, e, f, g; #96 rows a to f; #84.
+5. #100 rows e and j; **#86 rows 55, 56 and 58**, then 45; #99 row a; #79 row a; #95 rows a, e, f, g; #96 rows a to f; #84.
 6. `wish`, after M1's recording; `reminds` with `rings`, `right-person-9b`, `weigh3`; `later-lines` last.
 7. The earlier finds played again, hunt 2, the saved life (#9).
 
@@ -47,16 +49,20 @@
 | `reminds` with `rings` | 23 Dec 15:30 | I1, three rows |
 | How often a real model writes `today` for a named day (#92) | 24 Dec 05:20 | V4, with the next paid run |
 | #100 row e: a mark taken back on one device while the other takes back the sentence, and nothing rings | 24 Dec 17:55 | free, first of all |
-| "One said as the day appears" is near its limit of 3 seconds | 24 Dec 09:43 | nobody yet |
+| "One said as the day appears": 3,052 ms once in five, of 3,000. **It made a web run red** | 24 Dec 09:43 | the session of 19:05 |
 
 ## For the next round
 
-- `issue-100` is the base. **The last mends of #100 have tests and no second reading.**
-- The Mac is what the engine run waits for: starting the simulated iPhone takes 5 to 8 minutes. Round 42 looks at it.
-- Linking 12 medicines of 200 days took twice as long in the reader's measure. Days without a fresh change are left out since; not measured again.
+- Base: `issue-100b` with `issue-86j` fb26ad32 in it (they merge without a clash).
+- `Store.undone` in the core and `idle` in `both-said.ts` were changed after the reader: tests and dice, **no second reading.**
+- **Looked at and left:** a Mac of its own for the iPhone. It would save about a minute; the rest is Apple's simulator starting.
 
 ## Learned
 
+- Green in all six kinds says that the tests agree, and not that the answer is right. The fault of round 40 needed one tap on the second device, and no test had tapped there.
+- Two repairs that each say what a record should be can work against each other. Whoever adds one asks which others write the same field.
+- After a mend, play the planted faults of that file before the big run: one had gone blunt, and it cost a whole engine run.
+- Dice that never check a thing do not find it: mine ran green on a wrong hour until they compared it with the line the person reads.
 - When a value was overwritten by us, look at what the change says it found (`was`). It was there all the time, and three rounds had worked around its absence.
 - A run of the page's planted faults that is cut off leaves its small servers behind, and the next one says "tests fail with nothing broken". Look at port 4173 first.
 - Do not write again what should stay: leave it with the change that made it. A copy with a newer stamp beats what another device did meanwhile.

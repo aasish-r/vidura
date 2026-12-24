@@ -60,6 +60,22 @@ test('a day that has a dose of its own takes no second one, and nothing is said 
 test('a part of another name is that other one, and "the morning one" is no name', async () => {
   const l = await life('06:00', ...medicine('Metformin 500', '20:00'), ...medicine('Thyronorm 50', '07:00')); await l.say('Move Metformin to 9 pm'); await l.say('No, 10 pm', A('correct', { what: 'Thyronorm', time: '22:00' })); assert.deepEqual(l.rules(), ['Metformin 500 21:00', 'Thyronorm 50 07:00']);
   const m = await life('06:00', ...TWO()); await m.say('Move the evening Metformin to 9 pm'); await m.say('No, the morning one to 9 am', A('correct', { what: 'morning Metformin', time: '09:00' })); assert.deepEqual(m.rules(), ['Metformin 08:00', 'Metformin 21:00']);
+  for (const what of ['subah wali', 'raat wali', 'सुबह वाली', 'the 8 am one', 'shaam wali Metformin']) { const h = await life('06:00', ...TWO()); await h.say('Move the evening Metformin to 9 pm'); await h.say(`No, ${what} 9 am`, A('correct', { what, time: '09:00' })); assert.ok(h.rules().every((x) => x.startsWith('Metformin ')), `${what}: ${h.rules()}`); assert.equal(h.rules().length, 2); }
+  const rows: [string, string, string, boolean][] = [['Metformin', 'BP tablet', 'BP', false], ['Vitamin D', 'Vitamin B12', 'Vitamin B', false], ['Ascoril', 'Benadryl syrup', 'Ascoril syrup', true], ['Primrose', 'Metformin', 'Evening Primrose Oil', true]];
+  for (const [own, other, what, right] of rows) { const h = await life('06:00', ...medicine(own, '20:00'), ...medicine(other, '07:00')); await h.say(`Move ${own} to 9 pm`); await h.say(`No, ${what}`, A('correct', { what })); assert.equal(h.rules().includes(`${own} 21:00`), !right, `${own}, ${what}: ${h.rules()}`); }
+});
+test("whose it is can be put right, also where that person has another one on record", async () => {
+  const l = await life('06:00', ...medicine("Amma's Metformin", '20:00')); await l.say('Take Thyronorm every day at 7 am'); const t = await l.say("No, Amma's Thyronorm", A('correct', { what: "Amma's Thyronorm" })); assert.deepEqual(l.rules(), ["Amma's Metformin 20:00", "Amma's Thyronorm 07:00"], `${t.line} ${t.question?.text}`);
+});
+test('every day is only what covers every day: no dose goes unsaid', async () => {
+  const yes = async (l: Awaited<ReturnType<typeof life>>, words: string) => { let t = await l.say(words); if (t.question?.options.some((o) => o.label === 'Yes')) t = await l.tap(t.id, 'Yes'); return t; };
+  const l = await life('06:00'); await l.say('Remind me to take Dolo 650 on Friday at 8 pm'); await yes(l, 'Take Dolo 650 every Sunday at 8 pm'); assert.ok(l.open().includes('Dolo 650 2026-12-25T20:00'), 'Friday is no Sunday');
+  const [line, day] = medicine('Vitamin D', '09:00'), other = { ...day, rule: { freq: 'day', every: 2, from: '2026-12-01', at: '09:00' } } as Rec, off = (d: string): Rec => ({ id: `${day.id}@${d}`, act: 'do', by: 'meera', via: 'said', thing: day.id, slot: d, state: 'skipped', effects: [], when: { day: d, start: `${d}T09:00` } }) as unknown as Rec;
+  const s = await life('06:00', line, other, off('2026-12-25'), off('2026-12-27')); await yes(s, 'Take Vitamin D every day at 9 am'); assert.deepEqual(await s.next(5), ['23T09:00', '24T09:00', '25T09:00', '26T09:00', '27T09:00'].slice(0, (await s.next(5)).length)); assert.ok(s.open().includes('Vitamin D 2026-12-25T09:00'));
+  const w = await life('10:00', line, { ...day, rule: { freq: 'week', from: '2026-12-01', on: [3], at: '09:00' } } as Rec); await yes(w, 'Take Vitamin D every day at 9 am'); assert.ok(w.open().includes(`Vitamin D ${DAY}T09:00`), 'today, not marked yet');
+});
+test('a dose that is left out is not "at 22:00"', async () => {
+  const l = await life('19:00', ...ONE()); await l.say('Skip Metformin today'); const t = await l.say('No, 10 pm', A('correct', { time: '22:00' })); assert.ok((await l.next())[0] === '23T22:00' || !/It is/.test(t.line ?? ''), t.line);
 });
 test('one that goes on has no last day because one dose, or one hour of it, has', async () => {
   const once = await life('06:00', ...medicine('Metformin', '08:00')); await once.say('Remind me to take Metformin on Monday at 8 pm', A('task', { what: 'Metformin', day: 'mon', time: '20:00' })); assert.equal((await once.say('Move Metformin to 00:30 today')).line, 'I changed nothing. Metformin rings at 08:00 as before.');

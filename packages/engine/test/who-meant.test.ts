@@ -181,3 +181,21 @@ test('what is plain stays as quick: no question for one\'s own, for Papa\'s by n
     const l = await life('20:05', meds), t = await l.say(words, by); assert.deepEqual([t.changed, t.question], [true, undefined], `${words}: ${t.line}`); l.e.stop();
   }
 });
+test('"Skip it tomorrow" after a mark, or after today\'s was left out: tomorrow\'s is asked, and it is never said to be in no day while it rings (#86, row 10)', async () => {
+  for (const first of [act('log', 'Metformin'), act('drop', 'Metformin', { day: 'today' })]) for (const what of ['Metformin', 'it']) for (const [words, day] of [['Skip it tomorrow', 'tomorrow'], ['Kal mat dena', 'tomorrow'], ['Skip it on Friday', 'friday']] as const) {
+    const l = await life('20:05', [['Metformin', '20:00']]); await l.say(first.do === 'log' ? 'Took Metformin' : 'Skip Metformin tonight', first); const was = l.doses(), t = await l.say(words, act('drop', what, { day }));
+    assert.deepEqual(l.doses(), was, `${words}: nothing goes before the yes`); assert.match(t.question?.text ?? '', day === 'friday' ? /Fri 25 Dec/ : /Thu 24 Dec/, `${words}: ${t.line}`); await l.tap(t.id, words.startsWith('Kal') ? 'Haan' : 'Yes');
+    const off = day === 'friday' ? 'Metformin 12-25T20:00' : 'Metformin 12-24T20:00'; assert.deepEqual(l.doses(), was.map((x) => x.replace(`${off} planned`, `${off} skipped`)), words); l.e.stop();
+  }
+  // Another one's name, written by a reader, is not what "it" was.
+  const l = await life('20:05', TWO); await l.say('Took Metformin', took('Metformin')); const was = l.doses(); await l.say('Skip it tomorrow', act('drop', 'Thyronorm', { day: 'tomorrow' })); assert.deepEqual(l.doses(), was); l.e.stop();
+});
+test('two are named and one of them was taken: the one for later, or in whose place it was taken, is not marked (#86, row 12)', async () => {
+  const state = (l: string[], name: string) => l.find((x) => x.startsWith(`${name} 12-23`))?.split(' ').at(-1), both = [took('Thyronorm'), took('Metformin')];
+  for (const words of ['Took Thyronorm, Metformin later', 'Took Thyronorm and Metformin later', 'Thyronorm li, Metformin baad mein', 'थायरोनॉर्म ली, मेटफॉर्मिन बाद में', 'Tomé Thyronorm, Metformin más tarde', 'Tomei Thyronorm, Metformin mais tarde', "J'ai pris Thyronorm, Metformin plus tard", 'Thyronorm genommen, Metformin später', 'Ho preso Thyronorm, Metformin più tardi', 'Thyronorm li, Metformin baaki hai', 'Metformin ki jagah Thyronorm le li', 'Metformin ke badle Thyronorm le li']) {
+    const l = await life('20:05', TWO), t = await l.say(words, ...both); assert.deepEqual([state(l.doses(), 'Metformin'), state(l.doses(), 'Thyronorm')], ['planned', 'done'], `${words}: ${t.line} ${t.question?.text}`); l.e.stop();
+  }
+  for (const words of ['Took Thyronorm and Metformin', 'Took Thyronorm, and Metformin an hour later', 'Took Metformin later than usual, Thyronorm as well', 'Tomei Thyronorm e depois Metformin', 'Tomé Thyronorm y luego Metformin', 'Took Thyronorm and Metformin afterwards']) {
+    const l = await life('20:05', TWO), t = await l.say(words, ...both); assert.deepEqual([state(l.doses(), 'Metformin'), state(l.doses(), 'Thyronorm'), t.question], ['done', 'done', undefined], `${words}: ${t.line}`); l.e.stop();
+  }
+});

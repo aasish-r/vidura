@@ -27,6 +27,8 @@ const VERB = w("took|taken|take|had|have|swallowed|popped|gulped|gave|given|got|
 const BETWEEN = w('finally|at|last|down|up|late|early|earlier|just|only|itself|again|too|also|even|right|away|quickly|slowly|somehow|properly|nicely|ok|okay|fine|full|whole|one|half|aakhir|aakhirkar|der|jaldi|poori|puri|tarde|temprano|cedo|tard|tot|spat|fruh|tardi|presto|por|fin|enfin|endlich|finalmente');
 /** "I haven't taken it yet" is still to come: it goes on ringing. "Did not take it today" is another thing, and is left out. */
 const NOT_YET = w('haven t|have not|hasn t|not yet|yet to|still not|abhi tak|ab tak|ippati varaku|abhi nahi+n?|inka|innum|innu|inkaa|aun no|todavia no|ainda nao|pas encore|noch nicht|non ancora');
+/** "Took Thyronorm, Metformin later" (#86, row 12): no word of taking stands beside it, so it is still to come. "Metformin an hour later" tells of what was. "Bad men" is "बाद में" as `flat` spells it. */
+const LATER = w("(?<!(?:^| )(?:hour|hours|hrs?|minutes?|mins?|little|bit|much|ghant\\w*|der|horas?|minutos?|heures?|stunden?|minuten|or[ae]|minuti|poco|pouco|peu|etwas) )(?:later|baad me(?:in)?|bad men|mas tarde|mais tarde|plus tard|spater|piu tardi)|pending|ba+k[ia] hai");
 /** Bought, carried somewhere, taken out of its box, or a habit: nothing was swallowed today. */
 const ELSE = w('i take|we take|(?:once|twice|\\S+ times) (?:a|per|every|each) (?:day|week|month)|bought|buy|ordered|collected|picked up|refilled|usually|normally|generally|always|used to|to work|to school|to the \\S+|to my \\S+|to a \\S+|out of|out from|from the (?:shop|chemist|pharmacy|box|strip|fridge|drawer)|with me|with us|along|khareeda|khareedi|kharida|kharidi|konnanu|konna|vaanginen|vangina|compre|compré|comprei|achete|gekauft|comprato|aksar|hamesha|siempre|sempre|toujours|immer|normalmente');
 /** Two of them, and there are two: each is marked. With another number nobody can tell. */
@@ -35,7 +37,7 @@ const BOTH = w('both|dono|donon|rendu|irandu|dos|ambas|ambos|dois|duas|deux|beid
 const SAYING = w('tell|say|mention|write|note|log|batana|bolna|cheppa\\w*|solla|soll\\w*|decir\\w*|dizer|dire|dirlo|dirti|sagen|erwahnen');
 const LEAVING = w('leaving out|leave out|leaving it out|skipping|not taking|leaving the \\S+(?: tablet)? out');
 const LEFT_NOW = w('skipped|missed|forgot|left|did not|didn t|leaving');
-const SPLIT = /([,;:.!?।()\n–—]+)|\s+(and|but|so|because|since|as|while|then|though|although|&|\+|aur|lekin|magar|par|kyunki|phir|mariyu|kaani|kani|matrum|aana|aanal|y|pero|porque|e|mas|et|mais|car|und|aber|weil|ma|perche|perché)(?=\s)/giu, AND = /^(?:and|&|\+|aur|mariyu|matrum|y|e|et|und)$/i;
+const SPLIT = /([,;:.!?।()\n–—]+)|\s+(and|but|so|because|since|as|while|then|though|although|&|\+|aur|lekin|magar|par|kyunki|phir|mariyu|kaani|kani|matrum|aana|aanal|y|pero|porque|e|mai?s(?! tarde)|et|car|und|aber|weil|ma|perche|perché)(?=\s)/giu, AND = /^(?:and|&|\+|aur|mariyu|matrum|y|e|et|und)$/i;
 interface Part { text: string; s: string; and: boolean; meds: Medicine[]; verb: boolean; about: boolean; days: Day[]; vague: boolean; gap: boolean; pure: boolean }
 /** Which of these words of a part say the day, and is there anything between them and the tablet that may own the day itself? "The tablet the doctor gave me on Monday." */
 function between(s: string, today: Day, now: string, medsOf: (x: string) => boolean): boolean {
@@ -57,7 +59,7 @@ export function takings(said: string, meds: Medicine[], today: Day, now: string)
     const p = own[i], next = own[i + 1], prev = own[i - 1]; if (next?.and && !p.days.length && (!p.verb || !next.verb) && next.days.length) { p.days = next.days; p.gap ||= next.gap; }
     if (p.and && !p.verb && !p.days.length && prev?.days.length && prev.days.some((d) => d !== today)) { p.days = [...new Set([...prev.days, today])].sort() as Day[]; }
   }
-  const all = flat(plain), unsure = UNSURE.test(all) || (/[?？]/.test(said)), state = (p: Part): Taking['is'] | undefined => (!p.meds.length && SAYING.test(p.s) ? undefined : TO_COME.test(p.s) || NOT_YET.test(p.s) || (ELSE.test(p.s) && !LEFT_NOW.test(p.s)) ? 'doubt' : !p.verb && /(?:^| )(?:not|nahi+n?|no) /.test(p.s) ? 'doubt' : leftOut(p.text) || LEAVING.test(p.s) ? 'left' : p.verb || tookIt(p.text.replace(/(?:khatt?a?m|band|खत्म|बंद) ho ga\S*/giu, ' ')) ? 'taken' : undefined);
+  const all = flat(plain), unsure = UNSURE.test(all) || (/[?？]/.test(said)), state = (p: Part): Taking['is'] | undefined => (!p.meds.length && SAYING.test(p.s) ? undefined : TO_COME.test(p.s) || NOT_YET.test(p.s) || (ELSE.test(p.s) && !LEFT_NOW.test(p.s)) ? 'doubt' : !p.verb && p.meds.length && LATER.test(p.s) ? 'doubt' : !p.verb && /(?:^| )(?:not|nahi+n?|no) /.test(p.s) ? 'doubt' : leftOut(p.text) || LEAVING.test(p.s) ? 'left' : p.verb || tookIt(p.text.replace(/(?:khatt?a?m|band|खत्म|बंद) ho ga\S*/giu, ' ')) ? 'taken' : undefined);
   const states = own.map(state), of = (i: number): Taking => {
     let is = states[i], j = i; const unsaid = states.every((x) => !x); if (!is) { const near = [...own.keys()].filter((k) => states[k] && k < i).at(-1) ?? [...own.keys()].find((k) => states[k]); is = near === undefined ? 'taken' : states[near]; }
     // "Forgot it yesterday but took it now": what comes last about the same tablet is how it stands.

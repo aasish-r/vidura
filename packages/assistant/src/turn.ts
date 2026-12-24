@@ -599,6 +599,8 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
       }
       when.day = days[0];
     }
+    // "Skip it tomorrow", said of the dose that was marked or left out just now: the medicine is meant, and its days are asked. Today's dose is not in tomorrow, and "not in your day" was said of one that rings (#86, row 10).
+    const justNow = d.do === 'drop' && !found && !near && ((when.day && when.day > h.me.today) || when.week || when.month || when.untilDay) ? meds.find((m) => m.at && (h.me.here ?? h.me.last)?.id.startsWith(`${m.id}@`) && (it || fold(m.name) === fold(d.what.trim()))) : undefined; if (justNow) { p.deeds.push({ ...d, id: justNow.id, dose: justNow.name, what: justNow.name, when }); continue; }
     if (found) {
       const m = 'm' in found ? found.m : undefined, marks = d.do === 'log' || d.do === 'done', day = marks ? (when.day && when.day < h.me.today ? when.day : h.me.today) : when.day;
       if (!m) {

@@ -260,7 +260,7 @@ const BREAKS = [
   ['a second name makes a second person without a question', 'packages/assistant/src/turn.ts', 'if (known.length === 1) { wonder(', 'if (known.length === 99) { wonder(', 'owes', 'a name with a second name'],
   ['money paid to a person is a purchase called by a name', 'packages/engine/src/deeds.ts', 'x: Deed = of.length === 1 ?', 'x: Deed = of.length === 99 ?', 'owes', 'read on the device alone'],
   ['a rent that was paid is due again', 'packages/engine/src/deeds.ts', "&& this.due(x, minor, currency, day)) return;", '&& false) return;', 'owes', 'a rent that was paid'],
-  ['any payment with the word rent in it is the rent', 'packages/engine/src/deeds.ts', '|| fold(nameOf(this.c.s, p))) === said;', "|| fold(nameOf(this.c.s, p))).split(' ').some((w) => said.includes(w));", 'owes', 'a rent that was paid'],
+  ['any payment with the word rent in it is the rent', 'packages/engine/src/deeds.ts', 'billName(nameOf(this.c.s, p)) === said;', "billName(nameOf(this.c.s, p)).split(' ').some((w) => said.includes(w));", 'owes', 'a rent that was paid'],
   ['what is added to a fund is all it holds', 'packages/engine/src/deeds.ts', '    if (x.flow) {', '    if (false) {', 'owes', 'put into a fund'],
   ['what is told after a balance is lost in it', 'packages/core/src/lines.ts', "of !== `${r.when.day}T23:59` && told", 'false', 'owes', 'nothing that came after'],
   ['the end of a day does not hold all of that day', 'packages/core/src/lines.ts', "of !== `${r.when.day}T23:59` && told", 'told', 'owes', 'nothing that came after'],

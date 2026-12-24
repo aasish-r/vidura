@@ -43,7 +43,7 @@ const NO_NAME = /^(?:the|my|one|s|am|pm|baje|uhr|w[ao]l[aie]|meri|वाली|�
 
 /** `home`: the currency they live in. A payment in another one is its own line, and is never added in. */
 export function file(c: Ctx, deeds: Deed[], from: Id, home: string, here?: Go): Filed {
-  const f = new Filing(c, new Draft({ s: c.s, me: c.w.me, pack: packOf(home), today: c.today }), from, here), debt = (d: Deed) => Number(!!d.owes || !!d.part); f.goes = new Set(deeds.flatMap((d) => d.replaces ?? [])); for (const d of [...deeds].sort((a, b) => debt(a) - debt(b))) f.one(d);   // what is owed may be a part of a payment beside it
+  const f = new Filing(c, new Draft({ s: c.s, me: c.w.me, pack: packOf(home), today: c.today }), from, here), debt = (d: Deed) => Number(!!d.owes || !!d.part), moves = deeds.some((d) => d.do === 'move' && d.dose), last = (d: Deed) => debt(d) + (moves && d.dose && (d.do === 'log' || d.do === 'done') ? 2 : 0); f.goes = new Set(deeds.flatMap((d) => d.replaces ?? [])); for (const d of [...deeds].sort((a, b) => last(a) - last(b))) f.one(d);   // what is owed may be a part of a payment beside it. A dose that was taken is marked after its hour is moved: the other way round it would ring once more
   // Of one medicine everything that was said is done, or nothing: half of "the evening one to ten and the morning one to eight" is another plan than anybody had.
   const not = new Set(deeds.filter((d) => !f.keepsTo(d)).map((d) => f.medicineOf(d) ?? d)), cannot = deeds.flatMap((d, i) => (not.has(f.medicineOf(d) ?? d) ? [i] : [])); return cannot.length ? { recs: [], forget: [], cannot } : f.out();
 }
@@ -72,6 +72,7 @@ class Filing {
     if (x.do !== 'move' && x.do !== 'correct') return true;
     // An open dose that is put to an hour that is over would be silent (#86, row 19).
     if (this.d.records().some((r) => !isThing(r) && r.act === 'do' && r.state === 'planned' && !!r.when.start && r.when.start <= c.now.slice(0, 16) && isDose(c.s, r) && fold(doseName(c.s, r).trim()) === name && r.when.start !== this.wasAt(r))) return false;
+    if (this.d.records().some((r) => isThing(r) && r.role === 'rhythm' && r.state !== 'dropped' && !!r.rule?.at && r.rule.from === r.rule.until && `${r.rule.from}T${r.rule.at}` <= c.now.slice(0, 16) && isDose(c.s, r) && fold(doseName(c.s, r).trim()) === name && c.s.find(r.id)?.rule?.at !== r.rule.at && !!c.s.find(r.id))) return false;
     // Put on a day that has a dose of its own, nothing is moved, and the day it was taken from still has its dose.
     if (x.do === 'move' && w.day && !(w.at && w.day === c.today)) { const of = new Set(this.hours(name).map((t) => t.id)); if (!this.d.records().some((r) => of.has(r.id) || (!isThing(r) && of.has(r.thing!)))) return false; }
     if (!w.at) return true; const has = (at?: string) => at?.slice(11) === w.at;

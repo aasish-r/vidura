@@ -100,6 +100,14 @@ test('a dose is not moved to an hour that is over, and one that was taken is not
   // One that rang and was not taken still moves to an hour that is ahead.
   const late = await life('20:05', ...ONE()); assert.ok((await late.say('Move Metformin to 9 pm today', A('move', { what: 'Metformin', time: '21:00', day: 'today' }))).change); assert.deepEqual(await late.next(2), ['23T21:00', '24T20:00']);
 });
+test('a dose of one day is not put right to an hour that is over', async () => {
+  const l = await life('10:00'); await l.say('Milk 60', A('spend', { what: 'milk', amount: '60' })); await l.say('Remind me to take Dolo 650 today at 9 pm'); assert.deepEqual(await l.next(), ['23T21:00']); const t = await l.say('No, 9 am', A('correct', { time: '09:00' })); assert.equal(t.change, undefined, t.line); assert.doesNotMatch(t.line ?? '', /changed it/); assert.deepEqual(await l.next(), ['23T21:00']);
+  assert.ok((await l.say('Remind me to take Crocin today at 8 pm')).change); await l.say('No, 9:30 pm', A('correct', { time: '21:30' })); assert.deepEqual(await l.next(), ['23T21:00', '23T21:30'], 'to an hour ahead as before');
+});
+test('a dose that was taken does not ring again because its hour is moved in the same sentence', async () => {
+  const acts = [A('log', { what: 'morning Metformin' }), A('move', { what: 'morning Metformin', time: '11:00' })];
+  for (const by of [acts, [...acts].reverse()]) { const l = await life('10:00', ...TWO()); await l.say('Took the morning Metformin, and move it to 11 am from now on', ...by); assert.deepEqual(await l.next(), ['23T20:00', '24T11:00', '24T20:00']); assert.equal(l.e.store.between(DAY, DAY).filter((h) => h.state === 'done' && isDose(l.e.store, h)).length, 1); }
+});
 test('what is right is done as before', async () => {
   const rows: [string, Act, string[]][] = [['Move Metformin to 9 pm', A('move', { what: 'Metformin', time: '21:00' }), ['23T21:00', '24T21:00', '25T21:00']], ['Move Metformin to 9 pm today', A('move', { what: 'Metformin', time: '21:00', day: 'today' }), ['23T21:00', '24T20:00', '25T20:00']], ['Move Metformin to 1 am', A('move', { what: 'Metformin', time: '01:00' }), ['24T01:00', '25T01:00', '26T01:00']]];
   for (const [words, act, want] of rows) { const l = await life('10:00', ...ONE()), t = await l.say(words, act); assert.ok(t.change, `${words}: ${t.line}`); assert.deepEqual(await l.next(), want, words); await l.e.run({ do: 'undo', change: t.change! }); assert.deepEqual(await l.next(), ['23T20:00', '24T20:00', '25T20:00'], words); }

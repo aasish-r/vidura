@@ -157,6 +157,7 @@ test('a long number never leaves, however it is written', async () => {
 });
 test('a number behind "#" is hidden whole, also where it looks like a date and a sum', () => {
   for (const [s, out] of [['folio #1/1/20 1000000!', 'folio #ACCOUNT1!'], ['#1/1/20 1000000', '#ACCOUNT1'], ['order #17/12/2026, 28,000', 'order #ACCOUNT1']]) { const m = new Mask(me); assert.equal(m.hide(s), out); assert.equal(m.show(out).text, s); assert.deepEqual(leaks(out, me), [], s); }
+  for (const s of ['book table #4, 25/12/2026 19:30', 'Metformin #1 24/12/2026 09:00']) { const m = new Mask(me), out = m.hide(s); assert.match(out, /2[45]\/12 of 2026 and \d\d:\d\d/); assert.equal(m.show(out).text, s); assert.deepEqual(leaks(out, me), [], s); }
   // Without the sign it is a date and a sum, as before. And the last gate holds back what it held back.
   const m = new Mask(me); assert.equal(m.hide('1/1/20 1000000'), '1/1 of 20 and AMOUNT1'); assert.ok(leaks('folio #1/1 of 20 and AMOUNT1', me).includes('number'));
 });

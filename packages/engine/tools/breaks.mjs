@@ -18,7 +18,10 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
-  ['a number behind "#" is taken for a date', 'packages/assistant/src/mask.ts', "text[at - 1] === '#' ? null : pieces(run)", "pieces(run)", '../assistant/jobs', 'a number behind'],
+  ['a day behind a short number with "#" is hidden from the reader', 'packages/assistant/src/mask.ts', " && read?.[0].kind === 'when' ? null", " ? null", '../assistant/jobs', 'a number behind'],
+  ['a dose of one day is put to an hour that is over', 'packages/engine/src/deeds.ts', "c.s.find(r.id)?.rule?.at !== r.rule.at && !!c.s.find(r.id))) return false;", "false)) return false;", 'held', 'a dose of one day is not put right'],
+  ['a dose that was taken rings again at its new hour', 'packages/engine/src/deeds.ts', "(d.do === 'log' || d.do === 'done') ? 2 : 0", "false ? 2 : 0", 'held', 'does not ring again'],
+  ['a number behind "#" is taken for a date', 'packages/assistant/src/mask.ts', "text[at - 1] === '#' && read?.[0].kind === 'when' ? null : read", "read", '../assistant/jobs', 'a number behind'],
   ['a dose is moved to an hour that is over, and is silent', 'packages/engine/src/deeds.ts', "&& r.when.start !== this.wasAt(r))) return false;", "&& false)) return false;", 'held', 'moved to an hour that is over'],
   ['a dose that was taken is moved, and said to ring', 'packages/engine/src/deeds.ts', "x.do === 'correct' || undefined).some(has);", "true).some(has);", 'held', 'moved to an hour that is over'],
   ['"the evening one" of a single evening moves the daily one', 'packages/assistant/src/other-hour.ts', "if (rings.length && by && d.do !== 'drop' && !(ever && by.length))", "if (false)", 'other-hour', 'only a single evening has one'],

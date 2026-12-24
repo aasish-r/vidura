@@ -201,7 +201,7 @@ export function mends(r: Reading, said: string, last: string | undefined): Readi
   // "Every day at 20:00", then "No, every day at 23:30": the words that both share are a time and no name. A medicine was called "Every day" from then on. "Metformin every day" is Metformin, and a day care stays one.
   let n = named.length; while (n && ofTime(named[n - 1])) n--; if (!n) return r;
   // Only from "every" on: the night of "Panadol Night" and of a book club on Friday night are their own.
-  const every = named.findIndex((w, i) => i >= n && everySaid(w)); if (every > 0) named.length = every;
+  const every = named.findIndex((w, i) => i >= n && (everySaid(w) || (/^(?:today|tonight|tomorrow)$/i.test(w) && !/^(?:for|of)$/i.test(named[i - 1] ?? '')))); if (every > 0) named.length = every;
   const about = (a: Act) => stem(a.what).some((x) => before.includes(x)), it = (a: Act) => !a.what.trim() || /^(?:it|that|this|the last one)$/i.test(a.what.trim());
   return { ...r, acts: r.acts.map((a) => ((a.do === 'done' || a.do === 'log') && about(a) ? { ...a, do: 'correct' as const } : a.do === 'correct' && it(a) ? { ...a, what: named.join(' ') } : a)) };
 }

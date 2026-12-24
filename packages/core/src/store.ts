@@ -298,7 +298,8 @@ export class Store {
     const regs = Object.values(this.regs.get(source) ?? {}); if (!regs.length || regs.some((r) => this.log.lacks(r.at))) this.log.whole();
     return (this.made.get(source) ?? []).map((k) => this.log.get(k)!);
   }
-  undone(at: Stamp): boolean { if (this.log.lacks(at)) this.log.whole(); return this.undoings.has(at); }
+  /** Taken back, and that was not taken back itself. */
+  undone(at: Stamp): boolean { if (this.log.lacks(at)) this.log.whole(); return (this.undoings.get(at) ?? []).some((u) => !this.undone(u)); }
   private noted(): void { this.made.clear(); this.undoings.clear(); for (const [k, c] of this.log) this.note(k, c); }
   private note(key: string, c: Change): void {
     const add = (m: Map<string, string[]>, k: string) => { const had = m.get(k); if (had) had.push(key); else m.set(k, [key]); };

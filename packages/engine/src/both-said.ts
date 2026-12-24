@@ -66,8 +66,8 @@ function acts(c: Ctx, t: Thing, d: Day, { of, back, cancels }: Past): Act[] {
   const base = Object.fromEntries(stands), up = first.gone, off = !!up && back(up.src) !== !!up.v;     // taken off, or put there by something that was taken back
   let out: Act[] = (base.act || base.did) && !off ? [{ at: [...MARK.map((f) => base[f]?.src ?? '0'), up?.v ? '0' : up?.src ?? '0'].sort().at(-1)!, t, set: Object.fromEntries(Object.entries(base).map(([f, x]) => [f, x.v])) }] : [];
   for (const x of seen) {
-    if (x.say === EVENED || cancels(x)) continue;
-    const ops = x.ops.filter((o) => o.id === id && (!o.src || o.src === x.at || !!x.undoes)), set = Object.fromEntries(ops.filter((o) => o.f !== 'gone').map((o) => [o.f, o.v])), was = { ...every }, gone = ops.find((o) => o.f === 'gone'); Object.assign(every, set); if (x.undoes || back(x.at)) continue;
+    if (x.say === EVENED) continue;
+    const ops = x.ops.filter((o) => o.id === id && (!o.src || o.src === x.at || !!x.undoes)), set = Object.fromEntries(ops.filter((o) => o.f !== 'gone').map((o) => [o.f, o.v])), was = { ...every }, gone = ops.find((o) => o.f === 'gone'); Object.assign(every, set); if (x.undoes || back(x.at)) continue;     // an Undo is no deed, but what it put back lies there from then on
     // Marked once more after it was taken off, only what differs was written, and the rest is what lay there.
     if (gone?.v) { out = []; continue; }
     out.push({ at: x.at, t, set: gone ? Object.fromEntries(Object.entries({ ...was, ...set }).filter(([, v]) => v !== undefined)) : set });

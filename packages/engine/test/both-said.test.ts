@@ -371,3 +371,16 @@ test('and where nobody did anything in between, taking the Undo back marks it ag
     const back = (await t.e[i].run({ do: 'undo', change: at })).change!; assert.ok((await t.e[i].run({ do: 'undo', change: back })).ok); await t.meet(); for (const e of t.e) { assert.deepEqual(doses(e, D).map((z) => z.slice(6)), ['done'], `${first}, ${i}, ${text}`); assert.deepEqual(await rings(e, D), []); } t.stop();
   }
 });
+test('an answer about a medicine that is taken back and put back again rings as it says, on linked devices', async () => {
+  for (const i of [0, 1]) {
+    const l = await everyDay(), u = await l.tap(i, 'Only today'), e = l.t.e[i], back = await e.run({ do: 'undo', change: u.change! }); assert.ok((await e.run({ do: 'undo', change: back.change! })).ok); await l.t.meet(); for (const x of l.stands()) assert.deepEqual(x, ['20:00', '22:00 planned', ''], `on ${i}`); l.t.stop();
+    const W = 'Remind me to take Zorbix every day at 9 pm', t = await town(); await t.link(); await t.e[0].say(W); await t.e[0].idle(); await t.meet(); const id = t.e[0].store.between(D, D).find((h) => h.act === 'said' && h.text === W)!.id, z = t.e[i]; t.cut();
+    await z.run({ do: 'choose', turn: id, key: 'no' }); const off = await z.run({ do: 'undo', change: (await z.once('turn', { id })).change! }); await z.run({ do: 'undo', change: off.change! }); await t.meet(); for (const x of t.e) assert.deepEqual(hours(x).map((y) => `${y.name} ${y.rule!.at}`), ['Take Zorbix 21:00'], `on ${i}`); t.stop();
+  }
+});
+test('moved, taken back, ticked, taken back, and then left out: it is left out and not marked as taken', async () => {
+  for (const first of [0, 1]) for (const i of [0, 1]) {
+    const t = await linked(first), e = t.e[i], undo = async (change: string) => { assert.ok((await e.run({ do: 'undo', change })).ok); }; t.at(`${D}T19:00`);
+    await undo((await e.run({ do: 'move', id: e.store.between(D, D).find((h) => h.slot)!.id, day: D, at: '22:00' })).change!); await undo(await tick(e, D)); await t.say(i, 'Skip Metformin today', skip); await t.meet(); for (const x of t.e) assert.deepEqual(doses(x, D).map((z) => z.slice(6)), ['skipped'], `${first}, ${i}`); t.stop();
+  }
+});

@@ -74,6 +74,14 @@ test('every day is only what covers every day: no dose goes unsaid', async () =>
   const s = await life('06:00', line, other, off('2026-12-25'), off('2026-12-27')); await yes(s, 'Take Vitamin D every day at 9 am'); assert.deepEqual(await s.next(5), ['23T09:00', '24T09:00', '25T09:00', '26T09:00', '27T09:00'].slice(0, (await s.next(5)).length)); assert.ok(s.open().includes('Vitamin D 2026-12-25T09:00'));
   const w = await life('10:00', line, { ...day, rule: { freq: 'week', from: '2026-12-01', on: [3], at: '09:00' } } as Rec); await yes(w, 'Take Vitamin D every day at 9 am'); assert.ok(w.open().includes(`Vitamin D ${DAY}T09:00`), 'today, not marked yet');
 });
+test('a weekly one with a last day that is set again goes on: one record, and it rings once', async () => {
+  const [line, day] = medicine('Vitamin D', '09:00'), l = await life('06:00', line, { ...day, rule: { freq: 'week', from: '2026-12-01', until: '2026-12-29', on: [1], at: '09:00' } } as Rec); let t = await l.say('Take Vitamin D every Monday at 9 am'); if (t.question?.options.some((o) => o.label === 'Yes')) t = await l.tap(t.id, 'Yes');
+  assert.deepEqual(l.rules(), ['Vitamin D 09:00'], t.line); assert.deepEqual(l.open(20), ['Vitamin D 2026-12-28T09:00', 'Vitamin D 2027-01-04T09:00', 'Vitamin D 2027-01-11T09:00']);
+});
+test('a course that gets another last day is still one record', async () => {
+  const [line, day] = medicine('Vitamin D', '09:00'), l = await life('06:00', line, { ...day, rule: { freq: 'day', from: '2026-12-01', until: '2026-12-25', at: '09:00' } } as Rec); let t = await l.say('Take Vitamin D every day at 9 am until 28 December'); if (t.question?.options.some((o) => o.label === 'Yes')) t = await l.tap(t.id, 'Yes');
+  assert.deepEqual(l.rules(), ['Vitamin D 09:00'], t.line); assert.equal(l.open(20).length, 6, `${t.line}: the 23rd to the 28th`);
+});
 test('a dose that is left out is not "at 22:00"', async () => {
   const l = await life('19:00', ...ONE()); await l.say('Skip Metformin today'); const t = await l.say('No, 10 pm', A('correct', { time: '22:00' })); assert.ok((await l.next())[0] === '23T22:00' || !/It is/.test(t.line ?? ''), t.line);
 });

@@ -103,7 +103,7 @@ test('a reminder that waited for the yes becomes the question after a no, and wi
   assert.equal((await again(e, gas.id)).question?.text, 'This page cannot ring. When is it for?'); assert.equal((await again(e, other.id)).unread, 'held');
 });
 test('two medicines of which one is only for today: the other one stays', async () => {
-  const { e } = person('2026-12-22T09:40'); await no(e); const t = await e.say('thyroid tablet at 6 before breakfast and BP tablet at 9 after dinner'); for (const o of t.question?.options ?? []) await e.run({ do: 'choose', turn: t.id, key: o.key }); assert.deepEqual(doses(e), ['Thyroid tablet 06:00', 'BP tablet 21:00']);
+  const { e } = person('2026-12-22T09:40'); await no(e); const t = await e.say('thyroid tablet at 6 before breakfast and BP tablet at 9 after dinner'); assert.ok(!t.question?.options.some((o) => o.label === 'Only today'), 'of two, nobody could tell which one it means'); for (const o of t.question?.options ?? []) await e.run({ do: 'choose', turn: t.id, key: o.key }); assert.deepEqual(doses(e), ['Thyroid tablet 06:00', 'BP tablet 21:00']);
 });
 test('"One thing has no day", and right under it stands which one', async () => {
   const { e, to } = person('2026-12-10T09:40'); await no(e); await e.say('Call the landlord'); to('2026-12-22T21:30'); const d = await e.once('day', { day: '2026-12-22' }); assert.equal(d.empty, 'Nothing is fixed today. One thing has no day.'); assert.deepEqual(d.loose?.map((r) => [r.name, r.go]), [['Call the landlord', { to: 'task', id: e.store.things('task')[0].id }]]);

@@ -38,50 +38,52 @@ const time = (at: Stamp | undefined): number => (at ? timeOf(at) : 0), src = (c:
 const dayOf = (c: Ctx, id: Id): Happening | undefined => (c.s.forgotten.has(id) || c.s.isOff(id) ? undefined : c.s.get(id) as Happening | undefined);
 const HOUR = 3_600_000_000, MARK = ['state', 'when', 'moves', 'did'];
 /** All that was written, in one walk. Only what can still be undone: what is older is read by nobody, and a day that needs it is left as it stands. */
-interface Past { of: Map<Id, Change[]>; here: ReadonlySet<Stamp>; back: (at: Stamp) => boolean }
+/** `cancels`: an Undo of something that is told of here, so neither of the two needs to be played. */
+interface Past { of: Map<Id, Change[]>; back: (at: Stamp) => boolean; cancels: (x: Change) => boolean }
 function past(c: Ctx, ids: Set<Id>): Past {
-  const of: Past['of'] = new Map(), here = new Set<Stamp>(), by = new Map<Stamp, Stamp[]>();
+  const of: Past['of'] = new Map(), here = new Set<number>(), by = new Map<number, Stamp[]>();
   for (const x of c.s.history.fresh()) {
-    here.add(x.at);
-    if (x.undoes) by.set(x.undoes, [...by.get(x.undoes) ?? [], x.at]);
+    here.add(timeOf(x.at)); if (x.undoes) { const k = timeOf(x.undoes); by.set(k, [...by.get(k) ?? [], x.at]); }
     for (const o of x.ops) { const k = o.id.indexOf('@'); if (k > 0 && ids.has(o.id.slice(0, k))) { const had = of.get(o.id); if (!had) of.set(o.id, [x]); else if (had.at(-1) !== x) had.push(x); } }
   }
-  const back = (at: Stamp): boolean => (by.get(at) ?? []).some((u) => !back(u)); return { of, here, back };     // taken back, and that was not taken back itself
+  // Linking gives what a device did before new names, and an Undo from before keeps the old one. The time in both is the same, to the millionth of a second.
+  const back = (at: Stamp): boolean => (by.get(timeOf(at)) ?? []).some((u) => !back(u)); return { of, back, cancels: (x) => !!x.undoes && here.has(timeOf(x.undoes)) };     // taken back, and that was not taken back itself
 }
 type Act = { at: Stamp; t: Thing; set: Record<string, unknown> };
-/** What people did to this day of one of them, without what was taken back. `lost`: some of it is too old, or was done before the devices were linked. Then the record itself is all there is. */
-function acts(c: Ctx, t: Thing, d: Day, { of, here, back }: Past, known: ReadonlySet<Stamp>): { acts: Act[]; lost?: true } {
-  const id = occ(t.id, d), r = raw(c, id) as unknown as Record<string, unknown> | undefined; if (!r || c.s.newer(id)) return { acts: [] };
-  // Linking gives what a device did before new names, so an Undo of that names something that nobody finds. Then it is a deed like any other: it says how the day should be.
-  const mine = (of.get(id) ?? []).filter((x) => x.say !== EVENED && !(x.undoes && here.has(x.undoes))).sort((a, b) => (a.at < b.at ? -1 : 1)), regs = c.s.regs.get(id) ?? {}, last = MARK.map((f) => regs[f]?.src ?? '0').sort().at(-1)!;
-  if (mine.some((x) => x.ops.some((o) => o.id === id && o.f === 'state' && o.v === undefined)) || MARK.some((f) => regs[f] && regs[f].src !== '0' && !known.has(regs[f].src))) {
-    // Somebody took it back after the link: whatever it was, there is nothing of it.
-    const off = isOff(c, id) ? c.s.history.get(c.s.wrote(id, 'gone') ?? '') : undefined; if (off && off.by !== 'vidura' && off.say !== EVENED) return { acts: [] };
-    return { acts: isOff(c, id) ? [] : [{ at: last, t, set: r }], lost: true };
-  }
-  let out: Act[] = []; const every: Record<string, unknown> = {};
-  for (const x of mine) {
-    const ops = x.ops.filter((o) => o.id === id && (!o.src || o.src === x.at || !!x.undoes)), set = Object.fromEntries(ops.filter((o) => o.f !== 'gone').map((o) => [o.f, o.v])), was = { ...every }, gone = ops.find((o) => o.f === 'gone'); Object.assign(every, set); if (back(x.at)) continue;
-    // Taken back before the devices were linked: of that, the others hear only that it is gone. Marked once more after it, only what differs was written, and the rest is what lay there.
-    if (gone?.v) { out = x.undoes ? out.filter((y) => timeOf(y.at) !== timeOf(x.undoes!)) : []; continue; }
+/** What people did to this day of one of them, without what was taken back. */
+function acts(c: Ctx, t: Thing, d: Day, { of, back, cancels }: Past): Act[] {
+  const id = occ(t.id, d), r = raw(c, id) as unknown as Record<string, unknown> | undefined; if (!r || c.s.newer(id)) return [];
+  const seen = [...of.get(id) ?? []].sort((a, b) => (a.at < b.at ? -1 : 1)), regs = c.s.regs.get(id) ?? {}, first: Record<string, { v: unknown; src: Stamp }> = {};
+  // Some of it is too old, or was done before the devices were linked, and no change tells of it here. But each change says what it found, this file's own too. So what lay there before the first one is known, and nothing that was worked out here is taken for a deed (#100).
+  for (const x of seen) for (const o of x.ops) if (o.id === id && !first[o.f]) first[o.f] = { v: o.was, src: o.wasSrc ?? '0' };
+  for (const f of new Set([...Object.keys(r), ...Object.keys(regs)])) if (f !== 'id') first[f] ??= { v: f === 'gone' ? isOff(c, id) || undefined : r[f], src: regs[f]?.src ?? '0' };
+  const lay = Object.entries(first).filter(([f, x]) => f !== 'gone' && x.v !== undefined), every: Record<string, unknown> = Object.fromEntries(lay.map(([f, x]) => [f, x.v])), stands = lay.filter(([, x]) => !back(x.src));
+  // An Undo of what no change tells of here gives back what lay under it, with its own time. So both devices play the same, whichever of them saw it.
+  for (const x of seen) if (x.undoes && !cancels(x) && !back(x.at)) for (const o of x.ops) if (o.id === id && o.f !== 'gone' && o.v !== undefined) stands.push([o.f, { v: o.v, src: o.src ?? '0' }]);
+  const base = Object.fromEntries(stands), up = first.gone, off = !!up && back(up.src) !== !!up.v;     // taken off, or put there by something that was taken back
+  let out: Act[] = base.act && !off ? [{ at: [...MARK.map((f) => base[f]?.src ?? '0'), up?.v ? '0' : up?.src ?? '0'].sort().at(-1)!, t, set: Object.fromEntries(Object.entries(base).map(([f, x]) => [f, x.v])) }] : [];
+  for (const x of seen) {
+    if (x.say === EVENED || cancels(x)) continue;
+    const ops = x.ops.filter((o) => o.id === id && (!o.src || o.src === x.at || !!x.undoes)), set = Object.fromEntries(ops.filter((o) => o.f !== 'gone').map((o) => [o.f, o.v])), was = { ...every }, gone = ops.find((o) => o.f === 'gone'); Object.assign(every, set); if (x.undoes || back(x.at)) continue;
+    // Marked once more after it was taken off, only what differs was written, and the rest is what lay there.
+    if (gone?.v) { out = []; continue; }
     out.push({ at: x.at, t, set: gone ? { ...was, ...set } : set });
   }
-  return { acts: out };
+  return out;
 }
 /** The days of the one that stays, as if everything had been done to it alone: all that was done to any of these and not taken back, played again in the order in which it was done.
  *  What was taken stays taken until somebody who saw that says otherwise (`did`), whatever another device planned meanwhile. A day that was left out or moved before another one of them was told rings.
  *  Nothing is patched, so an Undo, one that is taken back, and a mark that comes late are the same question, asked again. Returns what differs from what is written. */
 function marks(c: Ctx, to: Thing, group: Thing[], p: Past, only?: 'done'): { set: Put[]; gone: Id[] } {
-  const set: Put[] = [], gone: Id[] = [], ids = new Set(group.map((t) => t.id)), all = [...p.of].filter(([k]) => ids.has(k.slice(0, k.indexOf('@')))), known = new Set([...p.of.values()].flatMap((xs) => xs.map((x) => x.at))), of = new Set(all.map(([k]) => k.slice(k.indexOf('@') + 1)));
+  const set: Put[] = [], gone: Id[] = [], ids = new Set(group.map((t) => t.id)), all = [...p.of].filter(([k]) => ids.has(k.slice(0, k.indexOf('@')))), of = new Set(all.map(([k]) => k.slice(k.indexOf('@') + 1)));
   for (const t of group) for (const h of c.s.touching(t.id)) if (h.thing === t.id && h.slot && h.id === occ(t.id, h.slot)) of.add(h.slot);
   // One that is only planned, of something that is gone, is found by nobody else.
   for (const t of group) for (const x of near(c, t.id)) if (raw(c, x) && !isOff(c, x)) of.add(x.slice(t.id.length + 1));
   const others = (t: Thing) => Math.max(0, ...group.filter((x) => x.id !== t.id).map((x) => toldAt(c, x.id)));
   for (const d of of) {
     const id = occ(to.id, d), now = dayOf(c, id), late = group.filter((t) => t.id !== to.id && raw(c, occ(t.id, d)) && !isOff(c, occ(t.id, d))); if (c.s.forgotten.has(id) || c.s.newer(id)) continue;
-    const each = group.map((t) => acts(c, t, d, p, known)); if (each.some((x) => x.lost) && now && !late.length) continue;       // too long ago to be looked at again
     gone.push(...late.map((t) => occ(t.id, d))); let rec: Record<string, unknown> = {}, src: Record<string, Stamp> = {}, some = false;
-    for (const x of each.flatMap((y) => y.acts).sort((a, b) => (a.at < b.at ? -1 : 1))) {
+    for (const x of group.flatMap((t) => acts(c, t, d, p)).sort((a, b) => (a.at < b.at ? -1 : 1))) {
       if (!('did' in x.set) && time(x.at) < others(x.t)) continue; some = true;
       for (const [f, v] of Object.entries(x.set)) { rec[f] = f === 'effects' ? effectsOf(c, (v ?? []) as Effect[], x.t, to) : v; src[f] = x.at; }
     }
@@ -117,6 +119,15 @@ function stays(c: Ctx, q: Thing, all: Map<Id, Thing>): Thing | undefined { let i
 function endedBefore(c: Ctx, to: Thing, t: Thing): boolean { const f = to.state === 'dropped' ? 'state' : to.rule && t.rule && !sameDays(to.rule, t.rule) ? 'rule' : undefined; const at = time(src(c, to.id, f!)); return !!f && at < time(c.s.wrote(noteOf(t.id), 'role')) && at < toldAt(c, t.id) + HOUR; }
 /** Did this change mark a day of one that went, and does the mark stand on the one that stays? Then there is something to take back. */
 export function heldByOther(c: Ctx, at: Stamp): boolean { const x = c.s.history.get(at), all = new Map(notes(c).map((q) => [loserOf(q), q.question!.of!])); return !!x && all.size > 0 && x.ops.some((o) => { const [t, d] = o.id.split('@'), to = d && all.get(t); return !!to && !!dayOf(c, occ(to, d)) && MARK.some((f) => src(c, occ(to, d), f) === at); }); }
+
+/** A mark went over to the one that stands, and then the two were parted. Is the mark taken back, it goes there too, and what was done to that one itself is left (#100). While they are one, `marks` sees to it. */
+export function letGo(c: Ctx, at: Stamp): void {
+  const joined = new Set(notes(c).filter((q) => q.question!.answer !== 'two').flatMap((q) => [loserOf(q), q.question!.of!])), on = new Set((c.s.history.get(at)?.ops ?? []).filter((o) => MARK.includes(o.f) && o.v !== undefined).map((o) => o.id));
+  for (const x of on) for (const t of c.s.things('rhythm')) {
+    const id = occ(t.id, x.slice(x.indexOf('@') + 1)); if (id === x || joined.has(t.id) || !MARK.some((f) => src(c, id, f) === at) || !dayOf(c, id)) continue;
+    const m = marks(c, t, [t], pastOf(c, [t])); write(c, { set: m.set.filter((y) => y.id === id), gone: m.gone.filter((y) => y === id) });
+  }
+}
 
 /** What is to be done so that what was said twice stands once. Nothing, when all is well. Asked first, so that nothing is written, sent or drawn anew for it. */
 export function saidOnBoth(c: Ctx): (() => void) | undefined {

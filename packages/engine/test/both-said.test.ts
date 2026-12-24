@@ -289,6 +289,19 @@ for (const [name, rows] of [
   ['a mark that was taken back does not come to life again under a later one', [['skip1 tick0 undo0', '20:00 skipped'], ['link1 tick1 undo1 move0', '22:00 planned']]],
   ['an Undo takes back its own mark and not one that it never saw', [['move0 link1 tick1 undo0', 'done']]],
   ['a mark that is taken off leaves the hour of the rule, and not the minute of the first tick', [['tick0 tick1 link1 untick0', '20:00 planned'], ['tick0 move1 undo1 link1 untick1', '20:00 planned']]],
+  // #100: what was marked before the link lies under what this file wrote after it. It is found there, and what was taken back is not.
+  ['ticked on one, moved or left out on the other, and the tick is taken back', [['tick0 move1 link1 undo0', '22:00 planned'], ['tick0 skip1 link1 undo0', '20:00 skipped']]],
+  ['a tick from before the link is taken back, and the other device hears of it though nothing was left to write', [['tick0 tick1 link1 undo0 undo1', '20:00 planned']]],
+  ['ticked and moved before the link, and each takes its own back while apart', [['tick1 move0 link1 undo0 undo1', '20:00 planned']]],
+  ['a tick over a move, taken back, gives back the move below it', [['move1 tick1 link1 undo1', '22:00 planned']]],
+  ['taken back on one, and marked again on another', [['tick0 link2 undo0 link1 tick2', 'done']]],
 ] as [string, [string, string][]][]) test(`by steps: ${name}`, async () => {
   for (const [what, want] of rows) for (const order of orders(/2/.test(what) ? 3 : 2)) { const got = await steps(order, what); for (const [i, x] of got.states.entries()) { assert.equal(x.length, 1); assert.ok(x[0].endsWith(want), `${what}, ${order.join('')}: ${x[0]}`); assert.equal(got.rings[i], want.endsWith('planned') ? 2 : 0, `${what}, ${order.join('')}`); } }
+});
+test('the sentence is taken back, and then the tick that had gone over: it rings on the other one', async () => {
+  for (const order of orders(2)) for (const i of [0, 1]) for (const both of [false, true]) {
+    const t = await town(), [x, y] = names(t, order[0]), told = [await t.say(0, DAILY, undefined, x), await t.say(1, DAILY, undefined, y)]; t.at(`${D}T19:50`); const mark = await tick(t.e[i], D); if (both) await tick(t.e[1 - i], D);
+    await t.link(); assert.ok((await t.e[i].run({ do: 'undo', change: told[i].change! })).ok); await t.meet(); for (const e of t.e) assert.deepEqual(doses(e, D), ['19:50 done']);
+    assert.ok((await t.e[i].run({ do: 'undo', change: mark })).ok); await t.meet(); for (const e of t.e) { assert.deepEqual(doses(e, D), [both ? '19:50 done' : '20:00 planned'], `${order} ${i} ${both}`); assert.equal((await rings(e, D)).length, both ? 0 : 2); } t.stop();
+  }
 });

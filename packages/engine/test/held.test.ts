@@ -44,6 +44,27 @@ test('a correction never gives a medicine the name of another one', async () => 
 test('a wrong name and another hour are put right in one sentence', async () => {
   const l = await life('06:00', ...ONE()); await l.say('Move Metformin to 9 pm'); await l.say('No, Glycomet, 10 pm', A('correct', { what: 'Glycomet', time: '22:00' })); assert.deepEqual(l.rules(), ['Glycomet 22:00']);
 });
+test('one dose of one day is put right, planned or taken', async () => {
+  const taken = await life('20:30', ...ONE()); await taken.say('Took Metformin at 8 pm'); const a = await taken.say('No, at 7:45', A('correct', { time: '19:45' })); assert.ok(a.change, a.line); assert.deepEqual(taken.e.store.between(DAY, DAY).filter((h) => h.state === 'done' && isDose(taken.e.store, h)).map((h) => h.when.start), [`${DAY}T19:45`]);
+  const today = await life('10:00', ...ONE()); await today.say('Move Metformin to 9 pm today'); await today.say('No, 10 pm', A('correct', { time: '22:00' })); assert.deepEqual(await today.next(), ['23T22:00', '24T20:00', '25T20:00']);
+  const once = await life('10:00'); await once.say('Remind me to take Dolo 650 today at 2 pm'); await once.say('No, 3 pm', A('correct', { time: '15:00' })); assert.deepEqual(await once.next(), ['23T15:00']);
+});
+test("one day's, or some days', becomes every day's: one record, and no double", async () => {
+  const l = await life('06:00'); await l.say('Remind me to take Dolo 650 today at 8 pm'); assert.deepEqual(await l.next(), ['23T20:00']); const t = await l.say('Take Dolo 650 every day at 8 pm'); assert.ok(t.change, t.line); assert.deepEqual(await l.next(), ['23T20:00', '24T20:00', '25T20:00']); assert.equal(new Set(l.open()).size, l.open().length);
+  await l.e.run({ do: 'undo', change: t.change! }); assert.deepEqual(await l.next(), ['23T20:00'], 'taken back, this evening is as it was');
+  const [line, day] = medicine('Vitamin D', '09:00'), s = await life('06:00', line, { ...day, rule: { freq: 'week', from: '2026-12-01', on: [0], at: '09:00' } } as Rec); let u = await s.say('Take Vitamin D every day at 9 am'); if (u.state === 'asking' && u.question!.options.some((o) => o.label === 'Yes')) u = await s.tap(u.id, 'Yes'); assert.deepEqual(s.rules(), ['Vitamin D 09:00'], u.line); assert.deepEqual(await s.next(), ['23T09:00', '24T09:00', '25T09:00']);
+});
+test('a day that has a dose of its own takes no second one, and nothing is said to be there', async () => {
+  const [line, day] = medicine('Vitamin D', '09:00'), l = await life('06:00', line, { ...day, rule: { freq: 'week', from: '2026-12-01', on: [0, 1], at: '09:00' } } as Rec), was = l.open(); for (const time of ['', '09:00']) { const t = await l.say('Move the Sunday Vitamin D to Monday', A('move', { what: 'Vitamin D', day: 'mon', time })); assert.doesNotMatch(`${t.line}`, /is now/); assert.deepEqual(l.open(), was); }
+});
+test('a part of another name is that other one, and "the morning one" is no name', async () => {
+  const l = await life('06:00', ...medicine('Metformin 500', '20:00'), ...medicine('Thyronorm 50', '07:00')); await l.say('Move Metformin to 9 pm'); await l.say('No, 10 pm', A('correct', { what: 'Thyronorm', time: '22:00' })); assert.deepEqual(l.rules(), ['Metformin 500 21:00', 'Thyronorm 50 07:00']);
+  const m = await life('06:00', ...TWO()); await m.say('Move the evening Metformin to 9 pm'); await m.say('No, the morning one to 9 am', A('correct', { what: 'morning Metformin', time: '09:00' })); assert.deepEqual(m.rules(), ['Metformin 08:00', 'Metformin 21:00']);
+});
+test('one that goes on has no last day because one dose, or one hour of it, has', async () => {
+  const once = await life('06:00', ...medicine('Metformin', '08:00')); await once.say('Remind me to take Metformin on Monday at 8 pm', A('task', { what: 'Metformin', day: 'mon', time: '20:00' })); assert.equal((await once.say('Move Metformin to 00:30 today')).line, 'I changed nothing. Metformin rings at 08:00 as before.');
+  const [, day] = medicine('Metformin', '20:00'), l = await life('06:00', ...medicine('Metformin', '08:00'), { ...day, id: 'evening', rule: { freq: 'day', from: '2026-12-01', until: '2026-12-28', at: '20:00' } } as Rec), t = await l.say('Move Metformin to 8 pm today'), a = await l.tap(t.id, 'Metformin, 08:00'); assert.equal(a.line, 'I changed nothing. Metformin rings at 08:00, 20:00 as before.');
+});
 test('what is right is done as before', async () => {
   const rows: [string, Act, string[]][] = [['Move Metformin to 9 pm', A('move', { what: 'Metformin', time: '21:00' }), ['23T21:00', '24T21:00', '25T21:00']], ['Move Metformin to 9 pm today', A('move', { what: 'Metformin', time: '21:00', day: 'today' }), ['23T21:00', '24T20:00', '25T20:00']], ['Move Metformin to 1 am', A('move', { what: 'Metformin', time: '01:00' }), ['24T01:00', '25T01:00', '26T01:00']]];
   for (const [words, act, want] of rows) { const l = await life('10:00', ...ONE()), t = await l.say(words, act); assert.ok(t.change, `${words}: ${t.line}`); assert.deepEqual(await l.next(), want, words); await l.e.run({ do: 'undo', change: t.change! }); assert.deepEqual(await l.next(), ['23T20:00', '24T20:00', '25T20:00'], words); }
@@ -55,7 +76,7 @@ test('dice: after any sentences about medicines none has two doses at one minute
   await fc.assert(fc.asyncProperty(fc.boolean(), fc.constantFrom('06:00', '10:00', '20:05'), fc.array(fc.tuple(fc.array(act, { minLength: 1, maxLength: 2 }), fc.nat(3)), { minLength: 1, maxLength: 3 }), async (two, at, turns) => {
     const l = await life(at, ...(two ? TWO() : ONE()), ...OTHER()), told: string[] = [];
     for (const [acts, which] of turns) {
-      const before = JSON.stringify(l.open()); let t = await l.say(acts.map(said).join(' and '), ...acts.map((a) => A(a.do!, a as Partial<Act>))); for (let i = 0; i < 3 && t.state === 'asking' && t.question?.options.length; i++) t = await l.tap(t.id, t.question.options[which % t.question.options.length].label);
+      let before = JSON.stringify(l.open()), t = await l.say(acts.map(said).join(' and '), ...acts.map((a) => A(a.do!, a as Partial<Act>))); for (let i = 0; i < 3 && t.state === 'asking' && t.question?.options.length; i++) { before = JSON.stringify(l.open()); t = await l.tap(t.id, t.question.options[which % t.question.options.length].label); }
       const open = l.open(), why = JSON.stringify({ two, at, turns, told, line: t.line, open: open.slice(0, 8) }); told.push(t.line ?? ''); if (/^(I changed nothing|Your words are kept)/.test(t.line ?? '')) assert.equal(JSON.stringify(open), before, `nothing was changed, and it was: ${why}`); assert.equal(new Set(open).size, open.length, `two at one minute: ${why}`);
       for (const [, x, hour] of (t.line ?? '').matchAll(/(Metformin|Thyronorm) is now (?:\S+ )*?(?:at )?(\d\d:\d\d)\./g)) assert.ok(open.some((o) => o.startsWith(`${x} `) && o.endsWith(hour)), `said, and it does not ring: ${why}`);
     }

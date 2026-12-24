@@ -1,38 +1,38 @@
 # The unblocker's page
 
-24 December, 22:30 UTC. Round 45 (21:05, `issue-105`). Round 44 was 20:05, `issue-86k`.
+24 December, 23:20 UTC. Round 46 (22:05, `issue-100p`). Round 45 was 21:05, `issue-105`.
 
 ## Measures
 
-| | Round 44 | Round 45 |
+| | Round 45 | Round 46 |
 | --- | --- | --- |
-| Web, from start to result | 16 minutes | 13 |
-| Engine, from start to result | 13 minutes | 30, all but 10 of it the simulated iPhone |
-| Runs of ours at once | one set | one set, 20 machines busy, nothing of others waited |
-| `step9` waits for one word | more than 24 hours | **more than 25 hours** |
-| Commits that nobody has joined | 199 | **205** on top of `step9` |
+| Web, from start to result | 13 minutes | 13 |
+| Engine, from start to result | 30 minutes | 17 |
+| Runs of ours at once | one set | one set. With six kinds asked for together, Android and syncing waited about nine minutes for a machine |
+| `step9` waits for one word | more than 25 hours | **more than 26 hours** |
+| Commits that nobody has joined | 205 | **209** on top of `step9` |
 
 **The LEAD's three beliefs:** (1) The queue: not the choke. (2) True, and it is one word. (3) Not true any more: the page branches are long inside.
 
-**The choke under the choke:** nobody joins. The owner was told by a notification to the phone in rounds 44 and 45.
+**The choke under the choke:** nobody joins. The owner was told by a notification to the phone in rounds 44, 45 and 46. In round 46 with another way out: pause the hourly rounds until somebody joins.
 
-## Done, on `build/issue-105` 11e39cf7, a fast-forward of `issue-86k` 6e868489
+## Done, on `build/issue-100p` be928ff8, a fast-forward of `issue-105` 11e39cf7
 
-- **#105, #103, #104.** #104 is narrower than its proposal: asking at every piece left over asked at "at the Leela" too.
-- **#100 rows l and m** (m was silent). Rows n and o decided: they stay, the last word was "not taken", so it rings.
-- **Two new faults of 6e868489**, found by the first reading of `putBack`: days put back were lost and every day rang; "No" taken back after a change left two that ring.
+- **Three silent doses:** #100 row p, #86 row 65, and "No" on two devices where the second one takes it back.
+- **Decided:** what rings once too often after rare steps on two devices waits until `step9` is joined (#86 rows 59 to 64, #100 rows q and r). A silent dose, or a second tablet on one device, is still taken at once.
+- **#106 and #107** are the architect's 055 and 054, both yes.
 
-## Runs on 11e39cf7
+## Runs on be928ff8
 
-Check, web with speed, Android and evaluation sets are green. Engine too: every test, though the Mac needed 13 minutes to start its iPhone and four to close. Syncing is green on 3fb99c3c; nothing of syncing, the core or the servers changed after it.
+Web and engine with the Mac are green. **Check is green at the second try:** the first was red by dice with #86 row 71, which is older and still open, so it can come again. Android, syncing and evaluation sets are green on 44168cd5; after it only one step in `since-said.ts` was folded into another.
 
 ## The critical path to the first testers
 
 1. One word of the LEAD: `git push origin c41b5d8b:refs/heads/build/step9`.
-2. Then one commit that holds all the rest: 11e39cf7. **Not bb9cf526 and not 6e868489:** each has a fault that makes extra tablets ring.
+2. Then one commit that holds all the rest: be928ff8. **Not bb9cf526 and not 6e868489.**
 3. The private mend: the LEAD says who reads it and where it goes in.
 4. The security reviewer looks at it. No invite while a critical, high or medium finding is open.
-5. **Silent doses first: #100 row p, #86 row 65.** Then #86 rows 63 and 64 with the architect's of 20:31 (likely one cause), 59, 60, 66 to 68, 45, 61; #100 rows q and r; #102; what is left of #104 and #103; #99 row a; #79 row a; #95 rows a, e, f, g; #96 rows a to f; #84.
+5. **#86 rows 66, 68, 67,** on one device; #106; #86 row 71; #107. After the join: #86 rows 59 to 64, 69, 70, 45; #100 rows q and r; #102; #99 row a; #79 row a; #95 rows a, e, f, g; #96 rows a to f; #84.
 6. `wish`, after M1's recording; `reminds` with `rings`, `right-person-9b`, `weigh3`; `later-lines` last.
 7. The earlier finds played again, hunt 2, the saved life (#9).
 
@@ -50,16 +50,19 @@ Check, web with speed, Android and evaluation sets are green. Engine too: every 
 | How often a real model writes `today` for a named day (#92) | 24 Dec 05:20 | V4, with the next paid run |
 | "One said as the day appears", at most 3 seconds, red by itself now and then: a ruling is asked for (post of 19:46) | 24 Dec 09:43 | the lead |
 | The emulator's own launcher stops answering and covers the app: red without a fault of ours | 24 Dec 20:49 | the next round, if it comes again |
-| The simulated iPhone needs 13 minutes to start (5 to 8 is usual), and engine waits for it: 30 minutes, at the edge of its limit | 24 Dec 22:15 | the next round, if it comes again |
+| The simulated iPhone: 13 minutes to start in round 45, and no answer at all once in round 46. Green at the next run, engine in 17 minutes | 24 Dec 22:15 | whoever has it a third time |
 
 ## For the next round
 
-- Base: `build/issue-105` 11e39cf7. Players and dice: `try/putback`.
-- **No reading yet:** the last form of `asItWas` and `stillReplaced` in `twins.ts` (tests, planted faults, 806 lives by dice), and the small step taken out of `saidOnBoth`.
-- `both-said.test.ts` takes some two minutes by itself on four processors. Not the longest part of `check` yet; split it when it is.
+- The session of 23:05 works on `build/issue-86l` from be928ff8. Players and dice: `try/putback`.
+- **No reading on two devices yet:** `givenBack` and `gave` in `twins.ts` (tests, planted faults, 239 lives by dice).
+- The dice of `putback.ts` do not notice silence, only what rings twice. Give them that first.
 
 ## Learned
 
+- **Look at the result of `quick` before the push, and not in the same command.** A planted fault had lost its line and I pushed it.
+- Play the planted faults of every file that was touched, and not only the new ones: one had gone blunt and cost an engine run. It is the second round that writes this down.
+- A test for a fault that a reader found, played for both devices and not for the one in the report, found another one that was silent.
 - **Read the last form of the last round first.** It took one reader 14 minutes and found two faults that all six green runs had passed.
 - When a mend covers what an older guard did, look by dice for the life that only the older one holds, before taking it out: there was one in 220, and it is the test now. Do it before the engine run: it cost one.
 - A net that asks at everything it does not know asks too much. Try it with sentences picked to provoke it: 91 of 164 needless questions became 7.

@@ -73,6 +73,8 @@ class Filing {
     if (x.do !== 'move' && x.do !== 'correct') return true;
     // "Skip it today", then "No, tomorrow": the day that was left out would stay silent, and the other one ring as well (#86, row 27). One that was taken is not put on another day either: this one would be neither open nor marked.
     if (x.do === 'correct' && w.day) { const it = c.s.get(x.id!); if (it && !isThing(it) && !!it.slot && (it.state === 'skipped' || it.state === 'done') && it.when.day !== w.day && !(it.state === 'done' && !!w.at && w.at < '04:00' && w.day === addDays(it.when.day, 1))) return false; }
+    // "Took it", then "No, 9 pm", at half past eight: nobody has taken it at an hour that is still to come (#86, row 48). At one at night, two is still to come as well.
+    if (x.do === 'correct' && w.at) { const had = c.s.get(x.id!), is = this.d.get(x.id!), clock = c.now.slice(11, 16); if (had && !isThing(had) && had.state === 'done' && is && !isThing(is) && ((is.when.start ?? '') > c.now || (!w.day && clock < '04:00' && w.at < '04:00' && w.at > clock))) return false; }
     // An open dose that is put to an hour that is over would be silent (#86, row 19).
     if (this.d.records().some((r) => !isThing(r) && r.act === 'do' && r.state === 'planned' && !!r.when.start && r.when.start <= c.now.slice(0, 16) && isDose(c.s, r) && fold(doseName(c.s, r).trim()) === name && r.when.start !== this.wasAt(r))) return false;
     if (this.d.records().some((r) => isThing(r) && r.role === 'rhythm' && r.state !== 'dropped' && !!r.rule?.at && r.rule.from === r.rule.until && `${r.rule.from}T${r.rule.at}` <= c.now.slice(0, 16) && isDose(c.s, r) && fold(doseName(c.s, r).trim()) === name && c.s.find(r.id)?.rule?.at !== r.rule.at && !!c.s.find(r.id))) return false;

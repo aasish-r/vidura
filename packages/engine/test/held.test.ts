@@ -189,6 +189,12 @@ test('taken at its new hour, and "Only today" tapped after that: the dose stays 
   const l = await twice('10:00', {}), m = await life('10:00'), t = await m.say('Take Metformin at 10 pm', A('task', { what: 'Metformin', time: '22:00' }));
   for (const [x, id, then] of [[l, l.t.id, ['24T20:00']], [m, t.id, []]] as const) { x.to('22:05'); const h = x.e.store.between(DAY, DAY).find((y) => y.slot)!; await x.e.run({ do: 'tick', id: h.id, done: true }); await x.tap(id, 'Only today'); assert.deepEqual(x.e.store.between(DAY, DAY).filter((y) => y.slot).map((y) => y.state), ['done']); assert.deepEqual(await x.next(1), then); }
 });
+test('what was taken is never put to an hour that is still to come, and the mark stays as it was (#86, row 48)', async () => {
+  for (const [now, time, was, is] of [['20:30', '21:00', '23T20:30', '23T20:30'], ['20:30', '20:10', '23T20:30', '23T20:10'], ['01:00', '02:00', '23T01:00', '23T01:00'], ['01:00', '00:30', '23T01:00', '23T00:30'], ['01:00', '23:30', '23T01:00', '22T23:30']]) {
+    const l = await life(now, ...ONE()), marks = () => l.e.store.between('2026-12-21', '2026-12-24').filter((h) => h.act === 'do' && h.state === 'done').map((h) => h.when.start!.slice(8)); await l.say('Took Metformin', A('log', { what: 'Metformin' })); assert.deepEqual(marks(), [was]);
+    const t = await l.say(`No, ${time}`, A('correct', { time })); assert.deepEqual(marks(), [is], `${now}, ${time}`); if (is === was) { assert.equal(t.change, undefined); assert.match(t.line!, /changed nothing|could not change/); }
+  }
+});
 test('from one at night back to the evening, when that hour is over: nothing rings tonight, and it is said when it rings next (#86, row 32)', async () => {
   const night = A('move', { what: 'Metformin', time: '01:00' }), to = (time: string) => A('move', { what: 'Metformin', time }), [line, day] = medicine('Metformin', '01:00');
   for (const back of ['20:00', '08:00']) for (const how of ['move', 'correct'] as const) {

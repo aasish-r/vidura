@@ -18,6 +18,8 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['taken at an hour that is still to come', 'packages/engine/src/deeds.ts', "((is.when.start ?? '') > c.now || (!w.day", "((!w.day", 'held', 'row 48'],
+  ['at one at night, taken at two', 'packages/engine/src/deeds.ts', "|| (!w.day && clock < '04:00' && w.at < '04:00' && w.at > clock)", "", 'held', 'row 48'],
   ['"Only today" takes one of two answers back, and every day is changed', 'packages/engine/src/twins.ts', "if (!c.s.undone(x.at) && x.ops.some((o) => ours(o.id))) out.add(x.at);", "void x;", 'held', 'row 46'],
   ['"Only today" is offered for an hour that is over', 'packages/assistant/src/turn.ts', "|| `${today}T${at}` <= h.me.now) return a;", "|| (h.me.now.slice(0, 10) === today && at <= h.me.now.slice(11, 16))) return a;", 'held', 'row 47'],
   ['the milk goes with the answer about the medicine', 'packages/engine/src/turns.ts', "if (rest.length) c.s.commit(c.w.me, rest, { from: id }); return took;", "return took;", 'held', 'what else the sentence held stays'],
@@ -441,7 +443,7 @@ const BREAKS = [
   ['a record whose lists are no lists stops the opening', 'packages/core/src/store.ts', '(Array.isArray(x) ? x : [])', '(x ?? [])', '../core/leans', 'names nobody'],
   ['a snapshot changes something before all of the history is here', 'packages/core/src/store.ts', 'if (news.length) this.log.whole();', '', '../core/taken', 'brings a forget first'],
   ['a disk that fails leaves half of a device with another number', 'packages/core/src/store.ts', 'this.log.whole();                                                             // before', '// before', '../core/later', 'gets another number'],
-  ['an answer counts what it has just replaced, when the vault answers in the middle', 'packages/engine/src/turns.ts', 'c.s.numberOf(x) !== at', 'x !== at', 'keys', 'in the middle of a tap'],
+  ['an answer counts what it has just replaced, when the vault answers in the middle', 'packages/engine/src/turns.ts', '!out.has(c.s.numberOf(x) ?? x)', '!out.has(x)', 'keys', 'in the middle of a tap'],
   ['an answer counts what was there before it, when the vault answers in the middle', 'packages/engine/src/turns.ts', 'some((x) => c.s.numberOf(x) === at)', 'some((x) => x === at)', 'keys', 'in the middle of a tap'],
   ['an answer keeps the old number of its change', 'packages/core/src/store.ts', "o.f === 'reply' ? this.renumbered(all(o)) : all(o)", 'all(o)', 'keys', 'before the vault had answered'],
   ['a button that was drawn before the vault answered takes back nothing', 'packages/engine/src/commands.ts', 'const undone = c.s.numberOf(cmd.change);', 'const undone = cmd.change;', 'keys', 'before the vault had answered'],

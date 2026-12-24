@@ -258,3 +258,4 @@ Read: the board since round 8, #100, and what was mended since. Chosen: one thin
 - What this does not show: both were asked just this. The teams were not asked, and did not repeat. That is a rule and an option in the engine's own runner, and both are proposed to the lead.
 - Both shared one machine, so the minutes say little. One pair only.
 - **Along the way** both named a test by dice that failed with nothing broken. On `build/issue-86k` 6e868489 it passed three times with 40 lives each.
+- **The newest faults, for the teams:** the 39 that came between bb9cf526 and 6e868489 and need no browser, ten times each: all caught ten of ten, 5 min 19 s.

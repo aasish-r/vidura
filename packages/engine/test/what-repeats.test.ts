@@ -80,6 +80,15 @@ test('where the day that was said and the day a reader gives differ, it is asked
     const { e, on, say } = life([act]), t = await say(words); assert.equal(t.state, 'asking', `${words}: ${t.line}`); assert.deepEqual([on(), t.question!.options.map((o) => o.label)], [[], labels], words); await e.run({ do: 'choose', turn: t.id, key: 'said' }); assert.deepEqual(on(files.length), files, words);
   }
 });
+test('an hour in front of "March 14" is no day, whether the reader has the date or leaves it out (#103)', async () => {
+  const wrong: string[] = [];
+  for (const [words, time, day] of [['Remind me to call Asha at 5 pm on March 14', '17:00', '2027-03-14'], ['Remind me to call Asha at 9 am on March 14', '09:00', '2027-03-14'], ['Remind me at 17:30 on March 14 to call Asha', '17:30', '2027-03-14'], ['Remind me at 5 pm on December 25th to call Asha', '17:00', '2026-12-25'], ['Remind me to call Asha at 5 on March the 14th', '17:00', '2027-03-14'], ['Remind me to call Asha on March 14 at 5 pm', '17:00', '2027-03-14'],
+    // The other order stays as it was: the figure in front of the month is the day.
+    ['Remind me to call Asha on the 5th of March at 5 pm', '17:00', '2027-03-05'], ['Remind me to call Asha at 5 pm on the 14th of March', '17:00', '2027-03-14'], ['Remind me to call Asha at 5 pm on 14 March', '17:00', '2027-03-14'], ['Remind me to call Asha on 5 March 17:00', '17:00', '2027-03-05']] as const) for (const read of [day, '']) {
+    const { on, say } = life([{ do: 'task', what: 'Call Asha', day: read, time }]), t = await say(words); if (on().join() !== `${day}T${time}`) wrong.push(`${words} (${read}): ${on().join()} | ${t.line ?? t.question?.text}`);
+  }
+  assert.deepEqual(wrong, []);
+});
 test('a day that is a part of a name, or that is turned by a word beside it, is left to the reader', async () => {
   for (const [words, act] of [['Make the list for Black Friday', { what: 'Make the list for Black Friday' }], ['Finish the form before Friday', { what: 'Finish the form before Friday' }], ['Call Asha, not on Friday', { what: 'Call Asha' }], ['Tell Asha about Monday or Friday', { what: 'Tell Asha about Monday or Friday' }], ['Dentist next Friday at 2 pm', { do: 'event', what: 'Dentist', day: 'next-fri', time: '14:00' }]] as [string, Partial<Act>][]) { const { on, say } = life([act]), t = await say(words); assert.notEqual(t.state, 'asking', `${words}: ${t.question?.text}`); assert.ok(!on().some((d) => d.startsWith('2026-12-25')), words); }
 });

@@ -55,9 +55,11 @@ export function oneDay(raw: string, today: Day): { day: Day; as: string } | unde
   const said = raw.normalize('NFC'), t = [...said.matchAll(/[\p{L}\p{M}]+|\d+/gu)].map((m) => m[0]), all: { day: Day; as: string }[] = []; if (TURNS.test(bare(said))) return undefined;
   for (const [i, w] of t.entries()) {
     const d = /^sat$/i.test(w) && /^ba?je/i.test(t[i + 1] ?? '') ? undefined : dayOf(w), b = bare(w), before = t[i - 1] ?? '', behind = t[i + 1] ?? '', month = b.length > 2 ? MONTHS().get(b) : undefined;
+    // "At 5 pm on March 14", "March the 14th": the figure behind the month is the day, and the one in front of it is the hour.
+    const follows = /^\d{1,2}$/.test(behind) ? behind : /^the$/i.test(behind) && /^(?:st|nd|rd|th)$/.test(t[i + 3] ?? '') ? t[i + 2] : '';
     if (d && !d.many) { if (/^(?:sat|sun|wed|mar)$/i.test(w) && !/^(?:on|this)$/i.test(before)) return undefined; if (i && /^\p{Lu}/u.test(before) && i > 1) return undefined; all.push({ day: addDays(today, ((d.i - dow(today) + 7) % 7) || 7), as: ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][d.i] }); }
     else if (TOMORROW().has(b)) all.push({ day: addDays(today, 1), as: 'tomorrow' });
-    else if (month && (/^\d{1,2}$/.test(before) || /^(?:st|nd|rd|th|of|de)$/.test(before) || /^\d{1,2}$/.test(behind))) { const n = /^\d{1,2}$/.test(before) ? +before : /^\d{1,2}$/.test(t[i - 2] ?? '') ? +t[i - 2] : /^\d{1,2}$/.test(t[i - 3] ?? '') ? +t[i - 3] : +behind, day = n ? dateOf(n, month, today) : undefined; if (!day || /^\d{4}$/.test(behind)) return undefined; all.push({ day, as: day }); }
+    else if (month && (/^\d{1,2}$/.test(before) || /^(?:st|nd|rd|th|of|de)$/.test(before) || follows)) { const n = /^\d{1,2}$/.test(before) ? +before : follows && !/^(?:st|nd|rd|th|of|de)$/.test(before) ? +follows : /^\d{1,2}$/.test(t[i - 2] ?? '') ? +t[i - 2] : /^\d{1,2}$/.test(t[i - 3] ?? '') ? +t[i - 3] : +behind, day = n ? dateOf(n, month, today) : undefined; if (!day || /^\d{4}$/.test(behind)) return undefined; all.push({ day, as: day }); }
   }
   return all.length === 1 ? all[0] : undefined;
 }

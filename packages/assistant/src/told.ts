@@ -210,7 +210,7 @@ export function mends(r: Reading, said: string, last: string | undefined): Readi
 
 const PHRASES: [string, RegExp][] = [
   ['next-week', /\b(?:next week|agle hafte|nachste woche|nachster woche|kommende woche|(?:la )?(?:semana que viene|proxima semana)|semana que vem|(?:la )?semaine prochaine|(?:la )?settimana prossima|prossima settimana|volgende week|minggu depan)\b/],
-  ['tomorrow', /\b(?:tomorrow|(?<!(?:por|de|a|en) la |esta )manana(?! por la tarde de)|amanha|demain|domani|(?<!(?:guten|heute|jeden|am|gestern) )morgen(?! (?:fruh )?geputzt))\b/],
+  ['tomorrow', /\b(?:(?<!\bday (?:after|before) )tomorrow|(?<!(?:por|de|a|en) la |esta )manana(?! por la tarde de)|amanha|demain|domani|(?<!(?:guten|heute|jeden|am|gestern) )morgen(?! (?:fruh )?geputzt))\b/],
 ];
 const MONTH_AT = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
 /** "The 14th", "31 ko", "5 june". Not an hour, not a price, and not a day that is over. */
@@ -228,8 +228,9 @@ export function dated(r: Reading, said: string, today: Day): Reading {
   const each = clauses(said), low = each.map(flat), mine = (a: Act) => low.filter((c) => wordsOf(a).some((w) => c.includes(w))).join(' , ');
   const acts = r.acts.map((a) => {
     if (!['task', 'event', 'move'].includes(a.do) || a.day || a.repeat) return a; if (a.do === 'task' && a.until && resolveDay(a.until, today)?.day) return a.time ? { ...a, day: a.until, until: '' } : a;       // "by Friday" is its last day, and no day it is planned for. With an hour it is an hour on that day, and rings
+    // "Next week at 5 pm": a week has no hour, so the day is asked and the hour is not lost (#104).
     // "Next week is busy, call the plumber": that clause tells how the week is, and gives the plumber no day.
-    const ours = mine(a), own = r.acts.length === 1 ? low.filter((c) => (ours && ours.includes(c)) || !IS_LIKE.test(c)).join(' , ') : ours, hits = PHRASES.filter(([, re]) => re.test(own)); return hits.length === 1 ? { ...a, day: hits[0][0] } : a;
+    const ours = mine(a), own = r.acts.length === 1 ? low.filter((c) => (ours && ours.includes(c)) || !IS_LIKE.test(c)).join(' , ') : ours, hits = PHRASES.filter(([, re]) => re.test(own)); return hits.length === 1 && !(a.time && hits[0][0] === 'next-week') ? { ...a, day: hits[0][0] } : a;
   });
   if (acts.length === 1 && acts[0].do === 'words' && !/[?？]/.test(said)) {
     const i = low.findIndex((c) => numbered(c, today) && !/\b(?:the|was|died)\b (?:year|day)\b/.test(c)), day = i >= 0 ? numbered(low[i], today) : undefined, c = i >= 0 ? low[i].replace(NUMBERED, ' ').replace(/\b(?:is |on |ends? )?(?:the|on)\b/g, ' ') : '';

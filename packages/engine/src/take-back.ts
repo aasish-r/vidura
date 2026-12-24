@@ -15,11 +15,11 @@ const words = (c: Ctx, id: Id): boolean => { const r = c.s.recs.get(id); return 
 /** What the phone counted or a calendar brought was done by nobody, so nobody means it. */
 const brought = (c: Ctx, x: Change): boolean => x.by === 'vidura' && !x.from && x.ops.some((o) => { const r = c.s.recs.get(o.id); return r?.via === 'measured' || r?.via === 'read'; });
 
-/** The newest change before the sentence `own`, and when it was said or done. What was filed only after that, of a sentence said before it, counts from when it was said. */
+/** The newest change before the sentence `own` that still stands, and when it was said or done. What was taken back and put back again stands. What was filed only after that, of a sentence said before it, counts from when it was said. */
 function lastBefore(c: Ctx, own: Id): { x: Change; key: Stamp } | undefined {
   const all = [...c.s.history.fresh()], gone = new Set(all.map((x) => x.undoes).filter(Boolean)), end = c.s.wrote(own, 'act'); let best: { x: Change; key: Stamp } | undefined;
   for (const x of all) {
-    if (x.undoes || x.say === EVENED || gone.has(x.at) || x.from === own || brought(c, x)) continue;
+    if (x.undoes || x.say === EVENED || (gone.has(x.at) && c.s.undone(x.at)) || x.from === own || brought(c, x)) continue;
     if (x.forget ? x.by !== c.w.me : !x.ops.length || !(c.s.holds(x.at) || c.s.removes(x.at) || heldByOther(c, x.at)) || x.ops.every((o) => words(c, o.id))) continue;
     const key = end && x.at > end && x.from ? c.s.wrote(x.from, 'act') ?? x.at : x.at; if (end && key > end) continue;
     if (!best || key > best.key || (key === best.key && x.at > best.x.at)) best = { x, key };

@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Happening, Id } from '@vidura/core';
+import { nameOf } from '../src/answers/rows.ts';
 import type { Command } from '../src/api.ts';
 import { demoEngine } from '../src/demo.ts';
 import { createEngine, type Host } from '../src/host.ts';
@@ -29,6 +30,15 @@ test('what a button has put back is not taken back once more by "undo"', async (
   const { e } = life(); await e.say('Remind me to buy milk today'); await e.say('Remind me to call Asha at 5 pm'); const { id } = task(e, 'Call Asha');
   const d = await e.run({ do: 'move', id, day: null }); await e.run({ do: 'undo', change: d.change! }); assert.equal(plans(e, id).length, 1);
   await e.say('undo'); assert.equal(task(e, 'Call Asha'), undefined); assert.ok(task(e, 'Buy milk'));
+});
+/** Taken back by its button, and that taken back too: it stands again, and "undo" means it (#105). */
+test('what was taken back and put back again is the last thing that stands, and "undo" means it', async () => {
+  const back = async (first: string, second: string) => { const { e } = life(); await e.say(first); const t = await e.say(second), u = await e.run({ do: 'undo', change: t.change! }); assert.ok(u.ok); assert.ok((await e.run({ do: 'undo', change: u.change! })).ok); return { e, t: await e.say('undo') }; };
+  const paid = await back('Paid 300 for lunch', 'Paid 600 for dinner'), left = [...paid.e.store.haps()].flatMap((h) => (h.act !== 'said' && h.effects.length ? [nameOf(paid.e.store, h)] : [])); assert.deepEqual(left, ['Lunch'], paid.t.line);
+  const ring = await back('Take Metformin every day at 8 pm', 'Remind me to call Asha at 5 pm'); assert.equal(ring.t.state, 'done', ring.t.question?.text); assert.equal(task(ring.e, 'Call Asha'), undefined); assert.equal(ring.e.store.things('rhythm').filter((x) => x.name === 'Metformin').length, 1);
+  // Taken back a third time it is gone, and the one before it is meant.
+  const { e } = life(); await e.say('Remind me to buy milk today'); const t = await e.say('Remind me to call Asha at 5 pm'); let c = t.change!; for (let i = 0; i < 3; i++) c = (await e.run({ do: 'undo', change: c })).change!;
+  await e.say('undo'); assert.equal(task(e, 'Buy milk'), undefined);
 });
 
 const NAME = 'Pay the electricity bill', BILL = 'electricity', LATE = Date.UTC(2026, 11, 18, 5), bills = (e: Host) => e.store.touching('bills').filter((h) => h.state === 'done').length;

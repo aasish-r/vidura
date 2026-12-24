@@ -59,3 +59,28 @@ test('on the day itself, and at the end of a week or a month, there is always a 
   }
   const l = await life('IN', '2026-12-27T10:00'), t = await l.e.say(ask('this weekend at 5 pm')); await l.pick(t.id, 'Today'); assert.deepEqual(l.at(), ['2026-12-27T17:00']);
 });
+
+/** The same net under a model that wrote an hour and no day (#104). `m`: what it made of the sentence. */
+async function read(said: string, m: { what: string; time: string; day?: string }): Promise<{ state: string; at: string[]; line: string }> {
+  let first = true; const act = (x: object) => ({ do: 'task', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...x });
+  const e = createEngine({ clock: () => Date.parse('2026-12-23T15:26:00+05:30'), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job: string) => (job === 'understand' ? { ok: true, out: { acts: [first ? act({ do: 'note', what: 'a first line' }) : act(m)], unsure: 'none' } } : { ok: false, why: 'late' }) } as never);
+  await e.run({ do: 'connect', source: 'model', on: true }); await e.say('Note: a first line'); first = false; const t = await e.say(said), end = await e.once('turn', { id: t.id });
+  return { state: end.state, line: end.line ?? end.question?.text ?? '', at: [...e.store.recs.values()].flatMap((x) => ('when' in x && 'thing' in x && x.thing && x.state === 'planned' ? [x.when.start ?? x.when.day ?? ''] : [])) };
+}
+test('a day that a model left out is asked, and never becomes today', async () => {
+  for (const said of [...['on Diwali', 'on her birthday', 'after the exam', 'next week', 'next month', 'when Kiran is home'].map((x) => ask(`${x} at 5 pm`)), 'Remind me at 5 pm on her birthday to call Asha', 'Recuérdame llamar a Asha el día de su cumpleaños a las 17:00', 'Erinnere mich an ihrem Geburtstag um 17 Uhr Asha anzurufen']) {
+    const t = await read(said, { what: 'Call Asha', time: '17:00' }); assert.deepEqual([t.state, t.at], ['asking', []], `${said}: ${t.line}`);
+  }
+});
+test('a day that a model left out and the phone can read is that day', async () => {
+  for (const [when, day] of [['the day after tomorrow', '2026-12-25'], ['tomorrow', '2026-12-24'], ['on Friday', '2026-12-25'], ['in ten weeks', '2027-03-03'], ['on the 5th', '2027-01-05'], ['on March 14', '2027-03-14']] as const) for (const said of [ask(`${when} at 5 pm`), ask(`at 5 pm ${when}`)]) {
+    const t = await read(said, { what: 'Call Asha', time: '17:00' }); assert.deepEqual([t.state, t.at], ['done', [`${day}T17:00`]], `${said}: ${t.line}`);
+  }
+});
+test('where no day was said, a model that writes none means today, and nobody is asked', async () => {
+  for (const [said, what, hour] of [['Remind me to call Asha at 5 pm', 'Call Asha', 17], ['Call Asha at 5 pm today', 'Call Asha', 17], ['Call Asha at 5 pm, it is urgent', 'Call Asha', 17], ['At 5 pm I have to call Asha because she is ill', 'Call Asha', 17], ['Dinner with Kiran at 8 pm at the Leela', 'Dinner with Kiran', 20], ['Gym at 6 pm after work', 'Gym', 18], ['Remind me to call the bank at 5 pm about my card', 'Call the bank', 17], ['Call Asha at 5 pm before I forget', 'Call Asha', 17], ['Remind me to buy cake for her birthday at 6 pm', 'Buy cake for her birthday', 18], ['Remind me to plan next week at 6 pm', 'Plan next week', 18], ["appeler Asha aujourd'hui à 17h", 'appeler Asha', 17], ['Asha heute um 17 Uhr anrufen', 'Asha anrufen', 17], ['aaj 5 baje shaam Asha ko call karna', 'Asha ko call karna', 17]] as const) {
+    const t = await read(said, { what, time: `${hour}:00` }); assert.deepEqual([t.state, t.at], ['done', [`2026-12-23T${hour}:00`]], `${said}: ${t.line}`);
+  }
+  // A day that the model did write is not looked at again.
+  assert.deepEqual((await read(ask('after the exam at 5 pm'), { what: 'Call Asha', time: '17:00', day: 'fri' })).at, ['2026-12-25T17:00']);
+});

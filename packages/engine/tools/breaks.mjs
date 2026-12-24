@@ -694,7 +694,7 @@ const BREAKS = [
   ['two devices make two doses of one', 'packages/engine/src/agenda.ts', 'names.findIndex((y) => sameDose(x, y)) === i', 'true', 'medicine', 'said twice'],
   ['a dose said twice is two', 'packages/engine/src/deeds.ts', 'facts(t.rule!) === facts(rule) &&', 'false &&', 'rings-as-said', 'one for tonight alone'],
   ['a new name leaves the old one on the dose', 'packages/engine/src/commands.ts', 'next.name !== t.name ? renamed(c, next, t) : [next]', 'false ? [] : [next]', 'medicine', 'a medicine renamed'],
-  ['a forgotten medicine goes on ringing: a dose of nothing', 'packages/engine/src/commands.ts', '[...hours, ...[id, ...hours]', '[...[id]', 'medicine', 'a medicine renamed'],
+  ['a forgotten medicine goes on ringing: a dose of nothing', 'packages/engine/src/commands.ts', 'all = [id, ...hours, ...[id, ...hours]', 'all = [id, ...[id]', 'medicine', 'a medicine renamed'],
   ['an hour is added to a dose', 'packages/assistant/src/turn.ts', "      if (!when.at) {\n        const q = askTime(", "      if (!when.at) when.at = '08:00'; if (!when.at) {\n        const q = askTime(", 'dose-question', 'no hour is added to a medicine'],
   ['an hour that only the reader wrote is kept for a dose', 'packages/assistant/src/turn.ts', "const only = when.at && !hourSaid(when.at, said) && !soonSaid(", "const only = when.at && (when.at as string) === '' && !soonSaid(", 'dose-question', 'eight is of the morning'],
   ['a question about a dose rests on the model in most languages', 'packages/assistant/src/limits.ts', "if (!hit.length || !(asked ||", "if (true || !(asked ||", 'dose-question', 'a question about a dose is answered by nobody'],
@@ -1124,7 +1124,7 @@ const BREAKS = [
   ["records: an unknown kind of witness is trusted most", 'packages/core/src/proof.ts', "return i < 0 ? 0 :", "return i < -1 ? 0 :", '../core/seams', "a later version added is trusted least"],
   ["records: own words in a later field are lost when two devices write them", 'packages/core/src/schema.ts', "WORDS.has(f) || f.endsWith('Words')", "WORDS.has(f)", '../core/merge', "only a later version knows"],
   ["records: a page that fails on one record stays shut", 'packages/engine/src/calm.ts', "if (id === undefined) throw e;", "throw e;", 'odd', "a zone that is none"],
-  ["records: a record that was left out is told to nobody", 'packages/engine/src/answers/bell.ts', "...unread(c)]", "]", 'odd', "a task with a bad date"],
+  ["records: a record that was left out is told to nobody", 'packages/engine/src/answers/bell.ts', "...unread(c), ...both(c)]", "...both(c)]", 'odd', "a task with a bad date"],
   ["records: which row of a paper could not be read is not said", 'packages/money/src/statement.ts', "if (lost.length) return { because: 'sums', rows: lost };", "if (lost.length) return 'sums';", 'papers', "shown as it is printed"],
   ['a first start that was cut off can never be opened again', 'packages/engine/src/browser.ts', 'await this.pool.reserveMinimumCapacity(POOL.initialCapacity!);', '', 'browser', 'has all its places'],
   // "Nothing was changed", also when the disk is gone (025)

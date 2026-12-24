@@ -37,9 +37,11 @@ function twoAtOnce(deeds: Deed[], h: Hands, v: Voice): { question: Asks; rest: D
 
 type Ring = Medicine & { at: NonNullable<Medicine['at']> };
 const ringsOf = (h: Hands, names: Set<string>): Ring[] => [...new Map((h.me.medicines ?? []).filter((m): m is Ring => !!m.at && names.has(fold(m.name))).map((m) => [m.id, m])).values()].sort((a, b) => (a.at < b.at ? -1 : 1));
+/** It is meant for good, and not for one evening. */
+const EVER = /(?<!\p{L})(?:every|each|daily|always|from now on|from tomorrow|for good|permanently|roz|rozana|har|hamesha)(?!\p{L})/iu;
 type Single = { id: string; day: NonNullable<Deed['when']['day']>; at: Dose['at'] };
 /** What is ahead of a medicine at another hour than its usual one: set for one day, or moved there. */
-const singles = (h: Hands, names: Set<string>): Single[] => [...new Map((h.me.medicines ?? []).filter((m) => names.has(fold(m.name))).map((m) => [m.id, m])).values()].flatMap((m) => (h.stands?.(m.id)?.turns ?? []).flatMap((t) => (t.at && !t.over && t.at.slice(-5) !== m.at ? [{ id: t.id, day: t.day, at: t.at }] : []))).sort((a, b) => (a.at < b.at ? -1 : 1));
+const singles = (h: Hands, names: Set<string>): Single[] => [...new Map((h.me.medicines ?? []).filter((m) => names.has(fold(m.name))).map((m) => [m.id, m])).values()].flatMap((m) => (h.stands?.(m.id)?.turns ?? []).flatMap((t) => (t.at && t.at.slice(-5) !== m.at ? [{ id: t.id, day: t.day, at: t.at }] : []))).sort((a, b) => (a.at < b.at ? -1 : 1));
 /** The ones that the words mean by an hour or by a part of the day. `not`: the hour it goes to, which is no word for where it is. Undefined: they say neither. */
 function meantBy<T extends { at: string }>(all: T[], said: string, not?: string): T[] | undefined {
   const from = not ? said.replace(/(?<!\p{L})(?:to|instead|ko)(?!\p{L}).*$/iu, '') : said, hours = hoursIn(from).filter((x) => !not || from !== said || !x.includes(not)); if (hours.length) return all.filter((x) => hours.some((y) => y.includes(x.at.slice(-5))));
@@ -59,8 +61,12 @@ function chosen(deeds: Deed[], said: string, h: Hands, v: Voice): { deeds: Deed[
     const due = open.filter((x) => x.at <= h.me.now); if (open.length === 1) return { deeds: put(as(open[0])) }; if (d.do === 'log' && leftOut(said) && due.length) return { deeds: put(as(due.at(-1)!)) }; return ask(open, as);
   }
   const rings = ringsOf(h, names), by = meantBy(rings, said, d.do === 'drop' ? undefined : d.when.at);
-  // "The evening one", and none rings every evening: the one that was set for a single evening is meant, and the daily one stays (#86, row 13).
-  if (rings.length && by && !by.length && d.do !== 'drop') { const once = meantBy(singles(h, names), said, d.when.at)!, on = ({ id, day, at }: Single): Deed => ({ ...d, when: { ...d.when, day }, turn: { id, at } }); if (once.length) return once.length === 1 ? { deeds: put(on(once[0])) } : ask(once, on); }
+  // "The evening one", and a single evening has one: that one is meant and the daily one stays (#86, row 13). It is asked where one that rings every day fits as well, where "every day" was said, and where the new hour is over: that evening would be silent.
+  if (rings.length && by && d.do !== 'drop') {
+    const once = meantBy(singles(h, names), said, d.when.at) ?? [], on = ({ id, day, at }: Single): Deed => ({ ...d, when: { ...d.when, day }, turn: { id, at } }), day = (x: Single) => whenText({ day: x.day }, h, quiet), good = once.filter((x) => `${x.day}T${d.when.at}` > h.me.now), ever = !!d.repeat || EVER.test(said);
+    if (once.length === 1 && good.length && !by.length && !ever) return { deeds: put(on(once[0])) };
+    if (once.length) return { rest: deeds.filter((x) => x !== d), question: { text: say('whichOne', {}, quiet), options: [...(ever ? [] : good.slice(0, 3)).map((x, i) => ({ key: `s${i + 1}`, label: `${label(x.at)}, ${day(x)}`, deeds: [{ ...on(x), picked: true as const }] })), ...(by.length ? by : rings).slice(0, 4).map((m, i) => ({ key: `d${i + 1}`, label: `${d.dose}, ${m.says ?? clock(m.at)}`, deeds: [{ ...d, replaces: m.id, picked: true as const }] })), { key: 'leave', label: say('leaveIt', {}, v) }] } };
+  }
   if (!rings.length || (d.do !== 'drop' && rings.length === 1)) return { deeds };
   const as = (m: Ring): Deed => ({ ...d, replaces: m.id, ...(d.do === 'drop' ? { when: { ...d.when, at: m.at }, ...(rings.length > 1 ? { rests: rings.filter((x) => x !== m).map((x) => x.at) } : {}) } : {}) });
   if (by?.length === 1) return { deeds: put(as(by[0])) }; if (d.do === 'drop') return by ? ask(by.length ? by : rings, as, rings.length > 1 ? d : undefined) : { deeds };

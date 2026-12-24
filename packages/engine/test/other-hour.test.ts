@@ -99,6 +99,18 @@ test('"the evening one", where only a single evening has one: that one moves, an
   }
   // Two single evenings: which one is asked, and nothing has moved.
   const two = life('10:00', ...medicine('Metformin', '08:00')); await two.say('Take Metformin at 8 pm today'); await two.say('Take Metformin at 8 pm tomorrow'); const q = await two.say('Move the evening Metformin to 9 pm'); assert.equal(q.state, 'asking'); assert.deepEqual((await two.next()).slice(0, 2), ['22T20:00', '23T20:00']);
+  assert.deepEqual(q.question!.options.map((o) => o.label), ['Metformin, 20:00, today', 'Metformin, 20:00, Wed 23', 'Metformin, every day, 08:00', 'Leave it']); await two.tap(q.id, 'Metformin, 20:00, Wed 23'); assert.deepEqual([two.hours(), (await two.next()).slice(0, 2)], [['08:00'], ['22T20:00', '23T21:00']]);
   // The morning one rings every day, so it is the daily one that goes.
   const daily = life('10:00', ...medicine('Metformin', '08:00')); await daily.say('Take Metformin at 8 pm today'); await daily.say('Move the morning Metformin to 9 am', A('move', { what: 'Metformin', time: '09:00' })); assert.deepEqual([daily.hours(), (await daily.next())[0]], [['09:00'], '22T20:00']);
+});
+test('the evening one is asked about where it would fall silent, where "every day" was said, and where a daily one fits as well', async () => {
+  const at = (time: string) => A('move', { what: 'Metformin', time });
+  // The new hour is over: tonight's would be gone, and nobody told.
+  for (const [now, words, act] of [['10:00', 'Move the evening Metformin to 9 am', at('09:00')], ['19:00', 'Move the evening Metformin to 6 pm', at('18:00')], ['10:00', 'Move the evening Metformin to 1 am', at('01:00')]] as const) {
+    const l = life('10:00', ...medicine('Metformin', '08:00')); await l.say('Take Metformin at 8 pm today'); l.to(now); const t = await l.say(words, act); assert.equal(t.state, 'asking', `${words}: ${t.line}`); assert.deepEqual([l.hours(), (await l.next())[0]], [['08:00'], '22T20:00'], words);
+  }
+  for (const more of ['every day', 'from now on', 'for good', 'daily']) { const l = life('10:00', ...medicine('Metformin', '08:00')); await l.say('Take Metformin at 8 pm today'); const t = await l.say(`Move the evening Metformin to 9 pm ${more}`, at('21:00')); assert.equal(t.state, 'asking', more); assert.deepEqual(t.question!.options.map((o) => o.label), ['Metformin, every day, 08:00', 'Leave it'], more); assert.deepEqual([l.hours(), (await l.next())[0]], [['08:00'], '22T20:00'], more); }
+  // It rang at eight and is not taken yet: that is when most people say it.
+  for (const now of ['20:01', '20:40']) { const l = life('10:00', ...medicine('Metformin', '08:00')); await l.say('Take Metformin at 8 pm today'); l.to(now); const t = await l.say('Move the evening Metformin to 10 pm', at('22:00')); assert.equal(t.state, 'done'); assert.deepEqual([l.hours(), (await l.next())[0]], [['08:00'], '22T22:00'], now); }
+  const both = life('10:00', ...medicine('Metformin', '17:00')); await both.say('Took Metformin'); await both.say('Take Metformin at 8 pm today'); const was = await both.next(), t = await both.say('Move the evening Metformin to 9 pm', at('21:00')); assert.equal(t.state, 'asking'); assert.deepEqual([both.hours().includes('17:00'), await both.next()], [true, was]);
 });

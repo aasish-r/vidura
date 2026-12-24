@@ -18,6 +18,10 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['what is taken back and written again in one answer goes once more', 'packages/core/src/store.ts', "const anew = !!old.gone && !neu.gone;", "const anew = false;", 'held', 'is said to ring today at 22:00'],
+  ["tonight's one at night falls silent when it goes back to the evening", 'packages/engine/src/deeds.ts', "if (late && open && !open.moves?.length) {", "if (false) {", 'held', 'from one at night back'],
+  ['an evening falls silent where nothing can be kept, and nobody is told', 'packages/engine/src/deeds.ts', "< two(open(c.today, until, true))) return false; }", "< 0) return false; }", 'held', 'from one at night back'],
+  ["that tonight's stays at one goes unsaid", 'packages/assistant/src/other-hour.ts', "const o = open(m) ?? tonight(m);", "const o = open(m);", 'held', 'from one at night back'],
   ['a sentence is forgotten, and the medicine rings on other days', 'packages/engine/src/both-parts.ts', "if (all.some((x) => !x.says)) return undefined;", "for (const x of all) x.says ??= [];", 'both-parts', 'forgetting a sentence'],
   ['an Undo names something that nobody has changed', 'packages/engine/src/both-parts.ts', "o.f !== 'from' || !done.has(o.id)", "true", 'both-parts', 'nothing untrue is said'],
   ['a rule changes by itself when its old changes can no longer be seen', 'packages/engine/src/both-parts.ts', "&& x.w.at >= sure)) return undefined;", "|| true)) return undefined;", 'both-parts', 'a month later nothing'],

@@ -1,6 +1,6 @@
 // What a sentence becomes. A deed is already checked: every amount, day and person in it is settled, so here is only filing.
 // All deeds of one sentence are laid on one draft and written as one change, so that one Undo takes them all back.
-import { addDays, balance, canon, type Clock, type Day, dayNo, days as daysOf, doseName, dow, type Effect, fold, type Happening, type Id, isDose, isThing, mins, pick, planWeek, type Rec, type Rule, ruleOf, sameDose, sideOf, type Thing, wall, type Window, goesBy } from '@vidura/core';
+import { addDays, balance, canon, type Clock, type Day, dayNo, days as daysOf, doseName, dow, type Effect, fold, type Happening, type Id, isDose, isThing, mins, pick, planWeek, type Rec, type Rule, ruleOf, sameDose, sideOf, type Thing, wall, type Wall, type Window, goesBy } from '@vidura/core';
 import { type Deed, medicineIn, parseAmount, type When, type Who, whoseIs } from '@vidura/assistant';
 import { balanceOf, Draft, lastTime, moves, owedBy, sharedOut, sort, UNSORTED } from '@vidura/money';
 import type { Go } from './api.ts';
@@ -81,6 +81,8 @@ class Filing {
     if (x.do === 'move' && (will.get(c.today) ?? 0) > (had.get(c.today) || 99)) return false;
     // "10 pm today", then "No, tomorrow 9 am": today would be silent, and tomorrow would have one too many (#86, row 21). Only where another day is named: "No, 1 am" of every day's moves no day.
     if (x.do === 'correct' && w.day && w.day !== c.today && [...had].some(([d, n]) => (will.get(d) ?? 0) < n) && [...will].some(([d, n]) => had.has(d) && n > had.get(d)!)) return false;
+    // Every day's hour goes from one at night to an evening that is over: tonight and tomorrow would have one fewer between them, and nobody would be told (#86, row 32).
+    if (w.at && w.at >= '04:00' && !w.day && wall(c.today, w.at) <= c.now && this.hours(name).some((t) => t.rule!.at === w.at && (c.s.find(t.id)?.rule?.at ?? '9') < '04:00')) { const two = (all: Wall[]) => [...nights(all)].filter(([d]) => d === c.today || d === addDays(c.today, 1)).reduce((n, [, k]) => n + k, 0); if (two(now(c.today, until, true)) < two(open(c.today, until, true))) return false; }
     // Put on a day that has a dose of its own, nothing is moved, and the day it was taken from still has its dose.
     if (x.do === 'move' && w.day && !(w.at && w.day === c.today)) { const of = new Set(this.hours(name).map((t) => t.id)); if (!this.d.records().some((r) => of.has(r.id) || (!isThing(r) && of.has(r.thing!)))) return false; }
     if (!w.at) return true; const has = (at?: string) => at?.slice(11) === w.at;
@@ -211,6 +213,9 @@ class Filing {
     const { c } = this, open = c.s.between(c.today, c.today).find((h) => h.act === 'do' && h.thing === r.id && h.state === 'planned' && !!h.slot && !!h.when.start), over = !!rule.at && rule.at >= '04:00' && wall(c.today, rule.at) <= c.now;
     // One that has rung already and is not marked: it is written down where it goes, with the hour it leaves, so that the notice on the screen can go and "Taken" on it still finds it.
     const kept = !open || open.moves?.length ? [] : over ? [{ ...open }] : open.when.start! <= c.now && rule.at ? moved(c, open.id, c.today, rule.at) : [];
+    // It rang at one at night until now, and the new hour is over: tonight's stays at one, or this evening would be silent (#86, row 32). It is this evening's, whose own hour of last night is long over.
+    const was = r.rule?.at, next = addDays(c.today, 1), late = over && was && was < '04:00' && wall(next, was) > c.now ? c.s.between(next, next).find((h) => h.act === 'do' && h.thing === r.id && h.state === 'planned' && h.slot === next && h.when.start === wall(next, was)) : undefined;
+    if (late && open && !open.moves?.length) { this.change([{ ...open, when: late.when, moves: [{ from: open.when, at: c.now, by: c.w.me }] }, { ...r, rule }]); return; }
     this.change([...kept, { ...r, rule }]);
   }
   private medicine(x0: Deed): void {

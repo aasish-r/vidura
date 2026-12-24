@@ -61,11 +61,21 @@ class Filing {
   medicineOf(x: Deed): string | undefined { const r = x.id ? this.c.s.get(x.id) : undefined, name = isDose(this.c.s, r) ? doseName(this.c.s, r!) : x.dose || (x.repeat && x.when.at && (x.do === 'task' || x.do === 'event') ? medicineIn(x.what) : undefined); return name && fold(name.trim()); }
   /** The same for a medicine. An hour that is said rings, no medicine comes to have two doses at one minute, and a correction gives none the name of another one. */
   private keepsDose(x: Deed, name: string): boolean {
-    const { c } = this, w = x.when, other = x.do === 'correct' && !!x.what && fold(x.what.trim()) !== name && [...c.s.things('line'), ...c.s.things('rhythm')].some((t) => t.state !== 'dropped' && isDose(c.s, t) && sameDose(doseName(c.s, t), x.what)); if (other) return false;
-    const gone = new Set(this.gone.map((r) => r.id)), open = dosesOf(c.s, name, [...c.s.things('rhythm')], [], new Set()), now = dosesOf(c.s, name, [...this.d.things('rhythm')], this.d.records(), gone); if (twice(now(c.today, addDays(c.today, 40))) > twice(open(c.today, addDays(c.today, 40)))) return false;
-    if ((x.do !== 'move' && x.do !== 'correct') || !w.at) return true;
-    if (!w.day) return this.hours(name).some((t) => t.rule!.at === w.at && (t.rule!.until ?? '9') >= c.today && t.rule!.until !== t.rule!.from);
-    return now(w.day, w.at < '04:00' ? addDays(w.day, 1) : w.day, true).some((at) => at.slice(11) === w.at);
+    const { c } = this, w = x.when; if (x.do === 'correct' && x.what && this.notItsName(x.what, name)) return false;
+    const gone = new Set(this.gone.map((r) => r.id)), until = addDays(c.today, 40), open = dosesOf(c.s, name, [...c.s.things('rhythm')], [], new Set()), now = dosesOf(c.s, name, [...this.d.things('rhythm')], this.d.records(), gone); if (twice(now(c.today, until)) > twice(open(c.today, until))) return false;
+    if (x.do !== 'move' && x.do !== 'correct') return true;
+    // Put on a day that has a dose of its own, nothing is moved, and the day it was taken from still has its dose.
+    if (x.do === 'move' && w.day && !(w.at && w.day === c.today)) { const of = new Set(this.hours(name).map((t) => t.id)); if (!this.d.records().some((r) => of.has(r.id) || (!isThing(r) && of.has(r.thing!)))) return false; }
+    if (!w.at) return true; const has = (at?: string) => at?.slice(11) === w.at;
+    if (w.day) return now(w.day, w.at < '04:00' ? addDays(w.day, 1) : w.day, true).some(has);
+    if (this.hours(name).some((t) => t.rule!.at === w.at && (t.rule!.until ?? '9') >= c.today && (x.do === 'correct' || t.rule!.until !== t.rule!.from))) return true;
+    // What is put right can be one dose of one day, planned or taken.
+    if (x.do === 'move') return false; const it = x.id ? this.d.get(x.id) : undefined, from = addDays(c.today, -40), was = new Set(open(from, until, true)); return (!!it && !isThing(it) && has(it.when.start)) || now(from, until, true).some((at) => has(at) && !was.has(at));
+  }
+  /** "Thyronorm", where Thyronorm 50 is another one on record, and "the morning one", which is an hour and no name. */
+  private notItsName(what: string, name: string): boolean {
+    const { c } = this, words = (s: string) => fold(s).match(/[\p{L}\p{M}]{3,}/gu)?.filter((x) => !/^(?:tablets?|pills?|capsules?|medicines?|goli|dawa|dawai)$/.test(x)) ?? [], own = words(name), said = words(what).filter((x) => !own.includes(x));
+    return (fold(what.trim()) !== name && said.some((x) => /^(?:morning|afternoon|evening|night|subah|dopahar|sha+m|raat)$/.test(x))) || [...c.s.things('line'), ...c.s.things('rhythm')].some((t) => { if (t.state === 'dropped' || !isDose(c.s, t)) return false; const n = doseName(c.s, t); return fold(n.trim()) !== name && (sameDose(n, what) || said.some((x) => words(n).includes(x))); });
   }
   /** Would the records hold what this deed claims, once it is filed? Only what changes something that is there, and everything about a medicine. An answer that says more than the records is worse than none. */
   keepsTo(x: Deed): boolean {
@@ -184,7 +194,9 @@ class Filing {
     // The same medicine at the same hour, and now on other days: the rule is changed. A second one beside it would go on ringing on the day that was just left out.
     // "Instead of 21:00": that very hour goes, and its record goes on with the new one, so that what was taken stays with it.
     const old = x.replaces ? this.hours(name).find((t) => t.id === x.replaces) : undefined; if (old) { this.atHour(old, rule); return; }
-    const same = x.days ? this.hours(name).find((t) => t.rule!.at === rule.at && (t.rule!.until ?? '9') >= c.today && t.rule!.until !== t.rule!.from) : undefined; if (same) { this.put({ ...same, rule }); return; }
+    const same = x.days || x.repeat === 'daily' ? this.hours(name).find((t) => t.rule!.at === rule.at && (t.rule!.until ?? '9') >= c.today && t.rule!.until !== t.rule!.from) : undefined; if (same) { this.put({ ...same, rule }); return; }
+    // One evening's, and now every evening's: that evening is one of them, and not a second dose beside it. Taken or moved already, it stays, and the others begin the day after.
+    if (x.repeat) for (const t of this.hours(name).filter((t) => t.rule!.until === t.rule!.from && t.rule!.at === rule.at && t.rule!.from >= rule.from)) { if (!c.s.touching(t.id).some((h) => h.act === 'do' && !!h.slot)) this.change([{ ...t, state: 'dropped', closed: c.now }]); else if (t.rule!.from === rule.from) rule.from = addDays(rule.from, 1); }
     // Its dose of that day, at another hour: the one that is there is put there. A second one beside it would be a double dose.
     const due = x.repeat ? undefined : this.nearest(this.waiting(name, day), x.when.at); if (due) { if (due.when.start !== wall(day, x.when.at!)) this.change(moved(c, due.id, day, x.when.at)); return; }
     // The line gains this sentence as a witness, also when it was there: an Undo of the first sentence must not take it from under the second.

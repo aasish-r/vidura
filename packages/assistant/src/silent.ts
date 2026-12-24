@@ -14,7 +14,7 @@ const LINE = {
 export const lineOf = (all: string[], v: Voice, slots: Record<string, string>): string => all[(CLAIMED as readonly string[]).indexOf(v.other ?? '') + 2 - (v.other ? 0 : v.lang === 'hi' ? 0 : 1)].replace(/\{(\w+)\}/g, (_, k: string) => slots[k] ?? '').replace(/^./u, (c) => c.toUpperCase());
 
 export const clockOf = (h: Hands, at: string): string => h.f.clock((at.length > 5 ? at : `${h.me.today}T${at}`) as Dose['at']), same = (m: Medicine, meds: Medicine[]): Medicine[] => meds.filter((x) => fold(x.name) === fold(m.name));
-const endsToo = (m: Medicine, h: Hands, v: Voice): string => { const last = same(m, h.me.medicines ?? []).map((x) => h.stands?.(x.id)?.last).find((x) => x); return last ? ` ${ringsSay([{ dose: m.name, last }], h, v)}` : ''; };
+const endsToo = (m: Medicine, h: Hands, v: Voice): string => { const all = same(m, h.me.medicines ?? []).filter((x) => x.at).map((x) => h.stands?.(x.id)?.last), last = all.every((x) => x) ? all.sort().at(-1) : undefined; return last ? ` ${ringsSay([{ dose: m.name, last }], h, v)}` : ''; };
 /** "I changed nothing. Metformin rings at 20:00 as before." */
 export const ringsOn = (m: Medicine, h: Hands, v: Voice): string => say('ringsOn', { thing: m.name, times: [...new Set(same(m, h.me.medicines ?? []).filter((y) => y.at).map((y) => clockOf(h, y.at!)))].sort().join(', ') }, { ...v, address: '' }) + endsToo(m, h, v);
 /** It is left out for some days, or tonight, and says nothing until then: the day it rings next. Only for one that is every day's, where a gap can be nothing else. */

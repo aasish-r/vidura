@@ -124,3 +124,11 @@ test('what the fourth reading found: nothing that is open is lost however old it
   const late = life(); await late.say(...FIRST); const t = await late.say('Rent is 22,000 every month from March', rent('22,000', '')); late.to('2027-04-20T10:00'); await late.tap(t.id, 'Instead of ₹20,000'); assert.deepEqual(late.due('2027-01-01', '2027-05-31'), [...ON5(20_000), ...[3, 4, 5].map((m) => `2027-0${m}-05 Rent 22000`)]);
   const away = life(); await away.say(...FIRST); const a = await away.say('Rent is 22,000 every month now, and I am away from April', rent('22,000', '')); await away.tap(a.id, 'Instead of ₹20,000'); assert.deepEqual(away.due(), ON5(22_000));
 });
+test('what the fifth reading found: a comma beside "from March" loses nothing, and a day that was said is kept a week after one that is paid', async () => {
+  for (const words of ['From March, rent is 22,000 every month', 'Rent is 22,000 every month, from March', 'Rent is 22,000 every month, starting in March', 'March se, rent har mahine 22,000']) {
+    const fresh = life(); await fresh.say(words, rent('22,000', '')); assert.deepEqual(fresh.due('2026-12-22', '2027-04-30'), ['2027-03-01 Rent 22000', '2027-04-01 Rent 22000'], words);
+    const l = life(); await l.say(...FIRST); const t = await l.say(words, rent('22,000', '')); await l.tap(t.id, t.question!.options[0].label); assert.deepEqual(l.due('2026-12-22', '2027-03-31'), [...ON5(20_000), '2027-03-05 Rent 22000'], words);
+  }
+  const maid = (amount: string, day: string) => every('maid', amount, day, 'weekly'), l = life(); await l.say('Maid 500 every 2 weeks from 28 December', maid('500', '2026-12-28')); l.to('2026-12-28T10:00'); await l.say('Paid maid 500', A('spend', { what: 'maid', amount: '500' }));
+  const t = await l.say('Maid 600 every 2 weeks from 4 January', maid('600', '2027-01-04')); await l.tap(t.id, 'Instead of ₹500'); assert.deepEqual(only(l, 'Maid', '2026-12-22', '2027-01-31'), ['2027-01-04 Maid 600', '2027-01-18 Maid 600']);
+});

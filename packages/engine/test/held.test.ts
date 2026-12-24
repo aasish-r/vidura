@@ -187,6 +187,8 @@ test('one day that is put right never changes every day (#86, rows 16 and 33)', 
     const l = await life(at, ...ONE()); await l.say(`Move Metformin to ${first}`, A('move', { what: 'Metformin', time: first })); const was = l.open(); let t = await l.say(words, A('correct', fix)); for (let i = 0; i < 2 && t.state === 'asking'; i++) t = await l.tap(t.id, t.question!.options[0].label);
     assert.deepEqual(l.rules(), [`Metformin ${first}`], `${words}: ${t.line}`); if (!t.change) assert.deepEqual(l.open(), was); assert.doesNotMatch(t.change ? '' : t.line!, /I have changed it|is now/);
   }
+  // It begins tomorrow, and tomorrow is named: that is all of it.
+  const b = await life('10:00'); let f = await b.say('Take Metformin every day from tomorrow at 8 pm', A('task', { what: 'Metformin', day: 'tomorrow', time: '20:00', repeat: 'daily' })); if (f.state === 'asking') f = await b.tap(f.id, 'Yes'); assert.deepEqual(await b.next(1), ['24T20:00'], f.line); const g = await b.say('No, tomorrow at 9 pm', A('correct', { day: 'tomorrow', time: '21:00' })); assert.ok(g.change, g.line); assert.deepEqual(await b.next(2), ['24T21:00', '25T21:00']);
   // With no day said, or "every day", it is every day's as before.
   const l = await life('10:00', ...ONE()); await l.say('Move Metformin to 1 am', A('move', { what: 'Metformin', time: '01:00' })); assert.ok((await l.say('No, 11 pm', A('correct', { time: '23:00' }))).change); assert.deepEqual(l.rules(), ['Metformin 23:00']);
 });

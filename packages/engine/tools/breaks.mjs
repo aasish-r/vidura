@@ -23,6 +23,7 @@ const BREAKS = [
   ['that nothing rings tonight any more goes unsaid', 'packages/engine/src/doses.ts', "(out || quiet)", "(out)", 'held', 'from one at night back'],
   ['"rings again tomorrow" is said where another hour rings today', 'packages/engine/src/doses.ts', "h.thing !== t.id && h.act === 'do'", "false && h.act === 'do'", 'held', 'from one at night back'],
   ['"No, today 11 pm" changes the hour of every day', 'packages/engine/src/deeds.ts', "old.until !== old.from && old.at !== (r as Thing).rule?.at", "false", 'held', 'never changes every day'],
+  ['the first day of one that has not begun cannot be put right', 'packages/engine/src/deeds.ts', "&& !(old.from > c.today && old.from === w.day)", "", 'held', 'never changes every day'],
   ['a sentence is forgotten, and the medicine rings on other days', 'packages/engine/src/both-parts.ts', "if (all.some((x) => !x.says)) return undefined;", "for (const x of all) x.says ??= [];", 'both-parts', 'forgetting a sentence'],
   ['an Undo names something that nobody has changed', 'packages/engine/src/both-parts.ts', "o.f !== 'from' || !done.has(o.id)", "true", 'both-parts', 'nothing untrue is said'],
   ['a rule changes by itself when its old changes can no longer be seen', 'packages/engine/src/both-parts.ts', "&& x.w.at >= sure)) return undefined;", "|| true)) return undefined;", 'both-parts', 'a month later nothing'],

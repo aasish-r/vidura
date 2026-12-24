@@ -48,7 +48,7 @@ const BREAKS = [
   ['taken back long before the link, a mark comes to life again', 'packages/engine/src/both-said.ts', "(base.act || base.did) && !off ?", "(base.act || base.did) ?", 'both-said', 'only weeks later linked'],
   ['marked again after the mark was taken back, it is open', 'packages/engine/src/both-said.ts', "Object.entries({ ...was, ...set })", "Object.entries(set)", 'both-said', 'marked again'],
   ['a mark that comes after two months is not looked at', 'packages/engine/src/both-said.ts', " || c.s.touching(id).some((h) => h.thing === id && h.id === occ(id, h.slot ?? ''))", "", 'both-said', 'after two months'],
-  ['an Undo from before the link points at nobody, and the first mark stands again', 'packages/engine/src/both-said.ts', "back(up.src) !== !!up.v", "!!up.v", 'both-said', 'taken back, marked again'],
+  ['an Undo from before the link points at nobody, and the first mark stands again', 'packages/engine/src/both-said.ts', "back(up.src) !== !!up.v", "!!up.v", 'both-said', 'marked twice and taken back twice'],
   ['a dose that was taken rings again, because the other one was moved after an Undo', 'packages/engine/src/both-said.ts', '.filter(([, v]) => v !== undefined)) : set', ') : set', 'both-said', 'it was taken'],
   ['a tick that was put back over a move that was not is lost', 'packages/engine/src/both-said.ts', "(base.act || base.did) && !off ?", "base.act && !off ?", 'both-said', 'put back alone'],
   ['one early dose holds up every other medicine', 'packages/engine/src/both-said.ts', 'if (canon(rec.when) !== canon(rec.did))', 'if (false)', 'both-said', 'no other medicine is held up'],

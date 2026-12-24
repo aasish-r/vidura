@@ -381,6 +381,20 @@ test('a mark is taken back on one while the other, apart, takes back its sentenc
     const n = t.e.map((z) => z.store.log.size); await t.meet(); assert.deepEqual(t.e.map((z) => z.store.log.size), n, 'nothing more is written'); t.stop();
   }
 });
+// Rows l and m of #100: the other device goes on marking the one that is gone, because it has not heard. It is the same dose.
+test('one device takes back its sentence, and the other, apart, marks the dose: the mark holds on the one that is left', async () => {
+  const day = (e: Host) => e.store.between(D, D).find((h) => h.slot)!;
+  for (const order of orders(2)) for (const [what, want] of [['tell tick', 'done'], ['tick tell', 'done'], ['tell skip tick untick', '20:00 planned'], ['tick tell meet untick', '20:00 planned']] as const) {
+    const t = await town(), [x, y] = names(t, order[0]), told = await t.say(0, DAILY, undefined, x), [a, b] = t.e; await t.say(1, DAILY, undefined, y); await t.link(); t.cut(); let min = 0;
+    for (const act of what.split(' ')) {
+      t.at(`${D}T19:0${++min}`);
+      if (act === 'tell') assert.ok((await a.run({ do: 'undo', change: told.change! })).ok); else if (act === 'skip') await t.say(0, 'Skip Metformin today', skip); else if (act === 'tick') await tick(b, D);
+      else if (act === 'untick') assert.ok((await b.run({ do: 'tick', id: day(b).id, done: false })).ok); else { await t.meet(); t.cut(); }
+    }
+    await t.meet(); for (const e of t.e) { const got = doses(e, D); assert.equal(got.length, 1, `${what}, ${order}: ${got}`); assert.ok(got[0].endsWith(want), `${what}, ${order}: ${got}`); assert.equal((await rings(e, D)).length, want === 'done' ? 0 : 2, `${what}, ${order}`); }
+    const n = t.e.map((z) => z.store.log.size); await t.meet(); assert.deepEqual(t.e.map((z) => z.store.log.size), n, 'nothing more is written'); t.stop();
+  }
+});
 test('an Undo that is taken back after a move puts nothing back, says so, and the moved dose rings (#100)', async () => {
   for (const first of [0, 1]) for (const i of [0, 1]) for (const before of [true, false]) {
     const t = await town(), [x, y] = names(t, first); if (before) { await t.link(); t.cut(); } await t.say(0, DAILY, undefined, x); await t.say(1, DAILY, undefined, y); if (before) await t.meet(); else await t.link(); t.at(`${D}T19:00`);

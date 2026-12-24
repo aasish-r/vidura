@@ -136,6 +136,16 @@ function strays(c: Ctx, at: Stamp, x: Change): { set: Put[]; gone: Id[] }[] {
   }
   return out;
 }
+/** Two that were one and were parted, because the sentence of one was taken back: the one that is left, and the one that went. Not where somebody said that they are two. */
+function parted(c: Ctx): [Thing, Thing][] {
+  const out: [Thing, Thing][] = [];
+  for (const id of c.s.recs.keys()) {
+    if (!id.startsWith(`${BOTH}:`) || !c.s.isOff(id) || c.s.forgotten.has(id)) continue; const q = rawThing(c, id); if (!q?.question?.of || q.question.answer === 'two' || (q.made ?? '') <= addDays(c.today, -45)) continue;
+    const two = [loserOf(q), q.question.of].flatMap((x) => (c.s.forgotten.has(x) ? [] : rawThing(c, x) ?? [])), now = two.filter((t) => !c.s.isOff(t.id)), was = two.filter((t) => c.s.isOff(t.id));
+    if (now.length === 1 && was.length === 1 && live(now[0]) && was[0].rule && sameDays(now[0].rule!, was[0].rule)) out.push([now[0], was[0]]);
+  }
+  return out;
+}
 /** Two became one here once, also when that note is gone since. */
 function everJoined(c: Ctx): boolean { for (const id of c.s.recs.keys()) if (id.startsWith(`${BOTH}:`)) return true; return false; }
 /** Such a mark that was taken back, here or on another device while this one, apart, parted the two (#100, row e). */
@@ -167,6 +177,8 @@ export function saidOnBoth(c: Ctx): (() => void) | undefined {
     // Something was marked on a device that had not heard of it, or taken back. After some weeks only a mark that is new here is looked at.
     if ((q.made ?? '') > addDays(c.today, -45) || c.s.touching(id).some((h) => h.thing === id && h.id === occ(id, h.slot ?? ''))) { const g = byStay.get(to.id); if (g) g.push(t); else byStay.set(to.id, [t]); }
   }
+  // One that was taken back while the other device, apart, went on marking it: that was this dose too, so it goes on being played with the one that is left (#100, rows l and m).
+  for (const [now, was] of parted(c)) { const g = byStay.get(now.id); if (!g) byStay.set(now.id, [was]); else if (g.every((t) => t.id !== was.id)) g.push(was); }
   const p = byStay.size ? past(c, new Set([...byStay].flatMap(([id, ts]) => [id, ...ts.map((t) => t.id)]))) : undefined;
   for (const [id, ts] of byStay) { const to = c.s.find(id)!, m = marks(c, to, [to, ...ts], p!); if (m.set.length || m.gone.length) return () => { write(c, m); }; }
   const no = new Set(list.filter((q) => q.question!.answer === 'two').map(loserOf)), by = new Map<string, Thing[]>();

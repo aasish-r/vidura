@@ -38,10 +38,12 @@ const SPOKEN: [RegExp, string][] = [
 ];
 const BACK = /\b(back|return(ed)?|owed?|repa(id|y)|settle[d]?|wapas|lauta\w*|udhaar|loan)\b/i;
 const GUESSED_MINUTES = 30;
+/** Words beside a medicine's name that are no part of it, and the hours by which one of its doses is meant. No native speaker has read them. */
+const NO_NAME = /^(?:the|my|one|s|am|pm|baje|uhr|w[ao]l[aie]|meri|वाली|वाला|बजे|tablets?|pills?|capsules?|medicines?|goli|dawa|dawai)$/u, AN_HOUR = /(?<![\p{L}\p{M}])(?:morning|noon|afternoon|evening|night|subah|dopahar|sh?aa?m|raat|सुबह|दोपहर|शाम|रात|mañana|tarde|noche|manhã|noite|matin|midi|soir|nuit|morgen|mittag|abend|nacht|mattina|pomeriggio|sera|notte)(?![\p{L}\p{M}])|\d ?(?:am|pm|baje|बजे|uhr)|\d:\d\d/iu;
 
 /** `home`: the currency they live in. A payment in another one is its own line, and is never added in. */
 export function file(c: Ctx, deeds: Deed[], from: Id, home: string, here?: Go): Filed {
-  const f = new Filing(c, new Draft({ s: c.s, me: c.w.me, pack: packOf(home), today: c.today }), from, here), debt = (d: Deed) => Number(!!d.owes || !!d.part); for (const d of [...deeds].sort((a, b) => debt(a) - debt(b))) f.one(d);   // what is owed may be a part of a payment beside it
+  const f = new Filing(c, new Draft({ s: c.s, me: c.w.me, pack: packOf(home), today: c.today }), from, here), debt = (d: Deed) => Number(!!d.owes || !!d.part); f.goes = new Set(deeds.flatMap((d) => d.replaces ?? [])); for (const d of [...deeds].sort((a, b) => debt(a) - debt(b))) f.one(d);   // what is owed may be a part of a payment beside it
   // Of one medicine everything that was said is done, or nothing: half of "the evening one to ten and the morning one to eight" is another plan than anybody had.
   const not = new Set(deeds.filter((d) => !f.keepsTo(d)).map((d) => f.medicineOf(d) ?? d)), cannot = deeds.flatMap((d, i) => (not.has(f.medicineOf(d) ?? d) ? [i] : [])); return cannot.length ? { recs: [], forget: [], cannot } : f.out();
 }
@@ -54,6 +56,8 @@ export function legsFor(c: Ctx, what: string, n: number, unit: string, from: Id,
 
 class Filing {
   private readonly c: Ctx; private readonly d: Draft; private readonly from: Id; private readonly here?: Go;
+  /** The hours that another deed of this sentence puts a new one in the place of. */
+  goes = new Set<Id>();
   private gone: Next[] = []; private forget: Id[] = []; private placed?: number; private left?: number;
   private readonly own: (kind: string) => Id;
   constructor(c: Ctx, d: Draft, from: Id, here?: Go) { this.own = idsFrom(c, from); this.c = { ...c, id: () => this.own('more') }; this.d = d; this.from = from; this.here = here; }
@@ -70,12 +74,13 @@ class Filing {
     if (w.day) return now(w.day, w.at < '04:00' ? addDays(w.day, 1) : w.day, true).some(has);
     if (this.hours(name).some((t) => t.rule!.at === w.at && (t.rule!.until ?? '9') >= c.today && (x.do === 'correct' || t.rule!.until !== t.rule!.from))) return true;
     // What is put right can be one dose of one day, planned or taken.
-    if (x.do === 'move') return false; const it = x.id ? this.d.get(x.id) : undefined, from = addDays(c.today, -40), was = new Set(open(from, until, true)); return (!!it && !isThing(it) && has(it.when.start)) || now(from, until, true).some((at) => has(at) && !was.has(at));
+    if (x.do === 'move') return false; const it = x.id ? this.d.get(x.id) : undefined, from = addDays(c.today, -40), was = new Set(open(from, until, true)); return (!!it && !isThing(it) && it.state !== 'skipped' && has(it.when.start)) || now(from, until, true).some((at) => has(at) && !was.has(at));
   }
-  /** "Thyronorm", where Thyronorm 50 is another one on record, and "the morning one", which is an hour and no name. */
+  /** "Thyronorm", where Thyronorm 50 is another one on record, and "the morning one", which is an hour and no name. A word that two names share, a syrup or whose it is, makes them no one medicine. */
   private notItsName(what: string, name: string): boolean {
-    const { c } = this, words = (s: string) => fold(s).match(/[\p{L}\p{M}]{3,}/gu)?.filter((x) => !/^(?:tablets?|pills?|capsules?|medicines?|goli|dawa|dawai)$/.test(x)) ?? [], own = words(name), said = words(what).filter((x) => !own.includes(x));
-    return (fold(what.trim()) !== name && said.some((x) => /^(?:morning|afternoon|evening|night|subah|dopahar|sha+m|raat)$/.test(x))) || [...c.s.things('line'), ...c.s.things('rhythm')].some((t) => { if (t.state === 'dropped' || !isDose(c.s, t)) return false; const n = doseName(c.s, t); return fold(n.trim()) !== name && (sameDose(n, what) || said.some((x) => words(n).includes(x))); });
+    const { c } = this, words = (x: string) => (x.normalize('NFC').toLowerCase().match(/[\p{L}\p{M}]+/gu) ?? []).filter((w) => !NO_NAME.test(w)).map(fold), own = words(name), hours = new Set((what.toLowerCase().match(new RegExp(AN_HOUR, 'giu')) ?? []).map(fold)), said = words(what), within = (x: string[], y: string[]) => x.length > 0 && x.every((w) => y.includes(w)); if (fold(what.trim()) === name) return false;
+    if (AN_HOUR.test(what) && said.every((w) => own.includes(w) || hours.has(w))) return true; const same = within(said, own) && within(own, said);
+    return [...c.s.things('line'), ...c.s.things('rhythm')].some((t) => { if (t.state === 'dropped' || !isDose(c.s, t)) return false; const n = doseName(c.s, t), w = words(n); return fold(n.trim()) !== name && (sameDose(n, what) || (!same && (within(said, w) || within(w, said)))); });
   }
   /** Would the records hold what this deed claims, once it is filed? Only what changes something that is there, and everything about a medicine. An answer that says more than the records is worse than none. */
   keepsTo(x: Deed): boolean {
@@ -194,9 +199,11 @@ class Filing {
     // The same medicine at the same hour, and now on other days: the rule is changed. A second one beside it would go on ringing on the day that was just left out.
     // "Instead of 21:00": that very hour goes, and its record goes on with the new one, so that what was taken stays with it.
     const old = x.replaces ? this.hours(name).find((t) => t.id === x.replaces) : undefined; if (old) { this.atHour(old, rule); return; }
-    const same = x.days || x.repeat === 'daily' ? this.hours(name).find((t) => t.rule!.at === rule.at && (t.rule!.until ?? '9') >= c.today && t.rule!.until !== t.rule!.from) : undefined; if (same) { this.put({ ...same, rule }); return; }
+    const also = (t: Thing) => t.rule!.at === rule.at && (t.rule!.until ?? '9') >= c.today && t.rule!.until !== t.rule!.from, same = x.days ? this.hours(name).find(also) : undefined; if (same) { this.put({ ...same, rule }); return; }
+    // Some days, and now every day, for good: one record. What was left out rings again, and a dose of today that nobody has marked stays. Another hour of the same sentence that takes this one's place is not touched.
+    const every = x.repeat === 'daily' && !x.days && !x.but?.length && !rule.until, some = every ? this.hours(name).filter(also) : []; if (some.length === 1 && !this.goes.has(some[0].id)) { const t = some[0], due = daysOf(t.rule!, c.today, c.today).length > 0; this.put({ ...t, rule: { ...rule, from: due ? c.today : rule.from } }); this.lift(t.id, rule.from); return; }
     // One evening's, and now every evening's: that evening is one of them, and not a second dose beside it. Taken or moved already, it stays, and the others begin the day after.
-    if (x.repeat) for (const t of this.hours(name).filter((t) => t.rule!.until === t.rule!.from && t.rule!.at === rule.at && t.rule!.from >= rule.from)) { if (!c.s.touching(t.id).some((h) => h.act === 'do' && !!h.slot)) this.change([{ ...t, state: 'dropped', closed: c.now }]); else if (t.rule!.from === rule.from) rule.from = addDays(rule.from, 1); }
+    if (every) for (const t of this.hours(name).filter((t) => t.rule!.until === t.rule!.from && t.rule!.at === rule.at && t.rule!.from >= rule.from)) { if (!c.s.touching(t.id).some((h) => h.act === 'do' && !!h.slot)) this.change([{ ...t, state: 'dropped', closed: c.now }]); else if (t.rule!.from === rule.from) rule.from = addDays(rule.from, 1); }
     // Its dose of that day, at another hour: the one that is there is put there. A second one beside it would be a double dose.
     const due = x.repeat ? undefined : this.nearest(this.waiting(name, day), x.when.at); if (due) { if (due.when.start !== wall(day, x.when.at!)) this.change(moved(c, due.id, day, x.when.at)); return; }
     // The line gains this sentence as a witness, also when it was there: an Undo of the first sentence must not take it from under the second.

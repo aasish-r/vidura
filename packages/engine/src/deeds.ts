@@ -75,6 +75,8 @@ class Filing {
     // An open dose that is put to an hour that is over would be silent (#86, row 19).
     if (this.d.records().some((r) => !isThing(r) && r.act === 'do' && r.state === 'planned' && !!r.when.start && r.when.start <= c.now.slice(0, 16) && isDose(c.s, r) && fold(doseName(c.s, r).trim()) === name && r.when.start !== this.wasAt(r))) return false;
     if (this.d.records().some((r) => isThing(r) && r.role === 'rhythm' && r.state !== 'dropped' && !!r.rule?.at && r.rule.from === r.rule.until && `${r.rule.from}T${r.rule.at}` <= c.now.slice(0, 16) && isDose(c.s, r) && fold(doseName(c.s, r).trim()) === name && c.s.find(r.id)?.rule?.at !== r.rule.at && !!c.s.find(r.id))) return false;
+    // "Move it to 1 am", then "No, today 11 pm": one day was said, and every day's hour would be another one for good (#86, row 33).
+    if (x.do === 'correct' && w.day && w.at && !x.repeat && this.d.records().some((r) => { const old = isThing(r) && r.role === 'rhythm' && r.state !== 'dropped' && isDose(c.s, r) ? c.s.find(r.id)?.rule : undefined; return !!old && old.until !== old.from && old.at !== (r as Thing).rule?.at; })) return false;
     // How many are open from four in the morning to four: an hour before that is the night's of the day before.
     const nights = (all: string[]) => { const n = new Map<Day, number>(); for (const at of all) { const d = at.slice(11) < '04:00' ? addDays(at.slice(0, 10), -1) : at.slice(0, 10); n.set(d, (n.get(d) ?? 0) + 1); } return n; }, had = nights(open(c.today, until)), will = nights(now(c.today, until));
     // "10 pm today", then "Move it to 1 am", or the other way round: that night would have one too many (#86, row 26).

@@ -181,3 +181,12 @@ test('two Undos in a row bring back what stood first, also where a dose was writ
   const again = await l.say('Move Metformin to 10 pm today', A('move', { what: 'Metformin', day: 'today', time: '22:00' })); assert.ok(again.change, again.line); assert.deepEqual(await l.next(1), ['23T22:00']);
   await l.e.run({ do: 'undo', change: again.change! }); assert.deepEqual(await l.next(1), ['23T20:00']); await l.e.run({ do: 'undo', change: s.change! }); assert.deepEqual(l.open(), off);
 });
+test('one day that is put right never changes every day (#86, rows 16 and 33)', async () => {
+  const rows: [string, string, Partial<Act>][] = [['01:00', 'No, today 11 pm', { day: 'today', time: '23:00' }], ['21:00', 'No, 10 pm tomorrow', { day: 'tomorrow', time: '22:00' }]];
+  for (const at of ['10:00', '20:05']) for (const [first, words, fix] of rows) {
+    const l = await life(at, ...ONE()); await l.say(`Move Metformin to ${first}`, A('move', { what: 'Metformin', time: first })); const was = l.open(); let t = await l.say(words, A('correct', fix)); for (let i = 0; i < 2 && t.state === 'asking'; i++) t = await l.tap(t.id, t.question!.options[0].label);
+    assert.deepEqual(l.rules(), [`Metformin ${first}`], `${words}: ${t.line}`); if (!t.change) assert.deepEqual(l.open(), was); assert.doesNotMatch(t.change ? '' : t.line!, /I have changed it|is now/);
+  }
+  // With no day said, or "every day", it is every day's as before.
+  const l = await life('10:00', ...ONE()); await l.say('Move Metformin to 1 am', A('move', { what: 'Metformin', time: '01:00' })); assert.ok((await l.say('No, 11 pm', A('correct', { time: '23:00' }))).change); assert.deepEqual(l.rules(), ['Metformin 23:00']);
+});

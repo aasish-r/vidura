@@ -72,7 +72,8 @@ jobs:
     needs: changed
     if: needs.changed.outputs.store == 'yes'
     runs-on: macos-26-intel
-    timeout-minutes: 48
+    # The longest of 38 green ones took 19 minutes (23 and 24 December). Three Macs were lost while they built the app: then no limit of a step counts any more, only this one, and with 48 it took 48 (51573114165).
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { persist-credentials: false }

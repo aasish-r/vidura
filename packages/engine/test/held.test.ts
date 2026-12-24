@@ -139,13 +139,13 @@ test('after "10 pm today" a correction to tomorrow leaves no silent evening and 
   const every = await late(ONE()), e = await every.say('Move Metformin to 9 am', A('move', { what: 'Metformin', time: '09:00' })); assert.equal(e.line, 'Metformin is 09:00 from tomorrow. Today it stays at 22:00.'); assert.deepEqual(await every.next(), ['23T22:00', '24T09:00', '25T09:00']);
   const over = await late(ONE()), o = await over.say('Move Metformin to 9 am today', A('move', { what: 'Metformin', day: 'today', time: '09:00' })); assert.equal(o.line, 'I changed nothing. Metformin rings at 20:00 as before. Today it rings at 22:00.'); assert.deepEqual(await over.next(), ['23T22:00', '24T20:00', '25T20:00']);
 });
-test('after "10 pm today" every day\'s hour is put to one at night, and that night has one dose and not two (#86, row 26)', async () => {
-  const late = async (...recs: Rec[]) => { const l = await life('10:00', ...recs); await l.say('Move Metformin to 10 pm today', A('move', { what: 'Metformin', day: 'today', time: '22:00' })); assert.equal((await l.next(1))[0], '23T22:00'); return l; }, one = (l: Awaited<ReturnType<typeof late>>) => l.say('Move Metformin to 1 am', A('move', { what: 'Metformin', time: '01:00' }));
-  const l = await late(...ONE()), t = await one(l); assert.equal(t.line, 'Metformin is now 01:00.'); assert.deepEqual(await l.next(), ['24T01:00', '25T01:00', '26T01:00']); await l.e.run({ do: 'undo', change: t.change! }); assert.deepEqual(await l.next(), ['23T22:00', '24T20:00', '25T20:00']);
-  // Where the coming night has none of its own, tonight's stays: it would be silent.
-  const [line, day] = medicine('Metformin', '20:00'); for (const rule of [{ freq: 'week', from: '2026-12-01', on: [3], at: '20:00' }, { freq: 'day', from: '2026-12-01', until: DAY, at: '20:00' }]) { const w = await late(line, { ...day, rule } as Rec); await one(w); assert.equal((await w.next(1))[0], '23T22:00'); }
-  // One that has rung already, and one that is put to an hour of the evening, are as before.
-  const eve = await late(...ONE()); await eve.say('Move Metformin to 11 pm', A('move', { what: 'Metformin', time: '23:00' })); assert.deepEqual(await eve.next(), ['23T22:00', '24T23:00', '25T23:00']);
+test('"10 pm today" and every day at one at night, in either order: the night has one dose and not two, and none falls silent (#86, row 26)', async () => {
+  const today = A('move', { what: 'Metformin', day: 'today', time: '22:00' }), night = A('move', { what: 'Metformin', time: '01:00' }), l = await life('10:00', ...ONE()); await l.say('Move Metformin to 10 pm today', today); const was = l.open(), t = await l.say('Move Metformin to 1 am', night); assert.equal(t.line, 'I changed nothing. Metformin rings at 20:00 as before. Today it rings at 22:00.'); assert.equal(t.change, undefined); assert.deepEqual(l.open(), was);
+  const back = await life('10:00', ...ONE()); await back.say('Move Metformin to 1 am', night); assert.deepEqual(await back.next(2), ['24T01:00', '25T01:00']); await back.say('Move Metformin to 10 pm today', today); assert.deepEqual(await back.next(2), ['24T01:00', '25T01:00']);
+  // Found by a reader who had no part in it: with today's taken away, the hour put back in the evening left that evening silent.
+  const eve = await life('20:05', ...ONE()); await eve.say('Move Metformin to 10:30 pm today', A('move', { what: 'Metformin', day: 'today', time: '22:30' })); await eve.say('Move Metformin to 1 am', night); await eve.say('Move Metformin to 8 pm', A('move', { what: 'Metformin', time: '20:00' })); assert.deepEqual(await eve.next(2), ['23T22:30', '24T20:00']);
+  // Where the coming night has none of its own there is nothing to refuse.
+  const [line, day] = medicine('Metformin', '20:00'), w = await life('10:00', line, { ...day, rule: { freq: 'week', from: '2026-12-01', on: [3], at: '20:00' } } as Rec); await w.say('Move Metformin to 10 pm today', today); await w.say('Move Metformin to 1 am', night); assert.deepEqual(await w.next(2), ['23T22:00', '30T01:00']);
 });
 test('"Skip it today", then "No, tomorrow": it is said that today is off, with the way back, and one that was taken stays where it is (#86, row 27)', async () => {
   for (const fix of [{ day: 'tomorrow' }, { day: 'tomorrow', time: '21:00' }]) {
@@ -153,4 +153,6 @@ test('"Skip it today", then "No, tomorrow": it is said that today is off, with t
     const y = await l.tap(t.id, 'Yes'); assert.ok(y.change, y.line); assert.deepEqual(await l.next(), ['23T20:00', '24T20:00', '25T20:00']);
   }
   for (const day of ['tomorrow', 'yesterday']) { const l = await life('20:10', ...ONE()); await l.say('Took Metformin', A('log', { what: 'Metformin' })); const took = () => l.e.store.between('2026-12-20', '2026-12-28').filter((h) => h.state === 'done' && isDose(l.e.store, h)).map((h) => h.when.day); assert.deepEqual(took(), [DAY]); const t = await l.say(`No, ${day}`, A('correct', { day })); assert.deepEqual(took(), [DAY], day); assert.match(t.line!, /could not change/, day); }
+  // Half past midnight: the one of a quarter past is taken, and is never called off.
+  const n = await life('00:30', ...medicine('Metformin', '00:15')); await n.say('Took Metformin', A('log', { what: 'Metformin' })); const t = await n.say('No, tomorrow', A('correct', { day: 'tomorrow' })); assert.doesNotMatch(`${t.line} ${t.question?.text}`, /is off/);
 });

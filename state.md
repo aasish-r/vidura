@@ -1,38 +1,39 @@
 # The unblocker's page
 
-24 December, 01:05 UTC. Round 26, 00:05 to 01:05. The session of round 25 was still at work until 00:15; I took what it left and joined nothing.
+24 December, 02:30 UTC. Round 27, 01:05 to 02:30. The round of 02:05 is at work beside it on #86, rows 10 to 12 (`build/issue-86b`).
 
 ## Measures
 
-| | Round 25 | Round 26 |
+| | Round 26 | Round 27 |
 | --- | --- | --- |
-| Runs waiting when I looked | none | **none,** two going |
-| Pieces in `step9-ready` that nobody had read | 3, since 20:51 | **0** |
-| Teams that pushed or posted since 17:08 | none | **none** |
+| Runs waiting when I looked | none | **none,** none going |
+| `ready` faults about medicines and payments without a mend on a tested commit | #86 (4 to 7), #87, #88 | **#86 (6 in part, 10 to 12)** |
+| Size limits that a waiting branch breaks | 1 | **0** |
+| From asking to an answer, all six kinds on one commit | not measured | about 35 minutes; check about 5 |
+| Teams that pushed or posted since 17:08, architect and L1 aside | none | **none** |
 
-**The LEAD's three beliefs:** (1) The queue: not true any more. (2) True, but what waits is one word of the LEAD, and not many small answers. (3) Was true for reading; a fresh reader took seven minutes for what had waited four hours.
+**The LEAD's three beliefs:** (1) The queue: not true any more. (2) True: one word, asked since 20:51. (3) Not true any more: what follows is built on what waits, not after it.
 
 ## Done
 
-- **`statements-first`, `choose-day` and `first-start` have a reading** by an agent that had no part in them (board, 00:32). One fault, in `choose-day`.
-- **`build/day-once` 55954a16,** on `step9-ready` 266d38ec: that fault is mended, and so is a test that was red in 5 of 12 runs without one. Check 51473797798 and web 51473801052 are green; the speed part only at the second try (one opening of three with 300 records took 1.18 s). Engine, Android and syncing have not run on it: three lines of the page changed.
-- **`build/issue-86` 97fdb5ca:** #86, rows 4, 5, 7 and the "not" of row 6. Engine with the Mac 51475514482 is green, so every planted fault of the engine is noticed. Evaluation sets 51472292868 are green on the commit before. Check 51475511482 is red by one size limit and by #87, which is older.
-- **New: #87,** a payment that is there again after an Undo, on two devices. The dice found it; it replays on `step9-ready`.
-- **New: #88,** the architect's 038, made ready.
+- **`trial/step9-after` 245fdd4d,** on `day-once`: `issue-86`, `issue-87`, `issue-88`. Check 51488249082, engine 51488252524; on a5134c89 (the same app, one test less) web 51485567752, Android 51485570483, syncing 51485573238, evaluation sets 51485562271.
+- **`who-meant` 8 KB of 10,** by a split. The new file `silent` has a row of its own, 3 KB of 4, which the LEAD allows or not.
+- The owner had a message about the one word at 02:05.
 
 ## Learned
 
-- **A mend that acts is attacked before it is named, one that asks is much safer.** My first version gave hours to other names, passed all of my tests, and moved the wrong medicine in 31 of 53 cases. It is gone.
-- "He" in Spanish is "I have" ("he tomado"), and the older test for that noticed it.
-- `playwright test` shows the app that was built last: build it again after a change.
+- **Three readings of #88 by one agent that had no part in it: ten findings, then ten, then one.** My own tests were green each time. The heavy ones came from code that acted (joining records), not from code that refuses.
+- A new protection can hide an old planted fault: the old line is then held by nobody. Look for the case that only the old one covers.
+- Cancelling a run of the engine and starting another at once leaves the new one `pending` until the first has ended.
+- With other work on the machine `long.test.ts` goes red by its time limit. It was green on GitHub.
 
 ## The critical path to the first testers
 
 1. One word of the LEAD: `step9-ready` with `day-once` becomes `build/step9`.
-2. The security reviewer looks at it. No invite while a critical, high or medium finding is open.
-3. #88 (038), then `issue-86`, after the LEAD's word on the size of `who-meant`; then rows 10 to 12 and the hours of row 6, and #84.
-4. `wish`, after M1's recording.
-5. `reminds` with `rings`, `right-person-9b`, `weigh3` after set thirteen; `later-lines` last.
+2. `step9-after` follows it, after the LEAD's word on the row for `silent`.
+3. The security reviewer looks at it. No invite while a critical, high or medium finding is open; the last count was 5 high and 15 medium, on `trial/next`.
+4. #86 rows 10 to 12 and the hours of row 6, and #84.
+5. `wish`, after M1's recording; `reminds` with `rings`, `right-person-9b`, `weigh3` after set thirteen; `later-lines` last.
 6. The earlier finds played again, hunt 2, the saved life (#9).
 
 ## Chokes
@@ -41,10 +42,9 @@
 | --- | --- | --- |
 | All team sessions stopped | 17:08 | the lead, the owner |
 | `step9-ready`: read, and waits for one word | 20:51 | the lead |
-| `who-meant`: 11,436 bytes of 10,000 | 00:24 | the lead |
 | Set thirteen is read and not named | 22:12 | the lead |
 | `wish`: recorded answers | 21:52 | M1, a paid run |
 | `right-person-9b` | 17:05 | C4 |
 | `reminds` with `rings` | 15:30 | I1, three rows |
 
-**What this machine may not do:** `gh issue comment` is refused here (GraphQL); `gh api repos/.../issues/1/comments` works. Starting, repeating and cancelling runs and writing issues work. Not tried: a phone, a real model.
+**What this machine may not do:** `gh issue comment` was refused in earlier rounds (GraphQL), so all posts went by `gh api repos/.../issues/1/comments`. Starting and cancelling runs works. Not tried: a phone, a real model.

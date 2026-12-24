@@ -27,6 +27,7 @@ import { countryOf } from './place.ts';
 import { CONSENT, covered, isHeld, replyOf, waits, WAITS_DAYS } from './reply.ts';
 import { even, uneven } from './twins.ts';
 import { bothParts, lostParts } from './both-parts.ts';
+import { sameMarks } from './since-said.ts';
 import { answerBoth, BOTH, bothSaid, saidOnBoth } from './both-said.ts';
 import type { Sql } from './sql.ts';
 import type * as Reading from './reading.ts';
@@ -424,6 +425,7 @@ export function createEngine(given: Options): Host {
     if (over || adrift) return; const busyHere = (id: Id) => reads?.busy(id) ?? false;
     for (let i = 0; i < 3 && uneven(ctx(), busyHere).length; i++) { const n = life.store.log.size; try { change(() => { even(ctx(), busyHere); }); } catch (e) { mistake(e); return; } if (life.store.log.size === n) break; }
     if (lostParts(ctx()).length) try { change(() => { bothParts(ctx()); }); } catch (e) { mistake(e); }
+    if (sameMarks(bare())) try { change(() => { sameMarks(bare())?.(); }); } catch (e) { mistake(e); }
     // What was said on both, last: the parts of each are put together before two are compared. `bare`: this looks after every sentence, and needs nothing that only a page needs.
     if (saidOnBoth(bare())) try { change(() => { bothSaid(bare()); }); } catch (e) { mistake(e); }
   };

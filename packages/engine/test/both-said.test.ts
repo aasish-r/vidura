@@ -460,3 +460,11 @@ test('both say "No" while apart, after the link or an hour later, and one takes 
     for (const x of t.e) assert.deepEqual(at(x), ['21:00'], `${i}, ${back}`); t.stop();
   }
 });
+test('ticked on one device and "No" said on the other, apart: the day is ticked on both, and open again on both when the tick is taken back, whoever does it (#86, rows 57 and 66)', async () => {
+  const W = 'Remind me to take Zorbix every day at 9 pm', today = (x: Host) => x.store.between(D, D).filter((h) => h.slot).map((h) => h.state).join();
+  for (const i of [0, 1]) for (const apart of [true, false]) {
+    const t = await town(); await t.link(); await t.say(0, W, A('task', { what: 'take Zorbix', time: '21:00', repeat: 'daily' }), undefined, true); await t.meet(); t.cut(); const e = t.e[i], other = t.e[1 - i], id = e.store.between(D, D).find((h) => h.act === 'said' && h.text === W)!.id;
+    const took = await tick(e, D); await other.run({ do: 'choose', turn: id, key: 'no' }); await other.idle(); await t.meet(); for (const x of t.e) { assert.deepEqual(hours(x).map((y) => `${y.name} ${y.rule!.at}`), ['Take Zorbix 21:00'], `${i}`); assert.equal(today(x), 'done', `${i}: ticked once`); }
+    if (apart) t.cut(); assert.ok((await t.e[apart ? i : 1 - i].run({ do: 'undo', change: took })).ok); await t.meet(); for (const x of t.e) assert.equal(today(x), 'planned', `${i}: the tick is taken back, and it rings`); t.stop();
+  }
+});

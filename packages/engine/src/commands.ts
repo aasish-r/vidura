@@ -8,6 +8,7 @@ import { cardLines, ON_CARD } from './answers/known.ts';
 import { L } from './lines.ts';
 import { WENT, wentMark } from './reply.ts';
 import { bothParts, partsBack } from './both-parts.ts';
+import { sameMarks } from './since-said.ts';
 import { asItWas, asLeft, madeAnew, putBack, stillReplaced, together } from './twins.ts';
 import { asPlanned, untold } from './untold.ts';
 import { sentOf } from './went.ts';
@@ -152,9 +153,9 @@ export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'read'
       look(); const away = madeAnew(c, ids);
       const left0 = all.map((x) => asLeft(c, x)), took = all.map((x) => c.s.undo(x, c.w.me)), [{ change }] = took; for (const [i, x] of all.entries()) { putBack(c, x, took.map((t) => t.change)); asItWas(c, x, left0[i]); stillReplaced(c, x); } const kept = took.flatMap((x, i) => partsBack(c, all[i], x.kept)), stays = new Set(kept.map((o) => o.id)), back = ids.some((id) => !stays.has(id));
       // The account and the side that came with a lunch nobody spoke of. Another device made them too and needs them, so they stay, and nobody has changed them (proposal 049).
-      const beside = (id: Id) => { const r = c.s.get(id); return back && !!r && 'role' in r && (r.role === 'line' || r.role === 'side') && all.some((u) => c.s.history.get(u)?.ops.some((o) => o.id === id && o.f === 'role' && o.was === undefined)); }, left = named(c, kept.map((o) => o.id).filter((id) => !beside(id))); bothParts(c); bothSaid(c); look();
+      const beside = (id: Id) => { const r = c.s.get(id); return back && !!r && 'role' in r && (r.role === 'line' || r.role === 'side') && all.some((u) => c.s.history.get(u)?.ops.some((o) => o.id === id && o.f === 'role' && o.was === undefined)); }, left = named(c, kept.map((o) => o.id).filter((id) => !beside(id))); bothParts(c); bothSaid(c); const along = sameMarks(c); along?.(); look();
       // Ticked or moved, and then "No, it is no medicine": what was ticked is gone, and what it became goes on. Nothing was put back, so that is not said (#86).
-      if (away && !left.length) return { ok: true, change: change.at, line: L.leftAlone(away) };
+      if (away && !left.length && !along) return { ok: true, change: change.at, line: L.leftAlone(away) };
       const [one] = names.values(), what = one && (names.size > 1 ? L.andMore(one, names.size - 1) : one); return { ok: true, change: change.at, ...(what ? { what } : {}), ...(left.length ? { line: L.leftAlone(left) } : kept.some((o) => c.s.newer(o.id)) ? { line: L.asideNewer() } : {}) }; }
     case 'tick': { const h = happening(c, cmd.id), next = ticked(c, cmd.id, cmd.done), ahead = cmd.done && h?.when.start && h.when.start > c.now && isDose(c.s, h) ? h.when.start : undefined, d = save(c, next); return d.ok && ahead ? { ...d, line: L.tookEarly(c.f.clock(ahead), c.f.clock(c.now)) } : d; }
     case 'stop': { if (t?.role !== 'rhythm' || t.state === 'dropped' || (t.holder !== undefined && t.holder !== c.w.me)) return nothing; const line = stopLine(c, t), d = save(c, [{ ...t, state: 'dropped', closed: c.now }]); return d.ok ? { ...d, line } : d; }

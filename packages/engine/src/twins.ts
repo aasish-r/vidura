@@ -68,8 +68,17 @@ export function putBack(c: Ctx, at: Stamp, back: Change[]): void {
   // And the days that somebody had set after "Only today" are taken back: what lies under them is the hour of the sentence, and that answer had taken it off (#86, row 58).
   const from = (x: Stamp | undefined) => (x ? c.s.history.get(x)?.from : undefined), ids = new Set([from(c.s.history.get(at)?.undoes), ...back.flatMap((x) => x.ops.map((o) => from(o.src)))]);
   for (const id of ids) {
-    const h = id ? c.s.get(id) : undefined, r = h && !isThing(h) ? replyOf(h) : undefined; if (!id || !r?.change || !r.counts || c.s.undone(r.change)) continue;
-    const known = new Set(r.counts.map(timeIn)), still = stillOf(r.less); c.s.agree(id, (x, i) => known.has(timeIn(x.at)) && !c.s.undone(x.at) && still(x, i), 'vidura');
+    const h = id ? c.s.get(id) : undefined, r = h && !isThing(h) ? replyOf(h) : undefined; if (!id || !r?.change || !r.counts) continue;
+    // Their days are taken back after the answer was: what the answer had taken off stays off all the same (row 67). Not where the sentence itself was put back after that: then all of it is there again.
+    if (c.s.undone(r.change)) {
+      const undos = [...c.s.history.values()].filter((y) => !!y.undoes && !c.s.undone(y.at)), when = undos.findLast((y) => timeIn(y.undoes!) === timeIn(r.change!))?.at ?? '', put = (y: Change | undefined) => !!y?.undoes && from(y.undoes) === id && timeIn(y.undoes) !== timeIn(r.change!);
+      if (undos.some((y) => y.at > when && put(c.s.history.get(y.undoes!)))) continue;
+    }
+    const known = new Set(r.counts.map(timeIn)), still = stillOf(r.less), stands = (x: Change, i: Id) => known.has(timeIn(x.at)) && !c.s.undone(x.at) && still(x, i); c.s.agree(id, stands, 'vidura');
+    // After a month nobody can see any more what the sentence wrote, and `agree` does nothing. But the answer names what it had taken off, and what was just lifted out goes again, or two would ring (row 68).
+    const all = causedBy(c, id); if (c.s.undone(r.change) || !all.some((x) => x.old)) continue;
+    const went = new Set((r.less ?? []).flatMap((l) => l.ids)), lifted = new Set(back.flatMap((x) => x.ops.flatMap((o) => (o.f === 'gone' && !o.v && went.has(o.id) && !c.s.isOff(o.id) && !all.some((y) => stands(y, o.id) && y.ops.some((z) => z.id === o.id)) ? [o.id] : []))));
+    if (lifted.size) c.s.commit('vidura', [...lifted].map((i) => ({ id: i, gone: true as const })), { say: EVENED });
   }
 }
 /** Before an Undo is taken back: where only this file wrote over what that Undo had put there, it counts as untouched, or the days somebody had set would be lost for good and every day would ring (#86). */

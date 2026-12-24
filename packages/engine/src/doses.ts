@@ -24,9 +24,11 @@ export function ringsNow(c: Ctx, deeds: Deed[]): Rings[] {
     const quiet = !!next && next > c.today && (d.do === 'move' || d.do === 'correct' || !!d.replaces) && t.rule!.at! >= '04:00' && hs.some((h) => h.slot === c.today && !!h.when.start && h.when.start < wall(c.today, '04:00'))
       // Not where another hour of the same medicine rings before that.
       && !c.s.between(c.today, next).some((h) => h.thing !== t.id && h.act === 'do' && !!h.slot && h.state === 'planned' && h.when.day < next && (h.when.start ?? '') > c.now && isDose(c.s, h) && sameDose(doseName(c.s, h), doseName(c.s, t)));
+    // Set anew in the evening it begins tomorrow. Moved to an hour that is still to come today, it does not ring at that one, and the line says so (#86, row 71).
+    const begins = !!next && next > c.today && (d.do === 'move' || d.do === 'correct') && t.rule!.from > c.today && wall(c.today, t.rule!.at!) > c.now;
     // An end is said by `last`. The days are said where nothing was said of them.
     const { until: _, ...often } = oftenOf(t.rule) ?? {}, keeps = d.do === 'move' && !!Object.keys(often).length;
-    return { dose: t.name, ...(keeps ? { often } : {}), ...((out || quiet) && next !== d.when.day ? { next } : {}), ...(t.rule!.until && !d.when.untilDay ? { last: t.rule!.until } : {}) };
+    return { dose: t.name, ...(keeps ? { often } : {}), ...((out || quiet || begins) && next !== d.when.day ? { next } : {}), ...(t.rule!.until && !d.when.untilDay ? { last: t.rule!.until } : {}) };
   }));
 }
 /** The minutes at which this medicine is due between two days, as the records would stand with a draft on top: `of` its rules, `put` what the draft writes, `gone` what it takes away. `done`: those that were taken as well. */

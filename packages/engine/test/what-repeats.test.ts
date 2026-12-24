@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';
+import { oneDay } from '../../assistant/src/days-said.ts';
 import { createEngine } from '../src/host.ts';
 
 function life(acts?: Partial<Act>[], now = '2026-12-22T09:40') {
@@ -91,4 +92,12 @@ test('an hour in front of "March 14" is no day, whether the reader has the date 
 });
 test('a day that is a part of a name, or that is turned by a word beside it, is left to the reader', async () => {
   for (const [words, act] of [['Make the list for Black Friday', { what: 'Make the list for Black Friday' }], ['Finish the form before Friday', { what: 'Finish the form before Friday' }], ['Call Asha, not on Friday', { what: 'Call Asha' }], ['Tell Asha about Monday or Friday', { what: 'Tell Asha about Monday or Friday' }], ['Dentist next Friday at 2 pm', { do: 'event', what: 'Dentist', day: 'next-fri', time: '14:00' }]] as [string, Partial<Act>][]) { const { on, say } = life([act]), t = await say(words); assert.notEqual(t.state, 'asking', `${words}: ${t.question?.text}`); assert.ok(!on().some((d) => d.startsWith('2026-12-25')), words); }
+});
+test('"take out 2 chairs" and "set 4 plates" name no month, and "5 de out" does (#106)', async () => {
+  const wrong: string[] = [];
+  for (const [words, time] of [['Remind me to take out 2 chairs at 5 pm', '17:00'], ['Remind me to set 4 plates at 7 pm', '19:00'], ['Remind me to print out 12 copies at 6 pm', '18:00'], ['Remind me to set 2 alarms tonight at 9', '21:00']]) for (const read of ['today', '']) {
+    const { on, say } = life([{ do: 'task', what: words.replace(/^Remind me to | (?:tonight )?at .*$/g, ''), day: read, time }]), t = await say(words); if (t.question || !on().join().endsWith(`T${time}`) || on().join().startsWith('2027')) wrong.push(`${words} (${read}): ${on().join()} | ${t.question?.text ?? t.line}`);
+  }
+  for (const [words, day] of [['5 de out', '10-05'], ['5 out', '10-05'], ['12 de set', '09-12'], ['il 4 set', '09-04'], ['on 5 Oct', '10-05']]) if (oneDay(words, '2026-12-23')?.day !== `2027-${day}`) wrong.push(`${words}: ${oneDay(words, '2026-12-23')?.day}`);
+  assert.deepEqual(wrong, []);
 });

@@ -1,38 +1,37 @@
 # The unblocker's page
 
-24 December, 04:55 UTC. Round 30, 04:05 to 04:55.
+24 December, 06:10 UTC. Round 31, 05:05 to 06:10.
 
 ## Measures
 
-| | Round 29 | Round 30 |
+| | Round 30 | Round 31 |
 | --- | --- | --- |
-| Runs waiting when I looked | none | **none** that waited for others; two of one session |
-| All six kinds on one commit | 18 minutes, and 9 more for one part again | not asked for; check 3 minutes, engine 17 |
-| Checks turned red by the dice of `held.test.ts` | not known | about 1 in 50 before; none in 4,500 random lives since |
+| Runs waiting when I looked | none that waited for others | none; later only my own behind each other |
+| All six kinds on one commit | not asked for | web 15 minutes or less, Android about 13, check 4, engine up to 25 |
+| The longest wait for nothing | not known | **29 minutes**: an emulator that was gone, and no limit but the job's |
+| A page of "a.a.a." | 540 ms | **90 ms** |
 | Teams that pushed or posted since 17:08, architect and L1 aside | none | **none** |
-| `step9-ready` waits for one word | 7 hours 40 | **8 hours** |
+| `step9-ready` waits for one word | 8 hours | **more than 9 hours** |
 
-**The LEAD's three beliefs:** (1) The queue: not true any more. (2) True: one word. (3) Not true any more: what follows is built on what waits.
+**The LEAD's three beliefs:** (1) The queue: not true any more. (2) True: one word. (3) Not true any more.
 
 ## Done
 
-- **What waits for the LEAD is one commit now:** c41b5d8b contains `step9-ready`, `day-once` and #86 to #90, is a fast-forward of `build/step9`, and all six kinds of runs are green on it.
-- **`build/issue-86d` ecb512fd:** #91, #86 row 19, a dose that rang again after it was taken, and a dose of one day that fell silent. Check 51509628101, engine 51509631038; evaluation sets on this machine. Not run on it: web, Android, syncing.
-- Proposals 041 and 042 are #92 and #93.
+- **`build/issue-86e` 6caffdc2** holds all that waits: `issue-86d`, #92, #93, #86 rows 21 and 22, the faster page, limits for the emulator. A fast-forward of `build/step9` and of c41b5d8b.
+- Runs: on 6caffdc2 web 51521254102, Android 51521250946 and evaluation sets 51521257768 green. On 79081392, which lacks only the Android limits: check 51519569913 and engine with every planted fault 51519573248 green. **Syncing 51518427102 on 0c835ef7 is red** by the dice; the syncing code is that of c41b5d8b.
 
 ## Learned
 
-- **A false alarm can hide a real one.** The dice were called a false alarm because of how a name was read. With the name read right they were still red, and that was row 19.
-- The reader who had no part in it played 379 cases on the code before and after. My first mend of #91 hid the day of "table #4, 25/12/2026".
-- #91 is rare: none in 47,000 random numbers.
+- Both mends that touch records were attacked by a reader who had no part in them. One had a new fault that my tests did not see, the other a price that the proposal had not counted.
+- Three whole suites side by side on this machine turn stopwatch tests red (`phone.test.ts`, `long.test.ts`). Two are safe.
 
 ## The critical path to the first testers
 
-1. One word of the LEAD: `build/step9` becomes c41b5d8b. It allows the size row for `silent`.
-2. `build/issue-86d` after it, with web, Android and syncing.
+1. One word of the LEAD: `git push origin c41b5d8b:refs/heads/build/step9`.
+2. `build/issue-86e` 6caffdc2 after it.
 3. The private finding about syncing (with the LEAD).
 4. The security reviewer looks at it. No invite while a critical, high or medium finding is open.
-5. #92, #93, #86 rows 14 to 16, 18, 20 to 25 (21 first) and the hours of row 6, #84, #79.
+5. #86 rows 26 and 27, then 23 with 30, 18, 15, 16, 14, 20, 23 to 25, 28, 29, 31 and the hours of row 6; #84, #79.
 6. `wish`, after M1's recording; `reminds` with `rings`, `right-person-9b`, `weigh3`; `later-lines` last.
 7. The earlier finds played again, hunt 2, the saved life (#9).
 
@@ -41,11 +40,12 @@
 | Choke | Since | With |
 | --- | --- | --- |
 | All team sessions stopped | 17:08 | the lead, the owner |
-| `step9`: read, green, and waits for one word | 20:51 | the lead |
+| `step9`: read, green, and waits for one word | 20:51 | the lead; the owner has a notification now |
 | Set thirteen is read and not named | 22:12 | the lead |
 | `wish`: recorded answers | 21:52 | M1, a paid run |
 | `right-person-9b` | 17:05 | C4 |
 | `reminds` with `rings` | 15:30 | I1, three rows |
-| `long.test.ts`, "a page is kept": slow on "a.a.a." | 04:35 | free |
+| How often a real model writes `today` for a named day (#92) | 05:20 | V4, with the next paid run |
+| `phone.test.ts` counts starts within two seconds | 05:30 | whoever holds Android |
 
-**What this machine may not do:** nothing was refused in this round. Not tried: a phone, a real model.
+**What this machine may not do:** `gh issue comment` is refused (GraphQL); `gh api .../comments` works. Nothing else was refused. Not tried: a phone, a real model.

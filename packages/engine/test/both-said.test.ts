@@ -317,6 +317,9 @@ test('marked, taken back and put back several times before the link: both device
   for (const first of [0, 1]) {
     const t = await town(), [x, y] = names(t, first); await t.say(0, DAILY, undefined, x); await t.say(1, DAILY, undefined, y); t.at(`${D}T19:50`); const undo = async (change: string) => { const d = await t.e[0].run({ do: 'undo', change }); assert.ok(d.ok); return d.change!; };
     const back = await undo(await tick(t.e[0], D)), again = await tick(t.e[0], D); await undo(back); await undo(again); await t.link(); await t.meet(); for (const e of t.e) { assert.deepEqual(doses(e, D), ['20:00 planned']); assert.equal((await rings(e, D)).length, 2); } t.stop();
+    // Ticked, the tick taken off, and then both taken back. Without the brake each of the two writes on for as long as they meet (`meet` compares them).
+    const u = await town(), [v, w] = names(u, first); await u.say(0, DAILY, undefined, v); await u.say(1, DAILY, undefined, w); u.at(`${D}T19:50`); const e = u.e[1], on = await tick(e, D), off = (await e.run({ do: 'tick', id: e.store.between(D, D).find((h) => h.slot)!.id, done: false })).change!;
+    for (const change of [on, off]) await e.run({ do: 'undo', change }); await u.link(); const size = u.e.map((x) => x.store.log.size); await u.meet(); assert.deepEqual(u.e.map((x) => x.store.log.size), size); u.stop();
   }
 });
 

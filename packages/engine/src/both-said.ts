@@ -61,7 +61,7 @@ function acts(c: Ctx, t: Thing, d: Day, { of, back, cancels }: Past): Act[] {
   // An Undo of what no change tells of here gives back what lay under it, with its own time. So both devices play the same, whichever of them saw it.
   for (const x of seen) if (x.undoes && !cancels(x) && !back(x.at)) for (const o of x.ops) if (o.id === id && o.f !== 'gone' && o.v !== undefined) stands.push([o.f, { v: o.v, src: o.src ?? '0' }]);
   const base = Object.fromEntries(stands), up = first.gone, off = !!up && back(up.src) !== !!up.v;     // taken off, or put there by something that was taken back
-  let out: Act[] = base.act && !off ? [{ at: [...MARK.map((f) => base[f]?.src ?? '0'), up?.v ? '0' : up?.src ?? '0'].sort().at(-1)!, t, set: Object.fromEntries(Object.entries(base).map(([f, x]) => [f, x.v])) }] : [];
+  let out: Act[] = (base.act || base.did) && !off ? [{ at: [...MARK.map((f) => base[f]?.src ?? '0'), up?.v ? '0' : up?.src ?? '0'].sort().at(-1)!, t, set: Object.fromEntries(Object.entries(base).map(([f, x]) => [f, x.v])) }] : [];
   for (const x of seen) {
     if (x.say === EVENED || cancels(x)) continue;
     const ops = x.ops.filter((o) => o.id === id && (!o.src || o.src === x.at || !!x.undoes)), set = Object.fromEntries(ops.filter((o) => o.f !== 'gone').map((o) => [o.f, o.v])), was = { ...every }, gone = ops.find((o) => o.f === 'gone'); Object.assign(every, set); if (x.undoes || back(x.at)) continue;

@@ -283,6 +283,13 @@ test('an early dose on one, moved on the other: it is done, and no other medicin
     await t.link(); for (const e of t.e) { assert.deepEqual(doses(e, D).filter((z) => z.endsWith('done')).length, 2, `${first}: ${doses(e, D)}`); assert.deepEqual(doses(e, L), ['20:00 planned'], `${first}`); assert.equal((await rings(e, D)).length, 0); } t.stop();
   }
 });
+test('a move and a tick over it are both taken back after the link, and the tick is put back alone: it is done', async () => {
+  for (const first of [0, 1]) {
+    const t = await town(), [x, y] = names(t, first); await t.say(0, DAILY, undefined, x); await t.say(1, DAILY, undefined, y); t.at(`${D}T19:50`); const undo = async (change: string) => { const d = await t.e[0].run({ do: 'undo', change }); assert.ok(d.ok); return d.change!; };
+    const h = t.e[0].store.between(D, D).find((z) => z.slot)!, move = (await t.e[0].run({ do: 'move', id: h.id, day: D, at: '22:00' })).change!, mark = await tick(t.e[0], D); await t.link(); t.cut(); const back = await undo(mark); await undo(move); await undo(back);
+    for (const z of t.all) z.cut = false; await t.meet(); for (const e of t.e) { assert.deepEqual(doses(e, D), ['19:50 done']); assert.equal((await rings(e, D)).length, 0); } t.stop();
+  }
+});
 test('marked, taken back and put back several times before the link: both devices come to rest, and it rings', async () => {
   for (const first of [0, 1]) {
     const t = await town(), [x, y] = names(t, first); await t.say(0, DAILY, undefined, x); await t.say(1, DAILY, undefined, y); t.at(`${D}T19:50`); const undo = async (change: string) => { const d = await t.e[0].run({ do: 'undo', change }); assert.ok(d.ok); return d.change!; };

@@ -559,7 +559,9 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
       continue;
     }
     // The record says what is a medicine, so what is marked, moved or left out is looked for among the medicines first, and by its own name.
-    const meds = h.me.medicines ?? [], near = meds.find((m) => m.id === (h.me.here ?? h.me.last)?.id) ?? wholeOf(d, said, h.me), it = (IT.test(d.what.trim()) && !d.who) || (d.do === 'log' && ALONE.test(said.trim()));
+    const meds = h.me.medicines ?? [], near = meds.find((m) => m.id === (h.me.here ?? h.me.last)?.id), it = (IT.test(d.what.trim()) && !d.who) || (d.do === 'log' && ALONE.test(said.trim()));
+    // "10 pm today", then "No, every day at 9": that one evening is not every day, and which hour of it is meant nobody said. Nothing is changed, and the hours that ring are named.
+    const its = !near && wholeOf(d, said, h.me); if (its) { p.line ??= (await stands()).standsAs(its, h, v); continue; }
     if (near && d.do === 'correct' && !repairs(said, d.what, meds, (w) => strange(w, namesOf(h.me)))) { p.deeds.push({ do: 'words', what: said.slice(0, 200), when: {} }); continue; }
     // "Took insulin 10 units": how much of it was taken, and no reading of a body. It is the dose that is due.
     const portion = (d.do === 'log' || d.do === 'done') && tookIt(said) && (saysMedicine(said) || namedIn(said, meds).length > 0) && (plainWords(a.amount).match(/[\p{L}\p{M}]+/gu) ?? []).some((w) => isMeasure(w) || saysMedicine(w));
@@ -753,12 +755,12 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
   return p;
 }
 
-/** "10 pm today", then "No, every day at 9": the medicine is meant, and not the one dose that was moved. */
+/** "10 pm today", then "No, every day at 9": the medicine that is spoken of, and not the one dose that was moved. */
 const wholeOf = (d: Deed, said: string, me: Me): Medicine | undefined => (d.do === 'correct' && d.repeat && d.when.at && everySaid(said) ? me.medicines?.find((m) => m.at && me.last?.id.startsWith(`${m.id}@`)) : undefined);
 /** Which record is meant. "It" is what they are looking at, or what the last sentence changed. */
 async function target(d: Deed, said: string, h: Hands, mask: Mask, sent: Answer['sent']): Promise<Named[]> {
   const words = d.what.trim(), near = h.me.here ?? h.me.last;
-  const last = h.me.last, whole = wholeOf(d, said, h.me); if (whole) return [{ id: whole.id, name: whole.name }];
+  const last = h.me.last;
   // Its own name beside the hour is no new name, and a reader's "daily" that nobody said is none either.
   if (d.do === 'correct' && last?.once && d.when.at && !(d.repeat && everySaid(said)) && (!words || fold(words) === fold(last.name)) && (!d.when.day || d.when.day === h.me.today)) { d.what = ''; delete d.repeat; return [{ ...last, id: last.once }]; }
   if (d.do === 'correct') return near ? [h.me.last ?? near] : [];                                              // what it is now, not what it is called

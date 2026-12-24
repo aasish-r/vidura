@@ -2,14 +2,15 @@
 
 **Choice.** When something comes in from another device, two medicines, salaries or bills become one if they were first written on different devices and have the same name, person, days, hour and, for money, sum (`both-said.ts`, called by `met` in `host.ts`).
 - **The one with the lower id stays,** on every device. So two devices that do it at once never each take off the other's.
-- **The marks go over:** taken before left out, and either before a plan. The earlier first day stays, or today's dose would be silent.
+- **The marks of a day are worked out and not carried:** from all that was done to that day on either device and not taken back. What was taken always holds, and else the later word. So an Undo, one that is itself taken back, and a mark that comes late need no rule of their own. The earlier first day stays, or today's dose would be silent.
 - **It is said once, in the bell,** with "They are two" beside it. That answer is kept, and nothing makes them one again.
-- **In doubt there are two again:** when the one that stayed is taken back, or when somebody who had not heard of it changed the one that went.
+- **In doubt there are two again:** when the one that stayed is taken back, or when somebody who had not heard of it changed the one that went, or stopped the one that stayed before the other was told. Clocks differ, so an hour is left for that.
 - Forgetting the one takes the other along. It has the same name.
 
 **Why.** Somebody who uses the browser first and the phone later said their medicine twice. It was marked as taken, and the phone rang for it again.
 
 **Weighed.**
+- *Copy each mark over once.* This was built first. An Undo then missed the copy, and the mend for that took away a later "taken", so the tablet rang again. Two readings found it.
 - *Fold them only where they are shown.* Nothing would be written, but every page, sum and ring would have to do it, and one that forgot would ring.
 - *Ask first.* Until somebody answers, the tablet rings twice, and that is the harm.
 - *End the second one, as if it had been stopped.* "Stopped" is something the person says, and a stopped medicine can be begun again.

@@ -61,7 +61,7 @@ export function takings(said: string, meds: Medicine[], today: Day, now: string)
   }
   const all = flat(plain), unsure = UNSURE.test(all) || (/[?？]/.test(said)), state = (p: Part): Taking['is'] | undefined => (!p.meds.length && SAYING.test(p.s) ? undefined : TO_COME.test(p.s) || NOT_YET.test(p.s) || (ELSE.test(p.s) && !LEFT_NOW.test(p.s)) ? 'doubt' : !p.verb && p.meds.length && LATER.test(p.s) ? 'doubt' : !p.verb && /(?:^| )(?:not|nahi+n?|no) /.test(p.s) ? 'doubt' : leftOut(p.text) || LEAVING.test(p.s) ? 'left' : p.verb || tookIt(p.text.replace(/(?:khatt?a?m|band|खत्म|बंद) ho ga\S*/giu, ' ')) ? 'taken' : undefined);
   // "Metformin and Atorva later": the word stands behind the last of them and is said of both.
-  const states = own.map(state); for (let i = own.length - 2; i >= 0; i--) if (!states[i] && own[i].meds.length && own[i + 1].and && !own[i + 1].verb && own[i + 1].meds.length && (LATER.test(own[i + 1].s) || states[i + 1] === 'doubt')) { states[i] = 'doubt'; }
+  const states = own.map(state); for (let i = own.length - 2, put = false; i >= 0; i--) { put = own[i + 1].and && !own[i + 1].verb && own[i + 1].meds.length > 0 && (put || LATER.test(own[i + 1].s)); if (put && !states[i] && own[i].meds.length) states[i] = 'doubt'; }
   const of = (i: number): Taking => {
     let is = states[i], j = i; const unsaid = states.every((x) => !x); if (!is) { const near = [...own.keys()].filter((k) => states[k] && k < i).at(-1) ?? [...own.keys()].find((k) => states[k]); is = near === undefined ? 'taken' : states[near]; }
     // "Forgot it yesterday but took it now": what comes last about the same tablet is how it stands.

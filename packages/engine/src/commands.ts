@@ -11,6 +11,7 @@ import { bothParts, partsBack } from './both-parts.ts';
 import { together } from './twins.ts';
 import { asPlanned, untold } from './untold.ts';
 import { sentOf } from './went.ts';
+import { forgottenWith } from './both-said.ts';
 import type { Ctx } from './views/types.ts';
 
 const nothing: Done = { ok: false };
@@ -130,7 +131,7 @@ export const goesWith = (c: Ctx, id: Id): Id[] => {
   // A deposit for a goal that is forgotten would leave the account every month, for nothing. What was put in has moved and stays, and so does the line that it lies on.
   const deposits = deposited(c, id).map((r) => r.id), ahead = deposits.flatMap((x) => c.s.touching(x).filter((h) => h.thing === x && h.state === 'planned').map((h) => h.id)), empty = funds.filter((x) => x !== id && !c.s.touching(x).some((h) => h.state === 'done'));
   const hours = [...(t?.line?.unit === 'dose' ? c.s.things('rhythm').filter((r) => r.serves === id).map((r) => r.id) : []), ...deposits, ...ahead, ...empty];
-  return t ? [...new Set([...hours, ...[id, ...hours].flatMap((x) => around(c, x))])].filter((x) => x !== id) : [];
+  const all = [id, ...hours, ...[id, ...hours].flatMap((x) => around(c, x))]; return t ? [...new Set([...all, ...forgottenWith(c, all)])].filter((x) => x !== id) : [];
 };
 /** What is put into a goal, or into the line of its money, again and again. */
 const deposited = (c: Ctx, id: Id): Thing[] => { const into = new Set([id, ...c.s.things('line').filter((l) => l.parent === id).map((l) => l.id)]), t = c.s.find(id); return t?.role === 'goal' || t?.role === 'project' || t?.line?.kind === 'fund' ? c.s.things('rhythm').filter((r) => (r.serves !== undefined && into.has(r.serves)) && !!r.does?.some((e) => e.kind === 'moves' && isMoney(e.unit))) : []; };

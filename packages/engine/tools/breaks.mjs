@@ -18,6 +18,17 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['a medicine that was told to two devices rings twice', 'packages/engine/src/both-said.ts', "return () => { one(c, a, b); }; }\n", "return undefined; }\n", 'both-said', 'a medicine stands once'],
+  ['the marks of the one that goes are left behind', 'packages/engine/src/both-said.ts', "[...carried(c, b, a, marksOf(c, b.id)), ", "[...marksOf(c, b.id).map((h) => ({ id: h.id, gone: true as const })), ", 'both-said', 'marked on either device before'],
+  ['a mark that comes late stays on the one that went', 'packages/engine/src/both-said.ts', "if (late.length)", "if (false)", 'both-said', 'a third device'],
+  ['two that were said on one device are made one', 'packages/engine/src/both-said.ts', "deviceOf(da) === deviceOf(db)", "false", 'both-said', 'another person or another sum'],
+  ['another sum is taken for the same', 'packages/engine/src/both-said.ts', "canon(x) === canon(y) &&", "", 'both-said', 'another person or another sum'],
+  ['the dose of today that only the earlier one has is silent', 'packages/engine/src/both-said.ts', "keep(c, a.id, 'rule', first.rule); if (made) keep(c, a.id, 'made', made);", "", 'both-said', 'a dose of today'],
+  ['"They are two" holds until the next look', 'packages/engine/src/both-said.ts', "!no.has(b.id) && ", "", 'both-said', 'said once in the bell'],
+  ['the one that stayed is taken back, and nothing rings', 'packages/engine/src/both-said.ts', "        two(c, q); const was", "        const was", 'both-said', 'the sentence of either device'],
+  ['taken after they became one, it rings again when a sentence is taken back', 'packages/engine/src/both-said.ts', "if (next.length) c.s.commit('vidura', to ?", "if (false) c.s.commit('vidura', to ?", 'both-said', 'does not ring again'],
+  ['somebody stopped or moved the one that went, and it is not heard', 'packages/engine/src/both-said.ts', "q.text !== faceOf(t)", "false", 'both-said', 'a third device'],
+  ['the name of a forgotten medicine stays on the one that went', 'packages/engine/src/commands.ts', "...forgottenWith(c, all)", "", 'both-said', 'its name is nowhere'],
   ['a payment that is said again is filed again', 'packages/assistant/src/turn.ts', "if (deeds.some(paysAgain)) {", "if (false && deeds.some(paysAgain)) {", 'said-again', 'the same again'],
   ['another sum takes the place of the first one unasked', 'packages/engine/src/pays.ts', "same = n === minor && (", "same = (", 'said-again', 'another sum is asked'],
   ['a day that nobody said moves the rent to today', 'packages/engine/src/pays.ts', "keeps = short || (!!d.anyDay && asOften(r, rule))", "keeps = short", 'said-again', 'a day that nobody said'],

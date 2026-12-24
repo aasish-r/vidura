@@ -225,7 +225,9 @@ const GONE = /\b(?:was|were|had|went|came|ago|last|tha|thi|the|hua tha|gaya tha|
 const IS_LIKE = /\b(?:is|are|was|were|will be|looks|went|felt|feels|hai|hain|hoga|tha|thi|es|esta|e|foi|fue|est|etait|ist|war|wird|sara|era|akan)\b/;
 /** A day that stands beside a thing belongs to it, also when the model left it out. And a sentence kept as words only, that names a day still to come, is on that day too. */
 export function dated(r: Reading, said: string, today: Day): Reading {
-  const each = clauses(said), low = each.map(flat), mine = (a: Act) => low.filter((c) => wordsOf(a).some((w) => c.includes(w))).join(' , ');
+  const each = clauses(said), low = each.map(flat), points = (a: Act, c: string) => new Set(wordsOf(a).filter((w) => c.includes(w))).size,
+    // "Send the form on Monday and pay the rent tomorrow": that both have a "the" gives the form no day of the rent (#107).
+    mine = (a: Act) => low.filter((c) => { const n = points(a, c); return n > 0 && r.acts.every((x) => points(x, c) <= n); }).join(' , ');
   const acts = r.acts.map((a) => {
     if (!['task', 'event', 'move'].includes(a.do) || a.day || a.repeat) return a; if (a.do === 'task' && a.until && resolveDay(a.until, today)?.day) return a.time ? { ...a, day: a.until, until: '' } : a;       // "by Friday" is its last day, and no day it is planned for. With an hour it is an hour on that day, and rings
     // "Next week is busy, call the plumber": that clause tells how the week is, and gives the plumber no day.

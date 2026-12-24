@@ -47,3 +47,17 @@ export function whenUnread(said: string, what: string, whenLeft: typeof import('
   const t = said.normalize('NFC').replace(/(?:,? (?:at|by))? \d{1,2}(?:[:.]\d{2})? ?(?:[ap]\.?m\b\.?|o['’]clock)|,? at \d{1,2}(?::\d{2})?(?!\d)/giu, '').replace(/[.!]+$/, '');
   return (ANOTHER.test(t) && !ANOTHER.test(what)) || (whenLeft({ what: t }) === 'day' && !whenLeft({ what }));
 }
+
+const TOGETHER = /(?<=[,;])\s+|(?<=[.!?])\s+(?=\p{Lu})|\s+(?=(?:and|then|aur|phir)\s)/iu, OPENS = /^(?:(?:and|then|aur|phir|also)\s+)+/iu;
+/** Of several things said in one breath, the words that belong to each: "paid 900 for dinner on Monday, and remind me to call Asha at 5 pm" says Monday of the dinner and nothing of the call (#107).
+ *  It is cut at commas, full stops and "and", and each piece goes to the one whose name it shares most words with. Nothing where that is not sure: then nobody may take a day out of it. */
+export function wordsEach(said: string, acts: Act[]): (string | undefined)[] {
+  const stems = (x: string) => new Set((x.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').match(/\p{L}+|\d+/gu) ?? []).filter((w) => !SMALL.test(w) && (w.length > 2 || /\d/.test(w))).map((w) => w.slice(0, 5)));
+  const names = acts.map((a) => stems([a.what, a.who, a.gloss, a.amount].join(' '))), none = acts.map(() => undefined), own: string[][] = acts.map(() => []); let last = -1, loose = false;
+  for (const piece of said.normalize('NFC').split(TOGETHER)) {
+    const has = stems(piece), points = names.map((n) => [...n].filter((w) => has.has(w)).length), most = Math.max(...points), i = points.indexOf(most);
+    if (!most) { if (last < 0) return none; loose = true; own[last].push(piece); continue; }                  // "on January 9, at 5 pm": it goes on with the one before
+    if (points.lastIndexOf(most) !== i || (loose && i !== last)) return none; own[i].push(piece); last = i; loose = false;
+  }
+  return own.map((x) => (x.length ? x.join(' ').replace(OPENS, '').replace(/[,;.\s]+$/, '') : undefined));
+}

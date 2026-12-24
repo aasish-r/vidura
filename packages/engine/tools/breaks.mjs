@@ -18,13 +18,16 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['"Only today" after two devices had changed its rule: the hour that was taken back is put on top again', 'packages/engine/src/both-parts.ts', 'return !!r && (!stillOf(r.less)(w.c, w.o.id) || (among(r.asked) && !among(r.counts)));', 'return false;', 'both-said', 'its days changed on either device'],
   ['"Only today" after its days were changed, and every day stays moved', 'packages/engine/src/turns.ts', 'if (less && deeds[0].dose) hourBefore(', 'if (false) hourBefore(', 'held', 'after its days were changed'],
   ['"Only today" takes back an hour that somebody gave it since', 'packages/engine/src/since-said.ts', ' || now.rule.at !== last.at) continue;', ') continue;', 'held', 'after its days were changed'],
   ['"No" to "Is it a medicine?" forgets the hour that was changed since', 'packages/engine/src/since-said.ts', "canon(h.now.rule) !== canon(h.said)", 'false', 'held', 'goes on from what was done since'],
   ['"No" leaves the changed hour beside the new one, and it rings twice', 'packages/engine/src/since-said.ts', "if (c.s.get(h.now.id)) out.push", 'if (false) out.push', 'held', 'goes on from what was done since'],
   ['"No" plans again what was ticked', 'packages/engine/src/since-said.ts', 'for (const x of h.days)', 'for (const x of [] as Happening[])', 'held', 'goes on from what was done since'],
   ['"No" begins again what was stopped', 'packages/engine/src/since-said.ts', "if (now.state === 'dropped') return [];", '', 'held', 'goes on from what was done since'],
-  ['what an answer had replaced comes back when the sentence is put back, and it rings twice', 'packages/core/src/store.ts', "this.asWritten(id)?.gone, { wasSrc", 'undefined, { wasSrc', 'held', 'it rings once'],
+  ['what an answer had replaced comes back when the sentence is put back, and it rings twice', 'packages/engine/src/commands.ts', 'for (const x of all) putBack(c, x);', '', 'held', 'put back in any order'],
+  ['an answer that was taken back keeps away what the sentence had made', 'packages/engine/src/twins.ts', ' || c.s.undone(r.change)) return;', ') return;', 'held', 'put back in any order'],
+  ['an Undo that put nothing back says that it did', 'packages/engine/src/commands.ts', 'if (was.length) return { ok: true', 'if (false) return { ok: true', 'held', 'found nothing to put back says so'],
   ['a mark that was taken back comes back with the next word about that day', 'packages/engine/src/both-said.ts', 'if (x.say === EVENED) { for', 'if (cancels(x)) continue; if (x.say === EVENED) { for', 'both-said', 'it is left out and not marked as taken'],
   ['a day that is moved after two became one is marked with an old tick', 'packages/engine/src/both-said.ts', "if (o.id === id && o.f !== 'gone') every[o.f] = o.v; continue;", 'void o; continue;', 'both-said', 'taken back and moved after the link'],
   ['a mark that another device took back stays on the one that is left, and nothing rings', 'packages/engine/src/both-said.ts', 'return strayed(c);', 'return undefined;', 'both-said', 'apart, takes back its sentence'],
@@ -34,7 +37,7 @@ const BREAKS = [
   ['two versions correct each other for ever', 'packages/core/src/store.ts', 'return !had || since(had.at, o.id);', 'return true;', 'beside-online', 'come to rest'],
   ['a medicine that has not begun is called off', 'packages/assistant/src/silent.ts', ' || firstOf(mine, h)) return undefined;', ') return undefined;', 'held', 'row 42'],
   ['one that has not begun is offered to start tonight', 'packages/assistant/src/silent.ts', ' && !firstOf(mine, h)) return', ') return', 'held', 'row 42'],
-  ['"Only today" on the other device: the parts of a rule are put back over it, and every day is changed', 'packages/engine/src/both-parts.ts', 'return !!last && !mine(last.o.src);', 'return false;', 'both-said', 'that did not hear the sentence'],
+  ['"Only today" on the other device: the parts of a rule are put back over it, and every day is changed', 'packages/engine/src/both-parts.ts', 'if (last && !mine(last.o.src)) return true;', 'return false;', 'both-said', 'that did not hear the sentence'],
   ['an Undo of an answer about the medicine takes the milk on the other device', 'packages/engine/src/twins.ts', ' && !own.some((x) => back(x) && rest(x))', '', 'both-said', 'takes its answer about the medicine back'],
   ["the dose that was set here goes with another device's Undo of its own", 'packages/core/src/store.ts', ' || (made && !!took && from.has(took))', '', 'both-said', 'takes its answer about the medicine back'],
   ['"Only today" takes one of two answers back, and every day is changed', 'packages/engine/src/twins.ts', 'const all = causedBy(c, id), ids', 'const all = causedBy(c, id).slice(-1), ids', 'held', 'row 46'],

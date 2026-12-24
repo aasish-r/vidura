@@ -462,7 +462,7 @@ export class Store {
       const touched = all.filter((o) => o.id === id && src(id, o.f) !== at);
       // Somebody else has marked it as done, before they heard of this: then it stays, and so does what was planned.
       const marked = this.regs.get(id)?.did, theirs = marked && marked.src !== at && (this.asWritten(id) as Happening | undefined)?.did;
-      if (theirs) kept.push(...all.filter((o) => o.id === id)); else if (touched.length) { kept.push(...touched); const mine = all.find((o) => o.id === id && o.f === 'did'); if (mine && marked?.src === at) back(id, 'did', undefined, mine.v, { wasSrc: at }); } else back(id, 'gone', true, this.asWritten(id)?.gone, { wasSrc: src(id, 'gone'), over: this.standing(id).filter((x) => x.src === at).map((x) => x.at) });
+      if (theirs) kept.push(...all.filter((o) => o.id === id)); else if (touched.length) { kept.push(...touched); const mine = all.find((o) => o.id === id && o.f === 'did'); if (mine && marked?.src === at) back(id, 'did', undefined, mine.v, { wasSrc: at }); } else back(id, 'gone', true, undefined, { wasSrc: src(id, 'gone'), over: this.standing(id).filter((x) => x.src === at).map((x) => x.at) });
     }
     for (const o of all) {
       if (made.has(o.id)) continue;

@@ -153,6 +153,12 @@ test('"Only today", tapped on the device that did not hear the sentence: today a
     l.t.at('2026-12-18T09:00'); await l.t.meet(); for (const x of l.t.e) assert.deepEqual(doses(x, '2026-12-18'), ['20:00 planned']); l.t.stop();
   }
 });
+test('its days changed on either device, and "Only today" tapped on either: their days stay, and every other day has its old hour on both (#86, row 58)', async () => {
+  for (const who of [0, 1]) for (const taps of [0, 1]) for (const heard of [true, false]) {
+    const l = await everyDay(), days = l.t.e[who], [x] = hours(days); days.change(() => days.store.commit('me', [{ ...x, rule: { ...x.rule!, freq: 'week', on: [1, 4] } }])); if (heard) { await l.t.meet(); l.t.cut(); }
+    l.t.at(`${D}T10:30`); assert.match((await l.tap(taps, 'Only today')).line!, /today at 22:00, this once/); await l.t.meet(); for (const e of l.t.e) assert.deepEqual([hours(e).map((y) => `${y.rule!.freq} ${y.rule!.on} ${y.rule!.at}`), doses(e, D)], [['week 1,4 20:00'], ['22:00 planned']], `days on ${who}, tapped on ${taps}, ${heard ? 'heard' : 'apart'}`); l.t.stop();
+  }
+});
 test('one device takes its answer about the medicine back and the other gives one, while apart: the milk stays, and what the line says rings', async () => {
   for (const i of [0, 1]) {
     const l = await everyDay(' and buy milk', A('task', { what: 'Buy milk' })), u = await l.tap(i, 'Only today'); await l.t.e[i].run({ do: 'undo', change: u.change! }); l.t.at(`${D}T10:30`); const w = await l.tap(1 - i, 'Only today'); await l.t.meet(); for (const x of l.stands()) assert.deepEqual(x, ['20:00', '22:00 planned', 'Buy milk'], `${i} took it back`);

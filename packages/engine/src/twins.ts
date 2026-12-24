@@ -63,6 +63,12 @@ export function together(c: Ctx, at: Stamp): Stamp[] {
   return [at];
 }
 
+/** A sentence was taken back and is put back. Where an answer to it stands, what that answer had replaced stays away, or a medicine would ring beside what it was made into (#86, row 56). Where the answer was taken back as well, all of it is there again. */
+export function putBack(c: Ctx, at: Stamp): void {
+  const undone = c.s.history.get(at)?.undoes, id = undone && c.s.history.get(undone)?.from, h = id ? c.s.get(id) : undefined, r = h && !isThing(h) ? replyOf(h) : undefined; if (!id || !r?.change || !r.counts || c.s.undone(r.change)) return;
+  const known = new Set(r.counts.map(timeIn)), still = stillOf(r.less); c.s.agree(id, (x, i) => known.has(timeIn(x.at)) && !c.s.undone(x.at) && still(x, i), 'vidura');
+}
+
 /** Makes every sentence of the last weeks one answer again. Called whenever something from another device came in. `busy`: it is being read here right now, and is looked at afterwards. */
 export function even(c: Ctx, busy: (id: Id) => boolean): void { for (const [h, r, all, others] of uneven(c, busy)) one(c, h, r, all, others); }
 type Uneven = [Happening, Reply, Change[], Change[]];

@@ -224,9 +224,27 @@ test('"Only today", after its days were changed: their days stay, every other da
     await l.e.run({ do: 'undo', change: n.change! }); assert.deepEqual(rule(), [`week 3,5 ${then}`]); assert.deepEqual(await l.next(2), [`23T${then}`, `25T${then}`]);
   }
 });
-test('"No", the whole sentence taken back, and put back: it rings once (#86, row 56)', async () => {
-  const l = await life('10:00'), t = await l.say('Remind me to take Zorbix every day at 9 pm and buy milk'), told = l.e.store.causedBy(t.id)[0].at; await l.tap(t.id, 'No'); const back = await l.e.run({ do: 'undo', change: told }); await l.e.run({ do: 'undo', change: back.change! });
-  assert.deepEqual(l.e.store.things('rhythm').map((x) => `${x.name} ${x.rule!.at}`), ['Take Zorbix 21:00']); assert.deepEqual(l.e.store.things('task').map((x) => x.name), ['Buy milk']);
+test('"No", and the sentence and the answer taken back and put back in any order: what the last word says rings, and once (#86, row 56)', async () => {
+  const start = async () => { const l = await life('08:00'), t = await l.say('Remind me to take Zorbix every day at 9 pm and buy milk'); return { l, id: t.id, told: l.e.store.causedBy(t.id)[0].at, no: async () => (await l.tap(t.id, 'No')).change!, undo: async (change: string) => (await l.e.run({ do: 'undo', change })).change!, is: (want: string, how: string) => { assert.deepEqual(l.e.store.things('rhythm').map((x) => `${x.name} ${x.rule!.at}`), [want], how); assert.deepEqual(l.e.store.things('task').map((x) => x.name), ['Buy milk'], how); } }; };
+  const a = await start(); await a.no(); await a.undo(await a.undo(a.told)); a.is('Take Zorbix 21:00', 'answered, taken back, put back');
+  const b = await start(), back = await b.undo(b.told); await b.no(); await b.undo(back); b.is('Take Zorbix 21:00', 'taken back, answered, put back');
+  // Where the answer was taken back as well, the sentence that is put back is all that stands, and it rings.
+  const c = await start(), no = await c.no(), gone = await c.undo(c.told); await c.undo(no); await c.undo(gone); c.is('Zorbix 21:00', 'both taken back, the sentence put back');
+  const d = await start(); await d.undo(await d.no()); await d.undo(await d.undo(d.told)); d.is('Zorbix 21:00', 'the answer taken back first');
+});
+test('what somebody removed and put back is there when the sentence is put back, and an Undo that found nothing to put back says so', async () => {
+  const l = await life('08:00'), t = await l.say('Buy milk and call Asha tomorrow at 5 pm', A('task', { what: 'buy milk' }), A('task', { what: 'call Asha', day: 'tomorrow', time: '17:00' })), at = () => l.e.store.between(addDays(DAY, 1), addDays(DAY, 1)).filter((h) => h.when.start).map((h) => h.when.start), was = at(); assert.equal(was.length, 1);
+  const clear = await l.e.run({ do: 'clear', day: addDays(DAY, 1) }); assert.deepEqual(at(), []); const back = await l.e.run({ do: 'undo', change: t.change! }); await l.e.run({ do: 'undo', change: clear.change! }); await l.e.run({ do: 'undo', change: back.change! }); assert.deepEqual(at(), was);
+  const m = await life('08:00'), z = await m.say('Remind me to take Zorbix every day at 9 pm and buy milk'), tick = await m.e.run({ do: 'tick', id: m.e.store.between(DAY, DAY).find((h) => h.slot)!.id, done: true }); await m.tap(z.id, 'No'); assert.match((await m.e.run({ do: 'undo', change: tick.change! })).line ?? '', /except Zorbix, changed since then/);
+});
+test('"No" after another name with a sign in the old one, and with one of two hours stopped', async () => {
+  const l = await life('08:00'), t = await l.say('Remind me to take B-12 every day at 9 pm and buy milk'); l.e.change(() => l.e.store.commit('me', l.e.store.things('rhythm').map((x) => ({ ...x, name: 'B12 Forte' }) as Rec))); await l.tap(t.id, 'No'); assert.deepEqual(l.e.store.things('rhythm').map((x) => x.name), ['Take B12 Forte']);
+  const z = (time: string) => A('task', { what: 'take Zorbix', time, repeat: 'daily' });
+  for (const moved of [false, true]) {
+    const m = await life('08:00'), u = await m.say('Remind me to take Zorbix every day at 9 am and take Zorbix every day at 9 pm', z('09:00'), z('21:00')); m.e.change(() => m.e.store.commit('me', m.e.store.things('rhythm').flatMap((x) => (x.rule!.at === '09:00' ? [{ ...x, state: 'dropped' } as Rec] : moved ? [{ ...x, rule: { ...x.rule!, at: '09:00' } } as Rec] : []))));
+    if (moved) await m.e.run({ do: 'tick', id: m.e.store.between(DAY, DAY).find((h) => h.slot && h.state === 'planned')!.id, done: true });
+    const n = await m.tap(u.id, 'No'); assert.deepEqual(m.e.store.things('rhythm').map((x) => x.rule!.at), [moved ? '09:00' : '21:00']); if (moved) assert.deepEqual(m.e.store.between(DAY, DAY).filter((h) => h.slot).map((h) => h.state), ['done']); else assert.doesNotMatch(n.line!, /09:00/, 'what was stopped is not said to ring');
+  }
 });
 test('what was taken is never put to an hour that is still to come, and the mark stays as it was (#86, row 48)', async () => {
   for (const [now, time, was, is] of [['20:30', '21:00', '23T20:30', '23T20:30'], ['20:30', '20:10', '23T20:30', '23T20:10'], ['01:00', '02:00', '23T01:00', '23T01:00'], ['01:00', '00:30', '23T01:00', '23T00:30'], ['01:00', '23:30', '23T01:00', '22T23:30']]) {

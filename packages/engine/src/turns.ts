@@ -2,7 +2,7 @@
 // Few writes, each whole: the words at once, what goes to a model right before it goes, then the one change they caused, then the answer. A stop between any two loses nothing and does nothing twice.
 import { ruleText } from './answers/rows.ts';
 import { dosesNow, oftenOf, ringsNow } from './doses.ts';
-import { addDays, currencyOf as unitIn, type Day, deviceOf, doseName, EVENED, facts, type Future, givesWay, type Happening, type Id, instant, isDose, isDoseId, isTask, isThing, mins, type Proposal, type Rec, sentField, type Thing, wall, ways, weighty, type World, goesBy, livedOn } from '@vidura/core';
+import { addDays, canon, currencyOf as unitIn, type Day, deviceOf, doseName, EVENED, facts, type Future, givesWay, type Happening, type Id, instant, isDose, isDoseId, isTask, isThing, mins, type Proposal, type Rec, sentField, type Thing, wall, ways, weighty, type World, goesBy, livedOn } from '@vidura/core';
 import { type Deed, again, type Answer, blank, fillIndia, lacksIndia, NoTable, type Hands, type Input, type JobName, meant, type Me, type Medicine, type Named, notTold, type Option, type Query, say, sealed, type Standing, type Sent, settle, type Took, turn, type Voice, type Weighed, type Why, without, WRITES, type Asks, asTask, type Pending, voiceFor } from '@vidura/assistant';
 import { COMMON_PLACE, reminds } from '@vidura/assistant/remind';
 import type { Done, FutureCard, Go, Turn } from './api.ts';
@@ -298,6 +298,8 @@ function meOf(o: Told, id: Id, here: Go | undefined, at: { day: Day; now: string
   const changed = prev && r?.change && prev.when.day === c.today && !undone(c, r.change) ? causes(c, prev.id) : undefined, touched = changed && [...changed.made.map((x) => x.id), ...changed.changed.flatMap((x) => x.ops.map((q) => q.id))].map((x) => s.get(x)).filter((x): x is Rec => !!x && !(isThing(x) && ['person', 'side', 'line'].includes(x.role) && !(x.role === 'line' && x.target)));
   // A task and its day are two records and one thing to a person: the task is what "it" means.
   const it = touched?.find((x) => isThing(x)) ?? touched?.[0], last = it && nameFor(c, it.id), on = here && 'id' in here ? nameFor(c, here.id) : undefined, hoursOf = things.find((t) => t.role === 'rhythm' && t.give === 'hold' && t.rule?.at && t.state !== 'dropped'), hours = hoursOf?.rule;
+  // "Only today": the hour that this sentence had given a medicine was put back, and what it left is one dose. "No, 23:30" is said of that one, and of no other day (#86, row 39).
+  const wrote = it && isThing(it) && it.role === 'rhythm' && isDose(s, it) ? changed!.changed.flatMap((x) => x.ops.filter((q) => q.id === it.id && q.f === 'rule')) : [], once = wrote.length && !wrote.some((q) => canon(q.v) === canon((it as Thing).rule)) ? touched!.find((x) => !isThing(x) && x.thing === it!.id && x.slot === c.today && x.state === 'planned')?.id : undefined;
   const rules = things.filter((t) => !out.has(t.id) && t.always && t.state !== 'dropped' && !t.sealed && !goesBy(t.id, 'address'));
   const open = things.filter((t) => (isTask(t) || (t.role === 'rhythm' && !goesBy(t.serves, 'sleep') && t.give !== 'hold') || t.role === 'goal') && t.state !== 'done' && t.state !== 'dropped').sort((a, b) => ((b.made ?? '') + b.id < (a.made ?? '') + a.id ? -1 : 1));
   const asked = askedBy(c, id), inCare = here?.to === 'care' || (here?.to === 'turn' && replyOf(s.get(here.id) as Happening | undefined)?.state === 'care');
@@ -308,7 +310,7 @@ function meOf(o: Told, id: Id, here: Go | undefined, at: { day: Day; now: string
     medicines: medicinesOf(c),
     accounts: things.filter((t) => t.line?.kind === 'account' && !t.with && t.state !== 'dropped').map((t) => ({ id: t.id, name: t.name })),
     own: things.filter((t) => ['line', 'goal', 'project'].includes(t.role) && t.state !== 'dropped').map((t) => t.name),
-    ...(last ? { last: { ...last, text: r?.line ?? '' } } : {}), from: { hours: hoursOf ? [hoursOf.id] : [], rules: rules.map((t) => t.id), last: prev && last ? [prev.id, last.id, ...r?.of ?? [], ...r?.uses ?? []] : [], asked: prev ? [prev.id] : [] }, ...(on ? { here: on } : {}), ...(asked ? { ...(asked.pending ? { asked: asked.pending } : {}), ...(asked.asks ? { asks: asked.asks } : {}), ...(asked.change ? { askedChange: asked.change } : {}) } : {}), ...(inCare ? { inCare: true as const } : {}), ...(isNoting(here) ? { noting: true as const } : {}),
+    ...(last ? { last: { ...last, text: r?.line ?? '', ...(once ? { once } : {}) } } : {}), from: { hours: hoursOf ? [hoursOf.id] : [], rules: rules.map((t) => t.id), last: prev && last ? [prev.id, last.id, ...r?.of ?? [], ...r?.uses ?? []] : [], asked: prev ? [prev.id] : [] }, ...(on ? { here: on } : {}), ...(asked ? { ...(asked.pending ? { asked: asked.pending } : {}), ...(asked.asks ? { asks: asked.asks } : {}), ...(asked.change ? { askedChange: asked.change } : {}) } : {}), ...(inCare ? { inCare: true as const } : {}), ...(isNoting(here) ? { noting: true as const } : {}),
   };
 }
 /** The question that a short answer belongs to: the one just asked, or else the one hour of a medicine that is still open. */

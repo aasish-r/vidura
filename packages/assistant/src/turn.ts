@@ -756,6 +756,7 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
 /** Which record is meant. "It" is what they are looking at, or what the last sentence changed. */
 async function target(d: Deed, h: Hands, mask: Mask, sent: Answer['sent']): Promise<Named[]> {
   const words = d.what.trim(), near = h.me.here ?? h.me.last;
+  const last = h.me.last; if (d.do === 'correct' && last?.once && d.when.at && !d.repeat && !d.what && (!d.when.day || d.when.day === h.me.today)) return [{ ...last, id: last.once }];
   if (d.do === 'correct') return near ? [h.me.last ?? near] : [];                                              // what it is now, not what it is called
   if (IT.test(words) && !d.who) return near ? [near] : [];
   const among = d.do === 'forget' ? 'known' : 'open', query = [words, d.who?.name].filter(Boolean).join(' '); let found = await h.find(query, among);

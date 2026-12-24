@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as fc from 'fast-check';
-import { type Act, type Reading, type Verb } from '../src/acts.ts';
+import { act, type Act, type Reading, type Verb } from '../src/acts.ts';
 import { lineFaults } from '../src/check.ts';
 import { settle } from '../src/read-rules.ts';
 import { resolveDay } from '../src/days.ts';
@@ -9,7 +9,7 @@ import { advice, limit } from '../src/limits.ts';
 import { addressAsked, read as onPhone } from '../src/reader.ts';
 import { recall } from '../src/speak.ts';
 import { Mask } from '../src/mask.ts';
-import { fever, lastDay, leftOver, mishap } from '../src/told.ts';
+import { fever, lastDay, leftOver, mends, mishap } from '../src/told.ts';
 import type { Me } from '../src/hands.ts';
 import { turn, understand } from '../src/turn.ts';
 import { voiceFor } from '../src/lines.ts';
@@ -119,6 +119,10 @@ test('"no, I did it Sunday" mends what was just said, and names it', async () =>
   const last = { last: { id: 'l', name: '', text: 'done, Smoke detector batteries, today' } };
   for (const [verb, what] of [['done', 'smoke detectors'], ['correct', ''], ['correct', 'it']] as const) { const [a] = await readAs('no i did the smoke detectors sunday', [[verb, { what, day: '2026-12-13' }]], last); assert.equal(a.do, 'correct'); assert.match(a.what, /smoke/i); assert.equal(a.day, '2026-12-13'); }
   assert.equal((await readAs('no milk left, bought two', [['log', { what: 'bought milk' }]], last))[0].do, 'log');
+});
+test('the time that two sentences share is no name: "No, every day at 23:30" gives nothing another name', async () => {
+  for (const [text, said, what] of [['Metformin, every day at 20:00.', 'No, every day at 23:30', ''], ['Metformina, todos los días a las 20:00.', 'No, todos los días a las 23:30', ''], ['Metformin, jeden Tag um 20:00.', 'Nein, jeden Tag um 23:30', ''], ['Metformine, tous les jours à 20:00.', 'Non, tous les jours à 23:30', ''], ['Metformina, ogni giorno alle 20:00.', 'No, ogni giorno alle 23:30', ''], ['Metformina, todos os dias às 20:00.', 'Não, todos os dias às 23:30', ''], ['Metformin, har din 20:00.', 'Nahi, har din 23:30', ''], ['Yoga, every Monday at 07:00.', 'No, every Monday at 8', ''], ['Metformin is now today at 22:00.', 'No, today at 11 pm', ''],
+    ['Metformin, every day at 20:00.', 'No, Metformin every day at 9', 'Metformin'], ['Call the day care, today', 'No, the day care at 5', 'the day care'], ['Buy a cake for Yoga day', 'No, for the yoga day', 'for yoga day']] as const) assert.equal(mends({ acts: [act('correct', { time: '23:30' })], unsure: 'none' }, said, text).acts[0].what, what, said);
 });
 test('what a box says of the next dose is told and not asked. Asked, it is still refused', () => {
   for (const s of ['calpol 5 ml at 2, hes still hot. can have more from 6', 'Nurofen at 9, no fever. Can have another after 3pm']) assert.equal(advice(s), null, s);

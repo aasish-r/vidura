@@ -192,3 +192,24 @@ test('one day that is put right never changes every day (#86, rows 16 and 33)', 
   // With no day said, or "every day", it is every day's as before.
   const l = await life('10:00', ...ONE()); await l.say('Move Metformin to 1 am', A('move', { what: 'Metformin', time: '01:00' })); assert.ok((await l.say('No, 11 pm', A('correct', { time: '23:00' }))).change); assert.deepEqual(l.rules(), ['Metformin 23:00']);
 });
+test('"Only today", then "No, 23:30": today alone goes there, and every other day stays (#86, row 39)', async () => {
+  const once = async (at: string) => { const l = await life(at, ...ONE()); let t = await l.say('Take Metformin every day at 22:00 and Move Metformin to 22:00', A('task', { what: 'Metformin', time: '22:00', repeat: 'daily' }), A('move', { what: 'Metformin', time: '22:00' })); for (let i = 0; i < 4 && t.state === 'asking'; i++) t = await l.tap(t.id, t.question!.options[0].label); assert.deepEqual(await l.next(2), ['23T22:00', '24T20:00']); return l; };
+  for (const at of ['10:00', '20:05']) for (const [words, fix] of [['No, 23:30', { time: '23:30' }], ['No, today 23:30', { day: 'today', time: '23:30' }]] as [string, Partial<Act>][]) {
+    const l = await once(at), t = await l.say(words, A('correct', fix)); assert.ok(t.change, t.line); assert.deepEqual(l.rules(), ['Metformin 20:00']); assert.deepEqual(await l.next(3), ['23T23:30', '24T20:00', '25T20:00'], words); await l.e.run({ do: 'undo', change: t.change! }); assert.deepEqual(await l.next(2), ['23T22:00', '24T20:00']);
+  }
+  // "Every day" and another name are said of the medicine, and not of one evening.
+  const e = await once('10:00'); await e.say('No, every day at 23:30', A('correct', { time: '23:30', repeat: 'daily' })); assert.deepEqual(e.rules(), ['Metformin 23:30']);
+  const g = await once('10:00'); await g.say('No, Glycomet', A('correct', { what: 'Glycomet' })); assert.deepEqual(g.rules(), ['Glycomet 20:00']);
+});
+test('"No, today at 9 pm" after "every day": the button puts today there, and no other day (#86, row 40)', async () => {
+  const today = A('correct', { day: 'today', time: '21:00' });
+  const l = await life('10:00', ...OTHER()); await l.say('Take Metformin every day at 8 pm', A('task', { what: 'Metformin', time: '20:00', repeat: 'daily' })); const q = await l.say('No, today at 9 pm', today); assert.equal(q.state, 'asking'); const t = await l.tap(q.id, 'Metformin, 20:00');
+  assert.equal(t.line, 'Metformin is now today at 21:00.'); assert.deepEqual(l.rules(), ['Metformin 20:00', 'Thyronorm 07:00']); assert.deepEqual((await l.next(5)).filter((x) => !x.endsWith('07:00')), ['23T21:00', '24T20:00', '25T20:00']); await l.e.run({ do: 'undo', change: t.change! }); assert.deepEqual((await l.next(1)), ['23T20:00']);
+  // Of two hours the one that is tapped goes, and the other stays.
+  const m = await life('06:00', ...TWO()); await m.say('Move the evening Metformin to 10 pm', A('move', { what: 'evening Metformin', time: '22:00' })); const w = await m.say('No, today at 9 pm', today); await m.tap(w.id, 'Metformin, 22:00'); assert.deepEqual(m.rules(), ['Metformin 08:00', 'Metformin 22:00']); assert.deepEqual(await m.next(4), ['23T08:00', '23T21:00', '24T08:00', '24T22:00']);
+  // The hour is over when the button is tapped: nothing is moved there.
+  const o = await life('20:05', ...OTHER()); await o.say('Take Metformin every day at 9 pm', A('task', { what: 'Metformin', time: '21:00', repeat: 'daily' })); const x = await o.say('No, today at 8 pm', A('correct', { day: 'today', time: '20:00' })), was = o.open(); if (x.state === 'asking') await o.tap(x.id, 'Metformin, 21:00'); assert.deepEqual(o.open(), was); assert.deepEqual(o.rules(), ['Metformin 21:00', 'Thyronorm 07:00']);
+});
+test('"No, every day at 9 pm" gives a medicine no other name', async () => {
+  for (const words of ['No, every day at 9 pm', 'No, Metformin every day at 9 pm']) { const l = await life('10:00', ...OTHER()); await l.say('Take Metformin every day at 10 pm', A('task', { what: 'Metformin', time: '22:00', repeat: 'daily' })); await l.say(words, A('correct', { time: '21:00', repeat: 'daily' })); assert.deepEqual(l.rules(), ['Metformin 21:00', 'Thyronorm 07:00'], words); }
+});

@@ -30,7 +30,7 @@ const BREAKS = [
   ['"Only today" after its days were changed, and every day stays moved', 'packages/engine/src/turns.ts', 'if (less && deeds[0].dose) hourBefore(', 'if (false) hourBefore(', 'held', 'after its days were changed'],
   ['"Only today" takes back an hour that somebody gave it since', 'packages/engine/src/since-said.ts', ' || now.rule.at !== last.at) continue;', ') continue;', 'held', 'after its days were changed'],
   ['"No" to "Is it a medicine?" forgets the hour that was changed since', 'packages/engine/src/since-said.ts', "canon(h.now.rule) !== canon(h.said)", 'false', 'held', 'goes on from what was done since'],
-  ['"No" leaves the changed hour beside the new one, and it rings twice', 'packages/engine/src/since-said.ts', "if (c.s.get(h.now.id)) out.push", 'if (false) out.push', 'held', 'goes on from what was done since'],
+  ['"No" leaves the changed hour beside the new one, and it rings twice', 'packages/engine/src/since-said.ts', 'if (!there.has(id)) out.push({ id, gone: true });', 'void there;', 'held', 'goes on from what was done since'],
   ['"No" plans again what was ticked', 'packages/engine/src/since-said.ts', 'for (const x of h.days)', 'for (const x of [] as Happening[])', 'held', 'goes on from what was done since'],
   ['"No" begins again what was stopped', 'packages/engine/src/since-said.ts', "if (now.state === 'dropped') return [];", '', 'held', 'goes on from what was done since'],
   ['what an answer had replaced comes back when the sentence is put back, and it rings twice', 'packages/engine/src/commands.ts', 'putBack(c, x, took.map((t) => t.change));', '', 'held', 'put back in any order'],

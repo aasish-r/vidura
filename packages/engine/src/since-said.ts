@@ -34,9 +34,8 @@ export function withSince(c: Ctx, since: Since, recs: Next[]): Next[] {
     const i = out.findIndex((r) => 'role' in r && r.role === 'rhythm' && !used.has(r.id) && r.rule?.at === h.now.rule!.at), to = i < 0 ? undefined : out[i] as Thing;
     if (to) { used.add(to.id); out[i] = { ...to, rule: h.now.rule! }; }
     for (const x of h.days) { if (to) out.push({ ...x, id: occ(to.id, x.slot!), thing: to.id, effects: x.effects.filter((e) => e.unit !== 'dose') }); out.push({ id: x.id, gone: true }); }
-    if (c.s.get(h.now.id)) out.push({ id: h.now.id, gone: true });
   }
-  const there = new Set(out.map((r) => r.id)); for (const id of since.goes ?? []) if (!there.has(id)) out.push({ id, gone: true });
+  const there = new Set(out.map((r) => r.id)); for (const id of new Set([...since.hours.map((h) => h.now.id).filter((i) => c.s.get(i)), ...since.goes ?? []])) if (!there.has(id)) out.push({ id, gone: true });
   return out;
 }
 /** "Only today", after somebody gave the medicine other days than the sentence that had moved it: their days stay, and every other day has the hour again that it had before (#86, row 58).

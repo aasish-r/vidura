@@ -182,3 +182,9 @@ test('taken on one, and left out or moved on the other after that: it is taken',
 test('taken and taken back before the link: it rings, on every device', async () => {
   for (const first of [0, 1]) for (const i of [0, 1]) { const t = await town(), [x, y] = names(t, first); await t.say(0, DAILY, undefined, x); await t.say(1, DAILY, undefined, y); t.at(`${D}T20:05`); assert.ok((await t.e[i].run({ do: 'undo', change: await tick(t.e[i], D) })).ok); await t.link(); for (const e of t.e) { assert.deepEqual(doses(e, D), ['20:00 planned']); assert.equal((await rings(e, D)).length, 2); } t.stop(); }
 });
+test('marked again after the mark was taken back, on the same device or on the other: it is taken', async () => {
+  for (const first of [0, 1]) for (const i of [0, 1]) for (const before of [true, false]) {
+    const t = await town(), [x, y] = names(t, first); if (!before) { await t.link(); t.cut(); } await t.say(0, DAILY, undefined, x); await t.say(1, DAILY, undefined, y); t.at(`${D}T20:05`); if (!before) await t.meet(); assert.ok((await t.e[1].run({ do: 'undo', change: await tick(t.e[1], D) })).ok);
+    if (before) await t.link(); else await t.meet(); await tick(t.e[i], D); await t.meet(); for (const e of t.e) { assert.deepEqual(doses(e, D), ['20:05 done']); assert.deepEqual(await rings(e, D), []); } t.stop();
+  }
+});

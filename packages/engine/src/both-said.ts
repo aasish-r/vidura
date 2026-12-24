@@ -55,11 +55,15 @@ function lane(c: Ctx, id: Id, all: Writes, back: (at: Stamp) => boolean): Lane |
     return { id, rec: r, src: Object.fromEntries(Object.entries(regs).map(([f, x]) => [f, x.src])), at: Math.max(...MARK.map((f) => time(regs[f]?.src))), done: r.did !== undefined || r.state === 'done', unknown: true };
   }
   const l: Lane = { id, rec: {}, src: {}, at: 0, done: false };
+  const every: Record<string, unknown> = {};
   for (const x of mine) {
+    const ops = x.ops.filter((o) => o.id === id), was = { ...every }; for (const o of ops) if (o.f !== 'gone') every[o.f] = o.v;
     if (back(x.at)) continue;
     // Taken back before the devices were linked: of that, the others hear only that it is gone.
-    if (x.ops.some((o) => o.id === id && o.f === 'gone' && !!o.v)) { l.rec = {}; l.src = {}; l.at = 0; continue; }
-    for (const o of x.ops) if (o.id === id && o.f !== 'gone' && (!o.src || o.src === x.at)) { l.rec[o.f] = o.v; l.src[o.f] = x.at; l.at = Math.max(l.at, timeOf(x.at)); }
+    if (ops.some((o) => o.f === 'gone' && !!o.v)) { l.rec = {}; l.src = {}; l.at = 0; continue; }
+    // Marked once more after that, only what differs was written. The rest is what lay there.
+    if (ops.some((o) => o.f === 'gone')) { l.at = Math.max(l.at, timeOf(x.at)); for (const [f, v] of Object.entries(was)) { l.rec[f] = v; l.src[f] = x.at; } }
+    for (const o of ops) if (o.f !== 'gone' && (!o.src || o.src === x.at)) { l.rec[o.f] = o.v; l.src[o.f] = x.at; l.at = Math.max(l.at, timeOf(x.at)); }
   }
   l.done = l.rec.did !== undefined || l.rec.state === 'done'; return l.at ? l : undefined;
 }

@@ -20,7 +20,8 @@ const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(p
 const BREAKS = [
   ['a medicine that was told to two devices rings twice', 'packages/engine/src/both-said.ts', "return () => { one(c, a, b); }; }\n", "return undefined; }\n", 'both-said', 'a medicine stands once'],
   ['a mark that comes late stays on the one that went', 'packages/engine/src/both-said.ts', "if (m.set.length || m.gone.length) return", "if (false) return", 'both-said', 'a third device'],
-  ['taken back before the link, a mark is there on the others', 'packages/engine/src/both-said.ts', "o.f === 'gone' && !!o.v)) { l.rec", "o.f === 'none' && !!o.v)) { l.rec", 'both-said', 'taken and taken back before the link'],
+  ['taken back before the link, a mark is there on the others', 'packages/engine/src/both-said.ts', "if (ops.some((o) => o.f === 'gone' && !!o.v))", "if (false)", 'both-said', 'taken and taken back before the link'],
+  ['marked again after the mark was taken back, it is open', 'packages/engine/src/both-said.ts', "for (const [f, v] of Object.entries(was)) {", "for (const [f, v] of Object.entries({})) {", 'both-said', 'marked again'],
   ['an Undo that is taken back itself does nothing', 'packages/engine/src/both-said.ts', ".some((u) => !back(u))", ".length > 0", 'both-said', 'an Undo that is taken back itself'],
   ['the later word wins over what was taken', 'packages/engine/src/both-said.ts', "Number(b.done) - Number(a.done) || ", "", 'both-said', 'left out or moved on the other after that'],
   ['two that were said on one device are made one', 'packages/engine/src/both-said.ts', "deviceOf(da) === deviceOf(db)", "false", 'both-said', 'another person or another sum'],

@@ -125,26 +125,25 @@ function endedBefore(c: Ctx, to: Thing, t: Thing): boolean { const f = to.state 
 export function heldByOther(c: Ctx, at: Stamp): boolean { const x = c.s.history.get(at), all = new Map(notes(c).map((q) => [loserOf(q), q.question!.of!])); return !!x && all.size > 0 && x.ops.some((o) => { const [t, d] = o.id.split('@'), to = d && all.get(t); return !!to && !!dayOf(c, occ(to, d)) && MARK.some((f) => src(c, occ(to, d), f) === at); }); }
 
 /** A mark went over to the one that stands, and then the two were parted. Is the mark taken back, it goes there too, and what was done to that one itself is left (#100). While they are one, `marks` sees to it. */
-function strays(c: Ctx, at: Stamp, x: Change, came = false): { set: Put[]; gone: Id[] }[] {
+function strays(c: Ctx, at: Stamp, x: Change): { set: Put[]; gone: Id[] }[] {
   const days = new Set(x.ops.filter((o) => MARK.includes(o.f) && o.v !== undefined && o.id.includes('@')).map((o) => o.id)); if (!days.size) return [];
   const joined = new Set(notes(c).filter((q) => q.question!.answer !== 'two').flatMap((q) => [loserOf(q), q.question!.of!])), out: { set: Put[]; gone: Id[] }[] = [];
   // Its own day too, where the other device put it back when it parted the two, and had not heard that the mark was taken back.
   const put = (id: Id): boolean => { const w = c.s.wrote(id, 'gone'); return !!w && !c.s.isOff(id) && c.s.history.get(w)?.say === EVENED; };
   for (const d of days) for (const t of c.s.things('rhythm')) {
-    const id = occ(t.id, d.slice(d.indexOf('@') + 1)); if ((id === d && !(came && put(id))) || joined.has(t.id) || !MARK.some((f) => src(c, id, f) === at) || !dayOf(c, id)) continue;
+    const id = occ(t.id, d.slice(d.indexOf('@') + 1)); if ((id === d && !put(id)) || joined.has(t.id) || !MARK.some((f) => src(c, id, f) === at) || !dayOf(c, id)) continue;
     const m = marks(c, t, [t], pastOf(c, [t])), set = m.set.filter((y) => y.id === id), gone = m.gone.filter((y) => y === id); if (set.length || gone.length) out.push({ set, gone });
   }
   return out;
 }
-export function letGo(c: Ctx, at: Stamp): void { const x = c.s.history.get(at); if (x) for (const m of strays(c, at, x)) write(c, m); }
 /** Two became one here once, also when that note is gone since. */
 function everJoined(c: Ctx): boolean { for (const id of c.s.recs.keys()) if (id.startsWith(`${BOTH}:`)) return true; return false; }
-/** The same for a mark that was taken back on another device, while this one, apart, parted the two (#100, row e). */
+/** Such a mark that was taken back, here or on another device while this one, apart, parted the two (#100, row e). */
 function strayed(c: Ctx): (() => void) | undefined {
   // Asked after every sentence. Where nothing was ever said twice, which is nearly everybody, no history is walked for it.
   if (!everJoined(c)) return undefined;
   const all = new Map<Stamp, Change>(), undone = new Set<Stamp>(); for (const x of c.s.history.fresh()) { all.set(x.at, x); if (x.undoes) undone.add(x.undoes); }
-  for (const at of undone) { const x = all.get(at); if (!x || x.undoes || !c.s.undone(at)) continue; const [m] = strays(c, at, x, true); if (m) return () => { write(c, m); }; }
+  for (const at of undone) { const x = all.get(at); if (!x || x.undoes || !c.s.undone(at)) continue; const [m] = strays(c, at, x); if (m) return () => { write(c, m); }; }
   return undefined;
 }
 

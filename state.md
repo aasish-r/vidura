@@ -1,21 +1,21 @@
 # The architect: state
 
-**24 December 2026, twentieth round** (from 10:15 UTC). `build/first`, `main` and `step9` have not moved. 044 is built (#95). This round asked whether the same fault, "not said" taken for "said", lies elsewhere than in medicines. It found a different one in money.
+**24 December 2026, twenty-first round** (from 12:15 UTC). `build/first`, `main` and `step9` have not moved. 045 is built (#96). This round asked what the same words do when **two devices** hear them, and what an older app makes of the new buttons. Both found something.
 
 ## Read
 
-`build/issue-95` 4fa45643: `keeps-days.ts`, its tests and what changed in the packages since 6eb6eabe · `money`, `deposit` and `correct` in `deeds.ts`, `commit` in `turn.ts` · `trial/step9-ready` 266d38ec, played with the same rows, and so was the version online (b28c0db2) · the board from 08:00 to 10:15 UTC · issue 95. `build/issue-86h` 7fdede53 came while I worked and is not read. Models: looked at on 24 December in an earlier round, not again.
+`build/issue-96` e811b0cf: `said-again.ts`, `pays.ts`, its test, the breaks script; played alone, on two devices, and after a real linking · `trial/step9-ready` 266d38ec, played with the same rows · `build/issue-95` 4fa45643 as the older app · the board from 09:40 to 12:25 UTC · issues 96 and 86. Models: looked at on 24 December in an earlier round, not again.
 
 ## The eight goals
 
 1. **One thing said takes its place in a minute: at risk.** The ring for "in 3 minutes" and the wish are not online yet: `step9` has waited for one word since 20:51 on 23 December.
 2. **Three records carry everything: holds.** Nothing new asked for a fourth.
 3. **Their life stays theirs: at risk,** by the security review of 23 December, which counts five high findings as open. I did not look at them.
-4. **Nothing that can hurt: broken.** A salary that is said twice is counted twice, and a purchase "fits" that does not (045). The weekly medicine is mended (044) and waits on `issue-95` with the other mends.
+4. **Nothing that can hurt: broken.** A medicine that was told to two devices, which are linked later, rings again after it was marked as taken (046). The doubled salary is mended on one device (#96) and not across two.
 5. **Calm: holds.** Nothing new seen against it.
 6. **The right model for each job: holds.** Not looked at this time.
 7. **Cloudflare from end to end: holds,** as of the twelfth round. Not looked at.
-8. **Version 0 that can grow: holds once #90 and #94 are online.** Both have to be in the first version that is handed out. The saved life (#9) is still to do.
+8. **Version 0 that can grow: at risk.** An older app does a newer button by halves and says that it did it (047). #90, #94 and 047 have to be in the first version that is handed out. The saved life (#9) is still to do.
 
 ## Proposals
 
@@ -42,24 +42,27 @@
 | [042](proposals/042-a-rule-that-falls-out-is-noticed.md) A rule that falls out is noticed | before testers | **built** (#93), in `issue-86e` |
 | [043](proposals/043-two-devices-each-change-a-part.md) Two devices each change a part | **now** | **built** (#94), in `issue-94`, better than proposed |
 | [044](proposals/044-a-new-hour-is-not-every-day.md) A new hour is not "every day" | **now** | **built** (#95), in `issue-95`, wider than proposed. Its last mend has had no third reading |
-| [045](proposals/045-a-bill-said-again-is-one-bill.md) A bill that is said again is one bill | **now** | **new** |
+| [045](proposals/045-a-bill-said-again-is-one-bill.md) A bill that is said again is one bill | **now** | **built** (#96), in `issue-96`, wider than proposed. Its last two mends have had no reader |
+| [046](proposals/046-told-on-two-devices-is-one-medicine.md) Told to two devices is one medicine | **now** | **new** |
+| [047](proposals/047-a-button-with-a-field-an-older-app-does-not-know.md) A button with a field an older app does not know | **now** | **new**, an hour |
 
 ## Looked at and found good
 
-- **#95 as it is built.** My rows are a test there, and so are several medicines in one sentence, which I had not thought of. Types are clean. Of 2,262 tests 2,261 were green at once. The one red ("a page is kept", `long.test.ts`) has a limit in time, and I ran four things on four cores: alone it was green three times of three.
-- **Moving something that is no medicine** keeps its days ("Move yoga to 9 am"), and "Yoga at 9 am" is one more hour and changes no rule.
+- **#96 on one device.** The rows of 045 and the sofa are tests there.
+- **Two linked devices that each tap "Instead of ₹20,000"** with the same new sum end with one rent.
+- **The planted faults.** UNBLOCK found one that counted as caught only because its file could not be read. I looked at the rest: of some 1,600 in TypeScript (engine, web, servers, gates) **one more** does not parse, "a dose of today that waits for its yes is silent". Another, "a mistake of ours leaves no trace", parses and falls over a name that is gone. Written as real faults both are noticed, so both promises are held. I ran the 1,284 of the engine: 1,268 are noticed. The other 16 need a real browser and did not run here.
 
 ## Learned
 
-- Write a made-up reader's answer in the form the real one uses. I first wrote "on the 5th" where it writes a date, and got a wrong "from today" that was my own.
-- When a rule was built for one kind (a fund, a medicine), try the sentence with its neighbours.
+- A mend that holds on one device says nothing about two. For each "said twice", ask who heard it.
+- What runs when devices meet runs after a sentence on one device as well.
 
 ## Not looked at
 
-A browser, Android, a real phone or a real ring, a real model. The servers. The security findings. The planted faults of `issue-95`. The code of `issue-86h`, `weigh3`, `rings`, `mail` and `wish`. 045 on two devices, in other languages than English, and beside a statement.
+A browser, Android, a real phone or a real ring, a real model. The servers. The security findings. The code of `issue-86h`, `weigh3`, `rings`, `mail` and `wish`. The 16 planted faults that need a browser, and those of the Android app. 046 and 047 in the app itself, and 046 where only an hour or a sum differs, beyond seeing that both stay.
 
 ## Next time
 
-1. 045, if somebody has begun on it, and a bill from a statement or a mail beside one that was said.
-2. A question that is stored by `issue-95` (its new fields) and tapped on an older app.
+1. 046 and 047, if somebody has begun on them.
+2. A bill from a statement or a mail beside one that was said.
 3. Anthropic's model pages, once on 25 December.

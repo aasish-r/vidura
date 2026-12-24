@@ -18,9 +18,9 @@ import { ending, JOINED, shape } from './shapes.ts';
 
 /** Things only the app can open or start. The engine turns each into a page or a command. */
 export type Opens = 'could' | 'leaves' | 'reads' | 'known' | 'export' | 'forgetEverything' | 'person';
-/** `days`: how often, taken out of the words before they were read. `over`: words about when that nobody understood. `lost`: no day is known, and it is asked. `dates`: several days that may be dates. All four from when-said.ts.
+/** `days`: how often, taken out of the words before they were read. `over`: words about when that nobody understood. `lost`: no day is known, and it is asked. `dates`: several days that may be dates. `could`: beside `lost`, the days it may be, and `both`: all of them were said. All from when-said.ts.
  *  `doses`: for each act its own words and the hours in them, as they were said. `wide`: they asked for a task to be made of it, so an hour that can be read two ways is asked whatever it is about. */
-export interface Read extends Reading { tier: 'command' | 'pattern'; opens?: Opens; address?: string; doses?: { said: string; hours: string[][] }[]; wide?: true; days?: Rhythm; over?: string; lost?: true; dates?: number[];
+export interface Read extends Reading { tier: 'command' | 'pattern'; opens?: Opens; address?: string; doses?: { said: string; hours: string[][] }[]; wide?: true; days?: Rhythm; over?: string; lost?: true; dates?: number[]; could?: Day[]; both?: true;
   /** Somebody says that they took it, and every word of that was understood. No rule for a new medicine looks at it. */
   took?: true;
   /** The total they said beside several sums, when the sums do not make it. */
@@ -130,7 +130,7 @@ const paidWith = (said: string): string => said.length > 160 || SOMEBODY_PAID.te
 /** "Call the bank after 3 pm": it is asked for at three. Not "10 minutes after 3 pm", and not "after the 3 pm meeting". */
 const fromHour = (said: string): string => said.replace(/(?<!\d |minutes? |mins? |hours? |hrs? |an |soon |right |just |only |shortly |bit |little |long |well |straight |directly |immediately |days? |weeks? |not |never |until |till )(?<![\p{L}\p{N}])(?:(?:any ?time |some ?time )?(?:after|from)|around|about)(?= \d{1,2}(?:[:.]\d\d ?(?:[ap]\.?m\.?)?| ?[ap]\.?m\.?)(?:[.!]*$|,? (?:tomorrow|on|every|this|next|please|pls)(?!\p{L})))/iu, 'at')
   // "At 3 pm tomorrow" is "tomorrow at 3 pm".
-  .replace(/(?<=\S) at (\d{1,2}(?:[:.]\d\d)? ?[ap]\.?m\.?) ((?:on |this |next )?(?:tomorrow|(?:mon|tues|wednes|thurs|fri|satur|sun)day))(?=[.!]*$)/iu, ' $2 at $1');
+  .replace(/(?<=\S) at (\d{1,2}(?:[:.]\d\d)? ?[ap]\.?m\.?) ((?:on |this |next )?(?:today|tomorrow|(?:mon|tues|wednes|thurs|fri|satur|sun)day))(?=[.!]*$)/iu, ' $2 at $1');
 /** "Call the bank before", at three: what stands before the hour belongs to when. Rather unread, and asked. */
 export const hangs = (what: string): boolean => /(?:^| )(?:before|until|till|after|since|from|than|past|around|about|between)$/i.test(what);
 const hanging = (x: Act | null): Act | null => (x && ['task', 'event'].includes(x.do) && x.time && hangs(x.what) ? null : x);

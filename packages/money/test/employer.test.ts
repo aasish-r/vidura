@@ -43,10 +43,21 @@ test('who paid once is known the next time, also when the salary rose, and also 
   const one = life(); assert.deepEqual(counts(await one.file('2026-12-30', '2027-02-02', ['2026-12-31', N, ACME], ['2027-02-01', N + 150_000, ACME])), [2, 0]);
   const strange = life(); await strange.file('2026-12-30', '2027-01-02', ['2026-12-31', N, ACME]); assert.deepEqual(counts(await strange.file('2027-01-30', '2027-02-02', ['2027-02-01', N + 150_000, 'NEFT CR-SMPL0000001-OTHER SAMPLE-N1200000007'])), [0, 1], 'another name and another sum');
 });
-test('a rent whose landlord was named once is the rent the next time, and only when it is the same sum', async () => {
-  const words = 'NEFT DR-SMPL0000001-DIVYA SAMPLE-N1200000002', l = life(), jan = `${words} RENT`; assert.equal((await l.file('2027-01-01', '2027-01-06', ['2027-01-05', -R, `NEFT DR-SMPL0000001-DIVYA SAMPLE RENT-N1200000003`])).counts.paid, 1, jan);
-  assert.deepEqual(counts(await l.file('2027-02-01', '2027-02-06', ['2027-02-02', -1_800_000, words], ['2027-02-05', -R, words])), [1, 1]); assert.equal(l.turn('rentday@2027-02-05').when.day, '2027-02-05');
-  assert.deepEqual(counts(await l.file('2027-03-01', '2027-03-06', ['2027-03-05', -1_800_000, words])), [0, 1], 'a loan to the landlord is not the rent');
+test('a rent whose landlord was named once is not closed by the next payment to that name, or through that service', async () => {
+  for (const [jan, feb] of [['NEFT DR-SMPL0000001-DIVYA SAMPLE RENT-N1200000003', 'NEFT DR-SMPL0000001-DIVYA SAMPLE-N1200000004'], ['UPI-RAZORPAY-rent@okbank', 'UPI-RAZORPAY-sofa@okbank']]) {
+    const l = life(); assert.equal((await l.file('2027-01-01', '2027-01-06', ['2027-01-05', -R, `${jan} RENT`])).counts.paid, 1, jan); assert.deepEqual(counts(await l.file('2027-01-20', '2027-02-06', ['2027-01-20', -100, 'POS X'], ['2027-02-02', -R, feb])), [0, 2], feb);
+  }
+});
+test('another firm whose name begins alike is another name', async () => {
+  const l = life(); await l.file('2026-12-30', '2027-01-02', ['2026-12-31', N, ACME]); assert.deepEqual(counts(await l.file('2027-01-30', '2027-02-02', ['2027-02-01', 7_500_000, 'NEFT CR-SMPL0000001-ACME FOODS-N1200000008'])), [0, 1]);
+});
+test('a paper of 2,000 lines is filed in a moment, also when twenty incomes rise every week', () => {
+  // The first version took three minutes for this: it began again after each one it found.
+  const day = (i: number) => new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10), firm = (i: number) => `FIRM${'ABCDEFGHIJKLMNOPQRST'[i]}`, sum = (i: number) => 500_000 + i * 200_000;
+  const l = life(...Array.from({ length: 20 }, (_, i) => T(`w${i}`, 'rhythm', `Wages ${i}`, { via: 'said', rule: { freq: 'week', on: [(4 + i) % 7], from: '2026-01-01' }, does: moves('money-in', 'account', sum(i), 'INR') })));
+  const lines = Array.from({ length: 1000 }, (_, j) => { const i = j % 20, week = Math.floor(j / 20); return [{ day: day(week * 7 + (i % 7)), n: sum(i) + week * 100, words: `NEFT CR-SMPL0000001-${firm(i)} SAMPLE-N12000${10000 + j}`, payee: `${firm(i)} Sample`, kind: 'receive' as const }, { day: day(week * 7 + (i % 7)), n: -(1000 + j), words: `POS SHOP ${j}`, payee: `Shop ${j}`, kind: 'spend' as const }]; }).flat();
+  const paper = { ok: true, id: 'file:long', statements: [{ kind: 'account', unit: 'INR', proof: 'balance', from: day(0), to: day(355), ends: '1234', lines, left: 0 }], skipped: 0 } as unknown as Parameters<typeof propose>[0], t = performance.now();
+  const f = propose(paper, { s: l.s, me: 'meera', pack: packs.IN, today: '2026-12-31' }), ms = performance.now() - t; assert.deepEqual(counts(f), [1000, 1000]); assert.ok(ms < 30_000, `${Math.round(ms)} ms`);
 });
 const DIVYA = 'UPI-DIVYA SAMPLE-divya@okbank';
 test('what was ticked or said keeps its own line, and no planned turn takes it', async () => {
@@ -68,5 +79,6 @@ test('a word that stands in many lines, or a shared surname, is not a name that 
 test("money from her own account is not the salary, also when a salary came under her own name before", async () => {
   const l = life(T('other', 'line', 'Old account', { ends: ['5678'], line: { unit: 'INR', shape: 'level', kind: 'account' } })); assert.equal((await l.file('2026-12-30', '2027-01-02', ['2027-01-01', N, 'IMPS-600000000300-MEERA SAMPLE-SMPL-XXXXXXXX9999-SALARY'])).counts.paid, 1);
   assert.deepEqual(counts(await l.file('2027-01-28', '2027-02-02', ['2027-01-30', N, 'IMPS-600000000301-MEERA SAMPLE-SMPL-XXXXXXXX5678-SELF'])), [0, 1]);
+  const named = life(T('other', 'line', 'Old account', { ends: ['5678'], line: { unit: 'INR', shape: 'level', kind: 'account' } })); assert.deepEqual(counts(await named.file('2026-12-30', '2027-01-02', ['2027-01-01', N, 'IMPS-600000000301-SAVINGS-SMPL-XXXXXXXX5678-X'])), [0, 1], 'its number is enough');
   const m = life(); await m.file('2026-12-30', '2027-01-02', ['2027-01-01', N, 'IMPS-600000000300-MEERA SAMPLE-SMPL-XXXXXXXX9999-SALARY']); assert.deepEqual(counts(await m.file('2027-01-28', '2027-02-02', ['2027-01-30', N, 'IMPS-600000000301-MEERA SAMPLE-SMPL-XXXXXXXX7777-SELF'])), [0, 1], 'an account nobody has told of');
 });

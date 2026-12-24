@@ -1,4 +1,6 @@
-// Which planned turn of something that repeats is this line, when its name says nothing (#99, proposal 048)? Asked only of what the rules in match.ts left over, so nothing that they join is touched.
+// Which planned turn of an income that repeats is this line of a statement, when its name says nothing (#99, proposal 048)? Asked only of what the rules in match.ts left over, so nothing that they join is touched.
+// Never of money that goes out: a loan to the landlord, or a sofa paid through the same service, would close the rent and make money look free that is not. That needs a question.
+// Never of a mail either: it is one line without the ones beside it, and what is kept of it does not always say who paid.
 import type { Happening, Id } from '@vidura/core';
 import { type Draft, gap, leg, total } from './draft.ts';
 import { noise } from './match.ts';
@@ -6,39 +8,41 @@ import { named } from './payee.ts';
 import type { Line } from './statement.ts';
 import { telling } from './text.ts';
 
-/** One and the same name: each telling word of the shorter one stands in the longer. A surname that two people share is not enough. A bank cuts long words off. */
+/** One and the same name: each telling word of the shorter one stands in the longer. A word that two of them share is not enough. A bank cuts long words off. */
 function sameWho(a: string, b: string, none: ReadonlySet<string>): boolean {
   const [few, many] = [telling(a, none), telling(b, none)].sort((x, y) => x.length - y.length);
   return few.length > 0 && few.every((x) => many.some((y) => x === y || (Math.min(x.length, y.length) >= 4 && (x.startsWith(y) || y.startsWith(x)))));
 }
-/** Has an earlier turn been paid by, or to, this name? Only a name that the bank's own form shows counts: words like "transfer" and "paid" stand in every line. */
-function paidBefore(d: Draft, h: Happening, l: Line): boolean {
-  const who = named(l.words, d.k.pack)?.payee; if (!who) return false;
-  return d.turns(h.thing!).some((x) => x.id !== h.id && x.state === 'done' && (x.from ?? []).some((s) => { const had = s.as === 'statement' && s.words && named(s.words, d.k.pack)?.payee; return !!had && sameWho(had, who, noise(d)); }));
-}
-/**
- * `known`: who paid it once pays it again, and a salary may have risen. Money out has to be the same sum: a loan to the landlord is not the rent, and would make money look free that is not.
- * `sum`: income to the very sum and about its day, under a name nobody said. Money out is never taken by its sum alone, nor what one person pays, nor what somebody on record sends.
- */
-export function turnOf(d: Draft, h: Happening, l: Line, account: Id, unit: string): 'known' | 'sum' | undefined {
-  if (h.act !== 'do' || h.state !== 'planned' || h.with || !h.slot || !h.thing || !['spend', 'receive', 'salary'].includes(l.kind)) return undefined;
-  const days = (Date.parse(l.day) - Date.parse(h.when.day)) / 864e5, n = Math.abs(l.n), t = total(h, unit), here = leg(h, account, unit), into = l.n > 0; if (days < -4 || days > 7 || !t || Math.sign(here) !== Math.sign(l.n)) return undefined;
-  if (t !== n && !(into && Math.abs(t - n) <= n / 4)) return undefined;
-  // Money between their own accounts is neither.
-  const me = d.thing(d.k.me)?.name ?? '', of = noise(d); if (d.lines('account', unit).some((x) => x.id !== account && x.ends?.some((e) => l.ends === e)) || (me && sameWho(me, l.payee, of))) return undefined;
-  if (paidBefore(d, h, l)) return 'known';
-  const about = d.thing(h.thing)?.about, from = h.effects.find((e) => e.kind === 'moves' && e.n! < 0);
-  if (t !== n || (about && about !== d.k.me) || d.thing(from?.thing ?? '')?.line?.kind !== 'income') return undefined;
-  return [...d.things('person')].some((p) => sameWho(p.name, l.payee, of)) ? undefined : 'sum';
+const ALL: ReadonlySet<string> = new Set();
+interface Pair { h: Happening; l: Line; who?: string; sum: boolean; off: number }
+/** Could this line be that turn? `sum`: by the very sum alone, under a name nobody said. Not what one person pays, nor what somebody on record sends. */
+function pair(d: Draft, h: Happening, l: Line, account: Id, unit: string, people: string[]): Pair[] {
+  const days = (Date.parse(l.day) - Date.parse(h.when.day)) / 864e5; if (days < -4 || days > 7 || h.act !== 'do' || h.with) return [];
+  const t = total(h, unit), about = d.thing(h.thing!)?.about, from = h.effects.find((e) => e.kind === 'moves' && e.n! < 0);
+  if (!t || leg(h, account, unit) !== t || Math.abs(t - l.n) > l.n / 4 || d.thing(from?.thing ?? '')?.line?.kind !== 'income') return [];
+  const who = named(l.words, d.k.pack)?.payee, sum = t === l.n && (!about || about === d.k.me) && !people.some((p) => sameWho(p, l.payee, noise(d)));
+  return who || sum ? [{ h, l, ...(who ? { who } : {}), sum, off: gap(h.when.day, l.day) }] : [];
 }
 
-/** The lines that are left, held against the planned turns that are left. A known name goes first, to the nearest turn. By the sum alone only one line and one turn that have nobody else, or that share their very day. Whoever is found so is known for the rest of the paper. */
-export function turns(d: Draft, open: () => Happening[], left: ReadonlySet<Line>, account: Id, unit: string, join: (h: Happening, l: Line) => void): void {
+/**
+ * The lines that are left, held against the planned turns that are left. Who paid it once pays it again, and may pay a quarter more or less: that goes first, to the nearest turn.
+ * By the sum alone only one line and one turn that have nobody else, or that share their very day. Whoever is found so is known for the rest of the paper.
+ */
+export function turns(d: Draft, open: Happening[], left: ReadonlySet<Line>, account: Id, unit: string, join: (h: Happening, l: Line) => void): void {
+  if (!open.length) return;
+  // Money between their own accounts, or under their own name, is no income.
+  const me = d.thing(d.k.me)?.name ?? '', people = [...d.things('person')].map((p) => p.name), others = d.lines('account', unit).filter((x) => x.id !== account).flatMap((x) => x.ends ?? []);
+  const lines = [...left].filter((l) => l.n > 0 && (l.kind === 'receive' || l.kind === 'salary') && !(l.ends && others.includes(l.ends)) && !(me && sameWho(me, l.payee, noise(d))));
+  let pairs = lines.flatMap((l) => open.flatMap((h) => pair(d, h, l, account, unit, people))).sort((a, b) => a.off - b.off || a.l.day.localeCompare(b.l.day)); if (!pairs.length) return;
+  // Only a name that the bank's own form shows counts: words like "transfer" and "deposit" stand in many lines.
+  const names = new Map<Id, Set<string>>(), learn = (thing: Id, words: string) => { const who = named(words, d.k.pack)?.payee; if (who) names.set(thing, (names.get(thing) ?? new Set()).add(who)); };
+  for (const id of new Set(pairs.map((p) => p.h.thing!))) for (const x of d.k.s.touching(id)) if (x.thing === id && x.slot && x.state === 'done') for (const s of x.from ?? []) if (s.as === 'statement' && s.words) learn(id, s.words);
+  const gone = new Set<Happening | Line>(), rest = () => { pairs = pairs.filter((p) => !gone.has(p.h) && !gone.has(p.l)); return pairs; }, take = (p: Pair) => { if (gone.has(p.h) || gone.has(p.l)) return; gone.add(p.h).add(p.l); learn(p.h.thing!, p.l.words); join(p.h, p.l); };
+  const known = (p: Pair) => !!p.who && [...names.get(p.h.thing!) ?? []].some((x) => sameWho(x, p.who!, ALL));
+  const alone = (ps: Pair[]) => { const n = new Map<Happening | Line, number>(); for (const p of ps) for (const x of [p.h, p.l]) n.set(x, (n.get(x) ?? 0) + 1); return ps.filter((p) => n.get(p.h) === 1 && n.get(p.l) === 1); };
   for (;;) {
-    const hs = open(); if (!hs.length) return;
-    const pairs = [...left].flatMap((l) => hs.flatMap((h) => { const is = turnOf(d, h, l, account, unit); return is ? [{ h, l, is, off: gap(h.when.day, l.day) }] : []; }));
-    const known = pairs.filter((p) => p.is === 'known').sort((a, b) => a.off - b.off || a.l.day.localeCompare(b.l.day))[0]; if (known) { join(known.h, known.l); continue; }
-    const free = (p: typeof pairs[number], all: typeof pairs) => all.every((o) => o === p || (o.h !== p.h && o.l !== p.l)), one = pairs.find((p) => free(p, pairs)) ?? pairs.find((p) => !p.off && free(p, pairs.filter((o) => !o.off))); if (!one) return;
-    join(one.h, one.l);
+    for (const p of pairs) if (!gone.has(p.h) && !gone.has(p.l) && known(p)) take(p);
+    const sums = rest().filter((p) => p.sum), one = alone(sums), now = one.length ? one : alone(sums.filter((p) => !p.off)); if (!now.length) return;
+    for (const p of now) take(p);
   }
 }

@@ -106,7 +106,7 @@ export function fileLines(d: Draft, account: Id, lines: Line[], w: As, seen: Pas
     const half = [...pool.values()].find((x) => !used.has(x.id) && otherHalf(d, x, l, account, w.unit)); if (half) { const next = complete(d, half, l, account, w); d.set(next); pool.set(half.id, next); used.add(half.id); left.delete(l); out.counts.agreed++; }
   }
   for (const l of [...left]) { const h = fits(l, 'maybe'); if (h.length === 1 && [...left].filter((o) => fit(d, h[0], o, account, w.unit, idFor(w, o), w.as) === 'maybe').length === 1) agreeWith(h[0], l); }     // two could fit: kept apart
-  turns(d, () => [...pool.values()].filter((h) => h.state === 'planned' && !!h.slot && !used.has(h.id)), left, account, w.unit, agreeWith);
+  if (w.as === 'statement') turns(d, [...pool.values()].filter((h) => h.state === 'planned' && !!h.slot && !!h.thing && !used.has(h.id)), left, account, w.unit, agreeWith);
   // Equal lines are numbered over the whole paper, so that the second tea is the second one on every paper and on every device. A mail is numbered by itself.
   out.counts.lines += lines.length; const count = new Map<string, number>(), what = (l: Line) => [account, l.day, l.n, w.unit, l.ref ?? shopKey(d, l.payee)].join('|'), nth = new Map(lines.map((l) => { const k = what(l), n = (count.get(k) ?? 0) + 1; count.set(k, n); return [l, mail && !l.ref ? l.at || idFor(w, l) : mail ? 1 : n]; }));
   if (w.add) for (const l of left) {

@@ -508,7 +508,10 @@ export class Store {
         ops.push({ id, f, v: top ? top.v : want.v, was: rec[f], src: top ? top.src : want.src, wasSrc: r.src, over: [...bad, ...(top ? [top] : [])].map((x) => x.at) });
       }
     }
-    if (!ops.length) return undefined; const change: Change = { at: this.stamp(), by, from: source, say: EVENED, ops }; this.receive(change); return change;
+    // Said once by this device, and nobody has done anything to the sentence or that record since: another version that knows other rules is not corrected in turn, or the two never stop (proposal 050).
+    const own = evened.filter((c) => deviceOf(c.at) === this.device), since = (at: Stamp, id: Id) => { for (const [k, c] of this.log) if (k > at && c.say !== EVENED && c.ops.some((o) => o.id === id || o.id === source)) return true; return false; };
+    const left = ops.filter((o) => { const had = own.findLast((c) => c.ops.some((x) => x.id === o.id && x.f === o.f && same([x.v, x.src], [o.v, o.src]))); return !had || since(had.at, o.id); });
+    if (!left.length) return undefined; const change: Change = { at: this.stamp(), by, from: source, say: EVENED, ops: left }; this.receive(change); return change;
   }
 
   /**

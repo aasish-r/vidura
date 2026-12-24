@@ -3,7 +3,7 @@
 import { addDays, type Day, fold } from '@vidura/core';
 import { CLAIMED } from './abroad.ts';
 import type { Deed } from './acts.ts';
-import { ringsSay } from './confirm.ts';
+import { daysText, ringsSay } from './confirm.ts';
 import type { Asks, Dose, Hands, Medicine } from './hands.ts';
 import { say, type Voice } from './lines.ts';
 
@@ -16,13 +16,16 @@ export const lineOf = (all: string[], v: Voice, slots: Record<string, string>): 
 
 export const clockOf = (h: Hands, at: string): string => h.f.clock((at.length > 5 ? at : `${h.me.today}T${at}`) as Dose['at']), same = (m: Medicine, meds: Medicine[]): Medicine[] => meds.filter((x) => fold(x.name) === fold(m.name));
 const endsToo = (m: Medicine, h: Hands, v: Voice): string => { const all = same(m, h.me.medicines ?? []).filter((x) => x.at).map((x) => h.stands?.(x.id)?.last), last = all.every((x) => x) ? all.sort().at(-1) : undefined; return last ? ` ${ringsSay([{ dose: m.name, last }], h, v)}` : ''; };
+/** It has not begun: the first day it rings, and nothing where it has. It is not off, so it is never offered to start again (#86, row 42). */
+const firstOf = (of: Medicine[], h: Hands): Day | undefined => { const all = of.filter((x) => x.at).map((x) => h.stands?.(x.id)?.first); return all.length && all.every((x) => x) ? all.sort()[0] : undefined; };
+const startsToo = (m: Medicine, h: Hands, v: Voice): string => { const mine = same(m, h.me.medicines ?? []), first = mine.every((x) => !x.at || x.daily) ? firstOf(mine, h) : undefined, quiet = { ...v, address: '' }; return first ? ` ${say('ringsOnly', { days: daysText({ do: 'task', what: '', repeat: 'daily', when: { day: first } }, h, quiet) }, quiet)}` : ''; };
 /** Today's was moved: it rings at another hour than the one it has every day, and that is said beside it (#86, row 22). */
 const todayToo = (m: Medicine, h: Hands, v: Voice): string => { const mine = same(m, h.me.medicines ?? []).filter((x) => x.at), at = mine.flatMap((x) => (x.doses ?? []).filter((d) => !d.took && d.at > h.me.now && d.at.slice(-5) !== x.at).map((d) => clockOf(h, d.at))); return at.length ? ` ${lineOf(LINE.today, v, { at: [...new Set(at)].sort().join(', ') })}` : ''; };
 /** "I changed nothing. Metformin rings at 20:00 as before." */
-export const ringsOn = (m: Medicine, h: Hands, v: Voice): string => say('ringsOn', { thing: m.name, times: [...new Set(same(m, h.me.medicines ?? []).filter((y) => y.at).map((y) => clockOf(h, y.at!)))].sort().join(', ') }, { ...v, address: '' }) + todayToo(m, h, v) + endsToo(m, h, v);
+export const ringsOn = (m: Medicine, h: Hands, v: Voice): string => say('ringsOn', { thing: m.name, times: [...new Set(same(m, h.me.medicines ?? []).filter((y) => y.at).map((y) => clockOf(h, y.at!)))].sort().join(', ') }, { ...v, address: '' }) + todayToo(m, h, v) + startsToo(m, h, v) + endsToo(m, h, v);
 /** It is left out for some days, or tonight, and says nothing until then: the day it rings next. Only for one that is every day's, where a gap can be nothing else. */
 export function silentTill(m: Medicine, h: Hands, of = same(m, h.me.medicines ?? [])): Day | undefined {
-  const mine = of.filter((x) => x.at); if (!mine.length || !mine.every((x) => x.daily)) return undefined; const next = mine.flatMap((x) => h.stands?.(x.id)?.turns ?? []).filter((t) => !t.over).map((t) => t.day).sort()[0], today = h.me.today;
+  const mine = of.filter((x) => x.at); if (!mine.length || !mine.every((x) => x.daily) || firstOf(mine, h)) return undefined; const next = mine.flatMap((x) => h.stands?.(x.id)?.turns ?? []).filter((t) => !t.over).map((t) => t.day).sort()[0], today = h.me.today;
   return next && (next > addDays(today, 1) || (next > today && mine.some((x) => `${today}T${x.at}` > h.me.now && !x.doses?.length))) ? next : undefined;
 }
 export const offTill = (m: Medicine, next: Day, h: Hands, v: Voice): string => `${lineOf(LINE.off, v, { thing: m.name })} ${ringsSay([{ dose: m.name, next }], h, v)}`;
@@ -42,7 +45,7 @@ export function silentMove(deeds: Deed[], h: Hands, v: Voice): { question?: Asks
     if ((d.do !== 'move' && d.do !== 'correct') || !d.dose || !d.when.at || (d.when.day && d.when.day !== h.me.today)) continue;
     const mine = (h.me.medicines ?? []).filter((x) => x.id === d.id || fold(x.name) === fold(d.dose!)), today = mine.flatMap((x) => x.doses ?? []); if (!d.when.day && mine.some((x) => x.at)) continue; if (today.some((x) => !x.took) || mine.some((x) => x.at && !x.daily)) continue;
     const m = mine.find((x) => x.at), rest = deeds.filter((x) => x !== d), next = m && mine.flatMap((x) => h.stands?.(x.id)?.turns ?? []).filter((t) => !t.over).map((t) => t.day).sort()[0];
-    if (m && next && !today.length) return { question: beginAgain(m, next, h, v, `${h.me.today}T${d.when.at}` > h.me.now ? d.when.at : undefined), rest };
+    if (m && next && !today.length && !firstOf(mine, h)) return { question: beginAgain(m, next, h, v, `${h.me.today}T${d.when.at}` > h.me.now ? d.when.at : undefined), rest };
     return { kept: m ? standsAs(m, h, v) : say('notChanged', {}, { ...v, address: '' }), rest };
   } return undefined;
 }

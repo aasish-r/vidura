@@ -207,6 +207,12 @@ test('what was taken is never put to an hour that is still to come, and the mark
     const t = await l.say(`No, ${time}`, A('correct', { time })); assert.deepEqual(marks(), [is], `${now}, ${time}`); if (is === was) { assert.equal(t.change, undefined); assert.match(t.line!, /changed nothing|could not change/); }
   }
 });
+test('a medicine that has not begun is not off: its first day is said, and it is not offered to start again (#86, row 42)', async () => {
+  for (const now of ['10:00', '21:00']) for (const [from, says] of [['2026-12-24', 'Thu 24'], ['2026-12-26', 'Sat 26']]) for (const [w, a] of [['Do not stop Metformin', A('drop', { what: 'Metformin' })], ["Move tonight's Metformin to 11 pm", A('move', { what: 'Metformin', day: 'today', time: '23:00' })]] as [string, Act][]) {
+    const l = await life(now, ...ONE().map((r) => ('rule' in r ? { ...r, rule: { ...r.rule, from } } as Rec : r))), was = await l.next(3), t = await l.say(w, a);
+    assert.equal(t.question, undefined, w); assert.equal(t.line, `I changed nothing. Metformin rings at 20:00 as before. It rings every day, from ${says}.`, `${now}, ${w}`); assert.deepEqual(await l.next(3), was);
+  }
+});
 test('from one at night back to the evening, when that hour is over: nothing rings tonight, and it is said when it rings next (#86, row 32)', async () => {
   const night = A('move', { what: 'Metformin', time: '01:00' }), to = (time: string) => A('move', { what: 'Metformin', time }), [line, day] = medicine('Metformin', '01:00');
   for (const back of ['20:00', '08:00']) for (const how of ['move', 'correct'] as const) {

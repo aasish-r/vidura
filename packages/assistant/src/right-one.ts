@@ -6,8 +6,8 @@ import { bare } from './daywords.ts';
 
 const later = <X>(make: () => X): (() => X) => { let had: X | undefined; return () => had ??= make(); };
 
-/** A thing as it stands on record: whose names it carries, whether it repeats, and its days that are still ahead, the soonest first. `over`: of today, its hour has passed and nobody has said anything. `last`: the last day it was given. `now`: the hour. */
-export interface Standing { names: string[]; repeats: boolean; last?: Day; now?: string; turns: { id: Id; day: Day; at?: Wall; over?: true }[] }
+/** A thing as it stands on record: whose names it carries, whether it repeats, and its days that are still ahead, the soonest first. `over`: of today, its hour has passed and nobody has said anything. `last`: the last day it was given. `now`: the hour. `first`: it has not begun, and this is its first day. */
+export interface Standing { names: string[]; repeats: boolean; first?: Day; last?: Day; now?: string; turns: { id: Id; day: Day; at?: Wall; over?: true }[] }
 
 const MONTHS = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)', WEEKDAY = '(?:sun|mon|tues|wednes|thurs|fri|satur)day';
 const tokens = (s: string): string[] => (s.match(/[\p{L}\p{M}]+/gu) ?? []).map(fold).filter((w) => w.length > 1);

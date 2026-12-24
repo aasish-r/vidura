@@ -18,6 +18,9 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['two versions correct each other for ever', 'packages/core/src/store.ts', 'return !had || since(had.at, o.id);', 'return true;', 'beside-online', 'come to rest'],
+  ['a medicine that has not begun is called off', 'packages/assistant/src/silent.ts', ' || firstOf(mine, h)) return undefined;', ') return undefined;', 'held', 'row 42'],
+  ['one that has not begun is offered to start tonight', 'packages/assistant/src/silent.ts', ' && !firstOf(mine, h)) return', ') return', 'held', 'row 42'],
   ['"Only today" on the other device: the parts of a rule are put back over it, and every day is changed', 'packages/engine/src/both-parts.ts', 'return !!last && !mine(last.o.src);', 'return false;', 'both-said', 'that did not hear the sentence'],
   ['an Undo of an answer about the medicine takes the milk on the other device', 'packages/engine/src/twins.ts', ' && !own.some((x) => back(x) && rest(x))', '', 'both-said', 'takes its answer about the medicine back'],
   ["the dose that was set here goes with another device's Undo of its own", 'packages/core/src/store.ts', ' || (made && !!took && from.has(took))', '', 'both-said', 'takes its answer about the medicine back'],

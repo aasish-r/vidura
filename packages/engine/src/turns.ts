@@ -324,8 +324,13 @@ const known: ReadonlySet<string> = new Set<Exclude<keyof Option, (typeof DOES)[n
 const NEEDS: Record<Pending['need'], true> = { amount: true, day: true, who: true, time: true, what: true };
 /** A button that does nothing this version knows, and something that it does not. */
 const DEEDS: ReadonlySet<string> = new Set([...WRITES, 'plan_day', 'plan_week', 'address'] satisfies Deed['do'][]);
-const newerNeed = (p: Pending | undefined): boolean => !!p && (!Object.hasOwn(NEEDS, p.need) || ('deed' in p && !DEEDS.has(p.deed.do)));
-const beyond = (o: Option): boolean => newerNeed(o.pending) || !!o.deeds?.some((d) => !DEEDS.has(d.do)) || (!DOES.some((f) => (f === 'deeds' ? o.deeds?.length : o[f] !== undefined)) && Object.keys(o).some((f) => !known.has(f)));
+/** Everything a deed can say here. A new meaning comes as a new field, so the types ask for each one, and a deed with any other is not done by halves (#97, proposal 047). */
+const FIELDS: Record<keyof Deed, true> = { do: true, what: true, gloss: true, who: true, money: true, measure: true, when: true, repeat: true, days: true, id: true, dose: true, turn: true, turns: true, from: true, off: true, pause: true, but: true, note: true, another: true, replaces: true, rests: true, stays: true, everyDay: true, beside: true, was: true, anyDay: true, part: true, owes: true, flow: true, left: true, picked: true, all: true, resumes: true, goesOn: true, clause: true, heard: true };
+const WHEN: Record<keyof Deed['when'], true> = { day: true, week: true, month: true, at: true, part: true, untilDay: true, untilAt: true }, OFTEN: Record<keyof NonNullable<Deed['days']>, true> = { on: true, every: true, weeks: true, months: true, monthDay: true };
+const only = (o: object | undefined, known: object): boolean => Object.keys(o ?? {}).every((f) => Object.hasOwn(known, f));
+const newerDeed = (d: Deed): boolean => !DEEDS.has(d.do) || !only(d, FIELDS) || !only(d.when, WHEN) || !only(d.days, OFTEN);
+const newerNeed = (p: Pending | undefined): boolean => !!p && (!Object.hasOwn(NEEDS, p.need) || ('deed' in p && newerDeed(p.deed)));
+const beyond = (o: Option): boolean => newerNeed(o.pending) || !!o.deeds?.some(newerDeed) || (!DOES.some((f) => (f === 'deeds' ? o.deeds?.length : o[f] !== undefined)) && Object.keys(o).some((f) => !known.has(f)));
 /** A question that a yes or a no answers. "Which one?" is none. */
 function yesNo(h: Happening, r: Reply, old: boolean): Pick<AskedBy, 'asks'> {
   const all = r.state === 'asking' ? ((r.question?.options ?? []) as Option[]).filter((x) => !beyond(x)) : [], yes = all.find((o) => /^(?:right|yes|end)$/.test(o.key)), no = all.find((o) => /^(?:no|none|leave)$/.test(o.key)); return yes ? { asks: { yes, ...(no ? { no } : {}), said: h.text ?? '', ...(old ? { old: true as const } : {}) } } : {};

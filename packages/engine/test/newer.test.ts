@@ -75,6 +75,14 @@ test('a button that does something known is followed, whatever a newer Vidura ad
   const { e, state } = await asked({ key: 'x', label: 'Milk', deeds: [{ do: 'task', what: 'Buy milk', when: {} }], later: { sundays: true } }); assert.equal((await e.run({ do: 'choose', turn: 'q', key: 'x' })).ok, true); assert.equal(state(), 'done');
   assert.match(JSON.stringify([...e.store.recs]), /"Buy milk"/); e.stop();
 });
+test('a deed with a field that only a newer Vidura knows is not done without it, by a tap or by a yes', async () => {
+  const deed = { do: 'task', what: 'Buy milk', when: { day: '2026-12-18' } };
+  for (const later of [{ ...deed, unless: 'rain' }, { ...deed, when: { ...deed.when, sunset: true } }, { ...deed, repeat: 'weekly', days: { on: [1], moon: 'full' } }]) for (const option of [{ deeds: [later] }, { deeds: [deed, later] }, { pending: { need: 'time', deed: later } }]) {
+    const { e, now, state } = await asked({ key: 'yes', label: 'Yes', ...option }, { key: 'no', label: 'No' }), was = now();
+    assert.deepEqual(await e.run({ do: 'choose', turn: 'q', key: 'yes' }), { ok: false, line: LINE }); assert.equal(now(), was, JSON.stringify(option)); await e.say('Yes'); await e.idle(); assert.equal(state(), 'asking'); assert.ok(!e.store.things('task').some((t) => t.name === 'Buy milk')); e.stop();
+  }
+  const { e, state } = await asked({ key: 'yes', label: 'Yes', deeds: [deed] }); assert.equal((await e.run({ do: 'choose', turn: 'q', key: 'yes' })).ok, true, 'without it the same button is followed'); assert.equal(state(), 'done'); e.stop();
+});
 test('a yes in words does not close a question whose yes only a newer Vidura knows', async () => {
   const { e, state } = await asked({ key: 'yes', label: 'Yes', opens: 'people' }, { key: 'no', label: 'No' }); await e.say('Yes'); await e.idle(); assert.equal(state(), 'asking'); e.stop();
 });

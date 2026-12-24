@@ -2,7 +2,7 @@
 // No file is changed: the fault is put in while Node loads the code, so several run side by side (team L1's way, .claude/skills/deliberate-breaks).
 import { spawn } from 'node:child_process';
 import { appendFileSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
-import { registerHooks } from 'node:module';
+import { registerHooks, stripTypeScriptTypes } from 'node:module';
 import { availableParallelism, tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -1017,7 +1017,7 @@ const BREAKS = [
   ["a secret in an answer is kept", "packages/engine/src/clean.ts", "const b = blank(s); return bad(b) ? HIDDEN : b;", "return s;", "went", "no PIN, password, code"],
   ["a secret in two pieces is kept", "packages/engine/src/clean.ts", "sealed(all.join(' ')).length ?", "false ?", "went", "no PIN, password, code"],
   ["an answer without end is kept", "packages/engine/src/clean.ts", "if (raw.length > LONGEST_ANSWER) return HIDDEN;", "", "went", "an answer without end"],
-  ["a mistake of ours leaves no trace", "packages/engine/src/turns.ts", "catch (e) { failedAt(id, e);", "catch {", "went", "nonsense is kept as it came"],
+  ["a mistake of ours leaves no trace", "packages/engine/src/turns.ts", "catch (e) { failedAt(id, e);", "catch (e) {", "went", "nonsense is kept as it came"],
   ["a mistake of ours is paid for every minute", "packages/engine/src/turns.ts", ".catch((e: unknown) => { failedAt(h.id, e); why.last = 'broken'; return null; })", "", "went", "a mistake of ours in a sentence that is read later"],
   ["another device forgets, and nobody knows that something went", "packages/engine/src/turns.ts", "marked = !!c.joined && !c.s.find(WENT);", "marked = false;", "went", "forgotten on one device while the other was offline"],
   ["a mark that something went stays when nothing did", "packages/engine/src/turns.ts", "if (marked && !anySent(c.s))", "if (false)", "went", "with a vault too"],
@@ -1099,7 +1099,9 @@ const BREAKS = [
   ["records: a thing that became a happening is found twice", 'packages/core/src/store.ts', "this.thingIds.delete(r.id);   // its kind", "// its kind", '../core/merge', "stands in one list"],
   ['a button that an older app does not know closes the question', 'packages/engine/src/turns.ts', "if (option && beyond(option as Option))", "if (false)", 'newer', 'writes nothing, says so'],
   ['a button waits for something this version does not know, and is asked all the same', 'packages/engine/src/turns.ts', "newerNeed(o.pending) ||", "", 'newer', 'writes nothing, says so'],
-  ['a button with a deed that nobody here knows is followed', 'packages/engine/src/turns.ts', "!!o.deeds?.some((d) => !DEEDS.has(d.do)) ||", "", 'newer', 'writes nothing, says so'],
+  ['a button with a field that nobody here knows is done without it', 'packages/engine/src/turns.ts', "|| !only(d, FIELDS)", "", 'newer', 'with a field that only a newer'],
+  ['a new way to say when is done as if it were not there', 'packages/engine/src/turns.ts', "|| !only(d.when, WHEN) || !only(d.days, OFTEN)", "", 'newer', 'with a field that only a newer'],
+  ['a button with a deed that nobody here knows is followed', 'packages/engine/src/turns.ts', "!!o.deeds?.some(newerDeed) ||", "", 'newer', 'writes nothing, says so'],
   ['what a newer Vidura waits for breaks every sentence after it', 'packages/engine/src/turns.ts', "if (!x || !newerNeed(x.pending)) return x;", "if (x || !x) return x;", 'newer', 'spoils none of the sentences'],
   ['a yes in words closes a question whose yes nobody here knows', 'packages/engine/src/turns.ts', ".filter((x) => !beyond(x)) : []", " : []", 'newer', 'a yes in words'],
   ['a known button is refused because a newer Vidura added to it', 'packages/engine/src/turns.ts', "!DOES.some((f) => (f === 'deeds' ? o.deeds?.length : o[f] !== undefined)) &&", "", 'newer', 'does something known is followed'],
@@ -1239,7 +1241,7 @@ const BREAKS = [
   ['what waits for its yes asks for an hour that was said', 'packages/engine/src/open-hour.ts', "if (!p || p.often || p.right)", "if (!p)", 'asked-first', 'names nothing on a locked screen'],
   ['one dose for tonight waits for a yes', 'packages/assistant/src/turn.ts', "plainDose(deeds[0]) || (deeds.length === 1 &&", "plainDose(deeds[0]) || (false &&", 'how-often', 'is filed at once'],
   ['a dose of one evening is not said to be once', 'packages/assistant/src/confirm.ts', "if (d.dose && !d.repeat && !d.days", "if (false && !d.repeat", 'how-often', 'is filed at once'],
-  ['a dose of today that waits for its yes is silent', 'packages/assistant/src/turn.ts', "if (!next) p.rings = deeds.map((x) => x.when.at!);", "", 'how-often', 'two doses on one day'],
+  ['a dose of today that waits for its yes is silent', 'packages/assistant/src/turn.ts', "if (!next) p.rings = deeds.map((x) => x.when.at!);", "if (!next) void 0;", 'how-often', 'two doses on one day'],
   ['"for 10 nights" is also ten at night', 'packages/assistant/src/gate.ts', "(days?|nights?|mornings?", "(days?|mornings?", 'how-often', 'for so many nights'],
   ['"tonight" after midnight is the evening that is over', 'packages/assistant/src/turn.ts', "(x === me.today && me.today < tz ? tz : x)", "(x)", 'how-often', 'ten past midnight'],
   ['a word nobody can place goes into the day and never rings', 'packages/assistant/src/turn.ts', "'tier' in r ? !/\\s/.test(d.what)", "'tier' in r ? false", 'how-often', 'a medicine by its name alone'],
@@ -1369,6 +1371,8 @@ async function one([what, name, from, to, file, guard]) {
   const at = path.join(root, name), times = readFileSync(at, 'utf8').split(from).length - 1;
   if (times !== 1) return no('STALE  ', what, `the line to break is there ${times} times`);
   if (!words(file).includes(guard)) return no('STALE  ', what, 'its test is not there');
+  // A fault that cannot be read fails every test that loads its file, and would count as noticed.
+  if (name.endsWith('.ts')) try { stripTypeScriptTypes(readFileSync(at, 'utf8').replace(from, () => to)); } catch (e) { return no('CRASHED', what, `with the fault its file cannot be read: ${e.message.split('\n')[0]}`); }
   if (quick) return;
   // A test that fails by itself would seem to notice everything. Several breaks share a test, and it is asked once.
   const key = `${file} ${guard}`; if (!healthy.has(key)) healthy.set(key, REAL.includes(file) ? windows(file, guard) : run(file, guard));

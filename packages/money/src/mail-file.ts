@@ -4,7 +4,7 @@ import { past, sort, UNSORTED } from './categories.ts';
 import { addDays, Draft, gap, leg, moves, total, type Known } from './draft.ts';
 import { type Answers, bill, empty, fileLines, type Filing, home } from './file.ts';
 import type { MailFact } from './mail.ts';
-import { nameOf, noise } from './match.ts';
+import { nameOf, noise } from './names.ts';
 import { estimate } from './money.ts';
 import type { Line } from './statement.ts';
 import { alike, fold, tag } from './text.ts';

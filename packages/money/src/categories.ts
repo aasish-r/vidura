@@ -3,7 +3,7 @@ import { type Effect, type Happening, type Id, type Rec, type Thing, addDays, is
 import { Draft, gap, total, type Known } from './draft.ts';
 import { LINES, type LineId } from './pack.ts';
 import { digitsOf } from './money.ts';
-import { noise } from './match.ts';
+import { noise } from './names.ts';
 import { alike, fold, tag, telling } from './text.ts';
 
 /** The words that make a shop itself, in any order a bank prints them. */

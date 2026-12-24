@@ -29,6 +29,8 @@ export class Draft {
     const all = new Map(this.k.s.between(a, b).map((h) => [h.id, h])); for (const r of this.put.values()) if (!isThing(r)) { if (r.when.day >= a && r.when.day <= b) all.set(r.id, r); else all.delete(r.id); }
     for (const id of this.dropped) all.delete(id); return [...all.values()];
   }
+  /** What was written of the turns of something that repeats. */
+  turns(id: Id): Happening[] { const all = new Map(this.k.s.touching(id).map((h) => [h.id, h])); for (const r of this.put.values()) if (!isThing(r)) all.set(r.id, r); for (const x of this.dropped) all.delete(x); return [...all.values()].filter((h) => h.thing === id && !!h.slot); }
   base(from?: Happening['from']) { return { by: this.k.me, via: 'read' as const, ...(from ? { from } : {}) }; }
 
   lines(kind: 'account' | 'loan', unit: string): Thing[] { return [...this.things('line')].filter((t) => t.line?.kind === kind && t.line.unit === unit && !t.with && t.state !== 'dropped'); }

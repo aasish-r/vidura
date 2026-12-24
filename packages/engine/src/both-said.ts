@@ -168,9 +168,9 @@ export function saidOnBoth(c: Ctx): (() => void) | undefined {
     // The one that stayed was taken back, or somebody who had not heard of it changed the other one: both were said, so the other one stands again.
     if (!to || q.text !== faceOf(t) || endedBefore(c, to, t)) return () => {
       if (!takenBack(c, id)) {
-        two(c, q); const was = to ?? rawThing(c, q.question!.of!), now = c.s.find(id);
-        // What was marked meanwhile on the one that stayed was this dose too, or it would ring again after it was taken.
-        if (was?.rule && now?.rule && sameDays(was.rule, now.rule)) { const m = marks(c, now, [now, was], pastOf(c, [now, was]), to ? 'done' : undefined); write(c, to ? { ...m, gone: [] } : m); }
+        two(c, q); const now = c.s.find(id);
+        // What was marked meanwhile on the one that stayed was this dose too, or it would ring again after it was taken. Where that one is gone, `parted` sees to it in the next step.
+        if (to?.rule && now?.rule && sameDays(to.rule, now.rule)) write(c, { ...marks(c, now, [now, to], pastOf(c, [now, to]), 'done'), gone: [] });
       }
       put({ id: q.id, gone: true })();
     };

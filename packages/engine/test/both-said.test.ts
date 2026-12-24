@@ -381,6 +381,14 @@ test('a mark is taken back on one while the other, apart, takes back its sentenc
     const n = t.e.map((z) => z.store.log.size); await t.meet(); assert.deepEqual(t.e.map((z) => z.store.log.size), n, 'nothing more is written'); t.stop();
   }
 });
+test('"They are two" is said on both while they are apart, and the mark is taken back in between: neither is left as taken', async () => {
+  for (const order of orders(2)) {
+    const t = await town(), [x, y] = names(t, order[0]); await t.say(0, DAILY, undefined, x); await t.say(1, DAILY, undefined, y); t.at(`${D}T19:00`); const mark = await tick(t.e[0], D); await t.link(); t.cut();
+    const two = async (e: Host) => { const [q] = await bell(e); assert.ok((await e.run({ do: 'paper', paper: q.asks!.paper, key: q.asks!.key, option: 'two' })).ok); };
+    await two(t.e[0]); assert.ok((await t.e[0].run({ do: 'undo', change: mark })).ok); await two(t.e[1]); await t.meet();
+    for (const e of t.e) assert.deepEqual(doses(e, D), ['20:00 planned', '20:00 planned'], `${order}`); t.stop();
+  }
+});
 // Rows l and m of #100: the other device goes on marking the one that is gone, because it has not heard. It is the same dose.
 test('one device takes back its sentence, and the other, apart, marks the dose: the mark holds on the one that is left', async () => {
   const day = (e: Host) => e.store.between(D, D).find((h) => h.slot)!;

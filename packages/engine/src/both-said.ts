@@ -137,8 +137,12 @@ function strays(c: Ctx, at: Stamp, x: Change, came = false): { set: Put[]; gone:
   return out;
 }
 export function letGo(c: Ctx, at: Stamp): void { const x = c.s.history.get(at); if (x) for (const m of strays(c, at, x)) write(c, m); }
+/** Two became one here once, also when that note is gone since. */
+function everJoined(c: Ctx): boolean { for (const id of c.s.recs.keys()) if (id.startsWith(`${BOTH}:`)) return true; return false; }
 /** The same for a mark that was taken back on another device, while this one, apart, parted the two (#100, row e). */
 function strayed(c: Ctx): (() => void) | undefined {
+  // Asked after every sentence. Where nothing was ever said twice, which is nearly everybody, no history is walked for it.
+  if (!everJoined(c)) return undefined;
   const all = new Map<Stamp, Change>(), undone = new Set<Stamp>(); for (const x of c.s.history.fresh()) { all.set(x.at, x); if (x.undoes) undone.add(x.undoes); }
   for (const at of undone) { const x = all.get(at); if (!x || x.undoes || !c.s.undone(at)) continue; const [m] = strays(c, at, x, true); if (m) return () => { write(c, m); }; }
   return undefined;

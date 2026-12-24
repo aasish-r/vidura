@@ -1,6 +1,6 @@
 # The unblocker's page
 
-24 December, 19:35 UTC. Round 42 (18:05, `issue-86j`). Round 41 (17:05, `issue-100`) left no page here: its closing post is on the board, 18:35.
+24 December, 19:35 UTC. Round 42 (18:05, `issue-86j`). Round 41 was 17:05, `issue-100`.
 
 ## Measures
 
@@ -48,7 +48,7 @@ Check, Android, syncing and evaluation sets are green. **Web is red by speed** (
 | `right-person-9b` | 23 Dec 17:05 | C4 |
 | `reminds` with `rings` | 23 Dec 15:30 | I1, three rows |
 | How often a real model writes `today` for a named day (#92) | 24 Dec 05:20 | V4, with the next paid run |
-| #100 row e: a mark taken back on one device while the other takes back the sentence, and nothing rings | 24 Dec 17:55 | free, first of all |
+| #100, rows e and j: two silent doses that are left | 24 Dec 17:55 | the session of 19:05, `issue-100b` |
 | "One said as the day appears": 3,052 ms once in five, of 3,000. **It made a web run red** | 24 Dec 09:43 | the session of 19:05 |
 
 ## For the next round

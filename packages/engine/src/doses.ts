@@ -1,6 +1,6 @@
 // The doses of today, with those of the night that belongs to it: a day goes on until four, and the one of 00:30 lies on the calendar's next day (#69).
 import type { Deed, Rings } from '@vidura/assistant';
-import { addDays, doseName, type Happening, isDose, sameDose, type Thing, type Wall, wall } from '@vidura/core';
+import { addDays, type Day, days, doseName, fold, type Happening, type Id, isDose, isThing, occurrence, type Rec, sameDose, type Store, type Thing, type Wall, wall } from '@vidura/core';
 import type { Ctx } from './views/types.ts';
 
 /** The hour a dose is due at, also when it was taken at another one. */
@@ -17,3 +17,13 @@ export function ringsNow(c: Ctx, deeds: Deed[]): Rings[] {
     return { dose: t.name, ...(out && next !== d.when.day ? { next } : {}), ...(t.rule!.until && !d.when.untilDay ? { last: t.rule!.until } : {}) };
   }));
 }
+/** The minutes at which this medicine is due between two days, as the records would stand with a draft on top: `of` its rules, `put` what the draft writes, `gone` what it takes away. `done`: those that were taken as well. */
+export function dosesOf(s: Store, name: string, of: Thing[], put: Rec[], gone: Set<Id>): (a: Day, b: Day, done?: true) => Wall[] {
+  const mine = of.filter((t) => t.state !== 'dropped' && !!t.rule && !gone.has(t.id) && isDose(s, t) && fold(doseName(s, t).trim()) === name), over = new Map(put.flatMap((r) => (isThing(r) ? [] : [[r.id, r] as const])));
+  return (a, b, done) => mine.flatMap((t) => {
+    const kept = new Map([...s.touching(t.id), ...over.values()].filter((h) => h.thing === t.id && h.act === 'do' && !gone.has(h.id)).map((h) => [h.id, over.get(h.id) ?? h]));
+    return [...kept.values(), ...days(t.rule!, a, b).map((d) => occurrence(t, d)).filter((h) => !kept.has(h.id))];
+  }).filter((h) => h.when.day >= a && h.when.day <= b && !!h.when.start && (h.state === 'planned' || (!!done && h.state === 'done'))).map((h) => h.when.start!);
+}
+/** How many of them are one too many: two at one minute. */
+export const twice = (at: Wall[]): number => at.length - new Set(at).size;

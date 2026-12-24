@@ -73,28 +73,30 @@ export function putBack(c: Ctx, at: Stamp, back: Change[]): void {
   }
 }
 /** Before an Undo is taken back: where only this file wrote over what that Undo had put there, it counts as untouched, or the days somebody had set would be lost for good and every day would ring (#86). */
-export function asLeft(c: Ctx, at: Stamp): void {
-  const x = c.s.history.get(at); if (!x?.undoes) return;
+export function asLeft(c: Ctx, at: Stamp): Map<Id, Rule> {
+  const x = c.s.history.get(at), was = new Map<Id, Rule>(); if (!x?.undoes) return was;
   for (const o of x.ops) {
+    const rule = o.f === 'rule' ? (c.s.asWritten(o.id) as Thing | undefined)?.rule : undefined; if (rule) was.set(o.id, rule);
     if (o.f !== 'rule' || !o.src || c.s.regs.get(o.id)?.rule?.src === o.src) continue;
     const since = c.s.writes(o.id).flatMap((k) => (k > at ? c.s.history.get(k) ?? [] : [])).filter((y) => y.ops.some((z) => z.id === o.id && z.f === 'rule')), now = c.s.asWritten(o.id) as Thing | undefined;
     if (now?.rule && since.length && since.every((y) => y.say === EVENED)) c.s.restate('vidura', o.id, 'rule', now.rule, o.src);
   }
+  return was;
 }
-/** And after it the hour is the one that stood when they were taken back: "Only today" had put it there, under their days. */
-export function asItWas(c: Ctx, at: Stamp): void {
-  const x = c.s.history.get(at); if (!x?.undoes) return;
-  for (const o of x.ops) {
-    if (o.f !== 'rule' || !o.wasSrc || c.s.regs.get(o.id)?.rule?.src !== o.wasSrc) continue; const now = c.s.asWritten(o.id) as Thing | undefined;
-    const stood = c.s.writes(o.id).filter((k) => k < at).sort().flatMap((k) => c.s.history.get(k)?.ops.filter((z) => z.id === o.id && z.f === 'rule' && z.src === o.wasSrc) ?? []).at(-1)?.v as Rule | undefined;
-    if (now?.rule && stood && canon(stood) !== canon(now.rule)) c.s.restate('vidura', o.id, 'rule', stood, o.wasSrc);
+/** And after it: where "Only today" had given every other day its old hour meanwhile, that hour holds under the days that are put back. `was`: the rules as they stood just before. */
+export function asItWas(c: Ctx, at: Stamp, was: Map<Id, Rule>): void {
+  for (const o of c.s.history.get(at)?.ops ?? []) {
+    const before = was.get(o.id), now = c.s.asWritten(o.id) as Thing | undefined, then = o.f === 'rule' ? o.v as Rule | undefined : undefined; if (!before || !then || !now?.rule || c.s.regs.get(o.id)?.rule?.src !== o.wasSrc) continue;
+    if (before.at !== then.at && now.rule.at === then.at) c.s.restate('vidura', o.id, 'rule', { ...now.rule, at: before.at }, o.wasSrc!);
   }
 }
 /** "No, it is no medicine" is taken back, and what it had written down stays, because somebody has changed it since. Then what that had replaced stays away, or both would ring, and a day that was ticked stays ticked (#86). */
 export function stillReplaced(c: Ctx, at: Stamp): void {
   const x = c.s.history.get(at); if (!x || x.undoes) return; const of = (id: Id) => id.split('@')[0], days = ({ from: _, minutes: __, ...r }: Rule) => canon(r);
   const made = x.ops.filter((o) => o.f === 'rule' && o.v && c.s.get(o.id) && x.ops.some((r) => r.id === o.id && r.f === 'role' && r.v === 'rhythm' && r.was === undefined)), rules = new Set(made.map((o) => days(o.v as Rule))); if (!made.length) return;
-  const old = new Set(x.ops.flatMap((o) => { const t = o.f === 'gone' && o.v ? c.s.asWritten(of(o.id)) as Rec | undefined : undefined; return t && isThing(t) && t.rule && rules.has(days(t.rule)) ? [t.id] : []; }));
+  const went = new Map(x.ops.flatMap((o) => { const t = o.f === 'gone' && o.v ? c.s.asWritten(of(o.id)) as Rec | undefined : undefined; return t && isThing(t) && t.rule ? [[t.id, t.rule] as const] : []; }));
+  // By its days and hour, and where there is only one of each, that one: its hour may have been taken back since.
+  const old = new Set([...went].flatMap(([id, r]) => (rules.has(days(r)) || (went.size === 1 && x.ops.filter((o) => o.f === 'rule' && o.was === undefined).length === 1) ? [id] : [])));
   const away = [...new Set(x.ops.flatMap((o) => (o.f === 'gone' && o.v && old.has(of(o.id)) && !c.s.isOff(o.id) ? [o.id] : [])))]; if (away.length) c.s.commit('vidura', away.map((id) => ({ id, gone: true as const })), { say: EVENED });
   if (old.size) for (const o of x.ops) if (o.f === 'act' && o.v && o.was === undefined && made.some((m) => m.id === of(o.id)) && c.s.isOff(o.id) && c.s.history.get(c.s.wrote(o.id, 'gone') ?? '')?.undoes === at) c.s.restate('vidura', o.id, 'gone', undefined, '0');
 }

@@ -19,10 +19,11 @@ const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(p
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
   ['the days are taken back, and "Only today" is every day', 'packages/engine/src/twins.ts', ', ...back.flatMap((x) => x.ops.map((o) => from(o.src)))', '', 'held', 'after its days were changed'],
-  ['days that are put back are lost, and every day rings', 'packages/engine/src/commands.ts', 'for (const x of all) asLeft(c, x);', '', 'held', 'and put back again are there again'],
-  ['days that are put back bring the hour of the sentence with them', 'packages/engine/src/commands.ts', 'asItWas(c, x);', '', 'held', 'and put back again are there again'],
+  ['days that are put back are lost, and every day rings', 'packages/engine/src/commands.ts', 'all.map((x) => asLeft(c, x))', 'all.map(() => new Map())', 'held', 'and put back again are there again'],
+  ['days that are put back bring the hour of the sentence with them', 'packages/engine/src/commands.ts', 'asItWas(c, x, left0[i]);', '', 'held', 'and put back again are there again'],
   ['somebody\'s own days are written over when others are put back', 'packages/engine/src/twins.ts', "since.every((y) => y.say === EVENED)", 'true', 'held', 'and put back again are there again'],
   ['what "No" had replaced rings beside what is left of it', 'packages/engine/src/twins.ts', 'if (away.length) c.s.commit(', 'if (false) c.s.commit(', 'held', 'and it rings once'],
+  ['what "No" had replaced comes back once its own hour was taken back', 'packages/engine/src/twins.ts', '(went.size === 1 &&', '(false &&', 'held', 'and it rings once'],
   ['a tick is lost when "No" is taken back', 'packages/engine/src/twins.ts', 'if (old.size) for (const o of x.ops)', 'if (false) for (const o of x.ops)', 'held', 'and it rings once'],
   ['"changed since then" is said of what nobody changed', 'packages/engine/src/twins.ts', "return !!x?.from && !x.undoes && x.say !== EVENED && x.ops.some((o) => o.f === 'role' && o.v === 'rhythm' && o.was === undefined);", 'return !!x;', 'held', 'found nothing to put back says so'],
   ['"Only today" after two devices had changed its rule: the hour that was taken back is put on top again', 'packages/engine/src/both-parts.ts', 'return !!r && (!stillOf(r.less)(w.c, w.o.id) || (among(r.asked) && !among(r.counts)));', 'return false;', 'both-said', 'its days changed on either device'],

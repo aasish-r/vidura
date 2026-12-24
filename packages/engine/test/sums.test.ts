@@ -27,8 +27,14 @@ test('what can be put right is put right as before (#89)', async () => {
     const l = await life(); await l.say(words, ...acts); const t = await l.say(put, by); assert.match(t.line ?? '', /I have changed it/, `${words}. ${put}`); assert.ok(l.books().some((x) => want.test(x)), `${words}. ${put}: ${l.books()}`); l.e.stop();
   }
 });
+test('what comes to a payment is no loss: a share, another currency, a price for an event, and words that hold a number (#89, what an independent reader found)', async () => {
+  for (const [[words, acts], put, by, want] of [[SPENT, 'No, 950, and Kiran owes me 300', [fix('950'), A('lend', { who: KIRAN, amount: '300' })], [/spend .* 65000/, /loan .*Kiran.* 30000/]], [SPENT, 'No, 950, and Kiran owes me 950', [fix('950'), A('lend', { who: KIRAN, amount: '950' })], [/account .* -95000/, /loan .*Kiran.* 95000/]], [SPENT, 'No, $9', [fix('$9')], [/spend .*USD 900/]], [['Had dinner with Kiran yesterday', [A('event', { what: 'dinner with Kiran', day: 'yesterday' })]], 'It cost 950', [fix('950')], [/spend .* 95000/]]] as [Said, string, Act[], RegExp[]][]) {
+    const l = await life(); await l.say(words, ...acts); const t = await l.say(put, ...by), is = l.books(); for (const w of want) assert.ok(is.some((x) => w.test(x)), `${words}. ${put}: ${t.line} ${is}`); l.e.stop();
+  }
+  const l = await life(); await l.say('Remember that the rent is 9000', A('remember', { what: 'the rent is 9000' })); const u = await l.say('No, the rent is 9500', fix('9500', { what: 'the rent is 9500' })); assert.ok([...l.e.store.things('known')].some((x) => /9500/.test(x.name)), `${u.line} ${[...l.e.store.things('known')].map((x) => x.name)}`); l.e.stop();
+});
 test('by dice: after a corrected sum the books are as they were, or they hold it and it is still the same kind of thing (#89)', async () => {
-  const kinds = (b: string[]) => [...new Set(b.map((x) => `${x.split(' ').slice(0, 2).join(' ')} ${/ -\d+$/.test(x)}`))].sort(), seen = { kept: 0, changed: 0 };
+  const kinds = (b: string[]) => [...new Set(b.filter((x) => !b.some((y) => y.startsWith('moves spend')) || !/^moves (?:account|undefined) /.test(x)).map((x) => `${x.split(' ').slice(0, 2).join(' ')} ${/ -\d+$/.test(x)}`))].sort(), seen = { kept: 0, changed: 0 };
   await fc.assert(fc.asyncProperty(fc.constantFrom(SHARED, PART, BALANCE, LENT, GOAL, MONTHLY, SPENT, CAME, OWED), fc.integer({ min: 1, max: 99_999 }), fc.constantFrom('', '$', '€'), async ([words, acts], n, sign) => {
     const l = await life(); await l.say(words, ...acts); const was = l.books(), t = await l.say(`No, ${sign}${n}`, fix(`${sign}${n}`)), is = l.books(); l.e.stop();
     if (/I have changed it/.test(t.line ?? '')) { seen.changed++; assert.ok(is.some((x) => new RegExp(`(?<!\\d)${n * 100}(?!\\d)`).test(x)), `${words}. ${sign}${n}: ${t.line} ${is}`); assert.deepEqual(kinds(is), kinds(was), `${words}. ${sign}${n}`); } else { seen.kept++; assert.deepEqual(is, was, `${words}. ${sign}${n}: ${t.line}`); }

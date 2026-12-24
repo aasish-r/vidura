@@ -600,7 +600,7 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
       when.day = days[0];
     }
     // "Skip it tomorrow", said of the dose that was marked or left out just now: the medicine is meant, and its days are asked. Today's dose is not in tomorrow, and "not in your day" was said of one that rings (#86, row 10).
-    const justNow = d.do === 'drop' && !found && !near && ((when.day && when.day > h.me.today) || when.week || when.month || when.untilDay) ? meds.find((m) => m.at && (h.me.here ?? h.me.last)?.id.startsWith(`${m.id}@`) && (it || fold(m.name) === fold(d.what.trim()))) : undefined; if (justNow) {
+    const justNow = d.do === 'drop' && !found && !near && ((when.day && when.day > h.me.today) || when.week || when.month || when.untilDay) ? meds.find((m) => m.at && (h.me.here ?? h.me.last)?.id.startsWith(`${m.id}@`) && (it || fold(m.name) === fold(d.what.trim())) && (!when.day || meds.some((y) => y.at && fold(y.name) === fold(m.name) && h.stands?.(y.id, when.day)?.turns.some((t) => t.day === when.day)))) : undefined; if (justNow) {
       // Only days that are certain are asked. Else nothing is changed, and it is said how it rings: no button for another day than the one that was meant.
       const s = await stops(), q = s.offAsks(said, justNow, h, v); if (q !== 'now' && !q.options.some((o) => o.key === 'today')) { behind(q); continue; }
       if (q === 'now' && when.day && s.daySaid(said, when.day, h.me.today)) { p.deeds.push({ ...d, id: justNow.id, dose: justNow.name, what: justNow.name, when: { day: when.day } }); continue; }

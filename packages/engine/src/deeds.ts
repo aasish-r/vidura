@@ -9,6 +9,7 @@ import { nameOf } from './answers/rows.ts';
 import { dosesOf, twice } from './doses.ts';
 import { upper } from './format.ts';
 import { L } from './lines.ts';
+import { billName } from './pays.ts';
 import { packOf } from './place.ts';
 import type { Ctx } from './views/types.ts';
 
@@ -136,6 +137,7 @@ class Filing {
 
   one(given: Deed): void {
     const t = given.dose === undefined && given.id && ['move', 'drop', 'done'].includes(given.do) ? this.c.s.find(given.id) : undefined, x: Deed = t && isDose(this.c.s, t) ? { ...given, dose: doseName(this.c.s, t) } : given;
+    if (x.replaces && x.money && x.repeat && !x.dose && this.payInstead(x)) return;
     switch (x.do) {
       case 'spend': case 'receive': case 'lend': case 'borrow': this.money(x); break;
       case 'task': this.task(x); break;
@@ -383,12 +385,22 @@ class Filing {
     this.put(this.hap({ ...(text ? { text } : {}), effects, ...(who ? { about: who } : {}), when: { day, ...(w.at ? { start: this.at(day, w.at) } : {}) }, from: [{ id: this.from, as: 'said', n: minor, unit: currency }] }));
   }
 
+  /** Another sum, or other days, for a payment that comes again. It counts from its first day on: what was due before that stays as it was, open or paid, also where the new one begins some months from now. */
+  private payInstead(x: Deed): boolean {
+    const { c } = this, t = c.s.find(x.replaces); if (t?.role !== 'rhythm' || !t.rule || t.state === 'dropped') return false;
+    const { minor, currency } = x.money!, had = t.rule, said = this.rule(x), from = said.from, rule: Rule = { ...said, ...(!said.at && had.at ? { at: had.at } : {}), ...(!said.minutes && had.minutes ? { minutes: had.minutes } : {}), ...(!said.until && had.until && had.until >= from ? { until: had.until } : {}) };
+    const does = withAmount(t.does ?? [], minor) ?? this.legs({ ...x, do: x.do === 'receive' ? 'receive' : 'spend' }, minor, currency);
+    // The one of this very month or week gives way to the new one, or it would be paid twice.
+    const start = had.freq === 'month' ? `${from.slice(0, 7)}-01` : had.freq === 'week' ? addDays(from, -((dow(from) + 6) % 7)) : from, stays = (h: Happening) => h.slot! < from && (h.slot! < c.today || h.slot! < start), mine = (h: Happening) => h.thing === t.id && h.act === 'do' && h.state === 'planned' && !!h.slot;
+    const old = c.s.between(addDays(c.today, -92), from).filter((h) => mine(h) && stays(h)), own = c.s.touching(t.id).filter((h) => mine(h) && !stays(h));
+    this.change([...old, ...own.map((h): Next => (daysOf(rule, h.slot!, h.slot!).length ? { ...h, effects: h.effects.length ? does : [] } : { id: h.id, gone: true }))]); this.put({ ...t, rule, does }); return true;
+  }
   /** "Paid the rent, 22,000", two days before its day: that is the rent of this month, and it is not due once more. Only by its own name, and near its own day. */
   private due(x: Deed, n: number, unit: string, day: Day): boolean {
-    const words = (s: string) => fold(s.toLowerCase().replace(/[^\p{L}\p{M}\p{N} ]/gu, ' ').split(/\s+/).filter((w) => w && !/^(?:the|my|our|for|this|months?|weeks?|of|bill|payment)$/.test(w)).sort().join(' ')), said = words(x.what) || fold(x.what), near = 10; if (!said) return false;
+    const said = billName(x.what), near = 10; if (!said) return false;
     const h = this.c.s.between(addDays(day, -near), addDays(day, near)).filter((p) => {
       const t = this.c.s.find(p.thing); if (p.act !== 'do' || p.state !== 'planned' || !t || t.with || isDose(this.c.s, p) || !(p.effects.length ? p.effects : t.does ?? []).some((e) => e.kind === 'moves' && e.unit === unit && this.d.isSpend(e.thing))) return false;
-      const far = Math.abs(dayNo(p.when.day) - dayNo(day)), f = t.rule?.freq; return far <= (f === 'day' ? 0 : f === 'week' ? 3 : near) && (words(nameOf(this.c.s, p)) || fold(nameOf(this.c.s, p))) === said;
+      const far = Math.abs(dayNo(p.when.day) - dayNo(day)), f = t.rule?.freq; return far <= (f === 'day' ? 0 : f === 'week' ? 3 : near) && billName(nameOf(this.c.s, p)) === said;
     }).sort((a, b) => Math.abs(dayNo(a.when.day) - dayNo(day)) - Math.abs(dayNo(b.when.day) - dayNo(day)))[0]; if (!h) return false;
     const t = this.c.s.find(h.thing)!, does = withAmount(h.effects.length ? h.effects : t.does ?? [], n); if (!does) return false;
     if (t.role === 'task') this.change([{ ...t, state: 'done', closed: this.c.now }]);

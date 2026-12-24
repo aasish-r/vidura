@@ -18,6 +18,11 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['a payment that is said again is filed again', 'packages/assistant/src/turn.ts', "if (deeds.some(paysAgain)) {", "if (false && deeds.some(paysAgain)) {", 'said-again', 'the same again'],
+  ['another sum takes the place of the first one unasked', 'packages/engine/src/pays.ts', "...(p.n === minor && days", "...(days", 'said-again', 'another sum is asked'],
+  ['a day that nobody said moves the rent to today', 'packages/assistant/src/said-again.ts', "const fresh = d.anyDay &&", "const fresh = false && d.anyDay &&", 'said-again', 'a day that nobody said'],
+  ['a rise takes the place of what was due before it', 'packages/engine/src/deeds.ts', "this.change([...old, ...own.map(", "this.change([...own.map(", 'said-again', 'counts from its own day'],
+  ['a second reading files the payment beside the first', 'packages/assistant/src/turn.ts', "if (plan.deeds.some((d) => paysAgain(d) && !!h.pays?.(d).length)) return null;", "", 'said-again', 'read again'],
   ['a weekly dose that rang and was not taken is lost to one at night', 'packages/engine/src/deeds.ts', "(!!open && open.when.start! > c.now && !c.s", "(!!open && !c.s", 'keeps-days', 'takes nobody a weekly dose'],
   ['a course with none left is moved by "Move", and never rings', 'packages/engine/src/deeds.ts', "!now(c.today, until).some((at) => at > c.now)", "false", 'keeps-days', 'takes nobody a weekly dose'],
   ['beside a second medicine a weekly one becomes every day\'s', 'packages/assistant/src/other-hour.ts', "for (const name of names) {", "for (const name of names.size > 1 ? [] : names) {", 'keeps-days', 'beside another medicine'],

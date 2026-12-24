@@ -14,6 +14,7 @@ import { tonight, upper, weekday } from './format.ts';
 import { L, SEALS } from './lines.ts';
 import { earlier, named, notFor } from './look.ts';
 import { openHours } from './open-hour.ts';
+import { paysNow } from './pays.ts';
 import { countryOf, currencyOf } from './place.ts';
 import type { Relay } from './relay.ts';
 import { causedBy } from './twins.ts';
@@ -116,6 +117,7 @@ export function turnsOf(o: Told): Turns {
       async send<J extends JobName>(job: J, input: Input<J>, took?: Took[]) { if (job === 'weigh' || job === 'recall') from(took?.flatMap((t) => t.of) ?? []); const r = await send(id, job, input as Input, took); if (!r.ok) why.last = r.why; return r; },
       async find(words, among) { return named(o.ctx(at), words, among); },
       stands(id, until) { return standsNow(o.ctx(at), id, until); },
+      pays(d) { return paysNow(o.ctx(at), id, d); },
       async commit(deeds, before) {
         return o.change((c) => {
           const instead = before && c.s.numberOf(before);

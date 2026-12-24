@@ -1,8 +1,8 @@
 // The seam with the engine. The assistant holds no state and touches no record, no clock and no network. Whatever it needs, it asks its Hands for.
 // An engine makes one Hands for each turn, under the turn's id. That is what makes the same id twice one sentence, even after a crash.
 import type { Beside, Standing } from './right-one.ts';
-import type { Clock, Day, Fact, Id, Taken, Wall } from '@vidura/core';
-import type { Deed, Query } from './acts.ts';
+import type { Clock, Day, Fact, Id, Often, Taken, Wall } from '@vidura/core';
+import type { Deed, Money, Query } from './acts.ts';
 import type { CareScreen } from './care.ts';
 import type { Input, JobName } from './jobs.ts';
 import type { Known } from './mask.ts';
@@ -45,6 +45,8 @@ export interface Named { id: Id; name: string; note?: string; outside?: true }  
 /** `says`: what it repeats by, as Health shows it. `at`: the hour it goes on ringing at. Two a day are two of these with one name. */
 /** `often`: its days, where they are not simply every day without an end. */
 export interface Medicine extends Named { daily?: true; over?: true; waits?: true; due?: true; at?: Clock; says?: string; often?: Rhythm; doses?: Dose[] }
+/** A payment that comes again and is on record. `often`: its days, nothing for each day. `next`: the first one that is still to come. `same`: what was said is what stands there. */
+export interface Paying { id: Id; name: string; money: Money; often: Often; next?: Day; until?: Day; same?: true }
 /** One dose of today, with the night that belongs to it. `at`: its hour, `took`: when it was taken. */
 export interface Dose { id: Id; at: Wall; took?: Wall }
 /** `what`: a choice that named nothing. `said` is that choice, and the answer is read together with it. `when`: it said an hour and nothing else, "every day at 6". */
@@ -89,6 +91,8 @@ export interface Hands {
   find(words: string, among: 'open' | 'entry' | 'known'): Promise<Named[]>;               // none, one, or several that fit equally well
   /** How a thing that was found stands on record: whose it is, and its days that are ahead, at least as far as that day. */
   stands?(id: Id, until?: Day): Standing | undefined;
+  /** What is on record under the name of this payment, goes the same way, in the same currency, and still comes. Never what this very sentence has filed. */
+  pays?(d: Deed): Paying[];
   /** `cannot`: which of these the records would not hold as asked. Then nothing was written, none of the others either. */
   commit(deeds: Deed[], instead?: string): Promise<{ change: string; placed?: number; left?: number; untold?: string; cannot?: number[]; rings?: Rings[] }>;   // `untold`: whom it touches and nobody told; empty: several.
   // ONE change with one undo. `instead`: takes that change back in the same step

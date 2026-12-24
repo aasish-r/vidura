@@ -56,14 +56,14 @@ function acts(c: Ctx, t: Thing, d: Day, { of, here, back }: Past, known: Readonl
   const mine = (of.get(id) ?? []).filter((x) => x.say !== EVENED && !(x.undoes && here.has(x.undoes))).sort((a, b) => (a.at < b.at ? -1 : 1)), regs = c.s.regs.get(id) ?? {}, last = MARK.map((f) => regs[f]?.src ?? '0').sort().at(-1)!;
   if (mine.some((x) => x.ops.some((o) => o.id === id && o.f === 'state' && o.v === undefined)) || MARK.some((f) => regs[f] && regs[f].src !== '0' && !known.has(regs[f].src))) {
     // Somebody took it back after the link: whatever it was, there is nothing of it.
-    const off = isOff(c, id) ? c.s.history.get(c.s.wrote(id, 'gone') ?? '') : undefined; if (off && !off.old && off.say !== EVENED) return { acts: [] };
+    const off = isOff(c, id) ? c.s.history.get(c.s.wrote(id, 'gone') ?? '') : undefined; if (off && off.by !== 'vidura' && off.say !== EVENED) return { acts: [] };
     return { acts: isOff(c, id) ? [] : [{ at: last, t, set: r }], lost: true };
   }
   let out: Act[] = []; const every: Record<string, unknown> = {};
   for (const x of mine) {
     const ops = x.ops.filter((o) => o.id === id && (!o.src || o.src === x.at || !!x.undoes)), set = Object.fromEntries(ops.filter((o) => o.f !== 'gone').map((o) => [o.f, o.v])), was = { ...every }, gone = ops.find((o) => o.f === 'gone'); Object.assign(every, set); if (back(x.at)) continue;
     // Taken back before the devices were linked: of that, the others hear only that it is gone. Marked once more after it, only what differs was written, and the rest is what lay there.
-    if (gone?.v) { out = []; continue; }
+    if (gone?.v) { out = x.undoes ? out.filter((y) => timeOf(y.at) !== timeOf(x.undoes!)) : []; continue; }
     out.push({ at: x.at, t, set: gone ? { ...was, ...set } : set });
   }
   return { acts: out };
@@ -87,7 +87,7 @@ function marks(c: Ctx, to: Thing, group: Thing[], p: Past, only?: 'done'): { set
     }
     if (rec.did === undefined && only) continue; if (!some) { if (now) gone.push(id); continue; }
     const shape = occurrence(to, d) as unknown as Record<string, unknown>; if (rec.did !== undefined) { rec.state = 'done'; src.state = src.did; } if (!rec.when) { const { when: _, ...rest } = rec; rec = rest; } if (!rec.state) rec = { ...rec, state: 'planned' };
-    const r: Record<string, unknown> = { ...shape, ...rec, id, thing: to.id }, there = now ? raw(c, id) as unknown as Record<string, unknown> : {}; delete r.gone; if (now && [...MARK, 'effects'].every((f) => canon(there[f]) === canon(r[f]))) continue;
+    const r: Record<string, unknown> = { ...shape, ...rec, id, thing: to.id }, there = (raw(c, id) ?? {}) as unknown as Record<string, unknown>; delete r.gone; if (now && [...MARK, 'effects'].every((f) => canon(there[f]) === canon(r[f]))) continue;
     // Two devices that do not see the same past would write to each other for ever. What this one has said once, and nobody has touched since, it does not say again.
     const seen = all.filter(([k]) => k.slice(k.indexOf('@') + 1) === d).flatMap(([, xs]) => xs), end = seen.filter((x) => x.say !== EVENED).map((x) => x.at).sort().at(-1) ?? ''; if (now && seen.some((x) => x.say === EVENED && deviceOf(x.at) === c.s.device && x.at > end && x.ops.some((o) => o.id === id && o.f === 'state' && o.v === r.state) && x.ops.some((o) => o.id === id && o.f === 'when' && canon(o.v) === canon(r.when)))) continue;
     for (const f of new Set([...Object.keys(r), ...Object.keys(there)])) if (f !== 'id' && f !== 'gone') set.push({ id, f, v: r[f], src: src[f] ?? '0' }); if (c.s.isOff(id)) set.push({ id, f: 'gone', v: undefined, src: '0' }); src = {};

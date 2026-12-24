@@ -1,5 +1,5 @@
 // Everything a person can do without saying it. Each is one change, so each is one undo.
-import { addDays, canon, type Day, digitsOf, doseName, type Effect, type Future, type Happening, type Id, isDose, isMoney, isNight, planWeek, type Rec, sameDose, span, type Thing, wall, goesBy } from '@vidura/core';
+import { addDays, canon, type Day, digitsOf, doseName, type Effect, EVENED, type Future, type Happening, type Id, isDose, isMoney, isNight, planWeek, type Rec, sameDose, span, type Thing, wall, goesBy } from '@vidura/core';
 import type { Command, Done } from './api.ts';
 import { guessed, record, waysOf, waysToPlace } from './answers/bell.ts';
 import { nameOf, nextDay, spent, turnNow } from './answers/rows.ts';
@@ -25,7 +25,7 @@ const save = (c: Ctx, next: (Rec | { id: Id; gone: true })[], by: Id = c.w.me): 
 
 /** How it was before it was ticked, for a tick that is taken off again. As the log has it; after thirty days, as the rule or its own plan gives it. */
 function unticked(c: Ctx, h: Happening): Happening {
-  const at = [...c.s.history.fresh()].filter((x) => x.ops.some((o) => o.id === h.id && o.f === 'state' && o.v === 'done' && o.was)).sort((a, b) => (a.at < b.at ? -1 : 1)).at(-1), was = (f: 'when' | 'slot') => at?.ops.find((o) => o.id === h.id && o.f === f && canon(o.v) === canon(h[f]));
+  const at = [...c.s.history.fresh()].filter((x) => x.say !== EVENED && x.ops.some((o) => o.id === h.id && o.f === 'state' && o.v === 'done' && o.was)).sort((a, b) => (a.at < b.at ? -1 : 1)).at(-1), was = (f: 'when' | 'slot') => at?.ops.find((o) => o.id === h.id && o.f === f && canon(o.v) === canon(h[f]));
   const { slot: _, ...rest } = h, [when, slot] = [was('when'), was('slot')], open = { ...rest, state: 'planned' as const }, planned = (slot ? slot.was : h.slot) as Day | undefined, kept = planned ? { slot: planned } : {};
   if (when?.was) return { ...open, ...kept, when: when.was as Happening['when'] };
   if (!h.slot || (h.moves?.length && h.slot !== h.when.day)) return { ...open, ...kept };

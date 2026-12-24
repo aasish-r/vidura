@@ -2,7 +2,7 @@
 // Few writes, each whole: the words at once, what goes to a model right before it goes, then the one change they caused, then the answer. A stop between any two loses nothing and does nothing twice.
 import { ruleText } from './answers/rows.ts';
 import { dosesNow, oftenOf, ringsNow } from './doses.ts';
-import { addDays, canon, currencyOf as unitIn, type Day, deviceOf, doseName, EVENED, facts, type Future, givesWay, type Happening, type Id, instant, isDose, isDoseId, isTask, isThing, mins, type Proposal, type Rec, sentField, type Thing, wall, ways, weighty, type World, goesBy, livedOn } from '@vidura/core';
+import { addDays, canon, currencyOf as unitIn, type Day, deviceOf, doseName, EVENED, facts, type Future, givesWay, type Happening, type Id, instant, isDose, isDoseId, isTask, isThing, mins, type Proposal, type Rec, sentField, type Stamp, type Thing, wall, ways, weighty, type World, goesBy, livedOn } from '@vidura/core';
 import { type Deed, again, type Answer, blank, fillIndia, lacksIndia, NoTable, type Hands, type Input, type JobName, meant, type Me, type Medicine, type Named, notTold, type Option, type Query, say, sealed, type Standing, type Sent, settle, type Took, turn, type Voice, type Weighed, type Why, without, WRITES, type Asks, asTask, type Pending, voiceFor } from '@vidura/assistant';
 import { COMMON_PLACE, reminds } from '@vidura/assistant/remind';
 import type { Done, FutureCard, Go, Turn } from './api.ts';
@@ -17,8 +17,8 @@ import { openHours } from './open-hour.ts';
 import { paysNow } from './pays.ts';
 import { countryOf, currencyOf } from './place.ts';
 import type { Relay } from './relay.ts';
-import { aboutOne, besides, causedBy } from './twins.ts';
-import { CONSENT, covered, isHeld, type Reply, replyOf, type Waits, waits, WAITS_DAYS, type Weighing, WENT, wentMark } from './reply.ts';
+import { aboutOne, causedBy, madeOf, stillOf } from './twins.ts';
+import { CONSENT, covered, isHeld, type Less, type Reply, replyOf, type Waits, waits, WAITS_DAYS, type Weighing, WENT, wentMark } from './reply.ts';
 import { sealedAt, sealedLine, sealedValues } from './sealed.ts';
 import type { Ctx } from './views/types.ts';
 import { kept as keeps } from './clean.ts';
@@ -73,15 +73,18 @@ export function turnsOf(o: Told): Turns {
   /** What this device sent stands in a field of its own beside the answer. No answer can shorten it, and no other device writes there. */
   const mine = () => sentField(o.ctx().s.device), ownSent = (h: Happening | undefined): Sent[] => (h as unknown as Record<string, Sent[]> | undefined)?.[mine()] ?? [], withSent = (h: Happening, sent: Sent[]): Happening => ({ ...h, [mine()]: sent.length ? sent : undefined });
   /** What was known of a sentence when the work on it began. Something may come in from another device meanwhile, and the answer that is made here does not know of it. */
-  const began = new Map<Id, { known: string[]; there: Set<string>; replaced: string[]; deeds: Deed[] }>();
-  const begin = (id: Id) => { const all = get(id) ? causedBy(o.ctx(), id).map((x) => x.at) : [], r = replyOf(get(id)); began.set(id, { known: r && r.state !== 'reading' ? r.counts ?? all : [], there: new Set(all), replaced: [], deeds: r?.deeds ?? [] }); };
+  const began = new Map<Id, { known: string[]; there: Set<string>; replaced: string[]; deeds: Deed[]; less: Less[]; /** What the answer before had made is no longer what an Undo of this one takes back. */ over?: true }>();
+  const begin = (id: Id) => { const all = get(id) ? causedBy(o.ctx(), id).map((x) => x.at) : [], r = replyOf(get(id)); began.set(id, { known: r && r.state !== 'reading' ? r.counts ?? all : [], there: new Set(all), replaced: [], deeds: r?.deeds ?? [], less: r?.less ?? [] }); };
   /** A better answer takes the place of what this sentence had made. It does not count it any more, and that is all: so it can stand again where another device's answer does count it (twins.ts). */
-  const replace = (c: Ctx, id: Id, at: string, deeds: Deed[]) => {
-    const b = began.get(id), out = new Set([at]), name = aboutOne(deeds, b?.deeds ?? []), { rest, took } = name ? besides(c, id, name, deeds[0].dose ? deeds[0].when.day : undefined, out) : { rest: [], took: false };
-    if (b) { b.known = b.known.filter((x) => !out.has(c.s.numberOf(x) ?? x)); b.replaced.push(...out); } if ([...out].some((x) => c.s.history.get(x)?.old)) throw new Error('nothing to undo');
-    c.s.agree(id, (x) => !out.has(x.at), 'vidura'); if (rest.length) c.s.commit(c.w.me, rest, { from: id }); return took;
+  const replace = (c: Ctx, id: Id, at: string, deeds: Deed[]): boolean => {
+    const b = began.get(id), name = aboutOne(deeds, b?.deeds ?? []), { less, took } = name ? madeOf(c, id, name, deeds[0].dose ? deeds[0].when.day : undefined) : { less: undefined, took: false }, of = (x: Stamp) => c.s.history.get(x)?.ops ?? [];
+    // A change of which nothing is left is replaced as a whole. One that somebody had taken back is still known, or it would look like another device's Undo of the whole sentence.
+    const out = new Set(less ? less.filter((l) => of(l.at).every((o) => l.ids.includes(o.id))).map((l) => l.at) : [at]), parts = [...b?.less ?? [], ...less?.filter((l) => !out.has(l.at)) ?? []], still = stillOf(parts);
+    if ([...out, ...parts.map((l) => l.at)].some((x) => c.s.history.get(x)?.old)) throw new Error('nothing to undo');
+    if (b) { b.known = b.known.filter((x) => { const y = c.s.numberOf(x) ?? x; return !out.has(y) || c.s.undone(y); }); b.replaced.push(...out); b.less = parts; b.over = true; }
+    c.s.agree(id, (x, i) => !out.has(x.at) && still(x, i), 'vidura'); return took;
   };
-  const counted = (c: Ctx, id: Id, r: Reply): Pick<Reply, 'counts' | 'asked'> => { const b = began.get(id), had = replyOf(get(id))?.asked, asked = [...new Set([...had ?? [], ...r.asked ?? [], ...b?.replaced ?? []])]; return { counts: r.counts && !b ? r.counts : [...new Set([...r.counts ?? [], ...b?.known ?? [], ...causedBy(c, id).map((x) => x.at).filter((at) => deviceOf(at) === c.s.device && ![...b?.there ?? []].some((x) => c.s.numberOf(x) === at))])], ...(asked.length ? { asked } : {}) }; };
+  const counted = (c: Ctx, id: Id, r: Reply): Pick<Reply, 'counts' | 'asked' | 'less'> => { const b = began.get(id), had = replyOf(get(id))?.asked, asked = [...new Set([...had ?? [], ...r.asked ?? [], ...b?.replaced ?? []])]; return { counts: r.counts && !b ? r.counts : [...new Set([...r.counts ?? [], ...b?.known ?? [], ...causedBy(c, id).map((x) => x.at).filter((at) => deviceOf(at) === c.s.device && ![...b?.there ?? []].some((x) => c.s.numberOf(x) === at))])], ...(asked.length ? { asked } : {}), ...(b?.less.length ? { less: b.less } : {}) }; };
   const write = (id: Id, reply: Reply, text?: string) => o.change((c) => { const h = c.s.get(id) as Happening | undefined; if (h) c.s.commit(c.w.me, [{ ...withSent(h, together(ownSent(h), back.get(id))), ...(text !== undefined ? { text } : {}), reply: { ...reply, ...counted(c, id, reply) } as unknown as Record<string, unknown>, effects: (reply.uses ?? []).map((thing) => ({ thing, kind: 'uses' as const })) }]); });
 
   /**
@@ -227,7 +230,7 @@ export function turnsOf(o: Told): Turns {
     await table(id, at, h.text ?? '', JSON.stringify(option ?? null));
     const { hands, kept, why } = handsFor(id, undefined, at, () => {}), a = await wholly(id, () => task ? asTask(h.text!, hands) : settle(option as Option, h.text ?? '', hands, r.change)), said = replyFor(id, a, kept, (option as Option | undefined)?.unread ?? why.last, r);
     // What the sentence had made before it asked stays part of its answer, with its Undo.
-    let next = said.change || !r.change ? said : { ...said, change: r.change, ...(r.deeds ? { deeds: r.deeds } : {}), ...((option as Option | undefined)?.stands && r.line ? { line: r.line } : {}) }; if (r.question?.rings) next.hour = true; if (r.question?.next?.length) if (a.state === 'asking' && a.question?.pending?.need === 'time') next.question = { ...next.question!, next: r.question.next }; else next = asksNext(a.question && !next.line ? { ...next, line: a.question.text } : next, r.question.next);
+    let next = said.change || !r.change || began.get(id)?.over ? said : { ...said, change: r.change, ...(r.deeds ? { deeds: r.deeds } : {}), ...((option as Option | undefined)?.stands && r.line ? { line: r.line } : {}) }; if (r.question?.rings) next.hour = true; if (r.question?.next?.length) if (a.state === 'asking' && a.question?.pending?.need === 'time') next.question = { ...next.question!, next: r.question.next }; else next = asksNext(a.question && !next.line ? { ...next, line: a.question.text } : next, r.question.next);
     write(id, next); back.delete(id); return { ok: true, ...(next.change ? { change: next.change } : {}), ...(next.line ? { line: next.line } : {}) };
   }
   /** What is chosen is what was drawn. If life has moved since, the choice is drawn again and nothing is written. */

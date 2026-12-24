@@ -189,6 +189,18 @@ test('taken at its new hour, and "Only today" tapped after that: the dose stays 
   const l = await twice('10:00', {}), m = await life('10:00'), t = await m.say('Take Metformin at 10 pm', A('task', { what: 'Metformin', time: '22:00' }));
   for (const [x, id, then] of [[l, l.t.id, ['24T20:00']], [m, t.id, []]] as const) { x.to('22:05'); const h = x.e.store.between(DAY, DAY).find((y) => y.slot)!; await x.e.run({ do: 'tick', id: h.id, done: true }); await x.tap(id, 'Only today'); assert.deepEqual(x.e.store.between(DAY, DAY).filter((y) => y.slot).map((y) => y.state), ['done']); assert.deepEqual(await x.next(1), then); }
 });
+test('taken back, and "Only today" tapped after that: what is said to ring rings, and the milk is not touched', async () => {
+  for (const again of [false, true]) {
+    const l = await life('10:00'); await l.say('Paid 60 for tea', A('spend', { what: 'tea', amount: '60' })); const t = await l.say('Take Metformin at 10 pm', A('task', { what: 'Metformin', time: '22:00' })), back = await l.e.run({ do: 'undo', change: t.change! }); assert.deepEqual(await l.next(1), []); if (again) await l.e.run({ do: 'undo', change: back.change! });
+    const u = await l.tap(t.id, 'Only today'); assert.match(u.line!, /today at 22:00, this once\.$/); assert.deepEqual(await l.next(2), ['23T22:00']); await l.e.run({ do: 'undo', change: u.change! }); assert.deepEqual(await l.next(2), []);
+  }
+  // Taken, and then "Only today": nothing was filed by that answer, so an Undo of it takes nothing of the sentence away.
+  const l = await twice('10:00', {}, ' and buy milk', A('task', { what: 'buy milk' })); l.to('22:05'); await l.e.run({ do: 'tick', id: l.e.store.between(DAY, DAY).find((y) => y.slot)!.id, done: true }); const u = await l.tap(l.t.id, 'Only today'); assert.equal(u.change, undefined); assert.deepEqual(l.e.store.things('task').map((x) => x.name), ['Buy milk']);
+});
+test('"No" to "Is it a medicine?" keeps both hours of it', async () => {
+  const z = (time: string) => A('task', { what: 'take Zorbix', time, repeat: 'daily' }), l = await life('08:00'), t = await l.say('Remind me to take Zorbix every day at 9 am and take Zorbix every day at 9 pm', z('09:00'), z('21:00')); assert.equal(t.question?.text, 'Is Zorbix a medicine?');
+  await l.tap(t.id, 'No'); assert.deepEqual(l.e.store.things('rhythm').map((x) => [x.rule!.at, isDose(l.e.store, x)]).sort(), [['09:00', false], ['21:00', false]]);
+});
 test('what was taken is never put to an hour that is still to come, and the mark stays as it was (#86, row 48)', async () => {
   for (const [now, time, was, is] of [['20:30', '21:00', '23T20:30', '23T20:30'], ['20:30', '20:10', '23T20:30', '23T20:10'], ['01:00', '02:00', '23T01:00', '23T01:00'], ['01:00', '00:30', '23T01:00', '23T00:30'], ['01:00', '23:30', '23T01:00', '22T23:30']]) {
     const l = await life(now, ...ONE()), marks = () => l.e.store.between('2026-12-21', '2026-12-24').filter((h) => h.act === 'do' && h.state === 'done').map((h) => h.when.start!.slice(8)); await l.say('Took Metformin', A('log', { what: 'Metformin' })); assert.deepEqual(marks(), [was]);

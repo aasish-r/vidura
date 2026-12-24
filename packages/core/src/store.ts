@@ -481,13 +481,15 @@ export class Store {
    * Two devices worked on one sentence before they had met, and both wrote. Only what `stands` says is to stay: every field that another of the sentence's changes
    * holds gets what a standing one gave it, or what was there before; a record that no standing one made is gone, unless somebody has worked on it since.
    * It says what the records should be and not what to turn back, so two devices may do it at once, in any order, and once more changes nothing.
+   * `stands` is asked for each record: of a sentence about a medicine and some milk, an answer about the medicine leaves the milk with the change that made it.
    * Each value keeps the change it comes from, so an Undo of the one that stands still takes everything back.
    */
-  agree(source: Id, stands: (c: Change) => boolean, by: Id): Change | undefined {
+  agree(source: Id, stands: (c: Change, id: Id) => boolean, by: Id): Change | undefined {
     const all = this.causedBy(source), evened = all.filter((c) => c.say === EVENED), theirs = all.filter((c) => c.say !== EVENED); if (all.some((c) => c.old)) return undefined;
-    const keep = theirs.filter(stands).sort((a, b) => (a.at < b.at ? 1 : -1)), rest = [...theirs.filter((c) => !keep.includes(c)), ...evened], from = new Set(rest.map((c) => c.at)), mine = new Set(evened.map((c) => c.at)), every = new Set(all.map((c) => c.at)), ops: Op[] = [];
+    const last = [...theirs].sort((a, b) => (a.at < b.at ? 1 : -1)), mine = new Set(evened.map((c) => c.at)), every = new Set(all.map((c) => c.at)), ops: Op[] = [];
     const makes = (cs: Change[], id: Id) => cs.some((c) => c.ops.some((o) => o.id === id && (o.f === 'role' || o.f === 'act') && o.was === undefined && o.wasSrc === undefined));
-    for (const id of new Set(rest.flatMap((c) => c.ops.map((o) => o.id)))) {
+    for (const id of new Set(all.flatMap((c) => c.ops.map((o) => o.id)))) {
+      const keep = last.filter((c) => stands(c, id)), rest = [...last.filter((c) => !keep.includes(c)), ...evened], from = new Set(rest.map((c) => c.at)); if (!rest.some((c) => c.ops.some((o) => o.id === id))) continue;
       const regs = this.regs.get(id), rec = this.asWritten(id) as unknown as Record<string, unknown> | undefined; if (!regs || !rec || this.forgotten.has(id) || this.newer(id)) continue;
       const made = makes(keep, id), off = this.off.has(id), evenedOut = off && from.has(regs.gone.src);
       if (off && !evenedOut) continue;                                     // a person took it back

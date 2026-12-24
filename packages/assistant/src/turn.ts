@@ -561,6 +561,8 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
       if (often) { behind(howOften([dose], often, h, v)); continue; } if (!atOnce([dose])) { behind(isRight([dose], h, v)); continue; }
       p.deeds.push(dose);
       if (unsaid && drug.sure && !p.question) p.everyDay = dose;
+      // Two hours of one that is asked about: the "No" is said of both, or the second one would be lost without a word.
+      const no = drug.sure ? undefined : p.question?.options.find((o) => o.key === 'no' && o.instead && p.deeds.some((x) => x !== dose && x.dose === dose.dose)); if (no) no.deeds!.push(plain);
       if (!drug.sure && !p.question) { p.asksMedicine = true; const q = isIt(drug.name, plain, v); wonder(q.text, q.options); }
       continue;
     }

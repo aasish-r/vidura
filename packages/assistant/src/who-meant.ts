@@ -78,7 +78,7 @@ export function whoMeant(deeds: Deed[], said: string, h: Hands, v: Voice): { dee
     const fit = names.filter((m) => (!my || own(m)) && some(m).some((x) => x.at && then(x.at, d.do === 'move' || d.do === 'correct'))); return fit.length ? fit : names;
   };
   const clear = (d: Deed): boolean => {
-    const m = touched(d, all); if (!m || d.picked) return true; if (doubted(d, m, said, all)) return false; if (of.length) return sure && of.some((x) => is(x, m)) && (!my || own(m));
+    const m = touched(d, all); if (!m || d.picked) return true; if (doubted(d, m, said, all)) return false; if (of.length) return sure && of.some((x) => is(x, m));
     // "It" is what stands on the screen, or what was spoken of just now ("No, at nine"), and no tablet that somebody else wrote.
     const marks = marked(d); if (near && is({ id: near.id.split('@')[0], name: near.name }, m) && !saysMedicine(said) && (h.me.here || d.do === 'correct' || (!marks && IT.test(said)))) return true;
     const list = open(d); if (BOTH.test(said) && list.every((x) => deeds.some((y) => y.do === d.do && ((z) => z && is(z, x))(touched(y, all))))) return true;

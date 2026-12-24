@@ -34,7 +34,7 @@ const BREAKS = [
   ['a wish to skip is read as told', 'packages/assistant/src/who-meant.ts', "&& !(d.left && WISH.test(said))", "", 'who-meant', 'the one place asks by itself'],
   ["\"my\" is Papa's as well", 'packages/assistant/src/who-meant.ts', "return list.length === 1 && is(list[0], m) && (own(m) || (!marks && !my));", "return list.length === 1 && is(list[0], m);", 'who-meant', 'a mark goes at once only'],
   ['the only one on record is meant, also when it is Papa\'s', 'packages/assistant/src/who-meant.ts', "names.length < 2 && !names.some((m) => whoseIn(m.name)) &&", "names.length < 2 &&", 'who-meant', 'with only Papa'],
-  ['"my Metformin" is Papa\'s, because the words are the same', 'packages/assistant/src/who-meant.ts', "&& (!my || own(m));", ";", 'who-meant', 'with only Papa'],
+  ['"my Metformin" is Papa\'s, because the words are the same', 'packages/assistant/src/who-meant.ts', ": mine || (marks", ": (marks", 'who-meant', 'with only Papa'],
   ['the phone takes its own guess for a tap', 'packages/assistant/src/turn.ts', "...(named.length ? chosen(deed) : deed), when:", "...chosen(deed), when:", 'who-meant', 'with only Papa'],
   ['"a" in front of a vitamin is the A of Vitamin A', 'packages/assistant/src/who-meant.ts', "!/^[aeioy]$/iu.test(x) || (i > 0", "true || (i > 0", 'who-meant', 'a vitamin'],
   ['one medicine is moved onto its own other hour', 'packages/assistant/src/other-hour.ts', "if (two) return two;", "", 'who-meant', 'rings twice at one hour'],

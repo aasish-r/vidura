@@ -79,6 +79,9 @@ test('"sat" is the last Saturday when the thing is over', async () => {
   assert.deepEqual(go('i owe Kiran 500 by friday', ['borrow', { who: 'Kiran', amount: '500', day: 'fri' }]), ['2027-02-12']); assert.deepEqual(go('paid him 14k, bal 6500 on fri', ['spend', { amount: '14k', day: 'today' }], ['borrow', { amount: '6500', day: 'fri' }]), [wed, '2027-02-12']); assert.deepEqual(go('Asha will send 5000 on sat', ['receive', { who: 'Asha', amount: '5000', day: 'sat' }]), ['2027-02-13']);
   assert.deepEqual(go('sat with Kiran till ten', ['log', { what: 'Kiran' }]), ['']); assert.deepEqual(go('paid 300 fri before last', ['spend', { amount: '300', day: '-12d' }]), ['2027-01-29']); assert.deepEqual(go('flare up day 3. wont make it sunday', ['log', { what: 'flare up day 3', day: 'today' }], ['drop', { what: 'sunday', day: 'sun' }]), [wed, '2027-02-14']);
   assert.deepEqual(go('lunch 400 on wed', ['spend', { what: 'lunch', amount: '400', day: 'today' }]), [wed], 'said on a Wednesday');
+  // Where the model wrote "today" it stays, because the day that is named belongs to something else (#92). A real answer had the third.
+  assert.deepEqual(go('concert on Sunday at 7 pm, tickets were 1800', ['event', { what: 'concert', day: 'sun', time: '19:00' }], ['spend', { what: 'tickets', amount: '1800', day: 'today' }]), ['2027-02-14', wed]); assert.deepEqual(go('Movie on Saturday, tickets cost 600', ['event', { what: 'movie', day: 'sat' }], ['spend', { what: 'tickets', amount: '600', day: 'today' }]), ['2027-02-13', wed]);
+  assert.deepEqual(go('lent Kiran 40 fri, he gave 25 back today', ['lend', { who: 'Kiran', amount: '40', day: 'fri' }], ['receive', { who: 'Kiran', amount: '25', day: 'today' }]), ['2027-02-05', wed]); assert.deepEqual(go('Paid 5000 for the hall on Saturday', ['spend', { what: 'hall', amount: '5000', day: 'today' }]), [wed]);
   const names = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
   await fc.assert(fc.property(fc.integer({ min: 0, max: 6 }), fc.integer({ min: 0, max: 400 }), fc.constantFrom('', 'yesterday', '-3d', 'bare'), (n, k, wrote) => {
     const today = new Date(Date.UTC(2027, 0, 1) + k * 864e5).toISOString().slice(0, 10), name = names[n], d = lastDay(read(['spend', { amount: '600', day: wrote === 'bare' ? name.slice(0, 3) : wrote }]), `paid 600 on ${name}`, today).acts[0].day, on = resolveDay(d, today)!.day!, back = (Date.parse(today) - Date.parse(on)) / 864e5;
@@ -117,6 +120,25 @@ test('"no, I did it Sunday" mends what was just said, and names it', async () =>
 test('what a box says of the next dose is told and not asked. Asked, it is still refused', () => {
   for (const s of ['calpol 5 ml at 2, hes still hot. can have more from 6', 'Nurofen at 9, no fever. Can have another after 3pm']) assert.equal(advice(s), null, s);
   for (const s of ['calpol 5 ml at 2, can he have more from 6?', 'calpol 5 ml at 2, can have more now', 'can I have more calpol after 6', 'calpol 5 ml at 2. can have more from 6?', 'calpol 5 ml at 2, can have double from 6']) assert.equal(advice(s), 'take', s);
+});
+
+// Each rule that puts a reading right is asked for through the whole way a sentence goes, and not by its own name: these stay red when one falls out of the chain in `understood.ts` (#93). The rows are the slips of a model that we mend.
+test('a rule that falls out of the chain is noticed', async () => {
+  const rows: [rule: string, said: string, slip: Parameters<typeof reading>, right: string[], who?: object][] = [
+    ['owed', 'Kiran owes me 500', [['borrow', { who: 'Kiran', amount: '500' }]], ['lend Kiran 500']],
+    ['sold', 'Sold the old bike for 9000', [['spend', { what: 'old bike', amount: '9000' }]], ['receive old bike 9000']],
+    ['pushed', 'Push the dentist, not this week', [['drop', { what: 'dentist' }]], ['move dentist'], has('Dentist')],
+    ['ticked', 'Bijli ka bill bhar diya', [['spend', { what: 'bijli ka bill' }]], ['done bijli ka bill'], has('Bijli bill')],
+    ['fever', 'Asha 101.2 at 6am gave her crocin', [['log', { what: 'crocin', who: 'Asha', amount: '101.2' }]], ['log fever Asha 101.2 06:00', 'log crocin Asha']],
+    ['lastDay', 'paid 600 on sat', [['spend', { amount: '600', day: 'sat' }]], ['spend 600 last-sat']],
+    ['dated', 'Call the plumber next week', [['task', { what: 'call the plumber' }]], ['task call the plumber next-week']],
+    ['forgets', 'Forget what I said about the loan', [['drop', { what: 'loan' }]], ['forget the loan']],
+    ['partly', '2 of 6 branches done', [['done', { what: 'branches' }]], ['log branches today'], has('Branches')],
+    ['happened', 'Gave Asha the keys, and call the plumber', [['words', { what: 'Gave Asha the keys' }], ['task', { what: 'call the plumber' }]], ['log Gave Asha the keys', 'task call the plumber']],
+    ['claims', 'Get my money back off them', [['task', { what: 'get my money back' }]], ['task get my money back', 'cannot refund']],
+    ['leftOver', 'milk 60, 140 left in hand', [['spend', { what: 'milk', amount: '60' }], ['receive', { amount: '140' }]], ['spend milk 60']],
+  ];
+  for (const [rule, said, slip, right, who] of rows) { assert.notDeepEqual(short(read(...slip)), right, `${rule}: the slip is one`); assert.deepEqual(short({ acts: await readAs(said, slip, who), unsure: 'none' }), right, `${rule}: ${said}`); }
 });
 
 // Round six (evals/assistant/used6): six ways of saying it, each with the reading that was wrong.

@@ -107,8 +107,8 @@ export function lastDay(r: Reading, said: string, today: Day): Reading {
     if (!PAST.has(a.do) && !(a.do === 'correct' && a.day && WAS.test(s))) return a;
     const mine = ofMine(a), own = named(mine.join(' , ')), days = own.length ? own : r.acts.length === 1 ? all : []; if (days.length !== 1) return a;
     const [d] = days, holds = each.filter((c) => named(c).includes(d)); if (holds.some((c) => AHEAD.test(c)) || (['lend', 'borrow'].includes(a.do) && !holds.some((c) => OVER.test(c))) || resolveDay(a.day, today) === null) return a;
-    // Said on a Saturday, "today" is what the model heard, and it may be right.
-    const last = resolveDay(`last-${d}`, today)?.day, now = resolveDay(a.day, today)?.day; return now === last || (now === today && resolveDay(d, today)?.day === resolveDay('+7d', today)?.day) ? a : { ...a, day: `last-${d}` };
+    // Where the model wrote "today" it stays: the name of a day may belong to something else ("concert on Sunday, tickets were 1800").
+    const last = resolveDay(`last-${d}`, today)?.day, now = resolveDay(a.day, today)?.day; return now === last || now === today ? a : { ...a, day: `last-${d}` };
   }); return { ...r, acts };
 }
 

@@ -18,6 +18,9 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['"today" of a model goes to the day that something else is on', 'packages/assistant/src/told.ts', "now === last || now === today ? a", "now === last ? a", '../assistant/told', 'the last Saturday when the thing is over'],
+  ['a payment of last month is counted "in this month"', 'packages/engine/src/answers/first.ts', "paid.into === UNSORTED && r.when.day.slice(0, 7) !== c.today.slice(0, 7)", "false", 'first', 'of another month'],
+  ['the rule about who owes whom falls out of the chain', 'packages/assistant/src/understood.ts', "sold(owed(settleAmount(shown, text, me.currency), text), text, me.currency)", "sold(settleAmount(shown, text, me.currency), text, me.currency)", '../assistant/told', 'falls out of the chain'],
   ['a day behind a short number with "#" is hidden from the reader', 'packages/assistant/src/mask.ts', " && read?.[0].kind === 'when' ? null", " ? null", '../assistant/jobs', 'a number behind'],
   ['a dose of one day is put to an hour that is over', 'packages/engine/src/deeds.ts', "c.s.find(r.id)?.rule?.at !== r.rule.at && !!c.s.find(r.id))) return false;", "false)) return false;", 'held', 'a dose of one day is not put right'],
   ['a dose that was taken rings again at its new hour', 'packages/engine/src/deeds.ts', "(d.do === 'log' || d.do === 'done') ? 2 : 0", "false ? 2 : 0", 'held', 'does not ring again'],

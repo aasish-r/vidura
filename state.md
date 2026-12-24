@@ -1,21 +1,21 @@
 # The architect: state
 
-**24 December 2026, seventeenth round** (from 04:15 UTC). `build/first`, `main` and `step9` have not moved. 039 and 040 are built. This round went to #23, second part: every rule that mends a model's reading, switched off one at a time.
+**24 December 2026, eighteenth round** (from 06:15 UTC). `build/first`, `main` and `step9` have not moved. 041 and 042 are built. This round went to what had waited: one record, changed on two devices apart.
 
 ## Read
 
-`build/issue-86d` a88ba698 (holds `trial/step9-after` c41b5d8b, #89, #90 and rows 10, 12, 13 and 19 of #86): `understood.ts` whole, `read-rules.ts`, most of `told.ts`, `understood` in `first.ts`, the changes in `deeds.ts` and `turns.ts` · its next commit ecb512fd only by its list of files · the version online (b28c0db2) for the same lines · `build/first` 3b03cc53, `main` 0fbeb159, `step9` 01f4c808, unchanged · the board from 01:50 to 04:31 UTC · issues 23, 86, 89, 90 and 91. Models: looked at on 24 December in an earlier round, not again.
+`build/issue-86f` db1e2978 (holds `issue-86e` 6caffdc2, #92, #93 and rows 21, 22, 26 and 27 of #86): every change in the packages since a88ba698 · `store.ts`, `merge.ts`, `twins.ts` and `commands.ts` for what is written whole, `correct` and `keepsSum` in `deeds.ts` · the version online (b28c0db2), played with the same rows · `build/first` 3b03cc53, `main` 0fbeb159, `step9` 01f4c808, unchanged · the board from 04:30 to 06:07 UTC · issues 23, 86, 92 and 93. Models: looked at on 24 December in an earlier round, not again.
 
 ## The eight goals
 
 1. **One thing said takes its place in a minute: at risk.** The ring for "in 3 minutes" and the wish are not online yet.
 2. **Three records carry everything: holds.** Nothing new asked for a fourth.
 3. **Their life stays theirs: at risk,** by the security review of 23 December, which counts five high findings as open. I did not look at them.
-4. **Nothing that can hurt: at risk.** A sum that is corrected and the medicines are mended on `step9-after`, not online. New: money on a wrong day (041).
+4. **Nothing that can hurt: at risk.** A sum that is corrected and the medicines are mended on `step9-after`, not online. **New: a tablet for two days a week can come to ring every day, when two devices each changed a part of it (043). Online too.**
 5. **Calm: holds.** Nothing new seen against it.
-6. **The right model for each job: holds, and better than I had said.** Our rules spoil 1 right reading in 200, not one in three. What is missing is a test that they are still called (042).
+6. **The right model for each job: holds, and better than I had said.** Our rules spoil 1 right reading in 200, and since #93 a rule that falls out is noticed.
 7. **Cloudflare from end to end: holds,** as of the twelfth round. Not looked at.
-8. **Version 0 that can grow: holds for buttons once #90 is online.** It has to be in the first version that is handed out. The saved life (#9) is still to do.
+8. **Version 0 that can grow: holds for buttons once #90 is online.** #90 and 043 have to be in the first version that is handed out. 043 needs no new field. The saved life (#9) is still to do.
 
 ## Proposals
 
@@ -38,27 +38,27 @@
 | [038](proposals/038-what-is-said-of-a-medicine-is-held.md) What is said of a medicine is held | now | **built** (#88), in `trial/step9-after`, and it holds |
 | [039](proposals/039-a-sum-that-is-put-right-is-held.md) A sum that is put right is held | **now** | **built** (#89), in `step9-after`. My version refused four things that were right, and theirs does not |
 | [040](proposals/040-a-button-an-older-app-does-not-know.md) A button an older app does not know | **now** | **built** (#90), in `step9-after`. "A person to talk to" in `wish` is still to do |
-| [041](proposals/041-money-is-counted-on-the-day-that-was-said.md) Money is counted on the day that was said | before testers | **new** |
-| [042](proposals/042-a-rule-that-falls-out-is-noticed.md) A rule that falls out is noticed | before testers | **new**, tests only |
+| [041](proposals/041-money-is-counted-on-the-day-that-was-said.md) Money is counted on the day that was said | before testers | **built** (#92), in `issue-86e`, as proposed |
+| [042](proposals/042-a-rule-that-falls-out-is-noticed.md) A rule that falls out is noticed | before testers | **built** (#93), in `issue-86e` |
+| [043](proposals/043-two-devices-each-change-a-part.md) Two devices each change a part | **now** | **new** |
 
 ## Looked at and found good
 
-- **The rules after #23, first part.** 200 ordinary sentences by somebody who had not seen them: 199 come out exactly as they were read.
-- **#90 as it is built,** by reading. The list of what a button can do is held by the types: a new field that stands on no list does not compile.
-- **#89 as it is built,** by reading, and with its own tests.
+- **#93 as it is built,** by reading: twelve rows through the whole chain.
+- **#92 as it is built.** Its price: a model that wrongly writes `today` beside "on Sunday" is no longer put right, for a fever or a blood pressure as well as for money. In the saved answers the rule makes a difference once, and there the model was right. **A medicine on record is not touched by it:** its day comes from the person's own words (played, before and after).
+- **Two devices, two fields.** A new day on one and a new sum on the other both hold.
 
 ## Learned
 
-- 039 said "it refuses nothing that was right", and that was measured on kinds chosen to be wrong. An independent reader found four in minutes. From now on a measure of mine has sentences by somebody who has not seen the code, or says that it has none.
-- A run that my own time limit had cut off looked like a finding for half an hour ("12 of 416 notice"). The count of tests is read first.
+- Two copies of the code that share one folder of packages test the same code twice: "before" and "after" were equal, and it was a mistake of mine. Each copy gets its own packages.
+- "What is written whole" is a list worth keeping: `rule`, `effects`, `does`, `when`, `target`. Whoever adds a part to one of them adds something that can be lost.
 
 ## Not looked at
 
-A browser, Android, a real phone, a real model, a real statement. The servers. The security findings, the red dice in syncing among them, which are with the lead. The code of `weigh3`, `rings`, `mail` and `wish`. The rules after `weigh` and `recall`. Whether a real model writes `today` for the sentences in 041, except `q09`. The breaks script with 041 tried.
+A browser, Android, a real phone or a real ring (043 is read off the records), a real model, a real statement. The servers. The security findings, the red dice in syncing among them, which are with the lead. The code of `weigh3`, `rings`, `mail` and `wish`. 043 with three devices, with an older app, and for a goal's sum and date.
 
 ## Next time
 
-1. 041 and 042, if somebody has begun on them.
-2. A sum that is changed by hand on the page, and on two devices apart. It has waited for one round.
-3. `wish` on an older app once more, when its button has changed.
-4. Anthropic's model pages, once on 25 December.
+1. 043, if somebody has begun on it, and `target` with it.
+2. `wish` on an older app once more, when its button has changed.
+3. Anthropic's model pages, once on 25 December.

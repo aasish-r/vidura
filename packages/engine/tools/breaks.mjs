@@ -18,10 +18,11 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
-  ['"the evening one" of a single evening moves the daily one', 'packages/assistant/src/other-hour.ts', "if (rings.length && by && d.do !== 'drop')", "if (false)", 'other-hour', 'only a single evening has one'],
+  ['"the evening one" of a single evening moves the daily one', 'packages/assistant/src/other-hour.ts', "if (rings.length && by && d.do !== 'drop' && !(ever && by.length))", "if (false)", 'other-hour', 'only a single evening has one'],
   ['of two single evenings the first is taken', 'packages/assistant/src/other-hour.ts', "if (once.length === 1 && good.length", "if (once.length && good.length", 'other-hour', 'only a single evening has one'],
   ['a single evening is moved to an hour that is over, and is silent', 'packages/assistant/src/other-hour.ts', "`${x.day}T${d.when.at}` > h.me.now", "true", 'other-hour', 'where it would fall silent'],
   ['"every day" moves a single evening', 'packages/assistant/src/other-hour.ts', "!!d.repeat || EVER.test(said)", "false", 'other-hour', 'where it would fall silent'],
+  ['a button that is tapped late moves a single evening into silence', 'packages/assistant/src/other-hour.ts', "if (late) {", "if (false) {", 'other-hour', 'tapped when its hour is over'],
   ['a single evening that rang and was not taken is passed over', 'packages/assistant/src/other-hour.ts', "(t.at && t.at.slice(-5) !== m.at ?", "(t.at && !t.over && t.at.slice(-5) !== m.at ?", 'other-hour', 'where it would fall silent'],
   ['a daily one that fits as well is not named beside a single one', 'packages/assistant/src/other-hour.ts', "good.length && !by.length && !ever", "good.length && !ever", 'other-hour', 'where it would fall silent'],
   ['a sum that does not stand on the record is said to be changed', 'packages/engine/src/deeds.ts', "if (!legs.some((e) => e.unit === currency && Math.abs(e.n!) === minor)) return false;", "", 'sums', 'a sum that cannot be put right'],

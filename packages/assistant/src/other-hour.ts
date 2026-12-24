@@ -61,11 +61,12 @@ function chosen(deeds: Deed[], said: string, h: Hands, v: Voice): { deeds: Deed[
     const due = open.filter((x) => x.at <= h.me.now); if (open.length === 1) return { deeds: put(as(open[0])) }; if (d.do === 'log' && leftOut(said) && due.length) return { deeds: put(as(due.at(-1)!)) }; return ask(open, as);
   }
   const rings = ringsOf(h, names), by = meantBy(rings, said, d.do === 'drop' ? undefined : d.when.at);
+  const ever = !!d.repeat || EVER.test(said);
   // "The evening one", and a single evening has one: that one is meant and the daily one stays (#86, row 13). It is asked where one that rings every day fits as well, where "every day" was said, and where the new hour is over: that evening would be silent.
-  if (rings.length && by && d.do !== 'drop') {
-    const once = meantBy(singles(h, names), said, d.when.at) ?? [], on = ({ id, day, at }: Single): Deed => ({ ...d, when: { ...d.when, day }, turn: { id, at } }), day = (x: Single) => whenText({ day: x.day }, h, quiet), good = once.filter((x) => `${x.day}T${d.when.at}` > h.me.now), ever = !!d.repeat || EVER.test(said);
+  if (rings.length && by && d.do !== 'drop' && !(ever && by.length)) {
+    const once = meantBy(singles(h, names), said, d.when.at) ?? [], on = ({ id, day, at }: Single): Deed => ({ ...d, when: { ...d.when, day }, turn: { id, at } }), day = (x: Single) => whenText({ day: x.day }, h, quiet), good = once.filter((x) => `${x.day}T${d.when.at}` > h.me.now);
     if (once.length === 1 && good.length && !by.length && !ever) return { deeds: put(on(once[0])) };
-    if (once.length) return { rest: deeds.filter((x) => x !== d), question: { text: say('whichOne', {}, quiet), options: [...(ever ? [] : good.slice(0, 3)).map((x, i) => ({ key: `s${i + 1}`, label: `${label(x.at)}, ${day(x)}`, deeds: [{ ...on(x), picked: true as const }] })), ...(by.length ? by : rings).slice(0, 4).map((m, i) => ({ key: `d${i + 1}`, label: `${d.dose}, ${m.says ?? clock(m.at)}`, deeds: [{ ...d, replaces: m.id, picked: true as const }] })), { key: 'leave', label: say('leaveIt', {}, v) }] } };
+    if (once.length) return { rest: deeds.filter((x) => x !== d), question: { text: say('whichOne', {}, quiet), options: [...good.slice(0, 3).map((x, i) => ({ key: `s${i + 1}`, label: `${label(x.at)}, ${day(x)}`, deeds: [{ ...on(x), picked: true as const }] })), ...(by.length ? by : rings).slice(0, 4).map((m, i) => ({ key: `d${i + 1}`, label: `${d.dose}, ${m.says ?? clock(m.at)}`, deeds: [{ ...d, replaces: m.id, picked: true as const }] })), { key: 'leave', label: say('leaveIt', {}, v) }] } };
   }
   if (!rings.length || (d.do !== 'drop' && rings.length === 1)) return { deeds };
   const as = (m: Ring): Deed => ({ ...d, replaces: m.id, ...(d.do === 'drop' ? { when: { ...d.when, at: m.at }, ...(rings.length > 1 ? { rests: rings.filter((x) => x !== m).map((x) => x.at) } : {}) } : {}) });
@@ -75,6 +76,11 @@ function chosen(deeds: Deed[], said: string, h: Hands, v: Voice): { deeds: Deed[
 
 /** The deeds as they may be filed, or the question that comes first. `rest`: what else the sentence holds, and is filed meanwhile. */
 export function otherHour(given: Deed[], said: string, h: Hands, v: Voice): { deeds: Deed[] } | { question: Asks; rest: Deed[] } {
+  // A button that was tapped late: the hour it names is over, and that dose would be silent. Nothing is moved, and the next hours of that evening are offered.
+  const late = given.find((d) => d.picked && d.turn && (d.do === 'move' || d.do === 'correct') && d.when.day && d.when.at && `${d.when.day}T${d.when.at}` <= h.me.now && h.me.medicines?.some((m) => m.doses?.some((x) => x.id === d.turn!.id && !x.took))); if (late) {
+    const n = h.me.now.startsWith(late.when.day!) ? Math.ceil((mins(h.me.now.slice(11, 16)) + 1) / 30) * 30 : 1440, next = [n, n + 30, n + 60].filter((x) => x < 1440).map((x) => `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}` as NonNullable<Medicine['at']>);
+    return { rest: given.filter((d) => d !== late), question: { text: say('whatTime', { thing: late.dose ?? late.what }, { ...v, address: '' }), options: [...next.map((at, i) => ({ key: `n${i + 1}`, label: h.f.clock(`${late.when.day!}T${at}`), deeds: [{ ...late, when: { ...late.when, at } }] })), { key: 'leave', label: say('leaveIt', {}, v) }] } };
+  }
   // "No, at nine" right after it: the record says that it is a medicine.
   const which = chosen(given.map((d) => { const m = d.do === 'correct' && !d.dose && d.when.at ? h.me.medicines?.find((x) => x.id === d.id) : undefined; return m ? { ...d, dose: m.name } : d; }), said, h, v); if ('question' in which) return which; const { deeds } = which, two = twoAtOnce(deeds, h, v); if (two) return two;
   const mine = deeds.filter((d) => d.dose && d.when.at && !d.beside && (!d.replaces || d.do === 'move' || d.do === 'correct') && (((d.do === 'move' || d.do === 'correct') && !d.when.day) || ((d.do === 'task' || d.do === 'event') && d.repeat))), names = new Set(mine.map((d) => fold(d.dose!))); if (names.size !== 1) return { deeds };

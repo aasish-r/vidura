@@ -79,7 +79,7 @@ test('a yes in words does not close a question whose yes only a newer Vidura kno
   const { e, state } = await asked({ key: 'yes', label: 'Yes', opens: 'people' }, { key: 'no', label: 'No' }); await e.say('Yes'); await e.idle(); assert.equal(state(), 'asking'); e.stop();
 });
 test('a question that waits for something only a newer Vidura knows spoils none of the sentences after it', async () => {
-  for (const pending of [{ need: 'wish', kind: 'health' }, { need: 'wish', deed: { do: 'task', what: 'x', when: {} } }]) {
+  for (const pending of [{ need: 'wish', kind: 'health' }, { need: 'wish', deed: { do: 'task', what: 'x', when: {} } }, { need: 'time', deed: { do: 'invite', what: 'x', when: {} } }]) {
     const { e, phone, state } = await asked({ key: 'no', label: 'Not now' }), h = phone.get('q') as Happening; phone.commit('meera', [{ ...h, reply: { ...(h.reply as object), pending } } as unknown as Rec]);
     for (const words of ['Milk 40', 'Remind me to call Asha tomorrow at 5 pm']) { const t = await e.say(words); assert.equal(t.state, 'done', `${words}: ${t.line}`); } assert.equal(state(), 'asking'); e.stop();
   }

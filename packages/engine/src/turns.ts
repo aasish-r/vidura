@@ -320,7 +320,7 @@ const known: ReadonlySet<string> = new Set<Exclude<keyof Option, (typeof DOES)[n
 const NEEDS: Record<Pending['need'], true> = { amount: true, day: true, who: true, time: true, what: true };
 /** A button that does nothing this version knows, and something that it does not. */
 const DEEDS: ReadonlySet<string> = new Set([...WRITES, 'plan_day', 'plan_week', 'address'] satisfies Deed['do'][]);
-const newerNeed = (p: Pending | undefined): boolean => !!p && !Object.hasOwn(NEEDS, p.need);
+const newerNeed = (p: Pending | undefined): boolean => !!p && (!Object.hasOwn(NEEDS, p.need) || ('deed' in p && !DEEDS.has(p.deed.do)));
 const beyond = (o: Option): boolean => newerNeed(o.pending) || !!o.deeds?.some((d) => !DEEDS.has(d.do)) || (!DOES.some((f) => (f === 'deeds' ? o.deeds?.length : o[f] !== undefined)) && Object.keys(o).some((f) => !known.has(f)));
 /** A question that a yes or a no answers. "Which one?" is none. */
 function yesNo(h: Happening, r: Reply, old: boolean): Pick<AskedBy, 'asks'> {

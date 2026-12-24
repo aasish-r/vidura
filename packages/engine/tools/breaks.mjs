@@ -18,6 +18,9 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['an Undo says that somebody changed the account, and nobody did', 'packages/engine/src/commands.ts', ".filter((id) => !beside(id))", "", 'both-said', 'not the account that both of them made'],
+  ['an Undo keeps quiet about a line that is all there was', 'packages/engine/src/commands.ts', "return back && !!r &&", "return !!r &&", 'both-said', 'not the account that both of them made'],
+  ['an Undo keeps quiet about a task that somebody changed', 'packages/engine/src/commands.ts', "(r.role === 'line' || r.role === 'side') && all.some((u)", "all.some((u)", 'both-said', 'not the account that both of them made'],
   ['taken at an hour that is still to come', 'packages/engine/src/deeds.ts', "((is.when.start ?? '') > c.now || (!w.day", "((!w.day", 'held', 'row 48'],
   ['at one at night, taken at two', 'packages/engine/src/deeds.ts', "|| (!w.day && clock < '04:00' && w.at < '04:00' && w.at > clock)", "", 'held', 'row 48'],
   ['"Only today" takes one of two answers back, and every day is changed', 'packages/engine/src/twins.ts', "if (!c.s.undone(x.at) && x.ops.some((o) => ours(o.id))) out.add(x.at);", "void x;", 'held', 'row 46'],

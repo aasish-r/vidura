@@ -139,6 +139,19 @@ test('"Is Zorbix a medicine?" answered on either of two linked devices, or on bo
   }
 });
 
+test('an Undo names what somebody changed on the other device, and not the account that both of them made (proposal 049)', async () => {
+  const spend = (n: string) => A('spend', { what: 'lunch', amount: n }), task = (what: string) => A('task', { what }), log = (amount: string) => A('log', { what: 'weight', amount, gloss: 'kg' });
+  for (const [mine, act, theirs, other] of [['Lunch 200', spend('200'), 'Lunch 340', spend('340')], ['Buy milk', task('Buy milk'), 'Buy bread', task('Buy bread')], ['Weight 71', log('71'), 'Weight 72', log('72')]] as const) for (const first of [true, false]) {
+    const t = await town(); if (first) { await t.link(); t.cut(); } const { change } = await t.say(0, mine, act); await t.say(1, theirs, other); if (first) await t.meet(); else await t.link();
+    const d = await t.e[0].run({ do: 'undo', change: change! }); assert.ok(d.ok); assert.equal(d.line, undefined, `${mine}, ${first ? 'linked before' : 'linked after'}`); t.stop();
+  }
+  // What somebody did change is named as before: other words, and a line that is all there was.
+  const t = await town(); await t.link(); const { change } = await t.say(0, 'Buy milk', task('Buy milk')); await t.meet(); const it = t.e[1].store.things('task')[0]; t.e[1].change(() => t.e[1].store.commit('me', [{ ...it, name: 'Buy oat milk' }])); await t.meet();
+  assert.equal((await t.e[0].run({ do: 'undo', change: change! })).line, 'I put it back, except Buy oat milk, changed since then.');
+  const line = (e: Host) => e.change(() => e.store.commit('me', [{ id: 'push', role: 'line', name: 'Push-ups', by: 'me', via: 'said', line: { unit: 'times', shape: 'sum', kind: 'body' } }]).at), u = await town(); await u.link(); u.cut(); const own = line(u.e[0]); line(u.e[1]); await u.meet();
+  assert.match((await u.e[0].run({ do: 'undo', change: own })).line ?? '', /except Push-ups/); t.stop(); u.stop();
+});
+
 // What an independent reader found.
 const skip = A('drop', { what: 'Metformin', day: 'today' }), later = A('move', { what: 'Metformin', day: 'today', time: '22:00' });
 test('an Undo of a mark holds for the one that stays: it rings at its hour, also when the mark came from the other one', async () => {

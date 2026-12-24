@@ -3,7 +3,7 @@
 import { goesBy, type Happening, type Id, type Rec, type Thing } from '@vidura/core';
 import { shopKey } from './categories.ts';
 import { addDays, Draft, gap, moves, total, type Known } from './draft.ts';
-import { nameOf, noise } from './names.ts';
+import { nameOf, noise } from './match.ts';
 import { alike, tag } from './text.ts';
 
 /** `id` is for the question. Once a record with it exists, answered or not, this payment is never offered again. */

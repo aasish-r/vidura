@@ -3,10 +3,10 @@
 import { type Day, type Happening, type Id, type Rec, type Source, type Thing, balance, rescale, trust } from '@vidura/core';
 import { past, shopKey, sort, UNSORTED, type Past } from './categories.ts';
 import { addDays, Draft, gap, balanceOf, leg, moves, reading, total, type Known, type Spot } from './draft.ts';
-import { atOf, best, fit, onlySaid } from './match.ts';
-import { nameOf, noise } from './names.ts';
+import { atOf, best, fit, nameOf, noise, onlySaid } from './match.ts';
 import type { Due, Line, Paper, Statement } from './statement.ts';
 import { alike, fold, tag } from './text.ts';
+import { turns } from './turn.ts';
 
 /** A question without which the paper cannot be filed. `whose`: is this account hers? `which`: which of her accounts is it? `days`: is the first line from 3 April or 4 March? Each option has its `day`. `damaged`: the file does not match its own checksum, so its dates may be wrong: file it all the same? */
 export interface Need { key: string; about: 'whose' | 'which' | 'days' | 'damaged'; kind: 'account' | 'card'; unit: string; ends?: string; issuer?: string; holder?: string; options: { key: string; name?: string; day?: Day }[] }
@@ -105,12 +105,8 @@ export function fileLines(d: Draft, account: Id, lines: Line[], w: As, seen: Pas
     if (!left.has(l)) continue; const h = fits(l, 'yes')[0]; if (h && (!close || h.when.day === l.day || !odds(h, l))) { agreeWith(h, l); continue; } if (close) continue;
     const half = [...pool.values()].find((x) => !used.has(x.id) && otherHalf(d, x, l, account, w.unit)); if (half) { const next = complete(d, half, l, account, w); d.set(next); pool.set(half.id, next); used.add(half.id); left.delete(l); out.counts.agreed++; }
   }
-  // Two could fit: kept apart. Only of what was planned the one on its very day is taken. Whoever is known by that is known for the rest of the paper.
-  const day = (h: Happening) => h.slot ?? h.when.day, may = (h: Happening) => [...left].filter((o) => fit(d, h, o, account, w.unit, idFor(w, o), w.as) === 'maybe'), one = <T,>(xs: T[], exact: (x: T) => boolean): T | undefined => (xs.length === 1 ? xs[0] : xs.filter(exact).length === 1 ? xs.find(exact) : undefined);
-  for (const l of lines.toSorted((a, b) => a.day.localeCompare(b.day))) {
-    if (!left.has(l)) continue; const sure = fits(l, 'yes')[0]; if (sure && !mail) { agreeWith(sure, l); continue; }
-    const hs = fits(l, 'maybe'), h = one(hs, (x) => x.state === 'planned' && day(x) === l.day); if (h && one(may(h), (o) => h.state === 'planned' && day(h) === o.day) === l) agreeWith(h, l);
-  }
+  for (const l of [...left]) { const h = fits(l, 'maybe'); if (h.length === 1 && [...left].filter((o) => fit(d, h[0], o, account, w.unit, idFor(w, o), w.as) === 'maybe').length === 1) agreeWith(h[0], l); }     // two could fit: kept apart
+  turns(d, () => [...pool.values()].filter((h) => h.state === 'planned' && !!h.slot && !used.has(h.id)), left, account, w.unit, agreeWith);
   // Equal lines are numbered over the whole paper, so that the second tea is the second one on every paper and on every device. A mail is numbered by itself.
   out.counts.lines += lines.length; const count = new Map<string, number>(), what = (l: Line) => [account, l.day, l.n, w.unit, l.ref ?? shopKey(d, l.payee)].join('|'), nth = new Map(lines.map((l) => { const k = what(l), n = (count.get(k) ?? 0) + 1; count.set(k, n); return [l, mail && !l.ref ? l.at || idFor(w, l) : mail ? 1 : n]; }));
   if (w.add) for (const l of left) {

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import '../src/pdf-thread.ts';
-import { balance, Store, wrong, type Happening, type Thing } from '@vidura/core';
+import { Store, wrong, type Happening, type Thing } from '@vidura/core';
 import { T } from '@vidura/core/demo';
 import { moves } from '../src/draft.ts';
 import { packs, propose, readPaper, type Filing } from '../src/index.ts';
@@ -48,7 +48,25 @@ test('a rent whose landlord was named once is the rent the next time, and only w
   assert.deepEqual(counts(await l.file('2027-02-01', '2027-02-06', ['2027-02-02', -1_800_000, words], ['2027-02-05', -R, words])), [1, 1]); assert.equal(l.turn('rentday@2027-02-05').when.day, '2027-02-05');
   assert.deepEqual(counts(await l.file('2027-03-01', '2027-03-06', ['2027-03-05', -1_800_000, words])), [0, 1], 'a loan to the landlord is not the rent');
 });
-test('a salary that she ticked herself is not there a second time when the paper comes', async () => {
-  const l = life(), h = l.turn('pay@2027-01-01'); l.s.commit('meera', [{ ...h, state: 'done', via: 'said' }]); const f = await l.file('2026-12-28', '2027-01-02', ['2026-12-29', N, ACME]);
-  assert.deepEqual([f.counts.added, f.counts.agreed], [0, 1]); assert.equal(balance(l.s, l.s.thing('account'), '2027-01-02'), 100_000_000 + N);
+const DIVYA = 'UPI-DIVYA SAMPLE-divya@okbank';
+test('what was ticked or said keeps its own line, and no planned turn takes it', async () => {
+  // An independent reader found these: the first version of this counted each of them twice.
+  const week = life(T('week', 'rhythm', 'Wages', { via: 'said', rule: { freq: 'week', on: [5], from: '2026-12-04' }, does: moves('money-in', 'account', 500_000, 'INR') })); for (const x of ['2026-12-04', '2026-12-11']) week.s.commit('meera', [{ ...week.turn(`week@${x}`), state: 'done', via: 'said' }]);
+  const f = await week.file('2026-12-01', '2026-12-14', ['2026-12-04', 500_000, ACME], ['2026-12-11', 500_000, ACME]); assert.deepEqual([f.counts.agreed, f.counts.paid, f.counts.added], [2, 0, 0]);
+  const month = life(), h = month.turn('pay@2027-01-01'); month.s.commit('meera', [{ ...h, state: 'done', via: 'said' }]); const g = await month.file('2026-12-28', '2027-01-05', ['2027-01-01', N, ACME], ['2027-01-05', N, DIVYA]); assert.deepEqual([g.counts.agreed, g.counts.added], [1, 1]);
+  for (const day of ['2027-01-01', '2027-01-03']) {
+    const l = life(); l.s.commit('meera', [{ id: 'bike', act: 'do', by: 'meera', via: 'said', state: 'done', text: 'Sold the old bike', from: [{ id: 'said1', as: 'said', n: N }], when: { day }, effects: moves('money-in', 'account', N, 'INR') }]);
+    const b = await l.file('2026-12-28', '2027-01-05', [day, N, DIVYA]); assert.deepEqual([b.counts.agreed, b.counts.added, l.turn('pay@2027-01-01').state], [1, 0, 'planned'], day);
+  }
+});
+test('a word that stands in many lines, or a shared surname, is not a name that is known', async () => {
+  for (const [jan, feb] of [['TPT-RENT JAN-DIVYA', 'TPT-LOAN-KIRAN'], ['CHQ PAID-RENT', 'CHQ PAID-MICR CTS-SOFA SHOP'], ['IB FUNDS TRANSFER DR-50100-DIVYA RENT', 'IB FUNDS TRANSFER DR-50200-KIRAN'], ['NEFT DR-SMPL0000001-DIVYA SAMPLE RENT-N1200000003', 'NEFT DR-SMPL0000001-KIRAN SAMPLE-N1200000004']]) {
+    const l = life(); assert.equal((await l.file('2027-01-01', '2027-01-06', ['2027-01-05', -R, jan])).counts.paid, 1, jan); assert.deepEqual(counts(await l.file('2027-01-20', '2027-02-06', ['2027-01-20', -100, 'POS X'], ['2027-02-02', -R, feb])), [0, 2], feb); assert.equal(l.turn('rentday@2027-02-05').state, 'planned');
+  }
+  const l = life(); await l.file('2026-12-30', '2027-01-02', ['2027-01-01', N, 'COUNTER DEPOSIT']); assert.deepEqual(counts(await l.file('2027-01-28', '2027-02-02', ['2027-01-30', 8_000_000, 'COUNTER DEPOSIT'])), [0, 1], 'words are no name');
+});
+test("money from her own account is not the salary, also when a salary came under her own name before", async () => {
+  const l = life(T('other', 'line', 'Old account', { ends: ['5678'], line: { unit: 'INR', shape: 'level', kind: 'account' } })); assert.equal((await l.file('2026-12-30', '2027-01-02', ['2027-01-01', N, 'IMPS-600000000300-MEERA SAMPLE-SMPL-XXXXXXXX9999-SALARY'])).counts.paid, 1);
+  assert.deepEqual(counts(await l.file('2027-01-28', '2027-02-02', ['2027-01-30', N, 'IMPS-600000000301-MEERA SAMPLE-SMPL-XXXXXXXX5678-SELF'])), [0, 1]);
+  const m = life(); await m.file('2026-12-30', '2027-01-02', ['2027-01-01', N, 'IMPS-600000000300-MEERA SAMPLE-SMPL-XXXXXXXX9999-SALARY']); assert.deepEqual(counts(await m.file('2027-01-28', '2027-02-02', ['2027-01-30', N, 'IMPS-600000000301-MEERA SAMPLE-SMPL-XXXXXXXX7777-SELF'])), [0, 1], 'an account nobody has told of');
 });

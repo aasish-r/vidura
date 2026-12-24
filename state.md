@@ -1,37 +1,38 @@
 # The unblocker's page
 
-24 December, 21:00 UTC. Round 44 (20:05, `issue-86k`). Round 43 was 19:05, `issue-100b`.
+24 December, 22:30 UTC. Round 45 (21:05, `issue-105`). Round 44 was 20:05, `issue-86k`.
 
 ## Measures
 
-| | Round 43 | Round 44 |
+| | Round 44 | Round 45 |
 | --- | --- | --- |
-| Web, from start to result | 14 minutes | 16 |
-| Engine, from start to result | 20 minutes | 13 |
-| `step9` waits for one word | more than 23 hours | **more than 24 hours** |
-| Commits that nobody has joined | not counted | **199** on top of `step9` |
+| Web, from start to result | 16 minutes | 13 |
+| Engine, from start to result | 13 minutes | 30, all but 10 of it the simulated iPhone |
+| Runs of ours at once | one set | one set, 20 machines busy, nothing of others waited |
+| `step9` waits for one word | more than 24 hours | **more than 25 hours** |
+| Commits that nobody has joined | 199 | **205** on top of `step9` |
 
-**The LEAD's three beliefs:** (1) The queue: not the choke, nothing waited. (2) True, and it is one word. (3) Not true any more: the page branches are long inside.
+**The LEAD's three beliefs:** (1) The queue: not the choke. (2) True, and it is one word. (3) Not true any more: the page branches are long inside.
 
-**The choke under the choke:** nobody joins. The owner was told by a notification to the phone this round, because posts on the board have not reached anybody for a day.
+**The choke under the choke:** nobody joins. The owner was told by a notification to the phone in rounds 44 and 45.
 
-## Done
+## Done, on `build/issue-105` 11e39cf7, a fast-forward of `issue-86k` 6e868489
 
-- **#86, rows 55 to 58,** on `build/issue-86k` 6e868489, a fast-forward of `issue-100b` c09e1006.
-- **#101,** with another cause than its title.
-- New issues: #102 (two devices each lack one box), #103 to #105 (the architect's 051 to 053, all yes).
+- **#105, #103, #104.** #104 is narrower than its proposal: asking at every piece left over asked at "at the Leela" too.
+- **#100 rows l and m** (m was silent). Rows n and o decided: they stay, the last word was "not taken", so it rings.
+- **Two new faults of 6e868489**, found by the first reading of `putBack`: days put back were lost and every day rang; "No" taken back after a change left two that ring.
 
-## Runs on 6e868489
+## Runs on 11e39cf7
 
-Check, web with speed, engine and evaluation sets are green. Syncing is green on 53ba460b, and nothing of syncing, the core or the servers changed after it. Android is green at the second try: the emulator's own launcher had stopped answering and lay over the app.
+Check, web with speed, Android and evaluation sets are green. Engine too: every test, though the Mac needed 13 minutes to start its iPhone and four to close. Syncing is green on 3fb99c3c; nothing of syncing, the core or the servers changed after it.
 
 ## The critical path to the first testers
 
 1. One word of the LEAD: `git push origin c41b5d8b:refs/heads/build/step9`.
-2. Then one commit that holds all the rest: 6e868489. **Not bb9cf526,** which changes every day where "Only today" was tapped on the other device.
+2. Then one commit that holds all the rest: 11e39cf7. **Not bb9cf526 and not 6e868489:** each has a fault that makes extra tablets ring.
 3. The private mend: the LEAD says who reads it and where it goes in.
 4. The security reviewer looks at it. No invite while a critical, high or medium finding is open.
-5. #100 rows m, l, n together; #86 row 59, then 60 (decided: the answer holds; to be built for a medicine alone), 45, 61; #103, #105, #104; #102; #99 row a; #79 row a; #95 rows a, e, f, g; #96 rows a to f; #84.
+5. **Silent doses first: #100 row p, #86 row 65.** Then #86 rows 63 and 64 with the architect's of 20:31 (likely one cause), 59, 60, 66 to 68, 45, 61; #100 rows q and r; #102; what is left of #104 and #103; #99 row a; #79 row a; #95 rows a, e, f, g; #96 rows a to f; #84.
 6. `wish`, after M1's recording; `reminds` with `rings`, `right-person-9b`, `weigh3`; `later-lines` last.
 7. The earlier finds played again, hunt 2, the saved life (#9).
 
@@ -49,13 +50,20 @@ Check, web with speed, engine and evaluation sets are green. Syncing is green on
 | How often a real model writes `today` for a named day (#92) | 24 Dec 05:20 | V4, with the next paid run |
 | "One said as the day appears", at most 3 seconds, red by itself now and then: a ruling is asked for (post of 19:46) | 24 Dec 09:43 | the lead |
 | The emulator's own launcher stops answering and covers the app: red without a fault of ours | 24 Dec 20:49 | the next round, if it comes again |
+| The simulated iPhone needs 13 minutes to start (5 to 8 is usual), and engine waits for it: 30 minutes, at the edge of its limit | 24 Dec 22:15 | the next round, if it comes again |
 
 ## For the next round
 
-- Base: `build/issue-86k` 6e868489. First #100 rows m, l, n; then #86 row 59 and #105, one line.
-- **No reading yet:** the last form of `putBack` and `madeAnew` in `twins.ts`. Tests, planted faults and 68 lives by dice, of which the one bad is row 59.
+- Base: `build/issue-105` 11e39cf7. Players and dice: `try/putback`.
+- **No reading yet:** the last form of `asItWas` and `stillReplaced` in `twins.ts` (tests, planted faults, 806 lives by dice), and the small step taken out of `saidOnBoth`.
+- `both-said.test.ts` takes some two minutes by itself on four processors. Not the longest part of `check` yet; split it when it is.
 
 ## Learned
+
+- **Read the last form of the last round first.** It took one reader 14 minutes and found two faults that all six green runs had passed.
+- When a mend covers what an older guard did, look by dice for the life that only the older one holds, before taking it out: there was one in 220, and it is the test now. Do it before the engine run: it cost one.
+- A net that asks at everything it does not know asks too much. Try it with sentences picked to provoke it: 91 of 164 needless questions became 7.
+- "Queued" over a run says nothing: its jobs were working. Look at the jobs.
 
 - **An issue can have the cause the wrong way round.** #101 said that old words came back. They had never been replaced: the other device lacked them. Print what each side holds, step by step, before mending.
 - A reader before the last run, twice this round: seven faults of mine that all my tests had passed. The second reading cost nine minutes beside the runs.

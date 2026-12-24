@@ -12,7 +12,7 @@ import { oftenIn } from './when-said.ts';
 const NUMBERS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'], N = String.raw`(\d{1,3}|an?|half an|${NUMBERS.join('|')})`, count = (s: string): number => +s || (/^half/.test(s) ? 0.5 : /^an?$/.test(s) ? 1 : NUMBERS.indexOf(s.toLowerCase()) + 1);
 const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], dated = (d: Day) => `on ${+d.slice(8)} ${MONTH[+d.slice(5, 7) - 1]}`;
 /** "March 5th", "Christmas Day": days that are the same date every year. Where Christmas may be in January, it is asked. */
-const MONTH_FIRST = new RegExp(String.raw`(?<!\p{L})(?<!(?<!\p{L})(?:until|till|til|from|since|starting|beginning|by|before|after|the|for|about|of|in) )(?:on )?(${MONTH.join('|')}|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec) (?:the )?(\d{1,2})(?:st|nd|rd|th)?(?=$|,? at (?:\d|noon|midnight))`, 'iu');
+const MONTH_FIRST = new RegExp(String.raw`(?<!\p{L})(?<!(?<!\p{L})(?:until|till|til|from|since|starting|beginning|by|before|after|the|for|about|of|in) )(?:on )?(${MONTH.join('|')}|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\.? (?:the )?(\d{1,2})(?:st|nd|rd|th)?(?=$|,? at (?:\d|noon|midnight))`, 'iu');
 const FIXED: [string, number, number][] = [['(?:christmas|xmas) eve', 24, 12], ['(?:christmas|xmas)(?: day)?', 25, 12], ['boxing day', 26, 12], ["new year['’]?s eve", 31, 12], ["new year['’]?s day", 1, 1]], IN_JANUARY = /^(?:RU|BY|UA|RS|ME|MK|MD|GE|AM|ET|ER|EG|KZ)$/;
 export interface Timed { act?: Act; days?: Rhythm; over?: string; lost?: true; dates?: number[]; could?: Day[]; both?: true }
 /** `read`: the reader of the phone. `alone`: nobody but the phone reads this sentence. */

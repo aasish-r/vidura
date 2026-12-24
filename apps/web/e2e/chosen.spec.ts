@@ -43,6 +43,12 @@ test('the chosen day is marked in the week and at the left, today keeps its own 
   expect([chosen.frame, today.frame, other.frame]).toEqual(['solid', 'none', 'none']); expect([chosen.line, today.line, other.line]).toEqual(['none', 'underline', 'none']); expect([today.bold, other.bold]).toEqual([true, false]); expect(chosen.ground).toBe(left); expect(chosen.ground).not.toBe(other.ground);
 });
 
+for (const how of ['Back to today', 'Escape'] as const) test(`"${how}" twice in a row is once: today, and not the page before it`, async ({ page, look }) => {
+  on(look, 'laptop'); await open(page); const nav = page.getByRole('navigation').first(); await nav.getByRole('link', { name: 'Tasks' }).click(); await expect(page).toHaveURL(/#\/tasks/); await page.evaluate(() => { location.hash = '#/'; }); await expect(name(page)).toHaveText(TODAY); await letters(page, SAT).click(); await expect(name(page)).toHaveText(/^Saturday/);
+  // Both before the browser has gone back once: that is what a quick hand does.
+  await pane(page).getByRole('link', { name: 'Back to today' }).evaluate((a: HTMLElement, key) => { for (let i = 0; i < 2; i++) if (key) document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); else a.click(); }, how === 'Escape');
+  await expect(name(page)).toHaveText(TODAY); await page.waitForTimeout(600); await expect(name(page)).toHaveText(TODAY); await expect(page).not.toHaveURL(/#\/tasks/);
+});
 for (const how of ['Back to today', 'Escape', 'the back button'] as const) test(`from two days that were chosen one after the other, "${how}" leads to today at once`, async ({ page, look }) => {
   on(look, 'laptop'); await open(page); await expect(pane(page).getByRole('link', { name: 'Back to today' })).toHaveCount(0); await letters(page, SAT).click(); await expect(name(page)).toHaveText(/^Saturday/); await letters(page, TUE).click(); await expect(name(page)).toHaveText(/^Tuesday/);
   if (how === 'Escape') await page.keyboard.press('Escape'); else if (how === 'Back to today') await pane(page).getByRole('link', { name: how }).click(); else await page.goBack();

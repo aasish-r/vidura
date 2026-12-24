@@ -10,7 +10,7 @@
 2. **An answer says which changes it knew of** (`Reply.counts`). When something comes in from another device, every sentence whose answer and whose records do not say the same is evened out (`twins.ts`, `agree` in `store.ts`): the later answer stands, whole, and what it did not know of is taken off the records. A question gives way to an answer that is there, whichever is later. Whoever takes a sentence back on one device has meant the sentence, and the other device's reading goes too.
 3. **A device listens before it reads.** A sentence that waits is read only after this device has heard what the others did, for three seconds at the most.
 
-**Medicines:** only the hours of the answer that stands ring. **Money:** a sum that only the other device had read is asked about, with one tap for each way: this, that, or both. Until then one of them counts.
+**Medicines:** only the hours of the answer that stands ring. **Money:** a sum that only the other device had read is asked about, with one tap for each way: this, that, or both. Until then one of them counts. An Undo of the tap takes the whole answer back, also what stood before it was asked ("both", "file it too"): nobody had confirmed that by itself (#87).
 
 **A better reading of the same sentence is no Undo any more.** The new answer just does not count the old one. It had to be so: an Undo on one device would have reached into an answer of the other that stands.
 

@@ -685,6 +685,7 @@ const BREAKS = [
   ['what one device confirms stays off the records because another had taken it off', 'packages/engine/src/twins.ts', 'if (others.length || lost) out.push(', 'if (others.length) out.push(', 'twins', 'and the other, later, confirms it'],
   ['a sum that only one device read goes without a word', 'packages/engine/src/twins.ts', 'if (!more.length) return;', 'if (more) return;', 'twins', 'another sum'],
   ['a sentence taken back on one device comes back from the other', 'packages/engine/src/twins.ts', 'const stand = gone ? [] : mine', 'const stand = mine', 'twins', 'taken back on one'],
+  ['the answer to which reading is right is taken back, and half of it stays', 'packages/engine/src/commands.ts', 'together(c, undone)', '[undone]', 'twins', 'taken back, and the device looks'],
   ['a device reads before it has heard the other', 'packages/engine/src/host.ts', 'return first ? first.then(go) : go();', 'return go();', 'twins', 'wakes up hears'],
   ['a server that never answers holds everybody up', 'packages/engine/src/host.ts', 'const CATCH_UP = 3000;', 'const CATCH_UP = 9000;', 'twins', 'never answers'],
   ['a question takes the place of an answer that is there', 'packages/engine/src/twins.ts', '=> !!r.change || r.state === \'done\'', '=> !!r.change || r.state === \'asking\' || r.state === \'done\'', 'twins', 'gives way to nothing'],

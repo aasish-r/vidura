@@ -107,8 +107,15 @@ export function madeAnew(c: Ctx, ids: Id[]): string[] | undefined {
   const names = [...new Set(ids.flatMap((id) => { const r = c.s.asWritten(id), t = r && !isThing(r) ? c.s.asWritten(r.thing!) : r; return t && isThing(t) ? [t.name] : []; }))]; return names.length ? names : undefined;
 }
 
-/** An answer had taken this off itself, and somebody took that answer back: it is there by their word, whatever the answer counts (#86, row 65). */
-const givenBack = (c: Ctx, source: Id, id: Id): boolean => { const w = c.s.isOff(id) ? undefined : c.s.history.get(c.s.wrote(id, 'gone') ?? ''), x = w?.undoes ? c.s.history.get(w.undoes) : undefined; return x?.from === source && !x.undoes && x.say !== EVENED && x.ops.some((o) => o.id === id && o.f === 'gone' && !!o.v); };
+/** An answer had taken this off itself, and somebody took that answer back: it is there by their word, whatever the answer counts (#86, row 65). Not where another device gave the same answer and that one stands. */
+function givenBack(c: Ctx, source: Id, id: Id): boolean {
+  if (c.s.isOff(id)) return false; const took = (x: Change) => x.ops.some((o) => o.id === id && o.f === 'gone' && !!o.v), first = c.s.history.get(c.s.wrote(id, 'gone') ?? '');
+  /** What it called the medicines that it wrote down anew. The same names: the same answer, tapped on two devices. */
+  const makes = (x: Change) => { const ids = new Set(x.ops.flatMap((o) => (o.f === 'role' && o.v === 'rhythm' && o.was === undefined ? [o.id] : []))); return x.ops.flatMap((o) => (o.f === 'name' && ids.has(o.id) ? [o.v as string] : [])).sort(); };
+  // An Undo, or one of an Undo that was taken back, and so on: what lies at the end of the chain is the answer.
+  let x = first; while (x?.undoes) x = c.s.history.get(x.undoes);
+  return !!x && x !== first && x.from === source && x.say !== EVENED && took(x) && !causedBy(c, source).some((y) => !y.undoes && !c.s.undone(y.at) && (took(y) || (makes(y).length > 0 && canon(makes(y)) === canon(makes(x)))));
+}
 
 /** Makes every sentence of the last weeks one answer again. Called whenever something from another device came in. `busy`: it is being read here right now, and is looked at afterwards. */
 export function even(c: Ctx, busy: (id: Id) => boolean): void { for (const [h, r, all, others] of uneven(c, busy)) one(c, h, r, all, others); }
@@ -136,7 +143,9 @@ function one(c: Ctx, h: Happening, r: Reply, all: Change[], others: Change[]): v
   // Somebody took the sentence back on the other device, before it had heard of this answer. They meant the sentence.
   // Where their answer was about one medicine of it, and the rest stood on another change, they meant that answer: the milk stays, and so does the answer given here.
   const rest = (x: Change) => !!answerWith(c, h.id, x.at)?.counts?.some((k) => all.some((y) => timeIn(y.at) === timeIn(k) && !back(y)));
-  const devices = new Set(others.map((x) => deviceOf(x.at))), gone = [...devices].some((d) => { const own = others.filter((x) => deviceOf(x.at) === d); return own.some(back) && own.every((x) => back(x) || !c.s.holds(x.at)) && !own.some((x) => back(x) && rest(x)); });
+  // And where their answer had itself taken off what stood before it, their Undo gave that back: the medicine was never taken back, and it was silent (#86).
+  const gave = (x: Change) => x.ops.some((o) => o.f === 'gone' && !!o.v && all.some((y) => y !== x && y.ops.some((z) => z.id === o.id && z.f === 'role' && z.v === 'rhythm' && z.was === undefined)));
+  const devices = new Set(others.map((x) => deviceOf(x.at))), gone = [...devices].some((d) => { const own = others.filter((x) => deviceOf(x.at) === d); return own.some(back) && own.every((x) => back(x) || !c.s.holds(x.at)) && !own.some((x) => back(x) && (rest(x) || gave(x))); });
   const stand = gone ? [] : mine.filter((x) => !c.s.undone(x.at)), ats = new Set(stand.map((x) => x.at)), still = stillOf(r.less); c.s.agree(h.id, (x, id) => (ats.has(x.at) && still(x, id)) || (!gone && !c.s.undone(x.at) && givenBack(c, h.id, id)), 'vidura');
   const fresh = others.filter((x) => !r.asked?.some((k) => timeIn(k) === timeIn(x.at)) && !c.s.undone(x.at)); if (gone || r.chosen === 'no' || !fresh.length || (mine.length && !stand.length)) return;
   const here = sums(stand), there = sums(fresh), more = beyond(there, here); if (!more.length) return;

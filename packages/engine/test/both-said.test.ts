@@ -449,3 +449,14 @@ test('two hours of a medicine, one of them changed, "No", and that taken back: b
     await t.meet(); for (const x of t.e) assert.deepEqual(at(x), ['21:00', '22:00'], `they met, ${i}`); await t.say(1 - i, 'Buy milk', A('task', { what: 'Buy milk' })); await t.meet(); for (const x of t.e) assert.deepEqual(at(x), ['21:00', '22:00'], `and once more, ${i}`); t.stop();
   }
 });
+test('both say "No" while apart, after the link or an hour later, and one takes it back: the other "No" stands, and no hour rings twice', async () => {
+  const W = 'Remind me to take Zorbix every day at 9 am and take Zorbix every day at 9 pm', at = (x: Host) => hours(x).map((y) => y.rule!.at).sort();
+  for (const i of [0, 1]) for (const back of [1, 3]) {
+    const t = await town(); await t.link(); await t.say(0, W, ['09:00', '21:00'].map((time) => A('task', { what: 'take Zorbix', time, repeat: 'daily' })), undefined, true); await t.meet(); const e = t.e[i], id = e.store.between(D, D).find((h) => h.act === 'said' && h.text === W)!.id;
+    const stopped = hours(e).find((x) => x.rule!.at === '09:00')!; assert.ok((await e.run({ do: 'stop', id: stopped.id })).ok); if (back === 1) await t.meet(); t.cut();
+    const no = async (x: Host) => { await x.run({ do: 'choose', turn: id, key: 'no' }); await x.idle(); return (await x.once('turn', { id })).change!; }; let last = await no(e); if (back === 1) await no(t.e[1 - i]);
+    for (let n = 0; n < back; n++) last = (await e.run({ do: 'undo', change: last })).change!; await t.meet();
+    // Taken back, put back and taken back once more, and nobody else said it: what stood before is there, and the hour that was stopped is not.
+    for (const x of t.e) assert.deepEqual(at(x), ['21:00'], `${i}, ${back}`); t.stop();
+  }
+});

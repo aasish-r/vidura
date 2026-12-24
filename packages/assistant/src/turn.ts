@@ -882,7 +882,7 @@ function ask(p: Pending, v: Voice, base: Answer): Answer {
 /** The deed with its hour. With no day and no rhythm said, a medicine is every day's. */
 /** No day was said, so it is every day's. The line says so, and one tap makes it only today's. No question more: it is filed, and it rings. */
 function onlyToday(a: Answer, dose: Deed, h: Hands, v: Voice): Answer {
-  const at = dose.when.at, today = h.me.today; if (!at || !a.line || a.change === undefined || a.state !== 'done' || (h.me.now.slice(0, 10) === today && at <= h.me.now.slice(11, 16))) return a; const { repeat: _, ...once } = dose;
+  const at = dose.when.at, today = h.me.today; if (!at || !a.line || a.change === undefined || a.state !== 'done' || `${today}T${at}` <= h.me.now) return a; const { repeat: _, ...once } = dose;   // at one at night, ten in the evening of the day that is still called today is over (#86, row 47)
   return { ...a, state: 'asking', line: undefined, question: { text: a.line, options: [{ key: 'once', label: say('onlyToday', {}, v), deeds: [{ ...once, when: { day: today, at } }], instead: true }] } };
 }
 /** `days`: for so many days, counted from the first dose. After its hour today that one is tomorrow's. */

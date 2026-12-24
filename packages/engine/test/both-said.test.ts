@@ -124,6 +124,15 @@ test('by dice: whenever they meet and whoever marked what, one medicine rings on
   }), { numRuns: +(process.env.DICE ?? 12) });
 });
 
+test('"Is Zorbix a medicine?" answered on either of two linked devices, or on both while apart: the milk of that sentence is on both', async () => {
+  const W = 'Remind me to take Zorbix every day at 9 pm and buy milk';
+  for (const [a, b] of [['no', ''], ['', 'no'], ['no', 'no'], ['no', 'yes'], ['yes', 'no']]) {
+    const t = await town(); await t.link(); await t.e[0].say(W); await t.e[0].idle(); await t.meet(); const id = t.e[0].store.between(D, D).find((h) => h.act === 'said' && h.text === W)!.id; t.cut();
+    if (a) await t.e[0].run({ do: 'choose', turn: id, key: a }); t.at(`${D}T10:30`); if (b) await t.e[1].run({ do: 'choose', turn: id, key: b }); await t.meet();
+    for (const e of t.e) { assert.deepEqual(e.store.things('task').map((x) => x.name), ['Buy milk'], `${a}, ${b}`); assert.deepEqual(hours(e).map((x) => x.name), [(b || a) === 'no' ? 'Take Zorbix' : 'Zorbix'], `${a}, ${b}`); } t.stop();
+  }
+});
+
 // What an independent reader found.
 const skip = A('drop', { what: 'Metformin', day: 'today' }), later = A('move', { what: 'Metformin', day: 'today', time: '22:00' });
 test('an Undo of a mark holds for the one that stays: it rings at its hour, also when the mark came from the other one', async () => {

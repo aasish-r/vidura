@@ -2,7 +2,7 @@
 // Every answer says which changes it knew of (`Reply.counts`). When the devices have met, one answer stands, the later one, whole. What another device had made of the
 // same sentence, and this answer did not know of, is taken off the records again: a tablet rings only at the hours of the answer that stands.
 // Money is not taken off without a word: a sum that only the other answer had is asked about.
-import { addDays, type Change, deviceOf, type Effect, EVENED, type Happening, type Id, type Stamp } from '@vidura/core';
+import { addDays, canon, type Change, type Day, deviceOf, doseName, type Effect, EVENED, type Happening, type Id, isDose, isThing, occ, type Rec, sameDose, type Stamp } from '@vidura/core';
 import type { Deed, Option } from '@vidura/assistant';
 import { say, tongue, type Voice } from '@vidura/assistant/lines';
 import { type Reply, replyOf, WAITS_DAYS } from './reply.ts';
@@ -14,6 +14,22 @@ export const timeIn = (at: Stamp): string => at.slice(0, 11);
 export const causedBy = (c: Ctx, id: Id): Change[] => c.s.causedBy(id).filter((x) => x.say !== EVENED);
 /** An answer that made something, or that leaves nothing to do. One that only asks, waits or is being read gives way to it, whichever is later. */
 const over = (r: Reply): boolean => !!r.change || r.state === 'done' || r.state === 'care' || r.state === 'stopped' || !!r.chosen;
+
+/** "Only today", and "No" to "Is it a medicine?", are said of one medicine of the sentence, and of nothing else in it. Its name, or nothing where the answer stands for the whole sentence. */
+export function aboutOne(deeds: Deed[], had: Deed[]): string | undefined {
+  const [d] = deeds; if (deeds.length !== 1 || (d.do !== 'task' && d.do !== 'event')) return undefined; if (d.dose) return d.when.day && !d.repeat ? d.dose : undefined;
+  const plain = (x: Deed) => canon({ ...x, dose: undefined, heard: undefined }); return had.find((x) => !!x.dose && plain(x) === plain(d))?.dose;
+}
+/** All that this sentence had made of that medicine goes, also where it took more than one answer: `out` gets every change that gave it an hour (#86, row 46).
+ *  `rest`: what else those changes hold, as it is now, so that it is written again: the milk of "..., and buy milk", and a dose that was taken. `took`: the dose of that day was marked since, so there is none left to be set. */
+export function besides(c: Ctx, id: Id, name: string, day: Day | undefined, out: Set<Stamp>): { rest: (Rec | { id: Id; gone: true })[]; took: boolean } {
+  const ours = (x: Id): boolean => { const r = c.s.asWritten(x); return !!r && isThing(r) && r.role === 'rhythm' && isDose(c.s, r) && (sameDose(doseName(c.s, r), name) || sameDose(r.name, name)); }, all = causedBy(c, id);
+  for (const x of all) if (!c.s.undone(x.at) && x.ops.some((o) => ours(o.id))) out.add(x.at);
+  const ids = [...new Set(all.filter((x) => out.has(x.at)).flatMap((x) => x.ops.map((o) => o.id)))], rest = ids.filter((x) => !ours(x)).map((x) => c.s.get(x) ?? { id: x, gone: true as const }).filter((r) => r.gone || isThing(r) || !r.thing || !ours(r.thing) || r.state !== 'planned');
+  const took = !!day && ids.some((x) => { const h = ours(x) ? c.s.get(occ(x, day)) : undefined; return !!h && !isThing(h) && h.state === 'done' && !ids.includes(h.id); });
+  // Its own line on the Body page goes with it, unless a dose that was taken stands on it.
+  return { took, rest: rest.filter((r) => r.gone || !isThing(r) || r.line?.unit !== 'dose' || !sameDose(r.name, name) || took || rest.some((h) => !h.gone && !isThing(h) && h.effects.some((e) => e.thing === r.id))) };
+}
 
 interface Sum { n: number; unit: string; do: Deed['do']; what: string; day?: string }
 /** The payments in these changes, by what each of them wrote. */

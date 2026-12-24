@@ -18,6 +18,12 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['"Only today" takes one of two answers back, and every day is changed', 'packages/engine/src/twins.ts', "if (!c.s.undone(x.at) && x.ops.some((o) => ours(o.id))) out.add(x.at);", "void x;", 'held', 'row 46'],
+  ['"Only today" is offered for an hour that is over', 'packages/assistant/src/turn.ts', "|| `${today}T${at}` <= h.me.now) return a;", "|| (h.me.now.slice(0, 10) === today && at <= h.me.now.slice(11, 16))) return a;", 'held', 'row 47'],
+  ['the milk goes with the answer about the medicine', 'packages/engine/src/turns.ts', "if (rest.length) c.s.commit(c.w.me, rest, { from: id }); return took;", "return took;", 'held', 'what else the sentence held stays'],
+  ['"No" to "Is it a medicine?" is said of the whole sentence', 'packages/engine/src/twins.ts', "return had.find((x) => !!x.dose && plain(x) === plain(d))?.dose;", "return undefined;", 'both-said', 'the milk of that sentence is on both'],
+  ['a medicine that is none keeps its page', 'packages/engine/src/twins.ts', "r.line?.unit !== 'dose' || !sameDose(r.name, name) ||", "true ||", 'held', 'what else the sentence held stays'],
+  ['taken, and a second dose stands beside it', 'packages/engine/src/turns.ts', "file(now, took ? [] : deeds,", "file(now, deeds,", 'held', 'no second one stands beside it'],
   ['a medicine that was told to two devices rings twice', 'packages/engine/src/both-said.ts', "return () => { one(c, a, b); }; }\n", "return undefined; }\n", 'both-said', 'a medicine stands once'],
   ['a mark that comes late stays on the one that went', 'packages/engine/src/both-said.ts', "if (m.set.length || m.gone.length) return", "if (false) return", 'both-said', 'a third device'],
   ['taken back before the link, a mark is there on the others', 'packages/engine/src/both-said.ts', "if (off && !off.old && off.say !== EVENED) return { acts: [] };", "", 'both-said', 'both take it back, one after the other'],

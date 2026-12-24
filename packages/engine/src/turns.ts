@@ -17,7 +17,7 @@ import { openHours } from './open-hour.ts';
 import { paysNow } from './pays.ts';
 import { countryOf, currencyOf } from './place.ts';
 import type { Relay } from './relay.ts';
-import { causedBy } from './twins.ts';
+import { aboutOne, besides, causedBy } from './twins.ts';
 import { CONSENT, covered, isHeld, type Reply, replyOf, type Waits, waits, WAITS_DAYS, type Weighing, WENT, wentMark } from './reply.ts';
 import { sealedAt, sealedLine, sealedValues } from './sealed.ts';
 import type { Ctx } from './views/types.ts';
@@ -73,10 +73,14 @@ export function turnsOf(o: Told): Turns {
   /** What this device sent stands in a field of its own beside the answer. No answer can shorten it, and no other device writes there. */
   const mine = () => sentField(o.ctx().s.device), ownSent = (h: Happening | undefined): Sent[] => (h as unknown as Record<string, Sent[]> | undefined)?.[mine()] ?? [], withSent = (h: Happening, sent: Sent[]): Happening => ({ ...h, [mine()]: sent.length ? sent : undefined });
   /** What was known of a sentence when the work on it began. Something may come in from another device meanwhile, and the answer that is made here does not know of it. */
-  const began = new Map<Id, { known: string[]; there: Set<string>; replaced: string[] }>();
-  const begin = (id: Id) => { const all = get(id) ? causedBy(o.ctx(), id).map((x) => x.at) : [], r = replyOf(get(id)); began.set(id, { known: r && r.state !== 'reading' ? r.counts ?? all : [], there: new Set(all), replaced: [] }); };
+  const began = new Map<Id, { known: string[]; there: Set<string>; replaced: string[]; deeds: Deed[] }>();
+  const begin = (id: Id) => { const all = get(id) ? causedBy(o.ctx(), id).map((x) => x.at) : [], r = replyOf(get(id)); began.set(id, { known: r && r.state !== 'reading' ? r.counts ?? all : [], there: new Set(all), replaced: [], deeds: r?.deeds ?? [] }); };
   /** A better answer takes the place of what this sentence had made. It does not count it any more, and that is all: so it can stand again where another device's answer does count it (twins.ts). */
-  const replace = (c: Ctx, id: Id, at: string) => { const b = began.get(id); if (b) { b.known = b.known.filter((x) => c.s.numberOf(x) !== at); b.replaced.push(at); } if (c.s.history.get(at)?.old) throw new Error('nothing to undo'); c.s.agree(id, (x) => x.at !== at, 'vidura'); };
+  const replace = (c: Ctx, id: Id, at: string, deeds: Deed[]) => {
+    const b = began.get(id), out = new Set([at]), name = aboutOne(deeds, b?.deeds ?? []), { rest, took } = name ? besides(c, id, name, deeds[0].dose ? deeds[0].when.day : undefined, out) : { rest: [], took: false };
+    if (b) { b.known = b.known.filter((x) => !out.has(c.s.numberOf(x) ?? x)); b.replaced.push(...out); } if ([...out].some((x) => c.s.history.get(x)?.old)) throw new Error('nothing to undo');
+    c.s.agree(id, (x) => !out.has(x.at), 'vidura'); if (rest.length) c.s.commit(c.w.me, rest, { from: id }); return took;
+  };
   const counted = (c: Ctx, id: Id, r: Reply): Pick<Reply, 'counts' | 'asked'> => { const b = began.get(id), had = replyOf(get(id))?.asked, asked = [...new Set([...had ?? [], ...r.asked ?? [], ...b?.replaced ?? []])]; return { counts: r.counts && !b ? r.counts : [...new Set([...r.counts ?? [], ...b?.known ?? [], ...causedBy(c, id).map((x) => x.at).filter((at) => deviceOf(at) === c.s.device && ![...b?.there ?? []].some((x) => c.s.numberOf(x) === at))])], ...(asked.length ? { asked } : {}) }; };
   const write = (id: Id, reply: Reply, text?: string) => o.change((c) => { const h = c.s.get(id) as Happening | undefined; if (h) c.s.commit(c.w.me, [{ ...withSent(h, together(ownSent(h), back.get(id))), ...(text !== undefined ? { text } : {}), reply: { ...reply, ...counted(c, id, reply) } as unknown as Record<string, unknown>, effects: (reply.uses ?? []).map((thing) => ({ thing, kind: 'uses' as const })) }]); });
 
@@ -124,8 +128,8 @@ export function turnsOf(o: Told): Turns {
           if (!get(id)) throw new Error('forgotten');                          // while it was read: nothing is made of words that are gone
           const now = at ? o.ctx(at) : c;
           // "7 pm", said after "Remind me to call Asha", replaces what the earlier sentence had made. That is no other reading of this one, so it is taken back like anything else.
-          if (instead) { if (causedBy(c, id).some((x) => x.at === instead)) replace(c, id, instead); else c.s.undo(instead, c.w.me); }
-          const f = file(now, deeds, id, me.currency, here), by = deeds.every((d) => d.do === 'plan_day' || d.do === 'plan_week') ? 'vidura' : c.w.me, was = asPlanned(c, f.recs.map((x) => x.id)), ch = f.recs.length ? c.s.commit(by, f.recs, { from: id }) : undefined;
+          let took = false; if (instead) { if (causedBy(c, id).some((x) => x.at === instead)) took = replace(c, id, instead, deeds); else c.s.undo(instead, c.w.me); }
+          const f = file(now, took ? [] : deeds, id, me.currency, here), by = deeds.every((d) => d.do === 'plan_day' || d.do === 'plan_week') ? 'vidura' : c.w.me, was = asPlanned(c, f.recs.map((x) => x.id)), ch = f.recs.length ? c.s.commit(by, f.recs, { from: id }) : undefined;
           const touches = deeds.some((d) => d.do === 'move' || d.do === 'drop') ? untold(now, was) : undefined;
           for (const x of f.forget) forget(c, [x, ...goesWith(c, x)]);
           const rings = ringsNow(now, deeds);

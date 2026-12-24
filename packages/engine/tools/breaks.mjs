@@ -18,8 +18,10 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['a sentence is forgotten, and the medicine rings on other days', 'packages/engine/src/both-parts.ts', "if (all.some((x) => !x.says)) return undefined;", "for (const x of all) x.says ??= [];", 'both-parts', 'forgetting a sentence'],
+  ['an Undo names something that nobody has changed', 'packages/engine/src/both-parts.ts', "o.f !== 'from' || !done.has(o.id)", "true", 'both-parts', 'nothing untrue is said'],
   ['a rule changes by itself when its old changes can no longer be seen', 'packages/engine/src/both-parts.ts', "&& x.w.at >= sure)) return undefined;", "|| true)) return undefined;", 'both-parts', 'a month later nothing'],
-  ['"every day" that was said last does not hold against another device', 'packages/engine/src/both-parts.ts', "(p === 'days' && x.says)", "false", 'both-parts', '"every day" that was said last'],
+  ['"every day" that was said last does not hold against another device', 'packages/engine/src/both-parts.ts', "x.says!.includes(p)", "false", 'both-parts', '"every day" or an hour that was said last'],
   ['the earlier sentence is taken back, and its part stays', 'packages/engine/src/commands.ts', "partsBack(c, all[i], x.kept)", "x.kept", 'both-parts', 'nothing of either is left'],
   ['the days of a medicine go when another device moves its hour', 'packages/engine/src/both-parts.ts', "days: canon({ freq, every: every ?? 1, on, monthDay })", "days: ''", 'both-parts', 'in sentences: the days'],
   ['the sum of a payment goes when another device says who it was', 'packages/engine/src/both-parts.ts', "{ sum: canon(", "{ sum: ((_) => '')(", 'both-parts', 'in sentences: who owes'],

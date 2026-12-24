@@ -147,11 +147,24 @@ test('in sentences: who owes it on one device and how much on the other, and an 
     p.b.e.change(() => { const u = run(p.b.e.ctx(), { do: 'undo', change: at }); assert.ok(u.ok); assert.equal(u.line, undefined); assert.equal(owes(p.b.e), who ? 'Arjun 500' : 'Kiran 600', 'in the same breath'); }); await p.meet(); assert.equal(owes(p.a.e), who ? 'Arjun 500' : 'Kiran 600');
   }
 });
-test('in sentences: "every day" that was said last holds, also where it was every day before', async () => {
-  const p = await pair(); await p.say(p.a.e, 'Take Metformin every day at 8 pm'); await p.meet(); p.cut(); await p.say(p.a.e, 'Take Metformin only on Mondays and Thursdays at 8 pm'); await p.say(p.b.e, 'Take Metformin every day at 9 pm'); await p.meet();
-  for (const d of [p.a, p.b]) assert.deepEqual(pill(d.e).map((r) => [r.freq, r.at]), [['day', '21:00']]);
+const MONDAYS = 'Take Metformin only on Mondays and Thursdays at 8 pm', DAILY = 'Take Metformin every day at 9 pm', hours = (d: Host) => pill(d).map((r) => `${r.freq} ${r.at}`).join();
+test('in sentences: "every day" or an hour that was said last holds, also where it was so before', async () => {
+  for (const [first, then, want] of [[MONDAYS, DAILY, 'day 21:00'], ['Move Metformin to 9 pm', MONDAYS, 'week 20:00']]) {
+    const p = await pair(); await p.say(p.a.e, 'Take Metformin every day at 8 pm'); await p.meet(); p.cut(); await p.say(p.a.e, first); await p.say(p.b.e, then); await p.meet(); for (const d of [p.a, p.b]) assert.equal(hours(d.e), want, then);
+  }
+});
+test('in sentences: forgetting a sentence changes no medicine', async () => {
+  for (const which of [0, 1]) for (const [first, then, want] of [[MONDAYS, DAILY, 'day 21:00'], [MONDAYS, 'Move Metformin to 9 pm', 'week 21:00']]) {
+    const p = await pair(); await p.say(p.a.e, 'Take Metformin every day at 8 pm'); await p.meet(); p.cut(); await p.say(p.a.e, first); await p.say(p.b.e, then); await p.meet(); assert.equal(hours(p.a.e), want);
+    const said = [...p.b.e.store.haps()].find((h) => h.act === 'said' && h.text === [first, then][which])!; assert.ok((await p.b.e.run({ do: 'forget', id: said.id })).ok); await p.meet(); for (const d of [p.a, p.b]) assert.equal(hours(d.e), want, `${then}, and number ${which} forgotten`);
+  }
 });
 test('in sentences: the earlier one is taken back first and then the later: nothing of either is left, and nothing untrue is said', async () => {
   const p = await pair(); await p.say(p.a.e, 'Take Metformin every day at 8 pm'); await p.meet(); p.cut(); const one = await p.say(p.a.e, 'Take Metformin only on Mondays and Thursdays at 8 pm'), two = await p.say(p.b.e, 'Move Metformin to 9 pm'); await p.meet();
   for (const [change, at] of [[one, '21:00'], [two, '20:00']]) { const u = await p.a.e.run({ do: 'undo', change }); assert.ok(u.ok); assert.equal(u.line, undefined); await p.meet(); for (const d of [p.a, p.b]) assert.deepEqual(pill(d.e).map((r) => [r.freq, r.at]), [['day', at]]); }
+});
+test('in sentences: the earlier word about a payment is taken back first, and nothing untrue is said', async () => {
+  const A = (m: Partial<Act>): Act => ({ do: 'correct', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m }), p = await pair(), owes = (d: Host) => [...d.store.haps()].flatMap((h) => h.effects.filter((e) => e.kind === 'moves' && e.n! > 0).map((e) => `${d.store.find(d.store.find(e.thing)?.about)?.name} ${e.n! / 100}`)).join();
+  await p.say(p.a.e, 'Lent Kiran 500', A({ do: 'lend', who: 'Kiran', amount: '500' })); await p.meet(); p.cut(); const one = await p.say(p.a.e, 'No, it was Arjun', A({ who: 'Arjun' })), two = await p.say(p.b.e, 'No, 600', A({ amount: '600' })); await p.meet();
+  for (const [change, want] of [[one, 'Kiran 600'], [two, 'Kiran 500']]) { const u = await p.a.e.run({ do: 'undo', change }); assert.ok(u.ok); assert.equal(u.line, undefined); await p.meet(); for (const d of [p.a, p.b]) assert.equal(owes(d.e), want); }
 });

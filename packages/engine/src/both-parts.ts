@@ -35,15 +35,18 @@ export function bothParts(c: Ctx): void {
 }
 /** `at` was taken back, and `kept` is what the Undo left alone because the whole field has been written since. Where only another part was, this one goes all the same. What is still left alone comes back, to be named. */
 export function partsBack(c: Ctx, at: Stamp, kept: Op[]): Op[] {
-  return kept.filter((o) => {
+  const done = new Set<Id>(), left = kept.filter((o) => {
     const ws = apart(c).find((x) => x[0].o.id === o.id && x[0].o.f === o.f), m = ws && missing(c, ws, at); if (!m) return true;
-    try { c.s.restate(c.w.me, m.id, m.f, m.v, m.src, at); } catch (e) { if (!/^not written/.test((e as Error).message)) throw e; return true; } return !m.whole;
+    try { c.s.restate(c.w.me, m.id, m.f, m.v, m.src, at); } catch (e) { if (!/^not written/.test((e as Error).message)) throw e; return true; } if (m.whole) done.add(o.id); return !m.whole;
   });
+  return left.filter((o) => o.f !== 'from' || !done.has(o.id));       // which sentences stand behind it is nothing that anybody changed
 }
-/** Did this sentence say on which days? "Every day at 9" says so also where it was every day before, and then the field does not show it. */
-function saysDays(c: Ctx, w: Write): boolean {
-  const h = w.c.from ? c.s.get(w.c.from) as Rec | undefined : undefined, rec = c.s.get(w.o.id) as Rec | undefined; if (w.o.f !== 'rule' || !h || isThing(h) || !rec || !isThing(rec)) return false;
-  const same = (x?: string) => (x ?? '').toLowerCase() === rec.name.toLowerCase(); return !!replyOf(h)?.deeds?.some((d) => (d.repeat || d.days) && (same(d.dose) || same(d.what)));
+/** The parts that a sentence named, also where they were so before and the field does not show it: "every day at 9", and it was every day. What the answer said back counts as said.
+ *  Nothing comes back when nobody can know any more, or not yet: its words were forgotten, or its answer is still on its way. */
+function named(c: Ctx, w: Write): string[] | undefined {
+  if (w.o.f !== 'rule' || !w.c.from || w.c.say === EVENED || w.c.undoes) return []; const h = c.s.get(w.c.from) as Rec | undefined, rec = c.s.get(w.o.id) as Rec | undefined; if (h && (isThing(h) || h.act !== 'said')) return [];
+  const deeds = h && !isThing(h) ? replyOf(h)?.deeds : undefined; if (!deeds || !rec || !isThing(rec)) return undefined;
+  const same = (x?: string) => (x ?? '').toLowerCase() === rec.name.toLowerCase(), own = deeds.filter((d) => same(d.dose) || same(d.what)); return [...(own.some((d) => d.repeat || d.days) ? ['days'] : []), ...(own.some((d) => d.when.at) ? ['hour'] : [])];
 }
 
 /** `gone`: a change that is just being taken back. `whole`: nothing of it was said anew since. */
@@ -57,12 +60,13 @@ function missing(c: Ctx, ws: Write[], gone?: Stamp): Lost | undefined {
   if (ws.some((w) => w.c.undoes && !ws.some((x) => x.at === w.c.undoes))) return undefined;
   // A payment that was shared among more people since is another payment.
   if (f === 'effects' && [start, ...ws.map((w) => w.o.v)].some((v) => !Array.isArray(v) || v.length !== (start as Effect[]).length || !v.some((e: Effect) => e.kind === 'moves'))) return undefined;
-  const here = partsOf(f, top.o.v), first = partsOf(f, start), all = ws.map((w) => ({ w, v: partsOf(f, w.o.v), was: partsOf(f, w.o.was), says: saysDays(c, w) })), sure = History.before(c.s.history.now() + 7 * 86_400_000), gave: Record<string, unknown> = {}, by = new Set<Write>(); let lost = false, whole = true;
+  const here = partsOf(f, top.o.v), first = partsOf(f, start), all = ws.map((w) => ({ w, v: partsOf(f, w.o.v), was: partsOf(f, w.o.was), says: named(c, w) })), sure = History.before(c.s.history.now() + 7 * 86_400_000), gave: Record<string, unknown> = {}, by = new Set<Write>(); let lost = false, whole = true;
+  if (all.some((x) => !x.says)) return undefined;
   for (const p in here) {
     // Something wrote here that this device cannot see any more, or not yet. Then it does not know who was last, and leaves it as it is.
     const known = new Set([first[p]]); for (const x of all) { if (!known.has(x.was[p])) return undefined; if (said.includes(x.w)) known.add(x.v[p]); else if (!known.has(x.v[p])) return undefined; }
-    const gives = all.filter((x) => said.includes(x.w) && (x.v[p] !== x.was[p] || (p === 'days' && x.says))), last = gives.findLast((x) => stand.includes(x.w)), want = (last?.v ?? first)[p]; gave[p] = last ? last.w.o.v : start; if (last) by.add(last.w);
-    if (gone && last && last.w.at > gone && gives.some((x) => x.w.at === gone)) whole = false;
+    const gives = all.filter((x) => said.includes(x.w) && (x.v[p] !== x.was[p] || x.says!.includes(p))), last = gives.findLast((x) => stand.includes(x.w)), want = (last?.v ?? first)[p]; gave[p] = last ? last.w.o.v : start; if (last) by.add(last.w);
+    if (gone && last && last.w.at > gone && gives.some((x) => x.w.at === gone && x.v[p] !== x.was[p])) whole = false;
     if (want === here[p]) continue; lost = true;
     // Nobody who stands has said anything about it. Then it goes back only from what is known to have been taken back, and never because the one who said it is too old to be seen.
     // Another device may have said the same a few days before. So for the last week in which it can be seen at all, it is left alone.

@@ -70,6 +70,8 @@ class Filing {
     if (x.do === 'correct' && x.what && w.at && fold(x.what.trim()) !== name && c.s.things('rhythm').filter((t) => t.state !== 'dropped' && isDose(c.s, t) && fold(doseName(c.s, t).trim()) === name && t.rule?.until !== t.rule?.from && (t.rule?.until ?? '9') >= c.today).length > 1) return false;
     const gone = new Set(this.gone.map((r) => r.id)), until = addDays(c.today, 40), open = dosesOf(c.s, name, [...c.s.things('rhythm')], [], new Set()), now = dosesOf(c.s, name, [...this.d.things('rhythm')], this.d.records(), gone); if (twice(now(c.today, until)) > twice(open(c.today, until))) return false;
     if (x.do !== 'move' && x.do !== 'correct') return true;
+    // "Skip it today", then "No, tomorrow": the day that was left out would stay silent, and the other one ring as well (#86, row 27). One that was taken is not put on another day either: this one would be neither open nor marked.
+    if (x.do === 'correct' && w.day) { const it = c.s.get(x.id!); if (it && !isThing(it) && !!it.slot && (it.state === 'skipped' || it.state === 'done') && it.when.day !== w.day) return false; }
     // An open dose that is put to an hour that is over would be silent (#86, row 19).
     if (this.d.records().some((r) => !isThing(r) && r.act === 'do' && r.state === 'planned' && !!r.when.start && r.when.start <= c.now.slice(0, 16) && isDose(c.s, r) && fold(doseName(c.s, r).trim()) === name && r.when.start !== this.wasAt(r))) return false;
     if (this.d.records().some((r) => isThing(r) && r.role === 'rhythm' && r.state !== 'dropped' && !!r.rule?.at && r.rule.from === r.rule.until && `${r.rule.from}T${r.rule.at}` <= c.now.slice(0, 16) && isDose(c.s, r) && fold(doseName(c.s, r).trim()) === name && c.s.find(r.id)?.rule?.at !== r.rule.at && !!c.s.find(r.id))) return false;
@@ -204,7 +206,9 @@ class Filing {
   private atHour(r: Thing, rule: Rule): void {
     const { c } = this, open = c.s.between(c.today, c.today).find((h) => h.act === 'do' && h.thing === r.id && h.state === 'planned' && !!h.slot && !!h.when.start), over = !!rule.at && rule.at >= '04:00' && wall(c.today, rule.at) <= c.now;
     // One that has rung already and is not marked: it is written down where it goes, with the hour it leaves, so that the notice on the screen can go and "Taken" on it still finds it.
-    const kept = !open || open.moves?.length ? [] : over ? [{ ...open }] : open.when.start! <= c.now && rule.at ? moved(c, open.id, c.today, rule.at) : [];
+    // Tonight's was put at an hour of its own, and now every day's is one at night: the later word counts. Both would be two in one night (#86, row 26). Only where the coming night really has one.
+    const night = !!open?.moves?.length && open.when.start! > c.now && !!rule.at && rule.at < '04:00' && c.s.between(addDays(c.today, 1), addDays(c.today, 1)).some((h) => h.act === 'do' && h.thing === r.id && h.state === 'planned' && !h.moves?.length);
+    const kept: Next[] = night ? [{ id: open!.id, gone: true }] : !open || open.moves?.length ? [] : over ? [{ ...open }] : open.when.start! <= c.now && rule.at ? moved(c, open.id, c.today, rule.at) : [];
     this.change([...kept, { ...r, rule }]);
   }
   private medicine(x0: Deed): void {

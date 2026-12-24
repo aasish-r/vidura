@@ -1059,6 +1059,8 @@ async function commit(given: Deed[], h: Hands, v: Voice, keep: string, sent: Ans
     const d = deeds[done.cannot[0]], rest = deeds.filter((_, k) => !done.cannot!.includes(k)), a = rest.length ? await commit(rest, h, v, keep, sent, instead) : { ...nothing(keep), sent };
     // A tablet: which hours it rings at, as before, and never "Which day?".
 const pillOf = (x: Deed) => h.me.medicines?.find((m) => m.at && (m.id === x.id || (!!x.dose && fold(m.name) === fold(x.dose)))), pills = [...new Map(done.cannot.flatMap((k) => { const m = pillOf(deeds[k]); return m ? [[fold(m.name), m] as const] : []; })).values()]; if (pills.length || d.dose) { const line = pills.length && !instead ? await stands().then((m) => pills.map((x) => m.standsAs(x, h, v)).join(' ')).catch(() => undefined) : undefined; return { ...a, line: [a.line, line ?? say('notChanged', {}, plainVoice(v))].filter(Boolean).join(' ') }; }
+    // "Skip it today", then "No, tomorrow": it is off today still, and that is said, with the way back (#86, row 27).
+    const out = !instead && d.do === 'correct' ? h.me.medicines?.find((m) => m.at && d.id?.startsWith(`${m.id}@`)) : undefined, asks = out && await stands().then((m) => { const next = m.silentTill(out, h); return next && m.beginAgain(out, next, h, v); }).catch(() => undefined); if (asks) return { ...a, state: 'asking', question: asks };
     if (d.do === 'move' && !d.when.day) { const q = ask({ deed: d, need: 'day' }, v, { ...a, line: rest.length ? say('alsoKept', {}, plainVoice(v)) : undefined }); return { ...q, question: { ...q.question!, options: daysFor(d, h, v) } }; }
     return  { ...a, line: [a.line, say('notChanged', {}, plainVoice(v))].filter(Boolean).join(' ') };
   }

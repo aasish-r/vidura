@@ -18,6 +18,11 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ["every day's hour is put to one at night, and tonight has two", 'packages/engine/src/deeds.ts', "const night = !!open?.moves?.length &&", "const night = false && !!open?.moves?.length &&", 'held', 'has one dose and not two'],
+  ["tonight's goes though the coming night has none of its own", 'packages/engine/src/deeds.ts', "rule.at < '04:00' && c.s.between(addDays(c.today, 1), addDays(c.today, 1)).some(", "rule.at < '04:00' || [].some(", 'held', 'has one dose and not two'],
+  ['what was left out today is put on another day, and today is silent', 'packages/engine/src/deeds.ts', "(it.state === 'skipped' || it.state === 'done') && it.when.day !== w.day", "it.state === 'done' && it.when.day !== w.day", 'held', 'today is off, with the way back'],
+  ['the mark of a dose that was taken goes to another day', 'packages/engine/src/deeds.ts', "(it.state === 'skipped' || it.state === 'done') && it.when.day !== w.day", "it.state === 'skipped' && it.when.day !== w.day", 'held', 'today is off, with the way back'],
+  ['that today is still off goes unsaid', 'packages/assistant/src/turn.ts', "if (asks) return { ...a, state: 'asking', question: asks };", "", 'held', 'today is off, with the way back'],
   ["a right correction of every day's hour across the night is refused", 'packages/engine/src/deeds.ts', "x.do === 'correct' && w.day && w.day !== c.today) { const of", "x.do === 'correct') { const of", 'held', 'a correction to tomorrow'],
   ['"No, tomorrow" leaves today silent and gives tomorrow two', 'packages/engine/src/deeds.ts', "[...has].some(([d, n]) => had.has(d) && n > had.get(d)!)) return false;", "false) return false;", 'held', 'a correction to tomorrow'],
   ["today's dose is said to stay at the hour of every day", 'packages/assistant/src/other-hour.ts', "{ stays: o.at.slice(-5) as", "{ stays: m.at as", 'held', 'a correction to tomorrow'],

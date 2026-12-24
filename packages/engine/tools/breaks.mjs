@@ -18,6 +18,7 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['"Instead of 01:00" leaves a night without a dose, and nobody says so', 'packages/engine/src/doses.ts', " || !!d.replaces) && t.rule!.at!", ") && t.rule!.at!", 'held', 'row 32'],
   ['an Undo says that somebody changed the account, and nobody did', 'packages/engine/src/commands.ts', ".filter((id) => !beside(id))", "", 'both-said', 'not the account that both of them made'],
   ['an Undo keeps quiet about a line that is all there was', 'packages/engine/src/commands.ts', "return back && !!r &&", "return !!r &&", 'both-said', 'not the account that both of them made'],
   ['an Undo keeps quiet about a task that somebody changed', 'packages/engine/src/commands.ts', "(r.role === 'line' || r.role === 'side') && all.some((u)", "all.some((u)", 'both-said', 'not the account that both of them made'],

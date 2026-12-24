@@ -20,8 +20,8 @@ export function oftenOf(r: Rule | undefined): Often & { until?: Day } | undefine
 export function ringsNow(c: Ctx, deeds: Deed[]): Rings[] {
   return deeds.filter((d) => d.dose && (d.resumes || ((d.do === 'task' || d.do === 'event') && !!d.repeat) || ((d.do === 'move' || d.do === 'correct') && !!d.when.at && !d.when.day))).flatMap((d) => c.s.things('rhythm').filter((t) => t.state !== 'dropped' && !!t.rule && t.rule.until !== t.rule.from && isDose(c.s, t) && (sameDose(doseName(c.s, t), d.dose!) || sameDose(t.name, d.dose!)) && (d.resumes || t.rule.at === d.when.at)).map((t): Rings => {
     const hs = c.s.between(c.today, addDays(c.today, 200)).filter((h) => h.thing === t.id && h.act === 'do' && !!h.slot), next = hs.filter((h) => h.state === 'planned' && (h.when.start ?? h.when.day) > c.now).map((h) => h.when.day).sort()[0], out = !!next && hs.some((h) => h.state === 'skipped' && h.when.day < next);
-    // From one at night to an hour that is over: this day's own was last night's, and nothing rings until the next. That is said (#86, row 32).
-    const quiet = !!next && next > c.today && (d.do === 'move' || d.do === 'correct') && t.rule!.at! >= '04:00' && hs.some((h) => h.slot === c.today && !!h.when.start && h.when.start < wall(c.today, '04:00'))
+    // From one at night to an hour that is over: this day's own was last night's, and nothing rings until the next. That is said (#86, rows 32 and 41).
+    const quiet = !!next && next > c.today && (d.do === 'move' || d.do === 'correct' || !!d.replaces) && t.rule!.at! >= '04:00' && hs.some((h) => h.slot === c.today && !!h.when.start && h.when.start < wall(c.today, '04:00'))
       // Not where another hour of the same medicine rings before that.
       && !c.s.between(c.today, next).some((h) => h.thing !== t.id && h.act === 'do' && !!h.slot && h.state === 'planned' && h.when.day < next && (h.when.start ?? '') > c.now && isDose(c.s, h) && sameDose(doseName(c.s, h), doseName(c.s, t)));
     // An end is said by `last`. The days are said where nothing was said of them.

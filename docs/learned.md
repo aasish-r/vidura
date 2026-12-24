@@ -26,6 +26,7 @@ Team L1 keeps this page. A skill steers every agent that comes later, so each on
 | Choosing breaks by what a change touched | Round 5: it missed blind ones in two of five cases |
 | `attack-a-mend`: reading a finished mend as somebody who had no part in it, both versions side by side | Round 6: two pairs, no difference. A short request finds the same, see below |
 | "Break the call too, and not only what is called": a paragraph for `deliberate-breaks` | Round 7: two pairs, no difference. Those without it took the calls out as well |
+| "Play what is new ten times before a long run": an option `--new COMMIT` and a paragraph for `deliberate-breaks` | Round 9: no difference, the agent without them repeated the new faults by itself |
 
 ## Known, and too small for a skill
 
@@ -54,6 +55,14 @@ Team L1 keeps this page. A skill steers every agent that comes later, so each on
 **A planted fault can be noticed for the wrong reason**
 - On 24 December three of 12 faults said "caught" and did not prove their promise. One left a file that could not be read; the runner names that now. One took away a name that a later line used ("e is not defined"). In the third the secret was still hidden by a second check, and the test failed because harmless words were hidden too.
 - Read once why each test failed: the check that fails has to be the one about the promise. All four agents of round 8 did so by themselves. The lists had stood like this for days, because a list that says "all noticed" is not read.
+
+**A new planted fault is played ten times before a long run**
+- On 24 December two new faults said "caught", and each later turned an engine run of 26 minutes red: which of two devices got the lower id was left to chance. Ten times each on four processors, the 24 faults of that test took 3 min 17 s and named exactly these two.
+- `breaks.mjs <list> [words] --times 10` does it. The engine's own runner plays each fault once and has no such option. A small script on `try/both-said` stands in for it.
+- The mend is not to try again but to let the test try both ways.
+
+**A skill has to be where the work is**
+- On 24 December `.claude/` was on `main` only, and on none of the branches the teams work on. Whoever changes to such a branch no longer has its files. That day a session wrote a script that did what `--times` does. Whether this was the reason we do not know.
 
 **What a green test of examples does not say**
 - A list of examples proves the examples. 145 sentences about medicines were green while a tablet for "2 pm" was set for 02:00. For hours, days and amounts go through the whole table.
@@ -231,3 +240,21 @@ Read: the board since round 7, the proposals 044 to 047, and what was mended sin
 - **No difference.** Those with the old skill read every failure and found the unreadable file by hand. A sentence about names that are gone was taken out of the skill again.
 - The mend of the runner stays all the same: its answer was false, and in CI nobody reads the failures behind "caught".
 - **What came of it:** "a secret in an answer is kept" is caught for the wrong reason, and still stands so on `build/issue-97`. It is on the board.
+
+## Round 9, 24 December 2026, night
+
+Read: the board since round 8, #100, and what was mended since. Chosen: one thing, the planted faults that are noticed only by chance.
+
+**The case, without agents.** `build/issue-97` 7cbe95ce, before the two were mended. Once each, the 128 new faults since c41b5d8b: all caught, 2 min 15 s. Ten times each, the 24 of `both-said`: two `CHANCE`, 7 of 10 and 9 of 10. These are the two that turned engine runs red later.
+
+**With agents.** 7767e055 against the commit before that feature. "Are the new faults good, and can the long run be asked for?" One side had the skill with the option and the paragraph; the other had no skill at all.
+
+| | Bad faults found | Calls | Time |
+| --- | --- | --- | --- |
+| Without | the same 3 | 24 | 33 min |
+| With | the same 3 | 20 | 36 min |
+
+- **No difference.** Both repeated the faults, both let the tests try both ways. The one without saw one of the two caught 8 of 8 times and mended it from reading the test. Option and paragraph are out; no skill was changed.
+- What this does not show: both were asked just this. The teams were not asked, and did not repeat. That is a rule and an option in the engine's own runner, and both are proposed to the lead.
+- Both shared one machine, so the minutes say little. One pair only.
+- **Along the way** both named a test by dice that failed with nothing broken. On `build/issue-86k` 6e868489 it passed three times with 40 lives each.

@@ -1,21 +1,21 @@
 # The architect: state
 
-**24 December 2026, twenty-fifth round** (from 20:15 UTC). `build/first`, `main` and `step9` have not moved. 050 is built, and the dose of #100 that fell silent is mended. This round threw dice at #79: sentences whose right day is known, read by the phone alone, by a model that is right, and by one that leaves the day out. **The phone alone now nearly always asks. After a model nobody does.**
+**24 December 2026, twenty-sixth round** (from 22:15 UTC). `build/first`, `main` and `step9` have not moved. 051 to 053 are built on `build/issue-105`. This round threw the same three dice at sentences with **two** things in them. **Each part is read well alone, and beside another one it gets the wrong day, or today, and nobody asks.** By chance: "take out 2 chairs" is 2 October.
 
 ## Read
 
-`build/issue-86k` 649639ca, then 53ba460b, which is still being worked on: `undone` and `agree` in `store.ts`, `both-said.ts` whole, `since-said.ts`, `take-back.ts`, and what reads a day: `says-when.ts`, `when-timed.ts`, `when-said.ts`, `told.ts`, `left-behind.ts` and their place in `turn.ts` · the same sentences on b28c0db2, which is online · the board from 18:05 to 20:26 UTC · issues 79, 86, 100 and 101. Models: looked at now, nothing new beside what `jobs.ts` names (Sonnet 5.6, Haiku 5.5).
+`build/issue-105` 11e39cf7: all that changed since 6e868489, with `resolve` in `turn.ts`, `days-said.ts`, `left-behind.ts`, `when-timed.ts`, `when-said.ts`, `says-when.ts` and `dated` in `told.ts` · `build/issue-100p` 44168cd5: the difference to it, and played · the same sentences on b28c0db2, which is online · the board from 19:30 to 22:30 UTC · issues 48, 60, 79, 86, 100, 103 to 105. Models: looked at last in the round before, on 24 December.
 
 ## The eight goals
 
-1. **One thing said takes its place in a minute: at risk.** "At 5 pm on March 14" is asked about, or stands on the wrong day (051). The ring for "in 3 minutes" and the wish still wait with `step9` for one word.
+1. **One thing said takes its place in a minute: at risk.** "Take out 2 chairs at 5 pm" is asked about, October first (055), and so is a reminder beside a payment (054). The ring for "in 3 minutes" and the wish still wait with `step9` for one word.
 2. **Three records carry everything: holds.**
 3. **Their life stays theirs: at risk,** by the security review of 23 December. I did not look at the findings.
-4. **Nothing that can hurt: at risk.** The mends for medicines (#86, #95, #98, #100) are not online. Two devices that are apart can still plan a dose again that was ticked (below).
-5. **Calm: at risk.** The sentence "undo" can name a medicine nobody touched (053).
-6. **The right model for each job: at risk in one place.** A model that leaves a day out has no net (052), and one of our rules spoils a right reading (051). Otherwise nothing was spoiled in 1,500 sentences.
+4. **Nothing that can hurt: at risk.** The mends for medicines (#86, #95, #98, #100) are not online. On `issue-100p` some 2,500 lives on one device had no silent dose.
+5. **Calm: at risk.** Two needless questions about a day (054, 055). 053 is built.
+6. **The right model for each job: at risk in one place.** Two of our rules still spoil a right reading (054, 055). The net for a day that a model leaves out holds for one thing, not for two (054).
 7. **Cloudflare from end to end: holds,** as of the twelfth round. Not looked at.
-8. **Version 0 that can grow: at risk.** The brake (050), #90, #94 and #97 have to be in the first version that is handed out, and none is online. The saved life (#9) is still to do. Three functions read a left-out day, each with its own words (052).
+8. **Version 0 that can grow: at risk.** The brake (050), #90, #94 and #97 have to be in the first version that is handed out, and none is online. The saved life (#9) is still to do. Four functions read a left-out day, one more than a round ago (054).
 
 ## Proposals
 
@@ -48,34 +48,37 @@
 | [048](proposals/048-a-salary-under-the-employers-name.md) A salary under the employer's name | before testers | **built** (#99), in `issue-99`, for the salary, smaller than proposed and better. The rent is row b there |
 | [049](proposals/049-undo-says-somebody-changed-it.md) "Changed since then", and nobody changed it | before testers | **built** on `issue-86i`, as proposed |
 | [050](proposals/050-two-versions-that-correct-each-other.md) Two versions that correct each other never stop | **now** | **built** on `issue-86j`, with a test of two versions |
-| [051](proposals/051-the-hour-is-not-the-day.md) The hour is not the day | before testers | **new**, an hour |
-| [052](proposals/052-a-day-that-was-left-out-is-asked.md) A day that a model left out is asked | before testers | **new**, a day |
-| [053](proposals/053-undo-means-what-stands-last.md) "Undo" means what stands last | before testers | **new**, an hour |
+| [051](proposals/051-the-hour-is-not-the-day.md) The hour is not the day | before testers | **built** (#103), in `issue-105` |
+| [052](proposals/052-a-day-that-was-left-out-is-asked.md) A day that a model left out is asked | before testers | **built** (#104), in `issue-105`, asks at fewer words than proposed, and that is better: mine asked at "it is urgent" |
+| [053](proposals/053-undo-means-what-stands-last.md) "Undo" means what stands last | before testers | **built** (#105), in `issue-105` |
+| [054](proposals/054-of-two-things-each-has-its-own-day.md) Of two things each has its own day | before testers | **new**, half a day |
+| [055](proposals/055-take-out-2-chairs-is-not-october.md) "Take out 2 chairs" is not October | before testers | **new**, an hour |
 
-## Found, and told to #79 and #86
+## Found, and told to #86
 
-- **#86, two devices apart** ("Zorbix every day at 9 pm and buy milk"): ticked on one, "No" to "Is it a medicine?" on the other. After they meet it is done at 10:11 **and planned again for 21:00.** On one device it is right (row 57). With its hour changed to 21:30 on one and "No" on the other, 21:30 is lost. `since-said.ts` looks only at what the answering device knows.
-- **#79, the phone alone:** "on 2027-03-24", "on 13.09." and "Wednesday week" are filed for today; "in a fortnight" becomes every two weeks. Of 120 dates typed as 2027-12-25 with an hour, 10 were taken for a card number, and the reminder was not kept.
+- One device, a move of a medicine to 22:00 that is asked about: ticked, "Only today", and the tick taken off again. The line says "today at 22:00, this once", and it rings at **20:00**. It rings, so by the ruling of 22:29 it waits for `step9`.
+- `days undoT ans0 re re days`, and then everything taken back: every day rings in place of two days a week, and the line says that something was left. Rare, not silent.
 
 ## Looked at and found good
 
-- **A right reading is left alone:** 1,500 sentences with 25 ways to say a day, none asked about without need. The fault in 051 needs the hour in front of the month, and those dice did not have that order.
-- **#79 on the phone alone:** weekdays, "in ten weeks", "the 5th", "5 January" are right in every order tried, or kept with a word that says so.
-- **`Store.undone`** (UNBLOCK, 19:35): the right place and the right meaning. `take-back.ts` keeps a list of its own instead, and is wrong for it (053). It counts an Undo of an Undo that put nothing back as one that worked; `both-said.ts` knows the difference (`idle`), the core does not. I found no case where that hurts.
-- **`strayed` in place of `letGo`:** read, and simpler. One question asked again, whoever sent the Undo.
+- **052 as it was built** is one door more and no new list of days: it asks `timed`, and only then its own few words. Medicines never come there, and "Take Metformin on Diwali" is asked about.
+- **`asItWas` and `stillReplaced`** (asked for by UNBLOCK): read, and played on 44168cd5 with the dice of `try/putback` and one new rule: whatever was done after the last answer is taken back, newest first, and each step must give exactly what stood before it. Some 2,500 lives with one device: no silent dose. What was found stands above, and the second row may pass through them; I did not trace it. **Not with two devices.**
+- **"No" and then Undo leaves no medicine at all.** I took it for a fault. It is decided (137), has a test, and the line names what went.
+- **The ruling to leave the rows that ring once too often until `step9` is joined:** right. The stack is 205 commits high.
 
 ## Learned
 
-- Three dice in place of one: the reader alone, a model that is right, a model that leaves something out. The first was green after #79, and the fault lay in the third.
-- Dice for the order of words found 051 only by accident. Each part of a sentence has to stand in every place.
+- A recorded answer that changes in a trial is worth a look also when it changes for the better: "went out, 1,860" on 1 October was the way to 055.
+- Two things in one sentence are another case than one thing twice. Every rule that takes "the sentence" for "what was said about this" is suspect.
+- "Take everything back, newest first" is a strong rule for dice. It has to stop at an answer.
 
 ## Not looked at
 
-A browser, Android, a real phone or ring, a real model, languages other than English. The servers. The security findings. `mail`, `health`, `places` and `wish`. The whole test suite: with 052 tried, all of `assistant` and 11 files of `engine`. `strayed` and `undone` were read and played with 249 lives, not proven. The mends of 53ba460b (`putBack`, `hourBefore`) were played and not read. #101 was not looked at.
+A browser, Android, a real phone or ring, a real model, languages other than English. The servers, syncing, the security findings. `mail`, `health`, `places` and `wish`. Two devices, apart from what others played. The whole test suite with the trials in: what was run stands in 054 and 055.
 
 ## Next time
 
-1. Whether 051 to 053 are taken, and a second look at whoever builds 052: is it one function, or a fourth?
-2. A sentence with two things and two days, with the same three dice.
-3. `since-said.ts` and `agree`: whether what was done between question and answer can have one place, for one device and for two.
+1. Whether 054 and 055 are taken, and whether 054 brings one cut or a fifth.
+2. Who else takes the whole sentence for one thing: hours (`asSaid`), "not", persons and sums, with the same pairs.
+3. `since-said.ts` and `agree`: whether what was done between question and answer can have one place.
 4. Anthropic's model pages, once on 26 December.

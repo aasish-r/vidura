@@ -18,6 +18,9 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['a name that ends in another letter owes the other way round', 'packages/assistant/src/read-rules.ts', "(?![\\\\p{L}\\\\p{M}\\\\p{N}])`, 'iu')", "\\\\b`, 'iu')", '../assistant/reading', 'who owes whom'],
+  ['"borrowed 600, paid back 200" is no debt', 'packages/assistant/src/read-rules.ts', "(a.do !== 'borrow' || !", "(true || !", '../assistant/reading', 'who owes whom'],
+  ['a fever is filed for a person called "bp"', 'packages/assistant/src/told.ts', "!OTHER.test(", "!!(", '../assistant/told', 'a fever beside a medicine'],
   ['a new hour makes a weekly medicine every day\'s', 'packages/assistant/src/other-hour.ts', "if (kept) return kept;", "", 'keeps-days', 'a new hour never makes'],
   ['the hour that a weekly medicine has already makes it every day\'s', 'packages/assistant/src/keeps-days.ts', "if (!fresh.length) { const next", "if (!fresh.length) return undefined; { const next", 'keeps-days', 'the hour it has'],
   ['the last day of a course goes with a new hour', 'packages/engine/src/doses.ts', "return n > 1 || r.until ?", "return n > 1 ?", 'keeps-days', 'a new hour never makes'],

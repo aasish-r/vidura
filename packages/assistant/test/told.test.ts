@@ -67,6 +67,7 @@ test('a fever beside a medicine stays a temperature', () => {
   assert.deepEqual(go(said, ['log', { what: 'crocin', who: 'Asha', amount: '101.2' }]), ['log fever Asha 101.2 06:00', 'log crocin Asha']); assert.deepEqual(go(said, ['log', { what: 'crocin', who: 'Asha' }]), ['log fever Asha 101.2 06:00', 'log crocin Asha']);
   assert.deepEqual(go(said, ['log', { what: 'Asha', amount: '101.2', time: '06:00' }], ['log', { what: 'crocin' }]), ['log fever Asha 101.2 06:00', 'log crocin']); assert.deepEqual(go(said, ['spend', { what: 'crocin', amount: '101.2' }]).length, 2);
   assert.deepEqual(go('fever 101, gave dolo', ['log', { what: 'fever' }], ['log', { what: 'dolo' }]), ['log fever 101', 'log dolo']);
+  for (const [s, what, amount] of [['bp 120/80, fever 101', 'bp', '120/80'], ['fever 101, sugar 140', 'sugar', '140'], ['pulse 90, fever 101', 'pulse', '90']] as const) assert.deepEqual(go(s, ['log', { what, amount }])[0], 'log fever 101', `${s}: a reading is nobody's name`);
   assert.deepEqual(go('bukhar 38.5 hai, paracetamol de di', ['log', { what: 'bukhar', amount: '38.5' }], ['log', { what: 'paracetamol' }]), ['log bukhar 38.5', 'log paracetamol'], 'already right');
   for (const s of ['crocin 101 rs', 'bought crocin 101.5', 'crocin 38.50', 'weight 101.2, took the tablet', 'is 101.2 high for fever']) { const r = read(['spend', { what: 'crocin', amount: '101' }]); assert.equal(fever(r, s), r, s); }
 });

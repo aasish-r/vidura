@@ -75,6 +75,8 @@ export function onTheList(r: Reading, said: string, today: Day): Reading {
 const FEVER = /\b(fever|temp|temperature|bukhar|bukhaar|tapman|febre|fiebre|fievre|fieber)\b/, DRUG = new RegExp(`\\b(${REMEDY})\\b`), GAVE = /\b(gave|given|give|giving|took|taken|had|di|de di|diya|de diya|dedi|pila\w*|khila\w*|li|le li)\b/;
 /** 95 to 108, or 35 to 42 with a decimal. Not a price, a weight, a distance or an hour. */
 const HOT = /(?<![\d.,₹$€£/:]|\brs\.? ?|\bksh ?)((?:9[5-9]|10[0-8])(?:\.\d)?|(?:3[5-9]|4[0-2])\.\d)(?!\d|[.,/:]\d| ?(?:rs|rupees|rupaye|bucks|euros?|k|kgs?|kms?|cm|g|mg|ml|am|pm|%|days?|people|pages|steps|min\w*)\b)/;
+/** Another reading beside the fever, and nobody's name: "bp 120/80, fever 101". */
+const OTHER = /\b(?:bp|blood|pressure|sugar|glucose|pulse|heart|spo2|oxygen|weigh\w*|cholesterol|hba1c|tsh|thyroid)\b/;
 /** "Vihaan 101.2 at 6am gave him crocin": the fever is a reading of its own. It is not the amount of the medicine, and not money. */
 export function fever(r: Reading, said: string): Reading {
   const s = plain(said), m = s.match(HOT); if (!m || !(FEVER.test(s) || (DRUG.test(s) && m[1].includes('.') && GAVE.test(s)))) return r;
@@ -83,7 +85,7 @@ export function fever(r: Reading, said: string): Reading {
   const mine = (a: Act) => a.amount.includes(m[1]), hot = (a: Act) => FEVER.test(plain(`${a.what} ${a.gloss}`)), drug = (a: Act) => DRUG.test(plain(`${a.what} ${a.gloss}`)), what = s.match(FEVER)?.[1] ?? 'fever';
   if (r.acts.some((a) => a.do === 'log' && mine(a) && hot(a) && !drug(a))) return r;
   const near = said.slice(m.index).match(/^\D*[\d.]+\D{0,8}?\bat (\d{1,2})(?::(\d\d))? ?(am|pm)\b/i), at = near && +near[1] <= 12 ? `${String((+near[1] % 12) + (near[3].toLowerCase() === 'pm' ? 12 : 0)).padStart(2, '0')}:${near[2] ?? '00'}` : '';
-  const from = r.acts.find(mine) ?? r.acts.find((a) => a.do === 'log' && hot(a)) ?? r.acts.find((a) => a.do === 'log'), whose = from && (from.who || (!hot(from) && !drug(from) && from.do === 'log' ? from.what : '')), reading = act('log', { what, who: whose ?? '', amount: m[1], day: from?.day ?? '', time: from?.time || at });
+  const from = r.acts.find(mine) ?? r.acts.find((a) => a.do === 'log' && hot(a)) ?? r.acts.find((a) => a.do === 'log'), whose = from && (from.who || (!hot(from) && !drug(from) && !OTHER.test(plain(`${from.what} ${from.gloss}`)) && from.do === 'log' ? from.what : '')), reading = act('log', { what, who: whose ?? '', amount: m[1], day: from?.day ?? '', time: from?.time || at });
   // The act that held the figure was the fever itself, under a name or as money, unless it was the medicine: that one stays, without the figure.
   return { ...r, acts: [reading, ...r.acts.filter((a) => a.do !== 'words' && !(a.do === 'log' && hot(a) && !drug(a) && (!a.amount || mine(a))) && !(mine(a) && !drug(a))).map((a) => (mine(a) ? { ...a, amount: '' } : a))] };
 }

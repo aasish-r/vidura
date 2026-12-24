@@ -181,4 +181,4 @@ Read: the board since round 5, #86 to #88, the unblocker's page, and what was me
 - The skill's main point was to play every case on both versions. **Both agents without it did that by themselves.** Those with it played more cases, and no heavier fault came of it. Thrown out.
 - What this does not show: the request itself said that the reader had no part in the change, and gave both versions. An author who is asked nothing does not look. That is a rule and not a skill; it is proposed to the lead.
 
-**What came of it:** three of the four agents' lists were played again on `trial/step9-after` 245fdd4d. Most is mended there. What is left is on the board. The answers of the model were written by hand.
+**What came of it:** the lists of the two agents without the skill were played again on `trial/step9-after` 245fdd4d. Most is mended there. What is left is on the board. The answers of the model were written by hand.

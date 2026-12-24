@@ -85,8 +85,8 @@ test('a version that raises FORMAT stops the app that is online: it asks for its
 });
 
 test('two versions that even out an answer differently come to rest: neither corrects the other again and again (proposal 050)', async () => {
-  // One of tomorrow that does not know `less`, as the one that is online does not. Both have the brake.
-  const other = await version('here', [['packages/engine/src/twins.ts', 'ats.has(x.at) && still(x, id)', 'ats.has(x.at)']]), W = 'Remind me to take Zorbix every day at 9 pm and buy milk';
+  // One that does not know `less` and has no brake, as the one that is online. The brake of ours is enough.
+  const other = await version('here', [['packages/engine/src/twins.ts', 'ats.has(x.at) && still(x, id)', 'ats.has(x.at)'], ['packages/core/src/store.ts', 'return !had || since(had.at, o.id);', 'return true;']]), W = 'Remind me to take Zorbix every day at 9 pm and buy milk';
   for (const [first, second] of [[other, ours], [ours, other]]) {
     const time = { now: ist('2026-12-17T10:00') }, server = new MemoryServer(() => time.now), m = meeting(), cut = { on: false };
     const make = async (v: Version) => {

@@ -18,6 +18,7 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ["a right correction of every day's hour across the night is refused", 'packages/engine/src/deeds.ts', "x.do === 'correct' && w.day && w.day !== c.today) { const of", "x.do === 'correct') { const of", 'held', 'a correction to tomorrow'],
   ['"No, tomorrow" leaves today silent and gives tomorrow two', 'packages/engine/src/deeds.ts', "[...has].some(([d, n]) => had.has(d) && n > had.get(d)!)) return false;", "false) return false;", 'held', 'a correction to tomorrow'],
   ["today's dose is said to stay at the hour of every day", 'packages/assistant/src/other-hour.ts', "{ stays: o.at.slice(-5) as", "{ stays: m.at as", 'held', 'a correction to tomorrow'],
   ["today's own hour goes unsaid beside \"as before\"", 'packages/assistant/src/silent.ts', "return at.length ? ` ${lineOf(LINE.today", "return false ? ` ${lineOf(LINE.today", 'held', 'a correction to tomorrow'],

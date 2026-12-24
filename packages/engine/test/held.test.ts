@@ -133,6 +133,8 @@ test('after "10 pm today" a correction to tomorrow leaves no silent evening and 
   }
   // Another hour of the same day is put right as before.
   const same = await late(ONE()); await same.say('No, 9 pm', A('correct', { time: '21:00' })); assert.deepEqual(await same.next(), ['23T21:00', '24T20:00', '25T20:00']);
+  // Every day's hour that is put right across the end of the night moves no day.
+  const night = await life('10:00', ...TWO()), n = await night.say('Move the evening Metformin to 1 am', A('move', { what: 'evening Metformin', time: '01:00' })); if (n.state === 'asking') await night.tap(n.id, n.question!.options[0].label); assert.ok(night.rules().includes('Metformin 01:00'), n.line); const m = await night.say('No, 10 pm', A('correct', { time: '22:00' })); if (m.state === 'asking') await night.tap(m.id, 'Instead of 01:00'); assert.deepEqual(night.rules().filter((r) => !r.includes('08:00')), ['Metformin 22:00'], m.line);
   // Every day's hour is moved, or cannot be: today's own is named, and not the one it has every day.
   const every = await late(ONE()), e = await every.say('Move Metformin to 9 am', A('move', { what: 'Metformin', time: '09:00' })); assert.equal(e.line, 'Metformin is 09:00 from tomorrow. Today it stays at 22:00.'); assert.deepEqual(await every.next(), ['23T22:00', '24T09:00', '25T09:00']);
   const over = await late(ONE()), o = await over.say('Move Metformin to 9 am today', A('move', { what: 'Metformin', day: 'today', time: '09:00' })); assert.equal(o.line, 'I changed nothing. Metformin rings at 20:00 as before. Today it rings at 22:00.'); assert.deepEqual(await over.next(), ['23T22:00', '24T20:00', '25T20:00']);

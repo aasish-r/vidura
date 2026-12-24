@@ -214,3 +214,20 @@ test('by dice: whatever is done to a day and taken back, it is as if the medicin
     } assert.deepEqual(seen[0], seen[1]);
   }), { numRuns: +(process.env.DICE ?? 12) });
 });
+
+// What the architect found, and what was left of the reader's.
+test('marked, taken back, marked again, linked, and taken back: it rings, whichever stays', async () => {
+  for (const first of [0, 1]) for (const i of [0, 1]) for (const n of [1, 2]) { const t = await town(), [x, y] = names(t, first); await t.say(0, DAILY, undefined, x); await t.say(1, DAILY, undefined, y); t.at(`${D}T19:50`); for (let k = 0; k < n; k++) assert.ok((await t.e[i].run({ do: 'undo', change: await tick(t.e[i], D) })).ok); const change = await tick(t.e[i], D); await t.link();
+    for (const e of t.e) assert.deepEqual(doses(e, D), ['19:50 done']); const u = await t.e[i].run({ do: 'undo', change }); await t.meet(); for (const e of t.e) { assert.deepEqual(doses(e, D), [u.ok ? '20:00 planned' : '19:50 done'], `${first}, ${i}, ${n}`); assert.equal((await rings(e, D)).length, u.ok ? 2 : 0); }
+    if (!u.ok) { const h = t.e[i].store.between(D, D).find((z) => z.slot)!; await t.e[i].run({ do: 'tick', id: h.id, done: false }); await t.meet(); for (const e of t.e) assert.equal((await rings(e, D)).length, 2); } t.stop(); }
+});
+test('three devices, each told, two of them marked it before their link; both take it back, one after the other: it rings', async () => {
+  for (const order of [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]) {
+    const t = await town(3), of = (z: string) => idsFrom(t.e[0].ctx(), z)('rhythm'), sorted = ['p', 'q', 'r'].sort((a, b) => (of(a) < of(b) ? -1 : 1)); for (const i of [0, 1, 2]) await t.say(i, DAILY, undefined, sorted[order[i]]); t.at(`${D}T19:50`);
+    const a = await tick(t.e[0], D); await t.link(1); const b = await tick(t.e[2], D); await t.link(2); const u = await t.e[2].run({ do: 'undo', change: b }); await t.meet(); const v = await t.e[0].run({ do: 'undo', change: a }); await t.meet(); const both = u.ok && v.ok;
+    for (const e of t.e) { assert.deepEqual(doses(e, D), [both ? '20:00 planned' : '19:50 done'], order.join()); assert.equal((await rings(e, D)).length, both ? 2 : 0); } t.stop();
+  }
+});
+test('a dose that was moved long ago, and is still to come, is where it was put after the link', async () => {
+  for (const first of [0, 1]) for (const i of [0, 1]) { const t = await town(), [x, y] = names(t, first), L = '2027-01-22'; await t.say(0, DAILY, undefined, x); await t.say(1, DAILY, undefined, y); const h = t.e[i].store.between(L, L).find((z) => z.slot)!; assert.ok((await t.e[i].run({ do: 'move', id: h.id, day: L, at: '22:00' })).ok); t.at('2027-01-21T09:00'); await t.link(); for (const e of t.e) assert.deepEqual(doses(e, L), ['22:00 planned']); t.stop(); }
+});

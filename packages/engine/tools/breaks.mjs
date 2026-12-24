@@ -19,7 +19,7 @@ const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(p
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
   ['a sum that does not stand on the record is said to be changed', 'packages/engine/src/deeds.ts', "if (!legs.some((e) => e.unit === currency && Math.abs(e.n!) === minor)) return false;", "", 'sums', 'a sum that cannot be put right'],
-  ['a debt, an income or a balance becomes money spent', 'packages/engine/src/deeds.ts', "return what(of(was)) === what(of(is));", "return true;", 'sums', 'a sum that cannot be put right'],
+  ['a debt, an income or a balance becomes money spent', 'packages/engine/src/deeds.ts', "return had.every((k) => now.includes(k) ||", "return had.every((k) => true ||", 'sums', 'a sum that cannot be put right'],
   ['"I took it twice" is a plain mark', 'packages/assistant/src/turn.ts', 'if (!is || a.deeds.filter', 'if (true || a.deeds.filter', 'dose-mark', 'points to who can judge it'],
   ['what came up again is not said before the mark', 'packages/engine/src/look-up.ts', "if (r?.beside && r.state === 'done')", 'if (false)', 'dose-mark', 'points to who can judge it'],
   ['two that were planned are two too many', 'packages/assistant/src/turn.ts', 'if (two) { p.deeds.push', 'if (false) { p.deeds.push', 'dose-mark', 'points to who can judge it'],

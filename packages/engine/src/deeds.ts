@@ -88,9 +88,11 @@ class Filing {
   private keepsSum(x: Deed): boolean {
     const { minor, currency } = x.money!, was = this.c.s.get(x.id!), is = this.d.get(x.id!), of = (r: Rec | undefined): Effect[] => (!r ? [] : isThing(r) ? r.does ?? [] : r.effects.length ? r.effects : this.c.s.find(r.thing)?.does ?? []), legs = of(is).filter((e) => e.kind === 'moves');
     if (is && isThing(is) && is.target?.value === minor && is.line?.unit === currency) return true;
+    // Words that hold a number, "the rent is 9500": the words were put right, and no sum stands on them.
+    if (is && isThing(is) && ['known', 'note', 'task'].includes(is.role) && !is.does?.length && x.what && this.d.records().some((r) => isThing(r) && r.role === is.role && r.state !== 'dropped' && (r.name === upper(x.what) || r.text === x.what))) return true;
     if (!legs.some((e) => e.unit === currency && Math.abs(e.n!) === minor)) return false;
-    // Which kind of spending it was may change with the words, and who owes it with a name.
-    const what = (es: Effect[]) => [...new Set(es.filter((e) => e.kind !== 'uses' && e.kind !== 'serves').map((e) => { const l = this.d.thing(e.thing); return [e.kind, l?.line?.kind, Math.sign(e.n ?? 0), l?.line?.kind === 'loan' && !x.who ? l.about : ''].join(); }))].sort().join(' '); return what(of(was)) === what(of(is));
+    // Nothing that it was may be lost. Something can come to it: a price to a dinner, a friend's share, also when it is the whole. Which account a purchase left does not count, and who owes it may change with a name.
+    const what = (r: Rec | undefined) => of(r).filter((e) => e.kind !== 'uses' && e.kind !== 'serves').map((e) => { const l = this.d.thing(e.thing), k = l?.line?.kind; return [e.kind, k, Math.sign(e.n ?? 0), k === 'loan' && !x.who ? l?.about : ''].join(); }), now = what(is), had = what(was), bought = had.some((k) => k.startsWith('moves,spend')); return had.every((k) => now.includes(k) || (bought && (!/^moves,(?:spend|loan|income|fund)/.test(k) || (k.startsWith('moves,spend') && now.some((x) => x.startsWith('moves,loan,1'))))));
   }
   /** Would the records hold what this deed claims, once it is filed? Only what changes something that is there, and everything about a medicine. An answer that says more than the records is worse than none. */
   keepsTo(x: Deed): boolean {

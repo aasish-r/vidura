@@ -18,7 +18,8 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
-  ['"today" of a model goes to the day that something else is on', 'packages/assistant/src/told.ts', "now === last || now === today ? a", "now === last ? a", '../assistant/told', 'the last Saturday when the thing is over'],
+  ['"today" of a model goes to the day that something else is on', 'packages/assistant/src/told.ts', "now === last || (now === today &&", "now === last || (false &&", '../assistant/told', 'the last Saturday when the thing is over'],
+  ['"No, it was Sunday" is put on today', 'packages/assistant/src/told.ts', "(a.do !== 'correct' || NOW.test(s) ||", "(true ||", '../assistant/told', 'the last Saturday when the thing is over'],
   ['a payment of last month is counted "in this month"', 'packages/engine/src/answers/first.ts', "paid.into === UNSORTED && r.when.day.slice(0, 7) !== c.today.slice(0, 7)", "false", 'first', 'of another month'],
   ['the rule about who owes whom falls out of the chain', 'packages/assistant/src/understood.ts', "sold(owed(settleAmount(shown, text, me.currency), text), text, me.currency)", "sold(settleAmount(shown, text, me.currency), text, me.currency)", '../assistant/told', 'falls out of the chain'],
   ['a day behind a short number with "#" is hidden from the reader', 'packages/assistant/src/mask.ts', " && read?.[0].kind === 'when' ? null", " ? null", '../assistant/jobs', 'a number behind'],

@@ -99,6 +99,7 @@ const AHEAD = /\b(next|won'?t|can'?t|cannot|not going|coming|this coming|upcomin
 const PAST = new Set(['spend', 'receive', 'log', 'done', 'lend', 'borrow']), WAS = /\b(was|were|had|happened|tha|thi|the)\b/;
 /** A debt may be from last Friday or fall due next Friday, so the words beside the day have to say that it is over. */
 const OVER = /\b(forgot|gave|given|lent|borrowed|took|taken|paid|bought|got|came|was|were|had|spent|bhool\w*|di|diya|diye|li|liya|liye|tha|thi)\b/;
+const NOW = /\b(today|tonight|just now|aaj|abhi|hoy|heute)\b/;
 /** What is over happened on the last day of that name. A model that writes "sat", or counts back to it and slips, is put right here. */
 export function lastDay(r: Reading, said: string, today: Day): Reading {
   const s = plain(said), all = named(s); if (!all.length || BACK.test(s)) return r;
@@ -107,8 +108,8 @@ export function lastDay(r: Reading, said: string, today: Day): Reading {
     if (!PAST.has(a.do) && !(a.do === 'correct' && a.day && WAS.test(s))) return a;
     const mine = ofMine(a), own = named(mine.join(' , ')), days = own.length ? own : r.acts.length === 1 ? all : []; if (days.length !== 1) return a;
     const [d] = days, holds = each.filter((c) => named(c).includes(d)); if (holds.some((c) => AHEAD.test(c)) || (['lend', 'borrow'].includes(a.do) && !holds.some((c) => OVER.test(c))) || resolveDay(a.day, today) === null) return a;
-    // Where the model wrote "today" it stays: the name of a day may belong to something else ("concert on Sunday, tickets were 1800").
-    const last = resolveDay(`last-${d}`, today)?.day, now = resolveDay(a.day, today)?.day; return now === last || now === today ? a : { ...a, day: `last-${d}` };
+    // Where the model wrote "today" it stays: the name of a day may belong to something else ("concert on Sunday, tickets were 1800"). "No, it was Sunday" is about that day and no other.
+    const last = resolveDay(`last-${d}`, today)?.day, now = resolveDay(a.day, today)?.day; return now === last || (now === today && (a.do !== 'correct' || NOW.test(s) || resolveDay(d, today)?.day === resolveDay('+7d', today)?.day)) ? a : { ...a, day: `last-${d}` };
   }); return { ...r, acts };
 }
 

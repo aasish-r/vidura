@@ -1,6 +1,6 @@
 // Which medicine a sentence changes, if any. One rule: in doubt nothing about a medicine changes, and Vidura asks.
 // A dose ticked by mistake hides a missed one, and that is worse than a question too many. So a reading never decides here: the person's own words do.
-import { fold } from '@vidura/core';
+import { fold, latin } from '@vidura/core';
 import type { Deed } from './acts.ts';
 import { type DayPart, partOf } from './daywords.ts';
 import { clocked, digit, FROM_SIX, HOURS, MIDNIGHT, NOON, unsure } from './clock.ts';
@@ -124,3 +124,8 @@ export function which(d: Pick<Deed, 'do' | 'what' | 'gloss' | 'measure' | 'money
 export function repairs(said: string, what: string, all: Medicine[], strange: (w: string) => boolean): boolean {
   if (saysMedicine(said) || namedIn(said, all).length) return true; const rest = content(said), mine = tokens(what); return REPAIR.test(norm(said)) && rest.every((w) => mine.includes(w)) && (!rest.length || strange(rest.join(' ')));
 }
+/** Latin letters, small and without their marks. */
+export const unmarked = (w: string): string => latin(w).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const EVERY = /^(?:every|each|daily|ro[jz]\w*|har|cada|tod[oa]s|chaque|tous|jede[nrsm]?|taglich|ogni|tutti)$/;
+/** "Every" was said by the person, and not only written by a reader. */
+export const everySaid = (said: string): boolean => (said.match(/[\p{L}\p{M}]+/gu) ?? []).some((w) => EVERY.test(unmarked(w)));

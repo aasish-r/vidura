@@ -9,7 +9,7 @@ import { END_SAID, onDays, type Rhythm, rhythmText } from './rhythm.ts';
 import { inSentence } from './phrase.ts';
 import { resolveDay, resolveWhen } from './days.ts';
 import { isRequest, LONGEST } from './door.ts';
-import { type Answer, type Hands, type Looked, type Me, type Named, type Option, type Pending, type Reply, type Took, type Why, type Wish, WISHES } from './hands.ts';
+import { type Answer, type Hands, type Looked, type Me, type Medicine, type Named, type Option, type Pending, type Reply, type Took, type Why, type Wish, WISHES } from './hands.ts';
 import { named } from './tongues.ts';
 import { jobs, type Input, type JobName, written } from './jobs.ts';
 import { advice, limit } from './limits.ts';
@@ -26,7 +26,7 @@ import { reminds } from './remind.ts';
 import { othersCard } from './numbers.ts';
 import { maybeSpent } from './spent.ts';
 import { mealed, mealPart, plain as plainWords } from './meals.ts';
-import { aboutIt, hourMarked, hourSaid, hoursIn, otherName, partSaid, repairs, soonSaid, timeOnly, which } from './which.ts';
+import { aboutIt, everySaid, hourMarked, hourSaid, hoursIn, otherName, partSaid, repairs, soonSaid, timeOnly, which } from './which.ts';
 import { doseIn, ended, endsIt, ERRAND, leftOut, meant, namedIn, namesOne, NOT_TO_TAKE, oddName, onlyNow, overdose, saysMedicine, SHOP, strange, timesADay, tooMany, tookIt, unnamed } from './medicine.ts';
 import { outward } from './outward.ts';
 import { type Declined, guard, leaning, neverSent, ownWords, spared, tame } from './guard.ts';
@@ -559,7 +559,7 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
       continue;
     }
     // The record says what is a medicine, so what is marked, moved or left out is looked for among the medicines first, and by its own name.
-    const meds = h.me.medicines ?? [], near = meds.find((m) => m.id === (h.me.here ?? h.me.last)?.id), it = (IT.test(d.what.trim()) && !d.who) || (d.do === 'log' && ALONE.test(said.trim()));
+    const meds = h.me.medicines ?? [], near = meds.find((m) => m.id === (h.me.here ?? h.me.last)?.id) ?? wholeOf(d, said, h.me), it = (IT.test(d.what.trim()) && !d.who) || (d.do === 'log' && ALONE.test(said.trim()));
     if (near && d.do === 'correct' && !repairs(said, d.what, meds, (w) => strange(w, namesOf(h.me)))) { p.deeds.push({ do: 'words', what: said.slice(0, 200), when: {} }); continue; }
     // "Took insulin 10 units": how much of it was taken, and no reading of a body. It is the dose that is due.
     const portion = (d.do === 'log' || d.do === 'done') && tookIt(said) && (saysMedicine(said) || namedIn(said, meds).length > 0) && (plainWords(a.amount).match(/[\p{L}\p{M}]+/gu) ?? []).some((w) => isMeasure(w) || saysMedicine(w));
@@ -663,7 +663,7 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
         // "Don't stop yoga": it goes on as it is.
         if ((d.do === 'move' || d.do === 'drop') && leftAlone(said, d.what, d.do === 'move', r.acts.filter((x) => x.do === 'move' || x.do === 'drop').length === 1)) { p.line = say('kept', {}, plainVoice(v)); continue; }
         // A search is loose, and "thyroid test" is near "Thyroid tablet". A medicine is changed only when it was named.
-        const near = (await target(d, h, mask, sent)).map((n) => ({ ...n, name: tame(n.name) })), fits = IT.test(d.what.trim()) || d.do === 'correct' ? near : near.filter((n) => !meds.some((m) => m.id === n.id));
+        const near = (await target(d, said, h, mask, sent)).map((n) => ({ ...n, name: tame(n.name) })), fits = IT.test(d.what.trim()) || d.do === 'correct' ? near : near.filter((n) => !meds.some((m) => m.id === n.id));
         // Two are called yoga, and one of them stands on that Wednesday: that one is meant.
         const span = d.do === 'drop' && fits.length > 1 && !leftOutOf(said, (await daysSaid()).placesIn(said, h.me.today).places, called).length ? spanOf(when, h.me.today) : undefined, then = span ? fits.filter((n) => h.stands?.(n.id, span[1])?.turns.some((t) => t.day >= span[0] && t.day <= span[1])) : [], found = then.length === 1 ? then : fits;
         if (found.length === 1 && near.length > 1 && !(then.length === 1 && fits.length === near.length)) { wonder(say('whichOne', {}, v), [{ key: 'o1', which: called, label: found[0].name, deeds: [{ ...d, id: found[0].id, what: found[0].name }] }, { key: 'leave', label: say('leaveIt', {}, v) }]); continue; }
@@ -753,10 +753,14 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
   return p;
 }
 
+/** "10 pm today", then "No, every day at 9": the medicine is meant, and not the one dose that was moved. */
+const wholeOf = (d: Deed, said: string, me: Me): Medicine | undefined => (d.do === 'correct' && d.repeat && d.when.at && everySaid(said) ? me.medicines?.find((m) => m.at && me.last?.id.startsWith(`${m.id}@`)) : undefined);
 /** Which record is meant. "It" is what they are looking at, or what the last sentence changed. */
-async function target(d: Deed, h: Hands, mask: Mask, sent: Answer['sent']): Promise<Named[]> {
+async function target(d: Deed, said: string, h: Hands, mask: Mask, sent: Answer['sent']): Promise<Named[]> {
   const words = d.what.trim(), near = h.me.here ?? h.me.last;
-  const last = h.me.last; if (d.do === 'correct' && last?.once && d.when.at && !d.repeat && !d.what && (!d.when.day || d.when.day === h.me.today)) return [{ ...last, id: last.once }];
+  const last = h.me.last, whole = wholeOf(d, said, h.me); if (whole) return [{ id: whole.id, name: whole.name }];
+  // Its own name beside the hour is no new name, and a reader's "daily" that nobody said is none either.
+  if (d.do === 'correct' && last?.once && d.when.at && !(d.repeat && everySaid(said)) && (!words || fold(words) === fold(last.name)) && (!d.when.day || d.when.day === h.me.today)) { d.what = ''; delete d.repeat; return [{ ...last, id: last.once }]; }
   if (d.do === 'correct') return near ? [h.me.last ?? near] : [];                                              // what it is now, not what it is called
   if (IT.test(words) && !d.who) return near ? [near] : [];
   const among = d.do === 'forget' ? 'known' : 'open', query = [words, d.who?.name].filter(Boolean).join(' '); let found = await h.find(query, among);

@@ -45,8 +45,9 @@ export interface Named { id: Id; name: string; note?: string; outside?: true }  
 /** `says`: what it repeats by, as Health shows it. `at`: the hour it goes on ringing at. Two a day are two of these with one name. */
 /** `often`: its days, where they are not simply every day without an end. */
 export interface Medicine extends Named { daily?: true; over?: true; waits?: true; due?: true; at?: Clock; says?: string; often?: Rhythm; doses?: Dose[] }
-/** A payment that comes again and is on record. `often`: its days, nothing for each day. `next`: the first one that is still to come. `same`: what was said is what stands there. */
-export interface Paying { id: Id; name: string; money: Money; often: Often; next?: Day; until?: Day; same?: true }
+/** A payment that comes again and is on record. `often`: its days, nothing for each day. `next`: the first one of that sum that is still to come. `before`: the ones until then are of another sum, from that day on.
+ *  `same`: what was said is what stands there. `keeps`: no other days were said, so its own stay. `first`: from when on the one that was said would count in its place. A month that is paid is not due again. */
+export interface Paying { id: Id; name: string; money: Money; often: Often; next?: Day; before?: { money: Money; day: Day }; until?: Day; same?: true; keeps?: true; first: Day }
 /** One dose of today, with the night that belongs to it. `at`: its hour, `took`: when it was taken. */
 export interface Dose { id: Id; at: Wall; took?: Wall }
 /** `what`: a choice that named nothing. `said` is that choice, and the answer is read together with it. `when`: it said an hour and nothing else, "every day at 6". */

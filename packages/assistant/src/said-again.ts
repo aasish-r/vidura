@@ -1,9 +1,9 @@
 // A payment that comes again and is on record already (proposal 045, #96). Filed once more it would be counted twice, and two salaries make a purchase fit that does not.
 // The same again writes nothing. Another sum, or other days, is asked and never done in silence: two flats have two rents. No native speaker has read these lines.
-import type { Often } from '@vidura/core';
+import type { Day, Often } from '@vidura/core';
 import { CLAIMED } from './abroad.ts';
 import type { Deed } from './acts.ts';
-import { cap, daysText } from './confirm.ts';
+import { cap, daysText, whenText } from './confirm.ts';
 import type { Asks, Hands, Option, Paying } from './hands.ts';
 import { say, type Voice } from './lines.ts';
 
@@ -15,26 +15,33 @@ const LINE = {
 };
 const line = (k: keyof typeof LINE, v: Voice, slots: Record<string, string>): string => LINE[k][v.other ? (CLAIMED as readonly string[]).indexOf(v.other) + 2 : v.lang === 'hi' ? 1 : 0].replace(/\{(\w+)\}/g, (_, s: string) => slots[s] ?? '');
 
-/** What the days on record are as a deed has them, from its next day on: "every month, from Tue 5 Jan". */
-function onItsDays(d: Deed, p: Paying): Deed {
-  const { days: _, ...rest } = d, { day: __, untilDay: ___, ...when } = d.when, o: Often = p.often, plain = Object.keys(o).length === 0, repeat = o.months ? 'monthly' as const : o.on || o.weeks ? 'weekly' as const : 'daily' as const;
-  return { ...rest, repeat, ...(plain || (o.months === 1 && p.next) ? {} : { days: o }), when: { ...when, ...(p.next ? { day: p.next } : {}), ...(p.until ? { untilDay: p.until } : {}) } };
+/** On these days, from this one on. The day of the month is written down where the first day does not say it: the 31st begins on 28 February. */
+function onItsDays(d: Deed, o: Often, day?: Day, until?: Day): Deed {
+  const { days: _, ...rest } = d, { day: __, untilDay: ___, ...when } = d.when, plain = !Object.keys(o).length || (o.months === 1 && !!day && +day.slice(8) === o.monthDay);
+  return { ...rest, repeat: o.months ? 'monthly' : o.on || o.weeks ? 'weekly' : 'daily', ...(plain ? {} : { days: o }), when: { ...when, ...(day ? { day } : {}), ...(until ? { untilDay: until } : {}) } };
 }
-const sum = (m: Deed['money'], h: Hands): string => h.f.money(m!.minor, m!.currency);
+/** The payment that was said, as it would stand in the place of this one. What nobody said stays as it is on record, and is said back: its days and its last one. */
+function inPlaceOf(d: Deed, p: Paying): Deed {
+  const until = d.when.untilDay ?? (p.until && p.until >= p.first ? p.until : undefined); if (p.keeps) return onItsDays(d, p.often, p.first, until);
+  const own = d.repeat === 'monthly' && !d.days?.monthDay && d.when.day && d.when.day.slice(8) !== p.first.slice(8) ? { days: { months: 1, ...d.days, monthDay: +d.when.day.slice(8) } } : {};
+  return { ...d, ...own, when: { ...d.when, day: p.first, ...(until ? { untilDay: until } : {}) } };
+}
+const sum = (m: Deed['money'], h: Hands): string => h.f.money(m!.minor, m!.currency), instead = (d: Deed, p: Paying): Deed => ({ ...inPlaceOf(d, p), replaces: p.id, was: p.money });
 
-/** Nothing: none of them is on record. `rest`: what else the sentence holds, and is filed meanwhile. */
-export function saidAgain(deeds: Deed[], h: Hands, v: Voice): { question: Asks; rest: Deed[] } | { kept: string; rest: Deed[] } | undefined {
-  const quiet = { ...v, address: '' };
-  for (const d of deeds) {
-    const has = d.repeat && d.money && !d.replaces && !d.beside && !d.dose ? h.pays?.(d) ?? [] : []; if (!has.length) continue;
-    const rest = deeds.filter((x) => x !== d), tell = (x: Deed) => `${sum(x.money, h)}, ${daysText(x, h, quiet)}`, had = (p: Paying) => tell(onItsDays({ ...d, money: p.money }, p)), name = cap(has[0].name), same = has.find((p) => p.same);
+/** `deeds`: none of them is asked about. `rest`: what else the sentence holds, and is filed meanwhile. */
+export function saidAgain(given: Deed[], h: Hands, v: Voice): { deeds: Deed[] } | { question: Asks; rest: Deed[] } | { kept: string; rest: Deed[] } {
+  const quiet = { ...v, address: '' }, deeds: Deed[] = [];
+  for (const [i, x] of given.entries()) {
+    if (!x.repeat || !x.money || x.dose || x.beside) { deeds.push(x); continue; }
+    const { replaces, was, ...d } = x, has = h.pays?.(d) ?? [];
+    // A button that was tapped: what it names may be stopped, paid or of another sum by now, also through the answer before this one.
+    const tapped = replaces ? has.find((p) => p.id === replaces) : undefined; if (tapped && was && sum(tapped.money, h) === sum(was, h)) { deeds.push(instead(d, tapped)); continue; }
+    if (!has.length) { deeds.push(d); continue; }
+    const rest = [...deeds, ...given.slice(i + 1)], day = (at: string) => whenText({ day: at as Day }, h, quiet), tell = (y: Deed, who = '') => [sum(y.money, h), who, daysText(y, h, quiet)].filter(Boolean).join(', '), name = cap(has[0].name), same = has.find((p) => p.same);
+    const had = (p: Paying) => [p.before && `${sum(p.before.money, h)}, ${day(p.before.day)}`, tell(onItsDays({ ...d, money: p.money }, p.often, p.next, p.until))].filter(Boolean).join('; ');
     if (same) return { rest, kept: line('stands', v, { thing: name, had: had(same) }) };
-    // A day that nobody said stays as it is on record: "Rent is 22,000 every month now" is no word about the 5th.
-    const fresh = d.anyDay && has[0].often.months === (d.repeat === 'monthly' ? 1 : undefined) && (d.repeat === 'monthly' || !!has[0].often.on === (d.repeat === 'weekly')) ? onItsDays(d, has[0]) : { ...d, when: { ...d.when, day: d.when.day ?? h.me.today } };
-    const two = new Set(has.map((p) => sum(p.money, h))).size < has.length, label = (p: Paying) => line('instead', v, { had: two ? had(p) : sum(p.money, h) });
-    // Each of them keeps its own days, also where two are on record.
-    const instead = (p: Paying): Deed => ({ ...(d.anyDay && has.length > 1 && fresh !== d && p.often.months === has[0].often.months && !!p.often.on === !!has[0].often.on ? onItsDays(d, p) : fresh), replaces: p.id });
-    const options: Option[] = [...has.slice(0, 4).map((p, i) => ({ key: `p${i + 1}`, label: label(p), deeds: [instead(p)] })), { key: 'well', label: say('asWell', {}, v), deeds: [{ ...fresh, beside: true as const }] }, { key: 'leave', label: say('leaveIt', {}, v) }];
-    return { rest, question: { text: `${line('stands', v, { thing: name, had: has.map(had).join('; ') })} ${line('either', v, { fresh: tell(fresh) })}`, options } };
-  } return undefined;
+    const two = new Set(has.map((p) => sum(p.money, h))).size < has.length, fresh = inPlaceOf(d, has[0]);
+    const options: Option[] = [...has.slice(0, 4).map((p, k) => ({ key: `p${k + 1}`, label: line('instead', v, { had: two ? had(p) : sum(p.money, h) }), deeds: [instead(d, p)] })), { key: 'well', label: say('asWell', {}, v), deeds: [{ ...fresh, beside: true as const }] }, { key: 'leave', label: say('leaveIt', {}, v) }];
+    return { rest, question: { text: `${line('stands', v, { thing: name, had: has.map(had).join('; ') })} ${line('either', v, { fresh: tell(fresh, d.who?.name) })}`, options } };
+  } return { deeds };
 }

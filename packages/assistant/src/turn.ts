@@ -637,7 +637,7 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
     }
     switch (d.do) {
       case 'spend': case 'receive': case 'lend': case 'borrow':
-        if (d.repeat && !when.day && !d.days?.on && !d.days?.monthDay && !d.days?.every) d.anyDay = true; d.when = when.day || bad ? when : { ...when, day: h.me.today };
+        if (d.repeat && d.repeat !== 'weekdays' && !when.day && !d.days?.on && !d.days?.monthDay && !d.days?.every) d.anyDay = true; d.when = when.day || bad ? when : { ...when, day: h.me.today };
         if (!money) { wonder(say('howMuch', {}, v), (a.offers ?? thousandth(a.amount, h.me.currency) ?? []).map((m, i) => ({ key: `sum${i + 1}`, label: h.f.money(m.minor, m.currency), deeds: [{ ...d, money: m }] })), { deed: d, need: 'amount' }); continue; }
         // "Kiran Rao paid me back 500", and there is a Kiran without a second name: the same one, or somebody else? A debt on the wrong name is two wrong debts.
         if (d.who && !d.who.id && /\s/.test(d.who.name.trim())) {
@@ -1055,7 +1055,7 @@ async function done(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, wo
 
 /** `sure`: the button said that it ends, or which day is left out. Else a medicine that would fall silent on words nobody understood is asked about first (stop-sure.ts). */
 /** Money that goes out or comes in again and again, and nobody has said yet how it stands to what is on record. */
-const paysAgain = (d: Deed): boolean => !!d.repeat && !!d.money && !d.replaces && !d.beside && !d.dose && ['spend', 'receive', 'task', 'event'].includes(d.do);
+const paysAgain = (d: Deed): boolean => !!d.repeat && !!d.money && !d.beside && !d.dose && ['spend', 'receive', 'task', 'event'].includes(d.do);
 async function commit(given: Deed[], h: Hands, v: Voice, keep: string, sent: Answer['sent'], instead?: string, sure = false): Promise<Answer> {
   let all = oneStart(given, h); const drugs = !!h.me.medicines?.some((m) => m.at);
   if (drugs && !sure && all.some((d) => d.do === 'drop' || d.left)) { const x = (await stops()).firstHeard(all, keep, h, v); all = x.deeds; if (x.question && !all.length) return { ...nothing(keep), sent, state: 'asking', question: x.question }; if (x.kept) { const a = all.length ? await commit(all, h, v, keep, sent, instead) : { ...nothing(keep), sent }; return { ...a, state: a.question ? a.state : 'done', line: [a.line, x.kept].filter(Boolean).join(' ') }; } }
@@ -1065,12 +1065,15 @@ async function commit(given: Deed[], h: Hands, v: Voice, keep: string, sent: Ans
   if (!sure && all.some((d) => (d.do === 'move' || d.do === 'correct') && d.dose && d.when.at && (d.when.day ? d.when.day === h.me.today : !h.me.medicines?.some((m) => m.at && (m.id === d.id || m.name === d.dose))))) { const x = (await stands()).silentMove(all, h, v); if (x) { const a = x.rest.length ? await commit(x.rest, h, v, keep, sent, instead) : undefined; return { ...a ?? { ...nothing(keep), sent }, state: x.question ? 'asking' : 'done', question: x.question ?? a?.question, line: x.kept ? [a?.line, x.kept].filter(Boolean).join(' ') : a ? say('alsoKept', {}, plainVoice(v)) : undefined }; } }
   // Which of its hours is meant comes with the medicines' file. A dose that was taken has been chosen already and waits for no file.
   const asks = drugs && !sure && all.some((d) => d.do === 'drop' || (d.do === 'move' && d.picked && d.turn && d.when.at && `${d.when.day}T${d.when.at}` <= h.me.now) || d.left || (d.dose && !d.turn && !d.another) || (d.do === 'correct' && !!d.when.at)), hour: { deeds: Deed[] } | { question: NonNullable<Answer['question']>; rest: Deed[] } | { kept: string; rest: Deed[] } = asks ? await Promise.all([gate(), all.some((d) => d.do === 'drop' || d.left) ? stops() : undefined, h.me.medicines!.some((m) => m.often) && all.some((d) => d.do === 'correct' || (d.dose && (d.do === 'task' || d.do === 'event'))) ? keptDays() : undefined]).then(([g, s, k]) => { const off = s?.offFirst(all, keep, h, v); if (off) return off; const x = g.otherHour(all, keep, h, v, k); return !('deeds' in x) || !s ? x : s.stopSure(x.deeds, keep, h, v); }) : { deeds: all }; if ('kept' in hour) { const a = hour.rest.length ? await commit(hour.rest, h, v, keep, sent, instead) : { ...nothing(keep), sent }; return { ...a, state: a.question ? a.state : 'done', line: [a.line, hour.kept].filter(Boolean).join(' ') }; }
-  if ('question' in hour) { const a = hour.rest.length ? await commit(hour.rest, h, v, keep, sent, instead) : undefined; return { ...a ?? { ...nothing(keep), sent }, state: 'asking', question: a?.question ? { ...hour.question, next: [a.question, ...a.question.next ?? []] } : hour.question, line: a ? say('alsoKept', {}, plainVoice(v)) : undefined }; } const { deeds } = hour;
+  if ('question' in hour) { const a = hour.rest.length ? await commit(hour.rest, h, v, keep, sent, instead) : undefined; return { ...a ?? { ...nothing(keep), sent }, state: 'asking', question: a?.question ? { ...hour.question, next: [a.question, ...a.question.next ?? []] } : hour.question, line: a ? say('alsoKept', {}, plainVoice(v)) : undefined }; } let { deeds } = hour;
   // A payment that comes again and is on record already: the same writes nothing, and another sum is asked (#96).
   if (deeds.some(paysAgain)) {
-    const x = (await paidAgain()).saidAgain(deeds, h, v), a = x?.rest.length ? await commit(x.rest, h, v, keep, sent, instead) : undefined;
-    if (x && 'kept' in x) return { ...a ?? { ...nothing(keep), sent }, state: a?.question ? a.state : 'done', line: [a?.line, x.kept].filter(Boolean).join(' ') };
-    if (x) return { ...a ?? { ...nothing(keep), sent }, state: 'asking', question: a?.question ? { ...x.question, next: [a.question, ...a.question.next ?? []] } : x.question, line: a ? say('alsoKept', {}, plainVoice(v)) : undefined };
+    const x = (await paidAgain()).saidAgain(deeds, h, v);
+    if ('deeds' in x) deeds = x.deeds; else {
+      const a = x.rest.length ? await commit(x.rest, h, v, keep, sent, instead) : undefined;
+      if ('kept' in x) return { ...a ?? { ...nothing(keep), sent }, state: a?.question ? a.state : 'done', line: [a?.line, x.kept].filter(Boolean).join(' ') };
+      return { ...a ?? { ...nothing(keep), sent }, state: 'asking', question: a?.question ? { ...x.question, next: [a.question, ...a.question.next ?? []] } : x.question, line: a ? say('alsoKept', {}, plainVoice(v)) : undefined };
+    }
   }
   const done = await h.commit(deeds, instead);
   // What the records would not hold is never said to be so. "Next week" is no day for something that has an hour: that is asked.

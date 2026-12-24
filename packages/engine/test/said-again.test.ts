@@ -65,7 +65,37 @@ test('two of one name are told apart, and one of them can be put right or stoppe
 });
 test('a sentence that is read again files no payment beside the one on record: the first reading stands', async () => {
   const e = new Phone(), a = { change: '1', deeds: [{ do: 'spend' as const, what: 'rent', money: { minor: 2_000_000, currency: 'INR' }, when: { day: '2026-12-22' } }] }; e.answers = { understand: { acts: [rent('22,000')], unsure: 'none' } };
-  const has = [{ id: 'r', name: 'Rent', money: { minor: 2_000_000, currency: 'INR' }, often: { months: 1, monthDay: 5 }, next: '2027-01-05' }];
+  const has = [{ id: 'r', name: 'Rent', money: { minor: 2_000_000, currency: 'INR' }, often: { months: 1, monthDay: 5 }, next: '2027-01-05', first: '2027-01-05' }];
   assert.equal(await again('Rent 22,000 every month on the 5th', a, { ...e.hands('t'), pays: () => has }), null); assert.equal(e.live.length, 0);
   assert.equal((await again('Rent 22,000 every month on the 5th', a, { ...e.hands('t2'), pays: () => [] }))?.state, 'done');
+});
+// ---- What an independent reader found
+const every = (what: string, amount: string, day: string, repeat: string) => A('spend', { what, amount, day, repeat: repeat as Act['repeat'] }), INS = 'Insurance 12,000 every year on 15 February', only = (l: ReturnType<typeof life>, name: string, from = '2026-12-22', to = '2028-02-28') => l.due(from, to).filter((x) => x.includes(name));
+test('a day that nobody said stays for a yearly bill, one of three months and the last of the month too', async () => {
+  const l = life(); await l.say(INS, every('insurance', '12,000', '2027-02-15', 'monthly')); assert.deepEqual(only(l, 'Insurance'), ['2027-02-15 Insurance 12000', '2028-02-15 Insurance 12000']);
+  const t = await l.say('Insurance is 14,000 every year', every('insurance', '14,000', '', 'monthly')); await l.tap(t.id, 'Instead of ₹12,000'); assert.deepEqual(only(l, 'Insurance'), ['2027-02-15 Insurance 14000', '2028-02-15 Insurance 14000']);
+  const fees = life(); await fees.say('Fees 9,000 every 3 months from 10 January', every('fees', '9,000', '2027-01-10', 'monthly')); const f = await fees.say('Fees 9,000 every 3 months', every('fees', '9,000', '', 'monthly')); assert.equal(f.question, undefined, f.question?.text); assert.match(f.line!, /on record already/); assert.deepEqual(only(fees, 'Fees', '2026-12-22', '2027-07-30'), ['2027-01-10 Fees 9000', '2027-04-10 Fees 9000', '2027-07-10 Fees 9000']);
+  const last = life(); await last.say('Rent 20,000 on the last day of every month', rent('20,000', '2026-12-31')); last.to('2027-02-03T10:00'); const same = await last.say('Rent 20,000 on the last day of every month', rent('20,000', '2027-02-28')); assert.equal(same.question, undefined, same.question?.text);
+  const up = await last.say('Rent 22,000 on the last day of every month', rent('22,000', '2027-02-28')); await last.tap(up.id, 'Instead of ₹20,000'); assert.deepEqual(only(last, 'Rent', '2027-02-01', '2027-04-30'), ['2027-02-28 Rent 22000', '2027-03-31 Rent 22000', '2027-04-30 Rent 22000']);
+});
+test('a month that is paid is not due again, and one that is open or late is due once', async () => {
+  const TEN: [string, Act] = ['Rent is 22,000 every month on the 10th', rent('22,000', '2027-01-10')], paid: [string, Act] = ['Paid rent 20,000', A('spend', { what: 'rent', amount: '20,000' })];
+  const l = life(); await l.say(...FIRST); l.to('2027-01-05T10:00'); await l.say(...paid); l.to('2027-01-06T10:00'); const t = await l.say(...TEN); assert.match(t.question!.text, /from Wed 10 Feb instead/); const done = await l.tap(t.id, 'Instead of ₹20,000'); assert.match(done.line!, /10 Feb/); assert.deepEqual(l.due('2027-01-01', '2027-03-31'), ['2027-02-10 Rent 22000', '2027-03-10 Rent 22000']);
+  // Paid between the question and the button.
+  const mid = life(); await mid.say(...FIRST); mid.to('2027-01-04T10:00'); const m = await mid.say(...TEN); await mid.say(...paid); const then = await mid.tap(m.id, 'Instead of ₹20,000'); assert.match(then.line!, /10 Feb/); assert.deepEqual(mid.due('2027-01-01', '2027-02-28'), ['2027-02-10 Rent 22000']);
+  const late = life(); await late.say(...FIRST); late.to('2027-01-08T10:00'); const x = await late.say(...TEN); await late.tap(x.id, 'Instead of ₹20,000'); assert.deepEqual(late.due('2027-01-01', '2027-02-28'), ['2027-01-10 Rent 22000', '2027-02-10 Rent 22000']);
+  const year = life(); await year.say(INS, every('insurance', '12,000', '2027-02-15', 'monthly')); const y = await year.say('Insurance 12,000 every year on 20 August', every('insurance', '12,000', '2027-08-20', 'monthly')); await year.tap(y.id, 'Instead of ₹12,000'); assert.deepEqual(only(year, 'Insurance'), ['2027-08-20 Insurance 12000']);
+});
+test('a bill that is said as something to do is the same bill', async () => {
+  const l = life(); await l.say(...FIRST); await l.say('Pay rent 20000 every month on the 5th', A('task', { what: 'pay rent', amount: '20000', day: '2027-01-05', repeat: 'monthly' })); assert.deepEqual(l.due(), ON5(20_000));
+});
+test('a button names what was on record by then, and where that has changed it is asked again', async () => {
+  const l = life(); await l.say(...FIRST); const a = await l.say('Rent is 22,000 every month on the 5th', rent('22,000')), b = await l.say('Rent is 25,000 every month on the 5th', rent('25,000')); await l.tap(b.id, 'Instead of ₹20,000');
+  const again = await l.tap(a.id, 'Instead of ₹20,000'); assert.match(again.question?.text ?? again.line!, /^Rent is on record already: ₹25,000/); assert.deepEqual(l.due(), ON5(25_000)); await l.tap(a.id, 'Instead of ₹25,000'); assert.deepEqual(l.due(), ON5(22_000));
+});
+test('the line says both sums before a rise, an end that is kept, and whom it goes to', async () => {
+  const l = life(); await l.say(...FIRST); const t = await l.say('Rent is 22,000 every month from 5 March', rent('22,000', '2027-03-05')); await l.tap(t.id, 'Instead of ₹20,000');
+  const s = await l.say('Rent is 22,000 every month on the 5th', rent('22,000')); assert.match(s.question?.text ?? s.line!, /^Rent is on record already: ₹20,000, Tue 5 Jan; ₹22,000, every month, from Fri 5 Mar\. Shall it be ₹22,000, every month, from Tue 5 Jan instead/); await l.tap(s.id, 'Instead of ₹22,000'); assert.deepEqual(l.due(), ON5(22_000));
+  const emi = life(); await emi.say('EMI 9,000 every month on the 10th until 10 March', A('spend', { what: 'EMI', amount: '9,000', day: '2027-01-10', repeat: 'monthly', until: '2027-03-10' })); const e = await emi.say('EMI 9,500 every month on the 10th', every('EMI', '9,500', '2027-01-10', 'monthly')); assert.match(e.question!.text, /₹9,500, every month, from Sun 10 Jan, until .*10 Mar/); await emi.tap(e.id, 'Instead of ₹9,000'); assert.equal(only(emi, 'EMI').length, 3);
+  const who = life(); await who.say(...FIRST); const w = await who.say('Rent 20,000 to Asha every month on the 5th', rent('20,000', undefined, { who: 'Asha' })); assert.match(w.question!.text, /Shall it be ₹20,000, Asha, every month/); await who.tap(w.id, 'Instead of ₹20,000'); assert.deepEqual(who.due(), ON5(20_000));
 });

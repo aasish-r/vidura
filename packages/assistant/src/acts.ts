@@ -73,6 +73,7 @@ export interface Deed {
   stays?: Clock;                 // with `replaces`: the new hour is over for today, so today's dose stays at this one, and the line says so
   everyDay?: true;               // a medicine: "every day" stood on the button that was tapped
   beside?: true;                 // a medicine at one more hour, or a second payment of one name: the person said so
+  was?: Money;                   // with `replaces`, a payment: what the one on record was when it was asked. Where it is another sum by now, it is asked again
   anyDay?: true;                 // a payment that comes again: nobody said a day, and today stands in for it
   part?: true;                   // borrow: a part of what came in today is theirs. Nothing was borrowed, and the line does not say so
   owes?: true;                   // lend, borrow: somebody owes, and the sentence does not say that money went from one to the other. No account moves for it (docs/decisions/148)

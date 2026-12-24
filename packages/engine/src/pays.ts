@@ -13,23 +13,36 @@ export function paysOf(c: Ctx, t: Thing): { out: boolean; n: number; unit: strin
   const own = (k?: string) => k === 'account' || k === 'cash'; return own(kind(to.thing)) === own(kind(from.thing)) ? undefined : { out: own(kind(from.thing)), n: to.n!, unit: to.unit };
 }
 const ends = (r: Rule): boolean => !!r.until && r.until === r.from, monthDay = (r: Rule): number => r.monthDay ?? +r.from.slice(8), week = (r: Rule): string => [...r.on?.length ? r.on : [dow(r.from)]].sort().join();
-const sameDays = (a: Rule, b: Rule): boolean => a.freq === b.freq && (a.every ?? 1) === (b.every ?? 1) && (a.freq !== 'month' || monthDay(a) === monthDay(b)) && (a.freq !== 'week' || week(a) === week(b));
+const asOften = (a: Rule, b: Rule): boolean => a.freq === b.freq && (a.every ?? 1) === (b.every ?? 1), sameDays = (a: Rule, b: Rule): boolean => asOften(a, b) && (a.freq !== 'month' || monthDay(a) === monthDay(b)) && (a.freq !== 'week' || week(a) === week(b)), onIt = (r: Rule, d: Day): boolean => daysOf(r, d, d).length > 0;
+/** The time that one payment of this rule is for, and this day lies in: its month or week, and as many before it as lie between two of them. */
+export function turnOf(r: Rule, d: Day): [Day, Day] {
+  const n = (r.every ?? 1) - 1; if (r.freq === 'day') return [addDays(d, -n), d]; if (r.freq === 'week') { const monday = addDays(d, -((dow(d) + 6) % 7)); return [addDays(monday, -7 * n), addDays(monday, 6)]; }
+  const m = +d.slice(0, 4) * 12 + +d.slice(5, 7) - 1 - n; return [`${Math.floor(m / 12)}-${String(m % 12 + 1).padStart(2, '0')}-01`, `${d.slice(0, 7)}-31`];
+}
+/** From when on these days count in the place of the ones on record. What has been paid for a month or a week is not due once more in it. */
+function firstOf(c: Ctx, t: Thing, rule: Rule): Day {
+  const paid = asOften(t.rule!, rule) ? c.s.touching(t.id).filter((h) => h.act === 'do' && h.thing === t.id && h.state === 'done' && h.slot && !onIt(rule, h.slot)).map((h) => h.slot!) : [];
+  return daysOf(rule, rule.from, addDays(rule.from, 1200)).find((d) => { const [a, b] = turnOf(rule, d); return !paid.some((s) => s >= a && s <= b); }) ?? rule.from;
+}
 
 export function paysNow(c: Ctx, sentence: Id, d: Deed): Paying[] {
-  if (!d.repeat || !d.money) return []; const { minor, currency } = d.money, task = d.do === 'task' || d.do === 'event', out = d.do !== 'receive';
+  if (!d.repeat || !d.money) return []; const { minor, currency } = d.money, out = d.do !== 'receive';
   // "Paid Kiran 1500", read on the device alone, names nobody but what it was for.
   const people = c.s.things('person').filter((t) => t.id !== c.w.me), of = d.who ? d.who.id ?? '' : people.filter((t) => d.what && fold(t.name) === fold(d.what)).map((t) => t.id)[0], who = of ? c.s.find(of)?.name : undefined, bare = !d.what.trim() || (!d.who && !!who), said = bare ? '' : named(d.what);
-  const rule = ruleOf(d, d.when.day ?? c.today);
-  const has = c.s.things('rhythm').filter((t) => {
-    if (t.state === 'dropped' || t.state === 'done' || t.with || !t.rule || ends(t.rule) || (t.rule.until && t.rule.until < c.today) || isDose(c.s, t) || t.from?.[0]?.id === sentence || (task && t.give !== 'move' && t.give !== 'fixed')) return false;
+  const rule = ruleOf(d, d.when.day ?? c.today), has = c.s.things('rhythm').filter((t) => {
+    if (t.state === 'dropped' || t.state === 'done' || t.with || !t.rule || ends(t.rule) || (t.rule.until && t.rule.until < c.today) || isDose(c.s, t) || t.from?.[0]?.id === sentence) return false;
     const p = paysOf(c, t); if (!p || p.out !== out || p.unit !== currency) return false;
     // One name with two people is two. Where only one of them says whom it goes to, it may be the same, and that is asked.
     if (of !== undefined && t.about && t.about !== c.w.me && t.about !== of) return false;
     return bare ? !!of && t.about === of && (!!who && [`paid ${who}`, `from ${who}`].map(fold).includes(fold(t.name))) : named(t.name) === said;
   });
   return has.map((t): Paying => {
-    const p = paysOf(c, t)!, r = t.rule!, { until: _, ...often } = oftenOf(r) ?? {}, next = c.s.between(c.today, addDays(c.today, 400)).filter((h) => h.thing === t.id && h.act === 'do' && h.state === 'planned').map((h) => (h.slot ?? h.when.day) as Day).sort()[0];
-    const loose = !!d.anyDay && r.freq === rule.freq && (r.every ?? 1) === 1 && (rule.every ?? 1) === 1, days = loose || (sameDays(r, rule) && ((r.every ?? 1) === 1 || !next || daysOf(rule, next, next).length > 0));
-    return { id: t.id, name: t.name, money: { minor: p.n, currency: p.unit }, often, ...(next ? { next } : {}), ...(r.until ? { until: r.until } : {}), ...(p.n === minor && days && (!d.when.untilDay || d.when.untilDay === r.until) && (!d.when.at || d.when.at === r.at) && (!d.when.day || d.anyDay || !next || d.when.day <= next) && (of === undefined || t.about === of) ? { same: true as const } : {}) };
+    const { n } = paysOf(c, t)!, r = t.rule!, { until: _, ...often } = oftenOf(r) ?? {}, ahead = c.s.between(c.today, addDays(c.today, 800)).filter((h) => h.thing === t.id && h.act === 'do' && h.state === 'planned').map((h) => ({ day: (h.slot ?? h.when.day) as Day, n: h.effects.find((e) => e.kind === 'moves' && e.n! > 0)?.n ?? n })).sort((a, b) => (a.day < b.day ? -1 : 1));
+    // A rise from March on: until then it is the old sum, and that is said as well.
+    const next = ahead.find((x) => x.n === n)?.day, early = ahead[0] && ahead[0].n !== n ? ahead[0] : undefined;
+    // "The last day of the month", read in February, is the 28th. It is no other day than the 31st.
+    const day = d.when.day, short = !!day && !d.days?.monthDay && r.freq === 'month' && asOften(r, rule) && addDays(day, 1).endsWith('-01') && monthDay(r) > +day.slice(8), keeps = short || (!!d.anyDay && asOften(r, rule)), first = keeps ? ahead[0]?.day ?? firstOf(c, t, r) : firstOf(c, t, rule);
+    const same = n === minor && (keeps || (sameDays(r, rule) && ((r.every ?? 1) === 1 || !next || onIt(rule, next)) && (!day || !next || (early ? day >= next : day <= next)))) && (!d.when.untilDay || d.when.untilDay === r.until) && (!d.when.at || d.when.at === r.at) && (of === undefined || t.about === of);
+    return { id: t.id, name: t.name, money: { minor: n, currency }, often, first, ...(next ? { next } : {}), ...(early ? { before: { money: { minor: early.n, currency }, day: early.day } } : {}), ...(r.until ? { until: r.until } : {}), ...(same ? { same: true as const } : {}), ...(keeps ? { keeps: true as const } : {}) };
   });
 }

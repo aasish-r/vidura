@@ -392,7 +392,7 @@ class Filing {
     const does = withAmount(t.does ?? [], minor) ?? this.legs({ ...x, do: x.do === 'receive' ? 'receive' : 'spend' }, minor, currency);
     // The one of this very month or week gives way to the new one, open or late, or it would be paid twice.
     const stays = (h: Happening) => !givesWay(had, rule, h.slot!, from), mine = (h: Happening) => h.thing === t.id && h.act === 'do' && h.state === 'planned' && !!h.slot;
-    const old = c.s.between(addDays(c.today, -92), from).filter((h) => mine(h) && stays(h)), own = c.s.touching(t.id).filter((h) => mine(h) && !stays(h));
+    const old = c.s.between([had.from, addDays(c.today, -1500)].sort()[1], from).filter((h) => mine(h) && stays(h)), own = c.s.touching(t.id).filter((h) => mine(h) && !stays(h));
     this.change([...old, ...own.map((h): Next => (daysOf(rule, h.slot!, h.slot!).length ? { ...h, effects: h.effects.length ? does : [] } : { id: h.id, gone: true }))]); const about = x.who && this.person(x.who); this.put({ ...t, rule, does, ...(about ? { about } : {}), ...(!t.give && x.do === 'task' ? { give: 'move' as const } : {}) }); return true;
   }
   /** "Paid the rent, 22,000", two days before its day: that is the rent of this month, and it is not due once more. Only by its own name, and near its own day. */

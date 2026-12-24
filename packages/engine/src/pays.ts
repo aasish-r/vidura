@@ -16,10 +16,10 @@ const ends = (r: Rule): boolean => !!r.until && r.until === r.from, monthDay = (
 export const asOften = (a: Rule, b: Rule): boolean => a.freq === b.freq && (a.every ?? 1) === (b.every ?? 1);
 const sameDays = (a: Rule, b: Rule): boolean => asOften(a, b) && (a.freq !== 'month' || monthDay(a) === monthDay(b)) && (a.freq !== 'week' || week(a) === week(b)), onIt = (r: Rule, d: Day): boolean => daysOf(r, d, d).length > 0;
 const PERIOD = { day: 1, week: 7, month: 30.4 };
-/** Are these two days for one and the same payment? In one month or one week they are, and where it comes less often, when they lie nearer than half the time between two. */
+/** Are these two days for one and the same payment? In one month or one week they are, and where it comes less often, when they lie no further than half the time between two. */
 export function oneTurn(r: Rule, a: Day, b: Day): boolean {
   const n = r.every ?? 1, monday = (d: Day) => addDays(d, -((dow(d) + 6) % 7)); if (r.freq === 'month' ? a.slice(0, 7) === b.slice(0, 7) : r.freq === 'week' ? monday(a) === monday(b) : a === b) return true;
-  return n > 1 && Math.abs(dayNo(a) - dayNo(b)) < PERIOD[r.freq] * n / 2;
+  return n > 1 && Math.abs(dayNo(a) - dayNo(b)) <= PERIOD[r.freq] * n / 2;
 }
 /** Does what is open on this day give way to a payment that begins on that one, or does it stay to be paid? */
 export const givesWay = (had: Rule, rule: Rule, open: Day, from: Day): boolean => open >= from || oneTurn(asOften(had, rule) ? had : { ...had, every: 1 }, open, from);
@@ -46,7 +46,7 @@ export function paysNow(c: Ctx, sentence: Id, d: Deed): Paying[] {
     // A rise from March on: until then it is the old sum, and that is said as well.
     const next = ahead.find((x) => x.n === n)?.day, early = ahead[0] && ahead[0].n !== n ? ahead[0] : undefined;
     // "The last day of the month", read in February, is the 28th. It is no other day than the 31st. "From March" keeps the 5th, and begins there.
-    const day = d.when.day, short = !!day && !d.days?.monthDay && r.freq === 'month' && asOften(r, rule) && addDays(day, 1).endsWith('-03-01') && monthDay(r) > +day.slice(8), keeps = short || (!!d.anyDay && asOften(r, rule)), start = short ? day : d.when.month ? `${d.when.month}-01` : d.when.week ?? '', first = keeps ? ahead.find((x) => x.day >= start)?.day ?? ahead[0]?.day ?? firstOf(c, t, r) : firstOf(c, t, rule);
+    const day = d.when.day, short = !!day && !d.days?.monthDay && r.freq === 'month' && asOften(r, rule) && addDays(day, 1).endsWith('-03-01') && monthDay(r) > +day.slice(8), keeps = short || (!!d.anyDay && asOften(r, rule)), start = short ? day : d.when.month ? `${d.when.month}-01` : d.when.week ?? '', late = start && start < c.today ? c.s.between(start, c.today).filter((h) => h.thing === t.id && h.act === 'do' && h.state === 'planned' && !!h.slot && h.slot >= start).map((h) => h.slot!).sort()[0] : undefined, first = keeps ? late ?? ahead.find((x) => x.day >= start)?.day ?? ahead[0]?.day ?? firstOf(c, t, r) : firstOf(c, t, rule);
     // What is to be paid before the new one begins stays, and that is said.
     const stays = ahead.some((x) => !givesWay(r, rule, x.day, first));
     const same = n === minor && (keeps || (sameDays(r, rule) && ((r.every ?? 1) === 1 || !next || onIt(rule, next)) && (!day || !next || (early ? day >= next : day <= next)))) && (!d.when.untilDay || d.when.untilDay === r.until) && (!d.when.at || d.when.at === r.at) && (of === undefined || t.about === of);

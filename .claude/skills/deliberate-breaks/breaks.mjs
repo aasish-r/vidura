@@ -2,20 +2,30 @@
 // breaks.mjs <list.mjs> [words] [--lines] [--at-once N] [--times N] [--seconds N]: breaks one promise at a time and expects its test to notice. For tests that run with `node --test`.
 // No file is changed: the fault is put in while Node loads the code. So several run side by side, also beside somebody's work.
 //   caught   the named test ran and failed (it says so when no check failed but the test threw)      MISSED   it passed with the promise broken
+//   VOID     with the fault in it the file cannot be read, so any test that loads it fails: that proves nothing
 //   CRASHED  the test never ran, or ran out of time (180 seconds, or --seconds): that proves nothing
 //   CHANCE   with --times: caught in some of the runs and not in others, so its test does not hold the promise
 //   STALE    the line to break is not there once, the fault was never loaded, or the test does not pass with nothing broken
 // The list: export default [{ what, file, from, to, test, name }], paths from the root of the repository. `name` is a part of the test's name.
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { appendFileSync, mkdtempSync, existsSync, readFileSync, realpathSync, rmSync } from 'node:fs';
-import { registerHooks } from 'node:module';
+import { registerHooks, stripTypeScriptTypes } from 'node:module';
 import { availableParallelism, tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import vm from 'node:vm';
 
 if (process.env.BREAK_ONE) {                                 // inside the test's own process, before the test
   const { url, from, to, seen } = JSON.parse(process.env.BREAK_ONE);
   registerHooks({ load: (u, context, next) => { const got = next(u, context); if (u.split('?')[0] !== url) return got; appendFileSync(seen, 'x'); return { ...got, source: String(got.source).replace(from, () => to) }; } });
+} else if (process.env.BREAK_READ) {                         // a process of its own, because Node reads a module without running it only with a flag
+  const ways = [(code) => new vm.SourceTextModule(code), (code) => new vm.Script(`(function () {${code}\n})`)], whole = new Map();
+  const wrong = (way, file, code) => { try { way(/\.[cm]?ts$/.test(file) ? stripTypeScriptTypes(code) : code); return ''; } catch (e) { return e.message.trim().split('\n')[0] || 'it cannot be read'; } };
+  console.log(JSON.stringify(JSON.parse(readFileSync(0, 'utf8')).map(({ file, from, to }) => {
+    if (!existsSync(file)) return '';
+    const code = readFileSync(file, 'utf8'); if (!whole.has(file)) whole.set(file, ways.find((w) => !wrong(w, file, code)));
+    const way = whole.get(file); return way ? wrong(way, file, code.replace(from, () => to)) : '';   // a file that cannot be read even without the fault is not judged here
+  })));
 } else await main(process.argv.slice(2));
 
 async function main(args) {
@@ -27,6 +37,11 @@ async function main(args) {
   process.on('exit', () => { running.forEach(end); rmSync(dir, { recursive: true, force: true }); });
   for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => process.exit(130));
   if (!all.length) { console.error(`No break is called "${only}", so nothing is proven`); process.exit(2); }
+
+  // A file that is loaded late, by an import inside a test, fails that test under its own name when it cannot be read. So this is asked before, and not seen in the output.
+  const reader = spawnSync(process.execPath, ['--experimental-vm-modules', import.meta.filename], { env: { ...process.env, BREAK_READ: '1' }, input: JSON.stringify(all), encoding: 'utf8', maxBuffer: 1e9 });
+  if (reader.status !== 0) { console.error(`Whether the faults can be read could not be asked, so nothing is proven\n${reader.stderr}`); process.exit(2); }
+  const unread = JSON.parse(reader.stdout);
 
   const run = (b, i) => new Promise((done) => {
     const seen = path.join(dir, `${i}`), { NODE_TEST_CONTEXT: _, ...env } = process.env, broken = i !== undefined;
@@ -46,6 +61,7 @@ async function main(args) {
     if (n !== 1) return ['STALE', `the line to break is there ${n} times`];
     if (b.from === b.to) return ['STALE', 'it changes nothing'];
     if (!existsSync(b.test) || (quick && !readFileSync(b.test, 'utf8').includes(b.name))) return ['STALE', 'the name of its test is not in that file'];
+    if (unread[i]) return ['VOID', `with the fault its file cannot be read: ${unread[i]}`];
     if (quick) return ['there', ''];
     const k = `${b.test} ${b.name}`; if (!healthy.has(k)) healthy.set(k, run(b));
     const before = await healthy.get(k); if (before.how !== 'passed') return ['STALE', `with nothing broken its test ${before.how}${before.why}`];

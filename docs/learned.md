@@ -9,7 +9,7 @@ Team L1 keeps this page. A skill steers every agent that comes later, so each on
 | What | For | How it was proven | Last used |
 | --- | --- | --- | --- |
 | `blind-reading` | Judging what a model writes, or comparing two models | Round 1: without it the known mistake was made again. Round 3: the script takes one writer alone and asks for the screens. Same result as before, a third fewer calls. Round 5: two lines about filters, asked for by the lead, not tried on an agent | 22 Dec 2026, by L1 |
-| `deliberate-breaks` | A runner for deliberate faults that changes no file | Round 1: four times as fast, one void break and one weak test found. Round 2: it no longer leaves an endless test running when it is stopped. Round 4: one more reason for a missed break, from a real case, not tried on an agent. Round 5: a sixth to a quarter faster, same verdicts | 24 Dec 2026, by L1 |
+| `deliberate-breaks` | A runner for deliberate faults that changes no file | Round 1: four times as fast, one void break and one weak test found. Round 2: it no longer leaves an endless test running when it is stopped. Round 4: one more reason for a missed break, from a real case, not tried on an agent. Round 5: a sixth to a quarter faster, same verdicts. Round 8: a fault that cannot be read is `VOID`; before, it could pass as caught | 24 Dec 2026, by L1 |
 | `joining-branches` | A script: which branches clash, and what a merge joined wrongly without a conflict | Round 3: on 92 real merges it found all five with doubled entries, in about two seconds each. An agent without it found the same by hand, so only the script and a page on how to read it are kept | 22 Dec 2026, by L1 |
 
 ## Thrown out
@@ -50,6 +50,10 @@ Team L1 keeps this page. A skill steers every agent that comes later, so each on
 - On 24 December the architect took each of 28 rules out of the long line that calls them. For twelve no test turned red, though nearly all had tests of their own: those call the rule by its name. A merge that loses one word there would not have been seen.
 - When you plant faults for a rule, take out its **call** as well, and test one sentence through the whole way. All four agents of round 7, asked to plant faults, did so by themselves. The tests written with those twelve rules did not.
 - Before you call something unguarded, run the tests of the packages that use it. Two of the gaps our trial found in one package were guarded from another.
+
+**A planted fault can be noticed for the wrong reason**
+- On 24 December three of 12 faults said "caught" and did not prove their promise. One left a file that could not be read; the runner names that now. One took away a name that a later line used ("e is not defined"). In the third the secret was still hidden by a second check, and the test failed because harmless words were hidden too.
+- Read once why each test failed: the check that fails has to be the one about the promise. All four agents of round 8 did so by themselves. The lists had stood like this for days, because a list that says "all noticed" is not read.
 
 **What a green test of examples does not say**
 - A list of examples proves the examples. 145 sentences about medicines were green while a tablet for "2 pm" was set for 02:00. For hours, days and amounts go through the whole table.
@@ -204,3 +208,26 @@ Read: the board since round 6, proposal 042, the unblocker's page, and what was 
 - The first task pointed at the file with the calls, which helped both. That is why there was a second one, which did not.
 - `shares` and `takings` are no gaps: tests of the engine guard them. `shares` was tried on 6eb6eabe, `takings` only looked up in the list of planted faults.
 - **What came of it:** the agents of the second task found faults in the rules themselves. Played again on 6eb6eabe through the whole way, with the model's answers written by hand, they are on the board.
+
+## Round 8, 24 December 2026, afternoon
+
+Read: the board since round 7, the proposals 044 to 047, and what was mended since. Chosen: one thing. The hourly session and the architect had found planted faults that left a file nobody can read and still counted as caught.
+
+**Deliberate breaks, the runner.** Ours had the same hole. It looked whether the named test ran, but a test that loads the file late, by an import inside it, does run and fails under its own name.
+- Eight made-up faults: the old runner called four that cannot be read "caught". The new one calls them `VOID`, and the other four as before. It asks Node to read each broken file before any test starts, so a name that is declared twice is found too, which taking out the types alone does not show.
+- The engine's list on `build/issue-96` e811b0cf, `--lines`, 1,268 faults: one `VOID`, "a dose of today that waits for its yes is silent", in 9 seconds. The old runner calls it caught, without a hint. The nine it calls `STALE` have their tests in a second file that the engine's own runner knows of.
+- The whole list was **not** run with the new runner. It was stopped after about 300 faults with the old one. How a test is judged was not changed.
+- A type check of the same list found one fault in 1,268 that leaves a missing name. Too rare for a check of its own.
+
+**With agents.** The case: 12 faults of that list, all "caught" by the old runner. Which promises are really guarded? Two pairs, asked in two ways; one side had the new skill, the other that of round 5.
+
+| | | Wrong entries found | Calls, as they counted |
+| --- | --- | --- | --- |
+| Asked to doubt the list | old | 3 | 11 |
+| | new | 3 | 11 |
+| Asked to run it and say if the promises are guarded | old | 3 | 9 |
+| | new | 3 | 10 |
+
+- **No difference.** Those with the old skill read every failure and found the unreadable file by hand. A sentence about names that are gone was taken out of the skill again.
+- The mend of the runner stays all the same: its answer was false, and in CI nobody reads the failures behind "caught".
+- **What came of it:** "a secret in an answer is kept" is caught for the wrong reason, and still stands so on `build/issue-97`. It is on the board.

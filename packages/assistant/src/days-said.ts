@@ -61,6 +61,11 @@ export function oneDay(raw: string, today: Day): { day: Day; as: string } | unde
   }
   return all.length === 1 ? all[0] : undefined;
 }
+/** The answer to "which day": a date and nothing beside it. "5 January", "January 5th", "the 5th". */
+export function dateAlone(text: string, today: Day): Day | undefined {
+  const m = /^(?:on )?(?:the )?(?:(\d{1,2})(?:st|nd|rd|th)?(?: of)? (\p{L}{3,})|(\p{L}{3,}) (?:the )?(\d{1,2})(?:st|nd|rd|th)?|(\d{1,2})(?:st|nd|rd|th))$/iu.exec(text.trim()); if (!m) return undefined;
+  const name = m[2] ?? m[3], month = name ? monthOf(name) : undefined; return name && !month ? undefined : dateOf(+(m[1] ?? m[4] ?? m[5]), month, today);
+}
 const TILL = '(?:until|till|til|up to|hasta|ate|jusqu au|jusqu a|jusqu|bis|bis zum|fino al|fino a)';
 /** What says that it is not simply every day, when nothing above has used it: a week, a month, a day by its name, so many days, "alternate", "twice a week". */
 const ODD = new RegExp(`(?<=^| )(?:(?:twice|thrice|\\S+ times|\\S+ days?) (?:an?|per|in an?|in the|in|every|each) (?:WK|MO|YR)|(?:${EV} |on )?(?:the )?(?:first|second|third|fourth|last|1st|2nd|3rd|4th) D\\d(?: (?:of|in) (?:${EV} |the )?MO)?|WK|MO|YR|D\\d|${TILL} \\S+|(?:${EV} )?(?:other|alternate\\w*|alternating|second|third|zweiten|dritten|doosre|dusre|biweekly|bimonthly|fortnight\\w*|twice weekly|odd|even)|(?:${EV} )?\\d{1,3} (?:days?|din|dias|jours|tage?n?|giorni|dagen|dagar|dage|dni|dnu|napon?|zile|днеи|дня|дни|днів|дні|gun|gunde|hari|ngay|araw|siku|roju\\w*|natkal\\w*|nal\\w*|dina\\w*|divas\\w*|يوم|ايام|روز|دن|ימים|μερες|ημερες|日|天|일|วัน))(?= |$)`, 'g');

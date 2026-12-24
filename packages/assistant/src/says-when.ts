@@ -1,3 +1,25 @@
 // Does a sentence say a day or how often, in a way that the short patterns of the reader would lose? It costs nothing, so every sentence may ask it; the reading itself is fetched (when-said.ts).
 const WHEN = /(?<!\p{L})(?:every|each|weekly|monthly|yearly|annually|fortnightly|quarterly|weekdays?|weekends?|alternate|except|unless|until|till|once an?|twice an?|day after tomorrow|from now|(?:in|after) (?:\d+|an?|half an|one|two|three|four|five|six|seven|eight|nine|ten) (?:minutes?|mins?|hours?|hrs?|days?|weeks?)|(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:days?)?(?:,| and| or| &| to| evening| morning| afternoon| night)|\d{1,2}\/\d{1,2})(?!\p{L})|^(?:please )?remind me (?!to |about |of |that )/iu;
 export const saysWhen = (said: string): boolean => WHEN.test(said);
+
+/** Days that have a name of their own. One list, for what asks which day and for what promises a ring (ringing.ts). */
+export const NAMED_DAYS = 'christmas|xmas|easter|eid|diwali|deepavali|holi|pongal|onam|ugadi|navratri|dussehra|ramadan|ramzan|navroz|nowruz|baisakhi|lohri|rakhi|hanukkah|passover|thanksgiving|halloween|birthday|anniversary';
+const PART = '(?:morning|afternoon|evening|night|noon|midnight)', SPAN = "(?:week|weekend|month|year)s?(?!['’])", BEHIND = String.raw`(?=$| (?:about|with|for|to|and|or|at)(?!\p{L}))`, MONTHS = 'jan(?:uary)?|feb(?:ruary)?|march|april?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?';
+const A_DAY = String.raw`(?:${NAMED_DAYS}|new year(?:['’]?s)?|(?:boxing|republic|independence|valentine['’]?s) day|pay ?day|weekends?|\d{1,2}(?:st|nd|rd|th)|${MONTHS}|(?:mon|tues|wednes|thurs|fri|satur|sun)days?)`;
+/** A word of time that is still in the name of what was read with an hour: "call Asha on Christmas", "next week". Then the hour alone does not make it today's (#79).
+ *  It must say when: "about the Sunday lunch", "cake for her birthday", "this month's rent" and "buy the Christmas tree" are what is to be done. */
+const LEFT = new RegExp([
+  String.raw`(?<!\p{L})(?:on|in|at|by|before|after|around|over|during|until|till|next|this|coming|the day (?:before|after))(?: (?:the|my|our|his|her|their|your|next|this|coming|\p{L}+['’]s))*? ${A_DAY}(?: (?:day|eve|${PART}|\d{1,2}(?:st|nd|rd|th)?))*${BEHIND}`,
+  String.raw`(?<!(?:^|(?<!\p{L})(?:for|about|of|to) )(?:the )?)(?<!(?<!\p{L})(?:plan|prepare|review|discuss|sort|organi[sz]e) )(?<!\p{L})(?:next|this|coming) ${SPAN}(?!\p{L})`,
+  String.raw`(?<!\p{L})(?:in|on|at|by) the (?:first|second|third|fourth|last|middle|end|beginning|start)(?: (?:week|weekend|day))?(?: of (?:the |next |this )?(?:week|month|year|${MONTHS}))$`,
+  String.raw`(?<!\p{L})(?:in|after) (?:an?|\d+|some|a few|a couple of) ${SPAN}$`, String.raw` (?:day after|(?<!for )later|some ?day)$`, String.raw` on (?:the )?\d{1,2}(?:st|nd|rd|th)?$`,
+  String.raw` on \p{L}[\p{L}'’]*(?: \p{L}[\p{L}'’]*)? (?:day|eve|jayanti|puja|pooja|purnima)$`,
+].join('|'), 'iu');
+/** One of two dates was read, and the other hangs in the name: "on 5 and". */
+const HANGS = / on (?:the )?\d{1,2}(?:st|nd|rd|th)? (?:and|or|to)$/iu;
+/** More than one hour, and one was read: "at five or six pm", "morning and evening at 7". */
+const HOURS_LEFT = new RegExp(String.raw` (?:(?:at|by) \S+|${PART}) (?:and|or)(?: ${PART})?$`, 'iu');
+/** Nothing where every word of when was read. Where a day or how often is known already, a word of time in the name is part of what is to be done: "buy gifts before Christmas", tomorrow. */
+export const whenLeft = (x: { what: string; day?: string; repeat?: string }): 'day' | 'hour' | undefined => (HOURS_LEFT.test(x.what) ? 'hour' : HANGS.test(x.what) || (!x.day && !x.repeat && LEFT.test(x.what)) ? 'day' : undefined);
+/** A week or a month beside the day in it: "next week on Friday", "next month on the 5th". */
+export const FRAMED = /(?<!\p{L})next (?:week,?|month,?) (?:on )?(?:the )?(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|\d{1,2}(?:st|nd|rd|th))(?!\p{L})|(?<!\p{L})(?:mon|tues|wednes|thurs|fri|satur|sun)day (?:of )?next week(?!\p{L})/iu;

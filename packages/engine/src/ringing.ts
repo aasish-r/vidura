@@ -1,6 +1,7 @@
 // May Vidura say that it will ring? Only where the phone has said yes. Where nothing can ring, the answer itself says so, because a small line under it was not read (#65).
 import { addDays, isDose, isThing, type Rec, type Thing, type Wall } from '@vidura/core';
 import { say, voiceFor } from '@vidura/assistant/lines';
+import { NAMED_DAYS } from '@vidura/assistant/says-when';
 import { DAYS, ringsAt } from './agenda.ts';
 import { rings } from './open-hour.ts';
 import type { Ctx } from './views/types.ts';
@@ -28,7 +29,7 @@ export function askedHere(c: Ctx, said: string, text: string): string {
 const BESIDE = new Set('remind me to of about please pls vidura hey ok okay can could you will the at on by this today tomorrow tonight in morning afternoon evening night noon midnight am pm a m p o clock half past quarter every each day daily monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september october november december jan feb mar apr jun jul aug sep sept oct nov dec st nd rd th one two three four five six seven eight nine ten eleven twelve'.split(' '));
 /** More than one thing, another hour, or a condition: one ring cannot be all of it. Nor can it where a word of time is still in the name, "call Asha on Fridays", because then nobody read it. */
 const MORE = new RegExp(String.raw`\b(?:before|after|until|till|unless|except|every|each|daily|weekly|monthly|yearly|again|once|twice|thrice|times|then|later|soon|now|if|when|whenever|while|between|during|around|from|since|next|last|this|coming|following|alternate|other|(?:second|minute|hour|day|night|week|weekday|weekend|fortnight|month|year|morning|afternoon|evening)s?|noon|midday|midnight|today|tomorrow|tonight|dawn|dusk|sunset|sunrise
-  |(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:days?)?|jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|christmas|xmas|easter|eid|diwali|deepavali|holi|pongal|onam|ugadi|navratri|dussehra|ramadan|ramzan|birthday|anniversary
+  |(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:days?)?|jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|${NAMED_DAYS}
   |o'?clock|half past|quarter (?:past|to)|\d+(?:st|nd|rd|th)|(?:at|by|past|to|or|and) (?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve))\b|\d ?[ap]\.?m\b|\b(?:at|by|on|in) \d|\d:\d|\b(?:and|or|at|to|past|on|by|in|the)$`.replace(/\n\s*/g, ''), 'i');
 /** "on Christmas", "on Republic": a day by its name, at the end of what is to be done. */
 const BY_NAME = /\b[Oo]n \p{Lu}[\p{L}' ]*$/u;

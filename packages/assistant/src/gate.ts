@@ -14,7 +14,7 @@ import { namedIn, namesOne, saysMedicine, saysWhich } from './medicine.ts';
 import { isNumber } from './which.ts';
 import { placesIn, rhythmIn, type Said } from './days-said.ts';
 import type { Rhythm } from './rhythm.ts';
-export { dayOfIt, rhythmOf, timed } from './when-said.ts';
+export { dayOfIt, rhythmOf } from './when-said.ts';
 import { ending } from './shapes.ts';
 
 /** To be asked for a reminder, wherever it stands. "Do not let me forget" is a request and no no. */

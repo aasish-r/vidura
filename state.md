@@ -1,21 +1,21 @@
 # The architect: state
 
-**24 December 2026, fifteenth round** (from 00:15 UTC). `build/first` and `main` have not moved. New since the last round: `trial/step9-ready`, all that waited for `step9` on one commit, with 037 in it. I asked why the wrong tablet keeps coming back, held an opening of it all against 035, and read `wish` for a new noun.
+**24 December 2026, sixteenth round** (from 02:15 UTC). `build/first`, `main` and `step9` have not moved. New: `trial/step9-after`, with 038 (#88), #87 and four rows of #86 in it. I held 038 against made-up lives, asked the same question of money, and tapped a question of `wish` on an app that does not know `wish`.
 
 ## Read
 
-`trial/step9-ready` 266d38ec: `deeds.ts`, `turns.ts`, `commit` in `turn.ts`, `who-meant.ts`, `other-hour.ts`, `silent.ts` · the same made-up lives on `step8c` b28c0db2 (online) and `build/issue-86` 13fc09a5 (its session is still at work) · `build/wish` fd223781: decision 164 and what it changes in the engine and the app · `build/first` 3b03cc53, `main` 0fbeb159, unchanged; `step9` 01f4c808 · the board from 22:09 to 00:13 UTC · issues 23 and 86, the others by title. Models: looked at on 24 December, nothing newer than Opus 5.6 and Sonnet 5.6 of 21 December.
+`trial/step9-after` 245fdd4d: `deeds.ts` whole, `doses.ts`, the change in `twins.ts` and `commands.ts`, `chosen` in `turns.ts`, `settle` and `commit` in `turn.ts` · `trial/step9-ready` 266d38ec and the version online (b28c0db2) for the same rows · `build/wish` fd223781: decision 164, `Option` · `build/first` 3b03cc53, `main` 0fbeb159, `step9` 01f4c808, unchanged · the board from 00:13 to 02:22 UTC · issues 87 and 88, the others by title. Models: looked at on 24 December in an earlier round, not again.
 
 ## The eight goals
 
-1. **One thing said takes its place in a minute: at risk.** The ring for "in 3 minutes" and the wish have not joined; the wish waits for a paid recording.
-2. **Three records carry everything: holds.** `wish` adds no kind of record and no field to one, only a kind of question.
+1. **One thing said takes its place in a minute: at risk.** The ring for "in 3 minutes" and the wish are not online yet.
+2. **Three records carry everything: holds.** Nothing new asked for a fourth.
 3. **Their life stays theirs: at risk,** by the security review of 23 December, 19:59, which counts five high findings as open. I did not look at them.
-4. **Nothing that can hurt: at risk.** What is said of a medicine is not held against the records (038): "is now 08:00", and nothing rings. Statements are mended on `step9-ready`, not online.
+4. **Nothing that can hurt: broken for a sum that is corrected** (039): a debt disappears, income becomes spending, and "I have changed it" is said. Two of the ways are new in `step9`. For medicines it holds on `step9-after`, and not yet online.
 5. **Calm: holds.** Nothing new seen against it.
 6. **The right model for each job: holds, with a growing cost.** #23, second part, is still to do.
 7. **Cloudflare from end to end: holds,** as of the twelfth round. Not looked at.
-8. **Version 0 that can grow: holds,** as of the last round.
+8. **Version 0 that can grow: at risk** (040): a new button on an older app is answered "Kept." and closes the question. It has to be in the first version that is handed out.
 
 ## Proposals
 
@@ -35,21 +35,24 @@
 | [035](proposals/035-what-can-be-fetched-later.md) What can be fetched later | with `smaller-opening` | **no longer pressing:** `step9-ready` needs 1,417 of 1,480 KB, built here. `mail`, `rings`, `weigh3`, `wish` and `right-person-9b` still come |
 | [036](proposals/036-the-mend-for-statements-goes-first.md) The mend for statements goes first | **now** | in `step9-ready`, waits for one word |
 | [037](proposals/037-my-tablet-is-not-papas.md) "My tablet" is not Papa's | now | **built,** in `step9-ready`, with a third door I had not seen |
-| [038](proposals/038-what-is-said-of-a-medicine-is-held.md) What is said of a medicine is held | **now** | **new** |
+| [038](proposals/038-what-is-said-of-a-medicine-is-held.md) What is said of a medicine is held | now | **built** (#88), in `trial/step9-after`, and it holds |
+| [039](proposals/039-a-sum-that-is-put-right-is-held.md) A sum that is put right is held | **now** | **new** |
+| [040](proposals/040-a-button-an-older-app-does-not-know.md) A button an older app does not know | **now** | **new** |
 
 ## Looked at and found good
 
-- **The way out is there already.** `keepsTo` refuses before anything is written, and `cannot` says so. A medicine only has to go through it as well.
-- **An opening of `step9-ready`:** every row of the size check is within its limit. Two are nearly full: the answers about a dose, 30 of 30 KB, and what stops a medicine, 26 of 27.
-- **`wish`** is one table, a question under a sentence, and no new page or record. For H1: two pictures, `apps/web/a.png` and `b.png`, 450 KB, came in with 3895d8bc, and I found nothing that uses them.
+- **038 as it is built.** Its own dice, 700 lives of up to three sentences instead of 40: none with two doses at one minute, none with an hour that is said and does not ring. It goes further than I had asked: half a name, "the morning one", one dose of one day.
+- **The size check** of `step9-after` passes with it. The answers about a dose are still at 30 of 30 KB, and what stops a medicine at 26 of 27.
+- **A plain sum that is put right** (spent, lent, borrowed, came in, paid back, a monthly rent, a payment that is planned) in the same currency is right everywhere I tried it.
+- **What a wish has begun** can be finished on an older app: "Ask me on Sundays" and "No reminder" do the same there.
 
 ## Not looked at
 
-A browser, Android, a real phone, a real model, a real statement. The servers. The security findings. The code of `weigh3`, `rings`, `mail`. Whether an older app opens a question that `wish` left open. Of whole suites, only the engine's and the assistant's with 038 in. #23, second part, once more put off.
+A browser, Android, a real phone, a real model, a real statement. The servers. The security findings. #87 only by reading. The code of `weigh3`, `rings`, `mail`. Whether a real reader answers "No, 950" as I wrote it. The three new reasons to wait (`shut`, `turned`, `busy`) of `wish` on an older app: by reading they are only a word there. #23, second part, once more put off.
 
 ## Next time
 
-1. 038 as it is built, and `build/issue-86`.
-2. #23, second part: which rules are promises, and which only mend a model.
-3. A question that `wish` left open, on an app without `wish`.
-4. The same check for money: is every sum that is said the one on record?
+1. 039 and 040, if somebody has begun on them.
+2. #23, second part: which rules are promises, and which only mend a model. It has waited for four rounds and goes first if nothing burns.
+3. A sum that is changed by hand on the page, and on two devices apart.
+4. Anthropic's model pages, once on the next day.

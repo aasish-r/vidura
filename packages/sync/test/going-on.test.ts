@@ -124,6 +124,10 @@ const hole = (w: World, at: number) => { const { boxes } = w.space.live ?? {}, i
 // Both found by the random test below. The box in which a device said what it lacks went bad as well, so nobody heard it, and each waited for the others.
 const UNHEARD = ['c write s,a write p,a fold,a hole,a write p,c forget s,b round,a spoil p 6,a forget p,a write p,a write p,a spoil p 4,a write p', 'c write p,c fold,a hole,a write p,b write p,a spoil p 1,c fold,a spoil p 5,a write p,a write p,a write p,a write p'];
 for (const [i, s] of UNHEARD.entries()) test(`what a device said in a box that went bad is said again, and all hold the same in the end (${['a forget was in one of them', 'words were in all of them'][i]})`, async () => { const w = await lived(story(s)); assert.deepEqual(w.devices.map((d) => d.sync.lacks), [false, false, false]); await folds(w); });
+test('one that lacks part of a snapshot says that it has a box it read after that: the other one waits for this word, and in the end both hold all of it (#101)', async () => {
+  // Without it nobody folded, and words that only the later device had were on one of the two for good.
+  const w = await lived(story('a write p,a fold,a hole,b write p,a fold,a hole,b write p,a write p,a hole,b write p,a late p 1,a write p,a leave,a write p,a write p')); assert.deepEqual(w.devices.map((d) => d.sync.lacks), [false, false]); assert.equal(Object.values(w.devices[0].words('p')).includes('p0'), true, 'the first words were never replaced: nobody loses them'); await folds(w);
+});
 test('whatever box is spoiled, and whoever reads it: as long as one device has it, all hold the same in the end', async () => {
   await fc.assert(fc.asyncProperty(fc.array(fc.record({ who: fc.nat(2), what: fc.constantFrom('write', 'write', 'round', 'spoil', 'hole', 'forget', 'fold', 'reopen'), id: fc.constantFrom('p', 'q', 'r', 's'), at: fc.nat(6) }), { minLength: 5, maxLength: 40 }), async (steps) => {
     const w = await lived(steps); assert.deepEqual(w.devices.map((d) => d.sync.lacks), [false, false, false]);

@@ -230,5 +230,7 @@ export const MUTANTS: Mutant[] = [
   m('going', SYNC, 'a full day is not asked again at once', "if (why === 'full') this.#foldAfter = this.#o.now() + 3_600_000;", ''),
   m('going', SYNC, 'a file goes under the new key', "if (r.no !== 'old-key' || tries > 3) throw new Refused(r.no);", "if (r) throw new Refused(r.no);"),
   m('going', SYNC, 'two large changes do not share a box', '(!size || size + all[changes.length].length <= CHANGE_MAX)', 'all'),
+  m('going', SYNC, 'one that reads again says that it has a box it read since then', '(most(missing?.had, m.read)[x[0]] ?? 0) >= x[1]', '((missing?.had ?? m.read)[x[0]] ?? 0) >= x[1]'),
+  m('going', SYNC, 'one that reads again for the second time keeps what it read in between', 'had: most(m.missing!.had, m.read) }', 'had: m.missing!.had ?? m.read }'),
   m('going', MERGE, 'a long life has larger parts and not more', 'Math.max(SIZE, Math.ceil((2 * all) / MOST))', 'SIZE'),
 ];

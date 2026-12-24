@@ -2,4 +2,4 @@
 // If it does not come, nothing is stopped: the words are kept and it rings on.
 export { offAlone, offAsks, offFirst, startAgain } from './dose-off.ts';
 export { ringsOn } from './silent.ts';
-export { firstHeard, stopSure } from './stop-sure.ts';
+export { daySaid, firstHeard, stopSure } from './stop-sure.ts';

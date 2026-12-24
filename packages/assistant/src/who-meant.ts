@@ -25,7 +25,7 @@ const OTHER = whole("s?he(?= \\p{L})(?! \\p{L}+(?:[ai]do|cho|sto)(?!\\p{L}))|his
 /** Whoever says it took it: then it is one's own, also when Papa is spoken to. "I gave Papa his" is not that. */
 const I_TOOK = whole("I(?:['’]ve| have| just| already| did not| didn['’]?t)* (?:took|taken?|had|skipped|missed)|(?:maine|मैंने)(?!.* (?:d[ie]|diya|khila\\w*|दी|दिया|खिला\\p{M}*)(?!\\p{L}|\\p{M}))|ich habe(?!.*gegeben)|j['’]ai pris|tomé|tomei|ho preso");
 /** What stands right before a name that is not meant, and right behind it. */
-const LESS = /(?<!\p{L})(?:not|nicht|non|pas|except|instead of|than|statt|sauf|au lieu d[eu]|en vez de|excepto|außer)(?: (?:the|my|l[ea]|el|die|de|il))? $/iu, LESS_BEHIND = /^ (?:nahin?|नहीं)\s*(?:$|[,.;])/iu;
+const LESS = /(?<!\p{L})(?:not|nicht|non|pas|except|instead of|than|statt|sauf|au lieu d[eu]|en vez de|excepto|außer)(?: (?:the|my|l[ea]|el|die|de|il))? $/iu, LESS_BEHIND = /^ (?:(?:nahin?|नहीं)\s*(?:$|[,.;])|(?:(?:tablet|goli|dawa|dawai) )?(?:ki|ke|की|के) (?:jagah|badle|bajaye?|जगह|बदले|बजाय)(?!\p{L}|\p{M}))/iu;
 /** No tablet that is on record: one for a headache. And no mark at all: stopped, bought, lost. */
 const ILL = whole('(?:for|gegen|contre|pour|para|contra|per) (?:\\S+ )?(?:headache|migraine|pain|fever|cold|cough|kopf\\p{L}*|\\p{L}*schmerz\\p{L}*|fieber|dolor|fiebre|dor|febre|douleur|fièvre|tête|testa|febbre)|sir ?dard|bukhar|सिर ?दर्द|बुखार');
 const NO_MARK = whole('arr[êe]te\\w*|stop|quit|smett\\w*|(?:threw|lost|bought) (?:my|the|an?)'), TAKEN = whole('took|taken|had|pris|genommen|preso');

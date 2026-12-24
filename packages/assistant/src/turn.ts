@@ -270,10 +270,10 @@ function asSaid(x: Act, said: string): Act {
 async function daySaidOf(x: Act, said: string, h: Hands): Promise<{ x: Act; other?: string }> { return !['task', 'event'].includes(x.do) || x.repeat || x.until || saysNo(said) ? { x } : (await gate()).dayOfIt(x, said, h.me.today); }
 /** The day of what a model gave an hour and no day: read by the phone, or asked. Nothing where the sentence says no day at all, or says today. */
 async function dayLeftOut(x: Act, said: string, h: Hands): Promise<Pick<Read, 'lost' | 'could' | 'both'> & { day?: string } | undefined> {
-  const rules = await daysSaid(); if (saysNo(said) || rules.TOO.test(said) || /aujourd['’]hui/i.test(said) || !['task', 'event'].includes(x.do) || rules.placesIn(said, h.me.today).places.some((p) => p.from === h.me.today && p.to === p.from)) return undefined;
+  const rules = await daysSaid(); if (saysNo(said) || rules.TOO.test(said) || /aujourd['’]hui|(?<!\p{L})(?:now|tonight|this (?:morning|afternoon|evening))(?!\p{L})/iu.test(said) || !['task', 'event'].includes(x.do) || rules.placesIn(said, h.me.today).places.some((p) => p.from === h.me.today && p.to === p.from)) return undefined;
   const here = readHere(said, { today: h.me.today, open: [], medicines: h.me.medicines, names: namesOf(h.me) }), g = await withWhen(here?.tier === 'pattern' && here.acts.length === 1 && here.acts[0].time ? here : null, said, h, (s) => { const e = ending(clocked(s), h.me.today); return e?.what ? act('task', { ...e }) : null; }); if (g?.lost) return { lost: true, ...(g.could ? { could: g.could } : {}), ...(g.both ? { both: true } : {}) };
   if (g?.acts[0]?.day) return { day: g.acts[0].day };
-  return (await import('./left-behind.ts')).whenUnread(said, x.what) ? { lost: true } : undefined;
+  return (await import('./left-behind.ts')).whenUnread(said, x.what, whenLeft) ? { lost: true } : undefined;
 }
 const CLOCK_AT = /^\d\d:\d\d$/;
 /** "I have taken the BP tablet": read here only when every word of it is understood (said-taken.ts). Those rules come with every opening, for somebody who has a tablet on record. */

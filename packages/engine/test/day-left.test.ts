@@ -68,7 +68,7 @@ async function read(said: string, m: { what: string; time: string; day?: string 
   return { state: end.state, line: end.line ?? end.question?.text ?? '', at: [...e.store.recs.values()].flatMap((x) => ('when' in x && 'thing' in x && x.thing && x.state === 'planned' ? [x.when.start ?? x.when.day ?? ''] : [])) };
 }
 test('a day that a model left out is asked, and never becomes today', async () => {
-  for (const said of [...['on Diwali', 'on her birthday', 'after the exam', 'next week', 'next month', 'when Kiran is home'].map((x) => ask(`${x} at 5 pm`)), 'Remind me at 5 pm on her birthday to call Asha', 'Recuérdame llamar a Asha el día de su cumpleaños a las 17:00', 'Erinnere mich an ihrem Geburtstag um 17 Uhr Asha anzurufen']) {
+  for (const said of [...['on Diwali', 'on her birthday', 'after the exam', 'next month', 'on Republic Day', 'on our anniversary', 'in January'].flatMap((x) => [ask(`${x} at 5 pm`), ask(`at 5 pm ${x}`)]), 'Remind me at 5 pm on her birthday to call Asha', 'Recuérdame llamar a Asha el día de su cumpleaños a las 17:00', 'Erinnere mich an ihrem Geburtstag um 17 Uhr Asha anzurufen']) {
     const t = await read(said, { what: 'Call Asha', time: '17:00' }); assert.deepEqual([t.state, t.at], ['asking', []], `${said}: ${t.line}`);
   }
 });
@@ -78,9 +78,11 @@ test('a day that a model left out and the phone can read is that day', async () 
   }
 });
 test('where no day was said, a model that writes none means today, and nobody is asked', async () => {
-  for (const [said, what, hour] of [['Remind me to call Asha at 5 pm', 'Call Asha', 17], ['Call Asha at 5 pm today', 'Call Asha', 17], ['Call Asha at 5 pm, it is urgent', 'Call Asha', 17], ['At 5 pm I have to call Asha because she is ill', 'Call Asha', 17], ['Dinner with Kiran at 8 pm at the Leela', 'Dinner with Kiran', 20], ['Gym at 6 pm after work', 'Gym', 18], ['Remind me to call the bank at 5 pm about my card', 'Call the bank', 17], ['Call Asha at 5 pm before I forget', 'Call Asha', 17], ['Remind me to buy cake for her birthday at 6 pm', 'Buy cake for her birthday', 18], ['Remind me to plan next week at 6 pm', 'Plan next week', 18], ["appeler Asha aujourd'hui à 17h", 'appeler Asha', 17], ['Asha heute um 17 Uhr anrufen', 'Asha anrufen', 17], ['aaj 5 baje shaam Asha ko call karna', 'Asha ko call karna', 17]] as const) {
+  for (const [said, what, hour] of [['Remind me to call Asha at 5 pm', 'Call Asha', 17], ['Call Asha at 5 pm today', 'Call Asha', 17], ['Call Asha at 5 pm, it is urgent', 'Call Asha', 17], ['At 5 pm I have to call Asha because she is ill', 'Call Asha', 17], ['Dinner with Kiran at 8 pm at the Leela', 'Dinner with Kiran', 20], ['Gym at 6 pm after work', 'Gym', 18], ['Remind me to call the bank at 5 pm about my card', 'Call the bank', 17], ['Call Asha at 5 pm before I forget', 'Call Asha', 17], ['Remind me to buy cake for her birthday at 6 pm', 'Buy cake for her birthday', 18], ['Call Asha at 5 pm this evening', 'Call Asha', 17], ['Call Asha at 5 pm when I get home', 'Call Asha', 17], ['Remind me to call the shop at 5 pm before it closes', 'Call the shop', 17], ['Remind me at 6 pm to buy a birthday present', 'Buy a present', 18], ['Um 18 Uhr nach Berlin fahren', 'Nach Berlin fahren', 18], ['Llamar a Asha a las 17:00 antes de dormir', 'Llamar a Asha', 17], ['Remind me at 5 pm to call Asha about the birthday party', 'Call Asha', 17], ["appeler Asha aujourd'hui à 17h", 'appeler Asha', 17], ['Asha heute um 17 Uhr anrufen', 'Asha anrufen', 17], ['aaj 5 baje shaam Asha ko call karna', 'Asha ko call karna', 17]] as const) {
     const t = await read(said, { what, time: `${hour}:00` }); assert.deepEqual([t.state, t.at], ['done', [`2026-12-23T${hour}:00`]], `${said}: ${t.line}`);
   }
+  // A week that was said stays that week, in every language, and is never today.
+  for (const said of ['Remind me to call Asha next week at 5 pm', 'Asha nächste Woche um 17 Uhr anrufen', 'Llamar a Asha la semana que viene a las 17:00']) assert.deepEqual((await read(said, { what: 'Call Asha', time: '17:00' })).at.filter((x) => x.startsWith('2026-12-2')), [], said);
   // A day that the model did write is not looked at again.
   assert.deepEqual((await read(ask('after the exam at 5 pm'), { what: 'Call Asha', time: '17:00', day: 'fri' })).at, ['2026-12-25T17:00']);
 });

@@ -52,14 +52,14 @@ const NTH = re(`(?:on )?(?:the |el |le |il |am |dia )?(\\d{1,2})(?:st|nd|rd|th|e
 const TURNS = /(?<!\p{L})(?:next|last|previous|past|by|before|until|till|after|since|from|ago|every|each|not|never|no|than|proximo|proxima|pasado|pasada|passado|passada|que vem|prochaine?|derniere?|nachsten?|letzten?|prossim[oa]|scors[oa]|bis|vor|nach|seit|ab|avant|apres|depuis|jusqu|des|antes|despues|depois|desde|ate|hasta|prima|dopo|fino|tak|se|pehle|baad|agle|agla|pichhl[ea]|varaku|munde|tarvata)(?!\p{L})/u;
 /** The one day that a sentence says: a day of the week, tomorrow, or a date. Two of them, or one with a word that turns it, are none, and neither is a name: "Black Friday". */
 export function oneDay(raw: string, today: Day): { day: Day; as: string } | undefined {
-  const said = raw.normalize('NFC'), t = [...said.matchAll(/[\p{L}\p{M}]+|\d+/gu)].map((m) => m[0]), all: { day: Day; as: string }[] = []; if (TURNS.test(bare(said))) return undefined;
+  const said = raw.normalize('NFC'), t = [...said.replace(/(?<!\d)\d{1,2}:\d{2}(?!\d)/g, ' at ').matchAll(/[\p{L}\p{M}]+|\d+/gu)].map((m) => m[0]), all: { day: Day; as: string }[] = []; if (TURNS.test(bare(said))) return undefined;
   for (const [i, w] of t.entries()) {
     const d = /^sat$/i.test(w) && /^ba?je/i.test(t[i + 1] ?? '') ? undefined : dayOf(w), b = bare(w), before = t[i - 1] ?? '', behind = t[i + 1] ?? '', month = b.length > 2 ? MONTHS().get(b) : undefined;
-    // "At 5 pm on March 14", "March the 14th": the figure behind the month is the day, and the one in front of it is the hour.
-    const follows = /^\d{1,2}$/.test(behind) ? behind : /^the$/i.test(behind) && /^(?:st|nd|rd|th)$/.test(t[i + 3] ?? '') ? t[i + 2] : '';
+    // "At 5 pm on March 14", "March the 14th": the figure behind the month is the day, where the one in front of it is an hour or there is none. "Le 1er mars 17h" stays the first.
+    const follows = /^\d{1,2}$/.test(behind) ? behind : /^the$/i.test(behind) && /^(?:st|nd|rd|th)$/.test(t[i + 3] ?? '') ? t[i + 2] : '', first = /^(?:on|at|am|pm|m|clock|baje|uhr|h|hrs?)$/i.test(before) || ![2, 3].some((k) => /^\d{1,2}$/.test(t[i - k] ?? ''));
     if (d && !d.many) { if (/^(?:sat|sun|wed|mar)$/i.test(w) && !/^(?:on|this)$/i.test(before)) return undefined; if (i && /^\p{Lu}/u.test(before) && i > 1) return undefined; all.push({ day: addDays(today, ((d.i - dow(today) + 7) % 7) || 7), as: ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][d.i] }); }
     else if (TOMORROW().has(b)) all.push({ day: addDays(today, 1), as: 'tomorrow' });
-    else if (month && (/^\d{1,2}$/.test(before) || /^(?:st|nd|rd|th|of|de)$/.test(before) || follows)) { const n = /^\d{1,2}$/.test(before) ? +before : follows && !/^(?:st|nd|rd|th|of|de)$/.test(before) ? +follows : /^\d{1,2}$/.test(t[i - 2] ?? '') ? +t[i - 2] : /^\d{1,2}$/.test(t[i - 3] ?? '') ? +t[i - 3] : +behind, day = n ? dateOf(n, month, today) : undefined; if (!day || /^\d{4}$/.test(behind)) return undefined; all.push({ day, as: day }); }
+    else if (month && (/^\d{1,2}$/.test(before) || /^(?:st|nd|rd|th|of|de)$/.test(before) || follows)) { const n = /^\d{1,2}$/.test(before) ? +before : follows && first ? +follows : /^\d{1,2}$/.test(t[i - 2] ?? '') ? +t[i - 2] : /^\d{1,2}$/.test(t[i - 3] ?? '') ? +t[i - 3] : +behind, day = n ? dateOf(n, month, today) : undefined; if (!day || /^\d{4}$/.test(behind)) return undefined; all.push({ day, as: day }); }
   }
   return all.length === 1 ? all[0] : undefined;
 }

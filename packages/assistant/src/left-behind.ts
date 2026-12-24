@@ -40,12 +40,10 @@ export function asNote(piece: string, { bare }: Pick<Days, 'bare'>): { note?: st
   const place = PLACE.exec(s); if (!place) return { left: piece }; const n = place[0].split(' ').length; if (n >= ts.length) return { note: piece };
   const rest = asNote(piece.slice(ts[n].index), { bare }), front = piece.slice(0, ts[n - 1].index + ts[n - 1][0].length); return rest.left ? { note: front, left: rest.left } : { note: piece };
 }
-/** A birthday, in the languages we read, and what hangs on something else: "after the exam", "when Kiran is home". What only names an hour of the same day is none of them: "after work", "before lunch". */
-const BIRTHDAY = /(?<!\p{L})(?:birthday|cumpleaños|geburtstag|anniversaire|aniversário|compleanno|janam ?din|जन्मदिन)(?!\p{L})/iu;
-const HANGS_ON = /(?<!\p{L})(?:after|before|when|once|as soon as|cuando|después de|antes de|nach|wenn|sobald|quand|après|avant|quando|depois|dopo|prima)(?: (?:the|my|our|his|her|their|i|we|he|she|el|la|mi|los|der|dem|die|das|meiner|meinem|le|les|mon|ma|a|o|il|del|della|dell))*(?: (?!at |um |a las )[\p{L}'’]+)/giu;
-const SAME_DAY = / (?:work|office|school|college|class|gym|yoga|breakfast|lunch|dinner|supper|tea|coffee|bath|bed|bedtime|sleep|sunset|sunrise|dark|noon|midnight|that|this|it|then|forget|trabajo|comer|cenar|arbeit|schule|essen|travail|école|lavoro|cena|trabalho|jantar|hause)$/iu;
-/** Is a word of when left in the sentence that stands neither in the day nor in the name that was read? For a reader that wrote an hour and no day. */
-export function whenUnread(said: string, what: string): boolean {
-  const name = what.toLowerCase(), t = said.normalize('NFC'), born = BIRTHDAY.exec(t);
-  return (!!born && !name.includes(born[0].toLowerCase())) || [...t.matchAll(HANGS_ON)].some(([x]) => !SAME_DAY.test(x) && !name.includes(x.split(' ').at(-1)!.toLowerCase()));
+/** On a birthday, in languages whose words of when nobody else here knows, and what surely is another day in English. */
+const ANOTHER = /(?<!\p{L})(?:(?:en|el día de) (?:su|mi|tu|el) cumpleaños|(?:an|am) (?:\p{L}+ )?geburtstag|le jour de (?:son|mon|l['’]) ?anniversaire|il giorno del (?:suo|mio) compleanno|no (?:dia do )?(?:seu |meu )?aniversário|janam ?din (?:par|pe|ko)|(?:after|before) (?:the|my|our|his|her|their) (?:exams?|wedding|interview|operation|surgery|funeral|holidays|trip|results))(?!\p{L})/iu;
+/** Is a word of when left in the sentence that stands neither in the day nor in the name that was read? For a reader that wrote an hour and no day. In doubt nobody is asked: "after work", "when I get home" and "at the Leela" are today. */
+export function whenUnread(said: string, what: string, whenLeft: typeof import('./says-when.ts').whenLeft): boolean {
+  const t = said.normalize('NFC').replace(/(?:,? (?:at|by))? \d{1,2}(?:[:.]\d{2})? ?(?:[ap]\.?m\b\.?|o['’]clock)|,? at \d{1,2}(?::\d{2})?(?!\d)/giu, '').replace(/[.!]+$/, '');
+  return (ANOTHER.test(t) && !ANOTHER.test(what)) || (whenLeft({ what: t }) === 'day' && !whenLeft({ what }));
 }

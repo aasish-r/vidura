@@ -66,6 +66,8 @@ class Filing {
   /** The same for a medicine. An hour that is said rings, no medicine comes to have two doses at one minute, and a correction gives none the name of another one. */
   private keepsDose(x: Deed, name: string): boolean {
     const { c } = this, w = x.when; if (x.do === 'correct' && x.what && this.notItsName(x.what, name)) return false;
+    // With two hours a day, other words and an hour are one of the two ("the first dose", in any language), and no new name: the other hour would be lost.
+    if (x.do === 'correct' && x.what && w.at && fold(x.what.trim()) !== name && c.s.things('rhythm').filter((t) => t.state !== 'dropped' && isDose(c.s, t) && fold(doseName(c.s, t).trim()) === name && t.rule?.until !== t.rule?.from && (t.rule?.until ?? '9') >= c.today).length > 1) return false;
     const gone = new Set(this.gone.map((r) => r.id)), until = addDays(c.today, 40), open = dosesOf(c.s, name, [...c.s.things('rhythm')], [], new Set()), now = dosesOf(c.s, name, [...this.d.things('rhythm')], this.d.records(), gone); if (twice(now(c.today, until)) > twice(open(c.today, until))) return false;
     if (x.do !== 'move' && x.do !== 'correct') return true;
     // Put on a day that has a dose of its own, nothing is moved, and the day it was taken from still has its dose.

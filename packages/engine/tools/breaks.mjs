@@ -1078,6 +1078,7 @@ const BREAKS = [
   ["a daily tablet is said to end with one that is for one day", "packages/assistant/src/silent.ts", "all.every((x) => x) ? all.sort().at(-1) : undefined", "all.find((x) => x)", "held", "one that goes on has no last day"],
   ["days left out stay silent behind every day", "packages/engine/src/deeds.ts", "this.lift(t.id, rule.from); return; }", "return; }", "held", "every day is only what covers every day"],
   ["one evening goes for days that do not hold it", "packages/engine/src/deeds.ts", "if (every) for (const t", "if (x.repeat) for (const t", "held", "every day is only what covers every day"],
+  ["the first dose becomes a name, and the other hour is lost", "packages/engine/src/deeds.ts", "(t.rule?.until ?? '9') >= c.today).length > 1) return false;", "(t.rule?.until ?? '9') >= c.today).length > 99) return false;", "held", "is no name"],
   ['what the records do not hold is said to be so', 'packages/engine/src/deeds.ts', 'deeds.filter((d) => !f.keepsTo(d))', '[]', 'said-true', 'is not moved to a week without a day'],
   ['"Tuesday" after "next week" is tomorrow', 'packages/assistant/src/turn.ts', '{ day: addDays(week, (dow(w.day) + 6) % 7) } : w;', 'w : w;', 'said-true', 'is not moved to a week without a day'],
   ['a debt stays with the one it was not', 'packages/engine/src/deeds.ts', 'if (to && old && old.about !== to) effects', 'if (false) effects', 'said-true', 'the other one owes nothing'],

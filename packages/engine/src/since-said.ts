@@ -9,7 +9,8 @@ import type { Ctx } from './views/types.ts';
 type Next = Rec | { id: Id; gone: true };
 /** An hour of that medicine as the sentence said it, as it stands now, and its days that somebody ticked, left out or moved. */
 interface Hour { said: Rule; now: Thing; days: Happening[] }
-export interface Since { name: string; deeds: Deed[]; hours: Hour[] }
+/** `goes`: all that the sentence had made of that medicine and that is there still. */
+export interface Since { name: string; deeds: Deed[]; hours: Hour[]; goes?: Id[] }
 
 /** What the button says, on the hours and the days that stand now. One that was stopped is not begun again. Nothing where the answer is about something else, or where nobody has touched it. */
 export function sinceSaid(c: Ctx, id: Id, deeds: Deed[], had: Deed[]): Since | undefined {
@@ -35,6 +36,7 @@ export function withSince(c: Ctx, since: Since, recs: Next[]): Next[] {
     for (const x of h.days) { if (to) out.push({ ...x, id: occ(to.id, x.slot!), thing: to.id, effects: x.effects.filter((e) => e.unit !== 'dose') }); out.push({ id: x.id, gone: true }); }
     if (c.s.get(h.now.id)) out.push({ id: h.now.id, gone: true });
   }
+  const there = new Set(out.map((r) => r.id)); for (const id of since.goes ?? []) if (!there.has(id)) out.push({ id, gone: true });
   return out;
 }
 /** "Only today", after somebody gave the medicine other days than the sentence that had moved it: their days stay, and every other day has the hour again that it had before (#86, row 58).

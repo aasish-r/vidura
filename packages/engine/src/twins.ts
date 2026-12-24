@@ -107,6 +107,9 @@ export function madeAnew(c: Ctx, ids: Id[]): string[] | undefined {
   const names = [...new Set(ids.flatMap((id) => { const r = c.s.asWritten(id), t = r && !isThing(r) ? c.s.asWritten(r.thing!) : r; return t && isThing(t) ? [t.name] : []; }))]; return names.length ? names : undefined;
 }
 
+/** An answer had taken this off itself, and somebody took that answer back: it is there by their word, whatever the answer counts (#86, row 65). */
+const givenBack = (c: Ctx, source: Id, id: Id): boolean => { const w = c.s.isOff(id) ? undefined : c.s.history.get(c.s.wrote(id, 'gone') ?? ''), x = w?.undoes ? c.s.history.get(w.undoes) : undefined; return x?.from === source && !x.undoes && x.say !== EVENED && x.ops.some((o) => o.id === id && o.f === 'gone' && !!o.v); };
+
 /** Makes every sentence of the last weeks one answer again. Called whenever something from another device came in. `busy`: it is being read here right now, and is looked at afterwards. */
 export function even(c: Ctx, busy: (id: Id) => boolean): void { for (const [h, r, all, others] of uneven(c, busy)) one(c, h, r, all, others); }
 type Uneven = [Happening, Reply, Change[], Change[]];
@@ -134,7 +137,7 @@ function one(c: Ctx, h: Happening, r: Reply, all: Change[], others: Change[]): v
   // Where their answer was about one medicine of it, and the rest stood on another change, they meant that answer: the milk stays, and so does the answer given here.
   const rest = (x: Change) => !!answerWith(c, h.id, x.at)?.counts?.some((k) => all.some((y) => timeIn(y.at) === timeIn(k) && !back(y)));
   const devices = new Set(others.map((x) => deviceOf(x.at))), gone = [...devices].some((d) => { const own = others.filter((x) => deviceOf(x.at) === d); return own.some(back) && own.every((x) => back(x) || !c.s.holds(x.at)) && !own.some((x) => back(x) && rest(x)); });
-  const stand = gone ? [] : mine.filter((x) => !c.s.undone(x.at)), ats = new Set(stand.map((x) => x.at)), still = stillOf(r.less); c.s.agree(h.id, (x, id) => ats.has(x.at) && still(x, id), 'vidura');
+  const stand = gone ? [] : mine.filter((x) => !c.s.undone(x.at)), ats = new Set(stand.map((x) => x.at)), still = stillOf(r.less); c.s.agree(h.id, (x, id) => (ats.has(x.at) && still(x, id)) || (!gone && !c.s.undone(x.at) && givenBack(c, h.id, id)), 'vidura');
   const fresh = others.filter((x) => !r.asked?.some((k) => timeIn(k) === timeIn(x.at)) && !c.s.undone(x.at)); if (gone || r.chosen === 'no' || !fresh.length || (mine.length && !stand.length)) return;
   const here = sums(stand), there = sums(fresh), more = beyond(there, here); if (!more.length) return;
   const v: Voice = { address: '', lang: tongue(h.text ?? '') }, told = (xs: Sum[]) => xs.map((x) => c.f.money(x.n, x.unit)).join(' + '), deeds = answerWith(c, h.id, fresh.at(-1)!.at)?.deeds?.filter((d) => d.money) ?? [];

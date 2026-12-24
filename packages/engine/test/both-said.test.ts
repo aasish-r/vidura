@@ -403,6 +403,16 @@ test('one device takes back its sentence, and the other, apart, marks the dose: 
     const n = t.e.map((z) => z.store.log.size); await t.meet(); assert.deepEqual(t.e.map((z) => z.store.log.size), n, 'nothing more is written'); t.stop();
   }
 });
+// Row p of #100: the other device joins the two once more while the first, apart, has put the note away with its sentence. Then nobody knew that one of them waits.
+test('"They are two" is taken back on one while the other, apart, took back its sentence: the sentence that stands rings', async () => {
+  for (const order of orders(2)) for (const late of [false, true]) {
+    const t = await town(), [x, y] = names(t, order[0]), told = await t.say(0, DAILY, undefined, x), [a, b] = t.e; await t.say(1, DAILY, undefined, y); await t.link(); t.cut(); t.at(`${D}T19:00`);
+    const tell = async () => { assert.ok((await a.run({ do: 'undo', change: told.change! })).ok); }; if (!late) await tell();
+    const [q] = await bell(b), two = await b.run({ do: 'paper', paper: q.asks!.paper, key: q.asks!.key, option: 'two' }); if (late) await tell(); assert.ok((await b.run({ do: 'undo', change: two.change! })).ok); await t.meet();
+    for (const e of t.e) { assert.deepEqual(doses(e, D), ['20:00 planned'], `${order}, ${late}`); assert.equal((await rings(e, D)).length, 2, `${order}, ${late}`); }
+    const n = t.e.map((z) => z.store.log.size); await t.meet(); assert.deepEqual(t.e.map((z) => z.store.log.size), n, 'nothing more is written'); t.stop();
+  }
+});
 test('an Undo that is taken back after a move puts nothing back, says so, and the moved dose rings (#100)', async () => {
   for (const first of [0, 1]) for (const i of [0, 1]) for (const before of [true, false]) {
     const t = await town(), [x, y] = names(t, first); if (before) { await t.link(); t.cut(); } await t.say(0, DAILY, undefined, x); await t.say(1, DAILY, undefined, y); if (before) await t.meet(); else await t.link(); t.at(`${D}T19:00`);
@@ -427,5 +437,15 @@ test('moved, taken back, ticked, taken back, and then left out: it is left out a
   for (const first of [0, 1]) for (const i of [0, 1]) {
     const t = await linked(first), e = t.e[i], undo = async (change: string) => { assert.ok((await e.run({ do: 'undo', change })).ok); }; t.at(`${D}T19:00`);
     await undo((await e.run({ do: 'move', id: e.store.between(D, D).find((h) => h.slot)!.id, day: D, at: '22:00' })).change!); await undo(await tick(e, D)); await t.say(i, 'Skip Metformin today', skip); await t.meet(); for (const x of t.e) assert.deepEqual(doses(x, D).map((z) => z.slice(6)), ['skipped'], `${first}, ${i}`); t.stop();
+  }
+});
+// Row 65 of #86, on two devices: what an Undo of "No" gave back is there by somebody's word, and no evening out takes it off again.
+test('two hours of a medicine, one of them changed, "No", and that taken back: both ring on both devices, also after a later change', async () => {
+  for (const i of [0, 1]) {
+    const W = 'Remind me to take Zorbix every day at 9 am and take Zorbix every day at 9 pm', t = await town(); await t.link();
+    await t.say(0, W, ['09:00', '21:00'].map((time) => A('task', { what: 'take Zorbix', time, repeat: 'daily' })), undefined, true); await t.meet(); const e = t.e[i], id = e.store.between(D, D).find((h) => h.act === 'said' && h.text === W)!.id, at = (x: Host) => hours(x).map((y) => y.rule!.at).sort();
+    e.change(() => e.store.commit('me', hours(e).flatMap((x) => (x.rule!.at === '09:00' ? [{ ...x, rule: { ...x.rule!, at: '22:00' } }] : []))));
+    await e.run({ do: 'choose', turn: id, key: 'no' }); await e.idle(); await e.run({ do: 'undo', change: (await e.once('turn', { id })).change! }); assert.deepEqual(at(e), ['21:00', '22:00'], `on ${i}`);
+    await t.meet(); for (const x of t.e) assert.deepEqual(at(x), ['21:00', '22:00'], `they met, ${i}`); await t.say(1 - i, 'Buy milk', A('task', { what: 'Buy milk' })); await t.meet(); for (const x of t.e) assert.deepEqual(at(x), ['21:00', '22:00'], `and once more, ${i}`); t.stop();
   }
 });

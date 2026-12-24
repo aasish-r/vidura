@@ -250,6 +250,14 @@ test('"No" is taken back after somebody changed what it had made: that stays, wh
     const u = await l.e.run({ do: 'undo', change: no.change! }); assert.match(u.line!, /changed since then/); for (const how of ['taken back', 'and put back']) { assert.deepEqual(l.e.store.things('rhythm').map((x) => `${x.name} ${x.rule!.at}`), was, `${before}, ${more}, ${how}`); assert.deepEqual(dose(), [before === 'tick' ? 'done' : 'planned'], `${before}, ${more}, ${how}`); await l.e.run({ do: 'undo', change: u.change! }); }
   }
 });
+test('a medicine at two hours, one of them changed, and "No" taken back: the other hour rings too (#86, row 65)', async () => {
+  const z = (time: string) => A('task', { what: 'take Zorbix', time, repeat: 'daily' });
+  for (const after of [undefined, '21:30']) {
+    const l = await life('08:00'), t = await l.say('Remind me to take Zorbix every day at 9 am and take Zorbix every day at 9 pm', z('09:00'), z('21:00')), at = () => l.e.store.things('rhythm').map((x) => x.rule!.at).sort(), hour = (from: string, to: string) => { l.e.change(() => l.e.store.commit('me', l.e.store.things('rhythm').flatMap((x) => (x.rule!.at === from ? [{ ...x, rule: { ...x.rule!, at: to } } as Rec] : [])))); };
+    hour('09:00', '22:00'); const no = await l.tap(t.id, 'No'); assert.deepEqual(at(), ['21:00', '22:00']); if (after) hour('22:00', after);
+    const back = await l.e.run({ do: 'undo', change: no.change! }); assert.deepEqual(at(), ['21:00', after ?? '22:00'], `${after}`); await l.e.run({ do: 'undo', change: back.change! }); assert.deepEqual(at(), ['21:00', after ?? '22:00'], `${after}, and put back`);
+  }
+});
 test('what somebody removed and put back is there when the sentence is put back, and an Undo that found nothing to put back says so', async () => {
   const l = await life('08:00'), t = await l.say('Buy milk and call Asha tomorrow at 5 pm', A('task', { what: 'buy milk' }), A('task', { what: 'call Asha', day: 'tomorrow', time: '17:00' })), at = () => l.e.store.between(addDays(DAY, 1), addDays(DAY, 1)).filter((h) => h.when.start).map((h) => h.when.start), was = at(); assert.equal(was.length, 1);
   const clear = await l.e.run({ do: 'clear', day: addDays(DAY, 1) }); assert.deepEqual(at(), []); const back = await l.e.run({ do: 'undo', change: t.change! }); await l.e.run({ do: 'undo', change: clear.change! }); await l.e.run({ do: 'undo', change: back.change! }); assert.deepEqual(at(), was);

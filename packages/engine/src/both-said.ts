@@ -192,8 +192,11 @@ function one(c: Ctx, a: Thing, b: Thing): void {
   const own = line && !c.s.things('rhythm').some((t) => t.id !== b.id && t.serves === line && t.state !== 'dropped') ? line : undefined;
   keep(c, a.id, 'rule', first.rule); if (made) keep(c, a.id, 'made', made);
   // Its marks are looked at in the next step, as every time after.
+  const had = !!raw(c, noteOf(b.id));
   c.s.commit('vidura', [{ id: b.id, gone: true }, ...(own ? [{ id: own, gone: true as const }] : []),
     { id: noteOf(b.id), role: 'question', name: 'Said on two devices', by: 'vidura', via: 'worked', made: c.now, state: 'open', text: faceOf(b), question: { kind: BOTH, ways: [], of: a.id, expires: `${addDays(c.today, 14)}T04:00` } }], { say: EVENED });
+  // The note is said with every join, also where it stands here already: the other device, apart, may have put it away when it parted the two. Without it nobody knows that the other one waits, and nothing rings (#100, row p).
+  if (had) c.s.restateAll('vidura', [{ id: noteOf(b.id), f: 'gone', v: undefined, src: '0' }]);
 }
 /** Until all is well. Whatever this did not think of ends after twenty steps and not never. */
 export function bothSaid(c: Ctx): void { for (let i = 0; i < 20; i++) { const next = saidOnBoth(c); if (!next) return; next(); } }

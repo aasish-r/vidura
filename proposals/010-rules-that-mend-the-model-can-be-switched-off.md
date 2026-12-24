@@ -38,3 +38,18 @@ I chose these sentences to hit the rules. The share says nothing about real life
 New rules get their word when they are written. `leftOver` can go now (006).
 
 **Touches.** `turn.ts`, `evals/assistant/`. V4's area. The table for `weigh` and `recall`, where `lineFaults` checks what is written, I have not made.
+
+## Looked at again, 24 December, seventeenth round (#23, second part)
+
+There are 28 rules now. I switched each one off on `build/issue-86d` a88ba698. No product model was called.
+
+| | 22 December | Now |
+| --- | --- | --- |
+| Right readings that our rules spoil | 18 of 51, chosen to hit the rules | **1 of 200**, written by an agent that had not seen the rules. The one is 041 |
+| Saved answers that are wrong without any rule | 10 of 500 | 16 of 680, five of them on a limit |
+
+The two rows of figures come from different sentences. They cannot be subtracted from each other.
+
+**So the first part worked, and the reason to hurry is gone.** The rules cost next to nothing now. The list with a word for each rule and `--worth` can wait until a new model is evaluated: on that day it takes an hour, and before it nobody reads the table. **My advice: close #23 with that sentence in the page about evaluating a model.** What is worth doing before is 042.
+
+Worth something on the saved answers: `limited` 4, `halfDone`, `notLent` and `priced` 2 each, and `claims`, `dated`, `forgets`, `happened`, `partly`, `theSame` and `settle` 1 each. The other 17: nothing there, which does not say that they are never needed.

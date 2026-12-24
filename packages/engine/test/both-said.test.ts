@@ -357,3 +357,17 @@ test('the sentence is taken back, and then the tick that had gone over: it rings
     assert.ok((await t.e[i].run({ do: 'undo', change: mark })).ok); await t.meet(); for (const e of t.e) { assert.deepEqual(doses(e, D), [both ? '19:50 done' : '20:00 planned'], `${order} ${i} ${both}`); assert.equal((await rings(e, D)).length, both ? 0 : 2); } t.stop();
   }
 });
+
+test('an Undo that is taken back after a move puts nothing back, says so, and the moved dose rings (#100)', async () => {
+  for (const first of [0, 1]) for (const i of [0, 1]) for (const before of [true, false]) {
+    const t = await town(), [x, y] = names(t, first); if (before) { await t.link(); t.cut(); } await t.say(0, DAILY, undefined, x); await t.say(1, DAILY, undefined, y); if (before) await t.meet(); else await t.link(); t.at(`${D}T19:00`);
+    const e = t.e[i], at = await tick(e, D), back = (await e.run({ do: 'undo', change: at })).change!; await e.run({ do: 'move', id: e.store.between(D, D).find((h) => h.slot)!.id, day: D, at: '22:00' }); const u = await e.run({ do: 'undo', change: back }); assert.match(u.line ?? '', /except Metformin, changed since then/);
+    for (const when of ['at once', 'after they met']) { for (const z of when === 'at once' ? [e] : t.e) { assert.deepEqual(doses(z, D), ['22:00 planned'], `${first}, ${i}, ${before}, ${when}`); assert.deepEqual(await rings(z, D), [`${D}T22:00/0`, `${D}T22:00/1`]); } await t.meet(); } t.stop();
+  }
+});
+test('and where nobody did anything in between, taking the Undo back marks it again, also when the other device had moved it or left it out before the link', async () => {
+  for (const first of [0, 1]) for (const i of [0, 1]) for (const [text, act] of [['Move Metformin to 10 pm today', later], ['Skip Metformin today', skip]] as [string, Act][]) {
+    const t = await town(), [x, y] = names(t, first); await t.say(0, DAILY, undefined, x); await t.say(1, DAILY, undefined, y); t.at(`${D}T19:00`); await t.say(1 - i, text, act); const at = await tick(t.e[i], D); await t.link(); t.cut();
+    const back = (await t.e[i].run({ do: 'undo', change: at })).change!; assert.ok((await t.e[i].run({ do: 'undo', change: back })).ok); await t.meet(); for (const e of t.e) { assert.deepEqual(doses(e, D).map((z) => z.slice(6)), ['done'], `${first}, ${i}, ${text}`); assert.deepEqual(await rings(e, D), []); } t.stop();
+  }
+});

@@ -41,9 +41,12 @@ const HOUR = 3_600_000_000, MARK = ['state', 'when', 'moves', 'did'];
 /** `cancels`: an Undo of something that is told of here, so neither of the two needs to be played. */
 interface Past { of: Map<Id, Change[]>; back: (at: Stamp) => boolean; cancels: (x: Change) => boolean }
 function past(c: Ctx, ids: Set<Id>): Past {
-  const of: Past['of'] = new Map(), here = new Set<number>(), by = new Map<number, Stamp[]>();
-  for (const x of c.s.history.fresh()) {
-    here.add(timeOf(x.at)); if (x.undoes) { const k = timeOf(x.undoes); by.set(k, [...by.get(k) ?? [], x.at]); }
+  const of: Past['of'] = new Map(), here = new Set<number>(), by = new Map<number, Stamp[]>(), fresh = [...c.s.history.fresh()], told = new Map(fresh.map((x) => [timeOf(x.at), x]));
+  const days = (x: Change | undefined): string[] => (x?.ops ?? []).flatMap((o) => { const k = o.id.indexOf('@'); return k > 0 && ids.has(o.id.slice(0, k)) ? [o.id.slice(k + 1)] : []; });
+  // An Undo of an Undo that wrote nothing, because somebody has moved, left out or marked that day in between: nothing was put back, and the person was told so (#100). Where only this file wrote in between, it holds.
+  const idle = (x: Change): boolean => { const u = x.ops.length ? undefined : told.get(timeOf(x.undoes!)); if (!u?.undoes) return false; const of = new Set([...days(u), ...days(told.get(timeOf(u.undoes)))]); return fresh.some((y) => y.at > u.at && y.at < x.at && !y.undoes && y.say !== EVENED && days(y).some((d) => of.has(d))); };
+  for (const x of fresh) {
+    here.add(timeOf(x.at)); if (x.undoes && !idle(x)) { const k = timeOf(x.undoes); by.set(k, [...by.get(k) ?? [], x.at]); }
     for (const o of x.ops) { const k = o.id.indexOf('@'); if (k > 0 && ids.has(o.id.slice(0, k))) { const had = of.get(o.id); if (!had) of.set(o.id, [x]); else if (had.at(-1) !== x) had.push(x); } }
   }
   // Linking gives what a device did before new names, and an Undo from before keeps the old one. The time in both is the same, to the millionth of a second.

@@ -18,6 +18,7 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['an Undo that put nothing back marks a moved dose as taken', 'packages/engine/src/both-said.ts', 'if (x.undoes && !idle(x))', 'if (x.undoes)', 'both-said', 'puts nothing back, says so'],
   ['two versions correct each other for ever', 'packages/core/src/store.ts', 'return !had || since(had.at, o.id);', 'return true;', 'beside-online', 'come to rest'],
   ['a medicine that has not begun is called off', 'packages/assistant/src/silent.ts', ' || firstOf(mine, h)) return undefined;', ') return undefined;', 'held', 'row 42'],
   ['one that has not begun is offered to start tonight', 'packages/assistant/src/silent.ts', ' && !firstOf(mine, h)) return', ') return', 'held', 'row 42'],

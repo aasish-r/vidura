@@ -84,10 +84,19 @@ class Filing {
     if (AN_HOUR.test(what) && said.every((w) => own.includes(w) || hours.has(w))) return true; const same = within(said, own) && within(own, said);
     return [...c.s.things('line'), ...c.s.things('rhythm')].some((t) => { if (t.state === 'dropped' || !isDose(c.s, t)) return false; const n = doseName(c.s, t), w = words(n); return fold(n.trim()) !== name && (sameDose(n, what) || (!same && (within(said, w) || within(w, said)))); });
   }
+  /** A sum that is put right stands on that record, in the currency that was said, and it is still what it was (#89, proposal 039): a debt of the same person, money that came in, a balance. Else a debt or a balance would be written down as money spent. */
+  private keepsSum(x: Deed): boolean {
+    const { minor, currency } = x.money!, was = this.c.s.get(x.id!), is = this.d.get(x.id!), of = (r: Rec | undefined): Effect[] => (!r ? [] : isThing(r) ? r.does ?? [] : r.effects.length ? r.effects : this.c.s.find(r.thing)?.does ?? []), legs = of(is).filter((e) => e.kind === 'moves');
+    if (is && isThing(is) && is.target?.value === minor && is.line?.unit === currency) return true;
+    if (!legs.some((e) => e.unit === currency && Math.abs(e.n!) === minor)) return false;
+    // Which kind of spending it was may change with the words, and who owes it with a name.
+    const what = (es: Effect[]) => [...new Set(es.filter((e) => e.kind !== 'uses' && e.kind !== 'serves').map((e) => { const l = this.d.thing(e.thing); return [e.kind, l?.line?.kind, Math.sign(e.n ?? 0), l?.line?.kind === 'loan' && !x.who ? l.about : ''].join(); }))].sort().join(' '); return what(of(was)) === what(of(is));
+  }
   /** Would the records hold what this deed claims, once it is filed? Only what changes something that is there, and everything about a medicine. An answer that says more than the records is worse than none. */
   keepsTo(x: Deed): boolean {
     const dose = this.medicineOf(x); if (dose) return this.keepsDose(x, dose); if ((x.do !== 'move' && x.do !== 'correct') || !x.id) return true; const w = x.when, all = [...this.d.records()], gone = new Set(this.gone.map((r) => r.id));
     const there = [x.id, ...this.c.s.touching(x.id).filter((h) => h.act === 'do' && h.thing === x.id).map((h) => h.id)].flatMap((id) => (gone.has(id) ? [] : [all.find((r) => r.id === id) ?? this.c.s.get(id)])).filter((r): r is Rec => !!r), recs = [...all, ...there], rules = recs.flatMap((r) => (isThing(r) && r.rule ? [r.rule] : [])), days = recs.flatMap((r) => (isThing(r) ? [] : [r.when]));
+    if (x.do === 'correct' && x.money && !this.keepsSum(x)) return false;
     if (x.repeat) return all.some((r) => isThing(r) && !!r.rule && (!w.at || r.rule.at === w.at));
     if (w.day && !days.some((h) => h.day === w.day)) return false;
     if (w.at && !days.some((h) => h.start?.slice(11) === w.at) && !rules.some((r) => r.at === w.at)) return false;

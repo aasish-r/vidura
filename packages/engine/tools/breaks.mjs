@@ -1343,7 +1343,7 @@ const BREAKS = [
   ['minutes nobody can reckon are left out', 'packages/assistant/src/which.ts', "|| unsure(w, i)) return;", ") return;", '../assistant/hours', 'half past, a quarter and minutes'],
   ['"six in the evening and at seven" is seven in the evening', 'packages/assistant/src/which.ts', "if (!all) part = '';", "", 'hours', 'two and three hours'],
   ['"nine at night, 7.50 am" loses the nine', 'packages/assistant/src/amount.ts', "!AT.test(front) && !MARK.test(front)", "!MARK.test(front)", 'hours', 'two and three hours'],
-  ['a reader that writes 02:00 for 2 pm is believed', 'packages/assistant/src/turn.ts', "daySaidOf(asSaid(read0, whole), whole, h)", "daySaidOf(read0, whole, h)", 'hours', 'a reader who writes the other half'],
+  ['a reader that writes 02:00 for 2 pm is believed', 'packages/assistant/src/turn.ts', "heard = one ? asSaid(read0, whole) : read0", "heard = read0", 'hours', 'a reader who writes the other half'],
   ['every 2 weeks is for two weeks', 'packages/assistant/src/gate.ts', "(?:(?:for|over|por|", "(?:(?:every|for|over|por|", 'how-often', 'every so many weeks'],
   ['a dose every two weeks is filed without a yes', 'packages/assistant/src/turn.ts', "if (!yes && deeds[0]?.dose && !atOnce(deeds))", "if (false)", 'how-often', 'every so many weeks'],
   ['with a model a weekly dose is filed without a yes', 'packages/assistant/src/turn.ts', "if (!atOnce([dose])) { behind(", "if (false) { behind(", 'how-often', 'nothing filed before the yes'],

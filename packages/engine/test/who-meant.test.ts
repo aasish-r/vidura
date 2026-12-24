@@ -215,3 +215,8 @@ test('after a mark, a day that is not certain changes nothing and offers nothing
     assert.deepEqual(l.doses(), was, words); assert.ok(!all.some((x) => /today|aaj|hoy|heute|23/iu.test(x)), `${words}: ${t.question?.text} ${all}`); assert.doesNotMatch(t.line ?? '', /not in your day/, words); assert.ok(t.line || t.question, words); l.e.stop();
   }
 });
+test('after a mark, a day that has no dose is said to have none, and "not Atorva" is said of Atorva alone (#86, third reading)', async () => {
+  const l = await life('08:05', [['Metformin', '08:00'], ['Metformin', '20:00']]), off = await l.say('Skip Metformin tomorrow', act('drop', 'Metformin', { day: 'tomorrow' })); await l.tap(off.id, 'Yes'); await l.say('Took Metformin', took('Metformin')); const was = l.doses();
+  for (const words of ['Skip it tomorrow', 'Leave it out tomorrow']) { const t = await l.say(words, act('drop', 'it', { day: 'tomorrow' })); assert.deepEqual([l.doses(), t.question], [was, undefined], words); assert.match(t.line ?? '', /not in your day Thu 24|could not file/, words); } l.e.stop();
+  const m = await life('20:05', [...TWO, ['Atorva', '20:00']]); await m.say('Took Thyronorm, Metformin and not Atorva', took('Thyronorm'), took('Metformin'), took('Atorva')); assert.deepEqual(m.doses().filter((x) => x.includes('12-23')).map((x) => x.split(' ').at(-1)), ['planned', 'done', 'done']); m.e.stop();
+});

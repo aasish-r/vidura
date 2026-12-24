@@ -2,7 +2,7 @@
 // Every answer says which changes it knew of (`Reply.counts`). When the devices have met, one answer stands, the later one, whole. What another device had made of the
 // same sentence, and this answer did not know of, is taken off the records again: a tablet rings only at the hours of the answer that stands.
 // Money is not taken off without a word: a sum that only the other answer had is asked about.
-import { addDays, canon, type Change, type Day, deviceOf, doseName, type Effect, EVENED, type Happening, type Id, isDose, isThing, occ, type Rec, sameDose, type Stamp } from '@vidura/core';
+import { addDays, canon, type Change, type Day, deviceOf, doseName, type Effect, EVENED, type Happening, type Id, isDose, isThing, occ, type Rec, sameDose, type Rule, type Stamp, type Thing } from '@vidura/core';
 import type { Deed, Option } from '@vidura/assistant';
 import { say, tongue, type Voice } from '@vidura/assistant/lines';
 import { type Less, type Reply, replyOf, WAITS_DAYS } from './reply.ts';
@@ -71,6 +71,32 @@ export function putBack(c: Ctx, at: Stamp, back: Change[]): void {
     const h = id ? c.s.get(id) : undefined, r = h && !isThing(h) ? replyOf(h) : undefined; if (!id || !r?.change || !r.counts || c.s.undone(r.change)) continue;
     const known = new Set(r.counts.map(timeIn)), still = stillOf(r.less); c.s.agree(id, (x, i) => known.has(timeIn(x.at)) && !c.s.undone(x.at) && still(x, i), 'vidura');
   }
+}
+/** Before an Undo is taken back: where only this file wrote over what that Undo had put there, it counts as untouched, or the days somebody had set would be lost for good and every day would ring (#86). */
+export function asLeft(c: Ctx, at: Stamp): void {
+  const x = c.s.history.get(at); if (!x?.undoes) return;
+  for (const o of x.ops) {
+    if (o.f !== 'rule' || !o.src || c.s.regs.get(o.id)?.rule?.src === o.src) continue;
+    const since = c.s.writes(o.id).flatMap((k) => (k > at ? c.s.history.get(k) ?? [] : [])).filter((y) => y.ops.some((z) => z.id === o.id && z.f === 'rule')), now = c.s.asWritten(o.id) as Thing | undefined;
+    if (now?.rule && since.length && since.every((y) => y.say === EVENED)) c.s.restate('vidura', o.id, 'rule', now.rule, o.src);
+  }
+}
+/** And after it the hour is the one that stood when they were taken back: "Only today" had put it there, under their days. */
+export function asItWas(c: Ctx, at: Stamp): void {
+  const x = c.s.history.get(at); if (!x?.undoes) return;
+  for (const o of x.ops) {
+    if (o.f !== 'rule' || !o.wasSrc || c.s.regs.get(o.id)?.rule?.src !== o.wasSrc) continue; const now = c.s.asWritten(o.id) as Thing | undefined;
+    const stood = c.s.writes(o.id).filter((k) => k < at).sort().flatMap((k) => c.s.history.get(k)?.ops.filter((z) => z.id === o.id && z.f === 'rule' && z.src === o.wasSrc) ?? []).at(-1)?.v as Rule | undefined;
+    if (now?.rule && stood && canon(stood) !== canon(now.rule)) c.s.restate('vidura', o.id, 'rule', stood, o.wasSrc);
+  }
+}
+/** "No, it is no medicine" is taken back, and what it had written down stays, because somebody has changed it since. Then what that had replaced stays away, or both would ring, and a day that was ticked stays ticked (#86). */
+export function stillReplaced(c: Ctx, at: Stamp): void {
+  const x = c.s.history.get(at); if (!x || x.undoes) return; const of = (id: Id) => id.split('@')[0], days = ({ from: _, minutes: __, ...r }: Rule) => canon(r);
+  const made = x.ops.filter((o) => o.f === 'rule' && o.v && c.s.get(o.id) && x.ops.some((r) => r.id === o.id && r.f === 'role' && r.v === 'rhythm' && r.was === undefined)), rules = new Set(made.map((o) => days(o.v as Rule))); if (!made.length) return;
+  const old = new Set(x.ops.flatMap((o) => { const t = o.f === 'gone' && o.v ? c.s.asWritten(of(o.id)) as Rec | undefined : undefined; return t && isThing(t) && t.rule && rules.has(days(t.rule)) ? [t.id] : []; }));
+  const away = [...new Set(x.ops.flatMap((o) => (o.f === 'gone' && o.v && old.has(of(o.id)) && !c.s.isOff(o.id) ? [o.id] : [])))]; if (away.length) c.s.commit('vidura', away.map((id) => ({ id, gone: true as const })), { say: EVENED });
+  if (old.size) for (const o of x.ops) if (o.f === 'act' && o.v && o.was === undefined && made.some((m) => m.id === of(o.id)) && c.s.isOff(o.id) && c.s.history.get(c.s.wrote(o.id, 'gone') ?? '')?.undoes === at) c.s.restate('vidura', o.id, 'gone', undefined, '0');
 }
 /** The names of these records, where an answer has written all of them down anew as something else ("No, it is no medicine"). An Undo of what was done to them before that puts nothing back. */
 export function madeAnew(c: Ctx, ids: Id[]): string[] | undefined {

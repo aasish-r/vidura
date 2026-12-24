@@ -8,7 +8,7 @@ import { cardLines, ON_CARD } from './answers/known.ts';
 import { L } from './lines.ts';
 import { WENT, wentMark } from './reply.ts';
 import { bothParts, partsBack } from './both-parts.ts';
-import { madeAnew, putBack, together } from './twins.ts';
+import { asItWas, asLeft, madeAnew, putBack, stillReplaced, together } from './twins.ts';
 import { asPlanned, untold } from './untold.ts';
 import { sentOf } from './went.ts';
 import { bothSaid, forgottenWith } from './both-said.ts';
@@ -150,7 +150,7 @@ export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'read'
       /** Looked at before and after: what it had made is gone afterwards, and what it had removed is there only then. The sentence itself is not what it did, and a task and its hour are one. */
       const look = () => { for (const id of ids) { const r = c.s.get(id), [name] = r && !('act' in r && r.act === 'said') && !('role' in r && r.role === 'side') ? named(c, [id]) : []; const of = r && 'act' in r ? r.thing ?? id : id; if (name && !names.has(of)) names.set(of, name); } };
       look(); const away = madeAnew(c, ids);
-      const took = all.map((x) => c.s.undo(x, c.w.me)), [{ change }] = took; for (const x of all) putBack(c, x, took.map((t) => t.change)); const kept = took.flatMap((x, i) => partsBack(c, all[i], x.kept)), stays = new Set(kept.map((o) => o.id)), back = ids.some((id) => !stays.has(id));
+      for (const x of all) asLeft(c, x); const took = all.map((x) => c.s.undo(x, c.w.me)), [{ change }] = took; for (const x of all) { putBack(c, x, took.map((t) => t.change)); asItWas(c, x); stillReplaced(c, x); } const kept = took.flatMap((x, i) => partsBack(c, all[i], x.kept)), stays = new Set(kept.map((o) => o.id)), back = ids.some((id) => !stays.has(id));
       // The account and the side that came with a lunch nobody spoke of. Another device made them too and needs them, so they stay, and nobody has changed them (proposal 049).
       const beside = (id: Id) => { const r = c.s.get(id); return back && !!r && 'role' in r && (r.role === 'line' || r.role === 'side') && all.some((u) => c.s.history.get(u)?.ops.some((o) => o.id === id && o.f === 'role' && o.was === undefined)); }, left = named(c, kept.map((o) => o.id).filter((id) => !beside(id))); bothParts(c); bothSaid(c); look();
       // Ticked or moved, and then "No, it is no medicine": what was ticked is gone, and what it became goes on. Nothing was put back, so that is not said (#86).

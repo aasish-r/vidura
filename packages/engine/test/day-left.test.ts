@@ -73,7 +73,7 @@ test('a day that a model left out is asked, and never becomes today', async () =
   }
 });
 test('a day that a model left out and the phone can read is that day', async () => {
-  for (const [when, day] of [['the day after tomorrow', '2026-12-25'], ['tomorrow', '2026-12-24'], ['on Friday', '2026-12-25'], ['in ten weeks', '2027-03-03'], ['on the 5th', '2027-01-05'], ['on March 14', '2027-03-14']] as const) for (const said of [ask(`${when} at 5 pm`), ask(`at 5 pm ${when}`)]) {
+  for (const [when, day] of [['the day after tomorrow', '2026-12-25'], ['tomorrow', '2026-12-24'], ['on Friday', '2026-12-25'], ['in ten weeks', '2027-03-03'], ['two weeks from now', '2027-01-06'], ['on the 5th', '2027-01-05'], ['on March 14', '2027-03-14']] as const) for (const said of [ask(`${when} at 5 pm`), ask(`at 5 pm ${when}`)]) {
     const t = await read(said, { what: 'Call Asha', time: '17:00' }); assert.deepEqual([t.state, t.at], ['done', [`${day}T17:00`]], `${said}: ${t.line}`);
   }
 });

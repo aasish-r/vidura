@@ -19,6 +19,11 @@ const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(p
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
   ['the days are taken back, and "Only today" is every day', 'packages/engine/src/twins.ts', ', ...back.flatMap((x) => x.ops.map((o) => from(o.src)))', '', 'held', 'after its days were changed'],
+  ['days that are put back are lost, and every day rings', 'packages/engine/src/commands.ts', 'for (const x of all) asLeft(c, x);', '', 'held', 'and put back again are there again'],
+  ['days that are put back bring the hour of the sentence with them', 'packages/engine/src/commands.ts', 'asItWas(c, x);', '', 'held', 'and put back again are there again'],
+  ['somebody\'s own days are written over when others are put back', 'packages/engine/src/twins.ts', "since.every((y) => y.say === EVENED)", 'true', 'held', 'and put back again are there again'],
+  ['what "No" had replaced rings beside what is left of it', 'packages/engine/src/twins.ts', 'if (away.length) c.s.commit(', 'if (false) c.s.commit(', 'held', 'and it rings once'],
+  ['a tick is lost when "No" is taken back', 'packages/engine/src/twins.ts', 'if (old.size) for (const o of x.ops)', 'if (false) for (const o of x.ops)', 'held', 'and it rings once'],
   ['"changed since then" is said of what nobody changed', 'packages/engine/src/twins.ts', "return !!x?.from && !x.undoes && x.say !== EVENED && x.ops.some((o) => o.f === 'role' && o.v === 'rhythm' && o.was === undefined);", 'return !!x;', 'held', 'found nothing to put back says so'],
   ['"Only today" after two devices had changed its rule: the hour that was taken back is put on top again', 'packages/engine/src/both-parts.ts', 'return !!r && (!stillOf(r.less)(w.c, w.o.id) || (among(r.asked) && !among(r.counts)));', 'return false;', 'both-said', 'its days changed on either device'],
   ['"Only today" after its days were changed, and every day stays moved', 'packages/engine/src/turns.ts', 'if (less && deeds[0].dose) hourBefore(', 'if (false) hourBefore(', 'held', 'after its days were changed'],
@@ -27,7 +32,7 @@ const BREAKS = [
   ['"No" leaves the changed hour beside the new one, and it rings twice', 'packages/engine/src/since-said.ts', "if (c.s.get(h.now.id)) out.push", 'if (false) out.push', 'held', 'goes on from what was done since'],
   ['"No" plans again what was ticked', 'packages/engine/src/since-said.ts', 'for (const x of h.days)', 'for (const x of [] as Happening[])', 'held', 'goes on from what was done since'],
   ['"No" begins again what was stopped', 'packages/engine/src/since-said.ts', "if (now.state === 'dropped') return [];", '', 'held', 'goes on from what was done since'],
-  ['what an answer had replaced comes back when the sentence is put back, and it rings twice', 'packages/engine/src/commands.ts', 'for (const x of all) putBack(c, x, took.map((t) => t.change));', '', 'held', 'put back in any order'],
+  ['what an answer had replaced comes back when the sentence is put back, and it rings twice', 'packages/engine/src/commands.ts', 'putBack(c, x, took.map((t) => t.change));', '', 'held', 'put back in any order'],
   ['an answer that was taken back keeps away what the sentence had made', 'packages/engine/src/twins.ts', ' || c.s.undone(r.change)) continue;', ') continue;', 'held', 'put back in any order'],
   ['an Undo that put nothing back says that it did', 'packages/engine/src/commands.ts', 'if (away && !left.length) return', 'if (false) return', 'held', 'found nothing to put back says so'],
   ['a mark that was taken back comes back with the next word about that day', 'packages/engine/src/both-said.ts', 'if (x.say === EVENED) { for', 'if (cancels(x)) continue; if (x.say === EVENED) { for', 'both-said', 'it is left out and not marked as taken'],

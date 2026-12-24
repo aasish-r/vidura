@@ -17,9 +17,9 @@ const FIXED: [string, number, number][] = [['(?:christmas|xmas) eve', 24, 12], [
 export interface Timed { act?: Act; days?: Rhythm; over?: string; lost?: true; dates?: number[]; could?: Day[]; both?: true }
 /** `read`: the reader of the phone. `alone`: nobody but the phone reads this sentence. */
 export function timed(said: string, o: { today: Day; now: Wall; country?: string }, read: (s: string) => Act | null): Timed | undefined {
-  // "Pack for the weekend" is what it is for, and no day. The word is put aside while the rest is read.
-  const FOR = /(?<=(?<!\p{L})for (?:(?:the|this|next|our|my|coming) )*)weekend(?!\p{L})/giu; if (!FOR.test(said)) return inTime(said, o, read);
-  const back = (x: string) => x.replace(/wkndaside/gi, 'weekend'), g = inTime(said.replace(FOR, 'wkndaside'), o, read); return g?.act ? { ...g, act: { ...g.act, what: back(g.act.what) } } : g;
+  // "Pack for the weekend" and "the plan for next week" are what it is for, and no day. The word is put aside while the rest is read.
+  const FOR = /(?<=(?<!\p{L})(?:for|plan|prepare|review|discuss) (?:(?:the|this|next|our|my|coming) )*)(weekend|week|month)(?!\p{L})/giu; if (!FOR.test(said)) return inTime(said, o, read);
+  const back = (x: string) => x.replace(/aside(weekend|week|month)/gi, '$1'), g = inTime(said.replace(FOR, 'aside$1'), o, read); return g?.act ? { ...g, act: { ...g.act, what: back(g.act.what) } } : g;
 }
 function inTime(said: string, o: { today: Day; now: Wall; country?: string }, read: (s: string) => Act | null): Timed | undefined {
   let t = clocked(said.trim()).replace(/\s+/g, ' ').replace(/[.!]+$/, '').replace(/^(?:please |pls )/i, '').replace(/,? (?:please|pls)$/i, '');
@@ -33,6 +33,7 @@ function inTime(said: string, o: { today: Day; now: Wall; country?: string }, re
     .replace(/(?<![\d/])(?:on )?(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?(?![\d/])/, (all, a: string, b: string) => { const [d, m] = o.country === 'US' ? [+b, +a] : [+a, +b], day = m >= 1 && m <= 12 ? dateOf(d, m, o.today) : undefined; return day ? dated(day) : all; });
   // "Next week on Friday" is next Friday, and "next month on the 5th" is that date.
   const DAY = '((?:mon|tues|wednes|thurs|fri|satur|sun)day)'; t = t.replace(new RegExp(String.raw`(?<!\p{L})next week,? (?:on )?${DAY}(?!\p{L})|(?<!\p{L})(?:on )?${DAY} (?:of )?next week(?!\p{L})`, 'iu'), (_, a?: string, b?: string) => `next ${a ?? b}`)
+    .replace(/(?<!\p{L})(?:on )?the (\d{1,2})(?:st|nd|rd|th) of next month(?!\p{L})/iu, 'next month on the $1th')
     .replace(/(?<!\p{L})next month,? (?:on )?(?:the )?(\d{1,2})(?:st|nd|rd|th)(?!\p{L})/iu, (all, d: string) => { const y = +o.today.slice(0, 4), m = +o.today.slice(5, 7), day = new Date(Date.UTC(y, m, +d)).toISOString().slice(0, 10); return +day.slice(8) === +d ? dated(day) : all; });
   t = t.replace(MONTH_FIRST, (all, m: string, d: string) => { const day = dateOf(+d, MONTH.findIndex((x) => x.toLowerCase().startsWith(m.toLowerCase().slice(0, 3))) + 1, o.today); return day ? dated(day) : all; });
   if (!IN_JANUARY.test(o.country ?? '')) for (const [name, d, m] of FIXED) t = t.replace(new RegExp(String.raw`(?<!\p{L})on ${name}(?= at \d|$)`, 'iu'), dated(dateOf(d, m, o.today)!));
@@ -54,7 +55,9 @@ function inTime(said: string, o: { today: Day; now: Wall; country?: string }, re
     // A week or a month that was said is a frame for the day, and no part of the name. Anything else stays in it, as it was said.
     const span = / (?:in |for )?(?:(next|this|coming) (week|month)|(?:in|next|this|coming) (\p{L}+))$/iu.exec(act.what), named = span?.[3] ? MONTH.findIndex((x) => x.toLowerCase() === span[3].toLowerCase()) + 1 : 0, whole = (y: number, m: number) => `${y}-${String(m).padStart(2, '0')}`, y = +o.today.slice(0, 4), m = +o.today.slice(5, 7), far = /^this$/i.test(span?.[1] ?? '') ? 0 : 1;
     const frame = span?.[2] ? /^week$/i.test(span[2]) ? far ? 'next-week' : 'this-week' : whole(m + far > 12 ? y + 1 : y, ((m + far - 1) % 12) + 1) : named ? whole(named < m ? y + 1 : y, named) : '';
-    return { act: { ...act, ...(frame ? { what: act.what.slice(0, span!.index) } : {}), day: frame }, lost: true, ...(over ? { over } : {}), ...(frame ? {} : { could: [0, 1, 2, 3, 4].map((n) => addDays(o.today, n)) }) };
+    // "On Good Friday": a part of the day was read, and the name gets all of it back.
+    const asSaid = act.day || act.repeat ? said.trim().replace(/[.!]+$/, '').replace(/^(?:please )?remind me (?:to |about |of |that )?/i, '').replace(/,? at [^ ]+(?: ?[ap]\.?m\.?)?$/i, '') : act.what;
+    return { act: { ...act, what: frame ? act.what.slice(0, span!.index) : asSaid, repeat: '', day: frame }, lost: true, ...(over ? { over } : {}), ...(frame ? {} : { could: [0, 1, 2, 3, 4].map((n) => addDays(o.today, n)) }) };
   }
   // A day, or how often, that is still inside what it is called was not read. "Call Asha every" once, on a guessed day, is worse than a question.
   const left = daySaid(act.what) || TOO.test(act.what) || /(?:^| )(?:on|by|at|from|every|each)$/i.test(act.what) || (again && !days && !act.repeat); if (left) return { act: { ...act, day: '', time: act.time }, lost: true, ...(over ? { over } : {}) };

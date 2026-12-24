@@ -730,8 +730,8 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
     if (often) { wonder(say('howOftenIs', { thing: cap(d.what) }, v), eachOften(d, h, v)); p.over = often; continue; }
     if ('tier' in r && (r as Read).lost) {
       // The days it may be stand on the buttons, and today only while its hour is still to come. Two dates in one breath are one button.
-      const { day: _, ...open } = d.when, { could, both } = r as Read, now = h.me.now.slice(11, 16), on = (days: Day[]) => ({ label: cap(days.map((x) => h.f.day(x, { from: h.me.today })).join(', ')), deeds: days.map((day) => ({ ...d, when: { ...open, day } })) });
-      const ahead = (all: Day[] = []) => all.filter((x) => x > h.me.today || (x === h.me.today && !!open.at && open.at > now)), week = open.week || open.month ? daysFor({ ...d, when: open }, h, v) : [], own = ahead(could), days = own.length || week.length ? own : ahead([0, 1, 2, 3, 4].map((n) => addDays(h.me.today, n))), few = days.length ? [...(both && days.length > 1 ? [days] : []), ...days.map((x) => [x])].map((x, i) => ({ key: `d${i + 1}`, ...on(x) })) : [];
+      const { day: _, ...open } = d.when, { could, both } = r as Read, on = (days: Day[]) => ({ label: cap(days.map((x) => h.f.day(x, { from: h.me.today })).join(', ')), deeds: days.map((day) => ({ ...d, when: { ...open, day } })) });
+      const ahead = (all: Day[] = []) => all.filter((x) => (open.at ? `${x}T${open.at}` > h.me.now : x > h.me.today)), week = open.week || open.month ? daysFor({ ...d, when: open }, h, v) : [], own = ahead(could), days = own.length || week.length ? own : ahead([0, 1, 2, 3, 4].map((n) => addDays(h.me.today, n))), few = days.length ? [...(both && own.length > 1 ? [days] : []), ...days.map((x) => [x])].map((x, i) => ({ key: `d${i + 1}`, ...on(x) })) : [];
       wonder(say('whichDay', { thing: inSentence(d.what) }, v), few.length ? [...few, { key: 'leave', label: say('leaveIt', {}, v) }] : week, { deed: { ...d, when: open }, need: 'day' }); continue;
     }
     // "On Christmas at 5 pm", said on Christmas at six: that hour is over, and it would never ring either.

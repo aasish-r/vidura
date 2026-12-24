@@ -34,3 +34,12 @@ export function withSince(c: Ctx, since: Since, recs: Next[]): Next[] {
   }
   return out;
 }
+/** "Only today", after somebody gave the medicine other days than the sentence that had moved it: their days stay, and every other day has the hour again that it had before (#86, row 58).
+ *  Said as an evening out and under their change, so an Undo of theirs still finds it. Where they have said another hour as well, that one stands. */
+export function hourBefore(c: Ctx, id: Id, ids: Id[]): void {
+  for (const k of new Set(ids)) {
+    const now = c.s.get(k), ours = causedBy(c, id).filter((x) => !c.s.undone(x.at)).flatMap((x) => x.ops.flatMap((o) => (o.id === k && o.f === 'rule' && o.v ? [{ at: x.at, o }] : []))), first = ours[0]?.o.was as Rule | undefined, last = ours.at(-1)?.o.v as Rule | undefined;
+    if (!now || !isThing(now) || !now.rule || !first?.at || !last || first.at === last.at || now.rule.at !== last.at) continue; const by = c.s.wrote(k, 'rule');
+    if (by && !ours.some((x) => x.at === by)) c.s.restate('vidura', k, 'rule', { ...now.rule, at: first.at }, by);
+  }
+}

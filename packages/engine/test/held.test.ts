@@ -217,6 +217,13 @@ test('"No" to "Is it a medicine?" goes on from what was done since: one hour and
     if (what === 'another hour') { await l.e.run({ do: 'undo', change: n.change! }); assert.deepEqual(stands(l), ['Zorbix 21:30', '23T21:30 planned,24T21:30 planned'], 'taken back, it is as it was'); }
   }
 });
+test('"Only today", after its days were changed: their days stay, every other day has its old hour again, and an hour they gave it stands (#86, row 58)', async () => {
+  for (const [at, then] of [['22:00', '20:00'], ['21:15', '21:15']]) {
+    const l = await twice('10:00', {}); l.e.change(() => l.e.store.commit('me', l.e.store.things('rhythm').map((x) => ({ ...x, rule: { ...x.rule!, freq: 'week', on: [3, 5], at } }) as Rec))); const n = await l.tap(l.t.id, 'Only today'); assert.match(n.line!, /this once/);
+    const rule = () => l.e.store.things('rhythm').filter((x) => x.state !== 'dropped').map((x) => `${x.rule!.freq} ${x.rule!.on} ${x.rule!.at}`); assert.deepEqual(rule(), [`week 3,5 ${then}`]); assert.deepEqual(await l.next(2), ['23T22:00', `25T${then}`]);
+    await l.e.run({ do: 'undo', change: n.change! }); assert.deepEqual(rule(), [`week 3,5 ${then}`]); assert.deepEqual(await l.next(2), [`23T${then}`, `25T${then}`]);
+  }
+});
 test('"No", the whole sentence taken back, and put back: it rings once (#86, row 56)', async () => {
   const l = await life('10:00'), t = await l.say('Remind me to take Zorbix every day at 9 pm and buy milk'), told = l.e.store.causedBy(t.id)[0].at; await l.tap(t.id, 'No'); const back = await l.e.run({ do: 'undo', change: told }); await l.e.run({ do: 'undo', change: back.change! });
   assert.deepEqual(l.e.store.things('rhythm').map((x) => `${x.name} ${x.rule!.at}`), ['Take Zorbix 21:00']); assert.deepEqual(l.e.store.things('task').map((x) => x.name), ['Buy milk']);

@@ -19,7 +19,7 @@ import { countryOf, currencyOf } from './place.ts';
 import type { Relay } from './relay.ts';
 import { aboutOne, causedBy, madeOf, stillOf } from './twins.ts';
 import { CONSENT, covered, isHeld, type Less, type Reply, replyOf, type Waits, waits, WAITS_DAYS, type Weighing, WENT, wentMark } from './reply.ts';
-import { type Since, sinceSaid, withSince } from './since-said.ts';
+import { hourBefore, type Since, sinceSaid, withSince } from './since-said.ts';
 import { sealedAt, sealedLine, sealedValues } from './sealed.ts';
 import type { Ctx } from './views/types.ts';
 import { kept as keeps } from './clean.ts';
@@ -83,7 +83,7 @@ export function turnsOf(o: Told): Turns {
     const out = new Set(less ? less.filter((l) => of(l.at).every((o) => l.ids.includes(o.id))).map((l) => l.at) : [at]), parts = [...b?.less ?? [], ...less?.filter((l) => !out.has(l.at)) ?? []], still = stillOf(parts);
     if ([...out, ...parts.map((l) => l.at)].some((x) => c.s.history.get(x)?.old)) throw new Error('nothing to undo');
     if (b) { b.known = b.known.filter((x) => { const y = c.s.numberOf(x) ?? x; return !out.has(y) || c.s.undone(y); }); b.replaced.push(...out); b.less = parts; b.over = true; }
-    c.s.agree(id, (x, i) => !out.has(x.at) && still(x, i), 'vidura'); return took;
+    c.s.agree(id, (x, i) => !out.has(x.at) && still(x, i), 'vidura'); if (less && deeds[0].dose) hourBefore(c, id, less.flatMap((l) => l.ids)); return took;
   };
   const counted = (c: Ctx, id: Id, r: Reply): Pick<Reply, 'counts' | 'asked' | 'less'> => { const b = began.get(id), had = replyOf(get(id))?.asked, asked = [...new Set([...had ?? [], ...r.asked ?? [], ...b?.replaced ?? []])]; return { counts: r.counts && !b ? r.counts : [...new Set([...r.counts ?? [], ...b?.known ?? [], ...causedBy(c, id).map((x) => x.at).filter((at) => deviceOf(at) === c.s.device && ![...b?.there ?? []].some((x) => c.s.numberOf(x) === at))])], ...(asked.length ? { asked } : {}), ...(b?.less.length ? { less: b.less } : {}) }; };
   const write = (id: Id, reply: Reply, text?: string) => o.change((c) => { const h = c.s.get(id) as Happening | undefined; if (h) c.s.commit(c.w.me, [{ ...withSent(h, together(ownSent(h), back.get(id))), ...(text !== undefined ? { text } : {}), reply: { ...reply, ...counted(c, id, reply) } as unknown as Record<string, unknown>, effects: (reply.uses ?? []).map((thing) => ({ thing, kind: 'uses' as const })) }]); });

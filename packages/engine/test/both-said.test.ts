@@ -276,6 +276,19 @@ test('ticked early and taken back, and only weeks later linked: the day is where
     t.at('2027-01-21T09:00'); await t.link(); assert.ok((await t.e[0].run({ do: 'move', id: on(t.e[0]).id, day: L, at: '22:00' })).ok); await t.meet(); for (const e of t.e) assert.deepEqual(doses(e, L), ['22:00 planned'], `${first} ${i}`); t.stop();
   }
 });
+test('an early dose on one, moved on the other: it is done, and no other medicine is held up by it', async () => {
+  for (const first of [0, 1]) {
+    const t = await town(), [x, y] = names(t, first), L = '2026-12-20', on = (e: Host) => e.store.between(L, L).find((z) => z.slot && z.state === 'planned')!, W = 'Take Zorbix every Sunday at 9 am'; await t.say(0, W, undefined, x); await t.say(1, W, undefined, y); await t.say(0, DAILY); await t.say(1, DAILY); t.at(`${D}T19:50`);
+    await tick(t.e[0], D); assert.ok((await t.e[0].run({ do: 'tick', id: on(t.e[0]).id, done: true })).ok); const h = t.e[1].store.between(L, L).find((z) => z.slot && z.when.start?.endsWith('09:00'))!; assert.ok((await t.e[1].run({ do: 'move', id: h.id, day: L, at: '11:00' })).ok);
+    await t.link(); for (const e of t.e) { assert.deepEqual(doses(e, D).filter((z) => z.endsWith('done')).length, 2, `${first}: ${doses(e, D)}`); assert.deepEqual(doses(e, L), ['20:00 planned'], `${first}`); assert.equal((await rings(e, D)).length, 0); } t.stop();
+  }
+});
+test('marked, taken back and put back several times before the link: both devices come to rest, and it rings', async () => {
+  for (const first of [0, 1]) {
+    const t = await town(), [x, y] = names(t, first); await t.say(0, DAILY, undefined, x); await t.say(1, DAILY, undefined, y); t.at(`${D}T19:50`); const undo = async (change: string) => { const d = await t.e[0].run({ do: 'undo', change }); assert.ok(d.ok); return d.change!; };
+    const back = await undo(await tick(t.e[0], D)), again = await tick(t.e[0], D); await undo(back); await undo(again); await t.link(); await t.meet(); for (const e of t.e) { assert.deepEqual(doses(e, D), ['20:00 planned']); assert.equal((await rings(e, D)).length, 2); } t.stop();
+  }
+});
 
 // What a second reader found, as steps: a digit is the device, the first two or three are told apart and `link1` joins the second to the first. Each in every order of who stays.
 const orders = (n: number): number[][] => (n === 1 ? [[0]] : orders(n - 1).flatMap((o) => Array.from({ length: n }, (_, i) => [...o.slice(0, i), n - 1, ...o.slice(i)])));
@@ -301,6 +314,7 @@ for (const [name, rows] of [
   ['ticked and moved before the link, and each takes its own back while apart', [['tick1 move0 link1 undo0 undo1', '20:00 planned']]],
   ['a tick over a move, taken back, gives back the move below it', [['move1 tick1 link1 undo1', '22:00 planned']]],
   ['ticked and taken back before the link, and the day is moved after it', [['tick1 undo1 link1 move0', '22:00 planned'], ['tick0 undo0 link1 move1', '22:00 planned']]],
+  ['taken back on one, taken on the other, and then moved on the first: it was taken', [['tick0 undo0 tick1 move0 link1', 'done'], ['tick0 undo0 tick1 skip0 link1', 'done']]],
   ['taken back on one, and marked again on another', [['tick0 link2 undo0 link1 tick2', 'done']]],
 ] as [string, [string, string][]][]) test(`by steps: ${name}`, async () => {
   for (const [what, want] of rows) for (const order of orders(/2/.test(what) ? 3 : 2)) { const got = await steps(order, what); for (const [i, x] of got.states.entries()) { assert.equal(x.length, 1); assert.ok(x[0].endsWith(want), `${what}, ${order.join('')}: ${x[0]}`); assert.equal(got.rings[i], want.endsWith('planned') ? 2 : 0, `${what}, ${order.join('')}`); } }

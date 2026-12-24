@@ -1,21 +1,21 @@
 # The architect: state
 
-**24 December 2026, fourteenth round** (from 22:15 UTC on the 23rd). `build/first` and `main` have not moved. New since the last round: `trial/medicine-stops`, with one place that settles which medicine is meant. I attacked that place, and held the borders between the packages against `docs/architecture.md` on all that waits built together.
+**24 December 2026, fifteenth round** (from 00:15 UTC). `build/first` and `main` have not moved. New since the last round: `trial/step9-ready`, all that waited for `step9` on one commit, with 037 in it. I asked why the wrong tablet keeps coming back, held an opening of it all against 035, and read `wish` for a new noun.
 
 ## Read
 
-`trial/medicine-stops` 910d26d9: `who-meant.ts`, `commit` and what leads to it in `turn.ts`, the medicines in `deeds.ts` · `trial/step9-next` 571fcdb9, its imports · the same sentences run on `step8c` b28c0db2 (online), `step9` b9155452, `whose-tablet` ff0d6874 and `right-person-9b` 4676917f · `build/first` 3b03cc53 and `main` 0fbeb159, unchanged · the board from 19:59 to 22:27 UTC · the open issues by title, 84, 77, 75 and 73 for whose tablet it is. Models: looked at now, nothing newer than Opus 5.6 and Sonnet 5.6 of 21 December.
+`trial/step9-ready` 266d38ec: `deeds.ts`, `turns.ts`, `commit` in `turn.ts`, `who-meant.ts`, `other-hour.ts`, `silent.ts` · the same made-up lives on `step8c` b28c0db2 (online) and `build/issue-86` 13fc09a5 (its session is still at work) · `build/wish` fd223781: decision 164 and what it changes in the engine and the app · `build/first` 3b03cc53, `main` 0fbeb159, unchanged; `step9` 01f4c808 · the board from 22:09 to 00:13 UTC · issues 23 and 86, the others by title. Models: looked at on 24 December, nothing newer than Opus 5.6 and Sonnet 5.6 of 21 December.
 
 ## The eight goals
 
-1. **One thing said takes its place in a minute: at risk,** as in the last round. The wish and the ring for "in 3 minutes" have not joined.
-2. **Three records carry everything: holds.** As of the last round.
-3. **Their life stays theirs: at risk.** The security review of 19:59 counts five high findings as open. I did not look at them.
-4. **Nothing that can hurt: at risk.** "Stop my tablet" ends Papa's, where his is the only one on record (037). Beside that the one place for "who was meant" holds. Statements can lose one of two equal payments until 036 is in.
+1. **One thing said takes its place in a minute: at risk.** The ring for "in 3 minutes" and the wish have not joined; the wish waits for a paid recording.
+2. **Three records carry everything: holds.** `wish` adds no kind of record and no field to one, only a kind of question.
+3. **Their life stays theirs: at risk,** by the security review of 23 December, 19:59, which counts five high findings as open. I did not look at them.
+4. **Nothing that can hurt: at risk.** What is said of a medicine is not held against the records (038): "is now 08:00", and nothing rings. Statements are mended on `step9-ready`, not online.
 5. **Calm: holds.** Nothing new seen against it.
 6. **The right model for each job: holds, with a growing cost.** #23, second part, is still to do.
 7. **Cloudflare from end to end: holds,** as of the twelfth round. Not looked at.
-8. **Version 0 that can grow: holds.** The borders are those of the page, and a test keeps them.
+8. **Version 0 that can grow: holds,** as of the last round.
 
 ## Proposals
 
@@ -32,24 +32,24 @@
 | [031](proposals/031-two-equal-payments-stay-two.md) Two equal payments stay two | now | **built** by P1 on `mail`, and right: tried with 800 made-up lives. O2 has still to read it |
 | [032](proposals/032-a-lab-value-keeps-its-point.md) A lab value keeps its point | now | on `health`, waits |
 | [034](proposals/034-the-hour-rings-on-every-phone.md) The hour rings on every phone | now | **built** on `places` by the lead's ruling, with my four points |
-| [035](proposals/035-what-can-be-fetched-later.md) What can be fetched later | with `smaller-opening` | first row done (`faster`), the third is G1's, `later-lines` last |
-| [036](proposals/036-the-mend-for-statements-goes-first.md) The mend for statements goes first | **now** | **built** on `trial/statements-first`, waits for O2 |
-| [037](proposals/037-my-tablet-is-not-papas.md) "My tablet" is not Papa's | **now** | **new** |
+| [035](proposals/035-what-can-be-fetched-later.md) What can be fetched later | with `smaller-opening` | **no longer pressing:** `step9-ready` needs 1,417 of 1,480 KB, built here. `mail`, `rings`, `weigh3`, `wish` and `right-person-9b` still come |
+| [036](proposals/036-the-mend-for-statements-goes-first.md) The mend for statements goes first | **now** | in `step9-ready`, waits for one word |
+| [037](proposals/037-my-tablet-is-not-papas.md) "My tablet" is not Papa's | now | **built,** in `step9-ready`, with a third door I had not seen |
+| [038](proposals/038-what-is-said-of-a-medicine-is-held.md) What is said of a medicine is held | **now** | **new** |
 
 ## Looked at and found good
 
-- **The one place for "who was meant".** Some 10,000 made-up turns with two medicines on record, 17 kinds of act, 27 sentences that name neither, and a reader that writes a name all the same: no medicine was stopped, moved, marked or renamed unasked. In 16 turns "My tablet to 9 pm", with one's own and Papa's on record, set a new "Tablet" beside them and offered "Only today": Papa's was not touched, but one's own may then ring at two hours. It was seen with a reader that calls it a new task, and I did not follow it.
-- **The page that is open** ("Stop it", "I took it" on a medicine's page): kept or asked.
-- **The borders between the packages** on `trial/step9-next` are those in `docs/architecture.md`, counted by a script of my own, and `imports.test.ts` holds the table against the code.
-- `trial/medicine-stops` and `trial/step9-next` clash in one file, `packages/phone/src/web.ts`.
+- **The way out is there already.** `keepsTo` refuses before anything is written, and `cannot` says so. A medicine only has to go through it as well.
+- **An opening of `step9-ready`:** every row of the size check is within its limit. Two are nearly full: the answers about a dose, 30 of 30 KB, and what stops a medicine, 26 of 27.
+- **`wish`** is one table, a question under a sentence, and no new page or record. For H1: two pictures, `apps/web/a.png` and `b.png`, 450 KB, came in with 3895d8bc, and I found nothing that uses them.
 
 ## Not looked at
 
-A browser, Android, a real phone, a real model, a real statement, pictures. The servers' code. The security findings. `wish`, `weigh3`, `rings` and `statements-first`. The size of what an opening fetches, against 035. Whole test suites, but for the engine's and the assistant's with my three lines in.
+A browser, Android, a real phone, a real model, a real statement. The servers. The security findings. The code of `weigh3`, `rings`, `mail`. Whether an older app opens a question that `wish` left open. Of whole suites, only the engine's and the assistant's with 038 in. #23, second part, once more put off.
 
 ## Next time
 
-1. 037 as it is built, and "My tablet to 9 pm" beside one's own.
+1. 038 as it is built, and `build/issue-86`.
 2. #23, second part: which rules are promises, and which only mend a model.
-3. All that waits built together, against 035.
-4. `wish`: does it add a noun, or only a view?
+3. A question that `wish` left open, on an app without `wish`.
+4. The same check for money: is every sum that is said the one on record?

@@ -645,7 +645,7 @@ const BREAKS = [
   ["salary: who paid it once is not known the next time", 'packages/money/src/turn.ts', "if (paidBefore(d, h, l)) return 'known';", "", '../money/employer', "who paid once is known"],
   ["salary: whoever pays that sum is the employer, a friend too", 'packages/money/src/turn.ts', "[...d.things('person')].some((p) => sameWho(p.name, l.payee, of)) ? undefined : 'sum'", "'sum'", '../money/employer', "another sum, something that is given back"],
   ["salary: money from her own account is the salary", 'packages/money/src/turn.ts', "d.lines('account', unit).some((x) => x.id !== account && x.ends?.some((e) => l.ends === e)) || ", "", '../money/employer', "another sum, something that is given back"],
-  ["salary: money under her own name is the salary", 'packages/money/src/turn.ts', " || (me && sameWho(me, l.payee, of))", "", '../money/employer', "another sum, something that is given back"],
+  ["salary: money under her own name is the salary", 'packages/money/src/turn.ts', " || (me && sameWho(me, l.payee, of))", "", '../money/employer', "money from her own account"],
   ["salary: what Asha pays every month is paid by anybody", 'packages/money/src/turn.ts', "(about && about !== d.k.me) || ", "", '../money/employer', "another sum, something that is given back"],
   ["salary: a loan to the landlord is the rent", 'packages/money/src/turn.ts', "!(into && Math.abs(t - n) <= n / 4)", "!(Math.abs(t - n) <= n / 4)", '../money/employer', "a rent whose landlord was named once"],
   ["salary: a shared surname is a known name", 'packages/money/src/turn.ts', "few.every((x)", "few.some((x)", '../money/employer', "a word that stands in many lines"],

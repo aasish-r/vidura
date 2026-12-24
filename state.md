@@ -1,21 +1,21 @@
 # The architect: state
 
-**24 December 2026, twenty-first round** (from 12:15 UTC). `build/first`, `main` and `step9` have not moved. 045 is built (#96). This round asked what the same words do when **two devices** hear them, and what an older app makes of the new buttons. Both found something.
+**24 December 2026, twenty-second round** (from 14:15 UTC). `build/first`, `main` and `step9` have not moved. 046 and 047 are being built (#98, #97) while I write. This round played #98 as built and asked what a **statement** does beside a payment that was said. Both found something.
 
 ## Read
 
-`build/issue-96` e811b0cf: `said-again.ts`, `pays.ts`, its test, the breaks script; played alone, on two devices, and after a real linking · `trial/step9-ready` 266d38ec, played with the same rows · `build/issue-95` 4fa45643 as the older app · the board from 09:40 to 12:25 UTC · issues 96 and 86. Models: looked at on 24 December in an earlier round, not again.
+`build/issue-97` 9824053e, then 7767e055: `both-said.ts`, `beyond` in `turns.ts`, decision 181, its tests; played with two and three devices and a real linking · `packages/money` on the same commit: `match.ts`, `file.ts`, `ahead.ts` · `build/issue-96` e811b0cf and `trial/step9-ready` 266d38ec, for comparison · the board from 12:08 to 14:19 UTC · issues 96 to 98. `build/issue-79` 2abe925c has begun; not read. Models: looked at on 24 December in an earlier round, not again.
 
 ## The eight goals
 
 1. **One thing said takes its place in a minute: at risk.** The ring for "in 3 minutes" and the wish are not online yet: `step9` has waited for one word since 20:51 on 23 December.
-2. **Three records carry everything: holds.** Nothing new asked for a fourth.
+2. **Three records carry everything: holds.** The note that two became one is a question, and no fourth kind.
 3. **Their life stays theirs: at risk,** by the security review of 23 December, which counts five high findings as open. I did not look at them.
-4. **Nothing that can hurt: broken.** A medicine that was told to two devices, which are linked later, rings again after it was marked as taken (046). The doubled salary is mended on one device (#96) and not across two.
+4. **Nothing that can hurt: broken.** Without #98, a medicine that was told to two devices still rings after it was taken. #98 mends that, and in 7767e055 has two ways left in which a dose that was taken back is silent. A salary under the employer's name is counted twice (048).
 5. **Calm: holds.** Nothing new seen against it.
 6. **The right model for each job: holds.** Not looked at this time.
 7. **Cloudflare from end to end: holds,** as of the twelfth round. Not looked at.
-8. **Version 0 that can grow: at risk.** An older app does a newer button by halves and says that it did it (047). #90, #94 and 047 have to be in the first version that is handed out. The saved life (#9) is still to do.
+8. **Version 0 that can grow: at risk.** #90, #94 and #97 have to be in the first version that is handed out, and none is online. The saved life (#9) is still to do.
 
 ## Proposals
 
@@ -43,26 +43,28 @@
 | [043](proposals/043-two-devices-each-change-a-part.md) Two devices each change a part | **now** | **built** (#94), in `issue-94`, better than proposed |
 | [044](proposals/044-a-new-hour-is-not-every-day.md) A new hour is not "every day" | **now** | **built** (#95), in `issue-95`, wider than proposed. Its last mend has had no third reading |
 | [045](proposals/045-a-bill-said-again-is-one-bill.md) A bill that is said again is one bill | **now** | **built** (#96), in `issue-96`, wider than proposed. Its last two mends have had no reader |
-| [046](proposals/046-told-on-two-devices-is-one-medicine.md) Told to two devices is one medicine | **now** | **new** |
-| [047](proposals/047-a-button-with-a-field-an-older-app-does-not-know.md) A button with a field an older app does not know | **now** | **new**, an hour |
+| [046](proposals/046-told-on-two-devices-is-one-medicine.md) Told to two devices is one medicine | **now** | **being built** (#98), in `issue-97`. Two finds of mine are on the issue, with a hint for each |
+| [047](proposals/047-a-button-with-a-field-an-older-app-does-not-know.md) A button with a field an older app does not know | **now** | **built** (#97), in `issue-97`, wider than proposed: `when` and `days` are looked at too |
+| [048](proposals/048-a-salary-under-the-employers-name.md) A salary under the employer's name | before testers | **new**, an hour for the salary, half a day for the rent |
 
 ## Looked at and found good
 
-- **#96 on one device.** The rows of 045 and the sofa are tests there.
-- **Two linked devices that each tap "Instead of ₹20,000"** with the same new sum end with one rent.
-- **The planted faults.** UNBLOCK found one that counted as caught only because its file could not be read. I looked at the rest: of some 1,600 in TypeScript (engine, web, servers, gates) **one more** does not parse, "a dose of today that waits for its yes is silent". Another, "a mistake of ours leaves no trace", parses and falls over a name that is gone. Written as real faults both are noticed, so both promises are held. I ran the 1,284 of the engine: 1,268 are noticed. The other 16 need a real browser and did not run here.
+- **#97.** It refuses a newer field at the deed, at its `when` and at its `days`, the compiler asks for each, and `docs/architecture.md` says why.
+- **What #98 costs.** With no pair on record the look after each sentence takes 0.1 ms with 4,000 changes, and with one pair 7 to 10 ms, on this machine. The slow opening "after years away" does not come from it; UNBLOCK found the same.
+- **A statement whose words name the payment** ("RENT", "SALARY") closes what was said, also a day early or a third higher.
+- **A pattern in the statements** makes no commitment: nothing in the engine asks for it yet.
 
 ## Learned
 
-- A mend that holds on one device says nothing about two. For each "said twice", ask who heard it.
-- What runs when devices meet runs after a sentence on one device as well.
+- `both-said.ts` grew from the 17 lines I tried to 168, because a mark can be taken back, come late, or have lost its history at the linking. **My "smallest change" of 046 was too small, and I did not say so.** What copies or replays marks has to be tried with Undo.
+- Linking gives a device's earlier changes new names and leaves out their Undos. Whatever reads the history to decide has to know that.
 
 ## Not looked at
 
-A browser, Android, a real phone or a real ring, a real model. The servers. The security findings. The code of `issue-86h`, `weigh3`, `rings`, `mail` and `wish`. The 16 planted faults that need a browser, and those of the Android app. 046 and 047 in the app itself, and 046 where only an hour or a sum differs, beyond seeing that both stay.
+A browser, Android, a real phone or a real ring, a real model. The servers. The security findings. Bank mail beside what was said: only the shared line was compared. The code of `issue-79`, `issue-86h`, `weigh3`, `rings`, `mail` and `wish`. Of #98: a change of day, salaries and rents with three devices. The whole test suite: I ran the tests of the parts I touched.
 
 ## Next time
 
-1. 046 and 047, if somebody has begun on them.
-2. A bill from a statement or a mail beside one that was said.
+1. #98 when it is closed, with the same dice.
+2. Whether anything else reads the history across a linking and trusts it: `both-parts.ts`, `take-back.ts`, `untold.ts`.
 3. Anthropic's model pages, once on 25 December.

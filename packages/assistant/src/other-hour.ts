@@ -1,6 +1,6 @@
 // A medicine that rings already, and an hour that it does not ring at (L1's find after #69): "Move my BP tablet to 8 am" made two of one, and nothing said so.
 // One that is moved is moved, and anything else is asked: instead, or as well? It stands before everything that is filed, whoever read the sentence and whichever button was tapped.
-import { addDays, type Day, fold } from '@vidura/core';
+import { addDays, fold } from '@vidura/core';
 import { CLAIMED } from './abroad.ts';
 import type { Deed } from './acts.ts';
 import { whenText } from './confirm.ts';
@@ -87,9 +87,7 @@ export function otherHour(given: Deed[], said: string, h: Hands, v: Voice): { de
   const rings = ringsOf(h, names), fresh = mine.filter((d) => !rings.some((m) => m.at === d.when.at)); if (!rings.length || !fresh.length) return { deeds };
   const [d] = fresh, moves = d.do === 'move' || d.do === 'correct', clock = (at: string) => h.f.clock(`${h.me.today}T${at}` as `${string}T${string}` as Parameters<Hands['f']['clock']>[0]), quiet = { ...v, address: '' }, now = h.me.now.slice(11, 16),
     // Moved to eight in the morning at ten: tonight's would be gone, and nobody told. It stays for today (deeds.ts does it), and the line says so. One o'clock at night is this night's, so nothing stays for it: that would be two in four hours.
-    open = (m: (typeof rings)[number]) => m.doses?.find((x) => x.id.startsWith(m.id) && !x.took && x.at > h.me.now), // It rings at one at night, and the new hour is over: tonight's stays there, where this day and the next both have one (#86, row 32).
-    tonight = (m: (typeof rings)[number]) => { const t = m.at < '04:00' ? h.stands?.(m.id)?.turns : undefined, has = (day: Day) => t?.find((x) => x.day === day && x.at?.slice(-5) === m.at), late = has(addDays(h.me.today, 1)); return late?.at && !late.over && has(h.me.today) ? { at: late.at } : undefined; },
-    instead = (m: (typeof rings)[number]) => { const o = open(m) ?? tonight(m); return { replaces: m.id, ...(d.when.at! <= now && d.when.at! >= '04:00' && o ? { stays: o.at.slice(-5) as NonNullable<Medicine['at']> } : {}) }; }, as = (m: (typeof rings)[number]): Deed[] => mine.map((x) => (x === d ? { ...x, ...instead(m) } : { ...x, beside: true }));
+    open = (m: (typeof rings)[number]) => m.doses?.find((x) => x.id.startsWith(m.id) && !x.took && x.at > h.me.now), instead = (m: (typeof rings)[number]) => { const o = open(m); return { replaces: m.id, ...(d.when.at! <= now && d.when.at! >= '04:00' && o ? { stays: o.at.slice(-5) as NonNullable<Medicine['at']> } : {}) }; }, as = (m: (typeof rings)[number]): Deed[] => mine.map((x) => (x === d ? { ...x, ...instead(m) } : { ...x, beside: true }));
   if (moves) {
     // Which of them goes there was said (`chosen`), or it is the one that is plainly near.
     const near = d.replaces ? rings.filter((m) => m.id === d.replaces) : [...rings].sort((a, b) => apart(a.at, d.when.at!) - apart(b.at, d.when.at!)); if (near.length === 1 || (apart(near[0].at, d.when.at!) <= NEAR && apart(near[1].at, d.when.at!) >= FURTHER)) return { deeds: deeds.map((x) => (x === d ? { ...x, ...instead(near[0]) } : x)) };

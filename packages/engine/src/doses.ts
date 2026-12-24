@@ -14,7 +14,9 @@ export function dosesNow(c: Ctx, of: Thing[]): { of: string; id: string; at: Wal
 export function ringsNow(c: Ctx, deeds: Deed[]): Rings[] {
   return deeds.filter((d) => d.dose && (d.resumes || ((d.do === 'task' || d.do === 'event') && !!d.repeat) || ((d.do === 'move' || d.do === 'correct') && !!d.when.at && !d.when.day))).flatMap((d) => c.s.things('rhythm').filter((t) => t.state !== 'dropped' && !!t.rule && t.rule.until !== t.rule.from && isDose(c.s, t) && (sameDose(doseName(c.s, t), d.dose!) || sameDose(t.name, d.dose!)) && (d.resumes || t.rule.at === d.when.at)).map((t): Rings => {
     const hs = c.s.between(c.today, addDays(c.today, 200)).filter((h) => h.thing === t.id && h.act === 'do' && !!h.slot), next = hs.filter((h) => h.state === 'planned' && (h.when.start ?? h.when.day) > c.now).map((h) => h.when.day).sort()[0], out = !!next && hs.some((h) => h.state === 'skipped' && h.when.day < next);
-    return { dose: t.name, ...(out && next !== d.when.day ? { next } : {}), ...(t.rule!.until && !d.when.untilDay ? { last: t.rule!.until } : {}) };
+    // From one at night to an hour that is over: this day's own was last night's, and nothing rings until the next. That is said (#86, row 32).
+    const quiet = !!next && next > c.today && (d.do === 'move' || d.do === 'correct') && t.rule!.at! >= '04:00' && hs.some((h) => h.slot === c.today && !!h.when.start && h.when.start < wall(c.today, '04:00'));
+    return { dose: t.name, ...((out || quiet) && next !== d.when.day ? { next } : {}), ...(t.rule!.until && !d.when.untilDay ? { last: t.rule!.until } : {}) };
   }));
 }
 /** The minutes at which this medicine is due between two days, as the records would stand with a draft on top: `of` its rules, `put` what the draft writes, `gone` what it takes away. `done`: those that were taken as well. */

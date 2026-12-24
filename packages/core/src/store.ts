@@ -317,8 +317,8 @@ export class Store {
     for (const r of new Map(next.map((x) => [x.id, x])).values()) {
       const lies = this.asWritten(r.id), old = (lies ?? {}) as Record<string, unknown>, neu = (r.gone ? r : writtenAs(r as Rec, lies)) as unknown as Record<string, unknown>, regs = this.regs.get(r.id);
       const keys = 'gone' in r && Object.keys(r).length === 2 ? ['gone'] : new Set([...Object.keys(old), ...Object.keys(neu)]);
-      // One that was taken back and is written again is made anew, every field of it. Those that are the same would else belong to the change that was taken back, and go with it (#86, row 38).
-      const anew = !!old.gone && !neu.gone;
+      // What this sentence had made was replaced (`agree`), and is written again: every field of it anew. Those that are the same would else belong to the change that was replaced, and go with it (#86, row 38). Not after an Undo: the one before it would no longer find its own.
+      const anew = !!old.gone && !neu.gone && this.log.get(regs?.gone?.at ?? '')?.say === EVENED;
       for (const f of keys) if (f !== 'id' && (!same(old[f], neu[f]) || (anew && neu[f] !== undefined))) ops.push({ id: r.id, f, v: neu[f], ...(anew && f !== 'gone' ? {} : { was: old[f], ...(regs?.[f] ? { wasSrc: regs[f].src } : {}) }), ...(isWords(f) ? { ...(regs?.[f] ? { over: [regs[f].at] } : {}), ...(neu.gone ? this.under(r.id) : {}) } : f === 'gone' && neu[f] ? { over: this.standing(r.id).map((x) => x.at) } : {}) });
     }
     const c: Change = { at: ops.length ? this.stamp() : '', by, ...meta, ops }; this.receive(c); return c;

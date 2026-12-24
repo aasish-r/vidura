@@ -5,17 +5,19 @@ import '../src/pdf-thread.ts';
 import { Store, wrong, type Happening, type Thing } from '@vidura/core';
 import { T } from '@vidura/core/demo';
 import { moves } from '../src/draft.ts';
-import { packs, propose, readPaper, type Filing } from '../src/index.ts';
+import { check, packs, propose, proposeMail, readMail, readPaper, type Filing } from '../src/index.ts';
 import { accountPdf, type Tx } from './make/banks.ts';
+import { mail } from './make/mails.ts';
 
 const N = 9_000_000, R = 2_000_000, ACME = 'NEFT CR-SMPL0000001-ACME TECHNOLOGIES PVT LTD-N1200000001', KIRAN = 'UPI-KIRAN SAMPLE-kiran@okbank';
 const pay = (id: string, name: string, from: string, to: string, n: number, monthDay: number, more: Partial<Thing> = {}): Thing => T(id, 'rhythm', name, { via: 'said', rule: { freq: 'month', monthDay, from: '2026-11-15' }, does: moves(from, to, n, 'INR'), ...more });
-function life(...more: Thing[]) {
-  let t = 1; const s = new Store('phone', () => t++), line = (id: string, name: string, kind: 'account' | 'income' | 'spend') => T(id, 'line', name, { ...(kind === 'account' ? { ends: ['1234'] } : {}), line: { unit: 'INR', shape: kind === 'account' ? 'level' : 'sum', kind } });
+function life(...more: Thing[]) { return on('phone', 1, ...more); }
+function on(device: string, clock: number, ...more: Thing[]) {
+  let t = clock; const s = new Store(device, () => t++), line = (id: string, name: string, kind: 'account' | 'income' | 'spend') => T(id, 'line', name, { ...(kind === 'account' ? { ends: ['1234'] } : {}), line: { unit: 'INR', shape: kind === 'account' ? 'level' : 'sum', kind } });
   s.commit('meera', [T('meera', 'person', 'Meera'), line('account', 'Bank account', 'account'), line('salary', 'Salary', 'income'), line('money-in', 'Money in', 'income'), line('rent', 'Rent', 'spend'), pay('pay', 'Salary', 'salary', 'account', N, 1), pay('rentday', 'Rent', 'account', 'rent', R, 5), ...more]);
   const file = async (from: string, to: string, ...txs: [string, number, string][]): Promise<Filing> => {
     const p = await readPaper(accountPdf({ opening: 100_000_000, ends: '1234', from, to, txs: txs.map(([day, n, words]): Tx => ({ day, n, words })) }), { thread: 'here', pack: packs.IN, today: '2027-03-31' }); assert.ok(p.ok, JSON.stringify(p));
-    const f = propose(p, { s, me: 'meera', pack: packs.IN, today: to }); assert.deepEqual(f.needs, []); s.commit('meera', f.records); for (const r of f.records) assert.deepEqual(wrong(r, s.get), [], JSON.stringify(r)); return f;
+    const f = propose(p, { s, me: 'meera', pack: packs.IN, today: to }); assert.deepEqual(f.needs, []); s.commit('meera', f.records); for (const r of f.records) if (!('gone' in r)) assert.deepEqual(wrong(r, s.get), [], JSON.stringify(r)); return f;
   };
   return { s, file, turn: (id: string) => s.between('2026-11-01', '2027-04-30').find((h) => h.id === id) as Happening };
 }
@@ -81,4 +83,11 @@ test("money from her own account is not the salary, also when a salary came unde
   assert.deepEqual(counts(await l.file('2027-01-28', '2027-02-02', ['2027-01-30', N, 'IMPS-600000000301-MEERA SAMPLE-SMPL-XXXXXXXX5678-SELF'])), [0, 1]);
   const named = life(T('other', 'line', 'Old account', { ends: ['5678'], line: { unit: 'INR', shape: 'level', kind: 'account' } })); assert.deepEqual(counts(await named.file('2026-12-30', '2027-01-02', ['2027-01-01', N, 'IMPS-600000000301-SAVINGS-SMPL-XXXXXXXX5678-X'])), [0, 1], 'its number is enough');
   const m = life(); await m.file('2026-12-30', '2027-01-02', ['2027-01-01', N, 'IMPS-600000000300-MEERA SAMPLE-SMPL-XXXXXXXX9999-SALARY']); assert.deepEqual(counts(await m.file('2027-01-28', '2027-02-02', ['2027-01-30', N, 'IMPS-600000000301-MEERA SAMPLE-SMPL-XXXXXXXX7777-SELF'])), [0, 1], 'an account nobody has told of');
+});
+test('one device reads the mail and the other the paper: when they meet it is one salary', async () => {
+  const a = life(), b = on('other', 5000), fact = readMail(mail('hdfc', 'ACME TECHNOLOGIES PVT LTD has sent you money. Rs.90,000.00 was credited to your account ending 1234 on 31-12-26.'), packs.IN, { on: true }); assert.equal(fact.is, 'unread');
+  const read = check(fact as Extract<typeof fact, { is: 'unread' }>, { is: 'received', shop: 'ACME TECHNOLOGIES PVT LTD', money: { n: N, unit: 'INR' }, date: '31-12-26', ends: '1234' }, packs.IN)!; assert.ok(read);
+  const f = proposeMail([read], { s: a.s, me: 'meera', pack: packs.IN, today: '2026-12-31' }); assert.deepEqual([f.needs, f.counts.added], [[], 1]); a.s.commit('meera', f.records); assert.deepEqual(counts(await b.file('2026-12-30', '2027-01-02', ['2026-12-31', N, ACME])), [1, 0]);
+  for (const c of a.s.log.values()) b.s.receive(c); await b.file('2027-01-03', '2027-01-06', ['2027-01-04', -100, 'POS X']);
+  const in_ = b.s.between('2026-12-25', '2027-01-10').filter((h) => h.act === 'do' && h.state === 'done' && h.effects.some((e) => e.thing === 'account' && e.n === N)); assert.deepEqual(in_.map((h) => [h.id, h.from!.map((x) => x.as).sort()]), [['pay@2027-01-01', ['bank mail', 'statement']]]);
 });

@@ -13,6 +13,8 @@ function sameWho(a: string, b: string, none: ReadonlySet<string>): boolean {
   const [few, many] = [telling(a, none), telling(b, none)].sort((x, y) => x.length - y.length);
   return few.length > 0 && few.every((x) => many.some((y) => x === y || (Math.min(x.length, y.length) >= 4 && (x.startsWith(y) || y.startsWith(x)))));
 }
+/** Who paid a turn of something that repeats, as its statements print it. */
+export const payers = (d: Draft, h: Happening): string[] => (h.slot ? (h.from ?? []).flatMap((s) => (s.as === 'statement' && s.words ? named(s.words, d.k.pack)?.payee ?? [] : [])) : []);
 const ALL: ReadonlySet<string> = new Set();
 interface Pair { h: Happening; l: Line; who?: string; sum: boolean; off: number }
 /** Could this line be that turn? `sum`: by the very sum alone, under a name nobody said. Not what one person pays, nor what somebody on record sends. */
@@ -35,10 +37,9 @@ export function turns(d: Draft, open: Happening[], left: ReadonlySet<Line>, acco
   const lines = [...left].filter((l) => l.n > 0 && (l.kind === 'receive' || l.kind === 'salary') && !(l.ends && others.includes(l.ends)) && !(me && sameWho(me, l.payee, noise(d))));
   let pairs = lines.flatMap((l) => open.flatMap((h) => pair(d, h, l, account, unit, people))).sort((a, b) => a.off - b.off || a.l.day.localeCompare(b.l.day)); if (!pairs.length) return;
   // Only a name that the bank's own form shows counts: words like "transfer" and "deposit" stand in many lines.
-  const names = new Map<Id, Set<string>>(), learn = (thing: Id, words: string) => { const who = named(words, d.k.pack)?.payee; if (who) names.set(thing, (names.get(thing) ?? new Set()).add(who)); };
-  for (const id of new Set(pairs.map((p) => p.h.thing!))) for (const x of d.k.s.touching(id)) if (x.thing === id && x.slot && x.state === 'done') for (const s of x.from ?? []) if (s.as === 'statement' && s.words) learn(id, s.words);
-  const gone = new Set<Happening | Line>(), rest = () => { pairs = pairs.filter((p) => !gone.has(p.h) && !gone.has(p.l)); return pairs; }, take = (p: Pair) => { if (gone.has(p.h) || gone.has(p.l)) return; gone.add(p.h).add(p.l); learn(p.h.thing!, p.l.words); join(p.h, p.l); };
-  const known = (p: Pair) => !!p.who && [...names.get(p.h.thing!) ?? []].some((x) => sameWho(x, p.who!, ALL));
+  const names = new Map<Id, string[]>(); for (const { h } of pairs) if (!names.has(h.thing!)) names.set(h.thing!, d.k.s.touching(h.thing!).flatMap((x) => (x.thing === h.thing && x.state === 'done' ? payers(d, x) : [])));
+  const gone = new Set<Happening | Line>(), rest = () => { pairs = pairs.filter((p) => !gone.has(p.h) && !gone.has(p.l)); return pairs; }, take = (p: Pair) => { if (gone.has(p.h) || gone.has(p.l)) return; gone.add(p.h).add(p.l); if (p.who) names.get(p.h.thing!)!.push(p.who); join(p.h, p.l); };
+  const known = (p: Pair) => !!p.who && names.get(p.h.thing!)!.some((x) => sameWho(x, p.who!, ALL));
   const alone = (ps: Pair[]) => { const n = new Map<Happening | Line, number>(); for (const p of ps) for (const x of [p.h, p.l]) n.set(x, (n.get(x) ?? 0) + 1); return ps.filter((p) => n.get(p.h) === 1 && n.get(p.l) === 1); };
   for (;;) {
     for (const p of pairs) if (!gone.has(p.h) && !gone.has(p.l) && known(p)) take(p);

@@ -6,7 +6,7 @@ import { addDays, Draft, gap, balanceOf, leg, moves, reading, total, type Known,
 import { atOf, best, fit, nameOf, noise, onlySaid } from './match.ts';
 import type { Due, Line, Paper, Statement } from './statement.ts';
 import { alike, fold, tag } from './text.ts';
-import { turns } from './turn.ts';
+import { payers, turns } from './turn.ts';
 
 /** A question without which the paper cannot be filed. `whose`: is this account hers? `which`: which of her accounts is it? `days`: is the first line from 3 April or 4 March? Each option has its `day`. `damaged`: the file does not match its own checksum, so its dates may be wrong: file it all the same? */
 export interface Need { key: string; about: 'whose' | 'which' | 'days' | 'damaged'; kind: 'account' | 'card'; unit: string; ends?: string; issuer?: string; holder?: string; options: { key: string; name?: string; day?: Day }[] }
@@ -129,9 +129,10 @@ export function oneEach(d: Draft): void {
     const now = d.get(h.id) as Happening, strong = (x: Happening) => x.from!.some((y) => y.as === 'statement'), [keep, give] = strong(now) && !strong(to) ? [now, d.get(to.id) as Happening] : [to, now]; const next = { ...give, from: give.from!.filter((x) => x.id !== s.id) }; d.set(next); loose.add(next.id); first.set(s.id, keep);
   }
   const lone = d.between(addDays(d.k.today, -400), addDays(d.k.today, 2)).filter((h) => h.act === 'do' && h.state === 'done' && !h.with), booked = new Map(lone.filter((h) => (loose.has(h.id) || h.from?.some((s) => s.as === 'statement')) && !h.from!.some(byMail)).map((h) => [h.id, h]));
+  // A turn of something that repeats goes by its own name, "Salary", and the paper says who paid.
   if (booked.size) for (const h of lone.filter(only).sort((a, b) => a.when.day.localeCompare(b.when.day) || a.id.localeCompare(b.id))) for (const e of h.effects) {
     if (e.kind !== 'moves' || !e.unit || !d.isHeld(e.thing)) continue; const s = h.from![0], l: Line = { day: s.at!.slice(0, 10), n: e.n!, words: s.words ?? '', payee: nameOf(d, h), kind: 'spend', ...(s.ref ? { ref: s.ref } : {}), ...(s.at!.length > 10 ? { at: s.at!.slice(11) } : {}) };
-    const to = [...booked.values()].filter((b) => leg(b, e.thing, e.unit!) === e.n && alike(nameOf(d, b), l.payee, noise(d)) && fit(d, b, l, e.thing, e.unit!, s.id, 'bank mail') === 'yes').sort((a, b) => gap(a.when.day, l.day) - gap(b.when.day, l.day))[0]; if (to) { join(to, h); booked.delete(to.id); break; }
+    const to = [...booked.values()].filter((b) => leg(b, e.thing, e.unit!) === e.n && [nameOf(d, b), ...payers(d, b)].some((x) => alike(x, l.payee, noise(d))) && fit(d, b, l, e.thing, e.unit!, s.id, 'bank mail') === 'yes').sort((a, b) => gap(a.when.day, l.day) - gap(b.when.day, l.day))[0]; if (to) { join(to, h); booked.delete(to.id); break; }
   }
 }
 

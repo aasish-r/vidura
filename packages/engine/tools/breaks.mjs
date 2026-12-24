@@ -651,6 +651,7 @@ const BREAKS = [
   ["salary: a word like transfer is a known name", 'packages/money/src/payee.ts', "  return undefined;", "  return { payee: calm(clean(words, 80)) };", '../money/employer', "a word that stands in many lines"],
   ["salary: of two that could be it the first is taken", 'packages/money/src/turn.ts', "const sums = rest().filter((p) => p.sum), one = alone(sums)", "const sums = rest().filter((p) => p.sum), one = sums", '../money/employer', "two that could be it"],
   ["salary: the one on the very day does not win", 'packages/money/src/turn.ts', "one.length ? one : alone(sums.filter((p) => !p.off))", "one", '../money/employer', "two that could be it"],
+  ["salary: a mail here and a paper there are two salaries", 'packages/money/src/file.ts', "[nameOf(d, b), ...payers(d, b)]", "[nameOf(d, b)]", '../money/employer', "one device reads the mail"],
   ['statements: equal lines are numbered from one again on each paper', 'packages/money/src/file.ts', ': mail ? 1 : n]', ': 1]', '../money/equal-statements', 'a statement with one tea'],
   // Medicines
   ['a film moves a dose', 'packages/core/src/futures.ts', '&& !isDose(s, h) && !p.drop', '&& !p.drop', 'medicine', 'a film over a medicine'],

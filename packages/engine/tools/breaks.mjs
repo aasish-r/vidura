@@ -53,7 +53,7 @@ const BREAKS = [
   ['a medicine that has not begun is called off', 'packages/assistant/src/silent.ts', ' || firstOf(mine, h)) return undefined;', ') return undefined;', 'held', 'row 42'],
   ['one that has not begun is offered to start tonight', 'packages/assistant/src/silent.ts', ' && !firstOf(mine, h)) return', ') return', 'held', 'row 42'],
   ['"Only today" on the other device: the parts of a rule are put back over it, and every day is changed', 'packages/engine/src/both-parts.ts', 'if (last && !mine(last.o.src)) return true;', 'return false;', 'both-said', 'that did not hear the sentence'],
-  ['an Undo of an answer about the medicine takes the milk on the other device', 'packages/engine/src/twins.ts', ' && !own.some((x) => back(x) && rest(x))', '', 'both-said', 'takes its answer about the medicine back'],
+  ['an Undo of an answer about the medicine takes the milk on the other device', 'packages/engine/src/twins.ts', ' && !own.some((x) => back(x) && (rest(x) || gave(x)))', '', 'both-said', 'takes its answer about the medicine back'],
   ["the dose that was set here goes with another device's Undo of its own", 'packages/core/src/store.ts', ' || (made && !!took && from.has(took))', '', 'both-said', 'takes its answer about the medicine back'],
   ['"Only today" takes one of two answers back, and every day is changed', 'packages/engine/src/twins.ts', 'const all = causedBy(c, id), ids', 'const all = causedBy(c, id).slice(-1), ids', 'held', 'row 46'],
   ['the milk goes with the answer about the medicine', 'packages/engine/src/twins.ts', 'filter((i) => goes.has(i)); return of.length', 'filter(() => true); return of.length', 'held', 'what else the sentence held stays'],

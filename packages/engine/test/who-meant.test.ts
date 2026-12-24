@@ -169,7 +169,7 @@ test('a name with "not" before it is not meant, and each hour goes to the name i
   }
 });
 test('a tablet for a headache, or one that is stopped, bought or lost, marks none that is on record (#86, row 7)', async () => {
-  for (const words of ['I took a tablet for my headache', 'I took a tablet', 'Arrête le comprimé', 'I lost my tablet', 'I bought my tablet']) for (const meds of [TWO, [['Thyronorm', '07:00']] as Med[]]) {
+  for (const words of ['I took a tablet for my headache', 'I took the tablet for my headache', 'I took a tablet', 'Arrête le comprimé', 'I lost my tablet', 'I bought my tablet']) for (const meds of [TWO, [['Thyronorm', '07:00']] as Med[]]) {
     const l = await life('10:00', meds), was = l.doses(), t = await l.say(words, took('Thyronorm')); assert.deepEqual([l.doses(), t.changed], [was, false], `${words}: ${t.line}`); l.e.stop();
   }
 });

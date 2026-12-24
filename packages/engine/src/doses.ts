@@ -1,6 +1,6 @@
 // The doses of today, with those of the night that belongs to it: a day goes on until four, and the one of 00:30 lies on the calendar's next day (#69).
 import type { Deed, Rings } from '@vidura/assistant';
-import { addDays, type Day, days, doseName, fold, type Happening, type Id, isDose, isThing, occurrence, type Rec, sameDose, type Store, type Thing, type Wall, wall } from '@vidura/core';
+import { addDays, type Day, days, doseName, dow, fold, type Happening, type Id, isDose, isThing, occurrence, type Often, type Rec, type Rule, sameDose, type Store, type Thing, type Wall, wall } from '@vidura/core';
 import type { Ctx } from './views/types.ts';
 
 /** The hour a dose is due at, also when it was taken at another one. */
@@ -10,6 +10,12 @@ export function dosesNow(c: Ctx, of: Thing[]): { of: string; id: string; at: Wal
   const ids = new Map(of.map((t) => [t.id, t])), next = addDays(c.today, 1), night = c.now.slice(0, 10) === next, hour = (h: Happening): Wall | undefined => hourOf(ids.get(h.thing!), h) ?? h.when.start;
   return c.s.between(c.today, night ? next : c.today).filter((h) => h.act === 'do' && !!h.slot && ids.has(h.thing!) && (h.state === 'planned' || h.state === 'done')).flatMap((h) => { const at = hour(h); return at && (h.when.day === c.today || at <= c.now) ? [{ of: h.thing!, id: h.id, at, ...(h.state === 'done' ? { took: h.when.start ?? at } : {}) }] : []; }).sort((a, b) => (a.at < b.at ? -1 : 1));
 }
+/** The days of a rule as they were said, where they are not simply every day without an end: what an hour alone must not change (#95). */
+export function oftenOf(r: Rule | undefined): Often & { until?: Day } | undefined {
+  if (!r || r.until === r.from) return undefined; const n = r.every ?? 1, until = r.until ? { until: r.until } : {};
+  if (r.freq === 'month') return { months: n, monthDay: r.monthDay ?? +r.from.slice(8), ...until }; if (r.freq === 'week') return { on: r.on?.length ? r.on : [dow(r.from)], ...(n > 1 ? { weeks: n } : {}), ...until };
+  return n > 1 || r.until ? { ...(n > 1 ? { every: n } : {}), ...until } : undefined;
+}
 /** What a line that names an hour of a medicine has to say as well: when it rings first, if days before that are left out, and an end that stands and that nobody said now. */
 export function ringsNow(c: Ctx, deeds: Deed[]): Rings[] {
   return deeds.filter((d) => d.dose && (d.resumes || ((d.do === 'task' || d.do === 'event') && !!d.repeat) || ((d.do === 'move' || d.do === 'correct') && !!d.when.at && !d.when.day))).flatMap((d) => c.s.things('rhythm').filter((t) => t.state !== 'dropped' && !!t.rule && t.rule.until !== t.rule.from && isDose(c.s, t) && (sameDose(doseName(c.s, t), d.dose!) || sameDose(t.name, d.dose!)) && (d.resumes || t.rule.at === d.when.at)).map((t): Rings => {
@@ -18,7 +24,9 @@ export function ringsNow(c: Ctx, deeds: Deed[]): Rings[] {
     const quiet = !!next && next > c.today && (d.do === 'move' || d.do === 'correct') && t.rule!.at! >= '04:00' && hs.some((h) => h.slot === c.today && !!h.when.start && h.when.start < wall(c.today, '04:00'))
       // Not where another hour of the same medicine rings before that.
       && !c.s.between(c.today, next).some((h) => h.thing !== t.id && h.act === 'do' && !!h.slot && h.state === 'planned' && h.when.day < next && (h.when.start ?? '') > c.now && isDose(c.s, h) && sameDose(doseName(c.s, h), doseName(c.s, t)));
-    return { dose: t.name, ...((out || quiet) && next !== d.when.day ? { next } : {}), ...(t.rule!.until && !d.when.untilDay ? { last: t.rule!.until } : {}) };
+    // An end is said by `last`. The days are said where nothing was said of them.
+    const { until: _, ...often } = oftenOf(t.rule) ?? {}, keeps = d.do === 'move' && !!Object.keys(often).length;
+    return { dose: t.name, ...(keeps ? { often } : {}), ...((out || quiet) && next !== d.when.day ? { next } : {}), ...(t.rule!.until && !d.when.untilDay ? { last: t.rule!.until } : {}) };
   }));
 }
 /** The minutes at which this medicine is due between two days, as the records would stand with a draft on top: `of` its rules, `put` what the draft writes, `gone` what it takes away. `done`: those that were taken as well. */

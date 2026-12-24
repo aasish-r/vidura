@@ -60,6 +60,7 @@ export const LINES = table({
   offOn: { en: '{thing}: off on {first}.', hi: '{thing}: {first} ko nahi bajegi.' },
   offFrom: { en: '{thing}: the last one is on {last}. From {first} on it does not ring.', hi: '{thing}: aakhri {last} ko. {first} se nahi bajegi.' },
   offFromNow: { en: '{thing}: from {first} on it does not ring.', hi: '{thing}: {first} se nahi bajegi.' },
+  ringsOnly: { en: 'It rings {days}.', hi: 'Bajegi {days}.' },
   ringsAgain: { en: 'It rings again on {next}.', hi: '{next} ko phir bajegi.' },
   lastIs: { en: 'The last one is on {day}.', hi: 'Aakhri {day} ko.' },
   goOn: { en: '{thing} rings until {day}. Shall it go on after that?', hi: '{thing} {day} tak bajegi. Uske baad bhi?' },

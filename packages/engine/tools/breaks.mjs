@@ -18,6 +18,15 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['a new hour makes a weekly medicine every day\'s', 'packages/assistant/src/other-hour.ts', "if (kept) return kept;", "", 'keeps-days', 'a new hour never makes'],
+  ['the hour that a weekly medicine has already makes it every day\'s', 'packages/assistant/src/keeps-days.ts', "if (!fresh.length) { const next", "if (!fresh.length) return undefined; { const next", 'keeps-days', 'the hour it has'],
+  ['the last day of a course goes with a new hour', 'packages/engine/src/doses.ts', "return n > 1 || r.until ?", "return n > 1 ?", 'keeps-days', 'a new hour never makes'],
+  ['"every day" that was said is not heard', 'packages/assistant/src/keeps-days.ts', "!x.everyDay && !everyDaySaid(said)", "!x.everyDay", 'keeps-days', 'is done, and the question names'],
+  ['"every day" that stood on the button is not heard', 'packages/assistant/src/turn.ts', "if (o.key === 'daily')", "if (false)", 'keeps-days', 'is done, and the question names'],
+  ['"not every day" is heard as every day', 'packages/assistant/src/keeps-days.ts', "&& !NOT_EVERY.test(s)", "", 'keeps-days', 'is done, and the question names'],
+  ['"also at 9" of a weekly medicine is every day\'s', 'packages/assistant/src/keeps-days.ts', "deeds: fresh.map((x) => onThoseOf(x, m, h))", "deeds: fresh.map((x) => ({ ...x, beside: true as const }))", 'keeps-days', 'keep the days as well'],
+  ['a second hour of every two weeks begins in another week', 'packages/assistant/src/keeps-days.ts', "...(from ? { from } : {})", "", 'keeps-days', 'keep the days as well'],
+  ['a move is silent about the days that stay', 'packages/engine/src/doses.ts', "...(keeps ? { often } : {})", "", 'keeps-days', 'a move says the days'],
   ['what was replaced and is written again in one answer goes once more', 'packages/core/src/store.ts', "?.say === EVENED;", "?.say === 'never';", 'held', 'is said to ring today at 22:00'],
   ['after two Undos what stood first is not back', 'packages/core/src/store.ts', "?.say === EVENED;", "?.say !== 'never';", 'held', 'two Undos in a row'],
   ['that nothing rings tonight any more goes unsaid', 'packages/engine/src/doses.ts', "(out || quiet)", "(out)", 'held', 'from one at night back'],
@@ -307,7 +316,7 @@ const BREAKS = [
   ['a move becomes the name of a medicine', 'packages/assistant/src/dose-alone.ts', '(?:move|shift|change|push|reschedule|cancel|from|doctor|', '(?:doctor|', 'other-hour', 'a move is no name'],
   ['"Nothing rings for this" of a tablet that rings', 'packages/assistant/src/turn.ts', "return m && new Set(of.map((x) => fold(x.name))).size === 1 ? say('ringsOn'", "return m && false ? say('ringsOn'", 'other-hour', 'nobody is told that nothing rings'],
   ['a tablet that is moved is doubled', 'packages/assistant/src/turn.ts', 'if (move) return move;', '', 'other-hour', 'it is moved and not doubled'],
-  ['a second hour is filed beside the first, and nothing says so', 'packages/assistant/src/other-hour.ts', 'if (!rings.length || !fresh.length)', 'if (rings.length || !fresh.length)', 'other-hour', 'instead, or as well'],
+  ['a second hour is filed beside the first, and nothing says so', 'packages/assistant/src/other-hour.ts', 'if (!rings.length) return { deeds };', 'if (rings.length) return { deeds };', 'other-hour', 'instead, or as well'],
   ['moved to an hour that is over, tonight rings no more', 'packages/engine/src/deeds.ts', ': over ? [{ ...open }] :', ': over ? [] :', 'other-hour', 'is over today'],
   ['moved to one at night, there are two in four hours', 'packages/engine/src/deeds.ts', "rule.at >= '04:00' && wall(", 'wall(', 'other-hour', 'is over today'],
   ['of two hours one is moved by a guess', 'packages/assistant/src/other-hour.ts', 'apart(near[1].at, d.when.at!) >= FURTHER', 'true', 'other-hour', 'in doubt it is asked which'],

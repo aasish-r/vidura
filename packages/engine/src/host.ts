@@ -425,7 +425,7 @@ export function createEngine(given: Options): Host {
     for (let i = 0; i < 3 && uneven(ctx(), busyHere).length; i++) { const n = life.store.log.size; try { change(() => { even(ctx(), busyHere); }); } catch (e) { mistake(e); return; } if (life.store.log.size === n) break; }
     if (lostParts(ctx()).length) try { change(() => { bothParts(ctx()); }); } catch (e) { mistake(e); }
     // What was said on both, last: the parts of each are put together before two are compared. `bare`: this looks after every sentence, and needs nothing that only a page needs.
-    for (let i = 0; i < 20 && saidOnBoth(bare()); i++) try { change(() => { bothSaid(bare()); }); } catch (e) { mistake(e); return; }
+    if (saidOnBoth(bare())) try { change(() => { bothSaid(bare()); }); } catch (e) { mistake(e); }
   };
   const readWaiting = (now?: true) => {
     const inAMinute = () => { /* it waits, and is tried again then */ }; if (reads) { busy(takeUp(now).catch(inAMinute)); return; }

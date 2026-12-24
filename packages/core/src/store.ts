@@ -351,6 +351,12 @@ export class Store {
     const rec = this.asWritten(id)!; this.hold([{ ...rec, [f]: v } as Rec]); const c: Change = { at: this.stamp(), by, ...(undoes ? { undoes } : {}), say: EVENED, ops: [{ id, f, v, was: (rec as unknown as Record<string, unknown>)[f], src, wasSrc: this.regs.get(id)![f].src }] }; this.receive(c); return c;
   }
 
+  /** The same for many fields at once, also of a record that is not there yet. Each value keeps the change it comes from. */
+  restateAll(by: Id, set: { id: Id; f: string; v: unknown; src: Stamp }[]): void {
+    const by_ = new Map<Id, Record<string, unknown>>(), ops: Op[] = set.map(({ id, f, v, src }) => { const old = (this.asWritten(id) ?? {}) as Record<string, unknown>, reg = this.regs.get(id)?.[f]; by_.set(id, { ...old, id, ...by_.get(id), [f]: v }); return { id, f, v, src, ...(old[f] === undefined ? {} : { was: old[f] }), ...(reg ? { wasSrc: reg.src, ...(isWords(f) ? { over: [reg.at] } : {}) } : {}) }; });
+    this.hold([...by_.values()] as unknown as Rec[]); if (ops.length) this.receive({ at: this.stamp(), by, say: EVENED, ops });
+  }
+
   /** The same door for my own changes and everyone else's. Any order, any number of times, same result. Returns the records it touched. */
   receive(c: Change): Set<Id> {
     if (c.forget) this.log.whole();                            // it walks through every old change. If those cannot be had, nothing has been changed yet

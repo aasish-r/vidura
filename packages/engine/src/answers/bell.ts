@@ -24,7 +24,7 @@ function newer(c: Ctx, all: Rec[]) {
 const unread = (c: Ctx) => { const all = c.s.aside(); return [...newer(c, all.filter(tooNew)), ...all.filter((r) => !tooNew(r)).slice(0, 5).map((r) => { const name = L.aside(asideName(c, r)); return { id: `${ASIDE}:${r.id}`, title: name, asks: { paper: r.id, key: ASIDE, text: L.asideAsk, options: [{ key: 'forget', label: L.forgetNumber }] } }; })]; };
 /** What was said to two devices and stands once now. It is told once, and "They are two" brings the other one back. */
 const both = (c: Ctx) => notes(c).filter((q) => q.state === 'open' && !(q.question!.expires! <= c.now)).flatMap((q) => {
-  const t = c.s.find(q.question!.of), p = t && paysOf(c, t); if (!t) return []; const more = p ? c.f.money(p.n, p.unit) : t.rule?.at ? c.f.clock(`${c.today}T${t.rule.at}`) : '';
+  const t = c.s.find(q.question!.of), p = t && paysOf(c, t); if (!t || t.state === 'dropped') return []; const more = p ? c.f.money(p.n, p.unit) : t.rule?.at ? c.f.clock(`${c.today}T${t.rule.at}`) : '';
   return [{ id: q.id, title: L.bothSaid(t.name, more), asks: { paper: q.id, key: BOTH, text: L.countOnce, options: [{ key: 'one', label: L.isOne }, { key: 'two', label: L.areTwo }] } }];
 });
 /** What waits for the person. The count on the bell and the list behind it both come from here. */

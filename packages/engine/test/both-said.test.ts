@@ -39,7 +39,7 @@ const agenda = (e: Host) => new Promise<Agenda>((y) => { const stop = e.agenda((
 const rings = async (e: Host, day: string) => (await agenda(e)).entries.filter((x) => x.about?.startsWith(`dose@${day}`)).map((x) => x.id.slice(5));
 const D = '2026-12-17', DAILY = 'Take Metformin every day at 8 pm', hours = (e: Host) => e.store.things('rhythm').filter((t) => t.state !== 'dropped' && t.rule), doses = (e: Host, d: string) => e.store.between(d, d).filter((h) => h.slot).map((h) => `${h.when.start?.slice(11)} ${h.state}`);
 const bell = async (e: Host) => (await e.once('bell', {})).questions.filter((q) => q.id.startsWith('both:'));
-const tick = async (e: Host, d: string) => { const h = e.store.between(d, d).find((x) => x.slot && x.state === 'planned')!; assert.ok((await e.run({ do: 'tick', id: h.id, done: true })).ok); };
+const tick = async (e: Host, d: string) => { const h = e.store.between(d, d).find((x) => x.slot && x.state === 'planned')!; const d2 = await e.run({ do: 'tick', id: h.id, done: true }); assert.ok(d2.ok); return d2.change!; };
 /** Names for the sentences of two devices, so that the medicine of `first` has the lower id and is the one that stays. Chance would try only one of the two. */
 function names(t: Town, first: number): string[] { const of = (x: string) => idsFrom(t.e[0].ctx(), x)('rhythm'); for (let i = 0; ; i++) { const a = `first${i}`, b = `other${i}`; if (of(a) < of(b)) return first ? [b, a] : [a, b]; } }
 async function linked(said = DAILY): Promise<Town> { const t = await town(); await t.say(0, said); await t.say(1, said); await t.link(); return t; }
@@ -107,14 +107,60 @@ test('forgetting the medicine takes the other one along, and its name is nowhere
   for (const e of t.e) { assert.equal(hours(e).length, 0); assert.ok(![...e.store.recs.values()].some((r) => 'role' in r && /Metformin/.test(JSON.stringify(r)))); } t.stop();
 });
 test('by dice: whenever they meet and whoever marked what, one medicine rings once, a marked dose never again, and no open one is silent', async () => {
-  const step = fc.record({ d: fc.nat(2), act: fc.constantFrom('tick', 'meet', 'day', 'cut') });
+  const step = fc.record({ d: fc.nat(2), act: fc.constantFrom('tick', 'meet', 'day', 'cut', 'undo') });
   await fc.assert(fc.asyncProperty(fc.array(step, { maxLength: 9 }), fc.array(fc.nat(2), { minLength: 3, maxLength: 3 }), async (steps, late) => {
-    const t = await town(3), marked = new Set<string>(); let day = 17; for (let i = 0; i < 3; i++) { t.at(`2026-12-${day}T${10 + late[i]}:00`); await t.say(i, DAILY); }
+    const t = await town(3), ticks: { d: number; day: string; change: string; back?: true }[] = []; let day = 17; for (let i = 0; i < 3; i++) { t.at(`2026-12-${day}T${10 + late[i]}:00`); await t.say(i, DAILY); }
     t.at(`2026-12-${day}T20:05`); let on = 0; for (const s of steps) {
-      const today = `2026-12-${day}`; if (s.act === 'tick') { if (t.e[s.d].store.between(today, today).some((x) => x.slot && x.state === 'planned')) { await tick(t.e[s.d], today); marked.add(today); } }
+      const today = `2026-12-${day}`; if (s.act === 'tick') { if (t.e[s.d].store.between(today, today).some((x) => x.slot && x.state === 'planned')) ticks.push({ d: s.d, day: today, change: await tick(t.e[s.d], today) }); }
+      else if (s.act === 'undo') { const x = ticks.findLast((y) => y.d === s.d && !y.back); if (x && (await t.e[s.d].run({ do: 'undo', change: x.change })).ok) x.back = true; }
       else if (s.act === 'meet') { if (on < 2) { for (const d of t.all) d.cut = false; await t.link(++on); } else await t.meet(); } else if (s.act === 'day') { if (day < 20) t.at(`2026-12-${++day}T20:05`); } else t.cut();
     }
     for (const d of t.all) d.cut = false; while (on < 2) await t.link(++on); await t.meet();
-    for (const e of t.e) { assert.equal(hours(e).length, 1); for (let d = 17; d <= day; d++) { const x = `2026-12-${d}`; assert.deepEqual(e.store.between(x, x).filter((h) => h.slot).map((h) => h.state), [marked.has(x) ? 'done' : 'planned'], x); } const x = `2026-12-${day}`; assert.equal((await rings(e, x)).length, marked.has(x) ? 0 : 2); } t.stop();
+    for (const e of t.e) { assert.equal(hours(e).length, 1); for (let d = 17; d <= day; d++) {
+      // Marked twice and taken back once: either may stand. Every other day has one right answer.
+      const x = `2026-12-${d}`, of = ticks.filter((y) => y.day === x), back = of.filter((y) => y.back).length; if (back && back < of.length) continue; const taken = of.length > back;
+      assert.deepEqual(e.store.between(x, x).filter((h) => h.slot).map((h) => h.state), [taken ? 'done' : 'planned'], x); if (d === day) assert.equal((await rings(e, x)).length, taken ? 0 : 2);
+    } } t.stop();
   }), { numRuns: +(process.env.DICE ?? 12) });
+});
+
+// What an independent reader found.
+const skip = A('drop', { what: 'Metformin', day: 'today' }), later = A('move', { what: 'Metformin', day: 'today', time: '22:00' });
+test('an Undo of a mark holds for the one that stays: it rings at its hour, also when the mark came from the other one', async () => {
+  for (const first of [0, 1]) for (const [text, act] of [['tick'], ['Skip Metformin today', skip], ['Move Metformin to 10 pm today', later]] as [string, Act?][]) for (const how of ['button', 'word']) {
+    const t = await town(), [x, y] = names(t, first); await t.link(); t.cut(); await t.say(0, DAILY, undefined, x); await t.say(1, DAILY, undefined, y); t.at(`${D}T19:50`); let change: string;
+    if (text === 'tick') { const h = t.e[1].store.between(D, D).find((z) => z.slot)!; change = (await t.e[1].run({ do: 'tick', id: h.id, done: true })).change!; } else change = (await t.say(1, text, act)).change!;
+    await t.meet(); for (const e of t.e) assert.notDeepEqual(doses(e, D), ['20:00 planned'], text); let line = ''; if (how === 'word' && text !== 'tick') { line = (await t.say(1, 'Undo')).line; } else assert.ok((await t.e[1].run({ do: 'undo', change })).ok);
+    assert.deepEqual(doses(t.e[1], D), ['20:00 planned'], `at once: ${text}, ${how}, ${first}, ${line}`); await t.meet(); for (const e of t.e) { assert.deepEqual(doses(e, D), ['20:00 planned'], `${text}, ${how}, ${first}`); assert.equal((await rings(e, D)).length, 2); } t.stop();
+  }
+});
+test('it was stopped on a device that was away, and told again to another one after that: it rings', async () => {
+  for (const first of [0, 1]) for (const [what, want] of [['Stop Metformin', ['20:00']], ['Move Metformin to 9 pm', ['20:00', '21:00']]] as const) {
+    const t = await town(3), [x, y] = names(t, first); await t.link(2); await t.say(0, DAILY, undefined, x); await t.meet(); t.all[0].away = t.all[0].cut = true; await t.say(0, what); t.at('2026-12-20T09:00'); await t.say(1, DAILY, undefined, y);
+    t.all[0].away = t.all[0].cut = false; await t.link(1); for (const e of t.e) assert.deepEqual([...new Set((await rings(e, '2026-12-20')).map((r) => r.slice(11, 16)))].sort(), [...want], `${what}, ${first}`); t.stop();
+  }
+});
+test('and so it is when the stop comes only after the two have become one', async () => {
+  for (const first of [0, 1]) for (const what of ['Stop Metformin', 'Move Metformin to 9 pm']) {
+    const t = await town(3), [x, y] = names(t, first); await t.link(1); await t.link(2); await t.say(0, DAILY, undefined, x); await t.meet(); t.all[0].away = t.all[0].cut = true; await t.say(0, what); t.at('2026-12-20T09:00');
+    // The second had not heard of the first one either, when it was told: written as it would come from a device of its own.
+    t.all[2].away = t.all[2].cut = true; const old = t.e[1].store.things('rhythm').map((r) => r.id); t.e[1].change(() => { t.e[1].store.commit('me', old.map((id) => ({ id, gone: true as const }))); }); await t.say(1, DAILY, undefined, y);
+    const back = t.e[1].store.writes(old[0]).at(-1)!; t.e[1].change(() => { t.e[1].store.undo(back, 'me'); }); t.all[2].away = false; await t.meet(); assert.equal(hours(t.e[1]).length, 1); t.all[0].away = false; await t.meet();
+    for (const e of t.e) assert.ok((await rings(e, '2026-12-20')).some((r) => r.includes('T20:00')), `${what}, ${first}`); t.stop();
+  }
+});
+test('"They are two" leaves the mark on the one that was marked', async () => {
+  for (const first of [0, 1]) { const t = await town(), [x, y] = names(t, first); await t.say(0, DAILY, undefined, x); await t.say(1, DAILY, undefined, y); t.at(`${D}T20:05`); await tick(t.e[1], D); await t.link(); const [q] = await bell(t.e[0]); await t.e[0].run({ do: 'paper', paper: q.asks!.paper, key: q.asks!.key, option: 'two' }); await t.meet(); for (const e of t.e) assert.deepEqual(doses(e, D).sort(), ['20:00 planned', '20:05 done']); t.stop(); }
+});
+test('left out on one before the other one was told, it rings; left out or moved after it, the later word holds', async () => {
+  for (const first of [0, 1]) {
+    const t = await town(), [x, y] = names(t, first); await t.say(0, DAILY, undefined, x); await t.say(0, 'Skip Metformin today', skip); await t.say(1, DAILY, undefined, y); await t.link(); for (const e of t.e) assert.equal((await rings(e, D)).length, 2); t.stop();
+    const u = await town(), [v, w] = names(u, first); await u.say(0, DAILY, undefined, v); await u.say(1, DAILY, undefined, w); await u.say(0, 'Skip Metformin today', skip); await u.say(1, 'Move Metformin to 10 pm today', later); await u.link(); for (const e of u.e) assert.deepEqual(doses(e, D), ['22:00 planned']); u.stop();
+  }
+});
+test('a second rent "as well" stays one of its own when its sentence is forgotten, and so do two that were paid with different sums', async () => {
+  const pay = (n: string) => A('spend', { what: 'rent', amount: n, day: '5', repeat: 'monthly' }), text = (n: string) => `Rent ${n} every month on the 5th`;
+  const t = await town(); await t.say(0, text('20000'), pay('20000')); await t.say(1, text('20000'), pay('20000')); const h = [...t.e[1].store.haps()].find((x) => x.act === 'said' && x.text === text('20000'))!; await t.e[1].run({ do: 'forget', id: h.id }); await t.link(); for (const e of t.e) assert.equal(hours(e).length, 2, 'nobody can know any more'); t.stop();
+  const u = await town(); for (const i of [0, 1]) await u.say(i, text('20000'), pay('20000')); u.at('2027-01-05T10:00'); for (const i of [0, 1]) { const p = u.e[i].store.between('2027-01-05', '2027-01-05').find((x) => x.slot)!; await u.e[i].run({ do: 'tick', id: p.id, done: true }); if (i) await u.e[i].run({ do: 'edit', id: p.id, set: { amount: 2100000 } }); }
+  await u.link(); for (const e of u.e) assert.equal(hours(e).length, 2); u.stop();
 });

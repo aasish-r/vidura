@@ -100,7 +100,7 @@ test('a third device that knew only one of them, and was away, marks, moves or s
   }
 });
 test('it was taken after the two became one, and then the sentence behind it is taken back: it does not ring again', async () => {
-  for (const i of [0, 1]) { const t = await town(), said = [await t.say(0, DAILY), await t.say(1, DAILY)]; await t.link(); t.at(`${D}T20:05`); await tick(t.e[0], D); await t.meet(); await t.e[i].run({ do: 'undo', change: said[i].change! }); await t.meet(); for (const e of t.e) { assert.deepEqual(await rings(e, D), []); assert.deepEqual(doses(e, D), ['20:05 done']); assert.equal(hours(e).length, 1); } t.stop(); }
+  for (const first of [0, 1]) for (const i of [0, 1]) { const t = await town(), [x, y] = names(t, first), said = [await t.say(0, DAILY, undefined, x), await t.say(1, DAILY, undefined, y)]; await t.link(); t.at(`${D}T20:05`); await tick(t.e[0], D); await t.meet(); await t.e[i].run({ do: 'undo', change: said[i].change! }); await t.meet(); for (const e of t.e) { assert.deepEqual(await rings(e, D), []); assert.deepEqual(doses(e, D), ['20:05 done']); assert.equal(hours(e).length, 1); } t.stop(); }
 });
 test('forgetting the medicine takes the other one along, and its name is nowhere', async () => {
   const t = await linked(), line = t.e[0].store.things('line').find((x) => x.line?.unit === 'dose')!; assert.ok((await t.e[0].run({ do: 'forget', id: line.id })).ok); await t.meet();

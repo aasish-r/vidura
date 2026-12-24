@@ -18,6 +18,9 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['"No, tomorrow" leaves today silent and gives tomorrow two', 'packages/engine/src/deeds.ts', "[...has].some(([d, n]) => had.has(d) && n > had.get(d)!)) return false;", "false) return false;", 'held', 'a correction to tomorrow'],
+  ["today's dose is said to stay at the hour of every day", 'packages/assistant/src/other-hour.ts', "{ stays: o.at.slice(-5) as", "{ stays: m.at as", 'held', 'a correction to tomorrow'],
+  ["today's own hour goes unsaid beside \"as before\"", 'packages/assistant/src/silent.ts', "return at.length ? ` ${lineOf(LINE.today", "return false ? ` ${lineOf(LINE.today", 'held', 'a correction to tomorrow'],
   ['"today" of a model goes to the day that something else is on', 'packages/assistant/src/told.ts', "now === last || (now === today &&", "now === last || (false &&", '../assistant/told', 'the last Saturday when the thing is over'],
   ['"No, it was Sunday" is put on today', 'packages/assistant/src/told.ts', "(a.do !== 'correct' || NOW.test(s) ||", "(true ||", '../assistant/told', 'the last Saturday when the thing is over'],
   ['a payment of last month is counted "in this month"', 'packages/engine/src/answers/first.ts', "paid.into === UNSORTED && r.when.day.slice(0, 7) !== c.today.slice(0, 7)", "false", 'first', 'of another month'],

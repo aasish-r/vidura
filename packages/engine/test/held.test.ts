@@ -126,3 +126,14 @@ test('dice: after any sentences about medicines none has two doses at one minute
     }
   }), { numRuns: Number(process.env.RUNS ?? 40) });
 });
+test('after "10 pm today" a correction to tomorrow leaves no silent evening and no second dose, and what is said of today is so (#86, rows 21 and 22)', async () => {
+  const late = async (recs: Rec[], what = 'Metformin') => { const l = await life('10:00', ...recs); await l.say(`Move the ${what} to 10 pm today`, A('move', { what, day: 'today', time: '22:00' })); return l; };
+  for (const [recs, what, words, fix] of [[ONE(), 'Metformin', 'No, tomorrow 9 am', { day: 'tomorrow', time: '09:00' }], [ONE(), 'Metformin', 'No, tomorrow', { day: 'tomorrow' }], [TWO(), 'evening Metformin', 'No, tomorrow 9 pm', { day: 'tomorrow', time: '21:00' }]] as [Rec[], string, string, Partial<Act>][]) {
+    const l = await late(recs, what), was = l.open(); assert.ok(was.includes(`Metformin ${DAY}T22:00`)); const t = await l.say(words, A('correct', fix)); assert.deepEqual(l.open(), was, words); assert.equal(t.change, undefined, words); assert.match(t.line!, /could not change/, words); l.e.stop();
+  }
+  // Another hour of the same day is put right as before.
+  const same = await late(ONE()); await same.say('No, 9 pm', A('correct', { time: '21:00' })); assert.deepEqual(await same.next(), ['23T21:00', '24T20:00', '25T20:00']);
+  // Every day's hour is moved, or cannot be: today's own is named, and not the one it has every day.
+  const every = await late(ONE()), e = await every.say('Move Metformin to 9 am', A('move', { what: 'Metformin', time: '09:00' })); assert.equal(e.line, 'Metformin is 09:00 from tomorrow. Today it stays at 22:00.'); assert.deepEqual(await every.next(), ['23T22:00', '24T09:00', '25T09:00']);
+  const over = await late(ONE()), o = await over.say('Move Metformin to 9 am today', A('move', { what: 'Metformin', day: 'today', time: '09:00' })); assert.equal(o.line, 'I changed nothing. Metformin rings at 20:00 as before. Today it rings at 22:00.'); assert.deepEqual(await over.next(), ['23T22:00', '24T20:00', '25T20:00']);
+});

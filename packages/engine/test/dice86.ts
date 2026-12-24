@@ -53,7 +53,7 @@ export async function play(kind: 'Z' | 'M', steps: [string, number][], log = fal
     const id = t.e[0].store.between(D, D).find((h) => h.act === 'said' && h.text === s.w)!.id;
     if (kind === 'M') for (const label of ['22:00, every day', 'Metformin']) { const o = (await t.e[0].once('turn', { id })).question!.options.find((x) => x.label === label); assert.ok(o, label); await t.e[0].run({ do: 'choose', turn: id, key: o.key }); await t.e[0].idle(); }
     if (late) await t.link(); else await t.meet(); t.cut(); const first = [...t.e[0].store.causedBy(id)].find((c) => c.ops.some((o) => o.v === 'Buy milk'))!.at;
-    const ch: { d: number; change: string; back?: string; of: string }[] = [{ d: 0, change: first, of: 'told' }]; let name = 'Buy milk', done = false, min = 0, touchedMilk = false, touchedLunch = false;
+    const ch: { d: number; change: string; back?: string; of: string }[] = [{ d: 0, change: first, of: 'told' }]; let name = 'Buy milk', done = false, min = 0, touchedMilk = false, touchedLunch = false, moved = false;
     const know = [new Set([0]), new Set([0])];
     const look = async (l: string) => { for (const [i, e] of t.e.entries()) {
       const milk = e.store.things('task').filter((x) => /milk/i.test(x.name)), lunch = e.store.between(D, D).filter((h) => h.text === 'Lunch'), r = replyOf(e.store.get(id) as never)!, rh = hours(e).map((x) => `${x.name} ${x.rule!.at}${x.rule!.until ? `..${x.rule!.until}` : ''}`), one = e.store.between(D, '2026-12-18').filter((h) => h.act === 'do' && h.when.start && !/milk/i.test(h.text ?? '')).map((h) => `${h.when.start!.slice(8)} ${h.state} ${h.slot ? 's' : ''}`);
@@ -63,7 +63,8 @@ export async function play(kind: 'Z' | 'M', steps: [string, number][], log = fal
       if (milk[0] && !gone && (milk[0].name !== name || (milk[0].state === 'done') !== done)) fail(`${l}: milk is ${milk[0].name} ${milk[0].state}, should ${name} ${done}`);
       if (kind === 'M' && !gone && /this once/.test(r.line ?? '')) { if (rh.join() !== 'Metformin 20:00') fail(`${l}: once, and every day is ${rh}`); const last = ch.find((x) => x.change === r.change), today = e.store.between(D, D).filter((h) => h.slot).map((h) => h.when.start!.slice(11)).join(); if (last && today !== (last.back ? '20:00' : '22:00')) fail(`${l}: ${last.back ? 'taken back' : 'once'}, and today is ${today}`); }
       if (kind === 'M' && !gone && !/this once/.test(r.line ?? '') && !ch.some((x) => x.of !== 'told') && rh.join() !== 'Metformin 22:00') fail(`${l}: every day, and it is ${rh}`);
-      if (kind === 'Z' && !gone && r.state === 'done' && !ch.some((x) => x.back) && rh.join() !== (/^Take Zorbix/.test(r.line ?? '') ? 'Take Zorbix 21:00' : 'Zorbix 21:00')) fail(`${l}: ${r.line} and it is ${rh}`);
+      if (kind === 'Z' && !moved && !gone && r.state === 'done' && !ch.some((x) => x.back) && rh.join() !== (/^Take Zorbix/.test(r.line ?? '') ? 'Take Zorbix 21:00' : 'Zorbix 21:00')) fail(`${l}: ${r.line} and it is ${rh}`);
+      if (new Set(one.map((x) => x.slice(0, 2))).size < one.length) fail(`${l}: two on one day, ${one}`);
       if (rh.length > 1) fail(`${l}: ${rh.length} rhythms ${rh}`);
       if (!gone && !ch.some((x) => x.back) && r.state === 'done' && !rh.length && !one.some((x) => x.includes('planned') || x.includes('done'))) fail(`${l}: said "${r.line}" and nothing rings`);
       if (!gone && !ch.some((x) => x.back) && !rh.length && !one.length) fail(`${l}: medicine lost`);
@@ -73,6 +74,9 @@ export async function play(kind: 'Z' | 'M', steps: [string, number][], log = fal
       if (k === 'meet') { await t.meet(); for (const x of know) for (const y of know) for (const z of y) x.add(z); if (log) console.log('meet'); await look('meet'); t.cut(); continue; }
       const u = await e.once('turn', { id }), milk = e.store.things('task').find((x) => /milk/i.test(x.name)), lunch = e.store.between(D, D).find((h) => h.text === 'Lunch'); if (log) console.log(k, d);
       if (k.startsWith('ans')) { const o = u.question?.options; if (!o?.length) continue; const x = o[+k.slice(3) % o.length]; const was = u.change; const g = await e.run({ do: 'choose', turn: id, key: x.key }); await e.idle(); const now = (await e.once('turn', { id })); if (log) console.log('   ', x.key, x.label, g.ok, now.line); if (now.change && now.change !== was) { know[d].add(ch.length); ch.push({ d, change: now.change, of: x.key }); } }
+      // What a person does to the medicine itself between the question and its answer (rows 55 to 57).
+      else if (k === 'hour') { const x = hours(e)[0]; if (x) { e.change(() => e.store.commit('me', [{ ...x, rule: { ...x.rule!, at: '21:30' } }])); moved = true; } }
+      else if (k === 'dose' || k === 'shift') { const x = e.store.between(D, D).find((h) => h.slot && h.state === 'planned'); if (x) await e.run(k === 'dose' ? { do: 'tick', id: x.id, done: true } : { do: 'move', id: x.id, day: D, at: '21:45' }); }
       else if (k === 'tick' && milk) { await e.run({ do: 'tick', id: milk.id, done: true }); done = true; touchedMilk = true; }
       else if (k === 'name' && milk && !touchedMilk) { e.change(() => e.store.commit('me', [{ ...milk, name: 'Buy oat milk' }])); name = 'Buy oat milk'; touchedMilk = true; }
       else if (k === 'sum' && lunch) { e.change(() => e.store.commit('me', [{ ...lunch, effects: lunch.effects.map((x) => (x.n ? { ...x, n: x.n * 1.2 } : x)) }])); touchedLunch = true; }

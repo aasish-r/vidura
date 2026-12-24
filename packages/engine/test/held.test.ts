@@ -201,6 +201,26 @@ test('"No" to "Is it a medicine?" keeps both hours of it', async () => {
   const z = (time: string) => A('task', { what: 'take Zorbix', time, repeat: 'daily' }), l = await life('08:00'), t = await l.say('Remind me to take Zorbix every day at 9 am and take Zorbix every day at 9 pm', z('09:00'), z('21:00')); assert.equal(t.question?.text, 'Is Zorbix a medicine?');
   await l.tap(t.id, 'No'); assert.deepEqual(l.e.store.things('rhythm').map((x) => [x.rule!.at, isDose(l.e.store, x)]).sort(), [['09:00', false], ['21:00', false]]);
 });
+test('"No" to "Is it a medicine?" goes on from what was done since: one hour and not two, and what was ticked is not planned again (#86, rows 55 and 57)', async () => {
+  type L = Awaited<ReturnType<typeof life>>; const today = (l: L) => l.e.store.between(DAY, DAY).find((h) => h.slot)!, set = (l: L, more: object) => l.e.change(() => l.e.store.commit('me', l.e.store.things('rhythm').map((x) => ({ ...x, ...more }) as Rec)));
+  const stands = (l: L) => [l.e.store.things('rhythm').filter((x) => x.state !== 'dropped').map((x) => `${x.name} ${x.rule!.at} ${x.rule!.on ?? ''}`.trim()).join(), l.e.store.between(DAY, addDays(DAY, 1)).filter((h) => h.slot).map((h) => `${h.when.start!.slice(8)} ${h.state}`).join()];
+  const ways: [string, (l: L) => unknown, string, string, RegExp][] = [
+    ['another hour', (l) => l.say('Move Zorbix to 21:30 every day', A('move', { what: 'Zorbix', time: '21:30', repeat: 'daily' })), 'Take Zorbix 21:30', '23T21:30 planned,24T21:30 planned', /at 21:30/],
+    ['other days', (l) => set(l, { rule: { freq: 'week', on: [1, 4], from: DAY, at: '21:00', minutes: 60 } }), 'Take Zorbix 21:00 1,4', '24T21:00 planned', /Mon, Thu/],
+    ['another name', (l) => set(l, { name: 'Zorbix Forte' }), 'Take Zorbix Forte 21:00', '23T21:00 planned,24T21:00 planned', /Zorbix Forte/],
+    ['ticked', (l) => l.e.run({ do: 'tick', id: today(l).id, done: true }), 'Take Zorbix 21:00', '23T10:00 done,24T21:00 planned', /at 21:00/],
+    ['one evening moved', (l) => l.e.run({ do: 'move', id: today(l).id, day: DAY, at: '21:45' }), 'Take Zorbix 21:00', '23T21:45 planned,24T21:00 planned', /at 21:00/],
+    ['stopped', (l) => set(l, { state: 'dropped' }), '', '', /Kept/],
+  ];
+  for (const [what, does, rule, days, line] of ways) {
+    const l = await life('10:00'), t = await l.say('Remind me to take Zorbix every day at 9 pm and buy milk'); await does(l); const n = await l.tap(t.id, 'No'); assert.deepEqual(stands(l), [rule, days], what); assert.match(n.line!, line, what); assert.deepEqual(l.e.store.things('task').map((x) => x.name), ['Buy milk'], what);
+    if (what === 'another hour') { await l.e.run({ do: 'undo', change: n.change! }); assert.deepEqual(stands(l), ['Zorbix 21:30', '23T21:30 planned,24T21:30 planned'], 'taken back, it is as it was'); }
+  }
+});
+test('"No", the whole sentence taken back, and put back: it rings once (#86, row 56)', async () => {
+  const l = await life('10:00'), t = await l.say('Remind me to take Zorbix every day at 9 pm and buy milk'), told = l.e.store.causedBy(t.id)[0].at; await l.tap(t.id, 'No'); const back = await l.e.run({ do: 'undo', change: told }); await l.e.run({ do: 'undo', change: back.change! });
+  assert.deepEqual(l.e.store.things('rhythm').map((x) => `${x.name} ${x.rule!.at}`), ['Take Zorbix 21:00']); assert.deepEqual(l.e.store.things('task').map((x) => x.name), ['Buy milk']);
+});
 test('what was taken is never put to an hour that is still to come, and the mark stays as it was (#86, row 48)', async () => {
   for (const [now, time, was, is] of [['20:30', '21:00', '23T20:30', '23T20:30'], ['20:30', '20:10', '23T20:30', '23T20:10'], ['01:00', '02:00', '23T01:00', '23T01:00'], ['01:00', '00:30', '23T01:00', '23T00:30'], ['01:00', '23:30', '23T01:00', '22T23:30']]) {
     const l = await life(now, ...ONE()), marks = () => l.e.store.between('2026-12-21', '2026-12-24').filter((h) => h.act === 'do' && h.state === 'done').map((h) => h.when.start!.slice(8)); await l.say('Took Metformin', A('log', { what: 'Metformin' })); assert.deepEqual(marks(), [was]);

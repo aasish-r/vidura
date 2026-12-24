@@ -18,6 +18,11 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['"No" to "Is it a medicine?" forgets the hour that was changed since', 'packages/engine/src/since-said.ts', "canon(h.now.rule) !== canon(h.said)", 'false', 'held', 'goes on from what was done since'],
+  ['"No" leaves the changed hour beside the new one, and it rings twice', 'packages/engine/src/since-said.ts', "if (c.s.get(h.now.id)) out.push", 'if (false) out.push', 'held', 'goes on from what was done since'],
+  ['"No" plans again what was ticked', 'packages/engine/src/since-said.ts', 'for (const x of h.days)', 'for (const x of [] as Happening[])', 'held', 'goes on from what was done since'],
+  ['"No" begins again what was stopped', 'packages/engine/src/since-said.ts', "if (now.state === 'dropped') return [];", '', 'held', 'goes on from what was done since'],
+  ['what an answer had replaced comes back when the sentence is put back, and it rings twice', 'packages/core/src/store.ts', "this.asWritten(id)?.gone, { wasSrc", 'undefined, { wasSrc', 'held', 'it rings once'],
   ['a mark that was taken back comes back with the next word about that day', 'packages/engine/src/both-said.ts', 'if (x.say === EVENED) { for', 'if (cancels(x)) continue; if (x.say === EVENED) { for', 'both-said', 'it is left out and not marked as taken'],
   ['a day that is moved after two became one is marked with an old tick', 'packages/engine/src/both-said.ts', "if (o.id === id && o.f !== 'gone') every[o.f] = o.v; continue;", 'void o; continue;', 'both-said', 'taken back and moved after the link'],
   ['a mark that another device took back stays on the one that is left, and nothing rings', 'packages/engine/src/both-said.ts', 'return strayed(c);', 'return undefined;', 'both-said', 'apart, takes back its sentence'],

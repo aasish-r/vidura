@@ -18,6 +18,8 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['"the evening one" of a single evening moves the daily one', 'packages/assistant/src/other-hour.ts', "if (rings.length && by && !by.length && d.do !== 'drop')", "if (false)", 'other-hour', 'only a single evening has one'],
+  ['of two single evenings the first is taken', 'packages/assistant/src/other-hour.ts', "once.length === 1 ? { deeds: put(on(once[0])) } : ask(once, on)", "{ deeds: put(on(once[0])) }", 'other-hour', 'only a single evening has one'],
   ['a sum that does not stand on the record is said to be changed', 'packages/engine/src/deeds.ts', "if (!legs.some((e) => e.unit === currency && Math.abs(e.n!) === minor)) return false;", "", 'sums', 'a sum that cannot be put right'],
   ['a debt, an income or a balance becomes money spent', 'packages/engine/src/deeds.ts', "return what(of(was)) === what(of(is));", "return true;", 'sums', 'a sum that cannot be put right'],
   ['"I took it twice" is a plain mark', 'packages/assistant/src/turn.ts', 'if (!is || a.deeds.filter', 'if (true || a.deeds.filter', 'dose-mark', 'points to who can judge it'],

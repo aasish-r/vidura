@@ -1,7 +1,7 @@
 // What was said to two devices that had not met: one medicine, one salary, one rent, and not two (#98, proposal 046). Each device was right by itself, so only
 // whoever sees both can tell. The one with the lower id stays, on every device, so two of them that do it at once never take off both. The marks of the other go over to it.
 // It is said once, in the bell, with a way back. In any doubt there are two again, as before: a tablet that rings twice is better than one that is silent.
-import { addDays, canon, type Change, days, deviceOf, doseName, type Effect, EVENED, fold, type Happening, type Id, isDose, isThing, occ, occurrence, type Rec, type Rule, type Stamp, type Thing, timeOf } from '@vidura/core';
+import { addDays, canon, type Change, type Day, days, deviceOf, doseName, type Effect, EVENED, fold, type Happening, type Id, isDose, isThing, occ, occurrence, type Rec, type Rule, type Stamp, type Thing, timeOf } from '@vidura/core';
 import { paysOf } from './pays.ts';
 import { replyOf } from './reply.ts';
 import type { Ctx } from './views/types.ts';
@@ -37,56 +37,55 @@ const time = (at: Stamp | undefined): number => (at ? timeOf(at) : 0), src = (c:
 /** The day of one that stays, where nothing of it is off. */
 const dayOf = (c: Ctx, id: Id): Happening | undefined => (c.s.forgotten.has(id) || c.s.isOff(id) ? undefined : c.s.get(id) as Happening | undefined);
 const HOUR = 3_600_000_000, MARK = ['state', 'when', 'moves', 'did'];
-/** What was done to one day of one of them, by those changes that nobody took back. `at`: the last of them. `unknown`: the disk does not have all of it any more. */
-interface Lane { id: Id; rec: Record<string, unknown>; src: Record<string, Stamp>; at: number; done: boolean; unknown?: true }
-type Writes = Map<Id, Change[]>;
-/** Every change that touched a day of these, oldest first, in one walk. */
-function writesOf(c: Ctx, ids: Id[]): Writes {
-  const of = new Set(ids), all: Writes = new Map();
-  for (const x of c.s.log.values()) for (const id of new Set(x.ops.map((o) => o.id))) { const k = id.indexOf('@'); if (k > 0 && of.has(id.slice(0, k))) { const had = all.get(id); if (had) had.push(x); else all.set(id, [x]); } }
-  for (const xs of all.values()) xs.sort((a, b) => (a.at < b.at ? -1 : 1)); return all;
-}
-/** Taken back, and that was not taken back itself. */
-function backs(c: Ctx): (at: Stamp) => boolean { const by = new Map<Stamp, Stamp[]>(); for (const x of c.s.log.values()) if (x.undoes) by.set(x.undoes, [...by.get(x.undoes) ?? [], x.at]); const back = (at: Stamp): boolean => (by.get(at) ?? []).some((u) => !back(u)); return back; }
-function lane(c: Ctx, id: Id, all: Writes, back: (at: Stamp) => boolean): Lane | undefined {
-  const r = raw(c, id) as unknown as Record<string, unknown> | undefined; if (!r || c.s.forgotten.has(id) || c.s.newer(id)) return undefined;
-  const mine = (all.get(id) ?? []).filter((x) => x.say !== EVENED && !x.undoes), regs = c.s.regs.get(id) ?? {}, here = new Set(mine.map((x) => x.at));
-  if (mine.some((x) => x.ops.some((o) => o.id === id && o.f === 'state' && o.v === undefined)) || MARK.some((f) => regs[f] && regs[f].src !== '0' && !here.has(regs[f].src) && !c.s.log.has(regs[f].src))) {
-    return { id, rec: r, src: Object.fromEntries(Object.entries(regs).map(([f, x]) => [f, x.src])), at: Math.max(...MARK.map((f) => time(regs[f]?.src))), done: r.did !== undefined || r.state === 'done', unknown: true };
+/** All that was written, in one walk. Only what can still be undone: what is older is read by nobody, and a day that needs it is left as it stands. */
+interface Past { of: Map<Id, Change[]>; back: (at: Stamp) => boolean }
+function past(c: Ctx, ids: Set<Id>): Past {
+  const of: Past['of'] = new Map(), by = new Map<Stamp, Stamp[]>();
+  for (const x of c.s.history.fresh()) {
+    if (x.undoes) by.set(x.undoes, [...by.get(x.undoes) ?? [], x.at]);
+    for (const o of x.ops) { const k = o.id.indexOf('@'); if (k > 0 && ids.has(o.id.slice(0, k))) { const had = of.get(o.id); if (!had) of.set(o.id, [x]); else if (had.at(-1) !== x) had.push(x); } }
   }
-  const l: Lane = { id, rec: {}, src: {}, at: 0, done: false };
-  const every: Record<string, unknown> = {};
+  const back = (at: Stamp): boolean => (by.get(at) ?? []).some((u) => !back(u)); return { of, back };     // taken back, and that was not taken back itself
+}
+type Act = { at: Stamp; t: Thing; set: Record<string, unknown> };
+/** What people did to this day of one of them, without what was taken back. `lost`: some of it is too old, or was done before the devices were linked. Then the record itself is all there is. */
+function acts(c: Ctx, t: Thing, d: Day, { of, back }: Past, known: ReadonlySet<Stamp>): { acts: Act[]; lost?: true } {
+  const id = occ(t.id, d), r = raw(c, id) as unknown as Record<string, unknown> | undefined; if (!r || c.s.newer(id)) return { acts: [] };
+  const mine = (of.get(id) ?? []).filter((x) => x.say !== EVENED && !x.undoes).sort((a, b) => (a.at < b.at ? -1 : 1)), regs = c.s.regs.get(id) ?? {}, last = MARK.map((f) => regs[f]?.src ?? '0').sort().at(-1)!;
+  if (mine.some((x) => x.ops.some((o) => o.id === id && o.f === 'state' && o.v === undefined)) || MARK.some((f) => regs[f] && regs[f].src !== '0' && !known.has(regs[f].src))) return { acts: isOff(c, id) ? [] : [{ at: last, t, set: r }], lost: true };
+  let out: Act[] = []; const every: Record<string, unknown> = {};
   for (const x of mine) {
-    const ops = x.ops.filter((o) => o.id === id), was = { ...every }; for (const o of ops) if (o.f !== 'gone') every[o.f] = o.v;
-    if (back(x.at)) continue;
-    // Taken back before the devices were linked: of that, the others hear only that it is gone.
-    if (ops.some((o) => o.f === 'gone' && !!o.v)) { l.rec = {}; l.src = {}; l.at = 0; continue; }
-    // Marked once more after that, only what differs was written. The rest is what lay there.
-    if (ops.some((o) => o.f === 'gone')) { l.at = Math.max(l.at, timeOf(x.at)); for (const [f, v] of Object.entries(was)) { l.rec[f] = v; l.src[f] = x.at; } }
-    for (const o of ops) if (o.f !== 'gone' && (!o.src || o.src === x.at)) { l.rec[o.f] = o.v; l.src[o.f] = x.at; l.at = Math.max(l.at, timeOf(x.at)); }
+    const ops = x.ops.filter((o) => o.id === id && (!o.src || o.src === x.at)), set = Object.fromEntries(ops.filter((o) => o.f !== 'gone').map((o) => [o.f, o.v])), was = { ...every }, gone = ops.find((o) => o.f === 'gone'); Object.assign(every, set); if (back(x.at)) continue;
+    // Taken back before the devices were linked: of that, the others hear only that it is gone. Marked once more after it, only what differs was written, and the rest is what lay there.
+    if (gone?.v) out = []; else out.push({ at: x.at, t, set: gone ? { ...was, ...set } : set });
   }
-  l.done = l.rec.did !== undefined || l.rec.state === 'done'; return l.at ? l : undefined;
+  return { acts: out };
 }
-/** The days of the one that stays, worked out from what was done to each of these and not taken back: what was taken always, and else the later word. A day that was left out before another
- *  of them was told rings. Nothing is patched: an Undo, one that is taken back, and a mark that comes late are all the same question, asked again. Returns what differs from what is written. */
-function marks(c: Ctx, to: Thing, group: Thing[], only?: 'done'): { set: Put[]; gone: Id[] } {
-  const set: Put[] = [], gone: Id[] = [], all = writesOf(c, [...new Set([to, ...group].map((t) => t.id))]), back = backs(c), days = new Set([...all.keys()].map((k) => k.slice(k.indexOf('@') + 1))); for (const t of [to, ...group]) for (const h of c.s.touching(t.id)) if (h.thing === t.id && h.slot && h.id === occ(t.id, h.slot)) days.add(h.slot);
-  const others = (id: Id) => Math.max(0, ...group.filter((t) => t.id !== id).map((t) => toldAt(c, t.id)));
-  for (const d of days) {
-    const id = occ(to.id, d), now = dayOf(c, id); if (c.s.forgotten.has(id) || c.s.newer(id)) continue;
-    for (const t of group) if (t.id !== to.id && raw(c, occ(t.id, d)) && !isOff(c, occ(t.id, d))) gone.push(occ(t.id, d));
-    const lanes = group.flatMap((t) => { const l = lane(c, occ(t.id, d), all, back); return l && !(l.unknown && isOff(c, l.id)) ? [{ ...l, t }] : []; }), lost = group.some((t) => { const l = lane(c, occ(t.id, d), all, back); return !!l?.unknown && isOff(c, l.id); });
-    if (lost && !lanes.some((l) => l.id !== id && !isOff(c, l.id))) continue;       // it is too long ago to be looked at again
-    const best = lanes.filter((l) => l.done || (only !== 'done' && l.at >= others(l.t.id))).sort((a, b) => Number(b.done) - Number(a.done) || (a.done ? (a.id < b.id ? -1 : 1) : b.at - a.at))[0];
-    if (!best) { if (now && (only !== 'done')) gone.push(id); continue; } if (only === 'done' && now?.state === 'done') continue;
-    const shape = occurrence(to, d) as unknown as Record<string, unknown>, r: Record<string, unknown> = { ...shape, ...best.rec, id, thing: to.id, effects: effectsOf(c, (best.rec.effects ?? best.t.does ?? []) as Effect[], best.t, to) }; if (!('when' in best.rec) || !best.rec.when) r.when = shape.when; if (!r.state) r.state = 'planned'; delete r.gone;
-    const there = now ? raw(c, id) as unknown as Record<string, unknown> : {}; if (now && [...MARK, 'effects'].every((f) => canon(there[f]) === canon(r[f]))) continue;
+/** The days of the one that stays, as if everything had been done to it alone: all that was done to any of these and not taken back, played again in the order in which it was done.
+ *  What was taken stays taken until somebody who saw that says otherwise (`did`), whatever another device planned meanwhile. A day that was left out or moved before another one of them was told rings.
+ *  Nothing is patched, so an Undo, one that is taken back, and a mark that comes late are the same question, asked again. Returns what differs from what is written. */
+function marks(c: Ctx, to: Thing, group: Thing[], p: Past, only?: 'done'): { set: Put[]; gone: Id[] } {
+  const set: Put[] = [], gone: Id[] = [], ids = new Set(group.map((t) => t.id)), all = [...p.of].filter(([k]) => ids.has(k.slice(0, k.indexOf('@')))), known = new Set([...p.of.values()].flatMap((xs) => xs.map((x) => x.at))), of = new Set(all.map(([k]) => k.slice(k.indexOf('@') + 1)));
+  for (const t of group) for (const h of c.s.touching(t.id)) if (h.thing === t.id && h.slot && h.id === occ(t.id, h.slot)) of.add(h.slot);
+  const others = (t: Thing) => Math.max(0, ...group.filter((x) => x.id !== t.id).map((x) => toldAt(c, x.id)));
+  for (const d of of) {
+    const id = occ(to.id, d), now = dayOf(c, id), late = group.filter((t) => t.id !== to.id && raw(c, occ(t.id, d)) && !isOff(c, occ(t.id, d))); if (c.s.forgotten.has(id) || c.s.newer(id)) continue;
+    const each = group.map((t) => acts(c, t, d, p, known)); if (each.some((x) => x.lost) && now && !late.length) continue;       // too long ago to be looked at again
+    gone.push(...late.map((t) => occ(t.id, d))); let rec: Record<string, unknown> = {}, src: Record<string, Stamp> = {}, some = false;
+    for (const x of each.flatMap((y) => y.acts).sort((a, b) => (a.at < b.at ? -1 : 1))) {
+      if (!('did' in x.set) && time(x.at) < others(x.t)) continue; some = true;
+      for (const [f, v] of Object.entries(x.set)) { rec[f] = f === 'effects' ? effectsOf(c, (v ?? []) as Effect[], x.t, to) : v; src[f] = x.at; }
+    }
+    if (rec.did === undefined && only) continue; if (!some) { if (now) gone.push(id); continue; }
+    const shape = occurrence(to, d) as unknown as Record<string, unknown>; if (rec.did !== undefined) { rec.state = 'done'; src.state = src.did; } if (!rec.when) { const { when: _, ...rest } = rec; rec = rest; } if (!rec.state) rec = { ...rec, state: 'planned' };
+    const r: Record<string, unknown> = { ...shape, ...rec, id, thing: to.id }, there = now ? raw(c, id) as unknown as Record<string, unknown> : {}; delete r.gone; if (now && [...MARK, 'effects'].every((f) => canon(there[f]) === canon(r[f]))) continue;
     // Two devices that do not see the same past would write to each other for ever. What this one has said once, and nobody has touched since, it does not say again.
-    const seen = group.flatMap((t) => all.get(occ(t.id, d)) ?? []), last = Math.max(0, ...seen.filter((x) => x.say !== EVENED).map((x) => timeOf(x.at))); if (now && seen.some((x) => x.say === EVENED && deviceOf(x.at) === c.s.device && timeOf(x.at) > last && x.ops.some((o) => o.id === id && o.f === 'state' && o.v === r.state) && x.ops.some((o) => o.id === id && o.f === 'when' && canon(o.v) === canon(r.when)))) continue;
-    for (const f of new Set([...Object.keys(r), ...Object.keys(there)])) if (f !== 'id' && f !== 'gone') set.push({ id, f, v: r[f], src: best.src[f] ?? '0' }); if (c.s.isOff(id)) set.push({ id, f: 'gone', v: undefined, src: '0' });
+    const seen = all.filter(([k]) => k.slice(k.indexOf('@') + 1) === d).flatMap(([, xs]) => xs), end = seen.filter((x) => x.say !== EVENED).map((x) => x.at).sort().at(-1) ?? ''; if (now && seen.some((x) => x.say === EVENED && deviceOf(x.at) === c.s.device && x.at > end && x.ops.some((o) => o.id === id && o.f === 'state' && o.v === r.state) && x.ops.some((o) => o.id === id && o.f === 'when' && canon(o.v) === canon(r.when)))) continue;
+    for (const f of new Set([...Object.keys(r), ...Object.keys(there)])) if (f !== 'id' && f !== 'gone') set.push({ id, f, v: r[f], src: src[f] ?? '0' }); if (c.s.isOff(id)) set.push({ id, f: 'gone', v: undefined, src: '0' }); src = {};
   }
   return { set, gone };
 }
+const pastOf = (c: Ctx, ts: Thing[]): Past => past(c, new Set(ts.map((t) => t.id)));
 type Put = { id: Id; f: string; v: unknown; src: Stamp };
 const effectsOf = (c: Ctx, es: Effect[], off: Thing, to: Thing): Effect[] => (off.id !== to.id && isDose(c.s, to) ? es.map((e) => { const i = off.does?.findIndex((d) => d.thing === e.thing) ?? -1; return i < 0 ? e : { ...e, thing: to.does?.[i]?.thing ?? e.thing }; }) : es);
 function write(c: Ctx, m: { set: Put[]; gone: Id[] }): void { c.s.restateAll('vidura', m.set); if (m.gone.length) c.s.commit('vidura', m.gone.map((id) => ({ id, gone: true as const })), { say: EVENED }); }
@@ -123,14 +122,15 @@ export function saidOnBoth(c: Ctx): (() => void) | undefined {
       if (!takenBack(c, id)) {
         two(c, q); const was = to ?? rawThing(c, q.question!.of!), now = c.s.find(id);
         // What was marked meanwhile on the one that stayed was this dose too, or it would ring again after it was taken.
-        if (was?.rule && now?.rule && sameDays(was.rule, now.rule)) { const m = marks(c, now, [now, was], to ? 'done' : undefined); write(c, to ? { ...m, gone: [] } : m); }
+        if (was?.rule && now?.rule && sameDays(was.rule, now.rule)) { const m = marks(c, now, [now, was], pastOf(c, [now, was]), to ? 'done' : undefined); write(c, to ? { ...m, gone: [] } : m); }
       }
       put({ id: q.id, gone: true })();
     };
-    // Something was marked on a device that had not heard of it, or taken back. After some weeks nobody does that any more, and nobody looks.
-    if ((q.made ?? '') > addDays(c.today, -45)) { const g = byStay.get(to.id); if (g) g.push(t); else byStay.set(to.id, [t]); }
+    // Something was marked on a device that had not heard of it, or taken back. After some weeks only a mark that is new here is looked at.
+    if ((q.made ?? '') > addDays(c.today, -45) || c.s.touching(id).some((h) => h.thing === id && h.id === occ(id, h.slot ?? ''))) { const g = byStay.get(to.id); if (g) g.push(t); else byStay.set(to.id, [t]); }
   }
-  for (const [id, ts] of byStay) { const to = c.s.find(id)!, m = marks(c, to, [to, ...ts]); if (m.set.length || m.gone.length) return () => { write(c, m); }; }
+  const p = byStay.size ? past(c, new Set([...byStay].flatMap(([id, ts]) => [id, ...ts.map((t) => t.id)]))) : undefined;
+  for (const [id, ts] of byStay) { const to = c.s.find(id)!, m = marks(c, to, [to, ...ts], p!); if (m.set.length || m.gone.length) return () => { write(c, m); }; }
   const no = new Set(list.filter((q) => q.question!.answer === 'two').map(loserOf)), by = new Map<string, Thing[]>();
   for (const t of c.s.things('rhythm')) if (live(t) && !(t.rule!.until && t.rule!.until < c.today)) { const k = `${t.rule!.freq} ${t.rule!.at ?? ''} ${fold(t.name.trim())}`, had = by.get(k); if (had) had.push(t); else by.set(k, [t]); }
   for (const ts of by.values()) if (ts.length > 1) { ts.sort((a, b) => (a.id < b.id ? -1 : 1)); for (const [i, a] of ts.entries()) for (const b of ts.slice(i + 1)) if (!no.has(b.id) && same(c, a, b)) return () => { one(c, a, b); }; }
@@ -153,11 +153,16 @@ export function answerBoth(c: Ctx, id: Id, key: string): { ok: boolean; change?:
   const q = c.s.find(id); if (q?.question?.kind !== BOTH || q.state !== 'open' || (key !== 'one' && key !== 'two')) return { ok: false };
   if (key === 'two') {
     // What went over goes back: one of them was marked, and not both.
-    const to = c.s.find(q.question.of!), t = rawThing(c, loserOf(q)); two(c, q); if (to && t) write(c, marks(c, to, [to]));
+    const to = c.s.find(q.question.of!), t = rawThing(c, loserOf(q)); two(c, q); if (to && t) {
+      const p = pastOf(c, [to, t]), m = marks(c, to, [to], p);
+      // Also where it was marked before the link, and nobody here can see that change: the day was only ever written by this file.
+      const ours = [...p.of].filter(([k, xs]) => k === occ(to.id, k.slice(to.id.length + 1)) && !!dayOf(c, k) && xs.some((x) => x.ops.some((o) => o.id === k && o.f === 'act')) && xs.every((x) => x.say === EVENED)).map(([k]) => k), all = new Set(ours);
+      write(c, { set: m.set.filter((x) => !all.has(x.id)), gone: [...new Set([...m.gone, ...ours])] });
+    }
   }
   const ch = c.s.commit(c.w.me, [{ ...q, state: 'done', closed: c.now, question: { ...q.question, answer: key } }]); return { ok: true, ...(key === 'two' ? { change: ch.at } : {}) };
 }
 /** What is forgotten with one that stayed: the other one, which has the same name, and the note about them. */
 export function forgottenWith(c: Ctx, ids: Id[]): Id[] {
-  const out = new Set<Id>(ids); for (let n = -1; n !== out.size;) { n = out.size; for (const q of notes(c)) if (out.has(q.question!.of!)) { const id = loserOf(q), line = rawThing(c, id)?.serves; for (const x of [q.id, id, ...(line && c.s.isOff(line) ? [line] : [])]) out.add(x); } } return [...out].filter((x) => !ids.includes(x));
+  const out = new Set<Id>(ids); for (let n = -1; n !== out.size;) { n = out.size; for (const q of notes(c)) if (out.has(q.question!.of!)) { const id = loserOf(q), line = rawThing(c, id)?.serves; for (const x of [q.id, id, ...(line && c.s.isOff(line) ? [line] : []), ...[id, q.question!.of!].flatMap((t) => near(c, t).filter((d) => raw(c, d)))]) out.add(x); } } return [...out].filter((x) => !ids.includes(x));
 }

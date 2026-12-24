@@ -229,11 +229,13 @@ test('the gate for medicines is fetched when a medicine is spoken of, and not be
   } finally { await s.close(); }
 });
 
-for (const file of ['gate', 'days-said']) test(`when the rules for a medicine cannot be fetched (${file}), that is said, and nothing is filed by simpler ones`, async ({ page, look }) => {
+// Each sentence with the files it cannot be read without: a reminder needs the rules about days (#79), and only a medicine the gate as well.
+const DOSE = 'Methotrexate tablet every 2 weeks at 9 am', ASHA = 'Remind me to call Asha every Monday and Thursday at 5 pm';
+for (const [file, sentences] of [['gate', [DOSE]], ['days-said', [DOSE, ASHA]], ['when-timed', [ASHA]], ['when-said', [DOSE, ASHA]]] as const) test(`when the rules for a medicine or a day cannot be fetched (${file}), that is said, and nothing is filed by simpler ones`, async ({ page, look }) => {
   small(look); const s = await site(path.resolve(import.meta.dirname, '../dist'));
   try {
     await page.route(`**/assets/${file}-*`, (r) => r.abort()); await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Paid 240 for lunch'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice')).toBeVisible();
-    for (const said of ['Methotrexate tablet every 2 weeks at 9 am', 'Remind me to call Asha every Monday and Thursday at 5 pm']) { await bar(page).fill(said); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice').last()).toContainText(/could not read|kept/i); }
+    for (const said of sentences) { await bar(page).fill(said); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice').last()).toContainText(/could not read|kept/i); }
     await page.goto(`${s.at}/#/track`); await expect(page.getByRole('main')).not.toContainText('Methotrexate'); await page.goto(`${s.at}/#/tasks`); await expect(page.getByRole('main')).not.toContainText('Call Asha');
   } finally { await s.close(); }
 });

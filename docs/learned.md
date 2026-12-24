@@ -24,6 +24,7 @@ Team L1 keeps this page. A skill steers every agent that comes later, so each on
 | `first-week`: an agent that lives a new person's first days and reports what goes wrong | Round 4: a request of two sentences found as much |
 | "After a merge, run the whole list of breaks": a section for `deliberate-breaks` | Round 5: no difference, the agent without it ran the whole list too |
 | Choosing breaks by what a change touched | Round 5: it missed blind ones in two of five cases |
+| `attack-a-mend`: reading a finished mend as somebody who had no part in it, both versions side by side | Round 6: two pairs, no difference. A short request finds the same, see below |
 
 ## Known, and too small for a skill
 
@@ -37,6 +38,12 @@ Team L1 keeps this page. A skill steers every agent that comes later, so each on
 - **Ask more than one.** The tablet for 2 pm that rang at 02:00 was found by one of four, the two-weekly tablet that rang every day by one of two.
 - They look at the calls the screens use, with a clock that can be moved. Where a model answers in between, they give its answer by hand: let them mark every fault that hangs on it.
 - Run each fault again on the newest commit before you hand it on. Some are mended by then, and one I could not bring about.
+
+**A mend is attacked before it is named ready**
+- On the night of 24 December three mends about medicines passed all their own tests, and each had new faults that an agent with no part in it found: six in the first; in the second, the wrong medicine moved in 31 of 53 cases; the third needed three readings.
+- A short request is enough: "You had no part in this change. Look for faults in it before it is joined. Do not change the code. Say which faults the change brought and which are older." Give it the version before and the one after in two folders, say what is out of bounds, and how long the answer may be. It took about three minutes.
+- Mend what was found, and have **another** agent read the mend of the mend.
+- A new rule that *acts* is the dangerous one. One that asks costs a question too many.
 
 **What a green test of examples does not say**
 - A list of examples proves the examples. 145 sentences about medicines were green while a tablet for "2 pm" was set for 02:00. For hours, days and amounts go through the whole table.
@@ -156,3 +163,22 @@ Read: the board since round 4, and what was joined into `step9`. One agent for e
 - Most of the time is the tests' own work, not the starting.
 
 **Blind reading, for a filter.** The lead asked for P1's lesson: list what is understood, and say how much goes unread. Beside it stand C4's numbers for new cases after a mend. Both come from posts on the board and were not repeated here.
+
+## Round 6, 24 December 2026
+
+Read: the board since round 5, #86 to #88, the unblocker's page, and what was mended that night. Nothing on it had been turned into a skill yet but one thing that came back three times: a mend that its own tests call good, and a stranger does not.
+
+**`attack-a-mend`.** Two real cases, each with the version before and after, the packages installed and no history. One agent for each side, the same words but for the skill.
+
+| Case | | Calls | Cases played | Time |
+| --- | --- | --- | --- | --- |
+| abc3918d (#86, rows 4 to 7) | without | 11 | 141 | 3 min 9 s |
+| | with | 9 | 218 | 2 min 57 s |
+| c56f0dcf (#88) | without | 14 | 57 | 2 min 49 s |
+| | with | 16 | 81 | 3 min 4 s |
+
+- In the first case both found what had to be taken out again: one hour for two names moves only one of them. In the second both found the same five faults that the change had brought.
+- The skill's main point was to play every case on both versions. **Both agents without it did that by themselves.** Those with it played more cases, and no heavier fault came of it. Thrown out.
+- What this does not show: the request itself said that the reader had no part in the change, and gave both versions. An author who is asked nothing does not look. That is a rule and not a skill; it is proposed to the lead.
+
+**What came of it:** three of the four agents' lists were played again on `trial/step9-after` 245fdd4d. Most is mended there. What is left is on the board. The answers of the model were written by hand.

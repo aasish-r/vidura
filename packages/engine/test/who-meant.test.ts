@@ -88,6 +88,7 @@ test('with only Papa\'s on record, "my" is still not his: it is asked, whoever r
   }
   // The one place by itself: the same words are in his name, and nothing in front of it asks.
   for (const said of ['Stop my Metformin', 'I took my Metformin']) assert.deepEqual(settled(said, '10:00', [["Papa's Metformin", '08:00']], { do: said.startsWith('I') ? 'log' : 'drop', dose: "Papa's Metformin" }), ["Papa's Metformin", 'Leave it'], said);
+  assert.deepEqual(settled('Took the tablet', '10:00', PAPA, { do: 'log', dose: "Papa's BP tablet" }), ["Papa's BP tablet", 'Leave it'], 'nobody said whose');
   // Said to be his, or "the tablet" to stop or to move: at once, as before. And one's own only one stays as quick.
   for (const [words, by, meds] of [["Move Papa's BP tablet to 9 pm", act('move', "Papa's BP tablet", { time: '21:00' }), PAPA], ['Move the tablet to 9 pm', act('move', "Papa's BP tablet", { time: '21:00' }), PAPA], ["Stop Papa's BP tablet", act('drop', "Papa's BP tablet"), PAPA], ['Stop my tablet', act('drop', 'BP tablet'), [['BP tablet', '08:00']]], ['Move my tablet to 9 pm', act('move', 'BP tablet', { time: '21:00' }), [['BP tablet', '08:00']]], ['I took my tablet', act('log', 'BP tablet'), [['BP tablet', '08:00']]]] as [string, Act, Med[]][]) {
     const l = await life('10:00', meds), t = await l.say(words, by); assert.deepEqual([t.changed, t.question], [true, undefined], `${words}: ${t.line}`); l.e.stop();
@@ -156,25 +157,27 @@ test('somebody else took it: one\'s own is not marked for it, and it is asked (#
     const l = await life('20:05', meds), was = l.doses(), t = await l.say(words, took('Metformin')); assert.deepEqual([l.doses(), !!t.question], [was, true], `${words}: ${t.line}`); l.e.stop();
   }
 });
-test('a name with "not" before it is not meant, and each hour goes to the name it was said with (#86, row 6)', async () => {
+test('a name with "not" before it is not meant, and hours that were read right stay with their names (#86, row 6)', async () => {
   for (const [words, by] of [['I took Metformin, not Thyronorm', took('Thyronorm')], ['Metformin nahi, Thyronorm li', took('Metformin')], ['Stop Thyronorm, not Metformin', act('drop', 'Metformin')]] as [string, Act][]) {
     const l = await life('20:05', TWO), was = l.doses(by.what), t = await l.say(words, by); assert.deepEqual([l.doses(by.what), t.changed], [was, false], `${words}: ${t.line}`); l.e.stop();
   }
   // The one place by itself: in front of it a sentence with "not" is often stopped already.
   for (const [said, dose, d] of [['I took Metformin, not Thyronorm', 'Thyronorm', 'log'], ['Metformin nahi, Thyronorm li', 'Metformin', 'log'], ['Stop Thyronorm, not Metformin', 'Metformin', 'drop']] as [string, string, 'log' | 'drop'][]) assert.notEqual(settled(said, '20:05', TWO, { do: d, dose }), 'at once', said);
   const to = (name: string, time: string) => act('move', name, { time }), next = (l: string[]) => l.filter((x) => x.includes('12-25'));
-  const not = await life('10:00', TWO); await not.say('Move Metformin to 9 pm, not Thyronorm', to('Thyronorm', '21:00')); assert.deepEqual(next(not.doses()), ['Metformin 12-25T21:00 planned', 'Thyronorm 12-25T07:00 planned']); not.e.stop();
-  for (const acts of [[to('Thyronorm', '18:00'), to('Metformin', '09:00')], [to('Metformin', '18:00'), to('Thyronorm', '09:00')]]) {
-    const l = await life('10:00', TWO); await l.say('Move Metformin to 6 pm and Thyronorm to 9 am', ...acts); assert.deepEqual(next(l.doses()), ['Metformin 12-25T18:00 planned', 'Thyronorm 12-25T09:00 planned']); l.e.stop();
+  const not = await life('10:00', TWO); await not.say('Move Metformin to 9 pm, not Thyronorm', to('Thyronorm', '21:00')); assert.deepEqual(next(not.doses()), ['Metformin 12-25T20:00 planned', 'Thyronorm 12-25T07:00 planned']); not.e.stop();
+  // What a reader who had no part in it found: a first version of this gave right hours to the wrong name.
+  for (const [words, m, t] of [['Move Metformin and Thyronorm to 9 pm', '21:00', '21:00'], ['At 9 pm Metformin and Thyronorm', '21:00', '21:00'], ['Change my 8 pm Metformin to 9 pm, and Thyronorm to 6 am', '21:00', '06:00'], ['Move Metformin to 6 pm and Thyronorm to 9 am', '18:00', '09:00'], ['Move my 8 pm Metformin to 9 pm, Thyronorm stays', '21:00', '']] as [string, string, string][]) {
+    const l = await life('10:00', TWO), q = await l.say(words, to('Metformin', m), ...(t ? [to('Thyronorm', t)] : [])), got = next(l.doses()); if (q.question) { assert.ok(got.every((x) => [`Metformin 12-25T${m} planned`, 'Metformin 12-25T20:00 planned', `Thyronorm 12-25T${t} planned`, 'Thyronorm 12-25T07:00 planned'].includes(x)), words); l.e.stop(); continue; }
+    assert.deepEqual(got, [`Metformin 12-25T${m} planned`, `Thyronorm 12-25T${t || '07:00'} planned`], words); l.e.stop();
   }
 });
 test('a tablet for a headache, or one that is stopped, bought or lost, marks none that is on record (#86, row 7)', async () => {
-  for (const words of ['I took a tablet for my headache', 'I took the tablet for my headache', 'I took a tablet', 'Arrête le comprimé', 'I lost my tablet', 'I bought my tablet']) for (const meds of [TWO, [['Thyronorm', '07:00']] as Med[]]) {
+  for (const words of ['I took a tablet for my headache', 'I took the tablet for my headache', 'Arrête le comprimé', 'I lost my tablet', 'I bought my tablet']) for (const meds of [TWO, [['Thyronorm', '07:00']] as Med[]]) {
     const l = await life('10:00', meds), was = l.doses(), t = await l.say(words, took('Thyronorm')); assert.deepEqual([l.doses(), t.changed], [was, false], `${words}: ${t.line}`); l.e.stop();
   }
 });
 test('what is plain stays as quick: no question for one\'s own, for Papa\'s by name, or beside a word that only looks like a no (#86)', async () => {
-  for (const [meds, words, by] of [[HIS, 'I took my Metformin', took('Metformin')], [HIS, 'Papa took his Metformin', took("Papa's Metformin")], [HIS, 'I gave Papa his Metformin', took("Papa's Metformin")], [HIS, "Move Papa's Metformin to 9 pm", act('move', "Papa's Metformin", { time: '21:00' })], [TWO, 'Ho preso il Metformin', took('Metformin')], [TWO, 'No, Metformin at 9 pm', act('move', 'Metformin', { time: '21:00' })], [TWO, 'No Metformin tonight', act('drop', 'Metformin', { day: 'today' })], [TWO, 'I did not take Metformin', took('Metformin')], [TWO, 'Metformin nahi li', took('Metformin')], [[['Metformin', '20:00']], 'I stopped by the shop and took my tablet', took('Metformin')]] as [Med[], string, Act][]) {
+  for (const [meds, words, by] of [[HIS, 'I took my Metformin', took('Metformin')], [HIS, 'Papa took his Metformin', took("Papa's Metformin")], [HIS, 'I gave Papa his Metformin', took("Papa's Metformin")], [HIS, "Move Papa's Metformin to 9 pm", act('move', "Papa's Metformin", { time: '21:00' })], [TWO, 'Ho preso il Metformin', took('Metformin')], [TWO, 'He is coming at 8, move Metformin to 9 pm', act('move', 'Metformin', { time: '21:00' })], [TWO, 'No, Metformin at 9 pm', act('move', 'Metformin', { time: '21:00' })], [TWO, 'No Metformin tonight', act('drop', 'Metformin', { day: 'today' })], [TWO, 'I did not take Metformin', took('Metformin')], [TWO, 'Metformin nahi li', took('Metformin')], ...['I took a tablet', 'ek goli le li', 'He tomado la pastilla', 'goli le li he', 'I took my tablet with cold water', 'Had my tablet, lost track of time', 'Mamá, ya tomé Metformin'].map((x) => [[['Metformin', '20:00']], x, took('Metformin')]), [[['Metformin', '20:00']], 'I stopped by the shop and took my tablet', took('Metformin')]] as [Med[], string, Act][]) {
     const l = await life('20:05', meds), t = await l.say(words, by); assert.deepEqual([t.changed, t.question], [true, undefined], `${words}: ${t.line}`); l.e.stop();
   }
 });

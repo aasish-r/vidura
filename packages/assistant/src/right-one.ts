@@ -46,6 +46,8 @@ function leads(p: Place, kind: 'sure' | 'from' | 'until' | 'before' | 'after' | 
 }
 /** "Starting on Wednesday", "from Wednesday on": it is meant for good. */
 export const fromThen = (p: Place): boolean => leads(p, 'sure') || /^onwards?$/.test(p.ahead[0] ?? '') || (leads(p, 'from') && p.ahead[0] === 'on');
+/** "From March", "starting in March": it begins there. */
+export const beginsThen = (p: Place): boolean => fromThen(p) || leads(p, 'from');
 /** Weeks, days or months that are counted, or a word for "while": then it is said for how long, and nothing ends for good. */
 const HOW_LONG = /^(?:days?|weeks?|months?|fortnights?|year|years|din|dino|hafte|hafton|haphte|mahine|mahina|mahino|dias?|semanas?|mes|meses|jours?|semaines?|mois|tage?n?|wochen?|monate?n?|giorn[oi]|settiman[ae]|mesi|mese|during|while|durante|mientras|enquanto|pendant|wahrend|solange|mentre)$/;
 /** Does this time belong to the thing that is cancelled? Nothing may stand between them but small words: "No yoga, exams from Wednesday" and "Wednesday se exam hai, yoga nahi" speak of the exams. */

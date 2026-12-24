@@ -11,6 +11,7 @@ const LINE = {
   stands: ['{thing} is on record already: {had}.', '{thing} pehle se darj hai: {had}.', '{thing} ya está anotado: {had}.', '{thing} já está anotado: {had}.', '{thing} est déjà noté : {had}.', '{thing} steht schon da: {had}.', '{thing} è già annotato: {had}.'],
   // The button of a medicine says "las" and "das" before an hour, which is wrong before a sum.
   instead: ['Instead of {had}', '{had} ki jagah', 'En lugar de {had}', 'No lugar de {had}', 'À la place de {had}', 'Statt {had}', 'Invece di {had}'],
+  until: ['Until then it stays as it is.', 'Tab tak jaise hai waise hi rahega.', 'Hasta entonces queda como está.', 'Até lá fica como está.', "D'ici là, rien ne change.", 'Bis dahin bleibt es, wie es ist.', 'Fino ad allora resta com’è.'],
   either: ['Shall it be {fresh} instead, or as well?', 'Uski jagah {fresh}, ya dono?', '¿Que sea {fresh} en su lugar, o también?', 'Deve ser {fresh} no lugar, ou também?', 'Faut-il {fresh} à la place, ou aussi ?', 'Soll es stattdessen {fresh} sein, oder zusätzlich?', 'Deve essere {fresh} al suo posto, o anche?'],
 };
 const line = (k: keyof typeof LINE, v: Voice, slots: Record<string, string>): string => LINE[k][v.other ? (CLAIMED as readonly string[]).indexOf(v.other) + 2 : v.lang === 'hi' ? 1 : 0].replace(/\{(\w+)\}/g, (_, s: string) => slots[s] ?? '');
@@ -33,7 +34,7 @@ export function saidAgain(given: Deed[], h: Hands, v: Voice): { deeds: Deed[] } 
   const quiet = { ...v, address: '' }, deeds: Deed[] = [];
   for (const [i, x] of given.entries()) {
     if (!x.repeat || !x.money || x.dose || x.beside) { deeds.push(x); continue; }
-    const { replaces, was, ...said } = x, open = !x.when.day && x.repeat !== 'weekdays' && !x.days?.on && !x.days?.monthDay && !x.days?.every, d: Deed = open ? { ...said, anyDay: true } : said, has = h.pays?.({ ...d, ...(replaces ? { replaces } : {}) }) ?? [];
+    const { replaces, was, ...said } = x, { month, week } = said.when, begins = said.anyDay && (month ? `${month}-01` : week), d: Deed = begins ? { ...said, when: { ...said.when, day: begins } } : said, has = h.pays?.({ ...d, ...(replaces ? { replaces } : {}) }) ?? [];
     // A button that was tapped: what it names may be stopped, paid or of another sum by now, also through the answer before this one.
     const tapped = replaces ? has.find((p) => p.id === replaces) : undefined; if (tapped && was && sum(tapped.money, h) === sum(was, h)) { deeds.push(instead(d, tapped)); continue; }
     if (!has.length) { deeds.push(d); continue; }
@@ -42,6 +43,6 @@ export function saidAgain(given: Deed[], h: Hands, v: Voice): { deeds: Deed[] } 
     if (same) return { rest, kept: line('stands', v, { thing: name, had: had(same) }) };
     const two = new Set(has.map((p) => sum(p.money, h))).size < has.length, fresh = inPlaceOf(d, has[0]);
     const options: Option[] = [...has.slice(0, 4).map((p, k) => ({ key: `p${k + 1}`, label: line('instead', v, { had: two ? had(p) : sum(p.money, h) }), deeds: [instead(d, p)] })), { key: 'well', label: say('asWell', {}, v), deeds: [{ ...fresh, beside: true as const }] }, { key: 'leave', label: say('leaveIt', {}, v) }];
-    return { rest, question: { text: `${line('stands', v, { thing: name, had: has.map(had).join('; ') })} ${line('either', v, { fresh: tell(fresh, d.who?.name) })}`, options } };
+    return { rest, question: { text: `${line('stands', v, { thing: name, had: has.map(had).join('; ') })} ${line('either', v, { fresh: tell(fresh, d.who?.name) })}${has[0].stays ? ` ${line('until', v, {})}` : ''}`, options } };
   } return { deeds };
 }

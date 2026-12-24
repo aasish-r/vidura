@@ -51,7 +51,7 @@ const BREAKS = [
   ['"not every day" is heard as every day', 'packages/assistant/src/keeps-days.ts', "&& !NOT_EVERY.test(s)", "", 'keeps-days', 'is done, and the question names'],
   ['"also at 9" of a weekly medicine is every day\'s', 'packages/assistant/src/keeps-days.ts', "deeds: fresh.map((x) => onThoseOf(x, m, h))", "deeds: fresh.map((x) => ({ ...x, beside: true as const }))", 'keeps-days', 'keep the days as well'],
   ['a second hour of every two weeks begins in another week', 'packages/assistant/src/keeps-days.ts', "...(from ? { from } : {})", "", 'keeps-days', 'keep the days as well'],
-  ['a move is silent about the days that stay', 'packages/engine/src/doses.ts', "...(keeps ? { often } : {})", "", 'keeps-days', 'a move says the days'],
+  ['a move is silent about the days that stay', 'packages/engine/src/doses.ts', "...(keeps ? { often } : {}), ", "", 'keeps-days', 'a move says the days'],
   ['what was replaced and is written again in one answer goes once more', 'packages/core/src/store.ts', "?.say === EVENED;", "?.say === 'never';", 'held', 'is said to ring today at 22:00'],
   ['after two Undos what stood first is not back', 'packages/core/src/store.ts', "?.say === EVENED;", "?.say !== 'never';", 'held', 'two Undos in a row'],
   ['that nothing rings tonight any more goes unsaid', 'packages/engine/src/doses.ts', "(out || quiet)", "(out)", 'held', 'from one at night back'],

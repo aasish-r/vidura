@@ -98,6 +98,14 @@ Such a row in a request that we wrote ourselves is a list of somebody's things a
 
 Held by: `packages/assistant/test/by-another-name.test.ts` "a secret by another name is asked about", `packages/engine/test/doubt.test.ts` "a secret that is called neither PIN nor password"
 
+### Until the answer the question rings
+
+25 December 2026, by the lead, after the architect's proposal 076. A sentence that is held back may have an hour or a tablet in it, and nothing of it is written yet. So the question rings once: at the first hour that stands in the sentence, and at 10:00 or 18:00 if that comes first. The notice says "One thing needs an answer" and nothing of the sentence. An answer takes it away. Only the device that heard the sentence can ring, because no other one has it.
+
+"Pin the notice on the board at 6 pm" names no PIN. Beside the verb, an hour that is written as one is no figure of a PIN. Three figures more, in digits or in words, and it stops as before.
+
+Held by: `packages/engine/test/held-rings.test.ts` "a sentence that is held back rings once", `packages/engine/test/held-rings.test.ts` "who pins something has said no PIN".
+
 ### A break parts nothing
 
 22 December 2026, by the lead, after a review: a secret is one whether it stands on one line or on two. Every guard looks at **one plain form** (`plainForm` in packages/assistant/src/plain.ts). Every line break, tab, wide or thin space and any run of them is one ordinary space there, what nobody sees is left out, and the place is counted back into what was typed. Only a finished request keeps its lines, because there a line is a field. Danger, misuse and advice are looked for in both forms, so that a wish in a list is still found by its line.

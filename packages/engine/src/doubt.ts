@@ -1,6 +1,6 @@
 // "Is there a secret in this?" A sentence in which something may be a PIN or a password, and nothing says so. Nobody but the person can know.
 // Until they answer it is no record: it is not sent, not filed, not copied to another device, not searched and not drawn on the day. It lies on this device alone, in its locked database, and opens with the lock that opens what is sealed.
-import type { Day, Id } from '@vidura/core';
+import type { Day, Id, Wall } from '@vidura/core';
 import type { Mark } from '@vidura/assistant';
 import type { Voice } from '@vidura/assistant/lines';
 import type { Open as Opened } from '@vidura/sync';
@@ -8,9 +8,9 @@ import type { Go } from './api.ts';
 
 /** `seals`: it is the code of a door or a locker, which has a place under Sealed. The PIN of a card and a password have none. */
 /** `again`: by itself it says no secret. It holds words that another question is about. */
-export interface Held { id: Id; text: string; day: Day; now: string; voice: Voice; marks: Mark[]; seals?: true; again?: true; here?: Go }
+export interface Held { id: Id; text: string; day: Day; now: string; voice: Voice; marks: Mark[]; seals?: true; again?: true; here?: Go; /** The first hour that stands in it. Until the answer nothing of the sentence rings, so the question rings then at the latest. */ by?: Wall }
 /** What a page may know of one. The words are there only while it is open. */
-export type Open = Pick<Held, 'id' | 'day' | 'now' | 'voice' | 'seals'> & { marks?: Mark[] };
+export type Open = Pick<Held, 'id' | 'day' | 'now' | 'voice' | 'seals' | 'by'> & { marks?: Mark[] };
 /** How long the words stay in sight after they were said or opened. The phone may be put down on a table. */
 const IN_SIGHT = 5 * 60_000;
 export interface Doubts {
@@ -45,6 +45,6 @@ export function doubtsOf(o: { read<T>(k: string): T | undefined; keep(k: string,
     clear(id, text) { free_([...free.filter((x) => x.id !== id), { id, text }]); }, cleared: (id, text) => text !== undefined && free.some((x) => x.id === id && x.text === text),
     done(id) { if (free.some((x) => x.id === id)) free_(free.filter((x) => x.id !== id)); },
     marks: () => held.map((x) => x.marks),
-    all: () => held.map(({ id, day, now, voice, marks, seals }) => ({ id, day, now, voice, ...(seals ? { seals } : {}), ...((until.get(id) ?? 0) > o.clock() ? { marks } : {}) })), empty() { held = []; free = []; until.clear(); },
+    all: () => held.map(({ id, day, now, voice, marks, seals, by }) => ({ id, day, now, voice, ...(seals ? { seals } : {}), ...(by ? { by } : {}), ...((until.get(id) ?? 0) > o.clock() ? { marks } : {}) })), empty() { held = []; free = []; until.clear(); },
   };
 }

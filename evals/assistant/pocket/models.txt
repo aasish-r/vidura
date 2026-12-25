@@ -1,0 +1,7 @@
+# name folder-at-huggingface.co commit file sha256   (4-bit, made by the makers themselves but for the first)
+functiongemma-270m unsloth/functiongemma-270m-it-GGUF 1de0f7fc7cae0062012c2e91ef02e642c161aa57 functiongemma-270m-it-Q4_0.gguf efb07072790bac5c0cd7bd4c2b96e8d98d39bfea8f604f3902904a13568c115a
+lfm3-1b7 LiquidAI/LFM3-1.7B-GGUF cd0c74c575b5c416f3011b5b4c298077f26ca8c2 LFM3-1.7B-QAD-Q4_0.gguf 43a7d09a0e9cba91b63eb7052488b9564569bddfd65754d2e426465e572a7452
+gemma-4-e2b google/gemma-4-E2B-it-qat-q4_0-gguf 675cff42a74c774d6cb76f76d8eacb49b48c9b93 gemma-4-E2B_q4_0-it.gguf fa401b55b07ee70a54c6dae3903c783a6e65064312529ea57175cb5f8dec6634
+gemma-4-e4b google/gemma-4-E4B-it-qat-q4_0-gguf 4b4a2c1d584be7264f87aac328a1bc739ce81b6c gemma-4-E4B_q4_0-it.gguf 676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee
+gemma-4-12b google/gemma-4-12B-it-qat-q4_0-gguf 29d097773436b69ff9feafd636ab4cf873786537 gemma-4-12b-it-qat-q4_0.gguf 93567e57a8fe10b23569b9d9ec38cd005deedf71e29477c421a4b83f418a538b
+gemma-4-26b-a4b google/gemma-4-26B-A4B-it-qat-q4_0-gguf d1c082be9cf3c8a514acf63b8761f4b41935842e gemma-4-26B_q4_0-it.gguf 3eca3b8f6d7baf218a7dd6bba5fb59a56ee25fe2d567b6f5f589b4f697eca51d

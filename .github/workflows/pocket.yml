@@ -1,0 +1,31 @@
+name: Models for a pocket
+# Small open models read our invented sentences on GitHub's machines, for docs/decisions/185. No key, no secret, nothing of the product. It starts on its own branch when pocket/run.txt changes, and is not joined.
+on:
+  push: { branches: ['build/voice-models'], paths: ['evals/assistant/pocket/run.txt'] }
+permissions: { contents: read }
+concurrency: { group: pocket, cancel-in-progress: false }
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    # Three at a time, so that the runs on `main` have room.
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        what: ['gemma-4-e2b 1/2', 'gemma-4-e2b 2/2', 'lfm3-1b7 1/1', 'gemma-4-e4b 1/2', 'gemma-4-e4b 2/2', 'gemma-4-26b-a4b 1/3', 'gemma-4-26b-a4b 2/3', 'gemma-4-26b-a4b 3/3', 'gemma-4-12b 1/5', 'gemma-4-12b 2/5', 'gemma-4-12b 3/5', 'gemma-4-12b 4/5', 'gemma-4-12b 5/5', 'functiongemma-270m 1/1']
+    env: { WHAT: '${{ matrix.what }}' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - run: npm ci --ignore-scripts
+      - run: evals/assistant/pocket/up.sh "${WHAT% *}" "$RUNNER_TEMP/pocket"
+      - run: node evals/assistant/pocket.mjs whole --as "${WHAT% *}" --part "${WHAT#* }"
+      - id: name
+        if: always()
+        run: echo "of=$(echo "$WHAT" | tr ' /' '--')" >> "$GITHUB_OUTPUT"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: 'pocket-${{ steps.name.outputs.of }}', path: 'evals/assistant/trials/ways-pocket-*.jsonl', if-no-files-found: ignore, retention-days: 14 }

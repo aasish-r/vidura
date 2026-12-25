@@ -1,0 +1,56 @@
+// What is told of a medicine that rings is answered with how it rings, and several things are said as they were done (proposals 067 and 068, docs/decisions/159).
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { IST } from '@vidura/core/demo';
+import type { Turn } from '../src/api.ts';
+import { createEngine, type Host } from '../src/host.ts';
+import { nodeSql } from './node-sql.ts';
+
+const at = (s: string) => Date.parse(`${s}:00+05:30`), BLANK = { do: '', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' };
+type Q = { text: string; options: { key: string; label: string }[] };
+interface Life { e: Host; say(words: string, ...as: object[]): Promise<Turn>; tap(t: Turn, key: string): Promise<unknown>; rings(): string[]; q(t: Turn): Q | undefined }
+/** `read`: is there a model? Its answer stands beside each sentence. */
+async function life(read: boolean, ...set: string[]): Promise<Life> {
+  const t = { now: at('2026-12-17T10:00') }; let acts: object[] = []; const e = createEngine({ clock: () => t.now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', sql: nodeSql(), relay: (async (job: string) => (read && job === 'understand' ? { ok: true, out: { acts: acts.map((a) => ({ ...BLANK, ...a })), unsure: 'none' } } : { ok: false, why: 'late' })) as never }); await e.run({ do: 'connect', source: 'model', on: true });
+  const l: Life = { e, q: (x) => x.question as Q | undefined, async say(words, ...as) { acts = as; t.now += 60_000; const x = await e.say(words); await e.idle(); return x; }, async tap(x, key) { t.now += 1000; const r = await e.run({ do: 'choose', turn: x.id, key } as never); await e.idle(); return r; },
+    rings: () => e.store.things('rhythm').filter((x) => x.state !== 'dropped' && x.rule?.at).map((x) => x.name).sort() };
+  for (const s of set) { const [what, time] = s.split('|'); await l.say(`Take ${what} every day at ${time}`, { do: 'task', what, time, repeat: 'daily' }); } return l;
+}
+const MINE = ['Metformin|20:00', 'Telma|21:00'], AMMA = ["Amma's Telma|21:00", "Amma's Metformin|20:00"];
+const TOLD = ['I am allergic to Metformin', 'The doctor says Metformin is bad for my kidneys', 'I now take Glycomet in place of Metformin', 'Metformin gives me a rash', 'My sister thinks Metformin is a bad idea'];
+const ENDED = ['The doctor stopped my Metformin', 'I no longer take Metformin', 'Dr Rao discontinued Metformin'];
+
+test('told of a medicine that rings: the answer says that it rings, with a model and without', async () => {
+  for (const read of [true, false]) for (const as of read ? ['remember', 'note'] : ['']) for (const s of TOLD) { const l = await life(read, ...MINE), t = await l.say(s, { do: as, what: s }); assert.match(`${t.line} ${l.q(t)?.text ?? ''}`, /Metformin rings at 20:00 as before/, `${read} ${as} ${s}: ${t.line}`); assert.doesNotMatch(t.line!, /Telma/); assert.equal(l.rings().length, 2); }
+});
+test('told that it has ended: it is asked, nothing ends without a tap, and each button does what it says', async () => {
+  for (const read of [true, false]) for (const s of ENDED) { const l = await life(read, ...MINE), t = await l.say(s, { do: 'remember', what: s }), q = l.q(t); assert.match(q?.text ?? '', /^Metformin still rings\. Only this once, or for good\?/, `${read} ${s}: ${t.line}`); assert.deepEqual(l.rings(), ['Metformin', 'Telma']); await l.tap(t, 'good'); assert.deepEqual(l.rings(), ['Telma'], s); }
+  const l = await life(false, ...MINE), t = await l.say(ENDED[0]); await l.tap(t, 'leave'); assert.deepEqual(l.rings(), ['Metformin', 'Telma']);
+});
+test('"Don\'t stop Metformin" and a question about it are asked nothing', async () => {
+  for (const s of ["Don't stop Metformin", 'Is Metformin over?', 'The doctor told me to never stop Metformin']) for (const read of [true, false]) { const l = await life(read, ...MINE), t = await l.say(s, { do: 'remember', what: s }); assert.doesNotMatch(l.q(t)?.text ?? '', /for good/, s); assert.equal(l.rings().length, 2); }
+});
+test('whose it is counts: what is told of the one of Amma says nothing of mine', async () => {
+  const l = await life(true, 'Telma|22:00', ...AMMA), s = "The doctor stopped Amma's Telma", t = await l.say(s, { do: 'remember', what: s }); assert.match(l.q(t)?.text ?? t.line!, /Amma's Telma/); await l.tap(t, 'good'); assert.deepEqual(l.rings(), ["Amma's Metformin", 'Telma']);
+  const m = await life(true, 'Telma|22:00', ...AMMA), mine = 'My Telma gives me a rash', x = await m.say(mine, { do: 'remember', what: mine }); assert.match(x.line!, /Telma rings at 22:00/); assert.doesNotMatch(x.line!, /Amma/);
+});
+test('somebody has died and their medicines ring: one line, one button, asked once, and only the tap ends them', async () => {
+  for (const read of [true, false]) for (const s of ['Amma passed away', 'Amma died this morning', 'We lost Amma today', 'Amma has passed away.']) {
+    const l = await life(read, 'Metformin|20:00', "Amma's Telma|21:00"), as = { do: 'remember', what: s, who: 'Amma' }, t = await l.say(s, as), q = l.q(t); assert.equal(q?.text, "Amma's Telma rings at 21:00 as before.", `${read} ${s}: ${t.line}`); assert.deepEqual(q.options.map((o) => o.label), ['End the reminder for Telma']); assert.equal(l.rings().length, 2);
+    const again = await l.say(s, as); assert.equal(l.q(again), undefined, 'it is asked once'); assert.match(again.line!, /Amma's Telma rings at 21:00/); await l.tap(t, 'over'); assert.deepEqual(l.rings(), ['Metformin'], s);
+  }
+});
+test('no death, or not theirs: nothing is offered to end', async () => {
+  for (const s of ['The plant Amma gave me died', "Amma's sister died", 'I dreamt that Amma died', 'Amma almost died', "Amma's phone died", 'Kiran passed away', 'Amma called, the dog died']) { const l = await life(false, ...AMMA), t = await l.say(s); assert.equal(l.q(t)?.options.some((o) => o.key === 'over') ?? false, false, s); assert.equal(l.rings().length, 2); }
+});
+test('what was done with a medicine gets no line more', async () => {
+  for (const [s, a] of [['Bought Metformin for 240', { do: 'spend', what: 'Metformin', amount: '240' }], ['Buy Metformin tomorrow', { do: 'task', what: 'Buy Metformin', day: 'tomorrow' }], ['Lunch 400', { do: 'spend', what: 'Lunch', amount: '400' }]] as const) { const l = await life(true, ...MINE), t = await l.say(s, a); assert.doesNotMatch(t.line ?? '', /as before/, `${s}: ${t.line}`); }
+});
+test('several things are said as they were done, and what is not on the list is said too', async () => {
+  const set = async () => { const l = await life(true); for (const [what, time] of [['Dentist', '16:00'], ['Gym', '18:00'], ['Film', '21:00']]) await l.say(`${what} tomorrow at ${time}`, { do: 'event', what, day: 'tomorrow', time }); return l; }, drop = (what: string) => ({ do: 'drop', what });
+  let l = await set(); assert.equal((await l.say('Cancel the dentist and the gym', drop('dentist'), drop('gym'))).line, 'Dentist is off. Gym is off.');
+  l = await set(); assert.equal((await l.say('Cancel the dentist, the gym and the film', drop('dentist'), drop('gym'), drop('film'))).line, 'Dentist is off. Gym is off. Film is off.');
+  l = await set(); assert.equal((await l.say('Cancel the dentist and the opera', drop('dentist'), drop('opera'))).line, 'Dentist is off. I found nothing open called opera. Your words are kept.');
+  l = await set(); assert.match((await l.say('Lunch 400 and cancel the opera', { do: 'spend', what: 'Lunch', amount: '400' }, drop('opera'))).line!, /^₹400.*I found nothing open called opera\./);
+  l = await set(); assert.match((await l.say('Lunch 400 and tea 20', { do: 'spend', what: 'Lunch', amount: '400' }, { do: 'spend', what: 'Tea', amount: '20' })).line!, /^Two things, both kept/);
+});

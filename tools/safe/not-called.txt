@@ -64,5 +64,5 @@ packages/money/src/packs/de.ts DE: found by going through all packs
 workers/relay/src/tally.ts Tally: Cloudflare starts it, named in wrangler.jsonc
 workers/relay/src/till.ts Till: Cloudflare starts it, named in wrangler.jsonc
 workers/vault/src/door.ts Door: Cloudflare starts it, named in wrangler.jsonc
-workers/vault/src/people.ts People: Cloudflare starts it, named in wrangler.jsonc
+workers/vault/src/people.ts People: the relay calls it through Cloudflare, named in its wrangler.jsonc
 workers/vault/src/vault.ts Vault: Cloudflare starts it, named in wrangler.jsonc

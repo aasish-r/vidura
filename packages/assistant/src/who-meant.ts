@@ -70,7 +70,7 @@ function doubted(d: Deed, m: Medicine, said: string, all: Medicine[]): boolean {
   return marks && !d.left && ((NO_MARK.test(said) && !TAKEN.test(said)) || (!at && ILL.test(said)));
 }
 /** "I took a sugar tablet", "I took 2 tablets": which one of ours it was, nobody said. */
-const vague = (d: Deed, m: Medicine, said: string, all: Medicine[]): boolean => (d.do === 'log' || d.do === 'done') && !d.left && !placeOf(m, said) && (otherName(usual(said, all).replace(/o['’ ]?clock/giu, ' ')) || (countOf(said)?.n ?? 0) > 1);
+const vague = (d: Deed, m: Medicine, said: string, all: Medicine[]): boolean => (d.do === 'log' || d.do === 'done') && !d.left && !placeOf(m, said) && (otherName(usual(said, all).replace(/o.?clock/giu, ' ')) || (countOf(said)?.n ?? 0) > 1);
 /** The deeds whose medicine the person named or can only have meant, and "Which one?" for the first of the others. The rest waits for no answer. */
 export function whoMeant(deeds: Deed[], said: string, h: Hands, v: Voice): { deeds: Deed[] } | { question: Asks; rest: Deed[] } {
   const all = (h.me.medicines ?? []).filter((m) => !m.over), names = distinct(all); if (names.length < 2 && !names.some((m) => whoseIn(m.name)) && !deeds.some((d) => ((m) => m && !d.picked && (doubted(d, m, said, all) || vague(d, m, said, all)))(touched(d, all)))) return { deeds };   // one's own only one is meant. The only one can be Papa's, and "my" is not his (037)
@@ -96,5 +96,5 @@ export function whoMeant(deeds: Deed[], said: string, h: Hands, v: Voice): { dee
   // One's own only one, and one dose of it is due: by its hour, with a yes and a no. "Which one?" over a single name sounds as if the friend's tablet were asked about.
   const only = marked(d) && !d.left && names.length === 1 && own(names[0]) ? names[0] : undefined, due = only && (!d.when.day || d.when.day === h.me.today) ? all.flatMap((m) => m.doses ?? []).filter((x) => !x.took && x.at <= h.me.now) : [], quiet = { ...v, address: '' };
   if (only && due.length === 1) return { rest: deeds.filter((x) => clear(x)), question: { text: `${only.name}: ${say('thatOne', { time: h.f.clock(due[0].at) }, quiet)}`, options: [{ key: 'yes', label: say('yesMedicine', {}, v), deeds: [{ ...bareDeed, id: only.id, dose: only.name, what: only.name, turn: { id: due[0].id, at: due[0].at }, picked: true as const }] }, { key: 'no', label: say('noMedicine', {}, v) }] } };
-  return { rest: deeds.filter((x) => clear(x)), question: { text: say('whichOne', {}, { ...v, address: '' }), options: [...(list.length > 1 ? list : names).slice(0, 5).map((m, i) => ({ key: `o${i + 1}`, label: m.name, deeds: [{ ...bareDeed, id: m.id, dose: m.name, what: m.name, picked: true as const }] })), { key: 'leave', label: say('leaveIt', {}, v) }] } };
+  return { rest: deeds.filter((x) => clear(x)), question: { text: say('whichOne', {}, quiet), options: [...(list.length > 1 ? list : names).slice(0, 5).map((m, i) => ({ key: `o${i + 1}`, label: m.name, deeds: [{ ...bareDeed, id: m.id, dose: m.name, what: m.name, picked: true as const }] })), { key: 'leave', label: say('leaveIt', {}, v) }] } };
 }

@@ -280,7 +280,7 @@ const BREAKS = [
   ['"dost ne li" is one\'s own', 'packages/assistant/src/taken.ts', "if (ne && !NE_ME.test(ne)) return 'other';", "", 'who-meant', 'whoever took it'],
   ['a verb of the third person is one\'s own', 'packages/assistant/src/taken.ts', "if (THIRD.test(s)) return 'other';", "", 'who-meant', 'whoever took it'],
   ['"at home" and "yes" name somebody else', 'packages/assistant/src/taken.ts', "return i === 0 ? (OPENS.test(x) ? undefined : 'other')", "return i >= 0 ? 'other'", 'who-meant', 'what one says of oneself'],
-  ['a sugar tablet is whichever one the reader wrote', 'packages/assistant/src/who-meant.ts', "(otherName(usual(said, all).replace(/o['’ ]?clock/giu, ' ')) || ", "(", 'who-meant', 'is written down as no other medicine'],
+  ['a sugar tablet is whichever one the reader wrote', 'packages/assistant/src/who-meant.ts', "(otherName(usual(said, all).replace(/o.?clock/giu, ' ')) || ", "(", 'who-meant', 'is written down as no other medicine'],
   ['one\'s own medicine is written down for a tablet that is not on record', 'packages/assistant/src/turn.ts', "if (same && (whoTook(whole) === 'other'", "if (false && (whoTook(whole) === 'other'", 'who-meant', 'is written down as no other medicine'],
   ['five tablets are a dose like any other', 'packages/assistant/src/how-many.ts', "?.n ?? 0) >= 5) ask = true;", "?.n ?? 0) >= 5) ask = false;", 'who-meant', 'five is how many'],
   ['"All of today\'s" says nothing about five tablets', 'packages/assistant/src/todays.ts', "if (!named.length && !otherName(said) && countOf(said)", "if (false && countOf(said)", 'who-meant', 'five is how many'],

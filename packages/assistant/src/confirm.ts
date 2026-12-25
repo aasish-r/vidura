@@ -71,7 +71,10 @@ export function butNot(d: Deed, h: Speaker, v: Voice): string {
   const day = (x: Day) => whenText({ day: x }, h, v), month = ([a, b]: [Day, Day]) => a.endsWith('-01') && a.slice(0, 7) === b.slice(0, 7) && +b.slice(8) > 27;
   return say('butNot', { days: (d.but ?? []).map((x) => (x[0] === x[1] ? day(x[0]) : month(x) ? whenText({ month: x[0].slice(0, 7) }, h, v) : rhythmText({ from: x[0], until: x[1] }, v.other ?? v.lang ?? 'en', (y) => day(y as Day)))).join(', ') }, plainVoice(v));
 }
+/** What was moved, done, cancelled or forgotten is not "kept": of up to four things each is said by itself (proposal 068). */
+const changed = (deeds: Deed[]): boolean => deeds.length > 1 && deeds.length < 5 && deeds.some((d) => ['move', 'done', 'drop', 'forget'].includes(d.do)) && !deeds.some((d) => d.heard);
 function done(deeds: Deed[], h: Speaker, v: Voice, untold?: string): string {
+  if (changed(deeds)) return [...deeds.map((d) => done([d], h, plainVoice(v))), ...(untold === undefined ? [] : [notTold(untold, v)])].join(' ');
   // Two sentences at the most, so with several things at once this one goes before the one about a day that is missing: that stands in the list.
   if (untold !== undefined && deeds.length) return `${deeds.length === 1 ? done(deeds, h, v) : say(deeds.length === 2 ? 'both' : 'several', { n: count(deeds.length, v.other ?? v.lang) }, v)} ${notTold(untold, v)}`;
   if (!deeds.length) return say('kept', {}, v);

@@ -13,7 +13,7 @@ on:
       release: { description: 'On main, after all tests: also the app that people install. It waits for the approval of the environment signing', type: boolean, default: false }
 permissions: { contents: read }
 # A newer push stops the run of the one before, but not where work is joined: every team waits for that answer, and it was cut off four times out of seven.
-concurrency: { group: 'android-${{ github.ref }}${{ inputs.again }}', cancel-in-progress: "${{ github.ref != 'refs/heads/main' }}" }
+concurrency: { group: 'phone-${{ github.ref }}${{ inputs.again }}', cancel-in-progress: "${{ github.ref != 'refs/heads/main' }}" }
 jobs:
   build:
     runs-on: ubuntu-latest

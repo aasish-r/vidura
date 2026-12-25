@@ -5,7 +5,7 @@ on:
     paths: ['packages/money/**', 'apps/front/policy.ts', '.github/workflows/money.yml']
   workflow_dispatch:
 permissions: { contents: read }
-concurrency: { group: 'money-${{ github.ref }}', cancel-in-progress: true }
+concurrency: { group: 'money-${{ github.ref }}', cancel-in-progress: "${{ github.ref != 'refs/heads/main' }}" }
 jobs:
   papers:
     runs-on: ubuntu-latest

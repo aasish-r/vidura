@@ -18,7 +18,7 @@ async function life(at: string, meds: Med[]) {
   let acts: Act[] | undefined; const t = { now: ms('05:00', '2026-12-22') }, e = createEngine({ clock: () => (t.now += 5), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }), relay: async (job) => (acts && job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'offline' }) }); e.change(() => e.store.commit(e.ctx().w.me, meds.flatMap(([n, h], i): Rec[] => medicine(n, h, {}, meds.findIndex(([m]) => m === n) < i ? `${n.toLowerCase()}${i}` : undefined)))); t.now = ms(at); e.tick(); await e.run({ do: 'connect', source: 'model', on: true });
   /** Every dose from today on, with its hour and how it stands. */
   const doses = (name?: string) => e.store.between(DAY, '2027-01-10').filter((h) => h.act === 'do' && isDose(e.store, h)).map((h) => `${e.store.find(h.thing ?? '')?.name} ${h.when.start?.slice(5)} ${h.state}`).filter((x) => !name || x.startsWith(name)).sort();
-  const say = async (words: string, ...by: Act[]) => { acts = by.length ? by : undefined; const was = doses().join('\n'), a = await e.say(words); await e.idle(); const v = await e.once('turn', { id: a.id }); return { id: a.id, line: v.line, question: v.question, changed: doses().join('\n') !== was }; };
+  const say = async (words: string, ...by: Act[]) => { acts = by.length ? by : undefined; const was = doses().join('\n'), a = await e.say(words); await e.idle(); const v = await e.once('turn', { id: a.id }); return { id: a.id, state: v.state, line: v.line, question: v.question, changed: doses().join('\n') !== was }; };
   const tap = async (id: string, label: string) => { const v = await e.once('turn', { id }), o = v.question?.options.find((x) => x.label === label); assert.ok(o, `${label} of ${v.question?.options.map((x) => x.label)}`); await e.run({ do: 'choose', turn: id, key: o.key }); await e.idle(); return e.once('turn', { id }); };
   return { e, doses, say, tap };
 }
@@ -219,4 +219,51 @@ test('after a mark, a day that has no dose is said to have none, and "not Atorva
   const l = await life('08:05', [['Metformin', '08:00'], ['Metformin', '20:00']]), off = await l.say('Skip Metformin tomorrow', act('drop', 'Metformin', { day: 'tomorrow' })); await l.tap(off.id, 'Yes'); await l.say('Took Metformin', took('Metformin')); const was = l.doses();
   for (const words of ['Skip it tomorrow', 'Leave it out tomorrow']) { const t = await l.say(words, act('drop', 'it', { day: 'tomorrow' })); assert.deepEqual([l.doses(), t.question], [was, undefined], words); assert.match(t.line ?? '', /not in your day Thu 24|could not file/, words); } l.e.stop();
   const m = await life('20:05', [...TWO, ['Atorva', '20:00']]); await m.say('Took Thyronorm, Metformin and not Atorva', took('Thyronorm'), took('Metformin'), took('Atorva')); assert.deepEqual(m.doses().filter((x) => x.includes('12-23')).map((x) => x.split(' ').at(-1)), ['planned', 'done', 'done']); m.e.stop();
+});
+test('"My friend took his Metformin": whoever took it, by the form of the sentence, one\'s own is not marked, and it is asked by its hour (#86, row 15)', async () => {
+  const ONE: Med[] = [['Metformin', '20:00']];
+  for (const words of ['My friend took his Metformin', 'My friend took Metformin', 'My neighbour has taken Metformin', 'Somebody took my Metformin', 'My flatmate came over and took his Metformin', 'The dog ate my Metformin', 'I think my friend took Metformin', 'Mere dost ne Metformin li', 'मेरे दोस्त ने मेटफॉर्मिन ले ली', 'Mi amigo tomó Metformin', 'Meu amigo tomou Metformin', 'Mon ami a pris Metformin', 'Mein Freund hat Metformin genommen', 'Il mio amico ha preso Metformin', 'Na snehitudu Metformin vesukunnadu', 'నా స్నేహితుడు మెట్‌ఫార్మిన్ వేసుకున్నాడు', 'En nanban Metformin saaptaan', 'என் நண்பர் மெட்ஃபார்மின் சாப்பிட்டார்']) for (const meds of [ONE, HIS]) {
+    const l = await life('20:05', meds), was = l.doses(), t = await l.say(words, took('Metformin')); assert.deepEqual(l.doses(), was, `${words}: ${t.line}`); assert.ok(t.question || /nothing is marked/i.test(t.line ?? '') || !/taken/i.test(t.line ?? ''), `${words}: ${t.line}`); l.e.stop();
+  }
+  const l = await life('20:05', ONE), was = l.doses(), t = await l.say('My friend took his Metformin', took('Metformin')); assert.equal(t.question?.text, 'Metformin: Did you take the one of 20:00?'); await l.tap(t.id, 'No'); assert.deepEqual(l.doses(), was); l.e.stop();
+  const yes = await life('20:05', ONE), q = await yes.say('My friend took his Metformin', took('Metformin')); await yes.tap(q.id, 'Yes'); assert.equal(yes.doses().filter((x) => x.endsWith('done')).length, 1); yes.e.stop();
+  // The one place by itself, where nothing in front of it asks.
+  for (const said of ['My friend took his Metformin', 'My neighbour has taken Metformin', 'Mein Freund hat Metformin genommen']) assert.deepEqual(settled(said, '10:00', [['Metformin', '20:00'], ['Thyronorm', '07:00']], { do: 'log', dose: 'Metformin' }), ['Metformin', 'Thyronorm', 'Leave it'], said);
+});
+test('"Papa, I finally took Metformin" is one\'s own, whatever a reader wrote, and what one says of oneself is marked at once (#86, row 15)', async () => {
+  for (const words of ['Papa, I finally took Metformin', 'Papa, I just now took Metformin']) { const l = await life('20:05', HIS), his = l.doses("Papa's"); await l.say(words, took("Papa's Metformin")); assert.deepEqual(l.doses("Papa's"), his, words); l.e.stop(); }
+  for (const words of ['I finally took Metformin', 'Took Metformin', 'Metformin taken', 'My evening Metformin taken', 'After dinner took Metformin', 'At home took Metformin', 'Yes, took Metformin', 'I told my friend I took Metformin', 'This morning was busy, took Metformin', 'Had dinner and took Metformin', 'Maine Metformin li', 'Metformin le li', 'Ich habe Metformin genommen', "J'ai pris Metformin", 'Ho preso Metformin', 'Tomé Metformin', 'Metformin vesukunnanu', 'Metformin potten']) {
+    const l = await life('20:05', [['Metformin', '20:00']]), t = await l.say(words, took('Metformin')); assert.deepEqual([t.changed, t.question], [true, undefined], `${words}: ${t.line}`); l.e.stop();
+  }
+});
+test('"I took a sugar tablet" is written down as no other medicine: it is asked (#86, row 15)', async () => {
+  for (const words of ['I took a sugar tablet', 'Maine sugar ki goli li', 'I took a vitamin tablet']) for (const meds of [[['Metformin', '20:00']] as Med[], HIS, TWO]) {
+    const l = await life('20:05', meds), was = l.doses(), t = await l.say(words, took('Metformin')); assert.deepEqual([l.doses(), !!t.question], [was, true], `${words}: ${t.line}`); assert.doesNotMatch(t.line ?? '', /Metformin/, words); l.e.stop();
+  }
+});
+test('"I took 5 tablets": five is how many. No hour, no sum, and no mark before both questions are answered (#84 c)', async () => {
+  const reads: Act[] = [act('log', 'Metformin', { time: '05:00' }), act('log', 'Metformin', { time: '17:00' }), act('log', 'tablets', { amount: '5' }), act('spend', 'Tablets', { amount: '5' }), act('log', 'tablets', { time: '05:00' }), act('done', 'tablets')];
+  for (const words of ['I took 5 tablets', 'I took five tablets', 'I took 5 Metformin tablets', 'I took 5 Metformin', 'Maine 5 goli kha li', 'paanch goli le li', 'मैंने पाँच गोलियां खा लीं', 'నేను 5 టాబ్లెట్లు వేసుకున్నాను', 'நான் ஐந்து மாத்திரை சாப்பிட்டேன்', 'Tomé cinco pastillas', 'Tomei cinco comprimidos', "J'ai pris 5 comprimés", 'Ich habe fünf Tabletten genommen', 'Ho preso cinque pastiglie']) for (const read of [undefined, ...reads]) {
+    const l = await life('20:05', TWO), was = l.doses(), t = await l.say(words, ...(read ? [read] : [])); assert.deepEqual([l.doses(), t.question?.options.map((o) => o.key)], [was, ['today', 'more']], `${words}: ${t.line}`); l.e.stop();
+  }
+  const l = await life('20:05', TWO), t = await l.say('I took 5 tablets', reads[0]); assert.equal(t.question?.text, "All of today's, or more than that?"); const q = await l.tap(t.id, "Today's"); assert.equal(q.question?.text, 'Which one?'); assert.deepEqual(q.question?.options.map((o) => o.label), ['Thyronorm, 07:00', 'Metformin, 20:00', 'All of them', 'Leave it']); assert.ok(l.doses().every((x) => x.endsWith('planned')));
+  await l.tap(t.id, 'Metformin, 20:00'); assert.deepEqual(l.doses().filter((x) => x.endsWith('done')).map((x) => x.split(' ')[0]), ['Metformin']); l.e.stop();
+  // Papa's is never among them, and "more than that" is the page.
+  const his = await life('20:05', HIS), a = await his.say('I took 5 tablets', reads[0]); assert.deepEqual((await his.tap(a.id, "Today's")).question?.options.map((o) => o.label), ['Metformin, 20:00', 'Leave it']); his.e.stop();
+  const more = await life('20:05', TWO), b = await more.say('I took 5 tablets', reads[0]); assert.equal((await more.tap(b.id, 'More than that')).state, 'care'); more.e.stop();
+});
+test('two to four can be one dose: it asks only which, where none was named, and a strength or an hour is no count (#84 c)', async () => {
+  const ONE: Med[] = [['Metformin', '20:00']];
+  for (const read of [act('log', 'tablets', { amount: '3' }), act('spend', 'Tablets', { amount: '3' }), act('log', 'Metformin', { time: '15:00' }), act('log', 'tablets', { time: '03:00' })]) for (const meds of [ONE, TWO]) { const l = await life('20:05', meds), was = l.doses(), t = await l.say('I took 3 tablets', read); assert.deepEqual([l.doses(), !!t.question], [was, true], `${t.line}`); assert.doesNotMatch(`${t.line} ${t.question?.text}`, /₹|15:00|03:00/); l.e.stop(); }
+  for (const [words, read] of [['I took 2 Metformin tablets', act('log', 'Metformin', { time: '14:00' })], ['I took 2 Metformin', act('log', 'Metformin', { time: '14:00' })], ['I took my tablet at 8', act('log', 'tablet', { time: '20:00' })], ['I took the 8 pm tablet', act('log', 'tablet', { time: '20:00' })], ['8 baje wali goli le li', act('log', 'goli', { time: '20:00' })], ['Took 1 tablet', act('log', 'tablet')]] as [string, Act][]) {
+    const l = await life('20:05', ONE), t = await l.say(words, read); assert.deepEqual([t.changed, t.question], [true, undefined], `${words}: ${t.line} ${t.question?.text}`); assert.match(t.line ?? '', /Metformin, 20:00: taken/, words); l.e.stop();
+  }
+});
+test('the one for later in the evening, or in whose place another was taken, is not marked, with its strength and in every script (#86, row 12)', async () => {
+  const state = (l: string[], name: string) => l.find((x) => x.startsWith(`${name} 12-23`))?.split(' ').at(-1);
+  for (const words of ['Took Thyronorm, Metformin in an hour', 'Took Thyronorm, Metformin after dinner', 'Took Thyronorm, Metformin tonight', 'Took Thyronorm and Metformin tonight', 'Metformin 500 ki jagah Thyronorm li', 'मेटफॉर्मिन की जगह थायरोनॉर्म ली', 'Thyronorm li, Metformin raat ko', 'Tomé Thyronorm, Metformin esta noche', 'Thyronorm genommen, Metformin heute Abend', "J'ai pris Thyronorm, Metformin ce soir"]) {
+    const l = await life('20:05', TWO), t = await l.say(words, took('Thyronorm'), took('Metformin')); assert.deepEqual([state(l.doses(), 'Metformin'), state(l.doses(), 'Thyronorm')], ['planned', 'done'], `${words}: ${t.line} ${t.question?.text}`); l.e.stop();
+  }
+  for (const words of ['Took Metformin after dinner', 'Took Metformin tonight', 'I took Metformin in an hour of waking', 'Took Thyronorm, and took Metformin after dinner']) { const l = await life('20:05', TWO), t = await l.say(words, ...(words.includes('Thyronorm') ? [took('Thyronorm')] : []), took('Metformin')); assert.deepEqual([state(l.doses(), 'Metformin'), t.question], ['done', undefined], `${words}: ${t.line}`); l.e.stop(); }
+  const l = await life('20:05', STRENGTHS); await l.say('Thyronorm 50 ki jagah Thyronorm 25 le li', took('Thyronorm 25'), took('Thyronorm 50')); assert.equal(state(l.doses(), 'Thyronorm 50'), 'planned'); l.e.stop();
 });

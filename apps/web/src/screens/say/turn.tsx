@@ -14,7 +14,7 @@ import { LetRing, MakeTask, MayGo, NoRing, Older } from '../../parts/leave.tsx';
 import { To } from '../../parts/link.tsx';
 import { OfferCard, useAsks } from '../../parts/offer.tsx';
 import { DayRow, ListRow, NowRow, Rows, SleepBand } from '../../parts/rows.tsx';
-import { Button, Card, FootNote, Pair, Said, Undo, useRefused, Voice } from '../../parts/words.tsx';
+import { Button, Card, FootNote, StillTested, Pair, Said, Undo, useRefused, Voice } from '../../parts/words.tsx';
 import { back, go, place } from '../../router.ts';
 import { Saving } from '../../parts/saving.tsx';
 import { saveAll } from '../../save.ts';
@@ -208,6 +208,7 @@ export function Answer({ t }: { t: Turn }) {
       {t.lists?.map((l) => <section key={l.title} class="gutter moved"><h2 class="label">{l.title}</h2><Rows>{l.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>)}
       {t.change && !t.first && (t.state === 'done' || t.state === 'asking') && t.shows?.view !== 'planned' && <div class="gutter undo-row"><Undo key={t.change} change={t.change} /></div>}
       {(t.state === 'done' || t.became.length > 0) && !care && <OfferCard key={t.id} turn={t.id} />}
+      {t.testing && <StillTested line={t.testing} />}
       {(t.first?.foot ?? t.foot) && <FootNote>{t.first?.foot ?? t.foot}</FootNote>}
       {t.used && opens(t.used.go) && t.state !== 'choosing' && <div class="gutter"><To place={t.used.go} class="used">{COPY.used}</To></div>}
     </>

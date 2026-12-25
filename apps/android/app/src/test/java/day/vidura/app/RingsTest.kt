@@ -1,9 +1,12 @@
 package day.vidura.app
 
 import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 import kotlin.random.Random
 
 class RingsTest {
@@ -12,6 +15,29 @@ class RingsTest {
         Ring(id, at, until, exact, about, "Vidura", "Metformin", "Tablet, 08:00", listOf(Ring.Button("taken", "Taken", true), Ring.Button("later", "Later", true, closes = true)), "today")
     private val morning = listOf(ring("m1", 480 * min, "m"), ring("m2", 510 * min, "m"), ring("e1", 1200 * min, "e"), ring("call", 600 * min, exact = false))
     private fun ids(r: List<Ring>) = r.map { it.id }
+
+    /** The table that the iPhone is held to as well (apps/ios/ViduraTests/RingsTests.swift). */
+    @Test fun `both phones agree`() {
+        val t = JSONObject(File("../../../packages/phone/test/rings.json").readText()); val all = t.getJSONObject("rings")
+        fun of(id: String) = all.getJSONObject(id).let { Ring(id, it.getLong("at") * min, it.getLong("until") * min, true, it.text("about"), "Vidura", null, "Vidura", emptyList(), null, it.text("after")) }
+        /** What rings from here on, minute by minute as the alarms would go off. */
+        fun Rings.from(now: Long, to: Long = Long.MAX_VALUE): Pair<Rings, List<String>> {
+            var r = this; val rang = mutableListOf<String>(); var at: Long? = now
+            while (at != null && at <= to) { val due = r.due(at); rang += ids(due); r = r.shown(due); at = r.next(at, true) }
+            return r to rang
+        }
+        val cases = t.getJSONArray("cases").objects(); assertTrue(cases.size > 10)
+        for (c in cases) {
+            var r = Rings(); val facts = mutableListOf<String>()
+            for (s in c.getJSONArray("do").objects()) {
+                if (s.has("set")) r = r.replaced(s.getJSONArray("set").strings().map(::of), s.getLong("at") * min)
+                if (s.has("pass")) r = r.from(0, s.getLong("pass") * min).first
+                if (s.has("press")) { facts += "f${facts.size}"; r = r.pressed(facts.last(), s.getString("press"), s.optBoolean("closes"), s.getString("button"), s.getLong("at") * min) }
+                if (s.has("file")) r = r.filed(facts)
+            }
+            assertEquals(c.getString("name"), c.getJSONArray("rings").strings(), r.from(c.getLong("from") * min).second)
+        }
+    }
 
     @Test fun `a ring is shown once, however often it is looked at`() {
         val r = Rings(morning)

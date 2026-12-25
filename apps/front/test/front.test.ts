@@ -86,6 +86,12 @@ test('going back is the same two settings the other way round: each address stil
   // Nobody is ever sent on from one address to the other: a passkey's file has to answer at its own.
   for (const s of [settings, back]) for (const line of files(site(s, android))._redirects.trim().split('\n')) assert.match(line, /^\/\w+ \/ 200$/);
 });
+test('the iPhone app is named only by a team of Apple’s, and before there is one there is no file', () => {
+  const name = '.well-known/apple-app-site-association', of = (...teams: string[]) => files(site(settings, JSON.stringify({ package: 'day.vidura.app', certs: [], teams })));
+  assert.equal(name in of(), false); assert.equal(name in files(site(settings, android)), JSON.parse(android).teams.length > 0);
+  assert.deepEqual(JSON.parse(of('ABCDE12345')[name]), { webcredentials: { apps: ['ABCDE12345.day.vidura.app'] }, applinks: { details: [{ appIDs: ['ABCDE12345.day.vidura.app'], components: [{ '/': '/i' }, { '/': '/link' }] }] } });
+  for (const bad of ['', 'abcde12345', 'ABCDE1234', 'ABCDE12345.x']) assert.throws(() => of(bad));
+});
 test('the phone app is named only with a whole certificate', () => {
   const cert = Array.from({ length: 32 }, () => 'AB').join(':'), with1 = (c: string) => JSON.stringify({ package: 'day.vidura.app', certs: [c] });
   assert.equal(files(site(settings, JSON.stringify({ package: 'day.vidura.app', certs: [] })))['.well-known/assetlinks.json'], '[]');

@@ -6,7 +6,8 @@ import { pathToFileURL } from 'node:url';
 import { filesIn, pages } from './pages.ts';
 import { HEADERS } from './policy.ts';
 
-export interface Site { hosts: string[]; android: { package: string; certs: string[] } }
+/** `teams`: Apple's ten letters for whoever signs the iPhone app. Its name is the same as on Android. */
+export interface Site { hosts: string[]; android: { package: string; certs: string[]; teams?: string[] } }
 
 /** The address is set in one place, workers/vault/wrangler.jsonc, because the vault must agree with the page about it. */
 export function site(vaultSettings: string, android: string): Site {
@@ -14,6 +15,7 @@ export function site(vaultSettings: string, android: string): Site {
   const s: Site = { hosts: [vars.APP_HOST, ...vars.ALSO_HOSTS.split(' ').filter(Boolean)], android: JSON.parse(android) };
   for (const h of s.hosts) if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(h)) throw new Error(`not a host name: "${h}"`);
   for (const c of s.android.certs) if (!/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(c)) throw new Error('a certificate is 32 pairs like AB:CD, in capitals');
+  for (const t of s.android.teams ?? []) if (!/^[A-Z0-9]{10}$/.test(t)) throw new Error('a team of Apple\'s is ten letters and figures, in capitals');
   return s;
 }
 
@@ -30,6 +32,8 @@ export function files(s: Site): Record<string, string> {
       relation: ['delegate_permission/common.get_login_creds', 'delegate_permission/common.handle_all_urls'],
       target: { namespace: 'android_app', package_name: s.android.package, sha256_cert_fingerprints: s.android.certs },
     }] : []),
+    // Which iPhone app may, and which addresses open it. Apple reads it when the app is installed. Without a team there is no such app, and no file.
+    ...(s.android.teams?.length ? { '.well-known/apple-app-site-association': JSON.stringify(((ids) => ({ webcredentials: { apps: ids }, applinks: { details: [{ appIDs: ids, components: PLACES.map((p) => ({ '/': p })) }] } }))(s.android.teams.map((t) => `${t}.${s.android.package}`))) } : {}),
     _headers: [rule('/*', HEADERS), rule('/.well-known/*', { 'Content-Type': 'application/json' }), rule('/assets/*', { 'Cache-Control': 'public, max-age=31536000, immutable' })].join('\n'),
     // They have paths of their own so that the phone app can answer to them. What follows the # never reaches a server.
     _redirects: PLACES.map((p) => `${p} / 200\n`).join(''),

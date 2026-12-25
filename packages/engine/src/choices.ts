@@ -1,7 +1,7 @@
 // What a question proposes, and both of its futures as cards. It was a part of turns.ts.
 // A file of its own, fetched when a choice is weighed or one of its cards is tapped. When it does not come nothing is weighed and nothing is chosen, and that is said.
-import { meant, type Query, type Weighed } from '@vidura/assistant';
-import { addDays, currencyOf as unitIn, facts, type Future, type Id, isDoseId, livedOn, mins, type Proposal, wall, ways, weighty, type World } from '@vidura/core';
+import { grief, meant, type Query, tender, type Weighed } from '@vidura/assistant';
+import { addDays, currencyOf as unitIn, facts, type Future, type Id, isDoseId, livedOn, mins, type Named, named as namedIn, type Proposal, wall, ways, weighty, type World } from '@vidura/core';
 import { futureCard } from './answers/futures.ts';
 import { type FutureCard } from './api.ts';
 import { happening, moved } from './commands.ts';
@@ -50,3 +50,5 @@ export const waysFrom = (w: Weighing, fs: Future[]): Id[] => fs.flatMap((f) => [
 export function weighed(c: Ctx, w: Weighing, fs: Future[], i: number): Weighed { const go = fs[i], no = fs.at(-1)!, x = facts(go, no, unitIn(c.s)), costs = [...weighty(go.costs), ...weighty(no.costs)], of = Object.fromEntries(x.facts.map((f, n) => [f.id, costFrom(w, costs[n])])), body = weighty(go.costs).some((k) => 'id' in k && c.s.find(k.id)?.page === 'body'); return { facts: x.facts, ways: x.ways, of, ...(body ? { tender: true } : {}) }; }
 /** Two drawings of one choice are the same when their rows, costs and lines are, in any order of costs. */
 export const face = (cs: FutureCard[]): string => JSON.stringify(cs.map((x) => [x.key, x.label, x.day.map((r) => [r.name, r.time]), x.costs.map((k) => k.text).sort(), x.lines.map((l) => [l.id, l.after])]));
+/** Which of the costs one may look at later. Of a hard day, a death or an illness nothing is noted at all. */
+export const toLookAt = (c: Ctx, said: string, f: Future): Named[] => (grief(said) || tender(said) ? [] : namedIn(c.s, f));

@@ -48,6 +48,8 @@ export interface Told {
   may(): boolean;
   /** May this person ask for help with a choice? Left out: yes. */
   weighs?(): boolean;
+  /** Is it noted at a choice what was said to give way, so that one can look later whether it did? Off until the owner has read ten examples. */
+  looksBack?: boolean;
   /** How the table of number words is fetched, when a test wants another way. */
   fetches?(): Promise<void>;
   /** Work on a sentence has ended. What another device wrote about it meanwhile is looked at now. */
@@ -267,7 +269,7 @@ export function turnsOf(o: Told): Turns {
   /** What is chosen is what was drawn. If life has moved since, the choice is drawn again and nothing is written. */
   async function pickWay(id: Id, key: string): Promise<Done> {
     // Looked up after the file has come: a second tap meanwhile finds what the first one chose.
-    const { cards, face, futures } = await choices(), h = get(id), r = replyOf(h); if (!h || !r?.weigh) return { ok: false };
+    const { cards, face, futures, toLookAt } = await choices(), h = get(id), r = replyOf(h); if (!h || !r?.weigh) return { ok: false };
     const c = o.ctx(), w = r.weigh, fs = futures(c, w), now = Math.min(r.at ?? 0, fs.length - 2); if (r.chosen) return { ok: false, line: L.alreadyChosen };
     if (key === 'another') { const i = fs.length > 2 ? (now + 1) % (fs.length - 1) : now; write(h.id, { ...r, at: i, cards: cards(c, w, fs, i) }); return { ok: fs.length > 2 }; }
     const drawn = r.cards ?? [], card = drawn.find((x) => x.key === key), fresh = cards(c, w, fs, now); if (!card) return { ok: false };
@@ -279,7 +281,8 @@ export function turnsOf(o: Told): Turns {
       const extra = w.spend ? legsFor(x, w.what, w.spend.n, w.spend.unit, h.id, currencyOf(x.s, o.locale, o.zone)) : undefined, ids = idsFrom(x, h.id), next = toSave({ ...x, id: () => ids('do') }, f, { from: h.id }).map((n) => extra && !x.s.get(n.id) && !n.slot && n.effects.length ? { ...n, effects: extra.effects } : n);
       const ch = x.s.commit(x.w.me, [...(extra?.recs ?? []), ...next], { from: h.id, say: card.label }); return ch.ops.length ? ch.at : undefined;
     });
-    write(h.id, { ...r, state: 'done', chosen: key, line, ...(change ? { change, shows: { view: 'changed', in: { change } } } : {}) }); return { ok: true, line, ...(change ? { change } : {}) };
+    const costs = change && o.looksBack ? toLookAt(c, h.text ?? '', f) : [];
+    write(h.id, { ...r, state: 'done', chosen: key, line, ...(costs.length ? { named: costs } : {}), ...(change ? { change, shows: { view: 'changed', in: { change } } } : {}) }); return { ok: true, line, ...(change ? { change } : {}) };
   }
 
   async function readAgain(h: Happening): Promise<boolean> {

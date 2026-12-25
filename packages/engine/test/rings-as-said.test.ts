@@ -47,6 +47,14 @@ test('one for tonight alone, taken, and said once more: it is the same one, and 
   const l = await life('10:00'), by = act('task', { what: 'Crocin tablet', day: 'today', time: '21:00' }), of = () => l.e.store.between(DAY, DAY).filter((h) => isDose(l.e.store, h) && l.e.store.find(h.thing)?.name.startsWith('Crocin')).map((h) => h.state); await l.say('Take a Crocin tablet tonight at 9 pm', true, by); assert.deepEqual(of(), ['planned']);
   l.t.now = ms('20:55'); l.e.tick(); await l.say('Took the Crocin tablet', true, act('log', { what: 'Crocin tablet' })); assert.deepEqual(of(), ['done']); await l.say('Take a Crocin tablet tonight at 9 pm', true, by); assert.deepEqual(of(), ['done']); l.e.stop();
 });
+test('tonight at nine, at ten, and nine again: it rings at nine, once, as the line says', async () => {
+  const l = await life('10:00'), of = () => l.e.store.between(DAY, DAY).filter((h) => l.e.store.find(h.thing)?.name.startsWith('Crocin')).map((h) => `${h.when.start?.slice(11)} ${h.state}`), at = (time: string) => act('task', { what: 'Crocin tablet', day: 'today', time });
+  for (const [words, time] of [['Take a Crocin tablet tonight at 9 pm', '21:00'], ['Take a Crocin tablet tonight at 10 pm', '22:00'], ['Take a Crocin tablet tonight at 9 pm', '21:00']]) { const t = await l.say(words, true, at(time)); assert.match(t.line ?? '', new RegExp(time), words); assert.deepEqual(of(), [`${time} planned`], words); } l.e.stop();
+});
+test('a course said twice is one course, and it rings once', async () => {
+  const l = await life('10:00'), by = act('task', { what: 'Crocin tablet', repeat: 'daily', time: '21:00', until: '2026-12-27' }), of = () => l.e.store.between(DAY, '2027-01-05').filter((h) => h.act === 'do' && l.e.store.find(h.thing)?.name.startsWith('Crocin')).map((h) => h.when.start);
+  await l.say('Crocin tablet every day at 9 pm until 27 December', true, by); const was = of(); assert.equal(was.length, 5); await l.say('Crocin tablet every day at 9 pm until 27 December', true, by); assert.deepEqual(of(), was); l.e.stop();
+});
 test('by dice: the hour that the last line names is the one that rings next, and nothing rings twice at one hour', async () => {
   await fc.assert(fc.asyncProperty(fc.constantFrom('10:00', '20:10'), fc.array(fc.tuple(fc.nat(STEPS.length - 1), fc.boolean()), { minLength: 1, maxLength: 5 }), async (at, steps) => {
     const l = await life(at), row: string[] = [at]; try { for (const [i, yes] of steps) { const [words, by] = STEPS[i], v = await l.say(words, yes, by); row.push(`${words}${yes ? ' (yes)' : ''}`); holds(l, v.question ? '' : v.line ?? '', row.join(' > ')); } } finally { l.e.stop(); }

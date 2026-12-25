@@ -3,17 +3,21 @@
 import { fold } from '@vidura/core';
 import { CLAIMED } from './abroad.ts';
 import type { Act } from './acts.ts';
-import { likeness } from './alike.ts';
+import { likeness, ownerOf } from './alike.ts';
 import type { Medicine } from './hands.ts';
 import type { Voice } from './lines.ts';
 import { plain } from './meals.ts';
-import { ERRAND, namedIn, saysMedicine, tookIt } from './medicine.ts';
+import { ERRAND, namedIn, saysMedicine } from './medicine.ts';
+import { tookSaid } from './taken.ts';
+import { otherName } from './which.ts';
 
 const word = (...x: string[]): RegExp => new RegExp(`(?<![\\p{L}'])(?:${x.join('|')})(?!\\p{L})`, 'u');
 /** The treatment is what ends, or a person has finished with it. */
 const TREATMENT = word('courses?|treatment|therapy|discontinu\\w*|stop\\w*|quit\\w*|cancel\\w*|for good|forever|anymore|any more|no longer|cured|kors|kurs|ilaa?j\\w*|chikitsa\\w*|chikits\\w*|sikich\\w*|band(?:h)? (?:kar|ho|ki)\\w*|behandlung|kur|abgesetzt|tratamiento|tratamento|traitement|terapia|trattamento|cura|nehme|nehmen|prends|prendrai|tomo|prendo', "(?:i|we)(?: am| was|'m| are)? (?:finished|done|through)(?! (?:all|the last))");
 /** Who may have ended it, where nothing more is wanted. "Ask the doctor for more" is about the box. */
 const DOCTOR = word('doctors?|dr|prescri\\w*|arzt|arztin|medico|medica|medecin');
+/** "Breakfast is over, Telma ...": what is over is the meal. */
+const MEAL = word('breakfast|lunch|dinner|supper|meals?|food|khana|nashta|tiffin|saap+a\\w*');
 /** A question, a doubt, a no, a condition, or only today's. */
 const NOT_SO = word("if|when|once|until|before|unless|not|isn't|hasn't|never|today's|for today|for now|for tonight|for the day|jab|agar|yadi|jab tak|nahi+n?|aaj ki|wenn|sobald|nicht|cuando|si|quando|quand|remind\\w*|yaad|wish");
 /** The tablets are what ends: said of a thing, and not of a person. */
@@ -28,18 +32,23 @@ const SMALL = /^(?:please|pls|so|and|then|ok|okay|sir|madam|aur|toh?|to|ji|bitte
 
 /** "It's finished" is "it is finished". */
 const told = (x: string): string => plain(x).replace(/[’‘]/g, "'").replace(/(?<=\p{L})'s (?=(?:all |now |already |almost |nearly )*(?:finished|over|empty|gone))/gu, ' is ');
+/** "Potachu" too, as it is typed. */
+const took = (x: string): boolean => tookSaid(x) || /(?<!\p{L})po+t+a\w*/u.test(plain(x));
 /** Every medicine that these words name, in every script and beside every article. */
-const namesIn = (x: string, all: Medicine[]): Medicine[] => { const found = namedIn(x, all); if (found.length) return found; const w = x.normalize('NFC').replace(/[\u200b-\u200d]/g, '').match(/[\p{L}\p{M}\d]+/gu) ?? []; return all.filter((m) => (m.name.match(/[\p{L}\p{M}\d]+/gu) ?? []).some((n) => n.length > 3 && !saysMedicine(n) && w.some((y) => fold(y) === fold(n) || (/[^\p{Script=Latin}\p{M}\d]/u.test(y) && likeness(y, n) === 'same')))); };
+const namesIn = (x: string, all: Medicine[]): Medicine[] => { const found = namedIn(x, all); if (found.length) return found; const w = x.normalize('NFC').replace(/[\u200b-\u200d]/g, '').match(/[\p{L}\p{M}\d]+/gu) ?? []; return all.filter((m) => (m.name.match(/[\p{L}\p{M}\d]+/gu) ?? []).some((n) => n.length > 3 && !saysMedicine(n) && fold(n) !== ownerOf(m.name) && w.some((y) => fold(y) === fold(n) || (/[^\p{Script=Latin}\p{M}\d]/u.test(y) && likeness(y, n) === 'same')))); };
+/** "My tablets are finished", and one medicine is on record: that one. Not "Amma's sugar tablet": it has a name or an owner that this one has not. */
+const nameless = (x: string, only: Medicine[]): boolean => only.length === 1 && saysMedicine(x) && !otherName(x) && ownerOf(x) === ownerOf(only[0].name);
 /** `of`: the medicines whose box is empty. `whole`: nothing else is said, so it needs no reader. */
 export function emptyBox(said: string, all: Medicine[]): { of: Medicine[]; whole: boolean; took: boolean } | undefined {
   if (!all.length || /[?？]/.test(said)) return undefined; const s = told(said); if (TREATMENT.test(s) || NOT_SO.test(s)) return undefined; const more = MORE.test(s); if (!more && DOCTOR.test(s)) return undefined; if (!OUT.test(s) && !(more && ANY_END.test(s))) return undefined;
-  const parts = said.split(/[,;.!।\n]+|(?<!\p{L})(?:and|so|aur|y|e|et|und)(?!\p{L}|\p{M})/iu).map((x) => x.trim()).filter(Boolean), is = parts.map((x) => { const p = told(x); return { x, out: OUT.test(p) || (more && ANY_END.test(p)), more: MORE.test(p),
+  const parts = said.split(/[,;.!।\n]+|(?<!\p{L})(?:and|so|aur|y|e|et|und)(?!\p{L}|\p{M})/iu).map((x) => x.trim()).filter(Boolean), is = parts.map((x) => { const p = told(x); return { x, out: (OUT.test(p) && (more || (!took(x) && !MEAL.test(p)))) || (more && ANY_END.test(p)), more: MORE.test(p),
         // "It's finished": the name stands in another part.
         it: p.replace(new RegExp(OUT.source, 'gu'), ' ').split(/[^\p{L}]+/u).every((w) => !w || SMALL.test(w) || /^(?:it|its|they|them|s|is|are|all|now|already|ho|ha|gayi|gaya|hai|yeh|woh)$/.test(w)), small: p.split(/\s+/).every((w) => SMALL.test(w)) }; });
   // The name stands with the empty box, or the box is of the only one that is named: "Buy milk, Metformin is finished".
-  const box = is.filter((p) => p.out), at = box.length ? box : is, named = [...new Map([...at.flatMap((p) => namesIn(p.x, all)), ...(at.some((p) => namesIn(p.x, all).length || !p.it) ? [] : namesIn(said, all))].map((m) => [fold(m.name), m])).values()], only = [...new Map(all.filter((m) => m.at).map((m) => [fold(m.name), m])).values()], of = named.length ? named : saysMedicine(at.map((p) => p.x).join(' ')) && only.length === 1 ? only : [];
+  const at = is.filter((p) => p.out); if (!at.length) return undefined;
+  const named = [...new Map([...at.flatMap((p) => namesIn(p.x, all)), ...(at.some((p) => namesIn(p.x, all).length || !p.it) ? [] : namesIn(said, all))].map((m) => [fold(m.name), m])).values()], only = [...new Map(all.filter((m) => m.at).map((m) => [fold(m.name), m])).values()], of = named.length ? named : nameless(at.map((p) => p.x).join(' '), only) ? only : [];
   // "Took Metformin, and the strip is empty now": it was taken as well.
-  const took = is.some((p) => !p.out && tookIt(p.x)); if (!of.length) return undefined; return { of, whole: !took && is.every((p) => p.out || p.small || (p.more && plain(p.x).split(/\s+/).length <= 5)), took };
+  const taken = is.some((p) => !p.out && took(p.x)); if (!of.length) return undefined; return { of, whole: !taken && is.every((p) => p.out || p.small || (p.more && plain(p.x).split(/\s+/).length <= 5)), took: taken };
 }
 const ORDER = ['Order more {x}', '{x} aur mangwani hai', 'Pedir más {x}', 'Pedir mais {x}', 'Commander encore {x}', '{x} nachbestellen', 'Ordinare altro {x}'];
 /** What stands on the list, in the language it was said in. */

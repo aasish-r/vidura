@@ -5,7 +5,7 @@ import { guessed, record, waysOf, waysToPlace } from './answers/bell.ts';
 import { nameOf, nextDay, spent, turnNow } from './answers/rows.ts';
 import { stopLine } from './answers/tasks.ts';
 import { cardLines, ON_CARD } from './answers/known.ts';
-import { goesWithPaper } from './answers/lab.ts';
+import { goesWithPaper } from './answers/lab-records.ts';
 import { L } from './lines.ts';
 import { WENT, wentMark } from './reply.ts';
 import { bothParts, partsBack } from './both-parts.ts';

@@ -88,6 +88,17 @@ for (const goals of [[1], [2, 1], [1, 1, 1], [2, 2], [3, 2, 1]]) {
   });
 }
 
+/** Six lines with names of several words, on the narrowest phone there is: with large text they lay 88 px apart, and a longer word ran into the next lane (#133). */
+test('six lines with long names, 320 wide: every name is whole, in its own lane, and touches no other', async ({ page, look }, info) => {
+  test.skip(look === 'dark' || look === 'laptop', 'the same width of a lane'); await page.setViewportSize({ width: 320, height: 844 }); if (isBig(look)) await grow(page, look);
+  const v = await demoEngine().once('track', { page: 'goals' }), one = v.groups[0].cards[0], names = ['Trip to Coorg in January', 'New laptop fund', 'Physiotherapy exercises', 'Sleep before eleven', 'Read twelve books', 'Emergency money'];
+  await stands(page, 'track', { ...v, groups: [0, 1, 2].map((g) => ({ ...v.groups[0], name: `Goal ${g}`, cards: names.slice([0, 3, 5][g], [3, 5, 6][g]).map((name, i) => ({ ...one, id: `${g}-${i}`, name })) })) });
+  await page.goto('/?demo#/track'); await expect(page.locator('.lane')).toHaveCount(6); await expect(page.locator('.lane strong')).toHaveText(names);
+  await expect.poll(() => page.locator('.lane').evaluateAll((all) => all.flatMap((l) => { const lane = l.getBoundingClientRect(); return [...l.querySelectorAll('figcaption strong, figcaption strong + span')].flatMap((e) => { const r = document.createRange(); r.selectNodeContents(e); const b = r.getBoundingClientRect(); return b.left < lane.left - 1 || b.right > lane.right + 1 ? [`${e.textContent}: ${Math.round(b.left)} to ${Math.round(b.right)} in ${Math.round(lane.left)} to ${Math.round(lane.right)}`] : []; }); }))).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 'the page does not scroll sideways').toBeLessThanOrEqual(0);
+  await page.screenshot({ path: `pictures/${info.project.name}/LongNames.png` });
+});
+
 /** Words that lie on each other. */
 const touching = (words: Locator) => words.evaluateAll((all) => {
   const boxes = all.flatMap((e) => { const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()].filter((b) => b.width > 1).map((b) => ({ b, e })); }), out: string[] = [];

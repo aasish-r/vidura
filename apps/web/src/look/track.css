@@ -29,7 +29,7 @@
 .lane figcaption a::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: var(--radius-lane); }
 .lane figcaption a:focus-visible { outline: none; }
 .lane figcaption a:focus-visible::after { outline: 2px solid var(--ink); outline-offset: -2px; }
-.lane figcaption strong { color: var(--ink); font-weight: 600; }
+.lane figcaption strong { color: var(--ink); font-weight: 600; min-width: 0; overflow-wrap: break-word; }     /* one long word breaks before it leaves its lane */
 .lane-box { position: relative; height: var(--lane-tall); border-block: 8px solid transparent; background: var(--surface); border-radius: var(--radius-lane); }
 .lane-in { position: absolute; inset: 0 24% 0 26%; }
 .lane-now { position: absolute; left: 0; right: 0; height: 2px; margin-top: -1px; background: var(--plan); }
@@ -186,7 +186,7 @@
   .bars .bar, .bars .no-bar { grid-row: 2; grid-column: 1 / -1; }
   .bars li { row-gap: 4px; }
   .shares { grid-template-columns: minmax(0, 1fr); }
-  .lane-row { grid-auto-columns: minmax(84%, 1fr); }
+  .lane-row, .lane-row:has(> .lane:nth-of-type(5)) { grid-auto-columns: minmax(84%, 1fr); }     /* named twice: the rule for five lanes and more is the stronger one (#133) */
   .lane-scale { width: 60px; }
   /* Three names do not fit under the weeks, and one on a second row would stand under the wrong week. */
   .weeks p span:not(:first-child, :last-child) { display: none; }

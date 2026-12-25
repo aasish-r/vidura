@@ -28,6 +28,8 @@ export const L = {
   freeAfterSome: (n: number, a: string) => `${upper(inWords(n))} things stand between you and a free evening${a}.`,
   /** #140. `theirs`: the name an event has in the calendar, as it stands there. The earlier one runs into the later one, whichever that is. */
   runsInto: (mine: string, theirs: string, at: string, order: number) => order === 0 ? `${upper(mine)} and “${theirs}” both begin at ${at}.` : order < 0 ? `${upper(mine)} runs into “${theirs}” at ${at}.` : `“${theirs}” runs into ${mine} at ${at}.`,
+  /** What an invitation is called until it is answered. Its title is whatever a stranger wrote, and stands behind a tap. */
+  invitation: 'An invitation, not answered yet',
   moveIt: (mine: string) => (mine.startsWith('the ') ? `Move ${mine}` : 'Move it'),
   /** `clock`: "12:16". At noon there is more left than the evening, and late at night there is nothing left to give. */
   freeAlready: (a: string, clock: string) => `Nothing is waiting${a}.${clock < '04:00' || clock >= '22:00' ? '' : clock >= '12:00' && clock < '17:00' ? ' The rest of the day is yours.' : ' The evening is yours.'}`,

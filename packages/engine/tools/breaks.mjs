@@ -20,6 +20,18 @@ async function main(only, since) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. `awake`: the test asks some of its sentences only while what rests is awake. */
 const BREAKS = [
+  ['a look ahead counts the hours of an unanswered invitation', 'packages/core/src/look-ahead.ts', '!isDose(s, h) && !unanswered(h));', '!isDose(s, h));', 'calendar', 'a look ahead goes around'],
+  ['the title of an invitation stands on the day unasked', 'packages/engine/src/answers/rows.ts', 'unanswered(h) ? L.invitation : h.text ??', 'h.text ??', 'calendar', 'stands there in our words'],
+  ['an unanswered invitation clashes with something of one\'s own', 'packages/engine/src/answers/day.ts', 'inCalendar(x) && !unanswered(x)', 'inCalendar(x)', 'calendar', 'stands there in our words'],
+  ['the title of an invitation steers the text around it', 'packages/engine/src/answers/rows.ts', 's.replace(/\\p{C}+/gu, \' \')', 's', 'calendar', 'one line of a hundred'],
+  ['a reading of the calendar that was cut takes events away', 'packages/engine/src/inbox.ts', '  if (!cut) for', '  for', 'calendar', 'of a flood'],
+  ['a flood of events is taken in whole', 'packages/engine/src/inbox.ts', 'const MOST_EVENTS = 2000;', 'const MOST_EVENTS = 9999;', 'calendar', 'of a flood'],
+  ['an unanswered invitation takes hours when a choice is weighed', 'packages/core/src/futures.ts', 'if (unanswered(h)) return false; const', 'const', 'calendar', 'takes no hours'],
+  ['the week is planned around an unanswered invitation', 'packages/core/src/screens.ts', '&& !isDose(s, h) && !unanswered(h))', '&& !isDose(s, h))', 'calendar', 'takes no hours'],
+  ['an unanswered invitation looks like an event', 'packages/engine/src/inbox.ts', 'e.open ? UNANSWERED : \'cal:\'', '\'cal:\'', 'calendar', 'stands there in our words'],
+  ['the name of an event goes to the model with a choice', 'packages/engine/src/choices.ts', 'return theirs ? { ...f, theirs } : f; })', 'return f; })', 'calendar', 'weighed without the name'],
+  ['meetings are looked up by asking a model', 'packages/assistant/src/speak.ts', 'if (found.length && found.every((f) => f.theirs) &&', 'if (false && found.length && found.every((f) => f.theirs) &&', 'calendar', 'meetings alone'],
+  ['the name of an event goes to the model with a question about records', 'packages/engine/src/look-up.ts', '? { theirs: nameOf(c.s, r) } : {}', '? {} : {}', 'calendar', 'only the task goes by its name'],
   ['an older promise is made late for work that has no hour', 'packages/core/src/look-ahead.ts', 'if (kept && bad(next.laid) < bad(was.laid)) go = [...go, x];', 'if (bad(next.laid) < bad(was.laid)) go = [...go, x];', '../core/look-ahead', '44 hours'],
   ['something moves though there is room', 'packages/core/src/look-ahead.ts', 'if (bad(best) && !j.old) {', 'if (!j.old) {', '../core/look-ahead', 'by dice: nothing stands on something else'],
   ['something moves for nothing', 'packages/core/src/look-ahead.ts', 'if (ends(settle([...go, x]).laid) < ends(settle(go).laid)) go', 'if (ends(settle([...go, x]).laid) <= ends(settle(go).laid)) go', '../core/look-ahead', 'by dice: nothing stands on something else'],
@@ -738,7 +750,7 @@ const BREAKS = [
   ['a tablet marked a day later says a minute that nobody knows', 'packages/engine/src/commands.ts', 'if (h && done && isDose(c.s, h) && h.when.day < c.today)', 'if (false)', 'which-dose', 'no minute that nobody knows'],
   ['a tablet without its minute is gone from the day', 'packages/core/src/screens.ts', 'if (h.slot && isDose(w.s, h))', 'if (false)', 'which-dose', 'no minute that nobody knows'],
   ['a class can be marked as done before it began', 'packages/engine/src/answers/tasks.ts', "(begun && turnNow(c, t, true))", 'turnNow(c, t, true)', 'which-dose', 'a class is not done before'],
-  ['"Nothing is waiting" stands above a tablet that does', 'packages/engine/src/answers/day.ts', 'if (open.length && (', 'if (false && (', 'page-rings', 'dice over whole lives'],
+  ['"Nothing is waiting" stands above a tablet that does', 'packages/engine/src/answers/day.ts', 'if ((open.length || parts.below.some(unanswered)) && (', 'if (false && (', 'page-rings', 'dice over whole lives'],
   ['"Nothing else is fixed" stands above a tablet to come', 'packages/engine/src/answers/day.ts', '  if (next) return L.isAt', '  if (next && !c) return L.isAt', 'page-rings', 'dice over whole lives'],
   ['two devices: a plan from one that had not heard takes "taken" back', 'packages/core/src/schema.ts', "...(mine ? { state: 'done' as const } : {})", '...{}', 'two-devices', 'is taken, says so, and does not ring again'],
   ['two devices: a mark is not written as a field of its own', 'packages/core/src/schema.ts', "...(r.state === 'done' ? { did: r.when } : {}) };", '};', 'two-devices', 'is taken, says so, and does not ring again'],

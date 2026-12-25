@@ -2,7 +2,7 @@
 // The rules are the lead's, 25 December 2026 (docs/decisions/196): an older promise goes before the new one; work stays in work hours; the new work takes the earliest free hours, and if that is enough
 // nothing moves; only then something moves that nobody waits for, whole; "in time" is done by the end of that day; and how long it takes is never made up.
 import { isDose } from './dose.ts';
-import { giveOf, sideOf, type World } from './futures.ts';
+import { giveOf, sideOf, unanswered, type World } from './futures.ts';
 import { goesBy, type Store } from './store.ts';
 import { type Day, type Happening, type Id, isThing, type Rec, type Thing, type Wall, type When } from './schema.ts';
 import { addDays, dayNo, dow, instant, span, wall, wallAt } from './time.ts';
@@ -55,7 +55,7 @@ const SMALL = new Set('take make write send call help with from that this before
 export function lookAhead(w: World, asks: Wanted[], said: Said = {}, until?: Day): Ahead {
   const { s, zone, now } = w, at = (t: number): Wall => wallAt(t, zone), dayOf = (t: number): Day => at(t).slice(0, 10), today = dayOf(now), endOf = (d: Day): number => instant(wall(addDays(d, 1), '00:00'), zone);
   const last = [...asks.flatMap((x) => [x.due, ...(x.at ?? []).map((p) => p.start.slice(0, 10))]), until].filter((d): d is Day => !!d).sort().at(-1) ?? today, edge = until ?? [...asks.flatMap((x) => (x.due ? [x.due] : []))].sort().at(-1) ?? last, far = addDays(last, FAR);
-  const thing = (h: Happening): Thing | undefined => s.find(h.thing), nameOf = (h: Happening): string => h.text ?? thing(h)?.name ?? '', planned = s.between(addDays(today, -1), far).filter((h) => h.act === 'do' && h.state === 'planned' && !isDose(s, h));
+  const thing = (h: Happening): Thing | undefined => s.find(h.thing), nameOf = (h: Happening): string => h.text ?? thing(h)?.name ?? '', planned = s.between(addDays(today, -1), far).filter((h) => h.act === 'do' && h.state === 'planned' && !isDose(s, h) && !unanswered(h));
   // The hours of work are a stretch that holds, and not a thing at an hour: nothing clashes with them.
   const holds: Slot[] = [], all: Placed[] = []; for (const h of planned) { const x = span(h.when, zone), t = thing(h); if (!x || x[1] <= x[0] || x[1] <= now || said.drop?.includes(h.id) || asks.some((y) => y.mine && y.id === h.thing)) continue; if (giveOf(s, h) === 'hold') holds.push({ a: x[0], b: x[1] }); else all.push({ h, a: x[0], b: x[1], ...(t ? { t, ...(t.due ? { due: t.due.day } : {}) } : {}), home: sideOf(s, t) !== 'work', give: goesBy(t?.serves, 'sleep') ? 'fixed' : giveOf(s, h) }); }
   const mineIds = new Set(asks.filter((x) => x.mine).map((x) => x.id)), told = holds.length > 0;

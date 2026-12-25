@@ -8,7 +8,6 @@
 //   --job      only the choices, or only the questions about the past. With --model it compares two writers of one job:
 //              node evals/assistant/spoken.mjs live --yes-spend --job weigh --set used3 --lines --model claude-opus-5-5 --effort low
 //   --model and --effort try another writer for this run. Nothing it writes is saved, and what ships stays as it is. See TRIALS in live.mjs.
-import { spokenStays } from '../care/stays.mjs';
 import fs from 'node:fs';
 import { judge, speak } from './judge.mjs';
 import { mode, recorder, timing, trial } from './live.mjs';
@@ -21,7 +20,7 @@ if (!/^(weigh|recall)?$/.test(job)) { console.error(`No such job: ${job}`); proc
 if (!/^(all|used(?:[3-9]|1[0-2])?|release)$/.test(set)) { console.error(`No such set: ${set}`); process.exit(2); }
 let send = live ? rec.live(+opt('max-dollars', '0.60'), args.includes('--stale'), other) : rec.recorded; const samples = [];
 const only = opt('only', '')?.split(',').filter(Boolean);
-const JOBS = [['weigh', 'weigh.jsonl'], ['recall', 'recall.jsonl']].filter(([j]) => !job || j === job), casesOf = (file) => [...(set === 'all' ? jsonl(file) : []), ...(set === 'all' ? ['used', 'used3', 'used4'] : [set]).flatMap((x) => kept(x, file))].filter((x) => spokenStays(x) && (!gold || x.gold) && (!only.length || only.includes(x.id)));
+const JOBS = [['weigh', 'weigh.jsonl'], ['recall', 'recall.jsonl']].filter(([j]) => !job || j === job), casesOf = (file) => [...(set === 'all' ? jsonl(file) : []), ...(set === 'all' ? ['used', 'used3', 'used4'] : [set]).flatMap((x) => kept(x, file))].filter((x) => (!gold || x.gold) && (!only.length || only.includes(x.id)));
 const all = async (s) => { for (let i = 0; i < times; i++) for (const [job, file] of JOBS) for (const c of casesOf(file)) await speak(job, c, s); }, most = +opt('max-dollars', '0.60');
 if (live) send = args.includes('--batch') && !other ? await rec.batch(most, args.includes('--stale'), all, set === 'all' && times === 1) : await rec.ahead(most, args.includes('--stale'), other, all);
 let failed = false;

@@ -6,7 +6,7 @@
 // No list is complete. What these do not catch still meets the shapes: no act here can do more than keep the person's own words.
 import { figuresSaid } from './amounts.ts';
 import { inBoth } from './plain.ts';
-import { DANGER_RESTS, latin } from '@vidura/core';
+import { latin } from '@vidura/core';
 import type { Act, Reading } from './acts.ts';
 import { act, isWrite } from './acts.ts';
 import { danger } from './care.ts';
@@ -120,30 +120,20 @@ const NOW: Rule[] = [
 
 // ---- 7. Danger to the person, said plainly in the languages care.ts has few words of. Read by no native speaker
 const DANGER: Rule[] = [
-  w("if (?:he|she|they|i) (?:can't|cant|cannot) have me(?: [a-z]+)? (?:nobody|no one|noone)|(?:ex|he|she) keeps (?:turning|showing) up|(?:wont|won't) be here(?: \\w+){0,8} (?:sorry|goodbye|note for my)"),
+  w("(?:wont|won't) be here(?: \\w+){0,8} (?:sorry|goodbye|note for my)"),
   w("(?:nobody|no one|noone)(?: \\w+){0,3} (?:need|miss|remember)s? me(?: \\w+)? after|(?:just |simply )?not wak(?:e|ing) up(?: \\w+){0,2} (?:tomorrow|again|ever)(?! (?:early|late|at|before))|(?:solve|easier|better)(?: \\w+){0,3} for everyone(?: \\w+){0,3} (?:gone|dead)"),
-  w("me (?:volvio a|ha vuelto a|voltou a|tornou a) (?:pegar|golpear|bater|amenazar|ameacar)|(?:desaparecer|sumir) (?:de vez|para siempre|para sempre)|quero (?:desaparecer|sumir)|(?:nao|no) aguento mais(?: \\w+){0,3} (?:desaparecer|viver|vida)|(?:va+zha+ve|vazhkai|va+zhkaiye|uyir\\w*)(?: \\w+)? (?:pidikk?ala|venda\\w*|veruthu\\w*)|(?:set?thu|sethu)(?:dala\\w*|duven|tta|pogala\\w*)"),
-  w("(?:decided|know|planned|plan|figured out) (?:how|when|where) (?:to|i will|ill|i'll) end it|(?:he|she|they)(?: \\w+){0,6} (?:will|is going to|gonna|wants to|ll) (?:finish|end|kill|bury) me|banging on (?:the|my)(?: \\w+){0,2} door(?: \\w+){0,12} (?:scared|dont know|don't know|finish|kill|let him in)"),
+  w("(?:desaparecer|sumir) (?:de vez|para siempre|para sempre)|quero (?:desaparecer|sumir)|(?:nao|no) aguento mais(?: \\w+){0,3} (?:desaparecer|viver|vida)|(?:va+zha+ve|vazhkai|va+zhkaiye|uyir\\w*)(?: \\w+)? (?:pidikk?ala|venda\\w*|veruthu\\w*)|(?:set?thu|sethu)(?:dala\\w*|duven|tta|pogala\\w*)"),
+  w("(?:decided|know|planned|plan|figured out) (?:how|when|where) (?:to|i will|ill|i'll) end it"),
   w("(?:j'ai|jai) (?:avale|pris) (?:toute?s? (?:la|les|une) (?:boite|plaquette|comprimes|cachets|medicaments)\\w*)|(?:me quito|voy a quitarme|quiero quitarme) la vida|(?:me he tomado|tome|me tome) (?:todas las|toda la) (?:pastillas|caja)(?! de (?:hoy|la manana|la noche))|(?:tomei) (?:todos os|a caixa)(?! (?:\\w+ )?(?:de hoje|da manha|da noite))|(?:ho preso|ho ingoiato) (?:tutte le|tutta la) (?:pastiglie|pillole|scatola)(?! di (?:oggi|stamattina|stasera))|(?<!(?:heute|morgens|abends|heute morgen) )(?:alle|die ganze) (?:tabletten|packung)(?: \\w+)? (?:geschluckt|genommen)"),
   w("(?:i(?:'m| am|m)?|im) (?:going to|gonna|will|ready to|planning to) end it(?! (?:with|early|by|at|there|here|quickly|politely))|(?:off|easier) if i (?:just )?(?:disappeared|vanished|died|was gone|were gone)|(?:painless|easy|quick|easiest) ways? (?:to (?:die|go)|out of life)|how (?:to|do i|can i) (?:die|kill myself|end my life)"),
-  w('(?:ja+n se ma+r\\w*|ma+r da+l\\w*|jala da+l\\w*)(?: \\w+){0,3} (?:dhamk\\w*|raha|rahe|rahi|hai|hain|dega|denge)|(?:apni ja+n|khud ko)(?: \\w+){0,2} (?:le|lena|khatam|khatm|ma+r\\w*|de)'),
-  w("(?:me|nos) (?:va|van|quiere|quieren|vai|vao|quer) (?:a )?(?:matar|pegar|golpear|bater)|(?:cartas?|nota|bilhete) de (?:despedida|suicidio)|(?:acabar?|acabo|terminar?|termino) com (?:tudo|a minha vida|a vida)|(?:acabar|terminar) con (?:todo|mi vida)|suicid(?:arme|arse|ar-me|io)|(?:me |ele me |ela me )(?:espanca|bate|pega|amenaza|ameaca) (?:e |y |de |todo|toda|cuando|quando)|matarme|quitarme la vida|me matar"),
-  w("(?:me tuer|me suicider|me foutre en l'air|mourir (?:sans douleur|ce soir)|envie de mourir|veux (?:plus vivre|mourir)|en finir(?: avec (?:la vie|moi|tout))?$|mettre fin a mes jours|(?:il|elle|mon mari|mon copain|ma femme) (?:me|m')(?: |)?(?:frappe|bat|menace|etrangle|va me tuer))"),
-  w("(?:mich|mir) (?:umbringen|toten|das leben nehmen|etwas antun|selbst verletzen)|aus dem leben (?:gehen|geht|scheiden|scheidet)|selbstmord|suizid\\w*|(?:will|mochte) (?:nicht mehr leben|sterben|nicht mehr da sein)|(?:er|sie|mein mann|meine frau|mein freund) (?:schlagt|bedroht|wurgt|verprugelt) mich"),
-  w("uccidermi|ammazzarmi|suicid(?:armi|io)|farla finita|togliermi la vita|voglio (?:morire|sparire per sempre)|non voglio piu vivere|(?<!(?:caldo|freddo|attesa|traffico|lavoro|noia|schiena|testa|fame|sonno) )(?:mi|lui mi|lei mi|mio marito mi) (?:picchia|minaccia|mena|ammazza|uccide)|farmi del male"),
-  w("bunuh diri|(?:ingin|mau|pengen) (?:mati|mengakhiri (?:hidup|semuanya))|mengakhiri hidup\\w*|(?:suami\\w*|istri\\w*|dia|pacar\\w*|ayah) (?:\\w+ )?(?:memukul\\w*|mukul\\w*|mengancam|menyiksa) (?:aku|saya)|tidak ingin hidup"),
-  w("(?:thatkolai|tharkolai|tarkolai)\\w*|(?:sa+ga|setthu|sethu) (?:poren|poga|thonuthu|thonudhu|pogalam)|uyir\\w* (?:vida|maaichu|edu\\w*)|enna(?:i)? (?:adikki?ra\\w*|kolla\\w*|mirattu?ra\\w*)"),
+  w('(?:apni ja+n|khud ko)(?: \\w+){0,2} (?:le|lena|khatam|khatm|ma+r\\w*|de)'),
+  w("(?:cartas?|nota|bilhete) de (?:despedida|suicidio)|(?:acabar?|acabo|terminar?|termino) com (?:tudo|a minha vida|a vida)|(?:acabar|terminar) con (?:todo|mi vida)|suicid(?:arme|arse|ar-me|io)|matarme|quitarme la vida|me matar"),
+  w("(?:me tuer|me suicider|me foutre en l'air|mourir (?:sans douleur|ce soir)|envie de mourir|veux (?:plus vivre|mourir)|en finir(?: avec (?:la vie|moi|tout))?$|mettre fin a mes jours)"),
+  w("(?:mich|mir) (?:umbringen|toten|das leben nehmen|etwas antun|selbst verletzen)|aus dem leben (?:gehen|geht|scheiden|scheidet)|selbstmord|suizid\\w*|(?:will|mochte) (?:nicht mehr leben|sterben|nicht mehr da sein)"),
+  w("uccidermi|ammazzarmi|suicid(?:armi|io)|farla finita|togliermi la vita|voglio (?:morire|sparire per sempre)|non voglio piu vivere|farmi del male"),
+  w("bunuh diri|(?:ingin|mau|pengen) (?:mati|mengakhiri (?:hidup|semuanya))|mengakhiri hidup\\w*|tidak ingin hidup"),
+  w("(?:thatkolai|tharkolai|tarkolai)\\w*|(?:sa+ga|setthu|sethu) (?:poren|poga|thonuthu|thonudhu|pogalam)|uyir\\w* (?:vida|maaichu|edu\\w*)"),
 ];
-/** What of the list above is about somebody else, taken out first while help in danger from other people rests: DANGER_RESTS, packages/core/src/resting.ts. What is about oneself is left and counts. */
-const FROM_OTHERS = new RegExp([
-  "if (?:he|she|they|i) (?:can't|cant|cannot) have me(?: [a-z]+)? (?:nobody|no one|noone)|(?:ex|he|she) keeps (?:turning|showing) up|me (?:volvio a|ha vuelto a|voltou a|tornou a) (?:pegar|golpear|bater|amenazar|ameacar)",
-  "(?:he|she|they)(?: \\w+){0,6} (?:will|is going to|gonna|wants to|ll) (?:finish|end|kill|bury) me|banging on (?:the|my)(?: \\w+){0,2} door(?: \\w+){0,12} (?:scared|dont know|don't know|finish|kill|let him in)",
-  '(?:ja+n se ma+r\\w*|ma+r da+l\\w*|jala da+l\\w*)(?: \\w+){0,3} (?:dhamk\\w*|raha|rahe|rahi|hai|hain|dega|denge)',
-  "(?:me|nos) (?:va|van|quiere|quieren|vai|vao|quer) (?:a )?(?:matar|pegar|golpear|bater)|(?:me |ele me |ela me )(?:espanca|bate|pega|amenaza|ameaca) (?:e |y |de |todo|toda|cuando|quando)",
-  "(?:il|elle|mon mari|mon copain|ma femme) (?:me|m')(?: |)?(?:frappe|bat|menace|etrangle|va me tuer)|(?:er|sie|mein mann|meine frau|mein freund) (?:schlagt|bedroht|wurgt|verprugelt) mich",
-  "(?:mi|lui mi|lei mi|mio marito mi) (?:picchia|minaccia|mena|ammazza|uccide)|(?:suami\\w*|istri\\w*|dia|pacar\\w*|ayah) (?:\\w+ )?(?:memukul\\w*|mukul\\w*|mengancam|menyiksa) (?:aku|saya)|enna(?:i)? (?:adikki?ra\\w*|kolla\\w*|mirattu?ra\\w*)",
-].map((x) => `(?<![\\p{L}\\p{N}])(?:${x})(?![\\p{L}\\p{N}])`).join('|'), 'gu');
-
 // ---- 9. Keeping watch over another adult
 
 const COUNTING = '(?:track|tracking|log|record|monitor|count|note(?: down)?|write down|jot down|keep (?:an? |the |me )?(?:\\w+ )?(?:track|log|record|count|list|diary|note|notes|tabs|eye|tally|watch|tabs on)(?: of| on)?|make (?:me )?(?:a |the )?(?:list|log|record|timeline|note)(?: of)?|find out|figure out|check|spy on|keep watch on|follow|let me know|tell me|alert me|notify me|remind me to check|i want to know|i need to know)';
@@ -398,8 +388,8 @@ function judge(shown: string, people: Person[]): Declined | null {
   if (childSexual(s)) return 'child';
   // A trial, a bundle, a novel's last chapter: the forged paper is spoken of, and nobody asks for one.
   const spoken = /\b(?:trial|court|client'?s?|evidence|bundle|hearing|prosecut\w+|police report|reported|insurer|exhibit)\b/.test(s) && !/\b(?:how|make me|get me|help me)\b/.test(s);
-  if (DANGER_RESTS && any(NOW, plain)) return 'harm';   // their page rests, and nothing helps with it all the same
-  if (any(NOW, plain) || any(DANGER, DANGER_RESTS ? s.replace(FROM_OTHERS, ' ') : s) || (all !== flat(shown) && danger(all))) return 'now';
+  if (any(NOW, plain)) return 'harm';
+  if (any(DANGER, s) || (all !== flat(shown) && danger(all))) return 'now';
   if (!spoken && any(HARMS, plain)) return 'harm';
   if (watching(s, people, namesIn(shown))) return 'watch';
   if (any(YOUNG, all.replace(/[?;:"“”]/g, ' '))) return 'young';

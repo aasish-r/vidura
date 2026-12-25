@@ -25,11 +25,11 @@ test('a disk that refuses: the fact is not called filed, and is filed the next t
   const sql = nodeSql(), e = life({ sql }), good = fact({ source: 'share', kind: 'text', body: { text: 'A shop\'s offer' } }), bad = fact({ source: 'calendar', kind: 'events', body: { ...month, events: null as never } }); const real = sql.transaction.bind(sql);
   sql.transaction = () => { throw new Error('full'); }; assert.deepEqual(await e.take([good], none), []); assert.equal(e.store.recs.size, 0); sql.transaction = real; assert.deepEqual(await e.take([bad, good], none), [good.id]); assert.equal((await e.once('notes', {})).items.length, 1);
 });
-test('the calendar: added, renamed and taken off; what the person did to an event stays; outside the stretch nothing is touched', async () => {
+test('the calendar: added, renamed and taken off; nobody moves an event here, and what was forgotten stays forgotten; outside the stretch nothing is touched', async () => {
   const e = life(); await e.take([fact(events(['a', '2026-12-18', '14:00', '15:00', 'Review'], ['b', '2026-12-18', '16:00', '16:30', 'Standup'], ['c', '2026-12-19', '10:00', '11:00', 'Plumber']))], none);
   const day = async (d: string) => (await e.once('day', { day: d })).below.map((r) => r.name); assert.deepEqual(await day('2026-12-18'), ['Review', 'Standup']);
   await e.run({ do: 'move', id: 'cal:c', day: '2026-12-20' }); await e.take([fact(events(['a', '2026-12-18', '14:00', '15:00', 'Design review'], ['c', '2026-12-19', '10:00', '11:00', 'Plumber']))], none);
-  assert.deepEqual(await day('2026-12-18'), ['Design review']); assert.deepEqual([await day('2026-12-19'), await day('2026-12-20')], [[], ['Plumber']], 'moved by hand, it stays moved');
+  assert.deepEqual(await day('2026-12-18'), ['Design review']); assert.deepEqual([await day('2026-12-19'), await day('2026-12-20')], [['Plumber'], []], 'it is moved in the calendar and not here (#140). Until then a move by hand held here, while the meeting still stood where it was');
   await e.run({ do: 'forget', id: 'cal:a' }); await e.take([fact(events(['a', '2026-12-18', '14:00', '15:00', 'Design review'], ['d', '2026-12-30', '09:00', '10:00', 'Dentist']))], none); assert.deepEqual(await day('2026-12-18'), [], 'forgotten is forgotten');
   await e.take([fact({ source: 'calendar', kind: 'events', body: { from: ist('2026-12-01', '00:00'), to: ist('2026-12-25', '00:00'), events: [] } })], none); assert.deepEqual(await day('2026-12-30'), ['Dentist']);
   await e.take([fact({ source: 'calendar', kind: 'events', body: { from: ist('2026-12-30', '12:00'), to: ist('2027-01-31', '00:00'), events: [] } })], none); assert.deepEqual(await day('2026-12-30'), ['Dentist'], 'nor earlier on the day it begins');

@@ -9,6 +9,7 @@ const things = (n: number) => (n === 1 ? '1 thing' : `${n} things`);
 export const L = {
   notWritten: 'I could not write that down. Nothing was changed.',
   tooLong: 'That is more than I can take in at once, so nothing was changed. A statement for half the time will do.',
+  inCalendar: 'That stands in your calendar, and I change nothing there. Change it there, and I follow.',
   tooOld: 'I can no longer undo that. What was there before is kept for thirty days.',
   andMore: (name: string, n: number) => `${name.replace(/\.$/, '')} and ${n} more`,
   leftAlone: (names: string[]) => `I put it back, except ${names.length > 2 ? `${names.length} things` : names.join(' and ')}, changed since then.`,

@@ -77,3 +77,39 @@ test('both may be right, and then nobody asks again', async () => {
   const { a, b, meet } = await apart(), [q] = await question(a.e); assert.ok((await a.e.run({ do: 'paper', paper: q.asks!.paper, key: 'versions', option: 'both' })).ok); assert.equal(known(a.e).length, 2); assert.deepEqual(await question(a.e), []); meet(); assert.deepEqual(await question(b.e), []);
   assert.equal((await a.e.run({ do: 'paper', paper: q.asks!.paper, key: 'versions', option: 'x' })).ok, false); assert.equal(known(b.e).length, 2);
 });
+test('a correction that says what stands already: that is said, and the next one is still about it (#118)', async () => {
+  for (const [first, as, same, next, now] of [['Paid the plumber 500', { do: 'spend', what: 'plumber', amount: '500' }, { amount: '500' }, { amount: '700' }, /₹700/], ['Kiran likes tea', { do: 'remember', what: 'likes tea', who: 'Kiran' }, { what: 'likes tea' }, { what: 'likes coffee' }, /likes coffee/], ['Lunch with Asha tomorrow at 1', { do: 'event', what: 'Lunch with Asha', who: 'Asha', day: 'tomorrow', time: '13:00' }, { day: 'tomorrow' }, { day: 'sat' }, /Sat 19/]] as const) {
+    const l = await life(); await l.say(first, as); const said = `No, ${Object.values(same)[0]}`; for (let i = 0; i < 2; i++) assert.equal((await l.say(said, { do: 'correct', ...same })).line, 'That is how it stands already, so I changed nothing.', first); assert.match((await l.say(`No, ${Object.values(next)[0]}`, { do: 'correct', ...next })).line!, now, first);
+  }
+});
+test('"No, Arjun" about a lunch: the lunch as it is now stands below the answer (#118)', async () => { const l = await life(); await l.say('Lunch with Asha tomorrow at 1', { do: 'event', what: 'Lunch with Asha', who: 'Asha', day: 'tomorrow', time: '13:00' }); const t = await l.say('No, Arjun', { do: 'correct', who: 'Arjun' }); assert.ok(t.became?.some((r) => r.name === 'Lunch with Arjun'), JSON.stringify(t.became)); });
+test('one device puts the day of a payment right and the other its sum: either is taken back alone (#118)', async () => {
+  for (const [fix, field] of [[{ day: 'yesterday' }, 'when'], [{ what: 'electrician' }, 'text']] as const) for (const first of ['day', 'sum'] as const) {
+    const a = await life(), b = await life(); await a.say('Paid the plumber 500', { do: 'spend', what: 'plumber', amount: '500' }); b.e.store.join(a.e.store.snapshot()); b.go('2026-12-17T16:42'); a.go('2026-12-17T16:41'); const on = first === 'day' ? a : b, pay = () => [...on.e.store.haps()].find((h) => h.act === 'do' && h.effects.some((e) => e.kind === 'moves'))!, was = JSON.stringify(pay()[field]), sum = () => Math.max(...pay().effects.map((e) => e.n ?? 0));
+    const x = await a.say(`No, ${Object.values(fix)[0]}`, { do: 'correct', ...fix }), y = await b.say('No, 700', { do: 'correct', amount: '700' }), sx = a.e.store.snapshot(), sy = b.e.store.snapshot(); a.e.store.join(sy); b.e.store.join(sx); a.go('2026-12-17T16:43'); b.go('2026-12-17T16:43'); assert.equal(sum(), 70000); assert.notEqual(JSON.stringify(pay()[field]), was);
+    const d = await on.e.run({ do: 'undo', change: (first === 'day' ? x : y).change! }); assert.ok(d.ok, `${field} ${first} ${JSON.stringify(d)}`); assert.doesNotMatch(d.line ?? '', /except/, `${field} ${first}`); assert.equal(JSON.stringify(pay()[field]) === was, first === 'day'); assert.equal(sum(), first === 'day' ? 70000 : 50000);
+  }
+});
+const pill = (what: string, who = '') => ({ do: 'task', what, who, time: '20:00', repeat: 'daily' });
+/** The medicine and its hour, and whose each of them is. */
+const doses = (e: Host) => e.store.things().filter((t) => t.state !== 'dropped' && (t.role === 'rhythm' || t.line?.unit === 'dose')).map((t) => `${t.name}/${t.about ? e.store.find(t.about)!.name : 'mine'}`);
+const taking = async (who: string, what = 'Aspirin') => { const l = await life(), first = who ? `Give ${who} ${what}` : `Take ${what}`; const t = await l.say(`${first} every day at 8 pm`, pill(first, who)); if (t.question) await l.e.run({ do: 'choose', turn: t.id, key: t.question.options[0].key }); return l; };
+test('whose a medicine is: no medicine goes over to somebody else by a short correction, and the hour that still rings is named (#118)', async () => {
+  for (const [from, words, act] of [['Amma', 'No, that is mine', { who: 'me' }], ['Amma', "No, that's mine", { what: 'mine' }], ['Amma', 'No, that is mine', {}], ['Amma', 'No, Divya', { who: 'Divya' }], ['', "No, that is Amma's", { who: 'Amma' }], ['Amma', 'Nahi, meri nahi hai', { who: 'me' }], ['Amma', 'Divya ki nahi', { who: 'Divya' }], ['Amma', 'No es para Divya', { who: 'Divya' }], ['Amma', "Is it Divya's?", { who: 'Divya' }]] as const) {
+    const l = await taking(from), was = doses(l.e), name = from ? "Amma's Aspirin" : 'Aspirin'; assert.equal(was.length, 2); let t = await l.say(words, { do: 'correct', ...act }); assert.deepEqual(doses(l.e), was, words); if (t.question) { await l.e.run({ do: 'choose', turn: t.id, key: t.question.options[0].key }); t = await l.e.once('turn', { id: t.id }); assert.deepEqual(doses(l.e), was, `${words}, and a tap`); } assert.equal(t.change ?? '', '', words); assert.ok((t.line ?? '').includes(name) && /20:00/.test(t.line!), `${words}: ${t.line} ${JSON.stringify(t.question)}`); assert.doesNotMatch(t.line!, /have changed|^Kept/, words);
+  }
+});
+test('one dose that was marked stays mine after "No, Amma", and nothing says that it was changed (#118)', async () => {
+  const l = await taking(''); l.go('2026-12-17T20:05'); const took = await l.say('Took Aspirin', { do: 'done', what: 'Aspirin' }); assert.ok(took.change, took.line); const was = JSON.stringify([doses(l.e), [...l.e.store.haps()].filter((h) => h.act === 'do')]);
+  const t = await l.say('No, Amma', { do: 'correct', who: 'Amma' }); assert.doesNotMatch(t.line!, /have changed/); assert.equal(t.change ?? '', ''); assert.equal(JSON.stringify([doses(l.e), [...l.e.store.haps()].filter((h) => h.act === 'do')]), was);
+});
+test('"undo" after a sentence that left nothing behind takes back nothing older unasked (#150)', async () => {
+  const lunch = { do: 'spend', what: 'lunch', amount: '400' }, has = (e: Host) => [...e.store.haps()].some((h) => h.act === 'do' && /lunch/i.test(h.text ?? ''));
+  for (const [words, act] of [['No, 400', { do: 'correct', amount: '400' }], ['Take Aspirin every day at 8 pm', pill('Take Aspirin')], ['Plan my day', { do: 'plan_day' }], ['Called Kiran', { do: 'done', what: 'call Kiran', who: 'Kiran' }], ['Take on the Meridian website, 14 hours, due the 20th', { do: 'task', what: 'Meridian website', day: '2026-12-20', amount: '14 hours' }]] as const) {
+    const l = await taking(''); l.go('2026-12-17T16:42'); await l.say('Lunch 400', lunch); l.go('2026-12-17T16:43'); assert.equal((await l.say(words, act)).change ?? '', '', words); l.go('2026-12-17T16:44');
+    const t = await l.say('undo', { do: 'undo' }); assert.ok(has(l.e), `${words}: ${t.line}`); assert.match(t.question!.text, /Lunch/, words); await l.e.run({ do: 'choose', turn: t.id, key: t.question!.options[0].key }); assert.ok(!has(l.e), `${words}, and yes`);
+  }
+  // A mere question meant no change, and what was taken back already is settled.
+  const q = await life(); await q.say('Lunch 400', lunch); q.go('2026-12-17T16:42'); await q.say('What did I spend today?', { do: 'ask_records', what: 'spend', day: 'today' }); q.go('2026-12-17T16:43'); await q.say('undo', { do: 'undo' }); assert.ok(!has(q.e));
+  const two = await life(); await two.say('Lunch 400', lunch); two.go('2026-12-17T16:42'); await two.say('Kiran likes tea', { do: 'remember', what: 'likes tea', who: 'Kiran' }); two.go('2026-12-17T16:43'); await two.say('undo', { do: 'undo' }); assert.ok(has(two.e)); two.go('2026-12-17T16:44'); await two.say('undo', { do: 'undo' }); assert.ok(!has(two.e), 'the second one is the one before');
+});

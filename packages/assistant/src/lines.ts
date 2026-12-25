@@ -138,6 +138,7 @@ export const LINES = table({
 
   // ---- Put right, taken back
   correctedSelf: { en: 'That was wrong. It is about you, and I have changed it.', hi: 'Woh galat tha. Ab yeh aapke baare mein hai.' },
+  standsSo: { en: 'That is how it stands already, so I changed nothing.', hi: 'Yeh pehle se aisa hi hai, isliye kuch nahi badla.' },
   correctedPart: { en: 'That was wrong. Now it is: {now}. I left as it was: {rest}.', hi: 'Woh galat tha. Ab hai: {now}. Yeh waisa hi hai: {rest}.' },
   corrected: { en: 'That was wrong. It is {now}, and I have changed it.', hi: 'Woh galat tha. Ab {now} hai.' },
   undone: { en: 'Back as it was.', hi: 'Pehle jaisa kar diya.' },

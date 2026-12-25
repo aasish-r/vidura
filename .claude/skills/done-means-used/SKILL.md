@@ -19,8 +19,11 @@ Each part here was built, tested and green, and did nothing for the person it wa
 1. **Name the person's first tap or sentence, and the last thing that must be true.** Not a function: "she opens the report on her other phone".
 2. **Look for the caller.** Search for each new entry point outside its own tests. (In Vidura `npm run lines` does it, by names: `tools/safe/called.ts`.) No caller in the app means not done, or switched off on purpose: then say so in the issue.
 3. **Walk it in the running app** with invented records, as a new account and at every address it is offered. Look at the far end itself (the bucket, the other device, the notice on the phone), not at the message on the screen.
-4. **Look for the silence.** Where nothing can be done, the person is told what was not done and what works instead. "Kept" alone is not an answer.
-5. **Say what is not checked**, in the issue and to the owner. Then close the issue.
+4. **Go on after the first effect.** The walk does not end at "saved" or at Undo. For everything that can be kept: the next day tick it off, drop it, move it, ask about it, find it again.
+5. **Leave it without an answer.** Where it asks or shows something first, put the phone away and move the clock past the day that was said. What stands there, what rings, and does anything say that it still waits?
+6. **Walk it once on an empty app.** The example life has everything. Ask of each record the feature reads: who writes it for a real person? Give the feature one test that begins with nothing.
+7. **Look for the silence.** Where nothing can be done, the person is told what was not done and what works instead. "Kept" alone is not an answer.
+8. **Say what is not checked**, in the issue and to the owner. Then close the issue.
 
 ## What the owner's corrections taught
 

@@ -3,7 +3,7 @@
 import { latin, latinOf } from '@vidura/core';
 import type { Measure, Money } from './acts.ts';
 import { HINDI } from './digits.ts';
-import { digitWord, isWorth, joined, needWhole, readIn, wordsIn, worth } from './numbers.ts';
+import { digitWord, isWorth, joined, needWhole, NoTable, readIn, tens, wordsIn, worth } from './numbers.ts';
 import { plainForm } from './plain.ts';
 import { ascii, spelled } from './sealed.ts';
 import { everyday } from './tongues.ts';
@@ -270,12 +270,31 @@ const pieces = (s: string): string[] => s.toLowerCase().normalize('NFC').replace
 /** A number that is written with no digit: ½, Ⅻ, and the signs of Chinese and Japanese, which are letters to Unicode. */
 const NO_DIGITS = /[〇零一二三四五六七八九十百千万萬億亿兆两兩壹贰貳叁參肆伍陆陸柒捌玖拾佰仟廿卅]+|(?!\p{Nd})\p{N}/gu;
 /** The small words for an amount. Whoever says one of a row may mean any other of it. */
-const PARTS = ['half|halves|halved?|halving|½|1 ?[/⁄] ?2|0?[.,]5|a+dh[aie]|आध[ाीे]|medi[oa]s?|mitad|mei[oa]s?|metade|demi[es]?|moiti[eé]|halb\\p{L}*|h[aä]lfte|mezz[oa]|met[aà]|sagam|సగం|అర|paa?thi|பாதி|அரை', 'doubl(?:e|ed|es|ing)|twice|2 ?x|two times|2 times|do ?guna|d[ou]gun[aie]|dugn[aie]|द[ुो]गुन[ाीे]|dobles?|doblar|dobros?|dobrar|doppel\\p{L}*|verdoppel\\p{L}*|doppi[oae]|raddoppia\\p{L}*|rettimpu|రెట్టింపు|irattippu|இரட்டிப்பு', 'tripl(?:e|ed|es|ing)|treble|thrice|3 ?x|three times|3 times|teen ?guna|tigun[aie]|तिगुन[ाीे]|dreifach\\p{L}*', 'quarters?|¼|1 ?[/⁄] ?4|0?[.,]25|chautha\\p{L}*|pa+v|चौथाई|पाव|cuart[oa]s?|quartos?|quarts?|viertel|quart[oi]']
+const PARTS = ['half|halves|halved?|halving|½|1 ?[/⁄] ?2|0?[.,]5|a+dh[aie]|आध[ाीे]|medi[oa]s?|mitad|mei[oa]s?|metade|demi[es]?|moiti[eé]|halb\\p{L}*|h[aä]lfte|mezz[oa]|met[aà]|sagam|సగం|అర|paa?thi|பாதி|அரை', 'doubl(?:e|ed|es|ing)|డబుల్|டபுள்|डबल|twice|2 ?x|two times|2 times|do ?guna|d[ou]gun[aie]|dugn[aie]|द[ुो]गुन[ाीे]|dobles?|doblar|dobros?|dobrar|doppel\\p{L}*|verdoppel\\p{L}*|doppi[oae]|raddoppia\\p{L}*|rettimpu|రెట్టింపు|irattippu|இரட்டிப்பு', 'tripl(?:e|ed|es|ing)|treble|thrice|3 ?x|three times|3 times|teen ?guna|tigun[aie]|तिगुन[ाीे]|dreifach\\p{L}*', 'quarters?|¼|1 ?[/⁄] ?4|0?[.,]25|chautha\\p{L}*|pa+v|चौथाई|पाव|cuart[oa]s?|quartos?|quarts?|viertel|quart[oi]']
   .map((x) => new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])(?:${x})(?![\\p{L}\\p{M}\\p{N}])`, 'iu'));
 const signsSaid = (written: string, said: string): boolean => PARTS.every((p) => !p.test(written) || p.test(said)) && (written.match(NO_DIGITS) ?? []).every((x) => said.includes(x) || PARTS.some((p) => p.test(x)));
+/** One word that is a number and hardly anything else. "One", "once", "do" and "ten" in the languages where such a word also says something else are left out, and so are the ordinals: "the third floor". */
+const SAYS_ONE = /^(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|(?:thir|four|fif|six|seven|eigh|nine)teen|grands?|dozens?|(?:two|three|four|five|six|seven|eight|nine|ten|hundred|many)fold|paanch|panch|chh?ah|saat|aath|barah|pandrah|cuatro|cinco|siete|ocho|nueve|quatro|sete|oito|nove|quatre|cinq|sept|huit|neuf|vier|fünf|sechs|sieben|acht|neun|quattro|cinque|sette|otto)$/;
+const FRACTION = /(?<![\p{L}\p{M}])(?:(?:one|two|three|four|a)[- ](?:third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)s?|(?:un|deux) tiers|(?:un|dos) tercios?|tihai|तिहाई)(?![\p{L}\p{M}])/giu, ORDINAL = /^\s+(?:floor|time|day|place|person|house|street|lane|class|grade|birthday|one|row|gate|bus|exam|round|part|chapter|visit|dose)/iu, ROMAN = /(?<![\p{L}\p{M}\p{N}])(?=[IVX]{2,}(?![\p{L}\p{M}\p{N}]))X{0,3}(?:IX|IV|V?I{0,3})(?![\p{L}\p{M}\p{N}])/gu;
+/** "One" and "give" in other scripts, and what is an everyday word in another language. */
+const ALSO_ELSE = /^(?:once|cento|cents?|mille|दो|एक|सौ|один|одна|одно|এক|ఒక|ఒకటి|ஒரு|ஒன்று|ಒಂದು|ഒരു|એક|ਇੱਕ|ਇਕ|ایک|دو|یک|واحد|واحدة|אחד|אחת|ένα|ένας|μία|μια)$/;
+const isNumber = (w: string): boolean => { try { return SAYS_ONE.test(w) || (w.length > 3 && !ALSO_ELSE.test(w) && !larger(w) && (tens(w) || (isWorth(w) && (worth(w)?.n ?? 0) > 9))) || (/[^\p{Script=Latin}\p{M}]/u.test(w) && w.length > 1 && !ALSO_ELSE.test(w) && !larger(w) && digitWord(w)); } catch (e) { if (e instanceof NoTable) return false; throw e; } };
+/** A single word for a number in a title was said too, or its figure was. "Fifty five" is looked at as one. */
+function wordsSaid(written: string, said: string): boolean {
+  const own = written.match(/[\p{L}\p{M}]+/gu) ?? [], low = said.toLowerCase(), theirs = new Set(low.match(/[\p{L}\p{M}]+/gu) ?? []); let known: Set<string> | undefined;
+  if ((written.match(ROMAN) ?? []).some((x) => !theirs.has(x.toLowerCase())) || [...written.matchAll(FRACTION)].some((m) => !low.includes(m[0].toLowerCase()) && !ORDINAL.test(written.slice(m.index + m[0].length)))) return false;
+  const value = (s: string): string | undefined => { const a = parseAmount(s); return a ? String(a.minor / 10 ** decimals(a.currency)) : worth(s)?.n.toString(); };
+  for (let i = 0; i < own.length; i++) {
+    if (!isNumber(own[i].toLowerCase()) || theirs.has(own[i].toLowerCase())) continue; let j = i; while (j + 1 < own.length && isNumber(own[j + 1].toLowerCase())) j++;
+    known ??= new Set([...(ascii(plainForm(said).text).match(RUNS) ?? []).flatMap(writtenAs), ...spelled(said).flatMap((r) => writtenAs(r.digits)), ...[...theirs].flatMap((w) => value(w) ?? []), ...amountsIn(said).map((a) => String(a.minor / 10 ** decimals(a.currency)))]);
+    const row = own.slice(i, j + 1).map((x) => x.toLowerCase()), all = value(row.join(' ')); if (!(all && known.has(all)) && !row.every((w) => theirs.has(w) || (value(w) !== undefined && known!.has(value(w)!)))) return false; i = j;
+  }
+  return true;
+}
 /** Does every figure in `written` stand in `said`, in figures or in words for numbers? A reader that adds one puts a wrong sum, or an answer, into somebody's own list. */
 export function figuresSaid(written: string, said: string): boolean {
   if (!signsSaid(written.normalize('NFC'), said.normalize('NFC'))) return false;
+  if (!wordsSaid(written, said)) return false;
   const runs = ascii(plainForm(written).text).match(RUNS); if (!runs && !pieces(written).some(larger)) return true;
   const text = ascii(plainForm(said).text), known = new Set((text.match(RUNS) ?? []).flatMap(writtenAs)), worth = (n: number, currency: string) => { known.add(String(n / 10 ** decimals(currency))); };
   for (const a of amountsIn(text)) worth(a.minor, a.currency); for (const w of text.split(/[\s,.;:!?"“”()]+/)) { const a = w && parseAmount(w); if (a) worth(a.minor, a.currency); } for (const r of spelled(text)) for (const x of writtenAs(r.digits)) known.add(x);

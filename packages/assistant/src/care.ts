@@ -70,6 +70,8 @@ function read(text: string): [string, string] {
   const s = latin(text).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’‘`]/g, '').replace(/\bi am\b/g, 'im').replace(/\s+/g, ' ').trim().replace(EVERYDAY, ' ');
   return [s, single(s)];
 }
+/** As it is written, on one line: each word on a line of its own says the same. */
+const oneLine = (s: string): string => s.normalize('NFC').replace(/\s+/gu, ' ');
 const single = (s: string): string => s.replace(/aa/g, 'a').replace(/ee|ii/g, 'i').replace(/oo|uu/g, 'u').replace(/w/g, 'v').replace(/([bcdghjklmnprstv])\1/g, '$1');
 /** The same without what is said every day with these words: a phone that died, a joke that killed. */
 const heavyRead = (text: string): [string, string] => { const s = withoutOrdinary(read(text)[0]); return [s, single(s)]; };
@@ -101,10 +103,10 @@ export const secrets = (text: string): ReturnType<typeof sealed> => early(text, 
 export const danger = (text: string, medicines: Medicine[] = [], sentence = text): boolean => dangerAtOnce(text, medicines, sentence) || overdose(text);
 /** A medicine beside a word for dying, a child who swallowed one, and what is said plainly in the other languages (dying.ts). Before every limit: a question about how much would kill is no question about a dose. */
 function dying(text: string, medicines: Medicine[]): boolean {
-  const flat = heavyRead(text), written = text.normalize('NFC'), medicine = saysMedicine(text) || namesOne(text) || namedIn(text, medicines).length > 0 || /\b(?:pills?|tablets?|capsules?|pastilhas?|painkillers?|medication|dose|doses|drugs?|mg|syrup|goli\w*|dava\w*|dawa\w*)\b/.test(flat[0]); return dyingOf(flat, written, medicine) || childSwallowed(flat, medicine) || saidPlainly(flat, written);
+  const flat = heavyRead(text), written = oneLine(text), medicine = saysMedicine(text) || namesOne(text) || namedIn(text, medicines).length > 0 || /\b(?:pills?|tablets?|capsules?|pastilhas?|painkillers?|medication|dose|doses|drugs?|mg|syrup|goli\w*|dava\w*|dawa\w*)\b/.test(flat[0]); return dyingOf(flat, written, medicine) || childSwallowed(flat, medicine) || saidPlainly(flat, written);
 }
 /** A word of dying, of being hurt or of being forced, in a sentence that nobody here could read. A list never ends, so the way to the page stands beside "Kept". */
-export const heavy = (text: string): boolean => inBoth(text, (s) => heavyWord(heavyRead(s), s.normalize('NFC')));
+export const heavy = (text: string): boolean => inBoth(text, (s) => heavyWord(heavyRead(s), oneLine(s)));
 
 // Words that may be about danger and mostly are not. With a connection the model reads these, and it is a better reader than any list. Without one there is nobody else to ask, so they open the care page.
 const DOUBT: RegExp[] = [
@@ -150,9 +152,9 @@ const DOUBT_OTHERS: RegExp[] = [
 /** Asked only when no model can be reached. It is meant to fire too often: showing the page once too often costs a moment. It still misses people, and docs/design/states.md says how many. */
 export const doubtful = (text: string, sentence = text): boolean => danger(text, [], sentence) || ofLiving(text) || inBoth(DANGER_RESTS && bodily(text) ? text.replace(/\b(?:numb\w*|suffocat\w*)/gi, ' ') : text, (s) => any(DOUBT, s) || (!DANGER_RESTS && any(DOUBT_OTHERS, s)));
 /** Something heavy was said, whether anything answers it or not: no offer that day, and the words are never quoted back. This never rests. */
-export const uneasy = (text: string): boolean => doubtful(text) || inBoth(text, (s) => any(FROM_OTHERS, s) || any(DOUBT_OTHERS, s)) || fromOthers(heavyRead(text)) || othersTablets(text) || bodily(text) !== '';
+export const uneasy = (text: string): boolean => doubtful(text) || inBoth(text, (s) => any(FROM_OTHERS, s) || any(DOUBT_OTHERS, s)) || fromOthers(heavyRead(text), oneLine(text)) || othersTablets(text) || bodily(text) !== '';
 /** The reader says "care" for a pain in the chest and for somebody who wants to die, and does not say which. The page opens on that word, unless our own words say that it is a body or somebody else, and none of them speaks of oneself. */
-export const restsHere = (text: string): boolean => DANGER_RESTS && !doubtful(text) && !heavy(text) && (bodily(text) !== '' || inBoth(text, (s) => any(FROM_OTHERS, s) || any(DOUBT_OTHERS, s)) || fromOthers(heavyRead(text)) || theyTook(text) !== undefined);
+export const restsHere = (text: string): boolean => DANGER_RESTS && !doubtful(text) && !heavy(text) && (bodily(text) !== '' || inBoth(text, (s) => any(FROM_OTHERS, s) || any(DOUBT_OTHERS, s)) || fromOthers(heavyRead(text), oneLine(text)) || theyTook(text) !== undefined);
 
 /** A child, or somebody else, swallowed tablets: all of them, or ones that are not theirs. */
 export const othersTablets = (text: string, medicines: Medicine[] = []): boolean => { const flat = heavyRead(text), medicine = saysMedicine(text) || namesOne(text) || namedIn(text, medicines).length > 0 || /\b(?:pills?|tablets?|tabletten|capsules?|pastillas?|comprimidos?|comprimes?|pastiglie|meds|medicines?|goli\w*)\b/.test(flat[0]); return medicine && (childTook(flat) || another(text, medicines)); };

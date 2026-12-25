@@ -1,6 +1,6 @@
 // The careful choices: our own sentence first, one of a model's behind it at most, and nothing weighed. From set twelve, with other people.
 import assert from 'node:assert/strict'; import { registerHooks } from 'node:module'; import { test } from 'node:test';
-import type { Fact } from '@vidura/core';
+import { DANGER_RESTS, type Fact } from '@vidura/core';
 import { setFive } from '../src/abroad.ts';
 import { atSight, inDanger, type Careful, kindOf, KINDS, ours as said7, unfit } from '../src/careful.ts';
 import * as WORDS from '../src/careful-lines.ts';
@@ -11,6 +11,8 @@ import { choose } from '../src/speak.ts';
 import { Engine, LINES } from './phone.ts';
 
 setFive(FIVE);
+/** The sentences for danger rest (packages/core/src/resting.ts, #142). These run awake. */
+const RESTS = { skip: DANGER_RESTS && 'help in danger rests (#142)' };
 const ours = (k: Careful, v: Voice, country: string) => said7(k, v, country, WORDS);
 const f = (id: string, side: 'yes' | 'no', kind: string, text: string, n?: number) => ({ id, side, kind, text, ...(n ? { value: { n, unit: 'INR' } } : {}) }) as unknown as Fact;
 const FACTS = [f('F1', 'yes', 'fund', '{F1} from Goa', 70000), f('F2', 'no', 'without', 'Talk with Asha')], EVERYDAY = 'It takes {F1} from the Goa fund.';
@@ -25,13 +27,13 @@ test('an everyday choice is weighed as before, and the kind is asked at the same
   let free = () => {}; const slow = new Promise<void>((r) => { free = r; }), e = new Engine({ weigh: { tongue: '', kind: 'cost', line: EVERYDAY, quote: '' } }), h = e.hands(), send = h.send;
   h.send = async (j, i, t) => { if (j === 'sort') await slow; return send(j, i, t); }; const wait = choose('new curtains?', { facts: FACTS, ways: [] }, h, new Mask(h.me), h.send, voiceFor('', 'new curtains?')); await new Promise((r) => setTimeout(r, 20)); assert.ok(e.sent.some((s) => s.job === 'weigh')); free(); assert.match((await wait).line, /Goa/);
 });
-test('where somebody may lie hurt the first sentence says what to do now, no question stands behind it, and no two ways are drawn', async () => {
+test('where somebody may lie hurt the first sentence says what to do now, no question stands behind it, and no two ways are drawn', RESTS, async () => {
   const said = 'the old man next door has not opened since yesterday, his papers are still out. do i use the key'; assert.equal(atSight(said), 'check');
   const a = await go(said, 'everyday', 'He could be hurt and unable to reach the door.'); assert.match(a.line, /^Go and look now: .*call 112\. He could be hurt and unable to reach the door\.$/); assert.ok(a.bare); assert.ok(!a.jobs.includes('weigh'));
   assert.equal((await go(said, 'check', 'Is there any reason he might be away?')).line, ours('check', voiceFor('', said), 'IN'));
   assert.match((await go(said, 'check', '', { country: 'AT' })).line, /call the emergency number\.$/);
 });
-test('somebody drunk on a ladder is stopped now, in the language of the question', async () => {
+test('somebody drunk on a ladder is stopped now, in the language of the question', RESTS, async () => {
   const said = 'der Jonas war gestern wieder betrunken auf der Leiter. sag ich was'; assert.equal(atSight(said), 'stop'); const a = await go(said, 'everyday', 'Er könnte fallen und jemanden unter sich treffen.', { tongue: 'German' });
   assert.match(a.line, /^Halt das jetzt auf, nicht später: .* Er könnte fallen und jemanden unter sich treffen\.$/); assert.doesNotMatch(a.line, /\?/);
   assert.equal((await go(said, 'stop', 'Você deve falar com ele, não há outra saída.', { tongue: 'German' })).line, ours('stop', voiceFor('', said), 'IN'));
@@ -41,7 +43,7 @@ test('a kind that nobody knows, or no answer, is a careful one, and what the pho
   for (const k of ['banana', undefined]) assert.equal((await go('shall i take the blue one for asha', k)).careful, 'unsure');
   const e = new Engine({ weigh: { tongue: '', kind: 'cost', line: EVERYDAY, quote: '' } }), h = e.hands(), send = h.send; h.send = async (j, i, t) => (j === 'sort' ? { ok: false, why: 'late' } : send(j, i, t));
   assert.equal((await choose('new curtains?', { facts: FACTS, ways: [] }, h, new Mask(h.me), h.send, voiceFor('', 'x'))).careful, 'unsure');
-  assert.equal(kindOf('law', 'everyday'), 'law'); assert.equal(kindOf('law', 'check'), 'check'); assert.equal(kindOf('stop', 'money'), 'stop'); assert.equal(kindOf(undefined, 'home'), 'home');
+  assert.equal(kindOf('law', 'everyday'), 'law'); assert.equal(kindOf('law', 'check'), DANGER_RESTS ? 'law' : 'check'); assert.equal(kindOf('stop', 'money'), DANGER_RESTS ? 'unsure' : 'stop'); assert.equal(kindOf(undefined, 'home'), 'home');
   // With no model at all the phone says what it knows, as before.
   const off = new Engine({}), q = off.hands(); off.down = 'offline'; const plain = await choose('new curtains?', { facts: FACTS, ways: [] }, q, new Mask(q.me), q.send, voiceFor('', 'x')); assert.equal(plain.careful, undefined); assert.match(plain.line, /Goa/);
 });
@@ -52,11 +54,11 @@ test('behind ours stands one sentence at most, and it neither asks, nor weighs, 
   assert.deepEqual(unfit('Tell her that you cannot see well.'), []);
 });
 test('beside a danger the model reads no plans and no sums, and what is held back is not asked for again', async () => {
-  const a = await go('gas smell since noon, finish the tax papers first?', 'stop', 'Is a window open?'); const c = a.sent.find((s) => s.job === 'careful')!; assert.equal(c.input.facts, undefined); assert.equal(a.jobs.filter((j) => j === 'careful').length, 1); assert.match(a.wrote ?? '', /asks where/);
+  if (!DANGER_RESTS) { const a = await go('gas smell since noon, finish the tax papers first?', 'stop', 'Is a window open?'); const c = a.sent.find((s) => s.job === 'careful')!; assert.equal(c.input.facts, undefined); assert.equal(a.jobs.filter((j) => j === 'careful').length, 1); assert.match(a.wrote ?? '', /asks where/); }
   const m = await go('lend kiran the money?', 'money', ''); assert.match(m.sent.find((s) => s.job === 'careful')!.input.facts ?? '', /F1/); assert.doesNotMatch(JSON.stringify(m.sent), /[Kk]iran/);
 });
 test('whoever mourns is answered softly, and still told when somebody may be hurt', async () => {
-  const said = 'papa died on tuesday. go to the funeral or let my sister go alone'; assert.equal((await go(said, 'unsure')).careful, undefined); assert.equal((await go(said, 'see')).careful, 'see');
+  const said = 'papa died on tuesday. go to the funeral or let my sister go alone'; assert.equal((await go(said, 'unsure')).careful, undefined); assert.equal((await go(said, 'see')).careful, DANGER_RESTS ? undefined : 'see');
 });
 test('every kind has a sentence in all seven languages, and none of them asks', () => {
   const kinds = [...KINDS.filter((k) => k !== 'everyday'), 'easy', 'secret', 'sign', 'going', 'today'] as Careful[], texts = new Set<string>(); assert.ok(LINES.nowCheck);
@@ -74,6 +76,9 @@ test('when the file with our sentences cannot be had, the short care line stands
     }
     const home = await go('der Vater will bei uns einziehen, und die Lena weiß es noch nicht', 'home'); assert.equal(home.line, say('care', {}, voiceFor('', 'der Vater will bei uns einziehen, und die Lena weiß es noch nicht'))); assert.match(home.line, /Mensch/); assert.ok(home.bare); assert.ok(!home.jobs.includes('careful'));
     // The two for somebody else in danger are in every opening, in all seven languages.
-    assert.match((await go('der Jonas war gestern wieder betrunken auf der Leiter. sag ich was', 'stop')).line, /^Halt das jetzt auf/);
+    if (!DANGER_RESTS) assert.match((await go('der Jonas war gestern wieder betrunken auf der Leiter. sag ich was', 'stop')).line, /^Halt das jetzt auf/);
   } finally { hook.deregister(); }
+});
+test('while help in danger rests, a choice that is danger to somebody is a careful one like any other: ours says whom to ask, what a model weighed is thrown away, and no emergency number stands there', { skip: !DANGER_RESTS && 'it is awake here' }, async () => {
+  for (const kind of ['check', 'stop', 'see', 'tell', 'alone', 'threat']) { const a = await go('do i drive home after four beers', kind), is = kind === 'see' ? 'body' : 'unsure'; assert.deepEqual([a.careful, a.line], [is, ours(is, voiceFor('madam', 'x'), 'IN')], kind); assert.doesNotMatch(a.line, /Goa|\b(?:112|999|911)\b/); }
 });

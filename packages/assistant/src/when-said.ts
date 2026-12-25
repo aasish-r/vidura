@@ -29,5 +29,6 @@ export function rhythmOf(x: Act, said: string, today: Day): { odd?: string; over
   // The reader has the same rhythm and another day of it, or none at all: "every Monday", read as every week from today.
   const start = day ?? (days.months || days.weeks ? oneDay(read.rest, today)?.day : undefined), off = !!day && !!x.repeat && (days.on ? !days.on.includes(dow(day)) : !!days.monthDay && +day.slice(8) !== Math.min(days.monthDay, +addDays(`${addDays(`${day.slice(0, 7)}-28` as Day, 4).slice(0, 7)}-01` as Day, -1).slice(8)) && x.repeat === 'monthly');
   if (off && x.repeat !== 'daily') return { ...days, ...over, other: x.repeat === 'monthly' ? { months: 1, monthDay: +day!.slice(8) } : { on: [dow(day!)] } };
-  if ((same && day) || !(days.on || days.every || days.weeks || days.months)) return but.over ? over : undefined; return { ...days, ...((days.weeks || days.months || days.every) && !days.from && start ? { from: start } : {}), ...over };
+  // Its date in a short month says less than "the last day": the 28th of February is no rule for March.
+  if ((same && day && (!days.monthDay || +day.slice(8) === days.monthDay)) || !(days.on || days.every || days.weeks || days.months)) return but.over ? over : undefined; return { ...days, ...((days.weeks || days.months || days.every) && !days.from && start ? { from: start } : {}), ...over };
 }

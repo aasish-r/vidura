@@ -105,3 +105,12 @@ test('the page turns with the minute of the clock: a tablet of 20:00 can be mark
   test.skip(look !== 'light', 'the clock has no look'); await clock(page, '2026-12-17T19:59:45'); await page.goto('/'); await button(page, 'Madam').click(); await tell(page, 'Metformin at 8 pm every day', /20:00/); await day(page, '2026-12-17');
   const now = page.locator('.now .time'), taken = button(page, 'Taken: Metformin, 20:00'); await expect(now).toHaveText('19:59'); await expect(taken).toHaveCount(0); await expect(now).toHaveText('20:00', { timeout: 18_000 }); await expect(taken).toBeVisible({ timeout: 1000 });
 });
+
+test('that medicines are still being tested stands under the answer and on the page of the medicine, small and at 7 to 1, and not on the day', async ({ page, look }, info) => {
+  if (look === 'large' || look === 'zoomed') await grow(page, look);
+  const line = page.locator('main .still-tested'), picture = (name: string) => page.screenshot({ path: `pictures/${info.project.name}/${name}.png` }), readable = async () => { const all = await contrasts(line); expect(all.length).toBe(1); expect(all[0][1]).toBeGreaterThanOrEqual(7); await fits(page); };
+  await clock(page, '2026-12-17T10:00'); await page.goto('/'); await button(page, 'Madam').click(); await tell(page, 'Metformin at 8 pm every day', /20:00/); await expect(line).toHaveText('Vidura is still being tested. Do not rely on it alone for medicines yet. Please keep your usual alarm as well.'); await readable(); await picture('TestedFirst');
+  await tell(page, 'Did I take the Metformin?', 'Did I take the Metformin?'); await expect(line).toHaveText('Vidura is still being tested. Do not rely on it alone for medicines yet.'); await readable(); await picture('TestedAsked');
+  await day(page, '2026-12-17'); await expect(line).toHaveCount(0); await page.locator('.day-row').filter({ hasText: 'Metformin' }).first().getByRole('link').click(); await expect(line).toBeVisible(); await readable(); await picture('TestedPage');
+  await tell(page, 'Buy milk', 'Buy milk'); await expect(page.locator('main .turn')).toContainText('Buy milk'); await expect(line).toHaveCount(0);
+});

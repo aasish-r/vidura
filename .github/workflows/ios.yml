@@ -1,0 +1,44 @@
+# The iPhone app, built and tried in the simulator. By hand only: a Mac is scarce, and every other team waits for the same ones.
+name: iPhone
+on:
+  workflow_dispatch:
+    inputs:
+      only: { description: 'Only these tests, for example ViduraTests or ViduraUITests/WalkTests', type: string, default: '' }
+permissions: { contents: read }
+concurrency: { group: 'ios-${{ github.ref }}', cancel-in-progress: true }
+jobs:
+  simulator:
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      # Not the shared step for packages: a Mac has no `timeout`.
+      - name: The page, and what the shell needs beside it
+        timeout-minutes: 6
+        run: npm ci --ignore-scripts && npm run build -w apps/web && node apps/ios/build.ts
+      - name: Build
+        timeout-minutes: 20
+        working-directory: apps/ios
+        run: |
+          xcodebuild -version; xcrun simctl list runtimes | tail -3
+          xcodebuild build-for-testing -project Vidura.xcodeproj -scheme Vidura -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- ONLY_ACTIVE_ARCH=YES ARCHS=x86_64 -quiet
+      - name: Boot a simulated iPhone
+        timeout-minutes: 15
+        run: |
+          id=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;const k=Object.keys(d).filter(k=>/iOS/.test(k)&&d[k].some(x=>/iPhone/.test(x.name))).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).pop();console.error(k);console.log(d[k].find(x=>/iPhone/.test(x.name)).udid)')
+          echo "PHONE=$id" >> "$GITHUB_ENV"; xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" -b
+      - name: Try it
+        timeout-minutes: 25
+        working-directory: apps/ios
+        env: { ONLY: '${{ inputs.only }}' }
+        run: xcodebuild test-without-building -project Vidura.xcodeproj -scheme Vidura -destination "id=$PHONE" -derivedDataPath build -resultBundlePath build/result.xcresult ${ONLY:+"-only-testing:$ONLY"}
+      - name: What it looked like
+        if: ${{ !cancelled() }}
+        working-directory: apps/ios
+        run: xcrun xcresulttool export attachments --path build/result.xcresult --output-path build/pictures || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with: { name: iphone, path: apps/ios/build/pictures, retention-days: 7, if-no-files-found: ignore }

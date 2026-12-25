@@ -1802,6 +1802,14 @@ const BREAKS = [
   ["every night that was not seen is last night", "packages/engine/src/answers/day.ts", "d === c.today ? L.sleepNotSeen : L.nightNotSeen", "L.sleepNotSeen", "views", "another day says how far away it is"],
   ["what may be said for a day names a weekday that is nearer", "packages/engine/src/answers/day.ts", "dayNo(d) - dayNo(c.today) < 7 ? weekday(d)", "dayNo(d) - dayNo(c.today) < 99 ? weekday(d)", "views", "another day says how far away it is"],
   ["a day that is over is still to come", "packages/engine/src/lines.ts", "`in ${n} days` : `${-n} days ago`", "`in ${n} days` : `in ${-n} days`", "views", "another day says how far away it is"],
+  // ---- Medicines are still being tested (#84, e)
+  ["nothing says that medicines are still being tested", "packages/engine/src/tested.ts", "const TESTED: boolean = false;", "const TESTED: boolean = true;", "tested", "every answer about a medicine says"],
+  ["an answer that filed nothing does not say that medicines are being tested", "packages/engine/src/answers/said.ts", "(!!r.medicine || ", "(false || ", "tested", "every answer about a medicine says"],
+  ["every answer says that medicines are being tested", "packages/engine/src/answers/said.ts", "stillTested(r.state !== 'reading' && r.state !== 'care' && (", "stillTested(r.state !== 'reading' && (true || ", "tested", "nothing else says it"],
+  ["the line about testing is in English for everybody", "packages/engine/src/tested.ts", "...(v ?? { lang: 'en' as const })", "lang: 'en' as const", "tested", "in the language of the sentence"],
+  ["every ring says that medicines are being tested", "packages/engine/src/agenda.ts", "about, title: text, locked: text, buttons", "about, title: text, body: 'Vidura is still being tested.', locked: text, buttons", "tested", "no ring and no locked screen"],
+  ["nobody is asked to keep the usual alarm", "packages/engine/src/tested.ts", "testing: first ? ", "testing: false ? ", "tested", "with the first medicine, and only then"],
+  ["every medicine asks to keep the usual alarm", "packages/engine/src/answers/said.ts", "own.length > 0 && !c.s.things", "own.length > 0 || !c.s.things", "tested", "with the first medicine, and only then"],
 ];
 
 const REAL = ['windows', 'silent'], testOf = (file) => file === 'windows' ? 'packages/engine/e2e/forget.mjs' : file === 'silent' ? 'packages/engine/e2e/silent.mjs' : file.startsWith('../') ? `packages/${file.slice(3).replace('/', '/test/')}.test.ts` : `packages/engine/test/${file}.test.ts`;

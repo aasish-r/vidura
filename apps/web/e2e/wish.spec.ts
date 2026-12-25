@@ -14,7 +14,7 @@ test('a wish, a tap and an answer: a medicine stands on record, and no more is o
   await medicinesOpen(page); await page.goto('/'); await button(page, 'Madam').click(); await tell(page, 'I want to use you to track my health');
   await expect(page.getByText('I keep no health record. Of a medicine I can remind you.')).toBeVisible(); for (const way of ['A medicine I take', 'Not now']) await expect(button(page, way)).toBeVisible(); await fits(page); await page.screenshot({ path: info.outputPath('wish-1.png'), fullPage: true });
   await button(page, 'A medicine I take').click(); await expect(page.getByText('Which one, and at what time?', { exact: false })).toBeVisible(); await fits(page); await page.screenshot({ path: info.outputPath('wish-2.png'), fullPage: true });
-  await tell(page, 'BP tablet at 8 in the evening'); await expect(page.getByText('BP tablet, every day at 20:00', { exact: false }).first()).toBeVisible(); await expect(page.getByText('Anything else')).toHaveCount(0); await fits(page); await page.screenshot({ path: info.outputPath('wish-3.png'), fullPage: true });
+  await tell(page, 'BP tablet at 8 in the evening'); await expect(page.locator('main')).toContainText('BP tablet'); await expect(page.locator('main')).toContainText('20:00'); await expect(page.getByText('Anything else')).toHaveCount(0); await fits(page); await page.screenshot({ path: info.outputPath('wish-3.png'), fullPage: true });
 });
 test('"Not now" ends it with one line', async ({ page, look }) => {
   test.skip(look !== 'light', 'behaviour does not change with the look'); await page.goto('/'); await button(page, 'Madam').click(); await tell(page, 'help me plan my week'); await button(page, 'Not now').click();

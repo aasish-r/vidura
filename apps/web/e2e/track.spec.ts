@@ -215,7 +215,8 @@ test('the reader of PDFs is fetched when a PDF is handed over, and not before', 
     await bar(page).fill('Paid 240 for lunch'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice')).toBeVisible();
     await page.goto(`${s.at}/#/track`); await expect(page.getByRole('main')).toBeVisible(); await page.goto(`${s.at}/#/notes`); await expect(page.getByRole('main')).toContainText('Paid 240 for lunch'); await expect.poll(rules, 'an opening has fetched what it fetches after the first day').toBeGreaterThan(0); await page.waitForTimeout(3000);
     expect(reader(), 'nobody has handed over a PDF').toEqual([]);
-    await choose(page, { name: 'december.pdf', mimeType: 'application/pdf', buffer: pdf() }); await expect(page.getByRole('list', { name: 'Handed over' }), 'it has been read').toContainText('Which account is this, ending 1234?', { timeout: 20_000 });
+    await page.goto(`${s.at}/#/track`);
+    await choose(page, { name: 'december.pdf', mimeType: 'application/pdf', buffer: pdf() }); await expect(page.getByRole('list', { name: 'Handed over' }), 'it has been read').toContainText('18 entries', { timeout: 20_000 });
     expect(reader()).toEqual(['paper-rules', 'pdf', 'pdf-thread']);
   } finally { await s.close(); }
 });

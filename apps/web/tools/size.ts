@@ -59,6 +59,7 @@ const PARTS: Part[] = [
   // A mark needs none of it, so it does not come with the row above.
   { what: SILENT, when: 'when one is moved, stopped or begun again', is: /^silent-/, most: 4_000, without: [PAPER, GATE, DOSE, MEANT] },
   { what: RIGHT, when: 'when one is moved, ended or put right, or comes again', is: /^right-one-/, most: 20_000, without: [PAPER, GATE] },
+  { what: 'which days of it are cancelled or moved', when: 'when one is moved, ended or put right', is: /^which-days-/, most: 6_000, without: [PAPER, GATE, RIGHT] },
   { what: 'a payment that is on record already', when: 'when one that comes again is said', is: /^said-again-/, most: 4_000, without: [PAPER, GATE] },
   { what: 'the day of a reminder, read by the phone alone', when: 'when its words are not the plain ones', is: /^when-timed-/, most: 11_000, without: [PAPER, GATE] },
   { what: 'the days of a medicine that is not every day’s', when: 'when an hour is said for one', is: /^keeps-days-/, most: 6_000, without: [PAPER, GATE, DOSE, MEANT, SILENT] },

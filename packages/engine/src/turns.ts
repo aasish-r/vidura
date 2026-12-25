@@ -4,7 +4,7 @@ import { askedAbout } from './called.ts';
 import { mustNot } from './must-not.ts';
 import { ruleText } from './answers/rows.ts';
 import { dosesNow, oftenOf, ringsNow } from './doses.ts';
-import { addDays, canon, type Day, deviceOf, doseName, EVENED, type Future, givesWay, type Happening, type Id, instant, isDose, isTask, isThing, mins, type Rec, sentField, type Stamp, type Thing, wall, goesBy } from '@vidura/core';
+import { addDays, canon, type Day, deviceOf, doseName, EVENED, type Future, givesWay, type Happening, type Id, instant, isDose, isTask, isThing, mins, type Rec, sentField, spotOf, type Stamp, type Thing, wall, goesBy } from '@vidura/core';
 import { type Deed, again, type Answer, blank, fillIndia, lacksIndia, NoTable, type Hands, type Input, type JobName, type Me, type Medicine, type Named, notTold, type Option, say, sealed, type Standing, type Sent, settle, type Took, turn, type Voice, type Why, type Wished, without, WRITES, type Asks, asTask, type Pending, voiceFor, carePage, dangerAtOnce, keepable, secrets } from '@vidura/assistant';
 import { COMMON_PLACE, reminds } from '@vidura/assistant/remind';
 import type { Done, FutureCard, Go, Turn } from './api.ts';
@@ -16,6 +16,7 @@ import { idsFrom } from './made-of.ts';
 import { upper, weekday } from './format.ts';
 import { L, SEALS } from './lines.ts';
 import { earlier, named, notFor } from './look.ts';
+import { dayEnds } from './near.ts';
 import { openHours } from './open-hour.ts';
 import { paysNow } from './pays.ts';
 import { countryOf, currencyOf } from './place.ts';
@@ -247,6 +248,8 @@ export function turnsOf(o: Told): Turns {
     if (r.weigh) return pickWay(id, key);
     // Nobody will read it, and it need not stay a dead end: it becomes a task, with the day and the hour that can be read here.
     const task = key === 'task' && r.state === 'kept' && isHeld(h) && !!h.text;
+    // "I am there now" is true only once the phone has said where that is. Without it nothing is claimed, and the hour stands.
+    const there = key === 'here' ? (r.question?.options as Option[] | undefined)?.find((x) => x.key === 'here')?.deeds?.[0]?.byPlace?.name : undefined; if (there && ![...o.ctx().s.things('place')].some((t) => t.name === there && spotOf(t))) key = 'later';
     const option = r.question?.options.find((x) => x.key === key); if (!task && (!option || r.state !== 'asking')) return { ok: false };
     // It does something this version has never heard of. Nothing is written, so the question stays open for the one that knows (proposal 040).
     if (option && beyond(option as Option)) return { ok: false, line: L.asideNewer() };
@@ -341,7 +344,7 @@ function meOf(o: Told, id: Id, here: Go | undefined, at: { day: Day; now: string
   const open = things.filter((t) => (isTask(t) || (t.role === 'rhythm' && !goesBy(t.serves, 'sleep') && t.give !== 'hold') || t.role === 'goal') && t.state !== 'done' && t.state !== 'dropped').sort((a, b) => ((b.made ?? '') + b.id < (a.made ?? '') + a.id ? -1 : 1));
   const asked = askedBy(c, id), inCare = here?.to === 'care' || (here?.to === 'turn' && replyOf(s.get(here.id) as Happening | undefined)?.state === 'care');
   return {
-    now: c.now, today: c.today, zone: o.zone, currency: currencyOf(s, o.locale, o.zone), country: countryOf(o.locale, o.zone), address: c.address, ...(name ? { name } : {}), people, places: things.filter((t) => t.role === 'place' && !COMMON_PLACE.test(t.name)).map((t) => t.name),
+    now: c.now, today: c.today, zone: o.zone, currency: currencyOf(s, o.locale, o.zone), country: countryOf(o.locale, o.zone), address: c.address, ...(name ? { name } : {}), people, places: things.filter((t) => t.role === 'place' && !COMMON_PLACE.test(t.name)).map((t) => t.name), where: { can: c.place.kind !== 'phone' ? 'cannot' : c.place.where === 'yes' ? 'here' : c.place.where ?? 'cannot', all: things.filter((t) => t.role === 'place' && t.state !== 'dropped').map((t) => ({ id: t.id, name: t.name, ...(spotOf(t) ? { known: true as const } : {}), ...(t.asked ? { asked: t.asked } : {}) })), ...((end) => (end ? { end } : {}))(dayEnds(c)) },
     hours: hours ? `${hours.on?.length === 5 && !hours.on.includes(0) && !hours.on.includes(6) ? 'Monday to Friday' : (hours.on ?? []).map((d) => weekday(addDays('2026-12-20', d))).join(', ')} ${hours.at} to ${clockAt(mins(hours.at!) + (hours.minutes ?? 0))}` : '',
     rules: rules.map((t) => t.name), open: open.map((t) => ({ id: t.id, name: t.name })),
     medicines: medicinesOf(c),
@@ -360,7 +363,7 @@ const NEEDS: Record<Pending['need'], true> = { amount: true, day: true, who: tru
 /** A button that does nothing this version knows, and something that it does not. */
 const DEEDS: ReadonlySet<string> = new Set([...WRITES, 'plan_day', 'plan_week', 'address'] satisfies Deed['do'][]);
 /** Everything a deed can say here. A new meaning comes as a new field, so the types ask for each one, and a deed with any other is not done by halves (#97, proposal 047). */
-const FIELDS: Record<keyof Deed, true> = { do: true, what: true, gloss: true, who: true, money: true, measure: true, when: true, repeat: true, days: true, id: true, dose: true, turn: true, turns: true, from: true, off: true, pause: true, but: true, note: true, another: true, replaces: true, rests: true, stays: true, everyDay: true, beside: true, was: true, anyDay: true, part: true, owes: true, flow: true, left: true, picked: true, all: true, resumes: true, goesOn: true, clause: true, heard: true };
+const FIELDS: Record<keyof Deed, true> = { do: true, what: true, gloss: true, who: true, money: true, measure: true, when: true, repeat: true, days: true, id: true, dose: true, turn: true, turns: true, from: true, off: true, pause: true, but: true, note: true, another: true, replaces: true, rests: true, stays: true, everyDay: true, beside: true, was: true, anyDay: true, part: true, owes: true, flow: true, left: true, picked: true, all: true, resumes: true, goesOn: true, clause: true, byPlace: true, heard: true };
 const WHEN: Record<keyof Deed['when'], true> = { day: true, week: true, month: true, at: true, part: true, untilDay: true, untilAt: true }, OFTEN: Record<keyof NonNullable<Deed['days']>, true> = { on: true, every: true, weeks: true, months: true, monthDay: true };
 const only = (o: object | undefined, known: object): boolean => Object.keys(o ?? {}).every((f) => Object.hasOwn(known, f));
 const newerDeed = (d: Deed): boolean => !DEEDS.has(d.do) || !only(d, FIELDS) || !only(d.when, WHEN) || !only(d.days, OFTEN);

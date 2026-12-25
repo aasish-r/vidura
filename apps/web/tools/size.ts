@@ -53,7 +53,9 @@ const PARTS: Part[] = [
   { what: 'whose words are whose', when: 'when several things are said in one breath', is: /^own-words-/, most: 5_000, without: [GATE] },
   { what: 'a medicine and an hour, taken apart', when: 'with the gate, when a medicine is spoken of', is: /^dose-said-/, most: 20_000, without: [PAPER, GATE] },
   { what: 'that a tablet was taken, in plain words', when: 'with a medicine on record', is: /^said-taken-/, most: 7_000, without: [PAPER, GATE] },
-  { what: 'what a wish needs', when: 'with the first sentence', is: /^wish-/, most: 45_000 },
+  { what: 'what a wish needs', when: 'with the first sentence', is: /^wish-/, most: 50_000 },
+  { what: "all of today's tablets", when: 'when that is the answer to the question', is: /^todays-/, most: 3_000, without: [PAPER, GATE, DOSE] },
+  { what: 'a task made of a sentence', when: 'when somebody asks for that', is: /^as-task-/, most: 3_000, without: [PAPER, GATE, DOSE] },
   { what: DOSE, when: 'with a medicine on record, or when one is asked about', is: /^dose-asked-/, most: 30_000, without: [PAPER, GATE] },
   // If one of these two does not come, nothing is stopped or moved and it rings on. The answers about a dose are there already: they come with every sentence once a medicine is on record.
   { what: MEANT, when: 'before a medicine is stopped, moved or marked', is: /^who-meant-/, most: 10_000, without: [PAPER, GATE, DOSE] },
@@ -62,6 +64,7 @@ const PARTS: Part[] = [
   { what: SILENT, when: 'when one is moved, stopped or begun again', is: /^silent-/, most: 4_000, without: [PAPER, GATE, DOSE, MEANT] },
   { what: RIGHT, when: 'when one is moved, ended or put right, or comes again', is: /^right-one-/, most: 20_000, without: [PAPER, GATE] },
   { what: 'the days that are ended or moved', when: 'with the row above, when a thing was found', is: /^which-days-/, most: 8_000, without: [PAPER, GATE, RIGHT] },
+  { what: 'the reading of a place', when: 'when a sentence names one', is: /^by-place-turn-/, most: 25_000, without: [PAPER, GATE] },
   { what: NAMELESS, when: 'when an amount is asked about, or a choice is', is: /^nameless-/, most: 14_000 },
   { what: 'what a question is answered with', when: 'when one is asked', is: /^answered-/, most: 8_000, without: [PAPER, GATE, DOSE, NAMELESS, CHOICE] },
   { what: 'the two futures of a choice', when: 'when one is weighed, or its card is tapped', is: /^choices-/, most: 8_000 },

@@ -4,6 +4,15 @@ Read `docs/design/philosophy.md` in full before your first change. It is the pro
 
 Then read `docs/architecture.md` (how it is built, who may import what, what the first release holds) and the lead's rulings on the board.
 
+## One line: `main`
+
+The owner wants finished work in one place, not scattered (25 December 2026).
+
+- Start from `main`, go back to `main` by a push of your own, delete your branch the same minute. No step, trial or shared branches beside it. A branch older than two days is joined or deleted.
+- Join when `npm run check` and the tests of what you touched are green on your machine. The long runs start by themselves on `main`. If it gets red through you, mending it comes first.
+- What is not ready joins switched off. A clash is settled so that both sides keep what they do; no test is dropped to get through.
+- What is online is a commit of `main` that is green in all six kinds, put there by the lead.
+
 ## Product rules that settle most arguments
 
 1. Three kinds of record only: **thing**, **happening**, **effect**. A feature that needs a fourth kind means the model is wrong.

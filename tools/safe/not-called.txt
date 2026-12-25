@@ -2,9 +2,9 @@
 # `node tools/safe/called.ts` is red for whatever is missing here, and for a line that is no longer true. A line here is a debt and not a permission: #127 was one for three days before anybody saw it.
 
 # Waits for its half in the app
-packages/sync/src/sync.ts sendFile: the app does not send files yet, #127
-packages/sync/src/sync.ts getFile: the app does not fetch files yet, #127
-packages/sync/src/sync.ts dropFile: the app does not take files out of the bucket one by one yet, #127
+packages/sync/src/sync.ts Sync.sendFile: the app does not send files yet, #127
+packages/sync/src/sync.ts Sync.getFile: the app does not fetch files yet, #127
+packages/sync/src/sync.ts Sync.dropFile: the app does not take files out of the bucket one by one yet, #127
 packages/money/src/mail-file.ts proposeMail: mail is not read yet, #78
 packages/money/src/mail.ts readMail: mail is not read yet, #78
 packages/money/src/mail.ts check: mail is not read yet, #78
@@ -19,10 +19,14 @@ packages/assistant/src/guess.ts intact: the sealed guess has no page yet, #128
 packages/assistant/src/guess.ts mayOffer: the sealed guess has no page yet, #128
 packages/assistant/src/guess.ts stillAsk: the sealed guess has no page yet, #128
 packages/core/src/coach.ts choose: the coach judges a step and does not choose the next one yet, #128
+apps/web/src/parts/words.tsx Segmented: its place is "who sees it" on a kept record, which comes with sharing, #128
 packages/core/src/futures.ts agreed: sharing with somebody else is not in the app yet, #128
-packages/core/src/store.ts wire: sharing with somebody else is not in the app yet, #128
+packages/core/src/store.ts Store.wire: sharing with somebody else is not in the app yet, #128
 packages/crypto/src/shared.ts rotate: sharing with somebody else is not in the app yet, #128
 packages/crypto/src/shared.ts leave: sharing with somebody else is not in the app yet, #128
+packages/crypto/src/shared.ts inviteEntry: sharing with somebody else is not in the app yet, #128
+packages/crypto/src/shared.ts claim: sharing with somebody else is not in the app yet, #128
+packages/crypto/src/shared.ts sealShared: sharing with somebody else is not in the app yet, #128
 packages/crypto/src/shared.ts openShared: sharing with somebody else is not in the app yet, #128
 
 # Another part does the same work today; whoever has time takes one of the two out, #128
@@ -35,6 +39,7 @@ packages/core/src/screens.ts known: the engine's own page of what is known
 packages/core/src/search.ts SQL: the engine has its own tables for the search
 packages/crypto/src/holders.ts lockSeed: the engine locks a browser's seeds by itself (browser.ts)
 packages/crypto/src/holders.ts openSeed: the engine opens a browser's seeds by itself (browser.ts)
+packages/crypto/src/holders.ts databaseKey: the engine makes the key of the records on a device by itself
 packages/money/src/money.ts convert: no page turns one currency into another, and a sum keeps its own
 packages/assistant/src/jobs.ts LIMITS: the vault counts by its own list
 
@@ -46,11 +51,12 @@ packages/engine/src/keys.ts STEPS: the gate's test tries every step that is in i
 packages/assistant/src/amounts.ts cutsIn: counts needless questions, evals/heard/slips.mjs
 packages/assistant/src/relay.ts worst: the paid evaluations keep their cap by it
 packages/core/src/meera.ts world: the example life, as tests and evaluations begin it
+packages/crypto/src/bytes.ts hex: writes the published test vectors
+packages/crypto/src/server.ts newChallenge: for the tests' server; the vault makes its own (challenge.ts)
 packages/crypto/src/bytes.ts unhex: reads the published test vectors
 packages/crypto/src/ring.ts replay: a ring worked out from its whole history, to hold the short way against
 packages/sync/src/account.ts Declined: what a test's phone throws; the app knows it by its message
-packages/sync/src/account.ts guest: the rules look at the ring itself; tests ask here
-packages/sync/src/memory.ts MemoryServer: a server in memory, for tests
+packages/sync/src/account.ts Account.guest: the rules look at the ring itself; tests ask here
 packages/sync/src/protocol.ts PER_MINUTE: the tests' server counts by it, and a test holds the real one against it
 packages/sync/src/protocol.ts CALLS: a test goes through every call there is
 

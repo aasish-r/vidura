@@ -1,5 +1,20 @@
 # The unblocker's page
 
+## The 14:05 round, closed 15:16 UTC, 25 December
+
+| | Before | After |
+| --- | --- | --- |
+| "Don't remind me to call Kiran", 11 ways to begin it, five ends each, no model | a new errand that rings | 55 of 55 off, with Undo |
+| "Don't remind me to take my tablet", one on record | "Nothing rings for this", and it rang | asked |
+| Reds on `main` d078e1af without an owner | 0 | 0 |
+
+- **#137 is on `build/issue-137` 0225ad73,** with G1 in it, and not in `main`. The 15:05 round joins it with five others. First thing: look whether it is in, and close #137.
+- **The critical path was one line of joins:** C2, V1, G1, each with ten minutes of checking, 14:04 to 15:13. Nobody else could join for 69 minutes. The 15:05 round's way, six as one, is the answer to try again.
+- **Not begun, by the LEAD's word of 14:30:** 069, a reader on 067.
+- **Learned:** three test runs side by side with the servers' tests cost more than one after the other: one limit of 5 seconds broke, and the half suites took 12 minutes, not 6. "Don't" holds "don", two in Marathi. A list to which everybody adds at the top joins without a clash and keeps lines that the other side took out: put a new row beside its neighbour.
+
+---
+
 ## Round 57 (09:05), closed 11:35 UTC, 25 December
 
 | | Before | After |

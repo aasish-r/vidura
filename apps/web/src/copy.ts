@@ -52,7 +52,7 @@ export const COPY = {
   wordForWordSent: 'What went, word for word', openIt: 'Open it', connect: 'Connect', turnOff: (name: string) => `${name} is on. Turn it off`,
   /** The calendar in a browser (decision 200). `asks` is said before Google's page opens. */
   google: {
-    title: 'What Google will ask', note: 'Meetings and appointments, from Google', goOn: 'Go on to Google', notNow: 'Not now', again: 'Read again', stop: 'Stop reading it',
+    title: 'What Google will ask', note: 'Meetings and appointments, from Google', busy: 'Reading your calendar', goOn: 'Go on to Google', notNow: 'Not now', again: 'Read again', stop: 'Stop reading it',
     asks: [
       'Google asks whether Vidura may see the events on calendars you own. I read your main one for the next 90 days: names, days and hours. Of invitations I also read your own answer, and take only what you accepted.',
       'I change nothing there. I do not read who else is invited, where it is or what is written in it. Calendars that belong to somebody else, such as your work’s, are not read here.',

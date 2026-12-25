@@ -13,6 +13,7 @@ const BREAKS = [
   ['a question to Google is good twice', 'src/google.ts', ' sessionStorage.removeItem(ASKED); }', ' }', 'good for one answer'],
   ['a wider leave than the one asked for is taken', 'src/google.ts', 'one(\'scope\') !== LEAVE', '!one(\'scope\').includes(LEAVE)', 'another leave than the one'],
   ['the page keeps its right to speak to Google', 'src/google.ts', 'history.replaceState(null, \'\', \'/#/reads\'); location.reload();', 'location.hash = \'#/reads\';', 'the leave is nowhere'],
+  ['the page that closes takes the words meant for the next one', 'src/google.ts', 'if (passing) return undefined; ', '', 'what is said waits for the next page'],
   ['the leave is kept beside the question', 'src/google.ts', '  return { how, leave: one(\'access_token\') };', '  sessionStorage.setItem(\'google-leave\', one(\'access_token\')); return { how, leave: one(\'access_token\') };', 'the leave is nowhere'],
   ['Google\'s calendar is offered where Google does not come back to', 'src/google-on.ts', 'at && at === location.origin ?', 'at ?', 'switched off, or at another address'],
   ['the worker that keeps the files answers where Google comes back', 'src/sw.ts', '  if (asked.replace(/\\/$/, \'\') === NEVER) return;\n  if (name === PAGE', '  if (asked === NEVER || name === PAGE', 'it leaves the address alone'],

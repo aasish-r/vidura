@@ -36,11 +36,13 @@ function answer(): { how: How; leave?: string; line?: string } {
 /** The end of it: what came of it is said by an app that was loaded afresh and can no longer speak to Google. */
 function afresh(x: Came): void { try { sessionStorage.setItem(CAME, JSON.stringify(x)); } catch { /* then it is not said */ } history.replaceState(null, '', '/#/reads'); location.reload(); }
 /** Once, for the row. */
-export function cameBack(): Came | undefined { try { const s = sessionStorage.getItem(CAME); sessionStorage.removeItem(CAME); const m = s ? JSON.parse(s) as Record<string, unknown> : {}; return typeof m.line === 'string' ? { line: m.line, ...(m.there ? { there: true as const } : {}) } : undefined; } catch { return undefined; } }
+export function cameBack(): Came | undefined { if (passing) return undefined; try { const s = sessionStorage.getItem(CAME); sessionStorage.removeItem(CAME); const m = s ? JSON.parse(s) as Record<string, unknown> : {}; return typeof m.line === 'string' ? { line: m.line, ...(m.there ? { there: true as const } : {}) } : undefined; } catch { return undefined; } }
 
-let back: ReturnType<typeof answer> | undefined;
+let back: ReturnType<typeof answer> | undefined, passing = false;
+/** This page came back from Google and is about to be loaded afresh. It offers nothing, and what is to be said is for the page after it. */
+export const isPassing = (): boolean => passing;
 /** `first`: what the page was fetching already. A load that is cut off is a mistake nobody caught, in Safari. */
-export async function turnedAway(first: Promise<unknown>): Promise<void> { back = answer(); if (back.leave) return; await first.catch(() => {}); afresh({ line: back.line!, ...(back.how === 'stop' ? { there: true } : {}) }); await new Promise(() => {}); }
+export async function turnedAway(first: Promise<unknown>): Promise<void> { passing = true; back = answer(); if (back.leave) return; await first.catch(() => {}); afresh({ line: back.line!, ...(back.how === 'stop' ? { there: true } : {}) }); await new Promise(() => {}); }
 /** Back from Google with the leave. `engine`: the records, once they are open. */
 export async function fromGoogle(engine: Promise<Engine>): Promise<void> {
   const how = back?.how; let leave = back?.leave; back = undefined; if (!leave) return; go({ to: 'reads' }, { replace: true });

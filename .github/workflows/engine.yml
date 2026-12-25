@@ -51,7 +51,7 @@ jobs:
       - run: node packages/engine/tools/breaks.mjs
         env: { SHARE: '${{ matrix.share }}/4' }
   # An Intel Mac: one comes within seconds or a few minutes, where the arm64 ones did not come at all in more than half of our tries (docs/testing.md). It works 8 to 18 minutes, so it runs only when what lies between the engine and the browser's files has changed:
-  # after a push, since the push before. Started by hand on a team's branch, since it left trial/next. By hand anywhere else it always runs, so the joined code meets the Mac.
+  # after a push, since the push before. Started by hand on a team's branch, since it left main. By hand anywhere else it always runs, so the joined code meets the Mac.
   changed:
     runs-on: ubuntu-latest
     outputs: { store: '${{ steps.look.outputs.store }}' }
@@ -63,8 +63,8 @@ jobs:
         run: |
           from=$BEFORE
           if [ "$EVENT" = workflow_dispatch ]; then
-            case "$BRANCH" in build/first|build/ui) team=no ;; build/*) team=yes ;; *) team=no ;; esac
-            if [ "$MAC" = true ] || [ "$team" = no ] || ! from=$(git merge-base origin/trial/next HEAD); then echo store=yes >> "$GITHUB_OUTPUT"; exit 0; fi
+            case "$BRANCH" in build/*) team=yes ;; *) team=no ;; esac
+            if [ "$MAC" = true ] || [ "$team" = no ] || ! from=$(git merge-base origin/main HEAD); then echo store=yes >> "$GITHUB_OUTPUT"; exit 0; fi
           fi
           git cat-file -e "$from" 2>/dev/null || from=HEAD~1
           git diff --quiet "$from" HEAD -- packages/engine/src/worker.ts packages/engine/src/browser.ts packages/engine/src/client.ts packages/engine/vendor packages/engine/e2e || echo store=yes >> "$GITHUB_OUTPUT"

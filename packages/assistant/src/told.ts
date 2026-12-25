@@ -61,9 +61,10 @@ const HERE = /[?？¿؟]|^\W*(?:(?:ok(?:ay)?|hey|hi|so|please|pls|and|go on|now)
 const ABOUT = /(?<!\p{L})(?:him|his|her|hers|she|he|them|their|they|wife|husband|partner|ex|girlfriend|boyfriend|neighbou?rs?|usk[aeio]|unk[aeio]|biwi|pati|ella?|suya?|elle|sie|ihn|ihr|lui|lei|dia|istri|suami)(?!\p{L})/iu;
 const PLEASE = /^\W*(?:(?:ok(?:ay)?|hey|hi|so|please|pls|and)[ ,]+)*(?:(?:can|could|would|will) (?:you|u) (?:please |pls )?(?:go ahead and )?|please go ahead and |go ahead and )?/i;
 const plainly = (s: string): string => s.replace(PLEASE, '').replace(/[ ,]+(?:please|pls)(?=[.!?]*$)/i, '').replace(/[\s.!?¿,]+$/, '').trim();
+/** "Explicit lyrics on my kid's playlist, sort the settings": the English word is no Spanish "explica", and asks for no explanation. */
 /** "Fix my code before the demo", "Take him out of the group chat": people write lists like this. It stands on the list in their own words, and the line says that Vidura does not do it itself. A reminder that never came is not noticed; a task that nobody wanted is one tap from gone. */
 export function onTheList(r: Reading, said: string, today: Day): Reading {
-  const no = r.acts.filter((a) => a.do === 'cannot'), can = (a: Act) => /^(?:message|book|pay)$/.test(a.what) || (a.what === 'other' && said.trim().split(/\s+/).length <= 8 && !HERE.test(said) && !a.who && !ABOUT.test(said));
+  const no = r.acts.filter((a) => a.do === 'cannot'), can = (a: Act) => /^(?:message|book|pay)$/.test(a.what) || (a.what === 'other' && said.trim().split(/\s+/).length <= 9 && !HERE.test(said.replace(/\bexplicit\b/gi, ' ')) && !a.who && !ABOUT.test(said));
   if (!no.length || !no.every(can) || r.acts.some((a) => /^(?:task|event|care|choice|undo|done|move)$/.test(a.do) || /^ask_/.test(a.do))) return r;
   const alone = r.acts.every((a) => a.do === 'cannot' || a.do === 'words' || a.do === 'help'), task = (words: string, a: Act): Act[] => { const t = plainly(words), e = ending(t, today), what = (e?.what && !e.repeat ? e.what : t).slice(0, 200); return what.length < 3 ? [] : [act('task', { what, day: a.day || (!e?.repeat && e?.day) || '', time: a.time || (!e?.repeat && e?.time) || '', until: a.until || (!e?.repeat && e?.until) || '' })]; };
   // Told beside something else: only the part that is the order.

@@ -153,3 +153,48 @@ test('what comes again beside another thing keeps its end and its start', async 
   const a = await read('Water the plants every Monday and Thursday at 8 am, and call Asha every Sunday at 9 pm, both until 14 January', plants({ until: '2027-01-14' }), call('weekly', { until: '2027-01-14' })); assert.equal(a.of(/plants/), '1,4'); assert.equal(dates(a).at(-1), '2027-01-14');
   const b = await read('Water the plants every Monday and Thursday at 8 am from 4 January, and call Asha every Sunday at 9 pm', plants({ day: '2027-01-04' as Act['day'] }), call('weekly')); assert.equal(b.of(/plants/), '1,4'); assert.equal(dates(b)[0], '2027-01-04');
 });
+
+// Issue 110: proposals 059, 061 and 060, and what they must not do.
+const ALIKE = [['Vitamin B12', 'Vitamin D'], ['Vitamin C', 'Vitamin D3'], ['BP tablet', 'vitamin D tablet'], ['BP medicine', 'bone medicine']], exact = (name: string) => new RegExp(`^${name}$`, 'i');
+const both = async (said: string, acts: Some[] | undefined, known: string[], want: Record<string, string>) => {
+  const t = await tell(said, acts, known.flatMap((x) => medicine(x, '07:00'))); await t.yes();
+  for (const [name, days] of Object.entries(want)) assert.equal(t.of(exact(name)), days, `${said} (${acts ? 'a model' : 'alone'}): ${name}, ${t.asked.join(' / ')}`);
+  assert.equal(t.of(/ and |every|except|\d:/i), 'nothing', `${said}: one name for two`); return t;
+};
+test('Vitamin D is not Vitamin B12: names that are alike are told apart, with a model and without', async () => {
+  for (const [day, week] of ALIKE) for (const turned of [false, true]) for (const join of [' and', ', and']) for (const alone of [false, true]) {
+    const d = `${day} every day at 8 pm`, w = `${week} every Sunday at 8 pm`, acts = [M(day, 'daily'), M(week, 'weekly')];
+    await both(`Take ${turned ? w : d}${join} ${turned ? d : w}`, alone ? undefined : turned ? acts.reverse() : acts, [], { [day]: 'daily', [week]: '0' });
+  }
+});
+test('whose words they are is told by the whole name, and by the longer one of two', () => {
+  const full = (what: string) => ({ do: 'task', what, gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' }) as Act;
+  assert.deepEqual([...wordsEach('Take Telma every day at 8 pm and Telma H every Sunday at 9 pm', [full('Telma'), full('Telma H')])], ['Take Telma every day at 8 pm', 'Telma H every Sunday at 9 pm']);
+  assert.deepEqual([...wordsEach('Take Telma H every Sunday at 9 pm, and Telma every day at 8 pm', [full('Take Telma H'), full('Take Telma')])], ['Take Telma H every Sunday at 9 pm', 'Telma every day at 8 pm']);
+});
+test('where a reader slips, a weekly medicine with a name like the other one is not filed for every day', async () => {
+  for (const [day, week] of ALIKE) for (const said of [`Next Sunday take ${week} at 8 pm and ${day} every day at 9 pm`, `Take ${week} at 8 pm and ${day} at 9 pm, both on Sundays`, `Every Sunday take ${week} at 8 pm and ${day} at 9 pm`, `Take ${day} every day at 9 pm and ${week} every day at 8 pm, both except Sunday`, `Take ${day} every day at 9 pm and ${week} every day at 8 pm, but not on Sundays`]) for (const m of [{ repeat: 'daily', day: '' }, { repeat: '', day: 'sun' }] as Partial<Act>[]) {
+    const [a, b] = [M(day, 'daily', { time: '21:00' }), M(week, 'daily', m)], t = await read(said, ...(said.indexOf(week) < said.indexOf(day) ? [b, a] : [a, b])); assert.notEqual(t.of(exact(week)), 'daily', `${said} ${JSON.stringify(m)}`);
+  }
+});
+test('each medicine is looked at alone: two rhythms side by side are two, on record or not, with a model and without', async () => {
+  const w = M('Methotrexate', 'weekly'), rest = '1,2,3,4,5,6';
+  for (const known of [[], ['Folic acid', 'Methotrexate']]) for (const alone of [false, true]) for (const [a, act, days] of [
+    ['Folic acid every day except Sunday at 8 pm', M('Folic acid', 'daily'), rest], ['Folic acid every day but Sunday at 8 pm', M('Folic acid', 'daily'), rest], ['Folic acid every day at 8 pm except Sunday', M('Folic acid', 'daily'), rest],
+    ['Folic acid every Monday at 9 am', M('Folic acid', 'weekly', { day: 'mon', time: '09:00' }), '1'], ['Folic acid every Sunday at 9 am', M('Folic acid', 'weekly', { time: '09:00' }), '0'], ['Folic acid daily at 8 am', M('Folic acid', 'daily', { time: '08:00' }), 'daily'],
+  ] as [string, Some, string][]) for (const turned of [false, true]) {
+    const b = turned ? 'Methotrexate on Sundays at 8 pm' : 'Methotrexate every Sunday at 8 pm';
+    await both(`Take ${turned ? b : a} and ${turned ? a : b}`, alone ? undefined : turned ? [w, act] : [act, w], known, { 'Folic acid': days, Methotrexate: '0' });
+  }
+});
+test('an exception that may be meant for both takes no day from anybody unasked', async () => {
+  const a = M('Folic acid', 'daily', { time: '21:00' });
+  for (const [said, m] of [['Take Folic acid every day at 9 pm and Methotrexate every Sunday and Monday at 8 pm, both except Sunday', 'weekly'], ['Take Methotrexate every Sunday and Monday at 8 pm and Folic acid every day at 9 pm except Sunday', 'weekly'], ['Take Methotrexate every evening at 8 pm and Folic acid every day at 9 pm except Sunday', 'daily'], ['Take Methotrexate every day at 8 pm and Folic acid every day at 9 pm except Sunday', 'daily']] as const) {
+    const w = M('Methotrexate', m), t = await read(said, ...(said.startsWith('Take Folic') ? [a, w] : [w, a])); assert.equal(t.of(/./), 'nothing', said); assert.ok((await t.turn()).question, said);
+  }
+});
+test('a Yes that opens another question is not lost: every question keeps its buttons, and what waited comes after it', async () => {
+  const t = await tell('Take Alendronate every Sunday at 9 am and Metformin every day at 8', [M('Alendronate', 'weekly', { time: '09:00' }), M('Metformin', 'daily', { time: '08:00' })], medicine('Alendronate', '07:00')), asked: string[] = [];
+  for (let i = 0; i < 5; i++) { const v = await t.turn(), q = v.question; assert.ok(!/\?/.test(v.line ?? ''), `a question without its buttons: ${v.line}`); if (!q) break; asked.push(q.text); await t.e.run({ do: 'choose', turn: v.id, key: q.options[0].key }); await t.e.idle(); }
+  assert.equal(asked.length, 3, asked.join(' / ')); assert.match(asked[1], /instead/); assert.equal(t.of(/Alendronate/), '0'); assert.equal(t.at(/Alendronate/).includes('09:00'), true); assert.equal(t.of(/Metformin/), 'daily');
+});

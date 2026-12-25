@@ -315,7 +315,7 @@ async function drugAlone(text: string, h: Hands): Promise<Answer | undefined> {
   const me = h.me, meds = me.medicines ?? []; if (/[?？]/.test(text) || text.length > 240 || !(saysMedicine(text) || namesOne(text) || namedIn(text, meds).length)) return undefined;
   const move = await moveAlone(text, h) ?? await stopAlone(text, h); if (move) return move;
   const { takenApart, withoutAsking } = await gate(), bare = withoutAsking(text), s = mealed(plainWords(bare)); if (ERRAND.test(s) || SHOP.test(s) || NOT_TO_TAKE.test(s) || tablet(text, me) === 'device') return undefined;
-  const each = /[,;.] | (?:and|aur) /i.test(bare) && saysWhen(bare) ? (await import('./own-words.ts')).dosesEach(bare, (x) => {
+  const each = /[,;.] | (?:and|aur) /i.test(bare) ? (await import('./own-words.ts')).dosesEach(bare, (x) => {
     const p = takenApart(x, me.today, meds, namesOf(me)), d = p.refused === 'none' ? dosesAlone(p.rest, meds, namesOf(me)) ?? dosesAlone(`remind me ${p.rest}`, meds, namesOf(me)) : undefined;
     return d?.length === 1 && d[0].act.time ? { what: d[0].act.what, time: d[0].act.time, ...(p.days ? { days: p.days } : {}) } : undefined;
   }) : undefined;
@@ -407,6 +407,11 @@ async function secondLook(whole: string, acts: Act[], own: Act[], h: Hands, each
   const said = owned(whole);
   if (NO_HOURS.test(said)) return undefined; const { takenApart } = await gate(), me = h.me, meds = me.medicines ?? [], names = namesOf(me), today = me.today, small = (t: string) => plainWords(t).match(/[\p{L}\p{M}\p{N}]+/gu) ?? [], drug = (t: string) => saysMedicine(t) || namesOne(t) || namedIn(t, meds).length > 0;
   const others = new Set(acts.filter((a) => !own.includes(a)).flatMap((a) => [a.what, a.gloss, a.who, a.amount]).flatMap(small).filter((w) => w.length > 1)), mine = new Set(own.flatMap((a) => [a.what, a.gloss]).flatMap(small));
+  // Several medicines, each with its own words, and nothing behind them that may be meant for all: each is looked at alone. Put together, two rhythms side by side are one that nobody understands (#110).
+  if (each && own.length > 1 && !each.tail) {
+    const its = own.map((a) => each[acts.indexOf(a)] ?? ''), free = (await Promise.all(own.map((a) => daysWords(a, said, each, acts.indexOf(a), h)))).every((x) => x !== said);
+    if (free && (await Promise.all(own.map((a, i) => secondLook(its[i], [a], [a], h)))).every((x) => !x)) return undefined;
+  }
   // A piece of the sentence about something else that was read has its own place: "and paid 600 for dinner".
   // Where it is known whose words are whose, it is the medicines' own ones, and what stands behind them all.
   const words = each && own.every((a) => each[acts.indexOf(a)]) ? [...own.map((a) => each[acts.indexOf(a)]!), ...(each.tail && !own.includes(acts[each.last!]) ? [each.tail] : [])].join(', ') : undefined, part = words ?? (others.size ? said.split(JOINED).filter((x) => drug(x) || !small(x).some((w) => others.has(w))).join(', ') : said), soon = part.replace(SOON, ' ') !== part || onlyNow(!words && (await import('./own-words.ts')).DAILY.test(part) ? said : said.replace(NEXT_DAY, ' ')), left = takenApart(part.replace(SOON, ' '), today, meds, names), kept = words ? (await Promise.all(own.map((a) => daysWords(a, said, each, acts.indexOf(a), h)))).every((x) => x !== said) : !!(left.days || left.often || left.last || left.step || left.once || (await import('./own-words.ts')).DAILY.test(part)), brought = part === said || kept ? {} : daysIn(takenApart(said, today, meds, names)), date = part === said || kept || Object.keys(brought).length ? undefined : (await daysSaid()).oneDay(said, today)?.day, begins = DATE_FIRST.test(said) || !!(each?.tail && (await daysSaid()).oneDay(each.tail, today)), dated = own.some((a) => a.day || a.repeat === 'weekly' || a.repeat === 'monthly'), lent = !left.once && (dated || (begins && own.length === 1)) ? brought.once ?? date : undefined, g = { ...left, ...brought, once: left.once ?? lent };

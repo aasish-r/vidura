@@ -1,5 +1,5 @@
 // Saved answers of a model that no longer fit, because a branch changed what the model is told. `node tools/safe/stale.ts`, in `npm run quick` and `npm run check`.
-// A line and never a red: whoever joins may not start a paid run. It calls no model and spends nothing.
+// Stale answers are a line and no red: whoever joins may not start a paid run. But when they could not be counted it is red, because then nothing was judged. It calls no model and spends nothing.
 // On 25 December 1,836 of them came to `main` with a join, and nobody had seen it before the push.
 import { execFile, execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
@@ -23,7 +23,7 @@ export function say(mine: Counts, before: Counts): string {
 
 const count = async (at: string): Promise<Counts> => Object.fromEntries(await Promise.all(Object.entries(SETS).map(([k, a]) => new Promise<[string, number | undefined]>((done) => { execFile('node', a, { cwd: at, encoding: 'utf8', maxBuffer: 1 << 28 }, (_, out, err) => done([k, read(out, err)])); }))));
 async function main(root: string, ref = 'origin/main'): Promise<void> {
-  const c = changed(root, ref); if (!c) { console.log(`Saved answers: not looked at, because ${ref} is not known here`); return; }
+  const c = changed(root, ref); if (!c) { console.log(`Saved answers: not looked at, because ${ref} is not known here: git fetch origin main`); process.exitCode = 1; return; }
   if (!matters(c.files)) { console.log('Saved answers: nothing they hang on has changed'); return; }
   const mine = await count(root); if (Object.values(mine).every((n) => n === 0)) { console.log('Saved answers: all of them still fit'); return; }
   // Some may have been stale on main already. The commit this branch left main at is asked the same, in a copy of its own.
@@ -33,6 +33,6 @@ async function main(root: string, ref = 'origin/main'): Promise<void> {
     const from = path.join(root, 'node_modules'); try { execFileSync('cp', ['-al', from, at], { stdio: 'pipe' }); } catch { rmSync(path.join(at, 'node_modules'), { recursive: true, force: true }); execFileSync('cp', ['-a', from, at]); }
     before = await count(at);
   } finally { if (existsSync(at)) execFileSync('git', ['worktree', 'remove', '--force', at], { cwd: root, stdio: 'pipe' }); rmSync(home, { recursive: true, force: true }); }
-  console.log(say(mine, before) || 'Saved answers: no more are stale than on main');
+  console.log(say(mine, before) || 'Saved answers: no more are stale than on main'); if ([...Object.values(mine), ...Object.values(before)].includes(undefined)) process.exitCode = 1;
 }
 if (import.meta.main) await main(path.resolve(import.meta.dirname, '../..'), process.argv[2]);

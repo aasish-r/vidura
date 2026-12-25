@@ -80,6 +80,7 @@ Build what `docs/design/` describes. The only outside agent in the design is a p
 - **The owner follows the work on tickets, in plain words,** and not on issue #1. How: [tickets.md](docs/handbook/tickets.md). A question or a wish of the owner's is answered there before you go on.
 - One session owns one branch. Commit early, push often.
 - **Before you take up what is nobody's, look at the board and say in one line that you take it.** Two sessions have mended the same thing at least eight times.
+- **A check that judged nothing is red, and says how many it judged.** The set about danger was green on 25 December while none of its 108 answers fitted any more.
 - **A sentence that went wrong becomes a test, word for word.** Whoever changes how a sentence is read runs `node tools/read-both.ts origin/main` and reads every line that differs, before the long runs.
 - A choice others will live with gets a short record in `docs/decisions/NNN-title.md`: the choice, two or three options weighed, why, what would change our mind. When it promises something, it names the test that holds it: Held by: `path of the test` "a part of its name". `npm run lines` looks whether the test is there.
 - Scratch files go in a folder named after your team. A commit script checks the branch name first.

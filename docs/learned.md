@@ -12,7 +12,9 @@ How a round goes, and where a lesson belongs: [handbook/learning.md](handbook/le
 | `deliberate-breaks` | A runner for deliberate faults that changes no file | Round 1: four times as fast, one void break and one weak test found. Round 2: it no longer leaves an endless test running when it is stopped. Round 4: one more reason for a missed break, from a real case, not tried on an agent. Round 5: a sixth to a quarter faster, same verdicts. Round 8: a fault that cannot be read is `VOID`; before, it could pass as caught | 24 Dec 2026, by L1 |
 | `joining-branches` | A script: which branches clash, and what a merge joined wrongly without a conflict | Round 3: on 92 real merges it found all five with doubled entries, in about two seconds each. An agent without it found the same by hand, so only the script and a page on how to read it are kept | 22 Dec 2026, by L1 |
 
-| `done-means-used` | Before "done": walk from the person's tap to the effect | By the lead, 25 December, from the owner's corrections. Not tried on an agent | 25 Dec 2026, by the lead |
+| `done-means-used` | Before "done": walk from the person's tap to the effect | By the lead, 25 December, from the owner's corrections. Round 13: no difference on the case it was made for, one pair. Kept because the lead wrote it, and proposed to be cut down | 25 Dec 2026, by L1 |
+| `tools/safe/stale.ts`, in `npm run quick` and `check` | Names the saved answers that a change made stale, before the push | Round 13: on the join of the wish it names 1,836, and 108 of them nobody had seen; on V1's join, which made none stale, it says so. Two planted faults | 25 Dec 2026, by L1 |
+| `breaks.mjs --since origin/main` of the engine | Tries the planted faults whose file or test a branch has changed | Round 13: on V1's join of 10:54 it tried 269 of 1,678 in 3 minutes and named exactly the two that had gone blind, 42 minutes before the long run did. It does not see all, see below | 25 Dec 2026, by L1 |
 | `tools/safe/called.ts`, in `npm run lines` | Names what is built and called by no part of the app | Round 12: on 66d6944, online on 23 December, it names the three ways to the bucket that the owner's files waited for. A planted fault is noticed | 25 Dec 2026, by L1 |
 | `tools/safe/held.ts`, one number for one decision | Two teams took the same free number, on the 23rd three times | Round 12: a planted fault is noticed | 25 Dec 2026, by L1 |
 | `tools/safe/workflows.ts`, no branch but `main` in a workflow | A run on `main` was cut off by every push, because a rule named two branches that were gone | Round 12: a planted fault is noticed | 25 Dec 2026, by L1 |
@@ -331,3 +333,22 @@ Asked for by the lead: the handbook on `main`, the standing roles as agents, a c
 **The check for what nobody calls.** Its first version was missed by my own first planted fault: that one had a second caller, so the fault was wrong and not the check. Then two fresh agents read it. Both found that a maker of test vectors and a page for pictures counted as the app, which hid seven more; that an honest push could be stopped when a name is handed on in two steps; and that the rule about branches let `step9` through and stopped a folder. The one with the role `bug-hunter` also found that a method which calls itself counted as called (10 calls, 159 s). The one without named the limits of the check more completely (12 calls, 124 s). All of it is mended or stands in the head of the file.
 
 **Taken out,** because nobody called them, not even a test: five small functions in the core, the assistant and the syncing.
+
+## Round 13, 25 December 2026
+
+**What came twice, or was corrected, and where it stands now**
+
+| What happened | Where it is stopped |
+| --- | --- |
+| Saved answers went stale with a join, known since the 23rd, and `main` was red for hours | check: `tools/safe/stale.ts`, a line before the push |
+| Older planted faults went blind through somebody else's rule, at least seven times on the 23rd, and again on the 25th: four commits before dawn, and five tests through the joins of the day | command: `breaks.mjs --since origin/main`, named in the rule for joining |
+| A check was green and had judged nothing: `care` with stale answers, and four fault runners given a word that no fault has | rule in `AGENTS.md`, step 4 of `deliberate-breaks`; the runners are red now. M1 mends the sets |
+
+**How much `--since` sees.** Six faults that went blind on the 25th, laid against the commit that did it or the nearest join: a changed file names three, the changed test one more, and two are not named ("one for tonight alone", "a night without its hours"). Round 5 threw out choosing by what was touched, because it missed two of five; that holds. It is a quick look before the push and never replaces the whole list.
+
+**`done-means-used`,** one pair on 66d6944e, online on the 23rd: may files in the cloud, "Taken" on a reminder, and a second device be called done? The row about the bucket was taken out of the page first.
+- Both said no to the files, with the same reason: only tests call `sendFile`. 23 calls with it, 21 without.
+- With it, the agent handed over a file in the running app and saw that nothing left the browser. Without it, the agent read more closely and found that two answered tablets share one place in the inbox of the Android app. The one with the page had read the same lines and said "the chain is unbroken".
+- So the page made no difference on its own case, and a walk of one tap does not find what goes wrong at the second.
+
+**Not tried on an agent:** step 4 of `deliberate-breaks`, asked for by the lead.

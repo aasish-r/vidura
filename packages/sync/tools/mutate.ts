@@ -34,6 +34,6 @@ if (broken !== undefined) {
     const by = /^not ok \d+ - (.*)$/m.exec(r.stdout)?.[1] ?? (r.late ? 'a test that never ended' : undefined), loads = /^# pass (?!0)/m.test(r.stdout) || r.late; run++;       // a file that does not even load proves nothing
     if (by && loads) console.log(`caught  ${x.rule}\n          by: ${by}`); else { missed.push(`"${x.rule}": ${by ? 'nothing ran' : 'no test failed'}`); console.log(`MISSED  ${x.rule}`); }
   }
-  console.log(`\n${run} rules broken, ${run - missed.length} caught`);
+  if (!run && !missed.length) { missed.push(`no rule has "${only}" in its name or file, so nothing is proven`); console.log('\n0 rules broken'); } else console.log(`\n${run} rules broken, ${run - missed.length} caught`);
   if (missed.length) { console.log(missed.join('\n')); process.exitCode = 1; }
 }

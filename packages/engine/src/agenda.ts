@@ -39,9 +39,8 @@ function dose(about: string, at: number, day: Day): Entry[] {
 const plain = (about: string, at: number, title: string, clock: string, start: string, g: Go, done?: string): Entry => ({ id: `${about}/${start}`, at, until: at + 3 * HOURS, exact: true, soft: true, about, title, body: clock, locked: L.reminder(clock), buttons: done ? [{ key: 'done', label: done }] : [], go: go(g) });
 const again = (end: number, last: Day): Entry => ({ id: `open/${last}`, at: end + HOURS, until: end + 72 * HOURS, exact: false, title: L.openAgain, locked: L.openAgain, buttons: [], go: go({ to: 'day', day: last }) });
 
-/** Whose a tablet is that was said and is not filed yet: "Amma's", "Papa ki". The rules that read sentences know it better, and are not fetched for this: it holds until the answer is filed. */
-const WHOSE = /^(?:my )?(\p{L}[\p{L}\p{M}]*)(?:['’]s| k[aie])(?!\p{L})/iu;
-const saidOf = (c: Ctx, d: Deed): Tablet => { const name = d.dose || d.what, who = d.who?.name ?? WHOSE.exec(name)?.[1], p = who ? [...c.s.things('person')].find((t) => t.name.toLowerCase() === who.toLowerCase()) : undefined; return { name, ...(who && p?.id !== c.w.me ? { who: p?.name ?? upper(who), key: p?.id ?? who.toLowerCase() } : {}) }; };
+/** Whose a tablet is that was said and is not filed yet: the question was written down with it (`withOwners` in turns.ts). */
+const saidOf = (c: Ctx, d: Deed): Tablet => { const name = d.dose || d.what, who = d.who?.name, p = who ? [...c.s.things('person')].find((t) => t.name.toLowerCase() === who.toLowerCase()) : undefined; return { name, ...(who && p?.id !== c.w.me ? { who: p?.name ?? upper(who), key: p?.id ?? who.toLowerCase() } : {}) }; };
 
 /** What stands in the list at an hour that the person gave it. A place that Vidura found for a task was never asked to ring, and an appointment has its row in the day. */
 function ownHour(c: Ctx, h: Happening): boolean {

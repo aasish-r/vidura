@@ -30,7 +30,8 @@ description: Prove that tests notice when a promise is broken, by putting small 
    - **CRASHED**: the named test never ran, or ran out of time (`--seconds`).
    - **STALE**: the line moved, or the test does not pass with nothing broken. Check that the new line still breaks the same promise.
 
-4. **A test that tries to break in** first shows that it gets in when the lock is broken. Otherwise it may knock at a door that was never there.
+4. **A check that judged nothing is red, and says how many it judged.** Let it find nothing once on purpose (an unknown name, an empty list, saved answers that no longer fit) and look at the exit code. Our check of sentences from people in danger printed "caught 0 of 30" and ended green, because the answers it read had gone stale. Four of our own fault runners said that all was well after a word that no fault has.
+5. **A test that tries to break in** first shows that it gets in when the lock is broken. Otherwise it may knock at a door that was never there.
 
 **The trap:** a runner that calls every failure "noticed". One of our 124 breaks took out the only statement of a loop. The file no longer parsed, no test ran, and the break counted as noticed. Looking at whether the named test ran is not enough: where a test loads the file late, by an `import()` inside it, it fails under its own name. Our next runner fell for that. So each broken file is read once before any test starts.
 

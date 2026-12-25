@@ -9,7 +9,8 @@ import { resolveDay } from './days.ts';
 import type { Answer, Hands, Me, Option, Pending } from './hands.ts';
 import { say, type Voice, voiceFor } from './lines.ts';
 import { blank, Mask } from './mask.ts';
-import { reminds, saysLength } from './remind.ts';
+import { plain, reminds, REFUSED, saysLength, wantsNone } from './remind.ts';
+import { daySaid } from './daywords.ts';
 import { mealed, mealPart, plain as plainWords } from './meals.ts';
 import { otherName, partSaid } from './which.ts';
 import { doseIn, ERRAND, namedIn, namesOne, NOT_TO_TAKE, onlyNow, saysMedicine, SHOP, timesADay } from './medicine.ts';
@@ -26,6 +27,9 @@ import { askTime, atHour, atHours, carryOut, chosen, commit, daysSaid, daysWords
 export async function drugAlone(text: string, h: Hands): Promise<Answer | undefined> {
   const me = h.me, meds = me.medicines ?? [];
   const move = await moveAlone(text, h) ?? await stopAlone(text, h); if (move) return move;
+  // "Don't remind me to take my tablet", with one on record: asked as "Stop reminding me" is. With its name in it, or a day, the answer says how it rings.
+  // An hour is looked for behind these words: "don" is two in Marathi.
+  const of = wantsNone(text) ? plain(text).replace(REFUSED, '') : ''; if (of && !namedIn(text, meds).length && !hoursSaid(of).length && !daySaid(of)) { const a = await stopAlone(`Stop reminding me${of}`, h); if (a) return { ...a, keep: blank(text) }; }
   const { takenApart, withoutAsking } = await gate(), said = text; if (saysLength(text)) text = await (await nearRules())?.soonDose(text, me) ?? text; const bare = withoutAsking(text), s = mealed(plainWords(bare)); if (ERRAND.test(s) || SHOP.test(s) || NOT_TO_TAKE.test(s) || tablet(text, me) === 'device') return undefined;
   const each = /[,;.] | (?:and|aur) /i.test(bare) ? (await import('./own-words.ts')).dosesEach(bare, (x) => {
     const p = takenApart(x, me.today, meds, namesOf(me)), d = p.refused === 'none' ? dosesAlone(p.rest, meds, namesOf(me)) ?? dosesAlone(`remind me ${p.rest}`, meds, namesOf(me)) : undefined;
@@ -69,7 +73,10 @@ async function stopAlone(text: string, h: Hands): Promise<Answer | undefined> {
 const ends = (of: NonNullable<Me['medicines']>, h: Hands, v: Voice): string => { const last = of.map((m) => h.stands?.(m.id)?.last).find((x) => x); return last ? ` ${ringsSay([{ dose: of[0].name, last }], h, v)}` : ''; };
 /** After a no that nobody could carry out. Is it about a medicine that rings, then that is said, and never "Nothing rings for this". */
 function asBefore(said: string, h: Hands): string {
-  const v = plainVoice(voiceFor(h.me.address, said)), of = namedIn(said, h.me.medicines ?? []).filter((m) => m.at), [m] = of; return m && new Set(of.map((x) => fold(x.name))).size === 1 ? say('ringsOn', { thing: m.name, times: [...new Set(of.map((x) => h.f.clock(`${h.me.today}T${x.at!}`)))].sort().join(', ') }, v) + ends(of, h, v) : say('nothingRings', {}, v);
+  const v = plainVoice(voiceFor(h.me.address, said)), meds = (h.me.medicines ?? []).filter((m) => m.at), named = namedIn(said, meds), own = meds.filter((m) => ownerOf(m.name) === undefined), of = named.length || !nobodyNamed(said) ? named : own.length ? own : meds, names = [...new Set(of.map((x) => fold(x.name)))];
+  if (!names.length || (named.length && names.length > 1)) return say('nothingRings', {}, v);
+  // "I changed nothing." stands once, however many ring.
+  return names.map((n, i) => { const one = of.filter((x) => fold(x.name) === n), line = say('ringsOn', { thing: one[0].name, times: [...new Set(one.map((x) => h.f.clock(`${h.me.today}T${x.at!}`)))].sort().join(', ') }, v) + ends(one, h, v); return i ? line.replace(/^[^.]+\. (?=.)/u, '') : line; }).join(' ');
 }
 const OVER = /\b(?:took|taken|missed|forgot|had|ask\w*|side effects?|liya|li thi|kha li)\b/;
 /** Understood word for word: filed, and the line says the whole rule. Anything left over: nothing is filed. It is named, and each button says all that it does. It is never silence and never a guess. */

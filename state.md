@@ -1,5 +1,26 @@
 # The unblocker's page
 
+## The 22:05 round, closed 23:15 UTC, 25 December
+
+| | Before | After |
+| --- | --- | --- |
+| Two medicines behind one "take" with a condition | the second silent, or both one record | each asked, each rings: 1dc6e481, #151 closed |
+| "Do not take Xyzol at 8 am", a name not known | offered, or filed for every day | nothing rings (first row of #152) |
+| `main` in `quick` | red since 7e88cba6 (size) | green, with the keeper |
+| #149 (U3) | waiting for its own check | in, with #151 |
+| The owner's tickets | three `TICKET` lines open | carried over, no reply is waiting |
+
+- **Critical path:** K1, then L1's push tool, V1 `resting`, U2 `calendar-browser`; 079 (U3), V4 `plan-read`, C4 `own-days` (#153). Then all six kinds green on one commit, and the security findings.
+- **First thing next round:** the runs on 1dc6e481: web and Android have not judged #151 and #149.
+- **Free to take:** what is left of #152, #147, #114 point 1.
+- **My mistake:** I asked for `main` for ten minutes at 22:31 and pushed at 23:00. Four teams waited. I had asked before the servers, the sets and the planted faults had run; they found four things. Ask when only the last small check is left, and write the moment it takes longer.
+- **Learned:** hold several to how one ends alone. That one test replaced a list of expected answers and found what the list did not.
+- **Learned:** the test's walker gave up on a question it did not know, and both sides gave up alike, so the test was green on nothing. A comparison needs a count of what really happened.
+- **Learned:** a new road makes older guards blunt. Look for the sentence that only the older one still holds before taking it out: both had one.
+- **Learned:** the servers' tests beside three other runs break their five seconds. Alone they are green.
+
+---
+
 ## The 21:05 round, closed 22:00 UTC, 25 December
 
 | | Before | After |

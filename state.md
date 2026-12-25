@@ -1,23 +1,23 @@
 # The architect: state
 
-**26 December 2026, thirty-fifth round** (from 20:15 UTC on the 25th). Five large joins since the last round. I went into the newest and largest, the plan before and after a new yes (#143), and used it as a person who has just begun: say it, put the phone away, come back on the last day, tick it off. Two things are missing (077, 078). A third, the tick, V4 found and mended while I measured it.
+**26 December 2026, thirty-sixth round** (from 22:15 UTC on the 25th). Both proposals of the last round are in `main`. V1's cut (#142) comes next, so I asked two things: what becomes of a life that was saved online, and does what is left, the plan, stand by itself without a model. The first holds. The second does not: a reminder that repeats has gone silent (079), a plain question about one's own days ends as a note (080), and a bill of every month leaves no trace (081).
 
 ## Read
 
-`main` a1a6f822, then e8d7c00a and 6937b8d0, against c4bebbb5 and what is online (883b9ade) · `build/before-after-main` e96ce8e8 · decisions 190 and 196 · the board from 16:40 to 20:39 UTC · #142, #143, #144, #147 · the open issues.
+`main` 798ff11a, then b66d6499, against what is online (883b9ade) and `build/resting` c794c5f0 · decision 190, `docs/kept.md` · the board from 20:15 to 22:33 UTC · #142, #148, #149 · the open issues.
 
-Both findings were played again on 6937b8d0. With the patch of 077 on e96ce8e8: types, lint, the sizes, and the 1,801 tests of `engine`, none red, 19 skipped.
+079 and 080 were played again on b66d6499. With both patches on 798ff11a: types, and the 2,353 tests of `assistant` and `engine`, none red, one skipped. Not run with them: sizes, lint, planted faults, `same-sentences`, pages.
 
 ## The eight goals
 
-1. **One thing said takes its place in a minute: at risk.** Chores ring now (074). But a task of two hours or more with a last day opens a look ahead, and is nowhere if nobody answers (077). "Dentist because my gum hurts, Friday at 5 pm" is still only a note without a model.
-2. **Three records carry everything: holds.** The plan of a new yes is one thing and a happening for each piece.
-3. **Their life stays theirs: at risk** by the security review's own count (round 18: high 6, medium 8, low 12). I did not look at them. "Give me everything" is gone for now, by the owner's decision, and the app says so when asked.
-4. **Nothing that can hurt: holds for what I looked at.** What is held back rings once (076). Medicines are closed for guests, and none that rings goes silent by it.
-5. **Calm: at risk, a little.** The first look ahead of a new person puts twelve hours of work into one day and says "It fits" (078).
-6. **The right model for each job: holds.** Anthropic's page of 26 December names Opus 5.6, Sonnet 5.6 and Haiku 5.5 as the newest of their tiers; the relay knows all three already. Nothing new to evaluate.
+1. **One thing said takes its place in a minute: at risk.** Telling works. Asking does not: without a model 28 of 32 questions about one's own plan are "I did not understand it" (080).
+2. **Three records carry everything: holds.** Hours of work are a rhythm that holds, money of a plan is an entry that hangs on it. No fourth kind.
+3. **Their life stays theirs: at risk** by the last count of the security review that I read (round 18). I did not look at them. Names of calendar events no longer go to a model (#140), by reading only.
+4. **Nothing that can hurt: broken in one place on `main`, not online.** "Remind me ... every month", left unanswered, never rings (079). #149, #151 and #152 about tablets are being mended.
+5. **Calm: at risk, a little.** The line about allergies still stands before "What do I have on Friday?", also on V1's branch.
+6. **The right model for each job: holds.** Model pages were read earlier on 26 December; not again this round.
 7. **Cloudflare from end to end: holds,** as of the twelfth round.
-8. **Version 0 that can grow: holds.** C2 counts 1,618 of 1,640 KB for an opening after the first cut of #142, and expects some 95 KB back from the second.
+8. **Version 0 that can grow: holds for what I looked at.** Thirteen sentences said to the version online, their whole store given to `main` and to V1's branch: the days, tasks, goals and rings are the same. Issue #9, a saved life in the repository, is still open.
 
 ## Proposals
 
@@ -45,34 +45,37 @@ Both findings were played again on 6937b8d0. With the patch of 077 on e96ce8e8: 
 | [074](proposals/074-a-chore-with-an-hour-rings.md) A chore with an hour rings | before the first invite | **in `main`**, I1, with the 160 sentences |
 | [075](proposals/075-the-appointment-behind-the-page.md) The appointment that opens the help page | part 1 **now**, part 2 before the first invite | part 1 **in `main`**, 48 of 48 by C2's count. Part 2 accepted, C2 builds it after the cut |
 | [076](proposals/076-what-is-held-back-rings-once.md) What is held back rings once | now | **in `main`**, G1, with "pin the notice" |
-| [077](proposals/077-a-look-ahead-nobody-answered.md) A look ahead that nobody answered | **now**, before the next going online | **new**, two hours; one patch is there |
-| [078](proposals/078-nobody-can-say-when-they-work.md) Nobody can say when they work | before the first invite, better with the next version | **new**, about a day |
+| [077](proposals/077-a-look-ahead-nobody-answered.md) A look ahead that nobody answered | **now**, before the next going online | **in `main`** (#148, closed), V4 |
+| [078](proposals/078-nobody-can-say-when-they-work.md) Nobody can say when they work | before the first invite, better with the next version | **in `main`** (#148, closed), V4 |
+| [079](proposals/079-what-repeats-and-nobody-answered.md) "Remind me every month", and nobody answers | **now**, before the next going online | **new**, one word; patch there |
+| [080](proposals/080-ask-about-your-own-days.md) Vidura cannot say what is on Friday | part 2 with the next version, all before the first invite | **new**, a day; patch for the core there |
+| [081](proposals/081-a-promise-every-month.md) The rent of every month is silent, and gone on the 6th | a decision **now** | **new**, half a day; a question to the LEAD |
 
 ## Looked at and found good
 
-- **The reckoning of #143.** With hours of work on record it puts 44 hours where they belong. Kept, undone, asked twice and "Not now" all leave the plan as they should.
-- **V4's mend of the tick:** one piece ticked leaves the rest; the whole ticked frees the hours to come.
-- **Two things in one sentence** ("... and buy milk", "... and remind me on Thursday at 6 pm"): both are filed.
-- **The switch for medicines (decision 190),** by reading: no answer of the server silences a tablet that rings.
+- **An old life in V1's cut.** Everything said online opens, rings and stands where it stood. Before, a payment of every month stood on no day; on V1's branch a new one does.
+- **C2's cut** gives an opening some 100 KB back, and `docs/kept.md` says how to bring the part back.
+- **The work of the second readers.** V4's found on the empty plan what no test had.
 
 ## Seen in passing
 
-- "What do I have on Friday?" without a model, when "Dentist because my gum hurts, Friday at 5 pm" is in Notes, is answered with a line about allergies: "gum" is taken for food. Online too. It should leave with the allergy work (V1).
-- The ticket of #143 says that "Can I take Friday off?" works. It does so only where hours of work are on record (078).
+- An old bill of every month, told online, stands on no page of its own after V1's cut. It can be found by its words. Only the owner can have one.
+- "Plan tomorrow" with one task that does not fit answers "No placed. One did not fit."
+- "Remind me to back up my laptop every week" is asked "Which day?", and that question never rings, online neither.
 
 ## Learned
 
-- **A feature that is tested on the example life is tested on a person who has everything.** Ask of each: who writes the record that it reads, and has a person who began today got one?
-- **A page that files nothing until a tap** needs the same three questions as a question does: where does it wait, when does it ring, when does it go?
+- **What is asked is tested as little as it is thought of.** The sets hold 55 questions about Kiran's allergy and three about a day. When a part is taken out, count what the tests of the part that stays really ask.
+- **A lost ring is found by playing the version online beside `main`,** and not by the tests: they were green with the fault and without it.
 
 ## Not looked at
 
-A browser, Android, a phone, a real model: the readings in 077 were given by hand. The security findings, the servers. Two devices with one open look. `resting`, `first-page`, `issue-118`, `calendar-titles`, `page-language`. The sentence "I work Monday to Friday" with the real reader.
+A browser, Android, a phone, a real model: readings were given by hand. The security findings, the servers. An older app beside a newer one with a plan in pieces. `resting` beyond the sentences above; `issue-151`, `month-days`, `calendar-browser`, K1's branch.
 
 ## Next time
 
-1. `main` after V1's and C2's second joins: can anything that rests still be reached?
-2. The first week of an invited person in English, with medicines closed, from the first page on (#145).
-3. An older app beside a newer one: a plan in pieces, ticked on the older one.
+1. `main` after V1's join: can anything that rests still be reached, and does what is said there about money stay true?
+2. An older app beside a newer one: a plan in pieces, and hours of work, changed on the older one.
+3. The first week of an invited person in English, with medicines closed (#145).
 4. The servers (goal 7).
 5. Anthropic's model pages, once on 27 December.

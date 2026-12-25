@@ -1,0 +1,13 @@
+diff --git a/packages/engine/src/open-hour.ts b/packages/engine/src/open-hour.ts
+index ec1402d05..14ab04ad2 100644
+--- a/packages/engine/src/open-hour.ts
++++ b/packages/engine/src/open-hour.ts
+@@ -38,7 +38,7 @@ export function openHours(c: Ctx): { open: OpenHour[]; over: string[] } {
+ const saidSince = (c: Ctx, h: Happening, p: Dose): boolean => c.s.things('rhythm').some((t) => !!t.rule?.at && t.state !== 'dropped' && isDose(c.s, t) && (t.made ?? '') >= h.when.start! && sameDose(doseName(c.s, t), p.deed.dose || p.deed.what));
+ 
+ /** What stands on the list and does not ring: is it still there, still to be done, and has it no hour yet? Moved, done or taken back, it needs no question any more. */
+-const stillSilent = (c: Ctx, h: Happening, p: Dose): boolean => c.s.witnessedBy(h.id).some((t) => isThing(t) && (t.role === 'task' || t.role === undefined) && !p.beside?.some((d) => d.what.toLowerCase() === t.name.toLowerCase()) && t.state !== 'done' && t.state !== 'dropped' && !t.rule?.at && !c.s.touching(t.id).some((x) => x.thing === t.id && (x.state === 'done' || (x.state === 'planned' && !!x.when.start)))) || c.s.witnessedBy(h.id).some((x) => !isThing(x) && x.state === 'planned' && !x.thing && !x.when.start);
++const stillSilent = (c: Ctx, h: Happening, p: Dose): boolean => c.s.witnessedBy(h.id).some((t) => isThing(t) && (t.role === 'task' || t.role === 'rhythm' || t.role === undefined) && !p.beside?.some((d) => d.what.toLowerCase() === t.name.toLowerCase()) && t.state !== 'done' && t.state !== 'dropped' && !t.rule?.at && !c.s.touching(t.id).some((x) => x.thing === t.id && (x.state === 'done' || (x.state === 'planned' && !!x.when.start)))) || c.s.witnessedBy(h.id).some((x) => !isThing(x) && x.state === 'planned' && !x.thing && !x.when.start);
+ /** What rings, with no name in it: "You asked me to remind you at 6. Morning or evening?" */
+ function words(c: Ctx, hours: string[], p: Dose | undefined): string {
+   const twice = hours.length === 2 && Math.abs(+hours[0].slice(0, 2) - +hours[1].slice(0, 2)) === 12 && hours[0].slice(3) === hours[1].slice(3), sorted = [...hours].sort(), n = +sorted[0]?.slice(0, 2) || 12, m = sorted[0]?.slice(3), at = m === '00' ? `${n}` : `${n}:${m}`;

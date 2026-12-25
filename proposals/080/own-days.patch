@@ -1,0 +1,109 @@
+diff --git a/packages/assistant/src/answered.ts b/packages/assistant/src/answered.ts
+index d49c7b478..f06d93a9c 100644
+--- a/packages/assistant/src/answered.ts
++++ b/packages/assistant/src/answered.ts
+@@ -62,7 +62,7 @@ export async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v
+   const seen: Looked = { found: [], sums: [], missing: [] }, words = q[0].what || said, any = () => seen.found.length || seen.sums.length;
+   const meds = h.me.medicines ?? [], rules = meds.length || saysMedicine(said) || namesOne(said) ? await doseRules() : undefined; if (meds.length && !rules) return { ...a, state: 'kept', line: say('failed', {}, quiet), again: true };
+   const tells = !!rules?.asksTook(said) && (rules.askedOf(owned(said), meds).length > 0 || q.some((x) => saysMedicine(`${x.what} ${usual(said, meds)}`))), dosing = tells ? rules!.daysAsked(usual(said, meds), h.me.today, h.me.now) : undefined, w = q[0].when;
+-  const mine = tells ? [] : namedIn(owned(said), meds).map((m) => m.name), look = async (x: Query) => { const l = await h.look(mine.length ? { ...x, mine } : x); seen.found.push(...l.found); seen.sums.push(...l.sums); seen.missing.push(...l.missing); if (l.apart) seen.apart ??= l.apart; if (l.never) seen.never ??= l.never; if (l.must) seen.must ??= l.must; };
++  const mine = tells ? [] : namedIn(owned(said), meds).map((m) => m.name), look = async (x: Query) => { const l = await h.look(mine.length ? { ...x, mine } : x); seen.found.push(...l.found); seen.sums.push(...l.sums); seen.missing.push(...l.missing); if (l.days) seen.days = true; if (l.apart) seen.apart ??= l.apart; if (l.never) seen.never ??= l.never; if (l.must) seen.must ??= l.must; };
+   // Whether a tablet was taken is the most dangerous sentence Vidura says, so no model says it, and no yes and no no stands in it: only what is on record, with its name, its day and its hour (decision 151).
+   if (dosing) {
+     const last = !h.me.doseDay && rules!.asksWhen(said, dosing), days = h.me.doseDay ? [h.me.doseDay] : dosing.days.length ? dosing.days : [w.day ?? h.me.today];
+diff --git a/packages/assistant/src/hands.ts b/packages/assistant/src/hands.ts
+index bd26d25ed..dfa2d4ff6 100644
+--- a/packages/assistant/src/hands.ts
++++ b/packages/assistant/src/hands.ts
+@@ -87,7 +87,7 @@ export interface Found { id: Id; at: Day; from: 'said' | 'note' | 'known' | 'rec
+ export interface Sum { value: string; kind: 'an amount' | 'a count' | 'a length of time' | 'a day' | 'a reading'; covers: string; of?: Id[]; theirs?: string }
+ /** `look`: no warning was seen, and there is something to look through. */
+ export interface MustNot { warn: string[]; lifted: string[]; asked: boolean; ids?: Id[]; twins?: { name: string; n: number }; look?: { who?: string; me?: true }; likely?: true; /** It has no word of what was asked: said before the weighing, or (`idle`) only where there is nothing to weigh. */ beside?: 'said' | 'idle'; /** Several were asked about, and of these no warning is on record. */ others?: { who?: string; look: boolean }[]; /** Something that is not shown may speak of an allergy. Then nobody says that nothing was told. */ unsure?: true }
+-export interface Looked { found: Found[]; sums: Sum[]; missing: string[]; /** One fact, as two devices corrected it apart. */ apart?: string[]; /** What somebody must not have: all of it. Answered as it is, by code. */ never?: MustNot; /** Warnings that went along with an answer about something else. They stand before it, word for word. */ must?: string[]; dose?: DoseSeen }
++export interface Looked { /** The rows are what stands on the days that were asked about, and not what a search found. */ days?: true; found: Found[]; sums: Sum[]; missing: string[]; /** One fact, as two devices corrected it apart. */ apart?: string[]; /** What somebody must not have: all of it. Answered as it is, by code. */ never?: MustNot; /** Warnings that went along with an answer about something else. They stand before it, word for word. */ must?: string[]; dose?: DoseSeen }
+ /** Every dose on record around the days that are asked about, of every medicine, and `open`: what was said since and nobody read. Which of them the question means is decided by its words (dose-asked.ts).
+  *  `day`: the calendar's day of its hour, `at`. `loose`: written down as taken without a medicine that rings, or on a day it was not due. `last`: the last mark of each, when they asked for that. */
+ export interface DoseSeen { doses: { name: string; day: Day; at?: Wall; state: 'planned' | 'done' | 'skipped'; took?: Wall; loose?: true }[]; open: Unread[]; last?: true }
+diff --git a/packages/assistant/src/reader.ts b/packages/assistant/src/reader.ts
+index 183ec2375..e3811c82c 100644
+--- a/packages/assistant/src/reader.ts
++++ b/packages/assistant/src/reader.ts
+@@ -32,6 +32,7 @@ const command = (a: Act | null, more: Partial<Read> = {}): Read => ({ acts: a ?
+ 
+ /** "Get my records" alone may be an errand, so those two words need the rest beside them. */
+ const EXPORT = new RegExp(String.raw`^(?:please )?(?:(?:can|could|will|would) you |(?:can|could|may) i |how (?:do|can|could) i |i (?:want|need|wish|would like|'?d like) to |let me |i want )?(?:please )?(?:(?:export|download|give me|send me) ALL(?: out)?(?: REST)?|(?:get|take) ALL(?: out)? REST)(?: please)?$`.replaceAll('ALL', '(?:everything|(?:all )?(?:of )?my (?:data|records))').replaceAll('REST', '(?:with me|as (?:a )?files?|(?:to|in|into) (?:a )?files?)'));
++const ASKED = '(?:today|tomorrow|yesterday|(?:this |next )?(?:week|(?:mon|tues|wednes|thurs|fri|satur|sun)day))';
+ const COMMANDS: [RegExp, () => Read][] = [
+   [/^(undo|undo (that|it|this|all|all of it|the last one)|put it back|take (that|it) back|wapas kar(o| do)|pehle jaisa kar do)$/, () => command(act('undo'))],
+   [/^(what now|what next|what should i do( now)?|now what|ab kya|ab kya karu+n?|abhi kya karu+n?|kya karu+n? ab|(?:¿ ?)?y ahora qué|e agora|et maintenant|was jetzt|e adesso)$/, () => command(act('plan_now'))],
+@@ -185,6 +186,8 @@ export function read(raw: string, o: { open?: string[]; name?: string; address?:
+   for (const [re, make] of COMMANDS) if (re.test(s)) return make();
+   const address = addressAsked(raw, o.name, o.address); if (address !== undefined) return command(null, { address });
+   const dose = s.match(/^did i (?:already )?take (?!too |more |double )(?:my |the )?(it|(?:[\p{L}-]+ ){0,3}(?:tablets?|pills?|medicines?|capsules?|drops|syrup|insulin|inhaler|injection))(?: today| already| yet| this morning)?$/u); if (dose) return command(act('ask_records', { what: dose[1] === 'it' ? 'medicine' : dose[1], day: 'today' }));
++  // A question about their own days is answered from their days, without a model: it says nothing and asks nothing of anybody.
++  const plan = s.match(new RegExp(`^(?:what(?: do i have| have i got|'?s| is)(?: on)?(?: my (?:plan|day|week|calendar))?(?: like)?|do i have anything(?: on)?|am i free|do i have time|show(?: me)?(?: my)?)(?: (?:on|for))? (${ASKED})(?: morning| afternoon| evening)?$`, 'u')); if (plan) return command(act('ask_records', { day: plan[1].replace(/^(this|next) /, '$1-').replace(/^this-(?!week)/, '') }));
+   const about = s.match(/^what did i say about (?:the |my )?(.{2,40}?)$/); if (about && !LOOSE.test(about[1])) return command(act('ask_words', { what: about[1] }));
+   if (/^(add|invite|share (this |it )?with) (my )?(wife|husband|partner|mother|father|mom|mum|dad|brother|sister|family|[\p{Lu}][\p{Ll}]+)$/u.test(raw.trim().replace(/[.!]+$/, '').replace(/^Add/, 'add').replace(/^Invite/, 'invite').replace(/^Share/, 'share'))) return command(act('cannot', { what: 'share' }));
+   // A medicine first: any other pattern would make an errand of "Metformin at 8 after breakfast".
+diff --git a/packages/assistant/src/speak.ts b/packages/assistant/src/speak.ts
+index 78fec6bad..9b6311ef5 100644
+--- a/packages/assistant/src/speak.ts
++++ b/packages/assistant/src/speak.ts
+@@ -271,14 +271,15 @@ export async function recall(asked: string, looked: Looked, h: Hands, mask: Mask
+     const unseen = l.missing.length ? ` ${say('gapToo', { days: unknown() }, plainVoice(speaker))}` : '', covers = mask.show(putIn(hidden('C1', s.covers, true, s.theirs)[0], values)).text; return v.other || v.lang === 'hi' ? say('figureAlone', { value }, speaker) + unseen : say('firstFigure', { value, covers: cap(covers.replace(/[.]$/, '')) }, speaker) + unseen;
+   };
+   const lost = mask.mourned || grief(`${said} ${found.map((f) => f.text).join(' ')}`), gentle = lost || tender(`${said} ${found.map((f) => f.text).join(' ')} ${l.sums.map((s) => s.covers).join(' ')}`), speaker = gentle ? plainVoice(v) : v, all = [...found.map((f) => f.id)];
++  /** What stands on the days that were asked about, each with its hour: one alone would sound as if it were all. */
++  const listed = (): string => { const sorted = [...found].sort((a, b) => (`${a.at} ${a.text}` < `${b.at} ${b.text}` ? -1 : 1)).slice(0, 12), days = [...new Set(sorted.map((f) => f.at.slice(0, 10) as Day))]; return days.map((d) => say('plainRecord', { day: cap(moment(d, today, { ...o, exact: true }).text), text: sorted.filter((f) => f.at.slice(0, 10) === d).map((f) => tame(one(f.text, 120))).join('; ') }, plainVoice(speaker)).replace(/[.]$/, '')).join('. ') + '.'; };
+   // Nothing but events of the calendar: the device answers from its own records, and nobody else is asked.
+   if (found.length && found.every((f) => f.theirs) && l.sums.every((s) => s.theirs)) {
+-    const sorted = [...found].sort((a, b) => (`${a.at} ${a.text}` < `${b.at} ${b.text}` ? -1 : 1)).slice(0, 6), days = [...new Set(sorted.map((f) => f.at.slice(0, 10) as Day))];
+-    return { line: l.sums.length ? firstFigure() : days.map((d) => say('plainRecord', { day: cap(moment(d, today, { ...o, exact: true }).text), text: sorted.filter((f) => f.at.slice(0, 10) === d).map((f) => tame(one(f.text, 120))).join('; ') }, plainVoice(speaker))).join('. '), show: all, none: false };
++    return { line: l.sums.length ? firstFigure() : listed(), show: all, none: false };
+   }
+   const r = await send('recall', { question: asks(mask.hide(said), mask), found: lines(rows, 6000), sums: lines(sums, 1200), missing: lines(missing, 400), lang: LANG(v).replace(' or English', ''), mood: mood(gentle, lost) },
+     [...found.map((f, row) => ({ field: 'found', row, of: [f.id] })), ...l.sums.map((s, row) => ({ field: 'sums', row, of: s.of ?? [] }))]);
+-  const below = { line: firstFigure(), show: all, none: !l.sums.length && !found.length }; if (!r.ok) return { ...below, why: r.why };
++  const below = { line: looked.days && found.length > 1 && !l.sums.length ? listed() : firstFigure(), show: all, none: !l.sums.length && !found.length }; if (!r.ok) return { ...below, why: r.why };
+   const got = r.out as { line?: unknown; show?: unknown; enough?: unknown; tongue?: unknown }, tongue = typeof got?.tongue === 'string' ? got.tongue.slice(0, 30) : '', written = (typeof got?.line === 'string' ? got.line.trim() : '').replace(/\bI have nothing (?:from|for|on|about) (?=\{M\d+\})/g, 'I know nothing about '), put = mask.show(written), shown = { ...put, text: v.other ? put.text : readable(put.text) };
+   const faults = [...(await checking()).lineFaults(written, Object.keys(values), quotes, [...quotes, ...hints, mask.hide(said), daysNamed(said, daysIn(v.other ?? v.reads, tongue))], lang), ...shown.bad, ...(stale(written.replace(/["“][^"”]*["”]/g, '')) ? ['a day out of an old note'] : []), ...(LIKE_ZERO.test(written) ? ['a gap that sounds like zero'] : []), ...(callsTheirs(written, found, strings(got?.show)) ? ['calls the words of somebody else their own'] : []), ...(strays(shown.text, lang ?? 'en') ? ['another language'] : []), ...wayOut(fill(shown.text, values, speaker, lang), found.filter((f) => f.from !== 'record').map((f) => f.text).join(' | ')), ...readsOut(fill(shown.text, values, speaker, lang), found.filter((f) => f.from === 'record').map((f) => f.text))]; if (faults.length) return { ...below, tongue, why: faults.join('; ') };
+   return { tongue, line: fill(shown.text, values, speaker, lang), show: strings(got.show).flatMap((id) => found[+id.slice(1) - 1] && id[0] === 'R' ? [found[+id.slice(1) - 1].id] : []), none: String(got.enough).toLowerCase() === 'no' };
+diff --git a/packages/engine/src/look-up.ts b/packages/engine/src/look-up.ts
+index 7bd332a45..19de64451 100644
+--- a/packages/engine/src/look-up.ts
++++ b/packages/engine/src/look-up.ts
+@@ -29,7 +29,7 @@ const SPEND = /\b(spen[dt]|spending|kharch\w*|paid|cost|expenses?)\b/i, WHEN = /
+ 
+ /** `not`: the sentence that asks. */
+ export function look(c: Ctx, q: Query, not?: Id): Looked & { ask?: Thing['ask'] } {
+-  let ask: Thing['ask']; const out = notFor(c, q.said), found: Found[] = [], sums: Sum[] = [], missing: string[] = [], { a, b, said, given } = stretch(c, q), what = [q.what, q.who?.name].filter(Boolean).join(' '), who = askedAbout(c, q), all = `${q.said} ${q.what}`, until = b < c.today ? b : c.today;
++  let ask: Thing['ask']; const out = notFor(c, q.said), found: Found[] = [], sums: Sum[] = [], missing: string[] = []; let whole = false; const { a, b, said, given } = stretch(c, q), what = [q.what, q.who?.name].filter(Boolean).join(' '), who = askedAbout(c, q), all = `${q.said} ${q.what}`, until = b < c.today ? b : c.today;
+   const words = (from: Found['from'][], fits: (r: Rec) => boolean = () => true) => { for (const h of best(what || q.said, search(c, what || q.said, { from, ...(not ? { not } : {}) })).filter((x) => !out.has(x.r.id) && fits(x.r) && !others(c, who, x.r)).filter((x) => !given || (x.at >= a && x.at <= b)).slice(0, 30)) found.push({ id: h.r.id, at: h.at, from: h.from, text: textOf(h), ...by(h.r), ...event(h.r) }); };
+   /** An event's name was written by somebody else, perhaps. It is shown here, and a model never hears it (#140). */
+   const event = (r: Rec): { theirs?: string } => (!isThing(r) && inCalendar(r) && nameOf(c.s, r) ? { theirs: nameOf(c.s, r) } : {});
+@@ -65,13 +65,14 @@ export function look(c: Ctx, q: Query, not?: Id): Looked & { ask?: Thing['ask']
+     if (line) ask = { of: line.line!.shape === 'sum' ? (line.line!.unit === 'count' ? 'count' : 'sum') : 'level', thing: line.id, per: line.line!.shape === 'sum' ? 'month' : 'week' };
+     if (line && line.line!.kind !== 'spend') lineSums(c, line, { a, b: until, said, given }, sums, missing);
+     else if (money || line) spendSums(c, goesBy(line?.id, 'spending') ? undefined : line, q, { a, b: until, said }, sums, found, row);
+-    else if (FREE.test(all) && given) { for (let d = a < c.today ? c.today : a; d <= b && sums.length < 7; d = addDays(d, 1)) sums.push({ value: strip(c, d).spoken.replace(/ free$/, ''), kind: 'a length of time', covers: `free on ${c.f.day(d, { long: true })}, outside sleep, work and what is planned` }); }
++    else if (FREE.test(all) && given && strip(c, a < c.today ? c.today : a).parts.some((x) => x.kind === 'sleep')) { for (let d = a < c.today ? c.today : a; d <= b && sums.length < 7; d = addDays(d, 1)) sums.push({ value: strip(c, d).spoken.replace(/ free$/, ''), kind: 'a length of time', covers: `free on ${c.f.day(d, { long: true })}, outside sleep, work and what is planned` }); }
+     else if (WAITED.test(all)) for (const t of noDay(c.s, c.w.me, c.today).filter((t) => t.made).sort((x, y) => (x.made! < y.made! ? -1 : 1)).slice(0, 3)) found.push({ id: t.id, at: livedOn(c.w, t.made!), from: 'record', text: `${t.name}. No day yet` });
+     else {
+       const coming = q.what && WHEN.test(all) && !PASSED.test(q.said) ? next(c, what, (r) => theirs(c, who, r)) : undefined, h = q.what && !coming ? last(c, q.what, (r) => theirs(c, who, r)) : undefined;
+       if (coming) { sums.push({ value: spoken(c.f, coming.when.day, c.today), kind: 'a day', covers: nameOf(c.s, coming), of: [coming.id], ...event(coming) }); found.push(row(coming)); }
+       else if (h && WHEN.test(all)) { sums.push({ value: spoken(c.f, h.when.day, c.today), kind: 'a day', covers: `the last time: ${nameOf(c.s, h)}`, of: [h.id], ...event(h) }); found.push(row(h)); }
+-      else if (given && (OPEN.test(all) || !q.what)) for (const x of c.s.between(a, b).filter((x) => x.act === 'do' && x.state !== 'skipped' && nameOf(c.s, x) && !goesBy(c.s.find(x.thing)?.serves, 'sleep')).slice(0, 30)) found.push(row(x));
++      else if (given && (OPEN.test(all) || !q.what)) { whole = true; for (const x of c.s.between(a, b).filter((x) => x.act === 'do' && x.state !== 'skipped' && c.s.find(x.thing)?.give !== 'hold' && nameOf(c.s, x) && !goesBy(c.s.find(x.thing)?.serves, 'sleep')).slice(0, 30)) found.push(row(x));
++        for (const t of c.s.things('task')) if (t.state === 'open' && t.due && t.due.day >= a && t.due.day <= b && !found.some((f) => c.s.get(f.id) && (c.s.get(f.id) as Happening).thing === t.id)) found.push({ id: t.id, at: t.due.day, from: 'record', text: `${t.name}, last day` }); }
+       else { words(['record', 'said', 'note', 'known']); for (const f of found.slice(0, 5)) { const t = c.s.find(f.id), d = t && isTask(t) ? nextDay(c, t)?.when.day ?? t.due?.day : undefined; if (d) f.text += `, ${spoken(c.f, d, c.today)}`; } }
+     }
+   }
+@@ -80,7 +81,7 @@ export function look(c: Ctx, q: Query, not?: Id): Looked & { ask?: Thing['ask']
+   // Thirty are shown and handed on. The oldest of the others make room, and never a warning.
+   if (along?.warn.length && found.length > 30) { const keep = new Set(along.ids); let over = found.length - 30; found.sort((x, y) => (x.at + x.id < y.at + y.id ? -1 : 1)); found.splice(0, found.length, ...found.filter((f) => keep.has(f.id) || over-- <= 0)); }
+   const two = doubts(c).find((d) => d.is !== 'whose' && d.all.some((t) => found.some((f) => f.id === t.id)))?.all;
+-  found.sort((x, y) => (x.at + x.id < y.at + y.id ? -1 : 1)); return { found, sums, missing, ...(ask ? { ask } : {}), ...(two ? { apart: two.map((t) => called(c, t)) } : {}), ...before() };
++  found.sort((x, y) => (x.at + x.id < y.at + y.id ? -1 : 1)); return { found, sums, missing, ...(whole ? { days: true as const } : {}), ...(ask ? { ask } : {}), ...(two ? { apart: two.map((t) => called(c, t)) } : {}), ...before() };
+ }
+ /** Who owes whom. About one person it is that person's or nothing: "How much does Arjun owe me?" is never answered with what Kiran owes. True: it was such a question. */
+ function debts(c: Ctx, q: Query, lines: Thing[], sums: Sum[]): boolean {

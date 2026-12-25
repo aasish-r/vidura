@@ -24,3 +24,13 @@ export function ofOwner(name: string, said: string): string {
   const who = ownerOf(said); if (who === undefined || ownerOf(name) !== undefined || /(?<!\p{L})(?:my|mine|meri|mera|apni|apna|मेरी|मेरा|naa|నా|en|என்|mi|minha|meu|meine?)(?!\p{L}|\p{M})/iu.test(said)) return name;
   const word = (said.match(/\p{L}[\p{L}\p{M}]*/gu) ?? []).find((w) => ownerOf(`${w}'s tablet`) === who); return word ? `${word[0].toUpperCase()}${word.slice(1)}'s ${name}` : name;
 }
+const plainly = (s: string): string => s.normalize('NFKD').replace(/(?<=\p{Script=Latin})\p{M}+/gu, '').toLowerCase().trim();
+/** "Walked 5 km with Tara", "Tara and I walked": somebody was there, and what is told is their own. */
+export function alongside(who: string, said: string): boolean {
+  const n = `(?<!\\p{L})${plainly(who).replace(/[^\p{L}\p{M}\p{N} ]/gu, '.')}`, end = "(?![\\p{L}\\p{M}'’])";
+  return new RegExp(`(?:with|con|com|avec|mit|i and|me and) (?:my )?${n}${end}|${n}(?: (?:and|aur|y|e|et|und) (?:i|me|main|yo|eu|moi|ich|io)${end}| ke saa?th| के साथ| ?తో)`, 'u').test(plainly(said));
+}
+/** The person who speaks, by a word or by their own name. */
+export const oneself = (who: string, me = ''): boolean => /^(?:i|me|my|mine|myself|self|user|main|mera|meri|yo|eu|moi|ich|io|मैं|నేను)$/.test(plainly(who)) || (!!me && [plainly(me), plainly(me).split(' ')[0]].includes(plainly(who)));
+/** A figure or a movement of somebody else carries their name, so that nobody reads it as the person's own. "She" names nobody. */
+export const titled = (what: string, who: string): string => (plainly(what).includes(plainly(who).split(' ')[0]) || /^(?:s?he|her|hi[ms]|they|them|us(?:ne|ki)|woh?)$/.test(plainly(who)) ? what : `${who} ${what}`.trim());

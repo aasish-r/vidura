@@ -9,7 +9,8 @@ import { L } from './lines.ts';
 import { own, type OwnLock } from './own-lock.ts';
 import type { Vault } from './vault.ts';
 
-const guests = () => import('./guest-lines.ts').then((m) => m.G);
+/** A file of its own, asked for before anything is done. Where it does not come, nothing was changed, and that is said. */
+const guests = () => import('./guest-lines.ts').then((m) => m.G, () => { throw new Offline('no file'); });
 /** What the browser or the phone gave back after a finger, a face or a code. The same shape as in packages/phone. `prf` opens the vault: it is passed on at once and kept nowhere. */
 export interface Touched { credential: Bytes; host: string; vault: Bytes; stays?: boolean; prf?: { vault: Bytes; sealed: Bytes } }
 export type KeyStep =
@@ -222,6 +223,7 @@ export function keysOf(o: KeysOf) {
   const worded = (b: KeyBack): KeyBack => (b.line ? { ...b, line: own(b.line, o.own) } : b), told = async (s: KeyStep): Promise<KeyBack> => {
       try { return await step(s); } catch (e) {
         if (e instanceof Shut) return { ok: false, need: 'finger' };
+        if (e instanceof Offline) o.vault().then(shut, () => { /* there is none yet */ });          // the lock that was opened for this waits for no other step
         if (e instanceof NotThat) return { ok: false, line: (await guests())[e.alike ? 'alike' : 'notThat'] };
         if (e instanceof Refused && e.why === 'near') return { ok: false, line: (await guests()).near(mine(await o.vault())) };
         if (e instanceof CameIn) { o.changed('ring'); return { ok: false, line: L.keys.cameWith(o.nameOf(e.ids[0])) }; }

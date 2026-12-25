@@ -39,18 +39,20 @@ function like(v: unknown, must: [string, Check][], may: [string, Check][]): v is
   for (const [k, c] of may) if (Object.hasOwn(v, k) && v[k] !== undefined && !c(v[k])) return false;
   return true;
 }
-const WRITE: [string, Check][] = [['src', mark], ['wasSrc', mark], ['over', some(mark)], ['under', mark]];
+/** What the person ended of a guest's: one stamp for each guest whose value stood there. Eight come in by one account, so this is far more than anybody has. */
+const few: Check = (v) => Array.isArray(v) && v.length <= 1000 && v.every(stamp);
+const WRITE: [string, Check][] = [['src', mark], ['wasSrc', mark], ['over', some(mark)], ['under', mark], ['ends', few], ['back', few], ['laid', stamp]];
 const write: Check = (w) => (Array.isArray(w) ? w.length === 2 && goodName(w[0]) && plain(w[1]) : like(w, [['f', goodName]], WRITE) && !Object.hasOwn(w, 'id') && plain(w));      // whose field it is stands beside it, and only there
-const CHANGE: [string, Check][] = [['from', text], ['undoes', mark], ['say', text], ['part', id], ['forget', some(id)], ['old', flag]];
+const CHANGE: [string, Check][] = [['from', text], ['undoes', mark], ['say', text], ['part', id], ['forget', some(id)], ['old', flag], ['guest', flag], ['vouch', flag]];
 /** One change as it travels: see `packChange`. */
 export function fitsChange(v: unknown): boolean {
   if (!like(v, [['at', stamp], ['by', text], ['ops', Array.isArray]], CHANGE)) return false;
   for (const k of Object.keys(v)) if (k !== 'ops' && (k === '__proto__' || !plain(v[k]))) return false;
-  // One field twice under one stamp: which of the two stands would depend on the way they came.
+  // One field twice under one stamp: which of the two stands would depend on the way they came. Not where one of them is about the layer above (`laid`, `back`): an Undo puts hers back, and a guest's on top of it.
   const seen = new Set<string>();
   for (const o of v.ops as unknown[]) {
     if (!Array.isArray(o) || o.length !== 2 || !id(o[0]) || !Array.isArray(o[1])) return false;
-    for (const w of o[1]) { if (!write(w)) return false; const key = `${Array.isArray(w) ? w[0] : (w as Op).f} ${o[0]}`; if (seen.has(key)) return false; seen.add(key); }
+    for (const w of o[1]) { if (!write(w)) return false; const key = `${Array.isArray(w) ? w[0] : (w as Op).f}${!Array.isArray(w) && ('laid' in w || 'back' in w) ? '^' : ''} ${o[0]}`; if (seen.has(key)) return false; seen.add(key); }
   }
   return true;
 }
@@ -61,8 +63,12 @@ const pair = (a: Check, b: Check): Check => (v) => Array.isArray(v) && v.length 
 const regs: Check = (v) => isObj(v) && named(v) && Object.values(v).every((r) => like(r, [['at', empty], ['src', mark]], REG) && plain(r));
 const record: Check = (v) => isObj(v) && id(v.id) && named(v, 'id') && plain(v), tag: Check = (v) => typeof v === 'string' && /^[0-9a-z-]{1,24}$/.test(v);
 const gap: Check = (v) => like(v, [['id', text], ['d', tag], ['from', empty]], [['to', stamp], ['over', some(text)]]) && plain(v);
+/** The second layer: for each guest, by the tag of its stamps, the newest that it wrote in this field, and what was answered of it (guest.ts). */
+const twice = some(pair(stamp, stamp)), laid: Check = (v) => like(v, [['at', stamp], ['got', whole]], [['over', some(mark)], ['again', flag]]);
+const lay: Check = (v) => like(v, [], [['g', (g) => isObj(g) && Object.entries(g).every(([k, x]) => laid(x) && (x as { at: string }).at.slice(11) === k)], ['shut', twice], ['open', twice]]) && plain(v);
+const layer: Check = some((x) => Array.isArray(x) && x.length === 3 && id(x[0]) && goodName(x[1]) && lay(x[2]));
 /** One part of a whole state: see `parts`. */
 export function fitsPart(v: unknown): v is Snapshot & { v: 1; id: string; i: number; of: number } {
-  return like(v, [['id', text], ['i', whole], ['of', whole], ['recs', some(record)], ['regs', some(pair(id, regs))], ['forgotten', some(id)], ['seen', some(pair(tag, stamp))]], [['gaps', some(gap)]])
+  return like(v, [['id', text], ['i', whole], ['of', whole], ['recs', some(record)], ['regs', some(pair(id, regs))], ['forgotten', some(id)], ['seen', some(pair(tag, stamp))]], [['gaps', some(gap)], ['layer', layer]])
     && (v.i as number) < (v.of as number) && new Set((v.regs as [Id, unknown][]).map(([x]) => x)).size === (v.regs as unknown[]).length;
 }

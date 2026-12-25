@@ -18,6 +18,14 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['a calendar that is switched off leaves its events standing', 'packages/engine/src/commands.ts', 'cmd.source === \'calendar\' && !cmd.on ?', 'false ?', 'calendar', 'switched off, everything'],
+  ['a tap moves Vidura\'s copy of a meeting', 'packages/engine/src/commands.ts', '&& inCalendar(happening(c, cmd.id))) return', '&& false) return', 'calendar', 'no tap changes an event'],
+  ['a day that is cleared drops its meetings', 'packages/engine/src/commands.ts', 'h.state === \'planned\' && !inCalendar(h) &&', 'h.state === \'planned\' &&', 'calendar', 'no tap changes an event'],
+  ['a sentence moves Vidura\'s copy of a meeting', 'packages/assistant/src/turn.ts', 'if (all.length && !fits.length) {', 'if (false) {', 'calendar', 'no sentence changes an event'],
+  ['the filing itself writes to an event of the calendar', 'packages/engine/src/deeds.ts', 'return !!r && !isThing(r) && inCalendar(r); }', 'return false; }', 'calendar', 'is not written to'],
+  ['an event looks like something of one\'s own', 'packages/engine/src/answers/rows.ts', 'if (inCalendar(h)) { row.tone = \'theirs\';', 'if (inCalendar(h)) { row.tone = \'plain\';', 'calendar', 'a tone of its own'],
+  ['an evening with a concert in it is called free', 'packages/engine/src/answers/day.ts', 'if (big.length === 1 && !evening)', 'if (big.length === 1)', 'calendar', 'is not called free'],
+  ['the week does not mark what is the calendar\'s', 'packages/engine/src/answers/week.ts', '...(inCalendar(h) ? { theirs: true as const } : {}), ', '', 'calendar', 'marked as the calendar'],
   ['what a later version wrote with a point is shown without it', 'packages/engine/src/format.ts', 'if (o.decimals !== undefined) return', 'if (false) return', 'reads-two', 'a later version wrote'],
   ['what a later version wrote is set aside', 'packages/core/src/schema.ts', 'export const FORMAT = 2;', 'export const FORMAT = 1;', 'reads-two', 'a later version wrote'],
   ['somebody is asked for ever where home is', 'packages/assistant/src/by-place-turn.ts', '(place?.asked ?? 0) < 2', '(place?.asked ?? 0) < 99', 'near', 'asked twice at most'],
@@ -1235,7 +1243,7 @@ const BREAKS = [
   ["asked and stopped over and over fills the list", "packages/crypto/src/rules.ts", "if (op.by === prev.asked!.by) {", "if (false) {", "../sync/gate", "asks and stops over and over"],
   ["one who came in goes from the list for keys that were made after", "packages/crypto/src/rules.ts", "t.did === 'add' && t.who.some((w) => w.kind === 'device')", "t.did === 'add'", "../sync/gate", "asks and stops over and over"],
   // What it is not for
-  ["a meeting's name goes along with the next sentence", "packages/engine/src/turns.ts", "r?.via === 'read' || h?.via === 'read' ?", "id === '' ?", "turns", "a meeting from a calendar"],
+  ["a meeting's name goes along with the next sentence", "packages/engine/src/turns.ts", "r?.via === 'read' || h?.via === 'read' ?", "id === '' ?", "turns", "a meeting that was read from a mail"],
   ["a limit comes before danger", "packages/assistant/src/turn.ts", "  if (alarming(text, h.me)) return care(keep, h, v);\n  // Two words", "  // Two words", "../assistant/guard", "danger to the person comes before"],
   ["what the phone declines is asked of a model", "packages/assistant/src/turn.ts", "if (no) return onRecord(no, text, h, quiet);", "", "../assistant/guard", "the phone declines by itself"],
   ["words a model made up are filed", "packages/assistant/src/guard.ts", "else if (a.what.length > SHORT || CODE.test(a.what) || /\\d{4}/.test(a.what)) a.what = '';", "", "../assistant/guard", "nothing a model writes by itself"],

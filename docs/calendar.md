@@ -50,7 +50,7 @@ For the first few people by invitation, the second line is enough. The third sho
 
 What is read may only serve what the person sees in the app; no advertising, no selling, no lending; no human reads it without being asked ([policy](https://developers.google.com/terms/api-services-user-data-policy)). It must never be used to make or improve a general model ([Google](https://support.google.com/cloud/answer/13463817)). Handing it on is allowed only for a feature the person uses and has agreed to.
 
-**For us that means:** a title that goes to a model with the person's sentence is such a handing on. It needs its own words on "What leaves this device" and on the privacy page, and it happens only after the yes to the model. **The first version sends no title at all** except one that the person has written into their own sentence.
+**For us that means:** a title that goes to a model with the person's sentence is such a handing on. It needs its own words on "What leaves this device" and on the privacy page, and it happens only after the yes to the model. **As it is on Android today:** a title goes along in two cases, when an event clashes with a choice that is weighed, and when it answers a question about the records. Names and numbers are swapped, and it needs the yes to the model. For what a browser reads from Google I advise that no title goes at all, and the fact says "something in the calendar" instead. The security reviewer decides.
 
 ## One question for the lead: a third project?
 

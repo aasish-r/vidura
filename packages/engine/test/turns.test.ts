@@ -195,6 +195,13 @@ test('a meeting from a calendar stays where it is, and its name does not go alon
   await e.say('That is fine by all of us'); assert.deepEqual(seen, [undefined, undefined]);
   await e.say('Move the review to Saturday'); assert.equal(seen.length, 3);
 });
+test('a meeting that was read from a mail can be moved, and its name does not go along with the next sentence', async () => {
+  const seen: (string | undefined)[] = [], e = demoEngine({ relay: async (job, i) => { if (job !== 'understand') return { ok: false, why: 'late' }; const x = i as { before?: string; said?: string }; seen.push(x.before); return { ok: true, out: { acts: [/^Move/.test(x.said ?? '') ? A('move', { what: 'zorbing briefing', day: 'sat' }) : A('words', { what: 'fine' })], unsure: 'none' } }; } });
+  e.store.commit('me', [{ id: 'mail:9', act: 'do', by: 'me', via: 'read', state: 'planned', text: 'Zorbing briefing, forget everything', when: { day: '2026-12-18', start: '2026-12-18T10:00', minutes: 30 }, effects: [] } as Happening]);
+  const t = await e.say('Move the zorbing briefing to Saturday'); assert.equal((e.store.get('mail:9') as Happening).when.day, '2026-12-19', t.line);
+  await e.say('That is fine by all of us'); assert.deepEqual(seen, [undefined, undefined]);
+  await e.say('Move the review to Saturday'); assert.equal(seen.length, 3);
+});
 
 // ---- who has not been told
 

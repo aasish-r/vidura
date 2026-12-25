@@ -10,7 +10,7 @@ import { filedFor } from './must-not.ts';
 import { unsettled, warns } from './warning.ts';
 import { called, mine, renamed } from './called.ts';
 import { addressed, edited, happening, moved, ticked, title, withAmount } from './commands.ts';
-import { nameOf } from './answers/rows.ts';
+import { inCalendar, nameOf } from './answers/rows.ts';
 import { dosesOf, twice } from './doses.ts';
 import { upper } from './format.ts';
 import { L } from './lines.ts';
@@ -125,9 +125,11 @@ class Filing {
   private rest: string[] = []; private now: string | undefined;
 
   /** Every new record names the sentence it came from. One that was there already gains it as one more witness. */
-  private put(r: Next): void { if ('gone' in r) this.gone.push(r as { id: Id; gone: true }); else { const w = (r as Rec).from ?? []; this.d.set(w.some((x) => x.id === this.from) ? r as Rec : { ...r as Rec, from: [...w, { id: this.from, as: 'said' }] }); } }
+  /** An event of the person's calendar. Whatever a sentence was read as, its record is not written to: it is changed in the calendar (#140). */
+  private notMine(id: Id): boolean { const r = this.c.s.get(id); return !!r && !isThing(r) && inCalendar(r); }
+  private put(r: Next): void { if (this.notMine(r.id)) return; if ('gone' in r) this.gone.push(r as { id: Id; gone: true }); else { const w = (r as Rec).from ?? []; this.d.set(w.some((x) => x.id === this.from) ? r as Rec : { ...r as Rec, from: [...w, { id: this.from, as: 'said' }] }); } }
   /** Changes to what is there keep their own witnesses: it was not this sentence that made them. */
-  private change(rs: Next[]): void { for (const r of rs) if ('gone' in r) this.gone.push(r as { id: Id; gone: true }); else this.d.set(r as Rec); }
+  private change(rs: Next[]): void { for (const r of rs) if (this.notMine(r.id)) continue; else if ('gone' in r) this.gone.push(r as { id: Id; gone: true }); else this.d.set(r as Rec); }
   private get mine() { return { by: this.c.w.me, via: 'said' as const }; }
   private thing(role: Thing['role'], name: string, more: Partial<Thing> = {}): Thing { return { id: this.own(role), role, name, ...this.mine, made: this.c.now, ...more }; }
   private hap(more: Partial<Happening> & Pick<Happening, 'when'>): Happening { return { id: this.own('do'), act: 'do', ...this.mine, state: more.when.day <= this.c.today ? 'done' : 'planned', effects: [], ...more }; }

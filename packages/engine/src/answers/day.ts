@@ -46,8 +46,10 @@ function line(c: Ctx, parts: ReturnType<typeof dayOf>, night: Happening | undefi
   if (night && isShort(c, night) && c.f.clock(wallAt(c.w.now, c.w.zone)) < '12:00') return L.shortNight(c.f.minutes(asleepFor(night)));
   const moved = ahead.map((h) => ({ h, times: new Set((h.moves ?? []).map((m) => m.from.day).filter((d) => d !== h.when.day)).size })).find((x) => x.times && role(x.h) === 'task');
   if (moved) return L.movedHere(nameOf(c.s, moved.h), at(moved.h), moved.times, a);
-  if (big.length === 1) return L.freeAfterOne(inSentence(nameOf(c.s, big[0]), 'one'), a);
-  if (big.length > 1) return L.freeAfterSome(big.length, a);
+  // An evening with a concert in it is not free, whoever wrote the concert down.
+  const evening = ahead.some((h) => !role(h) && wallAt(span(h.when, c.w.zone)![1], c.w.zone) > `${c.today}T17:00`);
+  if (big.length === 1 && !evening) return L.freeAfterOne(inSentence(nameOf(c.s, big[0]), 'one'), a);
+  if (big.length > 1 && !evening) return L.freeAfterSome(big.length, a);
   const out = ahead.filter((h) => !role(h));
   // Nobody is told that nothing waits above a tablet or a reminder that does. The frame of a day, as dinner, waits for nobody.
   const asks = (h: Happening) => { const t = c.s.find(h.thing); return isDose(c.s, h) || t?.role !== 'rhythm' || (ends(t) && !t.sameDay && !t.serves && t.give !== 'squeeze'); };

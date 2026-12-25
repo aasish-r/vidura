@@ -72,6 +72,8 @@ const BREAKS = [
   ['beside another medicine a second hour is filed unasked', 'packages/assistant/src/other-hour.ts', "if ('question' in x) { asks.push(x.question); left = x.rest; } }", "if ('question' in x && !h) { asks.push(x.question); left = x.rest; } }", 'second-question', 'in every order'],
   ['of two tablets that ring already one is asked about', 'packages/assistant/src/other-hour.ts', '...(asks.length > 1 ? { next: asks.slice(1) } : {})', '', 'second-question', 'both asked about'],
   ['"as well" is taken for whichever tablet stands there', 'packages/assistant/src/other-hour.ts', 'new Set([own]), h, v, false)', 'new Set([own]), h, v, MORE.test(said))', 'second-question', 'both asked about'],
+  ['beside a lunch a tablet becomes every day\'s, and nobody says so', 'packages/assistant/src/turn.ts', "p.deeds.length > 1 || p.question ? confirm([every], h, v) : ''", "''", 'second-question', 'nobody called daily'],
+  ['a sum is taken for the hour of a tablet', 'packages/engine/src/turns.ts', "over(before.id, r.state === 'asking' && !!r.question)", 'over(before.id, false)', 'second-question', 'settled first'],
   ['two versions correct each other for ever', 'packages/core/src/store.ts', 'return !had || since(had.at, o.id);', 'return true;', 'beside-online', 'come to rest'],
   ['a medicine that has not begun is called off', 'packages/assistant/src/silent.ts', ' || firstOf(mine, h)) return undefined;', ') return undefined;', 'held', 'row 42'],
   ['one that has not begun is offered to start tonight', 'packages/assistant/src/silent.ts', ' && !firstOf(mine, h)) return', ') return', 'held', 'row 42'],

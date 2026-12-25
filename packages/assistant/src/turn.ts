@@ -485,7 +485,7 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
       if (drug.like) { behind(thisOrNew(dose, [dose], drug.like, unsaid, v)); continue; }
       if (often) { behind(howOften([dose], often, h, v)); continue; } if (!atOnce([dose])) { behind(isRight([dose], h, v)); continue; }
       p.deeds.push(dose);
-      if (unsaid && drug.sure && !p.question) p.everyDay = dose;
+      if (unsaid && drug.sure) p.everyDay = dose;
       // Two hours of one that is asked about: the "No" is said of both, or the second one would be lost without a word.
       const no = drug.sure ? undefined : p.question?.options.find((o) => o.key === 'no' && o.instead && p.deeds.some((x) => x !== dose && x.dose === dose.dose)); if (no) no.deeds!.push(plain);
       if (!drug.sure && !p.question) { p.asksMedicine = true; const q = isIt(drug.name, plain, v); wonder(q.text, q.options); }
@@ -957,7 +957,11 @@ async function done(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, wo
     const { texts, was } = r.loose, whole = p.deeds.map((d) => (Object.hasOwn(was, d.what) ? { ...d, what: was[d.what] } : d)), back = Object.keys(was).length ? whole : whole.map((d, i) => (i ? d : { ...d, what: `${d.what}, ${texts.join(', ')}` }));
     return { ...a, state: 'asking', question: { text: say('numberOut', {}, quiet), options: [{ key: 'leave', label: say('leaveOut', {}, v), stands: true }, { key: 'write', label: say('writeIt', {}, v), deeds: back, instead: true }] } };
   }
-  if (p.everyDay && p.deeds.length === 1 && !p.question && !refusal && !p.queries.length) return onlyToday(a, p.everyDay, h, v);
+  if (p.everyDay && !refusal && !p.queries.length) {
+    // "Take the iron tablet at 7 pm and I paid 400 for lunch": that the tablet is every day's was in nobody's words, so it is said beside anything else too, with its hour (#116).
+    const every = p.everyDay, told = p.deeds.length > 1 || p.question ? confirm([every], h, v) : ''; if (told && a.line && !a.line.includes(told)) a = { ...a, line: `${a.line} ${told}` };
+    if (!p.question) return onlyToday(a, every, h, v); return { ...a, state: 'asking', question: p.question };
+  }
   if (p.question) return { ...a, state: 'asking', question: p.question, line: refusal ?? (p.asksMedicine && p.deeds.length ? a.line : p.deeds.length ? say('alsoKept', {}, quiet) : undefined) };
   // A goal is kept at once, and asks for the one thing that makes it a line: how much.
   const aim = heard ? undefined : p.deeds.find((d) => d.do === 'goal' && !d.money && !d.measure);

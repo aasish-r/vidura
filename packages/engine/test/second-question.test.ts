@@ -92,3 +92,20 @@ test('two tablets that each ring already are both asked about, and "as well" sai
     assert.equal(asked.length, 2, asked.join(' / ')); assert.match(asked[0], /BP tablet/); assert.match(asked[1], /Metformin/); assert.deepEqual(e.store.things('rhythm').filter((x) => x.give === 'skip' && x.state !== 'dropped').map((x) => `${x.name} ${x.rule?.at}`).sort(), ['BP tablet 21:00', 'Metformin 20:00'], said);
   }
 });
+const doses = (e: E) => e.store.things('rhythm').filter((x) => x.give === 'skip' && x.state !== 'dropped' && x.name !== 'BP tablet').map((x) => `${x.name} ${x.rule?.at}`), LUNCH: Some = { do: 'spend', what: 'Lunch', amount: '400' }, IRON: Some = { do: 'task', what: 'Iron tablet', time: '19:00' };
+test('a tablet that nobody called daily: that it is every day\'s is said with its hour beside anything else, and one tap makes it only today\'s', async () => {
+  for (const [said, acts] of [['Take the iron tablet at 7 pm and I paid 400 for lunch', [IRON, LUNCH]], ['I paid 400 for lunch and take the iron tablet at 7 pm', [LUNCH, IRON]]] as [string, Some[]][]) {
+    const e = await life(acts), t = await e.say(said); await e.idle(); assert.match(t.question?.text ?? '', /iron tablet, every day at 19:00/i, said); assert.deepEqual(t.question?.options.map((o) => o.key), ['once']); assert.deepEqual(doses(e), ['Iron tablet 19:00']);
+    await e.run({ do: 'choose', turn: t.id, key: 'once' }); await e.idle(); const all = holds(e), rules = e.store.things('rhythm').filter((x) => /iron/i.test(x.name) && x.state !== 'dropped').map((x) => x.rule); assert.deepEqual(rules.map((x) => [x?.at, x?.from, x?.until]), [['19:00', '2026-12-23', '2026-12-23']], said); assert.equal(all.filter((x) => /-40000/.test(x)).length, 1, `the lunch stands, once: ${all.join(' / ')}`);
+  }
+  const e = await life([IRON, THINGS[4].act]), t = await e.say('Take the iron tablet at 7 pm and I paid the plumber'); await e.idle(); assert.match(t.line ?? '', /iron tablet, every day at 19:00/i); assert.match(t.question!.text, /How much/);
+});
+test('an answer that asks something itself is settled first: a sum is never taken for the hour of a tablet', async () => {
+  const e = await life([THINGS[2].act, THINGS[4].act]), { id } = await e.say('Take Metformin every day and I paid the plumber'); await e.idle(); const t = await e.say('8'); await e.idle();
+  const open = async () => (await Promise.all([id, t.id].map(async (x) => (await e.once('turn', { id: x })).question?.text))).filter(Boolean); assert.equal((await open()).length, 1, (await open()).join(' / ')); assert.doesNotMatch((await open())[0]!, /How much/);
+  await e.run({ do: 'choose', turn: t.id, key: (await e.once('turn', { id: t.id })).question!.options[0].key }); await e.idle(); const [hour] = doses(e); assert.match(hour, /Metformin \d\d:00/); assert.deepEqual(await open(), ['Plumber: How much was it?']);
+  await e.say('20'); await e.idle(); assert.deepEqual(doses(e), [hour]); assert.ok(stands(e, THINGS[4]).some((x) => /-2000,2000/.test(x)), holds(e).join(' / ')); assert.deepEqual(await open(), []);
+});
+test('a typed sum goes to the question that was put last, also when that stands under an older sentence', async () => {
+  const e = await life([THINGS[6].act, THINGS[4].act]), { id } = await e.say('Move the dentist and I paid the plumber'); await e.idle(); await e.say('Friday'); await e.idle(); assert.match((await e.once('turn', { id })).question!.text, /How much/); await e.say('500'); await e.idle(); assert.ok(stands(e, THINGS[4]).some((x) => /-50000/.test(x)));
+});

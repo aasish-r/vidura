@@ -28,7 +28,9 @@ export function ringsNow(c: Ctx, deeds: Deed[]): Rings[] {
     const begins = !!next && next > c.today && (d.do === 'move' || d.do === 'correct') && t.rule!.from > c.today && wall(c.today, t.rule!.at!) > c.now;
     // An end is said by `last`. The days are said where nothing was said of them.
     const { until: _, ...often } = oftenOf(t.rule) ?? {}, keeps = d.do === 'move' && !!Object.keys(often).length;
-    return { dose: t.name, ...(keeps ? { often } : {}), ...((out || quiet || begins) && next !== d.when.day ? { next } : {}), ...(t.rule!.until && !d.when.untilDay ? { last: t.rule!.until } : {}) };
+    // "10 pm today", and then "at 9 pm every day": today's stays where it was put, and the line says so (#95, d).
+    const own = d.stays ? undefined : hs.find((h) => h.when.day === c.today && h.state === 'planned' && (h.when.start ?? '') > c.now && h.when.start!.slice(11) !== t.rule!.at)?.when.start;
+    return { dose: t.name, ...(own ? { today: own as `${string}T${string}` } : {}), ...(keeps ? { often } : {}), ...((out || quiet || begins) && next !== d.when.day ? { next } : {}), ...(t.rule!.until && !d.when.untilDay ? { last: t.rule!.until } : {}) };
   }));
 }
 /** The minutes at which this medicine is due between two days, as the records would stand with a draft on top: `of` its rules, `put` what the draft writes, `gone` what it takes away. `done`: those that were taken as well. */

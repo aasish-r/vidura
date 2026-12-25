@@ -214,7 +214,7 @@ const BREAKS = [
   ['nobody is told who would read it', 'src/parts/leave.tsx', '{w.who} <To', '<To', 'the day of Shanta'],
   ['the way to a person is not shown beside "Kept"', 'src/screens/say/turn.tsx', '{t.near && ', '{false && t.near && ', 'large enough for a finger'],
   ['the care page that was asked for is sent on to the day', '../../packages/engine/src/host.ts', '{ onShow.add(cmd.turn); const done', '{ const done', 'all of a medicine was taken'],
-  ['the page where help is needed now has no number to tap', 'src/screens/say/turn.tsx', '<ul role="list">{care.calls.map(', '<ul role="list">{(care.now ? [] : care.calls).map(', 'help is needed now'],
+  ['the page that stays has no number to tap', 'src/screens/say/turn.tsx', '<ul role="list">{care.calls.map(', '<ul role="list">{care.calls.slice(9).map(', 'whoever takes up the phone afterwards'],
   ['somebody who comes back finds the care page', 'src/say/say.ts', "void run({ do: 'putAway', turn: id }).catch(() => {});", '', 'whoever takes up the phone afterwards'],
   ['the page keeps its last drawing in memory', 'src/engine.ts', 'if ((out as { apart?: true } | undefined)?.apart) return;', '', 'whoever takes up the phone afterwards'],
   ['the way back from the care page leads to where it was said', 'src/screens/say/turn.tsx', '<BackBar right={t?.at} home={apart} />', '<BackBar right={t?.at} />', 'whoever takes up the phone afterwards'],

@@ -233,8 +233,13 @@ export class Account {
 
   // ---- the server ----
 
-  /** Give the vault a place on the server. Safe to repeat: the same ring gets the same vault. */
-  async begin(code: string): Promise<void> {
+  #beginning: { code: string; done: Promise<void> } | undefined;
+  /** Give the vault a place on the server. Safe to repeat: the same ring gets the same vault. An app that wakes while it is being given one, with the same invite, waits for that and does not ask beside it. */
+  begin(code: string): Promise<void> {
+    if (this.#beginning?.code === code) return this.#beginning.done;
+    const now = { code, done: this.#begin(code).finally(() => { if (this.#beginning === now) this.#beginning = undefined; }) }; this.#beginning = now; return now.done;
+  }
+  async #begin(code: string): Promise<void> {
     if (this.#vault) return;
     const unsent = (w: Which) => { const b = this.#s.store.slot(`new.${w}`); return b ? decode(b) as Signed[] : []; }, before = !!this.#s.store.slot('began');
     this.#s.store.write({ slots: { began: utf8('1') } });

@@ -26,3 +26,8 @@ export async function todays(said: string, h: Hands, v: Voice): Promise<Answer> 
   const [first] = all.filter(({ of }) => of.some(({ dose }) => !dose.took)); if (!first) return all.some(({ of }) => of.length) ? { ...kept, state: 'done', line: say('noted', {}, plainVoice(v)) } : kept;
   const got = doseTurn(deed(first.m, first.of.find(({ dose }) => !dose.took)!.id), said, h, v); return 'question' in got ? { ...nothing(keep), state: 'asking', question: got.question } : commit([got.deed], h, v, keep, []);
 }
+/** No day was said, so it is every day's. The line says so, and one tap makes it only today's. No question more: it is filed, and it rings. */
+export function onlyToday(a: Answer, dose: Deed, h: Hands, v: Voice): Answer {
+  const at = dose.when.at, today = h.me.today; if (!at || !a.line || a.change === undefined || a.state !== 'done' || `${today}T${at}` <= h.me.now) return a; const { repeat: _, ...once } = dose;   // at one at night, ten in the evening of the day that is still called today is over (#86, row 47)
+  return { ...a, state: 'asking', line: undefined, question: { text: a.line, options: [{ key: 'once', label: say('onlyToday', {}, v), deeds: [{ ...once, when: { day: today, at } }], instead: true }] } };
+}

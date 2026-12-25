@@ -1,0 +1,72 @@
+// Two things in one sentence that each have to be asked about: the second question comes after the first, and no thing is lost in silence behind "Noted" (#116, #115, proposal 062). Read rightly by a stand-in for the model, on Wednesday 23 December at 15:26.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { Act } from '@vidura/assistant';
+import { createEngine } from '../src/host.ts';
+import { medicine } from './medicines.ts';
+
+type Some = Partial<Act> & Pick<Act, 'what'>;
+const pill = (what: string, time: string, m: Partial<Act> = {}): Some => ({ do: 'task', what, time, repeat: 'daily', ...m });
+/** What is said, how a reader reads it, and what stands on record once every question about it is answered. */
+const THINGS: { name: string; said: string; act: Some; is: RegExp }[] = [
+  { name: 'a weekly medicine', said: 'take calcium every Sunday at 8 pm', act: pill('Calcium', '20:00', { repeat: 'weekly', day: 'sun' }), is: /calcium/i },
+  { name: 'one Vidura does not know', said: 'take Xyzol every day at 8 am', act: pill('Xyzol', '08:00'), is: /xyzol/i },
+  { name: 'one with no hour', said: 'take Metformin every day', act: pill('Metformin', ''), is: /metformin/i },
+  { name: 'one at a second hour', said: 'take the BP tablet every day at 9 pm', act: pill('BP tablet', '21:00'), is: /BP tablet/ },
+  { name: 'a payment', said: 'I paid the plumber', act: { do: 'spend', what: 'Plumber' }, is: /plumber/i },
+  { name: 'another payment', said: 'I paid for the milk', act: { do: 'spend', what: 'Milk' }, is: /milk/i },
+  { name: 'an appointment to move', said: 'move the dentist', act: { do: 'move', what: 'Dentist' }, is: /dentist/i },
+  { name: 'a day that is past', said: 'call Asha on 20 December', act: { do: 'task', what: 'Call Asha', day: '2026-12-20' as Act['day'] }, is: /call asha/i },
+];
+async function life(acts: Some[]) {
+  let before = true, now = Date.parse('2026-12-23T15:26:00+05:30'); const act = (x: object) => ({ do: 'task', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...x });
+  const e = createEngine({ clock: () => (now += 5), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job: string) => { if (job !== 'understand') return { ok: false, why: 'late' }; return { ok: true, out: { acts: before ? [act({ do: 'event', what: 'Dentist', day: 'sat', time: '16:00' })] : acts.map(act), unsure: 'none' } }; } } as never);
+  e.change(() => e.store.commit('meera', medicine('BP tablet', '09:00'))); await e.run({ do: 'connect', source: 'model', on: true }); await e.say('Dentist on Saturday at 4'); before = false; return e;
+}
+type E = Awaited<ReturnType<typeof life>>;
+/** Everything that stands on record: what repeats with its rule, and what is planned or was paid, with its day and its sum. */
+const holds = (e: E) => [...e.store.recs.values()].flatMap((x) => {
+  if (e.store.isOff(x.id)) return [];
+  if ('role' in x) return x.rule && x.state !== 'dropped' && x.rule.until !== x.rule.from ? [`${x.name} ${x.rule.freq} ${x.rule.on ?? ''} ${x.rule.at ?? ''}`] : [];
+  return x.act !== 'said' && !x.slot ? [`${(x.thing && e.store.find(x.thing)?.name) || x.text} ${x.state} ${x.when.start ?? x.when.day} ${x.effects.map((f) => ('n' in f ? f.n : '')).join()}`] : [];
+});
+/** Every question is answered as somebody would: the first button, or a word that is typed. */
+async function through(e: E, said: string) {
+  const { id } = await e.say(said), asked: string[] = [], lines: string[] = []; await e.idle();
+  for (let i = 0; i < 8; i++) {
+    const t = await e.once('turn', { id }), q = t.question; if (t.line) lines.push(t.line); if (!q || (q.options.length && q.options.every((o) => o.key === 'once'))) return { asked, lines };
+    asked.push(q.text); const typed = /How much/.test(q.text) ? (/Milk/.test(q.text) ? '90' : '640') : /At what time/.test(q.text) ? '10 pm' : q.options.length ? undefined : 'Friday';
+    if (typed) await e.say(typed); else await e.run({ do: 'choose', turn: id, key: q.options[0].key }); await e.idle();
+  }
+  return assert.fail(`${said}: it asks without end: ${asked.join(' / ')}`);
+}
+/** Which sum goes to which is another test's. */
+const unpriced = (y: string) => y.replace(/ -\d+,\d+$/, ' paid'), big = (x: string) => `${x[0].toUpperCase()}${x.slice(1)}`, stands = (e: E, x: (typeof THINGS)[number]) => holds(e).filter((y) => x.is.test(y)).sort();
+
+test('of two things that each have to be asked about, both are asked, and both stand on record as each does alone', async () => {
+  const alone = new Map<string, string[]>(); for (const x of THINGS) { const e = await life([x.act]), t = await through(e, big(x.said)); assert.equal(t.asked.length, 1, x.name); alone.set(x.name, stands(e, x)); }
+  for (const a of THINGS) for (const b of THINGS) if (a !== b) for (const said of [`${big(a.said)} and ${b.said}`, `${big(a.said)}. ${big(b.said)}`]) {
+    const e = await life([a.act, b.act]), t = await through(e, said), hour = [a, b].find((x) => x.act.time)?.act.time;
+    for (const x of [a, b]) {
+      // Of two tablets with one hour between them, the hour is meant for both. It is said, and both ring.
+      if (hour && [a, b].some((y) => y.name === 'one with no hour')) { assert.ok(stands(e, x).some((y) => y.includes(x.act.time || hour)), `${said}: ${x.name}`); continue; }
+      assert.deepEqual(stands(e, x).map(unpriced), alone.get(x.name)!.map(unpriced), `${said}: ${x.name}, asked: ${t.asked.join(' / ')}`);
+    }
+    if (!(hour && [a, b].some((y) => y.name === 'one with no hour'))) assert.equal(t.asked.length, 2, `${said}: ${t.asked.join(' / ')}`);
+  }
+});
+test('"How much was it?" says of what where two sums are missing, and each answer goes to its own', async () => {
+  const e = await life([THINGS[4].act, THINGS[5].act]), t = await through(e, 'I paid the plumber and I paid for the milk');
+  assert.deepEqual(t.asked, ['Plumber: How much was it?', 'Milk: How much was it?']); assert.deepEqual([stands(e, THINGS[4]), stands(e, THINGS[5])].map((x) => x.join()), ['Plumber done 2026-12-23 -64000,64000', 'Milk done 2026-12-23 -9000,9000']);
+});
+test('the question that rings comes first, whatever was said first', async () => {
+  const e = await life([THINGS[4].act, THINGS[2].act]), t = await through(e, 'I paid the plumber and take Metformin every day'); assert.deepEqual(t.asked, ['At what time, for Metformin?', 'How much was it?']);
+});
+test('what was paid makes no errand of the tablet beside it, and what is bought stays one', async () => {
+  for (const said of ['Take Metformin every day at 8 pm. I paid the plumber 600', 'I paid the plumber 600 and take Metformin every day at 8 pm']) { const e = await life([pill('Metformin', '20:00'), { do: 'spend', what: 'Plumber', amount: '600' }].sort((a, b) => said.indexOf(a.what!) - said.indexOf(b.what!)) as Some[]); await e.say(said); await e.idle(); assert.ok(e.store.things('rhythm').some((x) => /metformin/i.test(x.name) && x.give === 'skip'), said); }
+  const e = await life([{ do: 'task', what: 'Buy Metformin', day: '2026-12-24' as Act['day'] }, { do: 'spend', what: 'Plumber', amount: '600' }]); await e.say('Buy Metformin tomorrow and I paid the plumber 600'); await e.idle(); assert.ok(!e.store.things('rhythm').some((x) => /metformin/i.test(x.name)));
+});
+test('an answer goes to the question that was put last, and not to one from before', async () => {
+  const e = await life([THINGS[6].act, THINGS[7].act]), { id } = await e.say('Move the dentist and call Asha on 20 December'); await e.idle(); await e.say('Friday'); await e.idle();
+  assert.match((await e.once('turn', { id })).question!.text, /Asha/); await e.say('Saturday'); await e.idle(); assert.equal((await e.once('turn', { id })).question, undefined); assert.deepEqual([stands(e, THINGS[6]), stands(e, THINGS[7])].map((x) => x.join()), ['Dentist planned 2026-12-25T16:00 ', 'Call Asha planned 2026-12-26 ']);
+});

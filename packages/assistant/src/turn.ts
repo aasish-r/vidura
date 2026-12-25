@@ -9,7 +9,7 @@ import { END_SAID, onDays, type Rhythm, rhythmText } from './rhythm.ts';
 import { inSentence } from './phrase.ts';
 import { resolveDay, resolveWhen } from './days.ts';
 import { isRequest, LONGEST } from './door.ts';
-import { type Answer, type Hands, type Looked, type Me, type Medicine, type MustNot, type Named, type Option, type Pending, type Reply, type Took, type Why, type Wish, WISHES } from './hands.ts';
+import { type Answer, type Asks, type Hands, type Looked, type Me, type Medicine, type MustNot, type Named, type Option, type Pending, type Reply, type Took, type Why, type Wish, WISHES } from './hands.ts';
 import { named } from './tongues.ts';
 import { type Input, type JobName, written } from './jobs.ts';
 import { advice, limit } from './limits.ts';
@@ -125,7 +125,7 @@ async function answered(said: string, h: Hands): Promise<Answer> {
   const yn = h.me.asks; if (yn && (yn.old ? SURELY : YES).test(text)) return { ...await settle(yn.yes, yn.said, h, h.me.askedChange), keep, answers: true };
   if (yn?.no && NOPE.test(text)) { const of = yn.yes.key === 'right' ? yn.yes.deeds?.[0]?.dose : undefined; return { ...await settle(yn.no, yn.said, h, h.me.askedChange), keep, answers: true, ...(of ? { line: say('notRinging', { thing: cap(of) }, plainVoice(voiceFor(h.me.address, yn.said))) } : {}) }; }
   if (asked?.need === 'time') { const a = atWhatTime(text, asked, h, v, keep); if (a) return a; }
-  const more = asked && asked.need !== 'what' && asked.need !== 'time' && isRequest(text) && fillIn(asked.need === 'day' && /^[^,;?]*\d[^,;?]*$/.test(text) && text.length < 30 ? (await daysSaid()).dateAlone(text.replace(/[.!]+$/, ''), h.me.today) ?? text : text, asked, h); if (more) { const { among, ...money } = (more.money ?? {}) as Parsed, deed = among ? { ...more, money } : more; return among ? { ...nothing(keep), state: 'asking', question: whichMoney(deed, among, h, v) } : commit([chosen(deed)], h, v, keep, []); }
+  const more = asked && asked.need !== 'what' && asked.need !== 'time' && isRequest(text) && fillIn(asked.need === 'day' && /^[^,;?]*\d[^,;?]*$/.test(text) && text.length < 30 ? (await daysSaid()).dateAlone(text.replace(/[.!]+$/, ''), h.me.today) ?? text : text, asked, h); if (more) { const { among, ...money } = (more.money ?? {}) as Parsed, deed = among ? { ...more, money } : more; return { ...among ? { ...nothing(keep), state: 'asking' as const, question: whichMoney(deed, among, h, v) } : await commit([chosen(deed)], h, v, keep, []), answers: true }; }
   if (here?.tier === 'command' && !wants(text, h.me)) {
     if (here.address !== undefined) return { ...await commit([{ do: 'address', what: here.address, when: {} }], h, { ...v, address: here.address }, keep, []), address: here.address };
     // A page is the answer. Nothing is looked up for it, and nothing about it is asked of a model.
@@ -418,19 +418,19 @@ function eachOf(acts: Act[], taken: string[], meds: NonNullable<Me['medicines']>
   // One that only says "tablets" stands for all that are named.
   const loose = out.filter((x) => dose.includes(x) && !named(x).length); return [...out.filter((x) => !loose.includes(x)), ...taken.filter((n) => !had.has(fold(n))).map((n) => ({ ...dose[0], what: n, day: '' as Act['day'] }))];
 }
+/** A question and all that wait behind it, one after the other, and back again. */
+const inLine = ({ next, ...q }: Asks): Asks[] => [q, ...(next ?? []).flatMap(inLine)], asLine = ([q, ...next]: Asks[]): Asks => ({ ...q, ...(next.length ? { next } : {}) });
 async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, sent: Answer['sent']): Promise<Plan> {
   const kind = tablet(said, h.me), p: Plan = { deeds: [], queries: [], cannot: [] }, unsure = { is: r.unsure };
-  // One question at a time. A second thing that cannot be filed waits in the words, which are kept.
-  /** With another question open, neither may be lost: the ones about a medicine come first, and each of them rings. */
-  const behind = (q: NonNullable<Plan['question']>) => { if (p.question?.rings) p.question.next = [...p.question.next ?? [], q]; else p.question = { ...q, ...(p.question ? { next: [p.question] } : {}) }; };
-  /** Which day: of two things that both lack one, the second is asked after the first, or it would be lost without a word (#107). */
-  const askDay = (text: string, options: Option[], pending: Pending) => { const q = { text, options, pending }; if (p.question) p.question.next = [...p.question.next ?? [], q]; else p.question = q; };
-  const wonder = (text: string, options: Option[], pending?: Pending, rings?: string[]) => { p.question ??= { text, options, ...(pending ? { pending } : {}), ...(rings ? { rings } : {}) }; };
+  // One question at a time, and each has its turn: one that is dropped takes its thing with it, and "Noted" would stand over a tablet that never rings (#116). What rings comes first, or it would be silent until the others are answered.
+  const behind = (q: Asks) => { const all = p.question ? inLine(p.question) : [], same = JSON.stringify(q), at = q.rings ? all.filter((x) => x.rings).length : all.length; if (!all.some((x) => JSON.stringify(x) === same)) p.question = asLine([...all.slice(0, at), ...inLine(q), ...all.slice(at)]); };
+  const wonder = (text: string, options: Option[], pending?: Pending, rings?: string[]) => behind({ text, options, ...(pending ? { pending } : {}), ...(rings ? { rings } : {}) });
   // A reader has no field for "I left something out", so what it made of a medicine is looked at once more.
   // "Bring Amma's medicines tomorrow" is an errand, whatever a reader calls it.
-  const about = said.split(JOINED).filter((x) => saysMedicine(x) || namesOne(x) || namedIn(x, h.me.medicines ?? []).length > 0), errand = about.length > 0 && about.every((x) => ERRAND.test(plainWords(x)));
   // Of several things each has its own words, and a day that was said of one is none of the other's (#107).
   const each = !('tier' in r) && r.acts.length > 1 && r.acts.some((x) => x.do === 'task' || x.do === 'event') ? (await import('./own-words.ts')).wordsEach(owned(said), r.acts) : undefined;
+  // "Take Metformin every day and I paid the plumber": what was paid makes no errand of the tablet, or it would never ring.
+  const own = each && r.acts.every((_, i) => each[i]) ? r.acts.flatMap((_, i) => each[i]!.split(JOINED)) : said.split(JOINED), about = own.filter((x) => saysMedicine(x) || namesOne(x) || namedIn(x, h.me.medicines ?? []).length > 0), errand = about.length > 0 && about.every((x) => ERRAND.test(plainWords(x)));
   const pills = errand || 'tier' in r || kind === 'device' || kind === 'unclear' ? [] : r.acts.filter((x) => (x.do === 'task' || x.do === 'event') && !!doseIn({ ...x, repeat: 'daily' }, h.me.medicines, namesOf(h.me)) && !(h.me.medicines?.some((m) => endsIt(said, m.name)))), second = pills.length ? await (await doseSaid()).secondLook(said, r.acts, pills, h, each) : undefined;
   if (second) { const { deeds, a } = second; p.deeds.push(...deeds); if (a.question && !(deeds.length === 1 && a.question.options.some((o) => o.key === 'once'))) { if (deeds.length && !a.question.rings) p.asksMedicine = true; behind(a.question); } else if (deeds.length === 1 && a.question) p.everyDay = deeds[0]; else if (!deeds.length && a.line) p.line = a.line; }
   const whole = owned(said), doses = 'tier' in r ? (r as Read).doses : undefined, timed = r.acts.filter((x) => ['task', 'event', 'move'].includes(x.do));
@@ -659,14 +659,14 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
       // The days it may be stand on the buttons, and today only while its hour is still to come. Two dates in one breath are one button.
       const { day: _, ...open } = d.when, { could, both } = unread ?? (r as Read), on = (days: Day[]) => ({ label: cap(days.map((x) => h.f.day(x, { from: h.me.today })).join(', ')), deeds: days.map((day) => ({ ...d, when: { ...open, day } })) });
       const ahead = (all: Day[] = []) => all.filter((x) => (open.at ? `${x}T${open.at}` > h.me.now : x > h.me.today)), week = open.week || open.month ? daysFor({ ...d, when: open }, h, v) : [], own = ahead(could), days = own.length || week.length ? own : ahead([0, 1, 2, 3, 4].map((n) => addDays(h.me.today, n))), few = days.length ? [...(both && own.length > 1 ? [days] : []), ...days.map((x) => [x])].map((x, i) => ({ key: `d${i + 1}`, ...on(x) })) : [];
-      askDay(say('whichDay', { thing: inSentence(d.what) }, v), few.length ? [...few, { key: 'leave', label: say('leaveIt', {}, v) }] : week, { deed: { ...d, when: open }, need: 'day' }); continue;
+      wonder(say('whichDay', { thing: inSentence(d.what) }, v), few.length ? [...few, { key: 'leave', label: say('leaveIt', {}, v) }] : week, { deed: { ...d, when: open }, need: 'day' }); continue;
     }
     // "On Christmas at 5 pm", said on Christmas at six: that hour is over, and it would never ring either.
     if ('tier' in r && d.do === 'task' && !d.repeat && !d.dose && reminds(said) && when.day === h.me.today && when.at && `${when.day}T${when.at}` <= h.me.now) { const { day: _, ...open } = when; wonder(say('whichDay', { thing: inSentence(d.what || said) }, v), daysFor({ ...d, when: open }, h, v), { deed: { ...d, when: open }, need: 'day' }); continue; }
     // A reminder for a day that is over could never ring. Asked, and nothing is filed until there is a day.
     if (d.do === 'task' && !d.repeat && !d.dose && when.day && when.day < h.me.today) { const { day: over, ...left } = when; wonder(say('dayPast', { day: cap(whenText({ day: over }, h, v)), thing: inSentence(d.what || said) }, plainVoice(v)), other && other >= h.me.today ? [{ key: 'said', label: cap(whenText({ ...left, day: other }, h, v)), deeds: [{ ...d, when: { ...left, day: other } }] }] : [], { deed: { ...d, what: d.what || said, when: left }, need: 'day' }); continue; }
     // The person said one day and the reader another. Both stand on the buttons, and the one that was said comes first.
-    if (other) { const day = when.day; askDay(say('whichDay', { thing: inSentence(d.what) }, v), [...new Set([other, day!])].map((x, i) => ({ key: i ? 'read' : 'said', label: cap(whenText({ ...d.when, day: x }, h, v)), deeds: [{ ...d, when: { ...d.when, day: x } }] })), { deed: { ...d, when: (({ day: _, ...w }) => w)(d.when) }, need: 'day' }); continue; }
+    if (other) { const day = when.day; wonder(say('whichDay', { thing: inSentence(d.what) }, v), [...new Set([other, day!])].map((x, i) => ({ key: i ? 'read' : 'said', label: cap(whenText({ ...d.when, day: x }, h, v)), deeds: [{ ...d, when: { ...d.when, day: x } }] })), { deed: { ...d, when: (({ day: _, ...w }) => w)(d.when) }, need: 'day' }); continue; }
     if (mine?.other) { const { days: _, ...bare } = d, two = [mine, mine.other].map((how) => onDays({ ...bare, when: (({ day: _, ...w }) => w)(d.when) }, how)).map((x) => counted(x, since(x, h))); wonder(say('whichDay', { thing: inSentence(d.what) }, v), two.map((x, i) => ({ key: i ? 'read' : 'said', label: x.when.at ? does(h.f.clock(`${h.me.today}T${x.when.at}`), x, h, v) : cap(daysText(x, h, v)), deeds: [x] }))); continue; }
     // "Dentist on Thursday and Friday": two dates, or every week? Both are said in full.
     if (mine?.dates && d.days?.on) { const { days: { on }, repeat: _, ...one } = d, week = [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(h.me.today, i)).filter((x) => on.includes(dow(x)) && (x > h.me.today || !when.at || when.at > h.me.now.slice(11, 16))); wonder(say('onceOrWeekly', { thing: cap(d.what) }, v), [{ key: 'once', label: say('onlyOn', { days: week.map((x) => h.f.day(x, { from: h.me.today })).join(', ') }, v), deeds: week.map((day) => ({ ...one, when: { ...d.when, day } })) }, { key: 'week', label: cap(daysText(d, h, v)), deeds: [d] }]); continue; }
@@ -690,6 +690,8 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
     if (!d.what && ['task', 'event', 'log', 'track', 'goal', 'remember', 'note', 'words'].includes(d.do)) d.what = said;
     p.deeds.push(d);
   }
+  // "How much was it?" twice: each says of what, or a sum goes to the wrong one.
+  if (p.question?.next) { const all = inLine(p.question); p.question = asLine(all.map((q) => { const of = q.pending && 'deed' in q.pending ? q.pending.deed.what : ''; return of && all.some((x) => x !== q && x.text === q.text) ? { ...q, text: `${cap(of)}: ${q.text}` } : q; })); }
   if (r.unsure === 'meaning' && !p.question && !p.deeds.length && !p.queries.length) p.question = taskOrMoney(said, h, v).question;
   // "Paid 640 and 120. Total 800": one of the three is wrong, and nobody but the person knows which. Nothing is filed before they say so.
   const total = (r as Read).total; if (total && !p.question && p.deeds.every((d) => d.money)) {
@@ -984,7 +986,7 @@ async function done(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, wo
   if (p.deeds.length && p.lost) p.over ??= p.lost;
   let a: Answer = p.deeds.length ? await commit(p.deeds, h, tender(said) ? quiet : v, keep, sent) : { ...base, line: p.line ?? also };
   if (p.unmarked?.length && p.deeds.length && a.line) a = { ...a, line: `${a.line} ${say('markedNot', { thing: p.unmarked.join(', ') }, quiet)}` };
-  if (a.question) return p.question ? { ...a, question: { ...a.question, next: [p.question] } } : a;   // another hour of a medicine: instead, or as well?
+  if (a.question) return p.question ? { ...a, question: asLine([...inLine(a.question), ...inLine(p.question)]) } : a;   // another hour of a medicine: instead, or as well?
   if (refusal) { const n = first.what === 'medical' ? h.never?.({ do: 'choice', what: said, when: {}, said }, 'unread') : undefined; a = { ...a, state: 'done', line: [n?.warn.length ? neverLine({ ...n, lifted: [] }, quiet) : '', refusal].filter(Boolean).join(' ') }; }
   // What was named and not touched is said beside what was done, or it would seem to be done as well.
   if (also && !refusal) { if (p.question) p.question = { ...p.question, text: `${also} ${p.question.text}` }; else if (a.line && p.deeds.length) a = { ...a, line: `${a.line} ${also}` }; }

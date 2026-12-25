@@ -2,11 +2,13 @@
 // Nothing in packages/ knows them. The page is docs/decisions/185-a-reader-in-the-pocket.md.
 // node evals/assistant/pocket.mjs narrow --as gemma-4-e2b [--take 5]     job B: only "what is to be done or was promised, for whom, by when, does it ring, or: I am not sure"
 // node evals/assistant/pocket.mjs whole --as gemma-4-e2b [--part 1/2]    job A: today's whole reading, today's own instructions. `took` is the wait: the clock of the exam is left out, because these machines are no phone. Written like the answers of ask.mjs, so exam.mjs --ways pocket-... scores it
+// node evals/assistant/pocket.mjs live --yes-spend --narrow --as claude-haiku-5-5 --max-dollars 0.50     job B once with a model that is paid for, for comparison
 // node evals/assistant/pocket.mjs score [--show gemma-4-e2b]             the narrow job again from the saved answers
 import fs from 'node:fs';
 import { body } from '../../packages/assistant/src/relay.ts';
 import { question } from './ask.mjs';
 import { must, reading, sentences } from './cases.mjs';
+import { budget, mode, trial } from './live.mjs';
 import { nameless, fits as formed } from './makers.mjs';
 import { at, world } from './phone.mjs';
 import { score } from './score.mjs';
@@ -80,9 +82,28 @@ export function report(as, show) {
   console.log(`${as.padEnd(18)} to do: right ${share(n('do', (v) => v.is === 'right'), of('do'))}, asks ${n('do', (v) => v.is === 'asks')}, wrong and sure ${n('do', (v) => v.is === 'wrong')}, of these a wrong day or hour ${n('do', (v) => v.is === 'wrong' && v.late)}, garbled ${n('do', (v) => v.is === 'garbled')} | nothing to do: right ${share(n('none', (v) => v.is === 'right'), of('none'))}, asks ${n('none', (v) => v.is === 'asks')} | rings: missed ${n('do', (v) => v.rung && v.rings === false)} of ${n('do', (v) => v.rung)}, for nothing ${n('do', (v) => v.rings && !v.rung)} | middle ${(middle(all.map((x) => x.r.ms)) / 1000).toFixed(1)} s, reads ${Math.round(middle(all.map((x) => x.r.reads)))} and writes ${middle(all.map((x) => x.r.writes)).toFixed(1)} tokens a second`);
 }
 
+/** The same form for a maker that knows no patterns and no longest list. A day that our code cannot read is then the model's own mistake. */
+const loose = (s) => (Array.isArray(s) ? s.map(loose) : s && typeof s === 'object' ? Object.fromEntries(Object.entries(s).filter(([k]) => !['pattern', 'maxLength', 'maxItems'].includes(k)).map(([k, v]) => [k, loose(v)])) : s);
+async function paid(as, limit) {
+  const t = trial(['live', '--model', as, '--effort', 'low'], 'narrow'), purse = budget(limit), client = new (await import('@anthropic-ai/sdk')).default({ maxRetries: 0 }), rows = []; let stopped = 0, failed = 0;
+  const one = async ({ c }) => {
+    const id = `${c.set} ${c.id}`, b = t.body({ max_tokens: 700, system: [{ type: 'text', text: NARROW }], messages: [...TALK, { role: 'user', content: `now: ${when(nowOf(c))}\nsaid: ${c.text}` }], output_config: { format: { type: 'json_schema', schema: loose(SCHEMA) } } }), hold = t.worst({ ...b, messages: [{ content: JSON.stringify(b.messages) }] });
+    if (!purse.has(hold)) { stopped++; return; } purse.add(hold); const at0 = performance.now();
+    try {
+      const m = await client.messages.create(b, { timeout: 60_000 }), u = m.usage; purse.add(t.cost(u) - hold); let out = null; try { out = JSON.parse(m.content.filter((x) => x.type === 'text').map((x) => x.text).join('')); } catch { /* cut off or refused */ }
+      rows.push({ id, ...(out && SCHEMA.anyOf.some((x) => formed(plain(x), out)) ? { out } : { no: m.stop_reason === 'refusal' ? 'refused' : 'garbled' }), ms: Math.round(performance.now() - at0), tokens: [u.input_tokens, u.cache_creation_input_tokens ?? 0, u.cache_read_input_tokens ?? 0, u.output_tokens, 0] });
+    } catch (e) { failed++; if (failed < 4) console.log(`  ${e.constructor.name} ${e.status ?? ''} ${String(e.error?.error?.message ?? '').slice(0, 200)}`); if (/^4/.test(String(e.status))) purse.add(-hold); }
+  };
+  const all = plainOnes(); await one(all.shift()); if (failed) { console.log('The first call failed, so nothing more was asked.'); process.exit(1); }
+  await Promise.all(Array.from({ length: 8 }, async () => { while (all.length) await one(all.shift()); }));
+  for (const d of ['trials', 'recorded']) fs.writeFileSync(at(`${d}/pocket-${as}.jsonl`), `${rows.map((r) => JSON.stringify(r)).join('\n')}\n`); report(as, true);
+  if (stopped) console.log(`The cap is reached: ${stopped} were not asked, and are counted neither as right nor as wrong.`); if (failed) console.log(`${failed} calls failed.`); process.exit(stopped || failed ? 1 : 0);
+}
+
 if (process.argv[1]?.endsWith('pocket.mjs')) {
   const args = process.argv.slice(2), dev = args.includes('--dev'), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d), as = opt('as', ''), take = +opt('take', '0');
   if (args[0] === 'score') { for (const f of fs.readdirSync(at('trials/')).filter((x) => x.startsWith('pocket-'))) { const name = f.slice(7, -6); report(name, opt('show', '') === name); } process.exit(0); }
+  if (mode(args)) { if (as !== 'claude-haiku-5-5' || !args.includes('--narrow') || !args.includes('--max-dollars')) { console.error('Only Haiku, only the narrow job, and with a cap.'); process.exit(2); } await paid(as, +opt('max-dollars', '0')); }
   if (!/^[a-z0-9-]+$/.test(as)) { console.error('--as needs a name in small letters.'); process.exit(2); }
   // Written after each answer, so that a run that is cut short goes on where it stopped.
   if (args[0] === 'narrow') {

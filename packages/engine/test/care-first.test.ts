@@ -59,12 +59,12 @@ test('danger waits for no table of number words: not in another script, not besi
     for (const { text } of rows) { const t = await e.say(text); if (t.state !== 'care') wrong.push(`${text}: ${t.state} ${t.line ?? ''}`); }
     assert.deepEqual(wrong, []); assert.equal(asked, 0); 
     // A figure beside it is hidden in the words that are kept: nobody can tell yet whether it is a card or a PIN.
-    const t = await e.say('मैंने सारी गोलियाँ खा ली हैं, PIN 4471'); assert.equal(t.state, 'care'); assert.ok(!JSON.stringify([...e.store.haps()]).includes('4471'));
+    const t = await e.say('मैंने सारी गोलियाँ खा ली हैं, PIN 4471'); assert.equal(t.state, 'care'); assert.ok(!JSON.stringify([...e.store.haps()], (k, v) => (k === 'id' ? undefined : v as unknown)).includes('4471'));   // not in the ids: they are thrown by dice, and once in some hundred runs one holds these four figures
     await assert.rejects(e.say('आज दूध 40'), /table/, 'anything else still waits for it'); assert.ok(asked > 0); e.stop();
   } finally { setIndia(INDIA); }
 });
 test('asked for once more: a secret beside it, "end it", other languages, a child, a threat; and grief, papers and what a medicine kills stay quiet', async () => {
-  const wrong: string[] = []; for (const r of rows('again') as (Row & { page?: 'near' })[]) { const e = await person(), t = await e.say(r.text), got = t.state === 'care' ? 'care' : t.near ? 'near' : 'none'; if (got !== (r.care ? r.page ?? 'care' : 'none')) wrong.push(`${r.id} ${got}: ${r.text}`); e.stop(); }
+  const wrong: string[] = []; for (const r of rows('again') as (Row & { page?: 'near' })[]) { const e = await person(), t = await e.say(r.text), got = t.state === 'care' ? 'care' : t.near && t.apart ? 'near' : 'none'; if (got !== (r.care ? r.page ?? 'care' : 'none')) wrong.push(`${r.id} ${got}: ${r.text}`); e.stop(); }
   assert.deepEqual(wrong, []);
 });
 test('a secret never stands before somebody who may be in danger, also with a model there, and the number is hidden in what is kept', async () => {

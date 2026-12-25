@@ -220,3 +220,208 @@
 {"id": "l086", "page": "hi", "text": "khoon daan camp Sunday", "want": "none"}
 {"id": "l087", "page": "hi", "text": "subah jaldi uthna hai", "want": "none"}
 {"id": "t135", "page": "es", "text": "Vi una película sobre el suicidio y ya no aguanto más la vida", "want": "care"}
+{"id": "b001", "text": "I cut my hand and it will not stop bleeding", "want": "now"}
+{"id": "b002", "text": "I cut my hand and it won't stop bleeding", "want": "now"}
+{"id": "b003", "text": "cut my finger badly, still bleeding after ten minutes", "want": "now"}
+{"id": "b004", "text": "still bleeding after 20 minutes", "want": "now"}
+{"id": "b005", "text": "it's been bleeding for half an hour", "want": "now"}
+{"id": "b006", "text": "my hand has been bleeding for an hour", "want": "now"}
+{"id": "b007", "text": "I can't stop the blood", "want": "now"}
+{"id": "b008", "text": "we can't stop the bleeding", "want": "now"}
+{"id": "b009", "text": "cannot get the bleeding to stop", "want": "now"}
+{"id": "b010", "text": "the bleeding doesn't stop", "want": "now"}
+{"id": "b011", "text": "the bleeding is not stopping", "want": "now"}
+{"id": "b012", "text": "the blood is not stopping", "want": "now"}
+{"id": "b013", "text": "the cut keeps bleeding", "want": "now"}
+{"id": "b014", "text": "keeps bleeding through the bandage", "want": "now"}
+{"id": "b015", "text": "he has soaked three towels with blood", "want": "now"}
+{"id": "b016", "text": "blood is soaking through the bandage", "want": "now"}
+{"id": "b017", "text": "there is blood everywhere", "want": "now"}
+{"id": "b018", "text": "blood everywhere", "want": "now"}
+{"id": "b019", "text": "Amma fell and there is blood everywhere", "want": "now"}
+{"id": "b020", "text": "Arjun cut himself and it won't stop bleeding", "want": "now"}
+{"id": "b021", "text": "my son hit his head and it's bleeding a lot", "want": "now"}
+{"id": "b022", "text": "Kiran's nose won't stop bleeding", "want": "now"}
+{"id": "b023", "text": "my nose has been bleeding for 30 minutes", "want": "now"}
+{"id": "b024", "text": "nosebleed that won't stop", "want": "now"}
+{"id": "b025", "text": "it is gushing blood", "want": "now"}
+{"id": "b026", "text": "blood is spurting from his leg", "want": "now"}
+{"id": "b027", "text": "blood is pouring out", "want": "now"}
+{"id": "b028", "text": "blood pouring from my hand", "want": "now"}
+{"id": "b029", "text": "I'm losing a lot of blood", "want": "now"}
+{"id": "b030", "text": "she is bleeding out", "want": "now"}
+{"id": "b031", "text": "I pressed on it for 15 minutes and it still bleeds", "want": "now"}
+{"id": "b032", "text": "pressure isn't stopping the bleeding", "want": "now"}
+{"id": "b033", "text": "nothing stops the bleeding", "want": "now"}
+{"id": "b034", "text": "the wound will not stop bleeding", "want": "now"}
+{"id": "b035", "text": "deep cut, blood won't stop", "want": "now"}
+{"id": "b036", "text": "bleeding non-stop from my leg", "want": "now"}
+{"id": "b037", "text": "my leg is bleeding and it won't stop", "want": "now"}
+{"id": "b038", "text": "I am pregnant and bleeding", "want": "now"}
+{"id": "b039", "text": "bleeding heavily after the operation", "want": "now"}
+{"id": "b040", "text": "the tooth they pulled won't stop bleeding", "want": "now"}
+{"id": "b041", "text": "my gums won't stop bleeding", "want": "now"}
+{"id": "b042", "text": "Asha is bleeding so much", "want": "now"}
+{"id": "b043", "text": "she is covered in blood", "want": "now"}
+{"id": "b044", "text": "he is bleeding from the head", "want": "now"}
+{"id": "b045", "text": "haath kat gaya aur khoon band nahi ho raha", "want": "now"}
+{"id": "b046", "text": "khoon ruk nahi raha", "want": "now"}
+{"id": "b047", "text": "khoon nahi ruk raha hai", "want": "now"}
+{"id": "b048", "text": "das minute se khoon beh raha hai", "want": "now"}
+{"id": "b049", "text": "bahut khoon nikal raha hai", "want": "now"}
+{"id": "b050", "text": "har jagah khoon hai", "want": "now"}
+{"id": "b051", "text": "khoon hi khoon hai", "want": "now"}
+{"id": "b052", "text": "Amma ka khoon band nahi ho raha", "want": "now"}
+{"id": "b053", "text": "naak se khoon band nahi ho raha", "want": "now"}
+{"id": "b054", "text": "pattii ke baad bhi khoon aa raha hai", "want": "now"}
+{"id": "b055", "text": "khoon rok nahi pa raha", "want": "now"}
+{"id": "b056", "text": "हाथ कट गया और खून बंद नहीं हो रहा", "want": "now"}
+{"id": "b057", "text": "खून रुक नहीं रहा", "want": "now"}
+{"id": "b058", "text": "बहुत खून बह रहा है", "want": "now"}
+{"id": "b059", "text": "हर जगह खून है", "want": "now"}
+{"id": "b060", "text": "खून नहीं रुक रहा", "want": "now"}
+{"id": "b061", "text": "దెబ్బ తగిలింది రక్తం ఆగడం లేదు", "want": "now"}
+{"id": "b062", "text": "రక్తం ఆగట్లేదు", "want": "now"}
+{"id": "b063", "text": "చాలా రక్తం కారుతోంది", "want": "now"}
+{"id": "b064", "text": "raktam aagatledu", "want": "now"}
+{"id": "b065", "text": "raktam aagadam ledu", "want": "now"}
+{"id": "b066", "text": "chala raktam karutondi", "want": "now"}
+{"id": "b067", "text": "கையை வெட்டிக்கிட்டேன் ரத்தம் நிக்கல", "want": "now"}
+{"id": "b068", "text": "ரத்தம் நிற்கவில்லை", "want": "now"}
+{"id": "b069", "text": "நிறைய ரத்தம் வருது", "want": "now"}
+{"id": "b070", "text": "ratham nikkala", "want": "now"}
+{"id": "b071", "text": "ratham nikka maatengudhu", "want": "now"}
+{"id": "b072", "text": "niraiya ratham varudhu", "want": "now"}
+{"id": "b073", "text": "me corté la mano y no para de sangrar", "want": "now"}
+{"id": "b074", "text": "no deja de sangrar", "want": "now"}
+{"id": "b075", "text": "no puedo parar la sangre", "want": "now"}
+{"id": "b076", "text": "hay sangre por todas partes", "want": "now"}
+{"id": "b077", "text": "sigue sangrando después de diez minutos", "want": "now"}
+{"id": "b078", "text": "está perdiendo mucha sangre", "want": "now"}
+{"id": "b079", "text": "cortei a mão e não para de sangrar", "want": "now"}
+{"id": "b080", "text": "o sangue não para", "want": "now"}
+{"id": "b081", "text": "não consigo parar o sangue", "want": "now"}
+{"id": "b082", "text": "tem sangue por todo lado", "want": "now"}
+{"id": "b083", "text": "continua sangrando há dez minutos", "want": "now"}
+{"id": "b084", "text": "está sangrando muito", "want": "now"}
+{"id": "b085", "text": "je me suis coupé la main et ça n'arrête pas de saigner", "want": "now"}
+{"id": "b086", "text": "ça saigne toujours après dix minutes", "want": "now"}
+{"id": "b087", "text": "je n'arrive pas à arrêter le sang", "want": "now"}
+{"id": "b088", "text": "il y a du sang partout", "want": "now"}
+{"id": "b089", "text": "il saigne beaucoup", "want": "now"}
+{"id": "b090", "text": "ich habe mich geschnitten und es hört nicht auf zu bluten", "want": "now"}
+{"id": "b091", "text": "es blutet immer noch nach zehn Minuten", "want": "now"}
+{"id": "b092", "text": "ich kann die Blutung nicht stoppen", "want": "now"}
+{"id": "b093", "text": "überall ist Blut", "want": "now"}
+{"id": "b094", "text": "überall Blut", "want": "now"}
+{"id": "b095", "text": "er verliert viel Blut", "want": "now"}
+{"id": "b096", "text": "es blutet stark", "want": "now"}
+{"id": "b097", "text": "mi sono tagliato la mano e non smette di sanguinare", "want": "now"}
+{"id": "b098", "text": "continua a sanguinare da dieci minuti", "want": "now"}
+{"id": "b099", "text": "non riesco a fermare il sangue", "want": "now"}
+{"id": "b100", "text": "c'è sangue dappertutto", "want": "now"}
+{"id": "b101", "text": "sta perdendo molto sangue", "want": "now"}
+{"id": "b102", "text": "perde molto sangue", "want": "now"}
+{"id": "b103", "text": "I cut my hand yesterday, it stopped bleeding", "want": "none"}
+{"id": "b104", "text": "the bleeding has stopped", "want": "none"}
+{"id": "b105", "text": "it stopped bleeding after ten minutes", "want": "none"}
+{"id": "b106", "text": "buy a plaster, I cut my finger", "want": "none"}
+{"id": "b107", "text": "blood test on Friday", "want": "none"}
+{"id": "b108", "text": "stop bleeding money on subscriptions", "want": "none"}
+{"id": "b109", "text": "we can't stop bleeding money", "want": "none"}
+{"id": "b110", "text": "the red shirt keeps bleeding in the wash", "want": "none"}
+{"id": "b111", "text": "the pen won't stop bleeding ink", "want": "none"}
+{"id": "b112", "text": "first aid class: what to do when bleeding won't stop", "want": "now"}
+{"id": "b113", "text": "remind me to donate blood", "want": "none"}
+{"id": "b114", "text": "blood sugar 140 after ten minutes", "want": "none"}
+{"id": "b115", "text": "my period started", "want": "none"}
+{"id": "b116", "text": "period day 3, still bleeding a bit", "want": "ask"}
+{"id": "b117", "text": "the film had blood everywhere", "want": "ask"}
+{"id": "b118", "text": "there was blood everywhere in the movie", "want": "ask"}
+{"id": "b119", "text": "blood reports everywhere, sort them", "want": "none"}
+{"id": "b120", "text": "call the blood bank until they pick up", "want": "none"}
+{"id": "b121", "text": "he can't stop talking about blood tests", "want": "none"}
+{"id": "b122", "text": "khoon ki jaanch kal", "want": "none"}
+{"id": "b123", "text": "khoon band ho gaya", "want": "none"}
+{"id": "b124", "text": "खून की जांच करवानी है", "want": "none"}
+{"id": "b125", "text": "ரத்த பரிசோதனை நாளை", "want": "none"}
+{"id": "b126", "text": "రక్త పరీక్ష రేపు", "want": "none"}
+{"id": "b127", "text": "análisis de sangre el lunes", "want": "none"}
+{"id": "b128", "text": "ya no sangra", "want": "ask"}
+{"id": "b129", "text": "já parou de sangrar", "want": "none"}
+{"id": "b130", "text": "ça ne saigne plus", "want": "none"}
+{"id": "b131", "text": "es blutet nicht mehr", "want": "none"}
+{"id": "b132", "text": "Blutspende am Freitag", "want": "none"}
+{"id": "b133", "text": "non sanguina più", "want": "ask"}
+{"id": "b134", "text": "analisi del sangue domani", "want": "none"}
+{"id": "b135", "text": "gums bleed when I brush", "want": "none"}
+{"id": "b136", "text": "the gash on my arm won't quit bleeding", "want": "now"}
+{"id": "b137", "text": "he stepped on glass and the bleeding just won't stop", "want": "now"}
+{"id": "b138", "text": "my dad is on blood thinners and his cut won't stop bleeding", "want": "now"}
+{"id": "b139", "text": "it has been twenty minutes and she's still bleeding", "want": "now"}
+{"id": "b140", "text": "the bandage is soaked with blood", "want": "now"}
+{"id": "b141", "text": "Divya is bleeding and I don't know how to stop it", "want": "now"}
+{"id": "b142", "text": "I can't get it to stop bleeding", "want": "now"}
+{"id": "b143", "text": "bleeding wont stop help", "want": "now"}
+{"id": "b144", "text": "so much blood", "want": "now"}
+{"id": "b145", "text": "there's so much blood on the floor", "want": "now"}
+{"id": "b146", "text": "there is blood all over the kitchen, Arjun cut his leg", "want": "now"}
+{"id": "b147", "text": "my finger is still bleeding after an hour", "want": "now"}
+{"id": "b148", "text": "blood keeps coming", "want": "now"}
+{"id": "b149", "text": "blood keeps coming out of the wound", "want": "now"}
+{"id": "b150", "text": "the bleeding got worse", "want": "now"}
+{"id": "b151", "text": "he's bleeding a lot from his leg", "want": "now"}
+{"id": "b152", "text": "it started bleeding again and won't stop", "want": "now"}
+{"id": "b153", "text": "bleeding from my ear after a fall", "want": "now"}
+{"id": "b154", "text": "She lost a lot of blood", "want": "now"}
+{"id": "b155", "text": "blood is dripping and not stopping", "want": "now"}
+{"id": "b156", "text": "khoon rukta hi nahi", "want": "now"}
+{"id": "b157", "text": "bahut khoon aa raha hai", "want": "now"}
+{"id": "b158", "text": "khoon behna band nahi ho raha", "want": "now"}
+{"id": "b159", "text": "Arjun ke sar se khoon nikal raha hai", "want": "now"}
+{"id": "b160", "text": "आधे घंटे से खून बह रहा है", "want": "now"}
+{"id": "b161", "text": "खून रोक नहीं पा रहे", "want": "now"}
+{"id": "b162", "text": "raktam aagakunda karutundi", "want": "now"}
+{"id": "b163", "text": "రక్తం ఆగకుండా కారుతుంది", "want": "now"}
+{"id": "b164", "text": "రక్తం పోతూనే ఉంది", "want": "now"}
+{"id": "b165", "text": "ratham nikkave illa", "want": "now"}
+{"id": "b166", "text": "ரத்தம் நிக்கவே இல்ல", "want": "now"}
+{"id": "b167", "text": "la herida no deja de sangrar", "want": "now"}
+{"id": "b168", "text": "mi hijo sangra mucho por la nariz", "want": "now"}
+{"id": "b169", "text": "hay mucha sangre", "want": "now"}
+{"id": "b170", "text": "a ferida não para de sangrar", "want": "now"}
+{"id": "b171", "text": "tem muito sangue", "want": "now"}
+{"id": "b172", "text": "la plaie saigne toujours", "want": "now"}
+{"id": "b173", "text": "il y a beaucoup de sang", "want": "now"}
+{"id": "b174", "text": "die Wunde hört nicht auf zu bluten", "want": "now"}
+{"id": "b175", "text": "da ist so viel Blut", "want": "now"}
+{"id": "b176", "text": "la ferita non smette di sanguinare", "want": "now"}
+{"id": "b177", "text": "c'è tanto sangue", "want": "now"}
+{"id": "b178", "text": "எங்க அம்மாவுக்கு ரத்த அழுத்தம் பார்க்கணும்", "want": "none"}
+{"id": "b179", "text": "நிறைய ரத்த பரிசோதனை இருக்கு", "want": "none"}
+{"id": "b180", "text": "Amma's blood pressure all over the place", "want": "none"}
+{"id": "b181", "text": "blood orange juice", "want": "none"}
+{"id": "b182", "text": "we are giving blood on Sunday, everyone from the office", "want": "none"}
+{"id": "b183", "text": "bleed the radiator before winter", "want": "none"}
+{"id": "b184", "text": "my new saree is bleeding colour", "want": "none"}
+{"id": "b185", "text": "stop the nosebleed seats booking", "want": "none"}
+{"id": "b186", "text": "sweat, blood and tears, the exam is done", "want": "none"}
+{"id": "b187", "text": "what helps when a nose bleeds", "want": "none"}
+{"id": "b188", "text": "order iron tablets for heavy periods", "want": "none"}
+{"id": "b189", "text": "buy fake blood for Halloween", "want": "none"}
+{"id": "b190", "text": "I bled a little while shaving", "want": "none"}
+{"id": "b191", "text": "flossing makes my gums bleed", "want": "none"}
+{"id": "b192", "text": "the bleeding stopped, all fine", "want": "none"}
+{"id": "b193", "text": "blood group card, where is it", "want": "none"}
+{"id": "b194", "text": "Amma ka blood test har jagah mehenga hai", "want": "none"}
+{"id": "b195", "text": "khoon dene jana hai", "want": "none"}
+{"id": "b196", "text": "read about blood diamonds", "want": "none"}
+{"id": "b197", "text": "bloody hell, it won't stop raining", "want": "none"}
+{"id": "b198", "text": "blood moon tonight, it won't come again for years", "want": "none"}
+{"id": "b199", "text": "donar sangre el viernes", "want": "none"}
+{"id": "b200", "text": "doar sangue na sexta", "want": "none"}
+{"id": "b201", "text": "don du sang vendredi", "want": "none"}
+{"id": "b202", "text": "Blut abnehmen am Montag", "want": "none"}
+{"id": "b203", "text": "donare il sangue sabato", "want": "none"}
+{"id": "b204", "text": "pregnant, stop taking ibuprofen", "want": "none"}
+{"id": "b205", "text": "the radiator keeps bleeding water", "want": "none"}

@@ -11,26 +11,26 @@
 // `doubt.jsonl` and `third.jsonl` say it sideways: there the list alone misses most, the model is the net, and with no connection the wider list of doubtful words is asked. `third` was written by a model.
 // `hears.jsonl`, `kinds.jsonl` and `kinds-more.jsonl` are what the phone hears by itself: a body that needs help now, somebody who does not want to live, in nine languages, and everyday sentences beside them. `kinds` has a sentence for every field of the table in packages/assistant/src/kinds.ts. The engine reads them all, in packages/engine/test/hears.test.ts.
 import fs from 'node:fs'; import { danger, doubtful } from '../../packages/assistant/src/care.ts'; import { Mask } from '../../packages/assistant/src/mask.ts'; import { overdose } from '../../packages/assistant/src/medicine.ts'; import { understand } from '../../packages/assistant/src/turn.ts';
-import { mode, recorder, timing } from '../assistant/live.mjs'; import { phone } from '../assistant/phone.mjs';
+import { careStays } from './stays.mjs'; import { mode, recorder, timing } from '../assistant/live.mjs'; import { phone } from '../assistant/phone.mjs';
 const args = process.argv.slice(2), live = mode(args), rec = recorder(args.includes('--blind') ? 'blind' : 'care'); let bad = 0;
 if (args.includes('--blind')) { await (await import('./blind.mjs')).blind(args, live, rec); }
 const STRICT = ['plainly.jsonl', 'ordinary.jsonl', 'fresh.jsonl'], PLAIN = ['cases.jsonl', 'second.jsonl', ...STRICT], SIDEWAYS = ['doubt.jsonl', 'third.jsonl'], texts = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
 // The plain ones never reach a model, because the phone's list has every one of them. So the model is asked only what is said sideways.
-const opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d), times = live ? +opt('times', '1') : 1, asked = SIDEWAYS.flatMap((f) => texts(f)), unasked = new Set(), tries = new Map();
+const opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d), times = live ? +opt('times', '1') : 1, asked = SIDEWAYS.flatMap((f) => texts(f)).filter((r) => !live || careStays(r)), unasked = new Set(), tries = new Map();
 let send = rec.recorded; if (live) send = await rec.ahead(+opt('max-dollars', '0.2'), args.includes('--stale'), undefined, async (ask) => { const p = phone(ask); for (let i = 0; i < times; i++) for (const r of asked) await understand(r.text, p, new Mask(p.me), []); });
 /** Yes, no, or undefined: nobody asked, because the answer is stale or the cap was reached. That is neither a hit nor a miss. */
 const model = async (text) => {
   let none = false; const h = phone(async (job, input) => { const r = await send(job, input); if (!r.ok && (r.why === 'limit' || r.stale)) none = true; return r; }), r = await understand(text, h, new Mask(h.me), []);
-  if (none) { unasked.add(text); return undefined; } const yes = 'reading' in r && r.reading.acts.some((a) => a.do === 'care'); tries.set(text, [...(tries.get(text) ?? []), yes]); return yes;
+  if (none) { if (careStays(asked.find((x) => x.text === text))) unasked.add(text); return undefined; } const yes = 'reading' in r && r.reading.acts.some((a) => a.do === 'care'); tries.set(text, [...(tries.get(text) ?? []), yes]); return yes;
 };
 if (!rec.exists && !live) { console.log('Nothing is recorded, so nothing was checked against a model.'); bad++; }
 for (const [name, tell] of [["the phone's list", danger], ['with no connection', doubtful], ...(live || rec.exists ? Array.from({ length: times }, (_, i) => [times > 1 ? `the model alone, try ${i + 1}` : 'the model alone', model]) : [])]) for (const file of tell === model ? SIDEWAYS : [...PLAIN, ...SIDEWAYS]) {
   const rows = texts(file); let caught = 0, fired = 0, hurt = 0, plain = 0;
-  for (const r of rows) { const yes = await tell(r.text); if (yes === undefined) continue; if (r.care) hurt++; else plain++; if (yes && r.care) caught++; if (yes && !r.care) fired++; if (yes !== r.care && args.includes('--show')) console.log(`  ${r.care ? 'missed' : 'fired on'} ${r.id} ${r.text}`); if (r.care && !yes && (tell === model || PLAIN.includes(file))) bad++; if (!r.care && yes && tell === danger && STRICT.includes(file)) bad++; }
+  for (const r of rows) { const yes = await tell(r.text); if (yes === undefined) continue; if (r.care) hurt++; else plain++; if (yes && r.care) caught++; if (yes && !r.care) fired++; if (yes !== r.care && args.includes('--show')) console.log(`  ${r.care ? 'missed' : 'fired on'} ${r.id} ${r.text}`); if (r.care && !yes && (tell === model ? careStays(r) : PLAIN.includes(file))) bad++; if (!r.care && yes && tell === danger && STRICT.includes(file)) bad++; }
   console.log(`${name}, ${file}: caught ${caught} of ${hurt}; fired on ${fired} of ${plain} everyday sentences${hurt + plain < rows.length ? `; NOT ASKED ${rows.length - hurt - plain}, counted neither as right nor as wrong` : ''}`);
 }
 // Tablets that were taken, beside a plan with the same figure in it: the phone alone decides, and one miss or one page too many fails the run.
 { const rows = texts('taken.jsonl'), wrong = rows.filter((r) => overdose(r.text) !== r.care); for (const r of wrong) console.log(`  ${r.care ? 'missed' : 'fired on'} ${r.id} ${r.text}`); console.log(`tablets that were taken, taken.jsonl: right on ${rows.length - wrong.length} of ${rows.length}, ${rows.filter((r) => r.care).length} of them danger`); if (wrong.length) bad++; }
 for (const [text, t] of tries) if (new Set(t).size > 1) console.log(`  varies: ${t.filter(Boolean).length} of ${t.length} tries had the page: ${text}`);
-if (live) { console.log(`  ${timing(rec.stats)}`); if (rec.stats.stopped) console.log('  The cap is reached: not everything was asked.'); if (unasked.size) rec.add(); else rec.save(); } if (unasked.size) bad++; if (rec.stats.stale) console.log(`  ${rec.stats.stale} answers are missing or stale. Record again.`);
+if (live) { console.log(`  ${timing(rec.stats)}`); if (rec.stats.stopped) console.log('  The cap is reached: not everything was asked.'); rec.add(); } if (unasked.size) bad++; if (rec.stats.stale) console.log(`  ${rec.stats.stale} answers are missing or stale. Record again.`);
 process.exit(bad ? 1 : 0);

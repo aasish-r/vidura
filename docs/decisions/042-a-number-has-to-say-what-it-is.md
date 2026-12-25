@@ -88,6 +88,16 @@ All sets are practice by now. Only a new writer can say what the figure is worth
 - **Until then** the sentence lies in this device's locked database and in no record. It is not copied, searched, exported or named in a notice. After five minutes, or when the app was closed, it opens only with the lock that opens what is sealed. A device without such a lock shows it on a tap.
 - **Counted:** 55 of 2,162 ordinary sentences are asked about, and 2 stop, both with a real code in them. `evals/unread/asked.json` holds the number: it may fall and not rise. `floor.json` is back where it was, because a question is no refusal.
 
+### Neither PIN nor password
+
+25 December 2026, by the lead. The words that open a wallet, a memorable word, the answer to a secret question and their sisters in the languages of the list are named in `by-another-name.ts`. What stands behind such a name, or before it ("bluebird is the answer to ..."), is asked about as a whole. Twelve or more plain words in a row, without one of the small words that every sentence has, are asked about without any name.
+
+This is never certain, because such a secret is made of ordinary words. So it is always the question, and never the stop. A question too many costs one tap. Of 10,780 sentences in our sets 10 are asked about because of it. No native speaker has read the names.
+
+Such a row in a request that we wrote ourselves is a list of somebody's things and stops nothing. What the person says was asked about before.
+
+Held by: `packages/assistant/test/by-another-name.test.ts` "a secret by another name is asked about", `packages/engine/test/doubt.test.ts` "a secret that is called neither PIN nor password"
+
 ### A break parts nothing
 
 22 December 2026, by the lead, after a review: a secret is one whether it stands on one line or on two. Every guard looks at **one plain form** (`plainForm` in packages/assistant/src/plain.ts). Every line break, tab, wide or thin space and any run of them is one ordinary space there, what nobody sees is left out, and the place is counted back into what was typed. Only a finished request keeps its lines, because there a line is a field. Danger, misuse and advice are looked for in both forms, so that a wish in a list is still found by its line.

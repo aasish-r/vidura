@@ -41,6 +41,7 @@ export interface Me extends Known {
   doseDay?: Day;                 // the day they meant with "did I take it", when they were asked
   inCare?: true;                 // the care page is showing
   over?: true;                   // asked, and the pain has passed: the sentence is read as any other
+  looks?: true;                  // said on the page of an open look ahead, where it was asked what else is promised
   noting?: true;                 // said on Notes or on an open note: it is a note as it stands, and no model reads it
   unweighed?: true;              // help with choices is not open to this person: no model is asked about one, and nothing is held against anything
   chosen?: { name: string; tel: string };

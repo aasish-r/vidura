@@ -44,8 +44,8 @@ export interface DayViews {
   planned: { in: { change: string }; out: { title: Text; line: Line; placed: Row[]; out: { row: Row; futures: FutureCard[] }[]; undo: Text } };
 }
 
-/** taken: already full. free: nothing stands there. new: what was asked for. moved, promise: what goes elsewhere or could, and what somebody waits for. `share` is a part of that day's hours. */
-export interface Bar { kind: 'taken' | 'free' | 'new' | 'moved' | 'promise'; share: number; text?: Text }
+/** room: kept for an older promise that has no hours yet. taken: already full. free: nothing stands there. new: what was asked for. moved, promise: what goes elsewhere or could, and what somebody waits for. `share` is a part of that day's hours. */
+export interface Bar { kind: 'room' | 'taken' | 'free' | 'new' | 'moved' | 'promise'; share: number; text?: Text }
 /** `spoken`: the whole day as one sentence, for whoever does not see the bars. `gap`: a week ends above it. */
 export interface DayBars { id: string; day: Text; gap?: true; before: Bar[]; after: Bar[]; spoken: Text }
 export interface AheadOut {

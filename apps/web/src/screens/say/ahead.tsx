@@ -11,7 +11,7 @@ import { Button, Segmented, Undo, useRefused, Voice } from '../../parts/words.ts
 
 type AheadOut = Out<'ahead'>;
 type Bar = AheadOut['days']['rows'][number]['before'][number];
-const Bars = ({ bars }: { bars: Bar[] }) => <span class="look-bars">{bars.map((b, i) => <i key={i} class={`is-${b.kind}`} style={{ flexGrow: b.share }}>{b.text}</i>)}</span>;
+const Bars = ({ bars }: { bars: Bar[] }) => <span class="look-bars">{bars.map((b, i) => <i key={i} class={`is-${b.kind}${b.text && b.share * 150 < b.text.length * 13 + 12 ? ' tight' : ''}`} style={{ flexGrow: b.share }}>{b.text && <b>{b.text}</b>}</i>)}</span>;
 
 /** How long it takes: one tap opens a small field, and the days are worked out anew at once. */
 function Hours({ h, send }: { h: NonNullable<AheadOut['hours']>; send: (key: string) => Promise<boolean> }) {

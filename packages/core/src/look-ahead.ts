@@ -12,7 +12,7 @@ export interface Wanted { id: Id; name: string; minutes?: number; due?: Day; at?
 /** What was said to a look ahead that is already there: this one stays where it is, that older promise may wait, these days are offered beside the hours of work. */
 export interface Said { keep?: Id[]; waits?: Id[]; offers?: Day[]; /** Days on which nothing new is put. What stands there stays. */ free?: Day[]; /** Nothing at all moves for it: it goes into what is free. */ still?: true; /** A fixed thing that gives way, by the person's own word. */ drop?: Id[] }
 /** One stretch of a day's hours, and what stands there. No `id`: it is free. */
-export interface Part { a: number; b: number; id?: Id; name?: string }
+export interface Part { a: number; b: number; id?: Id; name?: string; /** No plan yet: room that is kept for an older promise. */ room?: true }
 export interface Piece { start: Wall; minutes: number }
 /** `promised`: the day somebody waits for it. `late`: how many days of the calendar after that. */
 /** `also`: it goes in two parts, and this is the second. */
@@ -136,6 +136,7 @@ export function lookAhead(w: World, asks: Wanted[], said: Said = {}, until?: Day
   const mine = new Set([...fresh.map((f) => f.id), ...moved.map((m) => of(m.x)), ...gives.map((h) => h.thing ?? h.id)]), aside = (put: Part[], own: Slot[], day: Day): Part[] => put.filter((p) => mine.has(p.id!) && dayOf(p.a) === day).flatMap((p) => own.reduce(cut, [{ a: p.a, b: p.b }]).map((q) => ({ ...p, ...q })));
   // Where two things stand at one hour, the picture shows the new one: that is what a yes would do there.
   const anew = will.filter((p) => fresh.some((f) => f.id === p.id)), shown = [...anew, ...will.filter((p) => !anew.includes(p)).flatMap((p) => anew.reduce(cut, [{ a: p.a, b: p.b }]).map((q) => ({ ...p, ...q })))];
+  for (const j of jobs) if (j.old && !j.home) shown.push(...(laid.get(j.id) ?? []).map((q): Part => ({ ...q, id: j.id, name: j.name, room: true })));
   const list = days.filter((d) => d <= ends).flatMap((day) => { const own = [...hours, ...offered].flatMap(later).filter((x) => dayOf(x.a) === day).sort((x, y) => x.a - y.a).filter((x, i, all) => !all.some((y, k) => k < i && y.a < x.b && y.b > x.a)), side = (put: Part[]) => [...lay(own, put), ...aside(put, own, day)].sort((x, y) => x.a - y.a), before = side(was), after = side(shown); return before.length + after.length ? [{ day, before, after }] : []; });
   const bare = (t: Thing): boolean => !t.minutes || !!t.guessed?.includes('minutes');
   return { fresh, moved: gone, clash: clash.map((x) => ({ id: x.h.id, name: nameOf(x.h) })), dropped: gives.map((h) => ({ id: h.id, name: nameOf(h), day: h.when.day })), ...(told ? {} : { assumed: ASSUMED }), free: { until: edge, before: upTo(before), after: upTo(open(false, standing, [], [])) }, held: older.map((t) => ({ id: t.id, name: t.name })), uncounted: [...new Set([...open0.filter(bare).map((t) => t.name), ...planned.filter((h) => !h.when.start && h.when.day >= today && h.when.day <= edge && (!thing(h) || bare(thing(h)!))).map(nameOf)])].filter(Boolean), recs: recs.filter((r) => isThing(r) || !!r.when), days: list };

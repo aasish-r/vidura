@@ -182,7 +182,7 @@ const NowInVidura = ({ t, title }: { t: Turn; title: string }) => (
 );
 
 export function Answer({ t }: { t: Turn }) {
-  const care = t.state === 'care', rows = !t.shows && !care && t.became.length > 0 && !t.first, said = useSignal(false);
+  const beside = t.shows?.view === 'ahead' && t.shows.in.turn !== t.id, care = t.state === 'care', rows = !t.shows && !care && t.became.length > 0 && !t.first, said = useSignal(false);
   // Said yes to, and on its way: the line that asked for the yes has had its answer.
   const going = said.value && t.unread === 'unasked';
   return (
@@ -206,14 +206,16 @@ export function Answer({ t }: { t: Turn }) {
       {t.question && (t.state === 'asking' || t.state === 'stopped') && <Asking t={t} question={t.question} />}
       {t.mayRing && t.question && <NoRing />}
       {t.ringsOff && <LetRing />}
+      {/* Told on the page of a look: its own way back stands under it, and the picture comes after. */}
+      {beside && t.change && (t.state === 'done' || t.state === 'asking') && <div class="gutter undo-row"><Undo key={t.change} change={t.change} /></div>}
       {t.shows && <Shown shows={t.shows} of={t.id} />}
-      {t.first && <NowInVidura t={t} title={t.first.title} />}
+      {t.first && !beside && <NowInVidura t={t} title={t.first.title} />}
       {rows && <Card><ul role="list" class="rows ruled in-card arriving">{t.became.map((r) => <ListRow key={r.id} row={r} />)}</ul></Card>}
       {t.leaving && <Leaving />}
       {t.could && <Could could={t.could} />}
       {t.lists?.map((l) => <section key={l.title} class="gutter moved"><h2 class="label">{l.title}</h2><Rows>{l.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>)}
       {t.change && !t.first && (t.state === 'done' || t.state === 'asking') && t.shows?.view !== 'planned' && t.shows?.view !== 'ahead' && <div class="gutter undo-row"><Undo key={t.change} change={t.change} /></div>}
-      {t.fits && <div class="gutter see-fit"><Button small onClick={() => void decide({ do: 'choose', turn: t.id, key: 'fit' })}>{t.fits}</Button></div>}
+      {t.fits && !beside && <div class="gutter see-fit"><Button small onClick={() => void decide({ do: 'choose', turn: t.id, key: 'fit' })}>{t.fits}</Button></div>}
       {(t.state === 'done' || t.became.length > 0) && !care && t.shows?.view !== 'ahead' && <OfferCard key={t.id} turn={t.id} />}
       {t.testing && <StillTested line={t.testing} />}
       {(t.first?.foot ?? t.foot) && <FootNote>{t.first?.foot ?? t.foot}</FootNote>}

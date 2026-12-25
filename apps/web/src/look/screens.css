@@ -206,6 +206,7 @@ main > .card { margin-top: 16px; }
 .look-week [aria-pressed='true'] { border: 2px solid var(--plan); color: var(--ink); font-weight: 600; }
 .look-times { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .see-fit { padding-top: 12px; }
+.undo-row + .look-ahead { margin-top: 16px; }
 .look-days { background: var(--surface); border-radius: var(--radius-card); padding: 14px 12px; }
 .look-days ol { display: grid; gap: 4px; }
 .look-row { display: grid; grid-template-columns: minmax(46px, max-content) minmax(0, 1fr) minmax(0, 1fr); column-gap: 8px; align-items: center; font: var(--type-meta); }
@@ -223,6 +224,10 @@ main > .card { margin-top: 16px; }
 .look-bars .is-new { background: var(--plan); border-color: var(--plan); color: var(--on-attention-fill); }
 .look-bars .is-moved { background: var(--ink-2); border-color: var(--ink-2); color: var(--on-attention-fill); }
 .look-bars .is-promise { background: var(--ink); border-color: var(--ink); color: var(--canvas); }
+.look-bars .is-room { background: var(--surface); border: 1.5px dashed var(--ink-2); color: var(--ink); }
+/* A name that would be cut at a large text size is left out there. The day is read aloud in full. */
+.look-bars b { font-weight: inherit; }
+[data-text='large'] .look-bars .tight b { display: none; }
 .look-changes { padding: 0 4px; }
 .look-changes h2 { font: var(--type-meta-strong); color: var(--plan); padding-bottom: 4px; }
 .look-changes li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; border-top: 1px solid var(--rule); padding: 9px 0; font: var(--type-body); }

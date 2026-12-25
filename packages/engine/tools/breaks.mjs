@@ -1498,7 +1498,7 @@ const BREAKS = [
   ['"my mother\'s" is mine', 'packages/assistant/src/turn.ts', 'who: ITSELF.test(d.who.name) ? {', 'who: MINE.test(said) || d.who ? {', 'must-not', 'the medicine and its hours go together'],
   ['"No, eggs" makes a warning no warning', 'packages/engine/src/deeds.ts', 'const x = given.who ? given : this.asWarning(', 'const x = given ? given : this.asWarning(', 'must-not', 'leaves an allergy an allergy'],
   ['every word that ends like "eggplant" is passed over', 'packages/engine/src/warning.ts', '(?:is|are|was|were|do|does|did|has|have|had|ca|wo|could|should|would|must|need|might|ai)nt|want', '\\p{L}*nt|want', 'must-not', 'a price hides no warning'],
-  ['a price hides the allergy', 'packages/engine/src/must-not.ts', "(!q.money || (as === 'choice' && (dish(whole) || bodily(whole))))", '!q.money', 'must-not', 'a price hides no warning'],
+  ['a price hides the allergy', 'packages/engine/src/must-not.ts', "(!q.money || (as === 'choice' && (dish(whole) ||", "(!q.money || (as === 'choice' && (!dish ||", 'must-not', 'a price hides no warning'],
   ['something to do for somebody allergic looks nowhere', 'packages/engine/src/must-not.ts', "as === 'task' ? !names.length && !he :", "as === 'task' ? !he :", 'must-not', 'to be done for somebody'],
   ['what is told of a medicine that rings gets no line (067)', 'packages/assistant/src/turn.ts', 'await told(warned(await answered(said, h), said, h), said, h)', 'warned(await answered(said, h), said, h)', 'still-rings', 'the answer says that it rings'],
   ['a stop that was told is only noted (067)', 'packages/assistant/src/still-rings.ts', 'if (x && \'question\' in x) return', 'if (false) return', 'still-rings', 'told that it has ended'],

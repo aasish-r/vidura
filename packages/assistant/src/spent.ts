@@ -96,7 +96,7 @@ export const known = (what: string): boolean => wordsOf(what).some((w) => alone(
 const TO = /^(?:ko|ku|kku|to|kitta)$/, GROWN = /[a-z]{2}(?:kku|kki)$/, WHEN = /^(?:subah|sham|shaam|raat|dopahar|kal|aaj|morning|evening|night)$/;
 /** "Kiran ko", "கிரண் க்கு": money handed to somebody who is no trade. "ki" is "to" only beside a Telugu verb: in Hindi it is "of". */
 export const toSomebody = (s: string | Word[]): boolean => {
-  const all = typeof s === 'string' ? wordsOf(s) : s, telugu = all.some((x) => /^i+(?:c+h*)+[ae]/.test(x.low)), some = (w: string, x: Word) => !/\d/.test(w) && !WHEN.test(w) && !alone(TRADE, { ...x, low: w });
+  const all = typeof s === 'string' ? wordsOf(s) : s, telugu = all.some((x) => /^i+c[ch]*[ae]/.test(x.low)), some = (w: string, x: Word) => !/\d/.test(w) && !WHEN.test(w) && !alone(TRADE, { ...x, low: w });
   return all.some((x, i) => { if (alone(TRADE, all[i - 1])) return false; const next = all[i + 1]?.low ?? ''; return ((TO.test(next) || (telugu && next === 'ki')) && some(x.low === 'ji' ? all[i - 1]?.low ?? 'ji' : x.low, x)) || ((GROWN.test(x.low) || (telugu && /[a-z]{3}ki$/.test(x.low))) && some(x.low.replace(/(?:u?kku|i?kki|ki)$/, ''), x)); });
 };
 /** Words that say nothing about what it went for. */

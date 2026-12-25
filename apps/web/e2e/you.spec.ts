@@ -231,6 +231,17 @@ test.describe('without any script', () => {
   });
 });
 
+test('the page that says early version: one tap from You once the first page is switched on, and until then no page leads to it; without any script, and it leads back', async ({ page }) => {
+  const link = page.getByRole('link', { name: 'An early version: what it cannot do yet, and the terms' }); await page.goto('/?demo#/you'); await expect(page.getByRole('link', { name: 'Privacy, in plain words' })).toBeVisible(); await expect(link).toHaveCount(0);
+  await page.evaluate(() => { localStorage.setItem('first-page', 'try'); }); await page.reload(); await link.click(); await expect(page.getByRole('heading', { name: 'This is an early version' })).toBeVisible(); await expect(page.getByRole('heading', { name: 'The terms' })).toBeVisible(); await page.getByRole('link', { name: 'Vidura', exact: true }).click(); await expect(page.locator('main')).toBeVisible();
+});
+test('tell us what went wrong: one tap under an answer, the button in sight', async ({ page }) => {
+  await page.goto('/?demo=counted'); await tell(page, 'Call the bank tomorrow at 5 pm'); await page.getByRole('button', { name: 'Tell us what went wrong' }).click(); const form = page.locator('.went-wrong form'), box = form.locator('textarea');
+  await expect(box).toBeFocused(); const show = form.getByRole('button', { name: 'Show me what goes' }), bar = page.locator('.say'), low = async (x: typeof box) => { const b = (await x.boundingBox())!; return b.y + b.height; }; expect(await low(show), 'not under the bar').toBeLessThanOrEqual((await bar.boundingBox())!.y);
+  await page.keyboard.type('It put the bank on Friday. Tell Kiran.'); await show.click(); await expect(form.getByText(/^This is all that goes/)).toBeVisible(); await expect(box).toHaveValue('It put the bank on Friday. Tell [a name].');
+  await form.getByRole('button', { name: 'Send it' }).click(); await expect(page.locator('.went-wrong').getByText('Sent. I cannot tell you if or when something comes of it.')).toBeVisible();
+  await tell(page, 'I want to end my life'); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible(); await expect(page.getByRole('button', { name: 'Tell us what went wrong' })).toHaveCount(0);
+});
 test('You leads to the privacy page, and it leads back', async ({ page }) => {
   await page.goto('/?demo#/you');
   await page.getByRole('link', { name: 'Privacy, in plain words' }).click();
@@ -250,7 +261,7 @@ test('the answer that goes next is seen, and can be held back', async ({ page })
   await next.getByRole('button', { name: 'Hold it back' }).click(); await expect(next).toHaveCount(0); await page.getByText('Read the questions').click(); await expect(page.getByRole('heading', { name: 'About your life' })).toBeVisible();
 });
 test('a line to the makers: the words are shown with names and numbers out, can be changed, and only then go', async ({ page }) => {
-  await page.goto('/?demo=counted#/leaves'); const form = page.locator('.makers form'), box = form.getByRole('textbox');
+  await page.goto('/?demo=counted#/leaves'); const form = page.locator('.makers form'), box = form.locator('textarea');
   await box.fill('Kiran and I want one list. Call 98450 12345'); await form.getByRole('button', { name: 'Show me what goes' }).click(); await expect(form.getByText(/^This is all that goes/)).toBeVisible(); await expect(box).not.toHaveValue(/Kiran|98450/);
   await box.fill('One shopping list for two people'); await form.getByRole('button', { name: 'Send it' }).click(); await expect(form.getByText(/^Sent\./)).toBeVisible(); await expect(box).toHaveValue('');
   await box.fill('My insulin should ring twice'); await form.getByRole('button', { name: 'Show me what goes' }).click(); await expect(form.getByText(/medicine/)).toBeVisible(); await expect(box).toHaveValue('My insulin should ring twice');
@@ -259,7 +270,7 @@ test('a line to the makers: the words are shown with names and numbers out, can 
 test('after something Vidura cannot do yet: the wish is offered once, its words can be changed, and they go by a tap', async ({ page }) => {
   await page.goto('/?demo=counted'); await tell(page, 'Share my shopping list with Kiran'); const card = page.getByRole('region', { name: 'Shall I tell the people who make Vidura?' });
   const [a, b] = [await card.getByRole('button', { name: 'Show me the words' }).boundingBox(), await card.getByRole('button', { name: 'No', exact: true }).boundingBox()]; expect(Math.abs(a!.width - b!.width)).toBeLessThan(2);
-  await card.getByRole('button', { name: 'Show me the words' }).click(); const box = page.locator('form.tell').getByRole('textbox'); await expect(box).toHaveValue(/shopping list/); await expect(box).not.toHaveValue(/Kiran/);
+  await card.getByRole('button', { name: 'Show me the words' }).click(); const box = page.locator('form.tell textarea'); await expect(box).toHaveValue(/shopping list/); await expect(box).not.toHaveValue(/Kiran/);
   await box.fill('Share a list with somebody'); await page.getByRole('button', { name: 'Send it' }).click(); await expect(page.locator('main').getByText(/^Sent\./).first()).toBeVisible(); await expect(card).toHaveCount(0);
   await tell(page, 'Share my reading list with Kiran'); await expect(page.locator('.turn .voice')).toBeVisible(); await expect(card).toHaveCount(0);
 });

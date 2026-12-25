@@ -51,7 +51,7 @@ class KeysPlugin : Plugin() {
     fun prove(call: PluginCall) {
         if (!context.getSystemService(KeyguardManager::class.java).isDeviceSecure) return call.resolve(json("lock" to "none"))
         activity.runOnUiThread {
-            val why = when (call.getString("why")) { "take" -> R.string.take; "forget" -> R.string.forget; else -> R.string.prove }
+            val why = if (call.getString("why") == "forget") R.string.forget else R.string.prove
             BiometricPrompt.Builder(context).setTitle(context.getString(why)).setAllowedAuthenticators(BIOMETRIC_STRONG or DEVICE_CREDENTIAL).build()
                 .authenticate(CancellationSignal(), context.mainExecutor, object : BiometricPrompt.AuthenticationCallback() {
                     override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = call.resolve(json("lock" to "yes"))

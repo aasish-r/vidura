@@ -78,7 +78,7 @@ test('fifty thousand records, stopped a hundred times while they are read: nothi
   const heard = { rings: [] as string[], days: [] as string[], ready: [] as boolean[], answered: [] as string[] };
   client.agenda((a) => { heard.rings.push(canon(a)); }); client.watch('day', { day: TODAY }, (v) => { heard.days.push(canon(v)); }); client.status((s) => { heard.ready.push(s.ready); });
   const note = (what: string) => () => { heard.answered.push(what); };
-  void client.once('find', { words: 'zebra' }).then(note('find')); void client.once('entries', {}).then(note('entries')); void client.run({ do: 'export' }).then(note('export'), () => { /* a command that was under way is not sent twice: the page says so */ }); const said = client.say('Call the plumber tomorrow', undefined, undefined, 'said:once'); void said.then(note('say'));
+  void client.once('find', { words: 'zebra' }).then(note('find')); void client.once('entries', {}).then(note('entries')); void client.run({ do: 'forgetEverything', sure: true }).then(note('forget'), () => { /* a command that was under way is not sent twice: the page says so */ }); const said = client.say('Call the plumber tomorrow', undefined, undefined, 'said:once'); void said.then(note('say'));
   let stops = 0; class Stop extends Error {}
   const open = async (at: number) => {
     const channel = new MessageChannel(); ports.push(channel); const s = serve(channel.port2 as unknown as Port); client.move(channel.port1 as unknown as Port); let pieces = 0;

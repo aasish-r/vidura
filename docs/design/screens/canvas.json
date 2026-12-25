@@ -623,6 +623,15 @@
    "title": "The lock, offered",
    "radius": 28,
    "is_interactive": true
+  },
+  "BeforeYes.dc.html": {
+   "x": 3290,
+   "y": 1860,
+   "w": 390,
+   "h": 1106,
+   "title": "Your plan before and after a yes",
+   "radius": 28,
+   "is_interactive": true
   }
  },
  "order": [
@@ -636,6 +645,7 @@
   "PlanWeek.dc.html",
   "Ask.dc.html",
   "Fit.dc.html",
+  "BeforeYes.dc.html",
   "AskAgain.dc.html",
   "SealCatch.dc.html",
   "Bell.dc.html",
@@ -1284,6 +1294,13 @@
    "w": 390,
    "fill": "gray",
    "text": "Why: 23 December. Decision 070 had promised this offer and nobody had built it, so everybody lost everything with their phone. It stands under the first answer in a browser and under the third on a phone, and comes back after a week for as long as one lost device would take everything."
+  },
+  "n_BeforeYes": {
+   "x": 3290,
+   "y": 3002,
+   "w": 390,
+   "fill": "gray",
+   "text": "Why: a yes costs something else, and that is seen before it is given. Work and home stand in one picture, before and after. A promise that would break is said first, in plain words, and it stays unless you let it wait. Nothing is saved until you keep it, nothing moves without a tap, and one Undo brings all of it back. There is no verdict, no score and no sentence to copy."
   }
  },
  "designSystems": []

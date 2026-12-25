@@ -52,7 +52,7 @@ internal fun remove(files: ContentResolver, at: Uri): Boolean {
 /** Android says "no room" as the number of an error, somewhere down the row of causes. */
 internal fun noRoom(e: Throwable) = generateSequence(e) { it.cause }.any { it is ErrnoException && (it.errno == OsConstants.ENOSPC || it.errno == OsConstants.EDQUOT) }
 
-/** "Give me everything", as a file. Android's own sheet asks for the place, so no leave is needed and no other file can be seen. */
+/** A paper that was handed over, to keep as a file. Android's own sheet asks for the place, so no leave is needed and no other file can be seen. */
 @CapacitorPlugin(name = "Save")
 class SavePlugin : Plugin() {
     private lateinit var sheet: ActivityResultLauncher<Intent>

@@ -119,3 +119,7 @@ test('of a flood of events two thousand are taken in, and a reading that was cut
   const p = await person([ev('old', '2027-01-20T10:00', '2027-01-20T11:00', 'Workshop')]), many = Array.from({ length: 2500 }, (_, i) => { const from = T('2026-12-28T00:00') + i * 600_000; return { id: `f${i}`, title: `Offer ${i}`, calendar: 'Work', from, to: from + 600_000 }; });
   await p.take(many); const read = p.read(); assert.equal(read.length, 2001); assert.ok(read.some((x) => x.startsWith('cal:old '))); await p.take([]); assert.deepEqual(p.read(), []);
 });
+test('a look ahead goes around what is in the calendar, and does not count what nobody has answered', async () => {
+  const look = async (open: boolean) => { const days = ['28', '29', '30'].map((d) => ({ ...ev(`o${d}`, `2026-12-${d}T06:00`, `2026-12-${d}T23:00`, 'Offsite'), ...(open ? { open: true } : {}) })), p = await person(days); return JSON.stringify(await p.say('Take on the Meridian website, 14 hours, due the 30th', { do: 'task', what: 'take on the Meridian website', day: '2026-12-30' })); };
+  const taken = await look(false), open = await look(true); assert.match(taken, /Meridian/); assert.match(open, /Meridian/); assert.notEqual(taken, open); assert.doesNotMatch(open, /Offsite/);
+});

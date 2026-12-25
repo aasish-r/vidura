@@ -70,7 +70,7 @@ These cost nothing now and are expensive later. The core has the fields already.
 
 | The server | What happens |
 | --- | --- |
-| hides, swaps, repeats or changes a box, or puts itself back to an earlier day | The device stops copying and says so. The app stays open, new words are kept on the device, and "Try again" and "Give me everything" are offered. Each start of the app looks once more. The stop stands until everything fits: no answer is no all-clear |
+| hides, swaps, repeats or changes a box, or puts itself back to an earlier day | The device stops copying and says so. The app stays open, new words are kept on the device, and "Try again" is offered. Each start of the app looks once more. The stop stands until everything fits: no answer is no all-clear |
 | lets in a device of its own, or shows an old ring | Refused. A change to the ring is signed by someone inside it, and a device never goes back to an older ring |
 | makes up a vault for a device that is linking | Refused. The six digits differ, or the paper key does not open it |
 | shows one device nothing new, and says there is nothing | **Not noticed until the devices' boxes meet.** Each one says when it last copied, and not that the others have been heard |
@@ -82,7 +82,9 @@ These cost nothing now and are expensive later. The core has the fields already.
 
 ## Scope of the first release
 
-**In:** the rows Day, Say, Tasks, Track, Money, Body, Notes, You, Known, and the first minute; the laptop layout; statements; calendar and health on Android; both exits ("Give me everything", "Forget everything"); the care screen; dark theme; 200% text; offline.
+**In:** the rows Day, Say, Tasks, Track, Money, Body, Notes, You, Known, and the first minute; the laptop layout; statements; calendar and health on Android; the exit "Forget everything"; the care screen; dark theme; 200% text; offline.
+
+**Taken out for now, by the owner on 25 December 2026:** "Give me everything", all records as a file. Whoever asks for it hears that it is not possible yet. The code is kept on the branch `kept/money-mail-health-emergency-help`.
 
 **Built behind a switch, off:** mail reading, until the owner has a Google project.
 

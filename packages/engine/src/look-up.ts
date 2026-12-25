@@ -15,6 +15,7 @@ import { near as alike, bodily, oneself, stuff } from './warning.ts';
 import { mustNot, offers, tastes } from './must-not.ts';
 import { doubts } from './apart.ts';
 import { askedAbout, called, others, theirs } from './called.ts';
+import { asTitle } from './commands.ts';
 
 /** The days a question is about, and how they are said. */
 function stretch(c: Ctx, q: Query): { a: Day; b: Day; said: string; given: boolean } {
@@ -33,8 +34,8 @@ export function look(c: Ctx, q: Query, not?: Id): Looked & { ask?: Thing['ask'] 
   /** An event's name was written by somebody else, perhaps. It is shown here, and a model never hears it (#140). */
   const event = (r: Rec): { theirs?: string } => (!isThing(r) && inCalendar(r) && nameOf(c.s, r) ? { theirs: nameOf(c.s, r) } : {});
   /** A fact is never told without the name of whom it is about. */
-  /** The name of a long note is the beginning of its words, cut off. It is not said twice: half of a row of words would no longer be seen as one. */
-  const once = (s: string): string => { const [first, ...rest] = s.split('\n'), all = rest.join('\n').trim(); return first.endsWith('…') && all.startsWith(first.slice(0, -1).trim()) ? all : s; };
+  /** The name of a note is the beginning of its words, cut off when they are long, and with a large letter. It is not said twice: half of a row of words would no longer be seen as one. */
+  const once = (s: string): string => { const [first, ...rest] = s.split('\n'), all = rest.join('\n').trim(); return (first.endsWith('…') ? all.toLowerCase().startsWith(first.slice(0, -1).trim().toLowerCase()) : asTitle(all.split('\n')[0].trim(), first)) ? all : s; };
   const textOf = (h: Hit): string => { const t = h.r; return isThing(t) && t.role === 'known' ? called(c, t) + (t.text && fold(t.text) !== fold(t.name) ? ` / ${t.text.replace(/\n+/g, ' / ')}` : '') : once(h.text).replace(/\n+/g, ' / '); };
   const by = (r: Rec): Pick<Found, 'by'> => { const o = outsider(c, r); return o ? { by: o.who ? `from ${o.who}` : 'shared with them' } : {}; };
   const row = (h: Happening): Found => ({ id: h.id, at: h.when.day, from: 'record', text: [h.when.start && c.f.clock(h.when.start), unanswered(h) && L.notAnswered, nameOf(c.s, h), h.state === 'done' && cameTo(c, h)].filter(Boolean).join(', '), ...event(h) });

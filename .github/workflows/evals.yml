@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths: ['evals/**', 'packages/assistant/**', 'packages/core/**', 'package-lock.json', '.github/workflows/evals.yml']
 permissions: { contents: read }
+# Of the runs that wait on main only the newest stays, and one that has begun is never cut off. Without this every push put five more jobs in the line (25 December: 27 of 45 that waited).
+concurrency: { group: 'evals-${{ github.ref }}', cancel-in-progress: "${{ github.ref != 'refs/heads/main' }}" }
 jobs:
   score:
     runs-on: ubuntu-latest

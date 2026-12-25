@@ -170,3 +170,31 @@ test('what else the sentence had filed stays, whether "No" is tapped or typed, a
     e.tick(); assert.deepEqual(holds(e), now, at);
   }
 });
+test('of several medicines after one "take" each is asked for its hour, by the bare name too, and none ends as one record with both names (#121)', async () => {
+  for (const [said, names] of [['Take Metformin and Xyzol every day', ['Metformin', 'Xyzol']], ['Take Xyzol and Metformin every day', ['Xyzol', 'Metformin']], ['take metformin and xyzol every day', ['Metformin', 'Xyzol']], ['Take Xyzol and Zyrafen every day', ['Xyzol', 'Zyrafen']], ['Take Metformin, Xyzol and Zyrafen every day', ['Metformin', 'Xyzol', 'Zyrafen']],
+    ['I need to take Metformin and also my Xyzol daily', ['Metformin', 'Xyzol']], ['Tomar Metformin y Xyzol todos los días', ['Metformin', 'Xyzol']], ['Take Metformin and Ecosprin every day', ['Metformin', 'Ecosprin']], ['Take Ecosprin, Metformin and Crocin every day', ['Ecosprin', 'Metformin', 'Crocin']]] as [string, string[]][]) {
+    const e = await life(names.map((n) => pill(n, ''))), { id } = await e.say(said), asked: string[] = []; await e.idle();
+    for (const [i] of names.entries()) {
+      asked.push((await e.once('turn', { id })).question?.text ?? ''); const own = await e.say(`${names.length + 5 - i} pm`); await e.idle();
+      if (own.question) { assert.equal(own.question.options[0].key, 'yes', said); await e.run({ do: 'choose', turn: own.id, key: 'yes' }); await e.idle(); }   // "Is Xyzol a medicine?"
+    }
+    names.forEach((n, i) => { assert.ok(asked[i].includes(n) && !names.some((m) => m !== n && asked[i].includes(m)), `${said}: ${asked.join(' / ')}`); });
+    assert.deepEqual(daily(e).filter((x) => !/^BP/.test(x)), names.map((n, i) => `${n} day  ${names.length + 17 - i}:00`).sort(), said); assert.equal((await e.once('turn', { id })).question, undefined, said);
+  }
+  // Written with "the" it is not sure enough to be filed, so it is asked, and never silent.
+  for (const said of ['Take the Xyzol every day']) { const e = await life([pill('Xyzol', '')]), t = await e.say(said); assert.ok(t.question, said); }
+});
+test('what somebody does beside a medicine every day, or takes without swallowing it, is asked for no hour', async () => {
+  for (const what of ['pray', 'meditate', 'stretch', 'journal', 'walk', 'yoga', 'a shower', 'water', 'exercise', 'write', 'call Asha', 'skip breakfast', 'weigh myself', 'sleep early', 'eat well', 'gargle', 'fast', 'sudoku', 'squats', 'drive Arjun']) { const e = await life([pill('Metformin', ''), pill(what, '')]), t = await through(e, `Take Metformin and ${what} every day`); assert.deepEqual(t.asked, ['At what time, for Metformin?'], what); }
+  for (const what of ['minutes', 'register', 'tram', 'ferry', 'dictation', 'subway', 'escalator', 'shuttle', 'bins', 'kids']) { const e = await life([pill(what, '')]), t = await through(e, `Take the ${what} every day`); assert.deepEqual(t.asked, [], what); }
+  for (const [said, what] of [['Start karate every day', 'Karate'], ['I have to have lunch every day', 'Lunch']]) { const e = await life([pill(what, '')]), t = await through(e, said); assert.deepEqual(t.asked, [], said); }
+});
+test('of several medicines with a condition behind them the unknown one stays on record, and the condition is not lost (#121)', async () => {
+  const M = (m: Partial<Act> = {}) => [pill('Metformin', '', m), pill('Xyzol', '', m)], sun = { repeat: 'weekly' as const, day: 'sun' as Act['day'] };
+  for (const [said, acts] of [['Take Metformin and Xyzol every day except Sunday', M()], ['Take Metformin and Xyzol every Sunday', M(sun)], ['Take Metformin and Xyzol on weekdays', M()], ['Take Metformin and Xyzol every other day', M()], ['Take Metformin and Xyzol every 8 hours', M()], ['Take Metformin and Xyzol every day at 8 am', M()], ['Take Metformin and Xyzol every day for 10 days', M()], ['Take Metformin and Xyzol every day until 5 January', M()], ['Take Metformin and Xyzol twice a day', M()],
+    ['Take 2 Metformin and 3 Xyzol every day', M()], ['Take Metformin 500 and Xyzol 75 every day', M()], ['Take Metformin at 8 am and Xyzol every day', [pill('Metformin', '08:00'), pill('Xyzol', '')]], ['Remind Amma to take Metformin and Xyzol every day', M()], ['Take Metformin and Xyzol every day and water the plants every Sunday', [...M(), pill('Water the plants', '', sun)]]] as [string, Some[]][]) {
+    const e = await life(acts); await e.say(said); await e.idle(); const names = e.store.things('rhythm').map((x) => x.name); assert.ok(names.some((x) => /xyzol/i.test(x) && !/metformin/i.test(x)), `${said}: ${names.join(' / ')}`);
+  }
+  // A strength without its unit is not dropped where two names are taken apart.
+  const e = await life([pill('Metformin', ''), pill('Ecosprin', '')]), t = await e.say('Take Metformin 500 and Ecosprin 75 every day'); assert.match(t.question!.text, /500.*75/);
+});

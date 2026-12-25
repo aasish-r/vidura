@@ -67,6 +67,7 @@ export const P = {
   figuresFrom: 'From your statements and what you said, so a figure can be a day behind.', noBalances: 'I know no balance yet. A statement, or a figure from you, gives me one.', givesWay: 'Spending outside the plan comes out of the next deposit here.', otherGives: (name: string) => `Spending outside the plan comes out of the next deposit for ${name}.`, noneChosen: 'Not chosen yet: which fund gives way when you spend outside the plan.', noneGives: 'No fund gives way when you spend outside the plan.', letItGive: 'Let this one give way',
   notPromised: (n: string) => `Not promised yet: ${n}`, beforeSpending: (day: string, since: boolean) => `${since ? 'Counted from the balance' : 'Balance'} of ${day}, before everyday spending.`, freeUnknown: (day: string) => `The last balance I have is of ${day}, so I do not say what is free.`, shrinks: (fund: string) => `Spending from this shrinks the next deposit to the ${fund}.`,
   // the health record
+  shelfPlaces: 'Places', placesNote: 'Where these are is used on your phone, for reminders when you come or go. No model is told.', forgetPlace: (name: string) => `Forget where ${name} is? Its reminders ring by their hour.`,
   photo: 'photo', file: 'file', noHealth: 'Nothing is written down here. Tell me what a doctor should know, or hand over a report.', whatIKnow: 'What Vidura knows',
   // what is known, and what leaves
   you: 'You', callsYou: (as: string) => `Vidura calls you ${as}.`,

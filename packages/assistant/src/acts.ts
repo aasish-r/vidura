@@ -79,6 +79,8 @@ export interface Deed {
   owes?: true;                   // lend, borrow: somebody owes, and the sentence does not say that money went from one to the other. No account moves for it (docs/decisions/148)
   flow?: 'in' | 'out';           // log: this was put into an account or a fund, or taken out of it. It is not what is there now
   left?: true;                   // log of a dose: it was left out, and not taken
+  /** task, move: a place may bring its hour forward. The hour is always there, in `when`. `guessed`: nobody said it, so it is Vidura's own. `id`: a place on record; without one it is made. */
+  byPlace?: { name: string; id?: Id; on: 'come' | 'go' | 'there'; from?: Wall; guessed?: true; /** The answer asks where it is. That is counted, and done twice at most. */ asks?: true; /** The line with both halves, once the place is known: only the hour is still open in it, as `{time}`. */ says?: string };
   picked?: true;                 // drop or log of a medicine: the person chose it by a button, so which one is not asked again
   all?: true;                    // drop of a medicine: "all of them", every hour it has. Which one is not asked again
   resumes?: true;                // a medicine: what was left out of it and is still to come is due again. Nothing is added

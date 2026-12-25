@@ -34,7 +34,7 @@ export const P = {
   tookMore: (a: string, x: string, b: string, y: string) => `${a} took ${x} last week, and ${b} ${y}.`,
   putAway: 'Put away', whereWent: (month: string) => `Where ${month} went`, goalIs: (name: string) => `Goal: ${name}`, workHours: (when: string) => `Work hours, ${when}`, lastWeek: 'last week', soFar: 'this week so far', screenTime: 'Screen time', notSeen: 'Not seen',
   weekIs: (from: string, state: string) => `Week of ${from}: ${state}`, noted: 'noted', noneThen: 'none noted', notCounting: 'not counted yet', lastOne: (day: string, about: string) => `Last one: ${day}${about ? `, about ${about}` : ''}.`,
-  noDayFor: 'no day yet', whenNeeded: 'when needed', papersKept: 'Papers', healthRecord: 'Health record', eachWeek: (n: string) => `${n} in the seven days before.`, usualDay: (day: string) => `near ${day}`, dayOneOn: (day: string) => `Day one on ${day}`, usualOn: (day: string) => `Your usual: near ${day}`,
+  noDayFor: 'no day yet', whenNeeded: 'when needed', papersKept: 'Papers', eachWeek: (n: string) => `${n} in the seven days before.`, usualDay: (day: string) => `near ${day}`, dayOneOn: (day: string) => `Day one on ${day}`, usualOn: (day: string) => `Your usual: near ${day}`,
   // What a lab measured, written down by a later version. Only the lab's own range, named as the lab's.
   lab: {
     paper: 'Lab report', of: (who: string) => `${who}: lab report`, call: 'The lab marked this. Please call the lab or your doctor today.', marked: 'marked by the lab',
@@ -73,7 +73,7 @@ export const P = {
   notPromised: (n: string) => `Not promised yet: ${n}`, beforeSpending: (day: string, since: boolean) => `${since ? 'Counted from the balance' : 'Balance'} of ${day}, before everyday spending.`, freeUnknown: (day: string) => `The last balance I have is of ${day}, so I do not say what is free.`, shrinks: (fund: string) => `Spending from this shrinks the next deposit to the ${fund}.`,
   // the health record
   shelfPlaces: 'Places', placesNote: 'Where these are is used on your phone, for reminders when you come or go. No model is told.', forgetPlace: (name: string) => `Forget where ${name} is? Its reminders ring by their hour.`,
-  photo: 'photo', file: 'file', noHealth: 'Nothing is written down here. Tell me what a doctor should know, or hand over a report.', whatIKnow: 'What Vidura knows',
+  photo: 'photo', file: 'file', medicines: 'Medicines', noMedicine: 'No medicine is written down.', whatIKnow: 'What Vidura knows',
   // what is known, and what leaves
   you: 'You', callsYou: (as: string) => `Vidura calls you ${as}.`,
   thisPhone: 'This phone',

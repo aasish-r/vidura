@@ -1,7 +1,7 @@
-// Track: goals, money, body and time, and the pages of one goal and one line. Every figure and every sentence is the engine's.
+// Track: goals with their lines, the medicines of today, what somebody asked to count, and the pages of one goal and one line. Every figure and every sentence is the engine's.
 import { useSignal } from '@preact/signals';
 import type { Done, Go, Out, Row } from '@vidura/engine';
-import { COPY, NAMES, PAGES } from '../../copy.ts';
+import { COPY, NAMES } from '../../copy.ts';
 import { run, useView } from '../../engine.ts';
 import { announce } from '../../parts/announce.tsx';
 import { Bars, Chart, Lane, Lanes, LineSpark, ShareBar, Weeks } from '../../parts/drawing.tsx';
@@ -15,7 +15,6 @@ import { offer } from '../../say/say-bar.tsx';
 
 type Track = Out<'track'>;
 type CardOf = Track['groups'][number]['cards'][number];
-type PageName = NonNullable<Track['page']>;
 
 /** Three things to say where there is nothing yet. A tap puts the words in the say bar and sends nothing. */
 export const Examples = ({ of }: { of: string[] }) => (of.length ? <ul role="list" class="rows ruled examples">{of.slice(0, 3).map((x) => <li key={x} class="row"><button type="button" class="row-in" onClick={() => void offer(x)}>{x}</button></li>)}</ul> : null);
@@ -35,68 +34,20 @@ function AllLanes({ groups }: { groups: Track['groups'] }) {
   );
 }
 
-const Goals = ({ v }: { v: Track }) => <><div class="cards"><RowCard title={COPY.medicinesToday} rows={v.medicines ?? []} /></div><AllLanes groups={v.groups} />{v.rows.length > 0 && <Rows>{v.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows>}</>;
-
-function Money({ v }: { v: Track }) {
-  const lines = v.groups.filter((g) => !g.name), drawn = lines.some((g) => g.cards.some(isLane));
-  return (
-    <>
-      <AllLanes groups={lines} />
-      {!drawn && v.coming.length > 0 && <section><h2 class="label">{COPY.comingUp}</h2><Rows>{v.coming.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
-      {v.rows.length > 0 && <Rows>{v.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows>}
-    </>
-  );
-}
-
 /** A small heading, and rows under it, on one white card. */
 export const RowCard = ({ title, rows }: { title?: string; rows: Row[] }) => (rows.length ? <section class="card row-card">{title && <h2 class="label">{title}</h2>}<Rows>{rows.map((r) => <ListRow key={r.id} row={r.time ? { ...r, time: undefined, right: [r.time.from, r.right].filter(Boolean).join(', ') } : r} />)}</Rows></section> : null);
 
-function Body({ v }: { v: Track }) {
-  const lines = v.groups.filter((g) => !g.name), counted = lines.flatMap((g) => g.cards).filter((k) => k.weeks), rest = lines.map((g) => ({ ...g, cards: g.cards.filter((k) => !k.weeks) })).filter((g) => g.cards.length);
-  return (
-    <div class="cards">
-      {counted.map((k) => (
-        <section key={k.id} class="card counted">
-          <div class="card-head"><h2><To place={k.go}>{k.name}</To></h2><span class="second">{k.value}</span></div>
-          <Weeks weeks={k.weeks!} months={k.months} />
-          {k.note && <p class="second">{k.note}</p>}
-        </section>
-      ))}
-      {rest.length > 0 && <section class="card lines-card"><AllLanes groups={rest} /></section>}
-      {v.labs && <section class="card lines-card labs-card" aria-label={COPY.labs}><AllLanes groups={[{ cards: v.labs.cards }]} />{v.labs.row && <Rows>{<ListRow row={v.labs.row} />}</Rows>}</section>}
-      <RowCard title={COPY.comingUp} rows={v.coming} />
-      {v.rows.map((r) => (r.note ? <section key={r.id} class="card row-card"><h2 class="label">{r.name}</h2><Rows><ListRow row={{ ...r, name: r.note, note: undefined }} /></Rows></section> : <RowCard key={r.id} rows={[r]} />))}
-    </div>
-  );
-}
-
-function Time({ v }: { v: Track }) {
-  const all = v.groups.filter((g) => !g.name).flatMap((g) => g.cards), week = all.filter((k) => k.bars), lines = all.filter((k) => !k.bars);
-  return (
-    <div class="cards">
-      {week.map((k, i) => <section key={k.id} class="card time-card"><div class="card-head"><h2>{k.name}</h2>{i === 0 && <span class="second">{k.value}</span>}</div>{i === 0 ? <ShareBar shares={k.bars!} /> : <Bars bars={k.bars!} />}</section>)}
-      {lines.map((k) => (
-        <To key={k.id} place={k.go} class="card spark-card">
-          <span><strong>{k.name}</strong><span class="second">{[[k.value, k.note].filter(Boolean).join(k.tooFew ? ', ' : '. '), k.tooFew].filter(Boolean).join('. ')}</span></span>
-          {k.drawing && <LineSpark drawing={k.drawing} name={k.drawing.said ?? k.name} />}
-        </To>
-      ))}
-    </div>
-  );
-}
-
-const PARTS = { goals: Goals, money: Money, body: Body, time: Time };
-export function TrackScreen({ at }: { at: Extract<Go, { to: 'track' }> }) {
-  const v = useView('track', at.page ? { page: at.page } : {}), page: PageName = v?.page ?? at.page ?? 'goals', Part = PARTS[page], kept = v?.groups.filter((g) => g.name && page !== 'goals' || g.cards.some((k) => k.id.startsWith('card:'))) ?? [];
+export function TrackScreen() {
+  const v = useView('track', {});
   return (
     <Page ready={!!v}>
       <TopBar />
-      {v && <SubWords now={page} to={(k) => ({ to: 'track', page: k })} items={(v.pages ?? []).map((k) => ({ key: k, name: PAGES[k] }))} />}
-      {v?.line ? <div class="line"><Voice heading>{v.line}</Voice></div> : v && <h1 class="hidden" tabIndex={-1} data-lead>{PAGES[page]}</h1>}
+      {v?.line ? <div class="line"><Voice heading>{v.line}</Voice></div> : v && <h1 class="hidden" tabIndex={-1} data-lead>{NAMES.track}</h1>}
       {v && (
-        <div class={`track track-${page}`}>
-          <Part v={{ ...v, groups: v.groups.filter((g) => !kept.includes(g)) }} />
-          {kept.map((g) => <section key={g.name}><h2 class="label">{g.name}</h2><Rows>{g.cards.map((k) => <ListRow key={k.id} row={cardRow(k)} />)}</Rows></section>)}
+        <div class="track track-goals">
+          {!!v.medicines?.length && <div class="cards"><RowCard title={COPY.medicinesToday} rows={v.medicines} /></div>}
+          <AllLanes groups={v.groups} />
+          {v.rows.length > 0 && <Rows>{v.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows>}
           <Examples of={v.examples} />
         </div>
       )}

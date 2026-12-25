@@ -6,12 +6,11 @@ import type { PlaceName, Word } from './routes.ts';
 export const WORDS: Record<Word, string> = { day: 'Day', tasks: 'Tasks', track: 'Track', notes: 'Notes' };
 export const SIDES = { work: 'Work', personal: 'Personal' } as const;
 
-export const PAGES = { goals: 'Goals', money: 'Money', body: 'Body', time: 'Time' } as const;
 
 /** What each place is called beside the back arrow and in the window's title. */
 export const NAMES: Record<PlaceName, string> = {
   today: 'Day', day: 'Day', week: 'Timetable', night: 'Day', words: 'What you said', said: 'What you said', turn: 'Answer', care: 'Day',
-  tasks: 'Tasks', task: 'Task', track: 'Track', goal: 'Goal', line: 'Line', entries: 'Entries', haveOwe: 'Have and owe', health: 'Health',
+  tasks: 'Tasks', task: 'Task', track: 'Track', goal: 'Goal', line: 'Line', health: 'Medicines',
   notes: 'Notes', note: 'Note', bell: 'Waiting on you', you: 'You', known: 'What Vidura knows', card: 'Always with Vidura', fact: 'Known',
   used: 'What I used', sealed: 'Sealed', reads: 'What Vidura reads', leaves: 'What leaves', recovery: 'Recovery key', devices: 'Your devices', device: 'Device', link: 'A second device', enter: 'I have used Vidura before',
 };

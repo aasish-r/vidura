@@ -41,7 +41,7 @@ function Parts() {
       </div>
       <div class="gutter"><Rows>
         <StripRow row={{ id: '6', name: 'Fri 18', note: 'Run 07:00 · Guitar 19:00', strip: { spoken: 'Friday: sleep, a run, work, guitar.', parts: [{ kind: 'sleep', share: 405 }, { kind: 'free', share: 15 }, { kind: 'own', share: 45 }, { kind: 'free', share: 105 }, { kind: 'work', share: 480 }, { kind: 'free', share: 345 }, { kind: 'sleep', share: 45 }] } }} />
-        <ListRow row={{ id: '7', name: 'Salary account', note: 'on 16 December', right: '₹48,200', go: { to: 'haveOwe' } }} />
+        <ListRow row={{ id: '7', name: 'Salary account', note: 'on 16 December', right: '₹48,200', go: { to: 'track' } }} />
       </Rows>
       <GroupHead name="Goa trip" kind="goal" go={{ to: 'goal', id: 'goa' }} />
       <ul role="list" class="rows plain"><TaskRow row={{ id: '8', name: 'Book the flights', right: 'no day', tick: 'open' }} /><TaskRow row={{ id: '9', name: 'Pick the dates with Asha', right: 'done', tick: 'done', tone: 'done' }} /></ul></div>

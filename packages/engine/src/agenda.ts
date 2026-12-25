@@ -33,8 +33,8 @@ function dose(about: string, at: number, day: Day, text: string): Entry[] {
   const ring = (n: number, until: number): Entry => ({ id: `${about}/${n}`, at: at + n * HALF, until, exact: true, about, title: text, locked: text, buttons: [{ key: 'taken', label: 'Taken', whileLocked: true }, { key: 'later', label: 'Later', whileLocked: true, closes: true }], go: go({ to: 'day', day }) });
   return [ring(0, at + HALF), ring(1, at + 2 * HOURS)];
 }
-/** What the person wrote on their list, at the hour they gave it. */
-const plain = (about: string, at: number, title: string, clock: string, start: string, g: Go, done?: string): Entry => ({ id: `${about}/${start}`, at, until: at + 3 * HOURS, exact: false, about, title, body: clock, locked: L.reminder(clock), buttons: done ? [{ key: 'done', label: done }] : [], go: go(g) });
+/** What the person wrote on their list, at the hour they gave it. It rings at that minute, as every hour that they gave, and as softly as before. Only an hour that Vidura thought of by itself may drift. */
+const plain = (about: string, at: number, title: string, clock: string, start: string, g: Go, done?: string): Entry => ({ id: `${about}/${start}`, at, until: at + 3 * HOURS, exact: true, soft: true, about, title, body: clock, locked: L.reminder(clock), buttons: done ? [{ key: 'done', label: done }] : [], go: go(g) });
 const again = (end: number, last: Day): Entry => ({ id: `open/${last}`, at: end + HOURS, until: end + 72 * HOURS, exact: false, title: L.openAgain, locked: L.openAgain, buttons: [], go: go({ to: 'day', day: last }) });
 
 /** What stands in the list at an hour that the person gave it. A place that Vidura found for a task was never asked to ring, and an appointment has its row in the day. */
@@ -48,7 +48,7 @@ export function ringsAt(c: Ctx, h: Happening): Wall | undefined {
 }
 
 export function agendaOf(c: Ctx): Agenda {
-  const zone = c.w.zone, ms = (w: string) => instant(w, zone) * 60_000, now = c.w.now * 60_000, last = addDays(c.today, DAYS), entries: Entry[] = [], over = new Set<string>(), circles = new Map<string, Circle>(), early: Early[] = [];
+  const zone = c.w.zone, ms = (w: string) => instant(w, zone) * 60_000, now = c.w.now * 60_000, last = addDays(c.today, DAYS), before = addDays(c.today, -1), since = ms(wall(before, '00:00')), entries: Entry[] = [], over = new Set<string>(), open: string[] = [], circles = new Map<string, Circle>(), early: Early[] = [];
   const known = (id: Id | undefined, h?: Happening) => h?.moves?.at(-1)?.at ?? c.s.find(id)?.made ?? '';
 
   // Medicines ring on one device only, or someone could take a second tablet.
@@ -58,23 +58,23 @@ export function agendaOf(c: Ctx): Agenda {
   for (const hs of byTime.values()) for (const h of hs) if (h.state === 'planned' && h.moves?.length) hours(c, h).forEach(left);
   if (rings(c)) for (const t of c.s.things('rhythm')) if (t.state === 'dropped' && t.rule?.at && (t.closed ?? '') >= addDays(c.today, -1) && isDose(c.s, t)) for (const d of [addDays(c.today, -1), c.today, c.now.slice(0, 10)]) left(`dose@${wall(d, t.rule.at)}`);
   for (const [about, hs] of byTime) {
-    const open = hs.filter((h) => h.state === 'planned'); if (!open.length) {
+    const untaken = hs.filter((h) => h.state === 'planned'); if (!untaken.length) {
       // It may have rung at any hour that it had, here or on a phone that had not heard yet that it is taken. Each of them leaves the screen, or somebody takes a second one.
       // But not where another one is still to be taken at that minute.
       if (hs[0].when.day <= c.today) for (const x of [about, ...hs.flatMap((h) => hours(c, h))]) if (!byTime.get(x)?.some((h) => h.state === 'planned')) over.add(x); continue;
     }
-    const at = span(open[0].when, zone)![0] * 60_000, clock = c.f.clock(open[0].when.start!), names = open.map((h) => doseName(c.s, h)),
+    const at = span(untaken[0].when, zone)![0] * 60_000, clock = c.f.clock(untaken[0].when.start!), names = untaken.map((h) => doseName(c.s, h)),
       // One medicine that two devices wrote down before they met is one medicine to take, and is never counted as two.
       text = L.tablets(names.filter((x, i) => names.findIndex((y) => sameDose(x, y)) === i).length, clock, names.every((x) => TABLET.test(x)));
-    if (open.every((h) => known(h.thing, h) >= open[0].when.start!)) continue;  // it was said, or moved here, when that minute was over
-    entries.push(...dose(about, at, open[0].when.day, text));
+    if (untaken.every((h) => known(h.thing, h) >= untaken[0].when.start!)) { open.push(about); continue; }  // still to be taken, so a notice that is there stays: it was said, or moved here, when that minute was over
+    entries.push(...dose(about, at, untaken[0].when.day, text));
   }
   const end = Math.max(0, ...entries.map((e) => e.at));
 
   // A medicine whose hour is still open. What rings is the question, once at each hour it could be.
   const asking = openHours(c); for (const x of asking.over) over.add(x);
   if (rings(c)) for (const { h, r, about, at, exact, said, behind } of asking.open) {
-    const hours = r.question!.options.filter((o) => o.deeds?.length && o.deeds.every((d) => d.when.at)), none = r.question!.options.find((o) => o.key === 'none'), when = h.when.start!;
+    const hours = r.question!.options.filter((o) => !o.soon && o.deeds?.length && o.deeds.every((d) => d.when.at)), none = r.question!.options.find((o) => o.key === 'none'), when = h.when.start!;
     // What was not understood is named in the question, and a locked phone shows none of it: there it is only opened.
     const buttons = r.question!.aside ? [] : hours.length ? [...hours, ...(none ? [none] : [])].slice(0, 3).map((o) => ({ key: o.key, label: o.label, ...(o === none ? {} : { whileLocked: true as const }) })) : [];      // a phone shows three. In a pocket nobody ends a reminder for good: "No reminder" is for an open phone
     for (const w of at) entries.push({ id: `${about}/${w}`, at: ms(w), until: ms(w) + 12 * HOURS, exact, about, title: L.oneAnswer, locked: said, buttons, go: go({ to: 'turn', id: h.id }) });
@@ -86,8 +86,8 @@ export function agendaOf(c: Ctx): Agenda {
     }
   }
 
-  // What the person gave an hour to.
-  for (const h of c.s.between(c.today, last)) {
+  // What the person gave an hour to. Yesterday's too: it rings no more, and its notice may still be there.
+  for (const h of c.s.between(before, last)) {
     const t = c.s.find(h.thing), when = isDose(c.s, h) ? undefined : ringsAt(c, h); if (!t || !when || known(t.id, h) >= when) continue;
     const of = t.role === 'task' ? t.id : h.id, at = (start: Wall, ms: number): Entry => ({ ...plain(of, ms, nameOf(c.s, h), c.f.clock(start), start, { to: 'task', id: t.id }, t.does?.some((e) => isMoney(e.unit)) ? L.paid : 'Done'), ...(h.byPlace ? { exact: true } : {}) });
     const ring = at(when, span(h.when, zone)![0] * 60_000), by = broughtForward(c, h, when, ring, last, (start) => at(start, ms(start))); entries.push(...by?.entries ?? [ring]); if (by) { circles.set(by.circle.id, by.circle); early.push(...by.early); }
@@ -98,7 +98,7 @@ export function agendaOf(c: Ctx): Agenda {
     const at = LAST_DAY.map((x) => wall(day, x)).find((x) => x > known(about) && x < by); if (!at || day > last || entries.some((x) => x.about === about && x.at >= ms(wall(day, '00:00')) && x.at < ms(by))) return;
     entries.push({ id: `${about}/${at}`, at: ms(at), until: ms(by), exact: false, about, ...e, go: go(g) });
   };
-  for (const t of c.s.things()) if (t.role === 'task' && t.due && t.due.day >= c.today && t.state !== 'done' && t.state !== 'dropped' && (t.holder === undefined || t.holder === c.w.me))
+  for (const t of c.s.things()) if (t.role === 'task' && t.due && t.due.day >= before && t.state !== 'done' && t.state !== 'dropped' && (t.holder === undefined || t.holder === c.w.me))
     ends(t.id, t.due.day, t.due.at ? wall(t.due.day, t.due.at) : wall(addDays(t.due.day, 1), '00:00'), { title: t.name, body: L.lastDayToday, locked: L.oneEnds, buttons: [{ key: 'done', label: t.does?.some((e) => isMoney(e.unit)) ? L.paid : 'Done' }] }, { to: 'task', id: t.id });
   for (const q of waiting(c).questions) if (q.question?.expires) ends(q.id, minWall(wallMin(q.question.expires) - 1).slice(0, 10), q.question.expires, { title: q.name, locked: L.oneAnswer, buttons: [] }, { to: 'bell' });
 
@@ -107,6 +107,8 @@ export function agendaOf(c: Ctx): Agenda {
   for (const h of c.s.between(addDays(c.today, -1), c.today)) if (h.slot && h.state !== 'planned' && !c.s.find(h.thing)?.serves) over.add(h.id);
   // The last thing on the list says that the list has ended. Silence would look like "nothing to take".
   if (end) entries.push(again(end, last));
+  // Undone or deleted, a thing leaves nothing here to name. So the phone is told what still stands, and takes the notice of everything else away.
+  open.push(...entries.filter((e) => e.until <= now && e.at >= since).map((e) => e.id));
   const stands = new Set(entries.filter((e) => e.until > now).map((e) => e.id)), near = early.filter((e) => stands.has(e.entry)).sort((a, b) => (a.entry < b.entry ? -1 : 1));
-  return { entries: entries.filter((e) => e.until > now).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1)), over: [...over].sort(), ...(near.length ? { places: { circles: [...circles.values()].filter((x) => near.some((e) => e.circle === x.id)).sort((a, b) => (a.id < b.id ? -1 : 1)), early: near } } : {}) };
+  return { rang: { since, open: open.sort() }, entries: entries.filter((e) => e.until > now).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1)), over: [...over].sort(), ...(near.length ? { places: { circles: [...circles.values()].filter((x) => near.some((e) => e.circle === x.id)).sort((a, b) => (a.id < b.id ? -1 : 1)), early: near } } : {}) };
 }

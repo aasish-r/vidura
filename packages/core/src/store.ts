@@ -34,6 +34,21 @@ export interface Gap { id: string; d: string; from: Stamp; to?: Stamp; over?: st
 /** One version of one field. A stamp alone is not enough: one change may write many records. */
 const wordAt = (at: Stamp, id: Id, f: string): string => `${at} ${id} ${f}`;
 const inGap = (g: Gap, at: Stamp): boolean => g.d === deviceOf(at) && at > g.from && (!g.to || at < g.to);
+/** The gaps of one name and one device that overlap, as one. */
+const joined = (all: Gap[]): Gap[] => {
+  const out: Gap[] = [];
+  for (const g of [...all].sort((a, b) => (a.from < b.from ? -1 : 1))) {
+    const o = out.find((x) => x.id === g.id && x.d === g.d && (!x.to || g.from < x.to)); if (!o) { out.push({ ...g }); continue; }
+    if (!g.to || (o.to && g.to > o.to)) { if (g.to) o.to = g.to; else delete o.to; }
+    if (g.over) o.over = [...new Set([...o.over ?? [], ...g.over])];
+  }
+  return out;
+};
+/** What is left of a gap beside someone who lacks `gaps` and what came after `seen`. */
+const both = (g: Gap, gaps: Gap[], seen: Map<string, Stamp>): Gap[] => joined([...gaps.filter((x) => x.d === g.d).map(({ d, from, to }) => ({ id: '', d, from, ...(to ? { to } : {}) })), { id: '', d: g.d, from: seen.get(g.d) ?? '' }]).flatMap((x) => {
+  const from = g.from > x.from ? g.from : x.from, to = !g.to || (x.to && x.to < g.to) ? x.to : g.to; if (to && to <= from) return [];
+  const part: Gap = { id: g.id, d: g.d, from, ...(to ? { to } : {}) }, over = g.over?.filter((w) => inGap(part, w.slice(0, w.indexOf(' ')))); return [over?.length ? { ...part, over } : part];
+});
 /** What has been written since the last `drain`: which records, which entries of the log, and whether what this device has seen moved.
  * A snapshot can change no record and still move that. */
 export interface Dirty { recs: Set<Id>; log: Set<string>; seen: boolean }
@@ -618,7 +633,11 @@ export class Store {
   /** Every change up to these stamps has been taken in, device by device, but for `gaps`. */
   saw(theirs: Iterable<[string, Stamp]>, gaps: Gap[] = []): void {
     this.dirty.seen = true;
-    for (const g of gaps) { const own = this.gaps.find((x) => x.id === g.id && x.d === g.d); if (own) { own.to ??= g.to; if (g.over) own.over = [...new Set([...own.over ?? [], ...g.over])]; } else if (g.d !== this.device) this.gaps.push(structuredClone(g)); }
+    // Two that are put together lack only what both of them lacked. A gap taken over whole would cover words that were read and replaced here, and they would come back (#109).
+    if (gaps.length || this.gaps.length) {
+      const his = new Map(theirs), mine = this.gaps; gaps = gaps.filter((g) => g.d !== this.device);
+      this.gaps = joined([...mine.flatMap((g) => both(g, gaps, his)), ...gaps.flatMap((g) => both(g, mine, this.seen))]);
+    }
     if (gaps.length) this.learn();
     for (const [d, at] of theirs) { for (const m of [this.seen, this.floor]) if (at > (m.get(d) ?? '')) m.set(d, at); this.last = Math.max(this.last, timeOf(at)); }
   }

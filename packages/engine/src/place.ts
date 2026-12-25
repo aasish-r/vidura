@@ -25,7 +25,7 @@ export const nearby = (locale: string, zone: string): string => Object.keys(NEAR
 /** The currency of the account they use, and before there is one, of the country they are in. */
 export function currencyOf(s: Store, locale: string, zone: string): string {
   // Money for a plan in another currency ("200 dollars on the website") says nothing about what a bare "500" means the next time (packages/core/src/resting.ts).
-  const first = s.find('account')?.line?.unit, held = MONEY_RESTS ? first ?? s.things('line').filter((t) => t.line!.kind === 'account' && !t.with).sort((x, y) => ((x.made ?? '9') + x.id < (y.made ?? '9') + y.id ? -1 : 1))[0]?.line!.unit : homeUnit(s); if (held) return held;
+  const first = s.find('account')?.line?.unit, held = MONEY_RESTS ? first ?? s.things('line').filter((t) => t.line!.kind === 'account' && !t.with).sort((x, y) => ((x.made ?? '9') + x.id < (y.made ?? '9') + y.id ? -1 : 1))[0]?.line?.unit : homeUnit(s); if (held) return held;
   const country = countryOf(locale, zone); return MONEY[country] ?? (EURO.has(country) ? 'EUR' : 'USD');
 }
 /** The words of a country about money. Without a pack the lines are the same and no shop is known. */

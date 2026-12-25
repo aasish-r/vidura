@@ -5,12 +5,11 @@ import type { Act } from './acts.ts';
 import { clocked } from './clock.ts';
 import { dateOf, TOO } from './days-said.ts';
 import { daySaid } from './daywords.ts';
-import { fromNow, inClock } from './from-now.ts';
+import { count, fromNow, N } from './from-now.ts';
 import type { Rhythm } from './rhythm.ts';
 import { whenLeft } from './says-when.ts';
 import { oftenIn } from './when-said.ts';
 
-const NUMBERS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'], N = String.raw`(\d{1,3}|an?|half an|${NUMBERS.join('|')})`, count = (s: string): number => +s || (/^half/.test(s) ? 0.5 : /^an?$/.test(s) ? 1 : NUMBERS.indexOf(s.toLowerCase()) + 1);
 const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], dated = (d: Day) => `on ${+d.slice(8)} ${MONTH[+d.slice(5, 7) - 1]}`;
 /** "March 5th", "Christmas Day": days that are the same date every year. Where Christmas may be in January, it is asked. */
 const MONTH_FIRST = new RegExp(String.raw`(?<!\p{L})(?<!(?<!\p{L})(?:until|till|til|from|since|starting|beginning|by|before|after|the|for|about|of|in) )(?:on )?(${MONTH.join('|')}|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\.? (?:the )?(\d{1,2})(?:st|nd|rd|th)?(?=$|,? at (?:\d|noon|midnight))`, 'iu');
@@ -27,7 +26,7 @@ function inTime(said: string, o: { today: Day; now: Wall; country?: string }, re
   // "Remind me in 20 minutes to switch off the geyser": when stands before what.
   t = t.replace(/^(remind me) ((?:every|each|on|at|in|after|by|tomorrow|today|tonight|next|this|daily|weekly|once|the day after|the \d|\d|(?:mon|tues|wednes|thurs|fri|satur|sun)day).*?),? (?:to|that|about) (?!\d)(.+)$/i, '$1 to $3 $2');
   // Minutes and hours from now are an hour of the clock, and days from now are a date.
-  const soon = fromNow(t, o.now); if (soon) t = `${`${t.slice(0, soon.at)} ${t.slice(soon.to)}`.replace(/\s+/g, ' ').replace(/ ,/g, ',').trim()} ${dated(soon.day)} at ${inClock(soon.time)}`;
+  const soon = fromNow(t, o.now); if (soon) t = `${`${t.slice(0, soon.at)} ${t.slice(soon.to)}`.replace(/\s+/g, ' ').replace(/ ,/g, ',').trim()} ${dated(soon.day)} at ${soon.time}`;
   t = t.replace(/(?<!\p{L})(?:on )?(?:the )?day after tomorrow(?!\p{L})/iu, dated(addDays(o.today, 2)))
     .replace(new RegExp(String.raw`(?<!\p{L})(?<!once |every |each )(?:(?:in|after) ${N} (days?|weeks?)(?: time)?|${N} (days?|weeks?) from (?:now|today))(?!\p{L})`, 'iu'), (_, a, b, c, d) => dated(addDays(o.today, count(a ?? c) * (/^w/i.test(b ?? d) ? 7 : 1))))
     .replace(/(?<![\d/])(?:on )?(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?(?![\d/])/, (all, a: string, b: string) => { const [d, m] = o.country === 'US' ? [+b, +a] : [+a, +b], day = m >= 1 && m <= 12 ? dateOf(d, m, o.today) : undefined; return day ? dated(day) : all; });

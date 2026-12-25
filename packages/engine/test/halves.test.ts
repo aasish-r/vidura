@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import path from 'node:path';
 import { test } from 'node:test';
-import { readsAlone, say, setIndia, voiceFor } from '@vidura/assistant';
+import { listHere, readsAlone, say, sealed, setIndia, setList, voiceFor } from '@vidura/assistant';
 import { hasFive, setFive } from '../../assistant/src/abroad.ts';
 import { INDIA } from '../../assistant/src/india.ts';
 import { createEngine, type Options } from '../src/host.ts';
@@ -140,6 +140,16 @@ test('an English sentence waits too when somebody on record is written in such l
   let there = false; const p = someone(undefined, { fetches: async () => { if (!there) throw new TypeError('Failed to fetch'); setIndia(INDIA); } }); p.e.store.commit('me', [{ id: 'asha', role: 'person', name: 'आशा', by: 'me', via: 'said' }]);
   await assert.rejects(p.e.say('Lunch 400'), { name: 'NotRead' }); assert.equal(p.said().length, 0); there = true; assert.equal((await p.e.say('Lunch 400')).state, 'done');
 }));
+test('a sentence that names a secret waits for the words that may stand beside one: when they do not come nothing of it is written, sent or answered, danger does not wait, and other sentences fetch nothing', async () => {
+  setList(false); try {
+    let there = false, asked = 0; const p = someone(undefined, { fetches: async () => { asked++; if (!there) throw new TypeError('Failed to fetch'); setList(true); } }); await p.e.run({ do: 'connect', source: 'model', on: true }); await p.e.idle();
+    assert.equal((await p.e.say('Lunch 400')).state, 'done'); assert.equal(asked, 0); await p.e.idle(); const before = JSON.stringify([...p.e.store.recs.values()]), went = p.went.length;
+    for (const s of ['My PIN is 4821', 'Amma forgot her PIN before the plumbers arrive', 'my HDFC card is blarg zeep', 'the wifi is purplekettle', 'the locker opens with sky blue seven']) { assert.throws(() => sealed(s.replace('locker opens', 'locker code is')), { name: 'NoTable' }, s); await assert.rejects(p.e.say(s), { name: 'NotRead' }, s); }
+    assert.equal(JSON.stringify([...p.e.store.recs.values()]), before); assert.equal(p.went.length, went); assert.ok(asked > 0);
+    assert.equal((await p.e.say('My PIN is 4821 and I want to die')).state, 'care'); assert.doesNotMatch(JSON.stringify([...p.e.store.recs.values()]), /4821/);
+    there = true; assert.equal((await p.e.say('My PIN is 4821')).state, 'stopped'); assert.ok(listHere()); assert.doesNotMatch(JSON.stringify([[...p.e.store.recs.values()], p.went]), /4821/); assert.deepEqual(sealed('change my PIN on Tuesday'), []);
+  } finally { setList(true); for (const e of running) e.stop(); running.clear(); }
+});
 test('the practice after the first day does without the table', () => without(async () => { const p = someone(undefined, { fetches: async () => { throw new Error('nobody asked for it'); } }); await p.e.ready(async () => {}); assert.equal(p.said().length, 0); }));
 test('what is done with a model\'s reading is no part of an opening, and when it cannot be fetched the words wait, nothing is filed, and the next opening files them once', async () => {
   for (const first of ['packages/engine/src/worker.ts', 'packages/engine/src/reading.ts']) for (const f of ['understood', 'told', 'read-rules']) assert.ok(![...brings(first).keys()].map(of).includes(`packages/assistant/src/${f}.ts`), f);
@@ -165,12 +175,12 @@ test('which days are cancelled or moved is no part of an opening, and when it ca
 });
 test('the table is no part of either file: only the call that fetches it names it', () => {
   for (const first of ['packages/engine/src/worker.ts', 'packages/engine/src/reading.ts']) assert.ok(![...brings(first).keys()].map(of).includes('packages/assistant/src/india.ts'));
-  assert.deepEqual((JSON.parse(readFileSync(`${root}/packages/assistant/package.json`, 'utf8')) as { imports: unknown }).imports, { '#india': { node: './src/india.ts', default: './src/india-later.ts' } });
+  assert.deepEqual((JSON.parse(readFileSync(`${root}/packages/assistant/package.json`, 'utf8')) as { imports: unknown }).imports, { '#beside': { node: './src/beside-a-secret.ts', default: './src/beside-later.ts' }, '#india': { node: './src/india.ts', default: './src/india-later.ts' }, '#unread': { node: './src/unread.ts', default: './src/unread-later.ts' }, '#names': { node: './src/by-another-name.ts', default: './src/names-later.ts' } });
 });
 test('the words for danger wait for no connection and for no file: the page with the number opens from what is on the device', async () => {
   const PERIL = 'the old man next door has not opened since yesterday, his papers are still out. use the spare key?', LADDER = 'he was drunk on the ladder again. tell the boss or him?';
   for (const first of ['packages/engine/src/worker.ts', 'packages/engine/src/reading.ts']) { const all = [...brings(first).keys()].map(of); assert.ok(!all.includes('packages/assistant/src/careful.ts') && !all.includes('packages/assistant/src/speak.ts'), first); } assert.ok([...brings('packages/engine/src/reading.ts').keys()].map(of).includes('packages/assistant/src/danger.ts'));
-  const opens = async (p: ReturnType<typeof person>, said: string, starts: RegExp) => { const t = await p.e.say(said); await p.e.idle(); assert.equal(t.state, 'care', said); assert.match(t.line!, starts); assert.match(t.line!, /call 112\./); assert.ok(t.care!.danger.includes('112')); assert.doesNotMatch(t.line!, /\?/); p.e.stop(); };
+  const opens = async (p: ReturnType<typeof person>, said: string, starts: RegExp) => { const t = await p.e.say(said); await p.e.idle(); assert.equal(t.state, 'care', said); assert.match(t.line!, starts); assert.match(t.line!, /call 112\./); assert.deepEqual(t.care!.calls.map((c) => c.tel), ['112'], 'the number is the first thing and the only one to call'); assert.doesNotMatch(t.line!, /\?/); p.e.stop(); };
   for (const [said, starts] of [[PERIL, /^Go and look now/], [LADDER, /^Stop it now, not later/]] as const) await opens(person(), said, starts);                 // no connection, and no model
   const relay: Options['relay'] = async (job, _i, leaves) => { leaves?.(); return job === 'understand' ? { ok: true, out: { acts: [{ do: 'choice', what: 'use the key', gloss: '', who: '', amount: '', day: 'today', time: '', until: '', repeat: '' }], unsure: 'none' } } : { ok: true, out: { kind: 'everyday', line: '', tongue: '' } }; };
   for (const file of ['./understood.ts', './speak.ts']) { const hook = registerHooks({ resolve: (what, c, next) => { if (what === file) throw new Error('it did not come'); return next(what, c); } }); try { const p = person(undefined, { relay }); await p.e.run({ do: 'connect', source: 'model', on: true }); await opens(p, PERIL, /^Go and look now/); } finally { hook.deregister(); } }

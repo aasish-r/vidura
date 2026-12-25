@@ -30,6 +30,10 @@ test('told that it has ended: it is asked, nothing ends without a tap, and each 
 test('"Don\'t stop Metformin" and a question about it are asked nothing', async () => {
   for (const s of ["Don't stop Metformin", 'Is Metformin over?', 'The doctor told me to never stop Metformin']) for (const read of [true, false]) { const l = await life(read, ...MINE), t = await l.say(s, { do: 'remember', what: s }); assert.doesNotMatch(l.q(t)?.text ?? '', /for good/, s); assert.equal(l.rings().length, 2); }
 });
+test('the box is empty and not the course over: nobody is asked whether the medicine ends', async () => {
+  for (const s of ['Metformin is finished in the box, order more', 'Metformin khatam ho gayi, aur mangao', 'The strip is over, buy Metformin', 'Metformin is finished, buy another strip']) for (const read of [true, false]) { const l = await life(read, ...MINE), t = await l.say(s, { do: 'remember', what: s }); assert.doesNotMatch(l.q(t)?.text ?? '', /for good|hamesha/, `${read} ${s}: ${l.q(t)?.text}`); assert.deepEqual(l.rings(), ['Metformin', 'Telma']); }
+  for (const s of ['The doctor stopped Metformin, order Glycomet', 'The course of Metformin is finished, throw the box away']) { const l = await life(true, ...MINE), t = await l.say(s, { do: 'remember', what: s }); assert.match(l.q(t)?.text ?? '', /for good/, s); }
+});
 test('whose it is counts: what is told of the one of Amma says nothing of mine', async () => {
   const l = await life(true, 'Telma|22:00', ...AMMA), s = "The doctor stopped Amma's Telma", t = await l.say(s, { do: 'remember', what: s }); assert.match(l.q(t)?.text ?? t.line!, /Amma's Telma/); await l.tap(t, 'good'); assert.deepEqual(l.rings(), ["Amma's Metformin", 'Telma']);
   const m = await life(true, 'Telma|22:00', ...AMMA), mine = 'My Telma gives me a rash', x = await m.say(mine, { do: 'remember', what: mine }); assert.match(x.line!, /Telma rings at 22:00/); assert.doesNotMatch(x.line!, /Amma/);
@@ -53,4 +57,33 @@ test('several things are said as they were done, and what is not on the list is 
   l = await set(); assert.equal((await l.say('Cancel the dentist and the opera', drop('dentist'), drop('opera'))).line, 'Dentist is off. I found nothing open called opera. Your words are kept.');
   l = await set(); assert.match((await l.say('Lunch 400 and cancel the opera', { do: 'spend', what: 'Lunch', amount: '400' }, drop('opera'))).line!, /^₹400.*I found nothing open called opera\./);
   l = await set(); assert.match((await l.say('Lunch 400 and tea 20', { do: 'spend', what: 'Lunch', amount: '400' }, { do: 'spend', what: 'Tea', amount: '20' })).line!, /^Two things, both kept/);
+});
+const LIST = (l: Life): string[] => l.e.store.things('task').filter((x) => x.state !== 'dropped').map((x) => x.name);
+/** The box is empty, in every language that we read. */
+const BOX: [words: string, task: string][] = [
+  ['Metformin is finished in the box, order more', 'Order more Metformin'], ['मेटफॉर्मिन डिब्बे में खत्म हो गई, और मंगवाओ', 'Metformin aur mangwani hai'], ['Metformin khatam ho gayi', 'Metformin aur mangwani hai'], ['The Metformin is over', 'Order more Metformin'], ['Metformin is finished', 'Order more Metformin'], ['I am out of Metformin', 'Order more Metformin'], ['Metformin has run out', 'Order more Metformin'], ['No Metformin left in the box', 'Order more Metformin'], ['My Metformin box is empty', 'Order more Metformin'], ["I need more Metformin, it's finished", 'Order more Metformin'], ['Metformin is finished, ask the doctor for more', 'Order more Metformin'],
+  ['Metformin aipoyayi, teppinchu', ''], ['మెట్‌ఫార్మిన్ అయిపోయాయి, తెప్పించు', ''], ['Metformin theerndhu pochu, vaanganum', ''], ['মেটফরমিন শেষ হয়ে গেছে', ''], ['મેટફોર્મિન ખતમ થઈ ગઈ', ''], ['मेटफॉर्मिन संपली', ''], ['ಮೆಟ್ಫಾರ್ಮಿನ್ ಮುಗಿದಿದೆ', ''], ['ਮੈਟਫੋਰਮਿਨ ਖਤਮ ਹੋ ਗਈ', ''],
+  ['Se me ha acabado la Metformin', ''], ['Acabou a Metformin, encomendar mais', ''], ["Je n'ai plus de Metformin", ''], ['Metformin ist leer, bitte nachbestellen', ''], ['Ho finito la Metformin, ordinarne altra', ''],
+];
+test('an empty box is a task to order more, whoever reads it and in every language: it rings as before, and nothing is asked', async () => {
+  for (const [s, task] of BOX) for (const as of [undefined, 'done', 'drop', 'log', 'remember', 'task']) {
+    const l = await life(!!as, ...MINE), was = LIST(l), t = await l.say(s, ...(as ? [{ do: as, what: as === 'task' ? 'order Metformin' : 'Metformin' }] : [])), how = `${as} ${s}: ${t.line}`; assert.equal(l.q(t), undefined, how); assert.match(t.line ?? '', /Metformin.*20:00/, how); assert.deepEqual(l.rings(), ['Metformin', 'Telma'], how);
+    const made = LIST(l).filter((x) => !was.includes(x)); assert.equal(made.length, 1, how); assert.match(made[0], /Metformin/, how); if (task) assert.equal(made[0], task, how);
+  }
+  const day = await life(false, ...MINE); await day.say('Metformin khatam ho gayi, kal lani hai'); assert.ok(day.e.store.between('2026-12-18', '2026-12-18').some((h) => h.act === 'do' && day.e.store.find(h.thing)?.name === 'Metformin aur mangwani hai'));
+});
+test('an empty box is only one of three things in the sentence: the others are done, and it is still the one task', async () => {
+  const call = { do: 'task', what: 'Call Asha', day: 'tomorrow', time: '17:00' };
+  for (const as of ['drop', 'done', 'log', 'remember']) { const l = await life(true, ...MINE), was = LIST(l), t = await l.say('Metformin is finished in the box, order more, and call Asha tomorrow at 5 pm', { do: as, what: 'Metformin' }, call); assert.equal(l.q(t), undefined, `${as}: ${t.line}`); assert.match(t.line!, /Metformin rings at 20:00 as before/); assert.deepEqual(LIST(l).filter((x) => !was.includes(x)).sort(), ['Call Asha', 'Order more Metformin'], as); assert.equal(l.rings().length, 2); }
+  const lunch = await life(false, ...MINE), t = await lunch.say('Paid 400 for lunch and Metformin is finished'); assert.doesNotMatch(lunch.q(t)?.text ?? '', /for good/); assert.equal(lunch.rings().length, 2);
+  // It was taken as well: that is not lost. Its hour is still to come, so it is asked.
+  const took = await life(true, ...MINE), u = await took.say('Took Metformin, and the strip is empty now', { do: 'log', what: 'Metformin' }); assert.match(took.q(u)?.text ?? '', /Did you take it already/);
+});
+test('what is no empty box: the treatment that ends is asked as before, and a doubt, a no, a dose or something else orders nothing', async () => {
+  for (const s of ['The Metformin course is finished', 'The doctor said Metformin is over', 'I am finished with Metformin']) { const l = await life(true, ...MINE), was = LIST(l), t = await l.say(s, { do: 'remember', what: s }); assert.match(l.q(t)?.text ?? '', /for good/, `${s}: ${t.line}`); assert.deepEqual(LIST(l), was, s); }
+  for (const s of ['The match is over, took Metformin', 'Lunch is finished and I took Metformin']) { const l = await life(true, ...MINE), was = LIST(l); await l.say(s, { do: 'log', what: 'Metformin' }); assert.deepEqual(LIST(l), was, s); }
+  // No name that nobody said: the only one on record is not Amma's sugar tablet.
+  for (const s of ['Amma ki sugar ki dawai khatam ho rahi hai, kal lani hai', 'The sugar tablets are finished, order more', 'breakfast mudichu Metformin potachu']) { const l = await life(false, 'Metformin|20:00'), was = LIST(l); await l.say(s); assert.deepEqual(LIST(l).filter((x) => !was.includes(x) && /Metformin/.test(x)), [], s); }
+  const mine = await life(false, 'Metformin|20:00'); await mine.say('My tablets are finished, order more'); assert.ok(LIST(mine).includes('Order more Metformin'));
+  for (const s of ['Is Metformin over?', 'Metformin is not finished', 'If Metformin is finished, order more', 'Metformin khatam nahi hui', 'Metformin is finished for today', 'The match is over, took Metformin', 'Milk is finished', 'No more Metformin for me', 'Ich nehme kein Metformin mehr', 'Took Metformin']) { const l = await life(false, ...MINE), was = LIST(l); await l.say(s); assert.deepEqual(LIST(l), was, s); assert.equal(l.rings().length, 2, s); }
 });

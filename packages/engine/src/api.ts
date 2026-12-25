@@ -85,7 +85,7 @@ export interface Turn {
   near?: Text;
   /** Said in a bad moment: it stands in no list, and its page is there only while it is open. The page says when it is left: `putAway`. */
   apart?: true;
-  care?: { /** The emergency number first, and nobody else to call. */ now?: true; stay: Text; danger: Text; calls: { name: Text; tel: string; note?: Text }[]; foot?: Text; can?: Text };   // state `care`: who to call. Fixed words, never from a model
+  care?: { /** The emergency number first, and nobody else to call. */ now?: true; stay: Text; danger: Text; calls: { name: Text; tel: string; note?: Text; /** What stands on the button, where it is not English. */ say?: Text }[]; foot?: Text; can?: Text };   // state `care`: who to call. Fixed words, never from a model
   mayRing?: true;                 // the question about the hour of a medicine is to ring here. A device that cannot ring says so under it
   ringsOff?: true;                // the line says that notifications are off on this phone. The way to its settings belongs under it
   provisional?: true;             // read without a model; will be read again
@@ -97,6 +97,9 @@ export interface Turn {
   /** No button for `task` under it: it asked about a tablet. */
   noTask?: true;
   first?: { title: Text; foot: Text };                                  // the first sentence that became something, on its day: its rows say where each thing went
+  /** State `stopped`, and nobody can say whether it holds a secret: the person is asked. `question` offers `go` and `seal`. With `marks`: their sentence, and which words are meant. Without: it is locked, `said` is empty, and `question` offers `show`, which may need the finger.
+   *  This is no record yet, and its words are in no other view, no notice and no list. */
+  doubt?: { marks?: { text: Text; is?: true }[] };
   sealedKind?: Text;              // state `stopped`: what kind of number was caught. Never the number. `question` then offers `seal` and `forget`; the engine holds the number until one is chosen
 }
 
@@ -138,7 +141,7 @@ export type Command =
   | { do: 'readOlder' }                                          // the sentences of `Status.older`
   | { do: 'export'; as?: 'page' | 'data' }                       // page: to read in any browser. data: the same records for another program, with the files that were handed over
   | { do: 'leaveHere'; without?: true }                      // this device alone lets go of everything. Not while it is the only way in, and not before all of it is in the locked copy
-  | { do: 'forgetEverything'; sure: true };
+  | { do: 'forgetEverything'; sure: true; again?: true };        // the first time it only answers `again`: one sentence, to be asked in a place of its own. Then with `again: true`
 
 export interface Done { ok: boolean; /** Of `ringHere`. */ key?: Uint8Array; change?: string; line?: Line; go?: Go; file?: { name: string; type: string; bytes: Uint8Array }; asks?: Asks;
   what?: Text;                                                   // what an undo took back: its name, and how many more there were
@@ -147,6 +150,7 @@ export interface Done { ok: boolean; /** Of `ringHere`. */ key?: Uint8Array; cha
   taken?: true;                                                  // one of this kind is sealed already, and nothing was changed. `line` says so. Ask, and send it again with `over`
   shown?: Text;                                                  // for `tell`: the words as they would go. The person may change them
   care?: true;                                                   // for `tell`: this is no line for us. Say it in the bar, where the care page answers
+  again?: Line;                                                  // nothing was done yet: ask this, and send the command again with `again: true`
   need?: 'finger' }                                              // open the lock with `keys` (step `finger`), and send the same command again
 /** What a paper cannot say by itself: whose account, which one, which way round the days are, whether a damaged file counts, which of two balances is right. Nothing is written before the answer. */
 export interface Asks { paper: Id; key: string; text: Line; options: { key: string; label: Text }[];

@@ -64,6 +64,13 @@ No question, no bell and no "conflict". If the money differs, the bell asks: "â‚
 
 Each is said once, on the turn where it matters. The limit is never shown as a meter. Undo, sealed numbers and the care screen never depend on it.
 
+## It may be a secret, and nobody else can know
+
+| State | Vidura says | What the person can do |
+| --- | --- | --- |
+| **Something stands beside the word PIN or password, and it is not clear what** | *Is there a secret in this?* Under it: "It is still on this device only. Nothing is done with it until you answer." The words in question are bold and underlined | "No, go on", or "Yes, seal it" for the code of a door, "Yes, leave it out" for what is never kept. Two buttons of one weight |
+| **Not answered yet** | The same question on top of today, never with the words | "Show it", with the finger where there is a lock |
+
 ## Vidura was wrong
 
 | What was wrong | What happens |

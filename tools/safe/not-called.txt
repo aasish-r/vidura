@@ -10,7 +10,6 @@ packages/money/src/mail.ts readMail: mail is not read yet, #78
 packages/money/src/mail.ts check: mail is not read yet, #78
 packages/money/src/mail.ts fromGmail: mail is not read yet, #78
 packages/money/src/categories.ts teach: no page lets a person say what an entry was for, #128
-packages/money/src/categories.ts doubt: nothing asks "for you, or a gift?" yet, #128
 packages/money/src/file.ts explain: a payment that is said is not held against the bank's line for it yet, #128
 packages/money/src/ahead.ts commitTo: a yes to a repeating payment does not come this way, #128
 packages/assistant/src/background.ts fileEntry: no model is asked which kind an entry is, #128
@@ -45,6 +44,8 @@ packages/assistant/src/jobs.ts LIMITS: the vault counts by its own list
 
 # There for tests and evaluations, and meant so
 packages/assistant/src/abroad.ts setFive: takes the five languages away, for tests
+packages/assistant/src/beside.ts setList: takes the words beside a secret away, for tests
+packages/assistant/src/lines-unsaid.ts UNSAID: sentences that nothing says yet; only the tests read them, so no phone fetches them
 packages/assistant/src/later.ts stillWaiting: lets a test see what is still to come
 packages/engine/src/answers/index.ts setFurther: takes the later pages away, for tests
 packages/engine/src/keys.ts STEPS: the gate's test tries every step that is in it
@@ -56,7 +57,6 @@ packages/crypto/src/server.ts newChallenge: for the tests' server; the vault mak
 packages/crypto/src/bytes.ts unhex: reads the published test vectors
 packages/crypto/src/ring.ts replay: a ring worked out from its whole history, to hold the short way against
 packages/sync/src/account.ts Declined: what a test's phone throws; the app knows it by its message
-packages/sync/src/account.ts Account.guest: the rules look at the ring itself; tests ask here
 packages/sync/src/protocol.ts PER_MINUTE: the tests' server counts by it, and a test holds the real one against it
 packages/sync/src/protocol.ts CALLS: a test goes through every call there is
 

@@ -176,6 +176,9 @@ test('a tablet for a headache, or one that is stopped, bought or lost, marks non
     const l = await life('10:00', meds), was = l.doses(), t = await l.say(words, took('Thyronorm')); assert.deepEqual([l.doses(), t.changed], [was, false], `${words}: ${t.line}`); l.e.stop();
   }
 });
+test('something for a headache, with no word of a tablet, is none that is on record either (#86, row 7)', () => {
+  for (const said of ['I took something for my headache', 'Took one for the pain', 'Sir dard ke liye kuch liya']) assert.notEqual(settled(said, '06:00', [['Thyronorm', '07:00']], { do: 'log', dose: 'Thyronorm' }), 'at once', said);
+});
 test('what is plain stays as quick: no question for one\'s own, for Papa\'s by name, or beside a word that only looks like a no (#86)', async () => {
   for (const [meds, words, by] of [[HIS, 'I took my Metformin', took('Metformin')], [HIS, 'Papa took his Metformin', took("Papa's Metformin")], [HIS, 'I gave Papa his Metformin', took("Papa's Metformin")], [HIS, "Move Papa's Metformin to 9 pm", act('move', "Papa's Metformin", { time: '21:00' })], [TWO, 'Ho preso il Metformin', took('Metformin')], [TWO, 'He is coming at 8, move Metformin to 9 pm', act('move', 'Metformin', { time: '21:00' })], [TWO, 'No, Metformin at 9 pm', act('move', 'Metformin', { time: '21:00' })], [TWO, 'No Metformin tonight', act('drop', 'Metformin', { day: 'today' })], [TWO, 'I did not take Metformin', took('Metformin')], [TWO, 'Metformin nahi li', took('Metformin')], ...['I took a tablet', 'ek goli le li', 'He tomado la pastilla', 'goli le li he', 'I took my tablet with cold water', 'Had my tablet, lost track of time', 'Mamá, ya tomé Metformin'].map((x) => [[['Metformin', '20:00']], x, took('Metformin')]), [[['Metformin', '20:00']], 'I stopped by the shop and took my tablet', took('Metformin')]] as [Med[], string, Act][]) {
     const l = await life('20:05', meds), t = await l.say(words, by); assert.deepEqual([t.changed, t.question], [true, undefined], `${words}: ${t.line}`); l.e.stop();
@@ -228,7 +231,7 @@ test('"My friend took his Metformin": whoever took it, by the form of the senten
   const l = await life('20:05', ONE), was = l.doses(), t = await l.say('My friend took his Metformin', took('Metformin')); assert.equal(t.question?.text, 'Metformin: Did you take the one of 20:00?'); await l.tap(t.id, 'No'); assert.deepEqual(l.doses(), was); l.e.stop();
   const yes = await life('20:05', ONE), q = await yes.say('My friend took his Metformin', took('Metformin')); await yes.tap(q.id, 'Yes'); assert.equal(yes.doses().filter((x) => x.endsWith('done')).length, 1); yes.e.stop();
   // The one place by itself, where nothing in front of it asks.
-  for (const said of ['My friend took his Metformin', 'My neighbour has taken Metformin', 'Mein Freund hat Metformin genommen']) assert.deepEqual(settled(said, '10:00', [['Metformin', '20:00'], ['Thyronorm', '07:00']], { do: 'log', dose: 'Metformin' }), ['Metformin', 'Thyronorm', 'Leave it'], said);
+  for (const said of ['Mere dost ne Metformin li', 'My friend took his Metformin', 'My neighbour has taken Metformin', 'Mein Freund hat Metformin genommen']) assert.deepEqual(settled(said, '10:00', [['Metformin', '20:00'], ['Thyronorm', '07:00']], { do: 'log', dose: 'Metformin' }), ['Metformin', 'Thyronorm', 'Leave it'], said);
 });
 test('"Papa, I finally took Metformin" is one\'s own, whatever a reader wrote, and what one says of oneself is marked at once (#86, row 15)', async () => {
   for (const words of ['Papa, I finally took Metformin', 'Papa, I just now took Metformin']) { const l = await life('20:05', HIS), his = l.doses("Papa's"); await l.say(words, took("Papa's Metformin")); assert.deepEqual(l.doses("Papa's"), his, words); l.e.stop(); }
@@ -266,4 +269,17 @@ test('the one for later in the evening, or in whose place another was taken, is 
   }
   for (const words of ['Took Metformin after dinner', 'Took Metformin tonight', 'I took Metformin in an hour of waking', 'Took Thyronorm, and took Metformin after dinner']) { const l = await life('20:05', TWO), t = await l.say(words, ...(words.includes('Thyronorm') ? [took('Thyronorm')] : []), took('Metformin')); assert.deepEqual([state(l.doses(), 'Metformin'), t.question], ['done', undefined], `${words}: ${t.line}`); l.e.stop(); }
   const l = await life('20:05', STRENGTHS); await l.say('Thyronorm 50 ki jagah Thyronorm 25 le li', took('Thyronorm 25'), took('Thyronorm 50')); assert.equal(state(l.doses(), 'Thyronorm 50'), 'planned'); l.e.stop();
+});
+test('hours that a reader changed round are asked with both ways, and none moves before the tap (#86, row 6)', async () => {
+  const to = (name: string, time: string) => act('move', name, { time }), next = (l: string[]) => l.filter((x) => x.includes('12-25'));
+  for (const [words, m, t] of [['Move Metformin to 6 am and Thyronorm to 9 pm', '06:00', '21:00'], ['Metformin ko raat 9 baje aur Thyronorm ko subah 6 baje kar do', '21:00', '06:00'], ['Move Metformin to 6 and Thyronorm to 9', '18:00', '09:00']] as const) {
+    const l = await life('06:30', TWO), was = l.doses(), q = await l.say(words, to('Metformin', t), to('Thyronorm', m)); assert.deepEqual(l.doses(), was, words); assert.equal(q.question?.options.length, 3, `${words}: ${q.line} ${q.question?.text}`); assert.match(q.question!.options[0].label, new RegExp(`^Metformin, ${m}; Thyronorm, `)); 
+    await l.tap(q.id, q.question!.options[0].label); assert.ok(next(l.doses()).includes(`Metformin 12-25T${m} planned`), words); l.e.stop();
+  }
+  const right = await life('06:30', TWO), t = await right.say('Move Metformin to 6 am and Thyronorm to 9 pm', to('Metformin', '06:00'), to('Thyronorm', '21:00')); assert.equal(t.question, undefined); assert.deepEqual(next(right.doses()), ['Metformin 12-25T06:00 planned', 'Thyronorm 12-25T21:00 planned']); right.e.stop();
+});
+test('what a strength, an o\'clock or a slip of the fingers may look like: it is one\'s own, one, and marked at once', async () => {
+  for (const [name, words] of [['Telma', 'Took my Telma 40 tablet'], ['Telma 40', 'Took my Telma 40 tablet'], ['Thyronorm', 'Took one Thyronorm 50 tablet'], ['Metformin', 'took the 8 o clock tablet'], ['BP tablet', 'ive had the bp tablet'], ['Metformin', 'iv taken metformin'], ['Metformin', 'main Metformin le li']]) {
+    const l = await life('20:05', [[name, '20:00']]), t = await l.say(words, took(name)); assert.deepEqual([t.changed, t.question], [true, undefined], `${words}: ${t.line} ${t.question?.text}`); l.e.stop();
+  }
 });

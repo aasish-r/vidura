@@ -4,6 +4,8 @@ import { latin, latinOf } from '@vidura/core';
 import type { Measure, Money } from './acts.ts';
 import { HINDI } from './digits.ts';
 import { digitWord, isWorth, joined, needWhole, readIn, wordsIn, worth } from './numbers.ts';
+import { plainForm } from './plain.ts';
+import { ascii, spelled } from './sealed.ts';
 import { everyday } from './tongues.ts';
 
 const UNIT: Record<string, number> = { sau: 100, hundred: 100, k: 1e3, hazaar: 1e3, hazar: 1e3, hajar: 1e3, hajaar: 1e3, thousand: 1e3, elfu: 1e3, mil: 1e3, ribu: 1e3, rb: 1e3, tausend: 1e3, mila: 1e3, duizend: 1e3, tusen: 1e3, bin: 1e3, laki: 1e5, juta: 1e6, jt: 1e6, hundert: 100, honderd: 100, ratus: 100,  lakh: 1e5, lac: 1e5, lakhs: 1e5, l: 1e5, crore: 1e7, crores: 1e7, cr: 1e7, m: 1e6, mn: 1e6, million: 1e6 };
@@ -257,4 +259,33 @@ export function parseMeasure(raw: string): Measure | null {
 export function goalIn(a: { what: string; gloss: string; amount: string }, said: string): Measure | undefined {
   const m = parseMeasure(a.amount), body = /\b(run|running|walk|walking|jog|jogging|cycle|cycling|swim|swimming|weigh|weight|wazan|marathon)\b/i.test(`${a.what} ${a.gloss} ${said}`);
   return m?.unit && ['g', 'm', 'min'].includes(m.unit) && (body || !/\d\s*(k|m|pounds)$/i.test(a.amount.trim())) ? m : undefined;
+}
+
+const RUNS = /\d+(?:[.,'\u00a0\u202f]\d+)*/g;
+/** One written figure, in each way it can be meant: "1,200" is 1200, and "7.30" is seven thirty. */
+const writtenAs = (run: string): string[] => { const all = [run, run.replace(/\D/g, ''), ...run.split(/\D+/), run.replace(/[^\d.]/g, ''), run.replace(',', '.')]; return all.map((x) => x.replace(/^0+(?=\d)/, '').replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '')); };
+/** What makes a small figure a large one: "3 lakh", "2 cr", "3 dozen". It is a part of the figure before it. */
+const LARGER = /^(?:lakhs?|lacs?|crores?|cr|thousands?|hundreds?|millions?|mio|mn|billions?|bn|m|k|dozens?|darjan|docenas?|duzias?|douzaines?|dutzend|dozzin[ae]|सौ|हज़ार|हजार|लाख|करोड़|दर्जन)$/, larger = (x: string | undefined): boolean => !!x && (LARGER.test(x) || (Object.hasOwn(UNIT, x) && UNIT[x] >= 100)), kind = (x: string): string => (Object.hasOwn(UNIT, x) ? String(UNIT[x]) : x.replace(/s$/, '').replace(/^(?:darjan|docena|duzia|douzaine|dutzend|dozzin[ae]|दर्जन)$/, 'dozen').replace(/^cr$/, 'crore').replace(/^lac$/, 'lakh').replace(/^(?:m|mio|mn)$/, 'million').replace(/^bn$/, 'billion'));
+const pieces = (s: string): string[] => s.toLowerCase().normalize('NFC').replace(/(\d)[\s-]*(?=\p{L})/gu, '$1 ').match(/\d+(?:[.,]\d+)*|[\p{L}\p{M}]+/gu) ?? [];
+/** A number that is written with no digit: ½, Ⅻ, and the signs of Chinese and Japanese, which are letters to Unicode. */
+const NO_DIGITS = /[〇零一二三四五六七八九十百千万萬億亿兆两兩壹贰貳叁參肆伍陆陸柒捌玖拾佰仟廿卅]+|(?!\p{Nd})\p{N}/gu;
+/** The small words for an amount. Whoever says one of a row may mean any other of it. */
+const PARTS = ['half|halves|halved?|halving|½|1 ?[/⁄] ?2|0?[.,]5|a+dh[aie]|आध[ाीे]|medi[oa]s?|mitad|mei[oa]s?|metade|demi[es]?|moiti[eé]|halb\\p{L}*|h[aä]lfte|mezz[oa]|met[aà]|sagam|సగం|అర|paa?thi|பாதி|அரை', 'doubl(?:e|ed|es|ing)|twice|2 ?x|two times|2 times|do ?guna|d[ou]gun[aie]|dugn[aie]|द[ुो]गुन[ाीे]|dobles?|doblar|dobros?|dobrar|doppel\\p{L}*|verdoppel\\p{L}*|doppi[oae]|raddoppia\\p{L}*|rettimpu|రెట్టింపు|irattippu|இரட்டிப்பு', 'tripl(?:e|ed|es|ing)|treble|thrice|3 ?x|three times|3 times|teen ?guna|tigun[aie]|तिगुन[ाीे]|dreifach\\p{L}*', 'quarters?|¼|1 ?[/⁄] ?4|0?[.,]25|chautha\\p{L}*|pa+v|चौथाई|पाव|cuart[oa]s?|quartos?|quarts?|viertel|quart[oi]']
+  .map((x) => new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])(?:${x})(?![\\p{L}\\p{M}\\p{N}])`, 'iu'));
+const signsSaid = (written: string, said: string): boolean => PARTS.every((p) => !p.test(written) || p.test(said)) && (written.match(NO_DIGITS) ?? []).every((x) => said.includes(x) || PARTS.some((p) => p.test(x)));
+/** Does every figure in `written` stand in `said`, in figures or in words for numbers? A reader that adds one puts a wrong sum, or an answer, into somebody's own list. */
+export function figuresSaid(written: string, said: string): boolean {
+  if (!signsSaid(written.normalize('NFC'), said.normalize('NFC'))) return false;
+  const runs = ascii(plainForm(written).text).match(RUNS); if (!runs && !pieces(written).some(larger)) return true;
+  const text = ascii(plainForm(said).text), known = new Set((text.match(RUNS) ?? []).flatMap(writtenAs)), worth = (n: number, currency: string) => { known.add(String(n / 10 ** decimals(currency))); };
+  for (const a of amountsIn(text)) worth(a.minor, a.currency); for (const w of text.split(/[\s,.;:!?"“”()]+/)) { const a = w && parseAmount(w); if (a) worth(a.minor, a.currency); } for (const r of spelled(text)) for (const x of writtenAs(r.digits)) known.add(x);
+  // "Pay 3 lakh" was not said by "call Kiran at 3". The sum has to have been said, in figures or in words, or the two side by side.
+  const own = pieces(ascii(plainForm(written).text)), theirs = pieces(text), worthOf = (x: string): string[] => { const a = parseAmount(x); return [...(/^\d/.test(x) ? writtenAs(x) : []), ...(a ? [String(a.minor / 10 ** decimals(a.currency))] : [])]; };
+  const whole = new Set<string>(); for (let i = 1; i < own.length; i++) {
+    if (!larger(own[i]) || larger(own[i - 1])) continue; const n = worthOf(own[i - 1]); if (!n.length) continue; const sum = parseAmount(`${own[i - 1]} ${own[i]}`), all = sum ? String(sum.minor / 10 ** decimals(sum.currency)) : '';
+    if (all && !n.includes(all) && known.has(all)) whole.add(own[i - 1]); else if (!theirs.some((x, k) => k > 0 && larger(x) && kind(x) === kind(own[i]) && worthOf(theirs[k - 1]).some((y) => n.includes(y)))) return false;
+  }
+  if (!runs) return true;
+  // Of a run that was written in one piece the whole has to have been said, and not only its parts: "12" and "00" do not make 1200.
+  return runs.every((r) => { if (whole.has(r)) return true; const [, joined, ...rest] = writtenAs(r); return /\D/.test(r) ? known.has(joined) || rest.filter(Boolean).every((x) => known.has(x)) : known.has(joined); });
 }

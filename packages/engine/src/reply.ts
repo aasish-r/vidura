@@ -22,8 +22,8 @@ export interface Reply {
   shows?: Turn['shows']; go?: Go; could?: true; leaving?: Turn['leaving'];
   here?: Go;                     // state `reading`, said on Notes: where, so that it is still a note if the app ended before it was filed
   care?: Turn['care']; sealedKind?: string;
-  /** Nobody could read it, and a heavy word stands in it. */
-  near?: true;
+  /** Nobody could read it, and a heavy word stands in it. `seen`: only a body, a child or something swallowed, so it stands in the lists like any note. */
+  near?: true | 'seen'; nearSays?: [here: string, elsewhere: string];
   /** It once brought up the care page. Whatever became of it later, it stands in no list (hush.ts). */
   hush?: true;
   wish?: Answer['wish'];         // what may be offered to the people who make Vidura
@@ -31,6 +31,7 @@ export interface Reply {
   beside?: true;                 // taken twice, or it came up again
   uses?: Id[]; facts?: { text: string; about?: Id }[];
   waits?: Waits; provisional?: true;
+  cleared?: true;                // state still open, after "No, go on". It says only that another device asked, and opens nothing: that device reads it (doubt.ts)
   medicine?: true;               // the sentence speaks of a medicine, as the rules saw when it was answered
   /** The records this answer was made from, by name or by their words. When one of them is forgotten, every device takes the answer out, and `lost` is what is left (core/taken.ts). */
   of?: Id[]; lost?: true;

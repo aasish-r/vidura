@@ -299,6 +299,16 @@ test('forget everything: here, on the server, and the way back in with it', asyn
   await page.goto(at(ONE, '#/tasks/personal')); await expect(page.getByText('Water the plants')).toHaveCount(0); await page.goto(at(TWO, '#/enter')); await button(page, 'Use this computer’s lock').click(); await expect(page.locator('main .voice')).toBeVisible(SLOW); await expect(says(page, /^Back\./)).toHaveCount(0);
 });
 
+test('somebody new with an ordinary invite: a tablet is not taken in, a word about a mistake arrives, everything can be taken out, and then nothing is left here or there', async ({ context }) => {
+  const page = await context.newPage(), was = Object.keys(await world<object>('changes')); await begun(page); const mine = async () => Object.keys(await world<object>('changes')).filter((x) => !was.includes(x)); await expect.poll(mine, SLOW).toHaveLength(1);
+  await goes(page, '#/'); await say(page, 'Remind me to take my BP tablet at 8 every night'); await expect(says(page, /I am not ready for medicines yet\. Please keep the alarm you have for them\./)).toBeVisible(SLOW); await goes(page, '#/health'); await expect(page.locator('main')).not.toContainText('BP tablet');
+  await goes(page, '#/you'); await button(page, 'Tell us what went wrong').click(); const form = page.locator('.went-wrong form'); await form.locator('textarea').fill('The bank stood on the wrong day'); await form.locator('input[name=reach]').fill('asha@example.org'); await button(page, 'Show me what goes').click(); await button(page, 'Send it').click(); await expect(page.getByText('Sent. The answer goes to the address you left.').first()).toBeVisible(SLOW);
+  await goes(page, '#/'); await say(page, 'Give me everything'); const save = async (name: string) => { const [d] = await Promise.all([page.waitForEvent('download'), button(page, name).click()]); return readFileSync(await d.path(), 'utf8'); };
+  for (const name of ['Save the page to read', 'Save the file for programs']) { const file = await save(name); expect(file).toContain('BP tablet'); expect(file).not.toContain('asha@example.org'); }
+  await goes(page, '#/'); await say(page, 'Forget everything'); await page.locator('.turn, .page-in').getByRole('button', { name: /^Forget everything/ }).first().click(); await expect(page.getByText(/^Gone from this device now\./).first()).toBeVisible(SLOW);
+  await expect.poll(async () => { const all = await world<Record<string, unknown[]>>('changes'); return (Object.entries(all).filter(([k]) => !was.includes(k)).flatMap(([, v]) => v)).length; }, SLOW).toBe(0); await page.goto(at(ONE)); await expect(button(page, 'Madam')).toBeVisible(SLOW);
+});
+
 test('a page that may ring: asked under the answer, it rings once at once, and the hour waits at the server without a word of it', async ({ context }) => {
   await context.grantPermissions(['notifications']);
   // The browser's maker is the one part that is not here. Everything after its answer is real.

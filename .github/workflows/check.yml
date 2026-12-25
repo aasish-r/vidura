@@ -21,6 +21,8 @@ jobs:
       - run: npm run test:workers
       - name: What the engine weighs, and what it costs before the first record
         run: npm run opening -w @vidura/web
+      - name: What the very first sentence costs, beside a fixed work (no limit yet)
+        run: node packages/engine/tools/first-say.ts
       - name: Take one protection away at a time, and expect its test to fail
         run: node tools/safe/breaks.mjs
       - name: The help page for ending one's own life stays, and each fault in it is noticed

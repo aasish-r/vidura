@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { accountPdf, month } from '@vidura/money/fixtures';
+import { NO_SERVER } from '../web/e2e/opens.ts';
 import { inFront, toRing } from './in-front.ts';
 
 const [mode, given] = process.argv.slice(2), byHand = mode === 'phone';
@@ -272,7 +273,10 @@ await check('A notice goes when what rang is undone, deleted, done or moved in t
   await ownDay(); const clock = await page<string>("new Date(Math.ceil(Date.now() / 60000) * 60000 + 120000).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })"), changes: Record<string, string> = {};
   const names = { 'Post the parcel': 'post the parcel', 'Water the plants': 'water the plants', 'Call the bank': 'call the bank', 'Buy stamps': 'buy stamps', 'Read the letter': 'read the letter' };
   for (const [title, words] of Object.entries(names)) changes[title] = await say(`Remind me to ${words} in 3 minutes`);
-  await say(`Vitamin D tablet every day at ${clock}`); const id: Record<string, string> = {}; for (const title of Object.keys(names)) id[title] = (await planned(title)).about!;
+  // Medicines are open only for whom the server says, and this phone has none: it plays for this one sentence that there never was one. What stands on record rings all the same.
+  { const { result } = await send('Page.addScriptToEvaluateOnNewDocument', { source: NO_SERVER }), { identifier } = result as unknown as { identifier: string }, again = async () => { await page('setTimeout(() => location.reload(), 50)'); await wait(2500); await connect(); };
+    await again(); await say(`Vitamin D tablet every day at ${clock}`); await send('Page.removeScriptToEvaluateOnNewDocument', { identifier }); await again(); }
+  const id: Record<string, string> = {}; for (const title of Object.keys(names)) id[title] = (await planned(title)).about!;
   const own = () => ringing().map((x) => x.key).filter((k) => k.startsWith('dose@') || Object.values(id).includes(k)), lie = (n: number) => until(`${n} notices, and there are ${own().length}`, 15, () => own().length === n);
   await until('all six ring', 240, () => own().length === 6); await picture('04-six'); await end(); await ownDay(); await wait(3000); must(own().length === 6, `the app was only opened, and ${own().length} of 6 are left`);
   const gone = async (what: string, key: (k: string) => boolean, c: object, n: number) => { await told({ k: 'run', c }); await lie(n).catch((e: Error) => { throw new Error(`${what}: ${e.message}`); }); must(!own().some(key), `${what}: its own is still there, and another one went`); };

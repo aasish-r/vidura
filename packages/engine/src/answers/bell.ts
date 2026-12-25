@@ -4,6 +4,7 @@ import type { TaskViews } from '../views/tasks.ts';
 import type { Ctx, Impl } from '../views/types.ts';
 import { spoken, upper } from '../format.ts';
 import { L, SEALS } from '../lines.ts';
+import { hasOne } from '../opens.ts';
 import { paysOf } from '../pays.ts';
 import { sealedValues } from '../sealed.ts';
 import { askApart } from '../apart.ts';
@@ -55,7 +56,7 @@ export const bellViews: Pick<Impl<TaskViews>, 'bell'> = {
     const { questions, tasks, papers, apart } = waiting(c), n = questions.length + tasks.length + papers.length + apart.length, decided = c.s.things('question').filter((t) => t.state === 'done' && t.question?.kind !== BOTH && !!t.closed && livedOn(c.w, t.closed) === c.today);
     const days = (q: Thing) => { const e = q.question?.expires?.slice(0, 10); return !e ? undefined : e <= addDays(c.today, 1) ? L.decideToday : `${L.decideBy} ${c.f.day(e, { from: c.today })}`; };
     return {
-      ...(c.place.notice ? { notice: { text: c.place.notice, go: { to: 'devices' as const } } } : {}),
+      ...(c.medicines === 'still' && hasOne(c.s, c.today) ? { notice: { text: L.medicines.silent, go: { to: 'health' as const } } } : c.place.notice ? { notice: { text: c.place.notice, go: { to: 'devices' as const } } } : {}),
       ...(c.place.told ? { told: { rows: c.place.told.map(({ fresh: _, ...row }) => row), foot: L.keys.told.foot } } : {}),
       line: !n ? decided.length ? L.nothingMore : L.bellEmpty : L.bell(n, !!decided.length), tasks: [...apart.map((k) => ({ id: `apart:${k}`, name: L.keys.twoSealed(SEALS[k]), note: L.keys.twoWhich, go: { to: 'sealed' as const } })), ...tasks.map((t) => taskRow(c, t))],
       questions: [

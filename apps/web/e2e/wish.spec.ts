@@ -1,5 +1,6 @@
 // "I want to use you to track my health", on the page: one question, a beginning, and one question more (decision 164). Here also in the narrow and in the large look, because six answers stand under it.
 import { test as base, expect, type Page } from './errors.ts';
+import { medicinesOpen } from './opens.ts';
 import { grow } from './screens.ts';
 import type { Look } from './playwright.config.ts';
 
@@ -10,7 +11,7 @@ const fits = async (page: Page) => expect(await page.evaluate(() => document.doc
 
 test('a wish, a tap and an answer: a medicine stands on record, and "That is all" ends it', async ({ page, look }, info) => {
   if (look === 'large' || look === 'zoomed') await grow(page, look);
-  await page.goto('/'); await button(page, 'Madam').click(); await tell(page, 'I want to use you to track my health');
+  await medicinesOpen(page); await page.goto('/'); await button(page, 'Madam').click(); await tell(page, 'I want to use you to track my health');
   await expect(page.getByText('What shall we begin with?')).toBeVisible(); for (const way of ['A medicine I take', 'Something I feel', 'My weight', 'My sleep', 'Moving more', 'Not now']) await expect(button(page, way)).toBeVisible(); await fits(page); await page.screenshot({ path: info.outputPath('wish-1.png'), fullPage: true });
   await button(page, 'A medicine I take').click(); await expect(page.getByText('Which one, and at what time?', { exact: false })).toBeVisible(); await fits(page); await page.screenshot({ path: info.outputPath('wish-2.png'), fullPage: true });
   await tell(page, 'BP tablet at 8 in the evening'); await expect(page.getByText('BP tablet, every day at 20:00', { exact: false }).first()).toBeVisible(); await expect(page.getByText('Anything else for your health?')).toBeVisible(); await fits(page); await page.screenshot({ path: info.outputPath('wish-3.png'), fullPage: true });

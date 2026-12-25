@@ -116,6 +116,9 @@ export const LINES = table({
   samePersonNo: { en: 'No, somebody else', hi: 'Nahi, koi aur' },
   /** Under every answer about a medicine, until medicines are tested (engine/src/tested.ts has the switch). */
   testing: { en: 'Vidura is still being tested. Do not rely on it alone for medicines yet.', hi: 'Vidura abhi test ho raha hai. Dawaiyon ke liye abhi sirf is par bharosa mat kijiye.' },
+  /** Medicines are not open for this person (engine/src/opens.ts has the switch). */
+  medicinesLater: { en: 'I am not ready for medicines yet. Please keep the alarm you have for them.', hi: 'Dawaiyon ke liye main abhi taiyar nahi hoon. Unke liye apna alarm chalu rakhiye.' },
+  wordsInNotes: { en: 'Your words are in Notes.', hi: 'Aapki baat Notes mein hai.' },
   /** Behind it once, when the first medicine is set up. */
   usualAlarm: { en: 'Please keep your usual alarm as well.', hi: 'Apna purana alarm bhi chalu rakhiye.' },
   doseTaken: { en: '{thing}, {time}: taken.', hi: '{thing}, {time}: le li.' },

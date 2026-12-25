@@ -8,6 +8,8 @@ export const to = (address: string): string => address ? `, ${address}` : '';
 const things = (n: number) => (n === 1 ? '1 thing' : `${n} things`);
 export const L = {
   notWritten: 'I could not write that down. Nothing was changed.',
+  /** An early version is not ready for medicines (opens.ts). `silent`: for whoever has one on record. */
+  medicines: { still: 'I am not ready for medicines yet, so nothing was changed. Please keep the alarm you have for them.', silent: 'Your medicines do not ring here: I am not ready for them yet. Please keep the alarm you have. What you told me about them is all still there.', here: 'It does not ring here. Please keep the alarm you have for it.', noRing: 'It does not ring here.', open: 'Medicines are open for you now.' },
   tooLong: 'That is more than I can take in at once, so nothing was changed. A statement for half the time will do.',
   tooOld: 'I can no longer undo that. What was there before is kept for thirty days.',
   andMore: (name: string, n: number) => `${name.replace(/\.$/, '')} and ${n} more`,
@@ -256,6 +258,7 @@ export const EXAMPLES = {
   notes: ['The long run felt easy today', 'What did I say about the budget?'], you: ['What do you know about me?', 'Call me by my name', 'I never want calls after ten'],
   goals: ['Save for a trip by March', 'Count my headaches', 'Weight 64.1'], money: ['Paid 600 for dinner', 'Rent is 22,000 on the 1st'], body: ['Count my headaches', 'Weight 64.1', 'Slept 11 to 6'], time: ['Two hours of deep work this morning'],
   /** Those of all these that the device reads by itself. `test/halves.test.ts` asks the rules, for each of them. */
+  /** Not shown to somebody for whom medicines are not open. */ dose: 'Remind me to take my tablet every morning at eight',
   here: ['Dentist on Tuesday at four', 'Paid 600 for dinner', 'Note: the blue tiles, not the green', 'What now?', 'Plan my week', 'What did I say about the budget?', 'What do you know about me?', 'Lunch with the team, 400', 'What can you do?', 'Plan tomorrow', 'Dentist on Tuesday at four, and call the landlord', 'Remind me to take my tablet every morning at eight', 'I want to save for a trip by March', 'Count my headaches', 'Remind me to pay the electricity bill', 'Call me by my name', 'Save for a trip by March', 'Weight 64.1', 'Slept 11 to 6', 'Buy milk and eggs', 'Call the landlord on Friday at five', 'Pay rent on the 5th'] as string[],
   // In place of what only a model reads, for somebody who has not said yes to one.
   alone: { evening: ['What can you do?'], week: ['Dentist on Tuesday at four', 'What now?'], tasks: ['Buy milk and eggs', 'Call the landlord on Friday at five'], notes: ['Note: the blue tiles, not the green'], money: ['Pay rent on the 5th'], time: ['What now?'] } };

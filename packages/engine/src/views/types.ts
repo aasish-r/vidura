@@ -15,6 +15,8 @@ export interface Ctx { s: Store; w: World; sql?: Sql; f: Format; place: Place; a
   wrote?(at: string): { where: string; when: string };
   /** This device has a place in a vault, so a locked copy goes there. */
   joined?: true;
+  /** Medicines are not open for this person (opens.ts). closed: none is taken in. still: nor does one that is on record ring. Absent: open. */
+  medicines?: 'closed' | 'still';
   /** The rules about a person's words, once they are there. Before that nobody is asked anything that rests on them. */
   telling?: Telling;
   /** One answer a week about how Vidura is used. Absent: there is no way out from here. elsewhere: another device of theirs answers. */

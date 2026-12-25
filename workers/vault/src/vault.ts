@@ -1,7 +1,7 @@
 // One person's vault: numbered boxes that only their devices can open. This object orders them, counts them and hands them
 // back. It never holds a key, and it never learns how many records there are or which one changed.
 import { DurableObject } from 'cloudflare:workers';
-import { type Member, type Ring, type Signed, b64, epochOf, equal, hasSpare, packRing, requestOk, sessionOf, signInOk, unb64, unpackRing } from '@vidura/crypto/server';
+import { type Member, type Ring, type Signed, b64, epochOf, equal, hasSpare, inviteCodeHash, packRing, requestOk, sessionOf, signInOk, unb64, unpackRing } from '@vidura/crypto/server';
 import { encode } from '@vidura/sync/cbor';
 import { BY_DEVICE, type Call, type In, LIMITS, LIVE, OPEN, type Out, READS, type Ringed, TIMES, type TicketKind, isCall } from '@vidura/sync/protocol';
 import { log, makeTicket, monthOf, stepOf, stepsFrom, today, where } from '@vidura/server';
@@ -49,9 +49,9 @@ export class Vault extends DurableObject<Env> {
   // --- Coming in: called by the Worker, which has checked the vault's id -----------------------------------------------
 
   /** The invite is spent and the changes are checked. A second call with the same ring is a lost answer, and changes nothing. */
-  begin(vault: { changes: Signed[]; ring: Bytes }, sealed: { changes: Signed[]; ring: Bytes | null }): boolean {
+  begin(vault: { changes: Signed[]; ring: Bytes }, sealed: { changes: Signed[]; ring: Bytes | null }, opens: string[] = []): boolean {
     if (this.made) return false;
-    this.upgrade(0);
+    this.upgrade(0); if (opens.length) this.ctx.storage.kv.put('opens', opens);
     this.ctx.storage.transactionSync(() => {
       [vault, sealed].forEach((r, w) => {
         r.changes.forEach((c, n) => { this.sql.exec('INSERT INTO ring(id, body, sig) VALUES(?, ?, ?)', w * RING + n, buf(c.body), buf(c.sig)); });
@@ -209,6 +209,11 @@ export class Vault extends DurableObject<Env> {
       return {};
     },
     silence: async ({ dev }) => { this.silence(dev); await this.wake(); return {}; },
+    opens: async ({ code }) => {
+      const had = this.ctx.storage.kv.get<string[]>('opens') ?? []; if (!code) return { opens: had };
+      this.spend('writes', 1); const more = await doorOf(this.env).openFor(inviteCodeHash(code), unb64(this.ring(0)!.ring)); if (!more) throw new Refused('code');
+      const all = [...new Set([...had, ...more])]; if (this.made) this.ctx.storage.kv.put('opens', all); return { opens: all };
+    },
     erase: () => this.erase(),
   };
 

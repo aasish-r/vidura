@@ -64,6 +64,10 @@ describe('coming and going', () => {
   test('leaves our own checks out of everything', async () => {
     const c = await come('check'); await call('tickets', { kind: 'words' }, c.token); await call('erase', { sure: true }, c.token); expect(await steps()).toEqual([]); expect(await sums()).toEqual([]);
   });
+  test('an invite opens only what there is to open, and only by the key of the owner', async () => {
+    const ask = async (opens: unknown, key = E.OWNER_KEY) => { const r = await raw('invites', encode({ count: 1, days: 1, opens }), { headers: { 'x-owner': key } }); return r.status === 200 ? decode(new Uint8Array(await r.arrayBuffer())) as { no?: string; codes?: string[] } : r.status; };
+    for (const bad of ['medicines', ['everything'], ['medicines', 7], [['medicines']]]) expect(await ask(bad)).toEqual({ no: 'bad' }); expect(await ask(['medicines'], 'x'.repeat(40))).toBe(404); expect((await ask(['medicines']) as { codes: string[] }).codes).toHaveLength(1);
+  });
   test('takes only a plain word for a batch', async () => {
     for (const how of ['Asha', 'a b', 'x'.repeat(21), 7]) expect(decode(new Uint8Array(await (await raw('invites', encode({ count: 1, days: 1, how }), { headers: { 'x-owner': E.OWNER_KEY } })).arrayBuffer()))).toEqual({ no: 'bad' });
   });

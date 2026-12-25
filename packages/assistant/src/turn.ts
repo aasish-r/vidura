@@ -29,6 +29,7 @@ import { maybeSpent } from './spent.ts';
 import { mealPart, plain as plainWords } from './meals.ts';
 import { aboutIt, everySaid, hourMarked, hourSaid, hoursIn, partSaid, repairs, soonSaid, timeOnly, which } from './which.ts';
 import { doseIn, ended, endsIt, ERRAND, leftOut, meant, namedIn, namesOne, oddName, onlyNow, overdose, saysMedicine, strange, timesADay, tooMany, tookIt, unnamed } from './medicine.ts';
+import { dosing, notReadyLine, speaksOfOne, touches, without as withoutDoses } from './not-ready.ts';
 import { outward } from './outward.ts';
 import { type Declined, guard, leaning, neverSent, spared, tame } from './guard.ts';
 import { askBack, mayAskOfNothing } from './ask-back.ts';
@@ -96,9 +97,20 @@ export const nothing = (keep: string): Answer => ({ state: 'kept', keep, deeds: 
 const LISTS = /^(?:(?:which|what)(?: all)? (?:medicines?|tablets?|pills?|meds|medications?) (?:do i take|am i (?:on|taking)|do i have)|(?:list|show)(?: me)?(?: all)? my (?:medicines|tablets|pills|meds|medications)|(?:main |mai )?(?:kaun ?si|kaun kaun si|kya kya) (?:dawai|dawa|dawaiyan|dawaiyaan|goli|goliyan) (?:leta|leti|khata|khati) (?:hu|hun|hoon)|meri (?:dawaiyan|dawaiyaan|goliyan) (?:kaun ?si|kaun kaun si|kya) (?:hai|hain))(?: (?:now|at the moment|every day|each day|today))?[?？.! ]*$/iu;
 /** One line beside a tablet that was taken twice, or that came up again, whoever read the sentence and whatever became of it. What is about danger has been answered before. */
 export async function turn(said: string, h: Hands): Promise<Answer> {
-  const a = warned(await answered(said, h), said, h), meds = h.me.medicines ?? []; if (a.state === 'care' || a.care || a.beside || a.asksDose || h.me.noting || !(meds.length || saysMedicine(said) || namesOne(said))) return a;
+  const a = await noDose(warned(await answered(said, h), said, h), said, h), meds = h.me.medicines ?? []; if (a.state === 'care' || a.care || a.beside || a.asksDose || h.me.noting || h.me.noMedicines || !(meds.length || saysMedicine(said) || namesOne(said))) return a;
   const rules = await gate().catch(() => undefined), is = rules?.besideOf(said, meds); if (!is || a.deeds.filter((d) => d.dose && d.turn).length > 1) return a; const v = voiceFor(h.me.address, said.trim()); return { ...a, beside: true, line: `${a.line ?? say('kept', {}, plainVoice(v))} ${rules!.besideLine(is, h, v)}` };
 }
+/** Medicines are not open here: the one line, and the words as a note unless they were a question. */
+async function notReady(said: string, h: Hands, keep: string): Promise<Answer> {
+  const v = plainVoice(voiceFor(h.me.address, said)), asked = asks(said.trim()), a = asked ? nothing(keep) : await commit([{ do: 'note', what: said.trim(), when: {} }], h, v, keep, []); return { ...a, state: 'done', beside: true, line: notReadyLine(!asked, v) };   // `beside`: the first answer of all is worded by the page, and must not be worded without this
+}
+/** Whatever read the sentence: no question about a medicine is left standing, and none is offered as a way to begin. */
+const noDose = async (a: Answer, said: string, h: Hands): Promise<Answer> => {
+  if (!h.me.noMedicines || a.care) return a; const left = withoutDoses(a, h.me), told = (x: Answer): Answer => ({ ...x, state: x.question ? x.state : 'done', beside: true, line: [x.line, notReadyLine(false, plainVoice(voiceFor(h.me.address, said)))].filter(Boolean).join(' ') });
+  // Kept as words, or as something to do, by a reader that saw no medicine in it: they are told all the same.
+  if (left) return left.beside || h.me.noting || !left.deeds.some((d) => /^(?:note|words|task|event)$/.test(d.do) && speaksOfOne(d.what, h.me)) ? left : told(left);
+  return a.change ? told({ ...a, question: undefined }) : { ...await notReady(said, h, a.keep), sent: a.sent };
+};
 async function answered(said: string, h: Hands): Promise<Answer> {
   const text = said.trim(), v = voiceFor(h.me.address, text), keep = keepable(text), quiet = plainVoice(v);
   if (!text) return nothing('');
@@ -127,6 +139,11 @@ async function answered(said: string, h: Hands): Promise<Answer> {
   if (h.me.medicines?.length || (/[?？]/.test(text) && (saysMedicine(text) || namesOne(text)))) await doseRules();
   // The one place: while any part of it may be about danger, no reading that the phone made alone is carried out. Beside a question about a dose the page opens at once, and an answer about the dose never stands in its place.
   const weighs = heavy(text, h.me.medicines?.map((m) => m.name)), rules = weighs && !h.me.noting ? await doseRules() : undefined; if (rules && (rules.asksOfDose(text, h.me.medicines ?? []) || (rules.asksTook(text) && / i take /i.test(` ${text} `)))) return care(keep, h, v);
+  // Not open for this person: said at once, with no model asked. Danger comes first, also where only a part of it may be about that.
+  if (h.me.noMedicines && !h.me.noting && !LISTS.test(text) && (speaksOfOne(text, h.me) || (nearDose(h.me) && wants(text, h.me)))) {
+    if (weighs && heavy(text.replace(/\bhelp me\b/gi, 'please'), h.me.medicines?.map((m) => m.name))) return care(keep, h, v);
+    return await declined(text, h, v, keep) ?? await notReady(text, h, keep);
+  }
   // "Start it again": the days that were left out ring again, or it is said that nothing was changed.
   if (!weighs && !h.me.noting && h.me.medicines?.some((m) => m.at) && /again|resume|restart|continue|unpause|after all|shuru|chalu|शुरू|चालू/i.test(text)) {
     const again = await (await stops().catch(() => undefined))?.startAgain(text, h, v); if (again) return { ...nothing(keep), ...again };
@@ -264,7 +281,7 @@ const same = (a: Deed[], b: Deed[]) => { const key = (d: Deed) => JSON.stringify
 /** The question named the medicine, and the person answered it: which one is not asked again. */
 export const chosen = (d: Deed): Deed => (d.id || d.dose ? { ...d, picked: true } : d);
 /** An option of a question was tapped. `before`: the change this sentence made already, which an option may take the place of. */
-export const settle = async (o: Option, said: string, h: Hands, before?: string): Promise<Answer> => warned(await settled(o, said, h, before), said, h);
+export const settle = async (o: Option, said: string, h: Hands, before?: string): Promise<Answer> => h.me.noMedicines && !o.care && touches(o, h.me) ? notReady(said, h, blank(said)) : noDose(warned(await settled(o, said, h, before), said, h), said, h);
 async function settled(o: Option, said: string, h: Hands, before?: string): Promise<Answer> {
   await readyFor(said);
   const v = voiceFor(h.me.address, said), keep = blank(said);
@@ -1070,6 +1087,11 @@ async function sinceWhen(d: Deed, said: string, alone: boolean, h: Hands): Promi
 /** Money that goes out or comes in again and again, and nobody has said yet how it stands to what is on record. */
 const paysAgain = (d: Deed): boolean => !!d.repeat && !!d.money && !d.beside && !d.dose && ['spend', 'receive', 'task', 'event'].includes(d.do);
 export async function commit(given: Deed[], h: Hands, v: Voice, keep: string, sent: Answer['sent'], instead?: string, sure = false): Promise<Answer> {
+  // Not open for this person, whoever read the sentence: what is no medicine is filed, the rest stays a note.
+  if (h.me.noMedicines && given.some((d) => dosing(d, h.me))) {
+    const rest = given.filter((d) => !dosing(d, h.me)), quiet = plainVoice(v), a = await commit([...rest, { do: 'note', what: keep, when: {} }], h, v, keep, sent, instead, sure);
+    return { ...a, state: a.question ? a.state : 'done', beside: true, line: rest.length ? [a.line, notReadyLine(false, quiet)].filter(Boolean).join(' ') : notReadyLine(true, quiet) };
+  }
   let all = oneStart(given, h); const drugs = !!h.me.medicines?.some((m) => m.at);
   if (drugs && !sure && all.some((d) => d.do === 'drop' || d.left)) { const x = (await stops()).firstHeard(all, keep, h, v); all = x.deeds; if (x.question && !all.length) return { ...nothing(keep), sent, state: 'asking', question: x.question }; if (x.kept) { const a = all.length ? await commit(all, h, v, keep, sent, instead) : { ...nothing(keep), sent }; return { ...a, state: a.question ? a.state : 'done', line: [a.line, x.kept].filter(Boolean).join(' ') }; } }
   // Which medicine is meant is settled in one place, before every act on one, whatever the act is and whoever read it (who-meant.ts).

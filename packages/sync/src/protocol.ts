@@ -114,6 +114,9 @@ export interface Calls {
   /** Drop every reminder waiting for another device. A phone that joins says this for each browser, so that a tablet never rings twice.
    *  A browser puts back what is still its to ring when it is next opened and has caught up. `dev` as in Ring.joined. */
   silence: { in: { dev: number }; out: Ok };
+  /** What the owner of the service has opened for this vault, such as medicines in an early version. `code`: one that was given for it, used up here by a vault that exists already; empty: only asked.
+   *  'code': it opens nothing, or somebody else has used it. An invite that opens nothing is not used up by this. */
+  opens: { in: { code: string }; out: { opens: string[] } };
   /** Forget everything. The vault, its files and its notes are deleted at once, and its invite cannot be used again. */
   erase: { in: { sure: true }; out: Ok };
 }
@@ -126,7 +129,9 @@ export type Out<K extends Call> = Calls[K]['out'];
 
 /** Calls only a holder of kind `device` may make: they write under its number, or cost something. A passkey or a paper key reads,
  *  changes the ring and erases. */
-export const BY_DEVICE = new Set<Call>(['push', 'foldStart', 'foldPart', 'foldEnd', 'linkOpen', 'filePut', 'fileDrop', 'tickets', 'endpoint', 'remind', 'silence']);
+export const BY_DEVICE = new Set<Call>(['push', 'foldStart', 'foldPart', 'foldEnd', 'linkOpen', 'filePut', 'fileDrop', 'tickets', 'endpoint', 'remind', 'silence', 'opens']);
+/** Every word there is for `opens`. The app knows no other, and the server makes none. */
+export const OPENS = ['medicines'] as const;
 /** What a token alone may do: read what is locked. */
 export const READS = new Set<Call>(['pull', 'part', 'ring', 'fileGet']);
 /** Calls that work without a session. Everything else needs one. */
@@ -165,7 +170,7 @@ const SHAPES: Record<Call, Check> = {
   ring: obj({ which: ringed, after: (v) => v === -1 || num(v) }), ringAdd: obj({ vault: changes, sealed: changes }),
   linkOpen: obj({ name: id16 }), paperPut: obj({ id: str(40), name: id16, note }),
   filePut: obj({ file: id16, i: num, parts: num, box }), fileGet: obj({ file: id16, i: num }), fileDrop: obj({ files: list(id16, 1000, 1) }),
-  erase: obj({ sure: one(true) }), silence: obj({ dev: num }), pushKey: obj({}), tickets: obj({ kind: one('read', 'words', 'paper') }),
+  opens: obj({ code: (v) => typeof v === 'string' && v.length <= 40 }), erase: obj({ sure: one(true) }), silence: obj({ dev: num }), pushKey: obj({}), tickets: obj({ kind: one('read', 'words', 'paper') }),
   endpoint: obj({ url: (v) => v === null || str(1024)(v) }),
   remind: obj({ set: list(obj({ id: num, at: num, body: bytes(1, LIMITS.reminder) }), LIMITS.reminders), drop: list(num, LIMITS.reminders) }),
 };

@@ -20,16 +20,18 @@ function priced(a: Act, mask: Mask): Act {
 }
 const LOOSE_ID = /(?<![\p{L}\p{N}])(?:p|n|place|amount|number)\d{1,2}(?![\p{L}\p{N}])/gu;                             // a stand-in in small letters would be shown as it is
 /** "Take Xyzol every day", and the reader wrote only "Xyzol": that somebody takes it is all that tells a medicine nobody here knows from a thing to do. Without the word it was filed with no hour, said nothing and never rang (#121). A word that is taken and swallowed by nobody ("take notes every day") is left as it is. Beside a medicine of one day, or of somebody else, too: there one question is asked for both, and the unknown one would be on no record at all. */
-const TAKES = /(?<!\p{L})(take|taking|swallow|pop|start|(?:have|need|got) to have|must have|tomar|tomarme|tomo|toma)(?!\p{L})/giu, JOINED = /[,&+]|(?<!\p{L})(?:and|plus|y|e)(?!\p{L})/iu;
-const BESIDE = /[\s,&+]+|(?<!\p{L})(?:and|plus|also|then|y|e|my|the|mi|el|la|one|two|half|(?:tablets?|pills?|capsules?)(?: of)?|every|each|day|daily|at|in|morning|evening|night|\d[\d:.]*(?: ?(?:am|pm|mg|mcg|ml|iu))?)(?!\p{L})/giu;
-const DOES = /^(?:pray|meditate|stretch|journal|read|write|walk|run|jog|swim|cycle|exercise|breathe|relax|rest|cook|bake|study|learn|clean|tidy|draw|paint|sing|dance|practi[sc]e|train|bathe|wash|brush|floss|shave|sleep|wake|eat|drink|hydrate|call|text|email|check|weigh|log|note|record|track|think|reflect|plan|review|work|play|go|do|skip|avoid|stop|be|get|make|smile)(?!\p{L})/iu;
+const TAKES = /(?<!\p{L})(take|taking|swallow|pop|tomar|tomarme|tomo|toma)(?!\p{L})/giu, JOINED = /[,&+]|(?<!\p{L})(?:and|plus|y|e)(?!\p{L})/iu;
+/** What may stand in "I need to take Metformin and also my Xyzol every day" beside the names: nothing that says how much, until when, on which days or at what hour. With any of these the sentence has to be asked about as a whole, and a second name would be lost there. */
+const BESIDE = /[\s,&+.!]+|(?<!\p{L})(?:i|please|remind me|need|have|want|to|and|plus|also|then|y|e|my|the|mi|el|la|daily|everyday|(?:every|each) (?:day|morning|evening|night)|todos los días|cada día|todos os dias)(?!\p{L})/giu;
+const DOES = /^(?:pray|meditate|stretch|journal|read|write|walk|run|jog|swim|cycle|exercise|breathe|relax|rest|cook|bake|study|learn|clean|tidy|draw|paint|sing|dance|practi[sc]e|train|bathe|wash|brush|floss|shave|sleep|wake|eat|drink|hydrate|call|text|email|check|weigh|log|note|record|track|think|reflect|plan|review|work|play|go|do|skip|avoid|stop|be|get|make|smile|gargle|fast|steam|knit|garden|hike|ride|climb|row|code|blog|budget|moisturi[sz]e|drive)(?!\p{L})/iu;
+/** The words without the names of these acts. */
+const nameless = (words: string, of: Act[]): string => of.reduce((t, b) => { const n = b.what.trim().toLowerCase(), i = n ? t.toLowerCase().indexOf(n) : -1; return i < 0 ? t : `${t.slice(0, i)} ${t.slice(i + n.length)}`; }, words);
 const taken = (r: Reading, text: string, me: Me): Reading => ({ ...r, acts: r.acts.map((a) => {
   const name = a.what.trim(), names = namesOf(me); if (a.do !== 'task' || !a.repeat || a.time || a.amount || !name || doseIn(a, me.medicines, names) || r.acts.some((b) => b !== a && ((b.day && !b.repeat) || b.who) && doseIn(b, me.medicines, names))) return a;
   const at = new RegExp(String.raw`(?<!\p{L})${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\p{L}\p{N}])`, 'iu').exec(text), verb = at && [...text.slice(0, at.index).matchAll(TAKES)].at(-1); if (!verb) return a;
-  // "Take Metformin and Xyzol": between the word and the name stand only other medicines of the sentence, and how many, and when. "And pray" is something to do.
-  let between = text.slice(verb.index + verb[0].length, at.index); for (const b of r.acts) if (b !== a && b.what.trim() && doseIn({ ...b, what: `Take ${b.what.trim()}`, repeat: 'daily' }, me.medicines, names)) { const i = between.toLowerCase().indexOf(b.what.trim().toLowerCase()); if (i >= 0) between = `${between.slice(0, i)} ${between.slice(i + b.what.trim().length)}`; }
-  if (between.replace(BESIDE, ' ').trim() || (JOINED.test(between) && DOES.test(name))) return a;
-  const word = /^(?:have|start)/i.test(verb[1]) || / /.test(verb[1]) ? 'Take' : `${verb[1][0].toUpperCase()}${verb[1].slice(1).toLowerCase()}`, whole = { ...a, what: `${word} ${name}` };
+  // "Take Metformin and Xyzol every day": the word stands once, before the first. Only where the whole sentence is these names and how often; "and pray" is something to do.
+  const between = text.slice(verb.index + verb[0].length, at.index), next = /^\s+(?:my )?$/i.test(between); if (!next && (nameless(text, r.acts).replace(TAKES, ' ').replace(BESIDE, ' ').trim() || nameless(between, r.acts.filter((b) => b !== a && doseIn({ ...b, what: `Take ${b.what.trim()}` }, me.medicines, names))).replace(BESIDE, ' ').trim() || (JOINED.test(between) && DOES.test(name)))) return a;
+  const whole = { ...a, what: `${verb[1][0].toUpperCase()}${verb[1].slice(1).toLowerCase()} ${name}` };
   return whole && doseIn(whole, me.medicines, names) ? whole : a;
 }) });
 /** The names put back, each rule in its order, and our limits last. */

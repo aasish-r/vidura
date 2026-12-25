@@ -2,13 +2,14 @@
 
 V4, 25 December 2026, for #143. The rules are the lead's.
 
-Held by: `packages/core/test/look-ahead.test.ts` "14 hours, due the 20th", "44 hours", "two promises break", "a promise moves and is still kept", "nobody said how long it takes", "kept, the plan is the picture", "by dice: nothing stands on something else", "by dice: with hours of its own"; `packages/engine/test/look.test.ts` "nothing is saved by looking", "one Undo brings all of it back", "the field at the bottom", "danger, a secret and a medicine"
+Held by: `packages/core/test/look-ahead.test.ts` "14 hours, due the 20th", "44 hours", "two promises break", "a promise moves and is still kept", "nobody said how long it takes", "kept, the plan is the picture", "by dice: nothing stands on something else", "by dice: with hours of its own", "not late only because work moves whole"; `packages/engine/test/look.test.ts` "nothing is saved by looking", "one Undo brings all of it back", "the field at the bottom", "danger, a secret and a medicine"
 
 **Choice.** Before somebody answers, the device works out what a new yes does to the rest of their plan (`look-ahead.ts` in core). Nothing is saved until they keep it, and a yes is one change with one Undo.
 
 - **An older promise goes before the new one.** Work with a last day is late itself before it makes anybody else wait. Only something with hours of its own can break an older promise, and then that promise stands first, with its new day. The person may still say that the older one can wait.
 - **Work stays in work hours.** Evenings and weekends are free unless they offer them. A thing for home is done in one go where a day has room, and never in work hours.
 - **The new work takes the earliest free hours,** in pieces of an hour or more. If that is enough, nothing moves. If not, what nobody waits for moves whole to the next free place, and only where the new thing is ready earlier for it.
+- **A promise is not late only because work moves whole** (the lead, 25 December). Where it fits before its day in two parts of an hour or more, it goes in two parts, and the page says so. In 271 plans by dice, three promises were left late.
 - **In time** is done by the end of that day. Late is counted in days of the calendar.
 - **How long it takes** comes from their own finished work of the same kind, and is marked. If there is none, nothing is worked out, and it is asked. A model never makes up a number.
 - **A tick on one piece** is that piece. Its minutes count as time spent on the thing (#144).

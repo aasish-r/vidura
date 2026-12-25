@@ -5,6 +5,7 @@ export interface DayViews {
   /** Main and Web: one day, dark sleep at both ends, "now" between what happened and what is planned. */
   day: { in: { day: Day }; out: {
     title: Text; line?: Line; isToday: boolean; now?: Clock;
+    offer?: { label: Text; go: Go };                                // what the line is about can be moved there. Nothing moves by the tap itself
     away?: Text; could?: Text; words?: Go;                         // of another day than today: how far away it is; for one ahead what could be said to add something, for one that is over where the words of it are nowLabel?: Text;
     sleptBefore?: { text: Text; up?: Text; out?: Text; known: boolean; short?: true; go?: Go };   // out: lights out, drawn only under a closed day. go: the night before. Absent before the first day: Vidura was not there, so it has missed nothing
     above: Row[]; today: Row[]; below: Row[];                     // today: things for today with no hour

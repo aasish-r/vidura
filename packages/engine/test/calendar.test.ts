@@ -62,3 +62,16 @@ test('six weeks ahead the hours of an event are taken, and a birthday takes none
   const p = await person([ev('far', '2027-02-08T10:00', '2027-02-08T12:30', 'Workshop'), { id: 'b', title: 'Amma’s birthday', calendar: 'Work', day: '2027-02-09', last: '2027-02-09' }]), taken = (d: Day) => Math.round(strip(p.e.ctx(), d).parts.filter((x) => x.kind === 'own').reduce((n, x) => n + x.share * 1440, 0));
   assert.deepEqual(['2027-02-08', '2027-02-09', '2027-02-10'].map((d) => taken(d as Day)), [150, 0, 0]);
 });
+const REVIEW = { do: 'task', what: 'review the plan', day: 'today', time: '18:00', until: '19:30' };
+test('something of one’s own that an event overlaps is said first, with the way to move it, and nothing moves by itself', async () => {
+  const p = await person([ev('call', '2026-12-28T17:00', '2026-12-28T17:45', 'Weekly call'), ev('c', '2026-12-28T18:45', '2026-12-28T19:15', 'School concert')]); await p.say('Review the plan today from 6 to 7:30 pm', REVIEW);
+  const day = () => p.e.once('day', { day: '2026-12-28' }), mine = () => [...p.e.store.haps()].filter((h) => h.state === 'planned' && !h.id.startsWith('cal:') && h.act === 'do').map((h) => [h.when.start, h.when.minutes]), was = mine();
+  const d = await day(); assert.equal(d.line, 'Reviewing the plan runs into “School concert” at 18:45.'); assert.match(d.offer!.label, /^Move /); assert.equal(d.offer!.go.to, 'task'); assert.deepEqual(mine(), was);
+  p.at('2026-12-28T18:30'); p.e.tick(); const begun = await day(); assert.match(begun.line!, /runs into/); assert.equal(begun.offer, undefined, 'what has begun is not offered to be moved');
+  p.at('2026-12-28T19:20'); p.e.tick(); assert.doesNotMatch((await day()).line ?? '', /runs into/, 'the concert is over');
+});
+test('whichever comes first runs into the other, and what only touches is no clash', async () => {
+  const line = async (a: string, b: string) => { const p = await person([ev('c', a, b, 'School concert')]); await p.say('Review the plan today from 6 to 7:30 pm', REVIEW); return (await p.e.once('day', { day: '2026-12-28' })).line; };
+  assert.equal(await line('2026-12-28T17:30', '2026-12-28T18:30'), '“School concert” runs into reviewing the plan at 18:00.'); assert.equal(await line('2026-12-28T18:00', '2026-12-28T18:30'), 'Reviewing the plan and “School concert” both begin at 18:00.');
+  for (const [a, b] of [['17:00', '18:00'], ['19:30', '20:30']]) assert.doesNotMatch((await line(`2026-12-28T${a}`, `2026-12-28T${b}`))!, /runs into|both begin/);
+});

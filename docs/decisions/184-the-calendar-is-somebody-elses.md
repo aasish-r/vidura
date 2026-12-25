@@ -6,6 +6,8 @@
 - **Clearing a day** leaves its meetings.
 - **Switched off, all that was read goes** in the same step, and Undo brings it back.
 - **An evening with an event in it is not called free.**
+- **An event that overlaps something of one's own today is said first:** "The review runs into “School concert” at 18:45." Under it stands "Move the review", which opens the review where it can be moved. Nothing moves by itself. What gives way anyway, such as dinner, is not named.
+- **On a phone two blocks side by side carry no letters.** There is room for one, and it says nothing. A screen reader hears the names, and the day tells them.
 - **In the week an event inside working hours is not drawn,** as everything of work is not. It stands on its day.
 
 **Why.** Until now a sentence moved Vidura's own copy. The meeting stood where it was, and the person would have come late.
@@ -19,4 +21,4 @@
 
 **What would change our mind.** People who say again and again that a meeting has moved, and whose calendar is kept by somebody else.
 
-Held by: `packages/engine/test/calendar.test.ts` "no tap changes an event"; `packages/engine/test/calendar.test.ts` "no sentence changes an event"; `packages/engine/test/calendar.test.ts` "switched off, everything that was read is gone"; `packages/engine/test/calendar.test.ts` "is not called free"
+Held by: `packages/engine/test/calendar.test.ts` "no tap changes an event"; `packages/engine/test/calendar.test.ts` "no sentence changes an event"; `packages/engine/test/calendar.test.ts` "switched off, everything that was read is gone"; `packages/engine/test/calendar.test.ts` "is not called free"; `packages/engine/test/calendar.test.ts` "is said first, with the way to move it"

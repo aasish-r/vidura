@@ -20,6 +20,9 @@ async function main(only, since) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['a clash with the calendar is not said', 'packages/engine/src/answers/day.ts', 'isToday ? hit?.line ?? line(c, parts, night)', 'isToday ? line(c, parts, night)', 'calendar', 'is said first'],
+  ['what only touches an event is called a clash', 'packages/engine/src/answers/day.ts', 'if (x >= b || a >= y) continue;', 'if (x > b || a > y) continue;', 'calendar', 'what only touches'],
+  ['a clash that is over is still said', 'packages/engine/src/answers/day.ts', '&& h.when.minutes && span(h.when, c.w.zone)![1] > c.w.now), at', '&& h.when.minutes), at', 'calendar', 'is said first'],
   ['a calendar that is switched off leaves its events standing', 'packages/engine/src/commands.ts', 'cmd.source === \'calendar\' && !cmd.on ?', 'false ?', 'calendar', 'switched off, everything'],
   ['a tap moves Vidura\'s copy of a meeting', 'packages/engine/src/commands.ts', '&& inCalendar(happening(c, cmd.id))) return', '&& false) return', 'calendar', 'no tap changes an event'],
   ['a day that is cleared drops its meetings', 'packages/engine/src/commands.ts', 'h.state === \'planned\' && !inCalendar(h) &&', 'h.state === \'planned\' &&', 'calendar', 'no tap changes an event'],

@@ -74,7 +74,7 @@
 [data-text='large'] .timetable { display: none; }
 [data-text='large'] .week-list { display: block; }
 [data-text='large'] .week-list .time { white-space: normal; }
-@media (max-width: 599px) { .block { padding-inline: 1px; } }
+@media (max-width: 599px) { .block { padding-inline: 1px; } .block.beside .name { clip-path: inset(50%); } }   /* two side by side on a phone have room for one letter, and that says nothing. The name is heard, and the day tells it */
 
 /* An answer */
 .turn { padding: 8px 16px 16px; display: flex; flex-direction: column; gap: 16px; }

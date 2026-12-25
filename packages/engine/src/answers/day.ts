@@ -10,7 +10,7 @@ import { askedHere, silence } from '../ringing.ts';
 import { atText, folded, pickIn, saidOn } from './said.ts';
 import { inWords, tonight, upper, weekday } from '../format.ts';
 import { L, to } from '../lines.ts';
-import { dayRow, ends, inSentence, nameOf, standsAt, strip } from './rows.ts';
+import { dayRow, ends, goTo, inCalendar, inSentence, nameOf, standsAt, strip } from './rows.ts';
 
 /** Measured in passing (the phone during deep work, an evening of screens). It has a line of its own and is not a row of the day. */
 const inPassing = (c: Ctx, h: Happening) => h.effects.some((e) => goesBy(e.thing, 'screen') || c.s.find(e.thing)?.serves);
@@ -39,6 +39,14 @@ export function sleepAfter(c: Ctx, d: Day): DayViews['day']['out']['sleepAfter']
   return { text: `Lights out ${c.f.clock(h.when.start!)}`, note: `${c.f.minutes(h.when.minutes ?? 0)} to ${c.f.clock(wallAt(minutesPast(c, h), c.w.zone))}` };
 }
 
+/** Something of one's own today that an event of the calendar overlaps, and neither is over (#140). The first one: the page has room for one line. What gives way by itself, such as dinner, is not named. */
+function runsInto(c: Ctx): { mine: Happening; line: string } | undefined {
+  const all = c.s.between(c.today, c.today).filter((h) => h.act === 'do' && h.state === 'planned' && h.when.start && h.when.minutes && span(h.when, c.w.zone)![1] > c.w.now), at = (h: Happening) => span(h.when, c.w.zone)!;
+  const own = all.filter((h) => { const t = c.s.find(h.thing), give = giveOf(c.s, h); return !inCalendar(h) && !isNight(c.s, h) && !t?.serves && give !== 'hold' && give !== 'squeeze' && (!t || t.role === 'task' || ends(t)); });
+  for (const mine of own) for (const h of all.filter(inCalendar)) { const [a, b] = at(mine), [x, y] = at(h); if (x >= b || a >= y) continue;
+    const name = nameOf(c.s, h).trim(); return { mine, line: L.runsInto(inSentence(nameOf(c.s, mine)), name.length > 48 ? `${name.slice(0, 47).trimEnd()}…` : name, c.f.clock((a < x ? h : mine).when.start!), Math.sign(a - x)) }; }
+  return undefined;
+}
 /** What is left of today, in one sentence. A short night is named without an address, as health always is. */
 function line(c: Ctx, parts: ReturnType<typeof dayOf>, night: Happening | undefined): string | undefined {
   const a = to(c.address), at = (h: Happening) => c.f.clock(h.when.start!), role = (h: Happening) => c.s.find(h.thing)?.role;
@@ -94,9 +102,10 @@ export const dayViews: Pick<Impl<DayViews>, 'day'> = {
     // While the hour of a medicine is open, nobody is told that nothing is fixed.
     const asks = isToday ? openHours(c).open.reverse().map(({ h, r }) => ({ id: h.id, said: h.text ?? '', text: askedHere(c, h.text ?? '', r.question!.text), options: r.question!.options.map(({ key, label }) => ({ key, label })), ...pickIn(c, r), ...(rings(c) && !(silence(c) === 'cannot' && askedHere(c, h.text ?? '', r.question!.text) !== r.question!.text) ? { mayRing: true as const } : {}) })) : [];
     const bare = !above.length && !parts.noHour.length && !below.length, young = isToday && !firstDay(c);
-    const first = isToday ? firstPage(c, bare) ?? back(c) : undefined, said = first ?? (isToday ? line(c, parts, night) : undefined), slept = sleptBefore(c, d), rest = isToday ? restOfWeek(c) : undefined;
+    const hit = isToday ? runsInto(c) : undefined, begins = hit && hit.mine.when.start! > c.now ? goTo(c, hit.mine) : undefined;
+    const first = isToday ? firstPage(c, bare) ?? back(c) : undefined, said = first ?? (isToday ? hit?.line ?? line(c, parts, night) : undefined), slept = sleptBefore(c, d), rest = isToday ? restOfWeek(c) : undefined;
     return {
-      title: c.f.day(d, { long: true }), isToday, ...(isToday ? {} : { away: L.away(dayNo(d) - dayNo(c.today)) }), ...(d > c.today ? { could: L.forDay(dayNo(d) - dayNo(c.today) < 7 ? weekday(d) : c.f.day(d, { long: true }).replace(/^\S+ /, '')) } : d < c.today && saidOn(c, d).length ? { words: { to: 'words' as const, day: d } } : {}), ...(said && (!bare || first) ? { line: said } : {}),
+      title: c.f.day(d, { long: true }), isToday, ...(isToday ? {} : { away: L.away(dayNo(d) - dayNo(c.today)) }), ...(d > c.today ? { could: L.forDay(dayNo(d) - dayNo(c.today) < 7 ? weekday(d) : c.f.day(d, { long: true }).replace(/^\S+ /, '')) } : d < c.today && saidOn(c, d).length ? { words: { to: 'words' as const, day: d } } : {}), ...(said && (!bare || first) ? { line: said } : {}), ...(hit && begins && !first ? { offer: { label: L.moveIt(inSentence(nameOf(c.s, hit.mine))), go: begins } } : {}),
       ...(isToday ? { now: c.f.clock(wallAt(c.w.now, c.w.zone)), nowLabel: 'now' } : {}),
       ...(asks.length ? { asks } : {}),
       ...(slept ? { sleptBefore: slept } : {}), above: rows(above), today: rows(parts.noHour), below: rows(below).map((r) => r.id === chief?.id ? { ...r, strong: true as const } : r),

@@ -89,6 +89,7 @@
 .date { font: var(--type-meta); font-weight: 500; color: var(--ink-2); padding: 8px 20px 4px; }
 .phone .page-in > .date { position: sticky; top: var(--top); z-index: 1; background: var(--canvas); }
 .day-line { padding: 4px 20px 16px; }
+.day-offer { padding-bottom: 14px; }
 .day-row { min-height: 44px; }
 .day-row .name .note { font: var(--type-meta); margin-top: 2px; }
 .day-row:has(.note) .row-in { padding-block: 6px; }                /* two lines are as tall as the row, and would touch the next */

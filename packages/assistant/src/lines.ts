@@ -561,7 +561,11 @@ export function fillAddress(line: string, address: string): string {
 }
 /** One of Vidura's fixed sentences. The compiler knows which words each one needs. */
 export function say<K extends LineKey>(key: K, slots: { [S in Slots<K>]: string }, me: Voice): string {
-  const e: Entry = LINES[key], text = sentence(key, me.other) || (me.lang === 'hi' && e.hi) || e.en, filled = fillAddress(text, me.address);
+  const e: Entry = LINES[key]; return spoken(sentence(key, me.other) || (me.lang === 'hi' && e.hi) || e.en, slots, me);
+}
+/** The same for a line that lies in a file of its own, because few sentences need it (place-lines.ts). */
+export function spoken(text: string, slots: { [s: string]: string }, me: Voice): string {
+  const filled = fillAddress(text, me.address);
   return upper(filled.replace(/\{(\w+)\}/g, (_, k) => (slots as Record<string, string>)[k] ?? '')).replace(/([.?])\.$/, '$1');
 }
 

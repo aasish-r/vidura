@@ -1,4 +1,4 @@
-// A time counted from now, and what is said right after a reminder: "in 3 minutes" in any place of the sentence, "remind me to call Asha" with near hours to tap, "cancel that", "no, 5 minutes" (decision 181).
+// A time counted from now, and what is said right after a reminder: "in 3 minutes" in any place of the sentence, "remind me to call Asha" with near hours to tap, "cancel that", "no, 5 minutes" (decision 182).
 // Whatever may be about danger never comes here: turn.ts looks at that first (`weighs`).
 // A file of its own, fetched only for a sentence that speaks of minutes or hours, asks to be reminded, or follows a reminder. When it does not come, the hours are asked for as before. It uses what stands in turn.ts.
 import { addDays } from '@vidura/core';

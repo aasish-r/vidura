@@ -1,5 +1,6 @@
 // The first minute and the first days: how to be addressed, what people say, where the first sentence went, and one offer a day at most.
 // docs/design/first-week.md has the words and the order.
+import { orWhen } from '../near.ts';
 import { addDays, type Day, dow, type Happening, type Id, isDose, isMoney, isThing, noDay, type Rec, type Thing, goesBy } from '@vidura/core';
 import { say, type Voice } from '@vidura/assistant/lines';
 import { UNSORTED } from '@vidura/money';
@@ -31,7 +32,7 @@ export function placeRow(c: Ctx, r: Rec): Row {
   const on = (d: Day, at: string | undefined): [string, string] => { const day = c.f.day(d, { from: c.today, long: true }); return [at ? `${day}, ${c.f.clock(at)}` : day, d === c.today ? L.where.today : d <= addDays(c.today, 6 - ((dow(c.today) + 6) % 7)) ? L.where.week : L.where.later]; };
   if (!isThing(r)) { const paid = spent(r); return paid || r.effects.length ? base(dayRow(c, r).name, paid ? c.f.money(paid.n, paid.unit) : dayRow(c, r).right, L.where.track) : base(dayRow(c, r).name, ...on(r.when.day, r.when.start)); }
   if (r.rule) return base(r.name, `${ruleText(c, r.rule)}${r.rule.at ? ` ${L.at} ${c.f.clock(r.rule.at)}` : ''}`, r.rule.from > c.today ? L.where.from(c.f.day(r.rule.from, { from: c.today })) : L.where.today);
-  if (r.role === 'task') { const h = c.s.touching(r.id).find((x) => x.thing === r.id && x.state === 'planned'); if (h) return base(r.name, ...on(h.when.day, h.when.start)); return base(r.name, r.due ? `${L.by} ${c.f.day(r.due.day, { from: c.today })}` : undefined, L.where.none); }
+  if (r.role === 'task') { const h = c.s.touching(r.id).find((x) => x.thing === r.id && x.state === 'planned'); if (h) { const [when, where] = on(h.when.day, h.when.start); return base(r.name, `${when}${orWhen(c, h)}`, where); } return base(r.name, r.due ? `${L.by} ${c.f.day(r.due.day, { from: c.today })}` : undefined, L.where.none); }
   if (r.role === 'goal') { const t = c.s.things('line').find((l) => l.parent === r.id)?.target, day = t?.by ?? r.due?.day; return base(r.name, [t && c.f.amount(t.value, c.s.things('line').find((l) => l.parent === r.id)!.line!.unit), day && `${L.by} ${c.f.day(day, { from: c.today })}`].filter(Boolean).join(' ') || undefined, L.where.track); }
   if (r.role === 'line') return base(r.name, r.line?.unit === 'count' && r.line.shape === 'sum' ? L.countedWhenSaid : undefined, L.where.track);
   if (r.role === 'note') return base(r.name, undefined, L.where.notes);

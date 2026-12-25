@@ -174,7 +174,9 @@ export async function secondLook(whole: string, acts: Act[], own: Act[], h: Hand
   if (same) return undefined;
   const deeds: Deed[] = [], dry: Hands = { ...h, async commit(all) { deeds.push(...all); return { change: '' }; } };
   if (typeof g.refused === 'string' && g.refused !== 'none') return { deeds, a: { ...nothing(''), line: asBefore(said, h) } };
-  const a = await aboutDose(part, dry, { ...g, over }, alone || loose || drug(g.rest) ? undefined : drugs[0], beside);
+  // "Telma H" is read as "Telma" on the phone alone. Beside the other one that would be one question for two tablets, so the longer name that was said stands.
+  const short = loose?.act.what.toLowerCase() ?? '', full = beside && short ? own[0].what.trim().replace(/^take /i, '') : '', longer = full.toLowerCase().startsWith(`${short} `) && small(full).every((w) => (small(part) as string[]).includes(w)) ? full : undefined;
+  const a = await aboutDose(part, dry, { ...g, over }, longer ?? (alone || loose || drug(g.rest) ? undefined : drugs[0]), beside);
   // The day stood with the other thing, and the reader has not given it to the medicine: it may be meant for both, so it is asked, and "every day" stands beside it.
   const [d] = deeds; if (lent && deeds.length === 1 && d.dose && d.when.at && !own.every((x) => resolveDay(x.day, today)?.day === lent)) {
     const v = plainVoice(voiceFor(me.address, whole)), time = h.f.clock(`${today}T${d.when.at}`), { day: _, ...when } = d.when, daily: Deed = { ...d, repeat: 'daily', when }, p: Extract<Pending, { need: 'time' }> = { deed: d, need: 'time', rings: [d.when.at] }; deeds.length = 0;

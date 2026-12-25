@@ -2075,6 +2075,8 @@ const BREAKS = [
   ['the name nobody knows is no medicine where a condition follows', 'packages/assistant/src/understood.ts', "if (shared?.includes(i) && !doseIn", "if (!shared && !doseIn", 'second-question', 'as it does when it is said alone'],
   ['two medicines behind one "take" are asked about as one', 'packages/assistant/src/dose-said.ts', "own.filter((a) => each?.shared?.includes(acts.indexOf(a)))", "own.filter(() => false)", 'second-question', 'as it does when it is said alone'],
   ['the hour of a call is the hour of the tablets before it', 'packages/assistant/src/turn.ts', "(each?.shared?.includes(r.acts.indexOf(read0)) ? ownWords! : whole)", "whole", 'second-question', 'none of the medicines before it'],
+  ['Telma is lost in Telma H', 'packages/assistant/src/one-take.ts', "x.length > name.length && x.includes(", "!x && x.includes(", 'second-question', 'a name that stands in another one'],
+  ['a call before the tablets gives them its hour', 'packages/assistant/src/one-take.ts', "ahead = !!cut && ", "ahead = !cut && ", 'second-question', 'none of the medicines before it'],
   ['my tablet becomes Amma\'s', 'packages/assistant/src/one-take.ts', "if (ownerOf(text.slice(0,", "if (!text && ownerOf(text.slice(0,", 'second-question', 'nothing is shared out'],
   ['of two hours each tablet gets both', 'packages/assistant/src/one-take.ts', "hoursSaid(tail).length > 1", "false", 'second-question', 'nothing is shared out'],
   ['a day of one of them is taken for both', 'packages/assistant/src/one-take.ts', "|| drug(tail) ||", "||", 'second-question', 'nothing is shared out'],

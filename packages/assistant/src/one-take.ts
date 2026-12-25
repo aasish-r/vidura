@@ -25,10 +25,13 @@ const quoted = (x: string): string => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
  *  `each`: whose words are whose among several other things (own-words.ts); a file that is fetched by itself, so it is handed in.
  *  Nothing where that is not sure: then it stays with the road that asks about the sentence as a whole. */
 export function oneTake(said: string, acts: Act[], me: Me, each?: (said: string, acts: Act[]) => Own): Own | undefined {
-  const names = namesOf(me), text = said.normalize('NFC').trim().replace(/[.!\s]+$/, ''), at = acts.map((a) => {
-    const name = bare(a.what), all = name.length > 1 ? [...text.matchAll(new RegExp(String.raw`(?<![\p{L}\p{N}])${quoted(name)}(?![\p{L}\p{N}])`, 'giu'))] : [];
+  const names = namesOf(me), whole = said.normalize('NFC').trim().replace(/[.!\s]+$/, ''), found = (text: string) => acts.map((a) => {
+    const name = bare(a.what), longer = acts.map((b) => bare(b.what).toLowerCase()).filter((x) => x.length > name.length && x.includes(name.toLowerCase())), all = name.length > 1 ? [...text.matchAll(new RegExp(String.raw`(?<![\p{L}\p{N}])${quoted(name)}(?![\p{L}\p{N}])`, 'giu'))].filter((m) => !longer.some((l) => [...text.toLowerCase().matchAll(new RegExp(quoted(l), 'gu'))].some((x) => x.index <= m.index && x.index + l.length >= m.index + name.length))) : [];
     return all.length === 1 ? { from: all[0].index, to: all[0].index + all[0][0].length } : undefined;
   });
+  // "Call Kiran at 5 pm and take ...": what was said before the verb has its own words, and this begins at the verb. Only where the medicines say themselves how often, and nothing before them may be meant for all.
+  const cut = [...whole.matchAll(/(?:\s*(?:[,;.]|(?<!\p{L})(?:and|then|y|e)(?!\p{L})))+\s*(?=(?:take|tomar|give)\s)/giu)].at(-1), front = cut ? whole.slice(0, cut.index) : '', ahead = !!cut && found(whole).some((x) => x && x.to <= cut.index) && !MAYBE.test(front) && !saysNo(front) && !saysMedicine(front) && !namesOne(front) && !namedIn(front, me.medicines ?? []).length && OFTEN.test(whole.slice(cut.index));
+  const text = ahead ? whole.slice(cut!.index + cut![0].length) : whole, at = found(text), before = ahead ? found(front) : [];
   const pill = acts.map((a, i) => !!at[i] && (a.do === 'task' || a.do === 'event') && !DOES.test(bare(a.what)) && !!doseIn({ ...a, repeat: 'daily', what: `Take ${bare(a.what)}` }, me.medicines, names)), order = acts.map((_, i) => i).filter((i) => at[i]).sort((a, b) => at[a]!.from - at[b]!.from);
   const start = order.findIndex((i) => pill[i]); if (start < 0) return undefined;
   const run = [order[start]], much: [string, string][] = [[FIRST.exec(text.slice(0, at[order[start]]!.from))?.[1] ?? '', '']];
@@ -37,7 +40,7 @@ export function oneTake(said: string, acts: Act[], me: Me, each?: (said: string,
   // "Give Amma Metformin and my Xyzol": two people's.
   if (ownerOf(text.slice(0, at[run[0]]!.from)) && run.some((i, k) => k && /(?<!\p{L})(?:my|mi)(?!\p{L})/iu.test(text.slice(at[run[k - 1]]!.to, at[i]!.from)))) return undefined;
   const first = at[run[0]]!, lead = text.slice(0, first.from - much[0][0].length), after = text.slice(at[run.at(-1)!]!.to); much.at(-1)![1] = LAST.exec(after)?.[0] ?? '';
-  let tail = after.slice(much.at(-1)![1].length); const others = acts.map((_, i) => i).filter((i) => !run.includes(i)); if (!VERB.test(lead) || saysNo(lead)) return undefined;
+  let tail = after.slice(much.at(-1)![1].length); const others = acts.map((_, i) => i).filter((i) => !run.includes(i) && !before[i]); if (!VERB.test(lead) || saysNo(lead)) return undefined;
   const drug = (x: string) => saysMedicine(x) || namesOne(x) || namedIn(x, me.medicines ?? []).length > 0; let rest = '';
   if (others.length) {
     // Something else stands behind them: it begins at the last "and" before its name. What takes days away there may be meant for all, and then nothing is sure.
@@ -48,9 +51,11 @@ export function oneTake(said: string, acts: Act[], me: Me, each?: (said: string,
   if ((!tail.trim() && (others.length || PLAIN.test(lead.replace(VERB, '')))) || (others.length && /[,;.]\s*\S/.test(tail)) || drug(tail) || drug(lead.replace(VERB, '')) || APART.test(`${lead} ${tail}`) || hoursSaid(tail).length > 1) return undefined;
   tail = tail.replace(ALL, ''); const next = lead.replace(/\s+(?:my|the|mi|el|la)\s*$/iu, ' ');
   const its = others.length > 1 ? (each ?? (() => [] as Own))(rest, others.map((i) => acts[i])) : [rest.replace(/^[\s,;.]*(?:(?:and|then|y|e)\s+)*/iu, '')];
-  const own: Own = acts.map((_, i) => { const k = run.indexOf(i); return k < 0 ? its[others.indexOf(i)] : `${k ? next : lead}${much[k][0]}${text.slice(at[i]!.from, at[i]!.to)}${much[k][1]}${tail}`.trim(); });
+  const own: Own = acts.map((_, i) => { const k = run.indexOf(i); return before[i] ? (before.filter(Boolean).length > 1 ? each?.(front, acts.filter((_, j) => before[j]))[before.slice(0, i).filter(Boolean).length] : front) : k < 0 ? its[others.indexOf(i)] : `${k ? next : lead}${much[k][0]}${text.slice(at[i]!.from, at[i]!.to)}${much[k][1]}${tail}`.trim(); });
   return Object.assign(own, { last: run.at(-1)!, tail: '', shared: run });
 }
+/** It says itself how often, or for how long. */
+const OFTEN = /(?<!\p{L})(?:every|each|daily|everyday|on|for|until|till|(?:once|twice|thrice|times) an?|todos|cada)(?!\p{L})/iu;
 /** "Both except Sunday": it says that the condition is meant for each. */
 const ALL = /(?<!\p{L})(?:both(?: of them)?|all of them|each of them)\s+/giu;
 const MAYBE = /(?<!\p{L})(?:except|excluding|but|not|both|all|each of|them|these|those|only|unless|until|till|for (?:the )?(?:next )?(?:\d+|an?|one|two|three|four|five|six|seven|ten) (?:days?|nights?|weeks?|months?))(?!\p{L})/iu;

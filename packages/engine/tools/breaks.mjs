@@ -364,7 +364,7 @@ const BREAKS = [
   ['"to 9" is whichever nine the reader wrote', 'packages/assistant/src/turn.ts', "nine.every((y) => y.length > 1))", "false)", 'other-hour', 'is asked whoever read it'],
   ['the month of the rent is the only offer for a tablet', 'packages/assistant/src/turn.ts', "if (its.length === 1 && hoursSaid(its[0]).length", "if (false && hoursSaid(its[0]).length", 'keeps-days', "the rent"],
   ['"Nein, um 21 Uhr" is no correction', 'packages/assistant/src/which.ts', "hoursIn(tail).length === 1 && timeOnly(tail)) return true;", "false) return true;", 'other-hour', 'in every language we answer in'],
-  ['an hour that was not filed is "Kept"', 'packages/assistant/src/turn.ts', "if (near.at && (when.at || when.day)) {", "if (false) {", 'other-hour', 'in every language we answer in'],
+  ['an hour that was not filed is "Kept"', 'packages/assistant/src/turn.ts', "if (near.at && (when.at || when.day || d.who || ITSELF.test(d.what.trim() || said.trim()))) {", "if (false) {", 'other-hour', 'in every language we answer in'],
   ['a piece of the name is the new name, and Amma\'s is mine', 'packages/assistant/src/turn.ts', "w.every((x) => own.includes(x))) d.what = near.name;", "false) d.what = near.name;", 'other-hour', 'a piece of its own name'],
   ['the first sentence speaks of the bread, and the dose goes unsaid', 'packages/engine/src/answers/said.ts', "|I changed nothing\\.|", "|", 'other-hour', 'not only of the bread'],
   ['taken at eight, and it rings again at one', 'packages/engine/src/deeds.ts', "&& nights(open(c.today, c.today, true)).get(c.today)) return false;", "&& false) return false;", 'other-hour', 'the night has one dose'],
@@ -1754,6 +1754,12 @@ const BREAKS = [
   ['two things that were cancelled are "both kept" (068)', 'packages/assistant/src/confirm.ts', '[\'move\', \'done\', \'drop\', \'forget\'].includes(d.do)', '[\'move\', \'done\'].includes(d.do)', 'still-rings', 'said as they were done'],
   ['what is not on the list is lost beside what was done (068)', 'packages/assistant/src/turn.ts', 'if (p.absent && p.deeds.length && a.line)', 'if (false)', 'still-rings', 'said as they were done'],
   ['a note about an allergy is not looked at', 'packages/engine/src/must-not.ts', "for (const t of c.s.things('note')) if (!t.gone", "for (const t of c.s.things('note')) if (t.gone", 'must-not', 'stands in a note'],
+  // Whose it is, and what stands already (#118)
+  ['"No, that is mine" about a tablet is only "Kept."', 'packages/assistant/src/turn.ts', 'when.day || d.who || ITSELF.test(d.what.trim() || said.trim())))', 'when.day))', 'right-person', 'no medicine goes over'],
+  ['a dose is told of somebody else, and the answer says that it was changed', 'packages/engine/src/deeds.ts', 'if (onlyWhose(x) && isDose(c.s, rec)) return;', '', 'right-person', 'one dose that was marked'],
+  ['a day put right cannot be taken back beside a sum', 'packages/engine/src/deeds.ts', 'if (!x.money) { this.change([next]); return; }', '', 'right-person', 'either is taken back alone'],
+  ['a correction that changes nothing forgets what it was about', 'packages/engine/src/turns.ts', ' ?? stands,', ',', 'right-person', 'the next one is still about it'],
+  ['the changed row does not stand below the answer', 'packages/engine/src/answers/said.ts', '...changedIds(c, id, true)', '...changedIds(c, id)', 'right-person', 'stands below the answer'],
   // "Nothing was changed", also when the disk is gone (025)
   ['the disk is gone, and nobody is told', 'packages/engine/src/host.ts', 'vault?.reopened(); } catch { drift(); }', 'vault?.reopened(); } catch { /* */ }', 'adrift', 'takes nothing and gives nothing'],
   ['half of a change is drawn', 'packages/engine/src/host.ts', 'soon = undefined; if (adrift) return;', 'soon = undefined;', 'adrift', 'takes nothing and gives nothing'],

@@ -33,7 +33,7 @@ export type Go =
 /** One row that stands for a record, wherever it is listed. */
 export interface Row {
   id: Id; name: Text; note?: Text; right?: Text; go?: Go;
-  tone?: 'plain' | 'done' | 'attention' | 'plan' | 'unknown';   // unknown: not marked, not seen, no data. Never drawn as zero
+  tone?: 'plain' | 'done' | 'attention' | 'plan' | 'unknown' | 'theirs';   // theirs: it stands in the person's calendar, and Vidura only shows it. unknown: not marked, not seen, no data. Never drawn as zero
   tick?: 'open' | 'done';                                        // present only when it can be ticked
   mark?: Text;                                                   // the word on that control, where it is not a plain ring: "Taken". On a row of tone 'plan' it is said before its hour, and quietly
   time?: { from: Clock; to?: Clock };

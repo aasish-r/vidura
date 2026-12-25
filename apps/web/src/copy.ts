@@ -18,7 +18,7 @@ export const NAMES: Record<PlaceName, string> = {
 
 export const COPY = {
   ask: 'Tell Vidura, or ask', speak: 'Speak', stop: 'Stop listening', send: 'Send', close: 'Close', youCouldSay: 'You could say',
-  now: 'now', today: 'today', done: 'done', taken: 'taken', undo: 'Undo', undone: 'Back as it was.', tookBack: (what?: string) => (what ? `Back as it was: ${what.replace(/[.?!]$/, '')}.` : 'Back as it was.'),
+  now: 'now', today: 'today', inCalendar: 'in your calendar', done: 'done', taken: 'taken', undo: 'Undo', undone: 'Back as it was.', tookBack: (what?: string) => (what ? `Back as it was: ${what.replace(/[.?!]$/, '')}.` : 'Back as it was.'),
   restOfWeek: 'The rest of the week', timetable: 'Timetable',
   whatChanges: 'What changes', another: 'Show another way', used: 'What I used',
   nowThis: 'Now', thenThis: 'Then', notToday: 'Not today', offToday: 'It is off today.',

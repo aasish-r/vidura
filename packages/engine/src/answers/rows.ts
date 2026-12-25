@@ -62,6 +62,8 @@ export function medicineRow(c: Ctx, h: Happening): Row {
   const due = !h.when.start || h.when.start <= c.now;
   return { ...base, tone: due ? 'attention' : 'plan', ...(due ? { right: 'not marked', tick: 'open' as const, mark: 'Taken' } : {}) };   // before its hour nobody marks it by a slip
 }
+/** An event that was read from a calendar. It belongs there: Vidura shows it and plans around it, and never changes it (#140). What it does with its own copy alone would only hide that the meeting still stands. */
+export const inCalendar = (h: Happening | undefined): boolean => !!h && h.via === 'read' && h.id.startsWith('cal:');
 /** A row of the day. */
 export function dayRow(c: Ctx, h: Happening): Row {
   if (isDose(c.s, h)) return medicineRow(c, h);
@@ -70,6 +72,8 @@ export function dayRow(c: Ctx, h: Happening): Row {
   if (h.state === 'planned' && t?.role === 'task' && t.state === 'done' && h.when.day < c.today) return { ...row, tone: 'done', tick: 'done' };
   const x = span(h.when, c.w.zone);
   if (h.when.start) row.time = { from: c.f.clock(h.when.start) };
+  // A meeting is over when it is over. Nobody is asked whether it was done.
+  if (inCalendar(h)) { row.tone = 'theirs'; if (h.when.minutes && h.when.start) { row.note = `till ${c.f.clock(end(c, h))}`; row.time!.to = c.f.clock(end(c, h)); } return row; }
   if (h.state === 'done') { const right = cameTo(c, h); return { ...row, tone: 'done', ...(right ? { right } : {}), ...(t?.role === 'task' ? { tick: 'done' as const } : {}) }; }
   if (h.state === 'skipped') return { ...row, tone: 'done', right: 'left out' };
   if (x && x[1] <= c.w.now && h.when.day < c.today && t?.role === 'rhythm') return { ...row, tick: 'open' };   // a routine on a day that is over: it can still be marked, and nothing is said about it
@@ -138,7 +142,8 @@ export function strip(c: Ctx, day: string): Strip {
   return { parts, spoken: `${c.f.minutes(Math.round(free / 30) * 30)} free` };
 }
 /** Vidura suggests only what it can read. Without a yes to a model that is what this device reads by itself: a list, because to ask the rules would mean to load them before the first day. */
-export function suggest(c: Ctx, all: string[], alone: string[] = []): string[] {
+export function suggest(c: Ctx, given: string[], alone: string[] = []): string[] {
+  const all = c.medicines ? given.filter((x) => x !== EXAMPLES.dose) : given;
   const name = c.s.find(c.w.me)?.name ?? '', named = all.filter((x) => name || x !== EXAMPLES.you[1]); if (c.model === 'yes') return named;
   return [...new Set([...named.filter((x) => EXAMPLES.here.includes(x)), ...alone])];
 }

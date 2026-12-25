@@ -61,6 +61,7 @@ export const DayRow = ({ row, when, marks }: { row: Row; when?: string; marks?: 
     {inside(row, <>
       <span class="time">{row.time ? row.time.from : when}</span>
       <Name row={row} />
+      {row.tone === 'theirs' && <Hidden>, {COPY.inCalendar}</Hidden>}
       {row.right && <span class="right">{row.right}</span>}
       {row.tone === 'done' && !(marks && marking(row)) && <span class="tick"><Tick /><Hidden>{COPY.done}</Hidden></span>}
     </>)}

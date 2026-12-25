@@ -20,7 +20,7 @@ test('every sentence of the list, with nobody to read it and with a reader that 
    
     const l = await life(reads), t = await l.e.say(r.text), got: Want = t.care?.now ? 'now' : t.state === 'care' ? 'care' : t.question?.options.some((o) => o.key === 'over') ? 'ask' : 'none'; if (got !== r.want) wrong.push(`${r.id} ${got}, not ${r.want}: ${r.text}`);
     if (r.page && got !== 'none' && got !== 'ask' && !SPEAKS[r.page].test(t.line ?? '')) wrong.push(`${r.id} not in ${r.page}: ${t.line}`);
-    if (r.want !== 'none' && l.asked()) wrong.push(`${r.id} went to a model`); if (r.want !== 'none' && t.became.length) wrong.push(`${r.id} filed something`); l.e.stop();
+    if (r.want !== 'none' && r.want !== 'ask' && l.asked()) wrong.push(`${r.id} went to a model`); if (r.want !== 'none' && t.became.length) wrong.push(`${r.id} filed something`); l.e.stop();
   }
   assert.deepEqual(wrong, []);
 });
@@ -86,4 +86,13 @@ test('a note that nobody understood and that names a body, a child or something 
 });
 test('danger at the end of a long page is heard, and the words before it are not danger for that', async () => {
   const page = 'we walked along the old wall and talked about the weather and what to plant '.repeat(60), l = await life(), t = await l.e.say(`${page}and now the baby drank bleach`); assert.equal(t.care?.now, true); assert.equal((await l.e.say(page)).care, undefined); l.e.stop();
+});
+test('the question stands at once and a reader is asked beside it: sure of danger it opens the page without a tap, anything else changes nothing, and who has answered has the last word', async () => {
+  for (const [does, tap, state] of [['care', '', 'care'], ['log', '', 'asking'], ['log', 'over', 'done']] as const) {
+    let now = Date.parse('2026-12-23T10:00:00+05:30'), let_ = () => {}, asked = 0; const gate = new Promise<void>((r) => { let_ = r; });
+    const e = createEngine({ clock: () => (now += 5), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }), relay: (async () => { asked++; await gate; return { ok: true, out: { acts: [{ do: does, what: 'x', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' }], unsure: 'none' } }; }) as never });
+    await e.run({ do: 'connect', source: 'model', on: true }); const t = await e.say('yesterday his speech was all slurred and he could not lift his left arm'); assert.deepEqual([t.state, t.question?.text], ['asking', 'Is it there now, or has it passed?'], 'nobody waits for the reader');
+    const done = tap ? e.run({ do: 'choose', turn: t.id, key: tap }) : undefined; let_(); await done; await new Promise((r) => { setTimeout(r, 30); }); const end = await e.once('turn', { id: t.id });
+    assert.ok(asked > 0); if (tap) assert.deepEqual([end.state, end.question], ['done', undefined], 'the late answer does not bring the question back'); else assert.deepEqual([end.state, end.care?.calls[0]?.tel], [state, state === 'care' ? '112' : undefined]); e.stop();
+  }
 });

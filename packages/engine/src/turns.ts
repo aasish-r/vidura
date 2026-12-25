@@ -5,7 +5,7 @@ import { mustNot } from './must-not.ts';
 import { ruleText } from './answers/rows.ts';
 import { dosesNow, oftenOf, ringsNow } from './doses.ts';
 import { addDays, canon, type Day, deviceOf, doseName, EVENED, type Future, givesWay, type Happening, type Id, instant, isDose, isTask, isThing, mins, type Rec, sentField, spotOf, type Stamp, type Thing, timeOf, wall, goesBy } from '@vidura/core';
-import { type Deed, again, type Answer, askFirst, blank, fillIndia, lacksIndia, lacksList, listHere, NoTable, type Hands, type Input, type JobName, keptNone, type Me, type Medicine, type Named, notTold, type Option, say, sealed, secretKind, type Standing, type Sent, settle, type Took, turn, type Voice, type Why, type Wished, without, WRITES, type Asks, asTask, type Pending, tongue, voiceFor, carePage, dangerAtOnce, keepable, secrets, saysMedicine, namesOne, namedIn } from '@vidura/assistant';
+import { type Deed, again, type Answer, askFirst, blank, fillIndia, lacksIndia, lacksList, listHere, NoTable, type Hands, type Input, type JobName, keptNone, type Me, type Medicine, type Named, notTold, type Option, say, sealed, secretKind, type Standing, type Sent, settle, surelyDanger, type Took, turn, type Voice, type Why, type Wished, without, WRITES, type Asks, asTask, type Pending, tongue, voiceFor, carePage, dangerAtOnce, keepable, secrets, saysMedicine, namesOne, namedIn } from '@vidura/assistant';
 import type { Open } from '@vidura/sync';
 import type { Doubts, Held } from './doubt.ts';
 import { COMMON_PLACE, reminds } from '@vidura/assistant/remind';
@@ -42,7 +42,7 @@ export interface Told {
   change<T>(work: (c: Ctx) => T): T;
   clock(): number;
   /** Refuses by itself while words may not leave: see `Host`. */
-  relay?: Relay; locale: string; zone: string; zoneNow?(): string;
+  relay?: Relay; locale: string; zone: string; zoneNow?(): string; /** This turn became the care page while somebody looks at it. */ brings?(id: Id): void;
   /** What is to be stored for it. 'finger': the lock has to be opened first. 'none': there is no lock here. */
   seal(kind: string, value: string, anew?: boolean): Promise<{ locked?: string } | 'finger' | 'lost' | 'none' | 'offline'>;
   /** Is there a lock here at all? Only then is it offered. */
@@ -236,7 +236,12 @@ export function turnsOf(o: Told): Turns {
     let r: Reply; try { const a = await wholly(id, () => turn(text, hands)); r = replyFor(id, a, kept, why.last); if (a.answers && before) { const left = over(before.id, r.state === 'asking' && !!r.question?.options.every((x) => x.key !== 'once'), a.state === 'care'); if (left.length) r.question = { ...r.question!, next: [...r.question!.next ?? [], ...left] }; } write(id, r, a.keep); if (a.state === 'stopped') looked(id, text, r, a); }
     catch (e) { failedAt(id, e); if (causes(o.ctx(), id).changed.length) finish(o.ctx(), id); else if (e instanceof NotRead) write(id, { state: 'kept', waits: 'late', line: L.notReadYet }); else write(id, { state: 'kept', line: say('failed', {}, voice(c, text)) }); }                       // whatever went wrong, the words are kept and that is said
     for (const x of lent) began.delete(x); lent.clear();
-    closed(id); return draw(id);
+    closed(id); if (replyOf(get(id))?.pending?.need === 'still' && !isNoting(here) && o.may()) void alsoAsked(id, text, here); return draw(id);
+  }
+  /** "Is it there now, or has it passed?" stands at once, and a reader is asked at the same moment: if it is sure of danger the page opens, and nobody has to tap first. Where somebody has answered meanwhile, it changes nothing. */
+  async function alsoAsked(id: Id, text: string, here: Go | undefined): Promise<void> {
+    const open = () => { const r = replyOf(get(id)); return r?.state === 'asking' && r.pending?.need === 'still' ? r : undefined; };
+    try { const { hands, kept } = handsFor(id, here, undefined, () => {}), sure = await surelyDanger(text, hands), r = open(); if (r && sure) o.brings?.(id); if (r) write(id, sure ? replyFor(id, carePage(text, hands, r.question?.options.some((x) => (x as Option).care === 'now')), kept, undefined, r) : { ...r }); } catch (fault) { failedAt(id, fault); }
   }
   /** "I do not keep those" is said of what is on record, and not of what was meant to be. So the record is read again after it was written. */
   function looked(id: Id, text: string, r: Reply, a: Pick<Answer, 'sealed'>): void {

@@ -709,6 +709,8 @@ const BREAKS = [
   ['a country that is not known is the one the phone was sold in', 'packages/engine/src/place.ts', "zone.startsWith('Etc/') ? countryOf(locale, zone) : ''", "zone ? countryOf(locale, zone) : ''", 'hears', 'where the country is not known'],
   ['where the country is not known nobody can be called', 'packages/assistant/src/care.ts', ": likely('en'), danger", ': [], danger', 'hears', 'where the country is not known'],
   ['a line that nobody said is free is called free', 'packages/assistant/src/care.ts', "say(here?.says ?? 'note')", "say('note')", 'hears', 'nobody said that it is free'],
+  ['sure of danger, the reader waits for a tap', 'packages/engine/src/turns.ts', 'write(id, sure ? replyFor(', 'write(id, false ? replyFor(', 'hears', 'a reader is asked beside it'],
+  ['a late answer of the reader brings the question back', 'packages/engine/src/turns.ts', "return r?.state === 'asking' && r.pending?.need === 'still' ? r : undefined;", 'return r;', 'hears', 'a reader is asked beside it'],
   ['a note about a body has no way to the care page', 'packages/assistant/src/turn.ts', "ofSomebody(text) ? { near: 'seen' as const, ...nearSays(text, v) } : {}", '{}', 'hears', 'has the way to the care page beside it'],
   ['a note about a knee is gone once it is answered', 'packages/engine/src/turns.ts', 'if (r.near === true) next.hush = true;', 'if (r.near) next.hush = true;', 'first-no', 'a reminder that waited for the yes becomes'],
   ['a note about a knee is gone from the notes', 'packages/engine/src/hush.ts', 'a?.near === true', '!!a?.near', 'hears', 'has the way to the care page beside it'],

@@ -472,6 +472,8 @@ export async function understand(text: string, h: Hands, mask: Mask, sent: Answe
   const all = READ.get(h.send) ?? new Map<string, { got: Promise<Understood>; sent: Answer['sent'] }>(); READ.set(h.send, all); let one = all.get(text); if (!one) { const mine: Answer['sent'] = []; one = { got: asksModel(text, h, mask, mine), sent: mine }; all.set(text, one); }
   const got = await one.got; sent.push(...one.sent); return got;
 }
+/** Whether a reader is sure of danger. Asked beside our own question, never instead of it. */
+export const surelyDanger = async (text: string, h: Hands): Promise<boolean> => heardCare(await understand(text, h, new Mask(h.me), []));
 export const both = (...lists: Answer['sent'][]): Answer['sent'] => [...new Set(lists.flat())];
 async function asksModel(text: string, h: Hands, mask: Mask, sent: Answer['sent']): Promise<Understood> {
   const said = mask.hide(text.replace(/\s*[\n\r\u2028\u2029]+\s*/g, ' / ')), before = h.me.last && !h.me.last.outside && !sealed(h.me.last.text).length ? mask.hide(h.me.last.text.replace(/\s+/g, ' ')).slice(0, 300) : '';

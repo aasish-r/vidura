@@ -132,7 +132,7 @@ test('what was said goes first: the sentence that waited is answered before the 
   const { port1, port2 } = new MessageChannel(), s = serve(port2 as unknown as Port), client = connect(port1 as unknown as Port); t.after(() => { port1.close(); port2.close(); });
   const e = createEngine({ ...options(NOW, 'meera'), sql: kept(longLife(3000)) }), order: string[] = [], days: string[] = [], draws = e.watch.bind(e), says = e.say.bind(e);
   e.watch = ((...x: Parameters<typeof draws>) => { order.push('page'); return draws(...x); }) as typeof draws; e.say = ((...x: Parameters<typeof says>) => { order.push('sentence'); return says(...x); }) as typeof says;
-  client.watch('day', { day: TODAY }, (v) => { days.push(canon(v)); }); const said = client.say('Dentist today at 9 pm'); await new Promise((r) => { setTimeout(r, 30); }); s.attach(e); assert.equal((await said).state, 'done');
+  client.watch('day', { day: TODAY }, (v) => { days.push(canon(v)); }); let came = false; port2.on('message', (m: { k?: string }) => { if (m.k === 'say') came = true; }); const said = client.say('Dentist today at 9 pm'); for (let i = 0; i < 1000 && !came; i++) await new Promise((r) => { setTimeout(r, 5); }); assert.ok(came); s.attach(e); assert.equal((await said).state, 'done');
   assert.deepEqual(order, ['sentence', 'page']); assert.deepEqual(days.map((d) => d.includes('Dentist')), [true], 'the day comes once, and the sentence stands on it'); e.stop();
 });
 test('while a model reads, the pages show at once what stands already', async () => {
@@ -148,9 +148,14 @@ test('whether there is a vault is asked of the disk once, and again only when it
 });
 test('the rules for tablets wait until somebody was answered, and then they come', async () => {
   const order: string[] = [], real = await import('../src/reading.ts'), store = new Store('aaaa', () => NOW * 1000), sql = kept(store), e0 = createEngine({ ...options(NOW, 'me'), sql }); await e0.say('BP tablet every day at 9 am'); await e0.idle(); e0.stop();
-  const e = createEngine({ ...options(NOW, 'me'), sql, shown: new Promise<void>(() => {}), reading: async () => ({ ...real, warm: async () => { order.push('tablets'); } }) }); await e.say('Lunch 400').then(() => { order.push('answer'); }); await e.idle(); await new Promise((r) => { setTimeout(r, 20); }); assert.deepEqual(order, ['answer', 'tablets']); e.stop();
+  const e = createEngine({ ...options(NOW, 'me'), sql, shown: new Promise<void>(() => {}), reading: async () => ({ ...real, warm: async () => { order.push('tablets'); } }) }); await e.say('Lunch 400').then(() => { order.push('answer'); }); await e.idle(); await new Promise((r) => { setTimeout(r, 300); }); assert.deepEqual(order, ['answer']); await new Promise((r) => { setTimeout(r, 900); }); assert.deepEqual(order, ['answer', 'tablets']); e.stop();
 });
 test('a record of which only the stamps are left keeps its own name', () => {
   const sql = kept(longLife(50)), [one, two] = sql.all<{ id: string }>('SELECT id FROM rec LIMIT 2'); for (const { id } of [one, two]) sql.run('UPDATE rec SET body = NULL WHERE id = ?', [id]);
   const { store } = load(sql, () => 1, () => 'b'); for (const { id } of [one, two]) { assert.equal(store.recs.has(id), false); assert.ok(store.regs.get(id), id); }
+});
+test('what is only made ready for later waits a second after an answer, and for nothing where nobody spoke', async () => {
+  const breath = () => new Promise<void>((r) => { setImmediate(r); }), real = await import('../src/reading.ts'); let practised = 0; const reading = async () => ({ ...real, practise: async (quiet: () => Promise<void>) => { await quiet(); practised = performance.now(); } });
+  const calm = createEngine({ ...options(NOW, 'me'), sql: kept(longLife(50)), reading }); await calm.idle(); let from = performance.now(); await calm.ready(breath); assert.ok(practised - from < 500, `${practised - from}`); calm.stop();
+  const e = createEngine({ ...options(NOW, 'me'), sql: kept(longLife(50)), reading }); await e.say('Lunch 400'); from = performance.now(); const ready = e.ready(breath); await new Promise((r) => { setTimeout(r, 400); }); await e.say('Dinner 900'); const second = performance.now(); await ready; assert.ok(practised - second > 900 && practised - from > 1300, `${practised - second}`); e.stop();
 });

@@ -9,7 +9,24 @@ import { spoken } from './format.ts';
 import { keep, kept, type Life } from './saved.ts';
 import type { In } from '@vidura/sync/protocol';
 import type { Sql } from './sql.ts';
-import type { Ctx } from './views/types.ts';
+import type { Ctx, Place } from './views/types.ts';
+
+/** What the pages say on a device that came in with a key nobody has confirmed, and about it. It comes with the vault, because without one there is no such device. */
+const OF = {
+  withoutGuest: (number: string) => `It can be made here in seven days, if no other device of yours has been in use for thirty. Is one in use? Then open Vidura there, choose this device under Your devices, and say that it is yours. Its number is ${number}.`,
+  myNumber: (number: string) => `This device came in with a key that nobody has confirmed. Say on another device of yours that it is yours. Its number is ${number}.`,
+  yours: 'This device came in with a key that nobody has confirmed. Is it yours?',
+  number: (n: string) => `Number ${n}`,
+  eight: 'You made a key on paper here, and I do not know yet whether you have it. Type its last eight letters, so that I know. Until then it lets a device in and no more.',
+};
+const guestHere = (p: Place) => p.devices?.find((d) => d.thisOne && d.guest);
+/** The part of three pages that is about such devices: the key on paper, your devices, and one device. */
+export const GUESTS = {
+  recovery: (p: Place) => { const me = guestHere(p); return { ...(p.came ? { came: p.came } : {}), ...(p.eight ? { eight: OF.eight } : {}), ...(me ? { without: OF.withoutGuest(me.number ?? '') } : {}) }; },
+  devices: (p: Place) => { const me = guestHere(p); return me ? { line: OF.myNumber(me.number ?? '') } : {}; },
+  /** The number of a guest is never shown on another device: it is read from its own screen. */
+  device: (p: Place, d: NonNullable<Place['devices']>[number]) => ({ ...(d.key && !d.thisOne ? { key: L.keys.keyToo } : {}), ...(d.number && (d.thisOne || !d.guest) ? { number: OF.number(d.number) } : {}), ...(d.guest && !d.thisOne && !guestHere(p) ? { guest: OF.yours } : {}) }),
+};
 
 /** `seeds`: where this device keeps its keys. `host`: the app's full host name. `clockwork`: timers, for tests. */
 /** `transport` may be a promise of one, so that nobody without a vault loads what only a vault needs. */
@@ -36,6 +53,8 @@ export interface Vault {
   goOn(): Promise<boolean>;
   /** Copying has stopped, and the person asks to look once more. false: it stops at the same place. */
   again(): Promise<boolean>;
+  /** What the pages say about a device nobody has confirmed. */
+  guests: typeof GUESTS;
   /** The number of a device that is in. */
   devOf(holder: Id): number | undefined;
   /** Leaves hours for a browser, or takes them away, and says which wait there now. undefined: nothing is to ring in it, or the server said no. */
@@ -112,6 +131,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
   };
   if (account.vault) begin();
   return {
+    guests: GUESTS,
     account,
     async conceal(id, value, anew, open = account.take()) {
       const lock = async (by: Open) => ({ locked: b64(await account.conceal(id, 'locked', new Sealed(value), by)) });

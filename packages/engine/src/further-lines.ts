@@ -117,10 +117,4 @@ export const P = {
   tooFew: (n: number) => `${n} so far. A line needs a few more.`,
   keptCards: 'Kept by you', noneNoted: (during: string) => `none noted ${during}`,
   counted: 'Only what you say, or what a statement shows, is counted here.',
-  /** On a device that came in with a key nobody has confirmed, and about it. */
-  withoutGuest: (number: string) => `It can be made here in seven days, if no other device of yours has been in use for thirty. Is one in use? Then open Vidura there, choose this device under Your devices, and say that it is yours. Its number is ${number}.`,
-  myNumber: (number: string) => `This device came in with a key that nobody has confirmed. Say on another device of yours that it is yours. Its number is ${number}.`,
-  yours: 'This device came in with a key that nobody has confirmed. Is it yours?',
-  number: (n: string) => `Number ${n}`,
-  eight: 'You made a key on paper here, and I do not know yet whether you have it. Type its last eight letters, so that I know. Until then it lets a device in and no more.',
 };

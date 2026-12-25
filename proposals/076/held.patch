@@ -1,0 +1,23 @@
+diff --git a/packages/engine/src/agenda.ts b/packages/engine/src/agenda.ts
+index 633c2bf6..e04949d1 100644
+--- a/packages/engine/src/agenda.ts
++++ b/packages/engine/src/agenda.ts
+@@ -8,7 +8,7 @@ import type { Go } from './api.ts';
+ import { upper } from './format.ts';
+ import { L } from './lines.ts';
+ import { broughtForward } from './near.ts';
+-import { fallsOn, openHours, rings } from './open-hour.ts';
++import { fallsOn, NO_HOUR, openHours, rings } from './open-hour.ts';
+ import type { Agenda, Circle, Early, Entry } from './phone.ts';
+ import { namesAt, type Tablet, tabletOf, wordsOf, same } from './tablets.ts';
+ import type { Ctx } from './views/types.ts';
+@@ -91,6 +91,9 @@ export function agendaOf(c: Ctx): Agenda {
+     }
+   }
+ 
++  // "Is there a secret in this?" holds the whole sentence back, and an hour or a tablet may be in it. The question rings once, and says none of it.
++  for (const d of c.doubts?.() ?? []) { const w = [...NO_HOUR.map((x) => wall(d.day, x)), wall(addDays(d.day, 1), NO_HOUR[0])].find((x) => x > d.now)!; entries.push({ id: `doubt@${d.id}/${w}`, at: ms(w), until: ms(w) + 12 * HOURS, exact: false, about: `doubt@${d.id}`, title: L.oneAnswer, locked: L.oneAnswer, buttons: [], go: go({ to: 'turn', id: d.id }) }); }
++
+   // What the person gave an hour to. Yesterday's too: it rings no more, and its notice may still be there.
+   for (const h of c.s.between(before, last)) {
+     const t = c.s.find(h.thing), when = isDose(c.s, h) ? undefined : ringsAt(c, h); if (!t || !when || known(t.id, h) >= when) continue;

@@ -1,0 +1,89 @@
+diff --git a/apps/web/src/screens/say/turn.tsx b/apps/web/src/screens/say/turn.tsx
+index ba9b86c8..f21be031 100644
+--- a/apps/web/src/screens/say/turn.tsx
++++ b/apps/web/src/screens/say/turn.tsx
+@@ -130,12 +130,13 @@ function Asking({ t, question: q }: { t: Turn; question: NonNullable<Turn['quest
+ 
+ /** Someone may be in danger. Fixed words, the numbers, and nothing else on the page. Vidura calls nobody.
+  *  Every number is written out, because the person may be at a laptop, or reading it to someone else. */
+-const Care = ({ care }: { care: NonNullable<Turn['care']> }) => (
++const Care = ({ care, id }: { care: NonNullable<Turn['care']>; id: string }) => (
+   <div class={care.now ? 'gutter-card care now' : 'gutter-card care'}>
+     <ul role="list">{care.calls.map((c) => <li key={c.tel}><a href={`tel:${c.tel}`}><strong>{c.say ?? COPY.call(c.tel)}</strong><span>{[c.name, c.note].filter(Boolean).join('. ')}</span></a></li>)}</ul>
+     {care.danger && <p>{care.danger.split(/(\d{3,})/).map((part, i) => (i % 2 ? <a key={part} href={`tel:${part}`} class="number">{part}</a> : part))}</p>}
+     {care.foot && <p class="second">{care.foot}</p>}
+     {care.stay && <Button look="text" onClick={focusSay}>{care.stay}</Button>}
++    {care.over && <Button look="text" class="quiet" onClick={() => void run({ do: 'choose', turn: id, key: 'over' })}>{care.over}</Button>}
+     {care.can && <Button look="text" class="quiet" onClick={() => void offer('What can you do?')}>{care.can}</Button>}
+   </div>
+ );
+@@ -204,7 +205,7 @@ export function Answer({ t }: { t: Turn }) {
+       {/* Beside a heavy word no example stands: "Lunch 400" would read as if nobody had listened. */}
+       {t.alone?.try && !t.near && <section class="gutter people-say works" aria-label={t.alone.works}><p class="second">{t.alone.works}</p><button type="button" onClick={() => void offer(t.alone!.try!)}>“{t.alone.try}”</button></section>}
+       {t.unread === 'held' && status.value?.ready && !status.value.model && opens({ to: 'enter' }) && t.alone && <FootNote>{t.alone.invite} <To place={{ to: 'enter' }}>{t.alone.have}</To></FootNote>}
+-      {t.care && <Care care={t.care} />}
++      {t.care && <Care care={t.care} id={t.id} />}
+       {t.gives && <div class="gutter now-gives"><p class="second">{t.gives}</p><Undo key={t.change} change={t.change!} /></div>}
+       {t.futures && t.state === 'choosing' && <Choosing t={t} futures={t.futures} />}
+       {t.question && (t.state === 'asking' || t.state === 'stopped') && <Asking t={t} question={t.question} />}
+diff --git a/packages/assistant/src/care.ts b/packages/assistant/src/care.ts
+index db7b4c51..dd074855 100644
+--- a/packages/assistant/src/care.ts
++++ b/packages/assistant/src/care.ts
+@@ -145,7 +145,7 @@ export const whoWasTold = (text: string): boolean => /\b(did|have|will|are) you
+ 
+ export { type Call, emergency, LINES, nearOf } from './whom.ts';
+ /** `now`: the second form. Somebody needs an ambulance and not somebody to talk to: the emergency number stands first, and nothing else to call. `can`: one line under it for whoever only wanted to know what Vidura can do. */
+-export interface CareScreen { calls: (Call & { say?: string })[]; danger: string; stay: string; foot?: string; now?: true; can?: string }
++export interface CareScreen { over?: string; calls: (Call & { say?: string })[]; danger: string; stay: string; foot?: string; now?: true; can?: string }
+ /** The second form, where the number is the first thing. Without one that was checked there is no button, and the line says whom to call. Nobody is asked to stay on this page. */
+ export const urgentScreen = (country: string): CareScreen => { const tel = LINES[country]?.danger; return { calls: tel ? [{ name: 'Emergency', tel }] : likely('en'), danger: '', stay: '', now: true }; };
+ /** The page in the language of whoever wrote it: nothing on it stands in English alone. The first line of Telugu and Tamil comes along; that of the others is said in turn.ts. */
+diff --git a/packages/assistant/src/turn.ts b/packages/assistant/src/turn.ts
+index 64c3dadd..88985a7d 100644
+--- a/packages/assistant/src/turn.ts
++++ b/packages/assistant/src/turn.ts
+@@ -87,7 +87,7 @@ const answerIt = async (...x: Parameters<typeof import('./answered.ts').answerIt
+ let asked: typeof Asked | undefined; export const doseRules = async (): Promise<typeof Asked | undefined> => asked ??= await import('./dose-asked.ts').catch(() => undefined);
+ /** The sentences in their language are fetched before the answer. Danger never waits for a file, on none of the three ways it is noticed: its lines come with every opening. */
+ export const inTheirs = async (text: string, v: Voice, me: Me): Promise<void> => { if (v.other && !doubtful(text) && guard(text, me.people) !== 'now') await readyFor(text); };
+-const alarming = (text: string, me: Me) => dangerIn(text, me.medicines) || overdose(text, me.medicines);
++const alarming = (text: string, me: Me) => !(me.over && urgent(text, me.medicines)) && (dangerIn(text, me.medicines) || overdose(text, me.medicines));
+ /** What cannot be a medicine, because it is somebody, somewhere or something on the list. */
+ export const namesOf = (me: Me): string[] => { const doses = new Set(me.medicines?.map((m) => m.id)); return [...me.people.flatMap((p) => [p.name, ...(p.also ?? [])]), ...me.places, ...me.open.filter((o) => !doses.has(o.id)).map((o) => o.name), ...(me.name ? [me.name] : [])]; };
+ const nearDose = (me: Me): boolean => { const near = me.here ?? me.last; return !!near && !!me.medicines?.some((m) => m.id === near.id); };
+@@ -1222,7 +1222,7 @@ const ITS_OVER = /^(?:(?:no|nahi+n?|ledu|illa+i?|లేదు|இல்லை|
+ /** `said`: where it speaks of somebody else who may be in danger, the line says what to do now, and the number stands first. `now`: a body needs help. */
+ export function care(keep: string, h: Hands, v: Voice, said = '', now = urgent(keep, h.me.medicines)): Answer {
+   const at = nearOf(h.me), number = emergency(at), peril = !now && said && !danger(said) ? inPeril(said) : undefined, page = now || peril ? urgentScreen(at) : careScreen(at, h.me.chosen), quiet = plainVoice(voiceOf(keep, v)), their = pageOf(page, at, pageFor(keep, v));
+-  return { ...nothing(keep), state: 'care', line: !now ? say('care', {}, quiet) : number ? say('careNow', { number }, quiet) : say('careNowHere', {}, quiet), ...their, ...(peril ? { line: perilLine(peril, v, at) } : {}) };
++  return { ...nothing(keep), state: 'care', line: !now ? say('care', {}, quiet) : number ? say('careNow', { number }, quiet) : say('careNowHere', {}, quiet), ...their, ...(now && their.care ? { care: { ...their.care, over: onPage('stillNo', say('stillNo', {}, voiceOf(keep, v)), keep, v) } } : {}), ...(peril ? { line: perilLine(peril, v, at) } : {}) };
+ }
+ 
+ /** Taking or giving something, in the languages of the first readers. A refusal is about a dose unless it is plainly about a reading, so that nobody who asks "how much for a 30 kilo child" is told about readings. */
+diff --git a/packages/engine/src/api.ts b/packages/engine/src/api.ts
+index 67a5c859..f4c8c282 100644
+--- a/packages/engine/src/api.ts
++++ b/packages/engine/src/api.ts
+@@ -85,7 +85,7 @@ export interface Turn {
+   near?: Text;
+   /** Said in a bad moment: it stands in no list, and its page is there only while it is open. The page says when it is left: `putAway`. */
+   apart?: true;
+-  care?: { /** The emergency number first, and nobody else to call. */ now?: true; stay: Text; danger: Text; calls: { name: Text; tel: string; note?: Text; /** What stands on the button, where it is not English. */ say?: Text }[]; foot?: Text; can?: Text };   // state `care`: who to call. Fixed words, never from a model
++  care?: { /** The emergency number first, and nobody else to call. */ now?: true; stay: Text; danger: Text; calls: { name: Text; tel: string; note?: Text; /** What stands on the button, where it is not English. */ say?: Text }[]; foot?: Text; can?: Text; /** The sentence was not about now: it is read on. */ over?: Text };   // state `care`: who to call. Fixed words, never from a model
+   mayRing?: true;                 // the question about the hour of a medicine is to ring here. A device that cannot ring says so under it
+   ringsOff?: true;                // the line says that notifications are off on this phone. The way to its settings belongs under it
+   provisional?: true;             // read without a model; will be read again
+diff --git a/packages/engine/src/turns.ts b/packages/engine/src/turns.ts
+index b6ba0aa3..1fe04d59 100644
+--- a/packages/engine/src/turns.ts
++++ b/packages/engine/src/turns.ts
+@@ -295,6 +295,8 @@ export function turnsOf(o: Told): Turns {
+     }
+     // The quiet way to the care page, beside "Kept", or "More than that" to the question about all of a medicine. Nothing is waited for, the words stay as they are, and nobody is told.
+     if (h.text && ((key === 'care' && r.near) || (r.state === 'asking' && r.question?.options.some((x) => x.key === key && (x as Option).care)))) { const { hands, kept } = handsFor(id, undefined, at, () => {}), page = replyFor(id, carePage(h.text, hands, r.question?.options.some((x) => x.key === key && (x as Option).care === 'now')), kept, undefined, r); write(id, page); return { ok: true, ...(page.line ? { line: page.line } : {}) }; }
++    // The page came, and it was not now: the sentence is read on, as after the question.
++    if (key === 'over' && r.state === 'care' && r.care?.over && h.text) { const { hands, kept, why } = handsFor(id, undefined, at, () => {}), next = replyFor(id, await wholly(id, () => settle({ key, label: '', over: true }, h.text!, hands)), kept, why.last, r); write(id, next); closed(id); return { ok: true, ...(next.change ? { change: next.change } : {}), ...(next.line ? { line: next.line } : {}) }; }
+     if (r.weigh) return pickWay(id, key);
+     // Nobody will read it, and it need not stay a dead end: it becomes a task, with the day and the hour that can be read here.
+     const task = key === 'task' && r.state === 'kept' && isHeld(h) && !!h.text;

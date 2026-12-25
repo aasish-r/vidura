@@ -30,8 +30,8 @@ test('before the day is over nothing is known, and a record that was forgotten s
 });
 const way = (costs: Cost[], d: Happening[] = []): Future => ({ label: '', does: d, costs, lines: [], fits: true, ask: [], tell: [], proven: true });
 const cost: Cost = { k: 'moved', id: 'h', name: 'Mend the gate', from: W(10, '18:00'), to: W(12, '09:00') };
-test('the body, what is sealed and what is shared are never looked at, also when they became so later', () => {
-  for (const over of [{ page: 'body' }, { sealed: 'x' }, { with: 'g' }] as unknown as Partial<Thing>[]) { const { s } = life(over); s.commit('me', [does()]); assert.deepEqual(named(s, way([cost])), [], JSON.stringify(over)); assert.equal(mayLook(s, 'h'), false); }
+test('a routine, the body, what is sealed and what is shared are never looked at, also when they became so later', () => {
+  for (const over of [{ role: 'rhythm' }, { page: 'body' }, { sealed: 'x' }, { with: 'g' }] as unknown as Partial<Thing>[]) { const { s } = life(over); s.commit('me', [does()]); assert.deepEqual(named(s, way([cost])), [], JSON.stringify(over)); assert.equal(mayLook(s, 'h'), false); }
   const { s } = life(); s.commit('me', [does()]); assert.equal(named(s, way([cost])).length, 1); s.commit('me', [{ id: 't', role: 'task', name: 'Mend the gate', by: 'me', page: 'body' } as Thing]); assert.equal(mayLook(s, 'h'), false);
 });
 test('trouble with money: when an account would have run dry nothing of that choice is kept', () => { const { s } = life(); s.commit('me', [does()]); assert.deepEqual(named(s, way([cost, { k: 'below', account: 'a', day: D(11), n: 5 }])), []); });

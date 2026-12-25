@@ -11,10 +11,10 @@ export type Named = { k: 'moved'; id: Id; from: When; to: When; by: Day } | { k:
 /** `yes`: it gave way as was said. `less`: it did not have to. `more`: it cost more than was said. `unknown`: nobody marked it, or it is not over yet. */
 export type Came = 'yes' | 'less' | 'more' | 'unknown';
 
-/** May this record be looked back at? Never a medicine, anything about the body, what is sealed or what is shared with somebody. It is asked when a cost is noted and again when it is looked at, because a thing can be sealed or shared later. */
+/** May this record be looked back at? Never a routine: meals, sleep and exercise are routines, and nobody is told how often those gave way. Never a medicine, anything about the body, what is sealed or what is shared with somebody. It is asked when a cost is noted and again when it is looked at, because a thing can be sealed or shared later. */
 export function mayLook(s: Store, id: Id): boolean {
   const r = s.get(id), t: Thing | undefined = r && 'role' in r ? r : s.find((r as Happening | undefined)?.thing);
-  return !isDoseId(s, id) && !!t && !t.with && !t.sealed && t.page !== 'body';
+  return !isDoseId(s, id) && !!t && t.role !== 'rhythm' && !t.with && !t.sealed && t.page !== 'body';
 }
 /** What of a chosen way can be looked at later. Never what `mayLook` keeps out, sleep, or two fixed things at one hour. When an account would have run dry, nothing at all: that is trouble with money, and nobody is reminded of it. */
 export function named(s: Store, f: Future): Named[] {

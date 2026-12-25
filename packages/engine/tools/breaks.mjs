@@ -1307,6 +1307,8 @@ const BREAKS = [
   ['both are right, and it is asked again', 'packages/engine/src/apart.ts', 'back(t, { replaces: undefined })), ...looked]', 'back(t)), ...looked]', 'right-person', 'nobody asks again'],
   // What somebody must not have (149)
   ['an allergy in a sentence that is hidden is denied', 'packages/engine/src/must-not.ts', "if (all === c || as === 'handed'", "if (all || as === 'handed'", 'must-not', 'opened the care page may speak'],
+  ['a hidden sentence is passed over because looking twice takes time', 'packages/engine/src/must-not.ts', '!hides(all)', 'hides(all)', 'must-not', 'opened the care page may speak'],
+  ['a warning that was taken back still stands', 'packages/engine/src/must-not.ts', '(warn ? lifts(text) : eases(text)) ? LIFTS', '(warn ? !text : eases(text)) ? LIFTS', 'must-not', '.'],
   ['an allergy in a sentence that is hidden is quoted', 'packages/engine/src/must-not.ts', 'const n = among(c, q, who, as, not), all', 'const n = among(unlisted(c), q, who, as, not), all', 'must-not', 'opened the care page may speak'],
   ['an allergy is one line among many, and the model picks', 'packages/engine/src/look-up.ts', 'if (never) {', 'if (never && !q) {', 'must-not', 'do not hide it'],
   ['thirty small things hide an allergy', 'packages/engine/src/look-up.ts', "? mustNot(c, q, who, 'handed', not) : undefined,", "? (undefined as ReturnType<typeof mustNot>) : undefined,", 'must-not', 'goes before the newest thirty'],

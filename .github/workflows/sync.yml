@@ -13,7 +13,7 @@ jobs:
     timeout-minutes: 30
     strategy: { fail-fast: false, matrix: { hand: [1, 2, 3, 4, 5] } }        # five times 4,000, each with dice of its own
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: ./.github/actions/packages
       - run: node --test packages/sync/test/sync.test.ts
@@ -26,7 +26,7 @@ jobs:
     timeout-minutes: 30
     strategy: { fail-fast: false, matrix: { share: [0, 1, 2, 3] } }
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: ./.github/actions/packages
       - run: node packages/sync/tools/mutate.ts
@@ -35,7 +35,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: ./.github/actions/packages
       - run: node workers/breaks.mjs

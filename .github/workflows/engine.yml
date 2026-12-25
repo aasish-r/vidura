@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 15
     strategy: { fail-fast: false, matrix: { browser: [chromium, webkit, firefox] } }
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: ./.github/actions/packages
       - uses: ./.github/actions/browsers
@@ -32,7 +32,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: ./.github/actions/packages
       - run: node --test packages/engine/test/medicine-life.test.ts
@@ -43,7 +43,7 @@ jobs:
     timeout-minutes: 30
     strategy: { fail-fast: false, matrix: { share: [0, 1, 2, 3] } }
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: ./.github/actions/packages
       - uses: ./.github/actions/browsers
@@ -56,7 +56,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs: { store: '${{ steps.look.outputs.store }}' }
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0, persist-credentials: false }
       - id: look
         env: { BEFORE: '${{ github.event.before }}', EVENT: '${{ github.event_name }}', BRANCH: '${{ github.ref_name }}', MAC: '${{ inputs.mac }}' }
@@ -75,9 +75,9 @@ jobs:
     # The longest of 38 green ones took 19 minutes (23 and 24 December). Three Macs were lost while they built the app: then no limit of a step counts any more, only this one, and with 48 it took 48 (51573114165).
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 24 }
       # Not the shared step for packages: a Mac has no `timeout`.
       - name: Build the app as people get it

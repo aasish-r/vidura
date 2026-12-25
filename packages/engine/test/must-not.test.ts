@@ -339,6 +339,11 @@ test('eggplant, a mint and a croissant are things, and a price hides no warning 
   assert.match(await ask('get Kiran a cake for 500', { amount: '500' }), /^You told me: .*eggplant”\. I cannot know what is in it\. .*500/); assert.doesNotMatch(await ask('lend Kiran 500', { amount: '500' }), /llergic/); for (const w of ['get Kiran an iPad', 'get Kiran a haircut', 'get Kiran headphones', 'get Kiran maths tuition']) assert.doesNotMatch(await ask(w), /llergic/, w);
   const h = await life(); await h.say('Arjun gets hives from shrimp', { do: 'remember', what: 'gets hives from shrimp', who: 'Arjun' }); await h.told('Asha', 'allergic to wheat'); const t = await h.say('Should I get her a cake?', { do: 'choice', what: 'get her a cake' }); assert.match(t.line!, /wheat/); assert.match(t.line!, /shrimp/);
 });
+test('the very thing that stands on record is named: it is told whatever the verb, and nothing else is (#118)', async () => {
+  const l = await life(); for (const x of ['cats', 'latex', 'chicken']) await l.say(`I am allergic to ${x}`, { do: 'remember', what: `allergic to ${x}` }); await l.told('Kiran', 'allergic to dogs'); const ask = async (what: string, who = '') => (await l.say(`Should I ${what}?`, { do: 'choice', what, who })).line!;
+  for (const [w, x] of [['get a cat', 'cats'], ['wear latex gloves', 'latex'], ['fry the chicken', 'chicken']]) assert.equal(await ask(w), `You told me: “Allergic to ${x}”.`, w); assert.match(await ask('adopt a dog with Kiran', 'Kiran'), /Allergic to dogs/);
+  for (const w of ['paint the door', 'book a vacation', 'take the late train', 'learn to dance']) assert.doesNotMatch(await ask(w), /llergic/, w);
+});
 test('no needless warning: another medicine, somebody else\'s warning, one that is over, and everyday things say nothing of it', async () => {
   const l = await life(); for (const x of ['allergic to penicillin', 'allergic to nuts', 'not allergic to aspirin']) await l.say(`I am ${x}`, { do: 'remember', what: x }); await l.told('Kiran', 'allergic to ibuprofen');
   for (const m of ['Metformin', 'Aspirin', 'Ibuprofen', 'Pan D', 'Vitamin D', 'Folic acid', 'Xyzol']) assert.doesNotMatch((await filing(l, `Take ${m} every day at 8 pm`, pill(`Take ${m}`))).join(' '), TOLD, m);

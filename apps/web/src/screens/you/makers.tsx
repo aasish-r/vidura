@@ -3,7 +3,7 @@
 import { useSignal } from '@preact/signals';
 import type { Out } from '@vidura/engine';
 import { COPY } from '../../copy.ts';
-import { run } from '../../engine.ts';
+import { run, status, useView } from '../../engine.ts';
 import { announce } from '../../parts/announce.tsx';
 import { ListRow, Rows } from '../../parts/rows.tsx';
 import { Button, Pair } from '../../parts/words.tsx';
@@ -46,3 +46,10 @@ export function TellForm({ note, max, start, done }: { note?: string; max: numbe
   );
 }
 export const TellMakers = ({ v }: { v: NonNullable<Leaves['tell']> }) => <section class="gutter group makers"><h2 class="label">{v.title}</h2><TellForm note={v.note} max={v.max} /></section>;
+
+function Form({ done }: { done: (line: string) => void }) { const t = useView('leaves', {})?.tell; return t ? <TellForm note={`${t.goes} ${t.note}`} max={t.max} done={done} /> : null; }
+/** One tap away under every answer and behind the initial. Only somebody with an invite has a way to send. */
+export function WentWrong() {
+  const open = useSignal(false), said = useSignal(''); if ((status.value?.sync ?? 'none') === 'none') return null;
+  return <div class="gutter makers went-wrong">{open.value ? <Form done={(line) => { open.value = false; said.value = line; }} /> : <Button look="text" class="quiet" onClick={() => { said.value = ''; open.value = true; }}>{COPY.early.wrong}</Button>}{said.value && <p class="second">{said.value}</p>}</div>;
+}

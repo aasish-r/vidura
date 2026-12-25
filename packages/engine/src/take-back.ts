@@ -7,7 +7,7 @@ import { nameOf } from './answers/rows.ts';
 import { run } from './commands.ts';
 import { L } from './lines.ts';
 import { causedBy } from './twins.ts';
-import { replyOf } from './reply.ts';
+import { type Reply, replyOf } from './reply.ts';
 import type { Ctx } from './views/types.ts';
 
 /** The words of a sentence are not a change: they stay. */
@@ -49,7 +49,12 @@ export function takeBack(c: Ctx, own: Id, yes?: string): Back & { of: Id[] } {
     const kept = since.some((h) => { const r = replyOf(h); return !causedBy(c, h.id).length && (!r || r.state === 'kept' || r.state === 'reading' || (!!r.deeds?.length && r.deeds.every((d) => d.do === 'words'))); });
     // A ring that comes or goes, with other things said since. Nobody would see which.
     const medicine = since.length > 0 && x.ops.some((o) => isDoseId(c.s, o.id));
-    if (kept || medicine || on < day) return { is: 'doubt', of, change: at, what, day: on, clock: wall.slice(11) };
+    // Something else was answered since, and whoever says "undo" now looks at that. It may have said "Noted." and changed nothing. An "undo" is no such sentence: the next one goes a step further.
+    // Its change comes right after its words, before anything else is said. A question that still stands open is left to its answer.
+    const said = since.map((h) => c.s.wrote(h.id, 'act')!).sort(), undos = [...c.s.history.fresh()].filter((y) => y.undoes).map((y) => y.at), wasUndo = (at: Stamp) => { const next = said.find((s) => s > at) ?? end; return undos.some((u) => u > at && u < next); };
+    const shown = (r: Reply | undefined) => !!r && (!!r.show || !!r.go || !!r.could || !!r.ask || (!!r.shows && !r.line) || !!r.cards);   // looked up, and nothing said about having done something (#75)
+    const between = since.some((h) => { const r = replyOf(h); return r?.state !== 'asking' && r?.state !== 'choosing' && !shown(r) && !wasUndo(c.s.wrote(h.id, 'act')!); });
+    if (between || kept || medicine || on < day) return { is: 'doubt', of, change: at, what, day: on, clock: wall.slice(11) };
   }
   const d = run(c, { do: 'undo', change: at }); if (!d.ok) return { is: 'nothing', of: [], ...(d.line ? { line: d.line } : {}) };
   return { is: 'done', of, ...(what ? { what } : {}), ...(d.line ? { line: d.line } : {}) };

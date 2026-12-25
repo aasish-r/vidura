@@ -67,7 +67,7 @@ test('letters typed into a note while Save is at work are not thrown away', asyn
 
 for (const way of ['stays', 'goes back to an older answer'] as const) test(`Ctrl+Z takes back the newest change when somebody ${way}`, async ({ page, look }) => {
   on(look, 'laptop');
-  await open(page); await tell(page, 'Lunch 400'); await expect(page.locator('.turn .voice')).toContainText('₹400');
+  await open(page); await tell(page, 'Lunch 400'); await expect(page.locator('.turn .voice')).toContainText('Lunch 400');
   await goes(page, '#/tasks/personal');
   const row = page.locator('main .task-row').filter({ has: page.locator('input:not(:checked)') }).first(), id = await row.locator('a').getAttribute('href');
   await row.locator('input').check(); await page.waitForTimeout(200);

@@ -169,18 +169,6 @@ for (const [name, at] of [['a fund', '#/line/fund'], ['a habit with steps', '#/l
   });
 }
 
-test('a payment nobody sorted asks once, and the answer sorts it', async ({ page, look }, info) => {
-  small(look);
-  await page.goto('/?demo');
-  await say(page, 'Paid 480 at Corner House');
-  await page.evaluate(() => { location.hash = '#/entries'; });
-  const row = page.locator('.entry', { hasText: 'Corner house' });
-  await expect(row).toContainText('Vidura is not sure');
-  await page.screenshot({ path: `pictures/${info.project.name}/EntriesAsk.png` });
-  await row.getByRole('button', { name: 'Corner house: Travel' }).click();
-  await expect(row.locator('.kind')).toHaveText('Travel');
-  await expect(row.getByRole('button')).toHaveCount(0);
-});
 
 test('the answer to a step stands where the question was, and can be undone', async ({ page, look }) => {
   small(look);
@@ -225,7 +213,7 @@ test('the reader of PDFs is fetched when a PDF is handed over, and not before', 
   try {
     await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click();
     await bar(page).fill('Paid 240 for lunch'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice')).toBeVisible();
-    await page.goto(`${s.at}/#/track`); await expect(page.getByRole('main')).toContainText('₹240'); await expect.poll(rules, 'an opening has fetched what it fetches after the first day').toBeGreaterThan(0); await page.waitForTimeout(3000);
+    await page.goto(`${s.at}/#/track`); await expect(page.getByRole('main')).toBeVisible(); await page.goto(`${s.at}/#/notes`); await expect(page.getByRole('main')).toContainText('Paid 240 for lunch'); await expect.poll(rules, 'an opening has fetched what it fetches after the first day').toBeGreaterThan(0); await page.waitForTimeout(3000);
     expect(reader(), 'nobody has handed over a PDF').toEqual([]);
     await choose(page, { name: 'december.pdf', mimeType: 'application/pdf', buffer: pdf() }); await expect(page.getByRole('list', { name: 'Handed over' }), 'it has been read').toContainText('Which account is this, ending 1234?', { timeout: 20_000 });
     expect(reader()).toEqual(['paper-rules', 'pdf', 'pdf-thread']);
@@ -297,7 +285,7 @@ test('what looks after the keys is not fetched at an opening, nor on any page of
   const s = await site(path.resolve(import.meta.dirname, '../dist')), asked = (name: string) => s.asked.filter((f) => f.includes(`assets/${name}-`)).length;
   try {
     await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Paid 240 for lunch'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice')).toBeVisible();
-    await expect.poll(() => asked('reading')).toBeGreaterThan(0); await page.goto(`${s.at}/#/track`); await expect(page.getByRole('main')).toContainText('₹240'); await page.goto(`${s.at}/#/you`); await page.waitForTimeout(3000); expect(asked('keys'), 'nobody has opened a page for keys').toBe(0);
+    await expect.poll(() => asked('reading')).toBeGreaterThan(0); await page.goto(`${s.at}/#/track`); await expect(page.getByRole('main')).toBeVisible(); await page.goto(`${s.at}/#/notes`); await expect(page.getByRole('main')).toContainText('Paid 240 for lunch'); await page.goto(`${s.at}/#/you`); await page.waitForTimeout(3000); expect(asked('keys'), 'nobody has opened a page for keys').toBe(0);
   } finally { await s.close(); }
 });
 

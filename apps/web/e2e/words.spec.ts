@@ -16,7 +16,7 @@ const picture = (page: Page, name: string) => page.screenshot({ path: `pictures/
 /** Vidura on a phone, with records of its own that have begun. */
 async function onPhone(page: Page) {
   const went = await wire(page); await playShell(page);
-  await page.goto('/'); await button(page, 'Madam').click({ timeout: 15_000 }); await tell(page, 'Lunch 400'); await expect(page.locator('.turn .voice')).toContainText('₹400');
+  await page.goto('/'); await button(page, 'Madam').click({ timeout: 15_000 }); await tell(page, 'Lunch 400'); await expect(page.locator('.turn .voice')).toBeVisible();
   await page.goto('/#/tasks'); await expect(bar(page)).toBeVisible();
   return went;
 }

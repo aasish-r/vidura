@@ -119,7 +119,7 @@ test('that medicines are still being tested stands under the answer and on the p
 });
 
 test('where the server has opened no medicines: one calm line under the sentence, the words in Notes, nothing on the day and no example of a tablet', async ({ page, look }, info) => {
-  if (look === 'large' || look === 'zoomed') await grow(page, look); await page.goto('/'); await button(page, 'Madam').click(); await expect(page.locator('main')).toContainText('Paid 600 for dinner'); await expect(page.locator('main')).not.toContainText('tablet');
+  if (look === 'large' || look === 'zoomed') await grow(page, look); await page.goto('/'); await button(page, 'Madam').click(); await expect(page.locator('main')).toContainText('Buy milk and eggs'); await expect(page.locator('main')).not.toContainText('tablet');
   await tell(page, 'Remind me to take my BP tablet at 8 every night', 'I am not ready for medicines yet. Please keep the alarm you have for them. Your words are in Notes.'); await expect(page.getByRole('button', { name: /^Taken/ })).toHaveCount(0); await fits(page); await page.screenshot({ path: `pictures/${info.project.name}/NotReady.png` });
   await page.evaluate(() => { location.hash = '#/notes'; }); await expect(page.locator('main')).toContainText('Remind me to take my BP tablet'); await page.evaluate(() => { location.hash = '#/'; }); await expect(page.locator('.day')).toBeVisible(); await expect(page.locator('.day')).not.toContainText('tablet');
 });

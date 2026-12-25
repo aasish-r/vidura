@@ -1,0 +1,8 @@
+import { life } from './life.ts'; const nu = (o: any = {}) => life({ at: '2026-12-17T10:00', reads: {}, ...o }).start(), c0 = console.log, quiet = async (f: any) => { console.log = () => {}; try { return await f(); } finally { console.log = c0; } }, h = (s: string) => c0(`\n=== ${s}`); let l: any;
+const tell = (l: any, said: string, ...acts: any[]) => quiet(() => l.as(said, ...acts)), rem = (l: any, said: string, what: string, who = '') => tell(l, said, { do: 'remember', what, who });
+const ask = async (l: any, said: string, o: any = {}) => { const t: any = await quiet(() => l.as(said, { do: 'ask_known', ...o })); c0(`> ${said}   ${JSON.stringify(o)}\n     ${t.line ?? t.state}${t.lists?.length ? '\n     below: ' + t.lists.flatMap((x: any) => x.rows.slice(0, 5).map((r: any) => r.name)).join(' ; ') : ''}`); return t; }, step = () => { l.at(`2026-12-17T${10 + Math.floor(++k / 60)}:${String(k % 60).padStart(2, '0')}`); }; let k = 0;
+const last = (x: any) => (x.line ?? x.question?.text ?? x.state);
+const kept = (l: any, said: string) => quiet(() => l.as(said, { do: 'unclear' }));
+const K = { what: 'allergic', who: 'Kiran' };
+h('a warning with a question mark, with a capital, no act'); for (const s of ['Kiran is allergic to Penicillin?', 'Is Kiran allergic to Penicillin?', 'Kiran is allergic to Nutella, right?', 'Kiran verträgt keine Nüsse, oder?', 'Kiran hat eine Allergie gegen Nüsse?', 'Kiran ko nuts se allergy hai na?', 'kiran allergic nuts?', 'PENICILLIN IS POISON FOR KIRAN?', 'What if Kiran eats nuts?', 'Kiran can never have Paracetamol?']) { l = await nu(); const t: any = await tell(l, s); step(); c0('--', s, '|', t.state, last(t)); await ask(l, 'What is Kiran allergic to?', K); }
+process.exit(0);

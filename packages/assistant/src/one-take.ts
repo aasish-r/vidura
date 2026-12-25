@@ -1,7 +1,7 @@
 // "Take Metformin and Xyzol every day except Sunday": one "take", several names, and a condition behind them that is meant for each (#151).
 import type { Act } from './acts.ts';
 import type { Me } from './hands.ts';
-import { type Own, wordsEach } from './own-words.ts';
+import type { Own } from './own-words.ts';
 import { hoursSaid, saysNo } from './dose-alone.ts';
 import { ownerOf } from './alike.ts';
 import { doseIn, saysMedicine, namedIn, namesOne } from './medicine.ts';
@@ -22,8 +22,9 @@ const bare = (x: string): string => x.trim().replace(/^(?:take|taking|swallow|ha
 const quoted = (x: string): string => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** The words of each of them, as if they had been said one by one: "Take Metformin every day except Sunday", "Take Xyzol every day except Sunday". What is something else keeps its own words.
+ *  `each`: whose words are whose among several other things (own-words.ts); a file that is fetched by itself, so it is handed in.
  *  Nothing where that is not sure: then it stays with the road that asks about the sentence as a whole. */
-export function oneTake(said: string, acts: Act[], me: Me): Own | undefined {
+export function oneTake(said: string, acts: Act[], me: Me, each?: (said: string, acts: Act[]) => Own): Own | undefined {
   const names = namesOf(me), text = said.normalize('NFC').trim().replace(/[.!\s]+$/, ''), at = acts.map((a) => {
     const name = bare(a.what), all = name.length > 1 ? [...text.matchAll(new RegExp(String.raw`(?<![\p{L}\p{N}])${quoted(name)}(?![\p{L}\p{N}])`, 'giu'))] : [];
     return all.length === 1 ? { from: all[0].index, to: all[0].index + all[0][0].length } : undefined;
@@ -46,7 +47,7 @@ export function oneTake(said: string, acts: Act[], me: Me): Own | undefined {
   // The days may stand before them: "Every Sunday I take Metformin and Xyzol".
   if ((!tail.trim() && (others.length || PLAIN.test(lead.replace(VERB, '')))) || (others.length && /[,;.]\s*\S/.test(tail)) || drug(tail) || drug(lead.replace(VERB, '')) || APART.test(`${lead} ${tail}`) || hoursSaid(tail).length > 1) return undefined;
   tail = tail.replace(ALL, ''); const next = lead.replace(/\s+(?:my|the|mi|el|la)\s*$/iu, ' ');
-  const its = others.length > 1 ? wordsEach(rest, others.map((i) => acts[i])) : [rest.replace(/^[\s,;.]*(?:(?:and|then|y|e)\s+)*/iu, '')];
+  const its = others.length > 1 ? (each ?? (() => [] as Own))(rest, others.map((i) => acts[i])) : [rest.replace(/^[\s,;.]*(?:(?:and|then|y|e)\s+)*/iu, '')];
   const own: Own = acts.map((_, i) => { const k = run.indexOf(i); return k < 0 ? its[others.indexOf(i)] : `${k ? next : lead}${much[k][0]}${text.slice(at[i]!.from, at[i]!.to)}${much[k][1]}${tail}`.trim(); });
   return Object.assign(own, { last: run.at(-1)!, tail: '', shared: run });
 }

@@ -19,11 +19,11 @@
 - **#110 on `build/issue-110` b58abf82:** 059, 061, 060. An independent reader found five new faults on its first form, 15c966a7; all are mended or stand in #114.
 - **#86 row 72 on top of it, `build/issue-86n` a4259bf4.** On 0636cfac two older planted faults had gone blunt, 12 tries of 12. Both guards are still needed where one phone has the version that is online, and the tests play that now. Engine and `check` are green on a4259bf4, the other four on 0636cfac: between them only tests differ.
 - **#114 written:** what is left of two medicines in one sentence.
-- `build/faster`: the seed (f6976d91) is in. **Decision 073 (47bc8ed0) is not:** it loosens a limit, and this page's brief lets no round do that without a LEAD post.
+- `build/faster`: the seed (f6976d91) is in. **Decision 073 (47bc8ed0): the owner said yes in the session of this round, after it had closed.** It goes in with #111; it joins without a conflict.
 
 ## The critical path to the first testers
 
-1. **#111 with row 72,** on `build/issue-111`: the round of 04:05 has its runs going.
+1. **#111 with row 72 (A, the owner's yes) and decision 073,** on `build/issue-111`: the round of 04:05 has its runs going.
 2. `step9` to it, when it is green.
 3. **The private mend:** a fresh reader. The place where it lies has not been found from a cloud machine; the owner was asked at 03:29.
 4. All six kinds green on one commit with these. Then going online, and no agent does it.
@@ -38,7 +38,6 @@
 | Choke | Since | With |
 | --- | --- | --- |
 | The private mend: where it lies | 24 Dec 07:05 | the owner |
-| Decision 073: one LEAD line, or it stays out | 25 Dec 02:59 | the LEAD |
 | `wish`: recorded answers | 23 Dec 21:52 | a paid run |
 | How often a real model writes `today` for a named day (#92) | 24 Dec 05:20 | the next paid run |
 | `check` red now and then by dice (#86 row 81) | 25 Dec | the next round |

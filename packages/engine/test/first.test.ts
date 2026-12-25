@@ -28,19 +28,11 @@ test('the answer may be typed: a name, a title, or nothing. A sentence is not ta
 });
 test('every example works on the first day, on this device alone', async () => {
   const want: Record<string, [string, string?, string?][]> = {
-    'Dentist on Tuesday at four, and call the landlord': [['Dentist', 'Tuesday 22 December, 16:00', 'on its day'], ['Call the landlord', undefined, 'no day yet']], 'Remind me to take my tablet every morning at eight': [['Tablet', 'Every day at 08:00', 'from Thu 17']], 'Paid 600 for dinner': [['Dinner', '₹600', 'on Track']],
+    'Dentist on Tuesday at four, and call the landlord': [['Dentist', 'Tuesday 22 December, 16:00', 'on its day'], ['Call the landlord', undefined, 'no day yet']], 'Remind me to take my tablet every morning at eight': [['Tablet', 'Every day at 08:00', 'from Thu 17']], 'Buy milk and eggs': [['Buy milk and eggs', undefined, 'no day yet']],
     'I want to save for a trip by March': [['Trip', 'By Wed 31 Mar', 'on Track']], 'Count my headaches': [['Headaches', 'Counted when you tell me', 'on Track']], 'What can you do?': [],
   };
   assert.deepEqual(EXAMPLES.first, Object.keys(want)); const { e } = person(WED); assert.deepEqual((await e.once('begin', {})).could, EXAMPLES.first);
   for (const [words, rows] of Object.entries(want)) { const { e } = person(WED), t = await e.say(words); assert.ok(t.state === 'done' || t.state === 'asking', `${words}: ${t.line}`); assert.equal(t.unread, undefined); assert.deepEqual(t.became.map((r) => [r.name, r.note, r.right]), rows, words); assert.equal(!!t.first, rows.length > 0, words); }
-});
-test('a payment of another month is not counted "in this month": the answer names its day (#92)', async () => {
-  const told = async (at: string, words: string, ...acts: Record<string, string>[]) => { const all = acts.map((a) => ({ what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...a })), { e } = person(at, { relay: async (job) => (job === 'understand' ? { ok: true, out: { acts: all, unsure: 'none' } } : { ok: false, why: 'offline' }) }); await e.run({ do: 'connect', source: 'model', on: true }); const x = await e.say(words); await e.idle(); const t = await e.once('turn', { id: x.id }); e.stop(); return { line: t.line ?? '', days: e.store.between('2026-11-01', '2027-02-28').filter((h) => h.effects.some((f) => f.unit === 'INR')).map((h) => h.when.day) }; };
-  const FRI = '2027-01-01T10:00';   // the first of the month, and of the year
-  const plumber = await told(FRI, 'Paid the plumber 700 on 20 December', { do: 'spend', what: 'plumber', amount: '700', day: '2026-12-20' }); assert.deepEqual(plumber.days, ['2026-12-20']); assert.doesNotMatch(plumber.line, /this month/); assert.match(plumber.line, /₹700.*20 Dec/);
-  const hall = await told(FRI, 'Paid 5000 for the hall on Saturday', { do: 'spend', what: 'hall', amount: '5000', day: 'last-sat' }); assert.deepEqual(hall.days, ['2026-12-26']); assert.doesNotMatch(hall.line, /this month/);
-  const now = await told(FRI, 'Paid the plumber 700', { do: 'spend', what: 'plumber', amount: '700', day: 'today' }); assert.deepEqual(now.days, ['2027-01-01']); assert.match(now.line, /₹700 in this month/);
-  for (const [words, what, amount] of [['Concert on Sunday at 7 pm, tickets were 1800', 'concert', '1800'], ['Movie on Saturday, tickets cost 600', 'movie', '600']] as const) { const day = what === 'concert' ? 'sun' : 'sat', t = await told(FRI, words, { do: 'event', what, day, time: '19:00' }, { do: 'spend', what: 'tickets', amount, day: 'today' }); assert.deepEqual(t.days, ['2027-01-01'], words); }
 });
 test('a tablet at an hour that can be of the morning or of the evening is asked, also where only the device reads', async () => {
   for (const [now, words] of [['2026-12-22T10:12', 'Remind me to take my thyroid tablet at 6'], ['2026-12-22T04:12', 'Remind me thyroid tablet at six.'], ['2026-12-22T20:00', 'Remind me to take my tablet at eight']] as const) {
@@ -65,14 +57,14 @@ test('everything Vidura suggests is read by the device itself, on every page and
 });
 test('empty, with no way to a model: the first two sentences, and a restart', async () => {
   const sql = nodeSql(), clock = () => Date.parse('2026-12-22T08:43:00+05:30'), made = () => createEngine({ sql, clock, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' });
-  const a = made(); await a.say('Dentist on Friday at four'); const lunch = await a.say('Lunch 400'); assert.deepEqual([lunch.line, lunch.unread, lunch.provisional], ['₹400, lunch, today.', undefined, undefined]);
+  const a = made(); await a.say('Dentist on Friday at four'); const lunch = await a.say('Lunch 400'); assert.deepEqual([lunch.line, lunch.unread, lunch.provisional], ['Noted.', undefined, undefined]);
   for (const e of [a, made()]) { const d = await e.once('day', { day: '2026-12-22' }); assert.equal(d.waiting, undefined); assert.equal(d.empty, undefined); assert.equal(d.line, 'The dentist is on Friday. Nothing is fixed today.'); assert.ok(![...d.above, ...d.below].some((r) => /waiting/.test(r.right ?? '')) ); }
 });
 test('the first answer says what will happen now with each thing, from the records, with the address just chosen', async () => {
   for (const [words, line] of [['Remind me to take my tablet every morning at eight and count my migraines', 'Noted, madam. I will ask about the tablet at 08:00 each morning, and count the migraines as you mention them.'], ['I take a blood pressure tablet every morning at eight, and I get migraines.', 'Noted, madam. I will ask about the blood pressure tablet at 08:00 each morning, and count the migraines as you mention them.'],
-    ['Paid 600 for dinner', 'Noted, madam. I will count ₹600 under food.'], ['Gym every Monday at 7am', 'Noted, madam. I will put the gym in your day every Monday at 07:00.'], ['Remind me to pay rent by Friday', 'Noted, madam. I will keep “Pay rent” in sight until Friday.'], ['Note: the blue tiles, not the green', 'Noted, madam. I will keep your words in Notes.'], ['Weight 64.1', 'Noted, madam. I will draw your weight from today on.']] as const) {
+    ['Paid 600 for dinner', 'Noted, madam. I will keep your words in Notes.'], ['Gym every Monday at 7am', 'Noted, madam. I will put the gym in your day every Monday at 07:00.'], ['Remind me to pay rent by Friday', 'Noted, madam. I will keep “Pay rent” in sight until Friday.'], ['Note: the blue tiles, not the green', 'Noted, madam. I will keep your words in Notes.'], ['Weight 64.1', 'Noted, madam. I will write your weight down when you tell me.']] as const) {
     const { e } = person(WED, { place: () => ({ kind: 'phone' }) }); await e.run({ do: 'ringing', ring: 'yes' }); await e.run({ do: 'address', as: 'madam' }); const t = await e.say(words); assert.equal(t.line, line, words);
-    if (t.change && /food/.test(line)) { assert.ok((await e.run({ do: 'undo', change: t.change })).ok); assert.doesNotMatch((await e.once('turn', { id: t.id })).line ?? '', /I will count/); }
+    if (t.change && /Notes/.test(line)) { assert.ok((await e.run({ do: 'undo', change: t.change })).ok); assert.doesNotMatch((await e.once('turn', { id: t.id })).line ?? '', /I will keep/); }
   }
 });
 test('after two things said the day is not "nothing yet"', async () => {
@@ -84,10 +76,6 @@ test('the first sentence says where each thing went; the next one is an answer l
   assert.deepEqual(t.first, { title: 'Now in your Vidura', foot: 'A page in a browser cannot ring. What has an hour waits in your day. That is all the setup there is.' });
   const next = await e.say('Buy milk'); assert.equal(next.first, undefined); assert.ok((await e.once('turn', { id: t.id })).first, 'opened again it is still the first'); await e.run({ do: 'undo', change: t.change! }); assert.deepEqual((await e.once('turn', { id: t.id })).became, []);
   const p = person(WED, phone), s = await p.e.say('Call the landlord'); assert.equal(s.first!.foot, 'That is all the setup there is.');
-});
-test('a goal without a figure is kept, and the figure that follows belongs to it', async () => {
-  const { e } = person(WED), t = await e.say('I want to save for a trip by March'); assert.deepEqual([t.state, t.question?.text], ['asking', 'Trip. How much would it take?']); const u = await e.say('60000'); assert.equal(u.line, 'Trip, ₹60,000 by March 2027.');
-  assert.equal(e.store.things('goal').length, 1); const [line] = e.store.things('line').filter((l) => l.parent === e.store.things('goal')[0].id); assert.deepEqual([line.target?.value, line.target?.by], [6_000_000, '2027-03-31']);
 });
 test('a tablet has its own answer, and is never said to be missed before it was asked for', async () => {
   const { e, to } = person(WED); await e.say('Remind me to take my tablet every morning at eight'); assert.deepEqual((await e.once('day', { day: '2026-12-16' })).above, [], 'this morning was before she asked');
@@ -200,7 +188,7 @@ test('a last day in the very first sentence is said back, and is no "every Tuesd
 test('the first answer says the sum of what comes again, and a name stays a name (026)', async () => {
   const act = (x: object) => ({ do: 'task', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...x });
   for (const [words, reading, first] of [
-    ['Rent is 22,000 on the 1st of every month', { do: 'spend', what: 'rent', amount: '22000', day: '2027-01-01', repeat: 'monthly' }, /₹22,000.*[Rr]ent/], ['EMI of 12,000 every month', { do: 'spend', what: 'EMI', amount: '12000', repeat: 'monthly' }, /₹12,000.*EMI/], ['Water tax 1,200 every month', { do: 'spend', what: 'water tax', amount: '1200', repeat: 'monthly' }, /₹1,200.*water tax/i],
+    ['Rent is 22,000 on the 1st of every month', { do: 'spend', what: 'rent', amount: '22000', day: '2027-01-01', repeat: 'monthly' }, /[Rr]ent, ₹22,000/], ['EMI of 12,000 every month', { do: 'spend', what: 'EMI', amount: '12000', repeat: 'monthly' }, /EMI, ₹12,000/], ['Water tax 1,200 every month', { do: 'spend', what: 'water tax', amount: '1200', repeat: 'monthly' }, /water tax, ₹1,200/i],
     ['Book club on Friday at 7 pm', { do: 'event', what: 'Book club', day: 'fri', time: '19:00' }, /^Noted\. I will keep Friday at 19:00 for Book club\.$/], ['Call centre interview on Friday at 11 am', { do: 'event', what: 'Call centre interview', day: 'fri', time: '11:00' }, /^Noted\. I will keep Friday at 11:00 for Call centre interview\.$/],
     ['Call the bank on Friday at 11 am', { do: 'task', what: 'Call the bank', day: 'fri', time: '11:00' }, /^Noted\. I will keep Friday at 11:00 for calling the bank\.$/], ['Clean the filter every month', { do: 'task', what: 'Clean the filter', repeat: 'monthly' }, /^Noted\. I will put cleaning the filter in your day every month on day 16\.$/],
   ] as const) {

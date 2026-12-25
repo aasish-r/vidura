@@ -106,7 +106,7 @@ class Filing {
     if (is && isThing(is) && is.target?.value === minor && is.line?.unit === currency) return true;
     // Words that hold a number, "the rent is 9500": the words were put right, and no sum stands on them.
     if (is && isThing(is) && ['known', 'note', 'task'].includes(is.role) && !is.does?.length && x.what && this.d.records().some((r) => isThing(r) && r.role === is.role && r.state !== 'dropped' && (r.name === upper(x.what) || r.text === x.what))) return true;
-    if (MONEY_RESTS && is && isThing(is) && !x.what && (is.role === 'note' || is.role === 'task') && !is.does?.length && this.d.records().includes(is) && (is.text ?? is.name).includes(figure(x.money!))) return true;   // the sum stands in its words
+    if (MONEY_RESTS && is && isThing(is) && !x.what && ['note', 'task', 'goal'].includes(is.role) && !is.does?.length && this.d.records().includes(is) && (is.text ?? is.name).includes(figure(x.money!))) return true;   // the sum stands in its words
     if (!legs.some((e) => e.unit === currency && Math.abs(e.n!) === minor)) return false;
     // Nothing that it was may be lost. Something can come to it: a price to a dinner, a friend's share, also when it is the whole. Which account a purchase left does not count, and who owes it may change with a name.
     const what = (r: Rec | undefined) => of(r).filter((e) => e.kind !== 'uses' && e.kind !== 'serves').map((e) => { const l = this.d.thing(e.thing), k = l?.line?.kind; return [e.kind, k, Math.sign(e.n ?? 0), k === 'loan' && !x.who ? l?.about : ''].join(); }), now = what(is), had = what(was), bought = had.some((k) => k.startsWith('moves,spend')); return had.every((k) => now.includes(k) || (bought && (!/^moves,(?:spend|loan|income|fund)/.test(k) || (k.startsWith('moves,spend') && now.some((x) => x.startsWith('moves,loan,1'))))));
@@ -145,7 +145,7 @@ class Filing {
       this.one({ ...rest, ...(repeat && x.do !== 'goal' ? { repeat } : {}), what: `${x.what}, ${sum}`, ...(x.do === 'log' ? { do: 'note' as const } : {}) }); return; }
     switch (x.do) {
       // The last edge: whatever road it came, also from a button that was drawn before money rested (packages/core/src/resting.ts).
-      case 'spend': case 'receive': case 'lend': case 'borrow': if (MONEY_RESTS && !x.on) { const words = [this.c.f.money(x.money!.minor, x.money!.currency), x.what, x.who?.name].filter(Boolean).join(', '); this.put(this.thing('note', title(upper(words)), { text: words })); break; } this.money(x); break;
+      case 'spend': case 'receive': case 'lend': case 'borrow': if (MONEY_RESTS && !x.on && x.repeat) { this.one({ ...x, do: 'task', what: x.what || x.who?.name || '' }); break; } if (MONEY_RESTS && !x.on) { const words = [this.c.f.money(x.money!.minor, x.money!.currency), x.what, x.who?.name].filter(Boolean).join(', '); this.put(this.thing('note', title(upper(words)), { text: words })); break; } this.money(x); break;
       case 'task': this.task(x); break;
       case 'event': if (x.when.at && (x.dose || (x.repeat && medicineIn(x.what)))) this.medicine(x); else if (x.when.day || x.repeat) this.event(x); else this.task(x); break;
       case 'move': this.move(x); break;
@@ -567,7 +567,7 @@ class Filing {
     }
     if (isThing(r)) {
       // "It was 450, not 400", of a sum that stands in the words: the one figure there is changed, and nothing else (packages/core/src/resting.ts).
-      if (MONEY_RESTS && x.money && !x.what && !r.does && (r.role === 'note' || r.role === 'task')) {
+      if (MONEY_RESTS && x.money && !x.what && !r.does && ['note', 'task', 'goal'].includes(r.role)) {
         const had = (r.text ?? r.name).match(FIGURE) ?? [], n = figure(x.money), put = (t: string) => t.replace(FIGURE, n);
         if (had.length === 1) { this.change([{ ...r, name: put(r.name), ...(r.text !== undefined ? { text: put(r.text) } : {}) }]); if (!w.day && !w.at) return; }
       }

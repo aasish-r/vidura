@@ -21,6 +21,8 @@ const THINGS: { name: string; said: string; act: Some; is: RegExp }[] = [
 async function life(acts: Some[]) {
   let before = true, now = Date.parse('2026-12-23T15:26:00+05:30'); const act = (x: object) => ({ do: 'task', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...x });
   const e = createEngine({ clock: () => (now += 5), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job: string) => { if (job !== 'understand') return { ok: false, why: 'late' }; return { ok: true, out: { acts: before ? [act({ do: 'event', what: 'Dentist', day: 'sat', time: '16:00' })] : acts.map(act), unsure: 'none' } }; } } as never);
+  // Plans of these names: only then is a sum something to ask for and to write down (#142).
+  e.change(() => e.store.commit('meera', ['Plumber', 'Milk', 'Lunch', 'Kiran'].map((name) => ({ id: `plan-${name}`, role: 'project' as const, name, by: 'meera', via: 'said' as const }))));
   e.change(() => e.store.commit('meera', medicine('BP tablet', '09:00'))); await e.run({ do: 'connect', source: 'model', on: true }); await e.say('Dentist on Saturday at 4'); before = false; return e;
 }
 type E = Awaited<ReturnType<typeof life>>;
@@ -28,7 +30,7 @@ type E = Awaited<ReturnType<typeof life>>;
 const holds = (e: E) => [...e.store.recs.values()].flatMap((x) => {
   if (e.store.isOff(x.id)) return [];
   if ('role' in x) return x.rule && x.state !== 'dropped' && x.rule.until !== x.rule.from ? [`${x.name} ${x.rule.freq} ${x.rule.on ?? ''} ${x.rule.at ?? ''}`] : [];
-  return x.act !== 'said' && !x.slot ? [`${(x.thing && e.store.find(x.thing)?.name) || x.text} ${x.state} ${x.when.start ?? x.when.day} ${x.effects.map((f) => ('n' in f ? f.n : '')).join()}`] : [];
+  return x.act !== 'said' && !x.slot ? [`${(x.thing && e.store.find(x.thing)?.name) || x.text} ${x.state} ${x.when.start ?? x.when.day} ${x.effects.filter((f) => f.kind !== 'serves').map((f) => ('n' in f ? f.n : '')).join()}`] : [];
 });
 /** Every question is answered as somebody would: the first button, or a word that is typed. */
 async function through(e: E, said: string) {
@@ -120,7 +122,7 @@ test('"Only today" is an offer and no question: what waits is put at once, where
 test('a sum that is typed goes to the last question that it can answer, and is not lost at one that asks for a day', async () => {
   const e = await life([THINGS[6].act, THINGS[7].act]), { id } = await e.say('Move the dentist and call Asha on 20 December'); await e.idle(); const day = (await e.once('turn', { id })).question!.options[0].key;
   // A reader that reads the second sentence as the first would hide what is tried here.
-  const t = await e.say('Paid Kiran'); await e.idle(); if (!/How much/.test((await e.once('turn', { id: t.id })).question?.text ?? '')) e.change(() => { const h = e.store.get(t.id) as { id: string }; e.store.commit('meera', [{ ...h, reply: { state: 'asking', question: { text: 'How much was it?', options: [] }, pending: { need: 'amount', deed: { do: 'spend', what: 'Kiran', when: { day: '2026-12-23' } } } } } as never]); });
+  const t = await e.say('Paid Kiran'); await e.idle(); if (!/How much/.test((await e.once('turn', { id: t.id })).question?.text ?? '')) e.change(() => { const h = e.store.get(t.id) as { id: string }; e.store.commit('meera', [{ ...h, reply: { state: 'asking', question: { text: 'How much was it?', options: [] }, pending: { need: 'amount', deed: { do: 'spend', what: 'Kiran', on: { id: 'plan-Kiran', name: 'Kiran' }, when: { day: '2026-12-23' } } } } } as never]); });
   await e.run({ do: 'choose', turn: id, key: day }); await e.idle(); assert.match((await e.once('turn', { id })).question!.text, /Asha/); await e.say('500'); await e.idle(); assert.ok(holds(e).some((x) => /Kiran done 2026-12-23 -50000/.test(x)), holds(e).join(' / '));
 });
 test('a sum is no answer to a question when something else was said after it, also within the same minute', async () => {

@@ -129,7 +129,7 @@ test('after midnight, while the day before is still drawn, the next time an hour
 });
 test('money in everyday words that belongs to no plan is kept, nothing is asked and nothing is counted (#142)', async () => {
   const { e, sent } = person('2026-12-22T13:40'); await no(e);
-  for (const said of ['aaj 340 udaa diye canteen mein', '340 yaar scene hai canteen', 'trip pe 220 yaar']) { const t = await e.say(said); assert.equal(t.question, undefined, said); assert.ok(e.store.things('note').some((n) => n.text === said) || (t.state === 'kept' && t.said === said), `${said}: ${t.state}`); }
+  for (const said of ['aaj 340 udaa diye canteen mein', '340 yaar scene hai canteen', 'trip pe 220 yaar']) { const t = await e.say(said); assert.equal(t.question, undefined, said); assert.ok(e.store.things('note').some((n) => n.text === said) || (t.state === 'kept' && t.said === said), `${said}: ${t.state}`); assert.equal(t.alone?.try, undefined, 'no example under a sentence with a number: it would look like a wrong answer'); }
   assert.equal(e.store.between('2026-12-01', '2026-12-31').filter((h) => h.effects?.length).length, 0); assert.deepEqual(sent, []);
 });
 /** One device of its own, whose phone may ring or a page in a browser. */

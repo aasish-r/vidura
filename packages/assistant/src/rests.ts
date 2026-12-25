@@ -28,12 +28,16 @@ export function planIn(said: string, me: Pick<Me, 'plans' | 'here'>): { one?: Na
 export const MONEYED = /[₹$€£¥]|(?<!\p{L})(?:rs|rupees?|rupaye|dollars?|euros?|pounds?|lakhs?|crores?|hazaa?r|account|balance|fund|savings?|save|khaa?ta|bachat|bachana|ahorr\p{L}*|poupa\p{L}*|épargn\p{L}*|spar(?:en|e)|risparmi\p{L}*)(?!\p{L})/iu;
 /** Said of what is still to come. */
 const TO_COME = /(?<!\p{L})(?:will|shall|pays?|gives?|returns?|sends?|is (?:to|going to)|(?:has|have) to|owes?|due|must|promised|de(?:ga|gi|nge)|du+ng[ai])(?!\p{L})/iu;
+/** Several are named in the sentence, and this money is for one of them: the reader copied which. It chooses only among those that the person named. */
+function planFor(said: string, what: string, me: Me): { one?: Named; among?: Named[] } {
+  const all = planIn(said, me); if (!all.among) return all; const own = planIn(what, { plans: all.among }).one, words = new Set(terms(fold(said))); return own && terms(fold(own.name)).every((w) => words.has(w) || SHARED.has(w)) ? { one: own } : all;
+}
 /** The sum in the words of a task or a goal, where they do not have it yet. */
 const worded = (a: Act): Act => ({ ...a, what: !a.amount || fold(`${a.what} `).includes(fold(a.amount)) ? a.what : [a.what || a.who, a.amount].filter(Boolean).join(', '), amount: '' });
 /** What each act becomes. `said`: the whole sentence. What becomes a note is one note, in the person's own words, however many sums stood in it. */
 export function rested<R extends Reading>(r: R, said: string, me: Me): R {
   if (!MONEY_RESTS || !r.acts.some((a) => a.amount || MONEY.has(a.do))) return r;
-  let noted = false; const note = (words: string): Act[] => { if (rest && noted) return []; noted = true; return [act('note', { what: words })]; };
+  let noted = false; const note = (words: string): Act[] => { if (rest && noted) return []; noted = true; return [act('note', { what: words, paid: true })]; };
   const pill = (a: Act) => saysMedicine(`${a.what} ${a.gloss}`) || namesOne(a.what) || namedIn(a.what, me.medicines ?? []).length > 0;
   const day = (a: Act) => resolveWhen(a, { today: me.today, now: me.now, said }).when.day;
   // A figure with no unit is money where the words say so. "Sales calls: 4" and "weight 72" are lines of their own.
@@ -45,12 +49,12 @@ export function rested<R extends Reading>(r: R, said: string, me: Me): R {
     // An entry was always of a day that is over, so the readers make last Tuesday of "Tuesday". "Ravi pays me back on Tuesday" is the one that comes.
     const a = MONEY.has(a0.do) && a0.day.startsWith('last-') && TO_COME.test(said) && !/(?<!\p{L})last(?!\p{L})/iu.test(said) ? { ...a0, day: a0.day.slice(5) } : a0;
     if (MONEY.has(a.do)) {
-      const real = heardOf(a), { one, among } = a.do === 'spend' ? planIn(r.acts.length === 1 || !real ? said : `${a.what} ${a.gloss}`, me) : {};
+      const real = heardOf(a), { one, among } = a.do === 'spend' ? planFor(r.acts.length === 1 || !real ? said : `${a.what} ${a.gloss}`, a.what, me) : {};
       // Nobody said it. Only where the sentence names a plan, or stands on its page, is the sum asked for, as it always was.
       if (!real) return one || among ? [{ ...a, day: '', repeat: '', ...(one ? { on: one } : { ons: among!.slice(0, 5) }) }] : [];
       const d = day(a), past = /(?<!\p{L})(?:paid|spent|gave|got|received|lent|borrowed)(?!\p{L})/iu.test(said), later = !!a.repeat || (!!d && !past && (d > me.today || (d === me.today && !!a.day && a.do !== 'spend' && !/today|aaj/i.test(a.day))));
-      // One that comes again keeps its sum until it was looked whether it stands on record already (said-again.ts). Then the engine puts it into the words.
-      if (a.repeat) return [{ ...a, do: 'task' }];
+      // One that comes again keeps its sum until it was looked whether it stands on record already (said-again.ts). Which way it goes counts for that. Then the engine writes down something to do, with the sum in its words.
+      if (a.repeat) return [a];
       if (later) { const t = worded({ ...a, do: 'task' }); return [{ ...t, what: rest && r.acts.length === 1 && a.do !== 'spend' ? said.trim().replace(/[.!]+$/, '') : t.what, who: '' }]; }
       if (one || among) return [{ ...a, ...(one ? { on: one } : { ons: among!.slice(0, 5) }) }];
       return note(rest ? said.trim() : own1([a.do === 'spend' ? '' : a.do, a.what, a.amount].filter(Boolean).join(' ')));

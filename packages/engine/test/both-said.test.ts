@@ -230,11 +230,8 @@ test('left out on one before the other one was told, it rings; left out or moved
     const u = await town(), [v, w] = names(u, first); await u.say(0, DAILY, undefined, v); await u.say(1, DAILY, undefined, w); await u.say(0, 'Skip Metformin today', skip); await u.say(1, 'Move Metformin to 10 pm today', later); await u.link(); for (const e of u.e) assert.deepEqual(doses(e, D), ['22:00 planned']); u.stop();
   }
 });
-test('a second rent "as well" stays one of its own when its sentence is forgotten, and so do two that were paid with different sums', async () => {
-  const pay = (n: string) => A('spend', { what: 'rent', amount: n, day: '5', repeat: 'monthly' }), text = (n: string) => `Rent ${n} every month on the 5th`;
-  const t = await town(); await t.say(0, text('20000'), pay('20000')); await t.say(1, text('20000'), pay('20000')); const h = [...t.e[1].store.haps()].find((x) => x.act === 'said' && x.text === text('20000'))!; await t.e[1].run({ do: 'forget', id: h.id }); await t.link(); for (const e of t.e) assert.equal(hours(e).length, 2, 'nobody can know any more'); t.stop();
-  const u = await town(); for (const i of [0, 1]) await u.say(i, text('20000'), pay('20000')); u.at('2027-01-05T10:00'); for (const i of [0, 1]) { const p = u.e[i].store.between('2027-01-05', '2027-01-05').find((x) => x.slot)!; await u.e[i].run({ do: 'tick', id: p.id, done: true }); if (i) await u.e[i].run({ do: 'edit', id: p.id, set: { amount: 2100000 } }); }
-  await u.link(); for (const e of u.e) assert.equal(hours(e).length, 2); u.stop();
+test('a medicine whose sentence was forgotten on one device before they met is one all the same, and rings once', async () => {
+  const t = await town(); for (const i of [0, 1]) await t.say(i, DAILY); const h = [...t.e[1].store.haps()].find((x) => x.act === 'said' && x.text === DAILY)!; await t.e[1].run({ do: 'forget', id: h.id }); await t.link(); for (const e of t.e) assert.equal(hours(e).length, 1); assert.equal((await rings(t.e[0], '2026-12-18')).length, (await rings(t.e[1], '2026-12-18')).length); t.stop();
 });
 test('an Undo takes back its own mark and no other: what was taken since stays taken, and what stood before it is there again', async () => {
   for (const first of [0, 1]) for (const [one, two, want] of [['later', 'tick0', '20:05 done'], ['later', 'tick1', '20:05 done'], ['tick0', 'tick1', 'done'], ['before', 'skip', '22:00 planned']] as const) {

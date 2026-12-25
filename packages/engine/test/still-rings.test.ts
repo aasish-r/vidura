@@ -55,8 +55,8 @@ test('several things are said as they were done, and what is not on the list is 
   let l = await set(); assert.equal((await l.say('Cancel the dentist and the gym', drop('dentist'), drop('gym'))).line, 'Dentist is off. Gym is off.');
   l = await set(); assert.equal((await l.say('Cancel the dentist, the gym and the film', drop('dentist'), drop('gym'), drop('film'))).line, 'Dentist is off. Gym is off. Film is off.');
   l = await set(); assert.equal((await l.say('Cancel the dentist and the opera', drop('dentist'), drop('opera'))).line, 'Dentist is off. I found nothing open called opera. Your words are kept.');
-  l = await set(); assert.match((await l.say('Lunch 400 and cancel the opera', { do: 'spend', what: 'Lunch', amount: '400' }, drop('opera'))).line!, /^₹400.*I found nothing open called opera\./);
-  l = await set(); assert.match((await l.say('Lunch 400 and tea 20', { do: 'spend', what: 'Lunch', amount: '400' }, { do: 'spend', what: 'Tea', amount: '20' })).line!, /^Two things, both kept/);
+  l = await set(); assert.match((await l.say('Lunch 400 and cancel the opera', { do: 'spend', what: 'Lunch', amount: '400' }, drop('opera'))).line!, /^Noted\. I found nothing open called opera\./);
+  l = await set(); assert.match((await l.say('Lunch 400 and tea 20', { do: 'spend', what: 'Lunch', amount: '400' }, { do: 'spend', what: 'Tea', amount: '20' })).line!, /^Noted\.$/);
 });
 const LIST = (l: Life): string[] => l.e.store.things('task').filter((x) => x.state !== 'dropped').map((x) => x.name);
 /** The box is empty, in every language that we read. */

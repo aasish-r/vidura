@@ -40,9 +40,6 @@ test('Money draws what was spent by the week, what is put away and what is owed,
   // The last point is the seven days up to now, and a week nobody noted anything in is a break and not a zero.
   const at = spending.drawing!.lived.flat().at(-1)!; assert.equal(at.value, '₹7,548'); assert.equal(at.x, spending.drawing!.now);
 });
-test('the first money entry is a row and one line: no drawing, and it says that a line needs more', async () => {
-  const e = empty(); await e.say('Paid 600 for dinner'); const t = await page(e, 'money'), k = t.groups[0].cards[0]; assert.equal(k.tooFew, '1 so far. A line needs a few more.'); assert.equal(k.drawing, undefined); assert.match(t.line!, /I will say where the month went once there is a month/);
-});
 test('a deposit is a step on its day, and nothing is drawn as put in before it', async () => {
   const d = (await demoEngine().once('line', { id: 'fund' })).drawing!, p = d.path!; assert.equal(p[0].x, d.now); for (let i = 1; i < p.length; i++) assert.ok(p[i].x === p[i - 1].x || p[i].y === p[i - 1].y, 'down or across, never both'); assert.deepEqual([p.at(-1)!.x, p.at(-1)!.y], [d.target!.x, d.target!.y]);
   assert.deepEqual(d.marks.map((m) => [m.when, m.name, !!m.ahead]), [['31 Oct', 'put in ₹14,000', false], ['15 Nov', 'put in ₹14,000', false], ['30 Nov', 'put in ₹12,000', false], ['31 Dec', 'put in ₹15,000', true], ['31 Jan', 'put in ₹15,000', true], ['28 Feb', 'put in ₹16,000', true]]); assert.deepEqual([d.target!.value, d.target!.full], ['₹1.2L', '₹1,20,000 · 14 Mar']);

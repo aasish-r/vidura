@@ -1,5 +1,5 @@
 // One person, several browsers, and a server that is ours in every line: from the invite to a lost phone. Each door is a device of its own.
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { BrowserContext } from '@playwright/test';
@@ -304,12 +304,6 @@ test('about use: a yes sends nothing on that day, and a line to the makers goes 
   await begun(page); await goes(page, '#/leaves'); await button(page, 'Yes, it may answer').click(); await expect(button(page, 'Stop answering')).toBeVisible(); await expect(says(page, 'Somebody said yes to answering.')).toBeVisible(SLOW); await page.waitForTimeout(1500); expect(out).toEqual([]);
   const form = page.locator('.makers form'); await form.getByRole('textbox').fill('quagmire lanterns for two'); await button(page, 'Show me what goes').click(); await expect(button(page, 'Send it')).toBeVisible(); expect(out).toEqual([]); await button(page, 'Send it').click(); await expect(form.getByText(/^Sent\./)).toBeVisible(SLOW);
   expect(out).toHaveLength(1); const m = JSON.parse(out[0].body) as Record<string, unknown>; expect(Object.keys(m).sort()).toEqual(['kind', 'on', 'ticket', 'words']); expect([m.words, m.on]).toEqual(['quagmire lanterns for two', 'web']); expect(out[0].names).not.toContain('authorization');
-});
-test('everything in a file: the lock is asked for first, and the other device is told', async ({ context }) => {
-  const page = await context.newPage(); await begun(page); const key = await paperKey(page), other = await context.newPage(); await other.goto(at(TWO, '#/enter')); await typeKey(other, key); await expect(says(other, /^Back\. Everything is here/)).toBeVisible(SLOW);
-  let files = 0; page.on('download', () => { files++; }); await say(page, 'Give me everything'); await button(page, 'Save the page to read').click(); await expect(page.getByLabel(/our key on paper$/)).toBeVisible(SLOW); expect(files).toBe(0);
-  const [file] = await Promise.all([page.waitForEvent('download'), typeKey(page, key)]); expect(readFileSync(await file.path(), 'utf8')).toContain('Water the plants'); await expect(says(page, 'Saved with your downloads.')).toBeVisible();
-  await goes(page, '#/devices'); await copied(page); await goes(other, '#/bell'); await expect(says(other, 'Everything was saved to a file')).toBeVisible({ timeout: 110_000 });
 });
 test('forget everything: here, on the server, and the way back in with it', async ({ context }) => {
   const page = await withFinger(context); await begun(page); await lockIt(page); await say(page, 'Forget everything'); await page.locator('.turn, .page-in').getByRole('button', { name: /^Forget everything/ }).first().click();

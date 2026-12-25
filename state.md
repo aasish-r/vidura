@@ -1,32 +1,32 @@
 # The unblocker's page
 
-25 December, 09:15 UTC. Round 56 (08:05, `build/issue-064`). Round 57 (09:05) is at work beside it, on `build/issue-109`.
+25 December, 09:25 UTC. Round 56 (08:05, `build/issue-064`). Round 57 (09:05) is at work beside it, on `build/issue-109`.
 
 ## Measures
 
 | | Round 55 | Round 56 |
 | --- | --- | --- |
 | Runs waiting on GitHub at the start | 2 | 0 |
-| All six kinds | fbd1c633: six green | 28761d12: check, web with speed, Android and evaluation sets green; engine green but for a simulated iPhone that did not wake (started again); **syncing red**, one random test |
+| All six kinds | fbd1c633: six green | 28761d12: check, web with speed, Android and evaluation sets green; engine green (one simulated iPhone did not wake and was started again); **syncing red**, one random test, older by the LEAD's word (#109) |
 | Room in an opening, of 1,480 KB | 1,468 | 1,471 |
 | A warning about one's own medicine that is not said (60 told, a reader that reads rightly) | 60 | 12 |
 | "One said as the day appears", the middle of five | 2,716 ms | 2,725 ms; the slowest about 3,005 on a fair machine, at most 3,000 |
 | Lives played by independent readers | none | some 17,000 and 2,600 on each side |
 
-**The LEAD's three beliefs:** (1) The queue: not the choke. (2) True only for what needs a word that begins with LEAD. (3) Not true any more.
+**The LEAD's three beliefs:** (1) The queue: not the choke. (2) Gone since 09:14: a fast-forward that is green in all six kinds and was played by an independent reader goes into `step9` without a word. (3) Not true any more.
 
 ## Done
 
 - **The question "122 yes" was taken back.** fbd1c633 was green in all six kinds and had a fault: "No" to "Is Xyzol a medicine?" took back the hour of another tablet.
-- **`build/issue-064` 28761d12,** a fast-forward of `step9` 1bb7e48d. It holds #116, #117, #119, 066, #122, #121 (1 and 2), 064 (decision 158) and what two readers found.
+- **`build/issue-064` 28761d12,** **is `step9` since 09:25,** by the LEAD's ruling of 09:14. It holds #116, #117, #119, 066, #122, #121 (1 and 2), 064 (decision 158) and what two readers found.
 - **Older, and mended with it:** a typed "no" took back everything that was filed with that medicine, a lunch or another tablet too.
 - What is left stands in #121 and #123.
 
 ## The critical path to the first testers
 
-1. **The red syncing test** (round 57 has it), then **`step9` to `build/issue-064`:** one word of the LEAD.
+1. **067 with 068, now,** then 069, #123, #120 row 4, #109: the LEAD's order of 09:14, from 28761d12. No invite before 067 and the danger sentences are in. C2 goes first in `turn.ts`.
 2. **The security findings:** round 16 of the security review counts 6 high and 15 medium ones open. No invite while one of them is. The older private mend among them: its place is not known here.
-3. 067 (what is told of a medicine that rings already; #123, point 1, is a part of it), then 065, #120, #114.
+3. 065 and #114, after those.
 4. Speed on a slower machine, see below.
 5. All six kinds green on one commit with these. Then going online, and no agent does it.
 6. #112: some 23 KB, and there are 9.
@@ -38,8 +38,8 @@
 | Choke | Since | With |
 | --- | --- | --- |
 | The private mend: where it lies | 24 Dec 07:05 | the owner |
-| Speed on a slower machine | 25 Dec 03:00 | the LEAD (073), and the next round |
-| The room: 9 KB, and #112 wants 23 | 25 Dec 04:15 | whoever takes #112 |
+| Speed on a slower machine | 25 Dec 03:00 | the next round: 073 is a yes, and 47bc8ed0 is not in `step9` yet |
+| The room: 9 KB, and #112 wants 23 | 25 Dec 04:15 | U3 |
 | `wish`: recorded answers | 23 Dec 21:52 | a paid run |
 | How often a real model writes `today` for a named day (#92) | 24 Dec 05:20 | the next paid run |
 

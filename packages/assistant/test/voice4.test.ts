@@ -51,7 +51,7 @@ test('number words are looked for in the language of the line, and in no other',
 test('"bucks" is money of the person\'s own, or it is asked', async () => {
   for (const [own, is] of [['CAD', 'CAD'], ['USD', 'USD'], ['INR', 'INR'], ['AUD', 'AUD']]) assert.deepEqual(parseAmount('22 bucks', own), { minor: 2200, currency: is });
   assert.ok(parseAmount('22 bucks', 'EUR')?.among?.length); assert.ok(parseAmount('300 kr', 'INR')?.among); assert.deepEqual(parseAmount('300 kr', 'SEK'), { minor: 30000, currency: 'SEK' }); assert.deepEqual(parseAmount('45 dollars', 'INR'), { minor: 4500, currency: 'USD' });
-  const e = new Engine({ understand: reading(['spend', { what: 'knives', amount: '22 bucks', day: 'today' }]) }); const a = await run('knives sharpened, 22 bucks', e, { currency: 'EUR' });
+  const e = new Engine({ understand: reading(['spend', { what: 'knives', amount: '22 bucks', day: 'today' }]) }); const a = await run('knives sharpened, 22 bucks', e, { currency: 'EUR', plans: [{ id: 'k', name: 'Knives' }] });
   assert.equal(a.state, 'asking'); assert.equal(a.question?.text, 'Which currency is that?'); assert.equal(e.live.length, 0); assert.deepEqual(a.question?.options.map((o) => o.deeds?.[0].money?.currency), ['USD', 'CAD', 'AUD', 'EUR']);
 });
 test('a name with something glued to it is hidden, in every language here', () => {

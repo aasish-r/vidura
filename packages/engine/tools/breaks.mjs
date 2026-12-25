@@ -303,6 +303,7 @@ const BREAKS = [
   ['one\'s own medicine is written down for a tablet that is not on record', 'packages/assistant/src/turn.ts', "if (same && (whoTook(whole) === 'other'", "if (false && (whoTook(whole) === 'other'", 'who-meant', 'is written down as no other medicine'],
   ['five tablets are a dose like any other', 'packages/assistant/src/how-many.ts', "?.n ?? 0) >= 5) ask = true;", "?.n ?? 0) >= 5) ask = false;", 'who-meant', 'five is how many'],
   ['"All of today\'s" says nothing about five tablets', 'packages/assistant/src/todays.ts', "if (!named.length && !otherName(said) && countOf(said)", "if (false && countOf(said)", 'who-meant', 'five is how many'],
+  ['an Undo of the day says that something was changed since, when only the sum was', 'packages/engine/src/both-parts.ts', "(!done.has(o.id) && left.some((x) => x.id === o.id && x.f !== 'from'))", '!done.has(o.id)', 'both-parts', 'the earlier word about money for a plan'],
   // Money for a plan, and what a sum that belongs to none becomes (#142).
   ['an old button still files an expense', 'packages/engine/src/deeds.ts', "if (MONEY_RESTS && !x.on) { const words", "if (!x.on && !x.money) { const words", 'plan-money', 'a button that was drawn before'],
   ['of two projects with half the name the first is taken', 'packages/assistant/src/rests.ts', "if (half.length) return { among: half };", "if (half.length) return { one: half[0] };", 'plan-money', 'two projects with similar names'],

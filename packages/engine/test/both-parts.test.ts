@@ -137,14 +137,15 @@ test('in sentences: the days of a medicine and its hour, its last day and its ho
     await p.say(x.e, first); await p.say(y.e, then); await p.meet(); for (const d of [p.a, p.b]) assert.equal(rings(d.e), want, `${first} / ${then}`);
   }
 });
-test('in sentences: who owes it on one device and how much on the other, and an Undo of the later one leaves the earlier', async () => {
-  const A = (d: Act['do'], m: Partial<Act>): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });
-  const kiran = A('lend', { who: 'Kiran', amount: '500' }), arjun: [string, Act] = ['No, it was Arjun', A('correct', { who: 'Arjun' })], more: [string, Act] = ['No, 600', A('correct', { amount: '600' })];
-  const owes = (d: Host) => [...d.store.haps()].flatMap((h) => h.effects.filter((e) => e.kind === 'moves' && e.n! > 0).map((e) => `${d.store.find(d.store.find(e.thing)?.about)?.name} ${e.n! / 100}`)).join();
-  for (const who of [true, false]) {
-    const p = await pair(); await p.say(p.a.e, 'Lent Kiran 500', kiran); await p.meet(); assert.equal(owes(p.b.e), 'Kiran 500'); p.cut(); const [first, then] = who ? [arjun, more] : [more, arjun];
-    await p.say(p.a.e, ...first); const at = await p.say(p.b.e, ...then); await p.meet(); for (const d of [p.a, p.b]) assert.equal(owes(d.e), 'Arjun 600');
-    p.b.e.change(() => { const u = run(p.b.e.ctx(), { do: 'undo', change: at }); assert.ok(u.ok); assert.equal(u.line, undefined); assert.equal(owes(p.b.e), who ? 'Arjun 500' : 'Kiran 600', 'in the same breath'); }); await p.meet(); assert.equal(owes(p.a.e), who ? 'Arjun 500' : 'Kiran 600');
+/** Money for a plan, by its day and its sum: the two parts that two devices put right apart from each other. */
+const site = async (p: Awaited<ReturnType<typeof pair>>) => { p.a.e.change(() => p.a.e.store.commit(p.a.e.ctx().w.me, [{ id: 'site', role: 'project', name: 'Website', by: p.a.e.ctx().w.me, via: 'said' }])); await p.meet(); await p.say(p.a.e, 'Spent 500 on the website', { ...WORD, do: 'spend', what: 'website', amount: '500' }); await p.meet(); };
+const WORD: Act = { do: 'correct', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' }, went = (d: Host) => d.store.touching('site').filter((h) => h.state === 'done').map((h) => `${h.when.day.slice(8)} ${h.effects.find((e) => e.kind === 'serves')!.n! / 100}`).join();
+test('in sentences: its day on one device and how much on the other, and an Undo of the later one leaves the earlier', async () => {
+  const day: [string, Act] = ['No, it was yesterday', { ...WORD, day: 'yesterday' }], more: [string, Act] = ['No, 600', { ...WORD, amount: '600' }];
+  for (const first of [true, false]) {
+    const p = await pair(); await site(p); assert.equal(went(p.b.e), '17 500'); p.cut(); const [x, y] = first ? [day, more] : [more, day];
+    await p.say(p.a.e, ...x); const at = await p.say(p.b.e, ...y); await p.meet(); for (const d of [p.a, p.b]) assert.equal(went(d.e), '16 600');
+    p.b.e.change(() => { const u = run(p.b.e.ctx(), { do: 'undo', change: at }); assert.ok(u.ok); assert.equal(u.line, undefined); assert.equal(went(p.b.e), first ? '16 500' : '17 600', 'in the same breath'); }); await p.meet(); assert.equal(went(p.a.e), first ? '16 500' : '17 600');
   }
 });
 const MONDAYS = 'Take Metformin only on Mondays and Thursdays at 8 pm', DAILY = 'Take Metformin every day at 9 pm', hours = (d: Host) => pill(d).map((r) => `${r.freq} ${r.at}`).join();
@@ -163,11 +164,7 @@ test('in sentences: the earlier one is taken back first and then the later: noth
   const p = await pair(); await p.say(p.a.e, 'Take Metformin every day at 8 pm'); await p.meet(); p.cut(); const one = await p.say(p.a.e, 'Take Metformin only on Mondays and Thursdays at 8 pm'), two = await p.say(p.b.e, 'Move Metformin to 9 pm'); await p.meet();
   for (const [change, at] of [[one, '21:00'], [two, '20:00']]) { const u = await p.a.e.run({ do: 'undo', change }); assert.ok(u.ok); assert.equal(u.line, undefined); await p.meet(); for (const d of [p.a, p.b]) assert.deepEqual(pill(d.e).map((r) => [r.freq, r.at]), [['day', at]]); }
 });
-test('in sentences: the earlier word about a payment is taken back first, and nothing untrue is said', async () => {
-  const A = (m: Partial<Act>): Act => ({ do: 'correct', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m }), p = await pair(), owes = (d: Host) => [...d.store.haps()].flatMap((h) => h.effects.filter((e) => e.kind === 'moves' && e.n! > 0).map((e) => `${d.store.find(d.store.find(e.thing)?.about)?.name} ${e.n! / 100}`)).join();
-  await p.say(p.a.e, 'Lent Kiran 500', A({ do: 'lend', who: 'Kiran', amount: '500' })); await p.meet(); p.cut(); const one = await p.say(p.a.e, 'No, it was Arjun', A({ who: 'Arjun' })), two = await p.say(p.b.e, 'No, 600', A({ amount: '600' })); await p.meet();
-  for (const [change, want] of [[one, 'Kiran 600'], [two, 'Kiran 500']]) { const u = await p.a.e.run({ do: 'undo', change }); assert.ok(u.ok); assert.equal(u.line, undefined); await p.meet(); for (const d of [p.a, p.b]) assert.equal(owes(d.e), want); }
-  // With the sum said once more, the first one is also written down as what the payment came from.
-  const q = await pair(); await q.say(q.a.e, 'Lent Kiran 500', A({ do: 'lend', who: 'Kiran', amount: '500' })); await q.meet(); q.cut(); const who = await q.say(q.a.e, 'No, I lent the 500 to Arjun', A({ who: 'Arjun', amount: '500' })), sum = await q.say(q.b.e, 'No, 600', A({ amount: '600' })); await q.meet();
-  for (const [change, want] of [[who, 'Kiran 600'], [sum, 'Kiran 500']]) { const u = await q.a.e.run({ do: 'undo', change }); assert.ok(u.ok); assert.equal(u.line, undefined); await q.meet(); for (const d of [q.a, q.b]) assert.equal(owes(d.e), want); }
+test('in sentences: the earlier word about money for a plan is taken back first, and nothing untrue is said', async () => {
+  const p = await pair(); await site(p); p.cut(); const one = await p.say(p.a.e, 'No, it was yesterday', { ...WORD, day: 'yesterday' }), two = await p.say(p.b.e, 'No, 600', { ...WORD, amount: '600' }); await p.meet();
+  for (const [change, want] of [[one, '17 600'], [two, '17 500']]) { const u = await p.a.e.run({ do: 'undo', change }); assert.ok(u.ok); assert.equal(u.line, undefined); await p.meet(); for (const d of [p.a, p.b]) assert.equal(went(d.e), want); }
 });

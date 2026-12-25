@@ -397,7 +397,8 @@ export function figured(line: string): boolean {
 }
 export function leaks(sent: string, known: Known): string[] {
   const request = plainForm(sent, true).text;
-  const found: string[] = request.split('\n').flatMap((line) => secret(line, known.cleared).map((h) => h.kind)); known = hideable(known);
+  const found: string[] = request.split('\n').flatMap((line) => secret(line, known.cleared, true).map((h) => h.kind));      // a line of ours may hold a list of twelve things; what the person says was asked about before
+  known = hideable(known);
   for (const line of request.split('\n')) if (odd(ascii(ours(line))).length) found.push('number');                                                              // whatever field it stands in
   if (request.split('\n').some((l) => mixed(l).length || figured(ours(l)))) found.push('number');
   if (ascii(request.replace(TOKEN, 'x')).search(RUN) >= 0 || spelled(request).some(long)) found.push('number');                                                // asks nothing of the patterns above, so their holes are not its holes

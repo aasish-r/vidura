@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { b64, hash, rand } from '@vidura/crypto';
-import { Offline, Outdated } from '@vidura/sync';
+import { Account, Offline, Outdated } from '@vidura/sync';
 import { MemoryServer, type Space } from '@vidura/sync/memory';
 
 type Row = { seq: number; dev: number; n: number; box: Uint8Array };
@@ -136,6 +136,9 @@ test('one touch makes the first lock and lets the device in that waits for it, a
   assert.equal(await letIn(p.f), 0, 'the first lock'); assert.ok(await letIn(new Finger()) > 0, 'the second one: the phone asks');
   // Nobody comes: it is shut again, and not left open for what is asked next.
   const d = await begun(), code = await secret(d.a); await first(d.a, d.f, code); d.a.d.cut = true; assert.equal((await step(d.a, { step: 'link', secret: code })).ok, false); d.a.d.cut = false; assert.equal((await step(d.a, { step: 'paper' })).need, 'finger');
+  // And where it breaks before the touch was taken for anything.
+  const g = await begun(), early = await secret(g.a), link = Account.prototype.linkOther; await first(g.a, g.f, early); Account.prototype.linkOther = async () => { throw new Offline('cut'); };
+  try { assert.equal((await step(g.a, { step: 'link', secret: early })).ok, false); } finally { Account.prototype.linkOther = link; } assert.equal((await step(g.a, { step: 'paper' })).need, 'finger', 'nothing is left open');
 });
 test('six digits: the same on both, nothing before both said yes, and a no opens nothing', async () => {
   const { t, a } = await begun(), b = t.device('Laptop'); assert.match((await step(a, { step: 'link', secret: (await ok(a, { step: 'code' })).secret! })).line!, /First make a key on paper/);

@@ -27,7 +27,7 @@ let failed = false;
 for (let round = 1; round <= times; round++) {
   const tally = { weigh: [0, 0, 0, 0], recall: [0, 0, 0, 0] }, said = { weigh: [], recall: [] };      // right, held by the checks, all, in the right voice
   for (const [job, file] of JOBS) for (const c of casesOf(file)) {
-    const { raw, o, bad, off } = await judge(job, c, gold ? async () => ({ ok: true, out: c.gold }) : send); if (!off.length) tally[job][3]++;
+    const { raw, o, bad, off } = await judge(job, c, gold ? async (j) => ({ ok: true, out: j === 'sort' ? { kind: 'everyday' } : c.gold }) : send); if (!off.length) tally[job][3]++;
     if (raw) said[job].push({ id: c.id, line: o.line });
     tally[job][2]++; if (o.why) tally[job][1]++; if (!bad.length) tally[job][0]++; 
     if ((bad.length || off.length) && args.includes('--show')) console.log(`  ${c.id} ${JSON.stringify(c.said)}: ${[...bad, ...off.map((x) => `voice: ${x}`)].join('; ')}\n      wrote: ${raw}`);

@@ -24,4 +24,3 @@ export interface Merge {
 
 /** How a device's number is written at the end of a stamp: four base-36 characters. The core is given this and never makes one up. */
 export const tagOf = (dev: number): string => dev.toString(36).padStart(4, '0');
-export const devOf = (tag: string): number => parseInt(tag, 36);

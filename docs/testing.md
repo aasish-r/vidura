@@ -5,7 +5,7 @@ GitHub runs 20 of our jobs at once. A team's own machine has four processors and
 | Where | What |
 | --- | --- |
 | The team's machine, before a push | `npm run check`, the evaluation sets, the engine in Chromium and WebKit, the world tests, breaks, syncing the long way (`RUNS`, all shares) |
-| GitHub, by itself, on `build/first`, `build/ui` and `main` | everything, once, after work was joined |
+| GitHub, by itself, on `main` | everything, once, after work was joined |
 | GitHub, when somebody asks: `gh workflow run <file> --ref <branch>` | what a team's machine cannot do: the Android emulator, macOS, the measured speeds, pictures the lead has to see |
 | GitHub, always | the code scan, and pull requests from outside |
 
@@ -17,7 +17,7 @@ GitHub runs 20 of our jobs at once. A team's own machine has four processors and
 
 **What is already inside the step being joined is not asked for again by its team:** the run on the joined commit judges it. A team asks for the one part that judges what it is mending (`-f only=...`).
 
-**`npm run lines`** says in two seconds whether every planted fault of the engine and of the pages still finds its line. It is part of `check`. Whoever moves a line, or merges, runs it before pushing: a break that points at nothing was found four times on 22 December, each time after half an hour on GitHub.
+**`npm run lines`** says in some seconds whether every planted fault still finds its line and its test, whether every test that a decision names is there, whether two decisions have one number, and whether something is built that no part of the app calls (`tools/safe/called.ts`). It is part of `check`. Whoever moves a line, or merges, runs it before pushing: a break that points at nothing was found four times on 22 December, each time after half an hour on GitHub.
 
 ## A wait has an end, and says what it saw
 
@@ -28,7 +28,7 @@ GitHub runs 20 of our jobs at once. A team's own machine has four processors and
 
 ## The same code is not tested twice
 
-What counts is the tree, not the commit. A team that closes has the newest `build/first` merged in and has tested exactly that. Its last commit then carries
+What counts is the tree, not the commit. A team that closes has the newest `main` merged in and has tested exactly that. Its last commit then carries
 
     Tested-tree: <git rev-parse HEAD^{tree}> check evals engine world breaks sync
 
@@ -36,9 +36,9 @@ What counts is the tree, not the commit. A team that closes has the newest `buil
 
 **The emulator** starts in a step of its own (`apps/android/phone.sh`): Android says "booted" once and then drops its connection for a moment, and a command sent just then ended the whole start. When "The phone starts" is red, nothing of ours has run: start the job again. When "Everything that is tried on the phone" is red, it is ours. Two phones share the checks (`HALF`), and each check is in the half where it stands in `device.ts`. A new one below the line `half = SECOND` may use nothing that a check above it has left behind.
 
-**The Mac** is `macos-26-intel`, a standard machine, free for public repositories. On 22 December the arm64 ones came for 8 of 20 jobs, and GitHub gave the others up after a quarter of an hour. The Intel one came for 7 of 7 within seconds to a few minutes (the last of six at once waited until another was free) and was green each time; it works 8 to 18 minutes. `macos-15-intel` comes as quickly, but its simulated iPhone did not open our page. `engine.yml`, started by hand on a team's branch, asks for the Mac only when the branch changed what lies between the engine and the browser's files since it left `trial/next` (the list is in the workflow). On `trial/next` it always runs, so nothing reaches `build/first` without it, and for `main` it is a must. To have it anyway: `-f mac=true`. **When GitHub ends its Intel Macs:** back to `macos-latest`, and only then a way to ask again by itself when none came.
+**The Mac** is `macos-26-intel`, a standard machine, free for public repositories. On 22 December the arm64 ones came for 8 of 20 jobs, and GitHub gave the others up after a quarter of an hour. The Intel one came for 7 of 7 within seconds to a few minutes (the last of six at once waited until another was free) and was green each time; it works 8 to 18 minutes. `macos-15-intel` comes as quickly, but its simulated iPhone did not open our page. `engine.yml`, started by hand on a team's branch, asks for the Mac only when the branch changed what lies between the engine and the browser's files since it left `main` (the list is in the workflow). After a push to `main` it runs when that part was changed, and before anything goes online it is a must. To have it anyway: `-f mac=true`. **When GitHub ends its Intel Macs:** back to `macos-latest`, and only then a way to ask again by itself when none came.
 
-A run on `build/first` and `build/ui` is not cut off by the next push. The one after it waits, and only the newest of those that wait is run.
+A run on `main` is not cut off by the next push. The one after it waits, and only the newest of those that wait is run.
 
 The lead compares: when the tree that would be joined is the tree that was tested, the join is a fast-forward, its last commit says `[skip ci]`, and only what the machine could not do is started by hand. When it is another tree, because somebody else joined meanwhile, everything runs once. Three times two branches that were green alone were red together.
 

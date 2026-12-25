@@ -80,4 +80,4 @@ if (git('rev-parse', 'HEAD') !== head || !clean()) { console.log('Green, but the
 const line = `Tested-tree: ${tree} ${ALL.filter((n) => green.includes(n)).join(' ')}`;
 git('commit', '--allow-empty', '--quiet', '-m', `Tested on a team's machine [skip ci]\n\n${line}`);
 console.log(`${line}\nIt stands in a commit of its own now. Push it.`);
-try { const n = git('rev-list', '--count', 'HEAD..origin/build/first'); if (n !== '0') console.log(`build/first is ${n} commits ahead of this branch, as far as was last fetched: merge it and test once more before you close.`); } catch { /* not fetched here */ }
+try { const n = git('rev-list', '--count', 'HEAD..origin/main'); if (n !== '0') console.log(`main is ${n} commits ahead of this branch, as far as was last fetched: merge it and test once more before you close.`); } catch { /* not fetched here */ }

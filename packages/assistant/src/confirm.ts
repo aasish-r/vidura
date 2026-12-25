@@ -86,6 +86,7 @@ function done(deeds: Deed[], h: Speaker, v: Voice, untold?: string): string {
     const part = deeds.find((d) => d.part && d.money && d.who?.name); if (part && !open.length) return `${kept} ${say('partTheirs', { amount: h.f.money(part.money!.minor, part.money!.currency), who: cap(part.who!.name) }, v)}`;
     return !open.length ? kept : `${kept} ${open.length > 1 ? say('someNeedDay', { n: count(open.length, v.other ?? v.lang) }, v) : say(MANY.test(open[0].what) ? 'needDay' : 'needsDay', { thing: cap(aboutWhat(open[0].what)) }, v)}`;
   }
+  if (deeds[0].byPlace?.says && deeds[0].when.at) { const { day = h.me.today, at, } = deeds[0].when, on = h.me.now?.slice(0, 10) ?? h.me.today; return deeds[0].byPlace.says.replaceAll('{time}', `${day === on ? '' : `${h.f.day(day, { from: on })}, `}${h.f.clock(at!)}`); }
   const d = deeds[0], thing = cap((d.dose || d.what).trim()), when = whenText(d.when, h, v), day = when || whenText({ day: h.me.today }, h, v);
   // A payment that comes again is said as one, or a wrong rhythm stands among what has to be paid and nobody sees it.
   const paid = d.repeat ? daysText(d.when.day || d.days ? d : { ...d, when: { ...d.when, day: h.me.today } }, h, v) : day;

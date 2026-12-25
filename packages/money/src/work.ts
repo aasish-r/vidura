@@ -18,17 +18,8 @@ export async function work(w: Work): Promise<Worked> {
   return { ...read, ...(read.statements.length && (await isDamaged(w.bytes)) ? { damaged: true as const } : {}) };
 }
 
-interface Port { addEventListener(kind: 'message', f: (e: MessageEvent) => void): void; postMessage(m: unknown): void }
+export interface Port { addEventListener(kind: 'message', f: (e: MessageEvent) => void): void; postMessage(m: unknown): void }
 /** In the other thread. pdf.js speaks over the same port and passes over what is not addressed to it, and so does this. */
 export function listen(port: Port): void {
   port.addEventListener('message', ({ data }: MessageEvent<{ work?: Work } | undefined>) => { if (data?.work) void work(data.work).then((done) => port.postMessage({ done }), () => port.postMessage({ done: null })); });
-}
-/** In the engine. `ms`: what is left of the time for this file. When it is over the thread is ended, whatever it is doing. */
-export function workOn(t: { port: Port & { removeEventListener(kind: string, f: unknown): void }; stop(): void }, w: Work, ms: number): Promise<Worked | 'too slow' | 'broken'> {
-  return new Promise((yes) => {
-    const end = (x: Worked | 'too slow' | 'broken') => { clearTimeout(timer); t.port.removeEventListener('message', hear); t.port.removeEventListener('error', fell); yes(x); };
-    const hear = ({ data }: MessageEvent<{ done?: Worked | null } | undefined>) => { if (data && 'done' in data) end(data.done ?? 'broken'); }, fell = () => { t.stop(); end('broken'); };
-    const timer = setTimeout(() => { t.stop(); end('too slow'); }, Math.max(0, ms));
-    t.port.addEventListener('message', hear); (t.port as unknown as EventTarget).addEventListener('error', fell); t.port.postMessage({ work: w });
-  });
 }

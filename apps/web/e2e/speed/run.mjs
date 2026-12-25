@@ -1,7 +1,7 @@
 // node e2e/speed/run.mjs   How the app feels with 50,000 records on a phone that is four times slower than this machine. Needs `vite build --mode pictures`.
 // A browser's own slowing leaves workers alone, and the engine is a worker. So its processes are stopped for three milliseconds of every four, from outside.
 import { execFileSync, spawn } from 'node:child_process';
-import { appendFileSync, cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { appendFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { chromium, webkit } from '@playwright/test';
@@ -10,7 +10,7 @@ import { FAIR, judge, middle, MOST_SLOWER } from './judge.ts';
 const PORT = 4175, AT = `http://localhost:${PORT}`, TIMES = 5, SLOWER = Number(process.env.SLOWER ?? 4), RECORDS = Number(process.env.RECORDS ?? 50_000);
 const LOOK = { viewport: { width: 390, height: 844 }, hasTouch: true, locale: 'en-IN', timezoneId: 'Asia/Kolkata', reducedMotion: 'reduce', serviceWorkers: 'block' };
 /** What is promised, for the slowest of five, and for the first day after an opening also for the middle one. Where each comes from, and what changed when: docs/decisions/073-how-speed-is-measured.md. */
-const MOST = { opening: 1000, oneOfFive: 1500, small: 1000, tick: 100, sentence: 250, cold: 600, answer: 1000, early: 3000, memory: 250 };
+const MOST = { opening: 1000, oneOfFive: 1500, small: 1000, tick: 100, sentence: 250, cold: 600, answer: 1000, early: 3000, earlyOne: 4500, memory: 250 };
 /** The fixed work that every figure is judged beside (judge.ts): a sum, and SQLite as delivered over a table that never changes. Nothing of Vidura is in it.
  *  It was our own opening with 300 records once, and then a slower opening made every machine look slow. If the SQLite in packages/engine/vendor is replaced, the number in judge.ts is measured again. */
 const YARD = path.resolve(import.meta.dirname, '../../../../packages/engine/vendor');
@@ -131,7 +131,8 @@ try {
   say(`Chromium, ${SLOWER} times slower: a tick`, ticks, 'ms', MOST.tick);
   say(`Chromium, ${SLOWER} times slower: the first sentence`, sentence, 'ms', MOST.sentence);
   say(`Chromium, ${SLOWER} times slower: a sentence is answered`, answered, 'ms', MOST.answer);
-  say(`Chromium, ${SLOWER} times slower: one said as the day appears`, early, 'ms', MOST.early);
+  const said = `Chromium, ${SLOWER} times slower: one said as the day appears`; console.log(`${said}: ${early.map((x) => Math.round(x)).join(', ')} ms`);       // judged like the opening it falls into
+  say(`${said}, the middle of five`, [middle(early)], 'ms', MOST.early); say(`${said}, the slowest of five`, [Math.max(...early)], 'ms', MOST.earlyOne);
   say('Chromium: the engine, after opening and after a tick', memory, 'MB', MOST.memory);
   say('Chromium: the most its whole process ever took', process_, 'MB');
   // WebKit draws here without a graphics card. With an empty cache of its drawing library the first visits take up to half a second, with a filled one a few
@@ -147,11 +148,14 @@ try {
   say('WebKit, on a machine that never drew with it: painted', cold.painted, 'ms', MOST.cold);
   say('WebKit, at its own speed: the first sentence', warm.painted, 'ms', MOST.sentence);
 } finally { process.kill(-server.pid); rmSync(dir, { recursive: true, force: true }); }
-// Before `main` a fast machine is no proof (web.yml sets it there): every limit is taken for a fair machine, both ways.
+// Before going online a fast machine is no proof (web.yml, `strict`): every limit is taken for a fair machine, both ways. For a join to `main` the plain limits count.
 const BOTH = process.env.BOTH_WAYS === 'yes', fixed = middle(yard), { verdict, slower, wrong } = judge(figures, fixed, BOTH), print = (line) => { told.push(line); console.log(line); };
 print(`The fixed work took ${Math.round(fixed)} ms, on a fair machine ${FAIR}: ${slower > MOST_SLOWER ? 'too slow to tell what is over a limit' : slower > 1 ? `a time may be ${Math.round((slower - 1) * 100)}% over its limit here` : BOTH ? `a time has to be ${Math.round((1 - slower) * 100)}% under its limit here` : 'the plain limits hold'}`);
-for (const f of figures) if (f.unit === 'ms' && f.most) { const fair = Math.round(f.slowest * FAIR / fixed); print(`On a fair machine: ${f.what.padEnd(66)} about ${fair} ms, at most ${f.most}${fair > f.most ? '   OVER, which counts before main' : ''}`); }
+for (const f of figures) if (f.unit === 'ms' && f.most) { const fair = Math.round(f.slowest * FAIR / fixed); print(`On a fair machine: ${f.what.padEnd(66)} about ${fair} ms, at most ${f.most}${fair > f.most ? '   OVER, which counts before going online' : ''}`); }
 print(verdict === 'green' ? 'Green' : `${verdict === 'red' ? 'More than promised' : 'Not measured, this machine is too slow'}: ${wrong.join('; ')}`);
 if (process.env.GITHUB_STEP_SUMMARY) execFileSync('tee', ['-a', process.env.GITHUB_STEP_SUMMARY], { input: `\`\`\`\n${told.join('\n')}\n\`\`\`\n` });
+if (process.env.FIGURES) { mkdirSync(path.dirname(process.env.FIGURES), { recursive: true }); writeFileSync(process.env.FIGURES, JSON.stringify({ figures, fixed })); }
 // On GitHub another machine measures at once when the first could not tell (web.yml, speed-again). When that one cannot either, it is red: not measured is not green.
-if (verdict === 'not measured' && process.env.ANOTHER === 'yes' && process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'slow=yes\n'); else if (verdict !== 'green') process.exitCode = 1;
+// Before going online anything but green is measured on two more machines, and the middle of the three counts (three.ts).
+if (BOTH && verdict !== 'green' && process.env.ANOTHER === 'yes') { if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'over=yes\n'); }
+else if (verdict === 'not measured' && process.env.ANOTHER === 'yes' && process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'slow=yes\n'); else if (verdict !== 'green') process.exitCode = 1;

@@ -1,20 +1,20 @@
 name: Engine in browsers
 on:
   push:
-    branches: [main, build/first, build/ui]
+    branches: [main]
     paths: ['packages/engine/**', 'packages/core/**', 'packages/assistant/**', 'packages/sync/**', 'packages/crypto/**', '.github/workflows/engine.yml']
   workflow_dispatch:
     inputs: { mac: { description: 'The Mac too, whatever changed', type: boolean, default: false } }
 permissions: { contents: read }
 # A newer push stops the run of the one before, but not where work is joined: every team waits for that answer, and it was cut off four times out of seven.
-concurrency: { group: 'engine-${{ github.ref }}', cancel-in-progress: "${{ github.ref != 'refs/heads/build/first' && github.ref != 'refs/heads/build/ui' }}" }
+concurrency: { group: 'engine-${{ github.ref }}', cancel-in-progress: "${{ github.ref != 'refs/heads/main' }}" }
 jobs:
   tabs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy: { fail-fast: false, matrix: { browser: [chromium, webkit, firefox] } }
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: ./.github/actions/packages
       - uses: ./.github/actions/browsers
@@ -32,7 +32,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: ./.github/actions/packages
       - run: node --test packages/engine/test/medicine-life.test.ts
@@ -43,7 +43,7 @@ jobs:
     timeout-minutes: 30
     strategy: { fail-fast: false, matrix: { share: [0, 1, 2, 3] } }
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: ./.github/actions/packages
       - uses: ./.github/actions/browsers
@@ -51,20 +51,20 @@ jobs:
       - run: node packages/engine/tools/breaks.mjs
         env: { SHARE: '${{ matrix.share }}/4' }
   # An Intel Mac: one comes within seconds or a few minutes, where the arm64 ones did not come at all in more than half of our tries (docs/testing.md). It works 8 to 18 minutes, so it runs only when what lies between the engine and the browser's files has changed:
-  # after a push, since the push before. Started by hand on a team's branch, since it left trial/next. By hand anywhere else it always runs, so the joined code meets the Mac.
+  # after a push, since the push before. Started by hand on a team's branch, since it left main. By hand anywhere else it always runs, so the joined code meets the Mac.
   changed:
     runs-on: ubuntu-latest
     outputs: { store: '${{ steps.look.outputs.store }}' }
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0, persist-credentials: false }
       - id: look
         env: { BEFORE: '${{ github.event.before }}', EVENT: '${{ github.event_name }}', BRANCH: '${{ github.ref_name }}', MAC: '${{ inputs.mac }}' }
         run: |
           from=$BEFORE
           if [ "$EVENT" = workflow_dispatch ]; then
-            case "$BRANCH" in build/first|build/ui) team=no ;; build/*) team=yes ;; *) team=no ;; esac
-            if [ "$MAC" = true ] || [ "$team" = no ] || ! from=$(git merge-base origin/trial/next HEAD); then echo store=yes >> "$GITHUB_OUTPUT"; exit 0; fi
+            case "$BRANCH" in build/*) team=yes ;; *) team=no ;; esac
+            if [ "$MAC" = true ] || [ "$team" = no ] || ! from=$(git merge-base origin/main HEAD); then echo store=yes >> "$GITHUB_OUTPUT"; exit 0; fi
           fi
           git cat-file -e "$from" 2>/dev/null || from=HEAD~1
           git diff --quiet "$from" HEAD -- packages/engine/src/worker.ts packages/engine/src/browser.ts packages/engine/src/client.ts packages/engine/vendor packages/engine/e2e || echo store=yes >> "$GITHUB_OUTPUT"
@@ -75,9 +75,9 @@ jobs:
     # The longest of 38 green ones took 19 minutes (23 and 24 December). Three Macs were lost while they built the app: then no limit of a step counts any more, only this one, and with 48 it took 48 (51573114165).
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 24 }
       # Not the shared step for packages: a Mac has no `timeout`.
       - name: Build the app as people get it

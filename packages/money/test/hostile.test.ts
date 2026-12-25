@@ -81,10 +81,15 @@ test('an answer never holds a password, a sealed fact or the text of a file it c
 });
 
 /** pdf.js on another thread, as in the app. Node's worker is not a browser's, so its messages go through a channel. */
-const threadOf = (code: string): Thread & { stopped: boolean; end(): Promise<number> } => {
-  const { port1, port2 } = new MessageChannel(), w = new NodeWorker(code, { eval: true, workerData: { port: port2 }, transferList: [port2] }), t = { port: port1 as unknown as Worker, stopped: false, stop() { t.stopped = true; void w.terminate(); port1.close(); }, end: async () => { port1.close(); return w.terminate(); } }; w.on('error', () => {}); return t;
+const threadOf = (code: string, mb?: number): Thread & { stopped: boolean; end(): Promise<number> } => {
+  const { port1, port2 } = new MessageChannel(), w = new NodeWorker(code, { eval: true, ...(mb ? { resourceLimits: { maxOldGenerationSizeMb: mb } } : {}), workerData: { port: port2 }, transferList: [port2] }), t = { port: port1 as unknown as Worker, stopped: false, stop() { t.stopped = true; void w.terminate(); port1.close(); }, end: async () => { port1.close(); return w.terminate(); } }; w.on('error', () => {}); return t;
 };
-const pdfOn = () => threadOf(`import(${JSON.stringify(import.meta.resolve('pdfjs-dist/legacy/build/pdf.worker.mjs'))}).then(async (m) => { const { port } = require('node:worker_threads').workerData; m.WorkerMessageHandler.initializeFromPort(port); (await import(${JSON.stringify(new URL('../src/work.ts', import.meta.url).href)})).listen(port); })`);
+const file = (x: string) => JSON.stringify(x), beside = (x: string) => file(new URL(x, import.meta.url).href);
+/** Both halves of the reading in a thread, as the app has them. */
+const pdfOn = (mb?: number) => threadOf(`(async () => {
+  const { port } = require('node:worker_threads').workerData;
+  (await import(${file(import.meta.resolve('pdfjs-dist/legacy/build/pdf.worker.mjs'))})).WorkerMessageHandler.initializeFromPort(port); (await import(${beside('../src/work.ts')})).listen(port);
+})()`, mb);
 test('on its own thread the answer is the same, and a file that never ends is ended', async () => {
   const t = pdfOn();
   assert.deepEqual(await quick(accountPdf(small), 8000, { thread: t }), await readPaper(accountPdf(small), { thread: 'here', pack: IN, today: '2027-01-20' })); assert.equal(t.stopped, false); await t.end();

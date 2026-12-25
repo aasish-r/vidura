@@ -68,7 +68,9 @@ export interface Turn {
   futures?: FutureCard[];         // state `choosing`
   gives?: Line;                   // which fund gives way was just answered: it holds from now on, and `change` takes it back
   another?: true;                 // there is another way to show: `choose` with the key `another` draws a new pair in place
-  question?: { text: Line; options: { key: string; label: Text }[] };   // state `asking`: something could not be resolved
+  question?: { text: Line; options: { key: string; label: Text; quiet?: true }[] };   // state `asking`: something could not be resolved
+  /** Its question offers `here`, "I am there now". The page says `why`, asks the phone for leave and for one position, and answers with `placeIs`. A no leaves the hour as it stands. */
+  where?: { place: Id; why: Line };
   lists?: { title: Text; rows: Row[] }[];                               // answers from records
   foot?: Text;                    // where it looked, and what of it went to the model
   could?: { title: Text; say: Text[] }[];                               // "What can you do?": sentences to try. A tap puts one in the bar, and sends nothing
@@ -82,7 +84,7 @@ export interface Turn {
   near?: Text;
   /** Said in a bad moment: it stands in no list, and its page is there only while it is open. The page says when it is left: `putAway`. */
   apart?: true;
-  care?: { /** The emergency number first, and nobody else to call. */ now?: true; stay: Text; danger: Text; calls: { name: Text; tel: string; note?: Text }[]; foot?: Text };   // state `care`: who to call. Fixed words, never from a model
+  care?: { /** The emergency number first, and nobody else to call. */ now?: true; stay: Text; danger: Text; calls: { name: Text; tel: string; note?: Text }[]; foot?: Text; can?: Text };   // state `care`: who to call. Fixed words, never from a model
   mayRing?: true;                 // the question about the hour of a medicine is to ring here. A device that cannot ring says so under it
   ringsOff?: true;                // the line says that notifications are off on this phone. The way to its settings belongs under it
   provisional?: true;             // read without a model; will be read again
@@ -116,12 +118,15 @@ export type Command =
   | { do: 'seal'; kind: string; value: string; over?: true }     // there is room for one of each kind. `over`: yes, take the place of the one that is there
   | { do: 'address'; as: string }                                // sir, madam, a name, or empty for none
   | { do: 'file'; name: string; type: string; bytes: Uint8Array; here?: Go }  // `here`: on a note it is put with that note, and a picture handed over on Notes becomes one. Elsewhere: a statement, a photo, a paper. A statement is read, and may come back with `asks`
+  | { do: 'open'; id: Id }                                       // the file itself, as it was handed over. It comes back as `file`
   | { do: 'read'; id: Id }                                       // read a file that is kept already, such as one shared from another app
   | { do: 'paper'; paper: Id; key: string; option: string }      // the answer to `asks`. The next question, or what was filed, comes back
   | { do: 'connect'; source: 'calendar' | 'health' | 'mail' | 'screen' | 'model' | 'counts'; on: boolean }   // counts: whether this device may answer a question about how Vidura is used, once a week at most. model: whether words may go to one. Nothing goes before a yes
   | { do: 'greet'; said: string }                                // the answer to "How should I address you?" in their own words. ok: false when it is no answer to that: then it is a sentence
   | { do: 'mistake'; at: string; made: string; what: string }   // a mistake of the page's own: the hour, the version, its kind and place (src/fault.ts). It stays on this device
   | { do: 'ringing'; ring: 'yes' | 'ask' | 'no' }                // may this phone ring? The page asks the phone and says it here. It is no record and is not kept
+  | { do: 'placing'; where: 'yes' | 'ask' | 'no' | 'cannot' }    // may this phone know where it is while the app is closed? As `ringing`: said by the page, and no record
+  | { do: 'placeIs'; id: Id; spot: { lat: number; lon: number; net?: string } }   // "I am there now": where a place is, in hundred-thousandths of a degree. The answer never repeats it
   | { do: 'offered'; key: Offer['key']; how: 'seen' | 'taken' | 'no'; turn?: Id }   // what became of an offer. `turn`: the answer it stood under, for a wish. Seen on two days, or answered, it does not come back
   | { do: 'holdBack' }                                           // the answer that would go next stays here
   /** A line to the people who make Vidura. Without `sure` nothing goes: `shown` is what would. With it, exactly these words go. */

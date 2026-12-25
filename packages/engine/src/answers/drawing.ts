@@ -67,6 +67,7 @@ export interface How {
   points?: Point[]; unit?: string;                                                      // a line that is worked out from others, such as all spending
   span?: number;                                                                        // how many days each of those points stands for
   ends?: string[];
+  band?: { lo?: number; hi?: number; text: string };                                    // a lab's own range, behind the line
 }
 export function draw(c: Ctx, t: Thing, over: Stretch, o: How = {}): Drawing | undefined {
   const unit = o.unit ?? t.line!.unit, x = (d: Day) => Math.max(0, Math.min(1, (dayNo(d) - dayNo(over.from)) / (dayNo(over.to) - dayNo(over.from)))), loan = t.line!.kind === 'loan', up = (v: number) => (loan ? -v : v);
@@ -75,17 +76,17 @@ export function draw(c: Ctx, t: Thing, over: Stretch, o: How = {}): Drawing | un
   const own = path(c.s, t, c.today), more = !own && loan && !o.points ? decided(c, t, ps.at(-1)!.v!, over.to) : undefined, plan = own ? own.points.filter((p) => p.day <= over.to) : more && more.length > 1 ? more : undefined;
   // A deposit is a step: nothing until its day, and then all of it.
   const ahead = plan && (own?.shape === 'steps' ? [...plan.flatMap((p, i) => (i ? [{ day: p.day, v: plan[i - 1].v }, p] : [p])), ...(t.target && t.target.by <= over.to && plan.at(-1)!.day < t.target.by ? [{ day: t.target.by, v: plan.at(-1)!.v }] : [])] : plan);
-  const vs = [...ps.map((p) => up(p.v!)), ...(ahead?.map((p) => up(p.v)) ?? []), ...(t.target ? [t.target.value] : [])], lo = Math.min(...vs), hi = Math.max(...vs), y = (v: number) => (hi === lo ? 0.5 : (up(v) - lo) / (hi - lo));
+  const vs = [...ps.map((p) => up(p.v!)), ...(ahead?.map((p) => up(p.v)) ?? []), ...(t.target ? [t.target.value] : []), ...(o.band ? [o.band.lo, o.band.hi].filter((v) => v !== undefined) : [])], lo = Math.min(...vs), hi = Math.max(...vs), y = (v: number) => (hi === lo ? 0.5 : (up(v) - lo) / (hi - lo));
   const months: Drawing['months'] = []; for (let m = monthOf(over.from, 0); m < over.to; m = nextBucket(m, 'month')) months.push({ x: x(m), text: over.to.slice(0, 4) > String(+over.from.slice(0, 4) + 1) ? m.slice(0, 4) : c.f.month(m) });
-  const text = (v: number) => (loan ? L.left(c.f.amount(-v, unit)) : c.f.amount(v, unit)), at = (d: Day) => c.f.day(d, { from: c.today });
+  const text = (v: number) => (loan ? L.left(c.f.amount(-v, unit, { decimals: t.decimals })) : c.f.amount(v, unit, { decimals: t.decimals })), at = (d: Day) => c.f.day(d, { from: c.today });
   const line = was.strokes.map((s) => s.map((p) => ({ x: x(p.day), y: y(p.v!), at: at(p.day), value: text(p.v!) }))), route = ahead?.map((p) => ({ x: x(p.day), y: y(p.v) }));
   const target = t.target && t.target.by <= over.to ? { x: x(t.target.by), y: y(t.target.value), text: targetText(c, t), ...targetParts(c, t) } : undefined;
   const gaps = was.gaps.map((g) => ({ from: x(g.a), to: x(g.b), text: L.noData, said: L.noDataFor(g.from === g.to ? at(g.from) : `${at(g.from)} ${L.paper.to} ${at(g.to)}`, g.from === g.to) }));
   const first = line[0][0], end = line.at(-1)!.at(-1)!, same = ps.length === 1 || first.at === end.at, now = held(t) && !o.points ? standing(c.s, t, c.today) : undefined, of = now?.read && now.read < c.today ? `${end.value}, ${ofDay(c, now)}` : undefined;
   return {
     lived: line, ...(route ? { path: route } : {}), now: x(c.today), months: months.filter((m, i) => m.text !== months[i - 1]?.text), ...(target ? { target } : {}), ...(/^\d{4}$/.test(months[0]?.text ?? '') ? { years: true as const } : {}),
-    marks: placed(c, (o.marks ?? []).filter((m) => m.day >= over.from && m.day < over.to), x, [...line.flat()], route, o.near ?? NEAR), ...(gaps.length ? { gaps } : {}), ...(o.ends ? { ends: o.ends } : {}),
-    said: [of ? same ? `${of}.` : L.wentTo(first.value, first.at, of) : same ? L.standsAt(end.value, end.at) : L.wentFrom(first.value, first.at, end.value, end.at), ...gaps.map((g) => g.said), t.target ? L.aiming(c.f.amount(t.target.value, unit), long(c, t.target.by)) : ''].filter(Boolean).join(' '),
+    marks: placed(c, (o.marks ?? []).filter((m) => m.day >= over.from && m.day < over.to), x, [...line.flat()], route, o.near ?? NEAR), ...(gaps.length ? { gaps } : {}), ...(o.ends ? { ends: o.ends } : {}), ...(o.band ? { band: { from: o.band.lo === undefined ? -0.3 : y(o.band.lo), to: o.band.hi === undefined ? 1.3 : y(o.band.hi), text: o.band.text } } : {}),
+    said: [of ? same ? `${of}.` : L.wentTo(first.value, first.at, of) : same ? L.standsAt(end.value, end.at) : L.wentFrom(first.value, first.at, end.value, end.at), ...gaps.map((g) => g.said), t.target ? L.aiming(c.f.amount(t.target.value, unit, { decimals: t.decimals }), long(c, t.target.by)) : '', o.band ? `${o.band.text.charAt(0).toUpperCase()}${o.band.text.slice(1)}.` : ''].filter(Boolean).join(' '),
   };
 }
 /** Where the line stands at a moment, between two of its points. */
@@ -107,7 +108,7 @@ function best(c: Ctx, t: Thing, from: Day, ps: Point[]): Point[] {
   let top = standing(c.s, t, addDays(bucketOf(from, 'week'), -1))?.v ?? -Infinity;
   return ps.map((p) => { if (p.v === null) return p; top = Math.max(top, p.v); return { ...p, v: top }; });
 }
-const targetParts = (c: Ctx, t: Thing) => { const u = t.line!.unit, a = t.line!.shape === 'mean' ? ' a day' : '', day = shortDate(c, t.target!.by), value = c.f.amount(t.target!.value, u, { short: true }); return { value, amount: `${value}${a}`, day, full: `${c.f.amount(t.target!.value, u)}${a} · ${day}` }; };
+const targetParts = (c: Ctx, t: Thing) => { const u = t.line!.unit, a = t.line!.shape === 'mean' ? ' a day' : '', day = shortDate(c, t.target!.by), value = c.f.amount(t.target!.value, u, { short: true, decimals: t.decimals }); return { value, amount: `${value}${a}`, day, full: `${c.f.amount(t.target!.value, u, { decimals: t.decimals })}${a} · ${day}` }; };
 export const targetText = (c: Ctx, t: Thing): string => { const p = targetParts(c, t); return `${p.amount} · ${p.day}`; };
 /** 14 March, without the day of the week. */
 export const long = (c: Ctx, d: Day): string => c.f.day(d, { long: true, from: c.today }).replace(/^\S+ /, '');

@@ -5,6 +5,7 @@ export { sentField, isSent, type Taken } from './taken.ts';
 export * from './merge.ts';
 export { goodName } from './shape.ts';
 export * from './time.ts';
+export * from './places.ts';
 export * from './repeat.ts';
 export * from './dose.ts';
 export * from './futures.ts';

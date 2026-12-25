@@ -1,5 +1,5 @@
 // Everything a person can do without saying it. Each is one change, so each is one undo.
-import { addDays, canon, type Day, digitsOf, doseName, type Effect, EVENED, type Future, type Happening, type Id, isDose, isMoney, isNight, planWeek, type Rec, sameDose, span, type Thing, wall, goesBy } from '@vidura/core';
+import { addDays, canon, type Day, digitsOf, doseName, type Effect, EVENED, type Future, type Happening, type Id, isDose, isMoney, isNight, planWeek, type Rec, sameDose, span, spotOf, type Thing, wall, goesBy } from '@vidura/core';
 import type { Asks } from '@vidura/assistant';
 import type { Command, Done } from './api.ts';
 import { guessed, record, waysOf, waysToPlace } from './answers/bell.ts';
@@ -7,6 +7,7 @@ import { nameOf, nextDay, spent, turnNow } from './answers/rows.ts';
 import { stopLine } from './answers/tasks.ts';
 import { cardLines, ON_CARD } from './answers/known.ts';
 import { spoken, weekday } from './format.ts';
+import { goesWithPaper } from './answers/lab.ts';
 import { L } from './lines.ts';
 import { replyOf, WENT, wentMark } from './reply.ts';
 import { bothParts, partsBack } from './both-parts.ts';
@@ -159,7 +160,8 @@ export const goesWith = (c: Ctx, id: Id): Id[] => {
   const t = c.s.find(id), funds = t?.line?.kind === 'fund' ? [id] : t?.role === 'goal' || t?.role === 'project' ? c.s.things('line').filter((l) => l.parent === id && l.line!.kind === 'fund').map((l) => l.id) : [];
   // A deposit for a goal that is forgotten would leave the account every month, for nothing. What was put in has moved and stays, and so does the line that it lies on.
   const deposits = deposited(c, id).map((r) => r.id), ahead = deposits.flatMap((x) => c.s.touching(x).filter((h) => h.thing === x && h.state === 'planned').map((h) => h.id)), empty = funds.filter((x) => x !== id && !c.s.touching(x).some((h) => h.state === 'done'));
-  const hours = [...(t?.line?.unit === 'dose' ? c.s.things('rhythm').filter((r) => r.serves === id).map((r) => r.id) : []), ...deposits, ...ahead, ...empty];
+  const report = t?.role === 'file' ? goesWithPaper(c, id) : [];
+  const hours = [...report, ...(t?.line?.unit === 'dose' ? c.s.things('rhythm').filter((r) => r.serves === id).map((r) => r.id) : []), ...deposits, ...ahead, ...empty];
   const all = [id, ...hours, ...[id, ...hours].flatMap((x) => around(c, x))]; return t ? [...new Set([...all, ...forgottenWith(c, all)])].filter((x) => x !== id) : [];
 };
 /** What is put into a goal, or into the line of its money, again and again. */
@@ -171,7 +173,7 @@ const ago = (c: Ctx, change: string): boolean => { const all = [...c.s.history].
 /** The name of what an undo left alone, because somebody has changed it since. */
 const named = (c: Ctx, ids: Id[]): string[] => [...new Set(ids.flatMap((id) => { const r = c.s.get(id); return r ? ['role' in r ? r.name : nameOf(c.s, r)] : []; }))];
 
-export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'read' | 'paper' | 'export' | 'forgetEverything' | 'leaveHere' | 'choose' | 'readOlder' | 'putAway' | 'greet' | 'offered' | 'ringing' | 'mistake' | 'holdBack' | 'tell' }>): Done {
+export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'open' | 'read' | 'paper' | 'export' | 'forgetEverything' | 'leaveHere' | 'choose' | 'readOlder' | 'putAway' | 'greet' | 'offered' | 'ringing' | 'placing' | 'mistake' | 'holdBack' | 'tell' }>): Done {
   const id = 'id' in cmd ? cmd.id : undefined, t = id ? c.s.find(id) : undefined;
   switch (cmd.do) {
     case 'undo': { const undone = c.s.numberOf(cmd.change); const all = ago(c, undone) ? [] : together(c, undone); if (!all.length || all.some((x) => ago(c, x))) return { ok: false, line: L.tooOld };
@@ -217,6 +219,14 @@ export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'read'
       return { ...save(c, [next]), go: { to: 'note', id: next.id } };
     }
     case 'address': return save(c, [addressed(c, cmd.as)]);
+    // Learned, a place is a record of its own and no longer a part of the sentence that first named it: an Undo or a correction there must not make Vidura ask again.
+    case 'placeIs': {
+      if (t?.role !== 'place') return nothing; const { from: _, ...rest } = t, { lat, lon, net } = cmd.spot,
+        // Its new id is worked out from the one it leaves, so that two devices that learn one place apart write one record.
+        next: Thing = { ...rest, ...(t.spot ? {} : { id: [...t.id].reverse().join(''), made: c.now }), spot: { lat, lon, ...(net ? { net } : {}) } }; if (!spotOf(next)) return nothing;
+      const mine = next.id === t.id ? [] : [...c.s.haps()].filter((h) => h.byPlace?.place === t.id && h.state === 'planned').map((h) => ({ ...h, byPlace: { ...h.byPlace!, place: next.id } }));
+      return { ...save(c, [next, ...mine, ...(next.id === t.id ? [] : [{ id: t.id, gone: true as const }])]), line: L.placeKnown(t.name) };
+    }
     case 'connect': { const at = `reads:${cmd.source}`, old = c.s.find(at); return save(c, [{ ...(old ?? { id: at, role: 'service' as const, by: c.w.me, via: 'said' as const, name: cmd.source, made: c.now }), state: cmd.on ? 'open' : 'dropped',
       // Which device answers is the one whose yes was the last. A yes on a second device says the same as the first, so it needs a mark of its own, or both would answer.
       ...(cmd.source === 'counts' && cmd.on ? { text: c.id() } : {}) } as Thing]); }

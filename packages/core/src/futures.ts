@@ -235,4 +235,3 @@ export function ways(w: World, p: Proposal, o: { flexible?: boolean; tries?: num
 export const choose = (s: Store, by: Id, f: Future, from?: Id) => s.commit(by, f.does, { ...(from ? { from } : {}), say: f.label });
 /** A question that needs both, or all: true when each named person's own yes is there, and nobody has said no. */
 export const agreed = (s: Store, q: Thing): boolean => { const said = [...s.haps()].filter((h) => h.act === 'answer' && h.thing === q.id); return (q.question?.yesOf ?? []).every((p) => said.some((h) => h.by === p && h.text === 'yes')) && !said.some((h) => h.text === 'no'); };
-export const slackDays = (due: Day, day: Day) => dayNo(due) - dayNo(day);

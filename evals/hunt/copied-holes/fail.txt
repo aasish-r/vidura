@@ -1,0 +1,4 @@
+b write p 0,c jot p 0,c peek p 2,a late q 1,c leave p 1,b late p 0,b fold p 1,a write p 0,b jot q 3,a copy q 0
+a write q 0,a fold p 0,a hole p 1,b jot p 0,c round p 0,b round p 0,a leave p 0,c spoil p 2,b write q 1,b fold q 0,b jot p 3,b copy q 2,a fold p 0,b write q 1
+a write q 0,a fold p 0,a hole p 1,b jot p 0,c round p 0,b round p 0,a leave p 0,b hole p 1,c late q 3,a fold q 1,b cut q 3,c hole q 1,c leave q 1,b jot q 0,a hole q 1,a reopen q 1,b jot q 2,b forget p 2,a write q 3,b fold q 3,b hole q 2,a join q 3,a write q 2,a copy q 0
+a write p 0,a write q 0,a fold p 0,a hole p 1,c copy p 1,b fold p 1,a spoil q 2,c hole q 2,c spoil q 3,c round p 2,a write p 2,a leave q 2,b cut q 3,b copy p 3,a late q 3,a fold q 1,b spoil p 2,c cut p 2

@@ -199,6 +199,10 @@ export const LINES = table({
   cannotRing: { en: 'This page cannot ring, so I cannot call you then.', hi: 'Yeh page baj nahi sakta, isliye us waqt yaad dilana yahan se nahi hoga.' },
   ringsOff: { en: 'Notifications are off, so I cannot call you then.', hi: 'Notifications band hain, isliye us waqt yaad dilana yahan se nahi hoga.' },
   remindWhat: { en: 'What shall I remind you of then?', hi: 'Us waqt kya yaad dilana hai?' },
+  turned: { en: 'Kept on this device. Our server turned me away. That is ours to mend, and I will try again.', hi: 'Isi device par rakh liya. Hamare server ne mana kar diya. Yeh hamari galti hai, dobara koshish hogi.' },
+  busy: { en: 'Kept on this device. The reader is busy. I will try again by myself.', hi: 'Isi device par rakh liya. Padhne wala abhi vyast hai. Apne aap dobara koshish hogi.' },
+  onlyCan: { en: 'I only want to know what you can do', hi: 'Bas yeh jaanna hai ki aap kya kar sakte hain' },
+  shut: { en: 'Kept on this device. I could not reach the server that reads, and I try again.', hi: 'Isi device par rakh liya. Padhne wale server tak baat nahi pahunchi, phir koshish hogi.' },
   whichDay: { en: 'Which day, for {thing}?', hi: '{thing} kis din?' },
   /** One number that could be a sum, in a sentence that nobody read. */
   spentIt: { en: '{sum}: did you spend it?', hi: '{sum}: kya yeh kharch hue?' },
@@ -554,7 +558,11 @@ export function fillAddress(line: string, address: string): string {
 }
 /** One of Vidura's fixed sentences. The compiler knows which words each one needs. */
 export function say<K extends LineKey>(key: K, slots: { [S in Slots<K>]: string }, me: Voice): string {
-  const e: Entry = LINES[key], text = sentence(key, me.other) || (me.lang === 'hi' && e.hi) || e.en, filled = fillAddress(text, me.address);
+  const e: Entry = LINES[key]; return spoken(sentence(key, me.other) || (me.lang === 'hi' && e.hi) || e.en, slots, me);
+}
+/** The same for a line that lies in a file of its own, because few sentences need it (place-lines.ts). */
+export function spoken(text: string, slots: { [s: string]: string }, me: Voice): string {
+  const filled = fillAddress(text, me.address);
   return upper(filled.replace(/\{(\w+)\}/g, (_, k) => (slots as Record<string, string>)[k] ?? '')).replace(/([.?])\.$/, '$1');
 }
 

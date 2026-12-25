@@ -45,6 +45,7 @@ function About({ about }: { about: string }) {
       {v && <Group title={COPY.toldMe} rows={told} />}
       {v?.worked && <Group title={COPY.workedAfresh} rows={v.worked} />}
       {v?.all && !whole.value && <div class="gutter"><Button look="text" onClick={() => { whole.value = true; }}>{v.all}</Button></div>}
+      {v?.places && <section class="gutter group"><Rows>{v.places.map((p) => <li key={p.id} class="row list-row"><span class="row-in">{p.name}</span><Forget ask={p.ask} look="text" onYes={() => run({ do: 'forget', id: p.id })} /></li>)}</Rows></section>}
       {v && about === 'before' && <Group rows={v.before} />}
       {v?.foot && <FootNote>{v.foot}</FootNote>}
     </Page>

@@ -32,9 +32,10 @@ export function fit(d: Draft, h: Happening, l: Line, account: Id, unit: string, 
   if (l.ref && known.some((r) => clash(r, l.ref!))) return 'no';
   if (l.n < 0 && (h.effects.some((e) => e.thing === d.find('cash', unit) && e.n! < 0) || (onlySaid(h) && /\bcash\b/i.test(nameOf(d, h))))) return 'no';                      // cash she mentions is never a line on a bank's paper
   // What she called it says which payment it is only until a bank has told of it. After that the bank's own words do: her "books" may turn out to have been the tea.
+  const hers = h.via === 'said' && h.state === 'done' && (h.from ?? []).some((s) => s.words && s.at !== undefined);
   // Asked last: most payments have another figure, and comparing names is what takes the time.
-  let by: boolean | undefined; const hers = h.via === 'said' && h.state === 'done' && (h.from ?? []).some((s) => s.words && s.at !== undefined), same = () => by ??= (!hers && alike(nameOf(d, h), l.payee, noise(d))) || (h.from ?? []).some((s) => s.words && (s.words === l.words || alike(s.words, l.payee, noise(d))));
-  if (told.length && !(told.length === 1 && h.effects.filter((e) => e.kind === 'moves' && d.isHeld(e.thing)).length > 1)) return !!l.at && told.some((s) => s.at === atOf(l)) && (here === l.n || foreign(h, l, unit)) && same() ? 'yes' : 'no';
+  let knows: boolean | undefined; const same = () => knows ??= (!hers && alike(nameOf(d, h), l.payee, noise(d))) || (h.from ?? []).some((s) => s.words && (s.words === l.words || alike(s.words, l.payee, noise(d))));
+  if (told.length && !(told.length === 1 && h.effects.filter((e) => e.kind === 'moves' && d.isHeld(e.thing)).length > 1)) return !!l.at && told.some((s) => s.at === atOf(l)) && same() && (here === l.n || foreign(h, l, unit)) ? 'yes' : 'no';
   if (h.state === 'planned') return planned(d, h, l, account, unit, same);
   // The bank writes on the day and books on that day or later. A line that was booked before the payment was made is another payment.
   const daysOf = (as: Source['as']) => (h.from ?? []).flatMap((s) => (s.as === as && s.at !== undefined ? [s.at.slice(0, 10)] : [])), mailed = daysOf('bank mail'), booked = daysOf('statement'); if ((as === 'statement' && mailed.some((x) => l.day < x)) || (as === 'bank mail' && booked.some((x) => l.day > x))) return 'no';

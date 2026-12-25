@@ -2,15 +2,16 @@ name: Web app
 run-name: "Web app${{ inputs.only && inputs.only != 'all' && format(', only {0}', inputs.only) || '' }}"
 on:
   push:
-    branches: [main, build/first, build/ui]          # where work is joined. A team tests on its own machine (docs/testing.md) and starts this by hand when it needs it
+    branches: [main]          # where work is joined. A team tests on its own machine (docs/testing.md) and starts this by hand when it needs it
     paths: ['.github/actions/**', 'apps/web/**', 'apps/front/**', 'packages/**', 'workers/**', 'docs/design/tokens.json', '.github/workflows/web.yml', 'package-lock.json']
   workflow_dispatch:
     inputs:
       sealed: { description: 'Sealed facts, twenty times over', type: boolean, default: false }
       only: { description: 'One part and not all ten machines. The name of the run says so, and it does not count as the whole', type: choice, options: [all, speed, world, pictures, breaks], default: all }
+      strict: { description: 'Speed as before going online: every limit is taken for a fair machine, and a red is measured on two more', type: boolean, default: false }
 permissions: { contents: read }
 # A newer push stops the run of the one before, but not where work is joined: every team waits for that answer, and it was cut off four times out of seven.
-concurrency: { group: "web-${{ github.ref }}${{ inputs.only != 'all' && inputs.only || '' }}", cancel-in-progress: "${{ github.ref != 'refs/heads/build/first' && github.ref != 'refs/heads/build/ui' }}" }
+concurrency: { group: "web-${{ github.ref }}${{ inputs.only != 'all' && inputs.only || '' }}", cancel-in-progress: "${{ github.ref != 'refs/heads/main' }}" }
 jobs:
   # Each browser on a machine of its own.
   pictures:
@@ -19,7 +20,7 @@ jobs:
     timeout-minutes: 35
     strategy: { fail-fast: false, matrix: { browser: [chromium, webkit], half: [1, 2] } }
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: ./.github/actions/packages
       - run: node apps/web/tools/colours.ts
@@ -37,10 +38,10 @@ jobs:
         if: ${{ !cancelled() && matrix.half == 1 }}
         working-directory: apps/web
         run: npx vite build && npm run size
-      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with: { name: 'pictures-${{ matrix.browser }}-${{ matrix.half }}', path: apps/web/pictures, retention-days: 3, if-no-files-found: ignore }
-      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with: { name: 'traces-${{ matrix.browser }}-${{ matrix.half }}', path: apps/web/test-results, retention-days: 7, if-no-files-found: ignore }
   # Both browsers' pictures together, and beside the drawn ones, also when a test was red.
@@ -50,26 +51,26 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: ./.github/actions/packages
       - uses: ./.github/actions/browsers
         with: { names: 'chromium' }
         timeout-minutes: 17
-      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { pattern: 'pictures-*', path: apps/web/pictures, merge-multiple: true }
       - run: node e2e/sheet.mjs
         working-directory: apps/web
-      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: pictures, path: apps/web/pictures, retention-days: 14 }
   # A life of 50,000 records on a slowed processor: opening, a tick, the first sentence, and what the engine holds. Alone on its machine.
   speed:
     if: ${{ !inputs.only || inputs.only == 'all' || inputs.only == 'speed' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    outputs: { slow: '${{ steps.measure.outputs.slow }}' }
+    outputs: { slow: '${{ steps.measure.outputs.slow }}', over: '${{ steps.measure.outputs.over }}' }
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: ./.github/actions/packages
       - run: npx vite build --mode pictures
@@ -80,7 +81,10 @@ jobs:
       - run: npm run speed
         id: measure
         working-directory: apps/web
-        env: { ANOTHER: 'yes', BOTH_WAYS: "${{ (github.ref_name == 'main' || github.ref_name == 'build/first') && 'yes' || 'no' }}" }
+        env: { ANOTHER: 'yes', BOTH_WAYS: "${{ inputs.strict && 'yes' || 'no' }}", FIGURES: figures/1.json }
+      - if: ${{ inputs.strict }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: speed-1, path: apps/web/figures, retention-days: 3 }
   # The first machine was too slow to judge a figure over its limit. So another one measures, at once and with the same limits, and its word counts: too slow as well is red.
   speed-again:
     needs: speed
@@ -88,7 +92,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: ./.github/actions/packages
       - run: npx vite build --mode pictures
@@ -98,7 +102,39 @@ jobs:
         timeout-minutes: 17
       - run: npm run speed
         working-directory: apps/web
-        env: { BOTH_WAYS: "${{ (github.ref_name == 'main' || github.ref_name == 'build/first') && 'yes' || 'no' }}" }
+        env: { BOTH_WAYS: 'no' }
+  # Before going online, and something was over its limit on a fair machine: two more machines measure, and the middle of the three counts (decision 073).
+  speed-more:
+    needs: speed
+    if: needs.speed.outputs.over == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy: { fail-fast: false, matrix: { machine: [2, 3] } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/packages
+      - run: npx vite build --mode pictures
+        working-directory: apps/web
+      - uses: ./.github/actions/browsers
+        with: { names: 'chromium webkit' }
+        timeout-minutes: 17
+      - run: npm run speed
+        working-directory: apps/web
+        env: { ANOTHER: 'yes', BOTH_WAYS: 'yes', FIGURES: 'figures/${{ matrix.machine }}.json' }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: 'speed-${{ matrix.machine }}', path: apps/web/figures, retention-days: 3 }
+  speed-middle:
+    needs: [speed, speed-more]
+    if: ${{ !cancelled() && needs.speed.outputs.over == 'yes' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { pattern: 'speed-*', merge-multiple: true, path: figures }
+      - run: node apps/web/e2e/speed/three.ts figures
   # Breaks one rule at a time and expects its test to fail.
   breaks:
     if: ${{ !inputs.only || inputs.only == 'all' || inputs.only == 'breaks' }}
@@ -106,7 +142,7 @@ jobs:
     timeout-minutes: 45
     strategy: { fail-fast: false, matrix: { include: [{ place: usual, share: 0/2 }, { place: usual, share: 1/2 }, { place: world, share: 0/2 }, { place: world, share: 1/2 }] } }
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: ./.github/actions/packages
       - uses: ./.github/actions/browsers
@@ -121,7 +157,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: ./.github/actions/packages
       - uses: ./.github/actions/browsers
@@ -131,7 +167,7 @@ jobs:
         working-directory: apps/web
       - name: Nothing from outside runs or is reached, on the page as Pages serves it
         run: npm run build -w @vidura/web && npm run build -w @vidura/front && node apps/front/test/outside.mjs chromium webkit
-      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with: { name: world-traces, path: apps/web/test-results, retention-days: 7, if-no-files-found: ignore }
   # Sealed facts, twenty times over: when asked for by hand, or in the commit message. Five servers of their own, because each look through
@@ -142,7 +178,7 @@ jobs:
     timeout-minutes: 20
     strategy: { fail-fast: false, matrix: { share: [1, 2, 3, 4, 5] } }
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: ./.github/actions/packages
       - uses: ./.github/actions/browsers
@@ -150,6 +186,6 @@ jobs:
         timeout-minutes: 17
       - run: npx vite build && npm run world -- --project chromium -g sealed --repeat-each 4
         working-directory: apps/web
-      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with: { name: 'sealed-traces-${{ matrix.share }}', path: apps/web/test-results, retention-days: 7, if-no-files-found: ignore }

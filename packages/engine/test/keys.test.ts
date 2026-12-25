@@ -485,6 +485,11 @@ test('the hour of the night does not matter to who sealed it and when, or to the
     for (const x of [a, b]) { t.time = Date.parse(now); for (const r of (await panRow(x)).apart!) assert.match(r.note, new RegExp(`, ${was} at \\d\\d:`), now); const seen = JSON.stringify([await x.e.once('devices', {}), await x.e.once('sealed', {}), await status(x)]); assert.ok(!/tomorrow/i.test(seen), now); assert.match((await status(x)).copy!, was === 'today' ? /: \d\d:\d\d\.?$/ : /: yesterday, /, now); }
   }
 });
+test('at half past midnight, when the day has not turned yet, what has just happened is of today and never of tomorrow', async () => {
+  const { t, a, b, paper } = await apart(); t.time = Date.parse('2027-01-14T19:00:00Z'); assert.ok((await sealPan(a, paper, ONE)).ok); assert.ok((await sealPan(b, paper, TWO)).ok); for (const x of [a, b]) { x.d.cut = false; await round(x); } await round(a, b, a);
+  for (const x of [a, b]) { for (const r of (await panRow(x)).apart!) assert.match(r.note, /, today at 00:3\d$/); assert.ok(!/[Tt]omorrow/.test(JSON.stringify([await x.e.once('devices', {}), await x.e.once('sealed', {}), await status(x)]))); }
+  await a.e.say('Remind me to water the plants'); const [task] = [...a.e.store.things()].filter((x) => x.role === 'task'); assert.ok(task); await a.e.run({ do: 'tick', id: task.id, done: true }); assert.deepEqual((await a.e.once('task', { id: task.id }))!.facts?.filter((f) => f.label === 'Done').map((f) => f.value), ['Today']);
+});
 test('two devices that seal a number of the same kind while apart: both are kept on both, in either order, the page says where and when, the bell holds it without the number, and she chooses with the lock', async () => {
   for (const first of ['a', 'b'] as const) {
     const { t, a, b, paper } = await apart(), before = new Map([[a, (await status(a)).bell], [b, (await status(b)).bell]]); assert.ok((await sealPan(a, paper, ONE)).ok); t.time += 3_600_000; assert.ok((await sealPan(b, paper, TWO)).ok);

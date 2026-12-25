@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import * as playwright from 'playwright';
 import { serve } from './serve.mjs';
 
-const kind = process.argv[2], server = await serve(8811), url = 'http://localhost:8811/packages/engine/e2e/page.html'; let failed = 0;
+const kind = process.argv[2], server = await serve(0), url = `http://localhost:${server.address().port}/packages/engine/e2e/page.html`; let failed = 0;
 /** Each line as it happens, so a run that hangs still shows how far it came. */
 const say = (line) => process.stdout.write(`${line}\n`); say(kind);
 const ctx = await playwright[kind].launchPersistentContext(mkdtempSync(join(tmpdir(), 'tabs-')));

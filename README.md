@@ -23,9 +23,9 @@ Each state three times: `phone-light`, `phone-dark`, `wide`.
 | `13-in-the-bell` | A look that nobody answered |
 | `14-hours-said` | "I work Monday to Friday, 10 to 6" |
 | `15-plain-task` | A plain task is filed at once, with "See how it fits" |
-| `16-nothing-else-known` | An empty plan: the page asks what else is promised. **For the owner's yes** |
+| `16-nothing-else-known` | An empty plan: the page asks what else is promised, and nothing beside it |
 | `17-ravi-told` | "Ravi's draft, 4 hours, by Wednesday" was said on that page |
 | `18-and-a-dentist` | "Dentist on Monday at 11 am" as well |
 | `19-nothing-else-said` | "Nothing else" |
 
-Pictures 10 to 15 are of `build/look-waits`, an empty app and the real clock of the day. 16 to 19 are of `build/look-empty`, which waits for that yes.
+Pictures 10 to 15 are of `build/look-waits`, an empty app and the real clock of the day. 16 to 19 are of `build/look-empty`, with the lead's four changes in it.

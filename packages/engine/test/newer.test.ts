@@ -1,12 +1,15 @@
 // A newer Vidura on another device wrote something that this one would misread. It leaves it alone, says so, and never destroys it.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { type Happening, type Rec, Store, type Thing } from '@vidura/core';
+import { FORMAT, type Happening, type Rec, Store, type Thing } from '@vidura/core';
 import { IST, meera, NOW } from '@vidura/core/demo';
 import { createEngine } from '../src/host.ts';
 import { load, save } from '../src/saved.ts';
 import { ALL } from './every-view.ts';
 import { nodeSql } from './node-sql.ts';
+
+/** One more than this version understands. */
+const NEXT = FORMAT + 1;
 
 const at = () => NOW * 60_000, base = { clock: at, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', me: 'meera' };
 /** The laptop is newer. What it writes reaches the phone, which is the older one, as a change. */
@@ -16,11 +19,11 @@ function two(...recs: (Rec | ((s: Store) => Rec))[]) {
   return { phone, laptop, change, e: createEngine({ ...base, records: phone }) };
 }
 const LINE = 'A newer Vidura wrote it. Update this one, and it is shown.';
-const marked = (id: string) => (s: Store): Rec => ({ ...s.get(id)!, format: 2, later: { evening: '20:00' } }) as unknown as Rec;
+const marked = (id: string) => (s: Store): Rec => ({ ...s.get(id)!, format: NEXT, later: { evening: '20:00' } }) as unknown as Rec;
 const same = (a: Store, b: Store, id: string) => assert.deepEqual(a.recs.get(id), b.recs.get(id));
 
 test('a record that a newer Vidura marked is in no page, the bell says why, and nothing offers to destroy it', async () => {
-  const { e, phone, laptop } = two({ id: 'zebra', role: 'rhythm', name: 'Zebra tablets', by: 'meera', via: 'said', rule: { freq: 'day', from: '2026-12-01', at: '08:00' }, format: 2 });
+  const { e, phone, laptop } = two({ id: 'zebra', role: 'rhythm', name: 'Zebra tablets', by: 'meera', via: 'said', rule: { freq: 'day', from: '2026-12-01', at: '08:00' }, format: NEXT });
   assert.equal(phone.find('zebra'), undefined); assert.ok(!phone.between('2026-12-17', '2026-12-17').some((h) => h.thing === 'zebra'), 'a rule that is half understood gives no days');
   for (const [view, inputs] of ALL) for (const input of inputs) await e.once(view as 'day', input as never);
   const row = (await e.once('bell', {})).questions.find((q) => q.id === 'aside:newer')!; assert.match(row.title, /Zebra tablets/); assert.equal(row.asks!.text, LINE); assert.deepEqual(row.asks!.options, []);
@@ -29,7 +32,7 @@ test('a record that a newer Vidura marked is in no page, the bell says why, and 
   same(phone, laptop, 'zebra'); e.stop();
 });
 test('many of them are one line, and a broken one beside them can still be forgotten', async () => {
-  const n = (i: number): Rec => ({ id: `new${i}`, role: 'note', name: `Later ${i}`, by: 'meera', via: 'said', format: 2 + i }), { e, phone } = two(...Array.from({ length: 7 }, (_, i) => n(i)), { id: 'bad', role: 'note', name: 'Broken', text: 4, by: 'meera', via: 'said' } as unknown as Rec);
+  const n = (i: number): Rec => ({ id: `new${i}`, role: 'note', name: `Later ${i}`, by: 'meera', via: 'said', format: NEXT + i }), { e, phone } = two(...Array.from({ length: 7 }, (_, i) => n(i)), { id: 'bad', role: 'note', name: 'Broken', text: 4, by: 'meera', via: 'said' } as unknown as Rec);
   const rows = (await e.once('bell', {})).questions.filter((q) => q.id.startsWith('aside:')); assert.deepEqual(rows.map((r) => [r.id, r.asks!.options.length]), [['aside:newer', 0], ['aside:bad', 1]]);
   assert.equal(rows[0].title, 'Seven records cannot be shown: "Later 0", "Later 1", "Later 2".'); assert.match(rows[0].asks!.text, /wrote them/);
   assert.equal((await e.run({ do: 'paper', paper: 'bad', key: 'aside', option: 'forget' })).ok, true); assert.equal(phone.aside().length, 7); e.stop();
@@ -50,7 +53,7 @@ test('a sentence about something only a newer Vidura can read opens every page a
 });
 test('an undo here leaves alone what a newer Vidura has marked since, and says so', async () => {
   const phone = meera(), laptop = new Store('zzzz', at), e = createEngine({ ...base, records: phone }), made = phone.commit('meera', [{ id: 'tea', role: 'note', name: 'Tea', by: 'meera', via: 'said' }, { id: 'jam', role: 'note', name: 'Jam', by: 'meera', via: 'said' }]);
-  laptop.join(phone.snapshot()); phone.receive(laptop.commit('meera', [{ ...laptop.thing('tea'), format: 2 }]));
+  laptop.join(phone.snapshot()); phone.receive(laptop.commit('meera', [{ ...laptop.thing('tea'), format: NEXT }]));
   const d = await e.run({ do: 'undo', change: made.at }); assert.equal(d.line, LINE); assert.equal(phone.get('jam'), undefined); assert.ok(!phone.recs.get('tea')!.gone); same(phone, laptop, 'tea'); e.stop();
 });
 test('the mark holds after a restart, and is gone when the newer Vidura takes it away', async () => {

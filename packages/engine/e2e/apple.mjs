@@ -5,16 +5,16 @@ import { serve } from './serve.mjs';
 let files = 0, last = ''; const calm = quiet(), opening = {};
 /** A slow opening is no fault, but it shall never be a riddle: which locks there are, how many files were asked for so far, and which was the last. */
 const slow = (r) => process.stdout.write(`      ${r.on} step ${r.n}, ${(r.ms / 1000).toFixed(1)} s: ${JSON.stringify(r.slow)} · ${files} files asked for, the last ${last}\n`);
-const seen = {}, ended = {}, woke = {}, server = await serve(8811, (r) => { if ('awake' in r) { woke[r.on]?.(r); return; } if (r.slow) { seen[r.on] ??= []; slow(r); opening[r.on] = r.slow === 'ready' ? undefined : r; return; } opening[r.on] = undefined; seen[r.on] = [...seen[r.on] ?? [], r]; if (r.last) ended[r.on]?.(); }, (q) => { if (q.url !== '/result') { files++; last = q.url; calm.heard(); } return false; }); let failed = 0;
+const seen = {}, ended = {}, woke = {}, server = await serve(0, (r) => { if ('awake' in r) { woke[r.on]?.(r); return; } if (r.slow) { seen[r.on] ??= []; slow(r); opening[r.on] = r.slow === 'ready' ? undefined : r; return; } opening[r.on] = undefined; seen[r.on] = [...seen[r.on] ?? [], r]; if (r.last) ended[r.on]?.(); }, (q) => { if (q.url !== '/result') { files++; last = q.url; calm.heard(); } return false; }); let failed = 0;
 const say = (ok, name, note = '') => { if (!ok) failed++; process.stdout.write(`${ok ? 'ok   ' : 'FAIL '} ${name}${note ? ` · ${note}` : ''}\n`); };
 for (const on of process.argv.slice(2)) {
-  const url = `http://localhost:8811/packages/engine/e2e/self.html?on=${on}`, done = new Promise((r) => { ended[on] = () => r(true); });
+  const url = `http://localhost:${server.address().port}/packages/engine/e2e/self.html?on=${on}`, done = new Promise((r) => { ended[on] = () => r(true); });
   // Slow is waited for, as long as something is still being asked for. An opening for which nothing is fetched any more, and which is not ready either, stands still.
   const stands = new Promise((r) => { setInterval(() => { if (opening[on] && calm.seconds >= (opening[on].slow.locks === 'no answer' ? BUSY : STILL)) r('still'); }, 500).unref(); });
   // A simulator is asked first whether its browser answers at all (awake.mjs). When it does not, nothing of ours was opened, and the run is red under that name.
   if (on === 'ios') {
     let said = false; const awake = new Promise((r) => { woke[on] = (x) => { said = true; process.stdout.write(`      ${on}: the browser ${x.awake ? 'answers' : 'does not answer yet'} when it is asked for its locks, ${(x.ms / 1000).toFixed(1)} s\n`); if (x.awake) r(true); }; });
-    await visit(on, `http://localhost:8811/packages/engine/e2e/awake.html?on=${on}&to=${encodeURIComponent(url)}`, () => said);
+    await visit(on, `http://localhost:${server.address().port}/packages/engine/e2e/awake.html?on=${on}&to=${encodeURIComponent(url)}`, () => said);
     if (!await Promise.race([awake, new Promise((r) => { setTimeout(r, AWAKE, false).unref(); })])) { say(false, 'the simulator is awake', `its browser did not answer in ${AWAKE / 1000} seconds when it was asked for its locks. Nothing of ours was opened`); continue; }
   } else await visit(on, url, () => seen[on]);
   // The five minutes are the page's. They begin when the address was taken: on 23 December the simulator needed all but half a minute of them before it opened anything.

@@ -33,12 +33,12 @@ function arrive(next: Step, to: Place) {
   batch(() => { place.value = to; cameFrom.value = next.from; over.value = next.over === true; });
 }
 
-/** `stay`: the page changes by itself while somebody writes in the bar, so what lies over it stays. */
-export function go(where: Place, how: { replace?: boolean; stay?: boolean } = {}) {
+/** `stay`: the page changes by itself while somebody writes in the bar, so what lies over it stays. `still`: only a part of the page changes, so it is not scrolled and the focus stays where it is. */
+export function go(where: Place, how: { replace?: boolean; stay?: boolean; still?: boolean } = {}) {
   const to = built(where);
   if (same(to, place.value) && !over.value) { window.scrollTo(0, 0); return; }
   if (!over.value) scrolls.set(step.key, window.scrollY);
-  arrival = { moved: true };
+  arrival = how.still ? undefined : { moved: true };
   if (!how.replace) links.set(step.key, address(to));
   const stay = how.stay && over.value;
   const depth = step.depth - (over.value ? 1 : 0);                 // what lies over the page is not a step of its own

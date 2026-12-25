@@ -1,12 +1,12 @@
 import { signal } from '@preact/signals';
 import type { FunctionComponent } from 'preact';
-import { useLayoutEffect, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { COPY } from './copy.ts';
 import { emptied, failed, known, run, status, stillHere, tookBack } from './engine.ts';
 import { inShell } from './offline.ts';
 import { Announcer } from './parts/announce.tsx';
 import { CannotShow, Safe, TryAgain } from './parts/cannot-show.tsx';
-import { Words, wide } from './parts/frame.tsx';
+import { Standing, Words, wide } from './parts/frame.tsx';
 import { LoadAgain } from './parts/load-again.tsx';
 import { Button, Forget } from './parts/words.tsx';
 import { go, over, place, uncover } from './router.ts';
@@ -44,12 +44,33 @@ const SCREENS: { [K in Exclude<PlaceName, Left>]: ScreenFor<K> } = {
   track: TrackScreen, goal: GoalScreen, line: LineScreen, entries: EntriesScreen, haveOwe: HaveOweScreen, health: HealthScreen,
 };
 
-function Screen() {
-  const at = place.value;
-  if (wide.value && (at.to === 'today' || at.to === 'day')) return <WeekScreen day={at.to === 'day' ? at.day : undefined} />;
+/** On a wide page the week stands beside every day, so choosing one is no other page.
+ *  One thing's page never becomes another's: an open form or an Undo would then act on the wrong record. */
+const keyOf = (at: Place) => (wide.value && (at.to === 'today' || at.to === 'day') ? 'beside the week' : 'id' in at ? `${at.to} ${at.id}` : at.to);
+/** A page that has nothing to show after this long comes all the same. */
+const LONGEST = 1000;
+/** What may show a number, a key or a code goes the moment it is left. */
+const GOES = new Set<PlaceName>(['sealed', 'recovery', 'devices', 'device', 'link', 'enter']);
+/** The page that was opened, and until it has something to show the one before it. An engine that is busy for a moment, as after the first day, left the screen empty meanwhile. */
+function Screens() {
+  const at = place.value, key = keyOf(at), opened = useRef({ key, n: 0 }), stands = useRef({ n: 0, at, full: false }), [, again] = useState(0);
+  // Every opening is a new one, also of the page that still stands because the next has not come: it may have to ask again, or have something to put away.
+  if (key !== opened.current.key) opened.current = { key, n: opened.current.n + 1 };
+  const { n } = opened.current;
+  // What is not drawn itself has nothing to keep.
+  if (n === stands.current.n) stands.current.at = at; else if (!stands.current.full || GOES.has(stands.current.at.to)) stands.current = { n, at, full: false };
+  const now = stands.current, coming = n !== now.n, swap = () => { if (opened.current.n === n && stands.current.n !== n) { stands.current = { n, at, full: false }; again((x) => x + 1); } };
+  useEffect(() => { if (!coming) return; const t = setTimeout(swap, LONGEST); return () => { clearTimeout(t); }; }, [coming, n]);
+  const here = { is: coming ? 'leaving' as const : 'here' as const, drawn(yes: boolean) { if (stands.current.n === now.n) stands.current.full = yes; } };
+  return <>
+    <Standing.Provider key={now.n} value={here}><Screen at={now.at} /></Standing.Provider>
+    {coming && <Standing.Provider key={n} value={{ is: 'coming', drawn(yes) { if (yes) swap(); } }}><Screen at={at} /></Standing.Provider>}
+  </>;
+}
+function Screen({ at }: { at: Place }) {
+  if (wide.value && (at.to === 'today' || at.to === 'day')) return <WeekScreen day={at.to === 'day' ? at.day : undefined} beside />;
   const Here = SCREENS[at.to as keyof typeof SCREENS] as FunctionComponent<{ at: Place }>;
-  // One thing's page never becomes another's: an open form or an Undo would then act on the wrong record.
-  return <Here key={'id' in at ? `${at.to} ${at.id}` : at.to} at={at} />;
+  return <Here key={keyOf(at)} at={at} />;
 }
 
 /** Whoever pressed Tab last works by keyboard, until they press something. It is known before the browser moves on, so the way is open already for the first Tab. */
@@ -108,7 +129,7 @@ export function App() {
       <div key="page" class={`${laptop ? 'laptop' : 'phone'}${first ? ' beginning' : ''}${faded ? ' faded' : ''}`} inert={faded} onFocusIn={() => { if (open) uncover(); }}>
         {laptop && <header key="words"><span class="wordmark">Vidura</span><Words /></header>}
         {laptop && <section key="day" class="day-side" aria-label="The day"><Safe of={at}><DayScreen at={at.to === 'day' ? at : { to: 'today' }} /></Safe></section>}
-        <main key="main">{tookBack.value && !first && <p class="undone took-back" dir="auto">{tookBack.value}</p>}<CannotShow />{first ? <Safe key="first"><FirstMinute /></Safe> : <><CameBack /><AskedCard /><Safe key="screen" of={at}><Screen /></Safe></>}</main>
+        <main key="main">{tookBack.value && !first && <p class="undone took-back" dir="auto">{tookBack.value}</p>}<CannotShow />{first ? <Safe key="first"><FirstMinute /></Safe> : <><CameBack /><AskedCard /><Safe key="screen" of={at}><Screens /></Safe></>}</main>
       </div>
       <Announcer key="heard" />
       {!wide.value && <SayBar key="bar" />}

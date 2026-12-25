@@ -1,10 +1,10 @@
 // The frame round a screen: the four words, the way back, and putting the page where it was left.
 import { signal } from '@preact/signals';
-import type { ComponentChildren } from 'preact';
-import { useLayoutEffect, useRef } from 'preact/hooks';
+import { type ComponentChildren, createContext } from 'preact';
+import { useContext, useLayoutEffect, useRef } from 'preact/hooks';
 import { COPY, NAMES, PAGES, WORDS } from '../copy.ts';
 import { status } from '../engine.ts';
-import { back, cameFrom, place, settle } from '../router.ts';
+import { back, cameFrom, go, place, settle } from '../router.ts';
 import { type Place, parentOf, type Word, wordOf } from '../routes.ts';
 import { beginning } from '../say/first.ts';
 import { opens } from '../screens/left.ts';
@@ -28,14 +28,19 @@ function intoRow(link: Element) {
   row.scrollLeft += Math.min(0, own.left - room.left) + Math.max(0, own.right - room.right);
 }
 
+/** Where a page is on its way. `coming`: it is opened and has nothing to show yet, so the one before it stands and this one is not seen. `leaving`: another one is coming. `drawn` says whether there is something on it. */
+export const Standing = createContext<{ is: 'here' | 'coming' | 'leaving'; drawn(yes: boolean): void }>({ is: 'here', drawn() {} });
+
 /** Everything a screen draws sits in a Page. `ready` turns true when its records are there.
  *  The window is called after the place, or after a `date`. That name goes into the browser's history, so nothing out of a record is ever in it. */
 export function Page({ ready, date, look = '', opening, children }: { ready: boolean; date?: string; look?: string; opening?: (page: HTMLElement) => number; children: ComponentChildren }) {
-  const page = useRef<HTMLDivElement>(null);
+  const page = useRef<HTMLDivElement>(null), { is, drawn } = useContext(Standing);
   const name = beginning.value ? COPY.first.title : date ?? nameOf(place.value);
   useLayoutEffect(() => {
     const own = page.current;
     if (!own || own.closest('.day-side')) return;                  // on a laptop the day is always there, and what was opened is beside it
+    if (is !== 'leaving') drawn(ready);
+    if (is !== 'here') return;                                     // its name, its place and its first line belong to the page that is seen
     document.title = `${name} · ${BASE}`;
     const came = ready ? settle(opening?.(own)) : undefined;
     // Someone who listens to the page hears its first line, not the bar above it. Coming back, they go on from the link they had opened.
@@ -44,7 +49,7 @@ export function Page({ ready, date, look = '', opening, children }: { ready: boo
     (link ?? own.querySelector<HTMLElement>('[data-lead]'))?.focus({ preventScroll: true });
     if (link) intoRow(link);
   });
-  return <div class={`page-in${look}`} ref={page} aria-busy={!ready}>{children}</div>;
+  return <div class={`page-in${look}`} ref={page} aria-busy={!ready} hidden={is === 'coming'} inert={is === 'leaving'}>{children}</div>;
 }
 
 const Waiting = ({ count }: { count: number }) => (
@@ -71,11 +76,12 @@ export function Words() {
 export const TopBar = () => (wide.value ? null : <div class="top-bar"><Words /></div>);
 
 /** For an opened thing. The name is where the person came from, so the arrow never surprises. */
-export function BackBar({ right }: { right?: ComponentChildren }) {
-  const from = cameFrom.value ?? parentOf(place.value);
+/** `home`: not to where this was opened from, but to the day, and this page is no longer on the way back. */
+export function BackBar({ right, home }: { right?: ComponentChildren; home?: boolean }) {
+  const from: Place = home ? { to: 'today' } : cameFrom.value ?? parentOf(place.value);
   return (
     <nav class="back-bar" aria-label="Back">
-      <button type="button" onClick={back}><Chevron to="left" /><span>{nameOf(from)}</span></button>
+      <button type="button" onClick={home ? () => go({ to: 'today' }, { replace: true }) : back}><Chevron to="left" /><span>{nameOf(from)}</span></button>
       {right && <span class="right">{right}</span>}
     </nav>
   );

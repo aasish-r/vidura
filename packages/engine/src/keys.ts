@@ -4,6 +4,7 @@
 import { type Bytes, newLinkSecret, parseRecovery, PRF_INPUT, unb64, b64, TooNew } from '@vidura/crypto';
 import { Fault, Forgotten, LinkFailed, Offline, Outdated, Refused, Removed, Resting, SaidNo, Shut, Unopenable } from '@vidura/sync';
 import type { Id } from '@vidura/core';
+import { K } from './keys-lines.ts';
 import { L } from './lines.ts';
 import { own, type OwnLock } from './own-lock.ts';
 import type { Vault } from './vault.ts';
@@ -86,15 +87,15 @@ const MINUTE = 60_000;
 /** Why it did not work, in words a person can use. Undefined: a mistake of ours. */
 function why(e: unknown): string | undefined {
   if (e instanceof Offline) return L.keys.offline;
-  if (e instanceof Resting) return L.keys.resting;
-  if (e instanceof SaidNo) return L.keys.saidNo;
-  if (e instanceof LinkFailed) return L.keys.notFound;
-  if (e instanceof Forgotten) return L.keys.forgotten;
-  if (e instanceof Removed) return L.keys.removed;
-  if (e instanceof Outdated || e instanceof TooNew) return L.keys.update;
-  if (e instanceof Fault) return L.keys.fault;
-  if (e instanceof Unopenable) return L.keys.sealedLost;
-  if (e instanceof Refused) return ({ code: L.keys.code, lone: L.keys.lone, full: L.keys.tooMany, unknown: L.keys.notOurs, gone: L.keys.forgotten, taken: L.keys.notFound } as Record<string, string>)[e.why] ?? L.keys.fault;
+  if (e instanceof Resting) return K.resting;
+  if (e instanceof SaidNo) return K.saidNo;
+  if (e instanceof LinkFailed) return K.notFound;
+  if (e instanceof Forgotten) return K.forgotten;
+  if (e instanceof Removed) return K.removed;
+  if (e instanceof Outdated || e instanceof TooNew) return K.update;
+  if (e instanceof Fault) return K.fault;
+  if (e instanceof Unopenable) return K.sealedLost;
+  if (e instanceof Refused) return ({ code: K.code, lone: K.lone, full: K.tooMany, unknown: K.notOurs, gone: K.forgotten, taken: K.notFound } as Record<string, string>)[e.why] ?? K.fault;
   return undefined;
 }
 
@@ -110,7 +111,7 @@ export function keysOf(o: KeysOf) {
   const opens = (v: Vault, id: Id | undefined): boolean => v.account.holders.some((h) => h.id === id && h.sealed);
 
   /** This device is in. Are the records? If copying stopped on the way, that is what is said, and not that they need a connection. */
-  const came = (v: Vault, all: string): string => { const why = v.stopped(); return v.copied() !== undefined ? all : why ? `${L.keys.inside} ${why}` : L.keys.coming; };
+  const came = (v: Vault, all: string): string => { const why = v.stopped(); return v.copied() !== undefined ? all : why ? `${K.inside} ${why}` : L.keys.coming; };
 
   const whole = (v: Vault) => (v.copied() !== undefined && !v.stopped() ? { whole: true as const } : {});
 
@@ -118,7 +119,7 @@ export function keysOf(o: KeysOf) {
     const v = await o.vault(); if (v.account.vault) { o.invite.set(undefined); return { ok: true }; }
     o.invite.set(code);
     try { await v.account.begin(code); } catch (e) {
-      if (e instanceof Offline || e instanceof Resting) return { ok: true, line: L.keys.inviteWaits };
+      if (e instanceof Offline || e instanceof Resting) return { ok: true, line: K.inviteWaits };
       if (!(e instanceof Outdated)) o.invite.set(undefined);         // the newer Vidura uses it
       throw e;
     }
@@ -134,72 +135,72 @@ export function keysOf(o: KeysOf) {
       case 'ask': return { ok: true, ask: { ...(account.vault ? { user: account.vault } : {}), input: PRF_INPUT, ...(account.guarded ? { first: true as const } : {}) } };
       case 'finger': {
         const by = s.with ?? s.paper; if (!by) return { ok: false };
-        if (s.paper !== undefined && !parseRecovery(s.paper)) return { ok: false, line: L.keys.mistyped };
-        if (!await account.unlock(by)) return { ok: false, line: s.with && !s.with.prf ? L.keys.noSecret : L.keys.notOurs };
+        if (s.paper !== undefined && !parseRecovery(s.paper)) return { ok: false, line: K.mistyped };
+        if (!await account.unlock(by)) return { ok: false, line: s.with && !s.with.prf ? K.noSecret : K.notOurs };
         clearTimeout(timer); timer = setTimeout(() => { account.shut(); }, MINUTE); (timer as { unref?(): void }).unref?.(); return { ok: true };
       }
       case 'passkey': {
         const none = !account.holders.some((h) => !h.unsure && h.kind !== 'device'), made = await account.addPasskey({ create: async () => s.made, get: async () => null }); shut(v);
         // Whoever makes the first lock in order to let a device in has just touched it. A second touch of the same lock would prove nothing more. K1's conditions stand at `waiting`.
         if (made && s.goOn && none) { waiting = { secret: s.goOn, by: s.made }; const mine = waiting, late = setTimeout(() => { if (waiting === mine) waiting = undefined; }, MINUTE); (late as { unref?(): void }).unref?.(); }
-        if (!made) return { ok: false, line: L.keys.noSecret }; const { stays } = s.made; o.changed('ring'); if (stays !== undefined) o.kept(made.id, stays); void v.go();
-        const line = stays ? L.keys.lockedHere : stays === false ? L.keys.locked : L.keys.lockedSomewhere; return { ok: true, line: opens(v, made.id) ? line : `${line} ${L.keys.withoutSealed}`, ...(stays ? { stays: true as const } : {}) };
+        if (!made) return { ok: false, line: K.noSecret }; const { stays } = s.made; o.changed('ring'); if (stays !== undefined) o.kept(made.id, stays); void v.go();
+        const line = stays ? K.lockedHere : stays === false ? K.locked : K.lockedSomewhere; return { ok: true, line: opens(v, made.id) ? line : `${line} ${K.withoutSealed}`, ...(stays ? { stays: true as const } : {}) };
       }
       case 'paper': {
         const paper = await account.newPaper(); shut(v); o.changed('ring'); void v.go();
-        return { ok: true, paper, ...(opens(v, account.holders.find((h) => h.unsure)?.id) ? {} : { line: L.keys.withoutSealed }) };
+        return { ok: true, paper, ...(opens(v, account.holders.find((h) => h.unsure)?.id) ? {} : { line: K.withoutSealed }) };
       }
       case 'wait': case 'stop': {
-        const stopped = s.step === 'wait' ? await account.askPaper() : await account.stopPaper(); o.changed('ring'); void v.go(); if (stopped === false) return { ok: false, line: L.keys.madeAlready };
-        return { ok: true, line: s.step === 'stop' ? L.keys.stoppedIt : L.keys.waits };
+        const stopped = s.step === 'wait' ? await account.askPaper() : await account.stopPaper(); o.changed('ring'); void v.go(); if (stopped === false) return { ok: false, line: K.madeAlready };
+        return { ok: true, line: s.step === 'stop' ? K.stoppedIt : K.waits };
       }
-      case 'renew': { try { await account.renew(true); } finally { shut(v); } o.changed('joined'); await v.go(); return { ok: true, line: L.keys.renewed }; }
+      case 'renew': { try { await account.renew(true); } finally { shut(v); } o.changed('joined'); await v.go(); return { ok: true, line: K.renewed }; }
       case 'wrote': {
         // Without a connection it is remembered, and done with the next round.
-        try { await account.wroteDown(); } catch (e) { if (e instanceof Refused && e.why === 'unknown') return { ok: false, line: L.keys.tooLate }; if (!(e instanceof Offline || e instanceof Resting)) throw e; }
+        try { await account.wroteDown(); } catch (e) { if (e instanceof Refused && e.why === 'unknown') return { ok: false, line: K.tooLate }; if (!(e instanceof Offline || e instanceof Resting)) throw e; }
         o.changed('ring'); void v.go(); return { ok: true };
       }
-      case 'goOn': return await v.goOn() ? { ok: true, line: L.keys.wentOn } : { ok: false, line: L.keys.failed };
-      case 'again': return await v.again() ? { ok: true, line: L.keys.again } : { ok: false, line: L.keys.still };
+      case 'goOn': return await v.goOn() ? { ok: true, line: K.wentOn } : { ok: false, line: L.keys.failed };
+      case 'again': return await v.again() ? { ok: true, line: K.again } : { ok: false, line: K.still };
       case 'enter': {
-        if (account.vault) return { ok: false, line: L.keys.already };
-        if (s.paper !== undefined && !parseRecovery(s.paper)) return { ok: false, line: L.keys.mistyped };
+        if (account.vault) return { ok: false, line: K.already };
+        if (s.paper !== undefined && !parseRecovery(s.paper)) return { ok: false, line: K.mistyped };
         const inside = s.with ? await account.enterWithPasskey({ create: async () => s.with!, get: async () => s.with! }) : await account.enterWithPaper(s.paper ?? '');
-        if (!inside) return { ok: false, line: s.with ? L.keys.noSecret : L.keys.notOurs };
+        if (!inside) return { ok: false, line: s.with ? K.noSecret : K.notOurs };
         o.invite.set(undefined); o.changed('joined'); await v.go();
-        return { ok: true, line: came(v, L.keys.back(o.upTo())), ...whole(v) };
+        return { ok: true, line: came(v, K.back(o.upTo())), ...whole(v) };
       }
       case 'code': { const secret = b64(newLinkSecret()); return { ok: true, secret, link: `${o.base}/link#${secret}` }; }
       case 'link': {
-        end(); let secret: Bytes; try { secret = unb64(s.secret); } catch { return { ok: false, line: L.keys.notFound }; } if (secret.length !== 32) return { ok: false, line: L.keys.notFound };
+        end(); let secret: Bytes; try { secret = unb64(s.secret); } catch { return { ok: false, line: K.notFound }; } if (secret.length !== 32) return { ok: false, line: K.notFound };
         const stop = new AbortController(), side = account.vault ? 'old' as const : 'new' as const; linking = { stop, side }; const mine = linking;
         if (touched && side === 'old') await account.unlock(touched);
         try { const { digits, yes, no } = side === 'old' ? await account.linkOther(secret, stop.signal).then((x) => ({ digits: x.digits, yes: x.letIn, no: x.refuse as () => Promise<unknown> })) : await account.linkHere(secret, stop.signal).then((x) => ({ digits: x.digits, yes: x.come, no: x.refused as () => Promise<unknown> }));
         shut(v); if (linking !== mine) return { ok: false }; mine.yes = yes; mine.no = no; return { ok: true, digits: `${digits.slice(0, 3)} ${digits.slice(3)}`, side }; } finally { if (touched) shut(v); }
       }
       case 'yes': {
-        const mine = linking; if (!mine?.yes) return { ok: false, line: L.keys.notFound }; mine.said = true; await mine.yes(); if (linking === mine) linking = undefined;
-        o.changed(mine.side === 'new' ? 'joined' : 'ring'); await v.go(); return { ok: true, line: mine.side === 'old' ? L.keys.letIn : came(v, L.keys.joined), ...(mine.side === 'new' ? whole(v) : { me: account.holders.find((h) => h.me)!.id }) };
+        const mine = linking; if (!mine?.yes) return { ok: false, line: K.notFound }; mine.said = true; await mine.yes(); if (linking === mine) linking = undefined;
+        o.changed(mine.side === 'new' ? 'joined' : 'ring'); await v.go(); return { ok: true, line: mine.side === 'old' ? K.letIn : came(v, K.joined), ...(mine.side === 'new' ? whole(v) : { me: account.holders.find((h) => h.me)!.id }) };
       }
       // Whoever goes away while the digits stand there has not said yes either, and the other device need not wait for them. After a yes nothing is said against it.
-      case 'no': { const mine = linking; end(); shut(v); if (mine?.side === 'old' && !mine.said) void mine.no?.().catch(() => { /* then it waits, as long as the code is good */ }); return { ok: true, line: L.keys.nothingOpened }; }
-      case 'whether': { const mine = linking; if (mine?.side !== 'new' || !mine.no) return { ok: false }; const no = await mine.no().catch(() => false); if (!no || linking !== mine || mine.said) return { ok: false }; end(); return { ok: false, line: L.keys.saidNo }; }
+      case 'no': { const mine = linking; end(); shut(v); if (mine?.side === 'old' && !mine.said) void mine.no?.().catch(() => { /* then it waits, as long as the code is good */ }); return { ok: true, line: K.nothingOpened }; }
+      case 'whether': { const mine = linking; if (mine?.side !== 'new' || !mine.no) return { ok: false }; const no = await mine.no().catch(() => false); if (!no || linking !== mine || mine.said) return { ok: false }; end(); return { ok: false, line: K.saidNo }; }
       case 'remove': {
         const kind = account.holders.find((h) => h.id === s.id)?.kind; let whole: boolean;
         try { whole = await account.remove([s.id]); } finally { shut(v); }
-        o.changed('ring'); void v.go(); return whole ? { ok: true, line: kind === 'device' ? L.keys.shutOut : L.keys.wayGone } : { ok: false, need: 'finger', line: L.keys.sealedLeft };
+        o.changed('ring'); void v.go(); return whole ? { ok: true, line: kind === 'device' ? K.shutOut : L.keys.wayGone } : { ok: false, need: 'finger', line: K.sealedLeft };
       }
       case 'hear': { await v.go(); return { ok: true }; }
-      case 'keep': { try { return await o.settle(s.kind, s.key) ? { ok: true, line: L.keys.chosen } : { ok: false, line: L.keys.sealedLost }; } finally { shut(v); } }
-      case 'afresh': { try { await account.sealAnew(); } finally { shut(v); } o.changed('ring'); void v.go(); return account.sealedGone ? { ok: false, line: L.keys.failed } : { ok: true, line: L.keys.begunAfresh }; }
-      case 'show': { const { half } = account; try { const got = await o.reveal(s.kind); return got ? { ok: true, ...got } : { ok: false }; } catch (e) { if (half && e instanceof Shut) return { ok: false, need: 'finger', line: L.keys.withoutSealed }; throw e; } finally { shut(v); } }
+      case 'keep': { try { return await o.settle(s.kind, s.key) ? { ok: true, line: K.chosen } : { ok: false, line: K.sealedLost }; } finally { shut(v); } }
+      case 'afresh': { try { await account.sealAnew(); } finally { shut(v); } o.changed('ring'); void v.go(); return account.sealedGone ? { ok: false, line: L.keys.failed } : { ok: true, line: K.begunAfresh }; }
+      case 'show': { const { half } = account; try { const got = await o.reveal(s.kind); return got ? { ok: true, ...got } : { ok: false }; } catch (e) { if (half && e instanceof Shut) return { ok: false, need: 'finger', line: K.withoutSealed }; throw e; } finally { shut(v); } }
     }
   }
   /** Every line about keys goes out here, and here it gets the word for the lock in this person's hand. */
   const worded = (b: KeyBack): KeyBack => (b.line ? { ...b, line: own(b.line, o.own) } : b), told = async (s: KeyStep): Promise<KeyBack> => {
       try { return await step(s); } catch (e) {
         if (e instanceof Shut) return { ok: false, need: 'finger' };
-        if (e instanceof Outdated || e instanceof TooNew) return { ok: false, line: o.app ? L.keys.updateApp : L.keys.update, outdated: true };
+        if (e instanceof Outdated || e instanceof TooNew) return { ok: false, line: o.app ? K.updateApp : K.update, outdated: true };
         return { ok: false, line: why(e) ?? L.keys.failed, ...(e instanceof Refused && e.why === 'lone' ? { lone: true as const } : {}), ...(e instanceof Refused && e.why === 'code' ? { used: true as const } : {}) };
       }
     };

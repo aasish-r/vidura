@@ -6,12 +6,13 @@ import { nameOf } from './answers/rows.ts';
 import type { Go } from './api.ts';
 import { upper } from './format.ts';
 import { L } from './lines.ts';
+import { broughtForward } from './near.ts';
 import { fallsOn, openHours, rings } from './open-hour.ts';
-import type { Agenda, Entry } from './phone.ts';
+import type { Agenda, Circle, Early, Entry } from './phone.ts';
 import type { Ctx } from './views/types.ts';
 
 /** How far ahead. A reminder asked for on Monday must ring on Friday, also when the app is not opened in between. */
-const DAYS = 21;
+export const DAYS = 21;
 const HALF = 30 * 60_000, HOURS = 3_600_000;
 /** When something that ends today is brought up, if it has no hour. The later one is for what was only said during the day. */
 const LAST_DAY = ['10:00', '18:00'];
@@ -47,7 +48,7 @@ export function ringsAt(c: Ctx, h: Happening): Wall | undefined {
 }
 
 export function agendaOf(c: Ctx): Agenda {
-  const zone = c.w.zone, ms = (w: string) => instant(w, zone) * 60_000, now = c.w.now * 60_000, last = addDays(c.today, DAYS), entries: Entry[] = [], over = new Set<string>();
+  const zone = c.w.zone, ms = (w: string) => instant(w, zone) * 60_000, now = c.w.now * 60_000, last = addDays(c.today, DAYS), entries: Entry[] = [], over = new Set<string>(), circles = new Map<string, Circle>(), early: Early[] = [];
   const known = (id: Id | undefined, h?: Happening) => h?.moves?.at(-1)?.at ?? c.s.find(id)?.made ?? '';
 
   // Medicines ring on one device only, or someone could take a second tablet.
@@ -88,7 +89,8 @@ export function agendaOf(c: Ctx): Agenda {
   // What the person gave an hour to.
   for (const h of c.s.between(c.today, last)) {
     const t = c.s.find(h.thing), when = isDose(c.s, h) ? undefined : ringsAt(c, h); if (!t || !when || known(t.id, h) >= when) continue;
-    entries.push(plain(t.role === 'task' ? t.id : h.id, span(h.when, zone)![0] * 60_000, nameOf(c.s, h), c.f.clock(when), when, { to: 'task', id: t.id }, t.does?.some((e) => isMoney(e.unit)) ? L.paid : 'Done'));
+    const of = t.role === 'task' ? t.id : h.id, at = (start: Wall, ms: number): Entry => ({ ...plain(of, ms, nameOf(c.s, h), c.f.clock(start), start, { to: 'task', id: t.id }, t.does?.some((e) => isMoney(e.unit)) ? L.paid : 'Done'), ...(h.byPlace ? { exact: true } : {}) });
+    const ring = at(when, span(h.when, zone)![0] * 60_000), by = broughtForward(c, h, when, ring, last, (start) => at(start, ms(start))); entries.push(...by?.entries ?? [ring]); if (by) { circles.set(by.circle.id, by.circle); early.push(...by.early); }
   }
 
   // What ends today and has no hour of its own.
@@ -105,5 +107,6 @@ export function agendaOf(c: Ctx): Agenda {
   for (const h of c.s.between(addDays(c.today, -1), c.today)) if (h.slot && h.state !== 'planned' && !c.s.find(h.thing)?.serves) over.add(h.id);
   // The last thing on the list says that the list has ended. Silence would look like "nothing to take".
   if (end) entries.push(again(end, last));
-  return { entries: entries.filter((e) => e.until > now).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1)), over: [...over].sort() };
+  const stands = new Set(entries.filter((e) => e.until > now).map((e) => e.id)), near = early.filter((e) => stands.has(e.entry)).sort((a, b) => (a.entry < b.entry ? -1 : 1));
+  return { entries: entries.filter((e) => e.until > now).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1)), over: [...over].sort(), ...(near.length ? { places: { circles: [...circles.values()].filter((x) => near.some((e) => e.circle === x.id)).sort((a, b) => (a.id < b.id ? -1 : 1)), early: near } } : {}) };
 }

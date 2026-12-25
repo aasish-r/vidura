@@ -16,7 +16,7 @@ const LANES = [
   { world: [{ in: web, run: ['npx', ['vite', 'build']] }, { in: web, run: playwright('-c', 'e2e/world/world.config.ts') }, { in: web, run: node('e2e/breaks.mjs', 'world') }, { run: node('evals/personas/rehearse.mjs') }, { run: node('evals/personas/rehearse-second.mjs') },
     // Nothing from outside runs or is reached, on the page as Pages serves it.
     { run: npm('build', '-w', '@vidura/web') }, { run: npm('build', '-w', '@vidura/front') }, { run: node('apps/front/test/outside.mjs', 'chromium', 'webkit') }],
-    engine: [...['chromium', 'webkit'].flatMap((b) => [{ run: node('packages/engine/e2e/tabs.mjs', b) }, { run: node('packages/engine/e2e/left.mjs', b) }, { run: node('packages/engine/e2e/forget.mjs', b) }, { run: node('packages/engine/e2e/papers/run.mjs', b) }]), { run: node('packages/engine/tools/breaks.mjs') }, { run: node('workers/count-breaks.mjs') }] },
+    engine: [...['chromium', 'webkit'].flatMap((b) => [{ run: node('packages/engine/e2e/tabs.mjs', b) }, { run: node('packages/engine/e2e/left.mjs', b) }, { run: node('packages/engine/e2e/forget.mjs', b) }, { run: node('packages/engine/e2e/silent.mjs', b) }, { run: node('packages/engine/e2e/papers/run.mjs', b) }]), { run: node('packages/engine/tools/breaks.mjs') }, { run: node('workers/count-breaks.mjs') }] },
   { check: [{ run: npm('check') }, { run: node('tools/safe/breaks.mjs') }],
     evals: [['run.mjs', 'gold', '--by'], ['run.mjs', 'reader', '--show', '--min', '1'], ['run.mjs', 'recorded', '--set', 'all', '--show', '--by', '--min', '0.92'], ['spoken.mjs', 'recorded', '--show', '--min', '0.9'], ['small.mjs', 'recorded']]
       .map(([file, ...a]) => ({ run: node(`evals/assistant/${file}`, ...a) })).concat([
@@ -80,4 +80,4 @@ if (git('rev-parse', 'HEAD') !== head || !clean()) { console.log('Green, but the
 const line = `Tested-tree: ${tree} ${ALL.filter((n) => green.includes(n)).join(' ')}`;
 git('commit', '--allow-empty', '--quiet', '-m', `Tested on a team's machine [skip ci]\n\n${line}`);
 console.log(`${line}\nIt stands in a commit of its own now. Push it.`);
-try { const n = git('rev-list', '--count', 'HEAD..origin/build/first'); if (n !== '0') console.log(`build/first is ${n} commits ahead of this branch, as far as was last fetched: merge it and test once more before you close.`); } catch { /* not fetched here */ }
+try { const n = git('rev-list', '--count', 'HEAD..origin/main'); if (n !== '0') console.log(`main is ${n} commits ahead of this branch, as far as was last fetched: merge it and test once more before you close.`); } catch { /* not fetched here */ }

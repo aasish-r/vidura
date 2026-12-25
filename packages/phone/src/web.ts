@@ -102,12 +102,12 @@ function opened(): Opened {
 
 const none = () => Object.fromEntries(SOURCES.map((s) => [s, 'cannot'])) as Record<SourceName, Leave>;
 
-export const webPhone = (host: string): Phone => ({
+export const webPhone = (host: string, also: readonly string[] = []): Phone => ({
   kind: 'web',
   start: async () => ({ opened: opened(), facts: 0 }),
   // A ring was tapped while a window was open: the thread that showed it says so.
   on(hear) { const got = ({ data }: MessageEvent<{ ring?: unknown }>) => { if (typeof data?.ring === 'string') hear({ is: 'opened', opened: { by: 'reminder', entry: '', go: data.ring } }); }, w = canRing() ? navigator.serviceWorker : undefined; w?.addEventListener('message', got); return () => { w?.removeEventListener('message', got); }; },
-  speech, passkeys: passkeysOver(sheet, host),
+  speech, passkeys: passkeysOver(sheet, host, also),
   inbox: { take: async () => [], done: async () => {}, bytes: async () => null },
   reminders,
   sources: { leave: async () => none(), ask: async () => none(), read: async () => ({ facts: [], refused: [] }), follow: async () => {} },

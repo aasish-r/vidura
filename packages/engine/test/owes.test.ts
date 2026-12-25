@@ -113,7 +113,7 @@ test('who owes whom is answered from the right side, on every page', async () =>
 });
 test('what one person owes is never the answer about another', async () => {
   const x = start(); await x.say('Kiran owes me 500', lend('500')); for (const a of [ask('P1', 'owe'), ask('P1'), ask('', 'P1 owes')]) { const t = await x.say('How much does Asha owe me?', a); assert.ok(!/500|Kiran/.test(JSON.stringify([t.line, figures(t)])), `${JSON.stringify(a)} ${t.line} ${figures(t)}`); }
-  for (const what of ['Divya', 'owe']) { const t = await x.say('How much does Divya owe me?', ask('Divya', what)); assert.ok(!/500|Kiran/.test(JSON.stringify([t.line, figures(t)])), t.line); } await x.say('I owe Asha 200', borrow('200')); assert.deepEqual(figures(await x.say('Who owes me money?', ask('', 'who owes me money'))).length, 2);
+  for (const what of ['Divya', 'owe', 'owes me']) { const t = await x.say('How much does Divya owe me?', ask('Divya', what)); assert.ok(!/500|Kiran/.test(JSON.stringify([t.line, figures(t)])), t.line); } await x.say('I owe Asha 200', borrow('200')); assert.deepEqual(figures(await x.say('Who owes me money?', ask('', 'who owes me money'))).length, 2);
 });
 test('a loan taken back leaves nobody owing for what came back of it', async () => {
   const x = start(); await x.say('My account has 50000', has('50000')); const t = await x.say('Lent Kiran 5000', lend('5000')); await x.say('Kiran paid back 2000', A('receive', { who: 'P1', amount: '2000' })); assert.deepEqual([x.of('account'), x.of('owed:kiran')], [47_000, 3000]);

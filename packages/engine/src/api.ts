@@ -69,6 +69,8 @@ export interface Turn {
   gives?: Line;                   // which fund gives way was just answered: it holds from now on, and `change` takes it back
   another?: true;                 // there is another way to show: `choose` with the key `another` draws a new pair in place
   question?: { text: Line; options: { key: string; label: Text }[] };   // state `asking`: something could not be resolved
+  /** Its question offers `here`, "I am there now". The page says `why`, asks the phone for leave and for one position, and answers with `placeIs`. A no leaves the hour as it stands. */
+  where?: { place: Id; why: Line };
   lists?: { title: Text; rows: Row[] }[];                               // answers from records
   foot?: Text;                    // where it looked, and what of it went to the model
   could?: { title: Text; say: Text[] }[];                               // "What can you do?": sentences to try. A tap puts one in the bar, and sends nothing
@@ -78,7 +80,11 @@ export interface Turn {
   shows?: { view: 'changed' | 'planned'; in: { change: string } } | { view: 'whatNow'; in: Record<string, never> };
   go?: Go;                        // the page a sentence asked for: "what do you know about me"
   quote?: { intro: Text; words: Text; go?: Go };                        // the person's own words after the last choice like this one
-  care?: { stay: Text; danger: Text; calls: { name: Text; tel: string; note?: Text }[]; foot?: Text };   // state `care`: who to call. Fixed words, never from a model
+  /** Beside "Kept": the way to the care page. Send `choose` with the key `care`. */
+  near?: Text;
+  /** Said in a bad moment: it stands in no list, and its page is there only while it is open. The page says when it is left: `putAway`. */
+  apart?: true;
+  care?: { /** The emergency number first, and nobody else to call. */ now?: true; stay: Text; danger: Text; calls: { name: Text; tel: string; note?: Text }[]; foot?: Text };   // state `care`: who to call. Fixed words, never from a model
   mayRing?: true;                 // the question about the hour of a medicine is to ring here. A device that cannot ring says so under it
   ringsOff?: true;                // the line says that notifications are off on this phone. The way to its settings belongs under it
   provisional?: true;             // read without a model; will be read again
@@ -120,10 +126,13 @@ export type Command =
   /** This browser may ring. Without `at`: the key it needs first, in `Done.key`. `at`: where it is reached, said each time the page opens. null: it may not any more. `page`: the address of the app, for a tap on a ring. */
   | { do: 'ringHere'; at?: { url: string; key: Uint8Array; auth: Uint8Array } | null; page?: string }
   | { do: 'ringing'; ring: 'yes' | 'ask' | 'no' }                // may this device ring? The page asks the phone or the browser and says it here. It is no record and is not kept
+  | { do: 'placing'; where: 'yes' | 'ask' | 'no' | 'cannot' }    // may this phone know where it is while the app is closed? As `ringing`: said by the page, and no record
+  | { do: 'placeIs'; id: Id; spot: { lat: number; lon: number; net?: string } }   // "I am there now": where a place is, in hundred-thousandths of a degree. The answer never repeats it
   | { do: 'offered'; key: Offer['key']; how: 'seen' | 'taken' | 'no'; turn?: Id }   // what became of an offer. `turn`: the answer it stood under, for a wish. Seen on two days, or answered, it does not come back
   | { do: 'holdBack' }                                           // the answer that would go next stays here
   /** A line to the people who make Vidura. Without `sure` nothing goes: `shown` is what would. With it, exactly these words go. */
   | { do: 'tell'; kind: 'wish' | 'word'; words: string; sure?: true }
+  | { do: 'putAway'; turn: Id }                                  // the page of an answer with `apart` was left. Nobody comes back to it
   | { do: 'readOlder' }                                          // the sentences of `Status.older`
   | { do: 'export'; as?: 'page' | 'data' }                       // page: to read in any browser. data: the same records for another program, with the files that were handed over
   | { do: 'leaveHere'; without?: true }                      // this device alone lets go of everything. Not while it is the only way in, and not before all of it is in the locked copy
@@ -153,7 +162,7 @@ export interface Status {
   older?: Line;                                                  // after a yes: sentences from before it wait, and are read only with `readOlder`
   start?: 'hello' | 'say';                                       // the first minute. hello: nobody has said how to be addressed. say: that is answered, and nothing has been said yet
   forgets?: true;                                                // this window keeps nothing after it closes
-  trouble?: 'broken' | 'lost' | 'unreadable' | 'newer' | 'elsewhere' | 'forgetting' | 'held';   // broken: the worker did not load, so nothing works until the page is opened again. lost: this device had records and they are not here now. unreadable: they are here and will not open. newer: a later Vidura wrote them. elsewhere: open in another tab, and still waiting for it. forgetting: everything is being forgotten, here or in another window. held: a window has not let go yet, and the wiping waits for it
+  trouble?: 'broken' | 'lost' | 'unreadable' | 'newer' | 'elsewhere' | 'forgetting' | 'held' | 'silent';   // silent: the browser does not answer about its own store, and is asked again.  broken: the worker did not load, so nothing works until the page is opened again. lost: this device had records and they are not here now. unreadable: they are here and will not open. newer: a later Vidura wrote them. elsewhere: open in another tab, and still waiting for it. forgetting: everything is being forgotten, here or in another window. held: a window has not let go yet, and the wiping waits for it
   moment: Text;                                                  // now, ready to draw: Thursday, 16:40
   bell: number; address: string; initial: string; locale: string; dayAt: Day;
 }

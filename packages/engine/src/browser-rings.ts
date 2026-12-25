@@ -1,4 +1,4 @@
-// A page that is closed cannot ring. So its hours wait at the server, each with a text that only that browser opens, and the browser's maker wakes it (#67, decision 149).
+// A page that is closed cannot ring. So its hours wait at the server, each with a text that only that browser opens, and the browser's maker wakes it (#67, decision 159).
 // Every device of the person writes them, from the same records and for every browser that may ring: what was moved or marked on one does not ring on another.
 import { addDays, type Id, today as dayToday, type Thing, type World, wallAt } from '@vidura/core';
 import { b64, rand, unb64 } from '@vidura/crypto';

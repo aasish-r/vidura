@@ -36,7 +36,8 @@ export function MayGo({ words: w, onYes }: { words: NonNullable<Turn['mayGo']>; 
 }
 
 /** For a sentence nobody will read: one tap that helps and needs no model. On the day it stands beside a row in English, and is in English too. */
-export const MakeTask = ({ turn, words = COPY.mayGo.task }: { turn: string; words?: string }) => <Button small onClick={() => void run({ do: 'choose', turn, key: 'task' })}>{words}</Button>;
+/** `quiet`: behind the way to a person, and never the only thing that looks like a button. */
+export const MakeTask = ({ turn, words = COPY.mayGo.task, quiet }: { turn: string; words?: string; quiet?: boolean }) => <Button {...(quiet ? { look: 'text' as const, class: 'near' } : { small: true })} onClick={() => void run({ do: 'choose', turn, key: 'task' })}>{words}</Button>;
 
 /** What was said before the yes is not covered by it. It is offered, and read only when they say so. */
 export function Older() {

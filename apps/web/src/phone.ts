@@ -11,9 +11,9 @@ import { speaksOften } from './say/spoken.ts';
 import { go } from './router.ts';
 import { address, placeAt } from './routes.ts';
 
-declare const __HOST__: string;
+declare const __HOSTS__: string[];
 /** Passkeys belong to Vidura's address. In the shell the page's own is `localhost`, so there it is the one the app was built for. */
-export const phone: Promise<Phone> = phoneHere('Capacitor' in globalThis ? __HOST__ : location.hostname);
+export const phone: Promise<Phone> = phoneHere('Capacitor' in globalThis ? __HOSTS__[0] : location.hostname, typeof __HOSTS__ === 'undefined' ? [] : __HOSTS__);      // no build made this page: a test on Node
 
 /** The person asked to speak before the page was there, from the tile. The say bar takes it from here. */
 export const askedToSpeak = signal(false);
@@ -33,7 +33,7 @@ export const wantsToRing = signal<number | undefined>(undefined);
 export const silent = signal<'no' | 'cannot' | undefined>(undefined);
 /** Tells the engine what the phone allows, so that no answer promises more. Set once the engine is there. */
 let tell = (_: Leave | undefined): void => {}, may: Leave | undefined;
-// Under a medicine a page says that it cannot, also where it rings for everything else: medicines come there later (149).
+// Under a medicine a page says that it cannot, also where it rings for everything else: medicines come there later (159).
 const hush = (ring: Leave) => { may = ring; tell(ring); silent.value = !shell ? 'cannot' : ring === 'no' || ring === 'cannot' ? ring : undefined; return ring; };
 /** The phone's own page where notifications are switched on again. */
 export const letItRing = async () => (await phone).settings('reminders');

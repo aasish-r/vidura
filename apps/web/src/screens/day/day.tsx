@@ -2,9 +2,9 @@
 
 import { useSignal } from '@preact/signals';
 import type { Go, Out } from '@vidura/engine';
-import { useRef } from 'preact/hooks';
+import { useEffect, useRef } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
-import { run, status, useView } from '../../engine.ts';
+import { run, status, useStill, useView } from '../../engine.ts';
 import { Page, TopBar, wide } from '../../parts/frame.tsx';
 import { Chevron } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
@@ -12,11 +12,12 @@ import { MakeTask, NoRing } from '../../parts/leave.tsx';
 import { announce } from '../../parts/announce.tsx';
 import { OfferCard, useAsks } from '../../parts/offer.tsx';
 import { DayRow, ListRow, NowRow, Rows, SleepBand, StripRow, useMarks } from '../../parts/rows.tsx';
-import { Button, Pair, Said, Voice } from '../../parts/words.tsx';
-import { go } from '../../router.ts';
+import { Button, Pair, Said, useRefused, Voice } from '../../parts/words.tsx';
+import { go, place } from '../../router.ts';
 import type { Place } from '../../routes.ts';
 import { send } from '../../say/say.ts';
-import { focusSay } from '../../say/say-bar.tsx';
+import { focusSay, offer } from '../../say/say-bar.tsx';
+import { toToday } from '../week/choose.ts';
 
 type Day = Out<'day'>;
 
@@ -49,15 +50,19 @@ function RestOfWeek({ rest, day }: { rest: NonNullable<Day['rest']>; day: string
 /** Folded or not is remembered while the app is open, so coming back finds the page as it was. */
 const kept = { open: false };
 
+/** One question, its buttons, and why one of them could not be followed here. */
+const HourAsked = ({ q }: { q: NonNullable<Day['asks']>[number] }) => { const refused = useRefused(); return (
+  <div><p class="label" dir="auto">{q.said}</p><Voice>{q.text}</Voice><Pair>{q.options.map((o) => <Button key={o.key} small onClick={() => void answerHour(q.id, o.key).then((d) => { if (!d.ok && d.line) refused.say(d.line); })}>{o.label}</Button>)}</Pair>{refused.line}</div>
+); };
 /** At what time is this medicine? It stands on top of today until it is answered, and nothing counts as taken or missed before that. */
 const Asks = ({ asks }: { asks: NonNullable<Day['asks']> }) => { useAsks(); return (
   <section class="gutter-card asks about-dose" aria-label={COPY.asksYou}>
-    {asks.map((q) => <div key={q.id}><p class="label" dir="auto">{q.said}</p><Voice>{q.text}</Voice><Pair>{q.options.map((o) => <Button key={o.key} small onClick={() => void answerHour(q.id, o.key)}>{o.label}</Button>)}</Pair></div>)}
+    {asks.map((q) => <HourAsked key={q.id} q={q} />)}
     {asks.some((q) => q.mayRing) && <NoRing />}
   </section>
 ); };
 /** The answer has its page, with what was done and its Undo: a dose that begins tomorrow is nowhere on today. "Another time" is said in the bar, and the question stands until then. */
-const answerHour = async (turn: string, key: string) => { const d = await run({ do: 'choose', turn, key }); if (d.line) announce(d.line); if (key === 'other') focusSay(); else if (d.ok) go({ to: 'turn', id: turn }); };
+const answerHour = async (turn: string, key: string) => { const d = await run({ do: 'choose', turn, key }); if (d.ok && d.line) announce(d.line); if (key === 'other') focusSay(); else if (d.ok) go({ to: 'turn', id: turn }); return d; };
 
 /** The first day has no band for a night that Vidura did not see. A week with nothing in it is not drawn. */
 export function DayBody({ v, day, head = true }: { v: Day; day: string; head?: boolean }) {
@@ -78,6 +83,8 @@ export function DayBody({ v, day, head = true }: { v: Day; day: string; head?: b
         </ol>
         {!head && v.empty && <Voice>{v.empty}</Voice>}
         {v.sleepAfter && <SleepBand parts={[v.sleepAfter.text, v.sleepAfter.note]} />}
+        {v.could && <p class="for-day"><span>{COPY.say} </span><button type="button" onClick={() => void offer(v.could!)}>{v.could}</button></p>}
+        {v.words && <Rows><ListRow row={{ id: 'words', name: COPY.allYouSaid, go: v.words }} /></Rows>}
         {v.rest?.rows.some((r) => r.note) && !wide.value && <RestOfWeek rest={v.rest} day={day} />}
       </div>
     </>
@@ -87,7 +94,8 @@ export function DayBody({ v, day, head = true }: { v: Day; day: string; head?: b
 /** The date stays under the bar while the day scrolls; Vidura's line goes with the page. */
 export const DayHead = ({ v }: { v: Day }) => (
   <>
-    <h1 class="date" tabIndex={-1} data-lead>{v.title}</h1>
+    <h1 class="date" tabIndex={-1} data-lead><span class="which">{v.title}{v.away && `, ${v.away}`}</span></h1>
+    {!v.isToday && <div class="gutter to-today"><To place={{ to: 'today' }} open={() => { toToday(); }}>{COPY.toToday}</To></div>}
     {status.value?.forgets && v.isToday && <p class="foot">{COPY.forgets}</p>}
     {(v.line ?? v.empty) && <div class="day-line"><Voice>{v.line ?? v.empty}</Voice></div>}
     {v.loose && <div class="gutter"><Rows>{v.loose.map((r) => <ListRow key={r.id} row={r} />)}</Rows></div>}
@@ -104,9 +112,14 @@ export function DayScreen({ at }: { at: Extract<Place, { to: 'today' | 'day' }> 
   const day = at.to === 'day' ? at.day : status.value?.dayAt;
   return day ? <OneDay day={day} /> : <Page ready={false}><TopBar />{null}</Page>;
 }
+/** Until the chosen day is there the one before it stands, and then it changes with one short movement, from the side where it lies in the week (look/wide.css). */
 function OneDay({ day }: { day: string }) {
-  const v = useView('day', { day });
-  return <Page ready={!!v} date={v?.title} opening={wide.value ? undefined : atNow}><TopBar />{v && <DayBody v={v} day={day} />}</Page>;
+  const still = useStill('day', { day }), v = still?.out, shown = still?.input.day, stands = useRef<{ day: string; way?: 'later' | 'earlier' } | undefined>(undefined), was = stands.current;
+  if (shown && was?.day !== shown) stands.current = { day: shown, ...(was ? { way: shown > was.day ? 'later' : 'earlier' } : {}) };
+  const way = stands.current?.way;
+  // Whoever listens hears which day stands there now, and what it says. On a phone the new page is read from its first line.
+  useEffect(() => { if (wide.value && way && v && (place.value.to === 'day' || place.value.to === 'today')) announce([`${v.title}, ${v.away ?? COPY.today}.`, v.line ?? v.empty ?? ''].join(' ').trim()); }, [shown]);
+  return <Page ready={!!v && !still?.old} date={v?.title} opening={wide.value ? undefined : atNow}><TopBar />{v && shown && (wide.value ? <div key={shown} class={`one-day ${way ?? ''}`}><DayBody v={v} day={shown} /></div> : <DayBody key={shown} v={v} day={shown} />)}</Page>;
 }
 
 /** How a day closed, and the morning that opens under it. */

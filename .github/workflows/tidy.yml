@@ -1,0 +1,24 @@
+name: Tidy branches
+# A branch that is wholly in main has done its work. The teams' machines may push and not delete, so this does it. No code of ours runs here.
+on:
+  push: { branches: [main] }
+  schedule: [{ cron: '25 * * * *' }]
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: tidy
+jobs:
+  tidy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env: { GH_TOKEN: '${{ github.token }}', R: '${{ github.repository }}' }
+        run: |
+          main=$(gh api "repos/$R/git/ref/heads/main" --jq .object.sha)
+          gh api --paginate "repos/$R/branches?per_page=100" --jq '.[]|"\(.name) \(.commit.sha)"' | while read -r name sha; do
+            case "$name" in main|teams|architect|security|unblock|learned|dependabot/*) continue ;; esac
+            [ "$sha" = "$main" ] && continue
+            [ "$(gh api "repos/$R/compare/$main...$sha" --jq .ahead_by)" = 0 ] || continue
+            [ "$(gh api "repos/$R/git/ref/heads/$name" --jq .object.sha)" = "$sha" ] || continue
+            gh api -X DELETE "repos/$R/git/refs/heads/$name" && echo "gone, because it is in main: $name ($sha)"
+          done

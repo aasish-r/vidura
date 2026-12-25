@@ -1,13 +1,13 @@
 name: Engine in browsers
 on:
   push:
-    branches: [main, build/first, build/ui]
+    branches: [main]
     paths: ['packages/engine/**', 'packages/core/**', 'packages/assistant/**', 'packages/sync/**', 'packages/crypto/**', '.github/workflows/engine.yml']
   workflow_dispatch:
     inputs: { mac: { description: 'The Mac too, whatever changed', type: boolean, default: false } }
 permissions: { contents: read }
 # A newer push stops the run of the one before, but not where work is joined: every team waits for that answer, and it was cut off four times out of seven.
-concurrency: { group: 'engine-${{ github.ref }}', cancel-in-progress: "${{ github.ref != 'refs/heads/build/first' && github.ref != 'refs/heads/build/ui' }}" }
+concurrency: { group: 'engine-${{ github.ref }}', cancel-in-progress: "${{ github.ref != 'refs/heads/main' }}" }
 jobs:
   tabs:
     runs-on: ubuntu-latest
@@ -23,6 +23,8 @@ jobs:
         run: node packages/engine/e2e/tabs.mjs ${{ matrix.browser }}
       - name: Forget everything with several windows
         run: node packages/engine/e2e/forget.mjs ${{ matrix.browser }}
+      - name: A browser that gives no answer about its own store
+        run: node packages/engine/e2e/silent.mjs ${{ matrix.browser }}
       - name: A statement, in the app's own kind of build and under its policy
         run: node packages/engine/e2e/papers/run.mjs ${{ matrix.browser }}
   # A hundred lives with medicines in them. The check on each push lives fifteen.
@@ -35,11 +37,11 @@ jobs:
       - uses: ./.github/actions/packages
       - run: node --test packages/engine/test/medicine-life.test.ts
         env: { RUNS: 4000 }
-  # Breaks one promise at a time and expects its test to fail. Two machines: one took sixteen minutes, longer than anything else here.
+  # Breaks one promise at a time and expects its test to fail. Four machines: two took 8 to 15 minutes each, of which 18 seconds are getting ready (24 December).
   breaks:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    strategy: { fail-fast: false, matrix: { share: [0, 1] } }
+    strategy: { fail-fast: false, matrix: { share: [0, 1, 2, 3] } }
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { persist-credentials: false }
@@ -47,7 +49,7 @@ jobs:
       - uses: ./.github/actions/browsers
         with: { names: chromium, fonts: 'no' }
       - run: node packages/engine/tools/breaks.mjs
-        env: { SHARE: '${{ matrix.share }}/2' }
+        env: { SHARE: '${{ matrix.share }}/4' }
   # An Intel Mac: one comes within seconds or a few minutes, where the arm64 ones did not come at all in more than half of our tries (docs/testing.md). It works 8 to 18 minutes, so it runs only when what lies between the engine and the browser's files has changed:
   # after a push, since the push before. Started by hand on a team's branch, since it left trial/next. By hand anywhere else it always runs, so the joined code meets the Mac.
   changed:
@@ -70,7 +72,8 @@ jobs:
     needs: changed
     if: needs.changed.outputs.store == 'yes'
     runs-on: macos-26-intel
-    timeout-minutes: 48
+    # The longest of 38 green ones took 19 minutes (23 and 24 December). Three Macs were lost while they built the app: then no limit of a step counts any more, only this one, and with 48 it took 48 (51573114165).
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with: { persist-credentials: false }

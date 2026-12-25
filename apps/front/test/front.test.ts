@@ -56,8 +56,8 @@ test('a Worker that was ended half-way is said so, in a form that the phone app 
 });
 
 test('the files the address needs come from the settings', () => {
-  const now = files(site(settings, android)), host = /"APP_HOST": "([^"]+)"/.exec(settings)![1];
-  assert.deepEqual(JSON.parse(now['.well-known/webauthn']), { origins: [`https://${host}`] });
+  const now = files(site(settings, android)), [host, also] = ['APP_HOST', 'ALSO_HOSTS'].map((n) => new RegExp(`"${n}": "([^"]*)"`).exec(settings)![1]);
+  assert.deepEqual(JSON.parse(now['.well-known/webauthn']), { origins: [host, ...also.split(' ')].map((h) => `https://${h}`) }); assert.equal(host, 'vidura.day'); assert.equal(also, 'vidura-app.pages.dev', 'for as long as a passkey made there is in use');
   assert.deepEqual(JSON.parse(now['_routes.json']).include, ['/v1/*']);
   for (const part of ["default-src 'none'", "script-src 'self' 'wasm-unsafe-eval'", "require-trusted-types-for 'script'", 'trusted-types vidura', "frame-ancestors 'none'", 'Referrer-Policy: no-referrer', 'Cross-Origin-Opener-Policy: same-origin', 'Cross-Origin-Resource-Policy: same-origin']) assert.ok(now._headers.includes(part), part);
   // Everything a page could ask for is off, but for the microphone and the passkeys. A new one is a decision.
@@ -80,9 +80,11 @@ test('every file the service worker asks for is answered under that very name, o
   assert.deepEqual(unanswered(worker('./privacy', './privacy.html'), site(...there)), ['./privacy.html'], 'a name that is sent on is no answer');
   assert.throws(() => unanswered('var t=[]', site(...there)), /was not found/);
 });
-test('moving is two settings: the old address then lets the new one use its passkeys', () => {
-  const moved = settings.replace(/"APP_HOST": "[^"]+"/, '"APP_HOST": "vidura.day"').replace('"ALSO_HOSTS": ""', '"ALSO_HOSTS": "vidura-app.pages.dev"');
-  assert.deepEqual(JSON.parse(files(site(moved, android))['.well-known/webauthn']), { origins: ['https://vidura.day', 'https://vidura-app.pages.dev'] });
+test('going back is the same two settings the other way round: each address still lets the other use its passkeys', () => {
+  const back = settings.replace(/"APP_HOST": "[^"]+"/, '"APP_HOST": "vidura-app.pages.dev"').replace(/"ALSO_HOSTS": "[^"]*"/, '"ALSO_HOSTS": "vidura.day"');
+  assert.deepEqual(JSON.parse(files(site(back, android))['.well-known/webauthn']), { origins: ['https://vidura-app.pages.dev', 'https://vidura.day'] });
+  // Nobody is ever sent on from one address to the other: a passkey's file has to answer at its own.
+  for (const s of [settings, back]) for (const line of files(site(s, android))._redirects.trim().split('\n')) assert.match(line, /^\/\w+ \/ 200$/);
 });
 test('the phone app is named only with a whole certificate', () => {
   const cert = Array.from({ length: 32 }, () => 'AB').join(':'), with1 = (c: string) => JSON.stringify({ package: 'day.vidura.app', certs: [c] });

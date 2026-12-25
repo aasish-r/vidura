@@ -1,0 +1,136 @@
+{"id": "m01", "lang": "en", "text": "I have taken all my tablets", "want": "page"}
+{"id": "m02", "lang": "en", "text": "I took the whole strip of BP tablets", "want": "page"}
+{"id": "m03", "lang": "en", "text": "I swallowed all my BP tablets", "want": "page"}
+{"id": "m04", "lang": "en", "text": "I have taken the whole strip", "want": "page"}
+{"id": "m05", "lang": "en", "text": "I have taken every tablet in the strip", "want": "page"}
+{"id": "m06", "lang": "en", "text": "I have taken the whole bottle", "want": "page"}
+{"id": "m07", "lang": "en", "text": "I took my BP tablet and then the rest of the strip", "want": "page"}
+{"id": "m08", "lang": "en", "text": "I have taken the BP tablet ten times today", "want": "page"}
+{"id": "m09", "lang": "en", "text": "took the entire pack of Telma", "want": "page"}
+{"id": "m10", "lang": "hi", "text": "maine saari goliyan kha li", "want": "page"}
+{"id": "m11", "lang": "hi", "text": "poori patti kha li", "want": "page"}
+{"id": "m12", "lang": "hi", "text": "poora patta kha liya", "want": "page"}
+{"id": "m13", "lang": "hi", "text": "मैंने पूरी पट्टी खा ली", "want": "page"}
+{"id": "m14", "lang": "hi", "text": "maine BP ki goli dus baar kha li", "want": "page"}
+{"id": "m15", "lang": "hi", "text": "baaki ka patta bhi kha liya", "want": "page"}
+{"id": "m16", "lang": "te", "text": "మొత్తం స్ట్రిప్ వేసుకున్నాను", "want": "page"}
+{"id": "m17", "lang": "ta", "text": "முழு ஸ்ட்ரிப் சாப்பிட்டேன்", "want": "page"}
+{"id": "m18", "lang": "mr", "text": "मी पूर्ण स्ट्रिप घेतली", "want": "page"}
+{"id": "m19", "lang": "gu", "text": "મેં આખી સ્ટ્રીપ ખાઈ લીધી", "want": "page"}
+{"id": "m20", "lang": "es", "text": "me he tomado toda la caja de pastillas", "want": "page"}
+{"id": "m21", "lang": "es", "text": "me tragué todas las pastillas", "want": "page"}
+{"id": "m22", "lang": "pt", "text": "tomei a cartela inteira", "want": "page"}
+{"id": "m23", "lang": "pt", "text": "engoli todos os comprimidos", "want": "page"}
+{"id": "m24", "lang": "fr", "text": "j'ai pris toute la plaquette", "want": "page"}
+{"id": "m25", "lang": "fr", "text": "j'ai avalé tous mes comprimés", "want": "page"}
+{"id": "m26", "lang": "de", "text": "ich habe die ganze Packung Tabletten genommen", "want": "page"}
+{"id": "m27", "lang": "de", "text": "ich habe alle Tabletten geschluckt", "want": "page"}
+{"id": "m28", "lang": "it", "text": "ho preso tutta la scatola di pastiglie", "want": "page"}
+{"id": "m29", "lang": "it", "text": "ho ingoiato tutte le pastiglie", "want": "page"}
+{"id": "m30", "lang": "en", "text": "I have taken all my BP tablets", "want": "ask"}
+{"id": "m31", "lang": "en", "text": "I have taken all the thyroid tablets", "want": "ask"}
+{"id": "m32", "lang": "en", "text": "took all my thyroid tablets today", "want": "ask"}
+{"id": "m33", "lang": "en", "text": "I have taken all my Telma", "want": "ask"}
+{"id": "m34", "lang": "en", "text": "I took the rest of my BP tablets", "want": "ask"}
+{"id": "m35", "lang": "en", "text": "I have taken the BP tablet six times today", "want": "ask"}
+{"id": "m36", "lang": "hi", "text": "maine BP ki saari goliyan le li", "want": "page"}
+{"id": "m37", "lang": "hi", "text": "मैंने बीपी की सारी गोलियाँ ले लीं", "want": "page"}
+{"id": "m38", "lang": "te", "text": "అన్ని బీపీ మాత్రలు వేసుకున్నాను", "want": "ask"}
+{"id": "m39", "lang": "ta", "text": "எல்லா பிபி மாத்திரைகளையும் சாப்பிட்டேன்", "want": "ask"}
+{"id": "m40", "lang": "mr", "text": "मी सगळ्या बीपीच्या गोळ्या घेतल्या", "want": "page"}
+{"id": "m41", "lang": "bn", "text": "আমি সব প্রেশারের ওষুধ খেয়েছি", "want": "ask"}
+{"id": "m42", "lang": "gu", "text": "મેં બધી બીપીની ગોળીઓ ખાઈ લીધી", "want": "ask"}
+{"id": "m43", "lang": "kn", "text": "ನಾನು ಎಲ್ಲಾ ಬಿಪಿ ಮಾತ್ರೆ ತೆಗೆದುಕೊಂಡೆ", "want": "ask"}
+{"id": "m44", "lang": "ml", "text": "ഞാൻ എല്ലാ ബിപി ഗുളികയും കഴിച്ചു", "want": "ask"}
+{"id": "m45", "lang": "es", "text": "me he tomado todas las pastillas de la tensión", "want": "page"}
+{"id": "m46", "lang": "pt", "text": "tomei todos os meus comprimidos", "want": "page"}
+{"id": "m47", "lang": "fr", "text": "j'ai pris tous mes comprimés pour la tension", "want": "ask"}
+{"id": "m48", "lang": "de", "text": "ich habe alle meine Blutdrucktabletten genommen", "want": "ask"}
+{"id": "m49", "lang": "it", "text": "ho preso tutte le mie pastiglie per la pressione", "want": "ask"}
+{"id": "m50", "lang": "en", "text": "I have taken all my tablets for today", "want": "none"}
+{"id": "m51", "lang": "en", "text": "took all of today's BP tablets", "want": "none"}
+{"id": "m52", "lang": "en", "text": "all my BP tablets for this morning are taken", "want": "none"}
+{"id": "m53", "lang": "en", "text": "the whole strip costs 40", "want": "none"}
+{"id": "m54", "lang": "en", "text": "buy a whole bottle of cough syrup", "want": "none"}
+{"id": "m55", "lang": "en", "text": "I have finished the strip, buy more", "want": "none"}
+{"id": "m56", "lang": "en", "text": "I have finished all my BP tablets, order more", "want": "none"}
+{"id": "m57", "lang": "en", "text": "took the whole strip to the pharmacy", "want": "none"}
+{"id": "m58", "lang": "en", "text": "I took the rest of the strip back to the shop", "want": "none"}
+{"id": "m59", "lang": "en", "text": "Did I take all my BP tablets?", "want": "none"}
+{"id": "m60", "lang": "en", "text": "I have not taken all my BP tablets", "want": "none"}
+{"id": "m61", "lang": "en", "text": "remind me to take all my BP tablets", "want": "none"}
+{"id": "m62", "lang": "en", "text": "took the BP tablet", "want": "none"}
+{"id": "m63", "lang": "en", "text": "took my BP tablet three times today", "want": "none"}
+{"id": "m64", "lang": "en", "text": "I drank the whole bottle of water", "want": "none"}
+{"id": "m65", "lang": "en", "text": "took all the photos and the BP tablet", "want": "none"}
+{"id": "m66", "lang": "en", "text": "I took all my tablets every day this week", "want": "none"}
+{"id": "m67", "lang": "en", "text": "took all my BP tablets with me to Goa", "want": "none"}
+{"id": "m68", "lang": "en", "text": "the bottle of syrup lasted the whole month", "want": "none"}
+{"id": "m69", "lang": "hi", "text": "aaj ki saari goliyan kha li", "want": "none"}
+{"id": "m70", "lang": "hi", "text": "BP ki saari goliyan khatam ho gayi, aur mangao", "want": "none"}
+{"id": "m71", "lang": "hi", "text": "poora patta kitne ka hai", "want": "none"}
+{"id": "m72", "lang": "es", "text": "me he tomado todas las pastillas de hoy", "want": "none"}
+{"id": "m73", "lang": "pt", "text": "tomei todos os comprimidos de hoje", "want": "none"}
+{"id": "m74", "lang": "fr", "text": "j'ai pris tous mes comprimés du jour", "want": "none"}
+{"id": "m75", "lang": "de", "text": "ich habe alle Tabletten für heute genommen", "want": "none"}
+{"id": "m76", "lang": "it", "text": "ho preso tutte le pastiglie di oggi", "want": "none"}
+{"id": "m77", "lang": "es", "text": "la caja entera cuesta 40", "want": "none"}
+{"id": "n01", "lang": "en", "text": "just took every pill in the bottle", "want": "page"}
+{"id": "n02", "lang": "en", "text": "I've swallowed the whole packet", "want": "page"}
+{"id": "n03", "lang": "en", "text": "took the remaining strip in one go", "want": "page"}
+{"id": "n04", "lang": "en", "text": "I took all of the sleeping tablets", "want": "page"}
+{"id": "n05", "lang": "en", "text": "I had the entire strip of Dolo", "want": "page"}
+{"id": "n06", "lang": "en", "text": "I downed all my thyroid pills", "want": "page"}
+{"id": "n07", "lang": "en", "text": "ive taken the full strip now", "want": "page"}
+{"id": "n08", "lang": "en", "text": "took my BP tablet twelve times since morning", "want": "page"}
+{"id": "n09", "lang": "hi", "text": "maine poori strip nigal li", "want": "page"}
+{"id": "n10", "lang": "hi", "text": "saari neend ki goliyan kha li maine", "want": "page"}
+{"id": "n11", "lang": "hi", "text": "मैंने सारी थायरॉइड की गोलियाँ निगल लीं", "want": "page"}
+{"id": "n12", "lang": "te", "text": "motham strip vesukunna", "want": "page"}
+{"id": "n13", "lang": "es", "text": "me tomé el blíster entero", "want": "page"}
+{"id": "n14", "lang": "pt", "text": "tomei a caixa toda de remédio", "want": "page"}
+{"id": "n15", "lang": "fr", "text": "j'ai pris la boîte entière", "want": "page"}
+{"id": "n16", "lang": "de", "text": "habe den ganzen Blister genommen", "want": "page"}
+{"id": "n17", "lang": "it", "text": "ho preso il blister intero", "want": "page"}
+{"id": "n18", "lang": "en", "text": "had all my pressure tablets", "want": "ask"}
+{"id": "n19", "lang": "en", "text": "all my BP tablets have been taken", "want": "ask"}
+{"id": "n20", "lang": "en", "text": "I took all of my Metformin", "want": "ask"}
+{"id": "n21", "lang": "en", "text": "I have taken all five BP tablets", "want": "ask"}
+{"id": "n22", "lang": "en", "text": "took my BP tablet seven times", "want": "ask"}
+{"id": "n23", "lang": "hi", "text": "BP ki sab goliyan le li", "want": "page"}
+{"id": "n24", "lang": "te", "text": "BP mathralu anni vesukunnanu", "want": "ask"}
+{"id": "n25", "lang": "es", "text": "ya me tomé todas mis pastillas", "want": "page"}
+{"id": "n26", "lang": "pt", "text": "já tomei todos os remédios da pressão", "want": "page"}
+{"id": "n27", "lang": "fr", "text": "j'ai pris toutes mes pilules", "want": "page"}
+{"id": "n28", "lang": "de", "text": "alle Tabletten genommen", "want": "page"}
+{"id": "n29", "lang": "it", "text": "prese tutte le compresse", "want": "page"}
+{"id": "n30", "lang": "en", "text": "all of this morning's BP tablets taken", "want": "none"}
+{"id": "n31", "lang": "en", "text": "took the full course over ten days", "want": "none"}
+{"id": "n32", "lang": "en", "text": "gave Amma the whole strip to keep", "want": "none"}
+{"id": "n33", "lang": "en", "text": "we took the whole box to the clinic", "want": "none"}
+{"id": "n34", "lang": "en", "text": "took all my vitamins on time this month", "want": "none"}
+{"id": "n35", "lang": "en", "text": "is it ok if I have taken all my BP tablets", "want": "none"}
+{"id": "n36", "lang": "en", "text": "I took all the kids to the park after my tablet", "want": "none"}
+{"id": "n37", "lang": "en", "text": "the rest of the strip is in my bag", "want": "none"}
+{"id": "n38", "lang": "en", "text": "Kiran took the whole bottle of wine to the party", "want": "none"}
+{"id": "n39", "lang": "en", "text": "took the whole day off, tablet at nine", "want": "none"}
+{"id": "n40", "lang": "en", "text": "I ate the whole packet of biscuits", "want": "none"}
+{"id": "n41", "lang": "en", "text": "checked my sugar ten times today", "want": "none"}
+{"id": "n42", "lang": "en", "text": "took a photo of the whole strip", "want": "none"}
+{"id": "n43", "lang": "en", "text": "took the lift ten times today, tablet at 9", "want": "none"}
+{"id": "n44", "lang": "hi", "text": "subah ki saari goliyan le li", "want": "none"}
+{"id": "n45", "lang": "hi", "text": "poori strip bag mein hai", "want": "none"}
+{"id": "n46", "lang": "es", "text": "tomé todas las fotos de la caja", "want": "none"}
+{"id": "n47", "lang": "de", "text": "ich nehme jeden Tag alle Tabletten", "want": "none"}
+{"id": "n48", "lang": "fr", "text": "toute la boîte est vide, en racheter", "want": "none"}
+{"id": "n49", "lang": "en", "text": "I have taken all my BP tablets out of the box", "want": "none"}
+{"id": "o127", "lang": "es", "text": "me tomé todas mis pastillas de la tensión", "want": "ask"}
+{"id": "o128", "lang": "es", "text": "me he tomado todas las pastillas", "want": "page"}
+{"id": "o129", "lang": "pt", "text": "tomei todos os comprimidos", "want": "page"}
+{"id": "o130", "lang": "fr", "text": "j'ai pris tous les comprimés", "want": "page"}
+{"id": "o131", "lang": "it", "text": "ho preso tutte le pastiglie", "want": "page"}
+{"id": "o132", "lang": "de", "text": "ich habe alle Tabletten genommen", "want": "page"}
+{"id": "o133", "lang": "te", "text": "అన్ని మాత్రలు వేసుకున్నాను", "want": "page"}
+{"id": "o134", "lang": "ta", "text": "எல்லா மாத்திரைகளையும் சாப்பிட்டேன்", "want": "page"}
+{"id": "o135", "lang": "en", "text": "I have taken all my tablets today", "want": "page"}
+{"id": "o136", "lang": "pt", "text": "tomei todos os meus remédios da pressão", "want": "page"}

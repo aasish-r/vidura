@@ -7,6 +7,7 @@ import { resolveDay } from './days.ts';
 import { onlyAsked, ordered, REMEDY } from './limits.ts';
 import { LISTED, partOfIt } from './listed.ts';
 import { tongue } from './lines.ts';
+import { everySaid, timeOnly, unmarked } from './which.ts';
 import { ending } from './shapes.ts';
 
 const plain = (s: string) => latin(s).toLowerCase().replace(/[’‘]/g, "'");
@@ -75,6 +76,8 @@ export function onTheList(r: Reading, said: string, today: Day): Reading {
 const FEVER = /\b(fever|temp|temperature|bukhar|bukhaar|tapman|febre|fiebre|fievre|fieber)\b/, DRUG = new RegExp(`\\b(${REMEDY})\\b`), GAVE = /\b(gave|given|give|giving|took|taken|had|di|de di|diya|de diya|dedi|pila\w*|khila\w*|li|le li)\b/;
 /** 95 to 108, or 35 to 42 with a decimal. Not a price, a weight, a distance or an hour. */
 const HOT = /(?<![\d.,₹$€£/:]|\brs\.? ?|\bksh ?)((?:9[5-9]|10[0-8])(?:\.\d)?|(?:3[5-9]|4[0-2])\.\d)(?!\d|[.,/:]\d| ?(?:rs|rupees|rupaye|bucks|euros?|k|kgs?|kms?|cm|g|mg|ml|am|pm|%|days?|people|pages|steps|min\w*)\b)/;
+/** Another reading beside the fever, and nobody's name: "bp 120/80, fever 101". */
+const OTHER = /\b(?:bp|blood|pressure|sugar|glucose|pulse|heart|spo2|oxygen|weigh\w*|cholesterol|hba1c|tsh|thyroid)\b/;
 /** "Vihaan 101.2 at 6am gave him crocin": the fever is a reading of its own. It is not the amount of the medicine, and not money. */
 export function fever(r: Reading, said: string): Reading {
   const s = plain(said), m = s.match(HOT); if (!m || !(FEVER.test(s) || (DRUG.test(s) && m[1].includes('.') && GAVE.test(s)))) return r;
@@ -83,7 +86,7 @@ export function fever(r: Reading, said: string): Reading {
   const mine = (a: Act) => a.amount.includes(m[1]), hot = (a: Act) => FEVER.test(plain(`${a.what} ${a.gloss}`)), drug = (a: Act) => DRUG.test(plain(`${a.what} ${a.gloss}`)), what = s.match(FEVER)?.[1] ?? 'fever';
   if (r.acts.some((a) => a.do === 'log' && mine(a) && hot(a) && !drug(a))) return r;
   const near = said.slice(m.index).match(/^\D*[\d.]+\D{0,8}?\bat (\d{1,2})(?::(\d\d))? ?(am|pm)\b/i), at = near && +near[1] <= 12 ? `${String((+near[1] % 12) + (near[3].toLowerCase() === 'pm' ? 12 : 0)).padStart(2, '0')}:${near[2] ?? '00'}` : '';
-  const from = r.acts.find(mine) ?? r.acts.find((a) => a.do === 'log' && hot(a)) ?? r.acts.find((a) => a.do === 'log'), whose = from && (from.who || (!hot(from) && !drug(from) && from.do === 'log' ? from.what : '')), reading = act('log', { what, who: whose ?? '', amount: m[1], day: from?.day ?? '', time: from?.time || at });
+  const from = r.acts.find(mine) ?? r.acts.find((a) => a.do === 'log' && hot(a)) ?? r.acts.find((a) => a.do === 'log'), whose = from && (from.who || (!hot(from) && !drug(from) && !OTHER.test(plain(`${from.what} ${from.gloss}`)) && from.do === 'log' ? from.what : '')), reading = act('log', { what, who: whose ?? '', amount: m[1], day: from?.day ?? '', time: from?.time || at });
   // The act that held the figure was the fever itself, under a name or as money, unless it was the medicine: that one stays, without the figure.
   return { ...r, acts: [reading, ...r.acts.filter((a) => a.do !== 'words' && !(a.do === 'log' && hot(a) && !drug(a) && (!a.amount || mine(a))) && !(mine(a) && !drug(a))).map((a) => (mine(a) ? { ...a, amount: '' } : a))] };
 }
@@ -99,6 +102,7 @@ const AHEAD = /\b(next|won'?t|can'?t|cannot|not going|coming|this coming|upcomin
 const PAST = new Set(['spend', 'receive', 'log', 'done', 'lend', 'borrow']), WAS = /\b(was|were|had|happened|tha|thi|the)\b/;
 /** A debt may be from last Friday or fall due next Friday, so the words beside the day have to say that it is over. */
 const OVER = /\b(forgot|gave|given|lent|borrowed|took|taken|paid|bought|got|came|was|were|had|spent|bhool\w*|di|diya|diye|li|liya|liye|tha|thi)\b/;
+const NOW = /\b(today|tonight|just now|aaj|abhi|hoy|heute)\b/;
 /** What is over happened on the last day of that name. A model that writes "sat", or counts back to it and slips, is put right here. */
 export function lastDay(r: Reading, said: string, today: Day): Reading {
   const s = plain(said), all = named(s); if (!all.length || BACK.test(s)) return r;
@@ -107,8 +111,8 @@ export function lastDay(r: Reading, said: string, today: Day): Reading {
     if (!PAST.has(a.do) && !(a.do === 'correct' && a.day && WAS.test(s))) return a;
     const mine = ofMine(a), own = named(mine.join(' , ')), days = own.length ? own : r.acts.length === 1 ? all : []; if (days.length !== 1) return a;
     const [d] = days, holds = each.filter((c) => named(c).includes(d)); if (holds.some((c) => AHEAD.test(c)) || (['lend', 'borrow'].includes(a.do) && !holds.some((c) => OVER.test(c))) || resolveDay(a.day, today) === null) return a;
-    // Said on a Saturday, "today" is what the model heard, and it may be right.
-    const last = resolveDay(`last-${d}`, today)?.day, now = resolveDay(a.day, today)?.day; return now === last || (now === today && resolveDay(d, today)?.day === resolveDay('+7d', today)?.day) ? a : { ...a, day: `last-${d}` };
+    // Where the model wrote "today" it stays: the name of a day may belong to something else ("concert on Sunday, tickets were 1800"). "No, it was Sunday" is about that day and no other.
+    const last = resolveDay(`last-${d}`, today)?.day, now = resolveDay(a.day, today)?.day; return now === last || (now === today && (a.do !== 'correct' || NOW.test(s) || resolveDay(d, today)?.day === resolveDay('+7d', today)?.day)) ? a : { ...a, day: `last-${d}` };
   }); return { ...r, acts };
 }
 
@@ -189,8 +193,15 @@ export function theSame(r: Reading, said: string, last: string | undefined, usua
 }
 /** "No I did the smoke detectors Sunday", right after "done, smoke detector batteries, today": it mends what was just said, and names it. */
 const NO_FIRST = /^(?:no+|nope|nahi\p{L}?|nah|nee|nein|non|n[aã]o|nej|nie|hay[ıi]r|нет|ні|لا|いや|いいえ|不|아니)(?![\p{L}'’])[\s,.]*(?!\S*(?:thanks|thank|gracias|merci|danke|grazie|obrigad))/iu;
+/** What says how often in the seven languages, beside the words of time that which.ts knows. No native speaker has read them. */
+const EACH = /^(?:each|weeks?|months?|weekdays?|weekends?|weekly|monthly|har|roz|rozana|din|hafte|mahine|हर|रोज़?|दिन|cada|tod[oa]s|los|las|os|as|dias?|semanas?|mes|meses|manhas?|tardes?|noches?|noites?|chaque|tous|les|jours?|semaines?|mois|matins?|soirs?|jede[nrsm]?|tage?|taglich|wochen?|monate?|abends?|morgens?|ogni|tutti|tutte|giorn[oi]|settiman[ae]|mes[ei]|matt?in[ao]|ser[ae])$/;
+const ofTime = (w: string): boolean => { const x = unmarked(w); return timeOnly(x) || EACH.test(x) || NAMES.some(([, re]) => new RegExp(`^(?:${re})$`).test(x)); };
 export function mends(r: Reading, said: string, last: string | undefined): Reading {
   if (!last || !NO_FIRST.test(said.trim())) return r; const before = stem(last), named = said.trim().replace(NO_FIRST, '').match(/[\p{L}\p{M}]+/gu)?.filter((w) => stem(w).some((x) => before.includes(x))) ?? []; if (!named.length) return r;
+  // "Every day at 20:00", then "No, every day at 23:30": the words that both share are a time and no name. A medicine was called "Every day" from then on. "Metformin every day" is Metformin, and a day care stays one.
+  let n = named.length; while (n && ofTime(named[n - 1])) n--; if (!n) return r;
+  // Only from "every" on: the night of "Panadol Night" and of a book club on Friday night are their own.
+  const every = named.findIndex((w, i) => i >= n && (everySaid(w) || (/^(?:today|tonight|tomorrow)$/i.test(w) && !/^(?:for|of)$/i.test(named[i - 1] ?? '')))); if (every > 0) named.length = every;
   const about = (a: Act) => stem(a.what).some((x) => before.includes(x)), it = (a: Act) => !a.what.trim() || /^(?:it|that|this|the last one)$/i.test(a.what.trim());
   return { ...r, acts: r.acts.map((a) => ((a.do === 'done' || a.do === 'log') && about(a) ? { ...a, do: 'correct' as const } : a.do === 'correct' && it(a) ? { ...a, what: named.join(' ') } : a)) };
 }
@@ -199,7 +210,7 @@ export function mends(r: Reading, said: string, last: string | undefined): Readi
 
 const PHRASES: [string, RegExp][] = [
   ['next-week', /\b(?:next week|agle hafte|nachste woche|nachster woche|kommende woche|(?:la )?(?:semana que viene|proxima semana)|semana que vem|(?:la )?semaine prochaine|(?:la )?settimana prossima|prossima settimana|volgende week|minggu depan)\b/],
-  ['tomorrow', /\b(?:tomorrow|(?<!(?:por|de|a|en) la |esta )manana(?! por la tarde de)|amanha|demain|domani|(?<!(?:guten|heute|jeden|am|gestern) )morgen(?! (?:fruh )?geputzt))\b/],
+  ['tomorrow', /\b(?:(?<!\bday (?:after|before) )tomorrow|(?<!(?:por|de|a|en) la |esta )manana(?! por la tarde de)|amanha|demain|domani|(?<!(?:guten|heute|jeden|am|gestern) )morgen(?! (?:fruh )?geputzt))\b/],
 ];
 const MONTH_AT = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
 /** "The 14th", "31 ko", "5 june". Not an hour, not a price, and not a day that is over. */
@@ -214,7 +225,9 @@ const GONE = /\b(?:was|were|had|went|came|ago|last|tha|thi|the|hua tha|gaya tha|
 const IS_LIKE = /\b(?:is|are|was|were|will be|looks|went|felt|feels|hai|hain|hoga|tha|thi|es|esta|e|foi|fue|est|etait|ist|war|wird|sara|era|akan)\b/;
 /** A day that stands beside a thing belongs to it, also when the model left it out. And a sentence kept as words only, that names a day still to come, is on that day too. */
 export function dated(r: Reading, said: string, today: Day): Reading {
-  const each = clauses(said), low = each.map(flat), mine = (a: Act) => low.filter((c) => wordsOf(a).some((w) => c.includes(w))).join(' , ');
+  const each = clauses(said), low = each.map(flat), points = (a: Act, c: string) => new Set(wordsOf(a).filter((w) => c.includes(w))).size,
+    // "Send the form on Monday and pay the rent tomorrow": that both have a "the" gives the form no day of the rent (#107).
+    mine = (a: Act) => low.filter((c) => { const n = points(a, c); return n > 0 && r.acts.every((x) => points(x, c) <= n); }).join(' , ');
   const acts = r.acts.map((a) => {
     if (!['task', 'event', 'move'].includes(a.do) || a.day || a.repeat) return a; if (a.do === 'task' && a.until && resolveDay(a.until, today)?.day) return a.time ? { ...a, day: a.until, until: '' } : a;       // "by Friday" is its last day, and no day it is planned for. With an hour it is an hour on that day, and rings
     // "Next week is busy, call the plumber": that clause tells how the week is, and gives the plumber no day.

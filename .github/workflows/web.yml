@@ -2,7 +2,7 @@ name: Web app
 run-name: "Web app${{ inputs.only && inputs.only != 'all' && format(', only {0}', inputs.only) || '' }}"
 on:
   push:
-    branches: [main, build/first, build/ui]          # where work is joined. A team tests on its own machine (docs/testing.md) and starts this by hand when it needs it
+    branches: [main]          # where work is joined. A team tests on its own machine (docs/testing.md) and starts this by hand when it needs it
     paths: ['.github/actions/**', 'apps/web/**', 'apps/front/**', 'packages/**', 'workers/**', 'docs/design/tokens.json', '.github/workflows/web.yml', 'package-lock.json']
   workflow_dispatch:
     inputs:
@@ -10,7 +10,7 @@ on:
       only: { description: 'One part and not all ten machines. The name of the run says so, and it does not count as the whole', type: choice, options: [all, speed, world, pictures, breaks], default: all }
 permissions: { contents: read }
 # A newer push stops the run of the one before, but not where work is joined: every team waits for that answer, and it was cut off four times out of seven.
-concurrency: { group: "web-${{ github.ref }}${{ inputs.only != 'all' && inputs.only || '' }}", cancel-in-progress: "${{ github.ref != 'refs/heads/build/first' && github.ref != 'refs/heads/build/ui' }}" }
+concurrency: { group: "web-${{ github.ref }}${{ inputs.only != 'all' && inputs.only || '' }}", cancel-in-progress: "${{ github.ref != 'refs/heads/main' }}" }
 jobs:
   # Each browser on a machine of its own.
   pictures:

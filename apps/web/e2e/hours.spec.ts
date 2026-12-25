@@ -1,7 +1,7 @@
 // A medicine whose hour is still open: the question stands on top of the day until it is answered, and where nothing can ring that is said at once. The phone is played.
 import { expect, type Page, test as base } from './errors.ts';
 import type { Look } from './playwright.config.ts';
-import { playShell } from './wire.ts';
+import { playShell, wire } from './wire.ts';
 
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
 const SAID = 'Remind me to take my tablet at 6', OFF = 'Notifications are off, so nothing can ring.', PAGE = 'A page in a browser cannot ring.';
@@ -40,4 +40,11 @@ test('notifications are off: the answer says so itself, with the way to switch t
 });
 test('a browser says so as well, under the question, and then in the answer itself and nowhere else', async ({ page }) => {
   await begin(page); await expect(page.getByText(PAGE).first()).toBeVisible(); await expect(page.locator('main')).not.toContainText('remind you'); await page.locator('main').getByRole('button', { name: '18:00' }).click(); await expect(page.locator('main')).toContainText('This page cannot ring, so I cannot call you then.'); await expect(page.getByText(PAGE)).toHaveCount(0); await expect(page.locator('main')).not.toContainText('I will ask');
+});
+/** What the engine answers for a button that only a newer Vidura knows (packages/engine/test/newer.test.ts). */
+const NEWER = 'A newer Vidura wrote it. Update this one, and it is shown.';
+test('a button that only a newer Vidura knows: the line stands under the question, in the answer and on the day', async ({ page, look }) => {
+  await wire(page, { run: { choose: { ok: false, line: NEWER } } }); await begin(page); const six = '18:00', main = page.locator('main');
+  await main.getByRole('button', { name: six }).click(); await expect(main.locator('.refused')).toHaveText(NEWER); await expect(main.getByRole('button', { name: six })).toBeVisible();
+  await today(page, look); const asks = page.locator('.asks'); await asks.getByRole('button', { name: six }).click(); await expect(asks.locator('.refused')).toHaveText(NEWER); await expect(asks.getByRole('button', { name: six })).toBeVisible();
 });

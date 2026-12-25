@@ -4,7 +4,8 @@ import type { Fact } from '@vidura/core';
 import type { Weighed } from '../src/hands.ts';
 import { LINES, onlyEnglish, voiceFor } from '../src/lines.ts';
 import { Mask } from '../src/mask.ts';
-import { askBack, empty } from '../src/nameless.ts';
+import { askBack } from '../src/ask-back.ts';
+import { empty } from '../src/nameless.ts';
 import { atTheWheel, either, forGood, weighty, withoutChores, inPerson, noWayOut, plan, soldLater } from '../src/costs.ts';
 import { daysNamed, filled, moment } from '../src/moments.ts';
 import { recall, weigh } from '../src/speak.ts';
@@ -12,8 +13,9 @@ import { bareNames, codeOf, foreign, readable } from '../src/tongues.ts';
 import { Engine } from './phone.ts';
 import { setFive } from '../src/abroad.ts';
 import { FIVE } from '../src/five.ts';
+import { RINGS } from '../src/rings-in-five.ts';
 
-setFive(FIVE);   // these tests weigh without a turn, and a turn is what fetches them
+setFive(FIVE, RINGS);   // these tests weigh without a turn, and a turn is what fetches them
 
 const f = (id: string, side: 'yes' | 'no', kind: string, text: string, n?: number) => ({ id, side, kind, text, ...(n ? { value: { n, unit: kind === 'sleep' ? 'min' : 'INR' } } : {}) }) as unknown as Fact;
 const ask = async (said: string, facts: Fact[] = [], out?: object, more: Partial<Weighed> = {}, people: { name: string; is: string }[] = []) => { const e = new Engine(out ? { weigh: { tongue: '', kind: 'cost', line: '', quote: '', ...out } } : {}), h = e.hands('turn-1'); h.me.people = [...h.me.people, ...people.map((p, i) => ({ id: `q${i}`, ...p }))] as typeof h.me.people; return { ...await weigh(said, { facts, ways: [], ...more }, h, new Mask(h.me), h.send, voiceFor('', said)), asked: e.sent.length, sent: JSON.stringify(e.sent) }; };

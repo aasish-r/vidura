@@ -28,7 +28,7 @@ export interface YouViews {
     /** One answer a week. `next`: what goes next, and can be held back. `list`: every question there is, with its kind. */
     counts?: { next?: Row; goes: Text; hold: Text; went: Row[]; list: { title: Text; note: Text; rows: Text[] }[] };
     /** The box for a line to the people who make Vidura. */
-    tell?: { title: Text; /** What goes with the words. */ goes: Text; note: Text; max: number } } };
+    tell?: { title: Text; note: Text; /** Beside the line that may stay empty. */ reach: Text; max: number } } };
   recovery: { in: Record<string, never>; out: { state: 'none' | 'kept'; about: Text; note: Text; can: boolean;
     /** A key on paper that waits its three days. `here`: on this device, where it can be made once it is `ready`. */ asked?: { line: Line; here: boolean; ready: boolean } } };   // can: false before there is a vault to open
   /** Who can open these records. `link`: a second device can be let in now. */

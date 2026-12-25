@@ -61,14 +61,17 @@ export type Told = (typeof TOLD)[number];
 export const WORDS_MAX = 400;
 /** A device sends five a month at most. `first`: the first from this device this month, so that one loud person is not taken for twenty. */
 export const WORDS_A_MONTH = 5;
-export interface Words { kind: Told; words: string; first: boolean; on: Used }
+/** `reach`: an address or a number that somebody left because they would like an answer. Only what they typed there themselves, never filled in for them, and for this one line. */
+export interface Words { kind: Told; words: string; first: boolean; on: Used; reach?: string }
+export const REACH_MAX = 100;
 /** Characters that only a machine reads, except the two that join letters in Hindi and other scripts. They could hide something from the person who looks at the words before they go, or from whoever reads them later. */
 const UNSEEN = /[\p{Cc}\p{Cf}\p{Co}\p{Cn}\u2028\u2029]+/gu;
 export const plain = (s: string): string => s.normalize('NFC').replace(UNSEEN, (c) => (/^[\u200c\u200d]$/.test(c) ? c : ' ')).replace(/\s+/g, ' ').trim();
 export function words(v: unknown): Words | null {
   if (typeof v !== 'object' || v === null || Array.isArray(v)) return null;
   const m = v as Record<string, unknown>;
-  if (Object.keys(m).sort().join() !== 'first,kind,on,words' || !(TOLD as readonly unknown[]).includes(m.kind) || !(PLACES as readonly unknown[]).includes(m.on) || typeof m.first !== 'boolean') return null;
+  const { reach, ...rest } = m; if (reach !== undefined && !(typeof reach === 'string' && reach.length > 0 && reach.length <= REACH_MAX && plain(reach) === reach)) return null;
+  if ('reach' in m && reach === undefined) return null; if (Object.keys(rest).sort().join() !== 'first,kind,on,words' || !(TOLD as readonly unknown[]).includes(m.kind) || !(PLACES as readonly unknown[]).includes(m.on) || typeof m.first !== 'boolean') return null;
   return typeof m.words === 'string' && m.words.length > 0 && m.words.length <= WORDS_MAX && plain(m.words) === m.words ? v as Words : null;
 }
 

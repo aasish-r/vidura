@@ -133,7 +133,7 @@ export type Command =
   | { do: 'offered'; key: Offer['key']; how: 'seen' | 'taken' | 'no'; turn?: Id }   // what became of an offer. `turn`: the answer it stood under, for a wish. Seen on two days, or answered, it does not come back
   | { do: 'holdBack' }                                           // the answer that would go next stays here
   /** A line to the people who make Vidura. Without `sure` nothing goes: `shown` is what would. With it, exactly these words go. */
-  | { do: 'tell'; kind: 'wish' | 'word'; words: string; sure?: true }
+  | { do: 'tell'; kind: 'wish' | 'word'; words: string; /** An address or a number, if they would like an answer. */ reach?: string; sure?: true }
   | { do: 'putAway'; turn: Id }                                  // the page of an answer with `apart` was left. Nobody comes back to it
   | { do: 'readOlder' }                                          // the sentences of `Status.older`
   | { do: 'export'; as?: 'page' | 'data' }                       // page: to read in any browser. data: the same records for another program, with the files that were handed over

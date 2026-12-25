@@ -116,6 +116,11 @@ test('the answers come from the records of the last four weeks, and none of them
 });
 
 const tell = (e: Host, words: string, sure?: true, kind: 'wish' | 'word' = 'word') => e.run({ do: 'tell', kind, words, ...(sure ? { sure } : {}) });
+test('an address for an answer goes only when somebody left one, with that one line, and is remembered nowhere', async () => {
+  const p = demoPerson(), said = await p.e.run({ do: 'tell', kind: 'word', words: 'Asha is on the wrong day', reach: ' asha@example.org ' }); assert.equal(said.shown, '[a name] is on the wrong day'); assert.equal(p.sent.length, 0);
+  const d = await p.e.run({ do: 'tell', kind: 'word', words: said.shown!, reach: ' asha@example.org ', sure: true }); assert.equal(d.line, 'Sent. The answer goes to the address you left.'); assert.equal(JSON.parse(p.sent[0].body).reach, 'asha@example.org');
+  await tell(p.e, 'Another', true); assert.equal('reach' in JSON.parse(p.sent[1].body), false); assert.doesNotMatch(JSON.stringify([...p.e.store.recs.values()]), /example\.org/); await p.e.run({ do: 'tell', kind: 'word', words: 'Third', reach: '  ', sure: true }); assert.equal('reach' in JSON.parse(p.sent[2].body), false);
+});
 test('a line to the makers: nothing goes before the tap, names are swapped out, and exactly the shown words go', async () => {
   const p = demoPerson(); const { shown } = await tell(p.e, 'Asha and I  want one list. Call 98450 12345'); assert.ok(shown); assert.doesNotMatch(shown, /Asha|98450|12345/); assert.equal(p.sent.length, 0);
   const d = await tell(p.e, shown, true, 'wish'); assert.equal(d.line, 'Sent. I cannot tell you if or when something comes of it.'); assert.deepEqual(p.sent.map((x) => [x.to, JSON.parse(x.body)]), [['words', { kind: 'wish', words: shown, first: true, on: 'web', ticket: '' }]]);

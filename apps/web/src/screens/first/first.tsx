@@ -29,7 +29,7 @@ function Hello() {
           {opens({ to: 'enter' }) && <button type="button" class="used back-again" onClick={() => { comingIn.value = true; go({ to: 'enter' }); }}>{COPY.first.before}</button>}
           <Voice heading first>{v.line}</Voice>
           <p class="notice">{v.about} <a href={PRIVACY}>{COPY.privacy}</a></p>
-          <p class="notice">{COPY.early.first} <a href={EARLY}>{COPY.early.what}</a></p>
+          <p class="notice early">{COPY.early.first} <a href={EARLY}>{COPY.early.what}</a></p>
           <section class="ways" aria-labelledby="ways">
             <h2 id="ways">{v.ask}</h2>
             {v.ways.map((w) => <Button key={w.label} onClick={() => pick(w)}>{w.label}</Button>)}

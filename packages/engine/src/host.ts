@@ -16,7 +16,7 @@ import { agendaOf } from './agenda.ts';
 import { isPdf, papersOf, type Reader, type Shared, TooLong } from './papers.ts';
 import type { Agenda, Bytes, Fact } from './phone.ts';
 import { COUNTS, type Counting, countsFrom, nextWords, nothing } from './counting.ts';
-import { plain, type Used, words as toldWords } from '@vidura/assistant/counting';
+import { plain, REACH_MAX, type Used, words as toldWords } from '@vidura/assistant/counting';
 import { current, keep, kept, type Life, load, type Rows, save, type Statement, remaking } from './saved.ts';
 import type { KeyBack, KeyStep, keysOf as KeysOf } from './keys.ts';
 import { type Relay, relayOver, type Way } from './relay.ts';
@@ -416,7 +416,7 @@ export function createEngine(given: Options): Host {
       case 'tell': {
         const { never, shown, wants, fetch } = (await read()).telling, text = plain(cmd.words); if (wants(ctx(), text)) await (o.fetches ?? fetch)().catch(() => { throw new NotRead('the table did not come'); }); const no = never(text); if (!send || !mayCount()) return { ok: false }; if (!text) return { ok: false, line: L.tell.empty }; if (no === 'care') return { ok: false, care: true }; if (no) return { ok: false, line: L.tell[no] };
         if (!cmd.sure) return { ok: true, shown: shown(ctx(), text) };
-        const k = readCounting(), month = new Date(o.clock()).toISOString().slice(0, 7), next = nextWords(k, month), m = next && toldWords({ kind: cmd.kind, words: text, first: next.first, on: on() }); if (!next) return { ok: false, line: L.tell.many }; if (!m) return { ok: false, line: L.notWritten };
+        const k = readCounting(), month = new Date(o.clock()).toISOString().slice(0, 7), next = nextWords(k, month), reach = plain(cmd.reach ?? '').slice(0, REACH_MAX).trim(), m = next && toldWords({ kind: cmd.kind, words: text, first: next.first, on: on(), ...(reach ? { reach } : {}) }); if (!next) return { ok: false, line: L.tell.many }; if (!m) return { ok: false, line: L.notWritten };
         try {
           // A ticket can be yesterday's. Then one more, and no third.
           type Got = { ok?: boolean; no?: string } | null; let got = null as Got;
@@ -424,7 +424,7 @@ export function createEngine(given: Options): Host {
           if (!got?.ok) return { ok: false, line: L.tell.full };
         } catch { return { ok: false, line: L.tell.offline }; }
         // It has gone, whatever the disk says of the count.
-        try { writeCounting(next.after); } catch { /* then one more may go this month */ } return { ok: true, line: L.tell.sent };
+        try { writeCounting(next.after); } catch { /* then one more may go this month */ } return { ok: true, line: reach ? L.tell.sentReach : L.tell.sent };
       }
       case 'connect': {
         // For this device a yes to counting is the record and its own mark together, so they are written together.

@@ -16,8 +16,8 @@ test('from nothing to a first thing in its place, on this device alone, in well 
   const sent: string[] = []; page.on('request', (r) => { if (r.method() !== 'GET' || !r.url().startsWith(`${SITE}/`)) sent.push(`${r.method()} ${r.url()}`); });
   const began = Date.now(); await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('I am Vidura. I keep track of things');
-  for (const words of ['software that uses AI', 'adults, 18 and over', 'before you say yes']) await expect(page.locator('.notice')).toContainText(words);
-  await expect(page.locator('.notice a')).toHaveAttribute('href', './privacy');
+  for (const words of ['software that uses AI', 'adults, 18 and over', 'before you say yes']) await expect(page.locator('.notice:not(.early)')).toContainText(words);
+  await expect(page.locator('.notice:not(.early) a')).toHaveAttribute('href', './privacy');
   await expect(page.getByRole('navigation')).toHaveCount(0);                      // nothing to look round in yet
   await button(page, 'Madam').click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Madam, then. What should I keep an eye on? One thing is enough, or everything at once.');

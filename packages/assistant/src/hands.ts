@@ -120,6 +120,8 @@ export interface Hands {
   look(q: Query): Promise<Looked>;
   /** What stands against giving or eating this. */
   never?(q: Query, how?: 'task' | 'unread' | 'own'): MustNot | undefined;
+  /** Was it asked before whether the reminders for these end, because somebody died? It is asked once. */
+  askedEnd?(ids: Id[]): boolean;
   step(a: Partial<Answer>): void;                                                         // figures first, words later
 }
 

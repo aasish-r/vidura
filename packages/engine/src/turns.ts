@@ -20,7 +20,7 @@ import { dayEnds } from './near.ts';
 import { openHours } from './open-hour.ts';
 import { paysNow } from './pays.ts';
 import { nextRing, promises } from './ringing.ts';
-import { countryOf, currencyOf } from './place.ts';
+import { countryOf, nearby, currencyOf } from './place.ts';
 import type { Relay } from './relay.ts';
 import { aboutOne, causedBy, madeOf, stillOf } from './twins.ts';
 import { CONSENT, covered, isHeld, type Less, type Reply, replyOf, type Waits, waits, WAITS_DAYS, type Weighing, WENT, wentMark } from './reply.ts';
@@ -40,7 +40,7 @@ export interface Told {
   change<T>(work: (c: Ctx) => T): T;
   clock(): number;
   /** Refuses by itself while words may not leave: see `Host`. */
-  relay?: Relay; locale: string; zone: string;
+  relay?: Relay; locale: string; zone: string; zoneNow?(): string;
   /** What is to be stored for it. 'finger': the lock has to be opened first. 'none': there is no lock here. */
   seal(kind: string, value: string, anew?: boolean): Promise<{ locked?: string } | 'finger' | 'lost' | 'none' | 'offline'>;
   /** Is there a lock here at all? Only then is it offered. */
@@ -186,7 +186,7 @@ export function turnsOf(o: Told): Turns {
       ...(a.question ? { question: (({ pending: _, ...q }) => q)(knowsWhat(a.question, deeds)), ...(a.question.pending ? { pending: a.question.pending } : {}) } : {}),
       ...(held && a.state === 'stopped' ? { sealedKind: a.sealed?.name ?? '', question: { text: held.over ? L.sealedAlready(SEALS[held.kind]) : L.sealOffer, options: [{ key: 'seal', label: held.over ? L.takePlace : L.sealIt }, { key: 'forget', label: L.forgetNumber }] } } : a.sealed ? { sealedKind: a.sealed.name } : {}),
       ...(choosing ? { ...kept, cards: inOrder(kept.cards, a.order), ...(a.order?.quote ? {} : { quote: undefined }) } : {}), ...(!choosing && kept.ask ? { ask: kept.ask } : {}), ...(!choosing && kept.sums?.length ? { sums: kept.sums } : {}),
-      ...(a.show?.length ? { show: a.show } : {}), ...(a.near ? { near: true as const } : {}), ...(a.care ? { care: { ...a.care, foot: a.care.foot ?? L.careFoot } } : {}),
+      ...(a.show?.length ? { show: a.show } : {}), ...(a.near ? { near: a.near, ...(a.nearSays ? { nearSays: a.nearSays } : {}) } : {}), ...(a.care ? { care: { ...a.care, foot: a.care.foot ?? L.careFoot } } : {}),
       ...(a.opens === 'whatNow' ? { shows: { view: 'whatNow' as const, in: {} } } : a.opens === 'planned' && change ? { shows: { view: 'planned' as const, in: { change } } } : {}), ...(page ? { go: page } : {}), ...(leaving ? { leaving } : {}), ...(a.opens === 'could' ? { could: true as const } : {}),
       ...(a.uses.length ? { uses: a.uses } : {}), ...(of.length ? { of } : {}), ...(a.again ? { waits: waitsFor(why) } : {}), ...(a.provisional ? { provisional: true as const } : {}), ...(a.wish ? { wish: a.wish } : {}), ...(a.asksDose ? { asksDose: true as const } : {}), ...(a.beside ? { beside: true as const } : {}),
     };
@@ -358,7 +358,7 @@ function meOf(o: Told, id: Id, here: Go | undefined, at: { day: Day; now: string
   const open = things.filter((t) => (isTask(t) || (t.role === 'rhythm' && !goesBy(t.serves, 'sleep') && t.give !== 'hold') || t.role === 'goal') && t.state !== 'done' && t.state !== 'dropped').sort((a, b) => ((b.made ?? '') + b.id < (a.made ?? '') + a.id ? -1 : 1));
   const asked = askedBy(c, id), inCare = here?.to === 'care' || (here?.to === 'turn' && replyOf(s.get(here.id) as Happening | undefined)?.state === 'care');
   return {
-    now: c.now, today: c.today, zone: o.zone, currency: currencyOf(s, o.locale, o.zone), country: countryOf(o.locale, o.zone), address: c.address, ...(name ? { name } : {}), people, places: things.filter((t) => t.role === 'place' && !COMMON_PLACE.test(t.name)).map((t) => t.name), where: { can: c.place.kind !== 'phone' ? 'cannot' : c.place.where === 'yes' ? 'here' : c.place.where ?? 'cannot', all: things.filter((t) => t.role === 'place' && t.state !== 'dropped').map((t) => ({ id: t.id, name: t.name, ...(spotOf(t) ? { known: true as const } : {}), ...(t.asked ? { asked: t.asked } : {}) })), ...((end) => (end ? { end } : {}))(dayEnds(c)) },
+    now: c.now, today: c.today, zone: o.zone, currency: currencyOf(s, o.locale, o.zone), country: countryOf(o.locale, o.zone), stands: nearby(o.locale, o.zoneNow?.() ?? o.zone), address: c.address, ...(name ? { name } : {}), people, places: things.filter((t) => t.role === 'place' && !COMMON_PLACE.test(t.name)).map((t) => t.name), where: { can: c.place.kind !== 'phone' ? 'cannot' : c.place.where === 'yes' ? 'here' : c.place.where ?? 'cannot', all: things.filter((t) => t.role === 'place' && t.state !== 'dropped').map((t) => ({ id: t.id, name: t.name, ...(spotOf(t) ? { known: true as const } : {}), ...(t.asked ? { asked: t.asked } : {}) })), ...((end) => (end ? { end } : {}))(dayEnds(c)) },
     hours: hours ? `${hours.on?.length === 5 && !hours.on.includes(0) && !hours.on.includes(6) ? 'Monday to Friday' : (hours.on ?? []).map((d) => weekday(addDays('2026-12-20', d))).join(', ')} ${hours.at} to ${clockAt(mins(hours.at!) + (hours.minutes ?? 0))}` : '',
     rules: rules.map((t) => t.name), open: open.map((t) => ({ id: t.id, name: t.name })),
     medicines: medicinesOf(c),

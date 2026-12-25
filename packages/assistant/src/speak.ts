@@ -1,5 +1,6 @@
 // The two places where a model's words reach the page: a choice, and a question about the past.
 // It sees ids where figures are. The phone fills them in, and falls back to a fixed sentence when a line breaks a rule.
+import { nearOf } from './care.ts';
 import type { Day, Fact } from '@vidura/core';
 import type { Found, Hands, Looked, Reply, Took, Weighed } from './hands.ts';
 import { lineFaults } from './check.ts';
@@ -186,10 +187,10 @@ export async function choose(asked: string, given: Weighed, h: Hands, mask: Mask
 /** Our sentence, and behind it at most one of the model's. Where that one breaks a rule, or none comes, ours stands alone. It is never asked for again. */
 async function beside(kind: Careful, was: Input<'weigh'>, plain: Weighing, asked: string, given: Weighed, h: Hands, mask: Mask, send: Send, v: Voice): Promise<Weighing> {
   const table = await carefulWords(), danger = inDanger(kind), said = plainVoice(v), { why: _why, what: _what, ...cards } = plain, facts = danger ? undefined : was.facts, took: Took[] = facts ? given.facts.map((f, row) => ({ field: 'facts', row, of: given.of?.[f.id] ?? (f.about ? [f.about] : []) })) : [];
-  const done = (at: Voice, more: Partial<Weighing> = {}, line = ''): Weighing => ({ ...cards, line: [ours(kind, at, h.me.country, table), line].filter(Boolean).join(' '), quote: false, careful: kind, ...(danger ? { bare: true as const } : {}), ...more });
+  const done = (at: Voice, more: Partial<Weighing> = {}, line = ''): Weighing => ({ ...cards, line: [ours(kind, at, nearOf(h.me), table), line].filter(Boolean).join(' '), quote: false, careful: kind, ...(danger ? { bare: true as const } : {}), ...more });
   // Without our sentence nothing is said of a model's either: the short line that says a person is needed stands alone.
-  if (!table && ours(kind, said, h.me.country, table) === say('care', {}, said)) return done(said, { bare: true });
-  const r = await send('careful', { kind: { sign: 'law', going: 'body', easy: 'money', secret: 'money', today: 'money' }[kind as string] ?? kind, ours: ours(kind, { ...said, lang: 'en', other: undefined }, h.me.country, table), choice: was.choice, ...(facts ? { facts } : {}), lang: was.lang }, took);
+  if (!table && ours(kind, said, nearOf(h.me), table) === say('care', {}, said)) return done(said, { bare: true });
+  const r = await send('careful', { kind: { sign: 'law', going: 'body', easy: 'money', secret: 'money', today: 'money' }[kind as string] ?? kind, ours: ours(kind, { ...said, lang: 'en', other: undefined }, nearOf(h.me), table), choice: was.choice, ...(facts ? { facts } : {}), lang: was.lang }, took);
   if (!r.ok) return done(said);
   const o = r.out as { line?: unknown; tongue?: unknown }, tongue = typeof o?.tongue === 'string' ? o.tongue.slice(0, 30) : '', at = plainVoice(heardAs(v, tongue, asked)), voiced = { tongue, ...(at.other !== v.other || at.reads !== v.reads || at.lang !== v.lang ? { voice: at } : {}) };
   const all = typeof o?.line === 'string' ? o.line.trim() : '', written = stops(all).split(/(?<=[.!?؟।])\s+/)[0] ?? ''; if (!written) return done(at, voiced);

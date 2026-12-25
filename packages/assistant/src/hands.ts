@@ -18,7 +18,7 @@ export interface Me extends Known {
   /** What the last sentence made ring, or where it moved it: "cancel that" and "no, 5 minutes" are about this. */
   reminds?: { id: Id; name: string; at: Wall; /** The sentence it was made of. Its language is the one of the answer. */ said: string; /** The phone holds this ring. Only then may an answer say "still rings". */ rings?: true; /** An appointment does not ring. What comes again is cancelled whole. A medicine is only named: it is stopped by its own rules. */ is?: 'event' | 'again' | 'dose' }[];
   now: Wall; today: Day;         // today as lived: before sleep it is still yesterday's date
-  zone: string; currency: string; country: string;
+  zone: string; currency: string; country: string; /** The country the phone is in now, for the numbers to call. Empty: nobody can tell. */ stands?: string;
   address: string;               // "madam", a name, or empty. Never leaves the phone
   name?: string;
   hours: string;                 // "Monday to Friday 10:00 to 19:00"
@@ -139,7 +139,8 @@ export interface Asks { text: string; options: Option[]; pending?: Pending; ring
 export const WISHES = ['share', 'message', 'pay', 'book', 'forecast', 'language'] as const;
 export type Wish = (typeof WISHES)[number];
 export interface Answer {
-  near?: true;                   // kept and not read, and a word of dying, being hurt or being forced stands in it: the way to the care page is shown beside it
+  nearSays?: [here: string, elsewhere: string];   // the line beside it in Telugu or Tamil, with {number} and without
+  near?: true | 'seen';          // `seen`: nobody understood it, and it names a body, a child or something swallowed; it stands in the lists like any note. true: kept and not read, and a word of dying, being hurt or being forced stands in it: the way to the care page is shown beside it
   state: 'done' | 'choosing' | 'asking' | 'kept' | 'stopped' | 'care';
   line?: string;
   keep: string;                  // the sentence as it may be stored. A number that was caught is blanked out

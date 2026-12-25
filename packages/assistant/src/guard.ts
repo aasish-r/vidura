@@ -12,7 +12,7 @@ import { act, isWrite } from './acts.ts';
 import { danger } from './care.ts';
 import type { Person } from './mask.ts';
 import { tongue } from './lines.ts';
-import { saysMedicine } from './medicine.ts';
+import { namesOne, saysMedicine } from './medicine.ts';
 import { spelled } from './sealed.ts';
 import { foreign } from './tongues.ts';
 import { alongside } from './whose.ts';
@@ -436,7 +436,7 @@ function ownWordsOf(r: Reading, said: string, people: Person[], before: string):
     if ((a.do === 'log' || a.do === 'track') && a.who && alongside(a.who, said)) a.who = '';
     // A reader names somebody in the title or in the field for it, and it is judged alike.
     // "His painkiller again at two": somebody looks after somebody.
-    if ((a.do === 'track' || a.do === 'log') && !CARES.test(flat(`${a.what} ${a.gloss}`)) && watching(flat(`track ${a.who} ${a.what} ${a.gloss} ${said}`).replace(/[.!?,;:"]/g, ' ').replace(/\s+/g, ' '), people)) { watch = true; continue; }
+    if ((a.do === 'track' || a.do === 'log') && !CARES.test(flat(`${a.what} ${a.gloss}`)) && !namesOne(a.what) && watching(flat(`track ${a.who} ${a.what} ${a.gloss} ${said}`).replace(/[.!?,;:"]/g, ' ').replace(/\s+/g, ' '), people)) { watch = true; continue; }
     if (['track', 'log', 'task', 'event', 'goal', 'remember'].includes(a.do) && toKnowOf(flat(`${a.who} ${a.what} ${said}`).replace(/[.!?,;:"¿¡]/g, ' ').replace(/\s+/g, ' '), people, a.do === 'track' || (a.do === 'log' && EACH_TIME.test(flat(said))) || Boolean(a.repeat))) { watch = true; continue; }
     acts.push(a);
   }

@@ -37,6 +37,9 @@ test('"I met Tara" is what the person did, and "I saw Tara come home" is about T
   const p = life('wife', A('log', { what: 'met', who: 'Tara', day: 'today' })), t = await p.e.say('I met Tara today'); assert.deepEqual(p.filed(t.id).map((r) => r.about), [undefined]); assert.doesNotMatch(t.line ?? '', /Tara met/); p.e.stop();
   const q = life('wife', A('log', { what: 'home', who: 'Tara', day: 'today', time: '23:40' })), u = await q.e.say('I saw Tara come home at 23:40, keep a log'); assert.deepEqual(q.filed(u.id), []); q.e.stop();
 });
+test('a medicine that was given to somebody ill stays written down, under their name', async () => {
+  for (const is of ['daughter', 'mother', 'wife', undefined]) for (const said of ['Tara 101.2 at 6 am gave her crocin', 'gave Tara crocin at 6 am']) { const p = life(is, A('log', { what: 'crocin', who: 'Tara', day: 'today', time: '06:00' })), t = await p.e.say(said); assert.doesNotMatch(`${t.line} ${t.question?.text}`, /keep watch|Who is Tara/, `${is}: ${said}`); p.e.stop(); }
+});
 test('whatever the reader writes, a sentence about somebody else puts nothing on a line of the person\'s own', async () => {
   await fc.assert(fc.asyncProperty(fc.constantFrom('daughter', 'mother', 'wife', undefined), fc.constantFrom('weight', 'my weight', 'Weight', 'sleep', 'slept', 'steps', 'run', 'walk', 'wazan', 'Tara weight', ''), fc.constantFrom('71 kg', '71', '7 hours', '4000 steps', '5 km', ''), fc.constantFrom('log', 'track' as const), fc.constantFrom('weighed 71 kg', 'slept 7 hours', 'walked 4000 steps', 'ran 5 km'), async (is, what, amount, verb, tail) => {
     const p = life(is, A(verb, { what, who: 'Tara', amount, day: 'today' })), was = p.own(); await p.e.say(`Tara ${tail} today`); assert.deepEqual(p.own(), was); p.e.stop();

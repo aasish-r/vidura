@@ -475,6 +475,7 @@ const BREAKS = [
   ['a name in the field for it is not looked at', 'packages/assistant/src/guard.ts', "watching(flat(`track ${a.who} ${a.what}", "watching(flat(`track ${a.what}", 'whose-figure', 'read like a name in the title'],
   ["somebody else's figure goes on the own line", 'packages/engine/src/deeds.ts', "const me = this.c.w.me; if (x.who && !x.who.self)", "return undefined; const me = this.c.w.me; if (x.who && !x.who.self)", 'whose-figure', 'the own line stays as it was'],
   ["somebody else's figure carries no name", 'packages/assistant/src/turn.ts', "d.what = titled(d.what, person?.name ?? d.who.name)", "d.what = d.what", 'whose-figure', 'stands under their name'],
+  ['a medicine that was given to somebody ill is watching them', 'packages/assistant/src/guard.ts', '&& !namesOne(a.what) && watching(', '&& watching(', '../assistant/told', 'falls out of the chain'],
   ['who came along is the one it is about', 'packages/assistant/src/guard.ts', "&& a.who && alongside(a.who, said)) a.who = '';", "&& false) a.who = '';", 'whose-figure', 'somebody beside them'],
   ['nobody is asked who that is', 'packages/assistant/src/turn.ts', 'if (who) return whoIsThat(who, v, keep);', '', 'round5', 'the phone alone sees it'],
   ['the number of a list hides a secret', 'packages/assistant/src/plain.ts', 'if (lists && BREAK.test(c)) {', 'if (false) {', '../assistant/plain', 'a list sign belongs'],

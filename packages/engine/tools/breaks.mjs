@@ -18,6 +18,7 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['"home loan" goes out with a hole in it', 'packages/engine/src/turns.ts', '&& !COMMON_PLACE.test(t.name)', '', 'common-place', 'reaches a reader'],
   ['"every Monday except 28 December" comes on 28 December', 'packages/engine/src/deeds.ts', 'for (const [a, b] of x.but ?? [])', 'for (const [a, b] of [] as [Day, Day][])', 'except', 'a day that is left out'],
   ['a reader takes the day that is left out for the first one', 'packages/assistant/src/turn.ts', 'on: [dow(given)] }; d.when = open; }', 'on: [dow(given)] }; }', 'except', 'a day that is left out'],
   ['the rent of the 1st comes on the 18th, because 1 January is left out', 'packages/assistant/src/turn.ts', "if (d.repeat === 'monthly') {", 'if (false) {', 'except', 'the day of the month stay'],
@@ -202,6 +203,11 @@ const BREAKS = [
   ['a Friday yoga goes this week, except Friday', 'packages/assistant/src/turn.ts', 'if (stays.length && !within(off.span).length && how.turns', 'if (!stays && how.turns', 'right-one', 'after the tap as well'],
   ['the gym stands on Tuesday, because there is a meeting on it', 'packages/assistant/src/right-one.ts', "(front[0] !== 'but' ||", "(front[0] !== 'butt' ||", 'right-one', 'however it is said'],
   ['of "yoga or gym" only the gym keeps the 6th', 'packages/assistant/src/right-one.ts', '|| own[k].some((x) => together(said, as, x))', '', 'right-one', 'however it is said'],
+  ['"until the holidays" is dropped, because a model left it out', 'packages/assistant/src/turn.ts', 'if (left) p.over = left;\n    }', '}', 'said-back', 'left out of something that comes again'],
+  ['"because my back hurts" is called misunderstood', 'packages/assistant/src/left-behind.ts', "{ left: piece } : { note: piece };\n  const place", "{ left: piece } : { left: piece };\n  const place", 'said-back', 'a reason and a place limit nothing'],
+  ['an end that stands behind a reason goes into the note, and nobody hears of it', 'packages/assistant/src/left-behind.ts', "LIMIT.test(s.replace(REASON, ''))", 'false', 'said-back', 'a reason and a place limit nothing'],
+  ['nobody could look whether something was left out, and nobody says so', 'packages/assistant/src/turn.ts', 'if (!more) p.unlooked = true;', '', 'said-back', 'cannot be fetched'],
+  ['a last day that was taken in is called misunderstood', 'packages/assistant/src/left-behind.ts', 'if (!time.has(i) && time.has(i + 1) &&', 'if (!time.size && time.has(i + 1) &&', 'said-back', 'was taken in is not called'],
   ['which yoga is moved is guessed', 'packages/assistant/src/turn.ts', 'if (m.ask) {', 'if (m.ask && !m) {', 'right-one', 'is asked, and the answer moves'],
   ['somebody who asks what they take is sent to the pharmacist', 'packages/assistant/src/turn.ts', 'if (LISTS.test(text)) {', 'if (false) {', 'medicine-asked', 'is answered with what is on record'],
   ['a course that is over is among what is taken', 'packages/engine/src/turns.ts', '!(t.rule.until && t.rule.until < c.today) ?', 'true ?', 'medicine-asked', 'is answered with what is on record'],
@@ -514,6 +520,7 @@ const BREAKS = [
   ['words in front of a question are passed over', 'packages/assistant/src/dose-asked.ts', "if (left.length && (/ i /.test(", "if (false && (/ i /.test(", 'beside-a-question', 'another sentence beside the question'],
   ['the name of a tablet opens the page', 'packages/assistant/src/heavy.ts', "each(named(text, medicines).replace(FOR, ''))", "each(text)", 'beside-a-question', 'what a tablet is for'],
   ['a wrong reading ticks a dose', 'packages/assistant/src/which.ts', "asks([one]) : 'words';", "asks([one]) : one ? { m: one } : 'words';", 'medicine', 'each holds alone'],
+  ['a wrong reading ticks a dose', 'packages/assistant/src/which.ts', "asks([one]) : 'words';", "asks([one]) : one ? { m: one } : 'words';", 'medicine', 'a wrong reading with an amount'],
   ['any correction changes the last medicine', 'packages/assistant/src/turn.ts', "if (near && d.do === 'correct' && !repairs(", "if (false && near && !repairs(", 'medicine', 'a repair puts a medicine right only'],
   ['two are due and the first is ticked', 'packages/assistant/src/which.ts', "asks(open.length ? [...open, ...only] : [])", "(open.length ? { m: open[0] } : asks([]))", 'medicine', 'in doubt nothing about a medicine changes'],
   ['an hour that nobody said is written to a dose', 'packages/assistant/src/turn.ts', 'when.at && !hourSaid(when.at, said) && !soonSaid(when.at, said, h.me.now.slice(11, 16))) { const sure', 'false) { const sure', 'medicine', 'an hour that nobody said'],
@@ -533,6 +540,7 @@ const BREAKS = [
   ['a run from the phone marks a dose', 'packages/engine/src/inbox.ts', '&& !isDose(c.s, h) && (h.state', '&& (h.state', 'medicine', 'a reading, a test or an illness'],
   ['a dose that was left out counts as taken', 'packages/engine/src/deeds.ts', "x.left ? [{ ...it, state: 'skipped' }] :", '', 'medicine', 'taken and left out'],
   ['a dose that was left out counts as taken', 'packages/engine/src/deeds.ts', "x.left ? [{ ...h, state: 'skipped' }] :", '', 'medicine', 'each holds alone'],
+  ['a dose that was left out counts as taken, of a medicine that is not for every day', 'packages/engine/src/deeds.ts', "x.left ? [{ ...h, state: 'skipped' }] :", '', 'medicine', 'left out on a day that is over'],
   ['a dose of today that was left out counts as taken', 'packages/engine/src/deeds.ts', "x.left ? [{ ...it, state: 'skipped' }] :", '', 'medicine', 'taken and left out'],
   ['a dose skipped today ends the medicine', 'packages/assistant/src/turn.ts', 'ended(said, m) && !when.day ? when :', '!when.day ? when :', 'medicine', 'taken and left out'],
   // '"it" marks a dose that is not due' stood here. Whatever the sentence, dose-turn.ts asks before the hour now, so that fault is planted there: 'a dose is marked before its hour, and does not ring'.

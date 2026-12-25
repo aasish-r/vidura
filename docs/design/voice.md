@@ -232,6 +232,7 @@ R4 asked for these. No model writes them. `{…}` is filled by the phone. The Hi
 | A medicine, and no day was said. It is filed, and one tap changes it | {thing}, every day at {time}. Only today | {thing}, har roz {time}. Sirf aaj |
 | Somebody asked to be reminded, and no hour was said or could be read. It stands on the list, with hours to tap | This does not ring yet. When shall I remind you? | Yeh abhi nahi bajega. Kab yaad dilana hai? |
 | A button for an hour of a medicine, when no day was understood | {time}, every day | Roz {time} |
+| Something comes again, and nobody could look whether a condition was missed: a file could not be fetched | I could not check whether I took in all of it. | Sab kuch samjha ya nahi, yeh jaanch nahi ho payi. |
 | What a medicine was said with and nobody understood, before the question | I did not understand “{words}”. | “{words}” samajh nahi aaya. |
 | A medicine that is not to be taken | Kept. Nothing rings for this. | Rakh liya. Iske liye kuch nahi bajega. |
 | An hour of today that has passed, before the question | {time} has passed today. | Aaj {time} nikal gaya. |

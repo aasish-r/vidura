@@ -48,6 +48,8 @@ const PARTS: Part[] = [
   { what: 'week, Track, a line and You', when: 'in the quiet after the first day', is: /^further-/, most: 65_000, quiet: true },
   { what: 'what looks things up', when: 'in the quiet after the first day', is: /^look-up-/, most: 15_000, quiet: true },
   { what: "what is done with a model's reading", when: 'while one reads', is: /^understood-/, most: 50_000, without: [PAPER, GATE, DOSE] },
+  { what: 'what a reader left out', when: 'when it has read something that comes again', is: /^left-behind-/, most: 8_000, without: [GATE] },
+  { what: 'what a wish needs', when: 'with the first sentence', is: /^wish-/, most: 45_000 },
   { what: DOSE, when: 'with a medicine on record, or when one is asked about', is: /^dose-asked-/, most: 30_000, without: [PAPER, GATE] },
   { what: 'what a wish needs', when: 'with the first sentence', is: /^wish-/, most: 45_000 },
 ];

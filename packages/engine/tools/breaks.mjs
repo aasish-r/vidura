@@ -49,6 +49,7 @@ const BREAKS = [
   ["after Undo the picture is gone", "packages/engine/src/answers/said.ts", "(!back || r.look || r.shows.view === 'ahead')", "(!back)", "look", "one Undo brings all of it back"],
   ["the new thing is charged with an older promise", "packages/core/src/look-ahead.ts", "  const before = roomThen(false);", "  had.clear(); const before = roomThen(false);", "../core/look-ahead", "has its room on both sides"],
   ["the room for an older promise is seen on one side only", "packages/core/src/look-ahead.ts", "name: nameOf(h) }))), ...roomOf(had)];", "name: nameOf(h) })))];", "../core/look-ahead", "is seen before and after"],
+  ["an invitation that nobody answered counts as something that is known", "packages/engine/src/look-open.ts", " && !unanswered(h)", "", "calendar", "a look ahead goes around"],
   ["a second question stands under the first", "packages/engine/src/ahead.ts", "one = blank || unknown || a.clash.length > 0;", "one = false;", "look-new", "one thing at a time"],
   ["after one thing was told nobody asks for more", "packages/engine/src/answers/said.ts", "of.look.told ? 'moreTold'", "false ? 'moreTold'", "look-new", "each is said back with its own Undo"],
   ["after nothing else a line stands beside the headline", "packages/engine/src/ahead.ts", "...(got.quiet ? {} : {", "...(got.quiet === undefined && false ? {} : {", "look-new", "is an answer: then it fits"],

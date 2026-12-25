@@ -1,5 +1,5 @@
 // A look ahead that nobody has answered. Nothing of it is in the plan, so it waits in the bell. What was taken on rings once on its last day, as the thing itself would; a question waits and does not ring (#148).
-import { addDays, type Day, giveOf, type Id, isDose, isThing } from '@vidura/core';
+import { addDays, type Day, giveOf, type Id, isDose, isThing, unanswered } from '@vidura/core';
 import type { Reply } from './reply.ts';
 import type { Ctx } from './views/types.ts';
 
@@ -8,10 +8,10 @@ export const HOME = /(?<!\p{L})(?:paint|balcony|kitchen|garden|house|home|flat|a
 /** The look that is open on a page, if there is one. */
 export const lookOn = (c: Ctx, turn: Id | undefined): NonNullable<Reply['look']> | undefined => { const of = (id: Id | undefined) => { const h = id ? c.s.get(id) : undefined; return h && !isThing(h) ? h.reply as Reply | undefined : undefined; }, on = of(turn)?.shows, r = on?.view === 'ahead' ? of(on.in.turn) : undefined, l = r?.look; return l && !l.left && !(l.kept && !!(l.change ?? r!.change) && !c.s.undone((l.change ?? r!.change)!)) ? l : undefined; };
 export interface OpenLook { id: Id; name: string; due: Day; ask?: true }
-/** Nothing is on record for these days but hours of work and tablets: then "it fits" says nothing, and the page asks what else there is. What stands in a calendar that was read counts like anything else. */
+/** Nothing is on record for these days but hours of work and tablets: then "it fits" says nothing, and the page asks what else there is. What stands in a calendar that was read counts like anything else, but for an invitation that nobody has answered. */
 export function knowsNothing(c: Ctx, l: NonNullable<Reply['look']>): boolean {
   const until = lookUntil(l) ?? c.today, but = l.wants.map((w) => w.id);
-  for (const h of c.s.between(c.today, until)) if (h.act === 'do' && h.state === 'planned' && !isDose(c.s, h) && giveOf(c.s, h) !== 'hold' && !but.includes(h.thing ?? h.id)) return false;
+  for (const h of c.s.between(c.today, until)) if (h.act === 'do' && h.state === 'planned' && !isDose(c.s, h) && giveOf(c.s, h) !== 'hold' && !unanswered(h) && !but.includes(h.thing ?? h.id)) return false;
   return ![...c.s.things('task')].some((t) => t.state === 'open' && !t.gone && !but.includes(t.id) && !!t.due && t.due.day >= c.today && t.due.day <= until);
 }
 /** The last day that a look speaks of. */

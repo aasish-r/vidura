@@ -236,7 +236,7 @@ main > .card { margin-top: 16px; }
 .look-changes .to { color: var(--ink-firm); }
 .look-changes b { font-weight: 600; color: var(--ink); }
 .look-hours { border-top: 1px solid var(--rule); padding-block: 9px 4px; font: var(--type-second); color: var(--ink-2); }
-.look-asks.brief { background: none; padding: 0 4px; color: var(--ink-2); }
+.look-asks.brief { background: none; padding: 0 4px; gap: 16px; color: var(--ink-2); }
 .look-hours .inline, .look-asks .inline { border: 0; background: none; padding: 0; min-height: 44px; margin-block: -12px; font: inherit; color: var(--ink); text-decoration: underline; }
 .look-hours form { display: flex; align-items: end; gap: 8px; padding: 14px 0 10px; }
 .look-hours .field { flex: 1; }

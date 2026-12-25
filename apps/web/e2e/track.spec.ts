@@ -8,7 +8,7 @@ import { accountPdf, month } from '@vidura/money/fixtures';
 import type { Look } from './playwright.config.ts';
 import { grow, isBig, say } from './screens.ts';
 import { site } from './site.ts';
-import { ISSUES, shows, stands } from './track.ts';
+import { ISSUES, stands } from './track.ts';
 
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
 const bar = (page: Page) => page.getByRole('textbox', { name: 'Tell Vidura, or ask' });
@@ -30,43 +30,30 @@ const drop = (page: Page, name: string, type: string) => page.evaluate(({ name, 
   return [over.defaultPrevented, let_go.defaultPrevented];                   // not prevented: a browser would leave the page and open the file
 }, { name, type });
 
-test('Track’s words lead from page to page, and a figure is the same where it is opened', async ({ page, look }) => {
+test('Track is one page: an old address of Money, Body, Time or the entries opens it, and a figure is the same where it is opened (#142)', async ({ page, look }) => {
   small(look);
-  await page.goto('/?demo#/track');
-  const words = page.locator('.sub-words');
-  await words.getByRole('link', { name: 'Body' }).click();
-  await expect(page).toHaveURL(/#\/track\/body$/);
-  const steps = page.locator('.lane', { hasText: 'Steps' }), shown = await steps.locator('figcaption span').first().innerText();
-  await steps.getByRole('link').click();
-  await expect(page.getByRole('heading', { name: 'Steps' })).toBeVisible();
-  await expect(page.locator('.title')).toContainText(shown);
-});
-
-test('the arrow names the page of Track it leads to', async ({ page, look }) => {
-  small(look);
-  await page.goto('/?demo#/track/money');
-  await page.getByRole('main').getByRole('link', { name: 'Have and owe' }).click();
-  await expect(page.locator('.back-bar button')).toHaveText('Money');
-  await page.locator('.back-bar button').click();
-  await expect(page).toHaveURL(/#\/track\/money$/);
-  await page.goto('/?demo&again#/health');                                  // opened from nowhere
-  await expect(page.locator('.back-bar button')).toHaveText('Body');
+  for (const old of ['#/track/money', '#/track/body', '#/track/time', '#/entries', '#/haveOwe']) {
+    await leaveApp(page); await page.goto(`/?demo${old}`); await expect(page.locator('.lane').first(), old).toBeVisible(); await expect(page.locator('.sub-words')).toHaveCount(0);
+    await expect(page.getByRole('main'), old).not.toContainText(/Spending|Have and owe|Every entry|Not seen/);
+  }
+  const steps = page.getByRole('main').getByRole('listitem').filter({ hasText: 'Weight' }), shown = (await steps.locator('.right').innerText()).trim();
+  await steps.getByRole('link').click(); await expect(page.getByRole('heading', { name: 'Weight' })).toBeVisible(); await expect(page.locator('.title')).toContainText(shown);
 });
 
 test('days that were not measured are named, seen and heard', async ({ page, look }) => {
   small(look);
-  await page.goto('/?demo#/track/body');
-  const steps = page.locator('.lane', { hasText: 'Steps' });
+  await page.goto('/?demo#/line/steps');
+  const steps = page.locator('.chart').first();
   await expect(steps.locator('.no-data')).toHaveText('no data');
   await expect(steps.locator('.lived')).toHaveCount(2);
-  await expect(steps.locator('figcaption')).toContainText('No data from Mon 9 Nov to Fri 13 Nov.');
+  await expect(page.getByRole('main')).toContainText('No data from Mon 9 Nov to Fri 13 Nov.');
 });
 
 /** How many lanes each goal has. Four fit beside each other on a phone; with more the row scrolls and the page does not. */
 for (const goals of [[1], [2, 1], [1, 1, 1], [2, 2], [3, 2, 1]]) {
   test(`every lane stands under its own goal, inside the page: ${goals.join(' and ')}`, async ({ page, look }, info) => {
     test.skip(look !== 'light' && look !== 'laptop');
-    const v = await demoEngine().once('track', { page: 'goals' }), one = v.groups[0].cards[0];
+    const v = await demoEngine().once('track', {}), one = v.groups[0].cards[0];
     const groups = goals.map((n, g) => ({ ...v.groups[0], name: `Goal ${g}`, cards: Array.from({ length: n }, (_, i) => ({ ...one, id: `${g}-${i}`, name: `Line ${g}-${i}` })) }));
     await stands(page, 'track', { ...v, groups });
     await page.goto('/?demo#/track');
@@ -92,7 +79,7 @@ for (const goals of [[1], [2, 1], [1, 1, 1], [2, 2], [3, 2, 1]]) {
 /** Six lines with names of several words, on the narrowest phone there is: with large text they lay 88 px apart, and a longer word ran into the next lane (#133). */
 test('six lines with long names, 320 wide: every name is whole, in its own lane, and touches no other', async ({ page, look }, info) => {
   test.skip(look === 'dark' || look === 'laptop', 'the same width of a lane'); await page.setViewportSize({ width: 320, height: 844 }); if (isBig(look)) await grow(page, look);
-  const v = await demoEngine().once('track', { page: 'goals' }), one = v.groups[0].cards[0], names = ['Trip to Coorg in January', 'New laptop fund', 'Physiotherapy exercises', 'Sleep before eleven', 'Read twelve books', 'Emergency money'];
+  const v = await demoEngine().once('track', {}), one = v.groups[0].cards[0], names = ['Trip to Coorg in January', 'New laptop fund', 'Physiotherapy exercises', 'Sleep before eleven', 'Read twelve books', 'Emergency money'];
   await stands(page, 'track', { ...v, groups: [0, 1, 2].map((g) => ({ ...v.groups[0], name: `Goal ${g}`, cards: names.slice([0, 3, 5][g], [3, 5, 6][g]).map((name, i) => ({ ...one, id: `${g}-${i}`, name })) })) });
   await page.goto('/?demo#/track'); await expect(page.locator('.lane')).toHaveCount(6); await expect(page.locator('.lane strong')).toHaveText(names);
   await expect.poll(() => page.locator('.lane').evaluateAll((all) => all.flatMap((l) => { const lane = l.getBoundingClientRect(); return [...l.querySelectorAll('figcaption strong, figcaption strong + span')].flatMap((e) => { const r = document.createRange(); r.selectNodeContents(e); const b = r.getBoundingClientRect(); return b.left < lane.left - 1 || b.right > lane.right + 1 ? [`${e.textContent}: ${Math.round(b.left)} to ${Math.round(b.right)} in ${Math.round(lane.left)} to ${Math.round(lane.right)}`] : []; }); }))).toEqual([]);
@@ -111,23 +98,11 @@ const touching = (words: Locator) => words.evaluateAll((all) => {
 /** The names as they are read, down the side or along the row, and where the same place in the year comes again it is a later one. */
 const inOrder = (names: string[]) => names.slice(1).every((n, i) => (/^\d+$/.test(n) ? +n > +names[i] : later(names[i], n) > 0 && later(names[i], n) < 6)) && new Set(names).size === names.length;
 const MONTHS = 'JanFebMarAprMayJunJulAugSepOctNovDec', later = (a: string, b: string) => (MONTHS.indexOf(b.slice(0, 3)) - MONTHS.indexOf(a.slice(0, 3)) + 36) / 3 % 12;
-test('the months of a drawing are read in the order of the year, each once, none on another and none on Now', async ({ page, look }) => {
-  test.setTimeout(90_000);
-  if (isBig(look)) await grow(page, look);
-  await shows('track', { page: 'body' }, ISSUES, '2027-01-14T11:12:00Z')(page);
-  await page.goto('/?demo=2027-01-14T16:42#/track/body');
-  const under = page.locator('.weeks p span:visible');
-  await expect(under.last()).toHaveText('January');
-  expect(inOrder(await under.allTextContents())).toBe(true);
-  const lefts = await under.evaluateAll((all) => all.map((e) => e.getBoundingClientRect().left));
-  expect(lefts, 'from left to right').toEqual([...lefts].sort((a, b) => a - b));
-  expect(await touching(under)).toEqual([]);
-});
 for (const day of ['2026-12-17', '2027-01-14']) {
   test(`the months beside a line are read in the order of the year, each once, none on another and none on Now: ${day}`, async ({ page, look }) => {
     test.setTimeout(90_000);
     if (isBig(look)) await grow(page, look);
-    for (const at of ['#/track', '#/track/money', '#/track/body', '#/line/cycle', '#/line/steps', '#/goal/home']) {
+    for (const at of ['#/track', '#/line/cycle', '#/line/steps', '#/goal/home']) {
       await leaveApp(page);
       await page.goto(`/?demo=${day}T16:42${at}`);
       await expect(page.locator('.lane-scale .is-now, .chart .now-text').first()).toBeVisible();

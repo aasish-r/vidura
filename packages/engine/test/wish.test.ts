@@ -54,7 +54,7 @@ test('who asked us to keep track may be asked once a week: with one tap, on thei
   l = life(); t = await l.walk('I want to lose weight', '[Moving more]', 'walk every day at 7 in the morning'); assert.equal(t.question, undefined); l = life(); t = await l.walk('I want to stop drinking', '[A medicine I take]', 'BP tablet at 8 pm'); assert.notEqual(t.question?.text, 'Shall I ask you for it once a week?');
 });
 test('what was said stands on Track with its day, and one thing is one row', async () => {
-  const l = life(), t = await l.walk('I want to track my weight', '72 kg'); assert.deepEqual(t.became.map((r) => [r.name, r.note ?? r.right]), [['Weight', '72 kg']]); const page = await l.e.once('track', { page: 'body' }), [k] = page.groups.flatMap((g) => g.cards); assert.deepEqual([k.name, k.value, k.note, k.tooFew], ['Weight', '72 kg', 'today', '1 so far. A line needs a few more.']);
+  const l = life(), t = await l.walk('I want to track my weight', '72 kg'); assert.deepEqual(t.became.map((r) => [r.name, r.note ?? r.right]), [['Weight', '72 kg']]); const [k] = (await l.e.once('track', {})).rows; assert.deepEqual([k.name, k.right, k.note], ['Weight', '72 kg', 'today']);
   assert.match((await l.e.once('line', { id: 'weight' })).text!, /^72 kg on (?:today|Wed)?.*1 so far\./);
 });
 test('for the days it is asked once whether there is more, and not again after the second thing', async () => {

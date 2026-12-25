@@ -62,15 +62,10 @@ function countCard(c: Ctx, t: Thing): Card | undefined {
   const all = c.s.touching(t.id).filter((h) => h.state === 'done').sort((a, b) => (a.when.start ?? a.when.day).localeCompare(b.when.start ?? b.when.day)), last = all.at(-1); if (!last) return undefined;
   const months = history(c.s, t, 'month', all[0].when.day > addDays(c.today, -80) ? all[0].when.day : addDays(monthStart(c.today), -35), c.today).slice(-3), most = Math.max(...months.map((m) => m.v ?? 0));
   return { id: t.id, name: t.name, value: standingText(c, t)!, go: { to: 'line', id: t.id },
-    note: P.lastOne(last.when.day === c.today ? 'today' : c.f.day(last.when.day, { long: true, from: c.today }), last.when.minutes ? roughly(c, last.when.minutes) : ''), ...twelveWeeks(c, all),
+    note: P.lastOne(last.when.day === c.today ? 'today' : c.f.day(last.when.day, { long: true, from: c.today }), last.when.minutes ? roughly(c, last.when.minutes) : ''),
     bars: months.map((m) => ({ label: c.f.month(m.day, { long: true }), share: m.v === null ? 0 : m.v / most, text: m.v === null ? 'none noted' : String(m.v) })) };
 }
 const roughly = (c: Ctx, n: number): string => (n % 60 === 0 && n <= 720 ? `${inWords(n / 60)} ${n === 60 ? 'hour' : 'hours'}` : c.f.minutes(n));
-/** Twelve weeks, one square each, and the months under them. A week before the first one was ever noted is not a week with none. */
-function twelveWeeks(c: Ctx, all: Happening[]): Pick<Card, 'weeks' | 'months'> {
-  const now = bucketOf(c.today, 'week'), first = bucketOf(all[0].when.day, 'week'), noted = new Set(all.map((h) => bucketOf(h.when.day, 'week'))), weeks: Day[] = []; for (let i = 11; i >= 0; i--) weeks.push(addDays(now, -7 * i));
-  return { weeks: weeks.map((w) => { const is = w < first ? 'before' as const : noted.has(w) ? 'noted' as const : 'none' as const; return { is, text: P.weekIs(c.f.day(w, { from: c.today }), { before: P.notCounting, noted: P.noted, none: P.noneThen }[is]) }; }), months: [...new Set([addDays(weeks[0], 6), weeks[6], c.today].map((d) => c.f.month(d, { long: true })))] };
-}
 /** An answer that was kept as a card, worked out again now. It counts by the same rules as the line itself. */
 function pinnedCard(c: Ctx, t: Thing): Row | undefined {
   const a = t.ask!, line = c.s.find(a.thing); if (!line?.line || isMoney(line.line.unit)) return undefined; const go = { to: 'line' as const, id: line.id };

@@ -1,7 +1,7 @@
 // The frame of every page: what the window is called, what stays when the phone is turned, the way back, and what can be seen and touched.
 import { demoEngine } from '@vidura/engine/demo';
 import type { Locator } from '@playwright/test';
-import { COPY, NAMES, PAGES } from '../src/copy.ts';
+import { COPY, NAMES } from '../src/copy.ts';
 import { test as base, expect, type Page } from './errors.ts';
 import type { Look } from './playwright.config.ts';
 import { SITE } from './port.ts';
@@ -59,16 +59,16 @@ test('a page that does not come at all is no reason to show the old one for ever
 
 // ---- What the window is called
 
-const FIXED = new Set<string>([...Object.values(NAMES), ...Object.values(PAGES), COPY.first.title]);
+const FIXED = new Set<string>([...Object.values(NAMES), COPY.first.title]);
 const DATE = /^(?:\w+day,? \d{1,2} \w+|Week of \d{1,2} \w+|\w+day, closed)$/;
 test('the window is only ever called by fixed words and dates, never by what is in a record', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'what a window is called does not hang on the browser, and WebKit allows only a hundred steps in ten seconds');
   test.setTimeout(180_000);
   await open(page);
-  const todo = ['#/tasks/work', '#/tasks/personal', '#/track', '#/track/money', '#/track/body', '#/track/time', '#/entries', '#/haveOwe', '#/health', '#/notes', '#/you', '#/known', '#/card', '#/devices', '#/device/laptop', '#/bell', '#/reads', '#/leaves', '#/sealed', '#/recovery', '#/words/2026-12-17', '#/week/2026-12-17', '#/night/2026-12-16'];
+  const todo = ['#/tasks/work', '#/tasks/personal', '#/track', '#/health', '#/notes', '#/you', '#/known', '#/card', '#/devices', '#/device/laptop', '#/bell', '#/reads', '#/leaves', '#/sealed', '#/recovery', '#/words/2026-12-17', '#/week/2026-12-17', '#/night/2026-12-16'];
   const seen = new Set<string>(), many = new Map<string, number>(), wrong: string[] = [];
   for (let at = todo.shift(); at; at = todo.shift()) {
-    // The days go on for ever, and so do the months of entries.
+    // The days go on for ever.
     const kind = at.split('/')[1], n = many.get(kind) ?? 0;
     if (seen.has(at) || n >= 30) continue;
     seen.add(at); many.set(kind, n + 1);
@@ -250,7 +250,7 @@ test('a day that was left at its top is found at its top', async ({ page, look }
 });
 
 test('a page is found where it was left after a reload, also beside the day', async ({ page }) => {
-  await open(page, '#/entries');
+  await open(page, '#/known');
   await page.evaluate(() => scrollTo(0, 700));
   await page.waitForTimeout(100);
   const y = await top(page);
@@ -262,7 +262,7 @@ test('a page is found where it was left after a reload, also beside the day', as
 
 test('back brings the lane that was opened into view', async ({ page, look }) => {
   on(look, 'light');
-  const v = await demoEngine().once('track', { page: 'goals' }), one = v.groups[0].cards[0];
+  const v = await demoEngine().once('track', {}), one = v.groups[0].cards[0];
   await stands(page, 'track', { ...v, groups: [{ ...v.groups[0], cards: Array.from({ length: 7 }, (_, i) => ({ ...one, id: `l${i}`, name: `Line ${i}`, go: { to: 'line', id: `l${i}` } })) }] });
   await open(page, '#/track');
   const lane = page.locator('.lane', { hasText: 'Line 6' });
@@ -276,7 +276,7 @@ test('back brings the lane that was opened into view', async ({ page, look }) =>
 // ---- The bar, the sheet and the keyboard
 
 test('however tall the bar grows, the end of the page can be scrolled clear of it', async ({ page }) => {
-  await open(page, '#/entries');
+  await open(page, '#/known');
   await bar(page).fill('one\ntwo\nthree\nfour\nfive');
   const room = () => page.evaluate(() => { scrollTo(0, document.documentElement.scrollHeight); return document.querySelector('.say')!.getBoundingClientRect().top - document.querySelector('main .page-in')!.getBoundingClientRect().bottom; });
   expect((await page.locator('.say').boundingBox())!.height).toBeGreaterThan(130);
@@ -290,7 +290,7 @@ test('however tall the bar grows, the end of the page can be scrolled clear of i
 });
 
 test('the page does not grow while the sheet is open', async ({ page }) => {
-  await open(page, '#/entries');
+  await open(page, '#/known');
   const tall = () => page.evaluate(() => document.documentElement.scrollHeight), was = await tall();
   await bar(page).click();
   await expect(page.getByRole('heading', { name: 'You could say' })).toBeVisible();
@@ -301,7 +301,7 @@ test('the page does not grow while the sheet is open', async ({ page }) => {
 test('the page does not scroll away behind the open sheet', async ({ browser, look, browserName }) => {
   test.skip(look !== 'light' || browserName !== 'chromium', 'only Chromium can be given a finger that swipes');
   const context = await browser.newContext({ viewport: { width: 390, height: 620 }, hasTouch: true, isMobile: true, baseURL: SITE, locale: 'en-IN', timezoneId: 'Asia/Kolkata' }), page = await context.newPage();
-  await open(page, '#/entries');
+  await open(page, '#/known');
   const cdp = await context.newCDPSession(page);
   /** A finger that moves up by 150 px. */
   const swipe = async (x: number, y: number) => {
@@ -472,9 +472,9 @@ test('in high contrast the drawings, what is chosen and the focus can still be s
   for (const sel of ['.lane-now', '.dot']) expect(await ground(sel), sel).not.toBe(paper);
   expect(await page.locator('.lane-box').first().evaluate((e) => getComputedStyle(e).borderTopColor)).toBe(paper);   // a border that only makes room stays unseen
   await picture('Track');
-  await open(page, '#/track/time');
+  await open(page, '#/line/fund');
   expect(await ground('.bar b')).not.toBe(paper);
-  await picture('Time');
+  await picture('Line');
   await open(page, '#/note/places');
   expect(await ground('.chip[aria-pressed=true]')).not.toBe(paper);
   await open(page, '#/known');
@@ -557,7 +557,7 @@ test('on a laptop how a day closed is told once, beside the day that stands at t
 test('on a laptop small lines begin where the words above them begin, and no line of Vidura touches a card', async ({ page, look }) => {
   test.skip(look !== 'laptop');
   const wrong: string[] = [];
-  for (const at of ['#/sealed', '#/leaves', '#/known/amma', '#/card', '#/reads', '#/recovery', '#/entries', '#/goal/goa', '#/goal/home', '#/fact/garden']) {
+  for (const at of ['#/sealed', '#/leaves', '#/known/amma', '#/card', '#/reads', '#/recovery', '#/goal/goa', '#/goal/home', '#/fact/garden']) {
     await open(page, at);
     wrong.push(...await page.evaluate((at) => {
       const text = (e: Element) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); }, out: string[] = [], main = document.querySelector('main')!, lead = main.querySelector('.title h1, .voice');
@@ -576,7 +576,7 @@ test('whatever shows words is called by them, so that a voice can press it', asy
     const seen = ('placeholder' in e ? (e as HTMLInputElement).placeholder : [...e.childNodes].filter((n) => !(n instanceof Element && n.matches('.hidden, svg, [aria-hidden]'))).map((n) => n.textContent).join('')).trim().replace(/\s+/g, ' ');
     return !/\p{L}{2,}/u.test(seen) || name.toLowerCase().includes(seen.toLowerCase()) ? [] : [`${at} shows "${seen}" and is called "${name}"`];
   }), at));
-  for (const at of ['', '#/week/2026-12-17', '#/tasks/personal', '#/track', '#/notes', '#/note/places', '#/entries', '#/known', '#/sealed', '#/reads', '#/you', '#/bell', '#/devices']) { await open(page, at); await look_(at || 'day'); }
+  for (const at of ['', '#/week/2026-12-17', '#/tasks/personal', '#/track', '#/notes', '#/note/places', '#/known', '#/sealed', '#/reads', '#/you', '#/bell', '#/devices']) { await open(page, at); await look_(at || 'day'); }
   await page.goto('/?demo=new'); await page.getByRole('button', { name: 'By my name' }).click(); await look_('hello, by name'); await page.goto('/?demo=new#/'); await page.reload(); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await expect(page.getByText('People say things like')).toBeVisible(); await look_('the first words');
   expect(wrong).toEqual([]);
 });

@@ -33,8 +33,8 @@ test('kilos and kilometres are no money', async () => {
   }
 });
 test('a goal that is forgotten takes its monthly deposit with it, and nothing leaves the account for it any more (#73)', async () => {
-  const { e } = start(); saved(e, true); const [goal] = e.store.things('goal'), coming = async () => (await e.once('track', { page: 'money' })).coming.map((r) => r.name); assert.equal(e.store.things('rhythm').length, 1); assert.ok((await coming()).length);
-  const d = await e.run({ do: 'forget', id: goal.id }); assert.equal(d.line, 'Forgotten, and what was to be put in each time with it.'); assert.deepEqual([e.store.things('rhythm').length, e.store.things('line').some((l) => l.line!.kind === 'fund'), await coming()], [0, false, []]);
+  const { e } = start(); saved(e, true); const [goal] = e.store.things('goal'), coming = () => e.store.between('2026-12-17', '2027-02-28').filter((h) => h.state === 'planned' && h.effects.some((x) => x.kind === 'moves')); assert.equal(e.store.things('rhythm').length, 1); assert.ok(coming().length);
+  const d = await e.run({ do: 'forget', id: goal.id }); assert.equal(d.line, 'Forgotten, and what was to be put in each time with it.'); assert.deepEqual([e.store.things('rhythm').length, e.store.things('line').some((l) => l.line!.kind === 'fund'), coming()], [0, false, []]);
 });
 test('what was put in stays with its line when the goal is forgotten, and only what was to come goes', async () => {
   const { e } = start(); saved(e, true); const [r] = e.store.things('rhythm'), first = e.ctx().s.between('2026-12-17', '2027-02-01').filter((h) => h.thing === r.id); await e.run({ do: 'tick', id: first[0].id, done: true }); await e.run({ do: 'move', id: first[1].id, day: '2027-01-20' });

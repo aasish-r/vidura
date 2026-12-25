@@ -47,10 +47,10 @@ test('what the words leave open is asked with both answers to tap, and never gue
   assert.deepEqual((await ask('Gym tomorrow at 6')).labels, ['06:00', '18:00']); for (const [words, note, when] of [['Gym 7am', 'Wednesday 23 December, 07:00'], ['Gym tomorrow at 6 in the evening', undefined], ['Dentist on Tuesday at four', 'Tuesday 29 December, 16:00', '2026-12-22T16:30'], ['Dentist tomorrow at four', 'Wednesday 23 December, 16:00']]) { const { t } = await ask(words!, when); if (note) assert.deepEqual([t.state, t.became[0]?.note], ['done', note], words); else assert.notEqual(t.state, 'asking'); }
 });
 test('everything Vidura suggests is read by the device itself, on every page and at any hour, for somebody who has not said yes', async () => {
-  const places: (Go | undefined)[] = [undefined, ...(['notes', 'tasks', 'week', 'you', 'known', 'card', 'health', 'entries', 'haveOwe', 'bell', 'track'] as const).map((to) => ({ to }) as Go), ...(['goals', 'money', 'body', 'time'] as const).map((page) => ({ to: 'track', page }) as Go)], tried = new Set<string>();
+  const places: (Go | undefined)[] = [undefined, ...(['notes', 'tasks', 'week', 'you', 'known', 'card', 'health', 'bell', 'track'] as const).map((to) => ({ to }) as Go)], tried = new Set<string>();
   for (const [at, first] of [['2026-12-16T08:30', 'What can you do?'], ['2026-12-22T21:00', 'Paid 600 for dinner']] as const) for (const here of places) {
-    const { e } = person(at); await e.say(first); const { hint, could: bar } = await e.once('couldSay', { here }); assert.ok(bar.length > 0, JSON.stringify(here));
-    const shown = here?.to === 'track' ? (await e.once('track', here.page ? { page: here.page } : {})).examples : here?.to === 'entries' || here?.to === 'haveOwe' || here?.to === 'health' ? (await e.once(here.to, {})).examples : [], could = [...bar, ...shown ?? []];
+    const { e } = person(at); await e.say(first); const { hint, could: bar } = await e.once('couldSay', { here }); assert.ok(bar.length > 0 || here?.to === 'health', JSON.stringify(here));
+    const shown = here?.to === 'track' ? (await e.once('track', {})).examples : [], could = [...bar, ...shown];
     for (const words of [...could, ...(/\d|^Dentist|^Move/.test(hint) ? [hint] : [])]) { const key = `${at} ${words}`; if (tried.has(key)) continue; tried.add(key); const p = person(at); await p.e.say(first); const t = await p.e.say(words); assert.ok(t.state === 'done' || (t.state === 'asking' && t.question), `${words}: ${t.state}, ${t.line}`); assert.equal(t.unread, undefined, words); }
   }
   assert.ok(tried.size > 12);

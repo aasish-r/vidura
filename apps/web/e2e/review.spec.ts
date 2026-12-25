@@ -74,7 +74,7 @@ for (const way of ['stays', 'goes back to an older answer'] as const) test(`Ctrl
   if (way !== 'stays') { await page.goBack(); await expect(page.locator('.turn .said')).toHaveText('Lunch 400'); await page.waitForTimeout(300); }
   await page.evaluate(() => { (document.activeElement as HTMLElement | null)?.blur(); });
   await page.keyboard.press('Control+z'); await page.waitForTimeout(400);
-  await goes(page, '#/entries'); const lunch = await page.locator('main .entry', { hasText: 'Lunch' }).filter({ hasText: '400' }).count();
+  await goes(page, '#/notes'); const lunch = await page.locator('main').getByText('Lunch 400').count();
   await goes(page, '#/tasks/personal'); const open_ = await page.locator(`main .task-row a[href="${id}"]`).count();
   expect({ lunch: lunch > 0, open: open_ > 0 }, 'the lunch stands and the tick is taken back').toEqual({ lunch: true, open: true });
 });
@@ -96,7 +96,7 @@ test('the Undo of a block that was dragged is gone when another week is opened',
 const KINDS: [string, string, string][] = [
   ['task', '#/task/flights', '#/task/electricity'], ['note', '#/note/places', '#/note/rasam'], ['fact', '#/fact/garden', '#/fact/address'], ['line', '#/line/deep', '#/line/fund'], ['goal', '#/goal/goa', '#/goal/home'],
   ['device', '#/device/laptop', '#/device/phone'], ['known', '#/known/amma', '#/known'], ['day', '#/day/2026-12-17', '#/day/2026-12-18'], ['week', '#/week/2026-12-17', '#/week/2026-12-24'], ['words', '#/words/2026-12-17', '#/words/2026-12-16'],
-  ['entries', '#/entries', '#/entries/-/2026-11'], ['track', '#/track/body', '#/track/money'], ['tasks', '#/tasks/work', '#/tasks/personal'],
+  ['tasks', '#/tasks/work', '#/tasks/personal'],
 ];
 const shape = (page: Page) => page.locator('main').evaluate((m) => [...m.querySelectorAll('button, input, textarea, form, fieldset, details, h1, h2, .refused, .undone, .ways')].map((e) => `${e.tagName} ${e.getAttribute('aria-expanded') ?? ''}${(e as HTMLDetailsElement).open ? 'open' : ''} ${(e as HTMLInputElement).value ?? ''} ${(e.textContent ?? '').slice(0, 60)}`));
 for (const [kind, a, b] of KINDS) test(`nothing opened on one page of a kind stands on the next: ${kind}`, async ({ page, context }) => {

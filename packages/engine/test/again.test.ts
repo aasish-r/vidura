@@ -22,8 +22,8 @@ const thing = (e: Host, fits: (t: { role: string; name: string; line?: { unit: s
 const NAMED: Record<string, { make: (x: Life) => Promise<unknown>; find: (e: Host) => string | undefined; there: (e: Host) => Promise<unknown> }> = {
   'how I am addressed': { make: (x) => x.say('Call me madam'), find: (e) => e.store.find('address')?.id, there: async (e) => assert.equal(e.ctx().address, 'madam') },
   'the calendar is read': { make: (x) => x.e.run({ do: 'connect', source: 'calendar', on: true } as never), find: (e) => e.store.find('reads:calendar')?.id, there: async (e) => assert.equal(e.store.find('reads:calendar')?.state, 'open') },
-  'sleep': { make: (x) => x.say('Slept 7 hours', A('log', { what: 'slept', amount: '7 hours' })), find: (e) => thing(e, (t) => t.role === 'line' && t.name === 'Sleep'), there: async (e) => assert.match((await e.once('track', { page: 'body' })).groups.flatMap((g) => g.cards).find((c) => c.name === 'Sleep')?.value ?? '', /7h/) },
-  'weight': { make: (x) => x.say('Weight 64 kg', A('log', { what: 'weight', amount: '64 kg' })), find: (e) => thing(e, (t) => t.role === 'line' && t.name === 'Weight'), there: async (e) => assert.match((await e.once('track', { page: 'body' })).groups.flatMap((g) => g.cards).find((c) => c.name === 'Weight')?.value ?? '', /64/) },
+  'sleep': { make: (x) => x.say('Slept 7 hours', A('log', { what: 'slept', amount: '7 hours' })), find: (e) => thing(e, (t) => t.role === 'line' && t.name === 'Sleep'), there: async (e) => assert.match((await e.once('track', {})).rows.find((r) => r.name === 'Sleep')?.right ?? '', /7h/) },
+  'weight': { make: (x) => x.say('Weight 64 kg', A('log', { what: 'weight', amount: '64 kg' })), find: (e) => thing(e, (t) => t.role === 'line' && t.name === 'Weight'), there: async (e) => assert.match((await e.once('track', {})).rows.find((r) => r.name === 'Weight')?.right ?? '', /64/) },
   'work': { make: (x) => x.say('Finish the plan for work', A('task', { what: 'finish the office plan', day: 'tomorrow' })), find: (e) => thing(e, (t) => t.role === 'task'), there: async (e) => assert.equal(e.store.things('task').length, 1) },
   'a note with a sum': { make: (x) => x.say('Lunch 400', A('spend', { what: 'lunch', amount: '400' })), find: (e) => thing(e, (t) => t.role === 'note'), there: async (e) => assert.deepEqual((await e.once('notes', {})).items.map((n) => n.title), ['Lunch 400']) },
   'a tick on a routine': { make: async (x) => { if (!x.e.store.find('walk')) x.e.change(() => x.e.store.commit(x.e.ctx().w.me, [{ id: 'walk', role: 'rhythm', name: 'Walk', by: 'me', via: 'said', give: 'skip', rule: { freq: 'day', from: '2026-12-17' } }])); return x.e.run({ do: 'tick', id: x.e.store.between('2026-12-17', '2026-12-17').find((h) => h.thing === 'walk')!.id, done: true }); }, find: (e) => [...e.store.haps()].find((h) => h.thing === 'walk' && h.state === 'done')?.id, there: async (e) => assert.deepEqual(e.store.between('2026-12-17', '2026-12-17').filter((h) => h.thing === 'walk').map((h) => h.state), ['done']) },
@@ -41,8 +41,8 @@ for (const [name, { make, find, there }] of Object.entries(NAMED)) {
 }
 test('a night that was said without its hours breaks no page', async () => {
   const x = engine(); await x.say('Slept 7 hours', A('log', { what: 'slept', amount: '7 hours' })); for (const [view, inputs] of ALL) for (const input of inputs) await x.e.once(view as 'day', input as never);
-  // The card stands there from the moment it was asked for, also with nothing on it. So the hours are looked at, and not only its name.
-  const [card] = (await x.e.once('track', { page: 'body' })).groups[0].cards; assert.equal(card.name, 'Sleep'); assert.equal(card.value, '7h');
+  // The row stands there from the moment it was asked for, also with nothing on it. So the hours are looked at, and not only its name.
+  const [row] = (await x.e.once('track', {})).rows; assert.equal(row.name, 'Sleep'); assert.equal(row.right, '7h');
 });
 test('for any record: what is said again is kept, its old words are gone, and every device ends the same in any order', async () => {
   await fc.assert(fc.property(fc.constantFrom('address', 'reads:calendar', 'plan:x', 'sleep', 'known-7'), fc.integer({ min: 1, max: 4 }), fc.integer({ min: 0, max: 1e6 }), (id, times, seed) => {

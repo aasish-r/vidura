@@ -68,6 +68,8 @@ export const secretKind = (v: Voice): string => abroad(KINDS, 'code', v.other) ?
 /** The gate before a medicine and the words for its days come when a medicine is spoken of, and what weighs a choice or tells from the records when one of the two is asked. No opening pays for them. */
 /** For somebody who has a medicine on record those rules are fetched with the others, before a sentence waits for them. */
 export const warm = (): Promise<void> => Promise.all([gate(), doseSaid(), daysSaid(), doseRules(), takenRules()]).then(() => {}, () => {});
+/** The files that hardly any sentence does without, for one that is said while the records are still being read: they are fetched at once, and not one after the other when their turn comes. */
+export const comeWith = (): void => { void import('./wish-turn.ts').catch(() => undefined); };
 /** What is counted from now (from-now-turn.ts). When it does not come the hours are asked for as before. */
 export const nearRules = () => import('./from-now-turn.ts').catch(() => undefined);
 export const gate = () => import('./gate.ts'), stops = () => import('./stops.ts'), meantOf = () => import('./who-meant.ts'), stands = () => import('./silent.ts'), daysSaid = () => import('./days-said.ts'), keptDays = () => import('./keeps-days.ts'), paidAgain = () => import('./said-again.ts'), speak = async () => { const [words, own] = await Promise.all([import('./speak.ts'), import('./choice-lines.ts')]); setChoice(own.CHOICE, own.CHOICE_FIVE); words.setCosts(own.COSTS); return words; }, doseSaid = () => import('./dose-said.ts'), takenRules = () => import('./said-taken.ts').catch(() => undefined);
@@ -485,12 +487,13 @@ async function asksModel(text: string, h: Hands, mask: Mask, sent: Answer['sent'
   const said = mask.hide(text.replace(/\s*[\n\r\u2028\u2029]+\s*/g, ' / ')), before = h.me.last && !h.me.last.outside && !sealed(h.me.last.text).length ? mask.hide(h.me.last.text.replace(/\s+/g, ' ')).slice(0, 300) : '';
   const now = `${new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${h.me.now}:00Z`))} at ${h.me.now.slice(11, 16)}`;
   // What is done with the answer comes while the model reads. Without a connection there is no answer either, and so no opening pays for it. If it does not come, the words wait as they do without one.
-  const after = import('./understood.ts').catch(() => undefined);
+  // Where nobody may be asked, that is known at once, and the file is not fetched for nothing.
+  const rulesOf = () => import('./understood.ts').catch(() => undefined); let after: ReturnType<typeof rulesOf> | undefined; const soon = setTimeout(() => { after = rulesOf(); }, 0);
   const r = await sender(h, sent)('understand', { now, hours: mask.hide(h.me.hours).slice(0, 80), currency: h.me.currency, people: mask.legend().slice(0, 600), ...(before ? { before } : {}), said: said.slice(0, LONGEST) }, [{ field: 'hours', of: h.me.from?.hours ?? [] }, { field: 'people', of: mask.whose() }, { field: 'before', of: h.me.from?.last ?? [] }]);
-  if (!r.ok) return { why: r.why };
+  clearTimeout(soon); if (!r.ok) return { why: r.why };
   // The reader heard danger. That is looked for before anything is waited for, and nothing may read it away: not a sum, not a limit, not a word it got wrong.
   const acts = (r.out as { acts?: unknown } | null)?.acts; if (Array.isArray(acts) && acts.some((a: { do?: unknown } | null) => String(a?.do).toLowerCase() === 'care')) return { reading: { acts: [act('care')], unsure: 'none' } };
-  const rules = await after; return rules ? rules.understood(r.out, text, h.me, mask) : { why: 'offline' };
+  const rules = await (after ?? rulesOf()); return rules ? rules.understood(r.out, text, h.me, mask) : { why: 'offline' };
 }
 /** Did the reader hear danger? Then that wins over every table of the phone's own. */
 export const heardCare = (got: Understood): boolean => 'reading' in got && got.reading.acts.some((a) => a.do === 'care');

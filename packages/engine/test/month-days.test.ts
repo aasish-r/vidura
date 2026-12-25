@@ -66,3 +66,30 @@ test('today at one hour and every day at another: nothing is filed for only one 
   for (const words of ['Take Metformin today at 8 pm and every day at 9 am', 'Take Methotrexate on the last day of every week at 9 am']) { const l = life(), t = await l.say(words); assert.equal(t.state, 'asking', `${words}: ${told(t)}`); assert.deepEqual(labels(t), ['No reminder'], told(t)); assert.deepEqual(l.all('2027-01-05'), [], words); }
   const l = life(), t = await l.say('Take Crocin today at 9 am and 5 pm'); assert.match(t.question!.text, /09:00 has passed/); assert.deepEqual(labels(t).slice(0, 1), ['Today at 17:00']);
 });
+// What an independent reader said, 25 December: forty sentences of their own, and what grew out of them.
+test('words of the calendar that nobody understood never lead to a button with a day, for no tablet', async () => {
+  for (const words of ['Take Methotrexate at month end 9 am', 'Take Methotrexate at 9 am every month end', 'Take Methotrexate last day of the year at 9 am', 'Take Methotrexate two days before the last day of every month at 9 am', 'Take Methotrexate on the last day of every month at 9 am except February', 'Take vitamin D on the first and last day of every month at 8 am', 'Take Ecosprin on the 15th and 30th of every month at 9 pm', 'Take B12 every 2 months on the 1st at 9 am', 'Take Crocin today at 5 pm and from tomorrow at 9 am every day', 'Take Crocin tonight and tomorrow morning']) {
+    const l = life(), t = await l.say(words); assert.equal(t.state, 'asking', `${words}: ${told(t)}`); assert.deepEqual(labels(t), ['No reminder'], `${words}: ${told(t)}`); assert.deepEqual(l.all('2027-05-01'), [], words);
+  }
+});
+test('the last day of one month is that date, once, and "starting January" is the first day of it', async () => {
+  for (const [words, want] of [['Take Methotrexate on the last day of Feb at 9 am', ['2027-02-28T09:00']], ['Take Methotrexate at 9 am on the last day of December', ['2026-12-31T09:00']], ['Take Methotrexate on the last day of each month starting January at 9 am', ENDS.slice(1)], ['Remind me to pay the maid on the last day of this month at 6 pm', ['2026-12-31T18:00']], ['Remind me to pay rent at month end 8 pm', ['2026-12-31T20:00']]] as const) { const l = life(), t = await l.say(words); await yes(l.e, t); assert.deepEqual(l.all('2027-05-01'), want, `${words}: ${told(t)}`); }
+});
+test('an hour, and then tomorrow with another one: the first is today, and a Thursday said on a Thursday is asked about', async () => {
+  for (const words of ['Take Crocin at 5 pm and tomorrow at 9 am', 'Crocin 5 pm, tomorrow 9 am', 'Shaam 5 baje aur kal subah 9 baje Crocin leni hai', 'Remind me to call Amma at 5 pm and tomorrow at 9 am']) { const l = life(), t = await l.say(words); assert.deepEqual(l.all('2027-01-05'), BOTH, `${words}: ${told(t)}`); }
+  const l = life(), t = await l.say('Take Crocin at 5 pm on Thursday and 9 am on Friday'); assert.deepEqual(labels(t), ['Today at 17:00, Fri 18 at 09:00', 'Thu 24 at 17:00, Fri 18 at 09:00', 'No reminder'], told(t)); assert.deepEqual(l.all('2027-01-05'), []);
+  const n = life(), g = await n.say('Take Crocin on Thursday at 1 pm and Friday at 9 am'); assert.equal(g.state, 'asking', told(g)); assert.deepEqual(n.all('2027-01-05'), []);
+  // Both may be of tomorrow: that is asked, and not decided.
+  const m = life(), q = await m.say('Take Crocin at 5 pm and 9 am tomorrow'); assert.equal(q.state, 'asking', told(q)); assert.deepEqual(m.all('2027-01-05'), []);
+});
+test('two dates of an errand are both kept, and an hour of today that is over is said', async () => {
+  const l = life(), t = await l.say('Remind me to pay the school fees on the 5th at 10 am and the 20th at 10 am'); assert.deepEqual(l.all('2027-02-01'), ['2026-12-20T10:00', '2027-01-05T10:00'], told(t));
+  const m = life(), q = await m.say('Remind me to call Divya today at 1 pm and tomorrow at 1 pm'); assert.deepEqual(m.all('2027-02-01'), ['2026-12-18T13:00']); assert.match(q.line!, /today at 13:00/);
+});
+test('the answer to "which day of the month" may hold an hour, keeps two days from being one, and keeps "every 2 months"', async () => {
+  const E15 = 'Take Ecosprin on the 15th and 30th of every month at 9 pm'; for (const [first, answer, want] of [[E15, 'the 15th at 8 pm', ['2027-01-15T20:00', '2027-02-15T20:00', '2027-03-15T20:00']], ['Take B12 every 2 months on the 1st at 9 am', 'the 1st', ['2027-01-01T09:00', '2027-03-01T09:00']]] as const) { const l = life(); await l.say(first); const a = await l.say(answer); await yes(l.e, a); assert.deepEqual(l.all('2027-04-01'), want, `${first} / ${answer}: ${told(a)}`); }
+  const l = life(); await l.say(E15); const a = await l.say('15th and 30th'); assert.match(a.question!.text, /Which day of the month/); assert.deepEqual(l.all('2027-04-01'), []);
+});
+test('in Spanish and German, a last day beside a name that nobody knows is on every button', async () => {
+  for (const words of ['Recuérdame tomar Metotrexato el último día de cada mes a las 9:00', 'Erinnere mich am letzten Tag jeden Monats um 9 Uhr an Methotrexat']) { const l = life(), t = await l.say(words), own = labels(t).filter((x) => /\d/.test(x)); assert.ok(own.length && own.every((x) => /último día|letzten Tag/.test(x)), told(t)); await l.e.run({ do: 'choose', turn: t.id, key: t.question!.options[0].key }); await l.e.idle(); assert.deepEqual(l.all('2027-03-01'), ENDS.slice(0, 3), told(t)); }
+});

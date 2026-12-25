@@ -3,7 +3,7 @@
 import { addDays, type Day, dow, type Wall } from '@vidura/core';
 import type { Act } from './acts.ts';
 import { clocked } from './clock.ts';
-import { dateOf, TOO } from './days-said.ts';
+import { dateOf, END_OF_MONTH, endOf, TOO } from './days-said.ts';
 import { hoursSaid, onlyWhen } from './dose-alone.ts';
 import { eachDay } from './each-day.ts';
 import { daySaid } from './daywords.ts';
@@ -28,7 +28,9 @@ function inTime(said: string, o: { today: Day; now: Wall; country?: string }, re
   // "Remind me in 20 minutes to switch off the geyser": when stands before what.
   t = t.replace(/^(remind me) ((?:every|each|on|at|in|after|by|tomorrow|today|tonight|next|this|daily|weekly|once|the day after|the \d|\d|(?:mon|tues|wednes|thurs|fri|satur|sun)day).*?),? (?:to|that|about) (?!\d)(.+)$/i, '$1 to $3 $2');
   // "Today at 5 pm and tomorrow at 9 am": twice, and neither is lost (#149). Only where each day has one hour that can be no other, and nothing else is said beside the second.
-  const each = eachDay(t, o.today)?.map((x) => ({ ...x, hours: hoursSaid(x.words) })); if (each?.every((x) => x.hours.length === 1 && x.hours[0].length === 1 && `${x.day}T${x.hours[0][0]}` > o.now.slice(0, 16)) && each.slice(1).every((x) => onlyWhen(x.words))) { const a = read(each[0].words); if (a && a.do === 'task' && !a.repeat && a.time === each[0].hours[0][0]) { const [first, ...more] = each.map((x): Act => ({ ...a, day: x.day, time: x.hours[0][0] })); return { act: first, more }; } }
+  const each = eachDay(t, o.today)?.map((x) => ({ ...x, hours: hoursSaid(x.words) })); if (each?.every((x) => !x.twice && x.hours.length === 1 && x.hours[0].length === 1) && each.slice(1).every((x) => onlyWhen(x.words))) { const a = read(each[0].words); if (a && a.do === 'task' && !a.repeat && a.time === each[0].hours[0][0]) { const open = each.filter((x) => `${x.day}T${x.hours[0][0]}` > o.now.slice(0, 16)), gone = each.filter((x) => !open.includes(x)).map((x) => `today at ${x.hours[0][0]}`), [first, ...more] = open.map((x): Act => ({ ...a, day: x.day, time: x.hours[0][0] })); if (first) return { act: first, more, ...(gone.length ? { over: gone.join(', ') } : {}) }; } }
+  // "On the last day of the month", "at month end": one day, unless something says that it comes again.
+  if (!TOO.test(t)) t = t.replace(new RegExp(`(?:${END_OF_MONTH.source})( (?=\\d))?`, 'iu'), (all, name?: string, hour?: string) => { const day = endOf(name, o.today); return day ? `${dated(day)}${hour ? ' at ' : ''}` : all; });
   // Minutes and hours from now are an hour of the clock, and days from now are a date.
   const soon = fromNow(t, o.now); if (soon) t = `${`${t.slice(0, soon.at)} ${t.slice(soon.to)}`.replace(/\s+/g, ' ').replace(/ ,/g, ',').trim()} ${dated(soon.day)} at ${soon.time}`;
   t = t.replace(/(?<!\p{L})(?:on )?(?:the )?day after tomorrow(?!\p{L})/iu, dated(addDays(o.today, 2)))

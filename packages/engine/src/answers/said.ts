@@ -77,7 +77,7 @@ export function pickIn(c: Ctx, r: Reply): { pick?: { key: string; day?: Day } } 
   return { pick: { key: 'other', ...(p.deed.repeat ? {} : { day: p.deed.when.day && p.deed.when.day >= c.now.slice(0, 10) ? p.deed.when.day : c.now.slice(0, 10) as Day }) } };
 }
 export function turnOf(c: Ctx, h: Happening): Turn {
-  const r: Reply = replyOf(h) ?? { state: 'kept' }, back = !!r.change && c.s.undone(r.change!), quote = r.quote ? c.s.get(r.quote) : undefined, n = usedCount(c, h), first = isFirst(c, h, (id) => madeBy(c, id));
+  const r: Reply = replyOf(h) ?? { state: 'kept' }, back = !!r.change && c.s.undone(r.change!), quote = r.quote ? c.s.get(r.quote) : undefined, n = usedCount(c, h), first = r.state !== 'care' && isFirst(c, h, (id) => madeBy(c, id));
   const seen = r.show?.map((id) => c.s.get(id)).filter((x): x is Rec => !!x) ?? [], found = foundIn(c, seen), sums = (r.sums ?? []).map((x, i) => ({ id: `sum:${i}`, name: upper(x.covers), right: x.value }));
   const lists = [...(sums.length ? [{ title: L.theFigures, rows: sums }] : []), ...found], recalled = sentOf(h).some((x) => x.job === 'recall') ? n : 0, sent = r.leaving === 'forget' && (!!c.s.find(WENT) || anySent(c.s));
   // "No, 5 minutes": it rings at another time now, and the answer says so as it did the first time, in the language of the first sentence.

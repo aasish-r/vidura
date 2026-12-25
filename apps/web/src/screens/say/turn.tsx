@@ -130,13 +130,14 @@ function Asking({ t, question: q }: { t: Turn; question: NonNullable<Turn['quest
 
 /** Someone may be in danger. Fixed words, the numbers, and nothing else on the page. Vidura calls nobody.
  *  Every number is written out, because the person may be at a laptop, or reading it to someone else. */
-const Care = ({ care }: { care: NonNullable<Turn['care']> }) => (
+const Care = ({ care, of }: { care: NonNullable<Turn['care']>; of: Turn }) => (
   <div class="gutter-card care">
     <ul role="list">{care.calls.map((c) => <li key={c.tel}><a href={`tel:${c.tel}`}><strong>{c.say ?? COPY.call(c.tel)}</strong><span>{[c.name, c.note].filter(Boolean).join('. ')}</span></a></li>)}</ul>
     {care.danger && <p>{care.danger.split(/(\d{3,})/).map((part, i) => (i % 2 ? <a key={part} href={`tel:${part}`} class="number">{part}</a> : part))}</p>}
     {care.foot && <p class="second">{care.foot}</p>}
     {care.stay && <Button look="text" onClick={focusSay}>{care.stay}</Button>}
     {care.can && <Button look="text" class="quiet" onClick={() => void offer('What can you do?')}>{care.can}</Button>}
+    {care.put && <Button look="text" class="quiet" onClick={() => void run({ do: 'choose', turn: of.id, key: 'put' })}>{care.put}</Button>}
   </div>
 );
 
@@ -182,7 +183,7 @@ const NowInVidura = ({ t, title }: { t: Turn; title: string }) => (
 );
 
 export function Answer({ t }: { t: Turn }) {
-  const beside = t.shows?.view === 'ahead' && t.shows.in.turn !== t.id, care = t.state === 'care', rows = !t.shows && !care && t.became.length > 0 && !t.first, said = useSignal(false);
+  const beside = t.shows?.view === 'ahead' && t.shows.in.turn !== t.id, care = t.state === 'care', rows = !t.shows && (!care || !!t.care?.filed) && t.became.length > 0 && !t.first, said = useSignal(false);
   // Said yes to, and on its way: the line that asked for the yes has had its answer.
   const going = said.value && t.unread === 'unasked';
   return (
@@ -200,7 +201,7 @@ export function Answer({ t }: { t: Turn }) {
       {/* Beside a heavy word no example stands: "Lunch 400" would read as if nobody had listened. On the page of a look the picture says how to say it. */}
       {t.alone?.try && !t.near && !beside && <section class="gutter people-say works" aria-label={t.alone.works}><p class="second">{t.alone.works}</p><button type="button" onClick={() => void offer(t.alone!.try!)}>“{t.alone.try}”</button></section>}
       {t.unread === 'held' && status.value?.ready && !status.value.model && opens({ to: 'enter' }) && t.alone && !beside && <FootNote>{t.alone.invite} <To place={{ to: 'enter' }}>{t.alone.have}</To></FootNote>}
-      {t.care && <Care care={t.care} />}
+      {t.care && <Care care={t.care} of={t} />}
       {t.gives && <div class="gutter now-gives"><p class="second">{t.gives}</p><Undo key={t.change} change={t.change!} /></div>}
       {t.futures && t.state === 'choosing' && <Choosing t={t} futures={t.futures} />}
       {t.question && (t.state === 'asking' || t.state === 'stopped') && <Asking t={t} question={t.question} />}
@@ -214,7 +215,7 @@ export function Answer({ t }: { t: Turn }) {
       {t.leaving && <Leaving />}
       {t.could && <Could could={t.could} />}
       {t.lists?.map((l) => <section key={l.title} class="gutter moved"><h2 class="label">{l.title}</h2><Rows>{l.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>)}
-      {t.change && !t.first && (t.state === 'done' || t.state === 'asking') && t.shows?.view !== 'planned' && t.shows?.view !== 'ahead' && <div class="gutter undo-row"><Undo key={t.change} change={t.change} /></div>}
+      {t.change && !t.first && (t.state === 'done' || t.state === 'asking' || t.care?.filed) && t.shows?.view !== 'planned' && t.shows?.view !== 'ahead' && <div class="gutter undo-row"><Undo key={t.change} change={t.change} /></div>}
       {t.fits && !beside && <div class="gutter see-fit"><Button small onClick={() => void decide({ do: 'choose', turn: t.id, key: 'fit' })}>{t.fits}</Button></div>}
       {(t.state === 'done' || t.became.length > 0) && !care && t.shows?.view !== 'ahead' && <OfferCard key={t.id} turn={t.id} />}
       {t.testing && <StillTested line={t.testing} />}

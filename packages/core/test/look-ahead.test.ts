@@ -88,10 +88,10 @@ test('by dice: nothing stands on something else, nobody older is late for work w
   }), { numRuns: RUNS }); assert.ok([late, moved, fits].every((x) => x * 20 > RUNS), `${late} late, ${moved} moved, ${fits} fitted of ${runs}`);
 });
 
-test('by dice: what was promised before has its room on both sides, and what is gone from the free hours is exactly what the new thing takes', () => {
+test('by dice: what was promised before has its room on both sides, and what is gone from the free hours is exactly what the new thing takes', async () => {
   // The lead saw it on a picture: 80 hours became 62 for a website of 14, because the four for Ravi were counted as if the website had taken them.
   const held = fc.record({ n: fc.integer({ min: 1, max: 40 }), due: fc.integer({ min: 11, max: 25 }), home: fc.boolean() }), inWork = (a: Ahead, d: Day): number => a.fresh.flatMap((f) => f.pieces).filter((p) => p.start.slice(0, 10) <= d).reduce((n, p) => n + p.minutes, 0), rooms = (a: Ahead, side: 'before' | 'after') => a.days.flatMap((d) => d[side].filter((p) => p.room)).reduce((m, p) => m.set(p.id!, (m.get(p.id!) ?? 0) + p.b - p.a), new Map<string, number>());
-  let two = 0, moved = 0; fc.assert(fc.property(fc.array(some, { maxLength: 12 }), fc.array(held, { minLength: 1, maxLength: 4 }), fc.integer({ min: 1, max: 120 }), fc.integer({ min: 11, max: 25 }), (things, olds, q, due) => {
+  let two = 0, moved = 0; await fc.assert(fc.property(fc.array(some, { maxLength: 12 }), fc.array(held, { minLength: 1, maxLength: 4 }), fc.integer({ min: 1, max: 120 }), fc.integer({ min: 11, max: 25 }), (things, olds, q, due) => {
     const s = planOf(things); s.commit(by, olds.map((x, i) => task(`old${i}`, `Old ${i}`, x.n * 15, { due: { day: D(x.due) }, parent: x.home ? 'personal' : 'work' }))); const last = D(Math.max(due, ...olds.map((x) => x.due))), a = look(s, [{ id: 'new', name: 'New', minutes: q * 15, due: D(due) }], undefined, last);
     if (a.moved.length) { moved++; return; } assert.equal(a.free.before - a.free.after, inWork(a, last), 'exactly what the new thing takes'); if (inWork(a, last) < q * 15) return; const was = rooms(a, 'before'), now = rooms(a, 'after'); assert.deepEqual([...was].sort(), [...now].sort(), 'the same rooms before and after'); if (was.size > 1) two++;
   }), { numRuns: RUNS }); assert.ok(two * 10 > RUNS, `${two} with two older promises of ${RUNS}, ${moved} moved`);

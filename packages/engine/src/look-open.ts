@@ -9,14 +9,13 @@ export const HOME = /(?<!\p{L})(?:paint|balcony|kitchen|garden|house|home|flat|a
 export const lookOn = (c: Ctx, turn: Id | undefined): NonNullable<Reply['look']> | undefined => { const of = (id: Id | undefined) => { const h = id ? c.s.get(id) : undefined; return h && !isThing(h) ? h.reply as Reply | undefined : undefined; }, on = of(turn)?.shows, r = on?.view === 'ahead' ? of(on.in.turn) : undefined, l = r?.look; return l && !l.left && !(l.kept && !!(l.change ?? r!.change) && !c.s.undone((l.change ?? r!.change)!)) ? l : undefined; };
 export interface OpenLook { id: Id; name: string; due: Day; ask?: true }
 /** Nothing is on record for these days but hours of work and tablets: then "it fits" says nothing, and the page asks what else there is. What stands in a calendar that was read counts like anything else. */
-export function knowsNothing(c: Ctx, until: Day, but: readonly Id[] = []): boolean {
+export function knowsNothing(c: Ctx, l: NonNullable<Reply['look']>): boolean {
+  const until = lookUntil(l) ?? c.today, but = l.wants.map((w) => w.id);
   for (const h of c.s.between(c.today, until)) if (h.act === 'do' && h.state === 'planned' && !isDose(c.s, h) && giveOf(c.s, h) !== 'hold' && !but.includes(h.thing ?? h.id)) return false;
   return ![...c.s.things('task')].some((t) => t.state === 'open' && !t.gone && !but.includes(t.id) && !!t.due && t.due.day >= c.today && t.due.day <= until);
 }
 /** The last day that a look speaks of. */
-export const lookUntil = (l: NonNullable<Reply['look']>): Day | undefined => [...l.wants.flatMap((w) => [w.due, ...(w.at ?? []).map((p) => p.start.slice(0, 10) as Day)]), l.way === 'later' ? l.later : undefined].filter((d): d is Day => !!d).sort().at(-1);
-/** The page waits for what else there is: nothing is known, or one thing was told on it and nobody has said that this was all. */
-export const asksElse = (c: Ctx, l: NonNullable<Reply['look']>): boolean => !!l.told || knowsNothing(c, lookUntil(l) ?? c.today, l.wants.map((w) => w.id));
+const lookUntil = (l: NonNullable<Reply['look']>): Day | undefined => [...l.wants.flatMap((w) => [w.due, ...(w.at ?? []).map((p) => p.start.slice(0, 10) as Day)]), l.way === 'later' ? l.later : undefined].filter((d): d is Day => !!d).sort().at(-1);
 /** A task that was looked at, and was ticked, dropped or taken back since: there is nothing left to lay into the days. */
 export const lookGone = (c: Ctx, r: Reply): boolean => !!r.look?.task && !(r.look.kept && r.look.change && !c.s.undone(r.look.change)) && c.s.find(r.look.wants[0]?.id)?.state !== 'open';
 /** Until the day after its last day. Of two about one thing the later one counts, and none once the thing stands in the plan. */

@@ -14,7 +14,7 @@ const T = {
   no: ['Not now', 'Abhi nahi', 'Ahora no', 'Agora não', 'Pas maintenant', 'Jetzt nicht', 'Non ora'],
   days: ['Your days before and after', 'Aapke din, pehle aur baad', 'Tus días antes y después', 'Seus dias antes e depois', 'Vos jours avant et après', 'Deine Tage vorher und nachher', 'I tuoi giorni prima e dopo'],
   before: ['Before', 'Pehle', 'Antes', 'Antes', 'Avant', 'Vorher', 'Prima'], after: ['After', 'Baad mein', 'Después', 'Depois', 'Après', 'Nachher', 'Dopo'],
-  grey: ['Grey is taken already, white is free.', 'Grey pehle se bhara hai, safed khaali hai.', 'Lo gris ya está ocupado, lo blanco está libre.', 'O cinza já está ocupado, o branco está livre.', 'Le gris est déjà pris, le blanc est libre.', 'Grau ist schon belegt, Weiß ist frei.', 'Il grigio è già occupato, il bianco è libero.'],
+  grey: ['Grey is taken already, empty is free.', 'Grey pehle se bhara hai, jo khaali hai woh free hai.', 'Lo gris ya está ocupado, lo vacío está libre.', 'O cinza já está ocupado, o vazio está livre.', 'Le gris est déjà pris, le vide est libre.', 'Grau ist schon belegt, leer ist frei.', 'Il grigio è già occupato, il vuoto è libero.'],
   stay: ['Fixed, and not touched: {x}.', 'Tay hai, aur waise hi rahega: {x}.', 'Fijo, y no se toca: {x}.', 'Fixo, e não muda: {x}.', 'Fixe, et rien n’y change : {x}.', 'Fest, und unberührt: {x}.', 'Fisso, e non si tocca: {x}.'],
   takenWord: ['taken', 'bhara', 'ocupado', 'ocupado', 'pris', 'belegt', 'occupato'], freeWord: ['free', 'khaali', 'libre', 'livre', 'libre', 'frei', 'libero'],
   changes: ['What changes', 'Kya badlega', 'Lo que cambia', 'O que muda', 'Ce qui change', 'Was sich ändert', 'Che cosa cambia'],

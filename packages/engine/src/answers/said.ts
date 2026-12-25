@@ -1,5 +1,5 @@
 // What was said, word for word, and what each sentence became.
-import { asksElse, knowsNothing, lookGone, lookUntil } from '../look-open.ts';
+import { knowsNothing, lookGone } from '../look-open.ts';
 import { couldBeTask } from '@vidura/assistant/could-be';
 import { addDays, DANGER_RESTS, type Change, type Day, dayNo, type Happening, type Id, isThing, type Rec, livedOn, isDose, type Thing } from '@vidura/core';
 import { listed } from '../called.ts';
@@ -142,7 +142,7 @@ export const saidViews: Pick<Impl<DayViews>, 'words' | 'said' | 'turn' | 'couldS
   couldSay(c, { here }) {
     const hour = c.now.slice(11), notes = suggest(c, EXAMPLES.notes, EXAMPLES.alone.notes), first = !!c.s.haps().next().done, on = (go: Go | undefined): { hint: string; could: string[] } => {
       switch (go?.to) {
-        case 'turn': { const r = replyOf(c.s.get(go.id) as Happening | undefined), of = r?.shows?.view === 'ahead' ? replyOf(c.s.get(r.shows.in.turn) as Happening | undefined) : undefined; return of?.look && !of.look.left && (!of.change || c.s.undone(of.change!)) ? { hint: of.look.sure || of.look.way === 'no' || !asksElse(c, of.look) ? L.hint.look : knowsNothing(c, lookUntil(of.look) ?? c.today, of.look.wants.map((w) => w.id)) ? L.hint.promised : L.hint.moreTold, could: [] } : on(undefined); }
+        case 'turn': { const r = replyOf(c.s.get(go.id) as Happening | undefined), of = r?.shows?.view === 'ahead' ? replyOf(c.s.get(r.shows.in.turn) as Happening | undefined) : undefined; return of?.look && !of.look.left && (!of.change || c.s.undone(of.change!)) ? { hint: L.hint[of.look.sure || of.look.way === 'no' ? 'look' : knowsNothing(c, of.look) ? 'promised' : of.look.told ? 'moreTold' : 'look'], could: [] } : on(undefined); }
         case 'note': return { hint: L.hint.addNote, could: notes };
         case 'notes': return { hint: c.s.things().some((t) => t.role === 'note') ? L.hint.notes : L.hint.note, could: notes };
         case 'tasks': case 'task': return { hint: L.hint.any, could: suggest(c, EXAMPLES.tasks, EXAMPLES.alone.tasks) };

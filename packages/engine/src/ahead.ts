@@ -7,7 +7,7 @@ import type { Done } from './api.ts';
 import { goodWorks, holdsOf, sides, workRecs } from './hours-record.ts';
 import { allOf, saysIn, type Says, type Tongue, TONGUES } from './ahead-lines.ts';
 import type { AheadOut, Bar, DayBars } from './views/day.ts';
-import { asksElse, HOME, knowsNothing, lookGone, lookUntil } from './look-open.ts';
+import { HOME, knowsNothing, lookGone, lookOn } from './look-open.ts';
 import { madeOf } from './made-of.ts';
 import type { Reply } from './reply.ts';
 import type { Ctx, Impl } from './views/types.ts';
@@ -80,7 +80,7 @@ function picture(c: Ctx, turn: Id, l: Look, say: Says): { out: AheadOut; names: 
   const last = shown.at(-1)?.day ?? c.today, fixed = [...new Map(c.s.between(c.today, last).filter((h) => h.act === 'do' && h.state === 'planned' && !!h.when.start && h.when.start >= c.now && !a.dropped.some((x) => x.id === h.id) && !a.clash.some((x) => x.id === h.id) && shown.some((d) => d.before.some((p) => p.id === (h.thing ?? h.id))) && (h.give ?? c.s.find(h.thing)?.give ?? (h.via === 'read' || !h.thing ? 'fixed' : '')) === 'fixed').map((h) => [h.id, h] as const)).values()].filter((h, _, all) => all.filter((y) => (y.text ?? y.thing) === (h.text ?? h.thing)).length === 1).slice(0, 2).map((h) => use(h.id, `${h.text ?? c.s.find(h.thing)?.name ?? ''} ${say.day(h.when.day, true)}`));
 
   // What it says. What somebody would notice most stands first: an older promise that breaks, then two things at one hour, then the day it is ready.
-  const until = lookUntil(l), blank = !no && !l.sure && !!until && knowsNothing(c, until, l.wants.map((w) => w.id));
+  const blank = !no && !l.sure && knowsNothing(c, l);
   const line: string[] = [], late = a.moved.filter((m) => m.promised && (m.late || !m.to)), bad = late.filter((m) => !late.some((n) => taskOf(n.id) === taskOf(m.id) && n !== m && ((n.late ?? 999) > (m.late ?? 999) || ((n.late ?? 999) === (m.late ?? 999) && late.indexOf(n) < late.indexOf(m))))), one = a.fresh[0], due = (f: Ahead['fresh'][number]): Day | undefined => (l.way === 'later' && later ? later : l.wants.find((w) => w.id === f.id)?.due);
   const readyDay = (f: Ahead['fresh'][number]): Day => { const p = f.pieces.at(-1)!; return (f.ready!.slice(11) === '00:00' ? p.start : f.ready!).slice(0, 10) as Day; };
   const heard = (f: { id: Id; name: string }): string => l.called?.[f.id] ?? (DOES.test(f.name) ? `“${cap(f.name)}”` : f.name);
@@ -191,6 +191,11 @@ export function tapped(l: Look, key: string, set?: boolean): Look | undefined {
     default: return undefined;
   }
 }
+/** Something was told on the page of an open look, and it takes hours or a day: the answer has the picture under it. One more thing is rarely everything, so the bar goes on asking, and the headline does not. */
+export function beside(c: Ctx, page: Id, of: Id, r: Reply, write: Pen['write']): Reply | undefined {
+  if (!lookOn(c, page) || r.shows || r.state !== 'done' || !r.deeds?.length || !r.deeds.every((d) => (d.do === 'task' || d.do === 'event') && (d.when.at || d.when.day || d.when.untilDay || d.work))) return undefined;
+  const h = c.s.get(of), own = h && !isThing(h) ? h.reply as Reply | undefined : undefined; if (own?.look && !own.look.told) write(of, { ...own, look: { ...own.look, told: true } }); return { ...r, shows: { view: 'ahead', in: { turn: of } } };
+}
 interface Pen { ctx(): Ctx; change<T>(work: (c: Ctx) => T): T; write(id: Id, r: Reply): void; since: string }
 /** A tap on the page. Keeping is one change, so one Undo takes all of it back. */
 export function choose(o: Pen, id: Id, key: string): Done {
@@ -255,7 +260,7 @@ export function hears(c: Ctx, id: Id, text: string): Heard {
   if (/(?<!\p{L})(?:only|sirf|s[oó]lo|solamente|s[oó]|apenas|seulement|nur|solo|soltanto)(?!\p{L})/iu.test(s) && WEEK.some((w) => w.test(s))) return { line: say('sayWork') };
   // When they work is said here too, and is no day that is offered.
   if (/(?<!\p{L})(?:work|working|office|kaam|duty|shift)(?!\p{L})/iu.test(s) && /\d.*\d/.test(s)) return undefined;
-  if (NONE_ELSE.test(s) && !x.l.sure && asksElse(c, x.l)) return { look: tapped(x.l, 'sure')!, quiet: true };
+  if (NONE_ELSE.test(s) && !x.l.sure && (x.l.told || knowsNothing(c, x.l))) return { look: tapped(x.l, 'sure')!, quiet: true };
   const press = pressed(c, id, x.l, x.say, s) ?? (say.tongue !== x.say.tongue ? pressed(c, id, x.l, say, s) : undefined); if (press) return press;
   if (UNDO.test(s)) return x.l.back ? { look: tapped(x.l, 'undo')! } : x.l.hours && !c.s.undone(x.l.hours) ? { key: 'unhours' } : { line: say('open') };
   const parts = s.split(JOIN).filter(Boolean); if (parts.length < 2) return one(c, x.l, s, say);

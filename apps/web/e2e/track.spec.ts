@@ -307,10 +307,10 @@ test('when the sentences in five languages cannot be fetched, the answer is in E
 
 test('when what is said about medicines and rings in five languages cannot be fetched, another line in their language is said, and the hour is asked for all the same', async ({ page, look }) => {
   small(look);
-  const s = await site(path.resolve(import.meta.dirname, '../dist')), turn = page.locator('.turn').last();
+  const s = await site(path.resolve(import.meta.dirname, '../dist')), main = page.getByRole('main');
   try {
     await page.route((u) => /^\/assets\/(?:rings-in-)?five-/.test(u.pathname), (r) => r.abort()); await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Erinnere mich daran, Asha anzurufen'); await page.keyboard.press('Enter');
-    await expect(turn).toContainText('Diese Seite kann nicht klingeln'); await expect(turn).toContainText('Für wann ist das?'); await expect(turn).not.toContainText(/This page|When is it for|remind you/);
+    await expect(main).toContainText('Diese Seite kann nicht klingeln'); await expect(main).toContainText('Für wann ist das?'); await expect(main).not.toContainText(/This page|When is it for|remind you/);
   } finally { await s.close(); }
 });
 

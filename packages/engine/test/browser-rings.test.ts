@@ -20,7 +20,7 @@ async function subscription() {
     return (JSON.parse(new TextDecoder().decode(plain.slice(0, plain.lastIndexOf(2)))) as { notification: { title: string; navigate: string; tag: string } }).notification;
   } };
 }
-const open: { stop(): void }[] = []; after(() => { for (const e of open) e.stop(); setImmediate(() => { process.exit(); }); });      // one that was shut out waits on in the clockwork of the test
+const open: { stop(): void }[] = []; after(() => { for (const e of open) e.stop(); setTimeout(() => { process.exit(); }, 2000).unref(); });      // one that was shut out waits on in the clockwork of the test. Not at once: until Node has written down what failed, the end of this would say that all is well
 async function town(kinds: ('web' | 'phone')[] = ['web', 'web'], zones = ['Asia/Kolkata', 'Asia/Kolkata']) {
   const t = { now: ist('2026-12-17T10:00') }, server = new MemoryServer(() => t.now), m = meeting();
   const make = async (kind: 'web' | 'phone', zone: string) => {

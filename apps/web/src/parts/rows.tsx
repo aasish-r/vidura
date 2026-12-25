@@ -16,6 +16,13 @@ const Name = ({ row }: { row: Row }) => (
     {row.name}{row.note && <span class="note">{row.note}</span>}
   </span>
 );
+/** An invitation that nobody has answered. What it is called was written by whoever sent it, so it is only there after a tap, as plain text. */
+const Invitation = ({ row }: { row: Row }) => (
+  <details class="name invitation">
+    <summary>{row.name}{row.note && <span class="note">{row.note}</span>}</summary>
+    <p dir="auto">{row.under}</p>
+  </details>
+);
 /** What a row's link does and says, where that is more than going there. */
 type Pressed = { open?: () => void; onKeyDown?: (e: KeyboardEvent) => void; 'aria-current'?: 'page' };
 const inside = (row: Row, children: ComponentChildren, more: Pressed = {}) => (row.go ? <To place={row.go} class="row-in" {...more}>{children}</To> : <div class="row-in">{children}</div>);
@@ -60,7 +67,7 @@ export const DayRow = ({ row, when, marks }: { row: Row; when?: string; marks?: 
   <li class={`row day-row tone-${row.tone ?? 'plain'}${row.time ? '' : ' no-hour'}${marks && marking(row) ? ' marks' : ''}${aboutDose(row)}`}>
     {inside(row, <>
       <span class="time">{row.time ? row.time.from : when}</span>
-      <Name row={row} />
+      {row.under ? <Invitation row={row} /> : <Name row={row} />}
       {row.tone === 'theirs' && <Hidden>, {COPY.inCalendar}</Hidden>}
       {row.right && <span class="right">{row.right}</span>}
       {row.tone === 'done' && !(marks && marking(row)) && <span class="tick"><Tick /><Hidden>{COPY.done}</Hidden></span>}

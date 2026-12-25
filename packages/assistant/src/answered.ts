@@ -36,7 +36,7 @@ export async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v
     // Somebody else who may lie hurt comes before what is on record about food and tablets.
     const never = refusal || inPeril(said) ? undefined : h.never?.(choice); 
     // Something that takes hours is laid into their days, and nothing is saved by looking (#143). No model is asked and nothing is advised, so the switch below does not close it. A warning, a price or danger goes before it.
-    if (h.ahead && !refusal && !never?.warn.length && !inPeril(said) && !tender(said) && !grief(said)) { const x = (await import('./work-said.ts')).looksAhead(choice, true, said); if (x && await h.ahead([x])) return { ...a, state: 'done', opens: 'ahead' }; }
+    if (h.ahead && !refusal && !never?.warn.length && !inPeril(said) && !tender(said) && !grief(said)) { const x = (await import('./work-said.ts')).looksAhead(choice, true, said); if (x && await h.ahead([x], true)) return { ...a, state: 'done', opens: 'ahead' }; }
     if (never && !never.beside && (never.warn.length || never.lifted.length || never.likely)) return { ...a, state: 'done', show: never.ids ?? [], line: neverLine(never, quiet) };
     const w = await h.futures(choice);
     // "Nothing you have told me bears on this" is untrue where something stands on record that may be a warning in words nobody here knows.

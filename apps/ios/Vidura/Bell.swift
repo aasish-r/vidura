@@ -74,8 +74,9 @@ final class Bell: NSObject, UNUserNotificationCenterDelegate {
 
     /// `open`: this phone hides the words while it is locked, so they may go along, and the placeholder stands there instead. Where it shows everything, also
     /// when locked, only the words for a locked screen are given: there would be nothing else to hide the rest.
+    /// Nothing is said twice: a tablet's title is already the words for a locked screen.
     static func words(_ r: Ring, open: Bool) -> (title: String, body: String, buttons: [Ring.Button]) {
-        open ? (r.title, r.body ?? r.locked, r.buttons) : ("", r.locked, r.buttons.filter { $0.whileLocked == true })
+        open ? (r.title, r.body ?? (r.locked == r.title ? "" : r.locked), r.buttons) : ("", r.locked, r.buttons.filter { $0.whileLocked == true })
     }
     static func kind(_ r: Ring, open: Bool) -> UNNotificationCategory {
         let buttons = words(r, open: open).buttons, name = ([r.locked] + buttons.map { "\($0.key)=\($0.label)=\($0.whileLocked == true)" }).joined(separator: "\u{1f}")

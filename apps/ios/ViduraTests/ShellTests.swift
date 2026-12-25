@@ -48,6 +48,18 @@ final class ShellTests: XCTestCase {
         let (a, more) = Inbox.bytes(share, part: 0), (b, end) = Inbox.bytes(share, part: 1); XCTAssertTrue(more); XCTAssertFalse(end); XCTAssertEqual(a! + b!, data); XCTAssertNil(Inbox.bytes(share, part: 2).0)
         Inbox.done(["reminder:a@1"]); XCTAssertEqual(Inbox.count(), 2, "the answer that was replaced meanwhile stays"); Inbox.done(["reminder:a@2", share]); XCTAssertEqual(Inbox.count(), 0); XCTAssertNil(Inbox.bytes(share, part: 0).0)
     }
+    func testEveryTabletHasAPlaceOfItsOwnAndTheSameOneAgainIsOneAnswer() throws {
+        for f in Inbox.take() { Inbox.done([f.id]) }
+        func answer(_ key: String, _ ms: Int) throws { try Inbox.add(Inbox.fact("reminder", "answered", ["about": key, "button": "taken"], id: "reminder:\(key)@\(ms)")) }
+        try answer("dose@2026-12-25T08:00#a", 1); try answer("dose@2026-12-25T20:00#a", 2); XCTAssertEqual(Inbox.count(), 2, "two hours")
+        try answer("dose@2026-12-25T08:00#b", 3); XCTAssertEqual(Inbox.count(), 3, "two people at one hour"); try answer("dose@2026-12-25T08:00#a", 4); XCTAssertEqual(Inbox.count(), 3, "the same again")
+        try answer("dose@2026-12-25T08:00#" + String(repeating: "a", count: 400), 5); XCTAssertEqual(Inbox.count(), 4, "a very long key")
+        Inbox.done(Set(Inbox.take().map(\.id))); XCTAssertEqual(Inbox.count(), 0)
+    }
+    func testNothingIsSaidTwice() {
+        let r = Ring(id: "d/0", at: 1, until: 2, exact: true, about: "d", title: "Tablet, 08:00", body: nil, locked: "Tablet, 08:00", buttons: [])
+        XCTAssertEqual(Bell.words(r, open: true).title, "Tablet, 08:00"); XCTAssertEqual(Bell.words(r, open: true).body, ""); XCTAssertEqual(Bell.words(r, open: false).body, "Tablet, 08:00")
+    }
     func testAFileThatIsTooLargeIsNotKept() throws {
         let file = FileManager.default.temporaryDirectory.appending(path: "large.pdf"); try Data(count: Inbox.most + 1).write(to: file); let before = Inbox.count()
         XCTAssertFalse(try Inbox.add(file: file, name: "large.pdf", type: "application/pdf")); XCTAssertEqual(Inbox.count(), before)

@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 /// Facts on their way to the records. Swift only adds; the core empties it. Each fact is a file that can be written on a locked phone and read only on an open one.
@@ -7,8 +8,9 @@ enum Inbox {
     static let part = 1 << 20, most = 25 << 20
     private static let lock = NSLock()
 
-    /// What stands before the @ is the fact's place. A newer one for the same place replaces the older.
-    private static func name(_ id: String) -> String { id.prefix { $0 != "@" }.utf8.map { String(format: "%02x", $0) }.joined() }
+    /// What stands before the last @ is the fact's place, and a newer one for the same place replaces the older. The last: a tablet has an @ in its own key.
+    /// A hash, because a key may be longer than the name of a file.
+    private static func name(_ id: String) -> String { let place = id.lastIndex(of: "@").map { String(id[..<$0]) } ?? id; return SHA256.hash(data: Data(place.utf8)).map { String(format: "%02x", $0) }.joined() }
     private static func at(_ id: String, _ kind: String) -> URL { Files.inbox.appending(path: "\(name(id)).\(kind)") }
 
     static func fact(_ source: String, _ kind: String, _ body: [String: Any], id: String? = nil) -> [String: Any] {
@@ -24,7 +26,8 @@ enum Inbox {
     static func add(file: URL, name: String, type: String) throws -> Bool {
         let size = try file.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0; guard size > 0, size <= most else { return false }
         let id = "share:\(UUID().uuidString.lowercased())"
-        try lock.withLock { try Data(contentsOf: file, options: .mappedIfSafe).write(to: at(id, "bytes"), options: Files.incoming) }
+        // Not while the inbox is held: a "Taken" that is pressed meanwhile is put away at once. Nobody knows of these bytes yet.
+        try Data(contentsOf: file, options: .mappedIfSafe).write(to: at(id, "bytes"), options: Files.incoming)
         try add(fact("share", "file", ["name": name, "type": type, "size": size], id: id)); return true
     }
 

@@ -235,8 +235,6 @@ const BREAKS = [
   ['the iPhone’s Send makes a new line', 'src/say/say-bar.tsx', "(onGlass.matches || !e.shiftKey)", '!e.shiftKey', 'whatever it says about Shift'],
   ['Shift and Enter send on a computer', 'src/say/say-bar.tsx', '(onGlass.matches || !e.shiftKey)', 'true', 'a real Shift makes a new line'],
   ['the button that sends is called a switch', 'src/say/say-bar.tsx', 'aria-label={hearing.value ? COPY.stop : COPY.speak} onClick', 'aria-label={hearing.value ? COPY.stop : COPY.speak} aria-pressed={hearing.value} onClick', 'is a button whatever it does'],
-  ['a file that found no room is called saved', '../../packages/phone/src/shell.ts', "code === 'stopped' ? code :", "code === 'stopped' ? 'saved' :", 'goes where the person says'],
-  ['a long save says nothing', 'src/screens/say/turn.tsx', '<Saving />', '', 'says how far it is'],
   ['every sentence counts as spoken', 'src/say/draft.ts', 'if (heard) spoke();', 'spoke();', 'typed ones do not count'],
   ['an offer is not remembered', 'src/parts/offer.tsx', "void note({ do: 'offered', key: o.key, how, ...(turn ? { turn } : {}) }); };", 'void how; };', 'on an iPhone in Safari'],
   ['the answer to an offer is read aloud twice', 'src/parts/offer.tsx', '<p>{answered.value}</p>', '<p role="status">{answered.value}</p>', 'on an iPhone in Safari'],

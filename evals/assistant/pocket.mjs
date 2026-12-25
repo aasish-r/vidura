@@ -19,10 +19,10 @@ async function ask(system, user, schema, most, talk = []) {
   // Nearly five minutes for one sentence is no answer. It is counted as one that cannot be read.
   if (r instanceof Error) return { no: 'garbled', raw: 'no end after 280 seconds', ms: Math.round(performance.now() - t), tokens: [0, 0, 0, 0, 0] };
   if (!r.ok) throw new Error(`the server answered ${r.status} ${(await r.text()).slice(0, 200)}`); const m = await r.json(), ms = Math.round(performance.now() - t), u = m.usage ?? {}, g = m.timings ?? {}; let out = null; try { out = JSON.parse(m.choices[0].message.content); } catch { /* cut off, or not of the form */ }
-  return { ...(out && formed(plain(schema), out) ? { out } : { no: 'garbled', raw: String(m.choices?.[0]?.message?.content ?? '').slice(0, 300) }), ms, tokens: [(u.prompt_tokens ?? 0) - (u.prompt_tokens_details?.cached_tokens ?? 0), 0, u.prompt_tokens_details?.cached_tokens ?? 0, u.completion_tokens ?? 0, 0], reads: g.prompt_per_second, writes: g.predicted_per_second };
+  return { ...(out && (schema.anyOf ? schema.anyOf.some((x) => formed(plain(x), out)) : formed(plain(schema), out)) ? { out } : { no: 'garbled', raw: String(m.choices?.[0]?.message?.content ?? '').slice(0, 300) }), ms, tokens: [(u.prompt_tokens ?? 0) - (u.prompt_tokens_details?.cached_tokens ?? 0), 0, u.prompt_tokens_details?.cached_tokens ?? 0, u.completion_tokens ?? 0, 0], reads: g.prompt_per_second, writes: g.predicted_per_second };
 }
 /** `fits` in makers.mjs knows strings, lists and objects. A yes or no is checked by the server. */
-const plain = (s) => (s.type === 'object' ? { ...s, properties: Object.fromEntries(Object.entries(s.properties).map(([k, v]) => [k, plain(v)])) } : s.type === 'array' ? { ...s, items: plain(s.items) } : s);
+const plain = (s) => (s.anyOf ? s : s.type === 'object' ? { ...s, properties: Object.fromEntries(Object.entries(s.properties).map(([k, v]) => [k, plain(v)])) } : s.type === 'array' ? { ...s, items: plain(s.items) } : s);
 
 // ---- B, the narrow job
 
@@ -48,7 +48,9 @@ const TALK = [
 ].flatMap(([u, a]) => [{ role: 'user', content: u }, { role: 'assistant', content: a }]);
 const text = { type: 'string', maxLength: 160 }, WEEK = '(mon|tue|wed|thu|fri|sat|sun)', DAY = { type: 'string', pattern: `^(|today|tomorrow|(next-)?${WEEK}|\\+[0-9]{1,2}d|20[0-9]{2}-[01][0-9]-[0-3][0-9])$` };
 const KEYS = { what: text, who: text, day: DAY, time: { type: 'string', pattern: '^(|morning|afternoon|evening|night|[0-2][0-9]:[0-5][0-9])$' }, until: DAY, repeat: { type: 'string', enum: ['', 'daily', 'weekdays', 'weekly', 'monthly'] }, rings: { type: 'string', enum: ['yes', 'no'] } };
-const SCHEMA = { type: 'object', additionalProperties: false, required: ['find', 'things'], properties: { find: { type: 'string', enum: ['something', 'nothing', 'unsure'] }, things: { type: 'array', maxItems: 6, items: { type: 'object', additionalProperties: false, required: Object.keys(KEYS), properties: KEYS } } } };
+const THING = { type: 'object', additionalProperties: false, required: Object.keys(KEYS), properties: KEYS };
+/** Whoever says "something" has to say what: one of them left the list empty in 13 of 133 answers. Those were asked again with this form, the others not. */
+const SCHEMA = { anyOf: [[['something'], { minItems: 1, maxItems: 6 }], [['nothing', 'unsure'], { maxItems: 0 }]].map(([find, many]) => ({ type: 'object', additionalProperties: false, required: ['find', 'things'], properties: { find: { type: 'string', enum: find }, things: { type: 'array', items: THING, ...many } } })) };
 const DOING = ['task', 'event'], NOTHING = ['spend', 'receive', 'log', 'words', 'ask_records', 'ask_words', 'ask_known'];
 /** Money that is still owed or something that still comes: whether that is "to do" can be read either way, so they are asked of nobody. Chosen before any model was asked. */
 const EITHER = ['q35', 'q37', 'j65', 'k62', 'p25', 'p51', 't47'];

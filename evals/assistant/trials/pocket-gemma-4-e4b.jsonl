@@ -70,3 +70,64 @@
 {"id":"used q11","out":{"find":"nothing","things":[]},"ms":11016,"tokens":[41,0,592,14,0],"reads":9.634142272313495,"writes":1.9279398375992463}
 {"id":"used q14","out":{"find":"nothing","things":[]},"ms":7317,"tokens":[19,0,613,14,0],"reads":5.6820883528851995,"writes":3.277980844488554}
 {"id":"used q19","out":{"find":"nothing","things":[]},"ms":9205,"tokens":[51,0,592,14,0],"reads":14.011728091152062,"writes":2.3387983254203992}
+{"id":"used q26","out":{"find":"nothing","things":[]},"ms":7777,"tokens":[14,0,613,14,0],"reads":4.385301346945308,"writes":2.8405186437441183}
+{"id":"used q28","out":{"find":"nothing","things":[]},"ms":7109,"tokens":[36,0,592,14,0],"reads":11.529976658202811,"writes":3.2667174264297545}
+{"id":"used q29","out":{"find":"something","things":[{"what":"mithus signature on ronos papers","who":"mithus","day":"2027-06-10","time":"14:00","until":"2027-06-10","repeat":"","rings":"no"}]},"ms":26693,"tokens":[26,0,613,70,0],"reads":7.359676445978276,"writes":2.9804513491855333}
+{"id":"used q30","out":{"find":"nothing","things":[]},"ms":6626,"tokens":[19,0,613,14,0],"reads":7.777685901020351,"writes":3.112555017402774}
+{"id":"used q32","out":{"find":"nothing","things":[]},"ms":6584,"tokens":[22,0,613,14,0],"reads":8.07984947974951,"writes":3.3716901997674573}
+{"id":"used q33","out":{"find":"nothing","things":[]},"ms":6814,"tokens":[21,0,613,14,0],"reads":7.563509165712524,"writes":3.225635965146259}
+{"id":"used q36","out":{"find":"something","things":[]},"ms":6664,"tokens":[43,0,592,14,0],"reads":16.16739495141134,"writes":3.251352562666069}
+{"id":"used q42","out":{"find":"nothing","things":[]},"ms":6592,"tokens":[39,0,592,14,0],"reads":16.05773538169649,"writes":3.1273447568020347}
+{"id":"used q45","out":{"find":"nothing","things":[]},"ms":7238,"tokens":[26,0,612,14,0],"reads":8.275679433281473,"writes":3.1785183019083822}
+{"id":"used q46","out":{"find":"something","things":[{"what":"exercises","who":"","day":"","time":"","until":"2027-01-20","repeat":"daily","rings":"no"},{"what":"ice it","who":"","day":"","time":"","until":"","repeat":"","rings":"yes"}]},"ms":22576,"tokens":[24,0,612,66,0],"reads":8.16399562273768,"writes":3.3113178245130945}
+{"id":"used q48","out":{"find":"something","things":[{"what":"swap fri w liza","who":"liza","day":"fri","time":"night","until":"","repeat":"","rings":"no"}]},"ms":33242,"tokens":[44,0,592,92,0],"reads":16.906528033136794,"writes":2.970700664888512}
+{"id":"used q49","out":{"find":"nothing","things":[]},"ms":7394,"tokens":[40,0,592,14,0],"reads":12.616927374442648,"writes":3.0826411025611296}
+{"id":"used3 h01","out":{"find":"something","things":[]},"ms":8972,"tokens":[42,0,595,14,0],"reads":12.420615264048973,"writes":2.328573549876344}
+{"id":"used3 h02","out":{"find":"nothing","things":[]},"ms":8762,"tokens":[24,0,612,14,0],"reads":6.37672071823131,"writes":2.6061118535188723}
+{"id":"used3 h03","out":{"find":"nothing","things":[]},"ms":7558,"tokens":[23,0,612,14,0],"reads":7.3593947633746595,"writes":2.9392553147953744}
+{"id":"used3 h05","out":{"find":"something","things":[]},"ms":8726,"tokens":[18,0,612,14,0],"reads":6.280068006158654,"writes":2.221272201188483}
+{"id":"used3 h06","out":{"find":"something","things":[]},"ms":10473,"tokens":[27,0,612,14,0],"reads":5.855322781174226,"writes":2.220471655508512}
+{"id":"used3 h08","out":{"find":"nothing","things":[]},"ms":7656,"tokens":[15,0,612,14,0],"reads":5.028585834272561,"writes":2.7879119568825823}
+{"id":"used3 h12","out":{"find":"something","things":[]},"ms":8206,"tokens":[40,0,592,14,0],"reads":11.018069634200087,"writes":2.8460613575800244}
+{"id":"used3 h14","out":{"find":"nothing","things":[]},"ms":7570,"tokens":[12,0,612,14,0],"reads":5.388124573440138,"writes":2.4363941815908308}
+{"id":"used3 h16","out":{"find":"nothing","things":[]},"ms":5918,"tokens":[11,0,612,14,0],"reads":6.929277899950046,"writes":3.0073956485761024}
+{"id":"used3 h25","out":{"find":"something","things":[{"what":"fetch crowns","who":"","day":"wed","time":"","until":"","repeat":"","rings":"no"}]},"ms":30058,"tokens":[39,0,592,84,0],"reads":15.489018087598737,"writes":3.0146643078673985}
+{"id":"used3 h31","out":{"find":"nothing","things":[]},"ms":8072,"tokens":[46,0,592,14,0],"reads":14.747101633497978,"writes":2.628648589517718}
+{"id":"used3 h41","out":{"find":"something","things":[{"what":"something ceramic","who":"Ruchis","day":"2027-08-20","time":"","until":"","repeat":"","rings":"no"}]},"ms":18334,"tokens":[44,0,592,49,0],"reads":15.58910519953346,"writes":3.0957827441585803}
+{"id":"used3 h42","out":{"find":"something","things":[{"what":"audit file 2 of 6 branches","who":"","day":"tue","time":"","until":"","repeat":"","rings":"no"}]},"ms":33801,"tokens":[19,0,613,91,0],"reads":7.570116209252355,"writes":2.8768577348779334}
+{"id":"used3 h43","out":{"find":"something","things":[{"what":"scooter oil, brakes, labour, horn","who":"he","day":"","time":"","until":"","repeat":"","rings":"no"}]},"ms":21899,"tokens":[26,0,613,43,0],"reads":6.753369541783877,"writes":2.328100926501022}
+{"id":"used3 h55","out":{"find":"something","things":[]},"ms":10011,"tokens":[42,0,592,14,0],"reads":11.244088821876499,"writes":2.0744431476515226}
+{"id":"used3 h61","out":{"find":"nothing","things":[]},"ms":9905,"tokens":[42,0,592,14,0],"reads":11.401567552658953,"writes":2.0926772714965445}
+{"id":"used3 h62","out":{"find":"nothing","things":[]},"ms":8227,"tokens":[15,0,613,14,0],"reads":5.08819538670285,"writes":2.4666756858449435}
+{"id":"used4 j04","out":{"find":"something","things":[]},"ms":9875,"tokens":[48,0,592,14,0],"reads":15.330815034036007,"writes":1.9295500497081777}
+{"id":"used4 j05","out":{"find":"something","things":[{"what":"thyroid tablet","who":"","day":"","time":"06:00","until":"","repeat":"daily","rings":"no"}]},"ms":21246,"tokens":[19,0,613,43,0],"reads":3.9965940604722547,"writes":2.5480701008059}
+{"id":"used4 j08","out":{"find":"something","things":[{"what":"easter eggs","who":"","day":"thu","time":"","until":"","repeat":"","rings":"no"}]},"ms":17812,"tokens":[26,0,613,36,0],"reads":7.093889814429298,"writes":2.4752454241198665}
+{"id":"used4 j09","out":{"find":"something","things":[{"what":"cut the last circuit over","who":"","day":"mon","time":"","until":"","repeat":"","rings":"no"}]},"ms":36922,"tokens":[43,0,592,87,0],"reads":11.831665664643818,"writes":2.584058134096692}
+{"id":"used4 j10","out":{"find":"nothing","things":[]},"ms":9255,"tokens":[29,0,613,14,0],"reads":6.752837530687572,"writes":2.624915169808791}
+{"id":"used4 j11","out":{"find":"something","things":[{"what":"meter reading","who":"landlord","day":"sun","time":"","until":"","repeat":"","rings":"no"}]},"ms":21180,"tokens":[19,0,613,40,0],"reads":5.353030984752032,"writes":2.2130247400845002}
+{"id":"used4 j18","out":{"find":"something","things":[{"what":"half a tablet of the dewormer","who":"Appu","day":"sun","time":"","until":"","repeat":"weekly","rings":"no"},{"what":"the other half of the dewormer","who":"Appu","day":"+14d","time":"","until":"","repeat":"","rings":"no"}]},"ms":35905,"tokens":[42,0,595,81,0],"reads":11.992085223752325,"writes":2.4696490931170696}
+{"id":"used4 j19","out":{"find":"nothing","things":[]},"ms":6902,"tokens":[18,0,613,14,0],"reads":7.236573643192696,"writes":2.949100342912314}
+{"id":"used4 j24","out":{"find":"something","things":[]},"ms":9038,"tokens":[44,0,592,14,0],"reads":14.763267647976594,"writes":2.1482167074745218}
+{"id":"used4 j25","out":{"find":"nothing","things":[]},"ms":8586,"tokens":[13,0,613,14,0],"reads":5.182065906311437,"writes":2.1419909311399343}
+{"id":"used4 j35","out":{"find":"nothing","things":[]},"ms":10476,"tokens":[49,0,592,14,0],"reads":10.936691954232845,"writes":2.171635005620358}
+{"id":"used4 j41","out":{"find":"something","things":[{"what":"biscuit gets 2 drops in each eye","who":"","day":"","time":"08:00","until":"2027-09-24","repeat":"daily","rings":"no"},{"what":"biscuit gets 2 drops in each eye","who":"","day":"","time":"20:00","until":"2027-09-24","repeat":"daily","rings":"no"}]},"ms":53733,"tokens":[45,0,596,108,0],"reads":10.372346494458055,"writes":2.1665928911414434}
+{"id":"used4 j43","out":{"find":"nothing","things":[]},"ms":8692,"tokens":[21,0,613,14,0],"reads":5.749886508192493,"writes":2.5835217813740403}
+{"id":"used4 j77","out":{"find":"nothing","things":[]},"ms":9630,"tokens":[37,0,592,14,0],"reads":9.721349344308123,"writes":2.234796678198218}
+{"id":"used5 k08","out":{"find":"nothing","things":[]},"ms":9984,"tokens":[31,0,595,14,0],"reads":6.520307497701591,"writes":2.4890052977520454}
+{"id":"used5 k13","out":{"find":"something","things":[{"what":"half a bag of lime","who":"","day":"mon","time":"","until":"","repeat":"weekly","rings":"no"}]},"ms":19966,"tokens":[41,0,595,41,0],"reads":12.521255594863478,"writes":2.397341204763445}
+{"id":"used5 k26","out":{"find":"something","things":[{"what":"two drops of oil in the machine","who":"chidi","day":"","time":"morning","until":"","repeat":"daily","rings":"no"}]},"ms":24054,"tokens":[43,0,592,46,0],"reads":10.504886848932154,"writes":2.255385861437112}
+{"id":"used5 k28","out":{"find":"nothing","things":[]},"ms":10979,"tokens":[30,0,613,14,0],"reads":5.893312190748443,"writes":2.210437003395571}
+{"id":"used5 k32","out":{"find":"nothing","things":[]},"ms":7907,"tokens":[42,0,595,14,0],"reads":12.089197553606956,"writes":2.937607476888938}
+{"id":"used5 k33","out":{"find":"something","things":[{"what":"loan papers","who":"Raghav","day":"2027-07-09","time":"","until":"","repeat":"","rings":"no"}]},"ms":23399,"tokens":[24,0,612,48,0],"reads":7.089726395642182,"writes":2.3491553611898843}
+{"id":"used5 k46","out":{"find":"something","things":[{"what":"2 strips","who":"chemist","day":"today","time":"05:00","until":"","repeat":"","rings":"no"}]},"ms":41660,"tokens":[43,0,592,92,0],"reads":10.083928773693422,"writes":2.4340623867308397}
+{"id":"used5 k48","out":{"find":"something","things":[{"what":"auction sheet","who":"roof man","day":"tomorrow","time":"18:00","until":"","repeat":"","rings":"no"}]},"ms":21899,"tokens":[17,0,613,45,0],"reads":4.673033353913007,"writes":2.411122464088249}
+{"id":"used5 k54","out":{"find":"something","things":[{"what":"drops with the pink cap","who":"","day":"sat","time":"","until":"sat","repeat":"daily","rings":"no"}]},"ms":20158,"tokens":[44,0,592,43,0],"reads":11.609930606917038,"writes":2.5671452110578437}
+{"id":"used6 p04","out":{"find":"something","things":[{"what":"kite string","who":"bapuji","day":"thu","time":"","until":"","repeat":"","rings":"no"}]},"ms":21944,"tokens":[43,0,592,40,0],"reads":10.333053539875854,"writes":2.1940962832459032}
+{"id":"used6 p37","out":{"find":"something","things":[{"what":"boat stays in","who":"engine man","day":"fri","time":"07:00","until":"","repeat":"","rings":"no"}]},"ms":25519,"tokens":[41,0,592,46,0],"reads":12.968326601928359,"writes":2.0132921124449594}
+{"id":"used6 p65","out":{"find":"nothing","things":[]},"ms":7811,"tokens":[46,0,592,14,0],"reads":13.707484077714282,"writes":2.922481843519531}
+{"id":"used6 p71","out":{"find":"something","things":[]},"ms":12876,"tokens":[43,0,592,14,0],"reads":9.530266464033994,"writes":1.5555555289648626}
+{"id":"used7 t17","out":{"find":"something","things":[{"what":"bonus papers","who":"anoop","day":"fri","time":"","until":"","repeat":"","rings":"no"}]},"ms":19869,"tokens":[40,0,592,39,0],"reads":9.6108310221287,"writes":2.421250114372209}
+{"id":"used7 t51","out":{"find":"something","things":[{"what":"dentist","who":"","day":"wed","time":"","until":"","repeat":"","rings":"no"}]},"ms":32857,"tokens":[38,0,592,84,0],"reads":12.666768000810674,"writes":2.7805379362693334}
+{"id":"used7 t57","out":{"find":"something","things":[{"what":"omeprazole","who":"","day":"tomorrow","time":"morning","until":"","repeat":"daily","rings":"no"}]},"ms":20957,"tokens":[33,0,595,41,0],"reads":7.105926321018619,"writes":2.453351062883681}
+{"id":"used7 t59","out":{"find":"nothing","things":[]},"ms":6612,"tokens":[13,0,613,14,0],"reads":5.562575335455385,"writes":3.045786845059183}
+{"id":"used7 t69","out":{"find":"something","things":[{"what":"call wanjiru","who":"wanjiru","day":"","time":"20:00","until":"","repeat":"","rings":"yes"}]},"ms":17695,"tokens":[37,0,592,46,0],"reads":11.398497000346884,"writes":3.115988086400394}

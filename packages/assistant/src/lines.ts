@@ -136,6 +136,7 @@ export const LINES = table({
 
   // ---- Put right, taken back
   correctedSelf: { en: 'That was wrong. It is about you, and I have changed it.', hi: 'Woh galat tha. Ab yeh aapke baare mein hai.' },
+  standsSo: { en: 'That is how it stands already, so I changed nothing.', hi: 'Yeh pehle se aisa hi hai, isliye kuch nahi badla.' },
   correctedPart: { en: 'That was wrong. Now it is: {now}. I left as it was: {rest}.', hi: 'Woh galat tha. Ab hai: {now}. Yeh waisa hi hai: {rest}.' },
   corrected: { en: 'That was wrong. It is {now}, and I have changed it.', hi: 'Woh galat tha. Ab {now} hai.' },
   undone: { en: 'Back as it was.', hi: 'Pehle jaisa kar diya.' },
@@ -245,10 +246,7 @@ export const LINES = table({
   nowCheck: { en: 'Go and look now: knock, call out, and go in if you can. If nobody answers or somebody is hurt, call {number}.', hi: 'Abhi jaakar dekhiye: darwaza khatkhataiye, awaaz dijiye, aur ho sake to andar jaiye. Koi jawab na de ya kisi ko chot lagi ho, to {number} par phone kijiye.' },
   nowStop: { en: 'Stop it now, not later: nobody climbs, drives or works a machine like that. If somebody is hurt, call {number}.', hi: 'Ise abhi rokiye, baad mein nahi: aisi haalat mein koi na chadhe, na gaadi ya machine chalaye. Kisi ko chot lage to {number} par phone kijiye.' },
   notWeighed: { en: 'I do not help with choices yet.', hi: 'Faislon mein madad abhi nahi ho paati.' },
-  cannotWeighYet: { en: 'I cannot weigh this yet: it has a last day and no hour of its own.', hi: 'Ise abhi tolna mushkil hai: iska aakhri din hai, par apna koi samay nahi.' },
-  shallAdd: { en: 'Shall I add it? {thing}', hi: 'Jod dun? {thing}' },
-  dueToo: { en: 'Due by then as well: {things}.', hi: 'Tab tak yeh bhi hai: {things}.' },
-  nothingToWeigh: { en: 'Nothing you have told me bears on this, so I have no cost to show.', hi: 'Aapki batayi kisi baat ka isse lena dena nahi, isliye dikhane ko koi keemat nahi hai.' },
+  nothingToWeigh: { en: 'I see no hour, day or price here that I could weigh, so I have no cost to show.', hi: 'Isme mujhe koi samay, din ya daam nahi dikhta jise tola ja sake, isliye dikhane ko koi keemat nahi hai.' },
   chosen: { en: 'Done. {thing} is {when}.', hi: 'Ho gaya. {thing} {when}.' },
   chosenPlain: { en: 'Done{, address}.', hi: 'Ho gaya{, address}.' },
   placed: { en: '{n} placed{, address}.', hi: '{n} ko jagah mil gayi{, address}.' },
@@ -366,6 +364,7 @@ export const LINES = table({
   noAllergyToldYou: { en: 'You have not told me of an allergy of your own, so there I cannot say.', hi: 'Aapne apni kisi allergy ke baare mein nahi bataya, isliye kehna mushkil hai.' },
   noAllergyTold: { en: 'You have not told me of an allergy, so I cannot say.', hi: 'Aapne kisi allergy ke baare mein nahi bataya, isliye kehna mushkil hai.' },
   mustNot: { en: 'You told me: {facts}.', hi: 'Aapne bataya tha: {facts}.' },
+  notInside: { en: 'I cannot know what is in it.', hi: 'Usme kya kya hai, yeh mujhe nahi pata.' },
   mustNotAlso: { en: 'You also told me: {facts}.', hi: 'Aapne yeh bhi bataya tha: {facts}.' },
   bellAsks: { en: 'The bell asks which is right.', hi: 'Bell mein poocha hai ki kya sahi hai.' },
   twoCalled: { en: 'I know {n} people called {name}.', hi: '{name} naam ke {n} log mere paas hain.' },

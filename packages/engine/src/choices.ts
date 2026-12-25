@@ -1,7 +1,7 @@
 // What a question proposes, and both of its futures as cards. It was a part of turns.ts.
 // A file of its own, fetched when a choice is weighed or one of its cards is tapped. When it does not come nothing is weighed and nothing is chosen, and that is said.
 import { meant, type Query, type Weighed } from '@vidura/assistant';
-import { addDays, currencyOf as unitIn, facts, type Future, type Id, isDoseId, livedOn, mins, type Proposal, wall, ways, weighty, type World } from '@vidura/core';
+import { addDays, type Day, currencyOf as unitIn, facts, type Future, type Id, isDoseId, livedOn, mins, type Proposal, wall, ways, weighty, type World } from '@vidura/core';
 import { futureCard } from './answers/futures.ts';
 import { type FutureCard } from './api.ts';
 import { happening, moved } from './commands.ts';
@@ -13,6 +13,8 @@ import { type Ctx } from './views/types.ts';
 
 const usual = (name: string): number => /\b(film|movie|cinema|concert|play|match)\b/i.test(name) ? 170 : /\b(coffee|chai|call|haircut)\b/i.test(name) ? 60 : /\b(party|wedding|picnic)\b/i.test(name) ? 180 : 90;
 const SKIP = /\b(skip|cancel|miss|drop|leave out|chhod\w*)\b/i, OUT = /\b(film|movie|cinema|dinner|lunch|party|drinks|concert|out|meet|visit|play|match|show|trip|coffee|picnic|wedding)\b/i;
+/** What is promised for a day up to this one, the nearest first. */
+export const dueBy = (c: Ctx, until: Day): { name: string; day: Day }[] => c.s.things('task').filter((t) => t.state !== 'done' && t.state !== 'dropped' && !t.gone && !t.sealed && !t.with && !!t.due && t.due.day >= c.today && t.due.day <= until).map((t) => ({ name: t.name, day: t.due!.day })).sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : a.name < b.name ? -1 : 1));
 /** What the question proposes, in the shape the arithmetic takes. Undefined: nothing in it has an hour, a price or a place on a day, so there is nothing to weigh. */
 export function proposal(c: Ctx, q: Query): Weighing | undefined {
   if (q.last) return undefined;                                               // a last day and no hour: it once was weighed as ninety minutes on that day (#143)

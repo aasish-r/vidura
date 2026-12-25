@@ -27,7 +27,7 @@ export interface Me extends Known {
   accounts?: Named[];            // their accounts at a bank, to ask which one a balance is of. Never sent
   open: Named[];                 // open tasks, events and rhythms
   medicines?: Medicine[];        // what the records say is a medicine. Never leaves the phone, and is never offered to a model to choose from
-  last?: Named & { text: string; once?: Id };   // what the last sentence changed, and how it was confirmed. `once`: today's dose alone, where the medicine itself is as it was
+  last?: Named & { text: string; once?: Id; told?: true };   // what the last sentence changed, and how it was confirmed. `once`: today's dose alone, where the medicine itself is as it was. `told`: it was no deed, but a fact that was told, such as an allergy
   here?: Named;                  // the record on the screen it was said on
   rest?: true;                   // only what stands beside a thing the phone has declined: no piece of that becomes a task
   /** The question with a yes in it that stands open, with the sentence it was about. `old`: not the last thing that was said. */
@@ -86,8 +86,8 @@ export interface Found { id: Id; at: Day; from: 'said' | 'note' | 'known' | 'rec
 /** One figure the phone worked out. `value` is ready to draw, `kind` is what the model is told of it, `covers` is what it is a figure of. */
 export interface Sum { value: string; kind: 'an amount' | 'a count' | 'a length of time' | 'a day' | 'a reading'; covers: string; of?: Id[] }
 /** `look`: no warning was seen, and there is something to look through. */
-export interface MustNot { warn: string[]; lifted: string[]; asked: boolean; ids?: Id[]; twins?: { name: string; n: number }; look?: { who?: string; me?: true }; likely?: true; /** It has no word of what was asked: said before the weighing, or (`idle`) only where there is nothing to weigh. */ beside?: 'said' | 'idle'; /** Several were asked about, and of these no warning is on record. */ others?: { who?: string; look: boolean }[]; /** Something that is not shown may speak of an allergy. Then nobody says that nothing was told. */ unsure?: true }
-export interface Looked { found: Found[]; sums: Sum[]; missing: string[]; /** One fact, as two devices corrected it apart. */ apart?: string[]; /** What somebody must not have: all of it. Answered as it is, by code. */ never?: MustNot; /** Warnings that went along with an answer about something else. They stand before it, word for word. */ must?: string[]; dose?: DoseSeen }
+export interface MustNot { warn: string[]; lifted: string[]; asked: boolean; ids?: Id[]; twins?: { name: string; n: number }; look?: { who?: string; me?: true }; likely?: true; /** It has no word of what was asked: said before the weighing, or (`idle`) only where there is nothing to weigh. */ beside?: 'said' | 'idle'; /** Several were asked about, and of these no warning is on record. */ others?: { who?: string; look: boolean }[]; /** Something that is not shown may speak of an allergy. Then nobody says that nothing was told. */ unsure?: true; /** None of the warnings names what was asked about, and what is in it nobody here can know. */ inside?: true }
+export interface Looked { found: Found[]; sums: Sum[]; missing: string[]; /** One fact, as two devices corrected it apart. */ apart?: string[]; /** What somebody must not have: all of it. Answered as it is, by code. */ never?: MustNot; /** Warnings that went along with an answer about something else. They stand before it, word for word. */ must?: string[]; /** And what is in the thing that was named nobody here can know. */ inside?: true; dose?: DoseSeen }
 /** Every dose on record around the days that are asked about, of every medicine, and `open`: what was said since and nobody read. Which of them the question means is decided by its words (dose-asked.ts).
  *  `day`: the calendar's day of its hour, `at`. `loose`: written down as taken without a medicine that rings, or on a day it was not due. `last`: the last mark of each, when they asked for that. */
 export interface DoseSeen { doses: { name: string; day: Day; at?: Wall; state: 'planned' | 'done' | 'skipped'; took?: Wall; loose?: true }[]; open: Unread[]; last?: true }
@@ -112,7 +112,7 @@ export interface Hands {
   /** What is on record under the name of this payment, goes the same way, in the same currency, and still comes. Never what this very sentence has filed. */
   pays?(d: Deed): Paying[];
   /** `cannot`: which of these the records would not hold as asked. Then nothing was written, none of the others either. `now` and `rest`: a correction reached the one, and not the others of the same sentence. */
-  commit(deeds: Deed[], instead?: string): Promise<{ change: string; placed?: number; left?: number; untold?: string; cannot?: number[]; rings?: Rings[]; now?: string; rest?: string[] }>;   // `untold`: whom it touches and nobody told; empty: several.
+  commit(deeds: Deed[], instead?: string): Promise<{ change: string; placed?: number; left?: number; untold?: string; cannot?: number[]; rings?: Rings[]; now?: string; rest?: string[]; same?: true }>;   // `untold`: whom it touches and nobody told; empty: several.
   // ONE change with one undo. `instead`: takes that change back in the same step
   /** The last thing that was done before this sentence was said. `yes`: exactly this change, because they said yes to it. */
   undo(yes?: string): Promise<Back>;
@@ -122,7 +122,7 @@ export interface Hands {
   look(q: Query): Promise<Looked>;
   /** What stands against giving or eating this. */
   /** What is promised for a day up to this one, the nearest first. */
-  due?(until: Day): { name: string; day: Day }[];
+  due?(until: Day): Promise<{ name: string; day: Day }[]>;
   never?(q: Query, how?: 'task' | 'unread' | 'own'): MustNot | undefined;
   /** Was it asked before whether the reminders for these end, because somebody died? It is asked once. */
   askedEnd?(ids: Id[]): boolean;
@@ -143,6 +143,7 @@ export type Wish = (typeof WISHES)[number];
 export interface Answer {
   nearSays?: [here: string, elsewhere: string];   // the line beside it in Telugu or Tamil, with {number} and without
   near?: true | 'seen';          // `seen`: nobody understood it, and it names a body, a child or something swallowed; it stands in the lists like any note. true: kept and not read, and a word of dying, being hurt or being forced stands in it: the way to the care page is shown beside it
+  same?: Id;                     // a correction that said what stands there already: what it was about
   state: 'done' | 'choosing' | 'asking' | 'kept' | 'stopped' | 'care';
   line?: string;
   keep: string;                  // the sentence as it may be stored. A number that was caught is blanked out

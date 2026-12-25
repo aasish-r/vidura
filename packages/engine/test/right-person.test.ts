@@ -40,6 +40,19 @@ test('"No, it was Arjun": the fact, the debt, the task and the lunch are his, an
 test('a correction that changes nothing does not say that it did', async () => {
   const l = await life(); await l.say('Remember that Asha is allergic to peanuts', { ...peanuts, who: 'Asha' }); const t = await l.say('No, it was Asha', { do: 'correct', who: 'Asha' }); assert.doesNotMatch(t.line!, /changed/); assert.equal(t.change ?? '', '');
 });
+test('a correction that says what stands already: that is said, and the next one is still about it (#118)', async () => {
+  for (const [first, as, same, next, now] of [['Paid the plumber 500', { do: 'spend', what: 'plumber', amount: '500' }, { amount: '500' }, { amount: '700' }, /₹700/], ['Kiran likes tea', { do: 'remember', what: 'likes tea', who: 'Kiran' }, { what: 'likes tea' }, { what: 'likes coffee' }, /likes coffee/], ['Lunch with Asha tomorrow at 1', { do: 'event', what: 'Lunch with Asha', who: 'Asha', day: 'tomorrow', time: '13:00' }, { day: 'tomorrow' }, { day: 'sat' }, /Sat 19/]] as const) {
+    const l = await life(); await l.say(first, as); const said = `No, ${Object.values(same)[0]}`; for (let i = 0; i < 2; i++) assert.equal((await l.say(said, { do: 'correct', ...same })).line, 'That is how it stands already, so I changed nothing.', first); assert.match((await l.say(`No, ${Object.values(next)[0]}`, { do: 'correct', ...next })).line!, now, first);
+  }
+});
+test('"No, Arjun" about a lunch: the lunch as it is now stands below the answer (#118)', async () => { const l = await life(); await l.say('Lunch with Asha tomorrow at 1', { do: 'event', what: 'Lunch with Asha', who: 'Asha', day: 'tomorrow', time: '13:00' }); const t = await l.say('No, Arjun', { do: 'correct', who: 'Arjun' }); assert.ok(t.became?.some((r) => r.name === 'Lunch with Arjun'), JSON.stringify(t.became)); });
+test('one device puts the day of a payment right and the other its sum: either is taken back alone (#118)', async () => {
+  for (const [fix, field] of [[{ day: 'yesterday' }, 'when'], [{ what: 'electrician' }, 'text']] as const) for (const first of ['day', 'sum'] as const) {
+    const a = await life(), b = await life(); await a.say('Paid the plumber 500', { do: 'spend', what: 'plumber', amount: '500' }); b.e.store.join(a.e.store.snapshot()); b.go('2026-12-17T16:42'); a.go('2026-12-17T16:41'); const on = first === 'day' ? a : b, pay = () => [...on.e.store.haps()].find((h) => h.act === 'do' && h.effects.some((e) => e.kind === 'moves'))!, was = JSON.stringify(pay()[field]), sum = () => Math.max(...pay().effects.map((e) => e.n ?? 0));
+    const x = await a.say(`No, ${Object.values(fix)[0]}`, { do: 'correct', ...fix }), y = await b.say('No, 700', { do: 'correct', amount: '700' }), sx = a.e.store.snapshot(), sy = b.e.store.snapshot(); a.e.store.join(sy); b.e.store.join(sx); a.go('2026-12-17T16:43'); b.go('2026-12-17T16:43'); assert.equal(sum(), 70000); assert.notEqual(JSON.stringify(pay()[field]), was);
+    const d = await on.e.run({ do: 'undo', change: (first === 'day' ? x : y).change! }); assert.ok(d.ok, `${field} ${first} ${JSON.stringify(d)}`); assert.doesNotMatch(d.line ?? '', /except/, `${field} ${first}`); assert.equal(JSON.stringify(pay()[field]) === was, first === 'day'); assert.equal(sum(), first === 'day' ? 70000 : 50000);
+  }
+});
 test('two people begin with that name: a correction asks which one', async () => {
   const l = await life(); for (const n of ['Kiran Rao', 'Kiran Shah']) await l.say(`Call ${n} tomorrow`, { do: 'task', what: `call ${n}`, who: n, day: 'tomorrow' }); await l.say('Remember that Asha is allergic to peanuts', { ...peanuts, who: 'Asha' });
   const t = await l.say('No, it was Kiran', { do: 'correct', who: 'Kiran' }); assert.equal(t.state, 'asking'); const a = await l.e.run({ do: 'choose', turn: t.id, key: t.question!.options.find((o) => o.label === 'Kiran Shah')!.key }); assert.ok(a.ok); assert.equal(known(l.e)[0].about, person(l.e, 'Kiran Shah'));

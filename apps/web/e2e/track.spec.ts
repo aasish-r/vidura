@@ -307,6 +307,15 @@ test('the sentences in five languages are fetched when one of the five is spoken
     await bar(page).fill('Llamar al banco mañana por la mañana'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice').last()).toHaveText('Lo he apuntado en Notes. No lo he entendido, así que no he hecho nada más.'); expect(five()).toBeGreaterThan(0); expect(near()).toBeGreaterThan(0);
   } finally { await s.close(); }
 });
+test('the reading of "in 3 minutes" is fetched when minutes are spoken of, and not before', async ({ page, look }) => {
+  small(look);
+  // tools/size.ts leaves it out of what every opening pays, and this is why it may.
+  const s = await site(path.resolve(import.meta.dirname, '../dist')), soon = () => s.asked.filter((f) => /assets\/from-now-turn-/.test(f)).length;
+  try {
+    await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Remind me to call Asha tomorrow'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .said')).toBeVisible(); await page.waitForTimeout(3000); expect(soon(), 'nobody has spoken of minutes').toBe(0);
+    await bar(page).fill('Drink water reminder 3 minutes'); await page.keyboard.press('Enter'); await expect(page.locator('main')).toContainText('Drink water'); await expect.poll(soon).toBeGreaterThan(0);
+  } finally { await s.close(); }
+});
 test('when the sentences in five languages cannot be fetched, the answer is in English', async ({ page, look }) => {
   small(look);
   const s = await site(path.resolve(import.meta.dirname, '../dist'));

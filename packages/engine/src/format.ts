@@ -7,7 +7,8 @@ export interface Format {
   minutes(n: number): string;                                    // 440 -> 7h 20m
   number(n: number, digits?: number): string;                    // 120000 -> 1,20,000
   /** Any whole number of any unit a line can have: 64100 g -> 64.1 kg, 6200 m -> 6.2 km, minutes, money, a count. */
-  amount(n: number, unit: string, o?: { short?: boolean }): string;
+  /** `decimals`: how many of its digits stand behind the point, for the value of a lab. The line says it (`decimals` in the core's schema), and so whoever writes such a figure hands it over. */
+  amount(n: number, unit: string, o?: { short?: boolean; decimals?: number }): string;
   /** Thursday 17 December (long) · Mon 21 · Sat 2 Jan when it is another month than `from` · today. */
   day(d: Day, o?: { long?: boolean; from?: Day }): string;
   month(d: Day, o?: { long?: boolean }): string;                 // Dec, December
@@ -43,6 +44,7 @@ export function createFormat(locale: string): Format {
     },
     number: (n, digits = 0) => intl(`n${digits}`, { maximumFractionDigits: digits }).format(n),
     amount(n, unit, o = {}) {
+      if (o.decimals !== undefined) return [f.number(n / 10 ** o.decimals, o.decimals), unit].filter(Boolean).join(' ');
       if (isMoney(unit)) return f.money(n, unit, o);
       if (unit === 'min') return f.minutes(n);
       if (unit === 'g') return n < 1000 ? `${f.number(n)} g` : `${f.number(n / 1000, 1)} kg`;

@@ -1,0 +1,3 @@
+{ "name": "@vidura/ios", "version": "0.0.0", "private": true, "type": "module",
+  "scripts": { "build": "node build.ts" },
+  "dependencies": { "@capacitor/ios": "9.2.0", "@vidura/phone": "*" } }

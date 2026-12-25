@@ -37,6 +37,8 @@
     "apps/front/*.ts",
     "apps/android/*.ts",
     "apps/android/test",
+    "apps/ios/*.ts",
+    "apps/ios/test",
     "workers/*.ts",
     "tools/*/*.ts",
     "tools/*/test"

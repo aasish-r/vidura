@@ -1,8 +1,8 @@
 // Everything Vidura asks of the device it runs on, behind one interface. The engine and the screens know only this file.
-// `web.ts` is what a browser can do, `android.ts` is the Kotlin shell. Where a device cannot do a thing it says `cannot`:
+// `web.ts` is what a browser can do, `shell.ts` the phone's shell, Kotlin on Android and Swift on an iPhone. Where a device cannot do a thing it says `cannot`:
 // it never pretends, and it never falls back in silence to something that sends more away.
 //
-// The other side of `android.ts` moves facts and rings bells. It holds no rule about a person's life: what a fact means,
+// The other side of `shell.ts` moves facts and rings bells. It holds no rule about a person's life: what a fact means,
 // what rings and in which words is decided by the core. Facts come in through the inbox, and the agenda goes out.
 //
 // This package imports nothing.
@@ -14,7 +14,7 @@ export type Bytes = Uint8Array<ArrayBuffer>;
 export type Leave = 'yes' | 'ask' | 'no' | 'cannot';
 
 export interface Phone {
-  readonly kind: 'web' | 'android';
+  readonly kind: 'web' | 'android' | 'iphone';
   /** The one call to make first. Everything the page needs before its first records, in one crossing. */
   start(): Promise<Start>;
   /** Told while the app is open: it was opened again in some way, or facts are waiting. Returns the way to stop. */

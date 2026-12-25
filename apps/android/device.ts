@@ -118,7 +118,7 @@ async function records(view: string, input: object = {}): Promise<string> {
   return page<string>(`new Promise((ok) => { const real = self.postMessage, n = 1e9 + Math.random(); self.postMessage = (m, ...more) => { if (m.n !== n) return real.call(self, m, ...more); self.postMessage = real; ok(JSON.stringify(m)); };
     self.dispatchEvent(new MessageEvent('message', { data: { k: 'once', n, view: ${JSON.stringify(view)}, input: ${JSON.stringify(input)} } })); })`, 30, worker);
 }
-/** One call to one of our Kotlin plugins, as `android.ts` makes it. */
+/** One call to one of our Kotlin plugins, as `shell.ts` makes it. */
 const kotlin = <T>(plugin: string, method: string, o: object = {}, seconds = 30) => page<T>(`Capacitor.nativePromise(${JSON.stringify(plugin)}, ${JSON.stringify(method)}, ${JSON.stringify(o)}).catch((e) => { throw e.code || e.message; })`, seconds);
 const drawn = () => until('the page is drawn', 30, () => page<boolean>("document.querySelector('.say textarea') !== null && document.fonts.status === 'loaded'"));
 async function start(): Promise<number> { if (locked()) await unlock(); const ms = Number(sh(`am start -W -n ${SCREEN}`).match(/TotalTime: (\d+)/)?.[1] ?? 0); await connect(); return ms; }

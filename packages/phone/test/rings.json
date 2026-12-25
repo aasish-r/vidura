@@ -1,0 +1,21 @@
+{
+  "about": "What both phones have to agree on (RingsTest.kt and RingsTests.swift read this). Hours are minutes from an evening. `do`: set an agenda by the names of its rings, press a button, file what was pressed, or let an hour pass. `rings`: what still rings from that minute on, in its order.",
+  "rings": {
+    "eight": { "at": 60, "until": 780, "about": "blue" }, "half": { "at": 90, "until": 780, "about": "blue" }, "nine": { "at": 120, "until": 780, "about": "white" },
+    "alone": { "at": 70, "until": 75 }, "asked": { "at": 100, "until": 300, "about": "pot", "after": "blue/later" }, "asked-soon": { "at": 61, "until": 300, "about": "pan", "after": "blue/later" }
+  },
+  "cases": [
+    { "name": "the soonest first, whatever order they were written in", "do": [{ "set": ["nine", "alone", "eight"], "at": 0 }], "from": 0, "rings": ["eight", "alone", "nine"] },
+    { "name": "an answer ends every other ring about the same thing, and nothing else", "do": [{ "set": ["eight", "half", "nine"], "at": 0 }, { "press": "blue", "button": "taken", "at": 61 }], "from": 61, "rings": ["nine"] },
+    { "name": "a button that only closes the notice answers nothing", "do": [{ "set": ["eight", "half", "nine"], "at": 0 }, { "pass": 61 }, { "press": "blue", "button": "later", "closes": true, "at": 61 }], "from": 61, "rings": ["half", "nine"] },
+    { "name": "an answer that is not filed yet holds against a new agenda", "do": [{ "set": ["eight", "half"], "at": 0 }, { "press": "blue", "button": "taken", "at": 61 }, { "set": ["half", "nine"], "at": 62 }], "from": 62, "rings": ["nine"] },
+    { "name": "once it is filed the new agenda decides", "do": [{ "set": ["eight", "half"], "at": 0 }, { "press": "blue", "button": "taken", "at": 61 }, { "file": true }, { "set": ["half", "nine"], "at": 62 }], "from": 62, "rings": ["half", "nine"] },
+    { "name": "filed and no new agenda yet: the answer still holds", "do": [{ "set": ["eight", "half", "nine"], "at": 0 }, { "press": "blue", "button": "taken", "at": 61 }, { "file": true }], "from": 62, "rings": ["nine"] },
+    { "name": "what is over does not ring late", "do": [{ "set": ["alone", "nine"], "at": 80 }], "from": 80, "rings": ["nine"] },
+    { "name": "late is better than never, until it is over", "do": [{ "set": ["eight", "nine"], "at": 65 }], "from": 65, "rings": ["eight", "nine"] },
+    { "name": "what rang does not ring again", "do": [{ "set": ["eight", "nine"], "at": 0 }, { "pass": 61 }, { "set": ["eight", "nine"], "at": 62 }], "from": 62, "rings": ["nine"] },
+    { "name": "a ring that waits for a button is silent without it", "do": [{ "set": ["eight", "asked"], "at": 0 }], "from": 0, "rings": ["eight"] },
+    { "name": "and comes after it, from the next minute on", "do": [{ "set": ["eight", "asked", "asked-soon"], "at": 0 }, { "pass": 60 }, { "press": "blue", "button": "later", "at": 62 }], "from": 62, "rings": ["asked"] },
+    { "name": "another button does not wake it", "do": [{ "set": ["eight", "asked"], "at": 0 }, { "press": "blue", "button": "taken", "at": 62 }], "from": 62, "rings": [] }
+  ]
+}

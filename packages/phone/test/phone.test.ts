@@ -4,7 +4,7 @@ import type { Passkeys as CryptoPasskeys } from '@vidura/crypto';
 import type { Seeds } from '@vidura/sync';
 import * as fc from 'fast-check';
 import { ours, phoneHere } from '../src/here.ts';
-import { androidPhone, type Bridge, languages, PART, replyFrom } from '../src/android.ts';
+import { shellPhone, type Bridge, languages, PART, replyFrom } from '../src/shell.ts';
 import { b64url, unb64 } from '../src/bytes.ts';
 import type { Agenda, Fact, Nudge, Phone } from '../src/index.ts';
 import { type Desk, join, reader } from '../src/join.ts';
@@ -16,7 +16,7 @@ const PRF = { vault: of(1), sealed: of(2) };
 const tick = () => new Promise((r) => { setTimeout(r, 0); });
 
 test('the phone hands over what crypto and sync ask for, without either side importing the other', () => {
-  const web = webPhone('example.test'), phone = androidPhone('example.test', bridge({})), passkeys: CryptoPasskeys[] = [web.passkeys, phone.passkeys], seeds: Seeds = phone.keys!;
+  const web = webPhone('example.test'), phone = shellPhone('example.test', bridge({})), passkeys: CryptoPasskeys[] = [web.passkeys, phone.passkeys], seeds: Seeds = phone.keys!;
   assert.ok(passkeys.every(Boolean) && seeds); assert.equal('drop' in seeds, false, 'without `drop`, sync takes it for a device with a fingerprint');
   assert.equal(web.keys, undefined, 'a browser cannot keep a sealed seed, so it offers no keys that would fail halfway through joining');
 });
@@ -79,12 +79,12 @@ test('the phone’s own languages are listened for, in their order, and none is 
 
 test('what the person says they speak comes before the settings, and a phone that cannot say is not guessed for', async () => {
   Object.defineProperty(globalThis.navigator, 'languages', { value: ['en-IN'], configurable: true });
-  const kept: unknown[] = [], b = bridge({ 'Speech.languages': () => ({ here: ['en-IN'], could: ['te-IN'], mine: kept.at(-1) ?? [] }), 'Speech.speaks': (o) => { kept.push(o.languages); return {}; } }), { speech } = androidPhone('h', b);
+  const kept: unknown[] = [], b = bridge({ 'Speech.languages': () => ({ here: ['en-IN'], could: ['te-IN'], mine: kept.at(-1) ?? [] }), 'Speech.speaks': (o) => { kept.push(o.languages); return {}; } }), { speech } = shellPhone('h', b);
   assert.deepEqual((await speech.languages())!.mine, ['en-IN']);
   await speech.speaks(['te-IN', 'en-IN', 'hi-IN', 'ta-IN']);
   assert.deepEqual((await speech.languages())!.mine, ['te-IN', 'en-IN', 'hi-IN'], 'three at most');
-  assert.equal(await androidPhone('h', bridge({ 'Speech.languages': () => ({}) })).speech.languages(), undefined);
-  assert.equal(await androidPhone('h', bridge({})).speech.languages(), undefined);
+  assert.equal(await shellPhone('h', bridge({ 'Speech.languages': () => ({}) })).speech.languages(), undefined);
+  assert.equal(await shellPhone('h', bridge({})).speech.languages(), undefined);
 });
 
 test('a browser says cannot, and never yes', async () => {
@@ -107,45 +107,45 @@ function bridge(answers: Record<string, (o: Record<string, unknown>) => unknown>
 test('a shared file arrives whole, however many parts it takes', async () => {
   await fc.assert(fc.asyncProperty(fc.uint8Array({ maxLength: 50 }), fc.integer({ min: 1, max: 9 }), async (file, size) => {
     const parts = Math.max(1, Math.ceil(file.length / size));
-    const p = androidPhone('h', bridge({ 'Inbox.bytes': (o) => { const n = o.part as number; return { data: b64url(file.slice(n * size, (n + 1) * size)), more: n + 1 < parts }; } }));
+    const p = shellPhone('h', bridge({ 'Inbox.bytes': (o) => { const n = o.part as number; return { data: b64url(file.slice(n * size, (n + 1) * size)), more: n + 1 < parts }; } }));
     assert.deepEqual(await p.inbox.bytes('x'), new Uint8Array(file));
   }));
-  assert.equal(await androidPhone('h', bridge({ 'Inbox.bytes': () => ({ more: false }) })).inbox.bytes('gone'), null);
+  assert.equal(await shellPhone('h', bridge({ 'Inbox.bytes': () => ({ more: false }) })).inbox.bytes('gone'), null);
 });
 
 test('a file goes out whole and in order, and one that breaks off is taken back and not called saved', async () => {
   const life = new Uint8Array(PART * 2 + 77).map((_, i) => (i * 31) % 251), file = { name: 'vidura.html', type: 'text/html', bytes: life };
   const place = (more: Record<string, (o: Record<string, unknown>) => unknown> = {}) => { const parts: Uint8Array[] = []; return { parts, b: bridge({ 'Save.open': () => ({ open: true }), 'Save.write': (o) => { parts.push(unb64(o.data as string)); return {}; }, 'Save.close': () => ({}), 'Save.drop': () => ({ gone: true }), ...more }) }; };
-  const good = place(); assert.equal(await androidPhone('h', good.b).save(file), 'saved'); assert.deepEqual(Buffer.concat(good.parts), Buffer.from(life)); assert.deepEqual(good.b.calls, ['Save.open', 'Save.write', 'Save.write', 'Save.write', 'Save.close']);
-  const shut = place({ 'Save.open': () => ({ open: false }) }); assert.equal(await androidPhone('h', shut.b).save(file), 'closed'); assert.deepEqual(shut.b.calls, ['Save.open']);
+  const good = place(); assert.equal(await shellPhone('h', good.b).save(file), 'saved'); assert.deepEqual(Buffer.concat(good.parts), Buffer.from(life)); assert.deepEqual(good.b.calls, ['Save.open', 'Save.write', 'Save.write', 'Save.write', 'Save.close']);
+  const shut = place({ 'Save.open': () => ({ open: false }) }); assert.equal(await shellPhone('h', shut.b).save(file), 'closed'); assert.deepEqual(shut.b.calls, ['Save.open']);
   const no = (code: string) => () => { throw Object.assign(new Error(code), { code }); };
-  for (const [step, code, says] of [['Save.write', 'full', 'full'], ['Save.close', 'full', 'full'], ['Save.write', 'IOException', 'failed'], ['Save.open', 'busy', 'failed']] as const) { const { b } = place({ [step]: no(code) }); assert.equal(await androidPhone('h', b).save(file), says, `${step} ${code}`); assert.equal(b.calls.at(-1), 'Save.drop'); }
+  for (const [step, code, says] of [['Save.write', 'full', 'full'], ['Save.close', 'full', 'full'], ['Save.write', 'IOException', 'failed'], ['Save.open', 'busy', 'failed']] as const) { const { b } = place({ [step]: no(code) }); assert.equal(await shellPhone('h', b).save(file), says, `${step} ${code}`); assert.equal(b.calls.at(-1), 'Save.drop'); }
 });
 
 test('a file tells how far it is, can be stopped even when the place no longer answers, and what could not be taken away is said', async () => {
   const file = { name: 'vidura.html', type: 'text/html', bytes: new Uint8Array(PART * 3) }, plain = { 'Save.open': () => ({ open: true }), 'Save.write': () => ({}), 'Save.close': () => ({}), 'Save.drop': () => ({ gone: true }) };
-  const far: number[] = []; assert.equal(await androidPhone('h', bridge(plain)).save(file, { on: (n) => { far.push(n); }, stop: new AbortController().signal }), 'saved'); assert.deepEqual(far, [0, PART, PART * 2, PART * 3]);
+  const far: number[] = []; assert.equal(await shellPhone('h', bridge(plain)).save(file, { on: (n) => { far.push(n); }, stop: new AbortController().signal }), 'saved'); assert.deepEqual(far, [0, PART, PART * 2, PART * 3]);
   const end = new AbortController(); let n = 0; const b = bridge({ ...plain, 'Save.write': () => (++n === 2 ? new Promise(() => { setTimeout(() => { end.abort(); }); }) : {}) });
-  assert.equal(await androidPhone('h', b).save(file, { on: () => {}, stop: end.signal }), 'stopped'); assert.deepEqual(b.calls, ['Save.open', 'Save.write', 'Save.write', 'Save.drop']);
-  const full = { ...plain, 'Save.write': () => { throw Object.assign(new Error('full'), { code: 'full' }); } }; assert.equal(await androidPhone('h', bridge({ ...full, 'Save.drop': () => ({ gone: false }) })).save(file), 'half', 'nothing is called gone that is not');
+  assert.equal(await shellPhone('h', b).save(file, { on: () => {}, stop: end.signal }), 'stopped'); assert.deepEqual(b.calls, ['Save.open', 'Save.write', 'Save.write', 'Save.drop']);
+  const full = { ...plain, 'Save.write': () => { throw Object.assign(new Error('full'), { code: 'full' }); } }; assert.equal(await shellPhone('h', bridge({ ...full, 'Save.drop': () => ({ gone: false }) })).save(file), 'half', 'nothing is called gone that is not');
 });
 
 test('speech: words come as they are heard, the end comes once, and its reason is told', () => {
   Object.defineProperty(globalThis.navigator, 'languages', { value: ['en-IN'], configurable: true });
   const b = bridge({ 'Speech.stop': () => ({}) }), heard: string[] = [], ends: unknown[] = [];
-  androidPhone('h', b).speech.listen((h) => { heard.push(h.words); }, (w) => { ends.push(w); });
+  shellPhone('h', b).speech.listen((h) => { heard.push(h.words); }, (w) => { ends.push(w); });
   b.hear({ words: 'sir', final: false }); b.hear({ words: 'sir dard', final: true }); b.hear({ ended: 'fetch' }); b.hear({ words: 'late', final: true }); b.hear({ ended: '' });
   assert.deepEqual(heard, ['sir', 'sir dard']); assert.deepEqual(ends, ['fetch']);
 });
 
 test('an empty seed is none here, and a failure is not', async () => {
-  assert.equal(await androidPhone('h', bridge({ 'Keys.load': () => ({}) })).keys!.load('vault'), null);
-  await assert.rejects(androidPhone('h', bridge({ 'Keys.load': () => { throw new Error('unreadable'); } })).keys!.load('vault'));
+  assert.equal(await shellPhone('h', bridge({ 'Keys.load': () => ({}) })).keys!.load('vault'), null);
+  await assert.rejects(shellPhone('h', bridge({ 'Keys.load': () => { throw new Error('unreadable'); } })).keys!.load('vault'));
 });
 test('the phone’s lock: only its own yes is a yes, only its own word means that there is none, and a closed prompt is no lost key', async () => {
-  for (const [says, is] of [[{ lock: 'yes' }, 'yes'], [{ lock: 'none' }, 'none'], [{ lock: 'no' }, 'no'], [{}, 'no'], [{ lock: 'perhaps' }, 'no']] as const) assert.equal(await androidPhone('h', bridge({ 'Keys.prove': () => says })).keys!.prove(), is);
-  assert.equal(await androidPhone('h', bridge({ 'Keys.prove': () => { throw new Error('none'); } })).keys!.prove(), 'no');
-  for (const how of ['load', 'save'] as const) { const { keys } = androidPhone('h', bridge({ [`Keys.${how}`]: () => { throw Object.assign(new Error('x'), { code: 'cancelled' }); } })); await assert.rejects(how === 'load' ? keys!.load('sealed') : keys!.save('sealed', of(1)), /^Error: cancelled$/); }
+  for (const [says, is] of [[{ lock: 'yes' }, 'yes'], [{ lock: 'none' }, 'none'], [{ lock: 'no' }, 'no'], [{}, 'no'], [{ lock: 'perhaps' }, 'no']] as const) assert.equal(await shellPhone('h', bridge({ 'Keys.prove': () => says })).keys!.prove(), is);
+  assert.equal(await shellPhone('h', bridge({ 'Keys.prove': () => { throw new Error('none'); } })).keys!.prove(), 'no');
+  for (const how of ['load', 'save'] as const) { const { keys } = shellPhone('h', bridge({ [`Keys.${how}`]: () => { throw Object.assign(new Error('x'), { code: 'cancelled' }); } })); await assert.rejects(how === 'load' ? keys!.load('sealed') : keys!.save('sealed', of(1)), /^Error: cancelled$/); }
 });
 
 /** A phone whose inbox lives in this test. */

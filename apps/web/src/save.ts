@@ -21,7 +21,7 @@ export async function saveAll(c: Command): Promise<string> {
 
 async function saveFile({ name, type, bytes }: NonNullable<Done['file']>): Promise<string> {
   const p = await phone;
-  if (p.kind === 'android') {
+  if (p.kind !== 'web') {
     const end = new AbortController(), stop = () => { end.abort(); };
     const how = await p.save({ name, type, bytes: bytes as Uint8Array<ArrayBuffer> }, { on: (done) => { saving.value = { done, size: bytes.length, stop }; }, stop: end.signal });
     return { saved: COPY.savedThere, closed: '', full: COPY.noRoom, stopped: COPY.savingStopped, half: COPY.savedHalf, failed: COPY.notSaved, cannot: COPY.notSaved }[how];

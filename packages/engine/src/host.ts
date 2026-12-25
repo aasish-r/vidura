@@ -264,7 +264,7 @@ export function createEngine(given: Options): Host {
   // ---- how Vidura is used: one answer a week, after a yes that was said on this device
   let counting: Counting | undefined;
   const send = o.send ?? o.joins?.send, readCounting = (): Counting => counting ??= (o.sql && kept<Counting>(o.sql, 'counting')) ?? nothing(), writeCounting = (k: Counting) => { o.sql?.transaction([keep('counting', k)]); counting = k; refresh(); };
-  const on = (): Used => (o.place?.().kind === 'phone' ? 'android' : /\b(iPhone|iPad)\b/.test(o.joins?.name ?? '') ? 'iphone' : 'web');
+  const on = (): Used => (/\b(iPhone|iPad)\b/.test(o.joins?.name ?? '') ? 'iphone' : o.place?.().kind === 'phone' ? 'android' : 'web');
   /** Asked again right before anything leaves. A no, an Undo or a yes on another device is a newer write, and then this one is silent. */
   const mayCount = (): 'ask' | 'yes' | 'elsewhere' | 'no' | undefined => { if (!send || (!o.send && !hasVault())) return undefined; const t = life.store.find(COUNTS); return !t ? 'ask' : t.state !== 'open' ? 'no' : readCounting().yes && readCounting().yes === life.store.writes(COUNTS).at(-1) ? 'yes' : 'elsewhere'; };
   const counts = countsFrom({ ctx: () => ctx(), clock: o.clock, random: o.random, on: () => on(), read: readCounting, write: writeCounting, may: () => !over && mayCount() === 'yes', post: (m) => send!('count', m) });

@@ -5,7 +5,7 @@ import type { KeyBack, KeyStep } from '@vidura/engine';
 import type { Start } from '@vidura/engine/client';
 import type { PrfInput } from '@vidura/phone';
 import { COPY } from './copy.ts';
-import { canPrf, shell } from './can-prf.ts';
+import { canPrf, iphone, shell } from './can-prf.ts';
 import { deviceName } from './device-name.ts';
 import { engine, status } from './engine.ts';
 import { demoAt } from './keep.ts';
@@ -17,7 +17,7 @@ export { shell };
 
 /** The way to a vault. Someone else's life has none. */
 export const joins = (): Start['joins'] => demoAt !== null ? undefined
-  : shell ? { base: `https://${__HOSTS__[0]}`, host: __HOSTS__[0], name: 'Vidura on Android', keeps: true } : { base: location.origin, host: location.hostname, name: deviceName(navigator.userAgent) };
+  : shell ? { base: `https://${__HOSTS__[0]}`, host: __HOSTS__[0], name: iphone ? 'Vidura on iPhone' : 'Vidura on Android', keeps: true } : { base: location.origin, host: location.hostname, name: deviceName(navigator.userAgent) };
 
 export const step = async (s: KeyStep): Promise<KeyBack> => {
   const back = await (await engine).keys(s).catch((): KeyBack => ({ ok: false, line: COPY.keys.moved }));

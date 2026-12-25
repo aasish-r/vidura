@@ -14,7 +14,7 @@ The web app's screens in a Capacitor shell, and the Kotlin for what a page canno
 | `Passkeys` | Android's Credential Manager, with the values that open the vault |
 | `Shell` | The first call, the tile, the settings pages, forgetting |
 
-The page's half is [`packages/phone`](../../packages/phone/src/index.ts). To add something: the interface first, then `web.ts` (often an honest `cannot`), then `android.ts` and one small plugin here.
+The page's half is [`packages/phone`](../../packages/phone/src/index.ts). To add something: the interface first, then `web.ts` (often an honest `cannot`), then `shell.ts` and one small plugin here.
 
 ## Build
 

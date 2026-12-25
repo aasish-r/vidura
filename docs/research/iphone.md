@@ -1,6 +1,6 @@
 # What an iPhone allows, and what not
 
-For [#139](https://github.com/aasish-r/vidura/issues/139). Read on 25 December 2026, from Apple's own pages and, for the web view's storage, WebKit's. **Documented** stands there. **Unknown** means that no page of Apple's says it, so only trying it can. What the simulator showed stands in [decision 182](../decisions/182-the-iphone-shell.md).
+For [#139](https://github.com/aasish-r/vidura/issues/139). Read on 25 December 2026, from Apple's own pages and, for the web view's storage, WebKit's. **Documented** stands there. **Unknown** means that no page of Apple's says it, so only trying it can. What the simulator showed will stand in a decision of its own.
 
 ## Ringing
 

@@ -1,11 +1,14 @@
-// The phone's half that runs in the page. Each call crosses to a small Kotlin plugin in apps/android and back.
+// The phone's half that runs in the page. Each call crosses to a small plugin and back: Kotlin in apps/android, Swift in apps/ios. Both answer the same calls, so this is one file for both.
 import { b64url, unb64 } from './bytes.ts';
 import type { Agenda, Bytes, Fact, Keys, Languages, Leave, Nudge, Opened, Phone, SourceName, Speech, Trouble } from './index.ts';
+import { webPhone } from './web.ts';
 import { passkeysOver, type Question, type Reply, RULES, type Sheet } from './passkeys.ts';
 import { facts, type Raw } from './readers.ts';
 
 /** What Capacitor's shell puts in the page before our first script. This is all of it that we use, so none of its own script is packed. */
 export interface Bridge {
+  /** 'android' or 'ios'. */
+  getPlatform?(): string;
   nativePromise(plugin: string, method: string, options?: object): Promise<unknown>;
   nativeCallback(plugin: string, method: string, options: object, back: (data: unknown, error?: unknown) => void): string;
   addListener(plugin: string, event: string, back: (data: unknown) => void): { remove(): Promise<void> };
@@ -27,14 +30,14 @@ const LET_GO = 8000;
 
 type Json = Record<string, unknown>;
 const prfJson = (q: Question) => ({ prf: { eval: { first: b64url(q.prf.first), second: b64url(q.prf.second) } } });
-/** The answer of Android's Credential Manager is the standard's own JSON. */
+/** The answer of Android's Credential Manager is the standard's own JSON, and the Swift side writes the same. */
 export function replyFrom(json: string): Reply {
   const c = JSON.parse(json) as { rawId?: string; id: string; response?: { userHandle?: string; authenticatorData?: string }; clientExtensionResults?: { prf?: { results?: { first?: string; second?: string } } } };
   const got = c.clientExtensionResults?.prf?.results, user = c.response?.userHandle, data = c.response?.authenticatorData ? unb64(c.response.authenticatorData) : undefined;
   return { id: unb64(c.rawId ?? c.id), ...(data && data.length > 32 ? { flags: data[32] } : {}), ...(user ? { user: unb64(user) } : {}), ...(got?.first && got.second ? { prf: { first: unb64(got.first), second: unb64(got.second) } } : {}) };
 }
 
-export function androidPhone(host: string, bridge: Bridge = (globalThis as unknown as { Capacitor: Bridge }).Capacitor, also: readonly string[] = []): Phone {
+export function shellPhone(host: string, bridge: Bridge = (globalThis as unknown as { Capacitor: Bridge }).Capacitor, also: readonly string[] = []): Phone {
   const call = <T = void>(plugin: string, method: string, o: object = {}) => bridge.nativePromise(plugin, method, o) as Promise<T>;
 
   const sheet: Sheet = {
@@ -106,18 +109,19 @@ export function androidPhone(host: string, bridge: Bridge = (globalThis as unkno
       if (!(await call<{ open: boolean }>('Save', 'open', { name, type })).open) return 'closed';
       watch?.on(0);
       for (let at = 0; at < bytes.length; at += PART) { await step('write', { data: b64url(bytes.subarray(at, at + PART)) }); watch?.on(Math.min(at + PART, bytes.length)); }
+      // On an iPhone the place is asked for here, once the file is whole: its sheet takes a finished file.
       await step('close');
       return 'saved';
     } catch (e) {
       // Half a file looks like a whole one, so it is taken away, and it is said when that could not be done.
       const late = new Promise<{ gone: boolean }>((yes) => { setTimeout(yes, LET_GO, { gone: false }); }), { gone } = await Promise.race([call<{ gone: boolean }>('Save', 'drop').catch(() => ({ gone: false })), late]);
       const code = (e as { code?: string }).code;
-      return gone ? (code === 'full' || code === 'stopped' ? code : 'failed') : 'half';
+      return gone && code === 'closed' ? 'closed' : gone ? (code === 'full' || code === 'stopped' ? code : 'failed') : 'half';
     }
   };
 
-  return {
-    kind: 'android', save, keys, speech, passkeys: passkeysOver(sheet, host, also),
+  const iphone = bridge.getPlatform?.() === 'ios', here: Phone = {
+    kind: iphone ? 'iphone' : 'android', save, keys, speech, passkeys: passkeysOver(sheet, host, also),
     async start() { const s = await call<{ opened: Opened; facts: number; database: string }>('Shell', 'start'); return { opened: s.opened, facts: s.facts, database: unb64(s.database) }; },
     on(tell) { const l = bridge.addListener('Shell', 'nudge', (n) => tell(n as Nudge)); return () => { void l.remove(); }; },
     inbox: {
@@ -141,4 +145,6 @@ export function androidPhone(host: string, bridge: Bridge = (globalThis as unkno
     settings: (of) => call('Shell', 'settings', { of } satisfies Json),
     forget: () => call('Shell', 'forget'),
   };
+  // What our iPhone app does not do yet says so, as a browser does: it reads no other source, has no ear of its own and no tile.
+  const { sources, tile, offerTile } = webPhone(host); return iphone ? { ...here, sources, tile, offerTile, speech: { ...speech, listen: (_, ended) => { ended('none'); return () => {}; }, fetch: async () => false, languages: async () => undefined, speaks: async () => {} } } : here;
 }

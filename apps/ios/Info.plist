@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+	<key>CFBundleDisplayName</key><string>Vidura</string>
+	<key>LSRequiresIPhoneOS</key><true/>
+	<key>NSFaceIDUsageDescription</key><string>To open what you sealed, and before anything changes who can open your records.</string>
+	<key>UILaunchScreen</key><dict><key>UIColorName</key><string>Canvas</string></dict>
+	<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/></dict>
+	<key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
+	<key>LSSupportsOpeningDocumentsInPlace</key><false/>
+	<key>CFBundleDocumentTypes</key><array>
+		<dict><key>CFBundleTypeName</key><string>PDF</string><key>LSHandlerRank</key><string>Alternate</string><key>CFBundleTypeRole</key><string>Viewer</string><key>LSItemContentTypes</key><array><string>com.adobe.pdf</string></array></dict>
+		<dict><key>CFBundleTypeName</key><string>Picture</string><key>LSHandlerRank</key><string>Alternate</string><key>CFBundleTypeRole</key><string>Viewer</string><key>LSItemContentTypes</key><array><string>public.image</string></array></dict>
+	</array>
+</dict></plist>

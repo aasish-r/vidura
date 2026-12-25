@@ -17,7 +17,7 @@ import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
 import org.json.JSONArray
 
-// The bridge to the page. Each method here is one line of `android.ts`, with the same name. Capacitor calls them on its own thread, not the screen's.
+// The bridge to the page. Each method here is one line of `shell.ts`, with the same name. Capacitor calls them on its own thread, not the screen's.
 
 /** Answers with what `make` returns, or with the kind of the failure. Its text may hold private things and stays here. */
 fun PluginCall.answer(make: () -> JSObject?) { try { val o = make(); if (o == null) resolve() else resolve(o) } catch (e: Exception) { failed(e) } }

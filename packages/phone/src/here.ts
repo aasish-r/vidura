@@ -8,6 +8,6 @@ const NOWHERE: Passkeys = { create: async () => { throw new Error('not at this a
 /** `host`: the app's full host name, to which its passkeys belong. On the phone the page's own address is `localhost`, so it has to be told. `hosts`: every address that the app answers at. A page that stands at none of them opens no sheet at all. */
 export async function phoneHere(host: string, hosts: readonly string[] = []): Promise<Phone> {
   const also = hosts.includes(host) ? hosts.filter((h) => h !== host) : [];
-  if ('Capacitor' in globalThis) return (await import('./android.ts')).androidPhone(host, undefined, also);
+  if ('Capacitor' in globalThis) return (await import('./shell.ts')).shellPhone(host, undefined, also);
   const web = (await import('./web.ts')).webPhone(host, also); return ours(host, hosts) ? web : { ...web, passkeys: NOWHERE };
 }

@@ -4,7 +4,7 @@
 
 ## Read
 
-`main` d67a16a3, cb64013b and 9b0ed48b · `build/issue-067` c44a6cf9, `build/issue-112` 0931a5cc and 5a1e255a, `build/mail` 66f9ba7e, `build/choices-switch` d4f48d72 · of `before`, `health`, `wish`, `browser-rings`, `whose-tablet`, `reads-two`, `tested-line`, `later-lines` only what they add to records and messages · `teams` with `tickets.md` · the board from 08:15 to 10:33 UTC. `security` 2c6d4210 has not moved. Models: looked at on 25 December in an earlier round.
+`main` d67a16a3, cb64013b and 9b0ed48b · `build/issue-067` c44a6cf9, `build/issue-112` 0931a5cc and 5a1e255a, `build/mail` 66f9ba7e, `build/choices-switch` d4f48d72 · of `before`, `health`, `wish`, `browser-rings`, `whose-tablet`, `reads-two`, `tested-line`, `later-lines` only what they add to records and messages · `teams` with `tickets.md` · the board from 08:15 to 10:41 UTC. `security` 2c6d4210 has not moved. Models: looked at on 25 December in an earlier round.
 
 `npm run check` on `main` d67a16a3, on my machine: green, 2,605 and 265 tests.
 
@@ -25,9 +25,9 @@
 | --- | --- | --- |
 | 002 to 009, 011 to 015, 019 to 021, 023 to 027, 029, 033, 035 to 064, 066 | | done or decided. What was built of them is in `main` and online, but for the rows below |
 | 001 A life saved by the first release | before testers | #9. 063 took over most of it |
-| [010](proposals/010-rules-that-mend-the-model-can-be-switched-off.md) Rules that mend the model | later | #23: first part worked. **My advice: close the second** |
+| [010](proposals/010-rules-that-mend-the-model-can-be-switched-off.md) Rules that mend the model | later | first part worked, the second is put off (#135) |
 | 016, 018, 028, 030 | later | #46, #60, V4 |
-| 017 No advice in any language | before testers | #59 |
+| 017 No advice in any language | before testers | done, #59 is closed |
 | 022 What repeats is said in full | now | in `main` |
 | [031](proposals/031-two-equal-payments-stay-two.md) Two equal payments stay two | now | built on `mail`, which P1 brings to `main` |
 | [032](proposals/032-a-lab-value-keeps-its-point.md) A lab value keeps its point | now | on `health`, which H1 brings |

@@ -21,7 +21,7 @@
 - "Don't let me forget to call Kiran" and "Don't forget to remind me" stay reminders: eight of eight as before.
 - **Medicines are left out of it.** "Don't remind me to take Metformin" has a road of its own, and that one answers rightly.
 
-**Tests with it in:** all of `assistant` and `engine` are running while I write this; the result follows here.
+**Tests with it in,** on cb64013b: all 1,906 of `assistant` and `engine` are green. Of 1,811 sentences played before and after (071), only the two that are meant are answered differently.
 
 **Beside it, for 067.** With Metformin at 20:00 on record: "Don't remind me to take my tablet" is answered **"Kept. Nothing rings for this."**, and at 20:00 it rings. The same on `issue-067` c44a6cf9, which looks for the name, and there is none in the sentence. "Stop reminding me to take my tablet" is asked, "Shall I end the reminder for Metformin?", and that is what this one needs too.
 

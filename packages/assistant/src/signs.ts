@@ -72,7 +72,7 @@ interface Heard { soul: Lang[]; body: Lang[]; /** All of the tablets, and today'
 const kept = new Map<string, Heard>();
 /** Every kind in every language, once for a sentence. */
 function heard(text: string): Heard {
-  const had = kept.get(text); if (had) return had; const e = easy(text), left = e.replace(OTHER, '#').replace(NONE(), ' ').replace(/(\d)[.,](?=\d)/g, '$1'), n = near(left), l = soft(left), own = text.normalize('NFC'), india = /[\u0b80-\u0bff\u0c00-\u0c7f]/.test(own) ? soft(easy(latinOf(own)).replace(NONE(), ' ')) : l;
+  const had = kept.get(text); if (had) return had; const e = easy(text), left = e.replace(OTHER, '#').replace(NONE(), ' ').replace(/(\d)[.,](?=\d)/g, '$1'), n = near(left), l = soft(left), own = text.normalize('NFC').replace(/\s+/gu, ' '), india = /[\u0b80-\u0bff\u0c00-\u0c7f]/.test(own) ? soft(easy(latinOf(own)).replace(NONE(), ' ')) : l;
   const hits = (t: Record<Lang, Sought>, s?: { te: RegExp[]; ta: RegExp[] }): Lang[] => LANGS.filter((x) => (x === 'te' || x === 'ta' ? t[x].test(l) || (written(x, own) && !!s?.[x].some((re) => re.test(own))) : t[x].test(left) || (x === 'hi' && t[x].test(n)) || (x === 'en' && t[x].test(n))));
   const share = (x: Lang) => (SHARE.test(left) || SHARE.test(l) || SHARE_SCRIPT.test(own)) && !(FAST.test(left) || FAST.test(n) || FAST.test(l) || FAST_SCRIPT.test(own));
   const whole = LANGS.filter((x) => { const [did, every] = DID[x], forms = x === 'te' || x === 'ta' ? [l] : [left, n]; return (forms.some((f) => did.test(f) && every.test(f)) || ((x === 'te' || x === 'ta') && written(x, own) && SCRIPT[x].SWALLOWED.every((re) => re.test(own)))); }), all = whole.filter((x) => !share(x));

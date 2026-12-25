@@ -162,6 +162,17 @@ test('what is typed again at once, letter by letter, is kept', async ({ page }) 
   await expect(bar(page)).toHaveValue('ok');
 });
 
+// An iPhone's own keyboard, seen in the simulator: "Send" made a new line, because the Enter of a keyboard about to write a large letter carries a Shift that nobody pressed.
+test('the Send of a phone’s keyboard sends, whatever it says about Shift, and a real Shift makes a new line', async ({ page }) => {
+  await open(page); await bar(page).fill('Chai 20'); await bar(page).press('End');
+  await page.keyboard.press('Shift+Enter'); await page.keyboard.type('and milk 30'); await expect(bar(page)).toHaveValue('Chai 20\nand milk 30'); await expect(said(page)).toHaveCount(0);
+  await bar(page).fill('Chai 20'); await bar(page).evaluate((e) => e.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 13, shiftKey: true, bubbles: true, cancelable: true }))); await expect(said(page)).toHaveText('Chai 20');
+});
+test('a keyboard that only says "new line", and no key, sends too', async ({ page }) => {
+  await open(page); await bar(page).fill('Chai 20');
+  expect(await bar(page).evaluate((e) => e.dispatchEvent(new InputEvent('beforeinput', { inputType: 'insertLineBreak', bubbles: true, cancelable: true }))), 'and no line is made').toBe(false); await expect(said(page)).toHaveText('Chai 20');
+});
+
 test('the Enter that accepts a word in a list of words does not send', async ({ page }) => {
   await open(page);
   await bar(page).fill('kal');

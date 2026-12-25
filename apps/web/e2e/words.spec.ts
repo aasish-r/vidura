@@ -23,8 +23,8 @@ async function onPhone(page: Page) {
 // ---- the say bar ----
 
 test('the round button is a button whatever it does, and never a switch: iOS keeps calling it what it once was', async ({ page }) => {
-  await day(page); const round = page.locator('.speak'), plain = async (name: string) => { await expect(round).toHaveAccessibleName(name); await expect(round).toHaveRole('button'); await expect(round).not.toHaveAttribute('aria-pressed'); };
-  await plain('Speak'); await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill('Buy a ladder'); await plain('Send'); await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill(''); await plain('Speak');
+  await onPhone(page); const round = page.locator('.speak'), plain = async (name: string) => { await expect(round).toHaveAccessibleName(name); await expect(round).toHaveRole('button'); await expect(round).not.toHaveAttribute('aria-pressed'); };
+  await plain('Speak'); await bar(page).fill('Buy a ladder'); await plain('Send'); await bar(page).fill(''); await plain('Speak'); await shell(page, (s) => s.tile()); await plain('Stop listening');
 });
 test('words spoken, shared and tapped go under half a sentence, and the last words that were heard are sent with it, once', async ({ page }) => {
   const went = await onPhone(page);

@@ -6,7 +6,6 @@
     <string name="channel_rest">Other reminders</string>
     <string name="touch">Open what you sealed</string>
     <string name="prove">Change who can open your records</string>
-    <string name="take">Save everything to a file</string>
     <string name="forget">Forget everything</string>
     <string name="not_shared">Vidura takes text, and PDFs up to 25 MB. This was not kept.</string>
     <string name="why_title">What Vidura reads in Health Connect</string>

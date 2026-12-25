@@ -16,8 +16,6 @@ import { OfferCard, useAsks } from '../../parts/offer.tsx';
 import { DayRow, ListRow, NowRow, Rows, SleepBand } from '../../parts/rows.tsx';
 import { Button, Card, FootNote, StillTested, Pair, Said, Undo, useInPlace, useRefused, Voice } from '../../parts/words.tsx';
 import { back, go, place } from '../../router.ts';
-import { Saving } from '../../parts/saving.tsx';
-import { saveAll } from '../../save.ts';
 import { answers, onItsWay, putAway, show } from '../../say/say.ts';
 import { focusSay, offer } from '../../say/say-bar.tsx';
 import { useLock } from '../keys/gate.tsx';
@@ -147,24 +145,21 @@ const Could = ({ could }: { could: NonNullable<Turn['could']> }) => (
   <div class="could">{could.map((g) => <section key={g.title} class="gutter"><h2 class="label">{g.title}</h2><Rows>{g.say.map((s) => <li key={s} class="row list-row"><button type="button" class="row-in" onClick={() => void offer(s)}>{s}</button></li>)}</Rows></section>)}</div>
 );
 
-/** The two ways out. What goes and what stays is the line above; here is the one place that does it. */
-function Leaving({ how }: { how: NonNullable<Turn['leaving']> }) {
+/** The way out. What goes and what stays is the line above; here is the one place that does it. */
+function Leaving() {
   const said = useSignal(''), again = useSignal(''), busy = useSignal(false), lock = useLock(true), { box, opened, closed } = useInPlace();
   const work = async (c: Command): Promise<Done> => {
     said.value = ''; let d: Done;
-    try { d = c.do === 'export' ? await saveAll(c) : await run(c); said.value = d.need ? '' : d.line ?? d.again ?? ''; } catch { d = { ok: false }; said.value = COPY.notFinished; }
+    try { d = await run(c); said.value = d.need ? '' : d.line ?? d.again ?? ''; } catch { d = { ok: false }; said.value = COPY.notFinished; }
     if (said.value) announce(said.value);
     return d.need ? d : { ok: true };          // what came of it is said here, once
   };
   const act = async (what: () => Promise<unknown>) => { if (busy.value) return; busy.value = true; try { await what(); } finally { busy.value = false; } };
-  const save = (as: 'page' | 'data') => act(() => lock.open(() => work({ do: 'export', as })));
   /** Asked once more, in a box of its own under the first button, so that a second tap on the same place does nothing. */
   const ask = () => act(async () => { const d = await run({ do: 'forgetEverything', sure: true }); if (d.again) { again.value = d.again; opened(); } else if (d.line) { said.value = d.line; announce(d.line); } });
   return (
     <div class="gutter-card stack leaving">
-      {how === 'export'
-        ? <><Button look="main" onClick={() => void save('page')}>{COPY.savePage}</Button><Button onClick={() => void save('data')}>{COPY.saveData}</Button></>
-        : <><Button look="firm" onClick={() => void ask()}>{COPY.forgetAll}</Button><Button onClick={back}>{COPY.keepAll}</Button></>}
+      <Button look="firm" onClick={() => void ask()}>{COPY.forgetAll}</Button><Button onClick={back}>{COPY.keepAll}</Button>
       {again.value && (
         <fieldset class="forget" aria-label={again.value} tabIndex={-1} ref={box as { current: HTMLFieldSetElement | null }}>
           <p>{again.value}</p>
@@ -172,7 +167,6 @@ function Leaving({ how }: { how: NonNullable<Turn['leaving']> }) {
         </fieldset>
       )}
       {lock.gate}
-      <Saving />
       {said.value && <p class="second">{said.value}</p>}
     </div>
   );
@@ -215,7 +209,7 @@ export function Answer({ t }: { t: Turn }) {
       {t.shows && <Shown shows={t.shows} of={t.id} />}
       {t.first && <NowInVidura t={t} title={t.first.title} />}
       {rows && <Card><ul role="list" class="rows ruled in-card arriving">{t.became.map((r) => <ListRow key={r.id} row={r} />)}</ul></Card>}
-      {t.leaving && <Leaving how={t.leaving} />}
+      {t.leaving && <Leaving />}
       {t.could && <Could could={t.could} />}
       {t.lists?.map((l) => <section key={l.title} class="gutter moved"><h2 class="label">{l.title}</h2><Rows>{l.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>)}
       {t.change && !t.first && (t.state === 'done' || t.state === 'asking') && t.shows?.view !== 'planned' && t.shows?.view !== 'ahead' && <div class="gutter undo-row"><Undo key={t.change} change={t.change} /></div>}

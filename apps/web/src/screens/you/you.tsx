@@ -1,4 +1,4 @@
-// You: what is known, what is read, what leaves, and the two ways out. And what one answer used.
+// You: what is known, what is read, what leaves, and the way out. And what one answer used.
 import { useSignal } from '@preact/signals';
 import type { Go, Out } from '@vidura/engine';
 import { useEffect } from 'preact/hooks';

@@ -146,7 +146,7 @@ What the walks change:
 - **Thiago's no must come quickly.** "Add Camila" answers: *I cannot share between two phones yet. I have written down that you asked. I can keep both your weeks here, on this phone.*
 - **"Did I take it?"** needs three different answers: taken, with the time; not marked; and not due yet. "Not marked" must never read as "not taken".
 - **Rosa's record for her father** is the case the philosophy leaves open. The first build should allow it as drawn for "someone in your care", since that is who will come.
-- **Leaving.** "Give me everything" and "Forget everything" should work from the say bar on the first day. The drawn screens are silent on both; the lead has put them in the first build.
+- **Leaving.** "Forget everything" should work from the say bar on the first day. The drawn screens are silent on it; the lead has put it in the first build. "Give me everything" was in it too and is out for now, by the owner's word of 25 December 2026.
 
 ## Three moments worth making extraordinary
 

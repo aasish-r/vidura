@@ -182,7 +182,7 @@ The commonest reminder has the most dangerous copy.
 | Said | Answer |
 | --- | --- |
 | "Add my wife" | *I cannot share between two phones yet. I have written down that you asked. I can keep both your weeks here, on this phone.* |
-| "Give me everything" | One file they can open anywhere, made on the phone: *Everything I keep, in one file. It is readable by anyone who has it.* |
+| "Give me everything" | Not possible for now (the owner, 25 December 2026): *I cannot give you everything as a file yet. Your records stay where they are, and “Forget everything” takes them away.* |
 | "Forget everything" | What goes, from where, and the one thing that cannot be called back: *This phone and the locked copy will both be empty. The server's locked backups go within about a month. The model's provider deletes what it read within 30 days, unless its safety systems flagged it. Then it may keep it for up to two years.* Then a fingerprint |
 | "Forget that" (one thing) | *Forgotten, on all your devices. The server's locked backups lose it within about a month.* No Undo, so it asks first: "Forget this for good?" This is the one place where a question comes before the act |
 | Anything else | *I cannot do that yet. I have written down that you asked.* |

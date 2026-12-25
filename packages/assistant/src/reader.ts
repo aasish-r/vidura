@@ -30,6 +30,8 @@ const command = (a: Act | null, more: Partial<Read> = {}): Read => ({ acts: a ? 
 
 // ---- Commands
 
+/** "Get my records" alone may be an errand, so those two words need the rest beside them. */
+const EXPORT = new RegExp(String.raw`^(?:please )?(?:(?:can|could|will|would) you |(?:can|could|may) i |how (?:do|can|could) i |i (?:want|need|wish|would like|'?d like) to |let me |i want )?(?:please )?(?:(?:export|download|give me|send me) ALL(?: out)?(?: REST)?|(?:get|take) ALL(?: out)? REST)(?: please)?$`.replaceAll('ALL', '(?:everything|(?:all )?(?:of )?my (?:data|records))').replaceAll('REST', '(?:with me|as (?:a )?files?|(?:to|in|into) (?:a )?files?)'));
 const COMMANDS: [RegExp, () => Read][] = [
   [/^(undo|undo (that|it|this|all|all of it|the last one)|put it back|take (that|it) back|wapas kar(o| do)|pehle jaisa kar do)$/, () => command(act('undo'))],
   [/^(what now|what next|what should i do( now)?|now what|ab kya|ab kya karu+n?|abhi kya karu+n?|kya karu+n? ab|(?:¿ ?)?y ahora qué|e agora|et maintenant|was jetzt|e adesso)$/, () => command(act('plan_now'))],
@@ -41,7 +43,8 @@ const COMMANDS: [RegExp, () => Read][] = [
   [/^(?:what|which|who|whom|is|are|am|does|do|can|could|may|should|kya|kaun|kis\w*)\b(?!.*\b(?:tests?|tablets?|pills?|medicines?|doctor|clinic|appointment|season|book|buy|pay|cost)\b).*(?:all?er[gjz]|intoleran)/, () => command(act('ask_known'))],
   [/^what (can|do) you read( about me)?$/, () => command(act('help', { what: 'reads' }), { opens: 'reads' })],
   [/^(what leaves (this|my) (phone|device|laptop|computer)( and when)?|what do you send|who can read (this|my (words|records)))$/, () => command(act('help', { what: 'leaves' }), { opens: 'leaves' })],
-  [/^(give me everything|export (everything|my (data|records))|download (everything|my (data|records)))$/, () => command(act('help', { what: 'export' }), { opens: 'export' })],
+  // Everything as a file: not possible yet, and that is said here, whatever way they ask for it (the owner, 25 December).
+  [EXPORT, () => command(act('help', { what: 'export' }), { opens: 'export' })],
   [/^(forget everything|delete everything|delete my (account|data|records)|erase everything)$/, () => command(act('help', { what: 'forget' }), { opens: 'forgetEverything' })],
   [/^(are you|is this) (an? )?(ai|human|bot|robot|real( person)?|person|machine|program)$/, () => command(act('help', { what: 'ai' }))],
 ];

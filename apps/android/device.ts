@@ -422,6 +422,7 @@ if (byHand) {
 } else {
   await check('The tile opens the app', async () => { if (locked()) await unlock(); sh(`cmd statusbar add-tile ${APP}/day.vidura.app.SayTile`); sh('input keyevent 3'); await wait(1000); sh('cmd statusbar expand-settings'); await wait(2500); await picture('06-tile'); sh(`cmd statusbar click-tile ${APP}/day.vidura.app.SayTile`); await until('the app', 10, () => inFront(sh('dumpsys activity activities'), APP)); trySh('cmd statusbar collapse'); return undefined; });
   for (let n = 1, of = Number(process.env.FULL || 1); n <= of; n++) await check(`A file of 40 MB is saved whole${of > 1 ? `, ${n}` : ''}`, async () => {
+    stop(); await start();   // the question about the microphone, from the tile, would lie on top of Android's sheet
     const from = now(), how = await large('vidura-large.html', LARGE, 60), took = now() - from; must(how === 'saved', how); const size = Number(sh('stat -c %s /sdcard/Download/vidura-large.html')); must(size === LARGE, `${size} bytes`); sh('rm -f /sdcard/Download/vidura-large.html || true'); return `${(took / 1000).toFixed(1)} s, with the press in the sheet`;
   });
   await check('The phone is asked for the tile, and knows afterwards whether it is there', async () => {

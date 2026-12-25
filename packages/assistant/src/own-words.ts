@@ -34,7 +34,7 @@ export const LESS = /(?<!\p{L})(?:except|excluding|but|not|skip\p{L}*|only|unles
  *  Else it is the whole sentence, and it is asked: "Every Sunday call Asha at 9 pm and take Methotrexate at 8 pm" is no tablet for every day. */
 export function dayWords(x: Act, whole: string, each: Own | undefined, i: number, today: Day, daysOf: (said: string, today: Day) => Rhythm & { odd?: string } | undefined): string {
   const own = each?.[i]; if (!own) return whole; const said = daysOf(own, today), some = !!said && !!(said.on || said.every || said.weeks || said.months || said.odd);
-  if (!some && !DAILY.test(own)) return whole;
+  if (!some && !DAILY.test(own) && !(x.repeat === 'daily' && SPAN.test(own))) return whole;
   // "Every evening" beside a Sunday that begins or ends the sentence may be the evening of each Sunday.
   const rest = whole.replace(own, '').replace(/[\s,;.]+(?:and|aur|then)?\s*$/iu, '');
   if (!some && !SURELY.test(own) && AROUND.test(rest) && daysOf(rest, today)) return whole;

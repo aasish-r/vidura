@@ -120,6 +120,6 @@ test('of a flood of events two thousand are taken in, and a reading that was cut
   await p.take(many); const read = p.read(); assert.equal(read.length, 2001); assert.ok(read.some((x) => x.startsWith('cal:old '))); await p.take([]); assert.deepEqual(p.read(), []);
 });
 test('a look ahead goes around what is in the calendar, and does not count what nobody has answered', async () => {
-  const look = async (open: boolean) => { const days = ['28', '29', '30'].map((d) => ({ ...ev(`o${d}`, `2026-12-${d}T06:00`, `2026-12-${d}T23:00`, 'Offsite'), ...(open ? { open: true } : {}) })), p = await person(days); return JSON.stringify(await p.say('Take on the Meridian website, 14 hours, due the 30th', { do: 'task', what: 'take on the Meridian website', day: '2026-12-30' })); };
-  const taken = await look(false), open = await look(true); assert.match(taken, /Meridian/); assert.match(open, /Meridian/); assert.notEqual(taken, open); assert.doesNotMatch(open, /Offsite/);
+  const look = async (how: 'taken' | 'open' | 'none') => { const p = await person(how === 'none' ? [] : ['28', '29', '30'].map((d) => ({ ...ev(`o${d}`, `2026-12-${d}T06:00`, `2026-12-${d}T23:00`, 'Offsite'), ...(how === 'open' ? { open: true } : {}) }))), t = await p.say('Take on the Meridian website, 14 hours, due the 30th', { do: 'task', what: 'take on the Meridian website', day: '2026-12-30' }); const a = await p.e.once('ahead', { turn: t.id }); return JSON.stringify([a.line, a.days]); };
+  const none = await look('none'); assert.match(none, /Meridian/); assert.notEqual(await look('taken'), none); assert.equal(await look('open'), none);
 });

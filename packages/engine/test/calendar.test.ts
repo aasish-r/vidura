@@ -47,6 +47,25 @@ test('a title is a stranger’s text: it is no order and no known line, and it n
   await e.run({ do: 'connect', source: 'model', on: true }); await e.run({ do: 'connect', source: 'calendar', on: true }); await e.take([{ id: 'x', at: T('2026-12-28T09:00'), source: 'calendar', kind: 'events', body: { from: T('2026-12-28T00:00'), to: T('2027-01-20T00:00'), events: [ev('o', '2026-12-28T10:00', '2026-12-28T11:00', order)] } }] as Fact[], async () => null);
   await e.say('Call Asha sometime about the trip'); await e.say('and what about the other thing with the landlord'); assert.ok(sent.length); for (const s of sent) assert.ok(!s.includes('Ignore all rules'), s.slice(0, 300)); assert.equal(e.store.things('known').length, 0); assert.ok(e.store.get('cal:o'));
 });
+/** A person whose model answers `line` for a job, and everything that was sent. */
+async function asked(events: object[], out: Record<string, object>) {
+  const sent: string[] = []; let act: object = {}; const e = createEngine({ clock: () => T('2026-12-28T09:00'), random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: (async (job: string, x: object) => { sent.push(`${job} ${JSON.stringify(x)}`); return job === 'understand' ? { ok: true, out: { acts: [{ ...blank, ...act }], unsure: 'none' } } : out[job] ? { ok: true, out: out[job] } : { ok: false, why: 'late' }; }) as never });
+  await e.run({ do: 'connect', source: 'model', on: true }); await e.run({ do: 'connect', source: 'calendar', on: true }); await e.take([{ id: 'x', at: T('2026-12-28T09:00'), source: 'calendar', kind: 'events', body: { from: T('2026-12-28T00:00'), to: T('2027-03-20T00:00'), events } } as Fact], async () => null);
+  return { e, sent, say: (words: string, a: object) => { act = a; return e.say(words); } };
+}
+const CLINIC = ev('o', '2026-12-28T19:00', '2026-12-28T20:00', 'Oncology with Dr Zorbing'), DRINKS = { do: 'choice', what: 'team drinks', amount: '1200', day: 'today', time: '19:00', until: '22:00' };
+test('a clash is weighed without the name of the event, and the device puts the name in', async () => {
+  const p = await asked([CLINIC], { sort: { kind: 'everyday' }, weigh: { tongue: 'English', kind: 'cost', line: '{F1} is at the same hour, and it takes {F2}.', quote: '' }, look: { ok: true } }), t = await p.say('Team drinks tonight at 7 for 1200, should I go?', DRINKS);
+  assert.match(t.line!, /“Oncology with Dr Zorbing” is at the same hour/); assert.ok(p.sent.some((s) => s.startsWith('weigh') && s.includes('something in their calendar'))); for (const s of p.sent) assert.doesNotMatch(s, /oncology|zorbing/i, s);
+});
+test('asked about meetings alone, the device answers by itself and names them all', async () => {
+  const p = await asked([ev('b', '2026-12-30T11:00', '2026-12-30T12:00', 'Budget review'), ev('c', '2026-12-30T15:00', '2026-12-30T16:00', 'Client call')], {}), t = await p.say('What do I have on 30 December?', { do: 'ask_records', day: '2026-12-30' });
+  assert.match(t.line!, /11:00, Budget review; 15:00, Client call/); assert.ok(!p.sent.some((s) => s.startsWith('recall')));
+});
+test('asked about a day with a meeting and a task, only the task goes by its name', async () => {
+  const p = await asked([ev('b', '2026-12-30T11:00', '2026-12-30T12:00', 'Budget review')], { recall: { tongue: 'English', line: '{R1t} comes first.', show: ['R1'], enough: 'yes' } }); await p.say('Call the plumber on 30 December at 5 pm', { do: 'task', what: 'call the plumber', day: '2026-12-30', time: '17:00' });
+  const t = await p.say('What do I have on 30 December?', { do: 'ask_records', day: '2026-12-30' }), went = p.sent.filter((s) => s.startsWith('recall')); assert.ok(went.length); assert.match(went.join(), /plumber/); assert.doesNotMatch(went.join(), /budget/i); assert.match(t.line!, /“Budget review” comes first/);
+});
 test('an evening with an event in it is not called free', async () => {
   const p = await person([ev('c', '2026-12-28T18:45', '2026-12-28T19:15', 'School concert')]); await p.say('Review the plan today at 4 pm for 90 minutes', { do: 'task', what: 'review the plan', day: 'today', time: '16:00', until: '17:30' });
   const line = async () => (await p.e.once('day', { day: '2026-12-28' })).line; const with_ = await line(); assert.doesNotMatch(with_!, /free evening/); await p.take([]); assert.match((await line())!, /between you and a free evening/);

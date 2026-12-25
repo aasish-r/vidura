@@ -1,8 +1,9 @@
 // What a question proposes, and both of its futures as cards. It was a part of turns.ts.
 // A file of its own, fetched when a choice is weighed or one of its cards is tapped. When it does not come nothing is weighed and nothing is chosen, and that is said.
 import { meant, type Query, type Weighed } from '@vidura/assistant';
-import { addDays, currencyOf as unitIn, facts, type Future, type Id, isDoseId, livedOn, mins, type Proposal, wall, ways, weighty, type World } from '@vidura/core';
+import { addDays, currencyOf as unitIn, facts, type Future, type Happening, type Id, isDoseId, isThing, livedOn, mins, type Proposal, wall, ways, weighty, type World } from '@vidura/core';
 import { futureCard } from './answers/futures.ts';
+import { inCalendar, nameOf } from './answers/rows.ts';
 import { type FutureCard } from './api.ts';
 import { happening, moved } from './commands.ts';
 import { tonight, upper } from './format.ts';
@@ -47,6 +48,6 @@ export const factIn = (c: Ctx, f: Weighed['facts'][number]): string => f.text.re
 /** The records a way is named after. */
 const costFrom = (w: Weighing, k: Future['costs'][number]): Id[] => 'id' in k ? [k.id] : 'account' in k ? [k.account] : [...w.p.move?.map((m) => m.id) ?? [], ...w.p.drop ?? []];
 export const waysFrom = (w: Weighing, fs: Future[]): Id[] => fs.flatMap((f) => [...f.costs.flatMap((k) => costFrom(w, k)), ...f.lines.map((l) => l.id), ...f.does.map((h) => h.id), ...f.does.flatMap((h) => h.thing ?? [])]).concat(w.p.move?.map((m) => m.id) ?? [], w.p.drop ?? []);
-export function weighed(c: Ctx, w: Weighing, fs: Future[], i: number): Weighed { const go = fs[i], no = fs.at(-1)!, x = facts(go, no, unitIn(c.s)), costs = [...weighty(go.costs), ...weighty(no.costs)], of = Object.fromEntries(x.facts.map((f, n) => [f.id, costFrom(w, costs[n])])), body = weighty(go.costs).some((k) => 'id' in k && c.s.find(k.id)?.page === 'body'); return { facts: x.facts, ways: x.ways, of, ...(body ? { tender: true } : {}) }; }
+export function weighed(c: Ctx, w: Weighing, fs: Future[], i: number): Weighed { const go = fs[i], no = fs.at(-1)!, x = facts(go, no, unitIn(c.s)), costs = [...weighty(go.costs), ...weighty(no.costs)], of = Object.fromEntries(x.facts.map((f, n) => [f.id, costFrom(w, costs[n])])), body = weighty(go.costs).some((k) => 'id' in k && c.s.find(k.id)?.page === 'body'); const event = (f: Weighed['facts'][number]): string | undefined => { const h = (of[f.id] ?? []).map((id) => c.s.get(id)).find((r) => !!r && !isThing(r) && inCalendar(r)), name = h && nameOf(c.s, h as Happening); return name && f.text.includes(name) ? name : undefined; }; return { facts: x.facts.map((f) => { const theirs = event(f); return theirs ? { ...f, theirs } : f; }), ways: x.ways, of, ...(body ? { tender: true } : {}) }; }
 /** Two drawings of one choice are the same when their rows, costs and lines are, in any order of costs. */
 export const face = (cs: FutureCard[]): string => JSON.stringify(cs.map((x) => [x.key, x.label, x.day.map((r) => [r.name, r.time]), x.costs.map((k) => k.text).sort(), x.lines.map((l) => [l.id, l.after])]));

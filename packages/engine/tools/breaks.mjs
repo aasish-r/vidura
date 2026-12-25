@@ -20,6 +20,9 @@ async function main(only, since) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['the name of an event goes to the model with a choice', 'packages/engine/src/choices.ts', 'return theirs ? { ...f, theirs } : f; })', 'return f; })', 'calendar', 'weighed without the name'],
+  ['meetings are looked up by asking a model', 'packages/assistant/src/speak.ts', 'if (found.length && found.every((f) => f.theirs) &&', 'if (false && found.length && found.every((f) => f.theirs) &&', 'calendar', 'meetings alone'],
+  ['the name of an event goes to the model with a question about records', 'packages/engine/src/look-up.ts', '? { theirs: nameOf(c.s, r) } : {}', '? {} : {}', 'calendar', 'only the task goes by its name'],
   ['a clash with the calendar is not said', 'packages/engine/src/answers/day.ts', 'isToday ? hit?.line ?? line(c, parts, night)', 'isToday ? line(c, parts, night)', 'calendar', 'is said first'],
   ['what only touches an event is called a clash', 'packages/engine/src/answers/day.ts', 'if (x >= b || a >= y) continue;', 'if (x > b || a > y) continue;', 'calendar', 'what only touches'],
   ['a clash that is over is still said', 'packages/engine/src/answers/day.ts', '&& h.when.minutes && span(h.when, c.w.zone)![1] > c.w.now), at', '&& h.when.minutes), at', 'calendar', 'is said first'],

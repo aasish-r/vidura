@@ -144,7 +144,7 @@ export function turnsOf(o: Told): Turns {
     const from = (ids: readonly (Id | undefined)[]) => { const all = namesOf(o.ctx().s, ids.filter((x) => x !== undefined)); if (!all.length) return; for (const x of all) of.add(x); kept.of = [...of]; };
     const hands: Hands = {
       me, f: o.ctx().f,
-      async send<J extends JobName>(job: J, input: Input<J>, took?: Took[]) { if (job === 'weigh' || job === 'careful' || job === 'recall') from(took?.flatMap((t) => t.of) ?? []); const r = await send(id, job, input as Input, took); if (!r.ok) why.last = r.why; return r; },
+      async send<J extends JobName>(job: J, input: Input<J>, took?: Took[]) { if (job === 'weigh' || job === 'careful' || job === 'recall') from(took?.flatMap((t) => t.of) ?? []); if (namesEvent(o.ctx(at), input as object, took)) { why.last = 'no'; return { ok: false, why: 'no' }; } const r = await send(id, job, input as Input, took); if (!r.ok) why.last = r.why; return r; },
       async find(words, among) { const c = o.ctx(at); return named(listed(c), words, among).map((n) => (inCalendar(happening(c, n.id)) ? { ...n, theirs: true as const } : n)); },
       stands(id, until) { return standsNow(o.ctx(at), id, until); },
       pays(d) { return paysNow(o.ctx(at), id, d); },
@@ -389,6 +389,9 @@ const standsNow = (c: Ctx, id: Id, until?: Day): Standing | undefined => {
   const far = [addDays(c.today, 200), until ?? ''].sort().at(-1)! as Day, end = far > addDays(c.today, 800) ? addDays(c.today, 800) : far, ahead = h ? [h] : c.s.between(c.today, end).filter((x) => x.thing === id && x.act === 'do' && x.state === 'planned');
   return { names: who, repeats: t?.role === 'rhythm', now: c.now.slice(0, 10) > c.today ? '24' : c.now.slice(11), ...(t?.rule && t.rule.from > c.today ? { first: t.rule.from } : {}), ...(t?.rule?.until ? { last: t.rule.until } : {}), turns: ahead.map((x) => ({ id: x.id, day: x.when.day, ...(x.when.start ? { at: x.when.start } : {}), ...((x.when.start ?? `${x.when.day}T24`) <= c.now ? { over: true as const } : {}) })) };
 };
+/** The last look before anything goes: the name of an event of the calendar never goes along, whatever the rows were made from (#140). Their own sentence may say it. */
+const namesEvent = (c: Ctx, input: object, took: Took[] | undefined): boolean => { const rest = Object.entries(input).filter(([k]) => k !== 'choice' && k !== 'question' && k !== 'said').map(([, x]) => String(x).toLowerCase()).join('\n');
+  return (took ?? []).flatMap((t) => t.of).some((id) => { const h = happening(c, id), name = inCalendar(h) ? h!.text?.trim().toLowerCase() : ''; return !!name && name.length > 3 && rest.includes(name); }); };
 const nameFor = (c: Ctx, id: Id): Named | undefined => { const r = c.s.get(id), h = r && !isThing(r) ? r : happening(c, id); const from = r?.via === 'read' || h?.via === 'read' ? { outside: true as const, ...(inCalendar(h) ? { theirs: true as const } : {}) } : {}; if (r && isThing(r)) return { id, name: r.name, ...from }; return h ? { id, ...from, name: h.text ?? c.s.find(h.thing)?.name ?? '', note: upper(moment(c, h.when)) } : undefined; };
 
 function meOf(o: Told, id: Id, here: Go | undefined, at: { day: Day; now: string } | undefined): Me {

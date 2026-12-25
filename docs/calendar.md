@@ -12,7 +12,7 @@ By U2, 25 December 2026, for [issue 140](https://github.com/aasish-r/vidura/issu
 | How many people before the check | No limit | **100 in the whole life of the project,** and each sees "Google hasn't verified this app" |
 | Where it stands | Built, and connected to the row "Calendar" on "What Vidura reads" | Not built |
 
-**So the phone goes first.** The browser needs a yes of the lead to one question (below), and the owner's half hour in the console.
+**So the phone goes first.** The owner and the lead have said yes to the browser; it waits for the security review and the owner's half hour in the console.
 
 ## The narrowest leave
 
@@ -50,16 +50,16 @@ For the first few people by invitation, the second line is enough. The third sho
 
 What is read may only serve what the person sees in the app; no advertising, no selling, no lending; no human reads it without being asked ([policy](https://developers.google.com/terms/api-services-user-data-policy)). It must never be used to make or improve a general model ([Google](https://support.google.com/cloud/answer/13463817)). Handing it on is allowed only for a feature the person uses and has agreed to.
 
-**For us that means:** a title that goes to a model with the person's sentence is such a handing on. It needs its own words on "What leaves this device" and on the privacy page, and it happens only after the yes to the model. **As it is on Android today:** a title goes along in two cases, when an event clashes with a choice that is weighed, and when it answers a question about the records. Names and numbers are swapped, and it needs the yes to the model. For what a browser reads from Google I advise that no title goes at all, and the fact says "something in the calendar" instead. The security reviewer decides.
+**For us that means:** a title that goes to a model with the person's sentence is such a handing on. It needs its own words on "What leaves this device" and on the privacy page, and it happens only after the yes to the model. **So no title goes, from the phone or from Google** (the lead, 25 December). When an event clashes with a choice that is weighed, the model hears "something in their calendar", and the device puts the name into the finished sentence. A question about meetings alone is answered by the device. Only what the person writes themselves goes along as they wrote it.
 
-## One question for the lead: a project of its own at Google
+## A project of its own at Google
 
 There is one project for signing in, *Vidura sign-in*. The one for bank mail rests with [#142](https://github.com/aasish-r/vidura/issues/142).
 
 | Where | What happens |
 | --- | --- |
 | Into *Vidura sign-in* | Signing in has no warning page and no limit today. With a sensitive leave beside it, Google says that exhausting the 100 can "[cause Google sign-in to be disabled](https://support.google.com/cloud/answer/13463817)". And whoever stops the calendar [takes back everything given to that project](https://developers.google.com/identity/protocols/oauth2/javascript-implicit-flow) |
-| **A project of its own, *Vidura calendar*** | Stopping ends only the calendar, it has its own 100, and it can be checked alone. **I advise this one** |
+| **A project of its own, *Vidura calendar*** | Stopping ends only the calendar, it has its own 100, and it can be checked alone. **This one** (the lead, 25 December) |
 
 It is a second *project* and no other *way*: the page goes to Google and back as it was built for bank mail.
 

@@ -25,7 +25,7 @@ export function planIn(said: string, me: Pick<Me, 'plans' | 'here'>): { one?: Na
   const half = at.filter((x) => x.n * 2 >= x.w.length && x.n > 0).map((x) => x.p); if (half.length) return { among: half };
   const some = SOME.test(said) ? plans : []; return some.length > 1 ? { among: some } : { one: some[0] };
 }
-export const MONEYED = /[₹$€£¥]|(?<!\p{L})(?:rs|rupees?|rupaye|dollars?|euros?|pounds?|lakhs?|crores?|hazaa?r|account|balance|fund|savings?|save|khaa?ta|bachat|bachana|ahorr\p{L}*|poupa\p{L}*|épargn\p{L}*|spar(?:en|e)|risparmi\p{L}*)(?!\p{L})/iu;
+const MONEYED = /[₹$€£¥]|(?<!\p{L})(?:rs|rupees?|rupaye|dollars?|euros?|pounds?|lakhs?|crores?|hazaa?r|account|balance|fund|savings?|save|khaa?ta|bachat|bachana|ahorr\p{L}*|poupa\p{L}*|épargn\p{L}*|spar(?:en|e)|risparmi\p{L}*)(?!\p{L})/iu;
 /** Said of what is still to come. */
 const TO_COME = /(?<!\p{L})(?:will|shall|pays?|gives?|returns?|sends?|is (?:to|going to)|(?:has|have) to|owes?|due|must|promised|de(?:ga|gi|nge)|du+ng[ai])(?!\p{L})/iu;
 /** Several are named in the sentence, and this money is for one of them: the reader copied which. It chooses only among those that the person named. */
@@ -36,7 +36,7 @@ function planFor(said: string, what: string, me: Me): { one?: Named; among?: Nam
 const worded = (a: Act): Act => ({ ...a, what: !a.amount || fold(`${a.what} `).includes(fold(a.amount)) ? a.what : [a.what || a.who, a.amount].filter(Boolean).join(', '), amount: '' });
 /** What each act becomes. `said`: the whole sentence. What becomes a note is one note, in the person's own words, however many sums stood in it. */
 export function rested<R extends Reading>(r: R, said: string, me: Me): R {
-  if (!MONEY_RESTS || !r.acts.some((a) => a.amount || MONEY.has(a.do))) return r;
+  if (!MONEY_RESTS || !r.acts.some((a) => a.amount || MONEY.has(a.do) || a.do === 'goal')) return r;
   let noted = false; const note = (words: string): Act[] => { if (rest && noted) return []; noted = true; return [act('note', { what: words, paid: true })]; };
   const pill = (a: Act) => saysMedicine(`${a.what} ${a.gloss}`) || namesOne(a.what) || namedIn(a.what, me.medicines ?? []).length > 0;
   const day = (a: Act) => resolveWhen(a, { today: me.today, now: me.now, said }).when.day;
@@ -61,7 +61,7 @@ export function rested<R extends Reading>(r: R, said: string, me: Me): R {
     }
     if (a.do === 'task' || a.do === 'event') return [sum(a) && !a.repeat ? worded(a) : a];
     // "Save 5,000 every month for the trip" is something to do each month, and no fund takes it in.
-    if (a.do === 'goal') return [!sum(a) ? a : a.repeat ? { ...a, do: 'task' } : worded(a)];
+    if (a.do === 'goal') return [!sum(a) ? (MONEYED.test(said) && !parseMeasure(a.amount) ? { ...a, paid: true } : a) : a.repeat ? { ...a, do: 'task' } : { ...worded(a), paid: true }];
     if (a.do === 'log' && sum(a)) return heardOf(a) ? note(rest ? said.trim() : own1(`${a.what} ${a.amount}`)) : [];
     return [a];
   });

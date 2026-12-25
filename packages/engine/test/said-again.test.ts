@@ -27,7 +27,7 @@ test('the same again writes nothing, and says what is on record', async () => {
     const l = life(); l.old(); const t = await l.say(words, by); assert.equal(t.line, 'Rent is on record already: ₹20,000, every month, from Tue 5 Jan.', words); assert.equal(t.question, undefined); assert.equal(t.change ?? '', ''); assert.deepEqual(l.due(), ON5(20_000), words);
   }
   // What stands beside it in the sentence is filed all the same.
-  const more = life(); more.old(); await more.say('Call the bank', A('task', { what: 'call the bank' })); const m = await more.say(`${RENT}, and lunch 400`, rent('20,000'), A('spend', { what: 'lunch', amount: '400' })); assert.match(m.line!, /^Noted\..*Rent is on record already/i); assert.deepEqual(more.due(), ON5(20_000));
+  const more = life(); more.old(); await more.say('Call the bank', A('task', { what: 'call the bank' })); const m = await more.say(`${RENT}, and lunch 400`, rent('20,000'), A('spend', { what: 'lunch', amount: '400' })); assert.match(m.line!, /^Kept as a note: .*lunch 400.*Rent is on record already/i); assert.deepEqual(more.due(), ON5(20_000));
 });
 test('another sum is asked, and each button does what it says', async () => {
   for (const [label, then] of [['Instead of ₹20,000', ON5(22_000)], ['As well', ON5(20_000)], ['Leave it', ON5(20_000)]] as [string, string[]][]) {

@@ -13,7 +13,7 @@ const run = async (said: string, e: Engine, who = {}, id = 'turn-1') => turn(sai
 
 test('one sentence, one change, and what is said about it', async () => {
   const e = new Engine({ understand: reading(['spend', { what: 'dinner', amount: '600', day: 'yesterday' }]) }), a = await run('dinner last night 600', e);
-  assert.equal(a.line, 'Noted.'); assert.equal(e.live.length, 1); assert.deepEqual(a.deeds.map((d) => [d.do, d.what, d.money]), [['note', 'dinner last night 600', undefined]], 'no entry is made of it (#142)');
+  assert.equal(a.line, 'Kept as a note: “dinner last night 600”.'); assert.equal(e.live.length, 1); assert.deepEqual(a.deeds.map((d) => [d.do, d.what, d.money]), [['note', 'dinner last night 600', undefined]], 'no entry is made of it (#142)');
   // For a plan of theirs it is one, with its day.
   const p = new Engine({ understand: reading(['spend', { what: 'website', amount: '600', day: 'yesterday' }]) }), b = await run('paid 600 for the website yesterday', p, { plans: [{ id: 'w', name: 'Website' }] });
   assert.equal(b.line, '₹600 for Website, yesterday.'); assert.deepEqual([b.deeds[0].money, b.deeds[0].when.day, b.deeds[0].on?.id], [{ minor: 60000, currency: 'INR' }, '2026-12-16', 'w']);
@@ -226,7 +226,7 @@ test('"Of what?" and the answer are read as one question', async () => {
   assert.match(a.line!, /do not choose them/); assert.match(m.sent[0].input.said!, /^is it ok to take 3 at once, crocin\?$/); assert.equal(a.keep, 'Crocin.');
   const g = new Engine({ understand: reading(['choice', { what: '3 mangoes at once' }]) }); let q = ''; g.more = { futures: async (x) => { q = x.what; return null; } }; await run('mangoes', g, { asked }); assert.equal(q, '3 mangoes at once');
   assert.equal((await run('these', new Engine(), { asked })).question?.text, 'Of what?'); assert.equal((await run('never mind', new Engine(), { asked })).line, 'Kept.');
-  const other = new Engine({ understand: reading(['spend', { what: 'dinner', amount: '600' }]) }); assert.equal((await run('Paid 600 for dinner with Asha last night', other, { asked })).line, 'Noted.');
+  const other = new Engine({ understand: reading(['spend', { what: 'dinner', amount: '600' }]) }); assert.equal((await run('Paid 600 for dinner with Asha last night', other, { asked })).line, 'Kept as a note: “Paid 600 for dinner with Asha last night”.');
 });
 test('a choice with a thing in it is not asked about', async () => {
   for (const [s, what] of [['can i take another cab', 'another cab'], ['should i take the blue ones back to the shop', 'take the blue ones back to the shop'], ['take two days off?', 'two days off'], ['can i have friday off', 'friday off'], ['can i have 3 mangoes at once', '3 mangoes'], ['Give Kiran 5,000?', 'give Kiran 5,000'], ['do cake le lu kya', 'do cake'], ['¿compro tres camisas?', 'tres camisas']]) {

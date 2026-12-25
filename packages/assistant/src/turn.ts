@@ -3,7 +3,7 @@
 import { MONEY_RESTS, type Day, addDays, counted, days as daysOf, dow, firstDays, fold, instant, ruleOf, wallAt } from '@vidura/core';
 import { act, type Act, type Deed, isWrite, type Money, type Query, type Reading } from './acts.ts';
 import { decimals, goalIn, meantBy, type Parsed, parseAmount, parseMeasure } from './amounts.ts';
-import { askedSum, MONEYED, planIn, rested, sumFor, sumPutRight } from './rests.ts';
+import { askedSum, planIn, rested, sumFor, sumPutRight } from './rests.ts';
 import { quietly } from './body.ts';
 import { careScreen, danger, emergency, urgent, urgentScreen, doubtful, heavy as heavyWords, joking, keepable, nearOf, pageOf, whoWasTold } from './care.ts';
 import { INDIC, type IndicLine, isIndic } from './care-words.ts';
@@ -1111,7 +1111,7 @@ async function done(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, wo
   }
   if (p.question) return { ...a, state: 'asking', question: p.question, line: refusal ?? (p.asksMedicine && p.deeds.length ? a.line : p.deeds.length ? say('alsoKept', {}, quiet) : undefined) };
   // A goal is kept at once, and asks for the one thing that makes it a line: how much.
-  const aim = heard ? undefined : p.deeds.find((d) => d.do === 'goal' && !d.money && !d.measure && !(MONEY_RESTS && (/\d/.test(d.what) || MONEYED.test(said))));   // its sum may stand in its words (packages/core/src/resting.ts)
+  const aim = heard ? undefined : p.deeds.find((d) => d.do === 'goal' && !d.money && !d.measure && !d.sum);   // a goal to save for something holds its sum in its words, or none (rests.ts)
   if (aim && !p.queries.length) return { ...a, state: 'asking', question: { text: say('goalNoAmount', { thing: cap(aim.what) }, quiet), options: [], pending: { deed: aim, need: 'amount' } } };
   if (refusal && first.what.toLowerCase() === 'other' && !p.deeds.length) return { ...a, state: 'asking', question: offer(said, v) };
   if (p.queries.length) return answerIt(p.queries, said, h, mask, v, a, heard, first?.what === 'invest' ? refusal : undefined);

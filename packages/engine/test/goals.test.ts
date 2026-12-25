@@ -24,7 +24,7 @@ test('a choice beside a fund whose figure nobody gave says nothing about that fu
   const { e, say } = start(); saved(e); const t = await say('Should I buy a coat for 2,000?', A('choice', { what: 'a coat', amount: '2,000', day: 'today' })); assert.equal(t.state, 'choosing'); assert.deepEqual(t.futures!.flatMap((f) => f.lines), []);
 });
 test('a saving goal is kept in its words, with its last day, no fund and no question for a sum (#142)', async () => {
-  for (const [said, amount, name] of [['Save 60k for a trip by March', '60k', 'Trip, ₹60,000'], ['I want to save for a trip by March', '', 'Trip']] as const) { const { e, say } = start(), t = await say(said, A('goal', { what: 'trip', amount, day: '2027-03' })); assert.equal(t.question, undefined, said); assert.deepEqual(e.store.things('goal').map((g) => [g.name, g.due?.day]), [[name, '2027-03-31']]); assert.equal(e.store.things('line').length, 0); }
+  for (const [said, amount, name] of [['Save 60k for a trip by March', '60k', 'Trip, ₹60,000'], ['I want to save for a trip by March', '', 'Trip']] as const) { const { e, say } = start(), t = await say(said, A('goal', { what: 'trip', amount, day: '2027-03' })); assert.equal(t.question, undefined, said); assert.doesNotMatch(t.line!, /How much/, said); assert.deepEqual(e.store.things('goal').map((g) => [g.name, g.due?.day]), [[name, '2027-03-31']]); assert.equal(e.store.things('line').length, 0); }
   const { e, say } = start(); await say('Save 5,000 every month for the trip', A('goal', { what: 'trip', amount: '5,000', repeat: 'monthly', day: '2027-01-01' })); assert.deepEqual(e.store.things('rhythm').map((r) => [r.name, r.rule!.freq, r.does]), [['Trip, ₹5,000', 'month', undefined]]);
 });
 test('kilos and kilometres are no money', async () => {

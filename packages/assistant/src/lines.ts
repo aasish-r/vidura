@@ -78,6 +78,7 @@ export const LINES = table({
   tablet: { en: '{thing}, every day at {time}.', hi: '{thing}, roz {time} baje.' },
   slept: { en: 'Noted. Slept {from} to {to}.', hi: 'Likh liya. Neend {from} se {to}.' },
   alsoKept: { en: 'The rest is kept.', hi: 'Baaki sab rakh liya.' },
+  sumNoted: { en: 'Kept as a note: “{words}”.', hi: 'Note mein rakh liya: “{words}”.' },
   planSpent: { en: '{amount} for {plan}, {day}.', hi: '{plan} ke liye {amount}, {day}.' },
   whichPlan: { en: 'What was {amount} for?', hi: '{amount} kis ke liye tha?' },
   onlyNote: { en: 'Only a note', hi: 'Sirf note' },

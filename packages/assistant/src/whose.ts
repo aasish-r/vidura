@@ -25,10 +25,10 @@ export function ofOwner(name: string, said: string): string {
   const word = (said.match(/\p{L}[\p{L}\p{M}]*/gu) ?? []).find((w) => ownerOf(`${w}'s tablet`) === who); return word ? `${word[0].toUpperCase()}${word.slice(1)}'s ${name}` : name;
 }
 const plainly = (s: string): string => s.normalize('NFKD').replace(/(?<=\p{Script=Latin})\p{M}+/gu, '').toLowerCase().trim();
-/** "Walked 5 km with Tara", "Tara and I walked": somebody was there, and what is told is their own. */
+/** "Walked 5 km with Tara", "Tara and I walked", "I met Tara": somebody was there, and what is told is their own. "I saw Tara come home" is about Tara. */
 export function alongside(who: string, said: string): boolean {
   const n = `(?<!\\p{L})${plainly(who).replace(/[^\p{L}\p{M}\p{N} ]/gu, '.')}`, end = "(?![\\p{L}\\p{M}'’])";
-  return new RegExp(`(?:with|con|com|avec|mit|i and|me and) (?:my )?${n}${end}|${n}(?: (?:and|aur|y|e|et|und) (?:i|me|main|yo|eu|moi|ich|io)${end}| ke saa?th| के साथ| ?తో)`, 'u').test(plainly(said));
+  return new RegExp(`(?:with|con|com|avec|mit|i and|me and|(?:i|we)(?: have| had|['’]ve)? (?:met|called|rang|phoned|texted|visited|helped|thanked|told)) (?:my )?${n}${end}|${n}(?: (?:and|aur|y|e|et|und) (?:i|me|main|yo|eu|moi|ich|io)${end}| ke saa?th| se mil[aei]| के साथ| ?తో)`, 'u').test(plainly(said));
 }
 /** The person who speaks, by a word or by their own name. */
 export const oneself = (who: string, me = ''): boolean => /^(?:i|me|my|mine|myself|self|user|main|mera|meri|yo|eu|moi|ich|io|मैं|నేను)$/.test(plainly(who)) || (!!me && [plainly(me), plainly(me).split(' ')[0]].includes(plainly(who)));

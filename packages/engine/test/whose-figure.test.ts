@@ -33,6 +33,10 @@ test('a figure of a child or a parent stands under their name, and the own line 
 test('what the person tells of themselves stays theirs, also with somebody beside them', async () => {
   for (const [said, a] of [['Weight 72 kg', A('log', { what: 'weight', who: 'Meera', amount: '72 kg', day: 'today' })], ['I weighed 72 kg', A('log', { what: 'weight', who: 'I', amount: '72 kg', day: 'today' })], ['I weighed 72 kg with Tara at the gym', A('log', { what: 'weight', who: 'Tara', amount: '72 kg', day: 'today' })]] as const) { const p = life('wife', a), was = p.own().length; await p.e.say(said); assert.equal(p.own().length, was + 1, said); p.e.stop(); }
 });
+test('"I met Tara" is what the person did, and "I saw Tara come home" is about Tara', async () => {
+  const p = life('wife', A('log', { what: 'met', who: 'Tara', day: 'today' })), t = await p.e.say('I met Tara today'); assert.deepEqual(p.filed(t.id).map((r) => r.about), [undefined]); assert.doesNotMatch(t.line ?? '', /Tara met/); p.e.stop();
+  const q = life('wife', A('log', { what: 'home', who: 'Tara', day: 'today', time: '23:40' })), u = await q.e.say('I saw Tara come home at 23:40, keep a log'); assert.deepEqual(q.filed(u.id), []); q.e.stop();
+});
 test('whatever the reader writes, a sentence about somebody else puts nothing on a line of the person\'s own', async () => {
   await fc.assert(fc.asyncProperty(fc.constantFrom('daughter', 'mother', 'wife', undefined), fc.constantFrom('weight', 'my weight', 'Weight', 'sleep', 'slept', 'steps', 'run', 'walk', 'wazan', 'Tara weight', ''), fc.constantFrom('71 kg', '71', '7 hours', '4000 steps', '5 km', ''), fc.constantFrom('log', 'track' as const), fc.constantFrom('weighed 71 kg', 'slept 7 hours', 'walked 4000 steps', 'ran 5 km'), async (is, what, amount, verb, tail) => {
     const p = life(is, A(verb, { what, who: 'Tara', amount, day: 'today' })), was = p.own(); await p.e.say(`Tara ${tail} today`); assert.deepEqual(p.own(), was); p.e.stop();

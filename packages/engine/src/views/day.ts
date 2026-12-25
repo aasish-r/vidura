@@ -55,8 +55,8 @@ export interface AheadOut {
   changes: { title: Text; rows: { id: string; what: Text; from?: Text; /** It stands where it stood: the words before the day. */ stays?: Text; to: Text }[] };
   /** How long it takes, said or guessed. `open`: nobody knows, so it is asked. Send `choose` with `hours:12.5`. */
   hours?: { text?: Text; value?: string; open?: true; button: Text; label: Text; set: Text };
-  /** Nobody has said when they work: what was taken for it stands under the headline, and can be put right there. Send `choose` with `works:1.2.3@09:00-17:00`. */
-  asks?: { text: Text; yes: { key: string; label: Text }; change: Text; daysName: Text; days: { n: number; label: Text; on: boolean }[]; from: { label: Text; value: string }; to: { label: Text; value: string }; set: Text };
+  /** Nobody has said when they work: what was taken for it stands under the headline, and can be put right there. No `yes`: the headline asks something already, so this is one line and no second question. Send `choose` with `works:1.2.3@09:00-17:00`. */
+  asks?: { text: Text; yes?: { key: string; label: Text }; change: Text; daysName: Text; days: { n: number; label: Text; on: boolean }[]; from: { label: Text; value: string }; to: { label: Text; value: string }; set: Text };
   /** They were said just now, on this page. */
   works?: { text: Text; change: string };
   notes?: Text[]; keep?: { key: string; label: Text }; chips: { key: string; label: Text; on: boolean }[];

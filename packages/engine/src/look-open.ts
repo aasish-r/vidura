@@ -15,6 +15,8 @@ export function knowsNothing(c: Ctx, until: Day, but: readonly Id[] = []): boole
 }
 /** The last day that a look speaks of. */
 export const lookUntil = (l: NonNullable<Reply['look']>): Day | undefined => [...l.wants.flatMap((w) => [w.due, ...(w.at ?? []).map((p) => p.start.slice(0, 10) as Day)]), l.way === 'later' ? l.later : undefined].filter((d): d is Day => !!d).sort().at(-1);
+/** The page waits for what else there is: nothing is known, or one thing was told on it and nobody has said that this was all. */
+export const asksElse = (c: Ctx, l: NonNullable<Reply['look']>): boolean => !!l.told || knowsNothing(c, lookUntil(l) ?? c.today, l.wants.map((w) => w.id));
 /** A task that was looked at, and was ticked, dropped or taken back since: there is nothing left to lay into the days. */
 export const lookGone = (c: Ctx, r: Reply): boolean => !!r.look?.task && !(r.look.kept && r.look.change && !c.s.undone(r.look.change)) && c.s.find(r.look.wants[0]?.id)?.state !== 'open';
 /** Until the day after its last day. Of two about one thing the later one counts, and none once the thing stands in the plan. */

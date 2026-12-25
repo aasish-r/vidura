@@ -522,10 +522,8 @@ const NEW = new Set<string>(['task', 'event', 'spend', 'receive']);
 const WHOSE = new Set<Deed['do']>(['spend', 'receive', 'lend', 'borrow', 'remember', 'correct']);
 /** "No, with Arjun" names somebody, and "with" is no new name for the lunch. */
 const BARE = /^(?:(?:no|not|it|was|is|it's|its|that|that's|this|with|for|to|from|of|by|and|the|sorry|i mean|actually)(?:[ ,.]+|$))*$/i;
-/** The part of a sentence that names this. "Buy milk and write the report, 3 hours", read as the milk alone: the hours are not the milk's. */
-const partOf = (what: string, said: string): string => { const parts = said.split(/(?<!\p{L})(?:and|aur|y|e|et|und)(?!\p{L})/iu), words = what.toLowerCase().match(/[\p{L}\p{M}]{3,}/gu) ?? []; return parts.length < 2 ? said : parts.filter((x) => words.some((w) => x.toLowerCase().includes(w))).join(' '); };
 /** A word that may name a length or a last day. What it says is looked at in work-said.ts. */
-const WORKS = /\d\s?h(?!\p{L})|(?<!\p{L})(?:hours?|hrs?|ghant\p{L}*|horas?|heures?|stunden?|ore|ora|min\p{L}*|due|deadline|by|before|tak|para|antes|até|ate|avant|pour|bis|entro|per|fällig)(?!\p{L})|घंट|तक|d['’]ici/iu;
+const WORKS = /\d\s?h(?!\p{L})|(?<!\p{L})(?:hours?|hrs?|ghan\p{L}*|hor\p{L}*|heur\p{L}*|stund\p{L}*|or[ae]|min\p{L}*|due|deadline|by|before|tak|para|antes|at[eé]|avant|pour|bis|entro|per|fällig)(?!\p{L})|घंट|तक|d['’]ici/iu;
 const ITSELF = /^(?:(?:no|it|it's|that|that's|is|was|about|for|actually),? ?)*(?:me|myself|mine|mujhe|mujhko|main|mer[aei]|yo|mí|eu|mim|ich|mir|moi|io)[.! ]*$/i;
 /** One act for each medicine that was taken. A reader makes one of "the BP and thyroid tablets", or leaves one out, and then one of the two would be marked and nobody would say so. */
 function eachOf(acts: Act[], taken: string[], meds: NonNullable<Me['medicines']>, rules: typeof Asked): Act[] {
@@ -576,15 +574,14 @@ export async function resolve(read: Reading, said: string, h: Hands, mask: Mask,
     const { when, bad } = resolveWhen(a, { today: h.me.today, now: h.me.now, said }), money = a.do === 'log' || a.do === 'track' ? null : a.amount && !thousandth(a.amount, h.me.currency) ? parseAmount(a.amount, h.me.currency) : null, among = money?.among;
     const named = a.who ? whoIs(h.me, a.who) : [], person = named.length === 1 ? named[0] : undefined, doubted = !!a.who && !named.length && NEW.has(a.do) && !asPerson(said, a.who), who = a.who ? { who: { name: a.who, ...(person ? { id: person.id } : {}), ...(doubted ? { unsure: true as const } : {}) } } : {};
     const base: Pick<Deed, 'what' | 'gloss' | 'who' | 'money' | 'when' | 'part' | 'owes' | 'work'> = { what: doubted && a.what && !a.what.toLowerCase().includes(a.who.toLowerCase()) ? `${a.what}, ${a.who}` : a.what, ...(a.gloss ? { gloss: a.gloss } : {}), ...who, ...(money ? { money: { minor: money.minor, currency: money.currency } } : {}), when, ...(a.do === 'borrow' && partOfIt(r, said) ? { part: true as const } : {}), ...(sums?.onlyOwed(a, r, whole) ? { owes: true as const } : {}) };
-    // "14 hours, due the 20th": the length is no reading of a body and no hour of the day, and the last day is not the day it takes place.
-    const works = (a.do === 'choice' || a.do === 'task') && !drug && !a.repeat && !when.at && WORKS.test(whole) ? await import('./work-said.ts') : undefined, own = r.acts.length === 1 ? partOf(a.what, whole) : ownWords ?? '', long = works && (works.lengthOf(a.what) ?? works.lengthOf(own)), last = !!works && !money && !!(when.untilDay ?? when.day) && works.lastDay(own);
-    if (long) { base.work = { text: long.text, n: long.n, unit: 'min' }; base.what = works!.without(base.what) || base.what; } if (last && when.day && (long || a.do === 'choice')) { const { day, ...rest } = when; base.when = { ...rest, untilDay: day }; }
+    // "14 hours, due the 20th": how long it takes and its last day are in the words (work-said.ts).
+    const last = (a.do === 'choice' || a.do === 'task') && !drug && !a.repeat && !when.at && WORKS.test(whole) && (await import('./work-said.ts')).setWork(base, a.do === 'choice', r.acts.length === 1 ? whole : undefined, ownWords);
     if (a.do === 'undo') { p.undo = true; continue; }
     if (a.do === 'plan_now') { p.now = true; continue; }
     if (a.do === 'help') { p.help = a; continue; }
     if (a.do === 'cannot') { p.cannot.push(a); continue; }
     if (a.do === 'choice' && (await nothingNamed()).nameless({ what: mask.hide(a.what), gloss: mask.hide(a.gloss) }, mask.hide(said), h.me.last ? mask.hide(h.me.last.text) : '')) { wonder(aboutWhat(said, v), [], { need: 'what', said }); continue; }
-    if (a.do === 'choice' || a.do === 'ask_records' || a.do === 'ask_words' || a.do === 'ask_known') { p.queries.push({ do: a.do, said, ...base, ...(last && a.do === 'choice' ? { last: true as const } : {}) }); continue; }
+    if (a.do === 'choice' || a.do === 'ask_records' || a.do === 'ask_words' || a.do === 'ask_known') { p.queries.push({ do: a.do, said, ...base, ...(last ? { last } : {}) }); continue; }
     if (a.do === 'plan_day' || a.do === 'plan_week') { p.deeds.push({ do: a.do, ...base }); continue; }
     if (a.do === 'care' || !isWrite(a.do)) continue;
     const d: Deed = onDays({ do: a.do, ...base, ...(a.repeat ? { repeat: a.repeat as Deed['repeat'] } : {}) }, days); if (days) Object.assign(when, d.when), d.when = when;

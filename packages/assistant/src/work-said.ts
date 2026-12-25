@@ -1,7 +1,7 @@
 // "14 hours, due the 20th": how long something takes, and that it has a last day and no hour of its own (#143).
 // A reader leaves both in the words, so the phone looks for them there. Fetched when a sentence names hours or a last day (`maybeWork` in turn.ts). No native speaker has read the words of the five.
 import { parseMeasure } from './amounts.ts';
-import type { Measure } from './acts.ts';
+import type { Deed, Measure } from './acts.ts';
 
 const HOUR = 'hours?|hrs?|h|ghant[aei]|ghantey|घंट[ाेों]+|horas?|heures?|stunden?|std|ore|ora', MINUTE = 'minutes?|mins?|minutos?|minuten?|minut[oi]|मिनट';
 const LONG = new RegExp(String.raw`(?<![\p{L}\p{M}\p{N}.,:])(half an|an?|one and a half|(?:\d+(?:[.,]\d+)?|\p{L}[\p{L}\p{M}]*)(?: and a half)?)[\s-]*(${HOUR}|${MINUTE})(?![\p{L}\p{M}\p{N}])`, 'giu');
@@ -27,3 +27,10 @@ const LAST = new RegExp(String.raw`(?<!\p{L})(?:due|deadline|(?:by|before|bis|pa
 export const lastDay = (text: string): boolean => LAST.test(text);
 /** The thing without its length: "the Meridian website, 14 hours" is the Meridian website. */
 export const without = (what: string): string => { const l = lengthOf(what); return (l ? `${what.slice(0, l.at)} ${what.slice(l.at + l.whole.length)}` : what).replace(/\s+([,.;])/g, '$1').replace(/(?:[\s,;–-]|(?<!\p{L})(?:for|about|around|takes?|needs?|with|lag\p{L}*|ke liye))+$/iu, '').replace(/^[\s,;]+/, '').replace(/\s{2,}/g, ' ').trim(); };
+/** The part of a sentence that names this. "Buy milk and write the report, 3 hours", read as the milk alone: the hours are not the milk's. */
+const partOf = (what: string, said: string): string => { const parts = said.split(/(?<!\p{L})(?:and|aur|y|e|et|und)(?!\p{L})/iu), words = what.toLowerCase().match(/[\p{L}\p{M}]{3,}/gu) ?? []; return parts.length < 2 ? said : parts.filter((x) => words.some((w) => x.toLowerCase().includes(w))).join(' '); };
+/** Puts both on what was read: the length beside it and out of its name, and the last day as one. `one`: the whole sentence, where it holds nothing else. True for a choice that has a last day and no hour, which nobody here can weigh yet. */
+export function setWork(x: Pick<Deed, 'what' | 'money' | 'when' | 'work'>, choice: boolean, one: string | undefined, own = ''): true | undefined {
+  const said = one === undefined ? own : partOf(x.what, one), long = lengthOf(x.what) ?? lengthOf(said), last = !x.money && !!(x.when.untilDay ?? x.when.day) && lastDay(said); if (long) { x.work = { text: long.text, n: long.n, unit: 'min' }; x.what = without(x.what) || x.what; }
+  if (last && x.when.day && (long || choice)) { const { day, ...rest } = x.when; x.when = { ...rest, untilDay: day }; } return (last && choice) || undefined;
+}

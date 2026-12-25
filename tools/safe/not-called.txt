@@ -2,6 +2,9 @@
 # `node tools/safe/called.ts` is red for whatever is missing here, and for a line that is no longer true. A line here is a debt and not a permission: #127 was one for three days before anybody saw it.
 
 # Waits for its half in the app
+packages/core/src/look-ahead.ts lookAhead: the screens wait for the owner's yes to the picture, #143
+packages/core/src/look-ahead.ts keepAhead: the screens wait for the owner's yes to the picture, #143
+packages/core/src/look-ahead.ts tookBefore: the screens wait for the owner's yes to the picture, #143
 packages/sync/src/sync.ts Sync.sendFile: the app does not send files yet, #127
 packages/sync/src/sync.ts Sync.getFile: the app does not fetch files yet, #127
 packages/sync/src/sync.ts Sync.dropFile: the app does not take files out of the bucket one by one yet, #127

@@ -20,6 +20,14 @@ async function main(only, since) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['an older promise is made late for work that has no hour', 'packages/core/src/look-ahead.ts', 'if (kept && bad(next.laid) < bad(was.laid)) go = [...go, x];', 'if (bad(next.laid) < bad(was.laid)) go = [...go, x];', '../core/look-ahead', '44 hours'],
+  ['something moves though there is room', 'packages/core/src/look-ahead.ts', 'if (bad(best) && !j.old) {', 'if (!j.old) {', '../core/look-ahead', 'by dice: nothing stands on something else'],
+  ['something moves for nothing', 'packages/core/src/look-ahead.ts', 'if (ends(settle([...go, x]).laid) < ends(settle(go).laid)) go', 'if (ends(settle([...go, x]).laid) <= ends(settle(go).laid)) go', '../core/look-ahead', 'by dice: nothing stands on something else'],
+  ['work is put into the weekend', 'packages/core/src/look-ahead.ts', 'const work: Slot[] = (holds.length ? [...holds,', 'const work: Slot[] = (holds.length < 0 ? [...holds,', '../core/look-ahead', 'it fits on the last day, and the weekend'],
+  ['a guess is made of a guess', 'packages/core/src/look-ahead.ts', "!!t.minutes && !t.guessed?.includes('minutes') && !t.with", '!!t.minutes && !t.with', '../core/look-ahead', 'a guess comes from what they finished'],
+  ['the promise that breaks does not stand first', 'packages/core/src/look-ahead.ts', '.sort((a, b) => Number(!!b.late || !b.to && !!b.promised) - Number(!!a.late || !a.to && !!a.promised) ||', '.sort((a, b) =>', '../core/look-ahead', 'by dice: with hours of its own'],
+  ['a fixed thing is moved out of the way', 'packages/core/src/look-ahead.ts', "(x.give === 'move' || x.give === 'skip') && !stays.has(of(x))", '!stays.has(of(x))', '../core/look-ahead', 'by dice: with hours of its own'],
+  ['an older promise without hours keeps no room', 'packages/core/src/look-ahead.ts', 'const jobs: Job[] = [...older.map(', 'const jobs: Job[] = [...older.slice(99).map(', '../core/look-ahead', 'an older promise that has no hours yet'],
   ['something with a last day is weighed as ninety minutes on it', 'packages/engine/src/choices.ts', 'if (q.last) return undefined;', '', 'last-day', 'is not put on today either'],
   ['the hours that were said are lost', 'packages/engine/src/deeds.ts', 'this.minutes(w) ?? x.work?.n', 'this.minutes(w)', 'last-day', 'a task keeps the hours'],
   ['the hours of one act are given to another', 'packages/assistant/src/turn.ts', 'r.acts.length === 1 ? partOf(a.what, whole)', 'r.acts.length === 1 ? whole', 'last-day', 'a task keeps the hours'],

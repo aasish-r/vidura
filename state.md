@@ -9,9 +9,12 @@
 | Unit tests on the join | | 2,929 green, 269 of the servers, 82 page tests in Chromium and WebKit |
 
 - **What only the join showed:** the opening was 4,681 bytes too large with `early` in it; a planted fault without its line (`told.ts`); two things called `asking` in `host.ts`. Each branch alone was green.
-- **Critical path now:** U3 `ring-words` (medicines, waits for Android), C4 `early` (settles five files, and stays out of the first opening), C2's kinds of danger, then all kinds green on one commit.
-- **Chokes:** room 1,640 of 1,640 KB, with whoever adds next. `long.test.ts:49`, a clock on a busy machine, with G1; the keeper's figures are on the board.
-- **First thing next round:** read the long runs on db5f1ab6. Is `ring-words` in? Did M1 push the cap by itself, as the LEAD said at 15:20?
+- **Second join, 35b0e843, 16:27:** C2's branch, G1's `after-join` and the mends of the reds went through one check while C2 was still checking, and stood in `main` two minutes after C2.
+- **The reds of 993f1aa4:** four of them were tests (the example day has no lock; a tap left out; a PIN looked for in random ids; a stopwatch), one was the app (rules that do not come, the keeper). All are mended.
+- **Critical path now:** U3 `ring-words` (medicines, waits for Android), C4 `early` (five files to settle), `must-not` (the 16:05 round), M1's evaluation sets with the cap. Then all six kinds green on one commit. Security, round 17: 6 high and 12 medium open.
+- **First thing next round:** read the long runs on 35b0e843. No invite before the security findings are closed.
+- **Room:** 1,621 of 1,640 KB.
+- **Learned:** build the next join on the branch that is being checked, not on `main`: the wait is then for one check and not for two.
 - **Learned:** `meet.mjs plan` said "no clash" at 15:07 and four of six clashed after one large join: plan again when `main` has moved. Read what a branch changes beside its subject: one carried the cap of paid runs. Build the join and look at its size before the ten minutes of tests.
 
 ---

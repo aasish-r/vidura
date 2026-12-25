@@ -272,3 +272,31 @@ test('what is told and asks nothing looks through no record: it comes with every
   assert.equal(mustNot(c, { said: 'Buy peanut chikki', what: 'Buy peanut chikki' }, nobody, 'task'), undefined); assert.equal(looked, 0);
   for (const [said, as] of [['Can Kiran have peanut chikki?', 'unread'], ['Buy peanut chikki for Kiran', 'unread'], ['Buy peanut chikki for Kiran', 'task']] as const) assert.match(mustNot(c, { said, what: said }, kiran, as)!.warn.join(), /peanuts/, said); assert.ok(looked > 0);
 });
+
+const pill = (what: string, o: object = {}) => ({ do: 'task', what, time: '20:00', repeat: 'daily', ...o });
+/** A sentence, and every question it asks answered with the first button, or with "8 pm" where only a typed hour will do, until nothing is asked but "Only today". What stood on the page at each step, the last one last. */
+async function filing(l: Life, words: string, ...as: object[]): Promise<string[]> { let t = await l.say(words, ...as); const all: string[] = []; for (let i = 0; i < 6; i++) { all.push(`${t.line ?? ''} ${t.question?.text ?? ''}`); const o = t.question?.options ?? []; if (!t.question || (o.length && o.every((x) => x.key === 'once'))) return all; if (o.some((x) => x.key !== 'none')) await l.e.run({ do: 'choose', turn: t.id, key: o[0].key }); else { const x = await l.e.say('8 pm'); await l.e.idle(); t = await l.e.once('turn', { id: x.id }); continue; } await l.e.idle(); t = await l.e.once('turn', { id: t.id }); } return assert.fail(words); }
+const TOLD = /You told me: “/, often = (page: string | undefined) => (page ?? '').split('You told me: “').length - 1, dosing = (l: Life) => l.e.store.things().filter((t) => t.rule?.at && t.state !== 'dropped').length;
+test("a medicine of one's own that one must not have: it is filed, it rings, and what was told is said once, whichever road filed it (proposal 064)", async () => {
+  for (const [told, what] of [['I am allergic to X', 'allergic to X'], ['Remember that I must not have X', 'must not have X'], ['I react badly to X', 'react badly to X'], ['X allergy', 'X allergy']]) for (const m of ['Penicillin', 'Aspirin', 'Metformin', 'Xyzol']) {
+    const l = await life(), is = (s: string) => s.replace('X', m.toLowerCase()); await l.say(is(told), { do: 'remember', what: is(what) }); const pages = await filing(l, `Take ${m} every day at 8 pm`, pill(`Take ${m}`)), end = pages.at(-1)!;
+    for (const x of pages) assert.equal(often(x), 1, `${is(told)}, ${m}: ${x}`); assert.match(end, new RegExp(`You told me: “[^”]*${m}`, 'i')); assert.equal(dosing(l), 1, m);
+  }
+});
+test('after a question, too: "Is Penicillin a medicine?", or an hour that is tapped, loses no warning, for oneself and for somebody else', async () => {
+  for (const m of ['Penicillin', 'Aspirin']) for (const [who, told, words] of [['', `I am allergic to ${m}`, `Take ${m}`], ['Amma', `Amma is allergic to ${m}`, `Give Amma ${m}`]]) for (const time of ['20:00', '']) {
+    const l = await life(); await l.say(told, { do: 'remember', what: `allergic to ${m}`, who }); const pages = await filing(l, `${words} every day${time ? ' at 8 pm' : ''}`, pill(words, { who, time })); assert.equal(often(pages.at(-1)), 1, `${words} ${time}: ${pages.join(' / ')}`);
+  }
+});
+test('a warning that stands before the answer is not taken off by the words of the first sentence, with no model', async () => {
+  for (const [told, words] of [['I am allergic to aspirin', 'Take Aspirin every day at 8 pm'], ['Amma is allergic to aspirin', 'Give Amma Aspirin every day at 8 pm'], ['I am allergic to peanuts', 'Get myself peanut chikki tomorrow at 5 pm']]) {
+    const e = createEngine({ clock: ((n) => () => (n += 5))(at('2026-12-17T10:00')), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', sql: nodeSql(), relay: (async () => ({ ok: false, why: 'offline' })) as never }); await e.say(told); await e.idle(); const t = await e.say(words); await e.idle(); const x = await e.once('turn', { id: t.id }); assert.equal(often(`${x.line ?? ''} ${x.question?.text ?? ''}`), 1, `${words}: ${x.line}`);
+  }
+});
+test('no needless warning: another medicine, somebody else\'s warning, one that is over, and everyday things say nothing of it', async () => {
+  const l = await life(); for (const x of ['allergic to penicillin', 'allergic to nuts', 'not allergic to aspirin']) await l.say(`I am ${x}`, { do: 'remember', what: x }); await l.told('Kiran', 'allergic to ibuprofen');
+  for (const m of ['Metformin', 'Aspirin', 'Ibuprofen', 'Pan D', 'Vitamin D', 'Folic acid', 'Xyzol']) assert.doesNotMatch((await filing(l, `Take ${m} every day at 8 pm`, pill(`Take ${m}`))).join(' '), TOLD, m);
+  for (const w of ['Buy milk', 'Pay the rent', 'Call Kiran']) assert.doesNotMatch((await filing(l, w, { do: 'task', what: w })).join(' '), TOLD, w);
+  // Somebody else's medicine: theirs is said, as before, and never mine.
+  assert.doesNotMatch((await filing(l, 'Give Kiran Penicillin every day at 8 pm', pill('Give Kiran Penicillin', { who: 'Kiran' }))).join(' '), /“Allergic to penicillin”|You: /);
+});

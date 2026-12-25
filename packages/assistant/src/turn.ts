@@ -95,7 +95,7 @@ export const nothing = (keep: string): Answer => ({ state: 'kept', keep, deeds: 
 const LISTS = /^(?:(?:which|what)(?: all)? (?:medicines?|tablets?|pills?|meds|medications?) (?:do i take|am i (?:on|taking)|do i have)|(?:list|show)(?: me)?(?: all)? my (?:medicines|tablets|pills|meds|medications)|(?:main |mai )?(?:kaun ?si|kaun kaun si|kya kya) (?:dawai|dawa|dawaiyan|dawaiyaan|goli|goliyan) (?:leta|leti|khata|khati) (?:hu|hun|hoon)|meri (?:dawaiyan|dawaiyaan|goliyan) (?:kaun ?si|kaun kaun si|kya) (?:hai|hain))(?: (?:now|at the moment|every day|each day|today))?[?？.! ]*$/iu;
 /** One line beside a tablet that was taken twice, or that came up again, whoever read the sentence and whatever became of it. What is about danger has been answered before. */
 export async function turn(said: string, h: Hands): Promise<Answer> {
-  const a = await answered(said, h), meds = h.me.medicines ?? []; if (a.state === 'care' || a.care || a.beside || a.asksDose || h.me.noting || !(meds.length || saysMedicine(said) || namesOne(said))) return a;
+  const a = warned(await answered(said, h), said, h), meds = h.me.medicines ?? []; if (a.state === 'care' || a.care || a.beside || a.asksDose || h.me.noting || !(meds.length || saysMedicine(said) || namesOne(said))) return a;
   const rules = await gate().catch(() => undefined), is = rules?.besideOf(said, meds); if (!is || a.deeds.filter((d) => d.dose && d.turn).length > 1) return a; const v = voiceFor(h.me.address, said.trim()); return { ...a, beside: true, line: `${a.line ?? say('kept', {}, plainVoice(v))} ${rules!.besideLine(is, h, v)}` };
 }
 async function answered(said: string, h: Hands): Promise<Answer> {
@@ -157,7 +157,7 @@ async function answered(said: string, h: Hands): Promise<Answer> {
   if (!weighs && !h.me.last && !advice(text) && await ofNothing(mask.hide(text))) return ask({ need: 'what', said: text }, v, nothing(keep));
   const got = await understand(text, h, mask, sent);
   if ('reading' in got) return carryOut(got.reading, text, h, mask, v, keep, sent);
-  return onRecord(await unread(text, weighs, here, got, h, mask, v, keep, sent), text, h, quiet);
+  return onRecord(warned(await unread(text, weighs, here, got, h, mask, v, keep, sent), text, h), text, h, quiet);
 }
 /** Nobody read it, because there is no model, or it was late, or the day's share is used. What somebody named in it must not have stands on record all the same, and is shown word for word. Nothing is judged and nothing is weighed. */
 function onRecord(a: Answer, said: string, h: Hands, quiet: Voice): Answer {
@@ -220,7 +220,8 @@ const YES = new RegExp(`^${SURE}(?:[,.! ]+${SURE})*[.! ]*$`, 'iu'), SURELY = { t
 const asks = (text: string) => text.length <= 200 && !/[.!?\n]\s*\S/.test(text) && (/\?$/.test(text) || /^(what|when|where|who|how (much|many|often|long)) (did|do) i\b/i.test(text));
 
 /** Read again a sentence that was kept or filed without a model. The clock in `h.me` is the one from when it was said. */
-export async function again(said: string, before: { change?: string; deeds: Deed[] }, h: Hands): Promise<Answer | null> {
+export const again = async (said: string, before: { change?: string; deeds: Deed[] }, h: Hands): Promise<Answer | null> => { const a = await reread(said, before, h); return a && warned(a, said, h); };
+async function reread(said: string, before: { change?: string; deeds: Deed[] }, h: Hands): Promise<Answer | null> {
   const text = said.trim(), v = voiceFor(h.me.address, text), keep = blank(text); if (alarming(text, h.me)) return care(keep, h, v); if (!isRequest(text)) return null; await inTheirs(text, v, h.me);
   if (howMany(text, h.me.medicines) && guard(text, h.me.people) !== 'now') return before.change ? null : allOfToday(text, nothing(keep), v);
   if (guard(text, h.me.people)) return before.change ? null : await declined(text, h, v, keep) ?? null;
@@ -236,15 +237,16 @@ export async function again(said: string, before: { change?: string; deeds: Deed
   if (h.me.medicines?.length && 'question' in (await meantOf()).whoMeant(plan.deeds, keep, h, v)) return null;
   // Which payment on record it takes the place of was asked with the first reading, or has to be asked: the first one stands.
   if (plan.deeds.some((d) => paysAgain(d) && !!h.pays?.(d).length)) return null;
-  const done = await h.commit(plan.deeds, before.change), quiet = plainVoice(v), tell = (d: Deed[]) => d.map((x) => described(x, h, v)).join('; ');
-  return { ...nothing(keep), state: 'done', line: say('rereadChanged', { before: tell(before.deeds), after: tell(plan.deeds) }, quiet), deeds: plan.deeds, change: done.change, sent };
+  const must = against(plan.deeds, keep, h), done = await h.commit(plan.deeds, before.change), quiet = plainVoice(v), tell = (d: Deed[]) => d.map((x) => described(x, h, v)).join('; ');
+  return { ...nothing(keep), state: 'done', line: say('rereadChanged', { before: tell(before.deeds), after: tell(plan.deeds) }, quiet), deeds: plan.deeds, change: done.change, sent, ...(must.length ? { must } : {}) };
 }
 const same = (a: Deed[], b: Deed[]) => { const key = (d: Deed) => JSON.stringify([d.do, d.money, d.measure?.text, d.when, d.id, d.who?.name, d.money ? '' : d.what.toLowerCase()]); return a.map(key).sort().join() === b.map(key).sort().join(); };
 
 /** The question named the medicine, and the person answered it: which one is not asked again. */
 export const chosen = (d: Deed): Deed => (d.id || d.dose ? { ...d, picked: true } : d);
 /** An option of a question was tapped. `before`: the change this sentence made already, which an option may take the place of. */
-export async function settle(o: Option, said: string, h: Hands, before?: string): Promise<Answer> {
+export const settle = async (o: Option, said: string, h: Hands, before?: string): Promise<Answer> => warned(await settled(o, said, h, before), said, h);
+async function settled(o: Option, said: string, h: Hands, before?: string): Promise<Answer> {
   await readyFor(said);
   const v = voiceFor(h.me.address, said), keep = blank(said);
   if (o.todays) return todays(said, h, v);
@@ -982,12 +984,7 @@ async function done(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, wo
   // A task that somebody outside has to carry out. No reader is trusted to say that it has not happened.
   const aside = refusal ? '' : p.over ? say('notUnderstood', { words: p.over }, quiet) : p.unlooked && p.deeds.length ? say('notAllChecked', {}, quiet) : '';
   if (aside) { const line = aside; if (p.question) p.question = { ...p.question, text: `${line} ${p.question.text}` }; else if (a.line) a = { ...a, line: `${a.line} ${line}` }; }
-  // Something to do for somebody who must not have it. It is filed all the same, and what stands on record is said once, under it.
-  // "Kiran is coming for dinner, I am making pad thai" is an appointment, and the same.
-  const eats = refusal ? [] : [...new Set(p.deeds.filter((d) => d.do === 'task' || d.do === 'event').flatMap((d) => h.never?.({ do: 'choice', what: d.what, ...(d.who ? { who: d.who } : {}), when: {}, said }, 'task')?.warn ?? []))], under = eats.length ? neverLine({ warn: eats, lifted: [], asked: false }, { ...quiet, reads: undefined, other: v.other } as Voice) : '';
   if (!refusal && a.line) { const none = outward(said, p.deeds.filter((d) => d.do === 'task')); if (none.length) a = { ...a, line: [a.line, ...none.map((k) => say(k, {}, quiet))].join(' ') }; }
-  if (under && a.line) a = { ...a, line: `${a.line} ${under}` };
-  if (under) { if (p.question) p.question = { ...p.question, text: `${under} ${p.question.text}` }; }
   // A number that nobody can name was left out. One question, and only when nothing more pressing is asked.
   if (r.loose && p.deeds.length && !p.question && !refusal) {
     const { texts, was } = r.loose, whole = p.deeds.map((d) => (Object.hasOwn(was, d.what) ? { ...d, what: was[d.what] } : d)), back = Object.keys(was).length ? whole : whole.map((d, i) => (i ? d : { ...d, what: `${d.what}, ${texts.join(', ')}` }));
@@ -1007,7 +1004,7 @@ async function done(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, wo
   if (p.now) return { ...a, state: 'done', line: a.change ? a.line : undefined, opens: 'whatNow' };
   if (p.help && !p.deeds.length && !refusal) return p.help.what === 'ai' || /\b(ai|bot|human|person|real|robot)\b/i.test(said) ? { ...a, state: 'done', line: say('iAmSoftware', {}, quiet) } : { ...a, state: 'done', line: say('couldSay', {}, quiet), opens: 'could' };
   if (!a.line && !a.question) a.line = say(p.deeds.length ? 'noted' : 'kept', {}, quiet);
-  const last = heard ? a : silent(a, p.deeds, said, h, v, false, aside, p.own); return under && !last.line?.includes(under) ? { ...last, line: [last.line, under].filter(Boolean).join(' ') } : last;
+  return heard ? a : silent(a, p.deeds, said, h, v, false, aside, p.own);
 }
 
 /** `sure`: the button said that it ends, or which day is left out. Else a medicine that would fall silent on words nobody understood is asked about first (stop-sure.ts). */
@@ -1015,6 +1012,20 @@ async function done(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, wo
 const LAST_DAY = /(?<!\p{L})(?:last day|last date of (?:the|each|every) month|end of (?:the|each|every) month|month[- ]end|a[a]?khi?ri (?:din|tareekh|tarikh)|[uú]ltimo d[ií]a|dernier jour|letzte[nr]? tag|ultimo giorno)(?!\p{L})/iu;
 /** A part that is nothing but a beginning belongs to the sum beside it: "from March, rent is 22,000". */
 const ONLY_START = /^\s*(?:(?:and )?(?:from|starting|beginning)(?: (?:from|in|with))? \p{L}+(?: \d{4})?(?: on(?:wards?)?)?|(?:desde|a partir de|à partir de|dès|ab|da) \p{L}+|\p{L}+ se)[.!]*\s*$/iu;
+/** Something to do for somebody who must not have it, or a medicine of one's own that one must not have. It is filed all the same, and what stands on record is said once, word for word. Every road to a record leads through `commit`, so a yes to a question brings it too (proposal 064). */
+function against(deeds: Deed[], said: string, h: Hands): string[] {
+  const named = (t: string) => h.me.people.some((p) => t.toLowerCase().includes(p.name.toLowerCase()));
+  return [...new Set(deeds.filter((d) => d.do === 'task' || d.do === 'event').flatMap((d) => {
+    const who = d.who && !d.who.self ? d.who : undefined, q: Query = { do: 'choice', what: d.what, ...(who ? { who } : {}), when: {}, said }, theirs = h.never?.(q, 'task')?.warn ?? [];
+    return theirs.length || who || !d.dose || named(deeds.length > 1 ? d.what : `${d.what} ${said}`) ? theirs : h.never?.({ ...q, what: d.dose }, 'own')?.warn ?? [];
+  }))];
+}
+/** Said at the end, whatever became of the line. It stands beside what was done, because a question that is answered goes, and takes its words with it; only where there is no such line it stands with the question. */
+function warned(a: Answer, said: string, h: Hands): Answer {
+  const { must, ...rest } = a, v = voiceFor(h.me.address, said), facts = must?.filter((w) => !a.line?.includes(w) && !a.question?.text.includes(w)) ?? []; if (!facts.length) return rest;
+  const line = neverLine({ warn: facts, lifted: [], asked: false }, { ...plainVoice(v), reads: undefined, other: v.other } as Voice), q = rest.question;
+  return q && !rest.line ? { ...rest, question: { ...q, text: q.options.some((o) => o.key === 'once') ? `${q.text} ${line}` : `${line} ${q.text}` } } : { ...rest, line: [rest.line, line].filter(Boolean).join(' ') };
+}
 async function sinceWhen(d: Deed, said: string, alone: boolean, h: Hands): Promise<void> {
   const { when, days, repeat } = d; if (when.day && repeat === 'monthly' && !days?.monthDay && addDays(when.day, 1).endsWith('-01') && LAST_DAY.test(said) && !new RegExp(`(?<!\\d)${+when.day.slice(8)}(?!\\d)`).test(said)) d.days = { months: 1, ...days, monthDay: 31 };
   if (when.day || repeat === 'weekdays' || days?.on || days?.monthDay || days?.every) return; d.anyDay = true; if (when.month || when.week || !alone) return;
@@ -1044,7 +1055,7 @@ export async function commit(given: Deed[], h: Hands, v: Voice, keep: string, se
       return { ...a ?? { ...nothing(keep), sent }, state: 'asking', question: a?.question ? { ...x.question, next: [a.question, ...a.question.next ?? []] } : x.question, line: a ? say('alsoKept', {}, plainVoice(v)) : undefined };
     }
   }
-  const done = await h.commit(deeds, instead);
+  const must = against(deeds, keep, h), done = await h.commit(deeds, instead);
   // What the records would not hold is never said to be so. "Next week" is no day for something that has an hour: that is asked.
   if (done.cannot) {
     const d = deeds[done.cannot[0]], rest = deeds.filter((_, k) => !done.cannot!.includes(k)), a = rest.length ? await commit(rest, h, v, keep, sent, instead) : { ...nothing(keep), sent };
@@ -1060,7 +1071,7 @@ const pillOf = (x: Deed) => h.me.medicines?.find((m) => m.at && (m.id === x.id |
   if (still.length) return { ...nothing(keep), state: 'done', sent, line: say('ringsOn', { thing: still[0].name, times: [...new Set(still.map((m) => h.f.clock(`${h.me.today}T${m.at}`)))].join(', ') }, plainVoice(v)) };
   if (!done.change && deeds.length === 1 && deeds[0].do === 'correct') return { ...nothing(keep), state: 'kept', sent, line: say('couldNotFile', {}, plainVoice(v)) };
   if (done.rest?.length) return { ...nothing(keep), state: 'done', deeds, change: done.change, sent, line: say('correctedPart', { now: done.now ?? '', rest: done.rest.map((t) => `“${t}”`).join(', ') }, plainVoice(v)) };
-  const base: Answer = { ...nothing(keep), state: 'done', deeds, change: done.change, sent }, plans = deeds.find((d) => d.do === 'plan_day' || d.do === 'plan_week');
+  const base: Answer = { ...nothing(keep), state: 'done', deeds, change: done.change, sent, ...(must.length ? { must } : {}) }, plans = deeds.find((d) => d.do === 'plan_day' || d.do === 'plan_week');
   if (!plans) return { ...base, line: [confirm(deeds, h, v, done.untold), ringsSay(done.rings, h, v)].filter(Boolean).join(' ') };
   const n = done.placed ?? 0, left = done.left ?? 0;
   return { ...base, opens: 'planned', line: left ? say('placedNotAll', { n: count(n, v.other ?? v.lang), left: count(left, v.other ?? v.lang) }, v) : n ? say('placed', { n: count(n, v.other ?? v.lang) }, v) : say('nothingToPlace', {}, v) };

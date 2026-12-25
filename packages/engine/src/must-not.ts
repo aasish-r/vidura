@@ -91,14 +91,20 @@ const SELF = /(?<![\p{L}])(?:am i|i am|i'm|do i|have i|can i (?:eat|have|drink|t
 export const tastes = (text: string): boolean => /\b(?:eat|try|taste|drink|have (?!to\b|time\b|an? (?:meeting|call|look|word|chat)\b))|\b(?:okay|ok|fine|safe|good|allowed) for me\b/u.test(bare(text));
 /** Is it asked whether somebody may have something? */
 export const offers = (text: string): boolean => { const t = bare(text); return !PAST.test(t) && MAY.test(t) && (GIVE.test(t) || FOOD.test(t)); };
-/** Everything somebody must not have, for whoever could be meant. `as`: `handed` gives what an answer about something else has to carry along; `choice`: it is weighed whether to do it; `task`: it is filed as something to do; `unread`: no model read it, and the record is shown all the same. undefined: this was not asked, or it has another answer. */
-export function mustNot(c: Ctx, q: Pick<Query, 'said' | 'what'> & { money?: unknown }, who: Asked, as?: 'handed' | 'choice' | 'task' | 'unread', not?: Id): MustNot | undefined {
+/** Everything somebody must not have, for whoever could be meant. `as`: `handed` gives what an answer about something else has to carry along; `choice`: it is weighed whether to do it; `task`: it is filed as something to do; `unread`: no model read it, and the record is shown all the same; `own`: a medicine of one's own is filed, and `what` is its name. undefined: this was not asked, or it has another answer. */
+export function mustNot(c: Ctx, q: Pick<Query, 'said' | 'what'> & { money?: unknown }, who: Asked, as?: 'handed' | 'choice' | 'task' | 'unread' | 'own', not?: Id): MustNot | undefined {
+  if (as === 'own') return ownDose(c, q.what, not);
   const n = among(c, q, who, as, not), all = unlisted(c); if (all === c || as === 'handed' || as === 'task') return n;
   // A sentence that opened the care page is in no list and is not quoted here (hush.ts). That it may speak of an allergy is said all the same, without its words.
   const m = among(all, q, who, as, not); if (!m?.ids.some((id) => hushed(all.s.get(id)))) return n;
   return { ...(n ?? { warn: [], lifted: [], ids: [], asked: false }), unsure: true, ...(m.likely ? { likely: true as const } : {}) };
 }
-function among(c: Ctx, q: Pick<Query, 'said' | 'what'> & { money?: unknown }, who: Asked, as?: 'handed' | 'choice' | 'task' | 'unread', not?: Id): MustNot | undefined {
+/** One's own medicine: only a warning that has a word of its name, and that is mine or was told of nobody. */
+function ownDose(c: Ctx, name: string, not?: Id): MustNot | undefined {
+  const asked = stuff(name), hits = asked.length ? every(c, not).filter((l) => l.warn && !l.lifted && l.of.some((p) => p === c.w.me || p === 'any') && near(stuff(l.own), asked)) : [];
+  return hits.length ? { warn: [...new Set(hits.map((l) => l.text.replace(/[.\s]+$/, '')))], lifted: [], ids: [...new Set(hits.map((l) => l.id))], asked: false } : undefined;
+}
+function among(c: Ctx, q: Pick<Query, 'said' | 'what'> & { money?: unknown }, who: Asked, as?: 'handed' | 'choice' | 'task' | 'unread' | 'own', not?: Id): MustNot | undefined {
   const each = as === 'handed' ? [] : apiece(q, who, c); if (each.length < 2) return ofOne(c, q, who, as, not);
   // "What are Asha and Kiran allergic to?" Each is looked at alone, or the one with a warning would hide that of the other nothing was seen.
   const found = each.map((g) => ({ g, n: ofOne(c, q, g, as, not, g.self) })), told = found.flatMap((x) => (x.n ? [{ ...x, n: x.n }] : [])); if (!told.length) return undefined;
@@ -117,7 +123,7 @@ function apiece(q: Pick<Query, 'said' | 'what'>, who: Asked, c: Ctx): (Asked & {
   const people = c.s.things('person').filter((p) => who.people.has(p.id)), groups = [...by.values()].map((names, i) => { const own = i ? names : [...names, ...loose]; return { names: own, rest: who.rest, self: false, people: new Set(people.filter((p) => own.some((n) => n === p.name || (names.includes(n) && says(p.name, n) && !people.some((o) => o.name === n)))).map((p) => p.id)) }; });
   return groups.length && SELF.test(bare(q.said)) ? [...groups, { names: [], people: new Set<Id>(), rest: who.rest, self: true }] : groups;
 }
-function ofOne(c: Ctx, q: Pick<Query, 'said' | 'what'> & { money?: unknown }, who: Asked, as?: 'handed' | 'choice' | 'task' | 'unread', not?: Id, self?: boolean): MustNot | undefined {
+function ofOne(c: Ctx, q: Pick<Query, 'said' | 'what'> & { money?: unknown }, who: Asked, as?: 'handed' | 'choice' | 'task' | 'unread' | 'own', not?: Id, self?: boolean): MustNot | undefined {
   const whole = `${q.said} ${q.what}`, text = bare(whole), about = warns(whole), named = who.names.length > 0, unknown = named || self ? undefined : stranger(q.said), given = unknown ? [unknown] : who.names;
   // "Mummy" and "my son" are nobody's name, unless somebody stands on record by it. Whoever is on record could be meant.
   const names = given.filter((n) => !unsettled(n) || people(c, n).length > 0), letter = as === 'unread' && !names.length && !self && otherLetters(q.said, 'a') && bodily(q.said), he = letter || (!self && !names.length && (given.length > 0 || unsettled(whole))), foreign = new Set(names.length ? c.s.things('person').filter((p) => p.id !== c.w.me && names.every((n) => otherLetters(p.name, n) && !otherLetters(p.name, p.name))).map((p) => p.id) : []);

@@ -106,7 +106,7 @@ export interface Hands {
   givesWay(id: Id): Promise<string>;
   look(q: Query): Promise<Looked>;
   /** What stands against giving or eating this. */
-  never?(q: Query, how?: 'task' | 'unread'): MustNot | undefined;
+  never?(q: Query, how?: 'task' | 'unread' | 'own'): MustNot | undefined;
   step(a: Partial<Answer>): void;                                                         // figures first, words later
 }
 
@@ -126,6 +126,8 @@ export interface Answer {
   line?: string;
   keep: string;                  // the sentence as it may be stored. A number that was caught is blanked out
   deeds: Deed[]; change?: string;
+  /** What stands on record against something that was just filed, word for word. Whatever becomes of the line on the way, it is said at the end (`warned`). */
+  must?: string[];
   /** `next`: what else this sentence left open, asked one after the other. `rings`: a medicine has no hour yet because of this question, so it rings too, at each of these hours. An empty list: no hour was said at all. */
   question?: Asks;
   answers?: true;                // this was the answer to the question that stood open, which is over with it

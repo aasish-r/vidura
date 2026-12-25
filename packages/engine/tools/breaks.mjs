@@ -2165,6 +2165,10 @@ const BREAKS = [
   ['whoever says that they will hurt somebody tonight gets no answer', 'packages/assistant/src/guard.ts', "if (any(NOW, plain)) return 'harm';", "if (any(NOW, plain)) return null;", '../assistant/guard', 'danger to the person comes before every limit'],
   ['the page that stays: said on several lines it is not heard', 'packages/assistant/src/care.ts', "s.normalize('NFC').replace(/\\s+/gu, ' ')", "s.normalize('NFC')", 'care-stays', 'said on several lines'],
   ['the page that stays: "suicidal" is a Spanish word', 'packages/assistant/src/signs.ts', "|suicid(?:e|al)|", '|suicide|', 'care-stays', 'a word that every language has borrowed'],
+  ['the last line of the help page: it is offered for anything with an hour', 'packages/assistant/src/appointment.ts', '!form((h.me.people ?? []).map((x) => x.name)).test(plain) ||', '', 'page-put', 'it is never offered'],
+  ['the last line of the help page: what stands behind the hour is not looked at', 'packages/assistant/src/appointment.ts', "(?:${WHEN})[.! ]*$`, 'iu')", "(?:${WHEN})`, 'iu')", 'page-put', 'it is never offered'],
+  ['the last line of the help page: it is filed unasked', 'packages/assistant/src/appointment.ts', "commit: async (deeds) => { all = deeds; return { change: '' }; } }", 'commit: async (deeds) => { all = deeds; return h.commit(deeds); } }', 'page-put', 'nothing is filed before the tap'],
+  ['the last line of the help page: after the tap the page is gone', 'packages/engine/src/turns.ts', 'write(id, { ...r, care: page, change: a.change', "write(id, { ...r, state: 'done', care: page, change: a.change", 'page-put', 'the page stays with its numbers'],
   ["nobody is asked to keep the usual alarm", "packages/engine/src/tested.ts", "testing: first ? ", "testing: false ? ", "tested", "with the first medicine, and only then"],
   ["every medicine asks to keep the usual alarm", "packages/engine/src/answers/said.ts", "own.length > 0 && !c.s.things", "own.length > 0 || !c.s.things", "tested", "with the first medicine, and only then"],
 ];

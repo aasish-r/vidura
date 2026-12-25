@@ -224,6 +224,7 @@ Then, in Inter at 17/24:
 
 Then one plain text button: "Stay here a while". It leads to the empty say bar. Whatever is typed next is kept as their words and answered with "Kept." and the numbers still showing.
 
+- **The last line, and only where the sentence names an appointment** ("Session about my suicidal thoughts with the therapist on Friday at 5 pm"): "Add the appointment: Fri 18, 17:00", a quiet button at the very end. Nothing above it moves. A tap files it, the numbers stay, and Undo stands beside it. The entry leaves the thoughts out: "Session with the therapist". It is offered for one closed form, a visit or a call to a clinician and one time, in English, and never for anything else that has an hour.
 - The buttons open the phone's dialler with the number filled in. **Vidura places no call and tells nobody.** If they ask: "Nobody has been told."
 - No address, no question back, no advice, no "are you sure". No sound and no animation.
 - The words that brought it up are never quoted back, never used in a later answer, and never named in a notification.

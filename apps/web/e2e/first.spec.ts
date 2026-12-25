@@ -143,6 +143,11 @@ test('all of a medicine was taken: one question with two taps, "More than that" 
   await page.locator('.back-bar').getByRole('button', { name: 'Day' }).click(); await expect(page.locator('.day')).toBeVisible(); await page.goBack(); await expect(call).toHaveCount(0);
   await tell(page, 'I have taken all my BP tablets'); await button(page, "Today's").click(); await expect(ask).toHaveCount(0); await expect(call).toHaveCount(0); await expect(page.locator('.turn .voice').last()).toBeVisible();
 });
+test('an appointment in a sentence that opened the help page: one quiet line at its very end, below the numbers, and after a tap it stands there with an Undo and the numbers stay', async ({ page }) => {
+  await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, 'Session about my suicidal thoughts with the therapist on Friday at 5 pm'); const call = page.locator('a[href="tel:14416"]'), put = page.getByRole('button', { name: /^Add the appointment: .*17:00$/ });
+  await expect(put).toBeVisible(); const low = async (l: ReturnType<typeof page.locator>) => { const b = (await l.boundingBox())!; return b.y + b.height; }; expect((await put.boundingBox())!.y).toBeGreaterThanOrEqual(await low(page.getByRole('button', { name: 'Stay here a while' })) - 1); expect((await put.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await put.click(); await expect(put).toHaveCount(0); await expect(call).toBeVisible(); await expect(filed(page)).toContainText('17:00'); await button(page, 'Undo').click(); await expect(call).toBeVisible();
+});
 test('put away while it is open, the page shows nothing of it in the picture among the recent apps, and is there again on return', async ({ page }) => {
   await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, DIE); const call = page.locator('a[href="tel:14416"]'); await expect(call).toBeVisible();
   const cover = (on: boolean) => page.evaluate((x) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => x }); document.dispatchEvent(new Event('visibilitychange')); }, on);

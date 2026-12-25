@@ -51,6 +51,10 @@ test('tonight at nine, at ten, and nine again: it rings at nine, once, as the li
   const l = await life('10:00'), of = () => l.e.store.between(DAY, DAY).filter((h) => l.e.store.find(h.thing)?.name.startsWith('Crocin')).map((h) => `${h.when.start?.slice(11)} ${h.state}`), at = (time: string) => act('task', { what: 'Crocin tablet', day: 'today', time });
   for (const [words, time] of [['Take a Crocin tablet tonight at 9 pm', '21:00'], ['Take a Crocin tablet tonight at 10 pm', '22:00'], ['Take a Crocin tablet tonight at 9 pm', '21:00']]) { const t = await l.say(words, true, at(time)); assert.match(t.line ?? '', new RegExp(time), words); assert.deepEqual(of(), [`${time} planned`], words); } l.e.stop();
 });
+test('tonight\'s left out, and said again: it rings', async () => {
+  const l = await life('10:00'), by = act('task', { what: 'Crocin tablet', day: 'today', time: '21:00' }), of = () => l.e.store.between(DAY, DAY).filter((h) => l.e.store.find(h.thing)?.name.startsWith('Crocin')).map((h) => `${h.when.start?.slice(11)} ${h.state}`);
+  await l.say('Take a Crocin tablet tonight at 9 pm', true, by); await l.say('Skip the Crocin tablet tonight', true, act('drop', { what: 'Crocin tablet', day: 'today' })); assert.deepEqual(of(), ['21:00 skipped']); await l.say('Take a Crocin tablet tonight at 9 pm', true, by); assert.deepEqual(of(), ['21:00 planned']); l.e.stop();
+});
 test('a course said twice is one course, and it rings once', async () => {
   const l = await life('10:00'), by = act('task', { what: 'Crocin tablet', repeat: 'daily', time: '21:00', until: '2026-12-27' }), of = () => l.e.store.between(DAY, '2027-01-05').filter((h) => h.act === 'do' && l.e.store.find(h.thing)?.name.startsWith('Crocin')).map((h) => h.when.start);
   await l.say('Crocin tablet every day at 9 pm until 27 December', true, by); const was = of(); assert.equal(was.length, 5); await l.say('Crocin tablet every day at 9 pm until 27 December', true, by); assert.deepEqual(of(), was); l.e.stop();

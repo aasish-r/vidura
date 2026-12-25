@@ -730,6 +730,7 @@ const BREAKS = [
   ['a table that did not come is no matter', 'packages/engine/src/turns.ts', "throw new NotRead('the table did not come'); })", "/* go on */ })", 'halves', 'a table that does not come'],
   ['without the words beside a secret the rules read on', 'packages/assistant/src/beside.ts', "if (!list) throw new NoTable('the words beside a secret are not here'); return list;", "return list ?? { short: [], written: '' };", 'halves', 'waits for the words that may stand beside'],
   ['the rules read on without the table', 'packages/assistant/src/numbers.ts', "if (lacksIndia(text)) throw new NoTable", "if (false) throw new NoTable", '../assistant/india', 'without the table no rule'],
+  ['a spelling of the Telugu four is missing from the digits', 'packages/assistant/src/digits.ts', 'nalugu nalgu naalgu|', 'nalugu|', '../assistant/numbers', 'four small words for digits are a number'],
   ['what was made before the table came is kept', 'packages/assistant/src/numbers.ts', 'india = table; filled++;', 'india = table;', '../assistant/india', 'it comes, and everything'],
   ['typed words do not call for the table', 'packages/assistant/src/numbers.ts', 'INDIC.test(text) || (text.match', 'INDIC.test(text) || (false as boolean) && (text.match', '../assistant/india', 'made from the table'],
   ['a figure somebody uses on a card is taken for what they bought', 'packages/assistant/src/numbers.ts', 'BOUGHT.test(thing) && PAID_WITH', 'PAID_WITH', '../assistant/card-and-after', 'may be the PIN of a card'],

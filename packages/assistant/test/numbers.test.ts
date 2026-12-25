@@ -55,7 +55,7 @@ test('in a sentence about a password a word that nobody here knows does not go o
   for (const s of ['reset my gmail password tomorrow', 'password bhool gaya', 'change the wifi password on friday']) assert.equal(out(s), s);
 });
 test('four small words for digits are a number, whatever else they mean; three are one beside a secret or an account, and "no, no, no" never', () => {
-  for (const s of ['it is do do do do', 'do do do do', 'it is ek do teen chaar']) assert.match(out(s), /NUMBER1$/, s);
+  for (const s of ['it is do do do do', 'do do do do', 'it is ek do teen chaar', 'the gate opens with nalgu nalgu nalgu nalgu', 'it is mudu nalgu edu rendu', 'it is naalgu edu naalgu rendu']) assert.match(out(s), /NUMBER1$/, s);
   for (const s of ['account do do do', 'my khata is do do do']) assert.match(out(s), /NUMBER1$/, s); assert.ok(sealed('my PIN is do do do').length);
   for (const s of ['do do', 'do do do', 'song: do re mi do', 'sabko do do laddu do', 'no no no, I lost my card', 'no, no, no, the bank card is fine']) assert.equal(out(s), s);
 });

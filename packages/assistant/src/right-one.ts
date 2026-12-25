@@ -6,8 +6,8 @@ import { bare } from './daywords.ts';
 
 const later = <X>(make: () => X): (() => X) => { let had: X | undefined; return () => had ??= make(); };
 
-/** A thing as it stands on record: whose names it carries, whether it repeats, and its days that are still ahead, the soonest first. `over`: of today, its hour has passed and nobody has said anything. `last`: the last day it was given. `now`: the hour. */
-export interface Standing { names: string[]; repeats: boolean; last?: Day; now?: string; turns: { id: Id; day: Day; at?: Wall; over?: true }[] }
+/** A thing as it stands on record: whose names it carries, whether it repeats, and its days that are still ahead, the soonest first. `over`: of today, its hour has passed and nobody has said anything. `last`: the last day it was given. `now`: the hour. `first`: it has not begun, and this is its first day. */
+export interface Standing { names: string[]; repeats: boolean; first?: Day; last?: Day; now?: string; turns: { id: Id; day: Day; at?: Wall; over?: true }[] }
 
 const MONTHS = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)', WEEKDAY = '(?:sun|mon|tues|wednes|thurs|fri|satur)day';
 const tokens = (s: string): string[] => (s.match(/[\p{L}\p{M}]+/gu) ?? []).map(fold).filter((w) => w.length > 1);
@@ -46,6 +46,8 @@ function leads(p: Place, kind: 'sure' | 'from' | 'until' | 'before' | 'after' | 
 }
 /** "Starting on Wednesday", "from Wednesday on": it is meant for good. */
 export const fromThen = (p: Place): boolean => leads(p, 'sure') || /^onwards?$/.test(p.ahead[0] ?? '') || (leads(p, 'from') && p.ahead[0] === 'on');
+/** "From March", "starting in March": it begins there. */
+export const beginsThen = (p: Place): boolean => fromThen(p) || leads(p, 'from');
 /** Weeks, days or months that are counted, or a word for "while": then it is said for how long, and nothing ends for good. */
 const HOW_LONG = /^(?:days?|weeks?|months?|fortnights?|year|years|din|dino|hafte|hafton|haphte|mahine|mahina|mahino|dias?|semanas?|mes|meses|jours?|semaines?|mois|tage?n?|wochen?|monate?n?|giorn[oi]|settiman[ae]|mesi|mese|during|while|durante|mientras|enquanto|pendant|wahrend|solange|mentre)$/;
 /** Does this time belong to the thing that is cancelled? Nothing may stand between them but small words: "No yoga, exams from Wednesday" and "Wednesday se exam hai, yoga nahi" speak of the exams. */

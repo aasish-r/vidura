@@ -1,7 +1,7 @@
 // A sentence, from the first letter to the answer. The rule: it is on the screen at once, and it is never lost.
 import { signal } from '@preact/signals';
 import type { Go, Turn } from '@vidura/engine';
-import { act, engine, status } from '../engine.ts';
+import { act, engine, run, status } from '../engine.ts';
 import { COPY } from '../copy.ts';
 import { keep, leftBehind, readAll } from '../keep.ts';
 import { go, place } from '../router.ts';
@@ -24,6 +24,14 @@ export function show(t: Turn) {
   if (all.size > 30) all.delete(all.keys().next().value!);
   answers.value = all;
 }
+
+/** The page of something said in a bad moment was left. It is held here no longer, and the engine shows it to nobody who comes back to its address. */
+export function putAway(id: string): boolean {
+  const t = answers.value.get(id); if (!t?.apart && t?.state !== 'care') return false;
+  const all = new Map(answers.value); all.delete(id); answers.value = all; void run({ do: 'putAway', turn: id }).catch(() => {}); return true;
+}
+/** Is this sentence still on its way to the engine? Then its answer comes to its page by itself. */
+export const onItsWay = async (id: string): Promise<boolean> => (await readAll<Sent>('sent:')).some((s) => s.id === id);
 
 /** Where a sentence was said, in the engine's words. */
 export function asGo(p: Place): Go | undefined {

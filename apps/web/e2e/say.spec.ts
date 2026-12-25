@@ -273,10 +273,14 @@ test('turning the phone with a long sentence in the bar measures it anew, withou
 });
 
 test('an address that leads nowhere opens the day', async ({ page }) => {
+  const title = page.getByRole('main').getByRole('heading', { level: 1 });   // of the page itself, and not of the one that is leaving: on a laptop the day also stands beside every other one
   await page.goto('/?demo#/nowhere');
   await expect(page.getByText('One review stands', { exact: false })).toBeVisible();
+  const day = (await title.textContent())!;
+  await page.evaluate(() => { location.hash = '#/notes'; });               // away from the day first: else the old page would pass for the new one
+  await expect(title).toHaveText('Notes');
   await page.evaluate(() => { location.hash = '#/note'; });                // a page that needs to know which one
-  await expect(page.getByText('One review stands', { exact: false })).toBeVisible();
+  await expect(title).toHaveText(day);
 });
 
 test('the numbers to call can be read, and tapped', async ({ page }) => {

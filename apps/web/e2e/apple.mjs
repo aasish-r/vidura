@@ -18,7 +18,7 @@ for (let i = 0; ; i++) {
   if (last?.end) break; if (i > 600) { say(false, 'it went through every opening', `the last word: ${JSON.stringify(last)}`); break; }
   if (last?.waits && calm.seconds >= STILL) { say(false, `opening ${last.n} stands still`, `nothing was asked for in ${STILL} seconds: ${JSON.stringify(last)}`); break; }
 }
-process.stdout.write(`${on}, the built app\n`); for (const x of told) if (x.wrong) say(false, `opening ${x.n}`, x.wrong);
-const open = told.filter((x) => x.open); say(open.length === OPENINGS, 'opened, answered, left and opened again', open.map((x) => `${x.open} ms`).join(', '));
+process.stdout.write(`${on}, the built app\n`); for (const x of told) if (x.waits) process.stdout.write(`      opening ${x.n} waits for ${x.waits}, ${(x.ms / 1000).toFixed(1)} s, threads: ${x.threads}\n`); for (const x of told) if (x.wrong) say(false, `opening ${x.n}`, x.wrong);
+const open = told.filter((x) => x.open); say(open.length === OPENINGS, 'opened, answered, left and opened again', open.map((x) => `${x.open} ms${x.threads > 1 ? ` with ${x.threads} threads` : ''}`).join(', '));
 const seen = told.filter((x) => x.ladder !== undefined), off = seen.find((x) => x.ladder !== 1);
 say(seen.length === OPENINGS - 1 && !off, 'what was said is there once, each time', seen.length === OPENINGS - 1 && !off ? '' : `${seen.map((x) => x.ladder).join(', ')} times${off ? `, and on the page stood: ${JSON.stringify(off.page)}` : ''}`); process.stdout.write(`      the page of tasks stood empty for ${seen.map((x) => `${x.empty} ms`).join(', ')}\n`); rmSync(home, { recursive: true, force: true }); await s.close(); process.exit(failed ? 1 : 0);

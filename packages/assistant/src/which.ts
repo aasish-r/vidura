@@ -1,12 +1,12 @@
 // Which medicine a sentence changes, if any. One rule: in doubt nothing about a medicine changes, and Vidura asks.
 // A dose ticked by mistake hides a missed one, and that is worse than a question too many. So a reading never decides here: the person's own words do.
-import { fold } from '@vidura/core';
+import { fold, latin } from '@vidura/core';
 import type { Deed } from './acts.ts';
 import { type DayPart, partOf } from './daywords.ts';
 import { clocked, digit, FROM_SIX, HOURS, MIDNIGHT, NOON, unsure } from './clock.ts';
 import { figures, isAmount } from './amount.ts';
 import type { Medicine } from './hands.ts';
-import { likeness } from './alike.ts';
+import { likeness, ownerOf } from './alike.ts';
 import { byMeal, mealed, plain } from './meals.ts';
 import { inEnglish } from './remedy.ts';
 import { leftOut, meant, namedIn, norm, saysMedicine, tookIt, unnamed } from './medicine.ts';
@@ -92,9 +92,13 @@ export function otherName(said: string): boolean {
 /** Several records of one medicine are one: by name, or because one record has two names. */
 const distinct = (list: Medicine[]): Medicine[] => { const out: Medicine[] = []; for (const m of list) if (!out.some((o) => o.id === m.id || fold(o.name) === fold(m.name))) out.push(m); return out; };
 
+/** "My" is never somebody else's. */
+export const MINE = /(?<!\p{L})(?:my|mine|meri|mera|mere|apni|apna|naa|enoda|mi|mis|minha|meu|ma|mon|mes|meine[nrms]?|mein|mia|mio|मेरी|मेरा|मेरे|अपनी|నా|என்)(?!\p{L}|\p{M})/iu;
+export const myOwn = (said: string): boolean => MINE.test(said) && ownerOf(said) === undefined;
+
 /** `near`: the medicine that was spoken of last, when the reading only says "it". `today`: no other day was said. */
 export function which(d: Pick<Deed, 'do' | 'what' | 'gloss' | 'measure' | 'money'>, said: string, all: Medicine[], o: { it: boolean; near?: Medicine; today: boolean }): Which {
-  if (!all.length || d.measure || d.money) return undefined; const marks = d.do === 'log' || d.do === 'done', noun = saysMedicine(said), named = namedIn(said, all), meds = all.filter((m) => !m.over);
+  if (!all.length || d.measure || d.money) return undefined; const marks = d.do === 'log' || d.do === 'done', noun = saysMedicine(said), named = namedIn(said, all), live = all.filter((m) => !m.over), own = myOwn(said) && !named.length ? live.filter((m) => ownerOf(m.name) === undefined) : [], meds = own.length ? own : live;
   const waits = meds.filter((m) => m.waits), due = meds.filter((m) => m.due), asks = (list: Medicine[]): Which => ({ ask: distinct(list.length ? list : waits.length ? waits : meds).slice(0, 5) });
   // Taken, and no name: with one medicine that has an hour today it is that one. With several it is asked, also when only one is due (#69): the other may have been taken early, and a wrong "taken" is worse than a question.
   const sure = (by: Medicine[], open: Medicine[]): Which => { const fit = distinct(by), left = leftOut(said), only = distinct(meds.filter((m) => m.doses?.length)); return fit.length === 1 ? { m: fit[0] } : fit.length ? asks(fit) : left ? ((x) => (x.length === 1 ? { m: x[0] } : asks(x)))(distinct(open)) : only.length === 1 && open.length ? { m: only[0] } : asks(open.length ? [...open, ...only] : []); };
@@ -114,9 +118,14 @@ export function which(d: Pick<Deed, 'do' | 'what' | 'gloss' | 'measure' | 'money
   if (!one && !named.length && otherName(said)) return undefined;
   if (marks && o.today && !one && !named.length) return sure([], due.length ? due : waits);
   const fit = distinct(named.length ? named : marks ? (o.today ? (due.length ? due : waits) : meds) : o.today && waits.length ? waits : meds);
-  return fit.length === 1 && (!one || fold(one.name) === fold(fit[0].name) || one.id === fit[0].id) ? { m: fit[0] } : asks(fit);
+  return fit.length === 1 && (!one || fold(one.name) === fold(fit[0].name) || one.id === fit[0].id) ? { m: fit[0] } : asks(one && fit.length === 1 ? [...fit, one] : fit);
 }
 /** A repair of what was said last: "no, at nine", "no, Eltroxin". It changes a medicine only when it starts as a repair and names nothing else. */
 export function repairs(said: string, what: string, all: Medicine[], strange: (w: string) => boolean): boolean {
   if (saysMedicine(said) || namedIn(said, all).length) return true; const rest = content(said), mine = tokens(what); return REPAIR.test(norm(said)) && rest.every((w) => mine.includes(w)) && (!rest.length || strange(rest.join(' ')));
 }
+/** Latin letters, small and without their marks. */
+export const unmarked = (w: string): string => latin(w).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const EVERY = /^(?:every|each|daily|ro[jz]\w*|har|cada|tod[oa]s|chaque|tous|jede[nrsm]?|taglich|ogni|tutti)$/;
+/** "Every" was said by the person, and not only written by a reader. */
+export const everySaid = (said: string): boolean => (said.match(/[\p{L}\p{M}]+/gu) ?? []).some((w) => EVERY.test(unmarked(w)));

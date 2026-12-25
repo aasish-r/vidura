@@ -5,6 +5,9 @@ import { addDays, type Day, dow } from '@vidura/core';
 import { bare } from './daywords.ts';
 import { dayOf, isTomorrow, LANGS, monthOf, MONTHS, TOMORROW } from './day-names.ts';
 export { dayOf, isTomorrow, monthOf };
+/** For what looks at a sentence once more beside these rules (left-behind.ts). */
+export { clocked } from './clock.ts';
+export { bare, daySaid, partOf } from './daywords.ts';
 import { resolveDay } from './days.ts';
 import { HOURS } from './clock.ts';
 import { later } from './later.ts';
@@ -47,16 +50,25 @@ const UNITED = re(`(?:${ONCE} )?(?:in )?${EV}(?: (?!WK|MO|YR)(\\S+))? (WK|MO|YR)
 const NTH = re(`(?:on )?(?:the |el |le |il |am |dia )?(\\d{1,2})(?:st|nd|rd|th|er)? (?:of |de |di |del |do |da )?${EV} MO|${EV} MO (?:on )?(?:the |el |le |il |dia |am )?(\\d{1,2})(?:st|nd|rd|th|er)|${EV} MO (?:ki |ke |ko )?(\\d{1,2}) (?:tareekh|tarikh|taareekh|tarik)(?: ko)?`), TURN = re(`(?:on )?(?:(?:every|each|har|jeden|ogni|cada|un) (?:other|alternate|second|2nd|doosre|dusre|zweiten|secondo)|alternate) (${DAY})`);
 /** What turns a day into something else than its date: "next Friday", "by Friday", "the Friday before". */
 const TURNS = /(?<!\p{L})(?:next|last|previous|past|by|before|until|till|after|since|from|ago|every|each|not|never|no|than|proximo|proxima|pasado|pasada|passado|passada|que vem|prochaine?|derniere?|nachsten?|letzten?|prossim[oa]|scors[oa]|bis|vor|nach|seit|ab|avant|apres|depuis|jusqu|des|antes|despues|depois|desde|ate|hasta|prima|dopo|fino|tak|se|pehle|baad|agle|agla|pichhl[ea]|varaku|munde|tarvata)(?!\p{L})/u;
+/** October and September in Portuguese and Italian, and two of the commonest English words: "take out 2 chairs", "set 4 plates". A month only where its day stands in front: "5 de out", "12 set" (#106). */
+const AWORD = /^(?:out|set)$/;
 /** The one day that a sentence says: a day of the week, tomorrow, or a date. Two of them, or one with a word that turns it, are none, and neither is a name: "Black Friday". */
 export function oneDay(raw: string, today: Day): { day: Day; as: string } | undefined {
-  const said = raw.normalize('NFC'), t = [...said.matchAll(/[\p{L}\p{M}]+|\d+/gu)].map((m) => m[0]), all: { day: Day; as: string }[] = []; if (TURNS.test(bare(said))) return undefined;
+  const said = raw.normalize('NFC'), t = [...said.replace(/(?<!\d)\d{1,2}:\d{2}(?!\d)/g, ' at ').matchAll(/[\p{L}\p{M}]+|\d+/gu)].map((m) => m[0]), all: { day: Day; as: string }[] = []; if (TURNS.test(bare(said))) return undefined;
   for (const [i, w] of t.entries()) {
-    const d = /^sat$/i.test(w) && /^ba?je/i.test(t[i + 1] ?? '') ? undefined : dayOf(w), b = bare(w), before = t[i - 1] ?? '', behind = t[i + 1] ?? '', month = b.length > 2 ? MONTHS().get(b) : undefined;
+    const d = /^sat$/i.test(w) && /^ba?je/i.test(t[i + 1] ?? '') ? undefined : dayOf(w), b = bare(w), before = t[i - 1] ?? '', behind = t[i + 1] ?? '', month = b.length > 2 && !(AWORD.test(b) && !/^(?:\d{1,2}|de|di|[ºª])$/i.test(before)) ? MONTHS().get(b) : undefined;
+    // "At 5 pm on March 14", "March the 14th": the figure behind the month is the day, where the one in front of it is an hour or there is none. "Le 1er mars 17h" stays the first.
+    const follows = /^\d{1,2}$/.test(behind) ? behind : /^the$/i.test(behind) && /^(?:st|nd|rd|th)$/.test(t[i + 3] ?? '') ? t[i + 2] : '', first = /^(?:on|at|am|pm|m|clock|baje|uhr|h|hrs?)$/i.test(before) || ![2, 3].some((k) => /^\d{1,2}$/.test(t[i - k] ?? ''));
     if (d && !d.many) { if (/^(?:sat|sun|wed|mar)$/i.test(w) && !/^(?:on|this)$/i.test(before)) return undefined; if (i && /^\p{Lu}/u.test(before) && i > 1) return undefined; all.push({ day: addDays(today, ((d.i - dow(today) + 7) % 7) || 7), as: ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][d.i] }); }
     else if (TOMORROW().has(b)) all.push({ day: addDays(today, 1), as: 'tomorrow' });
-    else if (month && (/^\d{1,2}$/.test(before) || /^(?:st|nd|rd|th|of|de)$/.test(before) || /^\d{1,2}$/.test(behind))) { const n = /^\d{1,2}$/.test(before) ? +before : /^\d{1,2}$/.test(t[i - 2] ?? '') ? +t[i - 2] : /^\d{1,2}$/.test(t[i - 3] ?? '') ? +t[i - 3] : +behind, day = n ? dateOf(n, month, today) : undefined; if (!day || /^\d{4}$/.test(behind)) return undefined; all.push({ day, as: day }); }
+    else if (month && (/^\d{1,2}$/.test(before) || /^(?:st|nd|rd|th|of|de|er|di|del|do|ten|te|[ºª]|tareekh|tarikh)$/i.test(before) || follows)) { const n = /^\d{1,2}$/.test(before) ? +before : follows && first ? +follows : /^\d{1,2}$/.test(t[i - 2] ?? '') ? +t[i - 2] : /^\d{1,2}$/.test(t[i - 3] ?? '') ? +t[i - 3] : +behind, day = n ? dateOf(n, month, today) : undefined; if (!day || /^\d{4}$/.test(behind)) return undefined; all.push({ day, as: day }); }
   }
   return all.length === 1 ? all[0] : undefined;
+}
+/** The answer to "which day": a date and nothing beside it. "5 January", "January 5th", "the 5th". */
+export function dateAlone(text: string, today: Day): Day | undefined {
+  const m = /^(?:on )?(?:the )?(?:(\d{1,2})(?:st|nd|rd|th)?(?: of)? (\p{L}{3,})|(\p{L}{3,}) (?:the )?(\d{1,2})(?:st|nd|rd|th)?|(\d{1,2})(?:st|nd|rd|th))$/iu.exec(text.trim()); if (!m) return undefined;
+  const name = m[2] ?? m[3], month = name ? monthOf(name) : undefined; return name && !month ? undefined : dateOf(+(m[1] ?? m[4] ?? m[5]), month, today);
 }
 const TILL = '(?:until|till|til|up to|hasta|ate|jusqu au|jusqu a|jusqu|bis|bis zum|fino al|fino a)';
 /** What says that it is not simply every day, when nothing above has used it: a week, a month, a day by its name, so many days, "alternate", "twice a week". */
@@ -70,10 +82,12 @@ export function dateOf(day: number, month: number | undefined, today: Day): Day 
 }
 const END = re(`${TILL} (?:the |el |le |il |zum |o |dia )?(?:(\\d{1,2})(?:st|nd|rd|th|er)?(?: (?:of |de )?(\\p{L}{3,}))?|(\\p{L}{3,}) (\\d{1,2})(?:st|nd|rd|th)?)(?: (\\d{4}))?|(\\d{1,2}) (?:tareekh|tarikh|(\\p{L}{3,})) tak`), LAST = re(`${TILL} (today|tonight|tomorrow|hoy|manana|hoje|amanha|heute|morgen|oggi|domani)|(aaj|kal) tak`);
 const DATED = /(?<=(?<!\p{L})(?:except|excluding|but|not|excepto|exceto|salvo|menos|sauf|außer|ausser|tranne|eccetto)(?: for)?(?: (?:on|el|le|la|il|am|em|na|no|den|dem))? )(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|(?:segunda|ter[cç]a|quarta|quinta|sexta)(?:-feira)?|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|(?:luned|marted|mercoled|gioved|venerd)[iì]|sabato|domenica),? (?=(?:(?:the|den|dem|dia|día|le|el|il) )?\d{1,2}(?:st|nd|rd|th|er|\.)? (?:(?:of|de) )?(?:jan|feb|f[eé]v|mar|m[aä]r|apr|abr|avr|may|mai|mag|jun|juin|giu|jul|juil|lug|aug|ago|ao[uû]|sep|set|oct|okt|out|ott|nov|dec|dez|dic|d[eé]c|ene|gen|jän)|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\p{L}* \d)/giu;
+/** "Sunday evenings" are all of them. */
+const EVENINGS = /(?<!\p{L})(?<!(?:every|each|and|or|to|next|this|last|,) )(?:on )?(?=(?:mon|tues|wednes|thurs|fri|satur|sun)day (?:mornings|afternoons|evenings|nights)(?!\p{L}))/giu;
 /** What the sentence says about its days, or nothing. Two answers that do not go together are `odd`. */
 export function rhythmIn(raw: string, today: Day): Said | undefined {
   // "Except Friday 1 January" is that one day, and not every Friday.
-  const said = raw.normalize('NFC').replace(DATED, '');
+  const said = raw.normalize('NFC').replace(DATED, '').replace(EVENINGS, 'every ');
   const at: { from: number; to: number }[] = [], many = new Set<number>(); let line = '';
   // Each word in small plain letters, and each day as one sign, with the place it came from.
   for (const m of said.matchAll(/[\p{L}\p{M}\p{N}:.]*[\p{L}\p{M}\p{N}]|[,&/–-]/gu)) { const d = /^sat$/i.test(m[0]) && /^\s+ba?je/i.test(said.slice(m.index + m[0].length)) ? undefined : dayOf(m[0]), plain = bare(m[0]).replace(/[^\p{L}\p{N}:.,&/–-]/gu, ''), w = d ? `D${d.i}` : /^[\s-]?ends?\b/i.test(said.slice(m.index + m[0].length)) ? plain : unitOf(plain) ?? plain; if (!w) continue; for (const x of w.split(' ')) { if (line) { line += ' '; at.push({ from: m.index, to: m.index }); } if (d?.many || (d && ALWAYS.test(bare(m[0])) && /(?:^| )los $/.test(line.endsWith(' ') ? line : `${line} `))) many.add(line.length); for (let i = 0; i < x.length; i++) at.push({ from: m.index, to: m.index + m[0].length }); line += x; } }

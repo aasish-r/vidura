@@ -1,6 +1,7 @@
 // "Is it ok to take 3 at once?" names nothing. Without the thing there is nothing to weigh, and the thing may be a medicine. So the phone asks: "Of what?"
 // No list of medicines settles this. These are the words that can stand in such a question and still name nothing: when nothing else is left, nothing was named.
-import { latin } from '@vidura/core';
+// Fetched when a sentence asks about an amount or a choice is weighed (`nothingNamed` in turn.ts). What comes with every opening of it is ask-back.ts. When it does not come nothing is weighed, and that is said.
+import { MONEY, mayAskOfNothing, split } from './ask-back.ts';
 
 const words = (s: string) => new Set(s.trim().split(/\s+/));
 const ALWAYS = 'ok okay pls please';
@@ -82,12 +83,10 @@ const EMPTY: Record<string, Set<string>> = Object.fromEntries(Object.entries({
 
 /** A small number, a half or a stand-in for a person names nothing. 5,000 is money, and money is a thing. */
 const COUNT = /^(?:\d{1,2}(?:[.,]5)?|\d\/\d|[½¼¾⅓⅔]|\d{1,2}-\d{1,2}|\d{1,2}(?:x|st|nd|rd|th)|(?:P|N)\d{1,2}(?:'s)?)$/;
-const split = (s: string) => latin(s).normalize('NFC').replace(/[’‘]/g, "'").match(/[\p{L}\p{M}\p{N}½¼¾⅓⅔][\p{L}\p{M}\p{N}'½¼¾⅓⅔]*(?:[/.,-]\d+)*/gu) ?? [];
 /** Is every word of this one that names nothing, in one of these languages? The text comes with its names hidden. */
 export const empty = (text: string): boolean => { const w = split(text); return Object.values(EMPTY).some((set) => w.every((x) => COUNT.test(x) || set.has(x.toLowerCase()) || set.has(x.toLowerCase().replace(/'\w*$/, '')))); };
 /** "Make i do am abi make i leave am", in a language nobody here has words for: the same few small words said twice, with a different one between them. To do or to leave, and no word of what. */
 export const leavesOpen = (text: string): boolean => { const w = split(text).map((x) => x.toLowerCase()), twice = new Set(w.filter((x, i) => w.indexOf(x) !== i)), once = w.filter((x) => !twice.has(x)); return w.length > 5 && twice.size > 1 && w.length - once.length >= 2 * once.length - 1 && once.length < 5 && w.every((x) => x.length < 6 && !/^[pn]\d/.test(x)); };
-const MONEY = /[₹$€£]|\b(?:rs|rupees?|dollars?|euros?|pounds?|quid|bucks|shillings?|bob)\b/i, WORD = /\p{L}/u;
 
 /** A choice that does not say what it is about. `what` and `gloss` are the reader's, `before` is the sentence before, and all come with names hidden. */
 export function nameless(a: { what: string; gloss: string }, said: string, before = ''): boolean {
@@ -96,16 +95,5 @@ export function nameless(a: { what: string; gloss: string }, said: string, befor
   // Nothing in the sentence: only the one before it can have named the thing. Else the reader found something, or found only "3 at once".
   return empty(said) ? !carried : Boolean(own) && empty(own) && !carried;
 }
-const ASKS = /[?？]\s*$|^\s*(?:should|shud|shall|can|could|may|is|are|do|would|kya|puedo|posso|kann|darf|soll|puis|je peux|est|boleh|bisa|apa|naweza|je|pwede|puwede|mag|kan|va bene|está|tá)\b|\b(?:kya|chahiye|sakt[aei]|mi|mı|mu|mü|ba|miyim|mıyım)\b/iu;
 /** The same, before any model has been asked: it asks, it speaks of an amount, and nothing in it is a thing. */
-export const asksOfNothing = (said: string): boolean => ASKS.test(latin(said)) && WORD.test(said) && !MONEY.test(said) && counts(said) && empty(said) && split(said).length > 1;
-/** Does it speak of an amount? Then the question is "Of what?", and otherwise "What is it about?" */
-export const counts = (said: string): boolean => split(said).some((x) => /\d|[½¼¾⅓⅔]/.test(x) && !/^[PN]\d/.test(x)) || /(?<!\p{L})(one|two|three|four|five|half|halves|double|twice|both|more|another|these|those|them|some|many|ek|do(?= (?:le|de|kha|aur|hi|ek|saath|sath|khila)\b)|teen|tin|chaar|aadh[aei]|dono|aur|inko|dos|tres|media|medio|mitad|dois|duas|três|meia|metade|deux|trois|demi|moitié|zwei|drei|halbe?n?|hälfte|due|tre|mezz[oa]|metà|prender\w+|twee|drie|halve|dua|tiga|setengah|mbili|tatu|nusu|dalawa\w*|tatlo\w*|kalahati\w*|iki|üç|yarı\p{L}*)(?!\p{L})/iu.test(latin(said));
-
-/** Two of them, and neither has a name: "the first one or the other one", "eta nebo na ota". */
-const PAIR = /(?<!\p{L})(?:first|second|other|former|latter|which|both|dono|pehl[aei]|doosr[aei]|dusr[aei])(?!\p{L})|(?<!\p{L})(?:this|yeh|ye|eta|ithu|idhu|idi|idu|eh)(?!\p{L}).+(?<!\p{L})(?:that|woh|wo|ota|athu|adhu|adi|adu|oh)(?!\p{L})|এটা.*ওটা|இது.*அது|ఇది.*అది|ಇದು.*ಅದು|ഇത.*അത/iu;
-const YES = /(?<!\p{L})(?:say yes|yes|haan|haa|decir que sí|dizer sim|dire oui|ja sagen|dire di sì)(?!\p{L})/iu;
-/** Which short question is asked back when nothing was named. */
-/** They ask about doing it. "Bring it up or keep quiet", and whatever no word here is known of, is asked what it is about: that fits every one of them. */
-const DOING = /(?<!\p{L})(?:do|go for|kar(?:un|oon|u|na|na|ein|en|lu|loon)?|hacer\p{L}*|hago|fazer|fa[cç]o|faire|fais|mach\p{L}*|tun|fare|faccio|pann\p{L}*|cheyy\p{L}*|maad\p{L}*|korbo)(?!\p{L})|செய்|చేయ|ಮಾಡ|করব|कर/iu, SPEAKS_UP = /(?<!\p{L})(?:bring|say|tell|mention|speak|talk|quiet|silent)(?!\p{L})/iu;
-export const askBack = (said: string): 'whichTwo' | 'yesToWhat' | 'ofWhat' | 'doWhat' | 'whatAbout' => (PAIR.test(said) ? 'whichTwo' : YES.test(said) && !/(?<!\p{L})(?:no|nahi|na)(?!\p{L})/iu.test(said) ? 'yesToWhat' : counts(said) ? 'ofWhat' : DOING.test(said) && !SPEAKS_UP.test(said) ? 'doWhat' : 'whatAbout');
+export const asksOfNothing = (said: string): boolean => mayAskOfNothing(said) && empty(said) && split(said).length > 1;

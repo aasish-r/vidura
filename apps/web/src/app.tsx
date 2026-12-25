@@ -44,8 +44,9 @@ const SCREENS: { [K in Exclude<PlaceName, Left>]: ScreenFor<K> } = {
   track: TrackScreen, goal: GoalScreen, line: LineScreen, entries: EntriesScreen, haveOwe: HaveOweScreen, health: HealthScreen,
 };
 
-/** One thing's page never becomes another's: an open form or an Undo would then act on the wrong record. */
-const keyOf = (at: Place) => ('id' in at ? `${at.to} ${at.id}` : at.to);
+/** On a wide page the week stands beside every day, so choosing one is no other page.
+ *  One thing's page never becomes another's: an open form or an Undo would then act on the wrong record. */
+const keyOf = (at: Place) => (wide.value && (at.to === 'today' || at.to === 'day') ? 'beside the week' : 'id' in at ? `${at.to} ${at.id}` : at.to);
 /** A page that has nothing to show after this long comes all the same. */
 const LONGEST = 1000;
 /** What may show a number, a key or a code goes the moment it is left. */
@@ -67,7 +68,7 @@ function Screens() {
   </>;
 }
 function Screen({ at }: { at: Place }) {
-  if (wide.value && (at.to === 'today' || at.to === 'day')) return <WeekScreen day={at.to === 'day' ? at.day : undefined} />;
+  if (wide.value && (at.to === 'today' || at.to === 'day')) return <WeekScreen day={at.to === 'day' ? at.day : undefined} beside />;
   const Here = SCREENS[at.to as keyof typeof SCREENS] as FunctionComponent<{ at: Place }>;
   return <Here key={keyOf(at)} at={at} />;
 }

@@ -51,6 +51,8 @@
   .say textarea { min-height: 52px; border-radius: 26px; padding: 15px 22px 14px; font-size: 1rem; }
   .speak { width: 52px; height: 52px; border-radius: 26px; }
   .say.open { box-shadow: 0 0 0 1px var(--rule); }
+  /* Beside the day stands one column, and the bar stands under it with the same edges. */
+  :root:not([data-text='large']):has(.laptop main .page-in > .back-bar) .say { margin-inline: calc(max(0px, (100% - 1360px) / 2) + 404px) auto; max-width: 672px; }
 }
 [data-text='large'] .laptop { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
 [data-text='large'] .laptop .columns { grid-template-columns: minmax(0, 1fr); }

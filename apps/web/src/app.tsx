@@ -11,6 +11,7 @@ import { LoadAgain } from './parts/load-again.tsx';
 import { Button, Forget } from './parts/words.tsx';
 import { useLock } from './screens/keys/gate.tsx';
 import { go, over, place, uncover } from './router.ts';
+import { askingInvite, invited } from './invited.ts';
 import type { Place, PlaceName } from './routes.ts';
 import { beginning } from './say/first.ts';
 import { draft } from './say/draft.ts';
@@ -19,6 +20,7 @@ import { BellScreen } from './screens/bell/bell.tsx';
 import { DayScreen, NightScreen } from './screens/day/day.tsx';
 import { SaidScreen, WordsScreen } from './screens/day/said.tsx';
 import { FirstMinute } from './screens/first/first.tsx';
+import { InvitePage } from './screens/first/invite.tsx';
 import { AskedCard, CameBack } from './screens/keys/asked.tsx';
 import { DeviceScreen, DevicesScreen } from './screens/keys/devices.tsx';
 import { EnterScreen, LinkScreen } from './screens/keys/link.tsx';
@@ -119,7 +121,7 @@ const Emptied = ({ line }: { line: string }) => (
 );
 
 export function App() {
-  const at = place.value, first = beginning.value, open = over.value && !draft.value && !first, faded = open && !byKeys.value, laptop = wide.value && !first;
+  const at = place.value, first = beginning.value, asks = askingInvite.value && !!invited.value && at.to !== 'enter' && at.to !== 'link', open = over.value && !draft.value && !first, faded = open && !byKeys.value, laptop = wide.value && !first && !asks;
   const trouble = status.value?.trouble;
   useSameField();
   if (emptied.value !== undefined) return <Emptied line={emptied.value} />;
@@ -133,10 +135,10 @@ export function App() {
   return (
     <>
       {wide.value && <SayBar key="bar" />}
-      <div key="page" class={`${laptop ? 'laptop' : 'phone'}${first ? ' beginning' : ''}${faded ? ' faded' : ''}`} inert={faded} onFocusIn={() => { if (open) uncover(); }}>
+      <div key="page" class={`${laptop ? 'laptop' : 'phone'}${first || asks ? ' beginning' : ''}${faded ? ' faded' : ''}`} inert={faded} onFocusIn={() => { if (open) uncover(); }}>
         {laptop && <header key="words"><span class="wordmark">Vidura</span><Words /></header>}
         {laptop && <section key="day" class="day-side" aria-label="The day"><Safe of={at}><DayScreen at={at.to === 'day' ? at : { to: 'today' }} /></Safe></section>}
-        <main key="main">{tookBack.value && !first && <p class="undone took-back" dir="auto">{tookBack.value}</p>}<CannotShow />{first ? <Safe key="first"><FirstMinute /></Safe> : <><CameBack /><AskedCard /><Safe key="screen" of={at}><Screens /></Safe></>}</main>
+        <main key="main">{tookBack.value && !first && !asks && <p class="undone took-back" dir="auto">{tookBack.value}</p>}<CannotShow />{asks ? <Safe key="invite"><InvitePage /></Safe> : first ? <Safe key="first"><FirstMinute /></Safe> : <><CameBack /><AskedCard /><Safe key="screen" of={at}><Screens /></Safe></>}</main>
       </div>
       <Announcer key="heard" />
       {!wide.value && <SayBar key="bar" />}

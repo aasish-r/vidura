@@ -52,23 +52,26 @@ What is read may only serve what the person sees in the app; no advertising, no 
 
 **For us that means:** a title that goes to a model with the person's sentence is such a handing on. It needs its own words on "What leaves this device" and on the privacy page, and it happens only after the yes to the model. **As it is on Android today:** a title goes along in two cases, when an event clashes with a choice that is weighed, and when it answers a question about the records. Names and numbers are swapped, and it needs the yes to the model. For what a browser reads from Google I advise that no title goes at all, and the fact says "something in the calendar" instead. The security reviewer decides.
 
-## One question for the lead: a third project?
+## One question for the lead: a project of its own at Google
 
-[google.md](google.md) (P1) has two projects at Google, *Vidura mail* and *Vidura sign-in*, and "no third one for now". The calendar fits into neither:
+There is one project for signing in, *Vidura sign-in*. The one for bank mail rests with [#142](https://github.com/aasish-r/vidura/issues/142).
 
 | Where | What happens |
 | --- | --- |
-| Into *Vidura mail* | Stopping the calendar ends mail too: taking a leave back takes back [everything given to that project](https://developers.google.com/identity/protocols/oauth2/javascript-implicit-flow). Both share the same 100 people. And the calendar waits for the heavier check of mail |
-| Into *Vidura sign-in* | Signing in has no warning page and no limit today. With a sensitive leave beside it, Google says that exhausting the 100 can "[cause Google sign-in to be disabled](https://support.google.com/cloud/answer/13463817)" |
-| **A project of its own, *Vidura calendar*** | Stopping ends only the calendar, it has its own 100, and it can be checked soon and alone. **I advise this one.** It has a web client only, so P1's reason against a third one (an Android app may stand in one project only) does not apply |
+| Into *Vidura sign-in* | Signing in has no warning page and no limit today. With a sensitive leave beside it, Google says that exhausting the 100 can "[cause Google sign-in to be disabled](https://support.google.com/cloud/answer/13463817)". And whoever stops the calendar [takes back everything given to that project](https://developers.google.com/identity/protocols/oauth2/javascript-implicit-flow) |
+| **A project of its own, *Vidura calendar*** | Stopping ends only the calendar, it has its own 100, and it can be checked alone. **I advise this one** |
 
-It is a third *project* and no third *way*: the code goes P1's road.
+It is a second *project* and no other *way*: the page goes to Google and back as it was built for bank mail.
 
 ## How the browser asks
 
-P1's way (decision 170): the whole page goes to Google and comes back to one address of ours with the leave behind the `#`, which no browser sends to a server. The leave lasts about an hour, is kept nowhere, and goes when the calendar is read. Google calls this way "[strongly discouraged](https://developers.google.com/identity/protocols/oauth2/javascript-implicit-flow)" for new pages; the other two are worse for us, for the reasons in P1's page. If Google ends it, the button in the browser stops, and the phone goes on.
+The way that was built for bank mail and rests now: the whole page goes to Google and comes back to one address of ours with the leave behind the `#`, which no browser sends to a server. The leave lasts about an hour, is kept nowhere, and goes when the calendar is read. Google calls this way "[strongly discouraged](https://developers.google.com/identity/protocols/oauth2/javascript-implicit-flow)" for new pages; the other two need either a secret on our server or Google's own script on our page. If Google ends it, the button in the browser stops, and the phone goes on.
 
 **What follows for a person:** a browser reads when they tap, and not by itself. The page says when that was: "Read today at 09:40", with "Read again".
+
+## Which hours are taken
+
+[#143](https://github.com/aasish-r/vidura/issues/143) shows a plan before and after a new yes, so it needs the hours that are gone, day by day. An event is a happening like any other, so the plan sees it without a second list: the phone reads 90 days ahead, `strip` in `answers/rows.ts` gives the taken and the free part of a day, and a choice that is weighed names the clash. An event for a whole day, such as a birthday, takes no hours, because nobody can tell a birthday from a day off by its title. In a browser the same 90 days are asked for.
 
 ## Phone and browser together
 

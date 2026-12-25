@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Day } from '@vidura/core';
+import { strip } from '../src/answers/rows.ts';
 import { file } from '../src/deeds.ts';
 import { createEngine } from '../src/host.ts';
 import type { Fact } from '../src/phone.ts';
@@ -56,4 +57,8 @@ test('in the week it is marked as the calendar’s, and it is no block that can 
 test('whatever a sentence was read as, the record of an event is not written to', async () => {
   const p = await person(), c = p.e.ctx(), deed = (x: object) => file(c, [{ what: '', when: {}, ...x } as never], 'said1', 'INR'), ids = (x: object) => deed(x).recs.map((r) => r.id).filter((id) => id.startsWith('cal:'));
   for (const x of [{ do: 'move', id: 'cal:b', when: { day: '2026-12-31' } }, { do: 'drop', id: 'cal:b' }, { do: 'done', id: 'cal:b' }, { do: 'correct', id: 'cal:b', what: 'Another name' }]) assert.deepEqual(ids(x), [], x.do);
+});
+test('six weeks ahead the hours of an event are taken, and a birthday takes none', async () => {
+  const p = await person([ev('far', '2027-02-08T10:00', '2027-02-08T12:30', 'Workshop'), { id: 'b', title: 'Amma’s birthday', calendar: 'Work', day: '2027-02-09', last: '2027-02-09' }]), taken = (d: Day) => Math.round(strip(p.e.ctx(), d).parts.filter((x) => x.kind === 'own').reduce((n, x) => n + x.share * 1440, 0));
+  assert.deepEqual(['2027-02-08', '2027-02-09', '2027-02-10'].map((d) => taken(d as Day)), [150, 0, 0]);
 });

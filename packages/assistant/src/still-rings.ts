@@ -6,12 +6,15 @@ import { KIN, ownerOf } from './alike.ts';
 import type { Answer, Hands, Medicine } from './hands.ts';
 import { say, type Voice } from './lines.ts';
 import { ended, namedIn } from './medicine.ts';
-import { lineOf, offTill, silentTill, stood, timesOf } from './silent.ts';
+import { clockOf, lineOf, offTill, ringsOn, same, silentTill } from './silent.ts';
 
 const END = ['End the reminder for {thing}', '{thing} ka reminder band karein', 'Terminar el recordatorio de {thing}', 'Encerrar o lembrete de {thing}', 'Arrêter le rappel de {thing}', 'Erinnerung an {thing} beenden', 'Chiudere il promemoria di {thing}'];
 const STILL = ['{thing} rings at {at} as before.', '{thing} pehle ki tarah {at} par bajegi.', '{thing} suena a las {at} como antes.', '{thing} toca às {at} como antes.', '{thing} sonne à {at} comme avant.', '{thing} klingelt wie bisher um {at}.', '{thing} suona alle {at} come prima.'];
-/** "Metformin rings at 20:00 as before.", or until when it is off. */
-const ringsStill = (m: Medicine, h: Hands, v: Voice): string => { const off = silentTill(m, h); return off ? offTill(m, off, h, v) : lineOf(STILL, v, { thing: m.name, at: timesOf(m, h) }) + stood(m, h, v); };
+/** "Metformin rings at 20:00 as before.", or until when it is off. It is the line of `ringsOn` without "I changed nothing.", and with all that stands behind it there. */
+const ringsStill = (m: Medicine, h: Hands, v: Voice): string => {
+  const off = silentTill(m, h); if (off) return offTill(m, off, h, v); const times = [...new Set(same(m, h.me.medicines ?? []).filter((y) => y.at).map((y) => clockOf(h, y.at!)))].sort().join(', ');
+  return lineOf(STILL, v, { thing: m.name, at: times }) + ringsOn(m, h, v).slice(say('ringsOn', { thing: m.name, times }, v).length);
+};
 /** Somebody has died, said of the word right before it. Between the two only a small word may stand: "the plant Amma gave me died" is about a plant, and "Amma's sister died" about her sister. */
 const DIED = "(?:died|passed (?:away|on)|is no more|expired|guzar gay[aei]|chal bas[aei]|nahi rah[aei]|muri[oó]|falleci[oó]|morreu|faleceu|est (?:morte?|d[eé]c[eé]d[eé]e?)|ist (?:gestorben|verstorben)|[eè] mort[ao]|[eè] mancat[ao])";
 const SMALL = "(?:(?:has|had|have|just|sadly|suddenly|peacefully|today|yesterday|also|now|ji|last|night|this|morning|evening|a|ha|ab|aaj|kal|heute|gestern|hier|ayer|hoy|ontem|hoje|ieri|oggi)\\s+){0,4}";

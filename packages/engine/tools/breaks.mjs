@@ -1365,7 +1365,7 @@ const BREAKS = [
   ['"do not stop it" is asked whether it ends for good (067)', 'packages/assistant/src/still-rings.ts', '!g.hear(said, m.name).not && ', '', 'still-rings', 'asked nothing'],
   ['after a death it is asked again and again (067)', 'packages/engine/src/turns.ts', 'y.key === \'over\' &&', 'y.key === \'never\' &&', 'still-rings', 'asked once'],
   ['a dream of a death offers to end a medicine (067)', 'packages/assistant/src/still-rings.ts', '!who.length || UNSURE.test(s)', '!who.length', 'still-rings', 'no death, or not theirs'],
-  ['whoever is named near a death has died (067)', 'packages/assistant/src/still-rings.ts', '\\s+${SMALL}${DIED}', '(?:\\s+\\S+){0,5}\\s+${DIED}', 'still-rings', 'no death, or not theirs'],
+  ['whoever is named near a death has died (067)', 'packages/assistant/src/still-rings.ts', '\\\\s+${SMALL}${DIED}', '(?:\\\\s+\\\\S+){0,5}\\\\s+${DIED}', 'still-rings', 'no death, or not theirs'],
   ['what was bought is said to ring (067)', 'packages/assistant/src/still-rings.ts', '!touched(a, m)', 'true', 'still-rings', 'gets no line more'],
   ['two things that were cancelled are "both kept" (068)', 'packages/assistant/src/confirm.ts', '[\'move\', \'done\', \'drop\', \'forget\'].includes(d.do)', '[\'move\', \'done\'].includes(d.do)', 'still-rings', 'said as they were done'],
   ['what is not on the list is lost beside what was done (068)', 'packages/assistant/src/turn.ts', 'if (p.absent && p.deeds.length && a.line)', 'if (false)', 'still-rings', 'said as they were done'],

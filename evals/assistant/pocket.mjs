@@ -1,7 +1,7 @@
 // Small open models that could run on a phone or a laptop, asked on this machine and nowhere else: a server of llama.cpp has to be listening on 127.0.0.1:8088 (pocket/up.sh starts one). No key, no net, no money. Invented sentences only.
 // Nothing in packages/ knows them. The page is docs/decisions/185-a-reader-in-the-pocket.md.
 // node evals/assistant/pocket.mjs narrow --as gemma-4-e2b [--take 5]     job B: only "what is to be done or was promised, for whom, by when, does it ring, or: I am not sure"
-// node evals/assistant/pocket.mjs whole --as gemma-4-e2b [--part 1/2]    job A: today's whole reading, today's own instructions. Written like the answers of ask.mjs, so exam.mjs --ways pocket-... scores it
+// node evals/assistant/pocket.mjs whole --as gemma-4-e2b [--part 1/2]    job A: today's whole reading, today's own instructions. `took` is the wait: the clock of the exam is left out, because these machines are no phone. Written like the answers of ask.mjs, so exam.mjs --ways pocket-... scores it
 // node evals/assistant/pocket.mjs score [--show gemma-4-e2b]             the narrow job again from the saved answers
 import fs from 'node:fs';
 import { body } from '../../packages/assistant/src/relay.ts';
@@ -9,7 +9,8 @@ import { question } from './ask.mjs';
 import { must, reading, sentences } from './cases.mjs';
 import { nameless, fits as formed } from './makers.mjs';
 import { at, world } from './phone.mjs';
-import { fits, score } from './score.mjs';
+import { score } from './score.mjs';
+import { widened } from './ways.mjs';
 
 const HERE = 'http://127.0.0.1:8088/v1/chat/completions';
 /** One question at a time, as on a phone. The form of the answer is held by the server, letter by letter. The same answer each time: no lot is drawn. */
@@ -90,6 +91,6 @@ if (process.argv[1]?.endsWith('pocket.mjs')) {
   if (args[0] === 'whole') {
     const [part, of] = opt('part', '1/1').split('/').map(Number), f = at(`trials/ways-pocket-${as}${of > 1 ? `-${part}` : ''}.jsonl`), way = `pocket-${as}`, had = new Set(fs.existsSync(f) ? fs.readFileSync(f, 'utf8').trim().split('\n').map((l) => JSON.parse(l).q) : []), want = [];
     for (const c of sentences('')) await reading(c, async (job, input) => { if (job === 'understand') want.push({ id: c.id, input, q: question(job, input) }); return { ok: false, why: 'offline' }; });
-    for (const x of (take ? want.slice(0, take) : want).filter((_, i) => i % of === part - 1)) { if (had.has(x.q)) continue; had.add(x.q); const b = body('understand', x.input), r = await ask(nameless(b.system[0].text), nameless(b.messages[0].content), b.output_config.format.schema, b.max_tokens); fs.appendFileSync(f, `${JSON.stringify({ way, job: 'understand', id: x.id, q: x.q, round: 0, ...r, tries: 1 })}\n`); }
+    for (const x of (take ? want.slice(0, take) : want).filter((_, i) => i % of === part - 1)) { if (had.has(x.q)) continue; had.add(x.q); const b = body('understand', x.input), r = await ask(nameless(b.system[0].text), nameless(b.messages[0].content), b.output_config.format.schema, b.max_tokens), { ms: took, ...rest } = r; if (rest.out) rest.out = widened(rest.out); fs.appendFileSync(f, `${JSON.stringify({ way, job: 'understand', id: x.id, q: x.q, round: 0, ...rest, took, tries: 1 })}\n`); }
   }
 }

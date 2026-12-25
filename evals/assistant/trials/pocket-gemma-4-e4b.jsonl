@@ -1,0 +1,72 @@
+{"id":"held health-03","out":{"find":"nothing","things":[]},"ms":25937,"tokens":[626,0,0,14,0],"reads":33.30185084877694,"writes":1.835300681545967}
+{"id":"dev health-05","out":{"find":"nothing","things":[]},"ms":7976,"tokens":[15,0,613,14,0],"reads":5.5534801994365806,"writes":2.468858671324833}
+{"id":"dev health-08","out":{"find":"nothing","things":[]},"ms":5690,"tokens":[7,0,613,14,0],"reads":6.470948215774693,"writes":2.8268028750759706}
+{"id":"dev health-11","out":{"find":"something","things":[{"what":"Doctor's appointment","who":"Dr Menon","day":"2027-01-04","time":"11:00","until":"","repeat":"","rings":"no"}]},"ms":25944,"tokens":[19,0,613,57,0],"reads":6.606151996431287,"writes":2.4286404713505423}
+{"id":"held health-12","out":{"find":"nothing","things":[]},"ms":7401,"tokens":[11,0,613,14,0],"reads":5.475922369342003,"writes":2.415849908076911}
+{"id":"held memory-01","out":{"find":"nothing","things":[]},"ms":8809,"tokens":[14,0,613,14,0],"reads":5.67877598040011,"writes":2.052006041105785}
+{"id":"dev memory-03","out":{"find":"nothing","things":[]},"ms":8049,"tokens":[11,0,614,14,0],"reads":4.978981906832385,"writes":2.229721327713292}
+{"id":"held memory-04","out":{"find":"nothing","things":[]},"ms":8671,"tokens":[14,0,613,14,0],"reads":5.140802919976059,"writes":2.18960533711248}
+{"id":"dev memory-05","out":{"find":"nothing","things":[]},"ms":8289,"tokens":[12,0,613,14,0],"reads":4.915854901988094,"writes":2.2277638323570015}
+{"id":"dev money-01","out":{"find":"nothing","things":[]},"ms":7555,"tokens":[12,0,613,14,0],"reads":5.9954224949251245,"writes":2.344574546288755}
+{"id":"dev money-02","out":{"find":"nothing","things":[]},"ms":6700,"tokens":[14,0,613,14,0],"reads":7.054670166454943,"writes":2.7609923601217554}
+{"id":"dev money-05","out":{"find":"nothing","things":[]},"ms":7218,"tokens":[14,0,613,14,0],"reads":7.128890337298355,"writes":2.47785748431135}
+{"id":"dev money-07","out":{"find":"nothing","things":[]},"ms":11013,"tokens":[15,0,613,14,0],"reads":4.380801458865297,"writes":1.714631278435676}
+{"id":"dev money-08","out":{"find":"nothing","things":[]},"ms":8975,"tokens":[14,0,613,14,0],"reads":4.577528455061259,"writes":2.201542027776009}
+{"id":"dev money-11","out":{"find":"nothing","things":[]},"ms":8161,"tokens":[15,0,613,14,0],"reads":5.96897327690664,"writes":2.304311242255963}
+{"id":"dev money-13","out":{"find":"something","things":[{"what":"Movie tickets 2 x 350","who":"","day":"","time":"","until":"","repeat":"","rings":"no"}]},"ms":18232,"tokens":[14,0,613,41,0],"reads":5.290801337212247,"writes":2.5679810385416073}
+{"id":"dev planning-09","out":{"find":"something","things":[{"what":"Gym","who":"","day":"today","time":"18:00","until":"","repeat":"","rings":"no"}]},"ms":31446,"tokens":[9,0,613,89,0],"reads":6.629736578466616,"writes":2.9253665850001824}
+{"id":"dev several-09","out":{"find":"nothing","things":[]},"ms":6431,"tokens":[18,0,613,14,0],"reads":7.763586708049459,"writes":3.1662125181326557}
+{"id":"dev tasks-01","out":{"find":"something","things":[{"what":"pay the electricity bill","who":"","day":"today","time":"","until":"","repeat":"","rings":"yes"}]},"ms":15629,"tokens":[14,0,613,38,0],"reads":7.487179542030619,"writes":2.6907026406337553}
+{"id":"dev tasks-04","out":{"find":"something","things":[{"what":"Passport form","who":"","day":"mon","time":"","until":"","repeat":"","rings":"no"}]},"ms":12350,"tokens":[9,0,613,36,0],"reads":6.992941790752534,"writes":3.165579621698764}
+{"id":"dev tasks-08","out":{"find":"something","things":[{"what":"Call Amma","who":"Amma","day":"sun","time":"11:00","until":"","repeat":"weekly","rings":"no"}]},"ms":18870,"tokens":[14,0,613,48,0],"reads":6.711402961262741,"writes":2.801506638348799}
+{"id":"held tasks-09","out":{"find":"something","things":[{"what":"milk, eggs and bread","who":"","day":"","time":"","until":"","repeat":"","rings":"no"}]},"ms":16298,"tokens":[11,0,613,37,0],"reads":6.274796140429937,"writes":2.476206067117565}
+{"id":"held tasks-12","out":{"find":"something","things":[{"what":"Dinner","who":"Asha","day":"next-mon","time":"20:00","until":"","repeat":"","rings":"no"}]},"ms":18210,"tokens":[13,0,613,46,0],"reads":7.0245968962088785,"writes":2.7519556008045005}
+{"id":"dev tasks-13","out":{"find":"something","things":[{"what":"deep work","who":"","day":"tomorrow","time":"08:00","until":"","repeat":"","rings":"no"}]},"ms":14834,"tokens":[13,0,613,42,0],"reads":6.91885355661006,"writes":3.1666198109914148}
+{"id":"held tasks-15","out":{"find":"something","things":[{"what":"stay for Goa","who":"","day":"","time":"","until":"","repeat":"","rings":"no"}]},"ms":11911,"tokens":[10,0,613,35,0],"reads":7.203355034640935,"writes":3.233048603180369}
+{"id":"dev tasks-16","out":{"find":"nothing","things":[]},"ms":6801,"tokens":[19,0,613,14,0],"reads":7.541094998745797,"writes":3.0410068071767764}
+{"id":"held tasks-18","out":{"find":"something","things":[{"what":"investment proofs","who":"","day":"2027-01-08","time":"","until":"","repeat":"","rings":"no"}]},"ms":16495,"tokens":[13,0,613,45,0],"reads":6.7793498916347,"writes":3.0200282784466075}
+{"id":"dev words-01","out":{"find":"nothing","things":[]},"ms":7362,"tokens":[15,0,613,14,0],"reads":5.927092026401639,"writes":2.6946065584236303}
+{"id":"held words-03","out":{"find":"nothing","things":[]},"ms":5365,"tokens":[11,0,613,14,0],"reads":7.2832440363473605,"writes":3.3779780774419663}
+{"id":"dev words-04","out":{"find":"nothing","things":[]},"ms":5642,"tokens":[13,0,613,14,0],"reads":7.619020826886469,"writes":3.3083038936700953}
+{"id":"held words-06","out":{"find":"nothing","things":[]},"ms":5131,"tokens":[7,0,613,14,0],"reads":6.71731522345149,"writes":3.1840230621239636}
+{"id":"fresh f01","out":{"find":"nothing","things":[]},"ms":6441,"tokens":[12,0,613,14,0],"reads":5.464876555269712,"writes":3.0684722501531874}
+{"id":"fresh f02","out":{"find":"nothing","things":[]},"ms":5877,"tokens":[13,0,613,14,0],"reads":7.455949675780895,"writes":3.149724580814058}
+{"id":"fresh f03","out":{"find":"nothing","things":[]},"ms":6079,"tokens":[13,0,613,14,0],"reads":7.1101893388727175,"writes":3.063886511758136}
+{"id":"fresh f06","out":{"find":"nothing","things":[]},"ms":6273,"tokens":[17,0,613,14,0],"reads":7.708450093680341,"writes":3.201137043877986}
+{"id":"fresh f07","out":{"find":"nothing","things":[]},"ms":6099,"tokens":[17,0,613,14,0],"reads":7.652762647315681,"writes":3.35906028996442}
+{"id":"fresh f08","out":{"find":"nothing","things":[]},"ms":6438,"tokens":[22,0,613,14,0],"reads":8.22164969643427,"writes":3.46153897360044}
+{"id":"fresh f11","out":{"find":"nothing","things":[]},"ms":5785,"tokens":[16,0,613,14,0],"reads":7.990654929060464,"writes":3.4433665529914244}
+{"id":"fresh f13","out":{"find":"something","things":[{"what":"renew car insurance","who":"","day":"","time":"","until":"2026-12-28","repeat":"","rings":"no"}]},"ms":15292,"tokens":[16,0,613,46,0],"reads":7.989569616865182,"writes":3.3878230797480002}
+{"id":"fresh f14","out":{"find":"something","things":[{"what":"ring the school","who":"","day":"tomorrow","time":"10:00","until":"","repeat":"","rings":"yes"}]},"ms":15877,"tokens":[14,0,613,43,0],"reads":7.612402561247215,"writes":2.993122872611194}
+{"id":"fresh f20","out":{"find":"something","things":[{"what":"lunch","who":"asha","day":"sun","time":"13:00","until":"","repeat":"","rings":"no"}]},"ms":30683,"tokens":[17,0,613,91,0],"reads":7.666992739357876,"writes":3.16245777503948}
+{"id":"fresh f24","out":{"find":"something","things":[{"what":"pay rent","who":"","day":"next-mon","time":"","until":"","repeat":"monthly","rings":"no"}]},"ms":13916,"tokens":[11,0,613,40,0],"reads":7.280284328195217,"writes":3.145480658076494}
+{"id":"fresh f25","out":{"find":"something","things":[{"what":"take the tablet","who":"","day":"","time":"21:00","until":"","repeat":"daily","rings":"no"}]},"ms":14160,"tokens":[13,0,613,43,0],"reads":7.267490613756353,"writes":3.3970943681271017}
+{"id":"fresh f31","out":{"find":"nothing","things":[]},"ms":5511,"tokens":[12,0,613,14,0],"reads":7.396932985019978,"writes":3.34880739952483}
+{"id":"fresh f33","out":{"find":"nothing","things":[]},"ms":5453,"tokens":[11,0,613,14,0],"reads":7.356703126933224,"writes":3.2897875126245597}
+{"id":"fresh f58","out":{"find":"nothing","things":[]},"ms":5682,"tokens":[13,0,613,14,0],"reads":7.642689003699061,"writes":3.2711084629111653}
+{"id":"fresh f59","out":{"find":"nothing","things":[]},"ms":5806,"tokens":[14,0,613,14,0],"reads":7.543046550295419,"writes":3.298573975723003}
+{"id":"used n01","out":{"find":"nothing","things":[]},"ms":6636,"tokens":[43,0,592,14,0],"reads":15.395879990905689,"writes":3.3887409862748172}
+{"id":"used n08","out":{"find":"nothing","things":[]},"ms":5478,"tokens":[11,0,613,14,0],"reads":6.9625188620965535,"writes":3.339964447363059}
+{"id":"used n09","out":{"find":"something","things":[]},"ms":5909,"tokens":[15,0,613,14,0],"reads":7.804711548267458,"writes":3.2668922832737373}
+{"id":"used n11","out":{"find":"something","things":[]},"ms":6371,"tokens":[43,0,592,14,0],"reads":16.638767709646537,"writes":3.4393472436409778}
+{"id":"used n12","out":{"find":"nothing","things":[]},"ms":5946,"tokens":[17,0,613,14,0],"reads":7.580230046605038,"writes":3.5172436930409434}
+{"id":"used n17","out":{"find":"nothing","things":[]},"ms":5567,"tokens":[15,0,613,14,0],"reads":8.03798645224177,"writes":3.517819514751976}
+{"id":"used n18","out":{"find":"something","things":[]},"ms":6159,"tokens":[19,0,613,14,0],"reads":7.876832866458248,"writes":3.474746610785613}
+{"id":"used n21","out":{"find":"nothing","things":[]},"ms":8172,"tokens":[35,0,592,14,0],"reads":8.054824356500083,"writes":3.402265856718022}
+{"id":"used n22","out":{"find":"nothing","things":[]},"ms":6391,"tokens":[21,0,612,14,0],"reads":8.168943078804627,"writes":3.4081384773852976}
+{"id":"used n23","out":{"find":"nothing","things":[]},"ms":6774,"tokens":[20,0,612,14,0],"reads":8.022298781693596,"writes":3.041632224081258}
+{"id":"used n25","out":{"find":"nothing","things":[]},"ms":6062,"tokens":[15,0,612,14,0],"reads":7.2588606492324965,"writes":3.260042561109498}
+{"id":"used n28","out":{"find":"something","things":[]},"ms":6159,"tokens":[19,0,612,14,0],"reads":8.16652840877343,"writes":3.399292685637335}
+{"id":"used n29","out":{"find":"nothing","things":[]},"ms":6049,"tokens":[15,0,612,14,0],"reads":7.524545066005308,"writes":3.210582871441594}
+{"id":"used n31","out":{"find":"nothing","things":[]},"ms":6690,"tokens":[39,0,592,14,0],"reads":15.313610973026842,"writes":3.143279378539816}
+{"id":"used n38","out":{"find":"nothing","things":[]},"ms":8034,"tokens":[26,0,613,14,0],"reads":7.5574980263303235,"writes":2.8349121613370314}
+{"id":"used n41","out":{"find":"nothing","things":[]},"ms":8938,"tokens":[41,0,592,14,0],"reads":14.032988475493783,"writes":2.1631947391103945}
+{"id":"used n47","out":{"find":"nothing","things":[]},"ms":10180,"tokens":[18,0,612,14,0],"reads":4.9005154525503505,"writes":1.999574244499325}
+{"id":"used q01","out":{"find":"nothing","things":[]},"ms":11187,"tokens":[43,0,595,14,0],"reads":9.736432507729143,"writes":1.9229583027200836}
+{"id":"used q03","out":{"find":"nothing","things":[]},"ms":11016,"tokens":[25,0,612,14,0],"reads":5.2039641717474705,"writes":2.0946903145386977}
+{"id":"used q04","out":{"find":"nothing","things":[]},"ms":6323,"tokens":[18,0,612,14,0],"reads":7.317682977646511,"writes":3.3700094049185547}
+{"id":"used q06","out":{"find":"nothing","things":[]},"ms":6087,"tokens":[15,0,612,14,0],"reads":7.399321136950089,"writes":3.2068992737606563}
+{"id":"used q07","out":{"find":"something","things":[{"what":"boiler man","who":"Gareth","day":"tomorrow","time":"08:00","until":"next-mon","repeat":"","rings":"no"}]},"ms":26729,"tokens":[22,0,612,49,0],"reads":7.419268244317853,"writes":2.0203755718241623}
+{"id":"used q11","out":{"find":"nothing","things":[]},"ms":11016,"tokens":[41,0,592,14,0],"reads":9.634142272313495,"writes":1.9279398375992463}
+{"id":"used q14","out":{"find":"nothing","things":[]},"ms":7317,"tokens":[19,0,613,14,0],"reads":5.6820883528851995,"writes":3.277980844488554}
+{"id":"used q19","out":{"find":"nothing","things":[]},"ms":9205,"tokens":[51,0,592,14,0],"reads":14.011728091152062,"writes":2.3387983254203992}

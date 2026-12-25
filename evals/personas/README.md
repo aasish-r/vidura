@@ -1,5 +1,7 @@
 # The stage for the eight personas
 
+**Cannot be played for now.** The stage read what was filed through "Give me everything", and that left the app on 25 December 2026. No other way to all records is made for a tool. `WITHOUT_RECORDS=1` opens it all the same, for whoever only wants to see the pages; what it says of the records is then empty. The last version on which it plays is on the branch `kept/money-mail-health-emergency-help`.
+
 An agent plays one of the [eight invented people](../../docs/personas/README.md) for a week. It sees a picture of the screen, hears what a screen reader says, and has a phone or a laptop to tap, type and wait with. It never sees the code, an address or the name of a part.
 
 **These are agents and not people.** Every page and every picture of the result says "simulated". What they find is a hint where to look. It is never a proof that people like Vidura, understand it, or would come back.

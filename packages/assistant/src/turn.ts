@@ -37,6 +37,7 @@ import { unwritten } from './loose.ts';
 import { doseTurn } from './dose-turn.ts';
 import { dangerIn, heavy } from './heavy.ts';
 import { harmless, howMany } from './how-many.ts';
+import { boxOnly, emptyBox, orderMore, saysKal } from './empty-box.ts';
 import { countOf, whoTook } from './taken.ts';
 import { ownerOf } from './alike.ts';
 import { usual } from './said-open.ts';
@@ -139,6 +140,8 @@ async function answered(said: string, h: Hands): Promise<Answer> {
   if (h.me.medicines?.length || (/[?？]/.test(text) && (saysMedicine(text) || namesOne(text)))) await doseRules();
   // The one place: while any part of it may be about danger, no reading that the phone made alone is carried out. Beside a question about a dose the page opens at once, and an answer about the dose never stands in its place.
   const weighs = heavy(text, h.me.medicines?.map((m) => m.name)), rules = weighs && !h.me.noting ? await doseRules() : undefined; if (rules && (rules.asksOfDose(text, h.me.medicines ?? []) || (rules.asksTook(text) && / i take /i.test(` ${text} `)))) return care(keep, h, v);
+  // "Thyronorm is finished in the box, order more": a task, and it rings on. Before every rule that stops one, and whoever would read it.
+  const box = weighs || h.me.noting ? undefined : emptyBox(text, h.me.medicines ?? []); if (box?.whole) { const day = saysKal(text) ? addDays(h.me.today, 1) : (await daysSaid()).oneDay(text, h.me.today)?.day; return commit([{ do: 'task', what: orderMore(box.of, v), when: day && day >= h.me.today ? { day } : {} }], h, v, keep, []); }
   // "Start it again": the days that were left out ring again, or it is said that nothing was changed.
   if (!weighs && !h.me.noting && h.me.medicines?.some((m) => m.at) && /again|resume|restart|continue|unpause|after all|shuru|chalu|शुरू|चालू/i.test(text)) {
     const again = await (await stops().catch(() => undefined))?.startAgain(text, h, v); if (again) return { ...nothing(keep), ...again };
@@ -523,7 +526,7 @@ function noCount(r: Reading, said: string, h: Hands): Reading {
   return { ...r, acts: r.acts.map((x) => { if (!['log', 'done', 'spend'].includes(x.do) || !(pills(x.what) || pills(x.gloss))) return x; const sum = /^\D*(\d+)\D*$/.exec(x.amount)?.[1], much = !!x.amount && (sum ? +sum === c.n : !/\d/.test(x.amount)), hour = !!x.time && +x.time.slice(0, 2) % 12 === c.n % 12 && !hours.includes(x.time); return { ...x, ...(much ? { do: x.do === 'spend' ? 'log' as const : x.do, amount: '' } : {}), ...(hour ? { time: '' as Act['time'] } : {}) }; }) };
 }
 async function resolve(read: Reading, said: string, h: Hands, mask: Mask, v: Voice, sent: Answer['sent']): Promise<Plan> {
-  const r = noCount(read, said, h);
+  const box = 'tier' in read ? undefined : emptyBox(said, h.me.medicines ?? []), counted0 = noCount(read, said, h), r: Reading = box ? { ...counted0, acts: boxOnly(counted0.acts, box, v) } : counted0;
   const kind = tablet(said, h.me), p: Plan = { deeds: [], queries: [], cannot: [] }, unsure = { is: r.unsure };
   // One question at a time, and each has its turn: one that is dropped takes its thing with it, and "Noted" would stand over a tablet that never rings (#116). What rings comes first, or it would be silent until the others are answered.
   const behind = (q: Asks) => { const all = p.question ? inLine(p.question) : [], same = JSON.stringify(q), at = q.rings ? all.filter((x) => x.rings).length : all.length; if (!all.some((x) => JSON.stringify(x) === same)) p.question = asLine([...all.slice(0, at), ...inLine(q), ...all.slice(at)]); };

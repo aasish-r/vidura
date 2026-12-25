@@ -5,6 +5,7 @@ import type { Deed } from './acts.ts';
 import { KIN, ownerOf } from './alike.ts';
 import type { Answer, Hands, Medicine } from './hands.ts';
 import { say, type Voice } from './lines.ts';
+import { emptyBox } from './empty-box.ts';
 import { ended, namedIn } from './medicine.ts';
 import { clockOf, lineOf, offTill, ringsOn, same, silentTill } from './silent.ts';
 
@@ -38,6 +39,8 @@ export async function stillRings(a: Answer, said: string, h: Hands, v: Voice): P
     const deeds = meds.filter((m) => theirs.some((x) => fold(x.name) === fold(m.name))).map((m): Deed => ({ do: 'drop', what: m.name, dose: m.name, id: m.id, picked: true, when: {} }));
     return { ...a, state: 'asking', question: { text: lines, options: [{ key: 'over', sure: true, label: lineOf(END, v, { thing: theirs.map(short).join(', ') }), deeds }] } };
   }
+  // An empty box: more is to be ordered, and nobody said that it ends. How it rings is always said, and nothing is asked.
+  const box = emptyBox(said, meds); if (box) { const of = box.of.filter((m) => !(a.line ?? '').includes(ringsStill(m, h, quiet))); return of.length ? add(of.map((m) => ringsStill(m, h, quiet)).join(' ')) : a; }
   // Said to be left as it is, or not Vidura's to arrange: the answer has its line for that.
   if (a.near || (['nothingMarked', 'medicine'] as const).some((k) => a.line?.includes(say(k, {}, quiet)))) return a;
   // "My sister thinks Metformin is a bad idea": she stands in it and it is mine all the same, or hers. How mine rings is true either way, and nothing is asked.

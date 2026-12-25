@@ -4,3 +4,5 @@ const REMIND = /\b(?:remind\w*|reminder|don'?t (?:let me )?forget|yaad|yad|gurth
 export const reminds = (said: string): boolean => REMIND.test(said.normalize('NFC')) || REMIND.test(said.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i'));
 /** What everybody calls so. Not hidden from a reader: it tells nothing about anybody, and "home loan" could not be read without it. */
 export const COMMON_PLACE = /^(?:home|room|office|hostel|flat|gym|college|school|market|shop|library|station|airport)$/i;
+/** May a time counted from now stand in it? The reading of it is fetched too (near.ts). */
+export const saysLength = (said: string): boolean => /(?<!\p{L})min(?!d)|(?<=\d)mn(?!\p{L})|hour|hrs?(?!\p{L})|\d ?[hm](?!\p{L})|gh?a+nt|g[ah]*nt[ae]|मिन|घंट|घण्ट|n[iu]m[iu]sh|నిమి|నిము|గంట|hora|heure|stunde|std|(?<!\p{L})(?:mezz'?)?or[ae](?!\p{L})/iu.test(said);

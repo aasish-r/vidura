@@ -48,6 +48,8 @@ export interface Who { name: string; id?: Id; unsure?: true; /** The person who 
 
 /** One checked act. The engine turns it into records and has nothing left to parse, guess or add up. */
 export interface Deed {
+  /** Its hour is certain: every word of it was understood, or it was tapped. Then the answer may promise that it rings. */
+  sure?: true;
   do: Write | 'plan_day' | 'plan_week' | 'address';
   what: string;
   gloss?: string;

@@ -7,7 +7,7 @@ on:
       breaks: { description: 'Then break one rule at a time, and see the tests notice', type: boolean, default: false }
       archive: { description: 'Only the app for a real iPhone, unsigned: what would be uploaded', type: boolean, default: false }
 permissions: { contents: read }
-concurrency: { group: 'ios-${{ github.ref }}', cancel-in-progress: true }
+concurrency: { group: 'ios-${{ github.ref }}-${{ inputs.archive }}', cancel-in-progress: true }
 jobs:
   simulator:
     if: ${{ !inputs.archive }}

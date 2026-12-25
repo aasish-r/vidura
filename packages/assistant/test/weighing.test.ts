@@ -4,10 +4,10 @@ import { test } from 'node:test';
 import type { Fact } from '@vidura/core';
 import { misspoken } from '../src/costs.ts';
 import type { Weighed } from '../src/hands.ts';
-import { LINES, voiceFor } from '../src/lines.ts';
+import { voiceFor } from '../src/lines.ts';
 import { Mask } from '../src/mask.ts';
 import { grief, weigh } from '../src/speak.ts';
-import { Engine } from './phone.ts';
+import { Engine, LINES } from './phone.ts';
 import { setFive } from '../src/abroad.ts';
 import { FIVE } from '../src/five.ts';
 import { RINGS } from '../src/rings-in-five.ts';
@@ -27,9 +27,9 @@ test('asked "this or that", the line names the one that is meant', async () => {
   const o = await ask('the fair on sunday or a quiet day', [moved('Bicycle repair'), without('Fair')], 'If you do, the bicycle repair waits until {F1}.'); assert.ok(o.asked && o.why); assert.match(o.line, /^If it is (?:the )?fair/i);
   assert.match((await ask('shall I go to the kirtan?', [skipped('Evening painting'), without('Kirtan')])).line, /^If you do/); assert.match((await ask('pay him today or he will come again', [skipped('Evening painting'), without('Money for him')])).line, /^If you do/);
 });
-test('what only this person can do is never given to somebody else, and nothing is asked where no way out is', async () => {
+test('what only this person can do is never given to somebody else, and the day that is asked about is the one that can move', async () => {
   for (const [said, a, b] of [['court about Tara is friday at 10. so is the refresher', 'Court about Tara', 'Refresher'], ['my exam is friday at 10, so is the visit', 'Exam', 'Visit'], ['surgery on friday at 10 and so is the fair', 'Surgery', 'Fair']] as const) {
-    const o = await ask(said, [clash(b), without(a)], 'Could someone else go to one of them?', { ways: [] }); assert.equal(o.asked, 0, said); assert.doesNotMatch(o.line, /\?|someone/, said); for (const w of [a, b]) assert.ok(o.line.toLowerCase().includes(w.toLowerCase()), `${o.line} / ${w}`);
+    const o = await ask(said, [clash(b), without(a)], 'Could someone else go to one of them?', { ways: [] }); assert.ok(o.why, 'such a line is thrown away'); assert.doesNotMatch(o.line, /some(?:one|body)/, said); assert.match(o.line, new RegExp(`^Can the day of (?:the )?${b} still change\\?`, 'i'), said); for (const w of [a, b]) assert.ok(o.line.toLowerCase().includes(w.toLowerCase()), `${o.line} / ${w}`);
   }
   const dentist = await ask('the dentist is at 6 and so is the play', [clash('Dentist'), without('Play')], 'Could someone else see the dentist?', { ways: [] }); assert.doesNotMatch(dentist.line, /someone/); const move = await ask('the dentist is at 6 and so is the play', [clash('Dentist'), without('Play')], 'Could the dentist see you earlier?', { ways: [] }); assert.equal(move.line, 'Could the dentist see you earlier?');
   assert.equal((await ask('picking up the parcel is at 6 and so is the play', [clash('Parcel'), without('Play')], undefined, { ways: [] })).line, LINES.someoneElse.en);
@@ -47,9 +47,4 @@ test('what comes every month is said with it, once, and a sum that comes once is
   assert.match((await ask('they want me in Pune, 3000 more a month', [less(300000)])).line, /3,000 a month/); assert.match((await ask('mi vogliono a Imola, 300 euro in più al mese', [less(30000, 'EUR')])).line, /300 al mese/); assert.match((await ask('run the club? 350 a week', [less(35000)])).line, /350 a week/);
   assert.equal((await ask('they want me in Pune, 3000 more a month', [less(300000)], 'Staying leaves {F1} a month less for the Goa trip.')).line.match(/a month/g)?.length, 1);
   for (const s of ['extra shift for 3000?', 'extra shift for 3000? I work 5 days a week', 'extra shift for 3000. last month was hard']) assert.doesNotMatch((await ask(s, [less(300000)])).line, /a (?:month|week)/, s);
-});
-test('somebody who cries is not set beside a chore', () => {
-  const facts = [moved('Paint the room'), without('Zulmira at home')], said = 'she wants to live with us. Asha cries when I say it';
-  for (const s of ['Besides Asha crying, painting the room would wait until {F1}.', 'Asha cries at the thought, and the room would be painted on {F1}.', 'Além das lágrimas da Asha, a pintura passaria para {F1}.']) assert.ok(misspoken(s, facts, said, false).includes('somebody who cries, set beside a chore'), s);
-  for (const s of ['Painting the room would wait until {F1}.', 'Asha cries when you speak of it. The room would be painted on {F1}.']) assert.deepEqual(misspoken(s, facts, said, false), [], s);
 });

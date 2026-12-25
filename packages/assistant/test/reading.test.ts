@@ -144,7 +144,8 @@ test('a line from a model may hold no figure of its own, no link, no order, and 
   assert.deepEqual(lineFaults('You said "Not more than {R1a}".', ['R1a'], ['Not more than {R1a}, all in.']), []);
   for (const l of ['It costs 600.', 'You should stay in.', 'See https://example.com', 'It moves to {F9}.', 'Enjoy!', 'It fits, madam.', 'You said "go for it all".', 'It fits — just.', 'One. Two. Three. Four. Five. Six.', 'Going costs the evening. A no gives up the trip.', 'Take {F2} of the tablet.', 'Your sugar is normal.', '', '{address}, it fits, {address}.', 'It costs ६०० today.']) assert.ok(lineFaults(l, ['F2', 'R1a']).length, l);
   for (const l of ['Your HbA1c was {F2}.', 'Your hba1c was {F2}, and B12 was {F2}.', 'The 4B flat has {F2}.', '{F2} in all. {F2} on the card. The loan is not in it.']) assert.deepEqual(lineFaults(l, ['F2'], [], ['the 4b flat']), [], l);
-  assert.ok(lineFaults('Then the review moves to {F2}, which is a long way off, and the dinner with the whole family moves too. The film is short. The night is long.', ['F2']).includes('too long'), 'three sentences are too many when they are long');
+  const three = 'Only the doctor can tell what it is about, and whether it can wait until payday. Could you call and ask that today? Going tomorrow takes {F2} from the car money.'; assert.deepEqual(lineFaults(three, ['F2'], [], ['payday, or tomorrow']), [], 'three short sentences are read as fast as two');
+  assert.ok(lineFaults(`${three} The bus pass and the dinner with the whole family and all of the others have to move then too.`, ['F2'], [], ['payday']).includes('too long'), 'but not without end');
   for (const l of ['Aapko jana chahiye.', 'It will probably rise.', 'Great work on the run.', 'You have put this off twice.']) assert.ok(oversteps(l), l);
 });
 

@@ -18,6 +18,7 @@ const READ: [RegExp, Act[]][] = [
 const model = async (job: Parameters<Relay>[0], input: Parameters<Relay>[1]): ReturnType<Relay> => {
   const { said = '', choice = '', facts = '' } = input as Record<string, string | undefined>;
   if (job === 'understand') { const acts = READ.find(([words]) => words.test(said))?.[1]; if (acts) return { ok: true, out: { acts, unsure: 'none' } }; }
+  if (job === 'sort') return { ok: true, out: { kind: 'everyday' } };
   if (job === 'weigh') {
     const review = facts.match(/^(F\d+) if they do: (?:the )?review\b.*moved to/im)?.[1], what = /film/i.test(choice) ? 'The film fits' : 'The drinks fit';
     if (review) return { ok: true, out: { quote: '', line: `${what}, {address}, if the review moves to {${review}}.` } };

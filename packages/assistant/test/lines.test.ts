@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { careScreen, LINES as NUMBERS } from '../src/care.ts';
 import { WISH_LINES } from '../src/wish-lines.ts';
-import { COSTS, count, fillAddress, LINES, say, tongue } from '../src/lines.ts';
+import { count, fillAddress, say, tongue } from '../src/lines.ts';
+import { COSTS } from '../src/choice-lines.ts';
+import { LINES } from './phone.ts';
 import { PLACE_LINES } from '../src/place-lines.ts';
 
 type Entry = { en: string; hi?: string };

@@ -3,7 +3,7 @@ import { addDays, type Day, dow, fold, type Happening, history, type Id, isMoney
 import type { DoseSeen, Found, Looked, Query, Sum, Unread } from '@vidura/assistant';
 import { saysOwed } from '@vidura/assistant/owing';
 import { ofDay } from './answers/drawing.ts';
-import { cameTo, nameOf, nextDay, outsider, strip } from './answers/rows.ts';
+import { cameTo, inCalendar, nameOf, nextDay, outsider, strip } from './answers/rows.ts';
 import { replyOf } from './reply.ts';
 import { standingText } from './answers/standing.ts';
 import { spoken, } from './format.ts';
@@ -31,13 +31,15 @@ const SPEND = /\b(spen[dt]|spending|kharch\w*|paid|cost|expenses?)\b/i, WHEN = /
 export function look(c: Ctx, q: Query, not?: Id): Looked & { ask?: Thing['ask'] } {
   let ask: Thing['ask']; const out = notFor(c, q.said), found: Found[] = [], sums: Sum[] = [], missing: string[] = [], { a, b, said, given } = stretch(c, q), what = [q.what, q.who?.name].filter(Boolean).join(' '), who = askedAbout(c, q), all = `${q.said} ${q.what}`, until = b < c.today ? b : c.today;
   if (q.spent) return { found: q.spent.length ? [] : sumNotes(c, q.said, a, until, out, given, not), sums: q.spent.flatMap((p) => spentOn(c, p)), missing };
-  const words = (from: Found['from'][], fits: (r: Rec) => boolean = () => true) => { for (const h of best(what || q.said, search(c, what || q.said, { from, ...(not ? { not } : {}) })).filter((x) => !out.has(x.r.id) && fits(x.r) && !others(c, who, x.r)).filter((x) => !given || (x.at >= a && x.at <= b)).slice(0, 30)) found.push({ id: h.r.id, at: h.at, from: h.from, text: textOf(h), ...by(h.r) }); };
+  const words = (from: Found['from'][], fits: (r: Rec) => boolean = () => true) => { for (const h of best(what || q.said, search(c, what || q.said, { from, ...(not ? { not } : {}) })).filter((x) => !out.has(x.r.id) && fits(x.r) && !others(c, who, x.r)).filter((x) => !given || (x.at >= a && x.at <= b)).slice(0, 30)) found.push({ id: h.r.id, at: h.at, from: h.from, text: textOf(h), ...by(h.r), ...event(h.r) }); };
+  /** An event's name was written by somebody else, perhaps. It is shown here, and a model never hears it (#140). */
+  const event = (r: Rec): { theirs?: string } => (!isThing(r) && inCalendar(r) && nameOf(c.s, r) ? { theirs: nameOf(c.s, r) } : {});
   /** A fact is never told without the name of whom it is about. */
   /** The name of a note is the beginning of its words, cut off when they are long, and with a large letter. It is not said twice: half of a row of words would no longer be seen as one. */
   const once = (s: string): string => { const [first, ...rest] = s.split('\n'), all = rest.join('\n').trim(); return (first.endsWith('…') ? all.toLowerCase().startsWith(first.slice(0, -1).trim().toLowerCase()) : asTitle(all.split('\n')[0].trim(), first)) ? all : s; };
   const textOf = (h: Hit): string => { const t = h.r; return isThing(t) && t.role === 'known' ? called(c, t) + (t.text && fold(t.text) !== fold(t.name) ? ` / ${t.text.replace(/\n+/g, ' / ')}` : '') : once(h.text).replace(/\n+/g, ' / '); };
   const by = (r: Rec): Pick<Found, 'by'> => { const o = outsider(c, r); return o ? { by: o.who ? `from ${o.who}` : 'shared with them' } : {}; };
-  const row = (h: Happening): Found => ({ id: h.id, at: h.when.day, from: 'record', text: [h.when.start && c.f.clock(h.when.start), nameOf(c.s, h), h.state === 'done' && cameTo(c, h)].filter(Boolean).join(', ') });
+  const row = (h: Happening): Found => ({ id: h.id, at: h.when.day, from: 'record', text: [h.when.start && c.f.clock(h.when.start), nameOf(c.s, h), h.state === 'done' && cameTo(c, h)].filter(Boolean).join(', '), ...event(h) });
   // What somebody must not have is worked out before anything else, and answered with nothing beside it.
   const never = q.took ? undefined : mustNot(c, q, who, undefined, not);
   if (never) { for (const id of never.ids) { const r = c.s.get(id), h = r && isThing(r) && r.role === 'known' ? { at: dayOf(c, r), from: 'known' as const, text: called(c, r) } : r && (hit(c, r) ?? { at: dayOf(c, r), from: 'record' as const, text: isThing(r) ? r.name : r.text ?? '' }); if (r && h) found.push({ id, at: h.at, from: h.from, text: h.text.replace(/\n+/g, ' / ') }); } return { found, sums, missing, never }; }
@@ -68,8 +70,8 @@ export function look(c: Ctx, q: Query, not?: Id): Looked & { ask?: Thing['ask'] 
     else if (WAITED.test(all)) for (const t of noDay(c.s, c.w.me, c.today).filter((t) => t.made).sort((x, y) => (x.made! < y.made! ? -1 : 1)).slice(0, 3)) found.push({ id: t.id, at: livedOn(c.w, t.made!), from: 'record', text: `${t.name}. No day yet` });
     else {
       const coming = q.what && WHEN.test(all) && !PASSED.test(q.said) ? next(c, what, (r) => theirs(c, who, r)) : undefined, h = q.what && !coming ? last(c, q.what, (r) => theirs(c, who, r)) : undefined;
-      if (coming) { sums.push({ value: spoken(c.f, coming.when.day, c.today), kind: 'a day', covers: nameOf(c.s, coming), of: [coming.id] }); found.push(row(coming)); }
-      else if (h && WHEN.test(all)) { sums.push({ value: spoken(c.f, h.when.day, c.today), kind: 'a day', covers: `the last time: ${nameOf(c.s, h)}`, of: [h.id] }); found.push(row(h)); }
+      if (coming) { sums.push({ value: spoken(c.f, coming.when.day, c.today), kind: 'a day', covers: nameOf(c.s, coming), of: [coming.id], ...event(coming) }); found.push(row(coming)); }
+      else if (h && WHEN.test(all)) { sums.push({ value: spoken(c.f, h.when.day, c.today), kind: 'a day', covers: `the last time: ${nameOf(c.s, h)}`, of: [h.id], ...event(h) }); found.push(row(h)); }
       else if (given && (OPEN.test(all) || !q.what)) for (const x of c.s.between(a, b).filter((x) => x.act === 'do' && x.state !== 'skipped' && nameOf(c.s, x) && !goesBy(c.s.find(x.thing)?.serves, 'sleep')).slice(0, 30)) found.push(row(x));
       else { words(['record', 'said', 'note', 'known']); for (const f of found.slice(0, 5)) { const t = c.s.find(f.id), d = t && isTask(t) ? nextDay(c, t)?.when.day ?? t.due?.day : undefined; if (d) f.text += `, ${spoken(c.f, d, c.today)}`; } }
     }

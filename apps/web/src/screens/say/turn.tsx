@@ -213,6 +213,7 @@ export function Answer({ t }: { t: Turn }) {
       {t.could && <Could could={t.could} />}
       {t.lists?.map((l) => <section key={l.title} class="gutter moved"><h2 class="label">{l.title}</h2><Rows>{l.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>)}
       {t.change && !t.first && (t.state === 'done' || t.state === 'asking') && t.shows?.view !== 'planned' && t.shows?.view !== 'ahead' && <div class="gutter undo-row"><Undo key={t.change} change={t.change} /></div>}
+      {t.fits && <div class="gutter see-fit"><Button small onClick={() => void decide({ do: 'choose', turn: t.id, key: 'fit' })}>{t.fits}</Button></div>}
       {(t.state === 'done' || t.became.length > 0) && !care && t.shows?.view !== 'ahead' && <OfferCard key={t.id} turn={t.id} />}
       {t.testing && <StillTested line={t.testing} />}
       {(t.first?.foot ?? t.foot) && <FootNote>{t.first?.foot ?? t.foot}</FootNote>}

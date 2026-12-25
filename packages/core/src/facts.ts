@@ -4,7 +4,7 @@ import type { Store } from './store.ts';
 import type { Cost, Future } from './futures.ts';
 import { fold, terms } from './search.ts';
 
-export interface Fact { id: string; side: 'yes' | 'no'; kind: Cost['k']; about?: Id; value?: { n: number; unit: string } | { at: string }; text: string }
+export interface Fact { id: string; side: 'yes' | 'no'; kind: Cost['k']; about?: Id; value?: { n: number; unit: string } | { at: string }; text: string; /** The name of an event in the person's calendar that stands in `text`. Somebody else may have written it, so a model is only told that there is something (#140). */ theirs?: string }
 /** The currency of an account or a fund: its own, else that of the person's first account. XXX is ISO 4217 for "no currency". */
 export const currencyOf = (s: Store) => (id: Id): string => {
   const own = s.get(id), line = own && isThing(own) ? own.line : undefined; if (line) return line.unit;

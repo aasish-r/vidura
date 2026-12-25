@@ -175,7 +175,7 @@ test('which days are cancelled or moved is no part of an opening, and when it ca
 });
 test('the table is no part of either file: only the call that fetches it names it', () => {
   for (const first of ['packages/engine/src/worker.ts', 'packages/engine/src/reading.ts']) assert.ok(![...brings(first).keys()].map(of).includes('packages/assistant/src/india.ts'));
-  assert.deepEqual((JSON.parse(readFileSync(`${root}/packages/assistant/package.json`, 'utf8')) as { imports: unknown }).imports, { '#beside': { node: './src/beside-a-secret.ts', default: './src/beside-later.ts' }, '#india': { node: './src/india.ts', default: './src/india-later.ts' }, '#unread': { node: './src/unread.ts', default: './src/unread-later.ts' } });
+  assert.deepEqual((JSON.parse(readFileSync(`${root}/packages/assistant/package.json`, 'utf8')) as { imports: unknown }).imports, { '#beside': { node: './src/beside-a-secret.ts', default: './src/beside-later.ts' }, '#india': { node: './src/india.ts', default: './src/india-later.ts' }, '#unread': { node: './src/unread.ts', default: './src/unread-later.ts' }, '#names': { node: './src/by-another-name.ts', default: './src/names-later.ts' } });
 });
 test('the words for danger wait for no connection and for no file: the page with the number opens from what is on the device', async () => {
   const PERIL = 'the old man next door has not opened since yesterday, his papers are still out. use the spare key?', LADDER = 'he was drunk on the ladder again. tell the boss or him?';

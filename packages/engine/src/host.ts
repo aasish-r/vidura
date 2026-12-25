@@ -374,7 +374,7 @@ export function createEngine(given: Options): Host {
   };
   /** That everything was saved to a file stays told. No command takes that line back or changes it. */
   const stays = (cmd: Command): boolean => ('id' in cmd && typeof cmd.id === 'string' && cmd.id.startsWith(TOOK)) || (cmd.do === 'undo' && [...life.store.log].some(([k, x]) => (k === cmd.change || k.startsWith(`${cmd.change}|`)) && x.ops.some((q) => q.id.startsWith(TOOK))));
-  let asking = -Infinity; const AGAIN = 5 * 60_000;
+  let lastAsked = -Infinity; const AGAIN = 5 * 60_000;
   /** These need more than the records: a lock, a file's bytes, everything at once. */
   /** `open`: what one touch opened. It is taken out before anything is waited for, so it is good for this and for nothing that begins beside it. */
   const perform = async (cmd: Command, open?: Open): Promise<Done> => {
@@ -427,8 +427,8 @@ export function createEngine(given: Options): Host {
         return done; }
       case 'forgetEverything': {
         // Asked once more in a place of its own, and only then for the lock. A yes that nobody was asked for, or an old one, does not count.
-        if (!cmd.again || o.clock() - asking > AGAIN) { asking = o.clock(); return { ok: false, again: [doubts.all().length ? L.waitsToo(doubts.all().length, 'goes') : '', L.forgetAgain(o.place?.().kind ?? 'web', !!ctx().joined, ctx().place.guest)].filter(Boolean).join(' ') }; }
-        const may = await assured('forget', open).catch(() => undefined); if (may === undefined) return { ok: false, line: L.notReached }; if (!may) { refresh(); return { ok: false, need: 'finger' }; } asking = -Infinity;
+        if (!cmd.again || o.clock() - lastAsked > AGAIN) { lastAsked = o.clock(); return { ok: false, again: [doubts.all().length ? L.waitsToo(doubts.all().length, 'goes') : '', L.forgetAgain(o.place?.().kind ?? 'web', !!ctx().joined, ctx().place.guest)].filter(Boolean).join(' ') }; }
+        const may = await assured('forget', open).catch(() => undefined); if (may === undefined) return { ok: false, line: L.notReached }; if (!may) { refresh(); return { ok: false, need: 'finger' }; } lastAsked = -Infinity;
         // The copy on the server goes first. Without a connection nothing is forgotten, here or there, and that is said.
         let all = !!ctx().joined;
         // A device that was shut out, or whose vault has gone already, has no say over that copy and may still empty itself.

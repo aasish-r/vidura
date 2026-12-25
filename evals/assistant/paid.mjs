@@ -3,7 +3,7 @@ import fs from 'node:fs'; import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { at } from './phone.mjs';
 
-const MOST = 10;                                 // dollars for one push, all lines together
+const MOST = 1;                                  // dollars for one push, all lines together
 /** A line as the public log may show it. */
 const bare = (l) => l.replace(/ ?--max-dollars \S*/g, '');
 /** `ask.mjs`, the guardrails and the personas may name their cap in tokens. It counts here as what they cost at the most, so the cap of a push is the same. */

@@ -18,7 +18,3 @@ export const HEALTH_RESTS = true;
 /** The reading of papers: figures out of a PDF or a picture. A file is kept and opened, and nobody reads it.
  *  To bring it back: this constant, and money, which it writes to. */
 export const PAPERS_REST = true;
-/** Help in danger: the page, the question and the quiet line with an emergency number, for danger to a body or from other people. Such a sentence is kept as a note, like any other.
- *  Words about ending one's life or hurting oneself do NOT rest: they never ask this constant, and a test holds that.
- *  To bring it back: this constant, and what `build/resting-danger` (C2) lists in #142. */
-export const DANGER_RESTS = true;

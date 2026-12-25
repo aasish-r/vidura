@@ -27,5 +27,3 @@ const LIKELY = [['EU', 'IN'], ['US', 'CA', 'MX'], ['GB']] as const;
 export const likely = (lang: string): Call[] => { let of: Intl.DisplayNames | undefined; try { of = new Intl.DisplayNames([lang, 'en'], { type: 'region' }); } catch { /* a browser without the names shows the short ones */ } return LIKELY.map((c) => ({ name: c.map((x) => of?.of(x) ?? x).join(', '), tel: LINES[c[0]].danger! })); };
 /** The country whose numbers count: where the phone is now, and not where somebody lives. Empty where nobody can tell. */
 export const nearOf = (me: { stands?: string; country: string }): string => me.stands ?? me.country;
-/** The number for an emergency, where one was checked. */
-export const emergency = (country: string): string | undefined => LINES[country]?.danger;

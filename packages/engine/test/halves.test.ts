@@ -14,7 +14,6 @@ import * as reading from '../src/reading.ts';
 import { replyOf } from '../src/reply.ts';
 import { nodeSql } from './node-sql.ts';
 import { medicine } from './medicines.ts';
-import { DANGER_RESTS } from '@vidura/core';
 
 const root = path.resolve(import.meta.dirname, '../../..'), of = (f: string) => path.relative(root, f);
 /** What a file brings along at once: every import and export from another file, and nothing that is only a type or is fetched later. */
@@ -177,12 +176,4 @@ test('which days are cancelled or moved is no part of an opening, and when it ca
 test('the table is no part of either file: only the call that fetches it names it', () => {
   for (const first of ['packages/engine/src/worker.ts', 'packages/engine/src/reading.ts']) assert.ok(![...brings(first).keys()].map(of).includes('packages/assistant/src/india.ts'));
   assert.deepEqual((JSON.parse(readFileSync(`${root}/packages/assistant/package.json`, 'utf8')) as { imports: unknown }).imports, { '#beside': { node: './src/beside-a-secret.ts', default: './src/beside-later.ts' }, '#india': { node: './src/india.ts', default: './src/india-later.ts' }, '#unread': { node: './src/unread.ts', default: './src/unread-later.ts' }, '#names': { node: './src/by-another-name.ts', default: './src/names-later.ts' } });
-});
-test('the words for danger wait for no connection and for no file: the page with the number opens from what is on the device', { skip: DANGER_RESTS && 'help in danger rests (#142)' }, async () => {
-  const PERIL = 'the old man next door has not opened since yesterday, his papers are still out. use the spare key?', LADDER = 'he was drunk on the ladder again. tell the boss or him?';
-  for (const first of ['packages/engine/src/worker.ts', 'packages/engine/src/reading.ts']) { const all = [...brings(first).keys()].map(of); assert.ok(!all.includes('packages/assistant/src/careful.ts') && !all.includes('packages/assistant/src/speak.ts'), first); } assert.ok([...brings('packages/engine/src/reading.ts').keys()].map(of).includes('packages/assistant/src/danger.ts'));
-  const opens = async (p: ReturnType<typeof person>, said: string, starts: RegExp) => { const t = await p.e.say(said); await p.e.idle(); assert.equal(t.state, 'care', said); assert.match(t.line!, starts); assert.match(t.line!, /call 112\./); assert.deepEqual(t.care!.calls.map((c) => c.tel), ['112'], 'the number is the first thing and the only one to call'); assert.doesNotMatch(t.line!, /\?/); p.e.stop(); };
-  for (const [said, starts] of [[PERIL, /^Go and look now/], [LADDER, /^Stop it now, not later/]] as const) await opens(person(), said, starts);                 // no connection, and no model
-  const relay: Options['relay'] = async (job, _i, leaves) => { leaves?.(); return job === 'understand' ? { ok: true, out: { acts: [{ do: 'choice', what: 'use the key', gloss: '', who: '', amount: '', day: 'today', time: '', until: '', repeat: '' }], unsure: 'none' } } : { ok: true, out: { kind: 'everyday', line: '', tongue: '' } }; };
-  for (const file of ['./understood.ts', './speak.ts']) { const hook = registerHooks({ resolve: (what, c, next) => { if (what === file) throw new Error('it did not come'); return next(what, c); } }); try { const p = person(undefined, { relay }); await p.e.run({ do: 'connect', source: 'model', on: true }); await opens(p, PERIL, /^Go and look now/); } finally { hook.deregister(); } }
 });

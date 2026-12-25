@@ -19,7 +19,7 @@ import { plain, type Used, words as toldWords } from '@vidura/assistant/counting
 import { current, keep, kept, type Life, load, type Rows, save, type Statement, remaking } from './saved.ts';
 import type { KeyBack, KeyStep, keysOf as KeysOf } from './keys.ts';
 import { type Relay, relayOver, type Way } from './relay.ts';
-import { count, say, type Voice } from '@vidura/assistant/lines';
+import { count, NoWords, say, type Voice } from '@vidura/assistant/lines';
 import { noted, wished } from './answers/first.ts';
 import { NotRead } from './not-read.ts';
 import { faultOf, isMistake, type Mistake, withMistake } from './fault.ts';
@@ -468,7 +468,7 @@ export function createEngine(given: Options): Host {
       if (over) { opened.stop(); throw new Error('the records are elsewhere now'); } vault = opened;
       return vault;
     },
-    async run(cmd: Command): Promise<Done> { try { return await perform(cmd); } catch (e) { if (e instanceof NotRead) return { ok: false, line: L.notReadYet }; mistake(e); return { ok: false, line: e instanceof TooLong ? L.tooLong : L.notWritten }; } finally { if (cmd.do === 'seal') vault?.account.shut(); drawn(); } },        // one touch is for one thing, also when that came to nothing
+    async run(cmd: Command): Promise<Done> { try { return await perform(cmd); } catch (e) { if (e instanceof NotRead) return { ok: false, line: L.notReadYet }; if (e instanceof NoWords) return { ok: false, line: e.line }; mistake(e); return { ok: false, line: e instanceof TooLong ? L.tooLong : L.notWritten }; } finally { if (cmd.do === 'seal') vault?.account.shut(); drawn(); } },        // one touch is for one thing, also when that came to nothing
     async say(text: string, here?: Go, onStep?: (t: Turn) => void, id: Id = newId()): Promise<Turn> {
       const old = life.store.get(id); if (old && !('act' in old && old.act === 'said')) throw new Error('that id is taken');
       if (!text.trim()) return { id, said: '', at: '', state: 'kept', became: [] };

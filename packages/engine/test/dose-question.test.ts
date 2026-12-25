@@ -5,12 +5,13 @@ import { test } from 'node:test';
 import { type Act, LINES } from '@vidura/assistant';
 import { ABROAD as HERE } from '../../assistant/src/abroad.ts';
 import { FIVE } from '../../assistant/src/five.ts';
+import { RINGS } from '../../assistant/src/rings-in-five.ts';
 import { demoEngine } from '../src/demo.ts';
 import type { Relay } from '../src/relay.ts';
 import { medicine, rings, yes } from './medicines.ts';
 
 /** Every fixed sentence in the five languages: what comes with each opening, and what is fetched. */
-const ABROAD = { ...HERE, ...FIVE };
+const ABROAD = { ...HERE, ...FIVE, ...RINGS };
 
 const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });
 const DECLINED = [LINES.medicine.en, (LINES.medicine as { hi: string }).hi, ...ABROAD.medicine, LINES.meaning.en, ...ABROAD.meaning];

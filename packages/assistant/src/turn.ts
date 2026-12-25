@@ -9,12 +9,12 @@ import { END_SAID, onDays, type Rhythm, rhythmText } from './rhythm.ts';
 import { inSentence } from './phrase.ts';
 import { resolveDay, resolveWhen } from './days.ts';
 import { isRequest, LONGEST } from './door.ts';
-import { type Answer, type Hands, type Looked, type Me, type Named, type Option, type Pending, type Reply, type Took, type Why, type Wish, WISHES } from './hands.ts';
+import { type Answer, type Asks, type Hands, type Looked, type Me, type Named, type Option, type Pending, type Reply, type Took, type Why, type Wish, WISHES } from './hands.ts';
 import { named } from './tongues.ts';
 import { jobs, type Input, type JobName, written } from './jobs.ts';
 import { advice, limit } from './limits.ts';
-import { abroad, KINDS, THIS, CLAIMED } from './abroad.ts';
-import { count, onlyEnglish, say, type Voice, readyFor, voiceFor } from './lines.ts';
+import { ABROAD, abroad, hasFive, KINDS, THIS, CLAIMED } from './abroad.ts';
+import { count, NoWords, onlyEnglish, say, type Voice, readyFor, voiceFor } from './lines.ts';
 import { asPerson } from './who.ts';
 import { type Beside, exceptIn, fromThen, leftOutOf, leftOutDays, movedFrom, leftAlone, someoneElse, spanOf, type Standing, takenOff, whose } from './right-one.ts';
 import { begins, whoIs, blank, leaks, Mask, sealed, type SealedKind } from './mask.ts';
@@ -84,9 +84,18 @@ export const limited = (r: Reading, text: string, me: Me): Reading => {
 function whichTablet(said: string, v: Voice): { text: string; options: Option[]; rings: string[] } { const word = said.normalize('NFC').match(/[\p{L}\p{M}]+/gu)?.find(tabletWord) ?? 'tablet'; return { text: say('isMedicine', { thing: word }, plainVoice(v)), options: [{ key: 'yes', label: say('yesMedicine', {}, v), tablet: 'medicine' }, { key: 'no', label: say('noMedicine', {}, v), tablet: 'device' }], rings: hourMarked(said) ? [...new Set(hoursIn(said, partSaid(said)).flat())] : [] }; }
 const nothing = (keep: string): Answer => ({ state: 'kept', keep, deeds: [], sent: [], uses: [] });
 
+/** An answer that lacks its words says so in their language, once and by itself. A question without its words is none: nothing was done yet, so the sentence waits, and what was done stands. */
+const worded = (a: Answer, h: Hands, said: string): Answer => {
+  const w = abroad(ABROAD, 'noWords', voiceFor(h.me.address, said).other); if (!w || hasFive()) return a; const lacks = (x: string | undefined) => !!x?.includes(w);
+  const mute = (q: Asks): boolean => [q.text, ...q.options.map((o) => o.label)].some(lacks) || !!q.next?.some(mute);
+  if (a.question && mute(a.question)) { if (!a.change) throw new NoWords(say('noAsk', {}, voiceFor('', said))); const { question: _, ...rest } = a; return { ...rest, state: 'done', line: w }; }
+  return lacks(a.line) ? { ...a, line: w } : a;
+};
+
 /** "Which medicines do I take?" is about what is on record, and no question for a pharmacist. The whole sentence, and never one with "should", "can" or an illness in it. */
 const LISTS = /^(?:(?:which|what)(?: all)? (?:medicines?|tablets?|pills?|meds|medications?) (?:do i take|am i (?:on|taking)|do i have)|(?:list|show)(?: me)?(?: all)? my (?:medicines|tablets|pills|meds|medications)|(?:main |mai )?(?:kaun ?si|kaun kaun si|kya kya) (?:dawai|dawa|dawaiyan|dawaiyaan|goli|goliyan) (?:leta|leti|khata|khati) (?:hu|hun|hoon)|meri (?:dawaiyan|dawaiyaan|goliyan) (?:kaun ?si|kaun kaun si|kya) (?:hai|hain))(?: (?:now|at the moment|every day|each day|today))?[?？.! ]*$/iu;
-export async function turn(said: string, h: Hands): Promise<Answer> {
+export const turn = async (said: string, h: Hands): Promise<Answer> => worded(await answered(said, h), h, said);
+async function answered(said: string, h: Hands): Promise<Answer> {
   const text = said.trim(), v = voiceFor(h.me.address, text), keep = blank(text), quiet = plainVoice(v);
   if (!text) return nothing('');
   if (alarming(text, h.me)) return care(keep, h, v);
@@ -168,7 +177,8 @@ const YES = new RegExp(`^${SURE}(?:[,.! ]+${SURE})*[.! ]*$`, 'iu'), SURELY = { t
 const asks = (text: string) => text.length <= 200 && !/[.!?\n]\s*\S/.test(text) && (/\?$/.test(text) || /^(what|when|where|who|how (much|many|often|long)) (did|do) i\b/i.test(text));
 
 /** Read again a sentence that was kept or filed without a model. The clock in `h.me` is the one from when it was said. */
-export async function again(said: string, before: { change?: string; deeds: Deed[] }, h: Hands): Promise<Answer | null> {
+export const again = async (said: string, before: { change?: string; deeds: Deed[] }, h: Hands): Promise<Answer | null> => { const a = await reread(said, before, h); return a && worded(a, h, said); };
+async function reread(said: string, before: { change?: string; deeds: Deed[] }, h: Hands): Promise<Answer | null> {
   const text = said.trim(), v = voiceFor(h.me.address, text), keep = blank(text); if (alarming(text, h.me)) return care(keep, h, v); if (!isRequest(text)) return null; await inTheirs(text, v, h.me);
   if (guard(text, h.me.people)) return before.change ? null : await declined(text, h, v, keep) ?? null;
   const mask = new Mask(h.me), sent: Answer['sent'] = [], got = await understand(text, h, mask, sent); if (!('reading' in got)) return null;
@@ -184,7 +194,8 @@ export async function again(said: string, before: { change?: string; deeds: Deed
 const same = (a: Deed[], b: Deed[]) => { const key = (d: Deed) => JSON.stringify([d.do, d.money, d.measure?.text, d.when, d.id, d.who?.name, d.money ? '' : d.what.toLowerCase()]); return a.map(key).sort().join() === b.map(key).sort().join(); };
 
 /** An option of a question was tapped. `before`: the change this sentence made already, which an option may take the place of. */
-export async function settle(o: Option, said: string, h: Hands, before?: string): Promise<Answer> {
+export const settle = async (o: Option, said: string, h: Hands, before?: string): Promise<Answer> => worded(await settled(o, said, h, before), h, said);
+async function settled(o: Option, said: string, h: Hands, before?: string): Promise<Answer> {
   await readyFor(said);
   const v = voiceFor(h.me.address, said), keep = blank(said);
   if (o.pending) return ask(o.pending, v, { ...nothing(keep), state: 'asking' });
@@ -221,7 +232,8 @@ async function takenBack(h: Hands, v: Voice, yes?: string): Promise<Pick<Answer,
 
 /** What somebody who said no can still have with one tap: a task of their own words. The day and the hour in them are read here, and a medicine becomes what a medicine is.
  *  What cannot be read is said, because an hour that is lost in silence is a dose that nobody rings for. */
-export async function asTask(said: string, h: Hands): Promise<Answer> {
+export const asTask = async (said: string, h: Hands): Promise<Answer> => worded(await tasked(said, h), h, said);
+async function tasked(said: string, h: Hands): Promise<Answer> {
   const text = said.trim(), v = voiceFor(h.me.address, text), keep = blank(text), words = text.replace(/[.!]+$/, ''), mask = new Mask(h.me); if (alarming(text, h.me)) return care(keep, h, v); await inTheirs(text, v, h.me);
   const here = await heardTaken(text, h.me) ?? readHere(text, { open: h.me.open.map((o) => o.name), today: h.me.today, medicines: h.me.medicines, names: namesOf(h.me) }), dose = here && (here.took || await several(here, text, h.me)) ? undefined : await medicineAlone(text, h); if (dose) return dose; const timely = here?.took ? null : await withWhen(here, text, h); if (timely && timely !== here) return carryOut({ ...timely, wide: true } as Read, text, h, mask, v, keep, []); if (here?.tier === 'pattern') return carryOut({ ...here, wide: true } as Read, text, h, mask, v, keep, []);
   const { takenApart, withoutAsking } = await gate(), bare = withoutAsking(words) || words, refused = saysMedicine(words) && (saysNo(words) || NOT_TAKEN.test(words)), e0 = refused ? null : ending(clocked(bare), h.me.today), e = e0 && e0.time && hangs(e0.what) ? null : e0;

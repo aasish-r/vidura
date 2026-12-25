@@ -10,8 +10,9 @@ import { grief, weigh } from '../src/speak.ts';
 import { Engine } from './phone.ts';
 import { setFive } from '../src/abroad.ts';
 import { FIVE } from '../src/five.ts';
+import { RINGS } from '../src/rings-in-five.ts';
 
-setFive(FIVE);   // these tests weigh without a turn, and a turn is what fetches them
+setFive({ ...FIVE, ...RINGS });   // these tests weigh without a turn, and a turn is what fetches them
 
 const moved = (text: string): Fact => ({ id: 'F1', side: 'yes', kind: 'moved', text: `${text}, moved to {F1}`, value: { at: '2026-12-21T10:00' } }) as Fact, skipped = (text: string): Fact => ({ id: 'F1', side: 'yes', kind: 'skipped', text: `${text}, this time` }) as Fact;
 const without = (text: string): Fact => ({ id: 'F2', side: 'no', kind: 'without', text }) as Fact, clash = (text: string): Fact => ({ id: 'F1', side: 'yes', kind: 'clash', text: `${text} is at the same hour` }) as Fact;

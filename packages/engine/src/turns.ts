@@ -3,7 +3,7 @@
 import { ruleText } from './answers/rows.ts';
 import { dosesNow } from './doses.ts';
 import { addDays, currencyOf as unitIn, type Day, deviceOf, doseName, EVENED, facts, type Future, givesWay, type Happening, type Id, instant, isDose, isDoseId, isTask, isThing, mins, type Proposal, type Rec, sentField, type Thing, wall, ways, weighty, type World, goesBy, livedOn } from '@vidura/core';
-import { again, type Answer, blank, fillIndia, lacksIndia, NoTable, type Hands, type Input, type JobName, meant, type Me, type Medicine, type Named, notTold, type Option, type Query, say, sealed, type Standing, type Sent, settle, type Took, turn, type Voice, type Weighed, type Why, without, type Asks, asTask, type Pending, voiceFor } from '@vidura/assistant';
+import { again, type Answer, blank, fillIndia, lacksIndia, NoTable, NoWords, fillFive, lacksWords, type Hands, type Input, type JobName, meant, type Me, type Medicine, type Named, notTold, type Option, type Query, say, sealed, type Standing, type Sent, settle, type Took, turn, type Voice, type Weighed, type Why, without, type Asks, asTask, type Pending, voiceFor } from '@vidura/assistant';
 import { reminds } from '@vidura/assistant/remind';
 import type { Done, FutureCard, Go, Turn } from './api.ts';
 import { futureCard, moment } from './answers/futures.ts';
@@ -184,7 +184,7 @@ export function turnsOf(o: Told): Turns {
     const { hands, kept, why } = handsFor(id, here, at, show);
     const before = askedBy(o.ctx(at), id);
     let r: Reply; try { const a = await wholly(id, () => turn(text, hands)); r = replyFor(id, a, kept, why.last); if (a.answers && before) over(before.id); write(id, r, a.keep); }
-    catch (e) { failedAt(id, e); if (causes(o.ctx(), id).changed.length) finish(o.ctx(), id); else if (e instanceof NotRead) write(id, { state: 'kept', waits: 'late', line: L.notReadYet }); else write(id, { state: 'kept', line: say('failed', {}, voice(c, text)) }); }                       // whatever went wrong, the words are kept and that is said
+    catch (e) { failedAt(id, e); if (causes(o.ctx(), id).changed.length) finish(o.ctx(), id); else if (e instanceof NotRead || e instanceof NoWords) write(id, { state: 'kept', waits: 'late', line: e instanceof NoWords ? e.line : L.notReadYet }); else write(id, { state: 'kept', line: say('failed', {}, voice(c, text)) }); }                       // whatever went wrong, the words are kept and that is said
     return draw(id);
   }
   /** One question of a sentence is answered, and the next one takes its place under the same words. */
@@ -266,7 +266,10 @@ export function turnsOf(o: Told): Turns {
       if (now && !spentToday) { notBefore = 0; failed = 0; }
       // One is under way that began when there was no reason to try. What is new gets its turn after it.
       if (now && rereading) return rereading.then(() => this.again());
-      hold(); rereading ??= (async () => {
+      if (rereading) hold(); rereading ??= (async () => {
+        // The words for an answer in their language did not come the first time, and nothing was done. With them it is a sentence like any other, whoever reads it, also on the phone alone.
+        const mute = recent(o.ctx()).filter((x) => waits(x) && !causes(o.ctx(), x.id).changed.length && lacksWords(replyOf(x)?.line)); if (mute.length && await fillFive().then(() => true, () => false)) for (const h of mute) { write(h.id, { state: 'reading' }); await run(h.id, () => answer(h.id, h.text ?? '', undefined)); }
+        hold();
         const all = recent(o.ctx());
         for (const h of all.filter((x) => replyOf(x)?.state === 'reading')) await run(h.id, async () => { await table(h.id, undefined, h.text ?? ''); return answer(h.id, h.text ?? '', undefined); });
         if (o.may() && o.clock() >= notBefore) for (const { id } of all.filter((x) => waits(x) && !isHeld(x))) { const h = get(id); if (!h || !waits(h) || isHeld(h)) continue; begin(id); if (await readAgain(h).finally(() => { back.delete(id); began.delete(id); o.met(); })) { failed = 0; spentToday = false; } else { rest(replyOf(get(id))?.waits); break; } }

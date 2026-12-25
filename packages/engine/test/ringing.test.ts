@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Agenda } from '../src/phone.ts';
 import { ABROAD } from '../../assistant/src/abroad.ts';
+import { RINGS } from '../../assistant/src/rings-in-five.ts';
 import { LINES } from '@vidura/assistant/lines';
 import { createEngine, type Options } from '../src/host.ts';
 
 /** "I will ring", "I will remind you", in each language we answer in. */
 const PROMISE = /\b(I will|I'll|shall I) (ask|remind|call|ring|tell|wake)\b|yaad (dila(ya jay)?[eu]?ga|dilana hai)|kiske liye bajana|liye bajana|\b(te lo recuerdo|te aviso|lo hago sonar|devo (lembrar|tocar)|vais vous|dois-je|soll ich|ricordo\?|devo suonare)/i;
-const PAGE = [LINES.cannotRing.en, LINES.cannotRing.hi, ...ABROAD.cannotRing], OFF = [LINES.ringsOff.en, LINES.ringsOff.hi, ...ABROAD.ringsOff];
+const PAGE = [LINES.cannotRing.en, LINES.cannotRing.hi, ...ABROAD.cannotRing], OFF = [LINES.ringsOff.en, LINES.ringsOff.hi, ...RINGS.ringsOff];
 const life = (o: Partial<Options> = {}) => { let now = Date.parse('2026-12-23T10:00:00+05:30'); const e = createEngine({ clock: () => (now += 1000), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', ...o }); return { e, to: (t: string) => { now = Date.parse(`${t}:00+05:30`); } }; };
 const phone = { place: () => ({ kind: 'phone' as const }) };
 /** Each with the language that the answer has to be in: its place in the two lists above. */

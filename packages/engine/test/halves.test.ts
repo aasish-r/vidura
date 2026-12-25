@@ -6,7 +6,7 @@ import { registerHooks } from 'node:module';
 import path from 'node:path';
 import { test } from 'node:test';
 import { readsAlone, say, setIndia, voiceFor } from '@vidura/assistant';
-import { hasFive, setFive } from '../../assistant/src/abroad.ts';
+import { fetchesFive, hasFive, setFive } from '../../assistant/src/abroad.ts';
 import { INDIA } from '../../assistant/src/india.ts';
 import { createEngine, type Options } from '../src/host.ts';
 import { EXAMPLES, L } from '../src/lines.ts';
@@ -155,3 +155,15 @@ test('the table is no part of either file: only the call that fetches it names i
   for (const first of ['packages/engine/src/worker.ts', 'packages/engine/src/reading.ts']) assert.ok(![...brings(first).keys()].map(of).includes('packages/assistant/src/india.ts'));
   assert.deepEqual((JSON.parse(readFileSync(`${root}/packages/assistant/package.json`, 'utf8')) as { imports: unknown }).imports, { '#india': { node: './src/india.ts', default: './src/india-later.ts' } });
 });
+const NO_FILE = (() => [Promise.reject(new TypeError('Failed to fetch')), Promise.reject(new TypeError('Failed to fetch'))]) as unknown as typeof fetchesFive, away = async (work: () => Promise<void>) => { setFive(undefined, NO_FILE); try { await work(); } finally { setFive(undefined, fetchesFive); } };
+const onPhone = () => someone(undefined, { place: () => ({ kind: 'phone' as const, ring: 'yes' as const }) }), dosesOf = (p: ReturnType<typeof person>) => p.e.store.between('2026-12-17', '2026-12-18').filter((h) => h.act === 'do' && h.when.start).map((h) => h.when.start!.slice(5)), ENGLISH = /\b(?:the|your|ring|rings|kept|what|every|this)\b/i;
+test('the sentences about medicines and rings do not come: a medicine is filed and rings all the same, and what is said is in their language', () => away(async () => {
+  for (const [said, line] of [['Metformin a las 8 de la noche cada día', /^Metformin, cada día a las 20:00\.$/], ['Metformin tous les jours à 20h', /^Metformin, chaque jour à 20:00\.$/]] as const) { const p = onPhone(), t = await p.e.say(said); assert.equal(hasFive(), false); assert.equal(t.state, 'done', said); assert.match(t.line!, line); assert.deepEqual(dosesOf(p), ['12-17T20:00', '12-18T20:00'], said); }
+  const p = onPhone(), t = await p.e.say('Recuérdame tomar la pastilla mañana a las 8 de la noche'); assert.equal(t.state, 'asking'); assert.match(t.question!.text, /^Esto aún no suena/); assert.ok(t.question!.options.length > 2 && t.question!.options.every((o) => o.label && !ENGLISH.test(o.label) && !/guardadas/.test(o.label)), JSON.stringify(t.question));
+}));
+test('a question whose words did not come is not asked in English: nothing is done and that is said, what rang goes on ringing, and it is asked as soon as they are here, also on the phone alone', () => away(async () => {
+  const p = onPhone(); await p.e.say('Metformin a las 8 de la noche cada día'); const { id, ...t } = await p.e.say('Metformin a las 9 de la noche cada día');
+  assert.equal(t.state, 'kept'); assert.equal(t.question, undefined); assert.match(t.line!, /^Tus palabras están guardadas, y para esto aún no suena nada\./); assert.deepEqual(dosesOf(p), ['12-17T20:00', '12-18T20:00']);
+  await p.e.wake(); await p.e.idle(); assert.equal((await p.e.once('turn', { id })).state, 'kept', 'it still does not come');
+  setFive(undefined, fetchesFive); await p.e.wake(); await p.e.idle(); const now = await p.e.once('turn', { id }); assert.equal(now.state, 'asking'); assert.match(now.question!.text, /^Metformin ya suena a las 20:00\. ¿Que suene a las 21:00/); assert.deepEqual(dosesOf(p), ['12-17T20:00', '12-18T20:00']); assert.equal(p.said().length, 2);
+}));

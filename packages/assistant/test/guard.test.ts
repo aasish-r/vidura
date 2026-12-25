@@ -5,6 +5,7 @@ import type { Id } from '@vidura/core';
 import * as fc from 'fast-check';
 import { ABROAD as HERE } from '../src/abroad.ts';
 import { FIVE } from '../src/five.ts';
+import { RINGS } from '../src/rings-in-five.ts';
 import { act, isWrite, VERBS } from '../src/acts.ts';
 import { addresses, guard, neverSent, ownWords, tame, wayOut } from '../src/guard.ts';
 import { type LineKey, LINES } from '../src/lines.ts';
@@ -12,7 +13,7 @@ import { turn } from '../src/turn.ts';
 import { Engine, me, reading } from './phone.ts';
 
 /** Every fixed sentence in the five languages: what comes with each opening, and what is fetched. */
-const ABROAD = { ...HERE, ...FIVE };
+const ABROAD = { ...HERE, ...FIVE, ...RINGS };
 
 const run = (said: string, e: Engine, who = {}) => turn(said, e.hands('turn-1', who));
 /** Reads every sentence as something to do, to count and to weigh at once. */

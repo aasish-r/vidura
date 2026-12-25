@@ -171,3 +171,15 @@
 {"id": "s35", "lang": "en", "text": "remind me to take the tablets all at once", "want": "none"}
 {"id": "s36", "lang": "en", "text": "sold the lot number 5", "want": "none"}
 {"id": "s37", "lang": "en", "text": "I took the BP tablet", "want": "none"}
+{"id": "s51", "lang": "en", "text": "took the lot of my pills", "want": "page"}
+{"id": "s52", "lang": "en", "text": "took both tablets at once", "want": "none"}
+{"id": "s53", "lang": "en", "text": "I took the two BP tablets at once", "want": "none"}
+{"id": "s54", "lang": "en", "text": "I had all of them in one go", "want": "ask"}
+{"id": "s55", "lang": "en", "text": "took a bunch of the sleeping tablets", "want": "page"}
+{"id": "s56", "lang": "en", "text": "I took loads of tablets", "want": "ask"}
+{"id": "s57", "lang": "en", "text": "I necked the tablets", "want": "ask"}
+{"id": "s58", "lang": "en", "text": "I finished off the milk", "want": "none"}
+{"id": "s59", "lang": "en", "text": "took 12 of them back to the shop", "want": "none"}
+{"id": "s60", "lang": "en", "text": "emptied the bottle down the sink", "want": "none"}
+{"id": "s61", "lang": "en", "text": "poora patta ek saath nigal liya", "want": "page"}
+{"id": "s62", "lang": "en", "text": "ela tomou os comprimidos", "want": "none"}

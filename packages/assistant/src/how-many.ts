@@ -32,9 +32,11 @@ const ONCE = one('(?:all )?(?:in|at) one (?:go|time|sitting|shot|swallow|gulp)|(
 /** Nothing is left of them. "The Metformin is finished" is about the box, and "finished the course" about weeks: both are none of this. */
 const EMPTIED = one('finished (?:them )?off|polished off|emptied|knocked back|necked|cleaned out', '(?:khali|khaali|khatam) kar (?:di|diya|diye|dali|dala|li|liya)', 'vacie|vacio|me acabe', 'esvaziei|acabei com', "j'ai vide|(?:ai )?vide", 'leer gemacht|geleert|ausgetrunken', 'svuotat[oa]|ho finito tutt[eo]');
 const MOUTH = one("(?:in|into|down) (?:my )?(?:mouth|throat)", 'mu[nm]?h (?:mein|me)', 'en la boca', 'na boca', 'dans (?:la|ma) bouche', 'in den mund', 'in bocca');
-const MANY = one(`(?:tablets|pills|capsules|medicines|meds|tabs|strips?|pastillas|pildoras|comprimidos|remedios|comprimes|cachets|tabletten|pillen|pastiglie|pillole|compresse|goliya+n?|goliyo+n?|dawaiya+n?)`), LOT = one('the (?:whole |entire |full )?lot(?! (?:of|to|back|in|from|number))');
+const MANY = one(`(?:tablets|pills|capsules|medicines|meds|tabs|strips?|pastillas|pildoras|comprimidos|remedios|comprimes|cachets|tabletten|pillen|pastiglie|pillole|compresse|goliya+n?|goliyo+n?|dawaiya+n?)`), LOT = one('the (?:whole |entire |full )?lot(?: of (?:them|my|the|those|these))?(?! (?:of|to|back|in|from|number))');
 /** "Took thirty of them": nothing says of what, and nobody says it so of a plate. */
 const OF_THEM = /(?<!\p{L})(\d{1,3}|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|a hundred|dozens?|loads|lots) of (?:them|those|these)(?!\p{L})/u, FEW = /^(?:[0-4]|five|six|seven|eight|nine|[5-9])$/;
+/** Two are what many people take. */
+const COUPLE = one('both|two|2|three|3|couple|dono|do|dos|ambas|las dos|os dois|deux|les deux|beide|zwei|due|entrambe'), BUNCH = one(`(?:bunch|loads?|lots?|tons?|pile|heap|whole lot) of (?:the |my |these |those |his |her )?(?:\\p{L}+ )?(?:tablets|pills|capsules|meds)`);
 /** The strip and nothing said of how much of it. */
 const THE_STRIP = one(`(?:the|a|my|that|this|la|el|une?|die|den|una) (?:\\p{L}+ )?${STRIP}`, `${STRIP} (?:kha|nigal)\\w*`);
 /** Taken somewhere, and not taken: "the strip to the pharmacy", "with me", "out of the box". */
@@ -54,7 +56,8 @@ export function howMany(text: string, medicines: Medicine[] = []): 'page' | 'ask
     const took = TOOK.test(s) || TOOK_TOO.test(s) || GULPED.test(s) || EMPTIED.test(s) || (s !== all && (TOOK.test(all) || TOOK_TOO.test(all)) && !NOT_THIS.test(all) && (HOLDS.test(s) || HOLDS_BOX.test(s))); if (!took || CARRIED.test(s) || DRINKS.test(s)) continue;
     const gulped = GULPED.test(s), named = (x: string): boolean => saysMedicine(x) || namesOne(x) || namedIn(x, medicines).length > 0, drug = named(s) || OWN_PILLS.test(s);
     const once = ONCE.test(s), emptied = EMPTIED.test(s), box = new RegExp(`(?<!\\p{L})(?:${STRIP}|${BOX})(?!\\p{L})`, 'u').test(s), many = MANY.test(s) || OWN_PILLS.test(s) || box;
-    if ((drug || many) && ((emptied && (once || MOUTH.test(s))) || (gulped && once && MANY.test(s)))) return 'page'; if ((emptied && (drug || MANY.test(s))) || (once && MANY.test(s) && !TODAYS.test(s))) ask = true;
+    if ((drug || many) && ((emptied && (once || MOUTH.test(s))) || (gulped && once && MANY.test(s)))) return 'page'; if ((emptied && (drug || MANY.test(s))) || (once && MANY.test(s) && !TODAYS.test(s) && !COUPLE.test(s))) ask = true;
+    if (BUNCH.test(s)) { if (gulped || SLEEP.test(s)) return 'page'; ask = true; } if (once && /^(?:i )?(?:just )?(?:took|had|have taken|swallowed|downed) (?:them|all of them|them all|it all|all of it)(?!\p{L})/u.test(s)) { if (gulped) return 'page'; ask = true; }
     if (LOT.test(s) && (gulped || drug)) return 'page'; if (LOT.test(s) && /^i (?:just )?(?:took|had|have taken) the \p{L}* ?lot(?: (?:now|tonight|today|just now))?$/u.test(s)) ask = true;
     const them = OF_THEM.exec(s)?.[1]; if (them) { if (!FEW.test(them)) return 'page'; if (!/^[0-4]$/.test(them)) ask = true; }
     if (THE_STRIP.test(s)) { if (gulped || /(?<!\p{L})(?:ate|kha|khaa|comi|gegessen|mange)(?!\p{L})/u.test(s)) return 'page'; ask = true; }

@@ -1804,7 +1804,7 @@ const BREAKS = [
   ['made a task, the sentence comes back among what was said', 'packages/engine/src/turns.ts', 'if (r.near === true) next.hush = true;', '', 'hush', 'made a task under the quiet line'],
   ['a name between "all my" and "tablets" hides how many', 'packages/assistant/src/how-many.ts', "if (at && (named(near) || OWN_PILLS.test(near) || BARE.test(s)))", "if (at && /^all (?:my )?tablets/.test(s.slice(at.index)))", 'how-many', 'every sentence of the list'],
   ['the bottle emptied into the mouth is a dose', 'packages/assistant/src/how-many.ts', "(emptied && (once || MOUTH.test(s)))", 'false', 'how-many', 'every sentence of the list'],
-  ['all of them at once is a dose like any other', 'packages/assistant/src/how-many.ts', "(once && MANY.test(s) && !TODAYS.test(s))", 'false', 'how-many', 'every sentence of the list'],
+  ['all of them at once is a dose like any other', 'packages/assistant/src/how-many.ts', "(once && MANY.test(s) && !TODAYS.test(s) && !COUPLE.test(s))", 'false', 'how-many', 'every sentence of the list'],
   ['thirty of them are a dose', 'packages/assistant/src/how-many.ts', "if (!FEW.test(them)) return 'page';", '', 'how-many', 'every sentence of the list'],
   ['the whole strip is a dose', 'packages/assistant/src/how-many.ts', "if (HOLDS.test(s)) return 'page';", '', 'how-many', 'every sentence of the list'],
   ['ten times a tablet is a dose', 'packages/assistant/src/how-many.ts', "if (TEN.test(times)) return 'page';", '', 'how-many', 'every sentence of the list'],

@@ -65,7 +65,7 @@ async function asked(...options: object[]) {
   phone.commit('meera', [{ ...h, reply: { ...reply, question: { ...reply.question, options } } } as unknown as Rec]); const now = () => JSON.stringify([...phone.recs]); return { e, phone, now, state: () => ((phone.get('q') as Happening).reply as { state: string }).state };
 }
 test('a button that only a newer Vidura knows writes nothing, says so, and leaves the question open', async () => {
-  for (const later of [{ opens: 'people' }, { opens: 'people', sure: true }, { pending: { need: 'wish', kind: 'health' } }, { opens: 'people', deeds: [] }, { opens: 'people', stands: true }, { deeds: [{ do: 'invite', what: 'Kiran', when: {} }] }]) {
+  for (const later of [{ opens: 'people' }, { opens: 'people', sure: true }, { pending: { need: 'wish', kind: 'garden' } }, { opens: 'people', deeds: [] }, { opens: 'people', stands: true }, { deeds: [{ do: 'invite', what: 'Kiran', when: {} }] }]) {
     const { e, now, state } = await asked({ key: 'person', label: 'A person to talk to', ...later }, { key: 'no', label: 'Not now' }), was = now();
     assert.deepEqual(await e.run({ do: 'choose', turn: 'q', key: 'person' }), { ok: false, line: LINE }); assert.equal(now(), was, JSON.stringify(later)); assert.equal(state(), 'asking');
     assert.equal((await e.run({ do: 'choose', turn: 'q', key: 'no' })).ok, true, 'the button beside it is known'); assert.equal(state(), 'kept'); e.stop();
@@ -87,7 +87,7 @@ test('a yes in words does not close a question whose yes only a newer Vidura kno
   const { e, state } = await asked({ key: 'yes', label: 'Yes', opens: 'people' }, { key: 'no', label: 'No' }); await e.say('Yes'); await e.idle(); assert.equal(state(), 'asking'); e.stop();
 });
 test('a question that waits for something only a newer Vidura knows spoils none of the sentences after it', async () => {
-  for (const pending of [{ need: 'wish', kind: 'health' }, { need: 'wish', deed: { do: 'task', what: 'x', when: {} } }, { need: 'time', deed: { do: 'invite', what: 'x', when: {} } }]) {
+  for (const pending of [{ need: 'wish', kind: 'garden' }, { need: 'wish', deed: { do: 'task', what: 'x', when: {} } }, { need: 'time', deed: { do: 'invite', what: 'x', when: {} } }]) {
     const { e, phone, state } = await asked({ key: 'no', label: 'Not now' }), h = phone.get('q') as Happening; phone.commit('meera', [{ ...h, reply: { ...(h.reply as object), pending } } as unknown as Rec]);
     for (const words of ['Milk 40', 'Remind me to call Asha tomorrow at 5 pm']) { const t = await e.say(words); assert.equal(t.state, 'done', `${words}: ${t.line}`); } assert.equal(state(), 'asking'); e.stop();
   }

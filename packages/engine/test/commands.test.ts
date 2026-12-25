@@ -6,6 +6,7 @@ import type { Command, Go } from '../src/api.ts';
 import { demoEngine } from '../src/demo.ts';
 import { createEngine, type Host } from '../src/host.ts';
 import { nodeSql } from './node-sql.ts';
+import { forgetAll } from './twice.ts';
 
 const said = 'said1', lunch = 'lunch';
 /** One of every command that can be undone, and what must be true after it. */
@@ -80,5 +81,5 @@ test('export: one page with every record in it, readable, safe to open, and with
   for (const r of e.store.recs.values()) if (!r.gone && isThing(r)) assert.ok(html.includes(r.name.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')), r.id);
 });
 test('forget everything: an empty life, and the answers of a first day', async () => {
-  const e = demoEngine(); assert.ok((await e.run({ do: 'forgetEverything', sure: true })).ok); assert.equal(e.store.recs.size, 0); assert.equal(e.store.log.size, 0); const d = await e.once('day', { day: '2026-12-17' }); assert.equal(d.empty, 'Nothing yet. Tell me one thing that has to happen this week.');
+  const e = demoEngine(); assert.ok((await forgetAll(e)).ok); assert.equal(e.store.recs.size, 0); assert.equal(e.store.log.size, 0); const d = await e.once('day', { day: '2026-12-17' }); assert.equal(d.empty, 'Nothing yet. Tell me one thing that has to happen this week.');
 });

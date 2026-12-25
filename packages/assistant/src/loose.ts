@@ -3,7 +3,7 @@
 import { Even } from './even.ts';
 import type { Act } from './acts.ts';
 import { isWrite } from './acts.ts';
-import { rows, typed } from './numbers.ts';
+import { isCall, rows, typed } from './numbers.ts';
 import { ascii } from './sealed.ts';
 
 export interface Mark { kind: string; text: string }
@@ -32,7 +32,7 @@ const used = (m: Mark, acts: Act[]): boolean => { const n = only(m.text); return
 
 export function loosened(acts: Act[], said: string, marks: Mark[]): { acts: Act[]; loose?: Loose } {
   if (!acts.some((a) => isWrite(a.do))) return { acts };
-  const out = marks.filter((m) => { const at = said.indexOf(m.text); return heavy(m) && !used(m, acts) && !(m.kind === 'NUMBER' && at > 0 && SAYS_WHAT.test(said.slice(0, at))); }); if (!out.length) return { acts };
+  const out = marks.filter((m) => { const at = said.indexOf(m.text); return heavy(m) && !isCall(m.text, said) && !used(m, acts) && !(m.kind === 'NUMBER' && at > 0 && SAYS_WHAT.test(said.slice(0, at))); }); if (!out.length) return { acts };
   const was: Record<string, string> = {}, cut = (s: string) => out.reduce((t, m) => t.replaceAll(m.text, '\uE003'), s);
   /** "its ZZ 000 123 Z": what is left of the number goes with it, and so does the small word that led to it. */
   const tidy = (s: string) => s.replace(/(?:[\s,;:–-]*(?<!\p{L})(?:its|it's|it is|is|are|hai|es|è|é|ist|est|är|on|είναι|no\.?|:|=))?[\s,;:–-]*(?:(?<!\p{L})\p{Lu}{1,3}\s)?\uE003(?:\s\p{Lu}(?!\p{L}))?/gu, ' ').replace(/\s+/g, ' ').replace(/\s+([,.;!?])/g, '$1').replace(/^[\s,.;:–-]+|[\s,;:–-]+$/g, '');

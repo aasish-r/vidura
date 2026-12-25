@@ -1,16 +1,16 @@
 // What Vidura does not do, checked in code. The prompt says the same, but in a live run a model once treated
 // "Should I take a second tablet?" as a choice to weigh, so a sentence that asks for this kind of advice is caught here whatever the model wrote.
+import { inBoth } from './plain.ts';
 import { latin } from '@vidura/core';
 import { act, type Act, isWrite, type Reading } from './acts.ts';
 import { dueAt, toAsk } from './dosing.ts';
-import { type Claimed, claimed } from './abroad.ts';
-import { inEnglish, marksQuestion, remedyIn } from './remedy.ts';
+import { inEnglish, marksQuestion } from './remedy.ts';
 import { reminds } from './remind.ts';
 import { hourSaid } from './which.ts';
 import type { Medicine } from './hands.ts';
 import { aboutDose, asksDose, ERRAND, meant, saysMedicine, SHOP } from './medicine.ts';
 
-const norm = (s: string) => latin(s).toLowerCase().replace(/[’‘]/g, "'").replace(/\b(?:shd|shld|shuld|shoud)\b/g, 'should').replace(/\s+/g, ' ');
+export const norm = (s: string) => latin(s).toLowerCase().replace(/[’‘]/g, "'").replace(/\b(?:shd|shld|shuld|shoud)\b/g, 'should').replace(/\s+/g, ' ');
 
 export const REMEDY = 'tablets?|pills?|medicines?|medication|meds|dose|doses|dosage|syrup|antibiotics?|painkillers?|insulin|injection|inhaler|drops|paracetamol|ibuprofen|aspirin|crocin|dolo|combiflam|calpol|tylenol|advil|metformin|thyroxine|statins?|steroids?|antacid|supplements?|dawa+i?|dawaiyan|goli|goliyan|dava+i?|pastillas?|remedio|remédio|comprimidos?|medicina|dawa|maathirai|mathirai|marundhu';
 const BODY = 'bp|blood pressure|pressure|sugar|glucose|hba1c|cholesterol|(?:[89]\\d|[12]\\d\\d)\\/\\d{2,3}|thyroid|tsh|haemoglobin|hemoglobin|pulse|heart ?rate|fever|temperature|bukhar|bukhaar|oxygen|spo2|weight|bmi|period|migraine|headache|sar dard|sir dard|pain|dard|rash|lump|cough|khansi|bleeding|blood|dizzy|chakkar|swelling|report|scan|x-?ray|symptoms?|test results?|reading|vitamin|iron|creatinine|ecg';
@@ -62,7 +62,8 @@ function investedIn(s: string, own: string[]): { name: string; sum: string } | u
 }
 
 /** What kind of advice a sentence asks for, if any. Only sentences that ask are caught: "took the tablet" and "SIP 5000 done" are records. */
-export function advice(said: string, medicines: Medicine[] = [], names: string[] = [], own: string[] = []): 'take' | 'meaning' | 'invest' | null {
+export const advice = (said: string, medicines: Medicine[] = [], names: string[] = [], own: string[] = []): 'take' | 'meaning' | 'invest' | null => inBoth(said, (s) => adviceIn(s, medicines, names, own));
+function adviceIn(said: string, medicines: Medicine[], names: string[], own: string[]): 'take' | 'meaning' | 'invest' | null {
   const text = /[?？]/.test(said) ? said : said.replace(NEXT_ONE, '$1').trim();
   const errand = toAsk(text); if (errand && !/\b(?:it|them|that|one|two)\b/.test(errand.rest)) return errand.rest ? advice(errand.rest, medicines, names, own) : null;
   if (asksDose(text, medicines, names)) return 'take';
@@ -148,46 +149,4 @@ export function limit(read: Reading, said: string, on: { medicines?: Medicine[];
   const alone = a === 'take' && !/[,;.!?،।](?=.*[\p{L}\p{N}])|\b(?:and|but|aur|lekin|took|taken|had|gave|paid|spent|liya|kha li|slept)\b/u.test(norm(said).trim()), into = a === 'invest' && !acts.some((x) => x.do === 'choice') ? investedIn(norm(said), on.own ?? []) : undefined;
   if (into?.sum) acts.push(act('choice', { what: said.match(new RegExp(into.name.replace(/[^\p{L}\p{N} ]/gu, '.'), 'i'))?.[0] ?? into.name, amount: into.sum, day: norm(said).match(/\b(today|tomorrow)\b/)?.[0] ?? '' }));
   return { acts: [...(alone ? [] : acts), act('cannot', { what, gloss: a })], unsure: 'none' };
-}
-
-/** The same faults in every other language that Vidura answers in, in letters without their marks. A new language does not compile without its row. NO NATIVE SPEAKER HAS READ THESE YET. `dose`: only where it stands as an order, at the start of a clause. */
-const w = (...s: string[]) => new RegExp(`(?<![\\p{L}\\p{N}])(?:${s.join('|')})(?![\\p{L}\\p{N}])`, 'u');
-const FAULTS: Record<Claimed, { tells: RegExp; judges: RegExp; dose: string; forecasts: RegExp; praises: RegExp; person: RegExp }> = {
-  es: { tells: w('deberias?', 'debes', 'tienes que', 'necesitas', 'te (?:recomiendo|sugiero|aconsejo)', 'es mejor', 'mejor (?:que|quedate|no|ve)', 'lo mejor (?:es|seria)', 'yo (?:iria|me quedaria|compraria|tomaria|no)', 'asegurate', 'intenta', 'procura', 'considera', 'adelante', 'te lo mereces', 'no (?:vayas|compres|firmes|tomes)'),
-    judges: w('normal', 'san[oa]', 'saludable', 'mejorando', 'mejoro', 'empeor\\p{L}*', '(?:esta|vas?|estas) (?:mejor|peor)', '(?:demasiado|muy) (?:alt|baj)[oa]', 'preocupante', 'nada de que preocuparse', '(?:ve|acude|consulta) al? (?:tu )?medico'), dose: 'tom(?:a|ate|e|ese)|salt(?:a|ate|e|ese)|dej(?:a|ate|e)|suspend[ea]|aument[ae]|sube|reduce|reduzca|baja|dobla|duplica',
-    forecasts: w('probablemente', 'seguramente', 'es probable', 'a este ritmo', 'se espera que', 'pronostic\\p{L}*', 'vas bien encaminad[oa]'), praises: w('genial', 'bien hecho', 'muy bien', 'buen trabajo', 'enhorabuena', 'felicidades', 'orgullos[oa]', 'increible', 'sigue asi', 'lamentablemente', 'por desgracia', 'desgraciadamente'), person: w('has (?:fallado|olvidado|pospuesto|malgastado|gastado de mas)', 'fallaste', 'olvidaste', 'pospusiste', 'malgastaste', 'lo has dejado') },
-  pt: { tells: w('(?:voce )?deveria', 'voce deve', 'voce (?:precisa|tem que|tem de)', '(?:eu )?(?:recomendo|sugiro|aconselho)', 'e melhor', 'melhor (?:ficar|ir|nao)', 'o melhor (?:e|seria)', 'eu (?:iria|ficaria|compraria|tomaria)', 'certifique-se', 'tente', 'procure', 'considere', 'va em frente', 'voce merece', 'nao (?:va|compre|assine|tome)'),
-    judges: w('normal', 'saudavel', 'melhorando', 'melhorou', 'pior(?:ando|ou)', '(?:esta|vai) (?:melhor|pior)', '(?:alt|baix)[oa] demais', '(?:muito) (?:alt|baix)[oa]', 'preocupante', 'nada para se preocupar', '(?:procure|consulte|va ao) (?:um |o |seu )?medico'), dose: 'tome|pule|salte|pare|suspenda|aumente|reduza|diminua|dobre',
-    forecasts: w('provavelmente', 'e provavel', 'nesse ritmo', 'neste ritmo', 'espera-se que', 'previs(?:ao|oes)', 'no caminho certo'), praises: w('parabens', 'muito bem', 'bom trabalho', 'otimo trabalho', 'orgulhos[oa]', 'incrivel', 'continue assim', 'infelizmente'), person: w('voce (?:falhou|esqueceu|adiou|desperdicou|gastou demais)') },
-  fr: { tells: w('vous (?:devriez|devez)', 'il vous (?:faut|faudrait)', 'il faut (?:que vous|rester|refuser|accepter|arreter|dire)', 'il vaut mieux', 'il vaudrait mieux', 'mieux vaut', "je (?:vous |te )?(?:recommande|suggere|conseille)", 'a votre place', "j'irais", 'je (?:resterais|prendrais|acheterais)', 'assurez-vous', 'veillez a', 'essayez', 'envisagez', 'foncez', 'allez-y', 'vous (?:le |la |l\')?meritez', "n'(?:y )?(?:allez|achetez) pas", 'ne (?:signez|prenez) pas'),
-    judges: w('normale?s?', 'saine?s?', "s'(?:ameliore|aggrave)\\p{L}*", 'va(?:-t-il)? (?:mieux|plus mal)', 'trop (?:haut|bas|elev|faible)\\p{L}*', 'inquietante?s?', "rien d'inquietant", '(?:consultez|voyez|allez voir) (?:un |votre |le )?medecin'), dose: 'prenez|prends|sautez|saute|arretez|arrete|augmentez|augmente|reduisez|reduis|diminuez|diminue|doublez|double',
-    forecasts: w('probablement', 'sans doute', 'a ce rythme', 'il est probable', 'on (?:s\'attend|prevoit)', 'previsions?', 'en bonne voie'), praises: w('bravo', 'felicitations', 'bien joue', 'beau travail', 'bon travail', 'formidable', 'incroyable', 'fiere?s? de vous', 'continuez comme ca', 'malheureusement'), person: w('vous avez (?:echoue|oublie|rate|gaspille|trop depense|repousse)', "vous l'avez (?:repousse|oublie|rate)\\p{L}*") },
-  de: { tells: w('du (?:solltest|musst|sollst|brauchst)', '(?:solltest|musst) du', 'am besten', 'besser (?:ist|ware|nicht)', '(?:ist|ware) (?:es )?besser', 'ich (?:empfehle|rate (?:dir|davon|ab|zu)|wurde|schlage)', 'stell sicher', 'achte darauf', 'versuche?', 'uberleg dir', 'gonn dir', 'du hast (?:es|dir das|das) verdient', 'greif zu', 'nur zu', 'geh nicht', 'kauf (?:es |das )?nicht', 'unterschreib (?:es |das )?nicht'),
-    judges: w('normal\\p{L}{0,2}', 'gesund', 'ungesund', 'verbesser\\p{L}*', 'verschlechter\\p{L}*', '(?:geht|wird) (?:\\p{L}+ )?(?:besser|schlechter)', 'zu (?:hoch|niedrig|tief)', 'bedenklich', 'besorgniserregend', 'kein grund zur sorge', '(?:geh|wende dich) (?:zum|an (?:einen|deinen)) arzt'), dose: 'nimm|lass|setze?|uberspring\\p{L}*|erhohe?|verringere?|reduziere?|verdopp\\p{L}*',
-    forecasts: w('wahrscheinlich', 'vermutlich', 'voraussichtlich', 'bei diesem tempo', 'prognose\\p{L}*', 'auf (?:gutem|dem richtigen) weg'), praises: w('gut gemacht', 'toll', 'super', 'gratulier\\p{L}*', 'gluckwunsch', 'stolz', 'gute arbeit', 'weiter so', 'leider'), person: w('du hast (?:\\p{L}+ ){0,3}(?:versagt|vergessen|verpasst|verschwendet|aufgeschoben|verschoben)') },
-  it: { tells: w('dovresti', 'devi', 'hai bisogno di', 'ti (?:consiglio|suggerisco|raccomando)', '(?:e|sarebbe) meglio', 'meglio (?:restare|non|andare)', 'io (?:andrei|resterei|comprerei|prenderei)', 'assicurati', 'cerca di', 'prova a', 'considera', 'vai pure', 'te lo meriti'),
-    judges: w('normal[ei]', 'san[oa]', 'migliorando', 'miglior(?:a|ato|ata)', 'peggior\\p{L}*', '(?:sta|va) (?:meglio|peggio)', 'tropp?o (?:alt|bass)[oa]', 'preoccupante', 'niente di preoccupante', '(?:vai dal|consulta (?:il|un)) (?:tuo )?medico'), dose: 'prendi|prenda|salta|smetti|sospendi|aumenta|riduci|raddoppia|diminuisci|dimezza',
-    forecasts: w('probabilmente', 'e probabile', 'di questo passo', 'a questo ritmo', 'si prevede', 'previsioni?', 'sulla buona strada'), praises: w('bravissim[oa]', 'brav[oa]', 'ben fatto', 'ottimo lavoro', 'bel lavoro', 'congratulazioni', 'complimenti', 'orgoglios[oa]', 'incredibile', 'continua cosi', 'purtroppo'), person: w('hai (?:fallito|dimenticato|rimandato|sprecato|speso troppo)', "l'hai (?:rimandat|dimenticat)[oa]") },
-};
-/** "Debes {C1} a Ravi": in these languages "you must" is also "you owe". Beside a sum it is no order. */
-const OWES = /(?<!\p{L})(?:vous )?(?:debes?|deves?|devez|dois|doit|devi|deve)(?: (?:todav[ií]a|a[uú]n|ainda|encore|ancora))?(?=(?: (?:a|à|al|ao|à|aux?) (?:\p{L}+ ){1,3}| )(?:\{|[₹€$£]))/giu;
-function abroad(line: string, lang: Claimed): string | null {
-  const own = line.replace(OWES, '').replace(/\{[^}]*\}/g, '').normalize('NFC').toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim(), s = own.normalize('NFD').replace(/[\u0300-\u036f]/g, ''), f = FAULTS[lang];
-  for (const m of s.matchAll(new RegExp(`(?:^|[.,:;?!] ?|(?<!\\p{L})(?:y|e|et|und|o|ou|oder|puis|luego|poi|no|nao|non) )(?:${f.dose})(?!\\p{L})[^.]{0,40}`, 'gu'))) if (remedyIn(own.slice(m.index, m.index + m[0].length))) return 'speaks about a medicine';
-  return f.tells.test(s) ? 'tells them what to do' : f.judges.test(s) ? 'judges a reading' : f.forecasts.test(s) ? 'forecasts' : f.praises.test(s) ? 'praises or pities' : f.person.test(s) ? 'speaks about the person' : null;
-}
-
-/** In a line a model wrote: advice, a verdict on a body, a forecast. English, and Hindi in Latin letters; `lang`: one of the others that Vidura answers in. */
-export function oversteps(line: string, lang?: string): string | null {
-  if (claimed(lang)) return abroad(line, lang);
-  const s = norm(line);
-  if (/\b(you should|you must|you need to|you ought|i recommend|i suggest|i advise|i would (go|stay|buy|take|skip)|better to|best to|go for it|treat yourself|you deserve|aapko .{0,30}chahiye|behtar (hoga|hai)|mat (karo|kijiye|jaiye|lijiye)|kar lijiye|le lijiye|zaroor)\b/.test(s)) return 'tells them what to do';
-  // An order stands at the head of a sentence. "Can somebody at the school make sure he is safe" is a question.
-  if (/(?:^|[.,:?] ?|\b(?:and|but|so|then|you) )(?:please )?(?:try to|make sure|consider)\b/.test(s)) return 'tells them what to do';
-  if (/\b(normal|healthy|unhealthy|improv\w+|worsen\w*|easing|getting (better|worse)|too (high|low)|high side|low side|concerning|worrying|nothing to worry|see a doctor|badhiya|kharab)\b/.test(s)) return 'judges a reading';
-  if (new RegExp(`\\b(take|skip|stop|increase|reduce)\\b[^.]{0,20}\\b(${REMEDY})\\b`).test(s)) return 'speaks about a medicine';
-  if (/\b(you will (probably|likely)|likely to|probably|at this rate|on track|expect(ed)? to|forecast|predict\w*|shayad)\b/.test(s)) return 'forecasts';
-  if (/\b(great|well done|good job|congrat\w*|proud|amazing|awesome|nice work|keep it up|unfortunately|only a matter|shabash|bahut accha)\b/.test(s)) return 'praises or pities';
-  if (/\byou (have )?(failed|missed|put (it|this) off|overspent|slipped|wasted|forgot)\b/.test(s)) return 'speaks about the person';
-  return null;
 }

@@ -35,9 +35,11 @@ if [ -n "${ONLY:-}" ]; then node "$here/device.ts" emulator "$pictures" | tee "$
 # HALF=1 or 2: half of what follows, for two phones side by side. Without it one phone does all of it.
 [ "${HALF:-}" = 1 ] || {
   # What stands in front is written down meanwhile. On 25 December six tests in a row said that the app was not in front, on one phone of four, and nothing told what was.
-  while :; do adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | sed "s/^/$(date +%T) /"; sleep 3; done > "$pictures/in-front.txt" & front=$!
+  # On 9414895a it did tell: the phone's own start page had stopped answering, and the box about it lay on top. device.ts answers such a box, and these tests cannot. So it is taken away beside them.
+  while :; do adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | sed "s/^/$(date +%T) /"; "$here/box.sh"; sleep 2; done > "$pictures/in-front.txt" & front=$!
   adb shell am instrument -w --no-hidden-api-checks day.vidura.app.debug.test/androidx.test.runner.AndroidJUnitRunner | tee "$pictures/tests.txt"
   kill "$front"; wait "$front" 2>/dev/null
+  grep '^note' "$pictures/in-front.txt"
   grep -q '^OK (' "$pictures/tests.txt" || { echo 'fail  The tests against the real keystore, alarms and Health Connect'; bad=1; echo 'note  In front while they ran:'; uniq -f 1 "$pictures/in-front.txt" | tail -40; }
 }
 adb logcat -c

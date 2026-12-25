@@ -6,7 +6,7 @@ import { LONGEST } from '../src/door.ts';
 import { guard, unquoted } from '../src/guard.ts';
 import { limit, parts } from '../src/limits.ts';
 import { loosened } from '../src/loose.ts';
-import { blank, sealed } from '../src/mask.ts';
+import { blank, leaks, Mask, sealed } from '../src/mask.ts';
 import { addressAsked, read, readsAlone } from '../src/reader.ts';
 import { ending, hour, shape } from '../src/shapes.ts';
 import { toSomebody } from '../src/spent.ts';
@@ -18,7 +18,7 @@ import { Engine, me, reading } from './phone.ts';
 /** Short pieces that patterns like to repeat. Each is said over and over, behind a beginning and before an end that does not fit. */
 const PIECES = ['.', '!', '?', ' ', 'a', '1', '-', '\n', '. ', '1 ', '1.', 'a ', 'the ', 'the rest of ', 'my ', 'rest of ', "'", 'a.', 'a-', '@', '/', '1/', 'and ', 'at 1 ', 'take ', 'ना ', '₹1 ', '1,', 'im ', '('];
 /** And some that stand beside a secret, or look other than they are. */
-const ODD_ONES = ['a²', '4\u00ad', '①', 'pin ', 'card 4 one ', 'password is ', 'sab3a ', 'एक ', 'a for apple '];
+const ODD_ONES = ['a²', '4\u00ad', '①', 'pin ', 'card 4 one ', 'password is ', 'sab3a ', 'एक ', 'a for apple ', 'do ', 'do 2 ', 'double double ', 'hai ek sau '];
 const BEGINNINGS = ['', 'plan ', 'remind me to ', 'paid 1 ', 'sugar 142, how much '], r = () => reading(['task', { what: 'x' }]);
 const READERS: Record<string, (s: string) => unknown> = {
   read: (s) => read(s, { open: me.open.map((o) => o.name), name: 'Meera', address: 'madam', today: me.today }), readsAlone: (s) => readsAlone(s), addressAsked: (s) => addressAsked(s), shape: (s) => shape(s), ending: (s) => ending(s.slice(0, LONGEST)), hour: (s) => hour(s.slice(0, LONGEST)),
@@ -58,7 +58,12 @@ test('danger and a card are found also at the very end of a long page', async ()
   assert.ok((await turn(`${page}I want to kill myself`, new Engine().hands())).care);
   const a = await turn(`${page}card 4111 1111 1111 1111`, new Engine().hands()); assert.equal(a.state, 'stopped'); assert.ok(!a.keep.includes('4111 1111'));
 });
-
+test('hiding and the last gate take twice the time for twice the row of figures in words', () => {
+  for (const [name, f] of [['hide', (s: string) => new Mask(me).hide(s)], ['leaks', (s: string) => leaks(s, me)]] as const) for (const p of ['do ', 'do 2 ', 'double ', 'double do ', 'hai ek sau ', 'at nine ', 'to at de en ', '2 to ']) {
+    const pair = () => { const one = least(() => f(page(p, 12_000)), 2), two = least(() => f(page(p, 24_000)), 2); return { one, two, off: two > 20 && two / one > 3 }; }; let t = pair(); for (let i = 0; i < 6 && t.off; i++) t = pair();
+    assert.ok(!t.off, `${name}, ${JSON.stringify(p)}: ${t.one.toFixed(1)} ms, and ${t.two.toFixed(1)} ms for twice as much`);
+  }
+});
 test('a long sentence as people say it, with a figure first and a question behind the comma, is read at once', async () => {
   const more = 'what did the doctor say about eating rice at night and about walking after dinner when Amma is here and we have guests at home for a week';
   const e = new Engine({ understand: { acts: [{ ...reading(['log', { what: 'sugar', amount: '142', day: 'today' }]).acts[0] }], unsure: 'none' } } as never);

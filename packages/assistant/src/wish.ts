@@ -1,12 +1,12 @@
 // "I want to use you to track my health" is a wish and no entry. It is answered with one question that begins something: docs/decisions/164-a-wish-begins-something.md.
 // Read here, on the device and without a model. Every word of the sentence has to be known, so "I want to pay the health insurance" is no wish: nobody knows "pay" and "insurance" here.
-import { addDays, type Day, dow, latinOf } from '@vidura/core';
-import type { Deed, Part } from './acts.ts';
+import { addDays, type Clock, type Day, dow, latinOf } from '@vidura/core';
+import type { Deed } from './acts.ts';
 import { parseAmount, parseMeasure } from './amounts.ts';
 import type { Asks, Hands, Option, Wished } from './hands.ts';
 import { onlyEnglish, type Voice } from './lines.ts';
-import { hoursIn } from './which.ts';
 import { tell, type WishLine as LineKey } from './wish-lines.ts';
+import { hoursIn } from './which.ts';
 
 export type Kind = Wished['kind'];
 /** One way to begin. `label` stands on the button and `ask` is the question behind it. `ways`: what can be tapped there: a thing to count, or an activity whose days are asked next. `as`: how a short answer is read, as a whole sentence. */
@@ -192,14 +192,17 @@ export function wishMore(p: Wished, said: Voice, today: Day): Asks | undefined {
   return { text: tell(KINDS[kind].more, v), options: [...KINDS[kind].ways.filter((w) => w !== from).map((w) => button(kind, w, v, [from])), { key: 'enough', label: tell('wishEnough', v), drops: true }], pending: go(kind, undefined, [from]) };
 }
 /** Once a week, from the next such day on. */
-const weekly = (what: string, on: number, today: Day, at: { at?: string; part?: Part } = {}): Deed => ({ do: 'task', what, when: { day: addDays(today, (on - dow(today) + 7) % 7 || 7), ...at }, repeat: 'weekly' });
-const PARTS_OF_DAY: [Part, RegExp][] = [['morning', /^(?:mornings?|subah|savere|udayam)$/], ['afternoon', /^(?:afternoons?|dopahar|madhyahnam)$/], ['evening', /^(?:evenings?|shaam|sham|sayantram)$/], ['night', /^(?:nights?|raat|ratri)$/]];
+const weekly = (what: string, on: number, today: Day): Deed => ({ do: 'task', what, when: { day: addDays(today, (on - dow(today) + 7) % 7 || 7) }, repeat: 'weekly' });
 const WEEKDAYS = [/^(?:sun|ravivar|itvar|adivaram)/, /^(?:mon|somvar|somavaram)/, /^(?:tue|mangal)/, /^(?:wed|budh)/, /^(?:thu|guruvar|brihaspati)/, /^(?:fri|shukra)/, /^(?:sat|shani)/];
-/** "Fridays", "every Sunday morning", "Saturday at 9 am", in place of the button. Anything else in it, and it is no answer to this. */
+/** A part of the day, the hour it rings at, and from when to when it goes. */
+const PARTS: [RegExp, string, string, string][] = [[/\b(?:mornings?|subah|udayam|udayanne)\b/, '09:00', '04:00', '12:00'], [/\b(?:afternoons?|dopahar|madhyahnam)\b/, '14:00', '12:00', '17:00'], [/\b(?:evenings?|shaam|sham|sayantram|saayantram)\b/, '19:00', '16:00', '22:00'], [/\b(?:nights?|raat|ratri|raatri)\b/, '21:00', '19:00', '24:00']], HOUR = /(?<![\p{L}\d])\d{1,2}(?:[:.]\d{2})?(?: ?(?:[ap]\.?m\.?|baje|o['’]?clock|gantalaku))?(?![\p{L}\d])/giu;
+/** "Fridays", "every Sunday morning", "Sundays at 9", in place of the button. */
 export function wishWeekly(p: Wished, text: string, said: Voice, today: Day): Deed | undefined {
-  const hours = hoursIn(text), all = bare(text).split(' ').filter((x) => !/^(?:ask|me|on|every|each|yes|please|har|ko|better|in|the)$/.test(x)), yes = /^(?:yes|yeah|ok|okay|haan?|ji|sure)\b/.test(bare(text)); if (hours.length > 1 || (hours[0]?.length ?? 0) > 1) return undefined;
-  const part = PARTS_OF_DAY.find(([, re]) => all.some((x) => re.test(x)))?.[0], w = all.filter((x) => !PARTS_OF_DAY.some(([, re]) => re.test(x)) && !(hours.length && /^(?:\d{1,4}(?:am|pm)?|am|pm|at|around|by|baje|a|m|p|o|clock|oclock)$/.test(x))); if (w.length > 1 && !yes) return undefined; const on = w.length ? WEEKDAYS.findIndex((re) => re.test(w[0])) : -1; if (on < 0 && !yes) return undefined;
-  return weekly(tell(p.pick === 'sleep' ? 'wishTellSleep' : 'wishTellWeight', quietly(said)), Math.max(on, 0), today, hours.length ? { at: hours[0][0] } : part ? { part } : {});
+  const hours = hoursIn(text), part = PARTS.find(([re]) => re.test(bare(text))), words = bare(text.replace(HOUR, ' ')).split(' ');
+  const w = words.filter((x) => x && !/^(?:ask|me|on|every|each|yes|please|har|ko|better|at|in|the|se)$/.test(x) && !PARTS.some(([re]) => re.test(x))), yes = /^(?:yes|yeah|ok|okay|haan?|ji|sure)\b/.test(bare(text)); if (w.length > 1 && (!yes || hours.length || part)) return undefined; const on = w.length ? WEEKDAYS.findIndex((re) => re.test(w[0])) : -1; if ((on < 0 && (!yes || !!w.length && (!!part || !!hours.length))) || hours.length > 1) return undefined;
+  // "Sunday morning" is an hour that Vidura picks, so that it rings. The answer names it. Of the two hours that "at 9" can be, the one of that part of the day, or else of the waking day.
+  const at = hours[0] ? hours[0].find((x) => (part ? x >= part[2] && x < part[3] : x >= '07:00' && x < '19:00')) ?? hours[0][0] : part?.[1], d = weekly(tell(p.pick === 'sleep' ? 'wishTellSleep' : 'wishTellWeight', quietly(said)), Math.max(on, 0), today);
+  return at ? { ...d, when: { ...d.when, at: at as Clock } } : d;
 }
 export const wishQuiet = (p: Wished, v: Voice): string => (p.asks !== 'open' && p.pick && WAYS[p.pick]?.quiet ? tell('wishNoAsking', quietly(v)) : '');
 export const wishNo = (text: string): boolean => /^(?:no|not (?:now|today|yet|sure|really)|(?:i )?(?:do not|don'?t|dont) (?:know|want (?:to|any|this)|think so)|(?:i am |i'?m |im )?not sure(?: yet)?|no idea|dunno|maybe(?: later)?|hmm+|pata nahi|pata nahin|teliyadu|telidu|later|never ?mind|nothing(?: else)?|nope|nah|no thanks?|no thank you|that(?:'?s| is) all|enough|skip|leave it|forget it|cancel|abhi nahi|baad mein|nahi|kuch nahi|rehne do|bas|vaddu|ippudu (?:vaddu|kadu)|tarvata|taruvata)[.!\s]*$/i.test(latinOf(text).trim());

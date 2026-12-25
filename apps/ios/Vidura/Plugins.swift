@@ -98,7 +98,7 @@ extension CAPPluginCall {
     }
     @objc func canSeal(_ call: CAPPluginCall) {
         let c = LAContext(); var e: NSError?; let can = c.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &e)
-        let leave = can ? "yes" : switch e.map({ LAError.Code(rawValue: $0.code) }) { case .biometryNotEnrolled, .passcodeNotSet: "ask"; case .biometryNotAvailable where c.biometryType != .none: "no"; default: "cannot" }
+        let why = e.flatMap { LAError.Code(rawValue: $0.code) }, leave = switch why { case _ where can: "yes"; case .biometryNotEnrolled, .passcodeNotSet: "ask"; case .biometryNotAvailable where c.biometryType != .none: "no"; default: "cannot" }
         call.resolve(["leave": leave])
     }
     /// The phone's own lock, asked now: a face, a finger or its code. "none" is said only when the phone itself knows no lock at all. Closed, refused, timed out or broken is "no".

@@ -140,6 +140,9 @@ test('words replaced while a snapshot was half read stay replaced, also when the
   const [one, two] = c.merge.parts(); b.merge.join(one); b.put('p', 'second'); b.merge.join(two); assert.deepEqual([b.texts(), b.core.gaps.length], [['second'], 1]);
   for (const x of c.merge.parts()) b.merge.join(x); assert.deepEqual(b.texts(), ['second'], 'they do not come back here'); for (const x of b.merge.parts()) c.merge.join(x); assert.deepEqual(c.texts(), ['second'], 'and they go there');
 });
+test('a hole that comes with the end of a snapshot knows what was replaced while it was half read (#102)', () => {
+  const a = coreOf('0000'), b = coreOf('0001'), first = a.put('p', 'first').at, word = `${first} p text`; b.core.halfway = new Set([word]); b.core.saw([], [{ id: '0:1', d: '0000', from: '' }]); assert.deepEqual(b.core.gaps.map((g) => g.over), [[word]]);
+});
 test('words replaced while a snapshot was half read, whose next part then does not open, stay replaced on both (#102)', () => {
   const a = coreOf('0000'), b = coreOf('0001'), d = coreOf('0003'); a.put('p', 'first'); a.put('q', 'q'); const [one] = a.merge.parts(); for (const x of a.merge.parts()) d.merge.join(x);
   b.merge.join(one); b.put('p', 'second'); b.merge.lack('part:2', ['0000']);

@@ -11,6 +11,17 @@ const ZONES: Record<string, string> = {
 const MONEY: Record<string, string> = { IN: 'INR', PK: 'PKR', BD: 'BDT', LK: 'LKR', NP: 'NPR', AE: 'AED', SG: 'SGD', JP: 'JPY', KE: 'KES', BR: 'BRL', AU: 'AUD', CA: 'CAD', US: 'USD', GB: 'GBP', ID: 'IDR', PH: 'PHP', MY: 'MYR', NG: 'NGN', ZA: 'ZAR', MX: 'MXN', CH: 'CHF', TR: 'TRY' }, EURO = new Set(['IE', 'DE', 'FR', 'ES', 'IT', 'NL', 'PT', 'AT', 'BE', 'FI']);
 
 export const countryOf = (locale: string, zone: string): string => ZONES[zone] ?? /-([A-Z]{2})\b/.exec(locale)?.[1] ?? '';
+/** Where a phone stands, for the countries whose numbers are in care.ts: every zone they have. `EU`: each country of the union, and Switzerland, which the same page names. */
+const NEAR: Record<string, RegExp> = Object.fromEntries(Object.entries({
+  IN: 'Asia/(?:Kolkata|Calcutta)', GB: 'Europe/(?:London|Belfast)|GB', IE: 'Europe/Dublin|Eire', SG: '(?:Asia/)?Singapore', AE: 'Asia/Dubai', AU: 'Australia/.+', NZ: 'Pacific/(?:Auckland|Chatham)|NZ|NZ-CHAT',
+  US: 'US/(?!Samoa).+|Pacific/Honolulu|America/(?:New_York|Detroit|Chicago|Denver|Phoenix|Los_Angeles|Boise|Menominee|Anchorage|Juneau|Sitka|Metlakatla|Yakutat|Nome|Adak|Atka|Shiprock|Knox_IN|Louisville|Indianapolis|Fort_Wayne|(?:Indiana|Kentucky|North_Dakota)/.+)',
+  CA: 'Canada/.+|America/(?:Toronto|Vancouver|Montreal|Edmonton|Winnipeg|Halifax|St_Johns|Regina|Moncton|Glace_Bay|Goose_Bay|Blanc-Sablon|Nipigon|Thunder_Bay|Iqaluit|Pangnirtung|Atikokan|Coral_Harbour|Rainy_River|Resolute|Rankin_Inlet|Swift_Current|Cambridge_Bay|Yellowknife|Inuvik|Creston|Dawson_Creek|Fort_Nelson|Whitehorse|Dawson)',
+  ES: 'Europe/Madrid|Atlantic/Canary|Africa/Ceuta', MX: 'Mexico/.+|America/(?:Mexico_City|Cancun|Merida|Monterrey|Matamoros|Chihuahua|Ciudad_Juarez|Ojinaga|Mazatlan|Bahia_Banderas|Hermosillo|Tijuana|Ensenada|Santa_Isabel)',
+  EU: 'Europe/(?:Amsterdam|Athens|Berlin|Busingen|Bratislava|Brussels|Bucharest|Budapest|Copenhagen|Helsinki|Lisbon|Ljubljana|Luxembourg|Malta|Mariehamn|Paris|Prague|Riga|Rome|Sofia|Stockholm|Tallinn|Vienna|Vilnius|Warsaw|Zagreb|Zurich)|(?:Asia|Europe)/Nicosia|Asia/Famagusta|Atlantic/(?:Madeira|Azores)|Portugal|Poland',
+  BR: 'Brazil/.+|America/(?:Sao_Paulo|Noronha|Belem|Fortaleza|Recife|Araguaina|Maceio|Bahia|Campo_Grande|Cuiaba|Santarem|Porto_Velho|Boa_Vista|Manaus|Eirunepe|Rio_Branco|Porto_Acre)',
+}).map(([c, z]) => [c, new RegExp(`^(?:${z})$`)]));
+/** The country whose emergency number counts: the clock alone says it, and the language only where the clock names no place (UTC). A place that is not listed is no country at all: a phone from India in Oslo is not told 112 because it is from India. */
+export const nearby = (locale: string, zone: string): string => Object.keys(NEAR).find((c) => NEAR[c].test(zone)) ?? (!zone.includes('/') || zone.startsWith('Etc/') ? countryOf(locale, zone) : '');
 /** The currency of the account they use, and before there is one, of the country they are in. */
 export function currencyOf(s: Store, locale: string, zone: string): string {
   const held = homeUnit(s); if (held) return held;

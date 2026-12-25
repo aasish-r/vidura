@@ -29,7 +29,9 @@ const COMMON = setLater(() => `blood pressure bp heart sugar diabetes diabetic t
 const OF_A_DAY = setLater(() => 'dinner lunch breakfast meal food run walk film coffee tea milk work travel gym school'.split(' ').map(fold));
 const TESTED = '(?: ?(?:test|tests|testing|report|reports|check|checks|check-?up|doctor|dr|appointment|scan|levels?|profile|specialist|clinic|reading|patient|medicines? shop|the|my|her|his|clothes|shirts?)\\b)';
 const VERB = String.raw`\b(?:take|taking|took|taken|have|had|skip(?:ped|ping)?|miss(?:ed|ing)?|doubl(?:e|ed|ing)|stop(?:ped|ping)?|swallow(?:ed)?|forgot|kha\w*|le|li|lena|leni|chh?od\w*|tom\w+|saltar\w*)\b`;
-const wordsOf = (s: string) => (lettersOf(s).normalize('NFC').match(/[\p{L}\p{M}\p{N}]+/gu) ?? []).map((w) => ({ raw: w, w: fold(w).replace(/^bipi$/, 'bp'), foreign: !/^[\p{Script=Latin}\p{M}\p{N}]+$/u.test(w) }));
+/** Each different word is folded once in a sentence: a long page says the same ones again and again. Nothing is kept after it. */
+const folding = () => { const seen = new Map<string, string>(); return (w: string): string => { let f = seen.get(w); if (f === undefined) { f = fold(w); seen.set(w, f); } return f; }; };
+const wordsOf = (s: string, folded = folding()) => (lettersOf(s).normalize('NFC').match(/[\p{L}\p{M}\p{N}]+/gu) ?? []).map((w) => ({ raw: w, w: folded(w).replace(/^bipi$/, 'bp'), foreign: !/^[\p{Script=Latin}\p{M}\p{N}]+$/u.test(w) }));
 /** The consonants of a word, as they sound: a name typed in Devanagari has the same ones as on the box. */
 const bones = (w: string) => w.replace(/c(?=[eiy])/g, 's').replace(/c/g, 'k').replace(/[aeiouy]/g, '').replace(/(.)\1+/g, '$1');
 /** How many letters are wrong, up to three. Two that changed places are one slip. */
@@ -56,7 +58,7 @@ export function meant(words: string, medicines: Medicine[] = [], said = words): 
 /** The medicines that the person's own words name, for a change to one. Stricter than `meant`, which refuses a question in doubt: a word of the body, a meal or an hour that is a part
  *  of the name is not the name. "Skip the heart to heart" names no heart tablet. It takes the whole name, or that word beside a word for medicine. */
 export function namedIn(said: string, medicines: Medicine[]): Medicine[] {
-  const all = wordsOf(said), s = norm(said), nouns = all.flatMap((x, i) => (new RegExp(`^${NOUN}$`).test(norm(x.raw)) ? [i] : []));
+  const all = wordsOf(said), s = norm(said), noun = new RegExp(`^${NOUN}$`), nouns = all.flatMap((x, i) => (noun.test(norm(x.raw)) ? [i] : []));
   // "Took Metformin SR" is not about Metformin, and "took Metformin" is about Metformin where both are there.
   const alike = new Map(medicines.map((m) => [m, likeness(said, m.name)] as const)), whole = medicines.filter((m) => alike.get(m) === 'same').map((m) => own(m.name)[0]);
   return meant(said, medicines).filter((m) => alike.get(m) === 'same' || (alike.get(m) === 'part' && !whole.includes(own(m.name)[0]))).filter((m) => {
@@ -219,7 +221,7 @@ function tooManyIn(text: string, medicines: Medicine[]): boolean {
   const s0 = latinOf(lettersOf(text.replace(/[०-९]/g, (x) => String(x.charCodeAt(0) - 0x966)))).toLowerCase().normalize('NFC').replace(/[’‘]/g, "'").replace(/(\d),(?=\d{3})/g, '$1').replace(/\s+/g, ' '), s = s0.replace(/\b(?:a )?(?:couple of )?([a-z]+)\b/g, (all, w: string) => (Object.hasOwn(COUNTS, w) ? String(COUNTS[w]) : all)).replace(/\b(\d+) (?=100\b)/g, '').replace(/\b(\d0) ([1-9])\b/g, (_, a, b) => String(+a + +b));
   if (ERRAND.test(s) || SHOP.test(s) || /\b(?:over|for|in|within|across|next|past) (?:the )?(?:next |last |past )?(?:\d+|few|two|three|four|five|six|seven|several) (?:days?|weeks?|months?|din|hafte|mahine)\b|\b(?:a|per|this|last|each|every) (?:week|month|year)\b|\b(?:so far|in all|in total|course|per day for|left|remaining|bachi|bache)\b/.test(s)) return false;
   const foreign = inDevanagari(text);
-  const mine = medicines.flatMap((m) => own(m.name).filter((w) => !COMMON.has(w) && w.length >= 4)), brand = (w: string) => known(w) || foreign.has(w) || mine.includes(fold(w)), pain = new RegExp(`^(?:${KILLS_PAIN})$`), noun = new RegExp(`^${COUNTED}$`);
+  const mine = medicines.flatMap((m) => own(m.name).filter((w) => !COMMON.has(w) && w.length >= 4)), folded = folding(), brand = (w: string) => IS_KNOWN().has(folded(w)) || foreign.has(w) || mine.includes(folded(w)), pain = new RegExp(`^(?:${KILLS_PAIN})$`), noun = new RegExp(`^${COUNTED}$`);
   const found = [...s.matchAll(/\d+(?:[.:/]\d+)*(?:st|nd|rd|th|mg|mcg|ml|am|pm|iu|%|k)?|[\p{L}\p{M}']+/gu)], w = found.map((m) => m[0]);
   /** Is the figure at `i` about something else than the medicine at `j`: a reading, or a sentence that had ended before the medicine came? */
   const apart = (i: number, j: number) => { const raw = s.slice(found[i].index + w[i].length, found[j].index), before = s.slice(0, found[i].index).trimEnd(), plural = w.slice(i + 1, j + 2).some((x) => /^(?:tablets|pills|capsules|goliyan|goliyaan)$/.test(x)); return /[;!?।]|\.\s/.test(raw) || (/,/.test(raw) && !gulped(i)) || w.slice(i + 1, j).some((x) => SAYS.test(x) || new RegExp(`^${GULP}$`).test(x)) || (!plural && MEASURED.test(before)); };

@@ -1,6 +1,8 @@
 # 185 How well small open models read our sentences
 
-**DRAFT, M1, 25 December 2026. A measurement for a decision, not a decision.** Asked for by the lead. Nothing of it is in the product, and the branch is not joined.
+**DRAFT DECISION, M1, 25 December 2026: not now. None replaces the reader, and none of the open models says when it is unsure.** Asked for by the lead. Nothing of it is in the product. The line ends here: no training, and no machine is rented for it.
+
+**The options.** An open model on the phone or a laptop for the whole reading: no, see A. The small one first and today's reader in doubt: no, because the doubt never comes, see B. Today's reader for everything, as it is: yes.
 
 **In one line.** None of them can take over today's whole reading. A narrow job, only what is to be done and by when, is another matter: the two that need a laptop are right on about nine sentences of ten, and the two that fit a phone on about seven and a half.
 
@@ -62,7 +64,7 @@ Four virtual processors, at GitHub and on one other machine.
 
 ## If one of them were trained for B
 
-By the lead's line, above 90 in 100 untrained, only the two for a laptop come into question, and only when the sentences with nothing to do are counted in. On what is to be done, none reaches it. For the phone sizes it is the training that would have to bring them there. **Nothing of this has begun.** These are estimates, not measurements:
+By the lead's line, above 90 in 100 untrained, only the two for a laptop come into question, and only when the sentences with nothing to do are counted in. On what is to be done, none reaches it. For the phone sizes it is the training that would have to bring them there. **Nothing of this has begun, and nothing is planned.** It stands here for whoever takes it up again. These are estimates, not measurements:
 
 - **How many sentences:** Google's own guide for Gemma trains on between 1,000 and 10,000 examples, depending on the version of the page. I would begin with about 3,000 and look whether the next 1,000 still help. At least a third with nothing to do, and many with a date told in passing, the past year, "at 4", and two days in one sentence.
 - **Made by whom:** by people, in the way of the release sets, and each answer looked at by a second person. Never sentences of real users. **The answers of today's reader may not simply be the teacher:** its maker's terms forbid training models that compete with its own. Whether a reader for one narrow job is one has to be read, or asked, before a single such answer is used.

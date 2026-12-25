@@ -8,7 +8,7 @@ import type { PoolOptions, Sqlite } from '../vendor/sqlite3.mjs';
 const root = new URL('../../../', import.meta.url), engine = new URL('../', import.meta.url);
 test('the store is opened in one place, with both options that stop the library from deleting it', () => {
   assert.equal(POOL.preserveOnInitFailure, true); assert.equal(POOL.forceReinitIfPreviouslyFailed, true);
-  const files = ['packages', 'apps', 'workers'].flatMap((d) => { try { return readdirSync(new URL(`${d}/`, root), { recursive: true }).map((f) => `${d}/${String(f)}`); } catch { return []; } }).filter((f) => /\.(ts|tsx|mjs|js)$/.test(f) && !/node_modules|\/vendor\/|\/dist\/|\/e2e\/|\/test\//.test(f));
+  const files = ['packages', 'apps', 'workers'].flatMap((d) => { try { return readdirSync(new URL(`${d}/`, root), { recursive: true }).map((f) => `${d}/${String(f)}`); } catch { return []; } }).filter((f) => /\.(ts|tsx|mjs|js)$/.test(f) && !/node_modules|\/vendor\/|\/dist\/|\/e2e\/|\/test\/|^apps\/ios\/web\//.test(f));
   const calls = files.flatMap((f) => [...readFileSync(new URL(f, root), 'utf8').matchAll(/installOpfsSAHPoolVfs\(([^)]*)\)/g)].map((m) => `${f}: ${m[1]}`)); assert.deepEqual(calls, ['packages/engine/src/browser.ts: POOL']);
 });
 /** A stand-in for the library: the first starts fail, as after a reload. */

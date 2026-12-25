@@ -32,7 +32,10 @@ jobs:
         timeout-minutes: 20
         run: |
           id=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;const k=Object.keys(d).filter(k=>/iOS/.test(k)&&d[k].some(x=>/iPhone/.test(x.name))).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).pop();console.error(k);console.log(d[k].find(x=>/iPhone/.test(x.name)).udid)')
-          echo "PHONE=$id" >> "$GITHUB_ENV"; xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" -b
+          echo "PHONE=$id" >> "$GITHUB_ENV"
+          # A person's phone has no keys of its own. With them the simulator hides the keyboard on the screen.
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" -b
           # A phone that has just started still tidies up, and Apple's own test runner then gives up on it before any test of ours.
           for i in $(seq 24); do l=$(sysctl -n vm.loadavg | awk '{print int($2)}'); echo "load $l"; [ "$l" -lt 6 ] && break; sleep 15; done
       - name: Try it

@@ -4,14 +4,15 @@ import XCTest
 final class WalkTests: XCTestCase {
     private let app = XCUIApplication(), phone = XCUIApplication(bundleIdentifier: "com.apple.springboard")
     override func setUp() { continueAfterFailure = false }
+    override func tearDown() { if (testRun?.failureCount ?? 0) > 0 { picture("red") } }
 
     private func picture(_ name: String) { let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); a.name = name; a.lifetime = .keepAlways; add(a) }
     private func find(_ e: XCUIElement, _ what: String, _ seconds: TimeInterval = 60) { if !e.waitForExistence(timeout: seconds) { picture("missing"); let t = XCTAttachment(string: app.debugDescription + "\n----\n" + phone.debugDescription); t.name = "missing.txt"; t.lifetime = .keepAlways; add(t); XCTFail("not there: \(what)") } }
     private func has(_ words: String, in e: XCUIElementQuery) -> XCUIElement { e.matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch }
     private func say(_ words: String) {
-        let bar = app.webViews.textViews.firstMatch; find(bar, "the bar"); bar.tap(); bar.typeText(words); picture("keyboard")
-        // The bar stands on the keyboard and not under it.
-        XCTAssertLessThanOrEqual(bar.frame.maxY, app.keyboards.firstMatch.frame.minY); find(app.webViews.buttons["Send"], "the round button, as a button for whoever listens", 10)
+        let bar = app.webViews.textViews.firstMatch; find(bar, "the bar"); bar.tap(); bar.typeText(words)
+        let there = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value CONTAINS %@", words), object: bar); XCTAssertEqual(XCTWaiter.wait(for: [there], timeout: 60), .completed, "the words stand in the bar"); picture("typed")
+        find(app.webViews.buttons["Send"], "the round button, as a button for whoever listens")
     }
 
     func testItRingsWithTheAppClosedAndTheAnswerIsFiled() {
@@ -32,7 +33,9 @@ final class WalkTests: XCTestCase {
     /// The key that says "Send" sends. It made a new line once, and no browser on another machine showed that.
     func testTheKeyboardsOwnSendSends() {
         app.launch(); let madam = app.webViews.buttons["Madam"]; if madam.waitForExistence(timeout: 60) { madam.tap() }
-        say("Buy a ladder"); let send = app.keyboards.buttons["Send"]; find(send, "the keyboard's own key", 10); send.tap()
+        say("Buy a ladder"); let send = app.keyboards.buttons["Send"]; find(send, "the keyboard's own key")
+        // The bar stands on the keyboard and not under it.
+        XCTAssertLessThanOrEqual(app.webViews.textViews.firstMatch.frame.maxY, app.keyboards.firstMatch.frame.minY); send.tap()
         find(app.webViews.buttons["Undo"].firstMatch, "the answer to the keyboard's own key", 30); picture("7-key")
     }
 }

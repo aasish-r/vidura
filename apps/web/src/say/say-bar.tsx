@@ -122,13 +122,12 @@ export function SayBar() {
   useEffect(() => { if (askedToSpeak.value) { askedToSpeak.value = false; if (!hearing.value) speak(); } }, [askedToSpeak.value]);
   // Apple's dictation writes over its own words and never says when it has done with them. Half a second of quiet is the sign.
   const quiet = useRef(0), rested = (composing: boolean) => { clearTimeout(quiet.current); if (!composing) quiet.current = window.setTimeout(settle, 500); };
-  // An iPhone's keyboard says "Shift" with its Enter whenever its next letter would be a large one, and nobody pressed it. Only a Shift that went down by itself, on real keys, asks for a new line.
-  const shift = useRef(false), typed = (e: InputEvent) => { if (!shift.current && /^insert(LineBreak|Paragraph)$/.test(e.inputType)) { e.preventDefault(); say(); } };
+  // An iPhone's keyboard was seen to say "Shift" with its Enter though nobody held it, and "Send" made a new line. On a touch screen the key says what it does, so it sends. Shift asks for a new line where there is a mouse.
+  const typed = (e: InputEvent) => { if (onGlass.matches && /^insert(LineBreak|Paragraph)$/.test(e.inputType)) { e.preventDefault(); say(); } };
   const keys = (e: KeyboardEvent) => {
-    if (e.key === 'Shift') shift.current = true; else if (!e.shiftKey) shift.current = false;
     // The Enter that accepts a word is not the one that sends. Safari may call it over by then, and tells it only by the old number 229.
     // A phone's keyboard underlines the last word until it is left, and its own Send comes as a plain Enter, number 13, over that word.
-    if (e.key === 'Enter' && !shift.current) { e.preventDefault(); if (e.keyCode === 13 || (!e.isComposing && e.keyCode !== 229)) say(); }
+    if (e.key === 'Enter' && (onGlass.matches || !e.shiftKey)) { e.preventDefault(); if (e.keyCode === 13 || (!e.isComposing && e.keyCode !== 229)) say(); }
     if (e.key === 'Escape') { e.stopPropagation(); if (over.value) uncover(); area.current?.blur(); }
   };
 
@@ -144,7 +143,7 @@ export function SayBar() {
         <form onSubmit={(e) => { e.preventDefault(); say(); }}>
           {(here?.to === 'notes' || here?.to === 'note') && <button type="button" class="clip" aria-label={COPY.handOver} onClick={() => files.current?.click()}><ClipIcon /></button>}
           <textarea ref={area} rows={1} value={text} placeholder={hint} aria-label={hint === COPY.ask ? hint : `${hint}. ${COPY.ask}`} enterkeyhint="send" autoComplete="off" dir="auto"
-            onInput={(e) => { write(e.currentTarget.value); rested(e.isComposing); }} onCompositionEnd={() => rested(false)} onBlur={() => { shift.current = false; settle(); }} onFocus={() => { if (!calm.current) cover(); }} onClick={cover} onKeyDown={keys} onBeforeInput={typed} />
+            onInput={(e) => { write(e.currentTarget.value); rested(e.isComposing); }} onCompositionEnd={() => rested(false)} onBlur={() => settle()} onFocus={() => { if (!calm.current) cover(); }} onClick={cover} onKeyDown={keys} onBeforeInput={typed} />
           {text && !hearing.value
             ? <button type="submit" class="speak" aria-label={COPY.send}><SendIcon /></button>
             // No aria-pressed: the name says already which of the two it is. And the button that sends is this same one with another name, which iOS then went on calling a switch: "Send, off".
@@ -154,7 +153,3 @@ export function SayBar() {
     </>
   );
 }
-
-// PROBE, for one run
-{ const o = document.createElement('p'); o.id = 'probe'; o.style.cssText = 'position:fixed;top:60px;left:0;right:0;z-index:99;background:#fff;font:12px monospace'; const all: string[] = [];
-  for (const t of ['keydown', 'keypress', 'keyup', 'beforeinput', 'input', 'compositionstart', 'compositionend']) window.addEventListener(t, (e) => { const k = e as KeyboardEvent, i = e as InputEvent; all.push(`${t}:${k.key ?? ''}/${k.keyCode ?? ''}/${k.shiftKey ?? ''}/${k.isComposing ?? ''}/${i.inputType ?? ''}/${JSON.stringify(i.data ?? '')}/${e.cancelable}`); o.textContent = `PROBE ${all.slice(-12).join(' ; ')}`; if (!o.isConnected) document.body.append(o); setTimeout(() => { o.textContent = `PROBE ${all.slice(-12).join(' ; ')} ; stopped ${e.defaultPrevented}`; }); }, true); }

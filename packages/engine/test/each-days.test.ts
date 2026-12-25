@@ -198,3 +198,18 @@ test('a Yes that opens another question is not lost: every question keeps its bu
   for (let i = 0; i < 5; i++) { const v = await t.turn(), q = v.question; assert.ok(!/\?/.test(v.line ?? ''), `a question without its buttons: ${v.line}`); if (!q) break; asked.push(q.text); await t.e.run({ do: 'choose', turn: v.id, key: q.options[0].key }); await t.e.idle(); }
   assert.equal(asked.length, 3, asked.join(' / ')); assert.match(asked[1], /instead/); assert.equal(t.of(/Alendronate/), '0'); assert.equal(t.at(/Alendronate/).includes('09:00'), true); assert.equal(t.of(/Metformin/), 'daily');
 });
+// What an independent reader found on 15c966a7.
+test('an errand or a payment that names the medicine takes none of its words', async () => {
+  for (const [said, day, name, a, b] of [
+    ['Take Metformin every day at 8 pm and pay 500 for the Metformin strips on Friday', M('Metformin', 'daily'), 'Metformin', { what: 'Pay for strips', day: 'fri', amount: '500' }, false],
+    ['Take BP tablet every day at 8 pm and call Kiran about the BP tablet on Sunday', M('Take BP tablet', 'daily'), 'BP tablet', { what: 'Call Kiran about tablets', day: 'sun' }, false],
+    ['Buy Vitamin D on Friday, and take Vitamin D every day at 8 pm', M('Take Vitamin D', 'daily'), 'Vitamin D', { what: 'Buy Vitamin D tablets', day: 'fri' }, true],
+    ['Gym every day except Sunday at 6 am and renew the gym membership on Sunday', M('Gym', 'daily', { time: '06:00' }), 'Gym', { what: 'Renew membership', day: 'sun' }, false],
+  ] as [string, Some, string, Some, boolean][]) { const t = await read(said, ...(b ? [a, day] : [day, a])); assert.equal((await t.turn()).question, undefined, said); assert.equal(t.of(exact(name)), /except/.test(said) ? '1,2,3,4,5,6' : 'daily', said); }
+});
+test('on the phone alone a course and "three times a day" are asked, and never cut to every day', async () => {
+  for (const [a, b] of [...ALIKE, ['Folic acid', 'Methotrexate']]) for (const said of [`Take ${b} every day at 8 pm for 10 days and ${a} every day at 9 pm until 5 January`, `Take ${b} on Sundays at 9 pm and ${a} three times a day at 8 am`, `Take ${a} three times a day at 8 am and ${b} on Sundays at 9 pm`]) { const t = await alone(said, []); assert.equal(t.of(/./), 'nothing', said); assert.ok((await t.turn()).question!.options.length > 1, said); }
+});
+test('"every day" beside "every day except Sunday": the exception is the other one\'s', async () => {
+  const t = await tell('Take Pan every day at 8 pm and Pan D every day except Sunday at 8 pm', [M('Pan', 'daily'), M('Pan D', 'daily')], [...medicine('Pan', '07:00'), ...medicine('Pan D', '07:00')]); await t.yes(); assert.equal(t.of(exact('Pan')), 'daily', t.asked.join(' / ')); assert.equal(t.of(exact('Pan D')), '1,2,3,4,5,6');
+});

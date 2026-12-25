@@ -1,4 +1,4 @@
-# 159 · A browser that is closed rings
+# 187 · A browser that is closed rings
 
 Decided by the lead on V3's paper in #67, 23 December 2026. Held by: `packages/engine/test/browser-rings.test.ts` "while the browser is closed"; `packages/engine/test/browser-rings.test.ts` "does not ring in a browser yet"; `packages/engine/test/browser-rings.test.ts` "the place where the browser is"; `packages/sync/test/push-lock.test.ts` "locked as the standard says"; `packages/phone/test/phone.test.ts` "ringing in a browser is switched off".
 

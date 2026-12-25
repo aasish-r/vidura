@@ -304,7 +304,7 @@ test('a page that may ring: asked under the answer, it rings once at once, and t
   // The browser's maker is the one part that is not here. Everything after its answer is real.
   await context.addInitScript(() => {
     if (!(navigator as Partial<Navigator>).serviceWorker) return;                        // the empty page before ours
-    localStorage.setItem('rings', 'try');                                                // the switch is off for everybody else (159)
+    localStorage.setItem('rings', 'try');                                                // the switch is off for everybody else (187)
     Object.defineProperty(Notification, 'permission', { get: () => (localStorage.getItem('may') ? 'granted' : 'default') }); Notification.requestPermission = async () => { localStorage.setItem('may', '1'); return 'granted'; };
     let sub: unknown = null; const pushManager = { getSubscription: async () => sub, async subscribe() { const pair = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']), key = await crypto.subtle.exportKey('raw', pair.publicKey), auth = crypto.getRandomValues(new Uint8Array(16)).buffer; sub = { endpoint: 'https://fcm.googleapis.com/fcm/send/world', options: {}, getKey: (k: string) => (k === 'auth' ? auth : key), unsubscribe: async () => true }; return sub; } };
     const it = { pushManager }; navigator.serviceWorker.getRegistration = async () => it as never; Object.defineProperty(navigator.serviceWorker, 'ready', { get: async () => it });

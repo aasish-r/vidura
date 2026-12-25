@@ -33,7 +33,7 @@ export const wantsToRing = signal<number | undefined>(undefined);
 export const silent = signal<'no' | 'cannot' | undefined>(undefined);
 /** Tells the engine what the phone allows, so that no answer promises more. Set once the engine is there. */
 let tell = (_: Leave | undefined): void => {}, may: Leave | undefined;
-// Under a medicine a page says that it cannot, also where it rings for everything else: medicines come there later (159).
+// Under a medicine a page says that it cannot, also where it rings for everything else: medicines come there later (187).
 const hush = (ring: Leave) => { may = ring; tell(ring); silent.value = !shell ? 'cannot' : ring === 'no' || ring === 'cannot' ? ring : undefined; return ring; };
 /** The phone's own page where notifications are switched on again. */
 export const letItRing = async () => (await phone).settings('reminders');

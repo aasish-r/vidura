@@ -1,5 +1,7 @@
 # 193 · Danger is known by groups of words, and the number follows the phone
 
+*Replaced the same day by the decision of #142: help for a body in danger rests. The numbers and the country of the phone stay in use for the page that stays.*
+
 25 December 2026 · team C2, on the order of the lead
 
 **The rule.** `harm.ts` holds groups of words for each language: what is harmful, that it was swallowed, a snake, a bite, a head that was hit, being sick. A few rules, the same for all nine languages, say which groups make a danger when they stand near each other. The numbers are data in `whom.ts`, each with its official page and the day it was read, and the country is the one the phone's clock is in at that moment.

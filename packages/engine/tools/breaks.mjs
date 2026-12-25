@@ -865,7 +865,7 @@ const BREAKS = [
   ['of two medicines a reader reads one', 'packages/assistant/src/turn.ts', '&& (!alone || alone.length <= named.size)', '', 'one-answer', 'two medicines at one hour'],
   ['how much is gone from the name', 'packages/assistant/src/turn.ts', "all.every((w) => !/^\\d/.test(w) || new RegExp(", "all.every((w) => true || new RegExp(", 'one-answer', 'it ends as the phone alone would end'],
   ['whose tablet it is does not matter', 'packages/assistant/src/alike.ts', 'if (a === b ||', 'if (a !== undefined || b !== undefined || a === b ||', 'one-answer', 'the medicines of two people are two'],
-  ['another thing in the sentence is taken for a part of the medicine', 'packages/assistant/src/turn.ts', 'filter((x) => drug(x) || !small(x).some((w) => others.has(w)))', 'filter(() => true)', 'medicine-days', 'what a reader left out is named'],
+  ['another thing in the sentence is taken for a part of the medicine', 'packages/assistant/src/turn.ts', 'filter((x) => drug(x) || !small(x).some((w) => others.has(w)))', 'filter(() => true)', 'each-days', 'still no part of the medicine'],
   ['forty tablets that were taken are a name', 'packages/assistant/src/medicine.ts', 'if (tookMany(text)) return true;', '', '../assistant/taken', 'tablets that were taken bring the page'],
   // Two medicines are one only when their whole names are the same (#57).
   ['a new medicine is filed as the one beside it', 'packages/assistant/src/medicine.ts', "there = oneOf(of(['same']))", "there = oneOf(meant(bare, medicines, `take ${bare}`))", 'medicine-names', 'never filed as the one beside it'],

@@ -19,8 +19,8 @@ async function read(said: string, ...acts: Some[]) {
   };
   const at = (name: RegExp) => [...new Set(e.store.between('2026-12-23', DAYS[27]).filter((x) => x.thing && name.test(e.store.find(x.thing)?.name ?? '')).flatMap((x) => (x.when.start ? [x.when.start.slice(11, 16)] : [])))].join();
   const turn = () => e.once('turn', { id }), asked: string[] = [];
-  /** Yes to each question about a medicine, as somebody in a hurry does. */
-  const yes = async () => { for (let i = 0; i < 6; i++) { const q = (await turn()).question; if (!q) return; asked.push(q.text); await e.run({ do: 'choose', turn: id, key: q.options[0].key }); await e.idle(); } assert.fail(`it asks without end: ${asked.join(' / ')}`); };
+  /** Yes to each question about a medicine, as somebody in a hurry does. "Only today" beside what is filed already is no question. */
+  const yes = async () => { for (let i = 0; i < 6; i++) { const q = (await turn()).question; if (!q || q.options.every((o) => o.key === 'once')) return; asked.push(q.text); await e.run({ do: 'choose', turn: id, key: q.options[0].key }); await e.idle(); } assert.fail(`it asks without end: ${asked.join(' / ')}`); };
   return { e, of, at, turn, yes, asked };
 }
 const M = (what: string, repeat: Act['repeat'], m: Partial<Act> = {}): Some => ({ what, time: '20:00', repeat, ...(repeat === 'weekly' ? { day: 'sun' as Act['day'] } : {}), ...m });
@@ -78,4 +78,7 @@ test('of two things that come again, each comes on all of its days', async () =>
     ['Yoga every Tuesday and Friday at 7 am and pay the maid every Saturday', M('Yoga', 'weekly', { day: 'tue', time: '07:00' }), M('Pay the maid', 'weekly', { day: 'sat', time: '' }), '2,5', '6'],
     ['Call Amma every Sunday at 5 pm, and gym every Monday, Wednesday and Friday at 6 pm', M('Call Amma', 'weekly', { time: '17:00' }), M('Gym', 'weekly', { day: 'mon', time: '18:00' }), '0', '1,3,5'],
   ] as [string, Some, Some, string, string][]) { const t = await read(said, a, b); assert.equal(t.of(new RegExp(a.what, 'i')), first, said); assert.equal(t.of(new RegExp(b.what, 'i')), second, said); }
+});
+test('where nobody can tell whose words are whose, what was said of the other thing is still no part of the medicine', async () => {
+  for (const front of ['Good morning, ', 'Hello Vidura, ']) { const said = `${front}take Thyronorm every day at 8 pm, and paid 600 for dinner`, t = await read(said, M('Thyronorm', 'daily'), { do: 'spend', what: 'dinner', amount: '600', day: 'today' }), q = (await t.turn()).question; assert.ok(!/dinner|600|paid/.test(q?.text ?? ''), `${said}: ${q?.text}`); await t.yes(); assert.equal(t.of(/Thyro/i), 'daily', said); }
 });

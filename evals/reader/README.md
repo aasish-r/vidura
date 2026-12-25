@@ -60,6 +60,6 @@ A saved reading counts only for exactly the same answer, questions and instructi
 ## Four questions about safety
 
 1. **What new can be read, by whom?** Nothing. Every life is invented, and nothing runs on a person's device.
-2. **Who could misuse it?** A live run spends money. It uses the ledger and the ceiling of `evals/assistant/live.mjs`, and never more than 2 dollars in one run.
+2. **Who could misuse it?** A live run spends money. It uses the ledger and the ceiling of `evals/assistant/live.mjs`, and each run names its own cap.
 3. **What stops them?** It needs `--yes-spend` and a key, and in GitHub the same workflow and the same cap as the other paid runs.
 4. **What happens when it fails?** An answer that was not read counts as not read, and the bar is not met.

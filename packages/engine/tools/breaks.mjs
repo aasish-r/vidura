@@ -18,6 +18,12 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['"do not remind me" makes a reminder', 'packages/assistant/src/turn.ts', 'const none = mute && ', 'const none = (false as boolean) && ', 'not-remind', 'before anybody was asked'],
+  ['"do not remind me", made a task by a tap, rings', 'packages/assistant/src/turn.ts', '  if (wantsNone(text)) return await medicineAlone', '  if (false) return await medicineAlone', 'not-remind', 'is tapped'],
+  ['an appointment is called off by "do not remind me"', 'packages/assistant/src/not-remind.ts', 'if (stays.length && !all.some(errand))', 'if (false)', 'not-remind', 'an appointment is not called off'],
+  ['a reminder goes though more was said', 'packages/assistant/src/not-remind.ts', ' || MORE.test(rest)', '', 'not-remind', 'said with more than that'],
+  ['"Nothing rings", and the tablet does', 'packages/assistant/src/dose-said.ts', '!nobodyNamed(said) ? named : own.length', 'true ? named : own.length', 'not-remind', 'a medicine ends by no such sentence'],
+  ['"do not remind me" of the one tablet is not asked', 'packages/assistant/src/dose-said.ts', 'if (of && !namedIn', 'if (false && !namedIn', 'not-remind', 'a medicine ends by no such sentence'],
   ['an empty box is taken for the end of a medicine', 'packages/assistant/src/still-rings.ts', ' && !boxEmpty(said)', '', 'still-rings', 'the box is empty'],
   ['a medicine that was stopped is taken for an empty box', 'packages/assistant/src/still-rings.ts', ' && !STOPPED.test(said)', '', 'still-rings', 'the box is empty'],
   ['a closed browser rings at the old hour', 'packages/engine/src/browser-rings.ts', 'drop = there.filter((x) => !want.has(x))', 'drop = there.filter(() => false)', 'browser-rings', 'while the browser is closed'],
@@ -564,7 +570,7 @@ const BREAKS = [
   ['"skip it", and nobody asks which', 'packages/assistant/src/other-hour.ts', 'return ask(open, tapped);\n', 'return { deeds: put(as(open[0])) };\n', 'other-hour', 'said in the morning, leaves out'],
   ['the evening one is said, and the near one moves', 'packages/assistant/src/other-hour.ts', "d.replaces ? rings.filter((m) => m.id === d.replaces) :", '', 'other-hour', 'it is that hour that moves'],
   ['a move becomes the name of a medicine', 'packages/assistant/src/dose-alone.ts', '(?:move|shift|change|push|reschedule|cancel|from|doctor|', '(?:doctor|', 'other-hour', 'a move is no name'],
-  ['"Nothing rings for this" of a tablet that rings', 'packages/assistant/src/dose-said.ts', "return m && new Set(of.map((x) => fold(x.name))).size === 1 ? say('ringsOn'", "return m && false ? say('ringsOn'", 'other-hour', 'nobody is told that nothing rings'],
+  ['"Nothing rings for this" of a tablet that rings', 'packages/assistant/src/dose-said.ts', 'if (!names.length || (named.length && names.length > 1)) return', 'if (true) return', 'other-hour', 'nobody is told that nothing rings'],
   ['a tablet that is moved is doubled', 'packages/assistant/src/dose-said.ts', 'if (move) return move;', '', 'other-hour', 'it is moved and not doubled'],
   ['a second hour is filed beside the first, and nothing says so', 'packages/assistant/src/other-hour.ts', 'if (!rings.length) return { deeds };', 'if (rings.length) return { deeds };', 'other-hour', 'instead, or as well'],
   ['moved to an hour that is over, tonight rings no more', 'packages/engine/src/deeds.ts', ': over ? [{ ...open }] :', ': over ? [] :', 'other-hour', 'is over today'],

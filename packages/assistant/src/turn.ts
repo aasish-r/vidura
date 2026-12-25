@@ -24,7 +24,7 @@ import { clocked } from './clock.ts';
 import { daySaid } from './daywords.ts';
 import { asDevice, back, type Tablet, tabletIs } from './device.ts';
 import { tabletWord } from './remedy.ts';
-import { reminds, saysLength, saysPlace } from './remind.ts';
+import { reminds, saysLength, saysPlace, wantsNone } from './remind.ts';
 import { othersCard } from './numbers.ts';
 import { maybeSpent } from './spent.ts';
 import { mealPart, plain as plainWords } from './meals.ts';
@@ -220,6 +220,8 @@ async function unread(text: string, weighs: boolean, here: ReturnType<typeof rea
   const mute = got.why === 'unasked' || got.why === 'no' || got.why === 'alone';
   // A medicine has one road, whoever would have read the sentence and however it begins.
   if (!wants(text, h.me)) { const a = here && (here.took || await several(here, text, h.me)) ? undefined : await medicineAlone(text, h); if (a) return { ...a, sent }; }
+  // "Don't remind me to call Kiran": the reminder goes, and no new one is made of these words, whatever hour stands in them.
+  const none = mute && !here?.took && !wants(text, h.me) && wantsNone(text); if (none) return unreminded(text, h, v, keep, sent, got.why);
   const alone = wants(text, h.me) ? undefined : here?.took ? here : await withWhen(here, text, h), near = h.me.near ? await nearRules() : undefined, filing = near ? near.ringing(alone ?? null, h.me) : alone;
   // "I have taken the BP tablet" goes this way whatever is missing: every word of it was understood, so nothing is left to check later, and the answer names the dose.
   if (filing && (mute || here?.took)) { const a = await carryOut(filing, text, h, mask, v, keep, sent); return near ? near.certain(a, h.me) : a; }
@@ -331,7 +333,13 @@ async function takenBack(h: Hands, v: Voice, yes?: string): Promise<Pick<Answer,
  *  What cannot be read is said, because an hour that is lost in silence is a dose that nobody rings for. */
 export async function asTask(said: string, h: Hands): Promise<Answer> {
   const text = said.trim(), v = voiceFor(h.me.address, text), keep = blank(text); if (alarming(text, h.me)) return care(keep, h, v); await inTheirs(text, v, h.me);
+  if (wantsNone(text)) return await medicineAlone(text, h) ?? unreminded(text, h, v, keep, [], 'no');
   const file = await import('./as-task.ts').catch(() => undefined); return file ? file.made(text, h, v, keep) : { ...nothing(keep), line: say('failed', {}, plainVoice(v)) };   // fetched when somebody taps "Make it a task"
+}
+/** They want no reminder. What was not understood to its end changes nothing, and the answer says what still rings. */
+async function unreminded(text: string, h: Hands, v: Voice, keep: string, sent: Answer['sent'], why: Why): Promise<Answer> {
+  const a = await (await import('./not-remind.ts').catch(() => undefined))?.noReminder(text, h, v, keep, sent), rings = h.me.reminds?.filter((r) => r.rings && r.at > h.me.now) ?? [];
+  return a ?? { ...nothing(keep), sent, line: rings.length ? say('ringsStill', { thing: rings.map((r) => cap(r.name)).join(', '), time: h.f.clock(rings[0].at) }, plainVoice(v)) : without(why, h, v) };
 }
 /** `loosely`: for words that no pattern reads, and that they want on the list all the same.
  *  The reading of the phone alone, with the days and how often taken from the person's words (when-said.ts). What was not understood of them comes along, so that it is asked. */

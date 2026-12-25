@@ -26,6 +26,8 @@ By U2, 25 December 2026, for [issue 140](https://github.com/aasish-r/vidura/issu
 
 ([The list](https://developers.google.com/identity/protocols/oauth2/scopes), and [what asking for events takes](https://developers.google.com/workspace/calendar/api/v3/reference/events/list).) It is one leave alone, so Google shows no boxes to tick: the person [approves or denies the whole](https://developers.google.com/identity/protocols/oauth2/resources/granular-permissions).
 
+**Two steps** (the lead, 25 December): now only the first line. The last line is asked for later, at the first tap on "Put this in my calendar", and nothing else.
+
 **The price of the narrowest one:** a work calendar that somebody else owns, or the family's that the partner made, is not read in a browser. The page has to say so.
 
 ## What Google checks, and how long it takes
@@ -33,7 +35,6 @@ By U2, 25 December 2026, for [issue 140](https://github.com/aasish-r/vidura/issu
 - **Which kind.** Google names "reading events stored in Google Calendar" as its [example of a sensitive leave](https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification). It is not *restricted*, as mail is, so [no yearly look by a lab](https://support.google.com/cloud/answer/13463073) is asked for.
 - **What we hand in:** a home page and a privacy page on a domain that we have shown to be ours, why we need just this leave, and a film in English, unlisted on YouTube, that shows the whole way with Google's page in it.
 - **How long:** Google's own pages differ. "[10 business days](https://support.google.com/cloud/answer/13463817)", not guaranteed; "[up to 10 days](https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification)"; and elsewhere that it "[might require several months](https://support.google.com/cloud/answer/7454865)", depending on the data. I would plan three weeks.
-- **What it costs:** no fee is named.
 - **A leave that is added to a checked project** may be used at once, but until it is checked too, people see the warning page and the limit of 100 counts again ([Google](https://support.google.com/cloud/answer/13463817)).
 
 ## How many people before the check

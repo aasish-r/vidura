@@ -506,7 +506,10 @@ if (!byHand) for (let n = 1, of = Number(process.env.FULL || 1); n <= of; n++) a
   await wait(2000); const how = await large('vidura-again.html', 1 << 20, 30); must(how === 'saved', `with room again: ${how}`); trySh('rm -f /sdcard/Download/vidura-again.html'); return undefined;
 });
 if (!byHand) await check('The tests for a phone leave everything as it was, and all others refuse to run there', async () => {
-  stop(); await start(); await example(); await setAgenda([ring('stays', now() + 3_600_000, 'stays')]); await kotlin('Keys', 'save', { which: 'vault', seed: Buffer.alloc(32, 9).toString('base64url') });
+  stop(); await start(); await example(); await kotlin('Keys', 'save', { which: 'vault', seed: Buffer.alloc(32, 9).toString('base64url') });
+  // This key was made up here and fits no ring. An app that has no vault yet puts its own in its place, some time after it is opened. It gets that time now, so that whatever changes a key further down is a fault.
+  const vault = () => sh(`run-as ${APP} sh -c 'md5sum /data/user/0/${APP}/no_backup/keys/vault'`), ours = vault(); stop(); await start(); for (let i = 0; i < 20 && vault() === ours; i++) await wait(1000);
+  stop(); await start(); await example(); await setAgenda([ring('stays', now() + 3_600_000, 'stays')]);
   // The example leaves what is shared where it is.
   sh(`am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'Stays too' -n ${SCREEN}`); await wait(1500);
   // Every file of the app but the page's own, by name and content, and what Android is to ring.
@@ -517,7 +520,7 @@ if (!byHand) await check('The tests for a phone leave everything as it was, and 
   must(all() === files, 'a test that refused has changed a file'); must(rings() === had, 'a ring was lost to a test that refused');
   const read = run(['onlyTheseDoorsStandOpenToOtherApps', 'theAppAsksAndroidForNoMoreThanThis', 'nothingGoesIntoABackup'].map((t) => `${SAFE}#${t}`).join(',').replace(/^/, '-e class ')); must(/^OK \(3 tests\)/m.test(read), read.slice(-300)); must(all() === files && rings() === had, 'a test that only reads has changed something');
   // These open the app, which does then what it does whenever it is opened.
-  const seen = run(`-e class ${SAFE}`); must(/^OK \(6 tests\)/m.test(seen), seen.slice(-300)); const keys = (s: string) => s.split('\n').filter((l) => l.includes('no_backup/keys')).join(); must(keys(all()) === keys(files), 'a key has changed'); return `${[...refused].map((c) => c.split('.').at(-1)).join(' and ')} refused`;
+  const seen = run(`-e class ${SAFE}`); must(/^OK \(6 tests\)/m.test(seen), seen.slice(-300)); const keys = (s: string) => s.split('\n').filter((l) => l.includes('no_backup/keys')).join(); const after = keys(all()); must(after === keys(files), `a key has changed: ${keys(files)} was, ${after} is`); return `${[...refused].map((c) => c.split('.').at(-1)).join(' and ')} refused`;
 });
 await check('Forget everything leaves nothing behind', async () => {
   await start(); await example(); const before = (await kotlin<{ database: string }>('Shell', 'start')).database; await setAgenda([ring('gone', now() + 3_600_000, 'gone')]); must(toRing(sh('dumpsys alarm'), APP) > 0, 'there is no alarm to lose, so this proves nothing'); kotlin('Shell', 'forget').catch(() => {}); await wait(3000);

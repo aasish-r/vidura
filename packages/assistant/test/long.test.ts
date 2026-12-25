@@ -22,15 +22,17 @@ const READERS: Record<string, (s: string) => unknown> = {
   parts: (s) => parts(s.slice(0, LONGEST)), limit: (s) => limit(r(), s.slice(0, LONGEST)), leftOver: (s) => leftOver(r(), s, ''), fever: (s) => fever(r(), s), lastDay: (s) => lastDay(r(), s.slice(0, LONGEST), me.today),
   sealed: (s) => sealed(s), blank: (s) => blank(s), danger: (s) => danger(s), doubtful: (s) => doubtful(s),
 };
-const LIMIT = 1500;   // milliseconds. Each takes under 120 on a quiet machine, and one that doubles with each repeat takes for ever
+/** This process's own time in milliseconds. The clock on the wall also counts what the machine does for others: on 25 December this file was red for that alone at least five times. */
+const own = () => { const u = process.cpuUsage(); return (u.user + u.system) / 1000; };
+const LIMIT = 1500;   // milliseconds of its own. Each takes under 120 on a quiet machine, and one that doubles with each repeat takes for ever
 for (const [name, f] of Object.entries(READERS)) test(`${name}: no short piece, however often, keeps it busy`, () => {
   for (const size of [340, LONGEST, 16_000]) for (const b of BEGINNINGS) for (const p of PIECES) {
-    const s = `${b}${p.repeat(Math.ceil(size / p.length)).slice(0, size - b.length - 1)}x`, from = performance.now(); f(s);
-    const took = performance.now() - from; assert.ok(took < LIMIT, `${Math.round(took)} ms for ${JSON.stringify(b + p)} up to ${size}`);
+    const s = `${b}${p.repeat(Math.ceil(size / p.length)).slice(0, size - b.length - 1)}x`, from = own(); f(s);
+    const took = own() - from; assert.ok(took < LIMIT, `${Math.round(took)} ms for ${JSON.stringify(b + p)} up to ${size}`);
   }
 });
 /** What it takes of this process's own time, in milliseconds, and the least of a few: a machine that is busy with something else only ever adds. */
-const least = (f: () => unknown, n: number) => Math.min(...Array.from({ length: n }, () => { const from = process.cpuUsage(); f(); const u = process.cpuUsage(from); return (u.user + u.system) / 1000; }));
+const least = (f: () => unknown, n: number) => Math.min(...Array.from({ length: n }, () => { const from = own(); f(); return own() - from; }));
 /** One word in other letters: a text of plain letters only takes a lighter way (even.ts), and what is measured against it here takes the full one. */
 const PROSE = 'We walked to the lake and had tea with मीरा, then came home by the late bus. ';
 const page = (p: string, size: number) => `${p.repeat(Math.ceil(size / p.length)).slice(0, size)}x`;
@@ -46,8 +48,8 @@ for (const name of ['sealed', 'blank', 'read', 'fever', 'leftOver', 'danger', 'd
 });
 test('a page is kept, and nothing in it is taken for a request', async () => {
   for (const p of PIECES) {
-    const e = new Engine(), from = performance.now(), a = await turn(`plan ${p.repeat(Math.ceil(16_000 / p.length))}x`, e.hands());
-    assert.ok(performance.now() - from < LIMIT, JSON.stringify(p)); assert.equal(e.sent.length, 0); assert.ok(a.state === 'done' || a.care, JSON.stringify([p, a.state]));
+    const e = new Engine(), from = own(), a = await turn(`plan ${p.repeat(Math.ceil(16_000 / p.length))}x`, e.hands());
+    assert.ok(own() - from < LIMIT, JSON.stringify(p)); assert.equal(e.sent.length, 0); assert.ok(a.state === 'done' || a.care, JSON.stringify([p, a.state]));
   }
 });
 test('danger and a card are found also at the very end of a long page', async () => {

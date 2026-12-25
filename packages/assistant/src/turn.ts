@@ -335,7 +335,8 @@ export async function withWhen(here0: Read | null, text0: string, h: Hands, loos
   let here = here0, text = text0;
   // "A week on Friday", "3/4", "after the festival": the day is read by itself, and the rest without it. What was read with it in the sentence took a piece of it for the whole (#130).
   if (saysPhrase(text) && here?.tier !== 'command' && !here?.doses && !(here && here.acts.length > 1) && !/[?？"“”]/.test(text)) {
-    const x = await phraseOf(text, h); if (x?.found && !x.found.weekly) {
+    const x = await phraseOf(text, h); if (x?.found?.open && !reminds(text) && !CLOCK.test(text)) return here;   // "Fix my code before the demo" is a note as before, and no day is asked of it
+    if (x?.found && !x.found.weekly) {
       const { rest, day, could, both } = x.found, reads = (s: string) => { const r = readHere(s, { today: h.me.today, open: [], medicines: h.me.medicines, names: namesOf(h.me) }); return r?.tier === 'pattern' && r.acts.length === 1 ? r : null; }, r = await withWhen(reads(rest), rest, h, loosely), a = r?.acts[0];
       if (here && here.acts.some((y) => !['task', 'event'].includes(y.do))) return here; if (!r || !a || r.acts.length > 1 || !['task', 'event'].includes(a.do) || a.repeat || a.until) return a?.repeat || a?.until ? here : null;
       return day && !a.day && !r.lost ? { ...r, acts: [{ ...a, day }] } : { ...r, acts: [{ ...a, day: '' }], lost: true, ...(day || could ? { could: [...(day ? [day] : could!), ...(a.day ? [resolveDay(a.day, h.me.today)?.day].filter((y): y is Day => !!y) : [])] } : {}), ...(both ? { both: true as const } : {}) };
@@ -384,7 +385,8 @@ async function dayLeftOut(x: Act, said: string, h: Hands): Promise<Pick<Read, 'l
 async function dayTyped(text: string, d: Deed, h: Hands): Promise<Deed['when'] | 'over' | undefined> {
   const t = text.replace(/[.!]+$/, '').replace(/,? (?:please|thanks)$/i, '').replace(/^on (?=\S)/i, ''), iso = resolveDay(t, h.me.today)?.day === t, hour = !iso && !/^\d{1,2}[/.-]\d{1,2}(?:[/.-]\d{2,4})?$/.test(t) && hoursIn(t).length > 0, of = 'Zed'; if (saysNo(t)) return undefined;
   let a: Act | undefined;
-  for (const on of iso ? [] : ['', 'on ']) { const s = `Remind me to call ${of} ${on}${t}${hour ? '' : ' at 5 pm'}`, r = await withWhen(readHere(s, { today: h.me.today, open: [], medicines: [], names: [of] }), s, h), x = r?.acts[0]; if (r && !r.lost && !r.dates && !r.over && r.acts.length === 1 && x?.day && !x.repeat && !x.until && x.what.toLowerCase() === `call ${of}`.toLowerCase()) { a = x; break; } }
+  for (const on of iso ? [] : ['', 'on ']) { const s = `Remind me to call ${of} ${on}${t}${hour ? '' : ' at 5 pm'}`, r = await withWhen(readHere(s, { today: h.me.today, open: [], medicines: [], names: [of] }), s, h), figures = /^(?:on )?\d{1,2}[/-]\d{1,2}(?!\p{L})/iu.test(t) && !r?.both ? r?.could?.[0] : undefined, x = figures && r ? { ...r.acts[0], day: figures } : r?.acts[0];   // "5/1" as the answer: it was asked once, so the way of the country decides, and the line names the day (#130)
+    if (r && (!r.lost || figures) && !r.dates && !r.over && r.acts.length === 1 && x?.day && !x.repeat && !x.until && x.what.toLowerCase() === `call ${of}`.toLowerCase()) { a = x; break; } }
   if (!iso && !a) return undefined; const got = resolveWhen({ ...act('task', { ...a, ...(iso ? { day: t } : {}) }), ...(hour ? {} : { time: '' }) } as Act, { today: h.me.today, now: h.me.now, said: t }).when; if (!got.day || got.day < h.me.today || (hour && d.dose)) return undefined;
   const { week, month: _, ...rest } = d.when, day = week && got.day < week && resolveDay(t.toLowerCase().split(' ')[0], h.me.today) ? addDays(week, (dow(got.day) + 6) % 7) : got.day, at = got.at ?? (got.part ? undefined : rest.at); if (at && `${day}T${at}` <= h.me.now) return 'over';
   return got.at || got.part ? { ...rest, at: undefined, part: undefined, ...got, day } : { ...rest, day };

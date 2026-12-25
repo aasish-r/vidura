@@ -50,6 +50,7 @@ test('two dates in one breath are offered together, and one tap files both', asy
 test('a day that only the person knows is asked, also where a model wrote one', async () => {
   for (const when of ['after the festival', 'the night before the flight', 'when she comes back from Delhi', 'one of these days', 'in two Fridays', 'in the new year', 'the day after the wedding']) for (const hasty of ['fri', 'today']) for (const r of await roads(when, 'IN', hasty)) { assert.deepEqual([r.state, r.at], ['asking', []], `${when}, ${r.road}`); assert.ok(r.labels.length > 2, `${when}: something to tap`); }
   // With no hour nothing would ring on a wrong day, and "before the demo" is only what it is for.
+  assert.equal((await (await life()).say('Fix my code before the demo')).state, 'kept');
   const l = await life('IN', true), t = await l.say('Call Asha after the festival', { what: 'Call Asha' }); assert.deepEqual([t.state, l.at()], ['done', []]);
 });
 test('a reminder for a week or a month at an hour is asked for its day, because it could never ring', async () => {

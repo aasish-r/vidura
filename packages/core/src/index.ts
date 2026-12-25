@@ -16,3 +16,4 @@ export * from './proof.ts';
 export * from './search.ts';
 export * from './screens.ts';
 export * from './resting.ts';
+export * from './look-ahead.ts';

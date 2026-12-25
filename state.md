@@ -6,10 +6,11 @@
 | --- | --- | --- |
 | Runs on `main` cut by hand while their jobs worked | 9 runs since 19:29, 25 finished jobs lost at 20:04 alone | none; a rule in our brief (`unblocker.md`), and the keeper holds to it |
 | #118, corrections about a tablet, a sum, a lunch | "Kept.", or a change that was none | in `main` 14a9265b, closed. What is left is #147 |
-| A spoken "undo" after a sentence that left nothing behind | takes back something older, 8 kinds of 22 | asks first: #150, `build/older-undo` |
+| A spoken "undo" after a sentence that left nothing behind | takes back something older, 8 kinds of 22 | asks first: #150, joined by the keeper from `build/undo-asks`; my 22 cases are right on it |
 | The owner's tickets | up to date | up to date, no reply is waiting |
 
-- **First thing next round:** is #150 in `main`? See the last UNBLOCK post of this round.
+- **First thing next round:** is #150 in `main` (the keeper, d49a3669)? `build/older-undo` is overtaken and can go; this machine may not delete it (403).
+- **Learned:** the lead's question went to "UNBLOCK", and two of us took it. I had said so on the board, but after the other had begun. Take a question by its number, and look once more after posting.
 - **Critical path:** G1, U2, K1, V1; V4's `look-waits` (a condition for going online), then all six kinds green on one commit.
 - **Free to take:** #147 (a tablet goes to the right person after a question), #114 point 1.
 - **Learned:** an independent reader found in five minutes what 15 green tests had not: moving a tablet to somebody else silenced or marked another person's. Taking the feature out was the mend. Keep the reader for whatever decides about a medicine, and start them beside the long check, not after it.

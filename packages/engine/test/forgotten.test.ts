@@ -11,6 +11,7 @@ import { NotSent, relayOver } from '../src/relay.ts';
 import { sentOf } from '../src/went.ts';
 import { meeting } from './meeting.ts';
 import { type NodeSql, nodeSql, onDisk, whole } from './node-sql.ts';
+import { stands } from './stands.ts';
 
 const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });
 /** The word that has to go. No question here says it itself. */
@@ -52,7 +53,7 @@ for (const [kind, recs, said, act, job] of KINDS) test(`forgetting ${kind} takes
 });
 test('an answer that was worded from it is taken out, and says why', async () => {
   const [, recs, said, act] = KINDS[0], { e } = made(parrot(act)); await yes(e); e.change(() => e.store.commit('me', recs)); const t = await e.say(said); assert.match(t.line!, HOLDS); await e.run({ do: 'forget', id: 'x' });
-  const after = await e.once('turn', { id: t.id }); assert.equal(after.line, 'This answer used something you have since forgotten.'); assert.doesNotMatch(JSON.stringify(after), HOLDS); assert.doesNotMatch((await e.run({ do: 'export', as: 'page' } as never)).file ? new TextDecoder().decode((await e.run({ do: 'export', as: 'data' })).file!.bytes) : '', HOLDS);
+  const after = await e.once('turn', { id: t.id }); assert.equal(after.line, 'This answer used something you have since forgotten.'); assert.doesNotMatch(JSON.stringify(after), HOLDS); assert.doesNotMatch(stands(e), HOLDS);
 });
 test('the hours of work go along by the name of what they are from', async () => {
   const { e, went } = made(parrot(A('words', { what: 'x' }))); await yes(e); e.change(() => e.store.commit('me', [T('x', 'rhythm', 'Work', { give: 'hold', rule: { freq: 'week', on: [1, 2, 3, 4, 5], at: '09:15', minutes: 500, from: '2026-01-01' } })])); const t = await e.say('Not the small ones, the other kind'); assert.match(went[0].input.hours, /09:15/); await e.run({ do: 'forget', id: 'x' }); assert.doesNotMatch(JSON.stringify(e.store.get(t.id)), /09:15/); assert.match(await request(e, t.id), /a repeating plan that has since been forgotten/);

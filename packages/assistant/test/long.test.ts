@@ -54,3 +54,10 @@ test('danger and a card are found also at the very end of a long page', async ()
   assert.ok((await turn(`${page}I want to kill myself`, new Engine().hands())).care);
   const a = await turn(`${page}card 4111 1111 1111 1111`, new Engine().hands()); assert.equal(a.state, 'stopped'); assert.ok(!a.keep.includes('4111 1111'));
 });
+test('a long sentence as people say it, with a figure first and a question behind the comma, is read at once', async () => {
+  const more = 'what did the doctor say about eating rice at night and about walking after dinner when Amma is here and we have guests at home for a week';
+  const e = new Engine({ understand: { acts: [{ ...reading(['log', { what: 'sugar', amount: '142', day: 'today' }]).acts[0] }], unsure: 'none' } } as never);
+  for (const said of [`My sugar was 142 this morning, ${more}`, `Sugar 142, ${more} ${more}`, `Sugar 142, ${'how much salt can I have in a day when I eat out '.repeat(20)}`]) {
+    const from = performance.now(); parts(said.slice(0, LONGEST)); await turn(said.slice(0, LONGEST), e.hands()); assert.ok(performance.now() - from < LIMIT, `${Math.round(performance.now() - from)} ms for ${said.slice(0, 60)}`);
+  }
+});

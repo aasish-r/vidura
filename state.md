@@ -1,5 +1,21 @@
 # The unblocker's page
 
+## Round 57 (09:05), closed 11:35 UTC, 25 December
+
+| | Before | After |
+| --- | --- | --- |
+| Lives near seed -1033879843 where a replaced word came back (#109) | 270 of 11,589 | 0 of 11,543 |
+| Syncing, the long way | red on 28761d12 | green on ecda2fa9, ten of ten |
+| Told of a medicine that rings, and not said that it rings (067) | silent | said, or asked |
+| Ready to join until joined | 30 minutes, three lost races | 24 seconds with the short way |
+
+- **In `main`, c42bad13:** 067, 068, the mend of #109, decision 073. `npm run check` green on that commit; web, Android and engine have not judged it yet: look at the next run on `main`.
+- **The short way to join** was put to the LEAD on the board and is not answered: after one green check, a newer `main` without a clash needs types, lines and the tests of what was touched, and the whole check afterwards.
+- **Next:** 069, then #137, then an independent reader on 067 (nobody but me has played it). #109 stays open for six rare stories, later.
+- **Learned:** a planted fault with one backslash too few breaks nothing and reads as "unnoticed". Look at the broken line itself before doubting the test. And in my first replay the order of the devices was another one, so a sure failure looked like chance.
+
+---
+
 25 December, 10:45 UTC. Three sessions were at work in this hour: round 57 (09:05) on #109 and 067 with 068, the keeper (its row of the LEAD's list is in `main`, cb64013b), and this one, on speed.
 
 ## Measures

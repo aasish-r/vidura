@@ -11,7 +11,7 @@ final class WalkTests: XCTestCase {
     private func say(_ words: String) {
         let bar = app.webViews.textViews.firstMatch; find(bar, "the bar"); bar.tap(); bar.typeText(words); picture("keyboard")
         // The bar stands on the keyboard and not under it.
-        XCTAssertLessThanOrEqual(bar.frame.maxY, app.keyboards.firstMatch.frame.minY); let send = app.webViews.buttons["Send"]; find(send, "the button that sends", 10); send.tap()
+        XCTAssertLessThanOrEqual(bar.frame.maxY, app.keyboards.firstMatch.frame.minY); let send = app.keyboards.buttons["Send"]; find(send, "the keyboard's own key", 10); let tree = XCTAttachment(string: app.webViews.firstMatch.debugDescription); tree.name = "tree"; tree.lifetime = .keepAlways; add(tree); send.tap()
     }
 
     func testItRingsWithTheAppClosedAndTheAnswerIsFiled() {

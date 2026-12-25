@@ -15,6 +15,7 @@ export const L = {
     ended: (day: string) => `Read. From ${day} I will not ring for your medicines. Please have another reminder by then.`,
     here: 'It does not ring here. Please keep the alarm you have for it.', noRing: 'It does not ring here.', open: 'Medicines are open for you now.' },
   tooLong: 'That is more than I can take in at once, so nothing was changed. A statement for half the time will do.',
+  inCalendar: 'That stands in your calendar, and I change nothing there. Change it there, and I follow.',
   tooOld: 'I can no longer undo that. What was there before is kept for thirty days.',
   andMore: (name: string, n: number) => `${name.replace(/\.$/, '')} and ${n} more`,
   leftAlone: (names: string[]) => `I put it back, except ${names.length > 2 ? `${names.length} things` : names.join(' and ')}, changed since then.`,
@@ -26,6 +27,9 @@ export const L = {
   // the day
   freeAfterOne: (thing: string, a: string) => `${upper(thing)} stands between you and a free evening${a}.`,
   freeAfterSome: (n: number, a: string) => `${upper(inWords(n))} things stand between you and a free evening${a}.`,
+  /** #140. `theirs`: the name an event has in the calendar, as it stands there. The earlier one runs into the later one, whichever that is. */
+  runsInto: (mine: string, theirs: string, at: string, order: number) => order === 0 ? `${upper(mine)} and “${theirs}” both begin at ${at}.` : order < 0 ? `${upper(mine)} runs into “${theirs}” at ${at}.` : `“${theirs}” runs into ${mine} at ${at}.`,
+  moveIt: (mine: string) => (mine.startsWith('the ') ? `Move ${mine}` : 'Move it'),
   /** `clock`: "12:16". At noon there is more left than the evening, and late at night there is nothing left to give. */
   freeAlready: (a: string, clock: string) => `Nothing is waiting${a}.${clock < '04:00' || clock >= '22:00' ? '' : clock >= '12:00' && clock < '17:00' ? ' The rest of the day is yours.' : ' The evening is yours.'}`,
   lastDay: (thing: string, alone = true) => `${thing} is on its last day.${alone ? ' The rest of today can move.' : ''}`,

@@ -748,7 +748,9 @@ export async function resolve(read: Reading, said: string, h: Hands, mask: Mask,
         // "Don't stop yoga": it goes on as it is.
         if ((d.do === 'move' || d.do === 'drop') && leftAlone(said, d.what, d.do === 'move', r.acts.filter((x) => x.do === 'move' || x.do === 'drop').length === 1)) { p.line = say('kept', {}, plainVoice(v)); continue; }
         // A search is loose, and "thyroid test" is near "Thyroid tablet". A medicine is changed only when it was named.
-        const near = (await target(d, said, h, mask, sent)).map((n) => ({ ...n, name: tame(n.name) })), fits = IT.test(d.what.trim()) || d.do === 'correct' ? near : near.filter((n) => !meds.some((m) => m.id === n.id));
+        const near = (await target(d, said, h, mask, sent)).map((n) => ({ ...n, name: tame(n.name) })), all = IT.test(d.what.trim()) || d.do === 'correct' ? near : near.filter((n) => !meds.some((m) => m.id === n.id)), fits = d.do === 'forget' ? all : all.filter((n) => !n.theirs);
+        // What stands in the calendar is changed there. Beside something of the person's own by that name, that one is meant.
+        if (all.length && !fits.length) { p.line = say('inCalendar', { thing: cap(all[0].name) }, plainVoice(v)); continue; }
         // Two are called yoga, and one of them stands on that Wednesday: that one is meant.
         const span = d.do === 'drop' && fits.length > 1 && !leftOutOf(said, (await daysSaid()).placesIn(said, h.me.today).places, called).length ? spanOf(when, h.me.today) : undefined, then = span ? fits.filter((n) => h.stands?.(n.id, span[1])?.turns.some((t) => t.day >= span[0] && t.day <= span[1])) : [], found = then.length === 1 ? then : fits;
         if (found.length === 1 && near.length > 1 && !(then.length === 1 && fits.length === near.length)) { wonder(say('whichOne', {}, v), [{ key: 'o1', which: called, label: found[0].name, deeds: [{ ...d, id: found[0].id, what: found[0].name }] }, { key: 'leave', label: say('leaveIt', {}, v) }]); continue; }

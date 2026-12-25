@@ -101,6 +101,7 @@ export const DayHead = ({ v }: { v: Day }) => (
     {!v.isToday && <div class="gutter to-today"><To place={{ to: 'today' }} open={() => { toToday(); }}>{COPY.toToday}</To></div>}
     {status.value?.forgets && v.isToday && <p class="foot">{COPY.forgets}</p>}
     {(v.line ?? v.empty) && <div class="day-line"><Voice>{v.line ?? v.empty}</Voice></div>}
+    {v.offer && <div class="gutter day-offer"><To place={v.offer.go} class="button plain small">{v.offer.label}</To></div>}
     {v.loose && <div class="gutter"><Rows>{v.loose.map((r) => <ListRow key={r.id} row={r} />)}</Rows></div>}
   </>
 );

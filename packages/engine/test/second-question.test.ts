@@ -127,3 +127,23 @@ test('a sum is no answer to a question when something else was said after it, al
   // Sixteen times: were the order of a minute left to chance, half of them would go wrong.
   for (let i = 0; i < 16; i++) { const e = await life([THINGS[4].act]); await e.say('I paid the plumber'); await e.idle(); await e.run({ do: 'connect', source: 'model', on: false }); await e.say('Lunch 90'); await e.idle(); await e.say('640'); await e.idle(); assert.ok(!stands(e, THINGS[4]).length, holds(e).join(' / ')); }
 });
+
+// ---- What a reader of #116 left (#121)
+test('a medicine Vidura does not know is asked for its hour beside another one, whether the reader kept the word "take" or not', async () => {
+  for (const what of ['Xyzol', 'Take Xyzol']) for (const [said, acts] of [['Take Metformin every day and take Xyzol every day', [pill('Metformin', ''), pill(what, '')]], ['Take Xyzol every day and take Metformin every day', [pill(what, ''), pill('Metformin', '')]], ['Take Xyzol every day', [pill(what, '')]], ['Take Xyzol every day and I paid the plumber', [pill(what, ''), THINGS[4].act]]] as [string, Some[]][]) {
+    const e = await life(acts), { id } = await e.say(said), asked: string[] = []; await e.idle();
+    for (let i = 0; i < 3; i++) { const q = (await e.once('turn', { id })).question; if (!q) break; asked.push(q.text); if (/At what time/.test(q.text)) await e.say('10 pm'); else await e.run({ do: 'choose', turn: id, key: q.options[0].key }); await e.idle(); }
+    assert.ok(asked.includes('At what time, for Xyzol?'), `${said} (${what}): ${asked.join(' / ')}`); assert.deepEqual(holds(e).filter((x) => /xyzol/i.test(x)), ['Xyzol day  22:00'], said); if (/Metformin/.test(said)) assert.deepEqual(holds(e).filter((x) => /metformin/i.test(x)), ['Metformin day  22:00'], said);
+  }
+  // What nobody swallows is asked nothing.
+  for (const what of ['notes', 'a walk', 'the bus', 'photos']) { const e = await life([pill(what, '')]), t = await through(e, `Take ${what} every day`); assert.deepEqual(t.asked, [], what); assert.equal(holds(e).filter((x) => x.toLowerCase().startsWith(what)).length, 1, what); }
+});
+test('an Undo that takes a medicine back says its name, whatever else it takes', async () => {
+  for (const [said, acts, line] of [
+    ['Take the iron tablet at 7 pm today and I paid 400 for lunch', [pill('Iron tablet', '19:00', { repeat: '', day: 'today' }), { do: 'spend', what: 'Lunch', amount: '400' }], /^Back as it was: iron tablet, Lunch\.$/i],
+    ['Take Metformin every day at 8 pm and I paid the plumber 600', [pill('Metformin', '20:00'), { do: 'spend', what: 'Plumber', amount: '600' }], /^Back as it was: Metformin, Plumber\.$/],
+    ['I paid the plumber 600', [{ do: 'spend', what: 'Plumber', amount: '600' }], /^Back as it was: Plumber\.$/],
+  ] as [string, Some[], RegExp][]) {
+    const e = await life(acts), before = holds(e); await e.say(said); await e.idle(); assert.notDeepEqual(holds(e), before, said); const u = await e.say('undo'); assert.match(u.line ?? '', line, said); assert.deepEqual(holds(e), before, said);
+  }
+});

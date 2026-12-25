@@ -8,9 +8,9 @@ import { ownWords } from './guard.ts';
 import type { Me } from './hands.ts';
 import { loosened } from './loose.ts';
 import type { Mask } from './mask.ts';
-import { namedIn, saysMedicine } from './medicine.ts';
+import { doseIn, namedIn, saysMedicine } from './medicine.ts';
 import { shares } from './shares.ts';
-import { limited, offered, open, unmarked } from './turn.ts';
+import { limited, namesOf, offered, open, unmarked } from './turn.ts';
 
 /** "Co-op ki kisht NUMBER1", ticked off with the sum left in its name. The model cannot see that it is money; the phone can, by its thousands mark. Then it was paid. */
 function priced(a: Act, mask: Mask): Act {
@@ -18,6 +18,12 @@ function priced(a: Act, mask: Mask): Act {
   const what = a.what.replace(mark[0], '').trim(); return what ? { ...a, do: a.do === 'done' ? 'spend' : a.do, what, amount: mark[0].trim() } : a;
 }
 const LOOSE_ID = /(?<![\p{L}\p{N}])(?:p|n|place|amount|number)\d{1,2}(?![\p{L}\p{N}])/gu;                             // a stand-in in small letters would be shown as it is
+/** "Take Xyzol every day", and the reader wrote only "Xyzol": that somebody takes it is all that tells a medicine nobody here knows from a thing to do. Without the word it was filed with no hour, said nothing and never rang (#121). A word that is taken and swallowed by nobody ("take notes every day") is left as it is. */
+const taken = (r: Reading, text: string, me: Me): Reading => ({ ...r, acts: r.acts.map((a) => {
+  const name = a.what.trim(), names = namesOf(me); if (a.do !== 'task' || !a.repeat || a.time || a.amount || !name || doseIn(a, me.medicines, names)) return a;
+  const at = new RegExp(String.raw`(?<!\p{L})(take|taking|swallow|pop|tomar|tomarme|tomo|toma) (?:my )?${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\p{L}\p{N}])`, 'iu').exec(text), whole = at && { ...a, what: `${at[1][0].toUpperCase()}${at[1].slice(1).toLowerCase()} ${name}` };
+  return whole && doseIn(whole, me.medicines, names) ? whole : a;
+}) });
 /** The names put back, each rule in its order, and our limits last. */
 export function understood(out: unknown, text: string, me: Me, mask: Mask): { reading: Reading } | { why: 'doubt' } {
   const raw = toReading(out); if (!raw) return { why: 'doubt' };
@@ -37,6 +43,6 @@ export function understood(out: unknown, text: string, me: Me, mask: Mask): { re
   const words = (r: Reading): Reading => { const named = r.acts.filter(byName), rest = r.acts.filter((a) => !byName(a)); if (!named.length) return ownWords(r, text, me.people, me.last?.outside ? '' : me.last?.text); return { ...r, acts: [...named, ...(rest.length ? ownWords({ ...r, acts: rest }, text, me.people, me.last?.outside ? '' : me.last?.text).acts : [])] }; };
   if (bad.length) return { why: 'doubt' };
   const listed = (r: Reading): Reading => (me.rest ? r : onTheList(r, text, me.today));
-  const held = limited({ acts: acts.length ? acts : [act('words', { what: text })], unsure: !acts.some(open) || acts.some((a) => a.do === 'cannot') || !acts.some((a) => isWrite(a.do)) ? 'none' : reading.unsure }, text, me), read = words(listed(mishap(claims(held, text), text))), { acts: filing, loose } = loosened(read.acts, text, mask.marks);
+  const held = limited({ acts: acts.length ? acts : [act('words', { what: text })], unsure: !acts.some(open) || acts.some((a) => a.do === 'cannot') || !acts.some((a) => isWrite(a.do)) ? 'none' : reading.unsure }, text, me), read = taken(words(listed(mishap(claims(held, text), text))), text, me), { acts: filing, loose } = loosened(read.acts, text, mask.marks);
   return { reading: { ...read, acts: filing, ...(held.unclear && filing.some((a) => a.do === 'cannot' && a.what === 'medical') ? { unclear: true as const } : {}), ...(loose ? { loose } : {}) } };
 }

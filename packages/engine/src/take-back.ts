@@ -30,8 +30,10 @@ function lastBefore(c: Ctx, own: Id): { x: Change; key: Stamp } | undefined {
 function about(c: Ctx, x: Change): { what?: string; of: Id[] } {
   const recs = [...new Set(x.ops.map((o) => o.id))].flatMap((id) => { const r = c.s.recs.get(id); return r && !words(c, id) && !(isThing(r) && r.role === 'side') ? [r] : []; });
   const best = [recs.filter((r) => !isThing(r)), recs.filter((r) => isThing(r) && r.role !== 'line'), recs].find((l) => l.length) ?? [], names = new Map<Id, string>();
-  for (const r of best) { const name = isThing(r) ? r.name : nameOf(c.s, r) || (r.thing ? (c.s.recs.get(r.thing) as { name?: string } | undefined)?.name ?? '' : ''), of = isThing(r) ? r.id : r.thing ?? r.id; if (name && !names.has(of)) names.set(of, name); }
-  const [one] = names.values(); return { of: [...names.keys()], ...(one ? { what: names.size > 1 ? L.andMore(one, names.size - 1) : one.replace(/[.?!]+$/, '') } : {}) };
+  // A medicine is always among the names, and first: whoever reads "Lunch" would not know that a tablet no longer rings (#121).
+  const doses = recs.filter((r) => isDoseId(c.s, r.id)); for (const r of [...doses, ...best]) { const name = isThing(r) ? r.name : nameOf(c.s, r) || (r.thing ? (c.s.recs.get(r.thing) as { name?: string } | undefined)?.name ?? '' : ''), of = isThing(r) ? r.id : r.thing ?? r.id; if (name && !names.has(of)) names.set(of, name); }
+  const pills = new Set(doses.map((r) => (isThing(r) ? r.id : r.thing ?? r.id))), all = [...names], tablets = [...new Set(all.filter(([id]) => pills.has(id)).map(([, n]) => n))], rest = all.filter(([id, n]) => !pills.has(id) && !tablets.includes(n)).map(([, n]) => n), clean = (n: string) => n.replace(/[.?!]+$/, '');
+  const named = tablets.length ? [...tablets, ...(rest.length === 1 ? rest : [])].map(clean).join(', ') : rest[0], more = tablets.length ? (rest.length > 1 ? rest.length : 0) : rest.length - 1; return { of: [...names.keys()], ...(named ? { what: more ? L.andMore(named, more) : clean(named) } : {}) };
 }
 
 /** `yes`: the change they said yes to. */

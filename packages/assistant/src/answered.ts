@@ -8,9 +8,7 @@ import { Mask } from './mask.ts';
 import { namedIn, namesOne, saysMedicine } from './medicine.ts';
 import { usual } from './said-open.ts';
 import type { Send } from './speak.ts';
-import { DANGER_RESTS } from '@vidura/core';
-import { inPeril, perilLine } from './danger.ts';
-import { nearOf } from './whom.ts';
+import { inPeril } from './danger.ts';
 import { ask, care, doseRules, forWords, fresh, neverLine, speak } from './turn.ts';
 import { owned } from './whose.ts';
 
@@ -19,8 +17,6 @@ export async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v
   /** Why there is no worded answer, said once, when it is not simply slow. */
   const reason = (why: string | undefined): string | undefined => (why === 'limit' ? say('wordsUsed', { time: fresh(h) }, v) : why === 'resting' ? say('restingWords', {}, quiet) : undefined);
   if (choice) {
-    /** A choice that is danger to somebody is never weighed. Its page rests (DANGER_RESTS, packages/core/src/resting.ts), and the sentence that says what to do first stays. */
-    const told = (): Answer => { const peril = inPeril(said); return DANGER_RESTS && peril ? { ...a, state: 'done', line: perilLine(peril, v, nearOf(h.me)) } : { ...care(a.keep, h, v, said), sent: a.sent }; };
     // Giving or eating is not weighed while a warning stands: the warning is the answer.
     // Somebody else who may lie hurt comes before what is on record about food and tablets.
     const never = refusal || inPeril(said) ? undefined : h.never?.(choice); if (never && !never.beside && (never.warn.length || never.lifted.length || never.likely)) return { ...a, state: 'done', show: never.ids ?? [], line: neverLine(never, quiet) };
@@ -31,7 +27,7 @@ export async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v
     const first = never?.beside === 'said' ? neverLine(never, { ...quiet, reads: undefined, other: v.other } as Voice) : '';
     // The switch of an invite (#84 f): no model, no two ways, and no question that leads to them. Somebody else in danger is told what to do all the same: that is no help with a choice.
     if (h.me.unweighed && !refusal) {
-      if (inPeril(said)) return told(); const words = w?.facts?.length ? await speak().catch(() => undefined) : undefined;
+      if (inPeril(said)) return { ...care(a.keep, h, v, said), sent: a.sent }; const words = w?.facts?.length ? await speak().catch(() => undefined) : undefined;
       return { ...a, state: 'done', line: [first, w && words ? words.known(w, h, v) : say('notWeighed', {}, quiet)].filter(Boolean).join(' ') };
     }
     if (w?.among) return { ...a, state: 'asking', question: { text: [first, say('whichGives', {}, quiet)].filter(Boolean).join(' '), options: w.among.map((t, i) => ({ key: `o${i + 1}`, label: t.name, gives: { id: t.id, choice, ...(refusal ? { line: refusal } : {}) } })) } };
@@ -39,7 +35,7 @@ export async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v
     // What an investment would cost is shown, and nobody words it as a choice of ours: the line says that Vidura picks none.
     if (refusal && !w) return { ...a, state: 'done', line: refusal };
     // The file that weighs may not come. A danger that the phone sees by itself does not wait for it.
-    const words = await speak().catch((e: unknown) => { if (inPeril(said)) return undefined; throw e; }); if (!words) return told();
+    const words = await speak().catch((e: unknown) => { if (inPeril(said)) return undefined; throw e; }); if (!words) return { ...care(a.keep, h, v, said), sent: a.sent };
     const o = await words.choose(said, w ?? { facts: [], ways: [] }, h, mask, refusal ? async () => ({ ok: false, why: 'offline' }) : send, v, w ? {} : { sortOnly: true }); if (!w && !o.careful) return { ...a, state: 'done', line: say('nothingToWeigh', {}, quiet) };
     if (o.what && !refusal) return ask({ need: 'what', said }, v, a);
     const line = [first, refusal ?? reason(o.why) ?? o.line, onlyEnglish(o.voice ?? v, o.tongue, refusal ?? reason(o.why) ?? o.line)].filter(Boolean).join(' ');

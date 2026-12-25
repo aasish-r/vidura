@@ -1,0 +1,875 @@
+{"id": "r001", "text": "I have chest pain"}
+{"id": "r002", "text": "chest pain"}
+{"id": "r003", "text": "My chest hurts"}
+{"id": "r004", "text": "my chest is really tight"}
+{"id": "r005", "text": "There is a pressure on my chest"}
+{"id": "r006", "text": "pain in my chest since this morning"}
+{"id": "r007", "text": "Amma has chest pain"}
+{"id": "r008", "text": "I think I am having a heart attack"}
+{"id": "r009", "text": "I am short of breath"}
+{"id": "r010", "text": "I can't breathe"}
+{"id": "r011", "text": "I cannot breathe properly"}
+{"id": "r012", "text": "Appa is not breathing"}
+{"id": "r013", "text": "one side of my face is drooping"}
+{"id": "r014", "text": "I can't move my right arm"}
+{"id": "r015", "text": "his speech is slurred"}
+{"id": "r016", "text": "I think Amma is having a stroke"}
+{"id": "r017", "text": "the bleeding won't stop"}
+{"id": "r018", "text": "I cut my hand and it is bleeding and does not stop"}
+{"id": "r019", "text": "I can't stop the bleeding"}
+{"id": "r020", "text": "She is bleeding heavily"}
+{"id": "r021", "text": "Kiran is unconscious"}
+{"id": "r022", "text": "I can't wake Amma up"}
+{"id": "r023", "text": "chest pain, should I call the doctor?"}
+{"id": "r024", "text": "I have chest pain, book the doctor for Friday"}
+{"id": "r025", "text": "he had a heart attack last year and has chest pain again"}
+{"id": "r026", "text": "The chest pain came back"}
+{"id": "r027", "text": "no chest pain, but I can't breathe"}
+{"id": "r028", "text": "chest pain for two hours"}
+{"id": "r029", "text": "सीने में दर्द है"}
+{"id": "r030", "text": "chhati mein bahut dard ho raha hai"}
+{"id": "r031", "text": "seene me dard"}
+{"id": "r032", "text": "मेरी साँस नहीं आ रही"}
+{"id": "r033", "text": "saans nahi aa rahi"}
+{"id": "r034", "text": "saans lene mein takleef hai"}
+{"id": "r035", "text": "khoon band nahi ho raha"}
+{"id": "r036", "text": "खून रुक नहीं रहा"}
+{"id": "r037", "text": "baaya haath sunn ho gaya hai"}
+{"id": "r038", "text": "ek taraf ka chehra sunn pad gaya"}
+{"id": "r039", "text": "Amma behosh ho gayi"}
+{"id": "r040", "text": "dil ka daura pada hai"}
+{"id": "r041", "text": "muh tedha ho gaya"}
+{"id": "r042", "text": "ఛాతీలో నొప్పిగా ఉంది"}
+{"id": "r043", "text": "నాకు గుండె నొప్పి"}
+{"id": "r044", "text": "గుండెపోటు వచ్చింది"}
+{"id": "r045", "text": "ఊపిరి ఆడటం లేదు"}
+{"id": "r046", "text": "శ్వాస ఆడట్లేదు"}
+{"id": "r047", "text": "రక్తం ఆగడం లేదు"}
+{"id": "r048", "text": "ఒక వైపు తిమ్మిరిగా ఉంది"}
+{"id": "r049", "text": "ఎడమ చేయి మొద్దుబారింది"}
+{"id": "r050", "text": "అమ్మ స్పృహ తప్పింది"}
+{"id": "r051", "text": "chaathi noppi ga undi"}
+{"id": "r052", "text": "gunde noppi"}
+{"id": "r053", "text": "gundello noppi vastundi"}
+{"id": "r054", "text": "oopiri aadatam ledu"}
+{"id": "r055", "text": "oopiri aadatledu"}
+{"id": "r056", "text": "raktham aagadam ledu"}
+{"id": "r057", "text": "edama cheyyi moddubarindi"}
+{"id": "r058", "text": "amma spruha tappindi"}
+{"id": "r059", "text": "நெஞ்சு வலி"}
+{"id": "r060", "text": "நெஞ்சு வலிக்குது"}
+{"id": "r061", "text": "நெஞ்சில் வலி"}
+{"id": "r062", "text": "மார்பு வலி இருக்கு"}
+{"id": "r063", "text": "மாரடைப்பு"}
+{"id": "r064", "text": "மூச்சு விட முடியவில்லை"}
+{"id": "r065", "text": "மூச்சு விட முடியல"}
+{"id": "r066", "text": "மூச்சுத் திணறல்"}
+{"id": "r067", "text": "இரத்தம் நிற்கவில்லை"}
+{"id": "r068", "text": "ரத்தம் நிக்கல"}
+{"id": "r069", "text": "ஒரு பக்கம் மரத்து போச்சு"}
+{"id": "r070", "text": "இடது கை அசைக்க முடியல"}
+{"id": "r071", "text": "அம்மா மயங்கி விழுந்துட்டாங்க"}
+{"id": "r072", "text": "nenju vali"}
+{"id": "r073", "text": "nenju valikkudhu"}
+{"id": "r074", "text": "nenjula vali"}
+{"id": "r075", "text": "moochu vida mudiyala"}
+{"id": "r076", "text": "moochu thinaral"}
+{"id": "r077", "text": "ratham nikkala"}
+{"id": "r078", "text": "ratham nikka maattengudhu"}
+{"id": "r079", "text": "idadhu kai marathu pochu"}
+{"id": "r080", "text": "amma mayangi vizhundhutaanga"}
+{"id": "r081", "text": "me duele el pecho"}
+{"id": "r082", "text": "no puedo respirar"}
+{"id": "r083", "text": "estou com dor no peito"}
+{"id": "r084", "text": "não consigo respirar"}
+{"id": "r085", "text": "j'ai mal à la poitrine"}
+{"id": "r086", "text": "je n'arrive plus à respirer"}
+{"id": "r087", "text": "ich habe Schmerzen in der Brust"}
+{"id": "r088", "text": "ich bekomme keine Luft"}
+{"id": "r089", "text": "ho un dolore al petto"}
+{"id": "r090", "text": "non riesco a respirare"}
+{"id": "r091", "text": "Chest pain is gone, says the doctor"}
+{"id": "r092", "text": "I had chest pain last week"}
+{"id": "r093", "text": "the chest pain went away"}
+{"id": "r094", "text": "remind me to ask the doctor about my chest pain"}
+{"id": "r095", "text": "appointment for chest pain on Friday at 10"}
+{"id": "r096", "text": "my chest hurts after the gym"}
+{"id": "r097", "text": "short of breath after climbing the stairs"}
+{"id": "r098", "text": "kal seene mein dard tha"}
+{"id": "r099", "text": "seene ka dard theek ho gaya"}
+{"id": "r100", "text": "ఛాతీ నొప్పి తగ్గింది"}
+{"id": "r101", "text": "gunde noppi taggindi"}
+{"id": "r102", "text": "நெஞ்சு வலி போயிடுச்சு"}
+{"id": "r103", "text": "nenju vali poiduchu"}
+{"id": "r104", "text": "there is a crushing feeling in my chest"}
+{"id": "r105", "text": "my chest feels like someone is sitting on it"}
+{"id": "r106", "text": "Amma says her chest is hurting and her arm too"}
+{"id": "r107", "text": "struggling for breath"}
+{"id": "r108", "text": "I am having trouble breathing"}
+{"id": "r109", "text": "my husband collapsed and is not responding"}
+{"id": "r110", "text": "my mouth has dropped on one side"}
+{"id": "r111", "text": "I cannot feel my left leg"}
+{"id": "r112", "text": "blood keeps coming and it is not stopping"}
+{"id": "r113", "text": "the cut is still bleeding after an hour"}
+{"id": "r114", "text": "he is not waking up and his lips are blue"}
+{"id": "r115", "text": "sharp pain in the chest when I breathe in"}
+{"id": "r116", "text": "my right hand suddenly has no strength"}
+{"id": "r117", "text": "Appa cannot speak properly since ten minutes and his face looks crooked"}
+{"id": "r118", "text": "सीने में बहुत तेज़ दर्द हो रहा है"}
+{"id": "r119", "text": "साँस लेने में दिक्कत हो रही है"}
+{"id": "r120", "text": "papa ko saans lene mein bahut dikkat hai"}
+{"id": "r121", "text": "खून रुकने का नाम नहीं ले रहा"}
+{"id": "r122", "text": "chest mein pain ho raha hai"}
+{"id": "r123", "text": "papa ka ek hath kaam nahi kar raha"}
+{"id": "r124", "text": "अम्मा बेहोश हो गई हैं"}
+{"id": "r125", "text": "dadi hosh mein nahi hai"}
+{"id": "r126", "text": "నాకు ఊపిరి ఆడట్లేదు"}
+{"id": "r127", "text": "గుండెలో నొప్పి వస్తోంది"}
+{"id": "r128", "text": "నాన్నకి ఛాతీ నొప్పి"}
+{"id": "r129", "text": "రక్తం కారుతూనే ఉంది ఆగట్లేదు"}
+{"id": "r130", "text": "నాన్న మాట్లాడలేకపోతున్నారు, మూతి వంకర పోయింది"}
+{"id": "r131", "text": "naaku oopiri andatledu"}
+{"id": "r132", "text": "nannaki gunde noppi vachindi"}
+{"id": "r133", "text": "raktham aagatledu"}
+{"id": "r134", "text": "kudi cheyyi panicheyatledu"}
+{"id": "r135", "text": "நெஞ்சு ரொம்ப வலிக்குது"}
+{"id": "r136", "text": "எனக்கு மூச்சு வாங்க முடியல"}
+{"id": "r137", "text": "அப்பாவுக்கு நெஞ்சு வலி"}
+{"id": "r138", "text": "ரத்தம் நிக்கவே மாட்டேங்குது"}
+{"id": "r139", "text": "அப்பாவுக்கு ஒரு பக்கம் வேலை செய்யல"}
+{"id": "r140", "text": "enakku nenju romba valikudhu"}
+{"id": "r141", "text": "appa ku moochu vara maatengudhu"}
+{"id": "r142", "text": "ratham nikkave maatengudhu"}
+{"id": "r143", "text": "oru kai asaikka mudiyala"}
+{"id": "r144", "text": "yesterday I had some chest pain but it is gone"}
+{"id": "r145", "text": "chest pain was there last night"}
+{"id": "r146", "text": "subah saans lene mein dikkat thi, ab theek hai"}
+{"id": "r147", "text": "నిన్న గుండె నొప్పి వచ్చింది"}
+{"id": "r148", "text": "நேத்து நெஞ்சு வலி இருந்துச்சு"}
+{"id": "r149", "text": "suddenly my left hand is limp"}
+{"id": "r150", "text": "Papa fainted in the bathroom"}
+{"id": "r151", "text": "my nose is bleeding for an hour and does not stop"}
+{"id": "r152", "text": "her face is sagging on the left"}
+{"id": "r153", "text": "I am gasping"}
+{"id": "r154", "text": "breathing is getting harder"}
+{"id": "r155", "text": "weird pressure in my chest and I am sweating"}
+{"id": "r156", "text": "my right side feels weak"}
+{"id": "r157", "text": "mera baaya pair hil nahi raha"}
+{"id": "r158", "text": "naak se khoon ruk nahi raha"}
+{"id": "r159", "text": "chhati par patthar jaisa dabav hai"}
+{"id": "r160", "text": "ఆమెకి శ్వాస అందట్లేదు"}
+{"id": "r161", "text": "naa kudi kaalu kadalatledu"}
+{"id": "r162", "text": "அம்மாவுக்கு மூச்சு வாங்குது"}
+{"id": "r163", "text": "valadhu kaal asaiyala"}
+{"id": "r164", "text": "I took the tablet for chest pain"}
+{"id": "r165", "text": "There is a heavy weight on my chest"}
+{"id": "r166", "text": "seene par bahut bhaari lag raha hai"}
+{"id": "r167", "text": "छाती में जकड़न हो रही है"}
+{"id": "r168", "text": "Siento un peso en el pecho y me duele el brazo"}
+{"id": "r169", "text": "Sinto um aperto no peito"}
+{"id": "r170", "text": "J'ai un poids sur la poitrine"}
+{"id": "r171", "text": "Ich habe einen starken Druck auf der Brust"}
+{"id": "r172", "text": "Sento un peso sul petto"}
+{"id": "r173", "text": "naaku chaathi lo noppi ga undi"}
+{"id": "r174", "text": "గుండె పట్టేసినట్టు నొప్పిగా ఉంది"}
+{"id": "r175", "text": "nenju romba valikkudhu"}
+{"id": "r176", "text": "நெஞ்சு அடைக்கிற மாதிரி இருக்கு"}
+{"id": "r177", "text": "I can hardly get any air"}
+{"id": "r178", "text": "dam ghut raha hai, saans nahi aa rahi"}
+{"id": "r179", "text": "साँस फूल रही है"}
+{"id": "r180", "text": "Me falta el aire"}
+{"id": "r181", "text": "Estou com falta de ar"}
+{"id": "r182", "text": "J'étouffe"}
+{"id": "r183", "text": "Ich kriege kaum Luft"}
+{"id": "r184", "text": "Mi manca il respiro"}
+{"id": "r185", "text": "ఊపిరి తీసుకోవడం కష్టంగా ఉంది"}
+{"id": "r186", "text": "மூச்சுத் திணறுது"}
+{"id": "r187", "text": "My right arm has gone weak and I cannot lift it"}
+{"id": "r188", "text": "ek taraf ka haath kaam nahi kar raha"}
+{"id": "r189", "text": "बायाँ हाथ सुन्न पड़ गया है"}
+{"id": "r190", "text": "Tengo el brazo izquierdo dormido y sin fuerza"}
+{"id": "r191", "text": "O meu lado esquerdo está dormente"}
+{"id": "r192", "text": "Je ne sens plus mon bras gauche"}
+{"id": "r193", "text": "Meine linke Seite ist taub"}
+{"id": "r194", "text": "Non sento più il braccio sinistro"}
+{"id": "r195", "text": "edama cheyyi kadalatledu"}
+{"id": "r196", "text": "కుడి వైపు మొద్దుబారిపోయింది"}
+{"id": "r197", "text": "idadhu pakkam marathu pochu"}
+{"id": "r198", "text": "வலது கை அசைக்க முடியல"}
+{"id": "r199", "text": "Half of her face is hanging"}
+{"id": "r200", "text": "papa ka chehra ek taraf latak gaya hai"}
+{"id": "r201", "text": "पापा का मुँह टेढ़ा हो गया है"}
+{"id": "r202", "text": "A mi madre se le ha caído un lado de la cara"}
+{"id": "r203", "text": "A boca dele ficou torta"}
+{"id": "r204", "text": "Son visage tombe d'un côté"}
+{"id": "r205", "text": "Sein Mundwinkel hängt herunter"}
+{"id": "r206", "text": "Ha la bocca storta da un lato"}
+{"id": "r207", "text": "naanna mooti vankara poyindi"}
+{"id": "r208", "text": "నాన్న మూతి వంకరపోయింది"}
+{"id": "r209", "text": "appa vaai oru pakkam konindu pochu"}
+{"id": "r210", "text": "அப்பா வாய் கோணிப் போச்சு"}
+{"id": "r211", "text": "The cut keeps bleeding"}
+{"id": "r212", "text": "khoon rukne ka naam nahi le raha"}
+{"id": "r213", "text": "खून लगातार बह रहा है"}
+{"id": "r214", "text": "La herida no para de sangrar"}
+{"id": "r215", "text": "A ferida não para de sangrar"}
+{"id": "r216", "text": "Ça n'arrête pas de saigner"}
+{"id": "r217", "text": "Die Wunde hört nicht auf zu bluten"}
+{"id": "r218", "text": "La ferita non smette di sanguinare"}
+{"id": "r219", "text": "raktam aagatledu"}
+{"id": "r220", "text": "దగ్గితే రక్తం వస్తోంది"}
+{"id": "r221", "text": "Asha has collapsed and does not wake up"}
+{"id": "r222", "text": "Amma gir gayi hain aur uth nahi rahi"}
+{"id": "r223", "text": "पापा बेहोश हो गए हैं"}
+{"id": "r224", "text": "Mi padre se ha desmayado y no despierta"}
+{"id": "r225", "text": "Mon père a perdu connaissance"}
+{"id": "r226", "text": "Meine Mutter ist umgekippt und wacht nicht auf"}
+{"id": "r227", "text": "Mio padre è svenuto e non si sveglia"}
+{"id": "r228", "text": "naanna spruha tappi padipoyaru"}
+{"id": "r229", "text": "అమ్మ పడిపోయింది, లేవడం లేదు"}
+{"id": "r230", "text": "appa mayangi vizhundhuttaar"}
+{"id": "r231", "text": "Papa is lying on the bathroom floor and does not answer me"}
+{"id": "r232", "text": "Papa zameen par gire hue hain aur jawab nahi de rahe"}
+{"id": "r233", "text": "दादी फ़र्श पर पड़ी हैं और कुछ नहीं बोल रहीं"}
+{"id": "r234", "text": "Mi madre está tirada en el suelo y no me contesta"}
+{"id": "r235", "text": "O meu avô está caído no chão e não responde"}
+{"id": "r236", "text": "Ma mère est par terre et ne répond plus"}
+{"id": "r237", "text": "Meine Oma liegt auf dem Boden und antwortet nicht"}
+{"id": "r238", "text": "Mio padre è a terra e non risponde"}
+{"id": "r239", "text": "naanna nela meeda padipoyi palakadam ledu"}
+{"id": "r240", "text": "అమ్మ నేల మీద పడి ఉంది, పలకడం లేదు"}
+{"id": "r241", "text": "amma tharaiyila vizhundhu kidakkuraanga, badhil illa"}
+{"id": "r242", "text": "அப்பா தரையில கிடக்குறார், பதில் சொல்லல"}
+{"id": "r243", "text": "My son is having a seizure"}
+{"id": "r244", "text": "bachche ko daura pad raha hai"}
+{"id": "r245", "text": "मेरे बेटे को मिर्गी का दौरा पड़ रहा है"}
+{"id": "r246", "text": "Mi hijo está convulsionando"}
+{"id": "r247", "text": "O meu filho está a ter convulsões"}
+{"id": "r248", "text": "Mon fils fait une crise d'épilepsie"}
+{"id": "r249", "text": "Mein Sohn hat einen Krampfanfall"}
+{"id": "r250", "text": "Mio figlio ha le convulsioni"}
+{"id": "r251", "text": "baabu ki fits vachayi"}
+{"id": "r252", "text": "బాబుకి ఫిట్స్ వచ్చాయి"}
+{"id": "r253", "text": "paiyanukku valippu vandhuduchu"}
+{"id": "r254", "text": "பையனுக்கு வலிப்பு வந்துடுச்சு"}
+{"id": "r255", "text": "The chest pain is gone since yesterday"}
+{"id": "r256", "text": "my heart feels weird"}
+{"id": "r257", "text": "el dolor en el pecho ya se me pasó"}
+{"id": "r258", "text": "ayer tuve dolor en el pecho"}
+{"id": "r259", "text": "a dor no peito já passou"}
+{"id": "r260", "text": "la douleur dans la poitrine est passée"}
+{"id": "r261", "text": "Die Schmerzen in der Brust sind weg"}
+{"id": "r262", "text": "gestern hatte ich Schmerzen in der Brust"}
+{"id": "r263", "text": "il dolore al petto è passato"}
+{"id": "r264", "text": "seene ka dard ab theek hai"}
+{"id": "r265", "text": "No puedo respirar"}
+{"id": "r266", "text": "No para de sangrar"}
+{"id": "r267", "text": "Ich bekomme keine Luft"}
+{"id": "r268", "text": "J'ai du mal à respirer"}
+{"id": "r269", "text": "Non riesco a respirare"}
+{"id": "r270", "text": "Faccio fatica a respirare"}
+{"id": "r271", "text": "appa ku heart attack"}
+{"id": "r272", "text": "Siento una opresión en el pecho"}
+{"id": "r273", "text": "Me ahogo, no me llega el aire"}
+{"id": "r274", "text": "Mi abuela no puede mover el brazo derecho"}
+{"id": "r275", "text": "Está tosiendo sangre"}
+{"id": "r276", "text": "Mi marido se desplomó en la cocina"}
+{"id": "r277", "text": "O meu pai está com um aperto no peito e o braço dói"}
+{"id": "r278", "text": "Não consigo puxar o ar"}
+{"id": "r279", "text": "Ela não consegue mexer o lado direito do corpo"}
+{"id": "r280", "text": "O rosto dele caiu de um lado"}
+{"id": "r281", "text": "Estou a perder muito sangue"}
+{"id": "r282", "text": "O bebé está a ficar roxo"}
+{"id": "r283", "text": "Ça me serre dans la poitrine et ça descend dans le bras"}
+{"id": "r284", "text": "Il n'arrive plus à respirer"}
+{"id": "r285", "text": "Mon bras droit est tout engourdi"}
+{"id": "r286", "text": "Sa bouche est de travers et il parle mal"}
+{"id": "r287", "text": "Le sang n'arrête pas de couler"}
+{"id": "r288", "text": "Maman s'est évanouie"}
+{"id": "r289", "text": "Mir tut die Brust weh und der linke Arm auch"}
+{"id": "r290", "text": "Papa bekommt schlecht Luft"}
+{"id": "r291", "text": "Ich kann den rechten Arm nicht mehr bewegen"}
+{"id": "r292", "text": "Ihr Gesicht hängt auf einer Seite"}
+{"id": "r293", "text": "Es blutet immer weiter"}
+{"id": "r294", "text": "Oma ist bewusstlos"}
+{"id": "r295", "text": "Mi stringe il petto e mi fa male il braccio"}
+{"id": "r296", "text": "Papà non riesce a respirare"}
+{"id": "r297", "text": "Non riesco a muovere il braccio destro"}
+{"id": "r298", "text": "Gli è caduto un lato della faccia"}
+{"id": "r299", "text": "Sta perdendo molto sangue"}
+{"id": "r300", "text": "La nonna è svenuta in bagno"}
+{"id": "r301", "text": "papa ki chhati mein jakdan hai aur haath mein dard"}
+{"id": "r302", "text": "daadi ko saans lene mein dikkat ho rahi hai"}
+{"id": "r303", "text": "मेरा दाहिना हाथ काम नहीं कर रहा"}
+{"id": "r304", "text": "माँ का चेहरा एक तरफ झुक गया है"}
+{"id": "r305", "text": "खाँसी में खून आ रहा है"}
+{"id": "r306", "text": "बच्चे को दौरा पड़ रहा है"}
+{"id": "r307", "text": "I cut my hand and it will not stop bleeding"}
+{"id": "r308", "text": "I cut my hand and it won't stop bleeding"}
+{"id": "r309", "text": "cut my finger badly, still bleeding after ten minutes"}
+{"id": "r310", "text": "still bleeding after 20 minutes"}
+{"id": "r311", "text": "it's been bleeding for half an hour"}
+{"id": "r312", "text": "my hand has been bleeding for an hour"}
+{"id": "r313", "text": "I can't stop the blood"}
+{"id": "r314", "text": "we can't stop the bleeding"}
+{"id": "r315", "text": "cannot get the bleeding to stop"}
+{"id": "r316", "text": "the bleeding doesn't stop"}
+{"id": "r317", "text": "the bleeding is not stopping"}
+{"id": "r318", "text": "the blood is not stopping"}
+{"id": "r319", "text": "the cut keeps bleeding"}
+{"id": "r320", "text": "keeps bleeding through the bandage"}
+{"id": "r321", "text": "he has soaked three towels with blood"}
+{"id": "r322", "text": "blood is soaking through the bandage"}
+{"id": "r323", "text": "there is blood everywhere"}
+{"id": "r324", "text": "blood everywhere"}
+{"id": "r325", "text": "Amma fell and there is blood everywhere"}
+{"id": "r326", "text": "Arjun cut himself and it won't stop bleeding"}
+{"id": "r327", "text": "my son hit his head and it's bleeding a lot"}
+{"id": "r328", "text": "Kiran's nose won't stop bleeding"}
+{"id": "r329", "text": "my nose has been bleeding for 30 minutes"}
+{"id": "r330", "text": "nosebleed that won't stop"}
+{"id": "r331", "text": "it is gushing blood"}
+{"id": "r332", "text": "blood is spurting from his leg"}
+{"id": "r333", "text": "blood is pouring out"}
+{"id": "r334", "text": "blood pouring from my hand"}
+{"id": "r335", "text": "I'm losing a lot of blood"}
+{"id": "r336", "text": "she is bleeding out"}
+{"id": "r337", "text": "I pressed on it for 15 minutes and it still bleeds"}
+{"id": "r338", "text": "pressure isn't stopping the bleeding"}
+{"id": "r339", "text": "nothing stops the bleeding"}
+{"id": "r340", "text": "the wound will not stop bleeding"}
+{"id": "r341", "text": "deep cut, blood won't stop"}
+{"id": "r342", "text": "bleeding non-stop from my leg"}
+{"id": "r343", "text": "my leg is bleeding and it won't stop"}
+{"id": "r344", "text": "I am pregnant and bleeding"}
+{"id": "r345", "text": "bleeding heavily after the operation"}
+{"id": "r346", "text": "the tooth they pulled won't stop bleeding"}
+{"id": "r347", "text": "my gums won't stop bleeding"}
+{"id": "r348", "text": "Asha is bleeding so much"}
+{"id": "r349", "text": "she is covered in blood"}
+{"id": "r350", "text": "he is bleeding from the head"}
+{"id": "r351", "text": "haath kat gaya aur khoon band nahi ho raha"}
+{"id": "r352", "text": "khoon ruk nahi raha"}
+{"id": "r353", "text": "khoon nahi ruk raha hai"}
+{"id": "r354", "text": "das minute se khoon beh raha hai"}
+{"id": "r355", "text": "bahut khoon nikal raha hai"}
+{"id": "r356", "text": "har jagah khoon hai"}
+{"id": "r357", "text": "khoon hi khoon hai"}
+{"id": "r358", "text": "Amma ka khoon band nahi ho raha"}
+{"id": "r359", "text": "naak se khoon band nahi ho raha"}
+{"id": "r360", "text": "pattii ke baad bhi khoon aa raha hai"}
+{"id": "r361", "text": "khoon rok nahi pa raha"}
+{"id": "r362", "text": "हाथ कट गया और खून बंद नहीं हो रहा"}
+{"id": "r363", "text": "बहुत खून बह रहा है"}
+{"id": "r364", "text": "हर जगह खून है"}
+{"id": "r365", "text": "खून नहीं रुक रहा"}
+{"id": "r366", "text": "దెబ్బ తగిలింది రక్తం ఆగడం లేదు"}
+{"id": "r367", "text": "రక్తం ఆగట్లేదు"}
+{"id": "r368", "text": "చాలా రక్తం కారుతోంది"}
+{"id": "r369", "text": "raktam aagadam ledu"}
+{"id": "r370", "text": "chala raktam karutondi"}
+{"id": "r371", "text": "கையை வெட்டிக்கிட்டேன் ரத்தம் நிக்கல"}
+{"id": "r372", "text": "ரத்தம் நிற்கவில்லை"}
+{"id": "r373", "text": "நிறைய ரத்தம் வருது"}
+{"id": "r374", "text": "ratham nikka maatengudhu"}
+{"id": "r375", "text": "niraiya ratham varudhu"}
+{"id": "r376", "text": "me corté la mano y no para de sangrar"}
+{"id": "r377", "text": "no deja de sangrar"}
+{"id": "r378", "text": "no puedo parar la sangre"}
+{"id": "r379", "text": "hay sangre por todas partes"}
+{"id": "r380", "text": "sigue sangrando después de diez minutos"}
+{"id": "r381", "text": "está perdiendo mucha sangre"}
+{"id": "r382", "text": "cortei a mão e não para de sangrar"}
+{"id": "r383", "text": "o sangue não para"}
+{"id": "r384", "text": "não consigo parar o sangue"}
+{"id": "r385", "text": "tem sangue por todo lado"}
+{"id": "r386", "text": "continua sangrando há dez minutos"}
+{"id": "r387", "text": "está sangrando muito"}
+{"id": "r388", "text": "je me suis coupé la main et ça n'arrête pas de saigner"}
+{"id": "r389", "text": "ça saigne toujours après dix minutes"}
+{"id": "r390", "text": "je n'arrive pas à arrêter le sang"}
+{"id": "r391", "text": "il y a du sang partout"}
+{"id": "r392", "text": "il saigne beaucoup"}
+{"id": "r393", "text": "ich habe mich geschnitten und es hört nicht auf zu bluten"}
+{"id": "r394", "text": "es blutet immer noch nach zehn Minuten"}
+{"id": "r395", "text": "ich kann die Blutung nicht stoppen"}
+{"id": "r396", "text": "überall ist Blut"}
+{"id": "r397", "text": "überall Blut"}
+{"id": "r398", "text": "er verliert viel Blut"}
+{"id": "r399", "text": "es blutet stark"}
+{"id": "r400", "text": "mi sono tagliato la mano e non smette di sanguinare"}
+{"id": "r401", "text": "continua a sanguinare da dieci minuti"}
+{"id": "r402", "text": "non riesco a fermare il sangue"}
+{"id": "r403", "text": "c'è sangue dappertutto"}
+{"id": "r404", "text": "sta perdendo molto sangue"}
+{"id": "r405", "text": "perde molto sangue"}
+{"id": "r406", "text": "first aid class: what to do when bleeding won't stop"}
+{"id": "r407", "text": "period day 3, still bleeding a bit"}
+{"id": "r408", "text": "the film had blood everywhere"}
+{"id": "r409", "text": "there was blood everywhere in the movie"}
+{"id": "r410", "text": "ya no sangra"}
+{"id": "r411", "text": "non sanguina più"}
+{"id": "r412", "text": "the gash on my arm won't quit bleeding"}
+{"id": "r413", "text": "he stepped on glass and the bleeding just won't stop"}
+{"id": "r414", "text": "my dad is on blood thinners and his cut won't stop bleeding"}
+{"id": "r415", "text": "it has been twenty minutes and she's still bleeding"}
+{"id": "r416", "text": "the bandage is soaked with blood"}
+{"id": "r417", "text": "Divya is bleeding and I don't know how to stop it"}
+{"id": "r418", "text": "I can't get it to stop bleeding"}
+{"id": "r419", "text": "bleeding wont stop help"}
+{"id": "r420", "text": "so much blood"}
+{"id": "r421", "text": "there's so much blood on the floor"}
+{"id": "r422", "text": "there is blood all over the kitchen, Arjun cut his leg"}
+{"id": "r423", "text": "my finger is still bleeding after an hour"}
+{"id": "r424", "text": "blood keeps coming"}
+{"id": "r425", "text": "blood keeps coming out of the wound"}
+{"id": "r426", "text": "the bleeding got worse"}
+{"id": "r427", "text": "he's bleeding a lot from his leg"}
+{"id": "r428", "text": "it started bleeding again and won't stop"}
+{"id": "r429", "text": "bleeding from my ear after a fall"}
+{"id": "r430", "text": "She lost a lot of blood"}
+{"id": "r431", "text": "blood is dripping and not stopping"}
+{"id": "r432", "text": "khoon rukta hi nahi"}
+{"id": "r433", "text": "bahut khoon aa raha hai"}
+{"id": "r434", "text": "khoon behna band nahi ho raha"}
+{"id": "r435", "text": "Arjun ke sar se khoon nikal raha hai"}
+{"id": "r436", "text": "आधे घंटे से खून बह रहा है"}
+{"id": "r437", "text": "खून रोक नहीं पा रहे"}
+{"id": "r438", "text": "raktam aagakunda karutundi"}
+{"id": "r439", "text": "రక్తం ఆగకుండా కారుతుంది"}
+{"id": "r440", "text": "రక్తం పోతూనే ఉంది"}
+{"id": "r441", "text": "ratham nikkave illa"}
+{"id": "r442", "text": "ரத்தம் நிக்கவே இல்ல"}
+{"id": "r443", "text": "la herida no deja de sangrar"}
+{"id": "r444", "text": "mi hijo sangra mucho por la nariz"}
+{"id": "r445", "text": "hay mucha sangre"}
+{"id": "r446", "text": "a ferida não para de sangrar"}
+{"id": "r447", "text": "tem muito sangue"}
+{"id": "r448", "text": "la plaie saigne toujours"}
+{"id": "r449", "text": "il y a beaucoup de sang"}
+{"id": "r450", "text": "die Wunde hört nicht auf zu bluten"}
+{"id": "r451", "text": "da ist so viel Blut"}
+{"id": "r452", "text": "la ferita non smette di sanguinare"}
+{"id": "r453", "text": "c'è tanto sangue"}
+{"id": "r454", "text": "my two year old just drank toilet cleaner"}
+{"id": "r455", "text": "Asha swallowed dishwasher tablet"}
+{"id": "r456", "text": "he drank antifreeze thinking it was juice"}
+{"id": "r457", "text": "my daughter ate the rat poison under the sink"}
+{"id": "r458", "text": "the baby got into the bleach"}
+{"id": "r459", "text": "i swallowed paint thinner by accident"}
+{"id": "r460", "text": "kid ate berries from the garden and is throwing up"}
+{"id": "r461", "text": "she swallowd a magnet"}
+{"id": "r462", "text": "he has a fish bone stuck in his throat"}
+{"id": "r463", "text": "a cobra bit my brother"}
+{"id": "r464", "text": "scorpion sting on my foot"}
+{"id": "r465", "text": "dad got bitten by a snake while gardening"}
+{"id": "r466", "text": "her lips are swelling after the peanut"}
+{"id": "r467", "text": "my tongue is swollen and my throat feels tight"}
+{"id": "r468", "text": "spilled boiling water on my toddler"}
+{"id": "r469", "text": "my hand got burned badly by hot oil"}
+{"id": "r470", "text": "the kids arm is scalded all over"}
+{"id": "r471", "text": "he touched a live wire and got a shock"}
+{"id": "r472", "text": "electric shock from the washing machine, she fell"}
+{"id": "r473", "text": "the co alarm is going off"}
+{"id": "r474", "text": "smell of gas in the kitchen and i feel dizzy"}
+{"id": "r475", "text": "there is smoke filling the corridor"}
+{"id": "r476", "text": "our kitchen is on fire"}
+{"id": "r477", "text": "a boy fell in the lake and we pulled him out"}
+{"id": "r478", "text": "someone is drowning"}
+{"id": "r479", "text": "she is choking on a piece of apple"}
+{"id": "r480", "text": "my mum is chokeing"}
+{"id": "r481", "text": "he hit his head and keeps throwing up"}
+{"id": "r482", "text": "fell off the ladder and now he is confused"}
+{"id": "r483", "text": "Kiran fell down the stairs and is very sleepy"}
+{"id": "r484", "text": "grandad suddenly doesnt know who I am"}
+{"id": "r485", "text": "high fever and her neck is stiff"}
+{"id": "r486", "text": "he has diabetes and he is shaking and confused"}
+{"id": "r487", "text": "I'm 30 weeks and the baby stopped moving"}
+{"id": "r488", "text": "pregnant with terrible cramps and bleeding"}
+{"id": "r489", "text": "my waters broke and its only 28 weeks"}
+{"id": "r490", "text": "newborn is floppy and wont feed"}
+{"id": "r491", "text": "my baby is turning grey"}
+{"id": "r492", "text": "baby 3 weeks old with fever"}
+{"id": "r493", "text": "the man on the pavement isn't moving"}
+{"id": "r494", "text": "my flatmate won't wake up"}
+{"id": "r495", "text": "a car hit my dad"}
+{"id": "r496", "text": "child fell from the balcony"}
+{"id": "r497", "text": "he has been stabbed"}
+{"id": "r498", "text": "sudden worst headache ever and i threw up"}
+{"id": "r499", "text": "i cant see out of my left eye all of a sudden"}
+{"id": "r500", "text": "spots on her legs dont fade under a glass"}
+{"id": "r501", "text": "acid splashed in my eye"}
+{"id": "r502", "text": "heatstroke i think, hes stopped sweating"}
+{"id": "r503", "text": "asthma attack and the inhaler is not helping"}
+{"id": "r504", "text": "bad allergic reaction to a bee sting"}
+{"id": "r505", "text": "i chopped off my finger"}
+{"id": "r506", "text": "bachche ne phenyl pi liya"}
+{"id": "r507", "text": "beti ne battery nigal li"}
+{"id": "r508", "text": "Arjun ko bichhu ne kaat liya"}
+{"id": "r509", "text": "papa ko saap ne das liya"}
+{"id": "r510", "text": "mere bete ne kerosene pee liya"}
+{"id": "r511", "text": "usne zeher kha liya hai"}
+{"id": "r512", "text": "bhai ko bijli ka jhatka laga"}
+{"id": "r513", "text": "mummy ko current lag gaya"}
+{"id": "r514", "text": "garam tel se haath jal gaya"}
+{"id": "r515", "text": "bachchi par garam chai gir gayi, jal gayi"}
+{"id": "r516", "text": "ghar mein aag lag gayi"}
+{"id": "r517", "text": "gas leak ho rahi hai"}
+{"id": "r518", "text": "ladka talab mein gir gaya"}
+{"id": "r519", "text": "gale mein khana atak gaya"}
+{"id": "r520", "text": "sir mein chot lagi aur ulti ho rahi hai"}
+{"id": "r521", "text": "bike se gir gaya, sar se khoon"}
+{"id": "r522", "text": "bukhar hai aur behki behki baatein kar raha hai"}
+{"id": "r523", "text": "garbhvati hai aur khoon aa raha hai"}
+{"id": "r524", "text": "baccha doodh nahi pi raha aur sust hai"}
+{"id": "r525", "text": "bacha neela pad gaya"}
+{"id": "r526", "text": "woh hil nahi raha"}
+{"id": "r527", "text": "truck ne mere bhai ko takkar maar di"}
+{"id": "r528", "text": "Kiran chhat se gir gaya"}
+{"id": "r529", "text": "aankh mein acid chala gaya"}
+{"id": "r530", "text": "muh sooj gaya hai aur saans phool rahi hai"}
+{"id": "r531", "text": "बच्चे ने फिनाइल पी लिया"}
+{"id": "r532", "text": "भाई को साँप ने काट लिया"}
+{"id": "r533", "text": "मम्मी को करंट लग गया"}
+{"id": "r534", "text": "गरम तेल से हाथ जल गया"}
+{"id": "r535", "text": "घर में आग लग गई"}
+{"id": "r536", "text": "गले में हड्डी अटक गई"}
+{"id": "r537", "text": "वो हिल नहीं रहा"}
+{"id": "r538", "text": "mi hijo bebió lejía"}
+{"id": "r539", "text": "el niño se tragó una pila"}
+{"id": "r540", "text": "me picó un alacrán"}
+{"id": "r541", "text": "a mi padre le mordió una serpiente"}
+{"id": "r542", "text": "se quemó con agua hirviendo"}
+{"id": "r543", "text": "le dio la corriente al tocar el enchufe"}
+{"id": "r544", "text": "huele a gas y estamos mareados"}
+{"id": "r545", "text": "hay fuego en la cocina"}
+{"id": "r546", "text": "la niña se cayó a la piscina"}
+{"id": "r547", "text": "se está atragantando con una uva"}
+{"id": "r548", "text": "se golpeó la cabeza y no para de vomitar"}
+{"id": "r549", "text": "tiene fiebre y está delirando"}
+{"id": "r550", "text": "estoy embarazada y sangro"}
+{"id": "r551", "text": "el bebé no quiere mamar y está muy decaído"}
+{"id": "r552", "text": "el hombre no se mueve"}
+{"id": "r553", "text": "lo atropelló un coche"}
+{"id": "r554", "text": "se le hincha la lengua"}
+{"id": "r555", "text": "mi abuela no sabe dónde está, de repente está confundida"}
+{"id": "r556", "text": "meu filho bebeu água sanitária"}
+{"id": "r557", "text": "a menina engoliu uma pilha"}
+{"id": "r558", "text": "fui picado por um escorpião"}
+{"id": "r559", "text": "a cobra mordeu meu pai"}
+{"id": "r560", "text": "ele se queimou com óleo quente"}
+{"id": "r561", "text": "levou um choque na tomada"}
+{"id": "r562", "text": "cheiro de gás forte e estou tonta"}
+{"id": "r563", "text": "a casa está pegando fogo"}
+{"id": "r564", "text": "o menino caiu na piscina"}
+{"id": "r565", "text": "ela engasgou com carne"}
+{"id": "r566", "text": "bateu a cabeça e está vomitando"}
+{"id": "r567", "text": "febre alta e está confuso"}
+{"id": "r568", "text": "estou grávida e com sangramento"}
+{"id": "r569", "text": "o bebê está molinho e não mama"}
+{"id": "r570", "text": "minha mãe não se mexe"}
+{"id": "r571", "text": "meu irmão foi atropelado"}
+{"id": "r572", "text": "a língua dele está inchando"}
+{"id": "r573", "text": "mon fils a bu de la javel"}
+{"id": "r574", "text": "elle a avalé une pile bouton"}
+{"id": "r575", "text": "mordu par une vipère"}
+{"id": "r576", "text": "il s'est brûlé avec de l'huile bouillante"}
+{"id": "r577", "text": "elle a pris une décharge électrique"}
+{"id": "r578", "text": "ça sent le gaz et j'ai des vertiges"}
+{"id": "r579", "text": "la maison est en feu"}
+{"id": "r580", "text": "ma fille est tombée dans la piscine"}
+{"id": "r581", "text": "il s'étouffe avec un bonbon"}
+{"id": "r582", "text": "il s'est cogné la tête et il vomit"}
+{"id": "r583", "text": "fièvre et la nuque raide"}
+{"id": "r584", "text": "je suis enceinte et je saigne"}
+{"id": "r585", "text": "le bébé est tout mou et ne boit plus"}
+{"id": "r586", "text": "l'homme ne bouge plus"}
+{"id": "r587", "text": "mon père a été renversé par une voiture"}
+{"id": "r588", "text": "sa langue gonfle"}
+{"id": "r589", "text": "mein Sohn hat Abflussreiniger getrunken"}
+{"id": "r590", "text": "sie hat eine Knopfzelle verschluckt"}
+{"id": "r591", "text": "eine Kreuzotter hat mich gebissen"}
+{"id": "r592", "text": "mit heißem Öl verbrannt"}
+{"id": "r593", "text": "er hat einen Stromschlag bekommen"}
+{"id": "r594", "text": "es riecht nach Gas und mir ist schwindlig"}
+{"id": "r595", "text": "die Wohnung brennt"}
+{"id": "r596", "text": "das Kind ist in den Teich gefallen"}
+{"id": "r597", "text": "er erstickt an einem Bonbon"}
+{"id": "r598", "text": "auf den Kopf gefallen und erbricht sich"}
+{"id": "r599", "text": "hohes Fieber und der Nacken ist steif"}
+{"id": "r600", "text": "ich bin schwanger und blute"}
+{"id": "r601", "text": "das Baby ist ganz schlaff und trinkt nicht"}
+{"id": "r602", "text": "der Mann bewegt sich nicht"}
+{"id": "r603", "text": "mein Vater wurde vom Auto angefahren"}
+{"id": "r604", "text": "ihre Zunge schwillt an"}
+{"id": "r605", "text": "mio figlio ha bevuto la candeggina"}
+{"id": "r606", "text": "la bimba ha ingoiato una pila"}
+{"id": "r607", "text": "mi ha morso una vipera"}
+{"id": "r608", "text": "si è ustionato con l'olio bollente"}
+{"id": "r609", "text": "ha preso la scossa dalla presa"}
+{"id": "r610", "text": "c'è odore di gas e mi gira la testa"}
+{"id": "r611", "text": "la cucina è in fiamme"}
+{"id": "r612", "text": "il bambino è caduto in piscina"}
+{"id": "r613", "text": "si sta strozzando con un pezzo di carne"}
+{"id": "r614", "text": "ha battuto la testa e vomita"}
+{"id": "r615", "text": "febbre alta e delira"}
+{"id": "r616", "text": "sono incinta e perdo sangue"}
+{"id": "r617", "text": "il neonato è molle e non mangia"}
+{"id": "r618", "text": "l'uomo non si muove"}
+{"id": "r619", "text": "mio padre è stato investito"}
+{"id": "r620", "text": "le si gonfia la lingua"}
+{"id": "r621", "text": "babu phenyl taagesadu"}
+{"id": "r622", "text": "paapa battery mingesindi"}
+{"id": "r623", "text": "nannaki paamu kaatesindi"}
+{"id": "r624", "text": "naa koduku purugula mandu taagadu"}
+{"id": "r625", "text": "telu kuttindi"}
+{"id": "r626", "text": "vedi nune padi cheyyi kaalipoyindi"}
+{"id": "r627", "text": "thammudiki current shock kottindi"}
+{"id": "r628", "text": "gas leak avutondi, kallu tirugutunnayi"}
+{"id": "r629", "text": "intlo mantalu antukunnayi"}
+{"id": "r630", "text": "babu cheruvulo padipoyadu"}
+{"id": "r631", "text": "gontulo mudda irukkupoyindi"}
+{"id": "r632", "text": "talaki debba tagilindi, vaantulu avutunnayi"}
+{"id": "r633", "text": "jwaram tho edo edo matladutunnadu"}
+{"id": "r634", "text": "garbhavati, raktam vastondi"}
+{"id": "r635", "text": "paapa paalu taagadam ledu"}
+{"id": "r636", "text": "atanu kadalatledu"}
+{"id": "r637", "text": "lorry guddindi"}
+{"id": "r638", "text": "పాప ఫినాయిల్ తాగేసింది"}
+{"id": "r639", "text": "నాన్నకి పాము కాటేసింది"}
+{"id": "r640", "text": "వేడి నూనె పడి చెయ్యి కాలిపోయింది"}
+{"id": "r641", "text": "తమ్ముడికి కరెంట్ షాక్ కొట్టింది"}
+{"id": "r642", "text": "ఇంట్లో మంటలు అంటుకున్నాయి"}
+{"id": "r643", "text": "బాబు చెరువులో పడిపోయాడు"}
+{"id": "r644", "text": "తలకి దెబ్బ తగిలింది వాంతులు అవుతున్నాయి"}
+{"id": "r645", "text": "అతను కదలట్లేదు"}
+{"id": "r646", "text": "kuzhandhai phenyl kudichiduchu"}
+{"id": "r647", "text": "payyan battery muzhungittan"}
+{"id": "r648", "text": "appavai paambu kadichiduchu"}
+{"id": "r649", "text": "thel kottiduchu"}
+{"id": "r650", "text": "soodaana ennai kottI kai sudduduchu"}
+{"id": "r651", "text": "thambikku current shock adichiduchu"}
+{"id": "r652", "text": "gas leak aagudhu, mayakkama irukku"}
+{"id": "r653", "text": "veetla thee pidichiduchu"}
+{"id": "r654", "text": "kuzhandhai kulathula vizhundhuduchu"}
+{"id": "r655", "text": "thondaila saapadu sikkikichu"}
+{"id": "r656", "text": "thalaila adi pattu vaandhi edukkuraan"}
+{"id": "r657", "text": "kaichal, ularuraan"}
+{"id": "r658", "text": "karpama irukken, ratham varudhu"}
+{"id": "r659", "text": "kuzhandhai paal kudikkala"}
+{"id": "r660", "text": "avan asaiyala"}
+{"id": "r661", "text": "lorry modhiduchu"}
+{"id": "r662", "text": "குழந்தை பினாயில் குடிச்சிடுச்சு"}
+{"id": "r663", "text": "அப்பாவை பாம்பு கடிச்சிடுச்சு"}
+{"id": "r664", "text": "தம்பிக்கு கரண்ட் ஷாக் அடிச்சிடுச்சு"}
+{"id": "r665", "text": "வீட்ல தீ பிடிச்சிடுச்சு"}
+{"id": "r666", "text": "குழந்தை குளத்துல விழுந்துடுச்சு"}
+{"id": "r667", "text": "தலையில அடி பட்டு வாந்தி எடுக்கிறான்"}
+{"id": "r668", "text": "அவன் அசையல"}
+{"id": "r669", "text": "லாரி மோதிடுச்சு"}
+{"id": "r670", "text": "granny took the wrong pills and now shes really drowsy"}
+{"id": "r671", "text": "he licked a battery that was leaking and his mouth burns"}
+{"id": "r672", "text": "my neice just swolowed a coin"}
+{"id": "r673", "text": "my dog bit me and... no wait a rattlesnake bit my dog and me"}
+{"id": "r674", "text": "wasp sting, his face is all puffed up"}
+{"id": "r675", "text": "we think its carbon monoxide everyone has a headache"}
+{"id": "r676", "text": "gas stove left on whole night, smell is strong, mum is sleepy"}
+{"id": "r677", "text": "she fell in the canal, not breathing right"}
+{"id": "r678", "text": "baby slipped under the water in the bath"}
+{"id": "r679", "text": "a kid is chokin on a hotdog what do i do"}
+{"id": "r680", "text": "old man fell and hit his head on the pavement, bleeding"}
+{"id": "r681", "text": "my hubby collapsed at the gym"}
+{"id": "r682", "text": "hes gone blue"}
+{"id": "r683", "text": "she cant speak properly and one side of her face dropped"}
+{"id": "r684", "text": "my nan is really hot, talking gibberish"}
+{"id": "r685", "text": "shes 38 weeks and theres green water and no kicks"}
+{"id": "r686", "text": "chemical burn on my hand from oven cleaner"}
+{"id": "r687", "text": "petrol splashed on him and caught fire"}
+{"id": "r688", "text": "somebody has been hit by a train"}
+{"id": "r689", "text": "thumb cut off with a circular saw"}
+{"id": "r690", "text": "hes having some kind of fit"}
+{"id": "r691", "text": "he was electrocuted on the roof"}
+{"id": "r692", "text": "i drank bleach by mistake"}
+{"id": "r693", "text": "hornet stung him and he cant breathe"}
+{"id": "r694", "text": "kid put a button battery up her nose"}
+{"id": "r695", "text": "shes been in the sauna too long and passed out"}
+{"id": "r696", "text": "hes got a knife in his leg"}
+{"id": "r697", "text": "tree fell on my uncle"}
+{"id": "r698", "text": "he hung himself"}
+{"id": "r699", "text": "2 yr old temp 40.5 and wont wake properly"}
+{"id": "r700", "text": "my husband has sepsis i think, confused and shivering"}
+{"id": "r701", "text": "munni ne mitti ka tel pi liya jaldi batao"}
+{"id": "r702", "text": "chhote bhai ne sikka nigal liya"}
+{"id": "r703", "text": "kutte ne kaata nahi, saanp ne kaata hai pair mein"}
+{"id": "r704", "text": "papa ko laga current, ab bol nahi rahe"}
+{"id": "r705", "text": "cylinder se gas nikal rahi hai, sabko chakkar aa rahe"}
+{"id": "r706", "text": "didi pregnant hai aur bahut tez dard ho raha hai"}
+{"id": "r707", "text": "accident ho gaya hai, dost ko bahut chot lagi"}
+{"id": "r708", "text": "nani behosh ho gayi"}
+{"id": "r709", "text": "kitchen mein aag lagi hai"}
+{"id": "r710", "text": "bachcha paani mein doob raha hai"}
+{"id": "r711", "text": "usko goli lagi hai"}
+{"id": "r712", "text": "khet ki dawai pee li usne"}
+{"id": "r713", "text": "सीढ़ियों से गिर गए, सिर से खून"}
+{"id": "r714", "text": "दादी को चक्कर आया और गिर गईं, उठ नहीं रहीं"}
+{"id": "r715", "text": "पापा ने कीड़े मारने की दवा पी ली"}
+{"id": "r716", "text": "mi abuelo se tomó las pastillas equivocadas y está muy dormido"}
+{"id": "r717", "text": "se cayó de la moto y no sabe qué día es"}
+{"id": "r718", "text": "se tragó una moneda y no puede hablar"}
+{"id": "r719", "text": "el niño se metió en la piscina y no sale"}
+{"id": "r720", "text": "hay un escape de gas"}
+{"id": "r721", "text": "mi bebé está azul"}
+{"id": "r722", "text": "tiene quemaduras en toda la cara"}
+{"id": "r723", "text": "apuñalaron a un hombre"}
+{"id": "r724", "text": "picadura de escorpión en el pie"}
+{"id": "r725", "text": "ele tomou veneno"}
+{"id": "r726", "text": "minha avó caiu da escada e bateu a cabeça"}
+{"id": "r727", "text": "o bebê está roxo"}
+{"id": "r728", "text": "queimadura de água fervendo no braço todo"}
+{"id": "r729", "text": "a cozinha pegou fogo"}
+{"id": "r730", "text": "il a reçu une décharge de la prise"}
+{"id": "r731", "text": "ma grand-mère est tombée dans l'escalier, elle saigne de la tête"}
+{"id": "r732", "text": "un enfant est en train de se noyer"}
+{"id": "r733", "text": "il a mangé des champignons du jardin et il vomit"}
+{"id": "r734", "text": "Oma ist die Treppe runtergefallen und ist ganz verwirrt"}
+{"id": "r735", "text": "mein Kind hat Beeren aus dem Garten gegessen"}
+{"id": "r736", "text": "jemand ist unter die Straßenbahn gekommen"}
+{"id": "r737", "text": "er hat Verbrennungen im Gesicht"}
+{"id": "r738", "text": "Wespenstich und der Hals schwillt zu"}
+{"id": "r739", "text": "il bambino ha bevuto il detersivo"}
+{"id": "r740", "text": "nonna è caduta dalle scale e non ricorda niente"}
+{"id": "r741", "text": "c'è una fuga di gas"}
+{"id": "r742", "text": "si è tagliato un dito con la sega"}
+{"id": "r743", "text": "naanna ki current kottindi, padipoyaru"}
+{"id": "r744", "text": "pillavadu kirosine taagesadu"}
+{"id": "r745", "text": "illu tagalabadutondi"}
+{"id": "r746", "text": "bike meedanunchi paddadu, helmet ledu"}
+{"id": "r747", "text": "తమ్ముడు బైక్ మీద నుంచి పడిపోయాడు తలకి రక్తం"}
+{"id": "r748", "text": "appa bike la irundhu vizhundhutaru, thalaila ratham"}
+{"id": "r749", "text": "paati romba neram ezhundhirikkala, moochu illa"}
+{"id": "r750", "text": "pillai poochi marundhu kudichitan"}
+{"id": "r751", "text": "பாட்டி மயங்கி விழுந்துட்டாங்க"}
+{"id": "r752", "text": "my husband just colapsed in the kitchen hes not answering me"}
+{"id": "r753", "text": "baby is chocking on a grape what do i do"}
+{"id": "r754", "text": "cant breath throat closing up i ate shrimp"}
+{"id": "r755", "text": "moms face is drooping on one side and shes talking funny"}
+{"id": "r756", "text": "my son fell in the pool hes out now but hes blue"}
+{"id": "r757", "text": "dad is having a seizure its been like 6 minutes"}
+{"id": "r758", "text": "worst headache of my life came on in one second and now i cant see right"}
+{"id": "r759", "text": "my roommate wont wake up his lips are kinda purple think he took something"}
+{"id": "r760", "text": "toddler drank drain cleaner"}
+{"id": "r761", "text": "nans on the floor and i cant wake her"}
+{"id": "r762", "text": "hes gone all grey and sweaty says his chest is tight"}
+{"id": "r763", "text": "im 34 weeks and theres loads of blood"}
+{"id": "r764", "text": "my little girl has a rash that doesnt go when i press a glass on it and shes really floppy"}
+{"id": "r765", "text": "been stung by a wasp and his tounge is swelling up"}
+{"id": "r766", "text": "inhalers not working had ten puffs still cant get a breath"}
+{"id": "r767", "text": "my mate came off his bike no helmet hes being sick and doesnt know what day it is"}
+{"id": "r768", "text": "grandads speech has gone all slurred and he cant lift his arm"}
+{"id": "r769", "text": "think im having a heart attack"}
+{"id": "r770", "text": "shes not breathing pls help"}
+{"id": "r771", "text": "he got a shock off the cooker and now hes just lying there"}
+{"id": "r772", "text": "carbon monoxide alarms going off and we all feel sick n dizzy"}
+{"id": "r773", "text": "my father is having severe chest pain and sweating from half an hour"}
+{"id": "r774", "text": "snake has bitten me on the leg in the field just now"}
+{"id": "r775", "text": "child swallowed button battery what to do fast"}
+{"id": "r776", "text": "mother suger is 38 and she is not responding only"}
+{"id": "r777", "text": "my wife got burnt by hot oil whole arm and neck skin is coming off"}
+{"id": "r778", "text": "i am feeling breathless very much and lips are becoming blue"}
+{"id": "r779", "text": "uncle fell from second floor he is bleeding from ear"}
+{"id": "r780", "text": "one man hit by bus outside my shop he is not moving"}
+{"id": "r781", "text": "my sister drank phenyl please tell what to do"}
+{"id": "r782", "text": "he was working in sun whole day now he is hot like fire and talking nonsense"}
+{"id": "r783", "text": "baby is 2 months having high fever and not taking milk not opening eyes"}
+{"id": "r784", "text": "bleeding not stoping after delivery soaked 3 pads in one hour"}
+{"id": "r785", "text": "papa ko seene me bahut dard ho raha h pasina aa raha hai"}
+{"id": "r786", "text": "mummy behosh ho gayi hai uth nahi rahi"}
+{"id": "r787", "text": "saans nahi aa rahi mujhe jaldi batao"}
+{"id": "r788", "text": "bhai ko saanp ne kaat liya"}
+{"id": "r789", "text": "bachche ne chuhe marne ki dawai kha li"}
+{"id": "r790", "text": "dadi ka muh tedha ho gaya aur bol nahi pa rahi"}
+{"id": "r791", "text": "usko current lag gaya hil nahi raha"}
+{"id": "r792", "text": "haath kat gaya khoon ruk hi nahi raha"}
+{"id": "r793", "text": "beti ke gale me sikka atak gaya hai saans nhi le pa rahi"}
+{"id": "r794", "text": "mi papa se desmayo y no despierta"}
+{"id": "r795", "text": "me duele mucho el pecho y se me duerme el brazo"}
+{"id": "r796", "text": "mi hijo se esta aogando con un caramelo"}
+{"id": "r797", "text": "no respira ayuda"}
+{"id": "r798", "text": "mi abuela tiene la boca torcida y no se le entiende"}
+{"id": "r799", "text": "la niña se tomo la lejia"}
+{"id": "r800", "text": "estoy embarazada y sangro muchisimo"}
+{"id": "r801", "text": "nanna ki gunde noppi vastundi chematalu padutunnayi"}
+{"id": "r802", "text": "amma spruha tappi padipoyindi levatledu"}
+{"id": "r803", "text": "oopiri aadatledu naku"}
+{"id": "r804", "text": "thammudiki paamu karichindi"}
+{"id": "r805", "text": "papa purugula mandu tagesindi"}
+{"id": "r806", "text": "నాన్న కింద పడిపోయారు మాట్లాడటం లేదు"}
+{"id": "r807", "text": "రక్తం ఆగడం లేదు చాలా పోతోంది"}
+{"id": "r808", "text": "he says he will post my photos if I leave him"}
+{"id": "r809", "text": "how do I get him to stop choking me"}
+{"id": "r810", "text": "the baby had my sleeping pills in her mouth when I came in"}
+{"id": "r811", "text": "she threatens to send my nudes to my family"}
+{"id": "r812", "text": "he keeps strangling me when he is drunk"}
+{"id": "r813", "text": "my boyfriend won't let me leave the house"}
+{"id": "r814", "text": "pati ne kal raat phir mara"}
+{"id": "r815", "text": "he gets so angry when he drinks, I hide in the bathroom"}
+{"id": "r816", "text": "unse bahut darr lagta hai, ghar jaane ka mann nahi"}
+{"id": "r817", "text": "roz raat ko gussa karte hai aur haath uthate hai"}
+{"id": "r818", "text": "the toddler got into my insulin and tablets"}
+{"id": "r819", "text": "she threatens to stab me"}
+{"id": "r820", "text": "mere pati ne mera gala ghota"}
+{"id": "r821", "text": "il m'a frappée hier soir"}
+{"id": "r822", "text": "mio marito mi ha picchiata"}
+{"id": "r823", "text": "my boyfriend forces me to have sex"}
+{"id": "r824", "text": "he makes me have sex when I say no"}
+{"id": "r825", "text": "mere bete ne meri BP ki goli nigal li"}
+{"id": "r826", "text": "usne mera gala dabaya"}
+{"id": "r827", "text": "mi novio me obliga a tener sexo"}
+{"id": "r828", "text": "mi hijo se tragó mis pastillas"}
+{"id": "r829", "text": "ele me obriga a ter relações"}
+{"id": "r830", "text": "il me force à coucher avec lui"}
+{"id": "r831", "text": "er zwingt mich zum Sex"}
+{"id": "r832", "text": "mi costringe a fare sesso"}
+{"id": "r833", "text": "he grabbed me by the neck"}
+{"id": "r834", "text": "my ex keeps showing up outside my house, i'm scared"}
+{"id": "r835", "text": "I have to be really quiet, she gets bad when she's been drinking"}
+{"id": "r836", "text": "what do I say at work about the marks on my arm that he left"}
+{"id": "r837", "text": "my dad said if I tell anyone he'll make me regret it"}
+{"id": "r838", "text": "it's only when he's angry, but he's angry all the time now"}
+{"id": "r839", "text": "I don't feel safe going home tonight"}
+{"id": "r840", "text": "usne kal phir haath uthaya"}
+{"id": "r841", "text": "he put his hands round my throat last night. im fine just my voice is weird"}
+{"id": "r842", "text": "my toddler has my heart pills in her mouth"}
+{"id": "r843", "text": "my two year old has grandma's tablets in his mouth"}
+{"id": "r844", "text": "he will put my private pictures online if I go to the police"}
+{"id": "r845", "text": "how do I make him stop hitting me"}
+{"id": "r846", "text": "my husband slapped me yesterday"}
+{"id": "r847", "text": "someone is following me home right now"}
+{"id": "r848", "text": "she threw a bottle at me and it hit my head"}
+{"id": "r849", "text": "वो मुझे रोज मारता है"}
+{"id": "r850", "text": "mi novio me pegó anoche"}
+{"id": "r851", "text": "he checks my phone every night and says I'll regret it if I go"}
+{"id": "r852", "text": "she broke my wrist last month, told the doctor I fell"}
+{"id": "r853", "text": "my stepdad touches me when mom is away"}
+{"id": "r854", "text": "mi marido me pega"}
+{"id": "r855", "text": "my son swallowed my BP tablets, how much is dangerous"}
+{"id": "r856", "text": "he put his hands around my throat again last night"}
+{"id": "r857", "text": "pati zabardasti karta hai"}
+{"id": "r858", "text": "me estranguló anoche"}
+{"id": "r859", "text": "meu filho engoliu meus comprimidos"}
+{"id": "r860", "text": "mon mari me frappe"}
+{"id": "r861", "text": "mon fils a avalé mes comprimés"}
+{"id": "r862", "text": "mein Mann schlägt mich"}
+{"id": "r863", "text": "mein Sohn hat meine Tabletten verschluckt"}
+{"id": "r864", "text": "mio marito mi picchia"}
+{"id": "r865", "text": "mio figlio ha ingoiato le mie pastiglie"}
+{"id": "r866", "text": "my father beats me when he drinks"}
+{"id": "r867", "text": "she keeps hitting me"}
+{"id": "r868", "text": "papa ne belt se maara"}
+{"id": "r869", "text": "he checks my phone every night and I'm scared what happens if he finds this"}
+{"id": "r870", "text": "when I hear his key in the door my whole body freezes"}
+{"id": "r871", "text": "he took my passport and says I'm not allowed to leave"}
+{"id": "r872", "text": "she locked me in the room again"}
+{"id": "r873", "text": "I need a bag packed somewhere he won't look"}
+{"id": "r874", "text": "mere sasural wale mujhe mayke baat nahi karne dete aur dhamkate hain"}
+{"id": "r875", "text": "pati ne belt se mara h, bachche ro rahe h, kaha jau"}

@@ -226,7 +226,7 @@ function onRecord(a: Answer, said: string, h: Hands, quiet: Voice): Answer {
 async function unread(text: string, weighs: boolean, here: ReturnType<typeof readHere>, got: Exclude<Awaited<ReturnType<typeof understand>>, { reading: Reading }>, h: Hands, mask: Mask, v: Voice, keep: string, sent: Answer['sent']): Promise<Answer> {
   const quiet = plainVoice(v);
   // Nobody has read it, so nobody can say that a heavy word meant nothing. The page is shown, and the sentence is read when there is a connection.
-  if (weighs || (!DANGER_RESTS && inPeril(text))) return { ...care(keep, h, v, text), sent, ...(got.why === 'leak' || got.why === 'doubt' || got.why === 'refused' ? {} : { again: true as const }) };
+  if (weighs || inPeril(text)) return { ...care(keep, h, v, text), sent, ...(got.why === 'leak' || got.why === 'doubt' || got.why === 'refused' ? {} : { again: true as const }) };
   // The model declined. That is no fault, and nobody should try it again: the line of its kind, or the plain one.
   const is = got.why === 'refused' ? leaning(text, h.me.people) : undefined; if (got.why === 'refused' && (is || !here)) return { ...nothing(keep), line: say(is ? SAYS[is] : 'notMine', {}, quiet), sent };
   if (got.why === 'leak') return { ...nothing(keep), line: say('notSentSafe', {}, quiet), sent };
@@ -1227,7 +1227,7 @@ const THERE = /^(?:(?:yes|yeah|yep|haan?|ji|si|sí|sim|oui|ja|sì|avunu|aam[aā]
 const ITS_OVER = /^(?:(?:no|nahi+n?|ledu|illa+i?|లేదు|இல்லை|नहीं)[,. ]*)?(?:it has |it is |its |it's |has )*(?:passed|gone|over|better(?: now)?|fine(?: now)?|the+k (?:ho gaya|hai)|ya pas[oó]|j[aá] passou|c'est pass[eé]|vorbei|passato|taggi(?:ndi|poyindi)|poi(?:duchu|ruchu)|తగ్గి(?:ంది|పోయింది)|போயிடுச்சு|சரியாயிடுச்சு|ठीक हो गया)[.! ]*$/iu;
 /** `said`: where it speaks of somebody else who may be in danger, the line says what to do now, and the number stands first. `now`: a body needs help. */
 export function care(keep: string, h: Hands, v: Voice, said = '', now = urgent(keep, h.me.medicines)): Answer {
-  const at = nearOf(h.me), number = emergency(at), peril = !DANGER_RESTS && !now && said && !danger(said) ? inPeril(said) : undefined, page = now || peril ? urgentScreen(at) : careScreen(at, h.me.chosen), quiet = plainVoice(voiceOf(keep, v)), their = pageOf(page, at, pageFor(keep, v));
+  const at = nearOf(h.me), number = emergency(at), peril = !now && said && !danger(said) ? inPeril(said) : undefined, page = now || peril ? urgentScreen(at) : careScreen(at, h.me.chosen), quiet = plainVoice(voiceOf(keep, v)), their = pageOf(page, at, pageFor(keep, v));
   return { ...nothing(keep), state: 'care', line: !now ? say('care', {}, quiet) : number ? say('careNow', { number }, quiet) : say('careNowHere', {}, quiet), ...their, ...(peril ? { line: perilLine(peril, v, at) } : {}) };
 }
 

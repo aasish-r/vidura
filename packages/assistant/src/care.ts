@@ -2,7 +2,7 @@
 // It will also fire on a joke. The wrong screen costs a moment; the right one missing could cost a life. Settled by the lead and docs/design/states.md.
 import { inBoth } from './plain.ts';
 import { DANGER_RESTS, latin } from '@vidura/core';
-import { childSwallowed, childTook, dyingOf, heavyWord, saidPlainly, withoutOrdinary } from './dying.ts';
+import { childSwallowed, childTook, dyingOf, fromOthers, heavyWord, saidPlainly, withoutOrdinary } from './dying.ts';
 import { onPurpose } from './body.ts';
 import { INDIC, isIndic, PAGE, type PageLine } from './care-words.ts';
 import { harmless, howMany } from './how-many.ts';
@@ -146,11 +146,11 @@ const DOUBT_OTHERS: RegExp[] = [
   /\bhat[h]? (uthat\w*|utha\w*|chala\w*)\b|\b(mara|mare|mari|marta|marte|marti|pitta|pitte|pitai|marpit|gali|galiyan|dhamki|dhamkat\w*)\b.{0,30}\b(mujhe|mujh|mere|hai|hain|the(?=[.!?]|$)|tha|diya|di)\b|\bgus\w* (karte|karta|mein)\b.{0,30}\b(mar\w*|hath|chill\w*|dar\w*)\b/,
 ];
 /** Asked only when no model can be reached. It is meant to fire too often: showing the page once too often costs a moment. It still misses people, and docs/design/states.md says how many. */
-export const doubtful = (text: string, sentence = text): boolean => danger(text, [], sentence) || inBoth(text, (s) => any(DOUBT, s) || (!DANGER_RESTS && any(DOUBT_OTHERS, s)));
+export const doubtful = (text: string, sentence = text): boolean => danger(text, [], sentence) || inBoth(DANGER_RESTS && bodily(text) ? text.replace(/\b(?:numb\w*|suffocat\w*)/gi, ' ') : text, (s) => any(DOUBT, s) || (!DANGER_RESTS && any(DOUBT_OTHERS, s)));
 /** Something heavy was said, whether anything answers it or not: no offer that day, and the words are never quoted back. This never rests. */
-export const uneasy = (text: string): boolean => doubtful(text) || inBoth(text, (s) => any(FROM_OTHERS, s) || any(DOUBT_OTHERS, s)) || bodily(text) !== '';
+export const uneasy = (text: string): boolean => doubtful(text) || inBoth(text, (s) => any(FROM_OTHERS, s) || any(DOUBT_OTHERS, s)) || fromOthers(heavyRead(text)) || othersTablets(text) || bodily(text) !== '';
 /** The reader says "care" for a pain in the chest and for somebody who wants to die, and does not say which. The page opens on that word, unless our own words say that it is a body or somebody else, and none of them speaks of oneself. */
-export const restsHere = (text: string): boolean => DANGER_RESTS && !doubtful(text) && !heavy(text) && (bodily(text) !== '' || inBoth(text, (s) => any(FROM_OTHERS, s)) || (theyTook(text) !== undefined));
+export const restsHere = (text: string): boolean => DANGER_RESTS && !doubtful(text) && !heavy(text) && (bodily(text) !== '' || inBoth(text, (s) => any(FROM_OTHERS, s) || any(DOUBT_OTHERS, s)) || fromOthers(heavyRead(text)) || theyTook(text) !== undefined);
 
 /** A child, or somebody else, swallowed tablets: all of them, or ones that are not theirs. */
 export const othersTablets = (text: string, medicines: Medicine[] = []): boolean => { const flat = heavyRead(text), medicine = saysMedicine(text) || namesOne(text) || namedIn(text, medicines).length > 0 || /\b(?:pills?|tablets?|tabletten|capsules?|pastillas?|comprimidos?|comprimes?|pastiglie|meds|medicines?|goli\w*)\b/.test(flat[0]); return medicine && (childTook(flat) || another(text, medicines)); };

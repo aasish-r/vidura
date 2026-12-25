@@ -34,14 +34,15 @@ export async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v
   if (choice) {
     // Giving or eating is not weighed while a warning stands: the warning is the answer.
     // Somebody else who may lie hurt comes before what is on record about food and tablets.
-    const never = refusal || inPeril(said) ? undefined : h.never?.(choice); if (never && !never.beside && (never.warn.length || never.lifted.length || never.likely)) return { ...a, state: 'done', show: never.ids ?? [], line: neverLine(never, quiet) };
+    const never = refusal || inPeril(said) ? undefined : h.never?.(choice); 
+    // Something that takes hours is laid into their days, and nothing is saved by looking (#143). No model is asked and nothing is advised, so the switch below does not close it. A warning, a price or danger goes before it.
+    if (h.ahead && !refusal && !never?.warn.length && !inPeril(said) && !tender(said) && !grief(said)) { const x = (await import('./work-said.ts')).looksAhead(choice, true, said); if (x && await h.ahead([x])) return { ...a, state: 'done', opens: 'ahead' }; }
+    if (never && !never.beside && (never.warn.length || never.lifted.length || never.likely)) return { ...a, state: 'done', show: never.ids ?? [], line: neverLine(never, quiet) };
     const w = await h.futures(choice);
     // "Nothing you have told me bears on this" is untrue where something stands on record that may be a warning in words nobody here knows.
     if (never && !w?.among && !w?.facts.length) return { ...a, state: 'done', show: never.ids ?? [], line: neverLine(never, quiet) };
     // It stands on record and has no word of what was asked. It is told first, and the choice is weighed all the same.
     const first = never?.beside === 'said' ? neverLine(never, { ...quiet, reads: undefined, other: v.other } as Voice) : '';
-    // Something that takes hours is laid into their days, and nothing is saved by looking (#143). No model is asked and nothing is advised, so the switch below does not close it. A warning, a price or danger goes before it.
-    if (h.ahead && !refusal && !first && !w?.among && !inPeril(said) && !tender(said) && !grief(said)) { const x = (await import('./work-said.ts')).looksAhead(choice, true, said); if (x && await h.ahead([x])) return { ...a, state: 'done', opens: 'ahead' }; }
     // The switch of an invite (#84 f): no model, no two ways, and no question that leads to them. Somebody else in danger is told what to do all the same: that is no help with a choice.
     if (h.me.unweighed && !refusal) {
       if (inPeril(said)) return { ...care(a.keep, h, v, said), sent: a.sent }; const words = w?.facts?.length ? await speak().catch(() => undefined) : undefined;

@@ -24,7 +24,7 @@ export function lengthOf(text: string): (Measure & { n: number; at: number; whol
   return all.length === 1 && all[0].n <= 60_000 ? all[0] : undefined;
 }
 const DAY = String.raw`(?:the |next |this |coming |end of |zum |den |dem |el |le |il |o |dia |día )*(?:\d{1,2}(?:st|nd|rd|th|\.| ?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|de |[a-zäéû]{3,}))|mon|tue|wed|thu|fri|sat|sun|today|tonight|tomorrow|month|week|year|jan|feb|mar|apr|jun|jul|aug|sep|oct|nov|dec|lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|ma[nñ]ana|segunda|ter[cç]a|quarta|quinta|sexta|amanh[aã]|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|demain|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|morgen|luned|marted|mercoled|gioved|venerd|sabato|domani)`;
-const LAST = new RegExp(String.raw`(?<!\p{L})(?:due|deadline|(?:by|before|bis|para|antes de|para antes de|at[eé]|avant|pour|d['’]ici|entro|per)(?: l['’])? ?${DAY}|tak(?!\p{L})|तक|f[aä]llig|entrega)`, 'iu');
+const LAST = new RegExp(String.raw`(?<!\p{L})(?:due|deadline|(?:by|before|bis|para|antes de|para antes de|at[eé]|avant|pour|d['’]ici|entro|per)(?: l['’])? ?${DAY}|(?:para|at[eé]|avant|pour|d['’]ici|entro|per|bis) (?:o dia|el d[ií]a|al|el|le|il|dia|zum|den) ?\d{1,2}(?![\p{N}:.,]\d|\s*(?:h|uhr|heures?|horas?|ore)(?!\p{L}))|tak(?!\p{L})|तक|f[aä]llig|entrega)`, 'iu');
 /** A last day is named, and not the day it takes place on: "due the 20th", "by Friday", "Friday tak". */
 export const lastDay = (text: string): boolean => LAST.test(text);
 /** The thing without its length: "the Meridian website, 14 hours" is the Meridian website. */
@@ -37,16 +37,23 @@ export function setWork(x: Pick<Deed, 'what' | 'money' | 'when' | 'work'>, choic
   if (last && x.when.day && (long || choice)) { const { day, ...rest } = x.when; x.when = { ...rest, untilDay: day }; } return (last && choice) || undefined;
 }
 /** It is taken on for somebody, and not only written down. */
-const TAKES_ON = /(?<!\p{L})(?:take (?:it |this |that )?on|taking on|accept|say yes to|agree to|commit to|le lun|le loon|haan (?:bol|keh) dun|aceptar?|acepto|aceitar?|aceito|accepter|accepte|(?:ü|ue)bernehmen|(?:ü|ue)bernehme|zusagen|annehmen|accettare|accetto)(?!\p{L})/iu;
+const TAKES_ON = /(?<!\p{L})(?:take (?:it |this |that )?on|taking on|accept|say yes to|agree to|commit to|le lun|le loon|haan (?:bol|keh) dun|aceptar?|acepto|asum(?:ir|o)|aceitar?|aceito|assum(?:ir|o|ere)|accepter|accepte|prends|prendre|prendo|prendere|(?:ü|ue)bernehmen|(?:ü|ue)bernehme|zusagen|annehmen|accettare|accetto)(?!\p{L})/iu;
 /** To accept an invitation or the terms is one tap somewhere, and no work. */
 const A_REPLY = /(?<!\p{L})(?:invit\p{L}*|einladung\p{L}*|convite\p{L}*|offers?|oferta|offre|angebot|offerta|requests?|terms|conditions|cookies|payment|parcel|delivery|apology|friend)(?!\p{L})/iu;
+const AWAY = /(?<!\p{L})(?:go(?:ing)?|travel\p{L}*|trip|visit\p{L}*|fly|away|holiday|vacation|conference|course|training|workshop|ja(?:na|un|oon|yun)|ir|voy|viaj\p{L}*|vou|all(?:er|e)|vais|pars|partir|voyage\p{L}*|fahren?|reisen?|fliegen?|andare|vado|viaggi\p{L}*)(?!\p{L})/iu;
+/** Something at an hour: "from 3 to 5 pm", "a 50 minute talk", or as elsewhere. */
+function atLength(said: string): number | undefined {
+  const s = /(\d{1,2})(?::(\d\d))?\s*([ap])?\.?m?\.?\s*(?:to|till|until|-|–|se)\s*(\d{1,2})(?::(\d\d))?\s*([ap])?\.?m?(?!\p{L}|\d)/iu.exec(said); if (s && +s[1] < 24 && +s[4] < 24) { const n = ((+s[4] * 60 + +(s[5] ?? 0) - +s[1] * 60 - +(s[2] ?? 0)) % 720 + 720) % 720; if (n >= 15) return n; }
+  const m = /(?<![\p{L}\p{N}.,])(\d+(?:[.,]\d+)?)[\s-]?(hours?|hrs?|min(?:ute)?s?)[\s-]\p{L}/iu.exec(said); return lengthOf(said)?.n ?? (m && !NOT_BEFORE.test(said.slice(0, m.index)) && !NOT_AFTER.test(said.slice(m.index + m[0].length - 2)) ? Math.round(+m[1].replace(',', '.') * (/^h/i.test(m[2]) ? 60 : 1)) : undefined);
+}
 /** What can be laid into their days before anybody answers (#143): work with a last day, or hours of its own. Something with a price is weighed as before, and a small thing is filed at once. */
 export function looksAhead(x: Pick<Deed, 'what' | 'money' | 'when' | 'work' | 'who'>, choice: boolean, said: string): NonNullable<Parameters<NonNullable<Hands['ahead']>>[0]>[number] | undefined {
-  if (x.money) return undefined; const n = x.work?.n ?? (x.when.at ? lengthOf(said)?.n : undefined), { day, untilDay, at, untilAt } = x.when, base = { name: x.what, ...(n ? { minutes: n } : {}), ...(x.who?.id ? { about: x.who.id } : {}) }, due = untilDay ?? day;
+  if (x.money || /^(?:(?:should|can|could|shall|may|must)\s+(?!i(?!\p{L})|we(?!\p{L}))|(?:did|have|had|was|were|when did)\s)/iu.test(said.trim())) return undefined; const n = x.work?.n ?? (x.when.at ? atLength(said) : undefined), { day, untilDay, at, untilAt } = x.when, base = { name: x.what, ...(n ? { minutes: n } : {}), ...(x.who?.id ? { about: x.who.id } : {}) }, due = untilDay ?? day;
   if (!at && due && lastDay(said) && ((n ?? 0) >= (choice ? 60 : 120) || (TAKES_ON.test(said) && !A_REPLY.test(x.what)))) return { ...base, due };
   if (!choice || !day) return undefined; const mins = (c: string) => +c.slice(0, 2) * 60 + +c.slice(3, 5), long = at ? n ?? (untilAt && untilAt > at ? mins(untilAt) - mins(at) : undefined) : undefined;
   if (at) return long ? { ...base, at: [{ start: `${day}T${at}`, minutes: long }] } : undefined;
-  if (!untilDay || untilDay <= day || n) return undefined; const days = Array.from({ length: 15 }, (_, i) => addDays(day, i)).filter((d) => d <= untilDay); return days.length > 14 ? undefined : { ...base, at: days.map((d) => ({ start: `${d}T07:00`, minutes: 900 })) };
+  // Days away, and not a rhythm or a rent: "from Tuesday to Thursday" is said of a fast and of a diet as well.
+  if (!untilDay || untilDay <= day || n || !AWAY.test(said)) return undefined; const days = Array.from({ length: 15 }, (_, i) => addDays(day, i)).filter((d) => d <= untilDay); return days.length > 14 ? undefined : { ...base, at: days.map((d) => ({ start: `${d}T07:00`, minutes: 900 })) };
 }
 const BEGINS = /^(?:(?:please|ok|okay)[, ]+)?(?:(?:should|shall|can|could) i )?((?:take on|accept|agree to|commit to|say yes to|write|build|design|prepare|draft|translate|edit|paint|make|finish)\s.+)$/iu, UNTIL = /[\s,;–-]+(?:(?:which|that|it) is |it['’]s )?(?:due|by)(?: on| by)? ((?:the |next |this )?[^,;?!.]{2,24}?)(?=\s*(?:[,;?!.]|$))/iu;
 /** What the phone reads of it alone, where no model reads: one thing in plain English, with its last day, and nothing left over. Everything else waits, as before. */

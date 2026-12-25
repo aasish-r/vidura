@@ -554,13 +554,13 @@ export function createEngine(given: Options): Host {
     watch(view, input, draw, failed) {
       const begin = () => watching((c) => answer(c, view, input), draw as never, failed, view === 'offer'); if (!mustCome(view)) return begin();
       // Its page is fetched first. Whoever has left it by then gets nothing drawn.
-      let stop: (() => void) | undefined, left = false; comes().then(() => { if (!left && !over) stop = begin(); }, (e) => { if (left || over) return; mistake(e); failed?.(); }); return () => { left = true; stop?.(); };
+      let stop: (() => void) | undefined, left = false; comes(view).then(() => { if (!left && !over) stop = begin(); }, (e) => { if (left || over) return; mistake(e); failed?.(); }); return () => { left = true; stop?.(); };
     },
     agenda: (draw: (a: Agenda) => void) => watching((c) => agendaOf(listed(c)), draw as never),
     async take(facts, bytes) {
       const done: string[] = []; for (const f of facts) try { await file(f, bytes); done.push(f.id); } catch (e) { mistake(e); /* it stays in the phone's inbox and is handed over again; the others go on */ } return done;
     },
-    async once(view, input) { if (mustCome(view)) await comes(); const n = life.store.aside().length, out = steady(() => answer(ctx(), view, input)); if (life.store.aside().length > n) later(refresh); return out; },
+    async once(view, input) { if (mustCome(view)) await comes(view); const n = life.store.aside().length, out = steady(() => answer(ctx(), view, input)); if (life.store.aside().length > n) later(refresh); return out; },
     async vault(setup) {
       const { openVault } = await import('./vault.ts'); const opened = await openVault({ ...setup, ...(o.sql ? { sql: o.sql } : {}), clock: o.clock, life: () => life, refresh() { refresh(); later(() => { met(); sayAgain(); }); }, up: () => { readWaiting(true); }, land(more) { try { land(more); } catch (e) { reload(); throw e; } } });
       // The records went to another window while this opened: the copy here must not go on.

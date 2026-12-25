@@ -1,4 +1,4 @@
-import type { Clock, Day } from '@vidura/core';
+import type { Clock, Day, Id } from '@vidura/core';
 import type { FutureCard, Go, Line, Row, Strip, Text, Turn } from '../api.ts';
 
 export interface DayViews {
@@ -38,5 +38,23 @@ export interface DayViews {
   /** One change, seen in the day it changed: what is ahead with its marks, and what moved off it. */
   changed: { in: { change: string }; out: { now?: Clock; rows: Row[]; sleepAfter?: { text: Text; note: Text }; moved?: { title: Text; rows: Row[] } } };
   /** The week as it would be, before or just after placing. A future in `out` is chosen with `answer`, by the row's id. */
+  /** Something that was asked for, not saved yet: their days before it and after it (ahead.ts). Every word is in the language of the sentence. */
+  ahead: { in: { turn: Id }; out: AheadOut };
   planned: { in: { change: string }; out: { title: Text; line: Line; placed: Row[]; out: { row: Row; futures: FutureCard[] }[]; undo: Text } };
+}
+
+/** taken: already full. free: nothing stands there. new: what was asked for. moved, promise: what goes elsewhere or could, and what somebody waits for. `share` is a part of that day's hours. */
+export interface Bar { kind: 'taken' | 'free' | 'new' | 'moved' | 'promise'; share: number; text?: Text }
+/** `spoken`: the whole day as one sentence, for whoever does not see the bars. `gap`: a week ends above it. */
+export interface DayBars { id: string; day: Text; gap?: true; before: Bar[]; after: Bar[]; spoken: Text }
+export interface AheadOut {
+  turn: Id; gone?: true; lang: string; title: Text; status: Text; saved: boolean; line: Line;
+  ways: { name: Text; value: 'asked' | 'later' | 'no'; options: { key: 'asked' | 'later' | 'no'; label: Text }[] };
+  days: { title: Text; before: Text; after: Text; rows: DayBars[]; note: Text };
+  changes: { title: Text; rows: { id: string; what: Text; from?: Text; /** It stands where it stood: the words before the day. */ stays?: Text; to: Text }[] };
+  /** How long it takes, said or guessed. `open`: nobody knows, so it is asked. Send `choose` with `hours:12.5`. */
+  hours?: { text?: Text; value?: string; open?: true; button: Text; label: Text; set: Text };
+  notes?: Text[]; keep?: { key: string; label: Text }; chips: { key: string; label: Text; on: boolean }[];
+  /** It is over: kept, with the change that Undo takes back, or left as it was. */
+  kept?: { text: Text; change?: string };
 }

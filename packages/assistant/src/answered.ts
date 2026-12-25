@@ -11,6 +11,7 @@ import { namedIn, namesOne, saysMedicine } from './medicine.ts';
 import { usual } from './said-open.ts';
 import type { Send } from './speak.ts';
 import { inPeril } from './danger.ts';
+import { grief, tender } from './tender.ts';
 import { ask, care, doseRules, forWords, fresh, neverLine, speak } from './turn.ts';
 import { owned } from './whose.ts';
 
@@ -39,6 +40,8 @@ export async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v
     if (never && !w?.among && !w?.facts.length) return { ...a, state: 'done', show: never.ids ?? [], line: neverLine(never, quiet) };
     // It stands on record and has no word of what was asked. It is told first, and the choice is weighed all the same.
     const first = never?.beside === 'said' ? neverLine(never, { ...quiet, reads: undefined, other: v.other } as Voice) : '';
+    // Something that takes hours is laid into their days, and nothing is saved by looking (#143). No model is asked and nothing is advised, so the switch below does not close it. A warning, a price or danger goes before it.
+    if (h.ahead && !refusal && !first && !w?.among && !inPeril(said) && !tender(said) && !grief(said)) { const x = (await import('./work-said.ts')).looksAhead(choice, true, said); if (x && await h.ahead([x])) return { ...a, state: 'done', opens: 'ahead' }; }
     // The switch of an invite (#84 f): no model, no two ways, and no question that leads to them. Somebody else in danger is told what to do all the same: that is no help with a choice.
     if (h.me.unweighed && !refusal) {
       if (inPeril(said)) return { ...care(a.keep, h, v, said), sent: a.sent }; const words = w?.facts?.length ? await speak().catch(() => undefined) : undefined;

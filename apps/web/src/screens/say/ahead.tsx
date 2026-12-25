@@ -1,0 +1,69 @@
+// A look ahead: the days before something is taken on and after it. Nothing is saved until "Keep this plan", and one Undo takes all of it back.
+// Every word comes from the engine, in the language of the sentence. A day is read aloud as one sentence, and its bars are for the eye alone.
+
+import { useSignal } from '@preact/signals';
+import type { Out } from '@vidura/engine';
+import { useEffect, useRef } from 'preact/hooks';
+import { run, useView } from '../../engine.ts';
+import { announce } from '../../parts/announce.tsx';
+import { COPY } from '../../copy.ts';
+import { Button, Segmented, Undo, useRefused, Voice } from '../../parts/words.tsx';
+
+type AheadOut = Out<'ahead'>;
+type Bar = AheadOut['days']['rows'][number]['before'][number];
+const Bars = ({ bars }: { bars: Bar[] }) => <span class="bars">{bars.map((b, i) => <i key={i} class={`is-${b.kind}`} style={{ flexGrow: b.share }}>{b.text}</i>)}</span>;
+
+/** How long it takes: one tap opens a small field, and the days are worked out anew at once. */
+function Hours({ h, send }: { h: NonNullable<AheadOut['hours']>; send: (key: string) => Promise<boolean> }) {
+  const open = useSignal(!!h.open), field = useRef<HTMLInputElement>(null), opener = useRef<HTMLButtonElement>(null);
+  const wrong = useSignal(false), put = async (e: Event) => { e.preventDefault(); const ok = await send(`hours:${field.current!.value.trim()}`); wrong.value = !ok; if (!ok) field.current?.focus(); };
+  return (
+    <div class="look-hours">
+      {h.text && <p>{h.text} <button type="button" class="inline" ref={opener} aria-expanded={open.value} onClick={() => { open.value = !open.value; if (open.value) requestAnimationFrame(() => field.current?.select()); }}>{h.button}</button></p>}
+      {(open.value || h.open) && <form onSubmit={(e) => void put(e)}><label class="field"><span>{h.label}</span><input ref={field} type="text" inputMode="decimal" autocomplete="off" aria-invalid={wrong.value} onInput={() => { wrong.value = false; }} defaultValue={h.value ?? ''} /></label><Button small type="submit" onClick={() => { /* the form sends it */ }}>{h.set}</Button></form>}
+    </div>
+  );
+}
+
+/** `own`: it stands under the sentence that opened it. Under a later one, which has a line of its own, this is no second heading of the page. */
+export function LookAhead({ turn, own }: { turn: string; own: boolean }) {
+  const v = useView('ahead', { turn }), refused = useRefused(), said = useRef(''), box = useRef<HTMLDivElement>(null);
+  useEffect(() => { const words = v?.kept?.text ?? v?.line; if (words && words !== said.current) { if (said.current) announce(words); said.current = words; } }, [v?.line, v?.kept?.text]);
+  // The button that was pressed is gone, and what came of it stands in its place: it gets the focus and is read for that.
+  const over = !!v?.kept, was = useRef(over); useEffect(() => { if (over !== was.current) { was.current = over; if (!document.activeElement || document.activeElement === document.body) box.current?.focus(); } }, [over]);
+  if (!v || v.gone) return null;
+  const send = async (key: string): Promise<boolean> => { const d = await run({ do: 'choose', turn: v.turn, key }); if (d.ok) refused.clear(); else refused.told(d); return d.ok; };
+  return (
+    <div class="look-ahead" lang={v.lang}>
+      <p class="look-head"><strong>{v.title}</strong><span>{v.status}</span></p>
+      <Voice heading={own}>{v.line}</Voice>
+      {!v.kept && <Segmented name={v.ways.name} options={v.ways.options} value={v.ways.value} onPick={(k) => void send(k)} />}
+      {v.days.rows.length > 0 && (
+        <div class="look-days">
+          <h2 class="hidden">{v.days.title}</h2>
+          <p class="look-row look-cols" aria-hidden="true"><span /><b>{v.days.before}</b><b>{v.days.after}</b></p>
+          <ol role="list">{v.days.rows.map((d) => (
+            <li key={d.id} class={d.gap ? 'look-row gap' : 'look-row'}>
+              <span class="hidden">{d.spoken}</span>
+              <span aria-hidden="true">{d.day}</span><span aria-hidden="true"><Bars bars={d.before} /></span><span aria-hidden="true"><Bars bars={d.after} /></span>
+            </li>
+          ))}</ol>
+          <p class="second">{v.days.note}</p>
+        </div>
+      )}
+      <div class="look-changes">
+        <h2>{v.changes.title}</h2>
+        <ul role="list">{v.changes.rows.map((r) => <li key={r.id}><span>{r.what}</span><span class="to">{r.stays}{r.from && <>{r.from} <span aria-hidden="true">→</span><span class="hidden">, </span> </>}<b>{r.to}</b></span></li>)}</ul>
+        {v.hours && !v.kept && <Hours key={v.hours.value ?? ''} h={v.hours} send={send} />}
+        {v.notes?.map((n) => <p key={n} class="second">{n}</p>)}
+      </div>
+      {v.kept
+        ? <div class="look-kept" tabIndex={-1} ref={box}><span>{v.kept.text}</span>{v.kept.change ? <Undo key={v.kept.change} change={v.kept.change} look="text" /> : <Button look="text" small onClick={() => void send('open')}>{COPY.undo}</Button>}</div>
+        : <div class="look-do" tabIndex={-1} ref={box}>
+            {v.keep && <Button look="main" onClick={() => void send(v.keep!.key)}>{v.keep.label}</Button>}
+            {v.chips.length > 0 && <div class="look-chips">{v.chips.map((x) => <button key={x.key} type="button" aria-pressed={x.on} onClick={() => void send(x.key)}>{x.label}</button>)}</div>}
+          </div>}
+      {refused.line}
+    </div>
+  );
+}

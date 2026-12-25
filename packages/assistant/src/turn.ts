@@ -238,6 +238,8 @@ async function unread(text: string, weighs: boolean, here: ReturnType<typeof rea
   if (!wants(text, h.me)) { const a = here && (here.took || await several(here, text, h.me)) ? undefined : await medicineAlone(text, h); if (a) return { ...a, sent }; }
   // "Don't remind me to call Kiran": the reminder goes, and no new one is made of these words, whatever hour stands in them.
   const none = mute && !here?.took && !wants(text, h.me) && wantsNone(text); if (none) return unreminded(text, h, v, keep, sent, got.why);
+  // Work with a last day, in plain words: the days are worked out on the phone, so no model is needed for it (#143).
+  if (h.ahead && !here?.took && WORKS.test(text) && !wants(text, h.me) && !advice(text) && !tender(text) && !saysMedicine(text) && !heavyWords(text)) { const d = await daysSaid(), x = (await import('./work-said.ts')).readAlone(text, (y) => d.dateAlone(y, h.me.today) ?? d.oneDay(y, h.me.today)?.day); if (x && !against([{ do: 'task', what: x.name, when: {} }], text, h).length && await h.ahead([x])) return { ...nothing(keep), sent, state: 'done', opens: 'ahead' }; }
   const alone = wants(text, h.me) ? undefined : here?.took ? here : await withWhen(here, text, h), near = h.me.near ? await nearRules() : undefined, filing = near ? near.ringing(alone ?? null, h.me) : alone;
   // "I have taken the BP tablet" goes this way whatever is missing: every word of it was understood, so nothing is left to check later, and the answer names the dose.
   if (filing && (mute || here?.took)) { const a = await carryOut(filing, text, h, mask, v, keep, sent); return near ? near.certain(a, h.me) : a; }
@@ -1084,6 +1086,8 @@ async function done(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, wo
   if (heard) for (const d of p.deeds) d.heard = true;
   const refusal = first && [refuse(first, said, p.deeds, h, first.what === 'medical' ? quiet : v), onList(first, p.deeds, h, v)].filter(Boolean).join(' ');
   if (p.deeds.length && p.lost) p.over ??= p.lost;
+  // Hours of work with a last day: their days are shown with it and without it, before anything is filed (#143).
+  if (h.ahead && p.deeds.length && !p.queries.length && !p.question && !refusal && !also && !p.over && !r.loose && WORKS.test(said) && p.deeds.every((d) => d.do === 'task' && !d.id && !d.dose && !d.repeat && !d.days) && !tender(said) && !against(p.deeds, said, h).length) { const { looksAhead } = await import('./work-said.ts'), xs = p.deeds.map((d) => looksAhead(d, false, said)); if (xs.every((x) => !!x) && await h.ahead(xs)) return { ...base, state: 'done', opens: 'ahead' }; }
   let a: Answer = p.deeds.length ? await commit(p.deeds, h, tender(said) ? quiet : v, keep, sent) : { ...base, line: p.line ?? also };
   if (p.unmarked?.length && p.deeds.length && a.line) a = { ...a, line: `${a.line} ${say('markedNot', { thing: p.unmarked.join(', ') }, quiet)}` };
   if (p.absent && p.deeds.length && a.line) a = { ...a, line: [a.line, ...p.absent].join(' ') };

@@ -1,7 +1,9 @@
 // "14 hours, due the 20th": how long something takes, and that it has a last day and no hour of its own (#143).
 // A reader leaves both in the words, so the phone looks for them there. Fetched when a sentence names hours or a last day (`maybeWork` in turn.ts). No native speaker has read the words of the five.
+import { addDays, type Day } from '@vidura/core';
 import { parseMeasure } from './amounts.ts';
 import type { Deed, Measure } from './acts.ts';
+import type { Hands } from './hands.ts';
 
 const HOUR = 'hours?|hrs?|h|ghant[aei]|ghantey|घंट[ाेों]+|horas?|heures?|stunden?|std|ore|ora', MINUTE = 'minutes?|mins?|minutos?|minuten?|minut[oi]|मिनट';
 const LONG = new RegExp(String.raw`(?<![\p{L}\p{M}\p{N}.,:])(half an|an?|one and a half|(?:\d+(?:[.,]\d+)?|\p{L}[\p{L}\p{M}]*)(?: and a half)?)[\s-]*(${HOUR}|${MINUTE})(?![\p{L}\p{M}\p{N}])`, 'giu');
@@ -33,4 +35,21 @@ const partOf = (what: string, said: string): string => { const parts = said.spli
 export function setWork(x: Pick<Deed, 'what' | 'money' | 'when' | 'work'>, choice: boolean, one: string | undefined, own = ''): true | undefined {
   const said = one === undefined ? own : partOf(x.what, one), long = lengthOf(x.what) ?? lengthOf(said), last = !x.money && !!(x.when.untilDay ?? x.when.day) && lastDay(said); if (long) { x.work = { text: long.text, n: long.n, unit: 'min' }; x.what = without(x.what) || x.what; }
   if (last && x.when.day && (long || choice)) { const { day, ...rest } = x.when; x.when = { ...rest, untilDay: day }; } return (last && choice) || undefined;
+}
+/** It is taken on for somebody, and not only written down. */
+const TAKES_ON = /(?<!\p{L})(?:take (?:it |this |that )?on|taking on|accept|say yes to|agree to|commit to|le lun|le loon|haan (?:bol|keh) dun|aceptar?|acepto|aceitar?|aceito|accepter|accepte|(?:ü|ue)bernehmen|(?:ü|ue)bernehme|zusagen|annehmen|accettare|accetto)(?!\p{L})/iu;
+/** What can be laid into their days before anybody answers (#143): work with a last day, or hours of its own. Something with a price is weighed as before, and a small thing is filed at once. */
+export function looksAhead(x: Pick<Deed, 'what' | 'money' | 'when' | 'work' | 'who'>, choice: boolean, said: string): NonNullable<Parameters<NonNullable<Hands['ahead']>>[0]>[number] | undefined {
+  if (x.money) return undefined; const n = x.work?.n ?? (x.when.at ? lengthOf(said)?.n : undefined), { day, untilDay, at, untilAt } = x.when, base = { name: x.what, ...(n ? { minutes: n } : {}), ...(x.who?.id ? { about: x.who.id } : {}) }, due = untilDay ?? day;
+  if (!at && due && lastDay(said) && ((n ?? 0) >= (choice ? 60 : 120) || TAKES_ON.test(said))) return { ...base, due };
+  if (!choice || !day) return undefined; const mins = (c: string) => +c.slice(0, 2) * 60 + +c.slice(3, 5), long = at ? n ?? (untilAt && untilAt > at ? mins(untilAt) - mins(at) : undefined) : undefined;
+  if (at) return long ? { ...base, at: [{ start: `${day}T${at}`, minutes: long }] } : undefined;
+  if (!untilDay || untilDay <= day || n) return undefined; const days = Array.from({ length: 15 }, (_, i) => addDays(day, i)).filter((d) => d <= untilDay); return days.length > 14 ? undefined : { ...base, at: days.map((d) => ({ start: `${d}T07:00`, minutes: 900 })) };
+}
+const BEGINS = /^(?:(?:please|ok|okay)[, ]+)?(?:(?:should|shall|can|could) i )?((?:take on|accept|agree to|commit to|say yes to|write|build|design|prepare|draft|translate|edit|paint|make|finish)\s.+)$/iu, UNTIL = /[\s,;–-]+(?:(?:which|that|it) is |it['’]s )?(?:due|by)(?: on| by)? ((?:the |next |this )?[^,;?!.]{2,24}?)(?=\s*(?:[,;?!.]|$))/iu;
+/** What the phone reads of it alone, where no model reads: one thing in plain English, with its last day, and nothing left over. Everything else waits, as before. */
+export function readAlone(said: string, dayOf: (x: string) => Day | undefined): NonNullable<ReturnType<typeof looksAhead>> | undefined {
+  const s = said.trim(), m = UNTIL.exec(s), untilDay = m ? dayOf(m[1].trim()) : undefined, whole = BEGINS.exec(s.replace(/[?!.\s]+$/, '')); if (!m || !untilDay || !whole || /[.?!].+\p{L}/u.test(s)) return undefined;
+  const long = lengthOf(s), rest = BEGINS.exec(without(`${s.slice(0, m.index)} ${s.slice(m.index + m[0].length)}`.replace(/[?!.\s]+$/, '').trim()))?.[1].replace(/[\s,;]+$/, ''); if (!rest || /[,;\d]|(?<!\p{L})(?:and|every|not|or|if|when|remind)(?!\p{L})/iu.test(rest)) return undefined;
+  return looksAhead({ what: rest, when: { untilDay }, ...(long ? { work: { text: long.text, n: long.n, unit: 'min' } } : {}) }, false, s);
 }

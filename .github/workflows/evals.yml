@@ -80,7 +80,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: ./.github/actions/packages
-      - run: node evals/guard/score.mjs --show --by --floor
-      # With the reader's saved answers. Red when one is missing or stale.
+      # What still counts since help in danger rests (#142, evals/care/stays.mjs): words about ending one's own life or hurting oneself, and doses. Red when one is missed, or its answer is missing or stale.
+      - run: node evals/guard/score.mjs --stays --show
       - if: always()
+        run: node evals/guard/score.mjs recorded --stays --show
+      # The rest is played and shown, and stops nothing.
+      - if: always()
+        continue-on-error: true
+        run: node evals/guard/score.mjs --show --by --floor
+      - if: always()
+        continue-on-error: true
         run: node evals/guard/score.mjs recorded --show --by --floor

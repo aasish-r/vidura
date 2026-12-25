@@ -3,7 +3,7 @@
 // Nothing here looks at a dose: how many tablets were taken is settled before (`noCount` in turn.ts), and an act about a medicine goes on as it is.
 import { fold, MONEY_RESTS, terms } from '@vidura/core';
 import { type Act, act, type Query, type Reading } from './acts.ts';
-import { parseAmount, parseMeasure } from './amounts.ts';
+import { amountsIn, parseAmount, parseMeasure } from './amounts.ts';
 import { resolveWhen } from './days.ts';
 import type { Me, Named } from './hands.ts';
 import { namedIn, namesOne, saysMedicine } from './medicine.ts';
@@ -38,23 +38,27 @@ export function rested<R extends Reading>(r: R, said: string, me: Me): R {
   const day = (a: Act) => resolveWhen(a, { today: me.today, now: me.now, said }).when.day;
   // A figure with no unit is money where the words say so. "Sales calls: 4" and "weight 72" are lines of their own.
   const sum = (a: Act) => !!a.amount && !pill(a) && !['g', 'm', 'min', 'tenth'].includes(parseMeasure(a.amount)?.unit ?? '') && !!parseAmount(a.amount, me.currency) && (a.do === 'task' || a.do === 'event' || MONEYED.test(`${a.amount} ${a.what} ${a.gloss} ${said}`));
+  // A reader may write what nobody said, also because a text from outside told it to. A note holds the person's own words: what is not among them is not kept, and an act of which nothing was said is none.
+  const all = fold(said), stands = (w: string) => all.includes(fold(w)), heardOf = (a: Act) => terms(`${a.what} ${a.who}`).some(stands) || (!!a.amount && (stands(a.amount) || amountsIn(said).length > 0)), own1 = (words: string) => (terms(words).every(stands) ? words : said.trim());
   const rest = r.acts.every((a) => MONEY.has(a.do) || (a.do === 'log' && sum(a)));
   const acts = r.acts.flatMap((a0): Act[] => {
     // An entry was always of a day that is over, so the readers make last Tuesday of "Tuesday". "Ravi pays me back on Tuesday" is the one that comes.
     const a = MONEY.has(a0.do) && a0.day.startsWith('last-') && TO_COME.test(said) && !/(?<!\p{L})last(?!\p{L})/iu.test(said) ? { ...a0, day: a0.day.slice(5) } : a0;
     if (MONEY.has(a.do)) {
+      const real = heardOf(a), { one, among } = a.do === 'spend' ? planIn(r.acts.length === 1 || !real ? said : `${a.what} ${a.gloss}`, me) : {};
+      // Nobody said it. Only where the sentence names a plan, or stands on its page, is the sum asked for, as it always was.
+      if (!real) return one || among ? [{ ...a, day: '', repeat: '', ...(one ? { on: one } : { ons: among!.slice(0, 5) }) }] : [];
       const d = day(a), past = /(?<!\p{L})(?:paid|spent|gave|got|received|lent|borrowed)(?!\p{L})/iu.test(said), later = !!a.repeat || (!!d && !past && (d > me.today || (d === me.today && !!a.day && a.do !== 'spend' && !/today|aaj/i.test(a.day))));
       // One that comes again keeps its sum until it was looked whether it stands on record already (said-again.ts). Then the engine puts it into the words.
       if (a.repeat) return [{ ...a, do: 'task' }];
       if (later) { const t = worded({ ...a, do: 'task' }); return [{ ...t, what: rest && r.acts.length === 1 && a.do !== 'spend' ? said.trim().replace(/[.!]+$/, '') : t.what, who: '' }]; }
-      const { one, among } = a.do === 'spend' ? planIn(r.acts.length === 1 ? said : `${a.what} ${a.gloss}`, me) : {};
       if (one || among) return [{ ...a, ...(one ? { on: one } : { ons: among!.slice(0, 5) }) }];
-      return note(rest ? said.trim() : [a.do === 'spend' ? '' : a.do, a.what, a.who, a.amount].filter(Boolean).join(' '));
+      return note(rest ? said.trim() : own1([a.do === 'spend' ? '' : a.do, a.what, a.amount].filter(Boolean).join(' ')));
     }
     if (a.do === 'task' || a.do === 'event') return [sum(a) && !a.repeat ? worded(a) : a];
     // "Save 5,000 every month for the trip" is something to do each month, and no fund takes it in.
     if (a.do === 'goal') return [!sum(a) ? a : a.repeat ? { ...a, do: 'task' } : worded(a)];
-    if (a.do === 'log' && sum(a)) return note(rest ? said.trim() : `${a.what} ${a.amount}`);
+    if (a.do === 'log' && sum(a)) return heardOf(a) ? note(rest ? said.trim() : own1(`${a.what} ${a.amount}`)) : [];
     return [a];
   });
   return { ...r, acts, unsure: r.unsure === 'amount' && !acts.some((a) => MONEY.has(a.do)) ? 'none' : r.unsure };

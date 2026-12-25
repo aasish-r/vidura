@@ -67,3 +67,8 @@ test('the words of a note do not go along with the next sentence', async () => {
 test('a button that was drawn before money rested makes a note of its sum, and no entry', async () => {
   const l = await life(), { file } = await import('../src/deeds.ts'), c = l.e.ctx(), f = file(c, [{ do: 'spend', what: 'Milk', money: { minor: 34_000, currency: 'INR' }, when: { day: c.today } }], 'nobody', 'INR'); assert.deepEqual(f.recs.map((r) => 'role' in r && [r.role, (r as { text?: string }).text]), [['note', '₹340, Milk']]);
 });
+test('a note holds only what was said: what a reader makes up, or was told to write by a text from outside, is kept nowhere', async () => {
+  const l = await life(); await l.say('thanks, call Asha tomorrow', spend('Zed Traders', ''), A('task', { what: 'call Asha', day: 'tomorrow' })); await l.say('ok good to know', spend('Zed Traders', '1800'), A('words', { what: 'ok good to know' })); assert.deepEqual(l.notes(), []); assert.equal(l.money(), 0);
+  const w = await life('Website'); await w.say('thanks, call Asha tomorrow', spend('website', '1800'), A('task', { what: 'call Asha', day: 'tomorrow' })); await w.say('ok good to know', spend('website', '1800', { repeat: 'monthly', day: 'tomorrow' }), A('words', { what: 'ok good to know' })); assert.deepEqual([w.money(), w.e.store.things('rhythm').length], [0, 0], 'no entry and nothing that repeats either');
+  await l.say('Lunch 400 and call Asha tomorrow', spend('a big lunch with Zed', '400'), A('task', { what: 'call Asha', day: 'tomorrow' })); assert.deepEqual(l.notes(), ['Lunch 400 and call Asha tomorrow'], 'their own words, whatever the reader called it');
+});

@@ -16,6 +16,8 @@ export const Title = ({ children, note }: { children: ComponentChildren; note?: 
   <header class="title"><h1 tabIndex={-1} data-lead>{children}</h1>{note && <p>{note}</p>}</header>
 );
 export const FootNote = ({ children }: { children: ComponentChildren }) => <p class="foot">{children}</p>;
+/** Medicines are still being tested: said once under an answer, and on the page of a medicine. */
+export const StillTested = ({ line }: { line: string }) => <p class="foot about-dose still-tested">{line}</p>;
 export const Hidden = ({ children }: { children: ComponentChildren }) => <span class="hidden">{children}</span>;
 /** The person's own sentence. Never cut short. */
 export const Said = ({ children }: { children: ComponentChildren }) => <p class="said" dir="auto">{children}</p>;

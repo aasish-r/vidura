@@ -8,11 +8,12 @@ on:
     inputs:
       ten: { description: 'The emulator, ten times over', type: boolean, default: false }
       full: { description: 'How often a large file, a phone without room and a new text size are tried', type: string, default: '' }
-      only: { description: 'Only the checks on the emulator with these words in their name', type: string, default: '' }
+      only: { description: 'Only the checks on the emulator with these words in their name. Several are parted by |', type: string, default: '' }
       again: { description: 'Only this Kotlin test on the emulator, forty times, and the seconds of rest after each install. Or: cuts 20', type: string, default: '' }
+      release: { description: 'On main, after all tests: also the app that people install. It waits for the approval of the environment signing', type: boolean, default: false }
 permissions: { contents: read }
 # A newer push stops the run of the one before, but not where work is joined: every team waits for that answer, and it was cut off four times out of seven.
-concurrency: { group: 'android-${{ github.ref }}${{ inputs.again }}', cancel-in-progress: "${{ github.ref != 'refs/heads/main' }}" }
+concurrency: { group: 'phone-${{ github.ref }}${{ inputs.again }}', cancel-in-progress: "${{ github.ref != 'refs/heads/main' }}" }
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -65,8 +66,9 @@ jobs:
         with: { name: apks, path: out/*.apk, retention-days: 30 }
 
   # The app that people install. The real key is in the environment `signing`, which lets in `main` only, and beside it runs Android's own signing tool and nothing else.
+  # Asked for by hand: a run that waits for that approval keeps every later one of `main` waiting behind it. On 25 December eight were thrown out so.
   release:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && inputs.release
     needs: emulator
     runs-on: ubuntu-latest
     environment: signing

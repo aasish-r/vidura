@@ -8,7 +8,11 @@ data class Ring(
     val id: String, val at: Long, val until: Long, val exact: Boolean, val about: String?,
     val title: String, val body: String?, val locked: String, val buttons: List<Button>, val go: String?, val after: String? = null, val soft: Boolean = false,
 ) {
-    data class Button(val key: String, val label: String, val whileLocked: Boolean, val closes: Boolean = false)
+    /** `open`: what it says on an open phone, where it may name whose tablet it is. `label` is for everybody to see. */
+    data class Button(val key: String, val label: String, val whileLocked: Boolean, val closes: Boolean = false, val open: String? = null)
+
+    /** The buttons, each with what it says there. On a locked phone only those that may be pressed there, and never with a name. */
+    fun buttons(toLocked: Boolean): List<Pair<Button, String>> = if (toLocked) buttons.filter { it.whileLocked }.map { it to it.label } else buttons.map { it to (it.open ?: it.label) }
 
     /** What an answer settles: everything about the same thing, or this ring alone. Also its place on the screen, so a second ring takes the place of the first. */
     val key get() = about ?: "#$id"
@@ -17,12 +21,12 @@ data class Ring(
     val loud get() = exact && !soft
 
     fun json(): JSONObject = JSONObject().put("id", id).put("at", at).put("until", until).put("exact", exact).put("about", about).put("title", title).put("body", body)
-        .put("locked", locked).put("buttons", JSONArray(buttons.map { JSONObject().put("key", it.key).put("label", it.label).put("whileLocked", it.whileLocked).put("closes", it.closes) })).put("go", go).put("after", after).put("soft", soft)
+        .put("locked", locked).put("buttons", JSONArray(buttons.map { JSONObject().put("key", it.key).put("label", it.label).put("whileLocked", it.whileLocked).put("closes", it.closes).put("open", it.open) })).put("go", go).put("after", after).put("soft", soft)
 
     companion object {
         fun of(o: JSONObject) = Ring(
             o.getString("id"), o.getLong("at"), o.getLong("until"), o.getBoolean("exact"), o.text("about"), o.getString("title"), o.text("body"), o.getString("locked"),
-            o.getJSONArray("buttons").objects().map { Button(it.getString("key"), it.getString("label"), it.optBoolean("whileLocked"), it.optBoolean("closes")) }, o.text("go"), o.text("after"), o.optBoolean("soft"),
+            o.getJSONArray("buttons").objects().map { Button(it.getString("key"), it.getString("label"), it.optBoolean("whileLocked"), it.optBoolean("closes"), it.text("open")) }, o.text("go"), o.text("after"), o.optBoolean("soft"),
         )
     }
 }

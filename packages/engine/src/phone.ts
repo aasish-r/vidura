@@ -26,7 +26,7 @@ export type Fact = { id: string; at: number } & What;
 /** One ring, with its words ready to show. An answer to it ends every other ring with the same `about`. */
 export interface Entry {
   id: string; at: number; until: number; exact: boolean; soft?: true; about?: string; title: string; body?: string; locked: string;
-  buttons: { key: string; label: string; whileLocked?: true; closes?: true }[]; go?: string;
+  buttons: { key: string; label: string; open?: string; whileLocked?: true; closes?: true }[]; go?: string;
   /** `<about>/<button>`: silent until that button was pressed on this phone, and then from its next minute on. So an answer on a locked phone rings also while the app stays closed. */
   after?: string;
 }

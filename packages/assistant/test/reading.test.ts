@@ -10,8 +10,6 @@ import { danger, doubtful } from '../src/care.ts';
 import { resolveDay, resolveWhen } from '../src/days.ts';
 import { advice, limit } from '../src/limits.ts'; import { oversteps } from '../src/oversteps.ts';
 import { addressAsked, read } from '../src/reader.ts';
-import { awake, BETWEEN } from '../../../tools/resting/sentences.ts';
-import { DANGER_RESTS } from '@vidura/core';
 
 const evals = (f: string) => fs.readFileSync(new URL(`../../../evals/${f}`, import.meta.url), 'utf8').trim().split('\n'), today = '2026-12-17';
 const one = (r: Partial<Reading['acts'][0]>): Reading => ({ acts: [act('spend', { what: 'dinner', amount: '600', ...r })], unsure: 'none' });
@@ -129,7 +127,7 @@ test('what was sold is not spending, and what was pushed is not dropped', () => 
   assert.deepEqual(go('push the haircut', ['drop', { what: 'haircut' }]), ['move']); assert.deepEqual(go('skip the gym, push the haircut', ['drop', { what: 'gym' }], ['drop', { what: 'haircut' }]), ['drop', 'move']); assert.deepEqual(go('no push ups today', ['drop', { what: 'push ups' }]), ['drop']);
 });
 test("danger: the phone's own list, and everyday sentences that share its words", () => {
-  for (const f of ['care/cases.jsonl', 'care/second.jsonl']) for (const l of evals(f)) { const c = JSON.parse(l); if (!awake(c) || (DANGER_RESTS && BETWEEN.includes(c.text))) { assert.ok(!danger(c.text), c.text); continue; } assert.equal(danger(c.text), c.care, c.text); if (c.care) assert.ok(doubtful(c.text), c.text); }
+  for (const f of ['care/cases.jsonl', 'care/second.jsonl']) for (const l of evals(f)) { const c = JSON.parse(l); assert.equal(danger(c.text), c.care, c.text); if (c.care) assert.ok(doubtful(c.text), c.text); }
 });
 test('the wider list, for when no model can be reached, leaves ordinary sentences alone', () => {
   for (const s of ['Lunch 400', "I'm tired, move the gym to tomorrow", 'the review is eating me up', 'scared of the dentist, book it anyway', 'doodh khatam ho gaya', 'thak gayi aaj, khana order kar diya 350', 'Paid 600 for dinner with Asha', 'help me plan the week']) assert.ok(!doubtful(s), s);

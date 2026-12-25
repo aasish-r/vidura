@@ -42,7 +42,7 @@ export interface Reply {
 }
 /** Why a sentence is still to be read. `stopped`: the app ended while it was being read. `unasked`: the question whether words may go to a model stands under it.
  *  `held`: said when nothing could or might leave. A later yes was not about these words, so they are read only when the person says so. */
-export type Waits = 'offline' | 'late' | 'limit' | 'resting' | 'old' | 'stopped' | 'unasked' | 'held';
+export type Waits = 'offline' | 'shut' | 'turned' | 'busy' | 'late' | 'limit' | 'resting' | 'old' | 'stopped' | 'unasked' | 'held';
 export const replyOf = (h: Happening | undefined): Reply | undefined => h?.reply as Reply | undefined;
 /** Said, and still waiting to be read. */
 export const waits = (h: Happening): boolean => h.act === 'said' && !!replyOf(h)?.waits;

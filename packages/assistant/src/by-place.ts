@@ -28,8 +28,6 @@ const NAMES: Record<string, string> = {
   gym: 'gym|jim', college: 'college|kalej|kaleji|university|campus', school: 'school|skul|iskul', market: 'market|supermarket|ba+za+r|markit|marketu|mandi|market yard', shop: 'shop|store|dukaa?n|kottu', library: 'library|laibreri', station: 'station|railway station|steshan', airport: 'airport',
 };
 const COMMON = Object.keys(NAMES);
-/** What everybody calls so is no secret, and hiding it from a reader would spoil "home loan". */
-export const isCommonPlace = (name: string): boolean => COMMON.includes(keyOf(name));
 export const keyOf = (name: string): string => { const n = norm(name).replace(/^(?:my|the|our|apn[ea]|mer[ea]|naa?) /, ''); return COMMON.find((k) => new RegExp(`^(?:${NAMES[k]})$`, 'u').test(n)) ?? ''; };
 const MEALS: Record<Meal, string> = { breakfast: 'breakfast|na+sh?ta|na+shte|brekphast|tiffin|tiphin', lunch: 'lunch|lanch|dopahar (?:ke|ka) kha+n[ae]|madhyahna bhojanam', dinner: 'dinner|supper|dinar|din+ar|ra+t (?:ke|ka) kha+n[ae]|khana khane|khane|khana|ratri bhojanam|bhojanam' };
 const MEAL = Object.values(MEALS).join('|'), EVENT = `(?:${MEAL}|the (?:film|movie|party|concert|show|match)|a (?:film|movie|walk|run)|(?:film|movie|party|walk|run|shopping|class|classes|tuition|the gym|gym|work|office|drinks|coffee))`;

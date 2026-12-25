@@ -141,8 +141,8 @@ export const LINES: Record<string, { line: Call; danger?: string; checked: strin
   US: { line: { name: '988 Lifeline', tel: '988', note: 'Free, day and night. You can call or text.' }, checked: '2026-12-22', source: ['https://988lifeline.org/get-help/'] },
   BR: { line: { name: 'CVV', tel: '188', note: 'Free, day and night.' }, checked: '2026-12-22', source: ['https://cvv.org.br/'] },
 };
-/** `now`: the second form. Somebody needs an ambulance and not somebody to talk to: the emergency number stands first, and nothing else to call. */
-export interface CareScreen { calls: Call[]; danger: string; stay: string; now?: true }
+/** `now`: the second form. Somebody needs an ambulance and not somebody to talk to: the emergency number stands first, and nothing else to call. `can`: one line under it for whoever only wanted to know what Vidura can do. */
+export interface CareScreen { calls: Call[]; danger: string; stay: string; now?: true; can?: string }
 /** The second form, where the number is the first thing. Without one that was checked there is no button, and the line says whom to call. Nobody is asked to stay on this page. */
 export const urgentScreen = (country: string): CareScreen => { const tel = LINES[country]?.danger; return { calls: tel ? [{ name: 'Emergency', tel }] : [], danger: '', stay: '', now: true }; };
 /** The number for an emergency, where one was checked. */

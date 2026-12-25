@@ -4,9 +4,10 @@
 import { foreign, type Hands, lengthOf, tongue as tongueOf } from '@vidura/assistant';
 import { addDays, type Ahead, ASSUMED, type Clock, type Day, dow, type Id, instant, isThing, keepAhead, lookAhead, type Part, type Said, type Stamp, tookBefore, type Wall, type Wanted, wallAt } from '@vidura/core';
 import type { Done } from './api.ts';
-import { goodWorks, holdsOf, workRecs } from './hours-record.ts';
+import { goodWorks, holdsOf, sides, workRecs } from './hours-record.ts';
 import { allOf, saysIn, type Says, type Tongue, TONGUES } from './ahead-lines.ts';
 import type { AheadOut, Bar, DayBars } from './views/day.ts';
+import { lookGone } from './look-open.ts';
 import { madeOf } from './made-of.ts';
 import type { Reply } from './reply.ts';
 import type { Ctx, Impl } from './views/types.ts';
@@ -134,7 +135,7 @@ function picture(c: Ctx, turn: Id, l: Look, say: Says): { out: AheadOut; names: 
   const spell = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`, end = (at: string, n: number) => spell((+at.slice(0, 2) * 60 + +at.slice(3) + n) % 1440);
   // It is worked out from hours that nobody said, so that is said, right under the headline.
   if (a.assumed && !no) { const { on, at, minutes } = a.assumed, to = end(at, minutes); out.asks = { text: say('assumed', { d: daysOf(on, say), a: c.f.clock(at as never), b: c.f.clock(to as never) }), yes: { key: `works:${on.join('.')}@${at}-${to}`, label: say('right') }, change: say('otherHours'), daysName: say('workDays'), days: [1, 2, 3, 4, 5, 6, 0].map((n) => ({ n, label: say.week(n, true), on: on.includes(n) })), from: { label: say('fromHour'), value: at }, to: { label: say('toHour'), value: to }, set: say('useHours') }; }
-  const theirs = l.hours && !c.s.undone(l.hours) ? holdsOf(c)[0]?.rule : undefined; if (theirs?.at) out.works = { text: say('worksNow', { d: daysOf(theirs.on ?? [], say), a: c.f.clock(theirs.at), b: c.f.clock(end(theirs.at, theirs.minutes ?? 0) as never) }), change: l.hours! };
+  const theirs = l.hours && !c.s.undone(l.hours) ? holdsOf(c).map((t) => t.rule!) : []; if (theirs[0]?.at) out.works = { text: theirs.map((x) => say('worksNow', { d: daysOf(x.on ?? [], say), a: c.f.clock(x.at!), b: c.f.clock(end(x.at!, x.minutes ?? 0) as never) })).join(' '), change: l.hours! };
   return { out, names: [...names] };
 }
 /** What is free is no exact figure: whole hours, and halves where there are few. Never more than there is. */
@@ -159,7 +160,7 @@ function keptLine(c: Ctx, l: Look, a: Ahead, say: Says): string {
   const shown = [...new Set(parts)], rest = shown.length - 4; return say('isKept', { x: [...shown.slice(0, rest > 1 ? 4 : 5), ...(rest > 1 ? [say('andMore', { n: String(rest) }).toLowerCase()] : [])].join(', ') });
 }
 const NOTHING: AheadOut = { turn: '', gone: true, lang: 'en', title: '', status: '', saved: false, line: '', ways: { name: '', value: 'no', options: [] }, days: { title: '', before: '', after: '', rows: [], note: '' }, changes: { title: '', rows: [] }, chips: [] };
-const lookAt = (c: Ctx, id: Id): { r: Reply; l: Look; say: Says } | undefined => { const h = c.s.get(id), r = h && !isThing(h) ? h.reply as Reply | undefined : undefined, l = r?.look; return h && !isThing(h) && r && l ? { r, l, say: saysIn(tongueIn(h.text ?? ''), c.today) } : undefined; };
+const lookAt = (c: Ctx, id: Id): { r: Reply; l: Look; say: Says } | undefined => { const h = c.s.get(id), r = h && !isThing(h) ? h.reply as Reply | undefined : undefined, l = r?.look; return h && !isThing(h) && r && l && !lookGone(c, r) ? { r, l, say: saysIn(tongueIn(h.text ?? ''), c.today) } : undefined; };
 export const aheadViews: Pick<Impl<Views>, 'ahead'> = {
   ahead(c, { turn }) {
     const x = lookAt(c, turn); if (!x) return NOTHING; const { r, l, say } = x;
@@ -197,12 +198,14 @@ export function choose(o: Pen, id: Id, key: string): Done {
   if (key === 'leave') { const line = say(l.task ? 'staysListed' : 'nothing'); o.write(id, { ...r, ...(l.task ? {} : { line }), look: { ...l, left: true } }); return { ok: true, line }; }
   if (key.startsWith('works:')) {
     const m = /^works:([0-6](?:\.[0-6])*)@(\d\d):(\d\d)-(\d\d):(\d\d)$/.exec(key), from = m ? +m[2] * 60 + +m[3] : 0, w = m && { on: [...new Set(m[1].split('.').map(Number))].sort((a, b) => a - b), at: `${m[2]}:${m[3]}` as Clock, minutes: (+m[4] * 60 + +m[5] - from + 1440) % 1440 }; if (!w || !goodWorks(w)) return { ok: false, line: say('hoursOdd') };
-    const ch = o.change((y) => y.s.commit(y.w.me, workRecs(y, w), { from: id })); const { back: _b, ...on } = l; o.write(id, { ...r, look: { ...on, hours: ch.at } }); return { ok: true, change: ch.at };   // what was changed before it is older, and "undo" means the last thing
+    const ch = o.change((y) => { sides(y); return y.s.commit(y.w.me, workRecs(y, w), { from: id }); }); const { back: _b, ...on } = l; o.write(id, { ...r, look: { ...on, hours: ch.at } }); return { ok: true, change: ch.at };   // what was changed before it is older, and "undo" means the last thing
   }
   if (key === 'unhours') { if (!l.hours || c.s.undone(l.hours)) return { ok: false }; o.change((y) => y.s.undo(l.hours!, y.w.me)); return { ok: true, line: say('goneHours') }; }
   if (key === 'keep' || key.startsWith('keep:')) {
     if (l.way === 'no') return choose(o, id, 'leave'); const { a } = work(c, l), { out, names } = picture(c, id, l, say); if (!out.keep) return { ok: false, line: out.line }; if (key !== 'keep' && key !== out.keep.key) return { ok: false, line: o.since };
-    const ch = o.change((y) => keepAhead(y.s, y.w.me, a, id)); if (!ch.ops.length) return { ok: false };
+    // The same thing, asked for twice and kept once, is not planned a second time.
+    if (!l.task && l.wants.some((x) => !x.off && [...c.s.things('task')].some((t) => t.name.toLowerCase() === x.name.toLowerCase() && t.state === 'open'))) return { ok: false, line: say('already') };
+    const ch = o.change((y) => { sides(y); return keepAhead(y.s, y.w.me, a, id); }); if (!ch.ops.length) return { ok: false };
     o.write(id, { ...r, state: 'done', ...(l.task ? {} : { line: say('kept'), change: ch.at }), of: [...new Set([...r.of ?? [], ...names])], look: { ...l, change: ch.at, kept: (({ asks, works: _w, ...x }) => ({ ...x, line: keptLine(c, l, a, say), ...(asks ? { notes: [asks.text, ...x.notes ?? []] } : {}) }))(out) } }); return { ok: true, change: ch.at, line: say('kept') };
   }
   const next = tapped(l, key); if (!next) return { ok: false, ...(key.startsWith('hours') ? { line: say('hoursBad') } : {}) };
@@ -245,6 +248,8 @@ function pressed(c: Ctx, id: Id, l: Look, say: Says, s: string): Heard {
 /** What came of a sentence that was said on the page of a look. undefined: it is not about the picture. Of two things that are said in one breath both are understood, or neither is done. */
 export function hears(c: Ctx, id: Id, text: string): Heard {
   const x = lookAt(c, id); if (!x || over(x.l, x.r, c)) return undefined; const own = tongueIn(text), say = own === 'en' ? x.say : saysIn(own, c.today), s = text.trim().replace(/[.!]+$/, ''); if (s.length > 160 || ASKS.test(s)) return undefined;
+  // "I only work Monday and Tuesday" is a rule about their work, and more than one day.
+  if (/(?<!\p{L})(?:only|sirf|s[oó]lo|solamente|s[oó]|apenas|seulement|nur|solo|soltanto)(?!\p{L})/iu.test(s) && WEEK.some((w) => w.test(s))) return { line: say('sayWork') };
   // When they work is said here too, and is no day that is offered.
   if (/(?<!\p{L})(?:work|working|office|kaam|duty|shift)(?!\p{L})/iu.test(s) && /\d.*\d/.test(s)) return undefined;
   const press = pressed(c, id, x.l, x.say, s) ?? (say.tongue !== x.say.tongue ? pressed(c, id, x.l, say, s) : undefined); if (press) return press;

@@ -15,7 +15,7 @@ import { causes, doubtOf, pickIn, turnOf } from './answers/said.ts';
 import { forget, goesWith, happening, marked, toSave } from './commands.ts';
 import { file, legsFor } from './deeds.ts';
 import { idsFrom } from './made-of.ts';
-import { goodWorks, workRecs } from './hours-record.ts';
+import { goodWorks, sides, workRecs } from './hours-record.ts';
 import { upper, weekday } from './format.ts';
 import { L, SEALS } from './lines.ts';
 import { earlier, named, notFor } from './look.ts';
@@ -173,7 +173,7 @@ export function turnsOf(o: Told): Turns {
       },
       async givesWay(fund) { return o.change((c) => { const next = marked(c, fund), ch = next.length ? c.s.commit(c.w.me, next) : undefined; return ch?.ops.length ? ch.at : ''; }); },
       askedEnd: (ids) => saidBefore(o.ctx(at), id).some((x) => ((replyOf(x)?.question?.options ?? []) as Option[]).some((y) => y.key === 'over' && y.deeds?.some((d) => !!d.id && ids.includes(d.id)))),
-      async worksAt(w) { return goodWorks(w) ? o.change((c) => c.s.commit(c.w.me, workRecs(c, w), { from: id }).at) : ''; },
+      async worksAt(w) { return goodWorks(w) ? o.change((c) => (sides(c), c).s.commit(c.w.me, workRecs(c, w), { from: id }).at) : ''; },
       async ahead(asks, question) { const m = await aheadOf(), on = here?.to === 'turn' ? replyOf(get(here.id))?.shows : undefined, open = on?.view === 'ahead' ? replyOf(get(on.in.turn)) : undefined, l = m.begin(listed(o.ctx(at)), id, asks, own ?? '', open?.look && !open.change && !open.look.left ? open.look : undefined, question); if (l) kept.look = l; return !!l; },
       async due(until) { return (await choices()).dueBy(listed(o.ctx(at)), until); },
       never(q, how) { const c = listed(o.ctx(at)), n = mustNot(c, q, askedAbout(c, q), how ?? 'choice', id); if (n && !how && !n.beside && (!n.look || n.likely)) from(n.ids); return n; },

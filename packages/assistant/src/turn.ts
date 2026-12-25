@@ -546,7 +546,7 @@ const WHOSE = new Set<Deed['do']>(['spend', 'receive', 'lend', 'borrow', 'rememb
 /** "No, with Arjun" names somebody, and "with" is no new name for the lunch. */
 const BARE = /^(?:(?:no|not|it|was|is|it's|its|that|that's|this|with|for|to|from|of|by|and|the|sorry|i mean|actually)(?:[ ,.]+|$))*$/i;
 /** Work and two hours: what else it says is looked at in work-hours.ts. */
-const SAYS_WORK = /(?=.*(?<!\p{L})(?:work|working|office|job|duty|shift|kaam)(?!\p{L}))(?=.*\d.*\d)/isu;
+const SAYS_WORK = /(?=.*(?<!\p{L})(?:work|working|office|job|duty|shift|kaam|my hours)(?!\p{L}))(?=.*(?:\d|(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?!\p{L})).*(?:\d|(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?!\p{L})))/isu;
 /** A word that may name a length or a last day. What it says is looked at in work-said.ts. */
 const WORKS = /\d\s?h(?!\p{L})|(?<!\p{L})(?:hours?|hrs?|ghan\p{L}*|hor\p{L}*|heur\p{L}*|stund\p{L}*|or[ae]|min\p{L}*|due|deadline|by|before|tak|para|antes|at[eé]|avant|pour|bis|entro|per|fällig)(?!\p{L})|घंट|तक|d['’]ici/iu;
 const ITSELF = /^(?:(?:no|it|it's|that|that's|is|was|about|for|actually),? ?)*(?:me|myself|mine|mujhe|mujhko|main|mer[aei]|yo|mí|eu|mim|ich|mir|moi|io)[.! ]*$/i;
@@ -1112,9 +1112,9 @@ async function done(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, wo
   const refusal = first && [refuse(first, said, p.deeds, h, first.what === 'medical' ? quiet : v), onList(first, p.deeds, h, v)].filter(Boolean).join(' ');
   if (p.deeds.length && p.lost) p.over ??= p.lost;
   // A reader that made work of it, on days that come again: the same record, and nothing that stands at an hour (#148). Where it left the end out, the words have it.
-  if (h.worksAt && p.deeds.length === 1 && !p.queries.length && !p.question && p.deeds[0].repeat && SAYS_WORK.test(said)) {
-    const [d] = p.deeds, on = d.days?.on ?? (d.repeat === 'weekdays' ? [1, 2, 3, 4, 5] : d.repeat === 'daily' && !d.days ? [0, 1, 2, 3, 4, 5, 6] : undefined), named = on && /^(?:(?:i |go to |at |in |my |the )*)(?:work(?:ing)?|office|job|duty|shift|kaam)(?: hours?)?$/i.test(on.length > 3 ? d.what.trim().replace(/ (?:at|in|for) [\p{L} ]{2,40}$/iu, '') : d.what.trim());
-    if (named) { const m = await import('./work-hours.ts'), mins = (c: string) => +c.slice(0, 2) * 60 + +c.slice(3, 5), w = d.when.at && d.when.untilAt ? { at: d.when.at, minutes: (mins(d.when.untilAt) - mins(d.when.at) + 1440) % 1440 } : m.hoursIn(said); if (w && w.minutes >= 60 && w.minutes <= 960) return { ...base, state: 'done', change: await h.worksAt({ on, ...w }), line: m.hoursLine({ on, ...w }, h.f.clock, v) }; }
+  if (h.worksAt && p.deeds.length > 0 && p.deeds.length < 3 && !p.queries.length && !p.question && p.deeds.every((d) => d.repeat && d.do !== 'drop' && d.what === p.deeds[0].what && JSON.stringify(d.days) === JSON.stringify(p.deeds[0].days) && d.repeat === p.deeds[0].repeat) && SAYS_WORK.test(said)) {
+    const [d, d2] = p.deeds, on = d.days?.on ?? (d.repeat === 'weekdays' ? [1, 2, 3, 4, 5] : d.repeat === 'daily' && !d.days ? [0, 1, 2, 3, 4, 5, 6] : undefined), named = on && /^(?:(?:i |go to |at |in |my |the )*)(?:work(?:ing)?|office|job|duty|shift|kaam)(?: hours?)?$/i.test(on.length > 3 ? d.what.trim().replace(/ (?:at|in|for) [\p{L} ]{2,40}$/iu, '') : d.what.trim());
+    if (named) { const m = await import('./work-hours.ts'), mins = (c: string) => +c.slice(0, 2) * 60 + +c.slice(3, 5), of = (x: Deed) => (x.when.at && x.when.untilAt ? { at: x.when.at, minutes: (mins(x.when.untilAt) - mins(x.when.at) + 1440) % 1440 } : undefined), w = of(d) ?? (d2 ? undefined : m.hoursIn(said)), more = d2 && of(d2), fits8 = (x: { minutes: number } | undefined) => !!x && x.minutes >= 60 && x.minutes <= 960; if (fits8(w) && (!d2 || fits8(more))) { const all = { on, ...w!, ...(more ? { more } : {}) }, change = await h.worksAt(all); if (change) return { ...base, state: 'done', change, line: m.hoursLine(all, h.f.clock, v) }; } }
   }
   let fits = false;
   // Hours of work with a last day: their days are shown with it and without it, before anything is filed (#143).

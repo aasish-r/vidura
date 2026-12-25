@@ -4,6 +4,8 @@ import type { Reply } from './reply.ts';
 import type { Ctx } from './views/types.ts';
 
 export interface OpenLook { id: Id; name: string; due: Day; ask?: true }
+/** A task that was looked at, and was ticked, dropped or taken back since: there is nothing left to lay into the days. */
+export const lookGone = (c: Ctx, r: Reply): boolean => !!r.look?.task && !(r.look.kept && r.look.change && !c.s.undone(r.look.change)) && c.s.find(r.look.wants[0]?.id)?.state !== 'open';
 /** Until the day after its last day. Of two about one thing the later one counts, and none once the thing stands in the plan. */
 export function openLooks(c: Ctx): OpenLook[] {
   const out = new Map<string, OpenLook>(), there = new Set([...c.s.things('task')].filter((t) => t.state !== 'dropped').map((t) => t.name.toLowerCase()));

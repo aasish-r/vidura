@@ -174,7 +174,7 @@ export function turnsOf(o: Told): Turns {
       async givesWay(fund) { return o.change((c) => { const next = marked(c, fund), ch = next.length ? c.s.commit(c.w.me, next) : undefined; return ch?.ops.length ? ch.at : ''; }); },
       askedEnd: (ids) => saidBefore(o.ctx(at), id).some((x) => ((replyOf(x)?.question?.options ?? []) as Option[]).some((y) => y.key === 'over' && y.deeds?.some((d) => !!d.id && ids.includes(d.id)))),
       async worksAt(w) { const m = await import('./hours-record.ts').catch(() => { throw new NotRead('the hours of work did not come'); }); return m.goodWorks(w) ? o.change((c) => (m.sides(c), c).s.commit(c.w.me, m.workRecs(c, w), { from: id }).at) : ''; },
-      async ahead(asks, question) { const m = await aheadOf(), on = here?.to === 'turn' ? replyOf(get(here.id))?.shows : undefined, open = on?.view === 'ahead' ? replyOf(get(on.in.turn)) : undefined, l = m.begin(listed(o.ctx(at)), id, asks, own ?? '', open?.look && !open.change && !open.look.left ? open.look : undefined, question); if (l) kept.look = l; return !!l; },
+      async ahead(asks, question) { const m = await aheadOf(), l = m.begin(listed(o.ctx(at)), id, asks, own ?? '', here?.to === 'turn' ? here.id : undefined, question); if (l) kept.look = l; return !!l; },
       async due(until) { return (await choices()).dueBy(listed(o.ctx(at)), until); },
       never(q, how) { const c = listed(o.ctx(at)), n = mustNot(c, q, askedAbout(c, q), how ?? 'choice', id); if (n && !how && !n.beside && (!n.look || n.likely)) from(n.ids); return n; },
       async look(q) { const { look } = await lookUp(), c = listed(o.ctx(at)), l = look(c, q, id); if (l.ask) kept.ask = l.ask; from([...l.found.map((f) => f.id), ...l.sums.flatMap((s) => s.of ?? [])]); kept.sums = [...kept.sums ?? [], ...l.sums.map(({ value, covers }) => ({ value, covers }))]; return l; },
@@ -252,10 +252,7 @@ export function turnsOf(o: Told): Turns {
   async function onPicture(id: Id, text: string, here: Go | undefined): Promise<Reply | undefined> {
     const page = here?.to === 'turn' ? replyOf(get(here.id)) : undefined, on = page?.shows; if (page?.fit && !page.look && isSaid(text, 'seeFit')) { const done = await choose((here as { id: Id }).id, 'fit'); return done.ok ? { state: 'done', shows: { view: 'ahead', in: { turn: (here as { id: Id }).id } } } : undefined; }
     if (on?.view !== 'ahead' || dangerAtOnce(text) || guard(text) || secrets(text).length || ofMedicine(o.ctx(), text)) return undefined;
-    const m = await aheadOf(), of = on.in.turn, c = listed(o.ctx()), got = m.hears(c, of, text), r = replyOf(get(of)); if (!got || !r) return undefined; const shows = { view: 'ahead' as const, in: { turn: of } };
-    if ('line' in got) return { state: 'done', line: got.line, shows }; if ('look' in got) { const { line: _, ...rest } = r; write(of, { ...rest, look: got.look }); return { state: 'done', ...(got.quiet ? {} : { line: m.seenLine(c, text) }), shows }; }
-    // What a button does goes the way of the tap. Past it the change was nobody's, and the tidying at the end of the turn took it away again.
-    const done = await choose(of, got.key); return { state: 'done', line: done.line ?? m.seenLine(c, text), shows };
+    return (await aheadOf()).saidOn({ ctx: () => listed(o.ctx()), write, choose }, on.in.turn, text);
   }
   /** "Is it there now, or has it passed?" stands at once, and a reader is asked at the same moment: if it is sure of danger the page opens, and nobody has to tap first. Where somebody has answered meanwhile, it changes nothing. */
   async function alsoAsked(id: Id, text: string, here: Go | undefined): Promise<void> {

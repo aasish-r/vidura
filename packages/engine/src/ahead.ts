@@ -25,8 +25,9 @@ const nameOf = (what: string): string => { const n = what.replace(TAKES, '').tri
 const DOES = /^(?:write|paint|give|go|make|build|design|prepare|draft|translate|edit|finish|help|visit|attend|join|take|move|clean|fix|plan|meet|teach|record|cook|bake|drive|run)(?!\p{L})/iu;
 const TOO = /(?<!\p{L})(?:too|also|as well|bhi|también|também|aussi|auch|anche)(?!\p{L})/iu;
 
-/** The look that a sentence opens, or nothing: then it is answered as before. `before`: the look on whose page it was said, still open. */
-export function begin(c: Ctx, id: Id, asks: Asked, text: string, before?: Look, question?: true): Look | undefined {
+/** The look that a sentence opens, or nothing: then it is answered as before. `page`: where it was said. If a look is open there, "too" lays the new one beside it. */
+export function begin(c: Ctx, id: Id, asks: Asked, text: string, page?: Id, question?: true): Look | undefined {
+  const before = lookOn(c, page);
   const things = [...c.s.things('task')].filter((t) => t.state !== 'done' && t.state !== 'dropped' && !t.gone);
   const wants = asks.flatMap((x, i): Wanted[] => {
     const name = nameOf(x.name), w = { id: madeOf(id, 'look', i + 1), name, ...(x.about ? { about: x.about } : {}) }; if (things.some((t) => t.name.toLowerCase() === name.toLowerCase())) return [];
@@ -254,7 +255,7 @@ function pressed(c: Ctx, id: Id, l: Look, say: Says, s: string): Heard {
   const a = out.asks; if (a && is(say('right'))) return { key: `works:${a.days.filter((d) => d.on).map((d) => d.n).join('.')}@${a.from.value}-${a.to.value}` }; if (a && (is(a.change) || is(say('otherHours')))) return { line: say('sayWork') }; return is(out.hours?.button) ? { line: say('sayHours') } : undefined;
 }
 /** What came of a sentence that was said on the page of a look. undefined: it is not about the picture. Of two things that are said in one breath both are understood, or neither is done. */
-export function hears(c: Ctx, id: Id, text: string): Heard {
+function hears(c: Ctx, id: Id, text: string): Heard {
   const x = lookAt(c, id); if (!x || over(x.l, x.r, c)) return undefined; const own = tongueIn(text), say = own === 'en' ? x.say : saysIn(own, c.today), s = text.trim().replace(/[.!]+$/, ''); if (s.length > 160 || ASKS.test(s)) return undefined;
   // "I only work Monday and Tuesday" is a rule about their work, and more than one day.
   if (/(?<!\p{L})(?:only|sirf|s[oó]lo|solamente|s[oó]|apenas|seulement|nur|solo|soltanto)(?!\p{L})/iu.test(s) && WEEK.some((w) => w.test(s))) return { line: say('sayWork') };
@@ -306,4 +307,11 @@ function one(c: Ctx, l: Look, s: string, say: Says): Heard {
   return (KEEP.test(s) || WAIT.test(s)) && few && !spare.length ? no : undefined;
 }
 /** What the answer to such a sentence says, when it was understood: the picture says the rest. */
-export const seenLine = (c: Ctx, text: string): string => saysIn(tongueIn(text), c.today)('seen');
+const seenLine = (c: Ctx, text: string): string => saysIn(tongueIn(text), c.today)('seen');
+/** A sentence on the page of a look: what came of it, with the picture under it. */
+export async function saidOn(o: { ctx(): Ctx; write: Pen['write']; choose(id: Id, key: string): Promise<Done> }, of: Id, text: string): Promise<Reply | undefined> {
+  const c = o.ctx(), got = hears(c, of, text), h = c.s.get(of), r = h && !isThing(h) ? h.reply as Reply | undefined : undefined; if (!got || !r) return undefined; const shows = { view: 'ahead' as const, in: { turn: of } };
+  if ('line' in got) return { state: 'done', line: got.line, shows }; if ('look' in got) { const { line: _, ...rest } = r; o.write(of, { ...rest, look: got.look }); return { state: 'done', ...(got.quiet ? {} : { line: seenLine(c, text) }), shows }; }
+  // What a button does goes the way of the tap. Past it the change was nobody's, and the tidying at the end of the turn took it away again.
+  const done = await o.choose(of, got.key); return { state: 'done', line: done.line ?? seenLine(c, text), shows };
+}

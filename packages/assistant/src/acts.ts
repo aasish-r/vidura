@@ -50,7 +50,7 @@ export interface Who { name: string; id?: Id; unsure?: true; /** The person who 
 export interface Deed {
   /** Its hour is certain: every word of it was understood, or it was tapped. Then the answer may promise that it rings. */
   sure?: true;
-  do: Write | 'plan_day' | 'plan_week' | 'address';
+  do: Write | 'plan_day' | 'plan_week' | 'address' | 'who_is';     // who_is: `who` is somebody on record, and `what` is who that is to them, or empty when they would not say
   what: string;
   gloss?: string;
   who?: Who;

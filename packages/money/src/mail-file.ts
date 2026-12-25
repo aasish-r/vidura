@@ -1,7 +1,7 @@
 // Facts from mails to records. The other half, `mail.ts`, reads without a screen and without core; this half runs in the engine.
 import type { Day, Id, Source } from '@vidura/core';
 import { past, sort, UNSORTED } from './categories.ts';
-import { addDays, Draft, gap, leg, moves, total, type Known } from './draft.ts';
+import { addDays, Draft, gap, leg, moves, total, type PaperKnown } from './draft.ts';
 import { type Answers, bill, empty, fileLines, type Filing, home } from './file.ts';
 import type { MailFact } from './mail.ts';
 import { nameOf, noise } from './match.ts';
@@ -13,7 +13,7 @@ import { alike, fold, tag } from './text.ts';
  * Facts from mails to records. Entries for accounts that are known are filed at once. An account nobody has confirmed is asked about, all of them together, and until
  * then nothing from it counts. A foreign amount is written with an estimate if the day's rate is there; the statement's own figure replaces it later.
  */
-export function proposeMail(all: MailFact[], k: Known, answers: Answers = {}): Filing {
+export function proposeMail(all: MailFact[], k: PaperKnown, answers: Answers = {}): Filing {
   const out = empty(), d = new Draft(k), odd = (f: MailFact) => (f.is === 'entry' ? f.line.day > addDays(k.today, 1) || f.line.day < addDays(k.today, -400) : 'day' in f && (f.day < addDays(k.today, -60) || f.day > addDays(k.today, 400))), told = new Set([...k.s.haps()].flatMap((h) => (h.from ?? []).map((s) => s.id))), fresh = all.filter((f) => !told.has(f.id)), facts = fresh.filter((f) => !odd(f)),     // a mail read twice says nothing new, and a day that cannot be right is not used
     seen = past(d), unit = k.pack.unit;
   const account = (f: { issuer: string; ends?: string; on: 'account' | 'card' }): Id | undefined => home(d, { kind: f.on, unit, proof: 'none', from: k.today, to: k.today, lines: [], left: 0, issuer: f.issuer, ...(f.ends ? { ends: f.ends } : {}) }, answers, out, true);

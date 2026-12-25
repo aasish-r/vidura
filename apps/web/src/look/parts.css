@@ -34,6 +34,8 @@
 .plan { color: var(--plan); }
 .strong { font-weight: 600; }
 .said { align-self: flex-end; max-width: min(280px, 100%); background: var(--said); color: var(--on-said); border-radius: var(--radius-said); padding: 12px 16px; white-space: pre-wrap; }
+/* What may be a secret. Told by weight and a line, not by colour alone. */
+.said mark { background: none; color: inherit; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .gutter { padding: 0 20px; }
 .gutter-card { padding: 0 16px; }
 .facts + .gutter-card { padding-top: 12px; }

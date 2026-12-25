@@ -1,7 +1,7 @@
 // What must be known of a person's words before they are asked anything, and before a line goes to the people who make Vidura.
 // These rules come with the others, after the first day (reading.ts). Until they are there nobody is asked and nothing is offered.
 import { addDays, type Day, type Happening } from '@vidura/core';
-import { advice, danger, dangerAtOnce, doubtful, fillIndia, lacksIndia, grief, guard, low, Mask, quotable, REMEDY, saysMedicine, sealed, tender, foreign, named } from '@vidura/assistant';
+import { advice, danger, dangerAtOnce, doubtful, fillIndia, lacksIndia, lacksList, grief, guard, low, Mask, quotable, REMEDY, saysMedicine, sealed, tender, foreign, named } from '@vidura/assistant';
 import { plain, WORDS_MAX } from '@vidura/assistant/counting';
 import { replyOf } from './reply.ts';
 import type { Ctx } from './views/types.ts';
@@ -36,7 +36,7 @@ export const bad = (c: Ctx, day: Day = c.today): boolean => c.s.once(`bad ${day}
   return false;
 });
 /** May these words of their own be shown to them again, beside a choice like the last one? */
-const again = (c: Ctx, h: Happening): boolean => !!h.text && !lacksIndia(h.text) && quotable(h.text) && !bad(c, h.when.day);
+const again = (c: Ctx, h: Happening): boolean => !!h.text && !lacksIndia(h.text) && !lacksList(h.text) && quotable(h.text) && !bad(c, h.when.day);
 
 // ---- What people tell us, by their own tap
 
@@ -56,6 +56,7 @@ const cut = (s: string): string => s.length <= WORDS_MAX ? s : plain(s.slice(0, 
 /** The language somebody wrote in, by its English name, when Vidura reads it and does not speak it. */
 const language = (text: string): string => named(foreign(text) ?? '');
 /** Can these rules judge the words yet? The table of number words is a file of its own (docs/decisions/135). Until it is there nothing is offered, and nothing goes. */
-const wants = (c: Ctx, text: string): boolean => !dangerAtOnce(text) && lacksIndia([text, ...[...c.s.things()].filter((t) => t.role === 'person' || t.role === 'place').map((t) => t.name)].join('\n'));
+const lacks = (text: string): boolean => lacksIndia(text) || lacksList(text);
+const wants = (c: Ctx, text: string): boolean => !dangerAtOnce(text) && lacks([text, ...[...c.s.things()].filter((t) => t.role === 'person' || t.role === 'place').map((t) => t.name)].join('\n'));
 export const telling = { calm, bad, again, never, shown, language, wants, fetch: fillIndia };
 export type Telling = typeof telling;

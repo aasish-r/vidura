@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import type { Agenda } from '../src/phone.ts';
 import { ABROAD } from '../../assistant/src/abroad.ts';
 import { LINES } from '@vidura/assistant/lines';
+import { UNSAID } from '../../assistant/src/lines-unsaid.ts';
 import { createEngine, type Options } from '../src/host.ts';
 
 /** "I will ring", "I will remind you", in each language we answer in. */
@@ -52,7 +53,7 @@ test('it is said while there is still something to ring for: not of what has no 
   const two = await e.say('Call Kiran tomorrow at 7 pm'); to('2026-12-24T19:30'); e.tick(); assert.doesNotMatch((await e.once('turn', { id: two.id })).line ?? '', /cannot ring/);
 });
 test('no fixed line of ours promises to ring but those that the phone\'s yes stands behind', () => {
-  const mine = /\bI will (ask|remind|call|ring)\b/, ok = new Set(['guessBack', 'remindsAt']); assert.deepEqual(Object.entries(LINES).filter(([k, l]) => mine.test(l.en) && !ok.has(k)).map(([k]) => k), []);
+  const mine = /\bI will (ask|remind|call|ring)\b/, ok = new Set(['guessBack', 'remindsAt']); assert.deepEqual(Object.entries({ ...LINES, ...UNSAID }).filter(([k, l]) => mine.test(l.en) && !ok.has(k)).map(([k]) => k), []);
 });
 
 // ---- proposal 023: whoever is offered a ring gets one

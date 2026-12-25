@@ -1314,6 +1314,8 @@ const BREAKS = [
   ['a warning beside the question takes the place of the weighing', 'packages/assistant/src/turn.ts', 'if (never && !never.beside && (', 'if (never && (', 'must-not', 'has no word of what is asked'],
   ['a warning without a word of the question counts as none seen', 'packages/engine/src/must-not.ts', 'if (own.length || !hard.length) { hard = own;', 'if (own.length || hard) { hard = own;', 'must-not', 'has no word of what is asked'],
   ['"never forget" takes a warning back', 'packages/engine/src/warning.ts', 'bare(text).replace(KEEP, \' \')', 'bare(text)', 'must-not', 'takes nothing back'],
+  ['every lunch waits until fifty thousand records were looked through', 'packages/engine/src/must-not.ts', "as === 'unread' && !(askish(q.said) ||", "as === 'unread' && !c && !(askish(q.said) ||", 'must-not', 'looks through no record'],
+  ['something to do for somebody allergic looks nowhere', 'packages/engine/src/must-not.ts', "as === 'task' ? !names.length && !he :", "as === 'task' ? !he :", 'must-not', 'to be done for somebody'],
   ['a note about an allergy is not looked at', 'packages/engine/src/must-not.ts', "for (const t of c.s.things('note')) if (!t.gone", "for (const t of c.s.things('note')) if (t.gone", 'must-not', 'stands in a note'],
   // "Nothing was changed", also when the disk is gone (025)
   ['the disk is gone, and nobody is told', 'packages/engine/src/host.ts', 'vault?.reopened(); } catch { drift(); }', 'vault?.reopened(); } catch { /* */ }', 'adrift', 'takes nothing and gives nothing'],

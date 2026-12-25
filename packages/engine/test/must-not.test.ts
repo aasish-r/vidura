@@ -4,6 +4,8 @@ import { test } from 'node:test';
 import { IST } from '@vidura/core/demo';
 import type { Turn } from '../src/api.ts';
 import { createEngine, type Host } from '../src/host.ts';
+import { mustNot } from '../src/must-not.ts';
+import type { Ctx } from '../src/views/types.ts';
 import { lifts, warns } from '../src/warning.ts';
 import { nodeSql } from './node-sql.ts';
 
@@ -255,4 +257,11 @@ test('a taxi, a bike or a job: nobody speaks of allergies where none was seen, a
 });
 test('the hour it has already: nothing is changed, and it is said that it rings, with its hour', async () => {
   const l = await life(); await l.say('Remind me to take my BP tablet at 9 pm every day', { do: 'task', what: 'take my BP tablet', time: '21:00', repeat: 'daily' }); const t = await l.say('No, 9 pm', { do: 'correct', time: '21:00' }); assert.match(t.line!, /21:00/); assert.doesNotMatch(t.line!, /could not/);
+});
+test('what is told and asks nothing looks through no record: it comes with every sentence, and there may be fifty thousand', async () => {
+  const l = await life(); await l.told('Kiran', 'allergic to peanuts'); await l.say('Lunch 300'); let looked = 0;
+  const me = l.e.store.things('person').find((p) => p.name !== 'Kiran')?.id ?? 'me', s = new Proxy(l.e.store, { get: (t, k) => { if (k === 'haps') looked++; const v = Reflect.get(t, k, t) as unknown; return typeof v === 'function' ? v.bind(t) : v; } }), c = { s, w: { me } } as unknown as Ctx, nobody = { people: new Set<string>(), names: [], rest: [] }, kiran = { ...nobody, people: new Set([l.e.store.things('person').find((p) => p.name === 'Kiran')!.id]), names: ['Kiran'] };
+  for (const said of ['Lunch 400', 'I had lunch with peanuts', 'Kiran is allergic to milk']) assert.equal(mustNot(c, { said, what: said }, /Kiran/.test(said) ? kiran : nobody, 'unread'), undefined, said);
+  assert.equal(mustNot(c, { said: 'Buy peanut chikki', what: 'Buy peanut chikki' }, nobody, 'task'), undefined); assert.equal(looked, 0);
+  for (const [said, as] of [['Can Kiran have peanut chikki?', 'unread'], ['Buy peanut chikki for Kiran', 'unread'], ['Buy peanut chikki for Kiran', 'task']] as const) assert.match(mustNot(c, { said, what: said }, kiran, as)!.warn.join(), /peanuts/, said); assert.ok(looked > 0);
 });

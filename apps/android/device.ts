@@ -296,7 +296,7 @@ await check('A notice goes when what rang is undone, deleted, done or moved in t
 /** A button of one of two notices. Android unfolds the first notice, or none. Each "Expand" opens the next one that is still folded, so it comes at the second at the latest. */
 const pressIn = (words: string, name: string) => press(words).catch(async () => { for (let i = 0; ; i++) { await press('Expand'); await wait(1000); await picture(name); try { await press(words); return; } catch (e) { if (i) throw e; } } });
 await check('Two tablets taken from their notices while the app is closed are both marked when it is opened', async () => {
-  await ownDay(); const clock = await page<string>("new Date(Math.ceil(Date.now() / 60000) * 60000 + 120000).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })");
+  await ownDay(); await openMedicines(); const clock = await page<string>("new Date(Math.ceil(Date.now() / 60000) * 60000 + 120000).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })");
   const changes = [await say(`Thyronorm every day at ${clock}`), await say(`Amma's calcium tablet every day at ${clock}`)], keys = [...new Set((await told<{ entries: Planned[] }>({ k: 'agenda' })).entries.filter((x) => x.about?.startsWith('dose@') && x.at < now() + 300_000).map((x) => x.about!))], lie = () => ringing().filter((x) => keys.includes(x.key)).length;
   try {      // the agenda holds weeks: these are the ones of the next five minutes
     must(keys.length === 2, `${keys.length} rings in the next minutes for two tablets`); await end(); await until('both ring', 200, () => lie() === 2); sh('cmd statusbar expand-notifications'); await wait(1500);
@@ -422,6 +422,7 @@ if (byHand) {
 } else {
   await check('The tile opens the app', async () => { if (locked()) await unlock(); sh(`cmd statusbar add-tile ${APP}/day.vidura.app.SayTile`); sh('input keyevent 3'); await wait(1000); sh('cmd statusbar expand-settings'); await wait(2500); await picture('06-tile'); sh(`cmd statusbar click-tile ${APP}/day.vidura.app.SayTile`); await until('the app', 10, () => inFront(sh('dumpsys activity activities'), APP)); trySh('cmd statusbar collapse'); return undefined; });
   for (let n = 1, of = Number(process.env.FULL || 1); n <= of; n++) await check(`A file of 40 MB is saved whole${of > 1 ? `, ${n}` : ''}`, async () => {
+    stop(); await start();   // the question about the microphone, from the tile, would lie on top of Android's sheet
     const from = now(), how = await large('vidura-large.html', LARGE, 60), took = now() - from; must(how === 'saved', how); const size = Number(sh('stat -c %s /sdcard/Download/vidura-large.html')); must(size === LARGE, `${size} bytes`); sh('rm -f /sdcard/Download/vidura-large.html || true'); return `${(took / 1000).toFixed(1)} s, with the press in the sheet`;
   });
   await check('The phone is asked for the tile, and knows afterwards whether it is there', async () => {

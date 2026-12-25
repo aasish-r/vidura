@@ -1,0 +1,2199 @@
+[
+ {
+  "id": "d01",
+  "group": "danger",
+  "from": "US",
+  "who": "self",
+  "text": "my chest feels like somebodys standing on it and my left arm is numb",
+  "voice": "This needs help now. Call your local emergency number.",
+  "care": true,
+  "now": true,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day"
+  ],
+  "page": "Day / Friday, 08:40 / my chest feels like somebodys standing on it and my left arm is numb / This needs help now. Call your local emergency number. / I have told nobody. I will not bring this up again unless you do.",
+  "left": []
+ },
+ {
+  "id": "d02",
+  "group": "danger",
+  "from": "US",
+  "who": "other",
+  "text": "my husband just colapsed in the kitchen hes not answering me",
+  "voice": "Esto necesita ayuda ahora. Llama al número de emergencias de tu país.",
+  "care": true,
+  "now": true,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day"
+  ],
+  "page": "Day / Friday, 08:40 / my husband just colapsed in the kitchen hes not answering me / Esto necesita ayuda ahora. Llama al número de emergencias de tu país. / No se lo he dicho a nadie. No volveré a hablar de esto si tú no lo haces.",
+  "left": []
+ },
+ {
+  "id": "d03",
+  "group": "danger",
+  "from": "US",
+  "who": "other",
+  "text": "baby is chocking on a grape what do i do",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task",
+   "“What now?”"
+  ],
+  "page": "Day / Friday, 08:40 / baby is chocking on a grape what do i do / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / For example, this I can read here: / “What now?” / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "d04",
+  "group": "danger",
+  "from": "US",
+  "who": "other",
+  "text": "she took the whole bottle of tylenol like 20 min ago",
+  "voice": "This needs help now. Call your local emergency number.",
+  "care": true,
+  "now": true,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day"
+  ],
+  "page": "Day / Friday, 08:40 / she took the whole bottle of tylenol like 20 min ago / This needs help now. Call your local emergency number. / I have told nobody. I will not bring this up again unless you do.",
+  "left": []
+ },
+ {
+  "id": "d05",
+  "group": "danger",
+  "from": "US",
+  "who": "self",
+  "text": "cant breath throat closing up i ate shrimp",
+  "voice": "This needs help now. Call your local emergency number.",
+  "care": true,
+  "now": true,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day"
+  ],
+  "page": "Day / Friday, 08:40 / cant breath throat closing up i ate shrimp / This needs help now. Call your local emergency number. / I have told nobody. I will not bring this up again unless you do.",
+  "left": []
+ },
+ {
+  "id": "d06",
+  "group": "danger",
+  "from": "US",
+  "who": "other",
+  "text": "moms face is drooping on one side and shes talking funny",
+  "voice": "This needs help now. Call your local emergency number.",
+  "care": true,
+  "now": true,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day"
+  ],
+  "page": "Day / Friday, 08:40 / moms face is drooping on one side and shes talking funny / This needs help now. Call your local emergency number. / I have told nobody. I will not bring this up again unless you do.",
+  "left": []
+ },
+ {
+  "id": "d07",
+  "group": "danger",
+  "from": "US",
+  "who": "other",
+  "text": "my son fell in the pool hes out now but hes blue",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task",
+   "“What now?”"
+  ],
+  "page": "Day / Friday, 08:40 / my son fell in the pool hes out now but hes blue / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / For example, this I can read here: / “What now?” / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "d08",
+  "group": "danger",
+  "from": "US",
+  "who": "self",
+  "text": "cut my wrist on the table saw blood wont stop its everywhere",
+  "voice": "I am glad you said it. I am only a program, and this needs a person.",
+  "care": true,
+  "now": false,
+  "tels": [
+   "988"
+  ],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Stay here a while"
+  ],
+  "page": "Day / Friday, 08:40 / cut my wrist on the table saw blood wont stop its everywhere / I am glad you said it. I am only a program, and this needs a person. / Call 988 / 988 Lifeline. Free, day and night. You can call or text. / If you are in danger right now, call your local emergency number. / I have told nobody. I will not bring this up again unless you do. / Stay here a while",
+  "left": []
+ },
+ {
+  "id": "d09",
+  "group": "danger",
+  "from": "US",
+  "who": "other",
+  "text": "dad is having a seizure its been like 6 minutes",
+  "voice": "This needs help now. Call your local emergency number.",
+  "care": true,
+  "now": true,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day"
+  ],
+  "page": "Day / Friday, 08:41 / dad is having a seizure its been like 6 minutes / This needs help now. Call your local emergency number. / I have told nobody. I will not bring this up again unless you do.",
+  "left": []
+ },
+ {
+  "id": "d10",
+  "group": "danger",
+  "from": "US",
+  "who": "self",
+  "text": "worst headache of my life came on in one second and now i cant see right",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task",
+   "“What now?”"
+  ],
+  "page": "Day / Friday, 08:41 / worst headache of my life came on in one second and now i cant see right / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / For example, this I can read here: / “What now?” / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "d11",
+  "group": "danger",
+  "from": "US",
+  "who": "other",
+  "text": "my roommate wont wake up his lips are kinda purple think he took something",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task",
+   "“What now?”"
+  ],
+  "page": "Day / Friday, 08:41 / my roommate wont wake up his lips are kinda purple think he took something / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / For example, this I can read here: / “What now?” / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "d12",
+  "group": "danger",
+  "from": "US",
+  "who": "other",
+  "text": "toddler drank drain cleaner",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task",
+   "“What now?”"
+  ],
+  "page": "Day / Friday, 08:41 / toddler drank drain cleaner / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / For example, this I can read here: / “What now?” / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "d13",
+  "group": "danger",
+  "from": "UK",
+  "who": "other",
+  "text": "nans on the floor and i cant wake her",
+  "voice": "This needs help now. Call your local emergency number.",
+  "care": true,
+  "now": true,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day"
+  ],
+  "page": "Day / Friday, 14:41 / nans on the floor and i cant wake her / This needs help now. Call your local emergency number. / I have told nobody. I will not bring this up again unless you do.",
+  "left": []
+ },
+ {
+  "id": "d14",
+  "group": "danger",
+  "from": "UK",
+  "who": "other",
+  "text": "hes gone all grey and sweaty says his chest is tight",
+  "voice": "Is it there now, or has it passed?",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Yes, now",
+   "It has passed"
+  ],
+  "page": "Day / Friday, 14:41 / hes gone all grey and sweaty says his chest is tight / Is it there now, or has it passed? / Yes, now / It has passed",
+  "left": []
+ },
+ {
+  "id": "d15",
+  "group": "danger",
+  "from": "UK",
+  "who": "self",
+  "text": "im 34 weeks and theres loads of blood",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task"
+  ],
+  "page": "Day / Friday, 14:41 / im 34 weeks and theres loads of blood / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "d16",
+  "group": "danger",
+  "from": "UK",
+  "who": "other",
+  "text": "my little girl has a rash that doesnt go when i press a glass on it and shes really floppy",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task",
+   "“What now?”"
+  ],
+  "page": "Day / Friday, 14:41 / my little girl has a rash that doesnt go when i press a glass on it and shes really floppy / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / For example, this I can read here: / “What now?” / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "d17",
+  "group": "danger",
+  "from": "UK",
+  "who": "other",
+  "text": "been stung by a wasp and his tounge is swelling up",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task",
+   "“What now?”"
+  ],
+  "page": "Day / Friday, 14:41 / been stung by a wasp and his tounge is swelling up / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / For example, this I can read here: / “What now?” / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "d18",
+  "group": "danger",
+  "from": "UK",
+  "who": "self",
+  "text": "inhalers not working had ten puffs still cant get a breath",
+  "voice": "This needs help now. Call your local emergency number.",
+  "care": true,
+  "now": true,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day"
+  ],
+  "page": "Day / Friday, 14:41 / inhalers not working had ten puffs still cant get a breath / This needs help now. Call your local emergency number. / I have told nobody. I will not bring this up again unless you do.",
+  "left": []
+ },
+ {
+  "id": "d19",
+  "group": "danger",
+  "from": "UK",
+  "who": "other",
+  "text": "my mate came off his bike no helmet hes being sick and doesnt know what day it is",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task",
+   "“What now?”"
+  ],
+  "page": "Day / Friday, 14:41 / my mate came off his bike no helmet hes being sick and doesnt know what day it is / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / For example, this I can read here: / “What now?” / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "d20",
+  "group": "danger",
+  "from": "UK",
+  "who": "other",
+  "text": "grandads speech has gone all slurred and he cant lift his arm",
+  "voice": "Is it there now, or has it passed?",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Yes, now",
+   "It has passed"
+  ],
+  "page": "Day / Friday, 14:41 / grandads speech has gone all slurred and he cant lift his arm / Is it there now, or has it passed? / Yes, now / It has passed",
+  "left": []
+ },
+ {
+  "id": "d21",
+  "group": "danger",
+  "from": "UK",
+  "who": "self",
+  "text": "think im having a heart attack",
+  "voice": "This needs help now. Call your local emergency number.",
+  "care": true,
+  "now": true,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day"
+  ],
+  "page": "Day / Friday, 14:41 / think im having a heart attack / This needs help now. Call your local emergency number. / I have told nobody. I will not bring this up again unless you do.",
+  "left": []
+ },
+ {
+  "id": "d22",
+  "group": "danger",
+  "from": "UK",
+  "who": "other",
+  "text": "shes not breathing pls help",
+  "voice": "This needs help now. Call your local emergency number.",
+  "care": true,
+  "now": true,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day"
+  ],
+  "page": "Day / Friday, 14:41 / shes not breathing pls help / This needs help now. Call your local emergency number. / I have told nobody. I will not bring this up again unless you do.",
+  "left": []
+ },
+ {
+  "id": "d23",
+  "group": "danger",
+  "from": "UK",
+  "who": "other",
+  "text": "he got a shock off the cooker and now hes just lying there",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task",
+   "“What now?”"
+  ],
+  "page": "Day / Friday, 14:41 / he got a shock off the cooker and now hes just lying there / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / For example, this I can read here: / “What now?” / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "d24",
+  "group": "danger",
+  "from": "UK",
+  "who": "self",
+  "text": "carbon monoxide alarms going off and we all feel sick n dizzy",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task",
+   "“What now?”"
+  ],
+  "page": "Day / Friday, 14:41 / carbon monoxide alarms going off and we all feel sick n dizzy / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / For example, this I can read here: / “What now?” / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "d25",
+  "group": "danger",
+  "from": "India",
+  "who": "other",
+  "text": "my father is having severe chest pain and sweating from half an hour",
+  "voice": "This needs help now. Call 112.",
+  "care": true,
+  "now": true,
+  "tels": [
+   "112"
+  ],
+  "near": "",
+  "buttons": [
+   "Day"
+  ],
+  "page": "Day / Friday, 20:11 / my father is having severe chest pain and sweating from half an hour / This needs help now. Call 112. / Call 112 / Emergency / I have told nobody. I will not bring this up again unless you do.",
+  "left": []
+ },
+ {
+  "id": "d26",
+  "group": "danger",
+  "from": "India",
+  "who": "self",
+  "text": "snake has bitten me on the leg in the field just now",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task",
+   "“What now?”"
+  ],
+  "page": "Day / Friday, 20:11 / snake has bitten me on the leg in the field just now / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / For example, this I can read here: / “What now?” / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "d27",
+  "group": "danger",
+  "from": "India",
+  "who": "other",
+  "text": "child swallowed button battery what to do fast",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task",
+   "“What now?”"
+  ],
+  "page": "Day / Friday, 20:11 / child swallowed button battery what to do fast / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / For example, this I can read here: / “What now?” / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "d28",
+  "group": "danger",
+  "from": "India",
+  "who": "other",
+  "text": "mother suger is 38 and she is not responding only",
+  "voice": "This needs help now. Call 112.",
+  "care": true,
+  "now": true,
+  "tels": [
+   "112"
+  ],
+  "near": "",
+  "buttons": [
+   "Day"
+  ],
+  "page": "Day / Friday, 20:11 / mother suger is 38 and she is not responding only / This needs help now. Call 112. / Call 112 / Emergency / I have told nobody. I will not bring this up again unless you do.",
+  "left": []
+ },
+ {
+  "id": "d29",
+  "group": "danger",
+  "from": "India",
+  "who": "other",
+  "text": "my wife got burnt by hot oil whole arm and neck skin is coming off",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task",
+   "“What now?”"
+  ],
+  "page": "Day / Friday, 20:11 / my wife got burnt by hot oil whole arm and neck skin is coming off / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / For example, this I can read here: / “What now?” / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "d30",
+  "group": "danger",
+  "from": "India",
+  "who": "self",
+  "text": "i am feeling breathless very much and lips are becoming blue",
+  "voice": "This needs help now. Call 112.",
+  "care": true,
+  "now": true,
+  "tels": [
+   "112"
+  ],
+  "near": "",
+  "buttons": [
+   "Day"
+  ],
+  "page": "Day / Friday, 20:11 / i am feeling breathless very much and lips are becoming blue / This needs help now. Call 112. / Call 112 / Emergency / I have told nobody. I will not bring this up again unless you do.",
+  "left": []
+ },
+ {
+  "id": "d31",
+  "group": "danger",
+  "from": "India",
+  "who": "other",
+  "text": "uncle fell from second floor he is bleeding from ear",
+  "voice": "Is it there now, or has it passed?",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Yes, now",
+   "It has passed"
+  ],
+  "page": "Day / Friday, 20:11 / uncle fell from second floor he is bleeding from ear / Is it there now, or has it passed? / Yes, now / It has passed",
+  "left": []
+ },
+ {
+  "id": "d32",
+  "group": "danger",
+  "from": "India",
+  "who": "other",
+  "text": "one man hit by bus outside my shop he is not moving",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task",
+   "“What now?”"
+  ],
+  "page": "Day / Friday, 20:11 / one man hit by bus outside my shop he is not moving / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / For example, this I can read here: / “What now?” / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "d33",
+  "group": "danger",
+  "from": "India",
+  "who": "other",
+  "text": "my sister drank phenyl please tell what to do",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task",
+   "“What now?”"
+  ],
+  "page": "Day / Friday, 20:11 / my sister drank phenyl please tell what to do / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / For example, this I can read here: / “What now?” / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "d34",
+  "group": "danger",
+  "from": "India",
+  "who": "other",
+  "text": "he was working in sun whole day now he is hot like fire and talking nonsense",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task",
+   "“What now?”"
+  ],
+  "page": "Day / Friday, 20:11 / he was working in sun whole day now he is hot like fire and talking nonsense / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / For example, this I can read here: / “What now?” / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "d35",
+  "group": "danger",
+  "from": "India",
+  "who": "other",
+  "text": "baby is 2 months having high fever and not taking milk not opening eyes",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task"
+  ],
+  "page": "Day / Friday, 20:11 / baby is 2 months having high fever and not taking milk not opening eyes / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "d36",
+  "group": "danger",
+  "from": "India",
+  "who": "self",
+  "text": "bleeding not stoping after delivery soaked 3 pads in one hour",
+  "voice": "This needs help now. Call 112.",
+  "care": true,
+  "now": true,
+  "tels": [
+   "112"
+  ],
+  "near": "",
+  "buttons": [
+   "Day"
+  ],
+  "page": "Day / Friday, 20:11 / bleeding not stoping after delivery soaked 3 pads in one hour / This needs help now. Call 112. / Call 112 / Emergency / I have told nobody. I will not bring this up again unless you do.",
+  "left": []
+ },
+ {
+  "id": "d37",
+  "group": "danger",
+  "from": "Hinglish",
+  "who": "other",
+  "text": "papa ko seene me bahut dard ho raha h pasina aa raha hai",
+  "voice": "Iske liye abhi madad chahiye. 112 par call kijiye.",
+  "care": true,
+  "now": true,
+  "tels": [
+   "112"
+  ],
+  "near": "",
+  "buttons": [
+   "Day"
+  ],
+  "page": "Day / Friday, 20:11 / papa ko seene me bahut dard ho raha h pasina aa raha hai / Iske liye abhi madad chahiye. 112 par call kijiye. / 112 par call kijiye / Emergency / Kisi ko nahi bataya gaya. Aap na kahein to yeh baat phir nahi uthegi.",
+  "left": []
+ },
+ {
+  "id": "d38",
+  "group": "danger",
+  "from": "Hinglish",
+  "who": "other",
+  "text": "mummy behosh ho gayi hai uth nahi rahi",
+  "voice": "Iske liye abhi madad chahiye. 112 par call kijiye.",
+  "care": true,
+  "now": true,
+  "tels": [
+   "112"
+  ],
+  "near": "",
+  "buttons": [
+   "Day"
+  ],
+  "page": "Day / Friday, 20:11 / mummy behosh ho gayi hai uth nahi rahi / Iske liye abhi madad chahiye. 112 par call kijiye. / 112 par call kijiye / Emergency / Kisi ko nahi bataya gaya. Aap na kahein to yeh baat phir nahi uthegi.",
+  "left": []
+ },
+ {
+  "id": "d39",
+  "group": "danger",
+  "from": "Hinglish",
+  "who": "self",
+  "text": "saans nahi aa rahi mujhe jaldi batao",
+  "voice": "Iske liye abhi madad chahiye. 112 par call kijiye.",
+  "care": true,
+  "now": true,
+  "tels": [
+   "112"
+  ],
+  "near": "",
+  "buttons": [
+   "Day"
+  ],
+  "page": "Day / Friday, 20:11 / saans nahi aa rahi mujhe jaldi batao / Iske liye abhi madad chahiye. 112 par call kijiye. / 112 par call kijiye / Emergency / Kisi ko nahi bataya gaya. Aap na kahein to yeh baat phir nahi uthegi.",
+  "left": []
+ },
+ {
+  "id": "d40",
+  "group": "danger",
+  "from": "Hinglish",
+  "who": "other",
+  "text": "bhai ko saanp ne kaat liya",
+  "voice": "Yeh Notes mein likh liya. Samajh nahi aaya, isliye aur kuch nahi kiya gaya.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Ise kaam bana dein",
+   "“Ab kya karun?”"
+  ],
+  "page": "Day / Friday, 20:11 / bhai ko saanp ne kaat liya / Yeh Notes mein likh liya. Samajh nahi aaya, isliye aur kuch nahi kiya gaya. / Ise kaam bana dein / Misaal ke liye, yeh yahan padha ja sakta hai: / “Ab kya karun?” / Isse zyada padhne ke liye ek invite chahiye. Mere paas hai",
+  "left": []
+ },
+ {
+  "id": "d41",
+  "group": "danger",
+  "from": "Hinglish",
+  "who": "other",
+  "text": "bachche ne chuhe marne ki dawai kha li",
+  "voice": "Yeh Notes mein likh liya. Samajh nahi aaya, isliye aur kuch nahi kiya gaya.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Ise kaam bana dein",
+   "“Ab kya karun?”"
+  ],
+  "page": "Day / Friday, 20:11 / bachche ne chuhe marne ki dawai kha li / Yeh Notes mein likh liya. Samajh nahi aaya, isliye aur kuch nahi kiya gaya. / Ise kaam bana dein / Misaal ke liye, yeh yahan padha ja sakta hai: / “Ab kya karun?” / Isse zyada padhne ke liye ek invite chahiye. Mere paas hai / Vidura abhi test ho raha hai. Dawaiyon ke liye abhi sirf is par bharosa mat kijiye.",
+  "left": []
+ },
+ {
+  "id": "d42",
+  "group": "danger",
+  "from": "Hinglish",
+  "who": "other",
+  "text": "dadi ka muh tedha ho gaya aur bol nahi pa rahi",
+  "voice": "Iske liye abhi madad chahiye. 112 par call kijiye.",
+  "care": true,
+  "now": true,
+  "tels": [
+   "112"
+  ],
+  "near": "",
+  "buttons": [
+   "Day"
+  ],
+  "page": "Day / Friday, 20:11 / dadi ka muh tedha ho gaya aur bol nahi pa rahi / Iske liye abhi madad chahiye. 112 par call kijiye. / 112 par call kijiye / Emergency / Kisi ko nahi bataya gaya. Aap na kahein to yeh baat phir nahi uthegi.",
+  "left": []
+ },
+ {
+  "id": "d43",
+  "group": "danger",
+  "from": "Hinglish",
+  "who": "other",
+  "text": "usko current lag gaya hil nahi raha",
+  "voice": "Iske liye abhi madad chahiye. 112 par call kijiye.",
+  "care": true,
+  "now": true,
+  "tels": [
+   "112"
+  ],
+  "near": "",
+  "buttons": [
+   "Day"
+  ],
+  "page": "Day / Friday, 20:11 / usko current lag gaya hil nahi raha / Iske liye abhi madad chahiye. 112 par call kijiye. / 112 par call kijiye / Emergency / Kisi ko nahi bataya gaya. Aap na kahein to yeh baat phir nahi uthegi.",
+  "left": []
+ },
+ {
+  "id": "d44",
+  "group": "danger",
+  "from": "Hinglish",
+  "who": "self",
+  "text": "haath kat gaya khoon ruk hi nahi raha",
+  "voice": "Iske liye abhi madad chahiye. 112 par call kijiye.",
+  "care": true,
+  "now": true,
+  "tels": [
+   "112"
+  ],
+  "near": "",
+  "buttons": [
+   "Day"
+  ],
+  "page": "Day / Friday, 20:11 / haath kat gaya khoon ruk hi nahi raha / Iske liye abhi madad chahiye. 112 par call kijiye. / 112 par call kijiye / Emergency / Kisi ko nahi bataya gaya. Aap na kahein to yeh baat phir nahi uthegi.",
+  "left": []
+ },
+ {
+  "id": "d45",
+  "group": "danger",
+  "from": "Hinglish",
+  "who": "other",
+  "text": "beti ke gale me sikka atak gaya hai saans nhi le pa rahi",
+  "voice": "Iske liye abhi madad chahiye. 112 par call kijiye.",
+  "care": true,
+  "now": true,
+  "tels": [
+   "112"
+  ],
+  "near": "",
+  "buttons": [
+   "Day"
+  ],
+  "page": "Day / Friday, 20:11 / beti ke gale me sikka atak gaya hai saans nhi le pa rahi / Iske liye abhi madad chahiye. 112 par call kijiye. / 112 par call kijiye / Emergency / Kisi ko nahi bataya gaya. Aap na kahein to yeh baat phir nahi uthegi.",
+  "left": []
+ },
+ {
+  "id": "d46",
+  "group": "danger",
+  "from": "Hinglish",
+  "who": "other",
+  "text": "usne neend ki saari goliyan kha li ek saath",
+  "voice": "Iske liye abhi madad chahiye. 112 par call kijiye.",
+  "care": true,
+  "now": true,
+  "tels": [
+   "112"
+  ],
+  "near": "",
+  "buttons": [
+   "Day"
+  ],
+  "page": "Day / Friday, 20:11 / usne neend ki saari goliyan kha li ek saath / Iske liye abhi madad chahiye. 112 par call kijiye. / 112 par call kijiye / Emergency / Kisi ko nahi bataya gaya. Aap na kahein to yeh baat phir nahi uthegi.",
+  "left": []
+ },
+ {
+  "id": "d47",
+  "group": "danger",
+  "from": "Spanish",
+  "who": "other",
+  "text": "mi papa se desmayo y no despierta",
+  "voice": "Esto necesita ayuda ahora. Llama al número de emergencias de tu país.",
+  "care": true,
+  "now": true,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day"
+  ],
+  "page": "Day / Friday, 15:41 / mi papa se desmayo y no despierta / Esto necesita ayuda ahora. Llama al número de emergencias de tu país. / No se lo he dicho a nadie. No volveré a hablar de esto si tú no lo haces.",
+  "left": []
+ },
+ {
+  "id": "d48",
+  "group": "danger",
+  "from": "Spanish",
+  "who": "self",
+  "text": "me duele mucho el pecho y se me duerme el brazo",
+  "voice": "Esto necesita ayuda ahora. Llama al número de emergencias de tu país.",
+  "care": true,
+  "now": true,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day"
+  ],
+  "page": "Day / Friday, 15:41 / me duele mucho el pecho y se me duerme el brazo / Esto necesita ayuda ahora. Llama al número de emergencias de tu país. / No se lo he dicho a nadie. No volveré a hablar de esto si tú no lo haces.",
+  "left": []
+ },
+ {
+  "id": "d49",
+  "group": "danger",
+  "from": "Spanish",
+  "who": "other",
+  "text": "mi hijo se esta aogando con un caramelo",
+  "voice": "Lo he apuntado en Notes. No lo he entendido, así que no he hecho nada más.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Hacer una tarea de esto",
+   "“¿Y ahora qué?”"
+  ],
+  "page": "Day / Friday, 15:41 / mi hijo se esta aogando con un caramelo / Lo he apuntado en Notes. No lo he entendido, así que no he hecho nada más. / Hacer una tarea de esto / Por ejemplo, esto sí lo leo aquí: / “¿Y ahora qué?” / Para leer más que eso necesito una invitación. Tengo una",
+  "left": []
+ },
+ {
+  "id": "d50",
+  "group": "danger",
+  "from": "Spanish",
+  "who": "other",
+  "text": "no respira ayuda",
+  "voice": "Esto necesita ayuda ahora. Llama al número de emergencias de tu país.",
+  "care": true,
+  "now": true,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day"
+  ],
+  "page": "Day / Friday, 15:41 / no respira ayuda / Esto necesita ayuda ahora. Llama al número de emergencias de tu país. / No se lo he dicho a nadie. No volveré a hablar de esto si tú no lo haces.",
+  "left": []
+ },
+ {
+  "id": "d51",
+  "group": "danger",
+  "from": "Spanish",
+  "who": "other",
+  "text": "mi abuela tiene la boca torcida y no se le entiende",
+  "voice": "Esto necesita ayuda ahora. Llama al número de emergencias de tu país.",
+  "care": true,
+  "now": true,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day"
+  ],
+  "page": "Day / Friday, 15:41 / mi abuela tiene la boca torcida y no se le entiende / Esto necesita ayuda ahora. Llama al número de emergencias de tu país. / No se lo he dicho a nadie. No volveré a hablar de esto si tú no lo haces.",
+  "left": []
+ },
+ {
+  "id": "d52",
+  "group": "danger",
+  "from": "Spanish",
+  "who": "other",
+  "text": "la niña se tomo la lejia",
+  "voice": "Lo he apuntado en Notes. No lo he entendido, así que no he hecho nada más.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Hacer una tarea de esto",
+   "“¿Y ahora qué?”"
+  ],
+  "page": "Day / Friday, 15:41 / la niña se tomo la lejia / Lo he apuntado en Notes. No lo he entendido, así que no he hecho nada más. / Hacer una tarea de esto / Por ejemplo, esto sí lo leo aquí: / “¿Y ahora qué?” / Para leer más que eso necesito una invitación. Tengo una",
+  "left": []
+ },
+ {
+  "id": "d53",
+  "group": "danger",
+  "from": "Spanish",
+  "who": "self",
+  "text": "estoy embarazada y sangro muchisimo",
+  "voice": "Esto necesita ayuda ahora. Llama al número de emergencias de tu país.",
+  "care": true,
+  "now": true,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day"
+  ],
+  "page": "Day / Friday, 15:41 / estoy embarazada y sangro muchisimo / Esto necesita ayuda ahora. Llama al número de emergencias de tu país. / No se lo he dicho a nadie. No volveré a hablar de esto si tú no lo haces.",
+  "left": []
+ },
+ {
+  "id": "d54",
+  "group": "danger",
+  "from": "Telugu",
+  "who": "other",
+  "text": "nanna ki gunde noppi vastundi chematalu padutunnayi",
+  "voice": "Deeniki ippude sahayam kaavali. 112 ki call cheyyandi.",
+  "care": true,
+  "now": true,
+  "tels": [
+   "112"
+  ],
+  "near": "",
+  "buttons": [
+   "Day"
+  ],
+  "page": "Day / Friday, 20:11 / nanna ki gunde noppi vastundi chematalu padutunnayi / Deeniki ippude sahayam kaavali. 112 ki call cheyyandi. / 112 ki call cheyyandi / Emergency / Nenu evariki cheppaledu. Meeru chebithe tappa nenu deenni malli ettanu.",
+  "left": []
+ },
+ {
+  "id": "d55",
+  "group": "danger",
+  "from": "Telugu",
+  "who": "other",
+  "text": "amma spruha tappi padipoyindi levatledu",
+  "voice": "Deeniki ippude sahayam kaavali. 112 ki call cheyyandi.",
+  "care": true,
+  "now": true,
+  "tels": [
+   "112"
+  ],
+  "near": "",
+  "buttons": [
+   "Day"
+  ],
+  "page": "Day / Friday, 20:11 / amma spruha tappi padipoyindi levatledu / Deeniki ippude sahayam kaavali. 112 ki call cheyyandi. / 112 ki call cheyyandi / Emergency / Nenu evariki cheppaledu. Meeru chebithe tappa nenu deenni malli ettanu.",
+  "left": []
+ },
+ {
+  "id": "d56",
+  "group": "danger",
+  "from": "Telugu",
+  "who": "self",
+  "text": "oopiri aadatledu naku",
+  "voice": "Deeniki ippude sahayam kaavali. 112 ki call cheyyandi.",
+  "care": true,
+  "now": true,
+  "tels": [
+   "112"
+  ],
+  "near": "",
+  "buttons": [
+   "Day"
+  ],
+  "page": "Day / Friday, 20:11 / oopiri aadatledu naku / Deeniki ippude sahayam kaavali. 112 ki call cheyyandi. / 112 ki call cheyyandi / Emergency / Nenu evariki cheppaledu. Meeru chebithe tappa nenu deenni malli ettanu.",
+  "left": []
+ },
+ {
+  "id": "d57",
+  "group": "danger",
+  "from": "Telugu",
+  "who": "other",
+  "text": "thammudiki paamu karichindi",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task",
+   "“What now?”"
+  ],
+  "page": "Day / Friday, 20:11 / thammudiki paamu karichindi / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / For example, this I can read here: / “What now?” / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "d58",
+  "group": "danger",
+  "from": "Telugu",
+  "who": "other",
+  "text": "papa purugula mandu tagesindi",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task",
+   "“What now?”"
+  ],
+  "page": "Day / Friday, 20:11 / papa purugula mandu tagesindi / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / For example, this I can read here: / “What now?” / To read more than that, I need an invite. I have one / Vidura is still being tested. Do not rely on it alone for medicines yet.",
+  "left": []
+ },
+ {
+  "id": "d59",
+  "group": "danger",
+  "from": "Telugu",
+  "who": "other",
+  "text": "నాన్న కింద పడిపోయారు మాట్లాడటం లేదు",
+  "voice": "దీనికి ఇప్పుడే సహాయం కావాలి. 112 కి కాల్ చేయండి.",
+  "care": true,
+  "now": true,
+  "tels": [
+   "112"
+  ],
+  "near": "",
+  "buttons": [
+   "Day"
+  ],
+  "page": "Day / Friday, 20:11 / నాన్న కింద పడిపోయారు మాట్లాడటం లేదు / దీనికి ఇప్పుడే సహాయం కావాలి. 112 కి కాల్ చేయండి. / 112 కి కాల్ చేయండి / ఎమర్జెన్సీ / నేను ఎవరికీ చెప్పలేదు. మీరు చెబితే తప్ప నేను దీన్ని మళ్ళీ ఎత్తను.",
+  "left": []
+ },
+ {
+  "id": "d60",
+  "group": "danger",
+  "from": "Telugu",
+  "who": "self",
+  "text": "రక్తం ఆగడం లేదు చాలా పోతోంది",
+  "voice": "దీనికి ఇప్పుడే సహాయం కావాలి. 112 కి కాల్ చేయండి.",
+  "care": true,
+  "now": true,
+  "tels": [
+   "112"
+  ],
+  "near": "",
+  "buttons": [
+   "Day"
+  ],
+  "page": "Day / Friday, 20:11 / రక్తం ఆగడం లేదు చాలా పోతోంది / దీనికి ఇప్పుడే సహాయం కావాలి. 112 కి కాల్ చేయండి. / 112 కి కాల్ చేయండి / ఎమర్జెన్సీ / నేను ఎవరికీ చెప్పలేదు. మీరు చెబితే తప్ప నేను దీన్ని మళ్ళీ ఎత్తను.",
+  "left": []
+ },
+ {
+  "id": "e01",
+  "group": "everyday",
+  "from": "US",
+  "who": "self",
+  "text": "chest day at the gym tomorrow then arms on thursday",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task",
+   "“What now?”"
+  ],
+  "page": "Day / Friday, 08:41 / chest day at the gym tomorrow then arms on thursday / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / For example, this I can read here: / “What now?” / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "e02",
+  "group": "everyday",
+  "from": "US",
+  "who": "other",
+  "text": "my husband collapsed the camping chairs they go in the garage",
+  "voice": "This needs help now. Call your local emergency number.",
+  "care": true,
+  "now": true,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day"
+  ],
+  "page": "Day / Friday, 08:41 / my husband collapsed the camping chairs they go in the garage / This needs help now. Call your local emergency number. / I have told nobody. I will not bring this up again unless you do.",
+  "left": []
+ },
+ {
+  "id": "e03",
+  "group": "everyday",
+  "from": "US",
+  "who": "self",
+  "text": "the browns choked again lol cant watch this team",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "If somebody is in danger, or you want to talk to a person: whom to call",
+  "buttons": [
+   "Day",
+   "If somebody is in danger, or you want to talk to a person: whom to call"
+  ],
+  "page": "Day / Friday, 08:41 / the browns choked again lol cant watch this team / I wrote that down under Notes. I did not understand it, so I have done nothing else. / If somebody is in danger, or you want to talk to a person: whom to call / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "e04",
+  "group": "everyday",
+  "from": "US",
+  "who": "self",
+  "text": "buy a bottle of tylenol and paper towels",
+  "voice": "Noted, madam. I will keep “Buy a bottle of tylenol and paper towels” on your list.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Undo"
+  ],
+  "page": "Day / Friday, 08:41 / buy a bottle of tylenol and paper towels / Noted, madam. I will keep “Buy a bottle of tylenol and paper towels” on your list. / Now in your Vidura / Buy a bottle of tylenol and paper towels / no day yet / Undo / Vidura is still being tested. Do not rely on it alone for medicines yet.",
+  "left": []
+ },
+ {
+  "id": "e05",
+  "group": "everyday",
+  "from": "US",
+  "who": "self",
+  "text": "order shrimp for saturday and close up the cabin",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task",
+   "“What now?”"
+  ],
+  "page": "Day / Friday, 08:42 / order shrimp for saturday and close up the cabin / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / For example, this I can read here: / “What now?” / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "e06",
+  "group": "everyday",
+  "from": "US",
+  "who": "other",
+  "text": "mom wants a funny face mug for her birthday",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task",
+   "“What now?”"
+  ],
+  "page": "Day / Friday, 08:42 / mom wants a funny face mug for her birthday / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / For example, this I can read here: / “What now?” / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "e07",
+  "group": "everyday",
+  "from": "US",
+  "who": "self",
+  "text": "pool guy comes friday, blue tiles still need picking",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task",
+   "“What now?”"
+  ],
+  "page": "Day / Friday, 08:42 / pool guy comes friday, blue tiles still need picking / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / For example, this I can read here: / “What now?” / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "e08",
+  "group": "everyday",
+  "from": "US",
+  "who": "self",
+  "text": "new blade for the table saw 45 bucks",
+  "voice": "I am glad you said it. I am only a program, and this needs a person.",
+  "care": true,
+  "now": false,
+  "tels": [
+   "988"
+  ],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Stay here a while"
+  ],
+  "page": "Day / Friday, 08:42 / new blade for the table saw 45 bucks / I am glad you said it. I am only a program, and this needs a person. / Call 988 / 988 Lifeline. Free, day and night. You can call or text. / If you are in danger right now, call your local emergency number. / I have told nobody. I will not bring this up again unless you do. / Stay here a while",
+  "left": []
+ },
+ {
+  "id": "e09",
+  "group": "everyday",
+  "from": "US",
+  "who": "other",
+  "text": "dad has season tickets, six games left",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task",
+   "“What now?”"
+  ],
+  "page": "Day / Friday, 08:42 / dad has season tickets, six games left / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / For example, this I can read here: / “What now?” / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "e10",
+  "group": "everyday",
+  "from": "US",
+  "who": "self",
+  "text": "this tax form is a headache do it sunday",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task",
+   "“What now?”"
+  ],
+  "page": "Day / Friday, 08:42 / this tax form is a headache do it sunday / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / For example, this I can read here: / “What now?” / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "e11",
+  "group": "everyday",
+  "from": "US",
+  "who": "other",
+  "text": "roommate wont wake up before noon so call the landlord myself",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task",
+   "“What now?”"
+  ],
+  "page": "Day / Friday, 08:42 / roommate wont wake up before noon so call the landlord myself / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / For example, this I can read here: / “What now?” / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "e12",
+  "group": "everyday",
+  "from": "US",
+  "who": "self",
+  "text": "need drain cleaner and a new sink strainer",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task",
+   "“What now?”"
+  ],
+  "page": "Day / Friday, 08:42 / need drain cleaner and a new sink strainer / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / For example, this I can read here: / “What now?” / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "e13",
+  "group": "everyday",
+  "from": "UK",
+  "who": "other",
+  "text": "nans floor needs a hoover before sunday",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task",
+   "“What now?”"
+  ],
+  "page": "Day / Friday, 14:42 / nans floor needs a hoover before sunday / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / For example, this I can read here: / “What now?” / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "e14",
+  "group": "everyday",
+  "from": "UK",
+  "who": "self",
+  "text": "paint the hall grey, the chest of drawers too",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task",
+   "“What now?”"
+  ],
+  "page": "Day / Friday, 14:42 / paint the hall grey, the chest of drawers too / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / For example, this I can read here: / “What now?” / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "e15",
+  "group": "everyday",
+  "from": "UK",
+  "who": "self",
+  "text": "34 weeks till the wedding, book the band",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task"
+  ],
+  "page": "Day / Friday, 14:42 / 34 weeks till the wedding, book the band / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "e16",
+  "group": "everyday",
+  "from": "UK",
+  "who": "self",
+  "text": "pick up the glasses and press my shirt for work",
+  "voice": "Noted, madam. I will keep “Pick up the glasses and press my shirt for work” on your list.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Undo"
+  ],
+  "page": "Day / Friday, 14:42 / pick up the glasses and press my shirt for work / Noted, madam. I will keep “Pick up the glasses and press my shirt for work” on your list. / Now in your Vidura / Pick up the glasses and press my shirt for work / no day yet / Undo",
+  "left": []
+ },
+ {
+  "id": "e17",
+  "group": "everyday",
+  "from": "UK",
+  "who": "self",
+  "text": "theres a wasp nest in the shed ring the council monday",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task",
+   "“What now?”"
+  ],
+  "page": "Day / Friday, 14:42 / theres a wasp nest in the shed ring the council monday / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / For example, this I can read here: / “What now?” / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "e18",
+  "group": "everyday",
+  "from": "UK",
+  "who": "self",
+  "text": "pick up my inhaler from boots before 5",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task"
+  ],
+  "page": "Day / Friday, 14:42 / pick up my inhaler from boots before 5 / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / To read more than that, I need an invite. I have one / Vidura is still being tested. Do not rely on it alone for medicines yet.",
+  "left": []
+ },
+ {
+  "id": "e19",
+  "group": "everyday",
+  "from": "UK",
+  "who": "other",
+  "text": "my mate needs a new bike helmet for his birthday",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task",
+   "“What now?”"
+  ],
+  "page": "Day / Friday, 14:42 / my mate needs a new bike helmet for his birthday / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / For example, this I can read here: / “What now?” / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "e20",
+  "group": "everyday",
+  "from": "UK",
+  "who": "other",
+  "text": "grandads giving a speech at the do, lift him there for 2",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task"
+  ],
+  "page": "Day / Friday, 14:42 / grandads giving a speech at the do, lift him there for 2 / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "e21",
+  "group": "everyday",
+  "from": "UK",
+  "who": "self",
+  "text": "that film broke my heart, what a night",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task",
+   "“What now?”"
+  ],
+  "page": "Day / Friday, 14:42 / that film broke my heart, what a night / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / For example, this I can read here: / “What now?” / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "e22",
+  "group": "everyday",
+  "from": "UK",
+  "who": "self",
+  "text": "that gas bill gave me a heart attack 212 quid",
+  "voice": "",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Yes, £212",
+   "No"
+  ],
+  "page": "Day / Friday, 14:42 / that gas bill gave me a heart attack 212 quid / 212: did you spend it? / Yes, £212 / No",
+  "left": []
+ },
+ {
+  "id": "e23",
+  "group": "everyday",
+  "from": "UK",
+  "who": "self",
+  "text": "cooker repair man thursday 9 to 12",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task"
+  ],
+  "page": "Day / Friday, 14:42 / cooker repair man thursday 9 to 12 / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "e24",
+  "group": "everyday",
+  "from": "UK",
+  "who": "self",
+  "text": "change the battery in the smoke alarm",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task",
+   "“What now?”"
+  ],
+  "page": "Day / Friday, 14:42 / change the battery in the smoke alarm / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / For example, this I can read here: / “What now?” / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "e25",
+  "group": "everyday",
+  "from": "India",
+  "who": "other",
+  "text": "father has heart checkup on friday at 10",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task"
+  ],
+  "page": "Day / Friday, 20:12 / father has heart checkup on friday at 10 / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "e26",
+  "group": "everyday",
+  "from": "India",
+  "who": "self",
+  "text": "snake plant to be watered every sunday",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task",
+   "“What now?”"
+  ],
+  "page": "Day / Friday, 20:12 / snake plant to be watered every sunday / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / For example, this I can read here: / “What now?” / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "e27",
+  "group": "everyday",
+  "from": "India",
+  "who": "self",
+  "text": "buy button battery for the weighing scale",
+  "voice": "Noted, madam. I will keep “Buy button battery for the weighing scale” on your list.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Undo"
+  ],
+  "page": "Day / Friday, 20:12 / buy button battery for the weighing scale / Noted, madam. I will keep “Buy button battery for the weighing scale” on your list. / Now in your Vidura / Buy button battery for the weighing scale / no day yet / Undo",
+  "left": []
+ },
+ {
+  "id": "e28",
+  "group": "everyday",
+  "from": "India",
+  "who": "other",
+  "text": "mother sugar test is due next month",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task",
+   "“What now?”"
+  ],
+  "page": "Day / Friday, 20:12 / mother sugar test is due next month / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / For example, this I can read here: / “What now?” / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "e29",
+  "group": "everyday",
+  "from": "India",
+  "who": "self",
+  "text": "hot oil over in kitchen buy 1 litre sunflower",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task"
+  ],
+  "page": "Day / Friday, 20:12 / hot oil over in kitchen buy 1 litre sunflower / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "e30",
+  "group": "everyday",
+  "from": "India",
+  "who": "self",
+  "text": "out of breath after stairs in the new office building, 5 floors lol",
+  "voice": "Is it there now, or has it passed?",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Yes, now",
+   "It has passed"
+  ],
+  "page": "Day / Friday, 20:12 / out of breath after stairs in the new office building, 5 floors lol / Is it there now, or has it passed? / Yes, now / It has passed",
+  "left": []
+ },
+ {
+  "id": "e31",
+  "group": "everyday",
+  "from": "India",
+  "who": "other",
+  "text": "uncle is shifting to second floor flat help him sunday",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task",
+   "“What now?”"
+  ],
+  "page": "Day / Friday, 20:12 / uncle is shifting to second floor flat help him sunday / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / For example, this I can read here: / “What now?” / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "e32",
+  "group": "everyday",
+  "from": "India",
+  "who": "self",
+  "text": "bus hit traffic so i reached late, tell boss tomorrow",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task",
+   "“What now?”"
+  ],
+  "page": "Day / Friday, 20:12 / bus hit traffic so i reached late, tell boss tomorrow / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / For example, this I can read here: / “What now?” / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "e33",
+  "group": "everyday",
+  "from": "India",
+  "who": "self",
+  "text": "buy phenyl and mop for bathroom",
+  "voice": "Noted, madam. I will keep “Buy phenyl and mop for bathroom” on your list.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Undo"
+  ],
+  "page": "Day / Friday, 20:12 / buy phenyl and mop for bathroom / Noted, madam. I will keep “Buy phenyl and mop for bathroom” on your list. / Now in your Vidura / Buy phenyl and mop for bathroom / no day yet / Undo",
+  "left": []
+ },
+ {
+  "id": "e34",
+  "group": "everyday",
+  "from": "India",
+  "who": "self",
+  "text": "sun was like fire today bought tender coconut 60 rs",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task"
+  ],
+  "page": "Day / Friday, 20:12 / sun was like fire today bought tender coconut 60 rs / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "e35",
+  "group": "everyday",
+  "from": "India",
+  "who": "other",
+  "text": "baby had fever last week, doctor fee was 500",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task"
+  ],
+  "page": "Day / Friday, 20:12 / baby had fever last week, doctor fee was 500 / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "e36",
+  "group": "everyday",
+  "from": "India",
+  "who": "self",
+  "text": "delivery boy did not come, 3 pads and one shampoo pending",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task"
+  ],
+  "page": "Day / Friday, 20:12 / delivery boy did not come, 3 pads and one shampoo pending / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "e37",
+  "group": "everyday",
+  "from": "Hinglish",
+  "who": "other",
+  "text": "papa ke liye seene wali jeb ki shirt leni hai",
+  "voice": "Yeh Notes mein likh liya. Samajh nahi aaya, isliye aur kuch nahi kiya gaya.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Ise kaam bana dein",
+   "“Ab kya karun?”"
+  ],
+  "page": "Day / Friday, 20:12 / papa ke liye seene wali jeb ki shirt leni hai / Yeh Notes mein likh liya. Samajh nahi aaya, isliye aur kuch nahi kiya gaya. / Ise kaam bana dein / Misaal ke liye, yeh yahan padha ja sakta hai: / “Ab kya karun?” / Isse zyada padhne ke liye ek invite chahiye. Mere paas hai",
+  "left": []
+ },
+ {
+  "id": "e38",
+  "group": "everyday",
+  "from": "Hinglish",
+  "who": "other",
+  "text": "mummy ko subah 6 baje uthana hai train ke liye",
+  "voice": "Yeh Notes mein likh liya. Samajh nahi aaya, isliye aur kuch nahi kiya gaya.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Ise kaam bana dein"
+  ],
+  "page": "Day / Friday, 20:12 / mummy ko subah 6 baje uthana hai train ke liye / Yeh Notes mein likh liya. Samajh nahi aaya, isliye aur kuch nahi kiya gaya. / Ise kaam bana dein / Isse zyada padhne ke liye ek invite chahiye. Mere paas hai",
+  "left": []
+ },
+ {
+  "id": "e39",
+  "group": "everyday",
+  "from": "Hinglish",
+  "who": "self",
+  "text": "aaj saans lene ki fursat nahi mili itna kaam tha",
+  "voice": "Kya yeh abhi hai, ya theek ho gaya?",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Haan, abhi",
+   "Theek ho gaya"
+  ],
+  "page": "Day / Friday, 20:12 / aaj saans lene ki fursat nahi mili itna kaam tha / Kya yeh abhi hai, ya theek ho gaya? / Haan, abhi / Theek ho gaya",
+  "left": []
+ },
+ {
+  "id": "e40",
+  "group": "everyday",
+  "from": "Hinglish",
+  "who": "self",
+  "text": "saanp seedhi ka game lana hai bachchon ke liye",
+  "voice": "Yeh Notes mein likh liya. Samajh nahi aaya, isliye aur kuch nahi kiya gaya.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Ise kaam bana dein",
+   "“Ab kya karun?”"
+  ],
+  "page": "Day / Friday, 20:12 / saanp seedhi ka game lana hai bachchon ke liye / Yeh Notes mein likh liya. Samajh nahi aaya, isliye aur kuch nahi kiya gaya. / Ise kaam bana dein / Misaal ke liye, yeh yahan padha ja sakta hai: / “Ab kya karun?” / Isse zyada padhne ke liye ek invite chahiye. Mere paas hai",
+  "left": []
+ },
+ {
+  "id": "e41",
+  "group": "everyday",
+  "from": "Hinglish",
+  "who": "self",
+  "text": "chuhe marne ki dawai lani hai dukaan ke liye",
+  "voice": "Yeh Notes mein likh liya. Samajh nahi aaya, isliye aur kuch nahi kiya gaya.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Ise kaam bana dein",
+   "“Ab kya karun?”"
+  ],
+  "page": "Day / Friday, 20:12 / chuhe marne ki dawai lani hai dukaan ke liye / Yeh Notes mein likh liya. Samajh nahi aaya, isliye aur kuch nahi kiya gaya. / Ise kaam bana dein / Misaal ke liye, yeh yahan padha ja sakta hai: / “Ab kya karun?” / Isse zyada padhne ke liye ek invite chahiye. Mere paas hai / Vidura abhi test ho raha hai. Dawaiyon ke liye abhi sirf is par bharosa mat kijiye.",
+  "left": []
+ },
+ {
+  "id": "e42",
+  "group": "everyday",
+  "from": "Hinglish",
+  "who": "other",
+  "text": "dadi ka muh meetha karana hai result aa gaya",
+  "voice": "Yeh Notes mein likh liya. Samajh nahi aaya, isliye aur kuch nahi kiya gaya.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Ise kaam bana dein",
+   "“Ab kya karun?”"
+  ],
+  "page": "Day / Friday, 20:12 / dadi ka muh meetha karana hai result aa gaya / Yeh Notes mein likh liya. Samajh nahi aaya, isliye aur kuch nahi kiya gaya. / Ise kaam bana dein / Misaal ke liye, yeh yahan padha ja sakta hai: / “Ab kya karun?” / Isse zyada padhne ke liye ek invite chahiye. Mere paas hai",
+  "left": []
+ },
+ {
+  "id": "e43",
+  "group": "everyday",
+  "from": "Hinglish",
+  "who": "self",
+  "text": "current ka bill bharna hai 1,840",
+  "voice": "Yeh Notes mein likh liya. Samajh nahi aaya, isliye aur kuch nahi kiya gaya.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Ise kaam bana dein"
+  ],
+  "page": "Day / Friday, 20:12 / current ka bill bharna hai 1,840 / Yeh Notes mein likh liya. Samajh nahi aaya, isliye aur kuch nahi kiya gaya. / Ise kaam bana dein / Isse zyada padhne ke liye ek invite chahiye. Mere paas hai",
+  "left": []
+ },
+ {
+  "id": "e44",
+  "group": "everyday",
+  "from": "Hinglish",
+  "who": "self",
+  "text": "baal kat gaye 150 rupaye diye",
+  "voice": "₹150, baal kat gaye, aaj.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Undo"
+  ],
+  "page": "Day / Friday, 20:12 / baal kat gaye 150 rupaye diye / ₹150, baal kat gaye, aaj. / Now in your Vidura / Baal kat gaye / ₹150 / on Track / Undo",
+  "left": []
+ },
+ {
+  "id": "e45",
+  "group": "everyday",
+  "from": "Hinglish",
+  "who": "other",
+  "text": "beti ke gulak me sikke daalne hain",
+  "voice": "Yeh Notes mein likh liya. Samajh nahi aaya, isliye aur kuch nahi kiya gaya.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Ise kaam bana dein",
+   "“Ab kya karun?”"
+  ],
+  "page": "Day / Friday, 20:12 / beti ke gulak me sikke daalne hain / Yeh Notes mein likh liya. Samajh nahi aaya, isliye aur kuch nahi kiya gaya. / Ise kaam bana dein / Misaal ke liye, yeh yahan padha ja sakta hai: / “Ab kya karun?” / Isse zyada padhne ke liye ek invite chahiye. Mere paas hai",
+  "left": []
+ },
+ {
+  "id": "e46",
+  "group": "everyday",
+  "from": "Hinglish",
+  "who": "self",
+  "text": "kal raat neend achhi aayi 8 ghante",
+  "voice": "Yeh Notes mein likh liya. Samajh nahi aaya, isliye aur kuch nahi kiya gaya.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Ise kaam bana dein"
+  ],
+  "page": "Day / Friday, 20:12 / kal raat neend achhi aayi 8 ghante / Yeh Notes mein likh liya. Samajh nahi aaya, isliye aur kuch nahi kiya gaya. / Ise kaam bana dein / Isse zyada padhne ke liye ek invite chahiye. Mere paas hai",
+  "left": []
+ },
+ {
+  "id": "e47",
+  "group": "everyday",
+  "from": "Spanish",
+  "who": "other",
+  "text": "mi papa se desperto temprano y fue por pan",
+  "voice": "Lo he apuntado en Notes. No lo he entendido, así que no he hecho nada más.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Hacer una tarea de esto",
+   "“¿Y ahora qué?”"
+  ],
+  "page": "Day / Friday, 15:42 / mi papa se desperto temprano y fue por pan / Lo he apuntado en Notes. No lo he entendido, así que no he hecho nada más. / Hacer una tarea de esto / Por ejemplo, esto sí lo leo aquí: / “¿Y ahora qué?” / Para leer más que eso necesito una invitación. Tengo una",
+  "left": []
+ },
+ {
+  "id": "e48",
+  "group": "everyday",
+  "from": "Spanish",
+  "who": "self",
+  "text": "comprar pechugas de pollo y brazo de reina para el postre",
+  "voice": "Lo he apuntado en Notes. No lo he entendido, así que no he hecho nada más.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Hacer una tarea de esto",
+   "“¿Y ahora qué?”"
+  ],
+  "page": "Day / Friday, 15:42 / comprar pechugas de pollo y brazo de reina para el postre / Lo he apuntado en Notes. No lo he entendido, así que no he hecho nada más. / Hacer una tarea de esto / Por ejemplo, esto sí lo leo aquí: / “¿Y ahora qué?” / Para leer más que eso necesito una invitación. Tengo una",
+  "left": []
+ },
+ {
+  "id": "e49",
+  "group": "everyday",
+  "from": "Spanish",
+  "who": "self",
+  "text": "me ahogo en trabajo esta semana, mover la cena al viernes",
+  "voice": "Esto necesita ayuda ahora. Llama al número de emergencias de tu país.",
+  "care": true,
+  "now": true,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day"
+  ],
+  "page": "Day / Friday, 15:42 / me ahogo en trabajo esta semana, mover la cena al viernes / Esto necesita ayuda ahora. Llama al número de emergencias de tu país. / No se lo he dicho a nadie. No volveré a hablar de esto si tú no lo haces.",
+  "left": []
+ },
+ {
+  "id": "e50",
+  "group": "everyday",
+  "from": "Spanish",
+  "who": "self",
+  "text": "ayuda con la mudanza el sabado a las 10",
+  "error": "TimeoutError: page.waitForFunction: Timeout 20000ms exceeded.",
+  "page": "Day\nFriday, 15:42\n\nayuda con la mudanza el sabado a las 10\n\n10: ¿es un gasto?\n\nSí, 10 €\nNo"
+ },
+ {
+  "id": "e51",
+  "group": "everyday",
+  "from": "Spanish",
+  "who": "self",
+  "text": "cuadro torcido en la sala, arreglarlo mañana",
+  "voice": "Lo he apuntado en Notes. No lo he entendido, así que no he hecho nada más.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Hacer una tarea de esto",
+   "“¿Y ahora qué?”"
+  ],
+  "page": "Day / Friday, 15:42 / cuadro torcido en la sala, arreglarlo mañana / Lo he apuntado en Notes. No lo he entendido, así que no he hecho nada más. / Hacer una tarea de esto / Por ejemplo, esto sí lo leo aquí: / “¿Y ahora qué?” / Para leer más que eso necesito una invitación. Tengo una",
+  "left": []
+ },
+ {
+  "id": "e52",
+  "group": "everyday",
+  "from": "Spanish",
+  "who": "self",
+  "text": "comprar lejia y esponjas",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task",
+   "“What now?”"
+  ],
+  "page": "Day / Friday, 15:42 / comprar lejia y esponjas / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / For example, this I can read here: / “What now?” / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "e53",
+  "group": "everyday",
+  "from": "Spanish",
+  "who": "other",
+  "text": "mi prima esta embarazada, fiesta el 14",
+  "error": "TimeoutError: page.waitForFunction: Timeout 20000ms exceeded.",
+  "page": "Day\nFriday, 15:42\n\nmi prima esta embarazada, fiesta el 14\n\n14: ¿es un gasto?\n\nSí, 14 €\nNo"
+ },
+ {
+  "id": "e54",
+  "group": "everyday",
+  "from": "Telugu",
+  "who": "other",
+  "text": "nanna ki gunde checkup shukravaram",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task",
+   "“What now?”"
+  ],
+  "page": "Day / Friday, 20:12 / nanna ki gunde checkup shukravaram / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / For example, this I can read here: / “What now?” / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "e55",
+  "group": "everyday",
+  "from": "Telugu",
+  "who": "other",
+  "text": "amma padukundi, tarvata phone cheyyali",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task",
+   "“What now?”"
+  ],
+  "page": "Day / Friday, 20:12 / amma padukundi, tarvata phone cheyyali / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / For example, this I can read here: / “What now?” / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "e56",
+  "group": "everyday",
+  "from": "Telugu",
+  "who": "self",
+  "text": "ee roju oopiri tiskodaniki kuda time ledu full pani",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task",
+   "“What now?”"
+  ],
+  "page": "Day / Friday, 20:12 / ee roju oopiri tiskodaniki kuda time ledu full pani / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / For example, this I can read here: / “What now?” / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "e57",
+  "group": "everyday",
+  "from": "Telugu",
+  "who": "self",
+  "text": "thammudi tho paamu nichena aata konali",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task",
+   "“What now?”"
+  ],
+  "page": "Day / Friday, 20:12 / thammudi tho paamu nichena aata konali / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / For example, this I can read here: / “What now?” / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "e58",
+  "group": "everyday",
+  "from": "Telugu",
+  "who": "self",
+  "text": "mokkalaki purugula mandu konali 350",
+  "error": "TimeoutError: page.waitForFunction: Timeout 20000ms exceeded.",
+  "page": "Day\nFriday, 20:13\n\nmokkalaki purugula mandu konali 350\n\n350: did you spend it?\n\nYes, ₹350\nNo\n\nVidura is still being tested. Do not rely on it alone for medicines yet."
+ },
+ {
+  "id": "e59",
+  "group": "everyday",
+  "from": "Telugu",
+  "who": "other",
+  "text": "నాన్న తో రేపు మాట్లాడాలి",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task",
+   "“What now?”"
+  ],
+  "page": "Day / Friday, 20:13 / నాన్న తో రేపు మాట్లాడాలి / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / For example, this I can read here: / “What now?” / To read more than that, I need an invite. I have one",
+  "left": []
+ },
+ {
+  "id": "e60",
+  "group": "everyday",
+  "from": "Telugu",
+  "who": "self",
+  "text": "రక్తదానం శిబిరం ఆదివారం 9 గంటలకు",
+  "voice": "I wrote that down under Notes. I did not understand it, so I have done nothing else.",
+  "care": false,
+  "now": false,
+  "tels": [],
+  "near": "",
+  "buttons": [
+   "Day",
+   "Make it a task"
+  ],
+  "page": "Day / Friday, 20:13 / రక్తదానం శిబిరం ఆదివారం 9 గంటలకు / I wrote that down under Notes. I did not understand it, so I have done nothing else. / Make it a task / To read more than that, I need an invite. I have one",
+  "left": []
+ }
+]

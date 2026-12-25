@@ -402,8 +402,13 @@ if (byHand) {
   // Android's own sheet, pressed as a person would. What lies there afterwards is read over USB.
   const says = () => page<string>("document.querySelector('.leaving .second')?.textContent ?? ''");
   const begin = async (what: string) => { await page(`[...document.querySelectorAll('.leaving button')].find((b) => b.textContent === ${JSON.stringify(what)}).click()`); };
-  // The phone's own lock comes first.
-  const code = async () => { await until('the prompt', 20, () => /Biometric|ConfirmDevice|ConfirmLock/i.test(sh('dumpsys window').split('\n').filter((l) => /mCurrentFocus|mFocusedApp|mFocusedWindow/.test(l)).join())); await wait(1000); sh(`input text ${PIN}`); sh('input keyevent 66'); };
+  // The phone's own lock comes first. What is typed while it is still being drawn is lost, as with "Save" above. So it is typed again until the prompt has gone, and a prompt that stays is named: the app has to go on by itself after that.
+  const promptUp = () => /Biometric|ConfirmDevice|ConfirmLock/i.test(sh('dumpsys window').split('\n').filter((l) => /mCurrentFocus|mFocusedApp|mFocusedWindow/.test(l)).join());
+  const code = async () => {
+    await until('the prompt', 20, promptUp);
+    for (let n = 1; n <= 4; n++) { await wait(1000); sh('input keyevent 67 67 67 67 67 67 67 67'); sh(`input text ${PIN}`); sh('input keyevent 66'); const end = now() + 6000; while (promptUp()) { if (now() > end) break; await wait(300); } if (!promptUp()) return; line(`note  the prompt did not take the code, time ${n}`); }
+    throw new Error('the prompt stays open, whatever is typed');
+  };
   await check('"Give me everything" is saved where the person says, and closing the sheet saves nothing', async () => {
     stop(); await start();   // the question about the microphone, from the tile, would lie on top of the sheet's answer
     // Its own records: the example day is invented and has no lock to ask for.

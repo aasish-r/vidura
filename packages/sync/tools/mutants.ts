@@ -146,6 +146,7 @@ export const MUTANTS: Mutant[] = [
   m('crypto', RING, 'a kept key is the one that the ring names', 'return equal(commitTo(s.ring, s.epoch, key), s.commit) ? key : undefined } catch', 'return key } catch'),
   m('account', ACCOUNT, 'a kept file that did not come is no other key', 'async #fits(r: Ring): Promise<boolean> {\n    await kem(); ', 'async #fits(r: Ring): Promise<boolean> {\n    '),
   m('account', ACCOUNT, 'a kept key is used, and the wrap is not opened at every start', 'key = slot && keptKey(ring, h, slot)', 'key = undefined as Bytes | undefined'),
+  m('account', ACCOUNT, 'an app that wakes does not ask for its vault beside itself', 'if (this.#beginning?.code === code) return this.#beginning.done;', ''),
   m('account', ACCOUNT, 'a new device joins only the vault it was shown', "if (got.vault.ring !== ring || (sealedRing && got.sealed?.ring !== sealedRing)) throw new LinkFailed('another vault');", ''),
   m('account', LINK, 'not even half a secret leaves the device', "derive(secret, 'vidura/1/lookup').slice(0, 16)", 'secret.slice(0, 16)'),
   // ---- the server in memory, which plays the Worker's part ----

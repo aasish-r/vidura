@@ -109,17 +109,7 @@ export async function program(at: string, pauses = [500, 2000]): Promise<WebAsse
   for (const pause of [...pauses, undefined]) try { return await WebAssembly.compileStreaming(fetch(at, { credentials: 'same-origin' })); } catch (e) { if (pause === undefined) throw e; await new Promise((r) => { setTimeout(r, pause); }); }
   throw new Error('no program');
 }
-/** A little room, kept by a file that holds nothing: for the one line that has to be written also when the disk is full. Only while holding the lock. */
-const ROOM = 'room', ROOMY = 1 << 19;
-export const room = {
-  /** false: there is no place for it now. What was there of it stays. */
-  async keep(): Promise<boolean> {
-    const file = await (await navigator.storage.getDirectory()).getFileHandle(ROOM, { create: true }), on = await file.createSyncAccessHandle();
-    // Not zeros, because a disk may keep those for nothing.
-    try { const some = crypto.getRandomValues(new Uint8Array(1 << 16)); for (let at = on.getSize(); at < ROOMY; at += some.length) if (on.write(some, { at }) < some.length) return false; on.flush(); return true; } catch { return false; } finally { on.close(); }
-  },
-  async give(): Promise<void> { await (await navigator.storage.getDirectory()).removeEntry(ROOM).catch((e: unknown) => { if ((e as Error).name !== 'NotFoundError') throw e; }); },
-};
+
 
 /** Does this window have private storage at all? A private window in Safari and Firefox does not. */
 export const hasStorage = async (): Promise<boolean> => { try { await navigator.storage.getDirectory(); return true; } catch { return false; } };

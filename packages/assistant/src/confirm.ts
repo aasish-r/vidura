@@ -46,7 +46,7 @@ export function offLine(d: Deed, thing: string, h: Speaker, v: Voice): string {
 }
 export const dayIn = (h: Speaker, v: Voice) => (x: Day): string => { const other = x.slice(0, 4) !== h.me.today.slice(0, 4); return v.other ? new Intl.DateTimeFormat(v.other, { weekday: 'short', day: 'numeric', month: 'short', ...(other ? { year: 'numeric' as const } : {}), timeZone: 'UTC' }).format(new Date(`${x}T00:00:00Z`)) : `${h.f.day(x)}${other && !/\d{4}/.test(h.f.day(x)) ? ` ${x.slice(0, 4)}` : ''}`; };   // another year is always written
 /** Every line that names an hour of a medicine names its first ring too, where that is not the next one, and an end that stands. */
-export const ringsSay = (all: Rings[] | undefined, h: Speaker, v: Voice): string => { const day = dayIn(h, v), quiet = { ...v, address: '' }; return [...new Set((all ?? []).flatMap((r) => [...(r.often ? [cap(say('ringsOnly', { days: daysText(onDays({ do: 'task', what: '', repeat: 'daily', when: {} }, r.often), h, quiet) }, quiet))] : []), ...(r.next ? [say('ringsAgain', { next: day(r.next) }, quiet)] : []), ...(r.last ? [say('lastIs', { day: day(r.last) }, quiet)] : [])]))].join(' '); };
+export const ringsSay = (all: Rings[] | undefined, h: Speaker, v: Voice): string => { const day = dayIn(h, v), quiet = { ...v, address: '' }; return [...new Set((all ?? []).flatMap((r) => [...(r.often ? [cap(say('ringsOnly', { days: daysText(onDays({ do: 'task', what: '', repeat: 'daily', when: {} }, r.often), h, quiet) }, quiet))] : []), ...(r.next ? [say('ringsAgain', { next: day(r.next) }, quiet)] : []), ...(r.today ? [say('todayAt', { at: h.f.clock(r.today) }, quiet)] : []), ...(r.last ? [say('lastIs', { day: day(r.last) }, quiet)] : [])]))].join(' '); };
 /** Nothing about a body, a debt or a loss carries the address. */
 const PLAIN = new Set(['log', 'track', 'borrow', 'forget', 'words', 'note']);
 export const plainVoice = (v: Voice): Voice => ({ ...v, address: '' });
@@ -103,7 +103,7 @@ function done(deeds: Deed[], h: Speaker, v: Voice, untold?: string): string {
     case 'lend': return who ? say('owedToYou', { who: cap(who), amount }, v) : say('owedToYouBare', { amount }, v);
     case 'borrow': return d.part && who ? say('partTheirs', { who: cap(who), amount }, v) : who ? say('youOwe', { who: cap(who), amount }, v) : say('youOweBare', { amount }, v);
     case 'task': case 'event': {
-      const thing = cap([(d.dose || d.what).trim(), amount].filter(Boolean).join(', '));                 // "The electricity bill, ₹1,814": a sum that was said is said again
+      const thing = cap([(d.dose || d.what).trim(), amount, d.work?.text ?? ''].filter(Boolean).join(', '));                 // "The electricity bill, ₹1,814": a sum that was said is said again
       if (d.when.at && hasDays(d)) return say('thingOn', { thing, days: daysText(d, h, v), time: h.f.clock(d.when.at) }, v);
       if (d.dose && !d.repeat && !d.days && d.when.day && d.when.at) return say('onceDose', { thing, when }, v);
       if (d.dose && d.repeat === 'daily' && d.when.at) return say('tablet', { thing, time: h.f.clock(d.when.at) }, v);
@@ -118,6 +118,7 @@ function done(deeds: Deed[], h: Speaker, v: Voice, untold?: string): string {
     case 'track': return say('counting', { thing }, v);
     case 'goal': if (d.repeat && d.money) return say('goalDeposit', { thing, amount, often: abroad(OFTEN_ABROAD, d.repeat, v.other) ?? OFTEN[v.lang === 'hi' ? 'hi' : 'en'][d.repeat], day: whenText({ day: d.when.day }, h, v) }, v); return amount ? (when ? say('goal', { thing, amount, day: when }, v) : say('goalNoDay', { thing, amount }, v)) : say('goalNoAmount', { thing }, v);
     case 'remember': return say('remembered', {}, v);
+    case 'who_is': return say(d.what ? 'whoNoted' : 'kept', { name: d.who?.name ?? '' }, v);
     case 'address': return say('addressed', {}, v);
     case 'correct': return d.who?.self ? say('correctedSelf', {}, v) : say('corrected', { now: described(d, h, v) || thing }, v);
     case 'forget': return say('forgotten', {}, v);

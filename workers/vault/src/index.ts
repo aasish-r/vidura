@@ -2,7 +2,7 @@
 // opened, so that a stranger with a loop reaches no vault and writes no row. Everything about one person is in vault.ts.
 import { b64, inviteCodeHash, isVaultId, makeVaultId, newInviteCode, newSession, packRing, sessionOf, unb64 } from '@vidura/crypto/server';
 import { decode } from '@vidura/sync/cbor';
-import { type In, LIVE, OPEN, type Out, TIMES, isCall } from '@vidura/sync/protocol';
+import { type In, LIVE, OPEN, OPENS, type Out, TIMES, isCall } from '@vidura/sync/protocol';
 import { takeRings } from '@vidura/sync/server';
 import { log, mac, marked, same, where } from '@vidura/server';
 import { Refused, Status, WHY, answer, body, read, told } from './answer.ts';
@@ -79,7 +79,7 @@ const open: { [K in Open]: (m: In<K>, env: Env) => Promise<Out<K>> } = {
     // The invite is spent only once everything else is known to be right.
     if (!await doorOf(env).redeem(inviteCodeHash(m.code), unb64(vault.ring))) throw new Refused('code');
     const id = makeVaultId(idKey(env), vault.ring);
-    const made = await vaultOf(env, id).begin({ changes: m.ring, ring: packRing(slim(vault)) }, { changes: m.sealed, ring: sealed && packRing(slim(sealed)) });
+    const made = await vaultOf(env, id).begin({ changes: m.ring, ring: packRing(slim(vault)) }, { changes: m.sealed, ring: sealed && packRing(slim(sealed)) }, await doorOf(env).opensOf(inviteCodeHash(m.code)));
     // The door learns that one more came, and which word the owner gave that batch of invites. A lost answer that is asked for again counts once.
     if (made && !await doorOf(env).came(inviteCodeHash(m.code))) await vaultOf(env, id).uncounted();
     return { vault: id };
@@ -125,9 +125,9 @@ async function invites(req: Request, env: Env): Promise<Response> {
   if (!await holds(env, req.headers.get('x-owner'), env.OWNER_KEY)) throw new Status(404);
   let m: unknown;
   try { m = decode(await body(req, 100)); } catch { throw new Refused('bad'); }
-  const { count, days, how = '' } = (m ?? {}) as Record<string, unknown>, whole = (v: unknown, max: number): v is number => Number.isInteger(v) && (v as number) > 0 && (v as number) <= max;
-  if (!whole(count, 50) || !whole(days, 60) || typeof how !== 'string' || !/^[a-z]{0,20}$/.test(how)) throw new Refused('bad');
+  const { count, days, how = '', opens = [] } = (m ?? {}) as Record<string, unknown>, whole = (v: unknown, max: number): v is number => Number.isInteger(v) && (v as number) > 0 && (v as number) <= max;
+  if (!whole(count, 50) || !whole(days, 60) || typeof how !== 'string' || !/^[a-z]{0,20}$/.test(how) || !Array.isArray(opens) || !opens.every((w) => (OPENS as readonly unknown[]).includes(w))) throw new Refused('bad');
   const codes = Array.from({ length: count }, newInviteCode);
-  await doorOf(env).invite(codes.map(inviteCodeHash), Date.now() + days * 86_400_000, how);
+  await doorOf(env).invite(codes.map(inviteCodeHash), Date.now() + days * 86_400_000, how, opens as string[]);
   return answer({ codes });
 }

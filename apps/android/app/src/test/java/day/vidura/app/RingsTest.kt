@@ -55,6 +55,24 @@ class RingsTest {
         assertEquals("no reminder is no reminder", emptyList<String>(), ids(r.pressed("fact", "h", false, "none", 1081 * min).due(2521 * min)))
     }
 
+    @Test fun `a locked phone is told only the words for a locked phone, whatever kind of ring it is`() {
+        val at = 960 * min; fun of(title: String, body: String?, locked: String) = Ring(title, at, at + min, false, "t", title, body, locked, listOf(Ring.Button("done", "Done", false)), null)
+        val kinds = listOf(
+            "a tablet" to of("Tablet, 08:00", null, "Tablet, 08:00"), "a reminder" to of("Call Asha about the loan", "16:00", "A reminder, 16:00"),
+            "a last day" to of("Pay Kiran 2,400", "Today is the last day.", "One thing has its last day today"), "a question" to of("Keep the clinic card?", null, "One thing needs an answer"),
+            "an open hour" to of("One thing needs an answer", null, "You asked me to remind you at 6. Morning or evening?"), "the end of the list" to of("Open Vidura once.", null, "Open Vidura once."),
+        )
+        fun words(s: String?) = Regex("[\\p{L}\\p{N}]+").findAll(s.orEmpty().lowercase()).map { it.value }.toSet()
+        for ((kind, r) in kinds) {
+            val says = r.says(toLocked = true)
+            assertEquals(kind, r.locked, says.title); assertNull(kind, says.text)
+            assertEquals(kind, emptySet<String>(), (words(says.title) + words(says.text)) - words(r.locked))
+            assertEquals("$kind, on an open phone", r.title, r.says(toLocked = false).title)
+        }
+        assertEquals("the open phone says nothing twice", null, kinds[0].second.says(toLocked = false).text)
+        assertEquals("16:00", kinds[1].second.says(toLocked = false).text)
+    }
+
     @Test fun `what rang and stands no more is taken from the screen, and what still stands is not`() {
         val r = Rings(morning).let { it.shown(it.due(481 * min)) }.let { it.shown(it.due(511 * min)) }.let { it.shown(it.due(601 * min)) }
         assertEquals("all of it stands", emptySet<String>(), r.withdrawn(morning, emptyList(), 0))
@@ -73,6 +91,18 @@ class RingsTest {
         val soft = Rings(listOf(ring("s", 480 * min).copy(soft = true)))
         assertEquals("quiet, and on the minute", 480 * min, Rings.of(soft.json()).next(0, true)); assertEquals(false, Rings.of(soft.json()).entries.single().loud)
         assertEquals("an agenda from before has no word for it", true, Ring.of(r.json().apply { remove("soft") }).loud)
+    }
+
+    @Test fun `a button names somebody only on an open phone, and what may not be pressed on a locked one is not there`() {
+        val amma = ring("a", 1).copy(buttons = listOf(Ring.Button("taken", "Taken", true, open = "Taken: Amma"), Ring.Button("later", "Later", true, closes = true)))
+        val r = Ring.of(amma.json()); assertEquals(amma, r)
+        assertEquals(listOf("Taken: Amma", "Later"), r.buttons(toLocked = false).map { it.second }); assertEquals(listOf("Taken", "Later"), r.buttons(toLocked = true).map { it.second })
+        val oneOfTwo = r.copy(buttons = r.buttons.map { if (it.closes) it else it.copy(whileLocked = false) }); assertEquals(listOf("Later"), oneOfTwo.buttons(toLocked = true).map { it.second })
+    }
+
+    @Test fun `two tablets at one minute are two rings, and one answer leaves the other as it is`() {
+        val r = Rings(listOf(ring("a1", 480 * min, "d#a"), ring("b1", 480 * min, "d#b"), ring("a2", 510 * min, "d#a"), ring("b2", 510 * min, "d#b"))); assertEquals(listOf("a1", "b1"), ids(r.due(481 * min)))
+        val a = r.shown(r.due(481 * min)).pressed("fact", "d#a", closes = false); assertEquals(510 * min, a.next(481 * min, true)); assertEquals(listOf("b2"), ids(a.due(511 * min)))
     }
 
     @Test fun `late is shown and too late is not`() {

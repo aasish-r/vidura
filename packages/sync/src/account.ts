@@ -38,8 +38,8 @@ export interface Seeds {
   /** Only on a phone: its own lock, asked now. A finger, a face or its code. 'none': the phone itself says that no lock is set up on it. Everything else that is not a yes is a no. */
   prove?(why?: LockFor): Promise<'yes' | 'no' | 'none'>;
 }
-/** What the phone's lock is asked for, so that its prompt can say it: who may open, everything saved to a file, everything forgotten. */
-export type LockFor = 'ways' | 'take' | 'forget';
+/** What the phone's lock is asked for, so that its prompt can say it: who may open, or everything forgotten. */
+export type LockFor = 'ways' | 'forget';
 export interface Setup { store: Store; seeds: Seeds; transport: Transport; /** The app's full host name. */ host: string; wait?: (ms: number) => Promise<void>; /** This device's clock. The server's word puts it right. */ now?: () => number }
 
 /** The vault has gone: "Forget everything" was said on another device. */
@@ -262,8 +262,13 @@ export class Account {
 
   // ---- the server ----
 
-  /** Give the vault a place on the server. Safe to repeat: the same ring gets the same vault. */
-  async begin(code: string): Promise<void> {
+  #beginning: { code: string; done: Promise<void> } | undefined;
+  /** Give the vault a place on the server. Safe to repeat: the same ring gets the same vault. An app that wakes while it is being given one, with the same invite, waits for that and does not ask beside it. */
+  begin(code: string): Promise<void> {
+    if (this.#beginning?.code === code) return this.#beginning.done;
+    const now = { code, done: this.#begin(code).finally(() => { if (this.#beginning === now) this.#beginning = undefined; }) }; this.#beginning = now; return now.done;
+  }
+  async #begin(code: string): Promise<void> {
     if (this.#vault) return;
     const unsent = (w: Which) => { const b = this.#s.store.slot(`new.${w}`); return b ? decode(b) as Signed[] : []; }, before = !!this.#s.store.slot('began');
     this.#s.store.write({ slots: { began: utf8('1') } });

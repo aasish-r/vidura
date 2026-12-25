@@ -81,21 +81,6 @@ test('"What can you do?" puts a sentence in the bar and never sends it', async (
   await expect(page.locator('.turn .said')).toHaveText('What can you do?');
 });
 
-test('"Give me everything" saves a page a person can read and a file for programs, both made here', async ({ page }) => {
-  await page.goto('/?demo#/you');
-  const asked: string[] = [];
-  await page.getByRole('button', { name: 'Give me everything', exact: false }).click();
-  page.on('request', (r) => { if (r.method() !== 'GET' || !r.url().startsWith('blob:') && !r.url().startsWith(`${SITE}/assets/`)) asked.push(r.url()); });
-  const save = async (name: string) => { const [d] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name }).click()]); return { name: d.suggestedFilename(), text: await readFile(await d.path(), 'utf8') }; };
-  const read = await save('Save the page to read'), data = await save('Save the file for programs');
-  expect(read.name).toMatch(/^vidura-.*\.html$/);
-  expect(read.text).toContain('Goa: places Asha mentioned');
-  expect(read.text).not.toContain('<script');
-  expect(data.name).toMatch(/^vidura-.*\.json$/);
-  expect((JSON.parse(data.text) as { records: unknown[] }).records.length).toBeGreaterThan(100);
-  expect(asked, 'nothing was sent anywhere').toEqual([]);
-});
-
 /** The locked key of the records in this browser, which lies beside the file they are in. Without it the file is noise, whoever finds what is left of it. */
 const lockedKey = (page: Page) => page.evaluate(() => new Promise<string>((yes, no) => {
   const o = indexedDB.open('vidura');
@@ -138,10 +123,14 @@ for (const how of ['refuses to open or to delete', 'holds on to'] as const) usua
   expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
 });
 test('a way out that breaks off says so, and can be pressed again', async ({ page }) => {
-  await page.goto('/?demo'); await tell(page, 'Give me everything');
-  await page.getByRole('button', { name: 'Save the page to read' }).evaluate((b: HTMLElement) => { b.click(); setTimeout(() => { dispatchEvent(new Event('pagehide')); dispatchEvent(new Event('pageshow')); }); });
-  await expect(page.getByText('That did not finish. Try again.').first()).toBeVisible();
-  const saved = page.waitForEvent('download'); await page.getByRole('button', { name: 'Save the page to read' }).click(); await saved;
+  await page.goto('/?demo'); await tell(page, 'Forget everything'); await page.getByRole('main').getByRole('button', { name: 'Forget everything' }).click(); const yes = page.getByRole('button', { name: 'Yes, forget it all' });
+  await yes.evaluate((b: HTMLElement) => { b.click(); setTimeout(() => { dispatchEvent(new Event('pagehide')); dispatchEvent(new Event('pageshow')); }); });
+  await expect(page.getByText('That did not finish. Try again.').first()).toBeVisible(); // The engine is a new one and was not asked the first time, so it asks again before anything goes.
+  await yes.click(); await expect(page.locator('.leaving .second')).toHaveText(/Shall I\?$/); await yes.click(); await expect(page.getByText(/^Gone from this device now/).first()).toBeVisible();
+});
+test('whoever asks for everything as a file hears that it is not possible yet, and no button stands under it', async ({ page }) => {
+  await page.goto('/?demo'); await tell(page, 'Give me everything'); await expect(page.locator('.turn .voice')).toHaveText('I cannot give you everything as a file yet. Your records stay where they are, and “Forget everything” takes them away.'); await expect(page.locator('.leaving')).toHaveCount(0); await expect(page.getByRole('button', { name: /^Save/ })).toHaveCount(0);
+  await page.goto('/?demo#/you'); await expect(page.getByRole('main').getByText('Forget everything')).toBeVisible(); await expect(page.getByRole('main').getByText('Give me everything')).toHaveCount(0);
 });
 usual('"Forget everything" says that all is gone when it is gone, and not before', async ({ page }) => {
   await page.goto('/#/tasks');
@@ -184,7 +173,12 @@ usual('"Forget everything" in one window: every other one lets go, says the same
   const others = [await context.newPage(), await context.newPage()];
   for (const p of others) { await p.goto('/#/tasks'); await expect(p.getByText('ladder', { exact: false }).first()).toBeVisible(); await bar(p).fill('half a sentence'); }
   await page.bringToFront(); await page.evaluate(() => { dispatchEvent(new Event('focus')); });
-  await tell(page, 'Forget everything'); await page.getByRole('button', { name: 'Forget everything' }).click(); await page.getByRole('button', { name: 'Yes, forget it all' }).click();
+  // Of three windows one that has waited longer may get the records first, and is then asked in turn. For that moment the bar is gone: letters and an Enter reach nothing.
+  // So the words are typed until they stand in the bar, and Enter is pressed until they are answered. Once they stood there they are never typed again: a sentence that is lost is a fault.
+  const ask = page.getByRole('button', { name: 'Forget everything' }), words = 'Forget everything';
+  await expect(async () => { await bar(page).fill(words); await expect(bar(page)).toHaveValue(words, { timeout: 1000 }); }).toPass();
+  await expect(async () => { if (!await ask.isVisible() && await bar(page).inputValue() === words) await bar(page).press('Enter'); await expect(ask).toBeVisible({ timeout: 2000 }); }).toPass();
+  await ask.click(); await page.getByRole('button', { name: 'Yes, forget it all' }).click(); await page.getByRole('button', { name: 'Yes, forget it all' }).click();
   for (const p of [page, ...others]) {
     await expect(p.getByRole('heading', { name: 'Gone from this device now.' })).toBeVisible(); await expect(p.getByText('Some words you were typing', { exact: false })).toHaveCount(0);
     await expect(p.locator('body')).not.toContainText(/ladder|half a sentence/); expect(await p.evaluate(() => sessionStorage.length)).toBe(0);

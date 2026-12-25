@@ -9,6 +9,7 @@ const DONE_TO = /^(?:the|an?|my|our|his|her|their|your|this|that|these|those|som
 export function inSentence(name: string, article: 'the' | 'one' = 'the'): string {
   const n = name.trim(), kind = /^(\p{L}+): /u.exec(n); if (kind) return `${article} ${kind[1].toLowerCase()}`;
   if (/^do not /i.test(n)) return `“${n}”`;
+  if (/^review (?:the|an?|my|our|his|her|their|this|that|these|those) /i.test(n)) return `reviewing${n.slice(6)}`;   // else it was "the review the plan"
   const first = DOING.exec(n)?.[1].toLowerCase(), next = first ? n.slice(first.length).trimStart() : '', verb = first && EITHER.test(first) && !DONE_TO.test(next) && !(SOMEBODY.test(first) && /^\p{Lu}/u.test(next)) ? undefined : first; if (first && !verb) return n; if (verb) return `${/^(get|submit|plan)$/.test(verb) ? verb + verb.at(-1) : verb.replace(/e$/, '')}ing${n.slice(verb.length)}`;
   return NOUNS.test(n) ? `the ${n.charAt(0).toLowerCase()}${n.slice(1)}` : n;
 }

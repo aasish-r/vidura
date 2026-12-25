@@ -84,7 +84,7 @@ const ownedBy = (s: string) => s.replace(/(?<![\p{L}\p{M}])(asha|kiran)s(?![\p{L
 /** Names run into other words: either spelling will do. */
 const owned = (s: string) => loose(s).replace(/(asha|kiran)['’]s/gu, '$1s');
 test('whatever a sentence holds, hiding and showing gives it back', async () => {
-  const bit = fc.oneof(fc.constantFrom('Asha', 'kiran', 'ashas', 'KIRANS', "Asha's", "ASHA'S", 'kiran’s', 'आशा', 'P1', 'N2', '+91 98450 12345', 'x@y.com', '5000', 'Dr Menon', 'Indiranagar', 'paid', '600', ',', '\n', 'आज', '$$', '$&', '$1', '🄀', '፩'), fc.string({ maxLength: 8, unit: 'grapheme' }));
+  const bit = fc.oneof(fc.constantFrom('Asha', 'kiran', 'ashas', 'KIRANS', "Asha's", "ASHA'S", 'kiran’s', 'आशा', 'P1', 'N2', '+91 98450 12345', 'x@y.com', '5000', 'Dr Menon', 'Indiranagar', 'paid', '600', ',', '\n', 'आज', '$$', '$&', '$1', "$'", '🄀', '፩'), fc.string({ maxLength: 8, unit: 'grapheme' }));
   // Two names run together ("AshaKiran") may not be hidden. The gate then stops the request, so nothing leaves.
   await fc.assert(fc.property(fc.tuple(fc.array(bit, { maxLength: 10 }), fc.constantFrom(' ', '')).map(([x, gap]) => ({ s: x.join(gap), gap })), ({ s, gap }) => { const m = new Mask(me), t = m.hide(s), back = m.show(t); if (gap) assert.equal(back.text, recorded(ownedBy(s))); else assert.equal(owned(back.text), owned(s)); assert.deepEqual(back.bad, []); assert.ok(!leaks(t, me).includes('number')); if (gap) assert.ok(!leaks(t, me).includes('person')); }), { numRuns: 2000 });
 });
@@ -96,6 +96,7 @@ test('a dollar in somebody\'s words is a dollar, whatever stands behind it', () 
   // The dice found the first two (#61): beside a sign that is written out for the reader, "$$" came back as "$", and "$&" as what had been found.
   for (const s of ['🄀 $$', '$&፩', '፩ $&', '🄀$1', "፩ $' and $`", 'Asha owes 🄀 $$ and $&']) { const m = new Mask(me), t = m.hide(s), back = m.show(t); assert.equal(back.text, s, JSON.stringify(s)); assert.deepEqual(back.bad, []); }
 });
+test('two signs of a dollar stay two, and no word of theirs is a pattern', () => { for (const x of ['$$', '$&', '$1', "$'", '$`', '$$$ 5']) for (const s of [`🄀 ${x}`, `${x} Asha\u200b owes 5000`, `pay ${x} 98450\u200b12345`]) { const m = new Mask(me); assert.equal(m.show(m.hide(s)).text, s); } });
 test('a sign that nobody sees neither hides a stand-in nor comes back twice', () => {
   // The dice found the first: seed 9194276, "N2" and U+FFA0.
   for (const unseen of ['\uffa0', '\u3164', '\u115f', '\u200b', '\u2060', '\u00ad', '\ufeff', '\u{e0020}']) for (const s of [`N2${unseen}`, `${unseen}N2`, `N2${unseen}Asha`, `N2${unseen} P1`, `P1${unseen}5`, `Asha${unseen}, 5000`]) {

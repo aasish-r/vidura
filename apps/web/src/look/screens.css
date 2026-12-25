@@ -63,6 +63,7 @@
 .block.new { border: 1.5px solid var(--plan); color: var(--plan); font-weight: 600; padding-inline: 1px; }
 .block.unmarked { border-style: dashed; color: var(--ink-2); }
 .block.daily { background: inherit; border: 1px solid var(--edge-button); color: var(--ink-2); }   /* the ground of its own day, so only its edge is seen. What is there every day steps back, so that what belongs to one day is seen */
+.block.theirs { background: inherit; border-left: 3px solid var(--edge-button); color: var(--ink-2); }   /* stands in the person's calendar */
 .block.sleep, .block.sleepAhead { white-space: nowrap; border: 0; border-radius: 0; display: grid; place-items: center; background: var(--sleep); color: var(--on-sleep); padding: 0; }
 .block.sleepAhead { background: var(--sleep-ahead); color: var(--on-sleep-ahead); }
 .block.first { border-radius: var(--radius-column) var(--radius-column) 0 0; }
@@ -73,7 +74,7 @@
 [data-text='large'] .timetable { display: none; }
 [data-text='large'] .week-list { display: block; }
 [data-text='large'] .week-list .time { white-space: normal; }
-@media (max-width: 599px) { .block { padding-inline: 1px; } }
+@media (max-width: 599px) { .block { padding-inline: 1px; } .block.beside .name { clip-path: inset(50%); } }   /* two side by side on a phone have room for one letter, and that says nothing. The name is heard, and the day tells it */
 
 /* An answer */
 .turn { padding: 8px 16px 16px; display: flex; flex-direction: column; gap: 16px; }
@@ -186,3 +187,54 @@ main > .card { margin-top: 16px; }
 .code path { fill: var(--ink); }
 @media (prefers-color-scheme: dark) { .code { background: var(--ink); } .code path { fill: var(--canvas); } }
 .notice a { text-decoration: underline; }
+/* "Is there a secret in this?", on top of today. */
+.doubt { margin-bottom: 12px; justify-items: start; }
+
+/* ---- A look ahead: the days before a yes and after it (BeforeYes) ---- */
+.look-ahead { display: grid; gap: 16px; padding: 0 16px; }
+.look-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font: var(--type-second); }
+.look-head strong { font-weight: 600; }
+.look-head span { color: var(--ink-2); }
+.look-ahead > .voice { padding: 0 4px; min-height: 3lh; }
+.look-ahead .segmented span { padding: 4px 8px; text-align: center; font-weight: 600; }
+.look-days { background: var(--surface); border-radius: var(--radius-card); padding: 14px 12px; }
+.look-days ol { display: grid; gap: 4px; }
+.look-row { display: grid; grid-template-columns: minmax(46px, max-content) minmax(0, 1fr) minmax(0, 1fr); column-gap: 8px; align-items: center; font: var(--type-meta); }
+.look-days ol { grid-template-columns: minmax(46px, max-content) minmax(0, 1fr) minmax(0, 1fr); column-gap: 8px; }
+.look-days li { position: relative; grid-column: 1 / -1; grid-template-columns: subgrid; color: var(--ink-2); }
+.look-days li.gap { margin-top: 8px; }
+.look-days .hidden { left: 0; }
+.look-cols { padding-bottom: 8px; grid-template-columns: 46px minmax(0, 1fr) minmax(0, 1fr); }
+.look-cols b { font: var(--type-meta-strong); color: var(--ink-2); }
+.look-cols b:last-child { color: var(--plan); }
+.look-days > .second { font: var(--type-meta); margin-top: 10px; }
+.look-bars { display: flex; gap: 2px; min-height: 1.5rem; }
+.look-bars i { flex: 1 1 0; min-width: 0; border: 1px solid var(--block-done); border-radius: 5px; background: var(--block-done); overflow: hidden; font: var(--type-label); padding-block: 3px; text-align: center; white-space: nowrap; text-overflow: clip; }
+.look-bars .is-free { background: var(--surface); border-color: var(--edge-button); }
+.look-bars .is-new { background: var(--plan); border-color: var(--plan); color: var(--on-attention-fill); }
+.look-bars .is-moved { background: var(--ink-2); border-color: var(--ink-2); color: var(--on-attention-fill); }
+.look-bars .is-promise { background: var(--ink); border-color: var(--ink); color: var(--canvas); }
+.look-changes { padding: 0 4px; }
+.look-changes h2 { font: var(--type-meta-strong); color: var(--plan); padding-bottom: 4px; }
+.look-changes li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; border-top: 1px solid var(--rule); padding: 9px 0; font: var(--type-body); }
+.look-changes li > span:first-child { flex: 1 1 9rem; }
+.look-changes .to { color: var(--ink-firm); }
+.look-changes b { font-weight: 600; color: var(--ink); }
+.look-hours { border-top: 1px solid var(--rule); padding-top: 3px; font: var(--type-second); color: var(--ink-2); }
+.look-hours .inline { border: 0; background: none; padding: 0; min-height: 44px; font: inherit; color: var(--ink); text-decoration: underline; }
+.look-hours form { display: flex; align-items: end; gap: 8px; padding: 4px 0 10px; }
+.look-hours .field { flex: 1; }
+.look-changes > .second { padding-top: 6px; }
+.look-do, .look-chips { display: grid; gap: 8px; }
+.look-do:focus-visible, .look-kept:focus-visible { outline: none; }
+.look-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.look-chips button { min-height: 48px; border: 1px solid var(--edge-button); border-radius: var(--radius-card); background: var(--surface); color: var(--ink); font: var(--type-second); line-height: 1.3; padding: 7px 11px; overflow-wrap: anywhere; }
+.look-chips button:only-child { grid-column: 1 / -1; }
+.look-chips [aria-pressed='true'] { border: 2px solid var(--plan); padding: 6px 10px; }
+.look-kept { min-height: 48px; border-radius: 24px; background: var(--plan); color: var(--on-attention-fill); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; padding: 0 8px 0 20px; font: var(--type-body); }
+.look-kept .button { color: inherit; min-height: 44px; font-weight: 600; text-decoration: underline; }
+.look-kept .refused { color: inherit; }
+[data-text='large'] .look-chips { grid-template-columns: minmax(0, 1fr); }
+[data-text='large'] .look-row, [data-text='large'] .look-days ol { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+[data-text='large'] .look-row > :nth-child(1 of :not(.hidden)) { grid-column: 1 / -1; }
+.laptop .look-ahead { padding-inline: 0; max-width: 640px; }

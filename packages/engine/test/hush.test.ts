@@ -16,6 +16,7 @@ import type { Relay } from '../src/relay.ts';
 import { ALL } from './every-view.ts';
 import { meeting } from './meeting.ts';
 import { nodeSql, type NodeSql } from './node-sql.ts';
+import { stands } from './stands.ts';
 
 const dir = mkdtempSync(join(tmpdir(), 'hush-')), T0 = Date.parse('2026-12-17T20:00:00+05:30'); after(() => rmSync(dir, { recursive: true }));
 const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });
@@ -64,10 +65,10 @@ test('once its page was left, what is said next is an ordinary sentence, also fr
   // Danger is danger, wherever it is said.
   assert.equal((await e.say(CARE[0], at(x.care[0]))).state, 'care'); e.stop();
 });
-test('it is kept: it goes with "Give me everything", in both files, and it goes with "Forget everything"', async () => {
+test('it is kept, and it goes with "Forget everything"', async () => {
   const e = life(); await e.run({ do: 'connect', source: 'model', on: false }); const x = await bad(e); await away(e, x.all);
-  for (const as of ['page', 'data'] as const) { const d = await e.run({ do: 'export', as }), text = new TextDecoder().decode(d.file!.bytes); for (const w of ['quillwort', 'marjoram', 'sorrel', 'loosestrife']) assert.ok(text.includes(w), `${as}: ${w}`); }
-  assert.equal((await e.run({ do: 'forgetEverything', sure: true })).again !== undefined, true, 'it is asked once more'); await e.run({ do: 'forgetEverything', sure: true, again: true }); const d = await e.run({ do: 'export', as: 'data' }); assert.deepEqual(holds(new TextDecoder().decode(d.file!.bytes)), []); e.stop();
+  for (const w of ['quillwort', 'marjoram', 'sorrel', 'loosestrife']) assert.ok(stands(e).includes(w), w);
+  assert.ok((await e.run({ do: 'forgetEverything', sure: true })).again, 'asked once more'); assert.ok((await e.run({ do: 'forgetEverything', sure: true, again: true })).ok); assert.deepEqual(holds(stands(e)), []); e.stop();
 });
 test('made a task under the quiet line, it stands among the tasks, because they asked for that, and still not among what was said', async () => {
   const e = life(); await e.run({ do: 'connect', source: 'model', on: false }); const t = await e.say(NEAR); assert.ok((await e.run({ do: 'choose', turn: t.id, key: 'task' })).ok); await away(e, [t.id]);

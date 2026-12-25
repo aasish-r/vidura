@@ -7,6 +7,10 @@ import path from 'node:path';
 const root = path.resolve(import.meta.dirname, '../..');
 /** What is broken, in which file, what is replaced by what, the test file that must notice, and where that file takes long a part of the test's name. */
 const BREAKS = [
+  ['a set that broke off counts as one without stale answers', 'tools/safe/stale.ts', '? undefined : 0', '? 0 : 0', 'tools/safe/test/stale.test.ts', 'broke off'],
+  ['a branch makes saved answers stale, and nobody hears of it', 'tools/safe/stale.ts', 'n > 0)', 'n > 1e9)', 'tools/safe/test/stale.test.ts', 'only what this branch made stale'],
+  ['a planted fault whose test has changed is not tried', 'tools/safe/changed.ts', '.some((f) => set.has(f))', '.slice(0, 1).some((f) => set.has(f))', 'tools/safe/test/changed.test.ts', 'its file or its test'],
+  ['an unknown main counts as nothing changed', 'tools/safe/changed.ts', 'catch { return undefined; }', "catch { return { base: '', files: [] }; }", 'tools/safe/test/changed.test.ts', 'what a branch has changed'],
   ['the app no longer calls something that is built, and nobody hears of it', 'packages/engine/src/keys.ts', 'await account.wroteDown();', '', 'tools/safe/test/called.test.ts', 'in the app itself'],
   ['two decisions get one number', 'tools/safe/held.ts', 'twice(files).concat(', '([] as string[]).concat(', 'tools/safe/test/held.test.ts', 'one number, one decision'],
   ['a rule in a workflow names a branch that will be gone', '.github/workflows/web.yml', "github.ref != 'refs/heads/main'", "github.ref_name == 'build/first'", 'tools/safe/test/workflows.test.ts'],
@@ -20,7 +24,7 @@ const BREAKS = [
   ['install scripts run', '.npmrc', 'ignore-scripts=true', 'ignore-scripts=false', 'tools/safe/test/packages.test.ts'],
   ['a package has no checksum', 'package-lock.json', /"integrity": "sha512-[^"]+"/, '"integrity": ""', 'tools/safe/test/packages.test.ts'],
   ['a package ships that nobody listed', 'apps/web/shipped.txt', /^pdfjs-dist .*\n/m, '', 'apps/web/test/shipped.test.ts'],
-  ['the packages of a worker are not read', 'apps/web/vite.config.ts', 'plugins: () => [sqlite(), packages.worker()]', 'plugins: () => []', 'apps/web/test/shipped.test.ts'],
+  ['the packages of a worker are not read', 'apps/web/vite.config.ts', 'plugins: () => [sqlite(), packages.worker(),', 'plugins: () => [', 'apps/web/test/shipped.test.ts'],
   ['a script may stand in the page', 'apps/front/policy.ts', "script-src 'self'", "script-src 'self' 'unsafe-inline'", 'apps/front/test/front.test.ts'],
   ['the page may ask for the camera', 'apps/front/policy.ts', "['microphone=(self)'", "['camera=(self)', 'microphone=(self)'", 'apps/front/test/front.test.ts'],
   ['another app sends the page anywhere', 'apps/web/src/opened.ts', "&& (u.pathname === '/i' || u.pathname === '/link')", '', 'apps/web/test/opened.test.ts'],
@@ -36,6 +40,7 @@ const BREAKS = [
   ['a passkey is asked for wherever the page is served from', 'packages/phone/src/here.ts', 'return ours(host, hosts) ? web :', 'return host ? web :', 'packages/phone/test/phone.test.ts', 'a passkey is asked for at our own'],
   ['nobody notices that no sentence is read', 'workers/live.ts', "['done', 'asking', 'choosing'].includes(read.state) && !read.unread", 'read.id', 'workers/shared/test/online.unit.test.ts', 'the script puts the vault'],
   ['a closed sheet opens one for the other address', 'packages/phone/src/passkeys.ts', 'known ? [known] : ', '', 'packages/phone/test/phone.test.ts', 'a passkey made at another address'],
+  ['a file that found no room is called saved', 'packages/phone/src/android.ts', "code === 'stopped' ? code :", "code === 'stopped' ? 'saved' :", 'packages/phone/test/phone.test.ts', 'a file goes out whole and in order, and one that breaks off '],
   ['everybody\'s browser asks to ring before anybody has tried it', 'packages/phone/src/web.ts', 'const RINGS: boolean = false', 'const RINGS: boolean = true', 'packages/phone/test/phone.test.ts', 'ringing in a browser is switched off'],
   ['a forged ticket is now and then a good one', 'workers/forged.ts', "${ticket.at(-2) === 'A' ? 'B' : 'A'}${ticket.at(-1)}", 'AA', 'workers/shared/test/forged.unit.test.ts'],
   ['the line may name another version than the one online', 'workers/online.ts', 'if (!line.startsWith(commit)) throw', 'if (!line) throw', 'workers/shared/test/online.unit.test.ts', 'the line that names what is online'],

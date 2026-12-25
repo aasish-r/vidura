@@ -6,7 +6,7 @@ import type { Id } from './schema.ts';
 export interface Taken { at: number; of: Id[]; is: string; words?: string }
 /** What is left when a record is forgotten that an answer was made from: `lost`, and nothing that was worded, drawn or worked out from it. */
 interface Made { of?: Id[]; uses?: Id[]; facts?: { about?: Id }[]; lost?: true; state?: unknown }
-const WORDED = ['line', 'question', 'pending', 'cards', 'weigh', 'more', 'at', 'sums', 'facts', 'ask', 'deeds', 'sent'];
+const WORDED = ['line', 'question', 'pending', 'cards', 'weigh', 'more', 'at', 'sums', 'facts', 'ask', 'deeds', 'sent', 'look'];
 
 /** Each device writes what it sent for a sentence into a field of its own, so that two of them never write over each other. */
 export const sentField = (device: string): string => `sent_${device}`;

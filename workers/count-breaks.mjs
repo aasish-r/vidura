@@ -42,4 +42,5 @@ for (const [what, file, from, to, project, test] of BREAKS) {
   let r; try { const before = run(project, test); if (before.status || !/Tests\s+\d+ passed/.test(before.stdout)) { missed.push(`"${what}": its test is missing, or fails before anything is broken`); continue; } writeFileSync(at, whole.replace(from, () => to)); r = run(project, test); } finally { writeFileSync(at, whole); }
   const noticed = r.status !== 0 && /Tests\s+\d+ failed/.test(r.stdout); n++; say(`${noticed ? 'noticed' : 'MISSED '}  ${what}`); if (!noticed) missed.push(`"${what}": no test failed`);
 }
+if (!n && !missed.length) missed.push(`no fault has "${only}" in its name, so nothing is proven`);
 say(`\n${n} promises broken, ${missed.length} not noticed`); if (missed.length) { say(missed.join('\n')); process.exitCode = 1; }

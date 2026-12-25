@@ -2,8 +2,8 @@
 import { inWords, upper } from './format.ts';
 
 export const P = {
-  // the two ways out
-  exits: { all: 'Give me everything', allNote: 'One file to read, and one for programs', none: 'Forget everything', noneNote: 'Says what goes and what stays, and asks once' },
+  // the way out
+  exits: { none: 'Forget everything', noneNote: 'Says what goes and what stays, and asks once' },
   // the week, the night, now
   weekShort: (nights: string[]) => `${nights.length > 1 ? `${nights.slice(0, -1).join(', ')} and ${nights.at(-1)} nights` : `${nights[0]} night`} ran short.`,
   notPlaced: (names: string[]) => `Not placed yet: ${names.slice(0, 2).join(', ')}${names.length > 2 ? ` and ${inWords(names.length - 2)} more` : ''}`,

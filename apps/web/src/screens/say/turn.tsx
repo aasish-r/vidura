@@ -16,12 +16,11 @@ import { OfferCard, useAsks } from '../../parts/offer.tsx';
 import { DayRow, ListRow, NowRow, Rows, SleepBand } from '../../parts/rows.tsx';
 import { Button, Card, FootNote, StillTested, Pair, Said, Undo, useInPlace, useRefused, Voice } from '../../parts/words.tsx';
 import { back, go, place } from '../../router.ts';
-import { Saving } from '../../parts/saving.tsx';
-import { saveAll } from '../../save.ts';
 import { answers, onItsWay, putAway, show } from '../../say/say.ts';
 import { focusSay, offer } from '../../say/say-bar.tsx';
 import { useLock } from '../keys/gate.tsx';
 import { opens } from '../left.ts';
+import { LookAhead } from './ahead.tsx';
 
 /** Runs a choice made on this page. If it leads somewhere, the page follows. */
 async function decide(c: Command) {
@@ -95,8 +94,8 @@ function WhatNow() {
   );
 }
 
-const Shown = ({ shows }: { shows: NonNullable<Turn['shows']> }) =>
-  shows.view === 'whatNow' ? <WhatNow /> : shows.view === 'planned' ? <Planned change={shows.in.change} /> : <Changed change={shows.in.change} />;
+const Shown = ({ shows, of }: { shows: NonNullable<Turn['shows']>; of: string }) =>
+  shows.view === 'ahead' ? <LookAhead key={shows.in.turn} turn={shows.in.turn} own={shows.in.turn === of} /> : shows.view === 'whatNow' ? <WhatNow /> : shows.view === 'planned' ? <Planned change={shows.in.change} /> : <Changed change={shows.in.change} />;
 
 const Quote = ({ q }: { q: NonNullable<Turn['quote']> }) => {
   const words = <><span>{q.intro}</span><q dir="auto">{q.words}</q></>;
@@ -122,6 +121,8 @@ function Asking({ t, question: q }: { t: Turn; question: NonNullable<Turn['quest
   // "Not now" is no way to begin. It stands under the others, and quieter.
   const quiet = q.options.filter((o) => o.quiet);
   const buttons = <><Pair>{q.options.filter((o) => !o.quiet).map((o, i) => <Button key={o.key} small {...(o.key === pick?.key ? { 'aria-expanded': picking.value } : {})} look={t.state === 'stopped' && i === 0 ? 'main' : 'plain'} disabled={lock.busy} onClick={() => { if (o.key === pick?.key) picking.value = !picking.value; else void (o.key === 'seal' ? lock.open(choose(o.key)) : choose(o.key)()); }}>{o.label}</Button>)}</Pair>{quiet.map((o) => <Button key={o.key} look="text" class="quiet" disabled={lock.busy} onClick={() => void choose(o.key)()}>{o.label}</Button>)}</>;
+  // Two ways of the same weight: neither is the one we would like.
+  if (t.doubt) return <div class="gutter-card stack"><p class="second">{q.text}</p><Pair>{q.options.map((o) => <Button key={o.key} small look="firm" disabled={lock.busy} onClick={() => void (o.key === 'go' ? choose(o.key)() : lock.open(choose(o.key)))}>{o.label}</Button>)}</Pair>{lock.gate}</div>;
   if (t.state !== 'stopped') return <div class="gutter-card">{t.line !== q.text && <Voice>{q.text}</Voice>}{buttons}{picking.value && pick && <PickTime turn={t.id} pick={pick} choose={decide} />}{refused.line}</div>;
   return <><Card><div class="card-head sealed"><LockIcon /><h2>{COPY.keepSealed}</h2></div>{q.text !== t.line && <p class="second">{q.text}</p>}{buttons}</Card>{lock.gate}<FootNote>{COPY.caught}</FootNote></>;
 }
@@ -130,7 +131,7 @@ function Asking({ t, question: q }: { t: Turn; question: NonNullable<Turn['quest
  *  Every number is written out, because the person may be at a laptop, or reading it to someone else. */
 const Care = ({ care }: { care: NonNullable<Turn['care']> }) => (
   <div class={care.now ? 'gutter-card care now' : 'gutter-card care'}>
-    <ul role="list">{care.calls.map((c) => <li key={c.tel}><a href={`tel:${c.tel}`}><strong>{COPY.call(c.tel)}</strong><span>{[c.name, c.note].filter(Boolean).join('. ')}</span></a></li>)}</ul>
+    <ul role="list">{care.calls.map((c) => <li key={c.tel}><a href={`tel:${c.tel}`}><strong>{c.say ?? COPY.call(c.tel)}</strong><span>{[c.name, c.note].filter(Boolean).join('. ')}</span></a></li>)}</ul>
     {care.danger && <p>{care.danger.split(/(\d{3,})/).map((part, i) => (i % 2 ? <a key={part} href={`tel:${part}`} class="number">{part}</a> : part))}</p>}
     {care.foot && <p class="second">{care.foot}</p>}
     {care.stay && <Button look="text" onClick={focusSay}>{care.stay}</Button>}
@@ -143,24 +144,21 @@ const Could = ({ could }: { could: NonNullable<Turn['could']> }) => (
   <div class="could">{could.map((g) => <section key={g.title} class="gutter"><h2 class="label">{g.title}</h2><Rows>{g.say.map((s) => <li key={s} class="row list-row"><button type="button" class="row-in" onClick={() => void offer(s)}>{s}</button></li>)}</Rows></section>)}</div>
 );
 
-/** The two ways out. What goes and what stays is the line above; here is the one place that does it. */
-function Leaving({ how }: { how: NonNullable<Turn['leaving']> }) {
+/** The way out. What goes and what stays is the line above; here is the one place that does it. */
+function Leaving() {
   const said = useSignal(''), again = useSignal(''), busy = useSignal(false), lock = useLock(true), { box, opened, closed } = useInPlace();
   const work = async (c: Command): Promise<Done> => {
     said.value = ''; let d: Done;
-    try { d = c.do === 'export' ? await saveAll(c) : await run(c); said.value = d.need ? '' : d.line ?? d.again ?? ''; } catch { d = { ok: false }; said.value = COPY.notFinished; }
+    try { d = await run(c); said.value = d.need ? '' : d.line ?? d.again ?? ''; } catch { d = { ok: false }; said.value = COPY.notFinished; }
     if (said.value) announce(said.value);
     return d.need ? d : { ok: true };          // what came of it is said here, once
   };
   const act = async (what: () => Promise<unknown>) => { if (busy.value) return; busy.value = true; try { await what(); } finally { busy.value = false; } };
-  const save = (as: 'page' | 'data') => act(() => lock.open(() => work({ do: 'export', as })));
   /** Asked once more, in a box of its own under the first button, so that a second tap on the same place does nothing. */
   const ask = () => act(async () => { const d = await run({ do: 'forgetEverything', sure: true }); if (d.again) { again.value = d.again; opened(); } else if (d.line) { said.value = d.line; announce(d.line); } });
   return (
     <div class="gutter-card stack leaving">
-      {how === 'export'
-        ? <><Button look="main" onClick={() => void save('page')}>{COPY.savePage}</Button><Button onClick={() => void save('data')}>{COPY.saveData}</Button></>
-        : <><Button look="firm" onClick={() => void ask()}>{COPY.forgetAll}</Button><Button onClick={back}>{COPY.keepAll}</Button></>}
+      <Button look="firm" onClick={() => void ask()}>{COPY.forgetAll}</Button><Button onClick={back}>{COPY.keepAll}</Button>
       {again.value && (
         <fieldset class="forget" aria-label={again.value} tabIndex={-1} ref={box as { current: HTMLFieldSetElement | null }}>
           <p>{again.value}</p>
@@ -168,7 +166,6 @@ function Leaving({ how }: { how: NonNullable<Turn['leaving']> }) {
         </fieldset>
       )}
       {lock.gate}
-      <Saving />
       {said.value && <p class="second">{said.value}</p>}
     </div>
   );
@@ -190,9 +187,9 @@ export function Answer({ t }: { t: Turn }) {
   return (
     <>
       <div class="turn">
-        <Said>{t.said}</Said>
+        {t.doubt && !t.doubt.marks ? null : <Said>{t.doubt?.marks ? t.doubt.marks.map((m, i) => m.is ? <mark key={i}>{m.text}</mark> : m.text) : t.said}</Said>}
         {((t.state === 'reading' && !t.line) || going) && <Reading />}
-        {t.shows?.view === 'whatNow' ? <NowLine /> : t.line && !going && <Voice heading>{t.line}</Voice>}
+        {t.shows?.view === 'whatNow' ? <NowLine /> : t.line && !going && !(t.shows?.view === 'ahead' && t.shows.in.turn === t.id) && <Voice heading>{t.line}</Voice>}
         {t.state === 'kept' && !t.line && <p class="reading">{COPY.kept}</p>}
       </div>
       {t.near && <div class="gutter"><Button look="text" class="near" onClick={() => void run({ do: 'choose', turn: t.id, key: 'care' })}>{t.near}</Button></div>}
@@ -208,14 +205,14 @@ export function Answer({ t }: { t: Turn }) {
       {t.question && (t.state === 'asking' || t.state === 'stopped') && <Asking t={t} question={t.question} />}
       {t.mayRing && t.question && <NoRing />}
       {t.ringsOff && <LetRing />}
-      {t.shows && <Shown shows={t.shows} />}
+      {t.shows && <Shown shows={t.shows} of={t.id} />}
       {t.first && <NowInVidura t={t} title={t.first.title} />}
       {rows && <Card><ul role="list" class="rows ruled in-card arriving">{t.became.map((r) => <ListRow key={r.id} row={r} />)}</ul></Card>}
-      {t.leaving && <Leaving how={t.leaving} />}
+      {t.leaving && <Leaving />}
       {t.could && <Could could={t.could} />}
       {t.lists?.map((l) => <section key={l.title} class="gutter moved"><h2 class="label">{l.title}</h2><Rows>{l.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>)}
-      {t.change && !t.first && (t.state === 'done' || t.state === 'asking') && t.shows?.view !== 'planned' && <div class="gutter undo-row"><Undo key={t.change} change={t.change} /></div>}
-      {(t.state === 'done' || t.became.length > 0) && !care && <OfferCard key={t.id} turn={t.id} />}
+      {t.change && !t.first && (t.state === 'done' || t.state === 'asking') && t.shows?.view !== 'planned' && t.shows?.view !== 'ahead' && <div class="gutter undo-row"><Undo key={t.change} change={t.change} /></div>}
+      {(t.state === 'done' || t.became.length > 0) && !care && t.shows?.view !== 'ahead' && <OfferCard key={t.id} turn={t.id} />}
       {t.testing && <StillTested line={t.testing} />}
       {(t.first?.foot ?? t.foot) && <FootNote>{t.first?.foot ?? t.foot}</FootNote>}
       {t.used && opens(t.used.go) && t.state !== 'choosing' && <div class="gutter"><To place={t.used.go} class="used">{COPY.used}</To></div>}
@@ -228,9 +225,9 @@ function Follow({ id }: { id: string }) {
   const v: Out<'turn'> | undefined = useView('turn', { id });
   // The records say "reading" until the whole answer is written, while its first figures are on the page already. So that state,
   // and a sentence the engine does not know yet, never take the place of what is shown.
-  useEffect(() => { if (v?.said && v.state !== 'reading') show(v); }, [v]);
+  useEffect(() => { if ((v?.said || v?.doubt) && v.state !== 'reading') show(v); }, [v]);
   // Nothing is there any more, or nothing that may be opened again: the page is the day, and its address is gone from the way back.
-  useEffect(() => { if (v && !v.said && !answers.value.has(id)) void onItsWay(id).then((yes) => { const at = place.value; if (!yes && !answers.value.has(id) && at.to === 'turn' && at.id === id) go({ to: 'today' }, { replace: true }); }); }, [v]);
+  useEffect(() => { if (v && !v.said && !v.doubt && !answers.value.has(id)) void onItsWay(id).then((yes) => { const at = place.value; if (!yes && !answers.value.has(id) && at.to === 'turn' && at.id === id) go({ to: 'today' }, { replace: true }); }); }, [v]);
   return null;
 }
 

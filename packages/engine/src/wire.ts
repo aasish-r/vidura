@@ -36,7 +36,7 @@ export type Tell = { k: 'draw'; n: number; out: unknown } | { k: 'step'; n: numb
   /** Only in the phone's shell: load a seed from its hardware, or keep one there. */
   | { k: 'seed'; n: number; which: 'vault' | 'sealed'; keep?: Uint8Array }
   /** And there: ask the phone's own lock. */
-  | { k: 'lock'; n: number; why?: 'ways' | 'take' | 'forget' }
+  | { k: 'lock'; n: number; why?: 'ways' | 'forget' }
   /** For the client and not for the engine's page: which records these are, or that they were forgotten. */
   | { k: 'life'; life: string } | { k: 'gone'; line: string } | { k: 'mistake'; what: string }
   /** The browser gives no answer about its own store. The client begins again with a new thread. `untouched`: this one never had the records, so nothing that was asked of it is done. */
@@ -52,7 +52,7 @@ export const WINDOWS = 'vidura-windows';
 /** `looked` goes before 'please' and 'have', in a word of its own: a window of an older version knows those two as they are. */
 export type Word = 'please' | 'have' | { is: 'looked'; at: number } | { is: 'forget'; by: string; life: string; line: string } | { is: 'held' } | { is: 'gone'; line: string };
 /** Where the phone's shell keeps seeds. The same shape as in packages/phone. */
-export interface Shell { load(which: 'vault' | 'sealed'): Promise<Uint8Array | null>; save(which: 'vault' | 'sealed', seed: Bytes): Promise<void>; prove?(why?: 'ways' | 'take' | 'forget'): Promise<'yes' | 'no' | 'none'> }
+export interface Shell { load(which: 'vault' | 'sealed'): Promise<Uint8Array | null>; save(which: 'vault' | 'sealed', seed: Bytes): Promise<void>; prove?(why?: 'ways' | 'forget'): Promise<'yes' | 'no' | 'none'> }
 
 /** What a Worker, a MessagePort and a test have in common. */
 export interface Port { postMessage(m: unknown): void; addEventListener(t: 'message', f: (e: { data: unknown }) => void): void; start?(): void }
@@ -154,7 +154,8 @@ export function serve(port: Port): { attach(e: Engine): void; detach(): void; sa
   port.addEventListener('message', (e) => { hear(e.data as Ask); }); port.start?.();
   return {
     shell: { load: (which) => seed(which), async save(which, s) { await seed(which, s); }, prove: (why) => new Promise((said) => { const n = ++asked; locks.set(n, said); tell({ k: 'lock', n, ...(why ? { why } : {}) }); }) },
-    attach(e) { engine = e; shown = undefined; glimpsed = undefined; sent = undefined; for (const h of held.values()) begin(h); for (const m of waiting.splice(0)) hear(m); },
+    /** What was said while there was no engine goes first: somebody waits for it, and the pages stand there as they were first drawn. */
+    attach(e) { engine = e; shown = undefined; glimpsed = undefined; sent = undefined; const all = waiting.splice(0), said = all.filter((m) => m.k === 'say'); for (const m of said) hear(m); for (const h of held.values()) begin(h); for (const m of all) if (m.k !== 'say') hear(m); },
     /** What to show while there is no engine. Open elsewhere: questions wait. Will not open at all: they are refused, so that no screen waits for ever. */
     say(s) { shown = s; if (shut(s)) for (const m of waiting.splice(0)) refuse(m); for (const h of held.values()) if (h.ask.k === 'status') { h.last = canon(s); tell({ k: 'draw', n: h.ask.n, out: s }); } },
     /** While the records are read: the state as far as it is known, and the days around today. Whatever is asked or said meanwhile waits for the engine. Today goes along before anybody asks. */

@@ -5,7 +5,7 @@ import '../src/pdf-thread.ts';
 import * as fc from 'fast-check';
 import { spending, wrong, type Happening } from '@vidura/core';
 import { meera, rs } from '@vidura/core/demo';
-import { check, fromGmail, MAIL, packs, proposeMail, propose, readMail, readPaper, type Known, type MailFact } from '../src/index.ts';
+import { check, fromGmail, MAIL, packs, proposeMail, propose, readMail, readPaper, type PaperKnown as Known, type MailFact } from '../src/index.ts';
 import { plain, signers, utf8 } from '../src/mail.ts';
 import { cardPdf } from './make/banks.ts';
 import { mail, MAILS, signed } from './make/mails.ts';

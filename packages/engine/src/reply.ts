@@ -1,6 +1,7 @@
 // What an answer leaves behind on the sentence it answered. It is stored with the sentence, so that an answer opened again says what it said then.
 import { addDays, type Day, type Happening, type Id, type Proposal, type Stamp, type Store, type Thing } from '@vidura/core';
 import type { Answer, Asks, Deed, Option, Pending } from '@vidura/assistant';
+import type { Look } from './ahead.ts';
 import type { FutureCard, Go, Turn } from './api.ts';
 
 /** A choice as it was put: enough to weigh it again when one way is taken, because life may have moved since. */
@@ -19,11 +20,12 @@ export interface Reply {
   show?: Id[];                   // records that were the answer
   sums?: { value: string; covers: string }[];   // the figures behind a line, as they were worked out then
   ask?: Thing['ask'];            // what `pin` keeps
-  shows?: Turn['shows']; go?: Go; could?: true; leaving?: Turn['leaving'];
+  shows?: Turn['shows']; go?: Go; could?: true; /** `export`: asked before that was taken out, and by an app that still has it. */ leaving?: Turn['leaving'] | 'export';
+  look?: Look;                   // a look ahead: what was asked for, how it was changed, and once it is kept the picture as it was (ahead.ts)
   here?: Go;                     // state `reading`, said on Notes: where, so that it is still a note if the app ended before it was filed
   care?: Turn['care']; sealedKind?: string;
-  /** Nobody could read it, and a heavy word stands in it. */
-  near?: true;
+  /** Nobody could read it, and a heavy word stands in it. `seen`: only a body, a child or something swallowed, so it stands in the lists like any note. */
+  near?: true | 'seen'; nearSays?: [here: string, elsewhere: string];
   /** It once brought up the care page. Whatever became of it later, it stands in no list (hush.ts). */
   hush?: true;
   wish?: Answer['wish'];         // what may be offered to the people who make Vidura
@@ -31,6 +33,7 @@ export interface Reply {
   beside?: true;                 // taken twice, or it came up again
   uses?: Id[]; facts?: { text: string; about?: Id }[];
   waits?: Waits; provisional?: true;
+  cleared?: true;                // state still open, after "No, go on". It says only that another device asked, and opens nothing: that device reads it (doubt.ts)
   medicine?: true;               // the sentence speaks of a medicine, as the rules saw when it was answered
   /** The records this answer was made from, by name or by their words. When one of them is forgotten, every device takes the answer out, and `lost` is what is left (core/taken.ts). */
   of?: Id[]; lost?: true;

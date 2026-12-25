@@ -14,7 +14,7 @@ export interface World {
   host: string;
   /** What came back, or `{ status }` where the server answered with nothing but a number. */
   call<K extends Call>(name: K, body: In<K>, as?: Pass | string, address?: string): Promise<Got<K>>;
-  invite(days?: number): Promise<string>;
+  invite(days?: number, opens?: string[]): Promise<string>;
   later(ms: number): void;
   /** `got` is exactly `want`. */
   is(got: unknown, want: unknown, note?: string): void;
@@ -65,7 +65,7 @@ const push = 'https://fcm.googleapis.com/fcm/send/x';
 const bodies = (l: Life): { [K in Call]?: In<K> } => { const name = rand(16), box = l.box(l.phone, 50, 1).box; return {
   push: { items: [{ n: 1, box }] }, pull: { after: 0, max: 0 }, part: { snap: 1, i: 0 }, foldStart: { upto: 1, parts: 1 }, foldPart: { snap: 1, i: 0, box }, foldEnd: { snap: 1 }, ring: { which: 'vault', after: -1 },
   ringAdd: { vault: [], sealed: [] }, linkOpen: { name }, paperPut: { id: l.phone.me, name, note: rand(72) }, filePut: { file: name, i: 0, parts: 1, box }, fileGet: { file: name, i: 0 }, fileDrop: { files: [name] },
-  tickets: { kind: 'read' }, endpoint: { url: null }, remind: { set: [], drop: [] }, silence: { dev: 0 }, erase: { sure: true },
+  tickets: { kind: 'read' }, endpoint: { url: null }, remind: { set: [], drop: [] }, silence: { dev: 0 }, opens: { code: '' }, erase: { sure: true },
 }; };
 
 export const QUESTIONS: [name: string, ask: (w: World) => Promise<void>][] = [
@@ -106,11 +106,11 @@ export const QUESTIONS: [name: string, ask: (w: World) => Promise<void>][] = [
       await by('for another session', (c, b) => again.prove(c, b)); await by('with rubbish', () => 'x');
     }
     w.is([(await l.call('pull', { after: 0, max: 0 }, token)).rows?.length, (await l.call('fileGet', { file, i: 0 }, token)).parts, (await l.call('ring', { which: 'vault', after: -1 }, token)).changes?.length], [1, 1, 2]);
-    w.is([...READS].sort(), ['fileGet', 'part', 'pull', 'ring'], 'and nothing is ever added to what goes without a signature'); w.is(all.length + OPEN.size, 25, 'every call was asked');
+    w.is([...READS].sort(), ['fileGet', 'part', 'pull', 'ring'], 'and nothing is ever added to what goes without a signature'); w.is(all.length + OPEN.size, 26, 'every call was asked');
   }],
   ['a passkey and a paper key read, change the ring and forget, and do not write or spend', async (w) => {
     const l = await begun(w), key = await l.letIn('passkey');
-    for (const name of ['push', 'foldStart', 'foldPart', 'foldEnd', 'linkOpen', 'filePut', 'fileDrop', 'tickets', 'endpoint', 'remind', 'silence'] as const) w.is(await l.call(name, bodies(l)[name] as never, key.as), { no: 'bad' }, name);
+    for (const name of ['push', 'foldStart', 'foldPart', 'foldEnd', 'linkOpen', 'filePut', 'fileDrop', 'tickets', 'endpoint', 'remind', 'silence', 'opens'] as const) w.is(await l.call(name, bodies(l)[name] as never, key.as), { no: 'bad' }, name);
     w.is((await l.call('pull', { after: 0, max: 0 }, key.as)).ring, 1); const op = await add(l.ring, key.h, key.me, l.key, memberEntry(l.ring.ring, await holder(), 'device')); w.is(await l.add([op], [], key.as), {});
     w.is(await l.call('erase', { sure: true }, key.as), {});
   }],
@@ -170,6 +170,11 @@ export const QUESTIONS: [name: string, ask: (w: World) => Promise<void>][] = [
     // Nor does that device let anybody in or take anybody out, until the key is confirmed.
     const more = async () => add(l.ring, late, mine.id, l.key, memberEntry(l.ring.ring, await holder(), 'passkey')); w.is(await l.add([(await remove(l.ring, late, mine.id, l.key, [old.me])).op], [], as), { no: 'bad' }); w.is(await l.add([await more()], [], as), { no: 'bad' });
     w.is(await l.add([confirm(l.ring, l.phone.h, l.phone.me, [fresh.me, mine.id])]), {}); w.is(await l.takeOut([old.me]), {}); w.is(await l.add([await more()], [], as), {});
+  }],
+  ['a browser takes the whole vault away only with the lock, where there is one: it says so in a session of its own', async (w) => {
+    const alone = await inBrowser(w); w.is(await alone.call('erase', { sure: true }), {}, 'where there is no lock it stays possible');
+    for (const kind of ['passkey', 'paper'] as const) { const l = await inBrowser(w), lock = await l.letIn(kind); w.is(await l.call('erase', { sure: true }), { no: 'bad' }, kind); w.is((await l.call('pull', { after: 0, max: 0 })).ring, l.ring.n); w.is(await l.call('erase', { sure: true }, lock.as), {}); w.is((await l.signIn(l.phone.h)).got, { no: 'gone' }); }
+    const phone = await begun(w); await phone.letIn('passkey'); w.is(await phone.call('erase', { sure: true }), {}, 'a phone asks for its own lock, and says so by itself');
   }],
   ['a browser takes the whole vault away only with the lock, where there is one: it says so in a session of its own', async (w) => {
     const alone = await inBrowser(w); w.is(await alone.call('erase', { sure: true }), {}, 'where there is no lock it stays possible');
@@ -381,6 +386,13 @@ export const QUESTIONS: [name: string, ask: (w: World) => Promise<void>][] = [
     w.later(86_400_000); w.is(await l.add([await add(l.ring, l.phone.h, l.phone.me, l.key, m)]), {}); w.is(await w.call('find', { name: next }), { note: mine }); await stands('to the end');
     // Of those that never came, each holder leaves one at most, and it goes with the holder.
     const left = rand(16); w.is(await put(web, 'y', left), {}); w.is((await w.call('find', { name: left })).no, undefined); w.is(await l.takeOut([web.me]), {}); w.is(await w.call('find', { name: left }), { no: 'unknown' }); await stands('one was taken out');
+  }],
+  ['what the owner opens: a new vault by its invite, one that exists by a code of its own, once and for one vault; an ordinary invite opens nothing and is not used up', async (w) => {
+    const l = await begun(w), plain = await w.invite(), code = await w.invite(30, ['medicines']), open = async (x: Life, code = '') => x.call('opens', { code }); w.is(await open(l), { opens: [], decided: true });
+    for (const c of [plain, 'NOTACODE00']) w.is(await open(l, c), { no: 'code' }); w.is(await open(l), { opens: [], decided: true }); const g = await create(await holder()); w.is((await w.call('begin', { code: plain, ring: [g.op], sealed: [] })).vault?.length, 32, 'the ordinary one is as good as before');
+    w.is(await open(l, code), { opens: ['medicines'], decided: true }); w.is(await open(l, code), { opens: ['medicines'], decided: true }, 'a lost answer costs nothing'); w.is(await open(l), { opens: ['medicines'], decided: true });
+    const other = await begun(w); w.is(await open(other, code), { no: 'code' }); w.is(await open(other), { opens: [], decided: true }); w.later(2 * 86_400_000); w.is(await open(other, code), { no: 'code' });
+    const old = await w.invite(1, ['medicines']); w.later(86_400_000); w.is(await open(other, old), { no: 'code' }); const fresh = await w.invite(30, ['medicines']), h = await holder(), made = await create(h), born = await w.call('begin', { code: fresh, ring: [made.op], sealed: [] }); w.is(born.vault?.length, 32); w.is(await open(other, fresh), { no: 'code' });
   }],
   ['forgetting takes everything, and the same invite opens nothing new', async (w) => {
     const l = await begun(w), name = rand(16), key = await l.letIn('passkey'); await l.call('push', { items: [l.box()] }); w.is([key.got, await l.call('paperPut', { id: 'coming', name, note: rand(72) })], [{}, {}]); w.is(await l.call('erase', { sure: true }), {});

@@ -3,6 +3,7 @@ import { Buffer } from 'node:buffer';
 import path from 'node:path';
 import { demoEngine } from '@vidura/engine/demo';
 import { test as base, expect, leaveApp, type Locator, type Page } from './errors.ts';
+import { medicinesOpen } from './opens.ts';
 import { accountPdf, month } from '@vidura/money/fixtures';
 import type { Look } from './playwright.config.ts';
 import { grow, isBig, say } from './screens.ts';
@@ -95,6 +96,8 @@ test('six lines with long names, 320 wide: every name is whole, in its own lane,
   await stands(page, 'track', { ...v, groups: [0, 1, 2].map((g) => ({ ...v.groups[0], name: `Goal ${g}`, cards: names.slice([0, 3, 5][g], [3, 5, 6][g]).map((name, i) => ({ ...one, id: `${g}-${i}`, name })) })) });
   await page.goto('/?demo#/track'); await expect(page.locator('.lane')).toHaveCount(6); await expect(page.locator('.lane strong')).toHaveText(names);
   await expect.poll(() => page.locator('.lane').evaluateAll((all) => all.flatMap((l) => { const lane = l.getBoundingClientRect(); return [...l.querySelectorAll('figcaption strong, figcaption strong + span')].flatMap((e) => { const r = document.createRange(); r.selectNodeContents(e); const b = r.getBoundingClientRect(); return b.left < lane.left - 1 || b.right > lane.right + 1 ? [`${e.textContent}: ${Math.round(b.left)} to ${Math.round(b.right)} in ${Math.round(lane.left)} to ${Math.round(lane.right)}`] : []; }); }))).toEqual([]);
+  // With large text a lane is wide, so that no word of a name is broken in the middle to fit.
+  if (isBig(look)) expect(await page.locator('.lane figcaption strong').evaluateAll((all) => all.flatMap((e) => { const n = e.firstChild!; return [...e.textContent!.matchAll(/\S+/g)].filter((m) => { const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); return new Set([...r.getClientRects()].map((b) => Math.round(b.top))).size > 1; }).map((m) => m[0]); }))).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 'the page does not scroll sideways').toBeLessThanOrEqual(0);
   await page.screenshot({ path: `pictures/${info.project.name}/LongNames.png` });
 });
@@ -234,7 +237,7 @@ test('the gate for medicines is fetched when a medicine is spoken of, and not be
   // As for the reader above: tools/size.ts leaves it out of what every opening pays, and this is why it may.
   const s = await site(path.resolve(import.meta.dirname, '../dist')), gate = () => [...new Set(s.asked.filter((f) => /assets\/(?:gate|days-said|dose-said)-/.test(f)).map((f) => f.replace(/.*\/|-[\w-]{8}\.js$/g, '')))].sort(), rules = () => s.asked.filter((f) => /assets\/reading-/.test(f)).length;
   try {
-    await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Paid 240 for lunch'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice')).toBeVisible();
+    await medicinesOpen(page); await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Paid 240 for lunch'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice')).toBeVisible();
     await expect.poll(rules).toBeGreaterThan(0); await page.waitForTimeout(3000); expect(gate(), 'nobody has spoken of a medicine').toEqual([]);
     await page.goto(`${s.at}/#/`); await bar(page).fill('thyroid tablet at 6 am, not on Sunday'); await page.keyboard.press('Enter'); await expect(page.getByText('every day but Sunday').first()).toBeVisible(); expect(gate()).toEqual(['days-said', 'dose-said', 'gate']);
   } finally { await s.close(); }
@@ -245,7 +248,7 @@ const DOSE = 'Methotrexate tablet every 2 weeks at 9 am', ASHA = 'Remind me to c
 for (const [file, sentences] of [['gate', [DOSE]], ['dose-said', [DOSE]], ['right-one', [ASHA]], ['days-said', [DOSE, ASHA]], ['when-timed', [ASHA]], ['when-said', [DOSE, ASHA]]] as const) test(`when the rules for a medicine or a day cannot be fetched (${file}), that is said, and nothing is filed by simpler ones`, async ({ page, look }) => {
   small(look); const s = await site(path.resolve(import.meta.dirname, '../dist'));
   try {
-    await page.route(`**/assets/${file}-*`, (r) => r.abort()); await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Paid 240 for lunch'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice')).toBeVisible();
+    await medicinesOpen(page); await page.route(`**/assets/${file}-*`, (r) => r.abort()); await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Paid 240 for lunch'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice')).toBeVisible();
     for (const said of sentences) { await bar(page).fill(said); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice').last()).toContainText(/could not read|kept/i); }
     await page.goto(`${s.at}/#/track`); await expect(page.getByRole('main')).not.toContainText('Methotrexate'); await page.goto(`${s.at}/#/tasks`); await expect(page.getByRole('main')).not.toContainText('Call Asha');
   } finally { await s.close(); }

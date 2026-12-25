@@ -1,5 +1,6 @@
 // Words are what a person trusts us with, and every press has an answer. Tested in a real browser.
 import { test as base, expect, type Page, usualWindow } from './errors.ts';
+import { medicinesOpen } from './opens.ts';
 import type { Look } from './playwright.config.ts';
 import { playShell, type Shell, wire } from './wire.ts';
 
@@ -39,25 +40,6 @@ test('words spoken, shared and tapped go under half a sentence, and the last wor
   expect([...went.said.values()]).toEqual(['Lunch 400', whole]);
 });
 
-test('on the phone "Give me everything" goes where the person says, and what did not get there is said', async ({ page, browserName }) => {
-  await onPhone(page); await tell(page, 'Give me everything'); const save = button(page, 'Save the page to read'), says = page.locator('.leaving .second');
-  // Its own lock first. Closed, no sheet opens and nothing is saved. This WebKit is a private window: it has no place for keys, and nothing to ask.
-  if (browserName !== 'webkit') { await shell(page, (s) => { s.own = 'no'; }); await save.click(); await expect(page.getByText('This needs your lock.').first()).toBeVisible(); expect(await shell(page, (s) => [Object.keys(s.saved).length, ...s.why])).toEqual([0, 'take']); await shell(page, (s) => { s.own = 'yes'; }); }
-  await shell(page, (s) => { s.sheet = 'closed'; }); await save.click(); await page.waitForTimeout(300); await expect(says).toHaveCount(0); expect(await shell(page, (s) => Object.keys(s.saved))).toEqual([]);
-  await shell(page, (s) => { s.sheet = 'full'; }); await save.click(); await expect(says).toHaveText('There is no room for it there. Nothing was saved.'); expect(await shell(page, (s) => Object.keys(s.saved))).toEqual([]);
-  await shell(page, (s) => { s.sheet = 'saves'; }); await save.click(); await expect(says).toHaveText('Saved where you chose.');
-  await button(page, 'Save the file for programs').click(); await expect.poll(() => shell(page, (s) => Object.keys(s.saved).length)).toBe(2);
-  const all = await shell(page, (s) => s.saved) as Record<string, number>; expect(Object.keys(all).map((n) => n.split('.').pop()).sort()).toEqual(['html', 'json']); for (const n of Object.values(all)) expect(n).toBeGreaterThan(200);
-});
-
-test('a file that takes long says how far it is and can be stopped, and then nothing of it is there', async ({ page }) => {
-  await onPhone(page); await tell(page, 'Give me everything'); const save = button(page, 'Save the page to read'), says = page.locator('.leaving .second');
-  await shell(page, (s) => { s.sheet = 'slow'; }); await save.click(); await page.waitForTimeout(400); await expect(says, 'nothing for the first moment').toHaveCount(0);
-  await expect(says).toHaveText('Saving. 0 of 1 MB.'); await expect(told(page)).toHaveText('Saving.'); await picture(page, 'Saving');
-  await button(page, 'Stop').click(); await expect(says).toHaveText('Stopped. Nothing was saved.'); await expect(button(page, 'Stop')).toHaveCount(0); expect(await shell(page, (s) => Object.keys(s.saved))).toEqual([]);
-  await shell(page, (s) => { s.sheet = 'saves'; }); await page.waitForTimeout(200); await save.click(); await expect(says).toHaveText('Saved where you chose.');
-});
-
 for (const says of ['added', 'no'] as const) test(`"Say it" is offered after the third sentence that was spoken, typed ones do not count, and the phone answers "${says}"`, async ({ page }) => {
   await onPhone(page); await page.evaluate((x) => { (globalThis as unknown as { shell: Shell }).shell.tileSays = x; }, says); const add = button(page, 'Add it');
   const speak = async (words: string) => { await shell(page, (s) => s.tile()); await expect.poll(() => page.evaluate((w) => (globalThis as unknown as { shell: Shell }).shell.hear(w), words)).toBe(true); await bar(page).press('Enter'); await expect(page.locator('.turn .said')).toHaveText(words); await expect(page.locator('.turn .voice')).toBeVisible(); };
@@ -69,7 +51,7 @@ for (const says of ['added', 'no'] as const) test(`"Say it" is offered after the
 });
 
 for (const [says, line] of [['yes', 'Good. I will ring you.'], ['no', 'Then I will not ring. It waits in your day.']] as const) test(`leave to ring is asked under the first thing with an hour, and when the phone answers "${says}" that is what is said`, async ({ page }) => {
-  await onPhone(page); await page.evaluate((x) => { (globalThis as unknown as { shell: Shell }).shell.ringSays = x; }, says);
+  await medicinesOpen(page); await onPhone(page); await page.evaluate((x) => { (globalThis as unknown as { shell: Shell }).shell.ringSays = x; }, says);
   await tell(page, 'Remind me to take my BP tablet at 8 every night'); const offer = page.locator('.offer'); await expect(offer).toContainText('I need your phone'); await offer.getByRole('button', { name: 'Allow' }).click();
   await expect(offer).toHaveText(line);
 });
@@ -176,8 +158,8 @@ test('an example goes under half a sentence, and a sentence of a button’s own 
   await tries.nth(1).click(); await expect(bar(page)).toHaveValue(`Ring Amma\n${second}`);     // examples do not stack
   await bar(page).fill('Ring Amma about');
   await page.goto('/?demo#/you'); await expect(bar(page)).toHaveValue('Ring Amma about');
-  await page.getByRole('main').getByText('Give me everything').click();
-  await expect(page.locator('.turn .said')).toHaveText('Give me everything'); await expect(bar(page)).toHaveValue('Ring Amma about');
+  await page.getByRole('main').getByText('Forget everything').click();
+  await expect(page.locator('.turn .said')).toHaveText('Forget everything'); await expect(bar(page)).toHaveValue('Ring Amma about');
 });
 
 test('the caret stands after an example at once, and is not moved again under the hand', async ({ page }) => {

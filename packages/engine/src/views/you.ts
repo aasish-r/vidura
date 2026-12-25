@@ -3,7 +3,7 @@ import type { Go, Line, Row, Text } from '../api.ts';
 
 export interface YouViews {
   you: { in: Record<string, never>; out: { name: Text; address: Text; groups: { title: Text; rows: Row[] }[];
-    /** The two ways out. `say` is the sentence that opens each of them, from here or from the bar. */
+    /** The way out. `say` is the sentence that opens it, from here or from the bar. */
     exits: { id: string; name: Text; note: Text; say: Text }[] } };
   known: { in: { about?: string }; out: { title: Text; note: Text; always: Row; groups: Row[]; rows: Row[]; before: Row[];
     places?: { id: Id; name: Text; ask: Text }[];   // the places they said where they are, each with what is asked before it is forgotten. Never where they are

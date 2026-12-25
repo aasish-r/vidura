@@ -215,6 +215,15 @@ export const goesBy = (id: Id | undefined, name: Id): boolean => id === name || 
 const FRAMES = new Set<Role | undefined>(['side', 'person', 'group', 'goal', 'project', 'line']);
 /** Only planned, and nothing without the thing it is planned for. */
 const plan = (h: Happening): boolean => h.act === 'do' && h.state === 'planned' && !h.text && !!h.thing;
+/** Which records stand under a name or a day. Nearly every name has one record, so one is kept as it is and only several make a set: fifty thousand records made a hundred thousand sets each time the app opened. */
+class Under<K extends string> {
+  private readonly all = new Map<K, Id | Set<Id>>();
+  get size(): number { return this.all.size; }
+  get(k: K): Iterable<Id> | undefined { const x = this.all.get(k); return typeof x === 'string' ? [x] : x; }
+  add(k: K, id: Id): void { const x = this.all.get(k); if (x === undefined) this.all.set(k, id); else if (typeof x !== 'string') x.add(id); else if (x !== id) this.all.set(k, new Set([x, id])); }
+  delete(k: K, id: Id): void { const x = this.all.get(k); if (x === id) this.all.delete(k); else if (x !== undefined && typeof x !== 'string' && x.delete(id) && !x.size) this.all.delete(k); }
+  *[Symbol.iterator](): Generator<[K, Iterable<Id>]> { for (const [k, x] of this.all) yield [k, typeof x === 'string' ? [x] : x]; }
+}
 /** What a record names besides what it happens to and what it moves: those are found by `byThing`. */
 function named(r: Rec, mark: (id: Id | null | undefined) => void): void {
   mark(r.about); mark(r.with); if (!isThing(r)) return; mark(r.parent); mark(r.holder); mark(r.serves);
@@ -252,10 +261,10 @@ export class Store {
   private readonly now: () => number;
   // Kept beside the records so that a day or a line is a lookup and not a walk through a whole life.
   private thingIds = new Set<Id>();
-  private byDay = new Map<Day, Set<Id>>();
-  private byThing = new Map<Id, Set<Id>>();
-  private bySource = new Map<Id, Set<Id>>();
-  private byName = new Map<Id, Set<Id>>();
+  private byDay = new Under<Day>();
+  private byThing = new Under<Id>();
+  private bySource = new Under<Id>();
+  private byName = new Under<Id>();
   /** Taken off, by the registers alone. Whether it is gone hangs on what leans on it (`FRAMES`). */
   private off = new Set<Id>();
   /** The changes each sentence made, and the ones that undid a change, by their key in the log. */
@@ -312,7 +321,7 @@ export class Store {
   touching(id: Id): Happening[] { return this.pick(this.byThing.get(this.next(id))) as Happening[]; }
   /** Every record this sentence, mail or note stands behind. */
   witnessedBy(source: Id): Rec[] { return this.pick(this.bySource.get(this.next(source))); }
-  private pick(ids: Set<Id> | undefined): Rec[] { return [...ids ?? []].map((id) => this.recs.get(id)!).filter((r) => !r.gone && !this.hidden(r)); }
+  private pick(ids: Iterable<Id> | undefined): Rec[] { return [...ids ?? []].map((id) => this.recs.get(id)!).filter((r) => !r.gone && !this.hidden(r)); }
 
   /**
    * Everything on days a..b: stored happenings, plus rhythm occurrences nobody has touched yet.
@@ -715,7 +724,7 @@ export class Store {
     let kept = 0; for (const g of this.gaps) kept += g.over?.length ?? 0;
     for (const word of all) {
       const at = word.slice(0, word.indexOf(' ')), its = this.gaps.filter((g) => inGap(g, at)); if (!its.length) continue; const many = kept + its.length > PIECES; if (many && its.some((g) => g.over?.includes(word))) continue;
-      for (const g of many ? its.slice(0, 1) : its) if (!g.over?.includes(word)) { (g.over ??= []).push(word); kept++; this.dirty.seen = true; }
+      for (const g of many ? its.slice(0, 1) : its) if (!g.over?.includes(word)) { if (g.over) g.over.push(word); else g.over = [word]; kept++; this.dirty.seen = true; }
     }
   }
   /** Every change up to these stamps has been taken in, device by device, but for `gaps`. */
@@ -781,7 +790,7 @@ export class Store {
   private put(r: Rec, old = this.recs.get(r.id)): void { this.stale(isThing(r) || (!!old && isThing(old))); this.unindex(old); this.recs.set(r.id, r); this.index(r, true); this.judge(r); }
   private unindex(r: Rec | undefined): void { if (r) this.index(r, false); }
   private index(r: Rec, on: boolean): void {
-    const mark = (m: Map<string, Set<Id>>, k: string | undefined) => { if (k === undefined) return; const s = m.get(k); if (on) (s ?? m.set(k, new Set()).get(k)!).add(r.id); else if (s?.delete(r.id) && !s.size) m.delete(k); };
+    const mark = <K extends string>(m: Under<K>, k: K | undefined) => { if (k === undefined) return; if (on) m.add(k, r.id); else m.delete(k, r.id); };
     // What came from outside may have any shape: `judge` leaves it out of every page, and until then nothing here falls over it.
     const each = <T extends object>(v: T[] | undefined): T[] => (Array.isArray(v) ? v.filter((x) => !!x && typeof x === 'object') : []);
     for (const w of each(r.from)) mark(this.bySource, w.id);

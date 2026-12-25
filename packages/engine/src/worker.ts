@@ -3,7 +3,7 @@ import { wallAt } from '@vidura/core';
 import { pdfThread } from '@vidura/money';
 import init from '../vendor/sqlite3.mjs';
 import type { Status } from './api.ts';
-import { type Beside, beside, hasStorage, type Opened, program, room, Unreadable, Vault } from './browser.ts';
+import { type Beside, beside, hasStorage, type Opened, program, Unreadable, Vault } from './browser.ts';
 import { faultOf } from './fault.ts';
 import { createEngine, type Host, type Joins } from './host.ts';
 import { everyMinute } from './minute.ts';
@@ -39,7 +39,8 @@ function watchFiles(asked: <T>(p: Promise<T>) => Promise<T>): void {
   watched(all.FileSystemDirectoryHandle, 'getDirectoryHandle', 'getFileHandle'); watched(all.FileSystemFileHandle, 'createSyncAccessHandle');
 }
 async function run(start: Start): Promise<void> {
-  const { papers } = start, life = { ...(papers ? { papers: { thread: () => pdfThread(papers) } } : {}), clock: Date.now, open: () => performance.now(), random, ...(start.made ? { made: start.made } : {}), zone: start.zone, locale: start.locale, place: (): Place => ({ kind: start.key ? 'phone' : 'web', ...(start.own ? { own: start.own } : {}) }) };
+  const zoneHere = () => new Intl.DateTimeFormat().resolvedOptions().timeZone, began = zoneHere(), zoneNow = () => { const z = zoneHere(); return z && z !== began ? z : start.zone; };   // the page's own zone until this phone's changes
+  const { papers } = start, life = { ...(papers ? { papers: { thread: () => pdfThread(papers) } } : {}), clock: Date.now, open: () => performance.now(), random, ...(start.made ? { made: start.made } : {}), zone: start.zone, zoneNow, locale: start.locale, place: (): Place => ({ kind: start.key ? 'phone' : 'web', ...(start.own ? { own: start.own } : {}) }) };
   everyMinute(() => host?.tick());
   // The other ways of storing files start threads of their own and need headers that this page does not send.
   (globalThis as { sqlite3ApiConfig?: unknown }).sqlite3ApiConfig = { disable: { vfs: { opfs: true, 'opfs-wl': true, kvvfs: true } }, warn() {}, error() {}, log() {}, debug() {} };
@@ -70,7 +71,7 @@ async function run(start: Start): Promise<void> {
     // Asked for before the others are told, so nobody who comes later gets a share before this is over.
     let free = () => {}; const alone = new Promise<void>((yes) => { void navigator.locks.request(WINDOWS, () => { yes(); return new Promise<void>((r) => { free = r; }); }); });
     await navigator.locks.query(); others({ is: 'forget', by: start.id ?? '', life: kept.life, line });
-    const files = await went(async () => { vault ??= new Vault(await sqlite); await vault.empty(); await room.give(); });
+    const files = await went(async () => { vault ??= new Vault(await sqlite); await vault.empty(); });
     const slow = setTimeout(() => { page.say(nothingYet(start, { trouble: 'held' })); others({ is: 'held' }); }, 6000);
     await alone; clearTimeout(slow);
     if (files) await went(() => kept.forgotten());
@@ -103,9 +104,9 @@ async function run(start: Start): Promise<void> {
     let rows: Rows | undefined;
     try { rows = await readFirst(db.sql, life, (s, day) => { page.look(nothingYet(start, s), day); at('look'); }, breath, whole); at('read'); } catch { rows = undefined; /* said below, if the records cannot be read at all */ }
     let shown = () => {}; const day = new Promise<void>((yes) => { shown = yes; });
-    lost = false; try { host = createEngine({ ...life, shown: day, ...(way ? { joins: way } : {}), sql: db.sql, room, rows: () => { const r = rows; rows = undefined; return r; }, about, saved, lost: (why) => { lost = true; whole ||= why === 'old'; letGo?.(); }, wipe: (line) => new Promise<boolean>((gone) => { wipe = { line, gone }; letGo?.(); }) }); }
+    lost = false; try { host = createEngine({ ...life, shown: day, ...(way ? { joins: way } : {}), sql: db.sql, rows: () => { const r = rows; rows = undefined; return r; }, about, saved, lost: (why) => { lost = true; whole ||= why === 'old'; letGo?.(); }, wipe: (line) => new Promise<boolean>((gone) => { wipe = { line, gone }; letGo?.(); }) }); }
     catch (e) { try { db.close(); } catch { /* the words below are said all the same */ } page.say(nothingYet(start, { trouble: e instanceof Newer ? 'newer' : 'unreadable' })); throw e; }
-    ever = true; page.attach(host); at('engine'); word('have'); void room.keep().catch(() => { /* the next start tries again */ });
+    ever = true; page.attach(host); at('engine'); word('have');
     // The first day is on its way to the page. What only a sentence needs is made now, bit by bit. A sentence that comes before the end makes for itself what it needs.
     setTimeout(() => { shown(); void host?.ready(breath).catch(() => { /* the sentence that needs it fetches it again, and says so if it does not come */ }); }, 500);
     await new Promise<void>((done) => { letGo = done; if (asked || wipe || lost) done(); });
@@ -138,7 +139,7 @@ async function run(start: Start): Promise<void> {
     const end = await (first ?? turn()); first = undefined;
     if (end === 'over') return;
     // A private window keeps nothing after it closes. It works, and says so.
-    if (end === 'alone') { back(); host = createEngine({ ...life, place: () => ({ ...life.place(), forgets: true }), about: () => ({ forgets: true }) }); page.attach(host); return; }
+    if (end === 'alone') { back(); host = createEngine({ ...life, ...(joins ? { medicines: false } : {}), place: () => ({ ...life.place(), forgets: true }), about: () => ({ forgets: true }) }); page.attach(host); return; }
   }
 }
 // No origin to ask for: only the page that started this thread holds the other end, and it can start none but our own (trusted.ts).
@@ -148,6 +149,8 @@ port.addEventListener('message', (e) => {
   if (m.k === 'open') void run(m.with).catch((e: unknown) => { if (!(e instanceof Unreadable || e instanceof Newer)) tell({ k: 'mistake', what: faultOf(e) }); /* the page has been told what is wrong, and nothing on disk was touched */ });
   if (m.k === 'front') { looked = m.at; if (host) { host.tick(); void host.wake(); } else word('please'); }
   if (m.k === 'away') void host?.wake();
+  // Somebody spoke while the records are still being read. The rules are fetched meanwhile, and not only when the records stand. If they do not come, the engine asks again.
+  if (m.k === 'say' && !host) void import('./reading.ts').then((r) => r.comeWith(), () => {});
 });
 // A phone comes out of a tunnel: send, take in, and read what waits, without waiting for the next minute.
 addEventListener('online', () => { void host?.wake(); });

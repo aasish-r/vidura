@@ -54,7 +54,7 @@ export const youViews: Omit<Impl<YouViews>, 'reads'> = {
       groups: [{ title: P.aboutYouHead, rows: [{ id: 'known', name: P.aboutYou, right: n ? c.f.count(n, 'thing', 'things') : P.none, go: { to: 'known' } }, { id: 'sealed', name: P.sealed, note: P.sealedNote, right: shut ? c.f.count(shut, 'thing', 'things') : P.none, go: { to: 'sealed' } }] },
         { title: P.connected, rows: [{ id: 'reads', name: P.whatIRead, right: P.someOn(on, can.length + 1), go: { to: 'reads' } }] },
         { title: here === 'phone' ? P.thisPhone : L.thisDevice, rows: [{ id: 'leaves', name: L.whatLeaves(here), go: { to: 'leaves' } }, { id: 'devices', name: L.keys.yourDevices, note: [c.place.vault && !copied(c) ? L.keys.onlyHere : '', c.place.copy ?? L.copy.none].filter(Boolean).join(' '), go: { to: 'devices' } }, { id: 'recovery', name: L.recoveryKey, ...(c.place.eight ? { note: L.keys.eightAsk } : {}), right: c.place.paper ? P.keyKept : P.keyNone, go: { to: 'recovery' } }] }],
-      exits: [{ id: 'export', name: P.exits.all, note: P.exits.allNote, say: P.exits.all }, { id: 'forget', name: P.exits.none, note: P.exits.noneNote, say: P.exits.none }],
+      exits: [{ id: 'forget', name: P.exits.none, note: P.exits.noneNote, say: P.exits.none }],
     };
   },
 
@@ -129,7 +129,7 @@ export const youViews: Omit<Impl<YouViews>, 'reads'> = {
   },
   device(c, { id }) {
     const d = c.place.devices?.find((x) => x.id === id), w = c.place.ways?.find((x) => x.id === id), x = d ?? w; if (!x) return { name: L.keys.wayGone, note: '', thisOne: false, is: 'gone', lost: [] };
-    return { name: x.name, note: x.note, thisOne: !!d?.thisOne, is: d ? 'device' : x.name === L.keys.paper ? 'paper' : 'passkey', lost: d ? L.keys.lost : [], ...(d?.key && !d.thisOne ? { key: L.keys.keyToo } : {}), ...(d?.number && (d.thisOne || !d.guest) ? { number: P.number(d.number) } : {}), ...(d?.guest && !d.thisOne && !c.place.devices!.some((x) => x.thisOne && x.guest) ? { guest: P.yours } : {}), ...(c.place.guest && !d?.thisOne ? { wait: L.keys.guest } : {}) };
+    return { name: x.name, note: x.note, thisOne: !!d?.thisOne, is: d ? 'device' : x.name === L.keys.paper ? 'paper' : 'passkey', lost: d ? [...(d.thisOne && c.doubts?.().length ? [L.waitsToo(c.doubts().length, 'shut')] : []), ...L.keys.lost] : [], ...(d?.key && !d.thisOne ? { key: L.keys.keyToo } : {}), ...(d?.number && (d.thisOne || !d.guest) ? { number: P.number(d.number) } : {}), ...(d?.guest && !d.thisOne && !c.place.devices!.some((x) => x.thisOne && x.guest) ? { guest: P.yours } : {}), ...(c.place.guest && !d?.thisOne ? { wait: L.keys.guest } : {}), ...(c.place.guest && !d?.thisOne ? { wait: L.keys.guest } : {}) };
   },
 };
 

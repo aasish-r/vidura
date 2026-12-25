@@ -7,6 +7,7 @@ import { demoEngine } from '../src/demo.ts';
 import { createEngine } from '../src/host.ts';
 import { keep } from '../src/saved.ts';
 import { nodeSql, onDisk, whole } from './node-sql.ts';
+import { stands } from './stands.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '../../..'), at = NOW * 60_000, base = { clock: () => at, random: (n: number) => new Uint8Array(n).fill(7), zone: IST, locale: 'en-IN', me: 'meera' }, DAY = { day: '2026-12-17' };
 test('the same life with a database gives the same answers, and is there after a restart', async () => {
@@ -30,13 +31,13 @@ async function monthAgo() {
   return { t, sql, last, lies: () => sql.all<{ body: string }>('SELECT body FROM log').some((x) => x.body.includes('marimba')) };
 }
 const quiet = async (done: () => boolean) => { for (let i = 0; i < 60 && !done(); i++) await new Promise((r) => { setTimeout(r, 25); }); };
-test('after thirty days nobody gets at an old value, though it still lies on the disk: no undo, no page, no export, no other device', async () => {
+test('after thirty days nobody gets at an old value, though it still lies on the disk: no undo, no page, no other device', async () => {
   const { t, sql, last, lies } = await monthAgo(), e = createEngine({ ...base, clock: () => t.now, sql, shown: new Promise(() => {}) }); assert.ok(lies(), 'nothing has been tidied, or the rest would prove nothing');
   const c = e.store.history.get(last)!; assert.equal(c.old, true); assert.ok(c.ops.every((o) => !('v' in o) && !('was' in o))); assert.ok([...e.store.history.values()].every((x) => x.old));
   assert.deepEqual(await e.run({ do: 'undo', change: last }), { ok: false, line: 'I can no longer undo that. What was there before is kept for thirty days.' });
-  const page = (x: typeof e) => x.once('changed', { change: last }), file = async (x: typeof e) => new TextDecoder().decode((await x.run({ do: 'export', as: 'data' })).file!.bytes), was = [await page(e), await file(e)]; assert.ok(was[1].toString().includes('cello') && !JSON.stringify(was).includes('marimba')); assert.ok(lies()); e.stop();
-  // And what a page or a file says is the same before and after the disk is tidied.
-  const tidied = createEngine({ ...base, clock: () => t.now, sql }); await quiet(() => !lies()); assert.ok(!lies()); assert.deepEqual([await page(tidied), await file(tidied)], was); tidied.stop();
+  const page = (x: typeof e) => x.once('changed', { change: last }), was = [await page(e), stands(e)]; assert.ok(was[1].toString().includes('cello') && !JSON.stringify(was).includes('marimba')); assert.ok(lies()); e.stop();
+  // And what a page and the records say is the same before and after the disk is tidied.
+  const tidied = createEngine({ ...base, clock: () => t.now, sql }); await quiet(() => !lies()); assert.ok(!lies()); assert.deepEqual([await page(tidied), stands(tidied)], was); tidied.stop();
 });
 test('old values are taken off the disk after the first day, and a page that was closed before that does it the next time', async () => {
   const { t, sql, lies } = await monthAgo(); const closed = createEngine({ ...base, clock: () => t.now, sql, shown: new Promise(() => {}) }); await new Promise((r) => { setTimeout(r, 120); }); closed.stop(); assert.ok(lies());
@@ -64,4 +65,15 @@ test('old values are off the disk a minute after the opening, though the first d
 test('a window that is closing fetches no rules any more, so nothing fails there that nobody hears', async () => {
   let asked = 0; const e = createEngine({ ...base, clock: () => Date.UTC(2026, 11, 17, 6, 30), shown: new Promise(() => {}), reading: async () => { asked++; throw new Error('not there'); } });
   e.stop(); await e.ready(async () => {}); await new Promise((r) => { setTimeout(r, 5); }); assert.equal(asked, 0);
+});
+
+test('a window that has ended fetches no rules, and rules that do not come leave no error that nobody catches', async () => {
+  const wrong: unknown[] = [], hear = (e: unknown) => { wrong.push(e); }, rest = () => new Promise<void>((r) => { setTimeout(r, 20); }); process.on('unhandledRejection', hear);
+  try {
+    for (const ended of [true, false]) {
+      let asked = 0; const e = createEngine({ ...base, clock: () => Date.parse('2026-12-20T10:00:00+05:30'), shown: new Promise(() => {}), reading: async () => { asked++; throw new Error('not there'); } });
+      if (ended) e.stop(); await e.ready(rest).catch(() => {}); await rest(); e.stop();
+      assert.deepEqual(wrong, []); if (ended) assert.equal(asked, 0); else assert.ok(asked > 0);
+    }
+  } finally { process.off('unhandledRejection', hear); }
 });

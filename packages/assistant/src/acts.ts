@@ -50,13 +50,14 @@ export interface Who { name: string; id?: Id; unsure?: true; /** The person who 
 export interface Deed {
   /** Its hour is certain: every word of it was understood, or it was tapped. Then the answer may promise that it rings. */
   sure?: true;
-  do: Write | 'plan_day' | 'plan_week' | 'address';
+  do: Write | 'plan_day' | 'plan_week' | 'address' | 'who_is';     // who_is: `who` is somebody on record, and `what` is who that is to them, or empty when they would not say
   what: string;
   gloss?: string;
   who?: Who;
   money?: Money;
   measure?: Measure;
   when: When;
+  work?: Measure;                // task: how long it takes, as it was said. Not the hour it has
   repeat?: 'daily' | 'weekdays' | 'weekly' | 'monthly';
   days?: Often;                 // beside `repeat`: on several days of the week (0 = Sunday), or each so many days, weeks or months. See rhythm.ts
   id?: Id;                       // the record it changes: move, done, drop, correct, forget
@@ -93,4 +94,4 @@ export interface Deed {
 /** A question the phone can put to its own records: what to weigh, or what to look up. */
 /** `mine`: the medicines on record that the words name, and nobody else's. Only the rules for reading know that. */
 /** `took`: it asks whether a medicine was taken, on these days, or when it was last. */
-export interface Query { mine?: string[]; took?: { days: Day[]; last?: true }; do: 'choice' | 'ask_records' | 'ask_words' | 'ask_known'; what: string; gloss?: string; who?: Who; money?: Money; when: When; said: string }
+export interface Query { mine?: string[]; took?: { days: Day[]; last?: true }; do: 'choice' | 'ask_records' | 'ask_words' | 'ask_known'; what: string; gloss?: string; who?: Who; money?: Money; when: When; said: string; /** choice: how long it takes, as it was said, and that it has a last day and no hour of its own. Then nothing here can weigh it yet (#143). */ work?: Measure; last?: true }

@@ -39,7 +39,7 @@ Most tools serve only the planner. A calendar or a budget records what Sunday’
 |  | Go | Stay in |
 | --- | --- | --- |
 | Tonight | Film with Asha, 19:30 to 22:20 | Review done by 19:30, her mother at 21:00 |
-| It costs | Saturday morning, for the review. Her mother’s call moves to Friday. ₹600 from the Goa fund. | The evening with Asha |
+| What changes | Saturday morning, for the review. Her mother’s call moves to Friday. ₹600 from the Goa fund. | The evening with Asha |
 
 Three rules shape every answer of this kind.
 

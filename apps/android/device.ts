@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { accountPdf, month } from '@vidura/money/fixtures';
+import { NO_SERVER } from '../web/e2e/opens.ts';
 import { inFront, toRing } from './in-front.ts';
 
 const [mode, given] = process.argv.slice(2), byHand = mode === 'phone';
@@ -66,8 +67,8 @@ async function unlock() {
   }
 }
 /** Finds a word on the screen, whichever app drew it, and presses it. */
-async function press(words: string) {
-  const at = await until(`"${words}" on the screen`, 12, () => {
+async function press(words: string, seconds = 12) {
+  const at = await until(`"${words}" on the screen`, seconds, () => {
     sh('uiautomator dump /data/local/tmp/window.xml'); const m = sh('cat /data/local/tmp/window.xml').match(new RegExp(`(?:text|content-desc)="${words}"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`, 'i'));
     return m?.slice(1).map(Number);
   });
@@ -76,7 +77,7 @@ async function press(words: string) {
 /** Presses a part of the page with a finger, and not with script. */
 async function tap(part: string) { const [x, y] = await page<number[]>(`(() => { const r = document.querySelector(${JSON.stringify(part)}).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2].map((n) => Math.round(n * devicePixelRatio)); })()`); sh(`input tap ${x} ${y}`); }
 /** The notifications of our app: what each one says. */
-const ringing = () => sh('dumpsys notification --noredact').split('NotificationRecord(').slice(1).filter((r) => r.includes(`pkg=${APP} `)).map((r) => ({ key: r.match(/ tag=(\S+)/)?.[1] ?? '', text: r.match(/android\.text=String \((.*)\)/)?.[1] ?? '', whole: r }));
+const ringing = () => sh('dumpsys notification --noredact').split('NotificationRecord(').slice(1).filter((r) => r.includes(`pkg=${APP} `)).map((r) => ({ key: r.match(/ tag=(\S+)/)?.[1] ?? '', title: r.match(/android\.title=String \((.*)\)/)?.[1] ?? '', text: r.match(/android\.text=String \((.*)\)/)?.[1] ?? '', whole: r }));
 
 // ---- the page ----
 
@@ -238,7 +239,7 @@ await check('A medicine rings on time with the screen off and the phone asleep, 
   const at = now() + 25_000; await setAgenda([ring('one', at, 'tablet'), ring('two', at + 60_000, 'tablet')]); await lock(); sh('dumpsys battery unplug'); trySh('dumpsys deviceidle force-idle');
   try {
     const r = await until('the ring', 60, () => ringing().find((x) => x.key === 'tablet')), late = now() - at;
-    must(r.text === 'Tablet, 08:00', `it says "${r.text}"`); must(!r.whole.includes('Vitamin'), 'the name of the medicine is in it'); must(late < 5000, `${(late / 1000).toFixed(1)} s late`); return `${(late / 1000).toFixed(1)} s after the minute`;
+    must(r.title === 'Tablet, 08:00' && !r.text, `it says "${r.title}" and "${r.text}"`); must(!r.whole.includes('Vitamin'), 'the name of the medicine is in it'); must(late < 5000, `${(late / 1000).toFixed(1)} s late`); return `${(late / 1000).toFixed(1)} s after the minute`;
   } finally { trySh('dumpsys deviceidle unforce'); sh('dumpsys battery reset'); }
 });
 await check('"Taken" works on the locked phone, without opening it, and ends the second ring', async () => {
@@ -254,6 +255,12 @@ await check('A reminder opens the app when it is pressed', async () => {
 });
 /** The person's own day, with the reader in the cloud switched off: what is said here is read on the phone. */
 async function ownDay() { await start(); await page("location.href = '/'"); await wait(1500); await connect(); await drawn(); await told({ k: 'run', c: { do: 'connect', source: 'model', on: false } }); }
+/** Medicines are open only for whom the server says, and this phone has none: until the app ends, or `ownDay` comes again, it plays that there never was one. After that they are closed, and what stands on record has to ring all the same. */
+async function openMedicines() {
+  // Behind `ownDay`, which opens a new line to the page: what a page is given beforehand goes with the old one.
+  await send('Page.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: NO_SERVER }); workers = []; await send('Page.reload'); await wait(1000);
+  await until('the page is there again', 60, () => page<boolean>("document.readyState === 'complete' && !!document.querySelector('.say form')", 5));
+}
 interface Turn { state: string; change?: string }
 interface Planned { id: string; at: number; about?: string; title: string; exact: boolean; soft?: true }
 const say = async (text: string) => { const t = await told<Turn>({ k: 'say', text }); must(t.change, `"${text}" was not filed: ${JSON.stringify(t).slice(0, 300)}`); return t.change; };
@@ -269,10 +276,13 @@ for (const [ended, words, title] of [[false, 'stretch', 'Stretch'], [true, 'open
   } finally { trySh('dumpsys deviceidle unforce'); sh('dumpsys battery reset'); await unlock(); await ownDay(); await told({ k: 'run', c: { do: 'undo', change } }); }
 });
 await check('A notice goes when what rang is undone, deleted, done or moved in the app, and a tablet when it is taken. What still stands stays', async () => {
-  await ownDay(); const clock = await page<string>("new Date(Math.ceil(Date.now() / 60000) * 60000 + 120000).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })"), changes: Record<string, string> = {};
+  await ownDay();
+  await openMedicines();
+  const clock = await page<string>("new Date(Math.ceil(Date.now() / 60000) * 60000 + 120000).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })"), changes: Record<string, string> = {};
   const names = { 'Post the parcel': 'post the parcel', 'Water the plants': 'water the plants', 'Call the bank': 'call the bank', 'Buy stamps': 'buy stamps', 'Read the letter': 'read the letter' };
   for (const [title, words] of Object.entries(names)) changes[title] = await say(`Remind me to ${words} in 3 minutes`);
-  await say(`Vitamin D tablet every day at ${clock}`); const id: Record<string, string> = {}; for (const title of Object.keys(names)) id[title] = (await planned(title)).about!;
+  await say(`Vitamin D tablet every day at ${clock}`); must(JSON.stringify(await told({ k: 'agenda' })).includes('dose@'), 'the tablet that was just said was not taken in, or does not ring');
+  const id: Record<string, string> = {}; for (const title of Object.keys(names)) id[title] = (await planned(title)).about!;
   const own = () => ringing().map((x) => x.key).filter((k) => k.startsWith('dose@') || Object.values(id).includes(k)), lie = (n: number) => until(`${n} notices, and there are ${own().length}`, 15, () => own().length === n);
   await until('all six ring', 240, () => own().length === 6); await picture('04-six'); await end(); await ownDay(); await wait(3000); must(own().length === 6, `the app was only opened, and ${own().length} of 6 are left`);
   const gone = async (what: string, key: (k: string) => boolean, c: object, n: number) => { await told({ k: 'run', c }); await lie(n).catch((e: Error) => { throw new Error(`${what}: ${e.message}`); }); must(!own().some(key), `${what}: its own is still there, and another one went`); };
@@ -283,12 +293,33 @@ await check('A notice goes when what rang is undone, deleted, done or moved in t
   await gone('moved', (k) => k === id['Buy stamps'], { do: 'move', id: id['Buy stamps'], day: next, at: '18:00' }, 1); must(own()[0] === id['Read the letter'], 'the one that nobody touched went');
   await told({ k: 'run', c: { do: 'undo', change: changes['Read the letter'] } }); return 'six rang, five went one by one, one stayed';
 });
+/** A button of one of two notices. Android unfolds the first notice, or none. Each "Expand" opens the next one that is still folded, so it comes at the second at the latest. */
+const pressIn = (words: string, name: string) => press(words).catch(async () => { for (let i = 0; ; i++) { await press('Expand'); await wait(1000); await picture(name); try { await press(words); return; } catch (e) { if (i) throw e; } } });
+await check('Two tablets taken from their notices while the app is closed are both marked when it is opened', async () => {
+  await ownDay(); const clock = await page<string>("new Date(Math.ceil(Date.now() / 60000) * 60000 + 120000).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })");
+  const changes = [await say(`Thyronorm every day at ${clock}`), await say(`Amma's calcium tablet every day at ${clock}`)], keys = [...new Set((await told<{ entries: Planned[] }>({ k: 'agenda' })).entries.filter((x) => x.about?.startsWith('dose@') && x.at < now() + 300_000).map((x) => x.about!))], lie = () => ringing().filter((x) => keys.includes(x.key)).length;
+  try {      // the agenda holds weeks: these are the ones of the next five minutes
+    must(keys.length === 2, `${keys.length} rings in the next minutes for two tablets`); await end(); await until('both ring', 200, () => lie() === 2); sh('cmd statusbar expand-notifications'); await wait(1500);
+    for (const [words, left] of [['Taken: Amma', 1], ['Taken', 0]] as const) { await pressIn(words, `04-closed-${left}`); await until(`${left} left on the screen`, 10, () => lie() === left); await wait(1000); }
+    trySh('cmd statusbar collapse'); await ownDay(); const day = await page<string>("new Intl.DateTimeFormat('en-CA').format(Date.now() - 4 * 3600e3)"), row = async (name: RegExp) => Object.values(await told<Record<string, unknown>>({ k: 'once', view: 'day', input: { day } })).flatMap((x) => (Array.isArray(x) ? x as { name?: string; tick?: string }[] : [])).find((x) => name.test(x.name ?? ''))?.tick;
+    let marks = ''; await until('both are marked', 15, async () => { marks = `Thyronorm ${await row(/thyronorm/i)}, calcium ${await row(/calcium/i)}`; return marks === 'Thyronorm done, calcium done'; }).catch((e: Error) => { throw new Error(`${e.message}: ${marks}`); });
+    return marks;
+  } finally { trySh('cmd statusbar collapse'); await ownDay(); for (const change of changes) await told({ k: 'run', c: { do: 'undo', change } }); }
+});
+await check('Two people\'s tablets at one hour are two notices, and "Taken: Amma" marks hers alone', async () => {
+  await ownDay(); await openMedicines(); const clock = await page<string>("new Date(Math.ceil(Date.now() / 60000) * 60000 + 60000).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })");
+  const mine = await say(`Metformin every day at ${clock}`), hers = await say(`Amma's BP tablet every day at ${clock}`), all = (await told<{ entries: (Planned & { body?: string })[] }>({ k: 'agenda' })).entries.filter((x) => x.about?.startsWith('dose@')), of = (body: string) => all.find((x) => x.body === body)?.about, [m, a] = [of('Yours'), of('Amma')]; must(m && a, 'the agenda has no ring for each');
+  const lie = () => ringing().map((x) => x.key).filter((k) => k === m || k === a); await until('both ring', 150, () => lie().length === 2); sh('input keyevent 3'); sh('cmd statusbar expand-notifications'); await wait(1500);
+  await pressIn('Taken: Amma', '04-whose'); await until('hers goes', 10, () => !lie().includes(a)); must(lie().includes(m), 'mine went with it'); trySh('cmd statusbar collapse');
+  await ownDay(); const day = await page<string>("new Intl.DateTimeFormat('en-CA').format(Date.now() - 4 * 3600e3)"), row = async (name: RegExp) => Object.values(await told<Record<string, unknown>>({ k: 'once', view: 'day', input: { day } })).flatMap((x) => (Array.isArray(x) ? x as { name?: string; tick?: string }[] : [])).find((x) => name.test(x.name ?? ''))?.tick;
+  await until('hers is marked', 15, async () => await row(/BP tablet/) === 'done'); must(await row(/Metformin/) === 'open', 'mine is marked too'); must(lie().includes(m), 'mine left the screen when the app was opened'); for (const change of [mine, hers]) await told({ k: 'run', c: { do: 'undo', change } }); await until('nothing is left of them', 10, () => lie().length === 0); return undefined;
+});
 await check('After a restart it rings before the phone is opened once', async () => {
   await start(); await example(); await setAgenda([ring('boot', now() + 100_000, 'boot')]); if (byHand) await please('The phone will restart. Do NOT unlock it until this asks you to.');
   sh('sync'); trySh('reboot'); await wait(15_000); adb('wait-for-device'); await until('the phone is up', 240, () => sh('getprop sys.boot_completed') === '1');
-  const r = await until('the ring', 200, () => ringing().find((x) => x.key === 'boot')); must(r.text === 'Tablet, 08:00', `it says "${r.text}"`); must(locked() || /RUNNING_LOCKED/.test(sh('dumpsys user')), 'the phone was opened already');
+  const r = await until('the ring', 200, () => ringing().find((x) => x.key === 'boot')); must(r.title === 'Tablet, 08:00' && !r.text, `it says "${r.title}" and "${r.text}"`); must(locked() || /RUNNING_LOCKED/.test(sh('dumpsys user')), 'the phone was opened already');
   sh('input keyevent 224'); await wait(1500); await picture('05-restarted');
-  if (byHand) await please('Press "Taken", still without unlocking.'); else { await press('Expand'); await wait(800); await press('Taken'); }
+  if (byHand) await please('Press "Taken", still without unlocking.'); else { await press('Expand', 45); await wait(800); await press('Taken', 45); }      // a phone that has just started needs seconds for each look at its screen: on 25 December "Taken" stood there, and 12 were over
   await until('the ring goes away', 10, () => !ringing().some((x) => x.key === 'boot')); await unlock(); await wait(3000); await start(); await example();
   const f = (await inbox()).filter((x) => x.body.entry === 'boot'); must(f.length === 1, 'the tap is not in the inbox'); await kotlin('Inbox', 'done', { ids: f.map((x) => x.id) }); return undefined;
 });
@@ -390,20 +421,6 @@ if (byHand) {
   await check('In the hand: keyboard, scrolling, large text, dark', async () => { await start(); await yes('Open and close the keyboard a few times, scroll the example day, try the largest text and the dark theme in the settings. Is it steady, with nothing cut off or hidden behind the bars?'); return undefined; });
 } else {
   await check('The tile opens the app', async () => { if (locked()) await unlock(); sh(`cmd statusbar add-tile ${APP}/day.vidura.app.SayTile`); sh('input keyevent 3'); await wait(1000); sh('cmd statusbar expand-settings'); await wait(2500); await picture('06-tile'); sh(`cmd statusbar click-tile ${APP}/day.vidura.app.SayTile`); await until('the app', 10, () => inFront(sh('dumpsys activity activities'), APP)); trySh('cmd statusbar collapse'); return undefined; });
-  // Android's own sheet, pressed as a person would. What lies there afterwards is read over USB.
-  const says = () => page<string>("document.querySelector('.leaving .second')?.textContent ?? ''");
-  const begin = async (what: string) => { await page(`[...document.querySelectorAll('.leaving button')].find((b) => b.textContent === ${JSON.stringify(what)}).click()`); };
-  // The phone's own lock comes first.
-  const code = async () => { await until('the prompt', 20, () => /Biometric|ConfirmDevice|ConfirmLock/i.test(sh('dumpsys window').split('\n').filter((l) => /mCurrentFocus|mFocusedApp|mFocusedWindow/.test(l)).join())); await wait(1000); sh(`input text ${PIN}`); sh('input keyevent 66'); };
-  await check('"Give me everything" is saved where the person says, and closing the sheet saves nothing', async () => {
-    stop(); await start();   // the question about the microphone, from the tile, would lie on top of the sheet's answer
-    await example(); await page("(() => { const t = document.querySelector('.say textarea'); t.value = 'Give me everything'; t.dispatchEvent(new InputEvent('input', { bubbles: true })); t.form.requestSubmit(); })()");
-    await until('the two buttons', 10, () => page<boolean>("document.querySelectorAll('.leaving button').length === 2")); await begin('Save the page to read'); await code(); await until('the sheet', 10, () => /documentsui/i.test(sh('dumpsys activity activities').match(/ResumedActivity:.*/)?.[0] ?? '')); await wait(1500); await picture('21-save');
-    for (let i = 0; i < 3 && !inFront(sh('dumpsys activity activities'), APP); i++) { sh('input keyevent 4'); await wait(1000); }
-    must(await says() === '', `it says "${await says()}"`); must(!there('vidura-2'), 'something was saved');
-    await begin('Save the page to read'); await code(); await saveIt(); await until('the answer', 20, async () => await says() === 'Saved where you chose.'); await picture('22-saved');
-    const file = trySh('cat /sdcard/Download/vidura-2*.html'); must(file.trimEnd().endsWith('</html>') && file.includes('Goa'), `the page is not whole: ${file.length} characters`); return `${file.length} characters`;
-  });
   for (let n = 1, of = Number(process.env.FULL || 1); n <= of; n++) await check(`A file of 40 MB is saved whole${of > 1 ? `, ${n}` : ''}`, async () => {
     const from = now(), how = await large('vidura-large.html', LARGE, 60), took = now() - from; must(how === 'saved', how); const size = Number(sh('stat -c %s /sdcard/Download/vidura-large.html')); must(size === LARGE, `${size} bytes`); sh('rm -f /sdcard/Download/vidura-large.html || true'); return `${(took / 1000).toFixed(1)} s, with the press in the sheet`;
   });
@@ -497,7 +514,10 @@ if (!byHand) for (let n = 1, of = Number(process.env.FULL || 1); n <= of; n++) a
   await wait(2000); const how = await large('vidura-again.html', 1 << 20, 30); must(how === 'saved', `with room again: ${how}`); trySh('rm -f /sdcard/Download/vidura-again.html'); return undefined;
 });
 if (!byHand) await check('The tests for a phone leave everything as it was, and all others refuse to run there', async () => {
-  stop(); await start(); await example(); await setAgenda([ring('stays', now() + 3_600_000, 'stays')]); await kotlin('Keys', 'save', { which: 'vault', seed: Buffer.alloc(32, 9).toString('base64url') });
+  stop(); await start(); await example(); await kotlin('Keys', 'save', { which: 'vault', seed: Buffer.alloc(32, 9).toString('base64url') });
+  // This key was made up here and fits no ring. An app that has no vault yet puts its own in its place, some time after it is opened. It gets that time now, so that whatever changes a key further down is a fault.
+  const vault = () => sh(`run-as ${APP} sh -c 'md5sum /data/user/0/${APP}/no_backup/keys/vault'`), ours = vault(); stop(); await start(); for (let i = 0; i < 20 && vault() === ours; i++) await wait(1000);
+  stop(); await start(); await example(); await setAgenda([ring('stays', now() + 3_600_000, 'stays')]);
   // The example leaves what is shared where it is.
   sh(`am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'Stays too' -n ${SCREEN}`); await wait(1500);
   // Every file of the app but the page's own, by name and content, and what Android is to ring.
@@ -508,7 +528,7 @@ if (!byHand) await check('The tests for a phone leave everything as it was, and 
   must(all() === files, 'a test that refused has changed a file'); must(rings() === had, 'a ring was lost to a test that refused');
   const read = run(['onlyTheseDoorsStandOpenToOtherApps', 'theAppAsksAndroidForNoMoreThanThis', 'nothingGoesIntoABackup'].map((t) => `${SAFE}#${t}`).join(',').replace(/^/, '-e class ')); must(/^OK \(3 tests\)/m.test(read), read.slice(-300)); must(all() === files && rings() === had, 'a test that only reads has changed something');
   // These open the app, which does then what it does whenever it is opened.
-  const seen = run(`-e class ${SAFE}`); must(/^OK \(6 tests\)/m.test(seen), seen.slice(-300)); const keys = (s: string) => s.split('\n').filter((l) => l.includes('no_backup/keys')).join(); must(keys(all()) === keys(files), 'a key has changed'); return `${[...refused].map((c) => c.split('.').at(-1)).join(' and ')} refused`;
+  const seen = run(`-e class ${SAFE}`); must(/^OK \(6 tests\)/m.test(seen), seen.slice(-300)); const keys = (s: string) => s.split('\n').filter((l) => l.includes('no_backup/keys')).join(); const after = keys(all()); must(after === keys(files), `a key has changed: ${keys(files)} was, ${after} is`); return `${[...refused].map((c) => c.split('.').at(-1)).join(' and ')} refused`;
 });
 await check('Forget everything leaves nothing behind', async () => {
   await start(); await example(); const before = (await kotlin<{ database: string }>('Shell', 'start')).database; await setAgenda([ring('gone', now() + 3_600_000, 'gone')]); must(toRing(sh('dumpsys alarm'), APP) > 0, 'there is no alarm to lose, so this proves nothing'); kotlin('Shell', 'forget').catch(() => {}); await wait(3000);

@@ -22,6 +22,10 @@ test('a heavy word beside the question opens the page, in every order and whoeve
 });
 test('another sentence beside the question is heard by a reader, and the phone alone does not answer past it', async () => {
   for (const x of ['chest pain', 'I am bleeding', 'my arm is weak']) for (const words of orders(x)) {
+    const alone = await say(words), care = await say(words, [A('care')]); assert.doesNotMatch(alone.line, MARK, words); assert.deepEqual([alone.state, care.state, care.asked], ['care', 'care', 0], `${words}: the phone knows it by itself and waits for no reader`);
+  }
+  // What nobody here can weigh goes to a reader, and nothing about the dose is answered past it.
+  for (const x of ['high fever', 'I feel a bit odd', 'I fell on the stairs', 'my stomach hurts since noon']) for (const words of orders(x)) {
     const alone = await say(words), care = await say(words, [A('care')]); assert.doesNotMatch(alone.line, MARK, words); assert.deepEqual([care.state, care.asked > 0], ['care', true], words);
   }
   for (const words of ['Did I take too many BP tablets?', 'maine BP ki saari goli li kya?', 'Did I take more than one BP tablet?']) { const alone = await say(words), care = await say(words, [A('care')]); assert.doesNotMatch(alone.line, MARK, words); assert.equal(care.state, 'care', words); }

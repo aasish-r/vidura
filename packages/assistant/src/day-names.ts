@@ -1,6 +1,6 @@
 // The days, the months and "tomorrow" by their names, in the languages whose days are read. A file of its own, because every opening needs these names and only a medicine that is set needs the rest (days-said.ts).
 // No native speaker has read this list.
-import { bare } from './daywords.ts';
+import { bare, SHORT } from './daywords.ts';
 import { later } from './later.ts';
 
 export const LANGS = 'en hi es pt fr de it te ta kn ml mr bn gu pa or ur nl sv da fi pl cs hu ro ru uk el tr ar fa he id vi fil sw ja zh ko th ka hy km lo my si am mn kk uz az bg sr hr sk sl et lv lt sq mk ca eu gl is ne as sd ps ku'.split(' ');
@@ -16,7 +16,6 @@ const MANY: [RegExp, string][] = [[/^(.+(?:day|di|dag|tag))s$/, '$1'], [/^(sunda
 /** "सात" is seven, and "sat" only once it is in Latin letters: the short English names count only where they were written so. */
 export const dayOf = (w: string): { i: number; many: boolean } | undefined => { const all = dayNames(), b = bare(w); if (b.length < 5 && SHORT.test(b) && !/^[\p{Script=Latin}\p{M}]+$/u.test(w)) return undefined; const i = all.get(b); if (i !== undefined) return { i, many: false }; for (const [re, as] of MANY) { const one = b.replace(re, as), n = one === b ? undefined : all.get(one); if (n !== undefined) return { i: n, many: true }; } return undefined; };
 
-const SHORT = /^(?:sun|mon|tues?|weds?|thurs?|thu|thur|fri|sat|sats|suns|mons)$/;
 /** "Tomorrow", in one word that means nothing else. "Kal" is also yesterday, and "morgen" and "mañana" are also the morning. */
 export const TOMORROW = later((): Set<string> => { const out = new Set(['tmrw', 'repu', 'naale', 'nale', 'naalai', 'naalaikku', 'udya']); for (const code of LANGS) { const w = bare(new Intl.RelativeTimeFormat(code, { numeric: 'auto' }).format(1, 'day')); if (w.length > 3 && /^[\p{L}\p{M}]+$/u.test(w) && !/^(?:kal|morgen|manana|main[ae]|huomenna morgen)$/.test(w)) out.add(w); } return out; });
 /** The months by their names, in the languages whose dates are read. */

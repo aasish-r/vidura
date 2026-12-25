@@ -11,7 +11,7 @@ import { replyOf } from './reply.ts';
 import type { Ctx } from './views/types.ts';
 
 /** The words of a sentence are not a change: they stay. */
-const words = (c: Ctx, id: Id): boolean => { const r = c.s.recs.get(id); return goesBy(id, 'reads:went') || id.startsWith('took:') || (!!r && !isThing(r) && r.act === 'said'); };
+const words = (c: Ctx, id: Id): boolean => { const r = c.s.recs.get(id); return goesBy(id, 'reads:went') || (!!r && !isThing(r) && r.act === 'said'); };
 /** What the phone counted or a calendar brought was done by nobody, so nobody means it. */
 const brought = (c: Ctx, x: Change): boolean => x.by === 'vidura' && !x.from && x.ops.some((o) => { const r = c.s.recs.get(o.id); return r?.via === 'measured' || r?.via === 'read'; });
 

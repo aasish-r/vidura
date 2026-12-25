@@ -22,6 +22,7 @@ This is the whole list. A new column in [`tables.ts`](../workers/vault/src/table
 - When each device last signed in.
 - How many files there are, in how many parts, and how large. Boxes and files are padded, so sizes are rough. Of a file that is not whole yet, the date it goes if no more of it comes. With `FILES = "r2"` the bucket also notes when each part came, which the vault itself does not.
 - For a browser that may ring: the address of its push service, and for each hour that waits a number that says nothing, the time to five minutes, and a locked text, equally long for all. Any device of the person leaves them and takes them away. One that was sent is deleted.
+- Which parts of an early version are open for it, today medicines and help with choices ([190](decisions/190-one-switch-in-the-vault.md)). Not whether it uses them.
 - How many model calls of each kind it took tickets for today, and one number for this month: what those tickets weigh together, each kind with a weight of its own. It is written over when the next month begins.
 
 **Before signing in** (one shared database): invite codes as hashes; a locked note for each paper key, and in the vault which holder left it; mailboxes that live ten minutes while two devices meet. For a day after an invite is used, the server can tell which vault it made. Then that goes.
@@ -148,6 +149,14 @@ To make invites:
 OWNER_KEY=... node workers/invite.ts https://vidura.day 5 14     # five codes, good for 14 days
 OWNER_KEY=... node workers/invite.ts https://vidura.day 50 14 forum     # the same with a word for the batch, to see later how many of them came
 ```
+
+In an early version medicines and help with choices are open only for whom the owner opens them ([190](decisions/190-one-switch-in-the-vault.md)):
+
+```sh
+OWNER_KEY=... node workers/invite.ts https://vidura.day 1 14 "" medicines,choices     # for the owner alone
+```
+
+Open that link once on a device that is in the vault already, or make a new vault with it. Until then nothing new is taken in there; a medicine that is on record goes on ringing.
 
 Do not give a batch of one a word: it would name somebody. The word `check` is for our own checks, which are counted nowhere.
 

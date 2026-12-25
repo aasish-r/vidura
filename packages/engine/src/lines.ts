@@ -48,6 +48,7 @@ export const L = {
     here: (month?: string) => month ? `Your statement for ${month} is here.` : 'A statement is here.', shall: 'Shall I file it?',
     already: 'I have this paper already.', nothingKept: 'Then I have kept nothing from it.', noSum: 'This statement does not add up on my reading, so I have kept only the total and the due date.',
     rows: (rows: string[], more: number) => `${rows.length === 1 && !more ? 'This line on it I could not read' : `${upper(inWords(rows.length + more))} lines on it I could not read, such as`}: ${rows.map((r) => `"${r}"`).join(' and ')}.`,
+    unreadable: 'I could not read this paper. It is kept as a file.',
     notRead: 'I have kept the file, but I could not read it.',
     /** Kept, and what is in it was not read. That is said, and so is what would have been read. */
     kept: (name: string, is: 'text' | 'picture' | 'file') => `I have kept ${name}. ${is === 'picture' ? 'It is a picture, and I cannot read what is in one.' : 'I could not read what is in it.'} What I can read is a statement of a bank, a card or a payment app${is === 'text' ? '' : ', as a PDF with text in it'}.`, again: 'I no longer have that paper open. Hand it over once more.', noReader: 'I cannot read papers here.',
@@ -58,6 +59,7 @@ export const L = {
     option: { mine: 'Yes, mine', 'not mine': 'Not mine', new: 'A new one', file: 'File it', leave: 'Leave it' } as Record<string, string>,
     twoBalances: (name: string, day: string) => `Two papers give ${name} a different balance for ${day}. Which one is right?`, thisPaper: (n: string) => `${n}, on this paper`, earlierPaper: (n: string) => `${n}, on the earlier one`,
   },
+  noBytes: 'That file lies on another device of yours, and not here.',
   giveAll: 'Everything I keep, made into files on this device. They are readable by anyone who has them.', giveAllSealed: 'Everything I keep, made into files on this device, except what is sealed. They are readable by anyone who has them.',
   forgetAll: (kind: 'phone' | 'web', joined: boolean, sent: boolean) => [
     joined ? `This ${kind === 'phone' ? 'phone' : 'device'} and the locked copy will both be empty, and so will your other devices when they next open. The server’s locked backups go within about 30 days.` : `This ${kind === 'phone' ? 'phone' : 'device'} will be empty. There is no other copy, so nobody can bring it back.`,

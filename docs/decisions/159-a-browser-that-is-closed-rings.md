@@ -1,6 +1,6 @@
 # 159 · A browser that is closed rings
 
-Decided by the lead on V3's paper in #67, 23 December 2026. Held by: `packages/engine/test/browser-rings.test.ts` "while the browser is closed"; `packages/engine/test/browser-rings.test.ts` "does not ring in a browser yet"; `packages/engine/test/browser-rings.test.ts` "the place where the browser is"; `packages/sync/test/push-lock.test.ts` "locked as the standard says".
+Decided by the lead on V3's paper in #67, 23 December 2026. Held by: `packages/engine/test/browser-rings.test.ts` "while the browser is closed"; `packages/engine/test/browser-rings.test.ts` "does not ring in a browser yet"; `packages/engine/test/browser-rings.test.ts` "the place where the browser is"; `packages/sync/test/push-lock.test.ts` "locked as the standard says"; `packages/phone/test/phone.test.ts` "ringing in a browser is switched off".
 
 **The question.** A page that is closed cannot ring. Whoever has no phone app was told "It waits in your day", and the hour passed in silence.
 
@@ -19,6 +19,7 @@ Decided by the lead on V3's paper in #67, 23 December 2026. Held by: `packages/e
 - A leave that was taken back is said in the bell, and what waited is dropped.
 
 **Not yet**
+- **It is switched off** (`RINGS` in `packages/phone/src/web.ts`). Every test runs with it on, but no person has seen a ring come through a real browser's maker. Whoever tries it writes `localStorage.rings = 'try'` in that one browser. Off, nobody is asked and no hour leaves the device.
 - **Medicines.** They ring from a browser only once this has been seen to follow from other devices with real browsers. Until then the answer says that the page cannot ring for them.
 - **iPhone and iPad.** Only an icon on the Home Screen can ring there, and nobody has held one.
 

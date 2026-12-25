@@ -15,7 +15,7 @@ export { addressAsked, read, readsAlone, type Opens } from './reader.ts';
 export { inSentence } from './phrase.ts';
 export { medicineIn } from './shapes.ts';
 export { whoseIs } from './whose.ts';
-export { saysMedicine, meant, overdose } from './medicine.ts';
+export { saysMedicine, meant, namedIn, namesOne, overdose } from './medicine.ts';
 export { again, asTask, carePage, askTime, atHours, settle, turn, warm, without } from './turn.ts';
 export { hoursIn } from './which.ts';
 export * from './guess.ts';

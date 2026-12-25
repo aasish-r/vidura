@@ -7,7 +7,12 @@ import path from 'node:path';
 const root = path.resolve(import.meta.dirname, '../..');
 /** What is broken, in which file, what is replaced by what, the test file that must notice, and where that file takes long a part of the test's name. */
 const BREAKS = [
-  ['an action goes by its version', '.github/workflows/check.yml', /@[0-9a-f]{40} # v5\.1\.0/, '@v5', 'tools/safe/test/workflows.test.ts'],
+  ['the app no longer calls something that is built, and nobody hears of it', 'packages/engine/src/keys.ts', 'await account.wroteDown();', '', 'tools/safe/test/called.test.ts', 'in the app itself'],
+  ['two decisions get one number', 'tools/safe/held.ts', 'twice(files).concat(', '([] as string[]).concat(', 'tools/safe/test/held.test.ts', 'one number, one decision'],
+  ['a rule in a workflow names a branch that will be gone', '.github/workflows/web.yml', "github.ref != 'refs/heads/main'", "github.ref_name == 'build/first'", 'tools/safe/test/workflows.test.ts'],
+  ['the methods of a class are not asked about', 'tools/safe/called.ts', "if (d.type === 'ClassDeclaration') methods(v, name); }", '}', 'tools/safe/test/called.test.ts', 'a method that only a test calls'],
+  ['a line in the list of what nobody calls stays when it is no longer true', 'tools/safe/called.ts', 'if (!now.has(k)) out.push', 'if (!k) out.push', 'tools/safe/test/called.test.ts', 'the list'],
+  ['an action goes by its version', '.github/workflows/check.yml', /@[0-9a-f]{40} # v[\d.]+/, '@v5', 'tools/safe/test/workflows.test.ts'],
   ['the build gets the signing key', '.github/workflows/android.yml', "env: { BUILD_NUMBER: '${{ github.run_number }}' }", "env: { KEY: '${{ secrets.ANDROID_KEYSTORE }}' }", 'tools/safe/test/workflows.test.ts'],
   ['the pictures are drawn with the right to write', '.github/workflows/shots.yml', 'permissions: { contents: read }', 'permissions: { contents: write }', 'tools/safe/test/workflows.test.ts'],
   ['a secret is taken from any branch', '.github/workflows/look.yml', '    environment: reading\n', '', 'tools/safe/test/workflows.test.ts'],
@@ -30,6 +35,7 @@ const BREAKS = [
   ['a passkey is asked for wherever the page is served from', 'packages/phone/src/here.ts', 'return ours(host, hosts) ? web :', 'return host ? web :', 'packages/phone/test/phone.test.ts', 'a passkey is asked for at our own'],
   ['nobody notices that no sentence is read', 'workers/live.ts', "['done', 'asking', 'choosing'].includes(read.state) && !read.unread", 'read.id', 'workers/shared/test/online.unit.test.ts', 'the script puts the vault'],
   ['a closed sheet opens one for the other address', 'packages/phone/src/passkeys.ts', 'known ? [known] : ', '', 'packages/phone/test/phone.test.ts', 'a passkey made at another address'],
+  ['everybody\'s browser asks to ring before anybody has tried it', 'packages/phone/src/web.ts', 'const RINGS: boolean = false', 'const RINGS: boolean = true', 'packages/phone/test/phone.test.ts', 'ringing in a browser is switched off'],
   ['a forged ticket is now and then a good one', 'workers/forged.ts', "${ticket.at(-2) === 'A' ? 'B' : 'A'}${ticket.at(-1)}", 'AA', 'workers/shared/test/forged.unit.test.ts'],
   ['a raised number is not noticed', 'tools/safe/back.ts', 'now[i]! > online[i]!', 'false', 'tools/safe/test/back.test.ts'],
   ['the script goes on when a part does not answer rightly', 'workers/online.ts', 'right = why ? 0 : right + 1;', 'right++;', 'workers/shared/test/online.unit.test.ts', 'it stops at the first part'],

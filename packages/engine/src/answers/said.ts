@@ -1,14 +1,15 @@
 // What was said, word for word, and what each sentence became.
 import { couldBeTask } from '@vidura/assistant/could-be';
-import { addDays, type Change, type Day, dayNo, type Happening, type Id, isThing, type Rec, livedOn, isDose } from '@vidura/core';
+import { addDays, type Change, type Day, dayNo, type Happening, type Id, isThing, type Rec, livedOn, isDose, type Thing } from '@vidura/core';
 import { listed } from '../called.ts';
 import { say, voiceFor } from '@vidura/assistant/lines';
+import { reminds, saysLength } from '@vidura/assistant/remind';
 import type { Go, Row, Turn } from '../api.ts';
 import { spoken, tonight, upper } from '../format.ts';
 import { EXAMPLES, L } from '../lines.ts';
 import { type Reply, replyOf, waitedOut, WENT } from '../reply.ts';
 import { rings } from '../open-hour.ts';
-import { askedHere, mute as muted, silence } from '../ringing.ts';
+import { askedHere, mute as muted, promises, remindsLine, silence, toRing } from '../ringing.ts';
 import type { DayViews } from '../views/day.ts';
 import { anySent, sentOf } from '../went.ts';
 import type { Ctx, Impl } from '../views/types.ts';
@@ -16,6 +17,7 @@ import { copied, isFirst, placeRow, understood } from './first.ts';
 import { shortDate } from './drawing.ts';
 import { dayRow, fromWhom, goTo, outsider, spent, suggest, taskRow } from './rows.ts';
 import { aboutFile, joined } from '../beside.ts';
+import { stillTested } from '../tested.ts';
 import { causedBy } from '../twins.ts';
 import { usedIn, whence } from './known.ts';
 import { hushed } from '../hush.ts';
@@ -40,8 +42,10 @@ function becameText(c: Ctx, h: Happening): string {
 }
 /** One thing said is one row: a task and its hour, a goal and its fund, a tablet and the hours it is due are not listed twice. */
 export function folded(rs: Rec[]): Rec[] {
+  // The first reading of a line that it made itself: "Weight, 72 kg" is one thing.
+  const read = new Set(rs.flatMap((r) => !isThing(r) && !r.gone && r.state === 'done' ? r.effects.filter((e) => e.kind === 'reads').map((e) => e.thing) : [])), begun = (r: Rec) => isThing(r) && r.role === 'line' && read.has(r.id);
   const there = new Set(rs.flatMap((r) => r.gone ? [] : [r.id])), dose = new Set(rs.flatMap((r) => isThing(r) && r.role === 'rhythm' && r.serves ? [r.serves] : [])), own = (r: Rec) => isThing(r) && (r.role === 'side' || r.role === 'place');
-  return rs.filter((r) => !own(r) && !(isThing(r) ? dose.has(r.id) || (r.role === 'line' && !!r.parent && there.has(r.parent)) : !!r.thing && there.has(r.thing) && r.state === 'planned'));
+  return rs.filter((r) => !own(r) && !(isThing(r) ? dose.has(r.id) || begun(r) || (r.role === 'line' && !!r.parent && there.has(r.parent)) : !!r.thing && there.has(r.thing) && r.state === 'planned'));
 }
 const madeBy = (c: Ctx, id: Id): Rec[] => folded(made(c, id));
 /** The rows of what a sentence made or changed. */
@@ -57,12 +61,22 @@ const hasHour = (r: Rec): boolean => isThing(r) ? !!r.rule?.at : r.state === 'pl
 const MAY_GO = { ask: 'mayGo', what: 'mayGoWhat', gets: 'mayGoGets', who: 'mayGoWho', more: 'mayGoMore', without: 'mayGoWithout', yes: 'mayGoYes', no: 'mayGoNo' } as const, ALONE = { task: 'makeTask', works: 'thisWorks', try: 'worksHere', invite: 'needInvite', have: 'haveInvite' } as const;
 /** All of it in the language the sentence was said in, or all of it in English: the same rule as for its line. */
 const words = <K extends string>(h: Happening, keys: Record<K, string>): Record<K, string> => { const v = { ...voiceFor('', h.text ?? '') }; return Object.fromEntries(Object.entries(keys).map(([k, line]) => [k, say(line as 'mayGo', {}, v)])) as Record<K, string>; };
+/** Did this answer set up the first medicine there is? One more hour of the same is none, and neither is one after another that was stopped since. */
+const firstMedicine = (c: Ctx, made: Rec[]): boolean => { const own = made.filter((r): r is Thing => isThing(r) && !!r.rule && isDose(c.s, r)), ids = new Set(own.map((r) => r.id)); return own.length > 0 && !c.s.things('rhythm').some((t) => !ids.has(t.id) && isDose(c.s, t) && (t.made ?? '') <= (own[0].made ?? '')); };
 /** An answer, drawn again. Its words and its figures are the ones it gave; the rows are read fresh, because a record may have moved since. */
+/** "Another time" of something that is no medicine: its day and its hour in one step, with today chosen already. What comes again has its days, so only the hour is asked. */
+export function pickIn(c: Ctx, r: Reply): { pick?: { key: string; day?: Day } } {
+  const o = r.question?.options.find((x) => x.key === 'other' && x.pending?.need === 'time'), p = o?.pending; if (p?.need !== 'time' || p.deed.dose || p.times || p.step || (p.deed.do !== 'task' && p.deed.do !== 'event')) return {};
+  return { pick: { key: 'other', ...(p.deed.repeat ? {} : { day: p.deed.when.day && p.deed.when.day >= c.now.slice(0, 10) ? p.deed.when.day : c.now.slice(0, 10) as Day }) } };
+}
 export function turnOf(c: Ctx, h: Happening): Turn {
   const r: Reply = replyOf(h) ?? { state: 'kept' }, back = !!r.change && c.s.undone(r.change!), quote = r.quote ? c.s.get(r.quote) : undefined, n = usedCount(c, h), first = isFirst(c, h, (id) => madeBy(c, id));
   const seen = r.show?.map((id) => c.s.get(id)).filter((x): x is Rec => !!x) ?? [], found = foundIn(c, seen), sums = (r.sums ?? []).map((x, i) => ({ id: `sum:${i}`, name: upper(x.covers), right: x.value }));
   const lists = [...(sums.length ? [{ title: L.theFigures, rows: sums }] : []), ...found], recalled = sentOf(h).some((x) => x.job === 'recall') ? n : 0, sent = r.leaving === 'forget' && (!!c.s.find(WENT) || anySent(c.s));
-  const own = voiceFor('', h.text ?? ''), will = first && r.state === 'done' && !r.beside && !made(c, h.id).some((x) => !isThing(x) && x.byPlace) && !/(?:^| )(?:I did not understand “|I could not check whether|You told me: “)/.test(r.line ?? '') && own.lang === 'en' && !own.other ? understood(c, madeBy(c, h.id), /\b(at|by) (\d|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|noon|midnight|half|quarter)|\d ?[ap]\.?m\b|\d:\d\d/i.test(h.text ?? ''), h.text ?? '') : undefined;
+  // "No, 5 minutes": it rings at another time now, and the answer says so as it did the first time, in the language of the first sentence.
+  const said = h.text ?? '', to = r.deeds?.length === 1 && r.deeds[0].do === 'move' && r.deeds[0].sure && r.deeds[0].id ? c.s.get(r.deeds[0].id) : undefined, moved = to && isThing(to) && to.role === 'task' ? [to] : undefined, source = moved && c.s.get(moved[0].from?.[0]?.id ?? ''), earlier = source && !isThing(source) ? source.text ?? '' : '', mine = voiceFor('', said), own = moved && mine.lang !== 'hi' ? voiceFor('', earlier) : mine;
+  const ringing = !back && r.state === 'done' && !r.shows && (moved || reminds(said) || saysLength(said)) ? moved ?? madeBy(c, h.id) : undefined, one = ringing?.filter((x) => isThing(x) && x.role === 'task' && !isDose(c.s, x)).length === 1 && ringing.some((x) => toRing(c, x)) && promises(c), sure = !!r.deeds?.some((d) => d.sure);
+  const told0 = (first || one) && r.state === 'done' && !r.beside && !made(c, h.id).some((x) => !isThing(x) && x.byPlace) && !/(?:^| )(?:I did not understand “|I could not check whether|You told me: “)/.test(r.line ?? '') && own.lang === 'en' && !own.other ? understood(c, moved ?? madeBy(c, h.id), /\b(at|by) (\d|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|noon|midnight|half|quarter)|\d ?[ap]\.?m\b|\d:\d\d/i.test(said), moved ? earlier : said, sure) : undefined, will = first || /^\S+ I will remind you /.test(told0 ?? '') ? told0 : undefined, abroad = one && sure && !r.beside && r.line && !/samajh nahi|“|«|„/.test(r.line) ? remindsLine(c, ringing!, own) : undefined;
   // Something here has an hour that a phone would ring at, and nothing can: the answer says so itself, in the language it was given in.
   const live = (r.state === 'done' || r.state === 'asking') && !back ? [...madeBy(c, h.id), ...changedIds(c, h.id).map((id) => c.s.get(id)).filter((x): x is Rec => !!x)] : [], mute = live.map((x) => muted(c, x)).find(Boolean), after = mute ? say(mute === 'no' ? 'ringsOff' : 'cannotRing', {}, own) : '';
   const file = aboutFile(c, h.id, h.text ?? '', r), beside = <T extends { line?: string }>(t: T): T => (file && !r.leaving ? { ...t, line: joined(t.line, file) } : t);
@@ -70,8 +84,8 @@ export function turnOf(c: Ctx, h: Happening): Turn {
   // Has the question said it already? Then no small line under it says it once more.
   const text = r.question && askedHere(c, h.text ?? '', r.question.text), told = text !== r.question?.text;
   return {
-    id: h.id, said: h.text ?? '', at: atText(c, h), state: r.state, became: first ? madeBy(c, h.id).map((x) => placeRow(c, x)) : becameRows(c, h.id), ...(first ? { first: { title: L.first.now, foot: [c.place.kind === 'web' && !mute && madeBy(c, h.id).some(hasHour) ? L.first.noRing : '', (c.place.vault === undefined && !c.place.forgets) || copied(c) ? L.first.allSetup : ''].filter(Boolean).join(' ') } } : {}), ...beside(r.leaving ? { leaving: r.leaving, line: r.leaving === 'forget' ? L.forgetAll(c.place.kind, !!c.joined, sent) : `${c.s.things().some((t) => t.sealed) ? L.giveAllSealed : L.giveAll}${c.s.things('place').some((t) => t.spot) ? ` ${L.giveAllPlaces}` : ''}` } : waitedOut(h, c.today) ? { line: L.notRead } : will ? { line: whole(will) } : r.line ? { line: whole(r.line) } : r.lost ? { line: L.answerGone } : {}), ...(r.change && !back ? { change: r.change } : {}),
-    ...(r.state === 'choosing' && r.cards ? { futures: r.cards } : {}), ...(nowGives(c, r, back)), ...(r.state === 'choosing' && r.more ? { another: true as const } : {}), ...(r.question && !r.chosen && (r.state === 'asking' || r.state === 'stopped') ? { question: { text: whole(text!), options: r.question.options.map(({ key, label }) => ({ key, label })) } } : {}),
+    id: h.id, said: h.text ?? '', at: atText(c, h), state: r.state, ...stillTested(r.state !== 'reading' && r.state !== 'care' && (!!r.medicine || [...madeBy(c, h.id), ...changedIds(c, h.id).map((id) => c.s.get(id)), ...seen].some((x) => isDose(c.s, x))), own, r.state === 'done' && !back && firstMedicine(c, madeBy(c, h.id))), became: first ? madeBy(c, h.id).map((x) => placeRow(c, x)) : becameRows(c, h.id), ...(first ? { first: { title: L.first.now, foot: [c.place.kind === 'web' && !mute && madeBy(c, h.id).some(hasHour) ? L.first.noRing : '', (c.place.vault === undefined && !c.place.forgets) || copied(c) ? L.first.allSetup : ''].filter(Boolean).join(' ') } } : {}), ...beside(r.leaving ? { leaving: r.leaving, line: r.leaving === 'forget' ? L.forgetAll(c.place.kind, !!c.joined, sent) : `${c.s.things().some((t) => t.sealed) ? L.giveAllSealed : L.giveAll}${c.s.things('place').some((t) => t.spot) ? ` ${L.giveAllPlaces}` : ''}` } : waitedOut(h, c.today) ? { line: L.notRead } : will ? { line: whole(will) } : abroad ? { line: abroad } : r.line ? { line: whole(r.line) } : r.lost ? { line: L.answerGone } : {}), ...(r.change && !back ? { change: r.change } : {}),
+    ...(r.state === 'choosing' && r.cards ? { futures: r.cards } : {}), ...(nowGives(c, r, back)), ...(r.state === 'choosing' && r.more ? { another: true as const } : {}), ...(r.question && !r.chosen && (r.state === 'asking' || r.state === 'stopped') ? { question: { text: whole(text!), options: r.question.options.map((o) => ({ key: o.key, label: o.label, ...((o as { drops?: true }).drops ? { quiet: true as const } : {}) })), ...pickIn(c, r) } } : {}),
     ...((p) => (p ? { where: { place: p, why: L.whyPlace } } : {}))(r.state === 'asking' && !r.chosen && c.place.kind === 'phone' && r.question?.options.some((o) => o.key === 'here') ? c.s.witnessedBy(h.id).flatMap((x) => (isThing(x) || !x.byPlace ? [] : [x.byPlace.place]))[0] : undefined),
     ...(lists.length ? { lists } : {}), ...(seen.length ? { foot: L.searchedHere(c.place.kind, recalled) } : {}), ...(r.could ? { could: could(c, h.text ?? '') } : {}), ...(n ? { used: { count: n, go: { to: 'used' as const, answer: h.id } } } : {}), ...(r.shows && !back ? { shows: r.shows } : {}),
     ...(quote && !isThing(quote) && quote.text ? { quote: { intro: L.lastLikeThis, words: quote.text, go: { to: 'said' as const, id: quote.id } } } : {}), ...(r.care ? { care: r.care } : {}), ...(hushed(h) ? { apart: true as const } : {}), ...(r.near && r.state === 'kept' ? { near: say('careNear', {}, { ...voiceFor('', h.text ?? '') }) } : {}), ...(rings(c) && r.question?.rings && !told && !r.chosen && r.state === 'asking' ? { mayRing: true as const } : {}), ...(mute === 'no' || (told && silence(c) === 'no' && r.state === 'asking') ? { ringsOff: true as const } : {}), ...(r.provisional && r.waits !== 'held' ? { provisional: true as const } : {}), ...((r.waits === 'unasked' || r.waits === 'held') && !waitedOut(h, c.today) ? { unread: r.waits, ...(r.state === 'kept' ? r.waits === 'unasked' ? { mayGo: words(h, MAY_GO) } : { alone: spared(words(h, ALONE), h.text ?? ''), ...(r.asksDose ? { noTask: true as const } : {}) } : {}) } : {}), ...(r.sealedKind !== undefined && r.state === 'stopped' ? { sealedKind: r.sealedKind } : {}), ...(r.go ? { go: r.go } : {}),

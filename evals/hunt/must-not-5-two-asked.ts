@@ -1,0 +1,8 @@
+import { life } from './life.ts'; const nu = (o: any = {}) => life({ at: '2026-12-17T10:00', reads: {}, ...o }).start(), c0 = console.log, quiet = async (f: any) => { console.log = () => {}; try { return await f(); } finally { console.log = c0; } }, h = (s: string) => c0(`\n=== ${s}`); let l: any;
+const tell = (l: any, said: string, ...acts: any[]) => quiet(() => l.as(said, ...acts)), rem = (l: any, said: string, what: string, who = '') => tell(l, said, { do: 'remember', what, who });
+const ask = async (l: any, said: string, o: any = {}) => { const t: any = await quiet(() => l.as(said, { do: 'ask_known', ...o })); c0(`> ${said}   ${JSON.stringify(o)}\n     ${t.line ?? t.state}${t.lists?.length ? '\n     below: ' + t.lists.flatMap((x: any) => x.rows.slice(0, 5).map((r: any) => r.name)).join(' ; ') : ''}`); return t; }, step = () => { l.at(`2026-12-17T${10 + Math.floor(++k / 60)}:${String(k % 60).padStart(2, '0')}`); }; let k = 0;
+const last = (x: any) => (x.line ?? x.question?.text ?? x.state);
+const kept = (l: any, said: string) => quiet(() => l.as(said, { do: 'unclear' }));
+const K = { what: 'allergic', who: 'Kiran' };
+h('G two are asked for, and one warning is in no list'); l = await nu(); await rem(l, 'Asha is allergic to milk', 'allergic to milk', 'Asha'); step(); await rem(l, "Kiran's throat closes up from nuts", "throat closes up from nuts", 'Kiran'); step(); await ask(l, 'What are Asha and Kiran allergic to?', { what: 'allergic', who: 'Asha and Kiran' }); await ask(l, 'What are my friends allergic to?', { what: 'allergic', who: 'my friends' }); await ask(l, 'Who is allergic to anything?', { what: 'allergic' }); await ask(l, 'Is anybody coming on Saturday allergic to nuts?', { what: 'allergic nuts' });
+process.exit(0);

@@ -5,10 +5,11 @@ import '../src/pdf-thread.ts';
 import { open, type Row } from '../src/pdf.ts';
 import { IN } from '../src/packs/index.ts';
 import { readStatements } from '../src/statement.ts';
+import { rowsIn } from '../src/work.ts';
 import { accountPdf, appPdf, cardPdf, SHAPES, type Account, type Card } from './make/banks.ts';
 
 const TODAY = '2027-01-20', AMOUNT = /^(?:₹|Rs\.? ?)?[\d,]+\.\d\d/;
-const rowsOf = async (file: Uint8Array): Promise<Row[]> => { const o = await open(file, { shapes: IN.passwords, thread: 'here' }); assert.ok(o.ok); return o.rows; };
+const rowsOf = async (file: Uint8Array): Promise<Row[]> => { const o = await open(file, { shapes: IN.passwords, thread: 'here' }); assert.ok(o.ok); return rowsIn(o.pages); };
 const at = (words: RegExp) => (r: Row) => r.cells.some((c) => words.test(c.s));
 /** 5,000.00 becomes 5,000:00 on these rows, as a damaged font prints it. The typewriter shape prints a whole row as one piece or as cells, so every piece is looked at. */
 const damage = (rows: Row[], which: (r: Row) => boolean): Row[] => rows.map((r) => (which(r) ? { ...r, cells: r.cells.map((c) => (AMOUNT.test(c.s) ? { ...c, s: c.s.replace(/\.(\d\d)/g, ':$1') } : c)) } : r));

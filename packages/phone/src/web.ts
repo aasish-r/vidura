@@ -75,7 +75,9 @@ const speech: Speech = {
 
 /** Not on an iPhone or an iPad yet: there only an icon on the Home Screen can ring, and nobody has tried it with one. */
 const apple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-const canRing = () => 'Notification' in globalThis && 'PushManager' in globalThis && 'serviceWorker' in navigator && !apple();
+/** THE SWITCH, off: nobody is asked, and no hour goes to the server, until a person has tried it with a real browser. `localStorage.rings = 'try'` turns it on in one browser, for that trial and for the tests. */
+const RINGS: boolean = false, tried = (): boolean => { try { return localStorage.getItem('rings') === 'try'; } catch { return false; } };
+const canRing = () => (RINGS || tried()) && 'Notification' in globalThis && 'PushManager' in globalThis && 'serviceWorker' in navigator && !apple();
 const files = async () => (canRing() ? navigator.serviceWorker.getRegistration().catch(() => undefined) : undefined);
 const where = (s: PushSubscription | null | undefined): Reached | null => { const key = s?.getKey('p256dh'), auth = s?.getKey('auth'); return s && key && auth ? { url: s.endpoint, key: new Uint8Array(key), auth: new Uint8Array(auth) } : null; };
 const ring = (): Leave => (!canRing() ? 'cannot' : Notification.permission === 'granted' ? 'yes' : Notification.permission === 'denied' ? 'no' : 'ask');

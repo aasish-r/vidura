@@ -1,8 +1,9 @@
 // May Vidura say that it will ring? Only where the phone has said yes. Where nothing can ring, the answer itself says so, because a small line under it was not read (#65).
 import { addDays, isDose, isThing, type Rec, type Thing, type Wall } from '@vidura/core';
-import { say, voiceFor } from '@vidura/assistant/lines';
+import { say, type Voice, voiceFor } from '@vidura/assistant/lines';
 import { NAMED_DAYS } from '@vidura/assistant/says-when';
 import { DAYS, ringsAt } from './agenda.ts';
+import { upper } from './format.ts';
 import { rings } from './open-hour.ts';
 import type { Ctx } from './views/types.ts';
 
@@ -21,6 +22,11 @@ export function nextRing(c: Ctx, r: Rec): Wall | undefined {
   if (r.state === 'dropped' || r.state === 'done') return undefined;
   const all = (r.rule ? c.s.between(c.today, addDays(r.rule.from > c.today ? r.rule.from : c.today, 32)) : c.s.touching(r.id)).filter((h) => h.thing === r.id); for (const h of all) { const at = nextRing(c, h); if (at) return at; } return undefined;
 }
+/** Outside English, and only where the phone will do it: "Paani peena. Yaad dilaya jayega: 15:29." The day is said unless it is today. */
+export function remindsLine(c: Ctx, all: Rec[], v: Voice): string | undefined {
+  const [r, ...more] = all.filter((x) => isThing(x) && x.role === 'task'), at = r && !isDose(c.s, r) && !more.length && promises(c) ? nextRing(c, r) : undefined; if (!at || !isThing(r)) return undefined; const day = at.slice(0, 10) === c.today ? '' : c.f.day(at.slice(0, 10), { from: c.today });
+  return `${upper(r.name)}. ${say('remindsAt', { when: [day, c.f.clock(at)].filter(Boolean).join(', ') }, v)}`;
+}
 const ASKS = [['ringsNot', 'whenFor'], ['ringsNotFor', 'isItFor'], ['ringsWhich', 'whichFor'], ['remindWhat', 'whatFor']] as const, GAP = '\u0000';
 /** A question of Vidura's as it is asked here. "This does not ring yet. When shall I remind you?" is a promise. Where nothing can ring the question says so, and only the hour is asked for. */
 export function askedHere(c: Ctx, said: string, text: string): string {
@@ -37,8 +43,8 @@ const MORE = new RegExp(String.raw`\b(?:before|after|until|till|unless|except|ev
 /** "on Christmas", "on Republic": a day by its name, at the end of what is to be done. */
 const BY_NAME = /\b[Oo]n \p{Lu}[\p{L}' ]*$/u;
 /** "I will remind you" is a promise. It is kept only where the one thing that was made rings at the hour that was said, nothing else was said, and the phone holds that ring already. In doubt the usual line stands, which promises nothing. */
-export function promised(c: Ctx, r: Thing, said: string): boolean {
-  if (!promises(c) || isDose(c.s, r)) return false; const at = nextRing(c, r); if (!at || at.slice(0, 10) >= addDays(c.today, DAYS)) return false;
+export function promised(c: Ctx, r: Thing, said: string, sure = false): boolean {
+  if (!promises(c) || isDose(c.s, r)) return false; const at = nextRing(c, r); if (!at || at.slice(0, 10) >= addDays(c.today, DAYS)) return false; if (sure) return true;
   const low = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim(), name = low(r.name).replace(/^do not /, ''), all = low(said), i = all.indexOf(name); if (i < 0 || MORE.test(name) || BY_NAME.test(r.name)) return false;
   const rest = `${all.slice(0, i)} ${all.slice(i + name.length)}`, words = rest.match(/\d+|\p{L}+/gu) ?? []; if (/[/,;-]\s*\d/.test(rest) || (rest.match(/\d{1,2}(?::\d{2})? ?[ap]\.?m\b|\bat (?:\d|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|noon|midnight)|\d:\d\d/g)?.filter((x) => !/^at \d/.test(x)).length ?? 0) > 1 || (rest.match(/\bat\b/g)?.length ?? 0) > 1) return false;
   // One day at most, and the hour that rings is one of the figures that were said.

@@ -18,7 +18,7 @@ export interface OpenHour extends Asking { h: Happening; r: Reply; behind: Askin
 const hourOf = (p: Pending | undefined): Dose | undefined => (p?.need === 'time' ? p : undefined);
 export const aboutHour = (id: string): string => `hour@${id}`;
 
-/** Somebody asked to be reminded, and what is asked back is not the hour but the day, or how often: that question is brought up as well, or nothing would ever ring (079, #149).
+/** Nothing is filed yet: somebody asked to be reminded, and what is asked back is not the hour but the day, or how often: that question is brought up as well, or nothing would ever ring (079, #149).
  *  Where an hour was said that comes before it would be, it is a quarter of an hour before that one, so that there is still time to answer. */
 export function broughtUp(q: Asks, said: string, now: Wall): Asks {
   const all = q.options.flatMap((o) => (o as Option).deeds ?? []), p = (q as { pending?: Pending }).pending, own = p && 'deed' in p ? [p.deed] : [], some = [...all, ...own].filter((d) => (d.do === 'task' || d.do === 'event') && !d.dose); if (q.rings || !some.length || !reminds(said)) return q;

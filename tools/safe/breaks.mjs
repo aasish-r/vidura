@@ -7,6 +7,9 @@ import path from 'node:path';
 const root = path.resolve(import.meta.dirname, '../..');
 /** What is broken, in which file, what is replaced by what, the test file that must notice, and where that file takes long a part of the test's name. */
 const BREAKS = [
+  ['the app no longer calls something that is built, and nobody hears of it', 'packages/engine/src/keys.ts', 'await account.wroteDown();', '', 'tools/safe/test/called.test.ts', 'in the app itself'],
+  ['the methods of a class are not asked about', 'tools/safe/called.ts', "if (d.type === 'ClassDeclaration') methods(v); }", '}', 'tools/safe/test/called.test.ts', 'a method that only a test calls'],
+  ['a line in the list of what nobody calls stays when it is no longer true', 'tools/safe/called.ts', 'if (!now.has(k)) out.push', 'if (!k) out.push', 'tools/safe/test/called.test.ts', 'the list'],
   ['an action goes by its version', '.github/workflows/check.yml', /@[0-9a-f]{40} # v5\.1\.0/, '@v5', 'tools/safe/test/workflows.test.ts'],
   ['the build gets the signing key', '.github/workflows/android.yml', "env: { BUILD_NUMBER: '${{ github.run_number }}' }", "env: { KEY: '${{ secrets.ANDROID_KEYSTORE }}' }", 'tools/safe/test/workflows.test.ts'],
   ['the pictures are drawn with the right to write', '.github/workflows/shots.yml', 'permissions: { contents: read }', 'permissions: { contents: write }', 'tools/safe/test/workflows.test.ts'],

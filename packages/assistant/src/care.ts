@@ -88,8 +88,10 @@ function spoken(text: string, medicines: Medicine[], sentence: string): boolean 
 function another(text: string, medicines: Medicine[]): boolean { const they = theyTook(text); if (!they || they.gulped) return !!they; try { return howMany(text, medicines) === 'page'; } catch (e) { if (e instanceof NoTable) return false; throw e; } }
 /** A body needs help now, and nothing else was said: the emergency number comes first (`urgentScreen`). */
 export const urgent = (text: string, medicines: Medicine[] = []): boolean => !DANGER_RESTS && (another(text, medicines) || theirs(text) || (bodily(text) === 'now' && !(spoken(text, medicines, text) || overdose(text))));
-/** What is danger by its words alone. It needs no number and so no table that is fetched later (numbers.ts), and nobody who says it waits for one. A body is read in the whole of its sentence: "my hand went numb, I slept on it". */
-export const dangerAtOnce = (text: string, medicines: Medicine[] = [], sentence = text): boolean => spoken(text, medicines, sentence) || (!DANGER_RESTS && (bodily(sentence) === 'now' || another(text, medicines)));
+/** What is danger by its words alone. Nobody who says it waits for the table of numbers that is fetched later (numbers.ts). A body is read in the whole of its sentence: "my hand went numb, I slept on it". */
+export const dangerAtOnce = (text: string, medicines: Medicine[] = [], sentence = text): boolean => spoken(text, medicines, sentence) || counted(text) || (!DANGER_RESTS && (bodily(sentence) === 'now' || another(text, medicines)));
+/** A count that is one, where it can be read without the table: "a handful of my tablets". */
+const counted = (text: string): boolean => { try { return overdose(text); } catch (e) { if (e instanceof NoTable) return false; throw e; } };
 /** The secret numbers in a sentence and the words as they may be kept (sealed.ts), also for danger that came before the table: then every figure in it is hidden, because nobody can tell yet what it is. */
 const early = <T>(text: string, whole: () => T, without: () => T): T => { try { return whole(); } catch (e) { if (e instanceof NoTable && dangerAtOnce(text)) return without(); throw e; } };
 export const keepable = (text: string, cleared?: string): string => early(text, () => blank(text, cleared), () => text.replace(/\p{N}+/gu, '•••'));

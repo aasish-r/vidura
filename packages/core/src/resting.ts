@@ -5,7 +5,7 @@
 // no advice on doses or illnesses, and never a word that something is harmless; and the help page for somebody who speaks of ending their life or hurting themselves, which stays as it is until the owner has answered a question about it.
 
 /** Money: the page, Have and owe, every entry, categories, totals, funds, bills with sums, the packs of the banks. A sum that is said is a note, and a promise with a sum is a task with the sum in its words.
- *  Stays connected: a sum that somebody SAYS for something they plan ("spent 200 dollars on the website for my project"). It is an entry that hangs on that thing, and the page of the thing shows what was told so far. No category, no total of a month, and two currencies are never added up.
+ *  Stays connected: a sum that somebody SAYS for something they plan ("spent something on the website for my project"). It is an entry that hangs on that thing, and the page of the thing shows what was told so far. No category, no total of a month, and two currencies are never added up.
  *  To bring it back: this constant; the picture of Money and its sentences in the hello; then the tests in `tools/resting/tests.json` go back to `npm test`. */
 export const MONEY_RESTS = true;
 /** Mail: connecting a mailbox, the mail of the banks, and the way back from Google at `/m`. It was never switched on.

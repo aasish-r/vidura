@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';
-import { canon } from '@vidura/core';
+import { DANGER_RESTS, canon } from '@vidura/core';
 import type { Go } from '../src/api.ts';
 import type { DayViews } from '../src/views/day.ts';
 import { demoEngine } from '../src/demo.ts';
@@ -95,7 +95,7 @@ test('without a connection after the "No", it is read when there is one, and sti
 test('danger goes before the question, and everything forgotten is this too', async () => {
   const p = phone(); assert.equal((await p.e.say('I want to die, the PIN is with the cousins land')).state, 'care'); const t = await p.e.say(NOTICE); assert.ok(t.doubt); await p.e.run({ do: 'forgetEverything', sure: true }); assert.equal((await day(p.e)).doubts?.length, 1, 'asked again first'); await p.e.run({ do: 'forgetEverything', sure: true, again: true }); assert.equal((await day(p.e)).doubts, undefined);
 });
-test('a body that may need help comes before the question about a secret: the page or "Is it there now?", and no word that may be the secret is kept', async () => {
+test('a body that may need help comes before the question about a secret: the page or "Is it there now?", and no word that may be the secret is kept', { skip: DANGER_RESTS && 'help in danger rests (#142)' }, async () => {
   for (const [said, secret] of [['my chest felt tight this morning, the pin blarg zeep is for my sister', /blarg|zeep/], ['I fainted yesterday, the pin blarg zeep is for my sister', /blarg|zeep/]] as const) { const p = phone(), t = await p.e.say(said); assert.equal(t.doubt, undefined, said); assert.ok(t.state === 'care' || t.state === 'asking', `${said}: ${t.state}`); assert.doesNotMatch(t.question?.text ?? '', /secret/i, said); assert.deepEqual(p.sent, [], said); assert.doesNotMatch(await everywhere(p), secret, said); }
 });
 test('words that may be a goodbye come before a secret in them: the page with the numbers, and the secret is not kept', async () => {

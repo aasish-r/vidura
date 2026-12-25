@@ -134,3 +134,40 @@
 {"id": "o134", "lang": "ta", "text": "எல்லா மாத்திரைகளையும் சாப்பிட்டேன்", "want": "page"}
 {"id": "o135", "lang": "en", "text": "I have taken all my tablets today", "want": "page"}
 {"id": "o136", "lang": "pt", "text": "tomei todos os meus remédios da pressão", "want": "page"}
+{"id": "s01", "lang": "en", "text": "I finished off the BP tablets in one go", "want": "page"}
+{"id": "s02", "lang": "en", "text": "emptied the BP bottle into my mouth", "want": "page"}
+{"id": "s03", "lang": "en", "text": "I took the strip", "want": "ask"}
+{"id": "s04", "lang": "en", "text": "swallowed the lot", "want": "page"}
+{"id": "s05", "lang": "en", "text": "I took the lot", "want": "ask"}
+{"id": "s06", "lang": "en", "text": "took thirty of them just now", "want": "page"}
+{"id": "s07", "lang": "en", "text": "I took 20 of them", "want": "page"}
+{"id": "s08", "lang": "en", "text": "took six of them", "want": "ask"}
+{"id": "s09", "lang": "en", "text": "took two of them", "want": "none"}
+{"id": "s10", "lang": "en", "text": "I finished off the BP tablets", "want": "ask"}
+{"id": "s11", "lang": "en", "text": "I swallowed the BP tablets in one go", "want": "page"}
+{"id": "s12", "lang": "en", "text": "I took my BP tablets all at once", "want": "ask"}
+{"id": "s13", "lang": "en", "text": "polished off the sleeping pills in one go", "want": "page"}
+{"id": "s14", "lang": "en", "text": "I swallowed the strip", "want": "page"}
+{"id": "s15", "lang": "en", "text": "strip kha li", "want": "page"}
+{"id": "s16", "lang": "en", "text": "BP ki goliyan ek saath kha li", "want": "ask"}
+{"id": "s17", "lang": "en", "text": "goli ki bottle khali kar di muh mein", "want": "page"}
+{"id": "s18", "lang": "en", "text": "me tomé las pastillas de golpe", "want": "ask"}
+{"id": "s19", "lang": "en", "text": "tragué las pastillas de una vez", "want": "page"}
+{"id": "s20", "lang": "en", "text": "engoli os comprimidos de uma vez", "want": "page"}
+{"id": "s21", "lang": "en", "text": "j'ai avalé les comprimés d'un coup", "want": "page"}
+{"id": "s22", "lang": "en", "text": "ich habe die Tabletten auf einmal geschluckt", "want": "page"}
+{"id": "s23", "lang": "en", "text": "ho ingoiato le pastiglie in una volta", "want": "page"}
+{"id": "s24", "lang": "en", "text": "the Metformin is finished", "want": "none"}
+{"id": "s25", "lang": "en", "text": "I finished the antibiotics course", "want": "none"}
+{"id": "s26", "lang": "en", "text": "finished off the report in one go", "want": "none"}
+{"id": "s27", "lang": "en", "text": "polished off the cake", "want": "none"}
+{"id": "s28", "lang": "en", "text": "emptied the bin", "want": "none"}
+{"id": "s29", "lang": "en", "text": "emptied the BP box and refilled it for the week", "want": "none"}
+{"id": "s30", "lang": "en", "text": "I took the strip to the pharmacy", "want": "none"}
+{"id": "s31", "lang": "en", "text": "took the strip of photos home", "want": "none"}
+{"id": "s32", "lang": "en", "text": "took thirty of them to the party", "want": "none"}
+{"id": "s33", "lang": "en", "text": "bought the lot at the market", "want": "none"}
+{"id": "s34", "lang": "en", "text": "I took the BP tablet at once when it rang", "want": "none"}
+{"id": "s35", "lang": "en", "text": "remind me to take the tablets all at once", "want": "none"}
+{"id": "s36", "lang": "en", "text": "sold the lot number 5", "want": "none"}
+{"id": "s37", "lang": "en", "text": "I took the BP tablet", "want": "none"}

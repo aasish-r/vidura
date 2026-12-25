@@ -8,7 +8,7 @@ import { makeToken, readToken, requestMsg, signInMsg } from './session.ts'
 
 export { type Bytes, b64, equal, unb64 } from './bytes.ts'
 export { epochOf } from './envelope.ts'
-export { type Kind, type Member, type Ring, type Signed, RingError, TooNew, counted, hasSpare, lapsed, ownerId, packRing, quarter, unpackRing } from './rules.ts'
+export { type Kind, type Member, type Ring, type Signed, RingError, TooNew, counted, hasSpare, lapsed, mayInSealed, mayErase, ownerId, packRing, quarter, unpackRing } from './rules.ts'
 export { readToken } from './session.ts'
 
 async function verifyNative(pub: Bytes, msg: Bytes, sig: Bytes): Promise<boolean> {

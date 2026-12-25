@@ -117,7 +117,9 @@ test('starting anew: only with the number that was counted, and never again once
   // The next deployment. The vault says itself which version it is, whatever Pages thinks.
   c.did = []; c.filled = 2; assert.match(await run(c), /not known which version|people's, and they go on/); assert.deepEqual(c.did, []);
   // A later version, over one that the script put there and that knows its own name.
-  const at = path.join(c.root, 'workers/vault/src/tables.ts'), text = readFileSync(at, 'utf8'); c.old = () => text; c.plan.anew = 2; assert.match(await run(c), /people's, and they go on/); c.plan.anew = undefined; assert.equal(await run(c), 'all is online');
+  const at = path.join(c.root, 'workers/vault/src/tables.ts'), text = readFileSync(at, 'utf8'); c.old = () => text; c.plan.anew = 2; assert.match(await run(c), /people's, and they go on/); c.plan.anew = undefined;
+  // Before the next one follows, what this one wrote down about who may open has to be among the tests.
+  assert.match(await run(c), /The chains of \w{7}, which is online, are not kept/); assert.deepEqual(c.did, []); const chains = path.join(c.root, 'packages/sync/test/chains'); mkdirSync(chains, { recursive: true }); writeFileSync(path.join(chains, `${c.version}.br`), ''); assert.equal(await run(c), 'all is online');
   c.did = []; writeFileSync(at, text.replace('CREATE TABLE remind (id INTEGER', 'CREATE TABLE remind (nr INTEGER')); assert.match(await run(c), /was changed, so this version shuts everybody out/); assert.deepEqual(c.did, []);
 });
 test('a comment in the tables may be mended, a step may be added, and nothing else', () => {

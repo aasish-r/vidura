@@ -72,7 +72,7 @@ export const P = {
   you: 'You', callsYou: (as: string) => `Vidura calls you ${as}.`,
   thisPhone: 'This phone',
   aboutYouHead: 'About you', connected: 'Connected', yourWho: (who: string) => `your ${who}`,
-  none: 'Nothing yet', aboutYou: 'What Vidura knows about you', sealed: 'Sealed', sealedNote: 'Facts no model ever sees', whatIRead: 'What Vidura reads', someOn: (n: number, of: number) => n ? `${n} of ${of} on` : 'None on', recoveryKey: 'Recovery key', keyKept: 'Kept', keyNone: 'Not made yet',
+  none: 'Nothing yet', aboutYou: 'What Vidura knows about you', sealed: 'Sealed', sealedNote: 'Facts no model ever sees', whatIRead: 'What Vidura reads', someOn: (n: number, of: number) => n ? `${n} of ${of} on` : 'None on', keyKept: 'Kept', keyNone: 'Not made yet',
   always: 'Always with Vidura', goWithAll: (n: number) => n ? `${upper(inWords(n))} ${n === 1 ? 'line that goes' : 'lines that go'} with every answer` : 'No line goes with every answer yet',
   allOf: (n: number) => `All ${n}`, fromDays: 'From your days', weeksOf: (n: number, of: number) => `${n} of the last ${of} weeks`, mostDays: (name: string, day: string, at: string) => `${name}, most ${day}s at ${at}.`, takesAbout: (length: string) => `It takes about ${length}.`,
   things: (n: number) => `${inWords(n)} ${n === 1 ? 'thing' : 'things'}`,
@@ -100,7 +100,7 @@ export const P = {
       ...(model ? { change: model === 'yes' ? { on: false, label: 'Stop sending my words' } : { on: true, label: 'Yes, my words may go' } } : {}) },
     ...(counts ? [{ id: 'counts' as const, title: 'About how Vidura is used', text: `One small answer in seven days at most, to the people who make Vidura: a yes or no from the list below, or that you are still here. With it goes whether this is the Android app, an iPhone or a browser. ${upper(it)} works it out by itself. No words, amounts or names go, and nothing says which two answers are yours. About your life, such as money or the body, it gives the wrong answer one time in four, by chance, so that one answer proves little. Our server sees an internet address, as with every request, and does not keep it.`,
       when: counts === 'yes' ? 'Once a week at most' : counts === 'elsewhere' ? 'Another device of yours answers. This one sends nothing.' : counts === 'no' ? 'Nothing goes. You said no.' : 'Nothing goes before you say yes', change: counts === 'yes' ? { on: false, label: 'Stop answering' } : { on: true, label: counts === 'elsewhere' ? 'Let this device answer instead' : 'Yes, it may answer' } },
-    { id: 'makers' as const, title: 'To the people who make Vidura', text: 'What you write in the box below, when you send it and not before. It goes with the month, whether it is a wish, whether it is the first line from here this month, and whether this is the Android app, an iPhone or a browser. It is deleted within about three months.', when: 'Only when you tap Send' }] : []),
+    { id: 'makers' as const, title: 'To the people who make Vidura', text: 'What you write in the box below, when you send it and not before. It goes with the month, whether it is a wish, and whether this is the Android app, an iPhone or a browser. It is deleted within about three months.', when: 'Only when you tap Send' }] : []),
     { id: 'never' as const, title: 'Never', text: `What is kept under Sealed, to a model. What you write in Notes, before you ask about it. Your statements and mail: they are read on ${it}.` }]; },
   leavesFoot: (kind: 'phone' | 'web') => `While it works, the model does read the masked text. Vidura does not claim that nothing leaves this ${kind === 'phone' ? 'phone' : 'device'}.`,
   keyIsKept: 'You have a key on paper. It opens your records if every device is lost. Vidura keeps no copy of it.',
@@ -111,4 +111,10 @@ export const P = {
   tooFew: (n: number) => `${n} so far. A line needs a few more.`,
   keptCards: 'Kept by you', noneNoted: (during: string) => `none noted ${during}`,
   counted: 'Only what you say, or what a statement shows, is counted here.',
+  /** On a device that came in with a key nobody has confirmed, and about it. */
+  withoutGuest: (number: string) => `It can be made here in seven days, if no other device of yours has been in use for thirty. Is one in use? Then open Vidura there, choose this device under Your devices, and say that it is yours. Its number is ${number}.`,
+  myNumber: (number: string) => `This device came in with a key that nobody has confirmed. Say on another device of yours that it is yours. Its number is ${number}.`,
+  yours: 'This device came in with a key that nobody has confirmed. Is it yours?',
+  number: (n: string) => `Number ${n}`,
+  eight: 'You made a key on paper here, and I do not know yet whether you have it. Type its last eight letters, so that I know. Until then it lets a device in and no more.',
 };

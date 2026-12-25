@@ -99,7 +99,7 @@ function open(c: Ctx, key: Offer['key']): boolean {
 /** Has anything been said here for so many days? */
 const since = (c: Ctx, days: number): boolean => { for (const h of c.s.haps()) if (h.act === 'said' && h.when.day <= addDays(c.today, -days)) return true; return false; };
 /** Would the records outlive this device? A passkey that stays on it goes with it. */
-export const copied = (c: Ctx): boolean => !!c.place.ways?.some((w) => !w.unsure && !w.stays) || !!c.place.paper || (c.place.devices?.length ?? 0) > 1;
+export const copied = (c: Ctx): boolean => !!c.place.ways?.some((w) => !w.unsure && !w.stays) || !!c.place.paper || (c.place.devices ?? []).filter((d) => !d.closed).length > 1;
 /** Have more than so many things been said here? */
 const over = (c: Ctx, most: number): boolean => { let n = 0; for (const h of c.s.haps()) if (h.act === 'said' && ++n > most) return true; return false; };
 /** More has been said here than anyone wants to say again. An empty icon would then be a loss. */

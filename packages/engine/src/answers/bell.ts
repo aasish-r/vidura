@@ -34,7 +34,7 @@ export function waiting(c: Ctx): { questions: Thing[]; tasks: Thing[]; papers: R
   const tasks = noDay(c.s, c.w.me, c.today).filter((t) => t.due && t.due.day <= addDays(c.today, 4)).sort((a, b) => (a.due!.day + a.id < b.due!.day + b.id ? -1 : 1));
   // Kinds that two devices sealed without knowing of each other. Only the name of the kind stands here, and never a value.
   const papers = [...c.papers?.() ?? [], ...askApart(c), ...unread(c), ...both(c)], apart = Object.keys(SEALS).filter((k) => sealedValues(c.s, k).length > 1);
-  return { questions, tasks, papers, apart, count: questions.length + tasks.length + papers.length + apart.length + (c.place.told?.filter((t) => t.fresh).length ?? 0) };
+  return { questions, tasks, papers, apart, count: questions.length + tasks.length + papers.length + apart.length + (c.place.eight ? 1 : 0) + (c.place.told?.filter((t) => t.fresh).length ?? 0) };
 }
 /** The ways of a question, weighed against life as it is now and not as it was when the question was made. */
 export function waysOf(c: Ctx, q: Thing): { key: string; f: Future }[] {
@@ -52,12 +52,12 @@ function lapsed(c: Ctx, q: Thing): string | undefined { const h = c.s.get(q.ques
 const renewal = (q: Thing) => q.question!.kind.startsWith('renewal');
 export const bellViews: Pick<Impl<TaskViews>, 'bell'> = {
   bell(c) {
-    const { questions, tasks, papers, apart } = waiting(c), n = questions.length + tasks.length + papers.length + apart.length, decided = c.s.things('question').filter((t) => t.state === 'done' && t.question?.kind !== BOTH && !!t.closed && livedOn(c.w, t.closed) === c.today);
+    const { questions, tasks, papers, apart } = waiting(c), n = questions.length + tasks.length + papers.length + apart.length + (c.place.eight ? 1 : 0), decided = c.s.things('question').filter((t) => t.state === 'done' && t.question?.kind !== BOTH && !!t.closed && livedOn(c.w, t.closed) === c.today);
     const days = (q: Thing) => { const e = q.question?.expires?.slice(0, 10); return !e ? undefined : e <= addDays(c.today, 1) ? L.decideToday : `${L.decideBy} ${c.f.day(e, { from: c.today })}`; };
     return {
       ...(c.place.notice ? { notice: { text: c.place.notice, go: { to: 'devices' as const } } } : {}),
       ...(c.place.told ? { told: { rows: c.place.told.map(({ fresh: _, ...row }) => row), foot: L.keys.told.foot } } : {}),
-      line: !n ? decided.length ? L.nothingMore : L.bellEmpty : L.bell(n, !!decided.length), tasks: [...apart.map((k) => ({ id: `apart:${k}`, name: L.keys.twoSealed(SEALS[k]), note: L.keys.twoWhich, go: { to: 'sealed' as const } })), ...tasks.map((t) => taskRow(c, t))],
+      line: !n ? decided.length ? L.nothingMore : L.bellEmpty : L.bell(n, !!decided.length), tasks: [...(c.place.eight ? [{ id: 'eight', name: L.recoveryKey, note: L.keys.eightAsk, go: { to: 'recovery' as const } }] : []), ...apart.map((k) => ({ id: `apart:${k}`, name: L.keys.twoSealed(SEALS[k]), note: L.keys.twoWhich, go: { to: 'sealed' as const } })), ...tasks.map((t) => taskRow(c, t))],
       questions: [
         ...papers.map((p) => ({ ...p, futures: [] })),
         ...questions.map((q) => ({ id: q.id, ...(days(q) ? { when: days(q)! } : {}), title: q.name, ...(guessed(q) ? { guess: L.guessSealed } : {}),

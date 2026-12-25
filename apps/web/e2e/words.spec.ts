@@ -39,8 +39,10 @@ test('words spoken, shared and tapped go under half a sentence, and the last wor
   expect([...went.said.values()]).toEqual(['Lunch 400', whole]);
 });
 
-test('on the phone "Give me everything" goes where the person says, and what did not get there is said', async ({ page }) => {
+test('on the phone "Give me everything" goes where the person says, and what did not get there is said', async ({ page, browserName }) => {
   await onPhone(page); await tell(page, 'Give me everything'); const save = button(page, 'Save the page to read'), says = page.locator('.leaving .second');
+  // Its own lock first. Closed, no sheet opens and nothing is saved. This WebKit is a private window: it has no place for keys, and nothing to ask.
+  if (browserName !== 'webkit') { await shell(page, (s) => { s.own = 'no'; }); await save.click(); await expect(page.getByText('This needs your lock.').first()).toBeVisible(); expect(await shell(page, (s) => [Object.keys(s.saved).length, ...s.why])).toEqual([0, 'take']); await shell(page, (s) => { s.own = 'yes'; }); }
   await shell(page, (s) => { s.sheet = 'closed'; }); await save.click(); await page.waitForTimeout(300); await expect(says).toHaveCount(0); expect(await shell(page, (s) => Object.keys(s.saved))).toEqual([]);
   await shell(page, (s) => { s.sheet = 'full'; }); await save.click(); await expect(says).toHaveText('There is no room for it there. Nothing was saved.'); expect(await shell(page, (s) => Object.keys(s.saved))).toEqual([]);
   await shell(page, (s) => { s.sheet = 'saves'; }); await save.click(); await expect(says).toHaveText('Saved where you chose.');
@@ -333,6 +335,15 @@ test('what is refused is said where it was pressed, and a note that was not writ
   await expect(page.getByRole('group').getByText('That did not work. Nothing was changed.')).toBeVisible();
 });
 
+test('something is forgotten and the sentence it came from still stands: that is said in its place, and one button takes it as well', async ({ page }) => {
+  const line = 'Forgotten. What you said on Monday also made “Buy a vase”, which stays. The sentence itself still stands among your words.', went = await wire(page, { run: { forget: { ok: true, line, too: { label: 'Forget that too', ids: ['one', 'two'] } } } });
+  for (const at of ['/?demo#/fact/garden', RASAM]) {
+    await page.goto('/?demo#/notes'); await page.goto(at); await button(page, 'Forget it').click(); await page.getByRole('group').getByRole('button', { name: 'Forget it' }).click(); went.ran.length = 0;
+    await expect(page.getByRole('heading', { name: line })).toBeFocused(); await expect(button(page, 'Forget it')).toHaveCount(0); if (at !== RASAM) await picture(page, 'StillSaid');
+    await button(page, 'Forget that too').click(); await expect(page.getByRole('heading', { name: line })).toHaveCount(0); expect(went.ran.filter((x) => x === 'forget')).toHaveLength(2);
+  }
+});
+
 test('Not today stays on the page, says so, and can be undone', async ({ page }) => {
   await page.goto('/?demo#/task/review'); await button(page, 'Not today').click();
   await expect(page.getByText('It is off today.')).toBeVisible(); await expect(page).toHaveURL(/task\/review$/); await picture(page, 'NotToday');
@@ -400,4 +411,19 @@ test('nothing on the page for coming in can be pressed before everything is in i
   await wire(page, { keys: { ask: 'never' } }); await page.goto('/?demo#/enter');
   await expect(page.getByRole('heading', { name: 'I have used Vidura before' })).toBeVisible(); await page.waitForTimeout(300);
   await expect(page.locator('[aria-busy=true]')).toHaveCount(1); await expect(page.locator('.card').getByRole('button')).toHaveCount(0);
+});
+
+test('a key on paper that was never confirmed: its last eight letters are asked for where it is made, a wrong answer stands at the field, and a no is as near as a yes', async ({ page }) => {
+  await wire(page, { views: { recovery: { can: true, state: 'none', eight: 'Type its last eight letters.' } }, keys: { have: { ok: false, line: 'Those are not its last eight letters.' }, haveNot: { ok: true, line: 'Then make a new one.' } } });
+  await page.goto('/?demo#/recovery'); const field = page.getByLabel('The last eight letters'), yes = button(page, 'I have it'); await expect(page.getByText('Type its last eight letters.')).toBeVisible(); await expect(yes).toBeDisabled(); await field.fill('ABCD-EFGH'); await expect(yes).toBeEnabled();
+  await picture(page, 'LastEight'); await yes.click(); await expect(page.getByText('Those are not its last eight letters.').first()).toBeVisible(); await expect(field).toBeFocused(); await button(page, 'I do not have it').click(); await expect(page.getByText('Then make a new one.').first()).toBeVisible();
+});
+
+test('closing Vidura on this device: the page names the device that is relied on, and closes nothing before that is answered', async ({ page }) => {
+  await wire(page, { views: { device: { name: 'Phone', note: 'This one', thisOne: true, is: 'device', lost: [] } }, run: { leaveHere: { ok: false, still: 'x', line: 'Your records stay on Kiran’s laptop. Do you still have it? Nothing is closed yet.' } } });
+  await page.goto('/?demo#/device/x'); await expect(button(page, 'Yes, close this one')).toHaveCount(0); await button(page, 'Close Vidura here').click(); await expect(page.locator('main').getByText('Your records stay on Kiran’s laptop.')).toBeVisible(); await expect(button(page, 'Yes, close this one')).toBeEnabled(); await expect(button(page, 'Close Vidura here')).toHaveCount(0); await expect(button(page, 'Not now')).toBeVisible(); await picture(page, 'CloseHere');
+});
+test('a device that knows the key on paper: shutting it out has two answers about the key, and none is taken for granted', async ({ page }) => {
+  const went = await wire(page, { views: { device: { name: 'Pixel 9', note: 'Since today', thisOne: false, is: 'device', lost: [], key: 'Shall the key go too?' } }, keys: { remove: { ok: true, line: 'Shut out.' } } }); void went;
+  await page.goto('/?demo#/device/x'); await expect(page.getByText('Shall the key go too?')).toBeVisible(); await expect(button(page, 'Shut it out')).toHaveCount(0); await expect(button(page, 'Only the device')).toBeVisible(); await picture(page, 'KeyToo'); await button(page, 'Shut out both').click(); await expect(page.getByText('Shut out.').first()).toBeVisible();
 });

@@ -108,6 +108,7 @@ export interface Happening extends Base {
   told?: { to: Id; text: string }[];  // the exact words a helper or a person was given. [] = nothing was told; absent = unknown
   instead?: Id;                  // the happening that pushed it, or that was chosen over it
   reply?: Record<string, unknown>;  // said: what was answered, as it was shown. An answer opened again later says what it said then
+  seed?: string;                 // said: by chance, and what the ids of the records it makes are worked out from. It goes with the sentence, and then those ids say nothing
   /** said: what left for it, from each device, and what came back. See taken.ts. */
   [sent: `sent_${string}`]: unknown;
   effects: Effect[];

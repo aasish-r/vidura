@@ -129,16 +129,19 @@ export type Command =
   | { do: 'putAway'; turn: Id }                                  // the page of an answer with `apart` was left. Nobody comes back to it
   | { do: 'readOlder' }                                          // the sentences of `Status.older`
   | { do: 'export'; as?: 'page' | 'data' }                       // page: to read in any browser. data: the same records for another program, with the files that were handed over
-  | { do: 'leaveHere'; without?: true }                      // this device alone lets go of everything. Not while it is the only way in, and not before all of it is in the locked copy
-  | { do: 'forgetEverything'; sure: true };
+  | { do: 'leaveHere'; without?: true; still?: string }                      // this device alone lets go of everything. Not while it is the only way in, and not before all of it is in the locked copy
+  | { do: 'forgetEverything'; sure: true; again?: true };        // the first time it only answers `again`: one sentence, to be asked in a place of its own. Then with `again: true`
 
 export interface Done { ok: boolean; change?: string; line?: Line; go?: Go; file?: { name: string; type: string; bytes: Uint8Array }; asks?: Asks;
   what?: Text;                                                   // what an undo took back: its name, and how many more there were
   kept?: Id;                                                     // the file that was kept as it is, and not read
+  still?: string;                                                // `leaveHere`: the records stay on these devices alone, and the line names them. Ask, and send it again with this
+  too?: { label: Text; ids: Id[] };                              // `forget`: what the person said about it still stands, as `line` says. One button, and each of these is forgotten as well
   files?: true;                                                  // `leaveHere`: files lie on this device alone, and nothing was changed. Ask, and send it again with `without`
   taken?: true;                                                  // one of this kind is sealed already, and nothing was changed. `line` says so. Ask, and send it again with `over`
   shown?: Text;                                                  // for `tell`: the words as they would go. The person may change them
   care?: true;                                                   // for `tell`: this is no line for us. Say it in the bar, where the care page answers
+  again?: Line;                                                  // nothing was done yet: ask this, and send the command again with `again: true`
   need?: 'finger' }                                              // open the lock with `keys` (step `finger`), and send the same command again
 /** What a paper cannot say by itself: whose account, which one, which way round the days are, whether a damaged file counts, which of two balances is right. Nothing is written before the answer. */
 export interface Asks { paper: Id; key: string; text: Line; options: { key: string; label: Text }[];

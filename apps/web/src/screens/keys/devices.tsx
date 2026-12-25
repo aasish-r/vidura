@@ -16,6 +16,7 @@ import { Button, Card, FootNote, Pair, Title, Voice, Why } from '../../parts/wor
 import { back, go } from '../../router.ts';
 import { saveAll } from '../../save.ts';
 import { useLock } from './gate.tsx';
+import { Mine } from './mine.tsx';
 
 const D = COPY.keys.devices, ONE = COPY.keys.device, LOCK = COPY.keys.lock;
 
@@ -46,7 +47,7 @@ export function LockOffer({ when, first, onDone }: { when: boolean; first?: stri
 
 /** Everything in one file, for someone whose copy has stopped. Nobody is ever locked out of their own records. */
 async function giveAll() {
-  const said = await saveAll({ do: 'export' }); if (said) announce(said);
+  const d = await saveAll({ do: 'export' }); if (d.line) announce(d.line); return d;
 }
 
 export function DevicesScreen() {
@@ -66,7 +67,7 @@ export function DevicesScreen() {
       {s?.stopped === 'copy' && <div class="gutter"><Button look="main" disabled={lock.busy} onClick={() => void renew()}>{D.renew}</Button></div>}
       {lock.gate}
       {(s?.stopped === 'fault' || asking.value) && <div class="gutter"><Button look="main" onClick={() => void ask('again')}>{D.again}</Button></div>}
-      {s?.stopped && <div class="gutter"><Button onClick={() => void giveAll()}>{D.all}</Button><Saving /></div>}
+      {s?.stopped && <div class="gutter"><Button disabled={lock.busy} onClick={() => void lock.open(giveAll)}>{D.all}</Button><Saving /></div>}
       <LockOffer when={!!v?.passkey && !s?.stopped} />
       {v && v.devices.length > 0 && <section class="gutter"><h2 class="label">{D.list}</h2><Rows>{v.devices.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
       {v && v.ways.length > 0 && <section class="gutter"><h2 class="label">{D.ways}</h2><Rows>{v.ways.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
@@ -79,25 +80,28 @@ export function DevicesScreen() {
 }
 
 export function DeviceScreen({ at }: { at: Extract<Go, { to: 'device' }> }) {
-  const v = useView('device', { id: at.id }), lock = useLock(true), line = useSignal(''), left = useSignal(''), files = useSignal(false), leaving = useSignal(false);
+  const v = useView('device', { id: at.id }), lock = useLock(true), line = useSignal(''), left = useSignal(''), files = useSignal(false), still = useSignal<string | undefined>(undefined), leaving = useSignal(false);
   /** Needs no lock: whoever closes it opens nothing, and nothing goes that is not elsewhere. */
-  const leave = async () => { leaving.value = true; try { const d = await run({ do: 'leaveHere', ...(files.value ? { without: true as const } : {}) }); if (!d.ok) { files.value = !!d.files; left.value = d.line ?? COPY.keys.failed; announce(left.value); } } finally { leaving.value = false; } };
-  const out = () => lock.open(async () => { const d = await step({ step: 'remove', id: at.id }); if (d.ok) { line.value = d.line ?? ''; announce(line.value); } return d; });
+  const leave = async () => { leaving.value = true; try { const d = await run({ do: 'leaveHere', ...(files.value ? { without: true as const } : {}), ...(still.value ? { still: still.value } : {}) }); if (!d.ok) { files.value = !!d.files; still.value = d.still; left.value = d.line ?? COPY.keys.failed; announce(left.value); } } finally { leaving.value = false; } };
+  const out = (key?: 'goes' | 'stays') => lock.open(async () => { const d = await step({ step: 'remove', id: at.id, ...(key ? { key } : {}) }); if (d.ok) { line.value = d.line ?? ''; announce(line.value); } return d; });
+  const mine = (number: string) => lock.open(async () => { const d = await step({ step: 'vouch', id: at.id, number }); if (d.ok) { line.value = d.line ?? ''; announce(line.value); } return d; });
   return (
     <Page ready={!!v}>
       <BackBar />
-      {v && <Title note={v.note}>{v.name}</Title>}
-      {line.value ? <div class="gutter"><Voice>{line.value}</Voice></div> : v && v.is !== 'gone' && (v.thisOne ? (
+      {v && <Title note={[v.note, v.number].filter(Boolean).join('. ')}>{v.name}</Title>}
+      {v?.guest && !line.value && <Card><Mine ask={v.guest} busy={lock.busy} onYes={mine} onNo={() => out()} /></Card>}
+      {line.value ? <div class="gutter"><Voice>{line.value}</Voice></div> : v && v.is !== 'gone' && !v.guest && (v.thisOne ? (
         <Card>
-          <p>{ONE.thisOne}</p><p class="second">{ONE.leaveNote}</p>
-          <Pair><Button small disabled={leaving.value} onClick={() => void leave()}>{files.value ? ONE.leaveWithout : ONE.leave}</Button><Button small onClick={back}>{COPY.keys.notNow}</Button></Pair>
-          {left.value && <p class="second">{left.value}</p>}
+          <p>{ONE.thisOne}</p>{left.value ? <p>{left.value}</p> : <p class="second">{ONE.leaveNote}</p>}
+          <Pair><Button small disabled={leaving.value} onClick={() => void leave()}>{files.value ? ONE.leaveWithout : still.value ? ONE.leaveStill : ONE.leave}</Button><Button small onClick={back}>{COPY.keys.notNow}</Button></Pair>
         </Card>
       ) : (
         <Card>
           <h2 class="strong">{v.is === 'device' ? ONE.lost : ONE.close}</h2>
+          {v.wait && <p>{v.wait}</p>}
           {v.is === 'device' ? v.lost.map((x) => <p key={x} class="second">{x}</p>) : <p class="second">{ONE.closeNote}</p>}
-          <Pair><Button look="main" small disabled={lock.busy} onClick={() => void out()}>{v.is === 'device' ? ONE.out : ONE.close}</Button><Button small onClick={back}>{v.is === 'device' ? ONE.not : COPY.keys.notNow}</Button></Pair>
+          {v.key ? <><p>{v.key}</p><Pair><Button look="main" small disabled={lock.busy} onClick={() => void out('goes')}>{ONE.outBoth}</Button><Button small disabled={lock.busy} onClick={() => void out('stays')}>{ONE.outOnly}</Button></Pair><Button look="text" onClick={back}>{ONE.not}</Button></>
+            : <Pair><Button look="main" small disabled={lock.busy} onClick={() => void out()}>{v.is === 'device' ? ONE.out : ONE.close}</Button><Button small onClick={back}>{v.is === 'device' ? ONE.not : COPY.keys.notNow}</Button></Pair>}
         </Card>
       ))}
       {!line.value && lock.gate}

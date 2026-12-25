@@ -158,6 +158,13 @@ export async function theVaults(h: Hands, p: Plan): Promise<boolean> {
   throw new Stop(`${many} with something in ${n === 1 ? 'it, which' : 'them, which'} this version cannot read (online: ${commit || 'not known'}).`, `Whose? If they are only left over from a check, start again with --anew ${n} (in the workflow: "anew"): that deletes them for good. If one may be a person's, stop here and speak to them first.`);
 }
 
+/** Who may open a vault is checked from its first change on by every device that comes in. So what the version online writes down has to be kept as a test before another one follows. */
+export async function theChains(h: Hands): Promise<string> {
+  const { commit, named } = await running(h); if (!named) return 'what is online names no version, so it left no chains to keep';
+  const file = `packages/sync/test/chains/${commit}.br`;
+  if (!existsSync(path.join(h.root, file))) throw new Stop(`The chains of ${commit}, which is online, are not kept, so nobody knows whether this version still lets new devices in.`, `In a copy of ${commit}: node packages/sync/tools/chains.ts ${commit}. Put ${file} into this version, and run the tests.`);
+  return `what ${commit} wrote down about who may open is among the tests`;
+}
 export function noPreview(h: Hands): string {
   const n = list(h.wrangler(['pages', 'deployment', 'list', '--project-name', PROJECT, '--environment', 'preview', '--json'])).length;
   if (n) throw new Stop(`There ${n === 1 ? 'is a preview deployment' : `are ${n} preview deployments`}.`, 'A page there could ask for a real person\'s passkey. Delete it at once (docs/server.md, "Deploying").');
@@ -237,7 +244,8 @@ export async function look(h: Hands, p: Plan): Promise<boolean> {
   h.say(`  ${await theToken(h)}`);
   for (const one of [theSite, theSecrets, theBucket, theLimits, noPreview]) h.say(`  ${one(h, p)}`);
   h.say(`  ${await theAddresses(h)}`);
-  return theVaults(h, p);
+  const anew = await theVaults(h, p); if (!anew) h.say(`  ${await theChains(h)}`);
+  return anew;
 }
 /** Deletes the vaults of a version from before the opening. A Worker that only says "later" takes the place of the vault for a moment, and its settings declare the class Vault as deleted. The secrets stay, and so do invites, which lie at the door. */
 export const ANEW = 'workers/vault/anew/wrangler.jsonc';

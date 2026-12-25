@@ -9,6 +9,8 @@
 
 **What comes with it**
 - pdf.js (`pdfjs-dist`, Apache-2.0) is a large dependency, about 515 KB compressed. It is loaded when a file is opened and never before. It runs on a thread that can be ended, because a small file can unpack into a huge one.
+- Everything after that is done on the same thread and under the same clock: joining the words into rows, reading the lines, proving the sums and looking for damage. The engine waits and can end it. It is written down before a shared paper is read that it was begun. One that was begun and not ended is not read by itself again: it stays a file, and the bell says so.
+- **Its question costs nothing to show.** The bell asks for it at every change and every minute, so it is kept until the answers or the records change, and it is worked out without laying one line beside one payment. A tick with any paper waiting stays under 100 ms. A paper is counted before it asks: one that holds more than a change can carry asks nothing, because an endless question is worse than a refusal.
 - Sums prove amounts and not days. So the days are checked on their own: none after today, all inside the printed period, in one direction, thirteen months at most. Whether 03/04 is April or March is settled by the whole paper, or asked. The packed parts of a PDF carry a checksum. If it is wrong, the paper is read but nothing is filed without asking, because some programs write a wrong one on a good file.
 - A paper printed without an opening balance cannot prove its first line. That line is counted as unread and said so. Held by: `packages/engine/test/papers.test.ts` "a line of a paper that could not be proved"
 - A payment app's paper without totals proves nothing, so it may only explain payments that share a reference with the bank.

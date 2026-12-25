@@ -1,12 +1,14 @@
 // Everything a person can do without saying it. Each is one change, so each is one undo.
 import { addDays, canon, type Day, digitsOf, doseName, type Effect, EVENED, type Future, type Happening, type Id, isDose, isMoney, isNight, planWeek, type Rec, sameDose, span, type Thing, wall, goesBy } from '@vidura/core';
+import type { Asks } from '@vidura/assistant';
 import type { Command, Done } from './api.ts';
 import { guessed, record, waysOf, waysToPlace } from './answers/bell.ts';
 import { nameOf, nextDay, spent, turnNow } from './answers/rows.ts';
 import { stopLine } from './answers/tasks.ts';
 import { cardLines, ON_CARD } from './answers/known.ts';
+import { spoken, weekday } from './format.ts';
 import { L } from './lines.ts';
-import { WENT, wentMark } from './reply.ts';
+import { replyOf, WENT, wentMark } from './reply.ts';
 import { bothParts, partsBack } from './both-parts.ts';
 import { sameMarks } from './since-said.ts';
 import { asItWas, asLeft, madeAnew, putBack, stillReplaced, together } from './twins.ts';
@@ -121,10 +123,36 @@ function clearable(c: Ctx, h: Happening): boolean {
 }
 /** What goes with a thing that is forgotten: its days, what was said on it, and readings that were only about it. With something known goes what it had replaced, which said the same less well.
  *  Money that moved stays, or an account would no longer add up. A sentence whose answer only used the thing stays too: those are the person's words. */
-/** Forgets for good. That words of it once went to a model stays known, and nothing about them: "Forget everything" must say that a provider still has something. */
-export function forget(c: Ctx, ids: Id[]): void {
-  const went = ids.some((id) => { return sentOf(c.s.get(id)).length > 0; });
-  c.s.forget(ids, c.w.me); if (went && !c.s.find(WENT)) c.s.commit('vidura', [wentMark()]);
+/**
+ * Forgets for good. That words of it once went to a model stays known, and nothing about them: "Forget everything" must say that a provider still has something.
+ * A sentence that is the thing itself goes with it: "Note: the dentist said June" is the note. One that the thing was only drawn from stays, as docs/design/philosophy.md has it, and is given
+ * back, so that whoever forgot can be told, and can forget it too. A sentence that asked for it, now or earlier and was never answered, has named what is gone. Nothing
+ * of that stays: such a sentence is forgotten as well, and under its name stands only that something was to be forgotten (`Store.next`).
+ */
+export function forget(c: Ctx, asked: Id[], by?: Id): Happening[] {
+  const { itself, left } = wordsBehind(c, asked, by), ids = [...asked, ...itself], all = new Set(ids), said = (h: Happening) => h.act === 'said' && h.text !== L.askedToForget;
+  const names = (q: Asks | undefined): boolean => !!q && (q.options.some((o) => o.deeds?.some((d) => d.do === 'forget' && d.id !== undefined && all.has(d.id))) || !!q.next?.some(names));
+  const requests = [...c.s.haps()].filter((h) => said(h) && !all.has(h.id) && names(replyOf(h)?.question));
+  const went = [...ids, ...requests.map((h) => h.id)].some((id) => { return sentOf(c.s.get(id)).length > 0; });
+  c.s.forget([...ids, ...requests.map((h) => h.id)], c.w.me); if (went && !c.s.find(WENT)) c.s.commit('vidura', [wentMark()]);
+  if (requests.length) c.s.commit(c.w.me, requests.map((h): Happening => ({ id: h.id, act: 'said', seed: c.id(), by: h.by, via: 'said', text: L.askedToForget, state: 'done', effects: [], when: h.when, reply: { state: 'done', line: L.forgotten(!!c.joined) } })));
+  return left.filter((h) => !requests.includes(h));
+}
+/** The sentences these records came from, and those that changed them since. `itself`: all they ever did is in a note that goes. `left`: what still stands among somebody's words. */
+function wordsBehind(c: Ctx, ids: Id[], by?: Id): { itself: Id[]; left: Happening[] } {
+  const all = new Set(ids), from = new Set<Id>(), notes = new Set<Id>(), did = new Map<Id, Set<Id>>();
+  const note = (source: Id, id: Id) => { if (!all.has(id) || all.has(source) || source === by) return; from.add(source); if (c.s.find(id)?.role === 'note') notes.add(source); };
+  for (const id of ids) for (const x of c.s.get(id)?.from ?? []) note(x.id, id);
+  for (const x of c.s.history.values()) if (x.from) { for (const q of x.ops) note(x.from, q.id); did.set(x.from, new Set([...did.get(x.from) ?? [], ...x.ops.map((q) => q.id)])); }
+  const said = [...from].flatMap((id) => { const h = c.s.get(id); return h && !('role' in h) && h.act === 'said' ? [h] : []; }), only = (h: Happening) => notes.has(h.id) && madeElse(c, h, all, did.get(h.id)).length === 0;
+  return { itself: said.filter(only).map((h) => h.id), left: said.filter((h) => !only(h)).sort((a, b) => ((a.when.start ?? a.when.day) < (b.when.start ?? b.when.day) ? -1 : 1)) };
+}
+/** What else a sentence made or changed that is still there. */
+const madeElse = (c: Ctx, h: Happening, but: Set<Id>, changed: Iterable<Id> = []): Rec[] => [...new Set([...c.s.witnessedBy(h.id).map((r) => r.id), ...changed])].filter((id) => id !== h.id && !but.has(id)).flatMap((id) => c.s.get(id) ?? []);
+/** Said after a forgetting when the sentence behind it still stands: first what else it made, because that stays also when it goes, and then the offer. */
+export function stillSaid(c: Ctx, left: Happening[]): { text: string; label: string; ids: Id[]; of: Id[] } | undefined {
+  if (!left.length) return undefined; const on = left[0].when.day, day = on < addDays(c.today, -1) && on > addDays(c.today, -7) ? weekday(on) : spoken(c.f, on, c.today), ids = left.map((h) => h.id), made = left.flatMap((h) => madeElse(c, h, new Set(ids))), names = [...new Set(made.flatMap((r) => ('role' in r ? r.role === 'side' ? [] : [r.name] : [nameOf(c.s, r)])).filter(Boolean))];
+  return { ...L.stillSaid(left.length, /^(today|yesterday)$/.test(day) ? day : `on ${day}`, names), ids, of: [...new Set([...ids, ...made.map((r) => r.id)])] };
 }
 export const goesWith = (c: Ctx, id: Id): Id[] => {
   // A medicine that is forgotten takes its hours with it, or it would go on ringing without a name. Forgetting anything else never touches one.
@@ -166,7 +194,7 @@ export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'read'
       return save(c, p.does.filter((h) => !only || only.has(h.thing!)), 'vidura');
     }
     case 'edit': { const next = edited(c, cmd.id, cmd.set), known = t?.role === 'known' ? next?.find((r): r is Thing => 'role' in r && r.replaces === t.id) : undefined; return next ? { ...save(c, next), ...(cmd.set.givesWay && t ? { line: L.nowGives(t.name) } : {}), ...(known ? { go: { to: 'fact' as const, id: known.id } } : {}) } : nothing; }
-    case 'forget': { if (!c.s.get(cmd.id)) return nothing; const put = deposited(c, cmd.id).some((r) => r.state !== 'dropped'); forget(c, [cmd.id, ...goesWith(c, cmd.id)]); return { ok: true, line: L.forgotten(!!c.joined, put) }; }
+    case 'forget': { if (!c.s.get(cmd.id)) return nothing; const put = deposited(c, cmd.id).some((r) => r.state !== 'dropped'), too = stillSaid(c, forget(c, [cmd.id, ...goesWith(c, cmd.id)])), line = L.forgotten(!!c.joined, put); return too ? { ok: true, line: `${line} ${too.text}`, too: { label: too.label, ids: too.ids } } : { ok: true, line }; }
     case 'answer': return answered(c, cmd.id, cmd.key);
     case 'pin': {
       const h = c.s.get(cmd.answer), ask = h && !('role' in h) ? h.reply?.ask as Thing['ask'] : undefined; if (!ask || !h || 'role' in h) return nothing;

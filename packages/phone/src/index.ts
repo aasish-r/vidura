@@ -112,7 +112,8 @@ export interface Inbox {
 export interface Entry {
   id: string;                    // the same id is the same ring, however often the agenda is written
   at: number; until: number;     // after `until` it is not shown any more, for example when the phone was off. Milliseconds
-  exact: boolean;                // to the minute, for medicines. Everything else may be up to an hour late and saves the battery
+  exact: boolean;                // to the minute: every hour that the person gave. Only what Vidura thought of by itself may be up to an hour late, and saves the battery
+  soft?: true;                   // as quiet as what is not exact. How loud a ring is does not hang on how exact it is: a medicine is loud, a thing on the list is not
   about?: string;                // what it is about. One answer to a ring ends every other ring about the same thing, at once and without opening the records
   title: string; body?: string;  // shown on an open phone. If the person lets the phone show everything while locked, it shows this there too: put nothing in it that must never be seen
   locked: string;                // all that a locked screen may show: "Tablet, 08:00". Never an illness, an amount or a form of address
@@ -122,8 +123,9 @@ export interface Entry {
   after?: string;                   // handed back when the person taps it: a place in the app, as JSON
 }
 /** Everything that is to ring from now on. It replaces the last one whole. Write it far ahead: when the app is not opened, nobody writes the next one.
- *  over: things that need no answer any more. A ring about one of them is taken off the screen. */
-export interface Agenda { entries: Entry[]; over: string[] }
+ *  over: things that need no answer any more. A ring about one of them is taken off the screen.
+ *  rang: of all that rang since then, only the ids in `entries` and in `open` still stand. The notice of any other goes: what was undone or deleted leaves nothing behind that could be named in `over`. */
+export interface Agenda { entries: Entry[]; over: string[]; rang?: { since: number; open: string[] } }
 
 export interface Reminders {
   /** exact: false means "around eight", and the app should say so. */

@@ -21,13 +21,13 @@ export type Fact = { id: string; at: number } & What;
 
 /** One ring, with its words ready to show. An answer to it ends every other ring with the same `about`. */
 export interface Entry {
-  id: string; at: number; until: number; exact: boolean; about?: string; title: string; body?: string; locked: string;
+  id: string; at: number; until: number; exact: boolean; soft?: true; about?: string; title: string; body?: string; locked: string;
   buttons: { key: string; label: string; whileLocked?: true; closes?: true }[]; go?: string;
   /** `<about>/<button>`: silent until that button was pressed on this phone, and then from its next minute on. So an answer on a locked phone rings also while the app stays closed. */
   after?: string;
 }
-/** Everything that is to ring from now on. `over`: things that need no answer any more. */
-export interface Agenda { entries: Entry[]; over: string[] }
+/** Everything that is to ring from now on. `over`: things that need no answer any more. `rang`: of all that rang since then, only what is in `entries` or in `open` still stands. */
+export interface Agenda { entries: Entry[]; over: string[]; rang: { since: number; open: string[] } }
 
 export interface Desk {
   /** File these. Answers with the ids that are on disk now. A fact that was seen before counts as filed. `bytes` fetches a shared file. */

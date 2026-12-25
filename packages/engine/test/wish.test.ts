@@ -56,6 +56,9 @@ test('what was said stands on Track with its day, and one thing is one row', asy
   const l = life(), t = await l.walk('I want to track my weight', '72 kg'); assert.deepEqual(t.became.map((r) => [r.name, r.note ?? r.right]), [['Weight', '72 kg']]); const page = await l.e.once('track', { page: 'body' }), [k] = page.groups.flatMap((g) => g.cards); assert.deepEqual([k.name, k.value, k.note, k.tooFew], ['Weight', '72 kg', 'today', '1 so far. A line needs a few more.']);
   assert.match((await l.e.once('line', { id: 'weight' })).text!, /^72 kg on (?:today|Wed)?.*1 so far\./);
 });
+test('for the days it is asked once whether there is more, and not again after the second thing', async () => {
+  const l = life(), one = await l.walk('help me plan my week', '[What is fixed]', 'dentist on Tuesday at 4'); assert.match(one.question!.text, /^Anything else/); const two = await l.tap(one, 'A list'); assert.ok(two.question); assert.equal((await l.e.say('buy milk and eggs')).question, undefined);
+});
 test('"Not now" and "That is all" are ways out and no beginnings', async () => { const l = life(), t = await l.e.say('I want to track my health'); assert.deepEqual(t.question!.options.filter((o) => o.quiet).map((o) => o.label), ['Not now']); });
 test('the minute after a wish: an hour alone asks for the medicine, and who is not sure is left in peace', async () => {
   for (const at of ['8 pm', 'at 8 pm']) { const l = life(), t = await l.walk('I want to track my health', '[A medicine I take]', at); assert.deepEqual([t.question!.text, kept(l.e)], ['Which medicine is that hour for?', []]); await l.e.say('BP tablet'); assert.ok(kept(l.e).includes('rhythm BP tablet')); }

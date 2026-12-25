@@ -1,12 +1,13 @@
 // Medicines are open for whom the server says, and for nobody else (opens.ts). Every road by which a tablet can come in, in both positions of the one switch.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { WISH_LINES } from '../../assistant/src/wish-lines.ts';
 import { isDose, type Rec } from '@vidura/core';
 import { rand } from '@vidura/crypto';
 import { MemoryServer } from '@vidura/sync/memory';
 import type { Command, Status } from '../src/api.ts';
 import type { Deed, Me } from '@vidura/assistant';
-import { dosing } from '../../assistant/src/not-ready.ts';
+import { NO_RECORD, dosing } from '../../assistant/src/not-ready.ts';
 import { createEngine, type Host, type Joins, type Options } from '../src/host.ts';
 import { firstLook } from '../src/look-first.ts';
 import { isOpen, medicinesAre } from '../src/opens.ts';
@@ -60,6 +61,7 @@ test('a deed with a dose is one, whatever it is called, and so is a day of a med
   const me = { medicines: [{ id: 'r', name: 'Zyxolan', at: '20:00', doses: [{ id: 'other' }] }] } as unknown as Me, deed = (d: object) => dosing({ do: 'task', what: 'Quvo', when: {}, ...d } as Deed, me);
   assert.deepEqual([deed({ dose: 'Quvo' }), deed({ id: 'r' }), deed({ id: 'r@2026-12-17' }), deed({ id: 'other' }), deed({ what: 'Take Dolo', when: { at: '20:00' } }), deed({}), deed({ id: 'x' }), deed({ what: 'Buy Dolo', when: { at: '20:00' } })], [true, true, true, true, true, false, false, false]);
 });
+test('that no health record is kept is said in the same words by both files', () => { assert.deepEqual([...NO_RECORD], [...WISH_LINES.wishNoRecord]); });
 test('a wish: a medicine is not offered as a way to begin, and naming one is met by the line', async () => {
   const offered = async (on: boolean) => { const e = life(on), t = await e.say('I want to track my health'); return { e, keys: t.question?.options.map((o) => o.key) ?? [], t }; };
   assert.ok((await offered(true)).keys.includes('medicine')); const { e, keys, t } = await offered(false); assert.deepEqual([keys, t.line], [[], 'I keep no health record.'], 'and nobody is told that Vidura would remind them of one');

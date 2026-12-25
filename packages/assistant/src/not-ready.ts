@@ -10,7 +10,6 @@ import { claimed, CLAIMED } from './abroad.ts';
 import { plainVoice } from './confirm.ts';
 import { guard } from './guard.ts';
 import { type Voice, voiceFor } from './lines.ts';
-import { tell } from './wish-lines.ts';
 
 /** What somebody must not have is kept as what is known of them, whoever may take which tablet. In the languages Vidura answers in. */
 const MUST_NOT = /(?<!\p{L})(?:al+[ei]rg\p{L}*|intoleran\p{L}*|(?:bad|severe|terrible) reaction|reacts? (?:badly )?to|must not|must never|mustn't|(?:can ?not|can't|should never) have|(?:nearly|almost) (?:killed|died)|poison\p{L}*)|एलर्जी|అలెర్జీ/iu;
@@ -28,6 +27,8 @@ const asksOne = (q: Asks, me: Me): boolean => (!!q.pending && 'deed' in q.pendin
 export const touches = (o: Option, me: Me): boolean => !!o.deeds?.some((d) => dosing(d, me)) || !!o.doseDay || o.tablet === 'medicine' || (!!o.pending && 'deed' in o.pending && dosing(o.pending.deed, me)) || (o.pending?.need === 'wish' && o.pending.pick === 'medicine');
 
 type Words = readonly [en: string, hi: string, es: string, pt: string, fr: string, de: string, it: string];
+/** The same words as `wishNoRecord` in wish-lines.ts. They stand here too, or the whole of that file would come along. A test holds the two together. */
+export const NO_RECORD: Words = ['I keep no health record.', 'Yahan sehat ka record nahi rakha jata.', 'No llevo un historial de salud.', 'Não guardo um histórico de saúde.', 'Je ne tiens pas de dossier de santé.', 'Ich führe keine Gesundheitsakte.', 'Non tengo una cartella della salute.'];
 const LATER: Words = ['I am not ready for medicines yet. Please keep the alarm you have for them.', 'Dawaiyon ke liye main abhi taiyar nahi hoon. Unke liye apna alarm chalu rakhiye.', 'Aún no estoy a punto para las medicinas. Deja puesta la alarma que ya tienes para ellas.', 'Ainda não sirvo para medicamentos. Mantenha o alarme que você já tem para eles.', "Je ne suis pas encore au point pour les médicaments. Gardez l'alarme que vous avez déjà pour eux.", 'Für Medikamente bin ich noch nicht so weit. Lass bitte den Wecker an, den du dafür hast.', 'Per le medicine non sono ancora a punto. Tieni la sveglia che hai già per quelle.'];
 const IN_NOTES: Words = ['Your words are in Notes.', 'Aapki baat Notes mein hai.', 'Tus palabras están en Notas.', 'As suas palavras estão em Notas.', 'Vos mots sont dans les notes.', 'Deine Worte stehen in den Notizen.', 'Le tue parole sono nelle note.'];
 const inTheirs = (w: Words, v: Voice): string => w[claimed(v.other) ? 2 + CLAIMED.indexOf(v.other) : v.lang === 'hi' ? 1 : 0];
@@ -37,7 +38,7 @@ export const notReadyLine = (kept: boolean, v: Voice): string => `${inTheirs(LAT
 export function without(a: Answer, me: Me, v: Voice): Answer | undefined {
   const { question: q } = a; if (!q || a.care) return a; const wish = q.pending?.need === 'wish' ? { ...q, options: q.options.filter((o) => !(o.pending?.need === 'wish' && o.pending.pick === 'medicine')) } : q;
   // A wish about health, and a medicine was the only way to begin: that no record is kept is said, and nothing is asked (#142).
-  if (q.pending?.need === 'wish' && q.pending.kind === 'health' && !q.pending.pick && wish.options.every((o) => o.drops)) return { ...a, state: 'done', question: undefined, line: tell('wishNoRecord', v) };
+  if (q.pending?.need === 'wish' && q.pending.kind === 'health' && !q.pending.pick && wish.options.every((o) => o.drops)) return { ...a, state: 'done', question: undefined, line: inTheirs(NO_RECORD, v) };
   return asksOne(wish, me) || (wish.pending?.need === 'wish' && wish.pending.pick === 'medicine') ? undefined : { ...a, question: wish };
 }
 

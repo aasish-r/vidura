@@ -100,7 +100,7 @@ final class Bell: NSObject, UNUserNotificationCenterDelegate {
         case UNNotificationDismissActionIdentifier: return
         case UNNotificationDefaultActionIdentifier:
             let what = response.notification.request.content.userInfo; guard let entry = what["entry"] as? String else { return }
-            await MainActor.run { Opening.tell(["by": "reminder", "entry": entry].merging((what["go"] as? String).map { ["go": $0] } ?? [:]) { a, _ in a }) }
+            let go = what["go"] as? String; await MainActor.run { Opening.tell(["by": "reminder", "entry": entry].merging(go.map { ["go": $0] } ?? [:]) { a, _ in a }) }
         case let button: await press(response.notification, button)
         }
     }

@@ -15,14 +15,14 @@ final class WalkTests: XCTestCase {
         find(app.webViews.buttons["Send"], "the round button, as a button for whoever listens")
     }
 
-    /// What the phone's own settings say about notices. "When Unlocked" is how an iPhone with a face or a finger comes; the simulator comes with "Always".
+    /// What the phone's own settings say about notices. "When Unlocked" is how an iPhone with a face or a finger comes; the simulator comes with "Always". The page is there once leave was given.
     private func notices(_ how: String) {
         let set = XCUIApplication(bundleIdentifier: "com.apple.Preferences"); set.terminate(); set.launch()
-        for (n, name) in ["Notifications", "Show Previews", how].enumerated() {
-            let row = set.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@ AND (elementType == %d OR elementType == %d)", name, XCUIElement.ElementType.cell.rawValue, XCUIElement.ElementType.button.rawValue)).firstMatch
+        for (n, name) in ["Apps", "Vidura", "Notifications", "Show Previews", how].enumerated() {
+            let row = set.descendants(matching: .any).matching(NSPredicate(format: "(label == %@ OR label BEGINSWITH %@ OR label BEGINSWITH %@) AND (elementType == %d OR elementType == %d)", name, name + ",", name + " (", XCUIElement.ElementType.cell.rawValue, XCUIElement.ElementType.button.rawValue)).firstMatch
             for _ in 0..<4 where !row.waitForExistence(timeout: 8) || !row.isHittable { set.swipeUp() }
             if !row.exists { picture("missing"); let t = XCTAttachment(string: set.debugDescription); t.name = "missing.txt"; t.lifetime = .keepAlways; add(t); XCTFail("not in the settings: \(name)") }
-            row.tap(); sleep(1); if n == 2 { picture("0-settings") }
+            row.tap(); sleep(2); picture("settings-\(n)")
         }
         set.terminate()
     }
@@ -41,6 +41,12 @@ final class WalkTests: XCTestCase {
         app.launch(); let row = has(name, in: app.webViews.links); find(row, "its row in the day"); sleep(3); picture("6-after"); return row.label
     }
 
+    /// The first by name, because it gives the leave. Where notices are always shown, as the simulator comes, a locked phone would show them too: the hour, and neither the name nor a button that ends something nobody can see.
+    func testAlwaysShownNoticesDoNotNameTheThing() {
+        _ = ring("call Asha") { "A reminder, \($0)" }; picture("8-short")
+        XCTAssertFalse(has("Asha", in: phone.descendants(matching: .any)).exists); XCTAssertFalse(row("Call Asha").contains("done"), "and nobody answered it")
+    }
+
     func testItRingsWithTheAppClosedAndTheAnswerIsFiled() {
         notices("When Unlocked"); let note = ring("water the plants") { _ in "Water the plants" }
         // A notice goes away after some seconds and then waits in the list, which comes down from the top.
@@ -48,12 +54,6 @@ final class WalkTests: XCTestCase {
         note.press(forDuration: 1.5); picture("4-rings"); XCTAssertEqual(app.state, .notRunning, "nothing of ours ran for it")
         let done = phone.buttons["Done"].firstMatch; find(done, "its button", 20); picture("5-button"); done.tap(); sleep(4)
         XCTAssertTrue(row("Water the plants").contains("done"), "the answer is filed")
-    }
-
-    /// Where notices are always shown, a locked phone would show them too: the hour, and neither the name nor a button that ends something nobody can see.
-    func testWhereNoticesAlwaysShowTheRingDoesNotNameTheThing() {
-        notices("Always"); _ = ring("call Asha") { "A reminder, \($0)" }; picture("8-short")
-        XCTAssertFalse(has("Asha", in: phone.descendants(matching: .any)).exists); XCTAssertFalse(row("Call Asha").contains("done"), "and nobody answered it")
     }
 
     /// The key that says "Send" sends. It made a new line once, and no browser on another machine showed that.

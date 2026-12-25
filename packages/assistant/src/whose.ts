@@ -30,6 +30,11 @@ export function alongside(who: string, said: string): boolean {
   const n = `(?<!\\p{L})${plainly(who).replace(/[^\p{L}\p{M}\p{N} ]/gu, '.')}`, end = "(?![\\p{L}\\p{M}'’])";
   return new RegExp(`(?:with|con|com|avec|mit|i and|me and|(?:i|we)(?: have| had|['’]ve)? (?:met|called|rang|phoned|texted|visited|helped|thanked|told)) (?:my )?${n}${end}|${n}(?: (?:and|aur|y|e|et|und) (?:i|me|main|yo|eu|moi|ich|io)${end}| ke saa?th| se mil[aei]| के साथ| ?తో)`, 'u').test(plainly(said));
 }
+/** "Gave Tara the keys", "Tara returned my book": it went between the two of them. One clause and nothing else, without an hour and without "log it", or a movement could stand behind it. */
+export function between(who: string, said: string): boolean {
+  const s = plainly(said).replace(/[.!\s]+$/, ''), n = plainly(who).replace(/[^\p{L}\p{M}\p{N} ]/gu, '.'), verb = '(?:gave|sent|returned|handed|lent|brought)';
+  return !/[,;:.?\d]| (?:and|then|when|while|at|till|until|after|before|from|with|log|note|track|keep|every|each|always|again) /.test(`${s} `) && new RegExp(`^(?:(?:i )?${verb} ${n} |${n} ${verb} (?:me|us|my|our|back) )`, 'u').test(`${s} `);
+}
 /** The person who speaks, by a word or by their own name. */
 export const oneself = (who: string, me = ''): boolean => /^(?:i|me|my|mine|myself|self|user|main|mera|meri|yo|eu|moi|ich|io|मैं|నేను)$/.test(plainly(who)) || (!!me && [plainly(me), plainly(me).split(' ')[0]].includes(plainly(who)));
 /** A figure or a movement of somebody else carries their name, so that nobody reads it as the person's own. "She" names nobody. */

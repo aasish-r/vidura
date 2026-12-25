@@ -147,7 +147,9 @@ Drawn in [BeforeYes](screens/BeforeYes.dc.html). What the drawing leaves open:
 | State | What shows | Vidura says | To do |
 | --- | --- | --- | --- |
 | Nobody said how long it takes | The days as they are, and the field for the hours, open | "About how long will it take? Until Wednesday 20 you have 37 hours free." | The hours. Nothing can be kept before |
-| Something fixed stands at the same hour | Both in the picture, no "Keep this plan" | "Review with Arjun is fixed at the same hour. Which of the two gives way is yours to say." | "Leave out Review with Arjun", or "Not now" |
+| Something fixed stands at the same hour | The new thing in the picture, no "Keep this plan" | "Review with Arjun is fixed at the same hour. Which of the two gives way is yours to say." | "Give a talk at 14:00", the nearest free hour; "Leave out Review with Arjun"; "Not now" |
+| A promise goes in two parts | Both in the picture | "For that, Brochure goes in two parts, on Monday 18 and Tuesday 19." | Keep it, or not |
+| Kept | The same days | "Kept. The website is ready on Thursday 21, Pricing page on Friday 22." | Undo |
 | It fits, and nothing moves | No second day to choose | "It fits, and nothing you have planned has to move." | Keep it |
 | No room in two months | The days as they are | "I looked two months ahead and found no room for the website." | "Not now", or fewer hours |
 | The plan changed meanwhile | The new picture | That something has changed since | Keep it, or not |

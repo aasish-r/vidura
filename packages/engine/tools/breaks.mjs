@@ -384,6 +384,8 @@ const BREAKS = [
   ['"All of today\'s" says nothing about five tablets', 'packages/assistant/src/todays.ts', "if (!named.length && !otherName(said) && countOf(said)", "if (false && countOf(said)", 'who-meant', 'five is how many'],
   ['an Undo of the day says that something was changed since, when only the sum was', 'packages/engine/src/both-parts.ts', "(!done.has(o.id) && left.some((x) => x.id === o.id && x.f !== 'from'))", '!done.has(o.id)', 'both-parts', 'nothing untrue is said'],
   // Money for a plan, and what a sum that belongs to none becomes (#142).
+  ['a question about Friday begins with an allergy', 'packages/engine/src/must-not.ts', " && (bodily(text) || maybeDish(text, ''));", ";", 'must-not', 'are said of a Friday too'],
+  ['a medicine that nobody knows is weighed without the warning', 'packages/engine/src/must-not.ts', " && (bodily(text) || maybeDish(text, ''));", " && bodily(text);", 'must-not', 'are said of a Friday too'],
   ['an old button still files an expense', 'packages/engine/src/deeds.ts', "    if (x.repeat) { this.one({ ...x, do: 'task', what: x.what || x.who?.name || '' }); return; }", "    this.put(this.hap({ text: x.what, effects: this.legs(x, n, unit), when: { day } })); return;", 'plan-money', 'a button that was drawn before'],
   ['a reader writes a note of what nobody said', 'packages/assistant/src/rests.ts', "(terms(words).every(stands) ? words : said.trim())", "words", 'plan-money', 'a note holds only what was said'],
   ['a payment that nobody spoke of is kept', 'packages/assistant/src/rests.ts', "heardOf = (a: Act) => terms(", "heardOf = (a: Act) => !!a || terms(", 'plan-money', 'a note holds only what was said'],

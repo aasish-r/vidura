@@ -184,6 +184,7 @@ export const L = {
   otherVersion: 'Another version, from another of your devices', useThis: 'Use this one', keepBoth: 'Keep both as one note',
   searchAll: 'Search what you said, your notes and what I know.', searchKnown: 'Search what I know.',
   foundIn: (n: number) => `${inWords(n)} ${n === 1 ? 'place' : 'places'}.`,
+  foundMost: (n: number) => `The ${n} that fit best are here.`,
   foundNone: (words: string) => `I found nothing about ${words} in what you said, your notes or what I know.`, foundNoneKnown: (words: string) => `I know nothing about ${words}.`,
   youSaid: 'You said', sharedWithYou: 'Shared with you', fromWhom: (who: string) => `From ${who}`, aNoteGroup: 'A note', notesGroup: 'Notes', iKnow: 'What I know', inRecords: 'In your records',
   searchedHere: (kind: 'phone' | 'web', sent: number) => `Searched on this ${kind === 'phone' ? 'phone' : 'device'}, by word and by date.${sent ? ` ${upper(inWords(sent))} ${sent === 1 ? 'line' : 'lines'} went to the model to word this.` : ''}`,

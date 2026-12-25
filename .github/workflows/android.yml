@@ -2,7 +2,7 @@
 name: Android
 on:
   push:
-    branches: [main, build/first, build/ui]
+    branches: [main]
     paths: ['apps/android/**', 'apps/web/**', 'packages/**', 'package-lock.json', '.github/workflows/android.yml']
   workflow_dispatch:
     inputs:
@@ -12,7 +12,7 @@ on:
       again: { description: 'Only this Kotlin test on the emulator, forty times, and the seconds of rest after each install. Or: cuts 20', type: string, default: '' }
 permissions: { contents: read }
 # A newer push stops the run of the one before, but not where work is joined: every team waits for that answer, and it was cut off four times out of seven.
-concurrency: { group: 'android-${{ github.ref }}${{ inputs.again }}', cancel-in-progress: "${{ github.ref != 'refs/heads/build/first' && github.ref != 'refs/heads/build/ui' }}" }
+concurrency: { group: 'android-${{ github.ref }}${{ inputs.again }}', cancel-in-progress: "${{ github.ref != 'refs/heads/main' }}" }
 jobs:
   build:
     runs-on: ubuntu-latest

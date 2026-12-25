@@ -283,6 +283,15 @@ await check('A notice goes when what rang is undone, deleted, done or moved in t
   await gone('moved', (k) => k === id['Buy stamps'], { do: 'move', id: id['Buy stamps'], day: next, at: '18:00' }, 1); must(own()[0] === id['Read the letter'], 'the one that nobody touched went');
   await told({ k: 'run', c: { do: 'undo', change: changes['Read the letter'] } }); return 'six rang, five went one by one, one stayed';
 });
+await check('Two tablets taken from their notices while the app is closed are both marked when it is opened', async () => {
+  await ownDay(); const clock = await page<string>("new Date(Math.ceil(Date.now() / 60000) * 60000 + 120000).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })");
+  const changes = [await say(`Thyronorm every day at ${clock}`), await say(`Amma's calcium tablet every day at ${clock}`)], keys = (await told<{ entries: Planned[] }>({ k: 'agenda' })).entries.filter((x) => x.about?.startsWith('dose@')).map((x) => x.about!), lie = () => ringing().filter((x) => keys.includes(x.key)).length;
+  await end(); await until('both ring', 200, () => lie() === 2); sh('cmd statusbar expand-notifications'); await wait(1500);
+  for (const [words, left] of [['Taken: Amma', 1], ['Taken', 0]] as const) { await press(words).catch(async () => { await press('Expand'); await wait(1000); await picture(`04-closed-${left}`); await press(words); }); await until(`${left} left on the screen`, 10, () => lie() === left); await wait(1000); }
+  trySh('cmd statusbar collapse'); await ownDay(); const day = await page<string>("new Intl.DateTimeFormat('en-CA').format(Date.now() - 4 * 3600e3)"), row = async (name: RegExp) => Object.values(await told<Record<string, unknown>>({ k: 'once', view: 'day', input: { day } })).flatMap((x) => (Array.isArray(x) ? x as { name?: string; tick?: string }[] : [])).find((x) => name.test(x.name ?? ''))?.tick;
+  let marks = ''; await until('both are marked', 15, async () => (marks = `Thyronorm ${await row(/thyronorm/i)}, calcium ${await row(/calcium/i)}`) === 'Thyronorm done, calcium done').catch((e: Error) => { throw new Error(`${e.message}: ${marks}`); });
+  for (const change of changes) await told({ k: 'run', c: { do: 'undo', change } }); return marks;
+});
 await check('Two people\'s tablets at one hour are two notices, and "Taken: Amma" marks hers alone', async () => {
   await ownDay(); const clock = await page<string>("new Date(Math.ceil(Date.now() / 60000) * 60000 + 60000).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })");
   const mine = await say(`Metformin every day at ${clock}`), hers = await say(`Amma's BP tablet every day at ${clock}`), all = (await told<{ entries: (Planned & { body?: string })[] }>({ k: 'agenda' })).entries.filter((x) => x.about?.startsWith('dose@')), of = (body: string) => all.find((x) => x.body === body)?.about, [m, a] = [of('Yours'), of('Amma')]; must(m && a, 'the agenda has no ring for each');

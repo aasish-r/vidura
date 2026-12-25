@@ -80,7 +80,7 @@ jobs:
       - run: npm run speed
         id: measure
         working-directory: apps/web
-        env: { ANOTHER: 'yes', BOTH_WAYS: "${{ (github.ref_name == 'main' || github.ref_name == 'build/first') && 'yes' || 'no' }}" }
+        env: { ANOTHER: 'yes', BOTH_WAYS: "${{ github.ref_name == 'main' && 'yes' || 'no' }}" }
   # The first machine was too slow to judge a figure over its limit. So another one measures, at once and with the same limits, and its word counts: too slow as well is red.
   speed-again:
     needs: speed
@@ -98,7 +98,7 @@ jobs:
         timeout-minutes: 17
       - run: npm run speed
         working-directory: apps/web
-        env: { BOTH_WAYS: "${{ (github.ref_name == 'main' || github.ref_name == 'build/first') && 'yes' || 'no' }}" }
+        env: { BOTH_WAYS: "${{ github.ref_name == 'main' && 'yes' || 'no' }}" }
   # Breaks one rule at a time and expects its test to fail.
   breaks:
     if: ${{ !inputs.only || inputs.only == 'all' || inputs.only == 'breaks' }}

@@ -56,6 +56,8 @@ export function faults(name: string, yaml: string): string[] {
     if (/\bnpm exec\b|\b(pnpm|yarn|bunx?) /.test(r)) say('packages come only through npm ci');
     if (/\$\{\{[^}]*\b(github\.event|github\.head_ref|github\.ref_name|inputs)\b/.test(r) && !action) say('text from outside stands inside a command. Hand it over in env');
   }
+  // A branch comes and goes, and a rule that names it goes on without a word: a run on `main` was cut off by every push, because the rule that spares a run named two branches that were gone.
+  for (const [there] of text.matchAll(/(?<![\w./-])(?:refs\/heads\/|origin\/)?(?:build|trial|step|issue)\/[\w-]+(?![\w*-])/g)) say(`names the branch ${there}. Only main stays, or a pattern with a star`);
   // What stands in a cache of main is read by every branch, so one workflow fills it, on main, and everybody else only reads. The one exception is the key that test builds are signed with.
   if (name !== 'caches.yml') for (const step of text.split(/^(?=\s+- )/m)) if (/uses: actions\/cache(\/save)?@/.test(step) && !/key: android-test-key-1\b/.test(step)) say('fills a cache, which only caches.yml may do');
   if (/^[^\n]*(^|[\s{,])cache:/m.test(text)) say('lets a setup action fill a cache, which only caches.yml may do');

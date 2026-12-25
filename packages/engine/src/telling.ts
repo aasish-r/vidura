@@ -1,7 +1,7 @@
 // What must be known of a person's words before they are asked anything, and before a line goes to the people who make Vidura.
 // These rules come with the others, after the first day (reading.ts). Until they are there nobody is asked and nothing is offered.
 import { addDays, type Day, type Happening } from '@vidura/core';
-import { advice, danger, dangerAtOnce, doubtful, fillIndia, lacksIndia, lacksList, grief, guard, low, Mask, quotable, REMEDY, saysMedicine, sealed, tender, foreign, named } from '@vidura/assistant';
+import { advice, danger, dangerAtOnce, doubtful, fillIndia, lacksIndia, lacksList, grief, guard, low, Mask, quotable, REMEDY, saysMedicine, sealed, tender, foreign, named, STAND_INS } from '@vidura/assistant';
 import { plain, WORDS_MAX } from '@vidura/assistant/counting';
 import { replyOf } from './reply.ts';
 import type { Ctx } from './views/types.ts';
@@ -49,8 +49,11 @@ export function never(text: string): 'care' | 'sealed' | 'medicine' | 'misuse' |
 /** The words as they would go: names, addresses and numbers swapped out, and nothing in them that cannot be seen. */
 export function shown(c: Ctx, text: string): string {
   const things = [...c.s.things()], people = things.filter((t) => t.role === 'person' && t.id !== c.w.me && t.name).map((t) => ({ id: t.id, name: t.name })), name = c.s.find(c.w.me)?.name;
-  return cut(plain(new Mask({ people, places: things.filter((t) => t.role === 'place').map((t) => t.name), ...(name ? { name } : {}) }).hide(text)));
+  const said = new Mask({ people, places: things.filter((t) => t.role === 'place').map((t) => t.name), ...(name ? { name } : {}) }).hide(text);
+  // "Tell P1" is a riddle to whoever reads it before it goes, and to us afterwards.
+  return cut(plain(said.replace(STOOD, (_, kind: string) => STANDS_FOR[kind] ?? '[a number]')));
 }
+const STANDS_FOR: Record<string, string> = { P: '[a name]', N: '[a name]', PLACE: '[a place]', LINK: '[a link]', EMAIL: '[an address]', ADDRESS: '[an address]', UPI: '[an address]', AMOUNT: '[an amount]', BIRTH: '[a day]' }, STOOD = new RegExp(`\\b(${STAND_INS.join('|')})\\d{1,2}(?!\\d)·?`, 'g');
 /** At the length the box takes, and never through the middle of a letter that is two units long. */
 const cut = (s: string): string => s.length <= WORDS_MAX ? s : plain(s.slice(0, WORDS_MAX).replace(/[\uD800-\uDBFF]$/, ''));
 /** The language somebody wrote in, by its English name, when Vidura reads it and does not speak it. */

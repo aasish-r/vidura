@@ -15,7 +15,7 @@ import { anySent, sentOf } from '../went.ts';
 import type { Ctx, Impl } from '../views/types.ts';
 import { copied, isFirst, placeRow, understood } from './first.ts';
 import { shortDate } from './drawing.ts';
-import { dayRow, fromWhom, goTo, outsider, spent, suggest, taskRow } from './rows.ts';
+import { dayRow, fromWhom, goTo, outsider, spent, suggest, taskRow, asHere } from './rows.ts';
 import { aboutFile, joined } from '../beside.ts';
 import { stillTested } from '../tested.ts';
 import { causedBy } from '../twins.ts';
@@ -102,7 +102,7 @@ const spared = ({ try: example, task, ...rest }: Record<keyof typeof ALONE, stri
 /** What one could say, in the language it was asked in. Outside English only what this device reads by itself. */
 function could(c: Ctx, said: string): { title: string; say: string[] }[] {
   const v = { ...voiceFor('', said) }; if (!v.other && v.lang !== 'hi') return EXAMPLES.can.map((g) => ({ ...g, say: suggest(c, g.say) })).filter((g) => g.say.length);
-  return [{ title: say('canKeep', {}, v), say: [...(c.medicines ? [] : [say('sayDose', {}, v)]), say('sayMoney', {}, v)] }, { title: say('canDecide', {}, v), say: [say('worksHere', {}, v)] }];
+  return [{ title: say('canKeep', {}, v), say: [...(c.medicines ? [] : [say('sayDose', {}, v)]), asHere(c, say('sayMoney', {}, v))] }, { title: say('canDecide', {}, v), say: [say('worksHere', {}, v)] }];
 }
 /** The fund that was just put in the place of the one that gives way, while the choice that asked for it stands open. */
 function nowGives(c: Ctx, r: Reply, back: boolean): { gives?: string } {
@@ -144,7 +144,7 @@ export const saidViews: Pick<Impl<DayViews>, 'words' | 'said' | 'turn' | 'couldS
         case 'notes': return { hint: c.s.things().some((t) => t.role === 'note') ? L.hint.notes : L.hint.note, could: notes };
         case 'tasks': case 'task': return { hint: L.hint.any, could: suggest(c, EXAMPLES.tasks, EXAMPLES.alone.tasks) };
         case 'track': return { hint: L.hint.any, could: suggest(c, EXAMPLES[go.page ?? 'goals'], go.page === 'money' || go.page === 'time' ? EXAMPLES.alone[go.page] : []) };
-        case 'entries': case 'haveOwe': return { hint: EXAMPLES.money[0], could: suggest(c, EXAMPLES.money, EXAMPLES.alone.money) };
+        case 'entries': case 'haveOwe': return { hint: asHere(c, EXAMPLES.money[0]), could: suggest(c, EXAMPLES.money, EXAMPLES.alone.money) };
         case 'health': return { hint: L.hint.any, could: suggest(c, EXAMPLES.body) };
         case 'week': return { hint: c.model === 'yes' ? L.hint.week : EXAMPLES.alone.week[0], could: suggest(c, EXAMPLES.week, EXAMPLES.alone.week) };
         case 'known': case 'card': case 'fact': case 'you': return { hint: L.hint.any, could: suggest(c, EXAMPLES.you) };

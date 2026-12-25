@@ -116,15 +116,15 @@ test('Parts', async ({ page, look: which }, info) => {
 });
 
 // It has no script, so nothing on it can say that it is ready, and nothing needs to.
-test('Privacy', async ({ page, look: which }, info) => {
+for (const [name, at] of [['Privacy', '/privacy'], ['Early', '/early']] as const) test(name, async ({ page, look: which }, info) => {
   if (isBig(which)) await grow(page, which);
   const outside: string[] = [], refused: string[] = [];
   page.on('request', (r) => { if (!r.url().startsWith(`${SITE}/`)) outside.push(r.url()); });
   page.on('console', (m) => { if (m.type() === 'error') refused.push(m.text()); });
-  await page.goto('/privacy');
+  await page.goto(at);
   await page.evaluate(() => document.fonts.ready);
   expect.soft(refused).toEqual([]);
-  await page.screenshot({ path: `pictures/${info.project.name}/Privacy.png`, fullPage: true });
+  await page.screenshot({ path: `pictures/${info.project.name}/${name}.png`, fullPage: true });
   expect.soft(await tooWide(page)).toEqual([]);
   expect.soft(await axe(page)).toEqual([]);
   expect.soft(outside, 'nothing fetched from elsewhere').toEqual([]);

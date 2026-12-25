@@ -1,0 +1,63 @@
+// Money that is said for something they plan is kept with that plan. Any other sum is a note, or stands in the words of a task (#142).
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { Act } from '@vidura/assistant';
+import { createEngine } from '../src/host.ts';
+
+const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });
+async function life(...plans: string[]) {
+  let now = Date.parse('2026-12-22T10:00:00+05:30'), acts: Act[] = [], on = false; const sent: string[] = [];
+  const e = createEngine({ clock: () => (now += 5), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: async (job, input) => { sent.push(JSON.stringify(input)); return job === 'understand' && acts.length ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' }; } });
+  e.change(() => e.store.commit(e.ctx().w.me, [{ id: 'nobody', role: 'note', name: 'x', by: e.ctx().w.me, via: 'said', state: 'dropped' }, ...plans.map((name, i) => ({ id: `p${i}`, role: 'project' as const, name, by: e.ctx().w.me, via: 'said' as const }))]));
+  const say = async (text: string, ...a: Act[]) => { acts = a; if (a.length && !on) { on = true; await e.run({ do: 'connect', source: 'model', on }); } const t = await e.say(text); await e.idle(); return e.once('turn', { id: t.id }); };
+  const tap = async (id: string, label: string) => { const q = (await e.once('turn', { id })).question!.options.find((o) => o.label === label); assert.ok(q, label); await e.run({ do: 'choose', turn: id, key: q.key }); return e.once('turn', { id }); };
+  /** What the page of a plan shows as given to it. */
+  const page = async (i = 0) => (await e.once('goal', { id: `p${i}` })).given.filter((r) => r.id.startsWith('money:')).map((r) => r.right), notes = () => e.store.things('note').filter((n) => n.state !== 'dropped').map((n) => n.text), money = () => [...e.store.haps()].filter((h) => h.effects.some((x) => x.kind === 'moves')).length;
+  return { e, say, tap, page, notes, money, sent, undo: () => say('undo') };
+}
+const spend = (what: string, amount: string, m: Partial<Act> = {}) => A('spend', { what, amount, ...m }), ask = (what: string) => A('ask_records', { what });
+
+for (const model of [false, true]) test(`"spent 200 dollars on the website for my project" stands with the project, is corrected and taken back, ${model ? 'with' : 'without'} a model`, async () => {
+  const l = await life('Website'), t = await l.say('spent 200 dollars on the website for my project', ...(model ? [spend('website', '200 dollars')] : [])); assert.equal(t.line, '$200 for Website, today.'); assert.deepEqual(await l.page(), ['$200, 1 entry']);
+  assert.equal((await l.say('it was 250, not 200', ...(model ? [A('correct', { amount: '250' })] : []))).line, 'That was wrong. It is $250, and I have changed it.', 'dollars stay dollars'); assert.deepEqual(await l.page(), ['$250, 1 entry']);
+  await l.undo(); assert.deepEqual(await l.page(), ['$200, 1 entry']); assert.equal((await l.say('How much have I spent on the website?', ...(model ? [ask('website')] : []))).line, '$200 for Website so far. I count only what you told me.');
+});
+test('two projects with similar names: asked once, and the whole name is enough', async () => {
+  const l = await life('Website for Asha', 'Website for Kiran'), t = await l.say('paid 3000 for the website', spend('website', '3000')); assert.deepEqual([t.question!.text, t.question!.options.map((o) => o.label)], ['What was ₹3,000 for?', ['Website for Asha', 'Website for Kiran', 'Only a note']]); assert.equal(l.money(), 0);
+  await l.tap(t.id, 'Website for Asha'); assert.deepEqual([await l.page(0), await l.page(1)], [['₹3,000, 1 entry'], []]); assert.equal((await l.say('paid 500 for the website for Kiran', spend('website', '500'))).question, undefined); assert.deepEqual([await l.page(0), await l.page(1)], [['₹3,000, 1 entry'], ['₹500, 1 entry']]);
+  const n = await l.say('paid 70 for the website', spend('website', '70')); await l.tap(n.id, 'Only a note'); assert.deepEqual(l.notes(), ['paid 70 for the website']); assert.equal(l.money(), 2);
+});
+test('two currencies are never added up, and one in dollars does not make a bare figure dollars', async () => {
+  const l = await life('Goa trip', 'Website'); await l.say('paid 50 dollars for the Goa trip', spend('Goa trip', '50 dollars')); assert.equal((await l.say('spent 4000 on the Goa trip', spend('Goa trip', '4000'))).line, '₹4,000 for Goa trip, today.');
+  assert.deepEqual((await l.page()).sort(), ['$50, 1 entry', '₹4,000, 1 entry']); assert.match((await l.say('How much have I spent on the Goa trip?', ask('Goa trip'))).line!, /^(?:\$50, ₹4,000|₹4,000, \$50) for Goa trip so far\./);
+  assert.equal((await l.say('How much have I spent on the website?', ask('website'))).line, 'You have not told me of any money for Website yet.');
+});
+test('no category, no account and no way to a page that is not there stand on the page of a plan', async () => {
+  const l = await life('Website'); await l.say('paid 900 for the website', spend('website', '900')); const g = await l.e.once('goal', { id: 'p0' }); assert.doesNotMatch(JSON.stringify(g), /entries"|"track"|sorted|Account/i);
+});
+test('a sum that belongs to no plan is a note in their own words, whoever read it, and nothing says that it is an expense', async () => {
+  for (const [said, ...acts] of [['Lunch 400'], ['Lunch 400', spend('lunch', '400')], ['Ravi owes me 500', A('lend', { who: 'Ravi', amount: '500' })], ['I owe Divya 300', A('borrow', { who: 'Divya', amount: '300' })], ['got my salary, 50000', A('receive', { what: 'salary', amount: '50000' })], ['my account has 50,000', A('log', { what: 'account', amount: '50,000' })], ['Spent 300 on kitchen towels', spend('kitchen towels', '300')]] as [string, ...Act[]][]) {
+    const l = await life('Amma’s birthday dinner'), t = await l.say(said, ...acts); assert.deepEqual([t.state, l.notes(), l.money(), l.e.store.things('line').length], ['done', [said], 0, 0], said); assert.doesNotMatch(`${t.line}`, /expense|count|under|spent/i, said);
+  }
+});
+test('a promise with a sum is something to do, with its day, and the sum stands in its words', async () => {
+  const l = await life(); await l.say('Ravi pays me back 500 on Friday', A('receive', { who: 'Ravi', amount: '500', day: 'fri' })); await l.say('the rent of 22,000 is due on the 5th', A('task', { what: 'rent', amount: '22,000', day: '2027-01-05' }));
+  assert.deepEqual(l.e.store.things('task').map((t) => [t.name, t.does, l.e.store.touching(t.id).find((h) => h.thing === t.id)?.when.day]), [['Ravi pays me back 500 on Friday', undefined, '2026-12-25'], ['Rent, 22,000', undefined, '2027-01-05']]);
+});
+test('a question for a sum is told that none is counted, with the notes there are; what was said is still answered with the words', async () => {
+  const l = await life(); await l.say('Lunch 400'); for (const a of [[], [ask('')]]) { const t = await l.say('How much did I spend this month?', ...a); assert.equal(t.line, 'I do not count spending, only what belongs to a plan of yours. These notes may be about it.'); assert.match(JSON.stringify(t.lists), /Lunch 400/); }
+  for (const q of ['What is my bank balance?', 'who owes me money?']) assert.match((await l.say(q, ask(q))).line!, /^I do not count spending/, q);
+  await l.say('Note: the budget for the hall is tight', A('note', { what: 'the budget for the hall is tight' })); assert.doesNotMatch((await l.say('What did I say about the budget?', A('ask_words', { what: 'budget' }))).line ?? '', /count spending/); assert.doesNotMatch((await l.say('what was the hall budget again', A('ask_words', { what: 'hall budget' }))).line ?? '', /count spending/);
+});
+test('a dose beside money is never lost in it', async () => {
+  const l = await life('Website'); await l.say('Take Metformin every day at 9 am'); const taken = (x: typeof l) => [...x.e.store.haps()].filter((h) => h.state === 'done' && h.act === 'do' && !h.effects.some((x) => x.kind === 'moves')).length;
+  assert.equal((await l.say('paid 20 for the website and took Metformin')).state, 'kept', 'two things: this device alone files neither under the name of the other'); assert.equal(l.money(), 0);
+  const m = await life('Website'); await m.say('Take Metformin every day at 9 am'); await m.say('paid 20 for the website and took Metformin', spend('website', '20'), A('log', { what: 'Metformin' })); assert.deepEqual([m.money(), taken(m)], [1, 1]);
+  await m.say('Paid 400 for Metformin', spend('Metformin', '400')); assert.deepEqual([m.money(), taken(m)], [1, 1], 'bought is not taken');
+});
+test('the words of a note do not go along with the next sentence', async () => {
+  const l = await life(); await l.say('Lunch 400 with Zoya at the old mill', spend('lunch', '400')); l.sent.length = 0; await l.say('the plumber wants to be called', A('task', { what: 'call the plumber' })); assert.ok(l.sent.length); assert.doesNotMatch(l.sent.join(), /mill|lunch/i);
+});
+test('a button that was drawn before money rested makes a note of its sum, and no entry', async () => {
+  const l = await life(), { file } = await import('../src/deeds.ts'), c = l.e.ctx(), f = file(c, [{ do: 'spend', what: 'Milk', money: { minor: 34_000, currency: 'INR' }, when: { day: c.today } }], 'nobody', 'INR'); assert.deepEqual(f.recs.map((r) => 'role' in r && [r.role, (r as { text?: string }).text]), [['note', '₹340, Milk']]);
+});

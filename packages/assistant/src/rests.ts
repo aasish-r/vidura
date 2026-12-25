@@ -26,17 +26,22 @@ export function planIn(said: string, me: Pick<Me, 'plans' | 'here'>): { one?: Na
   const some = SOME.test(said) ? plans : []; return some.length > 1 ? { among: some } : { one: some[0] };
 }
 export const MONEYED = /[₹$€£¥]|(?<!\p{L})(?:rs|rupees?|rupaye|dollars?|euros?|pounds?|lakhs?|crores?|hazaa?r|account|balance|fund|savings?|save|khaa?ta|bachat|bachana|ahorr\p{L}*|poupa\p{L}*|épargn\p{L}*|spar(?:en|e)|risparmi\p{L}*)(?!\p{L})/iu;
+/** Said of what is still to come. */
+const TO_COME = /(?<!\p{L})(?:will|shall|pays?|gives?|returns?|sends?|is (?:to|going to)|(?:has|have) to|owes?|due|must|promised|de(?:ga|gi|nge)|du+ng[ai])(?!\p{L})/iu;
 /** The sum in the words of a task or a goal, where they do not have it yet. */
 const worded = (a: Act): Act => ({ ...a, what: !a.amount || fold(`${a.what} `).includes(fold(a.amount)) ? a.what : [a.what || a.who, a.amount].filter(Boolean).join(', '), amount: '' });
 /** What each act becomes. `said`: the whole sentence. What becomes a note is one note, in the person's own words, however many sums stood in it. */
 export function rested<R extends Reading>(r: R, said: string, me: Me): R {
   if (!MONEY_RESTS || !r.acts.some((a) => a.amount || MONEY.has(a.do))) return r;
-  let noted = false; const rest = r.acts.filter((a) => MONEY.has(a.do)).length === r.acts.length, note = (words: string): Act[] => { if (rest && noted) return []; noted = true; return [act('note', { what: words })]; };
+  let noted = false; const note = (words: string): Act[] => { if (rest && noted) return []; noted = true; return [act('note', { what: words })]; };
   const pill = (a: Act) => saysMedicine(`${a.what} ${a.gloss}`) || namesOne(a.what) || namedIn(a.what, me.medicines ?? []).length > 0;
   const day = (a: Act) => resolveWhen(a, { today: me.today, now: me.now, said }).when.day;
   // A figure with no unit is money where the words say so. "Sales calls: 4" and "weight 72" are lines of their own.
   const sum = (a: Act) => !!a.amount && !pill(a) && !['g', 'm', 'min', 'tenth'].includes(parseMeasure(a.amount)?.unit ?? '') && !!parseAmount(a.amount, me.currency) && (a.do === 'task' || a.do === 'event' || MONEYED.test(`${a.amount} ${a.what} ${a.gloss} ${said}`));
-  const acts = r.acts.flatMap((a): Act[] => {
+  const rest = r.acts.every((a) => MONEY.has(a.do) || (a.do === 'log' && sum(a)));
+  const acts = r.acts.flatMap((a0): Act[] => {
+    // An entry was always of a day that is over, so the readers make last Tuesday of "Tuesday". "Ravi pays me back on Tuesday" is the one that comes.
+    const a = MONEY.has(a0.do) && a0.day.startsWith('last-') && TO_COME.test(said) && !/(?<!\p{L})last(?!\p{L})/iu.test(said) ? { ...a0, day: a0.day.slice(5) } : a0;
     if (MONEY.has(a.do)) {
       const d = day(a), past = /(?<!\p{L})(?:paid|spent|gave|got|received|lent|borrowed)(?!\p{L})/iu.test(said), later = !!a.repeat || (!!d && !past && (d > me.today || (d === me.today && !!a.day && a.do !== 'spend' && !/today|aaj/i.test(a.day))));
       // One that comes again keeps its sum until it was looked whether it stands on record already (said-again.ts). Then the engine puts it into the words.

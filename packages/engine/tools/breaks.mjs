@@ -944,6 +944,7 @@ const BREAKS = [
   ['the first look forgets what the days name', 'packages/engine/src/saved.ts', 'if (x) missing.add(x);', ';', 'look-first', 'the first look shows the same day'],
   ['a day outside the first look is drawn from half the records', 'packages/engine/src/look-first.ts', '&& d <= addDays(today, 8)', '', 'look-first', 'the first look shows the same day'],
   ['two devices give what one sentence made an id by chance', 'packages/engine/src/made-of.ts', 'const id = madeOf(seed, kind, i);', 'const id = c.id();', 'twins', 'the same sentence, read the same'],
+  ['a window that is closing fetches the rules', 'packages/engine/src/host.ts', '      if (over) return;     ', '      ', 'host', 'a window that is closing fetches no rules'],
   ['what became one with another is erased after a month', 'packages/engine/src/host.ts', '.filter((id) => !led.has(id))', '', 'both-said', 'comes back after two months'],
   ['two devices that have met leave both answers standing', 'packages/engine/src/twins.ts', 'const out: Uneven[] = []; for (', 'const out: Uneven[] = []; if (out.length === 0) return out; for (', 'twins', 'tapped on two devices'],
   ['what one device confirms stays off the records because another had taken it off', 'packages/engine/src/twins.ts', 'if (others.length || lost) out.push(', 'if (others.length) out.push(', 'twins', 'and the other, later, confirms it'],

@@ -534,7 +534,8 @@ export function createEngine(given: Options): Host {
     async ready(breath) {
       // A sentence that is being read needs the thread more than this does.
       const quiet = async () => { await breath(); while (said.size) await Promise.allSettled(said); };
-      const rules = read(); void ahead(); if (!over) await (await rules).practise(quiet);
+      if (over) return;                                                                  // a window that is closing fetches nothing, and nobody would hear that it did not come
+      const rules = read(); void ahead(); await (await rules).practise(quiet);
       // Three times, with a pause for a disk that is only busy. After that no undo and no forgetting would work here, and nobody would know why.
       for (let failed = 0; !over && !adrift;) try { if (life.store.log.step()) { if (leaving && !tidying) again(); return; } await quiet(); } catch { if (++failed === 3) { drift('old'); return; } await new Promise((r) => { setTimeout(r, 250); }); }
     },

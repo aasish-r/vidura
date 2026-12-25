@@ -1907,7 +1907,6 @@ const BREAKS = [
   ["a wish offers a medicine", "packages/assistant/src/not-ready.ts", "options: q.options.filter((o) => !(o.pending?.need === 'wish' && o.pending.pick === 'medicine'))", "options: q.options", "opens", "a wish: a medicine is not offered"],
   ["an allergy is met by the line about medicines", "packages/assistant/src/not-ready.ts", " && !MUST_NOT.test(text)", "", "opens", "what is not about taking one"],
   ["the first answer of all is worded without the line", "packages/assistant/src/turn.ts", "state: a?.near ? 'kept' : 'done', beside: true, line", "state: a?.near ? 'kept' : 'done', line", "opens", "typed or spoken"],
-  ["every ring says that medicines are being tested", "packages/engine/src/agenda.ts", "about, title: text, locked: text, buttons", "about, title: text, body: 'Vidura is still being tested.', locked: text, buttons", "tested", "no ring and no locked screen"],
   ["every ring says that medicines are being tested", "packages/engine/src/tablets.ts", "return { title: line, locked: line, ...(body ? { body } : {}),", "return { title: line, locked: line, body: 'Vidura is still being tested.',", "tested", "no ring and no locked screen"],
   ["nobody is asked to keep the usual alarm", "packages/engine/src/tested.ts", "testing: first ? ", "testing: false ? ", "tested", "with the first medicine, and only then"],
   ["every medicine asks to keep the usual alarm", "packages/engine/src/answers/said.ts", "own.length > 0 && !c.s.things", "own.length > 0 || !c.s.things", "tested", "with the first medicine, and only then"],

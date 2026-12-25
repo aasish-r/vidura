@@ -1513,6 +1513,7 @@ const groups = new Set(), endAll = () => { for (const pid of groups) try { proce
 const ending = (p) => { const kill = () => { try { process.kill(-p.pid, 'SIGKILL'); } catch { /* it has ended */ } }, late = setTimeout(kill, 180_000); groups.add(p.pid); return () => { clearTimeout(late); groups.delete(p.pid); kill(); }; };
 process.on('exit', endAll); for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => { process.exit(1); });
 /** Runs one test, with one line broken or none. `failed` only when the test itself ran and failed: a fault that does not parse, or a test that never ran, proves nothing. */
+const why = new Map();
 const run = (file, guard, broken) => new Promise((done) => {
   const seen = path.join(home, `${count++}`), { NODE_TEST_CONTEXT: _, ...env } = process.env;
   env.NODE_COMPILE_CACHE = path.join(home, 'compiled');   // what Node made of the files is used again by the next test; it goes by their content, so a broken file is never taken for the whole one
@@ -1521,6 +1522,7 @@ const run = (file, guard, broken) => new Promise((done) => {
   let out = ''; p.stdout.on('data', (x) => { out += x; }); p.stderr.on('data', (x) => { out += x; });
   p.on('close', (code, signal) => { end();
     const mine = out.split('\n').filter((l) => /^\s*(not )?ok \d+ - /.test(l) && new RegExp(guard).test(l) && !/# SKIP/.test(l));
+    if (!broken && code !== 0) why.set(`${file} ${guard}`, out.split('\n').filter((l) => /not ok|error:|seed|Counterexample|Error|expected|actual/i.test(l)).slice(0, 12).join('\n').slice(0, 3000));      // a random test fails once and not again: its seed is the only trace
     done(!mine.length ? 'did not run' : code === 0 ? 'passed' : signal ? 'ran out of time' : broken && !existsSync(seen) ? 'never loads that file' : mine.some((l) => /^\s*not ok/.test(l)) ? 'failed' : 'did not finish');
   });
 });
@@ -1544,7 +1546,7 @@ async function one([what, name, from, to, file, guard]) {
   if (quick) return;
   // A test that fails by itself would seem to notice everything. Several breaks share a test, and it is asked once.
   const key = `${file} ${guard}`; if (!healthy.has(key)) healthy.set(key, REAL.includes(file) ? windows(file, guard) : run(file, guard));
-  const before = await healthy.get(key); if (before !== 'passed') return no('STALE  ', what, `with nothing broken its test ${before}`);
+  const before = await healthy.get(key); if (before !== 'passed') return no('STALE  ', what, `with nothing broken its test ${before}${why.has(key) ? `\n${why.get(key)}` : ''}`);
   const after = REAL.includes(file) ? await windows(file, guard, { file: name, from, to }) : await run(file, guard, { url: pathToFileURL(realpathSync(at)).href, from, to });
   if (after === 'failed') console.log(`caught  ${what}`); else if (after === 'passed') no('MISSED ', what, 'its test passes'); else no('CRASHED', what, `its test ${after}, so nothing is proven`);
 }

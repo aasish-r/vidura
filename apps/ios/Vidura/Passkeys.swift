@@ -5,7 +5,7 @@ import CryptoKit
 /// Hands the page's question to iOS's own sheet and its answer back, in the standard's own JSON, as on Android. iOS asks only for addresses that are tied to this app, by a right in
 /// the app and a file at the address; for any other it answers with a fault. Without the values that open the vault a passkey opens nothing, and the page says so.
 @objc(PasskeysPlugin) final class PasskeysPlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding {
-    let identifier = "PasskeysPlugin", jsName = "Passkeys", pluginMethods = ["create", "get"].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
+    let identifier = "PasskeysPlugin", jsName = "Passkeys", pluginMethods = offers("create", "get")
     private var waiting: CAPPluginCall?, sheet: ASAuthorizationController?
 
     /// The part of the standard's question that iOS wants to know.

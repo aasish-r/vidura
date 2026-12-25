@@ -7,7 +7,8 @@ import WebKit
 
 // The bridge to the page. Each method here is one line of `shell.ts`, with the same name.
 
-private func method(_ name: String) -> CAPPluginMethod { CAPPluginMethod(name: name, returnType: CAPPluginReturnPromise) }
+/// Each answers once.
+func offers(_ names: String...) -> [CAPPluginMethod] { names.compactMap { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) } }
 extension Data {
     /// Reads both alphabets, with or without padding.
     init?(page text: String) { let t = text.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/"); self.init(base64Encoded: t + String(repeating: "=", count: (4 - t.count % 4) % 4)) }
@@ -22,7 +23,7 @@ extension CAPPluginCall {
 @objc(NoWebView) final class NoWebView: CAPPlugin, CAPBridgedPlugin { let identifier = "NoWebView", jsName = "WebView", pluginMethods: [CAPPluginMethod] = [] }
 
 @objc(ShellPlugin) final class ShellPlugin: CAPPlugin, CAPBridgedPlugin {
-    let identifier = "ShellPlugin", jsName = "Shell", pluginMethods = ["start", "copy", "settings", "forget"].map(method)
+    let identifier = "ShellPlugin", jsName = "Shell", pluginMethods = offers("start", "copy", "settings", "forget")
     override func load() {
         DispatchQueue.main.async { MainActor.assumeIsolated { Opening.again = { [weak self] in self?.notifyListeners("nudge", data: ["is": "opened", "opened": $0]) } } }
         Inbox.added = { [weak self] in self?.notifyListeners("nudge", data: ["is": "facts"]) }
@@ -54,14 +55,14 @@ extension CAPPluginCall {
 }
 
 @objc(InboxPlugin) final class InboxPlugin: CAPPlugin, CAPBridgedPlugin {
-    let identifier = "InboxPlugin", jsName = "Inbox", pluginMethods = ["take", "done", "bytes"].map(method)
+    let identifier = "InboxPlugin", jsName = "Inbox", pluginMethods = offers("take", "done", "bytes")
     @objc func take(_ call: CAPPluginCall) { call.resolve(["facts": Inbox.take().map(\.text)]) }
     @objc func done(_ call: CAPPluginCall) { let ids = Set((call.getArray("ids") ?? []).compactMap { $0 as? String }); Task { await Bell.one.filed(ids); Inbox.done(ids); call.resolve() } }
     @objc func bytes(_ call: CAPPluginCall) { let (d, more) = Inbox.bytes(call.getString("id") ?? "", part: call.getInt("part") ?? 0); call.resolve(d.map { ["data": $0.base64EncodedString(), "more": more] } ?? ["more": false]) }
 }
 
 @objc(RemindersPlugin) final class RemindersPlugin: CAPPlugin, CAPBridgedPlugin {
-    let identifier = "RemindersPlugin", jsName = "Reminders", pluginMethods = ["leave", "ask", "set"].map(method)
+    let identifier = "RemindersPlugin", jsName = "Reminders", pluginMethods = offers("leave", "ask", "set")
     /// To the minute, always: iOS knows no other kind.
     private func say(_ call: CAPPluginCall) async {
         let ring = switch await UNUserNotificationCenter.current().notificationSettings().authorizationStatus { case .authorized, .provisional, .ephemeral: "yes"; case .notDetermined: "ask"; default: "no" }
@@ -76,7 +77,7 @@ extension CAPPluginCall {
 }
 
 @objc(KeysPlugin) final class KeysPlugin: CAPPlugin, CAPBridgedPlugin {
-    let identifier = "KeysPlugin", jsName = "Keys", pluginMethods = ["load", "save", "canSeal", "prove"].map(method)
+    let identifier = "KeysPlugin", jsName = "Keys", pluginMethods = offers("load", "save", "canSeal", "prove")
     /// The keychain waits for the face or the finger itself, so it is asked away from the screen's thread.
     private func work(_ call: CAPPluginCall, _ make: @escaping () throws -> [String: Any]?) { DispatchQueue.global(qos: .userInitiated).async { call.answer(make) } }
     private func name(_ call: CAPPluginCall) throws -> String { guard let n = call.getString("which"), ["vault", Keychain.sealed].contains(n) else { throw Refused(status: errSecParam) }; return n }
@@ -113,7 +114,7 @@ extension CAPPluginCall {
 
 /// A file goes where the person says, through iOS's own sheet. That sheet takes a finished file, so it lies in our folder for as long as the sheet is open, locked whenever the phone is.
 @objc(SavePlugin) final class SavePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate {
-    let identifier = "SavePlugin", jsName = "Save", pluginMethods = ["open", "write", "close", "drop"].map(method)
+    let identifier = "SavePlugin", jsName = "Save", pluginMethods = offers("open", "write", "close", "drop")
     private var file: URL?, waiting: CAPPluginCall?
     private static let dir = FileManager.default.temporaryDirectory.appending(path: "save", directoryHint: .isDirectory)
     struct Closed: Error {}

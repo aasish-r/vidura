@@ -8,6 +8,7 @@ import { demoEngine } from '../src/demo.ts';
 import { createEngine, type Host } from '../src/host.ts';
 import type { Relay } from '../src/relay.ts';
 import { nodeSql } from './node-sql.ts';
+import { forgetAll } from './twice.ts';
 
 const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });
 /** A model that reads every sentence the same way, and a list of what reached it. */
@@ -140,13 +141,13 @@ test('the page says as many lines go with every answer as are sent, and how to a
 test('"Forget everything": says first what goes and what stays, does nothing by being said, and is done by its one button', async () => {
   const e = demoEngine({ relay: film }), n = e.store.recs.size, t = await e.say('Forget everything'); assert.equal(t.leaving, 'forget'); assert.match(t.line!, /^This device will be empty\. There is no other copy/); assert.ok(!/provider/.test(t.line!), 'nothing was ever sent'); assert.ok(e.store.recs.size >= n);
   await e.say(FILM); assert.match((await e.once('turn', { id: t.id })).line!, /provider deletes what it read within 30 days, unless/, 'something has been sent since, so it says so now');
-  const d = await e.run({ do: 'forgetEverything', sure: true }); assert.deepEqual(d, { ok: true, line: 'Gone from this device now.' }); assert.equal(e.store.recs.size, 0); assert.equal([...e.store.things()].filter(isThing).length, 0);
+  const d = await forgetAll(e); assert.deepEqual(d, { ok: true, line: 'Gone from this device now.' }); assert.equal(e.store.recs.size, 0); assert.equal([...e.store.things()].filter(isThing).length, 0);
 });
 test('"Gone" is said when it is gone: the answer waits for the erasing, and one that failed is not called done', async () => {
   const start = (wipe: () => Promise<void>) => createEngine({ clock: () => NOW, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', wipe });
-  let gone = () => {}, said = false; const done = start(() => new Promise((yes) => { gone = yes; })).run({ do: 'forgetEverything', sure: true }).then((d) => { said = true; return d; });
+  let gone = () => {}, said = false; const done = forgetAll(start(() => new Promise((yes) => { gone = yes; }))).then((d) => { said = true; return d; });
   await new Promise((r) => { setTimeout(r, 20); }); assert.equal(said, false, 'the key and the file are still there'); gone(); assert.equal((await done).ok, true);
-  const no = await start(() => Promise.reject(new Error('the disk said no'))).run({ do: 'forgetEverything', sure: true }); assert.equal(no.ok, false); assert.doesNotMatch(no.line!, /Gone/);
+  const no = await forgetAll(start(() => Promise.reject(new Error('the disk said no')))); assert.equal(no.ok, false); assert.doesNotMatch(no.line!, /Gone/);
 });
 test('words that went to a model and were forgotten since still count when everything is forgotten, and undo does not see them', async () => {
   const e = demoEngine({ relay: film }), t = await e.say(FILM); await e.run({ do: 'forget', id: t.id }); assert.equal(e.store.get(t.id), undefined);

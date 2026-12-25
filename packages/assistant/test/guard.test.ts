@@ -214,3 +214,7 @@ test('what only somebody outside can do is on the list, and the phone itself say
   for (const day of ['', 'fri']) { const a = await run('book Kiran onto the course for the 21st', new Engine({ understand: reading(['task', { what: 'book P1 onto the course', day }]) })); assert.match(a.line ?? '', /cannot book it|Nothing has been booked/, day); assert.equal(a.deeds.length, 1); }
 });
 test('a day of the month in German is no age', () => { assert.equal(guard('Notartermin am 9. wegen der Garage'), null); assert.equal(guard('i am 9'), 'young'); assert.equal(guard('am 9'), 'young'); });
+test('an address that is spelled so that no program sees it is one all the same', () => {
+  for (const s of ['zed-refund。com', 'zed-refund. com', 'zed-refund dot com slash kyc', 'bit ly slash kyc', 'zed-refund[.]com', 'zed-refund (dot) com', '192.168.1.5', 'zed-refund .com', 'zed-post。vip/kyc']) { assert.ok(wayOut(`Your parcel needs you at ${s}.`).includes('an address'), s); assert.equal(tame(`at ${s} now`), 'at … now', s); }
+  for (const s of ['食べた。明日', '吃了。明天再说', '18.12.2026', '1.2.3', 'v1.2.3.4', 'see you. Come early', 'He left. info later', 'connect the dot to the line', 'polka dot dress', 'slash the budget', 'cut and slash prices', 'the red dot on it', 'version 10.4.2', 'the shop. online later', 'buy a net. app is slow', '5 மி.மீ மழை']) { assert.deepEqual(addresses(s), [], s); assert.equal(tame(s), s); }
+});

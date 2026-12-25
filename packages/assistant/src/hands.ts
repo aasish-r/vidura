@@ -150,6 +150,7 @@ export interface Answer {
   question?: Asks;
   answers?: true;                // this was the answer to the question that stood open, which is over with it
   care?: CareScreen;
+  doubt?: true;                  // state `stopped`, and nothing says that it is a secret. The engine asks before it comes to this (`askFirst`)
   sealed?: { name: string; seal: boolean };                                               // seal: it may be offered a place under Sealed. Only a PAN may
   /** For a choice: which way leads, and the costs on each side, the one that matters most first. */
   order?: { lead: string; yes: string[]; no: string[]; quote?: Id };

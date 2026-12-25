@@ -5,11 +5,11 @@ import type { Asks, Done } from './api.ts';
 import { stretch } from './answers/covered.ts';
 import { spoken } from './format.ts';
 import { L } from './lines.ts';
-import { currencyOf, packOf } from './place.ts';
+import { currencyOf } from './place.ts';
 import { keep, type Statement } from './saved.ts';
 import type { Ctx } from './views/types.ts';
 
-type Rules = Pick<typeof import('./paper-rules.ts'), 'empty' | 'propose' | 'readPaper'>;
+type Rules = Pick<typeof import('./paper-rules.ts'), 'empty' | 'propose' | 'readPaper'>; type Banks = typeof import('./bank-papers.ts');
 /** `from`: the files it came from, if they are kept already. The paper takes their place. The same paper may have been shared twice. */
 interface Handed { bytes: Uint8Array; type: string; name: string; from?: Id[] }
 /** `counted`: it fits into one change, and may ask. `found`: its question, and the records it was worked out from.
@@ -87,7 +87,7 @@ export function papersOf(o: Reader) {
   /** Papers with a question open. In memory only: a shared file is read again after a restart, and any other can be handed over again. */
   const waiting = new Map<Id, Waiting>(); let era = 0;
   /** Fetched with the first paper. Nothing waits here before it has been read, so whoever weighs one has them. */
-  let rules: Rules | undefined;
+  let rules: Rules | undefined, banks: Banks | undefined;
   /** All that is kept of a question is which file it is about. What a paper says is in the paper. */
   let shared = o.shared(); const reading = new Set<Id>(), failed = new Set<Id>(), stuck = new Set<Id>();
   /** The list with these files marked, or taken off it. A file that was forgotten for good leaves it too. */
@@ -105,7 +105,7 @@ export function papersOf(o: Reader) {
     if (!w.from) return { ok: true, line };
     return o.change(() => { const c = o.ctx(), ch = c.s.commit(c.w.me, gone(w)); return { ok: true, ...(ch.ops.length ? { change: ch.at } : {}), line }; }, () => (w.open ? [] : [mark(w.from)]));
   };
-  const life = (c: Ctx) => ({ s: c.s, me: c.w.me, pack: packOf(currencyOf(c.s, o.locale, o.zone)), today: c.today, now: c.now });
+  const life = (c: Ctx) => ({ s: c.s, me: c.w.me, pack: banks!.packFor(currencyOf(c.s, o.locale, o.zone)), today: c.today, now: c.now });
   /** What the paper would write as life is now, or what it has to ask first. `only`: the question alone, which costs next to nothing. */
   const weighed = (c: Ctx, { paper, answers, open, shut }: Waiting, only?: 'questions'): { f: Filing; records: Rec[]; asks?: Question } => {
     const f = rules!.propose(paper, life(c), answers, only);
@@ -145,12 +145,12 @@ export function papersOf(o: Reader) {
   };
   const hand = async (h: Handed, open?: boolean, answers: Answers = {}): Promise<Done> => {
     if (!isPdf(h.bytes)) return keepFile(h);
-    const mine = era; rules ??= await (o.rules ?? (() => import('./paper-rules.ts')))().catch(() => undefined); if (mine !== era) return { ok: false };
+    const mine = era; [rules, banks] = await Promise.all([rules ?? (o.rules ?? (() => import('./paper-rules.ts')))().catch(() => undefined), banks ?? import('./bank-papers.ts').catch(() => undefined)]); if (mine !== era) return { ok: false };
     // They did not come: the file is kept, and that it was not read is said. No sum is filed from it.
-    if (!rules) return keepFile(h, L.paper.notRead);
+    if (!rules || !banks) return keepFile(h, L.paper.notRead);
     const c = o.ctx(), thread = o.thread();
     // pdf.js takes the bytes away to its own thread, and these are still to be kept.
-    const paper = await rules.readPaper(h.bytes.slice(), { pack: packOf(currencyOf(c.s, o.locale, o.zone)), today: c.today, thread, first: o.shapes(), ...(o.secrets ? { secrets: o.secrets } : {}) }).finally(() => { if (thread !== 'here') thread.stop(); });
+    const paper = await rules.readPaper(h.bytes.slice(), { pack: banks!.packFor(currencyOf(c.s, o.locale, o.zone)), today: c.today, thread, first: o.shapes(), ...(o.secrets ? { secrets: o.secrets } : {}) }).finally(() => { if (thread !== 'here') thread.stop(); });
     if (mine !== era) return { ok: false };   // everything was forgotten while it was read
     // Read, and it cannot be filed: more than one change can hold, for example. It would fail again at every start, so it is marked as one that could not be read.
     // The mark is taken away only when it is filed too: comparing it with what is here is done in this thread.

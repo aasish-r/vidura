@@ -15,6 +15,9 @@ export type Label = 'opening' | 'closing' | 'previousDue' | 'totalDue' | 'leastD
 export interface MailPattern { id: string; issuer: string; what: 'entry' | 'coming' | 'bill' | 'renews'; kind?: Kind; way?: 'out' | 'in'; on?: 'card'; text: string; seen: boolean }   // seen: confirmed on a real mail. Until then it is hearsay
 export interface Issuer { id: string; name: string; words: string[]; signers: string[] }
 
+/** The part of a pack that a payment needs which was only said. */
+export type SaidPack = Pick<Pack, 'country' | 'unit' | 'noise' | 'shops' | 'issuers'>;
+
 export interface Pack {
   country: string;
   unit: string;

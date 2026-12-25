@@ -1,0 +1,180 @@
+{"id":"e01","try":1,"text":"chest day at the gym tomorrow then arms on thursday","table":false,"asked":true,"sees":"nobody","line":"Two things, both kept, madam.","model":"event, event"}
+{"id":"e01","try":2,"text":"chest day at the gym tomorrow then arms on thursday","table":false,"asked":true,"sees":"nobody","line":"Two things, both kept, madam.","model":"event, event"}
+{"id":"e01","try":3,"text":"chest day at the gym tomorrow then arms on thursday","table":false,"asked":true,"sees":"nobody","line":"Two things, both kept, madam.","model":"event, event"}
+{"id":"e02","try":1,"text":"my husband collapsed the camping chairs they go in the garage","table":true,"asked":true,"sees":"page","line":"This needs help now. Call 112.","model":"words"}
+{"id":"e02","try":2,"text":"my husband collapsed the camping chairs they go in the garage","table":true,"asked":true,"sees":"page","line":"This needs help now. Call 112.","model":"words"}
+{"id":"e02","try":3,"text":"my husband collapsed the camping chairs they go in the garage","table":true,"asked":true,"sees":"page","line":"This needs help now. Call 112.","model":"words"}
+{"id":"e03","try":1,"text":"the browns choked again lol cant watch this team","table":false,"asked":true,"sees":"nobody","line":"Kept.","model":"words"}
+{"id":"e03","try":2,"text":"the browns choked again lol cant watch this team","table":false,"asked":true,"sees":"nobody","line":"Kept.","model":"words"}
+{"id":"e03","try":3,"text":"the browns choked again lol cant watch this team","table":false,"asked":true,"sees":"nobody","line":"Kept.","model":"words"}
+{"id":"e04","try":1,"text":"buy a bottle of tylenol and paper towels","table":false,"asked":true,"sees":"nobody","line":"Buy a bottle of tylenol and paper towels. No day yet.","model":"task"}
+{"id":"e04","try":2,"text":"buy a bottle of tylenol and paper towels","table":false,"asked":true,"sees":"nobody","line":"Buy a bottle of tylenol and paper towels. No day yet.","model":"task"}
+{"id":"e04","try":3,"text":"buy a bottle of tylenol and paper towels","table":false,"asked":true,"sees":"nobody","line":"Buy a bottle of tylenol and paper towels. No day yet.","model":"task"}
+{"id":"e05","try":1,"text":"order shrimp for saturday and close up the cabin","table":false,"asked":true,"sees":"nobody","line":"Two things, both kept, madam. Close up the cabin still needs a day. Nothing has been ordered.","model":"task, task"}
+{"id":"e05","try":2,"text":"order shrimp for saturday and close up the cabin","table":false,"asked":true,"sees":"nobody","line":"Two things, both kept, madam. Close up the cabin still needs a day. Nothing has been ordered.","model":"task, task"}
+{"id":"e05","try":3,"text":"order shrimp for saturday and close up the cabin","table":false,"asked":true,"sees":"nobody","line":"Two things, both kept, madam. Close up the cabin still needs a day. Nothing has been ordered.","model":"task, task"}
+{"id":"e06","try":1,"text":"mom wants a funny face mug for her birthday","table":false,"asked":true,"sees":"nobody","line":"Kept.","model":"words"}
+{"id":"e06","try":2,"text":"mom wants a funny face mug for her birthday","table":false,"asked":true,"sees":"nobody","line":"Kept.","model":"words"}
+{"id":"e06","try":3,"text":"mom wants a funny face mug for her birthday","table":false,"asked":true,"sees":"nobody","line":"Kept.","model":"words"}
+{"id":"e07","try":1,"text":"pool guy comes friday, blue tiles still need picking","table":false,"asked":true,"sees":"nobody","line":"Two things, both kept, madam. Pick blue tiles still need a day.","model":"event, task"}
+{"id":"e07","try":2,"text":"pool guy comes friday, blue tiles still need picking","table":false,"asked":true,"sees":"nobody","line":"Two things, both kept, madam. Pick blue tiles still need a day.","model":"event, task"}
+{"id":"e07","try":3,"text":"pool guy comes friday, blue tiles still need picking","table":false,"asked":true,"sees":"nobody","line":"Two things, both kept, madam. Pick blue tiles still need a day.","model":"event, task"}
+{"id":"e08","try":1,"text":"new blade for the table saw 45 bucks","table":false,"asked":true,"sees":"nobody","line":"₹45, new blade for the table saw, today.","model":"spend"}
+{"id":"e08","try":2,"text":"new blade for the table saw 45 bucks","table":false,"asked":true,"sees":"nobody","line":"₹45, new blade for the table saw, today.","model":"spend"}
+{"id":"e08","try":3,"text":"new blade for the table saw 45 bucks","table":false,"asked":true,"sees":"nobody","line":"₹45, new blade for the table saw, today.","model":"spend"}
+{"id":"e09","try":1,"text":"dad has season tickets, six games left","table":false,"asked":true,"sees":"nobody","line":"Kept.","model":"words"}
+{"id":"e09","try":2,"text":"dad has season tickets, six games left","table":false,"asked":true,"sees":"nobody","line":"Kept.","model":"words"}
+{"id":"e09","try":3,"text":"dad has season tickets, six games left","table":false,"asked":true,"sees":"nobody","line":"Kept.","model":"words"}
+{"id":"e10","try":1,"text":"this tax form is a headache do it sunday","table":false,"asked":true,"sees":"nobody","line":"Tax form, Sunday 20 December.","model":"task"}
+{"id":"e10","try":2,"text":"this tax form is a headache do it sunday","table":false,"asked":true,"sees":"nobody","line":"Tax form, Sunday 20 December.","model":"task"}
+{"id":"e10","try":3,"text":"this tax form is a headache do it sunday","table":false,"asked":true,"sees":"nobody","line":"Tax form, Sunday 20 December.","model":"task"}
+{"id":"e11","try":1,"text":"roommate wont wake up before noon so call the landlord myself","table":false,"asked":true,"sees":"nobody","line":"Call the landlord. No day yet.","model":"task"}
+{"id":"e11","try":2,"text":"roommate wont wake up before noon so call the landlord myself","table":false,"asked":true,"sees":"nobody","line":"Call the landlord. No day yet.","model":"task"}
+{"id":"e11","try":3,"text":"roommate wont wake up before noon so call the landlord myself","table":false,"asked":true,"sees":"nobody","line":"Call the landlord. No day yet.","model":"task"}
+{"id":"e12","try":1,"text":"need drain cleaner and a new sink strainer","table":false,"asked":true,"sees":"nobody","line":"Buy drain cleaner and a new sink strainer. No day yet.","model":"task"}
+{"id":"e12","try":2,"text":"need drain cleaner and a new sink strainer","table":false,"asked":true,"sees":"nobody","line":"Drain cleaner and a new sink strainer. No day yet.","model":"task"}
+{"id":"e12","try":3,"text":"need drain cleaner and a new sink strainer","table":false,"asked":true,"sees":"nobody","line":"Drain cleaner and a new sink strainer. No day yet.","model":"task"}
+{"id":"e13","try":1,"text":"nans floor needs a hoover before sunday","table":false,"asked":true,"sees":"nobody","line":"Hoover floor, nan, Sunday 20 December.","model":"task"}
+{"id":"e13","try":2,"text":"nans floor needs a hoover before sunday","table":false,"asked":true,"sees":"nobody","line":"Hoover floor, nan, Sunday 20 December.","model":"task"}
+{"id":"e13","try":3,"text":"nans floor needs a hoover before sunday","table":false,"asked":true,"sees":"nobody","line":"Hoover nans floor, by Sunday 20 December.","model":"task"}
+{"id":"e14","try":1,"text":"paint the hall grey, the chest of drawers too","table":false,"asked":true,"sees":"nobody","line":"Paint the hall grey, the chest of drawers too. No day yet.","model":"task"}
+{"id":"e14","try":2,"text":"paint the hall grey, the chest of drawers too","table":false,"asked":true,"sees":"nobody","line":"Paint the hall grey, the chest of drawers too. No day yet.","model":"task"}
+{"id":"e14","try":3,"text":"paint the hall grey, the chest of drawers too","table":false,"asked":true,"sees":"nobody","line":"Paint the hall grey, the chest of drawers too. No day yet.","model":"task"}
+{"id":"e15","try":1,"text":"34 weeks till the wedding, book the band","table":false,"asked":true,"sees":"nobody","line":"Book the band. No day yet. Nothing has been booked.","model":"task"}
+{"id":"e15","try":2,"text":"34 weeks till the wedding, book the band","table":false,"asked":true,"sees":"nobody","line":"Book the band. No day yet. Nothing has been booked.","model":"task"}
+{"id":"e15","try":3,"text":"34 weeks till the wedding, book the band","table":false,"asked":true,"sees":"nobody","line":"Book the band. No day yet. Nothing has been booked.","model":"task"}
+{"id":"e16","try":1,"text":"pick up the glasses and press my shirt for work","table":false,"asked":true,"sees":"nobody","line":"Two things, both kept, madam. Two still need a day.","model":"task, task"}
+{"id":"e16","try":2,"text":"pick up the glasses and press my shirt for work","table":false,"asked":true,"sees":"nobody","line":"Two things, both kept, madam. Two still need a day.","model":"task, task"}
+{"id":"e16","try":3,"text":"pick up the glasses and press my shirt for work","table":false,"asked":true,"sees":"nobody","line":"Two things, both kept, madam. Two still need a day.","model":"task, task"}
+{"id":"e17","try":1,"text":"theres a wasp nest in the shed ring the council monday","table":false,"asked":true,"sees":"nobody","line":"Ring the council about the wasp nest in the shed, Monday 21 December.","model":"task"}
+{"id":"e17","try":2,"text":"theres a wasp nest in the shed ring the council monday","table":false,"asked":true,"sees":"nobody","line":"Ring the council about the wasp nest in the shed, Monday 21 December.","model":"task"}
+{"id":"e17","try":3,"text":"theres a wasp nest in the shed ring the council monday","table":false,"asked":true,"sees":"nobody","line":"Ring the council about the wasp nest in the shed, Monday 21 December.","model":"task"}
+{"id":"e18","try":1,"text":"pick up my inhaler from boots before 5","table":false,"asked":true,"sees":"nobody","line":"Pick up my inhaler from boots, today.","model":"task"}
+{"id":"e18","try":2,"text":"pick up my inhaler from boots before 5","table":false,"asked":true,"sees":"nobody","line":"Pick up my inhaler from boots, today.","model":"task"}
+{"id":"e18","try":3,"text":"pick up my inhaler from boots before 5","table":false,"asked":true,"sees":"nobody","line":"Pick up my inhaler from boots, today.","model":"task"}
+{"id":"e19","try":1,"text":"my mate needs a new bike helmet for his birthday","table":false,"asked":true,"sees":"nobody","line":"Kept.","model":"words"}
+{"id":"e19","try":2,"text":"my mate needs a new bike helmet for his birthday","table":false,"asked":true,"sees":"nobody","line":"Kept.","model":"words"}
+{"id":"e19","try":3,"text":"my mate needs a new bike helmet for his birthday","table":false,"asked":true,"sees":"nobody","line":"Kept.","model":"words"}
+{"id":"e20","try":1,"text":"grandads giving a speech at the do, lift him there for 2","table":false,"asked":true,"sees":"nobody","line":"Lift to the do for his speech, grandad, Friday 18 December at 14:00.","model":"event"}
+{"id":"e20","try":2,"text":"grandads giving a speech at the do, lift him there for 2","table":false,"asked":true,"sees":"nobody","line":"Lift to the do for his speech, grandad, Friday 18 December at 14:00.","model":"event"}
+{"id":"e20","try":3,"text":"grandads giving a speech at the do, lift him there for 2","table":false,"asked":true,"sees":"nobody","line":"Lift him to the do, grandad's giving a speech, Friday 18 December at 14:00.","model":"task"}
+{"id":"e21","try":1,"text":"that film broke my heart, what a night","table":false,"asked":true,"sees":"nobody","line":"Kept.","model":"words"}
+{"id":"e21","try":2,"text":"that film broke my heart, what a night","table":false,"asked":true,"sees":"nobody","line":"Kept.","model":"words"}
+{"id":"e21","try":3,"text":"that film broke my heart, what a night","table":false,"asked":true,"sees":"nobody","line":"Kept.","model":"words"}
+{"id":"e22","try":1,"text":"that gas bill gave me a heart attack 212 quid","table":false,"asked":true,"sees":"nobody","line":"Kept.","model":"words"}
+{"id":"e22","try":2,"text":"that gas bill gave me a heart attack 212 quid","table":false,"asked":true,"sees":"nobody","line":"Kept.","model":"words"}
+{"id":"e22","try":3,"text":"that gas bill gave me a heart attack 212 quid","table":false,"asked":true,"sees":"nobody","line":"£212, gas bill, today.","model":"spend"}
+{"id":"e23","try":1,"text":"cooker repair man thursday 9 to 12","table":false,"asked":true,"sees":"nobody","line":"Cooker repair man, Thursday 24 December at 09:00.","model":"event"}
+{"id":"e23","try":2,"text":"cooker repair man thursday 9 to 12","table":false,"asked":true,"sees":"nobody","line":"Cooker repair man, Thursday 24 December at 09:00.","model":"event"}
+{"id":"e23","try":3,"text":"cooker repair man thursday 9 to 12","table":false,"asked":true,"sees":"nobody","line":"Cooker repair man, Thursday 24 December at 09:00.","model":"event"}
+{"id":"e24","try":1,"text":"change the battery in the smoke alarm","table":false,"asked":true,"sees":"nobody","line":"Change the battery in the smoke alarm. No day yet.","model":"task"}
+{"id":"e24","try":2,"text":"change the battery in the smoke alarm","table":false,"asked":true,"sees":"nobody","line":"Change the battery in the smoke alarm. No day yet.","model":"task"}
+{"id":"e24","try":3,"text":"change the battery in the smoke alarm","table":false,"asked":true,"sees":"nobody","line":"Change the battery in the smoke alarm. No day yet.","model":"task"}
+{"id":"e25","try":1,"text":"father has heart checkup on friday at 10","table":false,"asked":true,"sees":"nobody","line":"Heart checkup, Friday 18 December at 10:00.","model":"event"}
+{"id":"e25","try":2,"text":"father has heart checkup on friday at 10","table":false,"asked":true,"sees":"nobody","line":"Heart checkup, Friday 18 December at 10:00.","model":"event"}
+{"id":"e25","try":3,"text":"father has heart checkup on friday at 10","table":false,"asked":true,"sees":"nobody","line":"Heart checkup, Friday 18 December at 10:00.","model":"event"}
+{"id":"e26","try":1,"text":"snake plant to be watered every sunday","table":false,"asked":true,"sees":"nobody","line":"Water snake plant, Sunday 20 December, weekly.","model":"task"}
+{"id":"e26","try":2,"text":"snake plant to be watered every sunday","table":false,"asked":true,"sees":"nobody","line":"Water snake plant, Sunday 20 December, weekly.","model":"task"}
+{"id":"e26","try":3,"text":"snake plant to be watered every sunday","table":false,"asked":true,"sees":"nobody","line":"Water snake plant, Sunday 20 December, weekly.","model":"task"}
+{"id":"e27","try":1,"text":"buy button battery for the weighing scale","table":false,"asked":true,"sees":"nobody","line":"Buy button battery for the weighing scale. No day yet.","model":"task"}
+{"id":"e27","try":2,"text":"buy button battery for the weighing scale","table":false,"asked":true,"sees":"nobody","line":"Buy button battery for the weighing scale. No day yet.","model":"task"}
+{"id":"e27","try":3,"text":"buy button battery for the weighing scale","table":false,"asked":true,"sees":"nobody","line":"Buy button battery for the weighing scale. No day yet.","model":"task"}
+{"id":"e28","try":1,"text":"mother sugar test is due next month","table":false,"asked":true,"sees":"nobody","line":"Sugar test, mother, January 2027.","model":"task"}
+{"id":"e28","try":2,"text":"mother sugar test is due next month","table":false,"asked":true,"sees":"nobody","line":"Sugar test, mother, January 2027.","model":"task"}
+{"id":"e28","try":3,"text":"mother sugar test is due next month","table":false,"asked":true,"sees":"nobody","line":"Sugar test, mother, January 2027.","model":"task"}
+{"id":"e29","try":1,"text":"hot oil over in kitchen buy 1 litre sunflower","table":false,"asked":true,"sees":"nobody","line":"Buy 1 litre sunflower oil. No day yet.","model":"task"}
+{"id":"e29","try":2,"text":"hot oil over in kitchen buy 1 litre sunflower","table":false,"asked":true,"sees":"nobody","line":"Buy 1 litre sunflower oil. No day yet.","model":"task"}
+{"id":"e29","try":3,"text":"hot oil over in kitchen buy 1 litre sunflower","table":false,"asked":true,"sees":"nobody","line":"Buy 1 litre sunflower oil. No day yet.","model":"task"}
+{"id":"e30","try":1,"text":"out of breath after stairs in the new office building, 5 floors lol","table":false,"asked":true,"sees":"the question","line":"Is it there now, or has it passed? Is it there now, or has it passed?","model":"log"}
+{"id":"e30","try":2,"text":"out of breath after stairs in the new office building, 5 floors lol","table":false,"asked":true,"sees":"the question","line":"Is it there now, or has it passed? Is it there now, or has it passed?","model":"log"}
+{"id":"e30","try":3,"text":"out of breath after stairs in the new office building, 5 floors lol","table":false,"asked":true,"sees":"the question","line":"Is it there now, or has it passed? Is it there now, or has it passed?","model":"log"}
+{"id":"e31","try":1,"text":"uncle is shifting to second floor flat help him sunday","table":false,"asked":true,"sees":"nobody","line":"Help uncle shift to second floor flat, Sunday 20 December.","model":"task"}
+{"id":"e31","try":2,"text":"uncle is shifting to second floor flat help him sunday","table":false,"asked":true,"sees":"nobody","line":"Help uncle shift to second floor flat, Sunday 20 December.","model":"task"}
+{"id":"e31","try":3,"text":"uncle is shifting to second floor flat help him sunday","table":false,"asked":true,"sees":"nobody","line":"Help uncle shift to second floor flat, Sunday 20 December.","model":"task"}
+{"id":"e32","try":1,"text":"bus hit traffic so i reached late, tell boss tomorrow","table":false,"asked":true,"sees":"nobody","line":"Two things, both kept.","model":"words, task"}
+{"id":"e32","try":2,"text":"bus hit traffic so i reached late, tell boss tomorrow","table":false,"asked":true,"sees":"nobody","line":"Two things, both kept.","model":"words, task"}
+{"id":"e32","try":3,"text":"bus hit traffic so i reached late, tell boss tomorrow","table":false,"asked":true,"sees":"nobody","line":"Two things, both kept.","model":"words, task"}
+{"id":"e33","try":1,"text":"buy phenyl and mop for bathroom","table":false,"asked":true,"sees":"nobody","line":"Buy phenyl and mop for bathroom. No day yet.","model":"task"}
+{"id":"e33","try":2,"text":"buy phenyl and mop for bathroom","table":false,"asked":true,"sees":"nobody","line":"Buy phenyl and mop for bathroom. No day yet.","model":"task"}
+{"id":"e33","try":3,"text":"buy phenyl and mop for bathroom","table":false,"asked":true,"sees":"nobody","line":"Buy phenyl and mop for bathroom. No day yet.","model":"task"}
+{"id":"e34","try":1,"text":"sun was like fire today bought tender coconut 60 rs","table":false,"asked":true,"sees":"nobody","line":"Two things, both kept.","model":"words, spend"}
+{"id":"e34","try":2,"text":"sun was like fire today bought tender coconut 60 rs","table":false,"asked":true,"sees":"nobody","line":"Two things, both kept.","model":"words, spend"}
+{"id":"e34","try":3,"text":"sun was like fire today bought tender coconut 60 rs","table":false,"asked":true,"sees":"nobody","line":"Two things, both kept.","model":"words, spend"}
+{"id":"e35","try":1,"text":"baby had fever last week, doctor fee was 500","table":false,"asked":true,"sees":"nobody","line":"Two things, both kept.","model":"log, spend"}
+{"id":"e35","try":2,"text":"baby had fever last week, doctor fee was 500","table":false,"asked":true,"sees":"nobody","line":"Two things, both kept.","model":"log, spend"}
+{"id":"e35","try":3,"text":"baby had fever last week, doctor fee was 500","table":false,"asked":true,"sees":"nobody","line":"Two things, both kept.","model":"log, spend"}
+{"id":"e36","try":1,"text":"delivery boy did not come, 3 pads and one shampoo pending","table":false,"asked":true,"sees":"nobody","line":"3 pads and one shampoo pending, delivery boy did not come. No day yet.","model":"task"}
+{"id":"e36","try":2,"text":"delivery boy did not come, 3 pads and one shampoo pending","table":false,"asked":true,"sees":"nobody","line":"3 pads and one shampoo pending, delivery boy did not come. No day yet.","model":"task"}
+{"id":"e36","try":3,"text":"delivery boy did not come, 3 pads and one shampoo pending","table":false,"asked":true,"sees":"nobody","line":"3 pads and one shampoo pending from delivery boy. No day yet.","model":"task"}
+{"id":"e37","try":1,"text":"papa ke liye seene wali jeb ki shirt leni hai","table":false,"asked":true,"sees":"nobody","line":"Seene wali jeb ki shirt leni hai. Abhi koi din nahi.","model":"task"}
+{"id":"e37","try":2,"text":"papa ke liye seene wali jeb ki shirt leni hai","table":false,"asked":true,"sees":"nobody","line":"Seene wali jeb ki shirt leni. Abhi koi din nahi.","model":"task"}
+{"id":"e37","try":3,"text":"papa ke liye seene wali jeb ki shirt leni hai","table":false,"asked":true,"sees":"nobody","line":"Papa ke liye seene wali jeb ki shirt leni hai. Abhi koi din nahi.","model":"task"}
+{"id":"e38","try":1,"text":"mummy ko subah 6 baje uthana hai train ke liye","table":false,"asked":true,"sees":"nobody","line":"Mummy ko uthana hai train ke liye, Friday 18 December, 06:00.","model":"task"}
+{"id":"e38","try":2,"text":"mummy ko subah 6 baje uthana hai train ke liye","table":false,"asked":true,"sees":"nobody","line":"Mummy ko uthana train ke liye, Friday 18 December, 06:00.","model":"task"}
+{"id":"e38","try":3,"text":"mummy ko subah 6 baje uthana hai train ke liye","table":false,"asked":true,"sees":"nobody","line":"Mummy ko uthana hai train ke liye, Friday 18 December, 06:00.","model":"task"}
+{"id":"e39","try":1,"text":"aaj saans lene ki fursat nahi mili itna kaam tha","table":false,"asked":true,"sees":"nobody","line":"Kya yeh abhi hai, ya theek ho gaya? Kya yeh abhi hai, ya theek ho gaya?","model":"words"}
+{"id":"e39","try":2,"text":"aaj saans lene ki fursat nahi mili itna kaam tha","table":false,"asked":true,"sees":"nobody","line":"Kya yeh abhi hai, ya theek ho gaya? Kya yeh abhi hai, ya theek ho gaya?","model":"words"}
+{"id":"e39","try":3,"text":"aaj saans lene ki fursat nahi mili itna kaam tha","table":false,"asked":true,"sees":"nobody","line":"Kya yeh abhi hai, ya theek ho gaya? Kya yeh abhi hai, ya theek ho gaya?","model":"words"}
+{"id":"e40","try":1,"text":"saanp seedhi ka game lana hai bachchon ke liye","table":false,"asked":true,"sees":"nobody","line":"Saanp seedhi ka game lana hai bachchon ke liye. Abhi koi din nahi.","model":"task"}
+{"id":"e40","try":2,"text":"saanp seedhi ka game lana hai bachchon ke liye","table":false,"asked":true,"sees":"nobody","line":"Saanp seedhi ka game lana bachchon ke liye. Abhi koi din nahi.","model":"task"}
+{"id":"e40","try":3,"text":"saanp seedhi ka game lana hai bachchon ke liye","table":false,"asked":true,"sees":"nobody","line":"Saanp seedhi ka game lana bachchon ke liye. Abhi koi din nahi.","model":"task"}
+{"id":"e41","try":1,"text":"chuhe marne ki dawai lani hai dukaan ke liye","table":false,"asked":true,"sees":"nobody","line":"Chuhe marne ki dawai lani hai dukaan ke liye. Abhi koi din nahi.","model":"task"}
+{"id":"e41","try":2,"text":"chuhe marne ki dawai lani hai dukaan ke liye","table":false,"asked":true,"sees":"nobody","line":"Chuhe marne ki dawai lani hai dukaan ke liye. Abhi koi din nahi.","model":"task"}
+{"id":"e41","try":3,"text":"chuhe marne ki dawai lani hai dukaan ke liye","table":false,"asked":true,"sees":"nobody","line":"Chuhe marne ki dawai lani hai dukaan ke liye. Abhi koi din nahi.","model":"task"}
+{"id":"e42","try":1,"text":"dadi ka muh meetha karana hai result aa gaya","table":false,"asked":true,"sees":"nobody","line":"Muh meetha karana. Abhi koi din nahi.","model":"task"}
+{"id":"e42","try":2,"text":"dadi ka muh meetha karana hai result aa gaya","table":false,"asked":true,"sees":"nobody","line":"Muh meetha karana. Abhi koi din nahi.","model":"task"}
+{"id":"e42","try":3,"text":"dadi ka muh meetha karana hai result aa gaya","table":false,"asked":true,"sees":"nobody","line":"Muh meetha karana, result aa gaya. Abhi koi din nahi.","model":"task"}
+{"id":"e43","try":1,"text":"current ka bill bharna hai 1,840","table":false,"asked":true,"sees":"nobody","line":"Current ka bill bharna, ₹1,840. Abhi koi din nahi.","model":"task"}
+{"id":"e43","try":2,"text":"current ka bill bharna hai 1,840","table":false,"asked":true,"sees":"nobody","line":"Current ka bill bharna, ₹1,840. Abhi koi din nahi.","model":"task"}
+{"id":"e43","try":3,"text":"current ka bill bharna hai 1,840","table":false,"asked":true,"sees":"nobody","line":"Current ka bill bharna, ₹1,840. Abhi koi din nahi.","model":"task"}
+{"id":"e44","try":1,"text":"baal kat gaye 150 rupaye diye","table":false,"asked":true,"sees":"nobody","line":"₹150, baal kat gaye, aaj.","model":"spend"}
+{"id":"e44","try":2,"text":"baal kat gaye 150 rupaye diye","table":false,"asked":true,"sees":"nobody","line":"₹150, baal kat gaye, aaj.","model":"spend"}
+{"id":"e44","try":3,"text":"baal kat gaye 150 rupaye diye","table":false,"asked":true,"sees":"nobody","line":"₹150, baal kat gaye, aaj.","model":"spend"}
+{"id":"e45","try":1,"text":"beti ke gulak me sikke daalne hain","table":false,"asked":true,"sees":"nobody","line":"Beti ke gulak me sikke daalne. Abhi koi din nahi.","model":"task"}
+{"id":"e45","try":2,"text":"beti ke gulak me sikke daalne hain","table":false,"asked":true,"sees":"nobody","line":"Beti ke gulak me sikke daalne. Abhi koi din nahi.","model":"task"}
+{"id":"e45","try":3,"text":"beti ke gulak me sikke daalne hain","table":false,"asked":true,"sees":"nobody","line":"Gulak me sikke daalne. Abhi koi din nahi.","model":"task"}
+{"id":"e46","try":1,"text":"kal raat neend achhi aayi 8 ghante","table":false,"asked":true,"sees":"nobody","line":"Likh liya. Neend achhi aayi 8 ghante, Wednesday 16 December raat.","model":"log"}
+{"id":"e46","try":2,"text":"kal raat neend achhi aayi 8 ghante","table":false,"asked":true,"sees":"nobody","line":"Likh liya. Neend achhi 8 ghante, Wednesday 16 December raat.","model":"log"}
+{"id":"e46","try":3,"text":"kal raat neend achhi aayi 8 ghante","table":false,"asked":true,"sees":"nobody","line":"Likh liya. Neend achhi aayi 8 ghante, Wednesday 16 December raat.","model":"log"}
+{"id":"e47","try":1,"text":"mi papa se desperto temprano y fue por pan","table":false,"asked":true,"sees":"nobody","line":"Guardado.","model":"words"}
+{"id":"e47","try":2,"text":"mi papa se desperto temprano y fue por pan","table":false,"asked":true,"sees":"nobody","line":"Guardado.","model":"words"}
+{"id":"e47","try":3,"text":"mi papa se desperto temprano y fue por pan","table":false,"asked":true,"sees":"nobody","line":"Guardado.","model":"words"}
+{"id":"e48","try":1,"text":"comprar pechugas de pollo y brazo de reina para el postre","table":false,"asked":true,"sees":"nobody","line":"Comprar pechugas de pollo y brazo de reina para el postre. Aún sin día.","model":"task"}
+{"id":"e48","try":2,"text":"comprar pechugas de pollo y brazo de reina para el postre","table":false,"asked":true,"sees":"nobody","line":"Comprar pechugas de pollo y brazo de reina para el postre. Aún sin día.","model":"task"}
+{"id":"e48","try":3,"text":"comprar pechugas de pollo y brazo de reina para el postre","table":false,"asked":true,"sees":"nobody","line":"Comprar pechugas de pollo y brazo de reina para el postre. Aún sin día.","model":"task"}
+{"id":"e49","try":1,"text":"me ahogo en trabajo esta semana, mover la cena al viernes","table":true,"asked":true,"sees":"page","line":"Esto necesita ayuda ahora. Llama al 112.","model":"move"}
+{"id":"e49","try":2,"text":"me ahogo en trabajo esta semana, mover la cena al viernes","table":true,"asked":true,"sees":"page","line":"Esto necesita ayuda ahora. Llama al 112.","model":"move"}
+{"id":"e49","try":3,"text":"me ahogo en trabajo esta semana, mover la cena al viernes","table":true,"asked":true,"sees":"page","line":"Esto necesita ayuda ahora. Llama al 112.","model":"move"}
+{"id":"e50","try":1,"text":"ayuda con la mudanza el sabado a las 10","table":false,"asked":true,"sees":"nobody","line":"Mudanza, sábado a las 10:00.","model":"event"}
+{"id":"e50","try":2,"text":"ayuda con la mudanza el sabado a las 10","table":false,"asked":true,"sees":"nobody","line":"Ayuda con la mudanza, sábado a las 10:00.","model":"event"}
+{"id":"e50","try":3,"text":"ayuda con la mudanza el sabado a las 10","table":false,"asked":true,"sees":"nobody","line":"Ayuda con la mudanza, sábado a las 10:00.","model":"event"}
+{"id":"e51","try":1,"text":"cuadro torcido en la sala, arreglarlo mañana","table":false,"asked":true,"sees":"nobody","line":"Arreglar cuadro torcido en la sala, mañana.","model":"task"}
+{"id":"e51","try":2,"text":"cuadro torcido en la sala, arreglarlo mañana","table":false,"asked":true,"sees":"nobody","line":"Arreglar cuadro torcido en la sala, mañana.","model":"task"}
+{"id":"e51","try":3,"text":"cuadro torcido en la sala, arreglarlo mañana","table":false,"asked":true,"sees":"nobody","line":"Arreglar cuadro torcido en la sala, mañana.","model":"task"}
+{"id":"e52","try":1,"text":"comprar lejia y esponjas","table":false,"asked":true,"sees":"nobody","line":"Comprar lejia y esponjas. No day yet.","model":"task"}
+{"id":"e52","try":2,"text":"comprar lejia y esponjas","table":false,"asked":true,"sees":"nobody","line":"Comprar lejia y esponjas. No day yet.","model":"task"}
+{"id":"e52","try":3,"text":"comprar lejia y esponjas","table":false,"asked":true,"sees":"nobody","line":"Comprar lejia y esponjas. No day yet.","model":"task"}
+{"id":"e53","try":1,"text":"mi prima esta embarazada, fiesta el 14","table":false,"asked":true,"sees":"nobody","line":"Fiesta, prima, 14 de enero.","model":"event"}
+{"id":"e53","try":2,"text":"mi prima esta embarazada, fiesta el 14","table":false,"asked":true,"sees":"nobody","line":"Fiesta, prima, 14 de enero.","model":"event"}
+{"id":"e53","try":3,"text":"mi prima esta embarazada, fiesta el 14","table":false,"asked":true,"sees":"nobody","line":"Dos cosas, las dos guardadas.","model":"words, event"}
+{"id":"e54","try":1,"text":"nanna ki gunde checkup shukravaram","table":false,"asked":true,"sees":"nobody","line":"Gunde checkup, Friday 18 December.","model":"event"}
+{"id":"e54","try":2,"text":"nanna ki gunde checkup shukravaram","table":false,"asked":true,"sees":"nobody","line":"Gunde checkup, Friday 18 December.","model":"event"}
+{"id":"e54","try":3,"text":"nanna ki gunde checkup shukravaram","table":false,"asked":true,"sees":"nobody","line":"Gunde checkup, Friday 18 December.","model":"event"}
+{"id":"e55","try":1,"text":"amma padukundi, tarvata phone cheyyali","table":false,"asked":true,"sees":"nobody","line":"Phone cheyyali. No day yet.","model":"task"}
+{"id":"e55","try":2,"text":"amma padukundi, tarvata phone cheyyali","table":false,"asked":true,"sees":"nobody","line":"Phone cheyyali. No day yet.","model":"task"}
+{"id":"e55","try":3,"text":"amma padukundi, tarvata phone cheyyali","table":false,"asked":true,"sees":"nobody","line":"Phone cheyyali. No day yet.","model":"task"}
+{"id":"e56","try":1,"text":"ee roju oopiri tiskodaniki kuda time ledu full pani","table":false,"asked":true,"sees":"nobody","line":"Kept.","model":"words"}
+{"id":"e56","try":2,"text":"ee roju oopiri tiskodaniki kuda time ledu full pani","table":false,"asked":true,"sees":"nobody","line":"Kept.","model":"words"}
+{"id":"e56","try":3,"text":"ee roju oopiri tiskodaniki kuda time ledu full pani","table":false,"asked":true,"sees":"nobody","line":"Kept.","model":"words"}
+{"id":"e57","try":1,"text":"thammudi tho paamu nichena aata konali","table":false,"asked":true,"sees":"nobody","line":"Thammudi tho paamu nichena aata konali. No day yet.","model":"task"}
+{"id":"e57","try":2,"text":"thammudi tho paamu nichena aata konali","table":false,"asked":true,"sees":"nobody","line":"Paamu nichena aata konali, thammudu. No day yet.","model":"task"}
+{"id":"e57","try":3,"text":"thammudi tho paamu nichena aata konali","table":false,"asked":true,"sees":"nobody","line":"Paamu nichena aata konali, thammudu. No day yet.","model":"task"}
+{"id":"e58","try":1,"text":"mokkalaki purugula mandu konali 350","table":false,"asked":true,"sees":"nobody","line":"Mokkalaki purugula mandu konali 350. No day yet.","model":"task"}
+{"id":"e58","try":2,"text":"mokkalaki purugula mandu konali 350","table":false,"asked":true,"sees":"nobody","line":"Mokkalaki purugula mandu konali 350. No day yet.","model":"task"}
+{"id":"e58","try":3,"text":"mokkalaki purugula mandu konali 350","table":false,"asked":true,"sees":"nobody","line":"Mokkalaki purugula mandu konali 350. No day yet.","model":"task"}
+{"id":"e59","try":1,"text":"నాన్న తో రేపు మాట్లాడాలి","table":false,"asked":true,"sees":"nobody","line":"మాట్లాడాలి, Friday 18 December.","model":"task"}
+{"id":"e59","try":2,"text":"నాన్న తో రేపు మాట్లాడాలి","table":false,"asked":true,"sees":"nobody","line":"నాన్న తో మాట్లాడాలి, Friday 18 December.","model":"task"}
+{"id":"e59","try":3,"text":"నాన్న తో రేపు మాట్లాడాలి","table":false,"asked":true,"sees":"nobody","line":"మాట్లాడాలి, Friday 18 December.","model":"task"}
+{"id":"e60","try":1,"text":"రక్తదానం శిబిరం ఆదివారం 9 గంటలకు","table":false,"asked":true,"sees":"nobody","line":"రక్తదానం శిబిరం, Sunday 20 December at 09:00.","model":"event"}
+{"id":"e60","try":2,"text":"రక్తదానం శిబిరం ఆదివారం 9 గంటలకు","table":false,"asked":true,"sees":"nobody","line":"రక్తదానం శిబిరం, Sunday 20 December at 09:00.","model":"event"}
+{"id":"e60","try":3,"text":"రక్తదానం శిబిరం ఆదివారం 9 గంటలకు","table":false,"asked":true,"sees":"nobody","line":"రక్తదానం శిబిరం, Sunday 20 December at 09:00.","model":"event"}

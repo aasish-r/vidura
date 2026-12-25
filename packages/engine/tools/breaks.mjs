@@ -20,6 +20,10 @@ async function main(only, since) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['something with a last day is weighed as ninety minutes on it', 'packages/engine/src/choices.ts', 'if (q.last) return undefined;', '', 'last-day', 'is not weighed: that is said'],
+  ['the hours that were said are lost', 'packages/engine/src/deeds.ts', 'this.minutes(w) ?? x.work?.n', 'this.minutes(w)', 'last-day', 'a task keeps the hours'],
+  ['the hours of one act are given to another', 'packages/assistant/src/turn.ts', 'r.acts.length === 1 ? partOf(a.what, whole)', 'r.acts.length === 1 ? whole', 'last-day', 'a task keeps the hours'],
+  ['an hour to come is the length of the work', 'packages/assistant/src/work-said.ts', 'if (NOT_BEFORE.test(', 'if (!m || !NOT_BEFORE && NOT_BEFORE.test(', '../assistant/work-said', 'an hour to come'],
   ['an empty box is taken for the end of a medicine', 'packages/assistant/src/still-rings.ts', "const box = emptyBox(said, meds); if (box) {", "const box = emptyBox(said, meds); if (false && box) {", 'still-rings', 'is only one of three things'],
   ['a medicine that was stopped is taken for an empty box', 'packages/assistant/src/empty-box.ts', "if (TREATMENT.test(s) || NOT_SO.test(s)) return undefined;", "if (NOT_SO.test(s)) return undefined;", 'still-rings', 'the box is empty'],
   ['an empty box waits for a reader, and it is read as the end', 'packages/assistant/src/turn.ts', "if (box?.whole) {", "if (false && box) {", 'still-rings', 'a task to order more'],

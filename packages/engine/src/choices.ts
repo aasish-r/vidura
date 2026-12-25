@@ -15,6 +15,7 @@ const usual = (name: string): number => /\b(film|movie|cinema|concert|play|match
 const SKIP = /\b(skip|cancel|miss|drop|leave out|chhod\w*)\b/i, OUT = /\b(film|movie|cinema|dinner|lunch|party|drinks|concert|out|meet|visit|play|match|show|trip|coffee|picnic|wedding)\b/i;
 /** What the question proposes, in the shape the arithmetic takes. Undefined: nothing in it has an hour, a price or a place on a day, so there is nothing to weigh. */
 export function proposal(c: Ctx, q: Query): Weighing | undefined {
+  if (q.last) return undefined;                                               // a last day and no hour: it once was weighed as ninety minutes on that day (#143)
   const w = q.when, what = q.what.replace(/^(to )?(go(ing)? (to|for|out (to|for))?|buy(ing)?|get(ting)?|do(ing)?|have|having)\s+/i, '').replace(/^(a|an|the)\s+/i, '').trim(), known = named(c, what.replace(SKIP, '').trim() || what, 'open').find((x) => !isDoseId(c.s, x.id)), t = known && c.s.find(known.id);
   // The last door. The assistant has refused it already; nothing about a dose is weighed here either, whatever sentence or old answer asks for it.
   if (!/\b(buy|order|collect|pick up|refill|fetch|get)\b/i.test(q.what) && meant(`${what} ${q.gloss ?? ''}`, medicinesOf(c), q.said).length) return undefined;
@@ -24,7 +25,7 @@ export function proposal(c: Ctx, q: Query): Weighing | undefined {
   // To leave out or double something that is not on record is no event of its own. "Skip Ecosprin" once became a plan with a price.
   if (!plan && !q.money && (/^(skip|cancel|miss|drop|leave out|double|stop)\b/i.test(what) || new RegExp(`\\b(skip|cancel|miss|drop|double|stop)(ping)? (my |the |tonight's |today's )?${what.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'iu').test(q.said))) return undefined;
   if (!w.day && !w.at && !w.week && !q.money && !t?.minutes) return undefined;
-  const name = upper(q.who && !what.toLowerCase().includes(q.who.name.toLowerCase()) ? `${what} with ${upper(q.who.name)}` : what), day = w.day ?? w.week ?? c.today, buying = !!q.money && !w.at && !w.part && (!w.day || w.day === c.today) && !OUT.test(name), until = w.at && w.untilAt ? mins(w.untilAt) - mins(w.at) : 0, minutes = until > 0 ? until : until < 0 ? until + 1440 : t?.minutes ?? usual(name);
+  const name = upper(q.who && !what.toLowerCase().includes(q.who.name.toLowerCase()) ? `${what} with ${upper(q.who.name)}` : what), day = w.day ?? w.week ?? c.today, buying = !!q.money && !w.at && !w.part && (!w.day || w.day === c.today) && !OUT.test(name), until = w.at && w.untilAt ? mins(w.untilAt) - mins(w.at) : 0, minutes = until > 0 ? until : until < 0 ? until + 1440 : q.work?.n ?? t?.minutes ?? usual(name);
   const spend = q.money ? { spend: q.money.minor, unit: q.money.currency, ...fromAccount(c, q.money.currency) } : {}, late = w.part === 'evening' || w.part === 'night' || (w.at ?? '') >= '17:00', yes = buying ? 'Buy it' : OUT.test(name) || late ? 'Go' : 'Do it', no = buying ? 'Leave it' : yes === 'Go' ? late ? 'Stay in' : 'Not this time' : 'Not now';
   const money = q.money ? { spend: { n: q.money.minor, unit: q.money.currency } } : {}, base = { no, yes: [yes], what: name, ...money };
   if (buying) return { ...base, p: { label: yes, add: [{ name, ...spend, when: { day } }] }, flexible: false };

@@ -121,6 +121,8 @@ export interface Hands {
   givesWay(id: Id): Promise<string>;
   look(q: Query): Promise<Looked>;
   /** What stands against giving or eating this. */
+  /** What is promised for a day up to this one, the nearest first. */
+  due?(until: Day): { name: string; day: Day }[];
   never?(q: Query, how?: 'task' | 'unread' | 'own'): MustNot | undefined;
   /** Was it asked before whether the reminders for these end, because somebody died? It is asked once. */
   askedEnd?(ids: Id[]): boolean;

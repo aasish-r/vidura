@@ -22,7 +22,7 @@ test('the questions after each part: only the new version answers them rightly',
 
 /** The page as it is built, as small as it can be: one script that names its commit, and the files that apps/front makes. */
 function site(root: string, version: string): void {
-  const dist = path.join(root, 'apps/front/dist'); mkdirSync(path.join(dist, '.well-known'), { recursive: true }); mkdirSync(path.join(dist, 'assets'));
+  const dist = path.join(root, 'apps/front/dist'); mkdirSync(path.join(dist, '.well-known'), { recursive: true }); mkdirSync(path.join(dist, 'assets'), { recursive: true });
   writeFileSync(path.join(dist, 'index.html'), '<!doctype html><script type="module" src="./assets/index.js"></script>'); writeFileSync(path.join(dist, 'assets/index.js'), `const made = "${version}";`);
   for (const [f, text] of Object.entries(files(page(readFileSync(path.join(root, 'workers/vault/wrangler.jsonc'), 'utf8'), readFileSync(path.join(root, 'apps/front/android.json'), 'utf8'))))) writeFileSync(path.join(dist, f), text);
 }
@@ -140,7 +140,7 @@ test('starting anew: only with the number that was counted, and never again once
   // A later version, over one that the script put there and that knows its own name.
   const at = path.join(c.root, 'workers/vault/src/tables.ts'), text = readFileSync(at, 'utf8'); c.old = () => text; c.plan.anew = 2; assert.match(await run(c), /people's, and they go on/); c.plan.anew = undefined;
   // Before the next one follows, what this one wrote down about who may open has to be among the tests.
-  const { version } = c.plan; c.plan.version = 'bcdef12'; assert.match(await run(c), new RegExp(`The chains of ${c.version}, which is online, are not kept`)); assert.deepEqual(c.did, []); c.plan.version = version;
+  const { version } = c.plan; c.plan.version = 'bcdef12'; site(c.root, 'bcdef12'); assert.match(await run(c), new RegExp(`The chains of ${c.version}, which is online, are not kept`)); assert.deepEqual(c.did, []); c.plan.version = version; site(c.root, version);
   // The same version once more is asked for the one before it, which the line still names.
   const before = lineSays(c).slice(0, 7); assert.match(await run(c), new RegExp(`The chains of ${before}, which is online, are not kept`)); assert.deepEqual(c.did, []); const chains = path.join(c.root, 'packages/sync/test/chains'); mkdirSync(chains, { recursive: true }); writeFileSync(path.join(chains, `${before}.br`), ''); assert.equal(await run(c), 'all is online');
   c.did = []; writeFileSync(at, text.replace('CREATE TABLE remind (id INTEGER', 'CREATE TABLE remind (nr INTEGER')); assert.match(await run(c), /was changed, so this version shuts everybody out/); assert.deepEqual(c.did, []);

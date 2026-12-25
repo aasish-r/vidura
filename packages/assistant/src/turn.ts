@@ -1021,9 +1021,11 @@ async function comesAgain(r: Reading, x: Act, said: string, h: Hands, own?: stri
   const of = (a: Act) => ['task', 'event', 'spend', 'receive'].includes(a.do), again = r.acts.filter((a) => of(a) && a.repeat);
   // Its own words, where they say the same kind of rhythm as the reader does. "No Sundays" is not every Sunday, and the "weekly" of a weekly report is no rhythm.
   if (own && of(x) && x.repeat) {
-    const g = await gate(), { DAILY, LESS } = await import('./own-words.ts'), daily = DAILY.test(own) && !g.daysOf(own, h.me.today), fits = (m?: Rhythm & { odd?: string }) => (m && !m.odd && (x.repeat === 'weekly' ? m.on || m.weeks : x.repeat === 'monthly' ? m.months : m.every || (m.on?.length ?? 0) > 2) ? m : undefined), mine = fits(g.rhythmOf(x, own, h.me.today)); if (mine) return mine;
+    // "Both until 25 January", "from 4 January": the reader has them, and its own words may not.
+    const until = x.until ? resolveDay(x.until, h.me.today)?.day : undefined, from = /^\d{4}-\d\d-\d\d$/.test(x.day) ? x.day as Day : undefined, framed = <R extends Rhythm>(m: R): R => ({ ...(from ? { from } : {}), ...(until ? { until } : {}), ...m });
+    const g = await gate(), { DAILY, LESS } = await import('./own-words.ts'), daily = DAILY.test(own) && !g.daysOf(own, h.me.today), fits = (m?: Rhythm & { odd?: string }) => (m && !m.odd && (x.repeat === 'weekly' ? m.on || m.weeks : x.repeat === 'monthly' ? m.months : m.every || (m.on?.length ?? 0) > 2) ? m : undefined), mine = fits(g.rhythmOf(x, own, h.me.today)); if (mine) return framed(mine);
     // "Every Monday and Thursday water the plants and feed the cat": it says none of its own, and the reader gave both the same.
-    const both = !daily && !g.daysOf(own, h.me.today) && again.some((a) => a !== x && a.repeat === x.repeat && a.day === x.day) ? fits(g.rhythmOf(x, said, h.me.today)) : undefined; if (both) return both;
+    const both = !daily && !g.daysOf(own, h.me.today) && again.some((a) => a !== x && a.repeat === x.repeat && a.day === x.day) ? fits(g.rhythmOf(x, said, h.me.today)) : undefined; if (both) return framed(both);
     // Said to be every day in its own words: the Sunday beside it is the other thing's.
     if (daily && !LESS.test(said)) return undefined;
   }

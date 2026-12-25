@@ -148,3 +148,8 @@ test('"every day" that was said stays, and two medicines behind a date are not p
   for (const next of ['Next Sunday', 'Next Friday']) { const said = `Take Metformin every day at 8 pm. ${next}, call Asha at 9 pm`, t = await read(said, M('Metformin', 'daily'), call('', { day: next === 'Next Sunday' ? 'sun' : 'fri' })); assert.equal(t.of(/Metf/i), 'daily', `${said}: ${(await t.turn()).question?.text}`); }
   const t = await read('On Friday call Asha at 9 pm, take Metformin at 8 pm and take Thyronorm at 7 am', call('', { day: 'fri' }), M('Metformin', 'daily'), M('Thyronorm', 'daily', { time: '07:00' })); await t.yes(); assert.equal(t.of(/Metf/i), 'daily', t.asked.join()); assert.equal(t.of(/Thyro/i), 'daily');
 });
+test('what comes again beside another thing keeps its end and its start', async () => {
+  const plants = (m: Partial<Act>) => M('Water the plants', 'weekly', { day: 'mon', time: '08:00', ...m }), dates = (t: Awaited<ReturnType<typeof read>>) => [...new Set(t.e.store.between(DAYS[0], '2027-02-28').filter((x) => /plants/.test(t.e.store.find(x.thing ?? '')?.name ?? '')).map((x) => (x.when.start ?? '').slice(0, 10)))].sort();
+  const a = await read('Water the plants every Monday and Thursday at 8 am, and call Asha every Sunday at 9 pm, both until 14 January', plants({ until: '2027-01-14' }), call('weekly', { until: '2027-01-14' })); assert.equal(a.of(/plants/), '1,4'); assert.equal(dates(a).at(-1), '2027-01-14');
+  const b = await read('Water the plants every Monday and Thursday at 8 am from 4 January, and call Asha every Sunday at 9 pm', plants({ day: '2027-01-04' as Act['day'] }), call('weekly')); assert.equal(b.of(/plants/), '1,4'); assert.equal(dates(b)[0], '2027-01-04');
+});

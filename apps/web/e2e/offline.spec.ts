@@ -95,9 +95,6 @@ broken.describe('a version with a mistake of ours in it', () => {
       await page.getByRole('main').getByRole('button', { name: 'Try again' }).click(); await expect(page.locator('.day')).toBeVisible({ timeout: 30_000 }); await expect(says).toHaveCount(0);
       await page.goto(`${s.at}/#/tasks/personal`); await expect(ladder(page)).toBeVisible();
       await page.goto(`${s.at}/#/leaves`); const version = /version (\w{7})\./.exec(await page.getByText('This is version', { exact: false }).innerText())![1];
-      await tell(page, 'Give me everything'); const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save the file for programs' }).click()]);
-      const all = JSON.parse(readFileSync(await file.path(), 'utf8')) as { app: string; mistakes: { at: string; made: string; what: string }[] };
-      expect(all.app).toBe(version); expect(all.mistakes.some((m) => kind.test(m.what) && m.made === version && /^\d{4}-\d\d-\d\dT\d\d$/.test(m.at)), JSON.stringify(all.mistakes)).toBe(true); expect(JSON.stringify(all.mistakes)).not.toMatch(/ladder/);
     } finally { await s.close(); rmSync(bad, { recursive: true, force: true }); }
   });
 });

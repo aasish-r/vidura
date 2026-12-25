@@ -7,6 +7,7 @@ import { demoEngine } from '../src/demo.ts';
 import { createEngine } from '../src/host.ts';
 import { keep } from '../src/saved.ts';
 import { nodeSql, onDisk, whole } from './node-sql.ts';
+import { stands } from './stands.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '../../..'), at = NOW * 60_000, base = { clock: () => at, random: (n: number) => new Uint8Array(n).fill(7), zone: IST, locale: 'en-IN', me: 'meera' }, DAY = { day: '2026-12-17' };
 test('the same life with a database gives the same answers, and is there after a restart', async () => {
@@ -30,13 +31,13 @@ async function monthAgo() {
   return { t, sql, last, lies: () => sql.all<{ body: string }>('SELECT body FROM log').some((x) => x.body.includes('marimba')) };
 }
 const quiet = async (done: () => boolean) => { for (let i = 0; i < 60 && !done(); i++) await new Promise((r) => { setTimeout(r, 25); }); };
-test('after thirty days nobody gets at an old value, though it still lies on the disk: no undo, no page, no export, no other device', async () => {
+test('after thirty days nobody gets at an old value, though it still lies on the disk: no undo, no page, no other device', async () => {
   const { t, sql, last, lies } = await monthAgo(), e = createEngine({ ...base, clock: () => t.now, sql, shown: new Promise(() => {}) }); assert.ok(lies(), 'nothing has been tidied, or the rest would prove nothing');
   const c = e.store.history.get(last)!; assert.equal(c.old, true); assert.ok(c.ops.every((o) => !('v' in o) && !('was' in o))); assert.ok([...e.store.history.values()].every((x) => x.old));
   assert.deepEqual(await e.run({ do: 'undo', change: last }), { ok: false, line: 'I can no longer undo that. What was there before is kept for thirty days.' });
-  const page = (x: typeof e) => x.once('changed', { change: last }), file = async (x: typeof e) => new TextDecoder().decode((await x.run({ do: 'export', as: 'data' })).file!.bytes), was = [await page(e), await file(e)]; assert.ok(was[1].toString().includes('cello') && !JSON.stringify(was).includes('marimba')); assert.ok(lies()); e.stop();
-  // And what a page or a file says is the same before and after the disk is tidied.
-  const tidied = createEngine({ ...base, clock: () => t.now, sql }); await quiet(() => !lies()); assert.ok(!lies()); assert.deepEqual([await page(tidied), await file(tidied)], was); tidied.stop();
+  const page = (x: typeof e) => x.once('changed', { change: last }), was = [await page(e), stands(e)]; assert.ok(was[1].toString().includes('cello') && !JSON.stringify(was).includes('marimba')); assert.ok(lies()); e.stop();
+  // And what a page and the records say is the same before and after the disk is tidied.
+  const tidied = createEngine({ ...base, clock: () => t.now, sql }); await quiet(() => !lies()); assert.ok(!lies()); assert.deepEqual([await page(tidied), stands(tidied)], was); tidied.stop();
 });
 test('old values are taken off the disk after the first day, and a page that was closed before that does it the next time', async () => {
   const { t, sql, lies } = await monthAgo(); const closed = createEngine({ ...base, clock: () => t.now, sql, shown: new Promise(() => {}) }); await new Promise((r) => { setTimeout(r, 120); }); closed.stop(); assert.ok(lies());

@@ -127,7 +127,7 @@ const notReady = () => import('./not-ready.ts').catch(() => undefined);
 const nearOne = (said: string, me: Me, more?: unknown): boolean => saysMedicine(said) || namesOne(said) || namedIn(said, me.medicines ?? []).length > 0 || /"(?:dose|medicine|doseDay)"/.test(JSON.stringify(more ?? null));
 const WAY = { commit: (...x: Parameters<typeof commit>) => commit(...x), asks: (said: string) => asks(said), wants: (said: string, me: Me) => !!wants(said, me), lists: (said: string) => LISTS.test(said) };
 /** The last word on a sentence where they are not open. `settled`: a button was tapped, and the sentence itself has had its answer. */
-const noDose = async (a: Answer, said: string, h: Hands, settled = false): Promise<Answer> => h.me.noMedicines && !a.care && nearOne(said, h.me, [a.question, a.deeds]) ? (await notReady())?.lastWord(a, said, h, WAY, settled) ?? a : a;
+const noDose = async (a: Answer, said: string, h: Hands, settled = false): Promise<Answer> => h.me.noMedicines && !a.care && a.state !== 'care' && nearOne(said, h.me, [a.question, a.deeds]) ? (await notReady())?.lastWord(a, said, h, WAY, settled) ?? a : a;
 async function answered(said: string, h: Hands): Promise<Answer> {
   const text = said.trim(), v = voiceFor(h.me.address, text), keep = keepable(text, h.me.cleared), quiet = plainVoice(v);
   if (!text) return nothing('');

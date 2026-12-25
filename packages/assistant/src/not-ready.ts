@@ -49,7 +49,8 @@ export async function notReady(said: string, h: Hands, keep: string, way: Way, a
 }
 /** The last word on a sentence. It has gone the whole way before that, past everything that looks for danger and past the model, and `commit` has filed no medicine of it. */
 export async function lastWord(a: Answer, said: string, h: Hands, way: Way, settled: boolean): Promise<Answer> {
-  if (a.care || a.state === 'care' || a.state === 'stopped' || a.question?.options.some((o) => o.care || o.todays)) return a;
+  // The care page never comes here: `turn.ts` lets it go before this file is asked for, so danger waits for no file.
+  if (a.state === 'stopped' || a.question?.options.some((o) => o.care || o.todays)) return a;
   const v = plainVoice(voiceFor(h.me.address, said)), behind = (x: Answer): Answer => (x.beside ? x : { ...told(x, true, v), state: x.question || x.near ? x.state : 'done' }), left = without(a, h.me);
   const about = !settled && !h.me.noting && !way.lists(said.trim()) && (speaksOfOne(said, h.me) || a.deeds.some((d) => /^(?:note|words|task|event)$/.test(d.do) && speaksOfOne(d.what, h.me))); if (left && !about) return left;
   // Something else of it was filed, or it was declined for a reason of its own: that stays, and the line stands behind it.

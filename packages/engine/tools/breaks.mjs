@@ -2039,7 +2039,7 @@ const BREAKS = [
   ["the last door stands open", "packages/engine/src/opens.ts", " : 'medicines are not open here';", " : undefined;", "opens", "the last door"],
   ["a dose is marked although nothing rings here", "packages/engine/src/opens.ts", "(cmd.do === 'tick' || ", "(", "opens", "a medicine from before"],
   ["the word of the server is forgotten with a restart", "packages/engine/src/host.ts", "o.sql?.transaction([keep('opens', next)]);", "", "opens", "the server says for whom"],
-  ["what a model hears as danger gets the line about medicines", "packages/assistant/src/not-ready.ts", "if (a.care || a.state === 'care' || a.state", "if (a.state", "opens", "where it is only in doubt"],
+  ["what a model hears as danger gets the line about medicines", "packages/assistant/src/turn.ts", "h.me.noMedicines && !a.care && a.state !== 'care' && nearOne", "h.me.noMedicines && nearOne", "opens", "where it is only in doubt"],
   ["the way to a person goes when the line comes", "packages/assistant/src/not-ready.ts", "...(a.near ? { near: true as const } : {}), ", "", "opens", "where it is only in doubt"],
   ["what a model calls a medicine is filed", "packages/assistant/src/not-ready.ts", "if (d.dose || (d.id", "if ((d.id", "opens", "a deed with a dose is one"],
   ["without the rules for it a medicine is filed", "packages/assistant/src/turn.ts", ": d.do !== 'note' && (!!d.dose || nearOne(d.what, h.me)))", ": false)", "opens-without", "when the rules for it do not come"],

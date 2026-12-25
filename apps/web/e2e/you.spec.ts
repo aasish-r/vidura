@@ -122,7 +122,7 @@ for (const how of ['refuses to open or to delete', 'holds on to'] as const) usua
   await expect(page.getByText('Some words you were typing may still be in this browser.', { exact: false })).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
 });
-test('the way out, when it breaks off, says so and can be pressed again', async ({ page }) => {
+test('a way out that breaks off says so, and can be pressed again', async ({ page }) => {
   await page.goto('/?demo'); await tell(page, 'Forget everything'); await page.getByRole('main').getByRole('button', { name: 'Forget everything' }).click(); const yes = page.getByRole('button', { name: 'Yes, forget it all' });
   await yes.evaluate((b: HTMLElement) => { b.click(); setTimeout(() => { dispatchEvent(new Event('pagehide')); dispatchEvent(new Event('pageshow')); }); });
   await expect(page.getByText('That did not finish. Try again.').first()).toBeVisible(); // The engine is a new one and was not asked the first time, so it asks again before anything goes.

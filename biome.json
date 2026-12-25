@@ -39,7 +39,8 @@
         "**/test/**",
         "**/tools/**",
         "**/e2e/**",
-        "workers/breaks.mjs"
+        "workers/breaks.mjs",
+        "apps/ios/*.mjs"
       ],
       "linter": {
         "rules": {

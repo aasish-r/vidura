@@ -12,14 +12,13 @@ final class WalkTests: XCTestCase {
         let bar = app.webViews.textViews.firstMatch; find(bar, "the bar"); bar.tap(); bar.typeText(words); picture("keyboard")
         // The bar stands on the keyboard and not under it.
         XCTAssertLessThanOrEqual(bar.frame.maxY, app.keyboards.firstMatch.frame.minY); find(app.webViews.buttons["Send"], "the round button, as a button for whoever listens", 10)
-        let send = app.keyboards.buttons["Send"]; find(send, "the keyboard's own key", 10); send.tap()
     }
 
     func testItRingsWithTheAppClosedAndTheAnswerIsFiled() {
         app.launch(); let madam = app.webViews.buttons["Madam"]; find(madam, "the first question", 180); picture("1-first"); madam.tap()
         // Four minutes ahead, so that a slow machine is not overtaken by the hour.
         let at = Calendar.current.date(byAdding: .minute, value: 4, to: Date())!, f = DateFormatter(); f.locale = Locale(identifier: "en_GB"); f.dateFormat = "HH:mm"; let hour = f.string(from: at)
-        say("Remind me to water the plants at \(hour)"); find(app.webViews.buttons["Undo"].firstMatch, "the answer"); picture("2-said")
+        say("Remind me to water the plants at \(hour)"); app.webViews.buttons["Send"].tap(); find(app.webViews.buttons["Undo"].firstMatch, "the answer"); picture("2-said")
         let allow = app.webViews.buttons["Allow"].firstMatch; find(allow, "Vidura's own question"); allow.tap()
         let yes = phone.alerts.buttons["Allow"]; find(yes, "the phone's question"); picture("3-leave"); yes.tap(); sleep(3)
         XCUIDevice.shared.press(.home); sleep(2); app.terminate(); XCTAssertEqual(app.state, .notRunning)
@@ -28,5 +27,12 @@ final class WalkTests: XCTestCase {
         note.press(forDuration: 1.5); let done = phone.buttons["Done"].firstMatch; find(done, "its button", 20); picture("5-button"); done.tap(); sleep(4)
         app.launch(); let gone = has("water the plants", in: app.webViews.staticTexts); _ = gone.waitForExistence(timeout: 60); picture("6-after")
         XCTAssertFalse(app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'mark' AND label CONTAINS[c] 'plants' AND label CONTAINS[c] 'not done'")).firstMatch.exists)
+    }
+
+    /// The key that says "Send" sends. It made a new line once, and no browser on another machine showed that.
+    func testTheKeyboardsOwnSendSends() {
+        app.launch(); let madam = app.webViews.buttons["Madam"]; if madam.waitForExistence(timeout: 60) { madam.tap() }
+        say("Buy a ladder"); let send = app.keyboards.buttons["Send"]; find(send, "the keyboard's own key", 10); send.tap()
+        find(app.webViews.buttons["Undo"].firstMatch, "the answer to the keyboard's own key", 30); picture("7-key")
     }
 }

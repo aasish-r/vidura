@@ -154,3 +154,7 @@ export function SayBar() {
     </>
   );
 }
+
+// PROBE, for one run
+{ const o = document.createElement('p'); o.id = 'probe'; o.style.cssText = 'position:fixed;top:60px;left:0;right:0;z-index:99;background:#fff;font:12px monospace'; const all: string[] = [];
+  for (const t of ['keydown', 'keypress', 'keyup', 'beforeinput', 'input', 'compositionstart', 'compositionend']) window.addEventListener(t, (e) => { const k = e as KeyboardEvent, i = e as InputEvent; all.push(`${t}:${k.key ?? ''}/${k.keyCode ?? ''}/${k.shiftKey ?? ''}/${k.isComposing ?? ''}/${i.inputType ?? ''}/${JSON.stringify(i.data ?? '')}/${e.cancelable}`); o.textContent = `PROBE ${all.slice(-12).join(' ; ')}`; if (!o.isConnected) document.body.append(o); setTimeout(() => { o.textContent = `PROBE ${all.slice(-12).join(' ; ')} ; stopped ${e.defaultPrevented}`; }); }, true); }

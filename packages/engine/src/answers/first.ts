@@ -15,7 +15,7 @@ import { lockWords } from '../own-lock.ts';
 import type { Device, FirstViews, Offer } from '../views/first.ts';
 import type { Ctx, Impl } from '../views/types.ts';
 import { moment } from './futures.ts';
-import { dayRow, goTo, inSentence, nameOf, ruleText, spent } from './rows.ts';
+import { dayRow, goTo, inSentence, nameOf, ruleText, spent, asHere } from './rows.ts';
 
 const voice = (c: Ctx): Voice => ({ address: c.address, lang: 'en' }), plain: Voice = { address: '', lang: 'en' };
 const SOUTH_ASIA = new Set(['IN', 'PK', 'BD', 'LK', 'NP']);
@@ -168,7 +168,7 @@ export const firstViews: Impl<FirstViews> = {
     const h = c.now.slice(11), key = h >= '23:00' || h < '05:00' ? 'hello' : h < '12:00' ? 'helloMorning' : h < '17:00' ? 'helloAfternoon' : 'helloEvening', name = { label: L.first.byName }, titles = [{ label: L.first.madam, as: 'madam' }, { label: L.first.sir, as: 'sir' }];
     return { line: say(key, {}, plain), about: L.first.about, leaves: L.whatLeaves(c.place.kind), ask: say('helloAddress', {}, plain), ways: SOUTH_ASIA.has(c.country) ? [...titles, name] : [name, ...titles] };
   },
-  begin: (c) => ({ line: c.address ? say('firstSay', {}, voice(c)) : say('firstSayBare', {}, plain), title: L.first.title, could: EXAMPLES.first.filter((x) => !c.medicines || x !== EXAMPLES.dose), foot: L.first.foot }),
+  begin: (c) => ({ line: c.address ? say('firstSay', {}, voice(c)) : say('firstSayBare', {}, plain), title: L.first.title, could: EXAMPLES.first.filter((x) => !c.medicines || x !== EXAMPLES.dose).map((x) => asHere(c, x)), foot: L.first.foot }),
   offer(c, { turn, device }) {
     if (asking(c, turn)) return {};
     const bad = !c.telling || c.telling.bad(c);

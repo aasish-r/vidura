@@ -3,10 +3,11 @@
 import { addDays, fold } from '@vidura/core';
 import { CLAIMED } from './abroad.ts';
 import type { Deed } from './acts.ts';
+import { likeness } from './alike.ts';
 import { whenText } from './confirm.ts';
 import type { Asks, Dose, Hands, Medicine } from './hands.ts';
 import { say, type Voice } from './lines.ts';
-import { leftOut } from './medicine.ts';
+import { leftOut, namedIn } from './medicine.ts';
 import { hoursIn, partSaid } from './which.ts';
 
 /** They said themselves that it is one more. "Second" and "another" are not among them: "every second week". */
@@ -35,6 +36,16 @@ function twoAtOnce(deeds: Deed[], h: Hands, v: Voice): { question: Asks; rest: D
   } return undefined;
 }
 
+/** "Move Metformin to 6 am and Thyronorm to 9 pm", and a reader changed the two round: each hour stands beside another name than the reader gave it to. Nobody here decides who is right, and each tap says all that it does (#86, row 6). Where a part of the sentence has no hour of its own ("Metformin and Thyronorm to 9 pm"), or the reader's hour stands in it, there is nothing to ask. */
+function changedRound(deeds: Deed[], said: string, h: Hands, v: Voice): { question: Asks; rest: Deed[] } | undefined {
+  const all = deeds.filter((d) => (d.do === 'move' || d.do === 'correct') && d.dose && d.when.at && !d.picked); if (new Set(all.map((d) => fold(d.dose!))).size < 2) return undefined;
+  const parts = said.split(/[,;]|(?<!\p{L})(?:and|aur|y|e|et|und)(?!\p{L})/iu), own = all.map((d) => { const of = parts.filter((x) => namedIn(x, [{ id: d.id ?? '', name: d.dose! }]).length); return of.length === 1 ? hoursIn(of[0]).flat() : []; });
+  if (!all.some((d, i) => own[i].length && !own[i].includes(d.when.at!) && own.some((o, k) => k !== i && o.includes(d.when.at!)))) return undefined;
+  const put = all.map((d, i): Deed => { const at = own[i].includes(d.when.at!) ? d.when.at : all.map((x) => x.when.at!).find((x) => own[i].includes(x)) ?? (own[i].length === 1 ? own[i][0] as typeof d.when.at : undefined); return { ...d, when: { ...d.when, ...(at ? { at } : {}) } }; });
+  const ways = [put, all].map((x, i) => ({ key: `w${i + 1}`, label: x.map((d) => `${d.dose}, ${h.f.clock(`${h.me.today}T${d.when.at!}`)}`).join('; '), deeds: x.map((d): Deed => ({ ...d, picked: true })) }));
+  return { rest: deeds.filter((d) => !all.includes(d)), question: { text: say('whichOne', {}, { ...v, address: '' }), options: [...ways.filter((x, i) => ways.findIndex((y) => y.label === x.label) === i), { key: 'leave', label: say('leaveIt', {}, v) }] } };
+}
+
 type Ring = Medicine & { at: NonNullable<Medicine['at']> };
 const ringsOf = (h: Hands, names: Set<string>): Ring[] => [...new Map((h.me.medicines ?? []).filter((m): m is Ring => !!m.at && names.has(fold(m.name))).map((m) => [m.id, m])).values()].sort((a, b) => (a.at < b.at ? -1 : 1));
 /** It is meant for good, and not for one evening. */
@@ -44,7 +55,8 @@ type Single = { id: string; day: NonNullable<Deed['when']['day']>; at: Dose['at'
 const singles = (h: Hands, names: Set<string>): Single[] => [...new Map((h.me.medicines ?? []).filter((m) => names.has(fold(m.name))).map((m) => [m.id, m])).values()].flatMap((m) => (h.stands?.(m.id)?.turns ?? []).flatMap((t) => (t.at && t.at.slice(-5) !== m.at ? [{ id: t.id, day: t.day, at: t.at }] : []))).sort((a, b) => (a.at < b.at ? -1 : 1));
 /** The ones that the words mean by an hour or by a part of the day. `not`: the hour it goes to, which is no word for where it is. Undefined: they say neither. */
 function meantBy<T extends { at: string }>(all: T[], said: string, not?: string): T[] | undefined {
-  const from = not ? said.replace(/(?<!\p{L})(?:to|instead|ko)(?!\p{L}).*$/iu, '') : said, hours = hoursIn(from).filter((x) => !not || from !== said || !x.includes(not)); if (hours.length) return all.filter((x) => hours.some((y) => y.includes(x.at.slice(-5))));
+  // "Shaam wali Metformin raat 9 baje kar do": what stands before "wali" says which one (#86, row 18).
+  const from = not ? /^.*?(?<!\p{L})(?:wali|vali|waali|वाली)(?!\p{L}|\p{M})/iu.exec(said)?.[0] ?? said.replace(/(?<!\p{L})(?:to|instead|ko)(?!\p{L}).*$/iu, '') : said, hours = hoursIn(from).filter((x) => !not || from !== said || !x.includes(not)); if (hours.length) return all.filter((x) => hours.some((y) => y.includes(x.at.slice(-5))));
   const part = partSaid(from); return part && (!not || from !== said) ? all.filter((x) => { const n = +x.at.slice(-5, -3); return part === 'morning' ? n >= 4 && n < 12 : part === 'afternoon' ? n >= 11 && n < 18 : n >= 16 || n < 4; }) : undefined;
 }
 /** Which dose or which hour is stopped, left out, moved or put right (#73). The hour or the part of the day that was said chooses it. Where that is not clear it is asked, and nothing is taken for it that is only near. */
@@ -82,11 +94,14 @@ function insteadOf(m: Ring, d: Deed, h: Hands): Partial<Deed> {
 }
 /** The deeds as they may be filed, or the question that comes first. `rest`: what else the sentence holds, and is filed meanwhile. */
 export function otherHour(given: Deed[], said: string, h: Hands, v: Voice, days?: typeof import('./keeps-days.ts')): { deeds: Deed[] } | { question: Asks; rest: Deed[] } | { kept: string; rest: Deed[] } {
+  // "Methotrexate 10 mg", and "Methotrexate" is on record: one medicine, so its hour and its days are asked about, and no second one is made that rings every day beside the weekly one (#95, a).
+  const on = [...new Map((h.me.medicines ?? []).filter((m) => m.at).map((m) => [fold(m.name), m.name])).values()]; given = given.map((d) => { if (!d.dose || (d.do !== 'task' && d.do !== 'event') || d.beside || on.some((n) => fold(n) === fold(d.dose!))) return d; const its = on.filter((n) => likeness(d.dose!, n, true) === 'same'); return its.length === 1 ? { ...d, dose: its[0] } : d; });
   // A button that was tapped late: the hour it names is over, and that dose would be silent. Nothing is moved, and the next hours of that evening are offered.
   const late = given.find((d) => d.picked && d.turn && (d.do === 'move' || d.do === 'correct') && d.when.day && d.when.at && `${d.when.day}T${d.when.at}` <= h.me.now && h.me.medicines?.some((m) => m.doses?.some((x) => x.id === d.turn!.id && !x.took))); if (late) {
     const n = h.me.now.startsWith(late.when.day!) ? Math.ceil((mins(h.me.now.slice(11, 16)) + 1) / 30) * 30 : 1440, next = [n, n + 30, n + 60].filter((x) => x < 1440).map((x) => `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}` as NonNullable<Medicine['at']>);
     return { rest: given.filter((d) => d !== late), question: { text: say('whatTime', { thing: late.dose ?? late.what }, { ...v, address: '' }), options: [...next.map((at, i) => ({ key: `n${i + 1}`, label: h.f.clock(`${late.when.day!}T${at}`), deeds: [{ ...late, when: { ...late.when, at } }] })), { key: 'leave', label: say('leaveIt', {}, v) }] } };
   }
+  const round = changedRound(given, said, h, v); if (round) return round;
   // "No, at nine" right after it: the record says that it is a medicine.
   const which = chosen(given.map((d) => { const m = d.do === 'correct' && !d.dose && d.when.at ? h.me.medicines?.find((x) => x.id === d.id) : undefined; return m ? { ...d, dose: m.name } : d; }), said, h, v); if ('question' in which) return which; const { deeds } = which, two = twoAtOnce(deeds, h, v); if (two) return two;
   const mine = deeds.filter((d) => d.dose && d.when.at && !d.beside && (!d.replaces || d.do === 'move' || d.do === 'correct') && (((d.do === 'move' || d.do === 'correct') && !d.when.day) || ((d.do === 'task' || d.do === 'event') && d.repeat))), names = new Set(mine.map((d) => fold(d.dose!)));

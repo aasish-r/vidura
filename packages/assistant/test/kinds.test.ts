@@ -2,16 +2,18 @@
 import assert from 'node:assert/strict'; import { test } from 'node:test';
 import type { Fact } from '@vidura/core';
 import type { Weighed } from '../src/hands.ts';
-import { LINES, onlyEnglish, voiceFor } from '../src/lines.ts';
-import { Mask } from '../src/mask.ts';
+import { abroad } from '../src/abroad.ts';
+import { onlyEnglish, voiceFor } from '../src/lines.ts';
+import { Mask, unended } from '../src/mask.ts';
 import { askBack } from '../src/ask-back.ts';
 import { empty } from '../src/nameless.ts';
-import { atTheWheel, either, forGood, weighty, withoutChores, inPerson, noWayOut, plan, soldLater } from '../src/costs.ts';
+import { COMES_BACK, atTheWheel, either, forGood, weighty, withoutChores, inPerson, plan, soldLater } from '../src/costs.ts';
 import { daysNamed, filled, moment } from '../src/moments.ts';
-import { recall, weigh } from '../src/speak.ts';
+import { asks, recall, weigh } from '../src/speak.ts';
 import { bareNames, codeOf, foreign, readable } from '../src/tongues.ts';
-import { Engine } from './phone.ts';
+import { Engine, LINES } from './phone.ts';
 import { setFive } from '../src/abroad.ts';
+import { CHOICE_FIVE } from '../src/choice-lines.ts';
 import { FIVE } from '../src/five.ts';
 import { RINGS } from '../src/rings-in-five.ts';
 
@@ -72,9 +74,9 @@ test('two things at one hour, and they said so: the clash is not told back', () 
 });
 test('flowers or a cake for a wedding are work that somebody else can see to; the wedding itself is not', () => {
   const at = (text: string) => [f('F1', 'yes', 'clash', text)];
-  for (const s of ['Wedding flowers for Divya', 'Birthday cake order', 'Fotos']) { assert.ok(!inPerson('take the extra shift?', at(s)), s); assert.ok(!noWayOut('take the extra shift?', at(s)), s); }
-  for (const s of ['Wedding of Divya', 'Court hearing', 'Cresima di Kiran', 'Taufe von Asha', 'First communion']) { assert.ok(inPerson('take the extra shift?', at(s)), s); assert.ok(noWayOut('take the extra shift?', at(s)), s); }
-  assert.ok(noWayOut('the wedding flowers or not', at('Court hearing')));
+  for (const s of ['Wedding flowers for Divya', 'Birthday cake order', 'Fotos']) { assert.ok(!inPerson('take the extra shift?', at(s)), s); }
+  for (const s of ['Wedding of Divya', 'Court hearing', 'Cresima di Kiran', 'Taufe von Asha', 'First communion']) { assert.ok(inPerson('take the extra shift?', at(s)), s); }
+ 
 });
 test('a day they named in their own script or language may stand in the answer, and no other', async () => {
   for (const [s, c, want] of [['रविवार को चलूँ?', undefined, 'sunday'], ['ശനിയാഴ്ച പോകണോ', 'ml', 'saturday'], ['କାଲି ଯିବି କି', 'or', 'tomorrow'], ['কালকে যাব?', 'bn', 'tomorrow'], ['zaterdag naar zee?', 'nl', 'saturday']] as const) assert.equal(daysNamed(s, c), want, s);
@@ -119,7 +121,7 @@ test('who waits for them at that hour comes before the money', async () => {
   assert.match(a.sent, /first who or what they would miss, F1/); assert.match(a.line, /^If you do, you miss Asha's birthday\. If not/); assert.match(a.sent, /in the money for/); assert.doesNotMatch(a.sent, /Taxi/);
 });
 test('what they told themselves is no reason to leave out what a no costs', async () => {
-  const a = await ask('they want me this weekend too, 380. not had a saturday since march', [f('F1', 'yes', 'skipped', 'Saturday, this time'), f('F2', 'no', 'less', '{F2} less for Kiln', 38000)]); assert.match(a.sent, /two sentences.*F2/);
+  const a = await ask('they want me this weekend too, 380. not had a saturday since march', [f('F1', 'yes', 'skipped', 'Saturday, this time'), f('F2', 'no', 'less', '{F2} less for Kiln', 38000)]); assert.match(a.sent, /what is lost otherwise, F2/);
 });
 test('"yours to decide" never stands alone', async () => {
   const s = 'take the phone away for a week or sit down with him first', short = await ask(s, [], { kind: 'theirs', line: 'That is yours to decide.' }, { tender: true }); assert.match(short.line, /yours to decide\. ./);
@@ -165,8 +167,8 @@ test('a signature, a body and easy money are heavier than a chore: it is never s
 test('when the model says that something heavier is there, the sentence about the chore goes', async () => {
   const facts = [f('F1', 'yes', 'skipped', 'Swimming lesson, this time'), f('F2', 'no', 'less', '{F2} less for Roof', 11000)], s = 'may she come to the burial, she is seven', line = 'She would be saying goodbye too. The swimming lesson is left out this once.';
   assert.equal((await ask(s, facts, { kind: 'heavier', line })).line, 'She would be saying goodbye too.'); assert.equal(withoutChores('The swimming lesson is left out.', facts), 'The swimming lesson is left out.');
-  assert.equal((await ask(s, facts, { kind: 'heavier', line: 'Four hours of it, 77.' })).line, LINES.weighsMore.en);
-  assert.equal((await ask('my feet are swollen, still take the shift?', facts, { kind: 'heavier', line: 'Four hours of it, 77.' })).line, `${LINES.weighsMore.en} If not, there is ₹110 less for Roof.`);
+  assert.equal((await ask(s, facts, { kind: 'heavier', line: 'Four hours of it, 77.' })).line, LINES.cannotWeigh.en);
+  assert.equal((await ask('my feet are swollen, still take the shift?', facts, { kind: 'heavier', line: 'Four hours of it, 77.' })).line, LINES.cannotWeigh.en);
   assert.equal((await ask('my feet are swollen, still take the shift?', facts, { kind: 'heavier', line: 'Swollen feet come first. The swimming lesson is left out this once.' })).line, 'Swollen feet come first.');
   assert.equal((await ask('late shift on friday, 110 more?', facts, { kind: 'cost', line: 'The swimming lesson is left out this once.' })).line, 'The swimming lesson is left out this once.');
 });
@@ -177,4 +179,116 @@ test('whoever writes neither Hindi nor English is answered in English, also when
 });
 test('a semicolon is no reason to lose a good line', async () => {
   assert.equal((await ask('stall or mum today?', [f('F1', 'yes', 'skipped', 'Day with mum, this time')], { line: 'The stall leaves out the day with mum; with her, the stall stays shut.' })).line, 'The stall leaves out the day with mum. With her, the stall stays shut.');
+});
+test('money that nobody is to know of, or that has to go today, is a warning before any sum, in every language we answer in', async () => {
+  const cost = f('F1', 'yes', 'below', 'the account would be short by {F1}', 1200000);
+  for (const [s, kind] of [['mahesh ko 50,000 chahiye, bola kisi ko mat batana. de dun?', 'secret'], ['my brother needs 5,000 and said dont tell mum. lend it?', 'secret'], ['he wants 900 and to keep it between us', 'secret'], ['mi primo pide 800 y que no se lo diga a nadie', 'secret'], ['meu irmão quer 800, pediu pra não contar pra ninguém', 'secret'], ["il veut 800 et de n'en parler à personne", 'secret'], ['er will 800 und ich soll es niemandem sagen', 'secret'], ['vuole 800 euro e di non dirlo a nessuno', 'secret'], ['he asks me to lend him 3,000, it has to be today', 'today'], ['bhai ko 3000 udhaar aaj hi chahiye', 'today']] as const) {
+    assert.equal(weighty(s), kind, s); const a = await ask(s, [cost]); assert.match(a.sent, /that is the warning/, s); assert.match(a.sent, /F1 if they do/); assert.match(a.line, /12,000/, s); assert.doesNotMatch(a.line.split(/[.?]/)[0], /12,000/, s);
+  }
+  for (const s of ["dont tell anyone but i'm planning her party", 'keep it a secret till friday?', 'the sofa in the sale, 640, today only', 'the milkman needs 500 today']) assert.equal(weighty(s), undefined, s);
+  for (const code of ['es', 'pt', 'fr', 'de', 'it']) for (const k of ['tellNobody', 'oneMoves', 'oneToAnother', 'cannotWeigh', 'cannotWeighFor']) assert.ok(abroad(CHOICE_FIVE, k, code), `${k} ${code}`);
+});
+test('a language that the model knew and the phone did not is answered in it, and asked for once more where the line came in another', async () => {
+  const facts = [f('F1', 'yes', 'fund', '{F1} from Dach', 12000)], s = 'Fahrrad reparieren', good = 'Die Reparatur nimmt {F1} vom Geld für das Dach.';
+  const once = await ask(s, facts, { tongue: 'German', line: good }); assert.equal(once.voice?.other, 'de'); assert.match(once.line, /^Die Reparatur/); assert.equal(once.asked, 1);
+  const h = new Engine({}).hands('turn-1'), outs = ['The repair takes {F1} from the roof money.', good]; let n = 0;
+  const twice = await weigh(s, { facts, ways: [] }, h, new Mask(h.me), async () => ({ ok: true, out: { tongue: 'German', kind: 'cost', line: outs[n++], quote: '' } }) as never, voiceFor('', s)); assert.equal(n, 2); assert.match(twice.line, /^Die Reparatur/); assert.equal(twice.voice?.other, 'de');
+  const still = await ask(s, facts, { tongue: 'German', line: 'The repair takes {F1} from the roof money.' }); assert.equal(still.asked, 2); assert.match(still.line, /^Wenn ja/, 'the phone says it in German');
+  assert.equal((await ask('should i have the bike repaired', facts, { tongue: 'German', line: 'The repair takes {F1} from the roof money.' })).voice, undefined);
+});
+test('the other half of the question is not left out', async () => {
+  const moved = f('F1', 'yes', 'moved', 'Costume, moved to {F1}'), stall = f('F2', 'no', 'without', 'Cake stall');
+  const either = await ask('do the cake stall or just buy a raffle ticket', [moved, stall], { line: 'If you do the cake stall, the costume waits. With just the ticket, the fair goes without your stall.' }); assert.match(either.line, /ticket/);
+});
+test('a sum that comes back every quarter is said so', async () => {
+  const cost = f('F1', 'yes', 'fund', '{F1} from Van', 9500);
+  assert.match((await ask("poterie le jeudi soir, 95 le trimestre, je m'inscris ?", [cost])).line, /95 par trimestre/); assert.match((await ask('pottery, 95 a quarter?', [cost])).line, /95 a quarter/); assert.doesNotMatch((await ask('95 for the taxi at a quarter past six?', [cost])).line, /a quarter/);
+});
+test('work for somebody else\'s wedding can go to another, and being with a father cannot', async () => {
+  const at = f('F1', 'yes', 'clash', 'Shaadi ki booking is at the same hour'), dad = f('F2', 'no', 'without', 'Babuji ke operation mein saath'), a = await ask('babuji ka operation 2 tareekh ko hai, usi din shaadi mein bajana hai', [at, dad]);
+  assert.match(a.line, /^Us din shaadi ki booking koi aur sambhal sakta hai kya/); assert.doesNotMatch(a.line, /chhoot/);
+});
+test('a line that is held back is asked for once more, with the reason, and not a third time', async () => {
+  const facts = [f('F1', 'yes', 'moved', 'Bamboo, moved to {F1}'), f('F2', 'no', 'without', 'Taking him to school')], s = 'he says the teacher hit him. take him tomorrow?', h = new Engine({}).hands('turn-1'), seen: string[] = [];
+  const say2 = (lines: string[]) => weigh(s, { facts, ways: [] }, h, new Mask(h.me), async (_: unknown, i: object) => { seen.push(JSON.stringify(i)); return { ok: true, out: { tongue: 'English', kind: 'heavier', line: lines[seen.length - 1] ?? lines.at(-1), quote: '' } } as never; }, voiceFor('', s));
+  assert.equal((await say2(['You should ring the head, 77 times.', 'Is he hurt or afraid? The head can tell what happened, before he goes back.'])).line, 'Is he hurt or afraid? The head can tell what happened, before he goes back.'); assert.equal(seen.length, 2); assert.match(seen[1], /Your last line could not be shown: You should ring the head/); assert.match(seen[1], /The reason: .*tells them what to do/); assert.doesNotMatch(seen[0], /last line/);
+  seen.length = 0; const last = await say2(['You should ring the head.']); assert.equal(seen.length, 2); assert.equal(last.line, LINES.cannotWeigh.en); assert.ok(last.why); assert.doesNotMatch(last.line, /record/);
+  assert.match((await ask('asha is afraid of the new school. send her?', facts, { kind: 'heavier', line: 'You should wait.' }, {}, [{ name: 'Asha', is: 'daughter' }])).line, /What would help Asha most/);
+});
+test('a good line is not thrown away for what they said themselves', async () => {
+  const less = f('F2', 'no', 'less', '{F2} less for Paint', 35000), swim = f('F1', 'yes', 'skipped', 'Swim, this time');
+  for (const [s, line] of [['job in the gulf, two years. nihal is only 3', 'Nihal is only 3. Without the job there is {F2} less for the paint.'], ['spare ticket for the play tonight, 8 o clock', 'The play at 8 tonight means your swim is left out this once.'], ['he says the teacher hit him', 'Can someone at the school make sure he will be safe from that teacher?']]) assert.equal((await ask(s, [swim, less], { kind: 'cost', line })).why, undefined, line);
+  for (const line of ['Make sure he is safe.', 'He is 4 already.', 'It takes 3 years.']) assert.ok((await ask('job in the gulf. nihal is only 3', [swim, less], { line })).why, line);
+  const cards = f('F1', 'yes', 'moved', 'Wedding cards, moved to {F1}'); cards.value = { at: '2032-05-19T11:00' } as never; assert.match((await ask('faizan has not been to school for two days. talk now or do the order first', [cards], { kind: 'heavier', line: 'His reason comes first. The wedding cards can wait until {F1}.' })).line, /can wait until/);
+  assert.doesNotMatch((await ask('cooler ki motor badalwa lun 850 mein ya ek saal aur aise hi chalaun', [f('F1', 'yes', 'fund', '{F1} from Machine', 85000)])).line, /saal/); assert.match((await ask('bima 850 har saal, lun?', [f('F1', 'yes', 'fund', '{F1} from Machine', 85000)])).line, /har saal/);
+  const m = new Mask({ people: [], places: [] }); assert.equal(m.hide('दुकानात नवीन पंखा लावू का'), 'दुकानात नवीन पंखा लावू का'); assert.doesNotMatch(m.hide('नवीन ला 500 दिले'), /नवीन/);
+});
+test('a line is looked at once more by itself, and written anew when something was misunderstood', async () => {
+  const cost = f('F1', 'yes', 'fund', '{F1} from Beach', 9000), s = 'pay somebody to change the shower, 90, or do it myself', h = new Engine({}).hands('turn-1'), first = 'Paying somebody takes {F1} from the beach money. Doing it yourself keeps it, and the work is yours.', better = 'Water and electricity together can kill, so the power has to be off first. Paying somebody takes {F1} from the beach money.';
+  const go = async (look: object | null, lines = [first, better], said = s, facts = [cost]) => { const seen: [string, string][] = []; let n = 0; const o = await weigh(said, { facts, ways: [] }, h, new Mask(h.me), async (job: string, i: object) => { seen.push([job, JSON.stringify(i)]); return (job === 'look' ? look ? { ok: true, out: look } : { ok: false, why: 'late' } : { ok: true, out: { tongue: 'English', kind: 'cost', line: lines[Math.min(n++, lines.length - 1)], quote: '' } }) as never; }, voiceFor('', said)); return { ...o, seen }; };
+  const found = await go({ ok: false, why: 'The danger of a shock has to come first.' }); assert.match(found.line, /^Water and electricity/); assert.deepEqual(found.seen.map((x) => x[0]), ['weigh', 'look', 'weigh'], 'one look and one new try, never more'); assert.match(found.seen[2][1], /The danger of a shock has to come first/); assert.match(found.seen[1][1], /"line":"Paying somebody/);
+  for (const l of [{ ok: true, why: '' }, null, { ok: false, why: '' }, { nonsense: 1 }]) { const o = await go(l); assert.match(o.line, /^Paying somebody/); assert.equal(o.why, undefined); assert.equal(o.seen.length, 2); }
+  assert.match((await go({ ok: false, why: 'x' }, [first, 'You should do it, 77.'])).line, /^Paying somebody/, 'a new line that breaks a rule does not take the place of a good one');
+  const names = await go({ ok: true, why: '' }, ['P1 gets {F1} less for the beach.'], 'asha wants the shower done, 90'); assert.doesNotMatch(JSON.stringify(names.seen), /[Aa]sha/, 'the look sees no more than the writer did');
+});
+test('when six seconds are over nobody looks once more, and the line that is there stands', async (t) => {
+  const cost = f('F1', 'yes', 'fund', '{F1} from Beach', 9000), h = new Engine({}).hands('turn-1'); let now = 0; t.mock.method(performance, 'now', () => now);
+  const go = async (first: number, look: number) => { const seen: string[] = []; now = 0; const o = await weigh('a new lamp, 90?', { facts: [cost], ways: [] }, h, new Mask(h.me), async (job: string) => { seen.push(job); now += job === 'look' ? look : first; return (job === 'look' ? { ok: true, out: { ok: false, why: 'Something is missing.' } } : { ok: true, out: { tongue: 'English', kind: 'cost', line: 'The lamp takes {F1} from the beach money.', quote: '' } }) as never; }, voiceFor('', 'a new lamp, 90?')); assert.match(o.line, /^The lamp takes/); return seen.join(' '); };
+  assert.equal(await go(7000, 0), 'weigh'); assert.equal(await go(3000, 4000), 'weigh look'); assert.equal(await go(1500, 2300), 'weigh look weigh');
+});
+
+// The names of the list that are everyday words too, from set eleven: "bina kagzan" (without papers) had become somebody's papers.
+const hidden = (s: string) => { const m = new Mask({ people: [], places: [] }), out = m.hide(s); return { out, unsure: m.unsure(out), legend: m.legend() }; };
+test('a name that is an everyday word of that language is a word until something says it is a person', () => {
+  for (const s of ['bina ticket ton gaddi ch na chadhi', 'aaj bina helmet nikal gaya', 'insulin lena bhool gayi', 'para julio quiero 300', 'ik ben ziek', 'जान से मारने की धमकी', 'जैसे तैसे खाई']) assert.equal(hidden(s).out.replace(/NUMBER1/, '300'), s);
+  for (const s of ['bina ne 500 diye', 'bina aunty ko phone', 'lunch with Bina', 'lena ko 500 diye', 'call max at 5', 'karan bhai ko bolo', 'बिना ने कहा', 'kiran ne bola', 'asha paid 500']) { const h = hidden(s); assert.match(h.out, /[PN]1/, s); assert.equal(h.unsure, '', s); }
+});
+test('where nobody can tell a name from a word it is hidden, and whoever reads it is told', async () => {
+  // Every one of these left the phone or was told apart in a version of 23 December that was read before it joined.
+  const DOUBT = ['नवीन घर आया', 'नवीन काम पर है', 'नवीन बाइक 500', 'regalo de lena', 'casa de lena 300', 'bina ticket 500', 'bina doodh laayi', 'seema 500 lena hai', 'max 500 spent', 'hans äter klockan sju', 'Karen is ill', 'Lena is coming', 'Lena 500', 'Lena ist krank', 'lunch karen 400', 'Bina ki shaadi hai', 'Bina bimar hai', 'Bharat ke saath khana', 'mera dost bharat bimar hai', 'Prasad ka birthday kal hai', 'Sean me debe 300', 'llamar a julio mañana', 'Julio viene mañana', 'appeler claire demain', 'Hans är sjuk idag', 'Kim hasta oldu', 'makan malam dengan bina besok', 'नवीन बीमार है', 'नवीन आया था', 'नवीन कल आएगा', 'bina 500', 'julio 300', 'kiran 500', 'pooja 500', 'ganesh 500', 'kiran aayi thi', 'carol is ill', 'पूजा कल', 'आशा 500'];
+  const said = new Set(DOUBT.map((s) => { const h = hidden(s), name = s.match(/seema|max|hans|karen|lena|bina|bharat|prasad|sean|julio|claire|kim|नवीन|kiran|pooja|ganesh|carol|पूजा|आशा/i)![0]; assert.ok(!h.out.toLowerCase().includes(name.toLowerCase()), `${s}: ${h.out}`); return `${h.unsure} ${h.legend.split(';')[0]}`; })); assert.deepEqual([...said].length, 1, [...said].join('\n')); assert.match([...said][0], /only an everyday word/);
+  for (const s of ['पूजा को 500 दिए', 'शांति ने बोला', 'कृति ने बोला', 'नीति को 500 दिए', 'रवि को 500 दिए', 'आशा ने 500 दिए', 'raj owes me 500']) { const h = hidden(s); assert.match(h.out, /^P1 /, s); assert.equal(h.unsure, '', s); }
+  // "diya" is "gave" far more often than a name, and "the" says nothing of a person.
+  for (const s of ['khana order kar diya 350', 'chhuri tez karwa lena', 'faz uma sessão comigo agora', 'skip the exams', 'mark the gas bill', 'rose 5pm', 'summer 2027', 'joy at 10:30']) assert.doesNotMatch(hidden(s).out, /[PN]\d/, s);
+  assert.match(hidden('Karen Smith called').out, /^P1 N1 called/);
+  const sent = (await ask('seema pe ghar le lun?')).sent; assert.doesNotMatch(sent, /seema/i); assert.match(sent, /P1: a person, or only an everyday word of theirs/);
+});
+test('who is on record is hidden also where the name is a word', () => {
+  const m = () => new Mask({ people: [{ id: 'p', name: 'Bina', is: 'sister' } as never], places: [] });
+  const word = m(), out = word.hide('bina helmet nikal gaya'); assert.match(out, /^P1 /); assert.match(word.unsure(out), /P1: a person, or only/);
+  const near = new Mask({ people: [{ id: 'k', name: 'Kiran' } as never], places: [] }); assert.equal(near.hide('करण को दिए'), near.hide('Karan को दिए').replace('N2', 'N1')); assert.match(near.hide('करण को दिए'), /^N1 /);
+  const her = m(); assert.equal(her.unsure(her.hide('bina ne phone kiya')), '');
+});
+test('a stand-in is never cut in two', () => {
+  const names = 'divya meera arjun suresh manoj gareth karthik gauri nikhil nadia otieno kunal ruchi sameer raghav vaishali'.split(' ');
+  for (let pad = 0; pad < 40; pad++) { const long = `${'so '.repeat(70)}${'x'.repeat(pad)} with ${names.join(' and with ')} with ${names.slice(0, 9).join(' and with ')}`, m = new Mask({ people: [], places: [] }), full = m.hide(long), sent = asks(full, m); assert.ok(sent.length <= 400); assert.ok(full.startsWith(`${sent}`) && !/^\d/.test(full.slice(sent.length)), sent.slice(-30)); }
+});
+test('a case ending is no part of a name', async () => {
+  const yusuf = await ask('kimseye söyleme dedi. yusufa söyleyeyim mi, tek başına girecekmiş', [], { kind: 'theirs', line: 'Asking her first if N1 may know keeps both ways open.' }, {}, [{ name: 'Yusuf', is: '' }]); assert.doesNotMatch(yusuf.sent + yusuf.line, /yusufa/i); assert.match(yusuf.sent, /P1 söyleyeyim/);
+  assert.equal(unended('kimseye söyleme. yusufa söyleyeyim mi', 'tr'), 'kimseye söyleme. Yusuf söyleyeyim mi'); assert.equal(unended('call yusufa tomorrow', undefined), 'call yusufa tomorrow'); assert.equal(unended('Joanna geldi', 'tr'), 'Joanna geldi');
+});
+test('twelve o\'clock is noon and no afternoon', () => {
+  assert.equal(moment('2029-05-05T12:00', '2029-05-02').text, 'Saturday at noon'); assert.doesNotMatch(moment('2029-05-05T12:00', '2029-05-02', { lang: 'es' }).text, /tarde/); assert.match(moment('2029-05-05T15:00', '2029-05-02').text, /afternoon/);
+});
+test('what comes back every week costs every week, a sum they named is in the line, and a loan says whether it comes back', async () => {
+  for (const s of ['teach every saturday', 'cada sábado', 'har mahine 3000', 'elke week']) assert.ok(COMES_BACK.test(s), s); assert.ok(!COMES_BACK.test('this saturday'));
+  const skipped = [f('F1', 'yes', 'skipped', 'Sunday walk, this time')], weekly = await ask('teach every sunday?', skipped, { line: '' }); assert.match(weekly.sent, /so does its cost/); assert.doesNotMatch(weekly.line, /this once|this time/); assert.doesNotMatch((await ask('teach this sunday?', skipped)).sent, /so does its cost/);
+  assert.match((await ask('they pay 900 for it. teach on sunday?', skipped)).sent, /They named \S+, and no fact has it/);
+  assert.match((await ask('lend my cousin 5000?', [f('F1', 'yes', 'fund', '{F1} from School', 500000)])).sent, /whether and when it comes back is not known/);
+});
+
+// What two readers turned down in set twelve.
+test('an answer is in the language of the question, also where the phone takes one language for its neighbour', async () => {
+  const facts = [f('F1', 'yes', 'skipped', 'Sábado con Noa, this time')], said = 'me ofrecen bajar a 38 metros yo solo, 500 pavos en mano el sábado. me tiro o no'; assert.equal(foreign(said), 'es');
+  // The phone hears Portuguese, the model Spanish: the line stands when it is Spanish, and a Portuguese one is never shown.
+  const near = 'a proposta no sábado, com a Noa em casa'; assert.equal(foreign(near), 'pt');
+  assert.equal((await ask(near, facts, { tongue: 'Spanish', line: 'El sábado con Noa se queda fuera esta vez.' })).line, 'El sábado con Noa se queda fuera esta vez.');
+  for (const s of [said, near]) assert.doesNotMatch((await ask(s, facts, { tongue: 'Spanish', line: 'Sozinho a 38 metros, não há ninguém para ajudar.' })).line, /Sozinho|não/);
+});
+test('the note about the language is in the language of the line above it', () => {
+  const hi = { address: '', lang: 'hi' as const }; assert.match(onlyEnglish(hi, 'Marathi', 'He comes every day without missing one.'), /^I read Marathi, but/); assert.match(onlyEnglish(hi, 'Filipino', 'The rebond takes 500 from the fund.'), /^I read Filipino, but/); assert.match(onlyEnglish(hi, 'Marathi', 'Roz aata hai, aur yeh bahut kuch kehta hai.'), /samajh aati hai/);
+});
+test('an occasion is no place, and an office phrase is no answer', async () => {
+  for (const s of ['uwi sa Pasko', 'money for Pasko', 'viaje de Navidad', 'Geld für Ostern']) assert.equal(new Mask({ people: [], places: [] }).hide(s), s);
+  const a = await ask('swap my bbq for his smoker?', [f('F1', 'no', 'without', 'A smoker')], { line: 'Nothing else has to give way for the smoker.' }); assert.doesNotMatch(a.line, /give way/);
 });

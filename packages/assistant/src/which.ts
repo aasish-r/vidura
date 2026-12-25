@@ -37,7 +37,7 @@ export const partSaid = (said: string): DayPart | undefined => { const all = [..
 /** With each meal as one word. Where there is none, nothing is changed. */
 const withMeals = (said: string): string => { const p = plain(said), m = mealed(p); return m === p ? norm(said) : m; };
 /** Is this an answer that says an hour and nothing else? */
-export const timeOnly = (said: string): boolean => content(withMeals(clocked(said))).every((w) => EARLY.test(w) || LATE.test(w) || /^meal(?:breakfast|lunch|dinner|any)$/.test(w) || /^(?:oclock|uhr|um|as|a|alle|heures?|horas?|ore|gante\w*|gantala\w*|mani\w*|vaje|vage|bje|ta|la|er|i|e|y|et|und|both|noon|midnight|sharp|around|about|roughly|nearly|exactly|tay|lo|ku|ki|ge|inu)$/.test(w));
+export const timeOnly = (said: string): boolean => content(withMeals(clocked(said))).every((w) => EARLY.test(w) || LATE.test(w) || /^meal(?:breakfast|lunch|dinner|any)$/.test(w) || /^(?:oclock|uhr|um|as|a|alle|heures?|horas?|ore|gante\w*|gantala\w*|mani\w*|vaje|vage|bje|ta|la|las|às|à|de|da|du|del|della|er|i|e|y|et|und|both|noon|midnight|sharp|around|about|roughly|nearly|exactly|tay|lo|ku|ki|ge|inu)$/.test(w));
 /** The words that belong to one hour: up to the next hour on either side. */
 const around = (w: string[], i: number): string[] => { const stop = (x: string) => /\d/.test(x) || HOURS().has(x); let a = i, b = i; while (a > 0 && !stop(w[a - 1]) && i - a < 4) a--; while (b < w.length - 1 && !stop(w[b + 1]) && b - i < 4) b++; const cut = w.slice(i + 1, b + 1).findIndex((x) => /^(?:and|aur|y|e|et|und)$/.test(x)); return [...w.slice(a, i).slice(w.slice(a, i).findLastIndex((x) => /^(?:and|aur|y|e|et|und)$/.test(x)) + 1), ...w.slice(i + 1, cut < 0 ? b + 1 : i + 1 + cut)]; };
 /** Every hour in an answer to "At what time?": "8", "8 pm", "raat 9 baje", "8:30 and 20:30". Two for an hour that could be of the morning or of the evening: that is asked, and never guessed. `part`: a part of the day that was said before. */
@@ -122,7 +122,10 @@ export function which(d: Pick<Deed, 'do' | 'what' | 'gloss' | 'measure' | 'money
 }
 /** A repair of what was said last: "no, at nine", "no, Eltroxin". It changes a medicine only when it starts as a repair and names nothing else. */
 export function repairs(said: string, what: string, all: Medicine[], strange: (w: string) => boolean): boolean {
-  if (saysMedicine(said) || namedIn(said, all).length) return true; const rest = content(said), mine = tokens(what); return REPAIR.test(norm(said)) && rest.every((w) => mine.includes(w)) && (!rest.length || strange(rest.join(' ')));
+  if (saysMedicine(said) || namedIn(said, all).length) return true;
+  // "Nein, um 21 Uhr", "No, a las 21": a no and an hour, and nothing else, in every language (#86, row 52).
+  const tail = said.trim().replace(/^(?:no|nope|nein|n[aã]o|non|nahi+n?|नहीं|కాదు|இல்லை)[,.! ]+(?:sorry |perd[oó]n |pardon |desculpa |scusa )?/iu, ''); if (tail !== said.trim() && hoursIn(tail).length === 1 && timeOnly(tail)) return true;
+  const rest = content(said), mine = tokens(what); return REPAIR.test(norm(said)) && rest.every((w) => mine.includes(w)) && (!rest.length || strange(rest.join(' ')));
 }
 /** Latin letters, small and without their marks. */
 export const unmarked = (w: string): string => latin(w).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');

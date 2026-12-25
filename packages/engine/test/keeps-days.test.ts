@@ -103,3 +103,17 @@ test('one at night takes nobody a weekly dose, and nothing is moved to where it 
   for (const [words, label] of [['Take Methotrexate at 9 pm', 'Instead of 20:00'], ['Take Methotrexate at 8 pm', 'Yes']] as const) { const l = life(); await l.set('Take Methotrexate every Tuesday at 8 pm for 2 weeks'); l.to('2026-12-30T10:00'); const was = l.rules(), t = await l.say(words); assert.match(t.question!.text, /every Tuesday, until .*20:00\. Shall it ring every day, /, words); assert.deepEqual(l.rules(), was); await l.tap(t.id, label); assert.equal((await at(l)).filter((x) => x > '2026-12-30').length > 0, true, words); }
   const last = life(); await last.set('Take Crocin at 8 pm for 3 days'); last.to('2026-12-24T10:00'); const t = await last.say('Take Crocin also at 9 am'); assert.equal(t.question, undefined); assert.match(t.line!, /^Crocin rings already: every day, until today, 20:00\./); assert.equal(last.rules().length, 1);
 });
+test('"Methotrexate 10 mg", and Methotrexate is on record: one medicine, so no second one rings every day beside the weekly one (#95, a)', async () => {
+  for (const by of [[], [A('task', { what: 'Take Methotrexate 10 mg', time: '21:00' })], [A('task', { what: 'Take Methotrexate 10 mg', time: '21:00', repeat: 'daily' })]]) for (const words of ['Take Methotrexate 10 mg at 9 pm', 'Take Methotrexate 10mg at 9 pm']) {
+    const l = life(), was = await l.set('Take Methotrexate every Sunday at 8 pm'); let t = await l.say(words, ...by); if (t.question?.options.some((o) => o.label === '21:00, every day')) t = await l.tap(t.id, '21:00, every day');
+    assert.match(t.question?.text ?? '', /^Methotrexate rings already: every Sunday, 20:00\./, `${words}, ${by.length}: ${t.line}`); assert.deepEqual(l.rules(), [was]); const done = await l.tap(t.id, 'Instead of 20:00'); assert.deepEqual(l.rules(), [{ ...was, at: '21:00' }], done.line);
+  }
+});
+test('"Take Metformin at 8 pm and pay the rent every month": the month may be the rent\'s alone, so "every day" is a button, and nothing rings before the tap (#120, 5)', async () => {
+  const M = (more: Partial<Act> = {}) => A('task', { what: 'Metformin', time: '20:00', ...more }), rent = A('task', { what: 'Pay the rent', repeat: 'monthly' });
+  for (const [words, ...by] of [['Take Metformin at 8 pm and pay the rent every month', M({ repeat: 'monthly' }), rent], ['Take Metformin at 8 pm and pay the rent every month', M(), rent], ['Pay the rent every month and take Metformin at 8 pm', rent, M()], ['Take Metformin at 8 pm and call Asha every Sunday', M(), A('task', { what: 'Call Asha', repeat: 'weekly', day: 'sunday' })]] as [string, ...Act[]][]) {
+    const l = life(), t = await l.say(words, ...by); assert.deepEqual(l.rules(), [], words); assert.deepEqual(t.question?.options.slice(0, 2).map((o) => o.label), ['Yes', '20:00, every day'], `${words}: ${t.line}`); await l.tap(t.id, '20:00, every day'); assert.deepEqual(l.rules().map((x) => [x.freq, x.at]), [['day', '20:00']], words);
+  }
+  // Its own words say the month: then there is nothing beside it.
+  const own = life(), t = await own.say('Take Metformin every month at 8 pm and pay the rent every month', M({ repeat: 'monthly' }), rent); assert.ok(!t.question?.options.some((o) => /every day/.test(o.label)), JSON.stringify(t.question?.options.map((o) => o.label)));
+});

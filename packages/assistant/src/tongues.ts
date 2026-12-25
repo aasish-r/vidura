@@ -5,10 +5,10 @@ import { addDays, type Day, dayNo, fold, latinOf, nightOf, type Wall } from '@vi
 const words = (s: string) => new Set(s.split(' '));
 /** Small everyday words that point to one language. Words that are also English or Hindi in Latin letters are left out. */
 const MARKS: [string, Set<string>][] = [
-  ['es', words('almuerzo desayuno mejor otro otra hago hacer día días el la las los un una unos unas del por para con que qué cuándo cuando cuánto cuánta cuántos cuántas cuanto cuanta cuantos cuantas cómo dónde donde quién mi mis tu su está están estoy este esta esto hoy ayer mañana noche noches semana mes año años fue fui ha hace tengo tiene puedo debo debería quiero más pero muy también gasté pagué compré ir ya le al nos y en de se última último vez voy anoche debe deben todavía aún llevo agarro cuesta me lunes martes miércoles jueves viernes sábado domingo reserva')],
+  ['es', words('almuerzo desayuno mejor otro otra hago hacer día días el la las los un una unos unas del por para con que qué cuándo cuando cuánto cuánta cuántos cuántas cuanto cuanta cuantos cuantas cómo dónde donde quién mi mis tu su está están estoy este esta esto hoy ayer mañana noche noches semana mes año años fue fui ha hace tengo tiene puedo debo debería quiero más pero muy también gasté pagué compré ir ya le al nos y en de se última último vez voy anoche debe deben todavía aún llevo agarro cuesta me lunes martes miércoles jueves viernes sábado domingo reserva yo ellos ella solo sola')],
   ['pt', words('almoço o os um uma uns umas da dos nas nos pelo pela com para que quando quanto quanta quantos quantas onde quem meu minha meus minhas este esta isso hoje ontem amanhã noite noites semana mês mes ano anos foi fui tenho tem posso devo deveria quero mais mas muito também não nao paguei comprei gastei ir eu está estou já ao em de e última último vez vou me ofereceram pego aulas reais ainda deve devem ou troca trocar é aí guarda no praia sábado segunda terça quarta quinta sexta')],
   ['fr', words('déjeuner dîner chez lui leur leurs voici donc alors week-end propose proposent à après avant peine dormi le la les un une des du de je tu il elle nous vous est suis quand combien où ou qui quoi comment pourquoi mon mes cette ce hier demain soir nuit nuits semaine mois année avec pour sur dans pas dois puis payé acheté dépensé et mais dernier dernière fois ai lundi mardi mercredi jeudi vendredi samedi dimanche')],
-  ['de', words('mittagessen abendessen erinnere jeden der ein eine einen ich du wir ist sind habe wann wie viel wieviel viele wer wo warum meine meinen dieser diese heute gestern morgen abend nacht nächte woche monat jahr mit für auf nicht kann soll sollte und oder aber bezahlt gekauft zum zur letzte letzten mal hat hast haben den dem das mir mich neue neuer neuen neues ja nein braucht brauche muss geht kommt bin wird bei vom seine ihr montag dienstag mittwoch donnerstag freitag samstag sonntag bestell bestelle bestellen')],
+  ['de', words('mittagessen abendessen erinnere jeden der ein eine einen ich du wir ist sind habe wann wie viel wieviel viele wer wo warum meine meinen dieser diese heute gestern morgen abend nacht nächte woche monat jahr mit für auf nicht kann soll sollte und oder aber bezahlt gekauft zum zur letzte letzten mal hat hast haben den dem das mir mich neue neuer neuen neues ja nein braucht brauche muss geht kommt bin wird bei vom seine ihr montag dienstag mittwoch donnerstag freitag samstag sonntag bestell bestelle bestellen sie ihrem ihren ihrer zu lass lasse')],
   ['it', words("pranzo colazione il lo gli la le i un una uno di del della dell dello dei degli delle al alla allo ai agli alle nel nella nei dal dalla dai sul sulla da se e ed è c'è l'ho l'ultima l'ultimo quando quanto quanta quanti quante dove chi come perché mio mia miei mie suo sua questo questa questi queste oggi ieri domani sera stasera notte notti settimana settimane mese mesi anno anni con per che cosa ho hai ha hanno abbiamo sono sei siamo stato stata era fa mi ti ci si lui lei posso può devo deve dovrei più ma molto anche ancora non pagato comprato speso fatto preso visto scade scadenza prima dopo ultima ultimo volta volte prestato lunedì martedì mercoledì giovedì venerdì")],
   ['pl', words('ten ta za na w z do się jest nie czy ile kiedy kto gdzie dlaczego mój moja moje mam dziś dzisiaj wczoraj jutro wieczorem noc tydzień miesiąc rok kupić kupiłem kupiłam zapłaciłem zapłaciłam ostatni ostatnio raz używany mogę powinienem powinnam oraz ale')],
   ['nl', words('de het een ik jij wij zijn heb heeft wanneer hoe veel hoeveel wie waar waarom mijn deze dit vandaag gisteren morgen avond nacht nachten maand jaar met voor niet moet maar betaald gekocht laatste keer')],
@@ -48,6 +48,8 @@ const NAGARI: [string, RegExp][] = [
 ];
 /** "आज" and "करू" are at home in both, so one such word alone is no proof. */
 const SHARED = /^(?:आज|काल|काय|जाऊ|करू|कति)$/u;
+/** Two small words of English at least. */
+export const looksEnglish = (text: string): boolean => new Set((text.toLowerCase().match(/[\p{L}'’]+/gu) ?? []).filter((x) => ENGLISH.has(x))).size > 1;
 /** "What can you do?", as a whole sentence, in each language that is spoken here. So short a question has too few words to be known by them, and its answer has to be in its own language. */
 const CAN: [string, RegExp][] = [
   ['en', /^(?:(?:so |and |but )?what (?:all )?can (?:you|u|i) (?:do|say|ask)(?: for me)?|what do you do|how (?:can|do) you help(?: me)?|help(?: me)?)$/],
@@ -77,7 +79,10 @@ export function foreign(text: string): string | undefined {
 }
 /** Is this line clearly in another language than `want`? Italian once came back in Spanish. Two words more than the right language has are asked for, because neighbours share many. */
 export function strays(line: string, want: string): boolean {
-  if (want === 'xx') return false; const text = line.replace(/\{[^}]*\}|["“][^"”]*["”]/g, ' '), script = (t: string) => SCRIPTS.find(([, re]) => re.test(t))?.[0];
+  if (want === 'xx') return false; const text = line.replace(/\{[^}]*\}|["“][^"”]*["”]/g, ' ');
+  // Spanish and Portuguese share most of their small words, and not these letters.
+  if ((want === 'es' && /\p{L}(?:ão|ões|ção)(?!\p{L})|(?<!\p{L})(?:não|você|então|já|há)(?!\p{L})/iu.test(text)) || (want === 'pt' && /[¿¡ñ]/i.test(text))) return true;
+  const script = (t: string) => SCRIPTS.find(([, re]) => re.test(t))?.[0];
   const theirs = script(text), wanted = SCRIPTS.some(([c]) => c === want); if (theirs || wanted) return theirs !== want && !(wanted && !text.trim());
   const w = new Set(text.toLowerCase().normalize('NFC').match(/[\p{L}\p{M}'’]+/gu) ?? []), hits = (set: Set<string>) => [...w].filter((x) => set.has(x)).length, all: [string, Set<string>][] = [...MARKS.filter(([c]) => c !== 'xx'), ['en', ENGLISH], ['hi', HINDI]];
   const right = hits(all.find(([c]) => c === want)?.[1] ?? new Set()); return all.some(([c, set]) => c !== want && hits(set) > right + 1);
@@ -98,9 +103,11 @@ const PARTS: Record<string, { today: string[]; tomorrow: string[]; on: (day: str
   de: { today: ['heute Morgen', 'heute Nachmittag', 'heute Abend', 'heute Nacht'], tomorrow: ['morgen früh', 'morgen Nachmittag', 'morgen Abend', 'morgen Nacht'], on: (d, i) => `${d}${['morgen', 'nachmittag', 'abend', 'nacht'][i]}` },
   it: { today: ['stamattina', 'oggi pomeriggio', 'stasera', 'stanotte'], tomorrow: ['domani mattina', 'domani pomeriggio', 'domani sera', 'domani notte'], on: (d, i) => `${d} ${['mattina', 'pomeriggio', 'sera', 'notte'][i]}` },
 };
+const NOON: Record<string, (day: string) => string> = { es: (d) => `${d} al mediodía`, pt: (d) => `${d} ao meio-dia`, fr: (d) => `${d} à midi`, de: (d) => (/tag$|woch$/.test(d) ? `${d}mittag` : `${d} Mittag`), it: (d) => `${d} a mezzogiorno` };
 /** A day with an hour, in a language that is spoken here. A day more than a week away needs no hour. */
 function partAs(code: string, when: Wall, today: Day, country?: string): string | undefined {
   const p = PARTS[code]; if (!p) return undefined; const day = nightOf(when), away = dayNo(day) - dayNo(today), h = +when.slice(11, 13), i = h < 4 ? 3 : h < 12 ? 0 : h < 17 ? 1 : h < 21 ? 2 : 3;
+  if (/T12:[0-2]/.test(when) && away >= 0 && away < 7) return NOON[code](away < 2 ? new Intl.RelativeTimeFormat(place(code, country), { numeric: 'auto' }).format(away, 'day') : write(code, country, { weekday: 'long' }).format(at(day)));
   return !away ? p.today[i] : away === 1 ? p.tomorrow[i] : away > 1 && away < 7 ? p.on(write(code, country, { weekday: 'long' }).format(at(day)), i) : dayAs(code, when.slice(0, 10), today, country);
 }
 /** "ayer", "sábado", "3 de diciembre", and in plain digits "3/12". The day is always there. */
@@ -137,6 +144,8 @@ const heard = (w: string) => fold(w).replace(/a+$/, '');
 /** The same for names written in their own letters: "বাবাইয়ের" is Babai's, "വള്ളിയുടെ" Valli's. The ending stays behind a hyphen, because it says whose. */
 const OWN_ENDINGS = /(?:யோடு?|யோட|வோடு?|வோட|ோடு?|ோட|க்கு|வுக்கு|யுக்கு|ுக்கு|யின்|வின்|ின்|யை|வை|கிட்ட|యొక్క|కి|కు|ని|తో|గారి|ಗೆ|ನಿಗೆ|ಳಿಗೆ|ಯ|ನ|ಳ|ಜೊತೆ|യുടെ|ന്റെ|ിന്റെ|ക്ക്|യ്ക്ക്|ിന്|യെ|യോട്|വിനു|വിന്|ിനു|നു|വിനെ|നെ|വിന്റെ|য়ের|ের|র|কে|য়|ને|નો|ની|નું|નાં|ના|ਨੂੰ|ਦਾ|ਦੀ|ਦੇ|ଙ୍କ|ଙ୍କୁ|କୁ|ର|ला|चा|ची|चे|च्या|ने|शी)$/u;
 const plainly = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** The endings of a language, for a name that nobody has on record: "yusufa" is Yusuf in Turkish. */
+export const endingsOf = (code: string | undefined): RegExp | undefined => (code && ENDINGS[code] ? new RegExp(`^(\\p{L}{3,}?)(?:${ENDINGS[code]}${code === 'tr' ? '|y?[aeıiuü]|[dt][ae]n?|n[ıiuü]n|l[ae]' : ''})$`, 'iu') : undefined);
 export function bareNames(text: string, names: string[], code: string | undefined): string {
   if (/[\u0900-\u0d7f]/.test(text)) { const sounds = new Set(names.filter((n) => n.length > 2 && !/\s/.test(n)).map((n) => heard(n))); text = text.replace(/[\u0900-\u0d7f][\u0900-\u0d7f\u200c\u200d]*/g, (w) => { if (sounds.has(heard(w))) return w; for (let s = w, i = 0; i < 2; i++) { const end = s.match(OWN_ENDINGS); if (!end || end.index! < 2) break; s = s.slice(0, end.index); if (sounds.has(heard(s))) return `${s}-${w.slice(s.length)}`; } return w; }); }
   const ends = code && ENDINGS[code]; if (!ends) return text; const known = new Set(names.map((n) => n.toLowerCase()));

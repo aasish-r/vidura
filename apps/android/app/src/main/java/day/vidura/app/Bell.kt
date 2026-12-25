@@ -88,21 +88,21 @@ object Bell {
     ))
 
     private fun notification(ctx: Context, r: Ring): Notification {
-        fun base(text: String, buttons: List<Ring.Button>) = Notification.Builder(ctx, channel(r)).setSmallIcon(R.drawable.ic_mark).setColor(ctx.getColor(R.color.now))
+        fun base(text: String, buttons: List<Pair<Ring.Button, String>>) = Notification.Builder(ctx, channel(r)).setSmallIcon(R.drawable.ic_mark).setColor(ctx.getColor(R.color.now))
             .setContentTitle(r.title).setContentText(text).setStyle(Notification.BigTextStyle().bigText(text)).setWhen(r.at).setShowWhen(true)
             .setCategory(Notification.CATEGORY_REMINDER).setAutoCancel(true).setContentIntent(Opening.reminder(ctx, r))
-            .apply { for (b in buttons) addAction(action(ctx, r, b)) }
-        val locked = base(r.locked, r.buttons.filter { it.whileLocked }).build()
+            .apply { for ((b, says) in buttons) addAction(action(ctx, r, b, says)) }
+        val locked = base(r.locked, r.buttons(toLocked = true)).build()
         // Rung on a locked phone, it holds only the words for a locked screen. The rest would have to be hidden, and this way there is nothing to hide.
         if (ctx.getSystemService(KeyguardManager::class.java).isDeviceLocked) return locked
-        return base(r.body ?: r.locked, r.buttons).setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(locked).build()
+        return base(r.body ?: r.locked, r.buttons(toLocked = false)).setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(locked).build()
     }
 
-    private fun action(ctx: Context, r: Ring, b: Ring.Button): Notification.Action {
+    private fun action(ctx: Context, r: Ring, b: Ring.Button, says: String): Notification.Action {
         // The address makes each button its own. Android would otherwise hand all of them the last one's extras.
         val press = Intent(ctx, RingReceiver::class.java).setAction(PRESS).setData(Uri.fromParts("ring", r.id, b.key))
             .putExtra("entry", r.id).putExtra("key", r.key).putExtra("button", b.key).putExtra("closes", b.closes)
-        return Notification.Action.Builder(null, b.label, PendingIntent.getBroadcast(ctx, 0, press, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+        return Notification.Action.Builder(null, says, PendingIntent.getBroadcast(ctx, 0, press, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             .setAuthenticationRequired(!b.whileLocked).build()
     }
 

@@ -1,7 +1,7 @@
 name: Paid answers
 # The only workflow that calls a model and spends money. It starts when evals/assistant/paid.txt changes on a voice branch, and nowhere else: a join carries that file along and must not start anything.
 # One line of that file is one run, for example:  spoken.mjs --set used3 --job weigh --lines --max-dollars 0.30
-# Only invented people and sentences go out. The second key is another maker's, for a comparison in evals/assistant/makers.mjs and for nothing in the product. Both are given to the one step that needs them, and a pull request from outside never gets them.
+# Only invented people and sentences go out. The second and third key are other makers', for a comparison in evals/assistant/makers.mjs and for nothing in the product. All are given to the one step that needs them, and a pull request from outside never gets them.
 on:
   push: { branches: ['build/voice*'], paths: ['evals/assistant/paid.txt'] }
 permissions: { contents: read }
@@ -44,10 +44,13 @@ jobs:
         with: { name: app, path: apps/web/dist }
       # The browser of the personas is the one that stands on this machine already.
       - run: node evals/assistant/paid.mjs
-        env: { CHROME: /usr/bin/google-chrome, ANTHROPIC_API_KEY: '${{ secrets.ANTHROPIC_API_KEY }}', DEEPSEEK_API_KEY: '${{ secrets.DEEPSEEK_API_KEY }}' }
+        env: { CHROME: /usr/bin/google-chrome, ANTHROPIC_API_KEY: '${{ secrets.ANTHROPIC_API_KEY }}', DEEPSEEK_API_KEY: '${{ secrets.DEEPSEEK_API_KEY }}', GEMINI_API_KEY: '${{ secrets.GEMINI_API_KEY }}' }
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: answers, path: 'evals/assistant/recorded/*.jsonl', if-no-files-found: ignore, retention-days: 14 }
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: readings, path: 'evals/reader/readings/*.jsonl', if-no-files-found: ignore, retention-days: 14 }
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: personas-simulated, path: evals/personas/out, if-no-files-found: ignore, retention-days: 14 }

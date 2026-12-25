@@ -5,6 +5,7 @@ import { doses, hours } from './agenda.ts';
 import { happening, moved, ticked, title } from './commands.ts';
 import { L } from './lines.ts';
 import type { Fact } from './phone.ts';
+import { different, namesAt, same, tabletOf } from './tablets.ts';
 import type { Ctx } from './views/types.ts';
 
 type Next = Rec | { id: Id; gone: true };
@@ -98,9 +99,16 @@ function replace(c: Ctx, mark: string, from: string, to: string, now: Happening[
 
 /** A button under a reminder, as if it had been pressed in the app at that minute. "Later" changes nothing: the next ring is on the agenda already. */
 function answered(c: Ctx, about: string, button: string): Rec[] {
-  if (button === 'taken') { const m = /^dose@(\d{4}-\d\d-\d\d)T(\d\d:\d\d)$/.exec(about); if (!m) return []; const waits = (d: { h: Happening }) => d.h.state === 'planned', there = doses(c, m[1], m[1]).filter((d) => d.about === about && waits(d));
+  if (button === 'taken') {
+    const m = /^dose@(\d{4}-\d\d-\d\d)T\d\d:\d\d(#.+)?$/.exec(about); if (!m) return []; const minute = about.split('#')[0], waits = ({ h }: { h: Happening }) => h.state === 'planned';
     // Pressed on the notice of an hour that the dose has left since: it was taken all the same, and it may not ring again at its new one.
-    const moved = there.length ? [] : doses(c, m[1], addDays(m[1] as Day, 1)).filter((d) => waits(d) && hours(c, d.h).includes(about)); return [...there, ...moved].flatMap((d) => ticked(c, d.h.id, true)); }
+    const there = doses(c, m[1], m[1]).filter((d) => d.about === minute && waits(d)), named = (all: typeof there) => (m[2] ? all.filter((d) => namesAt(c, minute, d.h).includes(about)) : all);
+    const one = named(there), hit = one.length ? one : named(doses(c, m[1], addDays(m[1] as Day, 1)).filter((d) => waits(d) && hours(c, d.h).includes(minute))), tablets = different(hit.map((d) => tabletOf(c, d.h)));
+    // One press marks one tablet of one person, on whichever devices it was written down. A notice from before each tablet had its own stood for everything of that minute: where that was
+    // of two people, nobody knows whose was meant, so nothing is marked and each of them rings by itself.
+    if (m[2] ? tablets.length > 1 : new Set(tablets.map((t) => t.key)).size > 1) return [];
+    const twins = m[2] ? (one.length ? there : hit).filter((d) => tablets.some((t) => same(t, tabletOf(c, d.h)))) : hit; return twins.flatMap((d) => ticked(c, d.h.id, true));
+  }
   // "Still when I am back": the same reminder, with the next hour behind it. That ring is on the phone already, under the id that it gets here.
   if (button === 'still') { const h = happening(c, about) ?? c.s.touching(about).find((x) => x.act === 'do' && x.thing === about && x.state === 'planned'), start = h?.when.start; if (!h || h.state !== 'planned' || !start || !placeOf(h)) return []; const then = hourAfter(start); return moved(c, h.id, then.slice(0, 10), then.slice(11)).map((r) => { if (!('byPlace' in r) || !r.byPlace) return r as Rec; return { ...r, byPlace: { ...r.byPlace, from: beforeHour(start, then) } } as Rec; }); }
   if (button !== 'done') return []; const t = c.s.find(about); return t?.role === 'task' && t.state === 'done' ? [] : ticked(c, about, true);

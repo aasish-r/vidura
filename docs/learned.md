@@ -27,6 +27,7 @@ Team L1 keeps this page. A skill steers every agent that comes later, so each on
 | `attack-a-mend`: reading a finished mend as somebody who had no part in it, both versions side by side | Round 6: two pairs, no difference. A short request finds the same, see below |
 | "Break the call too, and not only what is called": a paragraph for `deliberate-breaks` | Round 7: two pairs, no difference. Those without it took the calls out as well |
 | "Play what is new ten times before a long run": an option `--new COMMIT` and a paragraph for `deliberate-breaks` | Round 9: no difference, the agent without them repeated the new faults by itself |
+| `faster-or-not`: comparing the speed of two versions in turn, with a script | Round 11: no difference, the agent without it wrote the same measure and a control besides, see below |
 
 ## Known, and too small for a skill
 
@@ -51,6 +52,11 @@ Team L1 keeps this page. A skill steers every agent that comes later, so each on
 - On 24 December the architect took each of 28 rules out of the long line that calls them. For twelve no test turned red, though nearly all had tests of their own: those call the rule by its name. A merge that loses one word there would not have been seen.
 - When you plant faults for a rule, take out its **call** as well, and test one sentence through the whole way. All four agents of round 7, asked to plant faults, did so by themselves. The tests written with those twelve rules did not.
 - Before you call something unguarded, run the tests of the packages that use it. Two of the gaps our trial found in one package were guarded from another.
+
+**"Faster than before" and "under the limit" are two claims**
+- On 25 December a mend was called under its limit of 3,000 ms after 2,570 on one machine. Half an hour later a slower machine said 3,483. Beside its base on one machine it was a tenth faster, and that was all that was known.
+- Compare two versions on one machine, in turn, a new process for each figure, and say how small a change would stay hidden. Run the old version against itself as well: that shows what chance alone does.
+- Say "under the limit" only of the machine that the limit was set for.
 
 **A planted fault can be noticed for the wrong reason**
 - On 24 December three of 12 faults said "caught" and did not prove their promise. One left a file that could not be read; the runner names that now. One took away a name that a later line used ("e is not defined"). In the third the secret was still hidden by a second check, and the test failed because harmless words were hidden too.
@@ -269,3 +275,21 @@ Read: the board since round 9, #86, #108, and what was mended since. **No skill 
 - **What names the life:** write its seed to a file with `writeFileSync` before it is played, or run the test file with plain `node`, where the lines come through. Both named the right life.
 - It stays a note. It has happened once here, and no pair of agents has shown that a page about it helps. If it comes again, it belongs in `deliberate-breaks`, beside the endless process.
 - The twelve faults that two readers found in #108 after 1,700 green tests are the case of round 6 again: a rule for the teams, and not a skill.
+
+## Round 11, 25 December 2026, morning
+
+Read: the board since round 10, the architect's proposals 059 to 066 as told there, and what was mended since. Chosen: one thing, speed that was called good too early. **No skill added or changed.**
+
+**`faster-or-not`,** a page and a script that runs two commands in turn and compares them pair by pair. The case: e79dc404 against 4ee768f9, 50,000 records, engine only, in folders without history. One pair of agents, one after the other, because each would have disturbed the other's figures.
+
+| | First "Lunch 400" | Start from disk | Search | "Under the limit"? | Calls, as they counted |
+| --- | --- | --- | --- | --- | --- |
+| The script, 12 pairs | 10.8 % faster | not told apart | not told apart | not asked | |
+| Without | about 10 % faster (707 against 786 ms) | not told apart | not told apart | no | 11 |
+| With | 10.3 % faster | not told apart | not told apart | no | 12 |
+
+- **No difference.** The one without it also took turns, used a new process each time, and ran a copy of the old version as a control, which the page had not asked for. It also slowed the process down to stand for a phone.
+- What this does not show: both were asked outright whether it was ready to be called under the limit. The team was not asked. That is a rule, and it is proposed to the lead.
+- One pair only, one machine, no browser.
+
+**Seen again, and already known here:** older planted faults went blind after joins, in four commits between 04:23 and 05:22 (a4259bf4, 7827eb21, 1c64f4f2, 8a26f604). The hourly session now says it itself: after a join, the whole list. A section about it made no difference in round 5, so it was not tried again.

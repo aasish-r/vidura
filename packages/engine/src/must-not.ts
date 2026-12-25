@@ -6,7 +6,7 @@ import type { Query } from '@vidura/assistant';
 import { outsider } from './answers/rows.ts';
 import { doubts } from './apart.ts';
 import { type Asked, called, says, unsettledFact } from './called.ts';
-import { hushed, unlisted } from './hush.ts';
+import { hides, hushed, unlisted } from './hush.ts';
 import { madeOf } from './made-of.ts';
 import { L } from './lines.ts';
 import { replyOf } from './reply.ts';
@@ -53,12 +53,18 @@ function tells(c: Ctx, h: Happening): boolean {
   const r = replyOf(h), t = bare(h.text!.trim()), filed = !!r?.deeds?.length; if (r?.state === 'care' || r?.state === 'choosing' || t.endsWith('?')) return false;
   return filed || r?.state === 'asking' || r?.state === 'kept' || !!r?.waits || !r || !ASKS.test(t);
 }
-/** What was found out about a text, kept with its record: a record that changes is another object. After some years there are fifty thousand, and most are asked once. */
-const seenAs = new WeakMap<Rec, { warn: boolean; lifted: boolean }>();
-function judged(r: Rec, text: string): { warn: boolean; lifted: boolean } { let j = seenAs.get(r); if (!j) { const warn = warns(text); j = { warn, lifted: warn ? lifts(text) : eases(text) }; seenAs.set(r, j); } return j; }
+/** What was found out about a text, kept with its record: a record that changes is another object. After some years there are fifty thousand, and most are asked once.
+ *  So it is a number and no object, and whether a text takes a warning back is looked at only where that is asked: both were most of the wait for an answer. */
+const seenAs = new WeakMap<Rec, number>(), WARNS = 1, LOOKED = 2, LIFTS = 4;
+const warned = (r: Rec, text: string): boolean => { let n = seenAs.get(r); if (n === undefined) { n = warns(text) ? WARNS : 0; seenAs.set(r, n); } return (n & WARNS) > 0; };
+function judged(r: Rec, text: string): { warn: boolean; lifted: boolean } {
+  const warn = warned(r, text); let n = seenAs.get(r)!; if (!(n & LOOKED)) { n |= LOOKED | ((warn ? lifts(text) : eases(text)) ? LIFTS : 0); seenAs.set(r, n); } return { warn, lifted: (n & LIFTS) > 0 };
+}
+/** Whose records were looked through. */
+const looked = new WeakSet<Ctx>();
 /** The lines that warn, or take a warning back. With `also`: every other line too that this lets through. `not`: the sentence that asks. `loosely`: also what was only asked or said on a bad day, as no warning; `self`: the sentence that asks too. A sentence is one of them for as long as something of it stands in nothing that was made of it. */
 function every(c: Ctx, not?: Id, also?: (text: string, about?: Id) => boolean, loosely?: { names: string; self: boolean }): Line[] {
-  const out: Line[] = [], extra = new Map<Id, Set<Id>>(), known = c.s.things('person').map((p) => p.name).join(' '); for (const d of doubts(c)) for (const t of d.all) { const s = extra.get(t.id) ?? new Set<Id>(); for (const p of d.owners ?? []) s.add(p); extra.set(t.id, s); }
+  looked.add(c); const out: Line[] = [], extra = new Map<Id, Set<Id>>(), known = c.s.things('person').map((p) => p.name).join(' '); for (const d of doubts(c)) for (const t of d.all) { const s = extra.get(t.id) ?? new Set<Id>(); for (const p of d.owners ?? []) s.add(p); extra.set(t.id, s); }
   const push = (r: Rec, text: string, at: string, of: () => Owner[], own: string, j = judged(r, own), about?: Id) => { if (j.warn || j.lifted || also?.(own, about)) for (const p of new Set(of())) out.push({ id: r.id, text, at, of: [p], own, ...j, ...(isThing(r) && r.role === 'known' ? { fact: true as const } : {}) }); };
   for (const t of c.s.things('known')) {
     if (t.sealed || t.gone || (t.state === 'dropped' && !extra.has(t.id)) || outsider(c, t)) continue; const own = t.text && fold(t.text) !== fold(t.name) ? `${t.name}\n${t.text}` : t.name, j = judged(t, own); if (!j.warn && !j.lifted && !also) continue;
@@ -66,8 +72,8 @@ function every(c: Ctx, not?: Id, also?: (text: string, about?: Id) => boolean, l
     for (const p of new Set<Owner>([...of, ...extra.get(t.id) ?? []])) out.push({ id: t.id, text: (loose || (his && p === c.w.me)) && from ? from.split('\n')[0] : called(c, t, p === 'he' || p === 'any' ? c.w.me : p) + (own !== t.name && !warns(t.name) ? `: ${t.text}` : ''), at: t.made ?? '', of: of.length > 1 && p === c.w.me && of.includes('any') ? ['any', p] : [p], own, ...j, fact: true });
   }
   for (const h of c.s.haps()) {
-    if (h.act === 'do') { if (!h.thing && h.text && !h.gone && !h.sealed) { const j = judged(h, h.text); if ((j.warn || also?.(h.text, h.about)) && !outsider(c, h)) push(h, h.text, h.when.day, () => ownersOf(c, h.text!, '', h.about), h.text, j, h.about); } continue; }
-    if (h.act !== 'said' || !h.text) continue; const text = h.text.trim(), j = judged(h, text); if (!j.warn && !also?.(text)) continue; if (!told(c, h, not)) { if (loosely && (loosely.self || h.id !== not) && also?.(text) && heard(c, h, loosely.names)) push(h, text, h.when.start ?? h.when.day, () => ownersOf(c, text, ''), text, { warn: false, lifted: false }); continue; }
+    if (h.act === 'do') { if (!h.thing && h.text && !h.gone && !h.sealed && (warned(h, h.text) || also?.(h.text, h.about)) && !outsider(c, h)) { const j = judged(h, h.text); push(h, h.text, h.when.day, () => ownersOf(c, h.text!, '', h.about), h.text, j, h.about); } continue; }
+    if (h.act !== 'said' || !h.text) continue; const text = h.text.trim(); if (!warned(h, text) && !also?.(text)) continue; const j = judged(h, text); if (!told(c, h, not)) { if (loosely && (loosely.self || h.id !== not) && also?.(text) && heard(c, h, loosely.names)) push(h, text, h.when.start ?? h.when.day, () => ownersOf(c, text, ''), text, { warn: false, lifted: false }); continue; }
     const made = (replyOf(h)?.deeds ?? []), names = `${known} ${made.map((d) => d.who?.name ?? '').join(' ')} ${(text.match(/\p{Lu}\p{Ll}+(?= (?:is|has|can|cannot|can't|must|gets|ko|se|ki)(?!\p{L}))/gu) ?? []).join(' ')}`, kept = c.s.witnessedBy(h.id).filter((r): r is Thing => isThing(r) && r.role === 'known'), words = (all: typeof made) => all.map((d) => `${d.what} ${d.gloss ?? ''}`), facts = made.filter((d) => d.do === 'remember' || d.do === 'correct');
     // A warning is held by a fact and by nothing else: a lunch with Kiran in the calendar tells nobody of his nuts.
     if (j.warn ? (kept.length || facts.length) && within(stuff(text.split(/\n+|(?<=[.!])\s+|, and | and (?=\p{Lu})/u).filter(warns).join(' '), names), stuff([...words(facts), ...kept.map((t) => `${t.name} ${t.text ?? ''}`)].join(' '), names)) : made.length > 0 && within(stuff(text, names), stuff(words(made).join(' '), names))) {
@@ -79,7 +85,7 @@ function every(c: Ctx, not?: Id, also?: (text: string, about?: Id) => boolean, l
     }
     push(h, text, h.when.start ?? h.when.day, () => ownersOf(c, text, ''), text, j);
   }
-  for (const t of c.s.things('note')) if (!t.gone && !t.sealed && t.state !== 'dropped' && (judged(t, `${t.name}\n${t.text ?? ''}`).warn || also) && !outsider(c, t)) for (const l of (t.text ?? t.name).split(/\n+/)) if (l.trim()) { const warn = warns(l), j = { warn, lifted: warn && lifts(l) }; push(t, l.trim(), t.made ?? '', () => ownersOf(c, l, warn || unsettled(l) ? t.text ?? t.name : '', t.about), l, j); }
+  for (const t of c.s.things('note')) if (!t.gone && !t.sealed && t.state !== 'dropped' && (warned(t, `${t.name}\n${t.text ?? ''}`) || also) && !outsider(c, t)) for (const l of (t.text ?? t.name).split(/\n+/)) if (l.trim()) { const warn = warns(l), j = { warn, lifted: warn && lifts(l) }; push(t, l.trim(), t.made ?? '', () => ownersOf(c, l, warn || unsettled(l) ? t.text ?? t.name : '', t.about), l, j); }
   // What stands on another page: a task, a lunch, a goal, by its own words.
   const seen = new Set(out.map((l) => l.id)); for (const t of c.s.things()) if (['task', 'rhythm', 'project', 'goal'].includes(t.role) && !t.gone && !t.sealed) { const own = [t.name, t.text].filter(Boolean).join('\n'); push(t, own, t.made ?? '', () => (outsider(c, t) ? [] : ownersOf(c, own, '', t.about)), own, undefined, t.about); }
   const from = (l: Line): boolean => !!l.fact || !(c.s.get(l.id)?.from ?? []).some((x) => seen.has(x.id) && x.id !== l.id); return out.filter(from);
@@ -96,6 +102,8 @@ export function mustNot(c: Ctx, q: Pick<Query, 'said' | 'what'> & { money?: unkn
   if (as === 'own') return ownDose(c, q.what, q.said, not);
   const n = among(c, q, who, as, not), all = unlisted(c); if (all === c || as === 'handed' || as === 'task') return n;
   // A sentence that opened the care page is in no list and is not quoted here (hush.ts). That it may speak of an allergy is said all the same, without its words.
+  // Only such a sentence can change the answer. Nearly nobody has one, and then nobody waits for a second look through everything.
+  if (!looked.has(c) || !hides(all)) return n;
   const m = among(all, q, who, as, not); if (!m?.ids.some((id) => hushed(all.s.get(id)))) return n;
   return { ...(n ?? { warn: [], lifted: [], ids: [], asked: false }), unsure: true, ...(m.likely ? { likely: true as const } : {}) };
 }

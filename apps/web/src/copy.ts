@@ -56,7 +56,7 @@ export const COPY = {
     names: { calendar: 'calendar', sleep: 'sleep', steps: 'steps', weight: 'weight', cycle: 'cycle', exercise: 'exercise', screen: 'screen time', mail: 'mail' },
   },
   mail: {
-    elsewhere: (address: string) => ['I can read your bank mail at ', address, '.'] as const,
+    elsewhere: (address: string) => ['Bank mail can be read at ', address, '.'] as const,
     next: 'Google asks you next.',
     warns: 'It will say that it has not checked this app. That is true: it is allowed for fewer than a hundred people, and you are one of them.',
     wide: 'It will also say that I may see all your mail. Google has no smaller leave. I look for mails from banks, cards and payment apps only, first those of the last 90 days. Of these I see who sent them and the subject, and I open the ones that the bank itself has signed.',

@@ -70,7 +70,7 @@ test('in the phone\'s app the same is said first; then the phone asks Google and
   await page.goto('/#/reads'); await row(page).getByRole('button', { name: 'Stop reading mail' }).click(); await row(page).getByRole('button', { name: 'Keep them' }).click(); await expect(row(page)).toContainText('Google has taken the leave back.'); expect((await went()).at(-1)).toBe('gave back');
 });
 test('at another address of ours nothing is offered, one line leads to the one that Google comes back to, and /m reads nothing', async ({ page, context }, info) => {
-  const { g, went } = await google(context, [spent('50.00', 'A SAMPLE')], 'yes', 'https://vidura.day'); await page.goto('/#/reads'); const line = page.locator('.mail-elsewhere'); await expect(line).toHaveText('I can read your bank mail at vidura.day.', { timeout: 15_000 }); await expect(row(page)).toHaveCount(0);
+  const { g, went } = await google(context, [spent('50.00', 'A SAMPLE')], 'yes', 'https://vidura.day'); await page.goto('/#/reads'); const line = page.locator('.mail-elsewhere'); await expect(line).toHaveText('Bank mail can be read at vidura.day.', { timeout: 15_000 }); await expect(row(page)).toHaveCount(0);
   await expect(line.getByRole('link', { name: 'vidura.day' })).toHaveAttribute('href', 'https://vidura.day/#/reads'); await fits(page); await line.scrollIntoViewIfNeeded(); await page.screenshot({ path: `pictures/${info.project.name}-mail-elsewhere.png`, fullPage: true });
   await page.goto(`/m#access_token=${TOKEN}&state=x&scope=https://www.googleapis.com/auth/gmail.readonly`); await expect(line).toBeVisible({ timeout: 20_000 }); expect(g.asked).toEqual([]); expect(went.asked).toEqual([]);
 });

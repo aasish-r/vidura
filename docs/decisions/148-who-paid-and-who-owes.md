@@ -2,7 +2,9 @@
 
 By O2, 23 December 2026, for issue #73, numbers 7 and 8 and the balance, and #75, 29 to 33. Accepted by the lead.
 
-Held by: `packages/engine/test/owes.test.ts` "who paid, who owes"; `packages/engine/test/owes.test.ts` "a balance knows what was told before it"; `packages/engine/test/owes.test.ts` "a bill that is ticked after it"; `packages/engine/test/owes.test.ts` "the first word about an account"; `packages/engine/test/owes.test.ts` "with several accounts it asks"; `packages/engine/test/owes.test.ts` "who owes whom is answered"; `packages/engine/test/owes.test.ts` "never the answer about another"; `packages/engine/test/owes.test.ts` "a loan taken back"; `packages/engine/test/owes.test.ts` "a name with a second name"; `packages/engine/test/owes.test.ts` "a rent that was paid before its day"; `packages/engine/test/owes.test.ts` "what is put into a fund"
+**Replaced on 25 December 2026 by [196](196-money-for-a-plan.md):** who owes whom is written down no more. What stands on record stays, and is read as is said below. The code and its tests are on `kept/money-mail-health-emergency-help`.
+
+Held by: `packages/engine/test/old-entries.test.ts` "a balance on record knows what was told before it"
 
 **The rule.** An account moves only by what left it or came into it. Who owes whom is another matter and never moves it. A balance knows everything that was told before it, and nothing that came after.
 

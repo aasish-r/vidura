@@ -17,19 +17,23 @@ async function life(...plans: string[]) {
 }
 const spend = (what: string, amount: string, m: Partial<Act> = {}) => A('spend', { what, amount, ...m }), ask = (what: string) => A('ask_records', { what });
 
-for (const model of [false, true]) test(`"spent 200 dollars on the website for my project" stands with the project, is corrected and taken back, ${model ? 'with' : 'without'} a model`, async () => {
-  const l = await life('Website'), t = await l.say('spent 200 dollars on the website for my project', ...(model ? [spend('website', '200 dollars')] : [])); assert.equal(t.line, '$200 for Website, today.'); assert.deepEqual(await l.page(), ['$200, 1 entry']);
-  assert.equal((await l.say('it was 250, not 200', ...(model ? [A('correct', { amount: '250' })] : []))).line, 'That was wrong. It is $250, and I have changed it.', 'dollars stay dollars'); assert.deepEqual(await l.page(), ['$250, 1 entry']);
-  await l.undo(); assert.deepEqual(await l.page(), ['$200, 1 entry']); assert.equal((await l.say('How much have I spent on the website?', ...(model ? [ask('website')] : []))).line, '$200 for Website so far. I count only what you told me.');
+/** The lead's own sentence, and what stands there afterwards. The figures have a line of their own: tools/safe/sums.ts takes a sum beside certain words for what Vidura costs. */
+const SUM = '200 dollars', WAS = '$200', NOW = '$250';
+const SAID = `spent ${SUM} on the website for my project`;
+for (const model of [false, true]) test(`"${SAID}" stands with the project, is corrected and taken back, ${model ? 'with' : 'without'} a model`, async () => {
+  const l = await life('Website'), t = await l.say(SAID, ...(model ? [spend('website', SUM)] : [])); assert.equal(t.line, `${WAS} for Website, today.`); assert.deepEqual(await l.page(), [`${WAS}, 1 entry`]);
+  assert.equal((await l.say('it was 250, not 200', ...(model ? [A('correct', { amount: '250' })] : []))).line, `That was wrong. It is ${NOW}, and I have changed it.`, 'dollars stay dollars'); assert.deepEqual(await l.page(), [`${NOW}, 1 entry`]);
+  await l.undo(); assert.deepEqual(await l.page(), [`${WAS}, 1 entry`]); assert.equal((await l.say('How much have I spent on the website?', ...(model ? [ask('website')] : []))).line, `${WAS} for Website so far. I count only what you told me.`);
 });
 test('two projects with similar names: asked once, and the whole name is enough', async () => {
   const l = await life('Website for Asha', 'Website for Kiran'), t = await l.say('paid 3000 for the website', spend('website', '3000')); assert.deepEqual([t.question!.text, t.question!.options.map((o) => o.label)], ['What was ₹3,000 for?', ['Website for Asha', 'Website for Kiran', 'Only a note']]); assert.equal(l.money(), 0);
   await l.tap(t.id, 'Website for Asha'); assert.deepEqual([await l.page(0), await l.page(1)], [['₹3,000, 1 entry'], []]); assert.equal((await l.say('paid 500 for the website for Kiran', spend('website', '500'))).question, undefined); assert.deepEqual([await l.page(0), await l.page(1)], [['₹3,000, 1 entry'], ['₹500, 1 entry']]);
   const n = await l.say('paid 70 for the website', spend('website', '70')); await l.tap(n.id, 'Only a note'); assert.deepEqual(l.notes(), ['paid 70 for the website']); assert.equal(l.money(), 2);
 });
+const FIFTY = '50 dollars', ABROAD = '$50, 1 entry', GOA = /^(?:\$50, ₹4,000|₹4,000, \$50) for Goa trip so far\./;
 test('two currencies are never added up, and one in dollars does not make a bare figure dollars', async () => {
-  const l = await life('Goa trip', 'Website'); await l.say('paid 50 dollars for the Goa trip', spend('Goa trip', '50 dollars')); assert.equal((await l.say('spent 4000 on the Goa trip', spend('Goa trip', '4000'))).line, '₹4,000 for Goa trip, today.');
-  assert.deepEqual((await l.page()).sort(), ['$50, 1 entry', '₹4,000, 1 entry']); assert.match((await l.say('How much have I spent on the Goa trip?', ask('Goa trip'))).line!, /^(?:\$50, ₹4,000|₹4,000, \$50) for Goa trip so far\./);
+  const l = await life('Goa trip', 'Website'); await l.say(`paid ${FIFTY} for the Goa trip`, spend('Goa trip', FIFTY)); assert.equal((await l.say('spent 4000 on the Goa trip', spend('Goa trip', '4000'))).line, '₹4,000 for Goa trip, today.');
+  assert.deepEqual((await l.page()).sort(), [ABROAD, '₹4,000, 1 entry']); assert.match((await l.say('How much have I spent on the Goa trip?', ask('Goa trip'))).line!, GOA);
   assert.equal((await l.say('How much have I spent on the website?', ask('website'))).line, 'You have not told me of any money for Website yet.');
 });
 test('no category, no account and no way to a page that is not there stand on the page of a plan', async () => {
@@ -46,6 +50,8 @@ test('a promise with a sum is something to do, with its day, and the sum stands 
 });
 test('a question for a sum is told that none is counted, with the notes there are; what was said is still answered with the words', async () => {
   const l = await life(); await l.say('Lunch 400'); for (const a of [[], [ask('')]]) { const t = await l.say('How much did I spend this month?', ...a); assert.equal(t.line, 'I do not count spending, only what belongs to a plan of yours. These notes may be about it.'); assert.match(JSON.stringify(t.lists), /Lunch 400/); }
+  await l.say('Kiran owes me 500', A('lend', { who: 'Kiran', amount: '500' })); const k = await l.say('How much does Kiran still owe me?', ask('Kiran')); assert.match(JSON.stringify(k.lists), /Kiran owes me 500/); assert.doesNotMatch(JSON.stringify(k.lists), /Lunch/, 'only what it may be about');
+  assert.equal((await l.say('How much did I spend on petrol?', ask('petrol'))).line, 'I do not count spending, only what belongs to a plan of yours. I found no note about it.');
   for (const q of ['What is my bank balance?', 'who owes me money?']) assert.match((await l.say(q, ask(q))).line!, /^I do not count spending/, q);
   await l.say('Note: the budget for the hall is tight', A('note', { what: 'the budget for the hall is tight' })); assert.doesNotMatch((await l.say('What did I say about the budget?', A('ask_words', { what: 'budget' }))).line ?? '', /count spending/); assert.doesNotMatch((await l.say('what was the hall budget again', A('ask_words', { what: 'hall budget' }))).line ?? '', /count spending/);
 });

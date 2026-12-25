@@ -1,6 +1,6 @@
 // A lab's report proves itself or it is not read. Here nothing adds up as it does on a statement, so the proof is another one: the name, the figure, the unit and the lab's range stand in one row under their own headings, every
 // word of the name is known, the unit is one in which this is measured, the figure and the range are possible in that unit, and a mark that the lab set agrees with both. What fails any of it is left out and counted.
-// No model, no guess, and nothing is put right: docs/decisions/161-a-lab-report-proves-itself.md.
+// No model, no guess, and nothing is put right: docs/decisions/189-a-lab-report-proves-itself.md.
 import type { Day } from '@vidura/core';
 import { DATE, dayOfText, type DateOrder, gap } from '../dates.ts';
 import type { Cell, Row } from '../pdf.ts';

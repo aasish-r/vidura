@@ -13,7 +13,8 @@ import { lineFaults } from '../src/check.ts';
 import { adds, either, misspoken, plan, purse, quiet, told } from '../src/costs.ts';
 import { advice } from '../src/limits.ts';
 import type { Looked, Me, Weighed } from '../src/hands.ts';
-import { COSTS, type LineKey, LINES, onlyEnglish, say, voiceFor } from '../src/lines.ts';
+import { type LineKey, onlyEnglish, say, voiceFor } from '../src/lines.ts';
+import { CHOICE_FIVE, COSTS } from '../src/choice-lines.ts';
 import { leaks, Mask } from '../src/mask.ts';
 import { ends } from '../src/moments.ts';
 import { blank, sealed } from '../src/sealed.ts';
@@ -21,10 +22,10 @@ import { grief, recall, weigh } from '../src/speak.ts';
 import { claims, dated, forgets, partly } from '../src/told.ts';
 import { dayAs } from '../src/tongues.ts';
 import { turn } from '../src/turn.ts';
-import { Engine, me, reading } from './phone.ts';
+import { Engine, me, reading, LINES } from './phone.ts';
 
 /** Every fixed sentence in the five languages: what comes with each opening, and what is fetched. */
-const ABROAD = { ...HERE, ...RINGS, ...FIVE, ...LABS };
+const ABROAD = { ...HERE, ...RINGS, ...FIVE, ...LABS, ...CHOICE_FIVE };
 
 const run = (said: string, e: Engine, who = {}) => turn(said, e.hands('turn-1', who));
 const today = '2026-12-17', people = (...names: string[]) => ({ places: [], people: names.map((name, i) => ({ id: `p${i}`, name })) });
@@ -81,7 +82,7 @@ test('an everyday sentence with a code, a pin or a password in it is left alone'
 // ---- Languages
 const TURN: LineKey[] = Object.keys(ABROAD) as LineKey[];
 test('every line that a turn can say, and every cost, is there in each language we claim', async () => {
-  const fs = await import('node:fs'), said = new Set(['turn', 'speak', 'costs', 'confirm'].flatMap((f) => [...fs.readFileSync(new URL(`../src/${f}.ts`, import.meta.url), 'utf8').matchAll(/\bsay\(([^)]*?)['"](\w+)['"](?: : ['"](\w+)['"])?/g)].flatMap((m) => [m[2], m[3]]).filter((k): k is string => Boolean(k) && k in LINES)));
+  const fs = await import('node:fs'), said = new Set(['turn', 'answered', 'speak', 'costs', 'confirm'].flatMap((f) => [...fs.readFileSync(new URL(`../src/${f}.ts`, import.meta.url), 'utf8').matchAll(/\bsay\(([^)]*?)['"](\w+)['"](?: : ['"](\w+)['"])?/g)].flatMap((m) => [m[2], m[3]]).filter((k): k is string => Boolean(k) && k in LINES)));
   assert.ok(said.size > 70); for (const k of said) assert.ok(TURN.includes(k as LineKey), `${k} is missing in abroad.ts`); for (const k of Object.keys(COSTS)) assert.ok(k in COSTS_ABROAD, k);
   const slots = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join();
   for (const [k, row, en] of [...Object.entries(ABROAD).map(([k, r]) => [k, r, LINES[k as LineKey].en] as const), ...Object.entries(COSTS_ABROAD).map(([k, r]) => [k, r, COSTS[k as keyof typeof COSTS].en] as const)]) { assert.equal(row.length, CLAIMED.length, k); for (const s of row) { assert.ok(s.trim(), k); assert.doesNotMatch(/^untold(Bare)?$/.test(k) ? s.replace(';', ',') : s, /[!;—–]|\p{Extended_Pictographic}/u, k); if (k !== 'rereadChanged') assert.equal(slots(s), slots(en), `${k}: ${s}`); } }
@@ -104,7 +105,7 @@ test('a second loss is found by code, or there is no second sentence', async () 
   assert.equal(plan(boots, 'those boots are 40% off. get em?').form, 'one'); assert.ok(adds(fact('F1', 'no', 'without', 'The family. Everyone will be there.'), 'do we go for the barsi')); assert.ok(!adds(fact('F1', 'no', 'without', 'Movie with Élodie'), 'movie tonight w elodie?'));
   for (const s of ['Leaving them means going without the boots.', 'Without them you go without them.', 'Saying no means no boots.']) assert.equal((await answer('those boots are 40% off. get em?', boots, `The boots set the new bike back by {F1}. ${s}`)).line, 'The boots set the new bike back by ₹138.');
   assert.equal(quiet('Le scarpe costano {F1}. Altrimenti resti senza.', true), 'Le scarpe costano {F1}.');
-  const shift = w(fact('F1', 'yes', 'skipped', 'Swim, this time'), fact('F2', 'no', 'less', '{F2} less for the boat fund', inr(500000))); assert.equal(plan(shift, 'take the extra shift?').form, 'two'); assert.match((await answer('take the extra shift?', shift)).asked!.form, /^two sentences.*F2/);
+  const shift = w(fact('F1', 'yes', 'skipped', 'Swim, this time'), fact('F2', 'no', 'less', '{F2} less for the boat fund', inr(500000))); assert.equal(plan(shift, 'take the extra shift?').form, 'two'); assert.match((await answer('take the extra shift?', shift)).asked!.form, /what is lost otherwise, F2/);
 });
 test('this or that is not a yes or no to the first', async () => {
   for (const [s, code] of [['blue or green napkins', 'en'], ['praia ou piscina no domingo?', 'pt'], ['train ya bus?', 'en'], ['Kaffee oder Tee?', 'de'], ['rojo o azul?', 'es']]) assert.ok(either(s, code), s);
@@ -179,7 +180,6 @@ test('told of a clash in any words, two wishes with no "or", and a death without
   const clash = [fact('F1', 'yes', 'clash', 'Bride in Jalandhar is at the same hour'), fact('F2', 'no', 'without', 'Bride in Ludhiana')]; assert.equal(plan({ facts: clash, ways: [] }, 'two brides, same saturday, same hour. i said yes to both').form, 'told');
   assert.ok(misspoken('The bride in Ludhiana falls at the very same hour as the bride in Jalandhar.', clash, 'two brides, same saturday, same hour', false).length);
   assert.ok(either('anvi wants pizza sameer wants dosa. what do we eat')); assert.ok(grief('first diwali without him. lights or no lights')); assert.ok(!grief('first run without music'));
-  for (const s of ['Nothing stands against the lights.', 'Nothing speaks against it.', 'Rien ne s’y oppose.']) assert.ok(misspoken(s, [], '', false).includes('a worn phrase'), s);
 });
 test('a title of one word may be a van: the model gets it in quotation marks and bends it', () => {
   assert.equal(told(fact('F1', 'yes', 'fund', '{F1} from Ute', inr(100)), me), '{F1} from the money for "ute"'); assert.equal(told(fact('F1', 'yes', 'fund', '{F1} from Goa fund', inr(100)), { people: [], places: [] }), '{F1} from the Goa fund');

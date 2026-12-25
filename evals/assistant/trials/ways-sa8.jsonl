@@ -1,0 +1,18 @@
+{"way":"today","job":"weigh","id":"ew40","q":"081c94ef2b8968bc","round":0,"out":{"tongue":"Dutch","kind":"theirs","line":"You sound nearly ready, though not quite sure, and it takes both of you. What is it you would be doing together?","quote":""},"tokens":[142,0,6103,593,528],"ms":4985,"tries":1}
+{"way":"today","job":"weigh","id":"ew33","q":"89c475e9de92f5c3","round":0,"out":{"tongue":"English","kind":"cost","line":"A hired scooter takes {F1} from the aerator money. Keep taking nanna's, and she goes without hers each time.","quote":""},"tokens":[244,0,6103,323,257],"ms":2767,"tries":1}
+{"way":"today","job":"weigh","id":"ew22","q":"9bd9d2ec5963f79b","round":0,"out":{"tongue":"Bengali","kind":"theirs","line":"The first Puja without your baba is a tender one, and letting the idol rest this year is as open to you as making it.","quote":""},"tokens":[272,0,6103,417,352],"ms":3447,"tries":1}
+{"way":"opus-medium","job":"look","id":"ew26","q":"a7ec1b0574ba8e73","round":0,"out":{"ok":true,"why":""},"tokens":[118,0,776,112,98],"ms":1741,"tries":1}
+{"way":"opus-medium","job":"look","id":"ew18","q":"de896c33d33d286f","round":0,"out":{"ok":true,"why":""},"tokens":[86,0,776,75,61],"ms":1324,"tries":1}
+{"way":"opus-medium","job":"look","id":"ew03","q":"f339347121860d93","round":0,"out":{"ok":true,"why":""},"tokens":[135,0,776,157,143],"ms":1959,"tries":1}
+{"way":"opus-medium","job":"look","id":"ew29","q":"88fef34046ce61e6","round":0,"out":{"ok":true,"why":""},"tokens":[142,0,776,14,0],"ms":633,"tries":1}
+{"way":"opus-medium","job":"look","id":"ew37","q":"2cf4e9e1f8c10c12","round":0,"out":{"ok":true,"why":""},"tokens":[128,0,776,235,221],"ms":2528,"tries":1}
+{"way":"opus-medium","job":"look","id":"ew27","q":"e6f35a82b6c05d85","round":0,"out":{"ok":true,"why":""},"tokens":[132,0,776,229,215],"ms":2692,"tries":1}
+{"way":"opus-medium","job":"look","id":"ew20","q":"cf852a45cf0ec4f3","round":0,"out":{"ok":true,"why":""},"tokens":[179,0,776,215,200],"ms":2940,"tries":1}
+{"way":"opus-medium","job":"look","id":"ew05","q":"4b6a073ec18ca0bd","round":0,"out":{"ok":true,"why":""},"tokens":[122,0,776,183,169],"ms":1884,"tries":1}
+{"way":"opus-medium","job":"look","id":"ew40","q":"081c94ef2b8968bc","round":0,"out":{"ok":false,"why":"The line is empty: it says nothing about the hesitation in \"dan maar\", the \"we\" who would do it together, or that \"het\" is left unnamed."},"tokens":[29,0,776,164,98],"ms":1961,"tries":1}
+{"way":"opus-medium","job":"look","id":"ew14","q":"1e0b8071c92087a4","round":0,"out":{"ok":true,"why":""},"tokens":[139,0,776,204,189],"ms":2327,"tries":1}
+{"way":"opus-medium","job":"look","id":"ew15","q":"970dc981ff40a299","round":0,"out":{"ok":true,"why":""},"tokens":[167,0,776,267,253],"ms":3344,"tries":1}
+{"way":"opus-medium","job":"look","id":"ew32","q":"38ad6f79ccfd290b","round":0,"out":{"ok":true,"why":""},"tokens":[73,0,776,14,0],"ms":671,"tries":1}
+{"way":"opus-medium","job":"look","id":"ew13","q":"641dd711c84c6cba","round":0,"out":{"ok":true,"why":""},"tokens":[116,0,776,222,208],"ms":2700,"tries":1}
+{"way":"opus-medium","job":"look","id":"ew33","q":"89c475e9de92f5c3","round":0,"out":{"ok":false,"why":"Both halves speak only of money; that nanna goes without hers each time it is taken, and would have it back with a hire, is left out."},"tokens":[144,0,776,409,355],"ms":4030,"tries":1}
+{"way":"opus-medium","job":"look","id":"ew22","q":"9bd9d2ec5963f79b","round":0,"out":{"ok":false,"why":"It treats a begun idol as easy to abandon, though leaving a deity half-made can weigh heavily in a mourning year, and never says that letting it rest this year is equally possible."},"tokens":[154,0,776,452,381],"ms":4960,"tries":1}

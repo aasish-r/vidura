@@ -1,4 +1,4 @@
-# 161: A lab's report proves itself, or it is not read
+# 189: A lab's report proves itself, or it is not read
 
 **H1, 23 December 2026.** Built on [the research](../research/health-reports.md) and on [050](050-a-paper-proves-itself.md).
 

@@ -134,8 +134,8 @@ test('words that were replaced stay replaced for both, also when the hole they w
 });
 /** One core under this tag, and what it holds as the text of p. */
 const coreOf = (tag: string) => { let t = 1_797_000_000_000 + parseInt(tag, 36) * 1000; const core = new Core(tag, () => (t += 1000)), merge = mergeOf(core, { size: 1 }); return { core, merge, put: (id: string, text: string) => core.commit('me', [{ ...(core.find(id) ?? { id, role: 'note', name: id, by: 'me', via: 'said' }), text } as never]), texts: () => { const now = (core.recs.get('p') as { text?: string } | undefined)?.text; return now === undefined ? [] : [now, ...core.versions('p', 'text').map((x) => x.v)]; } }; };
-test('words replaced while a snapshot was half read stay replaced, also when the one who wrote it down lacks a box that covers them (#102)', () => {
-  const a = coreOf('0000'), b = coreOf('0001'), c = coreOf('0002'); a.put('p', 'first'); a.put('q', 'q'); c.merge.lack('0:4', ['0000']); for (const x of a.merge.parts()) c.merge.join(x);
+test('words replaced while a snapshot was half read stay replaced, also when the one who wrote it down lacks a part that covers them (#102)', () => {
+  const a = coreOf('0000'), b = coreOf('0001'), c = coreOf('0002'); a.put('p', 'first'); a.put('r', 'r'); c.merge.join(a.merge.parts()[0]); c.merge.lack('part:2', ['0000']); c.put('q', 'q');
   const [one, two] = c.merge.parts(); b.merge.join(one); b.put('p', 'second'); b.merge.join(two); assert.deepEqual([b.texts(), b.core.gaps.length], [['second'], 1]);
   for (const x of c.merge.parts()) b.merge.join(x); assert.deepEqual(b.texts(), ['second'], 'they do not come back here'); for (const x of b.merge.parts()) c.merge.join(x); assert.deepEqual(c.texts(), ['second'], 'and they go there');
 });
@@ -149,6 +149,20 @@ test('words of a lost box that a later change replaced stay replaced when that b
   a.put('p', 'first'); for (const x of [c, d]) { x.merge.lack('0:2', ['0000']); for (const y of a.merge.parts()) x.merge.join(y); } const second = c.put('p', 'second');
   b.merge.lack('0:1', ['0000']); b.core.receive(second); b.merge.lack('0:2', ['0000']); b.merge.lacking(['0:2']); assert.deepEqual(b.texts(), ['second']);
   for (const x of d.merge.parts()) b.merge.join(x); assert.deepEqual(b.texts(), ['second'], 'they do not come back here'); for (const x of b.merge.parts()) d.merge.join(x); assert.deepEqual(d.texts(), ['second'], 'and they go there');
+});
+test('words that one had read and replaced stay replaced, also when it takes over the gap of another that never had them (#109)', async () => {
+  // Found by the random test below, seed -1033879843. The gap was taken over whole, so the one that had replaced p2 said that it had never had it, and p2 stood beside its successor everywhere.
+  const w = await lived(story('a write p,a fold,a hole,a write p,c write p,b fold,b write p,a spoil p 2,a write p,a late p 2,a join,a leave,a late p 1,a late,c write p')); for (const d of w.devices) assert.ok(!d.texts('p').includes('p2') || !d.texts('p').includes('p3'), String(d.texts('p'))); await folds(w);
+});
+test('what is lacked after two were put together is what both of them lacked, in either direction (#109)', () => {
+  const change = (x: ReturnType<typeof coreOf>, text: string) => x.put('p', text), whole = (from: ReturnType<typeof coreOf>, to: ReturnType<typeof coreOf>) => { for (const y of from.merge.parts()) to.merge.join(y); };
+  for (const mine of [true, false]) {
+    const a = coreOf('0000'), b = coreOf('0001'), c = coreOf('0002'), d = coreOf('0003'); a.put('q', 'the lost box'); const first = change(a, 'first'); for (const x of [c, d]) { if (x === c) x.merge.lack('0:1', ['0000']); x.core.receive(first); }
+    const second = change(c, 'second'); assert.deepEqual(c.texts(), ['second']); b.merge.lack('0:1', ['0000']);
+    // b lacks everything of a, and c only the first box. Whoever takes in the other one's records knows afterwards that 'first' was read and replaced.
+    const [into, from] = mine ? [b, c] : [c, b]; whole(from, into); assert.deepEqual(into.texts(), ['second']); assert.ok(into.core.gaps.every((g) => g.from >= first.at || (g.to && g.to <= first.at)), JSON.stringify(into.core.gaps));
+    whole(into, d); assert.deepEqual(d.texts(), ['second'], 'and it goes there'); whole(d, into); assert.deepEqual(into.texts(), ['second'], 'and does not come back here'); assert.ok(second);
+  }
 });
 test('whatever box is spoiled, and whoever reads it: as long as one device has it, all hold the same in the end', async () => {
   await fc.assert(fc.asyncProperty(fc.array(fc.record({ who: fc.nat(2), what: fc.constantFrom('write', 'write', 'round', 'spoil', 'hole', 'forget', 'fold', 'reopen'), id: fc.constantFrom('p', 'q', 'r', 's'), at: fc.nat(6) }), { minLength: 5, maxLength: 40 }), async (steps) => {

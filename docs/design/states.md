@@ -141,7 +141,7 @@ Said slowly, on its own page, with one button: "Begin again". No illustration, n
 | A mail or paper it cannot read | "Three mails from your bank I could not read." On "What Vidura reads", with a way to see them |
 | A payment expected and not seen | "not seen yet". Never "missed" |
 | A statement that does not add up | *This statement does not add up on my reading, so I have kept only the total and the due date.* |
-| A lab's report ([161](../decisions/161-a-lab-report-proves-itself.md)) | "I have read 24 results of 19 December. Four lie outside the lab's own range: ... What they mean is for your doctor." The rows stand under it before they count. "Keep these 24", "Keep only the file" |
+| A lab's report ([189](../decisions/189-a-lab-report-proves-itself.md)) | "I have read 24 results of 19 December. Four lie outside the lab's own range: ... What they mean is for your doctor." The rows stand under it before they count. "Keep these 24", "Keep only the file" |
 | Rows of it that could not be proved | "Two rows I could not prove, so I left them out: ..." |
 | Any other file | "I have kept report.pdf. I could not read what is in it. What I can read is ..." Never only "kept" |
 | In a browser | "Read new mail", as a button on the row, since a browser cannot do it by itself |

@@ -41,7 +41,7 @@ export const COPY = {
   },
   asksYou: 'Vidura asks',
   cannotRing: { no: 'Notifications are off, so nothing can ring. It waits in your day.', cannot: 'A page in a browser cannot ring. It waits in your day.', open: 'Open settings' },
-  toRing: (at: string) => `To ring you at ${at}, I need your phone’s leave.`, allow: 'Allow', noRing: 'Then I will not ring. It waits in your day.', willRing: 'Good. I will ring you.', planMyWeek: 'Plan my week',
+  toRing: (at: string) => `To ring you at ${at}, I need your phone’s leave.`, allow: 'Allow', noRing: 'Then I will not ring. It waits in your day.', willRing: 'Good. I will ring you.', rangOnce: 'Good. I have just rung once, so that you know how it looks. If you saw nothing, look in the settings of this browser and of your device.', ringFailed: 'That did not work just now. It waits in your day, and I ask again another time.', planMyWeek: 'Plan my week',
   tileThere: 'It is there. Swipe down from the top of your phone to find it.', noTile: 'Then not. The microphone here stays where it is.', tileFailed: 'Your phone did not add it.',
   first: { title: 'Welcome', yourName: 'Your name', before: 'I have used Vidura before' },
   mayGo: { older: 'Read them', task: 'Make it a task' },

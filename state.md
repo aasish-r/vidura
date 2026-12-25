@@ -2,6 +2,44 @@
 
 Neutral by rule: no open weakness is described here.
 
+## Round 18 · 25 December 2026
+
+**Commit:** `main` 62d88a93, 101 commits after round 17's db5f1ab6.
+
+**Open findings:** critical 0 · high 6 · medium 8 · low 12, counted anew by what stands on the private board. One is new this round, a medium one. Six entries were closed, because their mends are in `main` and hold. Four hold in part and stay open, one of them lighter than before. Most of the high ones wait for mends that are not in `main`. Details went to the owner. **Because of the high and medium ones, no invite may go out yet.**
+
+**Looked at closely**
+- Every open entry whose mend is said to be in `main`: the old attack again, then a way round it.
+- What may be sent to a model: some 150 sentences, and 20,000 random rows of words in ten languages.
+- What stands on a locked screen: a day with every kind of reminder that I could make.
+- What another app hands to the Android app: the app's own inbox, compiled and run on this machine, against three apps that stall.
+- A calendar with up to 129,600 events.
+- One plan that is not built yet.
+
+**Held when tried**
+- No text for a locked screen names a person, a medicine or a task.
+- "Taken" is written down within a hundredth of a second, whatever another app does meanwhile.
+- A calendar that is flooded silences no reminder.
+- A stop of a medicine with any sign for a number in it asks first.
+- The project's own tests, all of them: 3,010 green and one skipped of the packages, the apps and the tools, and 271 of the servers in Cloudflare's runtime. Types are green.
+- No package has a known weakness, and every action from outside is pinned to a commit.
+
+**Read and not run**
+- The new call by which the server says what is open for a vault, with its part at the door: who may ask, how often a code counts, what a "no" can do.
+- The Android app: what other apps can start, sharing, saving, the clipboard, the list of recent apps, backups.
+- The workflows, and GitHub's settings as far as this machine may see them.
+- Two branches that are not in `main`, in part: files in a bucket, and the names of events.
+
+**Not looked at**
+- Sign in with Google and bank mail: they are not in `main`.
+- Files made to break the readers of papers: nothing new was tried. These readers are to leave `main`.
+- Area 7, sharing: it is not in the first release.
+- Most of the 101 commits were not read line by line. The planted faults and the browser tests were not run.
+- No browser, no phone, no emulator, no live service, no real model.
+- GitHub's environments, secrets, rights of Actions and the results of its code scan: this machine may not see them.
+
+**Next:** the open mends as soon as they are in `main`, first the join of the stricter syncing. Then what is still reachable after the parts that rest have left, files in a bucket, and the calendar in a browser before it is switched on.
+
 ## Round 17 · 25 December 2026
 
 **Commit:** `main` db5f1ab6. From this round on `main` is what is looked at. It holds round 16's `build/step9` 1bb7e48d and 477 commits more.

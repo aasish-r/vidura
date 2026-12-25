@@ -1,0 +1,16 @@
+{"id":"held health-03","out":{"find":"nothing","things":[]},"ms":8824,"tokens":[626,0,0,23,0],"reads":137.18987363410056,"writes":5.222085815010932}
+{"id":"dev health-05","out":{"find":"nothing","things":[]},"ms":8093,"tokens":[15,0,613,23,0],"reads":21.369652244525806,"writes":2.9801075114422586}
+{"id":"dev health-08","out":{"find":"nothing","things":[]},"ms":5172,"tokens":[7,0,613,14,0],"reads":7.683981971182872,"writes":3.0590301039152528}
+{"id":"dev health-11","out":{"find":"something","things":[{"what":"Doctor's appointment","who":"Dr Menon","day":"2026-01-04","time":"11:00","until":"","repeat":"","rings":"no"}]},"ms":25113,"tokens":[19,0,613,102,0],"reads":20.41013631822625,"writes":4.177982725985638}
+{"id":"held health-12","out":{"find":"nothing","things":[]},"ms":4728,"tokens":[11,0,613,23,0],"reads":15.828795745219702,"writes":5.465558781339389}
+{"id":"held memory-01","out":{"find":"nothing","things":[]},"ms":3184,"tokens":[14,0,613,14,0],"reads":20.832837313397302,"writes":5.189214736092506}
+{"id":"dev memory-03","out":{"find":"unsure","things":[]},"ms":2860,"tokens":[11,0,614,15,0],"reads":19.853696307032,"writes":6.08774263459238}
+{"id":"held memory-04","out":{"find":"nothing","things":[]},"ms":2786,"tokens":[14,0,613,14,0],"reads":20.67198724243073,"writes":6.182150893939019}
+{"id":"dev memory-05","out":{"find":"nothing","things":[]},"ms":2744,"tokens":[12,0,613,14,0],"reads":21.006711644370377,"writes":6.000159696558078}
+{"id":"dev money-01","out":{"find":"nothing","things":[]},"ms":4202,"tokens":[12,0,613,23,0],"reads":21.262496146172573,"writes":6.059948314149925}
+{"id":"dev money-02","out":{"find":"nothing","things":[]},"ms":4891,"tokens":[14,0,613,23,0],"reads":21.970020337961685,"writes":5.180750497646409}
+{"id":"dev money-05","out":{"find":"nothing","things":[]},"ms":4564,"tokens":[14,0,613,23,0],"reads":20.008460720533254,"writes":5.708115019555484}
+{"id":"dev money-07","out":{"find":"nothing","things":[]},"ms":5817,"tokens":[15,0,613,23,0],"reads":15.784223353074136,"writes":4.526892415932522}
+{"id":"dev money-08","out":{"find":"nothing","things":[]},"ms":4989,"tokens":[14,0,613,23,0],"reads":19.752306081735043,"writes":5.147242727355467}
+{"id":"dev money-11","out":{"find":"nothing","things":[]},"ms":2801,"tokens":[15,0,613,14,0],"reads":20.92774069692167,"writes":6.258569425829212}
+{"id":"dev money-13","out":{"find":"nothing","things":[{"what":"Movie tickets 2 x 350","who":"","day":"today","time":"16:40","until":"","repeat":"","rings":"no"}]},"ms":20396,"tokens":[14,0,613,94,0],"reads":22.030487046860422,"writes":4.7078722255129515}

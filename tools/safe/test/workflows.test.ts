@@ -22,7 +22,7 @@ const SPOILED: [string, string, string | RegExp, string, RegExp][] = [
   ['an action by a branch', 'check.yml', CHECKOUT, 'uses: actions/checkout@main', /not named by its full commit/],
   ['an action by half a commit', 'check.yml', CHECKOUT, 'uses: actions/checkout@fbc6f39', /not named by its full commit/],
   ['an image by its name', 'check.yml', CHECKOUT, 'uses: docker://node:24', /not named by its full commit/],
-  ['a branch that will be gone', 'web.yml', "github.ref_name == 'main'", "github.ref_name == 'build/first'", /names the branch build\/first/],
+  ['a branch that will be gone', 'web.yml', "github.ref != 'refs/heads/main'", "github.ref_name == 'build/first'", /names the branch build\/first/],
   ['a branch that will be gone, in a push', 'check.yml', 'branches: [main]', 'branches: [main, step9]', /names the branch step9/],
   ['a branch that will be gone, in a command', 'engine.yml', 'origin/main HEAD', 'origin/next HEAD', /names the branch next/],
   ['a branch that will be gone, in a choice', 'engine.yml', 'in build/*) team=yes', 'in build/first|build/ui) team=no ;; build/*) team=yes', /names the branch build\/ui/],

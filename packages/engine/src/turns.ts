@@ -4,16 +4,16 @@ import { askedAbout } from './called.ts';
 import { mustNot } from './must-not.ts';
 import { ruleText } from './answers/rows.ts';
 import { dosesNow, oftenOf, ringsNow } from './doses.ts';
-import { addDays, canon, currencyOf as unitIn, type Day, deviceOf, doseName, EVENED, facts, type Future, givesWay, type Happening, type Id, instant, isDose, isDoseId, isTask, isThing, mins, type Proposal, type Rec, sentField, type Stamp, type Thing, wall, ways, weighty, type World, goesBy, livedOn } from '@vidura/core';
-import { type Deed, again, type Answer, blank, fillIndia, lacksIndia, NoTable, type Hands, type Input, type JobName, meant, type Me, type Medicine, type Named, notTold, type Option, type Query, say, sealed, type Standing, type Sent, settle, type Took, turn, type Voice, type Weighed, type Why, without, WRITES, type Asks, asTask, type Pending, voiceFor } from '@vidura/assistant';
+import { addDays, canon, type Day, deviceOf, doseName, EVENED, type Future, givesWay, type Happening, type Id, instant, isDose, isTask, isThing, mins, type Rec, sentField, type Stamp, type Thing, wall, goesBy } from '@vidura/core';
+import { type Deed, again, type Answer, blank, fillIndia, lacksIndia, NoTable, type Hands, type Input, type JobName, type Me, type Medicine, type Named, notTold, type Option, say, sealed, type Standing, type Sent, settle, type Took, turn, type Voice, type Why, without, WRITES, type Asks, asTask, type Pending, voiceFor, carePage, dangerAtOnce, keepable, secrets } from '@vidura/assistant';
 import { COMMON_PLACE, reminds } from '@vidura/assistant/remind';
 import type { Done, FutureCard, Go, Turn } from './api.ts';
-import { futureCard, moment } from './answers/futures.ts';
+import { moment } from './answers/futures.ts';
 import { causes, turnOf } from './answers/said.ts';
-import { forget, goesWith, happening, marked, moved, toSave } from './commands.ts';
+import { forget, goesWith, happening, marked, toSave } from './commands.ts';
 import { file, legsFor } from './deeds.ts';
 import { idsFrom } from './made-of.ts';
-import { tonight, upper, weekday } from './format.ts';
+import { upper, weekday } from './format.ts';
 import { L, SEALS } from './lines.ts';
 import { earlier, named, notFor } from './look.ts';
 import { openHours } from './open-hour.ts';
@@ -30,6 +30,7 @@ import { faultOf } from './fault.ts';
 import { takeBack } from './take-back.ts';
 import { asPlanned, untold } from './untold.ts';
 import { NotRead } from './not-read.ts';
+import { hushed, listed } from './hush.ts';
 import { anySent, entryOf, namesOf, sentOf, together, whole, without as less } from './went.ts';
 
 export interface Told {
@@ -64,9 +65,7 @@ export interface Turns {
   busy(id: Id): boolean;
 }
 const FRESH = 15;                                                              // minutes a question may be answered in one word
-const SKIP = /\b(skip|cancel|miss|drop|leave out|chhod\w*)\b/i, OUT = /\b(film|movie|cinema|dinner|lunch|party|drinks|concert|out|meet|visit|play|match|show|trip|coffee|picnic|wedding)\b/i;
 /** How long a thing takes when nobody says. Shown as a time on the card, where it can be seen and corrected. */
-const usual = (name: string): number => /\b(film|movie|cinema|concert|play|match)\b/i.test(name) ? 170 : /\b(coffee|chai|call|haircut)\b/i.test(name) ? 60 : /\b(party|wedding|picnic)\b/i.test(name) ? 180 : 90;
 
 export function turnsOf(o: Told): Turns {
   const working = new Map<Id, Promise<Turn>>(), caught = new Map<Id, { kind: string; value: string; over: boolean; anew?: boolean }>();
@@ -91,7 +90,9 @@ export function turnsOf(o: Told): Turns {
     c.s.agree(id, (x, i) => goes.has(i) || (!out.has(x.at) && still(x, i)), 'vidura'); if (less && deeds[0].dose) hourBefore(c, id, less.flatMap((l) => l.ids)); return took;
   };
   const counted = (c: Ctx, id: Id, r: Reply): Pick<Reply, 'counts' | 'asked' | 'less'> => { const b = began.get(id), had = replyOf(get(id))?.asked, asked = [...new Set([...had ?? [], ...r.asked ?? [], ...b?.replaced ?? []])]; return { counts: r.counts && !b ? r.counts : [...new Set([...r.counts ?? [], ...b?.known ?? [], ...causedBy(c, id).map((x) => x.at).filter((at) => deviceOf(at) === c.s.device && ![...b?.there ?? []].some((x) => c.s.numberOf(x) === at))])], ...(asked.length ? { asked } : {}), ...(b?.less.length ? { less: b.less } : {}) }; };
-  const write = (id: Id, reply: Reply, text?: string) => o.change((c) => { const h = c.s.get(id) as Happening | undefined; if (h) c.s.commit(c.w.me, [{ ...withSent(h, together(ownSent(h), back.get(id))), ...(text !== undefined ? { text } : {}), reply: { ...reply, ...counted(c, id, reply) } as unknown as Record<string, unknown>, effects: (reply.uses ?? []).map((thing) => ({ thing, kind: 'uses' as const })) }]); });
+  /** A sentence that brought up the care page is one for good, also once a model has read it. With the quiet line it is one as long as the line stands, or when it was made a task under it. */
+  const stays = (h: Happening): boolean => { const r = replyOf(h); return r?.state === 'care' || !!r?.hush; };
+  const write = (id: Id, reply: Reply, text?: string) => o.change((c) => { const h = c.s.get(id) as Happening | undefined; if (h) c.s.commit(c.w.me, [{ ...withSent(h, together(ownSent(h), back.get(id))), ...(text !== undefined ? { text } : {}), reply: { ...reply, ...(stays(h) ? { hush: true as const } : {}), ...counted(c, id, reply) } as unknown as Record<string, unknown>, effects: (reply.uses ?? []).map((thing) => ({ thing, kind: 'uses' as const })) }]); });
 
   /**
    * Written down where it leaves: in the sentence's record and on the disk before the first letter goes, so that an app that is closed or killed a moment later
@@ -128,7 +129,7 @@ export function turnsOf(o: Told): Turns {
     const hands: Hands = {
       me, f: o.ctx().f,
       async send<J extends JobName>(job: J, input: Input<J>, took?: Took[]) { if (job === 'weigh' || job === 'recall') from(took?.flatMap((t) => t.of) ?? []); const r = await send(id, job, input as Input, took); if (!r.ok) why.last = r.why; return r; },
-      async find(words, among) { return named(o.ctx(at), words, among); },
+      async find(words, among) { return named(listed(o.ctx(at)), words, among); },
       stands(id, until) { return standsNow(o.ctx(at), id, until); },
       pays(d) { return paysNow(o.ctx(at), id, d); },
       async commit(deeds, before) {
@@ -147,15 +148,15 @@ export function turnsOf(o: Told): Turns {
       },
       async undo(yes) { return o.change((c) => { const { of: ids, ...b } = takeBack(c, id, yes); if (b.is !== 'nothing') from(ids); return b; }); },
       async futures(q) {
-        const c = o.ctx(at), w = proposal(c, q); if (!w) return null; const [fs, i] = [futures(c, w), 0], x = weighed(c, w, fs, i), quote = earlier(c, [q.what, q.who?.name].filter(Boolean).join(' '), id, notFor(c, q.said));
+        const { cards, factIn, futures, proposal, waysFrom, weighed } = await choices(), c = listed(o.ctx(at)), w = proposal(c, q); if (!w) return null; const [fs, i] = [futures(c, w), 0], x = weighed(c, w, fs, i), quote = earlier(c, [q.what, q.who?.name].filter(Boolean).join(' '), id, notFor(c, q.said));
         from([...waysFrom(w, fs), quote?.id]);
         Object.assign(kept, { weigh: w, at: i, cards: cards(c, w, fs, i), ...(fs.length > 2 ? { more: true as const } : {}), facts: x.facts.map((f) => ({ text: factIn(c, f), ...(f.about ? { about: f.about } : {}) })), ...(quote ? { quote: quote.id } : {}) });
         const { among } = w.spend ? givesWay(c.s, w.spend.unit, c.today) : {};
         return { ...x, ...(quote ? { earlier: quote } : {}), ...(among ? { among: among.map((t) => ({ id: t.id, name: t.name })) } : {}) };
       },
       async givesWay(fund) { return o.change((c) => { const next = marked(c, fund), ch = next.length ? c.s.commit(c.w.me, next) : undefined; return ch?.ops.length ? ch.at : ''; }); },
-      never(q, how) { const c = o.ctx(at), n = mustNot(c, q, askedAbout(c, q), how ?? 'choice', id); if (n && !how && !n.beside && (!n.look || n.likely)) from(n.ids); return n; },
-      async look(q) { const { look } = await lookUp(), c = o.ctx(at), l = look(c, q, id); if (l.ask) kept.ask = l.ask; from([...l.found.map((f) => f.id), ...l.sums.flatMap((s) => s.of ?? [])]); kept.sums = [...kept.sums ?? [], ...l.sums.map(({ value, covers }) => ({ value, covers }))]; return l; },
+      never(q, how) { const c = listed(o.ctx(at)), n = mustNot(c, q, askedAbout(c, q), how ?? 'choice', id); if (n && !how && !n.beside && (!n.look || n.likely)) from(n.ids); return n; },
+      async look(q) { const { look } = await lookUp(), c = listed(o.ctx(at)), l = look(c, q, id); if (l.ask) kept.ask = l.ask; from([...l.found.map((f) => f.id), ...l.sums.flatMap((s) => s.of ?? [])]); kept.sums = [...kept.sums ?? [], ...l.sums.map(({ value, covers }) => ({ value, covers }))]; return l; },
       step(a) { step({ ...(a.state ? { state: a.state } : {}), ...(a.line ? { line: a.line } : {}), ...(a.show ? { show: a.show } : {}), ...(a.state === 'choosing' ? kept : kept.sums ? { sums: kept.sums } : {}) }); },
     };
     return { hands, kept, why };
@@ -172,7 +173,7 @@ export function turnsOf(o: Told): Turns {
       ...(a.question ? { question: (({ pending: _, ...q }) => q)(a.question), ...(a.question.pending ? { pending: a.question.pending } : {}) } : {}),
       ...(held && a.state === 'stopped' ? { sealedKind: a.sealed?.name ?? '', question: { text: held.over ? L.sealedAlready(SEALS[held.kind]) : L.sealOffer, options: [{ key: 'seal', label: held.over ? L.takePlace : L.sealIt }, { key: 'forget', label: L.forgetNumber }] } } : a.sealed ? { sealedKind: a.sealed.name } : {}),
       ...(choosing ? { ...kept, cards: inOrder(kept.cards, a.order), ...(a.order?.quote ? {} : { quote: undefined }) } : {}), ...(!choosing && kept.ask ? { ask: kept.ask } : {}), ...(!choosing && kept.sums?.length ? { sums: kept.sums } : {}),
-      ...(a.show?.length ? { show: a.show } : {}), ...(a.care ? { care: { ...a.care, foot: L.careFoot } } : {}),
+      ...(a.show?.length ? { show: a.show } : {}), ...(a.near ? { near: true as const } : {}), ...(a.care ? { care: { ...a.care, foot: L.careFoot } } : {}),
       ...(a.opens === 'whatNow' ? { shows: { view: 'whatNow' as const, in: {} } } : a.opens === 'planned' && change ? { shows: { view: 'planned' as const, in: { change } } } : {}), ...(page ? { go: page } : {}), ...(leaving ? { leaving } : {}), ...(a.opens === 'could' ? { could: true as const } : {}),
       ...(a.uses.length ? { uses: a.uses } : {}), ...(of.length ? { of } : {}), ...(a.again ? { waits: waitsFor(why) } : {}), ...(a.provisional ? { provisional: true as const } : {}), ...(a.wish ? { wish: a.wish } : {}), ...(a.asksDose ? { asksDose: true as const } : {}), ...(a.beside ? { beside: true as const } : {}),
     };
@@ -180,6 +181,7 @@ export function turnsOf(o: Told): Turns {
 
   /** One fetch, however many wait for it. */
   /** The rules for a question about the records come when one is asked. Without them it is not read yet, and is read again later. */
+  const choices = () => import('./choices.ts').catch(() => { throw new NotRead('what weighs a choice did not come'); });
   const lookUp = () => import('./look-up.ts').catch(() => { throw new NotRead('the rules for looking up did not come'); });
   let coming: Promise<void> | undefined; const fetched = () => coming ??= (o.fetches ?? fillIndia)().catch(() => { throw new NotRead('the table did not come'); }).finally(() => { coming = undefined; });
   /**
@@ -187,12 +189,14 @@ export function turnsOf(o: Told): Turns {
    * beside which such words stand on record: a name, a thing to do, what was said last. When it does not come, nothing has been read.
    */
   const table = (id: Id, at: Parameters<typeof meOf>[3], ...texts: string[]): Promise<void> | undefined => (lacksIndia(texts.join('\n')) || lacksIndia(JSON.stringify(meOf(o, id, undefined, at))) ? fetched() : undefined);
+  /** Danger waits for no table: its words are known without one, also where a name on record would need it, and also when it never comes. */
+  const tableFor = (id: Id, text: string): Promise<void> | undefined => (dangerAtOnce(text) ? undefined : table(id, undefined, text));
   /** What was found on the way can hold such a word too, a line from last year. The rules stop there by themselves (`NoTable`), and it is read once more with the table, if nothing had been made of it. */
   async function wholly<T>(id: Id, work: () => Promise<T>): Promise<T> { try { return await work(); } catch (e) { if (!(e instanceof NoTable) || causes(o.ctx(), id).changed.length) throw e; await fetched(); return work(); } }
 
   async function answer(id: Id, text: string, from: Go | undefined, onStep?: (t: Turn) => void): Promise<Turn> {
     const old = get(id), here = from ?? replyOf(old)?.here; if (old && replyOf(old)?.state !== 'reading') return draw(id);                                  // the same id is one sentence: this is its answer
-    const c = o.ctx(), keep = blank(text), at = old?.when.start ? { day: old.when.day, now: old.when.start } : undefined, hit = sealed(text)[0];
+    const c = o.ctx(), keep = keepable(text), at = old?.when.start ? { day: old.when.day, now: old.when.start } : undefined, hit = secrets(text)[0];
     if (old && causes(c, id).changed.length) { finish(c, id); return draw(id); }                       // it was filed, and the app ended before the answer was written
     if (!old) o.change((x) => { x.s.commit(x.w.me, [{ id, act: 'said', by: x.w.me, via: 'said', text: keep, state: 'done', effects: [], when: { day: x.today, start: x.now }, reply: { state: 'reading', ...(isNoting(here) ? { here: here as unknown as string } : {}) } }]); });
     // A PIN and a code that works once are "code" to the reader, and no statement code. They are offered no place, whatever the page has room for.
@@ -200,14 +204,14 @@ export function turnsOf(o: Told): Turns {
     const show = (r: Partial<Reply>) => { const h = get(id); if (h && onStep) onStep(turnOf(o.ctx(), { ...h, reply: { ...h.reply, ...r } })); }; show({});
     const { hands, kept, why } = handsFor(id, here, at, show);
     const before = askedBy(o.ctx(at), id);
-    let r: Reply; try { const a = await wholly(id, () => turn(text, hands)); r = replyFor(id, a, kept, why.last); if (a.answers && before) over(before.id); write(id, r, a.keep); }
+    let r: Reply; try { const a = await wholly(id, () => turn(text, hands)); r = replyFor(id, a, kept, why.last); if (a.answers && before) over(before.id, a.state === 'care'); write(id, r, a.keep); }
     catch (e) { failedAt(id, e); if (causes(o.ctx(), id).changed.length) finish(o.ctx(), id); else if (e instanceof NotRead) write(id, { state: 'kept', waits: 'late', line: L.notReadYet }); else write(id, { state: 'kept', line: say('failed', {}, voice(c, text)) }); }                       // whatever went wrong, the words are kept and that is said
     return draw(id);
   }
   /** One question of a sentence is answered, and the next one takes its place under the same words. */
   const asksNext = (r: Reply, [{ pending, ...q }, ...left]: Asks[]): Reply => { r.state = 'asking'; r.question = { ...q, ...(left.length ? { next: left } : {}) }; if (pending) r.pending = pending; else delete r.pending; return r; };
   /** Its question was answered in the next sentence, so it neither rings nor stands on the day any more. */
-  const over = (id: Id) => { const { question: q, pending: _, ...rest } = replyOf(get(id)) ?? { state: 'done' as const }, r: Reply = rest; if (q?.next?.length) write(id, asksNext({ ...r, hour: true }, q.next)); else if (q) write(id, { ...r, state: 'done', line: r.line ?? say('noted', {}, voice(o.ctx(), get(id)?.text ?? '')), ...(q.rings ? { hour: true as const } : {}) }); };
+  const over = (id: Id, care?: boolean) => { const { question: q, pending: _, ...rest } = replyOf(get(id)) ?? { state: 'done' as const }, r: Reply = { ...rest, ...(care ? { hush: true as const } : {}) }; if (q?.next?.length) write(id, asksNext({ ...r, hour: true }, q.next)); else if (q) write(id, { ...r, state: 'done', line: r.line ?? say('noted', {}, voice(o.ctx(), get(id)?.text ?? '')), ...(q.rings ? { hour: true as const } : {}) }); };
   /** The plain answer for a sentence whose change stands and whose answer was never written. */
   const finish = (c: Ctx, id: Id) => { const all = causes(c, id).changed, change = all.at(-1)!.at; write(id, { state: 'done', change, counts: all.map((x) => x.at).filter((at) => deviceOf(at) === deviceOf(change)), line: say('noted', {}, { address: '', lang: 'en' }) }); };
 
@@ -228,7 +232,9 @@ export function turnsOf(o: Told): Turns {
       }
       caught.delete(id); const line = key === 'seal' ? held ? L.isSealed : L.sayAgain : L.numberGone; write(id, { state: 'done', line }); return { ok: true, line };
     }
-    if (r.weigh) return pickWay(h, r, key);
+    // The quiet way to the care page, beside "Kept", or "More than that" to the question about all of a medicine. Nothing is waited for, the words stay as they are, and nobody is told.
+    if (h.text && ((key === 'care' && r.near) || (r.state === 'asking' && r.question?.options.some((x) => x.key === key && (x as Option).care)))) { const { hands, kept } = handsFor(id, undefined, at, () => {}), page = replyFor(id, carePage(h.text, hands), kept, undefined, r); write(id, page); return { ok: true, ...(page.line ? { line: page.line } : {}) }; }
+    if (r.weigh) return pickWay(id, key);
     // Nobody will read it, and it need not stay a dead end: it becomes a task, with the day and the hour that can be read here.
     const task = key === 'task' && r.state === 'kept' && isHeld(h) && !!h.text;
     const option = r.question?.options.find((x) => x.key === key); if (!task && (!option || r.state !== 'asking')) return { ok: false };
@@ -239,12 +245,14 @@ export function turnsOf(o: Told): Turns {
     const { hands, kept, why } = handsFor(id, undefined, at, () => {}), a = await wholly(id, () => task ? asTask(h.text!, hands) : settle((since ? { ...option, deeds: since.deeds } : option) as Option, h.text ?? '', hands, r.change)), said = replyFor(id, a, kept, (option as Option | undefined)?.unread ?? why.last, r);
     // What the sentence had made before it asked stays part of its answer, with its Undo.
     // A question behind which nothing is filed yet keeps its place, and what waited comes after it: a Yes that opens it is not lost (#110).
-    let next = said.change || !r.change || began.get(id)?.over ? said : { ...said, change: r.change, ...(r.deeds ? { deeds: r.deeds } : {}), ...((option as Option | undefined)?.stands && r.line ? { line: r.line } : {}) }; if (r.question?.rings) next.hour = true; if (r.question?.next?.length) if (a.state === 'asking' && a.question && (a.question.pending?.need === 'time' || !a.change)) next.question = { ...next.question!, next: [...next.question!.next ?? [], ...r.question.next] }; else next = asksNext(a.question && !next.line ? { ...next, line: a.question.text } : next, r.question.next);
+    let next = said.change || !r.change || began.get(id)?.over ? said : { ...said, change: r.change, ...(r.deeds ? { deeds: r.deeds } : {}), ...((option as Option | undefined)?.stands && r.line ? { line: r.line } : {}) }; if (r.question?.rings) next.hour = true; if (r.near) next.hush = true; if (r.question?.next?.length) if (a.state === 'asking' && a.question && (a.question.pending?.need === 'time' || !a.change)) next.question = { ...next.question!, next: [...next.question!.next ?? [], ...r.question.next] }; else next = asksNext(a.question && !next.line ? { ...next, line: a.question.text } : next, r.question.next);
     write(id, next); back.delete(id); return { ok: true, ...(next.change ? { change: next.change } : {}), ...(next.line ? { line: next.line } : {}) };
   }
   /** What is chosen is what was drawn. If life has moved since, the choice is drawn again and nothing is written. */
-  function pickWay(h: Happening, r: Reply, key: string): Done {
-    const c = o.ctx(), w = r.weigh!, fs = futures(c, w), now = Math.min(r.at ?? 0, fs.length - 2); if (r.chosen) return { ok: false, line: L.alreadyChosen };
+  async function pickWay(id: Id, key: string): Promise<Done> {
+    // Looked up after the file has come: a second tap meanwhile finds what the first one chose.
+    const { cards, face, futures } = await choices(), h = get(id), r = replyOf(h); if (!h || !r?.weigh) return { ok: false };
+    const c = o.ctx(), w = r.weigh, fs = futures(c, w), now = Math.min(r.at ?? 0, fs.length - 2); if (r.chosen) return { ok: false, line: L.alreadyChosen };
     if (key === 'another') { const i = fs.length > 2 ? (now + 1) % (fs.length - 1) : now; write(h.id, { ...r, at: i, cards: cards(c, w, fs, i) }); return { ok: fs.length > 2 }; }
     const drawn = r.cards ?? [], card = drawn.find((x) => x.key === key), fresh = cards(c, w, fs, now); if (!card) return { ok: false };
     if (key === 'no') { write(h.id, { ...r, state: 'done', chosen: key, line: L.nothingChanges }); return { ok: true, line: L.nothingChanges }; }
@@ -281,15 +289,15 @@ export function turnsOf(o: Told): Turns {
     async answered(yes) { if (yes) { if (!spentToday) notBefore = 0; failed = 0; } hold();
       // "I did not understand it" is no answer to somebody who asked to be reminded.
       if (!yes) for (const h of recent(o.ctx()).filter((x) => isHeld(x) && x.when.day === o.ctx().today && reminds(x.text ?? '') && replyOf(x)?.state === 'kept')) await choose(h.id, 'task'); },
-    release() { if (!spentToday) notBefore = 0; const c = o.ctx(), yes = c.s.writes(CONSENT).at(-1), hs = recent(c).filter(isHeld); if (yes && hs.length) o.change((x) => { x.s.commit(x.w.me, hs.map((h) => ({ ...h, reply: { ...h.reply, waits: 'offline', yes } }))); }); },
-    say: (text, here, onStep, id) => run(id, () => { const wait = table(id, undefined, text); return wait ? wait.then(() => answer(id, text, here, onStep)) : answer(id, text, here, onStep); }), choose,
+    release() { if (!spentToday) notBefore = 0; const c = o.ctx(), yes = c.s.writes(CONSENT).at(-1), hs = recent(c).filter((h) => isHeld(h) && !hushed(h)); if (yes && hs.length) o.change((x) => { x.s.commit(x.w.me, hs.map((h) => ({ ...h, reply: { ...h.reply, waits: 'offline', yes } }))); }); },
+    say: (text, here, onStep, id) => run(id, () => { const wait = tableFor(id, text); return wait ? wait.then(() => answer(id, text, here, onStep)) : answer(id, text, here, onStep); }), choose,
     again(now) {
       if (now && !spentToday) { notBefore = 0; failed = 0; }
       // One is under way that began when there was no reason to try. What is new gets its turn after it.
       if (now && rereading) return rereading.then(() => this.again());
       hold(); rereading ??= (async () => {
         const all = recent(o.ctx());
-        for (const h of all.filter((x) => replyOf(x)?.state === 'reading')) await run(h.id, async () => { await table(h.id, undefined, h.text ?? ''); return answer(h.id, h.text ?? '', undefined); });
+        for (const h of all.filter((x) => replyOf(x)?.state === 'reading')) await run(h.id, async () => { await tableFor(h.id, h.text ?? ''); return answer(h.id, h.text ?? '', undefined); });
         if (o.may() && o.clock() >= notBefore) for (const { id } of all.filter((x) => waits(x) && !isHeld(x))) { const h = get(id); if (!h || !waits(h) || isHeld(h)) continue; begin(id); if (await readAgain(h).finally(() => { back.delete(id); began.delete(id); o.met(); })) { failed = 0; spentToday = false; } else { rest(replyOf(get(id))?.waits); break; } }
       })().finally(() => { rereading = undefined; }); return rereading;
     },
@@ -334,10 +342,10 @@ function meOf(o: Told, id: Id, here: Go | undefined, at: { day: Day; now: string
 /** The question that a short answer belongs to: the one just asked, or else the one hour of a medicine that is still open. */
 type AskedBy = { id: Id; pending?: Pending; change?: string; asks?: NonNullable<Me['asks']> };
 /** What a button can do here, and what only says how. A field that is on neither list was written by a newer Vidura. */
-const DOES = ['deeds', 'pending', 'undo', 'unread', 'gives', 'tablet', 'doseDay'] as const satisfies (keyof Option)[], HOW = ['stands', 'key', 'label', 'sure', 'which', 'instead', 'time'] as const satisfies (keyof Option)[];
+const DOES = ['deeds', 'pending', 'undo', 'unread', 'gives', 'tablet', 'doseDay', 'care', 'todays'] as const satisfies (keyof Option)[], HOW = ['stands', 'key', 'label', 'sure', 'which', 'instead', 'time'] as const satisfies (keyof Option)[];
 /** Every field of a button is on one of the two lists, or the types do not fit. */
 const known: ReadonlySet<string> = new Set<Exclude<keyof Option, (typeof DOES)[number] | (typeof HOW)[number]> extends never ? string : never>([...DOES, ...HOW]);
-const NEEDS: Record<Pending['need'], true> = { amount: true, day: true, who: true, time: true, what: true };
+const NEEDS: Record<Pending['need'], true> = { amount: true, day: true, who: true, time: true, what: true, many: true };
 /** A button that does nothing this version knows, and something that it does not. */
 const DEEDS: ReadonlySet<string> = new Set([...WRITES, 'plan_day', 'plan_week', 'address'] satisfies Deed['do'][]);
 /** Everything a deed can say here. A new meaning comes as a new field, so the types ask for each one, and a deed with any other is not done by halves (#97, proposal 047). */
@@ -374,48 +382,11 @@ const undone = (c: Ctx, at: string): boolean => c.s.undone(at);
 
 // ---- a choice
 
-/** What the question proposes, in the shape the arithmetic takes. Undefined: nothing in it has an hour, a price or a place on a day, so there is nothing to weigh. */
-function proposal(c: Ctx, q: Query): Weighing | undefined {
-  const w = q.when, what = q.what.replace(/^(to )?(go(ing)? (to|for|out (to|for))?|buy(ing)?|get(ting)?|do(ing)?|have|having)\s+/i, '').replace(/^(a|an|the)\s+/i, '').trim(), known = named(c, what.replace(SKIP, '').trim() || what, 'open').find((x) => !isDoseId(c.s, x.id)), t = known && c.s.find(known.id);
-  // The last door. The assistant has refused it already; nothing about a dose is weighed here either, whatever sentence or old answer asks for it.
-  if (!/\b(buy|order|collect|pick up|refill|fetch|get)\b/i.test(q.what) && meant(`${what} ${q.gloss ?? ''}`, medicinesOf(c), q.said).length) return undefined;
-  const plan = known && (happening(c, known.id) ?? c.s.between(c.today, addDays(c.today, 14)).find((h) => h.thing === known.id && h.state === 'planned' && (!w.day || h.when.day === w.day)));
-  if (SKIP.test(`${q.what} ${q.said}`) && plan) return { p: { label: 'Skip it', drop: [plan.id] }, flexible: false, no: 'Keep it', yes: ['Skip it'], what: known.name };
-  if (plan && (w.day || w.at) && /\b(move|shift|postpone|push|later|instead)\b/i.test(q.said)) { const m = moved(c, plan.id, w.day ?? plan.when.day, w.at)[0]; if (m && 'when' in m) return { p: { label: 'Move it', move: [{ id: plan.id, to: m.when }] }, flexible: false, no: 'Leave it', yes: ['Move it'], what: known.name }; }
-  // To leave out or double something that is not on record is no event of its own. "Skip Ecosprin" once became a plan with a price.
-  if (!plan && !q.money && (/^(skip|cancel|miss|drop|leave out|double|stop)\b/i.test(what) || new RegExp(`\\b(skip|cancel|miss|drop|double|stop)(ping)? (my |the |tonight's |today's )?${what.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'iu').test(q.said))) return undefined;
-  if (!w.day && !w.at && !w.week && !q.money && !t?.minutes) return undefined;
-  const name = upper(q.who && !what.toLowerCase().includes(q.who.name.toLowerCase()) ? `${what} with ${upper(q.who.name)}` : what), day = w.day ?? w.week ?? c.today, buying = !!q.money && !w.at && !w.part && (!w.day || w.day === c.today) && !OUT.test(name), until = w.at && w.untilAt ? mins(w.untilAt) - mins(w.at) : 0, minutes = until > 0 ? until : until < 0 ? until + 1440 : t?.minutes ?? usual(name);
-  const spend = q.money ? { spend: q.money.minor, unit: q.money.currency, ...fromAccount(c, q.money.currency) } : {}, late = w.part === 'evening' || w.part === 'night' || (w.at ?? '') >= '17:00', yes = buying ? 'Buy it' : OUT.test(name) || late ? 'Go' : 'Do it', no = buying ? 'Leave it' : yes === 'Go' ? late ? 'Stay in' : 'Not this time' : 'Not now';
-  const money = q.money ? { spend: { n: q.money.minor, unit: q.money.currency } } : {}, base = { no, yes: [yes], what: name, ...money };
-  if (buying) return { ...base, p: { label: yes, add: [{ name, ...spend, when: { day } }] }, flexible: false };
-  if (w.at) return { ...base, p: { label: yes, add: [{ name, minutes, ...spend, when: { day, start: wall(day, w.at), minutes } }] }, flexible: false };
-  // No hour was said. The first hour of that part of the day that costs least is taken, and the card shows which.
-  const hours = ({ morning: ['10:00', '09:00', '11:00', '08:00'], afternoon: ['14:00', '13:00', '15:00', '16:00'], evening: ['19:30', '19:00', '18:30', '20:00'], night: ['20:00', '19:30', '21:00'] })[w.part ?? (OUT.test(name) ? 'evening' : 'morning')].map((h) => wall(day, h)).filter((h) => h > c.now); if (!hours.length) return undefined;
-  const p = (start: string): Proposal => ({ label: yes, add: [{ name, minutes, ...spend, when: { day, start, minutes } }] }), tried = hours.map((h) => ({ h, f: ways(c.w, p(h))[0] })).sort((a, b) => +b.f.fits - +a.f.fits || a.f.costs.length - b.f.costs.length)[0];
-  return { ...base, p: p(tried.h), flexible: true };
-}
-const fromAccount = (c: Ctx, unit: string): { from?: Id } => { const a = c.s.things().find((t) => t.line?.kind === 'account' && t.line.unit === unit && !t.with); return a ? { from: a.id } : {}; };
-/** Every way there is, cheapest question first, and staying as the last one. */
-function futures(c: Ctx, w: Weighing): Future[] {
-  const world: World = c.w, all = ways(world, w.p, { flexible: w.flexible }), last = all.at(-1)!, name = w.p.drop ? [{ k: 'without' as const, name: w.what }] : last.costs;
-  // Leaving things as they are costs nothing. Not going costs the thing itself.
-  return [...all.slice(0, -1).map((f) => w.p.drop ? { ...f, costs: f.costs.length ? f.costs : name } : f), { ...last, label: w.no, costs: w.p.add ? last.costs : [] }];
-}
-const cards = (c: Ctx, w: Weighing, fs: Future[], i: number): FutureCard[] => [futureCard(c, fs[i], 'yes', { label: i ? fs[i].label : w.p.label, button: w.yes[0] }), futureCard(c, fs.at(-1)!, 'no', { label: w.no, other: fs[i] })];
-/** A fact with its value in it, for the page that shows what an answer used. The model gets the value as a stand-in. */
-const factIn = (c: Ctx, f: Weighed['facts'][number]): string => f.text.replace(`{${f.id}}`, f.value ? 'n' in f.value ? c.f.amount(f.value.n, f.value.unit) : `${tonight(f.value.at, c.today) && f.value.at > c.now ? 'tonight' : c.f.day(f.value.at <= c.now ? livedOn(c.w, f.value.at) : f.value.at.slice(0, 10), { from: c.today })}${f.value.at.length > 10 ? `, ${c.f.clock(f.value.at)}` : ''}` : '');
-/** The records a way is named after. */
-const costFrom = (w: Weighing, k: Future['costs'][number]): Id[] => 'id' in k ? [k.id] : 'account' in k ? [k.account] : [...w.p.move?.map((m) => m.id) ?? [], ...w.p.drop ?? []];
-const waysFrom = (w: Weighing, fs: Future[]): Id[] => fs.flatMap((f) => [...f.costs.flatMap((k) => costFrom(w, k)), ...f.lines.map((l) => l.id), ...f.does.map((h) => h.id), ...f.does.flatMap((h) => h.thing ?? [])]).concat(w.p.move?.map((m) => m.id) ?? [], w.p.drop ?? []);
-function weighed(c: Ctx, w: Weighing, fs: Future[], i: number): Weighed { const go = fs[i], no = fs.at(-1)!, x = facts(go, no, unitIn(c.s)), costs = [...weighty(go.costs), ...weighty(no.costs)], of = Object.fromEntries(x.facts.map((f, n) => [f.id, costFrom(w, costs[n])])), body = weighty(go.costs).some((k) => 'id' in k && c.s.find(k.id)?.page === 'body'); return { facts: x.facts, ways: x.ways, of, ...(body ? { tender: true } : {}) }; }
 /** The costs in the order the answer put them. F3 is the third cost of a yes; the costs of a no are numbered after them. */
 function inOrder(cs: FutureCard[] | undefined, order: Answer['order']): FutureCard[] | undefined {
   if (!cs || !order) return cs; const n = cs[0].costs.length, by = (card: FutureCard, ids: string[], from: number): FutureCard => { const at = ids.map((x) => card.costs[+x.slice(1) - 1 - from]).filter(Boolean); return { ...card, costs: [...new Set([...at, ...card.costs])] }; };
   return [by(cs[0], order.yes, 0), by(cs[1], order.no, n)];
 }
-/** Two drawings of one choice are the same when their rows, costs and lines are, in any order of costs. */
-const face = (cs: FutureCard[]): string => JSON.stringify(cs.map((x) => [x.key, x.label, x.day.map((r) => [r.name, r.time]), x.costs.map((k) => k.text).sort(), x.lines.map((l) => [l.id, l.after])]));
 const past = (c: Ctx, w: Weighing): boolean => { const at = w.p.add?.[0]?.when; return !!at && (at.start ? at.start < c.now : at.day < c.today); };
 function chosenLine(c: Ctx, said: string, w: Weighing, f: Future): string {
   // What moved stands in the list. Whom nobody told stands nowhere, so that is what is said.

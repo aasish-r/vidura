@@ -11,10 +11,10 @@ import type { Ctx } from './views/types.ts';
 
 export interface Hit { r: Rec; at: Day; from: Found['from']; text: string; fold: string; day: Day; score: number }
 export const dayOf = (c: Ctx, r: Rec): Day => isThing(r) ? r.made ? livedOn(c.w, r.made) : c.today : r.when.day;
-/** What may be found. Words that brought up the care page are never quoted back, and what a person only asked is not something they told. */
+/** What may be found. Words that brought up the care page are not among the records that come here (hush.ts). What a person only asked is not something they told. */
 function kindOf(r: Rec): Hit['from'] | undefined {
   if (r.gone || r.sealed) return undefined;
-  if (!isThing(r)) return r.act === 'said' ? (r.reply?.state === 'care' || r.text?.trim().endsWith('?') ? undefined : 'said') : r.act === 'reading' || r.act === 'answer' ? undefined : r.text ? 'record' : undefined;
+  if (!isThing(r)) return r.act === 'said' ? (r.text?.trim().endsWith('?') ? undefined : 'said') : r.act === 'reading' || r.act === 'answer' ? undefined : r.text ? 'record' : undefined;
   if (r.role === 'known' && r.state === 'dropped') return undefined;            // replaced or taken back: history, and never used
   return r.role === 'note' ? 'note' : r.role === 'known' ? 'known' : ['question', 'service', 'side', 'card'].includes(r.role) ? undefined : 'record';
 }

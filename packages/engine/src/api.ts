@@ -78,7 +78,11 @@ export interface Turn {
   shows?: { view: 'changed' | 'planned'; in: { change: string } } | { view: 'whatNow'; in: Record<string, never> };
   go?: Go;                        // the page a sentence asked for: "what do you know about me"
   quote?: { intro: Text; words: Text; go?: Go };                        // the person's own words after the last choice like this one
-  care?: { stay: Text; danger: Text; calls: { name: Text; tel: string; note?: Text }[]; foot?: Text };   // state `care`: who to call. Fixed words, never from a model
+  /** Beside "Kept": the way to the care page. Send `choose` with the key `care`. */
+  near?: Text;
+  /** Said in a bad moment: it stands in no list, and its page is there only while it is open. The page says when it is left: `putAway`. */
+  apart?: true;
+  care?: { /** The emergency number first, and nobody else to call. */ now?: true; stay: Text; danger: Text; calls: { name: Text; tel: string; note?: Text }[]; foot?: Text };   // state `care`: who to call. Fixed words, never from a model
   mayRing?: true;                 // the question about the hour of a medicine is to ring here. A device that cannot ring says so under it
   ringsOff?: true;                // the line says that notifications are off on this phone. The way to its settings belongs under it
   provisional?: true;             // read without a model; will be read again
@@ -122,6 +126,7 @@ export type Command =
   | { do: 'holdBack' }                                           // the answer that would go next stays here
   /** A line to the people who make Vidura. Without `sure` nothing goes: `shown` is what would. With it, exactly these words go. */
   | { do: 'tell'; kind: 'wish' | 'word'; words: string; sure?: true }
+  | { do: 'putAway'; turn: Id }                                  // the page of an answer with `apart` was left. Nobody comes back to it
   | { do: 'readOlder' }                                          // the sentences of `Status.older`
   | { do: 'export'; as?: 'page' | 'data' }                       // page: to read in any browser. data: the same records for another program, with the files that were handed over
   | { do: 'leaveHere'; without?: true }                      // this device alone lets go of everything. Not while it is the only way in, and not before all of it is in the locked copy

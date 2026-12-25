@@ -6,7 +6,6 @@ import { title } from '../commands.ts';
 import { spoken, upper } from '../format.ts';
 import { L } from '../lines.ts';
 import { best, type Hit, search } from '../look.ts';
-import { replyOf } from '../reply.ts';
 import type { NoteViews } from '../views/notes.ts';
 import type { Ctx, Impl } from '../views/types.ts';
 import { asideWords } from './bell.ts';
@@ -25,8 +24,7 @@ const rest = (n: Thing): string => { const text = (n.text ?? '').trim(), first =
 export const noteViews: Impl<NoteViews> = {
   notes(c, { filter }) {
     const all = c.s.things('note').filter((t) => !t.with), shelves = new Map(all.map((n) => shelf(c, n)).filter((x) => !!x).map((x) => [x.key, x.name]));
-    // What brought up the care page stays on its day, and is not put in front of anyone here.
-    const words = [...c.s.haps()].filter((h) => h.act === 'said' && h.by === c.w.me && !!h.text?.trim() && onlyWords(c, h) && replyOf(h)?.state !== 'care');
+    const words = [...c.s.haps()].filter((h) => h.act === 'said' && h.by === c.w.me && !!h.text?.trim() && onlyWords(c, h));
     const noted = (n: Thing) => {
       const p = c.s.find(n.parent), s = shelf(c, n), fs = files(c, n.id), photos = fs.filter((x) => x.file?.type.startsWith('image/')).length, text = rest(n), task = p?.role === 'task' ? L.onTask(p.name) : undefined;
       return { id: n.id, day: n.made ? shortDate(c, livedOn(c.w, n.made)) : '', title: n.name, ...(text ? { text: text.length > 160 ? `${text.slice(0, text.lastIndexOf(' ', 160))}…` : text } : {}), mark: [s && s.key !== 'tasks' ? s.name : undefined, task, !fs.length ? undefined : photos === fs.length ? c.f.count(photos, 'photo', 'photos') : c.f.count(fs.length, 'file', 'files')].filter(Boolean).join(', ') || (outsider(c, n) ? L.sharedWithYou : L.aNote), own: false, go: { to: 'note' as const, id: n.id } };

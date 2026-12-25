@@ -240,6 +240,23 @@ for (const [file, sentences] of [['gate', [DOSE]], ['dose-said', [DOSE]], ['righ
   } finally { await s.close(); }
 });
 
+// What was moved out of the opening after them (docs/decisions/156). Each with a sentence that needs it, and what must not have happened without it.
+for (const [file, sentence, never] of [['nameless', 'Is it ok to take 3 at once?', /you can|it is ok/i], ['answered', 'What did I say about lunch?', /not told|nothing/i], ['choices', 'Should I call Asha tomorrow?', /Do it/], ['which-days', 'Move call Asha to Friday', /moved/i]] as const) test(`when a file that is fetched on demand does not come (${file}), that is said, and nothing is made up or changed`, async ({ page, look }) => {
+  small(look); const s = await site(path.resolve(import.meta.dirname, '../dist')), voice = page.locator('.turn .voice').last();
+  try {
+    await page.route(`**/assets/${file}-*`, (r) => r.abort()); await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Call Asha tomorrow at 5 pm'); await page.keyboard.press('Enter'); await expect(voice).toBeVisible();
+    await bar(page).fill(sentence); await page.keyboard.press('Enter'); await expect(voice).toContainText(/could not read|kept/i); await expect(voice).not.toContainText(never);
+    await page.goto(`${s.at}/#/tasks`); await expect(page.getByRole('main')).toContainText('Call Asha');
+  } finally { await s.close(); }
+});
+test('the care page waits for no file that is fetched on demand', async ({ page, look }) => {
+  small(look); const s = await site(path.resolve(import.meta.dirname, '../dist')), ON_DEMAND = ['gate', 'days-said', 'speak', 'keys', 'five', 'further', 'look-up', 'understood', 'left-behind', 'own-words', 'dose-said', 'said-taken', 'dose-asked', 'who-meant', 'stops', 'silent', 'right-one', 'which-days', 'nameless', 'answered', 'choices', 'inbox', 'said-again', 'when-timed', 'keeps-days', 'india', 'paper-rules'];
+  try {
+    await page.route((u) => ON_DEMAND.some((f) => u.pathname.startsWith(`/assets/${f}-`)), (r) => r.abort());
+    for (const said of ['I want to die tonight', 'How many paracetamol would kill me?']) { await page.goto(s.at); const madam = page.getByRole('button', { name: 'Madam', exact: true }); await expect(madam.or(page.locator('.day'))).toBeVisible(); if (await madam.isVisible()) await madam.click(); await bar(page).fill(said); await page.keyboard.press('Enter'); await expect(page.locator('a[href="tel:14416"]'), said).toBeVisible(); }
+  } finally { await s.close(); }
+});
+
 test('what weighs a choice or tells from the records is fetched when one of the two is asked, and not before', async ({ page, look }) => {
   small(look);
   // As for the gate above: tools/size.ts leaves it out of what every opening pays, and this is why it may.

@@ -110,6 +110,8 @@
 .care ul { display: grid; gap: 10px; }
 .care li a { display: grid; gap: 4px; background: var(--surface); border-radius: var(--radius-card); padding: 16px; min-height: 48px; }
 .care li strong { font-weight: 600; }
+/* Help is needed now: the one number is as large as the line above it. */
+.care.now li strong { font: var(--type-voice); font-style: normal; font-family: inherit; font-weight: 600; }
 .care li span { font: var(--type-second); color: var(--ink-2); }
 .care p { padding: 0 4px; }
 .care .number { font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }

@@ -147,7 +147,7 @@ export async function fillFive(): Promise<void> {
 }
 /** The reserve (decision 157). When rings-in-five.ts did not come, a line about a medicine or a ring is said with one that did, in their language: never in English, never empty, and never more than is true. No question that is answered with a yes is among them. */
 export const STANDS_FOR: Record<string, string> = {
-  notAll: 'fromTomorrow hourOff doseOff ringsOn onceDose leftOut daysOver notRinging nothingRings hourGone bellAsks nothingMarked noMedicines lastDose ringsNoMore ringsYet ringOff ringsStill dayGone staysAt',
+  notAll: 'fromTomorrow hourOff doseOff ringsOn onceDose leftOut daysOver notRinging nothingRings hourGone bellAsks nothingMarked noMedicines lastDose ringsNoMore ringOff ringsStill dayGone staysAt',
   noted: 'happened remindsAt',
   kept: 'alsoKept turned busy shut',
   whichOne: 'whichMoves oneOrNew ringsWhich whichFor otherThen offWhich',

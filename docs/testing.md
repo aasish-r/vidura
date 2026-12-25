@@ -38,6 +38,8 @@ What counts is the tree, not the commit. A team that closes has the newest `main
 
 **The Mac** is `macos-26-intel`, a standard machine, free for public repositories. On 22 December the arm64 ones came for 8 of 20 jobs, and GitHub gave the others up after a quarter of an hour. The Intel one came for 7 of 7 within seconds to a few minutes (the last of six at once waited until another was free) and was green each time; it works 8 to 18 minutes. `macos-15-intel` comes as quickly, but its simulated iPhone did not open our page. `engine.yml`, started by hand on a team's branch, asks for the Mac only when the branch changed what lies between the engine and the browser's files since it left `main` (the list is in the workflow). After a push to `main` it runs when that part was changed, and before anything goes online it is a must. To have it anyway: `-f mac=true`. **When GitHub ends its Intel Macs:** back to `macos-latest`, and only then a way to ask again by itself when none came.
 
+**The iPhone app** (`ios.yml`) is built and tried in a simulated iPhone on that same Mac, and is started by hand only: `gh api -X POST repos/aasish-r/vidura/actions/workflows/ios.yml/dispatches -f ref=<branch>`. No push starts it, so it takes no Mac from another team. The app itself is on its way (#139).
+
 A run on `main` is not cut off by the next push. The one after it waits, and only the newest of those that wait is run.
 
 The lead compares: when the tree that would be joined is the tree that was tested, the join is a fast-forward, its last commit says `[skip ci]`, and only what the machine could not do is started by hand. When it is another tree, because somebody else joined meanwhile, everything runs once. Three times two branches that were green alone were red together.

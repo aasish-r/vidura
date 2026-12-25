@@ -133,11 +133,6 @@ function among(c: Ctx, q: Pick<Query, 'said' | 'what'> & { money?: unknown }, wh
   const all = (k: 'warn' | 'lifted' | 'ids'): string[] => [...new Set(told.flatMap((x) => x.n[k]))], twins = told.find((x) => x.n.twins)?.n.twins, likely = told.some((x) => x.n.likely), whole = told.filter((x) => x.n.warn.length), beside = !likely && whole.length > 0 && whole.every((x) => x.n.beside), idle = beside && whole.every((x) => x.n.beside === 'idle');
   return { warn: all('warn'), lifted: all('lifted'), ids: all('ids'), asked: told.some((x) => x.n.asked), ...(twins ? { twins } : {}), ...(likely ? { likely: true as const } : {}), ...(beside ? { beside: idle ? 'idle' as const : 'said' as const } : {}), ...(told.some((x) => x.n.inside) ? { inside: true as const } : {}), others: told.filter((x) => !x.n.warn.length && !x.n.lifted.length).map((x) => ({ ...(x.g.self ? {} : { who: x.g.names[0] }), look: !!x.n.look })) };
 }
-/** A warning was told, and a medicine it names rings already, for the one it was told of (#123). Which ones: that they ring on is said, and whether they stop is the person's to say. */
-export function ringsStill(c: Ctx, said: string, who: Id | undefined, rings: { id: Id; name: string }[]): Id[] {
-  const part = said.split(/[.;!?\n]+\s*|\s(?:and|aur) (?=(?:i|my|remind|take|call|please)(?!\p{L}))/iu).filter((p) => warns(p) && !lifts(p)).join(' '); if (!part || askish(said)) return [];
-  const of = ownersOf(c, part, '', who), words = stuff(part); return rings.filter((m) => { const t = c.s.find(m.id), about = t && isThing(t) ? t.about ?? c.w.me : c.w.me, name = about === c.w.me ? '' : c.s.find(about)?.name ?? ''; return (of.includes(about) || (about === c.w.me && of.includes('any'))) && stuff(m.name, name).some((w) => !KIND.test(w) && w !== 'oil' && words.some((y) => w === y || (Math.min(w.length, y.length) > 3 && (y.startsWith(w) || w.startsWith(y))))); }).map((m) => m.id);
-}
 /** Somebody who is asked about and whom nobody has on record. */
 const stranger = (said: string): string | undefined => [...said.matchAll(/(?<=\p{L}[\p{L}'’]* )\p{Lu}\p{Ll}+/gu)].map((m) => m[0]).find((w) => !NO_NAME.test(w));
 const AND = /(\p{Lu}[\p{L}\p{M}]+)(?=(?:,| and| or| aur| ya| y| o| e| et| ou| und| oder| &) \p{Lu}\p{Ll})|(?<=\p{Lu}[\p{L}\p{M}]+(?:,| and| or| aur| ya| y| o| e| et| ou| und| oder| &) )(\p{Lu}[\p{L}\p{M}]+)/gu;

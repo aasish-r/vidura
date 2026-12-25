@@ -1,6 +1,6 @@
 # 158. What somebody must not have is said wherever a thing is filed, for oneself too
 
-Held by: `packages/engine/test/must-not.test.ts` "whichever road filed it", "loses no warning, for oneself", "no needless warning", "by its own part of the sentence", "stays when the question is answered", "a warning told after the medicine rings", "are warnings, and pets, a car"
+Held by: `packages/engine/test/must-not.test.ts` "whichever road filed it", "loses no warning, for oneself", "no needless warning", "by its own part of the sentence", "stays when the question is answered", "the allergy stands whatever is said", "are warnings, and pets, a car"
 
 **Choice.** Proposal 064. "I am allergic to penicillin", then "Take Penicillin every day at 8 pm": it was filed and rang, and nothing was said. Now the medicine is filed as before (rule 9: Vidura judges nothing), and what was told stands beside it, word for word.
 
@@ -10,7 +10,7 @@ Held by: `packages/engine/test/must-not.test.ts` "whichever road filed it", "los
 - **It stands with what was done, and not with the question.** A question goes when it is answered, and "Is Penicillin a medicine?" took the warning with it.
 - **The first sentence of a day has words of its own,** and they took the place of a warning that stood before the answer. They no longer do.
 
-**The other way round** (25 December 2026, #123). Aspirin rings at eight, and then "I am allergic to aspirin" is told. It is remembered, and beside it stands "Aspirin rings at 20:00, as before. Tell me if it should stop." Only for the one the warning is told of. Nothing is stopped and nothing is advised: whether it stops is theirs to say.
+**The other way round** (25 December 2026, #123). Aspirin rings at eight, and then "I am allergic to aspirin" is told: how it is answered stands in proposal 067. "Stop it" after that answer is the tablet it named, and never the allergy that was told just before it. That had taken the allergy away and left the tablet ringing.
 
 "I am not allowed ..." and "My doctor told me not to take ..." are warnings beside a food or a medicine, and only there: people are as often not allowed pets. Of 47,006 texts in our sets none is judged differently.
 

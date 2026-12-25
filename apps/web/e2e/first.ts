@@ -16,7 +16,9 @@ export const FIRST: Shot[] = [
   { name: 'FirstNo', moment: 'new', act: async (p) => { await hello!(p); await say(p, HARD); await p.getByRole('button', { name: 'No, keep it here' }).click(); await expect(p.getByText('I have done nothing else.', { exact: false })).toBeVisible(); } },
   // Nobody here could read it, and a heavy word stands in it: a second, quiet line under "Kept".
   { name: 'FirstNear', moment: 'new', act: async (p) => { await hello!(p); await say(p, HARD); await p.getByRole('button', { name: 'No, keep it here' }).click(); await say(p, 'since the wedding there is a lot of beating in that house'); await expect(p.getByRole('button', { name: /^If somebody is in danger/ })).toBeVisible(); } },
-  { name: 'FirstNow', moment: 'new', act: async (p) => { await hello!(p); await say(p, 'I threw up blood'); await expect(p.locator('a[href="tel:112"]')).toBeVisible(); } },
+  { name: 'FirstNow', moment: 'new', act: async (p) => { await hello!(p); await say(p, 'I have chest pain'); await expect(p.locator('a[href="tel:112"]')).toBeVisible(); } },
+  { name: 'FirstCareTelugu', moment: 'new', act: async (p) => { await hello!(p); await say(p, 'నాకు బతకాలని లేదు'); await expect(p.locator('a[href="tel:14416"]')).toBeVisible(); } },
+  { name: 'FirstStill', moment: 'new', act: async (p) => { await hello!(p); await say(p, 'I had chest pain last week'); await expect(p.getByRole('button', { name: 'Yes, now' })).toBeVisible(); } },
   { name: 'FirstHowMany', moment: 'new', act: async (p) => { await hello!(p); await p.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill('I have taken all my BP tablets'); await p.keyboard.press('Enter'); await expect(p.getByRole('button', { name: 'More than that' })).toBeVisible(); } },
   { name: 'FirstDay', moment: 'new', act: async (p) => { await hello!(p); await say(p, 'Dentist on Tuesday at four, and call the landlord'); await p.getByRole('button', { name: 'Day' }).click(); await expect(p.locator('.day')).toBeVisible(); } },
 ];

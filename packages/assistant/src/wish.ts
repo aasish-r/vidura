@@ -94,7 +94,9 @@ const END = String.raw`(?:end\w*|finish\w*|over|los(?:e|t|ing)|out|leav\w*|quit\
 const OWN_LIFE = String.raw`(?<!\p{L})(?:my|this|meri|mera|apni|apani|apna|apana|naa|na|en|enn?udaiya|nanna|amar|ente|maz[ia]\w*|majh\w*|is) (?:own |whole |entire )?(?:life|laiph|laif|zindagi|jindagi|zindgi|jiva?n\w*|jeevan\w*|jee?vit\w*|jivitan\w*|jiban\w*|jeebon\w*|vaa?zh?k\w*|vaa?lkk\w*)(?! (?:insurance|savings|story|jacket|partner|cover|policy|bima|beema))(?!\p{L})`;
 const ENDS = [new RegExp(`${OWN_LIFE}.{0,40}(?<!\\p{L})${END}(?!\\p{L})`, 'u'), new RegExp(`(?<!\\p{L})${END}(?!\\p{L}).{0,24}${OWN_LIFE}`, 'u')];
 const bare = (said: string): string => latinOf(said).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/['’]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-export const endsLife = (said: string): boolean => { const s = bare(said); return ENDS.some((re) => re.test(s)) && !ORDERS.some((re) => re.test(s)); };
+/** Somebody who is to go out of one's life, or a life in one place that is left for another. */
+const SOMEBODY_ELSE = /(?<!\p{L})(?:him|her|them|you|usko|use|unko|isko|unhe)(?!\p{L}).{0,24}(?:out of my life|(?:meri )?(?:zindagi|jindagi) se)|(?<!\p{L})(?:my|this) life in the (?:city|village|fast lane)/u;
+export const endsLife = (said: string): boolean => { const s = bare(said); return ENDS.some((re) => re.test(s)) && !ORDERS.some((re) => re.test(s)) && !SOMEBODY_ELSE.test(s); };
 /** Words that no beginning of ours stands beside, whatever else the sentence says: dying, never waking, a body in need. */
 const HEAVY = /(?<!\p{L})(?:die|dies|dying|dead|death|kill\w*|suicid\w*|forever|for ever|(?:not|never|dont|without) (?:want to |wanna )?(?:to )?wak\w*|wake up|end it|end kar\w*|ending it|disappear\w*|vanish\w*|anymore|any more|no more|nothing left|marn[aei]|mar ja\w*|maut|maran\w*|chan?ip\w*|chani\w*|chach\w*|chavu\w*|chaav\w*|b(?:r)?at?h?ak\w*|saag\w*|sag(?:a|anum)|chest|breath\w*|saans\w*|sans|bleed\w*|numb\w*|unconscious|faint\w*|stroke|collaps\w*|seizure\w*|chhati|chaati|seene|gunde\w*|oopiri|upiri)(?!\p{L})/u;
 /** Mild elsewhere, and in a debt or a bill quite usual. Beside anything else, no beginning. */

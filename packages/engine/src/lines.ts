@@ -1,5 +1,6 @@
 // Every sentence the engine's views say by themselves, in one place, until packages/assistant/src/lines.ts holds them.
 // Voice: docs/design/voice.md. `a` is the address with its comma (", madam") or nothing. It is left out on health, money trouble and mistakes.
+import { COMMON_PLACE } from '@vidura/assistant/remind';
 import { inWords, upper } from './format.ts';
 
 export const to = (address: string): string => address ? `, ${address}` : '';
@@ -47,6 +48,7 @@ export const L = {
     here: (month?: string) => month ? `Your statement for ${month} is here.` : 'A statement is here.', shall: 'Shall I file it?',
     already: 'I have this paper already.', nothingKept: 'Then I have kept nothing from it.', noSum: 'This statement does not add up on my reading, so I have kept only the total and the due date.',
     rows: (rows: string[], more: number) => `${rows.length === 1 && !more ? 'This line on it I could not read' : `${upper(inWords(rows.length + more))} lines on it I could not read, such as`}: ${rows.map((r) => `"${r}"`).join(' and ')}.`,
+    unreadable: 'I could not read this paper. It is kept as a file.',
     notRead: 'I have kept the file, but I could not read it.',
     /** Kept, and what is in it was not read. That is said, and so is what would have been read. */
     kept: (name: string, is: 'text' | 'picture' | 'file') => `I have kept ${name}. ${is === 'picture' ? 'It is a picture, and I cannot read what is in one.' : 'I could not read what is in it.'} What I can read is a statement of a bank, a card or a payment app${is === 'text' ? '' : ', as a PDF with text in it'}.`, again: 'I no longer have that paper open. Hand it over once more.', noReader: 'I cannot read papers here.',
@@ -146,6 +148,12 @@ export const L = {
   lastDayToday: 'Today is the last day.',
   // what rings. A locked phone shows these to anyone: never a name, an illness or an amount
   tablets: (n: number, at: string, all: boolean) => `${n === 1 ? (all ? 'Tablet' : 'Medicine') : `${upper(inWords(n))} ${all ? 'tablets' : 'medicines'}`}, ${at}`,
+  /** A ring by a place claims nothing about where somebody is: a notice can be read by whoever stands beside them. */
+  place: { early: { come: 'For when you are back.', go: 'For when you leave.', there: 'For when you are there.' }, byHour: (at: string, on: 'come' | 'go' | 'there') => `It is ${at}. I have not noticed you ${on === 'come' ? 'coming back' : on === 'go' ? 'leaving' : 'there'}.`, or: { come: 'or when you are back', go: 'or when you leave', there: 'or when you are there' }, still: { come: 'Still when I am back', go: 'Still when I leave', there: 'Still when I am there' } },
+  /** Before Android's own question. What leaves, to whom, and what is not kept. No promise about what Google does with it: nobody says. */
+  whyPlace: 'To notice this while Vidura is closed, your phone has to allow your location all the time. Google\'s location service on it is given a circle around the place. I keep where the place is, never where you have been.',
+  giveAllPlaces: 'Where your places are stands in them too, and the name of a Wi-Fi if you gave one.',
+  placeKnown: (name: string) => `Noted. I know ${!COMMON_PLACE.test(name) ? name : /^home$/i.test(name) ? 'home' : `${/^(?:room|hostel|flat)$/i.test(name) ? 'your' : 'the'} ${name.toLowerCase()}`} now.`,
   reminder: (at: string) => `A reminder, ${at}`, oneAnswer: 'One thing needs an answer', oneEnds: 'One thing has its last day today', paid: 'I have paid it',
   hour: {
     which: (at: string, a: string, b: string) => `You asked me to remind you at ${at}. ${upper(a)} or ${b}?`, times: 'You asked me to remind you. At what times?',

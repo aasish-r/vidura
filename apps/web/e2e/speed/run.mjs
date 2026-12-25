@@ -10,7 +10,7 @@ import { FAIR, judge, middle, MOST_SLOWER } from './judge.ts';
 const PORT = 4175, AT = `http://localhost:${PORT}`, TIMES = 5, SLOWER = Number(process.env.SLOWER ?? 4), RECORDS = Number(process.env.RECORDS ?? 50_000);
 const LOOK = { viewport: { width: 390, height: 844 }, hasTouch: true, locale: 'en-IN', timezoneId: 'Asia/Kolkata', reducedMotion: 'reduce', serviceWorkers: 'block' };
 /** What is promised, for the slowest of five, and for the first day after an opening also for the middle one. Where each comes from, and what changed when: docs/decisions/073-how-speed-is-measured.md. */
-const MOST = { opening: 1000, oneOfFive: 1500, small: 1000, tick: 100, sentence: 250, cold: 600, answer: 1000, early: 3000, memory: 250 };
+const MOST = { opening: 1000, oneOfFive: 1500, small: 1000, tick: 100, sentence: 250, cold: 600, answer: 1000, early: 3000, earlyOne: 4500, memory: 250 };
 /** The fixed work that every figure is judged beside (judge.ts): a sum, and SQLite as delivered over a table that never changes. Nothing of Vidura is in it.
  *  It was our own opening with 300 records once, and then a slower opening made every machine look slow. If the SQLite in packages/engine/vendor is replaced, the number in judge.ts is measured again. */
 const YARD = path.resolve(import.meta.dirname, '../../../../packages/engine/vendor');
@@ -131,7 +131,8 @@ try {
   say(`Chromium, ${SLOWER} times slower: a tick`, ticks, 'ms', MOST.tick);
   say(`Chromium, ${SLOWER} times slower: the first sentence`, sentence, 'ms', MOST.sentence);
   say(`Chromium, ${SLOWER} times slower: a sentence is answered`, answered, 'ms', MOST.answer);
-  say(`Chromium, ${SLOWER} times slower: one said as the day appears`, early, 'ms', MOST.early);
+  const said = `Chromium, ${SLOWER} times slower: one said as the day appears`; console.log(`${said}: ${early.map((x) => Math.round(x)).join(', ')} ms`);       // judged like the opening it falls into
+  say(`${said}, the middle of five`, [middle(early)], 'ms', MOST.early); say(`${said}, the slowest of five`, [Math.max(...early)], 'ms', MOST.earlyOne);
   say('Chromium: the engine, after opening and after a tick', memory, 'MB', MOST.memory);
   say('Chromium: the most its whole process ever took', process_, 'MB');
   // WebKit draws here without a graphics card. With an empty cache of its drawing library the first visits take up to half a second, with a filled one a few

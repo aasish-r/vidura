@@ -12,7 +12,7 @@ A made-up life of 50,000 records, in Chromium whose processes are stopped three 
 | A tick drawn | 100 ms |
 | The first sentence drawn, also in WebKit at its own speed | 250 ms |
 | A sentence answered once everything is read | 1,000 ms |
-| A sentence said as the day appears, answered | 3,000 ms |
+| A sentence said as the day appears, answered | 3,000 ms, the middle of five; the slowest 4,500 |
 | The engine's memory | 250 MB |
 | The first day after years away | 1,000 ms |
 | Opening with 300 records | 1,000 ms |
@@ -47,6 +47,8 @@ The reason we believe: these machines have no graphics card, and the drawing lib
 - **Every run prints each time for a fair machine,** on a fast one too. For a join the plain limits count, as before. On `build/first` and `main` the fair figure counts, both ways.
 - The aim for that opening is 800, so that it is not red by chance.
 - **"Opening to the first day" of a life used every day is judged the same way since 23 December:** the middle of five at most 1,000, the slowest at most 1,500. Until then its slowest was held against 1,000, which is stricter than the ruling. One run took 700, 690, 628, 635 and 872 ms and was red for the last, in which SQLite needed half a second to start. No number changed.
+
+**A sentence said as the day appears is judged like the opening it falls into, since 25 December** (the owner's yes to the unblocker's proposal, to be looked at again). The middle of five at most 3,000 ms, as before; the slowest of the five at most **4,500**, where it was held to 3,000. On 24 December it was red by itself 4 times in 34 on fair machines, each time by the slowest alone, and nothing in the app had changed. The times of all five are printed. What would change our mind: a middle that creeps up to the limit, or a slowest above 3,000 in more than one run of five. Then something is slower, and it is looked for.
 
 ## What we weighed
 

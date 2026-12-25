@@ -1,0 +1,13 @@
+{
+  "task": "Vidura is a personal assistant that people talk to in plain sentences. Look for bugs in the product before the first users get it. Do not change the code.",
+  "parts": {
+    "allergies": "only allergies and whatever else somebody must not have: how people tell it, of whom, how it is changed or taken back, and every way in which somebody might ask before they cook, buy or give something",
+    "did-i-take-it": "only the question \"Did I take it?\": everything that people say, press or forget around a dose that was taken, half taken, left out or taken twice, and what they are told when they ask later, the next morning, or about somebody they care for",
+    "what-rings": "what rings and when: medicines, courses, reminders, appointments, what repeats and what ends, midnight, the end of a month or year, travel",
+    "money": "money: what was spent and earned, accounts and balances, bills, instalments, savings goals, who owes whom, and the pages about it",
+    "people-and-notes": "people and notes: family, friends, birthdays, two people with one name, what is remembered about somebody, writing things down and finding them again weeks later",
+    "undo-and-forget": "taking things back: undo at once or later, by button or by saying it, correcting, moving, cancelling, stopping, forgetting one thing or everything, and what is left afterwards",
+    "second-device": "a second device: one person's records on a phone and a laptop, changes on both, one of them offline for days, joining, leaving, losing one",
+    "no-ai": "somebody who says no to AI: they declined the AI service, so the device reads everything alone. A whole ordinary week of theirs"
+  }
+}

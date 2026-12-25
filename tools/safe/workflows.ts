@@ -13,7 +13,7 @@ export const SECRETS: Record<string, string[]> = {
 /** The GitHub environment that holds the secrets of each job, and says from which branch they may be taken. What stands in the workflow itself says nothing: a branch can change it. */
 export const PLACES: Record<string, string> = { 'deploy.yml/room': 'reading', 'look.yml/look': 'reading', 'usage.yml/usage': 'reading', 'deploy.yml/deploy': 'production', 'deploy.yml/live': 'production', 'android.yml/release': 'signing', 'paid.yml/ask': 'paid-tests' };
 /** The jobs that ask for more than to read the code, and for what. The first runs nothing but git, the second hands in what a scan found. */
-export const RIGHTS: Record<string, string> = { 'shots.yml/keep': '{ contents: write }', 'codeql.yml/scan': '{ contents: read, security-events: write }' };
+export const RIGHTS: Record<string, string> = { 'shots.yml/keep': '{ contents: write }', 'tidy.yml/tidy': '{ contents: write }', 'codeql.yml/scan': '{ contents: read, security-events: write }' };
 /** What `npx` may start: programs that package-lock.json holds, so that nothing is fetched by name. */
 const PROGRAMS = ['playwright', 'vite', 'wrangler'];
 /** Beside a secret no build and no test runs: they bring in many packages, and each could read what the job holds. */

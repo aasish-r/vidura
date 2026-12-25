@@ -2,7 +2,7 @@
 name: Passkey move
 on:
   push:
-    branches: [main, build/first, build/ui]
+    branches: [main]
     paths: ['apps/front/**', 'workers/vault/wrangler.jsonc', '.github/workflows/move.yml']
   workflow_dispatch:
 permissions: { contents: read }

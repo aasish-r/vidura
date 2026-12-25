@@ -210,7 +210,6 @@ export function LineScreen({ at }: { at: Extract<Go, { to: 'line' }> }) {
           {!v.drawing && v.list.length > 0 && <section class="gutter listed"><h2 class="label">{COPY.figures}</h2><Rows>{v.list.map((x) => <ListRow key={x.when} row={{ id: x.when, name: x.when, right: x.value }} />)}</Rows></section>}
           <Hours key={`${at.id} hours`} hours={v.hours} />
           {v.testing && <StillTested line={v.testing} />}
-          {v.links && <div class="gutter quiet-links"><Rows>{v.links.map((r) => <ListRow key={r.id} row={r} />)}</Rows></div>}
         </>
       )}
     </Page>

@@ -48,7 +48,7 @@ export const P = {
   courseFor: (day: string) => `On course for ${day}.`,
   behindBy: (by: string) => `It is ${by} behind its path.`,
   putIn: (n: string) => `put in ${n}`, paidOff: (n: string) => `paid ${n}`, toPay: (n: string) => `${n} to pay`, tookOut: (n: string) => `took out ${n}`, madeSmaller: 'made smaller',
-  yourCall: 'your call', noteKind: 'note', goalKind: 'Goal', projectKind: 'Project', everything: 'Every entry, balances and loans', itsEntries: 'Every entry on it', stepKept: (kept: number, of: number) => `Kept on ${kept} of ${of} days`, byDay: (n: string, day: string) => `${n} by ${day}`, ofAll: (n: string) => `of ${n}`,
+  yourCall: 'your call', noteKind: 'note', goalKind: 'Goal', projectKind: 'Project', stepKept: (kept: number, of: number) => `Kept on ${kept} of ${of} days`, byDay: (n: string, day: string) => `${n} by ${day}`, ofAll: (n: string) => `of ${n}`,
   weekOf: (day: string) => `week of ${day}`, brokeIn: 'What broke into it this week',
   step: {
     keep: (kept: number, of: number, a: string) => `${upper(inWords(kept))} days in ${inWords(of)}${a}. I would change nothing.`,

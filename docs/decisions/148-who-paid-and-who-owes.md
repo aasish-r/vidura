@@ -2,7 +2,7 @@
 
 By O2, 23 December 2026, for issue #73, numbers 7 and 8 and the balance, and #75, 29 to 33. Accepted by the lead.
 
-**Replaced on 25 December 2026 by [196](196-money-for-a-plan.md):** who owes whom is written down no more. What stands on record stays, and is read as is said below. The code and its tests are on `kept/money-mail-health-emergency-help`.
+**Replaced on 25 December 2026 by [204](204-money-for-a-plan.md):** who owes whom is written down no more. What stands on record stays, and is read as is said below. The code and its tests are on `kept/money-mail-health-emergency-help`.
 
 Held by: `packages/engine/test/old-entries.test.ts` "a balance on record knows what was told before it"
 

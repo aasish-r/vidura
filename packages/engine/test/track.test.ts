@@ -53,7 +53,7 @@ test('a step is a mark with what came of it, and the one in play stands out', as
   const d = (await demoEngine().once('line', { id: 'deep' })).drawing!; assert.deepEqual(d.marks.map((m) => [m.when, m.name, m.note, m.plan]), [['17 Nov', 'No phone before lunch', 'Kept on 7 of 20 days', undefined], ['8 Dec · made smaller', 'Phone stays in the hall till 11:00', undefined, true]]);
 });
 test('a line says which question waits on it, and leads to its entries and to Money', async () => {
-  const e = demoEngine(), f = await e.once('line', { id: 'fund' }); assert.deepEqual(f.asks, [{ id: 'q-hotstar', name: 'Hotstar renews tomorrow', right: 'your call', tone: 'attention', go: { to: 'bell' } }]); assert.equal(f.kindsTitle, 'Where December went'); assert.deepEqual(f.links!.map((r) => r.go), [{ to: 'entries', line: 'fund' }, { to: 'track', page: 'money' }]);
+  const e = demoEngine(), f = await e.once('line', { id: 'fund' }); assert.deepEqual(f.asks, [{ id: 'q-hotstar', name: 'Hotstar renews tomorrow', right: 'your call', tone: 'attention', go: { to: 'bell' } }]); assert.equal(f.kindsTitle, 'Where December went'); assert.doesNotMatch(JSON.stringify(f), /"to":"entries"|"page":"money"/, 'no way to a page that rests (#142)');
   await e.run({ do: 'answer', id: 'q-hotstar', key: 'way:1' }); assert.equal((await e.once('line', { id: 'fund' })).asks, undefined); assert.equal((await e.once('line', { id: 'deep' })).asks, undefined);
 });
 test('something counted has twelve weeks: noted, none noted, and not counted yet', async () => {

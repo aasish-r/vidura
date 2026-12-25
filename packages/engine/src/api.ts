@@ -68,7 +68,7 @@ export interface Turn {
   futures?: FutureCard[];         // state `choosing`
   gives?: Line;                   // which fund gives way was just answered: it holds from now on, and `change` takes it back
   another?: true;                 // there is another way to show: `choose` with the key `another` draws a new pair in place
-  question?: { text: Line; options: { key: string; label: Text }[] };   // state `asking`: something could not be resolved
+  question?: { text: Line; options: { key: string; label: Text; quiet?: true }[] };   // state `asking`: something could not be resolved
   /** Its question offers `here`, "I am there now". The page says `why`, asks the phone for leave and for one position, and answers with `placeIs`. A no leaves the hour as it stands. */
   where?: { place: Id; why: Line };
   lists?: { title: Text; rows: Row[] }[];                               // answers from records
@@ -84,7 +84,7 @@ export interface Turn {
   near?: Text;
   /** Said in a bad moment: it stands in no list, and its page is there only while it is open. The page says when it is left: `putAway`. */
   apart?: true;
-  care?: { /** The emergency number first, and nobody else to call. */ now?: true; stay: Text; danger: Text; calls: { name: Text; tel: string; note?: Text }[]; foot?: Text };   // state `care`: who to call. Fixed words, never from a model
+  care?: { /** The emergency number first, and nobody else to call. */ now?: true; stay: Text; danger: Text; calls: { name: Text; tel: string; note?: Text }[]; foot?: Text; can?: Text };   // state `care`: who to call. Fixed words, never from a model
   mayRing?: true;                 // the question about the hour of a medicine is to ring here. A device that cannot ring says so under it
   ringsOff?: true;                // the line says that notifications are off on this phone. The way to its settings belongs under it
   provisional?: true;             // read without a model; will be read again
@@ -118,6 +118,7 @@ export type Command =
   | { do: 'seal'; kind: string; value: string; over?: true }     // there is room for one of each kind. `over`: yes, take the place of the one that is there
   | { do: 'address'; as: string }                                // sir, madam, a name, or empty for none
   | { do: 'file'; name: string; type: string; bytes: Uint8Array; here?: Go }  // `here`: on a note it is put with that note, and a picture handed over on Notes becomes one. Elsewhere: a statement, a photo, a paper. A statement is read, and may come back with `asks`
+  | { do: 'open'; id: Id }                                       // the file itself, as it was handed over. It comes back as `file`
   | { do: 'read'; id: Id }                                       // read a file that is kept already, such as one shared from another app
   | { do: 'paper'; paper: Id; key: string; option: string }      // the answer to `asks`. The next question, or what was filed, comes back
   | { do: 'connect'; source: 'calendar' | 'health' | 'mail' | 'screen' | 'model' | 'counts'; on: boolean }   // counts: whether this device may answer a question about how Vidura is used, once a week at most. model: whether words may go to one. Nothing goes before a yes

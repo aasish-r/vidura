@@ -2,7 +2,7 @@
 
 Team L1 keeps this page. A skill steers every agent that comes later, so each one is tried on a real case from this project, by a fresh agent that has it and one that has not. What makes no difference is thrown out, and that is written down too.
 
-**Nothing here is joined to `main` before the lead has read it.**
+How a round goes, and where a lesson belongs: [handbook/learning.md](handbook/learning.md).
 
 ## Kept
 
@@ -11,6 +11,14 @@ Team L1 keeps this page. A skill steers every agent that comes later, so each on
 | `blind-reading` | Judging what a model writes, or comparing two models | Round 1: without it the known mistake was made again. Round 3: the script takes one writer alone and asks for the screens. Same result as before, a third fewer calls. Round 5: two lines about filters, asked for by the lead, not tried on an agent | 22 Dec 2026, by L1 |
 | `deliberate-breaks` | A runner for deliberate faults that changes no file | Round 1: four times as fast, one void break and one weak test found. Round 2: it no longer leaves an endless test running when it is stopped. Round 4: one more reason for a missed break, from a real case, not tried on an agent. Round 5: a sixth to a quarter faster, same verdicts. Round 8: a fault that cannot be read is `VOID`; before, it could pass as caught | 24 Dec 2026, by L1 |
 | `joining-branches` | A script: which branches clash, and what a merge joined wrongly without a conflict | Round 3: on 92 real merges it found all five with doubled entries, in about two seconds each. An agent without it found the same by hand, so only the script and a page on how to read it are kept | 22 Dec 2026, by L1 |
+
+| `done-means-used` | Before "done": walk from the person's tap to the effect | By the lead, 25 December, from the owner's corrections. Not tried on an agent | 25 Dec 2026, by the lead |
+| `tools/safe/called.ts`, in `npm run lines` | Names what is built and called by no part of the app | Round 12: on 66d6944, online on 23 December, it names the three ways to the bucket that the owner's files waited for. A planted fault is noticed | 25 Dec 2026, by L1 |
+| `tools/safe/held.ts`, one number for one decision | Two teams took the same free number, on the 23rd three times | Round 12: a planted fault is noticed | 25 Dec 2026, by L1 |
+| `tools/safe/workflows.ts`, no branch but `main` in a workflow | A run on `main` was cut off by every push, because a rule named two branches that were gone | Round 12: a planted fault is noticed | 25 Dec 2026, by L1 |
+| Role `blind-reader` | Marking answers without knowing whose they are | Round 12: 7 of 48 answers of the seventh set refused; its reasons hold two of the causes that the two readers of that day found | 25 Dec 2026, by L1 |
+| Role `bug-hunter` | Fresh eyes on a version or a finished change | Round 12: on this round's own check it found what an agent with a request of three sentences found, and one fault more | 25 Dec 2026, by L1 |
+| Roles `architect`, `security-reviewer`, `unblocker` | The standing roles beside the teams | In use since 22 December as pages of the handbook. As agents not tried | 25 Dec 2026 |
 
 ## Thrown out
 
@@ -293,3 +301,32 @@ Read: the board since round 10, the architect's proposals 059 to 066 as told the
 - One pair only, one machine, no browser.
 
 **Seen again, and already known here:** older planted faults went blind after joins, in four commits between 04:23 and 05:22 (a4259bf4, 7827eb21, 1c64f4f2, 8a26f604). The hourly session now says it itself: after a join, the whole list. A section about it made no difference in round 5, so it was not tried again.
+
+## Round 12, 25 December 2026
+
+Asked for by the lead: the handbook on `main`, the standing roles as agents, a check for what nobody calls, and from now on each round begins with what the owner corrected and what came twice.
+
+**What came twice, or was corrected by the owner, and where it stands now**
+
+| What happened | Where it is stopped |
+| --- | --- |
+| Built, green, and no app calls it: the bucket for files, #127 | check: `tools/safe/called.ts` |
+| Two decisions with one number: 143, 149 and 161 on the 23rd | check: `tools/safe/held.ts` |
+| A rule in a workflow names branches that are gone, so runs on `main` were cut off | check: `tools/safe/workflows.ts` |
+| Two suites on one port turn each other red (22nd), a server left behind keeps the next one out (23rd) | mended: `tabs`, `apple` and `papers` take any free port. The walk's own ports stay fixed |
+| Two sessions mend the same thing, at least eight times | rule in `AGENTS.md` |
+| A branch is joined by its name and had moved | rule in `AGENTS.md` |
+| A change to the reader breaks sentences that no test holds. The script for it was there, and no page named it | rule in `AGENTS.md`: `tools/read-both.ts` |
+| The owner's sentence was one that nobody had thought of | rule in `AGENTS.md`: it becomes a test, word for word |
+| The owner could not follow the board | rule in `AGENTS.md`, page: `handbook/tickets.md` |
+| Work lay in 325 branches, issues stayed open, everybody waited for one word | rules by the lead in `AGENTS.md`; role `unblocker` looks after it |
+| What Vidura costs was on the board | rule in `AGENTS.md`; `tools/safe/sums.ts` was there already |
+| A mend at the end of one road is missing on the next (four proposals) | role `architect` |
+
+**Looked at and left:** six reds because the pages had been built before the last commit; once. The families of faults about medicines have their own tests and issues.
+
+**Not read whole:** the board has 1,350 posts. Read were those of the 25th, every line of the lead's that names the owner, every `Learned:` line, and what a search for words like "second time" and "twice" gave.
+
+**The check for what nobody calls.** Its first version was missed by my own first planted fault: that one had a second caller, so the fault was wrong and not the check. Then two fresh agents read it. Both found that a maker of test vectors and a page for pictures counted as the app, which hid seven more; that an honest push could be stopped when a name is handed on in two steps; and that the rule about branches let `step9` through and stopped a folder. The one with the role `bug-hunter` also found that a method which calls itself counted as called (10 calls, 159 s). The one without named the limits of the check more completely (12 calls, 124 s). All of it is mended or stands in the head of the file.
+
+**Taken out,** because nobody called them, not even a test: five small functions in the core, the assistant and the syncing.

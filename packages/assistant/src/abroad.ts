@@ -139,7 +139,7 @@ export async function fillFive(): Promise<void> {
 export const STANDS_FOR: Record<string, string> = {
   notAll: 'fromTomorrow hourOff doseOff ringsOn onceDose leftOut daysOver notRinging nothingRings hourGone bellAsks nothingMarked noMedicines lastDose ringsNoMore',
   noted: 'happened',
-  kept: 'alsoKept',
+  kept: 'alsoKept turned busy shut',
   whichOne: 'whichMoves oneOrNew ringsWhich whichFor otherThen offWhich',
   whichDoseDay: 'offNothing',
   whatTime: 'whenFirst whichTimes',

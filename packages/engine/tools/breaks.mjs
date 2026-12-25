@@ -1,4 +1,5 @@
 // Tests of the tests: breaks one promise of the engine at a time and expects the test that guards it to fail. `node packages/engine/tools/breaks.mjs [words]`
+// `--since origin/main [words]`: only those that stand on a file this branch has changed, or whose test does. Before a push; the whole list is for the long run.
 // No file is changed: the fault is put in while Node loads the code, so several run side by side (team L1's way, .claude/skills/deliberate-breaks).
 import { spawn } from 'node:child_process';
 import { appendFileSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
@@ -11,16 +12,19 @@ if (process.env.BREAK_ONE) {                                      // inside the 
   const { url, from, to, seen } = JSON.parse(process.env.BREAK_ONE);
   registerHooks({ load: (u, context, next) => { const got = next(u, context); if (u.split('?')[0] !== url) return got; appendFileSync(seen, 'x'); return { ...got, source: String(got.source).replace(from, () => to) }; } });
 } else {
-  await main(process.argv[2] ?? '');
+  const since = process.argv[2] === '--since';
+  await main((since ? process.argv[4] : process.argv[2]) ?? '', since ? process.argv[3] ?? 'origin/main' : '');
 }
 
-async function main(only) {
+async function main(only, since) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
   ['an empty box is taken for the end of a medicine', 'packages/assistant/src/still-rings.ts', "const box = emptyBox(said, meds); if (box) {", "const box = emptyBox(said, meds); if (false && box) {", 'still-rings', 'is only one of three things'],
   ['a medicine that was stopped is taken for an empty box', 'packages/assistant/src/empty-box.ts', "if (TREATMENT.test(s) || NOT_SO.test(s)) return undefined;", "if (NOT_SO.test(s)) return undefined;", 'still-rings', 'the box is empty'],
   ['an empty box waits for a reader, and it is read as the end', 'packages/assistant/src/turn.ts', "if (box?.whole) {", "if (false && box) {", 'still-rings', 'a task to order more'],
+  ["Amma's tablet rings as one's own until its hour is answered", 'packages/engine/src/turns.ts', "return own ? { ...d, who: { name: upper(own) } } : d;", "return d;", 'whose-tablet', 'before its hour is answered'],
+  ['"bp ki goli" is a tablet for somebody else', 'packages/engine/src/turns.ts', "const own = d.dose && !d.who ? whoseIs(d.dose) : undefined;", "const own = d.dose && !d.who ? /^(\\p{L}+) ki /u.exec(d.dose)?.[1] : undefined;", 'whose-tablet', 'before its hour is answered'],
   ['beside another thing the reader stops it', 'packages/assistant/src/turn.ts', "acts: boxOnly(counted0.acts, box, v)", "acts: counted0.acts", 'still-rings', 'is only one of three things'],
   ['"the match is over, took Metformin" is an empty box', 'packages/assistant/src/empty-box.ts', "|| !p.it) ? []", "|| false) ? []", 'still-rings', 'what is no empty box'],
   ['"no longer finished", "if it is finished" and "Is it over?" are an empty box', 'packages/assistant/src/empty-box.ts', "if (TREATMENT.test(s) || NOT_SO.test(s)) return undefined;", "if (TREATMENT.test(s)) return undefined;", 'still-rings', 'what is no empty box'],
@@ -594,7 +598,13 @@ const BREAKS = [
   ['"skip it", and nobody asks which', 'packages/assistant/src/other-hour.ts', 'return ask(open, tapped);\n', 'return { deeds: put(as(open[0])) };\n', 'other-hour', 'said in the morning, leaves out'],
   ['the evening one is said, and the near one moves', 'packages/assistant/src/other-hour.ts', "d.replaces ? rings.filter((m) => m.id === d.replaces) :", '', 'other-hour', 'it is that hour that moves'],
   ['a move becomes the name of a medicine', 'packages/assistant/src/dose-alone.ts', '(?:move|shift|change|push|reschedule|cancel|from|doctor|', '(?:doctor|', 'other-hour', 'a move is no name'],
-  ['"Nothing rings for this" of a tablet that rings', 'packages/assistant/src/dose-said.ts', "return m && new Set(of.map((x) => fold(x.name))).size === 1 ? say('ringsOn'", "return m && false ? say('ringsOn'", 'other-hour', 'nobody is told that nothing rings'],
+  ['"Nothing rings for this" of a tablet that rings', 'packages/assistant/src/dose-said.ts', 'if (!names.length || (named.length && names.length > 1)) return', 'if (true) return', 'other-hour', 'nobody is told that nothing rings'],
+  ['"do not remind me" makes a reminder', 'packages/assistant/src/turn.ts', 'const none = mute && ', 'const none = (false as boolean) && ', 'not-remind', 'before anybody was asked'],
+  ['"do not remind me", made a task by a tap, rings', 'packages/assistant/src/turn.ts', '  if (wantsNone(text)) return await medicineAlone', '  if (false) return await medicineAlone', 'not-remind', 'is tapped'],
+  ['an appointment is called off by "do not remind me"', 'packages/assistant/src/not-remind.ts', 'if (stays.length && !all.some(errand))', 'if (false)', 'not-remind', 'an appointment is not called off'],
+  ['a reminder goes though more was said', 'packages/assistant/src/not-remind.ts', ' || MORE.test(rest)', '', 'not-remind', 'said with more than that'],
+  ['"Nothing rings", and the tablet does', 'packages/assistant/src/dose-said.ts', '!nobodyNamed(said) ? named : own.length', 'true ? named : own.length', 'not-remind', 'a medicine ends by no such sentence'],
+  ['"do not remind me" of the one tablet is not asked', 'packages/assistant/src/dose-said.ts', 'if (of && !namedIn', 'if (false && !namedIn', 'not-remind', 'a medicine ends by no such sentence'],
   ['a tablet that is moved is doubled', 'packages/assistant/src/dose-said.ts', 'if (move) return move;', '', 'other-hour', 'it is moved and not doubled'],
   ['a second hour is filed beside the first, and nothing says so', 'packages/assistant/src/other-hour.ts', 'if (!rings.length) return { deeds };', 'if (rings.length) return { deeds };', 'other-hour', 'instead, or as well'],
   ['moved to an hour that is over, tonight rings no more', 'packages/engine/src/deeds.ts', ': over ? [{ ...open }] :', ': over ? [] :', 'other-hour', 'is over today'],
@@ -728,7 +738,7 @@ const BREAKS = [
   ['danger waits for the sentences of a language', 'packages/assistant/src/turn.ts', "if (v.other && !doubtful(text) && guard(text, me.people) !== 'now') await readyFor(text);", 'await readyFor(text);', '../assistant/five', 'danger does not wait'],
   ['whoever spoke Spanish yesterday waits for its sentences today', 'packages/engine/src/host.ts', "h.act === 'said' && h.text ? [h.text] : []", "h.act === 'said' && !h.text ? [''] : []", 'halves', 'whoever spoke one of the five'],
   ['the sentences of a language came and nothing is drawn again', 'packages/engine/src/host.ts', 'if (came && !over) refresh();', 'if (came && over) refresh();', 'halves', 'whoever spoke one of the five'],
-  ["what follows a model's answer did not come, and the sentence falls over", 'packages/assistant/src/turn.ts', "const after = import('./understood.ts').catch(() => undefined)", "const after = import('./understood.ts')", 'halves', 'the words wait, nothing is filed'],
+  ["what follows a model's answer did not come, and the sentence falls over", 'packages/assistant/src/turn.ts', "const rulesOf = () => import('./understood.ts').catch(() => undefined)", "const rulesOf = () => import('./understood.ts')", 'halves', 'the words wait, nothing is filed'],
   ["what was paid with somebody else's card is counted unasked", 'packages/assistant/src/turn.ts', "if (d.do === 'spend' && othersCard(said))", 'if (false)', '../assistant/card-and-after', 'never counted unasked'],
   ['nobody fetches the sentences of a language', 'packages/assistant/src/turn.ts', 'await inTheirs(text, v, h.me);\n  // "All of', '\n  // "All of', '../assistant/five', 'fetches them'],
   ["what belongs to somebody loses its ending in capitals", 'packages/assistant/src/mask.ts', "poss = s.match(/['’]s$/i)", "poss = s.match(/['’]s$/)", '../assistant/jobs', 'keeps its ending'],
@@ -752,7 +762,7 @@ const BREAKS = [
   ['"after" stays in the name of what rings at three', 'packages/assistant/src/reader.ts', 'pattern(fromHour(paidWith(raw))', 'pattern(paidWith(raw)', '../assistant/card-and-after', 'is three'],
   ['a page that has to be fetched is never drawn, and nobody is told', 'packages/engine/src/host.ts', 'mistake(e); failed?.(); }); return () => { left = true;', 'mistake(e); }); return () => { left = true;', 'further', 'when it does not come'],
   ['a page that was left is drawn all the same', 'packages/engine/src/host.ts', 'if (!left && !over) stop = begin();', 'stop = begin();', 'further', 'whoever has left it gets nothing'],
-  ['the other pages come only when one is opened', 'packages/engine/src/host.ts', 'const rules = read(); void ahead();', 'const rules = read();', 'further', 'in the quiet after the first day'],
+  ['the other pages come only when one is opened', 'packages/engine/src/host.ts', 'await quiet(); void ahead();', 'await quiet();', 'further', 'in the quiet after the first day'],
   ['pages that did not come are not asked for on waking', 'packages/engine/src/host.ts', 'async wake() { void ahead();', 'async wake() {', 'further', 'in the quiet after the first day'],
   ['one fetch that failed is the last one', 'packages/engine/src/answers/index.ts', '.finally(() => { coming = undefined; })', '', 'further', 'when it does not come'],
   ['three small words for digits beside an account go out', 'packages/assistant/src/numbers.ts', "|| (!run.every((s) => /^(?:no|na)$/i.test(s)) && near(first.at, words[j].to))", '', '../assistant/numbers', 'three are one beside a secret'],
@@ -1158,9 +1168,19 @@ const BREAKS = [
   ['a question about an old change finds nothing and looks complete', 'packages/core/src/store.ts', 'override get(k: string): Change | undefined { this.at(k);', 'override get(k: string): Change | undefined {', 'look-first', 'about years ago, or in a search'],
   ['half of the old history passes for all', 'packages/engine/src/saved.ts', 'catch (e) { begin(); throw e; }', 'catch (e) { throw e; }', 'look-first', 'fails begins again'],
   ['a sentence draws every page three times', 'packages/engine/src/host.ts', 'if (talking) { soon', 'if (talking < 0) { soon', 'look-first', 'said as the day appears'],
-  ['the answer is there and the day does not show it', 'packages/engine/src/host.ts', 'said.delete(p); talking--; drawn(); }', 'said.delete(p); talking--; }', 'look-first', 'said as the day appears'],
+  ['the pages are drawn before the sentence that waited', 'packages/engine/src/wire.ts', 'for (const m of said) hear(m); for (const h of held.values()) begin(h);', 'for (const h of held.values()) begin(h); for (const m of said) hear(m);', 'look-first', 'what was said goes first'],
+  ['while a model reads, nothing on the pages moves', 'packages/engine/src/host.ts', 'clearTimeout(soon); soon = setTimeout(drawAll, 0); }', '}', 'look-first', 'while a model reads'],
+  ['whether there is a vault is asked of the disk for every page', 'packages/engine/src/host.ts', 'if (has === undefined) { has', 'if (true) { has', 'look-first', 'asked of the disk once'],
+  ['a vault that came is not seen', 'packages/engine/src/host.ts', "if (x.some((s) => s.sql.includes('sync_slot'))) slots.clear();", '', 'look-first', 'asked of the disk once'],
+  ['the rules for tablets come in the middle of a sentence', 'packages/engine/src/host.ts', 'if (talking) warmed = m.warm; else void m.warm();', 'void m.warm();', 'look-first', 'the rules for tablets'],
+  ['what is made ready for later stands in the way of the next sentence', 'packages/engine/src/host.ts', 'while (said.size || resting) {', 'while (said.size) {', 'look-first', 'waits a second after an answer'],
+  ['after the sentence the rules for tablets never come', 'packages/engine/src/host.ts', 'void calmed().then(() => { if (!over) void w(); });', '', 'look-first', 'the rules for tablets'],
+  ['a record that is gone loses its name', 'packages/engine/src/saved.ts', 'out.regs.push([is ? r.id : r, stamps])', "out.regs.push([is ? r.id : '', stamps])", 'look-first', 'only the stamps are left'],
+  ['a day that is none passes the second time', 'packages/core/src/schema.ts', 'if (!is(v)) return false; if (had.size < most) had.add(v);', 'had.add(v); if (!is(v)) return false;', '../core/core', 'wrong once'],
+  ['the second record of a day takes the place of the first', 'packages/core/src/store.ts', 'else if (x !== id) this.all.set(k, new Set([x, id]))', 'else if (x !== id) this.all.set(k, id)', '../core/core', 'one record, several, and none'],
+  ['the answer is there and the day does not show it', 'packages/engine/src/host.ts', 'said.delete(p); talking--; drawn(); rested();', 'said.delete(p); talking--; rested();', 'look-first', 'said as the day appears'],
   ['a new sentence asks for the whole history', 'packages/engine/src/turns.ts', 'const all = get(id) ? causedBy(', 'const all = id ? causedBy(', 'look-first', 'said as the day appears'],
-  ['the quiet work goes on while a sentence is read', 'packages/engine/src/host.ts', 'await breath(); while (said.size) await Promise.allSettled(said); }', 'await breath(); }', 'look-first', 'in a quiet moment'],
+  ['the quiet work goes on while a sentence is read', 'packages/engine/src/host.ts', 'await breath(); await calmed(); }', 'await breath(); }', 'look-first', 'in a quiet moment'],
   ['the old history is read after the records went elsewhere', 'packages/engine/src/host.ts', '!over && !adrift;) try { if (life.store.log.step())', ';) try { if (life.store.log.step())', 'look-first', 'in a quiet moment'],
   ['the first look fetches the rules in front of the day', 'packages/engine/src/look-first.ts', '  e.stop();\n', '', 'look-first', 'the first look only looks'],
   ['what was sent along with the first look is shown again later', 'packages/engine/src/wire.ts', "if (w?.ask.k === 'status' && (m.out as Status).ready) ahead = undefined;", '', 'wire', 'today goes along'],
@@ -1302,7 +1322,7 @@ const BREAKS = [
   ["somebody's part of a sum is called a debt", 'packages/assistant/src/turn.ts', "a.do === 'borrow' && partOfIt(r, said)", "a.do === 'borrow' && !r && partOfIt(r, said)", '../assistant/told', "a part of what came in is somebody else's"],
   ['the same is asked for again', 'packages/assistant/src/understood.ts', 'const again = theSame({ acts, unsure: reading.unsure }, text,', "const again = theSame({ acts, unsure: reading.unsure }, '',", '../assistant/told', '"the same" is the sum of the sentence before'],
   ['a thing to do is refused and not kept', 'packages/assistant/src/understood.ts', 'me.rest ? r : onTheList(', 'me ? r : onTheList(', '../assistant/told', 'a thing to do is a task, whoever'],
-  ['a question becomes a task', 'packages/assistant/src/told.ts', '<= 8 && !HERE.test(said) &&', '<= 80 &&', '../assistant/told', 'what is wanted here and now'],
+  ['a question becomes a task', 'packages/assistant/src/told.ts', '<= 9 && !HERE.test(said.replace(/\\bexplicit\\b/gi, \' \')) &&', '<= 80 &&', '../assistant/told', 'what is wanted here and now'],
   ['an hour is hidden as a number', 'packages/assistant/src/numbers.ts', '(near(i + 1, NEAR_DAY) || near(i - 1, NEAR_DAY) ||', '(false && near(i - 1, NEAR_DAY) ||', '../assistant/told', 'an hour that is put in the place of another'],
   ['a number said piece by piece goes on', 'packages/assistant/src/sealed.ts', 'pieces(own(typed)).filter((x) => x.to - x.from < 400).slice(0, 40)', '[] as ReturnType<typeof pieces>', '../assistant/spelled', 'spelled in English, Hindi, Telugu and Tamil'],
   ['a number said piece by piece in any language goes on', 'packages/assistant/src/pieces.ts', 'for (const [lang, row] of Object.entries(DIGITS))', 'for (const [lang, row] of Object.entries(DIGITS).slice(0, 3))', '../assistant/spelled', 'whatever sealed number, however it is said'],
@@ -1397,8 +1417,8 @@ const BREAKS = [
   ["a file goes out though nothing could be written about it", "packages/engine/src/host.ts", "mistake(e); return { ok: false, line: L.noRoom };", "mistake(e);", "keys", "a full disk: the line that a file was saved"],
   ["the room that was given up is not kept again", "packages/engine/src/host.ts", "void o.room?.keep()", "void o.room?.give()", "keys", "a full disk: the line that a file was saved"],
   ["forget everything needs no lock", "packages/engine/src/host.ts", "if (!may) {", "if (false) {", "keys", "forget everything is asked twice"],
-  ["one yes is enough to forget everything", "packages/engine/src/host.ts", "if (!cmd.again || o.clock() - asking > AGAIN) {", "if (false) {", "keys", "forget everything is asked twice"],
-  ["an old yes still counts", "packages/engine/src/host.ts", " || o.clock() - asking > AGAIN", "", "keys", "forget everything is asked twice"],
+  ["one yes is enough to forget everything", "packages/engine/src/host.ts", "if (!cmd.again || o.clock() - lastAsked > AGAIN) {", "if (false) {", "keys", "forget everything is asked twice"],
+  ["an old yes still counts", "packages/engine/src/host.ts", " || o.clock() - lastAsked > AGAIN", "", "keys", "forget everything is asked twice"],
   ["a phone is not asked for its own lock", "packages/sync/src/account.ts", "if (said === 'no') throw new Shut(); if", "if", "keys", "on a phone its own lock is asked"],
   ["a phone without a lock forgets that the vault has one", "packages/sync/src/account.ts", "    if (spare) throw new Shut();", "", "keys", "on a phone its own lock is asked"],
   ["whoever comes in as a guest counts as the first device", "packages/crypto/src/rules.ts", "!r.guests.has(id) && counted(r)", "counted(r)", "../sync/gate", "the first key on paper at an open device"],
@@ -2037,7 +2057,14 @@ const windows = (file, guard, broken) => { const mine = turn.then(() => new Prom
 })); turn = mine; return mine; };
 // SHARE=0/2 and 1/2: two machines, each with every second fault. A share that is none is red and not "all were noticed".
 const [share, of] = (process.env.SHARE || '0/1').split('/').map(Number); if (!(Number.isInteger(share) && Number.isInteger(of) && share >= 0 && share < of)) throw new Error(`no such share: ${process.env.SHARE}`);
-const quick = only === '--lines', all = BREAKS.filter((b, i) => quick || (i % of === share && b[0].includes(only))), healthy = new Map();          // --lines: only whether each line to break and its test are still there
+let list = BREAKS;
+if (since) {
+  const { changed, near } = await import('../../../tools/safe/changed.ts'), c = changed(root, since); if (!c) throw new Error(`${since} is not known here: git fetch origin main`);
+  list = near(BREAKS, c.files, (b) => [b[1], testOf(b[4])]); console.log(`${list.length} of ${BREAKS.length} stand on what has changed since ${c.base.slice(0, 8)}. A new rule can blind others too: the long run asks all`);
+}
+const quick = only === '--lines', all = list.filter((b, i) => quick || (i % of === share && b[0].includes(only))), healthy = new Map();          // --lines: only whether each line to break and its test are still there
+// Whoever judged nothing may not say that all is well. A branch that has changed nothing here is no fault, and is told so.
+if (!all.length) { const calm = since && !only && !list.length; console.log(calm ? 'Nothing to try here' : `No fault has "${only}" in its name here, so nothing is proven`); process.exit(calm ? 0 : 1); }
 let missed = 0, count = 0, next = 0; const no = (word, what, why) => { console.log(`${word} ${what}: ${why}`); missed++; };
 async function one([what, name, from, to, file, guard]) {
   const at = path.join(root, name), times = readFileSync(at, 'utf8').split(from).length - 1;

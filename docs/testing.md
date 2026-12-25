@@ -13,7 +13,7 @@ GitHub runs 20 of our jobs at once. A team's own machine has four processors and
 
 **One part of the web run:** `gh workflow run web.yml --ref <your branch> -f only=speed` (or `world`, `pictures`, `breaks`) takes one to five machines and not ten. While something is being mended, ask for the part that judges it, and for everything once, at the end. The run is called "Web app, only speed" and does not count as the whole.
 
-**Before every run you ask GitHub for: `npm run quick`,** under half a minute. It looks at types, lint, the lines of the planted faults and every size limit. On 23 December four runs of `check` between 04:51 and 05:02 were red by one of these, and with three of them the web and engine runs of the same commit had been asked for too, while everybody else waited.
+**Before every run you ask GitHub for: `npm run quick`,** under half a minute. It looks at types, lint, the lines of the planted faults and every size limit. Has what a model is told changed, it also counts the saved answers that no longer fit, a line and not a red, and takes half a minute longer. On 23 December four runs of `check` between 04:51 and 05:02 were red by one of these, and with three of them the web and engine runs of the same commit had been asked for too, while everybody else waited.
 
 **What is already inside the step being joined is not asked for again by its team:** the run on the joined commit judges it. A team asks for the one part that judges what it is mending (`-f only=...`).
 

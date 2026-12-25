@@ -149,6 +149,8 @@ port.addEventListener('message', (e) => {
   if (m.k === 'open') void run(m.with).catch((e: unknown) => { if (!(e instanceof Unreadable || e instanceof Newer)) tell({ k: 'mistake', what: faultOf(e) }); /* the page has been told what is wrong, and nothing on disk was touched */ });
   if (m.k === 'front') { looked = m.at; if (host) { host.tick(); void host.wake(); } else word('please'); }
   if (m.k === 'away') void host?.wake();
+  // Somebody spoke while the records are still being read. The rules are fetched meanwhile, and not only when the records stand. If they do not come, the engine asks again.
+  if (m.k === 'say' && !host) void import('./reading.ts').then((r) => r.comeWith(), () => {});
 });
 // A phone comes out of a tunnel: send, take in, and read what waits, without waiting for the next minute.
 addEventListener('online', () => { void host?.wake(); });

@@ -58,3 +58,9 @@ test('dice: whoever takes what at whichever minute, a press marks one tablet of 
     const x = all[d(all.length)], m = made.find((y) => x.about!.endsWith(`#${y.id}day`))!; await l.press(x.about!, `${DAY}T10:00`); assert.deepEqual(marked(l.e), made.filter((y) => same(y, m)).map((y) => y.name).sort()); assert.equal((await rings(l.e)).filter((y) => y.about === x.about).length, 0);
   }
 });
+test('a tablet of one\'s own is one\'s own before its hour is answered as well: "bp ki goli", and not only a word before "ki" (073)', async () => {
+  const lines = async (words: string) => { const l = life(); await l.e.run({ do: 'connect', source: 'model', on: false }); await l.e.say(words); return (await agenda(l.e)).entries.filter((x) => x.about?.startsWith('dose@')).map((x) => `${x.locked} ${x.body ?? ''}`); };
+  for (const words of ['bp ki goli yaad dila dena 10 baje', 'subah ki BP ki goli le li, 8 baje yaad dila dena', 'sugar ki goli 9 baje yaad dilana', 'neend ki goli yaad dila dena 10 baje', 'asthma ki dawai yaad dila dena 8 baje', 'iron ki goli yaad dila dena 8 baje', 'thyroid ki goli yaad dila dena 6 baje', "Remind me of today's tablet at 8", 'Remind me of my BP tablet at 8']) for (const x of await lines(words)) assert.doesNotMatch(x, /somebody else/, `${words}: ${x}`);
+  assert.ok((await lines('bp ki goli yaad dila dena 10 baje')).length > 0, 'it rings before the answer');
+  for (const words of ['Amma ki BP ki goli yaad dila dena 10 baje', "Remind me of Amma's BP tablet at 8", "Remind me of Kiran's tablet at 8"]) { const all = await lines(words); assert.ok(all.length > 0, words); for (const x of all) assert.match(x, /somebody else.*(?:Amma|Kiran)/, words); }
+});

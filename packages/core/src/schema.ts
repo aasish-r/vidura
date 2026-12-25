@@ -169,16 +169,19 @@ export interface Proposal {
 }
 
 type Check = (v: unknown) => boolean;
-const str: Check = (v) => typeof v === 'string', num: Check = (v) => Number.isFinite(v), day: Check = (v) => { if (typeof v !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v)) return false; if (v[8] < '3' && (v[8] !== '2' || v[9] !== '9')) return true; const t = Date.parse(v); return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === v; };
-const clock: Check = (v) => typeof v === 'string' && /^([01]\d|2[0-4]):[0-5]\d$/.test(v), wall: Check = (v) => typeof v === 'string' && v[10] === 'T' && day(v.slice(0, 10)) && clock(v.slice(11, 16));
+const str: Check = (v) => typeof v === 'string', num: Check = (v) => Number.isFinite(v), aDay: Check = (v) => { if (typeof v !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v)) return false; if (v[8] < '3' && (v[8] !== '2' || v[9] !== '9')) return true; const t = Date.parse(v); return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === v; };
+/** Ten years are 3,650 days and a day has 1,440 minutes, and fifty thousand records name them again and again. What was right once is not taken apart a second time. What was wrong is never kept. */
+const known = (is: Check, most: number): Check => { const had = new Set<unknown>(); return (v) => { if (had.has(v)) return true; if (!is(v)) return false; if (had.size < most) had.add(v); return true; }; };
+const day = known(aDay, 10_000), clock = known((v) => typeof v === 'string' && /^([01]\d|2[0-4]):[0-5]\d$/.test(v), 1500), wall: Check = (v) => typeof v === 'string' && v[10] === 'T' && day(v.slice(0, 10)) && clock(v.slice(11, 16));
 const list = (of: Check): Check => (v) => Array.isArray(v) && v.every(of);
 /** `must` are there, `may` can be left out. A field this version does not know says nothing against a record. Every record is looked at each time the app starts, so these are plain loops. */
 const like = (must: Record<string, Check>, may: Record<string, Check> = {}): Check => {
-  const m = Object.keys(must), mf = Object.values(must), n = Object.keys(may), nf = Object.values(may);
+  const m = Object.keys(must), mf = Object.values(must), of = new Map(Object.entries(may));
   return (v) => {
     if (!v || typeof v !== 'object') return false; const o = v as Record<string, unknown>;
     for (let i = 0; i < m.length; i++) if (!mf[i](o[m[i]])) return false;
-    for (let i = 0; i < n.length; i++) { const x = o[n[i]]; if (x !== undefined && !nf[i](x)) return false; }
+    // What can be left out nearly always is, so the record is asked what it has, and not twenty times what it has not.
+    if (of.size) for (const f in o) { const is = of.get(f), x = o[f]; if (is && x !== undefined && !is(x)) return false; }
     return true;
   };
 };
@@ -198,6 +201,8 @@ const alike = (a: When | undefined, b: When | undefined): boolean => a?.day === 
 /** What a happening says, from what was written on it. Two devices may have written before they met: one that it was done, or how long it is, the other that it is moved. What was done was done, whatever anybody planned. */
 export function standsAs(r: Rec): Rec {
   if (isThing(r) || (r.did === undefined && r.lasts === undefined)) return r;
+  // Done when it was planned, as nearly everything of past years: nothing to work out, whether or not `did` can be read.
+  if (r.lasts === undefined && r.state === 'done' && r.did && typeof r.did === 'object' && alike(r.did, r.when) && r.did.minutes === r.when?.minutes) return r;
   const { minutes, ...at } = r.when ?? {}, long = num(r.lasts) ? r.lasts || undefined : minutes, mine = when(r.did) ? r.did! : undefined, now = mine ?? (r.lasts === undefined ? r.when : { ...at, ...(long ? { minutes: long } : {}) } as When);
   return (mine && r.state !== 'done') || (now && (!alike(now, r.when) || now.minutes !== minutes)) ? { ...r, ...(mine ? { state: 'done' as const } : {}), when: now } : r;
 }

@@ -75,7 +75,8 @@ export interface Rows { recs: Rec[]; regs: [Id, Record<string, Reg> | Written][]
 /** The reading takes seconds after some years, so it is done in pieces, and between two of them the worker can answer. Nothing may be written meanwhile. */
 export function* reading(sql: Sql, upto?: number): Generator<void, Rows> {
   prepare(sql); const out: Rows = { recs: [], regs: [], log: [] }, known = new Map<string, string[]>();
-  for (const rows of all<[Id, Rec | null, Record<string, Reg> | Written]>(sql, 'rec', 'n', "'[' || json_quote(id) || ',' || coalesce(body, 'null') || ',' || stamps || ']'", 0)) { for (const [id, r, stamps] of rows) { if (r) out.recs.push(r); out.regs.push([id, stamps]); } yield; }
+  // A record names itself, so its id is read beside it only where nothing of it is left.
+  for (const rows of all<[Rec | Id, Record<string, Reg> | Written]>(sql, 'rec', 'n', "'[' || coalesce(body, json_quote(id)) || ',' || stamps || ']'", 0)) { for (const [r, stamps] of rows) { const is = typeof r !== 'string'; if (is) out.recs.push(r); out.regs.push([is ? r.id : r, stamps]); } yield; }
   // A change written short is old and stays so. `upto` only says where to stop looking for one that is not, and how far back somebody has to ask before the rest is read.
   const at = upto === undefined ? '' : stampOf(upto * 1000, ''), old = `key <= '${at}' AND instr(body, '"wrote":[')`;
   for (const rows of all<Change | Short>(sql, 'log', 'key', 'body', '', at ? `NOT (${old})` : 'true')) { for (const x of rows) out.log.push(readChange(x, known)); yield; }

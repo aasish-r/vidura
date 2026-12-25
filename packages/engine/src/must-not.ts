@@ -178,8 +178,7 @@ function ofOne(c: Ctx, q: Pick<Query, 'said' | 'what'> & { money?: unknown }, wh
     // A warning stands, and it has no word of what was asked: "peanuts" and "the Thai place". Then nobody says that none was seen. It goes before the answer (`handed`), or before the weighing.
     else if (!as) return undefined;
     else if (all && !food && !bodily(text)) return undefined;
-    else if (plain) return undefined;                                            // "Should I take Kiran to the airport?"
-    else if (me && !names.length && !tastes(text) && !bodily(whole) && !maybeDish(q.what || q.said, who.rest.join(' '))) return undefined;      // "Should I take the late train?"
+    else if (plain) return undefined;                                            // "Should I take Kiran to the airport?", "Should I take the late train?"
     else beside = !all && (names.length > 0 || he || tastes(text)) ? 'said' : 'idle';
   } }
   // It has a price: the warning is told first, and what it costs is weighed all the same.

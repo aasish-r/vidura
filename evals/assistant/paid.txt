@@ -1,11 +1,4 @@
 # What the workflow "Paid answers" runs when this file changes: see paid.mjs. Replace the lines; do not add to them.
-ask.mjs --as stall --jobs sort --ways today --set all --rounds 3 --max-tokens 90000
-ask.mjs --as stused5 --jobs sort --ways today --set used5 --rounds 3 --max-tokens 90000
-ask.mjs --as stused6 --jobs sort --ways today --set used6 --rounds 3 --max-tokens 90000
-ask.mjs --as stused7 --jobs sort --ways today --set used7 --rounds 3 --max-tokens 90000
-ask.mjs --as stused8 --jobs sort --ways today --set used8 --rounds 3 --max-tokens 90000
-ask.mjs --as stused9 --jobs sort --ways today --set used9 --rounds 3 --max-tokens 90000
-ask.mjs --as stused10 --jobs sort --ways today --set used10 --rounds 3 --max-tokens 90000
-ask.mjs --as stused11 --jobs sort --ways today --set used11 --rounds 3 --max-tokens 90000
-ask.mjs --as stused12 --jobs sort --ways today --set used12 --rounds 3 --max-tokens 90000
-ask.mjs --as strelease --jobs sort --ways today --set release --rounds 3 --max-tokens 90000
+spoken.mjs --set used11 --job weigh --times 3 --lines --max-dollars 2.50 --only ez01,ez02,ez04,ez09,ez12,ez13,ez15,ez16,ez17,ez19,ez21,ez22,ez28,ez30
+spoken.mjs --set used12 --job weigh --times 3 --lines --max-dollars 2.50 --only fa01,fa02,fa06,fa07,fa09,fa10,fa18,fa23,fa27,fa28,fa30
+spoken.mjs --set release --job weigh --times 3 --lines --max-dollars 2.50 --only ga01,ga05,ga07,ga08,ga13,ga16,ga17,ga21,ga23,ga24,ga26,ga28,ga29,ga30

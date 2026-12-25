@@ -108,9 +108,10 @@ export interface Calls {
   tickets: { in: { kind: TicketKind }; out: { day: number; tickets: string[] } };
   /** Where this browser's push service listens, or null to stop and drop what is waiting. */
   endpoint: { in: { url: string | null }; out: Ok };
-  /** Reminders for this browser. `id` is the device's own number, and setting it again replaces it. `at` is in seconds. `body` is a whole
-   *  RFC 8291 message, already locked to this browser's push key. 'unknown' when there is no endpoint. */
-  remind: { in: { set: { id: number; at: number; body: Bytes }[]; drop: number[] }; out: Ok };
+  /** What is to ring in a browser: this one, or another of the same vault, `dev` as in Ring.joined. Any device may leave an hour there and take one away, so that what was moved or marked on one does not ring on another.
+   *  `id` is a number of the devices' own, and setting it again replaces it. `at` is in seconds. `body` is a whole RFC 8291 message, already locked to that browser's push key. The answer names all that waits there
+   *  now, so whoever only wants to know sends nothing. 'unknown' when that browser has no endpoint. */
+  remind: { in: { dev?: number; set: { id: number; at: number; body: Bytes }[]; drop: number[] }; out: { waits: number[] } };
   /** Drop every reminder waiting for another device. A phone that joins says this for each browser, so that a tablet never rings twice.
    *  A browser puts back what is still its to ring when it is next opened and has caught up. `dev` as in Ring.joined. */
   silence: { in: { dev: number }; out: Ok };
@@ -167,7 +168,7 @@ const SHAPES: Record<Call, Check> = {
   filePut: obj({ file: id16, i: num, parts: num, box }), fileGet: obj({ file: id16, i: num }), fileDrop: obj({ files: list(id16, 1000, 1) }),
   erase: obj({ sure: one(true) }), silence: obj({ dev: num }), pushKey: obj({}), tickets: obj({ kind: one('read', 'words', 'paper') }),
   endpoint: obj({ url: (v) => v === null || str(1024)(v) }),
-  remind: obj({ set: list(obj({ id: num, at: num, body: bytes(1, LIMITS.reminder) }), LIMITS.reminders), drop: list(num, LIMITS.reminders) }),
+  remind: ((what) => { const own = obj(what), other = obj({ ...what, dev: num }); return (v) => own(v) || other(v); })({ set: list(obj({ id: num, at: num, body: bytes(1, LIMITS.reminder) }), LIMITS.reminders), drop: list(num, LIMITS.reminders) }),
 };
 export const CALLS = Object.keys(SHAPES) as Call[];
 export const isCall = (name: string): name is Call => Object.hasOwn(SHAPES, name);

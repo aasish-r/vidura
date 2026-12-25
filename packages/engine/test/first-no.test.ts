@@ -124,6 +124,8 @@ test('of two medicines each is asked about with the hours of its own words', asy
 });
 test('after midnight, while the day before is still drawn, the next time an hour comes is still ahead', async () => {
   const { e } = person('2026-12-23T00:36'); await no(e); const t = await e.say('Remind me to call Asha'); await e.run({ do: 'choose', turn: t.id, key: 'h09' }); const at = (await ringing(e)).filter((x) => !x.after).map((x) => x.when); assert.deepEqual(at, ['2026-12-23T09:00']);
+  // The same hour said and not tapped goes another road.
+  const said = person('2026-12-23T00:36'); await no(said.e); await said.e.say('Remind me to call Asha'); await said.e.say('9 am'); assert.deepEqual((await ringing(said.e)).filter((x) => !x.after).map((x) => x.when), ['2026-12-23T09:00']);
 });
 test('money in everyday words is filed; one number that could be money is one question, a yes files it, a no leaves the words unread', async () => {
   const { e, sent } = person('2026-12-22T13:40'); await no(e);

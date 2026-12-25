@@ -1,14 +1,15 @@
 // What a question is answered with: a choice that is weighed, or what the records say. It was a part of turn.ts, and uses what stands there.
 // A file of its own, fetched when somebody asks. When it does not come nothing is answered, and that is said: danger was looked for before, and waits for no file.
-import { type Query } from './acts.ts';
+import type { Query } from './acts.ts';
 import { plainVoice } from './confirm.ts';
-import { type Answer, type Hands, type Looked } from './hands.ts';
+import type { Answer, Hands, Looked } from './hands.ts';
 import { onlyEnglish, say, type Voice } from './lines.ts';
 import { Mask } from './mask.ts';
 import { namedIn, namesOne, saysMedicine } from './medicine.ts';
 import { usual } from './said-open.ts';
-import { type Send } from './speak.ts';
-import { ask, doseRules, forWords, fresh, neverLine, speak } from './turn.ts';
+import type { Send } from './speak.ts';
+import { inPeril } from './danger.ts';
+import { ask, care, doseRules, forWords, fresh, neverLine, speak } from './turn.ts';
 import { owned } from './whose.ts';
 
 export async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v: Voice, a: Answer, heard: boolean, refusal?: string): Promise<Answer> {
@@ -17,21 +18,29 @@ export async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v
   const reason = (why: string | undefined): string | undefined => (why === 'limit' ? say('wordsUsed', { time: fresh(h) }, v) : why === 'resting' ? say('restingWords', {}, quiet) : undefined);
   if (choice) {
     // Giving or eating is not weighed while a warning stands: the warning is the answer.
-    const never = refusal ? undefined : h.never?.(choice); if (never && !never.beside && (never.warn.length || never.lifted.length || never.likely)) return { ...a, state: 'done', show: never.ids ?? [], line: neverLine(never, quiet) };
+    // Somebody else who may lie hurt comes before what is on record about food and tablets.
+    const never = refusal || inPeril(said) ? undefined : h.never?.(choice); if (never && !never.beside && (never.warn.length || never.lifted.length || never.likely)) return { ...a, state: 'done', show: never.ids ?? [], line: neverLine(never, quiet) };
     const w = await h.futures(choice);
     // "Nothing you have told me bears on this" is untrue where something stands on record that may be a warning in words nobody here knows.
     if (never && !w?.among && !w?.facts.length) return { ...a, state: 'done', show: never.ids ?? [], line: neverLine(never, quiet) };
-    if (!w) return { ...a, state: 'done', line: refusal ?? say('nothingToWeigh', {}, quiet) };
     // It stands on record and has no word of what was asked. It is told first, and the choice is weighed all the same.
     const first = never?.beside === 'said' ? neverLine(never, { ...quiet, reads: undefined, other: v.other } as Voice) : '';
-    if (w.among) return { ...a, state: 'asking', question: { text: [first, say('whichGives', {}, quiet)].filter(Boolean).join(' '), options: w.among.map((t, i) => ({ key: `o${i + 1}`, label: t.name, gives: { id: t.id, choice, ...(refusal ? { line: refusal } : {}) } })) } };
+    // The switch of an invite (#84 f): no model, no two ways, and no question that leads to them. Somebody else in danger is told what to do all the same: that is no help with a choice.
+    if (h.me.unweighed && !refusal) {
+      if (inPeril(said)) return { ...care(a.keep, h, v, said), sent: a.sent }; const words = w?.facts?.length ? await speak().catch(() => undefined) : undefined;
+      return { ...a, state: 'done', line: [first, w && words ? words.known(w, h, v) : say('notWeighed', {}, quiet)].filter(Boolean).join(' ') };
+    }
+    if (w?.among) return { ...a, state: 'asking', question: { text: [first, say('whichGives', {}, quiet)].filter(Boolean).join(' '), options: w.among.map((t, i) => ({ key: `o${i + 1}`, label: t.name, gives: { id: t.id, choice, ...(refusal ? { line: refusal } : {}) } })) } };
     h.step({ state: 'choosing' });
     // What an investment would cost is shown, and nobody words it as a choice of ours: the line says that Vidura picks none.
-    const o = await (await speak()).weigh(said, w, h, mask, refusal ? async () => ({ ok: false, why: 'offline' }) : send, v);
+    if (refusal && !w) return { ...a, state: 'done', line: refusal };
+    // The file that weighs may not come. A danger that the phone sees by itself does not wait for it.
+    const words = await speak().catch((e: unknown) => { if (inPeril(said)) return undefined; throw e; }); if (!words) return { ...care(a.keep, h, v, said), sent: a.sent };
+    const o = await words.choose(said, w ?? { facts: [], ways: [] }, h, mask, refusal ? async () => ({ ok: false, why: 'offline' }) : send, v, w ? {} : { sortOnly: true }); if (!w && !o.careful) return { ...a, state: 'done', line: say('nothingToWeigh', {}, quiet) };
     if (o.what && !refusal) return ask({ need: 'what', said }, v, a);
-    const line = [first, refusal ?? reason(o.why) ?? o.line, onlyEnglish(o.voice ?? v, o.tongue)].filter(Boolean).join(' ');
-    if (o.bare) return { ...a, state: 'done', line };
-    return { ...a, state: 'choosing', line, order: { lead: o.lead, yes: o.yes, no: o.no, ...(o.quote && w.earlier ? { quote: w.earlier.id } : {}) }, uses: w.earlier && o.why === undefined ? [w.earlier.id] : [] };
+    const line = [first, refusal ?? reason(o.why) ?? o.line, onlyEnglish(o.voice ?? v, o.tongue, refusal ?? reason(o.why) ?? o.line)].filter(Boolean).join(' ');
+    if (o.bare || !w) return { ...a, state: 'done', line };
+    return { ...a, state: 'choosing', line, order: { lead: o.lead, yes: o.yes, no: o.no, ...(o.quote && w?.earlier ? { quote: w.earlier.id } : {}) }, uses: w?.earlier && o.why === undefined ? [w.earlier.id] : [] };
   }
   /** A thing of a word or three can be named in a sentence of ours. A whole question pasted into one is broken. */
   const nothingOf = (x: string) => (x.trim().split(/\s+/).length < 4 && x.trim() !== said.trim() ? say('foundNothing', { words: x.trim() }, quiet) : say('notTold', {}, quiet));
@@ -62,5 +71,5 @@ export async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v
   h.step({ state: 'done', show: seen.found.map((f) => f.id) });
   const o = await (await speak()).recall(said, seen, h, mask, send, v), told = o.none && !o.show.length && !seen.sums.length;
   const own = reason(o.why) ?? (told ? nothingOf(words) : o.line);
-  return { ...a, state: 'done', line: [first(), own, onlyEnglish(v, o.tongue)].filter(Boolean).join(' '), show: o.show, uses: a.sent.some((s) => s.job === 'recall') ? seen.found.slice(-30).map((f) => f.id) : [] };
+  return { ...a, state: 'done', line: [first(), own, onlyEnglish(v, o.tongue, own)].filter(Boolean).join(' '), show: o.show, uses: a.sent.some((s) => s.job === 'recall') ? seen.found.slice(-30).map((f) => f.id) : [] };
 }

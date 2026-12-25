@@ -2,12 +2,12 @@
 // Order matters. A sealed shape stops everything. Then patterns, then the person's own people, then guesses. A last gate reads the finished request.
 // One Mask lives for one request, so a stand-in means nothing in the next one.
 import { fold, type Id } from '@vidura/core';
-import { setLater } from './later.ts';
+import { later, setLater } from './later.ts';
 import { ALSO_WORDS, GIVEN, PLURAL_TOO } from './names.ts';
 import { odd, strictly, typed as looksTyped } from './numbers.ts';
 import { type Row, pieces as spelledRows } from './pieces.ts';
 import { plainForm } from './plain.ts';
-import { foreign } from './tongues.ts';
+import { endingsOf, foreign, looksEnglish } from './tongues.ts';
 import { ascii, own as ours, sealed, spelled, STAND_INS, strange } from './sealed.ts';
 
 export { blank, sealed, type SealedKind } from './sealed.ts';
@@ -66,11 +66,11 @@ function pieces(run: string): { kind: 'when' | 'sum' | 'gap'; at: number; to: nu
 
 const list = (s: string) => new Set(s.trim().split(/\s+/));
 /** Words that carry meaning and name nobody by themselves. */
-const KIN = list('amma appa ammi abbu mummy mum mom mommy papa pa dad daddy maa ma baba dadi nani nana dada bhai didi bhaiya bhabhi chacha chachi mama mami mausi bua uncle aunty aunt auntie sister brother husband wife son daughter boss manager landlord maid mamá mãe pai माँ मां पापा भाई दीदी अम्मा அம்மா அப்பா அண்ணா அக்கா అమ్మ నాన్న అక్క అన్న ಅಮ್ಮ ಅಪ್ಪ ಅಕ್ಕ ಅಣ್ಣ അമ്മ അച്ഛൻ ചേച്ചി ചേട്ടൻ মা বাবা দাদা দিদি મમ્મી પપ્પા ભાઈ ਮਾਂ ਪਾਪਾ امی ابو mama baba');
+const KIN = list('amma appa ammi abbu mummy mum mom mommy papa pa dad daddy maa ma baba dadi nani nana dada bhai didi bhaiya bhabhi chacha chachi mama mami mausi bua uncle aunty aunt auntie sister brother husband wife son daughter boss manager landlord maid mamá mãe pai माँ मां पापा भाई दीदी अम्मा அம்மா அப்பா அண்ணா அக்கா అమ్మ నాన్న అక్క అన్న ಅಮ್ಮ ಅಪ್ಪ ಅಕ್ಕ ಅಣ್ಣ അമ്മ അച്ഛൻ ചേച്ചി ചേട്ടൻ মা বাবা দাদা দিদি મમ્મી પપ્પા ભાઈ ਮਾਂ ਪਾਪਾ امی ابو mama baba vater mutter bruder schwester opa oma sohn tochter schwager schwägerin padre madre hermano hermana hijo hija abuelo abuela cuñado cuñada père mère frère sœur soeur fils fille beau-père belle-mère fratello sorella figlio figlia nonno nonna suocera suocero irmão irmã filho filha avô avó cunhado cunhada sogra sogro vader moeder broer');
 const BRANDS = list('swiggy zomato uber ola rapido zara myntra amazon flipkart airtel jio hotstar netflix spotify prime bigbasket blinkit zepto metro google gmail slack instagram whatsapp youtube claude vidura tesco lidl aldi ikea toit blue tokai third wave starbucks dmart decathlon croma nykaa irctc indigo paytm gpay phonepe cred visa mastercard paypal apple microsoft zoom teams notion walmart target costco');
 const PLACES = list('goa pune mumbai delhi bengaluru bangalore chennai kolkata hyderabad mysuru mysore pondicherry coorg ooty munnar kerala kochi jaipur udaipur agra lucknow ahmedabad surat indore bhopal nagpur manali shimla ladakh leh rishikesh varanasi amritsar chandigarh gurgaon noida london paris berlin lisbon porto madrid rome oslo bergen dublin leeds chicago york boston dubai singapore bangkok bali tokyo nairobi mombasa lagos india nepal spain france italy portugal norway kenya brazil');
-const COMMON = list(`montag dienstag mittwoch donnerstag freitag samstag sonntag lunes martes miércoles jueves viernes sábado domingo lundi mardi mercredi jeudi vendredi samedi dimanche lunedì martedì mercoledì giovedì venerdì sabato domenica januar februar märz mai juni juli oktober dezember rs inr usd eur gbp euro euros dollar dollars pfund franken dear customer i i'm i've i'll i'd monday tuesday wednesday thursday friday saturday sunday mon tue tues wed thu thur thurs fri sat sun january february march april may june july august september october november december jan feb mar apr jun jul aug sep sept oct nov dec
-bp pan otp emi upi pnr ifsc tv ok note q1 q2 q3 q4 hindi english tamil telugu kannada marathi bengali spanish portuguese christmas diwali holi eid pongal onam navratri easter dussehra ganesh god
+const COMMON = list(`flohmarkt montag dienstag mittwoch donnerstag freitag samstag sonntag lunes martes miércoles jueves viernes sábado domingo lundi mardi mercredi jeudi vendredi samedi dimanche lunedì martedì mercoledì giovedì venerdì sabato domenica januar februar märz mai juni juli oktober dezember rs inr usd eur gbp euro euros dollar dollars pfund franken dear customer i i'm i've i'll i'd monday tuesday wednesday thursday friday saturday sunday mon tue tues wed thu thur thurs fri sat sun january february march april may june july august september october november december jan feb mar apr jun jul aug sep sept oct nov dec
+bp pan otp emi upi pnr ifsc tv ok note q1 q2 q3 q4 hindi english tamil telugu kannada marathi bengali spanish portuguese pasko navidad natal weihnachten ostern pfingsten pascua páscoa pâques paques pascoa pasqua silvester nochebuena nochevieja carnaval karneval fasching ramadan ramzan ramadhan lebaran hanukkah thanksgiving halloween påske påsk paske pask pasen kerst sinterklaas karácsony karacsony húsvét husvet wielkanoc bayram ganpati ugadi baisakhi lohri janmashtami sankranti christmas diwali holi eid pongal onam navratri easter dussehra ganesh god
 rent salary gym dentist doctor passport review bill electricity water gas internet phone dinner lunch breakfast coffee tea milk bread vegetables groceries meeting call office school bank tickets ticket flight train bus cab auto petrol film movie birthday wedding anniversary party gift cake insurance tax taxes loan deposit fund savings run walk yoga guitar swim sleep weight sugar headache migraine tablet medicine period doctor's laptop car bike house home book books form visa trip leave holiday plan week weekend today tomorrow tonight yesterday paid the a an and to for with my
 new old first last second third next final big small little good best better extra spare own used weekly monthly daily yearly annual family school college university kids baby emergency rainy wholesale honeymoon retirement morning evening afternoon night early late full half free open winter
 nuevo nueva nuevos nuevas viejo vieja novo nova novos novas velho velha neue neuer neues neuen alte alter altes alten nouveau nouvelle vieux vieille nuovo nuova nuovi nuove vecchio vecchia naya nayi purana purani`);
@@ -83,9 +83,9 @@ const INDIC = /[\u0900-\u0d7f]/;
 const plainSound = (w: string) => fold(devanagari(w));
 /** Between a word and somebody on record the last short a is left out, because some scripts write it and some do not: "മാളവിക" is Malavika. */
 const sound = (w: string) => plainSound(w).replace(/(?<=.{3})a+$/, '');
-const SOUNDS = setLater(() => [...GIVEN].map(plainSound));
+const SOUNDS = setLater(() => [...GIVEN].map(plainSound)), ALSO_SOUNDS = setLater(() => [...ALSO_WORDS].map(plainSound));
 /** Everyday words in the letters of India that sound like a given name written in Latin ones: medicine, six, came, March. They name nobody, unless somebody on record is called that. */
-const NO_NAME = list(`दवाई दवा आया बाद रवि मार्च जाने जन साठी ਦਵਾਈ ਜਾਂ ਜਨ ਮਾਰਚ এটা মার্চ ఆరు నిన్న మార్చి ஆறு நீளம் மார்ச் ಆರು ಹಣ ಭಾನು ಮಾರ್ಚ್ തരും ആറ് മാർച്ച് બે આજે રવિ માર્ચ ମାର୍ଚ୍ଚ`);
+const NO_NAME = list(`जैसे ऐसा एवं जाती जाति करा खाते बैठ तोड़ प्राचीन सेट जानें बैन सीखा सिखा साइट किले खाई बाई पोल झील हँस दावे सच्ची करी कामों अन्न मादा नाता काटे आने आना टीम कारण लेना जान করা এমন কেন করি কারণ কারন আরো আরও ভাই যান ভয় সারা সেরা জানেন জানে আনা জাতি জানায় কারা কথায় প্রাচীন টিম বাই বলুন সাইট রোগের জানাই এলে খায় সেট কথাই উড়ে নিলাম খাতে আনে কাটিয়ে ইয়া প্রবাহ শেখার খাই পেটের বয় জনে போல போல் கதை ஆண் பார்த்த கடை நிலம் அணை அணியில் கிளை ஜாதி மாணவ ஆணை அதுல அள்ளி ஆமா கட்டாய காய் கேட்டா அண்ணே दवाई दवा आया बाद रवि मार्च जाने जन साठी ਦਵਾਈ ਜਾਂ ਜਨ ਮਾਰਚ এটা মার্চ ఆరు నిన్న మార్చి ஆறு நீளம் மார்ச் ಆರು ಹಣ ಭಾನು ಮಾರ್ಚ್ തരും ആറ് മാർച്ച് બે આજે રવિ માર્ચ ମାର୍ଚ୍ଚ`);
 /** German nouns of every day: a capital, and nobody's name. */
 const THINGS = list(`Uhr Zahnarzt Arzt Ärztin Arzttermin Termin Termine Nacht Abend Tag Tage Woche Wochen Monat Monate Stunde Stunden Minute Minuten Jahr Jahre Wochenende Urlaub Ferien Gurt Licht Reifen Auto Rad Fahrrad Miete Strom Rechnung Rechnungen Geld Einkauf Arbeit Schule Kindergarten Kind Kinder Geburtstag Hochzeit Beerdigung Medikament Medikamente Tablette Tabletten Tropfen Spritze Apotheke Rezept Krankenhaus Praxis Essen Abendessen Mittagessen Frühstück Kuchen Brot Milch Kaffee Wasser Haus Wohnung Küche Schlüssel Zug Bus Bahn Flug Koffer Karte Karten Konzert Kino Theater Sport Training Steuer Versicherung Paket Brief Müll Wäsche Garten Hund Katze Buch Bücher Geschenk Schuhe Therme Zelt Fest Feier Treffen Anruf Bank Konto Euro`);
 
@@ -100,6 +100,7 @@ const touching = (gap: string) => /^ ?$/.test(gap);
 /** "dr said": what a doctor does is no name. */
 const DOES = /^(said|says|told|tells|gave|gives|asked|asks|wants|wanted|wrote|called|calls|has|had|is|was|will|did|does|thinks|put|changed|stopped|ne|ko|ka|ki|ke|se|bole|bola|boli)$/;
 const TITLE = /^(dr|mr|mrs|ms|miss|shri|smt|prof|professor|sir|tio|tia|don|doña)$/i, AFTER = /^(uncle|aunty|auntie|aunt|ji|bhai|bhaiya|didi|bhabhi|sir|madam|anna|akka|chechi|chettan|garu|आंटी|अंकल|जी|भाई|दीदी|सर)$/i;
+const TO_WHOM = /^(?:lend|lent|send|sent|give|gave)$/i;
 const PERSON_NEXT = /^(with|w|met|meet|call|called|told|tell|ask|asked|from|visit|thank|paid|owe|named|से|को)$/i, NAMED = /^(called|named|naam|name)$/i;
 /** German writes every noun with a capital, so there a capital proves nothing after an article or an adjective: "das Treppenhaus", "neue Kaffeemaschine". */
 const GERMAN = /(?<!\p{L})(?:der|das|den|dem|ein|eine|einen|einem|einer|ich|mir|mich|und|nicht|für|ist|hat|habe|haben|mein|meine|meinen|dein|deinen|wir|auf|vom|zum|zur|bei|noch|oder|wann|wie|wird|soll|kann)(?!\p{L})/giu, NOUN_NEXT = /^(?:der|die|das|den|dem|des|ein|eine|einen|einem|einer|eines|kein\p{L}*|mein\p{L}*|dein\p{L}*|sein\p{L}*|ihr\p{L}*|unser\p{L}*|euer|eure\p{L}*|dies\p{L}*|jed\p{L}*|welch\p{L}*|alle|viel\p{L}*|vom|zum|zur|im|am|beim|ins|ans)$/iu, LOOKS = /^(?:neu|alt|gut|klein|gro[ßs]|schön|letzt|nächst|erst|zweit|ganz|halb|eigen|billig|teur|gebraucht)\p{Ll}*$/iu, ADJECTIVE = /^\p{Ll}{2,}(?:e|en|er|es|em)$/u, NOUN = /(?:ung|heit|keit|schaft|tion|tät|chen)(?:en)?$/;
@@ -113,10 +114,35 @@ const STOP = list('the my our your his her their this that it me him them us you
 /** "Ik ben allergisch", "ben hastayım": the small word for "I am" and for "I", which elsewhere is somebody's name. In small letters only. In Dutch only beside "I" or "you", in Turkish when the sentence is Turkish. */
 /** "Ved la ekta zop yet nahi": alone, in Marathi, and "one" in Bengali. */
 const ALONE = (word: string, text: string) => word === 'ekta' && (/^(?:mr|bn)$/.test(foreign(text) ?? '') || /(?<!\p{L})(?:la|udya|zop|aahe|ahe|nako|ami|amar|taka|khub|hobe|korbo|debo|nebo|jabo)(?!\p{L})/iu.test(text));
-const I_AM = (word: string, prev: string, next: string, text: string) => ALONE(word, text) || word === 'ben' && (/^(?:ik|je|jij)$/i.test(prev) || /^(?:ik|je|jij)$/i.test(next) || foreign(text) === 'tr' || /(?<!\p{L})\p{L}{2,}(?:[ıiuü]yor[ıu]?m|[yd]?[ıiuü]m)(?!\p{L})/iu.test(text) && /[ışğ]/i.test(text));
+/** "नवीन पंखा" is a new fan in Marathi and Hindi. Beside anything that is not a thing it is somebody. */
+const NEW = (word: string, next: string, text: string) => word === 'नवी' || (word === 'नवीन' && (NEW_THING.test(next) || (DOING.test(next) && WANTED.test(text))));
+const I_AM = (word: string, prev: string, next: string, text: string) => ALONE(word, text) || NEW(word, next, text) || /^niñ[oa]s?$/iu.test(word) || word === 'ben' && (/^(?:ik|je|jij)$/i.test(prev) || /^(?:ik|je|jij)$/i.test(next) || foreign(text) === 'tr' || /(?<!\p{L})\p{L}{2,}(?:[ıiuü]yor[ıu]?m|[yd]?[ıiuü]m)(?!\p{L})/iu.test(text) && /[ışğ]/i.test(text));
 
 /** "Insulin lena bhool gayi": to take, and no Lena. "Lena ko 500 diye" is her. */
-const TO_TAKE = (word: string, next: string) => /^(?:lena|lene|leni)$/.test(word) && /^(?:hai|hain|tha|thi|bhool\p{L}*|bhul\p{L}*|padega|padegi|chahiye|hoga|hogi|mat|nahi|nahin|band|shuru|yaad)$/iu.test(next);
+/** What only a person does, gets or is called: "bina ne", "lena ko 500", "asha owes me". */
+const PERSON_DOES = /^(?:ne|ने|ko|को|says|said|told|tells|wants|wanted|asked|asks|called|calls|came|comes|owes|paid|wrote|thinks|keeps|lands|dit|dice|diz|sagt|zegt|dijo|disse|has|had|got|gave|gives|sent|took|takes|will|can|does(?:n['’]?t)?|has(?:n['’]?t)|won['’]?t|can['’]?t|did(?:n['’]?t)?|lent|borrowed|cancell?ed|delivered|signed)$/iu;
+/** What is said of a person, and now and then of a thing: "kiran aayi thi", "carol is ill". */
+const PERSON_IS = /^(?:(?:aa?y|ga?y|aaye?g|jaye?g|bol|boleg|rah|kart|kareg|baith|so|ro)[aie]|th[ai]|bimaa?r|beemaa?r|naaraa?z|आ(?:या|यी|ई|ए|एगा|एगी)|गया|गई|गयी|बोला|बोली|बोले|बीमार|नाराज़?|था|थी)$/iu, STATE = /^(?:ill|sick|unwell|poorly|here|home|away|angry|upset|crying|pregnant|married|sad|tired|hurt|dead|coming)$/i;
+const SPEAKS = /^(?:कहा|कहना|कहती|कहता|बोला|बोली|बताया|बताना|पूछा|पूछना|फोन|फ़ोन|কল|ফোন|বলা|বলেছে|বললাম)$/u;
+/** "Without papers", and no papers of Bina's: what somebody goes without. Only what is on this list is the word; everything else is hidden. */
+const WITHOUT = /^(?:k[aā]+g[a-z]*z(?:at|on|an|aan|ath)?|ka+ga+[jz]\p{L}*|tick?ets?|ticketan|helmets?|railing|papers?|documents?|visa|passport|licen[cs]e|insurance|receipt|bill|(?:seat ?)?belt|mask|chasham?a|chini|cheeni|namak|doodh|dawai|dawa|paise|paisa|matlab|wajah|ijaa?zat|permission|soche|pu+ch+e|bataye|bataaye|dekhe|khaye|khaaye|nahaye|soye|ruke|काग[\p{L}\p{M}]*|टिकट|हेलमेट|पैसे|बताए|पूछे|सोचे|खाए|चीनी|नमक|दवाई|दवा|वजह|मतलब|इजाज़?त)$/iu;
+/** "Bina ticket 500", "bina doodh laayi": a sum behind the thing, or that somebody brought it. */
+const HERS = /^\s*\S+\s+(?:₹\s*)?(?:\d{2}|\uE000)|^\s*\S+ (?:laa?yi|laa?ya|le aa?yi|le aa?ya)(?!\p{L})/iu;
+const NEW_THING = /^(?:पंखा|पंखे|कपडे|कपड़े|साडी|साड़ी|बूट|जूते|चष्मा|चश्मा|फ्रिज)$/u;
+/** Where somebody goes, or what they do: "नवीन घर आया" is Naveen who came home. With these it is a new one only where one is wanted or bought. */
+const DOING = /^(?:घर|गाडी|गाड़ी|फोन|मोबाईल|मोबाइल|नोकरी|नौकरी|शाळा|स्कूल|वर्ष|साल|पुस्तक|किताब|कार|बाइक|सायकल|साइकिल|काम|दुकान|टीव्ही|टीवी)$/u, WANTED = /(?<![\p{L}\p{M}])(?:लेना|लेनी|लेने|लाना|लानी|खरीद[\p{L}\p{M}]*|ख़रीद[\p{L}\p{M}]*|चाहिए|चाहिये|घ्याय[\p{L}\p{M}]*|घेणे|आणाय[\p{L}\p{M}]*|हवा|हवी|हवे|हवं|पाहिजे)(?![\p{L}\p{M}])/u;
+/** The signs that a name of the list is only a word here, for the few where the word is on every other page. Never that it might be one: where the sign is missing, it is hidden. */
+function isWord(low: string, word: string, prev: string, before: string, next: string, code: string | undefined, hers = false): boolean {
+  if (low === 'bina' || word === 'बिना') return !hers && WITHOUT.test(next) && (code === undefined || /^(?:hi|pa|gu|mr|ur|xx)$/.test(code));
+  if (low === 'julio') return code === 'es' && (/^(?:para|en|desde|hasta|este)$/i.test(prev) || (/^de$/i.test(prev) && /^(?:mes|principios|mediados|finales|fines)$/i.test(before)));
+  if (low === 'uma') return code === 'pt' && /^(?:vez|semana|hora|consulta|coisa|pessoa|casa|conta|noite|viagem|reuni[aã]o|caixa|garrafa|pizza|mesa|aula|festa|camisa|bicicleta|cadeira|\p{L}+(?:ção|ssão|dade|gem))$/iu.test(next);
+  if (low === 'amar') return code === 'bn' && /^(?:taka|ma|baba|mone|kachhe|kache|jonno|ghor|bari|phone|matha|pet|shathe|sathe)$/i.test(next);
+  if (low === 'leo') return code === 'sw' && /^(?:asubuhi|jioni|usiku|mchana)$/i.test(next);
+  if (low === 'hari') return /^(?:senin|selasa|rabu|kamis|jumat|sabtu|minggu)$/i.test(next) || (code === 'id' && /^(?:ini|itu|libur)$/i.test(next));
+  return low === 'donna' && code === 'it' && /^(?:una|la|questa|quella)$/i.test(prev);
+}
+const INDIA = /^(?:hi|mr|gu|pa|bn|ur|xx)$/;
+const TO_TAKE = (word: string, prev: string, next: string, code: string | undefined) => /^(?:lena|lene|leni)$/.test(word) && (/^(?:hai|hain|tha|thi|bhool\p{L}*|bhul\p{L}*|padega|padegi|chahiye|hoga|hogi|mat|nahi|nahin|band|shuru|yaad|sahi|theek|zaroori)$/iu.test(next) || ((code === undefined || INDIA.test(code)) && /^(?:kar|karwa|karva|bana|banwa|rakh|khareed|kharid|bhej|poo?ch|puch|dekh|sun|likh)$/i.test(prev)));
 
 /** Something unseen, or a ring or a stroke, right behind a digit. */
 const DISGUISED = /\p{N}[\p{Cf}\p{Cc}\p{M}\p{Default_Ignorable_Code_Point}]/u;
@@ -180,7 +206,7 @@ export class Mask {
     for (const x of strange(out).reverse()) { const w = out.slice(x.at, x.to), low = bare(w); if (this.find(w) || BRANDS.has(low) || PLACES.has(low) || KIN.has(low) || COMMON.has(low) || GIVEN.has(low)) continue; out = out.slice(0, x.at) + hold(this.token('N', w)) + out.slice(x.to); }
     // A stand-in and a digit would run together ("P15000"), so a dot goes between them and is taken out again by `show`.
     // Numbers once more: a word that said what one is may have been a name, and has gone.
-    const sent = this.unknown(this.names(out, guess), hold, strictly(text)).replace(/\uE000(\d+)\uE001(?=(\p{Nd})?)/gu, (_, i, digit) => { const t = held[+i]; if (!digit) return t; this.worded.set(`${t}·`, this.made.get(t)?.text ?? t); return `${t}·`; });
+    const sent = this.unknown(this.names(out, guess, held), hold, strictly(text)).replace(/\uE000(\d+)\uE001(?=(\p{Nd})?)/gu, (_, i, digit) => { const t = held[+i]; if (!digit) return t; this.worded.set(`${t}·`, this.made.get(t)?.text ?? t); return `${t}·`; });
     for (const m of sent.matchAll(TOKEN)) { const before = sent[m.index - 1] ?? ''; if (/[A-Za-z_]/.test(before)) this.joined.add(before + m[0]); }
     return sent;
   }
@@ -216,8 +242,12 @@ export class Mask {
 
   /** One line of German is enough: what else goes with this request is in German too. */
   private german = false;
-  private names(text: string, guess: boolean): string {
-    if (german(text)) this.german = true;
+  /** Stand-ins of which nobody can say whether they are a person: "seema" is a name and a border. */
+  private doubts = new Set<string>(); private certain = new Set<string>();
+  /** Told beside a text that holds one, so that no answer is built on a guess. */
+  unsure(text: string): string { const all = [...new Set(text.match(TOKEN) ?? [])].filter((t) => this.doubts.has(t)); return all.length ? ` (${all.join(' and ')}: a person, or only an everyday word of theirs. Nobody knows which, so nothing may rest on it.)` : ''; }
+  private names(text: string, guess: boolean, held: string[] = []): string {
+    if (german(text)) this.german = true; const code = foreign(text), sum = (at: number) => /^(?:NUMBER|AMOUNT)\d/.test(held[at] ?? '');
     const w = [...text.matchAll(/\p{L}[\p{L}\p{M}'’]*(?![\p{L}\p{M}'’\d])/gu)].map((m) => this.unglue(m[0], m.index)), nouns = this.german, titled = w.length > 3 && w.filter((m) => /^\p{Lu}/u.test(m[0])).length / w.length >= 0.6;
     let out = '', at = 0, named = false;
     w.forEach((m, i) => {
@@ -225,24 +255,32 @@ export class Mask {
       const gap = i ? text.slice(w[i - 1].index + prev.length, m.index) : '', starts = !m.glued && (!i || /[.!?\n:]|["“«„]$/.test(gap)), joins = touching(text.slice(m.index + s.length, w[i + 1]?.index));
       const p = this.find(word), keep = KIN.has(low) || THINGS.has(word) || NO_NAME.has(word) || BRANDS.has(low) || PLACES.has(low) || COMMON.has(low), indic = INDIC.test(word);
       const cue = ((TITLE.test(prev) && !DOES.test(word)) || (AFTER.test(next) && joins)) && !KIN.has(low) && !NO_NAME.has(word) && !STOP.has(low) && low.length > 1;
-      const listed = GIVEN.has(low) || (indic && [...word].length > 2 && SOUNDS.has(plainSound(word)) && !NO_NAME.has(word)), both = ALSO_WORDS.has(low);
+      const heard = indic && [...word].length > 2 ? plainSound(word) : '', said = heard !== '' && !NO_NAME.has(word) ? heard : '', listed = GIVEN.has(low) || (said !== '' && SOUNDS.has(said)), both = ALSO_WORDS.has(low) || (said !== '' && !listed && ALSO_SOUNDS.has(said));
       const owner = p || poss ? [] : lostApostrophe(this.known, word, next && joins ? next : '', !starts && !titled && /^\p{Lu}/u.test(word));
       if (owner.length) { out += `${text.slice(at, m.index)}${this.token(owner.length > 1 ? 'N' : 'P', word.slice(0, -1), owner.length > 1 ? undefined : owner[0])}'s`; at = m.index + s.length; named = false; return; }
-      let kind = '';
-      if (p) kind = 'P';
-      else if (I_AM(word, prev, next, text) || TO_TAKE(word, next)) kind = '';
+      // What says that it is a person. Only the sentence around it counts, never which name it is: whoever reads that something may be a word learns nothing about the word.
+      const sure = cue || Boolean(poss) || PERSON_NEXT.test(prev) || TO_WHOM.test(prev) || (PERSON_DOES.test(next) && joins) || (!starts && !titled && !nouns && /^\p{Lu}/u.test(word)), word_ = !sure && (I_AM(word, prev, next, text) || TO_TAKE(word, prev, next, code) || (joins && isWord(low, word, prev, w[i - 2]?.[0] ?? '', next, code, HERS.test(text.slice(m.index + s.length, m.index + s.length + 80)))) || (low === 'julio' && isWord(low, word, prev, w[i - 2]?.[0] ?? '', next, code)));
+      const end = m.index + s.length, behind = text.slice(end, end + 80), ahead = text.slice(Math.max(0, m.index - 40), m.index), money = /^\s*(?:(?:₹|rs\.?|inr|[$€£])\s*)?(?!20[23]\d(?!\d))\d{2,}(?![\d:.]*\s?(?:am|pm|h|:))/i.test(behind) || sum(+(/^\s*\uE000(\d+)\uE001/.exec(behind)?.[1] ?? -1)) || /(?:^|[^\d:.])(?!20[23]\d\s)\d{2,}\s$/.test(ahead) || sum(+(/\uE000(\d+)\uE001\s$/.exec(ahead)?.[1] ?? -1));
+      // "रवि को 500 दिए": Ravi and Sunday are one word. What gets a sum or is spoken to is somebody.
+      const given = heard !== '' && NO_NAME.has(word) && (SOUNDS.has(heard) || ALSO_SOUNDS.has(heard)) && joins && /^(?:को|ने|কে)$/u.test(next) && (/^\s*\S+\s*(?:₹\s*)?(?:\d|\uE000)/u.test(behind) || SPEAKS.test(w[i + 2]?.[0] ?? ''));
+      let kind = '', doubt = false;
+      if (p) { kind = 'P'; doubt = word_; }
+      else if (given) kind = 'P';
+      else if (I_AM(word, prev, next, text) || word_) kind = '';
       else if (begins(this.known, word).length) kind = 'N';                                                  // two people are called Kiran: hidden, and tied to neither
-      else if (!both && !keep && low.length > 2 && !STOP.has(low) && this.back.has(`name|${low}`)) kind = 'N';                       // hidden once in this request, hidden everywhere in it
+      else if (!both && !keep && low.length > 2 && !STOP.has(low) && this.back.has(`name|${low}`)) { kind = 'N'; doubt = !sure; }                       // hidden once in this request, hidden everywhere in it
       else if (TITLE.test(word) && joins && next) kind = '';                                                   // "Dr" is not the name, what follows is
       else if (cue) kind = 'P';
       else if (!PLURAL_TOO.has(low) && this.close(low)) kind = 'N';                                                                  // Karan is not a misspelt Kiran: hidden, and never tied to him
-      else if (listed && !both && !COMMON.has(low) && !(indic && KIN.has(low))) kind = 'P';
-      else if (both && !starts && (/^\p{Lu}/u.test(word) && !titled || PERSON_NEXT.test(prev)) && !COMMON.has(low)) kind = 'P';
+      else if (listed && !both && (!COMMON.has(low) || (low === 'ganesh' && (money || sure))) && !(indic && KIN.has(low))) { kind = this.almost(word) ? 'N' : 'P'; doubt = !sure; }
+      else if (both && !COMMON.has(low) && ((!starts && (/^\p{Lu}/u.test(word) && !titled || PERSON_NEXT.test(prev))) || (/^(?:ne|ने|ko|को|says|said|told|tells|wants|wanted|asked|asks|called|calls|came|comes|owes|paid|wrote|thinks|keeps)$/iu.test(next) && joins))) kind = 'P';
+      else if (both && !COMMON.has(low) && low !== 'diya' && (money || (joins && PERSON_IS.test(next)) || (joins && /^(?:is|was)$/i.test(next) && STATE.test(w[i + 2]?.[0] ?? '')))) { kind = 'P'; doubt = true; }
       else if (low === 'may' && /^May$/.test(word) && /^(told|said|called|is|was|asked|has|wants)$/i.test(next)) kind = 'P';
       else if (NAMED.test(prev) && /\b(is|named|naam|name is)\b/i.test(text.slice(0, m.index)) && !keep && !STOP.has(low)) kind = 'P';
       else if (named && touching(gap) && /^\p{Lu}/u.test(word) && !keep && !SHOP.has(low)) kind = 'N';              // the name after a name
       else if (guess && !keep && !starts && !titled && /^(?:\p{Lu}['’])?\p{Lu}[\p{Ll}\p{M}]+$/u.test(word) && !(nouns && (NOUN_NEXT.test(prev) || LOOKS.test(prev) || (ADJECTIVE.test(prev) && NOUN_NEXT.test(w[i - 2]?.[0] ?? '')) || NOUN.test(word)))) kind = 'N';              // a capital where none is needed: some name
-      out += text.slice(at, m.index) + (kind ? this.token(kind, word, p) + poss : s); at = m.index + s.length; named = Boolean(kind);
+      const t = kind ? this.token(kind, word, p) : ''; if (t && doubt) { if (!this.certain.has(t)) this.doubts.add(t); } else if (t) { this.certain.add(t); this.doubts.delete(t); }
+      out += text.slice(at, m.index) + (kind ? t + poss : s); at = m.index + s.length; named = Boolean(kind);
     });
     return out + text.slice(at);
   }
@@ -260,9 +298,11 @@ export class Mask {
     const first = begins(this.known, word); return first.length === 1 ? first[0] : undefined;
   }
   private close = (low: string) => this.known.people.some((p) => [p.name, ...(p.also ?? [])].some((n) => near(low, bare(n))));
+  /** The same for a name in the letters of India beside one that is on record in Latin ones: "करण" is not Kiran, and not somebody nobody knows either. They differ in one vowel only. */
+  private almost = (word: string) => INDIC.test(word) && this.known.people.some((p) => [p.name, ...(p.also ?? [])].some((n) => { const a = sound(word), b = sound(n); return !INDIC.test(n) && bare(n).length > 4 && a.length === b.length && [...a].filter((c, i) => c !== b[i]).length === 1 && a.replace(/[aeiou]/g, '') === b.replace(/[aeiou]/g, ''); }));
 
   /** One line for each stand-in the reader may need to understand: "P1: husband". */
-  legend(): string { return [...this.made].filter(([t]) => /^[PN]\d/.test(t)).map(([t, m]) => `${t}: ${(m.is && this.hide(m.is)) ?? (t[0] === 'P' ? 'a person' : 'a name')}`).join('; ') || 'none'; }
+  legend(): string { return [...this.made].filter(([t]) => /^[PN]\d/.test(t)).map(([t, m]) => `${t}: ${(!this.doubts.has(t) && m.is && this.hide(m.is)) || (t[0] === 'P' ? 'a person' : 'a name')}${this.doubts.has(t) ? ', or an everyday word of theirs' : ''}`).join('; ') || 'none'; }
   /** Whose words stand in the legend: those of the people whose records say who they are. */
   whose(): Id[] { return [...this.made.values()].flatMap((m) => (m.is && m.id ? [m.id] : [])); }
   /** Put the words back. `bad` names stand-ins this phone never made: an answer that holds one is thrown away. */
@@ -292,6 +332,11 @@ const scriptOf = (s: string): number => { const c = /[\u0900-\u0d7f]/.exec(s)?.[
 /** Is this word a name, of a person, a place or a brand, and so written with its capital? */
 /** Who somebody is to the person says that they have died: "late brother". */
 export const gone = (is?: string): boolean => /\b(late|died|dead|passed away|deceased|in memory)\b/i.test(is ?? '');
+/** "yusufa söyleyeyim mi" asks about Yusuf: names of the list without the ending that their language hangs on them. Not where the whole is a name itself, or where the name is a word there. */
+export function unended(text: string, code: string | undefined): string {
+  const ends = endingsOf(code); if (!ends) return text;
+  return text.replace(/(?<![\p{L}\p{M}])\p{Script=Latin}{5,}(?![\p{L}\p{M}])/gu, (w) => { const own = ends.exec(w)?.[1]; return own && GIVEN.has(bare(own)) && !GIVEN.has(bare(w)) && !COMMON.has(bare(w)) ? own.replace(/^\p{L}/u, (c) => c.toUpperCase()) : w; });
+}
 export const isName = (k: Known, word: string): boolean => { const w = bare(word.replace(/['’]s$/i, '')); return w.length > 1 && (PLACES.has(w) || BRANDS.has(w) || [...k.people.flatMap((p) => [p.name, ...(p.also ?? [])]), ...k.places].some((n) => n.split(/\s+/).some((x) => bare(x) === w)) || KIN.has(w)); };
 /** What an s without its apostrophe can stand before when the word is also an everyday plural: "roses room", "marks birthday". */
 const OWNED = /^(?:place|house|home|room|flat|office|desk|car|bike|phone|number|laptop|bag|birthday|bday|b'day|wedding|engagement|party|funeral|school|class|exam|teacher|team|boss|mom|mum|mother|dad|father|parents|wife|husband|partner|sister|brother|son|daughter|kids?|baby|family|friends?|dog|cat|money|rent|fees?|share|treat|gift|present|turn|idea|message|text|call|email|visit|flight|train|appointment|doctor|operation|surgery|medicines?|tablets?|cake|book|ghar|shaadi|janamdin)$/i;

@@ -1,14 +1,18 @@
 // Everything a person can do without saying it. Each is one change, so each is one undo.
-import { isThing, addDays, canon, type Day, digitsOf, doseName, type Effect, type Future, type Happening, type Id, isDose, isMoney, isNight, planWeek, type Rec, sameDose, span, type Thing, wall, goesBy } from '@vidura/core';
+import { isThing, addDays, canon, type Day, digitsOf, doseName, type Effect, EVENED, type Future, type Happening, type Id, isDose, isMoney, isNight, planWeek, type Rec, sameDose, span, type Thing, wall, goesBy } from '@vidura/core';
 import type { Command, Done } from './api.ts';
 import { guessed, record, waysOf, waysToPlace } from './answers/bell.ts';
 import { nameOf, nextDay, spent, turnNow } from './answers/rows.ts';
 import { stopLine } from './answers/tasks.ts';
-import { cardLines, ON_CARD } from './answers/you.ts';
+import { cardLines, ON_CARD } from './answers/known.ts';
 import { L } from './lines.ts';
 import { WENT, wentMark } from './reply.ts';
+import { bothParts, partsBack } from './both-parts.ts';
+import { sameMarks } from './since-said.ts';
+import { asItWas, asLeft, madeAnew, putBack, stillReplaced, together } from './twins.ts';
 import { asPlanned, untold } from './untold.ts';
 import { sentOf } from './went.ts';
+import { bothSaid, forgottenWith } from './both-said.ts';
 import type { Ctx } from './views/types.ts';
 
 const nothing: Done = { ok: false };
@@ -22,7 +26,7 @@ const save = (c: Ctx, next: (Rec | { id: Id; gone: true })[], by: Id = c.w.me): 
 
 /** How it was before it was ticked, for a tick that is taken off again. As the log has it; after thirty days, as the rule or its own plan gives it. */
 function unticked(c: Ctx, h: Happening): Happening {
-  const at = [...c.s.history.fresh()].filter((x) => x.ops.some((o) => o.id === h.id && o.f === 'state' && o.v === 'done' && o.was)).sort((a, b) => (a.at < b.at ? -1 : 1)).at(-1), was = (f: 'when' | 'slot') => at?.ops.find((o) => o.id === h.id && o.f === f && canon(o.v) === canon(h[f]));
+  const at = [...c.s.history.fresh()].filter((x) => x.say !== EVENED && x.ops.some((o) => o.id === h.id && o.f === 'state' && o.v === 'done' && o.was)).sort((a, b) => (a.at < b.at ? -1 : 1)).at(-1), was = (f: 'when' | 'slot') => at?.ops.find((o) => o.id === h.id && o.f === f && canon(o.v) === canon(h[f]));
   const { slot: _, ...rest } = h, [when, slot] = [was('when'), was('slot')], open = { ...rest, state: 'planned' as const }, planned = (slot ? slot.was : h.slot) as Day | undefined, kept = planned ? { slot: planned } : {};
   if (when?.was) return { ...open, ...kept, when: when.was as Happening['when'] };
   if (!h.slot || (h.moves?.length && h.slot !== h.when.day)) return { ...open, ...kept };
@@ -130,7 +134,7 @@ export const goesWith = (c: Ctx, id: Id): Id[] => {
   // A deposit for a goal that is forgotten would leave the account every month, for nothing. What was put in has moved and stays, and so does the line that it lies on.
   const deposits = deposited(c, id).map((r) => r.id), ahead = deposits.flatMap((x) => c.s.touching(x).filter((h) => h.thing === x && h.state === 'planned').map((h) => h.id)), empty = funds.filter((x) => x !== id && !c.s.touching(x).some((h) => h.state === 'done'));
   const hours = [...(t?.line?.unit === 'dose' ? c.s.things('rhythm').filter((r) => r.serves === id).map((r) => r.id) : []), ...deposits, ...ahead, ...empty];
-  return t ? [...new Set([...hours, ...[id, ...hours].flatMap((x) => around(c, x))])].filter((x) => x !== id) : [];
+  const all = [id, ...hours, ...[id, ...hours].flatMap((x) => around(c, x))]; return t ? [...new Set([...all, ...forgottenWith(c, all)])].filter((x) => x !== id) : [];
 };
 /** What is put into a goal, or into the line of its money, again and again. */
 const deposited = (c: Ctx, id: Id): Thing[] => { const into = new Set([id, ...c.s.things('line').filter((l) => l.parent === id).map((l) => l.id)]), t = c.s.find(id); return t?.role === 'goal' || t?.role === 'project' || t?.line?.kind === 'fund' ? c.s.things('rhythm').filter((r) => (r.serves !== undefined && into.has(r.serves)) && !!r.does?.some((e) => e.kind === 'moves' && isMoney(e.unit))) : []; };
@@ -141,15 +145,19 @@ const ago = (c: Ctx, change: string): boolean => { const all = [...c.s.history].
 /** The name of what an undo left alone, because somebody has changed it since. */
 const named = (c: Ctx, ids: Id[]): string[] => [...new Set(ids.flatMap((id) => { const r = c.s.get(id); return r ? ['role' in r ? r.name : nameOf(c.s, r)] : []; }))];
 
-export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'read' | 'paper' | 'export' | 'forgetEverything' | 'leaveHere' | 'choose' | 'readOlder' | 'greet' | 'offered' | 'ringing' | 'mistake' | 'holdBack' | 'tell' | 'mail' }>): Done {
+export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'read' | 'paper' | 'export' | 'forgetEverything' | 'leaveHere' | 'choose' | 'readOlder' | 'putAway' | 'greet' | 'offered' | 'ringing' | 'mistake' | 'holdBack' | 'tell' | 'mail' }>): Done {
   const id = 'id' in cmd ? cmd.id : undefined, t = id ? c.s.find(id) : undefined;
   switch (cmd.do) {
-    case 'undo': { const undone = c.s.numberOf(cmd.change); if (ago(c, undone)) return { ok: false, line: L.tooOld };
-      const names = new Map<Id, string>(), ids = [...c.s.history].flatMap(([k, x]) => (k === undone || k.startsWith(`${undone}|`) ? x.ops.map((o) => o.id) : []));
+    case 'undo': { const undone = c.s.numberOf(cmd.change); const all = ago(c, undone) ? [] : together(c, undone); if (!all.length || all.some((x) => ago(c, x))) return { ok: false, line: L.tooOld };
+      const names = new Map<Id, string>(), ids = [...c.s.history].flatMap(([k, x]) => (all.some((u) => k === u || k.startsWith(`${u}|`)) ? x.ops.map((o) => o.id) : []));
       /** Looked at before and after: what it had made is gone afterwards, and what it had removed is there only then. The sentence itself is not what it did, and a task and its hour are one. */
       const look = () => { for (const id of ids) { const r = c.s.get(id), [name] = r && !('act' in r && r.act === 'said') && !('role' in r && r.role === 'side') ? named(c, [id]) : []; const of = r && 'act' in r ? r.thing ?? id : id; if (name && !names.has(of)) names.set(of, name); } };
-      look();
-      const { change, kept } = c.s.undo(undone, c.w.me), left = named(c, kept.map((o) => o.id)); look();
+      look(); const away = madeAnew(c, ids);
+      const left0 = all.map((x) => asLeft(c, x)), took = all.map((x) => c.s.undo(x, c.w.me)), [{ change }] = took; for (const [i, x] of all.entries()) { putBack(c, x, took.map((t) => t.change)); asItWas(c, x, left0[i]); stillReplaced(c, x); } const kept = took.flatMap((x, i) => partsBack(c, all[i], x.kept)), stays = new Set(kept.map((o) => o.id)), back = ids.some((id) => !stays.has(id));
+      // The account and the side that came with a lunch nobody spoke of. Another device made them too and needs them, so they stay, and nobody has changed them (proposal 049).
+      const beside = (id: Id) => { const r = c.s.get(id); return back && !!r && 'role' in r && (r.role === 'line' || r.role === 'side') && all.some((u) => c.s.history.get(u)?.ops.some((o) => o.id === id && o.f === 'role' && o.was === undefined)); }, left = named(c, kept.map((o) => o.id).filter((id) => !beside(id))); bothParts(c); bothSaid(c); const along = sameMarks(c); along?.(); look();
+      // Ticked or moved, and then "No, it is no medicine": what was ticked is gone, and what it became goes on. Nothing was put back, so that is not said (#86).
+      if (away && !left.length && !along) return { ok: true, change: change.at, line: L.leftAlone(away) };
       const [one] = names.values(), what = one && (names.size > 1 ? L.andMore(one, names.size - 1) : one); return { ok: true, change: change.at, ...(what ? { what } : {}), ...(left.length ? { line: L.leftAlone(left) } : kept.some((o) => c.s.newer(o.id)) ? { line: L.asideNewer() } : {}) }; }
     case 'tick': { const h = happening(c, cmd.id), next = ticked(c, cmd.id, cmd.done), ahead = cmd.done && h?.when.start && h.when.start > c.now && isDose(c.s, h) ? h.when.start : undefined, d = save(c, next); return d.ok && ahead ? { ...d, line: L.tookEarly(c.f.clock(ahead), c.f.clock(c.now)) } : d; }
     case 'stop': { if (t?.role !== 'rhythm' || t.state === 'dropped' || (t.holder !== undefined && t.holder !== c.w.me)) return nothing; const line = stopLine(c, t), d = save(c, [{ ...t, state: 'dropped', closed: c.now }]); return d.ok ? { ...d, line } : d; }

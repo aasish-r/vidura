@@ -1,6 +1,7 @@
 // The one gate before a medicine rings. It takes the sentence apart: what was asked, on which days, until when, on which date, what is refused, and what is left over that nobody understood.
 // It is what stays over that decides, and no list of exceptions. Whoever read the sentence, the phone or a model, asks here before a dose is filed or a button is drawn. No native speaker has read the words.
 export { otherHour } from './other-hour.ts';
+export { besideLine, besideOf, planned } from './dose-beside.ts';
 import { addDays, type Day } from '@vidura/core';
 import { clocked } from './clock.ts';
 import { daySaid } from './daywords.ts';
@@ -11,9 +12,9 @@ import { mealed, plain } from './meals.ts';
 import type { Medicine } from './hands.ts';
 import { namedIn, namesOne, saysMedicine, saysWhich } from './medicine.ts';
 import { isNumber } from './which.ts';
-import { rhythmIn, type Said } from './days-said.ts';
+import { placesIn, rhythmIn, type Said } from './days-said.ts';
 import type { Rhythm } from './rhythm.ts';
-export { dayOfIt, rhythmOf, timed } from './when-said.ts';
+export { dayOfIt, rhythmOf } from './when-said.ts';
 import { ending } from './shapes.ts';
 
 /** To be asked for a reminder, wherever it stands. "Do not let me forget" is a request and no no. */
@@ -98,7 +99,14 @@ export interface Apart {
   /** What nobody understood, as it was said. */
   over: string;
 }
+/** "Except 25 December", "but not from 28 to 30 December": a date that is taken out. Weekdays are read with the rhythm. */
+const WITHOUT = /[,;]?\s*(?<!\p{L})(?:except|excluding|but not|other than|apart from|excepto|salvo|exceto|sauf|außer|ausser|aber nicht|tranne|eccetto)(?!\p{L})[^,;]*\d[^,;]*/iu;
+/** A day that is taken out is not left out by a medicine's rule yet. It is named as not understood, and is never offered as the day itself. */
 export function takenApart(said: string, today: Day, medicines: Medicine[] = [], names: string[] = []): Apart {
+  const but = WITHOUT.exec(said), tail = but?.[0].replace(/^[,;\s]+|[\s.!]+$/g, ''); if (!but || !tail || !placesIn(tail, today).places.length || /\d ?(?:[ap]\.?m\b|baje|o'?clock)|\d:\d\d/i.test(tail)) return apart(said, today, medicines, names);
+  const g = apart(`${said.slice(0, but.index)}${said.slice(but.index + but[0].length)}`, today, medicines, names); return { ...g, over: [tail, g.over].filter(Boolean).join(', ') };
+}
+function apart(said: string, today: Day, medicines: Medicine[] = [], names: string[] = []): Apart {
   let rest = withoutAsking(clocked(said.trim()).replace(/[.!]+$/, '')), step: number | undefined, last: number | undefined, once: Day | undefined;
   const cut = (re: RegExp) => { const m = re.exec(rest); if (m) rest = `${rest.slice(0, m.index)} ${rest.slice(m.index + m[0].length)}`.replace(/\s+([,.])/g, '$1').replace(/\s+/g, ' ').replace(/[ ,]+$/, '').trim(); return m; };
   // "Also at 8" says that it is one more hour (other-hour.ts reads that), and is no word that nobody understood.

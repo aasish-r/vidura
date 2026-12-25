@@ -2,7 +2,7 @@
 
 23 December 2026 · team P1 · [issue 78](https://github.com/aasish-r/vidura/issues/78) · the code is in `packages/money/src/{signed,posts,alert,gmail,mail,mail-file,plain-words}.ts`, `packages/engine/src/bank-mail.ts`, `apps/web/src/mail.ts` and `apps/android/.../Mail.kt`
 
-**Choice.** With `gmail.readonly`, and off until there is a client id. The rules are written once, in TypeScript, and say what to ask Gmail next. The page or Kotlin fetches it. On the phone the rules run in Android's background engine, without network and files. In a browser the whole page goes to Google and comes back to `/m`, the one address that may speak to Gmail; afterwards the app is loaded afresh.
+**Choice.** With `gmail.readonly`, and only where there is a client id (`apps/front/google.json`) and at the one address Google comes back to, `vidura.day`. The page learns both from its own head. At any other address of ours nothing is offered, and one line leads there. The rules are written once, in TypeScript, and say what to ask Gmail next. The page or Kotlin fetches it. On the phone the rules run in Android's background engine, without network and files. In a browser the whole page goes to Google and comes back to `/m`, the one address that may speak to Gmail; afterwards the app is loaded afresh.
 
 1. **Who sent it:** the domain whose signature Google checked, on our own list (`posts.ts`), and written to this mailbox. The name and the address a mail shows count for nothing. `google.com` and `amazon.in` are not on the list, because there strangers have words of their own signed.
 2. **What is opened:** first the sender, the recipient and the subject. Only a mail that passes 1, and whose subject does not speak of a code, a password or signing in, is opened.

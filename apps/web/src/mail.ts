@@ -9,9 +9,11 @@ import { demoAt } from './keep.ts';
 import { came } from './mail-said.ts';
 import { go } from './router.ts';
 
-const given = demoAt === null && 'document' in globalThis ? document.querySelector<HTMLMetaElement>('meta[name=google-mail]')?.content ?? '' : '', shell = 'Capacitor' in globalThis;
+const head = demoAt === null && 'document' in globalThis ? document.querySelector<HTMLMetaElement>('meta[name=google-mail]') : null, given = head?.content ?? '', at = head?.dataset.at ?? '', shell = 'Capacitor' in globalThis;
 /** Empty: switched off, and nothing offers it. In the phone's own app the phone reads, and not the page. */
-export const client: string = shell ? '' : given;
+export const client: string = !shell && at && at === location.origin ? given : '';
+/** Google comes back to one address and no other. At any other of ours the page says where that is, and offers nothing. */
+export const elsewhere: string = !shell && given && at && at !== location.origin ? at : '';
 /** In the phone's app, once Google knows it. There the phone reads by itself, and the page only shows it. */
 export const byPhone = shell && given === 'app';
 /** What is going on, for the row of "What Vidura reads". */

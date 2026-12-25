@@ -6,6 +6,7 @@ import { addDays, Draft, gap, balanceOf, leg, moves, reading, total, type Known,
 import { atOf, best, fit, nameOf, noise, onlySaid } from './match.ts';
 import type { Due, Line, Paper, Statement } from './statement.ts';
 import { alike, fold, tag } from './text.ts';
+import { payers, turns } from './turn.ts';
 
 /** A question without which the paper cannot be filed. `whose`: is this account hers? `which`: which of her accounts is it? `days`: is the first line from 3 April or 4 March? Each option has its `day`. `damaged`: the file does not match its own checksum, so its dates may be wrong: file it all the same? */
 export interface Need { key: string; about: 'whose' | 'which' | 'days' | 'damaged'; kind: 'account' | 'card'; unit: string; ends?: string; issuer?: string; holder?: string; options: { key: string; name?: string; day?: Day }[] }
@@ -105,6 +106,7 @@ export function fileLines(d: Draft, account: Id, lines: Line[], w: As, seen: Pas
     const half = [...pool.values()].find((x) => !used.has(x.id) && otherHalf(d, x, l, account, w.unit)); if (half) { const next = complete(d, half, l, account, w); d.set(next); pool.set(half.id, next); used.add(half.id); left.delete(l); out.counts.agreed++; }
   }
   for (const l of [...left]) { const h = fits(l, 'maybe'); if (h.length === 1 && [...left].filter((o) => fit(d, h[0], o, account, w.unit, idFor(w, o), w.as) === 'maybe').length === 1) agreeWith(h[0], l); }     // two could fit: kept apart
+  if (w.as === 'statement') turns(d, [...pool.values()].filter((h) => h.state === 'planned' && !!h.slot && !!h.thing && !used.has(h.id)), left, account, w.unit, agreeWith);
   // Equal lines are numbered over the whole paper, so that the second tea is the second one on every paper and on every device. A mail is numbered by itself.
   out.counts.lines += lines.length; const count = new Map<string, number>(), what = (l: Line) => [account, l.day, l.n, w.unit, l.ref ?? shopKey(d, l.payee)].join('|'), nth = new Map(lines.map((l) => { const k = what(l), n = (count.get(k) ?? 0) + 1; count.set(k, n); return [l, mail && !l.ref ? l.at || idFor(w, l) : mail ? 1 : n]; }));
   if (w.add) for (const l of left) {
@@ -120,16 +122,17 @@ export function fileLines(d: Draft, account: Id, lines: Line[], w: As, seen: Pas
  * Whoever reads next puts them together. What a person said or a statement printed stays, and the one that only a mail made goes.
  */
 export function oneEach(d: Draft): void {
-  const all = d.between(addDays(d.k.today, -400), addDays(d.k.today, 2)).filter((h) => h.act === 'do' && h.state === 'done' && !h.with), byMail = (s: Source) => s.as === 'bank mail' && s.at !== undefined, only = (h: Happening) => !!h.from?.length && h.via === 'read' && h.from.every(byMail);
+  const paid = () => d.between(addDays(d.k.today, -400), addDays(d.k.today, 2)).filter((h) => h.act === 'do' && h.state === 'done' && !h.with), byMail = (s: Source) => s.as === 'bank mail' && s.at !== undefined, only = (h: Happening) => !!h.from?.length && h.via === 'read' && h.from.every(byMail);
   const loose = new Set<Id>(), first = new Map<Id, Happening>(), join = (to: Happening, h: Happening) => { const have = new Set((to.from ?? []).map((s) => s.id)), next = { ...to, from: [...(to.from ?? []), ...(h.from ?? []).filter((s) => !have.has(s.id))] }; d.drop(h.id); d.set(next); for (const s of next.from) first.set(s.id, next); return next; };
-  for (const h of all.toSorted((a, b) => Number(only(a)) - Number(only(b)) || a.id.localeCompare(b.id))) for (const s of (h.from ?? []).filter(byMail)) { const to = first.get(s.id); if (!to) { first.set(s.id, h); continue; } if (to.id === h.id) continue; if (only(h)) { join(to, h); break; }
+  for (const h of paid().sort((a, b) => Number(only(a)) - Number(only(b)) || a.id.localeCompare(b.id))) for (const s of (h.from ?? []).filter(byMail)) { const to = first.get(s.id); if (!to) { first.set(s.id, h); continue; } if (to.id === h.id) continue; if (only(h)) { join(to, h); break; }
     // Both hold something else as well, so they are two payments: the mail stays with the one a statement printed, and the other is free for a mail of its own.
     const now = d.get(h.id) as Happening, strong = (x: Happening) => x.from!.some((y) => y.as === 'statement'), [keep, give] = strong(now) && !strong(to) ? [now, d.get(to.id) as Happening] : [to, now]; const next = { ...give, from: give.from!.filter((x) => x.id !== s.id) }; d.set(next); loose.add(next.id); first.set(s.id, keep);
   }
-  const lone = d.between(addDays(d.k.today, -400), addDays(d.k.today, 2)).filter((h) => h.act === 'do' && h.state === 'done' && !h.with), booked = new Map(lone.filter((h) => (loose.has(h.id) || h.from?.some((s) => s.as === 'statement')) && !h.from!.some(byMail)).map((h) => [h.id, h]));
+  const lone = paid(), booked = new Map(lone.filter((h) => (loose.has(h.id) || h.from?.some((s) => s.as === 'statement')) && !h.from!.some(byMail)).map((h) => [h.id, h]));
+  // A turn of something that repeats goes by its own name, "Salary", and the paper says who paid.
   if (booked.size) for (const h of lone.filter(only).sort((a, b) => a.when.day.localeCompare(b.when.day) || a.id.localeCompare(b.id))) for (const e of h.effects) {
     if (e.kind !== 'moves' || !e.unit || !d.isHeld(e.thing)) continue; const s = h.from![0], l: Line = { day: s.at!.slice(0, 10), n: e.n!, words: s.words ?? '', payee: nameOf(d, h), kind: 'spend', ...(s.ref ? { ref: s.ref } : {}), ...(s.at!.length > 10 ? { at: s.at!.slice(11) } : {}) };
-    const to = [...booked.values()].filter((b) => leg(b, e.thing, e.unit!) === e.n && alike(nameOf(d, b), l.payee, noise(d)) && fit(d, b, l, e.thing, e.unit!, s.id, 'bank mail') === 'yes').sort((a, b) => gap(a.when.day, l.day) - gap(b.when.day, l.day))[0]; if (to) { join(to, h); booked.delete(to.id); break; }
+    const to = [...booked.values()].filter((b) => leg(b, e.thing, e.unit!) === e.n && [nameOf(d, b), ...payers(d, b)].some((x) => alike(x, l.payee, noise(d))) && fit(d, b, l, e.thing, e.unit!, s.id, 'bank mail') === 'yes').sort((a, b) => gap(a.when.day, l.day) - gap(b.when.day, l.day))[0]; if (to) { join(to, h); booked.delete(to.id); break; }
   }
 }
 

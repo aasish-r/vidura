@@ -2,6 +2,8 @@
 
 By P1, 23 December 2026, from Google's pages of that day. One list for both: bank mail ([issue 78](https://github.com/aasish-r/vidura/issues/78)) and signing in with Google, whose steps are I1's (`docs/easy-in.md` on the branch `build/easy-in`, decision 140). **Do it once, when `vidura.day` is ours.** **I have not opened Google's console,** so a button may have another name. What I could not check stands at the end.
 
+**Where it stands, 25 December 2026:** the project *Vidura mail* and its web client are made. The id stands in `apps/front/google.json`. Google comes back to **one address only, `https://vidura.day/m`**, and refuses the old one. So mail is offered at `vidura.day` alone, and `vidura-app.pages.dev` has one line that leads there. Where the steps below name a second address for mail, it is not needed. The Android client (step 15) still waits for the real signing key.
+
 ## In short
 
 | | Answer |

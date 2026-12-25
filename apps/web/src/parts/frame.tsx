@@ -4,7 +4,7 @@ import { type ComponentChildren, createContext } from 'preact';
 import { useContext, useLayoutEffect, useRef } from 'preact/hooks';
 import { COPY, NAMES, PAGES, WORDS } from '../copy.ts';
 import { status } from '../engine.ts';
-import { back, cameFrom, place, settle } from '../router.ts';
+import { back, cameFrom, go, place, settle } from '../router.ts';
 import { type Place, parentOf, type Word, wordOf } from '../routes.ts';
 import { beginning } from '../say/first.ts';
 import { opens } from '../screens/left.ts';
@@ -76,11 +76,12 @@ export function Words() {
 export const TopBar = () => (wide.value ? null : <div class="top-bar"><Words /></div>);
 
 /** For an opened thing. The name is where the person came from, so the arrow never surprises. */
-export function BackBar({ right }: { right?: ComponentChildren }) {
-  const from = cameFrom.value ?? parentOf(place.value);
+/** `home`: not to where this was opened from, but to the day, and this page is no longer on the way back. */
+export function BackBar({ right, home }: { right?: ComponentChildren; home?: boolean }) {
+  const from: Place = home ? { to: 'today' } : cameFrom.value ?? parentOf(place.value);
   return (
     <nav class="back-bar" aria-label="Back">
-      <button type="button" onClick={back}><Chevron to="left" /><span>{nameOf(from)}</span></button>
+      <button type="button" onClick={home ? () => go({ to: 'today' }, { replace: true }) : back}><Chevron to="left" /><span>{nameOf(from)}</span></button>
       {right && <span class="right">{right}</span>}
     </nav>
   );

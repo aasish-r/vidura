@@ -56,8 +56,8 @@ test('a Worker that was ended half-way is said so, in a form that the phone app 
 });
 
 test('the files the address needs come from the settings', () => {
-  const now = files(site(settings, android)), host = /"APP_HOST": "([^"]+)"/.exec(settings)![1];
-  assert.deepEqual(JSON.parse(now['.well-known/webauthn']), { origins: [`https://${host}`] });
+  const now = files(site(settings, android)), [host, also] = ['APP_HOST', 'ALSO_HOSTS'].map((n) => new RegExp(`"${n}": "([^"]*)"`).exec(settings)![1]);
+  assert.deepEqual(JSON.parse(now['.well-known/webauthn']), { origins: [host, ...also.split(' ')].map((h) => `https://${h}`) }); assert.equal(host, 'vidura.day'); assert.equal(also, 'vidura-app.pages.dev', 'for as long as a passkey made there is in use');
   assert.deepEqual(JSON.parse(now['_routes.json']).include, ['/v1/*']);
   for (const part of ["default-src 'none'", "script-src 'self' 'wasm-unsafe-eval'", "require-trusted-types-for 'script'", 'trusted-types vidura', "frame-ancestors 'none'", 'Referrer-Policy: no-referrer', 'Cross-Origin-Opener-Policy: same-origin', 'Cross-Origin-Resource-Policy: same-origin']) assert.ok(now._headers.includes(part), part);
   // Everything a page could ask for is off, but for the microphone and the passkeys. A new one is a decision.
@@ -67,11 +67,11 @@ test('the files the address needs come from the settings', () => {
   assert.ok(now._headers.split('\n').every((l) => l.length < 2000), 'Pages takes 2,000 characters a line');
 });
 test('switched off, nothing of ours may speak to Google; switched on, one address may speak to Gmail, and every other rule stands there too', () => {
-  const ID = '1234-abc.apps.googleusercontent.com', with1 = (mail: string) => site(settings, android, JSON.stringify({ mail })), off = files(site(settings, android)), on = files(with1(ID)); assert.equal((JSON.parse(readFileSync(new URL('../google.json', import.meta.url), 'utf8')) as { mail: string }).mail, '', 'off until the reviewer has said yes');
+  const ID = '1234-abc.apps.googleusercontent.com', with1 = (mail: string) => site(settings, android, JSON.stringify({ mail })), off = files(site(settings, android)), on = files(with1(ID)); const ours = JSON.parse(readFileSync(new URL('../google.json', import.meta.url), 'utf8')) as { mail: string; app: boolean }; assert.match(ours.mail, /^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/); assert.equal(ours.app, false, "the phone's app has no client at Google yet");
   assert.ok(!/google/i.test(off._headers + off._redirects) && !off._redirects.includes('/m ')); assert.ok(on._redirects.includes('/m / 200\n'));
   const rules = on._headers.split('\n\n').filter((r) => /google/i.test(r)); assert.equal(rules.length, 1); assert.match(rules[0], /^\/m\n {2}! Content-Security-Policy\n {2}Content-Security-Policy: /);
   const parts = (h: string) => /^ {2}Content-Security-Policy: (.*)$/m.exec(h)![1].split('; '), plain = parts(on._headers), there = parts(rules[0]); assert.deepEqual(there.filter((p) => !plain.includes(p)), ["connect-src 'self' https://gmail.googleapis.com https://oauth2.googleapis.com/revoke"]); assert.equal(there.length, plain.length);
-  for (const bad of ['x" onload="', 'abc', `${ID}.evil.example`]) assert.throws(() => with1(bad)); assert.match(page('<meta name="google-mail" content="" />', ID), /content="1234-abc/); assert.throws(() => page('<p>', ID));
+  for (const bad of ['x" onload="', 'abc', `${ID}.evil.example`]) assert.throws(() => with1(bad)); const empty = '<meta name="google-mail" content="" />'; assert.equal(page(empty, ID, on['.well-known/webauthn'].includes('vidura.day') ? with1(ID).hosts[0] : ''), `<meta name="google-mail" content="${ID}" data-at="https://vidura.day" />`, 'the one address Google comes back to'); assert.equal(page(empty, '', 'vidura.day'), empty); assert.throws(() => page('<p>', ID, 'vidura.day'));
 });
 test('the servers of our tests answer for a file as Pages does', () => {
   const there = ['/index.html', '/privacy.html', '/404.html', '/sw.js', '/assets/a.js'], ask = (path: string) => pages(path, (f) => there.includes(f));
@@ -87,9 +87,11 @@ test('every file the service worker asks for is answered under that very name, o
   assert.deepEqual(unanswered(worker('./privacy', './privacy.html'), site(...there)), ['./privacy.html'], 'a name that is sent on is no answer');
   assert.throws(() => unanswered('var t=[]', site(...there)), /was not found/);
 });
-test('moving is two settings: the old address then lets the new one use its passkeys', () => {
-  const moved = settings.replace(/"APP_HOST": "[^"]+"/, '"APP_HOST": "vidura.day"').replace('"ALSO_HOSTS": ""', '"ALSO_HOSTS": "vidura-app.pages.dev"');
-  assert.deepEqual(JSON.parse(files(site(moved, android))['.well-known/webauthn']), { origins: ['https://vidura.day', 'https://vidura-app.pages.dev'] });
+test('going back is the same two settings the other way round: each address still lets the other use its passkeys', () => {
+  const back = settings.replace(/"APP_HOST": "[^"]+"/, '"APP_HOST": "vidura-app.pages.dev"').replace(/"ALSO_HOSTS": "[^"]*"/, '"ALSO_HOSTS": "vidura.day"');
+  assert.deepEqual(JSON.parse(files(site(back, android))['.well-known/webauthn']), { origins: ['https://vidura-app.pages.dev', 'https://vidura.day'] });
+  // Nobody is ever sent on from one address to the other: a passkey's file has to answer at its own.
+  for (const s of [settings, back]) for (const line of files(site(s, android))._redirects.trim().split('\n')) assert.match(line, /^\/\w+ \/ 200$/);
 });
 test('the phone app is named only with a whole certificate', () => {
   const cert = Array.from({ length: 32 }, () => 'AB').join(':'), with1 = (c: string) => JSON.stringify({ package: 'day.vidura.app', certs: [c] });

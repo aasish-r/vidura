@@ -44,7 +44,7 @@ export interface When {
   untilAt?: Clock;
 }
 /** No `id`: someone not on the list of people. `unsure`: nothing in the sentence says that it is a person, so it may be a word heard wrongly, and nobody new is made of it. */
-export interface Who { name: string; id?: Id; unsure?: true }
+export interface Who { name: string; id?: Id; unsure?: true; /** The person who speaks: "No, that is me." */ self?: true }
 
 /** One checked act. The engine turns it into records and has nothing left to parse, guess or add up. */
 export interface Deed {
@@ -63,16 +63,27 @@ export interface Deed {
   turns?: Id[];                  // drop or move of something that repeats: exactly these days of it, and no other
   from?: Day;                    // drop of something that repeats: from this day on, and not before
   off?: { first: Day; last?: Day };   // drop: more than one day goes, and these are the first and the last of them. Without a last one: all that would have come
+  /** Drop of a medicine: its doses from this day to the last one, or for good without a last one. `at`: only this hour of it. `says`: the days as they were said back, with the last dose before them and the next one after. */
+  pause?: { first: Day; last?: Day; at?: Clock; says?: { first: Day; last?: Day; next?: Day; before?: Day } };
   but?: [Day, Day][];            // something that comes again: not on these days
+  note?: string;                 // something that comes again: a reason or a place, in the person's words. It limits nothing
   another?: true;                // log of a dose: one more than the one that is marked already, because the person said so
-  replaces?: Id;                 // a medicine at another hour: this hour of it goes
+  replaces?: Id;                 // a medicine at another hour: this hour of it goes. A payment that comes again: the one on record that it takes the place of
   rests?: Clock[];               // with `replaces` or `turn`: its other hours, which ring on, and the line says so
   stays?: Clock;                 // with `replaces`: the new hour is over for today, so today's dose stays at this one, and the line says so
-  beside?: true;                 // a medicine at one more hour: the person said so
+  everyDay?: true;               // a medicine: "every day" stood on the button that was tapped
+  beside?: true;                 // a medicine at one more hour, or a second payment of one name: the person said so
+  was?: Money;                   // with `replaces`, a payment: what the one on record was when it was asked. Where it is another sum by now, it is asked again
+  anyDay?: true;                 // a payment that comes again: nobody said a day, and today stands in for it
   part?: true;                   // borrow: a part of what came in today is theirs. Nothing was borrowed, and the line does not say so
   owes?: true;                   // lend, borrow: somebody owes, and the sentence does not say that money went from one to the other. No account moves for it (docs/decisions/148)
   flow?: 'in' | 'out';           // log: this was put into an account or a fund, or taken out of it. It is not what is there now
   left?: true;                   // log of a dose: it was left out, and not taken
+  picked?: true;                 // drop or log of a medicine: the person chose it by a button, so which one is not asked again
+  all?: true;                    // drop of a medicine: "all of them", every hour it has. Which one is not asked again
+  resumes?: true;                // a medicine: what was left out of it and is still to come is due again. Nothing is added
+  goesOn?: true;                 // with `resumes`: its last day goes as well, because the person said so
+  clause?: string;               // with `left`: the part of the sentence that speaks of this medicine
   heard?: true;                  // read without a model. Shown "as heard" until it is read again
 }
 /** A question the phone can put to its own records: what to weigh, or what to look up. */

@@ -69,8 +69,8 @@ export interface PasskeyAnswer { credential: Bytes; host: string; vault: Bytes; 
 export interface Passkeys {
   /** `prf` is missing when the password manager gave none. Then the passkey opens nothing, and the app must say so. Throws when none was made, also when the person cancelled. */
   create(vault: Bytes, input: PrfInput): Promise<PasskeyAnswer>;
-  /** null: the person cancelled, or has none. */
-  get(input: PrfInput): Promise<PasskeyAnswer | null>;
+  /** null: the person cancelled, or has none. `coming`: somebody comes in, and nobody knows yet at which address of ours their passkey was made. */
+  get(input: PrfInput, coming?: boolean): Promise<PasskeyAnswer | null>;
 }
 
 // ---- facts in ----

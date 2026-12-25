@@ -37,7 +37,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   cpSync(web, out, { recursive: true, filter: (f) => !/[\\/](sw\.js|\.vite|app\.webmanifest|apple-touch-icon\.png)$/.test(f) });
   // Mail is offered once Google knows the app: its name and the real signing key (docs/google.md, step 15).
   const { app } = JSON.parse(readFileSync(join(here, '../front/google.json'), 'utf8')) as { app: boolean };
-  for (const f of ['index.html', 'privacy.html']) writeFileSync(join(out, f), page(f === 'index.html' ? withMail(readFileSync(join(web, f), 'utf8'), app ? 'app' : '') : readFileSync(join(web, f), 'utf8'), policy(host)));
+  for (const f of ['index.html', 'privacy.html']) writeFileSync(join(out, f), page(f === 'index.html' ? withMail(readFileSync(join(web, f), 'utf8'), app ? 'app' : '', host) : readFileSync(join(web, f), 'utf8'), policy(host)));
   writeFileSync(join(assets, 'rules.txt'), policy(host));          // for the workers: MainActivity sends it with each script
   writeFileSync(join(out, 'old.html'), OLD);
   await build({ configFile: false, logLevel: 'warn', build: {

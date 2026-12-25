@@ -54,11 +54,12 @@ test('of two hours the near one moves, and in doubt it is asked which', async ()
 // #73, number 3: of two doses the hour or the part of the day that was said chooses. Each with a reading by hand and with the phone alone, because one sentence has one answer.
 const ROADS = (words: string, act: Act): [string, Act[]][] => [[`${words} (by hand)`, [act]], [`${words} (the phone)`, []]];
 test('"Stop the morning metformin" stops that one, and the line says that the other rings on', async () => {
+  // What a model reads is asked first as well since the LEAD's rule for step8c, so the button is not always "End it". The words of both stand in stop-sure.test.ts.
   for (const words of ['Stop the morning metformin', 'No more metformin at 8 am', 'Stop the metformin at 8 am']) for (const [name, by] of ROADS(words, A('drop', { what: 'metformin', ...(/8/.test(words) ? { time: '08:00' } : {}) }))) {
-    const l = life('10:00', ...TWO()); let t = await l.say(words, ...by) as Awaited<ReturnType<typeof l.tap>>; if (t.question) t = await l.tap(t.id, 'End it'); assert.deepEqual([l.hours(), t.line], [['20:00'], 'Metformin at 08:00 is off. 20:00 rings on.'], name);
+    const l = life('10:00', ...TWO()); let t = await l.say(words, ...by) as Awaited<ReturnType<typeof l.tap>>; if (t.question) t = await l.tap(t.id, t.question.options.find((o) => /^(?:End it|Stop it for good)$/.test(o.label))!.label); assert.deepEqual([l.hours(), t.line], [['20:00'], 'Metformin at 08:00 is off. 20:00 rings on.'], name);
   }
   // Taken already this morning: tonight's was left out for it.
-  const had = life('08:10', ...TWO()); await had.say('took my metformin'); had.to('10:00'); await had.say('No more metformin at 8 am', A('drop', { what: 'metformin', time: '08:00' })); assert.deepEqual([had.hours(), had.today()], [['20:00'], ['08:10 done', '20:00 planned']]);
+  const had = life('08:10', ...TWO()); await had.say('took my metformin'); had.to('10:00'); const q = await had.say('No more metformin at 8 am', A('drop', { what: 'metformin', time: '08:00' })); await had.tap(q.id, 'Stop it for good'); assert.deepEqual([had.hours(), had.today()], [['20:00'], ['08:10 done', '20:00 planned']]);
   const all = life('10:00', ...TWO()); await all.say('Stop metformin', A('drop', { what: 'metformin' })); assert.deepEqual(all.hours(), [], 'with no hour it is the whole of it');
   const none = life('10:00', ...TWO()), t = await none.say('Stop the metformin at 2 in the afternoon', A('drop', { what: 'metformin', time: '14:00' })); assert.deepEqual([t.question?.options.map((o) => o.label), none.hours()], [['Metformin, 08:00', 'Metformin, 20:00', 'All of them', 'Leave it'], ['08:00', '20:00']]);
 });
@@ -84,4 +85,41 @@ test('"Stop the BP tablet at 9 pm", without a service: it is asked, it stops, an
 });
 test('a move is no name: whatever else stands in such a sentence, no medicine is made that is called "move metformin"', async () => {
   for (const words of ['Move metformin from 8 am to 11 am and 9 pm', 'Shift metformin 8 am 9 pm', 'move the metformin to 9 pm 10 pm', 'change metformin at 9 am and 9 pm']) { const l = life('06:00', ...TWO()); await l.say(words); assert.deepEqual([l.hours(), l.e.store.things('line').map((x) => x.name)], [['08:00', '20:00'], ['Metformin']], words); }
+});
+test('"All of them" is not asked again, and one that does not ring then is said to be so', async () => {
+  const l = life('07:30', ...TWO()), t = await l.say('Stop metformin at 3 pm', A('drop', { what: 'metformin', time: '15:00' })), then = await l.tap(t.id, 'All of them'); assert.match(then.question?.text ?? '', /still rings\. Only this once, or for good\?$/); assert.deepEqual(l.hours(), ['08:00', '20:00']); await l.tap(t.id, 'Stop it for good'); assert.deepEqual(l.hours(), []);
+  const two = life('10:00', ...medicine('Metformin', '20:00'), ...medicine('Thyronorm', '07:00')), q = await two.say('Skip my tablet tonight', A('drop', { what: 'tablet', day: 'today' })), one = await two.tap(q.id, 'Thyronorm'); assert.equal(one.question?.text, 'Thyronorm does not ring then. Do you mean this one?'); assert.deepEqual(two.today(), ['07:00 planned', '20:00 planned']);
+});
+test('"the evening one", where only a single evening has one: that one moves, and the daily one stays (#86, row 13)', async () => {
+  const move = A('move', { what: 'Metformin', time: '21:00' });   // the phone alone does not read a sentence with two hours, and asks
+  for (const words of ['Move the evening Metformin to 9 pm', 'Move my 8 pm Metformin to 9 pm']) for (const by of words.includes('8 pm') ? [[move]] : [[], [move]]) for (const [first, day, took] of [['Take Metformin at 8 pm today', '22', false], ['Take Metformin at 8 pm today', '22', true], ['Take Metformin at 8 pm tomorrow', '23', false]] as const) {
+    const l = life('10:00', ...medicine('Metformin', '08:00')); if (took) await l.say('Took Metformin'); await l.say(first); const t = await l.say(words, ...by), what = `${first}, ${took}, ${words}, ${by.length}`;
+    assert.equal(t.state, 'done', `${what}: ${t.question?.text}`); assert.match(t.line!, day === '22' ? /today at 21:00/ : /23 at 21:00/, what); assert.deepEqual((await l.next())[0], `${day}T21:00`, what); assert.ok(l.hours().includes('08:00') && !l.hours().includes('21:00'), `${what}: ${l.hours()}`); assert.ok(!(await l.next()).some((x) => x.endsWith('T20:00')), what);
+    await l.e.run({ do: 'undo', change: t.change! }); assert.equal((await l.next()).filter((x) => x === `${day}T20:00`).length, 1, `${what}, undone`);
+  }
+  // Two single evenings: which one is asked, and nothing has moved.
+  const two = life('10:00', ...medicine('Metformin', '08:00')); await two.say('Take Metformin at 8 pm today'); await two.say('Take Metformin at 8 pm tomorrow'); const q = await two.say('Move the evening Metformin to 9 pm'); assert.equal(q.state, 'asking'); assert.deepEqual((await two.next()).slice(0, 2), ['22T20:00', '23T20:00']);
+  assert.deepEqual(q.question!.options.map((o) => o.label), ['Metformin, 20:00, today', 'Metformin, 20:00, Wed 23', 'Metformin, every day, 08:00', 'Leave it']); await two.tap(q.id, 'Metformin, 20:00, Wed 23'); assert.deepEqual([two.hours(), (await two.next()).slice(0, 2)], [['08:00'], ['22T20:00', '23T21:00']]);
+  // The morning one rings every day, so it is the daily one that goes.
+  const daily = life('10:00', ...medicine('Metformin', '08:00')); await daily.say('Take Metformin at 8 pm today'); await daily.say('Move the morning Metformin to 9 am', A('move', { what: 'Metformin', time: '09:00' })); assert.deepEqual([daily.hours(), (await daily.next())[0]], [['09:00'], '22T20:00']);
+});
+test('the evening one is asked about where it would fall silent, where "every day" was said, and where a daily one fits as well', async () => {
+  const at = (time: string) => A('move', { what: 'Metformin', time });
+  // The new hour is over: tonight's would be gone, and nobody told.
+  for (const [now, words, act] of [['10:00', 'Move the evening Metformin to 9 am', at('09:00')], ['19:00', 'Move the evening Metformin to 6 pm', at('18:00')], ['10:00', 'Move the evening Metformin to 1 am', at('01:00')]] as const) {
+    const l = life('10:00', ...medicine('Metformin', '08:00')); await l.say('Take Metformin at 8 pm today'); l.to(now); const t = await l.say(words, act); assert.equal(t.state, 'asking', `${words}: ${t.line}`); assert.deepEqual([l.hours(), (await l.next())[0]], [['08:00'], '22T20:00'], words);
+  }
+  for (const more of ['every day', 'from now on', 'for good', 'daily']) { const l = life('10:00', ...medicine('Metformin', '08:00')); await l.say('Take Metformin at 8 pm today'); const t = await l.say(`Move the evening Metformin to 9 pm ${more}`, at('21:00')); assert.equal(t.state, 'asking', more); assert.deepEqual(t.question!.options.map((o) => o.label), ['Metformin, 20:00, today', 'Metformin, every day, 08:00', 'Leave it'], more); assert.deepEqual([l.hours(), (await l.next())[0]], [['08:00'], '22T20:00'], more); }
+  // It rang at eight and is not taken yet: that is when most people say it.
+  for (const now of ['20:01', '20:40']) { const l = life('10:00', ...medicine('Metformin', '08:00')); await l.say('Take Metformin at 8 pm today'); l.to(now); const t = await l.say('Move the evening Metformin to 10 pm', at('22:00')); assert.equal(t.state, 'done'); assert.deepEqual([l.hours(), (await l.next())[0]], [['08:00'], '22T22:00'], now); }
+  const both = life('10:00', ...medicine('Metformin', '17:00')); await both.say('Took Metformin'); await both.say('Take Metformin at 8 pm today'); const was = await both.next(), t = await both.say('Move the evening Metformin to 9 pm', at('21:00')); assert.equal(t.state, 'asking'); assert.deepEqual([both.hours().includes('17:00'), await both.next()], [true, was]);
+});
+test('a button for the evening one that is tapped when its hour is over moves nothing, and asks for another hour', async () => {
+  const l = life('10:00', ...medicine('Metformin', '08:00')); await l.say('Took Metformin'); await l.say('Take Metformin at 8 pm today'); await l.say('Take Metformin at 8 pm tomorrow'); const q = await l.say('Move the evening Metformin to 9 pm'); l.to('21:30'); const doses = () => l.today(), was = doses();
+  const t = await l.tap(q.id, 'Metformin, 20:00, today'); assert.deepEqual([t.state, t.question?.text], ['asking', 'At what time, for Metformin?']); assert.deepEqual(doses(), was);
+  assert.deepEqual(t.question!.options.map((o) => o.label), ['22:00', '22:30', '23:00', 'Leave it']);
+  const then = await l.tap(q.id, '22:00'); assert.equal(then.state, 'done', then.question?.text); assert.deepEqual([(await l.next()).slice(0, 2), l.hours().includes('22:00')], [['22T22:00', '23T20:00'], false]);
+});
+test('"every day" beside a daily one that was moved for one evening moves the daily one, and asks nothing', async () => {
+  const l = life('10:00', ...medicine('Metformin', '20:00')); await l.say('move the Metformin tablet to 10 pm today'); assert.equal((await l.next())[0], '22T22:00'); const t = await l.say('Move the evening Metformin to 9 pm every day', A('move', { what: 'Metformin', time: '21:00' })); assert.deepEqual([t.state, l.hours(), (await l.next()).slice(0, 2)], ['done', ['21:00'], ['22T22:00', '23T21:00']], t.question?.text);
 });

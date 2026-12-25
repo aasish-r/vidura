@@ -59,6 +59,10 @@ test('an amount nobody said is caught, and a lone amount is read by code', () =>
 test('who owes whom is read by code when it is said plainly', () => {
   const r: Reading = { acts: [act('borrow', { who: 'P1', amount: '600' }), act('lend', { who: 'P2', amount: '1200' })], unsure: 'none' };
   const back = (said: string): string => owed({ acts: [act('receive', { who: 'Kiran', amount: '1200' })], unsure: 'none' }, said).acts[0].do; assert.equal(back('paid kiran back the 1200'), 'spend'); assert.equal(back('Kiran paid me back 1200'), 'receive');
+  // The names of people end in every letter there is, and a payment back is no new debt.
+  const one = (said: string, who: string, how: 'lend' | 'borrow'): string => owed({ acts: [act(how, { who, amount: '600' })], unsure: 'none' }, said).acts[0].do;
+  for (const who of ['Zoë', 'मीरा', 'Kiran', 'Renée']) { assert.equal(one(`${who} owes me 600`, who, 'borrow'), 'lend', who); assert.equal(one(`I owe ${who} 600`, who, 'lend'), 'borrow', who); assert.equal(one(`Paid ${who} back 600`, who, 'borrow'), 'spend', who); }
+  assert.equal(one('Kiranmayi owes me 600', 'Kiran', 'borrow'), 'borrow'); assert.equal(one('Borrowed 600 from Kiran, paid Kiran back 200', 'Kiran', 'borrow'), 'borrow'); assert.equal(one('Paid Kiran back 600, I still owe Kiran 300', 'Kiran', 'borrow'), 'borrow');
   assert.deepEqual(owed(r, 'P1 owes me 600 and I owe P2 1200').acts.map((a) => a.do), ['lend', 'borrow']); assert.deepEqual(owed(r, 'cab with P1').acts.map((a) => a.do), ['borrow', 'lend']);
 });
 

@@ -22,10 +22,11 @@ export function site(vaultSettings: string, android: string, google = '{ "mail":
 /** Addresses of their own that open the app. An invite is /i#CODE and a new device is /link#SECRET. */
 export const PLACES = ['/i', '/link'];
 
-/** The page learns the client id from its own head, so that one setting switches the button and the address /m on together. */
-export function page(html: string, mail: string): string {
+/** The page learns the client id from its own head, so that one setting switches the button and the address /m on together. `host`: the one address Google comes back to. The same page
+ *  is served at the old address too, and there it only leads here. */
+export function page(html: string, mail: string, host: string): string {
   const empty = '<meta name="google-mail" content="" />'; if (html.split(empty).length !== 2) throw new Error('the page has no place for the client id');
-  return html.replace(empty, () => `<meta name="google-mail" content="${mail}" />`);
+  return mail ? html.replace(empty, () => `<meta name="google-mail" content="${mail}" data-at="https://${host}" />`) : html;
 }
 
 export function files(s: Site): Record<string, string> {
@@ -63,7 +64,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const built = existsSync(join(app, 'index.html'));
   if (built) cpSync(app, out, { recursive: true });
   const read = (name: string) => readFileSync(join(here, name), 'utf8'), settings = site(read('../../workers/vault/wrangler.jsonc'), read('android.json'), read('google.json')), made = files(settings);
-  if (built) writeFileSync(join(out, 'index.html'), page(readFileSync(join(out, 'index.html'), 'utf8'), settings.mail));
+  if (built) writeFileSync(join(out, 'index.html'), page(readFileSync(join(out, 'index.html'), 'utf8'), settings.mail, settings.hosts[0]));
   mkdirSync(join(out, '.well-known'), { recursive: true });
   for (const [name, text] of Object.entries(made)) writeFileSync(join(out, name), text);
   if (built) { const gone = unanswered(readFileSync(join(out, 'sw.js'), 'utf8'), filesIn(out)); if (gone.length) throw new Error(`the service worker asks for what this site does not answer: ${gone.join(' ')}`); }

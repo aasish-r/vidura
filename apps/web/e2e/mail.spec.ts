@@ -14,11 +14,11 @@ const CLIENT = '1234-abc.apps.googleusercontent.com', TOKEN = 'a-leave-that-only
 const spent = (n: string, shop: string, ends = '4321') => mail('hdfc', `Rs.${n} is debited from your HDFC Bank Credit Card ending ${ends} towards ${shop} on ${new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(Date.now()).replace(/ (?=\d{4}$)/, ', ')} at 00:10:00.`);
 
 /** Google as far as this page meets it. `says`: what its page answers. */
-async function google(context: BrowserContext, mails: Parameters<typeof playGmail>[0]['mails'], says: 'yes' | 'no' | 'unticked' | 'forged' = 'yes') {
+async function google(context: BrowserContext, mails: Parameters<typeof playGmail>[0]['mails'], says: 'yes' | 'no' | 'unticked' | 'forged' = 'yes', there = SITE) {
   const g = playGmail({ me: ME, mails }), went = { asked: [] as URLSearchParams[], revoked: 0, else: [] as string[], says };
   await context.route((u) => u.origin !== SITE, (r) => { went.else.push(r.request().url()); return r.abort(); });
   for (const [path, policy] of [['/', HEADERS['Content-Security-Policy']], ['/m', AT_MAIL]] as const) await context.route((u) => u.origin === SITE && u.pathname === path, async (r) => {
-    const got = await r.fetch({ url: `${SITE}/` }), html = (await got.text()).replace('name="google-mail" content=""', `name="google-mail" content="${CLIENT}"`); await r.fulfill({ status: 200, headers: { ...HEADERS, 'Content-Security-Policy': policy, 'content-type': 'text/html; charset=utf-8' }, body: html });
+    const got = await r.fetch({ url: `${SITE}/` }), html = (await got.text()).replace('name="google-mail" content=""', `name="google-mail" content="${CLIENT}" data-at="${there}"`); await r.fulfill({ status: 200, headers: { ...HEADERS, 'Content-Security-Policy': policy, 'content-type': 'text/html; charset=utf-8' }, body: html });
   });
   await context.route('https://accounts.google.com/**', async (r) => {
     const q = new URL(r.request().url()).searchParams; went.asked.push(q); const back = new URLSearchParams(went.says === 'no' ? { error: 'access_denied' } : { access_token: TOKEN, token_type: 'Bearer', expires_in: '3599', scope: went.says === 'unticked' ? '' : q.get('scope')! }); back.set('state', went.says === 'forged' ? 'another' : q.get('state')!);
@@ -68,5 +68,10 @@ test('in the phone\'s app the same is said first; then the phone asks Google and
   const went = () => page.evaluate(() => (globalThis as unknown as { mailWent: string[] }).mailWent); await open(page); await row(page).getByRole('button', { name: 'Connect' }).click(); await expect(page.locator('.mail-asks')).toContainText('has not checked this app'); expect(await went()).toEqual([]);
   await page.getByRole('button', { name: 'Go on to Google' }).click(); await expect.poll(went).toEqual(['asked', 'read']); await page.goto('/#/bell'); await page.getByRole('button', { name: 'Yes, mine' }).click(); await expect(page.getByText('1 entry from your mail.').first()).toBeVisible();
   await page.goto('/#/reads'); await row(page).getByRole('button', { name: 'Stop reading mail' }).click(); await row(page).getByRole('button', { name: 'Keep them' }).click(); await expect(row(page)).toContainText('Google has taken the leave back.'); expect((await went()).at(-1)).toBe('gave back');
+});
+test('at another address of ours nothing is offered, one line leads to the one that Google comes back to, and /m reads nothing', async ({ page, context }, info) => {
+  const { g, went } = await google(context, [spent('50.00', 'A SAMPLE')], 'yes', 'https://vidura.day'); await page.goto('/#/reads'); const line = page.locator('.mail-elsewhere'); await expect(line).toHaveText('I can read your bank mail at vidura.day.', { timeout: 15_000 }); await expect(row(page)).toHaveCount(0);
+  await expect(line.getByRole('link', { name: 'vidura.day' })).toHaveAttribute('href', 'https://vidura.day/#/reads'); await fits(page); await line.scrollIntoViewIfNeeded(); await page.screenshot({ path: `pictures/${info.project.name}-mail-elsewhere.png`, fullPage: true });
+  await page.goto(`/m#access_token=${TOKEN}&state=x&scope=https://www.googleapis.com/auth/gmail.readonly`); await expect(line).toBeVisible({ timeout: 20_000 }); expect(g.asked).toEqual([]); expect(went.asked).toEqual([]);
 });
 test('without a client id there is no mail anywhere, and /m reads nothing', async ({ page }) => { await page.goto('/#/reads'); await expect(page.locator('li.list-row').filter({ hasText: /^Statements/ })).toBeVisible({ timeout: 15_000 }); await expect(row(page)).toHaveCount(0); });

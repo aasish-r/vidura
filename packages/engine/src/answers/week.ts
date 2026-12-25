@@ -1,6 +1,7 @@
 import { addDays, type Change, day as dayOf, dayNo, type Day, giveOf, type Happening, isDose, isNight, isPast, noDay, opens, planWeek, sideOf, span, type Thing, wall, wallAt, whatNow, instant, goesBy, livedOn } from '@vidura/core';
 import type { FutureCard, Row } from '../api.ts';
 import { inWords, spoken, upper, weekday } from '../format.ts';
+import { P } from '../further-lines.ts';
 import { L, to } from '../lines.ts';
 import type { DayViews } from '../views/day.ts';
 import type { Ctx, Impl } from '../views/types.ts';
@@ -50,7 +51,7 @@ function movedLine(c: Ctx, d: Day): string | undefined {
     const v = read(d); if (v === undefined) return []; let best = true; for (let x = `${d.slice(0, 8)}01`; x < d; x = addDays(x, 1)) if ((read(x) ?? 0) >= v) best = false;
     return [{ t, v, best: best && +d.slice(8) > 7 }];
   }).sort((a, b) => Number(b.best) - Number(a.best) || (a.t.id < b.t.id ? -1 : 1));
-  return all[0] && L.movedLine(all[0].t.name, c.f.amount(all[0].v, all[0].t.line!.unit), all[0].best);
+  return all[0] && P.movedLine(all[0].t.name, c.f.amount(all[0].v, all[0].t.line!.unit), all[0].best);
 }
 
 /** With one way there is nothing to choose, so the second is to leave it, with what that costs. Where nothing fits at all there is no choice to draw. */
@@ -58,7 +59,7 @@ const twoOf = (ways: FutureCard[], leave: FutureCard): FutureCard[] => ways.leng
 /** Left without a day until the week after `end`. */
 const leaveIt = (c: Ctx, t: Thing, end: Day): FutureCard => {
   const late = !!t.due && t.due.day <= end;
-  return { key: `leave:${addDays(end, 1)}`, label: L.leaveNow, button: L.leaveNow, fits: !late, day: [], lines: [], costs: [late ? { kind: 'late', text: L.cost.late(t.name, moment(c, { day: t.due!.day })) } : { kind: 'unplaced', text: L.stillNoDay(t.due && dayNo(t.due.day) - dayNo(end)) }] };
+  return { key: `leave:${addDays(end, 1)}`, label: P.leaveNow, button: P.leaveNow, fits: !late, day: [], lines: [], costs: [late ? { kind: 'late', text: L.cost.late(t.name, moment(c, { day: t.due!.day })) } : { kind: 'unplaced', text: P.stillNoDay(t.due && dayNo(t.due.day) - dayNo(end)) }] };
 };
 
 export const weekViews: Pick<Impl<DayViews>, 'week' | 'night' | 'changed' | 'planned' | 'whatNow'> = {
@@ -71,13 +72,13 @@ export const weekViews: Pick<Impl<DayViews>, 'week' | 'night' | 'changed' | 'pla
     const shorts = days.filter((d) => d <= c.today).flatMap((d) => { const h = nightBefore(c, d); return h && isShort(c, h) ? [d] : []; }), loose = noDay(c.s, c.w.me, c.today);
     const now = minuteOf(c.now, c.today) - top;
     return {
-      title: `Week of ${c.f.day(mon, { long: true }).replace(/^\S+ /, '')}`, ...(shorts.length ? { line: L.weekShort(shorts.map((d) => weekday(addDays(d, -1)))) } : {}),
+      title: `Week of ${c.f.day(mon, { long: true }).replace(/^\S+ /, '')}`, ...(shorts.length ? { line: P.weekShort(shorts.map((d) => weekday(addDays(d, -1)))) } : {}),
       from: clock(top), to: clock(bottom), minutes: bottom - top, hours, ...(days.includes(c.today) && now >= 0 && now <= bottom - top ? { now: { day: c.today, at: now } } : {}),
       days: cols.map(({ d, blocks }) => { const h = nightBefore(c, d); return {
         day: d, label: `${weekday(d).charAt(0)} ${+d.slice(8)}`, name: c.f.day(d, { long: true }), isToday: d === c.today, past: d < c.today, go: { to: 'day' as const, day: d }, strip: strip(c, d),
         ...(h && shorts.includes(d) ? { shortNight: c.f.minutes(asleepFor(h)) } : {}),
         blocks: blocks.flatMap((x) => { const { end, ...b } = x, at = Math.max(0, b.at - top); return end - top > at ? [{ ...b, ...(quiet(x, blocks) ? { daily: true as const } : {}), at, minutes: end - top - at }] : []; }) }; }),
-      noDay: { count: loose.length, text: loose.length ? L.notPlaced(loose.map((t) => t.name)) : '' },
+      noDay: { count: loose.length, text: loose.length ? P.notPlaced(loose.map((t) => t.name)) : '' },
     };
   },
 
@@ -89,8 +90,8 @@ export const weekViews: Pick<Impl<DayViews>, 'week' | 'night' | 'changed' | 'pla
     const ahead = c.s.between(next, next).filter((h) => h.act === 'do' && h.when.start && c.s.find(h.thing)?.role === 'task'), one = ahead.find((h) => h.moves?.length) ?? ahead[0], line = movedLine(c, d);
     const words = saidOn(c, d).filter((h) => onlyWords(c, h)).at(-1);
     return { ...base, ...(last ? { last: dayRow(c, last) } : {}),
-      parts: [...(moved.length || fresh.length ? [{ key: 'changed' as const, label: 'What changed', text: L.whatChanged(fresh, moved.map((n) => inSentence(n, 'the'))) }] : []), ...(line ? [{ key: 'line' as const, label: 'The line it moved', text: line }] : []),
-        ...(one ? [{ key: 'tomorrow' as const, label: next === c.today ? 'One thing for today' : 'One thing for tomorrow', text: L.tomorrow(nameOf(c.s, one), c.f.clock(one.when.start!), one.moves?.length ?? 0) }] : [])],
+      parts: [...(moved.length || fresh.length ? [{ key: 'changed' as const, label: 'What changed', text: P.whatChanged(fresh, moved.map((n) => inSentence(n, 'the'))) }] : []), ...(line ? [{ key: 'line' as const, label: 'The line it moved', text: line }] : []),
+        ...(one ? [{ key: 'tomorrow' as const, label: next === c.today ? 'One thing for today' : 'One thing for tomorrow', text: P.tomorrow(nameOf(c.s, one), c.f.clock(one.when.start!), one.moves?.length ?? 0) }] : [])],
       ...(words ? { words: { text: words.text!, go: { to: 'words' as const, day: d } } } : {}) };
   },
 
@@ -98,18 +99,18 @@ export const weekViews: Pick<Impl<DayViews>, 'week' | 'night' | 'changed' | 'pla
     const x = c.s.history.get(change), hs = touchedBy(c, x); if (!x || !hs.length) return { rows: [] };
     const left = (h: Happening) => h.moves?.at(-1)?.from.day, day = hs.map((h) => isNew(x, h) ? h.when.day : left(h) ?? h.when.day).sort()[0], ids = new Set(hs.map((h) => h.id));
     const off = hs.filter((h) => h.when.day !== day && left(h) === day), today = day === c.today, p = dayOf(c.w, day);
-    const rows: Row[] = [...p.noHour, ...p.below].filter((h) => !isNight(c.s, h) && giveOf(c.s, h) !== 'hold').map((h) => { const r = dayRow(c, h), was = h.moves?.at(-1)?.from; return !ids.has(h.id) ? r : { ...r, tone: 'plan' as const, ...(isNew(x, h) ? { right: L.isNew } : was?.start && was.day === day && was.start !== h.when.start ? { note: `was ${c.f.clock(was.start)}` } : {}) }; });
+    const rows: Row[] = [...p.noHour, ...p.below].filter((h) => !isNight(c.s, h) && giveOf(c.s, h) !== 'hold').map((h) => { const r = dayRow(c, h), was = h.moves?.at(-1)?.from; return !ids.has(h.id) ? r : { ...r, tone: 'plan' as const, ...(isNew(x, h) ? { right: P.isNew } : was?.start && was.day === day && was.start !== h.when.start ? { note: `was ${c.f.clock(was.start)}` } : {}) }; });
     return { ...(today ? { now: c.f.clock(c.now) } : {}), rows, ...(sleepAfter(c, day) ? { sleepAfter: sleepAfter(c, day)! } : {}),
-      ...(off.length ? { moved: { title: L.movedOff(today ? 'today' : weekday(day)), rows: off.map((h) => ({ ...dayRow(c, h), right: moment(c, h.when), tone: 'plan' as const })) } } : {}) };
+      ...(off.length ? { moved: { title: P.movedOff(today ? 'today' : weekday(day)), rows: off.map((h) => ({ ...dayRow(c, h), right: moment(c, h.when), tone: 'plan' as const })) } } : {}) };
   },
 
   planned(c, { change }) {
     const x = c.s.history.get(change), hs = touchedBy(c, x).filter((h) => h.when.start && c.s.find(h.thing)?.role === 'task').sort((a, b) => (a.when.start! < b.when.start! ? -1 : 1)), first = hs[0]?.when.day ?? c.today, [mon, sun] = weekOf(first);
     const end = sun > first ? sun : addDays(first, 6), still = planWeek(c.w, first, end).out, a = to(c.address);
     return {
-      title: `Week of ${c.f.day(mon, { long: true }).replace(/^\S+ /, '')}${x ? `, ${L.newSince(c.now.slice(11))}` : ''}`, line: L.placed(hs.length, still.length, a),
+      title: `Week of ${c.f.day(mon, { long: true }).replace(/^\S+ /, '')}${x ? `, ${P.newSince(c.now.slice(11))}` : ''}`, line: P.placed(hs.length, still.length, a),
       placed: hs.map((h) => { const { tick: _, ...r } = dayRow(c, h); return { ...r, tone: 'plan' as const, note: c.f.day(h.when.day, { from: c.today }), right: c.f.clock(h.when.start!) }; }),
-      out: still.map(({ t, ways }) => ({ row: { id: t.id, name: t.name, ...(goTo(c, t) ? { go: goTo(c, t)! } : {}), note: L.noGap(t.minutes!, length(c, t.minutes!)), ...(t.due ? { right: `due ${c.f.day(t.due.day, { from: c.today })}` } : {}) },
+      out: still.map(({ t, ways }) => ({ row: { id: t.id, name: t.name, ...(goTo(c, t) ? { go: goTo(c, t)! } : {}), note: P.noGap(t.minutes!, length(c, t.minutes!)), ...(t.due ? { right: `due ${c.f.day(t.due.day, { from: c.today })}` } : {}) },
         futures: twoOf(ways.map((f) => { const at = f.does.find((h) => !c.s.get(h.id) && h.when.start)!; return futureCard(c, f, `at:${at.when.start}`, { label: upper(moment(c, at.when)), button: upper(moment(c, { day: at.when.day })) }); }), leaveIt(c, t, end)) })),
       undo: hs.length > 1 ? `Undo all ${inWords(hs.length)}` : 'Undo',
     };
@@ -118,11 +119,11 @@ export const weekViews: Pick<Impl<DayViews>, 'week' | 'night' | 'changed' | 'pla
   whatNow(c) {
     const { can, shut, left } = whatNow(c.w), a = to(c.address), first = can[0], next = dayOf(c.w, c.today).below.filter((h) => giveOf(c.s, h) !== 'hold' && span(h.when, c.w.zone)![0] > c.w.now)[0];
     const row = (t: Thing): Row => ({ id: t.id, name: t.name, go: { to: 'task', id: t.id }, tick: 'open', note: [length(c, t.minutes!), ...(t.due && t.due.day !== c.today ? [`due ${spoken(c.f, t.due.day, c.today)}`] : [])].join(', '), ...(nextDay(c, t)?.when.day === c.today ? { tone: 'attention' as const } : {}) });
-    const opening = (t: Thing) => { const [o] = opens(c.w, t, c.w.now, instant(wall(addDays(c.today, 14), '23:59'), c.w.zone)); return o ? L.opens(moment(c, { day: wallAt(o[0], c.w.zone).slice(0, 10), start: wallAt(o[0], c.w.zone) })) : L.shut; };
+    const opening = (t: Thing) => { const [o] = opens(c.w, t, c.w.now, instant(wall(addDays(c.today, 14), '23:59'), c.w.zone)); return o ? P.opens(moment(c, { day: wallAt(o[0], c.w.zone).slice(0, 10), start: wallAt(o[0], c.w.zone) })) : P.shut; };
     return {
-      line: first ? L.doNow(first.name, `${inWords(first.minutes!)} ${first.minutes === 1 ? 'minute' : 'minutes'}`, first.due?.day === c.today, a) : L.doNothing(a), can: can.map(row),
+      line: first ? P.doNow(first.name, `${inWords(first.minutes!)} ${first.minutes === 1 ? 'minute' : 'minutes'}`, first.due?.day === c.today, a) : P.doNothing(a), can: can.map(row),
       shut: shut.slice(0, 3).map((t) => ({ id: t.id, name: t.name, go: { to: 'task' as const, id: t.id }, tone: 'unknown' as const, note: opening(t) })),
-      left: next && Number.isFinite(left) ? L.stillLeaves(c.f.minutes(left), nameOf(c.s, next), c.f.clock(next.when.start!), !!can.length) : L.nothingAhead,
+      left: next && Number.isFinite(left) ? P.stillLeaves(c.f.minutes(left), nameOf(c.s, next), c.f.clock(next.when.start!), !!can.length) : L.nothingAhead,
     };
   },
 };

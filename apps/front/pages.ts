@@ -6,7 +6,7 @@ import { PLACES } from './build.ts';
 
 /** `file`: answer with that file. `to`: 308, the page's name without its ending. Neither: 404. `has` is asked for names like `/privacy.html`. */
 export function pages(path: string, has: (file: string) => boolean): { file?: string; to?: string } {
-  if (PLACES.includes(path)) return { file: '/index.html' };
+  if (PLACES.includes(path) || path === '/m') return { file: '/index.html' };
   if (path.endsWith('/')) return has(`${path}index.html`) ? { file: `${path}index.html` } : {};
   if (/\/index(\.html)?$/.test(path)) { const to = path.replace(/index(\.html)?$/, ''); if (has(`${to}index.html`)) return { to }; }
   if (path.endsWith('.html')) return has(path) ? { to: path.slice(0, -5) } : {};

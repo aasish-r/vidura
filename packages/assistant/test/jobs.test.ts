@@ -155,6 +155,12 @@ test('a long number never leaves, however it is written', async () => {
   for (const s of ['now: Thursday 17 December 2026 at 16:40', 'paid ₹28,000 and ₹1,20,000']) assert.deepEqual(leaks(s, me), [], s);
   for (const [s, out] of [['hours 09:30-18:00', 'hours 09:30 to 18:00'], ['on 17-12-2026 10:20', 'on 17-12 of 2026 and 10:20'], ['due 2026-12-17', 'due 2026, month 12, day 17'], ['by 17/12/2026, 28,000', 'by 17/12 of 2026 and AMOUNT1'], ['500, 600, 1200', 'AMOUNT1, AMOUNT2, AMOUNT3'], ['5010 0234 5678', 'ACCOUNT1']]) { const m = new Mask(me); assert.equal(m.hide(s), out); assert.equal(m.show(out).text, s); assert.deepEqual(leaks(out, me), []); }
 });
+test('a number behind "#" is hidden whole, also where it looks like a date and a sum', () => {
+  for (const [s, out] of [['folio #1/1/20 1000000!', 'folio #ACCOUNT1!'], ['#1/1/20 1000000', '#ACCOUNT1'], ['order #17/12/2026, 28,000', 'order #ACCOUNT1']]) { const m = new Mask(me); assert.equal(m.hide(s), out); assert.equal(m.show(out).text, s); assert.deepEqual(leaks(out, me), [], s); }
+  for (const s of ['book table #4, 25/12/2026 19:30', 'Metformin #1 24/12/2026 09:00']) { const m = new Mask(me), out = m.hide(s); assert.match(out, /2[45]\/12 of 2026 and \d\d:\d\d/); assert.equal(m.show(out).text, s); assert.deepEqual(leaks(out, me), [], s); }
+  // Without the sign it is a date and a sum, as before. And the last gate holds back what it held back.
+  const m = new Mask(me); assert.equal(m.hide('1/1/20 1000000'), '1/1 of 20 and AMOUNT1'); assert.ok(leaks('folio #1/1 of 20 and AMOUNT1', me).includes('number'));
+});
 test('a long amount is still an amount after it has been hidden', async () => {
   const e = new Engine({ understand: { acts: [{ do: 'goal', what: 'house', gloss: '', who: '', amount: 'AMOUNT1', day: '', time: '', until: '', repeat: '' }], unsure: 'none' } }), a = await turn('save ₹1,20,00,000 for a house', e.hands());
   assert.ok(!JSON.stringify(e.sent).includes('1,20,00,000')); assert.deepEqual(a.deeds[0].money, { minor: 1200000000, currency: 'INR' });

@@ -37,9 +37,10 @@ if [ -n "${ONLY:-}" ]; then node "$here/device.ts" emulator "$pictures" | tee "$
 }
 adb logcat -c
 node "$here/device.ts" emulator "$pictures" | tee "$pictures/checks.txt" || bad=1
-adb shell dumpsys dropbox --print data_app_anr > "$pictures/not-answering.txt" || { echo 'fail  Whether Vidura stopped answering cannot be looked up'; bad=1; }
+# A phone that is gone never answers, so each of these ends by itself.
+timeout -k 5 60 adb shell dumpsys dropbox --print data_app_anr > "$pictures/not-answering.txt" || { echo 'fail  Whether Vidura stopped answering cannot be looked up'; bad=1; }
 said='pass  Vidura never stopped answering'; if grep -q '^Process: day\.vidura\.app' "$pictures/not-answering.txt"; then said='fail  Vidura stopped answering: not-answering.txt'; bad=1; fi
 echo "$said" | tee -a "$pictures/checks.txt"
-adb logcat -d -v time '*:W' | grep -iE 'vidura|AndroidRuntime|FATAL|capacitor' | tail -300 > "$pictures/log.txt"
+timeout -k 5 60 adb logcat -d -v time '*:W' | grep -iE 'vidura|AndroidRuntime|FATAL|capacitor' | tail -300 > "$pictures/log.txt"
 [ "${HALF:-}" = 1 ] || "$here/release.sh" "$apks/app-release.apk" "$pictures" | tee -a "$pictures/checks.txt" || bad=1
 exit $bad

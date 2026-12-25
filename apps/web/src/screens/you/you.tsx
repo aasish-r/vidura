@@ -5,7 +5,7 @@ import { useEffect } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
 import { run, useView } from '../../engine.ts';
 import { came } from '../../mail-said.ts';
-import { byPhone, client, reading, toGoogle } from '../../mail.ts';
+import { byPhone, client, elsewhere, reading, toGoogle } from '../../mail.ts';
 import { MADE } from '../../mistakes.ts';
 import { BackBar, Page } from '../../parts/frame.tsx';
 import { Chevron } from '../../parts/icons.tsx';
@@ -110,6 +110,9 @@ function MailRow({ r }: { r: Source }) {
   );
 }
 
+/** At the old address: one line, and the way there. */
+function MailElsewhere() { const [before, name, after] = COPY.mail.elsewhere(new URL(elsewhere).host); return <p class="gutter mail-elsewhere">{before}<a class="used" href={`${elsewhere}/#/reads`}>{name}</a>{after}</p>; }
+
 export function ReadsScreen() {
   const v = useView('reads', {});
   // The phone's settings are another app. Whoever comes back from there finds what is true now.
@@ -120,6 +123,7 @@ export function ReadsScreen() {
       {v && <div class="line"><Voice heading>{v.line}</Voice></div>}
       {v && <div class="gutter-card stack"><div class="card"><ul role="list" class="rows ruled in-card">{v.rows.map((r) => (r.source === 'mail' && (client || byPhone) ? <MailRow key={r.source} r={r} /> : <Reading key={r.source} r={r} />))}</ul></div>
         <To place={v.leaves.go!} class="card link-card"><span>{v.leaves.name}</span><Chevron /></To></div>}
+      {v && elsewhere && <MailElsewhere />}
       {v && <FootNote>{v.foot}</FootNote>}
       {v && <Speaks />}
     </Page>

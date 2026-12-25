@@ -14,10 +14,10 @@ import { To } from '../../parts/link.tsx';
 import { OfferCard, useAsks } from '../../parts/offer.tsx';
 import { DayRow, ListRow, NowRow, Rows, SleepBand } from '../../parts/rows.tsx';
 import { Button, Card, FootNote, Pair, Said, Undo, useRefused, Voice } from '../../parts/words.tsx';
-import { back, go } from '../../router.ts';
+import { back, go, place } from '../../router.ts';
 import { Saving } from '../../parts/saving.tsx';
 import { saveAll } from '../../save.ts';
-import { answers, show } from '../../say/say.ts';
+import { answers, onItsWay, putAway, show } from '../../say/say.ts';
 import { focusSay, offer } from '../../say/say-bar.tsx';
 import { useLock } from '../keys/gate.tsx';
 import { opens } from '../left.ts';
@@ -117,20 +117,20 @@ function Choosing({ t, futures }: { t: Turn; futures: NonNullable<Turn['futures'
 
 /** A question back, or a number that was stopped before it went anywhere. */
 function Asking({ t, question: q }: { t: Turn; question: NonNullable<Turn['question']> }) {
-  useAsks(); const lock = useLock(), choose = (key: string) => () => decide({ do: 'choose', turn: t.id, key });
+  useAsks(); const lock = useLock(), refused = useRefused(), choose = (key: string) => async () => { const d = await decide({ do: 'choose', turn: t.id, key }); if (t.state !== 'stopped' && !d.ok && d.line) refused.say(d.line); return d; };
   const buttons = <Pair>{q.options.map((o, i) => <Button key={o.key} small look={t.state === 'stopped' && i === 0 ? 'main' : 'plain'} disabled={lock.busy} onClick={() => void (o.key === 'seal' ? lock.open(choose(o.key)) : choose(o.key)())}>{o.label}</Button>)}</Pair>;
-  if (t.state !== 'stopped') return <div class="gutter-card">{t.line !== q.text && <Voice>{q.text}</Voice>}{buttons}</div>;
+  if (t.state !== 'stopped') return <div class="gutter-card">{t.line !== q.text && <Voice>{q.text}</Voice>}{buttons}{refused.line}</div>;
   return <><Card><div class="card-head sealed"><LockIcon /><h2>{COPY.keepSealed}</h2></div>{q.text !== t.line && <p class="second">{q.text}</p>}{buttons}</Card>{lock.gate}<FootNote>{COPY.caught}</FootNote></>;
 }
 
 /** Someone may be in danger. Fixed words, the numbers, and nothing else on the page. Vidura calls nobody.
  *  Every number is written out, because the person may be at a laptop, or reading it to someone else. */
 const Care = ({ care }: { care: NonNullable<Turn['care']> }) => (
-  <div class="gutter-card care">
+  <div class={care.now ? 'gutter-card care now' : 'gutter-card care'}>
     <ul role="list">{care.calls.map((c) => <li key={c.tel}><a href={`tel:${c.tel}`}><strong>{COPY.call(c.tel)}</strong><span>{[c.name, c.note].filter(Boolean).join('. ')}</span></a></li>)}</ul>
-    <p>{care.danger.split(/(\d{3,})/).map((part, i) => (i % 2 ? <a key={part} href={`tel:${part}`} class="number">{part}</a> : part))}</p>
+    {care.danger && <p>{care.danger.split(/(\d{3,})/).map((part, i) => (i % 2 ? <a key={part} href={`tel:${part}`} class="number">{part}</a> : part))}</p>}
     {care.foot && <p class="second">{care.foot}</p>}
-    <Button look="text" onClick={focusSay}>{care.stay}</Button>
+    {care.stay && <Button look="text" onClick={focusSay}>{care.stay}</Button>}
   </div>
 );
 
@@ -183,10 +183,12 @@ export function Answer({ t }: { t: Turn }) {
         {t.shows?.view === 'whatNow' ? <NowLine /> : t.line && !going && <Voice heading>{t.line}</Voice>}
         {t.state === 'kept' && !t.line && <p class="reading">{COPY.kept}</p>}
       </div>
+      {t.near && <div class="gutter"><Button look="text" class="near" onClick={() => void run({ do: 'choose', turn: t.id, key: 'care' })}>{t.near}</Button></div>}
       {t.unread === 'unasked' && status.value?.model === 'ask' && t.mayGo && <MayGo words={t.mayGo} onYes={() => { said.value = true; }} />}
       {said.value && !going && !t.question && <Older />}
-      {t.unread === 'held' && t.state === 'kept' && !t.noTask && t.alone?.task && <div class="gutter"><MakeTask turn={t.id} words={t.alone.task} /></div>}
-      {t.alone?.try && <section class="gutter people-say works" aria-label={t.alone.works}><p class="second">{t.alone.works}</p><button type="button" onClick={() => void offer(t.alone!.try!)}>“{t.alone.try}”</button></section>}
+      {t.unread === 'held' && t.state === 'kept' && !t.noTask && t.alone?.task && <div class="gutter"><MakeTask turn={t.id} words={t.alone.task} quiet={!!t.near} /></div>}
+      {/* Beside a heavy word no example stands: "Lunch 400" would read as if nobody had listened. */}
+      {t.alone?.try && !t.near && <section class="gutter people-say works" aria-label={t.alone.works}><p class="second">{t.alone.works}</p><button type="button" onClick={() => void offer(t.alone!.try!)}>“{t.alone.try}”</button></section>}
       {t.unread === 'held' && status.value?.ready && !status.value.model && opens({ to: 'enter' }) && t.alone && <FootNote>{t.alone.invite} <To place={{ to: 'enter' }}>{t.alone.have}</To></FootNote>}
       {t.care && <Care care={t.care} />}
       {t.gives && <div class="gutter now-gives"><p class="second">{t.gives}</p><Undo key={t.change} change={t.change!} /></div>}
@@ -214,15 +216,22 @@ function Follow({ id }: { id: string }) {
   // The records say "reading" until the whole answer is written, while its first figures are on the page already. So that state,
   // and a sentence the engine does not know yet, never take the place of what is shown.
   useEffect(() => { if (v?.said && v.state !== 'reading') show(v); }, [v]);
+  // Nothing is there any more, or nothing that may be opened again: the page is the day, and its address is gone from the way back.
+  useEffect(() => { if (v && !v.said && !answers.value.has(id)) void onItsWay(id).then((yes) => { const at = place.value; if (!yes && !answers.value.has(id) && at.to === 'turn' && at.id === id) go({ to: 'today' }, { replace: true }); }); }, [v]);
   return null;
 }
 
 export function TurnScreen({ at }: { at: Extract<Go, { to: 'turn' }> }) {
   const t = answers.value.get(at.id);
   useEffect(() => { if (t?.line && t.state !== 'reading') announce(t.line); }, [t?.line]);
+  useEffect(() => () => { if (putAway(at.id)) announce(''); }, [at.id]);
+  // Said in a bad moment: one touch leads to an ordinary day, wherever it was said, and while the app is put away its picture shows nothing of it.
+  const apart = !!t?.apart || t?.state === 'care', away = useSignal(false);
+  useEffect(() => { const look = () => { away.value = document.hidden; }; document.addEventListener('visibilitychange', look); return () => document.removeEventListener('visibilitychange', look); }, []);
+  if (apart && away.value) return <Page ready><BackBar home /></Page>;
   return (
     <Page ready={!!t}>
-      <BackBar right={t?.at} />
+      <BackBar right={t?.at} home={apart} />
       {t?.state !== 'reading' && <Follow key={at.id} id={at.id} />}
       {t && <Answer t={t} />}
     </Page>

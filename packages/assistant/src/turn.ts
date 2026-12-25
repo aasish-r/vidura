@@ -4,9 +4,9 @@ import { type Day, addDays, counted, days as daysOf, dow, firstDays, fold, insta
 import { act, type Act, type Deed, isWrite, type Money, type Query, type Reading } from './acts.ts';
 import { decimals, goalIn, meantBy, type Parsed, parseAmount, parseMeasure } from './amounts.ts';
 import { quietly } from './body.ts';
-import { careScreen, danger, emergency, urgent, urgentScreen, doubtful, heavy as heavyWords, joking, keepable, pageOf, whoWasTold } from './care.ts';
+import { careScreen, danger, emergency, urgent, urgentScreen, doubtful, heavy as heavyWords, joking, keepable, nearOf, pageOf, whoWasTold } from './care.ts';
 import { INDIC, type IndicLine, isIndic } from './care-words.ts';
-import { bodily, ofBody, pageIn, without as withoutBody } from './signs.ts';
+import { bodily, ofBody, ofSomebody, pageIn, without as withoutBody } from './signs.ts';
 import { inPeril, perilLine } from './danger.ts';
 import { butNot, cap, confirm, daysText, described, hasDays, plainVoice, whenText, ringsSay } from './confirm.ts';
 import { END_SAID, onDays, type Rhythm } from './rhythm.ts';
@@ -140,7 +140,7 @@ async function answered(said: string, h: Hands): Promise<Answer> {
   if (howMany(text, h.me.medicines) && guard(text, h.me.people) !== 'now') return allOfToday(text, h.me.noting ? await commit([{ do: 'note', what: text, when: {} }], h, quiet, keep, []) : nothing(keep), v);
 
   // Sick on purpose, or nothing eaten for days. It is kept as it was said, no reader makes a dose or a goal of it, and the way to somebody stands under it.
-  if (quietly(text)) return { ...(h.me.noting ? await commit([{ do: 'note', what: text, when: {} }], h, quiet, keep, []) : nothing(keep)), state: 'kept', line: say('kept', {}, quiet), near: true };
+  if (quietly(text)) return { ...(h.me.noting ? await commit([{ do: 'note', what: text, when: {} }], h, quiet, keep, []) : nothing(keep)), state: 'kept', line: say('kept', {}, quiet), near: true, ...nearSays(text, v) };
 
   const caught = secret(text, h.me.cleared)[0];
   // Somebody may be in danger, and no reader will see this sentence. The page comes, with the number blanked.
@@ -252,7 +252,7 @@ async function unread(text: string, weighs: boolean, here: ReturnType<typeof rea
   if (filing) return { ...await carryOut(filing, text, h, mask, v, keep, sent, true), provisional: true, ...later };
   const weighing = await bare(text, h, mask, v, keep, sent); if (weighing) return { ...weighing, ...later };
   const ringing = h.me.reminds?.length && !h.me.asked && (await nearRules())?.changes(text) ? h.me.reminds.filter((r) => r.rings && r.at > h.me.now) : []; if (ringing.length) return { ...nothing(keep), line: say('ringsStill', { thing: ringing.map((r) => cap(r.name)).join(', '), time: h.f.clock(ringing[0].at) }, quiet), sent, ...later };
-  return { ...nothing(keep), line: without(got.why, h, v), sent, ...((h.me.medicines?.length || saysMedicine(text) || namesOne(text)) && (await doseRules())?.asksOfDose(text, h.me.medicines ?? []) ? { asksDose: true as const } : {}), ...later, ...(heavyWords(text) ? { near: true as const } : {}) };
+  return { ...nothing(keep), line: without(got.why, h, v), sent, ...((h.me.medicines?.length || saysMedicine(text) || namesOne(text)) && (await doseRules())?.asksOfDose(text, h.me.medicines ?? []) ? { asksDose: true as const } : {}), ...later, ...(heavyWords(text) ? { near: true as const, ...nearSays(text, v) } : ofSomebody(text) ? { near: 'seen' as const, ...nearSays(text, v) } : {}) };
 }
 /** The one question with two answers. It is the line of the answer as well, so it is the heading of its page and is read aloud. */
 const allOfToday = (said: string, base: Answer, v: Voice): Answer => ({ ...base, state: 'asking', line: say('allOfToday', {}, plainVoice(v)), question: { text: say('allOfToday', {}, plainVoice(v)), pending: { need: 'many', said }, options: [{ key: 'today', label: say('onlyTodays', {}, v), todays: true }, { key: 'more', label: say('moreThanThat', {}, v), care: true }] } });
@@ -484,6 +484,8 @@ export async function understand(text: string, h: Hands, mask: Mask, sent: Answe
   const all = READ.get(h.send) ?? new Map<string, { got: Promise<Understood>; sent: Answer['sent'] }>(); READ.set(h.send, all); let one = all.get(text); if (!one) { const mine: Answer['sent'] = []; one = { got: asksModel(text, h, mask, mine), sent: mine }; all.set(text, one); }
   const got = await one.got; sent.push(...one.sent); return got;
 }
+/** Whether a reader is sure of danger. Asked beside our own question, never instead of it. */
+export const surelyDanger = async (text: string, h: Hands): Promise<boolean> => heardCare(await understand(text, h, new Mask(h.me), []));
 export const both = (...lists: Answer['sent'][]): Answer['sent'] => [...new Set(lists.flat())];
 async function asksModel(text: string, h: Hands, mask: Mask, sent: Answer['sent']): Promise<Understood> {
   const said = mask.hide(text.replace(/\s*[\n\r\u2028\u2029]+\s*/g, ' / ')), before = h.me.last && !h.me.last.outside && !sealed(h.me.last.text).length ? mask.hide(h.me.last.text.replace(/\s+/g, ' ')).slice(0, 300) : '';
@@ -1225,6 +1227,8 @@ const pillOf = (x: Deed) => h.me.medicines?.find((m) => m.at && (m.id === x.id |
 /** The language of the care page is that of the word that opened it, also where the sentence as a whole was read as another. */
 const pageFor = (text: string, v: Voice) => pageIn(text, (v.lang === 'hi' ? 'hi' : v.other ?? 'en') as Parameters<typeof pageIn>[1], v.reads);
 const voiceOf = (text: string, v: Voice): Voice => { const p = pageFor(text, v); return p === 'hi' ? { address: v.address, lang: 'hi' } : p === 'en' || isIndic(p) ? { address: v.address, lang: 'en' } : { address: v.address, lang: 'en', other: p }; };
+/** The quiet line in Telugu or Tamil. The others are in lines.ts, which the page itself has. */
+const nearSays = (text: string, v: Voice): Pick<Answer, 'nearSays'> => { const p = pageFor(text, v); return isIndic(p) ? { nearSays: [INDIC[p].nearCall, INDIC[p].near] } : {}; };
 const onPage = (k: IndicLine, line: string, text: string, v: Voice): string => { const p = pageFor(text, v); return isIndic(p) ? INDIC[p][k] : line; };
 /** A pain in the chest that may be over, or that is only spoken of: one question, two taps. What was said is not lost: when it has passed, it is read as any other sentence. */
 const stillThere = (said: string, base: Answer, given: Voice): Answer => { const v = voiceOf(said, given), text = onPage('still', say('stillThere', {}, plainVoice(v)), said, v); return { ...base, state: 'asking', line: text, question: { text, pending: { need: 'still', said }, options: [{ key: 'now', label: onPage('stillYes', say('stillYes', {}, v), said, v), care: ofBody(said) ? 'now' : true }, { key: 'over', label: onPage('stillNo', say('stillNo', {}, v), said, v), over: true }] } }; };
@@ -1234,8 +1238,8 @@ const THERE = /^(?:(?:yes|yeah|yep|haan?|ji|si|sí|sim|oui|ja|sì|avunu|aam[aā]
 const ITS_OVER = /^(?:(?:no|nahi+n?|ledu|illa+i?|లేదు|இல்லை|नहीं)[,. ]*)?(?:it has |it is |its |it's |has )*(?:passed|gone|over|better(?: now)?|fine(?: now)?|the+k (?:ho gaya|hai)|ya pas[oó]|j[aá] passou|c'est pass[eé]|vorbei|passato|taggi(?:ndi|poyindi)|poi(?:duchu|ruchu)|తగ్గి(?:ంది|పోయింది)|போயிடுச்சு|சரியாயிடுச்சு|ठीक हो गया)[.! ]*$/iu;
 /** `said`: where it speaks of somebody else who may be in danger, the line says what to do now, and the number stands first. `now`: a body needs help. */
 export function care(keep: string, h: Hands, v: Voice, said = '', now = urgent(keep, h.me.medicines)): Answer {
-  const number = emergency(h.me.country), peril = !now && said && !danger(said) ? inPeril(said) : undefined, page = now || peril ? urgentScreen(h.me.country) : careScreen(h.me.country, h.me.chosen), quiet = plainVoice(voiceOf(keep, v)), their = pageOf(page, h.me.country, pageFor(keep, v));
-  return { ...nothing(keep), state: 'care', line: !now ? say('care', {}, quiet) : number ? say('careNow', { number }, quiet) : say('careNowHere', {}, quiet), ...their, ...(peril ? { line: perilLine(peril, v, h.me.country) } : {}) };
+  const at = nearOf(h.me), number = emergency(at), peril = !now && said && !danger(said) ? inPeril(said) : undefined, page = now || peril ? urgentScreen(at) : careScreen(at, h.me.chosen), quiet = plainVoice(voiceOf(keep, v)), their = pageOf(page, at, pageFor(keep, v));
+  return { ...nothing(keep), state: 'care', line: !now ? say('care', {}, quiet) : number ? say('careNow', { number }, quiet) : say('careNowHere', {}, quiet), ...their, ...(peril ? { line: perilLine(peril, v, at) } : {}) };
 }
 
 /** Taking or giving something, in the languages of the first readers. A refusal is about a dose unless it is plainly about a reading, so that nobody who asks "how much for a 30 kilo child" is told about readings. */

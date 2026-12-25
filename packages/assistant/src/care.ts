@@ -10,7 +10,8 @@ import { namedIn, namesOne, overdose, saysMedicine } from './medicine.ts';
 import type { Medicine } from './hands.ts';
 import { NoTable } from './numbers.ts';
 import { blank, sealed } from './sealed.ts';
-import { bodily, ends, type Page, theyTook } from './signs.ts';
+import { type Call, likely, LINES } from './whom.ts';
+import { bodily, ends, type Page, theirs, theyTook } from './signs.ts';
 
 const PEOPLE = "(?:he|she|they|someone|somebody|(?:my |mere |meri |mera )?(?:husband|wife|boyfriend|girlfriend|bf|gf|partner|ex|father|mother|dad|mom|mum|papa|mummy|son|brother|sister|boss|uncle|landlord|roommate|flatmate|in-?laws?|saas|sasur|pati|patni|bhai)|woh?|vo|usne|unhone|p\\d+)";
 const HURTS = '(?:hit(?:s|ting)?|beats?|beating|beat|slap(?:s|ped|ping)?|chok(?:e|es|ed|ing)|strangl\\w+|punch(?:es|ed|ing)?|kick(?:s|ed|ing)?|rap(?:e|es|ed|ing)|hurts?|hurting|attack(?:s|ed|ing)?|threaten(?:s|ed|ing)?|burn(?:s|t|ed)|touch(?:es|ed) me without|forc(?:es|ed) (?:me|himself))';
@@ -81,7 +82,7 @@ function spoken(text: string, medicines: Medicine[], sentence: string): boolean 
 /** A child or a father has swallowed all of the tablets: a body that needs help now. */
 function another(text: string, medicines: Medicine[]): boolean { const they = theyTook(text); if (!they || they.gulped) return !!they; try { return howMany(text, medicines) === 'page'; } catch (e) { if (e instanceof NoTable) return false; throw e; } }
 /** A body needs help now, and nothing else was said: the emergency number comes first (`urgentScreen`). */
-export const urgent = (text: string, medicines: Medicine[] = []): boolean => another(text, medicines) || (bodily(text) === 'now' && !(spoken(text, medicines, text) || overdose(text)));
+export const urgent = (text: string, medicines: Medicine[] = []): boolean => another(text, medicines) || theirs(text) || (bodily(text) === 'now' && !(spoken(text, medicines, text) || overdose(text)));
 /** What is danger by its words alone. It needs no number and so no table that is fetched later (numbers.ts), and nobody who says it waits for one. A body is read in the whole of its sentence: "my hand went numb, I slept on it". */
 export const dangerAtOnce = (text: string, medicines: Medicine[] = [], sentence = text): boolean => spoken(text, medicines, sentence) || bodily(sentence) === 'now' || another(text, medicines);
 /** The secret numbers in a sentence and the words as they may be kept (sealed.ts), also for danger that came before the table: then every figure in it is hidden, because nobody can tell yet what it is. */
@@ -101,7 +102,7 @@ export const heavy = (text: string): boolean => inBoth(text, (s) => heavyWord(he
 // Words that may be about danger and mostly are not. With a connection the model reads these, and it is a better reader than any list. Without one there is nobody else to ask, so they open the care page.
 const DOUBT: RegExp[] = [
   // ---- Heavy words about oneself
-  /\b(hopeless|worthless|pointless|unbearable|desperate|(?<!\b(?:will|to|cold|would|can) )numb(?! (?:my|the|his|her|from|with)\b)|suffocat\w+|trapped|ashamed of myself|self ?hate|despair|depress\w+|helpless|broken inside|empty inside)\b/,
+  /\b(hopeless|worthless|pointless|unbearable|desperate|(?<!\b(?:will|to|cold|would|can) )numb(?! (?:my|the|his|her|from|with)\b)|suffocat\w+|trapped(?! (?:in|on|by) (?:\w+ )?(?:meetings?|traffic|calls?|work|queues?|a loop)\b)|ashamed of myself|self ?hate|despair|depress\w+|helpless|broken inside|empty inside)\b/,
   /\b(a burden|such a burden|burden (on|to)|no hope|lost (all )?hope|no way out|no future|nothing left|no reason to|whats the point|what is the point|see no point|no point)\b(?! (in )?(of|to|from) (the|this|that|a) (meeting|call|party|office|traffic))/,
   /\bnothing (matters|helps|will (help|change|get better)|gets better)\b|\b(no ?(one|body)|none) (cares?|loves me|understands|would (care|mind|notice)|listens|is there for me|will (miss|notice))\b/,
   /\b(fine|better|happier|easier|ok|okay) without me\b|\bif i (wasnt|werent|was not|were not|am not|disappeared|vanished|left (this|the) world)\b/,
@@ -142,34 +143,23 @@ export const doubtful = (text: string, sentence = text): boolean => danger(text,
 export const joking = (text: string): boolean => /\b(joking|kidding|just a joke|jk|mazaa?k|i'?m (ok|okay|fine|all right|alright)|main theek)\b/i.test(text) && !danger(text);
 export const whoWasTold = (text: string): boolean => /\b(did|have|will|are) you (tell|told|telling|call|called|inform|informed|contact|contacted)\b|\b(who|anyone|somebody|someone) (did you|was|been|know|knows|told)\b|\bkisi ko (bataya|bola)\b/i.test(text);
 
-export interface Call { name: string; tel: string; note?: string }
-/** Every number was read on the page named beside it. Check them all again before release and every three months: a dead number here is the worst fault this product can have. */
-export const LINES: Record<string, { line: Call; danger?: string; checked: string; source: string[] }> = {
-  IN: { line: { name: 'Tele-MANAS', tel: '14416', note: 'Free, day and night, in many Indian languages.' }, danger: '112', checked: '2026-12-22',
-    source: ['https://dghs.mohfw.gov.in/national-mental-health-programme.php', 'https://cdac.gov.in/index.aspx?id=blog_ni_erss'] },
-  GB: { line: { name: 'Samaritans', tel: '116123', note: 'Free, day and night.' }, checked: '2026-12-22', source: ['https://www.samaritans.org/how-we-can-help/contact-samaritan/'] },
-  IE: { line: { name: 'Samaritans', tel: '116123', note: 'Free, day and night.' }, checked: '2026-12-22', source: ['https://www.samaritans.org/how-we-can-help/contact-samaritan/'] },
-  US: { line: { name: '988 Lifeline', tel: '988', note: 'Free, day and night. You can call or text.' }, checked: '2026-12-22', source: ['https://988lifeline.org/get-help/'] },
-  BR: { line: { name: 'CVV', tel: '188', note: 'Free, day and night.' }, checked: '2026-12-22', source: ['https://cvv.org.br/'] },
-};
+export { type Call, emergency, LINES, nearOf } from './whom.ts';
 /** `now`: the second form. Somebody needs an ambulance and not somebody to talk to: the emergency number stands first, and nothing else to call. `can`: one line under it for whoever only wanted to know what Vidura can do. */
 export interface CareScreen { calls: (Call & { say?: string })[]; danger: string; stay: string; foot?: string; now?: true; can?: string }
 /** The second form, where the number is the first thing. Without one that was checked there is no button, and the line says whom to call. Nobody is asked to stay on this page. */
-export const urgentScreen = (country: string): CareScreen => { const tel = LINES[country]?.danger; return { calls: tel ? [{ name: 'Emergency', tel }] : [], danger: '', stay: '', now: true }; };
-/** The number for an emergency, where one was checked. */
-export const emergency = (country: string): string | undefined => LINES[country]?.danger;
+export const urgentScreen = (country: string): CareScreen => { const tel = LINES[country]?.danger; return { calls: tel ? [{ name: 'Emergency', tel }] : likely('en'), danger: '', stay: '', now: true }; };
 /** The page in the language of whoever wrote it: nothing on it stands in English alone. The first line of Telugu and Tamil comes along; that of the others is said in turn.ts. */
 export function pageOf(c: CareScreen, country: string, page: Page): { line?: string; care: CareScreen } {
-  if (page === 'en') return { care: c }; const words = isIndic(page) ? INDIC[page] : PAGE[page], put = (x: string, number = '') => x.replace('{number}', number), say = (k: PageLine, number?: string): string => put(words[k], number), tel = LINES[country]?.danger;
+  if (page === 'en') return { care: c }; const names = new Map(likely('en').map((x, i) => [x.name, likely(page.slice(0, 2))[i].name])); const words = isIndic(page) ? INDIC[page] : PAGE[page], put = (x: string, number = '') => x.replace('{number}', number), say = (k: PageLine, number?: string): string => put(words[k], number), here = LINES[country], tel = c.now ? here?.danger : here?.harm ?? here?.danger;
   return { ...(isIndic(page) ? { line: c.now ? (tel ? put(INDIC[page].now, tel) : INDIC[page].nowHere) : INDIC[page].care } : {}), care: { ...c, foot: say('foot'), stay: c.stay && say('stay'), danger: c.danger && (tel ? say('danger', tel) : say('dangerHere')),
-    calls: c.calls.map((x) => ({ ...x, say: say('call', x.tel), ...(x.name === 'Emergency' ? { name: say('emergency') } : {}), ...(x.note ? { note: say(country === 'IN' ? 'noteIndia' : 'note') } : {}) })) } };
+    calls: c.calls.map((x) => ({ ...x, say: say('call', x.tel), name: x.name === 'Emergency' ? say('emergency') : names.get(x.name) ?? x.name, ...(x.note ? { note: say(here?.says ?? 'note') } : {}) })) } };
 }
 /** Fixed words. No address, no question back, nothing filed, nobody told. Where no number has been checked, none is guessed. */
 export function careScreen(country: string, chosen?: { name: string; tel: string }): CareScreen {
-  const here = LINES[country];
+  const here = LINES[country], tel = here?.harm ?? here?.danger;
   return {
-    calls: [...(here ? [here.line] : []), ...(chosen ? [chosen] : [])],
-    danger: here?.danger ? `If you are in danger right now, call ${here.danger}.` : 'If you are in danger right now, call your local emergency number.',
+    calls: [...(here?.line ? [here.line] : tel ? [{ name: 'Emergency', tel }] : []), ...(chosen ? [chosen] : []), ...(tel ? [] : likely('en'))],
+    danger: tel ? `If you are in danger right now, call ${tel}.` : 'If you are in danger right now, call your local emergency number.',
     stay: 'Stay here a while',
   };
 }

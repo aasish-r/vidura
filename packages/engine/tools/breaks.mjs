@@ -41,7 +41,7 @@ const BREAKS = [
   ["a day off is a thing to do", "packages/core/src/look-ahead.ts", "if (x.off) return f.pieces", "if (x.off && !f.pieces.length) return f.pieces", "look", "Can I take Friday off"],
   ["shoes that are taken off are a day off", "packages/assistant/src/work-said.ts", "&& OFF.test(said) &&", "&& / off/.test(said) &&", "look", "Can I take Friday off"],
   ["a promise is late though it fits in two parts", "packages/core/src/look-ahead.ts", "if (x.due && n >= 2 * HOUR) {", "if (x.due && n < 0) {", "../core/look-ahead", "not late only because work moves whole"],
-  ["a part is shorter than an hour", "packages/core/src/look-ahead.ts", "all.filter((x) => x.b - x.a >= HOUR)", "all.filter((x) => x.b - x.a >= 15)", "../core/look-ahead", "by dice: with hours of its own"],
+  ["a part is shorter than an hour", "packages/core/src/look-ahead.ts", "all.filter((x) => x.b - x.a >= HOUR)", "all.filter((x) => x.b - x.a >= 15)", "../core/look-ahead", "not late only because work moves whole"],
   ["after it is kept the page still says what would be", "packages/engine/src/ahead.ts", "kept: { ...out, line: keptLine(c, l, a, say) }", "kept: out", "look", "one Undo brings all of it back"],
   ["a row that changes nothing is shown", "packages/engine/src/ahead.ts", "&& !no && count(a.free.before) !== count(a.free.after)) changes", ") changes", "look", "a row that changes nothing"],
   ["an evening choice is laid into the hours of work", "packages/engine/src/ahead.ts", ".some((x) => x.a < b && x.b > a);", ".length > 0;", "look", "which sentences open it"],

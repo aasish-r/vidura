@@ -48,7 +48,7 @@ function ownHour(c: Ctx, h: Happening): boolean {
 }
 /** When it rings, if it does. The one rule for it: the phone, the offer and every answer ask here, so nothing promises what does not ring. A medicine has its own. */
 export function ringsAt(c: Ctx, h: Happening): Wall | undefined {
-  const t = c.s.find(h.thing); if (h.act !== 'do' || h.state !== 'planned' || h.via !== 'said' || h.gone || t?.state === 'done' || t?.state === 'dropped' || (t?.holder !== undefined && t.holder !== c.w.me)) return undefined;
+  const t = c.s.find(h.thing); if (h.act !== 'do' || h.state !== 'planned' || h.via !== 'said' || h.gone || t?.state === 'done' || t?.state === 'dropped' || t?.give === 'hold' || (t?.holder !== undefined && t.holder !== c.w.me)) return undefined;   // hours of work are a stretch of the day, and no alarm
   return ownHour(c, h) ? h.when.start : undefined;
 }
 
@@ -111,6 +111,7 @@ export function agendaOf(c: Ctx): Agenda {
   };
   for (const t of c.s.things()) if (t.role === 'task' && t.due && t.due.day >= before && t.state !== 'done' && t.state !== 'dropped' && (t.holder === undefined || t.holder === c.w.me))
     ends(t.id, t.due.day, t.due.at ? wall(t.due.day, t.due.at) : wall(addDays(t.due.day, 1), '00:00'), { title: t.name, body: L.lastDayToday, locked: L.oneEnds, buttons: [{ key: 'done', label: t.does?.some((e) => isMoney(e.unit)) ? L.paid : 'Done' }] }, { to: 'task', id: t.id });
+  for (const x of waiting(c).looks) if (!x.ask) ends(`look@${x.id}`, x.due, wall(addDays(x.due, 1), '00:00'), { title: x.name, body: L.lastDayToday, locked: L.oneAnswer, buttons: [] }, { to: 'turn', id: x.id });
   for (const q of waiting(c).questions) if (q.question?.expires) ends(q.id, minWall(wallMin(q.question.expires) - 1).slice(0, 10), q.question.expires, { title: q.name, locked: L.oneAnswer, buttons: [] }, { to: 'bell' });
 
   // What a tablet's ring says hangs on what else rings at that minute. One that rings only after an answer changes nothing about the ones that are filed: the difference is in its own words.

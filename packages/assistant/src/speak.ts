@@ -63,13 +63,17 @@ function often(said: string, v: { n: number; unit: string }, lang: string | unde
 }
 /** The writer put the month in by itself: once is enough. */
 const once = (line: string): string => { for (const [, , by] of AGAIN) for (const w of Object.values(by)) line = line.replace(new RegExp(`(${w.replace(/['’]/g, "['’]")})((?: (?:less|more|in meno|in più|menos|a menos|de moins|weniger|kam))?)[ ,]+(?:${w.replace(/['’]/g, "['’]")}|every ${w.split(' ').at(-1)}|each ${w.split(' ').at(-1)}|ogni ${w.split(' ').at(-1)}|cada ${w.split(' ').at(-1)}|chaque ${w.split(' ').at(-1)}|jeden ${w.split(' ').at(-1)})(?!\\p{L})`, 'giu'), '$1$2'); return line; };
+/** What a model hears in the place of an event's name. */
+const EVENT = 'something in their calendar';
+const quotedName = (name: string) => `“${one(name, 80).replace(/[“”"{}]/g, '')}”`;
 const shownAs = (f: Fact, h: Near, lang: string | undefined, said = ''): Said | undefined => {
+  if (f.theirs) return plain(quotedName(f.theirs));
   if (!f.value) return undefined;
   if ('n' in f.value) return plain(f.value.unit === 'min' ? length(f.value.n, lang, h.me.country) : [h.f.money(f.value.n, f.value.unit), often(said, f.value, lang, h.me.currency)].filter(Boolean).join(' ') + runs(said, f.value, lang, h.f.money, h.me.currency));
   return moment(f.value.at, h.me.today, { lang, country: h.me.country });
 };
 /** What the model is told a value is. A day comes with its words, so that the sentence can be built around them. */
-const sort = (f: Fact, said: Said | undefined) => (!f.value ? '' : 'n' in f.value ? (f.value.unit === 'min' ? 'a length of time' : /\)$/.test(said?.text ?? '') ? 'an amount of money with its months and their sum' : 'an amount of money') : `a day, "${said?.text}"`);
+const sort = (f: Fact, said: Said | undefined) => (f.theirs ? EVENT : !f.value ? '' : 'n' in f.value ? (f.value.unit === 'min' ? 'a length of time' : /\)$/.test(said?.text ?? '') ? 'an amount of money with its months and their sum' : 'an amount of money') : `a day, "${said?.text}"`);
 /** `bare`: the line alone, with no two ways and no buttons under it: nothing hangs on it, or somebody has died and a ledger would hurt. `what`: nothing was named, and the line asks. */
 /** `tongue`: the language of the question, as the model names it. */
 export interface Weighing { tongue?: string; /** The voice it was answered in, when the model knew the language better than the phone. */ voice?: Voice; line: string; lead: string; yes: string[]; no: string[]; quote: boolean; bare?: true; what?: true; why?: string; /** The kind, where it is a careful choice, and what the model wrote behind our sentence. */ careful?: Careful; wrote?: string }
@@ -103,7 +107,7 @@ export async function weigh(asked: string, given: Weighed, h: Hands, mask: Mask,
   // A name comes without the endings of their language: it is hidden then like any other, and the line has it as it stands on record.
   const known = h.me.people.map((x) => x.name), code = v.reads === 'xx' && /[ığ]/u.test(asked) ? 'tr' : v.reads, plainName = (s: string) => bareNames(unended(s, code), known, v.reads), said = plainName(asked), w: Weighed = { ...given, facts: given.facts.map((f) => ({ ...f, text: plainName(tame(f.text)) })) };
   // All of it once before any of it is used, so that a name that is hidden in one line is hidden in every line, even where it is typed in small letters.
-  const quoted = v.other ?? v.reads; for (const t of [said, ...w.facts.map((f) => toldFact(f, h.me, false, quoted)), w.earlier?.text ?? '', ...h.me.rules]) mask.hide(t);
+  const quoted = v.other ?? v.reads; for (const t of [said, ...w.facts.filter((f) => !f.theirs).map((f) => toldFact(f, h.me, false, quoted)), w.earlier?.text ?? '', ...h.me.rules]) mask.hide(t);
   const side = (s: Fact['side']) => w.facts.filter((f) => f.side === s), asking = mask.hide(said), lost = mask.mourned || grief(`${said} ${w.facts.map((f) => f.text).join(' ')}`) || (LEFT.test(said) && h.me.people.some((x) => gone(x.is))) || notReady(said), lang = spoken(v), p = plan(w, said, v.other ?? v.reads, lost ? h.me : undefined);
   const gentle = lost || w.tender || tender(said) || w.facts.some((f) => f.kind === 'below' || TENDER.test(f.text)), speaker = gentle ? plainVoice(v) : v;
   // The way that moves the fewest things leads. The first of two that are level.
@@ -116,7 +120,7 @@ export async function weigh(asked: string, given: Weighed, h: Hands, mask: Mask,
   if (!lost && (p.form === 'open' || (p.form === 'light' && gentle))) first.line = `${say('yours', {}, plainVoice(v))} ${say('noteBoth', {}, plainVoice(v))}`;
   /** As the model is told it: money for something that is only sold later comes later, and what they end for good is not left out "this once". */
   const after = (f: Fact, s: string) => (soldLater(f, said) ? s.replace(/ less (?:in the money )?for (.*)$/, ' for $1, later and not now') : forGood(f, said) || COMES_BACK.test(said) ? s.replace(/, (?:left out this once|this time)$/, ', left out') : s);
-  const values = Object.fromEntries(w.facts.flatMap((f) => { const x = shownAs(f, h, lang, said); return x ? [[f.id, x]] : []; })), told = w.facts.map((f) => `${mask.hide(after(f, toldFact(f, h.me, lost, quoted)))}${f.value ? ` ({${f.id}} is ${sort(f, values[f.id])})` : ''}`);
+  const values = Object.fromEntries(w.facts.flatMap((f) => { const x = shownAs(f, h, lang, said); return x ? [[f.id, x]] : []; })), told = w.facts.map((f) => `${f.theirs ? given.facts.find((x) => x.id === f.id)!.text.replace(f.theirs, `{${f.id}}`) : mask.hide(after(f, toldFact(f, h.me, lost, quoted)))}${f.value || f.theirs ? ` ({${f.id}} is ${sort(f, values[f.id])})` : ''}`);
   const row = (f: Fact, i: number) => one(`${f.id} ${p.about.includes(f) ? 'only names what they asked about' : f.side === 'yes' ? 'if they do' : 'if they do not'}: ${told[i]}${theySaid(f, said) ? ' (they said this themselves)' : f.kind === 'less' && !lost ? ' (money that would never come in)' : ''}`, 300);
   const bareForm = p.form === 'open' || p.form === 'lost' || p.form === 'light' || p.form === 'unknown';
   // Whoever mourns gets one sentence: who will be there, and what can wait. In a matter where a wrong word costs much, what is not on record is said to be not known.
@@ -143,7 +147,7 @@ export async function weigh(asked: string, given: Weighed, h: Hands, mask: Mask,
   if (real !== v) { const got = await weigh(asked, given, h, mask, async () => r, real, NOT_AGAIN); return { ...(got.why ? await weigh(asked, given, h, mask, send, real, { line: String(o.line ?? ''), why: got.why }) : got), voice: real }; }
   // Nothing was named, in words that nobody here has on a list. The phone asks, with its own question.
   if (bareForm && !lost && o?.kind === 'which') return { ...first, line: say(askBack(asking), {}, plainVoice(v)), bare: true, what: true, tongue };
-  const ids = bareForm ? [] : w.facts.filter((f) => f.value).map((f) => f.id), written = lighter(softly(quiet(stops(typeof o?.line === 'string' ? o.line.trim() : ''), !p.losses.length), lost && p.form !== 'lost'), w.facts, Boolean(heavy) || o?.kind === 'heavier');
+  const ids = bareForm ? [] : w.facts.filter((f) => f.value || f.theirs).map((f) => f.id), written = lighter(softly(quiet(stops(typeof o?.line === 'string' ? o.line.trim() : ''), !p.losses.length), lost && p.form !== 'lost'), w.facts, Boolean(heavy) || o?.kind === 'heavier');
   const put = mask.show(written), shown = { ...put, text: v.other ? put.text : readable(put.text) }, faults = [...(await checking()).lineFaults(written, ids, w.earlier ? [mask.hide(w.earlier.text)] : [], [...told, asking, daysNamed([said, ...(v.reads ? w.facts.map((f) => f.text) : [])].join(' '), daysIn(quoted, tongue)), ...(w.earlier ? [mask.hide(w.earlier.text)] : []), ...h.me.rules.map((x) => mask.hide(x))], lang, asking, v.reads ? smallSaid(asking) : []), ...shown.bad, ...unfounded(written, w.facts, said), ...misspoken(written, w.facts, said, lost, p.form === 'either'), ...(strays(v.other ? shown.text : theirs(written, asked), lang ?? 'en') ? ['another language'] : [])];
   faults.push(...wayOut(fill(shown.text, values, speaker, lang)), ...readsOut(shown.text, w.facts.map((f) => f.text)));
   if (!w.ways.length && /\bfits?\b|\bthere is (?:room|time)\b|\bjagah hai\b/i.test(written.replace(/\b(not|nothing|never|cannot|no|nahi|nahin)\b[^.]{0,30}?\bfits?\b|\bfit nah\w+/gi, ''))) faults.push('says it fits');
@@ -197,7 +201,7 @@ async function beside(kind: Careful, was: Input<'weigh'>, plain: Weighing, asked
   const o = r.out as { line?: unknown; tongue?: unknown }, tongue = typeof o?.tongue === 'string' ? o.tongue.slice(0, 30) : '', at = plainVoice(heardAs(v, tongue, asked)), voiced = { tongue, ...(at.other !== v.other || at.reads !== v.reads || at.lang !== v.lang ? { voice: at } : {}) };
   const all = typeof o?.line === 'string' ? o.line.trim() : '', written = stops(all).split(/(?<=[.!?؟।])\s+/)[0] ?? ''; if (!written) return done(at, voiced);
   const lang = spoken(at), values = Object.fromEntries(given.facts.flatMap((f) => { const x = shownAs(f, h, lang, asked); return x ? [[f.id, x]] : []; })), put = mask.show(written), text = at.other ? put.text : readable(put.text), heard = [was.choice ?? '', facts ?? ''];
-  const faults = [...unfit(written), ...(await checking()).lineFaults(written, facts ? given.facts.filter((f) => f.value).map((f) => f.id) : [], [], heard, lang, was.choice ?? '', []), ...put.bad, ...unfounded(written, given.facts, asked), ...(strays(at.other ? text : theirs(written, asked), lang ?? 'en') ? ['another language'] : []), ...wayOut(fill(text, values, at, lang)), ...readsOut(text, given.facts.map((f) => f.text)), ...(wronglyIll(written, heard, (t) => h.me.people.some((x) => x.id === mask.who(t)?.id)) ? ['an illness given to somebody who was not said to have it'] : [])];
+  const faults = [...unfit(written), ...(await checking()).lineFaults(written, facts ? given.facts.filter((f) => f.value || f.theirs).map((f) => f.id) : [], [], heard, lang, was.choice ?? '', []), ...put.bad, ...unfounded(written, given.facts, asked), ...(strays(at.other ? text : theirs(written, asked), lang ?? 'en') ? ['another language'] : []), ...wayOut(fill(text, values, at, lang)), ...readsOut(text, given.facts.map((f) => f.text)), ...(wronglyIll(written, heard, (t) => h.me.people.some((x) => x.id === mask.who(t)?.id)) ? ['an illness given to somebody who was not said to have it'] : [])];
   return faults.length ? done(at, { ...voiced, wrote: `${written} (${faults.join('; ')})` }) : done(at, { ...voiced, wrote: written }, once(fill(text, values, at, lang)));
 }
 /** "That is yours to decide", and not a word more, sends somebody away. With it goes one thing that leaves both ways open. */
@@ -230,15 +234,16 @@ function callsTheirs(line: string, found: Found[], show: string[]): boolean {
   if (!YOU_SAID.test(line)) return false; const named = [...show, ...(line.match(/R\d+/g) ?? [])].flatMap((id) => (id[0] === 'R' && found[parseInt(id.slice(1), 10) - 1]) || []), rows = named.length ? named : found; return rows.length > 0 && rows.every((f) => f.by);
 }
 export async function recall(asked: string, looked: Looked, h: Hands, mask: Mask, send: Send, v: Voice): Promise<Recalled> {
-  const known = h.me.people.map((x) => x.name), said = bareNames(asked, known, v.reads), l: Looked = { ...looked, found: looked.found.map((f) => ({ ...f, text: bareNames(f.text, known, v.reads) })) };
-  for (const t of [said, ...l.found.flatMap((f) => (f.by ? [f.text, f.by] : [f.text])), ...l.sums.map((s) => s.covers)]) mask.hide(one(t, 400));        // see `weigh`
+  const known = h.me.people.map((x) => x.name), said = bareNames(asked, known, v.reads), l: Looked = { ...looked, found: looked.found.map((f) => (f.theirs ? f : { ...f, text: bareNames(f.text, known, v.reads) })) };
+  for (const t of [said, ...l.found.filter((f) => !f.theirs).flatMap((f) => (f.by ? [f.text, f.by] : [f.text])), ...l.sums.filter((s) => !s.theirs).map((s) => s.covers)]) mask.hide(one(t, 400));        // see `weigh`
   const lang = spoken(v), values: Record<string, Said> = {}, quotes: string[] = [], hints: string[] = [], found = l.found.slice(-30), today = h.me.today;
   /** More than one month in the answer: then a day of this month says its month as well. */
   const months = new Set([today, ...found.map((f) => f.at)].map((d) => (d as Day).slice(0, 7))).size > 1, o = { lang, country: h.me.country, exact: WHEN.test(said) || Boolean(v.reads), said, when: WHEN.test(said), months };
   /** What the model is told that a value is. `of`: a word that code could not put into the language of the answer. */
   const told = (s: Said, k: string) => (s.of ? `"${s.text}" and then "${s.of}", in the language of the answer: write {${k}} and your word for it` : `"${s.text}"`);
   /** `ours`: a program wrote this text, so a date in it may be said the short way. Their own words stay as they said them. */
-  const hidden = (id: string, text: string, ours: boolean): [string, string] => {
+  const hidden = (id: string, text: string, ours: boolean, theirs?: string): [string, string] => {
+    if (theirs) { const k = `${id}t`, at = text.indexOf(theirs), a = at > 0 ? text.slice(0, at) : '', x = hidden(id, a, ours); values[k] = plain(quotedName(theirs)); return [`${x[0]}{${k}}`, `${x[1]} [{${k}} is ${EVENT}]`]; }
     let n = 0, hint = ''; const out = mask.hide(one(text, 400)).replace(new RegExp(`${STAND_IN}|${SPAN}|${PARTED}|\\b${DATE}|${FIGURE.source}`, 'giu'), (m) => {
       if (/^[A-Z]+\d+$/.test(m) && !/^(?:AMOUNT|NUMBER)/.test(m)) return m; if (n >= 26) return 'a figure';
       const k = `${id}${String.fromCharCode(97 + n++)}`, was = mask.show(m.trim()).text, day = dayIn(was, today), long = !day && new RegExp(`^(?:${SPAN}|${PARTED})$`, 'iu').test(was); values[k] = ours && (day || long) ? filled(was, today, o) : plain(was);
@@ -249,8 +254,8 @@ export async function recall(asked: string, looked: Looked, h: Hands, mask: Mask
   const due = (id: string, text: string, at: Day): string => { const day = ends(text, at); if (!day) return ''; values[`${id}x`] = moment(day, today, { ...o, exact: true }); return ` [that time ends on {${id}x}, "${values[`${id}x`].text}", ${day > today ? 'still ahead' : day < today ? 'gone by' : 'today'}]`; };
   /** "La trae el lunes", said in July: that Monday was in July. A bare day in their own words is counted from the day they said it. */
   const then = (id: string, text: string, at: Day): string => bareDays(text, at, lang).slice(0, 3).map((d, i) => { const k = `${id}${'yzw'[i]}`; values[k] = moment(d.day, today, { ...o, exact: true }); return ` ["${d.words}" there was {${k}}, "${values[k].text}", ${d.day > today ? 'still ahead' : d.day < today ? 'gone by' : 'today'}. Write {${k}}, never "${d.words}"]`; }).join('');
-  const rows = found.map((r, i) => { const id = `R${i + 1}`, [text, hint] = hidden(id, r.text, r.from === 'record'); values[id] = moment(r.at.slice(0, 10), today, o); const end = r.from === 'record' ? '' : due(id, one(r.text, 400), r.at.slice(0, 10)) + then(id, one(r.text, 400), r.at.slice(0, 10)); quotes.push(text); hints.push(hint, end, values[id].text); return `${id} ${r.from}${r.by ? `, not their words, ${mask.hide(one(r.by, 60))}` : ''} on {${id}} ("${values[id].text}"): ${text}${hint}${end}`; });
-  const sums = l.sums.map((s, i) => { const id = `C${i + 1}`, [covers, hint] = hidden(id, s.covers, true), small = s.kind === 'a count' && /^\d{1,2}$/.test(s.value) && +s.value > 0 && +s.value < 13; values[id] = small ? plain(count(+s.value, lang).toLowerCase()) : filled(s.value, today, { ...o, past: s.kind === 'a day' && /\b(?:(?:last|first) time|latest)\b/i.test(s.covers) }); const row = `${id} ${s.kind}${s.kind === 'a day' || values[id].of ? ` (${told(values[id], id)})` : ''}: ${covers}${hint}`; hints.push(row); return row; });
+  const rows = found.map((r, i) => { const id = `R${i + 1}`, [text, hint] = hidden(id, r.text, r.from === 'record', r.theirs); values[id] = moment(r.at.slice(0, 10), today, o); const end = r.from === 'record' ? '' : due(id, one(r.text, 400), r.at.slice(0, 10)) + then(id, one(r.text, 400), r.at.slice(0, 10)); quotes.push(text); hints.push(hint, end, values[id].text); return `${id} ${r.from}${r.by ? `, not their words, ${mask.hide(one(r.by, 60))}` : ''} on {${id}} ("${values[id].text}"): ${text}${hint}${end}`; });
+  const sums = l.sums.map((s, i) => { const id = `C${i + 1}`, [covers, hint] = hidden(id, s.covers, true, s.theirs), small = s.kind === 'a count' && /^\d{1,2}$/.test(s.value) && +s.value > 0 && +s.value < 13; values[id] = small ? plain(count(+s.value, lang).toLowerCase()) : filled(s.value, today, { ...o, past: s.kind === 'a day' && /\b(?:(?:last|first) time|latest)\b/i.test(s.covers) }); const row = `${id} ${s.kind}${s.kind === 'a day' || values[id].of ? ` (${told(values[id], id)})` : ''}: ${covers}${hint}`; hints.push(row); return row; });
   const missing = l.missing.map((m, i) => { const x = gap(m, today, o); values[`M${i + 1}`] = x; const row = `M${i + 1} ${told(x, `M${i + 1}`)}: not seen`; hints.push(row); return row; });
   /** What is not known, for a fixed sentence: "2 días", or their own word for it. */
   const stale = (line: string) => found.some((r) => r.from !== 'record' && bareDays(one(r.text, 400), r.at.slice(0, 10), lang).some((d) => new RegExp(`(?<!\\p{L})${d.words}(?!\\p{L})`, 'iu').test(line)));
@@ -263,9 +268,14 @@ export async function recall(asked: string, looked: Looked, h: Hands, mask: Mask
   /** No line from a model, or one that broke a rule. A figure the phone worked out answers best, and after that the plain record. */
   const firstFigure = () => {
     const s = l.sums[0], value = values.C1?.text; if (!s && !found.length && l.missing.length) return say('gap', { days: unknown() }, plainVoice(speaker)); if (!s || !value) return found.length ? record() : say('notTold', {}, plainVoice(speaker));
-    const unseen = l.missing.length ? ` ${say('gapToo', { days: unknown() }, plainVoice(speaker))}` : '', covers = mask.show(putIn(hidden('C1', s.covers, true)[0], values)).text; return v.other || v.lang === 'hi' ? say('figureAlone', { value }, speaker) + unseen : say('firstFigure', { value, covers: cap(covers.replace(/[.]$/, '')) }, speaker) + unseen;
+    const unseen = l.missing.length ? ` ${say('gapToo', { days: unknown() }, plainVoice(speaker))}` : '', covers = mask.show(putIn(hidden('C1', s.covers, true, s.theirs)[0], values)).text; return v.other || v.lang === 'hi' ? say('figureAlone', { value }, speaker) + unseen : say('firstFigure', { value, covers: cap(covers.replace(/[.]$/, '')) }, speaker) + unseen;
   };
   const lost = mask.mourned || grief(`${said} ${found.map((f) => f.text).join(' ')}`), gentle = lost || tender(`${said} ${found.map((f) => f.text).join(' ')} ${l.sums.map((s) => s.covers).join(' ')}`), speaker = gentle ? plainVoice(v) : v, all = [...found.map((f) => f.id)];
+  // Nothing but events of the calendar: the device answers from its own records, and nobody else is asked.
+  if (found.length && found.every((f) => f.theirs) && l.sums.every((s) => s.theirs)) {
+    const sorted = [...found].sort((a, b) => (`${a.at} ${a.text}` < `${b.at} ${b.text}` ? -1 : 1)).slice(0, 6), days = [...new Set(sorted.map((f) => f.at.slice(0, 10) as Day))];
+    return { line: l.sums.length ? firstFigure() : days.map((d) => say('plainRecord', { day: cap(moment(d, today, { ...o, exact: true }).text), text: sorted.filter((f) => f.at.slice(0, 10) === d).map((f) => tame(one(f.text, 120))).join('; ') }, plainVoice(speaker))).join('. '), show: all, none: false };
+  }
   const r = await send('recall', { question: asks(mask.hide(said), mask), found: lines(rows, 6000), sums: lines(sums, 1200), missing: lines(missing, 400), lang: LANG(v).replace(' or English', ''), mood: mood(gentle, lost) },
     [...found.map((f, row) => ({ field: 'found', row, of: [f.id] })), ...l.sums.map((s, row) => ({ field: 'sums', row, of: s.of ?? [] }))]);
   const below = { line: firstFigure(), show: all, none: !l.sums.length && !found.length }; if (!r.ok) return { ...below, why: r.why };

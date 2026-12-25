@@ -34,6 +34,7 @@ export type Go =
 export interface Row {
   id: Id; name: Text; note?: Text; right?: Text; go?: Go;
   tone?: 'plain' | 'done' | 'attention' | 'plan' | 'unknown' | 'theirs';   // theirs: it stands in the person's calendar, and Vidura only shows it. unknown: not marked, not seen, no data. Never drawn as zero
+  under?: Text;                                                  // the title of an invitation that nobody has answered: a stranger's words, shown after a tap
   tick?: 'open' | 'done';                                        // present only when it can be ticked
   mark?: Text;                                                   // the word on that control, where it is not a plain ring: "Taken". On a row of tone 'plan' it is said before its hour, and quietly
   time?: { from: Clock; to?: Clock };
@@ -79,6 +80,8 @@ export interface Turn {
   used?: { count: number; go: Go };                                     // "What I used"
   /** The view that is this answer's page, when rows are not enough. The screen watches it under Vidura's line. */
   shows?: { view: 'changed' | 'planned'; in: { change: string } } | { view: 'whatNow'; in: Record<string, never> } | { view: 'ahead'; in: { turn: Id } };
+  /** Filed, and its days can be looked at. Send `choose` with the key `fit`. */
+  fits?: Text;
   go?: Go;                        // the page a sentence asked for: "what do you know about me"
   quote?: { intro: Text; words: Text; go?: Go };                        // the person's own words after the last choice like this one
   /** Beside "Kept": the way to the care page. Send `choose` with the key `care`. */

@@ -37,7 +37,7 @@ export function setWork(x: Pick<Deed, 'what' | 'money' | 'when' | 'work'>, choic
   if (last && x.when.day && (long || choice)) { const { day, ...rest } = x.when; x.when = { ...rest, untilDay: day }; } return (last && choice) || undefined;
 }
 /** It is taken on for somebody, and not only written down. */
-const TAKES_ON = /(?<!\p{L})(?:take (?:it |this |that )?on|taking on|accept|say yes to|agree to|commit to|le lun|le loon|haan (?:bol|keh) dun|aceptar?|acepto|asum(?:ir|o)|aceitar?|aceito|assum(?:ir|o|ere)|accepter|accepte|prends|prendre|prendo|prendere|(?:ü|ue)bernehmen|(?:ü|ue)bernehme|zusagen|annehmen|accettare|accetto)(?!\p{L})/iu;
+export const TAKES_ON = /(?<!\p{L})(?:take (?:it |this |that )?on|taking on|accept|say yes to|agree to|commit to|le lun|le loon|haan (?:bol|keh) dun|aceptar?|acepto|asum(?:ir|o)|aceitar?|aceito|assum(?:ir|o|ere)|accepter|accepte|prends|prendre|prendo|prendere|(?:ü|ue)bernehmen|(?:ü|ue)bernehme|zusagen|annehmen|accettare|accetto)(?!\p{L})/iu;
 /** To accept an invitation or the terms is one tap somewhere, and no work. */
 const A_REPLY = /(?<!\p{L})(?:invit\p{L}*|einladung\p{L}*|convite\p{L}*|offers?|oferta|offre|angebot|offerta|requests?|terms|conditions|cookies|payment|parcel|delivery|apology|friend)(?!\p{L})/iu;
 /** "Can I take Friday off?" Not a morning of it, and not the shoes. */

@@ -15,7 +15,7 @@ test('the clock says where they are, and not the language of the phone; the day 
   const e = at('en-US', 'Asia/Kolkata'); assert.ok((await everything(e)).includes('Weight 64.1'), 'kilograms, as in India'); e.stop();
   for (const [zone, sum] of [['Asia/Kolkata', '₹600'], ['America/New_York', '$600'], ['Europe/London', '£600']] as const) {
     const x = at('en-US', zone); x.change(() => x.store.commit(x.ctx().w.me, [{ id: 'site', role: 'project', name: 'Website', by: x.ctx().w.me, via: 'said' }]));
-    assert.ok((await x.say('paid 600 for the website')).line.startsWith(sum), `${zone}: ${sum}`); x.stop();
+    assert.ok((await x.say('paid 600 for the website')).line?.startsWith(sum), `${zone}: ${sum}`); x.stop();
   }
   const late = at('en-US', 'America/New_York', Date.UTC(2026, 11, 18, 2, 0)); const t = await late.say('Paid 60 for dinner'); assert.equal((late.store.get(t.id) as { when: { day: string } }).when.day, '2026-12-17', 'nine in the evening in New York is still Thursday'); late.stop();
 });

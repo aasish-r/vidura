@@ -70,7 +70,7 @@ function doubted(d: Deed, m: Medicine, said: string, all: Medicine[]): boolean {
   return marks && !d.left && ((NO_MARK.test(said) && !TAKEN.test(said)) || (!at && ILL.test(said)));
 }
 /** "I took a sugar tablet", "I took 2 tablets": which one of ours it was, nobody said. */
-const vague = (d: Deed, m: Medicine, said: string, all: Medicine[]): boolean => (d.do === 'log' || d.do === 'done') && !d.left && !placeOf(m, said) && (otherName(usual(said, all)) || (countOf(said)?.n ?? 0) > 1);
+const vague = (d: Deed, m: Medicine, said: string, all: Medicine[]): boolean => (d.do === 'log' || d.do === 'done') && !d.left && !placeOf(m, said) && (otherName(usual(said, all).replace(/o['’ ]?clock/giu, ' ')) || (countOf(said)?.n ?? 0) > 1);
 /** The deeds whose medicine the person named or can only have meant, and "Which one?" for the first of the others. The rest waits for no answer. */
 export function whoMeant(deeds: Deed[], said: string, h: Hands, v: Voice): { deeds: Deed[] } | { question: Asks; rest: Deed[] } {
   const all = (h.me.medicines ?? []).filter((m) => !m.over), names = distinct(all); if (names.length < 2 && !names.some((m) => whoseIn(m.name)) && !deeds.some((d) => ((m) => m && !d.picked && (doubted(d, m, said, all) || vague(d, m, said, all)))(touched(d, all)))) return { deeds };   // one's own only one is meant. The only one can be Papa's, and "my" is not his (037)

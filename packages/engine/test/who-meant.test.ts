@@ -275,3 +275,8 @@ test('hours that a reader changed round are asked with both ways, and none moves
   }
   const right = await life('06:30', TWO), t = await right.say('Move Metformin to 6 am and Thyronorm to 9 pm', to('Metformin', '06:00'), to('Thyronorm', '21:00')); assert.equal(t.question, undefined); assert.deepEqual(next(right.doses()), ['Metformin 12-25T06:00 planned', 'Thyronorm 12-25T21:00 planned']); right.e.stop();
 });
+test('what a strength, an o\'clock or a slip of the fingers may look like: it is one\'s own, one, and marked at once', async () => {
+  for (const [name, words] of [['Telma', 'Took my Telma 40 tablet'], ['Telma 40', 'Took my Telma 40 tablet'], ['Thyronorm', 'Took one Thyronorm 50 tablet'], ['Metformin', 'took the 8 o clock tablet'], ['BP tablet', 'ive had the bp tablet'], ['Metformin', 'iv taken metformin'], ['Metformin', 'main Metformin le li']]) {
+    const l = await life('20:05', [[name, '20:00']]), t = await l.say(words, took(name)); assert.deepEqual([t.changed, t.question], [true, undefined], `${words}: ${t.line} ${t.question?.text}`); l.e.stop();
+  }
+});

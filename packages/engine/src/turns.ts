@@ -15,7 +15,7 @@ import { causes, doubtOf, pickIn, turnOf } from './answers/said.ts';
 import { forget, goesWith, happening, marked, toSave } from './commands.ts';
 import { file, legsFor } from './deeds.ts';
 import { idsFrom } from './made-of.ts';
-import { goodWorks, sides, workRecs } from './hours-record.ts';
+import { lookOn } from './look-open.ts';
 import { upper, weekday } from './format.ts';
 import { L, SEALS } from './lines.ts';
 import { earlier, named, notFor } from './look.ts';
@@ -173,8 +173,8 @@ export function turnsOf(o: Told): Turns {
       },
       async givesWay(fund) { return o.change((c) => { const next = marked(c, fund), ch = next.length ? c.s.commit(c.w.me, next) : undefined; return ch?.ops.length ? ch.at : ''; }); },
       askedEnd: (ids) => saidBefore(o.ctx(at), id).some((x) => ((replyOf(x)?.question?.options ?? []) as Option[]).some((y) => y.key === 'over' && y.deeds?.some((d) => !!d.id && ids.includes(d.id)))),
-      async worksAt(w) { return goodWorks(w) ? o.change((c) => (sides(c), c).s.commit(c.w.me, workRecs(c, w), { from: id }).at) : ''; },
-      async ahead(asks, question) { const m = await aheadOf(), on = here?.to === 'turn' ? replyOf(get(here.id))?.shows : undefined, open = on?.view === 'ahead' ? replyOf(get(on.in.turn)) : undefined, l = m.begin(listed(o.ctx(at)), id, asks, own ?? '', open?.look && !open.change && !open.look.left ? open.look : undefined, question); if (l) kept.look = l; return !!l; },
+      async worksAt(w) { const m = await import('./hours-record.ts').catch(() => { throw new NotRead('the hours of work did not come'); }); return m.goodWorks(w) ? o.change((c) => (m.sides(c), c).s.commit(c.w.me, m.workRecs(c, w), { from: id }).at) : ''; },
+      async ahead(asks, question) { const m = await aheadOf(), l = m.begin(listed(o.ctx(at)), id, asks, own ?? '', here?.to === 'turn' ? here.id : undefined, question); if (l) kept.look = l; return !!l; },
       async due(until) { return (await choices()).dueBy(listed(o.ctx(at)), until); },
       never(q, how) { const c = listed(o.ctx(at)), n = mustNot(c, q, askedAbout(c, q), how ?? 'choice', id); if (n && !how && !n.beside && (!n.look || n.likely)) from(n.ids); return n; },
       async look(q) { const { look } = await lookUp(), c = listed(o.ctx(at)), l = look(c, q, id); if (l.ask) kept.ask = l.ask; from([...l.found.map((f) => f.id), ...l.sums.flatMap((s) => s.of ?? [])]); kept.sums = [...kept.sums ?? [], ...l.sums.map(({ value, covers }) => ({ value, covers }))]; return l; },
@@ -238,19 +238,21 @@ export function turnsOf(o: Told): Turns {
     const show = (r: Partial<Reply>) => { const h = get(id); if (h && onStep) onStep(turnOf(o.ctx(), { ...h, reply: { ...h.reply, ...r } })); }; show({});
     const { hands, kept, why } = handsFor(id, here, at, show);
     const before = askedBy(o.ctx(at), id);
-    let r: Reply; try { const seen = await onPicture(id, text, here); if (seen) { write(id, seen); closed(id); return draw(id); } const a = await wholly(id, () => turn(text, hands)); r = replyFor(id, a, kept, why.last); if (a.answers && before) { const left = over(before.id, r.state === 'asking' && !!r.question?.options.every((x) => x.key !== 'once'), a.state === 'care'); if (left.length) r.question = { ...r.question!, next: [...r.question!.next ?? [], ...left] }; } write(id, r, a.keep); if (a.state === 'stopped') looked(id, text, r, a); }
+    let r: Reply; try { const seen = await onPicture(id, text, here); if (seen) { write(id, seen); closed(id); return draw(id); } const a = await wholly(id, () => turn(text, hands)); r = replyFor(id, a, kept, why.last); r = await besidePicture(r, here); if (a.answers && before) { const left = over(before.id, r.state === 'asking' && !!r.question?.options.every((x) => x.key !== 'once'), a.state === 'care'); if (left.length) r.question = { ...r.question!, next: [...r.question!.next ?? [], ...left] }; } write(id, r, a.keep); if (a.state === 'stopped') looked(id, text, r, a); }
     catch (e) { failedAt(id, e); if (causes(o.ctx(), id).changed.length) finish(o.ctx(), id); else if (e instanceof NotRead) write(id, { state: 'kept', waits: 'late', line: L.notReadYet }); else write(id, { state: 'kept', line: say('failed', {}, voice(c, text)) }); }                       // whatever went wrong, the words are kept and that is said
     for (const x of lent) began.delete(x); lent.clear();
     closed(id); return draw(id);
+  }
+  /** Something was told on the page of an open look: the answer has the picture under it, which has changed by it. Where that part does not come, the answer is what it was. */
+  async function besidePicture(r: Reply, here: Go | undefined): Promise<Reply> {
+    const on = here?.to === 'turn' ? replyOf(get(here.id))?.shows : undefined; if (on?.view !== 'ahead' || !r.change) return r;
+    const m = await aheadOf().catch(() => undefined); return m?.beside(o.ctx(), (here as { id: Id }).id, on.in.turn, r, write) ?? r;
   }
   /** Said on the page of a look ahead that is still open: "Keep Ravi on Friday". Danger, a secret and a medicine are looked for first, as in any sentence, and what is not about the picture is read like any other. */
   async function onPicture(id: Id, text: string, here: Go | undefined): Promise<Reply | undefined> {
     const page = here?.to === 'turn' ? replyOf(get(here.id)) : undefined, on = page?.shows; if (page?.fit && !page.look && isSaid(text, 'seeFit')) { const done = await choose((here as { id: Id }).id, 'fit'); return done.ok ? { state: 'done', shows: { view: 'ahead', in: { turn: (here as { id: Id }).id } } } : undefined; }
     if (on?.view !== 'ahead' || dangerAtOnce(text) || guard(text) || secrets(text).length || ofMedicine(o.ctx(), text)) return undefined;
-    const m = await aheadOf(), of = on.in.turn, c = listed(o.ctx()), got = m.hears(c, of, text), r = replyOf(get(of)); if (!got || !r) return undefined; const shows = { view: 'ahead' as const, in: { turn: of } };
-    if ('line' in got) return { state: 'done', line: got.line, shows }; if ('look' in got) { const { line: _, ...rest } = r; write(of, { ...rest, look: got.look }); return { state: 'done', line: m.seenLine(c, text), shows }; }
-    // What a button does goes the way of the tap. Past it the change was nobody's, and the tidying at the end of the turn took it away again.
-    const done = await choose(of, got.key); return { state: 'done', line: done.line ?? m.seenLine(c, text), shows };
+    return (await aheadOf()).saidOn({ ctx: () => listed(o.ctx()), write, choose }, on.in.turn, text);
   }
   /** "I do not keep those" is said of what is on record, and not of what was meant to be. So the record is read again after it was written. */
   function looked(id: Id, text: string, r: Reply, a: Pick<Answer, 'sealed'>): void {
@@ -427,7 +429,7 @@ function meOf(o: Told, id: Id, here: Go | undefined, at: { day: Day; now: string
     medicines: medicinesOf(c), ...(c.medicines ? { noMedicines: true as const } : {}),
     accounts: things.filter((t) => t.line?.kind === 'account' && !t.with && t.state !== 'dropped').map((t) => ({ id: t.id, name: t.name })),
     own: things.filter((t) => ['line', 'goal', 'project'].includes(t.role) && t.state !== 'dropped').map((t) => t.name),
-    ...(reminds.length ? { reminds } : {}), ...(last ? { last: { ...last, text: r?.line ?? '', ...(once ? { once } : {}) } } : {}), from: { hours: hoursOf ? [hoursOf.id] : [], rules: rules.map((t) => t.id), last: prev && last ? [prev.id, last.id, ...r?.of ?? [], ...r?.uses ?? []] : [], asked: prev ? [prev.id] : [] }, ...(on ? { here: on } : {}), ...(asked ? { ...(asked.pending ? { asked: asked.pending } : {}), ...(asked.asks ? { asks: asked.asks } : {}), ...(asked.tap ? { tap: asked.tap } : {}), ...(asked.change ? { askedChange: asked.change } : {}) } : {}), ...(inCare ? { inCare: true as const } : {}), ...(isNoting(here) ? { noting: true as const } : {}),
+    ...(reminds.length ? { reminds } : {}), ...(last ? { last: { ...last, text: r?.line ?? '', ...(once ? { once } : {}) } } : {}), from: { hours: hoursOf ? [hoursOf.id] : [], rules: rules.map((t) => t.id), last: prev && last ? [prev.id, last.id, ...r?.of ?? [], ...r?.uses ?? []] : [], asked: prev ? [prev.id] : [] }, ...(on ? { here: on } : {}), ...(asked ? { ...(asked.pending ? { asked: asked.pending } : {}), ...(asked.asks ? { asks: asked.asks } : {}), ...(asked.tap ? { tap: asked.tap } : {}), ...(asked.change ? { askedChange: asked.change } : {}) } : {}), ...(inCare ? { inCare: true as const } : {}), ...(here?.to === 'turn' && lookOn(c, here.id) ? { looks: true as const } : {}), ...(isNoting(here) ? { noting: true as const } : {}),
     ...(o.weighs?.() === false ? { unweighed: true as const } : {}),
   };
 }

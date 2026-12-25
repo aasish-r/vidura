@@ -25,16 +25,16 @@ export function wordsEach(said: string, acts: Act[]): Own {
 export type Own = (string | undefined)[] & { last?: number; tail?: string };
 /** Every day, said in so many words. */
 export const DAILY = /(?<!\p{L})(?:daily|(?:every|each) ?(?:day|morning|evening|night|afternoon)|everyday|(?:once|twice|thrice|(?:\d+|two|three|four) times) (?:a|per|each|every) day|roz|rozana|rozaana|har (?:din|roz|subah|shaam|raat))(?!\p{L})(?! (?:but|except))/iu;
-const SURELY = /(?<!\p{L})(?:daily|(?:every|each) ?day|everyday|a day|per day|roz|rozana|rozaana|har (?:din|roz))(?!\p{L})/iu, AROUND = new RegExp(String.raw`^(?:remind me )?(?:(?:on|every|each|har)\s+)*${WD}(?!\p{L})|(?<!\p{L})${WD}[\s.!]*$`, 'iu');
+const SURELY = /(?<!\p{L})(?:daily|(?:every|each) ?day|everyday|a day|per day|roz|rozana|rozaana|har (?:din|roz))(?!\p{L})/iu, AROUND = new RegExp(String.raw`^(?:please |remind me )*(?:(?:on|every|each|har|alternate)\s+(?!(?:day|morning|evening|night|afternoon|din|roz)(?!\p{L}))|weekly|monthly|${WD}(?!\p{L}))|(?<!\p{L})(?:${WD}|weekly|monthly|weekends?|weekdays?|(?:a|per|every|each|other|alternate) (?:week|month|day))(?:,? (?:please|thanks|thank you))?[\s.!,]*$`, 'iu');
 /** What takes days away or ends them. It may be meant for all that was said before it, wherever it stands. */
-const LESS = /(?<!\p{L})(?:except|excluding|but|not|skip\p{L}*|only|unless|until|till|til|up to|from|starting|for (?:the )?(?:next )?(?:\d+|an?|one|two|three|four|five|six|seven|ten) (?:days?|nights?|weeks?|months?)|chhod\p{L}*|nahi+n?|sirf|tak)(?!\p{L})/iu;
+export const LESS = /(?<!\p{L})(?:except|excluding|but|not|skip\p{L}*|only|unless|until|till|til|up to|from|starting|for (?:the )?(?:next )?(?:\d+|an?|one|two|three|four|five|six|seven|ten) (?:days?|nights?|weeks?|months?)|chhod\p{L}*|nahi+n?|sirf|tak)(?!\p{L})/iu;
 /** The words that say on which days a medicine rings, of several things said in one breath. Its own ones count alone only where they say how often themselves, where the reader says no more than they do, and where nothing stands behind that may be meant for all.
  *  Else it is the whole sentence, and it is asked: "Every Sunday call Asha at 9 pm and take Methotrexate at 8 pm" is no tablet for every day. */
 export function dayWords(x: Act, whole: string, each: Own | undefined, i: number, today: Day, daysOf: (said: string, today: Day) => Rhythm & { odd?: string } | undefined): string {
   const own = each?.[i]; if (!own) return whole; const said = daysOf(own, today), some = !!said && !!(said.on || said.every || said.weeks || said.months || said.odd);
   if (!some && !DAILY.test(own)) return whole;
   // "Every evening" beside a Sunday that begins or ends the sentence may be the evening of each Sunday.
-  if (!some && !SURELY.test(own) && AROUND.test(whole)) return whole;
+  if (!some && !SURELY.test(own) && AROUND.test(whole.replace(own, '').replace(/[\s,;.]+(?:and|aur|then)?\s*$/iu, ''))) return whole;
   if ((!some && (/^(?:weekly|monthly)$/.test(x.repeat) || (!!x.day && x.day !== 'today' && !said?.from))) || (x.until && !said?.until)) return whole;
   if (LESS.test(whole.replace(own, ' ')) && !LESS.test(own)) return whole;
   return each.tail && i !== each.last && (DAILY.test(each.tail) || daysOf(each.tail, today)) ? whole : own;

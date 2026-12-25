@@ -100,12 +100,12 @@ test('on the phone alone nothing is filed unasked where a part is not wholly und
 // What an independent reader found on 99502776, each with one slip of the reader or none.
 const milk: Some = { what: 'Buy milk' };
 test('one day that stands with the other thing makes no tablet for every day', async () => {
-  for (const said of ['On Sunday call Asha at 9 pm and take Methotrexate at 8 pm', 'Call Asha every day at 9 pm, and on Sunday, take Methotrexate at 8 pm', 'Tomorrow call Asha at 9 pm and take Methotrexate at 8 pm']) for (const m of [{ time: '' }, { repeat: 'weekly' }, { repeat: 'daily' }, { repeat: 'daily', day: '' }, { repeat: 'weekly', day: '' }] as Partial<Act>[]) {
+  for (const said of ['On Sunday call Asha at 9 pm and take Methotrexate at 8 pm', 'Call Asha every day at 9 pm, and on Sunday, take Methotrexate at 8 pm', 'Tomorrow call Asha at 9 pm and take Methotrexate at 8 pm', 'On 5 January call Asha at 9 pm and take Methotrexate at 8 pm', 'Next Sunday call Asha at 9 pm and take Methotrexate at 8 pm']) for (const m of [{ time: '' }, { repeat: 'weekly' }, { repeat: 'daily' }, { repeat: 'daily', day: '' }, { repeat: 'weekly', day: '' }] as Partial<Act>[]) {
     const t = await read(said, call(said.includes('every day') ? 'daily' : '', { day: said.includes('every day') ? '' : 'sun' }), { what: 'Methotrexate', day: 'sun', time: '20:00', ...m }); assert.notEqual(t.of(/Metho/i), 'daily', `${said} ${JSON.stringify(m)}: ${(await t.turn()).line}`);
   }
 });
 test('"every evening" beside a Sunday that may be meant for it is asked', async () => {
-  for (const said of ['Call Asha every day at 9 pm, and on Sundays, take Methotrexate every evening at 8 pm', 'Take Methotrexate every evening at 8 pm and call Asha at 9 pm, Sundays', 'Every Sunday call Asha at 9 pm, take Methotrexate each night at 8 pm']) { const t = await read(said, call(/every day/.test(said) ? 'daily' : 'weekly'), M('Methotrexate', 'daily')); assert.equal(t.of(/Metho/i), 'nothing', said); assert.ok((await t.turn()).question, said); }
+  for (const said of ['Call Asha every day at 9 pm, and on Sundays, take Methotrexate every evening at 8 pm', 'Take Methotrexate every evening at 8 pm and call Asha at 9 pm, Sundays', 'Every Sunday call Asha at 9 pm, take Methotrexate each night at 8 pm', 'Every week call Asha at 9 pm and take Methotrexate every night at 8 pm', 'Take Methotrexate every night at 8 pm and call Asha at 9 pm once a week', 'Take Methotrexate every evening at 8 pm and call Asha at 9 pm on Sundays, please']) { const t = await read(said, call(/every day/.test(said) ? 'daily' : 'weekly'), M('Methotrexate', 'daily')); assert.equal(t.of(/Metho/i), 'nothing', said); assert.ok((await t.turn()).question, said); }
 });
 test('a daily medicine stays daily, also where the reader left that out, or it has two hours', async () => {
   const a = await read('Take Folic acid every day at 9 pm and Methotrexate every Sunday at 8 pm', M('Folic acid', '', { time: '21:00' }), M('Methotrexate', 'weekly')); await a.yes(); assert.equal(a.of(/Folic/i), 'daily'); assert.equal(a.of(/Metho/i), '0');
@@ -126,4 +126,10 @@ test('"Sunday evenings" are every Sunday, and no single one', async () => {
 test('only what stands behind the last thing may be meant for all of them', () => {
   const full = (what: string) => ({ do: 'task', what, gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' }) as Act, two = [full('Call Asha'), full('Buy milk')];
   assert.equal(wordsEach('Call Asha at 9 pm, on Monday, call Asha again, and buy milk', two).tail, ''); assert.equal(wordsEach('Call Asha at 9 pm and buy milk, both on Monday', two).tail, 'both on Monday');
+  assert.deepEqual([...wordsEach('Call Asha every day at 9 pm, and on Sundays, buy milk', two)], [undefined, undefined], 'nobody can tell whose Sundays they are');
+});
+test('a task that is said to be for every day keeps every day, whatever days the thing beside it has', async () => {
+  const cat = M('Feed the cat', 'daily', { time: '09:00' });
+  for (const when of ['on weekdays', 'every other day', 'every 3 days', 'every day except Sundays']) { const said = `Feed the cat every day at 9 am and call Asha ${when} at 9 pm`, t = await read(said, cat, call('daily')); assert.equal(t.of(/cat/), 'daily', said); }
+  const t = await read('Take Methotrexate Sunday evenings at 8 pm and feed the cat every day at 9 am', M('Methotrexate', '', {}), cat); assert.equal(t.of(/cat/), 'daily');
 });

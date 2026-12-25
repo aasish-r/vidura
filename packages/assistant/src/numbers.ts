@@ -503,7 +503,19 @@ const NEVER_KEPT = any(`otp | one[- ]time | cvv2? | cvc2? | cards? | atm | bank\
 export const opensALock = (text: string): boolean => { LOCKS.lastIndex = NEVER_KEPT.lastIndex = 0; return LOCKS.test(text) && !NEVER_KEPT.test(text); };
 export interface Spoken { code: boolean; holder: boolean; paper: boolean; paid: boolean; told: boolean }
 /** The text with every code that opens nothing blanked out, place for place. */
-export const barren = (text: string): string => text.replace(OPENS_NOTHING, (m) => ' '.repeat(m.length));
+export const barren = (text: string): string => { const t = text.replace(OPENS_NOTHING, (m) => ' '.repeat(m.length)); return t.search(PINS_UP) >= 0 && fewFigures(t) ? t.replace(PINS_UP, (m) => ' '.repeat(m.length)) : t; };
+/** Something is done with a pin: "remind me to pin the notice on the board", "notice pin kar do". And ten pins are bowled at. */
+const PINS_UP = /(?<=^\s*)pin(?=\s+(?:the|this|that|these|those|it|up|me|\d{1,2} \p{L}+)(?![\p{L}\p{M}\p{N}]))|(?<=(?<![\p{L}\p{M}])(?:to|please|pls|will|i['’]?ll|let['’]?s|must|should|could|you|we)\s+)pin(?=\s+(?:(?:the|this|that|these|those|it|them|up|down|me|a|an|my|our|his|her|their|some|all|\d{1,2})(?![\p{L}\p{M}\p{N}])|[\p{L}\p{N}\uE002]+['’]s\s))|(?<![\p{L}\p{M}])pin(?=\s+(?:kar(?:o|na|ni|ke|do|dena)?|laga\p{L}*)(?!\p{L}))|(?<=bowl.{0,60})ten[- ]?pins?(?!\p{L})/giu;
+/** An hour that is written as one: "6 pm", "10:30", "at 9", "7 baje". */
+export const CLEAR_HOUR = /(?<![\p{L}\p{M}\p{N}:])(?:(?:at|by|um|alle|às|a las?)\s+)?(?:\d{1,2}(?::[0-5]\d)?\s?(?:am|pm|a\.m\.?|p\.m\.?|baje|bje|uhr|o['’]?clock)(?![\p{L}\p{N}])|(?:[01]?\d|2[0-3]):[0-5]\d(?!\d))|(?<![\p{L}\p{M}\p{N}])(?:at|by|um|alle|às|a las?)\s+\d{1,2}(?![\d:.,]*\d|\s+\d)/giu;
+const PRICE = /(?:[₹$€£]|(?<!\p{L})(?:rs|inr)\.?) ?\d[\d.,]*|(?<![\d.,])\d[\d.,]* ?(?:rupees|rupaye|rs|inr|euros?|dollars?|bucks|pounds|quid)(?!\p{L})/giu;
+/** Fewer than three figures, in digits or in words, beside the hours: no PIN is that short. Where a table is missing nobody can say so. */
+function fewFigures(text: string): boolean {
+  const rest = text.replace(CLEAR_HOUR, ' ').replace(PRICE, ' '); if ((rest.match(/\p{Nd}/gu)?.length ?? 0) > 2) return false;
+  try { return (rest.match(/\p{Nd}/gu)?.length ?? 0) + (rest.match(/[\p{L}\p{M}]+/gu) ?? []).filter((w) => !AWAY_HERE.has(w.toLowerCase()) && digitWord(w)).length < 3; } catch (e) { if (e instanceof NoTable) return false; throw e; }
+}
+/** Small words that are also a number somewhere far away, and stand in every sentence about a pin. */
+const AWAY_HERE = list('to the on in at no do for and me so he');
 /** How its numbers are to be looked at. */
 export const strictly = (text: string): 'code' | 'paper' | '' => { const s = speaks(text); return !s ? '' : s.code || s.holder ? 'code' : 'paper'; };
 /** What a sentence speaks of. `null`: of nothing that has a secret number. */

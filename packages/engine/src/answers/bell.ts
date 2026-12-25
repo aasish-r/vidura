@@ -4,6 +4,7 @@ import type { TaskViews } from '../views/tasks.ts';
 import type { Ctx, Impl } from '../views/types.ts';
 import { spoken, upper } from '../format.ts';
 import { L, SEALS } from '../lines.ts';
+import { READ } from '../opens.ts';
 import { paysOf } from '../pays.ts';
 import { sealedValues } from '../sealed.ts';
 import { askApart } from '../apart.ts';
@@ -52,10 +53,10 @@ function lapsed(c: Ctx, q: Thing): string | undefined { const h = c.s.get(q.ques
 const renewal = (q: Thing) => q.question!.kind.startsWith('renewal');
 export const bellViews: Pick<Impl<TaskViews>, 'bell'> = {
   bell(c) {
-    const { questions, tasks, papers, apart } = waiting(c), n = questions.length + tasks.length + papers.length + apart.length, decided = c.s.things('question').filter((t) => t.state === 'done' && t.question?.kind !== BOTH && !!t.closed && livedOn(c.w, t.closed) === c.today);
+    const { questions, tasks, papers, apart } = waiting(c), n = questions.length + tasks.length + papers.length + apart.length + (c.ends && !c.ends.read ? 1 : 0), decided = c.s.things('question').filter((t) => t.state === 'done' && t.question?.kind !== BOTH && !!t.closed && livedOn(c.w, t.closed) === c.today);
     const days = (q: Thing) => { const e = q.question?.expires?.slice(0, 10); return !e ? undefined : e <= addDays(c.today, 1) ? L.decideToday : `${L.decideBy} ${c.f.day(e, { from: c.today })}`; };
     return {
-      ...(c.place.notice ? { notice: { text: c.place.notice, go: { to: 'devices' as const } } } : {}),
+      ...(c.ends ? { notice: { text: c.medicines === 'still' ? L.medicines.silent : c.ends.read ? L.medicines.ended(c.f.day(c.ends.day, { long: true })) : L.medicines.ends(c.f.day(c.ends.day, { long: true })), ...(c.ends.read ? { go: { to: 'health' as const } } : { tap: { turn: READ, key: 'read', label: L.medicines.read } }) } } : c.place.notice ? { notice: { text: c.place.notice, go: { to: 'devices' as const } } } : {}),
       ...(c.place.told ? { told: { rows: c.place.told.map(({ fresh: _, ...row }) => row), foot: L.keys.told.foot } } : {}),
       line: !n ? decided.length ? L.nothingMore : L.bellEmpty : L.bell(n, !!decided.length), tasks: [...apart.map((k) => ({ id: `apart:${k}`, name: L.keys.twoSealed(SEALS[k]), note: L.keys.twoWhich, go: { to: 'sealed' as const } })), ...tasks.map((t) => taskRow(c, t))],
       questions: [

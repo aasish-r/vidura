@@ -103,7 +103,7 @@ export function sealed(text: string, ours = false): SealedHit[] {
 }
 const LEADS = new RegExp(`^${WORD}`, 'iu');
 /** "The password for the school portal": what it belongs to, and no more than a guess (unread.ts). */
-const BELONGS = /\s(?:for|of|to|para|de|do|da|del|pour|du|für|von|per|di|voor|van|till|für|ka|ki|ke)\s/iu;
+const BELONGS = /\s(?:for|of|to|on|para|de|do|da|del|pour|du|für|von|per|di|voor|van|till|für|ka|ki|ke)\s/iu;
 const LOGIN = /^\s*(?:(?:my |the |for the )?(?:[\p{L}\p{N}]+ )?(?:log ?-?in|user ?name|user ?id|credentials|zugangsdaten|usuario|usu[aá]rio|identifiants?|utente|accesso))\s*[:.\-–]?\s*$/iu;
 /** What may stand beside a number and leave it the only thing on its line. */
 const ASIDE = list('it its is the my our this that a and then new old card atm bank number no hai mera meri es mi la el le la mon ma die der meine il mio minha o a');
@@ -284,5 +284,9 @@ export function blank(text: string, cleared?: string): string {
   return HOLE;
 }
 const HOLE = '•••';
+/** Twelve plain words in a row in one text of theirs, a note from last year perhaps: they stay here, and the rest may go. `cleared`: the sentence they have just looked at. */
+export function withoutRows(text: string, cleared?: string): string {
+  const seen = cleared === undefined ? undefined : new Set(wordsIn(cleared)); return byName(text).filter((r) => r.row && !(seen && wordsIn(text.slice(r.at, r.to)).every((w) => seen.has(w)))).reverse().reduce((t, r) => t.slice(0, r.at) + HOLE + t.slice(r.to), text);
+}
 /** Does it name a secret, or something that has one, while the words of an ordinary sentence are not here yet (beside.ts)? Then nobody can tell the one from the other. */
 export const lacksList = (text: string, ours = false): boolean => !listHere() && (otherwiseNamed(text, ours) || secretWords(text).length > 0 || holderWords(text).length > 0 || [SECRET_WORD, SPELLED_OUT, GIVEN, NET].some((re) => text.search(re) >= 0));

@@ -5,7 +5,7 @@ import { test } from 'node:test';
 // @ts-expect-error: a plain script, shared with the evaluation
 import { all, written } from '../../../evals/hours/table.mjs';
 import { clocked } from '../src/clock.ts';
-import { dayOf, oneDay, rhythmIn } from '../src/days-said.ts';
+import { dayOf, daySaid, oneDay, rhythmIn } from '../src/days-said.ts';
 import { DIGITS } from '../src/digits.ts';
 import { hoursSaid } from '../src/dose-alone.ts';
 import { hoursIn } from '../src/which.ts';
@@ -39,5 +39,7 @@ test('one part of the day is for all the hours only where it can be, and what is
 });
 test('no word for a number is a day of the week, in no language that we read: "सात" is seven and no Saturday', () => {
   const wrong: string[] = []; for (const [code, all] of Object.entries(DIGITS)) { if (!READ.includes(code)) continue; for (const w of all.split(/[|\s]+/)) if (w && dayOf(w)) wrong.push(`${code} ${w}: ${dayOf(w)!.i}`); }
+  for (const [code, all] of Object.entries(DIGITS)) for (const w of all.split(/[|\s]+/)) if (w && /[^\p{Script=Latin}\p{M}\p{P}]/u.test(w) && daySaid(`the blue sofa ${w}`)) wrong.push(`${code} ${w} says a day`);
+  for (const s of ['gym on sat', 'Sat at 7', 'dinner fri', 'শনিবার জিম', 'सोमवार को जिम']) assert.ok(daySaid(s), s);
   assert.deepEqual(wrong, []); for (const s of ['जिम सात बजे', 'gym sat baje', 'BP की गोली सुबह सात बजे']) { assert.equal(oneDay(s, '2026-12-17'), undefined, s); assert.equal(rhythmIn(s, '2026-12-17'), undefined, s); }
 });

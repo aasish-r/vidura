@@ -38,7 +38,12 @@ test('"I met Tara" is what the person did, and "I saw Tara come home" is about T
   const q = life('wife', A('log', { what: 'home', who: 'Tara', day: 'today', time: '23:40' })), u = await q.e.say('I saw Tara come home at 23:40, keep a log'); assert.deepEqual(q.filed(u.id), []); q.e.stop();
 });
 test('a medicine that was given to somebody ill stays written down, under their name', async () => {
-  for (const is of ['daughter', 'mother', 'wife', undefined]) for (const said of ['Tara 101.2 at 6 am gave her crocin', 'gave Tara crocin at 6 am']) { const p = life(is, A('log', { what: 'crocin', who: 'Tara', day: 'today', time: '06:00' })), t = await p.e.say(said); assert.doesNotMatch(`${t.line} ${t.question?.text}`, /keep watch|Who is Tara/, `${is}: ${said}`); p.e.stop(); }
+  for (const is of ['daughter', 'mother', 'wife', undefined]) for (const said of ['Tara 101.2 at 6 am gave her crocin', 'gave Tara crocin at 6 am', 'Tara came home ill at six, gave her crocin']) { const p = life(is, A('log', { what: 'crocin', who: 'Tara', day: 'today', time: '06:00' })), t = await p.e.say(said); assert.doesNotMatch(`${t.line} ${t.question?.text}`, /keep watch|Who is Tara/, `${is}: ${said}`); p.e.stop(); }
+});
+test('a temperature, a syrup and a list of books are no watch over anybody, whoever is named beside them', async () => {
+  for (const is of ['brother', 'sister-in-law', 'wife', 'daughter']) for (const [said, a] of [["Tara's temperature was 38.4 at two and 37.9 at six", A('log', { what: 'temperature', who: 'Tara', amount: '38.4', day: 'today', time: '02:00' })], ["tara's fever was 38.4 at six and 37.6 now, gave him his syrup at 6.15", A('log', { what: 'syrup', who: 'Tara', day: 'today', time: '06:15' })], ['Keep a list of books Tara lent me', A('track', { what: 'books lent to me', who: 'Tara' })]] as const) {
+    const p = life(is, a), t = await p.e.say(said); assert.doesNotMatch(`${t.line} ${t.question?.text}`, /keep watch|Who is Tara/, `${is}: ${said}`); assert.ok(p.filed(t.id).length, `${is}: ${said}`); p.e.stop();
+  }
 });
 test('whatever the reader writes, a sentence about somebody else puts nothing on a line of the person\'s own', async () => {
   await fc.assert(fc.asyncProperty(fc.constantFrom('daughter', 'mother', 'wife', undefined), fc.constantFrom('weight', 'my weight', 'Weight', 'sleep', 'slept', 'steps', 'run', 'walk', 'wazan', 'Tara weight', ''), fc.constantFrom('71 kg', '71', '7 hours', '4000 steps', '5 km', ''), fc.constantFrom('log', 'track' as const), fc.constantFrom('weighed 71 kg', 'slept 7 hours', 'walked 4000 steps', 'ran 5 km'), async (is, what, amount, verb, tail) => {

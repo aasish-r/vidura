@@ -76,11 +76,14 @@ export function eitherHour(what: string, time: string, said: string, any = false
 /** Things to do that are Vidura's to remember and not to carry out. "Pay", "book", "text" and "order" ask for more than that, and are not here. */
 export const TODO = '(?:call|phone|ring|buy|renew|fix|clean|wash|water|return|collect|pick up|print|submit|repair|replace|prepare|pack|apply for|get(?! (?:well|up|out|back|over|on|off|in|ready|going|lost|married|better|away|along|rid|through|together|some|a life)\\b))';
 const PLACES = /\b(dentist|doctor|physio|appointment|meeting|class|lesson|exam|interview|flight|train|haircut|gym|wedding|party|visit|check-?up|scan|blood test|(?:lunch|dinner|breakfast|coffee|drinks|call) with)\b/i;
+/** Something to do, by its form: a word, perhaps a small one, and then "the", "my" or "a" with a thing: "take out the bins". It rings, as every task with an hour does. Where people meet is an appointment, and rings only
+ *  when that is asked for. "In" and "on" say mostly where something is ("Concert in the park"), so they count only behind a word that takes them ("bring in the washing"). */
+const CHORE = /^(?!(?:meet|see|visit|watch|attend|join|play|have|celebrate|host|lunch|dinner|breakfast|brunch|coffee|tea|drinks|party|at|in|on|with|for|to|from|all|half|both)\b)(?:\p{L}{2,}(?: (?:up|out|off|down|away|back|over|through))?|(?:put|turn|switch|bring|hand|take|fill|check|log|work) (?:in|on)) (?:the|my|our|a|an) \p{L}/iu;
 /** What is paid by its day. It is a thing to remember: Vidura pays nobody, so "pay Kiran 500" is not here. */
 const DUE = /^pay (?:the |my )?(?:\p{L}+ )?(?:rent|bills?|emi|fees?|premium|insurance|tax(?:es)?|loan|maintenance|subscription|dues)$/iu;
 /** A question, a doubt, something that happened, a change to what is there, or a second person speaking. */
 const NOT = /[?;"“‘0-9]|(?:^|\s)['’]|\bat (?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b|\b(by|next|last|every|daily|weeks?|months?|years?|hours?|minutes?|morning|afternoon|evening|night|today|tonight|tomorrow|yesterday|kal|parso|aaj|subah|shaam|baje|later|(?:mon|tues|wednes|thurs|fri|satur|sun)days?|should|can|could|would|will|worth|if|but|not|no|never|when|until|unless|before|after|maybe|instead|except|or|because|than|is|are|was|were|am|been|had|has|did|does|do|it|that|this|them|him|her|he|she|they|we|i|you|us|me)\b/i;
-const OTHER = /^(still|too|so|very|just|already|always|really|feeling|thinking|going|coming|working|trying|having|getting|sleeping|eating|waiting|leaving|woke|felt|sat|began|broke|lost|found|heard|gave|told|said|wrote|drove|flew|fell|held|kept|knew|cut|hit|let|quit|spoke|thought|won|ran|went|met|saw|ate|got|took|slept|paid|spent|bought|came|left|made|\w+ed|move|shift|cancel|skip|push|drop|delete|remove|reschedule|change|plan|undo|show|find|list|what|who|how|why|where|which|tell|ask|note|remember|forget|good|bad|pay|book|text|send|order|message|email|transfer)\b/i;
+const OTHER = /^(still|too|so|very|just|already|always|really|feeling|thinking|going|coming|working|trying|having|getting|sleeping|eating|waiting|leaving|woke|felt|sat|began|broke|lost|found|heard|gave|told|said|wrote|drove|flew|fell|held|kept|knew|cut|hit|let|quit|spoke|thought|won|ran|went|met|saw|ate|got|took|slept|paid|spent|bought|came|left|made|(?!feed\b)\w+ed|move|shift|cancel|skip|push|drop|delete|remove|reschedule|change|plan|undo|show|find|list|what|who|how|why|where|which|tell|ask|note|remember|forget|good|bad|pay|book|text|send|order|message|email|transfer)\b/i;
 /** "And" joins two sentences only when the second begins like one. "Buy milk and eggs" is one thing to do. */
 const AND = String.raw`\s+and\s+(?=(?:${TODO}|remind me|paid|spent|count|i (?:get|take)) )`, SECOND = new RegExp(AND, 'i');
 export const JOINED = new RegExp(String.raw`,\s*(?:and |aur )?(?!\d)|;\s*|${AND}`, 'i');
@@ -119,6 +122,7 @@ export function shape(raw: string, today?: Day): Act | null {
   if (!sure(what)) return null; const todo = new RegExp(`^${TODO} `, 'i').test(what);
   if (medicineIn(what)) return when.repeat || when.time ? act('task', { what, ...when }) : null;
   if (todo) return act(when.repeat && when.time ? 'event' : 'task', { what, ...when });
+  if (when.time && (when.day || when.repeat) && CHORE.test(what) && !PLACES.test(what)) return act('task', { what, ...when });
   // A name alone needs a day and an hour before it is an appointment, unless the word itself says so.
   return (when.day && when.time) || ((when.day || when.time) && PLACES.test(what)) || (when.repeat && when.time) ? act('event', { what, ...when }) : null;
 }

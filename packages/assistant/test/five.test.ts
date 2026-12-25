@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { ABROAD, CLAIMED, hasFive, sentence, setFive, STANDS_FOR } from '../src/abroad.ts';
 import { FIVE } from '../src/five.ts';
+import { LABS } from '../src/labs-in-five.ts';
 import { RINGS } from '../src/rings-in-five.ts';
 import { type LineKey, LINES, readyFor, say, type Voice } from '../src/lines.ts';
 import { turn } from '../src/turn.ts';
@@ -13,7 +14,7 @@ const SAID = { es: 'Comida con el equipo 400 hoy', pt: 'Almoço com a equipe 400
 const slots = new Proxy({}, { get: (_, k) => String(k) }) as never, none: Voice = { address: '', lang: 'en' };
 
 test('no sentence stands in two of the three, and without the file each one is said in English, never empty and never by its name', () => {
-  assert.deepEqual(Object.keys(FIVE).filter((k) => k in ABROAD || k in RINGS), []); assert.deepEqual(Object.keys(RINGS).filter((k) => k in ABROAD), []); assert.ok(Object.keys(FIVE).length > 100);
+  assert.deepEqual(Object.keys(FIVE).filter((k) => k in ABROAD || k in RINGS), []); assert.deepEqual(Object.keys(RINGS).filter((k) => k in ABROAD), []); assert.ok(Object.keys(FIVE).length > 100); assert.deepEqual(Object.keys(LABS).filter((k) => k in ABROAD || k in RINGS || k in FIVE), []);
   for (const other of CLAIMED) for (const k of Object.keys(FIVE)) { const line = say(k as LineKey, slots, { ...none, other }); assert.equal(line, say(k as LineKey, slots, none), k); assert.ok(line.trim(), k); }
 });
 test('danger, medicines, what rings and secrets are said in their language without any file', () => {

@@ -1,7 +1,7 @@
 // What is said about a lab's values and about how somebody has been: read on this device, from the records, and never by a model. It comes with the rules for a sentence.
 import { addDays, type Day, type Happening, type Id, type LabValue, type Rec, type Thing } from '@vidura/core';
 import { bodyTold } from '@vidura/assistant/felt';
-import { type Answer, type Deed, ownerOf, resolveDay, say, type Voice, voiceFor } from '@vidura/assistant';
+import { type Answer, type Deed, fillLabs, ownerOf, resolveDay, say, type Voice, voiceFor } from '@vidura/assistant';
 import type { Lab } from './lab.ts';
 import { figureOf, isLabLine, isValue, plainRange } from './answers/lab.ts';
 import { spoken } from './format.ts';
@@ -15,7 +15,7 @@ const labs = (): Promise<Tests> => import('@vidura/money/lab');
 
 /** Told about their own body, and every part of it understood. At most one question comes back. */
 export async function toldOfBody(c: Ctx, text: string, report: () => Promise<Near | undefined>, reads = true): Promise<Said | undefined> {
-  const t = bodyTold(text); if (!t) return undefined; const near = await report(), v: Voice = { ...voiceFor(c.address, text), address: '' }, day = (d: Day) => spoken(c.f, d, c.today);
+  const t = bodyTold(text); if (!t) return undefined; const near = await report(), v: Voice = { ...voiceFor(c.address, text), address: '' }; await fillLabs(v.other); const day = (d: Day) => spoken(c.f, d, c.today);
   const line = near ? say(near.n === 1 ? 'reportReadOne' : 'reportRead', { thing: near.name, n: String(near.n), day: day(near.day) }, v) : t.tested && reads ? say('handReport', {}, v) : undefined, has = t.felt ? c.s.things('line').find((l) => l.name === t.felt && l.line?.shape === 'sum' && l.state !== 'dropped') : undefined;
   // A report speaks of the days before it, so the tiredness that led to it is counted on its day and not on the day it is told.
   const on = near?.day ?? c.today, when = { day: on }, log: Deed = { do: 'log', what: t.felt ?? '', when };
@@ -54,7 +54,7 @@ export async function askedOfLab(c: Ctx, text: string, reads = true): Promise<Sa
   if (!ASKS.test(text) || OTHERWISE.test(text) || TAKEN.test(text)) return undefined; const called = CALLED.filter(([re]) => re.test(text)).flatMap(([, ids]) => ids), report = REPORT.test(text); if (!called.length && !report && !MAYBE.test(text)) return undefined;
   const { TESTS, wordsOf } = await labs(), said = new Set(wordsOf(text.replace(/[?？]/g, ' '))), hits = TESTS.flatMap((t) => { const most = Math.max(0, ...t.as.filter((a) => a.every((w) => said.has(w)) && (a.length > 1 || a[0].length > 1)).map((a) => a.length)); return most ? [{ t, most }] : []; }), top = Math.max(0, ...hits.map((h) => h.most));
   const ids = [...new Set([...called, ...hits.filter((h) => h.most === top && !called.length).map((h) => h.t.id)])]; if (!ids.length && !report) return undefined;
-  const who = c.s.things('person').find((p) => p.id !== c.w.me && p.name.length > 2 && text.toLowerCase().includes(p.name.toLowerCase().split(' ')[0])), v: Voice = { ...voiceFor(c.address, text), address: '' }, month = MONTHS.findIndex((m) => m !== 'may' && new RegExp(`\\b${m}\\b`, 'i').test(text)) + 1;
+  const who = c.s.things('person').find((p) => p.id !== c.w.me && p.name.length > 2 && text.toLowerCase().includes(p.name.toLowerCase().split(' ')[0])), v: Voice = { ...voiceFor(c.address, text), address: '' }, month = MONTHS.findIndex((m) => m !== 'may' && new RegExp(`\\b${m}\\b`, 'i').test(text)) + 1; await fillLabs(v.other);
   const year = /\b(20\d\d)\b/.exec(text)?.[1] ?? (/\blast year\b|\bpichhle saal\b/i.test(text) ? String(+c.today.slice(0, 4) - 1) : /\bthis year\b/i.test(text) ? c.today.slice(0, 4) : undefined), near = /\b(?:today|aaj)\b/i.test(text) ? 0 : /\byesterday\b/i.test(text) ? 1 : undefined, span: [Day, Day] | undefined = year ? [`${year}-01-01` as Day, `${year}-12-31` as Day] : near !== undefined ? [addDays(c.today, -near), addDays(c.today, -near)] : undefined;
   const all = ([...c.s.haps()].filter((h) => isValue(h) && h.state === 'done' && h.about === who?.id) as (Happening & { lab: LabValue })[]).filter((h) => (!ids.length || ids.includes(h.lab.test)) && (!month || +h.when.day.slice(5, 7) === month) && (!span || (h.when.day >= span[0] && h.when.day <= span[1]))).sort((a, b) => (a.when.day < b.when.day ? 1 : a.when.day > b.when.day ? -1 : 0));
   // "What was Arjun's haemoglobin?" is never answered with their own.
@@ -77,7 +77,7 @@ const VALUE = /^(?:my |meri |mera |the |new |latest )?([\p{L}][\p{L}\p{M}\d .,()
 export async function toldOfLab(c: Ctx, text: string, id: () => Id): Promise<Said | undefined> {
   if (!MAYBE.test(text) && !CALLED.some(([re]) => re.test(text))) return undefined; const m = VALUE.exec(text.trim()); if (!m || OTHERWISE.test(text)) return undefined;
   const { named, num, unitOf, exact, STEP } = await labs(), t = named(m[1]), n = num(m[2].replace(/[.,]$/, ''), '.') ?? num(m[2], ','); if (!t || !n || !t.in.length) return undefined;
-  const typed = m[3]?.trim().replace(/\s*(?:today|hai|tha|thi)$/i, ''), given = typed ? unitOf(/^lakhs?$/i.test(typed) ? 'lakh/µL' : typed, t.cells) : undefined, v: Voice = { ...voiceFor(c.address, text), address: '' }; if (typed && !given) return undefined;
+  const typed = m[3]?.trim().replace(/\s*(?:today|hai|tha|thi)$/i, ''), given = typed ? unitOf(/^lakhs?$/i.test(typed) ? 'lakh/µL' : typed, t.cells) : undefined, v: Voice = { ...voiceFor(c.address, text), address: '' }; if (typed && !given) return undefined; await fillLabs(v.other);
   if (!given && NEEDS_UNIT.has(t.id)) return undefined; const { TEXT } = await import('./lab-units.ts');
   const could = given ? [given] : t.in.flatMap((f) => (f.of === 'cells' ? HOME.cells : [TEXT(f.of, f.e)]).map((u) => unitOf(u, t.cells) ?? { of: 'none' as const, e: 0, text: '' }));
   const fits = could.filter((u) => { const f = t.in.find((x) => x.of === u.of), x = (Number(n.digits) / 10 ** n.decimals) * 10 ** (u.e - (f?.e ?? 0)); return !!f && x >= f.lo && x <= f.hi; }); if (!fits.length) return given ? { state: 'kept', line: say('labNotPossible', { thing: t.name, value: `${m[2]} ${given.text}` }, v) } : undefined;

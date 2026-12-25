@@ -126,7 +126,7 @@ export const THIS: Row = ['esto', 'isto', 'ceci', 'das', 'questo'];
 export const abroad = (table: Record<string, Row>, key: string, code: string | undefined): string | undefined => (claimed(code) && Object.hasOwn(table, key) ? table[key][CLAIMED.indexOf(code)] : undefined);
 
 // ---- The rest of the sentences, which come when somebody speaks one of the five
-let five: Record<string, Row> | undefined, rings: Record<string, Row> | undefined;
+let five: Record<string, Row> | undefined, rings: Record<string, Row> | undefined, labs: Record<string, Row> | undefined;
 /** For the tests, which take them away. Without a second one, what is about medicines and rings is still missing. */
 export const setFive = (table: Record<string, Row> | undefined, near?: Record<string, Row>): void => { five = table; rings = near; };
 export const hasFive = (): boolean => !!five && !!rings;
@@ -134,6 +134,8 @@ export const hasFive = (): boolean => !!five && !!rings;
 export async function fillFive(): Promise<void> {
   await Promise.all([five ?? import('./five.ts').then((m) => { five = m.FIVE; }), rings ?? import('./rings-in-five.ts').then((m) => { rings = m.RINGS; })]);
 }
+/** What is said of a lab's values, and of how somebody has been. If it does not come, those few lines are said in English. */
+export const fillLabs = async (code: string | undefined): Promise<void> => { if (!labs && claimed(code)) labs = await import('./labs-in-five.ts').then((m) => m.LABS, () => undefined); };
 /** The reserve (decision 157). When rings-in-five.ts did not come, a line about a medicine or a ring is said with one that did, in their language: never in English, never empty, and never more than is true. No question that is answered with a yes is among them. */
 export const STANDS_FOR: Record<string, string> = {
   notAll: 'fromTomorrow hourOff doseOff ringsOn onceDose leftOut daysOver notRinging nothingRings hourGone bellAsks nothingMarked noMedicines lastDose ringsNoMore',
@@ -157,4 +159,4 @@ export const STANDS_FOR: Record<string, string> = {
 const NOT_ALL: Row = ['Ahora no puedo mostrar toda la respuesta. Mira si ha quedado como querías.', 'Agora não consigo mostrar a resposta inteira. Veja se ficou como você queria.', "Je ne peux pas montrer toute la réponse maintenant. Regardez si c'est bien ce que vous vouliez.", 'Die ganze Antwort kann ich gerade nicht zeigen. Sieh bitte nach, ob es so steht, wie du es wolltest.', 'Adesso non posso mostrare tutta la risposta. Guarda se è rimasto come volevi.'];
 const instead = (key: string, code: string | undefined): string | undefined => { const by = Object.keys(STANDS_FOR).find((k) => STANDS_FOR[k].split(' ').includes(key)); return by && (abroad(ABROAD, by, code) ?? abroad({ notAll: NOT_ALL }, by, code)); };
 /** A fixed sentence in one of the five. Nothing, when it is not here and is about no medicine and no ring: then it is said in English, and never as an empty line. */
-export const sentence = (key: string, code: string | undefined): string | undefined => abroad(ABROAD, key, code) ?? (rings && abroad(rings, key, code)) ?? (five && abroad(five, key, code)) ?? instead(key, code);
+export const sentence = (key: string, code: string | undefined): string | undefined => abroad(ABROAD, key, code) ?? (rings && abroad(rings, key, code)) ?? (five && abroad(five, key, code)) ?? (labs && abroad(labs, key, code)) ?? instead(key, code);

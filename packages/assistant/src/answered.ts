@@ -9,6 +9,7 @@ import { namedIn, namesOne, saysMedicine } from './medicine.ts';
 import { usual } from './said-open.ts';
 import type { Send } from './speak.ts';
 import { inPeril } from './danger.ts';
+import { grief, tender } from './tender.ts';
 import { ask, care, doseRules, forWords, fresh, neverLine, speak } from './turn.ts';
 import { owned } from './whose.ts';
 
@@ -36,9 +37,10 @@ export async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v
     if (refusal && !w) return { ...a, state: 'done', line: refusal };
     // The file that weighs may not come. A danger that the phone sees by itself does not wait for it.
     const words = await speak().catch((e: unknown) => { if (inPeril(said)) return undefined; throw e; }); if (!words) return { ...care(a.keep, h, v, said), sent: a.sent };
-    const o = await words.choose(said, w ?? { facts: [], ways: [] }, h, mask, refusal ? async () => ({ ok: false, why: 'offline' }) : send, v, w ? {} : { sortOnly: true }); if (!w && !o.careful) return { ...a, state: 'done', line: say('nothingToWeigh', {}, quiet) };
+    const o = await words.choose(said, w ?? { facts: [], ways: [] }, h, mask, refusal ? async () => ({ ok: false, why: 'offline' }) : send, v, w ? {} : { sortOnly: true }); const often = h.me.tellsUsual && o.everyday && !refusal && !o.what && (o.tongue ?? 'English') === 'English' && (v.other ?? v.lang ?? 'en') === 'en' && !grief(said) && !tender(said) && !w?.tender && !w?.facts.some((f) => f.kind === 'below') ? (await import('./usually.ts').catch(() => undefined))?.usually(said)?.line ?? '' : '';
+    if (!w && !o.careful) return { ...a, state: 'done', line: [say('nothingToWeigh', {}, quiet), often].filter(Boolean).join(' ') };
     if (o.what && !refusal) return ask({ need: 'what', said }, v, a);
-    const more = w?.less && !refusal && !reason(o.why) && !o.careful && o.line && !o.line.includes(say('restBelow', {}, quiet)) ? say('restBelow', {}, quiet) : '', line = [first, refusal ?? reason(o.why) ?? o.line, more, onlyEnglish(o.voice ?? v, o.tongue, refusal ?? reason(o.why) ?? o.line)].filter(Boolean).join(' ');
+    const more = w?.less && !refusal && !reason(o.why) && !o.careful && o.line && !o.line.includes(say('restBelow', {}, quiet)) ? say('restBelow', {}, quiet) : '', line = [first, refusal ?? reason(o.why) ?? o.line, more, often, onlyEnglish(o.voice ?? v, o.tongue, refusal ?? reason(o.why) ?? o.line)].filter(Boolean).join(' ');
     if (o.bare || !w) return { ...a, state: 'done', line };
     return { ...a, state: 'choosing', line, ...(o.everyday ? { everyday: true as const } : {}), order: { lead: o.lead, yes: o.yes, no: o.no, ...(o.quote && w?.earlier ? { quote: w.earlier.id } : {}) }, uses: w?.earlier && o.why === undefined ? [w.earlier.id] : [] };
   }

@@ -1,6 +1,6 @@
 // Did the costs that Vidura named come true? Read from the records on this device whenever somebody looks. Nothing is written for it, nothing leaves, and no model is told.
 // Switched off: `looksBack` in host.ts. No page shows it yet.
-import { grief, saysMedicine, tender } from '@vidura/assistant';
+import { grief, saysMedicine, tender, type Weighed } from '@vidura/assistant';
 import { came, mayLook, type Came, type Future, type Happening, type Id, type Named, named } from '@vidura/core';
 import { replyOf } from './reply.ts';
 import type { Ctx } from './views/types.ts';
@@ -27,4 +27,15 @@ export function tally(all: LookedAt[]): Partial<Record<Named['k'], { yes: number
   const by: Partial<Record<Named['k'], { yes: number; less: number; more: number }>> = {};
   for (const x of all) if (x.came !== 'unknown') (by[x.cost.k] ??= { yes: 0, less: 0, more: 0 })[x.came]++;
   return by;
+}
+/** Kinds that need not be said first: at least three are known, and more than half did not have to be. Money is not among them: what something costs is always said. */
+export function oftenLess(all: LookedAt[]): Set<string> {
+  const out = new Set<string>(), by = tally(all);
+  for (const k of ['moved', 'unplaced', 'late', 'shorter', 'skipped'] as const) { const n = by[k]; if (n && n.yes + n.less + n.more >= 3 && n.less * 2 > n.yes + n.less + n.more) out.add(k); }
+  return out;
+}
+/** The facts a sentence is made of, without those kinds. The card shows them all the same, and the sentence says that there is more below. When nothing else would be left to say, everything stays: a choice never looks free that is not. */
+export function sayLess(x: Weighed, kinds: Set<string>): Weighed {
+  const out = new Set(x.facts.filter((f) => f.side === 'yes' && kinds.has(f.kind)).map((f) => f.id)); if (!out.size || !x.facts.some((f) => f.side === 'yes' && !out.has(f.id))) return x;
+  return { ...x, facts: x.facts.filter((f) => !out.has(f.id)), ways: x.ways.map((w) => ({ ...w, moves: w.moves.filter((id) => !out.has(id)) })), less: true };
 }

@@ -2,7 +2,7 @@
 // A file of its own, fetched when a choice is weighed or one of its cards is tapped. When it does not come nothing is weighed and nothing is chosen, and that is said.
 import { meant, type Query, type Weighed } from '@vidura/assistant';
 import { addDays, currencyOf as unitIn, facts, type Future, type Id, isDoseId, livedOn, mins, type Proposal, wall, ways, weighty, type World } from '@vidura/core';
-export { toLookAt } from './came-true.ts';
+export { lookBack, oftenLess, sayLess, toLookAt } from './came-true.ts';
 import { futureCard } from './answers/futures.ts';
 import { type FutureCard } from './api.ts';
 import { happening, moved } from './commands.ts';

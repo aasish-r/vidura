@@ -83,7 +83,9 @@ export interface DoseSeen { doses: { name: string; day: Day; at?: Wall; state: '
 export interface Unread { at: Clock; day?: Day; text: string; asked?: 'open' | 'left' }
 export interface Weighed { facts: Fact[]; ways: { id: string; moves: string[] }[]; earlier?: { id: Id; text: string }; tender?: boolean; of?: Record<string, Id[]>;
   /** Several funds could give way and none is marked. The person is asked which, once. */
-  among?: { id: Id; name: string }[] }
+  among?: { id: Id; name: string }[];
+  /** A cost stands on the card and not among these facts, because its kind often did not come true for this person. The line then says that there is more below. */
+  less?: true }
 
 /** What became of "undo". doubt: nothing was taken back, because something else may be meant. `line`: what the records themselves have to say about it. */
 export type Back = { is: 'done'; what?: string; line?: string } | { is: 'doubt'; change: string; what: string; day: Day; clock: Clock } | { is: 'forgotten' } | { is: 'nothing'; line?: string };

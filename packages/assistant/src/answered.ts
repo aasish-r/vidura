@@ -38,7 +38,7 @@ export async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v
     const words = await speak().catch((e: unknown) => { if (inPeril(said)) return undefined; throw e; }); if (!words) return { ...care(a.keep, h, v, said), sent: a.sent };
     const o = await words.choose(said, w ?? { facts: [], ways: [] }, h, mask, refusal ? async () => ({ ok: false, why: 'offline' }) : send, v, w ? {} : { sortOnly: true }); if (!w && !o.careful) return { ...a, state: 'done', line: say('nothingToWeigh', {}, quiet) };
     if (o.what && !refusal) return ask({ need: 'what', said }, v, a);
-    const line = [first, refusal ?? reason(o.why) ?? o.line, onlyEnglish(o.voice ?? v, o.tongue, refusal ?? reason(o.why) ?? o.line)].filter(Boolean).join(' ');
+    const more = w?.less && !refusal && !reason(o.why) && !o.careful && o.line && !o.line.includes(say('restBelow', {}, quiet)) ? say('restBelow', {}, quiet) : '', line = [first, refusal ?? reason(o.why) ?? o.line, more, onlyEnglish(o.voice ?? v, o.tongue, refusal ?? reason(o.why) ?? o.line)].filter(Boolean).join(' ');
     if (o.bare || !w) return { ...a, state: 'done', line };
     return { ...a, state: 'choosing', line, ...(o.everyday ? { everyday: true as const } : {}), order: { lead: o.lead, yes: o.yes, no: o.no, ...(o.quote && w?.earlier ? { quote: w.earlier.id } : {}) }, uses: w?.earlier && o.why === undefined ? [w.earlier.id] : [] };
   }

@@ -1,6 +1,6 @@
 # A plan before and after a new yes, as built (#143)
 
-Pictures of the running app at `build/before-after-main` 49615a2a, and no drawings. The drawing is `docs/design/screens/BeforeYes.dc.html`.
+Pictures of the running app at `build/before-after-main` 9befef7a, and no drawings. The drawing is `docs/design/screens/BeforeYes.dc.html`.
 Maya and everybody else in them is invented. The plan is the one of the drawing, put into a copy of the app for these pictures only.
 
 Each state three times: `phone-light`, `phone-dark`, `wide`.

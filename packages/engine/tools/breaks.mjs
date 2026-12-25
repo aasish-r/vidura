@@ -613,6 +613,7 @@ const BREAKS = [
   ['a row of words in an old note goes out', 'packages/assistant/src/mask.ts', 'guess ? withoutRows(words, this.known.cleared) : words', 'words', 'doubt', 'an old note with such a row'],
   ['a list of ours in a request is stopped', 'packages/assistant/src/mask.ts', 'secret(line, known.cleared, true)', 'secret(line, known.cleared)', '../assistant/by-another-name', 'a day like any other'],
   ['a list of their things fetches the words beside a secret at every sentence', 'packages/engine/src/turns.ts', 'meOf(o, id, undefined, at)), true)', 'meOf(o, id, undefined, at)))', 'halves', 'other sentences fetch nothing'],
+  ['a row of words with the numbers of a list between them is none', 'packages/assistant/src/beside.ts', 'else if (!number && ', 'else if (', '../assistant/long', 'twelve words in a row are still seen'],
   ['the rules for other names are not fetched', 'packages/assistant/src/beside.ts', 'STEMS.test(text) || (!ours', 'false || (!ours', '../assistant/by-another-name', 'any words behind any'],
   ['a full stop and then "it is" hides a secret', 'packages/assistant/src/unread.ts', 'open && !mine.length ? GOES_ON.exec(part) : null', 'null', 'doubt', 'a full stop and then'],
   ['accents that stand apart hide the word', 'packages/assistant/src/plain.ts', 'if (one.length < all.length) {', 'if (false) {', 'doubt', 'a list, a full stop'],
@@ -2208,6 +2209,10 @@ const BREAKS = [
   ['whoever says that they will hurt somebody tonight gets no answer', 'packages/assistant/src/guard.ts', "if (any(NOW, plain)) return 'harm';", "if (any(NOW, plain)) return null;", '../assistant/guard', 'danger to the person comes before every limit'],
   ['the page that stays: said on several lines it is not heard', 'packages/assistant/src/care.ts', "s.normalize('NFC').replace(/\\s+/gu, ' ')", "s.normalize('NFC')", 'care-stays', 'said on several lines'],
   ['the page that stays: "suicidal" is a Spanish word', 'packages/assistant/src/signs.ts', "|suicid(?:e|al)|", '|suicide|', 'care-stays', 'a word that every language has borrowed'],
+  ['the last line of the help page: it is offered for anything with an hour', 'packages/assistant/src/appointment.ts', '!form((h.me.people ?? []).map((x) => x.name)).test(plain) ||', '', 'page-put', 'it is never offered'],
+  ['the last line of the help page: what stands behind the hour is not looked at', 'packages/assistant/src/appointment.ts', "(?:${WHEN})[.! ]*$`, 'iu')", "(?:${WHEN})`, 'iu')", 'page-put', 'it is never offered'],
+  ['the last line of the help page: it is filed unasked', 'packages/assistant/src/appointment.ts', "commit: async (deeds) => { all = deeds; return { change: '' }; } }", 'commit: async (deeds) => { all = deeds; return h.commit(deeds); } }', 'page-put', 'nothing is filed before the tap'],
+  ['the last line of the help page: after the tap the page is gone', 'packages/engine/src/turns.ts', 'write(id, { ...r, care: { ...page, filed: true }', "write(id, { ...r, state: 'done', care: { ...page, filed: true }", 'page-put', 'the page stays with its numbers'],
   ["nobody is asked to keep the usual alarm", "packages/engine/src/tested.ts", "testing: first ? ", "testing: false ? ", "tested", "with the first medicine, and only then"],
   ["every medicine asks to keep the usual alarm", "packages/engine/src/answers/said.ts", "own.length > 0 && !c.s.things", "own.length > 0 || !c.s.things", "tested", "with the first medicine, and only then"],
 ];

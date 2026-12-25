@@ -83,7 +83,7 @@ test('sixty everyday sentences: none asks back, each rings at that minute, and n
   }
 });
 test('the answer says it in the owner\'s words, the first time and later', async () => {
-  for (const before of [undefined, 'Buy milk']) for (const said of ['drink water in 3 minutes', 'drink water reminder 3 minutes']) { const { e } = await phone(); if (before) await e.say(before); assert.equal((await e.say(said)).line, 'Noted. I will remind you to drink water at 15:29.'); }
+  for (const before of [undefined, 'Buy milk']) for (const said of ['drink water in 3 minutes', 'drink water reminder 3 minutes']) { const { e } = await phone(); if (before) await e.say(before); assert.equal((await e.say(said)).line, 'Noted. I will remind you to drink water today at 15:29.'); }
   const { e } = await phone(); assert.equal((await e.say('Dentist in two hours')).line, 'Noted. I will keep today at 17:26 for the dentist.'); assert.deepEqual(await rung(e), [], 'an appointment does not ring by itself');
 });
 test('a time that was heard and is not certain is the first choice, with its hour, and nothing is set before a tap', async () => {
@@ -178,7 +178,7 @@ test('"no, 5 minutes" right after a reminder moves it, and it rings once', async
   for (const [first, said, at] of [['in 10 minutes', 'no, 5 minutes', '12-23 15:31'], ['in 10 minutes', 'make it 20 minutes', '12-23 15:46'], ['in 10 minutes', 'sorry, half an hour', '12-23 15:56'], ['in 10 minutes', 'nahi 5 minute baad', '12-23 15:31'], ['in 10 minutes', 'नहीं, 5 मिनट', '12-23 15:31'], ['at 5 pm', 'no, at 6', '12-23 18:00'], ['at 5 pm', 'change it to 5:30', '12-23 17:30'], ['tomorrow at 5 pm', 'make it 6 pm', '12-24 18:00'], ['tomorrow at 5 pm', 'no, 5 minutes', '12-23 15:31'], ['at 5 pm', 'no, 6 pm tomorrow', '12-24 18:00'], ['at 5 pm', 'no, 1 hr. 30 min.', '12-23 16:56'], ['tomorrow at 5 pm', 'no, today at 6 pm', '12-23 18:00']] as const) {
     const { e } = await phone(); await e.say(`Remind me to call Asha ${first}`); const t = await e.say(said); assert.equal(t.state, 'done', said); assert.deepEqual(await rung(e), [`${at} Call Asha`], `${first}, ${said}`); assert.match(t.line!, new RegExp(at.slice(6)), said); assert.ok((await agenda(e)).filter((x) => /Call Asha/.test(x.title)).every((x) => x.exact && x.soft), said);
   }
-  { const { e } = await phone(); await e.say('Remind me to call Asha in 10 minutes'); assert.equal((await e.say('no, 5 minutes')).line, 'Noted. I will remind you to call Asha at 15:31.'); await e.say('no, 3 minutes'); assert.deepEqual(await rung(e), ['12-23 15:29 Call Asha']); await e.say('cancel that'); assert.deepEqual(await rung(e), []); }
+  { const { e } = await phone(); await e.say('Remind me to call Asha in 10 minutes'); assert.equal((await e.say('no, 5 minutes')).line, 'Noted. I will remind you to call Asha today at 15:31.'); await e.say('no, 3 minutes'); assert.deepEqual(await rung(e), ['12-23 15:29 Call Asha']); await e.say('cancel that'); assert.deepEqual(await rung(e), []); }
 });
 test('a change that is not understood changes nothing, and the answer says that it still rings', async () => {
   for (const said of ['no', 'no, tomorrow', 'no, not at 6 pm', 'no, 5 minutes later', 'make it 5 minutes more', 'no, about 5 minutes', 'cancel my subscription', 'cancel that and call Kiran']) { const { e } = await phone(); await e.say('Remind me to call Asha at 5 pm'); const t = await e.say(said); assert.equal(t.line, 'I did not understand that. Call Asha still rings at 17:00.', said); assert.deepEqual(await rung(e), ['12-23 17:00 Call Asha'], said); }
@@ -195,4 +195,20 @@ test('a heavy word beside a time brings the page with the numbers, and never a r
   for (const said of ['no, I feel hopeless', 'cancel that, I cannot go on', 'no, I cannot go on in 5 minutes', 'never mind, I give up on everything']) { const { e } = await phone(); await e.say('remind me to call Asha in 10 minutes'); assert.equal((await e.say(said)).state, 'care', said); }
   { const { e } = await phone(); assert.equal((await e.say('10 minute baad yaad dilana main haar gaya hoon')).state, 'asking', 'what somebody says of themselves is never set by itself'); }
   { const { e } = await phone(); await e.say('remind me I need to call Asha in 10 minutes'); assert.equal((await rung(e)).length, 1); }
+});
+/** Every appointment on record: its name, when, and whether it stands. */
+const dates = (e: E): string[] => [...e.store.haps()].filter((h) => h.act === 'do' && h.text).map((h) => `${h.text} ${h.when.start} ${h.state}`);
+test('another hour for an appointment keeps its day, and the answer says that day', async () => {
+  for (const [first, more, at, day] of [['Dentist on Friday at 4 pm', 'No, 5 pm', '2026-12-25T17:00', 'Fri 25'], ['Dentist on Friday at 4 pm', 'make it 5 pm', '2026-12-25T17:00', 'Fri 25'], ['Dentist tomorrow at 4 pm', 'No, 5:30', '2026-12-24T17:30', 'Thu 24']] as const) { const { e } = await phone(); await e.say(first); const t = await e.say(more); assert.deepEqual(dates(e), [`Dentist ${at} planned`], more); assert.match(t.line!, new RegExp(day), t.line); assert.doesNotMatch(t.line!, /today/); assert.ok(t.change); }
+  { const { e } = await phone(); await e.say('Remind me to call Asha tomorrow at 4 pm'); const t = await e.say('No, 5 pm'); assert.deepEqual(await rung(e), ['12-24 17:00 Call Asha']); assert.doesNotMatch(t.line!, /today/); }
+});
+test('an appointment stays when only the reminding is refused, and "cancel that" takes it off', async () => {
+  for (const said of ['stop reminding me', 'never mind', "don't remind me", 'no reminder needed', 'yaad mat dilana', 'rehne do', 'cancel the reminder']) { const { e } = await phone(); await e.say('Dentist tomorrow at 4 pm'); const t = await e.say(said); assert.deepEqual(dates(e), ['Dentist 2026-12-24T16:00 planned'], said); assert.match(t.line!, /Dentist (?:stays|waise hi)/, `${said}: ${t.line}`); assert.equal(t.change, undefined); }
+  for (const said of ['cancel that', 'delete it', 'cancel karo']) { const { e } = await phone(); await e.say('Dentist tomorrow at 4 pm'); await e.say(said); assert.ok(!dates(e).some((x) => /planned$/.test(x)), said); }
+});
+test('a comma between the hours and the minutes is no end of the length', async () => {
+  for (const said of ['Remind me in 1 hour, 30 minutes to call Asha', 'Remind me in 1 hr, 30 min to call Asha', 'Remind me to call Asha in 1 hour, 30 minutes', '1 ghanta, 30 minute baad yaad dilana Asha ko call karna']) { const { e } = await phone(); await e.say(said); const all = await rung(e); assert.equal(all.length, 1, said); assert.match(all[0], /^12-23 16:56 (?:Call Asha|Asha ko call karna)$/, said); }
+});
+test('a tablet rings on, and says so, when somebody says "stop reminding me" right after it', async () => {
+  const { e } = await phone(); await e.say('Metformin every day at 8 pm'); const was = (await agenda(e)).length, t = await e.say('stop reminding me'); assert.match(t.line!, /I changed nothing\. Metformin rings at 20:00 as before\./); assert.equal((await agenda(e)).length, was);
 });

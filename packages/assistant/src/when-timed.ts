@@ -5,6 +5,7 @@ import type { Act } from './acts.ts';
 import { clocked } from './clock.ts';
 import { dateOf, TOO } from './days-said.ts';
 import { daySaid } from './daywords.ts';
+import { fromNow, inClock } from './from-now.ts';
 import type { Rhythm } from './rhythm.ts';
 import { whenLeft } from './says-when.ts';
 import { oftenIn } from './when-said.ts';
@@ -26,8 +27,7 @@ function inTime(said: string, o: { today: Day; now: Wall; country?: string }, re
   // "Remind me in 20 minutes to switch off the geyser": when stands before what.
   t = t.replace(/^(remind me) ((?:every|each|on|at|in|after|by|tomorrow|today|tonight|next|this|daily|weekly|once|the day after|the \d|\d|(?:mon|tues|wednes|thurs|fri|satur|sun)day).*?),? (?:to|that|about) (?!\d)(.+)$/i, '$1 to $3 $2');
   // Minutes and hours from now are an hour of the clock, and days from now are a date.
-  const soon = new RegExp(String.raw`(?<!\p{L})(?:(?:in|after) ${N} (minutes?|mins?|hours?|hrs?)|${N} (minutes?|mins?|hours?|hrs?) from now)(?!\p{L})`, 'iu').exec(t);
-  if (soon) { const all = Math.round(count(soon[1] ?? soon[3]) * (/^h/i.test(soon[2] ?? soon[4]) ? 60 : 1)) + +o.now.slice(11, 13) * 60 + +o.now.slice(14, 16), day = addDays(o.now.slice(0, 10), Math.floor(all / 1440)), at = all % 1440, h = Math.floor(at / 60); t = `${t.slice(0, soon.index)}${t.slice(soon.index + soon[0].length)}`.replace(/\s+/g, ' ').trim(); t = `${t} ${dated(day)} at ${h % 12 || 12}:${String(at % 60).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; }
+  const soon = fromNow(t, o.now); if (soon) t = `${`${t.slice(0, soon.at)} ${t.slice(soon.to)}`.replace(/\s+/g, ' ').replace(/ ,/g, ',').trim()} ${dated(soon.day)} at ${inClock(soon.time)}`;
   t = t.replace(/(?<!\p{L})(?:on )?(?:the )?day after tomorrow(?!\p{L})/iu, dated(addDays(o.today, 2)))
     .replace(new RegExp(String.raw`(?<!\p{L})(?<!once |every |each )(?:(?:in|after) ${N} (days?|weeks?)(?: time)?|${N} (days?|weeks?) from (?:now|today))(?!\p{L})`, 'iu'), (_, a, b, c, d) => dated(addDays(o.today, count(a ?? c) * (/^w/i.test(b ?? d) ? 7 : 1))))
     .replace(/(?<![\d/])(?:on )?(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?(?![\d/])/, (all, a: string, b: string) => { const [d, m] = o.country === 'US' ? [+b, +a] : [+a, +b], day = m >= 1 && m <= 12 ? dateOf(d, m, o.today) : undefined; return day ? dated(day) : all; });

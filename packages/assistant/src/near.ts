@@ -1,8 +1,8 @@
 // A time counted from now, and what is said right after a reminder: "in 3 minutes" in any place of the sentence, "remind me to call Asha" with near hours to tap, "cancel that", "no, 5 minutes" (decision 152).
+// Whatever may be about danger never comes here: turn.ts looks at that first (`weighs`).
 // A file of its own, fetched only for a sentence that speaks of minutes or hours, asks to be reminded, or follows a reminder. When it does not come, the hours are asked for as before. It uses what stands in turn.ts.
 import { addDays } from '@vidura/core';
 import type { Act, Deed, Reading } from './acts.ts';
-import { doubtful } from './care.ts';
 import { cap, plainVoice } from './confirm.ts';
 import { daySaid } from './daywords.ts';
 import { hoursSaid } from './dose-alone.ts';
@@ -21,7 +21,7 @@ import { ask, commit, filed, none, nothing, turn, wants } from './turn.ts';
 
 /** What somebody wants to be told of, and no sentence of its own: "Paid 500 for petrol" and "slept at 11" are filed as what they are, and the question stays. */
 const TELLS = /^(?:i|i'm|i've|we|had|took|taken|slept|ate|drank|went|came|paid|spent|got|gave|bought|sold|lost|felt|woke|ran|walked|did|done|finished|met|saw|weight|bp|sugar|mood)(?!\p{L})|(?<!\p{L})(?:khaya|khayi|khaye|piya|liya|li|soya|soyi|gaya|gayi|kiya|kiye|diya|diye|kharch|hua|hui|tha|thi|tinnanu|taganu|vesukunna\p{L}*)[.! ]*$/iu;
-export const isNamed = (text: string, here: Read | null, me: Me): boolean => !doubtful(text) && (here ? here.acts.every((a) => a.do === 'task' && !a.day && !a.time && !a.repeat && !a.until) : !TELLS.test(text) && !(maybeSpent(text, me.currency) && !DOING.test(text)));
+export const isNamed = (text: string, here: Read | null, me: Me): boolean => (here ? here.acts.every((a) => a.do === 'task' && !a.day && !a.time && !a.repeat && !a.until) : !TELLS.test(text) && !(maybeSpent(text, me.currency) && !DOING.test(text)));
 /** "What shall I remind you of then?" "Water the plants." The minutes run from the first sentence. When they are over, a new time is asked for. */
 export async function joined(text: string, asked: Extract<Pending, { need: 'what' }>, h: Hands, v: Voice, keep: string): Promise<Answer> {
   const what = text.replace(/[.!]+$/, '').replace(/^(?:to|for|about) /iu, ''), me: Me = { ...h.me, asked: undefined }, minutes = asked.since && soon.soonIn(asked.said)?.minutes, at = minutes ? inTime(minutes, { ...me, since: asked.since }) : undefined;
@@ -32,7 +32,12 @@ export async function joined(text: string, asked: Extract<Pending, { need: 'what
 export async function changedMind(text: string, all: NonNullable<Me['reminds']>, h: Hands, v: Voice, keep: string): Promise<Answer | undefined> {
   const { cancels, corrects, namesDay } = soon;
   // "No, 5 Minuten" is too short to tell a language by. The sentence that made the reminder says it.
-  await readyFor(all[0].said); v = voiceFor(h.me.address, text).lang === 'hi' ? v : voiceFor(h.me.address, all[0].said); const quiet = plainVoice(v); if (all.some((r) => r.is === 'dose')) return undefined;
+  await readyFor(all[0].said); v = voiceFor(h.me.address, text).lang === 'hi' ? v : voiceFor(h.me.address, all[0].said); const quiet = plainVoice(v); if (all.some((r) => r.is === 'dose')) { const [r] = all;
+    // "Stop reminding me" ends no medicine. It is said that it rings on, and not that nothing rings.
+    return all.length === 1 && r.rings && cancels(text) && !soon.takesOff(text) && /remind|yaad|याद|gurth?u|గుర్తు/iu.test(text) ? { ...nothing(keep), state: 'done', line: say('ringsOn', { thing: cap(r.name), times: h.f.clock(r.at) }, quiet) } : undefined;
+  }
+  // An appointment does not ring. Only words that take it off itself do so; "stop reminding me" and "never mind" leave it where it is, and the answer says that.
+  if (cancels(text) && all.some((r) => r.is === 'event') && !soon.takesOff(text)) return { ...nothing(keep), state: 'done', line: all.map((r) => say('staysAt', { thing: cap(r.name), when: `${h.f.day(r.at.slice(0, 10) as Parameters<Hands['f']['day']>[0], { from: h.me.today })}, ${h.f.clock(r.at)}` }, quiet)).join(' ') };
   if (cancels(text)) { const deeds = all.map((r): Deed => ({ do: 'drop', what: r.name, id: r.id, when: {} })), { change } = await h.commit(deeds); return { ...nothing(keep), state: 'done', line: say(all.some((r) => r.is === 'event') ? 'dropped' : 'ringOff', { thing: all.map((r) => cap(r.name)).join(', ') }, quiet), deeds, change }; }
   const rest = corrects(text), [r] = all; if (!rest || all.length > 1 || r.is === 'again') return undefined;
   // The same sentence once more with the other time, read by the same rules. Nothing is filed by it: only the hour is taken from it.
@@ -40,11 +45,12 @@ export async function changedMind(text: string, all: NonNullable<Me['reminds']>,
   const a = await turn(r.is === 'event' ? `${r.name} ${rest}` : other(name, rest), { ...h, me, step: () => {}, send: async () => ({ ok: false, why: 'no' }), commit: async (deeds) => { got ??= deeds; return { change: '-' }; } }), d = got?.[0];
   if (a.state !== 'done' || got?.length !== 1 || !d || d.do !== (r.is === 'event' ? 'event' : 'task') || d.dose || d.repeat || !d.when.at || d.what.toLowerCase() !== r.name.toLowerCase()) return undefined;
   const now = h.me.now, ahead = r.at.slice(0, 10) > now.slice(0, 10) && !namesDay(rest) ? r.at.slice(0, 10) as NonNullable<Deed['when']['day']> : undefined, day = ahead ?? d.when.day ?? (`${now.slice(0, 10)}T${d.when.at}` > now ? now.slice(0, 10) as NonNullable<Deed['when']['day']> : addDays(now.slice(0, 10), 1)); if (`${day}T${d.when.at}` <= now.slice(0, 16)) return undefined;
-  const deed: Deed = { do: 'move', what: r.name, id: r.id, when: { ...d.when, day }, sure: true }, { change } = await h.commit([deed]); return { ...a, keep, deeds: [deed], change, sent: [] };
+  // The line comes from what was changed, and not from the reading above: that one knew no day and would say "today".
+  return commit([{ do: 'move', what: r.name, id: r.id, when: { ...d.when, day }, sure: true }], h, v, keep, []);
 }
 const REMINDS: Record<string, (name: string, time: string) => string> = { es: (n, t) => `Recuérdame ${n} ${t}`, pt: (n, t) => `Me lembre de ${n} ${t}`, fr: (n, t) => `Rappelle-moi de ${n} ${t}`, de: (n, t) => `Erinnere mich ${t} an ${n}`, it: (n, t) => `Ricordami di ${n} ${t}` };
 export async function fromNowOn(text: string, asked: Pending | undefined, h: Hands, v: Voice, keep: string): Promise<Answer | Hands> {
-  const x = soon.soonIn(text), me = h.me; if (!x || wants(text, me) || doubtful(text) || doubtful(x.what)) return h;
+  const x = soon.soonIn(text), me = h.me; if (!x || wants(text, me)) return h;
   if (asked?.need === 'time' && !x.what && !asked.times && !(asked.deed.repeat && !asked.deed.dose)) { const { repeat: _, days: __, ...deed } = asked.deed; return { ...await filed([...(asked.beside ?? []), { ...deed, when: inTime(x.minutes, me), sure: true }], asked, h, plainVoice(v), keep, asked.filed ? me.askedChange : undefined), answers: true }; }
   const drug = saysMedicine(text) || namesOne(text) || namedIn(text, me.medicines ?? []).length > 0 || TAKEN_IN.test(text), next: Hands = { ...h, me: { ...me, near: { minutes: x.minutes, what: x.what, now: x.now, marked: x.marked, asked: x.asked } } };
   if (drug || mealPart(text)) return drug ? next : h; if (x.now && !x.what) { const a = ask({ need: 'what', said: text, when: true, since: me.now }, v, nothing(keep)); return { ...a, question: { ...a.question!, rings: [inTime(x.minutes, me).at] } }; } if (!x.sure) return next;

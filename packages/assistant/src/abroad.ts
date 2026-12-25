@@ -48,6 +48,14 @@ export const ABROAD: Record<string, Row> = {
 leaveIt: ['Dejarlo', 'Deixar', 'Laisser', 'Lassen', 'Lascia stare'], keepIt: ['Conservarlo', 'Manter', 'Garder', 'Behalten', 'Conserva'],
   whatTime: ['¿A qué hora, para {thing}?', 'A que horas, para {thing}?', 'À quelle heure, pour {thing} ?', 'Um wie viel Uhr, für {thing}?', 'A che ora, per {thing}?'],
   anotherTime: ['Otra hora', 'Outra hora', 'Une autre heure', 'Eine andere Zeit', "Un'altra ora"],
+  inOneMinute: ['En 1 minuto', 'Em 1 minuto', 'Dans 1 minute', 'In 1 Minute', 'Tra 1 minuto'],
+  inMinutes: ['En {n} minutos', 'Em {n} minutos', 'Dans {n} minutes', 'In {n} Minuten', 'Tra {n} minuti'],
+  inOneHour: ['En 1 hora', 'Em 1 hora', 'Dans 1 heure', 'In 1 Stunde', "Tra 1 ora"],
+  inHours: ['En {n} horas', 'Em {n} horas', 'Dans {n} heures', 'In {n} Stunden', 'Tra {n} ore'],
+  inHoursMinutes: ['En {h} h {n} min', 'Em {h} h {n} min', 'Dans {h} h {n} min', 'In {h} Std. {n} Min.', 'Tra {h} h {n} min'],
+  thisEvening: ['Esta tarde, {time}', 'Hoje à noite, {time}', 'Ce soir, {time}', 'Heute Abend, {time}', 'Stasera, {time}'],
+  thisMorning: ['Esta mañana, {time}', 'Hoje de manhã, {time}', 'Ce matin, {time}', 'Heute früh, {time}', 'Stamattina, {time}'],
+  tomorrowMorning: ['Mañana por la mañana, {time}', 'Amanhã de manhã, {time}', 'Demain matin, {time}', 'Morgen früh, {time}', 'Domani mattina, {time}'],
   noReminder: ['Sin recordatorio', 'Sem lembrete', 'Pas de rappel', 'Keine Erinnerung', 'Nessun promemoria'],
   onlyToday: ['Solo hoy', 'Só hoje', "Seulement aujourd'hui", 'Nur heute', 'Solo oggi'],
   whichDay: ['¿Qué día, para {thing}?', 'Que dia, para {thing}?', 'Quel jour, pour {thing} ?', 'An welchem Tag, für {thing}?', 'Che giorno, per {thing}?'],
@@ -136,8 +144,8 @@ export async function fillFive(): Promise<void> {
 }
 /** The reserve (decision 157). When rings-in-five.ts did not come, a line about a medicine or a ring is said with one that did, in their language: never in English, never empty, and never more than is true. No question that is answered with a yes is among them. */
 export const STANDS_FOR: Record<string, string> = {
-  notAll: 'fromTomorrow hourOff doseOff ringsOn onceDose leftOut daysOver notRinging nothingRings hourGone bellAsks nothingMarked noMedicines lastDose ringsNoMore',
-  noted: 'happened',
+  notAll: 'fromTomorrow hourOff doseOff ringsOn onceDose leftOut daysOver notRinging nothingRings hourGone bellAsks nothingMarked noMedicines lastDose ringsNoMore ringOff ringsStill dayGone staysAt',
+  noted: 'happened remindsAt',
   kept: 'alsoKept',
   whichOne: 'whichMoves oneOrNew ringsWhich whichFor otherThen offWhich',
   whichDoseDay: 'offNothing',

@@ -16,7 +16,13 @@ export const clean = (s: string, max = 200): string => {
 export const fold = (s: string): string => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
 
 /** The words of a payee that tell one from another. `noise` comes from the pack: "ltd", "payment", "upi". */
-export const telling = (s: string, noise: ReadonlySet<string>): string[] => fold(s).split(' ').filter((w) => [...w].length > 2 && !/^\d+$/.test(w) && !noise.has(w));
+export function telling(s: string, noise: ReadonlySet<string>): readonly string[] {
+  // Each line of a paper is laid beside each payment of its weeks, so the same few hundred names come here a million times.
+  let known = told.get(noise); if (!known) { known = new Map(); told.set(noise, known); } let words = known.get(s); if (words) return words;
+  if (known.size > 20_000) known.clear(); words = tell(s, noise); known.set(s, words); return words;
+}
+const told = new WeakMap<ReadonlySet<string>, Map<string, readonly string[]>>();
+const tell = (s: string, noise: ReadonlySet<string>): string[] => fold(s).split(' ').filter((w) => [...w].length > 2 && !/^\d+$/.test(w) && !noise.has(w));
 
 /** Do two payees share a telling word? "BLUETOKAI" and "Blue Tokai Coffee" do. */
 export function alike(a: string, b: string, noise: ReadonlySet<string>): boolean {

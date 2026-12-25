@@ -20,9 +20,11 @@ console.log(`First screen's script: ${(total / 1000).toFixed(1)} KB compressed, 
 // 699 KB was the engine on the morning of 22 December 2026. Six hours and some hundred languages of word lists later it was 1,152, and the first day took half as long again (decision 073).
 const BEFORE = 700_000;
 /** What the first day and a sentence need. */
-const EVERY = 1_480_000;
-/** All that an opening fetches, the quiet after the first day included. Not raised again without the owner's phone in hand: the lead, 23 December. */
-const ALL = 1_560_000;
+const EVERY = 1_640_000;
+/** All that an opening fetches, the quiet after the first day included.
+ * Raised by 160 KB on 25 December, with the owner's phone in hand (Pixel 7: 0.52 s from nothing, the middle of eleven, at 1,473 KB), so that ten finished pieces of work can come together in `main`.
+ * It is a loan: when they are in, the phone is asked again and both go back to 1,480 and 1,560. Not raised once more. */
+const ALL = 1_720_000;
 
 interface Part {
   what: string; when: string; is: RegExp; most: number;

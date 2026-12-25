@@ -3,7 +3,7 @@
 # Not on pull requests: remarks there can be read by everybody.
 name: Code scan
 on:
-  push: { branches: [main, build/first, build/ui, build/security] }
+  push: { branches: [main] }
   schedule: [{ cron: '20 4 * * 1' }]
   workflow_dispatch:
 permissions: { contents: read }
@@ -15,14 +15,14 @@ jobs:
     permissions: { contents: read, security-events: write }
     strategy: { fail-fast: false, matrix: { include: [{ language: javascript-typescript, build: none }, { language: actions, build: none }, { language: java-kotlin, build: manual }] } }
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - if: matrix.build == 'manual'
-        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 24 }
       - if: matrix.build == 'manual'
         uses: ./.github/actions/gradle
-      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build }}
@@ -32,5 +32,5 @@ jobs:
       # Kotlin is read while it is compiled. Capacitor's own code comes along, as part of the app.
       - if: matrix.build == 'manual'
         run: tools/again.sh npm ci --ignore-scripts && cd apps/android && ../../tools/again.sh ./gradlew :app:compileDebugKotlin :app:compileDebugJavaWithJavac --no-daemon --no-build-cache --console=plain
-      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with: { category: '${{ matrix.language }}', upload-database: false }

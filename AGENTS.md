@@ -12,6 +12,8 @@ The owner wants finished work in one place, not scattered (25 December 2026).
 - Join when `npm run check` and the tests of what you touched are green on your machine. The long runs start by themselves on `main`. If it gets red through you, mending it comes first.
 - What is not ready joins switched off. A clash is settled so that both sides keep what they do; no test is dropped to get through.
 - What is online is a commit of `main` that is green in all six kinds, put there by the lead.
+- **Close the issue when its work is in `main` and tested.** The last commit says `Closes #110`, and GitHub closes it with the push. What is left over gets an issue of its own, named in the last comment. An open issue means that somebody still has to do something.
+- **Done means that a person can use it.** Walk the way from the tap to the effect in the running app before you say done (skill `done-means-used`).
 
 ## Product rules that settle most arguments
 

@@ -1,0 +1,11 @@
+// Every button of every question: does it do what it says, and is anything asked again after it?
+import { A, life, ONE, TWO, BOTH } from './lab.ts';
+let n = 0, again = 0; const seen = new Set<string>();
+for (const at of ['07:00', '10:00', '20:05', '22:30']) for (const [r, recs] of [['one', ONE], ['two hours', TWO], ['two medicines', BOTH]] as any[]) for (const s of ['Stop Metformin for a few days', 'No Metformin next week', 'I forgot Metformin', 'I forgot Metformin last night', 'Skip Metformin tomorrow', 'Skip Metformin on Friday', 'Stop the Metformin alarm', 'Stop Metformin when I travel', 'There is no Metformin left', 'Stop my tablet for a few days', 'Stop my tablet today', 'Stop my tablet', 'Skip my tablet tonight', 'I forgot my tablet', 'Stop the evening Metformin for a week', 'Stop Metformin', 'Skip Metformin tonight', 'Metformin kuch din band karo', 'Stoppe Metformin für ein paar Tage']) for (const by of [A('drop'), A('drop', { day: 'today' }), A('log')]) {
+  if (s.includes('tablet')) by.what = 'tablet'; const first: any = await life(at, ...recs()).say(s, [by]);
+  const walk = async (path: string[]): Promise<void> => { const l = life(at, ...recs()); let t: any = await l.say(s, [by]); const labels: string[] = []; for (const k of path) { labels.push(t.question.options.find((o: any) => o.key === k).label); t = await l.tap(t.id, k); n++; }
+    if (path.length) { const last = labels.at(-1)!, good = /for good|Hamesha|Ganz/.test(last), once = /^Leave out|chhod|auslassen/.test(last), leave = /^Leave it|Quiet|Rehne|Lassen|Lass es/.test(last), later = t.eff.includes('LATER') || t.eff.includes('ALL'); const wrong = (good && !later) || (once && (later || t.eff === 'rings')) || (leave && t.eff !== 'rings') || t.r?.ok === false; const row = `${wrong ? 'WRONG' : t.state === 'asking' ? 'ASKS AGAIN' : 'ok'} | ${r} ${at} | ${s} | ${by.do} ${by.day} | ${labels.join(' > ')} | ${t.eff} | ${t.line ?? t.question?.text}`; if (t.state === 'asking') again++; if (!row.startsWith('ok')) { const k = row.replace(/\d\d:\d\d/g, ''); if (!seen.has(k)) { seen.add(k); console.log(row); } } }
+    if (t.state === 'asking' && path.length < 4) for (const o of t.question.options) if (o.key !== 'other') await walk([...path, o.key]); };
+  if (first.state === 'asking') await walk([]);
+}
+console.log(n, 'taps,', again, 'followed by a question'); process.exit(0);

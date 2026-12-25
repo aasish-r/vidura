@@ -20,7 +20,7 @@ const SPOILED: [string, string, string | RegExp, string, RegExp][] = [
   ['an action by a branch', 'check.yml', CHECKOUT, 'uses: actions/checkout@main', /not named by its full commit/],
   ['an action by half a commit', 'check.yml', CHECKOUT, 'uses: actions/checkout@fbc6f39', /not named by its full commit/],
   ['an image by its name', 'check.yml', CHECKOUT, 'uses: docker://node:24', /not named by its full commit/],
-  ['a commit without a version', 'check.yml', / # v5\.1\.0/, '', /does not say its version/],
+  ['a commit without a version', 'check.yml', / # v[\d.]+/, '', /does not say its version/],
   ['install scripts', 'deploy.yml', 'npm ci --ignore-scripts', 'npm ci', /is not "npm ci --ignore-scripts"/],
   ['a package outside the lock', 'deploy.yml', 'npm ci --ignore-scripts', 'npm ci --ignore-scripts && npm install --no-save left-pad', /npm install/],
   ['a program fetched by name', 'check.yml', 'npm run types', 'npx --yes left-pad', /npx --yes/],

@@ -7,11 +7,12 @@ import { type Lab, readLab } from '../src/lab/read.ts';
 import { named, TESTS } from '../src/lab/tests.ts';
 import { STEP, unitOf } from '../src/lab/units.ts';
 import { open, rowsOf } from '../src/pdf.ts';
+import { rowsIn } from '../src/work.ts';
 import { LABS, type LabCase } from './make/labs.ts';
 
 export const TODAY = '2026-12-23';
 const face = (l: Lab) => Object.fromEntries(l.rows.map((r) => [r.test + (r.unit?.endsWith('/µL') && l.rows.some((x) => x !== r && x.test === r.test) ? '#' : ''), `${[r.word ?? r.n! / 10 ** STEP, r.unit].filter((x) => x !== undefined).join(' ')} [${r.range}]`]));
-async function read(c: LabCase) { const got = await open(c.pdf, { shapes: [], thread: 'here' }); return got.ok ? readLab(got.rows, TODAY) : got.why; }
+async function read(c: LabCase) { const got = await open(c.pdf, { shapes: [], thread: 'here' }); if (!got.ok) return got.why; const rows = rowsIn(got.pages); return rows.some((r) => r.cells.length) ? readLab(rows, TODAY) : 'picture'; }
 
 for (const c of LABS) test(`lab: ${c.name}`, async () => {
   const l = await read(c); if (c.no) { assert.equal(l ?? 'none', c.no); return; }

@@ -11,7 +11,7 @@ import { Button, Segmented, Undo, useRefused, Voice } from '../../parts/words.ts
 
 type AheadOut = Out<'ahead'>;
 type Bar = AheadOut['days']['rows'][number]['before'][number];
-const Bars = ({ bars }: { bars: Bar[] }) => <span class="look-bars">{bars.map((b, i) => <i key={i} class={`is-${b.kind}`} style={{ flexGrow: b.share }}>{b.text}</i>)}</span>;
+const Bars = ({ bars }: { bars: Bar[] }) => <span class="look-bars">{bars.map((b, i) => <i key={i} class={`is-${b.kind}${b.text && b.share * 150 < b.text.length * 13 + 12 ? ' tight' : ''}`} style={{ flexGrow: b.share }}>{b.text && <b>{b.text}</b>}</i>)}</span>;
 
 /** How long it takes: one tap opens a small field, and the days are worked out anew at once. */
 function Hours({ h, send }: { h: NonNullable<AheadOut['hours']>; send: (key: string) => Promise<boolean> }) {
@@ -25,14 +25,14 @@ function Hours({ h, send }: { h: NonNullable<AheadOut['hours']>; send: (key: str
   );
 }
 
-/** Nobody has said when they work. What was taken for it is said, and one tap makes it theirs or opens the days and the hours. */
+/** Nobody has said when they work. What was taken for it is said, and one tap makes it theirs or opens the days and the hours. While the headline asks something it is one line. */
 function Asks({ a, send }: { a: NonNullable<AheadOut['asks']>; send: (key: string) => Promise<boolean> }) {
   const open = useSignal(false), days = useSignal(a.days.filter((d) => d.on).map((d) => d.n)), from = useRef<HTMLInputElement>(null), to = useRef<HTMLInputElement>(null);
   const put = (e: Event) => { e.preventDefault(); void send(`works:${[...days.value].sort().join('.')}@${from.current!.value}-${to.current!.value}`); };
   return (
-    <div class="look-asks">
-      <p>{a.text}</p>
-      <div class="pair"><Button small onClick={() => void send(a.yes.key)}>{a.yes.label}</Button><Button small aria-expanded={open.value} onClick={() => { open.value = !open.value; }}>{a.change}</Button></div>
+    <div class={a.yes ? 'look-asks' : 'look-asks brief'}>
+      {a.yes ? <><p>{a.text}</p><div class="pair"><Button small onClick={() => void send(a.yes!.key)}>{a.yes.label}</Button><Button small aria-expanded={open.value} onClick={() => { open.value = !open.value; }}>{a.change}</Button></div></>
+        : <p>{a.text} <button type="button" class="inline" aria-expanded={open.value} onClick={() => { open.value = !open.value; }}>{a.change}</button></p>}
       {open.value && (
         <form onSubmit={put}>
           <fieldset class="look-week"><legend>{a.daysName}</legend>{a.days.map((d) => { const on = days.value.includes(d.n); return <button key={d.n} type="button" aria-pressed={on} onClick={() => { days.value = on ? days.value.filter((n) => n !== d.n) : [...days.value, d.n]; }}>{d.label}</button>; })}</fieldset>
@@ -44,10 +44,10 @@ function Asks({ a, send }: { a: NonNullable<AheadOut['asks']>; send: (key: strin
   );
 }
 
-/** `own`: it stands under the sentence that opened it. Under a later one, which has a line of its own, this is no second heading of the page. */
-export function LookAhead({ turn, own }: { turn: string; own: boolean }) {
+/** `own`: it stands under the sentence that opened it. Under a later one, which has a line of its own, this is no second heading of the page. `answers`: the later sentence has no line, because this headline is the answer to it. */
+export function LookAhead({ turn, own, answers }: { turn: string; own: boolean; answers: boolean }) {
   const v = useView('ahead', { turn }), refused = useRefused(), said = useRef(''), box = useRef<HTMLDivElement>(null);
-  useEffect(() => { const words = v?.kept?.text ?? v?.line; if (words && words !== said.current) { if (said.current) announce(words); said.current = words; } }, [v?.line, v?.kept?.text]);
+  useEffect(() => { const words = v?.kept?.text ?? v?.line; if (words && words !== said.current) { if (said.current || answers) announce(words); said.current = words; } }, [v?.line, v?.kept?.text]);
   // The button that was pressed is gone, and what came of it stands in its place: it gets the focus and is read for that.
   const over = !!v?.kept, was = useRef(over); useEffect(() => { if (over !== was.current) { was.current = over; if (!document.activeElement || document.activeElement === document.body) box.current?.focus(); } }, [over]);
   if (!v || v.gone) return null;

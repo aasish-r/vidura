@@ -6,6 +6,7 @@ import { balanceOf, Draft, lastTime, moves, owedBy, sharedOut, sort, UNSORTED } 
 import type { Go } from './api.ts';
 import { given } from './apart.ts';
 import { idsFrom } from './made-of.ts';
+import { HOME, lookOn } from './look-open.ts';
 import { filedFor } from './must-not.ts';
 import { unsettled, warns } from './warning.ts';
 import { called, mine, renamed } from './called.ts';
@@ -183,9 +184,11 @@ class Filing {
   private side(id: 'work' | 'personal'): Id { if (!this.d.get(id)) this.d.set({ id, role: 'side', name: goesBy(id, 'work') ? 'Work' : 'Personal', ...this.mine }); return id; }
   private goalHere(): Id | undefined { const h = this.here, at = this.c.s.find(h && 'id' in h ? h.id : h?.to === 'notes' ? h.filter : undefined); return at && (at.role === 'goal' || at.role === 'project') ? at.id : undefined; }
   /** Said on a goal's page it belongs to the goal; on the page of a side, or of a task, to that side. */
-  private parent(): Id {
+  private parent(what = ''): Id {
     const h = this.here, g = this.goalHere(); if (g) return g;
     if (h?.to === 'tasks' && h.side === 'work') return this.side('work');
+    // Told on the page of a look at work, as what else is promised: that is work too, unless its words say otherwise.
+    const l = h?.to === 'turn' ? lookOn(this.c, h.id) : undefined; if (l && !l.wants.every((w) => w.home) && !HOME.test(what)) return this.side('work');
     const t = h?.to === 'task' ? this.c.s.find(h.id) : undefined; return t && sideOf(this.c.s, t) === 'work' ? this.side('work') : this.side('personal');
   }
 
@@ -213,7 +216,7 @@ class Filing {
   private task(x: Deed): void {
     // One without an hour would never ring, and no hour is made up here: it is asked for before it comes this far.
     if (x.when.at && (x.dose || (x.repeat && medicineIn(x.what)))) { this.medicine(x); return; }
-    const w = x.when, who = this.person(x.who), base = { parent: this.parent(), ...(who ? { about: who } : {}) };
+    const w = x.when, who = this.person(x.who), base = { parent: this.parent(x.what), ...(who ? { about: who } : {}) };
     const does = x.money ? { does: this.legs(x, x.money.minor, x.money.currency) } : {};
     if (x.repeat) { this.again(this.thing('rhythm', upper(x.what), { ...base, ...does, ...(x.note ? { text: x.note } : {}), give: 'move', rule: this.rule(x) }), x); return; }
     const minutes = this.minutes(w) ?? x.work?.n, t = this.thing('task', upper(x.what), { ...base, ...does, ...this.limits(w), state: 'open', minutes: minutes ?? GUESSED_MINUTES, ...(minutes && !x.byPlace?.guessed ? {} : { guessed: [...(minutes ? [] : ['minutes']), ...(x.byPlace?.guessed ? ['at'] : [])] }) }); this.put(t);

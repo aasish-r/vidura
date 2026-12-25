@@ -28,6 +28,8 @@ const BREAKS = [
   ['a package has no checksum', 'package-lock.json', /"integrity": "sha512-[^"]+"/, '"integrity": ""', 'tools/safe/test/packages.test.ts'],
   ['a package ships that nobody listed', 'apps/web/shipped.txt', /^pdfjs-dist .*\n/m, '', 'apps/web/test/shipped.test.ts'],
   ['the packages of a worker are not read', 'apps/web/vite.config.ts', 'plugins: () => [sqlite(), packages.worker(),', 'plugins: () => [', 'apps/web/test/shipped.test.ts'],
+  ['every page may speak to Google', 'apps/front/build.ts', '[rule(\'/*\', HEADERS)', '[rule(\'/*\', { ...HEADERS, \'Content-Security-Policy\': AT_GOOGLE })', 'apps/front/test/front.test.ts'],
+  ['at /g the page may ask Google for anything', 'apps/front/policy.ts', 'https://www.googleapis.com/calendar/v3/calendars/primary/events', 'https://www.googleapis.com', 'apps/front/test/front.test.ts'],
   ['a script may stand in the page', 'apps/front/policy.ts', "script-src 'self'", "script-src 'self' 'unsafe-inline'", 'apps/front/test/front.test.ts'],
   ['the page may ask for the camera', 'apps/front/policy.ts', "['microphone=(self)'", "['camera=(self)', 'microphone=(self)'", 'apps/front/test/front.test.ts'],
   ['another app sends the page anywhere', 'apps/web/src/opened.ts', "&& (u.pathname === '/i' || u.pathname === '/link')", '', 'apps/web/test/opened.test.ts'],

@@ -11,7 +11,7 @@ const CLIENT = '1234-abc.apps.googleusercontent.com', TOKEN = 'a-leave-that-only
 const day = (n: number, hour: string) => { const d = new Date(Date.now() + n * 864e5); return `${new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(d)}T${hour}:00+05:30`; };
 const event = (id: string, summary: string, n = 1, attendees?: object[]) => ({ id, status: 'confirmed', summary, start: { dateTime: day(n, '10:00') }, end: { dateTime: day(n, '11:00') }, ...(attendees ? { attendees } : {}) });
 
-interface Played { events: object[]; back: (q: URLSearchParams) => Record<string, string>; status: number; next?: string }
+interface Played { events: object[]; back: (q: URLSearchParams) => Record<string, string>; status: number; keeps?: boolean }
 /** Google as far as this page meets it. `there`: the address the site says Google comes back to. */
 async function google(context: BrowserContext, more: Partial<Played> = {}, there: string | null = SITE) {
   const p: Played = { events: [event('one', 'Dentist')], back: () => ({}), status: 200, ...more }, went = { asked: [] as URLSearchParams[], read: [] as URL[], revoked: 0, else: [] as string[] }; let gone = false;
@@ -27,7 +27,7 @@ async function google(context: BrowserContext, more: Partial<Played> = {}, there
     const cors = { 'access-control-allow-origin': SITE, 'access-control-allow-headers': 'authorization' }; if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
     const ok = r.request().headers().authorization === `Bearer ${TOKEN}` && !gone; went.read.push(new URL(r.request().url())); return r.fulfill({ status: ok ? p.status : 401, headers: cors, contentType: 'application/json', body: JSON.stringify(ok && p.status === 200 ? { items: p.events } : {}) });
   });
-  await context.route('https://oauth2.googleapis.com/revoke', async (r) => { if (r.request().postData()?.includes(TOKEN)) { went.revoked++; gone = true; } await r.fulfill({ status: 200, body: '{}' }); });
+  await context.route('https://oauth2.googleapis.com/revoke', async (r) => { if (r.request().postData()?.includes(TOKEN)) { went.revoked++; gone = !p.keeps; } await r.fulfill({ status: 200, body: '{}' }); });
   return { p, went };
 }
 const row = (page: Page) => page.locator('li.list-row').filter({ hasText: /^Calendar/ }), WAIT = { timeout: 20_000 };
@@ -71,6 +71,7 @@ test('a reading that fails takes nothing away; the newest one takes the place of
 test('stopping takes everything out here and the leave back at Google, and says so when that could not be seen', async ({ page, context }) => {
   const { p, went } = await google(context); await connect(page); await expect(row(page)).toContainText('One event', WAIT); await row(page).getByRole('button', { name: 'Stop reading it' }).click(); await expect(row(page)).toContainText('Google has taken the leave back.', WAIT); expect(went.revoked).toBe(1); expect(went.asked.at(-1)!.get('prompt')).toBe('none');
   await page.goto(`/#/day/${day(1, '10:00').slice(0, 10)}`); await expect(page.getByText('Dentist')).toHaveCount(0); await connect(page); await expect(row(page)).toContainText('One event', WAIT);
+  p.keeps = true; await row(page).getByRole('button', { name: 'Stop reading it' }).click(); await expect(row(page)).toContainText('ends within the hour', { timeout: 30_000 }); await expect(row(page).getByRole('link', { name: 'Your connections at Google' })).toBeVisible(); await connect(page); await expect(row(page)).toContainText('One event', WAIT);
   p.back = () => ({ error: 'interaction_required' }); await row(page).getByRole('button', { name: 'Stop reading it' }).click(); await expect(row(page).getByRole('link', { name: 'Your connections at Google' })).toBeVisible(WAIT); await expect(row(page).getByRole('button', { name: 'Connect' })).toBeVisible();
 });
 test('switched off, or at another address than the one Google comes back to, nothing is offered and /g reads nothing', async ({ page, context }) => {

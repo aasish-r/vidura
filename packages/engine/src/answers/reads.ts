@@ -34,7 +34,7 @@ export const readsViews: Pick<Impl<YouViews>, 'reads'> = {
     const n = handed(c).length, kind = c.place.kind, phone = kind === 'phone', can = readable(c), at = c.address ? `, ${c.address}` : '';
     const row = (k: (typeof READS)[number]) => { const on = reads(c, k), read = k === 'calendar' ? atGoogle(c) : undefined, has = came(c, k), able = phone || k === 'mail'; if (read && !phone) return { source: k, name: L.reads[k].name, note: L.readAt(spoken(c.f, livedOn(c.w, read), c.today), c.f.clock(read)), on, came: true, can: false, google: true as const }; return { source: k, name: L.reads[k].name, note: able ? L.reads[k].note : has ? L.byPhone(lastNew(c, k)) : L.onlyOnPhone, on, came: has, can: able, ...(on && (able || !has) ? { right: has ? L.on : L.notYet } : {}) }; };
     return {
-      line: L.readsLine(kind, can.length + 1, at), foot: L.readsFoot, leaves: { id: 'leaves', name: L.whatLeaves(kind), go: { to: 'leaves' } },
+      line: L.readsLine(kind, can.length + 1, at, !phone && !!atGoogle(c)), foot: L.readsFoot, leaves: { id: 'leaves', name: L.whatLeaves(kind), go: { to: 'leaves' } },
       rows: [...can.map(row), { source: 'files' as const, name: L.reads.files.name, note: L.reads.files.note, on: n > 0, came: n > 0, can: true, ...(n ? { right: c.f.count(n, 'file', 'files') } : {}) }],
     };
   },

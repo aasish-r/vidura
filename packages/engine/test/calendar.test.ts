@@ -139,5 +139,5 @@ test('an hour after midnight a reading is of today, and the next noon it was yes
 });
 test('a browser is told when it was read, and never that a phone did it', async () => {
   const e = createEngine({ clock: () => T('2026-12-28T12:00'), random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN' }), row = async () => (await e.once('reads', {})).rows.find((r) => r.source === 'calendar')!;
-  assert.equal((await row()).google, undefined); await e.run({ do: 'connect', source: 'calendar', on: true }); await e.take([google([DAY[0]], T('2026-12-28T09:40'))], async () => null); const r = await row(); assert.deepEqual([r.google, r.on], [true, true]); assert.equal(r.note, 'Read today at 09:40'); await e.run({ do: 'connect', source: 'calendar', on: false }); assert.equal((await row()).google, undefined);
+  assert.equal((await row()).google, undefined); await e.run({ do: 'connect', source: 'calendar', on: true }); await e.take([google([DAY[0]], T('2026-12-28T09:40'))], async () => null); const r = await row(); assert.deepEqual([r.google, r.on], [true, true]); assert.equal(r.note, 'Read today at 09:40'); assert.match((await e.once('reads', {})).line, /your calendar at Google/); await e.run({ do: 'connect', source: 'calendar', on: false }); assert.equal((await row()).google, undefined);
 });

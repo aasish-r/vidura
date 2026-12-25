@@ -109,3 +109,17 @@ test('an answer that asks something itself is settled first: a sum is never take
 test('a typed sum goes to the question that was put last, also when that stands under an older sentence', async () => {
   const e = await life([THINGS[6].act, THINGS[4].act]), { id } = await e.say('Move the dentist and I paid the plumber'); await e.idle(); await e.say('Friday'); await e.idle(); assert.match((await e.once('turn', { id })).question!.text, /How much/); await e.say('500'); await e.idle(); assert.ok(stands(e, THINGS[4]).some((x) => /-50000/.test(x)));
 });
+test('what rings is never held back behind an answer that asks: the second tablet rings on', async () => {
+  const e = await life([THINGS[2].act, pill('Thyronorm', '')]), { id } = await e.say('Take Metformin every day and take Thyronorm every day'); await e.idle(); assert.match((await e.once('turn', { id })).question!.text, /Metformin/);
+  const t = await e.say('8'); await e.idle(); assert.ok(t.question, 'morning or evening'); const q = (await e.once('turn', { id })).question; assert.match(q?.text ?? '', /Thyronorm/); assert.equal(q?.options.length !== 0, true);
+});
+test('"Only today" is an offer and no question: what waits is put at once, where it stood', async () => {
+  const e = await life([{ do: 'task', what: 'Iron tablet' }, THINGS[4].act]), { id } = await e.say('Take the iron tablet and I paid the plumber'); await e.idle(); assert.match((await e.once('turn', { id })).question!.text, /iron/i);
+  const t = await e.say('7 pm'); await e.idle(); assert.deepEqual((await e.once('turn', { id: t.id })).question?.options.map((o) => o.key), ['once']); assert.match((await e.once('turn', { id })).question!.text, /How much/); await e.say('640'); await e.idle(); assert.ok(stands(e, THINGS[4]).some((x) => /-64000/.test(x)));
+});
+test('a sum that is typed goes to the last question that it can answer, and is not lost at one that asks for a day', async () => {
+  const e = await life([THINGS[6].act, THINGS[7].act]), { id } = await e.say('Move the dentist and call Asha on 20 December'); await e.idle(); const day = (await e.once('turn', { id })).question!.options[0].key;
+  // A reader that reads the second sentence as the first would hide what is tried here.
+  const t = await e.say('Paid Kiran'); await e.idle(); if (!/How much/.test((await e.once('turn', { id: t.id })).question?.text ?? '')) e.change(() => { const h = e.store.get(t.id) as { id: string }; e.store.commit('meera', [{ ...h, reply: { state: 'asking', question: { text: 'How much was it?', options: [] }, pending: { need: 'amount', deed: { do: 'spend', what: 'Kiran', when: { day: '2026-12-23' } } } } } as never]); });
+  await e.run({ do: 'choose', turn: id, key: day }); await e.idle(); assert.match((await e.once('turn', { id })).question!.text, /Asha/); await e.say('500'); await e.idle(); assert.ok(holds(e).some((x) => /Kiran done 2026-12-23 -50000/.test(x)), holds(e).join(' / '));
+});

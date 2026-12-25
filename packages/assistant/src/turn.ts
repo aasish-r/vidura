@@ -957,7 +957,7 @@ async function done(r: Reading, said: string, h: Hands, mask: Mask, v: Voice, wo
     const { texts, was } = r.loose, whole = p.deeds.map((d) => (Object.hasOwn(was, d.what) ? { ...d, what: was[d.what] } : d)), back = Object.keys(was).length ? whole : whole.map((d, i) => (i ? d : { ...d, what: `${d.what}, ${texts.join(', ')}` }));
     return { ...a, state: 'asking', question: { text: say('numberOut', {}, quiet), options: [{ key: 'leave', label: say('leaveOut', {}, v), stands: true }, { key: 'write', label: say('writeIt', {}, v), deeds: back, instead: true }] } };
   }
-  if (p.everyDay && !refusal && !p.queries.length) {
+  if (p.everyDay && p.deeds.filter((d) => d.dose).length === 1 && !refusal && !p.queries.length) {
     // "Take the iron tablet at 7 pm and I paid 400 for lunch": that the tablet is every day's was in nobody's words, so it is said beside anything else too, with its hour (#116).
     const every = p.everyDay, told = p.deeds.length > 1 || p.question ? confirm([every], h, v) : ''; if (told && a.line && !a.line.includes(told)) a = { ...a, line: `${a.line} ${told}` };
     if (!p.question) return onlyToday(a, every, h, v); return { ...a, state: 'asking', question: p.question };

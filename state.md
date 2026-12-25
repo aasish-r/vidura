@@ -59,7 +59,7 @@
 | [059](proposals/059-vitamin-d-is-not-vitamin-b12.md) Vitamin D is not Vitamin B12 | **now** | **built** (#110), in `issue-86n`, and it holds with names I had not used |
 | [060](proposals/060-each-medicine-is-looked-at-alone.md) Each medicine is looked at alone | **now** | **built** (#110), in `issue-86n`; three times a day and a course are #114 |
 | [061](proposals/061-a-yes-that-opens-a-question-is-not-lost.md) A Yes that opens a question is not lost | **now**, after 059 | **built** (#110), in `issue-86n` |
-| [062](proposals/062-the-second-question-is-asked-too.md) The second question is asked too | **now** | **built** (#116), in `issue-122`, waits for the lead's word |
+| [062](proposals/062-the-second-question-is-asked-too.md) The second question is asked too | **now** | **built** (#116), in `issue-122`; it comes to `step9` with `issue-064`, after a fault that a reader found |
 | [063](proposals/063-the-version-online-writes-the-saved-life.md) The version online writes the saved life | before testers | **built** (#117), in `issue-122`: all five changes of 001 are noticed |
 | [064](proposals/064-my-own-medicine-and-what-i-must-not-have.md) My own medicine, and what I must not have | **now** | **being built** on `build/issue-064`; an independent reader has been at it. Its other half is 067 |
 | [065](proposals/065-what-is-told-of-a-medicine-is-no-question.md) "I must not take aspirin" is no question | before testers | accepted, nobody has it yet |

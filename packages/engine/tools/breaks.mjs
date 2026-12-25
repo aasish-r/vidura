@@ -142,6 +142,7 @@ const BREAKS = [
   ['after a month "No" itself counts as what holds the medicine there', 'packages/engine/src/twins.ts', "z.id === o.id && z.f !== 'gone'", 'z.id === o.id', 'held', 'more than a month ago'],
   ['the days are taken back, and "Only today" is every day', 'packages/engine/src/twins.ts', ', ...back.flatMap((x) => x.ops.map((o) => from(o.src)))', '', 'held', 'after its days were changed'],
   ['days that are put back are lost, and every day rings', 'packages/engine/src/commands.ts', 'all.map((x) => asLeft(c, x))', 'all.map(() => new Map())', 'held', 'and put back again are there again'],
+  ['skipped, taken back, skipped again: the Undo of a tick after that lets it ring', 'packages/engine/src/twins.ts', '=> again(i) || (known', '=> (known', 'both-said', 'taken back, done once more, ticked'],
   ['a day that was ticked rings again once "No" is taken back', 'packages/engine/src/commands.ts', 'const along = sameMarks(c); along?.();', 'const along = undefined as ReturnType<typeof sameMarks>;', 'held', 'the day stays ticked'],
   ['a tick that is taken back stays on the one it had gone over to, and nothing rings', 'packages/engine/src/since-said.ts', 'if (copied && !c.s.isOff(id) && c.s.undone(src)) gone.push(id);', 'if (false) void copied;', 'held', 'the day stays ticked'],
   ['ticked on one device and "No" on the other: it rings again on both', 'packages/engine/src/host.ts', 'if (sameMarks(c)) try', 'if (false) try', 'both-said', 'ticked on one device and'],

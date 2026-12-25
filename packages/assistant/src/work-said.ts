@@ -7,9 +7,12 @@ const HOUR = 'hours?|hrs?|h|ghant[aei]|ghantey|घंट[ाेों]+|horas?|h
 const LONG = new RegExp(String.raw`(?<![\p{L}\p{M}\p{N}.,:])(half an|an?|one and a half|(?:\d+(?:[.,]\d+)?|\p{L}[\p{L}\p{M}]*)(?: and a half)?)[\s-]*(${HOUR}|${MINUTE})(?![\p{L}\p{M}\p{N}])`, 'giu');
 /** "In 3 hours", "every 4 hours", "2 hours before": an hour to come, a rhythm or a notice, and no length of the work. "A 24 hours pharmacy" and "book the hall for 3 hours" are none either. */
 const NOT_BEFORE = /(?:\b(?:in|after|every|each|within|next|last|past|har|dans|apr[eè]s|toutes les|cada|dentro de|despu[eé]s de|em|daqui a|a cada|alle|nach|jede|tra|fra|dopo|ogni)|\b(?:book|reserve|rent|hire)\b[^,.;]*)\s*$/iu, NOT_AFTER = /^\s*(?:from now|later|ago|before|after|earlier|notice|baad|pehle|mein|me(?!\p{L})|से|बाद|पहले|antes|despu[eé]s|avant|apr[eè]s|vorher|sp[aä]ter|prima|dopo|depois)(?!\p{L})/iu;
+/** It takes hours and none of theirs: rice that soaks, a phone that charges, a fast, a night's sleep. */
+const BY_ITSELF = /(?<!\p{L})(?:soak\p{L}*|charg(?:e|ing)|marinat\p{L}*|ferment\p{L}*|chill|freeze|defrost|dry|fast(?:ing)?|sleep\p{L}*|nap|rest|bhigo\p{L}*|so(?:na|na hai|ne)|upvaas|vrat|dormir|dormire|schlafen)(?!\p{L})/iu;
 const ENDS = /^\s*(?:$|[,.;:?!)–-]|(?:of |ka )?(?:work|kaam)(?!\p{L})|(?:in all|altogether|total|or so|or |ya |ou |oder |due|by|before|until|till|for (?:it|this|that)|lag\p{L}*|chahiye|and |aur |y |e |et |und |bis|para|para el|pour|d['’]ici|entro|at[eé]))/iu;
 /** How long it takes, as it was said. Nothing where two lengths are named: nobody knows which. */
 export function lengthOf(text: string): (Measure & { n: number; at: number; whole: string }) | undefined {
+  if (BY_ITSELF.test(text)) return undefined;
   const all = [...text.matchAll(LONG)].flatMap((m) => {
     if (NOT_BEFORE.test(text.slice(0, m.index)) || NOT_AFTER.test(text.slice(m.index + m[0].length)) || !ENDS.test(text.slice(m.index + m[0].length))) return [];
     const hours = new RegExp(`^(?:${HOUR})$`, 'iu').test(m[2]), low = m[1].toLowerCase(), half = / and a half$/.test(low), say = low.replace(/ and a half$/, '').replace(',', '.');

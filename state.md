@@ -1,5 +1,27 @@
 # The unblocker's page
 
+## The 19:05 round, closed 19:40 UTC, 25 December
+
+| | Before | After |
+| --- | --- | --- |
+| #136, two equal buttons when a fact is forgotten | finished, on a branch with the allergy work in its history, so not to be joined | in `main` 62d88a93, closed |
+| `main` | 6a22b30a, three reds, each with an owner | 62d88a93, with the joint join (the keeper) and the mends of H1 and G1. Its long runs have not begun yet |
+| The engine's start | red by chance (0.32 of 0.3) | measured twice more when it is over, the middle counts, the limit stays |
+| The owner's tickets | the allergy ticket still "doing" | at rest, with an update. Every reply of the owner has an answer |
+
+- **Critical path:** V4 `before-after-main`, V3 `no-export`, C2 `resting-danger`, V1 `resting`, U2 `calendar-titles`, one at a time. Then all six kinds green on one commit, and the security findings.
+- **`before-after-main` and `resting` clash with nearly everybody.** Whoever comes later merges the new `main` before the check and not after it.
+- **First thing next round:** the long runs on the newest `main`: Android has not judged the joint join. Has each of the five begun within 20 minutes of the one before? If not, the next goes first (LEAD, 19:30).
+- **GitHub:** M1's "Models for a pocket" has held three places since 16:02. I asked M1 to rest it. No answer yet.
+- **Free to take:** #118, points 4 to 6; #121, the bare name of an unknown medicine; #114, point 1.
+- `build/issue-136` can be deleted by the 17:05 round. Deleting a branch by `git push --delete` was cut off here; `tidy.yml` takes what is wholly in `main`.
+- **Learned:** a branch built on a trial join carries everything of that join. When one part is then turned down, everything on top is stuck without anybody seeing it. Pick the commits onto `main` at once.
+- **Learned:** row 42 looked like a leftover to be cleaned away, and is what makes taking back an Undo right. Play the Undo of the Undo before removing something.
+- **Learned:** `breaks.mjs <words>` looks in the names of the faults and not in the names of the tests. "No fault has that name" proves nothing; `--since origin/main` is the right one.
+- **Learned:** build on the join that is being checked, and check the whole there. After it went in, five minutes were enough.
+
+---
+
 ## The 15:05 round, 25 December
 
 | | Before | After |

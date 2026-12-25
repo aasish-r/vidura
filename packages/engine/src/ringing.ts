@@ -8,7 +8,10 @@ import { rings } from './open-hour.ts';
 import type { Ctx } from './views/types.ts';
 
 /** Nothing can ring here, and no phone of theirs does it. cannot: a page in a browser. no: notifications are off for Vidura on this phone. */
-export const silence = (c: Ctx): 'cannot' | 'no' | undefined => !rings(c) ? undefined : c.place.kind === 'web' ? 'cannot' : c.place.ring === 'no' ? 'no' : undefined;
+/** `other`: not of a medicine. That is all a page rings for, and only with a locked copy, because our server wakes it (187). */
+export const silence = (c: Ctx, other?: boolean): 'cannot' | 'no' | undefined => !rings(c) ? undefined : c.place.kind === 'web' && !(other && c.place.vault && c.place.ring) ? 'cannot' : c.place.ring === 'no' ? 'no' : undefined;
+/** Why this does not ring here, if it would ring on a phone. */
+export const mute = (c: Ctx, r: Rec): 'cannot' | 'no' | undefined => (toRing(c, r) ? silence(c, !isDose(c.s, r)) : undefined);
 /** Not asked yet, not known yet, or another device's to do: then the answer says where the thing stands, and promises nothing. */
 export const promises = (c: Ctx): boolean => c.place.kind === 'phone' && c.place.ring === 'yes';
 /** Would a phone still ring for this? The same rule as for what does ring. */

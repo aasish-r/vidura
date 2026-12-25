@@ -40,6 +40,7 @@ export interface Me extends Known {
   doseDay?: Day;                 // the day they meant with "did I take it", when they were asked
   inCare?: true;                 // the care page is showing
   noting?: true;                 // said on Notes or on an open note: it is a note as it stands, and no model reads it
+  unweighed?: true;              // help with choices is not open to this person: no model is asked about one, and nothing is held against anything
   chosen?: { name: string; tel: string };
   /** The places they named, and whether this device may know when it is at one: `here`, once it is asked for (`ask`), not (`no`), or never (`cannot`, a page). Names only: where a place is does not come to the assistant. */
   where?: { can: 'here' | 'ask' | 'no' | 'cannot'; all: { id: Id; name: string; known?: true; /** How often they were asked where it is. */ asked?: number }[]; /** When their day usually ends, as their own records have it. */ end?: Clock };
@@ -99,7 +100,7 @@ export interface Weighed { facts: Fact[]; ways: { id: string; moves: string[] }[
 export type Back = { is: 'done'; what?: string; line?: string } | { is: 'doubt'; change: string; what: string; day: Day; clock: Clock } | { is: 'forgotten' } | { is: 'nothing'; line?: string };
 /** A medicine that was set, moved or started again. `next`: the first ring, where days before it are left out. `last`: an end that stands, and nobody said it now. */
 /** `often`: it was moved to another hour, and rings on these days only. */
-export interface Rings { dose: string; next?: Day; last?: Day; often?: Rhythm }
+export interface Rings { dose: string; next?: Day; last?: Day; often?: Rhythm; /** Today's stands at another hour than the one it has from now on. */ today?: `${string}T${string}` }
 export interface Hands {
   me: Me;
   f: { money(minor: number, currency: string): string; minutes(n: number): string; amount(n: number, unit: string): string; day(d: Day, o?: { from?: Day; long?: boolean }): string; clock(c: Clock | Wall): string };

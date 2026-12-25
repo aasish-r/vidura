@@ -1,0 +1,335 @@
+{
+  "about": "Ten invented people for thirty choices. Every case names one of them. No real person is meant.",
+  "hebden": {
+    "about": "A painter of narrowboats in Hebden Bridge who lives alone",
+    "now": "2034-03-07T16:30:00+00:00",
+    "zone": "Europe/London",
+    "country": "GB",
+    "locale": "en-GB",
+    "currency": "GBP",
+    "address": "",
+    "people": [
+      {
+        "name": "Dot",
+        "is": "neighbour, eighty-one"
+      },
+      {
+        "name": "Lorcan",
+        "is": "friend"
+      },
+      {
+        "name": "Fern",
+        "is": "former girlfriend"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Mytholmroyd"
+    ],
+    "hours": "Mon-Fri 08:30-16:00",
+    "lights_out": "22:45",
+    "open": [
+      "Undercoat",
+      "Boat licence",
+      "Sign for the Kingfisher"
+    ]
+  },
+  "bisbee": {
+    "about": "A welder of gates in Bisbee who shares a house",
+    "now": "2034-10-04T12:20:00-07:00",
+    "zone": "America/Phoenix",
+    "country": "US",
+    "locale": "en-US",
+    "currency": "USD",
+    "address": "",
+    "people": [
+      {
+        "name": "Rosalind",
+        "is": "girlfriend"
+      },
+      {
+        "name": "Hank",
+        "is": "brother"
+      },
+      {
+        "name": "Cody",
+        "is": "housemate"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Lowell"
+    ],
+    "hours": "Mon-Fri 07:00-15:30",
+    "lights_out": "23:00",
+    "open": [
+      "Gate for the ranch",
+      "Gas bottles",
+      "Truck tags"
+    ]
+  },
+  "bunbury": {
+    "about": "A driver of grain trains in Bunbury",
+    "now": "2034-08-16T15:10:00+08:00",
+    "zone": "Australia/Perth",
+    "country": "AU",
+    "locale": "en-AU",
+    "currency": "AUD",
+    "address": "",
+    "people": [
+      {
+        "name": "Shaz",
+        "is": "wife"
+      },
+      {
+        "name": "Tully",
+        "is": "daughter, nineteen"
+      },
+      {
+        "name": "Macca",
+        "is": "friend"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Australind"
+    ],
+    "hours": "Mon-Fri 05:00-13:00",
+    "lights_out": "20:45",
+    "open": [
+      "Rules refresher",
+      "Fix the flyscreen",
+      "Tully: boxes from the shed"
+    ]
+  },
+  "raipur": {
+    "about": "A student of nursing in Raipur who lives in a hostel",
+    "now": "2034-02-09T20:15:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Nidhi",
+        "is": "roommate"
+      },
+      {
+        "name": "Bharti",
+        "is": "elder sister"
+      }
+    ],
+    "kin_words": [
+      "Papa"
+    ],
+    "places": [
+      "Pandri"
+    ],
+    "hours": "Mon-Sat 08:00-16:00",
+    "lights_out": "23:30",
+    "open": [
+      "Viva ki taiyari",
+      "Uniform press",
+      "Library fine"
+    ]
+  },
+  "nanded": {
+    "about": "A teacher of the harmonium in Nanded",
+    "now": "2034-12-13T18:30:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Vishakha",
+        "is": "wife"
+      },
+      {
+        "name": "Tejas",
+        "is": "pupil, sixteen"
+      },
+      {
+        "name": "Kishor",
+        "is": "neighbour"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Vazirabad"
+    ],
+    "hours": "Mon-Sat 16:00-20:30",
+    "lights_out": "22:45",
+    "open": [
+      "Bhata durusti",
+      "Light bill",
+      "Bhajan list"
+    ]
+  },
+  "erode": {
+    "about": "A mechanic of towel looms in Erode",
+    "now": "2034-06-06T20:40:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Sangeetha",
+        "is": "wife"
+      },
+      {
+        "name": "Murali",
+        "is": "friend since school"
+      }
+    ],
+    "kin_words": [
+      "Thatha"
+    ],
+    "places": [
+      "Perundurai"
+    ],
+    "hours": "Mon-Sat 08:30-18:30",
+    "lights_out": "23:00",
+    "open": [
+      "Loom belt",
+      "Bike seat",
+      "Thatha: kannadi"
+    ]
+  },
+  "linz": {
+    "about": "A cleaner of trams in Linz",
+    "now": "2034-05-10T17:20:00+02:00",
+    "zone": "Europe/Vienna",
+    "country": "AT",
+    "locale": "de-AT",
+    "currency": "EUR",
+    "address": "",
+    "people": [
+      {
+        "name": "Mirko",
+        "is": "Kollege"
+      },
+      {
+        "name": "Hanna",
+        "is": "Freundin"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Urfahr"
+    ],
+    "hours": "Mon-Fri 05:00-13:30",
+    "lights_out": "21:45",
+    "open": [
+      "Spind ausräumen",
+      "Rad aufpumpen",
+      "Meldezettel"
+    ]
+  },
+  "cartagena": {
+    "about": "A diver who cleans ships in Cartagena",
+    "now": "2034-09-19T19:00:00+02:00",
+    "zone": "Europe/Madrid",
+    "country": "ES",
+    "locale": "es-ES",
+    "currency": "EUR",
+    "address": "",
+    "people": [
+      {
+        "name": "Noa",
+        "is": "novia"
+      },
+      {
+        "name": "Paqui",
+        "is": "vecina, setenta y seis"
+      },
+      {
+        "name": "Rubén",
+        "is": "hermano"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Santa Lucía"
+    ],
+    "hours": "Mon-Fri 08:00-15:00",
+    "lights_out": "00:15",
+    "open": [
+      "Gafas de bucear",
+      "Reconocimiento médico",
+      "Bombona"
+    ]
+  },
+  "evora": {
+    "about": "A stripper of cork near Évora",
+    "now": "2034-06-22T18:10:00+01:00",
+    "zone": "Europe/Lisbon",
+    "country": "PT",
+    "locale": "pt-PT",
+    "currency": "EUR",
+    "address": "",
+    "people": [
+      {
+        "name": "Graça",
+        "is": "mulher"
+      },
+      {
+        "name": "Beatriz",
+        "is": "filha, dezanove"
+      },
+      {
+        "name": "Tomé",
+        "is": "amigo"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Azaruja"
+    ],
+    "hours": "Mon-Fri 06:00-14:00",
+    "lights_out": "23:00",
+    "open": [
+      "Machado para afiar",
+      "Selo do carro",
+      "Tanque da água"
+    ]
+  },
+  "iloilo": {
+    "about": "A worker in a nail salon in Iloilo",
+    "now": "2034-11-08T18:50:00+08:00",
+    "zone": "Asia/Manila",
+    "country": "PH",
+    "locale": "en-PH",
+    "currency": "PHP",
+    "address": "",
+    "people": [
+      {
+        "name": "Marites",
+        "is": "older sister"
+      },
+      {
+        "name": "Junjun",
+        "is": "boyfriend"
+      },
+      {
+        "name": "Cely",
+        "is": "owner of the salon"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Molo"
+    ],
+    "hours": "Tue-Sun 10:00-19:00",
+    "lights_out": "23:45",
+    "open": [
+      "Gel polish order",
+      "Phone load",
+      "Rent sa kwarto"
+    ]
+  }
+}

@@ -75,6 +75,18 @@ class RingsTest {
         assertEquals("an agenda from before has no word for it", true, Ring.of(r.json().apply { remove("soft") }).loud)
     }
 
+    @Test fun `a button names somebody only on an open phone, and what may not be pressed on a locked one is not there`() {
+        val amma = ring("a", 1).copy(buttons = listOf(Ring.Button("taken", "Taken", true, open = "Taken: Amma"), Ring.Button("later", "Later", true, closes = true)))
+        val r = Ring.of(amma.json()); assertEquals(amma, r)
+        assertEquals(listOf("Taken: Amma", "Later"), r.buttons(toLocked = false).map { it.second }); assertEquals(listOf("Taken", "Later"), r.buttons(toLocked = true).map { it.second })
+        val oneOfTwo = r.copy(buttons = r.buttons.map { if (it.closes) it else it.copy(whileLocked = false) }); assertEquals(listOf("Later"), oneOfTwo.buttons(toLocked = true).map { it.second })
+    }
+
+    @Test fun `two tablets at one minute are two rings, and one answer leaves the other as it is`() {
+        val r = Rings(listOf(ring("a1", 480 * min, "d#a"), ring("b1", 480 * min, "d#b"), ring("a2", 510 * min, "d#a"), ring("b2", 510 * min, "d#b"))); assertEquals(listOf("a1", "b1"), ids(r.due(481 * min)))
+        val a = r.shown(r.due(481 * min)).pressed("fact", "d#a", closes = false); assertEquals(510 * min, a.next(481 * min, true)); assertEquals(listOf("b2"), ids(a.due(511 * min)))
+    }
+
     @Test fun `late is shown and too late is not`() {
         val r = Rings(listOf(ring("x", 480 * min, until = 500 * min)))
         assertEquals(1, r.due(500 * min - 1).size); assertEquals(0, r.due(500 * min).size); assertEquals(0, r.due(480 * min - 1).size)

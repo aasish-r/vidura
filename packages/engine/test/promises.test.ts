@@ -12,7 +12,7 @@ const WED = '2026-12-16T18:42', PHONE: Partial<Options> = { place: () => ({ kind
 /** A new person, whose clock can be moved. `acts`: what a model would make of the next sentence. Without it there is none. */
 function person(at = WED, o: Partial<Options> = {}) {
   const sent: string[] = []; let now = 0, acts: Act[] | undefined; const to = (t: string) => { now = Date.parse(`${t}:00+05:30`); }; to(at);
-  const relay: Relay = async (job, i) => { sent.push(`${job} ${JSON.stringify(i)}`); return job === 'weigh' ? { ok: true, out: { quote: 'S1', line: '' } } : job === 'understand' && acts ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: acts ? 'late' : 'offline' }; };
+  const relay: Relay = async (job, i) => { sent.push(`${job} ${JSON.stringify(i)}`); return job === 'sort' ? { ok: true, out: { kind: 'everyday' } } : job === 'weigh' ? { ok: true, out: { quote: 'S1', line: '' } } : job === 'understand' && acts ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: acts ? 'late' : 'offline' }; };
   const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay, ...o });
   return {
     e, sent, to: (t: string) => { to(t); e.tick(); }, yes: () => e.run({ do: 'connect', source: 'model', on: true }),

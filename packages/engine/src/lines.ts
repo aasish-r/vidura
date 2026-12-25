@@ -70,6 +70,7 @@ export const L = {
     readOn: (n: number, when: string) => `${n} ${n === 1 ? 'entry' : 'entries'}, last read ${when}`, lastRead: (when: string) => `Last read ${when}. Nothing from your bank yet`, note: 'Bank mail only, read on this device', onAnother: 'Read on another of your devices', endedNote: (when: string) => `Stopped ${when}. Connect it again`,
     why: (when: string, words: string) => `Read on your device in a mail${when ? ` of ${when}` : ''}: “${words}”`,
   },
+  noBytes: 'That file lies on another device of yours, and not here.',
   giveAll: 'Everything I keep, made into files on this device. They are readable by anyone who has them.', giveAllSealed: 'Everything I keep, made into files on this device, except what is sealed. They are readable by anyone who has them.',
   forgetAll: (kind: 'phone' | 'web', joined: boolean, sent: boolean) => [
     joined ? `This ${kind === 'phone' ? 'phone' : 'device'} and the locked copy will both be empty, and so will your other devices when they next open. The server’s locked backups go within about 30 days.` : `This ${kind === 'phone' ? 'phone' : 'device'} will be empty. There is no other copy, so nobody can bring it back.`,

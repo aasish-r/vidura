@@ -122,7 +122,6 @@ export function readAlert(body: string, subject: string, sent: Day | undefined, 
   // Every word of the news has to be understood, or the mail may say something that nobody here has thought of.
   return leftOver(newsOf(body, sent, p), got.payee, issuer.name ?? '').some((w) => !KNOWN.has(w)) ? { is: 'unread' } : got;
 }
-export { judge as judged };
 function judge(body: string, subject: string, sent: Day | undefined, p: Post, issuer: { app?: boolean; card?: boolean }): Read {
   const every = clean(body, 4000).replace(/(\d{1,2})(?:º)? de (\p{L}{3,12}) (?:de|del) (\d{4})/giu, '$1 $2 $3')
     // A heading that has the currency in it, or one line that gives it for the whole table.

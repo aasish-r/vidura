@@ -12,3 +12,14 @@ export function judge(figures: Figure[], fixed: number, bothWays = false): { ver
   const wrong = over(slower).map((f) => f.what); return { verdict: wrong.length ? 'red' : 'green', slower, wrong };
 }
 export const middle = (all: number[]) => [...all].sort((a, b) => a - b)[Math.floor(all.length / 2)];
+/** What one machine measured, as run.mjs leaves it. */
+export interface Machine { figures: Figure[]; fixed: number }
+/** Before going online, when one machine said that something is over its limit: three machines, each figure as it would be on a fair one, and the middle of the three counts. So one odd machine decides nothing, neither way. */
+export function ofThree(machines: Machine[]): { what: string; unit: string; all: number[]; middle: number; most: number; over: boolean }[] {
+  if (machines.length !== 3) throw new Error(`three machines are needed, and here are ${machines.length}`);
+  if (machines.some((m) => !(m.fixed > 0))) throw new Error('without the fixed work nothing is judged');
+  return machines[0].figures.flatMap((f) => {
+    if (!f.most) return []; const all = machines.map((m) => { const x = m.figures.find((y) => y.what === f.what); if (!x) throw new Error(`not measured on every machine: ${f.what}`); return f.unit === 'ms' ? x.slowest * FAIR / m.fixed : x.slowest; });
+    return [{ what: f.what, unit: f.unit, all, middle: middle(all), most: f.most, over: middle(all) > f.most }];
+  });
+}

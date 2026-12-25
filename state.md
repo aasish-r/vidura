@@ -1,35 +1,37 @@
 # The unblocker's page
 
-25 December, 00:35 UTC. Round 48 (00:05, `issue-86m`). Round 47 was 23:05, `issue-86l`.
+25 December, 02:50 UTC. Round 49 (01:05, `issue-108`). Round 48 was 00:05, `issue-86m`.
 
 ## Measures
 
-| | Round 47 | Round 48 |
+| | Round 48 | Round 49 |
 | --- | --- | --- |
-| Runs waiting or going on GitHub | 0 at its end | **0,** and none started |
-| All six kinds on 350452d6 | green at the first try, 18 minutes | the same commit |
-| `step9` waits for one word | more than 27 hours | **more than 27 hours** |
+| Runs waiting or going on GitHub at the start | 0 | 0 |
+| Newest commit of the stack | 350452d6 | **db58ad33**, green in all six kinds at the first try, 23 minutes |
+| `step9` waits for one word | more than 27 hours | **more than 29 hours** |
 | Last LEAD post on the board | 23 Dec 17:04 | the same |
-| Commits that nobody has joined | 214 | **214,** and one beside them that waits for a choice |
+| A weekly or one-day tablet filed for every day, unasked (the reader's 14,205 plays, most with a slip of the model) | 836 | **319**; where the model itself gave a day or said weekly 618, now 17 |
+| A daily tablet that falls silent more often than before (the same plays) | | 0 |
 
-**The LEAD's three beliefs:** (1) The queue: not the choke, it is empty. (2) True, and it is one word. (3) Not true any more: the page branches are long inside.
+**The LEAD's three beliefs:** (1) The queue: not the choke, it is empty. (2) True, and it is one word. (3) Not true any more.
 
-**The choke under the choke:** nobody joins, and asking on the board does not reach anybody.
+**The choke under the choke:** nobody joins, and asking on the board does not reach anybody. The owner had a notification at 00:06.
 
 ## Done
 
-- **Another way for the one word:** at 00:06 a notification went to the owner, with the line to run, what it does and what else waits for the LEAD. The page and the board name no earlier one.
-- **#86 row 72 built on `build/issue-86m` 4547898a, and not joined.** An older test says the opposite on purpose, so it is a choice: A or B on the issue. One test is red there, and was left as it was.
-- **350452d6 stays the commit to take.**
+- **#108, proposals 056 and 058, on `build/issue-108` db58ad33,** on top of 350452d6. Each medicine has its own days, and the hour of the dinner is not the hour of the call. Whose words are whose has a file of its own, `own-words.ts`.
+- **057, the plain sentences:** without a model, two medicines with days of their own are two.
+- **An independent reader, five readings,** found some twenty faults of mine that all 1,700 tests had passed.
+- **#86 row 81:** `check` is red now and then by dice, on 350452d6 too. The seed is on the issue.
 
 ## The critical path to the first testers
 
 1. One word of the LEAD: `git push origin c41b5d8b:refs/heads/build/step9`.
-2. Then one commit that holds all the rest: **350452d6.** Not bb9cf526 and not 6e868489: each has a fault that makes extra tablets ring.
+2. Then one commit that holds all the rest: **db58ad33,** green in all six kinds; it includes 350452d6. Not bb9cf526 and not 6e868489: each has a fault that makes extra tablets ring.
 3. The private mend: the LEAD says who reads it and where it goes in.
 4. The security reviewer looks at it. No invite while a critical, high or medium finding is open.
-5. **#86 row 72:** the LEAD chooses A or B (on the issue). A is built: `build/issue-86m`. Row 79 goes with it.
-6. #102; what is left of #107, #106, #104 and #103; #99 row a; #79 row a; #95 rows a, e, f, g; #96 rows a to f; #84. The other rows of #86 and #100 wait until `step9` is joined.
+5. **#86 row 72:** the LEAD chooses A or B. A is built on `build/issue-86m`, from 350452d6. Rows 79 to 81 go with it.
+6. **Proposals 059, 061 and 060, in this order** (060 is the rest of 057); #102, built on `build/issue-102` by the round of 02:05; what is left of #107, #106, #104 and #103; #99 row a; #79 row a; #95 rows a, e, f, g; #96 rows a to f; #84.
 7. `wish`, after M1's recording; `reminds` with `rings`, `right-person-9b`, `weigh3`; `later-lines` last.
 8. The earlier finds played again, hunt 2, the saved life (#9).
 
@@ -52,12 +54,17 @@
 
 ## For the next round
 
-- **Look first whether the LEAD or the owner has answered.** If not, and nothing is red or new: add nothing to the stack but a dose that falls silent, or a second tablet, on one device. Then stop early.
-- Base: `build/issue-86l` 350452d6, and not `issue-86m`. Players: `try/putback`, `putback.ts` and the wider `pb3.ts` (it looks for silence too; `RAW=1`, `TR=1`).
-- **No reading yet:** `sameMarks` after its last mends (`since-said.ts`), and `wordsEach` with its use in `resolve` (`turn.ts`).
-- `both-said.test.ts` takes some two minutes by itself on four processors.
+- **Look first whether the LEAD or the owner has answered.** If not: **proposal 059 first** (Vitamin D is not Vitamin B12, two lines in `own-words.ts`), then 061, then 060. All three are about two medicines in one sentence, and none needs a slip of the model.
+- Base: `build/issue-108` db58ad33, and join `build/issue-102` when its round has closed it. Both start from 350452d6.
+- **The rest of 057, on the phone alone:** two hours a day, an hour that may be morning or evening, or a third thing in the sentence still give one button for two names. `dosesEach` in `own-words.ts` is the cut; what it cannot read has to be asked for each name.
+- **Left of #108:** two acts for one medicine (one for each hour) beside a Sunday are asked "every Sunday"; "Call Asha every Sunday at 9 pm. Tomorrow onwards, take Metformin every evening" too; "no Sundays" is lost for a task; "On Friday call Asha, and take Metformin at 8 pm" offers Friday first and "every day" second. The first three are as old as the base.
+- The earlier players: `try/putback`, `putback.ts` and `pb3.ts`. `sameMarks` and `wordsEach` have been read.
 
 ## Learned
+
+- **Green tests and planted faults say nothing about a sentence nobody thought of.** The reader played 1,170 sentences on both commits and looked at the differences only. Each of my first four mends opened something new. Do it for every change to `resolve`, before the big runs.
+- A rule that says "in doubt take the whole sentence" and one that says "in doubt take its own words" are both wrong somewhere. In doubt: ask, and never file.
+- A planted fault that goes unnoticed because the next guard holds: take the first guard out, and see whether anything is worse.
 
 - **Run the whole folder's tests before believing that a mend is only a mend.** Row 72 looked like a plain fault, and a test from 22 December said it was wanted.
 - A guard on top made two ring. The cause was one field in the core that forgot which answer it came from.

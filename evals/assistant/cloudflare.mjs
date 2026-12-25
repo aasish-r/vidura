@@ -1,11 +1,12 @@
 // Sixty used sentences for the models that Cloudflare runs itself, asked from somebody's own machine within the free allowance. No key passes through here: `cf` is signed in by whoever runs it.
-// node evals/assistant/cloudflare.mjs make                                   writes cloudflare.json: the instructions and the form once, then the sentences. Nothing is asked
+// node evals/assistant/cloudflare.mjs make                                   writes cloudflare.json: the instructions and the form once, in the whole form, then the sentences. Nothing is asked
 // node evals/assistant/cloudflare.mjs body h40                               one whole request, to paste somewhere
 // node evals/assistant/cloudflare.mjs ask [--model gemma-off] [--first 5]     asks with `cf ai run`, one after the other, and saves recorded/ways-<model>.jsonl
 // node evals/assistant/exam.mjs --than saved --ways gemma-off --show          scores it
 // Read on developers.cloudflare.com on 22 December 2026: the fields of the request, that a form can be asked for and is not guaranteed (so our own code checks it), and 10,000 neurons a day without charge. Sixty sentences without thinking need about a quarter of that.
 import fs from 'node:fs'; import { spawnSync } from 'node:child_process';
 import { formOf, questions, spread } from './ask.mjs';
+import { body } from '../../packages/assistant/src/relay.ts';
 import { must, sentences } from './cases.mjs';
 import { MAKERS, nameless } from './makers.mjs';
 import { at, json } from './phone.mjs';
@@ -29,7 +30,7 @@ export function rowOf(way, q, got, ms, form, schema) {
 if (process.argv[1]?.endsWith('cloudflare.mjs')) {
   const args = process.argv.slice(2), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d);
   if (args[0] === 'make') {
-    const ids = await chosen(), all = new Map((await questions(['understand'])).map((q) => [q.id, q])), b = request('today', 'understand', {}), langs = new Map(sentences().map((c) => [c.id, c.lang ?? 'en']));
+    const ids = await chosen(), all = new Map((await questions(['understand'])).map((q) => [q.id, q])), b = body('understand', {}, 'whole'), langs = new Map(sentences().map((c) => [c.id, c.lang ?? 'en']));
     fs.writeFileSync(at('cloudflare.json'), `${JSON.stringify({ about: 'Invented people. Made by cloudflare.mjs from the used sets; `said` is what the phone would send, already masked.', form: formOf('today', { job: 'understand', input: {} }), instructions: nameless(b.system[0].text), schema: b.output_config.format.schema, questions: ids.map((id) => ({ id, q: all.get(id).q, lang: langs.get(id), said: nameless(request('today', 'understand', all.get(id).input).messages[0].content) })) }, null, 1)}\n`); console.log(`${ids.length} sentences, ${new Set(ids.map((i) => langs.get(i))).size} languages`);
   } else {
     const file = json('cloudflare.json'); if (file.form !== formOf('today', { job: 'understand', input: {} })) console.log('The instructions have changed since this file was made: run `make` again.');

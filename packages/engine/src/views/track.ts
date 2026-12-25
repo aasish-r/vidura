@@ -12,6 +12,7 @@ export interface Drawing {
   lived: { x: number; y: number; at: Text; value: Text }[][]; path?: { x: number; y: number }[]; now: number;
   target?: { x: number; y: number; text: Text; value?: Text; amount?: Text; day?: Text; full?: Text };          // text: 3h a day · 31 Jan. value: 3h. amount: 3h a day. day: 31 Jan. full: the amount unshortened, with the day
   months: { x: number; text: Text }[]; marks: Mark[]; gaps?: { from: number; to: number; text: Text; said: Text }[]; blocks?: { x: number; text: Text; ahead?: true }[]; years?: true; ends?: Text[]; said?: Text;
+  band?: { from: number; to: number; text: Text };                                                              // a lab's own range, behind the line. No colour of a warning, and no word about it
 }
 export interface Bar { label: Text; share: number; text: Text; unseen?: true }                                 // unseen: the part of a whole that nobody saw
 /** `of`: the amount aimed for, after the figure. `aim`: the target and its day. `weeks`: the last twelve weeks of something that is counted; `before`: nobody was counting yet. */
@@ -19,11 +20,17 @@ export interface Card { id: string; name: Text; value: Text; note?: Text; drawin
 
 export interface TrackViews {
   /** Without a page: the first that has a card. `page` says which it is, and `pages` which have one. */
-  track: { in: { page?: Page }; out: { page?: Page; pages?: Page[]; line?: Line; groups: { name?: Text; go?: Go; cards: Card[] }[]; rows: Row[]; coming: Row[]; medicines?: Row[]; examples: Text[] } };
+  track: { in: { page?: Page }; out: { page?: Page; pages?: Page[]; line?: Line; groups: { name?: Text; go?: Go; cards: Card[] }[]; rows: Row[]; coming: Row[]; medicines?: Row[]; /** What labs measured, on a scale of time of its own. */ labs?: { cards: Card[]; row?: Row }; examples: Text[] } };
   goal: { in: { id: string }; out: { title: Text; kind?: Text; line?: Line; cards: Card[]; todo: Row[]; given: Row[]; notes: Row[];
     /** Does this goal's fund give way to other spending? `button`: put it in that place, with `edit` and `givesWay`. */
     giving?: { id: string; text: Text; button?: Text } } };
+<<<<<<< HEAD
   line: { in: { id: string }; out: { title: Text; dose?: true; testing?: Line; parent?: { name: Text; go: Go }; text: Text; note?: Text; drawing?: Drawing; list: { when: Text; value: Text }[]; asks?: Row[]; links?: Row[];
+=======
+  line: { in: { id: string }; out: { title: Text; dose?: true; parent?: { name: Text; go: Go }; text: Text; note?: Text; drawing?: Drawing; list: { when: Text; value: Text }[]; asks?: Row[]; links?: Row[];
+    /** The values of a lab: of one test by their days, or of one report by their names. `open`: the paper itself, with the command of that name. */
+    values?: Row[]; open?: { id: string; name: Text };
+>>>>>>> origin/main
     /** A medicine: its doses of today, and what it repeats by, each of which can be stopped. */
     doses?: Row[]; hours?: { id: string; name: Text; stop: Text }[];
     step?: { text: Text; before: Text; since: Text; line: Line; id: string; buttons: { key: string; label: Text }[] }; broke?: { title: Text; rows: Row[]; bars?: Bar[] }; kinds?: Bar[]; kindsTitle?: Text } };

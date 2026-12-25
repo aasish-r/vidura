@@ -8,6 +8,7 @@ on:
     inputs:
       sealed: { description: 'Sealed facts, twenty times over', type: boolean, default: false }
       only: { description: 'One part and not all ten machines. The name of the run says so, and it does not count as the whole', type: choice, options: [all, speed, world, pictures, breaks], default: all }
+      strict: { description: 'Speed as before going online: every limit is taken for a fair machine, and a red is measured on two more', type: boolean, default: false }
 permissions: { contents: read }
 # A newer push stops the run of the one before, but not where work is joined: every team waits for that answer, and it was cut off four times out of seven.
 concurrency: { group: "web-${{ github.ref }}${{ inputs.only != 'all' && inputs.only || '' }}", cancel-in-progress: "${{ github.ref != 'refs/heads/main' }}" }
@@ -67,7 +68,7 @@ jobs:
     if: ${{ !inputs.only || inputs.only == 'all' || inputs.only == 'speed' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    outputs: { slow: '${{ steps.measure.outputs.slow }}' }
+    outputs: { slow: '${{ steps.measure.outputs.slow }}', over: '${{ steps.measure.outputs.over }}' }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -80,7 +81,10 @@ jobs:
       - run: npm run speed
         id: measure
         working-directory: apps/web
-        env: { ANOTHER: 'yes', BOTH_WAYS: "${{ github.ref_name == 'main' && 'yes' || 'no' }}" }
+        env: { ANOTHER: 'yes', BOTH_WAYS: "${{ inputs.strict && 'yes' || 'no' }}", FIGURES: figures/1.json }
+      - if: ${{ inputs.strict }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: speed-1, path: apps/web/figures, retention-days: 3 }
   # The first machine was too slow to judge a figure over its limit. So another one measures, at once and with the same limits, and its word counts: too slow as well is red.
   speed-again:
     needs: speed
@@ -98,7 +102,39 @@ jobs:
         timeout-minutes: 17
       - run: npm run speed
         working-directory: apps/web
-        env: { BOTH_WAYS: "${{ github.ref_name == 'main' && 'yes' || 'no' }}" }
+        env: { BOTH_WAYS: 'no' }
+  # Before going online, and something was over its limit on a fair machine: two more machines measure, and the middle of the three counts (decision 073).
+  speed-more:
+    needs: speed
+    if: needs.speed.outputs.over == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy: { fail-fast: false, matrix: { machine: [2, 3] } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/packages
+      - run: npx vite build --mode pictures
+        working-directory: apps/web
+      - uses: ./.github/actions/browsers
+        with: { names: 'chromium webkit' }
+        timeout-minutes: 17
+      - run: npm run speed
+        working-directory: apps/web
+        env: { ANOTHER: 'yes', BOTH_WAYS: 'yes', FIGURES: 'figures/${{ matrix.machine }}.json' }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: 'speed-${{ matrix.machine }}', path: apps/web/figures, retention-days: 3 }
+  speed-middle:
+    needs: [speed, speed-more]
+    if: ${{ !cancelled() && needs.speed.outputs.over == 'yes' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { pattern: 'speed-*', merge-multiple: true, path: figures }
+      - run: node apps/web/e2e/speed/three.ts figures
   # Breaks one rule at a time and expects its test to fail.
   breaks:
     if: ${{ !inputs.only || inputs.only == 'all' || inputs.only == 'breaks' }}

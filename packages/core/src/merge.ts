@@ -77,7 +77,7 @@ export function mergeOf(s: Store, held: { joining?: Joining; size?: number } = {
       if (joining?.id !== p.id) joining = { id: p.id, have: [], of: p.of, before: [...s.seen], seen: p.seen, over: [] };
       s.halfway ??= new Set();
       s.join(p, new Map(joining.before)); if (!joining.have.includes(p.i)) joining = { ...joining, have: [...joining.have, p.i] };
-      if (joining.have.length === joining.of) { s.saw(joining.seen, p.gaps); s.replaced(s.halfway); joining = undefined; s.halfway = undefined; }
+      if (joining.have.length === joining.of) { s.saw(joining.seen, p.gaps); joining = undefined; s.halfway = undefined; }
     },
     /** Everything two devices must agree on: each field, who wrote it, every version of a person's words, and what is forgotten. */
     face() {

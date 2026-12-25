@@ -601,20 +601,25 @@ export class Store {
   lack(id: string, devices: string[]): void {
     for (const d of devices) if (d !== this.device && !this.gaps.some((g) => g.id === id && g.d === d)) this.gaps.push({ id, d, from: this.seen.get(d) ?? '' });
     this.dirty.seen = true;
+    this.learn();
   }
-  /** Only these are still lacking: the others came with a snapshot. What a gap that closes knew of replaced words goes to those that stay, or another device takes this one for one that never had them (#102). */
-  lacking(ids: string[]): void {
-    const closed = this.gaps.filter((g) => !ids.includes(g.id)); this.gaps = this.gaps.filter((g) => ids.includes(g.id)); this.dirty.seen = true;
-    this.replaced(closed.flatMap((g) => g.over ?? []));
-  }
+  /** Only these are still lacking: the others came with a snapshot. */
+  lacking(ids: string[]): void { this.gaps = this.gaps.filter((g) => ids.includes(g.id)); this.dirty.seen = true; }
+  /** A gap that opens learns which of its words are known to be replaced: in the part of a snapshot that came first, or in another gap, which may close before it. Without that, another device takes this one for one that never had them (#102). */
+  private learn(): void { this.replaced([...this.halfway ?? [], ...this.gaps.flatMap((g) => g.over ?? [])]); }
   /** Someone replaced these words, each as `wordAt` writes it: every gap that they lie in remembers it. */
-  replaced(words: Iterable<string>): void {
-    for (const word of words) for (const g of this.gaps) if (inGap(g, word.slice(0, word.indexOf(' '))) && !g.over?.includes(word)) { g.over = [...g.over ?? [], word]; this.dirty.seen = true; }
+  private replaced(all: string[]): void {
+    for (const g of this.gaps) {
+      const here = all.filter((word) => inGap(g, word.slice(0, word.indexOf(' ')))); if (!here.length || (here.length === 1 && g.over?.includes(here[0]))) continue;
+      if (here.length === 1) { g.over ??= []; g.over.push(here[0]); this.dirty.seen = true; continue; }              // one by one, as changes come in: no set is made for each
+      const over = new Set([...g.over ?? [], ...here]); if (over.size > (g.over?.length ?? 0)) { g.over = [...over]; this.dirty.seen = true; }
+    }
   }
   /** Every change up to these stamps has been taken in, device by device, but for `gaps`. */
   saw(theirs: Iterable<[string, Stamp]>, gaps: Gap[] = []): void {
     this.dirty.seen = true;
     for (const g of gaps) { const own = this.gaps.find((x) => x.id === g.id && x.d === g.d); if (own) { own.to ??= g.to; if (g.over) own.over = [...new Set([...own.over ?? [], ...g.over])]; } else if (g.d !== this.device) this.gaps.push(structuredClone(g)); }
+    if (gaps.length) this.learn();
     for (const [d, at] of theirs) { for (const m of [this.seen, this.floor]) if (at > (m.get(d) ?? '')) m.set(d, at); this.last = Math.max(this.last, timeOf(at)); }
   }
 

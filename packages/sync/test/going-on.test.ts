@@ -134,11 +134,15 @@ test('words that were replaced stay replaced for both, also when the hole they w
 });
 /** One core under this tag, and what it holds as the text of p. */
 const coreOf = (tag: string) => { let t = 1_797_000_000_000 + parseInt(tag, 36) * 1000; const core = new Core(tag, () => (t += 1000)), merge = mergeOf(core, { size: 1 }); return { core, merge, put: (id: string, text: string) => core.commit('me', [{ ...(core.find(id) ?? { id, role: 'note', name: id, by: 'me', via: 'said' }), text } as never]), texts: () => { const now = (core.recs.get('p') as { text?: string } | undefined)?.text; return now === undefined ? [] : [now, ...core.versions('p', 'text').map((x) => x.v)]; } }; };
-test('words replaced while a snapshot was half read stay replaced when it is complete and a lost box still covers them (#102)', () => {
-  const a = coreOf('0000'), b = coreOf('0001'), c = coreOf('0002');
-  a.put('p', 'first'); a.put('q', 'q'); const [one, two] = a.merge.parts(); c.merge.lack('0:4', ['0000']); c.merge.join(one); c.merge.join(two);
-  b.merge.join(one); b.put('p', 'second'); b.merge.lack('0:4', ['0000']); b.merge.join(two); b.merge.lacking(['0:4']); assert.deepEqual(b.texts(), ['second']);
+test('words replaced while a snapshot was half read stay replaced, also when the one who wrote it down lacks a box that covers them (#102)', () => {
+  const a = coreOf('0000'), b = coreOf('0001'), c = coreOf('0002'); a.put('p', 'first'); a.put('q', 'q'); c.merge.lack('0:4', ['0000']); for (const x of a.merge.parts()) c.merge.join(x);
+  const [one, two] = c.merge.parts(); b.merge.join(one); b.put('p', 'second'); b.merge.join(two); assert.deepEqual([b.texts(), b.core.gaps.length], [['second'], 1]);
   for (const x of c.merge.parts()) b.merge.join(x); assert.deepEqual(b.texts(), ['second'], 'they do not come back here'); for (const x of b.merge.parts()) c.merge.join(x); assert.deepEqual(c.texts(), ['second'], 'and they go there');
+});
+test('words replaced while a snapshot was half read, whose next part then does not open, stay replaced on both (#102)', () => {
+  const a = coreOf('0000'), b = coreOf('0001'), d = coreOf('0003'); a.put('p', 'first'); a.put('q', 'q'); const [one] = a.merge.parts(); for (const x of a.merge.parts()) d.merge.join(x);
+  b.merge.join(one); b.put('p', 'second'); b.merge.lack('part:2', ['0000']);
+  for (const x of b.merge.parts()) d.merge.join(x); assert.deepEqual(d.texts(), ['second']); for (const x of d.merge.parts()) b.merge.join(x); assert.deepEqual(b.texts(), ['second']);
 });
 test('words of a lost box that a later change replaced stay replaced when that box is made good and another one still covers them (#102)', () => {
   const a = coreOf('0000'), b = coreOf('0001'), c = coreOf('0002'), d = coreOf('0003');

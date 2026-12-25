@@ -1,6 +1,6 @@
 // Numbers and secrets that never leave the phone, not even masked, and are not kept in plain words either.
 // A shape is looked for in the text as it was typed, and once more in runs that somebody spelled out: "4 8 2 1", "A B C P E", "nine eight four".
-import { around, listHere, UNSPACED, unread, words } from './beside.ts';
+import { around, byName, listHere, otherwiseNamed, UNSPACED, unread, words } from './beside.ts';
 import { Even } from './even.ts';
 import { hasLines, linesOf, type Plain, plainForm, withoutSign } from './plain.ts';
 import { latin } from '@vidura/core';
@@ -86,15 +86,16 @@ export function strange(text: string): { at: number; to: number }[] {
 }
 
 /** What is sealed in a sentence. A number that was said piece by piece ("A B C, D for Delhi, E, double one ...") is looked at once more in one piece, by the same shapes, and found where it was said. */
-export function sealed(text: string): SealedHit[] {
-  if (!hasLines(text)) return sealedIn(text, plainForm(text));
+/** `ours`: a line of a request that we wrote. Twelve things in a row are a list there. */
+export function sealed(text: string, ours = false): SealedHit[] {
+  if (!hasLines(text)) return sealedIn(text, plainForm(text), ours);
   // Once with the signs of a list passed over, and once with every figure where it stands: "4 9 0", and "2." on the next line. There only a row of figures counts.
-  const each = [...new Set(linesOf(text))].slice(0, 100), byLine = each.flatMap((l) => sealedIn(l, plainForm(l))).filter((h) => h.doubt && ['code', 'password', 'lock'].includes(h.kind));
+  const each = [...new Set(linesOf(text))].slice(0, 100), byLine = each.flatMap((l) => sealedIn(l, plainForm(l), ours)).filter((h) => h.doubt && ['code', 'password', 'lock'].includes(h.kind));
   // "Login", and under it a name and a word: how people write down a way in. The line under the name is asked about, and one that stands there alone too.
   const rows = linesOf(text).map(withoutSign), way = rows.length > 6 ? -1 : rows.findIndex((l) => LOGIN.test(l)), under = way < 0 ? [] : rows.slice(way + 1, way + 3).map((l) => l.trim()).filter((l) => l && l.split(/\s+/).length < 5 && wordsIn(l).some((w) => !around().has(w))).slice(-1); byLine.push(...under.map((t) => ({ kind: 'password' as const, text: t, doubt: true as const })));
-  const all = joined(text, [...byLine, ...sealedIn(text, plainForm(text, false, true)), ...sealedIn(text, plainForm(text)).filter((h) => !['code', 'password', 'lock'].includes(h.kind) || readDigits(plainForm(h.text).text) > 2)]); if (!all.some((h) => !h.doubt)) return all;
+  const all = joined(text, [...byLine, ...sealedIn(text, plainForm(text, false, true), ours), ...sealedIn(text, plainForm(text), ours).filter((h) => !['code', 'password', 'lock'].includes(h.kind) || readDigits(plainForm(h.text).text) > 2)]); if (!all.some((h) => !h.doubt)) return all;
   // In a list, "change the wifi password" stands above "buy milk". What only the next line made a secret is a guess, unless it looks like one by itself or was told to be one.
-  const lines = [...new Set(linesOf(text).map(withoutSign))].slice(0, 100), alone = lines.flatMap((l) => sealedIn(l, plainForm(l)).filter((h) => !h.doubt).map((h) => plainForm(h.text).text)), whole = plainForm(text).text;
+  const lines = [...new Set(linesOf(text).map(withoutSign))].slice(0, 100), alone = lines.flatMap((l) => sealedIn(l, plainForm(l), ours).filter((h) => !h.doubt).map((h) => plainForm(h.text).text)), whole = plainForm(text).text;
   // A line that is a number and little else: "4471", "it is four four". "Pay 1200 for school" says what its number is.
   const said = [...new Set(linesOf(text))].map((l) => plainForm(l).text).filter((l) => { const names = secretWords(l); return readDigits(l) > 0 && [...l.matchAll(/[\p{L}\p{M}]+/gu)].every((m) => ASIDE.has(m[0].toLowerCase()) || digitWord(m[0].toLowerCase()) || names.some((n) => m.index < n.to && m.index + m[0].length > n.at)); }).map((l) => (ascii(l).match(/\d+|[\p{L}\p{M}]+/gu) ?? []).filter((w) => /\d/.test(w) || digitWord(w.toLowerCase())));
   const there = ascii(all.map((h) => plainForm(h.text).text).join(' ')), counted = said.flat().filter((w) => there.includes(w)).reduce((n, w) => n + readDigits(w), 0);
@@ -119,12 +120,12 @@ function joined(text: string, hits: SealedHit[]): SealedHit[] {
 const TELLS = /(?:[:=]|(?<!\p{L})(?:is|are|was|hai|es|é|è|est|ist|lautet|to|jest|är|er|on|adalah|ni|है|हैं|আছে|ہے))\s*$/iu;
 /** How many digits can be read in it, in figures or in words. */
 const readDigits = (s: string): number => (ascii(s).match(/\d/g)?.length ?? 0) + (s.match(/[\p{L}\p{M}]+/gu) ?? []).reduce((n, w) => n + (digitWord(w.toLowerCase()) ? (tens(w.toLowerCase()) ? 2 : 1) : 0), 0);
-function sealedIn(text: string, plain: Plain): SealedHit[] {
-  const hit = found(plain.text); if (plain.text === text) return hit;
+function sealedIn(text: string, plain: Plain, ours: boolean): SealedHit[] {
+  const hit = found(plain.text, ours); if (plain.text === text) return hit;
   // What was found in the plain form is given back as it was typed, at every place where it stands.
   return hit.flatMap((h) => { const all = new Set<string>(); for (let i = plain.text.indexOf(h.text); i >= 0; i = plain.text.indexOf(h.text, i + h.text.length)) all.add(plain.typed(i, i + h.text.length)); return [...all].map((t) => ({ ...h, text: t, ...(h.as || t !== h.text ? { as: h.as ?? h.text } : {}) })); });
 }
-function found(typed: string): SealedHit[] {
+function found(typed: string, ours: boolean): SealedHit[] {
   const hit = shapes(typed);
   for (const x of besideTheWord(typed)) if (!hit.some((h) => h.text.includes(x) || x.includes(h.text))) hit.push({ kind: 'password', text: x });
   // A page of single letters is no number, and nobody waits for it to be read in every way there is.
@@ -146,6 +147,11 @@ function found(typed: string): SealedHit[] {
     // Two rows that lie over each other are one.
     let { at, to } = u, sure = !!u.sure; for (const h of hit) { const i = typed.indexOf(h.text, Math.max(0, at - h.text.length)); if (i >= 0 && i < to && i + h.text.length > at) { sure ||= !h.doubt; at = Math.min(at, i); to = Math.max(to, i + h.text.length); } }
     const x = typed.slice(at, to); if (hit.some((h) => h.text.includes(x))) continue; for (let i = hit.length - 1; i >= 0; i--) if (x.includes(hit[i].text)) hit.splice(i, 1); hit.push({ kind: 'code', text: x, ...(sure ? {} : { doubt: true as const }) });
+  }
+  // The words of a wallet, a memorable word, the answer to a secret question: whole, and with whatever was found in them.
+  for (const u of byName(own(typed), ours)) {
+    let { at, to } = u, sure = false; for (const h of hit) { const i = typed.indexOf(h.text, Math.max(0, at - h.text.length)); if (i >= 0 && i < to && i + h.text.length > at) { sure ||= !h.doubt; at = Math.min(at, i); to = Math.max(to, i + h.text.length); } }
+    const x = typed.slice(at, to); if (hit.some((h) => h.text.includes(x))) continue; for (let i = hit.length - 1; i >= 0; i--) if (x.includes(hit[i].text)) hit.splice(i, 1); hit.push({ kind: 'password', text: x, ...(sure ? {} : { doubt: true as const }) });
   }
   // A thing with a lock keeps its place under Sealed, whoever found the number.
   if (hit.some((h) => h.kind === 'lock' || h.kind === 'code') && hit.every((h) => h.kind === 'lock' || h.kind === 'code') && opensALock(typed)) return hit.map((h) => ({ ...h, kind: 'lock' as const }));
@@ -246,8 +252,8 @@ function shapes(typed: string): SealedHit[] {
 }
 const wordsIn = (s: string): string[] => ascii(s).toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
 /** What is a secret in it once the person has looked at `cleared`, touched "No, go on", and so said that this one sentence holds none. What is certain stays one, whatever was touched. So does every word that did not stand before their eyes. */
-export function secret(text: string, cleared?: string): SealedHit[] {
-  const hit = sealed(text); if (cleared === undefined || hit.some((h) => !h.doubt)) return hit;
+export function secret(text: string, cleared?: string, ours = false): SealedHit[] {
+  const hit = sealed(text, ours); if (cleared === undefined || hit.some((h) => !h.doubt)) return hit;
   const seen = new Set(wordsIn(cleared)); return hit.filter((h) => !wordsIn(h.text).every((w) => seen.has(w) || STANDS.test(w.toUpperCase())));
 }
 /** A part of a sentence, and whether it is what may be the secret. */
@@ -279,4 +285,4 @@ export function blank(text: string, cleared?: string): string {
 }
 const HOLE = '•••';
 /** Does it name a secret, or something that has one, while the words of an ordinary sentence are not here yet (beside.ts)? Then nobody can tell the one from the other. */
-export const lacksList = (text: string): boolean => !listHere() && (secretWords(text).length > 0 || holderWords(text).length > 0 || [SECRET_WORD, SPELLED_OUT, GIVEN, NET].some((re) => text.search(re) >= 0));
+export const lacksList = (text: string, ours = false): boolean => !listHere() && (otherwiseNamed(text, ours) || secretWords(text).length > 0 || holderWords(text).length > 0 || [SECRET_WORD, SPELLED_OUT, GIVEN, NET].some((re) => text.search(re) >= 0));

@@ -63,6 +63,11 @@ const started = async () => { const t = new Town(), phone = await t.device(); aw
 /** The same with a paper key, without which no second device is let in. */
 const ready = async () => { const { t, phone } = await started(), paper = await onPaper(phone); return { t, phone, paper }; };
 
+test('an app that wakes while its vault is given a place asks once, and may ask again after a failure', async () => {
+  const t = new Town(), phone = await t.device(), code = t.server.invite(), twice = () => Promise.allSettled([phone.account.begin(code), phone.account.begin(code)]), asked = () => t.wire.filter((x) => x.call === 'begin').length;
+  t.dead = (c) => c === 'begin'; assert.deepEqual((await twice()).map((x) => x.status), ['rejected', 'rejected']); assert.equal(asked(), 1);
+  t.dead = null; assert.deepEqual((await twice()).map((x) => x.status), ['fulfilled', 'fulfilled']); assert.equal(asked(), 2); assert.ok(phone.account.vault);
+});
 test('a vault starts with one device, offline, and is sent whole when there is a server', async () => {
   const t = new Town(), phone = await t.device();
   phone.say('Paid 600 for dinner'); await phone.sync.round(); assert.equal(t.wire.length, 0); assert.equal(phone.account.vault, null); assert.ok(phone.account.alone);

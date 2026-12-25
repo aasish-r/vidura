@@ -149,9 +149,12 @@ async function answered(said: string, h: Hands): Promise<Answer> {
   const yn = h.me.asks; if (yn && (yn.old ? SURELY : YES).test(text)) return { ...await settle(yn.yes, yn.said, h, h.me.askedChange), keep, answers: true };
   if (yn?.no && NOPE.test(text)) { const of = yn.yes.key === 'right' ? yn.yes.deeds?.[0]?.dose : undefined; return { ...await settle(yn.no, yn.said, h, h.me.askedChange), keep, answers: true, ...(of ? { line: say('notRinging', { thing: cap(of) }, plainVoice(voiceFor(h.me.address, yn.said))) } : {}) }; }
   if (h.me.where && saysPlace(text, h.me.where.all.map((x) => x.name)) && !h.me.noting && here?.tier !== 'command' && isRequest(text)) { const a = await (await import('./by-place-turn.ts')).whenThere(text, h, v, keep, { commit, turn, ask }); if (a) return a; }
-  if (asked?.need === 'time') { const a = await atWhatTime(text, asked, h, v, keep); if (a) return asked.wished ? thenMore(asked.wished, a, v, h.me.today) : a; }
   // "Which day?" "Friday 5 pm." "Christmas." "In 3 days."
-  if (asked?.need === 'day' && !h.me.noting && text.split(/\s+/).length <= 8) { const when = await dayTyped(text, asked.deed, h); if (when) return { answers: true, ...await commit([chosen({ ...asked.deed, when })], h, v, keep, []) }; }
+  // An hour that is over cannot be meant, so the day is asked once more. "When shall I remind you?" "Tomorrow at 6 pm": the day counts as well as the hour.
+  if ((asked?.need === 'day' || (asked?.need === 'time' && !asked.deed.dose && !asked.deed.repeat)) && !h.me.noting && text.split(/\s+/).length <= 8) { const when = await dayTyped(text, asked.deed, h), day = asked.need === 'day'; if (when === 'over') { if (day) { const q = ask(asked, v, nothing(keep)); return { answers: true, ...q, question: { ...q.question!, options: daysFor(asked.deed, h, v) } }; } }
+    else if (when?.at && asked.need === 'time') { const a: Answer = { answers: true, ...await filed([{ ...asked.deed, when }], asked, h, plainVoice(v), keep, asked.filed ? h.me.askedChange : undefined) }; return asked.wished ? thenMore(asked.wished, a, v, h.me.today) : a; }
+    else if (when && day) return { answers: true, ...await commit([chosen({ ...asked.deed, when })], h, v, keep, []) }; }
+  if (asked?.need === 'time') { const a = await atWhatTime(text, asked, h, v, keep); if (a) return asked.wished ? thenMore(asked.wished, a, v, h.me.today) : a; }
   const more = asked && asked.need !== 'what' && asked.need !== 'time' && asked.need !== 'many' && asked.need !== 'wish' && isRequest(text) && fillIn(asked.need === 'day' && /^[^,;?]*\d[^,;?]*$/.test(text) && text.length < 30 ? (await daysSaid()).dateAlone(text.replace(/[.!]+$/, ''), h.me.today) ?? text : text, asked, h); if (more) { const { among, ...money } = (more.money ?? {}) as Parsed, deed = among ? { ...more, money } : more; return { ...among ? { ...nothing(keep), state: 'asking' as const, question: whichMoney(deed, among, h, v) } : await commit([chosen(deed)], h, v, keep, []), answers: true }; }
   if (here?.tier === 'command' && !wants(text, h.me)) {
     if (here.address !== undefined) return { ...await commit([{ do: 'address', what: here.address, when: {} }], h, { ...v, address: here.address }, keep, []), address: here.address };
@@ -332,12 +335,12 @@ async function dayLeftOut(x: Act, said: string, h: Hands): Promise<Pick<Read, 'l
   return (await import('./left-behind.ts')).whenUnread(said, x.what, whenLeft) ? { lost: true } : undefined;
 }
 /** The answer to "Which day?", read by the rules that read a day in a sentence: it is put behind a name that nobody has, and only where that name is all that is left was it a day and nothing else. An hour beside it takes the place of the one that was said, but for a medicine, whose hour is asked by itself. */
-async function dayTyped(text: string, d: Deed, h: Hands): Promise<Deed['when'] | undefined> {
+async function dayTyped(text: string, d: Deed, h: Hands): Promise<Deed['when'] | 'over' | undefined> {
   const t = text.replace(/[.!]+$/, '').replace(/,? (?:please|thanks)$/i, '').replace(/^on (?=\S)/i, ''), iso = resolveDay(t, h.me.today)?.day === t, hour = !iso && !/^\d{1,2}[/.-]\d{1,2}(?:[/.-]\d{2,4})?$/.test(t) && hoursIn(t).length > 0, of = 'Zed'; if (saysNo(t)) return undefined;
   let a: Act | undefined;
   for (const on of iso ? [] : ['', 'on ']) { const s = `Remind me to call ${of} ${on}${t}${hour ? '' : ' at 5 pm'}`, r = await withWhen(readHere(s, { today: h.me.today, open: [], medicines: [], names: [of] }), s, h), x = r?.acts[0]; if (r && !r.lost && !r.dates && !r.over && r.acts.length === 1 && x?.day && !x.repeat && !x.until && x.what.toLowerCase() === `call ${of}`.toLowerCase()) { a = x; break; } }
   if (!iso && !a) return undefined; const got = resolveWhen({ ...act('task', { ...a, ...(iso ? { day: t } : {}) }), ...(hour ? {} : { time: '' }) } as Act, { today: h.me.today, now: h.me.now, said: t }).when; if (!got.day || got.day < h.me.today || (hour && d.dose)) return undefined;
-  const { week, month: _, ...rest } = d.when, day = week && got.day < week && resolveDay(t.toLowerCase().split(' ')[0], h.me.today) ? addDays(week, (dow(got.day) + 6) % 7) : got.day, at = got.at ?? (got.part ? undefined : rest.at); if (at && `${day}T${at}` <= h.me.now) return undefined;
+  const { week, month: _, ...rest } = d.when, day = week && got.day < week && resolveDay(t.toLowerCase().split(' ')[0], h.me.today) ? addDays(week, (dow(got.day) + 6) % 7) : got.day, at = got.at ?? (got.part ? undefined : rest.at); if (at && `${day}T${at}` <= h.me.now) return 'over';
   return got.at || got.part ? { ...rest, at: undefined, part: undefined, ...got, day } : { ...rest, day };
 }
 const CLOCK_AT = /^\d\d:\d\d$/;

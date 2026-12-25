@@ -381,7 +381,7 @@ const BETWEEN = /^(?:undo(?: (?:that|it|this))?|take (?:that|it) back|no|nope|na
 /** Which button they typed. Its whole words, or the words it begins with where no other one begins so ("instead", "as well"). What needs a page, a place or a finger is only tapped. */
 function typedAt(text: string, h: Happening, r: Reply): Option | undefined {
   const plain = (x: string) => x.normalize('NFC').toLowerCase().replace(/[’]/g, "'").replace(/[.!, ]+/g, ' ').trim(), t = plain(text), all = r.state === 'asking' && r.sealedKind === undefined && !r.weigh ? ((r.question?.options ?? []) as Option[]) : [], one = (of: Option[]) => (of.length === 1 && !beyond(of[0]) && !of[0].care && !of[0].todays && of[0].key !== 'here' ? of[0] : undefined); if (!t || t.length > 80 || !h.text) return undefined;
-  if (/^(?:leave it|never ?mind|rehne do|chhodo)$/.test(t)) return one(all.filter((x) => x.key === 'leave'));
+  if (/^(?:leave it|never ?mind|rehne do|chhodo)$/.test(t)) return one(all.filter((x) => x.key === (all.some((y) => y.key === 'leave') ? 'leave' : 'none')));
   const whole = all.filter((x) => plain(x.label) === t); return whole.length ? one(whole) : /^(?:instead|as well|only today)$/.test(t) ? one(all.filter((x) => plain(x.label).startsWith(`${t} `))) : undefined;
 }
 function askedBy(c: Ctx, id: Id): AskedBy | undefined {

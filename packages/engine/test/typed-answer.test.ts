@@ -57,3 +57,10 @@ test('"Shall I ask you for it once a week?" hears a day with a part of the day o
   }
   for (const typed of ['every Sunday I go to Amma', 'Sunday morning was good', 'Lunch 400', 'morning', 'Monday and Thursday morning', 'yes, but not in the morning']) { const l = await life(); await l.say('I want to track my health'); await l.say('My weight'); await l.say('72.4 kg'); await l.say(typed); assert.deepEqual(l.e.store.things('rhythm').map((x) => x.name), [], typed); }
 });
+test('"When shall I remind you?" keeps the day that is typed beside the hour', async () => {
+  for (const [typed, day] of [['tomorrow at 6 pm', '2026-12-24T18:00'], ['Friday 6 pm', '2026-12-25T18:00'], ['Christmas at 9 am', '2026-12-25T09:00'], ['6 pm', '2026-12-23T18:00'], ['today at 6 pm', '2026-12-23T18:00']] as const) { const l = await life(), q = await l.say('Remind me to call Asha'); await l.say(typed); assert.deepEqual([l.at(), await l.open(q.id)], [[day], false], typed); }
+  const l = await life(), q = await l.say('Remind me to call Asha'); await l.say('Leave it'); assert.equal(await l.open(q.id), false);
+});
+test('an hour that is over is no answer: the day is asked again, and nothing else is made of the words', async () => {
+  const l = await life(); await l.say(ASHA); const t = await l.say('today at 2 pm'); assert.deepEqual([t.state, t.question?.text, l.at()], ['asking', 'Which day, for calling Asha on her birthday?', []]); await l.say('Friday'); assert.deepEqual(l.at(), ['2026-12-25T17:00']);
+});

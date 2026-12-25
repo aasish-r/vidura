@@ -9,7 +9,7 @@ import { resolveDay } from './days.ts';
 import type { Answer, Hands, Me, Option, Pending } from './hands.ts';
 import { say, type Voice, voiceFor } from './lines.ts';
 import { blank, Mask } from './mask.ts';
-import { reminds } from './remind.ts';
+import { reminds, saysLength } from './remind.ts';
 import { mealed, mealPart, plain as plainWords } from './meals.ts';
 import { otherName, partSaid } from './which.ts';
 import { doseIn, ERRAND, namedIn, namesOne, NOT_TO_TAKE, onlyNow, saysMedicine, SHOP, timesADay } from './medicine.ts';
@@ -21,12 +21,12 @@ import { ownerOf } from './alike.ts';
 import { ofOwner, owned } from './whose.ts';
 import { isMeasure } from './amount.ts';
 import { JOINED } from './shapes.ts';
-import { askTime, atHour, atHours, carryOut, chosen, commit, daysSaid, daysWords, does, eachStep, filed, gate, howOften, namesOf, NO_HOURS, none, nothing, stops, tablet, TABLETS, whichTablet, withoutHour } from './turn.ts';
+import { askTime, atHour, atHours, carryOut, chosen, commit, daysSaid, daysWords, does, eachStep, filed, gate, howOften, namesOf, nearRules, NO_HOURS, none, nothing, stops, tablet, TABLETS, whichTablet, withoutHour } from './turn.ts';
 
 export async function drugAlone(text: string, h: Hands): Promise<Answer | undefined> {
   const me = h.me, meds = me.medicines ?? [];
   const move = await moveAlone(text, h) ?? await stopAlone(text, h); if (move) return move;
-  const { takenApart, withoutAsking } = await gate(), bare = withoutAsking(text), s = mealed(plainWords(bare)); if (ERRAND.test(s) || SHOP.test(s) || NOT_TO_TAKE.test(s) || tablet(text, me) === 'device') return undefined;
+  const { takenApart, withoutAsking } = await gate(), said = text; if (saysLength(text)) text = await (await nearRules())?.soonDose(text, me) ?? text; const bare = withoutAsking(text), s = mealed(plainWords(bare)); if (ERRAND.test(s) || SHOP.test(s) || NOT_TO_TAKE.test(s) || tablet(text, me) === 'device') return undefined;
   const each = /[,;.] | (?:and|aur) /i.test(bare) ? (await import('./own-words.ts')).dosesEach(bare, (x) => {
     const p = takenApart(x, me.today, meds, namesOf(me)), d = p.refused === 'none' ? dosesAlone(p.rest, meds, namesOf(me)) ?? dosesAlone(`remind me ${p.rest}`, meds, namesOf(me)) : undefined;
     if (p.last || p.step || p.often || p.once || timesADay(p.rest)) return undefined;   // a course, "three times a day": there is no room for it here, so it is asked and never cut
@@ -35,8 +35,8 @@ export async function drugAlone(text: string, h: Hands): Promise<Answer | undefi
   if (each) return carryOut({ acts: each, unsure: 'none' } as Reading, text, h, new Mask(me), voiceFor(me.address, text), blank(text), []);
   const g = takenApart(text, me.today, meds, namesOf(me)); if (OVER.test(mealed(plainWords(g.rest)))) return undefined; const timed = !!(g.step || hoursSaid(bare).length || partSaid(g.rest) || mealPart(g.rest) || timesADay(g.rest)); if (!timed && !reminds(text)) return undefined;
   // A no files nothing and offers nothing. That nothing rings is said, because silence could be a tablet somebody waits for.
-  if (g.refused === 'all') return { ...nothing(blank(text)), state: 'done', line: asBefore(text, h) };
-  return aboutDose(text, h, g);
+  if (g.refused === 'all') return { ...nothing(blank(said)), state: 'done', line: asBefore(text, h) };
+  const a = await aboutDose(text, h, g); return text === said ? a : { ...a, keep: blank(said) };   // the words stay as they were said
 }
 /** "Move my BP tablet to 8 am": one medicine on record, one hour, and not a word more. Anything else goes on to the question about what was not understood. */
 const MOVES = /^(?:please |pls |can you |could you )*(?:move|shift|change|push|reschedule|mueve|cambia|pasa)(?!\p{L})|(?<!\p{L})(?:shift kar(?:o| do| dena)|badal do|kar do|kardo|kar dena)$/iu;

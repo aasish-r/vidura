@@ -103,7 +103,7 @@ function done(deeds: Deed[], h: Speaker, v: Voice, untold?: string): string {
     case 'lend': return who ? say('owedToYou', { who: cap(who), amount }, v) : say('owedToYouBare', { amount }, v);
     case 'borrow': return d.part && who ? say('partTheirs', { who: cap(who), amount }, v) : who ? say('youOwe', { who: cap(who), amount }, v) : say('youOweBare', { amount }, v);
     case 'task': case 'event': {
-      const thing = cap([(d.dose || d.what).trim(), amount].filter(Boolean).join(', '));                 // "The electricity bill, ₹1,814": a sum that was said is said again
+      const thing = cap([(d.dose || d.what).trim(), amount, d.work?.text ?? ''].filter(Boolean).join(', '));                 // "The electricity bill, ₹1,814": a sum that was said is said again
       if (d.when.at && hasDays(d)) return say('thingOn', { thing, days: daysText(d, h, v), time: h.f.clock(d.when.at) }, v);
       if (d.dose && !d.repeat && !d.days && d.when.day && d.when.at) return say('onceDose', { thing, when }, v);
       if (d.dose && d.repeat === 'daily' && d.when.at) return say('tablet', { thing, time: h.f.clock(d.when.at) }, v);

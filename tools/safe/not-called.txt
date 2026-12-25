@@ -18,7 +18,6 @@ packages/assistant/src/guess.ts intact: the sealed guess has no page yet, #128
 packages/assistant/src/guess.ts mayOffer: the sealed guess has no page yet, #128
 packages/assistant/src/guess.ts stillAsk: the sealed guess has no page yet, #128
 packages/core/src/coach.ts choose: the coach judges a step and does not choose the next one yet, #128
-apps/web/src/parts/words.tsx Segmented: its place is "who sees it" on a kept record, which comes with sharing, #128
 packages/core/src/futures.ts agreed: sharing with somebody else is not in the app yet, #128
 packages/core/src/store.ts Store.wire: sharing with somebody else is not in the app yet, #128
 packages/crypto/src/shared.ts rotate: sharing with somebody else is not in the app yet, #128
@@ -70,5 +69,4 @@ workers/vault/src/vault.ts Vault: Cloudflare starts it, named in wrangler.jsonc
 # Issue 142: what rests is cut in parts. Each of these goes with its cut, and all of them with the file before the issue is closed.
 packages/core/src/resting.ts MAIL_RESTS: its cut comes with the offers and the list of what is read, #142
 packages/core/src/resting.ts PAPERS_REST: its cut comes with files that are only kept, #142
-packages/core/src/resting.ts DANGER_RESTS: C2 asks it on build/resting-danger, #142
 packages/core/src/resting.ts TIME_RESTS: its cut comes with the pages of Track, #142

@@ -25,4 +25,4 @@
 Held by: `packages/engine/test/plan-money.test.ts` "stands with the project, is corrected and taken back"
 Held by: `packages/engine/test/plan-money.test.ts` "a sum that belongs to no plan is a note"
 Held by: `packages/engine/test/plan-money.test.ts` "a dose beside money is never lost in it"
-Held by: `packages/engine/test/old-entries.test.ts` "it is handed out"
+Held by: `packages/engine/test/old-entries.test.ts` "it can be forgotten, on both devices"

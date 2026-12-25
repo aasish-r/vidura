@@ -123,6 +123,10 @@ export interface Hands {
   givesWay(id: Id): Promise<string>;
   look(q: Query): Promise<Looked>;
   /** What stands against giving or eating this. */
+  /** Shows their days before and after it, with nothing saved. False: this is no matter for that, and it is answered as before. */
+  ahead?(asks: { name: string; minutes?: number; due?: Day; at?: { start: Wall; minutes: number }[]; about?: Id }[]): Promise<boolean>;
+  /** What is promised for a day up to this one, the nearest first. */
+  due?(until: Day): Promise<{ name: string; day: Day }[]>;
   never?(q: Query, how?: 'task' | 'unread' | 'own'): MustNot | undefined;
   /** Was it asked before whether the reminders for these end, because somebody died? It is asked once. */
   askedEnd?(ids: Id[]): boolean;
@@ -158,7 +162,7 @@ export interface Answer {
   /** For a choice: which way leads, and the costs on each side, the one that matters most first. */
   order?: { lead: string; yes: string[]; no: string[]; quote?: Id };
   show?: string[];               // ids of the found lines to draw under an answer
-  opens?: Opens | 'whatNow' | 'planned'; address?: string;
+  opens?: Opens | 'whatNow' | 'planned' | 'ahead'; address?: string;
   sent: Sent[];                                                                           // word for word what left this phone, as far as the turn knows. The engine keeps its own list
   uses: Id[];                    // records whose words went with it
   wish?: Wish;                   // something Vidura cannot do yet and would be right to do one day. It may be offered to the people who make it

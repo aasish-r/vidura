@@ -60,7 +60,11 @@ export function named(c: Ctx, words: string, among: 'open' | 'entry' | 'known'):
     const p = pick(s, words, all); if (!('many' in p)) return 'one' in p ? [p.one] : [];
     const head = p.many.filter((t) => fold(t.name.split(':')[0]) === terms(words).map(fold).join(' ')); return head.length === 1 ? head : p.many;   // "the review" is "Review: Q4 plan", and not every thing with a review in it
   };
-  if (among === 'known') return choose(s.things().filter((t) => (t.role === 'known' || t.role === 'note') && t.state !== 'dropped' && !t.sealed)).map((t) => ({ id: t.id, name: t.name }));
+  if (among === 'known') {
+    // Two facts in the same words are told apart by whom they are about, and what was said decides between them. What is forgotten does not come back, so no two of them may look alike.
+    const all = choose(s.things().filter((t) => (t.role === 'known' || t.role === 'note') && t.state !== 'dropped' && !t.sealed)).map((t) => ({ ...t, name: called(c, t) })), fits = all.length > 1 ? choose(all) : all;
+    return (fits.length ? fits : all).map((t, _, of) => ({ id: t.id, name: t.name, ...(t.made && of.some((x) => x !== t && x.name === t.name) ? note(livedOn(c.w, t.made)) : {}) }));
+  }
   if (among === 'entry') {
     const hs = s.between(addDays(c.today, -60), c.today).filter((h) => h.act === 'do' && h.state === 'done' && nameOf(s, h)).reverse(); return choose(hs.map((h) => asThing(h.id, nameOf(s, h)))).slice(0, 5).map((t) => ({ id: t.id, name: t.name, ...note((s.get(t.id) as Happening | undefined)?.when.day) }));
   }

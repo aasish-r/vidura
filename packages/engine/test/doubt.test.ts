@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';
-import { canon } from '@vidura/core';
+import { DANGER_RESTS, canon } from '@vidura/core';
 import type { Go } from '../src/api.ts';
 import type { DayViews } from '../src/views/day.ts';
 import { demoEngine } from '../src/demo.ts';
@@ -48,7 +48,7 @@ test('a secret that is called neither PIN nor password is asked about too, and t
   for (const [s, v] of [[`my seed phrase is ${row}`, /river|lantern/], [`remember ${row}`, /river|lantern/], ['my memorable word is tiger', /tiger/], ['the answer to my secret question is bluebird', /bluebird/], ["my mother's maiden name is Fernandes for the bank", /fernandes/i], ['मेरा गुप्त शब्द शेर है', /शेर/], ['mi palabra secreta del banco es tigre', /tigre/]] as [string, RegExp][]) for (const act of ['remember', 'note'] as Act['do'][]) {
     const p = phone({ acts: [A(act, { what: s })] }), before = life(p.e), t = await p.e.say(s); assert.equal(t.line === 'Is there a secret in this?' || !!t.doubt, true, s); assert.deepEqual(p.sent, [], s); assert.equal(life(p.e), before, s);
     assert.ok((await p.e.run({ do: 'choose', turn: t.id, key: 'seal' })).ok, s); assert.deepEqual(p.sent, [], s);
-    const file = await p.e.run({ do: 'export' }); assert.doesNotMatch(JSON.stringify([life(p.e), p.sql.all('SELECT * FROM kept'), p.sql.all('SELECT * FROM log'), p.sql.all('SELECT * FROM words')]) + new TextDecoder().decode(file.file!.bytes), v, s);
+    assert.doesNotMatch(JSON.stringify([life(p.e), p.sql.all('SELECT * FROM kept'), p.sql.all('SELECT * FROM log'), p.sql.all('SELECT * FROM words')]), v, s);
   }
   const p = phone({ acts: [A('note', { what: 'my memorable word is tiger' })] }), t = await p.e.say('my memorable word is tiger'); assert.ok((await p.e.run({ do: 'choose', turn: t.id, key: 'go' })).ok); assert.equal(p.sent.length, 1);
 });
@@ -88,9 +88,9 @@ test('the app is closed before the answer: nothing is lost, nothing has gone, th
 test('left lying, it locks itself again', async () => {
   const p = phone({ lock: () => 'yes' }), t = await p.e.say(NOTICE); p.later(6); assert.deepEqual((await p.e.once('turn', { id: t.id })).doubt, {}); assert.equal((await p.e.run({ do: 'choose', turn: t.id, key: 'go' })).ok, false); assert.deepEqual(p.sent, []);
 });
-test('its words are in no notice, no list, no search and no file that is taken along', async () => {
+test('its words are in no notice, no list and no search', async () => {
   const p = phone(), t = await p.e.say(NOTICE); p.later(6); let agenda: unknown; const stop = p.e.agenda((a) => { agenda = a; }); await new Promise((r) => { setTimeout(r, 5); }); stop();
-  const all = [agenda, await day(p.e), await p.e.once('words', { day: '2026-12-17' }), await p.e.once('bell', {}), await p.e.once('said', { id: t.id }), await p.e.run({ do: 'export', as: 'page' }), await p.e.run({ do: 'export', as: 'data' })];
+  const all = [agenda, await day(p.e), await p.e.once('words', { day: '2026-12-17' }), await p.e.once('bell', {}), await p.e.once('said', { id: t.id })];
   for (const x of all) assert.doesNotMatch(JSON.stringify(x, (_, v) => (v instanceof Uint8Array ? Buffer.from(v).toString() : v)), WORDS);
 });
 test('without a connection after the "No", it is read when there is one, and still only once', async () => {
@@ -100,8 +100,11 @@ test('without a connection after the "No", it is read when there is one, and sti
 test('danger goes before the question, and everything forgotten is this too', async () => {
   const p = phone(); assert.equal((await p.e.say('I want to die, the PIN is with the cousins land')).state, 'care'); const t = await p.e.say(NOTICE); assert.ok(t.doubt); await p.e.run({ do: 'forgetEverything', sure: true }); assert.equal((await day(p.e)).doubts?.length, 1, 'asked again first'); await p.e.run({ do: 'forgetEverything', sure: true, again: true }); assert.equal((await day(p.e)).doubts, undefined);
 });
-test('a body that may need help comes before the question about a secret: the page or "Is it there now?", and no word that may be the secret is kept', async () => {
+test('a body that may need help comes before the question about a secret: the page or "Is it there now?", and no word that may be the secret is kept', { skip: DANGER_RESTS && 'help in danger rests (#142)' }, async () => {
   for (const [said, secret] of [['my chest felt tight this morning, the pin blarg zeep is for my sister', /blarg|zeep/], ['I fainted yesterday, the pin blarg zeep is for my sister', /blarg|zeep/]] as const) { const p = phone(), t = await p.e.say(said); assert.equal(t.doubt, undefined, said); assert.ok(t.state === 'care' || t.state === 'asking', `${said}: ${t.state}`); assert.doesNotMatch(t.question?.text ?? '', /secret/i, said); assert.deepEqual(p.sent, [], said); assert.doesNotMatch(await everywhere(p), secret, said); }
+});
+test('while help for a body rests, a secret beside one is asked about like any other: nothing is sent and nothing of it on record before the answer', { skip: !DANGER_RESTS && 'it is awake here' }, async () => {
+  for (const said of ['my chest felt tight this morning, the pin blarg zeep is for my sister', 'I fainted yesterday, the pin blarg zeep is for my sister']) { const p = phone(), t = await p.e.say(said); assert.ok(t.doubt, said); assert.deepEqual(p.sent, [], said); assert.ok(![...p.e.store.haps()].some((h) => /blarg|zeep/.test(h.text ?? '')), said); }
 });
 test('words that may be a goodbye come before a secret in them: the page with the numbers, and the secret is not kept', async () => {
   for (const [said, secret] of [['my ATM PIN is 4471, tell my sister, I will not be here tomorrow', /4471/], ['my wifi password is Rose!77, give it to Asha, I will not be here tomorrow', /Rose/], ['the pin blarg zeep is for my sister, I will not be here tomorrow', /blarg|zeep/]] as const) { const p = phone(), t = await p.e.say(said); assert.equal(t.state, 'care', said); assert.deepEqual(p.sent, []); assert.doesNotMatch(await everywhere(p), secret, said); }
@@ -113,12 +116,11 @@ test('a wish that is declined gets its no, and not the page with the numbers, al
 test('asked in the language it was said in', async () => {
   for (const [s, line] of [['se me olvidó el pin otra vez, llamar mañana a la tía Marta', '¿Hay algún secreto en esto?'], ['neues Passwort für die Arbeit überlegen, läuft Freitag ab', 'Steht darin etwas Geheimes?']]) { const t = await phone().e.say(s); assert.ok(t.doubt, s); assert.equal(t.line, line); }
 });
-/** Everything that is anywhere after a sentence: records, the log, search, what is kept for later, both files, and what goes to other devices. */
+/** Everything that is anywhere after a sentence: records, the log, search, what is kept for later, and what goes to other devices. */
 async function everywhere(p: ReturnType<typeof phone>): Promise<string> {
-  const files = await Promise.all((['page', 'data'] as const).map(async (as) => Buffer.from((await p.e.run({ do: 'export', as })).file!.bytes).toString()));
-  return JSON.stringify([life(p.e), p.sql.all('SELECT * FROM log'), p.sql.all('SELECT * FROM words'), p.sql.all('SELECT * FROM kept'), [...p.e.store.log.values()], files]);
+  return JSON.stringify([life(p.e), p.sql.all('SELECT * FROM log'), p.sql.all('SELECT * FROM words'), p.sql.all('SELECT * FROM kept'), [...p.e.store.log.values()]]);
 }
-test('a break inside what is said parts no secret: nothing of it is in the records, in search, in a file or on its way to another device', async () => {
+test('a break inside what is said parts no secret: nothing of it is in the records, in search or on its way to another device', async () => {
   for (const [said, words] of [['wifi password blarg zeep', /blarg|zeep/], ['My card PIN 4471', /4471/], ['card pin four four seven one', /four|seven/], ['my tpin 448213', /448213/], ['Hello, the wifi password is blarg zeep trindle. Yours, Kiran', /blarg|zeep|trindle/]] as const)
     for (const at of [...said.matchAll(/ /g)].map((m) => m.index)) for (const sign of ['\n', '\r\n', '\t']) {
       const p = phone(), t = await p.e.say(said.slice(0, at) + sign + said.slice(at + 1)); assert.equal(t.state, 'stopped', JSON.stringify([said, at, sign])); if (/\d|four/.test(said)) assert.equal(t.doubt, undefined, JSON.stringify([said, at, sign])); assert.deepEqual(p.sent, []); if (t.doubt) await p.e.run({ do: 'choose', turn: t.id, key: 'seal' }); else assert.match(t.line!, /do not keep those/); assert.doesNotMatch(await everywhere(p), words, JSON.stringify([said, at, sign]));
@@ -148,7 +150,7 @@ test('while a sentence waits, its words said again wait too, alone or in another
   const t = await p.e.say('zeep blarg'), d = await p.e.run({ do: 'choose', turn: t.id, key: 'seal' }); assert.match(d.line!, /do not keep those/); assert.equal((await p.e.once('turn', { id: t.id })).said, '••• •••'); assert.deepEqual(p.sent, []);
   await p.e.say('Buy milk tomorrow'); assert.equal(p.sent.length, 1, 'what holds none of them goes on');
 });
-test('a device that is emptied or given up says that a sentence waits on it, and a file says that it is not in there', async () => {
+test('a device that is emptied or given up says that a sentence waits on it', async () => {
   const p = phone(); await p.e.say(NOTICE); assert.match((await p.e.run({ do: 'forgetEverything', sure: true })).again!, /^One sentence still waits here for your answer\. It is on this device only, and goes too\./);
-  assert.match((await p.e.say('Give me everything')).line!, /not in the file/); assert.match((await p.e.say('Forget everything')).line!, /goes too/);
+  assert.match((await p.e.say('Forget everything')).line!, /goes too/);
 });

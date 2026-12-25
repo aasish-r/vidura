@@ -1,4 +1,4 @@
-// What somebody saved before money, mail, health, the week's hours and help in danger left Vidura (#142, docs/kept.md) is theirs. It opens, comes along between devices, is shown and found, can be forgotten, and is handed out whole.
+// What somebody saved before money, mail, health, the week's hours and help in danger left Vidura (#142, docs/kept.md) is theirs. It opens, comes along between devices, is shown and found, and can be forgotten.
 // The records are written here as they lie in a vault, and never by a sentence: the roads that made them are gone, and the records are not.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -32,7 +32,7 @@ const OLD: { kind: string; word: string; at: string; recs: Rec[] }[] = [
   { kind: 'hours of a week', word: 'Screens', at: 'screen', recs: [line('screen', 'Screens', 'min', 'mean', 'time', 'time'), hap('t1', '', { act: 'reading', effects: reads('screen', 190, 'min'), via: 'read' })] },
   { kind: 'a sentence that was said in danger', word: 'cannot breathe', at: 's1', recs: [hap('s1', 'My father cannot breathe', { act: 'said', when: { day: D, start: `${D}T09:10` }, reply: { state: 'care' } })] },
 ];
-const ALL: Rec[] = [...UNDER, ...OLD.flatMap((o) => o.recs)], IDS = ALL.map((r) => r.id), FILES = ['paper1', 'report1'];
+const ALL: Rec[] = [...UNDER, ...OLD.flatMap((o) => o.recs)], IDS = ALL.map((r) => r.id);
 
 const at = Date.parse('2026-12-25T10:00:00+05:30');
 function device(old: boolean) {
@@ -40,7 +40,9 @@ function device(old: boolean) {
   let e = make(); if (old) e.change(() => e.store.commit(e.ctx().w.me, ALL.map((r) => ({ ...r, by: e.ctx().w.me, ...(isKnown(r) ? { about: e.ctx().w.me } : {}) }))));
   return { get e() { return e; }, async reopen() { await e.idle(); e.stop(); e = make(); await e.idle(); } };
 }
-const isKnown = (r: Rec): boolean => 'role' in r && r.role === 'known', text = async (e: Host, as: 'page' | 'data') => { const d = await e.run({ do: 'export', as }); assert.ok(d.file, d.line); return new TextDecoder().decode(d.file.bytes); };
+const isKnown = (r: Rec): boolean => 'role' in r && r.role === 'known';
+/** Everything a device holds, its log too: what is forgotten may stand nowhere. */
+const holds = (e: Host): string => JSON.stringify([e.store.snapshot(), [...e.store.log.values()]]);
 const missing = (e: Host): string[] => IDS.filter((id) => !e.store.get(id));
 
 test('it opens: every old entry is there after the app was closed, and none is set aside', async () => {
@@ -49,20 +51,16 @@ test('it opens: every old entry is there after the app was closed, and none is s
 test('it comes along: another device gets all of it, and keeps it when it is closed', async () => {
   const a = device(true), b = device(false); b.e.store.join(a.e.store.snapshot()); assert.deepEqual(missing(b.e), []); assert.equal(a.e.store.face(), b.e.store.face());
 });
-// What somebody said in danger never stood in a list or a search, so that nobody who holds the phone meets it. It is handed out with everything else.
+// What somebody said in danger never stood in a list or a search, so that nobody who holds the phone meets it. 
 for (const o of OLD.filter((x) => x.at !== 's1')) test(`it is found by its words: ${o.kind}`, async () => {
   const { e } = device(true), found = await e.once('find', { words: o.word }), ids = found.groups.flatMap((g) => g.rows.map((r) => r.id)), own = [o.at, ...o.recs.map((r) => r.id)]; assert.ok(ids.some((id) => own.includes(id)), `${o.word}: ${found.line}`);
 });
 for (const o of OLD) test(`it can be forgotten, on both devices: ${o.kind}`, async () => {
-  const a = device(true), b = device(false); b.e.store.join(a.e.store.snapshot()); const done = await a.e.run({ do: 'forget', id: o.at }); assert.notEqual(done.ok, false, done.line);
-  b.e.store.join(a.e.store.snapshot()); for (const x of [a.e, b.e]) assert.ok(!x.store.find(o.at) || o.at === 's1', 'it is gone'); for (const x of [a.e, b.e]) assert.ok(!(await text(x, 'data')).includes(o.word), `${o.word} stands nowhere any more`);
+  const a = device(true), b = device(false); b.e.store.join(a.e.store.snapshot()); for (const x of [a.e, b.e]) assert.ok(holds(x).includes(o.word), 'it is there first'); const done = await a.e.run({ do: 'forget', id: o.at }); assert.notEqual(done.ok, false, done.line);
+  b.e.store.join(a.e.store.snapshot()); for (const x of [a.e, b.e]) assert.ok(!x.store.find(o.at) || o.at === 's1', 'it is gone'); for (const x of [a.e, b.e]) assert.ok(!holds(x).includes(o.word), `${o.word} stands nowhere any more`);
 });
-test('a sentence that was said in danger is kept and in no search, as before (hush.ts); it is handed out with everything else', async () => {
+test('a sentence that was said in danger is kept and in no search, as before (hush.ts)', async () => {
   const { e } = device(true); assert.ok(e.store.get('s1')); assert.deepEqual((await e.once('find', { words: 'cannot breathe' })).groups, []);
-});
-test('it is handed out: every old entry is in both files of "Give me everything"', async () => {
-  const { e } = device(true), page = await text(e, 'page'), data = JSON.parse(await text(e, 'data')) as { records: { id: string }[] }, ids = new Set(data.records.map((r) => r.id));
-  for (const o of OLD) assert.ok(page.includes(o.word), `${o.kind} on the page`); assert.deepEqual(IDS.filter((id) => !ids.has(id)), []); assert.ok(FILES.every((id) => ids.has(id)));
 });
 test('a balance on record knows what was told before it, and nothing that came after', () => {
   const at = (id: string, day: string, start: string, more: Partial<Happening>): Happening => hap(id, id, { when: { day, start: `${day}T${start}` }, ...more }), of = (...recs: Rec[]) => { const { e } = device(false), me = e.ctx().w.me; e.change(() => e.store.commit(me, [...UNDER.filter((r) => r.id === 'account' || r.id === 'food'), at('r', D, '10:00', { act: 'reading', effects: reads('account', 5_000_000, INR) }), ...recs].map((r) => ({ ...r, by: me })))); return balance(e.store, e.store.thing('account'), '2026-12-25'); };

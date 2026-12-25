@@ -1,4 +1,4 @@
-// Notes, what is known, what an answer used, what leaves, and the two ways out.
+// Notes, what is known, what an answer used, what leaves, and the way out.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';
@@ -125,14 +125,14 @@ test('what leaves: the yes to a model is shown as it stands, and is taken back a
   assert.deepEqual(await at(createEngine({ clock: () => NOW * 60_000, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', relay: film })), ['Nothing goes before you say yes', true]);
 });
 
-// ---- the two ways out
-test('"Give me everything": two files made here. The page can be read by a person, the other holds every record and every file, and neither a sealed value', async () => {
-  const e = demoEngine({ seal: async () => {} }), t = await e.say('Give me everything'); assert.equal(t.leaving, 'export'); assert.match(t.line!, /readable by anyone who has them/); assert.match(t.line!, /except what is sealed/);
-  await e.run({ do: 'seal', kind: 'pan', value: 'AAAAA0000A' }); await e.run({ do: 'file', name: 'scan.png', type: 'image/png', bytes: new Uint8Array(70_000).map((_, i) => i % 251) });
-  const text = async (as?: 'page' | 'data') => { const d = await e.run({ do: 'export', ...(as ? { as } : {}) }); return { name: d.file!.name, type: d.file!.type, text: new TextDecoder().decode(d.file!.bytes) }; }, page = await text(), data = await text('data');
-  assert.deepEqual([page.name, data.name], ['vidura-2026-12-17.html', 'vidura-2026-12-17.json']); for (const x of [page, data]) assert.ok(!x.text.includes('AAAAA0000A')); assert.ok(!page.text.includes('<script')); assert.ok(page.text.includes('She gardens in pots on her balcony.'));
-  const all = JSON.parse(data.text) as { records: { id: string }[]; files: { name: string; base64: string }[] }; assert.deepEqual(all.records.map((r) => r.id).sort(), [...e.store.recs.values()].filter((r) => !r.gone).map((r) => r.id).sort());
-  assert.deepEqual([...Buffer.from(all.files.find((f) => f.name === 'scan.png')!.base64, 'base64')], [...new Uint8Array(70_000).map((_, i) => i % 251)]);
+// ---- the way out
+test('whoever asks for everything as a file hears that it is not possible yet, and what is: no button, no file, and nothing goes to a model', async () => {
+  let asked = 0; const e = demoEngine({ relay: async () => { asked++; return { ok: false as const, why: 'offline' as const }; } });
+  for (const words of ['Give me everything', 'export my data', 'Download my records', 'Can I download my data?', 'How do I export everything?', 'Please give me all my data as a file', 'I want to take my data with me']) { const t = await e.say(words); assert.equal(t.line, 'I cannot give you everything as a file yet. Your records stay where they are, and “Forget everything” takes them away.', words); assert.deepEqual([t.state, t.leaving, t.became], ['done', undefined, []], words); }
+  assert.equal(asked, 0); for (const words of ['Get my records', 'Take my records to the doctor', 'Export my calendar', 'Give me everything about Goa']) assert.doesNotMatch((await e.say(words)).line ?? '', /as a file yet/, words);
+  assert.deepEqual((await e.once('you', {})).exits.map((x) => x.id), ['forget']);
+  // Asked while the app still could, or by a device that still can: the old answer promises nothing here any more.
+  const t = await e.say('Give me everything'), h = e.store.get(t.id) as unknown as { reply: object }; e.store.commit('meera', [{ ...h, reply: { state: 'done', leaving: 'export' } } as never]); const old = await e.once('turn', { id: t.id }); assert.deepEqual([old.leaving, old.line], [undefined, t.line]);
 });
 test('the page says as many lines go with every answer as are sent, and how to address her is not one of them', async () => {
   const e = demoEngine({ relay: film }), t = await e.say(FILM), card = await e.once('card', {}), sent = (await e.once('used', { answer: t.id })).always!.note!, n = card.rows.length - 1;

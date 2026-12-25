@@ -27,7 +27,9 @@ test('a change is pressed and pressed again, and each day is one sentence for wh
 });
 test('what is said in the bar changes the picture on a page of its own, and what is not understood leaves it as it is', async ({ page }) => {
   await page.goto('/?demo'); await ahead(page); await bar(page).fill('It takes 3 hours'); await page.keyboard.press('Enter'); await expect(page.locator('main').getByText('That is in the picture now.')).toBeVisible(); await expect(page.getByText('3 hours of work, as you said.')).toBeVisible(); await expect(page.locator('h1')).toHaveCount(1); const was = await line(page).textContent();
-  await bar(page).fill('Keep it on Friday'); await page.keyboard.press('Enter'); await expect(page.locator('main').getByText('I did not understand that, so the picture stays as it is.', { exact: false })).toBeVisible(); await expect(line(page)).toHaveText(was!); await page.goBack(); await expect(line(page)).toHaveText(was!);
+  await bar(page).fill('Keep it on Friday'); await page.keyboard.press('Enter'); await expect(page.locator('main').getByText('I did not understand that, so the picture stays as it is.', { exact: false })).toBeVisible(); await expect(line(page)).toHaveText(was!);
+  // An answer takes the place of the answer before it, so Back leads to the day, as its button says. The look is not lost: it waits in the bell.
+  await page.goBack(); await expect(page.locator('.look-ahead')).toHaveCount(0); await expect(page.locator('.day').first()).toBeVisible(); await page.evaluate(() => { location.hash = '#/bell'; }); await page.getByRole('link', { name: /Meridian website/ }).click(); await expect(line(page)).toHaveText(was!);
 });
 test('kept, the work stands on the list, and it is gone after Undo', async ({ page }) => {
   await page.goto('/?demo'); await ahead(page); await button(page, 'Keep this plan').click(); await expect(page.locator('.look-kept')).toBeVisible(); await page.evaluate(() => { location.hash = '#/tasks/work'; }); await expect(page.locator('main').getByText('Meridian website').first()).toBeVisible();

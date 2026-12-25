@@ -15,7 +15,7 @@ description: Prove that tests notice when a promise is broken, by putting small 
    ];
    ```
 
-2. From the root of the repository: `node "${CLAUDE_SKILL_DIR}/breaks.mjs" <list> [words]`. For CI, copy the script into the repository. `--lines` only checks, in a second, that every line and test is still there: run it before each push that moves code.
+2. From the root of the repository: `node "${CLAUDE_SKILL_DIR}/breaks.mjs" <list> [words]`. For CI, copy the script into the repository. `--lines` only checks, in seconds, that every line and test is still there and that every fault can be read: run it before each push that moves code.
 3. Only `caught` counts, everything else ends with exit code 1:
    - **caught, "by an error it ran into, not by a check"**: the test ran and tripped over what the fault left out, often a value that is not there. The fault was noticed, so it counts. Read the error once: it has to come from the promise that is gone. A check that names the promise would say more.
    - **MISSED**: find out which it is before you change anything. Never drop the break or bend it until something fails.
@@ -26,11 +26,12 @@ description: Prove that tests notice when a promise is broken, by putting small 
      - *Something covers it up:* a cache, a retry, two people in the test with one name.
      - *The product is wrong.*
    - **CHANCE**, with `--times 10`: caught in some runs only. It proves nothing until its test makes the thing happen instead of waiting for it. Use `--times` on every break whose test rolls dice, waits, or has two things at once, and before you believe a list that others will rely on.
-   - **CRASHED**: the named test never ran, or ran out of time (`--seconds`). When it did not run, usually the fault does not parse: a `SyntaxError` stands below. Write a smaller one. The runner tells it from the line above by the output of Node: a test that ran is reported as `not ok` under its own name, a file that did not parse only under the name of the file.
+   - **VOID**: with the fault in it the file cannot be read, so every test that loads it fails. Write a smaller fault; `void 0;` or `;` can stand where a statement was.
+   - **CRASHED**: the named test never ran, or ran out of time (`--seconds`).
    - **STALE**: the line moved, or the test does not pass with nothing broken. Check that the new line still breaks the same promise.
 
 4. **A test that tries to break in** first shows that it gets in when the lock is broken. Otherwise it may knock at a door that was never there.
 
-**The trap:** a runner that calls every failure "noticed". One of our 124 breaks took out the only statement of a loop. The file no longer parsed, no test ran, and the break counted as noticed.
+**The trap:** a runner that calls every failure "noticed". One of our 124 breaks took out the only statement of a loop. The file no longer parsed, no test ran, and the break counted as noticed. Looking at whether the named test ran is not enough: where a test loads the file late, by an `import()` inside it, it fails under its own name. Our next runner fell for that. So each broken file is read once before any test starts.
 
 **A runner of your own** has to end the whole process group (`detached: true`, then `process.kill(-pid)`), at its time limit and when it is stopped itself. A fault can make a loop endless: one was left behind, grew to 10 GB, and other tests on that machine turned red for no reason of their own. `kill -9` on this runner still leaves such a process.

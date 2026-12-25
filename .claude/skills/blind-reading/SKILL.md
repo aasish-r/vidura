@@ -17,7 +17,10 @@ Making new answers costs money when the model is paid: ask before you do. `blind
 
 ## For a filter or a gate
 
-Count both mistakes side by side: what got through, and what was stopped for nothing. One without the other can always be made perfect.
+Count both mistakes side by side: what got through, and what was stopped for nothing. One without the other can always be made perfect: a reader of bank mails had nothing wrong in two fresh sets running, and left 147 and 153 of 160 unread.
+
+- **List what is understood, not what is suspicious.** The second list is never finished. What is not understood counts as unread, or is asked about.
+- **After a mend, new cases again, some written against the mended rule itself.** One rule was at 0 wrong of the 314 cases it was mended with, at 1 of 96 new ones, and at 14 of 70 that were written to get past it.
 
 ## Traps we fell into
 

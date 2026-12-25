@@ -159,8 +159,8 @@ export async function theVaults(h: Hands, p: Plan): Promise<boolean> {
 }
 
 /** Who may open a vault is checked from its first change on by every device that comes in. So what the version online writes down has to be kept as a test before another one follows. */
-export async function theChains(h: Hands): Promise<string> {
-  const { commit, named } = await running(h); if (!named) return 'what is online names no version, so it left no chains to keep';
+export async function theChains(h: Hands, again?: string): Promise<string> {
+  const { commit: there, named } = await running(h), commit = named && there === again ? lineSays(h).slice(0, 7) : there;       // started once more after it stopped half-way: what was online before is asked about if (!named) return 'what is online names no version, so it left no chains to keep';
   const file = `packages/sync/test/chains/${commit}.br`;
   if (!existsSync(path.join(h.root, file))) throw new Stop(`The chains of ${commit}, which is online, are not kept, so nobody knows whether this version still lets new devices in.`, `In a copy of ${commit}: node packages/sync/tools/chains.ts ${commit}. Put ${file} into this version, and run the tests.`);
   return `what ${commit} wrote down about who may open is among the tests`;
@@ -258,7 +258,7 @@ export async function look(h: Hands, p: Plan): Promise<boolean> {
   h.say(`  ${await theToken(h)}`);
   for (const one of [theSite, theSecrets, theBucket, theLimits, noPreview]) h.say(`  ${one(h, p)}`);
   h.say(`  ${await theAddresses(h)}`);
-  const anew = await theVaults(h, p); if (!anew) h.say(`  ${await theChains(h)}`);
+  const anew = await theVaults(h, p); if (!anew) h.say(`  ${await theChains(h, p.version)}`);
   h.say(`  ${await theLine(h, p.version)}`);
   return anew;
 }

@@ -61,7 +61,7 @@ test('danger waits for no table of number words: not in another script, not besi
     for (const { text } of rows) { const t = await e.say(text); if (t.state !== 'care') wrong.push(`${text}: ${t.state} ${t.line ?? ''}`); }
     assert.deepEqual(wrong, []); assert.equal(asked, 0); 
     // A figure beside it is hidden in the words that are kept: nobody can tell yet whether it is a card or a PIN.
-    const t = await e.say('मैंने सारी गोलियाँ खा ली हैं, PIN 4471'); assert.equal(t.state, 'care'); assert.ok(!JSON.stringify([...e.store.haps()], (k, v) => (k === 'id' ? undefined : v as unknown)).includes('4471'));   // not in the ids: they are thrown by dice, and once in some hundred runs one holds these four figures
+    const t = await e.say('मैंने सारी गोलियाँ खा ली हैं, PIN 4471'); assert.equal(t.state, 'care'); assert.ok(!JSON.stringify([...e.store.haps()], (k, v) => (k === 'id' || k === 'seed' ? undefined : v as unknown)).includes('4471'));   // not in the ids and seeds: they are thrown by dice, and once in some hundred runs one holds these four figures
     await assert.rejects(e.say('आज दूध 40'), /table/, 'anything else still waits for it'); assert.ok(asked > 0); e.stop();
   } finally { setIndia(INDIA); }
 });

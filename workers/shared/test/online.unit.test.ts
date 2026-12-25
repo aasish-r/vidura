@@ -5,7 +5,7 @@ import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path';
 import { after, test } from 'node:test';
 import { files, site as page } from '../../../apps/front/build.ts';
-import { askRelay, askVault, carries, day, go, type Hands, lineSays, look, type Plan, Stop, steps } from '../../online.ts';
+import { askRelay, askVault, carries, day, go, type Hands, lineSays, look, type Plan, Stop, steps, theChains } from '../../online.ts';
 import { older } from './lives.ts';
 import { folder, HERE, KEYS, service, type Service, tidy, tree, type Wish } from './service.ts';
 
@@ -126,6 +126,10 @@ test('the line that names what is online is held against what answers, once a da
   // Read as the two tests read it. By its place, because its types belong to the page and not to a Worker.
   const { online } = await import(path.join(HERE, 'packages/engine/test/version.ts')) as { online(): string };
   const c = new Cloud(); writeFileSync(path.join(c.root, 'docs/going-online.md'), readFileSync(path.join(HERE, 'docs/going-online.md'))); assert.equal(lineSays(c), online());
+});
+test('started once more after it stopped half-way: the chains of what was online before are asked for, and not our own', { timeout: 120_000 }, async () => {
+  const c = new Cloud(); c.names = { vault: c.version, relay: '28761d1' }; c.old = () => OLD.steps; c.line('28761d1');
+  try { assert.match(await theChains(c, c.version), /what 28761d1 wrote down/); await assert.rejects(theChains(c), /chains of abcdef1, which is online, are not kept/); c.line('b28c0db'); await assert.rejects(theChains(c, c.version), /chains of b28c0db/); } finally { await c.down(); }
 });
 test('starting anew: only with the number that was counted, and never again once this version is online', { timeout: 120_000 }, async () => {
   const c = new Cloud(); c.filled = 2; c.plan.anew = 2; assert.equal(await run(c), 'all is online'); assert.match(c.did[0], /workers\/vault\/anew\/wrangler\.jsonc/); assert.equal(c.did.length, 4);

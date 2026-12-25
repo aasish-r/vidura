@@ -54,7 +54,6 @@ packages/core/src/meera.ts world: the example life, as tests and evaluations beg
 packages/crypto/src/bytes.ts hex: writes the published test vectors
 packages/crypto/src/server.ts newChallenge: for the tests' server; the vault makes its own (challenge.ts)
 packages/crypto/src/bytes.ts unhex: reads the published test vectors
-packages/crypto/src/ring.ts replay: a ring worked out from its whole history, to hold the short way against
 packages/sync/src/account.ts Declined: what a test's phone throws; the app knows it by its message
 packages/sync/src/protocol.ts PER_MINUTE: the tests' server counts by it, and a test holds the real one against it
 packages/sync/src/protocol.ts CALLS: a test goes through every call there is

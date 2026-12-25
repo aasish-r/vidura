@@ -62,7 +62,8 @@ export function understood(c: Ctx, made: Rec[], hour: boolean, said = '', sure =
       const but = except(c, r), ring = but ? undefined : reminds(r);
       const time = at ? `${L.at} ${c.f.clock(at)}` : '', unless = at && !hour && !isDose(c.s, r) ? L.first.unless : ''; if (isDose(c.s, r) && r.rule.until === from) return `${dose(small(r.name), `${when({ day: from, ...(at ? { start: `${from}T${at}` } : {}) })}, ${L.first.thisOnce}`)}${unless}`; return isDose(c.s, r) ? `${dose(small(r.name), [time, part].filter(Boolean).join(' '))}${unless}` : `${ring ? W.remind(ring, [time, part].filter(Boolean).join(' ')) : W.repeat(inSentence(r.name), [part, time].filter(Boolean).join(' '))}${but}${unless}`;
     }
-    if (r.role === 'task') { const h = c.s.touching(r.id).find((x) => x.thing === r.id && x.state === 'planned'); const ring = h && reminds(r); return h ? ring ? W.remind(ring, when(h.when)) : W.hold(when(h.when), /^The /.test(r.name) ? small(r.name) : inSentence(r.name)) : r.due ? W.until(asTask(r.name), near(r.due.day)) : W.noDay(asTask(r.name)); }
+    const long = (t: Thing) => `${asTask(t.name)}${t.minutes && !t.guessed?.includes('minutes') ? `, ${c.f.minutes(t.minutes)}` : ''}`;                      // the hours that were said, and never a guess
+    if (r.role === 'task') { const h = c.s.touching(r.id).find((x) => x.thing === r.id && x.state === 'planned'); const ring = h && reminds(r); return h ? ring ? W.remind(ring, when(h.when)) : W.hold(when(h.when), /^The /.test(r.name) ? small(r.name) : inSentence(r.name)) : r.due ? W.until(long(r), near(r.due.day)) : W.noDay(long(r)); }
     if (r.role === 'goal') return W.goal(inSentence(r.name, 'the'));
     if (r.role === 'line') return r.line?.unit === 'count' && r.line.shape === 'sum' ? W.tally(small(r.name)) : r.page === 'body' || r.page === 'time' ? W.line(small(r.name)) : undefined;
     return r.role === 'note' ? W.note : undefined;

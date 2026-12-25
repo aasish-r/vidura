@@ -121,7 +121,7 @@ test('one is lost: it is shut out from the other, gets nothing new, and says so'
   const page = await withFinger(context); await begun(page); await lockIt(page); await comeIn(page, TWO);
   const lost = await context.newPage(); await page.goto(at(ONE, '#/devices')); await otherDevice(page).click(); await expect(page.getByText('Is it lost?')).toBeVisible(); await button(page, 'Shut it out').click(); await expect(says(page, /^Shut out\./)).toBeVisible(SLOW);
   await say(page, 'Remind me to paint the fence'); await lost.goto(at(TWO, '#/devices')); await expect(lost.locator('.title p')).toHaveText(/shut out from another one/, SLOW);
-  await goes(lost, '#/tasks/personal'); await expect(lost.getByText('Water the plants')).toBeVisible(); await expect(lost.getByText('Paint the fence')).toHaveCount(0); await expect(button(lost, 'Give me everything')).toHaveCount(0);
+  await goes(lost, '#/tasks/personal'); await expect(lost.getByText('Water the plants')).toBeVisible(); await expect(lost.getByText('Paint the fence')).toHaveCount(0);
 });
 test('a piece of the copy that does not open: the device says so, goes on without it after a tap, and shows the rest', async ({ context }) => {
   const page = await context.newPage(); await begun(page); const key = await paperKey(page), sent = async () => (await world<string[]>('sent')).length, before = await sent();
@@ -212,12 +212,12 @@ test('while the lock is at work, a sealed row says that it cannot be opened yet,
   await button(page, 'Show PAN').click(); await expect(button(page, 'Show PAN')).toBeDisabled(); await page.evaluate(() => { dispatchEvent(new Event('let-go')); });
   await expect(button(page, 'Hide PAN')).toHaveText('ABCPE1234F'); await expect(button(page, 'Hide PAN')).toBeEnabled(); await button(page, 'Hide PAN').click(); await expect(button(page, 'Show PAN')).toBeEnabled();
 });
-test('a server put back to an earlier day: the app still opens, keeps new words, and gives everything', async ({ context }) => {
+test('a server put back to an earlier day: the app still opens, and keeps new words', async ({ context }) => {
   const page = await context.newPage(); await begun(page); await world('remember'); await say(page, 'Remind me to sweep the yard'); await goes(page, '#/devices'); await expect(page.locator('.title p')).toHaveText(/^Waiting|^Last/); await copied(page); await page.waitForTimeout(1500); await copied(page);
   await world('putBack'); await say(page, 'Remind me to fix the tap'); await goes(page, '#/devices'); await expect(page.locator('.title p')).toHaveText(/does not fit what is here/, SLOW);
   await page.reload(); await expect(page.locator('.title p')).toHaveText(/does not fit what is here/, SLOW); await say(page, 'Remind me to count the chairs'); await hasTask(page, 'Count the chairs'); await expect(page.getByText('Sweep the yard')).toBeVisible();
   await goes(page, '#/devices'); await button(page, 'Try again').click(); await expect(says(page, /^I looked again\./)).toBeVisible(SLOW); await expect(button(page, 'Try again')).toBeFocused();
-  await goes(page, '#/bell'); await expect(page.locator('.notice')).toHaveText(/does not fit what is here/); await goes(page, '#/devices'); const [file] = await Promise.all([page.waitForEvent('download'), button(page, 'Give me everything').click()]); const all = readFileSync(await file.path(), 'utf8'); for (const x of ['Water the plants', 'Sweep the yard', 'Fix the tap', 'Count the chairs']) expect(all).toContain(x);
+  await goes(page, '#/bell'); await expect(page.locator('.notice')).toHaveText(/does not fit what is here/); for (const x of ['Water the plants', 'Sweep the yard', 'Fix the tap', 'Count the chairs']) await hasTask(page, x);
 });
 test('two tabs of one browser: the vault goes with the records to the tab in front, and nothing is lost or sent twice', async ({ context }) => {
   const page = await withFinger(context); await begun(page); await lockIt(page); await comeIn(page, TWO); const tab = await context.newPage(); await tab.goto(at(TWO)); await say(tab, 'Remind me to wash the car'); await goes(tab, '#/devices'); await copied(tab); await expect(tab.locator('.list-row')).toHaveCount(3);
@@ -293,12 +293,6 @@ test('about use: a yes sends nothing on that day, and a line to the makers goes 
   await begun(page); await goes(page, '#/leaves'); await button(page, 'Yes, it may answer').click(); await expect(button(page, 'Stop answering')).toBeVisible(); await expect(says(page, 'Somebody said yes to answering.')).toBeVisible(SLOW); await page.waitForTimeout(1500); expect(out).toEqual([]);
   const form = page.locator('.makers form'); await form.getByRole('textbox').fill('quagmire lanterns for two'); await button(page, 'Show me what goes').click(); await expect(button(page, 'Send it')).toBeVisible(); expect(out).toEqual([]); await button(page, 'Send it').click(); await expect(form.getByText(/^Sent\./)).toBeVisible(SLOW);
   expect(out).toHaveLength(1); const m = JSON.parse(out[0].body) as Record<string, unknown>; expect(Object.keys(m).sort()).toEqual(['first', 'kind', 'on', 'ticket', 'words']); expect([m.words, m.on, m.first]).toEqual(['quagmire lanterns for two', 'web', true]); expect(out[0].names).not.toContain('authorization');
-});
-test('everything in a file: the lock is asked for first, and the other device is told', async ({ context }) => {
-  const page = await context.newPage(); await begun(page); const key = await paperKey(page), other = await context.newPage(); await other.goto(at(TWO, '#/enter')); await typeKey(other, key); await expect(says(other, /^Back\. Everything is here/)).toBeVisible(SLOW);
-  let files = 0; page.on('download', () => { files++; }); await say(page, 'Give me everything'); await button(page, 'Save the page to read').click(); await expect(says(page, 'This needs your lock.')).toBeVisible(SLOW); await expect(await paperField(page)).toBeVisible(); expect(files).toBe(0);
-  const [file] = await Promise.all([page.waitForEvent('download'), typeKey(page, key)]); expect(readFileSync(await file.path(), 'utf8')).toContain('Water the plants'); await expect(says(page, 'Saved with your downloads.')).toBeVisible();
-  await goes(page, '#/devices'); await copied(page); await goes(other, '#/bell'); await expect(says(other, 'Everything was saved to a file')).toBeVisible({ timeout: 110_000 });
 });
 test('forget everything: here, on the server, and the way back in with it', async ({ context }) => {
   const page = await withFinger(context); await begun(page); await lockIt(page); await say(page, 'Forget everything'); await page.locator('.turn, .page-in').getByRole('button', { name: /^Forget everything/ }).first().click();

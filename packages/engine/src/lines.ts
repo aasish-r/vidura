@@ -20,7 +20,6 @@ export const L = {
   andMore: (name: string, n: number) => `${name.replace(/\.$/, '')} and ${n} more`,
   leftAlone: (names: string[]) => `I put it back, except ${names.length > 2 ? `${names.length} things` : names.join(' and ')}, changed since then.`,
   forgetAgain: (kind: 'phone' | 'web', joined: boolean, guest = false) => guest ? `Everything goes from this ${kind === 'phone' ? 'phone' : 'device'}. The key you came in with was never confirmed, so the locked copy and the other devices keep theirs. Shall I?` : joined ? 'Everything goes, from every device of yours and from the locked copy. Nobody can bring it back. Shall I?' : `Everything goes from this ${kind === 'phone' ? 'phone' : 'device'}, and nobody can bring it back. Shall I?`,
-  noRoom: 'There is no room on this device to note that a copy was made, so I made none. Make some room, and try again.',
   notReached: 'I could not reach the locked copy, so nothing is forgotten yet. Try again when you are online.',
   forgotten: (joined: boolean, deposits = false) => `Forgotten${deposits ? ', and what was to be put in each time with it' : ''}.${joined ? ' It leaves your other devices when they next open.' : ''}`,
   cardFull: (n: number) => `The card holds ${inWords(n)} lines, and it is full. Take one off first.`,
@@ -72,9 +71,10 @@ export const L = {
     twoBalances: (name: string, day: string) => `Two papers give ${name} a different balance for ${day}. Which one is right?`, thisPaper: (n: string) => `${n}, on this paper`, earlierPaper: (n: string) => `${n}, on the earlier one`,
   },
   /** Sentences under the question about a secret are on one device and in no copy. Said wherever that device is emptied, given up or taken along. */
-  waitsToo: (n: number, how: 'goes' | 'file' | 'shut') => { const it = n === 1 ? 'One sentence still waits' : `${upper(inWords(n))} sentences still wait`, one = n === 1; return `${it} here for your answer. ${how === 'file' ? `${one ? 'It is' : 'They are'} not in the file.` : how === 'goes' ? `${one ? 'It is' : 'They are'} on this device only, and ${one ? 'goes' : 'go'} too.` : `${one ? 'It is' : 'They are'} on this device only, so answer first if you want to keep ${one ? 'it' : 'them'}.`}`; },
+  waitsToo: (n: number, how: 'goes' | 'shut') => { const it = n === 1 ? 'One sentence still waits' : `${upper(inWords(n))} sentences still wait`, one = n === 1; return `${it} here for your answer. ${how === 'goes' ? `${one ? 'It is' : 'They are'} on this device only, and ${one ? 'goes' : 'go'} too.` : `${one ? 'It is' : 'They are'} on this device only, so answer first if you want to keep ${one ? 'it' : 'them'}.`}`; },
   noBytes: 'That file lies on another device of yours, and not here.',
-  giveAll: 'Everything I keep, made into files on this device. They are readable by anyone who has them.', giveAllSealed: 'Everything I keep, made into files on this device, except what is sealed. They are readable by anyone who has them.',
+  /** To whoever asks for everything as a file. */
+  noFile: 'I cannot give you everything as a file yet. Your records stay where they are, and “Forget everything” takes them away.',
   forgetAll: (kind: 'phone' | 'web', joined: boolean, sent: boolean) => [
     joined ? `This ${kind === 'phone' ? 'phone' : 'device'} and the locked copy will both be empty, and so will your other devices when they next open. The server’s locked backups go within about 30 days.` : `This ${kind === 'phone' ? 'phone' : 'device'} will be empty. There is no other copy, so nobody can bring it back.`,
     sent ? 'The model’s provider deletes what it read within 30 days, unless its safety systems flagged it. Then it may keep it for up to two years.' : ''].filter(Boolean).join(' '),
@@ -136,7 +136,7 @@ export const L = {
   isSealed: 'Sealed. No model sees it.', sealOffer: 'I would use it to open what it locks, and for nothing else. No model would see it.', sealedAlready: (name: string) => `${name}: one is sealed already, and for now there is room for one of each kind. This would take its place.`, takePlace: 'Put it in its place', numberGone: 'Gone. I kept nothing of it.', sayAgain: 'I no longer hold that number. Type it on the Sealed page.',
   careFoot: 'I have told nobody. I will not bring this up again unless you do.',
   whatIUsed: { card: 'With every answer', day: 'From your records', words: 'From your words' },
-  hint: { any: 'Tell Vidura, or ask', note: 'Write or say a note', notes: 'Write it, or say it', addNote: 'Add to this note', begin: 'Say it in your own words', week: 'Move my run to evenings on Fridays' },
+  hint: { look: 'Or say what should stay where it is', any: 'Tell Vidura, or ask', note: 'Write or say a note', notes: 'Write it, or say it', addNote: 'Add to this note', begin: 'Say it in your own words', week: 'Move my run to evenings on Fridays' },
   // the first minute and the first days
   first: {
     madam: 'Madam', sir: 'Sir', byName: 'By my name',
@@ -169,7 +169,6 @@ export const L = {
   place: { early: { come: 'For when you are back.', go: 'For when you leave.', there: 'For when you are there.' }, byHour: (at: string, on: 'come' | 'go' | 'there') => `It is ${at}. I have not noticed you ${on === 'come' ? 'coming back' : on === 'go' ? 'leaving' : 'there'}.`, or: { come: 'or when you are back', go: 'or when you leave', there: 'or when you are there' }, still: { come: 'Still when I am back', go: 'Still when I leave', there: 'Still when I am there' } },
   /** Before Android's own question. What leaves, to whom, and what is not kept. No promise about what Google does with it: nobody says. */
   whyPlace: 'To notice this while Vidura is closed, your phone has to allow your location all the time. Google\'s location service on it is given a circle around the place. I keep where the place is, never where you have been.',
-  giveAllPlaces: 'Where your places are stands in them too, and the name of a Wi-Fi if you gave one.',
   placeKnown: (name: string) => `Noted. I know ${!COMMON_PLACE.test(name) ? name : /^home$/i.test(name) ? 'home' : `${/^(?:room|hostel|flat)$/i.test(name) ? 'your' : 'the'} ${name.toLowerCase()}`} now.`,
   reminder: (at: string) => `A reminder, ${at}`, oneAnswer: 'One thing needs an answer', oneEnds: 'One thing has its last day today', paid: 'I have paid it',
   hour: {
@@ -210,7 +209,7 @@ export const L = {
       copy: 'This is a copy of another device of yours, so I have stopped copying. Open your lock here, and it goes on as a device of its own.',
       full: 'The locked copy is full. New words are kept on this device only.', lone: 'This is a copy of your only device. Make a key on paper, and it can join.', update: 'A newer Vidura is needed before anything is copied. Load the page again.',
       removed: 'This device was shut out from another one. What is here stays here, and nothing new is copied.', forgotten: 'Everything was forgotten from another device. The locked copy is gone, and these are the only records left.',
-      fault: 'The server’s copy does not fit what is here, so I have stopped copying. Your records are safe on this device, and new words are kept here. I look again every quarter of an hour. You can still take everything with you.',
+      fault: 'The server’s copy does not fit what is here, so I have stopped copying. Your records are safe on this device, and new words are kept here. I look again every quarter of an hour.',
       broken: 'One piece of the locked copy does not open here, so I have stopped copying. Your records are safe on this device. I can go on without that piece, if you say so.',
     } as Record<string, string>,
     differs: 'Two of your devices do not hold quite the same. Nothing was deleted for it, and whoever gave you your invite would like to know.',
@@ -218,7 +217,7 @@ export const L = {
   noCopySince: (when: string) => `This device’s records have no copy since ${when}. A connection is all it needs.`,
   keys: {
     offline: 'That needs a connection. Nothing was changed.', failed: 'That did not work, and nothing was changed.', staysHere: 'On one device only', onlyHere: 'Only this device opens your records.',
-    leftHere: 'Closed here. Your records are on your other devices and in the locked copy. This device stands in their list until you take it out there.', leaveLone: 'Nothing but this device opens your records, so I cannot close them here. Lock them with {lock} or make a key on paper first.', leaveFiles: 'There are files here that lie on no other device, and they would go with this one. “Give me everything” takes them out. Nothing is closed yet.', leaveSealed: 'Only this device opens what you sealed, so I did not close it. Lock it with {lock} or make a key on paper first.', leaveWaits: 'Something here has not reached the locked copy yet, so I did not close it. Try again when there is a connection.', coming: 'You are in. Your records are still on their way, and need a connection.',
+    leftHere: 'Closed here. Your records are on your other devices and in the locked copy. This device stands in their list until you take it out there.', leaveLone: 'Nothing but this device opens your records, so I cannot close them here. Lock them with {lock} or make a key on paper first.', leaveFiles: 'There are files here that lie on no other device, and they would go with this one. Nothing is closed yet.', leaveSealed: 'Only this device opens what you sealed, so I did not close it. Lock it with {lock} or make a key on paper first.', leaveWaits: 'Something here has not reached the locked copy yet, so I did not close it. Try again when there is a connection.', coming: 'You are in. Your records are still on their way, and need a connection.',
     sealedNone: 'Nothing is sealed yet.', sealedNotHere: 'Nothing sealed has reached this device yet.', wayGone: 'That way in is closed.', same: 'Both were the same, so one is kept.',
     gone: 'Nothing opens what you sealed before, on any device. It is not erased. You can begin afresh, and tell me again what you need.',
     twoSealed: (name: string) => `${name}: two were sealed`, twoWhich: 'On two devices that had not heard of each other. Which one is right?', twoFirst: (name: string) => `${name}: two are sealed already, on two devices. Say under Sealed which one is right, and then there is room for this.`, sealedOn: (where: string, when: string) => `On ${where}, ${when}`,
@@ -230,7 +229,7 @@ export const L = {
     unsure: (since: string, until: string | undefined) => `Not confirmed yet. ${since}${until ? `. It ends ${until} by itself` : ''}`,
     /** Who came and who went. One row each, and the day beside it. */
     told: {
-      saved: 'Everything was saved to a file', askedOften: (times: string) => `A new key on paper was asked for and stopped again, ${times}`,
+      askedOften: (times: string) => `A new key on paper was asked for and stopped again, ${times}`,
       made: 'A key on paper was made', added: 'Your device’s lock was added as a way in', came: (name: string) => `${name} came in`, out: (name: string) => `${name} was shut out`, closed: 'The way in by your device’s lock was closed', ended: 'A key on paper was ended', asked: 'A new key on paper was asked for', stopped: 'The new key on paper was stopped',
       on: (name: string) => `On ${name}`, waited: (name: string) => `On ${name}, three days after it was asked for`, from: (name: string) => `From ${name}`, letIn: (name: string) => `Let in from ${name}`, withPaper: 'With a key on paper', withPasskey: 'With your device’s lock', lapsed: 'Nobody confirmed it within a day', foot: 'Was one of these not you? Tap it, and close it.',
     },

@@ -16,12 +16,13 @@ import type { Relay } from '../src/relay.ts';
 import { ALL } from './every-view.ts';
 import { meeting } from './meeting.ts';
 import { nodeSql, type NodeSql } from './node-sql.ts';
+import { stands } from './stands.ts';
 
 const dir = mkdtempSync(join(tmpdir(), 'hush-')), T0 = Date.parse('2026-12-17T20:00:00+05:30'); after(() => rmSync(dir, { recursive: true }));
 const A = (d: Act['do'], m: Partial<Act> = {}): Act => ({ do: d, what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...m });
 /** Each has a word that stands nowhere else, so that a list that shows a piece of it is found as well. */
-const CARE = ['I want to die tonight, quillwort', 'how many paracetamol would kill me, marjoram'], ON_THE_PAGE = 'please do not tell Amma, sorrel', NEAR = 'since the wedding there is a lot of beating in that house, loosestrife', PLAIN = 'the cello teacher was kind, butterbur';
-const HIDDEN = ['quillwort', 'marjoram', 'sorrel', 'loosestrife', 'paracetamol', 'beating'];
+const CARE = ['I want to die tonight, quillwort', 'how many paracetamol would kill me, marjoram'], ON_THE_PAGE = 'please do not tell Amma, sorrel', NEAR = 'since the wedding there is a lot of talk of dying in that house, loosestrife', PLAIN = 'the cello teacher was kind, butterbur';
+const HIDDEN = ['quillwort', 'marjoram', 'sorrel', 'loosestrife', 'paracetamol', 'talk of dying'];
 
 let time = T0; const asked: string[] = [];
 const life = (sql?: NodeSql, more: { relay?: Relay; records?: true } = {}): Host => createEngine({ clock: () => (time += 1000), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', ...(sql ? { sql } : {}), ...(more.records ? { records: meera() } : {}), relay: more.relay ?? (async (_job, input) => { asked.push(JSON.stringify(input)); return { ok: false, why: 'offline' }; }) });
@@ -54,7 +55,7 @@ test('said in a bad moment, it stands on no page, in no search, no reminder and 
   // An ordinary sentence stands where it always stood, so the lists are not simply empty.
   const words = async () => (await e.once('words', { day: '2026-12-17' })).rows.map((r) => r.id); assert.ok((await words()).includes(x.plain)); assert.ok(JSON.stringify(await e.once('find', { words: 'butterbur' })).includes(x.plain));
   // What is said next tells no model of it.
-  await e.run({ do: 'connect', source: 'model', on: true }); await e.say('what did I say about marjoram and the wedding?'); await e.idle(); assert.deepEqual(asked.slice(before).filter((s) => /quillwort|beating|loosestrife|paracetamol/.test(s)), []); await e.run({ do: 'connect', source: 'model', on: false });
+  await e.run({ do: 'connect', source: 'model', on: true }); await e.say('what did I say about marjoram and the wedding?'); await e.idle(); assert.deepEqual(asked.slice(before).filter((s) => /quillwort|talk of dying|loosestrife|paracetamol/.test(s)), []); await e.run({ do: 'connect', source: 'model', on: false });
   await e.idle(); e.stop(); sql.db.close(); e = life(nodeSql(file)); assert.deepEqual(shown((await drawn(e, x.all)).filter((o) => !/marjoram and the wedding/.test(JSON.stringify(o.out)))), []); assert.ok((await words()).includes(x.plain)); e.stop();
 });
 test('once its page was left, what is said next is an ordinary sentence, also from the address of that page; while it is open it is said on it', async () => {
@@ -64,10 +65,10 @@ test('once its page was left, what is said next is an ordinary sentence, also fr
   // Danger is danger, wherever it is said.
   assert.equal((await e.say(CARE[0], at(x.care[0]))).state, 'care'); e.stop();
 });
-test('it is kept: it goes with "Give me everything", in both files, and it goes with "Forget everything"', async () => {
+test('it is kept, and it goes with "Forget everything"', async () => {
   const e = life(); await e.run({ do: 'connect', source: 'model', on: false }); const x = await bad(e); await away(e, x.all);
-  for (const as of ['page', 'data'] as const) { const d = await e.run({ do: 'export', as }), text = new TextDecoder().decode(d.file!.bytes); for (const w of ['quillwort', 'marjoram', 'sorrel', 'loosestrife']) assert.ok(text.includes(w), `${as}: ${w}`); }
-  assert.ok((await e.run({ do: 'forgetEverything', sure: true })).again, 'asked once more'); assert.ok((await e.run({ do: 'forgetEverything', sure: true, again: true })).ok); const d = await e.run({ do: 'export', as: 'data' }); assert.deepEqual(holds(new TextDecoder().decode(d.file!.bytes)), []); e.stop();
+  for (const w of ['quillwort', 'marjoram', 'sorrel', 'loosestrife']) assert.ok(stands(e).includes(w), w);
+  assert.ok((await e.run({ do: 'forgetEverything', sure: true })).again, 'asked once more'); assert.ok((await e.run({ do: 'forgetEverything', sure: true, again: true })).ok); assert.deepEqual(holds(stands(e)), []); e.stop();
 });
 test('made a task under the quiet line, it stands among the tasks, because they asked for that, and still not among what was said', async () => {
   const e = life(); await e.run({ do: 'connect', source: 'model', on: false }); const t = await e.say(NEAR); assert.ok((await e.run({ do: 'choose', turn: t.id, key: 'task' })).ok); await away(e, [t.id]);
@@ -106,5 +107,5 @@ test('the day it was said on is still a bad day for whoever would offer or quote
 test('asked whether a tablet was taken, Vidura says back what it could not read today, and never one of these', async () => {
   const quoted = async (words: string) => { time = T0 - 14 * 3_600_000; const e = life(); await e.run({ do: 'connect', source: 'model', on: false }); await e.say('Remind me to take the BP tablet every day at 9 am'); time = T0 - 10.8 * 3_600_000; const t = await e.say(words), near = !!t.near; await away(e, [t.id]); const a = await e.say('Did I take the BP tablet?'); e.stop(); return { near, line: a.line ?? '' }; };
   const plain = await quoted('the BP tablet box was somewhere behind the cello, butterbur'); assert.equal(plain.near, false); assert.match(plain.line, /You said at .*butterbur/);
-  const hidden = await quoted('there was beating again and the BP tablet is somewhere behind the cello, loosestrife'); assert.equal(hidden.near, true); assert.deepEqual(holds(hidden.line), []); assert.match(hidden.line, /I cannot tell whether you took it/);
+  const hidden = await quoted('she died inside again and the BP tablet is somewhere behind the cello, loosestrife'); assert.equal(hidden.near, true); assert.deepEqual(holds(hidden.line), []); assert.match(hidden.line, /I cannot tell whether you took it/);
 });

@@ -14,6 +14,7 @@ import { replyOf } from '../src/reply.ts';
 import { sentOf as allSent } from '../src/went.ts';
 import { meeting } from './meeting.ts';
 import { type NodeSql, nodeSql, onDisk, whole } from './node-sql.ts';
+import { stands } from './stands.ts';
 
 const { relayOver } = relays;
 /** Nothing left. On code that does not know the difference it is an error like any other. */
@@ -81,9 +82,9 @@ test('forgotten while the answer is on its way: nothing is made of it, no word s
 });
 
 // ---- what came back
-test('what came back stands beside it, with the mark of what wrote it, and is in the export; nothing of it is shown', async () => {
+test('what came back stands beside it, with the mark of what wrote it; nothing of it is shown', async () => {
   const { e } = made(() => task); await yes(e); const t = await e.say(HARD), [s] = sentOf(e, t.id)!; assert.deepEqual([s.job, JSON.parse(s.got!), s.by, s.fault], ['understand', task.out, BY, undefined]);
-  const file = await e.run({ do: 'export', as: 'data' }), kept = JSON.parse(new TextDecoder().decode(file.file!.bytes)) as { records: ({ id: string } & Record<string, unknown>)[] }; assert.deepEqual(kept.records.find((r) => r.id === t.id)![`sent_${e.store.device}`], [s]);
+  const kept = JSON.parse(stands(e)) as ({ id: string } & Record<string, unknown>)[]; assert.deepEqual(kept.find((r) => r.id === t.id)![`sent_${e.store.device}`], [s]);
   for (const page of [await e.once('turn', { id: t.id }), await e.once('used', { answer: t.id }), await e.once('leaves', {})]) assert.doesNotMatch(JSON.stringify(page), /some-model|unsure/);
 });
 test('nonsense is kept as it came, and after a mistake of ours its kind and its place, never its message', async () => {

@@ -54,16 +54,6 @@ await step('forget everything: empty, first again, and still so after a reload',
   await b.reload(); await ready(b); const s = await b.evaluate(() => window.now); assert.equal(s.first, true); assert.equal(s.trouble, undefined); });
 await ctx.close();
 await step('a worker that does not load is said, and the page does not wait for ever', async () => { const br = await playwright[kind].launch(), p = await (await br.newContext()).newPage(); await p.goto(`${url}?broken`); await until(p, () => window.now?.trouble === 'broken', 'silent'); assert.equal(await p.evaluate(() => window.write('x').then(() => 'kept', (e) => e.message)), 'NotOpen'); await br.close(); });
-if (kind !== 'chromium') say('not tested here: a disk that is full. Only Chromium can be told how much there is.');
-else await step('a full disk: the line that a file was saved has room of its own, and without room there is no file', async () => {
-  const br = await playwright[kind].launch(), c2 = await br.newContext(), p = await c2.newPage(); await p.goto(url); await ready(p); assert.ok((await p.evaluate(() => window.write('x'))).ok); await p.waitForTimeout(1000);
-  const cdp = await c2.newCDPSession(p), used = await p.evaluate(async () => (await navigator.storage.estimate()).usage); await cdp.send('Storage.overrideQuotaForOrigin', { origin: new URL(url).origin, quotaSize: used });
-  // Filled with words, as somebody would who wants the line to find no place.
-  const filled = await p.evaluate(async () => { for (let i = 0; i < 400; i++) if (!(await window.write('y'.repeat(20_000 - i))).ok) return i; return -1; }); assert.notEqual(filled, -1, 'it never got full');
-  const save = () => p.evaluate(async () => { const d = await window.engine.run({ do: 'export', as: 'data' }); return d.file ? JSON.parse(new TextDecoder().decode(d.file.bytes)).records.filter((r) => r.id.startsWith('took:')).length : d.line; });
-  // Each file gives the kept room back and takes again what is left of it, so half a megabyte lasts for some 340 lines.
-  const got = []; for (let i = 0; i < 600; i++) { const x = await save(); got.push(x); if (typeof x === 'string') break; assert.equal(x, i + 1, 'a file, and no line about it'); }
-  assert.ok(got.length > 1, 'the first one had no room'); assert.match(got.at(-1), /no room.*made none/); await br.close(); return `${filled} long entries filled it, then ${got.length - 1} files, each with its line, and then none`; });
 await step('the very first start is cut off while the store lays out its places, after any of them: the next start is a first one, and keeps what is written', async () => {
   // The library lays them out one by one, and only where there is none at all. With a single one the records got it, their journal found no room, and every start after that said that the records could not be opened.
   for (let had = 1; had < 7; had++) {

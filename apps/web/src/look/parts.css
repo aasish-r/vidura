@@ -171,7 +171,7 @@ a.band::after { content: ''; position: absolute; inset: -4px 0; }
 .future > :is(h2, h3) { font: var(--type-body-strong); }
 .future .stretch, .future .costs { display: grid; gap: 4px; }
 .future .costs { border-top: 1px solid var(--rule); padding-top: 10px; }
-.future .it-costs { font: var(--type-label-strong); color: var(--attention); }
+.future .what-changes { font: var(--type-label-strong); color: var(--plan); }
 .future .next { font: var(--type-label); font-weight: 400; color: var(--ink-2); }
 .future.large { background: var(--surface); border-radius: var(--radius-card); padding: 15px; gap: 12px; }
 .future.large > :is(h2, h3) { font: var(--type-future); }

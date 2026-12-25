@@ -25,6 +25,8 @@ export interface Reader {
   thread(): ReadWith['thread'];
   /** The rules for reading one, if not the usual file that is fetched for it. */
   rules?(): Promise<Rules>;
+  /** Whether what a lab measured is written down: see `Options`. */
+  labs?: true;
   /** What banks make passwords of, from the lock. Asked for only when a file is locked, used and dropped. */
   secrets?(): Promise<Secrets | undefined>;
   /** There are sealed facts that could open it, and the finger was missing. */
@@ -91,7 +93,7 @@ export function papersOf(o: Reader) {
   };
   const base = (c: Ctx, h: Handed) => ({ by: c.w.me, via: 'said' as const, made: c.now, file: { type: h.type, size: h.bytes.length } }), gone = (h: Handed) => (h.from ?? []).map((id) => ({ id, gone: true as const }));
   /** Just the file, as it is. Nobody is told only that it was kept: that it was not read is said too. */
-  const keepFile = (h: Handed, line = L.paper.kept(h.name, isPdf(h.bytes) ? 'text' : h.type.startsWith('image/') ? 'picture' : 'file'), page?: 'body'): Done => {
+  const keepFile = (h: Handed, line = L.paper.kept(h.name, isPdf(h.bytes) ? 'text' : h.type.startsWith('image/') ? 'picture' : 'file', o.labs), page?: 'body'): Done => {
     if (h.from) { o.change(() => {}, () => [mark(h.from)]); return { ok: true, line }; }
     return o.change(() => { const c = o.ctx(), id = c.id(), ch = c.s.commit(c.w.me, [{ id, role: 'file', name: h.name, ...(page ? { page } : {}), ...base(c, h) }]); return { id, done: { ok: true, change: ch.at, line, kept: id } }; }, (x) => o.stored(x.id, h.bytes)).done;
   };
@@ -119,14 +121,14 @@ export function papersOf(o: Reader) {
       const kept = w.from ? undefined : keepFile(w, '', 'body'), from = w.from ?? [kept!.kept!]; waiting.set(id, { ...w, from, open: true }); o.change(() => {}, () => [mark(from, true)]);
       return { ok: true, asks: { paper: id, ...first.asks }, ...(kept ? { kept: kept.kept!, change: kept.change! } : {}) };
     }
-    if (labs!.onlyFile(w.answers)) { o.change(() => {}, () => [mark(w.from)]); return { ok: true, line: L.lab.justFile }; }
+    if (labs!.onlyFile(w.answers)) { o.change(() => {}, () => [mark(w.from)]); return { ok: true, line: labs!.LAB.justFile }; }
     return o.change(() => {
       const c = o.ctx(), files = (w.from ?? []).map((x) => c.s.find(x)), said = files.flatMap((t) => t?.from ?? []), all = labs!.labRecords(c, lab, w.answers, { id, role: 'file', name: w.name, ...base(c, w), ...(said.length ? { from: said } : {}) });
-      const ch = c.s.commit(c.w.me, [...all, ...gone(w)]); return { ok: true, change: ch.at, kept: id, line: L.lab.kept(all.filter((r) => 'lab' in r).length) };
+      const ch = c.s.commit(c.w.me, [...all, ...gone(w)]); return { ok: true, change: ch.at, kept: id, line: labs!.LAB.kept(all.filter((r) => 'lab' in r).length) };
     }, () => o.stored(id, w.bytes));
   };
   const go = (w: Waiting): Done => {
-    const lab = labIn(w); if (lab && labs) return goLab(w, lab); if (!w.paper.ok && w.paper.lab) return keepFile(w, `${w.paper.lab === 'undated' ? L.lab.undated(w.name) : L.lab.unread(w.name)} ${L.lab.say}`, 'body');
+    const lab = labIn(w); if (lab && labs) return goLab(w, lab); if (!w.paper.ok && w.paper.lab && labs) return keepFile(w, `${w.paper.lab === 'undated' ? labs.LAB.undated(w.name) : labs.LAB.unread(w.name)} ${labs.LAB.say}`, 'body');
     const c = o.ctx(), { paper } = w, id = paper.id ?? '', { f, records, asks } = weighed(c, w), old = waiting.get(id); waiting.delete(id);
     if (asks) {
       const from = [...new Set([...old?.from ?? [], ...w.from ?? []])]; waiting.set(id, { ...w, ...(from.length ? { from, open: true } : {}) });
@@ -148,7 +150,8 @@ export function papersOf(o: Reader) {
     const c = o.ctx(), thread = o.thread();
     // pdf.js takes the bytes away to its own thread, and these are still to be kept.
     const paper = await rules.readPaper(h.bytes.slice(), { pack: packOf(currencyOf(c.s, o.locale, o.zone)), today: c.today, thread, first: o.shapes(), ...(o.secrets ? { secrets: o.secrets } : {}) }).finally(() => { if (thread !== 'here') thread.stop(); });
-    if (!paper.ok && typeof paper.lab === 'object') labs ??= await rules.lab?.(); if (mine !== era) return { ok: false };
+    if (!paper.ok && paper.lab && o.labs) labs ??= await rules.lab?.();   // switched off, a report is a file like any other: it is kept
+    if (mine !== era) return { ok: false };
     return mine === era ? go({ ...h, paper, answers, ...(open ? { open } : {}), ...(!paper.ok && paper.why === 'locked' && o.shut?.() ? { shut: true } : {}) }) : { ok: false };   // everything was forgotten while it was read
   };
   const there = (c: Ctx, id: Id) => !!c.s.find(id);

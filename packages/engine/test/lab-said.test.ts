@@ -9,7 +9,7 @@ import { nodeSql } from './node-sql.ts';
 const NOW = Date.UTC(2026, 11, 23, 5, 12), CASE = 'I was tired, so I had some tests done. Let\'s track my health';
 /** With a model that may be asked and answers as one did in the case: two odd things for today, and a line with nothing on it. */
 function life(acts?: object[]) {
-  const sent: string[] = [], e = createEngine({ sql: nodeSql(), clock: () => NOW, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', papers: { thread: () => 'here' }, relay: async (job: string, input: unknown, leaves?: () => void) => { leaves?.(); sent.push(JSON.stringify([job, input])); return (acts && job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' }) as never; } });
+  const sent: string[] = [], e = createEngine({ sql: nodeSql(), clock: () => NOW, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', papers: { thread: () => 'here' }, labs: true, relay: async (job: string, input: unknown, leaves?: () => void) => { leaves?.(); sent.push(JSON.stringify([job, input])); return (acts && job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' }) as never; } });
   return { e, sent };
 }
 const ready = async (acts?: object[]) => { const l = life(acts); await l.e.run({ do: 'address', as: 'Meera' }); await l.e.run({ do: 'connect', source: 'model', on: true }); return l; };
@@ -30,8 +30,8 @@ test('told in four ways of writing, it is a feeling: no task, no event, no line 
 });
 test('"Let\'s track my health" without a paper asks one good question, and what is chosen shows on Track at once', async () => {
   for (const said of ["Let's track my health", 'I want to track my health', 'Meri sehat track karo', 'मेरी सेहत ट्रैक करो', 'నా ఆరోగ్యం ట్రాక్ చేయి']) {
-    const { e, sent } = await ready(), t = await e.say(said); assert.equal(t.state, 'asking', said); assert.equal(t.question!.options.length, 3); assert.deepEqual(lines(e), []); assert.deepEqual(sent, []);
-    await e.run({ do: 'choose', turn: t.id, key: 'weight' }); assert.deepEqual(lines(e), ['Weight']); assert.ok((await e.once('track', { page: 'body' })).groups.flatMap((g) => g.cards).some((c) => c.name === 'Weight' && c.value === 'nothing noted yet'), said);
+    const { e, sent } = await ready(), t = await e.say(said); assert.equal(t.state, 'asking', said); assert.ok(['weight', 'sleep'].every((k) => t.question!.options.some((o) => o.key === k)), said); assert.deepEqual(lines(e), []); assert.ok(sent.every((x) => JSON.parse(x)[1].said === said) && sent.length < 2, 'a wish is heard by a model first, for danger, and nothing else goes with it');
+    await e.run({ do: 'choose', turn: t.id, key: 'weight' }); await e.say('72 kg'); assert.deepEqual(lines(e), ['Weight']); assert.ok((await e.once('track', { page: 'body' })).groups.flatMap((g) => g.cards).some((c) => c.name === 'Weight' && /^72 kg/.test(c.value)), said);
   }
 });
 test('when a model reads a longer sentence, its odd things are not filed, and the rest is', async () => {

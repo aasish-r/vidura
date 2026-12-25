@@ -17,19 +17,28 @@ export const best = (h: Happening) => Math.max(0, ...(h.from ?? []).filter((s) =
 export const nameOf = (d: Draft, h: Happening) => h.text ?? (h.thing ? d.thing(h.thing)?.name : undefined) ?? '';
 export const onlySaid = (h: Happening) => !(h.from ?? []).some((s) => s.as !== 'said' && s.as !== 'note') && h.via === 'said';
 
+/** What a paper or a mail says of when: the day, and the minute if there is one. */
+export const atOf = (l: Line): string => (l.at ? `${l.day} ${l.at}` : l.day);
+
 export type Fit = 'yes' | 'maybe' | 'no';
 /** Does this line describe that happening, for this account? */
 export function fit(d: Draft, h: Happening, l: Line, account: Id, unit: string, file: Id, as: Source['as']): Fit {
   if (h.act !== 'do' || h.state === 'skipped' || h.with) return 'no';
   if ((h.from ?? []).some((s) => s.id === file)) return 'no';                                                // one witness from one paper
+  // Every payment has its own mail. So one that a mail has told of takes a second only when both print the same reference or the same minute: two teas at one price stay two.
+  const told = as === 'bank mail' && h.state === 'done' ? (h.from ?? []).filter((s) => s.as === as && s.at !== undefined) : [];
   const days = gap(h.when.day, l.day), n = Math.abs(l.n), here = leg(h, account, unit), known = refs(h);
   if (l.ref && known.includes(l.ref)) return here === l.n || (total(h, unit) === n && days <= 5) || foreign(h, l, unit) ? 'yes' : 'no';
   if (l.ref && known.some((r) => clash(r, l.ref!))) return 'no';
   if (l.n < 0 && (h.effects.some((e) => e.thing === d.find('cash', unit) && e.n! < 0) || (onlySaid(h) && /\bcash\b/i.test(nameOf(d, h))))) return 'no';                      // cash she mentions is never a line on a bank's paper
-  const same = alike(nameOf(d, h), l.payee, noise(d)) || (h.from ?? []).some((s) => s.words && (s.words === l.words || alike(s.words, l.payee, noise(d))));
+  // What she called it says which payment it is only until a bank has told of it. After that the bank's own words do: her "books" may turn out to have been the tea.
+  const hers = h.via === 'said' && h.state === 'done' && (h.from ?? []).some((s) => s.words && s.at !== undefined), same = (!hers && alike(nameOf(d, h), l.payee, noise(d))) || (h.from ?? []).some((s) => s.words && (s.words === l.words || alike(s.words, l.payee, noise(d))));
+  if (told.length && !(told.length === 1 && h.effects.filter((e) => e.kind === 'moves' && d.isHeld(e.thing)).length > 1)) return !!l.at && told.some((s) => s.at === atOf(l)) && same && (here === l.n || foreign(h, l, unit)) ? 'yes' : 'no';
   if (h.state === 'planned') return planned(d, h, l, account, unit, same);
+  // The bank writes on the day and books on that day or later. A line that was booked before the payment was made is another payment.
+  const daysOf = (as: Source['as']) => (h.from ?? []).flatMap((s) => (s.as === as && s.at !== undefined ? [s.at.slice(0, 10)] : [])), mailed = daysOf('bank mail'), booked = daysOf('statement'); if ((as === 'statement' && mailed.some((x) => l.day < x)) || (as === 'bank mail' && booked.some((x) => l.day > x))) return 'no';
   if (here === l.n && here !== 0) {
-    if ((h.from ?? []).some((s) => s.as === as)) return days === 0 && same ? 'yes' : 'no';                    // two statements that overlap print the same day
+    if ((h.from ?? []).some((s) => s.as === as)) return (as === 'statement' && booked.length ? booked.includes(l.day) : days === 0) && same ? 'yes' : 'no';                    // two statements that overlap print the same day
     return days <= 5 && (same || !nameOf(d, h)) ? 'yes' : days <= 1 ? 'maybe' : 'no';
   }
   if (foreign(h, l, unit)) return days <= 7 && same ? 'yes' : 'no';

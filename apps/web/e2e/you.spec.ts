@@ -46,7 +46,7 @@ test('a note is hung on something else by its tag', async ({ page }) => {
 test('a file handed over on a note stands on that note', async ({ page }) => {
   await page.goto('/?demo#/note/rasam');
   await expect(page.getByRole('heading', { name: 'Amma\'s rasam' })).toBeVisible();
-  const [choose] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Hand over a statement, a lab report or a picture' }).click()]);
+  const [choose] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Hand over a statement or a picture' }).click()]);
   await choose.setFiles({ name: 'the pot.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') });
   await expect(page.locator('.file-chip')).toHaveText('the pot.png');
   await expect(page.getByText('Kept with this note.').first()).toBeVisible();
@@ -75,8 +75,8 @@ test('a line that was used can be left out of the next answer', async ({ page })
 test('"What can you do?" puts a sentence in the bar and never sends it', async ({ page }) => {
   await page.goto('/?demo');
   await tell(page, 'What can you do?');
-  const first = page.locator('.could button').first(), words = await first.textContent();
-  await first.click();
+  const first = page.locator('.could button').first(), words = await first.textContent(), where = () => page.evaluate(() => location.href), here = await where();
+  await first.click(); expect(await where(), 'the page of before stays drawn while the next one comes, so the address is asked').toBe(here);
   await expect(bar(page)).toHaveValue(words!);
   await expect(page.locator('.turn .said')).toHaveText('What can you do?');
 });

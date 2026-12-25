@@ -34,6 +34,14 @@ test('every example works on the first day, on this device alone', async () => {
   assert.deepEqual(EXAMPLES.first, Object.keys(want)); const { e } = person(WED); assert.deepEqual((await e.once('begin', {})).could, EXAMPLES.first);
   for (const [words, rows] of Object.entries(want)) { const { e } = person(WED), t = await e.say(words); assert.ok(t.state === 'done' || t.state === 'asking', `${words}: ${t.line}`); assert.equal(t.unread, undefined); assert.deepEqual(t.became.map((r) => [r.name, r.note, r.right]), rows, words); assert.equal(!!t.first, rows.length > 0, words); }
 });
+test('a payment of another month is not counted "in this month": the answer names its day (#92)', async () => {
+  const told = async (at: string, words: string, ...acts: Record<string, string>[]) => { const all = acts.map((a) => ({ what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...a })), { e } = person(at, { relay: async (job) => (job === 'understand' ? { ok: true, out: { acts: all, unsure: 'none' } } : { ok: false, why: 'offline' }) }); await e.run({ do: 'connect', source: 'model', on: true }); const x = await e.say(words); await e.idle(); const t = await e.once('turn', { id: x.id }); e.stop(); return { line: t.line ?? '', days: e.store.between('2026-11-01', '2027-02-28').filter((h) => h.effects.some((f) => f.unit === 'INR')).map((h) => h.when.day) }; };
+  const FRI = '2027-01-01T10:00';   // the first of the month, and of the year
+  const plumber = await told(FRI, 'Paid the plumber 700 on 20 December', { do: 'spend', what: 'plumber', amount: '700', day: '2026-12-20' }); assert.deepEqual(plumber.days, ['2026-12-20']); assert.doesNotMatch(plumber.line, /this month/); assert.match(plumber.line, /₹700.*20 Dec/);
+  const hall = await told(FRI, 'Paid 5000 for the hall on Saturday', { do: 'spend', what: 'hall', amount: '5000', day: 'last-sat' }); assert.deepEqual(hall.days, ['2026-12-26']); assert.doesNotMatch(hall.line, /this month/);
+  const now = await told(FRI, 'Paid the plumber 700', { do: 'spend', what: 'plumber', amount: '700', day: 'today' }); assert.deepEqual(now.days, ['2027-01-01']); assert.match(now.line, /₹700 in this month/);
+  for (const [words, what, amount] of [['Concert on Sunday at 7 pm, tickets were 1800', 'concert', '1800'], ['Movie on Saturday, tickets cost 600', 'movie', '600']] as const) { const day = what === 'concert' ? 'sun' : 'sat', t = await told(FRI, words, { do: 'event', what, day, time: '19:00' }, { do: 'spend', what: 'tickets', amount, day: 'today' }); assert.deepEqual(t.days, ['2027-01-01'], words); }
+});
 test('a tablet at an hour that can be of the morning or of the evening is asked, also where only the device reads', async () => {
   for (const [now, words] of [['2026-12-22T10:12', 'Remind me to take my thyroid tablet at 6'], ['2026-12-22T04:12', 'Remind me thyroid tablet at six.'], ['2026-12-22T20:00', 'Remind me to take my tablet at eight']] as const) {
     const { e } = person(now), t = await e.say(words); assert.equal(t.state, 'asking', words); assert.match(t.question!.options.map((o) => o.label).join(), /^0[68]:00,(?:18|20):00,/, words); assert.equal(e.store.things('rhythm').length, 0, 'nothing rings before the answer');
@@ -83,8 +91,8 @@ test('a goal without a figure is kept, and the figure that follows belongs to it
 });
 test('a tablet has its own answer, and is never said to be missed before it was asked for', async () => {
   const { e, to } = person(WED); await e.say('Remind me to take my tablet every morning at eight'); assert.deepEqual((await e.once('day', { day: '2026-12-16' })).above, [], 'this morning was before she asked');
-  to('2026-12-17T07:00'); assert.match((await e.say('Did I take my tablet?')).line!, /08:00/); to('2026-12-17T08:10'); const d = await e.once('day', { day: '2026-12-17' }); assert.deepEqual(d.below.map((r) => [r.name, r.right]), [['Tablet', 'not marked']]); assert.doesNotMatch(d.line ?? '', /Nothing is waiting/);
-  assert.match((await e.say('Did I take it?')).line!, /not marked/i); await e.run({ do: 'tick', id: d.below[0].id, done: true }); assert.match((await e.say('Did I take my tablet?')).line!, /08:/);
+  to('2026-12-17T07:00'); assert.match((await e.say('Did I take my tablet?')).line!, /08:00/); to('2026-12-17T08:10'); const d = await e.once('day', { day: '2026-12-17' }); assert.deepEqual(d.above.map((r) => [r.name, r.right]), [['Tablet', 'not marked']]); assert.doesNotMatch(d.line ?? '', /Nothing is waiting/);
+  assert.match((await e.say('Did I take it?')).line!, /not marked/i); await e.run({ do: 'tick', id: d.above[0].id, done: true }); assert.match((await e.say('Did I take my tablet?')).line!, /08:/);
   assert.equal(e.store.things('rhythm').length, 1); await e.run({ do: 'clear', day: '2026-12-18' }); assert.equal((await e.once('day', { day: '2026-12-18' })).below.length, 1, 'clearing a day leaves it');
 });
 

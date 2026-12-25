@@ -9,7 +9,7 @@ import { online, type Version, version } from './version.ts';
 
 const old = await version(online()), ours: Version = { engine: await import('../src/host.ts'), core: await import('@vidura/core'), at: '' }, knows = +/^export const FORMAT = (\d+);/m.exec(readFileSync(`${old.at}/packages/core/src/schema.ts`, 'utf8'))![1] >= FORMAT;
 let now = Date.UTC(2026, 11, 23, 5, 12);
-const make = (v: Version, sql = nodeSql()) => v.engine.createEngine({ clock: () => ++now, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql, papers: { thread: () => 'here' } });
+const make = (v: Version, sql = nodeSql()) => v.engine.createEngine({ clock: () => ++now, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql, labs: true, papers: { thread: () => 'here' } });
 const seen = async (e: ReturnType<typeof make>) => JSON.stringify([await e.once('track', { page: 'body' }), await e.once('find', { words: 'haemoglobin tsh cholesterol' }), await e.once('day', { day: '2026-12-19' }), await e.once('health', {}), await e.say('What was my haemoglobin?')]);
 
 test('an older version shows no figure of a report, keeps all of it, says why, and shows it once it is updated', { skip: knows && 'the version that is online reads them' }, async () => {

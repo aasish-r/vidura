@@ -151,6 +151,18 @@ test('what is done with a model\'s reading is no part of an opening, and when it
     assert.deepEqual(q.e.store.things('task').map((x) => x.name), ['Ring the landlord']); assert.equal(q.said().length, 1, 'said once'); q.e.stop();
   } finally { hook.deregister(); }
 });
+test('which days are cancelled or moved is no part of an opening, and when it cannot be fetched every one of them stands, that is said, and the words wait', async () => {
+  for (const first of ['packages/engine/src/worker.ts', 'packages/engine/src/reading.ts']) assert.ok(![...brings(first).keys()].map(of).includes('packages/assistant/src/which-days.ts'));
+  const act = (a: object) => ({ do: '', what: 'yoga', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...a }), YOGA = act({ do: 'event', day: 'wed', time: '19:00', repeat: 'weekly' });
+  for (const [words, a] of [['Cancel yoga next Wednesday', { do: 'drop', day: 'next wed' }], ['Move yoga to 8 pm next week', { do: 'move', time: '20:00', day: 'next week' }]] as const) {
+    let gone = true, acts = [YOGA], looked = 0; const hook = registerHooks({ resolve: (what, c, next) => { if (what === './which-days.ts') { looked++; if (gone) throw new Error('it did not come'); } return next(what, c); } });
+    try {
+      const p = person(undefined, { relay: async (_j, _i, leaves) => { leaves?.(); return { ok: true, out: { acts, unsure: 'none' } }; } }), turns = () => JSON.stringify(p.e.store.things('rhythm').map((t) => [t.name, t.rule, t.state, t.gone])) + JSON.stringify([...p.e.store.haps()].filter((h) => h.act !== 'said').map((h) => [h.when, h.state, h.gone]));
+      await p.e.run({ do: 'connect', source: 'model', on: true }); await p.e.say('Yoga every Wednesday at 7 pm'); await p.e.idle(); const before = turns(); assert.match(before, /yoga/i);
+      acts = [act(a)]; const t = await p.e.say(words); await p.e.idle(); assert.ok(looked, `${words}: nobody asked for it`); assert.equal(turns(), before, words); assert.equal(t.state, 'kept', words); assert.ok(t.line, words); assert.equal(p.said().filter((h) => h.text === words).length, 1); p.e.stop();
+    } finally { gone = false; hook.deregister(); }
+  }
+});
 test('the table is no part of either file: only the call that fetches it names it', () => {
   for (const first of ['packages/engine/src/worker.ts', 'packages/engine/src/reading.ts']) assert.ok(![...brings(first).keys()].map(of).includes('packages/assistant/src/india.ts'));
   assert.deepEqual((JSON.parse(readFileSync(`${root}/packages/assistant/package.json`, 'utf8')) as { imports: unknown }).imports, { '#india': { node: './src/india.ts', default: './src/india-later.ts' } });

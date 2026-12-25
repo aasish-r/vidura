@@ -6,6 +6,7 @@ export interface YouViews {
     /** The two ways out. `say` is the sentence that opens each of them, from here or from the bar. */
     exits: { id: string; name: Text; note: Text; say: Text }[] } };
   known: { in: { about?: string }; out: { title: Text; note: Text; always: Row; groups: Row[]; rows: Row[]; before: Row[];
+    places?: { id: Id; name: Text; ask: Text }[];   // the places they said where they are, each with what is asked before it is forgotten. Never where they are
     kind?: Text;                  // what sort of thing this is about: People
     worked?: Row[];               // what the days show about somebody. Counted each time and never kept, so there is nothing to correct
     all?: Text;                   // "All 14", when there are more than a page shows at first

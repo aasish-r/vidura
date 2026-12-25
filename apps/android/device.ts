@@ -49,10 +49,11 @@ const yes = async (what: string) => must(/^y/i.test(await input!.question(`  >> 
 
 // ---- the phone ----
 
-const adb = (...a: string[]) => execFileSync('adb', a, { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+/** A phone that is gone never answers. Each question ends by itself, so that the run is red at once and not when its 45 minutes are over: one waited 29 of them on 24 December. */
+const adb = (...a: string[]) => execFileSync('adb', a, { encoding: 'utf8', timeout: 300_000, killSignal: 'SIGKILL', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const sh = (c: string) => adb('shell', c);
 const trySh = (c: string) => { try { return sh(c); } catch { return ''; } };
-async function picture(name: string) { if (byHand) return; try { writeFileSync(join(folder, `${name}.png`), execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 28 })); } catch { /* a picture is never worth a failed run */ } }
+async function picture(name: string) { if (byHand) return; try { writeFileSync(join(folder, `${name}.png`), execFileSync('adb', ['exec-out', 'screencap', '-p'], { timeout: 30_000, killSignal: 'SIGKILL', maxBuffer: 1 << 28 })); } catch { /* a picture is never worth a failed run */ } }
 const now = () => Number(sh('date +%s%3N'));
 const locked = () => /deviceLocked=1/.test(sh('dumpsys trust'));
 const lock = async () => { sh('input keyevent 223'); await until('the phone locks', 15, locked); };
@@ -364,7 +365,7 @@ if (byHand) {
     const file = trySh('cat /sdcard/Download/vidura-2*.html'); must(file.trimEnd().endsWith('</html>') && file.includes('Goa'), `the page is not whole: ${file.length} characters`); return `${file.length} characters`;
   });
   for (let n = 1, of = Number(process.env.FULL || 1); n <= of; n++) await check(`A file of 40 MB is saved whole${of > 1 ? `, ${n}` : ''}`, async () => {
-    const from = now(), how = await large('vidura-large.html', LARGE, 60), took = now() - from; must(how === 'saved', how); const size = Number(sh('stat -c %s /sdcard/Download/vidura-large.html')); must(size === LARGE, `${size} bytes`); sh('rm /sdcard/Download/vidura-large.html'); return `${(took / 1000).toFixed(1)} s, with the press in the sheet`;
+    const from = now(), how = await large('vidura-large.html', LARGE, 60), took = now() - from; must(how === 'saved', how); const size = Number(sh('stat -c %s /sdcard/Download/vidura-large.html')); must(size === LARGE, `${size} bytes`); sh('rm -f /sdcard/Download/vidura-large.html || true'); return `${(took / 1000).toFixed(1)} s, with the press in the sheet`;
   });
   await check('The phone is asked for the tile, and knows afterwards whether it is there', async () => {
     sh(`cmd statusbar remove-tile ${APP}/day.vidura.app.SayTile`); await start(); await until('not there', 10, async () => (await kotlin<{ tile: string }>('Shell', 'tile')).tile === 'ask');

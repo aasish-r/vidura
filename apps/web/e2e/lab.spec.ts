@@ -9,8 +9,8 @@ import { grow, isBig } from './screens.ts';
 const test = base.extend<{ wide: undefined }, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }], wide: [async ({ page, look }, use) => { if (look === 'narrow') await page.setViewportSize({ width: 320, height: 740 }); if (isBig(look)) await grow(page, look); await use(undefined); }, { auto: true }] });
 
 const bar = (page: Page) => page.locator('.say textarea'), picture = async (page: Page, name: string, project: string) => { await page.screenshot({ path: `pictures/${project}/${name}.png` }); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${name} is as wide as the page`).toBeLessThanOrEqual(0); };
-const choose = async (page: Page, bytes: Uint8Array, name = 'report.pdf') => { await bar(page).click(); const [c] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Hand over a statement, a lab report or a picture' }).click()]); await c.setFiles({ name, mimeType: 'application/pdf', buffer: Buffer.from(bytes) }); };
-const start = async (page: Page) => { await page.goto('/'); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await expect(page.getByText('People say things like')).toBeVisible(); await page.goto('/#/track'); };
+const choose = async (page: Page, bytes: Uint8Array, name = 'report.pdf') => { await bar(page).click(); const [c] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Hand over a statement or a picture' }).click()]); await c.setFiles({ name, mimeType: 'application/pdf', buffer: Buffer.from(bytes) }); };
+const start = async (page: Page) => { await page.goto('/?labs'); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await expect(page.getByText('People say things like')).toBeVisible(); await page.goto('/?labs#/track'); };
 
 test('a report and a sentence in one breath: the rows are seen first, one is put right, and both are answered', async ({ page }, info) => {
   await start(page);
@@ -21,7 +21,7 @@ test('a report and a sentence in one breath: the rows are seen first, one is put
   await bar(page).fill("I was tired, so I had some tests done. Let's track my health"); await page.keyboard.press('Enter');
   await expect(page.locator('.turn .voice').last()).toContainText('I have read report.pdf: 24 results of'); await expect(page.getByText('Shall I count the tired days?')).toBeVisible(); if (info.project.name.endsWith('light')) await expect(page.getByRole('button', { name: 'Count them' })).toBeInViewport(); await picture(page, 'LabAnswer', info.project.name);
   await page.getByRole('button', { name: 'Look them over' }).click(); await card.getByRole('button', { name: 'Keep these 24' }).click(); await expect(page.locator('.handed-one')).toContainText('24 values are on Track, under Body.');
-  await page.goto('/#/track/body'); await expect(page.locator('.labs-card')).toContainText('Lab report, 19 December'); await picture(page, 'LabBody', info.project.name);
+  await page.goto('/?labs#/track/body'); await expect(page.locator('.labs-card')).toContainText('Lab report, 19 December'); await picture(page, 'LabBody', info.project.name);
   await page.locator('.labs-card').getByRole('link', { name: /Lab report/ }).click(); await expect(page.getByRole('heading', { name: 'Lab report' })).toBeVisible(); await expect(page.locator('.row-card .list-row')).toHaveCount(24); await picture(page, 'LabReport', info.project.name);
 });
 test('two reports make a line with the lab\'s own range behind it, and the paper opens', async ({ page }, info) => {
@@ -29,7 +29,7 @@ test('two reports make a line with the lab\'s own range behind it, and the paper
   for (const [day, hb, tsh, chol] of [['14/08/2025', '10.4', '6.10', '231'], ['19/02/2026', '10.9', '5.02', '219'], ['19/12/2026', '11.2', '4.25', '198']]) {
     await choose(page, labReport(day, [['Haemoglobin', hb, 'g/dL', '12.0 - 15.0'], ['TSH', tsh, 'µIU/mL', '0.55 - 4.78'], ['Cholesterol, Total', chol, 'mg/dL', '< 200']], 'Ms. MEERA SAMPLE')); await card.getByRole('button', { name: 'Mine' }).click({ timeout: 20_000 }); await card.getByRole('button', { name: 'Keep these 3' }).click(); await expect(card).toHaveCount(0);
   }
-  await page.goto('/#/track/body'); await expect(page.locator('.labs-card .lane')).toHaveCount(3); await expect(page.locator('.lab-band')).toHaveCount(3); await picture(page, 'LabLanes', info.project.name);
+  await page.goto('/?labs#/track/body'); await expect(page.locator('.labs-card .lane')).toHaveCount(3); await expect(page.locator('.lab-band')).toHaveCount(3); await picture(page, 'LabLanes', info.project.name);
   await page.locator('.labs-card').getByRole('link', { name: /Haemoglobin/ }).click(); await expect(page.getByRole('heading', { name: 'Haemoglobin' })).toBeVisible(); await expect(page.locator('.chart .lab-band')).toHaveCount(1); await expect(page.locator('.row-card .list-row')).toHaveCount(3); await picture(page, 'LabLine', info.project.name);
   await page.getByRole('link', { name: /Lab report, 19 December/ }).click(); const [d] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Open the paper' }).click()]); expect(d.suggestedFilename()).toBe('Lab report.pdf');
 });

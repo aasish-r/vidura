@@ -1,6 +1,6 @@
 export * from './acts.ts';
 export { amountsIn, decimals, parseAmount, parseMeasure } from './amounts.ts';
-export { type Call, type CareScreen, careScreen, danger, doubtful, LINES as CARE_LINES } from './care.ts';
+export { type Call, type CareScreen, careScreen, danger, dangerAtOnce, doubtful, keepable, secrets, LINES as CARE_LINES } from './care.ts';
 export { advice, limit, oversteps, REMEDY } from './limits.ts';
 export { grief, tender } from './tender.ts';
 export { low, quotable } from './low.ts';
@@ -17,7 +17,7 @@ export { medicineIn } from './shapes.ts';
 export { whoseIs } from './whose.ts';
 export { ownerOf } from './alike.ts';
 export { saysMedicine, meant, overdose } from './medicine.ts';
-export { again, asTask, askTime, atHours, settle, turn, warm, without } from './turn.ts';
+export { again, asTask, carePage, askTime, atHours, settle, turn, warm, without } from './turn.ts';
 export { hoursIn } from './which.ts';
 export * from './guess.ts';
 export * from './background.ts';

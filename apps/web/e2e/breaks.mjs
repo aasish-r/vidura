@@ -1,5 +1,5 @@
 // Tests of the tests: breaks one rule at a time, builds, and expects the test that guards it to fail. `node e2e/breaks.mjs`
-// It breaks copies, several side by side, and changes no file here. `node e2e/breaks.mjs world` for those that need the server too. SHARE=0/2 runs a half of them.
+// It breaks copies, several side by side, and changes no file here. `node e2e/breaks.mjs world` for those that need the server too. SHARE=0/2 runs a half of them. Words of a fault's name run only those: `node e2e/breaks.mjs 'a sent sentence'`.
 import { execFile, execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
@@ -8,11 +8,18 @@ import path from 'node:path';
 const root = path.resolve(import.meta.dirname, '../../..');
 /** What is broken, in which file, what is replaced by what, and the test that must notice. */
 const BREAKS = [
+  ['the page is empty until the engine has answered', 'src/app.tsx', 'else if (!stands.current.full ||', 'else if (key ||', 'no picture between them is empty'],
+  ['the page of before can be pressed while it goes', 'src/parts/frame.tsx', " inert={is === 'leaving'}", '', 'no picture between them is empty'],
+  ['a sealed number stands on when its page is left', 'src/app.tsx', ' || GOES.has(stands.current.at.to)', '', 'a page with keys on it goes at once'],
+  ['whoever goes back while the next one comes gets the old page', 'src/app.tsx', 'n: opened.current.n + 1 };', 'n: keyOf(stands.current.at) === key ? stands.current.n : opened.current.n + 1 };', 'opened anew'],
+  ['the old page stands for ever', 'src/app.tsx', 'const LONGEST = 1000;', 'const LONGEST = 60_000;', 'no reason to show the old one'],
   ['a tick waits for the engine', 'src/parts/rows.tsx', "ask(to); const back", 'const back', 'before the engine has answered'],
   ['a tick the engine refused stays', 'src/parts/rows.tsx', '.then(back, back)', '.then(() => {}, back)', 'before the engine has answered'],
   ['a half-written sentence is not kept', 'src/say/draft.ts', 'return keep(HERE, text ?', 'return Promise.resolve(void text ?', 'half-written sentence'],
   ['an example nobody touched comes back as a half sentence', 'src/say/draft.ts', 'const own = half.own ?? half.text,', 'const own = half.text,', 'an example that was tapped'],
   ['the open hour of a medicine is not on the day', 'src/screens/day/day.tsx', '{v.asks && <Asks asks={v.asks} />}', '', 'the question stands on the day'],
+  ['a button that cannot be followed here says nothing in the answer', 'src/screens/say/turn.tsx', '{buttons}{refused.line}</div>', '{buttons}</div>', 'only a newer Vidura knows'],
+  ['a button that cannot be followed here says nothing on the day', 'src/screens/day/day.tsx', '</Pair>{refused.line}</div>', '</Pair></div>', 'only a newer Vidura knows'],
   ['nothing can ring, and nobody says so', 'src/phone.ts', "silent.value = ring === 'no' || ring === 'cannot' ? ring : undefined;", 'silent.value = undefined;', 'notifications are off'],
   ['a sent sentence is not put away', 'src/say/say.ts', 'here }, away = keep(waitingAs(s), s)', 'here }, away = Promise.resolve()', 'sent as the app closes'],
   ['nobody says that the connection is the reason', 'src/say/say.ts', 'line: none ? COPY.noConnection : COPY.notReadYet', 'line: COPY.notReadYet', 'the page says that this is why'],
@@ -21,7 +28,7 @@ const BREAKS = [
   ['words that somebody has changed are taken from the bar', 'src/say/say.ts', 'draft.value.trim() !== s.text || hearing.value', 'hearing.value', 'whoever has changed the words meanwhile'],
   ['the engine never hears what the phone allows', 'src/phone.ts', "void e.run({ do: 'ringing', ring });", 'void ring;', 'the answer says so itself'],
   ['an answer with notifications off leads nowhere', 'src/screens/say/turn.tsx', '{t.ringsOff && <LetRing />}', '', 'the answer says so itself'],
-  ['a sent sentence is not put away', 'src/say/say.ts', 'away = keep(waitingAs(s), s)', 'away = Promise.resolve()', 'sent as the app closes'],
+  ['a sentence that is read again is not put away', 'src/say/say.ts', 'const away = keep(waitingAs(s), s); sent(away);', 'const away = Promise.resolve(); sent(away);', 'read again as the app closes'],
   ['kept words are not locked', 'src/keep.ts', "await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(now)))", 'new TextEncoder().encode(JSON.stringify(now)).buffer', 'cannot be read as text'],
   ['kept words are not locked', 'src/keep.ts', "await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(now)));", 'new TextEncoder().encode(JSON.stringify(now)).buffer;', 'cannot be read as text'],
   ['the sentence waits for its answer', 'src/say/say.ts', "  show({ id: s.id, said, at: status.value?.moment ?? '', state: 'reading', became: [] });\n", '', 'on the page at once'],
@@ -55,7 +62,7 @@ const BREAKS = [
   // the frame of every page
   ['a fact names the window', 'src/screens/you/known.tsx', "<Page ready={!!v}>\n      <BackBar />\n      {v && (", "<Page ready={!!v} date={v?.text}>\n      <BackBar />\n      {v && (", 'only ever called by fixed words'],
   ['the day beside it names the window', 'src/parts/frame.tsx', "if (!own || own.closest('.day-side')) return;", 'if (!own) return;', 'called after the right side', 'chromium-laptop'],
-  ['a form stays open under the next record', 'src/app.tsx', "key={'id' in at ? `${at.to} ${at.id}` : at.to} ", '', 'closes with its note'],
+  ['a form stays open under the next record', 'src/app.tsx', "'id' in at ? `${at.to} ${at.id}` : at.to);", 'at.to);', 'closes with its note'],
   ['turning the phone begins the page again', 'src/app.tsx', '<main key="main">', "<main key={laptop ? 'wide' : 'main'}>", 'stays when the phone is turned'],
   ['back forgets which link was opened', 'src/router.ts', 'if (!how.replace) links.set(', 'if (how.replace) links.set(', 'finds the link that was opened'],
   ['a day left at its top opens at now', 'src/router.ts', 'came.y ?? opening', 'came.y || opening', 'found at its top'],
@@ -72,7 +79,7 @@ const BREAKS = [
   ['Tab does not get past the say bar', 'src/app.tsx', 'byKeys.value = true', 'byKeys.value = false', 'Tab leads from the say bar', 'chromium-laptop'],
   ['the examples stay open over the page somebody went on to', 'src/app.tsx', "if (open) uncover();", '', 'going on by Tab closes', 'chromium-laptop'],
   ['on a phone the dimmed page can be touched behind the examples', 'src/app.tsx', 'inert={faded} ', '', ' Say$'],
-  ['the Undo of one week stands under another', 'src/screens/week/week.tsx', '<Movable key={v.days[0].day} v={v} />', '<Movable v={v} />', 'gone when another week is opened', 'chromium-laptop'],
+  ['the Undo of one week stands under another', 'src/screens/week/week.tsx', '<Movable key={v.days[0].day} v={v}', '<Movable v={v}', 'gone when another week is opened', 'chromium-laptop'],
   ['the list of the week is wider than a small phone', 'src/look/screens.css', "[data-text='large'] .week-list .time { white-space: normal; }", '', 'text at 200% on a small phone'],
   ['a name in the week is cut through the middle of a line', 'src/look/screens.css', 'max-height: max(1lh, round(down, var(--tall) - 10px, 1lh)); overflow: hidden; text-overflow: ellipsis; }', '-webkit-line-clamp: none; display: block; }', 'names in the week are whole lines'],
   ['what was left for now has no Undo', 'src/screens/say/turn.tsx', '{chosen.value && <Card', '{chosen.value && !chosen.value && <Card', 'leaving what did not fit'],
@@ -200,6 +207,15 @@ const BREAKS = [
   ['an example files itself in the first minute', 'src/screens/first/first.tsx', 'onClick={() => void offer(c)}', "onClick={() => void import('../../say/say.ts').then((m) => m.send(c))}", 'from nothing to a first thing'],
   ['a name is taken for a sentence', 'src/say/say.ts', "if (!said || beginning.value !== 'hello')", "if (said || beginning.value !== 'hello')", 'a name is typed'],
   ['nobody is told who would read it', 'src/parts/leave.tsx', '{w.who} <To', '<To', 'the day of Shanta'],
+  ['the way to a person is not shown beside "Kept"', 'src/screens/say/turn.tsx', '{t.near && ', '{false && t.near && ', 'large enough for a finger'],
+  ['the care page that was asked for is sent on to the day', '../../packages/engine/src/host.ts', "case 'choose': { onShow.add(cmd.turn); ", "case 'choose': { ", 'all of a medicine was taken'],
+  ['the page where help is needed now has no number to tap', 'src/screens/say/turn.tsx', '<ul role="list">{care.calls.map(', '<ul role="list">{(care.now ? [] : care.calls).map(', 'help is needed now'],
+  ['somebody who comes back finds the care page', 'src/say/say.ts', "void run({ do: 'putAway', turn: id }).catch(() => {});", '', 'whoever takes up the phone afterwards'],
+  ['the page keeps its last drawing in memory', 'src/engine.ts', 'if ((out as { apart?: true } | undefined)?.apart) return;', '', 'whoever takes up the phone afterwards'],
+  ['the way back from the care page leads to where it was said', 'src/screens/say/turn.tsx', '<BackBar right={t?.at} home={apart} />', '<BackBar right={t?.at} />', 'whoever takes up the phone afterwards'],
+  ['the care page stands in the picture among the recent apps', 'src/screens/say/turn.tsx', 'if (apart && away.value)', 'if (apart && false)', 'put away while it is open'],
+  ['an example stands under a heavy word', 'src/screens/say/turn.tsx', '{t.alone?.try && !t.near && ', '{t.alone?.try && ', 'no example stands beside it'],
+  ['the task is the only button beside a heavy word', 'src/screens/say/turn.tsx', ' quiet={!!t.near}', '', 'a task is a quiet link behind it'],
   ['nobody is asked before words may go', 'src/screens/say/turn.tsx', "status.value?.model === 'ask' && t.mayGo", "status.value?.model === 'no' && t.mayGo", 'stands under the first sentence'],
   ['a no is smaller than a yes', 'src/parts/leave.tsx', '<Button small onClick={() => void answer(false)}>', '<Button look="text" onClick={() => void answer(false)}>', 'stands under the first sentence'],
   ['the no goes out of sight where the text is large', 'src/look/first.css', '.may-go { position: sticky;', '.may-go { position: static;', 'in sight at 390 by 780'],
@@ -251,6 +267,23 @@ const BREAKS = [
   ["the hour of a tablet is as pale as before", "src/look/parts.css", "{ --ink-2: var(--ink-firm); ", "{ ", "two tablets that wait"],
   ["every row is drawn like a medicine", "src/parts/rows.tsx", "(x?.dose ? ' about-dose' : '')", "' about-dose'", "two tablets that wait"],
   ["the page slides away under the finger", "src/parts/rows.tsx", "{ minHeight: `${own.tall}px` }", "undefined", "two tablets that wait", "chromium-large"],
+  // ---- Choosing a day in the week (#80)
+  ["the week is another page for every day", "src/app.tsx", "wide.value && (at.to === 'today' || at.to === 'day') ? 'beside the week' : ", "", "at no moment is the week missing", "chromium-laptop"],
+  ["the day at the left is empty until the new one is there", "src/engine.ts", ": was.current && late !== key ? { ...was.current, old: true } : undefined;", ": undefined;", "at no moment is the week missing", "chromium-laptop"],
+  ["nothing in the week shows which day was chosen", "src/look/screens.css", ".chosen ul { outline: 2px solid var(--action); outline-offset: 1px; }", "", "the chosen day is marked in the week", "chromium-laptop"],
+  ["today loses its mark", "src/look/screens.css", ".is-today .letters { text-decoration: underline;", ".is-today .letters {", "the chosen day is marked in the week", "chromium-laptop"],
+  ["a screen reader is not told which day is chosen", "src/parts/timetable.tsx", "...(day === chosen ? { 'aria-current': 'page' as const } : {})", "", "the chosen day is marked in the week", "chromium-laptop"],
+  ["the back button goes through every day that was chosen", "src/screens/week/choose.ts", "replace: wide.value && place.value.to === 'day'", "replace: false", "from two days that were chosen", "chromium-laptop"],
+  ["Escape does not lead to today", "src/keys.ts", "      else if (place.value.to === 'day') toToday();\n", "", "from two days that were chosen", "chromium-laptop"],
+  ["pressed twice, \"Back to today\" goes past today", "src/screens/week/choose.ts", "if (left === place.value) return;", "", "twice in a row is once", "chromium-laptop"],
+  ["the focus is lost with \"Back to today\"", "src/screens/week/choose.ts", "  if (how.focus && wide.value) reach.value = status.value?.dayAt;\n", "", "from two days that were chosen", "chromium-laptop"],
+  ["only the letters of a day can be pressed", "src/look/screens.css", ".day-column h2 a::after { content: ''; position: absolute; inset: 0; z-index: 1; }", "", "all of a column can be pressed", "chromium-laptop"],
+  ["the letters of a day are too low for a finger", "src/look/screens.css", "color: var(--ink-2); height: 44px;", "color: var(--ink-2); height: 22px;", "all of a column can be pressed", "chromium-laptop"],
+  ["the focus does not go with the arrow keys", "src/screens/week/choose.ts", "  if (how.focus) reach.value = day;\n", "", "the arrow keys go from day to day", "chromium-laptop"],
+  ["nobody who listens hears which day it is", "src/screens/day/day.tsx", "announce([`${v.title}, ${v.away ?? COPY.today}.`", "void ([`${v.title}, ${v.away ?? COPY.today}.`", "the arrow keys go from day to day", "chromium-laptop"],
+  ["the day moves also for whoever asked for less", "src/look/wide.css", "@media (prefers-reduced-motion: no-preference) {\n  .one-day", "@media all {\n  .one-day", "one short movement", "chromium-laptop"],
+  ['Escape goes to today although the bar is open', 'src/keys.ts', 'if (over.value) uncover();\n      else if (place.value.to', 'if (over.value) uncover();\n      if (place.value.to', 'Escape first closes', 'chromium-laptop'],
+  ['the browser drags the link of the day and not the block', 'src/parts/timetable.tsx', ' draggable={false}>', '>', 'pulled quickly comes along', 'chromium-laptop'],
 ];
 
 // --lines: only whether each line to break is still there, and the test that must notice it. Some seconds, and no browser. Run it whenever you move a line or call a test something else, and after each merge.
@@ -262,10 +295,11 @@ if (process.argv[2] === '--lines') {
   const alone = BREAKS.filter(([, , , , guard, project = 'chromium-light']) => { const r = new RegExp(guard, 'i'); return !(project === 'world' ? tests.world : tests.usual.filter((t) => t.project === project)).some((t) => r.test(t.all)); }); for (const [what, , , , guard] of alone) console.log(`ALONE   ${what}: no test is called "${guard}"`);
   const bad = new Set([...gone, ...alone]).size; console.log(bad ? `${bad} of ${BREAKS.length} prove nothing` : `All ${BREAKS.length} lines are there, and the tests that must notice them`); process.exit(bad ? 1 : 0);
 }
-const [share0, of] = (process.env.SHARE ?? '0/1').split('/').map(Number), place = process.argv[2] === 'world' ? 'world' : 'usual', mine = BREAKS.filter((b) => (b[5] === 'world') === (place === 'world')).filter((_, i) => i % of === share0);
+const [share0, of] = (process.env.SHARE ?? '0/1').split('/').map(Number), place = process.argv[2] === 'world' ? 'world' : 'usual', words = process.argv[['world', 'usual'].includes(process.argv[2]) ? 3 : 2] ?? '', mine = BREAKS.filter((b) => (b[5] === 'world') === (place === 'world') && b[0].includes(words)).filter((_, i) => i % of === share0);
+if (words && !mine.length) { console.log(`No fault here has "${words}" in its name${place === 'world' ? '' : '. Those that need the server: world, and then the words'}`); process.exit(1); }
 if (!mine.length) { console.log('No break is in this share, so nothing is proven'); process.exit(1); }
 // The world has one set of ports, so there it is one after the other. Elsewhere one processor stays free: a test that fails for want of time would seem to notice.
-const lanes = place === 'world' ? 1 : Math.min(6, Math.max(1, availableParallelism() - 1)), home = mkdtempSync(path.join(tmpdir(), 'breaks-'));
+const lanes = place === 'world' ? 1 : Math.min(6, mine.length, Math.max(1, availableParallelism() - 1)), home = mkdtempSync(path.join(tmpdir(), 'breaks-'));
 process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => process.exit(1));
 /** Each lane breaks a copy of its own, as the files stand now, so nothing here is changed. */

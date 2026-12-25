@@ -5,7 +5,8 @@ import { exact, num, type Lab, type LabRow, STEP, testOf, unitOf } from '@vidura
 import type { Asks } from './api.ts';
 import { labFigure, plainRange } from './answers/lab.ts';
 import { spoken } from './format.ts';
-import { L } from './lines.ts';
+export { LAB } from './lab-lines.ts';
+import { LAB } from './lab-lines.ts';
 import type { Ctx } from './views/types.ts';
 
 export type { Lab } from '@vidura/money/lab';
@@ -23,7 +24,7 @@ const calm = (s: string) => (/\p{Ll}/u.test(s) ? s : s.toLowerCase().replace(/(^
 function whose(c: Ctx, lab: Lab): Omit<Asks, 'paper'> | undefined {
   const own = c.s.find(c.w.me)?.name || (/^(?:sir|madam|ma'am)?$/i.test(c.address) ? '' : c.address), holder = lab.holder; if (holder === undefined || (own && holder && same(own, holder))) return undefined;
   const people = c.s.things('person').filter((p) => p.id !== c.w.me && p.state !== 'dropped'), fits = people.filter((p) => same(p.name, holder)), name = calm(holder);
-  return { key: WHOSE, text: holder ? L.lab.whose(name) : L.lab.whoseUnread, options: [{ key: 'mine', label: L.lab.mine }, ...(holder ? fits : people).slice(0, 3).map((p) => ({ key: p.id, label: L.lab.theirs(p.name) })), ...(holder && !people.some((p) => words(p.name).sort().join() === words(holder).sort().join()) ? [{ key: 'new', label: L.lab.theirs(name) }] : []), { key: 'leave', label: L.lab.onlyFile }] };
+  return { key: WHOSE, text: holder ? LAB.whose(name) : LAB.whoseUnread, options: [{ key: 'mine', label: LAB.mine }, ...(holder ? fits : people).slice(0, 3).map((p) => ({ key: p.id, label: LAB.theirs(p.name) })), ...(holder && !people.some((p) => words(p.name).sort().join() === words(holder).sort().join()) ? [{ key: 'new', label: LAB.theirs(name) }] : []), { key: 'leave', label: LAB.onlyFile }] };
 }
 const owner = (c: Ctx, a: LabAnswers): Id | undefined => (a[WHOSE] && !['mine', 'new', 'leave'].includes(a[WHOSE]) ? c.s.find(a[WHOSE])?.id : undefined);
 
@@ -44,17 +45,17 @@ function put(r: LabRow, typed: string, point: '.' | ','): LabRow | undefined {
 /** What this paper still has to ask. The last thing it asks shows every row, and nothing is written before that is answered. */
 export function labAsks(c: Ctx, lab: Lab, a: LabAnswers): Omit<Asks, 'paper'> | undefined {
   if (a[WHOSE] === 'leave' || a[ROWS]) return undefined;
-  if (lab.either && !lab.either.includes(a[DAY])) return { key: DAY, text: L.lab.whichDay, options: lab.either.map((d) => ({ key: d, label: c.f.day(d, { long: true, from: c.today }) })) };
+  if (lab.either && !lab.either.includes(a[DAY])) return { key: DAY, text: LAB.whichDay, options: lab.either.map((d) => ({ key: d, label: c.f.day(d, { long: true, from: c.today }) })) };
   const w = whose(c, lab); if (w && !a[WHOSE]) return w;
   const now = rowsNow(c, lab, a), on = now.filter((x) => !x.left), crit = on.filter((x) => x.row.crit), out = on.filter((x) => x.row.out && !x.row.crit), name = (r: LabRow) => testOf(r.test)?.name ?? r.test, fig = (r: LabRow) => labFigure(c, r);
   const day = spoken(c.f, dayOf(lab, a), c.today), text = [
-    ...(crit.length ? [L.lab.critical(crit.map((x) => L.lab.marks(`${name(x.row)} ${fig(x.row)}`, x.row.crit!, x.row.page)))] : []), L.lab.read(on.length, day, lab.dated === 'reported'),
-    ...(out.length ? [L.lab.outside(out.length, out.slice(0, 5).map((x) => `${named(name(x.row))} ${fig(x.row)}${x.row.range ? ` (${plainRange(x.row.range)})` : ''}`), Math.max(0, out.length - 5))] : []), ...(crit.length || out.length ? [L.lab.meaning] : []),
-    ...(lab.lost.length ? [L.lab.lost(lab.lost.length, lab.lost.slice(0, 2))] : []),
+    ...(crit.length ? [LAB.critical(crit.map((x) => LAB.marks(`${name(x.row)} ${fig(x.row)}`, x.row.crit!, x.row.page)))] : []), LAB.read(on.length, day, lab.dated === 'reported'),
+    ...(out.length ? [LAB.outside(out.length, out.slice(0, 5).map((x) => `${named(name(x.row))} ${fig(x.row)}${x.row.range ? ` (${plainRange(x.row.range)})` : ''}`), Math.max(0, out.length - 5))] : []), ...(crit.length || out.length ? [LAB.meaning] : []),
+    ...(lab.lost.length ? [LAB.lost(lab.lost.length, lab.lost.slice(0, 2))] : []),
   ].join(' ');
   // What the lab marked as critical stands first. The rest keeps the order of the paper.
-  const rows = [...now].sort((x, y) => Number(!!y.row.crit) - Number(!!x.row.crit)).map(({ row: r, own, left }) => ({ key: FIX + keyOf(r), name: name(r), value: left ? L.lab.leftOut : fig(r), ...(r.range ? { note: L.lab.range(plainRange(r.range)) } : {}), ...(r.crit ? { mark: `“${r.crit}”` } : {}), ...(own ? { own: true as const } : {}), ...(left ? { left: true as const } : {}), ...(r.n === undefined ? {} : { edit: c.f.number(r.n / 10 ** STEP, STEP).replace(/[^\d.,]/g, ''), unit: r.unit ?? '' }) }));
-  return { key: ROWS, text, rows, options: [...(on.length ? [{ key: 'keep', label: L.lab.keep(on.length) }] : []), { key: 'leave', label: L.lab.onlyFile }] };
+  const rows = [...now].sort((x, y) => Number(!!y.row.crit) - Number(!!x.row.crit)).map(({ row: r, own, left }) => ({ key: FIX + keyOf(r), name: name(r), value: left ? LAB.leftOut : fig(r), ...(r.range ? { note: LAB.range(plainRange(r.range)) } : {}), ...(r.crit ? { mark: `“${r.crit}”` } : {}), ...(own ? { own: true as const } : {}), ...(left ? { left: true as const } : {}), ...(r.n === undefined ? {} : { edit: c.f.number(r.n / 10 ** STEP, STEP).replace(/[^\d.,]/g, ''), unit: r.unit ?? '' }) }));
+  return { key: ROWS, text, rows, options: [...(on.length ? [{ key: 'keep', label: LAB.keep(on.length) }] : []), { key: 'leave', label: LAB.onlyFile }] };
 }
 /** A name in the middle of a sentence: "haemoglobin", and TSH stays TSH. */
 const named = (s: string) => (/^\p{Lu}\p{Ll}/u.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
@@ -64,7 +65,7 @@ const dayOf = (lab: Lab, a: LabAnswers): Day => (lab.either?.includes(a[DAY]) ? 
 export function labRecords(c: Ctx, lab: Lab, a: LabAnswers, paper: Thing): Rec[] {
   const base = { by: c.w.me, via: 'read' as const, from: [{ id: paper.id, as: 'lab' as const }] }, day = dayOf(lab, a), out: Rec[] = [], hash = paper.id.replace(/^file:/, '');
   let who = owner(c, a); if (a[WHOSE] === 'new' && lab.holder) { who = `person:${c.id()}`; out.push({ id: who, role: 'person', name: calm(lab.holder), by: c.w.me, via: 'said', made: c.now }); }
-  const about = who ? { about: who } : {}, person = who ? (c.s.find(who)?.name ?? calm(lab.holder ?? '')) : undefined; out.push({ ...paper, name: L.lab.paper, page: 'body', ...about });
+  const about = who ? { about: who } : {}, person = who ? (c.s.find(who)?.name ?? calm(lab.holder ?? '')) : undefined; out.push({ ...paper, name: LAB.paper, page: 'body', ...about });
   for (const { row: r, left } of rowsNow(c, lab, a)) {
     if (left) continue; const t = testOf(r.test); if (!t) continue;
     const value: LabValue = { test: r.test, name: t.name, decimals: STEP, ...(r.word ? { word: r.word } : {}), ...(r.unit ? { unit: r.unit } : {}), ...(r.range ? { range: r.range } : {}), ...(r.out ? { out: r.out } : {}), ...(r.crit ? { crit: r.crit, ...(r.page ? { page: r.page } : {}) } : {}), ...(lab.dated === 'reported' ? { dated: 'reported' } : {}) };
@@ -82,18 +83,18 @@ export function lineFor(c: Ctx, test: string, unit: string, who: { id: Id; name:
   for (let i = 1; ; i++) {
     const id = `${base}${i > 1 ? `~${i}` : ''}${tail}`, there = (made.find((r) => r.id === id) as Thing | undefined) ?? c.s.find(id);
     if (!there && c.s.forgotten.has(id)) continue;
-    if (!there) return { made: true, to: figures, line: { id, role: 'line', name: `${who ? `${who.name}: ` : ''}${t.name}${t.in[0]?.of === u.of && i === 1 ? '' : u.of === 'cells' ? `, ${L.lab.count}` : ` (${unit})`}`, by: c.w.me, via: by, made: c.now, page: 'body', ...(who ? { about: who.id } : {}), format: 2, decimals: STEP, line: { unit, shape: 'level', kind: 'body' } } };
+    if (!there) return { made: true, to: figures, line: { id, role: 'line', name: `${who ? `${who.name}: ` : ''}${t.name}${t.in[0]?.of === u.of && i === 1 ? '' : u.of === 'cells' ? `, ${LAB.count}` : ` (${unit})`}`, by: c.w.me, via: by, made: c.now, page: 'body', ...(who ? { about: who.id } : {}), format: 2, decimals: STEP, line: { unit, shape: 'level', kind: 'body' } } };
     const was = unitOf(there.line!.unit, t.cells) ?? { of: 'none', e: 0 }; if (there.state === 'dropped' || was.of !== u.of) continue;
     // 151,234 cells are no whole number of lakhs in six places: then it stands apart, and is not rounded.
     const to = figures.map((n) => (n === undefined ? undefined : exact(String(n), STEP, u.e, was.e))); if (to.every((n, k) => n !== undefined || figures[k] === undefined)) return { line: there, to };
   }
 }
 /** The question on the bell: "Your lab report of 19 December is here." */
-export const labTitle = (c: Ctx, lab: Lab): string => L.lab.here(lab.either ? undefined : spoken(c.f, lab.day, c.today));
+export const labTitle = (c: Ctx, lab: Lab): string => LAB.here(lab.either ? undefined : spoken(c.f, lab.day, c.today));
 /** They want the file kept, and nothing from it. */
 export const onlyFile = (a: LabAnswers): boolean => a[WHOSE] === 'leave' || a[ROWS] === 'leave';
 /** Can this answer be taken? A figure that is typed has to be one that this test can have in this unit. */
 export function fits(c: Ctx, lab: Lab, a: LabAnswers, key: string, option: string): boolean { if (!key.startsWith(FIX) || option === 'out') return true; const r = lab.rows.find((x) => FIX + keyOf(x) === key); return !!r && (option === '' || !!put(r, option, pointHere(c))) && !a[ROWS]; }
-export const cannotBe = (lab: Lab, key: string): string => { const r = lab.rows.find((x) => FIX + keyOf(x) === key); return L.lab.notPossible(named(testOf(r?.test ?? '')?.name ?? ''), r?.unit ?? ''); };
+export const cannotBe = (lab: Lab, key: string): string => { const r = lab.rows.find((x) => FIX + keyOf(x) === key); return LAB.notPossible(named(testOf(r?.test ?? '')?.name ?? ''), r?.unit ?? ''); };
 /** What is said of it in the answer to the sentence beside it. */
 export const brief = (c: Ctx, lab: Lab, a: LabAnswers): { n: number; day: Day } => ({ n: rowsNow(c, lab, a).filter((x) => !x.left).length, day: dayOf(lab, a) });

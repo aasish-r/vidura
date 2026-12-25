@@ -14,12 +14,18 @@ export interface Start { locale: string; zone: string; key?: Uint8Array; papers?
   joins?: { base: string; host: string; name: string; keeps?: true };
   /** This window's own name among the others, and the life it held before. The client sets both. */
   id?: string; life?: string;
+  /** So many milliseconds the browser has for an answer about its own store. The client sets it, twice as long after each silence. */
+  patience?: number;
+  /** A thread before this one got no such answer. */
+  again?: true;
   /** When somebody last looked at this window (`Ask`, 'front'). 0: it was opened behind the others. */
   looked?: number;
   /** What somebody's own lock is on this device. */
   own?: OwnLock;
   /** Which version of the app this is. */
   made?: string;
+  /** What a lab measured is written down: see `Options` in host.ts. */
+  labs?: true;
   /** SQLite comes in a message of its own (`Ask`, 'sqlite'), made ready by whoever started the thread. Left out: the thread fetches it. */
   sqlite?: true }
 export type Ask =
@@ -35,6 +41,8 @@ export type Tell = { k: 'draw'; n: number; out: unknown } | { k: 'step'; n: numb
   | { k: 'lock'; n: number }
   /** For the client and not for the engine's page: which records these are, or that they were forgotten. */
   | { k: 'life'; life: string } | { k: 'gone'; line: string } | { k: 'mistake'; what: string }
+  /** The browser gives no answer about its own store. The client begins again with a new thread. `untouched`: this one never had the records, so nothing that was asked of it is done. */
+  | { k: 'silent'; untouched: boolean }
   /** Today, sent along with the first look: the page is about to ask for it. */
   | { k: 'ahead'; day: string; out: unknown }
   /** What is watched cannot be drawn, by a mistake of ours. */
@@ -55,17 +63,17 @@ export interface Port { postMessage(m: unknown): void; addEventListener(t: 'mess
 export const nothingYet = (start: Start, more: Partial<Status>): Status => ({ ready: false, first: false, sync: 'none', waiting: 0, moment: '', bell: 0, address: '', initial: '', locale: start.locale, dayAt: '', ...more });
 
 /**
- * `move`: go on with another worker, or with none for now. Watches are set again; what cannot be repeated safely fails with `Stopped`.
+ * `move`: go on with another worker, or with none for now. Watches are set again; what cannot be repeated safely fails with `Stopped`. `untouched`: the one before never had the records, so all that was asked of it is asked again.
  * `end`: everything was forgotten, or is about to be. Nothing is sent any more, and what waits is refused, so that it cannot reach what comes afterwards.
  * `broken`: the worker reported an error. If it never said a word it did not load, and the page is told so. Without this it would wait for ever and say nothing.
  */
-export function connect(first: Port, shell?: Shell): Engine & { move(to: Port | undefined): void; broken(s: Status): void; end(s: Status): void } {
+export function connect(first: Port, shell?: Shell): Engine & { move(to: Port | undefined, untouched?: boolean): void; broken(s: Status): void; end(s: Status): void } {
   interface Wait { ask: Ask; sent: boolean; done: (out: never) => void; fail: (e: Error) => void; step?: (t: Turn) => void }
   let n = 0, port: Port | undefined, heard = false, dead: Status | undefined, ahead: { day: string; out: unknown } | undefined; const draws = new Map<number, { ask: Ask; draw: (out: never) => void; failed?: (() => void) | undefined }>(), waits = new Map<number, Wait>();
   const asks = (a: Ask, day: string) => a.k === 'watch' && a.view === 'day' && (a.input as { day: string }).day === day;
   const hear = (from: Port) => (e: { data: unknown }) => {
     if (from !== port) return; heard = true;
-    const m = e.data as Tell; if (m.k === 'life' || m.k === 'gone' || m.k === 'mistake') return; if (m.k === 'failed') { draws.get(m.n)?.failed?.(); return; }
+    const m = e.data as Tell; if (m.k === 'life' || m.k === 'gone' || m.k === 'mistake' || m.k === 'silent') return; if (m.k === 'failed') { draws.get(m.n)?.failed?.(); return; }
     if (m.k === 'lock') { const said: Promise<'yes' | 'no' | 'none'> = shell?.prove?.() ?? Promise.resolve('no'); void said.catch(() => 'no' as const).then((lock) => { from.postMessage({ k: 'seed', n: m.n, seed: null, lock } satisfies Ask); }); return; }
     if (m.k === 'seed') {
       const back = (seed: Uint8Array | null, failed?: true | 'cancelled') => from.postMessage({ k: 'seed', n: m.n, seed, ...(failed ? { failed } : {}) } satisfies Ask);
@@ -78,10 +86,10 @@ export function connect(first: Port, shell?: Shell): Engine & { move(to: Port | 
     else if (m.k === 'step') wait?.step?.(m.turn);
     else { waits.delete(m.n); if (m.k === 'back') wait?.done(m.out as never); else wait?.fail(new Error(m.what)); }
   };
-  const move = (to: Port | undefined) => {
+  const move = (to: Port | undefined, untouched = false) => {
     port = to; heard = false; dead = undefined; ahead = undefined;
     // A command that was under way may have been written or not, so it is not sent twice. A sentence has an id, and the same id is one sentence.
-    for (const [k, w] of waits) if (w.sent && (w.ask.k === 'run' || w.ask.k === 'keys' || (w.ask.k === 'say' && !w.ask.id))) { waits.delete(k); w.fail(new Error('Stopped')); } else w.sent = false;
+    for (const [k, w] of waits) if (!untouched && w.sent && (w.ask.k === 'run' || w.ask.k === 'keys' || (w.ask.k === 'say' && !w.ask.id))) { waits.delete(k); w.fail(new Error('Stopped')); } else w.sent = false;
     if (!to) return;
     to.addEventListener('message', hear(to)); to.start?.();
     for (const { ask } of draws.values()) to.postMessage(ask);

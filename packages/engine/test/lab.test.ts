@@ -8,7 +8,7 @@ import { createEngine, type Host, type Options } from '../src/host.ts';
 import { nodeSql, onDisk, whole } from './node-sql.ts';
 
 const time = { now: Date.UTC(2026, 11, 23, 5, 12) };
-const engine = (more: Partial<Options> = {}): Host => createEngine({ sql: nodeSql(), clock: () => time.now, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', papers: { thread: () => 'here' }, ...more });
+const engine = (more: Partial<Options> = {}): Host => createEngine({ sql: nodeSql(), clock: () => time.now, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', papers: { thread: () => 'here' }, labs: true, ...more });
 const named = async (more?: Partial<Options>) => { const e = engine(more); await e.run({ do: 'address', as: 'Meera' }); return e; };
 const hand = (e: Host, bytes: Uint8Array, name = 'report.pdf'): Promise<Done> => e.run({ do: 'file', name, type: 'application/pdf', bytes }), pick = (e: Host, d: Done, option: string, key = d.asks!.key) => e.run({ do: 'paper', paper: d.asks!.paper, key, option });
 const values = (s: Store) => [...s.haps()].filter((h) => h.lab), labLines = (s: Store) => [...s.things('line')].filter((t) => t.decimals !== undefined);
@@ -79,3 +79,8 @@ test('forgetting a person takes what a lab measured in them, its lines and its p
   await e.run({ do: 'forget', id: who.id }); await e.idle(); assert.doesNotMatch(onDiskOf(e), /14400000|Arjun Example/); assert.equal(values(e.store).length, 24, 'and hers stay'); assert.equal([...e.store.things('file')].length, 1);
 });
 test('a figure that is typed is read as it is written here', async () => { const e = await named(), rows: [string, string, string, string][] = [['Ferritin', '1,234', 'ng/mL', '13 - 150'], ['Haemoglobin', '11.2', 'g/dL', '13.0 - 17.0']]; let d = await hand(e, labReport('19/12/2026', rows)); d = await pick(e, d, '1,235', 'fix:ferr'); assert.equal(d.asks!.rows!.find((r) => r.key === 'fix:ferr')!.value, '1,235 ng/mL'); });
+test('switched off, a report is kept like any other file, a value that is told is no value of a lab, and nothing is written in the later format', async () => {
+  const e = await named({ labs: undefined }), d = await hand(e, BIG.pdf); assert.equal(d.ok, true); assert.equal(d.asks, undefined); assert.doesNotMatch(d.line ?? '', /\blab|result|value/i);
+  for (const s of ['haemoglobin 11.2 g/dL', 'my TSH is 4.25', 'What was my haemoglobin?', 'I was tired, so I had some tests done']) { const t = await e.say(s); assert.doesNotMatch(JSON.stringify([t.line, t.question]), /hand (?:it )?over|the lab/i, s); }
+  assert.equal(values(e.store).length, 0); assert.ok([...e.store.recs.values()].every((r) => (r.format ?? 1) < 2)); assert.ok(e.store.things('file').some((t) => t.name === 'report.pdf')); e.stop();
+});

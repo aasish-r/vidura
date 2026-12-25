@@ -202,7 +202,7 @@ export class Mask {
   /** Dates and hours are put into words ("17/12 of 2026"), long amounts keep their place as AMOUNT1, and any other long run is an account of some kind. */
   private long(text: string, hold: (t: string) => string): string {
     return swap(text, ascii(text), RUN, (run, at) => {
-      const money = /^\d+(?:\.\d{1,2})?$/.test(ascii(run)) && (/(?:₹|\brs\.?|\binr|€|£|\$)\s*$/i.test(text.slice(0, at)) || /^\s*(?:rupees|rs|inr|euros?|pounds|dollars)\b/i.test(text.slice(at + run.length))), parts = pieces(run);
+      const money = /^\d+(?:\.\d{1,2})?$/.test(ascii(run)) && (/(?:₹|\brs\.?|\binr|€|£|\$)\s*$/i.test(text.slice(0, at)) || /^\s*(?:rupees|rs|inr|euros?|pounds|dollars)\b/i.test(text.slice(at + run.length))), read = pieces(run), parts = text[at - 1] === '#' && read?.[0].kind === 'when' ? null : read;   // "folio #1/1/20" is a number and no date: as a date it was let through to the last gate, which held the whole request back (#91). "Table #4, 25/12/2026" keeps its day
       if (money) return hold(this.token('AMOUNT', run)); if (!parts) return hold(this.token(callable(ascii(run), text[at - 1]) ? 'PHONE' : 'ACCOUNT', run));
       // What we write in the place of a date is held, so that no later rule takes a piece out of our own words.
       let out = '', said = '', worded = ''; const close = () => { if (worded) { this.worded.set(worded, said); out += hold(worded); said = worded = ''; } };

@@ -20,7 +20,7 @@ import { cases, expect, kinds, perfect, writings } from './said.mjs';
 
 const args = process.argv.slice(2), what = args.find((a) => /^(phone|perfect|real)$/.test(a)), show = args.includes('--show');
 /** Today's figures. They may get better, and then they are written down anew. They may not get worse. */
-const EXPECTED = { filedWrong: 0, apart: 13, unseen: 10, right: 257 };
+const EXPECTED = { filedWrong: 0, apart: 13, unseen: 10, wrong: 0 };
 const say = (...s) => { if (show) console.log('  ', ...s); }, every = cases.flatMap((c) => c.texts.map((text, i) => ({ c, text, i })));
 const check = (c, text, out) => score({ text, expect: expect(c, Math.max(0, c.texts.indexOf(text))) }, out, world);
 let bad = false;
@@ -72,7 +72,7 @@ async function perfectly() {
   console.log(`a perfect reader, our code: ${right} of ${n} right`);
   console.log(`the same sentence in two scripts: ${same.size - apart.length} of ${same.size} give the same`); for (const [id, [a, b]] of apart) say(`${id} ${a.text}: ${a.state} ${a.rows} ${a.sum} | ${b.text}: ${b.state} ${b.rows} ${b.sum}`);
   console.log(`heard wrongly and looking right: the page says the wrong word again in ${notice.seen} of ${notice.all}; ${Object.entries(by).map(([k, [a, b]]) => `${k} ${a}/${b}`).join(', ')}`); for (const u of unseen) say(`NOT SHOWN ${u}`);
-  hold('sentences that differ between scripts', apart.length, EXPECTED.apart); hold('wrong words not shown', unseen.length, EXPECTED.unseen); if (args.includes('--check') && right < EXPECTED.right) { bad = true; console.log(`  WORSE: right is ${right}, and was ${EXPECTED.right}`); }
+  hold('sentences that differ between scripts', apart.length, EXPECTED.apart); hold('wrong words not shown', unseen.length, EXPECTED.unseen); hold('sentences that a perfect reader and our code get wrong', n - right, EXPECTED.wrong);   // not how many are right: a sentence that the phone itself knows for danger no longer comes here
 }
 /** Scores the answers of the real reader, which ask.mjs got and saved. The same question is found by its fingerprint, so an answer to another one never counts. */
 async function real() {

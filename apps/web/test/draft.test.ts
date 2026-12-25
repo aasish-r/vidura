@@ -10,10 +10,12 @@ import * as fc from 'fast-check';
 const drawer = new Map<string, unknown>();
 /** How much of the drawer's work is under way, and how much was begun so far. */
 let busy = 0, begun = 0;
+/** Which of the things that are being locked take long, as on a machine that stands still for a moment. */
+let slowly: ((text: string) => boolean) | undefined;
 const answer = <T>(result: T) => { const r = { result, onsuccess: null as (() => void) | null }; busy++; begun++; setImmediate(() => { busy--; r.onsuccess?.(); }); return r; };
 for (const what of ['generateKey', 'encrypt', 'decrypt'] as const) {
   const real = crypto.subtle[what].bind(crypto.subtle) as (...a: unknown[]) => Promise<unknown>;
-  Object.defineProperty(crypto.subtle, what, { value: (...a: unknown[]) => { busy++; begun++; return real(...a).finally(() => { busy--; }); } });
+  Object.defineProperty(crypto.subtle, what, { value: async (...a: unknown[]) => { busy++; begun++; try { if (what === 'encrypt' && slowly?.(new TextDecoder().decode(a[2] as Uint8Array))) await new Promise((r) => setTimeout(r, 40)); return await real(...a); } finally { busy--; } } });
 }
 const store = {
   get: (k: string) => answer(drawer.get(k)), put: (v: unknown, k: string) => { drawer.set(k, v); return answer(k); }, delete: (k: string) => { drawer.delete(k); return answer(undefined); },
@@ -179,6 +181,19 @@ test('a sentence that nobody could read comes back into the bar, and lies in one
       assert.ok(sent.length || bar.includes('Ring Amma'), 'never nowhere'); if (begun && bar.includes(begun) && bar.includes('Ring Amma')) assert.equal(sent.length, 0, 'never twice');
     }
     assert.ok(sentOnce);
+  }
+});
+
+test('what is typed after a send waits until the sentence is put away: closed in between, neither is lost (#85)', async () => {
+  for (const wait of [false, true]) {   // `wait`: the bar has nothing under way when it is sent
+    await afresh(); write('Ring Amma'); if (wait) await settled(); found.length = 0; slowly = (text) => text.includes('"here"') || /"id"/.test(text);
+    try { sendDraft(); write('and'); write('and Asha'); await settled(); } finally { slowly = undefined; }
+    const open = async (b: unknown) => { const { iv, data } = b as { iv: BufferSource; data: BufferSource }; return (JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, theKey!, data))) as { text: string }).text; };
+    let sentOnce = false; for (const [n, now] of found.entries()) {
+      const sent = [...now.keys()].some((k) => k.startsWith('sent:')), bar = now.has(HERE) ? await open(now.get(HERE)) : ''; sentOnce ||= sent;
+      assert.ok(sentOnce || bar === 'Ring Amma', `write ${n + 1} of ${found.length}: ${[...now.keys()]}, and the bar holds "${bar}"`);
+    }
+    assert.ok(sentOnce); assert.equal(await kept(), 'and Asha'); assert.deepEqual(sentences(), ['Ring Amma']);
   }
 });
 

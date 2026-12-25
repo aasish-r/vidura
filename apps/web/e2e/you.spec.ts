@@ -184,7 +184,12 @@ usual('"Forget everything" in one window: every other one lets go, says the same
   const others = [await context.newPage(), await context.newPage()];
   for (const p of others) { await p.goto('/#/tasks'); await expect(p.getByText('ladder', { exact: false }).first()).toBeVisible(); await bar(p).fill('half a sentence'); }
   await page.bringToFront(); await page.evaluate(() => { dispatchEvent(new Event('focus')); });
-  await tell(page, 'Forget everything'); await page.getByRole('button', { name: 'Forget everything' }).click(); await page.getByRole('button', { name: 'Yes, forget it all' }).click();
+  // Of three windows one that has waited longer may get the records first, and is then asked in turn. For that moment the bar is gone: letters and an Enter reach nothing.
+  // So the words are typed until they stand in the bar, and Enter is pressed until they are answered. Once they stood there they are never typed again: a sentence that is lost is a fault.
+  const ask = page.getByRole('button', { name: 'Forget everything' }), words = 'Forget everything';
+  await expect(async () => { await bar(page).fill(words); await expect(bar(page)).toHaveValue(words, { timeout: 1000 }); }).toPass();
+  await expect(async () => { if (!await ask.isVisible() && await bar(page).inputValue() === words) await bar(page).press('Enter'); await expect(ask).toBeVisible({ timeout: 2000 }); }).toPass();
+  await ask.click(); await page.getByRole('button', { name: 'Yes, forget it all' }).click();
   for (const p of [page, ...others]) {
     await expect(p.getByRole('heading', { name: 'Gone from this device now.' })).toBeVisible(); await expect(p.getByText('Some words you were typing', { exact: false })).toHaveCount(0);
     await expect(p.locator('body')).not.toContainText(/ladder|half a sentence/); expect(await p.evaluate(() => sessionStorage.length)).toBe(0);

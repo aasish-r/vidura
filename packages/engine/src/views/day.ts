@@ -14,7 +14,7 @@ export interface DayViews {
     doubts?: { id: string; line: Line; note: Text; at: Text; show: Text; go: Go }[];
     empty?: Line;
     loose?: Row[];              // what `empty` counts as having no day: the first three, each to be opened. The rest is on Tasks
-    asks?: { id: string; said: Text; text: Text; options: { key: string; label: Text }[]; pick?: { key: string; day?: Day }; mayRing?: true }[];   // on top of today until it is answered: at what time is this medicine? Send the key back with `choose`
+    asks?: { id: string; said: Text; text: Text; options: { key: string; label: Text }[]; pick?: { key: string; day?: Day }; mayRing?: true; /** No sentence stands behind it, so the answer has no page of its own: the bell says what holds now. */ notice?: true }[];   // on top of today until it is answered: at what time is this medicine? Send the key back with `choose`
     waiting?: { id: string; text: Text; note: Text; held?: true }[];           // said today and not read yet: the words themselves, and why they wait. held: nobody will read it, and it may be something to do, so `choose` with the key `task` makes it a task
     /** The rest of the week, under the day. Absent while nothing is in it. `say` is the sentence its button says for the person. */
     rest?: { text: Text; rows: (Row & { strip: Strip })[]; next?: { name: Text; text: Text; button?: Text; say?: Text } };

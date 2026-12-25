@@ -25,8 +25,6 @@ export async function fetchList(): Promise<void> { if (!list) { const [m, { unre
 export const UNSPACED = /[〇\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー\p{Script=Hangul}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
 /** The number on a card, by its name. */
 const CARD_NUMBER = /(?<![\p{L}\p{M}])(?:(?:debit|credit|atm|bank) ?)?card(?:'s)? ?(?:number|no\.?|num|ka number)(?![\p{L}\p{M}])|(?<![\p{L}\p{M}])(?:n[uú]mero (?:de|da) (?:la )?(?:tarjeta|cart[aã]o)|num[eé]ro de (?:la )?carte|kartennummer|numero della carta|कार्ड (?:का )?(?:नंबर|नम्बर))(?![\p{L}\p{M}])/giu;
-/** "Pin the note to the board": something is done with a pin. */
-const PINNED = /^\s*(?:please )?pin(?= (?:the|this|that|these|it|up|me) [\p{L}\p{N}])/iu;
 /** The short list lies in a file of its own (beside-a-secret.ts) and comes when a sentence names a secret. Without it nobody can say what is one, so nothing is read, sent or kept: the sentence waits (numbers.ts, `fillIndia`). */
 let short: Set<string> | undefined;
 /** Every word of it. Made when it is first needed: most days nobody names a secret. */
@@ -36,7 +34,7 @@ let written: string[] | undefined;
 export const WRITTEN = (): string[] => { const all = words().written; written ??= all.split(/\s+/).filter(Boolean).sort((a, b) => b.length - a.length); return written; };
 /** What stands beside the name of a secret and cannot be read (unread.ts). Nothing, where no secret is named and nothing that has one. Throws when one is and the rules are not here. */
 export function unread(text: string): Unread[] {
-  const cards = [...barren(text).matchAll(CARD_NUMBER)].map((m) => ({ at: m.index, to: m.index + m[0].length })), secrets = [...secretWords(text).filter((n) => !(PINNED.exec(text)?.[0].length === n.to)), ...cards].sort((a, b) => a.at - b.at), holders = holderWords(text).sort((a, b) => a.at - b.at);
+  const cards = [...barren(text).matchAll(CARD_NUMBER)].map((m) => ({ at: m.index, to: m.index + m[0].length })), secrets = [...secretWords(text), ...cards].sort((a, b) => a.at - b.at), holders = holderWords(text).sort((a, b) => a.at - b.at);
   return secrets.length || holders.length ? words().unread(text, { secrets, holders }) : [];
 }
 

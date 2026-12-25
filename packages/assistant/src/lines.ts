@@ -62,6 +62,7 @@ export const LINES = table({
   offFrom: { en: '{thing}: the last one is on {last}. From {first} on it does not ring.', hi: '{thing}: aakhri {last} ko. {first} se nahi bajegi.' },
   offFromNow: { en: '{thing}: from {first} on it does not ring.', hi: '{thing}: {first} se nahi bajegi.' },
   ringsOnly: { en: 'It rings {days}.', hi: 'Bajegi {days}.' },
+  todayAt: { en: 'Today it rings at {at}.', hi: 'Aaj {at} par bajegi.' },
   ringsAgain: { en: 'It rings again on {next}.', hi: '{next} ko phir bajegi.' },
   lastIs: { en: 'The last one is on {day}.', hi: 'Aakhri {day} ko.' },
   goOn: { en: '{thing} rings until {day}. Shall it go on after that?', hi: '{thing} {day} tak bajegi. Uske baad bhi?' },
@@ -405,6 +406,10 @@ export const LINES = table({
   careNow: { en: 'This needs help now. Call {number}.', hi: 'Iske liye abhi madad chahiye. {number} par call kijiye.' },
   careNowHere: { en: 'This needs help now. Call your local emergency number.', hi: 'Iske liye abhi madad chahiye. Apne yahan ke emergency number par call kijiye.' },
   careNear: { en: 'If somebody is in danger, or you want to talk to a person: whom to call', hi: 'Agar koi khatre mein hai, ya kisi insaan se baat karni hai: kise call karein' },
+  /** A pain in the chest that may be over, or that is only spoken of. */
+  stillThere: { en: 'Is it there now, or has it passed?', hi: 'Kya yeh abhi hai, ya theek ho gaya?' },
+  stillYes: { en: 'Yes, now', hi: 'Haan, abhi' },
+  stillNo: { en: 'It has passed', hi: 'Theek ho gaya' },
   careKept: { en: 'Kept.', hi: 'Rakh liya.' },
   careJoke: { en: 'All right.', hi: 'Theek hai.' },
   careNobodyTold: { en: 'Nobody has been told.', hi: 'Kisi ko nahi bataya gaya.' },

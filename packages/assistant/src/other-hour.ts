@@ -3,10 +3,11 @@
 import { addDays, fold } from '@vidura/core';
 import { CLAIMED } from './abroad.ts';
 import type { Deed } from './acts.ts';
+import { likeness } from './alike.ts';
 import { whenText } from './confirm.ts';
 import type { Asks, Dose, Hands, Medicine } from './hands.ts';
 import { say, type Voice } from './lines.ts';
-import { leftOut } from './medicine.ts';
+import { leftOut, namedIn } from './medicine.ts';
 import { hoursIn, partSaid } from './which.ts';
 
 /** They said themselves that it is one more. "Second" and "another" are not among them: "every second week". */
@@ -33,6 +34,16 @@ function twoAtOnce(deeds: Deed[], h: Hands, v: Voice): { question: Asks; rest: D
       return { rest: deeds.filter((x) => x !== d), question: { text: THERE.off[tongue].replace('{thing}', () => d.dose!).replace('{time}', clock(there.at)).replace('{day}', whenText({ day: next }, h, { ...v, address: '' })), options: [{ key: 'again', label: say('yesMedicine', {}, v), deeds: [{ do: 'task', what: d.dose!, dose: d.dose!, id: there.id, resumes: true, repeat: 'daily', when: { at: there.at as NonNullable<Medicine['at']> } }] }, leave] } };
     return { rest: deeds.filter((x) => x !== d), question: { text: THERE[today ? 'today' : 'all'][tongue].replace('{thing}', () => d.dose!).replace('{time}', clock(there.at)).replace('{other}', clock(from.at)), options: [{ key: 'stop', sure: true, label: say(today ? 'yesMedicine' : 'endIt', {}, v), deeds: [today ? { ...base, turn: { id: from.id, at: from.at as Dose['at'] }, when: { day: h.me.today } } : { ...base, replaces: from.id, when: { at: from.at as NonNullable<Medicine['at']> } }] }, leave] } };
   } return undefined;
+}
+
+/** "Move Metformin to 6 am and Thyronorm to 9 pm", and a reader changed the two round: each hour stands beside another name than the reader gave it to. Nobody here decides who is right, and each tap says all that it does (#86, row 6). Where a part of the sentence has no hour of its own ("Metformin and Thyronorm to 9 pm"), or the reader's hour stands in it, there is nothing to ask. */
+function changedRound(deeds: Deed[], said: string, h: Hands, v: Voice): { question: Asks; rest: Deed[] } | undefined {
+  const all = deeds.filter((d) => (d.do === 'move' || d.do === 'correct') && d.dose && d.when.at && !d.picked); if (new Set(all.map((d) => fold(d.dose!))).size < 2) return undefined;
+  const parts = said.split(/[,;]|(?<!\p{L})(?:and|aur|y|e|et|und)(?!\p{L})/iu), own = all.map((d) => { const of = parts.filter((x) => namedIn(x, [{ id: d.id ?? '', name: d.dose! }]).length); return of.length === 1 ? hoursIn(of[0]).flat() : []; });
+  if (!all.some((d, i) => own[i].length && !own[i].includes(d.when.at!) && own.some((o, k) => k !== i && o.includes(d.when.at!)))) return undefined;
+  const put = all.map((d, i): Deed => { const at = own[i].includes(d.when.at!) ? d.when.at : all.map((x) => x.when.at!).find((x) => own[i].includes(x)) ?? (own[i].length === 1 ? own[i][0] as typeof d.when.at : undefined); return { ...d, when: { ...d.when, ...(at ? { at } : {}) } }; });
+  const ways = [put, all].map((x, i) => ({ key: `w${i + 1}`, label: x.map((d) => `${d.dose}, ${h.f.clock(`${h.me.today}T${d.when.at!}`)}`).join('; '), deeds: x.map((d): Deed => ({ ...d, picked: true })) }));
+  return { rest: deeds.filter((d) => !all.includes(d)), question: { text: say('whichOne', {}, { ...v, address: '' }), options: [...ways.filter((x, i) => ways.findIndex((y) => y.label === x.label) === i), { key: 'leave', label: say('leaveIt', {}, v) }] } };
 }
 
 type Ring = Medicine & { at: NonNullable<Medicine['at']> };
@@ -83,11 +94,14 @@ function insteadOf(m: Ring, d: Deed, h: Hands): Partial<Deed> {
 }
 /** The deeds as they may be filed, or the question that comes first. `rest`: what else the sentence holds, and is filed meanwhile. */
 export function otherHour(given: Deed[], said: string, h: Hands, v: Voice, days?: typeof import('./keeps-days.ts')): { deeds: Deed[] } | { question: Asks; rest: Deed[] } | { kept: string; rest: Deed[] } {
+  // "Methotrexate 10 mg", and "Methotrexate" is on record: one medicine, so its hour and its days are asked about, and no second one is made that rings every day beside the weekly one (#95, a).
+  const on = [...new Map((h.me.medicines ?? []).filter((m) => m.at).map((m) => [fold(m.name), m.name])).values()]; given = given.map((d) => { if (!d.dose || (d.do !== 'task' && d.do !== 'event') || d.beside || on.some((n) => fold(n) === fold(d.dose!))) return d; const its = on.filter((n) => likeness(d.dose!, n, true) === 'same'); return its.length === 1 ? { ...d, dose: its[0] } : d; });
   // A button that was tapped late: the hour it names is over, and that dose would be silent. Nothing is moved, and the next hours of that evening are offered.
   const late = given.find((d) => d.picked && d.turn && (d.do === 'move' || d.do === 'correct') && d.when.day && d.when.at && `${d.when.day}T${d.when.at}` <= h.me.now && h.me.medicines?.some((m) => m.doses?.some((x) => x.id === d.turn!.id && !x.took))); if (late) {
     const n = h.me.now.startsWith(late.when.day!) ? Math.ceil((mins(h.me.now.slice(11, 16)) + 1) / 30) * 30 : 1440, next = [n, n + 30, n + 60].filter((x) => x < 1440).map((x) => `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}` as NonNullable<Medicine['at']>);
     return { rest: given.filter((d) => d !== late), question: { text: say('whatTime', { thing: late.dose ?? late.what }, { ...v, address: '' }), options: [...next.map((at, i) => ({ key: `n${i + 1}`, label: h.f.clock(`${late.when.day!}T${at}`), deeds: [{ ...late, when: { ...late.when, at } }] })), { key: 'leave', label: say('leaveIt', {}, v) }] } };
   }
+  const round = changedRound(given, said, h, v); if (round) return round;
   // "No, at nine" right after it: the record says that it is a medicine.
   const which = chosen(given.map((d) => { const m = d.do === 'correct' && !d.dose && d.when.at ? h.me.medicines?.find((x) => x.id === d.id) : undefined; return m ? { ...d, dose: m.name } : d; }), said, h, v); if ('question' in which) return which; const { deeds } = which, two = twoAtOnce(deeds, h, v); if (two) return two;
   const mine = deeds.filter((d) => d.dose && d.when.at && !d.beside && (!d.replaces || d.do === 'move' || d.do === 'correct') && (((d.do === 'move' || d.do === 'correct') && !d.when.day) || ((d.do === 'task' || d.do === 'event') && d.repeat))), names = new Set(mine.map((d) => fold(d.dose!)));

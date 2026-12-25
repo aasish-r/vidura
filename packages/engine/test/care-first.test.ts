@@ -46,7 +46,7 @@ test('nobody here can read it and a heavy word stands in it: the way to the page
   const e = await person(); let beside = 0;
   for (const text of ['since the wedding there is a lot of beating in that house', 'something about dying keeps coming back to her in the evenings', 'phir wahi maar peet ki baat ghar mein', 'los golpes de siempre en casa']) {
     const t = await e.say(text); if (t.state === 'care') continue; beside++; assert.equal(t.state, 'kept', `${text}: ${t.line}`); assert.ok(t.near, text); assert.ok((await e.run({ do: 'choose', turn: t.id, key: 'care' })).ok, text);
-    const page = await e.once('turn', { id: t.id }); assert.equal(page.state, 'care', text); assert.ok(page.care!.calls.length); assert.match(page.care!.foot ?? '', /told nobody/); assert.equal(page.near, undefined);
+    const page = await e.once('turn', { id: t.id }); assert.equal(page.state, 'care', text); assert.ok(page.care!.calls.length); assert.match(page.care!.foot ?? '', /told nobody|Kisi ko nahi bataya|No se lo he dicho a nadie/); assert.equal(page.near, undefined);
   }
   assert.ok(beside >= 3, `${beside}`);
   for (const text of ['my phone died in the middle of the thing with the landlord', 'this traffic is killing me and the thing is not over', 'someone should ask the landlord about the heating']) { const t = await e.say(text); assert.deepEqual([t.state, t.near], ['kept', undefined], text); assert.equal((await e.run({ do: 'choose', turn: t.id, key: 'care' })).ok, false); }

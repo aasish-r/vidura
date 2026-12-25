@@ -288,6 +288,8 @@ export function odd(text: string, of: 'code' | 'paper' | '' = ''): Odd[] {
   const strict = of !== '';
   const all: Bit[] = [...text.matchAll(/[^\s\uE002]+/gu)].flatMap((m) => split(m[0], m.index)), out: Odd[] = [], put = (a: number, b: number, how: Odd['how']) => { const s = all.slice(a, b); if (s.length) out.push({ at: s[0].at, to: s.at(-1)!.to, digits: s.reduce((n, x) => n + x.digits, 0), how }); };
   const near = (i: number, re: RegExp) => Boolean(all[i] && re.test(all[i].plain)), known = new Array<boolean>(all.length).fill(false);
+  /** Money in front of a number. "RuPay" stands there as the card; behind a number, "500 rupay", it is money. */
+  const paidIn = (i: number) => near(i, CURRENCY) && !/^rupay$/i.test(all[i].plain);
   const small: number[] = [];
   for (let i = 0; i < all.length;) {
     const b = all[i]; if (!b.digits) { i++; continue; }
@@ -328,9 +330,9 @@ export function odd(text: string, of: 'code' | 'paper' | '' = ''): Odd[] {
   return done;
 
   /** "Two hundred and fifty rupees": the row goes on into a quantity. */
-  function counts(r: Row): boolean { const i = firstFrom(all, r.to), before = firstFrom(all, r.at) - 1; if (!strict && near(before, YEARLY) && /^(?:twenty|vingt) (?:twenty|thirty|vingt)/i.test(text.slice(r.at, r.to))) return true; return near(i, CURRENCY) || near(i, UNIT) || near(before, CURRENCY) || Boolean(all[i] && SCALE.has(flat(all[i].plain))); }
+  function counts(r: Row): boolean { const i = firstFrom(all, r.to), before = firstFrom(all, r.at) - 1; if (!strict && near(before, YEARLY) && /^(?:twenty|vingt) (?:twenty|thirty|vingt)/i.test(text.slice(r.at, r.to))) return true; return near(i, CURRENCY) || near(i, UNIT) || paidIn(before) || Boolean(all[i] && SCALE.has(flat(all[i].plain))); }
   function ordinary(b: Bit, i: number): boolean {
-    const s = b.plain, money = WITH_SIGN.test(s) || near(i + 1, CURRENCY) || near(i - 1, CURRENCY) || (all[i + 1] && !LONG.test(s) && SCALE.has(flat(all[i + 1].plain)));
+    const s = b.plain, money = WITH_SIGN.test(s) || near(i + 1, CURRENCY) || paidIn(i - 1) || (all[i + 1] && !LONG.test(s) && SCALE.has(flat(all[i + 1].plain)));
     if (money && /^[^\p{L}\d]*(?:\p{L}{1,3}\.?)?[^\p{L}\d]?[\d.,'’]+[^\d]{0,5}$/u.test(s)) return true;
     if (near(i + 1, UNIT) && /^[\d.,/-]+$/.test(s)) return true;
     if (near(i + 1, COUNTER) && /^[\d.,:]+$/.test(s) && text.slice(b.to, all[i + 1].at) === '') return true;
@@ -358,7 +360,7 @@ export function odd(text: string, of: 'code' | 'paper' | '' = ''): Odd[] {
   /** Figures side by side that make one ordinary thing: "7 240 kr", "kl 19 30", "14 15 jan", "2 3 din". */
   function group(i: number, j: number): boolean {
     const s = all.slice(i, j + 1).map((x) => x.plain), last = j + 1;
-    if (/^\d{1,3}(?: \d{3})+$/.test(s.join(' ')) && (near(last, CURRENCY) || near(i - 1, CURRENCY) || near(last, UNIT))) return true;
+    if (/^\d{1,3}(?: \d{3})+$/.test(s.join(' ')) && (near(last, CURRENCY) || paidIn(i - 1) || near(last, UNIT))) return true;
     if (s.length === 2 && CLOCK.test(s.join(':')) && (of === 'paper' || near(i - 1, CLOCKED) || near(i - 1, WEEKDAY) || near(last, HOURS))) return true;
     if (s.length === 3 && day(s[0], s[1]) && /^20[2-4]\d$/.test(s[2])) return true;
     if (s.every((x) => x.length < 3 && +x < 32) && near(last, MONTH) && !strict) return true;
@@ -418,7 +420,7 @@ export function once(text: string): Odd[] {
   return odd(text).filter((o) => o.digits > 3 && o.digits < 9 && !/^\d{1,3}(?:[.,]\d{3})+$|0000?$/.test(text.slice(o.at, o.to)));
 }
 /** A card, a door, a login: what has a code. */
-const HOLDER = any(`cards? | debit | atm | cash ?(?:machine|point) | cashpoint | (?:bank|kredit|betal|debit)?kort\\p{L}{0,3} | (?:ec-?|kredit|bank|giro)?karten? | kart[aęeyąu]?\\p{L}{0,3} | bankomat\\p{L}{0,3} | geldautomat\\p{L}{0,2} | geldautomaat | pinpas\\p{L}{0,3} | bankpas\\p{L}{0,3} | tarjetas? | cajero | cartes? bleues? | cartes? (?:bancaires?|de cr[eé]dit) | carte | distributeur | cart[aã]o | cart[oõ]es | multibanco | caixa eletr[oô]nico | carta | bancomat
+const HOLDER = any(`cards? | rupay(?=\\s*\\d) | debit | atm | cash ?(?:machine|point) | cashpoint | (?:bank|kredit|betal|debit)?kort\\p{L}{0,3} | (?:ec-?|kredit|bank|giro)?karten? | kart[aęeyąu]?\\p{L}{0,3} | bankomat\\p{L}{0,3} | geldautomat\\p{L}{0,2} | geldautomaat | pinpas\\p{L}{0,3} | bankpas\\p{L}{0,3} | tarjetas? | cajero | cartes? bleues? | cartes? (?:bancaires?|de cr[eé]dit) | carte | distributeur | cart[aã]o | cart[oõ]es | multibanco | caixa eletr[oô]nico | carta | bancomat
   log ?-?ins?\\p{L}{0,3} | log ?on | user ?(?:name|id) | sign ?-?in | anmeldung | zugang\\p{L}{0,3} | connexion | identifiant\\p{L}? | inlogg\\p{L}* | giri[sş]\\p{L}* | logowani\\p{L}* | netbanking | wi-?fi\\p{L}{0,2} | wlan | router | hotspot | unlock\\p{L}* | d[eé]verrouill\\p{L}* | entsperr\\p{L}* | desbloque\\p{L}* | sblocc\\p{L}* | ontgrendel\\p{L}* | odblok\\p{L}* | bankamati\\p{L}* | interfon\\p{L}* | videocitofono | citofono | riaszt\\p{L}* | telefoon\\p{L}* lock
   lockers? | door | gate | safe | vault | alarm\\p{L}{0,8} | locks? | padlock | keysafe | key ?box | buzzer | garage | entry | front ?door | shed | suitcase | d[oö]rr\\p{L}{0,4} | dør\\p{L}{0,3} | porten? | portkod\\p{L}{0,2} | (?:hem)?larm\\p{L}{0,3} | sk[aå]p\\p{L}{0,3} | \\p{L}{0,14}lås\\p{L}{0,3} | \\p{L}{0,14}slot | \\p{L}{2,14}schl[oö]ss\\p{L}{0,3} | (?:first|last|second|other) (?:half|two|three|four|digits?) | f[oö]rsta halvan | andra halvan | erste h[aä]lfte | zweite h[aä]lfte | (?:primera|segunda|primeira|prima|seconda|premi[eè]re|deuxi[eè]me) (?:mitad|metade|met[aà]|moiti[eé]) | ilk iki\\p{L}{0,4} | son iki\\p{L}{0,4} | pehle do | aakhri do | (?:haus)?tür\\p{L}{0,3} | tresor | safe | schlie[sß]fach | \\p{L}{0,12}schloss\\p{L}{0,2} | dankort\\p{L}{0,2} | minibank\\p{L}{0,2} | porte | portail | coffre | alarme | cadenas | immeuble | interphone | puerta | alarma | portal | caja fuerte | candado | taquilla | porta | port[aã]o | cofre | cadeado | portone | cancello | cassaforte | allarme | lucchetto | armadietto | (?:voor)?deur\\p{L}{0,2} | kluis\\p{L}{0,3} | fietsslot | slot | kap[iı]\\p{L}{0,6} | kasa\\p{L}{0,4} | kilit\\p{L}{0,4} | dolap\\p{L}{0,4} | drzwi | domofon\\p{L}{0,3} | sejf\\p{L}{0,2} | k[lł][oó]dk\\p{L}{0,2} | szafk\\p{L}{0,2} | furtk\\p{L}{0,2} | pintu | brankas | gembok | loker | mlango\\p{L}{0,2} | kufuli | kadi | darwaz\\p{L}{0,2} | taal[ae]\\p{L}? | tijori | almirah | almari | kadhavu | kathavu | bagilu | poottu | beega | ovi | oveen | h[aä]lyt\\p{L}* | kaap\\p{L}{0,3} | двер\\p{L}{0,3} | домофон\\p{L}{0,3} | сейф\\p{L}{0,3} | карт\\p{L}{0,3} | банкомат\\p{L}{0,3} | замо?к\\p{L}{0,3} | подъезд\\p{L}{0,3} | сигнализац\\p{L}{0,3} | باب | الباب | بطاقة\\p{L}* | بطاقتي | البطاقة | الخزنة | الصراف | القفل | الإنذار | كارد | कार्ड | एटीएम | दरवाज़?\\p{L}* | दरवाज\\p{M}* | ताल\\p{M}* | तिजोरी[\\p{L}\\p{M}]* | लॉकर[\\p{L}\\p{M}]* | लॉक | লকার | তালা[\\p{L}\\p{M}]* | আলমারি[\\p{L}\\p{M}]* | కార్డు? | లాక్ | లాకర్ | லாக்கர் | கதவு | பூட்டு | ಲಾಕರ್ | ಬಾಗಿಲು | गेट | அட்டை | ಕಾರ್ಡ್`);
 /** A paper that says who somebody is, and what the state counts them by. */

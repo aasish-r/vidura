@@ -3,7 +3,7 @@
 # Not on pull requests: remarks there can be read by everybody.
 name: Code scan
 on:
-  push: { branches: [main, build/first, build/ui, build/security] }
+  push: { branches: [main] }
   schedule: [{ cron: '20 4 * * 1' }]
   workflow_dispatch:
 permissions: { contents: read }

@@ -50,5 +50,5 @@ export const waysFrom = (w: Weighing, fs: Future[]): Id[] => fs.flatMap((f) => [
 export function weighed(c: Ctx, w: Weighing, fs: Future[], i: number): Weighed { const go = fs[i], no = fs.at(-1)!, x = facts(go, no, unitIn(c.s)), costs = [...weighty(go.costs), ...weighty(no.costs)], of = Object.fromEntries(x.facts.map((f, n) => [f.id, costFrom(w, costs[n])])), body = weighty(go.costs).some((k) => 'id' in k && c.s.find(k.id)?.page === 'body'); return { facts: x.facts, ways: x.ways, of, ...(body ? { tender: true } : {}) }; }
 /** Two drawings of one choice are the same when their rows, costs and lines are, in any order of costs. */
 export const face = (cs: FutureCard[]): string => JSON.stringify(cs.map((x) => [x.key, x.label, x.day.map((r) => [r.name, r.time]), x.costs.map((k) => k.text).sort(), x.lines.map((l) => [l.id, l.after])]));
-/** Which of the costs one may look at later. Of a hard day, a death or an illness nothing is noted at all. */
+/** Which of the costs of an everyday choice one may look at later. Of a hard day, a death or an illness nothing is noted at all. */
 export const toLookAt = (c: Ctx, said: string, f: Future): Named[] => (grief(said) || tender(said) ? [] : namedIn(c.s, f));

@@ -137,6 +137,7 @@ export interface Answer {
   care?: CareScreen;
   sealed?: { name: string; seal: boolean };                                               // seal: it may be offered a place under Sealed. Only a PAN may
   /** For a choice: which way leads, and the costs on each side, the one that matters most first. */
+  everyday?: true;               // a choice that was sorted as an everyday one. Without it, it was a careful one or nobody knows
   order?: { lead: string; yes: string[]; no: string[]; quote?: Id };
   show?: string[];               // ids of the found lines to draw under an answer
   opens?: Opens | 'whatNow' | 'planned'; address?: string;

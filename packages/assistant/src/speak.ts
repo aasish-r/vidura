@@ -69,7 +69,7 @@ const shownAs = (f: Fact, h: Near, lang: string | undefined, said = ''): Said | 
 const sort = (f: Fact, said: Said | undefined) => (!f.value ? '' : 'n' in f.value ? (f.value.unit === 'min' ? 'a length of time' : /\)$/.test(said?.text ?? '') ? 'an amount of money with its months and their sum' : 'an amount of money') : `a day, "${said?.text}"`);
 /** `bare`: the line alone, with no two ways and no buttons under it: nothing hangs on it, or somebody has died and a ledger would hurt. `what`: nothing was named, and the line asks. */
 /** `tongue`: the language of the question, as the model names it. */
-export interface Weighing { tongue?: string; /** The voice it was answered in, when the model knew the language better than the phone. */ voice?: Voice; line: string; lead: string; yes: string[]; no: string[]; quote: boolean; bare?: true; what?: true; why?: string; /** The kind, where it is a careful choice, and what the model wrote behind our sentence. */ careful?: Careful; wrote?: string }
+export interface Weighing { tongue?: string; /** The voice it was answered in, when the model knew the language better than the phone. */ voice?: Voice; line: string; lead: string; yes: string[]; no: string[]; quote: boolean; bare?: true; what?: true; why?: string; /** The kind, where it is a careful choice, and what the model wrote behind our sentence. */ careful?: Careful; wrote?: string; /** It was asked which kind it is, and it is an everyday one. */ everyday?: true }
 /** What the model is told of the form. Code has already settled it: see `plan`. */
 const FORM = {
   one: () => 'one sentence: what it costs. Nothing else is lost by leaving it.',
@@ -178,7 +178,7 @@ export async function choose(asked: string, given: Weighed, h: Hands, mask: Mask
   }, v);
   await Promise.race([asking, everyday]); if (!sorting || !was) return everyday;                      // nothing was named, or nothing has to be settled: no model was asked
   const lost = (was as Input<'weigh'>).mood === 'grief', r = await sorting; if (!r.ok && !seen) { const plain = await everyday; if (!came) return plain; }   // with no model at all the phone's own line stands, as before
-  const kind = kindOf(seen, r.ok ? (r.out as { kind?: unknown } | null)?.kind : undefined); if (kind === 'everyday') return everyday;
+  const kind = kindOf(seen, r.ok ? (r.out as { kind?: unknown } | null)?.kind : undefined); if (kind === 'everyday') return lost ? everyday : { ...await everyday, everyday: true };
   // Somebody who mourns is answered as before, softly, unless somebody may be hurt.
   if (lost && !inDanger(kind)) return seen && !o.sortOnly ? weigh(asked, given, h, mask, send, v) : everyday;
   over = true; return beside(kind, was, seen || o.sortOnly ? await everyday : await weigh(asked, given, h, mask, async () => none, v), asked, given, h, mask, send, v);

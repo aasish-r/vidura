@@ -11,11 +11,15 @@ export type Named = { k: 'moved'; id: Id; from: When; to: When; by: Day } | { k:
 /** `yes`: it gave way as was said. `less`: it did not have to. `more`: it cost more than was said. `unknown`: nobody marked it, or it is not over yet. */
 export type Came = 'yes' | 'less' | 'more' | 'unknown';
 
-/** What of a chosen way can be looked at later. Never a medicine, anything about the body, what is sealed or shared with somebody, sleep, or two fixed things at one hour. When an account would have run dry, nothing at all: that is trouble with money, and nobody is reminded of it. */
+/** May this record be looked back at? Never a medicine, anything about the body, what is sealed or what is shared with somebody. It is asked when a cost is noted and again when it is looked at, because a thing can be sealed or shared later. */
+export function mayLook(s: Store, id: Id): boolean {
+  const r = s.get(id), t: Thing | undefined = r && 'role' in r ? r : s.find((r as Happening | undefined)?.thing);
+  return !isDoseId(s, id) && !!t && !t.with && !t.sealed && t.page !== 'body';
+}
+/** What of a chosen way can be looked at later. Never what `mayLook` keeps out, sleep, or two fixed things at one hour. When an account would have run dry, nothing at all: that is trouble with money, and nobody is reminded of it. */
 export function named(s: Store, f: Future): Named[] {
   if (f.costs.some((c) => c.k === 'below')) return [];
-  const thing = (id: Id): Thing | undefined => { const r = s.get(id); return r && 'role' in r ? r : s.find((r as Happening | undefined)?.thing); };
-  const open = (id: Id): boolean => { const t = thing(id); return !isDoseId(s, id) && !!t && !t.with && !t.sealed && t.page !== 'body'; }, later = (a: Day, b: Day): Day => (a > b ? a : b);
+  const open = (id: Id): boolean => mayLook(s, id), later = (a: Day, b: Day): Day => (a > b ? a : b);
   return f.costs.flatMap((c: Cost): Named[] => {
     if (!('id' in c) || !open(c.id)) return [];
     switch (c.k) {
@@ -39,14 +43,14 @@ const inPlace = (at: When, from: When, to: When): boolean => {
 export function came(s: Store, x: Named, today: Day, since: string): Came {
   if (today <= x.by) return 'unknown';
   const h = s.get(x.k === 'fund' ? x.deposit : x.id) as Happening | undefined; if (!h || !('act' in h)) return 'unknown';
-  const said = (s.regs.at(h.id, 'state') ?? '') > since || !!h.did, done = h.state === 'done' || !!h.did, left = h.state === 'skipped' && said, when = h.did ?? h.when;
+  const done = h.state === 'done', left = h.state === 'skipped' && (s.regs.at(h.id, 'state') ?? '') > since, when = h.when;   // `get` gives the day, the hour and the length that somebody said it really had
   const dropped = s.find(h.thing)?.state === 'dropped';
   switch (x.k) {
     case 'moved': return done ? (inPlace(when, x.from, x.to) ? 'less' : 'yes') : left || dropped ? 'more' : 'unknown';
     case 'skipped': return done ? 'less' : left ? 'yes' : 'unknown';
     case 'unplaced': return done ? (when.day <= x.from.day ? 'less' : 'yes') : left || dropped ? 'more' : 'unknown';
     case 'late': return done ? (when.day <= x.due ? 'less' : 'yes') : left || dropped ? 'more' : 'unknown';
-    case 'shorter': return done ? ((h.lasts || h.when.minutes || x.now) >= x.was ? 'less' : x.now ? 'yes' : 'less') : left ? (x.now ? 'more' : 'yes') : 'unknown';
+    case 'shorter': return done ? ((when.minutes ?? x.now) >= x.was || !x.now ? 'less' : 'yes') : left ? (x.now ? 'more' : 'yes') : 'unknown';
     case 'fund': { const n = into(h, x.id); return left ? 'more' : !done || n === undefined ? 'unknown' : n > x.now ? 'less' : n < x.now ? 'more' : 'yes'; }
   }
 }

@@ -14,7 +14,7 @@ export interface Reply {
   question?: Asks;   // rings: see `Answer` in the assistant
   hour?: true;                   // it asked for the hour of a medicine, and that is over: what rang about it is taken off the screen
   pending?: Pending;
-  weigh?: Weighing; at?: number; cards?: FutureCard[]; more?: true; chosen?: string; named?: Named[];   // named: the costs of the way that was chosen, by record and day, to look later whether they came true (hindsight.ts). at: which of the ways is shown beside staying
+  weigh?: Weighing; at?: number; cards?: FutureCard[]; more?: true; chosen?: string; everyday?: true; named?: Named[];   // everyday: it was sorted as an everyday choice. named: the costs of the way that was chosen, by record and day, to look later whether they came true (hindsight.ts). at: which of the ways is shown beside staying
   quote?: Id;
   show?: Id[];                   // records that were the answer
   sums?: { value: string; covers: string }[];   // the figures behind a line, as they were worked out then

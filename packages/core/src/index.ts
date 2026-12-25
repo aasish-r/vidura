@@ -8,7 +8,7 @@ export * from './places.ts';
 export * from './repeat.ts';
 export * from './dose.ts';
 export * from './futures.ts';
-export { came, type Came, type Named, named } from './hindsight.ts';
+export { came, type Came, mayLook, type Named, named } from './hindsight.ts';
 export * from './plan.ts';
 export * from './lines.ts';
 export { choose as chooseLine, judge, type StepDay } from './coach.ts';

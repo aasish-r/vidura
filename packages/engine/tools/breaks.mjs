@@ -1226,7 +1226,7 @@ const BREAKS = [
   ['the days are not on the button of the hour', 'packages/assistant/src/turn.ts', 'label: !p.often && (hasDays(p.deed) ||', 'label: false && (hasDays(p.deed) ||', 'medicine-days', 'its button carries the days'],
   ['the day that is left out goes on ringing by the older rule', 'packages/engine/src/deeds.ts', 'if (same) { this.put({ ...same, rule }); return; }', '', 'medicine-days', 'now without Sundays'],
   // One sentence has one answer, whoever read it.
-  ['what a reader made of a medicine is believed', 'packages/assistant/src/turn.ts', 'second = pills.length ? await (await doseSaid()).secondLook(said, r.acts, pills, h, each) : undefined;', 'second = pills.length > 99 ? await (await doseSaid()).secondLook(said, r.acts, pills, h, each) : undefined;', 'one-answer', 'it ends as the phone alone would end'],
+  ['what a reader made of a medicine is believed', 'packages/assistant/src/turn.ts', 'second = pills.length ? await (await doseSaid()).looks(said, r.acts, pills, h, each) : [];', 'second = pills.length > 99 ? await (await doseSaid()).looks(said, r.acts, pills, h, each) : [];', 'one-answer', 'it ends as the phone alone would end'],
   ['what a reader left out is filed without a word', 'packages/assistant/src/dose-said.ts', "g.refused === 'none' && !over && !g.last", "g.refused === 'none' && !g.last", 'medicine-days', 'what a reader left out is named'],
   ['a second hour that a reader left out is lost', 'packages/assistant/src/dose-said.ts', 'hours.length < 2 || (at.length', 'hours.length < 99 || (at.length', 'both-roads', 'a sentence about a medicine ends the same'],
   ['a reader says every day for today', 'packages/assistant/src/dose-said.ts', 'days.every((d) => d === g.once))', 'true)', 'both-roads', 'a sentence about a medicine ends the same'],
@@ -1892,7 +1892,7 @@ const BREAKS = [
   ['a meal does not say which half of the day', 'packages/assistant/src/meals.ts', 'return fit.length === 1 ? fit[0] : undefined;', 'return undefined;', '../assistant/dose-alone', 'a meal chooses between'],
   ['a dinner at nine is an hour of the tablet', 'packages/assistant/src/meals.ts', '|(?:${LANDS[k][0]}|${LANDS[k][1]})${THEN})(?!', '|(?:${LANDS[k][0]}|${LANDS[k][1]})${THEN}?)(?!', '../assistant/dose-alone', 'with several medicines too'],
   ['of two medicines one is read and the other is lost', 'packages/assistant/src/dose-alone.ts', "return all.every((d) => !!d) &&", "return all.some((d) => !!d) &&", '../assistant/dose-alone', 'with several medicines too'],
-  ['each of two medicines is given the hours of both', 'packages/assistant/src/turn.ts', "const said = doses?.[i]?.said ?? whole;", "const said = whole;", 'first-no', 'the hours of its own words'],
+  ['each of two medicines is given the hours of both', 'packages/assistant/src/turn.ts', "const said = doses?.[i]?.said ?? (each", "const said = (each", 'first-no', 'the hours of its own words'],
   ['two tablets are only "kept"', 'packages/assistant/src/confirm.ts', "deeds.every((d) => d.dose && (d.when.at || d.turn) && !d.heard)", "false", 'first-no', 'the day of Shanta, in the languages'],
   ['"only today" for one tablet throws the other away', 'packages/assistant/src/turn.ts', "p.everyDay && p.deeds.filter((d) => d.dose).length === 1 &&", "p.everyDay &&", 'first-no', 'the other one stays'],
   ['"avoid the tablet" is a tablet of that name', 'packages/assistant/src/dose-alone.ts', 'if (odd && !asked && !oddName(', 'if (false && !oddName(', '../assistant/dose-alone', 'a word before "tablet"'],

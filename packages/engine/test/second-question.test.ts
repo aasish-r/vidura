@@ -221,7 +221,7 @@ test('of several medicines behind one "take" each ends as it does when it is sai
 test('how much of each is no hour, and stays with its own name (#151)', async () => {
   for (const [said, acts, names] of [['Take 2 Metformin and 3 Ecosprin every day', [pill('Metformin', ''), pill('Ecosprin', '')], ['Metformin', 'Ecosprin']], ['Take Metformin 500 and Ecosprin 75 every day', [pill('Metformin', ''), pill('Ecosprin', '')], ['Metformin 500', 'Ecosprin 75']], ['Take Metformin 500 mg and Xyzol 75 mg every Sunday', [pill('Metformin 500 mg', '', { repeat: 'weekly', day: 'sun' }), pill('Xyzol 75 mg', '', { repeat: 'weekly', day: 'sun' })], ['Metformin 500 mg', 'Xyzol 75 mg']]] as [string, Some[], string[]][]) {
     const e = await life(acts); await answered(e, said); const all = holds(e).filter((x) => !/^BP|^Dentist/.test(x)); assert.equal(all.length, 2, `${said}: ${all.join(' / ')}`); assert.ok(all.every((x) => x.endsWith('22:00')), `${said}: ${all.join(' / ')}`);
-    names.forEach((n) => assert.ok(all.some((x) => x.startsWith(`${n} `)), `${said}: ${n}: ${all.join(' / ')}`));
+    for (const n of names) assert.ok(all.some((x) => x.startsWith(`${n} `)), `${said}: ${n}: ${all.join(' / ')}`);
   }
 });
 test('what is said of something else is none of the medicines before it: no day, and no hour (#151)', async () => {

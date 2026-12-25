@@ -10,7 +10,9 @@
       "packages/**",
       "apps/**",
       "workers/**",
-      "!**/android/**"
+      "tools/safe/**",
+      "!apps/android/app/src/main/assets",
+      "!packages/engine/vendor"
     ]
   },
   "formatter": {
@@ -36,12 +38,37 @@
       "includes": [
         "**/test/**",
         "**/tools/**",
-        "packages/crypto/src/make-vectors.ts"
+        "**/e2e/**",
+        "workers/breaks.mjs"
       ],
       "linter": {
         "rules": {
           "suspicious": {
             "noConsole": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "apps/web/src/**"
+      ],
+      "linter": {
+        "rules": {
+          "a11y": {
+            "noRedundantRoles": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "**/*.css"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noDescendingSpecificity": "off"
           }
         }
       }

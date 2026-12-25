@@ -1,8 +1,24 @@
 import type { Store, World } from '@vidura/core';
+import type { Message } from '@vidura/assistant/counting';
+import type { Telling } from '../telling.ts';
+import type { Asks, Go } from '../api.ts';
+import type { OwnLock } from '../own-lock.ts';
 import type { Format } from '../format.ts';
 import type { Sql } from '../sql.ts';
 
-/** What a view may look at. It reads and never writes. */
-export interface Ctx { s: Store; w: World; sql: Sql; f: Format; address: string }
+/** What only the place it runs in can know. `devices`: those let into the vault, from sync. `paper`: a recovery key has been made. `notice`: the locked copy is days old, or stopped. `ways`: what else opens the vault: passkeys, and the key on paper. */
+export interface Place { kind: 'web' | 'phone'; /** May it ring? Said by the page, on a phone only. Left out: not known yet. */ ring?: 'yes' | 'ask' | 'no'; devices?: { id: string; name: string; note: string; thisOne: boolean; phone?: boolean }[]; paper?: boolean; vault?: boolean; /** What somebody's own lock is on this device, for the words. */ own?: OwnLock; /** A window that keeps nothing after it closes. */ forgets?: true; /** Nothing opens what was sealed before. */ sealedGone?: true; /** Others hold these records, and this device has never had all of them: what is not here is not known. */ coming?: true; /** Others may have written since: the server is being asked, or cannot be heard. */ behind?: true; alone?: boolean; copy?: string; notice?: string; lock?: 'here' | 'passkey' | 'paper' | 'none'; ways?: { id: string; name: string; note: string; unsure?: true; /** On one device only: it goes when that goes. */ stays?: true; /** On paper, or its keeper has a second copy. */ lasts?: true }[];
+  /** Who came and who went, the newest first, for two weeks after this device heard of it. `fresh`: heard today or yesterday, so the bell counts it. */ told?: { id: string; name: string; note: string; right: string; go?: Go; fresh?: true }[]; /** A key on paper that waits its three days. */ asked?: { line: string; here: boolean; ready: boolean } }
+/** What a view may look at. It reads and never writes. `today` is the day being lived, `now` the wall clock. `address` is "madam", "sir", a name, or empty. No `sql`: everything is in memory. */
+export interface Ctx { s: Store; w: World; sql?: Sql; f: Format; place: Place; address: string; /** Where they live, as far as the clock and the language can tell: IN. Empty when they cannot. */ country: string; today: string; now: string; /** Shared papers with a question open. */ papers?(): { id: string; title: string; asks: Asks }[]; /** A new id for a new record. For commands; a view has no use for one. */ id(): string;
+  /** Where and when something was written: the device by its name, and the moment ready to draw. */
+  wrote?(at: string): { where: string; when: string };
+  /** This device has a place in a vault, so a locked copy goes there. */
+  joined?: true;
+  /** The rules about a person's words, once they are there. Before that nobody is asked anything that rests on them. */
+  telling?: Telling;
+  /** One answer a week about how Vidura is used. Absent: there is no way out from here. elsewhere: another device of theirs answers. */
+  counts?: { state: 'ask' | 'yes' | 'elsewhere' | 'no'; next?: { m: Message; truth?: boolean; day: string }; went: { m: Message; truth?: boolean; day: string }[] };
+  model?: 'ask' | 'yes' | 'no' }                                          // whether words may go to a model. Absent: there is no way to one from here
 /** One area's views: a function for each, from the records and an input to something ready to draw. */
 export type Impl<V> = { [K in keyof V]: V[K] extends { in: infer I; out: infer O } ? (c: Ctx, input: I) => O | Promise<O> : never };

@@ -1,0 +1,54 @@
+# Where a test runs
+
+GitHub runs 20 of our jobs at once. A team's own machine has four processors and nobody else on it. So a test runs **once, where it is fastest**, and is not run again on the same code.
+
+| Where | What |
+| --- | --- |
+| The team's machine, before a push | `npm run check`, the evaluation sets, the engine in Chromium and WebKit, the world tests, breaks, syncing the long way (`RUNS`, all shares) |
+| GitHub, by itself, on `build/first`, `build/ui` and `main` | everything, once, after work was joined |
+| GitHub, when somebody asks: `gh workflow run <file> --ref <branch>` | what a team's machine cannot do: the Android emulator, macOS, the measured speeds, pictures the lead has to see |
+| GitHub, always | the code scan, and pull requests from outside |
+
+**`npm run check` takes about five minutes on four processors, and under two on GitHub**, where four machines share the tests: `gh workflow run check.yml --ref <your branch>`. While nothing waits there, use it and work on meanwhile. A run on GitHub of the tree you close with counts as `check` in the line below.
+
+**One part of the web run:** `gh workflow run web.yml --ref <your branch> -f only=speed` (or `world`, `pictures`, `breaks`) takes one to five machines and not ten. While something is being mended, ask for the part that judges it, and for everything once, at the end. The run is called "Web app, only speed" and does not count as the whole.
+
+**Before every run you ask GitHub for: `npm run quick`,** under half a minute. It looks at types, lint, the lines of the planted faults and every size limit. On 23 December four runs of `check` between 04:51 and 05:02 were red by one of these, and with three of them the web and engine runs of the same commit had been asked for too, while everybody else waited.
+
+**What is already inside the step being joined is not asked for again by its team:** the run on the joined commit judges it. A team asks for the one part that judges what it is mending (`-f only=...`).
+
+**`npm run lines`** says in two seconds whether every planted fault of the engine and of the pages still finds its line. It is part of `check`. Whoever moves a line, or merges, runs it before pushing: a break that points at nothing was found four times on 22 December, each time after half an hour on GitHub.
+
+## A wait has an end, and says what it saw
+
+- **Every wait in a test or a script has a limit of its own, about a minute, and when it is over it says what stood on the page instead.** Nothing ends a promise inside `page.evaluate` by itself. On 22 December the speed script waited so for a line that had become a question, 14 to 19 minutes a time until GitHub ended the job, and everybody took it for a slow server. `within` in `apps/web/e2e/speed/run.mjs` shows how it is done.
+- **A job that was stopped by its time limit is red and not "not measured".** Look which step it stood in before anything is said about why.
+- **Of a red, look first at what stood on the page** (`error-context.md` and the trace among the run's files), and only then run it again.
+- **A test that is started as a process of its own is ended with its whole group.** What a time limit leaves behind goes on running, and the next red on that machine is not yours.
+
+## The same code is not tested twice
+
+What counts is the tree, not the commit. A team that closes has the newest `build/first` merged in and has tested exactly that. Its last commit then carries
+
+    Tested-tree: <git rev-parse HEAD^{tree}> check evals engine world breaks sync
+
+**`npm run tested` does it:** it runs all of that, each part in a copy of the tree of its own, side by side on more than four processors and one lane after the other on fewer, and writes the line in a commit when everything was green. `npm run tested -- check world` runs a part, and the line names that part only. It never pushes. `pictures` is in it too: all pages in both browsers, without the lead's look at them.
+
+**The emulator** starts in a step of its own (`apps/android/phone.sh`): Android says "booted" once and then drops its connection for a moment, and a command sent just then ended the whole start. When "The phone starts" is red, nothing of ours has run: start the job again. When "Everything that is tried on the phone" is red, it is ours. Two phones share the checks (`HALF`), and each check is in the half where it stands in `device.ts`. A new one below the line `half = SECOND` may use nothing that a check above it has left behind.
+
+**The Mac** is `macos-26-intel`, a standard machine, free for public repositories. On 22 December the arm64 ones came for 8 of 20 jobs, and GitHub gave the others up after a quarter of an hour. The Intel one came for 7 of 7 within seconds to a few minutes (the last of six at once waited until another was free) and was green each time; it works 8 to 18 minutes. `macos-15-intel` comes as quickly, but its simulated iPhone did not open our page. `engine.yml`, started by hand on a team's branch, asks for the Mac only when the branch changed what lies between the engine and the browser's files since it left `trial/next` (the list is in the workflow). On `trial/next` it always runs, so nothing reaches `build/first` without it, and for `main` it is a must. To have it anyway: `-f mac=true`. **When GitHub ends its Intel Macs:** back to `macos-latest`, and only then a way to ask again by itself when none came.
+
+A run on `build/first` and `build/ui` is not cut off by the next push. The one after it waits, and only the newest of those that wait is run.
+
+The lead compares: when the tree that would be joined is the tree that was tested, the join is a fast-forward, its last commit says `[skip ci]`, and only what the machine could not do is started by hand. When it is another tree, because somebody else joined meanwhile, everything runs once. Three times two branches that were green alone were red together.
+
+**Before `main`, before anything is deployed and before a release, everything runs on GitHub from nothing, whatever stood in a commit.**
+
+A line `Tested-tree` for something that was not run is the one thing here that is not forgiven. What was not run is left out of the line and said in the closing post.
+
+## Downloads and caches
+
+- **Only `caches.yml` fills a cache, and only on `main`.** Every branch reads it: packages, each browser by itself, and what Gradle fetched. A cache that a branch saves is seen by that branch alone, so the same browsers lay there 29 times.
+- **On `main`, for a tag and beside a secret nothing is read from a cache.** What goes to people is built from what the lockfile names.
+- **A download that is refused** (`tools/again.sh`) is tried again after 20 and after 60 seconds. One that hangs is stopped after three to five minutes and counts as refused. If it does not come a third time the job says "Not run, a download did not come": start it again, there is nothing to look for. The system packages of a browser come from another server on the second try (`tools/browser-packages.sh`): a slow one stays slow, and asking it three times cost sixteen minutes on 22 December. The engine's Chromium jobs fetch none (`fonts: 'no'`): for Chromium they are fonts, and nothing is drawn there. Without a browser that starts, those jobs are red and not green: the breaks try every test with nothing broken first.
+- The key that test builds are signed with, `android-test-key-1`, is the one exception. Do not delete it: builds install over each other with it.

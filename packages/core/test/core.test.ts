@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as fc from 'fast-check';
-import { days, dayOf, dow, instant, offset, span, wallAt, addDays } from '../src/time.ts';
+import { days, dayOf, dow, instant, offset, span, wallAt, addDays, nightOf } from '../src/time.ts';
 import { Store, type Change } from '../src/store.ts';
 import { T, H, pay, meera, at, IST } from '../src/meera.ts';
 import { greedy, search, starts, type Item, type Task } from '../src/plan.ts';
@@ -10,6 +10,13 @@ import { choose, judge, type StepDay } from '../src/coach.ts';
 import { wrong, type Happening, type Thing } from '../src/schema.ts';
 
 const ZONES = ['Asia/Kolkata', 'Europe/London', 'America/New_York', 'Australia/Lord_Howe', 'Asia/Kathmandu', 'Pacific/Apia'];
+test('an offset that was worked out for a whole day is the zone\'s own, on every quarter of an hour around each change of the clocks', () => {
+  const own = (z: string) => { const f = new Intl.DateTimeFormat('en-US', { timeZone: z, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }); return (t: number) => { const p = Object.fromEntries(f.formatToParts(t * 6e4).map((x) => [x.type, +x.value])); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) / 6e4 - t; }; };
+  const from = Date.UTC(2025, 0, 1) / 6e4, to = Date.UTC(2028, 0, 1) / 6e4, D = 1440; let changes = 0;
+  for (const z of [...ZONES, 'Africa/Casablanca', 'America/St_Johns', 'Pacific/Chatham']) { const at = own(z); let last = at(from);
+    for (let t = from + D; t < to; t += D) { const now = at(t); if (now === last) continue; last = now; changes++; for (let q = t - 2 * D; q <= t + D; q += 15) assert.equal(offset(z, q + 7), at(q + 7), `${z} ${new Date(q * 6e4).toISOString()}`); } }
+  assert.ok(changes > 30, `${changes} changes`); let n = 0; for (const z of Intl.supportedValuesOf('timeZone')) { const at = own(z); for (let i = 0; i < 12; i++) { const t = from + ((++n * 7_919_993) % (to - from)); assert.equal(offset(z, t), at(t), z); } }
+});
 // ---------- time
 test('time: clock > instant > clock comes back, unless the clocks skipped it', async () => {
   await fc.assert(fc.property(fc.constantFrom(...ZONES), fc.integer({ min: 28_500_000, max: 31_500_000 }), (z, t) => { const w = wallAt(t, z), u = instant(w, z); assert.equal(wallAt(u, z), w); assert.ok(u <= t && t - u <= 60); }), { numRuns: 2000 });
@@ -26,6 +33,7 @@ test('time: a day ends when you sleep, not at midnight', () => {
   const wakes = [{ t: instant('2026-12-17T06:30', IST), day: '2026-12-17' }];
   assert.equal(dayOf(instant('2026-12-18T01:40', IST), IST, wakes), '2026-12-17'); assert.equal(dayOf(instant('2026-12-18T01:40', IST), IST), '2026-12-17'); assert.equal(dayOf(instant('2026-12-18T04:10', IST), IST), '2026-12-18');
   assert.equal(dayOf(instant('2026-12-20T12:00', IST), IST, wakes), '2026-12-20', 'three days without sleep data do not become one long day');
+  assert.deepEqual(['2026-12-18T00:30', '2026-12-18T03:59', '2026-12-18T04:00', '2026-12-18'].map(nightOf), ['2026-12-17', '2026-12-17', '2026-12-18', '2026-12-18']);
 });
 test('time: rules. Rent on the 31st is never lost; every second week keeps its beat', async () => {
   assert.deepEqual(days({ freq: 'month', monthDay: 31, from: '2026-12-31' }, '2027-01-01', '2027-04-30'), ['2027-01-31', '2027-02-28', '2027-03-31', '2027-04-30']);
@@ -55,7 +63,7 @@ test('sync: money balances in every state any device can reach', async () => {
 });
 test('undo: the last change always undoes exactly, and undoing everything newest first gives back the start', async () => {
   await fc.assert(fc.property(fc.array(act.map((x) => ({ ...x, dev: 0 })), { maxLength: 25 }), (steps) => { let t = 1000; const s = new Store('d', () => t++); s.commit('me', ids.map((id) => H(at('2026-12-17', '10:00', 30), { id, text: id })));
-    const faces = [s.face()], done: string[] = []; for (const x of steps) { if (x.what === 'undo') continue; const r = s.recs.get(x.id) as Happening; const c = x.what === 'forget' ? s.commit('me', [{ id: x.id, gone: true }]) : s.commit('me', [{ ...r, text: 'n' + x.n, when: at('2026-12-18', '10:00', x.n) }]); done.push(c.at); faces.push(s.face()); }
+    const faces = [s.face()], done: string[] = []; for (const x of steps) { if (x.what === 'undo') continue; const r = s.recs.get(x.id) as Happening; const c = x.what === 'forget' ? s.commit('me', [{ id: x.id, gone: true }]) : s.commit('me', [{ ...r, text: 'n' + x.n, when: at('2026-12-18', '10:00', x.n) }]); if (!c.ops.length) continue; done.push(c.at); faces.push(s.face()); }
     for (let i = done.length - 1; i >= 0; i--) { assert.deepEqual(s.undo(done[i], 'me').kept, []); assert.equal(s.face(), faces[i]);
       if (i % 3 === 0) { const u = [...s.log.keys()].sort().at(-1)!; assert.deepEqual(s.undo(u, 'me').kept, []); assert.equal(s.face(), faces[i + 1], 'redo'); const v = [...s.log.keys()].sort().at(-1)!; s.undo(v, 'me'); assert.equal(s.face(), faces[i]); } } }), { numRuns: 300 });
 });
@@ -90,7 +98,7 @@ test('planner: with everything placed and nothing changed, nothing moves', async
 // ---------- lines and coach
 test('lines: missing is null, never zero, and the drawing breaks there', () => {
   const s = meera(), w = history(s, s.thing('weight') as Thing, 'month', '2026-10-01', '2026-12-17'); assert.deepEqual(w.map((p) => p.v), [64_900, null, 64_100]); assert.equal(strokes(w).length, 2);
-  assert.deepEqual(history(s, s.thing('steps') as Thing, 'week', '2026-12-01', '2026-12-17').map((p) => p.v), [null, null, null]);
+  assert.deepEqual(history(s, s.thing('steps') as Thing, 'day', '2026-11-08', '2026-11-14').map((p) => p.v === null), [false, true, true, true, true, true, false], 'five days nobody measured'); assert.deepEqual(history(s, s.thing('steps') as Thing, 'month', '2026-07-01', '2026-08-31').map((p) => p.v), [null, null]);
 });
 test('lines: the Goa path is three decided deposits; only a target makes a path', () => {
   const s = meera(), p = path(s, s.thing('fund'), '2026-12-17')!; assert.deepEqual(p.points.map((x) => [x.day, x.v / 100]), [['2026-12-17', 74_000], ['2026-12-31', 89_000], ['2027-01-31', 104_000], ['2027-02-28', 120_000]]); assert.equal(p.short, 0); assert.equal(p.room, 14);
@@ -104,6 +112,7 @@ test('coach: too soon, ask, smaller, keep, other, rest', () => {
   assert.equal(v('y.y.y.y.y.y.y'), 'keep', 'days nobody saw count neither way');
 });
 test('coach: one step for the whole person; funds and shared goals are not coached', () => {
-  const s = meera(); assert.equal(choose(s, '2026-12-17'), undefined, 'the 10K has least room but two readings, and deep work is well ahead: nothing to coach');
+  const s = meera(); assert.equal(choose(s, '2026-12-17'), undefined, 'a step is already in play'); s.commit('meera', [{ id: 'step1', gone: true }, { id: 'step2', gone: true }]);
+  assert.equal(choose(s, '2026-12-17'), undefined, 'the 10K has least room but five readings in four weeks, and deep work is well ahead: nothing to coach');
   s.commit('meera', [{ ...s.thing('deep'), target: { value: 240, by: '2027-01-31', since: '2026-11-01', start: 110 } }]); assert.equal(choose(s, '2026-12-17')?.id, 'deep'); s.commit('meera', [T('step', 'rhythm', 'Phone stays in the hall till 11:00', { serves: 'deep', state: 'open', rule: { freq: 'day', from: '2026-12-08' } })]); assert.equal(choose(s, '2026-12-17'), undefined);
 });

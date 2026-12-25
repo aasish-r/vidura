@@ -16,3 +16,12 @@ test-results/
 *.log
 .claude/worktrees/
 .claude/settings.local.json
+apps/web/pictures/
+evals/assistant/.spent.json
+evals/personas/out/
+
+# Real numbers of the owner, and what people told us
+/sums.json
+/words.json
+# What the type checker remembers of its last run.
+*.tsbuildinfo

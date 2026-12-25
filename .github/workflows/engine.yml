@@ -1,0 +1,109 @@
+name: Engine in browsers
+on:
+  push:
+    branches: [main, build/first, build/ui]
+    paths: ['packages/engine/**', 'packages/core/**', 'packages/assistant/**', 'packages/sync/**', 'packages/crypto/**', '.github/workflows/engine.yml']
+  workflow_dispatch:
+    inputs: { mac: { description: 'The Mac too, whatever changed', type: boolean, default: false } }
+permissions: { contents: read }
+# A newer push stops the run of the one before, but not where work is joined: every team waits for that answer, and it was cut off four times out of seven.
+concurrency: { group: 'engine-${{ github.ref }}', cancel-in-progress: "${{ github.ref != 'refs/heads/build/first' && github.ref != 'refs/heads/build/ui' }}" }
+jobs:
+  tabs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy: { fail-fast: false, matrix: { browser: [chromium, webkit, firefox] } }
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/packages
+      - uses: ./.github/actions/browsers
+        with: { names: '${{ matrix.browser }}', fonts: 'no' }
+      - name: Two tabs, reloads, a crash, a lost store
+        run: node packages/engine/e2e/tabs.mjs ${{ matrix.browser }}
+      - name: Forget everything with several windows
+        run: node packages/engine/e2e/forget.mjs ${{ matrix.browser }}
+      - name: A browser that gives no answer about its own store
+        run: node packages/engine/e2e/silent.mjs ${{ matrix.browser }}
+      - name: A statement, in the app's own kind of build and under its policy
+        run: node packages/engine/e2e/papers/run.mjs ${{ matrix.browser }}
+  # A hundred lives with medicines in them. The check on each push lives fifteen.
+  medicines:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/packages
+      - run: node --test packages/engine/test/medicine-life.test.ts
+        env: { RUNS: 4000 }
+  # Breaks one promise at a time and expects its test to fail. Four machines: two took 8 to 15 minutes each, of which 18 seconds are getting ready (24 December).
+  breaks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy: { fail-fast: false, matrix: { share: [0, 1, 2, 3] } }
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/packages
+      - uses: ./.github/actions/browsers
+        with: { names: chromium, fonts: 'no' }
+      - run: node packages/engine/tools/breaks.mjs
+        env: { SHARE: '${{ matrix.share }}/4' }
+  # An Intel Mac: one comes within seconds or a few minutes, where the arm64 ones did not come at all in more than half of our tries (docs/testing.md). It works 8 to 18 minutes, so it runs only when what lies between the engine and the browser's files has changed:
+  # after a push, since the push before. Started by hand on a team's branch, since it left trial/next. By hand anywhere else it always runs, so the joined code meets the Mac.
+  changed:
+    runs-on: ubuntu-latest
+    outputs: { store: '${{ steps.look.outputs.store }}' }
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { fetch-depth: 0, persist-credentials: false }
+      - id: look
+        env: { BEFORE: '${{ github.event.before }}', EVENT: '${{ github.event_name }}', BRANCH: '${{ github.ref_name }}', MAC: '${{ inputs.mac }}' }
+        run: |
+          from=$BEFORE
+          if [ "$EVENT" = workflow_dispatch ]; then
+            case "$BRANCH" in build/first|build/ui) team=no ;; build/*) team=yes ;; *) team=no ;; esac
+            if [ "$MAC" = true ] || [ "$team" = no ] || ! from=$(git merge-base origin/trial/next HEAD); then echo store=yes >> "$GITHUB_OUTPUT"; exit 0; fi
+          fi
+          git cat-file -e "$from" 2>/dev/null || from=HEAD~1
+          git diff --quiet "$from" HEAD -- packages/engine/src/worker.ts packages/engine/src/browser.ts packages/engine/src/client.ts packages/engine/vendor packages/engine/e2e || echo store=yes >> "$GITHUB_OUTPUT"
+  apple:
+    needs: changed
+    if: needs.changed.outputs.store == 'yes'
+    runs-on: macos-26-intel
+    # The longest of 38 green ones took 19 minutes (23 and 24 December). Three Macs were lost while they built the app: then no limit of a step counts any more, only this one, and with 48 it took 48 (51573114165).
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with: { node-version: 24 }
+      # Not the shared step for packages: a Mac has no `timeout`.
+      - name: Build the app as people get it
+        timeout-minutes: 6
+        run: npm ci --ignore-scripts && npm run build -w apps/web
+      # Before the phone starts: that start keeps the whole machine busy for minutes, with a load of 600 on four processors.
+      - name: Leave, reload, come back, and a start that fails, on the Mac
+        timeout-minutes: 8
+        run: node packages/engine/e2e/apple.mjs safari
+      - name: The built app, on the Mac
+        if: ${{ !cancelled() }}
+        timeout-minutes: 6
+        run: node apps/web/e2e/apple.mjs safari
+      # Its first start moves its settings, and takes five and a half to over eight minutes when all is well. With nine it was stopped twice on 22 December.
+      - name: Boot a simulated iPhone
+        if: ${{ !cancelled() }}
+        timeout-minutes: 15
+        run: |
+          id=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;const k=Object.keys(d).filter(k=>/iOS/.test(k)&&d[k].some(x=>/iPhone/.test(x.name))).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).pop();console.error(k);console.log(d[k].find(x=>/iPhone/.test(x.name)).udid)')
+          xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" -b
+      - name: The same on the iPhone
+        if: ${{ !cancelled() }}
+        # Five for the page, as before, and what the simulator needs until it opens an address: five more on 23 December (51208445316).
+        timeout-minutes: 12
+        run: node packages/engine/e2e/apple.mjs ios
+      - name: The built app, on the iPhone
+        if: ${{ !cancelled() }}
+        timeout-minutes: 6
+        run: node apps/web/e2e/apple.mjs ios

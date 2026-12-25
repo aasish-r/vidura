@@ -1,0 +1,20 @@
+name: Papers in browsers
+on:
+  push:
+    branches: [main, build/first, build/ui]
+    paths: ['packages/money/**', 'apps/front/policy.ts', '.github/workflows/money.yml']
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: 'money-${{ github.ref }}', cancel-in-progress: true }
+jobs:
+  papers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy: { fail-fast: false, matrix: { browser: [chromium, webkit, firefox] } }
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/packages
+      - uses: ./.github/actions/browsers
+        with: { names: '${{ matrix.browser }}' }
+      - run: node packages/money/e2e/run.mjs ${{ matrix.browser }}

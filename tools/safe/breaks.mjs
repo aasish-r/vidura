@@ -1,0 +1,68 @@
+// Tests of the tests: takes one protection away at a time and expects its test to fail. `node tools/safe/breaks.mjs`
+// It changes files and puts them back, so it runs in CI and not beside someone's work.
+import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+
+const root = path.resolve(import.meta.dirname, '../..');
+/** What is broken, in which file, what is replaced by what, the test file that must notice, and where that file takes long a part of the test's name. */
+const BREAKS = [
+  ['an action goes by its version', '.github/workflows/check.yml', /@[0-9a-f]{40} # v5\.1\.0/, '@v5', 'tools/safe/test/workflows.test.ts'],
+  ['the build gets the signing key', '.github/workflows/android.yml', "env: { BUILD_NUMBER: '${{ github.run_number }}' }", "env: { KEY: '${{ secrets.ANDROID_KEYSTORE }}' }", 'tools/safe/test/workflows.test.ts'],
+  ['the pictures are drawn with the right to write', '.github/workflows/shots.yml', 'permissions: { contents: read }', 'permissions: { contents: write }', 'tools/safe/test/workflows.test.ts'],
+  ['a secret is taken from any branch', '.github/workflows/look.yml', '    environment: reading\n', '', 'tools/safe/test/workflows.test.ts'],
+  ['install scripts run', '.npmrc', 'ignore-scripts=true', 'ignore-scripts=false', 'tools/safe/test/packages.test.ts'],
+  ['a package has no checksum', 'package-lock.json', /"integrity": "sha512-[^"]+"/, '"integrity": ""', 'tools/safe/test/packages.test.ts'],
+  ['a package ships that nobody listed', 'apps/web/shipped.txt', /^pdfjs-dist .*\n/m, '', 'apps/web/test/shipped.test.ts'],
+  ['the packages of a worker are not read', 'apps/web/vite.config.ts', 'plugins: () => [sqlite(), packages.worker()]', 'plugins: () => []', 'apps/web/test/shipped.test.ts'],
+  ['a script may stand in the page', 'apps/front/policy.ts', "script-src 'self'", "script-src 'self' 'unsafe-inline'", 'apps/front/test/front.test.ts'],
+  ['the page may ask for the camera', 'apps/front/policy.ts', "['microphone=(self)'", "['camera=(self)', 'microphone=(self)'", 'apps/front/test/front.test.ts'],
+  ['another app sends the page anywhere', 'apps/web/src/opened.ts', "&& (u.pathname === '/i' || u.pathname === '/link')", '', 'apps/web/test/opened.test.ts'],
+  ['a line of the message is taken for the place', 'workers/shared/src/log.ts', 'from = head.length + message.length', 'from = stack.indexOf("\\n")', 'workers/shared/test/log.unit.test.ts'],
+  ['a line is searched however long it is', 'workers/shared/src/log.ts', /\{1,80\}\\\.\(\?:ts\|js\|mjs\)([\s\S]*?)from \+ 300/, (_, between) => `+\\.(?:ts|js|mjs)${between}stack.length`, 'workers/shared/test/log.unit.test.ts'],
+  ['the phone app makes requests past the rules of its page', 'apps/android/app/src/main/assets/capacitor.config.json', '"CapacitorHttp": { "disabled": true }', '"CapacitorHttp": {}', 'apps/android/test/guard.test.ts'],
+  ['a page says what a sentence costs us', 'docs/testing.md', '# Where a test runs', '# Where a test runs\n\nA sentence costs $77.', 'tools/safe/test/sums.test.ts'],
+  ['a version goes online before its new address is there', 'workers/online.ts', 'if (said !== ours) throw', 'if (said !== said) throw', 'workers/shared/test/online.unit.test.ts', 'before anything is changed'],
+  ['what is added to a file on the way is not noticed', 'workers/live.ts', 'if (!here.equals(there)) throw', 'if (!there.length) throw', 'workers/shared/test/online.unit.test.ts', 'the script puts the vault'],
+  ['a Worker may run without an end', 'workers/online.ts', 'if (!ms) throw', 'if (ms === 0) throw', 'workers/shared/test/online.unit.test.ts', 'before anything is changed'],
+  ['the new address is not looked at afterwards', 'workers/online.ts', 'for (const at of [BASE, ...others(h).map((x) => `https://${x}`)])', 'for (const at of [BASE])', 'workers/shared/test/online.unit.test.ts', 'the page is asked for at both'],
+  ['somebody who comes in at the new address is not asked for the old passkey', 'packages/phone/src/passkeys.ts', 'coming ? [...all.slice(first), ...all.slice(0, first)] : ', '', 'packages/phone/test/phone.test.ts', 'a passkey made at another address'],
+  ['a passkey is asked for wherever the page is served from', 'packages/phone/src/here.ts', 'return ours(host, hosts) ? web :', 'return host ? web :', 'packages/phone/test/phone.test.ts', 'a passkey is asked for at our own'],
+  ['nobody notices that no sentence is read', 'workers/live.ts', "['done', 'asking', 'choosing'].includes(read.state) && !read.unread", 'read.id', 'workers/shared/test/online.unit.test.ts', 'the script puts the vault'],
+  ['a closed sheet opens one for the other address', 'packages/phone/src/passkeys.ts', 'known ? [known] : ', '', 'packages/phone/test/phone.test.ts', 'a passkey made at another address'],
+  ['a forged ticket is now and then a good one', 'workers/forged.ts', "${ticket.at(-2) === 'A' ? 'B' : 'A'}${ticket.at(-1)}", 'AA', 'workers/shared/test/forged.unit.test.ts'],
+  ['a raised number is not noticed', 'tools/safe/back.ts', 'now[i]! > online[i]!', 'false', 'tools/safe/test/back.test.ts'],
+  ['the script goes on when a part does not answer rightly', 'workers/online.ts', 'right = why ? 0 : right + 1;', 'right++;', 'workers/shared/test/online.unit.test.ts', 'it stops at the first part'],
+  ['a part that answers is not asked which version it is', 'workers/online.ts', 'return v === p.version ? undefined :', 'return v ? undefined :', 'workers/shared/test/online.unit.test.ts', 'the questions after each part'],
+  ['a missing secret stops nothing', 'workers/online.ts', 'if (missing.length) throw', 'if (missing.length > 9) throw', 'workers/shared/test/online.unit.test.ts', 'before anything is changed'],
+  ['people\'s vaults are started anew', 'workers/online.ts', 'p.anew !== undefined && (goOn || opened || !was)', 'p.anew !== undefined && !was', 'workers/shared/test/online.unit.test.ts', 'starting anew'],
+  ['going back to the old version opens the way to starting anew', 'workers/online.ts', 'const opened = named ||', 'const opened = named; void', 'workers/shared/test/online.unit.test.ts', 'starting anew'],
+  ['a token that ends soon is told of on the last day', 'workers/online.ts', 'strict ? SOON : 0', 'strict ? 0 : 0', 'workers/shared/test/online.unit.test.ts', 'once a day'],
+  ['a Worker that was ended leaves the phone app without a word', 'apps/front/functions/v1/[[path]].ts', '} catch { out = new Response(null, { status: 502 }); }', '} finally { void 0; }', 'apps/front/test/front.test.ts'],
+  ['another number than the one that was counted will do', 'workers/online.ts', 'if (n !== p.anew) throw', 'if (n < p.anew) throw', 'workers/shared/test/online.unit.test.ts', 'before anything'],
+  ['vaults that nobody could count are none', 'workers/online.ts', 'if (!r.success || !Array.isArray(r.result)) throw no();', 'if (!Array.isArray(r.result)) return { result: [] };', 'workers/shared/test/online.unit.test.ts', 'before anything is changed'],
+  ['a step of the tables is changed after it ran', 'workers/online.ts', 'then.every((s, i) => s === now[i])', 'true', 'workers/shared/test/online.unit.test.ts', 'a comment in the tables'],
+  ['older code cannot write into a table that has a column more', 'workers/vault/src/vault.ts', 'INTO log(seq, dev, n, box) VALUES', 'INTO log VALUES', 'workers/shared/test/going-online.unit.test.ts', 'back to this version'],
+  ['a vault of the first tables misses the later ones', 'workers/vault/src/vault.ts', 'for (const s of STEPS.slice(from)) this.sql.exec(s);', 'if (!from) for (const s of STEPS) this.sql.exec(s);', 'workers/shared/test/going-online.unit.test.ts', 'three people'],
+  ['what the runtime ended is not told', 'workers/usage.ts', "!['success', ", "!['exceededResources', 'success', ", 'workers/shared/test/usage.unit.test.ts'],
+  ['a preview that nobody could count is none', 'workers/usage.ts', '!answer.success || !Array.isArray(answer.result)', '!Array.isArray(answer.result)', 'workers/shared/test/usage.unit.test.ts'],
+];
+const say = (s) => process.stdout.write(`${s}\n`), run = (test, name) => spawnSync('node', ['--test', ...(name ? ['--test-name-pattern', name] : []), test], { cwd: root, encoding: 'utf8' });
+// --lines: only whether each line to break is still there, and the test that must notice it. No file is changed (npm run lines).
+if (process.argv[2] === '--lines') {
+  let bad = 0; for (const [what, file, from, , test, name] of BREAKS) {
+    const whole = readFileSync(path.join(root, file), 'utf8'), there = typeof from === 'string' ? whole.includes(from) : whole.search(from) >= 0, tests = existsSync(path.join(root, test)) ? readFileSync(path.join(root, test), 'utf8') : '';
+    const why = !there ? `${file} no longer holds what it breaks` : !tests || (name && !tests.includes(name)) ? `its test is not in ${test}` : ''; if (why) { bad++; say(`STALE   ${what}: ${why}`); }
+  }
+  say(bad ? `${bad} of ${BREAKS.length} prove nothing` : `All ${BREAKS.length} of the gates are there`); process.exit(bad ? 1 : 0);
+}
+for (const test of new Set(BREAKS.map((b) => b[4]))) if (run(test).status) { say(`${test} fails before anything is broken.`); process.exit(1); }
+let missed = 0;
+for (const [what, file, from, to, test, name] of BREAKS) {
+  const at = path.join(root, file), whole = readFileSync(at, 'utf8'), broken = whole.replace(from, typeof to === 'string' ? () => to : to);
+  if (broken === whole) { missed++; say(`STALE    ${what}: ${file} no longer holds what it breaks`); continue; }
+  let r; try { writeFileSync(at, broken); r = run(test, name); } finally { writeFileSync(at, whole); }
+  if (!r.status) missed++;
+  say(`${r.status ? 'noticed ' : 'MISSED  '} ${what}`);
+}
+process.exit(missed ? 1 : 0);

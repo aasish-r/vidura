@@ -1,0 +1,85 @@
+// Ties a phone to the engine: facts in, agenda out. Either side may be a stand-in in a test.
+import type { Agenda, Bytes, Fact, Phone, SourceName, SourceState } from './index.ts';
+
+/** What the engine offers to a phone. */
+export interface Desk {
+  /** File these. Answers with the ids that are on disk now, in one finished write each or all together. A fact seen before counts as filed.
+   *  `bytes` fetches a shared file. */
+  take(facts: Fact[], bytes: (id: string) => Promise<Bytes | null>): Promise<string[]>;
+  /** Drawn now, and again whenever what is to ring has changed. */
+  agenda(draw: (a: Agenda) => void): () => void;
+}
+
+/** Starts at once. Returns the way to stop. */
+export function join(phone: Phone, desk: Desk): () => void {
+  let busy = false, again = false, over = false;
+  // One at a time, so a fact is never handed over twice while the first time is still being written.
+  const empty = async () => {
+    if (busy) { again = true; return; }
+    busy = true;
+    try {
+      do {
+        again = false;
+        const waiting = await phone.inbox.take();
+        if (over || !waiting.length) continue;
+        const filed = await desk.take(waiting, (id) => phone.inbox.bytes(id));
+        if (filed.length) await phone.inbox.done(filed);
+      } while (again && !over);
+    } catch { /* they are still in the inbox, and are tried again at the next nudge */ } finally { busy = false; }
+  };
+  const quiet = phone.on((n) => { if (n.is === 'facts') void empty(); });
+  void empty();
+  let next: Agenda | undefined, writing = false;
+  const stop = desk.agenda((a) => {
+    next = a;
+    if (writing) return;
+    writing = true;
+    void (async () => {
+      while (next && !over) { const now = next; next = undefined; await phone.reminders.set(now).catch(() => {}); }
+      writing = false;
+    })();
+  });
+  return () => { over = true; quiet(); stop(); };
+}
+
+/** Whether a fact holds anything. An empty one says that the source was read and nothing was there. */
+const holds = (f: Fact): boolean => {
+  switch (f.source) {
+    case 'calendar': return f.body.events.length > 0; case 'sleep': return f.body.nights.length > 0; case 'weight': return f.body.readings.length > 0;
+    case 'steps': case 'cycle': return f.body.days.length > 0; case 'exercise': return f.body.sessions.length > 0; default: return true;
+  }
+};
+export interface Reader {
+  /** The whole list of what is switched on, each time it is drawn. */
+  list(names: SourceName[]): Promise<void>;
+  /** Reads what is on once more: the person may have been in the phone's settings meanwhile. */
+  again(): Promise<void>;
+  /** Shows the phone's own question for these, and reads. */
+  ask(names: SourceName[]): Promise<void>;
+}
+/** Keeps the phone reading what the person switched on, and nothing else.
+ *  The first list is what was on already: it is read, and nobody is asked. A source that is new after that was switched on just now, so then the phone may ask.
+ *  `tell`: what came of each. That something is switched on says nothing about it. */
+export function reader(phone: Phone, take: (facts: Fact[]) => Promise<unknown>, tell: (states: Partial<Record<SourceName, SourceState>>) => void = () => {}): Reader {
+  let last: SourceName[] | undefined, after: Promise<void> = Promise.resolve();
+  const read = async (names: SourceName[]) => {
+    if (!names.length) { tell({}); return; }
+    try {
+      const { facts, refused } = await phone.sources.read(names), leave = await phone.sources.leave();
+      if (facts.length) await take(facts);
+      tell(Object.fromEntries(names.map((n): [SourceName, SourceState] => {
+        const got = facts.filter((f) => f.source === n), may = leave[n];
+        return [n, got.some(holds) ? 'had' : may !== 'yes' ? may : got.length ? 'empty' : refused.includes(n) ? 'refused' : 'failed'];
+      })));
+    } catch (e) { tell(Object.fromEntries(names.map((n) => [n, 'failed']))); throw e; }
+  };
+  const now = async (names: SourceName[]) => {
+    const before = last; last = names;
+    if (before && names.join() === before.join()) return;
+    const fresh = before ? names.filter((n) => !before.includes(n)) : [];
+    if (fresh.length) await phone.sources.ask(fresh);
+    await phone.sources.follow(names); await read(names);
+  };
+  const next = (work: () => Promise<void>) => (after = after.then(work).catch(() => {}));      // what could not be read is not known, and is read again when the app opens
+  return { list: (names) => next(() => now(names)), again: () => next(() => read(last ?? [])), ask: (names) => next(async () => { await phone.sources.ask(names); await read(last ?? []); }) };
+}

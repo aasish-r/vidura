@@ -1,0 +1,147 @@
+// The seam with the engine. The assistant holds no state and touches no record, no clock and no network. Whatever it needs, it asks its Hands for.
+// An engine makes one Hands for each turn, under the turn's id. That is what makes the same id twice one sentence, even after a crash.
+import type { Beside, Standing } from './right-one.ts';
+import type { Clock, Day, Fact, Id, Often, Taken, Wall } from '@vidura/core';
+import type { Deed, Money, Query } from './acts.ts';
+import type { CareScreen } from './care.ts';
+import type { Input, JobName } from './jobs.ts';
+import type { Known } from './mask.ts';
+import type { Opens } from './reader.ts';
+import type { Rhythm } from './rhythm.ts';
+
+/** What the assistant may know without asking. Names and places are here only so that they can be hidden. */
+export interface Me extends Known {
+  now: Wall; today: Day;         // today as lived: before sleep it is still yesterday's date
+  zone: string; currency: string; country: string;
+  address: string;               // "madam", a name, or empty. Never leaves the phone
+  name?: string;
+  hours: string;                 // "Monday to Friday 10:00 to 19:00"
+  rules: string[];               // what they put first. Goes to `weigh` only
+  own?: string[];                // what they call their accounts, funds, goals and projects. Never sent: code only asks whether a name is one of theirs
+  accounts?: Named[];            // their accounts at a bank, to ask which one a balance is of. Never sent
+  open: Named[];                 // open tasks, events and rhythms
+  medicines?: Medicine[];        // what the records say is a medicine. Never leaves the phone, and is never offered to a model to choose from
+  last?: Named & { text: string; once?: Id };   // what the last sentence changed, and how it was confirmed. `once`: today's dose alone, where the medicine itself is as it was
+  here?: Named;                  // the record on the screen it was said on
+  rest?: true;                   // only what stands beside a thing the phone has declined: no piece of that becomes a task
+  /** The question with a yes in it that stands open, with the sentence it was about. `old`: not the last thing that was said. */
+  asks?: { yes: Option; no?: Option; said: string; old?: true };
+  asked?: Pending;               // the last turn asked for one missing thing
+  askedChange?: string;          // what that turn had filed already
+  tablet?: 'medicine' | 'device';   // what "tablet" is in this sentence, when they were asked
+  doseDay?: Day;                 // the day they meant with "did I take it", when they were asked
+  inCare?: true;                 // the care page is showing
+  noting?: true;                 // said on Notes or on an open note: it is a note as it stands, and no model reads it
+  chosen?: { name: string; tel: string };
+  /** Which records these words are from: the hours, each rule in its order, what the last answer said, and the sentence that is asked about still. They go along with what is sent, so that forgetting one of them finds its words again. */
+  from?: { hours?: Id[]; rules?: Id[]; last?: Id[]; asked?: Id[]; said?: Id[] };
+}
+/** The words in one field of a request, or in one line of it, are from these records and not from the sentence. */
+export interface Took { field: string; row?: number; of: Id[] }
+/** `outside`: somebody else wrote the name, as in a meeting from a calendar. It is shown, and never sent along with the next sentence. */
+export interface Named { id: Id; name: string; note?: string; outside?: true }           // note tells two of the same name apart: "Saturday"
+/** A medicine: what repeats, or its line when it is only for when it is needed. `daily`: it has a dose every day, so none of them can go to another day. `over`: its last day has passed, so "my tablet" does not mean it. */
+/** `waits`: a dose of today is neither taken nor left out. `due`: its hour has come, so it has just rung or is late. */
+/** `says`: what it repeats by, as Health shows it. `at`: the hour it goes on ringing at. Two a day are two of these with one name. */
+/** `often`: its days, where they are not simply every day without an end. */
+export interface Medicine extends Named { daily?: true; over?: true; waits?: true; due?: true; at?: Clock; says?: string; often?: Rhythm; doses?: Dose[] }
+/** A payment that comes again and is on record. `often`: its days, nothing for each day. `next`: the first one of that sum that is still to come. `before`: the ones until then are of another sum, from that day on.
+ *  `same`: what was said is what stands there. `keeps`: no other days were said, so its own stay. `first`: from when on the one that was said would count in its place. A month that is paid is not due again. `stays`: something is to be paid before that, and is not touched. */
+export interface Paying { id: Id; name: string; money: Money; often: Often; next?: Day; before?: { money: Money; day: Day }; until?: Day; same?: true; keeps?: true; first: Day; stays?: true }
+/** One dose of today, with the night that belongs to it. `at`: its hour, `took`: when it was taken. */
+export interface Dose { id: Id; at: Wall; took?: Wall }
+/** `what`: a choice that named nothing. `said` is that choice, and the answer is read together with it. `when`: it said an hour and nothing else, "every day at 6". */
+/** `step`: every so many hours, so the hour of the first one says them all.
+ *  `like`: medicines on record whose names are close to this one. Which is meant is asked before anything is filed.
+ *  `time`: at what time a medicine is taken. No hour is ever added to one by the phone. `times`: how many were said, as in "twice a day". `every`: no word said a day, so it is every day's and the answer offers the one day. `unsure`: nobody can tell whether it is a medicine, and that is asked next.
+ *  `filed`: it stands on the list already and does not ring, so the answer takes its place. `beside`: what else that change holds, and keeps. `days`: for so many days. */
+export type Pending = { deed: Deed; need: 'amount' | 'day' | 'who' } | { deed: Deed; need: 'time'; times?: number; step?: number; every?: true; unsure?: true; like?: string[]; often?: string; right?: true; rings?: string[]; filed?: true; beside?: Deed[]; days?: number } | { need: 'what'; said: string; when?: true } | { need: 'many'; said: string };
+
+/** `fast`: more in one minute than anybody says. `unasked`: the person has not been asked yet whether words may go to a model. `no`: they said no. `alone`: this device has no way to one, because it has no invite yet. */
+export type Why = 'offline' | 'late' | 'fast' | 'limit' | 'resting' | 'refused' | 'broken' | 'old' | 'unasked' | 'no' | 'alone';
+/** `by`: which model, how hard it thought, and a fingerprint of its instructions, as the relay says. `went`: there is no answer, and the words had left all the same. */
+export type Reply = { ok: true; out: unknown; by?: string } | { ok: false; why: Why; went?: true; by?: string };
+/** One request that left. `text`: word for word what went. `got`: what came back, as it came, without anything that belongs under the lock. `by`: who wrote that.
+ *  `fault`: our own code failed after it, and where. `taken`: the lines that hold words of other records; in `text` those lines are empty. */
+export interface Sent { job: JobName; text: string; taken?: Taken[]; got?: string; by?: string; fault?: string }
+
+/** A line the search found. The engine may hand over a whole record: only these four fields are ever read. */
+/** `by`: words that are not the person's own, and where they came from: "from Kiran", "shared with them". The model is told, and no line may call them the person's words. */
+export interface Found { id: Id; at: Day; from: 'said' | 'note' | 'known' | 'record'; text: string; by?: string }
+/** One figure the phone worked out. `value` is ready to draw, `kind` is what the model is told of it, `covers` is what it is a figure of. */
+export interface Sum { value: string; kind: 'an amount' | 'a count' | 'a length of time' | 'a day' | 'a reading'; covers: string; of?: Id[] }
+/** `look`: no warning was seen, and there is something to look through. */
+export interface MustNot { warn: string[]; lifted: string[]; asked: boolean; ids?: Id[]; twins?: { name: string; n: number }; look?: { who?: string; me?: true }; likely?: true; /** It has no word of what was asked: said before the weighing, or (`idle`) only where there is nothing to weigh. */ beside?: 'said' | 'idle'; /** Several were asked about, and of these no warning is on record. */ others?: { who?: string; look: boolean }[]; /** Something that is not shown may speak of an allergy. Then nobody says that nothing was told. */ unsure?: true }
+export interface Looked { found: Found[]; sums: Sum[]; missing: string[]; /** One fact, as two devices corrected it apart. */ apart?: string[]; /** What somebody must not have: all of it. Answered as it is, by code. */ never?: MustNot; /** Warnings that went along with an answer about something else. They stand before it, word for word. */ must?: string[]; dose?: DoseSeen }
+/** Every dose on record around the days that are asked about, of every medicine, and `open`: what was said since and nobody read. Which of them the question means is decided by its words (dose-asked.ts).
+ *  `day`: the calendar's day of its hour, `at`. `loose`: written down as taken without a medicine that rings, or on a day it was not due. `last`: the last mark of each, when they asked for that. */
+export interface DoseSeen { doses: { name: string; day: Day; at?: Wall; state: 'planned' | 'done' | 'skipped'; took?: Wall; loose?: true }[]; open: Unread[]; last?: true }
+/** A sentence that nobody read since the day that is asked about, or that waits for an answer. It may say more about a tablet than its mark does. `asked`: Vidura asked something about it, and the question is `open` or was `left`. */
+export interface Unread { at: Clock; day?: Day; text: string; asked?: 'open' | 'left' }
+export interface Weighed { facts: Fact[]; ways: { id: string; moves: string[] }[]; earlier?: { id: Id; text: string }; tender?: boolean; of?: Record<string, Id[]>;
+  /** Several funds could give way and none is marked. The person is asked which, once. */
+  among?: { id: Id; name: string }[] }
+
+/** What became of "undo". doubt: nothing was taken back, because something else may be meant. `line`: what the records themselves have to say about it. */
+export type Back = { is: 'done'; what?: string; line?: string } | { is: 'doubt'; change: string; what: string; day: Day; clock: Clock } | { is: 'forgotten' } | { is: 'nothing'; line?: string };
+/** A medicine that was set, moved or started again. `next`: the first ring, where days before it are left out. `last`: an end that stands, and nobody said it now. */
+/** `often`: it was moved to another hour, and rings on these days only. */
+export interface Rings { dose: string; next?: Day; last?: Day; often?: Rhythm }
+export interface Hands {
+  me: Me;
+  f: { money(minor: number, currency: string): string; minutes(n: number): string; amount(n: number, unit: string): string; day(d: Day, o?: { from?: Day; long?: boolean }): string; clock(c: Clock | Wall): string };
+  send<J extends JobName>(job: J, input: Input<J>, took?: Took[]): Promise<Reply>;                       // through the relay, with one more try when an answer was garbled
+  find(words: string, among: 'open' | 'entry' | 'known'): Promise<Named[]>;               // none, one, or several that fit equally well
+  /** How a thing that was found stands on record: whose it is, and its days that are ahead, at least as far as that day. */
+  stands?(id: Id, until?: Day): Standing | undefined;
+  /** What is on record under the name of this payment, goes the same way, in the same currency, and still comes. Never what this very sentence has filed. */
+  pays?(d: Deed): Paying[];
+  /** `cannot`: which of these the records would not hold as asked. Then nothing was written, none of the others either. `now` and `rest`: a correction reached the one, and not the others of the same sentence. */
+  commit(deeds: Deed[], instead?: string): Promise<{ change: string; placed?: number; left?: number; untold?: string; cannot?: number[]; rings?: Rings[]; now?: string; rest?: string[] }>;   // `untold`: whom it touches and nobody told; empty: several.
+  // ONE change with one undo. `instead`: takes that change back in the same step
+  /** The last thing that was done before this sentence was said. `yes`: exactly this change, because they said yes to it. */
+  undo(yes?: string): Promise<Back>;
+  futures(q: Query): Promise<Weighed | null>;                                             // null: nothing here bears on it
+  /** From now on this fund gives way when money is spent that no plan knew of. The change can be undone. */
+  givesWay(id: Id): Promise<string>;
+  look(q: Query): Promise<Looked>;
+  /** What stands against giving or eating this. */
+  never?(q: Query, how?: 'task' | 'unread' | 'own'): MustNot | undefined;
+  step(a: Partial<Answer>): void;                                                         // figures first, words later
+}
+
+/** Neither deeds nor pending: nothing changes. `stands`: what was filed already is right. `instead`: these deeds take the place of what was filed already. */
+/** `gives`: this fund gives way from now on, and then the choice that waited for it is answered. `line`: what is said about it whatever it costs. */
+/** `unread`: the sentence stays unread, for this reason, and is read later like any other. */
+/** `which`: it says which thing is meant, and nothing yet of which of its days. What it was called in the sentence stands there, with what else is to be done.  `sure`: the button says itself what stops ringing and for how long, so nothing is asked again. */
+export interface Option { key: string; label: string; sure?: true; which?: Beside; undo?: string; unread?: Why; gives?: { id: Id; choice: Query; line?: string }; deeds?: Deed[]; pending?: Pending; stands?: true; instead?: true; time?: { every?: true; unsure?: true; like?: string[]; often?: string }; tablet?: 'medicine' | 'device'; doseDay?: Day; /** "More than that": the care page, at once. */ care?: true; /** "Today's": the doses whose hour has come are marked. */ todays?: true }
+/** `aside`: words that were said and not understood, such as "not on Sunday". The text names them, so nobody may answer where the text cannot be read. */
+export interface Asks { text: string; options: Option[]; pending?: Pending; rings?: string[]; next?: Asks[]; aside?: string; /** Only for one that waits behind another: what had been filed when it was asked. By then an earlier answer stands in the reply, and "No" would not find what it is about. */ had?: Deed[] }
+/** The whole list of what may be passed on (the lead's, 22 December 2026). What docs/guardrails.md declines is not on it, and neither is anything in doubt. */
+export const WISHES = ['share', 'message', 'pay', 'book', 'forecast', 'language'] as const;
+export type Wish = (typeof WISHES)[number];
+export interface Answer {
+  near?: true;                   // kept and not read, and a word of dying, being hurt or being forced stands in it: the way to the care page is shown beside it
+  state: 'done' | 'choosing' | 'asking' | 'kept' | 'stopped' | 'care';
+  line?: string;
+  keep: string;                  // the sentence as it may be stored. A number that was caught is blanked out
+  deeds: Deed[]; change?: string;
+  /** What stands on record against something that was just filed, word for word. Whatever becomes of the line on the way, it is said at the end (`warned`). */
+  must?: string[];
+  /** `next`: what else this sentence left open, asked one after the other. `rings`: a medicine has no hour yet because of this question, so it rings too, at each of these hours. An empty list: no hour was said at all. */
+  question?: Asks;
+  answers?: true;                // this was the answer to the question that stood open, which is over with it
+  care?: CareScreen;
+  sealed?: { name: string; seal: boolean };                                               // seal: it may be offered a place under Sealed. Only a PAN may
+  /** For a choice: which way leads, and the costs on each side, the one that matters most first. */
+  order?: { lead: string; yes: string[]; no: string[]; quote?: Id };
+  show?: string[];               // ids of the found lines to draw under an answer
+  opens?: Opens | 'whatNow' | 'planned'; address?: string;
+  sent: Sent[];                                                                           // word for word what left this phone, as far as the turn knows. The engine keeps its own list
+  uses: Id[];                    // records whose words went with it
+  wish?: Wish;                   // something Vidura cannot do yet and would be right to do one day. It may be offered to the people who make it
+  provisional?: true;            // filed as heard
+  asksDose?: true;               // a question about a tablet that was not read. Nothing offers to make a task of it
+  beside?: true;                 // taken twice, or it came up again: the sentence stands before every later answer about that tablet
+  again?: true;                  // read this sentence again when there is a connection
+}

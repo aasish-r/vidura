@@ -1,0 +1,61 @@
+// The first minute, in place of an empty day: how to be addressed, then one sentence. Nothing is set up first, and nothing is guessed.
+import type { Out } from '@vidura/engine';
+import { COPY } from '../../copy.ts';
+import { run, status, useView } from '../../engine.ts';
+import { Page } from '../../parts/frame.tsx';
+import { Button, FootNote, Voice } from '../../parts/words.tsx';
+import { comingIn } from '../../lock.ts';
+import { go } from '../../router.ts';
+import { PRIVACY } from '../../privacy.ts';
+import { askingName } from '../../say/first.ts';
+import { focusSay, offer } from '../../say/say-bar.tsx';
+import { opens } from '../left.ts';
+
+type Way = Out<'hello'>['ways'][number];
+/** A name is typed in the say bar, where everything is typed. */
+const pick = (w: Way) => {
+  if (w.as !== undefined) { void run({ do: 'address', as: w.as }); return; }
+  askingName.value = true;
+  focusSay();
+};
+
+function Hello() {
+  const v = useView('hello', {});
+  return (
+    <Page ready={!!v}>
+      {v && (
+        <div class="first hello">
+          {/* First of all, to the eye and to a screen reader: whoever comes back has read the rest before. */}
+          {opens({ to: 'enter' }) && <button type="button" class="used back-again" onClick={() => { comingIn.value = true; go({ to: 'enter' }); }}>{COPY.first.before}</button>}
+          <Voice heading first>{v.line}</Voice>
+          <p class="notice">{v.about} <a href={PRIVACY}>{COPY.privacy}</a></p>
+          <section class="ways" aria-labelledby="ways">
+            <h2 id="ways">{v.ask}</h2>
+            {v.ways.map((w) => <Button key={w.label} onClick={() => pick(w)}>{w.label}</Button>)}
+          </section>
+        </div>
+      )}
+    </Page>
+  );
+}
+
+/** What people say. A tap puts it in the bar and files nothing: it would be somebody else's tablet. */
+function FirstSay() {
+  const v = useView('begin', {});
+  return (
+    <Page ready={!!v}>
+      {v && (
+        <div class="first">
+          <Voice heading first>{v.line}</Voice>
+          <section class="people-say" aria-labelledby="say">
+            <h2 id="say">{v.title}</h2>
+            <ul role="list">{v.could.map((c) => <li key={c}><button type="button" onClick={() => void offer(c)}>{c}</button></li>)}</ul>
+            <FootNote>{v.foot}</FootNote>
+          </section>
+        </div>
+      )}
+    </Page>
+  );
+}
+
+export const FirstMinute = () => (status.value?.start === 'hello' ? <Hello /> : <FirstSay />);

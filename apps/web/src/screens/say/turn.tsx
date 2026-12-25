@@ -1,0 +1,239 @@
+// The answer to one sentence. The words are there at once; what they became, and what Vidura says, arrive under them.
+
+import { useSignal } from '@preact/signals';
+import type { Command, FutureCard, Go, Out, Row, Turn } from '@vidura/engine';
+import { useEffect } from 'preact/hooks';
+import { COPY } from '../../copy.ts';
+import { run, status, useView } from '../../engine.ts';
+import { announce } from '../../parts/announce.tsx';
+import { BackBar, Page } from '../../parts/frame.tsx';
+import { Futures } from '../../parts/futures.tsx';
+import { LockIcon } from '../../parts/icons.tsx';
+import { LetRing, MakeTask, MayGo, NoRing, Older } from '../../parts/leave.tsx';
+import { To } from '../../parts/link.tsx';
+import { OfferCard, useAsks } from '../../parts/offer.tsx';
+import { DayRow, ListRow, NowRow, Rows, SleepBand } from '../../parts/rows.tsx';
+import { Button, Card, FootNote, Pair, Said, Undo, useRefused, Voice } from '../../parts/words.tsx';
+import { back, go, place } from '../../router.ts';
+import { Saving } from '../../parts/saving.tsx';
+import { saveAll } from '../../save.ts';
+import { answers, onItsWay, putAway, show } from '../../say/say.ts';
+import { focusSay, offer } from '../../say/say-bar.tsx';
+import { useLock } from '../keys/gate.tsx';
+import { opens } from '../left.ts';
+
+/** Runs a choice made on this page. If it leads somewhere, the page follows. */
+async function decide(c: Command) {
+  const d = await run(c);
+  if (d.line) announce(d.line);
+  if (d.ok && d.go) go(d.go);
+  return d;
+}
+
+/** Says that it is being read, but only if reading takes a second. */
+function Reading() {
+  const slow = useSignal(false);
+  useEffect(() => { const t = setTimeout(() => { slow.value = true; }, 1000); return () => clearTimeout(t); }, []);
+  return slow.value ? <p class="reading" role="status">{COPY.reading}</p> : null;
+}
+
+function Changed({ change }: { change: string }) {
+  const v = useView('changed', { change });
+  if (!v) return null;
+  return (
+    <>
+      <div class="day">
+        <ol role="list" class="rows plain">{v.now && <NowRow at={v.now} />}{v.rows.map((r) => <DayRow key={r.id} row={r} when={COPY.today} />)}</ol>
+        {v.sleepAfter && <SleepBand parts={[v.sleepAfter.text, v.sleepAfter.note]} />}
+      </div>
+      {v.moved && <section class="gutter moved"><h2 class="label">{v.moved.title}</h2><Rows>{v.moved.rows.map(({ time: _, ...r }) => <ListRow key={r.id} row={r} />)}</Rows></section>}
+    </>
+  );
+}
+
+function Planned({ change }: { change: string }) {
+  const v = useView('planned', { change }), chosen = useSignal<{ change: string; name: string; line: string } | undefined>(undefined), refused = useRefused();
+  if (!v) return null;
+  const answer = async (row: Row, f: FutureCard) => { const d = refused.told(await run({ do: 'answer', id: row.id, key: f.key })); if (d.ok && d.change) chosen.value = { change: d.change, name: row.name, line: d.line ?? f.label }; };
+  return (
+    <>
+      <section class="gutter placed"><h2 class="label">{v.title}</h2><Rows>{v.placed.map(({ note: day, ...r }) => <ListRow key={r.id} row={r} lead={day} />)}</Rows></section>
+      {v.out.map(({ row, futures }) => (
+        <Card key={row.id} label={row.name}>
+          <div class="card-head"><h2>{row.name}</h2>{row.right && <span class="cost">{row.right}</span>}</div>
+          {row.note && <p class="second">{row.note}</p>}
+          <Futures futures={futures} size="small" lead onChoose={(key) => void answer(row, futures.find((f) => f.key === key)!)} />
+        </Card>
+      ))}
+      {chosen.value && <Card label={chosen.value.name}><h2>{chosen.value.name}</h2><p class="second">{chosen.value.line}</p><Undo key={chosen.value.change} change={chosen.value.change} /></Card>}
+      {refused.line && <div class="gutter">{refused.line}</div>}
+      <div class="gutter"><Undo change={change} label={v.undo} look="text" /></div>
+    </>
+  );
+}
+
+/** The line of "What now?" is counted from the clock, so it comes with the view and not with the answer. */
+function NowLine() {
+  const line = useView('whatNow', {})?.line;
+  useEffect(() => { if (line) announce(line); }, [line]);
+  return line ? <Voice heading>{line}</Voice> : null;
+}
+
+function WhatNow() {
+  const v = useView('whatNow', {});
+  if (!v) return null;
+  const lead = (words: string, look: string) => <span class={look}>{words}</span>;
+  return (
+    <>
+      <Card><ul role="list" class="rows ruled in-card what-now">
+        {v.can.map((r, i) => <ListRow key={r.id} row={r} lead={lead(i ? COPY.thenThis : COPY.nowThis, 'is-plan')} />)}
+        {v.shut.map((r) => <ListRow key={r.id} row={{ ...r, tone: 'done' }} lead={lead(COPY.notToday, 'is-quiet')} />)}
+      </ul></Card>
+      {v.left && <FootNote>{v.left}</FootNote>}
+    </>
+  );
+}
+
+const Shown = ({ shows }: { shows: NonNullable<Turn['shows']> }) =>
+  shows.view === 'whatNow' ? <WhatNow /> : shows.view === 'planned' ? <Planned change={shows.in.change} /> : <Changed change={shows.in.change} />;
+
+const Quote = ({ q }: { q: NonNullable<Turn['quote']> }) => {
+  const words = <><span>{q.intro}</span><q dir="auto">{q.words}</q></>;
+  return q.go ? <To place={q.go} class="card quote">{words}</To> : <div class="card quote">{words}</div>;
+};
+
+function Choosing({ t, futures }: { t: Turn; futures: NonNullable<Turn['futures']> }) {
+  const choose = (key: string) => void decide({ do: 'choose', turn: t.id, key });
+  return (
+    <div class="gutter-card choosing">
+      <Futures futures={futures} level={2} lead size={t.quote ? 'usual' : 'large'} stacked={!t.quote} onChoose={choose} between={t.quote && <Quote q={t.quote} />} />
+      <div class="under">
+        {t.another && <Button look="text" class="quiet" onClick={() => choose('another')}>{COPY.another}</Button>}
+        {t.used && opens(t.used.go) && <To place={t.used.go}>{COPY.used}</To>}
+      </div>
+    </div>
+  );
+}
+
+/** A question back, or a number that was stopped before it went anywhere. */
+function Asking({ t, question: q }: { t: Turn; question: NonNullable<Turn['question']> }) {
+  useAsks(); const lock = useLock(), refused = useRefused(), choose = (key: string) => async () => { const d = await decide({ do: 'choose', turn: t.id, key }); if (t.state !== 'stopped' && !d.ok && d.line) refused.say(d.line); return d; };
+  const buttons = <Pair>{q.options.map((o, i) => <Button key={o.key} small look={t.state === 'stopped' && i === 0 ? 'main' : 'plain'} disabled={lock.busy} onClick={() => void (o.key === 'seal' ? lock.open(choose(o.key)) : choose(o.key)())}>{o.label}</Button>)}</Pair>;
+  if (t.state !== 'stopped') return <div class="gutter-card">{t.line !== q.text && <Voice>{q.text}</Voice>}{buttons}{refused.line}</div>;
+  return <><Card><div class="card-head sealed"><LockIcon /><h2>{COPY.keepSealed}</h2></div>{q.text !== t.line && <p class="second">{q.text}</p>}{buttons}</Card>{lock.gate}<FootNote>{COPY.caught}</FootNote></>;
+}
+
+/** Someone may be in danger. Fixed words, the numbers, and nothing else on the page. Vidura calls nobody.
+ *  Every number is written out, because the person may be at a laptop, or reading it to someone else. */
+const Care = ({ care }: { care: NonNullable<Turn['care']> }) => (
+  <div class={care.now ? 'gutter-card care now' : 'gutter-card care'}>
+    <ul role="list">{care.calls.map((c) => <li key={c.tel}><a href={`tel:${c.tel}`}><strong>{COPY.call(c.tel)}</strong><span>{[c.name, c.note].filter(Boolean).join('. ')}</span></a></li>)}</ul>
+    {care.danger && <p>{care.danger.split(/(\d{3,})/).map((part, i) => (i % 2 ? <a key={part} href={`tel:${part}`} class="number">{part}</a> : part))}</p>}
+    {care.foot && <p class="second">{care.foot}</p>}
+    {care.stay && <Button look="text" onClick={focusSay}>{care.stay}</Button>}
+  </div>
+);
+
+/** "What can you do?" A tap puts the sentence in the bar, to be changed and sent by the person. */
+const Could = ({ could }: { could: NonNullable<Turn['could']> }) => (
+  <div class="could">{could.map((g) => <section key={g.title} class="gutter"><h2 class="label">{g.title}</h2><Rows>{g.say.map((s) => <li key={s} class="row list-row"><button type="button" class="row-in" onClick={() => void offer(s)}>{s}</button></li>)}</Rows></section>)}</div>
+);
+
+/** The two ways out. What goes and what stays is the line above; here is the one place that does it. */
+function Leaving({ how }: { how: NonNullable<Turn['leaving']> }) {
+  const said = useSignal(''), busy = useSignal(false);
+  const act = async (c: Command) => {
+    if (busy.value) return;
+    busy.value = true;
+    try {
+      said.value = '';
+      said.value = c.do === 'export' ? await saveAll(c) : (await run(c)).line ?? '';
+    } catch { said.value = COPY.notFinished; } finally { busy.value = false; }
+    if (said.value) announce(said.value);
+  };
+  return (
+    <div class="gutter-card stack leaving">
+      {how === 'export'
+        ? <><Button look="main" onClick={() => void act({ do: 'export', as: 'page' })}>{COPY.savePage}</Button><Button onClick={() => void act({ do: 'export', as: 'data' })}>{COPY.saveData}</Button></>
+        : <><Button look="firm" onClick={() => void act({ do: 'forgetEverything', sure: true })}>{COPY.forgetAll}</Button><Button onClick={back}>{COPY.keepAll}</Button></>}
+      <Saving />
+      {said.value && <p class="second">{said.value}</p>}
+    </div>
+  );
+}
+
+/** The first answer of all says where each thing went, with the way back beside it. */
+const NowInVidura = ({ t, title }: { t: Turn; title: string }) => (
+  <Card label={title}>
+    <h2 class="label">{title}</h2>
+    <ul role="list" class="rows ruled now-in arriving">{t.became.map((r) => <ListRow key={r.id} row={r} />)}</ul>
+    {t.change && <Undo key={t.change} change={t.change} />}
+  </Card>
+);
+
+export function Answer({ t }: { t: Turn }) {
+  const care = t.state === 'care', rows = !t.shows && !care && t.became.length > 0 && !t.first, said = useSignal(false);
+  // Said yes to, and on its way: the line that asked for the yes has had its answer.
+  const going = said.value && t.unread === 'unasked';
+  return (
+    <>
+      <div class="turn">
+        <Said>{t.said}</Said>
+        {((t.state === 'reading' && !t.line) || going) && <Reading />}
+        {t.shows?.view === 'whatNow' ? <NowLine /> : t.line && !going && <Voice heading>{t.line}</Voice>}
+        {t.state === 'kept' && !t.line && <p class="reading">{COPY.kept}</p>}
+      </div>
+      {t.near && <div class="gutter"><Button look="text" class="near" onClick={() => void run({ do: 'choose', turn: t.id, key: 'care' })}>{t.near}</Button></div>}
+      {t.unread === 'unasked' && status.value?.model === 'ask' && t.mayGo && <MayGo words={t.mayGo} onYes={() => { said.value = true; }} />}
+      {said.value && !going && !t.question && <Older />}
+      {t.unread === 'held' && t.state === 'kept' && !t.noTask && t.alone?.task && <div class="gutter"><MakeTask turn={t.id} words={t.alone.task} quiet={!!t.near} /></div>}
+      {/* Beside a heavy word no example stands: "Lunch 400" would read as if nobody had listened. */}
+      {t.alone?.try && !t.near && <section class="gutter people-say works" aria-label={t.alone.works}><p class="second">{t.alone.works}</p><button type="button" onClick={() => void offer(t.alone!.try!)}>“{t.alone.try}”</button></section>}
+      {t.unread === 'held' && status.value?.ready && !status.value.model && opens({ to: 'enter' }) && t.alone && <FootNote>{t.alone.invite} <To place={{ to: 'enter' }}>{t.alone.have}</To></FootNote>}
+      {t.care && <Care care={t.care} />}
+      {t.gives && <div class="gutter now-gives"><p class="second">{t.gives}</p><Undo key={t.change} change={t.change!} /></div>}
+      {t.futures && t.state === 'choosing' && <Choosing t={t} futures={t.futures} />}
+      {t.question && (t.state === 'asking' || t.state === 'stopped') && <Asking t={t} question={t.question} />}
+      {t.mayRing && t.question && <NoRing />}
+      {t.ringsOff && <LetRing />}
+      {t.shows && <Shown shows={t.shows} />}
+      {t.first && <NowInVidura t={t} title={t.first.title} />}
+      {rows && <Card><ul role="list" class="rows ruled in-card arriving">{t.became.map((r) => <ListRow key={r.id} row={r} />)}</ul></Card>}
+      {t.leaving && <Leaving how={t.leaving} />}
+      {t.could && <Could could={t.could} />}
+      {t.lists?.map((l) => <section key={l.title} class="gutter moved"><h2 class="label">{l.title}</h2><Rows>{l.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>)}
+      {t.change && !t.first && (t.state === 'done' || t.state === 'asking') && t.shows?.view !== 'planned' && <div class="gutter undo-row"><Undo key={t.change} change={t.change} /></div>}
+      {(t.state === 'done' || t.became.length > 0) && !care && <OfferCard key={t.id} turn={t.id} />}
+      {(t.first?.foot ?? t.foot) && <FootNote>{t.first?.foot ?? t.foot}</FootNote>}
+      {t.used && opens(t.used.go) && t.state !== 'choosing' && <div class="gutter"><To place={t.used.go} class="used">{COPY.used}</To></div>}
+    </>
+  );
+}
+
+/** Once the engine has read the sentence it owns the answer: a choice, an undo or a second reading shows here by itself. */
+function Follow({ id }: { id: string }) {
+  const v: Out<'turn'> | undefined = useView('turn', { id });
+  // The records say "reading" until the whole answer is written, while its first figures are on the page already. So that state,
+  // and a sentence the engine does not know yet, never take the place of what is shown.
+  useEffect(() => { if (v?.said && v.state !== 'reading') show(v); }, [v]);
+  // Nothing is there any more, or nothing that may be opened again: the page is the day, and its address is gone from the way back.
+  useEffect(() => { if (v && !v.said && !answers.value.has(id)) void onItsWay(id).then((yes) => { const at = place.value; if (!yes && !answers.value.has(id) && at.to === 'turn' && at.id === id) go({ to: 'today' }, { replace: true }); }); }, [v]);
+  return null;
+}
+
+export function TurnScreen({ at }: { at: Extract<Go, { to: 'turn' }> }) {
+  const t = answers.value.get(at.id);
+  useEffect(() => { if (t?.line && t.state !== 'reading') announce(t.line); }, [t?.line]);
+  useEffect(() => () => { if (putAway(at.id)) announce(''); }, [at.id]);
+  // Said in a bad moment: one touch leads to an ordinary day, wherever it was said, and while the app is put away its picture shows nothing of it.
+  const apart = !!t?.apart || t?.state === 'care', away = useSignal(false);
+  useEffect(() => { const look = () => { away.value = document.hidden; }; document.addEventListener('visibilitychange', look); return () => document.removeEventListener('visibilitychange', look); }, []);
+  if (apart && away.value) return <Page ready><BackBar home /></Page>;
+  return (
+    <Page ready={!!t}>
+      <BackBar right={t?.at} home={apart} />
+      {t?.state !== 'reading' && <Follow key={at.id} id={at.id} />}
+      {t && <Answer t={t} />}
+    </Page>
+  );
+}

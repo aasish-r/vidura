@@ -1,18 +1,39 @@
 name: Check
 on:
-  push:
+  push: { branches: [main, build/first, build/ui] }
   pull_request:
+  workflow_dispatch:
 permissions: { contents: read }
 concurrency: { group: 'check-${{ github.ref }}', cancel-in-progress: true }
 jobs:
   check:
+    # A pull request from one of our own branches was tested where it was written. One from outside was not.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with: { node-version: 24, cache: npm }
-      - run: npm ci
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/packages
       - run: npm run types
       - run: npm run lint -- --diagnostic-level=error
+      - run: npm run lines          # does each break of the tests still point at a line that is there
+      - run: npm run test:workers
+      - name: What the engine weighs, and what it costs before the first record
+        run: npm run opening -w @vidura/web
+      - name: Take one protection away at a time, and expect its test to fail
+        run: node tools/safe/breaks.mjs
+  # Every file of `npm test`, dealt out to four machines. Together they run what one ran before, as often as before.
+  tests:
+    # A pull request from one of our own branches was tested where it was written. One from outside was not.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy: { fail-fast: false, matrix: { share: [1, 2, 3, 4] } }
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/packages
+      # The share goes before the files: Node takes no notice of it behind them.
       - run: npm test
+        env: { SHARD: '${{ matrix.share }}/4' }

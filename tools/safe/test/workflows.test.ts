@@ -1,0 +1,55 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { faults } from '../workflows.ts';
+
+const root = path.resolve(import.meta.dirname, '../../../.github');
+const files = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter((f) => /\.ya?ml$/.test(f));
+const read = (name: string) => readFileSync(path.join(root, 'workflows', name), 'utf8');
+
+test('every workflow keeps the rules', () => {
+  assert.ok(files.length > 8);
+  assert.deepEqual(files.flatMap((f) => faults(path.basename(f), readFileSync(path.join(root, f), 'utf8'))), []);
+});
+
+const CHECKOUT = /uses: actions\/checkout@\S+ # \S+/;
+/** What is done to which file, and the words of the fault that must be found. */
+const SPOILED: [string, string, string | RegExp, string, RegExp][] = [
+  ['an action by its version', 'check.yml', CHECKOUT, 'uses: actions/checkout@v5', /not named by its full commit/],
+  ['an action by a branch', 'check.yml', CHECKOUT, 'uses: actions/checkout@main', /not named by its full commit/],
+  ['an action by half a commit', 'check.yml', CHECKOUT, 'uses: actions/checkout@fbc6f39', /not named by its full commit/],
+  ['an image by its name', 'check.yml', CHECKOUT, 'uses: docker://node:24', /not named by its full commit/],
+  ['a commit without a version', 'check.yml', / # v5\.1\.0/, '', /does not say its version/],
+  ['install scripts', 'deploy.yml', 'npm ci --ignore-scripts', 'npm ci', /is not "npm ci --ignore-scripts"/],
+  ['a package outside the lock', 'deploy.yml', 'npm ci --ignore-scripts', 'npm ci --ignore-scripts && npm install --no-save left-pad', /npm install/],
+  ['a program fetched by name', 'check.yml', 'npm run types', 'npx --yes left-pad', /npx --yes/],
+  ['no rights named', 'check.yml', 'permissions: { contents: read }\n', '', /does not begin with permissions/],
+  ['all rights', 'check.yml', '{ contents: read }', 'write-all', /does not begin with permissions/],
+  ['more rights in a job', 'check.yml', '    timeout-minutes: 15', '    permissions: { contents: write }', /asks for more rights/],
+  ['a scan that may write code', 'codeql.yml', 'security-events: write', 'security-events: write, contents: write', /asks for more rights/],
+  ['the token stays', 'check.yml', /\n +with: \{ persist-credentials: false \}/, '', /leaves the token/],
+  ['a pull request from outside with our rights', 'check.yml', '  pull_request:', '  pull_request_target:', /somebody else's code/],
+  ['words from outside in a command', 'check.yml', 'npm run types', 'echo "${{ github.event.head_commit.message }}"', /text from outside/],
+  ['a new secret', 'check.yml', 'npm run types', "npm run types\n        env: { KEY: '${{ secrets.OWNER_KEY }}' }", /not on the list/],
+  ['a secret of another job', 'deploy.yml', 'secrets.OWNER_KEY', 'secrets.CLOUDFLARE_API_TOKEN', /not on the list/],
+  ['a secret for a whole job', 'usage.yml', '    timeout-minutes: 5', "    timeout-minutes: 5\n    env: { T: '${{ secrets.CLOUDFLARE_READ_TOKEN }}' }", /to the whole job/],
+  ['a secret for every job', 'usage.yml', 'jobs:', "env: { T: '${{ secrets.CLOUDFLARE_READ_TOKEN }}' }\njobs:", /above the jobs/],
+  ['a secret in a command', 'usage.yml', 'node workers/usage.ts', "echo ${{ secrets.CLOUDFLARE_READ_TOKEN }}", /inside a command/],
+  ['all secrets at once', 'usage.yml', '${{ secrets.CLOUDFLARE_READ_TOKEN }}', '${{ toJSON(secrets) }}', /without naming them/],
+  ['the tests beside a secret', 'usage.yml', '      - run: node workers', '      - run: npm run check\n      - run: node workers', /builds or tests beside a secret/],
+  ['a secret of the whole repository', 'usage.yml', '    environment: reading\n', '', /outside the environment reading/],
+  ['a secret from another environment', 'look.yml', 'environment: reading', 'environment: production', /outside the environment reading/],
+  ['a cache beside a secret', 'usage.yml', '{ node-version: 24 }', '{ node-version: 24, cache: npm }', /cache/],
+  ['a cache beside a secret, through an action of ours', 'usage.yml', '      - run: node workers', '      - uses: ./.github/actions/packages\n      - run: node workers', /cache/],
+  ['a cache filled by a branch', 'check.yml', '      - run: npm run types', '      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0\n        with: { path: ~/.npm, key: npm-1 }\n      - run: npm run types', /only caches\.yml may do/],
+  ['a cache filled at the end by itself', 'android.yml', 'key: android-test-key-1', 'key: npm-1', /only caches\.yml may do/],
+  ['a cache filled by a setup action', 'deploy.yml', '{ node-version: 24 }', '{ node-version: 24, cache: npm }', /lets a setup action fill a cache/],
+  ['caches filled from any branch', 'caches.yml', "    if: github.ref == 'refs/heads/main'\n", '', /another branch than main/],
+  ['a build beside the right to write', 'shots.yml', '      - name: Keep the new', '      - run: node tools/shots/render.mjs\n      - name: Keep the new', /more than git/],
+];
+for (const [what, file, from, to, found] of SPOILED) test(`it is found: ${what}`, () => {
+  const spoiled = read(file).replace(from, () => to);
+  assert.notEqual(spoiled, read(file), 'there is nothing left to spoil');
+  assert.match(faults(file, spoiled).join('\n'), found);
+});

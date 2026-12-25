@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nothing goes to Google's backup or to a new phone over a cable: the keys stay in this phone's hardware, so a copy could never be opened. The locked copy is the way to a new phone. -->
+<data-extraction-rules>
+    <cloud-backup><exclude domain="root" /><exclude domain="file" /><exclude domain="database" /><exclude domain="sharedpref" /><exclude domain="external" /><exclude domain="device_root" /><exclude domain="device_file" /><exclude domain="device_database" /><exclude domain="device_sharedpref" /></cloud-backup>
+    <device-transfer><exclude domain="root" /><exclude domain="file" /><exclude domain="database" /><exclude domain="sharedpref" /><exclude domain="external" /><exclude domain="device_root" /><exclude domain="device_file" /><exclude domain="device_database" /><exclude domain="device_sharedpref" /></device-transfer>
+</data-extraction-rules>

@@ -1,0 +1,102 @@
+// The first screen's script, compressed, without the engine. The limit is 90 KB.
+// Then the engine, as it is read by its thread and so not compressed: what it loads before the first day, that together with what every opening fetches after it, the reader of PDFs, which is fetched when one is handed over (`e2e/track.spec.ts` holds that), and the number words of India, which are fetched when a sentence needs them (`e2e/early.spec.ts`).
+// The service worker keeps all of it for a day with no connection, the reader and the table too: that costs a download in the quiet, and no opening.
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import path from 'node:path';
+import { gzipSync } from 'node:zlib';
+
+const LIMIT = 90_000;
+const dist = path.resolve(import.meta.dirname, '../dist');
+type Chunk = { file: string; imports?: string[]; isEntry?: boolean };
+const chunks = JSON.parse(readFileSync(path.join(dist, '.vite/manifest.json'), 'utf8')) as Record<string, Chunk>;
+
+const files = new Set<string>();
+const add = (name: string) => { const c = chunks[name]; if (files.has(c.file)) return; files.add(c.file); for (const i of c.imports ?? []) add(i); };
+add('index.html');
+const total = [...files].reduce((n, f) => n + gzipSync(readFileSync(path.join(dist, f)), { level: 9 }).length, 0);
+console.log(`First screen's script: ${(total / 1000).toFixed(1)} KB compressed, of ${LIMIT / 1000} KB`);
+
+// What the engine loads: every number of its own stands in one row of one of the two tables, so that two branches that add a file do not meet in the same line.
+// 699 KB was the engine on the morning of 22 December 2026. Six hours and some hundred languages of word lists later it was 1,152, and the first day took half as long again (decision 073).
+const BEFORE = 700_000;
+/** What the first day and a sentence need. */
+const EVERY = 1_480_000;
+/** All that an opening fetches, the quiet after the first day included. Not raised again without the owner's phone in hand: the lead, 23 December. */
+const ALL = 1_560_000;
+
+interface Part {
+  what: string; when: string; is: RegExp; most: number;
+  /** How many files it is. One, when nothing stands here; 0: one or more. */
+  files?: number;
+  /** Only the files themselves count here, and not what they need besides. */
+  bare?: true;
+  /** Parts that have their own row and are not counted twice. Whatever every opening fetches is left out of all of them. */
+  without?: string[];
+  /** Fetched at every opening after all, in the quiet after the first day. */
+  quiet?: true;
+}
+const PAPER = 'the rules for a paper', GATE = 'the gate for a medicine', DOSE = 'the answers about a dose', MEANT = 'which medicine is meant', SILENT = 'how a tablet rings that is not changed', RIGHT = 'which thing is meant, and which of its days', NAMELESS = 'the words that name nothing', CHOICE = 'what weighs a choice';
+/** Files that are fetched only when somebody needs them. A new one is a new row. */
+const PARTS: Part[] = [
+  { what: 'the reader of PDFs', when: 'when one is handed over', is: /^pdf-(?!thread)/, most: 520_000 },
+  { what: PAPER, when: 'when one is handed over', is: /^paper-rules-/, most: 40_000 },
+  { what: 'the number words of India', when: 'when a sentence needs them', is: /^india-/, most: 20_000, bare: true },
+  { what: GATE, when: 'when one is spoken of', is: /^(?:gate|days-said)-/, most: 48_000, files: 2, bare: true },
+  { what: CHOICE, when: 'when one is asked, or the records are', is: /^speak-/, most: 75_000, without: [PAPER, GATE, NAMELESS] },
+  { what: 'the keys and the ways in', when: 'when one is looked after, or an invite is opened', is: /^keys-/, most: 10_000 },
+  { what: 'the sentences in five languages', when: 'when one of the five is spoken', is: /^five-/, most: 46_000 },
+  { what: 'medicines and rings in five languages', when: 'with the row above', is: /^rings-in-five-/, most: 14_000 },
+  { what: 'week, Track, a line and You', when: 'in the quiet after the first day', is: /^further-/, most: 68_000, quiet: true },
+  { what: 'what looks things up', when: 'in the quiet after the first day', is: /^look-up-/, most: 15_000, quiet: true },
+  { what: "what is done with a model's reading", when: 'while one reads', is: /^understood-/, most: 50_000, without: [PAPER, GATE, DOSE] },
+  { what: 'what a reader left out', when: 'when it has read something that comes again', is: /^left-behind-/, most: 8_000, without: [GATE] },
+  { what: 'whose words are whose', when: 'when several things are said in one breath', is: /^own-words-/, most: 5_000, without: [GATE] },
+  { what: 'a medicine and an hour, taken apart', when: 'with the gate, when a medicine is spoken of', is: /^dose-said-/, most: 20_000, without: [PAPER, GATE] },
+  { what: 'that a tablet was taken, in plain words', when: 'with a medicine on record', is: /^said-taken-/, most: 7_000, without: [PAPER, GATE] },
+  { what: DOSE, when: 'with a medicine on record, or when one is asked about', is: /^dose-asked-/, most: 30_000, without: [PAPER, GATE] },
+  // If one of these two does not come, nothing is stopped or moved and it rings on. The answers about a dose are there already: they come with every sentence once a medicine is on record.
+  { what: MEANT, when: 'before a medicine is stopped, moved or marked', is: /^who-meant-/, most: 10_000, without: [PAPER, GATE, DOSE] },
+  { what: 'what stops a medicine', when: 'when somebody stops one or leaves a dose out', is: /^stops-/, most: 27_000, without: [PAPER, GATE, DOSE, MEANT, SILENT, RIGHT] },
+  // A mark needs none of it, so it does not come with the row above.
+  { what: SILENT, when: 'when one is moved, stopped or begun again', is: /^silent-/, most: 4_000, without: [PAPER, GATE, DOSE, MEANT] },
+  { what: RIGHT, when: 'when one is moved, ended or put right, or comes again', is: /^right-one-/, most: 20_000, without: [PAPER, GATE] },
+  { what: 'the days that are ended or moved', when: 'with the row above, when a thing was found', is: /^which-days-/, most: 8_000, without: [PAPER, GATE, RIGHT] },
+  { what: NAMELESS, when: 'when an amount is asked about, or a choice is', is: /^nameless-/, most: 14_000 },
+  { what: 'what a question is answered with', when: 'when one is asked', is: /^answered-/, most: 8_000, without: [PAPER, GATE, DOSE, NAMELESS, CHOICE] },
+  { what: 'the two futures of a choice', when: 'when one is weighed, or its card is tapped', is: /^choices-/, most: 8_000 },
+  { what: 'what the phone tells by itself', when: 'when it hands over a fact', is: /^inbox-/, most: 9_000 },
+  { what: 'a payment that is on record already', when: 'when one that comes again is said', is: /^said-again-/, most: 4_000, without: [PAPER, GATE] },
+  { what: 'the day of a reminder, read by the phone alone', when: 'when its words are not the plain ones', is: /^when-timed-/, most: 11_000, without: [PAPER, GATE] },
+  { what: 'the days of a medicine that is not every day’s', when: 'when an hour is said for one', is: /^keeps-days-/, most: 6_000, without: [PAPER, GATE, DOSE, MEANT, SILENT] },
+];
+
+const assets = path.join(dist, 'assets'), size = (f: string) => statSync(path.join(assets, f)).size, sum = (files: Iterable<string>) => [...files].reduce((n, f) => n + size(f), 0);
+const engine = readdirSync(assets).filter((f) => /^worker-.*\.js$/.test(f)).sort((a, b) => size(b) - size(a))[0]; if (!engine) throw new Error('the engine is not in this build');
+const NEEDS = /(?:from|import)\s*["'`]\.\/([\w.-]+\.js)["'`]/g, ASKS = /import\s*\(\s*["'`]\.\/([\w.-]+\.js)["'`]/g;
+/** The files of each part, found on the way: the reader of PDFs is asked for by the rules for a paper, and so on. */
+const found = new Map(PARTS.map((p) => [p.what, new Set<string>()]));
+/** Every file that `from` needs, itself included. `later`: also the ones it fetches only when they are asked for, but for those with a row of their own. A file that needs one of them outright brings it in here, where it counts. */
+const closure = (from: string, later: boolean): Set<string> => {
+  const all = new Set<string>(), look = (f: string) => {
+    if (all.has(f)) return; all.add(f); const s = readFileSync(path.join(assets, f), 'utf8'); for (const m of s.matchAll(NEEDS)) look(m[1]);
+    if (later) for (const m of s.matchAll(ASKS)) { const own = PARTS.find((p) => p.is.test(m[1])); if (own) found.get(own.what)!.add(m[1]); else look(m[1]); }
+  };
+  look(from); return all;
+};
+const before = sum(closure(engine, false)), always = closure(engine, true), brought = new Map<string, Set<string>>();
+// Until nobody brings a new one: a part may ask for another part.
+for (let n = -1, now = 0; n !== now;) { n = now; for (const p of PARTS) brought.set(p.what, new Set([...found.get(p.what)!].flatMap((f) => (p.bare ? [f] : [...closure(f, true)])))); now = [...found.values()].reduce((k, x) => k + x.size, 0); }
+for (const p of PARTS) { const n = found.get(p.what)!.size, right = p.files ?? 1; if (right ? n !== right : !n) throw new Error(`${p.what}: ${n} files here, and not ${right || 'one or more'}`); }
+const parts = PARTS.map((p) => { const not = new Set([...always, ...(p.without ?? []).flatMap((w) => [...found.get(w)!])]); return { ...p, bytes: sum([...brought.get(p.what)!].filter((f) => !not.has(f))) }; });
+const quiet = new Set([...always, ...PARTS.filter((p) => p.quiet).flatMap((p) => [...brought.get(p.what)!])]);
+
+const rows: [what: string, when: string, is: number, most: number][] = [
+  ['the engine', 'before the first day', before, BEFORE], ['the first day and a sentence', 'at every opening', sum(always), EVERY], ['all that an opening fetches', 'the quiet after the first day included', sum(quiet), ALL],
+  ...parts.map((p): [string, string, number, number] => [p.what, p.when, p.bytes, p.most]),
+];
+for (const [what, when, is, most] of rows) console.log(`${String(Math.round(is / 1000)).padStart(5)} KB of ${String(most / 1000).padStart(5)}  ${what}, ${when}`);
+// In bytes and by name: "20 KB, of 20 KB" hid 480 of them from two people on 23 December.
+const over = [["the first screen's script", '', total, LIMIT] as const, ...rows].filter(([, , is, most]) => is > most).map(([what, , is, most]) => `OVER ITS LIMIT: ${what}, ${is} bytes of ${most}, ${is - most} too many`);
+// Nothing of its own: then it is in every opening, and the row says nothing.
+const empty = parts.filter((p) => !p.bytes).map((p) => `NOT IN A FILE OF ITS OWN: ${p.what}`);
+if (over.length || empty.length) { console.error([...over, ...empty].join('\n')); process.exit(1); }

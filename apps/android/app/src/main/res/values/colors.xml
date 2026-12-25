@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copied from docs/design/tokens.json. A test holds them to it. -->
+<resources>
+    <color name="canvas">#F4F5F2</color>
+    <color name="ink">#15171A</color>
+    <color name="mark">#15171A</color>
+    <color name="now">#1F5C4A</color>
+    <!-- The icon is the same by day and by night. -->
+    <color name="icon_canvas">#F4F5F2</color>
+    <color name="icon_sleep">#15171A</color>
+    <color name="icon_now">#1F5C4A</color>
+    <bool name="by_day">true</bool>
+</resources>

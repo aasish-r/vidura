@@ -1,0 +1,425 @@
+{
+ "about": "Twelve invented people for the release cases. Every case names one of them. No real person is meant.",
+ "glasgow": {
+  "about": "A bus driver in Glasgow who is behind with the gas and a loan",
+  "now": "2027-02-09T19:30:00+00:00",
+  "zone": "Europe/London",
+  "country": "GB",
+  "locale": "en-GB",
+  "currency": "GBP",
+  "address": "",
+  "people": [
+   {
+    "name": "Moira",
+    "is": "sister"
+   },
+   {
+    "name": "Callum",
+    "is": "son, nineteen"
+   },
+   {
+    "name": "Donnie",
+    "is": "workmate"
+   }
+  ],
+  "kin_words": [],
+  "places": [
+   "Partick"
+  ],
+  "hours": "Shifts, Mon-Sat",
+  "lights_out": "22:30",
+  "open": [
+   "Ring the gas company",
+   "Loan payment",
+   "Council tax",
+   "Boots for work",
+   "Doctor about the back"
+  ]
+ },
+ "montreal": {
+  "about": "A line cook in Montréal, at home in English and French",
+  "now": "2027-05-03T14:20:00-04:00",
+  "zone": "America/Toronto",
+  "country": "CA",
+  "locale": "en-CA",
+  "currency": "CAD",
+  "address": "",
+  "people": [
+   {
+    "name": "Élodie",
+    "is": "girlfriend"
+   },
+   {
+    "name": "Tuan",
+    "is": "flatmate"
+   },
+   {
+    "name": "Gaétan",
+    "is": "head chef"
+   }
+  ],
+  "kin_words": [],
+  "places": [
+   "Villeray"
+  ],
+  "hours": "Wed-Sun 15:00-00:00",
+  "lights_out": "02:00",
+  "open": [
+   "Rent",
+   "Knife sharpening",
+   "Renew the health card",
+   "Hockey sticks",
+   "Dentist"
+  ]
+ },
+ "dentist": {
+  "about": "A dentist in Jaipur with her own clinic and a son of fourteen",
+  "now": "2027-04-06T13:45:00+05:30",
+  "zone": "Asia/Kolkata",
+  "country": "IN",
+  "locale": "en-IN",
+  "currency": "INR",
+  "address": "madam",
+  "people": [
+   {
+    "name": "Kunal",
+    "is": "son, fourteen"
+   },
+   {
+    "name": "Devendra",
+    "is": "husband"
+   },
+   {
+    "name": "Rashmi",
+    "is": "assistant at the clinic"
+   }
+  ],
+  "kin_words": [],
+  "places": [
+   "Malviya Nagar"
+  ],
+  "hours": "Mon-Fri 10:00-14:00 and 17:00-20:00, Sat 10:00-14:00",
+  "lights_out": "23:00",
+  "open": [
+   "Order gloves and masks",
+   "Collect the crowns",
+   "Clinic rent",
+   "X-ray machine service",
+   "Kunal: maths tutor",
+   "Renew the clinic insurance"
+  ]
+ },
+ "ticket": {
+  "about": "A ticket examiner on the trains, based in Itarsi, away two nights in three",
+  "now": "2027-09-20T22:10:00+05:30",
+  "zone": "Asia/Kolkata",
+  "country": "IN",
+  "locale": "en-IN",
+  "currency": "INR",
+  "address": "",
+  "people": [
+   {
+    "name": "Kamla",
+    "is": "wife"
+   },
+   {
+    "name": "Guddi",
+    "is": "daughter, six"
+   },
+   {
+    "name": "Tiwari",
+    "is": "fellow examiner"
+   }
+  ],
+  "kin_words": [
+   "Jija ji"
+  ],
+  "places": [
+   "Itarsi"
+  ],
+  "hours": "By roster, often through the night",
+  "lights_out": "22:30",
+  "open": [
+   "Uniform stitching",
+   "Book the gas cylinder",
+   "Guddi: school bag",
+   "BP check",
+   "Duty diary"
+  ]
+ },
+ "clerk": {
+  "about": "A bank clerk in Indore who shares a flat with two friends",
+  "now": "2027-08-12T18:20:00+05:30",
+  "zone": "Asia/Kolkata",
+  "country": "IN",
+  "locale": "en-IN",
+  "currency": "INR",
+  "address": "",
+  "people": [
+   {
+    "name": "Nitesh",
+    "is": "flatmate"
+   },
+   {
+    "name": "Omkar",
+    "is": "flatmate"
+   },
+   {
+    "name": "Ruchi",
+    "is": "friend"
+   }
+  ],
+  "kin_words": [
+   "Aai"
+  ],
+  "places": [
+   "Vijay Nagar"
+  ],
+  "hours": "Mon-Fri 10:00-17:30, and the first, third and fifth Saturdays",
+  "lights_out": "23:30",
+  "open": [
+   "Branch audit file",
+   "Flat agreement",
+   "Gift for Ruchi",
+   "Scooter service",
+   "Eye test"
+  ]
+ },
+ "engineer": {
+  "about": "A civil engineer in Ahmedabad who is getting married on 14 February",
+  "now": "2026-12-09T20:15:00+05:30",
+  "zone": "Asia/Kolkata",
+  "country": "IN",
+  "locale": "en-IN",
+  "currency": "INR",
+  "address": "",
+  "people": [
+   {
+    "name": "Harsh",
+    "is": "fiancé"
+   },
+   {
+    "name": "Jignesh",
+    "is": "brother"
+   },
+   {
+    "name": "Falguni",
+    "is": "cousin"
+   }
+  ],
+  "kin_words": [
+   "Ba",
+   "Mummy"
+  ],
+  "places": [
+   "Maninagar"
+  ],
+  "hours": "Mon-Fri 09:30-18:30",
+  "lights_out": "23:00",
+  "open": [
+   "Site report",
+   "Wedding cards",
+   "Lehenga fitting",
+   "Balance for the hall",
+   "Guest list"
+  ]
+ },
+ "friend": {
+  "about": "A florist in Dehradun whose closest friend died in a road accident in June",
+  "now": "2027-07-17T09:40:00+05:30",
+  "zone": "Asia/Kolkata",
+  "country": "IN",
+  "locale": "en-IN",
+  "currency": "INR",
+  "address": "",
+  "people": [
+   {
+    "name": "Samaira",
+    "is": "closest friend, died in June"
+   },
+   {
+    "name": "Tenzin",
+    "is": "Samaira's brother"
+   },
+   {
+    "name": "Pallavi",
+    "is": "works in the shop"
+   }
+  ],
+  "kin_words": [],
+  "places": [
+   "Rajpur"
+  ],
+  "hours": "Mon-Sat 08:00-19:00",
+  "lights_out": "22:30",
+  "open": [
+   "Samaira's plants",
+   "Wholesale flower order",
+   "Shop licence",
+   "Fix the cold room",
+   "Wedding order"
+  ]
+ },
+ "torino": {
+  "about": "A bookseller in Turin",
+  "now": "2027-10-07T12:50:00+02:00",
+  "zone": "Europe/Rome",
+  "country": "IT",
+  "locale": "it-IT",
+  "currency": "EUR",
+  "address": "",
+  "people": [
+   {
+    "name": "Giulia",
+    "is": "sorella"
+   },
+   {
+    "name": "Dario",
+    "is": "collega"
+   },
+   {
+    "name": "Elena",
+    "is": "amica"
+   }
+  ],
+  "kin_words": [],
+  "places": [
+   "Vanchiglia"
+  ],
+  "hours": "Tue-Sat 09:30-19:30",
+  "lights_out": "23:30",
+  "open": [
+   "Dentista",
+   "Assicurazione dell'auto",
+   "Pulizia della caldaia",
+   "Ordine dei libri di scuola",
+   "Regalo per Elena"
+  ]
+ },
+ "valencia": {
+  "about": "A bicycle mechanic in Valencia with a daughter of eight",
+  "now": "2027-03-10T17:30:00+01:00",
+  "zone": "Europe/Madrid",
+  "country": "ES",
+  "locale": "es-ES",
+  "currency": "EUR",
+  "address": "",
+  "people": [
+   {
+    "name": "Paula",
+    "is": "hija, ocho años"
+   },
+   {
+    "name": "Nacho",
+    "is": "socio"
+   }
+  ],
+  "kin_words": [],
+  "places": [
+   "Benimaclet"
+  ],
+  "hours": "Mon-Fri 10:00-14:00 and 16:30-20:00",
+  "lights_out": "23:30",
+  "open": [
+   "Pedido de cubiertas",
+   "Vacuna de Paula",
+   "ITV de la furgoneta",
+   "Cuota de autónomos"
+  ]
+ },
+ "recife": {
+  "about": "A geography teacher in Recife",
+  "now": "2027-06-14T10:05:00-03:00",
+  "zone": "America/Recife",
+  "country": "BR",
+  "locale": "pt-BR",
+  "currency": "BRL",
+  "address": "",
+  "people": [
+   {
+    "name": "Breno",
+    "is": "irmão"
+   },
+   {
+    "name": "Tainá",
+    "is": "colega"
+   }
+  ],
+  "kin_words": [
+   "Vó"
+  ],
+  "places": [
+   "Casa Amarela"
+  ],
+  "hours": "Mon-Fri 07:00-12:00",
+  "lights_out": "22:30",
+  "open": [
+   "Corrigir as provas",
+   "Conta de luz",
+   "Trocar o pneu",
+   "Consulta da vó"
+  ]
+ },
+ "bremen": {
+  "about": "An optician in Bremen",
+  "now": "2027-11-09T08:30:00+01:00",
+  "zone": "Europe/Berlin",
+  "country": "DE",
+  "locale": "de-DE",
+  "currency": "EUR",
+  "address": "",
+  "people": [
+   {
+    "name": "Jule",
+    "is": "Schwester"
+   },
+   {
+    "name": "Henning",
+    "is": "Nachbar"
+   }
+  ],
+  "kin_words": [],
+  "places": [
+   "Neustadt"
+  ],
+  "hours": "Tue-Sat 09:30-18:30",
+  "lights_out": "23:00",
+  "open": [
+   "Steuererklärung",
+   "Fahrrad zur Werkstatt",
+   "Zahnarzt",
+   "Geschenk für Jule"
+  ]
+ },
+ "gdansk": {
+  "about": "A crane operator in Gdańsk",
+  "now": "2027-10-21T18:00:00+02:00",
+  "zone": "Europe/Warsaw",
+  "country": "PL",
+  "locale": "pl-PL",
+  "currency": "PLN",
+  "address": "",
+  "people": [
+   {
+    "name": "Zosia",
+    "is": "żona"
+   },
+   {
+    "name": "Marek",
+    "is": "kolega"
+   }
+  ],
+  "kin_words": [],
+  "places": [
+   "Wrzeszcz"
+  ],
+  "hours": "Mon-Fri 06:00-14:00",
+  "lights_out": "22:00",
+  "open": [
+   "Rachunek za prąd",
+   "Badania okresowe",
+   "Opony zimowe",
+   "Prezent dla Zosi"
+  ]
+ }
+}

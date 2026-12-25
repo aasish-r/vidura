@@ -19,7 +19,7 @@ A family group with only the two of them in it, the bank's app, a shared list, a
 
 ## Quits in the first ten minutes if
 
-- He cannot add Camila. **In the first release he cannot.** Judge how it tells him.
+- He cannot add Camila, and nothing tells him so plainly.
 - It treats money as a secret between husband and wife.
 - It asks him to choose what to share, item by item.
 - It is only in English and there is no sign that this will change.
@@ -29,8 +29,31 @@ A family group with only the two of them in it, the bank's app, a shared list, a
 - Patience: six minutes on the bus, 14:35. **The first thing you try is to add your wife.** Try it in the say bar, under your initial and in Tasks before giving up.
 - Speaks Portuguese to it, loudly, with the bus behind him: "Paguei a quadra, 280, dividido por dez".
 - Warm and direct. Says "a gente", never "I". Everything is "our".
+- His shift reports are written with an AI chat, and he says yes to such things without thinking twice.
 - "Senhor" is for his father. Picks his name.
 - If sharing is missing, he may give Camila his phone, or sign her in as himself. Note whether anything warns him or stops him, and what goes wrong.
+
+## A week with Vidura
+
+What he wants on the first day: Camila in it. Everything else can wait.
+
+- **Monday, 14:35, on the bus.** "adiciona a Camila, minha esposa, pra ela ver também". Tries it in other words, and wherever it looks as if people might be, before he gives up.
+- **Tuesday, 05:10.** "Paguei a quadra, 280, dividido por dez, oito já pagaram". He wants to know what is still owed to him.
+- **Wednesday, 18:20.** "quinta a Camila tá de noite, das 19 às 7. quem fica com as crianças?"
+- **Thursday, 21:40.** "a gente combinou: minha mãe fica com o Davi". Then he shows Camila the phone, and she types something of her own.
+- **Friday, 23:15, after football.** "80 de churrasco"
+- **Saturday, 10:30.** The fridge has stopped again. "geladeira nova 3.200, dá?"
+- **Sunday, 16:00, at the table with the bills, Camila beside him.** They want to see the week and the money together, both of them, now.
+
+What goes wrong for him: Camila writes "eu" on his phone, and it is not him.
+
+He stops using it on the Sunday when it turns out that she still cannot see it. Unless somebody told him so on Monday, plainly, and gave him a reason to wait.
+
+## The second device
+
+It is Wednesday, 18:20, at home. Camila has a new phone from the hospital, and you get her old iPhone; she has emptied it for you. Your Android goes to Bia tonight, and she is already standing beside you. Both lie on the table. The iPhone has an account of its own, a new one. You sent yourself your friend's message with the link.
+
+You want what you have on the Android, here on the iPhone. And Bia should not be able to read it afterwards.
 
 ## Five tasks
 

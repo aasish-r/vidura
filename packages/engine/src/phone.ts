@@ -1,0 +1,37 @@
+// What a phone hands in and takes out. The same shapes as in packages/phone, which imports nothing and which this package does not need:
+// a browser has no inbox. If the two ever differ, the line that joins them in the app does not compile.
+
+export type Bytes = Uint8Array<ArrayBuffer>;
+export interface Stretch { from: number; to: number }
+export type CalendarEvent = { id: string; title: string; place?: string; calendar: string } & ({ from: number; to: number } | { day: string; last: string });
+export type What =
+  | { source: 'reminder'; kind: 'answered'; body: { entry: string; about?: string; button: string } }
+  | { source: 'share'; kind: 'text'; body: { text: string } }
+  | { source: 'share'; kind: 'file'; body: { name: string; type: string; size: number } }
+  // From here on a fact is all its source says about a stretch of time. What it leaves out is not there any more, or is not known.
+  | { source: 'calendar'; kind: 'events'; body: Stretch & { events: CalendarEvent[] } }
+  | { source: 'sleep'; kind: 'nights'; body: Stretch & { nights: { from: number; to: number; asleep: number }[] } }
+  | { source: 'steps'; kind: 'days'; body: Stretch & { days: { day: string; steps: number }[] } }
+  | { source: 'weight'; kind: 'readings'; body: Stretch & { readings: { at: number; grams: number }[] } }
+  | { source: 'cycle'; kind: 'days'; body: Stretch & { days: string[] } }
+  | { source: 'exercise'; kind: 'sessions'; body: Stretch & { sessions: { from: number; to: number; what: string; title?: string }[] } }
+  | { source: 'screen'; kind: 'day'; body: { day: string; minutes: number; whole: boolean; apps: { name: string; minutes: number }[] } };
+/** `at`: when it happened, which may be long before it is filed. */
+export type Fact = { id: string; at: number } & What;
+
+/** One ring, with its words ready to show. An answer to it ends every other ring with the same `about`. */
+export interface Entry {
+  id: string; at: number; until: number; exact: boolean; about?: string; title: string; body?: string; locked: string;
+  buttons: { key: string; label: string; whileLocked?: true; closes?: true }[]; go?: string;
+  /** `<about>/<button>`: silent until that button was pressed on this phone, and then from its next minute on. So an answer on a locked phone rings also while the app stays closed. */
+  after?: string;
+}
+/** Everything that is to ring from now on. `over`: things that need no answer any more. */
+export interface Agenda { entries: Entry[]; over: string[] }
+
+export interface Desk {
+  /** File these. Answers with the ids that are on disk now. A fact that was seen before counts as filed. `bytes` fetches a shared file. */
+  take(facts: Fact[], bytes: (id: string) => Promise<Bytes | null>): Promise<string[]>;
+  /** Drawn soon, and again whenever what is to ring has changed. */
+  agenda(draw: (a: Agenda) => void): () => void;
+}

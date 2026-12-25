@@ -1,0 +1,22 @@
+// Settings, not secrets. docs/server.md says what each one does.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "vidura-relay",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // Reached only through the Pages project's service binding.
+  "workers_dev": false,
+  "preview_urls": false,
+  // For one question or one turn of the clock. Waiting for the model does not count. The dearest honest one took 0.03 seconds: docs/server.md, "Processor time".
+  "limits": { "cpu_ms": 1000 },
+  "exports": { "Till": { "type": "durable-object", "storage": "sqlite" }, "Tally": { "type": "durable-object", "storage": "sqlite" } },
+  "durable_objects": { "bindings": [{ "name": "TILL", "class_name": "Till" }, { "name": "TALLY", "class_name": "Tally" }] },
+  "observability": { "enabled": true, "redact_query_string": true, "logs": { "enabled": true, "invocation_logs": false }, "traces": { "enabled": false } },
+  // Looks whether the fixed instructions want a call that keeps them warm: docs/decisions/121.
+  "triggers": { "crons": ["*/10 * * * *"] },
+  // Not listed as required: MODEL_KEY, without which the relay answers "resting", and COUNT_KEY, without which nobody can read the sums.
+  "secrets": { "required": ["TICKET_KEY"] },
+  // What the whole service may spend on models in one day (UTC), in dollars.
+  // VERSION: set by workers/online.ts to the commit it puts online.
+  "vars": { "DAY_DOLLARS": "2", "VERSION": "" }
+}

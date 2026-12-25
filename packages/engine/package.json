@@ -1,3 +1,5 @@
-{ "name": "@vidura/engine", "version": "0.0.0", "private": true, "type": "module",
-  "exports": { ".": "./src/api.ts", "./client": "./src/client.ts", "./host": "./src/host.ts" },
-  "dependencies": { "@vidura/core": "*" } }
+{ "name": "@vidura/engine", "version": "0.0.0", "private": true, "type": "module", "sideEffects": false,
+  "imports": { "#further": { "node": "./src/further.ts", "default": "./src/further-later.ts" } },
+  "exports": { ".": "./src/api.ts", "./client": "./src/client.ts", "./host": "./src/host.ts", "./wire": "./src/wire.ts", "./fault": "./src/fault.ts", "./worker": "./src/worker.ts", "./relay": "./src/relay.ts", "./demo": "./src/demo.ts",
+    "./browser": "./src/browser.ts", "./saved": "./src/saved.ts", "./long-life": "./tools/life.ts", "./sqlite": "./vendor/sqlite3.mjs", "./sqlite.wasm": "./vendor/sqlite3.wasm" },
+  "dependencies": { "@vidura/assistant": "*", "@vidura/core": "*", "@vidura/crypto": "*", "@vidura/money": "*", "@vidura/sync": "*" } }

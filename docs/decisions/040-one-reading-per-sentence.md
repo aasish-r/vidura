@@ -2,6 +2,8 @@
 
 **Proposed by R4. For the lead to accept.** Evidence: [`docs/research/r4.md`](../research/r4.md).
 
+**Changed since by [041](041-sonnet-reads.md):** Sonnet 5.6 reads the sentence, not Haiku 5.5, and it words an answer at medium effort. One reading for each sentence, and a second call only for words, still stands.
+
 **Choice.** Each sentence goes to Haiku 5.5 once, with thinking off, and comes back as a list of acts from 28 fixed verbs. The phone does all dates, sums, matching and writing. A choice, or a question about the past, makes a second call to Sonnet 5.6 at low effort. That call picks facts by id and writes one line without figures. The ceiling is Opus 5.5, and the first build has no job for it.
 
 **Options weighed**

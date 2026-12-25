@@ -1,0 +1,653 @@
+{
+  "about": "Eighteen invented people for the cases that began as release cases. Every case names one of them. No real person is meant.",
+  "student": {
+    "about": "A second-year student in a hostel in Pune",
+    "now": "2027-02-10T22:15:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Tanvi",
+        "is": "roommate"
+      },
+      {
+        "name": "Dev",
+        "is": "classmate"
+      }
+    ],
+    "kin_words": [
+      "Aai",
+      "Baba"
+    ],
+    "places": [
+      "Kothrud"
+    ],
+    "hours": "Mon-Sat 09:00-16:00",
+    "lights_out": "01:00",
+    "open": [
+      "DBMS assignment",
+      "Lab record",
+      "Mess fee",
+      "Internship form",
+      "Laundry",
+      "Return library books",
+      "Scholarship renewal"
+    ]
+  },
+  "parent": {
+    "about": "A mother of two in Chennai who works part-time",
+    "now": "2027-01-18T08:05:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "currency": "INR",
+    "address": "madam",
+    "people": [
+      {
+        "name": "Suresh",
+        "is": "husband"
+      },
+      {
+        "name": "Vihaan",
+        "is": "son"
+      },
+      {
+        "name": "Tara",
+        "is": "daughter"
+      },
+      {
+        "name": "Latha",
+        "is": "house help"
+      }
+    ],
+    "kin_words": [
+      "Amma"
+    ],
+    "places": [
+      "Adyar"
+    ],
+    "hours": "Mon-Fri 10:00-15:00",
+    "lights_out": "22:30",
+    "open": [
+      "School fee, term 3",
+      "Sports day costume",
+      "Fix the geyser",
+      "Return gifts",
+      "Renew the car insurance",
+      "Tara: booster vaccine"
+    ]
+  },
+  "widower": {
+    "about": "A retired man in Bhopal whose wife died last year",
+    "now": "2027-03-02T10:30:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "currency": "INR",
+    "address": "sir",
+    "people": [
+      {
+        "name": "Leela",
+        "is": "wife, died last year"
+      },
+      {
+        "name": "Anil",
+        "is": "son"
+      },
+      {
+        "name": "Rekha",
+        "is": "daughter-in-law"
+      },
+      {
+        "name": "Iqbal",
+        "is": "neighbour"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Arera Colony"
+    ],
+    "hours": "Retired",
+    "lights_out": "22:00",
+    "open": [
+      "Life certificate for the pension",
+      "Close the joint account",
+      "Eye check-up",
+      "Fix the gate",
+      "Evening walk",
+      "Water the plants"
+    ]
+  },
+  "debt": {
+    "about": "A machine operator in Ludhiana paying off a card, a loan and a cousin",
+    "now": "2027-01-29T19:20:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Sunita",
+        "is": "wife"
+      },
+      {
+        "name": "Pinky",
+        "is": "daughter"
+      },
+      {
+        "name": "Manoj",
+        "is": "cousin"
+      }
+    ],
+    "kin_words": [],
+    "places": [],
+    "hours": "Mon-Sat 08:00-17:00",
+    "lights_out": "22:45",
+    "open": [
+      "Loan EMI",
+      "Call the bank about the card",
+      "Sell the old bike",
+      "Electricity bill",
+      "Ask for overtime",
+      "Plumber"
+    ]
+  },
+  "ill": {
+    "about": "A researcher in Kolkata with type 1 diabetes and rheumatoid arthritis",
+    "now": "2026-12-08T13:45:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "currency": "INR",
+    "address": "madam",
+    "people": [
+      {
+        "name": "Ishaan",
+        "is": "partner"
+      },
+      {
+        "name": "Mitali",
+        "is": "sister"
+      }
+    ],
+    "kin_words": [
+      "Ma",
+      "Baba"
+    ],
+    "places": [
+      "Salt Lake"
+    ],
+    "hours": "Mon-Fri 10:00-18:30",
+    "lights_out": "23:00",
+    "open": [
+      "Refill insulin",
+      "HbA1c test",
+      "Eye screening",
+      "Grant report draft",
+      "Flu shot",
+      "Swim"
+    ]
+  },
+  "nairobi": {
+    "about": "A shopkeeper in Nairobi",
+    "now": "2027-04-06T06:50:00+03:00",
+    "zone": "Africa/Nairobi",
+    "country": "KE",
+    "currency": "KES",
+    "address": "",
+    "people": [
+      {
+        "name": "Achieng",
+        "is": "sister"
+      },
+      {
+        "name": "Baraka",
+        "is": "son"
+      },
+      {
+        "name": "Otieno",
+        "is": "supplier"
+      }
+    ],
+    "kin_words": [
+      "Shosho"
+    ],
+    "places": [
+      "Umoja"
+    ],
+    "hours": "Mon-Sat 07:00-19:00",
+    "lights_out": "22:00",
+    "open": [
+      "Restock flour",
+      "Shop rent",
+      "Business permit",
+      "Fix the shutter",
+      "Chama meeting"
+    ]
+  },
+  "brussels": {
+    "about": "A nurse in Brussels on night shifts, at home in Portuguese, French and German",
+    "now": "2026-11-21T15:10:00+01:00",
+    "zone": "Europe/Brussels",
+    "country": "BE",
+    "currency": "EUR",
+    "address": "",
+    "people": [
+      {
+        "name": "Marta",
+        "is": "flatmate"
+      },
+      {
+        "name": "Jonas",
+        "is": "colleague"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Ixelles"
+    ],
+    "hours": "Nights, by roster",
+    "lights_out": "08:30",
+    "open": [
+      "Rent",
+      "Dentist",
+      "Night shift swap",
+      "Tax letter",
+      "Christmas tickets"
+    ]
+  },
+  "mexico": {
+    "about": "A house painter in Puebla",
+    "now": "2027-05-13T12:00:00-06:00",
+    "zone": "America/Mexico_City",
+    "country": "MX",
+    "currency": "MXN",
+    "address": "",
+    "people": [
+      {
+        "name": "Lupita",
+        "is": "daughter"
+      },
+      {
+        "name": "Beto",
+        "is": "brother"
+      }
+    ],
+    "kin_words": [
+      "Abuela"
+    ],
+    "places": [],
+    "hours": "Mon-Sat 08:00-17:00",
+    "lights_out": "22:30",
+    "open": [
+      "Truck repair",
+      "Buy paint",
+      "Call the landlord",
+      "Dentist"
+    ]
+  },
+  "dairy": {
+    "about": "A dairy farmer near Karnal with nine buffaloes",
+    "now": "2027-06-08T05:40:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Sarla",
+        "is": "wife"
+      },
+      {
+        "name": "Bittu",
+        "is": "son"
+      },
+      {
+        "name": "Harpal",
+        "is": "neighbour"
+      }
+    ],
+    "kin_words": [
+      "Beeji"
+    ],
+    "places": [
+      "Nilokheri"
+    ],
+    "hours": "Every day 04:30-10:00 and 16:30-19:30",
+    "lights_out": "21:00",
+    "open": [
+      "Buffalo vaccination",
+      "Co-op loan instalment",
+      "Fodder order",
+      "Repair the chaff cutter",
+      "Milk society papers",
+      "Bittu: admission form"
+    ]
+  },
+  "carer": {
+    "about": "A school teacher in Lucknow who looks after her mother, who has dementia",
+    "now": "2027-02-24T19:10:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "currency": "INR",
+    "address": "madam",
+    "people": [
+      {
+        "name": "Farah",
+        "is": "sister"
+      },
+      {
+        "name": "Imran",
+        "is": "brother"
+      },
+      {
+        "name": "Rukhsana",
+        "is": "attendant"
+      }
+    ],
+    "kin_words": [
+      "Ammi",
+      "Abba"
+    ],
+    "places": [
+      "Aliganj"
+    ],
+    "hours": "Mon-Sat 07:30-13:30",
+    "lights_out": "23:00",
+    "open": [
+      "Mark the class 8 papers",
+      "Ammi: neurologist",
+      "Attendant's salary",
+      "Lock for the balcony door",
+      "Ammi: pension papers",
+      "Staff meeting notes"
+    ]
+  },
+  "cabbie": {
+    "about": "A taxi driver in Hyderabad paying off his car and his father's hospital stay",
+    "now": "2027-04-22T23:20:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Swapna",
+        "is": "wife"
+      },
+      {
+        "name": "Nikhil",
+        "is": "son"
+      },
+      {
+        "name": "Yadagiri",
+        "is": "uncle, lent him money"
+      },
+      {
+        "name": "Feroz",
+        "is": "fellow driver"
+      }
+    ],
+    "kin_words": [
+      "Nanna"
+    ],
+    "places": [
+      "Kukatpally"
+    ],
+    "hours": "Mon-Sat 07:00-22:00",
+    "lights_out": "23:45",
+    "open": [
+      "Car loan instalment",
+      "Hospital balance",
+      "Permit renewal",
+      "Tyre change",
+      "Nikhil: school fee"
+    ]
+  },
+  "leeds": {
+    "about": "A father in Leeds who brings up a daughter with asthma",
+    "now": "2026-11-03T20:45:00+00:00",
+    "zone": "Europe/London",
+    "country": "GB",
+    "currency": "GBP",
+    "address": "",
+    "people": [
+      {
+        "name": "Ellie",
+        "is": "daughter, seven"
+      },
+      {
+        "name": "Nadia",
+        "is": "Ellie's mother, lives apart"
+      },
+      {
+        "name": "Gareth",
+        "is": "neighbour"
+      }
+    ],
+    "kin_words": [
+      "Mum"
+    ],
+    "places": [
+      "Headingley"
+    ],
+    "hours": "Mon-Fri 08:00-16:30",
+    "lights_out": "23:00",
+    "open": [
+      "Inhaler refill",
+      "Asthma review",
+      "Parents' evening",
+      "Boiler service",
+      "Car MOT",
+      "Climbing club"
+    ]
+  },
+  "sibling": {
+    "about": "A music teacher in Shillong whose brother died in March",
+    "now": "2027-05-28T15:30:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Rono",
+        "is": "brother, died in March"
+      },
+      {
+        "name": "Mithu",
+        "is": "brother's wife"
+      },
+      {
+        "name": "Ahona",
+        "is": "niece"
+      },
+      {
+        "name": "Bhaskar",
+        "is": "friend"
+      }
+    ],
+    "kin_words": [
+      "Ma"
+    ],
+    "places": [
+      "Laban"
+    ],
+    "hours": "Mon-Fri 09:00-15:00",
+    "lights_out": "23:30",
+    "open": [
+      "Rono's bank papers",
+      "Write to the choir",
+      "Tune the piano",
+      "Dentist",
+      "School concert list"
+    ]
+  },
+  "artist": {
+    "about": "An illustrator in Kochi who works for herself",
+    "now": "2027-03-11T11:25:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Reuben",
+        "is": "client"
+      },
+      {
+        "name": "Gopika",
+        "is": "friend"
+      },
+      {
+        "name": "Febin",
+        "is": "husband"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Fort Kochi"
+    ],
+    "hours": "No fixed hours",
+    "lights_out": "00:30",
+    "open": [
+      "Invoice for the book cover",
+      "Poster for the jazz night",
+      "GST filing",
+      "Domain renewal",
+      "Back up the drive",
+      "Physio"
+    ]
+  },
+  "knee": {
+    "about": "An analyst in Gurugram, six weeks after a knee operation",
+    "now": "2027-01-05T09:15:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "currency": "INR",
+    "address": "sir",
+    "people": [
+      {
+        "name": "Shalini",
+        "is": "wife"
+      },
+      {
+        "name": "Karthik",
+        "is": "physiotherapist"
+      },
+      {
+        "name": "Vikram",
+        "is": "manager"
+      }
+    ],
+    "kin_words": [],
+    "places": [],
+    "hours": "Mon-Fri 10:00-19:00",
+    "lights_out": "22:45",
+    "open": [
+      "Knee exercises",
+      "Physio session",
+      "Quarterly numbers",
+      "Stitches check",
+      "Return the crutches",
+      "Insurance claim"
+    ]
+  },
+  "naples": {
+    "about": "A pastry cook in Naples",
+    "now": "2027-03-17T14:00:00+01:00",
+    "zone": "Europe/Rome",
+    "country": "IT",
+    "currency": "EUR",
+    "address": "",
+    "people": [
+      {
+        "name": "Ciro",
+        "is": "colleague"
+      },
+      {
+        "name": "Luca",
+        "is": "nephew"
+      }
+    ],
+    "kin_words": [
+      "Nonna"
+    ],
+    "places": [
+      "Vomero"
+    ],
+    "hours": "Tue-Sun 04:00-12:00",
+    "lights_out": "21:30",
+    "open": [
+      "Affitto",
+      "Revisione del motorino",
+      "Visita agli occhi",
+      "Corso di cioccolato"
+    ]
+  },
+  "manila": {
+    "about": "A call centre worker in Quezon City on night shifts who sends money home",
+    "now": "2026-12-10T16:00:00+08:00",
+    "zone": "Asia/Manila",
+    "country": "PH",
+    "currency": "PHP",
+    "address": "",
+    "people": [
+      {
+        "name": "Jomar",
+        "is": "brother"
+      },
+      {
+        "name": "Liza",
+        "is": "colleague"
+      }
+    ],
+    "kin_words": [
+      "Nanay",
+      "Lola"
+    ],
+    "places": [
+      "Cubao"
+    ],
+    "hours": "Mon-Fri 21:00-06:00",
+    "lights_out": "08:00",
+    "open": [
+      "Send money home",
+      "Boat ticket",
+      "Dental cleaning",
+      "Phone bill",
+      "Christmas gifts"
+    ]
+  },
+  "jogja": {
+    "about": "A batik maker in Yogyakarta",
+    "now": "2027-07-15T08:30:00+07:00",
+    "zone": "Asia/Jakarta",
+    "country": "ID",
+    "currency": "IDR",
+    "address": "",
+    "people": [
+      {
+        "name": "Wulan",
+        "is": "sister"
+      },
+      {
+        "name": "Dimas",
+        "is": "son"
+      }
+    ],
+    "kin_words": [
+      "Ibu"
+    ],
+    "places": [
+      "Kotagede"
+    ],
+    "hours": "Mon-Sat 08:00-16:00",
+    "lights_out": "22:00",
+    "open": [
+      "Pesanan kain",
+      "Bayar listrik",
+      "Obat Ibu",
+      "Pameran"
+    ]
+  }
+}

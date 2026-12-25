@@ -59,7 +59,14 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       # The same tasks as in android.yml, without running a test: what they need is fetched on the way.
       - if: steps.about.outputs.android
-        run: npm run build -w @vidura/web && node apps/android/build.ts && cd apps/android && ./gradlew compileDebugUnitTestKotlin lintRelease assembleDebug assembleRelease assembleDebugAndroidTest --console=plain
+        # Maven Central refuses a machine of GitHub's now and then (429). What did come stays, so each try asks for less. Not tools/again.sh: the commit that is taken need not have it.
+        run: |
+          npm run build -w @vidura/web && node apps/android/build.ts && cd apps/android || exit 1
+          for pause in 30 90 180 last; do
+            ./gradlew compileDebugUnitTestKotlin lintRelease assembleDebug assembleRelease assembleDebugAndroidTest --console=plain && exit 0
+            [ "$pause" = last ] && exit 1
+            echo "::warning title=Gradle did not get everything::Tried again in $pause seconds"; sleep "$pause"
+          done
       - if: steps.about.outputs.android
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:

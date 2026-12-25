@@ -28,7 +28,18 @@
   "include": [
     "packages/*/src",
     "packages/*/test",
+    "packages/*/tools",
     "apps/web/src",
-    "apps/web/test"
-  ]
+    "apps/web/test",
+    "apps/web/tools",
+    "apps/web/e2e",
+    "apps/web/vite.config.ts",
+    "apps/front/*.ts",
+    "apps/android/*.ts",
+    "apps/android/test",
+    "workers/*.ts",
+    "tools/*/*.ts",
+    "tools/*/test"
+  ],
+  "exclude": ["workers/vitest.config.ts"]
 }

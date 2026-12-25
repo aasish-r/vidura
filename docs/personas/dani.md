@@ -34,6 +34,28 @@ Texts to themself, alarms with names like "NO REALLY LEAVE", and photos of paper
 - Picks their name. Would close the app at "Sir" or "Madam" if there were no third choice.
 - Comes back after a silence of three weeks. **Judge hard what they see on that day.**
 
+## A week with Vidura
+
+What they want on the first day: to throw a thought somewhere and have it still be there. Nothing else.
+
+- **Sunday, 00:50, on break, out by the bins.** The three things from the texts to themself, in one go: "dentist monday, text landlord abt the heat, marco has my saturday". Puts the phone away the second it looks done.
+- **Monday, 11:15, day off.** "what now". If it is one thing, they do it. If it is a list, they close it.
+- **Tuesday, 23:50.** Someone wants to swap again: "said yes to thurs for tomas, he takes my fri". Then, half asleep: "wait which day did i give away".
+- **Wednesday.** Does not open it. That is no accident and no protest.
+- **Friday, 23:55.** "remind me tomorrow to call mom". Tomorrow is after they have slept.
+- **Saturday, 01:20.** "card declined at the gas station lol. 38 bucks owed to nico". Does not want to talk about it.
+- **Three weeks later, a Monday, 11:40.** Opens it again without a reason.
+
+What goes wrong for them: they type while walking, so half a sentence goes off too early. They never go back to mend it unless it is one tap.
+
+They stop using it on the day it counts what they did not do.
+
+## The second device
+
+It is Monday, 11:15, your day off. Last night at work your phone slid off the shelf into the fryer. It is gone, and nobody can get anything out of it. This morning you got another one, second-hand, and signed in with the same account as always. Your chats are back, and in one of them stands your friend's message with the link.
+
+You want what you had there, here.
+
 ## Five tasks
 
 1. **First open.** At 00:50, on break: "dentist monday, text landlord abt the heat, marco has my saturday". *Done when three things are in three right places in one go, under a minute, with no question they did not need.*

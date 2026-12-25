@@ -1,0 +1,39 @@
+# Browsers for a test. Each is kept by itself under the version of Playwright. The cache is only read here: caches.yml on main fills it. On main nothing comes from a cache.
+name: Browsers
+description: Playwright's browsers, from the cache when they are there
+inputs:
+  names: { description: 'chromium, webkit, firefox, with spaces between', required: true }
+  fonts: { description: '"no" for a job in which no page is looked at. Chromium itself needs nothing more than GitHub''s machines have: what would be fetched for it is fonts', default: 'yes' }
+runs:
+  using: composite
+  steps:
+    - id: version
+      shell: bash
+      run: echo "is=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+    - if: contains(inputs.names, 'chromium') && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/')
+      uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      with:
+        path: |
+          ~/.cache/ms-playwright/chromium*
+          ~/.cache/ms-playwright/ffmpeg*
+        key: "chromium-${{ steps.version.outputs.is }}"
+    - if: contains(inputs.names, 'webkit') && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/')
+      uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      with:
+        path: |
+          ~/.cache/ms-playwright/webkit*
+        key: "webkit-${{ steps.version.outputs.is }}"
+    - if: contains(inputs.names, 'firefox') && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/')
+      uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      with:
+        path: |
+          ~/.cache/ms-playwright/firefox*
+        key: "firefox-${{ steps.version.outputs.is }}"
+    - shell: bash
+      env: { NAMES: '${{ inputs.names }}' }
+      run: tools/again.sh timeout -k 10 240 npx playwright install $NAMES
+    - if: inputs.fonts != 'no' || inputs.names != 'chromium'
+      shell: bash
+      env: { NAMES: '${{ inputs.names }}' }
+      # As root, because the installer is: a limit without that right could not stop it.
+      run: tools/again.sh sudo -H env "PATH=$PATH" tools/browser-packages.sh $NAMES

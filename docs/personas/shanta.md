@@ -33,6 +33,22 @@ A wall calendar from the bank, a pill box she forgets to refill, a diary of expe
 - Was "madam" to 34 years of pupils. It pleases her, and she will correct its arithmetic.
 - Notices any sum that is wrong. Ignores anything in small grey letters.
 
+## A week with Vidura
+
+What she wants on the first day: to manage it without ringing Anjali.
+
+- **Monday, 10:15, at the table, with her glasses.** Reads the first screen aloud from the top. First what matters, because it is why Anjali sent her the link: "I take the thyroid tablet at 6 before breakfast and the BP tablet at 9 after breakfast, please." She reads back what it wrote. Then something small: "Remind me to water the tulsi every day." If it asks her something, she answers it.
+- **Tuesday, 09:10.** First of all, because the eye clinic has just rung: "Eye doctor on Friday at four." Then "I have taken the BP tablet." At 09:40 she stands in the kitchen: "Did I take the BP tablet?"
+- **Wednesday, 09:15.** Taps something about the tablet that she did not mean, and wants it back as it was.
+- **Thursday, 12:30, back from the bank.** "I paid 640 at the chemist and 120 for the rickshaw." She has added it up already: 760.
+- **Friday, 09:40.** Did she take it? She has told it nothing today. She must be able to tell from the answer that it does not know.
+- **Saturday, 20:20, before Anjali rings.** "Which tablets did I take this week?" She writes the answer on the calendar from the bank.
+- **Sunday, 11:00.** She sees something small and grey, cannot read it, and leaves it alone.
+
+What goes wrong for her: she taps twice where once is enough. She presses something and the page looks different, and she does not know why.
+
+She stops using it when it asks for her finger and does not say why in words she knows, or when Anjali says to.
+
 ## Five tasks
 
 1. **First open, text at 200%.** Get past the first two screens alone. *Done when she has chosen how to be addressed and said one thing. Note every place where she would have rung Anjali.*

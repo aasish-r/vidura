@@ -65,7 +65,7 @@ Build what `docs/design/` describes. The only outside agent in the design is a p
 
 - The **board** is GitHub issue #1. Every session posts there when it starts, when it makes a decision that others depend on, when it disagrees with another team, when it is blocked, and when it finishes. Read the whole board before you start. Challenge other teams' ideas there, and answer challenges.
 - One session owns one branch named in its brief. Never push to `main`; the lead merges. Commit early, push often.
-- A choice others will live with gets a short record in `docs/decisions/NNN-title.md`: the choice, two or three options weighed, why, what would change our mind.
+- A choice others will live with gets a short record in `docs/decisions/NNN-title.md`: the choice, two or three options weighed, why, what would change our mind. When it promises something, it names the test that holds it: Held by: `path of the test` "a part of its name". `npm run lines` looks whether the test is there.
 - Scratch files go in a folder named after your team. A commit script checks the branch name first.
 - Laptops here are small. Android builds, browser tests and screenshots run in GitHub Actions; download the pictures and look at them.
 - Say what you did not verify. A failing test is reported as failing.

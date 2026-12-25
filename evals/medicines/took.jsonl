@@ -1,0 +1,400 @@
+{"said":"took my bp tablet","lang":"en","want":"bp","why":"plain statement of taking","has":"BP tablet"}
+{"said":"ive had the bp tab","lang":"en","want":"bp","why":"missing apostrophe, had means took","has":"BP tablet"}
+{"said":"bp tablet done","lang":"en","want":"bp","why":"short form, done","has":"BP tablet"}
+{"said":"just popped my bp pill","lang":"en","want":"bp","why":"popped means swallowed","has":"BP tablet"}
+{"said":"had bp med at 9","lang":"en","want":"bp","why":"taken with a time","has":"BP tablet"}
+{"said":"ok so um i took the uh bp tablet just now","lang":"en","want":"bp","why":"filler words, taken now","has":"BP tablet"}
+{"said":"swallowed the blood pressure tablet with my coffee","lang":"en","want":"bp","why":"full name, swallowed today","has":"BP tablet"}
+{"said":"be pee tablet taken","lang":"en","want":"bp","why":"dictation error for bp","has":"BP tablet"}
+{"said":"bp tab 9.05 taken","lang":"en","want":"bp","why":"time before the verb","has":"BP tablet"}
+{"said":"finally took that bp tablet, was late today","lang":"en","want":"bp","why":"late but taken","has":"BP tablet"}
+{"said":"i have already taken my b p tablet this morning","lang":"en","want":"bp","why":"spaced letters, already taken","has":"BP tablet"}
+{"said":"yes bp one is taken","lang":"en","want":"bp","why":"answers yes, bp one","has":"BP tablet"}
+{"said":"dont remind me, bp tablet is already in me","lang":"en","want":"bp","why":"reminder declined because taken","has":"BP tablet"}
+{"said":"didnt forget today, had my bp pill","lang":"en","want":"bp","why":"negated forgetting, taken","has":"BP tablet"}
+{"said":"my pressure tablet i took it at quarter past 9","lang":"en","want":"bp","why":"name first, then taken","has":"BP tablet"}
+{"said":"took the 9 o clock tablet","lang":"en","want":"bp","why":"identified by its time","has":"BP tablet"}
+{"said":"not the thyroid one, i took the bp one","lang":"en","want":"bp","why":"contrast, bp was taken","has":"BP tablet"}
+{"said":"mark bp tablet as taken","lang":"en","want":"bp","why":"asks to record as taken","has":"BP tablet"}
+{"said":"bp meds down the hatch","lang":"en","want":"bp","why":"idiom for swallowed","has":"BP tablet"}
+{"said":"took thyroid tablet at 6","lang":"en","want":"thyroid","why":"taken at usual time","has":"BP tablet"}
+{"said":"thyroid done","lang":"en","want":"thyroid","why":"two words, done","has":"BP tablet"}
+{"said":"had my thyroid pill when i woke up","lang":"en","want":"thyroid","why":"taken this morning","has":"BP tablet"}
+{"said":"thiroid tab taken before tea","lang":"en","want":"thyroid","why":"misspelt name, taken","has":"BP tablet"}
+{"said":"i took the thyroid one, bp still to go","lang":"en","want":"thyroid","why":"thyroid taken, bp pending","has":"BP tablet"}
+{"said":"the 6 am tablet, yeah took that","lang":"en","want":"thyroid","why":"identified by its time","has":"BP tablet"}
+{"said":"thyroid tablet was taken on empty stomach today","lang":"en","want":"thyroid","why":"passive, taken today","has":"BP tablet"}
+{"said":"forgot to tell you i took my thyroid tab at 6","lang":"en","want":"thyroid","why":"forgot telling, not taking","has":"BP tablet"}
+{"said":"just finished taking my thyroid tablet","lang":"en","want":"thyroid","why":"finished taking, not strip","has":"BP tablet"}
+{"said":"ive took me thyroid already","lang":"en","want":"thyroid","why":"loose grammar, already taken","has":"BP tablet"}
+{"said":"took my tablet","lang":"en","want":"which","why":"no name given","has":"BP tablet"}
+{"said":"had my pill just now","lang":"en","want":"which","why":"no name, just now","has":"BP tablet"}
+{"said":"i have taken one of the tablets","lang":"en","want":"which","why":"one of them, unnamed","has":"BP tablet"}
+{"said":"tablet taken","lang":"en","want":"which","why":"bare statement, no name","has":"BP tablet"}
+{"said":"took a tablet, cant remember if it was bp or thyroid","lang":"en","want":"which","why":"taken but unsure which","has":"BP tablet"}
+{"said":"meds done","lang":"en","want":"which","why":"vague, no name","has":"BP tablet"}
+{"said":"popped a pill with breakfast, the small white one","lang":"en","want":"which","why":"description names neither","has":"BP tablet"}
+{"said":"took both tablets","lang":"en","want":"both","why":"both stated plainly","has":"BP tablet"}
+{"said":"had bp and thyroid this morning","lang":"en","want":"both","why":"both names joined","has":"BP tablet"}
+{"said":"thyroid at 6 and bp at 9, both done","lang":"en","want":"both","why":"both with own times","has":"BP tablet"}
+{"said":"all my tablets are taken for the morning","lang":"en","want":"both","why":"all means both","has":"BP tablet"}
+{"said":"did i take my bp tablet","lang":"en","want":"none","why":"question about taking","has":"BP tablet"}
+{"said":"have i had the bp tab","lang":"en","want":"none","why":"question, missing question mark","has":"BP tablet"}
+{"said":"i have to take the bp tablet","lang":"en","want":"none","why":"duty, not done","has":"BP tablet"}
+{"said":"i havent taken the bp tablet","lang":"en","want":"none","why":"negated with missing apostrophe","has":"BP tablet"}
+{"said":"i will take my bp pill just now","lang":"en","want":"none","why":"plan, not yet done","has":"BP tablet"}
+{"said":"going to have my thyroid tablet in a bit","lang":"en","want":"none","why":"plan for soon","has":"BP tablet"}
+{"said":"forgot my bp tablet","lang":"en","want":"none","why":"forgotten, not taken","has":"BP tablet"}
+{"said":"i forgot to take the thyroid one at 6","lang":"en","want":"none","why":"forgotten at its time","has":"BP tablet"}
+{"said":"skipped bp today","lang":"en","want":"none","why":"skipped, not taken","has":"BP tablet"}
+{"said":"amma took her bp tablet","lang":"en","want":"none","why":"somebody else's tablet","has":"BP tablet"}
+{"said":"kiran has had his thyroid pill","lang":"en","want":"none","why":"another person took it","has":"BP tablet"}
+{"said":"gave the dog his tablet","lang":"en","want":"none","why":"the dog's tablet","has":"BP tablet"}
+{"said":"took half a bp tablet","lang":"en","want":"none","why":"only half taken","has":"BP tablet"}
+{"said":"had half of my thyroid pill, other half fell down the sink","lang":"en","want":"none","why":"half only, rest lost","has":"BP tablet"}
+{"said":"took my bp tablet yesterday","lang":"en","want":"none","why":"yesterday, not today","has":"BP tablet"}
+{"said":"i took the thyroid tab last night","lang":"en","want":"none","why":"last night, not today","has":"BP tablet"}
+{"said":"bought my bp tablets","lang":"en","want":"none","why":"bought, not taken","has":"BP tablet"}
+{"said":"finished the bp tablet strip","lang":"en","want":"none","why":"strip finished, not dose","has":"BP tablet"}
+{"said":"ran out of bp tablets","lang":"en","want":"none","why":"none left to take","has":"BP tablet"}
+{"said":"bp tablets are done, need more","lang":"en","want":"none","why":"done means run out","has":"BP tablet"}
+{"said":"stopped taking the bp tablet","lang":"en","want":"none","why":"stopped the medicine","has":"BP tablet"}
+{"said":"if i took my bp tablet at 9 when is the next one","lang":"en","want":"none","why":"conditional question, not statement","has":"BP tablet"}
+{"said":"almost took the bp tablet then put it back","lang":"en","want":"none","why":"almost, but did not","has":"BP tablet"}
+{"said":"took the bp tablet but threw it up","lang":"en","want":"none","why":"vomited, dose in doubt","has":"BP tablet"}
+{"said":"the doctor said i took too many bp tablets","lang":"en","want":"none","why":"reported speech, no dose","has":"BP tablet"}
+{"said":"asha says ive taken my bp tablet but i dont think so","lang":"en","want":"none","why":"reported and doubted","has":"BP tablet"}
+{"said":"remind me to take my bp tablet at 10","lang":"en","want":"none","why":"a reminder request","has":"BP tablet"}
+{"said":"i want to take my thyroid tablet now","lang":"en","want":"none","why":"wish, not done","has":"BP tablet"}
+{"said":"take your bp tablet amma","lang":"en","want":"none","why":"telling somebody to take","has":"BP tablet"}
+{"said":"took a crocin","lang":"en","want":"none","why":"medicine not in list","has":"BP tablet"}
+{"said":"had my vitamin d tablet just now","lang":"en","want":"none","why":"different medicine not listed","has":"BP tablet"}
+{"said":"i should have taken my bp tablet by now","lang":"en","want":"none","why":"should have, so not taken","has":"BP tablet"}
+{"said":"took out the bp tablet, its on the table","lang":"en","want":"none","why":"taken out, not swallowed","has":"BP tablet"}
+{"said":"i took my bp reading","lang":"en","want":"none","why":"reading, not the tablet","has":"BP tablet"}
+{"said":"took amma her thyroid tablet","lang":"en","want":"none","why":"carried it to Amma","has":"BP tablet"}
+{"said":"wish i had taken the thyroid tablet at 6","lang":"en","want":"none","why":"wish shows not taken","has":"BP tablet"}
+{"said":"i was about to take my bp pill and the phone rang","lang":"en","want":"none","why":"interrupted before taking","has":"BP tablet"}
+{"said":"not sure if i took the bp tablet","lang":"en","want":"none","why":"unsure whether taken","has":"BP tablet"}
+{"said":"i take my bp tablet at 9","lang":"en","want":"none","why":"habit, not today's dose","has":"BP tablet"}
+{"said":"bp tablet not yet","lang":"en","want":"none","why":"not yet taken","has":"BP tablet"}
+{"said":"bp ki goli le li","lang":"hi-latin","want":"bp","why":"taken, plain Hindi","has":"BP tablet"}
+{"said":"maine bp wali tablet kha li hai","lang":"hi-latin","want":"bp","why":"i have eaten it","has":"BP tablet"}
+{"said":"abhi abhi bp ki dawai li","lang":"hi-latin","want":"bp","why":"taken just now","has":"BP tablet"}
+{"said":"bp tab kha liya","lang":"hi-latin","want":"bp","why":"casual gender, taken","has":"BP tablet"}
+{"said":"haan bp ki goli ho gayi","lang":"hi-latin","want":"bp","why":"yes, it is done","has":"BP tablet"}
+{"said":"bp ki dawa subah 9 baje le chuka hoon","lang":"hi-latin","want":"bp","why":"already taken at nine","has":"BP tablet"}
+{"said":"kha li bp wali goli","lang":"hi-latin","want":"bp","why":"verb first, taken","has":"BP tablet"}
+{"said":"nashte ke baad bp ki tablet le li thi","lang":"hi-latin","want":"bp","why":"taken after breakfast today","has":"BP tablet"}
+{"said":"blood pressure ki goli nigal li paani ke saath","lang":"hi-latin","want":"bp","why":"swallowed with water","has":"BP tablet"}
+{"said":"9 baje wali dawai kha li","lang":"hi-latin","want":"bp","why":"identified by its time","has":"BP tablet"}
+{"said":"thyroid ki goli le li subah","lang":"hi-latin","want":"thyroid","why":"taken this morning","has":"BP tablet"}
+{"said":"thyroid wali dawai 6 baje kha li thi","lang":"hi-latin","want":"thyroid","why":"taken at six","has":"BP tablet"}
+{"said":"uthte hi thyroid ki tablet li maine","lang":"hi-latin","want":"thyroid","why":"taken on waking","has":"BP tablet"}
+{"said":"arre thyroid to kab ki le li","lang":"hi-latin","want":"thyroid","why":"taken long ago already","has":"BP tablet"}
+{"said":"dawai kha li","lang":"hi-latin","want":"which","why":"no name given","has":"BP tablet"}
+{"said":"goli le li maine abhi","lang":"hi-latin","want":"which","why":"taken now, not named","has":"BP tablet"}
+{"said":"ek goli khayi hai, yaad nahi kaun si","lang":"hi-latin","want":"which","why":"taken, forgets which one","has":"BP tablet"}
+{"said":"subah wali tablet le li","lang":"hi-latin","want":"which","why":"both are morning tablets","has":"BP tablet"}
+{"said":"dono goli kha li","lang":"hi-latin","want":"both","why":"both eaten today","has":"BP tablet"}
+{"said":"bp aur thyroid dono le li aaj","lang":"hi-latin","want":"both","why":"both named, taken today","has":"BP tablet"}
+{"said":"bp ki goli leni hai","lang":"hi-latin","want":"none","why":"duty, to be taken","has":"BP tablet"}
+{"said":"bp ki goli li kya","lang":"hi-latin","want":"none","why":"question ending in kya","has":"BP tablet"}
+{"said":"kya maine thyroid ki tablet kha li","lang":"hi-latin","want":"none","why":"question starting with kya","has":"BP tablet"}
+{"said":"bp ki goli nahi li","lang":"hi-latin","want":"none","why":"negated, not taken","has":"BP tablet"}
+{"said":"bp ki dawai lena bhool gaya","lang":"hi-latin","want":"none","why":"forgot to take","has":"BP tablet"}
+{"said":"bp ki goli le lunga","lang":"hi-latin","want":"none","why":"future, will take","has":"BP tablet"}
+{"said":"abhi kha raha tha bp ki goli ki gir gayi","lang":"hi-latin","want":"none","why":"fell down before swallowing","has":"BP tablet"}
+{"said":"amma ne bp ki goli le li","lang":"hi-latin","want":"none","why":"Amma took hers","has":"BP tablet"}
+{"said":"arjun ki thyroid ki dawai ho gayi","lang":"hi-latin","want":"none","why":"Arjun's dose, not mine","has":"BP tablet"}
+{"said":"aadhi bp ki goli kha li","lang":"hi-latin","want":"none","why":"half tablet only","has":"BP tablet"}
+{"said":"kal bp ki goli kha li thi","lang":"hi-latin","want":"none","why":"yesterday, not today","has":"BP tablet"}
+{"said":"bp ki goli khatam ho gayi","lang":"hi-latin","want":"none","why":"ran out of tablets","has":"BP tablet"}
+{"said":"bp ki dawai kharid li","lang":"hi-latin","want":"none","why":"bought, not taken","has":"BP tablet"}
+{"said":"thyroid ki goli band kar di","lang":"hi-latin","want":"none","why":"stopped the medicine","has":"BP tablet"}
+{"said":"bp ki goli le lo","lang":"hi-latin","want":"none","why":"telling somebody to take","has":"BP tablet"}
+{"said":"agar bp ki goli le li to chai pi sakta hoon","lang":"hi-latin","want":"none","why":"conditional about taking","has":"BP tablet"}
+{"said":"bp ki goli yaad dila dena 10 baje","lang":"hi-latin","want":"none","why":"a reminder request","has":"BP tablet"}
+{"said":"bp wali goli khayi par ulti ho gayi","lang":"hi-latin","want":"none","why":"vomited after taking","has":"BP tablet"}
+{"said":"sar dard ki goli le li","lang":"hi-latin","want":"none","why":"headache pill, not listed","has":"BP tablet"}
+{"said":"meera bol rahi thi ki maine bp ki goli kha li","lang":"hi-latin","want":"none","why":"reported speech by Meera","has":"BP tablet"}
+{"said":"बीपी की गोली ले ली","lang":"hi","want":"bp","why":"taken, plain statement","has":"BP tablet"}
+{"said":"मैंने अभी बीपी की दवाई खा ली है","lang":"hi","want":"bp","why":"taken just now","has":"BP tablet"}
+{"said":"बीपी वाली टैबलेट हो गई","lang":"hi","want":"bp","why":"done, casual form","has":"BP tablet"}
+{"said":"आज नौ बजे बीपी की दवा ली मैंने","lang":"hi","want":"bp","why":"taken at nine today","has":"BP tablet"}
+{"said":"थायराइड की गोली सुबह छह बजे खा ली","lang":"hi","want":"thyroid","why":"taken at six today","has":"BP tablet"}
+{"said":"थायरॉइड वाली ले चुकी हूँ","lang":"hi","want":"thyroid","why":"already taken, no noun","has":"BP tablet"}
+{"said":"गोली खा ली","lang":"hi","want":"which","why":"no name given","has":"BP tablet"}
+{"said":"दवाई ले ली है मैंने","lang":"hi","want":"which","why":"taken, medicine not named","has":"BP tablet"}
+{"said":"दोनों गोलियाँ ले लीं","lang":"hi","want":"both","why":"both tablets taken","has":"BP tablet"}
+{"said":"बीपी और थायराइड दोनों की दवा खा ली","lang":"hi","want":"both","why":"both named and taken","has":"BP tablet"}
+{"said":"बीपी की गोली लेनी है","lang":"hi","want":"none","why":"duty, still to take","has":"BP tablet"}
+{"said":"क्या मैंने बीपी की गोली ले ली","lang":"hi","want":"none","why":"question about taking","has":"BP tablet"}
+{"said":"बीपी की गोली नहीं खाई","lang":"hi","want":"none","why":"negated, not taken","has":"BP tablet"}
+{"said":"थायराइड की गोली खाना भूल गई","lang":"hi","want":"none","why":"forgot to take","has":"BP tablet"}
+{"said":"अम्मा ने बीपी की गोली खा ली","lang":"hi","want":"none","why":"Amma took hers","has":"BP tablet"}
+{"said":"आधी थायराइड की गोली ली","lang":"hi","want":"none","why":"half tablet only","has":"BP tablet"}
+{"said":"कल रात बीपी की दवाई ली थी","lang":"hi","want":"none","why":"last night, not today","has":"BP tablet"}
+{"said":"बीपी की गोलियाँ खत्म हो गईं","lang":"hi","want":"none","why":"tablets have run out","has":"BP tablet"}
+{"said":"बीपी की गोली लेते लेते रह गया","lang":"hi","want":"none","why":"almost took, did not","has":"BP tablet"}
+{"said":"थोड़ी देर में बीपी की गोली खाऊँगा","lang":"hi","want":"none","why":"plan for later","has":"BP tablet"}
+{"said":"bp tablet vesukunna","lang":"te-latin","want":"bp","why":"taken, plain Telugu","has":"BP tablet"}
+{"said":"nenu ippude bp mathra vesukunnanu","lang":"te-latin","want":"bp","why":"taken just now","has":"BP tablet"}
+{"said":"bp tab vesesukunna 9 ki","lang":"te-latin","want":"bp","why":"taken at nine","has":"BP tablet"}
+{"said":"bp mandu aipoyindi ippude vesukunna","lang":"te-latin","want":"bp","why":"done, just now taken","has":"BP tablet"}
+{"said":"tiffin tarvata bp tablet minga","lang":"te-latin","want":"bp","why":"swallowed after breakfast","has":"BP tablet"}
+{"said":"thyroid tablet podduna vesukunnanu","lang":"te-latin","want":"thyroid","why":"taken this morning","has":"BP tablet"}
+{"said":"6 gantalaki thyroid mathra vesesukunna","lang":"te-latin","want":"thyroid","why":"taken at six","has":"BP tablet"}
+{"said":"tablet vesukunna","lang":"te-latin","want":"which","why":"no name given","has":"BP tablet"}
+{"said":"mandu vesesukunnanu ippude","lang":"te-latin","want":"which","why":"medicine unnamed, taken now","has":"BP tablet"}
+{"said":"rendu tablets vesukunna","lang":"te-latin","want":"both","why":"both tablets taken","has":"BP tablet"}
+{"said":"bp tablet vesukovali","lang":"te-latin","want":"none","why":"duty, must take","has":"BP tablet"}
+{"said":"bp tablet vesukunnana","lang":"te-latin","want":"none","why":"question by final vowel","has":"BP tablet"}
+{"said":"bp tablet vesukoledu","lang":"te-latin","want":"none","why":"negated, not taken","has":"BP tablet"}
+{"said":"bp mathra vesukuntanu","lang":"te-latin","want":"none","why":"future, will take","has":"BP tablet"}
+{"said":"thyroid tablet marchipoya","lang":"te-latin","want":"none","why":"forgot the tablet","has":"BP tablet"}
+{"said":"amma bp tablet vesukundi","lang":"te-latin","want":"none","why":"Amma took hers","has":"BP tablet"}
+{"said":"ninna bp tablet vesukunna","lang":"te-latin","want":"none","why":"yesterday, not today","has":"BP tablet"}
+{"said":"sagam bp tablet vesukunna","lang":"te-latin","want":"none","why":"half tablet only","has":"BP tablet"}
+{"said":"bp tablets aipoyayi","lang":"te-latin","want":"none","why":"tablets have run out","has":"BP tablet"}
+{"said":"bp tablet vesuko","lang":"te-latin","want":"none","why":"telling somebody to take","has":"BP tablet"}
+{"said":"బీపీ టాబ్లెట్ వేసుకున్నాను","lang":"te","want":"bp","why":"taken, plain statement","has":"BP tablet"}
+{"said":"ఇప్పుడే బీపీ మాత్ర వేసుకున్నా","lang":"te","want":"bp","why":"taken just now","has":"BP tablet"}
+{"said":"బీపీ మందు తొమ్మిదింటికి వేసేసుకున్నాను","lang":"te","want":"bp","why":"taken at nine","has":"BP tablet"}
+{"said":"థైరాయిడ్ మాత్ర పొద్దున్నే వేసుకున్నాను","lang":"te","want":"thyroid","why":"taken early this morning","has":"BP tablet"}
+{"said":"ఆరింటికే థైరాయిడ్ టాబ్లెట్ వేసేసుకున్నా","lang":"te","want":"thyroid","why":"taken at six already","has":"BP tablet"}
+{"said":"మాత్ర వేసుకున్నాను","lang":"te","want":"which","why":"no name given","has":"BP tablet"}
+{"said":"రెండు మాత్రలూ వేసుకున్నాను","lang":"te","want":"both","why":"both tablets taken","has":"BP tablet"}
+{"said":"బీపీ టాబ్లెట్ వేసుకున్నానా","lang":"te","want":"none","why":"question by final vowel","has":"BP tablet"}
+{"said":"బీపీ టాబ్లెట్ వేసుకోవాలి","lang":"te","want":"none","why":"duty, must take","has":"BP tablet"}
+{"said":"బీపీ మాత్ర ఇంకా వేసుకోలేదు","lang":"te","want":"none","why":"not yet taken","has":"BP tablet"}
+{"said":"థైరాయిడ్ మాత్ర వేసుకోవడం మర్చిపోయాను","lang":"te","want":"none","why":"forgot to take","has":"BP tablet"}
+{"said":"నిన్న బీపీ మాత్ర వేసుకున్నాను","lang":"te","want":"none","why":"yesterday, not today","has":"BP tablet"}
+{"said":"కిరణ్ బీపీ టాబ్లెట్ వేసుకున్నాడు","lang":"te","want":"none","why":"Kiran took his","has":"BP tablet"}
+{"said":"బీపీ టాబ్లెట్లు కొన్నాను","lang":"te","want":"none","why":"bought, not taken","has":"BP tablet"}
+{"said":"పది గంటలకు బీపీ మాత్ర గుర్తు చెయ్యి","lang":"te","want":"none","why":"a reminder request","has":"BP tablet"}
+{"said":"bp mathirai potten","lang":"ta-latin","want":"bp","why":"taken, plain Tamil","has":"BP tablet"}
+{"said":"ippo dhan bp tablet pottutten","lang":"ta-latin","want":"bp","why":"taken just now","has":"BP tablet"}
+{"said":"bp maathirai saptachu 9 manikku","lang":"ta-latin","want":"bp","why":"eaten at nine","has":"BP tablet"}
+{"said":"thyroid tablet kaalaila 6 manikke potachu","lang":"ta-latin","want":"thyroid","why":"taken at six today","has":"BP tablet"}
+{"said":"maathirai pottutten","lang":"ta-latin","want":"which","why":"no name given","has":"BP tablet"}
+{"said":"rendu tablet um potten","lang":"ta-latin","want":"both","why":"both tablets taken","has":"BP tablet"}
+{"said":"bp mathirai podanum","lang":"ta-latin","want":"none","why":"duty, must take","has":"BP tablet"}
+{"said":"bp tablet pottena","lang":"ta-latin","want":"none","why":"question by final vowel","has":"BP tablet"}
+{"said":"bp mathirai innum podala","lang":"ta-latin","want":"none","why":"not yet taken","has":"BP tablet"}
+{"said":"amma bp tablet pottutaanga","lang":"ta-latin","want":"none","why":"Amma took hers","has":"BP tablet"}
+{"said":"nethu bp mathirai potten","lang":"ta-latin","want":"none","why":"yesterday, not today","has":"BP tablet"}
+{"said":"thyroid tablet poda marandhutten","lang":"ta-latin","want":"none","why":"forgot to take","has":"BP tablet"}
+{"said":"பிபி மாத்திரை போட்டுட்டேன்","lang":"ta","want":"bp","why":"taken, spoken Tamil","has":"BP tablet"}
+{"said":"இப்பதான் பிபி மாத்திரை சாப்பிட்டேன்","lang":"ta","want":"bp","why":"taken just now","has":"BP tablet"}
+{"said":"தைராய்டு மாத்திரை காலையிலேயே போட்டாச்சு","lang":"ta","want":"thyroid","why":"taken this morning","has":"BP tablet"}
+{"said":"மாத்திரை சாப்பிட்டாச்சு","lang":"ta","want":"which","why":"no name given","has":"BP tablet"}
+{"said":"பிபி மாத்திரை போட்டேனா","lang":"ta","want":"none","why":"question by final vowel","has":"BP tablet"}
+{"said":"பிபி மாத்திரை இன்னும் போடல","lang":"ta","want":"none","why":"not yet taken","has":"BP tablet"}
+{"said":"பாதி பிபி மாத்திரை போட்டேன்","lang":"ta","want":"none","why":"half tablet only","has":"BP tablet"}
+{"said":"பிபி மாத்திரை தீர்ந்து போச்சு","lang":"ta","want":"none","why":"tablets have run out","has":"BP tablet"}
+{"said":"ya me tome la pastilla de la presion","lang":"es","want":"bp","why":"already taken, missing accents","has":"BP tablet"}
+{"said":"acabo de tomar la pastilla de la tensión","lang":"es","want":"bp","why":"just taken, tension means bp","has":"BP tablet"}
+{"said":"me he tomado la bp a las 9","lang":"es","want":"bp","why":"taken at nine","has":"BP tablet"}
+{"said":"pastilla bp tomada","lang":"es","want":"bp","why":"short form, taken","has":"BP tablet"}
+{"said":"me tomé la del tiroides a las seis","lang":"es","want":"thyroid","why":"taken at six","has":"BP tablet"}
+{"said":"la pastilla de la tiroides ya esta","lang":"es","want":"thyroid","why":"done, already taken","has":"BP tablet"}
+{"said":"ya me tomé la pastilla","lang":"es","want":"which","why":"no name given","has":"BP tablet"}
+{"said":"me tomé las dos pastillas esta mañana","lang":"es","want":"both","why":"both taken this morning","has":"BP tablet"}
+{"said":"tengo que tomarme la pastilla de la presión","lang":"es","want":"none","why":"duty, still to take","has":"BP tablet"}
+{"said":"me tomé la pastilla de la tensión?","lang":"es","want":"none","why":"question by mark only","has":"BP tablet"}
+{"said":"no me he tomado la pastilla bp","lang":"es","want":"none","why":"negated, not taken","has":"BP tablet"}
+{"said":"se me olvidó la pastilla de la tiroides","lang":"es","want":"none","why":"forgotten, not taken","has":"BP tablet"}
+{"said":"amma ya se tomó la pastilla de la presion","lang":"es","want":"none","why":"Amma took hers","has":"BP tablet"}
+{"said":"ayer me tomé la pastilla de la tensión","lang":"es","want":"none","why":"yesterday, not today","has":"BP tablet"}
+{"said":"se me acabaron las pastillas de la presión","lang":"es","want":"none","why":"tablets have run out","has":"BP tablet"}
+{"said":"bp tablet le liya just now","lang":"mixed","want":"bp","why":"English and Hindi, taken","has":"BP tablet"}
+{"said":"i took bp goli abhi abhi","lang":"mixed","want":"bp","why":"Hindi noun, taken now","has":"BP tablet"}
+{"said":"thyroid ka tablet morning 6 ko kha liya done","lang":"mixed","want":"thyroid","why":"taken at six, done","has":"BP tablet"}
+{"said":"tablet vesukunna already, dont remind","lang":"mixed","want":"which","why":"taken, no name given","has":"BP tablet"}
+{"said":"bp and thyroid rendu vesukunna","lang":"mixed","want":"both","why":"both named, Telugu verb","has":"BP tablet"}
+{"said":"bp tablet lena hai after breakfast","lang":"mixed","want":"none","why":"duty after breakfast","has":"BP tablet"}
+{"said":"bp tablet i forgot yaar, abhi yaad aaya","lang":"mixed","want":"none","why":"forgotten, just remembered","has":"BP tablet"}
+{"said":"divya ne apna thyroid tablet le liya already","lang":"mixed","want":"none","why":"Divya took hers","has":"BP tablet"}
+{"said":"yesterday bp goli kha li thi, aaj nahi","lang":"mixed","want":"none","why":"yesterday, not today","has":"BP tablet"}
+{"said":"bp tablet vesukovacha now or later","lang":"mixed","want":"none","why":"asks whether to take","has":"BP tablet"}
+{"said":"telma done","lang":"en","want":"telma","why":"bare name plus done","has":"Telma"}
+{"said":"ok so i just had my telma","lang":"en","want":"telma","why":"filler, just had it","has":"Telma"}
+{"said":"took telma at 9","lang":"en","want":"telma","why":"taken, with clock time","has":"Telma"}
+{"said":"telma taken 9.10 am","lang":"en","want":"telma","why":"name first, time last","has":"Telma"}
+{"said":"i hav takn the telma tablet","lang":"en","want":"telma","why":"typos, clearly taken","has":"Telma"}
+{"said":"um yeah swallowed the telma few mins back","lang":"en","want":"telma","why":"swallowed minutes ago","has":"Telma"}
+{"said":"tell ma tablet i took it now only","lang":"en","want":"telma","why":"dictation error in name","has":"Telma"}
+{"said":"popped my telma with breakfast","lang":"en","want":"telma","why":"slang, with breakfast","has":"Telma"}
+{"said":"finished with telma for today","lang":"en","want":"telma","why":"today's dose is done","has":"Telma"}
+{"said":"didn't forget telma today, had it on time","lang":"en","want":"telma","why":"negated forgetting, taken","has":"Telma"}
+{"said":"no i did take telma, mark it","lang":"en","want":"telma","why":"correction, says taken","has":"Telma"}
+{"said":"almost forgot but telma is in now","lang":"en","want":"telma","why":"almost forgot, then taken","has":"Telma"}
+{"said":"thyroid tablet done at 6","lang":"en","want":"thyroid","why":"done with time","has":"Telma"}
+{"said":"had the thyroid tab when i woke up","lang":"en","want":"thyroid","why":"abbreviated, had on waking","has":"Telma"}
+{"said":"thyriod tablet taken","lang":"en","want":"thyroid","why":"misspelt name, taken","has":"Telma"}
+{"said":"i've already taken my thyroid pill this morning","lang":"en","want":"thyroid","why":"already taken this morning","has":"Telma"}
+{"said":"thyroid one went down at quarter past six","lang":"en","want":"thyroid","why":"idiom, taken with time","has":"Telma"}
+{"said":"took thyroid late today, around 7","lang":"en","want":"thyroid","why":"late but taken","has":"Telma"}
+{"said":"thyroid yes, telma not yet","lang":"en","want":"thyroid","why":"only thyroid was taken","has":"Telma"}
+{"said":"gulped down my tablet just now","lang":"en","want":"which","why":"one taken, not named","has":"Telma"}
+{"said":"i took one of my two tablets, cant remember which one","lang":"en","want":"which","why":"one taken, name forgotten","has":"Telma"}
+{"said":"had my morning medicine","lang":"en","want":"which","why":"one taken, no name","has":"Telma"}
+{"said":"tablet eaten at 9","lang":"en","want":"which","why":"unnamed tablet with time","has":"Telma"}
+{"said":"both tablets taken","lang":"en","want":"both","why":"both said outright","has":"Telma"}
+{"said":"had thyroid at 6 and telma at 9","lang":"en","want":"both","why":"each taken, two times","has":"Telma"}
+{"said":"telma and thyroid tab over and done","lang":"en","want":"both","why":"two names, done","has":"Telma"}
+{"said":"did i take my telma","lang":"en","want":"none","why":"question without question mark","has":"Telma"}
+{"said":"have i had the thyroid tablet today","lang":"en","want":"none","why":"question about today","has":"Telma"}
+{"said":"i take telma at 9","lang":"en","want":"none","why":"habit, present tense","has":"Telma"}
+{"said":"gonna have telma after my bath","lang":"en","want":"none","why":"plan for later","has":"Telma"}
+{"said":"i have to take telma","lang":"en","want":"none","why":"duty, not done","has":"Telma"}
+{"said":"i should have taken telma at 9","lang":"en","want":"none","why":"should have, not taken","has":"Telma"}
+{"said":"havent taken telma","lang":"en","want":"none","why":"negated, not taken","has":"Telma"}
+{"said":"forgot telma again","lang":"en","want":"none","why":"forgotten, not a taking today","has":"Telma"}
+{"said":"skipped thyroid tablet today","lang":"en","want":"none","why":"skipped today, not a taking today","has":"Telma"}
+{"said":"amma took her telma","lang":"en","want":"none","why":"somebody else's dose","has":"Telma"}
+{"said":"took half a telma","lang":"en","want":"none","why":"only half taken","has":"Telma"}
+{"said":"i took telma yesterday","lang":"en","want":"none","why":"another day, not a taking today","has":"Telma"}
+{"said":"picked up telma from the chemist at 9","lang":"en","want":"none","why":"bought, not swallowed","has":"Telma"}
+{"said":"telma is finished, need a new strip","lang":"en","want":"none","why":"ran out of stock","has":"Telma"}
+{"said":"stopped taking telma","lang":"en","want":"none","why":"stopped the medicine","has":"Telma"}
+{"said":"if i had taken telma i would feel ok","lang":"en","want":"none","why":"conditional, not taken","has":"Telma"}
+{"said":"nearly took the thyroid tablet with coffee","lang":"en","want":"none","why":"nearly, not taken","has":"Telma"}
+{"said":"took thyroid tablet but threw up right after","lang":"en","want":"none","why":"thrown up afterwards","has":"Telma"}
+{"said":"kiran says i took telma","lang":"en","want":"none","why":"reported speech only","has":"Telma"}
+{"said":"remind me to take telma in 10 mins","lang":"en","want":"none","why":"reminder request, not a taking today","has":"Telma"}
+{"said":"arjun take your thyroid tablet","lang":"en","want":"none","why":"order to somebody","has":"Telma"}
+{"said":"i took crocin at 9","lang":"en","want":"none","why":"a different medicine","has":"Telma"}
+{"said":"took two telma by mistake","lang":"en","want":"none","why":"two at once","has":"Telma"}
+{"said":"took telma out of the box","lang":"en","want":"none","why":"took it out only","has":"Telma"}
+{"said":"took a photo of the thyroid tablet","lang":"en","want":"none","why":"photo, not taken","has":"Telma"}
+{"said":"wish i had taken thyroid at 6","lang":"en","want":"none","why":"wish, not taken","has":"Telma"}
+{"said":"telma at 9.30 pls","lang":"en","want":"none","why":"request for later time","has":"Telma"}
+{"said":"about to take telma","lang":"en","want":"none","why":"about to, not yet","has":"Telma"}
+{"said":"gave asha her thyroid tablet","lang":"en","want":"none","why":"given to another person","has":"Telma"}
+{"said":"had telma last night","lang":"en","want":"none","why":"another day, last night","has":"Telma"}
+{"said":"not sure if i took telma","lang":"en","want":"none","why":"doubt, not a statement","has":"Telma"}
+{"said":"the doctor asked whether i took thyroid tablet","lang":"en","want":"none","why":"reported question, not a taking today","has":"Telma"}
+{"said":"ran out of thyroid tablets","lang":"en","want":"none","why":"ran out, not a taking today","has":"Telma"}
+{"said":"telma still pending","lang":"en","want":"none","why":"not taken yet","has":"Telma"}
+{"said":"telma le li","lang":"hi-latin","want":"telma","why":"taken, plain perfect","has":"Telma"}
+{"said":"maine telma kha liya hai","lang":"hi-latin","want":"telma","why":"have eaten it","has":"Telma"}
+{"said":"haan bhai telma ho gayi","lang":"hi-latin","want":"telma","why":"filler, it is done","has":"Telma"}
+{"said":"abhi abhi telma li maine","lang":"hi-latin","want":"telma","why":"just now, inverted order","has":"Telma"}
+{"said":"9 baje telma kha li thi","lang":"hi-latin","want":"telma","why":"taken with time","has":"Telma"}
+{"said":"telma bhooli nahi, le chuki hu","lang":"hi-latin","want":"telma","why":"not forgotten, already taken","has":"Telma"}
+{"said":"nashte ke baad telma nigal li","lang":"hi-latin","want":"telma","why":"swallowed after breakfast","has":"Telma"}
+{"said":"tel ma wali goli kha li","lang":"hi-latin","want":"telma","why":"dictation split name","has":"Telma"}
+{"said":"thyroid ki goli le li subah","lang":"hi-latin","want":"thyroid","why":"taken this morning","has":"Telma"}
+{"said":"thyroid wali tablet 6 baje kha chuka","lang":"hi-latin","want":"thyroid","why":"already eaten at six","has":"Telma"}
+{"said":"uthte hi thyroid tablet le li thi aaj","lang":"hi-latin","want":"thyroid","why":"taken on waking today","has":"Telma"}
+{"said":"thairoid ki dawai ho gyi","lang":"hi-latin","want":"thyroid","why":"misspelt name, done","has":"Telma"}
+{"said":"goli kha li","lang":"hi-latin","want":"which","why":"unnamed tablet eaten","has":"Telma"}
+{"said":"subah ki dawa le li maine","lang":"hi-latin","want":"which","why":"morning medicine, unnamed","has":"Telma"}
+{"said":"dono goliyan kha li","lang":"hi-latin","want":"both","why":"both eaten, whole dose","has":"Telma"}
+{"said":"thyroid bhi le li aur telma bhi","lang":"hi-latin","want":"both","why":"each one taken","has":"Telma"}
+{"said":"telma le li kya","lang":"hi-latin","want":"none","why":"question with kya","has":"Telma"}
+{"said":"maine thyroid ki goli khayi thi ya nahi","lang":"hi-latin","want":"none","why":"taken or not question","has":"Telma"}
+{"said":"telma leni hai","lang":"hi-latin","want":"none","why":"duty, must take","has":"Telma"}
+{"said":"telma le lunga thodi der me","lang":"hi-latin","want":"none","why":"plan for shortly","has":"Telma"}
+{"said":"telma nahi li","lang":"hi-latin","want":"none","why":"not taken, not a taking today","has":"Telma"}
+{"said":"thyroid ki goli lena bhool gaya","lang":"hi-latin","want":"none","why":"forgot to take","has":"Telma"}
+{"said":"amma ne telma le li","lang":"hi-latin","want":"none","why":"somebody else's dose","has":"Telma"}
+{"said":"aadhi telma li","lang":"hi-latin","want":"none","why":"only half taken","has":"Telma"}
+{"said":"kal telma le li thi","lang":"hi-latin","want":"none","why":"yesterday, not a taking today","has":"Telma"}
+{"said":"telma khatam ho gayi","lang":"hi-latin","want":"none","why":"stock ran out","has":"Telma"}
+{"said":"telma kharid li","lang":"hi-latin","want":"none","why":"bought, not taken","has":"Telma"}
+{"said":"telma lena band kar diya","lang":"hi-latin","want":"none","why":"stopped taking, not a taking today","has":"Telma"}
+{"said":"telma le li hoti to accha tha","lang":"hi-latin","want":"none","why":"wish, not taken","has":"Telma"}
+{"said":"telma khane hi wala tha ki phone aa gaya","lang":"hi-latin","want":"none","why":"about to, interrupted","has":"Telma"}
+{"said":"thyroid ki goli li par ulti ho gayi","lang":"hi-latin","want":"none","why":"thrown up afterwards","has":"Telma"}
+{"said":"meera bol rahi thi ki maine telma le li","lang":"hi-latin","want":"none","why":"reported speech, not a taking today","has":"Telma"}
+{"said":"telma le lo arjun","lang":"hi-latin","want":"none","why":"order to somebody","has":"Telma"}
+{"said":"roz 9 baje telma leta hu","lang":"hi-latin","want":"none","why":"daily habit, not a taking today","has":"Telma"}
+{"said":"do telma ek saath kha li","lang":"hi-latin","want":"none","why":"two at once","has":"Telma"}
+{"said":"टेल्मा ले ली","lang":"hi","want":"telma","why":"plain, taken, whole dose","has":"Telma"}
+{"said":"मैंने अभी टेल्मा खा ली है","lang":"hi","want":"telma","why":"just eaten, whole dose","has":"Telma"}
+{"said":"नौ बजे वाली टेल्मा हो गई","lang":"hi","want":"telma","why":"nine o'clock dose done","has":"Telma"}
+{"said":"हाँ टेल्मा तो मैं ले चुकी हूँ","lang":"hi","want":"telma","why":"already taken, filler","has":"Telma"}
+{"said":"थायरॉइड की गोली खा ली सुबह छह बजे","lang":"hi","want":"thyroid","why":"taken with time","has":"Telma"}
+{"said":"आज थायराइड वाली दवा ले ली थी","lang":"hi","want":"thyroid","why":"spelling variant, taken today","has":"Telma"}
+{"said":"थायरॉइड टैबलेट ले चुका हूं","lang":"hi","want":"thyroid","why":"already taken, whole dose","has":"Telma"}
+{"said":"एक गोली खा ली, कौन सी थी याद नहीं","lang":"hi","want":"which","why":"one taken, name forgotten","has":"Telma"}
+{"said":"टेल्मा और थायरॉइड दोनों ले लीं","lang":"hi","want":"both","why":"both taken, whole dose","has":"Telma"}
+{"said":"क्या मैंने टेल्मा ले ली","lang":"hi","want":"none","why":"question without question mark","has":"Telma"}
+{"said":"टेल्मा अभी लेनी है","lang":"hi","want":"none","why":"duty, still to take","has":"Telma"}
+{"said":"टेल्मा अभी तक नहीं ली","lang":"hi","want":"none","why":"not taken yet","has":"Telma"}
+{"said":"थायरॉइड की गोली आज छूट गई","lang":"hi","want":"none","why":"missed today, not a taking today","has":"Telma"}
+{"said":"अम्मा ने थायरॉइड की गोली खा ली","lang":"hi","want":"none","why":"somebody else's dose","has":"Telma"}
+{"said":"परसों टेल्मा ले ली थी","lang":"hi","want":"none","why":"another day, not a taking today","has":"Telma"}
+{"said":"टेल्मा की आधी गोली खाई","lang":"hi","want":"none","why":"only half taken","has":"Telma"}
+{"said":"टेल्मा मंगवा ली","lang":"hi","want":"none","why":"ordered, not taken","has":"Telma"}
+{"said":"टेल्मा खा लूँ","lang":"hi","want":"none","why":"asking whether to take","has":"Telma"}
+{"said":"नौ बजे टेल्मा याद दिला देना","lang":"hi","want":"none","why":"reminder request, not a taking today","has":"Telma"}
+{"said":"टेल्मा डिब्बे से निकाल ली","lang":"hi","want":"none","why":"took it out only","has":"Telma"}
+{"said":"telma vesukunna","lang":"te-latin","want":"telma","why":"taken, plain past","has":"Telma"}
+{"said":"ippude telma tablet vesesukunnanu","lang":"te-latin","want":"telma","why":"taken just now","has":"Telma"}
+{"said":"telma aipoyindi 9 ki vesukunna andi","lang":"te-latin","want":"telma","why":"done, taken at nine","has":"Telma"}
+{"said":"thyroid tablet poddunne vesukunnanu","lang":"te-latin","want":"thyroid","why":"taken early morning","has":"Telma"}
+{"said":"aaru gantalaki thyroid mathra vesukunna","lang":"te-latin","want":"thyroid","why":"taken with time","has":"Telma"}
+{"said":"tablet vesukunna ippude","lang":"te-latin","want":"which","why":"unnamed tablet taken","has":"Telma"}
+{"said":"rendu tabletlu vesukunna telma thyroid","lang":"te-latin","want":"both","why":"both named, taken","has":"Telma"}
+{"said":"telma vesukunnana","lang":"te-latin","want":"none","why":"question by vowel ending","has":"Telma"}
+{"said":"telma vesukovali","lang":"te-latin","want":"none","why":"duty, must take","has":"Telma"}
+{"said":"telma vesukuntanu tinnaka","lang":"te-latin","want":"none","why":"plan after eating","has":"Telma"}
+{"said":"thyroid tablet vesukoledu","lang":"te-latin","want":"none","why":"not taken, not a taking today","has":"Telma"}
+{"said":"telma marchipoya","lang":"te-latin","want":"none","why":"forgotten, not a taking today","has":"Telma"}
+{"said":"amma telma vesukundi","lang":"te-latin","want":"none","why":"somebody else's dose","has":"Telma"}
+{"said":"ninna telma vesukunna","lang":"te-latin","want":"none","why":"yesterday, not a taking today","has":"Telma"}
+{"said":"telma konnanu","lang":"te-latin","want":"none","why":"bought, not taken","has":"Telma"}
+{"said":"టెల్మా వేసుకున్నాను","lang":"te","want":"telma","why":"plain, taken, whole dose","has":"Telma"}
+{"said":"ఇప్పుడే టెల్మా మింగేశాను","lang":"te","want":"telma","why":"swallowed just now","has":"Telma"}
+{"said":"థైరాయిడ్ టాబ్లెట్ వేసేసుకున్నా ఉదయం ఆరింటికి","lang":"te","want":"thyroid","why":"taken with time","has":"Telma"}
+{"said":"పొద్దున మాత్ర వేసుకున్నా","lang":"te","want":"which","why":"unnamed morning tablet","has":"Telma"}
+{"said":"థైరాయిడ్, టెల్మా రెండూ వేసుకున్నాను","lang":"te","want":"both","why":"both taken, whole dose","has":"Telma"}
+{"said":"టెల్మా వేసుకున్నానా","lang":"te","want":"none","why":"question by vowel ending","has":"Telma"}
+{"said":"టెల్మా ఇంకా వేసుకోలేదు","lang":"te","want":"none","why":"not taken yet","has":"Telma"}
+{"said":"సగం టెల్మా వేసుకున్నాను","lang":"te","want":"none","why":"only half taken","has":"Telma"}
+{"said":"టెల్మా వేసుకోమని ఆశ చెప్పింది","lang":"te","want":"none","why":"Asha told me to","has":"Telma"}
+{"said":"థైరాయిడ్ టాబ్లెట్ వేసుకున్నాక వాంతి అయింది","lang":"te","want":"none","why":"vomited after taking","has":"Telma"}
+{"said":"టెల్మా వేసుకుంటే బాగుండేది","lang":"te","want":"none","why":"wish, not taken","has":"Telma"}
+{"said":"థైరాయిడ్ టాబ్లెట్లు అయిపోయాయి","lang":"te","want":"none","why":"ran out of tablets","has":"Telma"}
+{"said":"telma potuten","lang":"ta-latin","want":"telma","why":"taken, colloquial, whole dose","has":"Telma"}
+{"said":"ippo dhan telma sapten","lang":"ta-latin","want":"telma","why":"eaten just now","has":"Telma"}
+{"said":"thyroid mathirai kaalaila 6 manikku potutten","lang":"ta-latin","want":"thyroid","why":"taken with time","has":"Telma"}
+{"said":"mathirai potachu","lang":"ta-latin","want":"which","why":"unnamed tablet taken","has":"Telma"}
+{"said":"rendu mathiraiyum saptachu","lang":"ta-latin","want":"both","why":"both tablets taken","has":"Telma"}
+{"said":"telma pottena","lang":"ta-latin","want":"none","why":"question by vowel ending","has":"Telma"}
+{"said":"telma podanum","lang":"ta-latin","want":"none","why":"duty, must take","has":"Telma"}
+{"said":"innum thyroid mathirai podala","lang":"ta-latin","want":"none","why":"not taken yet","has":"Telma"}
+{"said":"nethu telma potten","lang":"ta-latin","want":"none","why":"yesterday, not a taking today","has":"Telma"}
+{"said":"divya telma potutta","lang":"ta-latin","want":"none","why":"somebody else's dose","has":"Telma"}
+{"said":"டெல்மா போட்டுட்டேன்","lang":"ta","want":"telma","why":"taken, colloquial, whole dose","has":"Telma"}
+{"said":"ஒன்பது மணிக்கு டெல்மா சாப்பிட்டேன்","lang":"ta","want":"telma","why":"taken with time","has":"Telma"}
+{"said":"தைராய்டு மாத்திரை காலையிலேயே போட்டாச்சு","lang":"ta","want":"thyroid","why":"done early morning","has":"Telma"}
+{"said":"தைராய்டு மாத்திரை எடுத்துக்கிட்டேன் இன்னைக்கு","lang":"ta","want":"thyroid","why":"taken today, whole dose","has":"Telma"}
+{"said":"டெல்மா போட்டேனா","lang":"ta","want":"none","why":"question by vowel ending","has":"Telma"}
+{"said":"டெல்மா போட மறந்துட்டேன்","lang":"ta","want":"none","why":"forgot to take","has":"Telma"}
+{"said":"டெல்மா வாங்கிட்டேன்","lang":"ta","want":"none","why":"bought, not taken","has":"Telma"}
+{"said":"தைராய்டு மாத்திரை அப்புறம் போடுறேன்","lang":"ta","want":"none","why":"plan for later","has":"Telma"}
+{"said":"ya me tome la telma","lang":"es","want":"telma","why":"already taken, no accent","has":"Telma"}
+{"said":"listo, telma tomada a las 9","lang":"es","want":"telma","why":"done with time","has":"Telma"}
+{"said":"me he tomado la pastilla de la tiroides","lang":"es","want":"thyroid","why":"have taken it","has":"Telma"}
+{"said":"la de la tiroides me la tomé a las seis","lang":"es","want":"thyroid","why":"name first, with time","has":"Telma"}
+{"said":"ya me tomé las dos, telma y tiroides","lang":"es","want":"both","why":"both taken, whole dose","has":"Telma"}
+{"said":"me tomé la telma o no","lang":"es","want":"none","why":"question, taken or not","has":"Telma"}
+{"said":"me tomo la telma a las 9","lang":"es","want":"none","why":"habit, present tense","has":"Telma"}
+{"said":"todavía no me tomo la telma","lang":"es","want":"none","why":"not taken yet","has":"Telma"}
+{"said":"kiran se tomó la telma","lang":"es","want":"none","why":"somebody else's dose","has":"Telma"}
+{"said":"casi me tomo la telma con café","lang":"es","want":"none","why":"almost, not taken","has":"Telma"}
+{"said":"anoche me tomé la telma","lang":"es","want":"none","why":"last night, another day","has":"Telma"}
+{"said":"me tomé media telma","lang":"es","want":"none","why":"only half taken","has":"Telma"}
+{"said":"telma tablet le liya just now","lang":"mixed","want":"telma","why":"Hindi English, just taken","has":"Telma"}
+{"said":"thyroid tablet morning ey vesukunna done","lang":"mixed","want":"thyroid","why":"Telugu English, taken","has":"Telma"}
+{"said":"breakfast mudichu telma potachu, mark pannu","lang":"mixed","want":"telma","why":"Tamil English, taken","has":"Telma"}
+{"said":"telma le liya kya maine today","lang":"mixed","want":"none","why":"Hindi English question","has":"Telma"}
+{"said":"telma tablet vesukunta after lunch","lang":"mixed","want":"none","why":"Telugu English plan","has":"Telma"}
+{"said":"thyroid tablet miss ho gayi today","lang":"mixed","want":"none","why":"Hindi English, missed","has":"Telma"}
+{"said":"telma strip vaangitten from medical shop","lang":"mixed","want":"none","why":"Tamil English, bought","has":"Telma"}
+{"said":"doctor ne bola telma stop karo","lang":"mixed","want":"none","why":"doctor's order to stop","has":"Telma"}

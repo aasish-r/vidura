@@ -2,6 +2,12 @@
 // Every field below is ONE register for sync: it is written whole, and the last writer wins.
 // That is why `when`, `effects`, `target`, `rule` and `due` are objects and not loose columns:
 // two phones moving one task at once must not end with the day of one and the hour of the other.
+//
+// A new field for a person's own words has a name that ends in `Words` (see `isWords`).
+// What a later version adds here is read by an older one, which may be the phone that rings. So a new meaning is either harmless
+// when it is ignored, or the record is marked with a higher `format`. Two things follow. A new meaning gets a field of its own and not
+// a place inside `when`, `rule` or `effects`: an older version writes those whole, and what it does not know in them is lost. And a
+// medicine that is marked does not ring on the older phone, so a second dose is a second routine, which every version can read.
 
 export type Id = string;
 export type Day = string;        // '2026-12-17', the day as lived: a film ending at 00:40 belongs to the day it began
@@ -9,7 +15,12 @@ export type Wall = string;       // '2026-12-17T19:30', clock time, no offset
 export type Clock = string;      // '19:30'
 export type Unit = 'min' | 'm' | 'g' | 'count' | (string & {}); // always whole numbers. Money: the ISO code, and n counts its smallest unit (INR: paise)
 
-export interface Source { id: Id; as: 'statement' | 'bank mail' | 'shop mail' | 'said' | 'note' | 'device' | 'helper'; n?: number }   // n: the amount this one gave
+export interface Source {
+  id: Id; as: 'statement' | 'bank mail' | 'app' | 'shop mail' | 'said' | 'note' | 'device' | 'helper';   // app: a payment app's own statement
+  n?: number; unit?: Unit;       // the amount this one gave, and its currency when that is not the record's own: then the record holds an estimate
+  ref?: string; words?: string;  // the bank's number for it, and the words as printed. A stranger's text: shown, compared, never sent to a model
+  at?: string;                   // the day this one gives for a payment that was made, and the minute if it prints one: "2026-12-16 14:05". A mail that only announces a payment has none
+}
 
 /** On every record. Who raised it, how it came, and who may see it. */
 export interface Base {
@@ -22,6 +33,8 @@ export interface Base {
   with?: Id;                     // one record, one audience: a person or a group. Absent = only me
   about?: Id;                    // the person or subject it is about, when that is not me
   sealed?: true;                 // the value lives in the lock; this record holds a stand-in
+  made?: Wall;                   // when it was written down, by the person's clock. A field and not worked out from stamps, because a snapshot keeps only the newest stamp
+  format?: number;               // absent = 1. Set higher only where an older version would do harm by not understanding: it then leaves the whole record alone (docs/decisions/064)
   gone?: true;                   // its making was undone. Forgetting is another act: see Store.forget
 }
 
@@ -36,7 +49,7 @@ export interface Rule {                                             // the part 
   freq: 'day' | 'week' | 'month'; every?: number; on?: number[]; monthDay?: number; // 31 = last day
   from: Day; until?: Day; at?: Clock; minutes?: number; zone?: string;
 }
-export interface Target { value: number; by: Day; since: Day; start: number } // since/start: where the person stood when they set it
+export interface Target { value: number; by: Day; since: Day; start?: number } // since/start: where the person stood when they set it. No start: nobody said, and the first reading is where it begins
 
 export interface Thing extends Base {
   role: Role;
@@ -44,9 +57,11 @@ export interface Thing extends Base {
   text?: string;
   parent?: Id;                   // goal, project, or one of the two sides
   state?: 'open' | 'done' | 'dropped' | 'waiting';
+  closed?: Wall;                 // when it was done or dropped. With `made`, it says how big the pile was on any day
   // doing
   due?: { day: Day; at?: Clock };         // a real deadline from outside. A day you merely picked is a happening
   minutes?: number;
+  guessed?: string[];            // fields Vidura filled in by itself, such as the minutes. A screen does not show a guess as something the person said
   needs?: {                      // where it can go
     windows?: Window[]; notBefore?: Wall; after?: Id; energy?: 'deep' | 'light'; place?: Id;
   };
@@ -54,17 +69,20 @@ export interface Thing extends Base {
   leastMinutes?: number;
   sameDay?: true;                // may move within its day only: a meal
   rule?: Rule;
-  does?: Effect[];               // rhythm: what each occurrence does (rent, a monthly deposit)
+  does?: Effect[];               // rhythm: what each occurrence does (rent, a monthly deposit). task: what doing it does (a bill)
   holder?: Id | null;            // null = shared, nobody has it yet
   members?: Id[];                // group only
-  serves?: Id;                   // the line a step is for, the goal a deposit is for
+  serves?: Id;                   // the line a step is for, the goal a deposit is for, the line this one breaks into
   replaces?: Id;                 // the earlier step, known line or rhythm it took over from
   // measuring
   line?: { unit: Unit; shape: 'level' | 'sum' | 'mean' | 'max'; kind?: 'account' | 'loan' | 'fund' | 'spend' | 'income' | 'time' | 'body'; start?: number };
+  ends?: string[];               // account or card: the last digits its papers print, so that a statement finds it. Never more than four each, never sent to a model
   target?: Target;
   takesSpare?: true;             // unplanned spending comes out of this fund's next deposit
   page?: 'goals' | 'money' | 'body' | 'time';
   ask?: Ask;                     // card: the question it answers afresh each time
+  file?: { type: string; size: number };   // file: what kind of paper. Its bytes live apart, under the same id
+  locked?: string;               // on a sealed record: the value under its second lock, base64url. No list, search, export or model ever gets it
   // knowing and asking
   always?: true;                 // goes with every answer; twenty at most
   question?: { kind: string; ways: Proposal[]; of?: Id; expires?: Wall; guess?: string; right?: boolean; answer?: string;
@@ -83,8 +101,15 @@ export interface Happening extends Base {
   state: 'planned' | 'done' | 'skipped';   // planned and already past = not marked, which is unknown. skipped = someone said it did not happen
   give?: Thing['give'];
   moves?: Move[];
+  /** That it was done, and when. A field of its own, so that a plan from a device that had not heard of it cannot take it back: see `standsAs`. Only the store writes it. */
+  did?: When;
+  /** How many minutes it was given after it had been made, 0 for none: also of its own, or a longer dentist would undo one that was moved elsewhere. */
+  lasts?: number;
   told?: { to: Id; text: string }[];  // the exact words a helper or a person was given. [] = nothing was told; absent = unknown
   instead?: Id;                  // the happening that pushed it, or that was chosen over it
+  reply?: Record<string, unknown>;  // said: what was answered, as it was shown. An answer opened again later says what it said then
+  /** said: what left for it, from each device, and what came back. See taken.ts. */
+  [sent: `sent_${string}`]: unknown;
   effects: Effect[];
 }
 
@@ -108,20 +133,65 @@ export interface Ask { of: 'count' | 'sum' | 'level'; thing: Id; per: 'day' | 'w
 export const MINE = new Set(['parent', 'page', 'always', 'takesSpare']);
 
 /** Fields that hold a person's own words. When two devices wrote different ones, both are kept (R1); every other field is last writer wins. */
-export const WORDS = new Set(['name', 'text', 'told']);
+/** `locked` is what a person sealed: nobody can compare two of them without the lock, so two that were sealed apart both stand until the person has chosen. */
+export const WORDS = new Set(['name', 'text', 'told', 'locked']);
+/** A field that a later version adds for a person's own words has a name that ends in `Words`. So the first release merges it the same way, and two devices never differ over it. */
+export const isWords = (f: string): boolean => WORDS.has(f) || f.endsWith('Words');
 
 /** What the language model may hand the core. It names things; it never does arithmetic or picks a slot. */
 export interface Proposal {
   label: string;
-  add?: { name: string; when?: When; minutes?: number; travel?: number; spend?: number; into?: Id; from?: Id; windows?: Window[]; allDay?: true }[];
+  add?: { name: string; when?: When; minutes?: number; travel?: number; spend?: number; unit?: Unit; into?: Id;   // unit: the currency of `spend` and `earn`, when it is not rupees
+    from?: Id; windows?: Window[]; allDay?: true; earn?: { n: number; fund: Id; from?: Id } }[];                   // earn: money it would bring, and the fund that is for
   move?: { id: Id; to: When }[];
   drop?: Id[];                   // planned happenings that will not happen
   deposit?: { id: Id; n: number }[];   // [] = take it from no fund
   trip?: { zone: string; from: Day; to: Day };
 }
 
+type Check = (v: unknown) => boolean;
+const str: Check = (v) => typeof v === 'string', num: Check = (v) => Number.isFinite(v), day: Check = (v) => { if (typeof v !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v)) return false; if (v[8] < '3' && (v[8] !== '2' || v[9] !== '9')) return true; const t = Date.parse(v); return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === v; };
+const clock: Check = (v) => typeof v === 'string' && /^([01]\d|2[0-4]):[0-5]\d$/.test(v), wall: Check = (v) => typeof v === 'string' && v[10] === 'T' && day(v.slice(0, 10)) && clock(v.slice(11, 16));
+const list = (of: Check): Check => (v) => Array.isArray(v) && v.every(of);
+/** `must` are there, `may` can be left out. A field this version does not know says nothing against a record. Every record is looked at each time the app starts, so these are plain loops. */
+const like = (must: Record<string, Check>, may: Record<string, Check> = {}): Check => {
+  const m = Object.keys(must), mf = Object.values(must), n = Object.keys(may), nf = Object.values(may);
+  return (v) => {
+    if (!v || typeof v !== 'object') return false; const o = v as Record<string, unknown>;
+    for (let i = 0; i < m.length; i++) if (!mf[i](o[m[i]])) return false;
+    for (let i = 0; i < n.length; i++) { const x = o[n[i]]; if (x !== undefined && !nf[i](x)) return false; }
+    return true;
+  };
+};
+const when = like({ day }, { start: wall, minutes: num, zone: str }), effects = list(like({ thing: str, kind: str }, { n: num, unit: str })), base = { format: num, from: list(like({ id: str })), made: wall, with: str, about: str };
+const aThing = like({ id: str, role: str, name: str }, { ...base, text: str, parent: str, state: str, closed: wall, due: like({ day }, { at: clock }), minutes: num, guessed: list(str), leastMinutes: num, does: effects, members: list(str), serves: str, replaces: str, ends: list(str),
+  needs: like({}, { windows: list(like({ from: clock, to: clock }, { on: list(num) })), notBefore: wall, after: str, place: str }), rule: like({ freq: (v) => v === 'day' || v === 'week' || v === 'month', from: day }, { every: (v) => num(v) && (v as number) >= 1, on: list(num), monthDay: num, until: day, at: clock, minutes: num }),
+  line: like({ unit: str, shape: str }, { start: num }), target: like({ value: num, by: day, since: day }, { start: num }), ask: like({ of: str, thing: str, per: str }), file: like({ type: str, size: num }), question: like({ kind: str, ways: list(like({ label: str })) }, { expires: wall, guess: str }) });
+const aHappening = like({ id: str, act: str, state: str, when, effects }, { ...base, thing: str, slot: day, text: str, instead: str, moves: list(like({ from: when, at: wall })), did: when, lasts: num, told: list(like({ to: str, text: str })), reply: like({}) });
+/** The newest `format` this version understands. */
+export const FORMAT = 1;
+/** A newer Vidura wrote it, and says that this one would misread it. It is kept as it is until this one is updated. */
+export const tooNew = (r: Rec): boolean => typeof r.format === 'number' && r.format > FORMAT;
+/** Can this record be read at all? A newer version, a bad paper or half a transfer can leave one that is not the shape every page relies on. */
+export const sound = (r: Rec): boolean => !tooNew(r) && (isThing(r) ? aThing(r) : aHappening(r));
+
+const alike = (a: When | undefined, b: When | undefined): boolean => a?.day === b?.day && a?.start === b?.start && a?.zone === b?.zone;
+/** What a happening says, from what was written on it. Two devices may have written before they met: one that it was done, or how long it is, the other that it is moved. What was done was done, whatever anybody planned. */
+export function standsAs(r: Rec): Rec {
+  if (isThing(r) || (r.did === undefined && r.lasts === undefined)) return r;
+  const { minutes, ...at } = r.when ?? {}, long = num(r.lasts) ? r.lasts || undefined : minutes, mine = when(r.did) ? r.did! : undefined, now = mine ?? (r.lasts === undefined ? r.when : { ...at, ...(long ? { minutes: long } : {}) } as When);
+  return (mine && r.state !== 'done') || (now && (!alike(now, r.when) || now.minutes !== minutes)) ? { ...r, ...(mine ? { state: 'done' as const } : {}), when: now } : r;
+}
+/** How that is written: `next` as somebody wants it to be, `was` as it lies there. Only what they changed. */
+export function writtenAs(next: Rec, was: Rec | undefined): Rec {
+  if (isThing(next) || next.act !== 'do') return next;
+  const { did: _, lasts: __, ...r } = next, old = was && !isThing(was) ? was : undefined, seen = old && standsAs(old) as Happening, same = alike(r.when, seen?.when), long = r.when?.minutes !== seen?.when?.minutes;
+  return { ...r, when: old && same ? old.when : r.when, ...(old && long ? { lasts: r.when.minutes ?? 0 } : old?.lasts === undefined ? {} : { lasts: old.lasts }), ...(r.state === 'done' ? { did: r.when } : {}) };
+}
+
 /** The rules a single record must keep. Returns what is wrong, in words. */
-export function wrong(r: Rec, get: (id: Id) => Rec | undefined): string[] {
+/** `latest`: the last day on which something can have happened: today, and one more for time zones. */
+export function wrong(r: Rec, get: (id: Id) => Rec | undefined, latest?: Day): string[] {
   const out: string[] = [];
   // A shared record may point only at what its readers can also see: people, and records with the same audience.
   if (r.with) for (const id of [...(isThing(r) ? [] : [r.thing, r.instead, ...r.effects.map((e) => e.thing)]), r.copyOf]) { const t = id && get(id); if (t && !(isThing(t) && ['person', 'group', 'helper'].includes(t.role)) && t.with !== r.with) out.push(`shared, but points at ${id}, which the others cannot see`); }
@@ -140,6 +210,7 @@ export function wrong(r: Rec, get: (id: Id) => Rec | undefined): string[] {
     }
     return out;
   }
+  if (latest && r.state === 'done' && r.when.day > latest) out.push('it is done on a day that has not come');
   const sums = new Map<Unit, { net: number; into: number; serves: Map<Id, number> }>();
   for (const e of r.effects) {
     if (e.n !== undefined && !Number.isInteger(e.n)) out.push(`effect on ${e.thing} is not a whole number`);

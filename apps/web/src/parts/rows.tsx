@@ -1,0 +1,138 @@
+// Rows: a time or a name at the left, words, and one detail at the right.
+import type { Row, Strip as StripShape } from '@vidura/engine';
+import type { ComponentChildren } from 'preact';
+import { signal } from '@preact/signals';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { COPY } from '../copy.ts';
+import { run } from '../engine.ts';
+import { opens } from '../screens/left.ts';
+import { Chevron, Tick } from './icons.tsx';
+import { To } from './link.tsx';
+import { announce } from './announce.tsx';
+import { Button, Hidden, useRefused } from './words.tsx';
+
+const Name = ({ row }: { row: Row }) => (
+  <span class={row.strong ? 'name strong' : 'name'} dir="auto">
+    {row.name}{row.note && <span class="note">{row.note}</span>}
+  </span>
+);
+/** What a row's link does and says, where that is more than going there. */
+type Pressed = { open?: () => void; onKeyDown?: (e: KeyboardEvent) => void; 'aria-current'?: 'page' };
+const inside = (row: Row, children: ComponentChildren, more: Pressed = {}) => (row.go ? <To place={row.go} class="row-in" {...more}>{children}</To> : <div class="row-in">{children}</div>);
+
+/** What was marked last on this page: its Undo stands where its control stood, also when the row has moved to what is done. `tall`: and takes the room it took, or a page at its end would slide away under the finger. */
+const last = signal<{ id: string; change?: string; focus?: boolean; inMain?: boolean; line?: string; tall?: number; waits?: true }>();
+/** What the engine said of it, where a page has room for a line. */
+export const MarkSaid = () => (last.value?.line ? <p class="undone">{last.value.line}</p> : null);
+export const useMarks = (page: string) => useEffect(() => () => { last.value = undefined; }, [page]);
+const marking = (row: Row): boolean => row.tick === 'open' || !!row.mark || (last.value?.id === row.id && (!!last.value.change || !!last.value.waits));
+
+/** Which tablet and which hour a press is about, in full. Two buttons that only say "Taken" cannot be told apart. */
+const markOf = (row: Row): string => `${row.mark}: ${[row.name, [row.note, row.time?.from].filter(Boolean).join(' ')].filter(Boolean).join(', ')}`;
+/** What a row about a medicine carries: its words are drawn as plainly as any on the page (look/parts.css). */
+export const aboutDose = (x: { dose?: true } | undefined): string => (x?.dose ? ' about-dose' : '');
+
+/** Marks one row where it stands: "Taken" and its name for a tablet, the ring of Tasks for the rest. It is never part of the row's link. */
+function Mark({ row }: { row: Row }) {
+  const box = useRef<HTMLSpanElement>(null), refused = useRefused(), busy = useRef(false), own = last.value?.id === row.id ? last.value : undefined, change = own?.change;
+  // The pressed control is gone, so the focus goes to what took its place, and a keyboard or a screen reader does not begin again at the top. A picture drawn before the answer came is left alone: its control goes.
+  useEffect(() => { const now = last.peek(); if (now?.id !== row.id || !now.focus || now.change !== change || !box.current?.firstChild || !!box.current.closest('main') !== now.inMain) return; now.focus = false; if (!document.activeElement?.matches('textarea, input:not([type=checkbox])')) box.current?.querySelector<HTMLElement>('button, input')?.focus({ preventScroll: true }); });
+  const press = async (what: Parameters<typeof run>[0], said: string, undo: boolean) => {
+    if (busy.current) return; busy.current = true;
+    const inMain = !!box.current?.closest('main'), before = last.peek(), tall = box.current?.offsetHeight; last.value = { ...(before?.id === row.id ? before : { id: row.id }), ...(tall ? { tall } : {}), waits: true };   // the row may be drawn as done before its Undo is known, and must not shrink between the two
+    const d = await run(what); busy.current = false;     // on a laptop the same row may stand beside the page as well
+    if (!d.ok) { if (last.peek()?.id === row.id) last.value = before; refused.told(d); return; }
+    refused.clear(); last.value = { id: row.id, focus: true, inMain, ...(tall ? { tall } : {}), ...(undo && d.change ? { change: d.change } : {}), ...(undo && d.line ? { line: d.line } : {}) }; announce(d.line ?? said);
+  };
+  const mark = (done: boolean) => void press({ do: 'tick', id: row.id, done }, `${row.name}: ${done ? (row.mark ? COPY.taken : COPY.done) : COPY.undone}`, done);
+  return (
+    <span class="mark" ref={box} style={(change || own?.waits) && own?.tall ? { minHeight: `${own.tall}px` } : undefined}>
+      {change ? <Button key="undo" look="text" aria-label={`${COPY.undo}: ${row.name}`} onClick={() => void press({ do: 'undo', change }, COPY.undone, false)}>{COPY.undo}</Button>
+        : row.mark ? <Button key="mark" small look={row.tick === 'open' && row.tone !== 'plan' ? 'plain' : 'text'} onClick={() => mark(row.tick === 'open')}>{markOf(row)}</Button>
+        : row.tick === 'open' && <label key="ring" class="ring"><input type="checkbox" checked={false} aria-label={`Done: ${row.name}`} onChange={() => mark(true)} /><i /></label>}
+      {refused.line}
+    </span>
+  );
+}
+
+/** A row of the day. `when` stands in the time's place for a thing with a day and no hour. */
+export const DayRow = ({ row, when, marks }: { row: Row; when?: string; marks?: boolean }) => (
+  <li class={`row day-row tone-${row.tone ?? 'plain'}${row.time ? '' : ' no-hour'}${marks && marking(row) ? ' marks' : ''}${aboutDose(row)}`}>
+    {inside(row, <>
+      <span class="time">{row.time ? row.time.from : when}</span>
+      <Name row={row} />
+      {row.right && <span class="right">{row.right}</span>}
+      {row.tone === 'done' && !(marks && marking(row)) && <span class="tick"><Tick /><Hidden>{COPY.done}</Hidden></span>}
+    </>)}
+    {marks && marking(row) && <Mark row={row} />}
+  </li>
+);
+
+/** Where the person is in the day. A heading, so a screen reader reaches it in one step. */
+export const NowRow = ({ at }: { at: string }) => (
+  <li class="now" data-now>
+    <h2 class="hidden">Now, {at}</h2>
+    <span class="time" aria-hidden="true">{at}</span><i /><span aria-hidden="true">{COPY.now}</span>
+  </li>
+);
+
+/** Sleep closes the day at both ends. */
+export function SleepBand({ parts, known = true, go }: { parts: (string | undefined)[]; known?: boolean; go?: Row['go'] }) {
+  const words = parts.filter(Boolean).map((p) => <span key={p}>{p}</span>);
+  const look = known ? 'band' : 'band unknown';
+  return go ? <To place={go} class={look}>{words}</To> : <div class={look}>{words}</div>;
+}
+
+export const Strip = ({ strip }: { strip: StripShape }) => (
+  <span class="strip" role="img" aria-label={strip.spoken}>{strip.parts.map((p, i) => <i key={i} class={`part-${p.kind}`} style={{ flexGrow: p.share }} />)}</span>
+);
+
+/** A day ahead, as a bar. */
+export const StripRow = ({ row, ...pressed }: { row: Row & { strip: StripShape } } & Pressed) => (
+  <li class={`row strip-row${pressed['aria-current'] ? ' chosen' : ''}`} data-day={row.id}>
+    {inside(row, <>
+      <span class="time">{row.name}</span>
+      <span class="strip-in"><Strip strip={row.strip} />{row.note && <span class="note one-line">{row.note}</span>}</span>
+      <Chevron />
+    </>, pressed)}
+  </li>
+);
+
+/** The plain list row: a name, a second line, a value, and an arrow if it opens. */
+export const ListRow = ({ row, lead }: { row: Row; lead?: ComponentChildren }) => (
+  <li class={`row list-row tone-${row.tone ?? 'plain'}${aboutDose(row)}`}>
+    {inside(row, <>
+      {(lead ?? row.lead ?? row.time?.from) && <span class="lead">{lead ?? row.lead ?? row.time?.from}</span>}
+      <Name row={row} />
+      {row.right && <span class="right">{row.right}</span>}
+      {opens(row.go) && <Chevron />}
+    </>)}
+  </li>
+);
+export const Rows = ({ children, label, look }: { children: ComponentChildren; label?: string; look?: 'ruled' | 'card' }) => <ul role="list" class={`rows ${look ?? 'ruled'}`} aria-label={label}>{children}</ul>;
+
+/** A task: a real checkbox, then its name, then its day. The ring follows the finger at once. If the engine says no, it goes back to what the records say. */
+export function TaskRow({ row, onTick }: { row: Row; onTick?: (id: string) => void }) {
+  const [asked, ask] = useState<boolean>(), done = asked ?? row.tick === 'done';
+  const tick = (to: boolean) => { ask(to); const back = () => { ask(undefined); }; run({ do: 'tick', id: row.id, done: to }).then(back, back); };
+  return (
+    <li class={`row task-row tone-${row.tone ?? 'plain'}${done ? ' ticked' : ''}${row.tick ? '' : ' held-row'}${aboutDose(row)}`}>
+      {row.tick
+        ? <label class="ring"><input type="checkbox" checked={done} aria-label={`Done: ${row.name}`} onChange={(e) => { onTick?.(row.id); tick(e.currentTarget.checked); }} /><i>{done && <Tick />}</i></label>
+        : <span class="ring held"><i /></span>}
+      {inside(row, <><Name row={row} />{row.right && <span class="right">{row.right}</span>}</>)}
+    </li>
+  );
+}
+
+export const GroupHead = ({ name, kind, go }: { name: string; kind?: string; go?: Row['go'] }) => (
+  <div class="group-head"><h2>{go ? <To place={go}>{name}</To> : name}</h2>{kind && <span>{kind}</span>}</div>
+);
+
+/** What is known about a thing: a label and a value, one under the other. */
+export const Facts = ({ facts, source }: { facts: { label: string; value: string }[]; source?: ComponentChildren }) => (
+  <section class="card facts">
+    <dl>{facts.map((f) => <div key={f.label}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl>
+    {source && <p class="note">{source}</p>}
+  </section>
+);

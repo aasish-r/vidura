@@ -1,0 +1,43 @@
+// Tests of the Kotlin tests: breaks one rule at a time and expects them to fail. In CI. `node apps/android/breaks.mjs`
+import { spawnSync } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const here = import.meta.dirname, code = join(here, 'app/src/main/java/day/vidura/app');
+const BREAKS = [
+  ['an answer does not end the second ring', 'Rings.kt', 'it.id !in shown && it.key !in done', 'it.id !in shown'],
+  ['a ring is shown again', 'Rings.kt', 'it.id !in shown && it.key !in done', 'it.key !in done'],
+  ['a new agenda forgets an answer nobody has filed', 'Rings.kt', 'answers.filterValues { !it.filed }', 'emptyMap()'],
+  ['a ring that is too late still comes', 'Rings.kt', 'it.at <= now && now < it.until', 'it.at <= now'],
+  ['a missing word becomes "null"', 'Rings.kt', 'if (isNull(name)) null else getString(name)', 'opt(name).toString()'],
+  ['"Later" settles the tablet', 'Rings.kt', 'if (closes) this else answered(fact, key, button, now)', 'answered(fact, key, button, now)'],
+  ['the rings of an answer that nobody gave come', 'Rings.kt', ' && awake(it) }', ' }'],
+  ['an answer on a locked phone wakes no ring', 'Rings.kt', 'r.after == "${it.key}/${it.button}"', 'r.after == ""'],
+  ['the microphone goes quiet without a word', 'Speech.kt', 'if (asked) "" else "failed"', '""'],
+  ['a chosen language is lost when the app is closed at once', 'Speech.kt', 'return kept.commit()', 'kept.apply(); return true'],
+  ['nonsense that looks right: the second language is listened for in the place of the first', 'Speech.kt', 'among(wanted.take(1), all).isEmpty() -> "other"', 'false -> "other"'],
+  ['another language is listened for in the place of a missing one', 'Speech.kt', '}.distinct()', '}.distinct().ifEmpty { has.take(1) }'],
+  ['a link of another host opens the app', 'Guard.kt', ' && l.host == BuildConfig.HOST', ''],
+  ['a link to any place opens the app', 'Guard.kt', ' && l.path in setOf("/i", "/link")', ''],
+  ['a locked fact opens under another name', 'Envelope.kt', '; updateAAD(name.toByteArray())', ''],
+];
+// --lines: only whether each line to break is still there. No file is changed and nothing is built (npm run lines).
+if (process.argv[2] === '--lines') {
+  const gone = BREAKS.filter(([, file, from]) => !readFileSync(join(code, file), 'utf8').includes(from)); for (const [what, file] of gone) process.stdout.write(`STALE   ${what}: ${file} no longer holds what it breaks\n`);
+  process.stdout.write(gone.length ? `${gone.length} of ${BREAKS.length} prove nothing\n` : `All ${BREAKS.length} of the Android app are there\n`); process.exit(gone.length ? 1 : 0);
+}
+const run = () => spawnSync('./gradlew', ['testDebugUnitTest', '--console=plain', '-q'], { cwd: here, encoding: 'utf8' });
+const say = (s) => process.stdout.write(`${s}\n`);
+const first = run();
+if (first.status) { say(`The tests fail before anything is broken.\n${(first.stdout + first.stderr).slice(-3000)}`); process.exit(1); }
+let missed = 0;
+for (const [what, file, from, to] of BREAKS) {
+  const path = join(code, file), whole = readFileSync(path, 'utf8');
+  if (!whole.includes(from)) { missed++; say(`STALE    ${what}: ${file} no longer holds what it breaks`); continue; }     // red at the end, and the ones after it are tried all the same
+  if (!whole.includes(from)) { missed++; say(`STALE    ${what}: ${file} no longer holds that line`); continue; }   // the others are tried all the same
+  writeFileSync(path, whole.replaceAll(from, to)); const r = run(); writeFileSync(path, whole);
+  const caught = r.status !== 0 && /tests? completed, \d+ failed/.test(r.stdout + r.stderr);   // it must be a test that fails, and not the build
+  if (!caught) { missed++; say((r.stdout + r.stderr).slice(0, 800)); }
+  say(`${caught ? 'noticed' : 'MISSED '}  ${what}`);
+}
+process.exit(missed ? 1 : 0);

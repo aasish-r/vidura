@@ -1,0 +1,155 @@
+name: Web app
+run-name: "Web app${{ inputs.only && inputs.only != 'all' && format(', only {0}', inputs.only) || '' }}"
+on:
+  push:
+    branches: [main, build/first, build/ui]          # where work is joined. A team tests on its own machine (docs/testing.md) and starts this by hand when it needs it
+    paths: ['.github/actions/**', 'apps/web/**', 'apps/front/**', 'packages/**', 'workers/**', 'docs/design/tokens.json', '.github/workflows/web.yml', 'package-lock.json']
+  workflow_dispatch:
+    inputs:
+      sealed: { description: 'Sealed facts, twenty times over', type: boolean, default: false }
+      only: { description: 'One part and not all ten machines. The name of the run says so, and it does not count as the whole', type: choice, options: [all, speed, world, pictures, breaks], default: all }
+permissions: { contents: read }
+# A newer push stops the run of the one before, but not where work is joined: every team waits for that answer, and it was cut off four times out of seven.
+concurrency: { group: "web-${{ github.ref }}${{ inputs.only != 'all' && inputs.only || '' }}", cancel-in-progress: "${{ github.ref != 'refs/heads/build/first' && github.ref != 'refs/heads/build/ui' }}" }
+jobs:
+  # Each browser on a machine of its own.
+  pictures:
+    if: ${{ !inputs.only || inputs.only == 'all' || inputs.only == 'pictures' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy: { fail-fast: false, matrix: { browser: [chromium, webkit], half: [1, 2] } }
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/packages
+      - run: node apps/web/tools/colours.ts
+      - name: Build with the page of parts
+        working-directory: apps/web
+        run: npx vite build --mode pictures
+      - uses: ./.github/actions/browsers
+        with: { names: '${{ matrix.browser }}' }
+        timeout-minutes: 17
+      - name: Pictures, behaviour and accessibility
+        working-directory: apps/web
+        run: npm run pictures -- --project '${{ matrix.browser }}-*' --shard '${{ matrix.half }}/2'
+      # Last, and red all the same: before the pictures it kept all four machines from taking any (three runs on 23 December).
+      - name: Weigh the first screen
+        if: ${{ !cancelled() && matrix.half == 1 }}
+        working-directory: apps/web
+        run: npx vite build && npm run size
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        if: ${{ !cancelled() }}
+        with: { name: 'pictures-${{ matrix.browser }}-${{ matrix.half }}', path: apps/web/pictures, retention-days: 3, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        if: failure()
+        with: { name: 'traces-${{ matrix.browser }}-${{ matrix.half }}', path: apps/web/test-results, retention-days: 7, if-no-files-found: ignore }
+  # Both browsers' pictures together, and beside the drawn ones, also when a test was red.
+  sheets:
+    if: ${{ !cancelled() && (!inputs.only || inputs.only == 'all' || inputs.only == 'pictures') }}
+    needs: pictures
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/packages
+      - uses: ./.github/actions/browsers
+        with: { names: 'chromium' }
+        timeout-minutes: 17
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with: { pattern: 'pictures-*', path: apps/web/pictures, merge-multiple: true }
+      - run: node e2e/sheet.mjs
+        working-directory: apps/web
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with: { name: pictures, path: apps/web/pictures, retention-days: 14 }
+  # A life of 50,000 records on a slowed processor: opening, a tick, the first sentence, and what the engine holds. Alone on its machine.
+  speed:
+    if: ${{ !inputs.only || inputs.only == 'all' || inputs.only == 'speed' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs: { slow: '${{ steps.measure.outputs.slow }}' }
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/packages
+      - run: npx vite build --mode pictures
+        working-directory: apps/web
+      - uses: ./.github/actions/browsers
+        with: { names: 'chromium webkit' }
+        timeout-minutes: 17
+      - run: npm run speed
+        id: measure
+        working-directory: apps/web
+        env: { ANOTHER: 'yes', BOTH_WAYS: "${{ (github.ref_name == 'main' || github.ref_name == 'build/first') && 'yes' || 'no' }}" }
+  # The first machine was too slow to judge a figure over its limit. So another one measures, at once and with the same limits, and its word counts: too slow as well is red.
+  speed-again:
+    needs: speed
+    if: needs.speed.outputs.slow == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/packages
+      - run: npx vite build --mode pictures
+        working-directory: apps/web
+      - uses: ./.github/actions/browsers
+        with: { names: 'chromium webkit' }
+        timeout-minutes: 17
+      - run: npm run speed
+        working-directory: apps/web
+        env: { BOTH_WAYS: "${{ (github.ref_name == 'main' || github.ref_name == 'build/first') && 'yes' || 'no' }}" }
+  # Breaks one rule at a time and expects its test to fail.
+  breaks:
+    if: ${{ !inputs.only || inputs.only == 'all' || inputs.only == 'breaks' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy: { fail-fast: false, matrix: { include: [{ place: usual, share: 0/2 }, { place: usual, share: 1/2 }, { place: world, share: 0/2 }, { place: world, share: 1/2 }] } }
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/packages
+      - uses: ./.github/actions/browsers
+        with: { names: 'chromium' }
+        timeout-minutes: 17
+      - run: node e2e/breaks.mjs ${{ matrix.place }}
+        env: { SHARE: '${{ matrix.share }}' }
+        working-directory: apps/web
+  # The whole way, from an invite to a lost phone, against our own server in Cloudflare's local runtime.
+  world:
+    if: ${{ !inputs.only || inputs.only == 'all' || inputs.only == 'world' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/packages
+      - uses: ./.github/actions/browsers
+        with: { names: 'chromium webkit' }
+        timeout-minutes: 17
+      - run: npx vite build && npm run world
+        working-directory: apps/web
+      - name: Nothing from outside runs or is reached, on the page as Pages serves it
+        run: npm run build -w @vidura/web && npm run build -w @vidura/front && node apps/front/test/outside.mjs chromium webkit
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        if: failure()
+        with: { name: world-traces, path: apps/web/test-results, retention-days: 7, if-no-files-found: ignore }
+  # Sealed facts, twenty times over: when asked for by hand, or in the commit message. Five servers of their own, because each look through
+  # everything a server keeps takes longer the more tests it has seen.
+  sealed:
+    if: inputs.sealed || contains(github.event.head_commit.message, '[sealed twenty times]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy: { fail-fast: false, matrix: { share: [1, 2, 3, 4, 5] } }
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/packages
+      - uses: ./.github/actions/browsers
+        with: { names: 'chromium' }
+        timeout-minutes: 17
+      - run: npx vite build && npm run world -- --project chromium -g sealed --repeat-each 4
+        working-directory: apps/web
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        if: failure()
+        with: { name: 'sealed-traces-${{ matrix.share }}', path: apps/web/test-results, retention-days: 7, if-no-files-found: ignore }

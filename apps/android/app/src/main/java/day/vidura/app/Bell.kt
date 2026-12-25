@@ -1,0 +1,117 @@
+package day.vidura.app
+
+import android.app.AlarmManager
+import android.app.KeyguardManager
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import org.json.JSONObject
+import java.io.File
+
+/**
+ * Rings what the core wrote, when it said. Android keeps only two alarms for us, the next exact one and the next of the rest: when one
+ * goes off, the one after it is set. Everything here also works before the first unlock after a restart, so it stays in the storage and
+ * under the key that are there by then. That storage holds the words of the reminders and nothing else.
+ */
+object Bell {
+    private const val TAG_ID = 1
+    private fun file(ctx: Context) = File(ctx.createDeviceProtectedStorageContext().filesDir, "agenda")
+    private fun notes(ctx: Context) = ctx.getSystemService(NotificationManager::class.java)
+
+    /** An agenda that cannot be read is an empty one. The core writes it anew each time the app opens. */
+    private fun read(ctx: Context): Rings = runCatching { Rings.of(String(Locks.unlock(Locks.Name.AGENDA, file(ctx).readBytes()))) }.getOrDefault(Rings())
+    private fun write(ctx: Context, r: Rings) = file(ctx).writeWhole(Locks.lock(Locks.Name.AGENDA, r.json().toByteArray()))
+
+    /** The core's agenda, whole. */
+    @Synchronized
+    fun set(ctx: Context, agenda: JSONObject) {
+        write(ctx, read(ctx).replaced(Rings.entries(agenda.getJSONArray("entries")), System.currentTimeMillis()))
+        for (key in agenda.getJSONArray("over").strings()) notes(ctx).cancel(key, TAG_ID)
+        ring(ctx)
+    }
+
+    /** Shows what is due and sets the next alarms. Safe to call at any time and as often as you like: a ring is shown once. */
+    @Synchronized
+    fun ring(ctx: Context) {
+        val now = System.currentTimeMillis(); val rings = read(ctx)
+        // The next alarm first. Should showing one fail, the ones after it still come.
+        arm(ctx, rings, now)
+        val due = rings.due(now)
+        if (due.isEmpty() || !notes(ctx).areNotificationsEnabled()) return
+        channels(ctx)
+        for (r in due) notes(ctx).notify(r.key, TAG_ID, notification(ctx, r))
+        write(ctx, rings.shown(due))
+    }
+
+    /** A button was pressed. The answer goes to the inbox first; if that fails the ring stays where it is, to be pressed again. */
+    @Synchronized
+    fun answer(ctx: Context, entry: String, key: String, button: String, closes: Boolean) {
+        val about = key.takeUnless { it.startsWith("#") }
+        val fact = Inbox.fact("reminder", "answered", JSONObject().put("entry", entry).put("about", about).put("button", button), id = "reminder:$key@${System.currentTimeMillis()}")
+        if (!closes) Inbox.add(ctx, fact)
+        val rings = read(ctx).pressed(fact.getString("id"), key, closes, button, System.currentTimeMillis())
+        write(ctx, rings)
+        notes(ctx).cancel(key, TAG_ID)
+        arm(ctx, rings, System.currentTimeMillis())
+    }
+
+    /** The core has these answers on disk. */
+    @Synchronized
+    fun filed(ctx: Context, facts: Set<String>) { read(ctx).let { if (it.answers.keys.any(facts::contains)) write(ctx, it.filed(facts)) } }
+
+    fun mayBeExact(ctx: Context) = ctx.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
+
+    private fun arm(ctx: Context, rings: Rings, now: Long) {
+        val alarms = ctx.getSystemService(AlarmManager::class.java)
+        for (exact in listOf(true, false)) {
+            val wake = PendingIntent.getBroadcast(ctx, if (exact) 1 else 2, Intent(ctx, RingReceiver::class.java).setAction(RING), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            val at = rings.next(now, exact)
+            when {
+                at == null -> alarms.cancel(wake)
+                exact && alarms.canScheduleExactAlarms() -> alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, wake)
+                else -> alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, wake)
+            }
+        }
+    }
+
+    private fun channel(r: Ring) = if (r.exact) "exact" else "rest"
+    private fun channels(ctx: Context) = notes(ctx).createNotificationChannels(listOf(
+        NotificationChannel("exact", ctx.getString(R.string.channel_exact), NotificationManager.IMPORTANCE_HIGH),
+        NotificationChannel("rest", ctx.getString(R.string.channel_rest), NotificationManager.IMPORTANCE_DEFAULT),
+    ))
+
+    private fun notification(ctx: Context, r: Ring): Notification {
+        fun base(text: String, buttons: List<Ring.Button>) = Notification.Builder(ctx, channel(r)).setSmallIcon(R.drawable.ic_mark).setColor(ctx.getColor(R.color.now))
+            .setContentTitle(r.title).setContentText(text).setStyle(Notification.BigTextStyle().bigText(text)).setWhen(r.at).setShowWhen(true)
+            .setCategory(Notification.CATEGORY_REMINDER).setAutoCancel(true).setContentIntent(Opening.reminder(ctx, r))
+            .apply { for (b in buttons) addAction(action(ctx, r, b)) }
+        val locked = base(r.locked, r.buttons.filter { it.whileLocked }).build()
+        // Rung on a locked phone, it holds only the words for a locked screen. The rest would have to be hidden, and this way there is nothing to hide.
+        if (ctx.getSystemService(KeyguardManager::class.java).isDeviceLocked) return locked
+        return base(r.body ?: r.locked, r.buttons).setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(locked).build()
+    }
+
+    private fun action(ctx: Context, r: Ring, b: Ring.Button): Notification.Action {
+        // The address makes each button its own. Android would otherwise hand all of them the last one's extras.
+        val press = Intent(ctx, RingReceiver::class.java).setAction(PRESS).setData(Uri.fromParts("ring", r.id, b.key))
+            .putExtra("entry", r.id).putExtra("key", r.key).putExtra("button", b.key).putExtra("closes", b.closes)
+        return Notification.Action.Builder(null, b.label, PendingIntent.getBroadcast(ctx, 0, press, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+            .setAuthenticationRequired(!b.whileLocked).build()
+    }
+
+    const val RING = "day.vidura.app.RING"
+    const val PRESS = "day.vidura.app.PRESS"
+}
+
+/** An alarm went off, a button was pressed, the phone started or the app was updated. Alarms do not live through the last two. */
+class RingReceiver : BroadcastReceiver() {
+    override fun onReceive(ctx: Context, intent: Intent) {
+        if (intent.action == Bell.PRESS) Bell.answer(ctx, intent.getStringExtra("entry") ?: return, intent.getStringExtra("key") ?: return, intent.getStringExtra("button") ?: return, intent.getBooleanExtra("closes", false))
+        else Bell.ring(ctx)
+    }
+}

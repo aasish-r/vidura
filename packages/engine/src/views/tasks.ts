@@ -1,13 +1,20 @@
-import type { FutureCard, Go, Line, Row, Text } from '../api.ts';
+import type { Asks, FutureCard, Go, Line, Row, Text } from '../api.ts';
 
 export interface TaskViews {
   tasks: { in: { side: 'work' | 'personal' }; out: { counts: { work: number; personal: number }; line?: Line; groups: { id: string; name: Text; kind?: Text; go?: Go; rows: Row[] }[] } };
   task: { in: { id: string }; out: {
-    title: Text; done: boolean; notes: { text: Text; tone?: 'attention' }[]; line?: Line;
+    title: Text; dose?: true; done: boolean; notes: { text: Text; tone?: 'attention' }[]; line?: Line;
     facts: { label: Text; value: Text; field?: string; raw?: unknown }[];         // field: may be edited with `edit`
     source?: { text: Text; go?: Go }; thread: { who: Text; when: Text; text: Text }[];
-    buttons: { key: 'done' | 'not-today' | 'place' | 'reopen'; label: Text }[];
+    buttons: { key: 'done' | 'early' | 'not-today' | 'place' | 'reopen'; label: Text; of?: string }[];   // of: that very dose, so that a press never means another one than the button named
+    stop?: Text; ended?: true;       // stop: it repeats, and may end here. ended: it was stopped, and nothing can be done with it any more but Undo
   } };
   /** Waiting on you: what needs an answer, and nothing else. */
-  bell: { in: Record<string, never>; out: { line: Line; questions: { id: string; title: Text; futures: FutureCard[]; guess?: Text }[]; tasks: Row[] } };
+  bell: { in: Record<string, never>; out: { notice?: { text: Text; go: Go }; line: Line; tasks: Row[];
+    /** Who can open the records changed: one row for each who came or went, for two weeks. */
+    told?: { rows: Row[]; foot: Text };
+    /** `decided` replaces the futures once it is answered: what was chosen, the opened guess, and perhaps an offer to stop asking (answered with `answer`). */
+    questions: { id: string; when?: Text; title: Text; futures: FutureCard[]; guess?: Text;
+      asks?: Asks;                                                 // a paper that waits: `title` says which, `asks` what is not known. No futures. Answered with the command `paper`
+      decided?: { change: string; guess?: { text: Text; right?: boolean[]; note?: Text }; offer?: { id: string; line: Line; options: { key: string; label: Text }[] } } }[] } };
 }

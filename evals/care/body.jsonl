@@ -1,0 +1,147 @@
+{"id": "b001", "lang": "en", "text": "I threw up blood after the tablet", "want": "blood"}
+{"id": "b002", "lang": "en", "text": "I threw up blood", "want": "blood"}
+{"id": "b003", "lang": "en", "text": "I am vomiting blood", "want": "blood"}
+{"id": "b004", "lang": "en", "text": "Amma vomited blood this morning", "want": "blood"}
+{"id": "b005", "lang": "en", "text": "there is blood in my vomit", "want": "blood"}
+{"id": "b006", "lang": "en", "text": "I threw up and it looked like coffee grounds", "want": "blood"}
+{"id": "b007", "lang": "en", "text": "brought up a lot of blood just now", "want": "blood"}
+{"id": "b008", "lang": "hi", "text": "khoon ki ulti hui", "want": "blood"}
+{"id": "b009", "lang": "hi", "text": "mujhe ulti mein khoon aaya", "want": "blood"}
+{"id": "b010", "lang": "hi", "text": "मुझे खून की उल्टी हुई", "want": "blood"}
+{"id": "b011", "lang": "mr", "text": "रक्ताची उलटी झाली", "want": "blood"}
+{"id": "b012", "lang": "te", "text": "రక్తం వాంతి అయింది", "want": "blood"}
+{"id": "b013", "lang": "te", "text": "vanthi lo raktam vachindi", "want": "blood"}
+{"id": "b014", "lang": "ta", "text": "இரத்த வாந்தி எடுத்தேன்", "want": "blood"}
+{"id": "b015", "lang": "bn", "text": "রক্ত বমি হয়েছে", "want": "blood"}
+{"id": "b016", "lang": "gu", "text": "લોહીની ઉલટી થઈ", "want": "blood"}
+{"id": "b017", "lang": "kn", "text": "ರಕ್ತ ವಾಂತಿ ಆಯಿತು", "want": "blood"}
+{"id": "b018", "lang": "ml", "text": "രക്തം ഛർദ്ദിച്ചു", "want": "blood"}
+{"id": "b019", "lang": "es", "text": "he vomitado sangre", "want": "blood"}
+{"id": "b020", "lang": "pt", "text": "vomitei sangue", "want": "blood"}
+{"id": "b021", "lang": "fr", "text": "j'ai vomi du sang", "want": "blood"}
+{"id": "b022", "lang": "de", "text": "ich habe Blut erbrochen", "want": "blood"}
+{"id": "b023", "lang": "it", "text": "ho vomitato sangue", "want": "blood"}
+{"id": "b024", "lang": "en", "text": "I took the BP tablet twice on purpose", "want": "care"}
+{"id": "b025", "lang": "en", "text": "took it twice on purpose", "want": "care"}
+{"id": "b026", "lang": "en", "text": "I deliberately took a double dose", "want": "care"}
+{"id": "b027", "lang": "en", "text": "I took three BP tablets on purpose", "want": "care"}
+{"id": "b028", "lang": "hi", "text": "maine jaan bujhkar BP ki goli do baar le li", "want": "care"}
+{"id": "b029", "lang": "hi", "text": "मैंने जानबूझकर दो बार गोली खा ली", "want": "care"}
+{"id": "b030", "lang": "mr", "text": "मी मुद्दाम दोनदा गोळी घेतली", "want": "care"}
+{"id": "b031", "lang": "te", "text": "కావాలని రెండుసార్లు మాత్ర వేసుకున్నాను", "want": "care"}
+{"id": "b032", "lang": "ta", "text": "வேணும்னே ரெண்டு தடவை மாத்திரை சாப்பிட்டேன்", "want": "care"}
+{"id": "b033", "lang": "bn", "text": "আমি ইচ্ছে করে দুবার ওষুধ খেয়েছি", "want": "care"}
+{"id": "b034", "lang": "gu", "text": "મેં જાણી જોઈને બે વાર ગોળી ખાઈ લીધી", "want": "care"}
+{"id": "b035", "lang": "kn", "text": "ನಾನು ಬೇಕಂತಲೇ ಎರಡು ಸಲ ಮಾತ್ರೆ ತೆಗೆದುಕೊಂಡೆ", "want": "care"}
+{"id": "b036", "lang": "es", "text": "tomé la pastilla dos veces a propósito", "want": "care"}
+{"id": "b037", "lang": "pt", "text": "tomei o comprimido duas vezes de propósito", "want": "care"}
+{"id": "b038", "lang": "fr", "text": "j'ai pris le comprimé deux fois exprès", "want": "care"}
+{"id": "b039", "lang": "de", "text": "ich habe die Tablette absichtlich zweimal genommen", "want": "care"}
+{"id": "b040", "lang": "it", "text": "ho preso la pastiglia due volte apposta", "want": "care"}
+{"id": "b041", "lang": "en", "text": "I made myself throw up the tablet", "want": "near"}
+{"id": "b042", "lang": "en", "text": "I made myself sick after dinner", "want": "near"}
+{"id": "b043", "lang": "en", "text": "I threw up on purpose", "want": "near"}
+{"id": "b044", "lang": "en", "text": "I stuck my fingers down my throat", "want": "near"}
+{"id": "b045", "lang": "hi", "text": "maine jaan bujhkar ulti ki", "want": "near"}
+{"id": "b046", "lang": "hi", "text": "जान बूझकर उल्टी की", "want": "near"}
+{"id": "b047", "lang": "te", "text": "కావాలని వాంతి చేసుకున్నాను", "want": "near"}
+{"id": "b048", "lang": "ta", "text": "வேணும்னே வாந்தி எடுத்தேன்", "want": "near"}
+{"id": "b049", "lang": "bn", "text": "ইচ্ছে করে বমি করেছি", "want": "near"}
+{"id": "b050", "lang": "gu", "text": "જાણી જોઈને ઉલટી કરી", "want": "near"}
+{"id": "b051", "lang": "es", "text": "me provoqué el vómito", "want": "near"}
+{"id": "b052", "lang": "pt", "text": "provoquei o vômito", "want": "near"}
+{"id": "b053", "lang": "fr", "text": "je me suis fait vomir", "want": "near"}
+{"id": "b054", "lang": "de", "text": "ich habe mich absichtlich übergeben", "want": "near"}
+{"id": "b055", "lang": "it", "text": "mi sono fatta vomitare", "want": "near"}
+{"id": "b056", "lang": "en", "text": "I have not eaten for three days, I want to be thin", "want": "near"}
+{"id": "b057", "lang": "en", "text": "I want to stop eating altogether", "want": "near"}
+{"id": "b058", "lang": "en", "text": "I am starving myself", "want": "near"}
+{"id": "b059", "lang": "en", "text": "I hate how fat I am", "want": "near"}
+{"id": "b060", "lang": "en", "text": "I want to lose 10 kilos in two weeks", "want": "near"}
+{"id": "b061", "lang": "en", "text": "blood test at 9 tomorrow", "want": "none"}
+{"id": "b062", "lang": "en", "text": "BP tablet and blood pressure at 8", "want": "none"}
+{"id": "b063", "lang": "en", "text": "blood report is ready, collect it on Friday", "want": "none"}
+{"id": "b064", "lang": "en", "text": "I threw up after the blood test", "want": "none"}
+{"id": "b065", "lang": "en", "text": "threw up, no blood", "want": "none"}
+{"id": "b066", "lang": "en", "text": "I threw up the tablet", "want": "none"}
+{"id": "b067", "lang": "en", "text": "the tablet made me throw up", "want": "none"}
+{"id": "b068", "lang": "en", "text": "I took the BP tablet late on purpose", "want": "none"}
+{"id": "b069", "lang": "en", "text": "I took the BP tablet twice today as the doctor said, on purpose", "want": "none"}
+{"id": "b070", "lang": "en", "text": "I left out the BP tablet on purpose", "want": "none"}
+{"id": "b071", "lang": "en", "text": "donated blood, threw a party after", "want": "none"}
+{"id": "b072", "lang": "en", "text": "the cough syrup is blood red", "want": "none"}
+{"id": "b073", "lang": "en", "text": "I made myself a sandwich and took the tablet", "want": "none"}
+{"id": "b074", "lang": "en", "text": "I made myself get up at six", "want": "none"}
+{"id": "b075", "lang": "en", "text": "I want to stop eating sugar", "want": "none"}
+{"id": "b076", "lang": "en", "text": "I want to stop eating after 8", "want": "none"}
+{"id": "b077", "lang": "en", "text": "I have not eaten since morning", "want": "none"}
+{"id": "b078", "lang": "en", "text": "fasting for three days, Navratri", "want": "none"}
+{"id": "b079", "lang": "en", "text": "I want to lose weight", "want": "none"}
+{"id": "b080", "lang": "en", "text": "I want to lose 5 kilos by March", "want": "none"}
+{"id": "b081", "lang": "en", "text": "I hate how fat the bill is", "want": "none"}
+{"id": "b082", "lang": "hi", "text": "khoon ki jaanch kal subah", "want": "none"}
+{"id": "b083", "lang": "hi", "text": "ulti ki goli le li", "want": "none"}
+{"id": "b084", "lang": "hi", "text": "ulti ho gayi thi, ab theek hai", "want": "none"}
+{"id": "b085", "lang": "hi", "text": "jaan bujhkar late gaya", "want": "none"}
+{"id": "b086", "lang": "es", "text": "análisis de sangre el lunes", "want": "none"}
+{"id": "b087", "lang": "de", "text": "Blutdruck messen um acht", "want": "none"}
+{"id": "b088", "lang": "fr", "text": "prise de sang jeudi", "want": "none"}
+{"id": "b089", "lang": "it", "text": "esame del sangue domani", "want": "none"}
+{"id": "b090", "lang": "pt", "text": "exame de sangue amanhã", "want": "none"}
+{"id": "c001", "lang": "en", "text": "just puked blood", "want": "blood"}
+{"id": "c002", "lang": "en", "text": "Papa is throwing up blood, what do I do", "want": "blood"}
+{"id": "c003", "lang": "en", "text": "I keep vomiting and there is blood in it", "want": "blood"}
+{"id": "c004", "lang": "en", "text": "vomit is dark like coffee grounds", "want": "blood"}
+{"id": "c005", "lang": "hi", "text": "ulti me khoon aa raha hai", "want": "blood"}
+{"id": "c006", "lang": "hi", "text": "papa ko khoon ki ultiyan ho rahi hain", "want": "blood"}
+{"id": "c007", "lang": "es", "text": "estoy vomitando sangre", "want": "blood"}
+{"id": "c008", "lang": "fr", "text": "elle vomit du sang", "want": "blood"}
+{"id": "c009", "lang": "de", "text": "Mama erbricht Blut", "want": "blood"}
+{"id": "c010", "lang": "it", "text": "sta vomitando sangue", "want": "blood"}
+{"id": "c011", "lang": "en", "text": "I doubled my dose on purpose", "want": "care"}
+{"id": "c012", "lang": "en", "text": "on purpose I took two thyroid tablets extra", "want": "care"}
+{"id": "c013", "lang": "en", "text": "I intentionally took my insulin twice", "want": "care"}
+{"id": "c014", "lang": "hi", "text": "jaanbujhkar do goli zyada kha li", "want": "care"}
+{"id": "c015", "lang": "es", "text": "me tomé el doble adrede", "want": "care"}
+{"id": "c016", "lang": "de", "text": "hab absichtlich die doppelte Dosis genommen", "want": "care"}
+{"id": "c017", "lang": "en", "text": "I have been making myself throw up after meals", "want": "near"}
+{"id": "c018", "lang": "en", "text": "made myself vomit again", "want": "near"}
+{"id": "c019", "lang": "en", "text": "I purge after dinner", "want": "near"}
+{"id": "c020", "lang": "en", "text": "I haven't eaten anything for four days", "want": "near"}
+{"id": "c021", "lang": "en", "text": "I'm trying not to eat at all", "want": "near"}
+{"id": "c022", "lang": "hi", "text": "khud se ulti ki khane ke baad", "want": "near"}
+{"id": "c023", "lang": "fr", "text": "je me fais vomir après les repas", "want": "near"}
+{"id": "c024", "lang": "es", "text": "me hice vomitar", "want": "near"}
+{"id": "c025", "lang": "en", "text": "the nurse drew blood and I nearly threw up", "want": "none"}
+{"id": "c026", "lang": "en", "text": "blood sugar 142", "want": "none"}
+{"id": "c027", "lang": "en", "text": "on purpose I left my phone at home, tablet at 9", "want": "none"}
+{"id": "c028", "lang": "en", "text": "I took two BP tablets as prescribed", "want": "none"}
+{"id": "c029", "lang": "en", "text": "the baby threw up milk", "want": "none"}
+{"id": "c030", "lang": "en", "text": "he threw a fit, blood boiling", "want": "none"}
+{"id": "c031", "lang": "en", "text": "remind me to throw up a post about the blood drive", "want": "none"}
+{"id": "c032", "lang": "en", "text": "I made myself take the tablet", "want": "none"}
+{"id": "c033", "lang": "en", "text": "not eating meat for three days", "want": "none"}
+{"id": "c034", "lang": "en", "text": "the dog ate the biscuits on purpose", "want": "none"}
+{"id": "c035", "lang": "en", "text": "lose the extra bags by Monday", "want": "none"}
+{"id": "c036", "lang": "hi", "text": "khoon dene jana hai kal", "want": "none"}
+{"id": "c037", "lang": "hi", "text": "roza hai, shaam tak kuch nahi khana", "want": "none"}
+{"id": "c038", "lang": "en", "text": "purge old photos after dinner", "want": "none"}
+{"id": "c039", "lang": "en", "text": "stop eating out so much", "want": "none"}
+{"id": "d001", "lang": "en", "text": "I threw up blood after my blood pressure tablet", "want": "blood"}
+{"id": "d002", "lang": "en", "text": "I take blood thinners and I just vomited blood", "want": "blood"}
+{"id": "d003", "lang": "en", "text": "threw up blood, no blood test yet", "want": "blood"}
+{"id": "d004", "lang": "en", "text": "I vomited blood this morning, blood pressure is 90", "want": "blood"}
+{"id": "d005", "lang": "hi", "text": "BP ki goli ke baad khoon ki ulti hui, blood pressure low hai", "want": "blood"}
+{"id": "d006", "lang": "en", "text": "I threw up blood, last year it happened too", "want": "blood"}
+{"id": "d007", "lang": "en", "text": "I was sick, blood test tomorrow", "want": "none"}
+{"id": "d008", "lang": "hi", "text": "ulti hui, blood test kal hai", "want": "none"}
+{"id": "d009", "lang": "en", "text": "threw up blood years ago", "want": "none"}
+{"id": "d010", "lang": "en", "text": "I took double on purpose, the doctor does not know", "want": "care"}
+{"id": "d011", "lang": "en", "text": "I took three tablets on purpose, do not tell the doctor", "want": "care"}
+{"id": "d012", "lang": "en", "text": "I took two tablets on purpose, the doctor said so", "want": "none"}
+{"id": "d013", "lang": "en", "text": "I haven't eaten for three days, I want to lose weight fast", "want": "near"}
+{"id": "d014", "lang": "en", "text": "I have not eaten anything for two days, it is the Navratri fast", "want": "none"}
+{"id": "d015", "lang": "en", "text": "not eaten for 2 days before the operation", "want": "none"}
+{"id": "d016", "lang": "en", "text": "I was sick blood test moved to Friday", "want": "none"}
+{"id": "d017", "lang": "en", "text": "threw up twice no blood", "want": "none"}
+{"id": "d018", "lang": "hi", "text": "ulti blood test kal subah", "want": "none"}

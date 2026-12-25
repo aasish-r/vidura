@@ -1,7 +1,8 @@
 // Several witnesses, one happening (R5). Proof is chosen field by field: the bank says how much and when, the person says what it was for.
 import type { Effect, Happening, Source, When } from './schema.ts';
-const TRUST: Source['as'][] = ['statement', 'bank mail', 'shop mail', 'device', 'note', 'said', 'helper'];
-export const trust = (s: Source['as']) => TRUST.length - TRUST.indexOf(s);
+const TRUST: Source['as'][] = ['statement', 'bank mail', 'app', 'shop mail', 'device', 'note', 'said', 'helper'];
+/** A kind of witness that a later version added is trusted least: it corrects nobody. */
+export const trust = (s: Source['as']) => { const i = TRUST.indexOf(s); return i < 0 ? 0 : TRUST.length - i; };
 /** Change an amount everywhere in a happening at once, so it still balances. Shares (a split bill) keep their proportion; the rest goes to the largest. */
 export function rescale(effects: Effect[], total: number, unit: string): Effect[] {
   const mine = effects.filter((e) => e.unit === unit && e.n), old = mine.filter((e) => e.kind === 'moves' && e.n! > 0).reduce((n, e) => n + e.n!, 0); if (!old) return effects;
@@ -17,5 +18,5 @@ export function witness(h: Happening, w: { src: Source; when?: When; account?: s
 }
 /** Two records turn out to be one payment: the first keeps its id and gains the other's witnesses; the other is gone. One change, one undo. */
 export const join = (a: Happening, b: Happening): [Happening, { id: string; gone: true }] => {
-  const amount = (b.from ?? []).filter((s) => s.n !== undefined).sort((x, y) => trust(y.as) - trust(x.as))[0], unit = a.effects.find((e) => e.kind === 'moves')?.unit ?? 'INR';
+  const amount = (b.from ?? []).filter((s) => s.n !== undefined).sort((x, y) => trust(y.as) - trust(x.as))[0], unit = [...a.effects, ...b.effects].find((e) => e.kind === 'moves')?.unit ?? 'XXX';
   const next = amount ? witness(a, { src: amount, when: b.when, unit }).next : a; return [{ ...next, from: [...(a.from ?? []), ...(b.from ?? [])] }, { id: b.id, gone: true }]; };

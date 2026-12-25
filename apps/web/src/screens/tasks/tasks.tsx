@@ -1,0 +1,108 @@
+import { useSignal } from '@preact/signals';
+import type { Go, Out } from '@vidura/engine';
+import { useRef } from 'preact/hooks';
+import { COPY, SIDES } from '../../copy.ts';
+import { run, status, useView } from '../../engine.ts';
+import { BackBar, Page, SubWords, TopBar, wide } from '../../parts/frame.tsx';
+import { To } from '../../parts/link.tsx';
+import { aboutDose, Facts, GroupHead, TaskRow } from '../../parts/rows.tsx';
+import { Button, Field, Pair, Title, Undo, useInPlace, useRefused, useSaid, Voice } from '../../parts/words.tsx';
+import { back, go } from '../../router.ts';
+import { focusSay } from '../../say/say-bar.tsx';
+import { withTicked } from './ticked.ts';
+
+type Group = Out<'tasks'>['groups'][number];
+const Tasks = ({ g, onTick }: { g: Group; onTick: (id: string) => void }) => <ul role="list" class="rows plain">{g.rows.map((r) => <TaskRow key={r.id} row={r} onTick={onTick} />)}</ul>;
+
+export function TasksScreen({ at }: { at: Extract<Go, { to: 'tasks' }> }) {
+  const side = at.side === 'work' ? 'work' : 'personal';
+  const v = useView('tasks', { side });
+  const kept = useRef({ side, ticked: new Set<string>(), groups: [] as Group[] });
+  if (kept.current.side !== side) kept.current = { side, ticked: new Set(), groups: [] };
+  const groups = v ? withTicked(kept.current.groups, v.groups, kept.current.ticked) : [];
+  if (v) kept.current.groups = groups;
+  const sides = v && <SubWords now={side} to={(k) => ({ to: 'tasks', side: k })} items={[{ key: 'work' as const, name: SIDES.work, count: v.counts.work }, { key: 'personal' as const, name: SIDES.personal, count: v.counts.personal }]} />;
+  const line = v?.line && <div class="line"><Voice heading>{v.line}</Voice></div>;
+  return (
+    <Page ready={!!v}>
+      <TopBar />
+      {wide.value ? <>{line && <p class="date">Tasks</p>}{line}{sides}</> : <>{sides}{line}</>}
+      {v && !v.line && <h1 class="hidden" tabIndex={-1} data-lead>Tasks</h1>}
+      <div class={wide.value ? 'columns' : 'gutter groups'}>
+        {groups.map((g) => <section key={g.id} class={wide.value ? 'card' : ''}><GroupHead name={g.name} kind={g.kind} go={g.go} /><Tasks g={g} onTick={(id) => kept.current.ticked.add(id)} /></section>)}
+      </div>
+    </Page>
+  );
+}
+
+type Task = Out<'task'>;
+/** What can be done with it, and what was just done, with the way back. Another day or hour is a form here; saying it, or dragging its block on a laptop, does the same. */
+function Acts({ id, v }: { id: string; v: Task }) {
+  const did = useSignal<{ change?: string; said?: string }>({}), open = useSignal(false), refused = useRefused(), place = useInPlace(), { line, say } = useSaid();
+  const press = async (key: Task['buttons'][number]['key'], of = id) => {
+    if (key === 'place') { focusSay(); return; }
+    did.value = {};
+    if (key === 'not-today') {
+      const d = await run({ do: 'move', id, day: null });
+      // No line and nothing changed: it had no day to be taken from, as something that is due today and was put off before.
+      if (!d.ok && d.line) refused.told(d); else { refused.clear(); const said = [COPY.offToday, d.line].filter(Boolean).join(' '); did.value = { change: d.change, said }; say(said); }
+      return;
+    }
+    if (key === 'early') { const d = refused.told(await run({ do: 'tick', id: of, done: true })); if (d.ok) { did.value = { change: d.change, said: d.line }; if (d.line) say(d.line); } return; }
+    const d = refused.told(await run({ do: 'tick', id: of, done: key === 'done' }));
+    if (d.ok) { if (d.go) go(d.go); else if (key === 'done') back(); }
+  };
+  const stop = async () => {
+    const d = refused.told(await run({ do: 'stop', id }));
+    if (d.ok) { did.value = { change: d.change, said: d.line }; if (d.line) say(d.line); }
+  };
+  const move = async (e: SubmitEvent) => {
+    e.preventDefault();
+    const said = new FormData(e.currentTarget as HTMLFormElement), day = String(said.get('day')), at = String(said.get('time'));
+    const d = refused.told(await run({ do: 'move', id, day, ...(at ? { at } : {}) }));
+    if (d.ok) { open.value = false; place.closed(); did.value = { change: d.change, said: d.line }; }
+  };
+  return (
+    <div class="gutter-card">
+      <Pair>{v.buttons.map((b, i) => <Button key={b.key} small look={b.key === 'early' ? 'text' : i === 0 ? 'main' : 'plain'} onClick={() => void press(b.key, b.of)}>{b.label}</Button>)}</Pair>
+      {(!v.done || v.stop || did.value.change) && (
+        <div class="moving">
+          {did.value.said && !v.ended && <p class="undone" tabIndex={-1} ref={line}>{did.value.said}</p>}
+          {did.value.change && <Undo key={did.value.change} change={did.value.change} look="text" onDone={() => { did.value = { change: did.value.change }; }} />}
+          {!open.value && !v.done && !v.ended && <Button look="text" ref={place.button} onClick={() => { open.value = true; did.value = {}; refused.clear(); place.opened(); }}>{COPY.move}</Button>}
+          {open.value && (
+            <form aria-label={COPY.move} tabIndex={-1} ref={place.box as { current: HTMLFormElement | null }} onSubmit={(e) => void move(e)}>
+              <Pair><Field label={COPY.day} name="day" type="date" required defaultValue={status.value?.dayAt} /><Field label={COPY.time} name="time" type="time" /></Pair>
+              <Button type="submit" small>{COPY.moveIt}</Button>
+            </form>
+          )}
+          {!open.value && v.stop && <div class="ending"><Button look="text" onClick={() => void stop()}>{v.stop}</Button></div>}
+        </div>
+      )}
+      {refused.line}
+    </div>
+  );
+}
+
+export function TaskScreen({ at }: { at: Extract<Go, { to: 'task' }> }) {
+  const v = useView('task', { id: at.id });
+  return (
+    <Page ready={!!v} look={aboutDose(v)}>
+      <BackBar right={status.value?.moment} />
+      {v && (
+        <>
+          <Title note={v.notes.map((n) => <span key={n.text} class={n.tone === 'attention' ? 'cost' : ''}>{n.text} </span>)}>{v.title}</Title>
+          {v.line && <div class="line"><Voice>{v.line}</Voice></div>}
+          {v.facts.length > 0 && <Facts facts={v.facts} source={v.source && (v.source.go ? <To place={v.source.go}>{v.source.text}</To> : v.source.text)} />}
+          {v.thread.length > 0 && (
+            <section class="gutter thread">
+              <h2 class="label">{COPY.onThisTask}</h2>
+              {v.thread.map((c) => <div key={c.when + c.text}><p class="label">{c.who} · {c.when}</p><p dir="auto">{c.text}</p></div>)}
+            </section>
+          )}
+          <Acts key={at.id} id={at.id} v={v} />
+        </>
+      )}
+    </Page>
+  );
+}

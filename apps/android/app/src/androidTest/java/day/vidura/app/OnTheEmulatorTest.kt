@@ -1,0 +1,223 @@
+package day.vidura.app
+
+import android.Manifest.permission.READ_CALENDAR
+import android.Manifest.permission.WRITE_CALENDAR
+import android.app.NotificationManager
+import android.content.ContentValues
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build.VERSION.SDK_INT
+import android.os.ParcelFileDescriptor
+import android.provider.CalendarContract.CALLER_IS_SYNCADAPTER
+import android.provider.CalendarContract.Calendars
+import android.provider.CalendarContract.Events
+import android.util.Log
+import android.view.View
+import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.permission.HealthPermission
+import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.MenstruationFlowRecord
+import androidx.health.connect.client.records.SleepSessionRecord
+import androidx.health.connect.client.records.StepsRecord
+import androidx.health.connect.client.records.WeightRecord
+import androidx.health.connect.client.records.metadata.Metadata
+import androidx.health.connect.client.units.Mass
+import androidx.javascriptengine.JavaScriptSandbox
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.runBlocking
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Before
+import org.junit.ClassRule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+import java.time.LocalDate
+import java.time.ZoneId
+
+/** Against the real keystore, the real alarms and the real Health Connect. Never on somebody's own phone: before each test it empties the inbox and the ringing plan, and one of them deletes the key to the vault. */
+@RunWith(AndroidJUnit4::class)
+class OnTheEmulatorTest {
+    companion object { @ClassRule @JvmField val only = EmulatorOnly() }
+    private val test = InstrumentationRegistry.getInstrumentation()
+    private val ctx: Context = test.targetContext
+    private val notes = ctx.getSystemService(NotificationManager::class.java)
+    private fun may(vararg permissions: String) = permissions.forEach { test.uiAutomation.grantRuntimePermission(ctx.packageName, it) }
+
+    @Before fun empty() {
+        Inbox.done(ctx, Inbox.take(ctx).mapTo(HashSet()) { it.getString("id") }); notes.cancelAll()
+        File(ctx.createDeviceProtectedStorageContext().filesDir, "agenda").delete()
+    }
+
+    // ---- the page ----
+
+    @Test fun nothingThatIsTypedIsOfferedToAPasswordManager() {
+        val screen = test.startActivitySync(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as MainActivity
+        try { assertEquals(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS, screen.bridge.webView.importantForAutofill) } finally { test.runOnMainSync { screen.finish() } }
+    }
+
+    // ---- keys ----
+
+    @Test fun theDatabaseKeyIsMadeOnceAndIsNotInTheClear() {
+        val key = Secrets.database(ctx)
+        assertEquals(32, key.size); assertArrayEquals(key, Secrets.database(ctx))
+        val file = File(ctx.noBackupFilesDir, "keys/database").readBytes()
+        assertFalse(String(file, Charsets.ISO_8859_1).contains(String(key, Charsets.ISO_8859_1)))
+    }
+
+    @Test fun aKeyThatIsGoneIsSaidAndNeverReplacedInSilence() {
+        Secrets.save(ctx, "vault", ByteArray(32) { 7 }); assertArrayEquals(ByteArray(32) { 7 }, Secrets.load(ctx, "vault"))
+        val file = File(ctx.noBackupFilesDir, "keys/vault"); val whole = file.readBytes()
+        file.writeBytes(whole.copyOf().also { it[20] = (it[20].toInt() xor 1).toByte() })
+        assertThrows(Exception::class.java) { Secrets.load(ctx, "vault") }
+        assertTrue(file.exists()); file.delete(); assertEquals(null, Secrets.load(ctx, "vault"))
+    }
+
+    // ---- inbox ----
+
+    @Test fun factsComeBackOldestFirstAndStayUntilTheyAreDone() {
+        Inbox.add(ctx, Inbox.fact("share", "text", JSONObject().put("text", "दूध and bread"), "b", 2)); Inbox.add(ctx, Inbox.fact("share", "text", JSONObject(), "a", 1))
+        repeat(2) { assertEquals(listOf("a", "b"), Inbox.take(ctx).map { it.getString("id") }) }
+        assertEquals("दूध and bread", Inbox.take(ctx)[1].getJSONObject("body").getString("text"))
+        for (f in File(ctx.createDeviceProtectedStorageContext().filesDir, "inbox").listFiles()!!) assertFalse(f.name, String(f.readBytes()).contains("bread"))
+        Inbox.done(ctx, setOf("a")); assertEquals(1, Inbox.count(ctx))
+    }
+
+    @Test fun aNewerReadingTakesTheOlderOnesPlaceAndIsNotTakenAwayWithIt() {
+        Inbox.add(ctx, Inbox.fact("sleep", "nights", JSONObject(), "sleep@1", 1)); Inbox.add(ctx, Inbox.fact("sleep", "nights", JSONObject(), "sleep@2", 2))
+        assertEquals(listOf("sleep@2"), Inbox.take(ctx).map { it.getString("id") })
+        Inbox.done(ctx, setOf("sleep@1")); assertEquals(1, Inbox.count(ctx))
+    }
+
+    @Test fun aSharedFileIsKeptWholeAndOneThatIsTooLargeIsNotKeptAtAll() {
+        val file = Envelope.random((2 shl 20) + 77)
+        assertTrue(Inbox.addFile(ctx, file.inputStream(), "bill.pdf", "application/pdf", 3L shl 20))
+        val id = Inbox.take(ctx).single().getString("id"); var out = ByteArray(0); var n = 0
+        while (true) { val (part, more) = Inbox.part(ctx, id, n++); out += part!!; if (!more) break }
+        assertArrayEquals(file, out); assertEquals(3, n)
+        Inbox.done(ctx, setOf(id)); assertEquals(null, Inbox.part(ctx, id, 0).first)
+        assertFalse(Inbox.addFile(ctx, file.inputStream(), "large.pdf", "application/pdf", 2L shl 20)); assertEquals(0, Inbox.count(ctx))
+    }
+
+    // ---- what rings ----
+
+    private fun entry(id: String, at: Long, about: String?) = JSONObject().put("id", id).put("at", at).put("until", at + 3_600_000).put("exact", true).put("about", about)
+        .put("title", "Vidura").put("body", "Vitamin D, after food").put("locked", "Tablet, 08:00").put("buttons", JSONArray().put(JSONObject().put("key", "taken").put("label", "Taken").put("whileLocked", true)))
+    private fun agenda(vararg e: JSONObject, over: List<String> = emptyList()) = JSONObject().put("entries", JSONArray(e.toList())).put("over", JSONArray(over))
+    /** Android takes its time to show and to take away, more so on a slow machine. */
+    private fun shows(what: String, vararg tags: String) {
+        val end = System.currentTimeMillis() + 8000; var now: Set<String>
+        do { Thread.sleep(300); now = notes.activeNotifications.filter { it.id == 1 }.mapTo(HashSet()) { it.tag } } while (now != tags.toSet() && System.currentTimeMillis() < end)
+        assertEquals(what, tags.toSet(), now)
+    }
+
+    @Test fun oneAnswerTakesTheRingAwayFilesTheTapAndEndsTheSecondRing() {
+        if (SDK_INT >= 33) may("android.permission.POST_NOTIFICATIONS"); val now = System.currentTimeMillis()
+        val a = agenda(entry("one", now - 1000, "tablet"), entry("two", now + 12_000, "tablet"), entry("other", now - 1000, null))
+        Bell.set(ctx, a); shows("both ring", "tablet", "#other")
+        Bell.answer(ctx, "one", "tablet", "taken", closes = false); shows("the answered one is gone", "#other")
+        val fact = Inbox.take(ctx).single(); assertEquals("answered", fact.getString("kind")); assertEquals("one", fact.getJSONObject("body").getString("entry")); assertEquals("taken", fact.getJSONObject("body").getString("button"))
+        Thread.sleep(maxOf(0, now + 14_000 - System.currentTimeMillis())); Bell.set(ctx, a); shows("the second ring of the same tablet stays away", "#other")
+        Bell.set(ctx, agenda(over = listOf("#other"))); shows("what was marked in the app is taken off the screen")
+    }
+
+    @Test fun laterClosesTheNoticeFilesNothingAndTheSecondRingStillComes() {
+        if (SDK_INT >= 33) may("android.permission.POST_NOTIFICATIONS"); val now = System.currentTimeMillis()
+        val a = agenda(entry("first", now - 1000, "pill"), entry("second", now + 15_000, "pill"))
+        Bell.set(ctx, a); shows("the first ring", "pill")
+        Bell.answer(ctx, "first", "pill", "later", closes = true); shows("closed")
+        assertEquals("nothing is filed", 0, Inbox.take(ctx).size)
+        Thread.sleep(maxOf(0, now + 15_500 - System.currentTimeMillis())); Bell.ring(ctx); shows("the second ring", "pill")
+        Bell.set(ctx, agenda(over = listOf("pill")))
+    }
+
+    // ---- what the phone knows ----
+
+    private fun read(vararg names: String): Map<String, JSONObject> {
+        assumeTrue("this web view has no engine to read with", JavaScriptSandbox.isSupported())
+        return JSONArray(Follow.run(ctx, runBlocking { Sources.raw(ctx, names.toList(), 7) })).objects().associate { it.getString("source") to it.getJSONObject("body") }
+    }
+
+    private fun shell(command: String) = ParcelFileDescriptor.AutoCloseInputStream(test.uiAutomation.executeShellCommand(command)).use { it.reader().readText() }
+    /** Three parts of Android each keep a note of what an app may do. For a refusal: what each of them says. */
+    private fun whoKnows(all: List<String>): String {
+        val client = runBlocking { HealthConnectClient.getOrCreate(ctx).permissionController.getGrantedPermissions() }
+        return "Health Connect's client lacks: ${all - client}\nthe package manager lacks: ${all.filter { ctx.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }}\nthe operations: ${shell("appops get ${ctx.packageName}")}"
+    }
+
+    @Test fun healthConnectIsReadAndADayWithNothingIsUnknownNotZero() {
+        assumeTrue("no Health Connect here", Sources.healthThere(ctx))
+        val kinds = listOf(SleepSessionRecord::class, StepsRecord::class, WeightRecord::class, MenstruationFlowRecord::class, ExerciseSessionRecord::class)
+        // Through Health Connect's own call, as its screen does it: only then do the steps this app writes count in its sums.
+        val manager = ctx.getSystemService("healthconnect"); val give = manager.javaClass.getMethod("grantHealthPermission", String::class.java, String::class.java)
+        test.uiAutomation.adoptShellPermissionIdentity("android.permission.MANAGE_HEALTH_PERMISSIONS")
+        val all = kinds.map { HealthPermission.getWritePermission(it) } + Sources.HEALTH.keys.flatMap { Sources.needs(it) }
+        for (p in all) give.invoke(manager, ctx.packageName, p)
+        test.uiAutomation.dropShellPermissionIdentity(); may(*all.toTypedArray())
+        val client = HealthConnectClient.getOrCreate(ctx); val until = System.currentTimeMillis() + 20_000
+        while (!runBlocking { client.permissionController.getGrantedPermissions() }.containsAll(all) && System.currentTimeMillis() < until) Thread.sleep(300)
+        val zone = ZoneId.systemDefault(); val day = LocalDate.now().minusDays(2); fun at(h: Double) = day.atStartOfDay(zone).toInstant().plusSeconds((h * 3600).toLong())
+        val offset = zone.rules.getOffset(at(0.0)); val by = Metadata.manualEntry()
+        val stages = listOf(SleepSessionRecord.Stage(at(1.0), at(3.0), SleepSessionRecord.STAGE_TYPE_DEEP), SleepSessionRecord.Stage(at(3.0), at(3.5), SleepSessionRecord.STAGE_TYPE_AWAKE), SleepSessionRecord.Stage(at(3.5), at(7.0), SleepSessionRecord.STAGE_TYPE_LIGHT))
+        val records = listOf(
+            SleepSessionRecord(startTime = at(1.0), startZoneOffset = offset, endTime = at(7.0), endZoneOffset = offset, metadata = by, stages = stages),
+            StepsRecord(startTime = at(9.0), startZoneOffset = offset, endTime = at(10.0), endZoneOffset = offset, count = 4321, metadata = by),
+            WeightRecord(time = at(8.0), zoneOffset = offset, weight = Mass.kilograms(61.5), metadata = by),
+            MenstruationFlowRecord(time = at(8.0), zoneOffset = offset, metadata = by, flow = MenstruationFlowRecord.FLOW_LIGHT),
+            ExerciseSessionRecord(startTime = at(18.0), startZoneOffset = offset, endTime = at(18.75), endZoneOffset = offset, metadata = by, exerciseType = ExerciseSessionRecord.EXERCISE_TYPE_RUNNING, title = "Evening run"),
+        )
+        // Android keeps two notes of a leave: the package manager's, and one among its "operations", which Health Connect goes by. It carries the first over to the
+        // second by itself, and now and then on a fresh install it never does: granted here, "ignore" there, for good. That is Android's and not what is tried here.
+        // So after a while the second note is put right, and a line in the log says that it had to be. The service takes all or none, so nothing is written twice.
+        val soon = System.currentTimeMillis() + 5_000; val last = soon + 15_000; var put = false
+        while (true) try { runBlocking { client.insertRecords(records) }; break } catch (e: SecurityException) {
+            val now = System.currentTimeMillis(); if (now > last) throw AssertionError("${e.message}\n${whoKnows(all)}", e)
+            if (now > soon && !put) { Log.w("vidura-test", "Android lost a leave. ${whoKnows(all)}"); shell("appops set --uid ${ctx.packageName} READ_WRITE_HEALTH_DATA allow"); put = true }
+            Thread.sleep(300)
+        }
+        // The sums come a little after the writing, and a kind that may not be read yet is left out.
+        val names = arrayOf("sleep", "steps", "weight", "cycle", "exercise"); var f = read(*names); val end = System.currentTimeMillis() + 20_000
+        while ((f.size < names.size || f["steps"]!!.getJSONArray("days").length() == 0) && System.currentTimeMillis() < end) { Thread.sleep(1000); f = read(*names) }
+        assertEquals("every kind is read", names.toSet(), f.keys)
+        assertEquals(330, f["sleep"]!!.getJSONArray("nights").getJSONObject(0).getInt("asleep"))
+        val days = f["steps"]!!.getJSONArray("days"); assertEquals("only the day that was counted", 1, days.length())
+        assertEquals("$day", days.getJSONObject(0).getString("day")); assertEquals(4321, days.getJSONObject(0).getInt("steps"))
+        assertEquals(61500, f["weight"]!!.getJSONArray("readings").getJSONObject(0).getInt("grams"))
+        assertEquals("$day", f["cycle"]!!.getJSONArray("days").getString(0))
+        assertEquals("Evening run", f["exercise"]!!.getJSONArray("sessions").getJSONObject(0).getString("title"))
+    }
+
+    @Test fun theCalendarIsReadAndAHolidayKeepsItsDay() {
+        may(READ_CALENDAR, WRITE_CALENDAR)
+        fun Uri.asOwner() = buildUpon().appendQueryParameter(CALLER_IS_SYNCADAPTER, "true").appendQueryParameter(Calendars.ACCOUNT_NAME, "test").appendQueryParameter(Calendars.ACCOUNT_TYPE, "LOCAL").build()
+        val calendar = ctx.contentResolver.insert(Calendars.CONTENT_URI.asOwner(), ContentValues().apply {
+            put(Calendars.ACCOUNT_NAME, "test"); put(Calendars.ACCOUNT_TYPE, "LOCAL"); put(Calendars.NAME, "t"); put(Calendars.CALENDAR_DISPLAY_NAME, "Home"); put(Calendars.VISIBLE, 1); put(Calendars.SYNC_EVENTS, 1)
+            put(Calendars.CALENDAR_ACCESS_LEVEL, Calendars.CAL_ACCESS_OWNER); put(Calendars.OWNER_ACCOUNT, "test")
+        })!!
+        try {
+            val id = calendar.lastPathSegment!!.toLong(); val holiday = LocalDate.now().plusDays(3); val hour = (System.currentTimeMillis() / 1000 + 3600) * 1000   // Android keeps whole seconds
+            fun add(title: String, from: Long, to: Long, allDay: Boolean) = assertNotNull(ctx.contentResolver.insert(Events.CONTENT_URI, ContentValues().apply {
+                put(Events.CALENDAR_ID, id); put(Events.TITLE, title); put(Events.DTSTART, from); put(Events.DTEND, to); put(Events.ALL_DAY, if (allDay) 1 else 0); put(Events.EVENT_TIMEZONE, if (allDay) "UTC" else ZoneId.systemDefault().id)
+            }))
+            add("Dentist", hour, hour + 1_800_000, false); add("Holiday", holiday.toEpochDay() * 86_400_000, (holiday.toEpochDay() + 1) * 86_400_000, true)
+            val events = read("calendar")["calendar"]!!.getJSONArray("events").objects().filter { it.getString("calendar") == "Home" }.associateBy { it.getString("title") }
+            assertEquals(setOf("Dentist", "Holiday"), events.keys)
+            assertEquals(hour, events["Dentist"]!!.getLong("from")); assertEquals("$holiday", events["Holiday"]!!.getString("day")); assertEquals("$holiday", events["Holiday"]!!.getString("last"))
+        } finally { ctx.contentResolver.delete(calendar.asOwner(), null, null) }
+    }
+
+    @Test fun whatIsNotAllowedIsLeftOut() {
+        assertEquals(emptySet<String>(), read("screen").keys)
+        assertTrue("alarms may be exact without asking", Bell.mayBeExact(ctx))
+    }
+}

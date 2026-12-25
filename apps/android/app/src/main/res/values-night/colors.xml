@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copied from docs/design/tokens.json. A test holds them to it. -->
+<resources>
+    <color name="canvas">#121416</color>
+    <color name="ink">#ECEEEA</color>
+    <color name="mark">#596168</color>
+    <color name="now">#6CC0A2</color>
+    <bool name="by_day">false</bool>
+</resources>

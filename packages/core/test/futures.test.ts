@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { at, H, IST, meera, NOW, pay, rs, T, TODAY, world } from '../src/meera.ts';
-import { balance, choose, stay, ways, weigh, type Cost, type Future } from '../src/futures.ts';
+import { choose, stay, ways, weigh, type Cost, type Future } from '../src/futures.ts';
+import { balance } from '../src/lines.ts';
 import { instant, span, wall } from '../src/time.ts';
 import { isThing, wrong, type Happening, type Proposal, type Rec, type Thing } from '../src/schema.ts';
 import { Store } from '../src/store.ts';
@@ -74,7 +75,7 @@ test('5b · more than the account can carry before salary: when, not no', () => 
 test('6 · Arjun\'s phone and the home they share (SharedAsk): half the decision is Meera\'s, and March needs no one', () => {
   const s = new Store('arjun-phone', () => 1); s.commit('arjun', [T('meera', 'person', 'Meera'), T('arjun', 'person', 'Arjun'), T('account', 'line', 'Account', { line: { unit: 'INR', shape: 'level', kind: 'account', start: rs(60_000) } }), T('shopping', 'line', 'Shopping', { line: { unit: 'INR', shape: 'sum', kind: 'spend' } }), T('salary', 'line', 'Pay', { line: { unit: 'INR', shape: 'sum', kind: 'income' } }),
     T('home', 'line', 'Home together', { with: 'meera', takesSpare: true, line: { unit: 'INR', shape: 'level', kind: 'fund', start: rs(1_345_000) }, target: { value: rs(2_500_000), by: '2028-06-30', since: '2026-01-01', start: rs(800_000) } }),
-    H({ day: '2027-01-01' }, { id: 'jan', text: 'Deposit', with: 'meera', effects: pay('arjun', 'home', 40_000) }), H({ day: '2027-01-01' }, { id: 'jan-mine', text: 'Home deposit', copyOf: 'jan', effects: pay('account', 'arjun', 40_000) }), H({ day: '2027-03-31' }, { text: 'Bonus', effects: pay('salary', 'account', 90_000) })]);
+    H({ day: '2026-12-22' }, { act: 'reading', state: 'done', text: 'Account', effects: [{ thing: 'account', kind: 'reads', n: rs(60_000), unit: 'INR' }] }), H({ day: '2027-01-01' }, { id: 'jan', text: 'Deposit', with: 'meera', effects: pay('arjun', 'home', 40_000) }), H({ day: '2027-01-01' }, { id: 'jan-mine', text: 'Home deposit', copyOf: 'jan', effects: pay('account', 'arjun', 40_000) }), H({ day: '2027-03-31' }, { text: 'Bonus', effects: pay('salary', 'account', 90_000) })]);
   const w = { s, now: instant('2026-12-22T13:20', IST), zone: IST, me: 'arjun' }, o = ways(w, { label: 'Buy it now', add: [{ name: 'The new phone', when: { day: '2026-12-22' }, spend: rs(18_000), into: 'shopping' }] });
   assert.deepEqual(say(o[0]), ['Home together -18000']); assert.deepEqual(o[0].ask, ['meera']); assert.equal(o[0].does.find((h) => h.id === 'jan')!.effects[1].n, rs(22_000));
   assert.equal(o[0].does.find((h) => h.id === 'jan-mine')!.effects[0].n, -rs(22_000), 'what leaves my account shrinks with it'); for (const h of o[0].does) assert.deepEqual(wrong(h, s.get), []);
@@ -112,5 +113,5 @@ test('AskAgain: ₹1,200 from January\'s deposit as drawn; guitar goes to Saturd
 });
 test('the fixture is itself sound', () => {
   const s = meera(); for (const r of s.recs.values()) assert.deepEqual(wrong(r as Rec, s.get), [], r.id);
-  assert.equal(balance(s, s.get('account') as Thing), rs(48_200)); assert.equal(balance(s, s.get('fund') as Thing), rs(74_000)); assert.ok([...s.things()].every(isThing));
+  assert.equal(balance(s, s.get('account') as Thing, '2026-12-17'), rs(48_200)); assert.equal(balance(s, s.get('fund') as Thing, '2026-12-17'), rs(74_000)); assert.ok([...s.things()].every(isThing));
 });

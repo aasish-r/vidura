@@ -1,0 +1,48 @@
+// What is done with a model's reading before anything is made of it: the names are put back, and what the sentence says plainly wins over what was written.
+// Every opening did without it until a model had answered, so it is fetched while one reads (turn.ts, `understand`).
+export { takings } from './dose-mark.ts';
+import { act, type Act, isWrite, type Reading } from './acts.ts';
+import { claims, dated, fever, forgets, halfDone, happened, howMuch, lastDay, leftOver, mends, mishap, notLent, onTheList, partly, shareOnly, stillToCome, theSame } from './told.ts';
+import { heard, owed, pushed, settle as settleAmount, sold, ticked, toReading, unasked } from './read-rules.ts';
+import { ownWords } from './guard.ts';
+import type { Me } from './hands.ts';
+import { loosened } from './loose.ts';
+import type { Mask } from './mask.ts';
+import { doseIn, namedIn, saysMedicine } from './medicine.ts';
+import { shares } from './shares.ts';
+import { limited, namesOf, offered, open, unmarked } from './turn.ts';
+
+/** "Co-op ki kisht NUMBER1", ticked off with the sum left in its name. The model cannot see that it is money; the phone can, by its thousands mark. Then it was paid. */
+function priced(a: Act, mask: Mask): Act {
+  const mark = !a.amount && /^(?:done|task|event)$/.test(a.do) ? /\s*\bNUMBER\d{1,2}\b/.exec(a.what) : null, typed = mark && mask.show(mark[0].trim()).text; if (!mark || !/^\d{1,3}(?:,\d{2,3})*,\d{3}$/.test(typed ?? '')) return a;
+  const what = a.what.replace(mark[0], '').trim(); return what ? { ...a, do: a.do === 'done' ? 'spend' : a.do, what, amount: mark[0].trim() } : a;
+}
+const LOOSE_ID = /(?<![\p{L}\p{N}])(?:p|n|place|amount|number)\d{1,2}(?![\p{L}\p{N}])/gu;                             // a stand-in in small letters would be shown as it is
+/** "Take Xyzol every day", and the reader wrote only "Xyzol": that somebody takes it is all that tells a medicine nobody here knows from a thing to do. Without the word it was filed with no hour, said nothing and never rang (#121). A word that is taken and swallowed by nobody ("take notes every day") is left as it is. Beside a medicine of one day, or of somebody else, too: there one question is asked for both, and the unknown one would be on no record at all. */
+const taken = (r: Reading, text: string, me: Me): Reading => ({ ...r, acts: r.acts.map((a) => {
+  const name = a.what.trim(), names = namesOf(me); if (a.do !== 'task' || !a.repeat || a.time || a.amount || !name || doseIn(a, me.medicines, names) || r.acts.some((b) => b !== a && ((b.day && !b.repeat) || b.who) && doseIn(b, me.medicines, names))) return a;
+  const at = new RegExp(String.raw`(?<!\p{L})(take|taking|swallow|pop|tomar|tomarme|tomo|toma) (?:my )?${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\p{L}\p{N}])`, 'iu').exec(text), whole = at && { ...a, what: `${at[1][0].toUpperCase()}${at[1].slice(1).toLowerCase()} ${name}` };
+  return whole && doseIn(whole, me.medicines, names) ? whole : a;
+}) });
+/** The names put back, each rule in its order, and our limits last. */
+export function understood(out: unknown, text: string, me: Me, mask: Mask): { reading: Reading } | { why: 'doubt' } {
+  const raw = toReading(out); if (!raw) return { why: 'doubt' };
+  const bad: string[] = [], acts: Act[] = [], shown = { ...raw, acts: raw.acts.map((a) => priced(a, mask)).map((a) => { const o = { ...a }; for (const f of ['what', 'gloss', 'who', 'amount'] as const) { const s = mask.show(unmarked(o[f], text)); if (s.bad.length || (s.text.match(LOOSE_ID) ?? []).some((x) => !text.toLowerCase().includes(x))) bad.push('a stand-in nobody made'); o[f] = f === 'amount' && /^\d{1,3}(?:[ \u00a0\u202f]\d{3})+$/.test(s.text.trim()) ? s.text.replace(/\s/g, '') : s.text; } for (const f of ['time', 'until'] as const) if (/^[A-Z]+\d+$/.test(o[f])) { const t = /^(\d{1,2})[.:h](\d\d)$/.exec(mask.show(o[f]).text); o[f] = t && +t[1] < 24 && +t[2] < 60 ? `${t[1].padStart(2, '0')}:${t[2]}` : ''; } return o; }) };        // "7 240", with its "kr" left out
+  const money = shares(unasked(pushed(sold(owed(settleAmount(shown, text, me.currency), text), text, me.currency), text), text, me.currency), text, me.currency);
+  const filed = ticked(lastDay(fever(leftOver(money, text, me.currency), text), text, me.today), text, me.open.map((o) => o.name), me.currency), reading = dated(happened(howMuch(mends(shareOnly(notLent(stillToCome(halfDone(partly(forgets(filed, text), text), text, me.open.map((o) => o.name)), text), text, me.currency), text), text, me.last?.outside ? undefined : me.last?.text), text)), text, me.today);
+  for (const a of reading.acts) {
+    // An amount that was not said now is taken out: copied from the last sentence, or worked out in a model's head. A row that needs one then asks for it.
+    const o = heard(a, text, me.currency) ? a : { ...a, amount: '', ...offered(text, a.amount, me.currency) };
+    // One appointment read twice, once for each half of a name, is one appointment.
+    if (o.amount && reading.unsure === 'amount') reading.unsure = 'none';                                    // it was said, and code could read it
+    if (!acts.some((b) => ['event', 'task'].includes(o.do) && b.do === o.do && b.what === o.what && b.day === o.day && b.time === o.time)) acts.push(o);
+  }
+  // "Skip my tablet tonight", read by its name on record: nobody has to say the name of the only tablet there is.
+  const again = theSame({ acts, unsure: reading.unsure }, text, me.last?.outside ? undefined : me.last?.text, me.currency); acts.splice(0, acts.length, ...again.acts); reading.unsure = again.unsure;
+  const byName = (a: Act) => /^(?:move|done|drop)$/.test(a.do) && (saysMedicine(text) || namedIn(text, me.medicines ?? []).length > 0) && !!me.medicines?.some((m) => m.name.toLowerCase() === a.what.trim().toLowerCase());
+  const words = (r: Reading): Reading => { const named = r.acts.filter(byName), rest = r.acts.filter((a) => !byName(a)); if (!named.length) return ownWords(r, text, me.people, me.last?.outside ? '' : me.last?.text); return { ...r, acts: [...named, ...(rest.length ? ownWords({ ...r, acts: rest }, text, me.people, me.last?.outside ? '' : me.last?.text).acts : [])] }; };
+  if (bad.length) return { why: 'doubt' };
+  const listed = (r: Reading): Reading => (me.rest ? r : onTheList(r, text, me.today));
+  const held = limited({ acts: acts.length ? acts : [act('words', { what: text })], unsure: !acts.some(open) || acts.some((a) => a.do === 'cannot') || !acts.some((a) => isWrite(a.do)) ? 'none' : reading.unsure }, text, me), read = taken(words(listed(mishap(claims(held, text), text))), text, me), { acts: filing, loose } = loosened(read.acts, text, mask.marks);
+  return { reading: { ...read, acts: filing, ...(held.unclear && filing.some((a) => a.do === 'cannot' && a.what === 'medical') ? { unclear: true as const } : {}), ...(loose ? { loose } : {}) } };
+}

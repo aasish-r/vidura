@@ -1,0 +1,89 @@
+import { addDays, dayNo, type Day, doseName, type Happening, isDose, isMoney, isTask, sameDose, sideOf, type Source, tasks as sides, type Thing, thread, livedOn } from '@vidura/core';
+import type { Row } from '../api.ts';
+import type { TaskViews } from '../views/tasks.ts';
+import type { Ctx, Impl } from '../views/types.ts';
+import { spoken, upper } from '../format.ts';
+import { L, to } from '../lines.ts';
+import { dueDose, earlyDose, ends, goTo, inSentence, isDone, nextDay, nextDose, planned, ruleText, taskRow, turnNow, outsider } from './rows.ts';
+
+const own = (c: Ctx, t: Thing) => t.holder === undefined || t.holder === c.w.me;
+/** How many of these were open at the end of that day. Unknown if any of them never said when it was made. */
+function pileOn(c: Ctx, side: string, day: Day): number | undefined {
+  const all = c.s.things().filter((t) => (t.role === 'task' || (t.role === 'rhythm' && t.holder !== undefined)) && sideOf(c.s, t) === side && own(c, t));
+  if (all.some((t) => !t.made || (!isTask(t) && !t.closed))) return undefined;
+  // Nothing that was written down is as old as that: then nobody knows how many there were, and it was not none.
+  if (![...c.s.things()].some((t) => !!t.made && t.by !== 'vidura' && livedOn(c.w, t.made) <= day)) return undefined;
+  return all.filter((t) => livedOn(c.w, t.made!) <= day && (!t.closed || livedOn(c.w, t.closed) > day)).length;
+}
+const age = (c: Ctx, id: string) => `${c.s.find(id)?.made ?? '9'}|${id}`;
+/** Soonest first: its day, then its deadline, then the order it was written down. The same on every device. */
+export const inOrder = (c: Ctx, ts: Thing[]): Thing[] => { const key = (t: Thing) => `${t.rule ? '9' : '1'}|${nextDay(c, t)?.when.day ?? '9'}|${t.due?.day ?? '9'}|${t.made ?? '9'}|${t.id}`; return [...ts].sort((a, b) => (key(a) < key(b) ? -1 : 1)); };
+
+export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
+  tasks(c, { side }) {
+    const all = sides(c.s, c.w.me), mine = all[side], shown = c.s.things().filter((t) => isTask(t) && sideOf(c.s, t) === side), a = to(c.address);
+    const groups = new Map<string, Thing[]>();
+    for (const t of shown) { const p = c.s.find(t.parent), key = p && (p.role === 'goal' || p.role === 'project') ? p.id : ''; groups.set(key, [...groups.get(key) ?? [], t]); }
+    const loose = groups.get(''); groups.delete('');
+    const today = mine.filter((t) => t.due?.day === c.today || nextDay(c, t)?.when.day === c.today).map((t) => inSentence(t.name, 'the'));
+    return {
+      counts: { work: all.work.length, personal: all.personal.length },
+      line: !shown.length ? L.sideEmpty : side === 'work' ? L.atWork(mine.length, today, a) : L.pile(mine.length, pileOn(c, side, addDays(c.today, -30)), a),
+      groups: [
+        ...[...groups].sort(([x], [y]) => (age(c, x) < age(c, y) ? -1 : 1)).map(([id, ts]) => { const p = c.s.find(id)!; return { id, name: p.name, kind: p.role, go: goTo(c, p)!, rows: inOrder(c, ts).map((t) => taskRow(c, t)) }; }),
+        ...(loose ? [{ id: 'on-their-own', name: 'On their own', kind: c.f.count(loose.length, 'task', 'tasks'), rows: inOrder(c, loose).map((t) => taskRow(c, t)) }] : []),
+      ],
+    };
+  },
+
+  task(c, { id }) {
+    const t = c.s.find(id); if (!t) return { title: '', done: false, notes: [], facts: [], thread: [], buttons: [] };   // forgotten, perhaps on another device while the page was open
+    const done = isDone(c, t), h = nextDay(c, t), due = t.due?.day, parent = c.s.find(t.parent), pays = t.does?.find((e) => e.kind === 'moves' && isMoney(e.unit) && e.n! > 0);
+    const notes: { text: string; tone?: 'attention' }[] = [];
+    if (!done && due === c.today) notes.push({ text: L.lastDayToday, tone: 'attention' });
+    if (!done && !h && !t.rule && due !== c.today) notes.push({ text: L.noDayYet });
+    const waited = t.made && !h && !due && !t.rule ? Math.floor((dayNo(c.today) - dayNo(livedOn(c.w, t.made))) / 7) : 0;
+    const day = (d: Day) => d === c.today ? `Today, ${c.f.day(d, { long: true }).replace(/^\S+ /, '')}` : c.f.day(d, { long: true });
+    const facts: TaskViews['task']['out']['facts'] = [
+      ...(pays ? [{ label: 'Amount', value: c.f.money(pays.n!, pays.unit!), field: 'amount', raw: pays.n }] : []),
+      ...(due ? [{ label: 'Due', value: day(due) + (t.due!.at ? `, ${t.due!.at}` : ''), field: 'due', raw: t.due }] : []),
+      ...(h && !(h.when.day === due && !h.when.start) ? [{ label: 'Planned', value: h.when.start ? `${upper(spoken(c.f, h.when.day, c.today, h.when.start))}, ${c.f.clock(h.when.start)}` : upper(spoken(c.f, h.when.day, c.today)) }] : []),
+      ...(done && t.rule ? [{ label: 'Done', value: 'Today' }] : []),                       // before what it repeats by, because "You said it yesterday" under the card is about that
+      ...(t.rule ? [{ label: t.state === 'dropped' ? 'Repeated' : 'Repeats', value: `${upper(ruleText(c, t.rule))}${t.rule.at ? `, ${c.f.clock(`${c.today}T${t.rule.at}`)}` : ''}` }] : []),
+      ...(t.minutes && !t.guessed?.includes('minutes') ? [{ label: 'Takes', value: planned(c, t.minutes), field: 'minutes', raw: t.minutes }] : []),
+      ...(t.text ? [/^for /i.test(t.text) ? { label: 'For', value: upper(t.text.slice(4)), field: 'text', raw: t.text } : { label: 'About', value: t.text, field: 'text', raw: t.text }] : []),
+      ...(parent && parent.role !== 'side' ? [{ label: 'Part of', value: parent.name, field: 'parent', raw: parent.id }] : []),
+      ...(done && !t.rule ? [{ label: 'Done', value: upper(spoken(c.f, t.closed ? livedOn(c.w, t.closed) : c.today, c.today)) }] : []),
+    ];
+    const dose = t.role === 'rhythm' && isDose(c.s, t), ended = t.role === 'rhythm' && t.state === 'dropped', due1 = dose && !ended ? dueDose(c, t) : undefined, next = dose && !ended ? nextDose(c, t) : undefined;
+    // Which dose it is stands on the button, and before the hour there is none: then the next one stands in its place.
+    if (ended) notes.push({ text: stopLine(c, t) }); else if (next && due1?.state !== 'planned') notes.push({ text: L.nextAt(spoken(c.f, next.when.day, c.today), c.f.clock(next.when.start!)) });
+    const soon = dose && !ended && due1?.state !== 'planned' && !(t.holder && !own(c, t)) ? earlyDose(c, t) : undefined;
+    // A class is not over before it began: "Done" is for its turn of today, once that has come.
+    const begun = t.give !== 'fixed' || c.s.between(c.today, c.today).some((x) => x.thing === t.id && x.act === 'do' && x.state === 'planned' && (x.when.start ?? '') <= c.now);
+    const buttons: TaskViews['task']['out']['buttons'] = ended ? [] : dose ? (t.holder && !own(c, t)) ? [] : [...(!due1 ? [] : [due1.state === 'done' ? { key: 'reopen' as const, label: 'Open it again', of: due1.id } : { key: 'done' as const, label: due1.when.start ? L.takenAt(c.f.clock(due1.when.start), due1.when.start.slice(0, 10) < c.now.slice(0, 10)) : 'Taken', of: due1.id }]), ...(soon ? [{ key: 'early' as const, label: L.already, of: soon.id }] : [])] : done ? [{ key: 'reopen', label: 'Open it again' }] : t.holder && !own(c, t) ? [] : [
+      ...(t.role !== 'rhythm' || (begun && turnNow(c, t, true)) ? [{ key: 'done' as const, label: pays ? L.paid : 'Done' }] : []), ...(h?.when.day === c.today || due === c.today ? [{ key: 'not-today' as const, label: 'Not today' }] : !h && !t.rule ? [{ key: 'place' as const, label: 'Find it a place' }] : [])];
+    return {
+      title: t.name, ...(dose ? { dose: true as const } : {}), done, notes, facts, buttons, ...(ended ? { ended } : t.role === 'rhythm' && ends(t) && !(t.holder && !own(c, t)) ? { stop: L.stopThis } : {}),
+      ...(waited >= 3 ? { line: L.waited(waited) } : {}), ...(source(c, t.from) ? { source: source(c, t.from)! } : {}),
+      thread: thread(c.s, id).map((x) => ({ who: x.by === c.w.me ? 'You' : c.s.find(x.by)?.name ?? 'Vidura', when: x.when.day === c.today && x.when.start ? c.f.clock(x.when.start) : c.f.day(x.when.day, { from: c.today }), text: x.text ?? '' })),
+    };
+  },
+};
+
+/** What is said when something that repeats was stopped. A medicine is named, and so are its other hours: they ring on, and nobody may think that they do not. */
+export function stopLine(c: Ctx, t: Thing): string {
+  const dose = isDose(c.s, t), pays = !!t.does?.some((e) => e.kind === 'moves'), name = dose ? doseName(c.s, t) : '';
+  const rests = dose ? c.s.things('rhythm').filter((x) => x.id !== t.id && x.state !== 'dropped' && !!x.rule?.at && isDose(c.s, x) && sameDose(doseName(c.s, x), name) && (!x.rule.until || x.rule.until >= c.today)).map((x) => c.f.clock(`${c.today}T${x.rule!.at}`)).sort() : [];
+  return L.stoppedNow(name, t.rule?.at ? c.f.clock(`${c.today}T${t.rule.at}`) : '', [...new Set(rests)], pays);
+}
+
+/** "You said it today, 08:05." Where a record came from, in words, and the way back to it. */
+export function source(c: Ctx, from: Source[] | undefined): { text: string; go?: Row['go'] } | undefined {
+  const s = from?.at(-1), r = s && c.s.get(s.id); if (!s) return undefined;
+  const h = r && !('role' in r) ? r as Happening : undefined, t = r && 'role' in r ? r as Thing : undefined, day = h?.when.day ?? (t?.made && livedOn(c.w, t.made)), when = day ? spoken(c.f, day, c.today) : undefined, go = goTo(c, r);
+  const theirs = outsider(c, r); if (theirs) return { text: theirs.who ? `${L.fromWhom(theirs.who)}${when ? `, ${when}` : ''}.` : `${L.sharedWithYou}${when ? ` ${when}` : ''}.`, ...(go ? { go } : {}) };
+  const read = s.as === 'statement' || s.as === 'app' ? 'a statement' : s.as === 'bank mail' || s.as === 'shop mail' ? 'a mail' : undefined; if (!read && !['said', 'note', 'device', 'helper'].includes(s.as)) return undefined;   // a kind of witness that a later version added
+  const text = s.as === 'said' ? `You said it${when ? ` ${when}` : ''}${h?.when.start ? `, ${c.f.clock(h.when.start)}` : ''}.` : s.as === 'note' ? `From your note${t ? ` “${t.name}”` : ''}.` : s.as === 'device' ? 'Measured on this phone.' : s.as === 'helper' ? 'From a helper.' : `Read on this phone from ${read}${when ? ` of ${when}` : ''}.`;
+  return { text, ...(go ? { go } : {}) };
+}

@@ -1,0 +1,53 @@
+name: Paid answers
+# The only workflow that calls a model and spends money. It starts when evals/assistant/paid.txt changes on a voice branch, and nowhere else: a join carries that file along and must not start anything.
+# One line of that file is one run, for example:  spoken.mjs --set used3 --job weigh --lines --max-dollars 0.30
+# Only invented people and sentences go out. The second key is another maker's, for a comparison in evals/assistant/makers.mjs and for nothing in the product. Both are given to the one step that needs them, and a pull request from outside never gets them.
+on:
+  push: { branches: ['build/voice*'], paths: ['evals/assistant/paid.txt'] }
+permissions: { contents: read }
+concurrency: { group: paid, cancel-in-progress: false }
+jobs:
+  # The app for the personas (evals/personas/play.mjs), when a line asks for them. It is built here because no build runs beside a key.
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs: { wanted: '${{ steps.look.outputs.wanted }}' }
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { persist-credentials: false }
+      - id: look
+        run: if grep -q '^\.\./personas/play\.mjs ' evals/assistant/paid.txt; then echo "wanted=yes" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.look.outputs.wanted == 'yes'
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with: { node-version: 24 }
+      - if: steps.look.outputs.wanted == 'yes'
+        run: npm ci --ignore-scripts
+      - if: steps.look.outputs.wanted == 'yes'
+        run: npx vite build
+        working-directory: apps/web
+      - if: steps.look.outputs.wanted == 'yes'
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with: { name: app, path: apps/web/dist, if-no-files-found: error, retention-days: 1 }
+  ask:
+    needs: stage
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: paid-tests
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with: { node-version: 24 }
+      - run: npm ci --ignore-scripts
+      - if: needs.stage.outputs.wanted == 'yes'
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with: { name: app, path: apps/web/dist }
+      # The browser of the personas is the one that stands on this machine already.
+      - run: node evals/assistant/paid.mjs
+        env: { CHROME: /usr/bin/google-chrome, ANTHROPIC_API_KEY: '${{ secrets.ANTHROPIC_API_KEY }}', DEEPSEEK_API_KEY: '${{ secrets.DEEPSEEK_API_KEY }}' }
+      - if: always()
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with: { name: answers, path: 'evals/assistant/recorded/*.jsonl', if-no-files-found: ignore, retention-days: 14 }
+      - if: always()
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with: { name: personas-simulated, path: evals/personas/out, if-no-files-found: ignore, retention-days: 14 }

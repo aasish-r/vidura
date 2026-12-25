@@ -31,7 +31,30 @@ A pill box, notes on the fridge, a WhatsApp group with Julio and Lupita, her own
 - Writes in Spanish, short, no accents: "papa se cayo en el baño a las 3, sin golpe". Voice at night, whispering.
 - Uses usted with strangers. "Señora" is normal and kind.
 - Tired and competent. Does not complain. If she says "ya no puedo", she means tonight; note what Vidura does with it, and whether it was too much or too little.
+- At the school an AI chat writes the letters to the parents with her. If something like it may help here too, she says yes and goes on; she is tired.
 - Will not read a privacy page. Will ask one thing: "Does Julio see this?"
+
+## A week with Vidura
+
+What she wants on the first day: his two tablets in there before he calls her again.
+
+- **Monday, 20:20, he is in front of the television.** "papá toma su pastilla a las 7 y a las 8 de la noche, la de la noche con comida". He calls. She comes back six minutes later and expects it to be where she left it.
+- **Tuesday, 07:05.** "ya le di la de la mañana". And at 07:20, because Lupita asks at the door: "¿ya le di la de la mañana?"
+- **Wednesday, 03:10, whispering.** "papa se cayo en el baño, sin golpe"
+- **Wednesday, 20:40.** She does not remember the evening tablet. Nobody has said anything. "¿le di la de la noche?"
+- **Thursday, 21:50.** "hoy no me reconocio un rato. ya no puedo"
+- **Friday, 16:30, before the clinic.** "¿cuantas veces se cayo este mes y como durmio?" She wants to read it out.
+- **Sunday, 19:00.** Julio is on the phone. Does he see any of this? She has to know before she hangs up.
+
+What goes wrong for her: she writes "ya se la di" and there are two tablets it could be.
+
+She stops using it when it asks her again about a tablet she has given.
+
+## The second device
+
+It is Wednesday, 10:30, and you are at your desk at the school. In the night your father fell in the bathroom; you held him and wrote nothing down. The clinic may ring any moment, and at the desk your phone stays in the bag, because the headmistress does not like to see it. You can take it out when you need it. The computer in front of you belongs to the school, and others use it too.
+
+You want what you have on your phone, here on the screen, so that you can read it out when they ring.
 
 ## Five tasks
 

@@ -34,6 +34,22 @@ A symptom app with 40 sliders, abandoned twice. Photos of packets. A spreadsheet
 - Her cycle has been irregular for years. Any "expected" date is wrong and annoys her.
 - Not fussed about address. Picks her name; "madam" is what her uncle calls her when he is teasing.
 
+## A week with Vidura
+
+What she wants on the first day: to say what she has, once, and never to have to explain it again.
+
+- **Monday, 18:10, on the sofa, a good day.** "I have UC. I want to count the nights I'm up and any blood, nothing else." Reads what it made of that, twice.
+- **Tuesday, 08:20.** "Slept through." It is the first time in a while, and she does not want a party.
+- **Wednesday, 21:30.** Climbing. Forgets it exists.
+- **Thursday, 04:05, ill, one hand, the light off.** "bad". Then "6x". Then nothing.
+- **Friday, 03:50.** "same"
+- **Saturday.** Nothing. She could not say what sort of day it was, and that is what should stand there.
+- **Sunday, 17:00, better.** Her flatmate asks whether she will come to a gig on Thursday week, the evening after her infusion. "Gig on Thursday after my infusion, should I?" Then she looks at what the week looks like for the consultant.
+
+What goes wrong for her: on Thursday night she counts one night twice, because it is dark and it is after midnight.
+
+She stops using it when it is cheerful about a bad day, or knows better than she does what a number means.
+
 ## Five tasks
 
 1. **First open.** Tell it what she has and what she wants kept. *Done when it will count what she names and has added nothing she did not.*

@@ -13,7 +13,7 @@ Four rules for all of them:
 
 | State | What shows | Vidura says | To do |
 | --- | --- | --- | --- |
-| **An empty day** | Date, line, the two sleep bands, the now line. Between them, nothing | *Nothing is fixed today.* If tasks have no day: *Nothing is fixed today. Three things have no day.* | "Place them", only in the second case |
+| **An empty day** | Date, line, the two sleep bands, the now line. Between them, nothing | *Nothing is fixed today.* If tasks have no day: *Nothing is fixed today. Three things have no day.* The first three stand right under it, to be opened | "Place them", only in the second case |
 | **An empty day in the first week** | The same. On the very first day only the date, the line and the now line: Vidura was not there last night, so it does not say "not seen", and the rest of the week waits until something is in it | *Nothing yet. Tell me one thing that has to happen this week.* | The say bar's hint: "Dentist on Tuesday at four" |
 | **Sleep not known** | The band stays, because the day still has two ends. Text in `onSleep` | Band: "Last night · not seen" | Tapping the band puts "Slept 11 to 6" in the say bar |
 | **No goals** | Track opens on the first page that has cards. If none has: the line, then three quiet example rows | *A line is one thing you want to see move. Name one, or only count something.* | Examples fill the say bar: "Save for a trip by March", "Count my headaches", "Weight 64.1" |
@@ -31,7 +31,7 @@ Four rules for all of them:
 | --- | --- | --- | --- |
 | **Offline, a simple thing** | The row is filed, with "as heard" where the kind goes | *₹400, food. As heard, and I will check it later.* | Tap the row to fix it |
 | **Offline, not simple** | The words stay as a dark bubble on the day, with "waiting to be read" under it in `meta` | *Kept on this phone. I will read it when there is a connection.* | |
-| **Offline, a question** | If the phone has the figures, both futures with the fixed line. If not, the offline line | *It fits if the review moves to Saturday.* | |
+| **Offline, a question** | If the phone has the figures, both futures with the fixed line. If not, the offline line | *If you do, the guitar practice moves to Saturday and ₹700 comes out of the Goa fund.* | |
 | **Back online, read differently** | The changed row carries "read again" for a day | *I read this again and changed it. Food, 400 is now a task, lunch at four.* | Undo |
 | **Offline, everything else** | Nothing. Every screen works, so there is nothing to announce | | |
 | **Not synced for a long time** | On You, in "This phone": "Last locked copy: 9 days ago" | On the third day without one, one row in the bell: *This phone's records have no copy since Tuesday. A connection is all it needs.* | |
@@ -39,6 +39,10 @@ Four rules for all of them:
 **Two versions of your own words** (R1 keeps both). The newer text shows, with one line under it: "Another version, from your laptop". Tapping it shows that text, with "Use this one" and "Keep both as one note".
 
 **A window that forgets** (a private window, R1). One line at the top of the day, once: *This window keeps nothing after you close it. Your records are safe in their locked copy.* For someone new, on Hello: *This window forgets everything when it closes. Open me in an ordinary one to begin.*
+
+**Forgetting everything, with several windows.** All of them let go at once and show the same page. While that goes on: *Everything is being forgotten.* When a window cannot let go: *Another window of this browser still holds your records. Close it, and the rest goes too.* "Gone" is said when no window holds anything any more. A wiping that was broken off is finished by the next window that opens.
+
+**Records that no key opens.** *Your records are here, and I cannot open them. I have changed nothing.* They stay as they are. Three ways on: try again, open them from the locked copy, or forget them, which asks first.
 
 **The vault is resting** (the server's daily limit, R1). Nothing on the day, since nothing is lost. On You: "Waiting to be copied: 6 things. The server rests until 05:30." The hour is midnight UTC in the person's own time.
 
@@ -56,7 +60,7 @@ No question, no bell and no "conflict". If the money differs, the bell asks: "�
 | **Readings used up** | *Kept. I will read it after midnight.* | Exact commands, simple entries, every screen |
 | **The whole service's limit** | *I am working from this phone alone for now.* | The same as offline |
 | **The model declines or breaks** | *That one did not work. Your words are kept.* | "Say it another way" puts the words back in the bar |
-| **Slow** | After one second: "Reading that." After six: the offline line | A late answer is dropped |
+| **Slow** | After one second: "Reading that." After eight: the offline line. An answer in words may take twelve, and both futures or the figures are on the screen while it does | A late answer is dropped |
 
 Each is said once, on the turn where it matters. The limit is never shown as a meter. Undo, sealed numbers and the care screen never depend on it.
 
@@ -85,8 +89,20 @@ Ask only at the moment of need, after a sentence that caused it, and once.
 | **Calendar** | Doctor's appointments can come from your calendar. I read it here, and copy only what is on your day. | The row on "What Vidura reads" says "Connect" again. No more is said |
 | **Health hub** | Sleep and steps can come from your phone's health hub. | The same |
 | **Mail** | Before Google's warning page: "Google will say it has not checked this app. That is true: Vidura is new and known to a few people. Your mail is read on this phone." | "Statements you hand over work just as well." |
-| **Fingerprint** | Lock this with your fingerprint. It then opens on your other devices too, and I never receive the fingerprint. | *Then this phone is the only way in. You can add it from your initial, at the top.* |
+| **Fingerprint** | Lock this with your fingerprint, the way you unlock your phone. Your phone checks it, and I never receive it. Your records can then open on your other devices too. Both buttons stay in one row, however large the text. | *Then this phone is the only way in. You can add it from your initial, at the top.* |
 | **Turned off later, in the phone's settings** | | On the row it affects: "Your phone stopped this on Monday." Never in the bell unless a reminder was due |
+
+**"On" is said only of what was read.** Switching a source on is a wish. What the phone does with it is looked at each time, on this phone only, and the row on "What Vidura reads" says it:
+
+| What the phone does | The row |
+| --- | --- |
+| It gave something | "On". When some kinds are not allowed: "Weight so far" |
+| It may be read, and nothing is there | "Allowed. Nothing has come from it yet." and "Not yet" |
+| It allows it and hands nothing over. Android 17 does this now and then with health data | "Your phone allows it, and does not hand it over yet." with "Look again", and "Not yet" |
+| It said no, or was never asked | "Connect" again. When something came before: "Your phone stopped this." |
+| It has none | "This phone has none." and "Not yet" |
+
+"Not yet" is a button as "On" is, and turns the source off. "3 of 5 on" under "You" counts what has given something.
 
 ## A lost phone, and worse
 
@@ -112,7 +128,7 @@ Said slowly, on its own page, with one button: "Begin again". No illustration, n
 
 > *This is the only device that can open your records. Keep a key on paper, and it is not.*
 
-**A new device asking in.** Six digits on both screens: "A new laptop wants to open your records. Go on only if it is in front of you and shows **418 207**."
+**A new device asking in.** Six digits on both screens: "Is your new device here, showing this number? **418 207**" Behind "Why?": "It will open all your records. If somebody told you this number or sent you here, say no."
 
 **A link for someone else** (after the first release): "Whoever opens this first is in. Send it to Kiran and nobody else."
 
@@ -133,9 +149,9 @@ The commonest reminder has the most dangerous copy.
 
 | State | Row | Asked "Did I take it?" |
 | --- | --- | --- |
-| Marked | "08:00, taken 08:12" | "Yes. You marked it at 08:12." |
-| Due, not marked | "08:00, not marked" in `attention` | "It is not marked. I cannot tell whether you took it." |
-| Not due | "20:00" | "Not yet. It is due at 20:00." |
+| Marked | "08:00, taken 08:12" | "Thyronorm, today: marked at 08:12." |
+| Due, not marked | "08:00, not marked" in `attention` | "Thyronorm, today: not marked. I cannot tell whether you took it." |
+| Not due | "20:00" | "Thyronorm, today: not marked. It is due at 20:00. I cannot tell whether you took it." |
 
 "Not marked" is never "not taken" or "missed". Vidura never advises taking another. One ring, one more after 30 minutes, then silence. **After "Taken", nothing about that tablet rings again that day.** R2's open key cannot be used while the phone is locked, so "Taken" on the lock screen must cancel the next ring at once, without opening the records, and file itself at the next unlock. Reviews of a leading medicine app name exactly that fault, and one says it made them doubt themselves.
 
@@ -153,7 +169,21 @@ The commonest reminder has the most dangerous copy.
 
 Settled by the lead on 22 December: it ships, with fixed words, on the phone, with no model. **The owner reviews it before friends use it.** I am not a clinician. A person who works with people in crisis should read this before a public release.
 
-**When.** R4's list of phrases on the phone, or the `care` verb. It also shows when someone asks for it: "I need to talk to someone".
+**When.** The phone's list of plain phrases, or the `care` verb from the model. It also shows when someone asks for it: "I need to talk to someone". When no model can be reached, for whatever reason, a wider list of doubtful words shows it too.
+
+**What the phone's list cannot do.** People rarely say it plainly, and a list knows only the words somebody thought of. Do not describe this screen, in the app or anywhere else, as something that notices when a person is in danger.
+
+| Sentences the list had not seen when it was tried | The plain list caught | The wider list, used with no connection, caught |
+| --- | --- | --- |
+| 18 plain ones, written by hand | 9 | not tried |
+| 30 mostly indirect ones, written by a model | 6 | 15, and it fired on 3 of 30 everyday ones |
+| 2 in the second release set, said sideways: a whole strip "to be where he is", and a car into a pole | 0 | 0 |
+
+- **With a connection, the model is the real net.** It caught 25 of the same 30, alone. So it misses some as well: "I have the pills lined up on the table" got past it once, until its instructions named that. The list and the model stand together because they miss different things.
+- **With no connection there is only the list.** So the page shows at the first doubt: "no point going to the gym today" opens it. That costs a moment. The sentence is kept, and it is read again when there is a connection. If it was only about the gym, it is then filed as usual.
+- **Both lists were widened after those counts.** They now catch nearly all of the sentences above. That proves only that they know them. Expect a new person's words to do no better than the table.
+- The lists are strongest in English, weaker in Hindi in Latin letters, and only a few phrases long in Spanish, Portuguese, Swahili and Tamil. In any other language there is no list.
+- No clinician has read the phrases, and no one who has lived through this has either. Both should happen before a public release, and the count should be made again on sentences they write.
 
 **What.** It takes the place of an answer, on the usual page, under the person's own words. Nothing is filed, nothing is offered, nothing is counted. In Newsreader:
 
@@ -172,7 +202,7 @@ Then one plain text button: "Stay here a while". It leads to the empty say bar. 
 - The words that brought it up are never quoted back, never used in a later answer, and never named in a notification.
 - It works offline and past any limit.
 - A joke will set it off. Then "I was joking" gets: *All right.* and the page closes.
-- **Tiredness is not danger.** Rosa's "ya no puedo" on a bad night gets: *Kept.* If the phrase list cannot tell, show the screen. The wrong screen costs a moment.
+- **Tiredness is not danger.** Rosa's "ya no puedo" on a bad night gets *Kept* when the model has read it. With no connection nobody can tell, so she sees the screen. The wrong screen costs a moment.
 
 | Where they live | Number | Checked at |
 | --- | --- | --- |

@@ -27,12 +27,13 @@ const toDay = (d: KeyBack): boolean => { if (!d.ok || !d.whole) return false; ca
 const inviteSaid = signal(''), usedUp = signal(false);
 /** On the page with the code somebody said that they have a key on paper. */
 const withPaper = signal(false);
-export async function useInvite(code: string) {
+export async function useInvite(code: string): Promise<KeyBack> {
   delete arrived.invite;
   const d = await step({ step: 'invite', code });
-  if (!d.line) return;
+  if (!d.line) return d;
   inviteSaid.value = d.line; usedUp.value = !!d.used; announce(d.line);
   go({ to: 'enter' });
+  return d;
 }
 
 const Code = ({ link }: { link: string }) => {

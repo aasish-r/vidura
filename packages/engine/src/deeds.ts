@@ -547,15 +547,9 @@ class Filing {
     const r = x.do === 'correct' && x.who && x.what && x.id ? this.c.s.get(x.id) : undefined, from = r?.from?.[0]?.id; if (!r) return false;
     return warns(x.what!) || [r, ...(from ? this.c.s.witnessedBy(from) : [])].some((y) => isThing(y) && y.role === 'known');
   }
-  /** "Amma's Aspirin", and then "No, that is mine": the medicine, its hours and its name go to whoever it is, all of them or none. Not where they have one of that name already: two would become one (#118). */
-  private doseOf(r: Rec, who: Who): void {
-    const { c } = this, name = doseName(c.s, r), was = c.s.find((isThing(r) ? r.about : undefined) ?? '')?.name, now = who.self ? c.w.me : this.person(who, true), to = now ? this.d.thing(now)?.name : undefined; if (!now || (!who.self && !to)) return;
-    const bare = was ? [was, was.split(/\s+/)[0]].reduce((s, n) => (/^['’]s /u.test(s.slice(n.length)) && s.startsWith(n) ? upper(s.slice(n.length + 3)) : s), name) : name, next = who.self ? bare : `${to}'s ${bare}`, doses = [...c.s.things()].filter((t) => t.state !== 'dropped' && isDose(c.s, t)); if (sameDose(next, name) || doses.some((t) => sameDose(t.name, next))) return;
-    this.change(doses.filter((t) => sameDose(doseName(c.s, t), name)).map((t) => { const { about: _, ...rest } = t; return { ...rest, name: next, ...(who.self ? {} : { about: now }) }; }));
-  }
   private same?: true;
   private correct(x: Deed): void {
-    const { c } = this, id = x.id, rec = id ? c.s.get(id) : undefined; if (!id || !rec) return; if (onlyWhose(x) && isDose(c.s, rec)) { const t = isThing(rec) ? rec : rec.thing ? c.s.find(rec.thing) : undefined; if (t) this.doseOf(t, x.who!); return; } const w = x.when, r = x.who ? this.others(rec, x.who) : rec;
+    const { c } = this, id = x.id, rec = id ? c.s.get(id) : undefined; if (!id || !rec) return; if (onlyWhose(x) && isDose(c.s, rec)) return; const w = x.when, r = x.who ? this.others(rec, x.who) : rec;
     if (!x.who && isThing(r) && x.what && !isDose(c.s, r) && !x.money && !w.day && !w.at && !x.repeat && [r.name, r.text ?? ''].some((s) => fold(s.trim()) === fold(x.what!.trim()))) { this.same = true; return; }
     if (x.who && !x.what && !x.money && !x.measure && !w.day && !w.at && !x.repeat) { if (r !== rec) this.change([r]); return; }
     const own = isThing(r) && x.replaces && x.when.at && !x.what ? this.hours(doseName(c.s, r)).find((t) => t.id === x.replaces && (!x.repeat || (x.repeat === 'daily' && !x.days && !w.day && !w.untilDay && t.rule!.freq === 'day' && (t.rule!.every ?? 1) === 1 && !t.rule!.until))) : undefined; if (own) { this.atHour(own, { ...own.rule!, at: x.when.at! }); return; }
@@ -580,7 +574,7 @@ class Filing {
     this.put({ ...next, from: [...(r.from ?? []).filter((s) => s.id !== this.from), { id: this.from, as: 'said', n: x.money.minor, unit: x.money.currency }] });
   }
 }
-/** Whose it is was put right, and nothing else. */
+/** Whose it is was put right, and nothing else. Of a medicine nothing goes over by that: which hours and which past of it would go too, nobody said (#118). */
 const onlyWhose = (x: Deed): boolean => x.do === 'correct' && !!x.who && !x.what && !x.money && !x.measure && !x.when.day && !x.when.at && !x.repeat;
 /** What an account is called, when the words name one and nothing else: "my HDFC account", "bank balance". Empty: just the account. */
 const accountSaid = (what: string): string | undefined => /^(?:(?:my|the|our|mer[aei]|mere) )*((?:[\p{L}\d&.-]+ ){0,3}?)(?:(?:bank )?account(?: balance)?|(?:bank )?khaa?t[ae]|bank(?: balance)?|(?:account )?balance)$/iu.exec(what.trim().replace(/\s+/g, ' '))?.[1].trim().toLowerCase();

@@ -47,6 +47,9 @@ test('one bank that writes twice about one payment: the same printed minute is t
   const at = (text: string) => { const f = readMail(mail('hdfc', text)); assert.equal(f.is, 'entry', text); return f.is === 'entry' ? f.line.at : ''; }, row = (t: string) => `Rs.612.40 is debited from your HDFC Bank Credit Card ending 4321 towards TEA SAMPLE on 16 Dec, 2026${t}.`;
   assert.deepEqual([at(row(' at 20:10:00')), at(row(' at 08:10 PM')), at(row(' at 00:00:00')), at(row(''))], ['20:10', '20:10', undefined, undefined]);
 });
+test('the bank\'s second mail about one payment goes to that payment, and takes no line of a statement from another', () => {
+  const s = meera(), p = tea({ at: '08:10' }); said(s, p); mails(s, told(p)); hand(s, paper('2026-12-18', [p, p, p].map(({ day, n, shop }) => ({ day, n, shop })))); mails(s, told(p)); mails(s, told(tea())); mails(s, told(tea())); assert.equal(mine(s).length, 3);
+});
 test('a notice, then the statement, then the mail about the payment are one payment', () => {
   const s = meera(); mails(s, { is: 'coming', id: `mail:e${++count}`, issuer: 'hdfc', name: 'HDFC', home: 'INR', on: 'card', ends: '4321', payee: 'TEA SAMPLE', day: '2026-12-18', money: { n: 12_000, unit: 'INR' }, words: 'x' } as unknown as MailFact);
   hand(s, paper('2026-12-19', [tea({ day: '2026-12-18' })])); mails(s, told(tea({ day: '2026-12-18' }))); assert.deepEqual(sums(s), ONE);

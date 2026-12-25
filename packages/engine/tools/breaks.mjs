@@ -1045,6 +1045,7 @@ const BREAKS = [
   ['mail: what was taken back comes again', 'packages/money/src/mail-file.ts', "[...k.s.recs.values()].flatMap((r) => ('role' in r", "[...k.s.haps()].flatMap((r) => ('role' in r", '../money/equal-payments', 'taken back stays away'],
   ['mail: a payment is forgotten and its mails are not', 'packages/engine/src/commands.ts', '[...new Set([...ids, ...mails])]', 'ids', 'bank-mail', 'does not come back with its mail'],
   ['mail: a statement line before the payment was made is that payment', 'packages/money/src/match.ts', "(as === 'bank mail' && booked.some((x) => l.day > x))", 'false', '../money/equal-payments', 'a tea of the next day'],
+  ['mail: a second mail of one minute takes a line from another payment', 'packages/money/src/file.ts', ' || (mail && l.at && h.from?.some((s) => s.as === w.as && s.at === atOf(l)))', '', '../money/equal-payments', 'takes no line of a statement'],
   ['mail: what two devices wrote at once stays twice', 'packages/money/src/mail-file.ts', ' oneEach(d);', '', '../money/equal-payments', 'two devices that read'],
   ['mail: small print hides what became of this payment', 'packages/money/src/alert.ts', 'ABOUT.test(s) && !PERHAPS.test(s) ||', '', '../money/mail', 'speaks in general'],
   ['mail: the direction need not stand beside the own account', 'packages/money/src/alert.ts', 'if (shaped.length && !shaped.some((s) => anchored(s, to))) return unread;', '', '../money/mail', 'plainest words'],

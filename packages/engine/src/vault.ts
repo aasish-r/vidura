@@ -25,7 +25,7 @@ export interface Vault {
   send(changes: Change[]): Statement[];
   /** The records were read from disk again, because a write failed. */
   reopened(): void;
-  status(c: Ctx): Pick<Status, 'sync' | 'lastSynced' | 'stopped' | 'copy' | 'lock' | 'alone'>;
+  status(c: Ctx): Pick<Status, 'sync' | 'lastSynced' | 'stopped' | 'goOn' | 'copy' | 'lock' | 'alone'>;
   /** Lock one fact with the second key, or open it. 'finger': the lock has to be opened first. It is shut again after each. */
   /** 'offline': another device changed the lock, and this one has to hear of it first. 'lost': nothing opens what was sealed before. With `anew`, because the person said so, the lock starts again and that stays shut for ever. */
   conceal(id: Id, value: string, anew?: boolean, open?: Open): Promise<{ locked: string } | 'finger' | 'lost' | 'offline'>;
@@ -39,6 +39,8 @@ export interface Vault {
   copied(): number | undefined;
   /** Copying has stopped, and this is why. */
   stopped(): string | undefined;
+  /** Whose device sent something that was no box or no change of ours, and when that was first met here. It counts as nothing, and copying goes on. */
+  odd(): { id: string; at: number }[];
   /** The server has answered, and nothing is being asked now: what others wrote up to then is here. */
   heard(): boolean;
 }
@@ -63,7 +65,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
   const account = await Account.open({ store, seeds: o.seeds, transport: typeof o.transport === 'function' ? await o.transport() : o.transport, host: o.host, now: o.clock, ...(o.wait ? { wait: o.wait } : {}) });
   /** What others wrote is drawn once a round has taken it in, and not after each of the small things sync keeps for itself. */
   type Whole = ConstructorParameters<typeof Sync>[0]['merge'];
-  const face = { receive: (cs: Uint8Array[]) => { open(); merge.receive(cs); seen = true; }, parts: () => merge.parts(), join: (p: Uint8Array) => { open(); merge.join(p); seen = true; }, face: () => merge.face(), trim: (b: number) => { merge.trim(b); }, renumber: (t: string, u: Uint8Array[]) => merge.renumber(t, u), lack: (id: string, tags: string[]) => { merge.lack(id, tags); }, lacking: (ids: string[]) => { merge.lacking(ids); } } satisfies Record<keyof Whole, unknown> as Whole;
+  const face = { receive: (cs: Uint8Array[], from?: string[]) => { open(); seen = true; return merge.receive(cs, from); }, parts: () => merge.parts(), join: (p: Uint8Array) => { open(); seen = true; return merge.join(p); }, face: () => merge.face(), trim: (b: number) => { merge.trim(b); }, renumber: (t: string, u: Uint8Array[]) => merge.renumber(t, u), lack: (id: string, tags: string[]) => { merge.lack(id, tags); }, lacking: (ids: string[]) => { merge.lacking(ids); } } satisfies Record<keyof Whole, unknown> as Whole;
   let seen = false; const draw = () => { if (seen) { seen = false; o.refresh(); } };
 
   /** The newest change of mine that was handed to sync. */
@@ -94,7 +96,11 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
   const stopped = (): NonNullable<Status['stopped']> | undefined => { const s = loop?.status, kept = sync?.fault;
     // No answer is no all-clear: what stopped the copying stands until it has been looked at and fits.
     return !s || s.state === 'working' || SAID[s.state] ? kept ? kept === 'broken' ? 'broken' : 'fault' : undefined : s.what === 'broken' ? 'broken' : s.state as NonNullable<Status['stopped']>; };
-  const said = (why: NonNullable<Status['stopped']>): string => { const by = why === 'fault' ? account.strange : undefined; if (by !== undefined) return L.copy.strange(deviceName(o.life().store.find(`holder:${by}`)?.name)); return why === 'fault' && sync?.fault === 'refused' ? L.copy.refused(!!copied) : L.copy.stopped[why]; };
+  const said = (why: NonNullable<Status['stopped']>): string => {
+    const by = why === 'fault' ? account.strange : undefined; if (by !== undefined) return L.copy.strange(deviceName(o.life().store.find(`holder:${by}`)?.name));
+    if (why === 'fault' && sync?.fault === 'refused') return L.copy.refused(!!copied);
+    return why === 'update' && sync?.canGoOn ? `${L.copy.stopped.update} ${L.copy.orWithout}` : L.copy.stopped[why];
+  };
   if (account.vault) begin();
   return {
     account,
@@ -112,6 +118,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
     async goOn() { if (!sync?.goOn()) return false; await loop!.now(); return true; },
     async again() { if (!sync || !loop) return false; sync.retry(); await loop.now(); if (sync.fault && SAID[loop.status.state]) throw new Offline('nobody answered'); return !sync.fault; },
     stopped() { const why = stopped(); return why && said(why); },
+    odd: () => [...sync?.odd ?? []].flatMap(([dev, at]) => { const id = account.holderOf(tagOf(dev)); return id === undefined ? [] : [{ id, at }]; }),
     copied: () => copied, heard: () => loop?.status.state === 'synced' || loop?.status.state === 'waiting', now: () => sync?.now() ?? o.clock(),
     async go() { if (!sync) { if (!account.vault) return; begin(); } await loop!.now(); },
     stop() { hush(); loop?.stop(); }, end() { over = true; hush(); loop?.stop(); },
@@ -128,8 +135,8 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
       const n = sync?.waiting ?? s.waiting; if (n && shown === 'synced') shown = 'waiting';
       const why = stopped();
       const last = copied === undefined ? undefined : moment(c, copied);
-      const copy = why === 'update' && c.place.kind === 'phone' ? L.copyNeedsApp : why ? said(why) : shown === 'synced' && last && !sync?.differs ? L.copy.last(last) : [n ? L.copy.waiting(n) : last ? L.copy.last(last) : L.copy.soon, n && sync?.refused ? last ? L.copy.last(last) : L.copy.notYet : '', shown === 'resting' ? L.copy.rests(c.f.clock(wallAt(Math.floor((Math.floor(o.clock() / 864e5) + 1) * 1440), c.w.zone))) : '', shown === 'offline' && n ? L.copy.offline : '', sync?.differs ? L.copy.differs : ''].filter(Boolean).join(' ');
-      return { sync: shown, copy, ...base, ...(why ? { stopped: why } : {}), ...(last === undefined ? {} : { lastSynced: last }) };
+      const copy = why === 'update' && c.place.kind === 'phone' ? `${L.copyNeedsApp}${sync?.canGoOn ? ` ${L.copy.orWithout}` : ''}` : why ? said(why) : shown === 'synced' && last && !sync?.differs ? L.copy.last(last) : [n ? L.copy.waiting(n) : last ? L.copy.last(last) : L.copy.soon, n && sync?.refused ? last ? L.copy.last(last) : L.copy.notYet : '', shown === 'resting' ? L.copy.rests(c.f.clock(wallAt(Math.floor((Math.floor(o.clock() / 864e5) + 1) * 1440), c.w.zone))) : '', shown === 'offline' && n ? L.copy.offline : '', sync?.differs ? L.copy.differs : ''].filter(Boolean).join(' ');
+      return { sync: shown, copy, ...base, ...(why ? { stopped: why } : {}), ...(sync?.canGoOn && (why === 'update' || why === 'broken') ? { goOn: true as const } : {}), ...(last === undefined ? {} : { lastSynced: last }) };
     },
   };
 }

@@ -31,6 +31,8 @@ export function whoCame(vault: Vault | undefined, nameOf: (id: string) => string
         { ...(it?.me ? {} : fresh), ...(it && !it.me ? { go: { to: 'device' as const, id: w.id } } : {}) });
     });
   }
+  // What a device sent that nobody can read counts as nothing, here and everywhere, so it is said once and stops nobody.
+  for (const x of vault.odd()) if (now - x.at <= STAYS) all.push({ at: x.at, row: { id: `odd:${x.id}`, name: T.odd(nameOf(x.id)), note: T.oddMore, right: f.day(day(x.at), { from: today }), ...isFresh(x.at), ...(here.has(x.id) ? { go: { to: 'device' as const, id: x.id } } : {}) } });
   const a = account.asked, where = a && !a.me ? nameOf(a.by) : undefined;
   return { ...(all.length ? { told: newest() } : {}), ...(a ? { asked: { line: a.ready ? L.keys.askedReady(where) : L.keys.asked(where, spoken(f, day(a.from), today)), here: a.me, ready: a.ready } } : {}) };
 }

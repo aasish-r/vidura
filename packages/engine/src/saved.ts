@@ -99,7 +99,7 @@ export function glimpse(sql: Sql, today: Day, clock: () => number): Store {
   // One text for all rows, as in `all` above.
   const take = (where: string, args: unknown[] = []) => {
     const { rows } = sql.all<{ rows: string | null }>(`SELECT '[' || group_concat('[' || json_quote(id) || ',' || body || ']', ',') || ']' AS rows FROM rec WHERE ${where} AND body IS NOT NULL`, args)[0];
-    for (const [id, r] of JSON.parse(rows ?? '[]') as [Id, Rec][]) if (!had.has(id)) { had.add(id); recs.push(r); for (const x of isThing(r) ? [r.parent, r.serves] : [r.thing, ...r.effects.map((e) => e.thing)]) if (x) missing.add(x); }
+    for (const [id, r] of JSON.parse(rows ?? '[]') as [Id, Rec][]) if (!had.has(id)) { had.add(id); recs.push(r); for (const x of !sound(r) ? [] : isThing(r) ? [r.parent, r.serves] : [r.thing, ...r.effects.map((e) => e.thing)]) if (x) missing.add(x); }
   };
   take("day = ''"); take('day BETWEEN ? AND ?', [addDays(today, -31), addDays(today, 15)]);
   for (let i = 0; i < 3; i++) { const ids = [...missing].filter((x) => !had.has(x)); missing.clear(); if (ids.length) take('id IN (SELECT value FROM json_each(?))', [JSON.stringify(ids)]); }

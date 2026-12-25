@@ -249,7 +249,7 @@ const BREAKS = [
   ['a sealed row looks ready while the lock is at work', 'src/screens/keys/sealed.tsx', 'aria-disabled={seen === undefined && lock.busy}', 'aria-disabled={seen === undefined && !lock}', 'while the lock is at work', 'world'],
   ['whoever is stopped cannot take the records along', 'src/screens/keys/devices.tsx', '{s?.stopped && <div', '{false && <div', 'put back to an earlier day', 'world'],
   ['nobody can ask to try again', 'src/screens/keys/devices.tsx', "{(s?.stopped === 'fault' || asking.value) && <div", '{false && <div', 'put back to an earlier day', 'world'],
-  ['nobody can go on without the piece that does not open', 'src/screens/keys/devices.tsx', "{s?.stopped === 'broken' && <div", '{false && <div', 'a piece of the copy that does not open', 'world'],
+  ['nobody can go on without the piece that does not open', 'src/screens/keys/devices.tsx', '{s?.goOn && <div', '{false && <div', 'a piece of the copy that does not open', 'world'],
   ['the paper key that was written down never counts', 'src/screens/keys/recovery.tsx', "const d = await step({ step: 'wrote' }); if (!d.ok)", "const d = { ok: true, line: '' }; if (!d.ok)", 'shown once, a wrong one', 'world'],
   ['the page never says that a key was asked for', 'src/screens/keys/asked.tsx', 'if ((!line && !said.value) || seen.value', 'if ((line && !said.value) || seen.value', 'somebody at an open browser', 'world'],
   ['a passkey is made before the lock is open', 'src/lock.ts', 'if (ask.first && !opened) return', 'if (ask.first && opened) return', 'a passkey beside a key on paper', 'world'],

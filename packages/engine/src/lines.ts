@@ -188,7 +188,7 @@ export const L = {
   answerGone: 'This answer used something you have since forgotten.',
   // keys, devices and the copy on the server
   copy: {
-    none: 'These records are on this device only.', soon: 'The first locked copy is on its way.', last: (when: string) => `Last locked copy: ${when}.`, waiting: (n: number) => `Waiting to be copied: ${things(n)}.`, notYet: 'There is no locked copy yet.',
+    none: 'These records are on this device only.', soon: 'The first locked copy is on its way.', last: (when: string) => `Last locked copy: ${when}.`, waiting: (n: number) => `Waiting to be copied: ${things(n)}.`, notYet: 'There is no locked copy yet.', orWithout: 'I can also go on without it, if you say so.',
     refused: (copied: boolean) => `For an hour the server has not taken what is here, so ${copied ? 'the locked copy is an older one' : 'there is no locked copy yet'}. Your records are safe on this device. I try again every quarter of an hour.`,
     rests: (at: string) => `The server rests until ${at}.`, offline: 'It goes when there is a connection.',
     /** A passkey or a key on paper that was used here and is of no use on a new device any more. */
@@ -222,6 +222,7 @@ export const L = {
     /** Who came and who went. One row each, and the day beside it. */
     told: {
       saved: 'Everything was saved to a file', clock: 'The clock of that device was changed, so the day may be wrong', askedOften: (times: string) => `A new key on paper was asked for and stopped again, ${times}`,
+      odd: (name: string) => `${name} sent something that I cannot read`, oddMore: 'I left it out, on every device. The rest is here. If it goes on, that app wants an update',
       made: 'A key on paper was made', added: 'Your device’s lock was added as a way in', came: (name: string) => `${name} came in`, out: (name: string) => `${name} was shut out`, closed: 'The way in by your device’s lock was closed', ended: 'A key on paper was ended', asked: 'A new key on paper was asked for', stopped: 'The new key on paper was stopped',
       on: (name: string) => `On ${name}`, waited: (name: string) => `On ${name}, after the days it had to wait`, from: (name: string) => `From ${name}`, letIn: (name: string) => `Let in from ${name}`, withPaper: 'With a key on paper', withPasskey: 'With your device’s lock', lapsed: 'Nobody confirmed it within a day', foot: 'Was one of these not you? Tap it, and close it.',
     },

@@ -37,7 +37,7 @@ const LANES = [
       ]), },
 ];
 /** Alone on the machine, after the lanes, because it takes every processor: as on GitHub, five times 4,000 histories, each with dice of its own, every rule broken once, boxes that do not open, the server's promises, and a life of 50,000 records. A list in the list runs together. */
-const LAST = { sync: [times(5, () => ({ run: node('--test', 'packages/sync/test/sync.test.ts'), env: { RUNS: '4000' } })), times(4, (i) => ({ run: node('packages/sync/tools/mutate.ts'), env: { SHARE: `${i}/4` } })), [{ run: node('--test', '--test-name-pattern', 'whatever box', 'packages/sync/test/going-on.test.ts'), env: { RUNS: '1500' } }, { run: node('workers/breaks.mjs') }], { run: node('packages/sync/tools/bench.ts', '50000') }] };
+const LAST = { sync: [times(5, () => ({ run: node('--test', 'packages/sync/test/sync.test.ts'), env: { RUNS: '4000' } })), times(4, (i) => ({ run: node('packages/sync/tools/mutate.ts'), env: { SHARE: `${i}/4` } })), [{ run: node('--test', '--test-name-pattern', 'whatever box', 'packages/sync/test/going-on.test.ts'), env: { RUNS: '1500' } }, { run: node('--test', '--test-name-pattern', 'random damage', 'packages/sync/test/strict.test.ts'), env: { RUNS: '600' } }, { run: node('workers/breaks.mjs') }], { run: node('packages/sync/tools/bench.ts', '50000') }] };
 const ALL = [...LANES, LAST].flatMap((l) => Object.keys(l)), wanted = process.argv.slice(2), unknown = wanted.filter((w) => !ALL.includes(w));
 if (unknown.length) { console.log(`There is no ${unknown.join(', ')}. There are: ${ALL.join(' ')}`); process.exit(1); }
 const clean = () => git('status', '--porcelain') === '';

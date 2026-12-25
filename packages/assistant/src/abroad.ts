@@ -172,6 +172,7 @@ export const STANDS_FOR: Record<string, string> = {
   whenFor: 'eachMorning eachAfternoon eachEvening eachNight ringsNot',
   isItFor: 'ringsNotFor',
   whatFor: 'remindWhat',
+  whichDay: 'whichMonthDay',
   howOftenIs: 'howOften onceOrWeekly',
   cannotRing: 'pageSilent',
   ringsOff: 'phoneSilent',

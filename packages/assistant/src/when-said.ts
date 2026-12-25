@@ -27,7 +27,7 @@ export function rhythmOf(x: Act, said: string, today: Day): { odd?: string; over
   // A last day has its own field, and a reader fills it. What is only that is left to it.
   if (read.odd) return END_SAID.test(read.odd) ? over : { odd: read.odd }; const { rest: _, dates: __, ...days } = read, day = resolveDay(x.day, today)?.day, same = Object.keys(days).filter((k) => k !== 'until').join() === (x.repeat === 'weekly' ? 'on' : x.repeat === 'monthly' ? days.monthDay ? 'months,monthDay' : 'months' : 'none') && (days.on?.length ?? 1) === 1 && (days.months ?? 1) === 1;
   // The reader has the same rhythm and another day of it, or none at all: "every Monday", read as every week from today.
-  const start = day ?? (days.months || days.weeks ? oneDay(read.rest, today)?.day : undefined), off = !!day && !!x.repeat && (days.on ? !days.on.includes(dow(day)) : !!days.monthDay && +day.slice(8) !== days.monthDay && x.repeat === 'monthly');
+  const start = day ?? (days.months || days.weeks ? oneDay(read.rest, today)?.day : undefined), off = !!day && !!x.repeat && (days.on ? !days.on.includes(dow(day)) : !!days.monthDay && +day.slice(8) !== Math.min(days.monthDay, +addDays(`${addDays(`${day.slice(0, 7)}-28` as Day, 4).slice(0, 7)}-01` as Day, -1).slice(8)) && x.repeat === 'monthly');
   if (off && x.repeat !== 'daily') return { ...days, ...over, other: x.repeat === 'monthly' ? { months: 1, monthDay: +day!.slice(8) } : { on: [dow(day!)] } };
   if ((same && day) || !(days.on || days.every || days.weeks || days.months)) return but.over ? over : undefined; return { ...days, ...((days.weeks || days.months || days.every) && !days.from && start ? { from: start } : {}), ...over };
 }

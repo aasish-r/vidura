@@ -2,7 +2,7 @@
 
 V4, 25 December 2026, for #143. The rules are the lead's.
 
-Held by: `packages/core/test/look-ahead.test.ts` "14 hours, due the 20th", "44 hours", "two promises break", "a promise moves and is still kept", "nobody said how long it takes", "kept, the plan is the picture", "by dice: nothing stands on something else", "by dice: with hours of its own", "not late only because work moves whole"; `packages/engine/test/look.test.ts` "nothing is saved by looking", "one Undo brings all of it back", "the field at the bottom", "danger, a secret and a medicine"
+Held by: `packages/core/test/look-ahead.test.ts` "14 hours, due the 20th", "44 hours", "two promises break", "a promise moves and is still kept", "nobody said how long it takes", "kept, the plan is the picture", "by dice: nothing stands on something else", "by dice: with hours of its own", "not late only because work moves whole"; `packages/engine/test/look.test.ts` "nothing is saved by looking", "one Undo brings all of it back", "the field at the bottom", "danger, a secret and a medicine", "Can I take Friday off"
 
 **Choice.** Before somebody answers, the device works out what a new yes does to the rest of their plan (`look-ahead.ts` in core). Nothing is saved until they keep it, and a yes is one change with one Undo.
 
@@ -25,6 +25,8 @@ It writes no new kind of record: one thing, and a happening for each piece.
 **Not covered.** What somebody else shares with them. A journey's way there and back. Something that comes again and is pushed off its day is left out that time. A thing without a length is named and not counted.
 
 **How it is reached.** By a sentence, and nothing else is added to the app. It opens for a choice with a last day that is taken on or names hours, for a task with a last day that is taken on or takes two hours or more, for a choice with an hour and a length inside the hours of work, and for a choice of several whole days. "Submit the form by Friday" is filed at once, as before. Something with a price, danger, or anything that touches a medicine goes the old way.
+
+**A day off** ("Can I take Friday off?") takes the hours of work of that day. It is written as one fixed thing on the day and in no list of things to do, so nothing else is put there afterwards. A day without hours of work, and half a day, do not open it.
 
 **What stands where.** What was asked and how it was changed stands on the sentence (`look` in `reply.ts`). The picture is worked out from the records each time it is drawn (`ahead.ts`, a file that is fetched when one is opened). Only what was kept is stored as it was seen, and it goes when a record that it names is forgotten. A plan that has moved on since the drawing is drawn again, and nothing is written.
 

@@ -30,6 +30,8 @@ export function begin(c: Ctx, id: Id, asks: Asked, text: string, before?: Look):
   const things = [...c.s.things('task')].filter((t) => t.state !== 'done' && t.state !== 'dropped' && !t.gone);
   const wants = asks.flatMap((x, i): Wanted[] => {
     const name = nameOf(x.name), w = { id: madeOf(id, 'look', i + 1), name, ...(x.about ? { about: x.about } : {}) }; if (things.some((t) => t.name.toLowerCase() === name.toLowerCase())) return [];
+    // A day without hours of work is off already, and nothing is worked out for it.
+    if (x.off) { const at = x.off.flatMap((d) => { const hs = hoursOn(c, d); return hs.length ? [{ start: wallAt(Math.max(hs[0].a, d === c.today ? Math.ceil(c.w.now / 15) * 15 : 0), c.w.zone), minutes: hs.at(-1)!.b - Math.max(hs[0].a, d === c.today ? Math.ceil(c.w.now / 15) * 15 : 0) }] : []; }).filter((p) => p.minutes > 0); return at.length ? [{ ...w, name: saysIn(tongueIn(text), c.today)('dayOff'), at, off: true as const }] : []; }
     if (x.at) { const ahead = x.at.filter((p) => p.start > c.now); return ahead.length && inWork(c, ahead) ? [{ ...w, at: ahead }] : []; }
     if (!x.due || x.due < c.today) return []; const guess = x.minutes ? undefined : tookBefore(c.s, name);
     return [{ ...w, due: x.due, ...(x.minutes ? { minutes: x.minutes } : guess ? { minutes: guess.minutes, guessed: true as const } : {}), ...(HOME.test(name) && worksAt(c) ? { home: true as const } : {}) }];
@@ -41,9 +43,10 @@ export function begin(c: Ctx, id: Id, asks: Asked, text: string, before?: Look):
 const holds = (c: Ctx): Thing[] => [...c.s.things('rhythm')].filter((t) => t.give === 'hold' && t.state !== 'dropped' && !t.gone);
 const worksAt = (c: Ctx): boolean => holds(c).length > 0;
 /** A film in the evening is a choice like any other. Only what stands in the hours of work, or takes whole days, can push work aside. */
+const hoursOn = (c: Ctx, d: Day): { a: number; b: number }[] => { const own = new Set(holds(c).map((t) => t.id)); return c.s.between(d, d).flatMap((h) => (h.act === 'do' && h.state === 'planned' && h.when.start && own.has(h.thing ?? '') ? [{ a: instant(h.when.start, c.w.zone), b: instant(h.when.start, c.w.zone) + (h.when.minutes ?? 0) }] : [])).sort((x, y) => x.a - y.a); };
 function inWork(c: Ctx, at: { start: Wall; minutes: number }[]): boolean {
-  if (at.length > 1) return true; const d = at[0].start.slice(0, 10) as Day, a = instant(at[0].start, c.w.zone), b = a + at[0].minutes, off = new Set(holds(c).map((t) => t.id));
-  return c.s.between(d, d).some((h) => { const x = h.act === 'do' && h.state === 'planned' && h.when.start && off.has(h.thing ?? '') ? instant(h.when.start, c.w.zone) : undefined; return x !== undefined && x < b && x + (h.when.minutes ?? 0) > a; });
+  if (at.length > 1) return true; const a = instant(at[0].start, c.w.zone), b = a + at[0].minutes;
+  return hoursOn(c, at[0].start.slice(0, 10) as Day).some((x) => x.a < b && x.b > a);
 }
 
 const over = (l: Look, r: Pick<Reply, 'change'>, c: Ctx): boolean => !!l.kept && !!r.change && !c.s.undone(r.change as Stamp);
@@ -83,6 +86,7 @@ function picture(c: Ctx, turn: Id, l: Look, say: Says): { out: AheadOut; names: 
     if (a.clash.length) { const xs = [...new Set(a.clash.map((x) => use(x.id, x.name)))]; line.push(say(xs.length > 1 ? 'clashes' : 'clash', { x: xs.join(', ') })); }
     for (const f of a.fresh) {
       const x = cap(heard(f)), d = due(f); if (f.unknown) line.push(say('ask', { d: say.day(a.free.until), n: say.hours(roughly(a.free.before)) })); else if (f.none) line.push(say('noRoom', { x: heard(f) }));
+      else if (l.wants.find((w) => w.id === f.id)?.off) { const on = f.pieces.map((p) => say.day(p.start.slice(0, 10) as Day)); line.push(on.length > 1 ? say('offFrom', { a: on[0], b: on.at(-1)! }) : say('offOn', { d: on[0] })); }
       else if (!f.ready) { const p = f.pieces[0], q = f.pieces.at(-1)!; line.push(f.pieces.length > 1 ? say('over', { x, n: say.days(f.pieces.length), a: say.day(p.start.slice(0, 10) as Day), b: say.day(q.start.slice(0, 10) as Day) }) : say('at', { x, d: say.day(p.start.slice(0, 10) as Day), a: clock(p.start), b: clock(endOf(p.start, p.minutes)) })); }
       else { const r = say.day(readyDay(f)); line.push(f.late ? say('late', { l: say.last(d!), x, d: r, n: say.days(f.late) }) : a.fresh.length === 1 && !a.moved.length && !a.clash.length ? (l.way === 'later' ? say('later', { l: say.last(d!), x, d: r }) : say('fits', { x, d: r })) : say('isReady', { x, d: r })); if (f.onLast && !f.late) line.push(say('lastDay')); }
     }
@@ -102,7 +106,7 @@ function picture(c: Ctx, turn: Id, l: Look, say: Says): { out: AheadOut; names: 
   const chips: AheadOut['chips'] = [], chip = (key: string, label: string, on: boolean) => { if (!chips.some((x) => x.key === key)) chips.push({ key, label, on }); };
   if (l.way === 'asked' && !unknown) {
     // Something at an hour of its own: the nearest hour at which nothing has to give way.
-    const hour = l.wants.length === 1 && w.at?.length === 1 ? w.at[0] : undefined, near = hour && (a.clash.length || l.first) ? l.first ? hour.start : nearest(c, l, hour) : undefined; if (near) { const y = heard(w).replace(/[“”]/g, ''); chip(`at:${near}`, near.slice(0, 10) === (l.first ?? hour!.start).slice(0, 10) ? say('giveAt', { x: cap(y), a: clock(near) }) : say('giveOn', { x: cap(y), d: say.day(near.slice(0, 10) as Day, true), a: clock(near) }), !!l.first); }
+    const hour = l.wants.length === 1 && w.at?.length === 1 && !w.off ? w.at[0] : undefined, near = hour && (a.clash.length || l.first) ? l.first ? hour.start : nearest(c, l, hour) : undefined; if (near) { const y = heard(w).replace(/[“”]/g, ''); chip(`at:${near}`, near.slice(0, 10) === (l.first ?? hour!.start).slice(0, 10) ? say('giveAt', { x: cap(y), a: clock(near) }) : say('giveOn', { x: cap(y), d: say.day(near.slice(0, 10) as Day, true), a: clock(near) }), !!l.first); }
     for (const id of waits) { const t = c.s.find(id); if (t) chip(`wait:${id}`, w.due && a.fresh.every((f) => !f.late && !f.none) && moved.has(id) ? say('waits', { d: say.last(w.due), x: use(id, t.name) }) : say('mayWait', { x: use(id, t.name) }), true); }
     for (const id of kept) { const p = a.days.flatMap((d) => d.before.map((q) => ({ q, d: d.day }))).find((x) => x.q.id && taskOf(x.q.id) === id); if (p) chip(`stay:${id}`, say('stay1', { x: use(id, p.q.name!), d: say.day(p.d, true) }), true); }
     for (const x of a.dropped) chip(`drop:${x.id}`, say('drop', { x: use(x.id, x.name) }), true);

@@ -12,7 +12,7 @@ export interface Heard { words: string[]; at: number; decided: boolean }
 export interface Known { server: boolean; heard?: Heard; now: number }
 /** After so long without a word from the server its yes is over. */
 const OLD = 30 * 864e5;
-export const isOpen = (word: Word, k: Known): boolean => !k.server || (!!k.heard && Math.abs(k.now - k.heard.at) <= OLD && k.heard.words.includes(word));
+export const isOpen = (word: Word, k: Known): boolean => !k.server || (!!k.heard && k.heard.words.includes(word) && Math.abs(k.now - k.heard.at) <= OLD);
 
 // Medicines need more than a yes or a no, because one that is on record already may be relied on. NO ANSWER OF THE SERVER SILENCES A MEDICINE THAT RINGS: only the person ends it, by a tap that they have read it.
 //   open     the server has said yes

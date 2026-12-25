@@ -1887,9 +1887,9 @@ const BREAKS = [
   ["every answer says that medicines are being tested", "packages/engine/src/answers/said.ts", "stillTested(!c.medicines && r.state !== 'reading' && r.state !== 'care' && (", "stillTested(!c.medicines && r.state !== 'reading' && (true || ", "tested", "nothing else says it"],
   ["the line about testing is in English for everybody", "packages/engine/src/tested.ts", "...(v ?? { lang: 'en' as const })", "lang: 'en' as const", "tested", "in the language of the sentence"],
   // Medicines are open only for whom the server says (decision 190)
-  ["whoever has heard nothing may keep medicines", "packages/engine/src/opens.ts", "(!!k.heard && Math.abs", "(!k.heard || Math.abs", "opens", "no answer, or an old one"],
+  ["whoever has heard nothing may keep medicines", "packages/engine/src/opens.ts", "(!!k.heard && k.heard.words", "(!k.heard || k.heard.words", "opens", "no answer, or an old one"],
   ["a yes of long ago is still a yes", "packages/engine/src/opens.ts", " && Math.abs(k.now - k.heard.at) <= OLD", "", "opens", "no answer, or an old one"],
-  ["any word of the server opens medicines", "packages/engine/src/opens.ts", " && k.heard.words.includes(word));", " && k.heard.words.length > 0);", "opens", "no answer, or an old one"],
+  ["any word of the server opens medicines", "packages/engine/src/opens.ts", " && k.heard.words.includes(word) && ", " && k.heard.words.length > 0 && ", "opens", "no answer, or an old one"],
   ["a clear no silences a tablet that nobody read about", "packages/engine/src/opens.ts", "ends.read && today >= ends.day ? 'still'", "today >= ends.day || !ends.read ? 'still'", "opens", "a medicine from before, and a clear no"],
   ["a vault that nobody decided on is told no", "packages/engine/src/opens.ts", "(!!k.heard?.decided && ", "(!!k.heard && ", "opens", "no answer, or an old one"],
   ["the tap counts for a medicine that came later", "packages/engine/src/opens.ts", "live.every((t) => ids.includes(t.id))", "ids.length > 0", "opens", "the tap is for the medicines that were there"],

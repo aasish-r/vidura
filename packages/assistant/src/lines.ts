@@ -270,6 +270,7 @@ export const LINES = table({
   message: { en: '{who} has not been told. That part is yours.', hi: '{who} ko khabar nahi gayi. Woh aapke haath mein hai.' },
   messageBare: { en: 'Nobody has been told. That part is yours.', hi: 'Kisi ko khabar nahi gayi. Woh aapke haath mein hai.' },
   forecast: { en: 'I do not guess ahead. I can show what is already promised.', hi: 'Aage ka andaaza yahan nahi lagta. Jo tay hai, woh dikh sakta hai.' },
+  seeFit: { en: 'See how it fits', hi: 'Dekhein kaise baithta hai' },
   cannotYet: { en: 'I cannot do that yet. I have written down that you asked.', hi: 'Yeh abhi nahi ho sakta. Aapne poocha, yeh likh liya hai.' },
   cannotShare: { en: 'I cannot share between two phones yet. I have written down that you asked. I can keep both your weeks here, on this device.', hi: 'Do phone ke beech share abhi nahi ho sakta. Aapne poocha, yeh likh liya hai. Dono ka hafta isi device par rakh sakte hain.' },
   nonePaid: { en: 'Nothing has been paid.', hi: 'Abhi kuch pay nahi hua.' },

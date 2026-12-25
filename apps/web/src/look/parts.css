@@ -117,6 +117,10 @@
 .list-row.tone-plan .right { color: var(--plan); }
 /* What stands in the person's calendar: a line at its side and quieter words. It is somebody else's hour, and nothing here changes it. */
 .day-row.tone-theirs .name { color: var(--ink-2); border-left: 3px solid var(--edge-button); padding-left: 9px; }
+/* Its title stands behind a tap: a stranger wrote it. */
+.invitation summary { display: block; min-height: 44px; align-content: center; font: inherit; }
+.invitation summary .note { display: inline-block; width: 100%; text-decoration: none; }
+.invitation p { padding-bottom: 8px; overflow-wrap: anywhere; }
 .day-row.tone-theirs.no-hour .time { color: inherit; }
 .day-row.no-hour .time { color: var(--attention); font-weight: 600; }
 .now { display: flex; align-items: center; gap: 12px; min-height: 30px; color: var(--plan); font: var(--type-meta-strong); scroll-margin-top: calc(var(--top) + 28px); }

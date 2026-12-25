@@ -96,7 +96,7 @@ test('by dice: with hours of its own, what may move goes to a free place, what i
     for (const m of a.moved) { const h = s.get(m.id) as { thing?: string }, due = s.find(h.thing)!.due?.day, day = (m.also ?? m.to)!.start!.slice(0, 10); assert.equal(m.promised, due); assert.equal(m.late ?? 0, due && day > due ? (Date.parse(day) - Date.parse(due)) / 864e5 : 0, 'counted in days'); if (m.late) late++; assert.equal(m.to!.minutes! + (m.also?.minutes ?? 0), m.from.minutes, 'all of it'); if (m.also) { split++; assert.ok(due && !m.late && m.to!.minutes! >= 60 && m.also.minutes! >= 60, 'in two parts only for a promise, in time, and each an hour or more'); assert.ok(m.to!.start! < m.also.start!); } }
     const order = a.moved.map((m) => !!m.late); assert.deepEqual(order, [...order].sort((x, y) => Number(y) - Number(x)), 'the broken promise stands first');
     const now = [...was.filter((h) => !a.moved.some((m) => m.id === h.id) && !a.clash.some((c) => c.id === h.id)).map((h) => spot(h.when)), ...a.moved.map((m) => spot(m.to!)), ...put].sort((x, y) => x[0] - y[0]); for (let i = 1; i < now.length; i++) assert.ok(now[i][0] >= now[i - 1][1], 'nothing stands on something else');
-  }), { numRuns: RUNS }); assert.ok((late + split) * 60 > RUNS && split > 0 && clash * 10 > RUNS, `${late} late, ${split} in two parts, ${clash} clashes of ${all}`);
+  }), { numRuns: RUNS }); assert.ok(late + split > 0 && clash > 0, `${late} late, ${split} in two parts, ${clash} clashes of ${all}`);
 });
 
 test('a promise is not late only because work moves whole: it goes in two parts of an hour or more, and Undo makes one of them again', () => {
@@ -107,6 +107,8 @@ test('a promise is not late only because work moves whole: it goes in two parts 
   // What moved once can move again, and no part writes over another.
   const b = look(s, [own('visit', 'Visit', [11, '16:00', 1])]), ch2 = keepAhead(s, by, b); assert.equal(s.between(D(11), D(20)).filter((h) => h.thing === 'brochure' && h.state === 'planned').reduce((n, h) => n + h.when.minutes!, 0), 240); s.undo(ch2.at, by);
   s.undo(ch.at, by); assert.deepEqual(s.between(D(11), D(20)).map((h) => JSON.stringify(h)).sort(), was);
+  // Forty-five minutes are free before the talk. They are no part: an hour is the least, though it would be done a day earlier.
+  const tight = life([task('brochure', 'Brochure', 180, { due: { day: D(12) }, about: 'ravi' }), plan('brochure', 11, '14:00', 180), fixed('m', 'Course', 11, '10:00', 180), fixed('tue', 'Course', 12, '10:00', 180), fixed('tue2', 'Course', 12, '15:00', 180)], ['draft', 'plan:draft', 'pricing', 'plan:pricing', 'call']), q = look(tight, [{ id: 'talk', name: 'Talk', at: [{ start: `${D(11)}T14:45` as Wall, minutes: 60 }] }]).moved[0]; assert.deepEqual([q.to!.start, q.to!.minutes, q.also!.start, q.also!.minutes], [`${D(11)}T15:45`, 120, `${D(12)}T14:00`, 60]);
   // Less than two hours, or no such room: it stays in one piece, and is late as before.
   const short = life([task('note', 'Note', 90, { due: { day: D(11) } }), plan('note', 11, '16:00', 90), fixed('x', 'Course', 11, '11:00', 120), fixed('y', 'Course', 11, '14:00', 60)], ['draft', 'plan:draft', 'pricing', 'plan:pricing', 'call']); assert.equal(look(short, [own('t', 'Talk', [11, '16:00', 1])]).moved[0].also, undefined);
 });

@@ -55,7 +55,7 @@ const PARTS: Part[] = [
   { what: 'whose words are whose', when: 'when several things are said in one breath', is: /^own-words-/, most: 5_000, without: [GATE] },
   { what: 'a medicine and an hour, taken apart', when: 'with the gate, when a medicine is spoken of', is: /^dose-said-/, most: 20_000, without: [PAPER, GATE] },
   { what: 'that a tablet was taken, in plain words', when: 'with a medicine on record', is: /^said-taken-/, most: 7_000, without: [PAPER, GATE] },
-  { what: WISH, when: 'with the first sentence', is: /^wish-/, most: 51_000 },
+  { what: WISH, when: 'with the first sentence', is: /^wish-/, most: 51_000, files: 2 },
   { what: 'the reports of labs', when: 'when one is handed over or spoken of', is: /^(?:lab|lab-said|lab-units)-[\w-]{8}\.js$/, most: 48_000, files: 0, without: [PAPER, GATE, FELT, WISH] },
   { what: FELT, when: 'when they tell of it', is: /^felt-/, most: 7_000, without: [PAPER, GATE] },
   { what: 'the same in five languages', when: 'when it is told or asked in one of the five', is: /^labs-in-five-/, most: 5_000 },

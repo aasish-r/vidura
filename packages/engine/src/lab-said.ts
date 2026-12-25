@@ -5,7 +5,6 @@ import { type Answer, type Deed, fillLabs, ownerOf, resolveDay, say, type Voice,
 import type { Lab } from './lab.ts';
 import { figureOf, isLabLine, isValue, plainRange } from './answers/lab.ts';
 import { spoken } from './format.ts';
-import { wishAsks, wishElse } from '@vidura/assistant/wish';
 import type { Ctx } from './views/types.ts';
 
 /** A report that was handed over in the same breath. */
@@ -20,11 +19,11 @@ export async function toldOfBody(c: Ctx, text: string, report: () => Promise<Nea
   const line = near ? say(near.n === 1 ? 'reportReadOne' : 'reportRead', { thing: near.name, n: String(near.n), day: day(near.day) }, v) : t.tested && reads ? say('handReport', {}, v) : undefined, has = t.felt ? c.s.things('line').find((l) => l.name === t.felt && l.line?.shape === 'sum' && l.state !== 'dropped') : undefined;
   // A report speaks of the days before it, so the tiredness that led to it is counted on its day and not on the day it is told.
   const on = near?.day ?? c.today, when = { day: on }, log: Deed = { do: 'log', what: t.felt ?? '', when };
-  const more = t.health && (t.felt || t.tested) ? wishAsks({ need: 'wish', kind: 'health' }, v) : undefined;
+  const { wishAsks, wishElse } = t.health ? await import('@vidura/assistant/wish') : {}, more = wishAsks && (t.felt || t.tested) ? wishAsks({ need: 'wish', kind: 'health' }, v) : undefined;
   if (has) return { state: 'done', line: [line, say('counted', { thing: t.felt!, day: day(on) }, v)].filter(Boolean).join(' '), deeds: [log], ...(more ? { question: more, state: 'asking' as const } : {}) };
-  if (t.felt) return { state: 'asking', ...(line ? { line } : {}), question: { text: say('countDays', { thing: t.felt.toLowerCase() }, v), options: [{ key: 'yes', label: say('countThem', {}, v), deeds: [{ do: 'track', what: t.felt, when: {} }, log], ...(more ? { wished: { need: 'wish' as const, kind: 'health' as const, pick: 'feel' } } : {}) }, ...(more ? [wishElse(v)] : []), { key: 'leave', label: say('leaveIt', {}, v), stands: true }] } };
+  if (t.felt) return { state: 'asking', ...(line ? { line } : {}), question: { text: say('countDays', { thing: t.felt.toLowerCase() }, v), options: [{ key: 'yes', label: say('countThem', {}, v), deeds: [{ do: 'track', what: t.felt, when: {} }, log], ...(more ? { wished: { need: 'wish' as const, kind: 'health' as const, pick: 'feel' } } : {}) }, ...(more ? [wishElse!(v)] : []), { key: 'leave', label: say('leaveIt', {}, v), stands: true }] } };
   // "Let's track my health", and nothing else, begins something: that is a wish, and it has its own question (wish.ts in the assistant).
-  return t.health && (more || near) ? { state: 'asking', ...(line ? { line } : {}), question: more ?? wishAsks({ need: 'wish', kind: 'health' }, v) } : line ? { state: 'done', line } : undefined;
+  return wishAsks && (more || near) ? { state: 'asking', ...(line ? { line } : {}), question: more ?? wishAsks({ need: 'wish', kind: 'health' }, v) } : line ? { state: 'done', line } : undefined;
 }
 
 /** How people call what a lab calls otherwise, in the letters they use. */

@@ -399,7 +399,7 @@ const BREAKS = [
   ["a wish: \"not now\" is read as an answer", "packages/assistant/src/wish-turn.ts", "if (rules.wishNo(text)) return", "if (false) return", "wish", "leaves nothing behind"],
   ["a wish: a strange word is passed over before anybody has read it", "packages/assistant/src/wish.ts", "(r.wants || !r.job) && !r.odd && !r.other", "(r.wants || !r.job) && !r.other", "wish", "one strange word"],
   ["a wish at the end of a sentence loses what is to be done before it", "packages/assistant/src/wish.ts", "!TO_DO.test(before) && said.slice(0, a)", "said.slice(0, a)", "wish", "at the end of a longer sentence"],
-  ["a wish beside tired days begins nothing more", "packages/engine/src/lab-said.ts", "t.health && (t.felt || t.tested) ? wishAsks(", "false ? wishAsks(", "wish", "at the end of a longer sentence"],
+  ["a wish beside tired days begins nothing more", "packages/engine/src/lab-said.ts", "wishAsks && (t.felt || t.tested) ? wishAsks(", "false ? wishAsks(", "wish", "at the end of a longer sentence"],
   ["a wish: \"every Sunday morning\" is no day", "packages/assistant/src/wish.ts", "all.filter((x) => !PARTS_OF_DAY.some(([, re]) => re.test(x)) &&", "all.filter((x) =>", "wish", "a day of their own"],
   ["a wish: \"move the sofa\" begins something for their health", "packages/assistant/src/wish.ts", "plain: odd ? plain : about", "plain: about", "wish", "also anything else begins nothing"],
   ["a wish: something bought, or somebody else's, is one", "packages/assistant/src/wish.ts", "parts.some((r) => r.other) || alien", "alien", "wish", "nobody had seen"],

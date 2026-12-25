@@ -4,7 +4,7 @@ import type { Act } from '../../../packages/assistant/src/index.ts';
 import { newLinkSecret } from '../../../packages/crypto/src/index.ts';
 import { Offline, type Seeds } from '../../../packages/sync/src/index.ts';
 import { MemoryServer } from '../../../packages/sync/src/memory.ts';
-import { idsFrom } from '../../../packages/engine/src/deeds.ts';
+import { idsFrom } from '../../../packages/engine/src/made-of.ts';
 import { createEngine, type Host } from '../../../packages/engine/src/host.ts';
 import type { Agenda } from '../../../packages/engine/src/phone.ts';
 import type { Relay } from '../../../packages/engine/src/relay.ts';

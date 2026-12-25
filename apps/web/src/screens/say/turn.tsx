@@ -131,7 +131,7 @@ function Asking({ t, question: q }: { t: Turn; question: NonNullable<Turn['quest
 /** Someone may be in danger. Fixed words, the numbers, and nothing else on the page. Vidura calls nobody.
  *  Every number is written out, because the person may be at a laptop, or reading it to someone else. */
 const Care = ({ care }: { care: NonNullable<Turn['care']> }) => (
-  <div class={care.now ? 'gutter-card care now' : 'gutter-card care'}>
+  <div class="gutter-card care">
     <ul role="list">{care.calls.map((c) => <li key={c.tel}><a href={`tel:${c.tel}`}><strong>{c.say ?? COPY.call(c.tel)}</strong><span>{[c.name, c.note].filter(Boolean).join('. ')}</span></a></li>)}</ul>
     {care.danger && <p>{care.danger.split(/(\d{3,})/).map((part, i) => (i % 2 ? <a key={part} href={`tel:${part}`} class="number">{part}</a> : part))}</p>}
     {care.foot && <p class="second">{care.foot}</p>}

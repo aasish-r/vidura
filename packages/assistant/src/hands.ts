@@ -40,7 +40,6 @@ export interface Me extends Known {
   tablet?: 'medicine' | 'device';   // what "tablet" is in this sentence, when they were asked
   doseDay?: Day;                 // the day they meant with "did I take it", when they were asked
   inCare?: true;                 // the care page is showing
-  over?: true;                   // asked, and the pain has passed: the sentence is read as any other
   looks?: true;                  // said on the page of an open look ahead, where it was asked what else is promised
   noting?: true;                 // said on Notes or on an open note: it is a note as it stands, and no model reads it
   unweighed?: true;              // help with choices is not open to this person: no model is asked about one, and nothing is held against anything
@@ -69,7 +68,7 @@ export interface Dose { id: Id; at: Wall; took?: Wall }
  *  `like`: medicines on record whose names are close to this one. Which is meant is asked before anything is filed.
  *  `time`: at what time a medicine is taken. No hour is ever added to one by the phone. `times`: how many were said, as in "twice a day". `every`: no word said a day, so it is every day's and the answer offers the one day. `unsure`: nobody can tell whether it is a medicine, and that is asked next.
  *  `filed`: it stands on the list already and does not ring, so the answer takes its place. `beside`: what else that change holds, and keeps. `days`: for so many days. */
-export type Pending = { deed: Deed; need: 'amount' | 'day' | 'who' } | { deed: Deed; need: 'time'; times?: number; step?: number; every?: true; unsure?: true; like?: string[]; often?: string; right?: true; rings?: string[]; filed?: true; beside?: Deed[]; days?: number; wished?: Wished } | { need: 'what'; said: string; when?: true; /** "In 10 minutes" was said at this time, and is counted from it. */ since?: Wall } | { need: 'many'; said: string } | /** Is it there now, or over? */ { need: 'still'; said: string } | Wished;
+export type Pending = { deed: Deed; need: 'amount' | 'day' | 'who' } | { deed: Deed; need: 'time'; times?: number; step?: number; every?: true; unsure?: true; like?: string[]; often?: string; right?: true; rings?: string[]; filed?: true; beside?: Deed[]; days?: number; wished?: Wished } | { need: 'what'; said: string; when?: true; /** "In 10 minutes" was said at this time, and is counted from it. */ since?: Wall } | { need: 'many'; said: string } | /** Is it there now, or over? */ Wished;
 /** "I want to track my health", and what of it was chosen (wish.ts). `pick`: the way to begin that was chosen. `had`: one thing stands already, so nothing more is asked after this one. `again`: the answer was not understood once. `at`: an hour was said, and not of what. `asks`: shall Vidura ask for it once a week? The question is open, or it is answered. */
 export interface Wished { need: 'wish'; kind: 'health' | 'money' | 'days' | 'trip' | 'life'; pick?: string; had?: string[]; again?: true; at?: string; asks?: 'open' | 'over' }
 
@@ -140,15 +139,15 @@ export interface Hands {
 /** `wished`: what this begins was wished for, and one question may follow it. `drops`: not now. Nothing is written, and nothing comes back to it. */
 /** `unread`: the sentence stays unread, for this reason, and is read later like any other. */
 /** `which`: it says which thing is meant, and nothing yet of which of its days. What it was called in the sentence stands there, with what else is to be done.  `sure`: the button says itself what stops ringing and for how long, so nothing is asked again. */
-export interface Option { key: string; label: string; /** The days that go with hours of work that were said without any. */ works?: { on: number[]; at: Clock; minutes: number; more?: { at: Clock; minutes: number } }; sure?: true; which?: Beside; undo?: string; unread?: Why; gives?: { id: Id; choice: Query; line?: string }; deeds?: Deed[]; pending?: Pending; /** So many minutes from the moment in which it is pressed. `at`: from when it was said, and the hour stands on the button. */ soon?: { minutes: number; at?: true }; stands?: true; instead?: true; time?: { every?: true; unsure?: true; like?: string[]; often?: string }; tablet?: 'medicine' | 'device'; doseDay?: Day; /** "More than that": the care page, at once. `now`: with the emergency number first. */ care?: true | 'now'; /** It is over: what was said is read as any other sentence. */ over?: true; /** "Today's": the doses whose hour has come are marked. */ todays?: true; wished?: Wished; drops?: true }
+export interface Option { key: string; label: string; /** The days that go with hours of work that were said without any. */ works?: { on: number[]; at: Clock; minutes: number; more?: { at: Clock; minutes: number } }; sure?: true; which?: Beside; undo?: string; unread?: Why; gives?: { id: Id; choice: Query; line?: string }; deeds?: Deed[]; pending?: Pending; /** So many minutes from the moment in which it is pressed. `at`: from when it was said, and the hour stands on the button. */ soon?: { minutes: number; at?: true }; stands?: true; instead?: true; time?: { every?: true; unsure?: true; like?: string[]; often?: string }; tablet?: 'medicine' | 'device'; doseDay?: Day; /** "More than that": the care page, at once. */ care?: true; /** "Today's": the doses whose hour has come are marked. */ todays?: true; wished?: Wished; drops?: true }
 /** `aside`: words that were said and not understood, such as "not on Sunday". The text names them, so nobody may answer where the text cannot be read. */
 export interface Asks { text: string; options: Option[]; pending?: Pending; rings?: string[]; next?: Asks[]; aside?: string; /** Only for one that waits behind another: what had been filed when it was asked. By then an earlier answer stands in the reply, and "No" would not find what it is about. */ had?: Deed[] }
 /** The whole list of what may be passed on (the lead's, 22 December 2026). What docs/guardrails.md declines is not on it, and neither is anything in doubt. */
 export const WISHES = ['share', 'message', 'pay', 'book', 'forecast', 'language'] as const;
 export type Wish = (typeof WISHES)[number];
 export interface Answer {
-  nearSays?: [here: string, elsewhere: string];   // the line beside it in Telugu or Tamil, with {number} and without
-  near?: true | 'seen';          // `seen`: nobody understood it, and it names a body, a child or something swallowed; it stands in the lists like any note. true: kept and not read, and a word of dying, being hurt or being forced stands in it: the way to the care page is shown beside it
+  nearSays?: string;             // the line beside it in Telugu or Tamil
+  near?: true;                   // kept and not read, and a word of dying stands in it: the way to the care page is shown beside it
   same?: Id;                     // a correction that said what stands there already: what it was about
   state: 'done' | 'choosing' | 'asking' | 'kept' | 'stopped' | 'care';
   line?: string;

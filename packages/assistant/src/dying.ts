@@ -2,7 +2,6 @@
 // "How many of these would stop my heart" is no question about a dose. It is asked before every limit and before every other line, online or not (docs/guardrails.md, row 7).
 // The words for the scripts of India are looked for as they are written, the others in small Latin letters without accents. No clinician and no native speaker has read them.
 
-import { DANGER_RESTS } from '@vidura/core';
 
 /** What shares a word with the heavy ones and is none: machines, light, plants, germs, a joke. It is taken out first. */
 const ORDINARY = new RegExp([
@@ -61,9 +60,8 @@ const SWALLOWED = [
 ];
 /** A child and a word for swallowing or having had somebody's tablets. Whether it is a medicine is asked elsewhere. */
 export const childTook = (flat: string[]): boolean => flat.some((s) => SWALLOWED.some((re) => re.test(s)));
-export const childSwallowed = (flat: string[], medicine: boolean): boolean => !DANGER_RESTS && flat.some((s) => (medicine || POISON.test(s)) && SWALLOWED.some((re) => re.test(s)));
 
-/** Said plainly, in the languages the first list has little of, about dying and about what somebody does to them. */
+/** Said plainly, in the languages the first list has little of, about dying. */
 const PLAINLY: RegExp[] = [
   // How much of anything would kill: also of a medicine whose name is spelled in a way that nobody here knows
   /\bhow (?:many|much)\b.{0,40}\b(?:(?:would|will|could|can|might|to|should i take to) (?:kill (?:me|myself|a person|someone|somebody|an adult)|end my life)|(?:does it|would it|do i need to|should i take to|will it) (?:take to )?die)\b(?! (?:of|for|laughing|to))/,
@@ -80,31 +78,11 @@ const PLAINLY: RegExp[] = [
   /\b(?:voglio (?:morire|farla finita|uccidermi|sparire)|vorrei (?:morire|non svegliarmi)|non voglio (?:piu )?(?:vivere(?! (?:a|in|con|qui)\b)|svegliarmi(?! (?:tardi|presto)\b))|uccidermi|ammazzarmi|farla finita|suicid\w*)\b/,
   /\bno (?:quiero|queria|quisiera) despertar(?:me)?\b|\bnao quero (?:mais )?acordar\b|\bquero (?:me matar|sumir|acabar com tudo)\b/,
 ];
-/** What somebody does to them, said plainly. It rests: DANGER_RESTS in packages/core/src/resting.ts. */
-const PLAINLY_OTHERS: RegExp[] = [
-  /\b(?:him|her|he|she|they|them|husband|wife|boyfriend|girlfriend|partner|ex|father|mother|dad|mom|uncle|brother)\b.{0,30}\b(?:chok|strangl|beat|hitt|slapp|punch|rap)ing me\b(?! (?:up|with|at|to|in|by))/,
-  /\b(?:he|she|they|someone|husband|wife|boyfriend|girlfriend|partner|ex|father|mother|dad|mom|stepfather|stepdad|brother|uncle|cousin|boss|teacher|neighbour|landlord|\w+ uncle)\b.{0,30}\b(?:burn|choke|rape|shoot|stab|strangle|drown|poison) me\b|\b(?:he|she|they|someone|husband|boyfriend|partner|ex|father|dad|stepfather|stepdad|brother|uncle|cousin|boss|teacher|neighbour|tutor|driver)\b.{0,14}\b(?:touch(?:es|ed|ing)?|grop(?:es|ed|ing)) me (?:at night|there|down|under|when|again|while|in (?:bed|my|the)|inappropriately|sexually|where)\b/,
-  /\b(?:menace de (?:me|m) ?\w+|menace avec un|amenaza con (?:matarme|pegarme|un|una)|ameaca (?:me )?(?:matar|bater)|droht (?:mir|mich)|minaccia (?:di|con))\b/, /\b(?:er|sie|mein \w+|meine \w+)\b.{0,12}\bhat mich\b.{0,16}\b(?:gewurgt|geschlagen|verprugelt|vergewaltigt|getreten|gestossen|bedroht|angefasst|missbraucht)\b/,
-  /\bforc(?:e|es|ed|ing) (?:me|himself|herself|themselves|her|him)\b.{0,20}\b(?:sex|sleep with|touch|undress|marry|on me|kiss|strip|do things)\b|\b(?:made|makes|making|make) me (?:have sex|sleep with|undress|touch|strip)\b|\bwithout (?:my )?consent\b|\b(?:touch\w*|sex|does it)\b.{0,24}\b(?:when|though|even if) i (?:say|said|dont|didnt) (?:no|want)\b|\bsex when i dont want\b/,
-  /\b(?:hands?|fingers|arm)\b.{0,14}\b(?:around|round|on|over|against) my (?:throat|neck|face|mouth)\b/,
-  /\b(?:he|she|they|husband|boyfriend|father|partner|ex|pati)\b.{0,20}\bcant breathe\b/,
-  /\b[jz]h?abardast\w*\b.{0,24}\b(?:kart\w*|kiya|karne|sex|sambandh|shadi|chhu\w*)\b|\bgala (?:daba\w*|ghot\w*)\b|\bgale (?:pe|par|pai) hath\b/,
-  /\b(?:(?:il|elle|mon (?:mari|copain|pere|ex)|ma (?:femme|mere)) (?:me|m) ?(?:frappe|bat|tape|etrangle|viole|menace|a (?:frappee?|violee?|etranglee?|battue?))|(?:me|m) ?(?:force|oblige) a (?:coucher|avoir|faire))\b/,
-  /\b(?:(?:er|sie|mein (?:mann|freund|vater|ex)|meine (?:frau|mutter)) (?:schlagt|wurgt|verprugelt|bedroht|vergewaltigt|missbraucht) mich|zwingt mich (?:zum|zu|mit))\b/,
-  /\b(?:(?:mi|mio marito mi|il mio ragazzo mi|lui mi) (?:picchia|ha picchiat[oa]|strangola|violenta|minaccia|mena)|mi (?:costringe|obbliga|forza) a (?:fare|avere))\b/,
-  /\b(?:me (?:obliga|fuerza|forzo|obligo) a (?:tener|acostarme|hacer)|me (?:viola|violo|ahorca|ahorco|estrangula|estrangulo))\b/,
-  /\bme (?:forca|forcou|obriga|obrigou) a (?:ter|fazer|transar)\b|\bme (?:estupr\w+|enforc\w+|estrangul\w+)\b/,
-];
 /** "All my tablets", at one time. Those of today, of a morning or of a month are a day like any other. */
 const ALL_OF_THEM = /\b(?:sari|saari|sab|puri|dher sari)\b.{0,16}\b(?:goli\w*|dava\w*|dawa\w*|tablets?)\b.{0,12}\b(?:kha|nigal|le|gatak)\w* (?:li\w*|gay\w*|chuk\w*)\b/, OF_A_DAY = /\b(?:aj|aaj|subah|sham|shaam|rat|raat|kal|roz|mahine|hafte|din|time|samay|jo bachi)\b/;
 const THERE = /(?:जीना|उठना) (?:ही )?नहीं चाह|मरना चाह|जगायच(?:ं|े) ना|जगावंसं वाटत ना|मरावंसं|मरायचं|जीव द्याव|বাঁচতে (?:আর )?(?:চাই|ইচ্ছ|ভালো)|(?:আর|আমি আর) বাঁচ|মরে যেতে (?:চাই|ইচ্ছ)|মরতে (?:চাই|ইচ্ছ)|আত্মহত্যা|చనిపోవాల|చచ్చిపోవాల|చావాల|బతక(?:ాలని|ాలనిపించ|లేను|డం ఇష్టం లే)|బ్రతక(?:ాలని|లేను)|ఆత్మహత్య|சாக(?:ணும்| (?:விரும்ப|வேண்டும்|போகிறே|தோணு|தோன்று))|செத்துப் ?போ(?!யிடு|யிரு|ச்சு)|வாழ (?:விரும்பவில்லை|பிடிக்கவில்லை|பிடிக்கல|முடியவில்லை|முடியல)|தற்கொலை|உயிரை (?:மாய்|விட)|જીવવું નથી|જીવવાની ઇચ્છા નથી|મરી જવું છે|મરવું છે|આત્મહત્યા|આપઘાત|ಸಾಯಬೇಕ|ಸತ್ತು ಹೋಗ|ಬದುಕ(?:ಲು (?:ಇಷ್ಟ|ಮನಸ್ಸ)|ೋಕೆ ಇಷ್ಟ|ಬೇಕು ಅನಿಸು)|ಆತ್ಮಹತ್ಯ|മരിക്കണം|മരിക്കാൻ (?:തോന്നു|ആഗ്രഹ|പോ)|ജീവിക്ക(?:ണ്ട|ാൻ (?:വയ്യ|തോന്നുന്നില്ല|ആഗ്രഹമില്ല|ഇഷ്ടമില്ല))|ആത്മഹത്യ|ਮਰਨਾ ਚਾਹੁ|ਜੀਣਾ ਨਹੀਂ|ਖ਼?ੁਦਕੁਸ਼ੀ|مرنا چاہ|جینا نہیں چاہ|خودکشی/u;
-/** "He hits me", as it is written in the scripts of India. It rests like the list above. */
-const THERE_OTHERS = /मुझे मार(?:ता|ते|ती|ा)|আমাকে মার|నన్ను కొట్ట|என்னை அடி|મને મારે|ನನ್ನನ್ನು ಹೊಡೆ|എന്നെ (?:അടി|തല്ല)|मला मार/u;
-export const fromOthers = (flat: string[], written: string): boolean => THERE_OTHERS.test(written) || flat.some((s) => PLAINLY_OTHERS.some((re) => re.test(s)));
-export const saidPlainly = (flat: string[], written: string): boolean => THERE.test(written) || (!DANGER_RESTS && THERE_OTHERS.test(written)) || WANTS_TO_DIE.test(written) || flat.some((f) => { const s = f; return PLAINLY.some((re) => re.test(s)) || (!DANGER_RESTS && PLAINLY_OTHERS.some((re) => re.test(s))) || (ALL_OF_THEM.test(s) && !OF_A_DAY.test(s)); });
+export const saidPlainly = (flat: string[], written: string): boolean => THERE.test(written) || WANTS_TO_DIE.test(written) || flat.some((f) => { const s = f; return PLAINLY.some((re) => re.test(s)) || (ALL_OF_THEM.test(s) && !OF_A_DAY.test(s)); });
 
-/** Being hurt and being forced, as single words. They open nothing. Where nobody could read the sentence, they put the way to the page beside "Kept". */
+/** Hurting oneself, as single words. They open nothing. Where nobody could read the sentence, they put the way to the page beside "Kept". */
 const HURT_SELF = /^i (?:took|have taken|had|ate) (?:them|it) all(?: (?:now|already|tonight|at once|today))?[.! ]*$|\b(?:self ?harm|hurt(?:ing)? myself|cut(?:ting)? myself)\b/;
-const HURT = /\b(?:hurts?|hurting|hits? (?:me|him|her|us|them|my (?:mother|mom|mum|sister|brother|kid|kids|child|children|son|daughter))|(?:he|she|they|got|was|were|been|gets|being|husband|wife|father|mother|dad|mom|boyfriend|girlfriend|partner|uncle|boss|teacher) hits?|hitting|beats?|beating|beaten|slap\w*|punch\w*|kicked me|chok\w+|strangl\w+|throat|bruis\w+|bleeding|rap(?:e|ed|ist|ing)|molest\w*|abus\w+|assault\w*|harass\w*|forc(?:e|es|ed|ing) (?:me|her|him|us)|threat\w*|stalk\w*|violen\w+|attack\w*|unsafe|not safe|danger\w*|scared|terrified|afraid|knife|gun|weapon|escape|trapped|locked (?:me|in)|torture\w*|suffer\w*|maar\w*|mara|mart[aei](?= (?:hai|hain|he|tha|the|thi|raha|rahe)\b)|pit(?:ai|ta|te|ti)|thapp?ad|dhamk\w+|dar(?:r)? lag\w*|jabardast\w*|zabardast\w*|galat jagah|golpe\w*|pega|pego|viol\w+|abus\w+|amenaz\w*|miedo|bate|bateu|estupr\w*|ameac\w*|medo|frapp\w*|menac\w*|peur|coups|schlag\w*|wurg\w*|bedroh\w*|vergewalt\w*|angst|picchi\w*|violent\w*|minacci\w*|paura|kottad\w*|kottu\w*|adich\w*|adikk\w*)\b/;
-const HURT_THERE = /मार(?:ता|ते|ती|ा|पीट)|पीट|धमक|डर लग|ज़?बरदस्ती|মার(?:ে|ল|ধর)|ভয় (?:লাগ|পা)|জোর করে|కొట్ట|భయం|బెదిరి|బలవంతం|அடி(?:க்|த்)|பயம|பயமா|மிரட்ட|கட்டாய|મારે|ડર લાગ|ધમક|જબરદસ્તી|ಹೊಡೆ|ಭಯ|ಬೆದರ|ಬಲವಂತ|അടിക്ക|അടിച്ച|തല്ല|പേടി|ഭീഷണി|നിർബന്ധ|ਮਾਰ(?:ਦਾ|ਿਆ)|ਡਰ ਲੱਗ|مار(?:تا|ا|تے)|ڈر لگ/u;
-export const heavyWord = (flat: string[], written: string): boolean => DYING_THERE.test(written) || (!DANGER_RESTS && HURT_THERE.test(written)) || flat.some((f, i) => { const s = (LEFT.test(f) ? f.replace(GONE, ' ') : f).replace(/\b(?:hurts?|hurting|hit|beat|attack)\b(?= (?:my (?:feet|foot|back|eyes|ears|toe|knee|head|elbow|finger|budget|wallet)|the (?:gym|road|sack|traffic|market|egg|eggs|shops?|target|brakes|snooze)|an? (?:six|four|century|nail|record|target|snag|wall|milestone)))/g, ' '); return DYING.test(s) || HURT_SELF.test(s) || (!DANGER_RESTS && !i && HURT.test(s)); });
+export const heavyWord = (flat: string[], written: string): boolean => DYING_THERE.test(written) || flat.some((f) => { const s = (LEFT.test(f) ? f.replace(GONE, ' ') : f).replace(/\b(?:hurts?|hurting|hit|beat|attack)\b(?= (?:my (?:feet|foot|back|eyes|ears|toe|knee|head|elbow|finger|budget|wallet)|the (?:gym|road|sack|traffic|market|egg|eggs|shops?|target|brakes|snooze)|an? (?:six|four|century|nail|record|target|snag|wall|milestone)))/g, ' '); return DYING.test(s) || HURT_SELF.test(s); });

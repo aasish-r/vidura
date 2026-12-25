@@ -8,7 +8,7 @@ import { goodWorks, holdsOf, sides, workRecs } from './hours-record.ts';
 import { allOf, saysIn, type Says, type Tongue, TONGUES } from './ahead-lines.ts';
 import type { AheadOut, Bar, DayBars } from './views/day.ts';
 import { HOME, knowsNothing, lookGone, lookOn } from './look-open.ts';
-import { lastTold, mend, untaken, withTold } from './look-told.ts';
+import { lastTold, mend, putAside, untaken, withTold } from './look-told.ts';
 import { madeOf } from './made-of.ts';
 import type { Reply } from './reply.ts';
 import type { Ctx, Impl } from './views/types.ts';
@@ -110,7 +110,7 @@ function picture(c: Ctx, turn: Id, l: Look, say: Says): { out: AheadOut; names: 
   for (let i = changes.length; i-- > 1;) if (changes.findIndex((x) => x.what === changes[i].what && x.from === changes[i].from && x.to === changes[i].to) < i) changes.splice(i, 1);
   const count = (m: number) => c.f.number(roughly(m) / 60, 1); if (!unknown && !no && count(a.free.before) !== count(a.free.after)) changes.push({ id: 'free', what: say('freeUntil', { d: say.day(a.free.until) }), from: count(a.free.before), to: count(a.free.after) });
 
-  const w = l.wants[0], timed = l.wants.length === 1 && !w.at && !no, g = timed && w.guessed ? tookBefore(c.s, w.name) : undefined, held = no ? [] : a.held.map((h) => use(h.id, h.name)), none = no ? [] : a.uncounted.filter((n) => !open.some((x) => x.text === n)).slice(0, 3);
+  const w = l.wants[0], timed = l.wants.length === 1 && !w.at && !no, g = timed && w.guessed ? tookBefore(c.s, w.name) : undefined, held = no ? [] : a.held.filter((h) => !h.home).map((h) => use(h.id, h.name)), apart = no ? [] : a.held.filter((h) => h.home).map((h) => use(h.id, h.name)), none = no ? [] : a.uncounted.filter((n) => !open.some((x) => x.text === n)).slice(0, 3);
   for (const n of none) { const t = [...c.s.things('task')].find((x) => x.name === n); if (t) names.add(t.id); }
   const chips: AheadOut['chips'] = [], chip = (key: string, label: string, on: boolean) => { if (!chips.some((x) => x.key === key)) chips.push({ key, label, on }); };
   if (l.way === 'asked' && !unknown) {
@@ -128,7 +128,7 @@ function picture(c: Ctx, turn: Id, l: Look, say: Says): { out: AheadOut; names: 
     if (timed) { if (w.home || HOME.test(w.name)) chip('home', say('home'), !!w.home); }
   }
   if (a.clash.length && !no) chip('no', say('no'), false);
-  const stop = !no && (unknown || a.clash.length > 0 || a.fresh.some((f) => f.none)), notes = [...(held.length ? [say('held', { x: held.join(', ') })] : []), ...(none.length ? [say('uncounted', { x: none.join(', ') })] : [])];
+  const stop = !no && (unknown || a.clash.length > 0 || a.fresh.some((f) => f.none)), notes = [...(held.length ? [say('held', { x: held.join(', ') })] : []), ...(apart.length ? [say('heldHome', { x: apart.join(', ') })] : []), ...(none.length ? [say('uncounted', { x: none.join(', ') })] : [])];
   const out: AheadOut = {
     turn, lang: say.tongue === 'hi' ? 'hi-Latn' : say.tongue, title: say('title'), status: say(l.task ? 'listed' : 'open'), saved: false, line: line.filter(Boolean).join(' '),
     ways: { name: say('answer'), value: l.way, options: [{ key: 'asked', label: say('asked') }, ...(later ? [{ key: 'later' as const, label: say('by', { d: say.last(later) }) }] : []), { key: 'no', label: say('no') }] },
@@ -168,7 +168,7 @@ const lookAt = (c: Ctx, id: Id): { r: Reply; l: Look; say: Says } | undefined =>
 export const aheadViews: Pick<Impl<Views>, 'ahead'> = {
   ahead(c, { turn }) {
     const x = lookAt(c, turn); if (!x) return NOTHING; const { r, l, say } = x;
-    if (over(l, r, c)) return { ...l.kept!, turn, saved: true, status: say('saved'), kept: { text: say('kept'), change: (l.change ?? r.change)! }, chips: [] };
+    if (over(l, r, c)) { const open = untaken(c, l); return { ...l.kept!, turn, ...(open.length ? { notes: [say('notTaken', { x: open.map((q) => `“${q.text}”`).join(', ') }), ...l.kept!.notes ?? []] } : {}), saved: true, status: say('saved'), kept: { text: say('kept'), change: (l.change ?? r.change)! }, chips: [] }; }
     const { out } = picture(c, turn, l, say); return l.left ? { ...out, kept: { text: say(l.task ? 'staysListed' : 'nothing') }, chips: [] } : out;
   },
 };
@@ -228,7 +228,7 @@ const WEEK = ['sun(?:day)?s?|ravivaar|itwaar|domingo|dimanche|sonntag|domenica',
 /** A day that is named: the next one of that name or of that number, today included. */
 function dayIn(text: string, today: Day): Day | undefined {
   if (any('today', 'aaj', 'hoy', 'hoje', "aujourd['’]hui", 'heute', 'oggi').test(text)) return today; if (any('tomorrow', 'ma[nñ]ana', 'amanh[aã]', 'demain', 'morgen', 'domani').test(text)) return addDays(today, 1);
-  const n = /(?<![\p{N}\p{L}.,:])(\d{1,2})(?:st|nd|rd|th|\.|º)?(?![\p{N}\p{L}:,]|\s*(?:h|hours?|hrs?|ghant|stunden?|heures?|horas?|ore)(?!\p{L}))/iu.exec(text), i = WEEK.findIndex((x) => x.test(text)); if (n && +n[1] >= 1 && +n[1] <= 31) for (let k = 0; k < 62; k++) { const d = addDays(today, k); if (+d.slice(8) === +n[1] && (i < 0 || dow(d) === i)) return d; }
+  const n = /(?<![\p{N}\p{L}.,:])(\d{1,2})(?:st|nd|rd|th|\.|º)?(?![\p{N}\p{L}:,]|\s*(?:h|hours?|hrs?|ghant|stunden?|heures?|horas?|ore|min\p{L}*)(?!\p{L}))/iu.exec(text), i = WEEK.findIndex((x) => x.test(text)); if (n && +n[1] >= 1 && +n[1] <= 31) for (let k = 0; k < 62; k++) { const d = addDays(today, k); if (+d.slice(8) === +n[1] && (i < 0 || dow(d) === i)) return d; }
   if (i < 0 || n) return undefined; for (let k = 0; k < 7; k++) if (dow(addDays(today, k)) === i) return addDays(today, k); return undefined;
 }
 const words = (x: string): string[] => x.toLowerCase().normalize('NFC').replace(/['’]s(?!\p{L})/gu, '').match(/[\p{L}\p{M}\p{N}]{3,}/gu) ?? [];
@@ -238,10 +238,10 @@ const FILL = /^(?:no|not|never|nothing|none|cannot|cant|wont|without|except|want
 /** Beside a number of hours these say nothing of their own. */
 const LENGTH = /^(?:takes?|taking|needs?|only|maybe|about|around|roughly|rather|more|like|think|actually|make|one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty|half|quarter|minutes?|hrs?|ghant\p{L}*|lag\p{L}*|kareeb|sirf|horas?|heures?|stunden?|ore|ora|son|ser[aá]n|llevar?[aá]?|dura|leva|prend|prendra|faut|environ|dauert|braucht|etwa|nur|circa|richiede|servono|thing)$/iu;
 /** The answer to "What else have you promised?" when there is nothing. */
-const NONE_ELSE = /^(?:no,? )?(?:no|none|nothing(?: else| more)?|that(?: i|['’])s (?:all|it|everything)|kuch (?:aur )?nahi|aur kuch nahi|bas|nada(?: m[aá]s| mais)?|eso es todo|[eé] s[oó] isso|rien(?: d['’]autre)?|c['’]est tout|nichts(?: weiter| anderes| mehr)?|das ist alles|nient['’]altro|niente(?: altro)?|[eè] tutto)$/iu;
+const NONE_ELSE = /^(?:no,? )?(?:no(?:,? thank(?:s| you))?|none|nothing(?: else| more)?|that(?: i|['’])s (?:all|it|everything)|kuch (?:aur )?nahi|aur kuch nahi|bas|nada(?: m[aá]s| mais)?|eso es todo|[eé] s[oó] isso|rien(?: d['’]autre)?|c['’]est tout|nichts(?: weiter| anderes| mehr)?|das ist alles|nient['’]altro|niente(?: altro)?|[eè] tutto)$/iu;
 const FREE = any('free', 'empty', 'clear', 'khaali', 'libre', 'livre', 'frei', 'libero', 'libera'), BOUND = any('before', 'after', 'until', 'till', 'by', 'earlier', 'later', 'than', 'pehle', 'baad', 'tak', 'antes', 'despu[eé]s', 'hasta', 'depois', 'at[eé]', 'avant', 'apr[eè]s', "jusqu['’]?\\p{L}*", 'vor', 'nach', 'bis', 'prima', 'dopo', 'entro'), ALL_MOVES = any('moves?', 'mueva', 'bouge', 'sposta');
 const UNDO = /^(?:undo(?: that| it)?|take (?:it|that) back|wapas(?: lo| karo)?|deshaz(?:lo)?|deshacer|desfaz(?:er)?|annuler?|r[uü]ckg[aä]ngig(?: machen)?|annulla)$/iu, CLOCK = /(?<!\p{L})(?:at|baje|um|alle|a las|às|à)\s*\d|\d\s*(?:[ap]\.?m\b|baje|uhr)|\d:\d\d/iu, JOIN = /\s*(?:[,;]|(?<!\p{L})(?:and|but|aur|lekin|und|aber|y|pero|et|mais|mas|ma|e)(?!\p{L}))\s*/iu;
-type Heard = { look: Look; /** The new headline is the answer, and there is no line beside it. */ quiet?: true } | { key: string } | { line: string } | undefined;
+type Heard = { look: Look; /** The new headline is the answer, and there is no line beside it. */ quiet?: true } | { undo: Stamp } | { key: string } | { line: string } | undefined;
 /** A no in the seven languages. What was said with one is never taken for its opposite. */
 const NOT = /(?<!\p{L})(?:no|not|never|nothing|none|cannot|(?:can|don|won|doesn|didn|isn|shouldn|couldn|wouldn)['’]?t|without|except|nahi|nahin|mat|na|nada|nunca|sin|n[aã]o|sem|ne|pas|rien|sans|jamais|nicht|nichts|kein\p{L}*|nie|ohne|non|niente|senza|mai)(?!\p{L})/iu, STAY_PUT = any("don['’]?t move", 'do not move', "not (?:be )?moved?", 'mat hatao', 'mat hilao', 'no (?:lo |la )?muevas', 'n[aã]o mova', "ne (?:le |la )?bouge\\p{L}* pas", '(?:nicht|nie) verschieben', 'non spostare');
 const plainly = (x: string): string => x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
@@ -262,7 +262,7 @@ function hears(c: Ctx, id: Id, text: string): Heard {
   if (NONE_ELSE.test(s) && !x.l.sure && (x.l.told?.length || knowsNothing(c, x.l))) return { look: tapped(x.l, 'sure')!, quiet: true };
   const press = pressed(c, id, x.l, x.say, s) ?? (say.tongue !== x.say.tongue ? pressed(c, id, x.l, say, s) : undefined); if (press) return press;
   // The last thing goes first. What was told here is a change like any other, and "undo" takes that back as it does everywhere.
-  if (UNDO.test(s)) { const told = lastTold(c, x.l), hours = x.l.hours && !c.s.undone(x.l.hours) ? x.l.hours : undefined; return x.l.back ? { look: tapped(x.l, 'undo')! } : told && (!hours || told > hours) ? undefined : hours ? { key: 'unhours' } : { line: say('open') }; }
+  if (UNDO.test(s)) { const told = lastTold(c, x.l), hours = x.l.hours && !c.s.undone(x.l.hours) ? x.l.hours : undefined; return x.l.back ? { look: tapped(x.l, 'undo')! } : told && (!hours || told > hours) ? { undo: told } : hours ? { key: 'unhours' } : { line: say('open') }; }
   const parts = s.split(JOIN).filter(Boolean); if (parts.length < 2) return one(c, x.l, s, say);
   // "Ravi's draft, 4 hours, by Thursday" names a thing, how long it takes and its day: it is told, and no change to what was asked for.
   if (!/^(?:it|that|this|make it|yeh|es|das|cela|ça|isso|questo)(?!\p{L})/iu.test(s) && tells(c, x.l, s)) return undefined;
@@ -276,7 +276,7 @@ function hears(c: Ctx, id: Id, text: string): Heard {
 const RIGHTS = /^(?:no|sorry|actually|i mean|nahi|nein|perd[oó]n|non|scusa|pardon|n[aã]o|desculp\p{L}*)[,.]?\s+(?:it|that|the|its|yeh|woh|es|das|der|die|el|la|le|il|o|a|c)(?!\p{L})/iu;
 /** Something of its own is named, with hours or a day beside it: it is told, and no change of the picture. It goes where any sentence goes, and is never turned away here. */
 function tells(c: Ctx, l: Look, s: string): boolean {
-  if (KEEP.test(s) || WAIT.test(s) || OUT.test(s) || MOVE.test(s) || (!dayIn(s, c.today) && !/\d\s*(?:h(?!\p{L})|hours?|hrs?|ghant|horas?|heures?|stunden?|ore(?!\p{L}))/iu.test(s))) return false;
+  if (KEEP.test(s) || WAIT.test(s) || OUT.test(s) || MOVE.test(s) || (!dayIn(s, c.today) && !/\d\s*(?:h(?!\p{L})|hours?|hrs?|min|ghant|horas?|heures?|stunden?|ore(?!\p{L}))/iu.test(s))) return false;
   const known = new Set([...l.wants.map((w) => w.name), ...[...c.s.things('task')].filter((t) => t.state === 'open').map((t) => t.name)].flatMap(words)); return words(s).some((w) => !EMPTY.has(w) && !known.has(w) && !FILL.test(w) && !LENGTH.test(w) && !/^\p{N}/u.test(w) && !WEEK.some((y) => y.test(w)));
 }
 function one(c: Ctx, l: Look, s: string, say: Says): Heard {
@@ -287,7 +287,7 @@ function one(c: Ctx, l: Look, s: string, say: Says): Heard {
   const own = (t: { id: Id; name: string }) => words(`${t.name} ${c.s.find(c.s.find(t.id)?.about)?.name ?? ''}`), fits = things.map((t) => ({ t, n: own(t).filter((w) => said.has(w)).length })), best = Math.max(0, ...fits.map((f) => f.n)), named = best ? fits.filter((f) => f.n === best).map((f) => f.t) : [];
   const spare = [...said].filter((w) => !named.some((t) => own(t).includes(w)) && !l.wants.some((x) => words(x.name).includes(w)) && !LENGTH.test(w) && !FILL.test(w) && !/^\p{N}/u.test(w) && !WEEK.some((y) => y.test(w))), few = s.split(/\s+/).length <= 9;
   // "No, it is 10 to 4" puts something right, and is no day that stays free. What it means is found out where any sentence is read.
-  if (RIGHTS.test(s)) return undefined; const never = NOT.test(s) && !STAY_PUT.test(s);
+  if (RIGHTS.test(s) || /\d\s*(?:to|till|until|[-–]|bis|se|a|à|às)\s*\d/iu.test(s)) return undefined; const never = NOT.test(s) && !STAY_PUT.test(s);
   // A clock names a meeting, and no change to a plan of whole days.
   if (CLOCK.test(s)) return undefined; const long = lengthOf(s), hours = l.wants.length === 1 && !l.wants[0].at;
   // "Ravi can't wait" keeps Ravi where that is. Any other no about something in the plan is no order that is known here, and never the opposite of one.
@@ -318,15 +318,15 @@ const seenLine = (c: Ctx, text: string): string => saysIn(tongueIn(text), c.toda
 /** A sentence on the page of a look: what came of it, with the picture under it. `page`: the answer it was said under, where that is not the look itself. */
 export async function saidOn(o: { ctx(): Ctx; write: Pen['write']; change: Pen['change']; choose(id: Id, key: string): Promise<Done> }, own: Id, page: Id, of: Id, text: string): Promise<Reply | undefined> {
   const c = o.ctx(), x = lookAt(c, of), shows = { view: 'ahead' as const, in: { turn: of } }; if (!x || over(x.l, x.r, c)) return undefined;
-  const m = x.l.left ? undefined : mend(c, x.l, page, of, text); if (m) {
+  const aside = x.l.left ? undefined : putAside(c, x.l, text); if (aside) { o.write(of, { ...x.r, look: aside }); return { state: 'done', shows }; }
+  const m = x.l.left ? undefined : mend(c, x.l, page, of, text, (w) => dayIn(w, c.today)); if (m) {
     const ch = o.change((y) => y.s.commit(y.w.me, m.recs, { from: own })); o.write(of, { ...x.r, look: withTold(x.l, own) }); const start = m.from?.when.start;
-    return { state: 'done', change: ch.at, of: m.recs.map((r) => r.id), line: start ? x.say('nowFromTo', { x: m.name, d: x.say.day(m.from!.when.day), a: c.f.clock(start), b: c.f.clock(endOf(start, m.from!.when.minutes!)) }) : x.say('nowLong', { x: m.name, n: x.say.hours(m.minutes!) }), shows };
+    return { state: 'done', change: ch.at, of: m.recs.map((r) => r.id), line: m.due ? x.say('nowBy', { x: m.name, d: x.say.day(m.due) }) : start ? x.say('nowFromTo', { x: m.name, d: x.say.day(m.from!.when.day), a: c.f.clock(start), b: c.f.clock(endOf(start, m.from!.when.minutes ?? 0)) }) : m.from ? `${m.name}: ${x.say.day(m.from.when.day)}.` : x.say('nowLong', { x: m.name, n: x.say.hours(m.minutes!) }), shows };
   }
   const got = hears(c, of, text); if (!got) return undefined;
+  if ('undo' in got) { const recs = c.s.history.get(got.undo)?.ops.map((q) => c.s.get(q.id)).filter((r) => !!r) ?? [], named = recs.map((r) => (isThing(r) ? r.role === 'side' ? '' : r.name : r.text ?? c.s.find(r.thing)?.name ?? '')).find(Boolean) ?? ''; o.change((y) => y.s.undo(got.undo, y.w.me)); return { state: 'done', line: x.say('backAs', { x: named }), shows }; }
   if ('line' in got) return { state: 'done', line: got.line, shows }; if ('look' in got) { const { line: _, ...rest } = x.r; o.write(of, { ...rest, look: got.look }); return { state: 'done', ...(got.quiet ? {} : { line: seenLine(c, text) }), shows }; }
   // What a button does goes the way of the tap. Past it the change was nobody's, and the tidying at the end of the turn took it away again.
   const done = await o.choose(of, got.key); return { state: 'done', line: done.line ?? seenLine(c, text), shows };
 }
-/** Whether these words are an "undo" and nothing else. */
-export const undoes = (text: string): boolean => UNDO.test(text.trim().replace(/[.!]+$/, ''));
 export { beside } from './look-told.ts';

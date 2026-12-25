@@ -187,8 +187,8 @@ class Filing {
   private parent(what = ''): Id {
     const h = this.here, g = this.goalHere(); if (g) return g;
     if (h?.to === 'tasks' && h.side === 'work') return this.side('work');
-    // Told on the page of a look at work, as what else is promised: that is work too, unless its words say otherwise.
-    const l = h?.to === 'turn' ? lookOn(this.c, h.id) : undefined; if (l && !l.wants.every((w) => w.home) && !HOME.test(what)) return this.side('work');
+    // Told on the page of a look at work, as what else is promised: that is work too, unless its words say otherwise. What is for somebody by name is work also in a kitchen.
+    const l = h?.to === 'turn' ? lookOn(this.c, h.id) : undefined; if (l && !l.wants.every((w) => w.home) && (!HOME.test(what) || /(?<!\p{L})(?:for|para|pour|für|per|ke liye) (?:the )?\p{Lu}/u.test(what))) return this.side('work');
     const t = h?.to === 'task' ? this.c.s.find(h.id) : undefined; return t && sideOf(this.c.s, t) === 'work' ? this.side('work') : this.side('personal');
   }
 

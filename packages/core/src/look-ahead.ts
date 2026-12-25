@@ -23,7 +23,7 @@ export interface Ahead {
   clash: { id: Id; name: string }[];       // fixed things at the same hour. Which one gives way is the person's to say, so none of them is moved
   free: { until: Day; before: number; after: number };   // minutes of work that are free until that day
   dropped: { id: Id; name: string; day: Day }[];         // fixed things that give way, because the person said so
-  held: { id: Id; name: string }[];        // older promises that have no hours yet. Room was left for them
+  held: { id: Id; name: string; home?: true }[];        // older promises that have no hours yet. Room was left for them
   uncounted: string[];                     // in the plan without a length: taken for nothing by nobody
   /** Nobody has told their hours of work, so these were taken: never more than eight hours in a day, and whoever draws it says so. */
   assumed?: { on: number[]; at: string; minutes: number };
@@ -144,7 +144,7 @@ export function lookAhead(w: World, asks: Wanted[], said: Said = {}, until?: Day
   shown.push(...roomOf(laid));
   const list = days.filter((d) => d <= ends).flatMap((day) => { const own = [...hours, ...offered].flatMap(later).filter((x) => dayOf(x.a) === day).sort((x, y) => x.a - y.a).filter((x, i, all) => !all.some((y, k) => k < i && y.a < x.b && y.b > x.a)), side = (put: Part[]) => [...lay(own, put), ...aside(put, own, day)].sort((x, y) => x.a - y.a), before = side(was), after = side(shown); return before.length + after.length ? [{ day, before, after }] : []; });
   const bare = (t: Thing): boolean => !t.minutes || !!t.guessed?.includes('minutes');
-  return { fresh, moved: gone, clash: clash.map((x) => ({ id: x.h.id, name: nameOf(x.h) })), dropped: gives.map((h) => ({ id: h.id, name: nameOf(h), day: h.when.day })), ...(told ? {} : { assumed: ASSUMED }), free: { until: edge, before: upTo(before), after: upTo(open(false, standing, [], [])) }, held: older.map((t) => ({ id: t.id, name: t.name })), uncounted: [...new Set([...open0.filter(bare).map((t) => t.name), ...planned.filter((h) => !h.when.start && h.when.day >= today && h.when.day <= edge && (!thing(h) || bare(thing(h)!))).map(nameOf)])].filter(Boolean), recs: recs.filter((r) => isThing(r) || !!r.when), days: list };
+  return { fresh, moved: gone, clash: clash.map((x) => ({ id: x.h.id, name: nameOf(x.h) })), dropped: gives.map((h) => ({ id: h.id, name: nameOf(h), day: h.when.day })), ...(told ? {} : { assumed: ASSUMED }), free: { until: edge, before: upTo(before), after: upTo(open(false, standing, [], [])) }, held: older.map((t) => ({ id: t.id, name: t.name, ...(sideOf(s, t) !== 'work' ? { home: true as const } : {}) })), uncounted: [...new Set([...open0.filter(bare).map((t) => t.name), ...planned.filter((h) => !h.when.start && h.when.day >= today && h.when.day <= edge && (!thing(h) || bare(thing(h)!))).map(nameOf)])].filter(Boolean), recs: recs.filter((r) => isThing(r) || !!r.when), days: list };
 }
 /** Kept: one change, and so one Undo. */
 export const keepAhead = (s: Store, by: Id, a: Ahead, from?: Id) => s.commit(by, a.recs, from ? { from } : undefined);

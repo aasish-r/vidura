@@ -2,7 +2,7 @@
 // The page never says "It fits" while something that was told there stands uncounted: it is named in the headline (the lead, 25 December).
 import { lengthOf } from '@vidura/assistant';
 import { hoursIn } from '@vidura/assistant/work-hours';
-import { type Happening, type Id, isDose, isThing, type Rec, type Stamp, type Thing } from '@vidura/core';
+import { type Day, type Happening, type Id, isDose, isThing, type Rec, type Stamp, type Thing } from '@vidura/core';
 import type { Look } from './ahead.ts';
 import { holdsOf } from './hours-record.ts';
 import { lookOn } from './look-open.ts';
@@ -16,12 +16,16 @@ const madeAt = (c: Ctx, turn: Id): (Thing | Happening)[] => [...new Set(c.s.caus
 });
 /** The last change that something told on this page has made, and that nobody has taken back. */
 export const lastTold = (c: Ctx, l: Look): Stamp | undefined => (l.told ?? []).flatMap((t) => c.s.causedBy(t).filter((x) => x.from === t && !x.undoes && x.ops.some((o) => o.id !== t) && !c.s.undone(x.at)).map((x) => x.at)).sort().at(-1);
+/** Said to somebody, and no promise. Everything else that nobody understood is named, however short it is. */
+const CHAT = /^(?:(?:ok(?:ay)?|thanks?(?: you)?|thank you|thx|great|good|nice|cool|fine|wow|hm+|yes|no|yeah|hello|hi|hey|please|sorry|bye|haha|really|sure|perfect|lovely|shukriya|dhanyavaad|accha|theek hai|gracias|vale|obrigad[oa]|merci|d['’]accord|danke|gut|grazie|bene|so much|very much|a lot|vidura|sir|madam)[\s,.!]*)+$|^(?:i['’]?m|i am|i feel|you are|you['’]re|that is|that['’]s|this is|it is|it['’]s)(?!\p{L})(?!.*(?:\d|away|off|travel|leave|busy|booked|due|(?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow|week))/iu;
+/** What a task and a sentence have in common, by the words that name something. */
+const alike = (a: string, b: string): boolean => { const x = names(a), y = new Set(names(b)); return x.some((w) => y.has(w)); };
 export interface Untaken { text: string; /** A task: only its length is missing, and it is asked for. */ id?: Id; /** The words as a whole were not understood. */ words?: true }
 /** What was told here and is not in the picture. */
 export function untaken(c: Ctx, l: Look): Untaken[] {
   const out: Untaken[] = [], seen = new Set<Id>(); for (const t of l.told ?? []) {
     const x = replyAt(c, t); if (!x) continue; const made = madeAt(c, t);
-    if (!made.length && (x.r?.state === 'kept' || x.r?.state === 'asking') && !x.r.change) { const w = (x.h.text ?? '').trim().replace(/[.!\s]+$/, ''); if (w) out.push({ text: w.length > 60 ? `${w.slice(0, 57).replace(/\s+\S*$/, '')} …` : w, words: true }); continue; }
+    if (!made.length && (x.r?.state === 'kept' || x.r?.state === 'asking') && !x.r.change) { const w = (x.h.text ?? '').trim().replace(/[.!\s]+$/, ''), later = l.told!.slice(l.told!.indexOf(t) + 1).flatMap((y) => madeAt(c, y)); if (w && !CHAT.test(w) && !later.some((r) => alike(titleOf(c, r), w))) out.push({ text: w.length > 60 ? `${w.slice(0, 57).replace(/\s+\S*$/, '')} …` : w, words: true }); continue; }
     for (const r of made) { if (seen.has(r.id)) continue; seen.add(r.id); if (isThing(r)) { if (!r.minutes || r.guessed?.includes('minutes')) out.push({ text: r.name, id: r.id }); } else if (!r.when.start && !(r.thing && c.s.find(r.thing)?.minutes)) out.push({ text: r.text ?? c.s.find(r.thing)?.name ?? '' }); }
   }
   return [...new Map(out.filter((x) => x.text).map((x) => [x.text.toLowerCase(), x] as const)).values()];
@@ -29,27 +33,41 @@ export function untaken(c: Ctx, l: Look): Untaken[] {
 /** Kept in the order in which it was told. What was changed on the picture before it is older, and "undo" means the last thing. */
 export const withTold = (l: Look, turn: Id): Look => { const { back: _, sure: _s, ...rest } = l; return { ...rest, told: [...(l.told ?? []).filter((x) => x !== turn), turn] }; };
 
-/** Something was told on the page of an open look: the answer has the picture under it, also where it was not understood, and then the picture says so. `undid`: it was an "undo", and the picture has changed by it as well. */
-export function beside(c: Ctx, own: Id, page: Id, of: Id, r: Reply, write: (id: Id, r: Reply) => void, undid: boolean): Reply | undefined {
-  if (!lookOn(c, page) || r.shows) return undefined; const text = replyAt(c, own)?.h.text ?? '', shown = { ...r, shows: { view: 'ahead' as const, in: { turn: of } } }; if (undid) return r.state === 'done' ? shown : undefined;
-  const missed = (r.state === 'kept' || r.state === 'asking') && !r.change && !r.medicine && !r.asksDose && r.sealedKind === undefined && !/[?？]\s*$/u.test(text), work = !!r.change && !!c.s.history.get(r.change)?.ops.some((o) => holdsOf(c).some((t) => t.id === o.id));
+/** Something was told on the page of an open look: the answer has the picture under it, also where it was not understood, and then the picture says so. */
+export function beside(c: Ctx, own: Id, page: Id, of: Id, r: Reply, write: (id: Id, r: Reply) => void): Reply | undefined {
+  if (!lookOn(c, page) || r.shows) return undefined; const text = replyAt(c, own)?.h.text ?? '', shown = { ...r, shows: { view: 'ahead' as const, in: { turn: of } } };
+  const missed = (r.state === 'kept' || r.state === 'asking') && !r.change && !r.medicine && !r.asksDose && r.sealedKind === undefined && !/[?？]\s*$/u.test(text) && !CHAT.test(text.trim()), work = !!r.change && !!c.s.history.get(r.change)?.ops.some((o) => holdsOf(c).some((t) => t.id === o.id));
   const told = r.state === 'done' && !!r.change && (work || (!!r.deeds?.length && r.deeds.every((d) => (d.do === 'task' || d.do === 'event') && !d.id && (d.when.at || d.when.day || d.when.untilDay || d.work)))); if (!missed && !told) return undefined;
   const o = replyAt(c, of)?.r; if (o?.look) write(of, { ...o, look: withTold(o.look, own) }); return r.state === 'asking' ? undefined : shown;
 }
 
 const words = (x: string): string[] => x.toLowerCase().normalize('NFC').replace(/['’]s(?!\p{L})/gu, '').match(/[\p{L}\p{M}\p{N}]{3,}/gu) ?? [];
+const MOVED = /^(?:no|sorry|actually|i mean[t]?|nahi|nein|perd[oó]n|scusa|pardon|desculp\p{L}*)(?!\p{L})|(?<!\p{L})(?:is|are|will be) (?:on|due|by|from)(?!\p{L})/iu;
 /** Words of a correction that name nothing, in the seven languages. */
-const SMALL = /^(?:no|not|nahi|nein|non|sorry|pardon|perd[oó]n|scusa|desculp\p{L}*|actually|i|mean|meant|it|its|it['’]s|is|was|will|be|the|that|this|they|only|just|sirf|takes?|taking|took|needs?|about|around|roughly|rather|more|like|make|from|to|till|until|at|on|and|but|yeh|woh|hai|mein|lagenge|lag\p{L}*|se|tak|baje|es|son|ser[aá]n|lleva|dura|s[oó]lo|una?s?|el|la|los|las|de|a|das|der|die|dauert|braucht|nur|von|bis|uhr|cela|[cç]a|prend|seulement|du|le|les|leva|apenas|o|os|as|h|hours?|hrs?|half|quarter|minutes?|min|ghante?|horas?|heures?|stunden?|ore|ora|am|pm|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty)$/iu;
-export interface Mend { recs: Rec[]; name: string; minutes?: number; from?: Happening }
+const SMALL = /^(?:no|not|nahi|nein|non|sorry|pardon|perd[oó]n|scusa|desculp\p{L}*|actually|i|mean|meant|it|its|it['’]s|is|was|will|be|the|that|this|they|only|just|sirf|takes?|taking|took|needs?|about|around|roughly|rather|more|like|make|from|to|till|until|at|on|and|but|are|were|those|these|due|by|for|meant|yeh|woh|hai|mein|lagenge|lag\p{L}*|se|tak|baje|es|son|ser[aá]n|lleva|dura|s[oó]lo|una?s?|el|la|los|las|de|a|das|der|die|dauert|braucht|nur|von|bis|uhr|cela|[cç]a|prend|seulement|du|le|les|leva|apenas|o|os|as|h|hours?|hrs?|half|quarter|minutes?|min|ghante?|horas?|heures?|stunden?|ore|ora|am|pm|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty)$/iu;
+const titleOf = (c: Ctx, r: Thing | Happening): string => (isThing(r) ? r.name : r.text ?? c.s.find(r.thing)?.name ?? '');
+/** Words that name something: no days, no hours, and none of the small words. */
+const names = (x: string): string[] => words((x.match(/[\p{L}\p{M}]+(?:['’]\p{L}+)?/gu) ?? []).filter((w) => !SMALL.test(w) && !DAYS.test(w)).join(' '));
+const DAYS = /^(?:(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?s?|today|tomorrow|next|week|jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|st|nd|rd|th|lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|segunda|ter[cç]a|quarta|quinta|sexta|feira|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|luned[iì]|marted[iì]|mercoled[iì]|gioved[iì]|venerd[iì]|sabato|domenica|som(?:vaar|waar)|mangal(?:vaar|waar)|budh(?:vaar|waar)|guru(?:vaar|waar)|shukra?(?:vaar|waar)|shani(?:vaar|waar)|ravivaar|itwaar)$/iu;
+export interface Mend { recs: Rec[]; name: string; minutes?: number; from?: Happening; due?: Day }
 /** "It takes 10 hours", said right after something else was told, is about that; and "no, it is 10 to 4" about its hour. A name in it says which. Nothing is taken for the new thing that was said about an older one. `undefined`: it is about none of them. */
-export function mend(c: Ctx, l: Look, page: Id, of: Id, text: string): Mend | undefined {
+export function mend(c: Ctx, l: Look, page: Id, of: Id, text: string, dayIn: (x: string) => Day | undefined): Mend | undefined {
   const all = [...new Map((l.told ?? []).flatMap((t) => madeAt(c, t)).map((r) => [r.id, r] as const)).values()]; if (!all.length || text.length > 120 || /[?？]\s*$/u.test(text)) return undefined;
-  const range = /\d\D{1,12}\d/.test(text) ? hoursIn(text) : undefined, long = range ? undefined : lengthOf(text); if (!range && !long) return undefined;
-  const nameOf = (r: Thing | Happening): string => (isThing(r) ? r.name : r.text ?? c.s.find(r.thing)?.name ?? ''), left = (text.match(/[\p{L}\p{M}]+(?:['’]\p{L}+)?/gu) ?? []).filter((w) => !SMALL.test(w)), said = new Set(words(left.join(' ')));
-  const fits = all.map((r) => ({ r, own: words(nameOf(r)) })).filter((x) => x.own.some((w) => said.has(w))), can = (r: Thing | Happening): boolean => (range ? !isThing(r) && !!r.when.start : isThing(r));
+  const range = /\d\D{1,12}\d/.test(text) ? hoursIn(text) : undefined, long = range ? undefined : lengthOf(text), when = dayIn((range ? text.replace(/\d{1,2}(?::\d\d)?\s*(?:[ap]\.?m\.?)?\s*(?:\p{L}{1,7}|[-–])\s*\d{1,2}(?::\d\d)?\s*(?:[ap]\.?m\.?)?/iu, ' ') : text).replace(/,?\s*(?:and )?not (?:on |by )?(?:the )?[\p{L}\d]+\s*[.!]?\s*$/iu, ''));
+  // A day by itself puts something right only where the words say so. "By the 12th" on that page is the last day of the new thing, and "no, it is 11" may be an hour.
+  const moves = !range && !long && !!when && MOVED.test(text) && (text.match(/[\p{L}\p{M}]+/gu) ?? []).some((w) => DAYS.test(w) && !/^(?:next|week)$/iu.test(w)); if ((!range && !long && !moves) || ((range || long) && when && !MOVED.test(text))) return undefined;
+  const nameOf = (r: Thing | Happening): string => titleOf(c, r), left = (text.match(/[\p{L}\p{M}]+(?:['’]\p{L}+)?/gu) ?? []).filter((w) => !SMALL.test(w) && !DAYS.test(w)), said = new Set(words(left.join(' ')));
+  const fits = all.map((r) => ({ r, own: words(nameOf(r)) })).filter((x) => x.own.some((w) => said.has(w))), can = (r: Thing | Happening): boolean => (range ? !isThing(r) && !!r.when.start : long ? isThing(r) : true);
   // Something is named that was not told here: then it is a sentence of its own, or about the new thing.
   if (left.length && (!fits.length || ![...said].every((w) => fits.some((x) => x.own.includes(w))))) return undefined;
-  const own = page === of ? [] : madeAt(c, page), open = untaken(c, l).find((x) => x.id)?.id, pool = (left.length ? fits.map((x) => x.r) : own.length ? own : open ? all.filter((r) => r.id === open) : []).filter(can); if (pool.length !== 1) return undefined;
-  const r = pool[0], name = nameOf(r); if (long && isThing(r)) { const { guessed: _, ...rest } = r, guessed = r.guessed?.filter((x) => x !== 'minutes'); return { recs: [{ ...rest, ...(guessed?.length ? { guessed } : {}), minutes: long.n }], name, minutes: long.n }; }
-  if (!range || isThing(r)) return undefined; const next: Happening = { ...r, when: { ...r.when, start: `${r.when.day}T${range.at}`, minutes: range.minutes } }; return { recs: [next], name, from: next };
+  // On the page of the look itself the last thing that was told is meant, as long as the picture was not changed since.
+  const last = l.told?.at(-1), own = madeAt(c, page !== of ? page : last && !l.back ? last : ''), open = untaken(c, l).find((x) => x.id)?.id, pool = (left.length ? fits.map((x) => x.r) : own.length ? own : open && !moves ? all.filter((r) => r.id === open) : []).filter(can); if (pool.length !== 1) return undefined;
+  const r = pool[0], name = nameOf(r); if (moves && isThing(r)) return { recs: [{ ...r, due: { ...r.due, day: when } }], name, due: when }; if (moves && !isThing(r)) { const next: Happening = { ...r, when: { ...r.when, day: when, ...(r.when.start ? { start: `${when}T${r.when.start.slice(11)}` } : {}) } }; return { recs: [next], name, from: next }; }
+  if (long && isThing(r)) { const { guessed: _, ...rest } = r, guessed = r.guessed?.filter((x) => x !== 'minutes'); return { recs: [{ ...rest, ...(guessed?.length ? { guessed } : {}), minutes: long.n }], name, minutes: long.n }; }
+  if (!range || isThing(r)) return undefined; const day = when ?? r.when.day, next: Happening = { ...r, when: { ...r.when, day, start: `${day}T${range.at}`, minutes: range.minutes } }; return { recs: [next], name, from: next };
 }
+/** "Forget that", "never mind": what was not understood is put aside, and the page speaks of it no more. The words themselves stay where they are. */
+export function putAside(c: Ctx, l: Look, text: string): Look | undefined {
+  const last = l.told?.at(-1), x = last ? replyAt(c, last) : undefined; if (!last || l.back || !ASIDE.test(text.trim()) || madeAt(c, last).length || !x || x.r?.change) return undefined; return { ...l, told: l.told!.filter((t) => t !== last) };
+}
+const ASIDE = /^(?:(?:please )?(?:forget|skip|drop|ignore) (?:it|that|this)|leave (?:it|that|this) (?:out|aside)|never ?mind|no matter|undo(?: that| it)?|take (?:it|that) back|chhod do|jaane do|rehne do|wapas(?: lo| karo)?|olv[ií]dalo|d[eé]jalo|deshaz(?:lo)?|esque[cç]e|deixa|desfaz(?:er)?|oublie(?:z)?(?: [cç]a)?|laisse tomber|annuler?|vergiss es|egal|r[uü]ckg[aä]ngig(?: machen)?|lascia stare|annulla)[.!\s]*$/iu;

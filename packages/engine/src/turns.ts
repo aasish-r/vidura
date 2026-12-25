@@ -250,7 +250,7 @@ export function turnsOf(o: Told): Turns {
   /** Something was told on the page of an open look: the answer has the picture under it, which has changed by it. Where that part does not come, the answer is what it was. */
   async function besidePicture(id: Id, text: string, r: Reply, here: Go | undefined): Promise<Reply> {
     const on = here?.to === 'turn' ? replyOf(get(here.id))?.shows : undefined; if (on?.view !== 'ahead' || ofMedicine(o.ctx(), text)) return r;
-    const m = await aheadOf().catch(() => undefined); return m?.beside(o.ctx(), id, (here as { id: Id }).id, on.in.turn, r, write, m.undoes(text)) ?? r;
+    const m = await aheadOf().catch(() => undefined); return m?.beside(o.ctx(), id, (here as { id: Id }).id, on.in.turn, r, write) ?? r;
   }
   /** Said on the page of a look ahead that is still open: "Keep Ravi on Friday". Danger, a secret and a medicine are looked for first, as in any sentence, and what is not about the picture is read like any other. */
   async function onPicture(id: Id, text: string, here: Go | undefined): Promise<Reply | undefined> {

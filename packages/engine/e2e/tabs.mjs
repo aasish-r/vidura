@@ -54,6 +54,13 @@ await step('forget everything: empty, first again, and still so after a reload',
   await b.reload(); await ready(b); const s = await b.evaluate(() => window.now); assert.equal(s.first, true); assert.equal(s.trouble, undefined); });
 await ctx.close();
 await step('a worker that does not load is said, and the page does not wait for ever', async () => { const br = await playwright[kind].launch(), p = await (await br.newContext()).newPage(); await p.goto(`${url}?broken`); await until(p, () => window.now?.trouble === 'broken', 'silent'); assert.equal(await p.evaluate(() => window.write('x').then(() => 'kept', (e) => e.message)), 'NotOpen'); await br.close(); });
+if (kind !== 'chromium') say('not tested here: a disk that is full. Only Chromium can be told how much there is.');
+else await step('a disk that is really full: what finds no room is said to be not kept, what was there stays, and with room again it goes on', async () => {
+  const br = await playwright[kind].launch(), c2 = await br.newContext(), p = await c2.newPage(); await p.goto(url); await ready(p); assert.ok((await p.evaluate(() => window.write('x'))).ok); await p.waitForTimeout(1000);
+  const cdp = await c2.newCDPSession(p), origin = new URL(url).origin, used = await p.evaluate(async () => (await navigator.storage.estimate()).usage); await cdp.send('Storage.overrideQuotaForOrigin', { origin, quotaSize: used + 300_000 });
+  const [n, line] = await p.evaluate(async () => { for (let i = 0; i < 400; i++) { const d = await window.write('y'.repeat(20_000 - i)); if (!d.ok) return [i, d.line]; } return [-1, '']; }); assert.ok(n > 0, `it was full after ${n}`); assert.match(line, /could not write that down/);
+  assert.equal(await rows(p), n + 1, 'the page shows what is on the disk'); await cdp.send('Storage.overrideQuotaForOrigin', { origin }); assert.ok((await p.evaluate(() => window.write('room again'))).ok); await p.reload(); await ready(p); assert.equal(await rows(p), n + 2); assert.equal((await p.evaluate(() => window.now)).trouble, undefined);
+  await br.close(); return `${n} long notes filled it`; });
 await step('the very first start is cut off while the store lays out its places, after any of them: the next start is a first one, and keeps what is written', async () => {
   // The library lays them out one by one, and only where there is none at all. With a single one the records got it, their journal found no room, and every start after that said that the records could not be opened.
   for (let had = 1; had < 7; had++) {

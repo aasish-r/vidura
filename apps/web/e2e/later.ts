@@ -1,6 +1,6 @@
 // The version after this one, for the tests of a new version: the same app, whose records have one table more, as a real later release would.
 //   node e2e/later.ts <folder>
-// With a third word it is this version with one mistake of ours in it: `view`, `page` or `start`.
+// With a third word it is this version with one mistake of ours in it: `view`, `page` or `start`. Or with none, and it tells the site what trace it finds: `seen`. The app itself has no way to show that.
 //   node e2e/later.ts <folder> view
 import { build, type Plugin } from 'vite';
 
@@ -9,6 +9,8 @@ const outDir = process.argv[2], wrong = process.argv[3];
 const WRONG: Record<string, [string, RegExp, string]> = {
   view: ['/packages/engine/src/host.ts', /const fn = viewOf\(view\)[^\n]*\n/, "if (view === 'day') throw new TypeError('the ladder');\n"],
   page: ['/apps/web/src/screens/day/day.tsx', /export function DayScreen\([^\n]*\{\n/, "if (at) throw new TypeError('the ladder');\n"],
+  // Read where the engine reads it, under the lock of the records: so what is told here was really kept on the disk.
+  seen: ['/packages/engine/src/host.ts', /let mistakes: Mistake\[\] = [^\n]*\n/, "if (o.sql) void fetch(`/noted/${encodeURIComponent(JSON.stringify(mistakes))}`).catch(() => {});\n"],
   start: ['/packages/engine/src/host.ts', /export function createEngine\([^\n]*\{\n/, "if (arguments[0].sql) throw new RangeError('the ladder');\n"],
 };
 if (!outDir) throw new Error('where to?');

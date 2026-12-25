@@ -1,6 +1,7 @@
 // Text comes from anywhere: pasted, shared by another app, a title in an invitation. None of it may stop the app, however it is built.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { otherwiseNamed } from '../src/beside.ts';
 import { danger, doubtful } from '../src/care.ts';
 import { LONGEST } from '../src/door.ts';
 import { guard, unquoted } from '../src/guard.ts';
@@ -95,4 +96,10 @@ test('small words said over and over, as somebody who hesitates does, keep nothi
     const said = `${before}${row.repeat(Math.floor(1000 / row.length))}${after}`, from = own(); guard(said); loosened([...reading(['task', { what: said }]).acts], said, []); await turn(said, new Engine().hands()); await turn(said, new Engine({ understand: { acts: reading(['spend', { what: said.slice(0, 200), amount: '400' }]).acts, unsure: 'none' } } as never).hands());
     const took = own() - from; assert.ok(took < 2 * LIMIT, `${Math.round(took)} ms for ${JSON.stringify(before + row)}`);
   }
+});
+test('a page of signs in any script is looked through at once, and twelve words in a row are still seen', async () => {
+  for (const p of [`${'។'.repeat(20)}ab `, `${'๏'.repeat(20)}ab `, `${'〇'.repeat(20)} ab `, 'สวัสดี ab ']) { const from = own(); assert.equal(otherwiseNamed(p.repeat(Math.floor(16_000 / p.length))), false, p); assert.ok(own() - from < LIMIT, `${Math.round(own() - from)} ms for ${p}`); }
+  const twelve = ['river', 'winter', 'orange', 'table', 'candle', 'forest', 'marble', 'silver', 'garden', 'window', 'button', 'rocket'];
+  for (const row of [twelve.join(' '), twelve.map((w, i) => `${i + 1}. ${w}`).join('\n'), twelve.map((w, i) => `${i + 1} is ${w}`).join(', '), twelve.map((w) => `〇${w}`).join(' '), 'แม่ บ้าน น้ำ รถ หมา แมว ปลา นก ไก่ ข้าว ไข่ ผัก']) assert.equal(otherwiseNamed(row), true, row);
+  assert.equal(otherwiseNamed(twelve.slice(1).join(' ')), false); assert.equal(otherwiseNamed(twelve.join(' of ')), false);
 });

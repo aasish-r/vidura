@@ -104,7 +104,8 @@ export async function app(root: string): Promise<App> {
       const disk = new Shelf(), seeds = { ...kept?.seeds };
       if (kept) { disk.write({ slots: kept.slots, pend: kept.pending, boxes: kept.boxes }); disk.recs = new Map(kept.recs); disk.log = new Map(kept.log); disk.rest = kept.rest; }
       const account = await Account.open({ store: disk, seeds: { load: async (w) => seeds[w] ?? null, save: async (w, s) => { seeds[w] = s; } }, transport: httpTransport(url), host: 'vidura-app.pages.dev', wait: () => new Promise((d) => { setTimeout(d, 5); }) });
-      const { core, merge } = disk.open(tagOf(account.dev), () => sync.now(), 2000), sync = new Sync({ store: disk, merge, account, now: Date.now });
+      let clock = Date.now;      // what is on the disk is read before there is a Sync to ask
+      const { core, merge } = disk.open(tagOf(account.dev), () => clock(), 2000), sync = new Sync({ store: disk, merge, account, now: Date.now }); clock = () => sync.now();
       const sent = (c) => sync.add([{ at: c.at, change: packChange(c) }], !!c.forget);
       return { account, sync, hide: (record, text) => account.conceal(record, 'number', new Sealed(text)), show: async (record, box) => (await account.reveal(record, 'number', box)).use((x) => x), note: (id, text) => sent(core.commit('me', [{ id, role: 'note', name: '', by: 'me', via: 'said', ...core.find(id), text }])), forget: (id) => sent(core.forget(id, 'me')),
         notes: () => Object.fromEntries([...core.recs.values()].filter((r) => r.role === 'note' && !r.gone).map((r) => [r.id, r.text]).sort()),

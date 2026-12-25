@@ -67,7 +67,7 @@ test('once its page was left, what is said next is an ordinary sentence, also fr
 test('it is kept: it goes with "Give me everything", in both files, and it goes with "Forget everything"', async () => {
   const e = life(); await e.run({ do: 'connect', source: 'model', on: false }); const x = await bad(e); await away(e, x.all);
   for (const as of ['page', 'data'] as const) { const d = await e.run({ do: 'export', as }), text = new TextDecoder().decode(d.file!.bytes); for (const w of ['quillwort', 'marjoram', 'sorrel', 'loosestrife']) assert.ok(text.includes(w), `${as}: ${w}`); }
-  await e.run({ do: 'forgetEverything', sure: true }); const d = await e.run({ do: 'export', as: 'data' }); assert.deepEqual(holds(new TextDecoder().decode(d.file!.bytes)), []); e.stop();
+  assert.equal((await e.run({ do: 'forgetEverything', sure: true })).again !== undefined, true, 'it is asked once more'); await e.run({ do: 'forgetEverything', sure: true, again: true }); const d = await e.run({ do: 'export', as: 'data' }); assert.deepEqual(holds(new TextDecoder().decode(d.file!.bytes)), []); e.stop();
 });
 test('made a task under the quiet line, it stands among the tasks, because they asked for that, and still not among what was said', async () => {
   const e = life(); await e.run({ do: 'connect', source: 'model', on: false }); const t = await e.say(NEAR); assert.ok((await e.run({ do: 'choose', turn: t.id, key: 'task' })).ok); await away(e, [t.id]);

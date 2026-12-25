@@ -482,7 +482,7 @@ export class Store {
   private lean(): Set<Id> {
     const changed = new Set<Id>(), frames = new Set([...this.off].filter((id) => FRAMES.has((this.recs.get(id) as Thing | undefined)?.role))), up = new Set<Id>(), list: Id[] = []; if (!frames.size) return changed;
     // What each happening stands on, worked out once: it may name thousands, and each of them asks.
-    const on = new Map<Id, Set<unknown>>(), of = (h: Happening) => { let x = on.get(h.id); if (!x) on.set(h.id, x = new Set<unknown>([h.thing, h.about, h.with, ...listed(h.effects).filter((e) => e?.kind !== 'uses').map((e) => e?.thing)])); return x; };
+    const on = new Map<Id, Set<unknown>>(), of = (h: Happening) => { let x = on.get(h.id); if (!x) { x = new Set<unknown>([h.thing, h.about, h.with, ...listed(h.effects).filter((e) => e?.kind !== 'uses').map((e) => e?.thing)]); on.set(h.id, x); } return x; };
     // What is only planned for something that was taken back is shown nowhere (`idle`), so it holds nothing up either, but for that very thing. It does once the thing is up itself.
     const waits = (h: Happening) => plan(h) && this.off.has(h.thing!) && !up.has(h.thing!);
     const stands = (by: Id, id: Id) => { const r = this.recs.get(by); return !!r && by !== id && !this.off.has(by) && (isThing(r) || (of(r).has(id) && (r.thing === id || !waits(r)))); };

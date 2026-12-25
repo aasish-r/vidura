@@ -5,7 +5,7 @@ import { mustNot } from './must-not.ts';
 import { ruleText } from './answers/rows.ts';
 import { dosesNow, oftenOf, ringsNow } from './doses.ts';
 import { addDays, canon, type Day, deviceOf, doseName, EVENED, type Future, givesWay, type Happening, type Id, instant, isDose, isTask, isThing, mins, type Rec, sentField, spotOf, type Stamp, type Thing, wall, goesBy } from '@vidura/core';
-import { type Deed, again, type Answer, blank, fillIndia, lacksIndia, NoTable, type Hands, type Input, type JobName, type Me, type Medicine, type Named, notTold, type Option, say, sealed, type Standing, type Sent, settle, type Took, turn, type Voice, type Why, type Wished, without, WRITES, type Asks, asTask, type Pending, voiceFor, carePage, dangerAtOnce, keepable, secrets } from '@vidura/assistant';
+import { type Deed, again, type Answer, blank, fillIndia, lacksIndia, NoTable, type Hands, type Input, type JobName, type Me, type Medicine, type Named, notTold, type Option, say, sealed, type Standing, type Sent, settle, type Took, turn, type Voice, type Why, type Wished, without, WRITES, type Asks, asTask, type Pending, voiceFor, carePage, dangerAtOnce, keepable, secrets, saysMedicine, namesOne, namedIn } from '@vidura/assistant';
 import { COMMON_PLACE, reminds } from '@vidura/assistant/remind';
 import type { Done, FutureCard, Go, Turn } from './api.ts';
 import { moment } from './answers/futures.ts';
@@ -100,7 +100,9 @@ export function turnsOf(o: Told): Turns {
   const counted = (c: Ctx, id: Id, r: Reply): Pick<Reply, 'counts' | 'asked' | 'less'> => { const b = began.get(id), had = replyOf(get(id))?.asked, asked = [...new Set([...had ?? [], ...r.asked ?? [], ...b?.replaced ?? []])]; return { counts: r.counts && !b ? r.counts : [...new Set([...(r.counts ?? []).filter((x) => !b?.replaced.includes(c.s.numberOf(x) ?? x)), ...b?.known ?? [], ...causedBy(c, id).map((x) => x.at).filter((at) => deviceOf(at) === c.s.device && ![...b?.there ?? []].some((x) => c.s.numberOf(x) === at))])], ...(asked.length ? { asked } : {}), ...(b?.less.length ? { less: b.less } : {}) }; };
   /** A sentence that brought up the care page is one for good, also once a model has read it. With the quiet line it is one as long as the line stands, or when it was made a task under it. */
   const stays = (h: Happening): boolean => { const r = replyOf(h); return r?.state === 'care' || !!r?.hush; };
-  const write = (id: Id, reply: Reply, text?: string) => o.change((c) => { const h = c.s.get(id) as Happening | undefined; if (h) c.s.commit(c.w.me, [{ ...withSent(h, together(ownSent(h), back.get(id))), ...(text !== undefined ? { text } : {}), reply: { ...reply, ...(stays(h) ? { hush: true as const } : {}), ...counted(c, id, reply) } as unknown as Record<string, unknown>, effects: (reply.uses ?? []).map((thing) => ({ thing, kind: 'uses' as const })) }]); });
+  /** Does it speak of a medicine, by a word for one, by a name people know, or by one of their own? Where the rules cannot tell yet, the records do (said.ts). */
+  const ofMedicine = (c: Ctx, said: string): boolean => { try { return saysMedicine(said) || namesOne(said) || namedIn(said, medicinesOf(c)).length > 0; } catch { return false; } };
+  const write = (id: Id, reply: Reply, text?: string) => o.change((c) => { const h = c.s.get(id) as Happening | undefined; if (h) c.s.commit(c.w.me, [{ ...withSent(h, together(ownSent(h), back.get(id))), ...(text !== undefined ? { text } : {}), reply: { ...reply, ...(ofMedicine(c, text ?? h.text ?? '') ? { medicine: true as const } : {}), ...(stays(h) ? { hush: true as const } : {}), ...counted(c, id, reply) } as unknown as Record<string, unknown>, effects: (reply.uses ?? []).map((thing) => ({ thing, kind: 'uses' as const })) }]); });
 
   /**
    * Written down where it leaves: in the sentence's record and on the disk before the first letter goes, so that an app that is closed or killed a moment later

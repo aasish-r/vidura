@@ -2,6 +2,18 @@ import Capacitor
 import UIKit
 import WebKit
 
+/// Holds the page and makes room for the keyboard under it. Left alone, iOS pushes the whole page up instead, and what is fixed to its top goes out of sight: the rows then run under the clock.
+final class Frame: UIViewController {
+    private let screen = Screen()
+    override func viewDidLoad() {
+        super.viewDidLoad(); view.backgroundColor = UIColor(named: "Canvas"); addChild(screen)
+        let page = screen.view!; page.translatesAutoresizingMaskIntoConstraints = false; view.addSubview(page); view.keyboardLayoutGuide.usesBottomSafeArea = false
+        NSLayoutConstraint.activate([page.topAnchor.constraint(equalTo: view.topAnchor), page.leadingAnchor.constraint(equalTo: view.leadingAnchor), page.trailingAnchor.constraint(equalTo: view.trailingAnchor), page.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor)])
+        screen.didMove(toParent: self)
+    }
+    override var childForStatusBarStyle: UIViewController? { screen }
+}
+
 /// The one screen: the web app, packed in the app, in a web view.
 final class Screen: CAPBridgeViewController {
     private(set) static weak var now: Screen?

@@ -22,6 +22,8 @@ For [#139](https://github.com/aasish-r/vidura/issues/139). Read on 25 December 2
 - An app cannot give two texts, one for locked and one for open. It gives one text, and a **placeholder** that stands there when previews are hidden. [documented](https://developer.apple.com/documentation/usernotifications/unnotificationcategory/hiddenpreviewsbodyplaceholder)
 - The person chooses when previews show: always, when unlocked, never. The app can read which, and cannot set it. [documented](https://developer.apple.com/documentation/usernotifications/unshowpreviewssetting)
 - **So "a reminder, 16:21" alone on a locked screen is ours to keep:** where previews show "always", only those words may be handed over. If somebody changes the setting later, that counts from the next time Vidura writes its list.
+- **What stands in the clear in iOS's own store, for each of the next 64:** the name of the thing ("Water the plants"), its hour, the words of its buttons, the line for a locked screen, and our own ids. Never an amount or an illness: a tablet is "Tablet, 08:00" there too, because the core writes both texts alike for it. Where previews show on a locked phone, the name is not there at all. How iOS locks that store is **unknown**.
+- Only the short line for everybody would be possible as well. Then an open phone says "A reminder, 16:21" and not what it is about, until Vidura is opened.
 - A button may ask for an unlocked phone first. [documented](https://developer.apple.com/documentation/usernotifications/unnotificationactionoptions/authenticationrequired)
 
 ## Keys and storage

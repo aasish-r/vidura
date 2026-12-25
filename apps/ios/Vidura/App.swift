@@ -19,7 +19,7 @@ final class Front: UIResponder, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
         guard let scene = scene as? UIWindowScene else { return }
         open(options.urlContexts); for a in options.userActivities { follow(a) }
-        let w = UIWindow(windowScene: scene); w.rootViewController = Screen(); w.makeKeyAndVisible(); window = w
+        let w = UIWindow(windowScene: scene); w.rootViewController = Frame(); w.makeKeyAndVisible(); window = w
     }
     func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) { open(contexts) }
     func scene(_ scene: UIScene, continue activity: NSUserActivity) { follow(activity) }

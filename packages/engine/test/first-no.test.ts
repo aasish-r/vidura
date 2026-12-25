@@ -57,6 +57,8 @@ test('a no about a medicine that is made a task by a tap stays the words it is, 
 test('an answer belongs to the question before it, also when five things were said in the same minute', async () => {
   for (let i = 0; i < 20; i++) { const { e } = person('2026-12-22T09:40'); await no(e); for (const x of ['Lunch 400', 'Weight 64.1', 'Call the bank tomorrow', 'Buy milk']) await e.say(x); await e.say('Remind me thyroid tablet at 6'); await e.say('in the morning at 6'); assert.deepEqual(doses(e), ['Thyroid tablet 06:00']); }
   for (let i = 0; i < 20; i++) { const { e } = person('2026-12-22T09:40'); await no(e); for (const x of ['Lunch 400', 'Weight 64.1', 'Call the bank tomorrow', 'Buy milk']) await e.say(x); await e.say('I want to save for a trip by March'); await e.say('60000'); assert.equal(e.store.things('line').find((l) => l.target)?.target?.value, 6_000_000); }
+  // Two questions stand open, both of this minute: the answer is for the later one.
+  for (let i = 0; i < 20; i++) { const { e } = person('2026-12-22T09:40'); await no(e); await e.say('I want to save for a trip by March'); await e.say('I want to save for a bike by June'); await e.say('60000'); assert.deepEqual(e.store.things('line').filter((l) => l.target?.value).map((l) => /bike/i.test(l.name)), [true]); }
 });
 test('an hour with nothing to it is asked what for, and the two are read as one', async () => {
   const { e } = person('2026-12-22T09:40'); await no(e); const t = await e.say('Every day at 6 in the morning, please.'); assert.equal(t.question?.text, 'This page cannot ring. What is that hour for?'); await e.say('thyroid tablet'); assert.deepEqual(doses(e), ['Thyroid tablet 06:00']);

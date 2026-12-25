@@ -18,6 +18,8 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['what a later version wrote with a point is shown without it', 'packages/engine/src/format.ts', 'if (o.decimals !== undefined) return', 'if (false) return', 'reads-two', 'a later version wrote'],
+  ['what a later version wrote is set aside', 'packages/core/src/schema.ts', 'export const FORMAT = 2;', 'export const FORMAT = 1;', 'reads-two', 'a later version wrote'],
   ['somebody is asked for ever where home is', 'packages/assistant/src/by-place-turn.ts', '(place?.asked ?? 0) < 2', '(place?.asked ?? 0) < 99', 'near', 'asked twice at most'],
   ['"if I am at home" is cut out of a sentence about a tablet', 'packages/assistant/src/by-place-turn.ts', 'await turn(text, {', 'await turn(r.rest, {', 'near', 'goes whole to the rules'],
   ['the hour hangs on the phone it was said on', 'packages/engine/src/agenda.ts', 'const of = t.role === \'task\' ? t.id : h.id, at', 'if (h.byPlace?.phone && h.byPlace.phone !== c.s.device) continue; const of = t.role === \'task\' ? t.id : h.id, at', 'near', 'the hour rings on every one'],
@@ -1085,7 +1087,7 @@ const BREAKS = [
   ['a goal counts more than its entries', 'packages/engine/src/answers/line.ts', 'c.f.money(all.money.n, unit)}', 'c.f.money(all.money.n + 100, unit)}', 'rules', 'a deposit ticked before its day'],
   ['the page says that it reads mail', 'packages/engine/src/further-lines.ts', 'From your statements and what you said, read on this device', 'Read on this device from your mail and statements', 'track', 'where its entries come from'],
   ['what is put away climbs like a balance', 'packages/engine/src/answers/track.ts', 'draw(c, t, over, { points, span: 1, marks: dueOn(c, t, over.to) })', 'draw(c, t, over, { marks: dueOn(c, t, over.to) })', 'rules', 'a deposit ticked before its day'],
-  ['a weight nobody asked about is spoken of', 'packages/engine/src/answers/track.ts', "t.via === 'said' && t.line!.unit !== 'cycle'", "t.line!.unit !== 'cycle'", 'track', 'about a weight nobody asked'],
+  ['a weight nobody asked about is spoken of', 'packages/engine/src/answers/track.ts', "t.via === 'said' && t.decimals === undefined && t.line!.unit !== 'cycle'", "t.line!.unit !== 'cycle'", 'track', 'about a weight nobody asked'],
   ['a deposit slopes in from the day before', 'packages/engine/src/answers/drawing.ts', '...(steps && moved ? [{ ...p, v: all[i - 1].v }] : [])', '', 'track', 'one straight step'],
   ['a goal years away is cut at six months', 'packages/engine/src/answers/line.ts', 'return d ? { ...k, drawing: d } : k;', 'return k;', 'track', 'years away is drawn whole'],
   // The voice: what may leave, and what may be said

@@ -12,6 +12,7 @@ import { standingText } from './standing.ts';
 import { waiting } from './bell.ts';
 import { uncoveredText } from './covered.ts';
 import { clearsIn, type Dated, daysRead, draw, held, long, ofDay, oldBalance, shortDate, sixMonths, type Stretch } from './drawing.ts';
+import { isLabLine, labLine, paperNote, reportPage } from './lab.ts';
 import { earlyDose, goTo, medicineRow, nameOf, nextDay, ruleText, spent, suggest, taskRow } from './rows.ts';
 import { comingBody, courseLine, cycleAt, cycleDrawing, cycleText, lineCard, lineName, monthStart, whereItWent, young } from './track.ts';
 
@@ -21,13 +22,13 @@ import { comingBody, courseLine, cycleAt, cycleDrawing, cycleText, lineCard, lin
 const readings = (c: Ctx, t: Thing): number => new Set(c.s.touching(t.id).filter((h) => h.state === 'done' && h.when.day <= c.today).map((h) => h.when.day)).size;
 function lineText(c: Ctx, t: Thing): string {
   if (t.line!.unit === 'cycle') return upper(cycleText(c, t) ?? P.noneYet);
-  const at = standing(c.s, t, c.today), value = standingText(c, t), u = t.line!.unit; if (u === 'dose') return value ? P.marked(value) : P.noneMarked; if (!at || !value) return [t.target ? L.aiming(c.f.amount(t.target.value, u), long(c, t.target.by)) : '', t.line!.kind === 'fund' ? P.howMuchThere : P.noneYet].filter(Boolean).join(' ');
+  const at = standing(c.s, t, c.today), value = standingText(c, t), u = t.line!.unit; if (u === 'dose') return value ? P.marked(value) : P.noneMarked; if (!at || !value) return [t.target ? L.aiming(c.f.amount(t.target.value, u, { decimals: t.decimals }), long(c, t.target.by)) : '', t.line!.kind === 'fund' ? P.howMuchThere : P.noneYet].filter(Boolean).join(' ');
   if (!held(t) && readings(c, t) < 3) return [at.is === 'last' ? `${value} on ${spoken(c.f, at.day, c.today)}.` : at.is === 'total' && !at.n ? '' : `${upper(value)}.`, P.tooFew(readings(c, t))].filter(Boolean).join(' '); if (at.is === 'total' && !at.n) return `${upper(P.noneNoted(`in ${c.f.month(c.today, { long: true })}`))}.`;
   if (!t.target) return at.is === 'last' ? `${value} on ${spoken(c.f, at.day, c.today)}.` : at.is === 'balance' ? `${value}, ${ofDay(c, at)}.` : at.is === 'mean' ? P.lately(value) : `${upper(value)}.`;
-  const p = path(c.s, t, c.today), aim = c.f.amount(t.target.value, u), by = long(c, t.target.by);
+  const p = path(c.s, t, c.today), aim = c.f.amount(t.target.value, u, { decimals: t.decimals }), by = long(c, t.target.by);
   if (at.v >= t.target.value && (held(t) || t.target.value > (startOf(c.s, t, c.today)?.v ?? Infinity))) return P.reached(value, aim);
-  if (at.is === 'balance') return `${c.f.amount(at.v, u)} of ${aim}. ${p && p.short > 0 ? P.shortBy(c.f.amount(p.short, u), by) : P.courseFor(by)}`;
-  return `${value} now. ${L.aiming(aim, by)}${p && p.short > 0 ? ` ${P.behindBy(c.f.amount(p.short, u))}` : ''}`;
+  if (at.is === 'balance') return `${c.f.amount(at.v, u, { decimals: t.decimals })} of ${aim}. ${p && p.short > 0 ? P.shortBy(c.f.amount(p.short, u, { decimals: t.decimals }), by) : P.courseFor(by)}`;
+  return `${value} now. ${L.aiming(aim, by)}${p && p.short > 0 ? ` ${P.behindBy(c.f.amount(p.short, u, { decimals: t.decimals }))}` : ''}`;
 }
 /** Dated marks: money put in or taken out, the coach's steps, and notes that hang on the line itself. */
 function marksOf(c: Ctx, t: Thing): Dated[] {
@@ -58,9 +59,9 @@ function brokeOf(c: Ctx, t: Thing): TrackViews['line']['out']['broke'] {
 function listOf(c: Ctx, t: Thing): { when: string; value: string }[] {
   const u = t.line!.unit, days = c.s.touching(t.id).filter((h) => h.state === 'done' && h.when.day <= c.today).map((h) => h.when.day).sort(); if (!days.length || u === 'cycle') return days.reverse().slice(0, 12).map((d) => ({ when: c.f.day(d, { from: c.today }), value: P.dayOne }));
   if (u === 'dose') return c.s.touching(t.id).filter((h) => h.state === 'done').sort((a, b) => (a.when.day < b.when.day ? 1 : -1)).slice(0, 40).map((h) => ({ when: c.f.day(h.when.day, { from: c.today }), value: h.when.start ? c.f.clock(h.when.start) : P.taken }));
-  if (held(t)) return history(c.s, t, 'day', days[0], c.today).filter((p) => p.seen && p.v !== null).reverse().slice(0, 26).map((p) => ({ when: c.f.day(p.day, { from: c.today }), value: t.line!.kind === 'loan' ? L.left(c.f.amount(-p.v!, u)) : c.f.amount(p.v!, u) }));
+  if (held(t)) return history(c.s, t, 'day', days[0], c.today).filter((p) => p.seen && p.v !== null).reverse().slice(0, 26).map((p) => ({ when: c.f.day(p.day, { from: c.today }), value: t.line!.kind === 'loan' ? L.left(c.f.amount(-p.v!, u, { decimals: t.decimals })) : c.f.amount(p.v!, u, { decimals: t.decimals }) }));
   const few = readings(c, t) < 3, per = few ? 'day' : t.line!.shape === 'sum' ? 'month' : 'week', from = days[0] > addDays(c.today, -180) ? days[0] : addDays(c.today, -180);
-  return history(c.s, t, per, from, c.today).filter((p) => !few || p.v !== null).reverse().map((p) => ({ when: per === 'month' ? c.f.month(p.day, { long: true }) : per === 'week' ? P.weekOf(c.f.day(p.day, { from: c.today })) : c.f.day(p.day, { from: c.today }), value: p.v === null ? P.noReading : c.f.amount(p.v, u) }));
+  return history(c.s, t, per, from, c.today).filter((p) => !few || p.v !== null).reverse().map((p) => ({ when: per === 'month' ? c.f.month(p.day, { long: true }) : per === 'week' ? P.weekOf(c.f.day(p.day, { from: c.today })) : c.f.day(p.day, { from: c.today }), value: p.v === null ? P.noReading : c.f.amount(p.v, u, { decimals: t.decimals }) }));
 }
 
 // ---- money
@@ -132,7 +133,7 @@ export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'entries' | 'ha
   },
 
   line(c, { id }) {
-    const t = c.s.find(id); if (!t?.line) return { title: '', text: P.noneYet, list: [] };
+    const t = c.s.find(id), report = t?.role === 'file' ? reportPage(c, t) : undefined; if (report) return report; if (t?.line && isLabLine(t)) return labLine(c, t); if (!t?.line) return { title: '', text: P.noneYet, list: [] };
     const up = c.s.find(t.parent), over = stretchOf(c, t);
     const cycle = t.line.unit === 'cycle' ? cycleAt(c, t) : undefined, few = !held(t) && readings(c, t) < 3, drawing: Drawing | undefined = cycle ? cycleDrawing(c, cycle) : few ? undefined : draw(c, t, over, { ...(t.line.shape === 'sum' ? { per: 'month' as const } : young(c, t) ? { per: 'day' as const } : {}), ...(held(t) ? { steps: true as const } : {}), marks: marksOf(c, t), near: 0.046 });
     const step = stepOf(c, t), broke = brokeOf(c, t), kinds = givesWay(c.s, t.line.unit, c.today).one?.id === t.id ? whereItWent(c, monthStart(c.today), c.today) : [], asks = asksOn(c, t), money = isMoney(t.line.unit), mine = [...c.s.touching(t.id)].some((h) => isEntry(c, h, t.id)), note = held(t) ? uncoveredText(c, [t], monthStart(c.today), c.today) : '';
@@ -194,7 +195,7 @@ export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'entries' | 'ha
     return {
       ...(name ? { name } : {}), about: kept.filter((t) => t.role === 'known').map((t) => ({ id: t.id, name: t.name, ...(t.text ? { note: t.text } : {}), go: { to: 'fact', id: t.id } })),
       medicines: kept.filter((t) => t.line?.unit === 'dose').map((t) => { const n = said(t) ?? t.text; return { id: t.id, name: t.name, dose: true as const, ...(n ? { note: n } : {}), go: { to: 'line', id: t.id } }; }),
-      papers: kept.filter((t) => t.role === 'file').sort((a, b) => ((a.made ?? '') < (b.made ?? '') ? 1 : -1)).map((t) => ({ id: t.id, name: t.name, note: [t.made && long(c, livedOn(c.w, t.made)), kind(t)].filter(Boolean).join(', ') })),
+      papers: kept.filter((t) => t.role === 'file').sort((a, b) => ((a.made ?? '') < (b.made ?? '') ? 1 : -1)).map((t) => ({ id: t.id, name: t.name, note: [paperNote(c, t) ?? (t.made && long(c, livedOn(c.w, t.made))), kind(t)].filter(Boolean).join(', '), ...(paperNote(c, t) ? { go: { to: 'line' as const, id: t.id } } : {}) })),
       coming: comingBody(c), ...(kept.some((t) => t.role === 'known' || t.role === 'file' || t.line?.unit === 'dose') ? {} : { line: P.noHealth, examples: suggest(c, EXAMPLES.body) }),
     };
   },

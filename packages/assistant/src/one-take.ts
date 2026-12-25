@@ -1,6 +1,7 @@
 // "Take Metformin and Xyzol every day except Sunday": one "take", several names, and a condition behind them that is meant for each (#151).
 import type { Act } from './acts.ts';
-import type { Me } from './hands.ts';
+import type { Answer, Hands, Me } from './hands.ts';
+import type { Deed } from './acts.ts';
 import type { Own } from './own-words.ts';
 import { hoursSaid, saysNo } from './dose-alone.ts';
 import { ownerOf } from './alike.ts';
@@ -40,7 +41,7 @@ export function oneTake(said: string, acts: Act[], me: Me, each?: (said: string,
   // "Give Amma Metformin and my Xyzol": two people's.
   if (ownerOf(text.slice(0, at[run[0]]!.from)) && run.some((i, k) => k && /(?<!\p{L})(?:my|mi)(?!\p{L})/iu.test(text.slice(at[run[k - 1]]!.to, at[i]!.from)))) return undefined;
   const first = at[run[0]]!, lead = text.slice(0, first.from - much[0][0].length), after = text.slice(at[run.at(-1)!]!.to); much.at(-1)![1] = LAST.exec(after)?.[0] ?? '';
-  let tail = after.slice(much.at(-1)![1].length); const others = acts.map((_, i) => i).filter((i) => !run.includes(i) && !before[i]); if (!VERB.test(lead) || saysNo(lead)) return undefined;
+  let tail = after.slice(much.at(-1)![1].length); const others = acts.map((_, i) => i).filter((i) => !run.includes(i) && !before[i]); if (!VERB.test(lead)) return undefined;
   const drug = (x: string) => saysMedicine(x) || namesOne(x) || namedIn(x, me.medicines ?? []).length > 0; let rest = '';
   if (others.length) {
     // Something else stands behind them: it begins at the last "and" before its name. What takes days away there may be meant for all, and then nothing is sure.
@@ -59,3 +60,10 @@ const OFTEN = /(?<!\p{L})(?:every|each|daily|everyday|on|for|until|till|(?:once|
 /** "Both except Sunday": it says that the condition is meant for each. */
 const ALL = /(?<!\p{L})(?:both(?: of them)?|all of them|each of them)\s+/giu;
 const MAYBE = /(?<!\p{L})(?:except|excluding|but|not|both|all|each of|them|these|those|only|unless|until|till|for (?:the )?(?:next )?(?:\d+|an?|one|two|three|four|five|six|seven|ten) (?:days?|nights?|weeks?|months?))(?!\p{L})/iu;
+/** Several medicines behind one "take", each with the condition that is meant for all of them (one-take.ts): each is looked at alone, and each has its own question. Asked about together, two are one record with both names, or the second is lost (#151). */
+export async function looks(secondLook: typeof import('./dose-said.ts').secondLook, whole: string, acts: Act[], own: Act[], h: Hands, each: Own): Promise<{ of: Act[]; deeds: Deed[]; a: Answer }[]> {
+  const shared = own.filter((a) => each.shared?.includes(acts.indexOf(a))), rest = own.filter((a) => !shared.includes(a)), got: { of: Act[]; deeds: Deed[]; a: Answer }[] = [];
+  for (const a of shared) { const x = await secondLook(each[acts.indexOf(a)]!, [a], [a], h, undefined, true); if (x) got.push({ of: [a], ...x }); }
+  if (rest.length) { const x = await secondLook(whole, acts, rest, h, each); if (x) got.push({ of: rest, ...x }); }
+  return got;
+}

@@ -244,3 +244,13 @@ test('where nobody can tell which condition is whose, nothing is shared out (#15
   // A third one that the reader left out: no question holds two names.
   const e = await life(M()), said = 'Take Metformin and Xyzol every day and Ecosprin on Sunday', t = await e.say(said); assert.ok(t.question, said); assert.doesNotMatch(t.question.text, /(?:Metformin|Xyzol).*“?Ecosprin|Ecosprin.*(?:Metformin|Xyzol)/, said);
 });
+test('a no is heard for a medicine nobody here knows too, alone and beside another one: nothing rings, and nothing is offered (#152)', async () => {
+  const M = pill('Metformin', '08:00'), X = pill('Xyzol', '08:00'); let n = 0;
+  for (const no of ['Do not take', "Don't take", 'Remind me not to take', 'I stopped taking', 'Never take']) for (const [names, acts] of [['Metformin and Xyzol', [M, X]], ['Xyzol and Metformin', [X, M]], ['Xyzol', [X]], ['Xyzol', [pill('Take Xyzol', '08:00')]], ['Metformin', [M]]] as [string, Some[]][]) for (const tail of [' at 8 am', ' every day at 8 am', ' for 10 days', '']) {
+    const e = await life(acts), said = `${no} ${names}${tail}`, t = await e.say(said); await e.idle(); n++; assert.equal(t.question?.text, undefined, said); assert.deepEqual(holds(e).filter((x) => /Metformin|Xyzol/.test(x) && /\d\d:/.test(x)), [], said);
+  }
+  assert.equal(n, 100);
+  // What is refused is the one that was named, and a request is no no.
+  const e = await life([M, X]); await answered(e, 'Take Metformin at 8 am, not Xyzol'); assert.deepEqual(daily(e).filter((x) => /Metformin|Xyzol/.test(x)), ['Metformin day  08:00']);
+  const f = await life([X]); await answered(f, 'Take Xyzol every day at 8 am'); assert.deepEqual(daily(f).filter((x) => /Xyzol/.test(x)), ['Xyzol day  08:00']);
+});

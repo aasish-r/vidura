@@ -23,6 +23,7 @@ How a round goes, and where a lesson belongs: [handbook/learning.md](handbook/le
 | Role `blind-reader` | Marking answers without knowing whose they are | Round 12: 7 of 48 answers of the seventh set refused; its reasons hold two of the causes that the two readers of that day found | 25 Dec 2026, by L1 |
 | Role `bug-hunter` | Fresh eyes on a version or a finished change | Round 12: on this round's own check it found what an agent with a request of three sentences found, and one fault more | 25 Dec 2026, by L1 |
 | Roles `architect`, `security-reviewer`, `unblocker` | The standing roles beside the teams | In use since 22 December as pages of the handbook. As agents not tried | 25 Dec 2026 |
+| `tools/team/push` | Pushes to `main`, unless somebody holds it on the board | Asked for by the lead, after a join was overtaken twice in one night. Tried on a small `main` of its own with a made-up board; five planted faults are noticed. Not yet used for a real hold | 25 Dec 2026, by L1 |
 
 ## Thrown out
 

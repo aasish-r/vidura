@@ -116,8 +116,3 @@ export function path(s: Store, line: Thing, now: Day, plan?: Happening[]): Path 
   const room = rate ? Math.round((cur - due) / rate) : dayNo(T.by) - dayNo(now);
   return { points: [{ day: now, v: cur }, { day: T.by, v: T.value }], ends: T.value, short: room < 0 ? Math.round(due - cur) : 0, room, shape: 'slope' };
 }
-
-/** A lane on the phone: time runs down, the value runs right. Whole pixels of height per day decide how much history fits. */
-export function lane(o: { x: number; w: number; top: number; pxPerDay: number; from: Day; lo: number; hi: number }) {
-  return (day: Day, v: number): [number, number] => [Math.round((o.x + 8 + (o.w - 24) * (o.hi === o.lo ? 0.5 : (v - o.lo) / (o.hi - o.lo))) * 10) / 10, Math.round((o.top + (dayNo(day) - dayNo(o.from)) * o.pxPerDay) * 10) / 10];
-}

@@ -31,6 +31,7 @@ export interface Reply {
   beside?: true;                 // taken twice, or it came up again
   uses?: Id[]; facts?: { text: string; about?: Id }[];
   waits?: Waits; provisional?: true;
+  medicine?: true;               // the sentence speaks of a medicine, as the rules saw when it was answered
   /** The records this answer was made from, by name or by their words. When one of them is forgotten, every device takes the answer out, and `lost` is what is left (core/taken.ts). */
   of?: Id[]; lost?: true;
   /** The changes this answer knew of: those it made, and those of the answer before it. `asked`: what else had been made of the sentence, and is settled: another device's answer that the person was asked about, or one that a better one replaced (twins.ts). */
@@ -41,7 +42,7 @@ export interface Reply {
 }
 /** Why a sentence is still to be read. `stopped`: the app ended while it was being read. `unasked`: the question whether words may go to a model stands under it.
  *  `held`: said when nothing could or might leave. A later yes was not about these words, so they are read only when the person says so. */
-export type Waits = 'offline' | 'late' | 'limit' | 'resting' | 'old' | 'stopped' | 'unasked' | 'held';
+export type Waits = 'offline' | 'shut' | 'turned' | 'busy' | 'late' | 'limit' | 'resting' | 'old' | 'stopped' | 'unasked' | 'held';
 export const replyOf = (h: Happening | undefined): Reply | undefined => h?.reply as Reply | undefined;
 /** Said, and still waiting to be read. */
 export const waits = (h: Happening): boolean => h.act === 'said' && !!replyOf(h)?.waits;

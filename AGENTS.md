@@ -2,7 +2,7 @@
 
 Read `docs/design/philosophy.md` in full before your first change. It is the product's constitution. The screens in `docs/design/screens/*.dc.html` (source, exact sizes and colours) and `docs/design/shots/*.png` (pictures) are the visual target; `docs/design/screens/canvas.json` holds a "Why" note for every screen (`notes.n_<Screen>`).
 
-Then read `docs/architecture.md` (how it is built, who may import what, what the first release holds) and the lead's rulings on the board.
+Then read `docs/architecture.md` (how it is built, who may import what, what the first release holds), the lead's rulings on the board, and [the teams' handbook](docs/handbook/README.md). The standing roles are in `.claude/agents/`, ways of doing something in `.claude/skills/`.
 
 ## One line: `main`
 
@@ -10,10 +10,12 @@ The owner wants finished work in one place, not scattered (25 December 2026).
 
 - Start from `main`, go back to `main` by a push of your own, delete your branch the same minute. No step, trial or shared branches beside it. A branch older than two days is joined or deleted.
 - Join when `npm run check` and the tests of what you touched are green on your machine. The long runs start by themselves on `main`. If it gets red through you, mending it comes first.
+- You touched how a sentence is read? Run `node evals/hunt/same-sentences.mts <checkout of main> <yours>` before the push and read the list: every sentence that is answered, filed or rung differently. A list longer than you expected is a finding (proposal 071).
 - What is not ready joins switched off. A clash is settled so that both sides keep what they do; no test is dropped to get through.
+- **Merge the commit that was approved, never the name of a branch,** and look afterwards for what git joined wrongly without a word: `node .claude/skills/joining-branches/meet.mjs look HEAD`.
 - What is online is a commit of `main` that is green in all six kinds, put there by the lead.
 - **Close the issue when its work is in `main` and tested.** The last commit says `Closes #110`, and GitHub closes it with the push. What is left over gets an issue of its own, named in the last comment. An open issue means that somebody still has to do something.
-- **Done means that a person can use it.** Walk the way from the tap to the effect in the running app before you say done (skill `done-means-used`).
+- **Done means that a person can use it.** Walk the way from the tap to the effect in the running app before you say done (skill `done-means-used`). `npm run lines` names what is built and called by no part of the app; a line in `tools/safe/not-called.txt` is a debt with a reason, and the issue stays open.
 
 ## Product rules that settle most arguments
 
@@ -50,12 +52,12 @@ People will keep the most sensitive things of their lives here. The owner has ma
 - **Least of everything:** the least data, the least time, the least right, the fewest packages. A new package, permission, address, secret or field on the server needs a decision record.
 - **When a protection cannot work, the thing does not happen.** It never goes on without it in silence.
 - **A protection has a test that attacks it**, and a break in the breaks script that must be noticed.
-- **A weakness is never described in public** while it is open: not in an issue, the board, a commit message or a test's name. Say "V3, a private finding for you" on the board, and give the details to the lead as `docs/security.md` on the branch `teams` says.
+- **A weakness is never described in public** while it is open: not in an issue, the board, a commit message or a test's name. Say "V3, a private finding for you" on the board, and give the details to the lead as [docs/security.md](docs/security.md) says.
 - **Security goes before features.** A finding marked critical or high stops the join it concerns, and no invite is sent while one is open.
 
 ## What Vidura is not for
 
-Vidura keeps one person's days, money, body and memory. It does not write code, essays or homework, answer general questions, translate, play a part, or watch other people. What it declines, how, and what it must never decline by mistake is in `guardrails.md` on the branch `teams` until `docs/guardrails.md` is joined. A limit is kept by code on the device and by the shape of what the server accepts. A sentence in a prompt is never the only thing that keeps it.
+Vidura keeps one person's days, money, body and memory. It does not write code, essays or homework, answer general questions, translate, play a part, or watch other people. What it declines, how, and what it must never decline by mistake is in [docs/guardrails.md](docs/guardrails.md). A limit is kept by code on the device and by the shape of what the server accepts. A sentence in a prompt is never the only thing that keeps it.
 
 ## Models
 
@@ -64,7 +66,7 @@ Vidura keeps one person's days, money, body and memory. It does not write code, 
 
 ## Scope
 
-Build what `docs/design/` describes. The only outside agent in the design is a person's own **helper**, given a brief for one task. Do not design or write up other kinds of integration; put a new idea to the lead in one line first. This repository is public: write every file, issue, commit message and board post for strangers to read.
+Build what `docs/design/` describes. The only outside agent in the design is a person's own **helper**, given a brief for one task. Do not design or write up other kinds of integration; put a new idea to the lead in one line first. This repository is public: write every file, issue, commit message and board post for strangers to read. What Vidura costs, earns or may be sold for, estimates too, stands nowhere in it.
 
 ## Where work runs
 
@@ -75,7 +77,10 @@ Build what `docs/design/` describes. The only outside agent in the design is a p
 ## How teams work together
 
 - The **board** is GitHub issue #1. Every session posts there when it starts, when it makes a decision that others depend on, when it disagrees with another team, when it is blocked, and when it finishes. Read the whole board before you start. Challenge other teams' ideas there, and answer challenges.
-- One session owns one branch named in its brief. Never push to `main`; the lead merges. Commit early, push often.
+- **The owner follows the work on tickets, in plain words,** and not on issue #1. How: [tickets.md](docs/handbook/tickets.md). A question or a wish of the owner's is answered there before you go on.
+- One session owns one branch. Commit early, push often.
+- **Before you take up what is nobody's, look at the board and say in one line that you take it.** Two sessions have mended the same thing at least eight times.
+- **A sentence that went wrong becomes a test, word for word.** Whoever changes how a sentence is read runs `node tools/read-both.ts origin/main` and reads every line that differs, before the long runs.
 - A choice others will live with gets a short record in `docs/decisions/NNN-title.md`: the choice, two or three options weighed, why, what would change our mind. When it promises something, it names the test that holds it: Held by: `path of the test` "a part of its name". `npm run lines` looks whether the test is there.
 - Scratch files go in a folder named after your team. A commit script checks the branch name first.
 - Laptops here are small. Android builds, browser tests and screenshots run in GitHub Actions; download the pictures and look at them.

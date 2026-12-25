@@ -6,20 +6,23 @@ import org.json.JSONObject
 /** One entry of the agenda, exactly as the core wrote it. See `Entry` in packages/phone/src/index.ts. */
 data class Ring(
     val id: String, val at: Long, val until: Long, val exact: Boolean, val about: String?,
-    val title: String, val body: String?, val locked: String, val buttons: List<Button>, val go: String?, val after: String? = null,
+    val title: String, val body: String?, val locked: String, val buttons: List<Button>, val go: String?, val after: String? = null, val soft: Boolean = false,
 ) {
     data class Button(val key: String, val label: String, val whileLocked: Boolean, val closes: Boolean = false)
 
     /** What an answer settles: everything about the same thing, or this ring alone. Also its place on the screen, so a second ring takes the place of the first. */
     val key get() = about ?: "#$id"
 
+    /** How loud it is, and nothing about when. A thing on the list rings at its minute and stays quiet; what may drift was never loud. */
+    val loud get() = exact && !soft
+
     fun json(): JSONObject = JSONObject().put("id", id).put("at", at).put("until", until).put("exact", exact).put("about", about).put("title", title).put("body", body)
-        .put("locked", locked).put("buttons", JSONArray(buttons.map { JSONObject().put("key", it.key).put("label", it.label).put("whileLocked", it.whileLocked).put("closes", it.closes) })).put("go", go).put("after", after)
+        .put("locked", locked).put("buttons", JSONArray(buttons.map { JSONObject().put("key", it.key).put("label", it.label).put("whileLocked", it.whileLocked).put("closes", it.closes) })).put("go", go).put("after", after).put("soft", soft)
 
     companion object {
         fun of(o: JSONObject) = Ring(
             o.getString("id"), o.getLong("at"), o.getLong("until"), o.getBoolean("exact"), o.text("about"), o.getString("title"), o.text("body"), o.getString("locked"),
-            o.getJSONArray("buttons").objects().map { Button(it.getString("key"), it.getString("label"), it.optBoolean("whileLocked"), it.optBoolean("closes")) }, o.text("go"), o.text("after"),
+            o.getJSONArray("buttons").objects().map { Button(it.getString("key"), it.getString("label"), it.optBoolean("whileLocked"), it.optBoolean("closes")) }, o.text("go"), o.text("after"), o.optBoolean("soft"),
         )
     }
 }
@@ -56,6 +59,16 @@ data class Rings(val entries: List<Ring> = emptyList(), val shown: Map<String, S
 
     /** The core has these answers on disk. They go on holding until it has written an agenda that knows of them. */
     fun filed(facts: Collection<String>) = copy(answers = answers.mapValues { (id, a) -> if (id in facts) a.copy(filed = true) else a })
+
+    /**
+     * The places on the screen whose ring does not stand any more: undone, deleted, done, or moved to another hour. The core says from when on it knows (`since`)
+     * and what is still open though it rings no more (`open`). What rang before that is left alone, and so is a place where a newer ring lies.
+     */
+    fun withdrawn(by: List<Ring>, open: Collection<String>, since: Long): Set<String> {
+        val stands = by.mapTo(HashSet()) { it.id } + open
+        return shown.entries.groupBy { it.value.key }.values.map { rings -> rings.maxBy { it.value.at } }
+            .filter { (id, s) -> s.at >= since && stands.none { id == it || id.startsWith("$it/") } }.mapTo(HashSet()) { it.value.key }
+    }
 
     /** The core's new agenda. An answer it has not filed yet still holds, or a tablet that was taken would ring again. */
     fun replaced(by: List<Ring>, now: Long) = Rings(

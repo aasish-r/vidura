@@ -115,6 +115,10 @@ export const LINES = table({
   samePerson: { en: 'Is {a} the {b} you told me about?', hi: 'Kya {a} wahi {b} hai?' },
   samePersonYes: { en: 'Yes, the same', hi: 'Haan, wahi' },
   samePersonNo: { en: 'No, somebody else', hi: 'Nahi, koi aur' },
+  /** Under every answer about a medicine, until medicines are tested (engine/src/tested.ts has the switch). */
+  testing: { en: 'Vidura is still being tested. Do not rely on it alone for medicines yet.', hi: 'Vidura abhi test ho raha hai. Dawaiyon ke liye abhi sirf is par bharosa mat kijiye.' },
+  /** Behind it once, when the first medicine is set up. */
+  usualAlarm: { en: 'Please keep your usual alarm as well.', hi: 'Apna purana alarm bhi chalu rakhiye.' },
   doseTaken: { en: '{thing}, {time}: taken.', hi: '{thing}, {time}: le li.' },
   /** Asked, and never advised: what a second one means is for a pharmacist. */
   markedAnother: { en: 'The one of {time} is marked as taken at {at}. Did you take another?', hi: '{time} wali {at} par mark hai. Kya ek aur li?' },
@@ -173,6 +177,8 @@ export const LINES = table({
   // Asked with its likely hours as buttons, none of them chosen beforehand.
   eachMorning: { en: 'At what time each morning?', hi: 'Roz subah kitne baje?' }, eachAfternoon: { en: 'At what time each afternoon?', hi: 'Roz dopahar kitne baje?' },
   eachEvening: { en: 'At what time each evening?', hi: 'Roz shaam kitne baje?' }, eachNight: { en: 'At what time each night?', hi: 'Roz raat kitne baje?' },
+  inOneMinute: { en: 'In 1 minute', hi: 'Ek minute mein' }, inMinutes: { en: 'In {n} minutes', hi: '{n} minute mein' }, inOneHour: { en: 'In 1 hour', hi: 'Ek ghante mein' }, inHours: { en: 'In {n} hours', hi: '{n} ghante mein' }, inHoursMinutes: { en: 'In {h} h {n} min', hi: '{h} ghante {n} minute mein' },
+  thisEvening: { en: 'This evening, {time}', hi: 'Aaj shaam, {time}' }, thisMorning: { en: 'This morning, {time}', hi: 'Aaj subah, {time}' }, tomorrowMorning: { en: 'Tomorrow morning, {time}', hi: 'Kal subah, {time}' },
   anotherTime: { en: 'Another time', hi: 'Koi aur waqt' },
   onlyToday: { en: 'Only today', hi: 'Sirf aaj' },
   noReminder: { en: 'No reminder', hi: 'Yaad mat dilao' },
@@ -187,6 +193,11 @@ export const LINES = table({
   daysOver: { en: 'Those days are over, so {thing} was not filed. Say it again with the days that are to come.', hi: 'Woh din nikal gaye, isliye {thing} nahi likhi. Aane wale dinon ke saath phir se kahein.' },
   notRinging: { en: 'All right. {thing} does not ring.', hi: 'Theek hai. {thing} nahi bajegi.' },
   nothingRings: { en: 'Kept. Nothing rings for this.', hi: 'Rakh liya. Iske liye kuch nahi bajega.' },
+  remindsAt: { en: 'I will remind you {when}.', hi: 'Yaad dilaya jayega: {when}.' },
+  dayGone: { en: 'That day has passed.', hi: 'Woh din nikal gaya.' },
+  staysAt: { en: '{thing} stays: {when}.', hi: '{thing} waise hi: {when}.' },
+  ringOff: { en: '{thing} is cancelled. It will not ring.', hi: '{thing} cancel kar diya. Ab nahi bajega.' },
+  ringsStill: { en: 'I did not understand that. {thing} still rings at {time}.', hi: 'Samajh nahi aaya. {thing} abhi bhi {time} bajega.' },
   hourGone: { en: '{time} has passed today.', hi: 'Aaj {time} nikal gaya.' },
   ringsNot: { en: 'This does not ring yet. When shall I remind you?', hi: 'Yeh abhi nahi bajega. Kab yaad dilana hai?' },
   /** The same four questions where nothing can ring: that first, and then they ask for the hour and promise nothing. */
@@ -200,6 +211,10 @@ export const LINES = table({
   cannotRing: { en: 'This page cannot ring, so I cannot call you then.', hi: 'Yeh page baj nahi sakta, isliye us waqt yaad dilana yahan se nahi hoga.' },
   ringsOff: { en: 'Notifications are off, so I cannot call you then.', hi: 'Notifications band hain, isliye us waqt yaad dilana yahan se nahi hoga.' },
   remindWhat: { en: 'What shall I remind you of then?', hi: 'Us waqt kya yaad dilana hai?' },
+  turned: { en: 'Kept on this device. Our server turned me away. That is ours to mend, and I will try again.', hi: 'Isi device par rakh liya. Hamare server ne mana kar diya. Yeh hamari galti hai, dobara koshish hogi.' },
+  busy: { en: 'Kept on this device. The reader is busy. I will try again by myself.', hi: 'Isi device par rakh liya. Padhne wala abhi vyast hai. Apne aap dobara koshish hogi.' },
+  onlyCan: { en: 'I only want to know what you can do', hi: 'Bas yeh jaanna hai ki aap kya kar sakte hain' },
+  shut: { en: 'Kept on this device. I could not reach the server that reads, and I try again.', hi: 'Isi device par rakh liya. Padhne wale server tak baat nahi pahunchi, phir koshish hogi.' },
   whichDay: { en: 'Which day, for {thing}?', hi: '{thing} kis din?' },
   /** One number that could be a sum, in a sentence that nobody read. */
   spentIt: { en: '{sum}: did you spend it?', hi: '{sum}: kya yeh kharch hue?' },

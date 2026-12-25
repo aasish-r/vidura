@@ -983,7 +983,7 @@ const BREAKS = [
   ['tomorrow takes the dose of today', 'packages/assistant/src/turn.ts', 'if (m.daily && (', 'if (false && (', 'medicine', 'what the person orders'],
   ['a dose for tonight said twice is two', 'packages/engine/src/deeds.ts', 'facts(t.rule!) === facts(rule) &&', 'false &&', 'rings-as-said', 'one for tonight alone'],
   ['two devices make two doses of one', 'packages/engine/src/agenda.ts', 'if (hs.findIndex((x) => same(tabletOf(c, x), tablet)) !== i) continue;', '', 'medicine', 'said twice'],
-  ['a course said twice is two', 'packages/engine/src/deeds.ts', "if (stands) { const", "if (false && stands) { const", 'rings-as-said', 'a course said twice'],
+  ['a course beside the one without an end is a second record', 'packages/engine/src/deeds.ts', "if (stands) { const", "if (false && stands) { const", 'rings-as-said', 'the four rows'],
   ['nine, ten and nine again rings at ten', 'packages/engine/src/deeds.ts', "if (had && !away)", "if (had)", 'rings-as-said', 'and nine again'],
   ['a new name leaves the old one on the dose', 'packages/engine/src/commands.ts', 'next.name !== t.name ? renamed(c, next, t) : [next]', 'false ? [] : [next]', 'medicine', 'a medicine renamed'],
   ['a forgotten medicine goes on ringing: a dose of nothing', 'packages/engine/src/commands.ts', 'all = [id, ...hours, ...[id, ...hours]', 'all = [id, ...[id]', 'medicine', 'a medicine renamed'],

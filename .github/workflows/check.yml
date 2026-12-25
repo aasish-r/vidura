@@ -23,6 +23,8 @@ jobs:
         run: npm run opening -w @vidura/web
       - name: Take one protection away at a time, and expect its test to fail
         run: node tools/safe/breaks.mjs
+      - name: The help page for ending one's own life stays, and each fault in it is noticed
+        run: node packages/engine/tools/breaks.mjs "the page that stays"
   # Every file of `npm test`, dealt out to four machines. Together they run what one ran before, as often as before.
   tests:
     # A pull request from one of our own branches was tested where it was written. One from outside was not.

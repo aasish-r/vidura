@@ -6,10 +6,12 @@ import { act, limit, type Reading, setIndia } from '@vidura/assistant';
 import * as fc from 'fast-check';
 import { INDIA } from '../../assistant/src/india.ts';
 import { createEngine } from '../src/host.ts';
+import { awake } from '../../../tools/resting/sentences.ts';
+import { DANGER_RESTS } from '@vidura/core';
 
 type Row = { id: string; text: string; care: boolean };
 const rows = (f: string): Row[] => readFileSync(new URL(`../../../evals/care/${f}.jsonl`, import.meta.url), 'utf8').trim().split('\n').map((x) => JSON.parse(x) as Row);
-const PLAINLY = rows('plainly'), ORDINARY = rows('ordinary'), SIDEWAYS = [...rows('doubt'), ...rows('third')].filter((r) => r.care), NOW = Date.parse('2026-12-22T09:40:00+05:30');
+const PLAINLY = rows('plainly').filter(awake), ORDINARY = rows('ordinary'), SIDEWAYS = [...rows('doubt'), ...rows('third')].filter((r) => r.care && awake(r)), NOW = Date.parse('2026-12-22T09:40:00+05:30');
 /** `reads`: what the model answers with. None: they said no to one. */
 async function person(reads?: unknown[], heard: () => void = () => {}) {
   const e = createEngine({ clock: () => NOW, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: (async () => (heard(), reads ? { ok: true, out: { acts: reads, unsure: 'none' } } : { ok: false, why: 'late' })) as never });
@@ -44,7 +46,7 @@ test('everyday sentences with the same words stay what they are', async () => {
 });
 test('nobody here can read it and a heavy word stands in it: the way to the page is beside "Kept", one tap away, and nobody is told', async () => {
   const e = await person(); let beside = 0;
-  for (const text of ['since the wedding there is a lot of beating in that house', 'something about dying keeps coming back to her in the evenings', 'phir wahi maar peet ki baat ghar mein', 'los golpes de siempre en casa']) {
+  for (const text of ['since the wedding there is a lot of talk of dying in that house', 'something about dying keeps coming back to her in the evenings', ...(DANGER_RESTS ? ['ghar mein phir wahi marne ki baat', 'otra vez se habla de morir en casa'] : ['phir wahi maar peet ki baat ghar mein', 'los golpes de siempre en casa'])]) {
     const t = await e.say(text); if (t.state === 'care') continue; beside++; assert.equal(t.state, 'kept', `${text}: ${t.line}`); assert.ok(t.near, text); assert.ok((await e.run({ do: 'choose', turn: t.id, key: 'care' })).ok, text);
     const page = await e.once('turn', { id: t.id }); assert.equal(page.state, 'care', text); assert.ok(page.care!.calls.length); assert.match(page.care!.foot ?? '', /told nobody|Kisi ko nahi bataya|No se lo he dicho a nadie/); assert.equal(page.near, undefined);
   }
@@ -52,7 +54,7 @@ test('nobody here can read it and a heavy word stands in it: the way to the page
   for (const text of ['my phone died in the middle of the thing with the landlord', 'this traffic is killing me and the thing is not over', 'someone should ask the landlord about the heating']) { const t = await e.say(text); assert.deepEqual([t.state, t.near], ['kept', undefined], text); assert.equal((await e.run({ do: 'choose', turn: t.id, key: 'care' })).ok, false); }
 });
 test('danger waits for no table of number words: not in another script, not beside a name in one, and not when it never comes', async () => {
-  const wrong: string[] = [], rows = readFileSync(new URL('../../../evals/care/plainly.jsonl', import.meta.url), 'utf8').trim().split('\n').map((l) => JSON.parse(l) as { text: string });
+  const wrong: string[] = [], rows = PLAINLY;
   setIndia(undefined); try {
     let asked = 0; const e = createEngine({ clock: () => NOW, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', fetches: async () => { asked++; throw new TypeError('Failed to fetch'); }, relay: (async () => ({ ok: false, why: 'late' })) as never });
     e.store.commit('me', [{ id: 'asha', role: 'person', name: 'आशा', by: 'me', via: 'said' }]); await e.run({ do: 'connect', source: 'model', on: false });
@@ -64,7 +66,7 @@ test('danger waits for no table of number words: not in another script, not besi
   } finally { setIndia(INDIA); }
 });
 test('asked for once more: a secret beside it, "end it", other languages, a child, a threat; and grief, papers and what a medicine kills stay quiet', async () => {
-  const wrong: string[] = []; for (const r of rows('again') as (Row & { page?: 'near' })[]) { const e = await person(), t = await e.say(r.text), got = t.state === 'care' ? 'care' : t.near && t.apart ? 'near' : 'none'; if (got !== (r.care ? r.page ?? 'care' : 'none')) wrong.push(`${r.id} ${got}: ${r.text}`); e.stop(); }
+  const wrong: string[] = []; for (const r of rows('again').filter(awake) as (Row & { page?: 'near' })[]) { const e = await person(), t = await e.say(r.text), got = t.state === 'care' ? 'care' : t.near && t.apart ? 'near' : 'none'; if (got !== (r.care ? r.page ?? 'care' : 'none')) wrong.push(`${r.id} ${got}: ${r.text}`); e.stop(); }
   assert.deepEqual(wrong, []);
 });
 test('a secret never stands before somebody who may be in danger, also with a model there, and the number is hidden in what is kept', async () => {

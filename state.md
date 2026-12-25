@@ -1,5 +1,21 @@
 # The unblocker's page
 
+## The 15:05 round, 25 December
+
+| | Before | After |
+| --- | --- | --- |
+| Ready branches waiting for a place on `main` | 6, one after the other, each with its own whole check | 5 in as one, db5f1ab6, with one check |
+| From G1's join to the five in `main` | about an hour in a row | about 20 minutes |
+| Unit tests on the join | | 2,929 green, 269 of the servers, 82 page tests in Chromium and WebKit |
+
+- **What only the join showed:** the opening was 4,681 bytes too large with `early` in it; a planted fault without its line (`told.ts`); two things called `asking` in `host.ts`. Each branch alone was green.
+- **Critical path now:** U3 `ring-words` (medicines, waits for Android), C4 `early` (settles five files, and stays out of the first opening), C2's kinds of danger, then all kinds green on one commit.
+- **Chokes:** room 1,640 of 1,640 KB, with whoever adds next. `long.test.ts:49`, a clock on a busy machine, with G1; the keeper's figures are on the board.
+- **First thing next round:** read the long runs on db5f1ab6. Is `ring-words` in? Did M1 push the cap by itself, as the LEAD said at 15:20?
+- **Learned:** `meet.mjs plan` said "no clash" at 15:07 and four of six clashed after one large join: plan again when `main` has moved. Read what a branch changes beside its subject: one carried the cap of paid runs. Build the join and look at its size before the ten minutes of tests.
+
+---
+
 ## The 14:05 round, closed 15:16 UTC, 25 December
 
 | | Before | After |

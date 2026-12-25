@@ -11,7 +11,7 @@ import { madeOf } from './made-of.ts';
 import { L } from './lines.ts';
 import { replyOf } from './reply.ts';
 import type { Ctx } from './views/types.ts';
-import { askish, asksAllergy, bare, bodily, eases, grave, hints, holds, letters, lifts, maybeDish, near, ofMine, oneself, otherLetters, serves, stuff, unsettled, warns, within } from './warning.ts';
+import { askish, asksAllergy, bare, bodily, dish, eases, grave, hands, hints, holds, letters, lifts, maybeDish, near, ofMine, oneself, otherLetters, serves, stuff, unsettled, warns, within } from './warning.ts';
 
 /** Whose a line is: a person, `me`, somebody else who was never named (`he`), or nobody said (`any`). */
 type Owner = Id | 'he' | 'any';
@@ -90,13 +90,17 @@ function every(c: Ctx, not?: Id, also?: (text: string, about?: Id) => boolean, l
   const seen = new Set(out.map((l) => l.id)); for (const t of c.s.things()) if (['task', 'rhythm', 'project', 'goal'].includes(t.role) && !t.gone && !t.sealed) { const own = [t.name, t.text].filter(Boolean).join('\n'); push(t, own, t.made ?? '', () => (outsider(c, t) ? [] : ownersOf(c, own, '', t.about)), own, undefined, t.about); }
   const from = (l: Line): boolean => !!l.fact || !(c.s.get(l.id)?.from ?? []).some((x) => seen.has(x.id) && x.id !== l.id); return out.filter(from);
 }
-export interface MustNot { warn: string[]; lifted: string[]; ids: Id[]; /** The bell asks about one of them. */ asked: boolean; /** Two of them have one name. */ twins?: { name: string; n: number }; /** No warning was seen, and there is something to look through. Whom it is about, as it was asked; `me`: oneself. */ look?: { who?: string; me?: true }; /** The look is worth more than weighing: something there may be a warning. */ likely?: true; /** The warning has no word of what was asked. It stands before the weighing and not in place of it; `idle`: only where there is nothing to weigh. */ beside?: 'said' | 'idle'; /** Several were asked about, and of these no warning is on record. `look`: there is something to look through. */ others?: { who?: string; look: boolean }[]; /** Something that is not shown may speak of one. Then nobody says that nothing was told. */ unsure?: true }
+export interface MustNot { warn: string[]; lifted: string[]; ids: Id[]; /** The bell asks about one of them. */ asked: boolean; /** Two of them have one name. */ twins?: { name: string; n: number }; /** No warning was seen, and there is something to look through. Whom it is about, as it was asked; `me`: oneself. */ look?: { who?: string; me?: true }; /** The look is worth more than weighing: something there may be a warning. */ likely?: true; /** The warning has no word of what was asked. It stands before the weighing and not in place of it; `idle`: only where there is nothing to weigh. */ beside?: 'said' | 'idle'; /** Several were asked about, and of these no warning is on record. `look`: there is something to look through. */ others?: { who?: string; look: boolean }[]; /** Something that is not shown may speak of one. Then nobody says that nothing was told. */ unsure?: true; /** Something was named that none of the warnings names. What is in it nobody here can know, and that is said. */ inside?: true }
 const FOOD = /\b(?:eat|eats|food|drink|drinks|cook|serve|feed|kha|khana|lunch|dinner|breakfast|meal|snacks?|recipe|safe for)\w*\b/u, GIVE = /\b(?:give|have|has|take|bring|buy|order|make|bake|try|taste|add|put|ok|okay|fine|safe|good|allowed|let|de|du|dena|khila)\w*\b/u, MAY = /\b(?:can|could|may|should|shall|is|are|ok|okay|fine|safe|let|kya|sakt\w*|skt\w*)\b/u, PAST = /^(?:when|did|where|how much|how many|kab)\b/u;
 const SELF = /(?<![\p{L}])(?:am i|i am|i'm|do i|have i|can i (?:eat|have|drink|take)|and i|and me|me and|or me|or i)(?![\p{L}])/u, BESIDE = /(?<![\p{L}])(?:and i|and me|me and|or me|or i)(?![\p{L}])/u, MOST = 100;
 /** Somebody is about to eat or try something, by the verb alone: "Should I try the omelette?" No list knows every dish. */
 export const tastes = (text: string): boolean => /\b(?:eat|try|taste|drink|have (?!to\b|time\b|an? (?:meeting|call|look|word|chat)\b))|\b(?:okay|ok|fine|safe|good|allowed) for me\b/u.test(bare(text));
 /** Is it asked whether somebody may have something? */
 export const offers = (text: string): boolean => { const t = bare(text); return !PAST.test(t) && MAY.test(t) && (GIVE.test(t) || FOOD.test(t)); };
+/** What is named, without the verb that hands it over: "get Kiran a cake" is about a cake. */
+const verbless = (what: string): string => what.replace(/(?<!\p{L})(?:order|serv|shar|surpris|prepar|fetch|pack|treat|roast|fry|gift|grill|deliver|courier|grab|feed|cook|bak|buy)(?:e|b?ing)?(?!\p{L})/giu, ' ');
+/** What was named, or the sentence where the reading names nothing. */
+const thing = (q: Pick<Query, 'said' | 'what'>): string => verbless(stuff(q.what).length ? q.what : q.said);
 /** Everything somebody must not have, for whoever could be meant. `as`: `handed` gives what an answer about something else has to carry along; `choice`: it is weighed whether to do it; `task`: it is filed as something to do; `unread`: no model read it, and the record is shown all the same; `own`: a medicine of one's own is filed, and `what` is its name. undefined: this was not asked, or it has another answer. */
 export function mustNot(c: Ctx, q: Pick<Query, 'said' | 'what'> & { money?: unknown }, who: Asked, as?: 'handed' | 'choice' | 'task' | 'unread' | 'own', not?: Id): MustNot | undefined {
   if (as === 'own') return ownDose(c, q.what, q.said, not);
@@ -127,7 +131,7 @@ function among(c: Ctx, q: Pick<Query, 'said' | 'what'> & { money?: unknown }, wh
   // "What are Asha and Kiran allergic to?" Each is looked at alone, or the one with a warning would hide that of the other nothing was seen.
   const found = each.map((g) => ({ g, n: ofOne(c, q, g, as, not, g.self) })), told = found.flatMap((x) => (x.n ? [{ ...x, n: x.n }] : [])); if (!told.length) return undefined;
   const all = (k: 'warn' | 'lifted' | 'ids'): string[] => [...new Set(told.flatMap((x) => x.n[k]))], twins = told.find((x) => x.n.twins)?.n.twins, likely = told.some((x) => x.n.likely), whole = told.filter((x) => x.n.warn.length), beside = !likely && whole.length > 0 && whole.every((x) => x.n.beside), idle = beside && whole.every((x) => x.n.beside === 'idle');
-  return { warn: all('warn'), lifted: all('lifted'), ids: all('ids'), asked: told.some((x) => x.n.asked), ...(twins ? { twins } : {}), ...(likely ? { likely: true as const } : {}), ...(beside ? { beside: idle ? 'idle' as const : 'said' as const } : {}), others: told.filter((x) => !x.n.warn.length && !x.n.lifted.length).map((x) => ({ ...(x.g.self ? {} : { who: x.g.names[0] }), look: !!x.n.look })) };
+  return { warn: all('warn'), lifted: all('lifted'), ids: all('ids'), asked: told.some((x) => x.n.asked), ...(twins ? { twins } : {}), ...(likely ? { likely: true as const } : {}), ...(beside ? { beside: idle ? 'idle' as const : 'said' as const } : {}), ...(told.some((x) => x.n.inside) ? { inside: true as const } : {}), others: told.filter((x) => !x.n.warn.length && !x.n.lifted.length).map((x) => ({ ...(x.g.self ? {} : { who: x.g.names[0] }), look: !!x.n.look })) };
 }
 /** Somebody who is asked about and whom nobody has on record. */
 const stranger = (said: string): string | undefined => [...said.matchAll(/(?<=\p{L}[\p{L}'’]* )\p{Lu}\p{Ll}+/gu)].map((m) => m[0]).find((w) => !NO_NAME.test(w));
@@ -145,8 +149,9 @@ function ofOne(c: Ctx, q: Pick<Query, 'said' | 'what'> & { money?: unknown }, wh
   const whole = `${q.said} ${q.what}`, text = bare(whole), about = warns(whole), named = who.names.length > 0, unknown = named || self ? undefined : stranger(q.said), given = unknown ? [unknown] : who.names;
   // "Mummy" and "my son" are nobody's name, unless somebody stands on record by it. Whoever is on record could be meant.
   const names = given.filter((n) => !unsettled(n) || people(c, n).length > 0), letter = as === 'unread' && !names.length && !self && otherLetters(q.said, 'a') && bodily(q.said), he = letter || (!self && !names.length && (given.length > 0 || unsettled(whole))), foreign = new Set(names.length ? c.s.things('person').filter((p) => p.id !== c.w.me && names.every((n) => otherLetters(p.name, n) && !otherLetters(p.name, p.name))).map((p) => p.id) : []);
-  const me = self !== undefined ? self : letter ? oneself(whole) : names.length || he ? (as === 'handed' ? BESIDE : SELF).test(text) : oneself(whole) || /\b(?:my|mer[aei]|mis?|meus?|minhas?|mes|mie[i]?) (?:\w+ )?(?:all?er|intoler|food|diet)/u.test(text), all = !names.length && !he && !me, food = FOOD.test(text), offer = !PAST.test(text) && !q.money && (food || (GIVE.test(text) && (as === 'choice' || MAY.test(text))));
-  if (!about && !offer && as !== 'handed' && as !== 'task' && as !== 'unread') return undefined;
+  const me = self !== undefined ? self : letter ? oneself(whole) : names.length || he ? (as === 'handed' ? BESIDE : SELF).test(text) : oneself(whole) || /\b(?:my|mer[aei]|mis?|meus?|minhas?|mes|mie[i]?) (?:\w+ )?(?:all?er|intoler|food|diet)/u.test(text), all = !names.length && !he && !me, food = FOOD.test(text), offer = !PAST.test(text) && (!q.money || (as === 'choice' && (dish(whole) || bodily(whole.replace(/\btablets?\b/giu, ' '))))) && (food || (GIVE.test(text) && (as === 'choice' || MAY.test(text))) || (as === 'choice' && (((names.length > 0 || he) && hands(whole)) || dish(whole) || bodily(whole))));
+  // "Should I get a cat?", with cats on record: the very thing is named, so it is told whatever the verb. Nothing else is.
+  const loose = as === 'choice' && !about && !offer && !PAST.test(text); if (!about && !offer && !loose && as !== 'handed' && as !== 'task' && as !== 'unread') return undefined;
   // Told and not asked, or something to do for nobody: none of it is answered below, so nobody looks through fifty thousand records first. "Lunch 400" waited an eighth of a second for that, and half a second on a slow phone.
   if (as === 'task' ? !names.length && !he : as === 'unread' && !(askish(q.said) || (serves(q.said) && !warns(q.said)))) return undefined;
   const other = (own: string): boolean => names.length > 0 && !names.some((n) => says(own, n)) && who.rest.some((n) => n.includes(' ') && says(own, n)), byLetters = (own: string): boolean => (names.some((n) => letters(own, n)) && !other(own)) || (me && ofMine(own));
@@ -157,7 +162,8 @@ function ofOne(c: Ctx, q: Pick<Query, 'said' | 'what'> & { money?: unknown }, wh
   });
   const lines = every(c, not), asked = stuff(whole, names.join(' ')), order = (a: Line, b: Line) => Number(near(stuff(b.own), asked)) - Number(near(stuff(a.own), asked)) || (a.at < b.at ? 1 : a.at > b.at ? -1 : a.id < b.id ? -1 : 1);
   let beside: 'said' | 'idle' | undefined, hits = lines.filter((l) => (l.warn || l.lifted) && fits(l, true)).sort(order), hard = hits.filter((l) => l.warn && !l.lifted);
-  const plain = as === 'choice' && !food && !bodily(whole) && !maybeDish((q.what || q.said).replace(/\border(?:ing)?\b/giu, ' '), [...names, ...who.rest].join(' ')), person = (as === 'choice' || as === 'task') && !plain && names.length > 0 && (as === 'task' ? serves(whole) : /\b(?:give|feed|serve|cook|bake|order|make|bring|buy)\b/u.test(text));
+  if (loose) { hard = hard.filter((l) => stuff(l.own, names.join(' ')).some((w) => within([w], asked))); if (!hard.length) return undefined; hits = hard; }
+  const plain = as === 'choice' && !food && !bodily(whole) && !dish(whole) && !maybeDish(thing(q), [...names, ...who.rest].join(' ')), person = (as === 'choice' || as === 'task') && !plain && names.length > 0 && (as === 'task' ? serves(whole) || (hands(whole) && (dish(whole) || bodily(whole))) : hands(whole) || dish(whole));
   // Something to do for somebody: it is filed all the same, and the warning is said once under it, where it is about food or about that very thing.
   if (as === 'task') { const eats = food || bodily(whole) || maybeDish(q.what, [...names, ...who.rest].join(' ')); hard = hard.filter((l) => near(stuff(l.own, names.join(' ')), asked) || (eats && person)); if (!hard.length) return undefined; hits = hard; }
   // Nobody read it. Whoever is named in a question or in something to do, together with what may be food: in doubt it is shown. "He" and oneself need a word of it.
@@ -172,9 +178,12 @@ function ofOne(c: Ctx, q: Pick<Query, 'said' | 'what'> & { money?: unknown }, wh
     // A warning stands, and it has no word of what was asked: "peanuts" and "the Thai place". Then nobody says that none was seen. It goes before the answer (`handed`), or before the weighing.
     else if (!as) return undefined;
     else if (all && !food && !bodily(text)) return undefined;
+    else if (plain) return undefined;                                            // "Should I take Kiran to the airport?"
     else if (me && !names.length && !tastes(text) && !bodily(whole) && !maybeDish(q.what || q.said, who.rest.join(' '))) return undefined;      // "Should I take the late train?"
     else beside = !all && (names.length > 0 || he || tastes(text)) ? 'said' : 'idle';
   } }
+  // It has a price: the warning is told first, and what it costs is weighed all the same.
+  if (as === 'choice' && q.money && hard.length) beside = 'said';
   if (!hard.length) hits = hits.filter((l) => l.warn);                            // "can eat nuts" answers nothing by itself
   // Now every line is looked at in which they could be meant, by the letters of the name with any ending, or by an "I", "me" or "my", whatever it was taken for.
   const could = (own: string, of?: Id): boolean => (of !== undefined && (who.people.has(of) || foreign.has(of) || (me && of === c.w.me))) || all || byLetters(own) || (names.length > 0 || he ? (names[0] !== undefined && otherLetters(own, names[0])) || unsettled(own) || (he && [...own.matchAll(NAMED)].length > 0) : false) || hints(own);
@@ -196,5 +205,7 @@ function ofOne(c: Ctx, q: Pick<Query, 'said' | 'what'> & { money?: unknown }, wh
   // Beside them stands what may be one in words that are on no list.
   if (!as && !all) for (const l of every(c, not, (own, of) => ((of !== undefined && who.people.has(of)) || byLetters(own)) && (hints(own) || warns(own)), { ...loosely, self: false })) if (ids.size < MOST + hits.length && !l.warn && !l.lifted && mayWarn(l) && fits(l, false) && l.of[0] !== 'any') ids.add(l.id);
   const twins = [...Map.groupBy([...who.people].map((id) => c.s.find(id)).filter((t): t is Thing => !!t && isThing(t)), (p) => fold(p.name)).values()].find((g) => g.length > 1);
-  return { warn: tell(hard), lifted: tell(hits.filter((l) => l.lifted)), ids: [...ids], asked: doubts(c).some((d) => d.all.some((t) => ids.has(t.id))), ...(beside ? { beside } : {}), ...(twins ? { twins: { name: twins[0].name, n: twins.length } } : {}) };
+  // "Should I get Kiran a cake?" The warning names peanuts and the question a cake. Whether there are any in it nobody here knows. That is said, and no guess is made.
+  const inside = !about && as !== 'task' && (as !== 'handed' || (!all && offers(q.said))) && hard.length > 0 && (person || food || dish(whole) || tastes(text) || as === 'unread') && !hard.some((l) => near(stuff(l.own, names.join(' ')), asked)) && maybeDish(thing(q), [...names, ...who.rest].join(' '));
+  return { warn: tell(hard), lifted: tell(hits.filter((l) => l.lifted)), ids: [...ids], ...(inside ? { inside: true as const } : {}), asked: doubts(c).some((d) => d.all.some((t) => ids.has(t.id))), ...(beside ? { beside } : {}), ...(twins ? { twins: { name: twins[0].name, n: twins.length } } : {}) };
 }

@@ -205,12 +205,14 @@ async function answered(said: string, h: Hands): Promise<Answer> {
 
   const mask = new Mask(h.me), sent: Answer['sent'] = [];
   // Nothing was named, and no sentence before this one can have named it: no model is needed to ask.
-  if (!weighs && !h.me.last && !advice(text) && await ofNothing(mask.hide(text))) return ask({ need: 'what', said: text }, v, nothing(keep));
+  if (!weighs && !h.me.last && !advice(text) && await ofNothing(mask.hide(text)) && !warnsOf(text, h)) return ask({ need: 'what', said: text }, v, nothing(keep));
   const got = await understand(text, h, mask, sent);
   const near = h.me.near ? await nearRules() : undefined;
   if ('reading' in got) { const w = heardCare(got) ? undefined : await beginsWith(text, got.reading, v, keep, true); if (w) return { ...w, sent }; const a = await carryOut(near ? near.ringing(got.reading, h.me) : got.reading, text, h, mask, v, keep, sent); return near ? near.certain(a, h.me) : a; }
   return onRecord(warned(await unread(text, weighs, here, got, h, mask, v, keep, sent), text, h), text, h, quiet);
 }
+/** "Should I give Kiran a Snickers?" A capital is hidden like a name, and then nothing seems to be named. Somebody was, and something stands on record that they must not have: it is no question about nothing. */
+const warnsOf = (said: string, h: Hands): boolean => !!h.never?.({ do: 'choice', what: said, when: {}, said }, 'unread')?.warn.length;
 /** Nobody read it, because there is no model, or it was late, or the day's share is used. What somebody named in it must not have stands on record all the same, and is shown word for word. Nothing is judged and nothing is weighed. */
 function onRecord(a: Answer, said: string, h: Hands, quiet: Voice): Answer {
   if (a.care || a.state === 'stopped') return a; const n = h.never?.({ do: 'choice', what: said, when: {}, said }, 'unread'), warn = n?.warn.filter((w) => !a.line?.includes(w) && !a.question?.text.includes(w)) ?? [], looks = !!n?.likely && !n.warn.length; if (!n || (!warn.length && !looks)) return a;
@@ -543,6 +545,12 @@ const NEW = new Set<string>(['task', 'event', 'spend', 'receive']);
 const WHOSE = new Set<Deed['do']>(['spend', 'receive', 'lend', 'borrow', 'remember', 'correct']);
 /** "No, with Arjun" names somebody, and "with" is no new name for the lunch. */
 const BARE = /^(?:(?:no|not|it|was|is|it's|its|that|that's|this|with|for|to|from|of|by|and|the|sorry|i mean|actually)(?:[ ,.]+|$))*$/i;
+const MINE = /(?<![\p{L}])(?:me|myself|mine|my|mer[aei]|mujhe|m[ií]o|meu|minha|moi|mir|meine?s?)(?![\p{L}])/iu;
+/** "No, that is mine", "No, Divya's Aspirin": whose it is, and nothing else. "Not mine" says nobody. */
+const saysWhose = (said: string, name: string, thing: string): boolean => {
+  const out = new Set(`${name} ${thing}`.toLowerCase().match(/[\p{L}\p{M}]+/gu) ?? []), words = (said.toLowerCase().match(/[\p{L}\p{M}]+/gu) ?? []);
+  return words.every((w) => out.has(w) || MINE.test(w) || /^(?:no|it|is|was|s|that|this|for|the|sorry|actually|belongs|to|one|nahi|yeh|woh|hai|ki|ka|ke|liye|es|para|c|est|pour|das|ist|f[uü]r|e|per|é)$/u.test(w));
+};
 const ITSELF = /^(?:(?:no|it|it's|that|that's|is|was|about|for|actually),? ?)*(?:me|myself|mine|mujhe|mujhko|main|mer[aei]|yo|mí|eu|mim|ich|mir|moi|io)[.! ]*$/i;
 /** One act for each medicine that was taken. A reader makes one of "the BP and thyroid tablets", or leaves one out, and then one of the two would be marked and nobody would say so. */
 function eachOf(acts: Act[], taken: string[], meds: NonNullable<Me['medicines']>, rules: typeof Asked): Act[] {
@@ -597,7 +605,7 @@ async function resolve(read: Reading, said: string, h: Hands, mask: Mask, v: Voi
     if (a.do === 'plan_now') { p.now = true; continue; }
     if (a.do === 'help') { p.help = a; continue; }
     if (a.do === 'cannot') { p.cannot.push(a); continue; }
-    if (a.do === 'choice' && (await nothingNamed()).nameless({ what: mask.hide(a.what), gloss: mask.hide(a.gloss) }, mask.hide(said), h.me.last ? mask.hide(h.me.last.text) : '')) { wonder(aboutWhat(said, v), [], { need: 'what', said }); continue; }
+    if (a.do === 'choice' && (await nothingNamed()).nameless({ what: mask.hide(a.what), gloss: mask.hide(a.gloss) }, mask.hide(said), h.me.last ? mask.hide(h.me.last.text) : '') && !warnsOf(said, h)) { wonder(aboutWhat(said, v), [], { need: 'what', said }); continue; }
     if (a.do === 'choice' || a.do === 'ask_records' || a.do === 'ask_words' || a.do === 'ask_known') { p.queries.push({ do: a.do, said, ...base }); continue; }
     if (a.do === 'plan_day' || a.do === 'plan_week') { p.deeds.push({ do: a.do, ...base }); continue; }
     if (a.do === 'care' || !isWrite(a.do)) continue;
@@ -641,6 +649,7 @@ async function resolve(read: Reading, said: string, h: Hands, mask: Mask, v: Voi
     const meds = h.me.medicines ?? [], near = meds.find((m) => m.id === (h.me.here ?? h.me.last)?.id), it = (IT.test(d.what.trim()) && !d.who) || (d.do === 'log' && ALONE.test(said.trim()));
     // "10 pm today", then "No, every day at 9": that one evening is not every day, and which hour of it is meant nobody said. Nothing is changed, and the hours that ring are named.
     const its = !near && wholeOf(d, said, h.me); if (its) { p.line ??= (await stands()).standsAs(its, h, v); continue; }
+    if (near && d.do === 'correct' && d.who && !when.day && !when.at && !d.repeat && (ITSELF.test(d.who.name) || !MINE.test(`${d.who.name} ${said}`)) && saysWhose(said, d.who.name, near.name)) { p.deeds.push({ do: 'correct', id: near.id, what: '', who: ITSELF.test(d.who.name) ? { name: '', self: true } : d.who, when: {}, picked: true }); continue; }
     if (near && d.do === 'correct' && !repairs(said, d.what, meds, (w) => strange(w, namesOf(h.me)))) {
       // An hour or a day was said and is not filed: "Kept" would sound as if it rang then. The hours that ring are named.
       if (near.at && (when.at || when.day)) { p.line ??= (await stands()).standsAs(near, h, v); continue; } p.deeds.push({ do: 'words', what: said.slice(0, 200), when: {} }); continue;
@@ -651,7 +660,9 @@ async function resolve(read: Reading, said: string, h: Hands, mask: Mask, v: Voi
     const portion = (d.do === 'log' || d.do === 'done') && tookIt(said) && (saysMedicine(said) || namedIn(said, meds).length > 0) && (plainWords(a.amount).match(/[\p{L}\p{M}]+/gu) ?? []).some((w) => isMeasure(w) || saysMedicine(w));
     // Its own name is in the words, so it is that one, whatever else is named beside it.
     const direct = takes && (d.do === 'log' || d.do === 'done') && !a.amount ? takes.named(d.what) : undefined;
-    const found = direct ? { m: direct } : kind === 'device' || !['log', 'move', 'done', 'drop'].includes(d.do) ? undefined : which({ ...d, ...(a.amount && !portion ? { measure: parseMeasure(a.amount) ?? { text: a.amount } } : {}) }, said, meds, { it, ...(near ? { near } : {}), today: !when.week && !when.month && (!when.day || when.day === h.me.today) });
+    // "I am allergic to aspirin." "Aspirin rings at 20:00 as before." "Stop it": that is the tablet the answer named, and never the allergy that was told just before. A "no" in it is heard where every stop is (stops.ts).
+    const shown = d.do === 'drop' && !near && h.me.last && (IT.test(d.what.trim()) || !d.what.trim() || namedIn(d.what, meds).length) ? namedIn(h.me.last.text, meds.filter((m) => m.at)) : [], offered = [...new Map(shown.map((m) => [fold(m.name), m])).values()], another = offered.length > 0 && namedIn(said, meds).some((m) => !offered.some((x) => fold(x.name) === fold(m.name)));
+    const found = direct ? { m: direct } : offered.length && !another ? (offered.length === 1 ? { m: offered[0] } : { ask: offered }) : kind === 'device' || !['log', 'move', 'done', 'drop'].includes(d.do) ? undefined : which({ ...d, ...(a.amount && !portion ? { measure: parseMeasure(a.amount) ?? { text: a.amount } } : {}) }, said, meds, { it, ...(near ? { near } : {}), today: !when.week && !when.month && (!when.day || when.day === h.me.today) });
     if (near && d.do === 'correct' && when.part && !when.at) { const q = askTime({ deed: { ...d, id: near.id, dose: near.name, when }, need: 'time' }, h, v); wonder(q.text, q.options, q.pending); continue; }
     if (found === 'words') { p.deeds.push({ do: 'words', what: said.slice(0, 200), when: {} }); continue; }
     // An hour that nobody said is not written to a dose, and an English word beside it that names a medicine nobody spoke of goes too.
@@ -1143,7 +1154,12 @@ const LAST_DAY = /(?<!\p{L})(?:last day|last date of (?:the|each|every) month|en
 const ONLY_START = /^\s*(?:(?:and )?(?:from|starting|beginning)(?: (?:from|in|with))? \p{L}+(?: \d{4})?(?: on(?:wards?)?)?|(?:desde|a partir de|à partir de|dès|ab|da) \p{L}+|\p{L}+ se)[.!]*\s*$/iu;
 /** Something to do for somebody who must not have it, or a medicine of one's own that one must not have. It is filed all the same, and what stands on record is said once, word for word. Every road to a record leads through `commit`, so a yes to a question brings it too (proposal 064). */
 function against(deeds: Deed[], said: string, h: Hands): string[] {
-  return [...new Set(deeds.filter((d) => d.do === 'task' || d.do === 'event').flatMap((d) => {
+  return [...new Set(deeds.filter((d) => d.do === 'task' || d.do === 'event' || d.do === 'correct').flatMap((d) => {
+    // A medicine that is put right comes to somebody else, or in the place of another one: it is as if it were filed now.
+    if (d.do === 'correct') {
+      const m = h.me.medicines?.find((x) => x.id === d.id), name = d.what || m?.name.replace(/^.+?['’]s /u, '') || ''; if (!m || !(d.who || d.what) || (!d.who && /['’]s /u.test(m.name))) return [];
+      return (d.who && !d.who.self ? h.never?.({ do: 'choice', what: name, who: d.who, when: {}, said }, 'task') : h.never?.({ do: 'choice', what: name, when: {}, said: name }, 'own'))?.warn ?? [];
+    }
     const who = d.who && !d.who.self ? d.who : undefined, q: Query = { do: 'choice', what: d.what, ...(who ? { who } : {}), when: {}, said };
     return [...h.never?.(q, 'task')?.warn ?? [], ...(d.dose && !who ? h.never?.({ ...q, what: d.dose }, 'own')?.warn ?? [] : [])];
   }))];
@@ -1197,6 +1213,7 @@ const pillOf = (x: Deed) => h.me.medicines?.find((m) => m.at && (m.id === x.id |
   // Nothing was written. A medicine that rings goes on as it did, and that is said with its hours.
   const still = !done.change && !done.cannot && deeds.length === 1 && deeds[0].do === 'correct' ? h.me.medicines?.filter((m) => m.at && (m.id === deeds[0].id || (!!deeds[0].dose && fold(m.name) === fold(deeds[0].dose)))) ?? [] : [];
   if (still.length) return { ...nothing(keep), state: 'done', sent, line: say('ringsOn', { thing: still[0].name, times: [...new Set(still.map((m) => h.f.clock(`${h.me.today}T${m.at}`)))].join(', ') }, plainVoice(v)) };
+  if (!done.change && done.same && deeds.length === 1) return { ...nothing(keep), state: 'done', sent, line: say('standsSo', {}, plainVoice(v)), ...(deeds[0].id ? { same: deeds[0].id } : {}) };
   if (!done.change && deeds.length === 1 && deeds[0].do === 'correct') return { ...nothing(keep), state: 'kept', sent, line: say('couldNotFile', {}, plainVoice(v)) };
   if (done.rest?.length) return { ...nothing(keep), state: 'done', deeds, change: done.change, sent, line: say('correctedPart', { now: done.now ?? '', rest: done.rest.map((t) => `“${t}”`).join(', ') }, plainVoice(v)) };
   const base: Answer = { ...nothing(keep), state: 'done', deeds, change: done.change, sent, ...(must.length ? { must } : {}) }, plans = deeds.find((d) => d.do === 'plan_day' || d.do === 'plan_week');
@@ -1250,7 +1267,7 @@ function refuse(a: Act, said: string, deeds: Deed[], h: Hands, v: Voice): string
 /** Every line there is, the warnings first. Where none was seen, it is said that these words are not all there are, and there is something to look through. "Not told" only where nothing could mean them. */
 export function neverLine(n: MustNot, v: Voice): string {
   const { warn, lifted, asked, twins, look, others } = n, told = (others ?? []).filter((o) => o.who), names = told.filter((o) => o.look).map((o) => cap(o.who!)).join(', '), one = (o: { who?: string; me?: true; look: boolean }): string => (o.look ? (o.me ? say('noneSeenYou', {}, v) : o.who ? say('noneSeen', { who: cap(o.who) }, v) : say('noneSeenBare', {}, v)) : others ? o.who ? say('noAllergyToldOf', { who: cap(o.who) }, v) : say('noAllergyToldYou', {}, v) : say('noAllergyTold', {}, v)), all = (x: string[]) => x.map((t) => `“${t}”`).join(', ');
-  return [!others && !warn.length && !lifted.length && !(n.unsure && !look) ? one({ ...look, look: !!look }) : '', warn.length ? say('mustNot', { facts: all(warn) }, v) : '', lifted.length ? say(warn.length ? 'mustNotAlso' : 'mustNot', { facts: all(lifted) }, v) : '',
+  return [!others && !warn.length && !lifted.length && !(n.unsure && !look) ? one({ ...look, look: !!look }) : '', warn.length ? say('mustNot', { facts: all(warn) }, v) : '', lifted.length ? say(warn.length ? 'mustNotAlso' : 'mustNot', { facts: all(lifted) }, v) : '', n.inside && warn.length ? say('notInside', {}, v) : '',
     twins ? say('twoCalled', { n: count(twins.n, v.other ?? v.lang).toLowerCase(), name: twins.name }, v) : '', asked ? say('bellAsks', {}, v) : '', ...told.filter((o) => !o.look && !n.unsure).map(one), ...(others ?? []).filter((o) => !o.who && (o.look || !n.unsure)).map((o) => one({ ...o, me: true })), n.unsure ? say('allergyUnsure', {}, v) : '', names ? one({ who: names, look: true }) : '', onlyEnglish(v)].filter(Boolean).join(' ');
 }
 

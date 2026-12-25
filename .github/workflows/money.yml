@@ -1,7 +1,7 @@
 name: Papers in browsers
 on:
   push:
-    branches: [main, build/first, build/ui]
+    branches: [main]
     paths: ['packages/money/**', 'apps/front/policy.ts', '.github/workflows/money.yml']
   workflow_dispatch:
 permissions: { contents: read }

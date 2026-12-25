@@ -73,17 +73,17 @@ test('a long sentence as people say it, with a figure first and a question behin
   const more = 'what did the doctor say about eating rice at night and about walking after dinner when Amma is here and we have guests at home for a week';
   const e = new Engine({ understand: { acts: [{ ...reading(['log', { what: 'sugar', amount: '142', day: 'today' }]).acts[0] }], unsure: 'none' } } as never);
   for (const said of [`My sugar was 142 this morning, ${more}`, `Sugar 142, ${more} ${more}`, `Sugar 142, ${'how much salt can I have in a day when I eat out '.repeat(20)}`]) {
-    const from = performance.now(); parts(said.slice(0, LONGEST)); await turn(said.slice(0, LONGEST), e.hands()); assert.ok(performance.now() - from < LIMIT, `${Math.round(performance.now() - from)} ms for ${said.slice(0, 60)}`);
+    const from = own(); parts(said.slice(0, LONGEST)); await turn(said.slice(0, LONGEST), e.hands()); assert.ok(own() - from < LIMIT, `${Math.round(own() - from)} ms for ${said.slice(0, 60)}`);
   }
 });
 test('words that stand before a number, and one long word, keep nothing busy', () => {
-  const quick = (what: string, f: () => unknown) => { const from = performance.now(); f(); const took = performance.now() - from; assert.ok(took < LIMIT, `${Math.round(took)} ms for ${what}`); };
+  const quick = (what: string, f: () => unknown) => { const from = own(); f(); const took = own() - from; assert.ok(took < LIMIT, `${Math.round(took)} ms for ${what}`); };
   for (const p of ['nu', 'no', 'num ', 'del', 'n°', '# ', 'is ']) quick(`bus ${p}`, () => loosened([...reading(['task', { what: 'x' }]).acts], `bus ${p.repeat(400)}x 73215`, [{ kind: 'NUMBER', text: '73215' }]));
   for (const p of ['c', 'ch', 'hc']) quick(`i${p}`, () => toSomebody(`Ravi ko i${p.repeat(500)}`));
   quick('a@a.', () => loosened([...reading(['task', { what: 'x' }]).acts], `code ${'@.'.repeat(500)}`, [{ kind: 'CODE', text: '@.a1B'.repeat(200) }]));
 });
 test('a page in one word or of nothing but quotation marks is looked through at once, and what is quoted is found as before', () => {
-  for (const p of ['कि', 'ि', 'aम', '“', "'", '‘', '"', '“a', '" ']) for (const f of [foreign, guard]) { const from = performance.now(); f(p.repeat(30_000)); assert.ok(performance.now() - from < LIMIT, `${f.name}: ${Math.round(performance.now() - from)} ms for ${p}`); }
+  for (const p of ['कि', 'ि', 'aम', '“', "'", '‘', '"', '“a', '" ']) for (const f of [foreign, guard]) { const from = own(); f(p.repeat(30_000)); assert.ok(own() - from < LIMIT, `${f.name}: ${Math.round(own() - from)} ms for ${p}`); }
   assert.equal(foreign('ताईच्या घरी मुलांच्या वस्तू'), 'mr'); const OLD = /(?<![\p{L}\p{N}])["“'‘][^"”]{12,}["”'’](?![\p{L}\p{N}])/gu, bits = ['"', '“', '”', "'", '‘', '’', ' ', 'a', 'thirteen more', '😀', 'x '];
   let seed = 7; const next = (n: number) => { seed = (seed * 48271) % 2147483647; return seed % n; };
   for (let i = 0; i < 20_000; i++) { const s = Array.from({ length: 1 + next(14) }, () => bits[next(bits.length)]).join(''); assert.equal(unquoted(s), s.replace(OLD, ' '), JSON.stringify(s)); }
@@ -92,7 +92,7 @@ test('small words said over and over, as somebody who hesitates does, keep nothi
   const rows: [string, string, string][] = [['i ', 'think i have ', 'lunch'], ['ask ', 'our a ', 'x'], ['haan ', 'haan ji ', 'x'], ['', 'so so ', '500 left x'], ['only 500 left', ' pada in the n', '; x'], ['please ', 'then also okay ', 'x'], ['kill ', 'all the ', 'x'], ['remind me to ', 'muje ', 'x'], ['all', ' os meus i miei', ' x'],
     ['remind me when Amma reaches home', ' jaye jaye', ' x'], ['yoga on monday', ' o monday', ' x'], ['site dot com', '/h/h', ' x'], ['400 from ', 'my mere ', 'purse'], ["i've got ", "i've got ", '500 left x']];
   for (const [before, row, after] of rows) {
-    const said = `${before}${row.repeat(Math.floor(1000 / row.length))}${after}`, from = performance.now(); guard(said); loosened([...reading(['task', { what: said }]).acts], said, []); await turn(said, new Engine().hands()); await turn(said, new Engine({ understand: { acts: reading(['spend', { what: said.slice(0, 200), amount: '400' }]).acts, unsure: 'none' } } as never).hands());
-    const took = performance.now() - from; assert.ok(took < 2 * LIMIT, `${Math.round(took)} ms for ${JSON.stringify(before + row)}`);
+    const said = `${before}${row.repeat(Math.floor(1000 / row.length))}${after}`, from = own(); guard(said); loosened([...reading(['task', { what: said }]).acts], said, []); await turn(said, new Engine().hands()); await turn(said, new Engine({ understand: { acts: reading(['spend', { what: said.slice(0, 200), amount: '400' }]).acts, unsure: 'none' } } as never).hands());
+    const took = own() - from; assert.ok(took < 2 * LIMIT, `${Math.round(took)} ms for ${JSON.stringify(before + row)}`);
   }
 });

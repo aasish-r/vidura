@@ -80,7 +80,7 @@ function asBefore(said: string, h: Hands): string {
 }
 const OVER = /\b(?:took|taken|missed|forgot|had|ask\w*|side effects?|liya|li thi|kha li)\b/;
 /** Understood word for word: filed, and the line says the whole rule. Anything left over: nothing is filed. It is named, and each button says all that it does. It is never silence and never a guess. */
-export async function aboutDose(whole: string, h: Hands, g: Apart, named?: string): Promise<Answer> {
+export async function aboutDose(whole: string, h: Hands, g: Apart, named?: string, beside?: boolean): Promise<Answer> {
   const me = h.me, meds = me.medicines, names = namesOf(me), v = voiceFor(me.address, whole), keep = blank(whole), quiet = plainVoice(v), asking = (question: NonNullable<Answer['question']>): Answer => ({ ...nothing(keep), state: 'asking', question });
   if (typeof g.refused === 'object' && 'which' in g.refused) return whichDose(g.refused.which, whole, h); const only = typeof g.refused === 'object', { rest, last } = g, tz = me.now.slice(0, 10),
     // After midnight the day is still yesterday's, and every hour of it is over: "tonight at nine", said at ten past twelve, is the evening to come.
@@ -94,7 +94,7 @@ export async function aboutDose(whole: string, h: Hands, g: Apart, named?: strin
   const p: Extract<Pending, { need: 'time' }> = { deed: base, need: 'time', ...(g.step ? { step: g.step } : {}), ...(last && !base.when.day ? { days: last } : {}), ...(times ? { times } : {}), ...(ruled || g.often ? {} : { every: true }), ...(g.often ? { often: g.often } : {}), ...(loose?.odd ? { unsure: true } : {}), ...(like ? { like } : {}) };
   // An hour of today that is over is not filed for today. What is still possible is offered.
   const gone = once === tz && hours.length > 0 && hours.flat().every((at) => at <= me.now.slice(11, 16)), first = gone ? { ...p, deed: { ...base, when: { ...base.when, day: addDays(tz, 1) } } } : p;
-  const text = [over && say('notUnderstood', { words: over }, quiet), gone && say('hourGone', { time: hours.flat().map((at) => h.f.clock(`${tz}T${at}`)).join(', ') }, quiet), only ? say('ringsNotFor', { thing: cap(name) }, quiet) : say('ringsNot', {}, quiet)].filter(Boolean).join(' '), aside = over ? { aside: over } : {};
+  const text = [over && say('notUnderstood', { words: over }, quiet), gone && say('hourGone', { time: hours.flat().map((at) => h.f.clock(`${tz}T${at}`)).join(', ') }, quiet), only || beside ? say('ringsNotFor', { thing: cap(name) }, quiet) : say('ringsNot', {}, quiet)].filter(Boolean).join(' '), aside = over ? { aside: over } : {};
   const full = (o: Option): Option => (o.deeds?.length ? { ...o, label: does([...new Set(o.deeds.filter((d) => d.dose).map((d) => h.f.clock(`${me.today}T${d.when.at}`)))].join(', '), o.deeds[0], h, v) } : o);
   // "Every 8 hours": one question, when the first one is, and each button says all the hours that follow from it.
   if (g.step) { const got = hours.length ? atHours(p, hours, h, v) : { question: eachStep(p, ['06:00', '07:00', '08:00'], h, v) }; if ('deeds' in got && !over && !only) return filed(got.deeds, p, h, quiet, keep); const q = 'question' in got ? got.question : eachStep(p, hours.flat(), h, v), named = over ? `${say('notUnderstood', { words: over }, quiet)} ` : ''; return asking({ ...q, ...aside, text: `${named}${q.text}` }); }
@@ -119,7 +119,7 @@ const daysIn = ({ days, often, last, once }: Apart): Partial<Apart> => ({ ...(da
 /** What a model made of a medicine is held against the gate (gate.ts), which takes the person's own words apart: a no, one date, an end, every hour, how much, whose it is, how many medicines, and what nobody understood.
  *  Where the two do not say the same, the phone's own road answers for the medicines of this sentence. So one sentence has one answer, whoever read it, and a model can only make it more careful.
  *  undefined: they agree, and what was read stands. */
-export async function secondLook(whole: string, acts: Act[], own: Act[], h: Hands, each?: Own): Promise<{ deeds: Deed[]; a: Answer } | undefined> {
+export async function secondLook(whole: string, acts: Act[], own: Act[], h: Hands, each?: Own, beside?: boolean): Promise<{ deeds: Deed[]; a: Answer } | undefined> {
   const said = owned(whole);
   if (NO_HOURS.test(said)) return undefined; const { takenApart } = await gate(), me = h.me, meds = me.medicines ?? [], names = namesOf(me), today = me.today, small = (t: string) => plainWords(t).match(/[\p{L}\p{M}\p{N}]+/gu) ?? [], drug = (t: string) => saysMedicine(t) || namesOne(t) || namedIn(t, meds).length > 0;
   const others = new Set(acts.filter((a) => !own.includes(a)).flatMap((a) => [a.what, a.gloss, a.who, a.amount]).flatMap(small).filter((w) => w.length > 1)), mine = new Set(own.flatMap((a) => [a.what, a.gloss]).flatMap(small));
@@ -146,13 +146,20 @@ export async function secondLook(whole: string, acts: Act[], own: Act[], h: Hand
   if (same) return undefined;
   const deeds: Deed[] = [], dry: Hands = { ...h, async commit(all) { deeds.push(...all); return { change: '' }; } };
   if (typeof g.refused === 'string' && g.refused !== 'none') return { deeds, a: { ...nothing(''), line: asBefore(said, h) } };
-  const a = await aboutDose(part, dry, { ...g, over }, alone || loose || drug(g.rest) ? undefined : drugs[0]);
+  const a = await aboutDose(part, dry, { ...g, over }, alone || loose || drug(g.rest) ? undefined : drugs[0], beside);
   // The day stood with the other thing, and the reader has not given it to the medicine: it may be meant for both, so it is asked, and "every day" stands beside it.
   const [d] = deeds; if (lent && deeds.length === 1 && d.dose && d.when.at && !own.every((x) => resolveDay(x.day, today)?.day === lent)) {
     const v = plainVoice(voiceFor(me.address, whole)), time = h.f.clock(`${today}T${d.when.at}`), { day: _, ...when } = d.when, daily: Deed = { ...d, repeat: 'daily', when }, p: Extract<Pending, { need: 'time' }> = { deed: d, need: 'time', rings: [d.when.at] }; deeds.length = 0;
     return { deeds, a: { ...nothing(''), state: 'asking', question: { text: `${cap(d.dose)}. ${say('ringsNot', {}, v)}`, rings: [d.when.at], pending: p, options: [{ key: 'day', label: does(time, d, h, v), deeds: [d] }, { key: 'daily', label: does(time, daily, h, v), deeds: [daily] }, { key: 'other', label: say('anotherTime', {}, v), pending: p }, ...none(p, v)] } } };
   }
   return { deeds, a };
+}
+/** Several medicines behind one "take", each with the condition that is meant for all of them (one-take.ts): each is looked at alone, and each has its own question. Asked about together, two are one record with both names, or the second is lost (#151). */
+export async function looks(whole: string, acts: Act[], own: Act[], h: Hands, each?: Own): Promise<{ of: Act[]; deeds: Deed[]; a: Answer }[]> {
+  const shared = own.filter((a) => each?.shared?.includes(acts.indexOf(a))), rest = own.filter((a) => !shared.includes(a)), got: { of: Act[]; deeds: Deed[]; a: Answer }[] = [];
+  for (const a of shared) { const x = await secondLook(each![acts.indexOf(a)]!, [a], [a], h, undefined, true); if (x) got.push({ of: [a], ...x }); }
+  if (rest.length) { const x = await secondLook(whole, acts, rest, h, each); if (x) got.push({ of: rest, ...x }); }
+  return got;
 }
 /** Is what was said about how much, and whose it is, still in the name? "Insulin 12 units", "Amma's thyroid tablet". One that is on record goes by the name it has there. */
 function wholeName(said: string, name: string, meds: { name: string }[], much: string): boolean {

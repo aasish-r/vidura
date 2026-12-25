@@ -1,0 +1,55 @@
+// "Take Metformin and Xyzol every day except Sunday": one "take", several names, and a condition behind them that is meant for each (#151).
+import type { Act } from './acts.ts';
+import type { Me } from './hands.ts';
+import { type Own, wordsEach } from './own-words.ts';
+import { hoursSaid, saysNo } from './dose-alone.ts';
+import { ownerOf } from './alike.ts';
+import { doseIn, saysMedicine, namedIn, namesOne } from './medicine.ts';
+import { namesOf } from './turn.ts';
+
+/** What stands before the first name: "Take", "I have to take my", "Remind Amma to take", "Give Amma", which stands here as "Amma's" (whose.ts). */
+const VERB = /(?<!\p{L})(?:take|taking|swallow|pop|tomar|tomarme|tomo|toma|give (?:(?:my|our) )?\p{L}+(?:['’]s)?|^\p{L}+['’]s)(?:\s+(?:my|the|mi|el|la))?\s*$/iu;
+/** How much of it, before the name or behind it. An hour has an "at" or an "am", and is none. */
+const N = String.raw`(?:\d+(?:[.,/]\d+)?|half|one|two|three|four)`, UNIT = String.raw`(?:\s?(?:mg|mcg|µg|g|ml|iu|units?|tablets?|tabs?|pills?|capsules?|drops?|puffs?|spoons?|teaspoons?|tsp))`;
+const BEFORE = String.raw`(?:(?:${N}${UNIT}?|a|an)\s+(?:of\s+)?)?`, BEHIND = String.raw`(?:\s+(?:${N}${UNIT}?|tablets?|pills?|capsules?)(?!\s?(?:[ap]\.?m|o['’]?clock|times|days?|weeks?|hours?)(?!\p{L}))(?![\p{L}\p{N}:]))?`;
+const BETWEEN = new RegExp(String.raw`^(${BEHIND})\s*(?:[,&+]|,?\s*(?<!\p{L})(?:and|plus|y|e)(?!\p{L}))\s*(?:(?:and|also|then|my|the|mi|el|la)\s+)*(${BEFORE})$`, 'iu'), FIRST = new RegExp(String.raw`(?<![\p{L}\p{N}])(${BEFORE})$`, 'iu'), LAST = new RegExp(String.raw`^${BEHIND}`, 'iu');
+/** Something that is done and never swallowed, beside a medicine: "and pray". */
+export const DOES = /^(?:pray|meditate|stretch|journal|read|write|walk|run|jog|swim|cycle|exercise|breathe|relax|rest|cook|bake|study|learn|clean|tidy|draw|paint|sing|dance|practi[sc]e|train|bathe|wash|brush|floss|shave|sleep|wake|eat|drink|hydrate|call|text|email|check|weigh|log|note|record|track|think|reflect|plan|review|work|play|go|do|skip|avoid|stop|be|get|make|smile|gargle|fast|steam|knit|garden|hike|ride|climb|row|code|blog|budget|moisturi[sz]e|drive)(?!\p{L})/iu;
+/** Words that part the names again, or that take one of them out. */
+const APART = /(?<!\p{L})(?:respectively|former|latter|first|second|one of|either|or|instead|alternat\w+ between|whichever)(?!\p{L})/iu;
+const PLAIN = /^(?:[\s,.!]|(?<!\p{L})(?:i|we|please|pls|remind me|need|have|want|should|must|to|and|also|then|tengo que|debo)(?!\p{L}))*$/iu;
+const bare = (x: string): string => x.trim().replace(/^(?:take|taking|swallow|have) (?:(?:my|the) )?/iu, '');
+const quoted = (x: string): string => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** The words of each of them, as if they had been said one by one: "Take Metformin every day except Sunday", "Take Xyzol every day except Sunday". What is something else keeps its own words.
+ *  Nothing where that is not sure: then it stays with the road that asks about the sentence as a whole. */
+export function oneTake(said: string, acts: Act[], me: Me): Own | undefined {
+  const names = namesOf(me), text = said.normalize('NFC').trim().replace(/[.!\s]+$/, ''), at = acts.map((a) => {
+    const name = bare(a.what), all = name.length > 1 ? [...text.matchAll(new RegExp(String.raw`(?<![\p{L}\p{N}])${quoted(name)}(?![\p{L}\p{N}])`, 'giu'))] : [];
+    return all.length === 1 ? { from: all[0].index, to: all[0].index + all[0][0].length } : undefined;
+  });
+  const pill = acts.map((a, i) => !!at[i] && (a.do === 'task' || a.do === 'event') && !DOES.test(bare(a.what)) && !!doseIn({ ...a, repeat: 'daily', what: `Take ${bare(a.what)}` }, me.medicines, names)), order = acts.map((_, i) => i).filter((i) => at[i]).sort((a, b) => at[a]!.from - at[b]!.from);
+  const start = order.findIndex((i) => pill[i]); if (start < 0) return undefined;
+  const run = [order[start]], much: [string, string][] = [[FIRST.exec(text.slice(0, at[order[start]]!.from))?.[1] ?? '', '']];
+  for (const i of order.slice(start + 1)) { const m = pill[i] ? BETWEEN.exec(text.slice(at[run.at(-1)!]!.to, at[i]!.from)) : null; if (!m) break; much.at(-1)![1] = m[1]; much.push([m[2], '']); run.push(i); }
+  if (run.length < 2) return undefined;
+  // "Give Amma Metformin and my Xyzol": two people's.
+  if (ownerOf(text.slice(0, at[run[0]]!.from)) && run.some((i, k) => k && /(?<!\p{L})(?:my|mi)(?!\p{L})/iu.test(text.slice(at[run[k - 1]]!.to, at[i]!.from)))) return undefined;
+  const first = at[run[0]]!, lead = text.slice(0, first.from - much[0][0].length), after = text.slice(at[run.at(-1)!]!.to); much.at(-1)![1] = LAST.exec(after)?.[0] ?? '';
+  let tail = after.slice(much.at(-1)![1].length); const others = acts.map((_, i) => i).filter((i) => !run.includes(i)); if (!VERB.test(lead) || saysNo(lead)) return undefined;
+  const drug = (x: string) => saysMedicine(x) || namesOne(x) || namedIn(x, me.medicines ?? []).length > 0; let rest = '';
+  if (others.length) {
+    // Something else stands behind them: it begins at the last "and" before its name. What takes days away there may be meant for all, and then nothing is sure.
+    const from = Math.min(...others.map((i) => at[i]?.from ?? -1)) - (text.length - tail.length), end = from > 0 ? [...tail.slice(0, from).matchAll(/(?:\s*(?:[,;.]|(?<!\p{L})(?:and|then|y|e)(?!\p{L})))+/giu)].at(-1)?.index : undefined; if (end === undefined || !PLAIN.test(lead.replace(VERB, ''))) return undefined;
+    rest = tail.slice(end); tail = tail.slice(0, end); if (MAYBE.test(rest)) return undefined;
+  }
+  // The days may stand before them: "Every Sunday I take Metformin and Xyzol".
+  if ((!tail.trim() && (others.length || PLAIN.test(lead.replace(VERB, '')))) || (others.length && /[,;.]\s*\S/.test(tail)) || drug(tail) || drug(lead.replace(VERB, '')) || APART.test(`${lead} ${tail}`) || hoursSaid(tail).length > 1) return undefined;
+  tail = tail.replace(ALL, ''); const next = lead.replace(/\s+(?:my|the|mi|el|la)\s*$/iu, ' ');
+  const its = others.length > 1 ? wordsEach(rest, others.map((i) => acts[i])) : [rest.replace(/^[\s,;.]*(?:(?:and|then|y|e)\s+)*/iu, '')];
+  const own: Own = acts.map((_, i) => { const k = run.indexOf(i); return k < 0 ? its[others.indexOf(i)] : `${k ? next : lead}${much[k][0]}${text.slice(at[i]!.from, at[i]!.to)}${much[k][1]}${tail}`.trim(); });
+  return Object.assign(own, { last: run.at(-1)!, tail: '', shared: run });
+}
+/** "Both except Sunday": it says that the condition is meant for each. */
+const ALL = /(?<!\p{L})(?:both(?: of them)?|all of them|each of them)\s+/giu;
+const MAYBE = /(?<!\p{L})(?:except|excluding|but|not|both|all|each of|them|these|those|only|unless|until|till|for (?:the )?(?:next )?(?:\d+|an?|one|two|three|four|five|six|seven|ten) (?:days?|nights?|weeks?|months?))(?!\p{L})/iu;

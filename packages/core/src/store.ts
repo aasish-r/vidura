@@ -496,7 +496,7 @@ export class Store {
       const made = makes(keep, id), off = this.off.has(id), took = off ? this.log.get(regs.gone.src)?.undoes : undefined, evenedOut = off && (from.has(regs.gone.src) || (made && !!took && from.has(took)));
       if (off && !evenedOut) continue;                                     // a person took it back
       if (!made && makes(theirs, id)) {
-        if (!off && Object.entries(regs).every(([f, r]) => f === 'gone' || !r.src || r.src === '0' || every.has(r.src) || mine.has(r.at))) ops.push({ id, f: 'gone', v: true, over: this.standing(id).map((x) => x.at) }); continue;
+        if (!off && Object.entries(regs).every(([f, r]) => f === 'gone' || !r.src || r.src === '0' || every.has(r.src) || mine.has(r.at))) { const by = keep.find((c) => c.ops.some((o) => o.id === id && o.f === 'gone' && !!o.v)); ops.push({ id, f: 'gone', v: true, ...(by ? { src: by.at } : {}), over: this.standing(id).map((x) => x.at) }); } continue;
       }
       if (evenedOut) ops.push({ id, f: 'gone', was: true, wasSrc: regs.gone.src });
       for (const [f, r] of Object.entries(regs)) {

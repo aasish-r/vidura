@@ -13,12 +13,13 @@ interface Hour { said: Rule; now: Thing; days: Happening[] }
 /** `goes`: all that the sentence had made of that medicine and that is there still. */
 export interface Since { name: string; deeds: Deed[]; hours: Hour[]; goes?: Id[] }
 
-/** What the button says, on the hours and the days that stand now. One that was stopped is not begun again. Nothing where the answer is about something else, or where nobody has touched it. */
+/** What the button says, on the hours and the days that stand now. One that was stopped is not begun again. Nothing where the answer is about something else, or where none of its hours is there. */
 export function sinceSaid(c: Ctx, id: Id, deeds: Deed[], had: Deed[]): Since | undefined {
   const name = deeds.some((d) => d.dose) ? undefined : aboutOne(deeds, had); if (!name) return undefined;
   const said = new Map<Id, Rule>(), called = new Map<Id, string>(); for (const x of causedBy(c, id)) for (const o of x.ops) { if (o.f === 'rule' && o.v) said.set(o.id, o.v as Rule); if (o.f === 'name' && o.v) called.set(o.id, o.v as string); }
   const hours = [...said].flatMap(([k, rule]): Hour[] => { const t = c.s.get(k); return t && isThing(t) && t.role === 'rhythm' && t.rule && isDose(c.s, t) && [called.get(k) ?? '', doseName(c.s, t), t.name].some((n) => sameDose(n, name)) ? [{ said: rule, now: t, days: c.s.touching(k).filter((x) => x.act === 'do' && x.thing === k && !!x.slot && (x.state !== 'planned' || !!x.moves?.length)) }] : []; }), renamed = (h: Hour) => !sameDose(h.now.name, name);
-  if (!hours.some((h) => h.now.state === 'dropped' || canon(h.now.rule) !== canon(h.said) || h.days.length || renamed(h))) return undefined;
+  // Also where nobody has touched it: what goes, goes with the answer, and an Undo of the answer brings it back. Without that nothing rang any more (#86, row 72).
+  if (!hours.length) return undefined;
   const left = [...hours]; return { name, hours, deeds: deeds.flatMap((d) => {
     const i = left.findIndex((h) => h.said.at === d.when.at); if (i < 0) return [d]; const [hour] = left.splice(i, 1), { said: was, now } = hour, what = renamed(hour) ? under(d.what, name, now.name) : d.what; if (now.state === 'dropped') return []; if (canon(now.rule) === canon(was)) return [{ ...d, what }];
     const { until, ...often } = oftenOf(now.rule) ?? {}, { days: _, ...rest } = d, { untilDay: __, ...when } = d.when;

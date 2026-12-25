@@ -16,7 +16,7 @@ test('both forms are one request, and only the short one lets a field be left ou
 });
 test('the short instructions follow the long ones line by line, show no empty field, and say whose money it was', () => {
   const a = understand.split('\n'), b = understandShort.split('\n'), other = a.flatMap((l, i) => (l === b[i] ? [] : [i])); assert.equal(b.length, a.length + 2); assert.equal(other.filter((i) => !a[i].startsWith('{"acts"')).length, 3);
-  assert.doesNotMatch(understandShort, /":""/); assert.match(understandShort, /When somebody else paid it, it is one borrow for their own part and no spend/); assert.equal(understandShort.match(/^\{"acts"/gm)?.length, 6);
+  assert.doesNotMatch(understandShort, /":""/); assert.match(understandShort, /When somebody else paid it, it is one borrow for their own part and no spend/); assert.equal(understandShort.match(/^\{"acts"/gm)?.length, 7);
   for (const l of understandShort.match(/^\{"acts".*$/gm)!) assert.ok(toReading(filled(JSON.parse(l))), l);
 });
 const message = (o: unknown) => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(o) }] });

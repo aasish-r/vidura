@@ -10,6 +10,7 @@ The owner wants finished work in one place, not scattered (25 December 2026).
 
 - Start from `main`, go back to `main` by a push of your own, delete your branch the same minute. No step, trial or shared branches beside it. A branch older than two days is joined or deleted.
 - Join when `npm run check` and the tests of what you touched are green on your machine. The long runs start by themselves on `main`. If it gets red through you, mending it comes first.
+- You touched how a sentence is read? Run `node evals/hunt/same-sentences.mts <checkout of main> <yours>` before the push and read the list: every sentence that is answered, filed or rung differently. A list longer than you expected is a finding (proposal 071).
 - What is not ready joins switched off. A clash is settled so that both sides keep what they do; no test is dropped to get through.
 - What is online is a commit of `main` that is green in all six kinds, put there by the lead.
 - **Close the issue when its work is in `main` and tested.** The last commit says `Closes #110`, and GitHub closes it with the push. What is left over gets an issue of its own, named in the last comment. An open issue means that somebody still has to do something.

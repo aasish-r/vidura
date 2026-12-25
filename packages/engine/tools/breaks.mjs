@@ -696,7 +696,6 @@ const BREAKS = [
   ['what is over is still said not to ring', 'packages/engine/src/ringing.ts', 'return at && at > c.now ? at : undefined;', 'return at;', 'ringing', 'still something to ring for'],
   ['it is said twice, in the sentence and in grey', 'packages/engine/src/answers/said.ts', '!mute && madeBy', 'madeBy', 'ringing', 'grey line'],
   ['the offer to ring looks at the hour alone', 'packages/engine/src/answers/first.ts', "const hours = made.map((r) => nextRing(c, r)?.slice(11))", "const hours = made.map((r) => (isThing(r) ? r.rule?.at : r.when.start?.slice(11)))", 'ringing', 'on the agenda, at that very hour'],
-  ['the offer to ring looks at the hour alone', 'packages/engine/src/answers/first.ts', "nextRing(c, r)?.slice(11)", "isThing(r) ? r.rule?.at : r.when.start?.slice(11)", 'ringing', 'on the agenda, at that very hour'],
   ['a time comes before the page with the numbers', 'packages/assistant/src/turn.ts', 'if (!weighs && saysLength(text)', 'if (saysLength(text)', 'reminds', 'a heavy word beside a time'],
   ['the second sentence is not looked at alone', 'packages/assistant/src/turn.ts', 'const asked = weighs ? undefined : h.me.asked', 'const asked = h.me.asked', 'reminds', 'a heavy word beside a time'],
   ['a question about a reminder never comes', 'packages/engine/src/open-hour.ts', "!p.beside?.some((d) => d.what.toLowerCase() === t.name.toLowerCase())", 't.name.toLowerCase() === p.deed.what.toLowerCase()', 'reminds', 'a question about a reminder rings itself'],

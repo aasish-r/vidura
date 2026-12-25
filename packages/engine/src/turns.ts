@@ -68,6 +68,8 @@ export interface Turns {
 }
 const FRESH = 15;                                                              // minutes a question may be answered in one word
 /** How long a thing takes when nobody says. Shown as a time on the card, where it can be seen and corrected. */
+/** What the hands leave for the answer. `bank`: a payment that was said is the bank's already, and how it stands there. */
+type Kept = Partial<Reply> & { bank?: string };
 
 export function turnsOf(o: Told): Turns {
   const working = new Map<Id, Promise<Turn>>(), caught = new Map<Id, { kind: string; value: string; over: boolean; anew?: boolean }>();
@@ -133,7 +135,7 @@ export function turnsOf(o: Told): Turns {
 
   /** The hands for one turn. Each asks for the records afresh, because they may change while a model is thinking. */
   function handsFor(id: Id, here: Go | undefined, at: { day: Day; now: string } | undefined, step: (r: Partial<Reply>) => void) {
-    const kept: Partial<Reply> = {}, why: { last?: Why } = {}, me = meOf(o, id, here, at), of = new Set<Id>();
+    const kept: Kept = {}, why: { last?: Why } = {}, me = meOf(o, id, here, at), of = new Set<Id>();
     /** Whatever the answer is worded, drawn or worked out from. Who somebody is and the hours of work are told to a model and never to the person. */
     const from = (ids: readonly (Id | undefined)[]) => { const all = namesOf(o.ctx().s, ids.filter((x) => x !== undefined)); if (!all.length) return; for (const x of all) of.add(x); kept.of = [...of]; };
     const hands: Hands = {
@@ -149,7 +151,7 @@ export function turnsOf(o: Told): Turns {
           const now = at ? o.ctx(at) : c;
           // "7 pm", said after "Remind me to call Asha", replaces what the earlier sentence had made. That is no other reading of this one, so it is taken back like anything else.
           let took = false; if (instead) { if (causedBy(c, id).some((x) => x.at === instead)) took = replace(c, id, instead, deeds); else if (!ofAnother(c, instead, deeds)) c.s.undo(instead, c.w.me); }
-          const f = file(now, took ? [] : deeds, id, me.currency, here), since = instead ? began.get(id)?.since : undefined; if (since && !f.cannot) f.recs = withSince(now, since, f.recs); const by = deeds.every((d) => d.do === 'plan_day' || d.do === 'plan_week') ? 'vidura' : c.w.me, was = asPlanned(c, f.recs.map((x) => x.id)), ch = f.recs.length ? c.s.commit(by, f.recs, { from: id }) : undefined;
+          const f = file(now, took ? [] : deeds, id, me.currency, here); if (f.bank) kept.bank = f.bank; const since = instead ? began.get(id)?.since : undefined; if (since && !f.cannot) f.recs = withSince(now, since, f.recs); const by = deeds.every((d) => d.do === 'plan_day' || d.do === 'plan_week') ? 'vidura' : c.w.me, was = asPlanned(c, f.recs.map((x) => x.id)), ch = f.recs.length ? c.s.commit(by, f.recs, { from: id }) : undefined;
           const touches = deeds.some((d) => d.do === 'move' || d.do === 'drop') ? untold(now, was) : undefined;
           for (const x of f.forget) forget(c, [x, ...goesWith(c, x)]);
           const rings = ringsNow(now, deeds);
@@ -173,13 +175,14 @@ export function turnsOf(o: Told): Turns {
   }
 
   /** The assistant's answer as it is stored. */
-  function replyFor(id: Id, a: Answer, kept: Partial<Reply>, why: Why | undefined, was?: Reply): Reply {
+  function replyFor(id: Id, a: Answer, { bank, ...kept }: Kept, why: Why | undefined, was?: Reply): Reply {
+    const line = [a.line, a.change ? bank : ''].filter(Boolean).join(' ');
     // What was just forgotten leaves its name here neither in the deed nor in the question that asked for it.
     const forgot = a.deeds.some((d) => d.do === 'forget'), deeds = a.deeds.filter((d) => d.do !== 'forget'), idsOf = (ds: { id?: Id }[] | undefined) => (ds ?? []).flatMap((d) => (d.id ? [d.id] : []));
     const of = namesOf(o.ctx().s, [...forgot ? [] : [...kept.of ?? [], ...was?.of ?? []], ...idsOf(deeds), ...idsOf(was?.deeds), ...a.question?.options.flatMap((x) => [...idsOf(x.deeds), ...(x.gives ? [x.gives.id] : [])]) ?? []]);
     const choosing = a.state === 'choosing', change = a.change || undefined, page = a.opens === 'known' || a.opens === 'leaves' || a.opens === 'reads' ? { to: a.opens } as Go : undefined, leaving = a.opens === 'export' ? 'export' as const : a.opens === 'forgetEverything' ? 'forget' as const : undefined, held = caught.get(id);
     return {
-      state: a.state, ...(a.line ? { line: a.line } : {}), ...(change ? { change } : {}), ...(deeds.length ? { deeds } : {}),
+      state: a.state, ...(line ? { line } : {}), ...(change ? { change } : {}), ...(deeds.length ? { deeds } : {}),
       ...(a.question ? { question: (({ pending: _, ...q }) => q)(knowsWhat(a.question, deeds)), ...(a.question.pending ? { pending: a.question.pending } : {}) } : {}),
       ...(held && a.state === 'stopped' ? { sealedKind: a.sealed?.name ?? '', question: { text: held.over ? L.sealedAlready(SEALS[held.kind]) : L.sealOffer, options: [{ key: 'seal', label: held.over ? L.takePlace : L.sealIt }, { key: 'forget', label: L.forgetNumber }] } } : a.sealed ? { sealedKind: a.sealed.name } : {}),
       ...(choosing ? { ...kept, cards: inOrder(kept.cards, a.order), ...(a.order?.quote ? {} : { quote: undefined }) } : {}), ...(!choosing && kept.ask ? { ask: kept.ask } : {}), ...(!choosing && kept.sums?.length ? { sums: kept.sums } : {}),

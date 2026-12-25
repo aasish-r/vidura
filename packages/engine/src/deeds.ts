@@ -2,7 +2,7 @@
 // All deeds of one sentence are laid on one draft and written as one change, so that one Undo takes them all back.
 import { addDays, balance, beforeHour, canon, type Clock, type Day, dayNo, days as daysOf, doseName, dow, type Effect, fold, type Happening, type Id, isDose, isThing, mins, pick, planWeek, type Rec, type Rule, ruleOf, sameDose, sideOf, spotOf, type Thing, wall, type Window, goesBy } from '@vidura/core';
 import { type Deed, medicineIn, parseAmount, type When, type Who, whoseIs } from '@vidura/assistant';
-import { balanceOf, Draft, lastTime, moves, owedBy, sharedOut, sort, UNSORTED } from '@vidura/money';
+import { balanceOf, Draft, explain, lastTime, moves, owedBy, sharedOut, sort, UNSORTED } from '@vidura/money';
 import type { Go } from './api.ts';
 import { given } from './apart.ts';
 import { idsFrom } from './made-of.ts';
@@ -21,7 +21,8 @@ import type { Ctx } from './views/types.ts';
 
 type Next = Rec | { id: Id; gone: true };
 /** `now` and `rest`: a correction reached the one, and not the others that were said in the same sentence. */
-export interface Filed { recs: Next[]; forget: Id[]; placed?: number; left?: number; cannot?: number[]; now?: string; rest?: string[] }
+export interface Filed { recs: Next[]; forget: Id[]; placed?: number; left?: number; cannot?: number[]; now?: string; rest?: string[];
+  /** What was said and is the bank's payment already: how it stands there. */ bank?: string }
 
 const PARTS: Record<NonNullable<When['part']>, Window> = { morning: { from: '07:00', to: '12:00' }, afternoon: { from: '12:00', to: '17:00' }, evening: { from: '17:00', to: '21:00' }, night: { from: '20:00', to: '23:00' } };
 /** What everyday words for spending mean. A shop's name is looked up first, by what it was last time. */
@@ -121,8 +122,8 @@ class Filing {
     if (x.do === 'correct' && x.who) { const who = x.who.self ? this.c.w.me : this.person(x.who); return !!who && recs.some((r) => r.about === who); }
     return true;
   }
-  out(): Filed { return { recs: [...this.d.records(), ...this.gone], forget: this.forget, ...(this.placed !== undefined ? { placed: this.placed, left: this.left ?? 0 } : {}), ...(this.rest.length ? { now: this.now ?? '', rest: this.rest } : {}) }; }
-  private rest: string[] = []; private now: string | undefined;
+  out(): Filed { return { recs: [...this.d.records(), ...this.gone], forget: this.forget, ...(this.placed !== undefined ? { placed: this.placed, left: this.left ?? 0 } : {}), ...(this.rest.length ? { now: this.now ?? '', rest: this.rest } : {}), ...(this.bank.length ? { bank: this.bank.join(' ') } : {}) }; }
+  private rest: string[] = []; private now: string | undefined; private bank: string[] = [];
 
   /** Every new record names the sentence it came from. One that was there already gains it as one more witness. */
   private put(r: Next): void { if ('gone' in r) this.gone.push(r as { id: Id; gone: true }); else { const w = (r as Rec).from ?? []; this.d.set(w.some((x) => x.id === this.from) ? r as Rec : { ...r as Rec, from: [...w, { id: this.from, as: 'said' }] }); } }
@@ -371,9 +372,11 @@ class Filing {
     const own = pick(this.c.s, what, [...this.d.things()].filter((t) => t.line?.kind === 'spend' && t.line.unit === unit && t.parent)); if ('one' in own) return own.one.id;
     return this.d.line((SPOKEN.find(([r]) => r.test(what))?.[1] ?? UNSORTED) as typeof UNSORTED, unit);
   }
+  /** Said to be cash: then no account moves, and no line of a bank is ever taken for it. */
+  private inCash(): boolean { const h = this.c.s.get(this.from); return !!h && !isThing(h) && /(?<!\p{L})(?:(?:in|by|with|paid) cash|cash (?:for|to|payment|on)|\d cash|naka?d|naqa?d|नकद|bar (?:be)?zahlt|en efectivo|contant|en espèces)(?!\p{L}|back)/iu.test(h.text ?? ''); }
   /** Out of an account and into a kind; back from someone who owed; or into what someone owes. What leaves always equals what arrives. */
   legs(x: Deed, n: number, unit: string): Effect[] {
-    const acct = this.account(unit), who = this.person(x.who, x.do === 'lend' || x.do === 'borrow'), owed = who ? this.d.thing(owedLine(who, unit, this.d.k.pack.unit)) : undefined, open = owed ? balanceOf(this.d, owed) : 0;
+    const acct = this.inCash() ? this.d.line('cash', unit) : this.account(unit), who = this.person(x.who, x.do === 'lend' || x.do === 'borrow'), owed = who ? this.d.thing(owedLine(who, unit, this.d.k.pack.unit)) : undefined, open = owed ? balanceOf(this.d, owed) : 0;
     if (x.owes) {   // no money went from one to the other, so no account moves. What it was for was spent on them all the same
       const line = owedBy(this.d, who!, unit), of = x.do === 'borrow' && x.what ? this.kind(x.what, unit) : undefined; return x.do === 'lend' ? moves(this.d.line('outside', unit), line, n, unit) : moves(line, of && !goesBy(of, UNSORTED) ? of : this.d.line('outside', unit), n, unit);
     }
@@ -392,7 +395,10 @@ class Filing {
     if (x.do === 'spend' && !x.repeat && this.due(x, minor, currency, day)) return;
     if (who && !x.repeat && (x.owes || x.part) && this.within(x, who, minor, currency)) return;
     const effects = this.legs(x, minor, currency); if (x.repeat) { this.put(this.thing('rhythm', text || 'Payment', { rule: this.rule(x), does: effects, ...(who ? { about: who } : {}) })); return; }
-    this.put(this.hap({ ...(text ? { text } : {}), effects, ...(who ? { about: who } : {}), when: { day, ...(w.at ? { start: this.at(day, w.at) } : {}) }, from: [{ id: this.from, as: 'said', n: minor, unit: currency }] }));
+    const h = this.hap({ ...(text ? { text } : {}), effects, ...(who ? { about: who } : {}), when: { day, ...(w.at ? { start: this.at(day, w.at) } : {}) }, from: [{ id: this.from, as: 'said', n: minor, unit: currency }] });
+    // The bank may have told of it before they did. Then it stands once, with the bank's figure, and that is said.
+    if (!x.owes) { const b = explain(h, this.d.k, this.d); if (b.joined) { this.bank.push(L.bankHasIt(b.shop ?? '', b.figure ? this.c.f.money(b.figure.bank, currency) : undefined)); return; } }
+    this.put(h);
   }
 
   /** Another sum, or other days, for a payment that comes again. It counts from its first day on: what was due before that stays as it was, open or paid, also where the new one begins some months from now. */

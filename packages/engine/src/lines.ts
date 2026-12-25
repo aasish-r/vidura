@@ -59,6 +59,7 @@ export const L = {
     option: { mine: 'Yes, mine', 'not mine': 'Not mine', new: 'A new one', file: 'File it', leave: 'Leave it' } as Record<string, string>,
     twoBalances: (name: string, day: string) => `Two papers give ${name} a different balance for ${day}. Which one is right?`, thisPaper: (n: string) => `${n}, on this paper`, earlierPaper: (n: string) => `${n}, on the earlier one`,
   },
+  bankHasIt: (shop: string, figure?: string) => `Your bank has told me of it already${shop ? `, as ${shop}` : ''}${figure ? `, and there it is ${figure}` : ''}. It stands once${figure ? ', with that figure' : ''}.`,
   // bank mail
   mail: {
     filed: (added: number, here: number, unread: number, apart: number) => [added ? `${added} ${added === 1 ? 'entry' : 'entries'} from your mail.` : '', here ? `${upper(inWords(here))} ${here === 1 ? 'was' : 'were'} here already.` : '',

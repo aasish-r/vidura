@@ -7,7 +7,6 @@ packages/sync/src/sync.ts Sync.getFile: the app does not fetch files yet, #127
 packages/sync/src/sync.ts Sync.dropFile: the app does not take files out of the bucket one by one yet, #127
 packages/money/src/categories.ts teach: no page lets a person say what an entry was for, #128
 packages/money/src/categories.ts doubt: nothing asks "for you, or a gift?" yet, #128
-packages/money/src/file.ts explain: a payment that is said is not held against the bank's line for it yet, #128
 packages/money/src/ahead.ts commitTo: a yes to a repeating payment does not come this way, #128
 packages/assistant/src/background.ts fileEntry: no model is asked which kind an entry is, #128
 packages/assistant/src/guess.ts kindOf: the sealed guess has no page yet, #128

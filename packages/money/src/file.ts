@@ -228,17 +228,3 @@ function onlyDue(d: Draft, id: Id, due: Due, ends: string | undefined, issuer: s
   const card = home(d, { kind: 'card', unit: d.k.pack.unit, proof: 'none', from: d.k.today, to: d.k.today, lines: [], left: 0, ...(ends ? { ends } : {}), ...(issuer ? { issuer } : {}) }, answers, out);
   out.counts.unread++; if (card) bill(d, card, due, d.k.pack.unit, { id, as: 'statement', n: due.n }, addDays(due.by ?? d.k.today, -30));
 }
-
-/** She says something the bank has already told: "Paid 600 for dinner." The bank's figure stays, and what it was for becomes hers. Returns what to write in place of the new entry. */
-export function explain(said: Happening, k: Known): { records: Rec[]; joined?: Id; figure?: { said: number; bank: number; unit: string } } {
-  const d = new Draft(k), unit = said.effects.find((e) => e.kind === 'moves')?.unit; if (!unit || said.state !== 'done') return { records: [said] };
-  const probe = (h: Happening): 'yes' | 'maybe' | 'no' => {
-    const w = (h.from ?? []).find((s) => s.n && s.as !== 'said'), from = h.effects.find((e) => e.kind === 'moves' && e.n! < 0 && d.isHeld(e.thing)); if (!w || !from || (h.from ?? []).some((s) => s.as === 'said')) return 'no';
-    return fit(d, { ...said, via: 'said' }, { day: h.when.day, n: from.n!, words: w.words ?? '', payee: nameOf(d, h), kind: 'spend' }, 'not hers yet', unit, w.id, w.as);
-  };
-  const near = d.between(addDays(said.when.day, -1), addDays(said.when.day, 1)).filter((h) => h.id !== said.id && h.state === 'done' && h.act === 'do' && !onlySaid(h)), sure = near.filter((h) => probe(h) === 'yes'), maybe = near.filter((h) => probe(h) === 'maybe');
-  const h = sure[0] ?? (maybe.length === 1 ? maybe[0] : undefined); if (!h) return { records: [said] };
-  const n = total(h, unit), heldBy = h.effects.filter((e) => e.kind === 'moves' && e.n! < 0), hers = rescale(said.effects, n, unit).filter((e) => !(e.kind === 'moves' && e.n! < 0)), told = hers.some((e) => d.isSpend(e.thing) && e.thing !== d.find(UNSORTED, unit));
-  d.set({ ...h, effects: told ? [...heldBy, ...hers] : [...h.effects, ...hers.filter((e) => e.kind === 'serves')], from: [...(h.from ?? []), ...(said.from ?? []).map((s) => ({ ...s, n: total(said, unit) }))] });
-  return { records: d.records(), joined: h.id, ...(total(said, unit) === n ? {} : { figure: { said: total(said, unit), bank: n, unit } }) };
-}

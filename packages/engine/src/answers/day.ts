@@ -1,13 +1,13 @@
 import { couldBeTask } from '@vidura/assistant/could-be';
 import { addDays, type Day, day as dayOf, dayNo, doseName, dow, giveOf, type Happening, type Thing, isDose, isNight, noDay, span, wallAt, goesBy, livedOn, pageOf } from '@vidura/core';
-import { say } from '@vidura/assistant/lines';
 import type { Row } from '../api.ts';
 import type { DayViews } from '../views/day.ts';
 import type { Ctx, Impl } from '../views/types.ts';
 import { canBeTask, replyOf, waitedOut, waits } from '../reply.ts';
+import { say } from '@vidura/assistant/lines';
 import { openHours, rings } from '../open-hour.ts';
 import { askedHere, silence } from '../ringing.ts';
-import { folded, pickIn, saidOn } from './said.ts';
+import { atText, folded, pickIn, saidOn } from './said.ts';
 import { inWords, tonight, upper, weekday } from '../format.ts';
 import { L, to } from '../lines.ts';
 import { dayRow, ends, inSentence, nameOf, standsAt, strip } from './rows.ts';
@@ -99,6 +99,7 @@ export const dayViews: Pick<Impl<DayViews>, 'day'> = {
       ...(asks.length ? { asks } : {}),
       ...(slept ? { sleptBefore: slept } : {}), above: rows(above), today: rows(parts.noHour), below: rows(below).map((r) => r.id === chief?.id ? { ...r, strong: true as const } : r),
       ...(d >= c.today && sleepAfter(c, d) ? { sleepAfter: sleepAfter(c, d)! } : {}),
+      ...(isToday && c.doubts?.().length ? { doubts: c.doubts().map((x) => ({ id: x.id, line: say('isSecret', {}, x.voice), note: say('doubtWaits', {}, x.voice), at: atText(c, { when: { day: x.day, start: x.now } }), show: say('showIt', {}, x.voice), go: { to: 'turn' as const, id: x.id } })) } : {}),
       ...(bare && !first && !asks.length ? { empty: d < c.today ? L.nothingWritten : !isToday ? L.nothingThen : c.place.coming ? L.keys.coming : young ? L.nothingYet : L.nothingFixed(noDay(c.s, c.w.me, c.today).length) } : {}),
       // "One thing has no day", and right under it stands which one.
       ...(isToday && bare && !first && !asks.length && !c.place.coming && !young && noDay(c.s, c.w.me, c.today).length ? { loose: noDay(c.s, c.w.me, c.today).slice(0, 3).map((t) => ({ id: t.id, name: t.name, tone: 'plain' as const, go: { to: 'task' as const, id: t.id } })) } : {}),

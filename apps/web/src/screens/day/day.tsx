@@ -72,8 +72,9 @@ export function DayBody({ v, day, head = true }: { v: Day; day: string; head?: b
   return (
     <>
       {head && <DayHead v={v} />}
+      {v.doubts?.map((d) => <section key={d.id} class="card stack doubt" aria-label={d.line}><Voice>{d.line}</Voice><p class="second">{d.at}. {d.note}</p><To place={d.go} class="button firm small">{d.show}</To></section>)}
       {v.asks && <Asks asks={v.asks} />}
-      {head && v.isToday && <OfferCard />}
+      {head && v.isToday && !v.doubts && <OfferCard />}
       <div class="day">
         {head && slept && <SleepBand parts={[slept.text, slept.up]} known={slept.known} go={slept.go} />}
         <ol role="list" class="rows plain">

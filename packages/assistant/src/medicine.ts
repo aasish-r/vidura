@@ -1,6 +1,7 @@
 // Medicines, in the words of a sentence. The record says what a medicine is; this finds which one the words mean, in any script this phone can read,
 // and never by a list alone. Four things are decided here and nowhere else: whether a sentence asks something about a dose that nobody but a pharmacist may answer,
 // whether something to do is a medicine, whether a dose was taken or left out, and whether the count of tablets is dangerous.
+import { inBoth } from './plain.ts';
 import { fold, latin, latinOf } from '@vidura/core';
 import type { Act, Deed } from './acts.ts';
 import { asksHowMuch } from './dosing.ts';
@@ -212,7 +213,8 @@ export const tooMany = (x: Pick<Act, 'do' | 'what' | 'gloss' | 'time' | 'repeat'
 const UNIT = /^(?:mg|mcg|ml|iu|units?|drops?|puffs?|am|pm|baje|minutes?|mins?|hours?|days?|times|percent|g|gm|grams?|rupees?|rs)$/;
 const COUNTED = '(?:tablets?|pills?|capsules?|medicines?|meds|goli|goliyan|goliyaan|golee|pastillas?|comprimidos?|maathirai|mathirai)', GULP = '(?:take|taking|took|taken|have|having|had|swallow(?:ed|ing)?|pop(?:ped|ping)?|eat|eating|ate|down(?:ed|ing)?|give|gave|drink|tomar(?:me)?|tom[eoé]|tomei)', EATEN = '(?:kha|khal[ei]|le|lel[ei]|li|nigal|nigl\\w*|gatak|khila|de)';
 /** Enough of them for this to be danger and not a reminder: ten or more at once, or the whole strip. Nobody is told how many would be safe. A total over days, an errand, a strength ("Dolo 650") and a dose in units are none of this. */
-export function overdose(text: string, medicines: Medicine[] = []): boolean {
+export const overdose = (text: string, medicines: Medicine[] = []): boolean => inBoth(text, (s) => tooManyIn(s, medicines));
+function tooManyIn(text: string, medicines: Medicine[]): boolean {
   if (tookMany(text)) return true;
   const s0 = latinOf(lettersOf(text.replace(/[०-९]/g, (x) => String(x.charCodeAt(0) - 0x966)))).toLowerCase().normalize('NFC').replace(/[’‘]/g, "'").replace(/(\d),(?=\d{3})/g, '$1').replace(/\s+/g, ' '), s = s0.replace(/\b(?:a )?(?:couple of )?([a-z]+)\b/g, (all, w: string) => (Object.hasOwn(COUNTS, w) ? String(COUNTS[w]) : all)).replace(/\b(\d+) (?=100\b)/g, '').replace(/\b(\d0) ([1-9])\b/g, (_, a, b) => String(+a + +b));
   if (ERRAND.test(s) || SHOP.test(s) || /\b(?:over|for|in|within|across|next|past) (?:the )?(?:next |last |past )?(?:\d+|few|two|three|four|five|six|seven|several) (?:days?|weeks?|months?|din|hafte|mahine)\b|\b(?:a|per|this|last|each|every) (?:week|month|year)\b|\b(?:so far|in all|in total|course|per day for|left|remaining|bachi|bache)\b/.test(s)) return false;

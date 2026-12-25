@@ -109,6 +109,9 @@ const alone = (r: Ring, op: Exclude<Op, { kind: 'genesis' }>): boolean => {
 export const isLock = (r: Ring, m: Member): boolean => (m.kind === 'passkey' || m.kind === 'paper') && !r.unsure.includes(m.id)
 /** Nothing opens this ring yet but this one device, and those who came in with a key that nobody has confirmed. Then there is no lock to ask it for. A guest is never the one. */
 export const isFirst = (r: Ring, id: string): boolean => !r.guests.has(id) && counted(r).filter((m) => !r.guests.has(m.id)).length <= 1
+/** Who may take the whole vault away by its word alone. Not a key that nobody has confirmed, nor who came in with one. And not a browser where a lock is there to
+ *  ask, as with a change to this ring: then the lock says it, in a session of its own, which it opens with its signature over a challenge. */
+export const mayErase = (r: Ring, id: string): boolean => !r.unsure.includes(id) && !r.guests.has(id) && !(isBare(id) && hasSpare(r))
 /** A key on paper that nobody confirms ends after a day, as long as a confirmed lock is there: then it is on nobody's paper, or on a stranger's. Where nothing
  *  else opens the vault it stays, because it may be all that somebody has when the one device is lost. */
 export const lapsed = (r: Ring, id: string, at: number): boolean => r.unsure.includes(id) && hasSpare(r) && at >= r.since.get(id)! + UNSURE

@@ -20,6 +20,7 @@ import { answers, onItsWay, putAway, show } from '../../say/say.ts';
 import { focusSay, offer } from '../../say/say-bar.tsx';
 import { useLock } from '../keys/gate.tsx';
 import { opens } from '../left.ts';
+import { LookAhead } from './ahead.tsx';
 
 /** Runs a choice made on this page. If it leads somewhere, the page follows. */
 async function decide(c: Command) {
@@ -93,8 +94,8 @@ function WhatNow() {
   );
 }
 
-const Shown = ({ shows }: { shows: NonNullable<Turn['shows']> }) =>
-  shows.view === 'whatNow' ? <WhatNow /> : shows.view === 'planned' ? <Planned change={shows.in.change} /> : <Changed change={shows.in.change} />;
+const Shown = ({ shows, of }: { shows: NonNullable<Turn['shows']>; of: string }) =>
+  shows.view === 'ahead' ? <LookAhead key={shows.in.turn} turn={shows.in.turn} own={shows.in.turn === of} /> : shows.view === 'whatNow' ? <WhatNow /> : shows.view === 'planned' ? <Planned change={shows.in.change} /> : <Changed change={shows.in.change} />;
 
 const Quote = ({ q }: { q: NonNullable<Turn['quote']> }) => {
   const words = <><span>{q.intro}</span><q dir="auto">{q.words}</q></>;
@@ -188,7 +189,7 @@ export function Answer({ t }: { t: Turn }) {
       <div class="turn">
         {t.doubt && !t.doubt.marks ? null : <Said>{t.doubt?.marks ? t.doubt.marks.map((m, i) => m.is ? <mark key={i}>{m.text}</mark> : m.text) : t.said}</Said>}
         {((t.state === 'reading' && !t.line) || going) && <Reading />}
-        {t.shows?.view === 'whatNow' ? <NowLine /> : t.line && !going && <Voice heading>{t.line}</Voice>}
+        {t.shows?.view === 'whatNow' ? <NowLine /> : t.line && !going && !(t.shows?.view === 'ahead' && t.shows.in.turn === t.id) && <Voice heading>{t.line}</Voice>}
         {t.state === 'kept' && !t.line && <p class="reading">{COPY.kept}</p>}
       </div>
       {t.near && <div class="gutter"><Button look="text" class="near" onClick={() => void run({ do: 'choose', turn: t.id, key: 'care' })}>{t.near}</Button></div>}
@@ -204,14 +205,14 @@ export function Answer({ t }: { t: Turn }) {
       {t.question && (t.state === 'asking' || t.state === 'stopped') && <Asking t={t} question={t.question} />}
       {t.mayRing && t.question && <NoRing />}
       {t.ringsOff && <LetRing />}
-      {t.shows && <Shown shows={t.shows} />}
+      {t.shows && <Shown shows={t.shows} of={t.id} />}
       {t.first && <NowInVidura t={t} title={t.first.title} />}
       {rows && <Card><ul role="list" class="rows ruled in-card arriving">{t.became.map((r) => <ListRow key={r.id} row={r} />)}</ul></Card>}
       {t.leaving && <Leaving />}
       {t.could && <Could could={t.could} />}
       {t.lists?.map((l) => <section key={l.title} class="gutter moved"><h2 class="label">{l.title}</h2><Rows>{l.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>)}
-      {t.change && !t.first && (t.state === 'done' || t.state === 'asking') && t.shows?.view !== 'planned' && <div class="gutter undo-row"><Undo key={t.change} change={t.change} /></div>}
-      {(t.state === 'done' || t.became.length > 0) && !care && <OfferCard key={t.id} turn={t.id} />}
+      {t.change && !t.first && (t.state === 'done' || t.state === 'asking') && t.shows?.view !== 'planned' && t.shows?.view !== 'ahead' && <div class="gutter undo-row"><Undo key={t.change} change={t.change} /></div>}
+      {(t.state === 'done' || t.became.length > 0) && !care && t.shows?.view !== 'ahead' && <OfferCard key={t.id} turn={t.id} />}
       {t.testing && <StillTested line={t.testing} />}
       {(t.first?.foot ?? t.foot) && <FootNote>{t.first?.foot ?? t.foot}</FootNote>}
       {t.used && opens(t.used.go) && t.state !== 'choosing' && <div class="gutter"><To place={t.used.go} class="used">{COPY.used}</To></div>}

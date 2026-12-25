@@ -51,7 +51,7 @@ export interface FutureCard {
   label: Text; fits: boolean;
   when?: Text;                    // the stretch the rows are about: Tonight
   day: Row[];                     // how the stretch of day it touches would look
-  costs: Cost[];                  // drawn after "It costs". Empty means it costs nothing we can see
+  costs: Cost[];                  // drawn after "What changes". Empty means that nothing changes that we can see
   lines: { id: Id; name: Text; before: Text; after: Text; drawing?: Drawing }[];   // drawing: a short stretch of the line, bent or whole
   strip?: Strip;                  // the day it changes most, when that says more than words
   next?: Text;                    // what happens next if it is chosen: "Nothing to do. It renews itself." Or what is not known about it: whether the money is there
@@ -78,7 +78,7 @@ export interface Turn {
   leaving?: 'forget';             // the way out. The page shows the buttons for `forgetEverything`, which is asked here and nowhere else
   used?: { count: number; go: Go };                                     // "What I used"
   /** The view that is this answer's page, when rows are not enough. The screen watches it under Vidura's line. */
-  shows?: { view: 'changed' | 'planned'; in: { change: string } } | { view: 'whatNow'; in: Record<string, never> };
+  shows?: { view: 'changed' | 'planned'; in: { change: string } } | { view: 'whatNow'; in: Record<string, never> } | { view: 'ahead'; in: { turn: Id } };
   go?: Go;                        // the page a sentence asked for: "what do you know about me"
   quote?: { intro: Text; words: Text; go?: Go };                        // the person's own words after the last choice like this one
   /** Beside "Kept": the way to the care page. Send `choose` with the key `care`. */

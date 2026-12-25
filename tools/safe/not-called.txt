@@ -18,7 +18,6 @@ packages/assistant/src/guess.ts intact: the sealed guess has no page yet, #128
 packages/assistant/src/guess.ts mayOffer: the sealed guess has no page yet, #128
 packages/assistant/src/guess.ts stillAsk: the sealed guess has no page yet, #128
 packages/core/src/coach.ts choose: the coach judges a step and does not choose the next one yet, #128
-apps/web/src/parts/words.tsx Segmented: its place is "who sees it" on a kept record, which comes with sharing, #128
 packages/core/src/futures.ts agreed: sharing with somebody else is not in the app yet, #128
 packages/core/src/store.ts Store.wire: sharing with somebody else is not in the app yet, #128
 packages/crypto/src/shared.ts rotate: sharing with somebody else is not in the app yet, #128

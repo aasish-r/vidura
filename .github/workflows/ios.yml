@@ -29,15 +29,25 @@ jobs:
           xcodebuild -version; xcrun simctl list runtimes | tail -3
           xcodebuild build-for-testing -project Vidura.xcodeproj -scheme Vidura -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- ONLY_ACTIVE_ARCH=YES ARCHS=x86_64 -quiet
       - name: Boot a simulated iPhone
-        timeout-minutes: 15
+        timeout-minutes: 20
         run: |
           id=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;const k=Object.keys(d).filter(k=>/iOS/.test(k)&&d[k].some(x=>/iPhone/.test(x.name))).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).pop();console.error(k);console.log(d[k].find(x=>/iPhone/.test(x.name)).udid)')
           echo "PHONE=$id" >> "$GITHUB_ENV"; xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" -b
+          # A phone that has just started still tidies up, and Apple's own test runner then gives up on it before any test of ours.
+          for i in $(seq 24); do l=$(sysctl -n vm.loadavg | awk '{print int($2)}'); echo "load $l"; [ "$l" -lt 6 ] && break; sleep 15; done
       - name: Try it
-        timeout-minutes: 25
+        timeout-minutes: 40
         working-directory: apps/ios
         env: { ONLY: '${{ inputs.only }}' }
-        run: xcodebuild test-without-building -project Vidura.xcodeproj -scheme Vidura -destination "id=$PHONE" -derivedDataPath build -resultBundlePath build/result.xcresult ${ONLY:+"-only-testing:$ONLY"}
+        # Tried again only when Apple's runner never began, which is said in the log. A test that ran and failed is red at once.
+        run: |
+          set -o pipefail
+          for n in 1 2 3; do
+            rm -rf build/result.xcresult
+            if xcodebuild test-without-building -project Vidura.xcodeproj -scheme Vidura -destination "id=$PHONE" -derivedDataPath build -resultBundlePath build/result.xcresult ${ONLY:+"-only-testing:$ONLY"} 2>&1 | tee build/try.log; then exit 0; fi
+            grep -q 'failed to initialize for UI testing' build/try.log && ! grep -Eq "^Test Case .* failed" build/try.log || exit 1
+            echo "::warning::Apple's test runner did not begin (try $n)"
+          done; exit 1
       - name: Break one rule at a time
         if: inputs.breaks
         timeout-minutes: 40

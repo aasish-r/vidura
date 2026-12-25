@@ -32,7 +32,9 @@ export function look(c: Ctx, q: Query, not?: Id): Looked & { ask?: Thing['ask'] 
   if (q.spent) return { found: q.spent.length ? [] : sumNotes(c, q.said, a, until, out, given, not), sums: q.spent.flatMap((p) => spentOn(c, p)), missing };
   const words = (from: Found['from'][], fits: (r: Rec) => boolean = () => true) => { for (const h of best(what || q.said, search(c, what || q.said, { from, ...(not ? { not } : {}) })).filter((x) => !out.has(x.r.id) && fits(x.r) && !others(c, who, x.r)).filter((x) => !given || (x.at >= a && x.at <= b)).slice(0, 30)) found.push({ id: h.r.id, at: h.at, from: h.from, text: textOf(h), ...by(h.r) }); };
   /** A fact is never told without the name of whom it is about. */
-  const textOf = (h: Hit): string => { const t = h.r; return isThing(t) && t.role === 'known' ? called(c, t) + (t.text && fold(t.text) !== fold(t.name) ? ` / ${t.text.replace(/\n+/g, ' / ')}` : '') : h.text.replace(/\n+/g, ' / '); };
+  /** The name of a long note is the beginning of its words, cut off. It is not said twice: half of a row of words would no longer be seen as one. */
+  const once = (s: string): string => { const [first, ...rest] = s.split('\n'), all = rest.join('\n').trim(); return first.endsWith('…') && all.startsWith(first.slice(0, -1).trim()) ? all : s; };
+  const textOf = (h: Hit): string => { const t = h.r; return isThing(t) && t.role === 'known' ? called(c, t) + (t.text && fold(t.text) !== fold(t.name) ? ` / ${t.text.replace(/\n+/g, ' / ')}` : '') : once(h.text).replace(/\n+/g, ' / '); };
   const by = (r: Rec): Pick<Found, 'by'> => { const o = outsider(c, r); return o ? { by: o.who ? `from ${o.who}` : 'shared with them' } : {}; };
   const row = (h: Happening): Found => ({ id: h.id, at: h.when.day, from: 'record', text: [h.when.start && c.f.clock(h.when.start), nameOf(c.s, h), h.state === 'done' && cameTo(c, h)].filter(Boolean).join(', ') });
   // What somebody must not have is worked out before anything else, and answered with nothing beside it.

@@ -13,7 +13,8 @@ import { standingText } from './standing.ts';
 import { waiting } from './bell.ts';
 import { uncoveredText } from './covered.ts';
 import { clearsIn, type Dated, daysRead, draw, held, long, ofDay, oldBalance, shortDate, sixMonths, type Stretch } from './drawing.ts';
-import { isLabLine, labLine, paperNote, reportPage } from './lab.ts';
+import { labLine, paperNote, reportPage } from './lab.ts';
+import { isLabLine } from './lab-records.ts';
 import { earlyDose, goTo, medicineRow, nameOf, nextDay, ruleText, spent, suggest, taskRow } from './rows.ts';
 import { comingBody, courseLine, cycleAt, cycleDrawing, cycleText, lineCard, lineName, monthStart, whereItWent, young } from './track.ts';
 
@@ -144,15 +145,15 @@ export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'entries' | 'ha
     const t = c.s.find(id), report = t?.role === 'file' ? reportPage(c, t) : undefined; if (report) return report; if (t?.line && isLabLine(t)) return labLine(c, t); if (!t?.line) return { title: '', text: P.noneYet, list: [] };
     const up = c.s.find(t.parent), over = stretchOf(c, t);
     const cycle = t.line.unit === 'cycle' ? cycleAt(c, t) : undefined, few = !held(t) && readings(c, t) < 3, drawing: Drawing | undefined = cycle ? cycleDrawing(c, cycle) : few ? undefined : draw(c, t, over, { ...(t.line.shape === 'sum' ? { per: 'month' as const } : young(c, t) ? { per: 'day' as const } : {}), ...(held(t) ? { steps: true as const } : {}), marks: marksOf(c, t), near: 0.046 });
-    const step = stepOf(c, t), broke = brokeOf(c, t), kinds = givesWay(c.s, t.line.unit, c.today).one?.id === t.id ? whereItWent(c, monthStart(c.today), c.today) : [], asks = asksOn(c, t), money = isMoney(t.line.unit), mine = [...c.s.touching(t.id)].some((h) => isEntry(c, h, t.id)), note = held(t) ? uncoveredText(c, [t], monthStart(c.today), c.today) : '';
+    const step = stepOf(c, t), broke = brokeOf(c, t), kinds = givesWay(c.s, t.line.unit, c.today).one?.id === t.id ? whereItWent(c, monthStart(c.today), c.today) : [], asks = asksOn(c, t), money = isMoney(t.line.unit), mine = [...c.s.touching(t.id)].some((h) => isEntry(c, h, t.id)), note = t.line.unit === 'dose' && c.medicines === 'still' && c.s.things('rhythm').some((r) => r.state !== 'dropped' && !!r.rule && r.serves === t.id) ? L.medicines.here : held(t) ? uncoveredText(c, [t], monthStart(c.today), c.today) : '';
     const links: Row[] = [...(money && mine ? [{ id: 'entries', name: P.itsEntries, go: { to: 'entries' as const, line: t.id } }] : []), ...(money ? [{ id: 'money', name: P.everything, go: { to: 'track' as const, page: 'money' as const } }] : [])];
     // Up to the clock's own date: at 00:40 the dose of 00:30 is due, though the day is still yesterday's.
-    const dose = t.line.unit === 'dose', mineToo = (r: Thing | Happening) => isDose(c.s, r) && sameDose(doseName(c.s, r), t.name), doses = dose ? c.s.between(c.today, c.now.slice(0, 10)).filter((h) => h.act === 'do' && mineToo(h) && (h.when.day <= c.today || (h.when.start ?? '9') <= c.now)) : [];
+    const dose = t.line.unit === 'dose', mineToo = (r: Thing | Happening) => isDose(c.s, r) && sameDose(doseName(c.s, r), t.name), doses = dose && c.medicines !== 'still' ? c.s.between(c.today, c.now.slice(0, 10)).filter((h) => h.act === 'do' && mineToo(h) && (h.when.day <= c.today || (h.when.start ?? '9') <= c.now)) : [];
     const next = dose && !doses.some((h) => h.state === 'planned' && (h.when.start ?? '') <= c.now) ? c.s.things('rhythm').filter((x) => x.state !== 'dropped' && mineToo(x) && (x.holder === undefined || x.holder === c.w.me)).flatMap((x) => earlyDose(c, x) ?? []).sort((x, y) => (x.when.start! < y.when.start! ? -1 : 1))[0] : undefined;
     const hours = dose ? c.s.things('rhythm').filter((r) => r.state !== 'dropped' && !!r.rule && mineToo(r) && (r.holder === undefined || r.holder === c.w.me) && (!r.rule.until || r.rule.until >= c.today)).map((r) => ({ id: r.id, name: `${upper(ruleText(c, r.rule!))}${r.rule!.at ? ` at ${c.f.clock(`${c.today}T${r.rule!.at}`)}` : ''}`, stop: L.stopThis })) : [];
     return {
       ...(doses.length || next ? { doses: [...doses, ...(next && !doses.some((h) => h.id === next.id) ? [next] : [])].map((h) => ({ ...medicineRow(c, h), go: undefined, ...(h.when.day < c.now.slice(0, 10) ? { note: P.yesterday } : {}), ...(h.state === 'done' ? { mark: 'Open it again' } : h.id === next?.id ? { tick: 'open' as const, mark: L.already } : {}) })) } : {}), ...(hours.length ? { hours } : {}),
-      title: lineName(c, t), ...(dose ? { dose: true as const } : {}), ...stillTested(dose), ...(up && goTo(c, up) ? { parent: { name: up.name, go: goTo(c, up)! } } : {}), text: lineText(c, t), ...(note ? { note } : {}), ...(drawing ? { drawing } : {}), list: listOf(c, t), ...(asks.length ? { asks } : {}), ...(links.length ? { links } : {}),
+      title: lineName(c, t), ...(dose ? { dose: true as const } : {}), ...stillTested(dose && c.medicines !== 'still'), ...(up && goTo(c, up) ? { parent: { name: up.name, go: goTo(c, up)! } } : {}), text: lineText(c, t), ...(note ? { note } : {}), ...(drawing ? { drawing } : {}), list: listOf(c, t), ...(asks.length ? { asks } : {}), ...(links.length ? { links } : {}),
       ...(step ? { step } : {}), ...(broke ? { broke } : {}), ...(kinds.length ? { kinds, kindsTitle: P.whereWent(c.f.month(c.today, { long: true })) } : {}),
     };
   },
@@ -202,7 +203,7 @@ export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'entries' | 'ha
     const name = c.s.find(c.w.me)?.name;
     return {
       ...(name ? { name } : {}), about: kept.filter((t) => t.role === 'known').map((t) => ({ id: t.id, name: t.name, ...(t.text ? { note: t.text } : {}), go: { to: 'fact', id: t.id } })),
-      medicines: kept.filter((t) => t.line?.unit === 'dose').map((t) => { const n = said(t) ?? t.text; return { id: t.id, name: t.name, dose: true as const, ...(n ? { note: n } : {}), go: { to: 'line', id: t.id } }; }),
+      medicines: kept.filter((t) => t.line?.unit === 'dose').map((t) => { const when = said(t) ?? t.text, n = c.medicines === 'still' && when ? `${when}. ${L.medicines.noRing}` : when; return { id: t.id, name: t.name, dose: true as const, ...(n ? { note: n } : {}), go: { to: 'line', id: t.id } }; }),
       papers: kept.filter((t) => t.role === 'file').sort((a, b) => ((a.made ?? '') < (b.made ?? '') ? 1 : -1)).map((t) => ({ id: t.id, name: t.name, note: [paperNote(c, t) ?? (t.made && long(c, livedOn(c.w, t.made))), kind(t)].filter(Boolean).join(', '), ...(paperNote(c, t) ? { go: { to: 'line' as const, id: t.id } } : {}) })),
       coming: comingBody(c), ...(kept.some((t) => t.role === 'known' || t.role === 'file' || t.line?.unit === 'dose') ? {} : { line: P.noHealth, examples: suggest(c, EXAMPLES.body) }),
     };

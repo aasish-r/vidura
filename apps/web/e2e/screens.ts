@@ -27,6 +27,8 @@ export const PHONE: Shot[] = [
   { name: 'Main' },
   { name: 'DayWeek', act: (p) => p.locator('.rest-head button').click() },
   { name: 'Week', at: '#/week/2026-12-17' },
+  { name: 'DayCalendar', moment: 'calendar' },
+  { name: 'WeekCalendar', moment: 'calendar', at: '#/week/2026-12-17' },
   { name: 'Night', moment: '2026-12-18T07:10', at: '#/night/2026-12-17' },
   { name: 'Said', moment: '2026-12-18T07:10', at: '#/words/2026-12-17' },
   { name: 'Say', act: (p) => p.getByRole('textbox', { name: 'Tell Vidura, or ask' }).click() },
@@ -60,6 +62,7 @@ export const PHONE: Shot[] = [
 ];
 export const LAPTOP: Shot[] = [
   { name: 'WebWeek' },
+  { name: 'WebCalendar', moment: 'calendar' },
   { name: 'WebTasks', at: '#/tasks/personal' },
   { name: 'WebAsk', act: (p) => say(p, 'Asha wants to see a film tonight. Should I say yes?') },
   { name: 'WebTask', at: '#/task/electricity' },

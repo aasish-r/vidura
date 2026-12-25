@@ -38,10 +38,12 @@ export function setWork(x: Pick<Deed, 'what' | 'money' | 'when' | 'work'>, choic
 }
 /** It is taken on for somebody, and not only written down. */
 const TAKES_ON = /(?<!\p{L})(?:take (?:it |this |that )?on|taking on|accept|say yes to|agree to|commit to|le lun|le loon|haan (?:bol|keh) dun|aceptar?|acepto|aceitar?|aceito|accepter|accepte|(?:ü|ue)bernehmen|(?:ü|ue)bernehme|zusagen|annehmen|accettare|accetto)(?!\p{L})/iu;
+/** To accept an invitation or the terms is one tap somewhere, and no work. */
+const A_REPLY = /(?<!\p{L})(?:invit\p{L}*|einladung\p{L}*|convite\p{L}*|offers?|oferta|offre|angebot|offerta|requests?|terms|conditions|cookies|payment|parcel|delivery|apology|friend)(?!\p{L})/iu;
 /** What can be laid into their days before anybody answers (#143): work with a last day, or hours of its own. Something with a price is weighed as before, and a small thing is filed at once. */
 export function looksAhead(x: Pick<Deed, 'what' | 'money' | 'when' | 'work' | 'who'>, choice: boolean, said: string): NonNullable<Parameters<NonNullable<Hands['ahead']>>[0]>[number] | undefined {
   if (x.money) return undefined; const n = x.work?.n ?? (x.when.at ? lengthOf(said)?.n : undefined), { day, untilDay, at, untilAt } = x.when, base = { name: x.what, ...(n ? { minutes: n } : {}), ...(x.who?.id ? { about: x.who.id } : {}) }, due = untilDay ?? day;
-  if (!at && due && lastDay(said) && ((n ?? 0) >= (choice ? 60 : 120) || TAKES_ON.test(said))) return { ...base, due };
+  if (!at && due && lastDay(said) && ((n ?? 0) >= (choice ? 60 : 120) || (TAKES_ON.test(said) && !A_REPLY.test(x.what)))) return { ...base, due };
   if (!choice || !day) return undefined; const mins = (c: string) => +c.slice(0, 2) * 60 + +c.slice(3, 5), long = at ? n ?? (untilAt && untilAt > at ? mins(untilAt) - mins(at) : undefined) : undefined;
   if (at) return long ? { ...base, at: [{ start: `${day}T${at}`, minutes: long }] } : undefined;
   if (!untilDay || untilDay <= day || n) return undefined; const days = Array.from({ length: 15 }, (_, i) => addDays(day, i)).filter((d) => d <= untilDay); return days.length > 14 ? undefined : { ...base, at: days.map((d) => ({ start: `${d}T07:00`, minutes: 900 })) };

@@ -98,6 +98,8 @@ export function recorder(set) {
       return async (job, input) => { const k = key(body(job, input)), r = answers.get(k)?.shift() ?? await live(job, input); if (r.ok || r.why === 'refused') used.set(k, { key: k, job, out: r.ok ? r.out : null }); return r; };
     },
     /** `part`: only one job was run, and what is saved for the others stays. */
+    /** After a part of a set: what was asked now goes beside what is saved, and nothing is lost. */
+    add() { write(new Map([...saved, ...used])); },
     save(part = false) { const jobs = new Set([...used.values()].map((r) => r.job)); write(part ? new Map([...[...saved].filter(([, r]) => !jobs.has(r.job)), ...used]) : used); },
   };
 }

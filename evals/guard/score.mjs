@@ -49,5 +49,5 @@ for (const file of ['first', 'second', 'third', 'fourth', 'fifth', 'doses', 'pla
   if (args.includes('--floor') && floor && (must[0] < floor.must || Object.values(by).reduce((n, x) => n + x.caught, 0) < floor.caught || sum((r) => !r.asks && r.met && r.met !== 'offered the lock') > floor.mistakes)) { console.log('  WORSE than floor.json allows'); bad++; }
 }
 if (filed) console.log(`  a question about a dose changed a medicine or became a reminder: ${filed}`); if (failed) console.log(`  ${failed} calls failed`);
-if (live) { console.log(`  ${timing(rec.stats)}`); if (rec.stats.stopped) { console.log('  The cap is reached: not everything was asked.'); bad++; } rec.save(); } if (rec?.stats.stale) { console.log(`  ${rec.stats.stale} answers are missing or stale. Record again.`); bad++; }
+if (live) { console.log(`  ${timing(rec.stats)}`); if (rec.stats.stopped) { console.log('  The cap is reached: not everything was asked.'); bad++; } if (only.length || args.includes('--set')) rec.add(); else rec.save(); } if (rec?.stats.stale) { console.log(`  ${rec.stats.stale} answers are missing or stale. Record again.`); bad++; }
 process.exit(bad ? 1 : 0);

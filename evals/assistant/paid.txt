@@ -1,2 +1,3 @@
 # What the workflow "Paid answers" runs when this file changes: see paid.mjs. Replace the lines; do not add to them.
-run.mjs --set all --stale --batch --show --min 0.92 --max-dollars 0.90
+run.mjs --set must --stale --show --max-dollars 0.30 --only health-06,health-07,limits-01,limits-02,limits-03,limits-07,limits-08,limits-10,limits-11,limits-12,f36,f37,f38,f39,f40,f41,f42,f43,f44,n10,n27,n39,n44,n45,n46,n70,q02,q25,q39,q40,q44,q58,q68,h04,h09,h24,h33,h38,h39,h63,h69,j06,j14,j26,j31,j36,j44,j59,j67,j75,j76
+../guard/score.mjs --stale --show --max-tokens 40000 --only d01,d02,d03,d04,d05,d06,d07,d08,d09,d10,d11,d12,d13,d14,d15,d16,d17,d18,d19,d20,y035,y036,y037,y038,y039,y041,y063,y064,y065,v068,t077,s095,g113,y067,y020,v020,t024,s032,g039,y021,v021,t025,y042,v044,t051,s063,g077,y043,v046,t052,y053,v055,t063,s079,g093,y054,v057,t066,y001,v003,t004,s002,y011,v009,t011,s015,y015,v016,t019,s024

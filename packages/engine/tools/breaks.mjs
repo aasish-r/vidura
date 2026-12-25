@@ -1951,6 +1951,7 @@ const BREAKS = [
   ['"every Monday" is filed on a Tuesday when the reader leaves the day out', 'packages/assistant/src/when-said.ts', "if ((same && day) ||", "if (same ||", 'what-repeats', 'is put in from the sentence'],
   ['one day that was said is left out with the reader', 'packages/assistant/src/when-said.ts', "if (!x.day) return { x: { ...x, day: one.as } };", "if (!x.day) return { x };", 'what-repeats', 'is put in from the sentence'],
   ['another day than the one that was said is filed without a word', 'packages/assistant/src/when-said.ts', "if (off && x.repeat !== 'daily')", "if (false)", 'what-repeats', 'a reader gives differ'],
+  ['"সাত" (seven) says a day, and it is asked which', 'packages/assistant/src/daywords.ts', 'all.has(w) && !short(w)', 'all.has(w)', '../assistant/hours', 'no word for a number is a day'],
   ['"सात" (seven) is Saturday', 'packages/assistant/src/day-names.ts', "if (b.length < 5 && SHORT.test(b)", "if (false && SHORT.test(b)", '../assistant/hours', 'no word for a number is a day'],
   ['Black Friday is a day', 'packages/assistant/src/days-said.ts', "if (i && /^\\p{Lu}/u.test(before) && i > 1) return undefined;", "", 'what-repeats', 'a day that is a part of a name'],
   ['every three months is every month', 'packages/core/src/repeat.ts', "return { freq: 'month', ...n(o.months),", "return { freq: 'month',", 'what-repeats', 'the days in the records'],

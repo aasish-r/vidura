@@ -8,7 +8,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.Timeout
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -26,6 +28,9 @@ class InboxTest {
     private fun parts() = dir.list().orEmpty().filter { it != "lock" && !it.endsWith(".fact") }
     private fun facts() = dir.list().orEmpty().count { it.endsWith(".fact") }
 
+    /** One that waits for ever is a failure, and does not hold up the others. */
+    @get:Rule val limit: Timeout = Timeout.seconds(30)
+
     @Before fun key() { dir.mkdirs(); File(dir, "lock").writeBytes(KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair().public.encoded) }
     @After fun away() { home.deleteRecursively() }
 
@@ -42,6 +47,20 @@ class InboxTest {
     }
     private fun share(from: InputStream, wait: Long = 20_000, most: Long = 25L shl 20) = CompletableFuture.supplyAsync { Inbox.addFile(ctx, "application/pdf", most, wait) { "bill.pdf" to from } }
     private fun taken(n: Int) = Inbox.fact("reminder", "answered", JSONObject().put("button", "taken"), "reminder:$n@1")
+
+    private fun answer(key: String, ms: Int) = Inbox.add(ctx, Inbox.fact("reminder", "answered", JSONObject().put("about", key).put("button", "taken"), "reminder:$key@$ms"))
+
+    @Test fun `every tablet has a place of its own, and pressing the same one again is one answer`() {
+        answer("dose@2026-12-25T08:00#a", 1); answer("dose@2026-12-25T20:00#a", 2); assertEquals("two hours", 2, facts())
+        answer("dose@2026-12-25T08:00#b", 3); assertEquals("two people at one hour", 3, facts())
+        answer("dose@2026-12-25T08:00#a", 4); assertEquals("the same again", 3, facts())
+    }
+
+    @Test fun `a reading that has only the time after its @ still takes the place of the one before`() {
+        for (n in 1..2) Inbox.add(ctx, Inbox.fact("sleep", "nights", JSONObject(), "sleep@$n")); assertEquals(1, facts())
+    }
+
+    @Test fun `a very long key is put away too`() { answer("dose@2026-12-25T08:00#" + "a".repeat(400), 1); assertEquals(1, facts()) }
 
     @Test fun `an answered reminder is put away at once, also while another app keeps us waiting for its file`() {
         val slow = Slow(); val shared = share(slow); assertTrue(slow.asked.await(10, SECONDS))

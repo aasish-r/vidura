@@ -5,6 +5,7 @@ import org.json.JSONObject
 import java.io.File
 import java.io.InputStream
 import java.security.KeyFactory
+import java.security.MessageDigest
 import java.security.PublicKey
 import java.security.spec.X509EncodedKeySpec
 import java.util.UUID
@@ -22,8 +23,14 @@ object Inbox {
 
     private const val PART = 1 shl 20
     private fun dir(ctx: Context) = File(ctx.createDeviceProtectedStorageContext().filesDir, "inbox")
-    /** What stands before the @ is the fact's place. A newer one for the same place replaces the older. */
-    private fun name(id: String) = id.substringBefore('@').toByteArray().joinToString("") { "%02x".format(it) }
+    /**
+     * What stands before the last @ is the fact's place, and a newer one for the same place replaces the older. The last: a tablet has an @ in its own key.
+     * A hash, because a key may be longer than the name of a file.
+     */
+    private fun name(id: String) = MessageDigest.getInstance("SHA-256").digest(id.substringBeforeLast('@').toByteArray()).hex()
+    /** How the versions until December 2026 called it. A file of theirs may still lie here after an update. */
+    private fun nameBefore(id: String) = id.substringBefore('@').toByteArray().hex()
+    private fun ByteArray.hex() = joinToString("") { "%02x".format(it) }
 
     /** Called when the app opens, so that the lock is there before it is needed on a locked phone. */
     @Synchronized
@@ -61,7 +68,7 @@ object Inbox {
         try {
             // A thread of its own: nothing can call back one that waits for another app. If that app never answers, only this thread goes on waiting.
             thread(isDaemon = true, name = "share") { runCatching { copy(ctx, share, type, most, open) } }.join(wait)
-            return synchronized(share) { if (!share.kept) { share.over = true; clear(ctx, share.id) }; share.kept }
+            return synchronized(share) { if (!share.kept) { share.over = true; clear(ctx, name(share.id)) }; share.kept }
         } finally { sharing.set(false); runCatching { share.stream?.close() } }
     }
     private fun copy(ctx: Context, share: Share, type: String, most: Long, open: () -> Pair<String, InputStream>) {
@@ -84,7 +91,10 @@ object Inbox {
     private fun InputStream.next(): ByteArray { val b = ByteArray(PART); var n = 0; while (n < PART) { val r = read(b, n, PART - n); if (r < 0) break; n += r }; return b.copyOf(n) }
     /** One part of a shared file, and whether there are more. */
     @Synchronized
-    fun part(ctx: Context, id: String, n: Int): Pair<ByteArray?, Boolean> = File(dir(ctx), "${name(id)}.$n").let { if (it.exists()) open(it) else null } to File(dir(ctx), "${name(id)}.${n + 1}").exists()
+    fun part(ctx: Context, id: String, n: Int): Pair<ByteArray?, Boolean> {
+        val name = listOf(name(id), nameBefore(id)).firstOrNull { File(dir(ctx), "$it.$n").exists() } ?: return null to false
+        return open(File(dir(ctx), "$name.$n")) to File(dir(ctx), "$name.${n + 1}").exists()
+    }
 
     @Synchronized
     fun count(ctx: Context) = facts(ctx).size
@@ -92,11 +102,12 @@ object Inbox {
 
     /** Oldest first. One that cannot be read stays where it is and does not hold up the others. */
     @Synchronized
-    fun take(ctx: Context): List<JSONObject> = facts(ctx).mapNotNull { f -> runCatching { JSONObject(String(open(f))) }.getOrNull() }.sortedBy { it.getLong("at") }
+    fun take(ctx: Context): List<JSONObject> = read(ctx).map { it.second }.sortedBy { it.getLong("at") }
+    private fun read(ctx: Context) = facts(ctx).mapNotNull { f -> runCatching { f to JSONObject(String(open(f))) }.getOrNull() }
 
-    /** The core has these on disk. A fact that was replaced meanwhile has another id and stays. */
+    /** The core has these on disk. A fact that was replaced meanwhile has another id and stays. What goes is the file it was read from, whatever it is called. */
     @Synchronized
-    fun done(ctx: Context, ids: Set<String>) { for (f in take(ctx)) if (f.getString("id") in ids) clear(ctx, f.getString("id")) }
-    private fun clear(ctx: Context, id: String) { val name = name(id); dir(ctx).listFiles { f -> f.name.substringBefore('.') == name }?.forEach { it.delete() } }
+    fun done(ctx: Context, ids: Set<String>) { for ((file, f) in read(ctx)) if (f.getString("id") in ids) clear(ctx, file.name.removeSuffix(FACT)) }
+    private fun clear(ctx: Context, name: String) { dir(ctx).listFiles { f -> f.name.substringBefore('.') == name }?.forEach { it.delete() } }
     private const val FACT = ".fact"
 }

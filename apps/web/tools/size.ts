@@ -59,6 +59,7 @@ const PARTS: Part[] = [
   { what: 'what stops a medicine', when: 'when somebody stops one or leaves a dose out', is: /^stops-/, most: 27_000, without: [PAPER, GATE, DOSE, MEANT, SILENT, RIGHT] },
   // A mark needs none of it, so it does not come with the row above.
   { what: SILENT, when: 'when one is moved, stopped or begun again', is: /^silent-/, most: 4_000, without: [PAPER, GATE, DOSE, MEANT] },
+  { what: 'what was told of a medicine that rings', when: 'when one on record is told of', is: /^still-rings-/, most: 5_000, without: [PAPER, GATE, DOSE, MEANT, SILENT] },
   { what: RIGHT, when: 'when one is moved, ended or put right, or comes again', is: /^right-one-/, most: 20_000, without: [PAPER, GATE] },
   { what: 'the days that are ended or moved', when: 'with the row above, when a thing was found', is: /^which-days-/, most: 8_000, without: [PAPER, GATE, RIGHT] },
   { what: NAMELESS, when: 'when an amount is asked about, or a choice is', is: /^nameless-/, most: 14_000 },

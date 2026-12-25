@@ -18,6 +18,9 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['"No" is taken back, nobody had touched it, and nothing rings', 'packages/engine/src/since-said.ts', 'if (!hours.length) return undefined;', "if (!hours.some((h) => h.days.length || canon(h.now.rule) !== canon(h.said))) return undefined;", 'held', 'nobody had touched the medicine'],
+  ['the sentence is put back, "No" is taken back, and nothing rings', 'packages/core/src/store.ts', '...(by ? { src: by.at } : {}),', '', 'held', 'nobody had touched the medicine'],
+  ['after a month "No" itself counts as what holds the medicine there', 'packages/engine/src/twins.ts', "z.id === o.id && z.f !== 'gone'", 'z.id === o.id', 'held', 'more than a month ago'],
   ['the days are taken back, and "Only today" is every day', 'packages/engine/src/twins.ts', ', ...back.flatMap((x) => x.ops.map((o) => from(o.src)))', '', 'held', 'after its days were changed'],
   ['days that are put back are lost, and every day rings', 'packages/engine/src/commands.ts', 'all.map((x) => asLeft(c, x))', 'all.map(() => new Map())', 'held', 'and put back again are there again'],
   ['a day that was ticked rings again once "No" is taken back', 'packages/engine/src/commands.ts', 'const along = sameMarks(c); along?.();', 'const along = undefined as ReturnType<typeof sameMarks>;', 'held', 'the day stays ticked'],
@@ -43,7 +46,7 @@ const BREAKS = [
   ['"Only today" after two devices had changed its rule: the hour that was taken back is put on top again', 'packages/engine/src/both-parts.ts', 'return !!r && (!stillOf(r.less)(w.c, w.o.id) || (among(r.asked) && !among(r.counts)));', 'return false;', 'both-said', 'its days changed on either device'],
   ['"Only today" after its days were changed, and every day stays moved', 'packages/engine/src/turns.ts', 'if (less && deeds[0].dose) hourBefore(', 'if (false) hourBefore(', 'held', 'after its days were changed'],
   ['"Only today" takes back an hour that somebody gave it since', 'packages/engine/src/since-said.ts', ' || now.rule.at !== last.at) continue;', ') continue;', 'held', 'after its days were changed'],
-  ['"No" to "Is it a medicine?" forgets the hour that was changed since', 'packages/engine/src/since-said.ts', "canon(h.now.rule) !== canon(h.said)", 'false', 'held', 'goes on from what was done since'],
+  ['"No" to "Is it a medicine?" forgets the hour that was changed since', 'packages/engine/src/since-said.ts', "if (canon(now.rule) === canon(was)) return", 'if (now) return', 'held', 'goes on from what was done since'],
   ['"No" leaves the changed hour beside the new one, and it rings twice', 'packages/engine/src/since-said.ts', 'if (!there.has(id)) out.push({ id, gone: true });', 'void there;', 'held', 'goes on from what was done since'],
   ['"No" plans again what was ticked', 'packages/engine/src/since-said.ts', 'for (const x of h.days)', 'for (const x of [] as Happening[])', 'held', 'goes on from what was done since'],
   ['"No" begins again what was stopped', 'packages/engine/src/since-said.ts', "if (now.state === 'dropped') return [];", '', 'held', 'goes on from what was done since'],
@@ -73,7 +76,7 @@ const BREAKS = [
   ['the milk goes with the answer about the medicine', 'packages/engine/src/twins.ts', 'filter((i) => goes.has(i)); return of.length', 'filter(() => true); return of.length', 'held', 'what else the sentence held stays'],
   ['"No" to "Is it a medicine?" is said of the whole sentence', 'packages/engine/src/twins.ts', 'return names.size === 1 ? [...names][0] : undefined;', 'return undefined;', 'both-said', 'the milk of that sentence is on both'],
   ['a medicine that is none keeps its page', 'packages/engine/src/twins.ts', 'sameDose(r.name, name) && !marked)', 'false)', 'held', 'what else the sentence held stays'],
-  ['when devices meet, the answer about the medicine is forgotten', 'packages/engine/src/twins.ts', 'ats.has(x.at) && still(x, id)', 'ats.has(x.at)', 'both-said', 'the milk of that sentence is on both'],
+  ['when devices meet, the answer about the medicine is forgotten', 'packages/engine/src/twins.ts', 'ats.has(x.at) && still(x, id)', 'ats.has(x.at)', 'beside-online', 'is not forgotten by ours'],
   ["an answer after an Undo is taken for another device's Undo", 'packages/engine/src/turns.ts', '!out.has(y) || c.s.undone(y)', '!out.has(y)', 'held', 'taken back, and "Only today"'],
   ['an Undo of an answer that filed nothing takes the milk', 'packages/engine/src/turns.ts', '|| began.get(id)?.over ? said', '? said', 'held', 'taken back, and "Only today"'],
   ['"No" loses the second hour', 'packages/assistant/src/turn.ts', 'if (no) no.deeds!.push(plain);', 'void no;', 'held', 'keeps both hours'],
@@ -899,7 +902,7 @@ const BREAKS = [
   ['a device reads before it has heard the other', 'packages/engine/src/host.ts', 'return first ? first.then(go) : go();', 'return go();', 'twins', 'wakes up hears'],
   ['a server that never answers holds everybody up', 'packages/engine/src/host.ts', 'const CATCH_UP = 3000;', 'const CATCH_UP = 9000;', 'twins', 'never answers'],
   ['a question takes the place of an answer that is there', 'packages/engine/src/twins.ts', '=> !!r.change || r.state === \'done\'', '=> !!r.change || r.state === \'asking\' || r.state === \'done\'', 'twins', 'gives way to nothing'],
-  ['what somebody has worked on is taken from them', 'packages/core/src/store.ts', '|| mine.has(r.at))) ops.push({ id, f: \'gone\'', '|| mine.has(r.at) || r)) ops.push({ id, f: \'gone\'', 'twins', 'worked on what the other'],
+  ['what somebody has worked on is taken from them', 'packages/core/src/store.ts', '|| mine.has(r.at))) { const by', '|| mine.has(r.at) || r)) { const by', 'twins', 'worked on what the other'],
   ['what is still on the disk is said not to be there', 'packages/core/src/store.ts', 'return !!this.later && k <= this.later.upto;', 'return false;', '../core/later', 'whatever is asked first'],
   ['what an old sentence changed is not looked for on the disk', 'packages/core/src/store.ts', 'if (!regs.length || regs.some((r) => this.log.lacks(r.at))) this.log.whole();', '', '../core/later', 'whatever is asked first'],
   ['the old half of the history comes in behind the new one', 'packages/core/src/store.ts', 'super.clear();\n', '\n', '../core/later', 'whatever is asked first'],

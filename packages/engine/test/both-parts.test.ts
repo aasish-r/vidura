@@ -149,6 +149,10 @@ test('in sentences: its day on one device and how much on the other, and an Undo
   }
 });
 const MONDAYS = 'Take Metformin only on Mondays and Thursdays at 8 pm', DAILY = 'Take Metformin every day at 9 pm', hours = (d: Host) => pill(d).map((r) => `${r.freq} ${r.at}`).join();
+test('in sentences: after an Undo the part of the other device is there in the same breath, and not only when they meet again', async () => {
+  const p = await pair(); await p.say(p.a.e, 'Take Metformin every day at 8 pm'); await p.meet(); p.cut(); await p.say(p.a.e, 'Take Metformin only on Mondays and Thursdays at 8 pm'); const hour = await p.say(p.b.e, 'Move Metformin to 9 pm'); await p.meet(); assert.equal(rings(p.b.e), '21 21:00, 24 21:00');
+  p.b.e.change(() => { const u = run(p.b.e.ctx(), { do: 'undo', change: hour }); assert.ok(u.ok); assert.equal(rings(p.b.e), '21 20:00, 24 20:00', 'the days of the other device stand at once'); }); await p.meet(); assert.equal(rings(p.a.e), '21 20:00, 24 20:00');
+});
 test('in sentences: "every day" or an hour that was said last holds, also where it was so before', async () => {
   for (const [first, then, want] of [[MONDAYS, DAILY, 'day 21:00'], ['Move Metformin to 9 pm', MONDAYS, 'week 20:00']]) {
     const p = await pair(); await p.say(p.a.e, 'Take Metformin every day at 8 pm'); await p.meet(); p.cut(); await p.say(p.a.e, first); await p.say(p.b.e, then); await p.meet(); for (const d of [p.a, p.b]) assert.equal(hours(d.e), want, then);

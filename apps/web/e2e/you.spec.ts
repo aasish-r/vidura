@@ -125,7 +125,8 @@ for (const how of ['refuses to open or to delete', 'holds on to'] as const) usua
 test('the way out, when it breaks off, says so and can be pressed again', async ({ page }) => {
   await page.goto('/?demo'); await tell(page, 'Forget everything'); await page.getByRole('main').getByRole('button', { name: 'Forget everything' }).click(); const yes = page.getByRole('button', { name: 'Yes, forget it all' });
   await yes.evaluate((b: HTMLElement) => { b.click(); setTimeout(() => { dispatchEvent(new Event('pagehide')); dispatchEvent(new Event('pageshow')); }); });
-  await expect(page.getByText('That did not finish. Try again.').first()).toBeVisible(); await yes.click(); await expect(page.getByText(/^Gone from this device now/).first()).toBeVisible();
+  await expect(page.getByText('That did not finish. Try again.').first()).toBeVisible(); // The engine is a new one and was not asked the first time, so it asks again before anything goes.
+  await yes.click(); await expect(page.locator('.leaving .second')).toHaveText(/Shall I\?$/); await yes.click(); await expect(page.getByText(/^Gone from this device now/).first()).toBeVisible();
 });
 test('whoever asks for everything as a file hears that it is not possible yet, and no button stands under it', async ({ page }) => {
   await page.goto('/?demo'); await tell(page, 'Give me everything'); await expect(page.locator('.turn .voice')).toHaveText('I cannot give you everything as a file yet. Your records stay where they are, and “Forget everything” takes them away.'); await expect(page.locator('.leaving')).toHaveCount(0); await expect(page.getByRole('button', { name: /^Save/ })).toHaveCount(0);

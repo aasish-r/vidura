@@ -30,11 +30,11 @@ export function filed(c: Ctx, f: Fact, bytes?: Uint8Array | null): Id | undefine
       c.s.commit(c.w.me, [fits ? { ...base, role: 'file', name: titled(f.body.name), file: { type: f.body.type, size: bytes.length } } : { ...base, role: 'note', name: title(f.body.name), text: L.fileSize }]);
       return fits ? base.id : undefined;
     }
-    case 'calendar': if (!off('calendar')) replace(c, 'cal:', at(f.body.from), at(f.body.to), f.body.events.flatMap((e): Happening[] => {
+    case 'calendar': if (!off('calendar')) replace(c, 'cal:', at(f.body.from), at(f.body.to), f.body.events.slice(0, MOST_EVENTS).flatMap((e): Happening[] => {
       const base = { act: 'do' as const, by: c.w.me, via: 'read' as const, state: 'planned' as const, give: 'fixed' as const, text: titled(e.title), effects: [] }, of = e.open ? UNANSWERED : 'cal:';
       if ('from' in e) { const start = at(e.from); return [{ ...base, id: `${of}${e.id}`, when: { day: start.slice(0, 10), start, minutes: min(e.from, e.to) } }]; }
       return DAY.test(e.day) && DAY.test(e.last) ? Array.from({ length: Math.max(0, Math.min(60, dayNo(e.last) - dayNo(e.day))) + 1 }, (_, i) => ({ ...base, id: `${of}${e.id}${i ? `:${i}` : ''}`, when: { day: addDays(e.day, i) } })) : [];
-    })); return;
+    }), undefined, f.body.events.length > MOST_EVENTS); return;
     case 'sleep': {
       if (off('health')) return;
       const nights = f.body.nights.map((n) => { const start = at(n.from); return measured(`slept:${start}`, { day: at(n.to).slice(0, 10), start, minutes: min(n.from, n.to) }, 'Slept', [{ thing: 'sleep', kind: 'reads', n: n.asleep, unit: 'min' }]); });
@@ -83,8 +83,10 @@ function lineOf(c: Ctx, ...[id, name, unit, shape, page]: LineOf): Thing {
 }
 /** Did somebody other than the source write this field last? When the history no longer says, the source goes on. */
 const theirs = (c: Ctx, id: Id, field: string): boolean => { const src = c.s.regs.get(id)?.[field]?.src, by = src && c.s.history.get(src)?.by; return !!by && by !== PHONE; };
-/** Everything a source says about a stretch, beside everything it said about it before. */
-function replace(c: Ctx, mark: string, from: string, to: string, now: Happening[], line?: LineOf): void {
+/** So many events of a calendar are taken in, the earliest first. */
+const MOST_EVENTS = 2000;
+/** Everything a source says about a stretch, beside everything it said about it before. `cut`: it said more than was taken in, so what it left out is not known to be gone. */
+function replace(c: Ctx, mark: string, from: string, to: string, now: Happening[], line?: LineOf, cut = false): void {
   const [a, b] = [from.slice(0, 10), to.slice(0, 10)], ids = new Set(now.map((h) => h.id)), next: Next[] = [];
   for (const h of now) {
     const old = c.s.get(h.id); if (!old || isThing(old)) { next.push(h); continue; }
@@ -92,7 +94,7 @@ function replace(c: Ctx, mark: string, from: string, to: string, now: Happening[
   }
   // A record begins inside the stretch or it is not this reading's business: the ends of a stretch cut through nights and meetings.
   const inside = (h: Happening) => h.when.start ? h.when.start >= from && h.when.start < to : h.when.day >= a && h.when.day <= b;
-  for (const h of c.s.between(a, b)) if (h.id.startsWith(mark) && !ids.has(h.id) && inside(h) && !['when', 'effects', 'text', 'state'].some((k) => theirs(c, h.id, k))) next.push({ id: h.id, gone: true });
+  if (!cut) for (const h of c.s.between(a, b)) if (h.id.startsWith(mark) && !ids.has(h.id) && inside(h) && !['when', 'effects', 'text', 'state'].some((k) => theirs(c, h.id, k))) next.push({ id: h.id, gone: true });
   if (!next.length) return;
   const t = line && now.length ? lineOf(c, ...line) : undefined; c.s.commit(PHONE, [...(t && !c.s.find(t.id) ? [t] : []), ...next]);
 }

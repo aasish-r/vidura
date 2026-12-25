@@ -41,11 +41,11 @@ export function sleepAfter(c: Ctx, d: Day): DayViews['day']['out']['sleepAfter']
 }
 
 /** Something of one's own today that an event of the calendar overlaps, and neither is over (#140). The first one: the page has room for one line. What gives way by itself, such as dinner, is not named. */
-function runsInto(c: Ctx): { mine: Happening; line: string; open?: true } | undefined {
+function runsInto(c: Ctx): { mine: Happening; line: string } | undefined {
   const all = c.s.between(c.today, c.today).filter((h) => h.act === 'do' && h.state === 'planned' && h.when.start && h.when.minutes && span(h.when, c.w.zone)![1] > c.w.now), at = (h: Happening) => span(h.when, c.w.zone)!;
   const own = all.filter((h) => { const t = c.s.find(h.thing), give = giveOf(c.s, h); return !inCalendar(h) && !isNight(c.s, h) && !t?.serves && give !== 'hold' && give !== 'squeeze' && (!t || t.role === 'task' || ends(t)); });
-  for (const open of [false, true]) for (const mine of own) for (const h of all.filter((x) => inCalendar(x) && unanswered(x) === open)) { const [a, b] = at(mine), [x, y] = at(h); if (x >= b || a >= y) continue;
-    const name = nameOf(c.s, h).trim(); return { mine, ...(open ? { open } : {}), line: L.runsInto(inSentence(nameOf(c.s, mine)), name.length > 48 ? `${name.slice(0, 47).trimEnd()}…` : name, c.f.clock((a < x ? h : mine).when.start!), Math.sign(a - x), open) }; }
+  for (const mine of own) for (const h of all.filter((x) => inCalendar(x) && !unanswered(x))) { const [a, b] = at(mine), [x, y] = at(h); if (x >= b || a >= y) continue;
+    const name = nameOf(c.s, h).trim(); return { mine, line: L.runsInto(inSentence(nameOf(c.s, mine)), name.length > 48 ? `${name.slice(0, 47).trimEnd()}…` : name, c.f.clock((a < x ? h : mine).when.start!), Math.sign(a - x)) }; }
   return undefined;
 }
 /** What is left of today, in one sentence. A short night is named without an address, as health always is. */
@@ -105,7 +105,7 @@ export const dayViews: Pick<Impl<DayViews>, 'day'> = {
     const ending = isToday && c.ends && !c.ends.read ? [{ id: READ, said: c.ends.names.join(', '), text: L.medicines.ends(c.f.day(c.ends.day, { long: true })), options: [{ key: 'read', label: L.medicines.read }], notice: true as const }] : [];
     const asks = isToday ? [...ending, ...openHours(c).open.reverse().map(({ h, r }) => ({ id: h.id, said: h.text ?? '', text: askedHere(c, h.text ?? '', r.question!.text), options: r.question!.options.map(({ key, label }) => ({ key, label })), ...pickIn(c, r), ...(rings(c) && !(silence(c) === 'cannot' && askedHere(c, h.text ?? '', r.question!.text) !== r.question!.text) ? { mayRing: true as const } : {}) }))] : [];
     const bare = !above.length && !parts.noHour.length && !below.length, young = isToday && !firstDay(c);
-    const hit = isToday ? runsInto(c) : undefined, begins = hit && !hit.open && hit.mine.when.start! > c.now ? goTo(c, hit.mine) : undefined;
+    const hit = isToday ? runsInto(c) : undefined, begins = hit && hit.mine.when.start! > c.now ? goTo(c, hit.mine) : undefined;
     const first = isToday ? firstPage(c, bare) ?? back(c) : undefined, said = first ?? (isToday ? hit?.line ?? line(c, parts, night) : undefined), slept = sleptBefore(c, d), rest = isToday ? restOfWeek(c) : undefined;
     return {
       title: c.f.day(d, { long: true }), isToday, ...(isToday ? {} : { away: L.away(dayNo(d) - dayNo(c.today)) }), ...(d > c.today ? { could: L.forDay(dayNo(d) - dayNo(c.today) < 7 ? weekday(d) : c.f.day(d, { long: true }).replace(/^\S+ /, '')) } : d < c.today && saidOn(c, d).length ? { words: { to: 'words' as const, day: d } } : {}), ...(said && (!bare || first) ? { line: said } : {}), ...(hit && begins && !first ? { offer: { label: L.moveIt(inSentence(nameOf(c.s, hit.mine))), go: begins } } : {}),

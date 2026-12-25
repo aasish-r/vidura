@@ -14,7 +14,7 @@ export function outsider(c: Ctx, r: Rec | undefined): { who: string } | undefine
 }
 
 export { inSentence } from '@vidura/assistant/phrase';
-export const nameOf = (s: Store, h: Happening): string => h.text ?? s.find(h.thing)?.name ?? '';
+export const nameOf = (s: Store, h: Happening): string => unanswered(h) ? L.invitation : h.text ?? s.find(h.thing)?.name ?? '';
 
 /** What repeats has a page where it can be ended, whether it rings or not: a class and the rent as well (027). Not what Vidura made, what only holds hours free, or what was read: a calendar would bring it back. */
 export const ends = (t: Thing): boolean => t.role === 'rhythm' && t.by !== 'vidura' && t.via !== 'read' && t.give !== 'hold';
@@ -64,6 +64,8 @@ export function medicineRow(c: Ctx, h: Happening): Row {
 }
 /** An event that was read from a calendar. It belongs there: Vidura shows it and plans around it, and never changes it (#140). What it does with its own copy alone would only hide that the meeting still stands. */
 export const inCalendar = (h: Happening | undefined): boolean => !!h && h.via === 'read' && h.id.startsWith('cal:');
+/** A stranger's title: one line of plain text, and not a long one. */
+const oneLine = (s: string): string => { const x = [...s.replace(/\p{C}+/gu, ' ').replace(/\s+/g, ' ').trim()]; return x.length > 100 ? `${x.slice(0, 99).join('')}…` : x.join(''); };
 /** A row of the day. */
 export function dayRow(c: Ctx, h: Happening): Row {
   if (isDose(c.s, h)) return medicineRow(c, h);
@@ -73,7 +75,7 @@ export function dayRow(c: Ctx, h: Happening): Row {
   const x = span(h.when, c.w.zone);
   if (h.when.start) row.time = { from: c.f.clock(h.when.start) };
   // A meeting is over when it is over. Nobody is asked whether it was done.
-  if (inCalendar(h)) { row.tone = 'theirs'; if (h.when.minutes && h.when.start) { row.note = `till ${c.f.clock(end(c, h))}`; row.time!.to = c.f.clock(end(c, h)); } if (unanswered(h)) row.note = [row.note, L.notAnswered].filter(Boolean).join(', '); return row; }
+  if (inCalendar(h)) { row.tone = 'theirs'; if (h.when.minutes && h.when.start) { row.note = `till ${c.f.clock(end(c, h))}`; row.time!.to = c.f.clock(end(c, h)); } if (unanswered(h)) row.under = oneLine(h.text ?? ''); return row; }
   if (h.state === 'done') { const right = cameTo(c, h); return { ...row, tone: 'done', ...(right ? { right } : {}), ...(t?.role === 'task' ? { tick: 'done' as const } : {}) }; }
   if (h.state === 'skipped') return { ...row, tone: 'done', right: 'left out' };
   if (x && x[1] <= c.w.now && h.when.day < c.today && t?.role === 'rhythm') return { ...row, tick: 'open' };   // a routine on a day that is over: it can still be marked, and nothing is said about it

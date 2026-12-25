@@ -20,10 +20,14 @@ async function main(only, since) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
-  ['an unanswered invitation takes hours when a choice is weighed', 'packages/core/src/futures.ts', 'if (unanswered(h)) return false; const', 'const', 'calendar', 'as if an unanswered'],
-  ['the week is planned around an unanswered invitation', 'packages/core/src/screens.ts', '&& !isDose(s, h) && !unanswered(h))', '&& !isDose(s, h))', 'calendar', 'as if an unanswered'],
-  ['an unanswered invitation looks like an event', 'packages/engine/src/inbox.ts', 'e.open ? UNANSWERED : \'cal:\'', '\'cal:\'', 'calendar', 'shown as that'],
-  ['the way to move one\'s own is offered for an unanswered invitation', 'packages/engine/src/answers/day.ts', 'begins = hit && !hit.open && ', 'begins = hit && ', 'calendar', 'offers nothing to move'],
+  ['the title of an invitation stands on the day unasked', 'packages/engine/src/answers/rows.ts', 'unanswered(h) ? L.invitation : h.text ??', 'h.text ??', 'calendar', 'stands there in our words'],
+  ['an unanswered invitation clashes with something of one\'s own', 'packages/engine/src/answers/day.ts', 'inCalendar(x) && !unanswered(x)', 'inCalendar(x)', 'calendar', 'stands there in our words'],
+  ['the title of an invitation steers the text around it', 'packages/engine/src/answers/rows.ts', 's.replace(/\\p{C}+/gu, \' \')', 's', 'calendar', 'one line of a hundred'],
+  ['a reading of the calendar that was cut takes events away', 'packages/engine/src/inbox.ts', '  if (!cut) for', '  for', 'calendar', 'of a flood'],
+  ['a flood of events is taken in whole', 'packages/engine/src/inbox.ts', 'const MOST_EVENTS = 2000;', 'const MOST_EVENTS = 9999;', 'calendar', 'of a flood'],
+  ['an unanswered invitation takes hours when a choice is weighed', 'packages/core/src/futures.ts', 'if (unanswered(h)) return false; const', 'const', 'calendar', 'takes no hours'],
+  ['the week is planned around an unanswered invitation', 'packages/core/src/screens.ts', '&& !isDose(s, h) && !unanswered(h))', '&& !isDose(s, h))', 'calendar', 'takes no hours'],
+  ['an unanswered invitation looks like an event', 'packages/engine/src/inbox.ts', 'e.open ? UNANSWERED : \'cal:\'', '\'cal:\'', 'calendar', 'stands there in our words'],
   ['the name of an event goes to the model with a choice', 'packages/engine/src/choices.ts', 'return theirs ? { ...f, theirs } : f; })', 'return f; })', 'calendar', 'weighed without the name'],
   ['meetings are looked up by asking a model', 'packages/assistant/src/speak.ts', 'if (found.length && found.every((f) => f.theirs) &&', 'if (false && found.length && found.every((f) => f.theirs) &&', 'calendar', 'meetings alone'],
   ['the name of an event goes to the model with a question about records', 'packages/engine/src/look-up.ts', '? { theirs: nameOf(c.s, r) } : {}', '? {} : {}', 'calendar', 'only the task goes by its name'],

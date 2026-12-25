@@ -40,7 +40,7 @@ test('sleep and two fixed things at one hour are not looked at, and what is kept
   assert.deepEqual(kept.map((x) => x.k), ['moved']); assert.doesNotMatch(JSON.stringify(kept), /Mend|Film/);
 });
 test('a thousand lives by dice: what comes out is what was written into them', () => {
-  let r = 7; const roll = (n: number): number => (r = (r * 48271) % 2147483647) % n, seen: Record<string, number> = {};
+  let r = 7; const roll = (n: number): number => { r = (r * 48271) % 2147483647; return r % n; }, seen: Record<string, number> = {};
   for (let i = 0; i < 1000; i++) {
     const { s } = life(), from = 3 + roll(10), to = from + 1 + roll(8), x: Named = { k: 'moved', id: 'h', from: W(from, '18:00'), to: W(to, '09:00'), by: D(to) };
     s.commit('me', [does({ when: x.from })]); const at = s.commit('me', [does({ when: x.to })]); let h = does({ when: x.to }); const today = from + roll(28 - from);

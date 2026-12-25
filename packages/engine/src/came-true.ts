@@ -25,7 +25,7 @@ export function lookBack(c: Ctx): LookedAt[] {
 /** How often a kind of cost came as it was said, of those that are known. What is not known is in neither number. */
 export function tally(all: LookedAt[]): Partial<Record<Named['k'], { yes: number; less: number; more: number }>> {
   const by: Partial<Record<Named['k'], { yes: number; less: number; more: number }>> = {};
-  for (const x of all) if (x.came !== 'unknown') (by[x.cost.k] ??= { yes: 0, less: 0, more: 0 })[x.came]++;
+  for (const x of all) if (x.came !== 'unknown') { const n = by[x.cost.k] ?? { yes: 0, less: 0, more: 0 }; n[x.came]++; by[x.cost.k] = n; }
   return by;
 }
 /** Kinds that need not be said first: at least three are known, and more than half did not have to be. Money is not among them: what something costs is always said. */

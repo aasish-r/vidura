@@ -69,6 +69,16 @@ test('another maker gets no name of ours, and an answer in another form is broke
   assert.equal(read('   ').no, 'garbled'); assert.equal(read('{"acts":[]}').no, 'garbled'); assert.equal(read(JSON.stringify(good), 'length').no, 'garbled'); assert.equal(read('', 'content_filter').no, 'refused');
   assert.equal(reply({ stop_reason: 'refusal', content: [] }).no, 'refused');
 });
+test('Google gets the short form, no name of ours, and is told to store nothing', () => {
+  for (const way of Object.keys(WAYS).filter((k) => WAYS[k].maker === 'google')) for (const job of ['understand', 'weigh']) {
+    const b = request(way, job, job === 'understand' ? input : {}), sent = MAKERS.google.ask(b, WAYS[way]); assert.equal(sent.store, false); assert.equal(sent.tools, undefined); assert.equal(sent.model, WAYS[way].model); assert.doesNotMatch(JSON.stringify(sent), /vidura|mahabharata/i);
+    assert.ok(sent.generation_config.max_output_tokens >= b.max_tokens); assert.ok(['minimal', 'low', 'medium'].includes(sent.generation_config.thinking_level));
+  }
+  const once = request('helium-low', 'understand', input), twice = request('helium-low-long', 'understand', input); assert.ok(twice.system[0].text.startsWith(once.system[0].text)); assert.ok(twice.system[0].text.length > 1.8 * once.system[0].text.length); assert.deepEqual(twice.messages, once.messages);
+  const b = request('helium-low', 'understand', input), schema = b.output_config.format.schema, got = (text, status = 'completed') => MAKERS.google.read({ status, steps: [{ type: 'thought', signature: 'x' }, { type: 'model_output', content: [{ type: 'text', text }] }], usage: { total_input_tokens: 100, total_cached_tokens: 60, total_output_tokens: 10, total_thought_tokens: 5 } }, schema);
+  assert.deepEqual(schema.required, ['acts']); const r = got('{"acts":[{"do":"words","what":"a word"}]}'); assert.deepEqual(r.tokens, [40, 0, 60, 15, 5]); assert.ok(toReading(r.out)); assert.equal(r.out.unsure, 'none');
+  assert.equal(got('{"acts":[{"do":"pay"}]}').no, 'garbled'); assert.equal(got('{"acts":[', 'incomplete').no, 'garbled'); assert.equal(got('').no, 'refused'); assert.equal(got('', 'failed').no, 'refused');
+});
 test('no unseen case is ever asked', async () => {
   assert.ok(sentences().every((c) => c.set !== 'release')); assert.ok((await questions(['understand', 'weigh', 'recall'])).length > 600);
   const some = spread(sentences(), 40); assert.deepEqual(some, spread(sentences(), 40)); assert.ok(new Set(some.map((c) => c.lang)).size > 15);

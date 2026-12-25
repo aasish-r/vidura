@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isDose, type Rec } from '@vidura/core';
 import { createEngine } from '../src/host.ts';
-import { agenda, medicine } from './medicines.ts';
+import { agenda, medicine, minuteOf } from './medicines.ts';
 
 const DAY = '2026-12-22', ms = (at: string) => Date.parse(`${DAY}T${at}:00+05:30`), notice = (at: string) => `dose@${DAY}T${at}`;
 function life(...recs: Rec[]) {
   const t = { now: Date.parse('2026-12-21T05:00:00+05:30') }, e = createEngine({ clock: () => (t.now += 5), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }) }); e.change(() => e.store.commit(e.ctx().w.me, recs)); let n = 0;
-  return { e, to: (at: string) => { t.now = ms(at); }, over: async () => (await agenda(e)).over.filter((x) => x.startsWith(`dose@${DAY}`)), rings: async () => [...new Set((await agenda(e)).entries.filter((x) => x.about?.startsWith(`dose@${DAY}`)).map((x) => x.about!.slice(-5)))],
+  return { e, to: (at: string) => { t.now = ms(at); }, over: async () => (await agenda(e)).over.filter((x) => x.startsWith(`dose@${DAY}`) && !x.includes('#')), rings: async () => [...new Set((await agenda(e)).entries.filter((x) => x.about?.startsWith(`dose@${DAY}`)).map((x) => minuteOf(x).slice(-5)))],
     doses: () => e.store.between(DAY, DAY).filter((h) => h.act === 'do' && isDose(e.store, h)).map((h) => `${e.store.find(h.thing)!.name} ${h.when.start!.slice(11)} ${h.state}`).sort(), taken: (about: string, at: string) => e.take([{ id: `f${n++}`, at: ms(at), source: 'reminder', kind: 'answered', body: { entry: 'x', about, button: 'taken' } }], async () => null) };
 }
 const TELMA = () => medicine('Telma', '07:00');

@@ -111,7 +111,7 @@ test('"Another time" takes the day and the hour in one step, with today chosen a
   const f = (await phone()).e, u = await f.say('Remind me to take my tablet'); assert.equal(u.question?.pick, undefined, 'a medicine has its own questions');
 });
 test('typed as an answer, a time from now counts, and the day beside an hour is not lost', async () => {
-  for (const [said, at] of [['in 5 minutes', '12-23 15:31'], ['aadhe ghante baad', '12-23 15:56'], ['tomorrow at 5 pm', '12-24 17:00'], ['at 5 pm', '12-23 17:00']] as const) { const { e } = await phone(); await e.say('remind me to call Asha'); await e.say(said); assert.deepEqual(await rung(e), [`${at} Call Asha`], said); }
+  for (const [said, at] of [['in 5 minutes', '12-23 15:31'], ['aadhe ghante baad', '12-23 15:56'], ['tomorrow at 5 pm', '12-24 17:00'], ['at 5 pm', '12-23 17:00'], ['kal shaam 5 baje', '12-24 17:00']] as const) { const { e } = await phone(); await e.say('remind me to call Asha'); await e.say(said); assert.deepEqual(await rung(e), [`${at} Call Asha`], said); }
 });
 test('a tablet in a little while is one dose, or is said back and asked, and never becomes an ordinary reminder', async () => {
   for (const said of ['remind me to take my tablet in 3 minutes', '3 minute baad dawai yaad dilana', '3 nimishallo tablet vesukovali gurthu cheyyi']) { const { e } = await phone(), t = await e.say(said); assert.ok(`${t.line} ${t.question?.options[0].label}`.includes('15:29'), said); assert.ok(!/every day|Roz/.test(`${t.line} ${t.question?.options[0].label}`), said); assert.ok((await rung(e)).every((x) => /15:29 (?:Tablet|Medicine)|15:59/.test(x)), said); }

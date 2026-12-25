@@ -9,7 +9,7 @@ Then read `docs/architecture.md` (how it is built, who may import what, what the
 The owner wants finished work in one place, not scattered (25 December 2026).
 
 - Start from `main`, go back to `main` by a push of your own, delete your branch the same minute. No step, trial or shared branches beside it. A branch older than two days is joined or deleted.
-- Join when `npm run check` and the tests of what you touched are green on your machine. The long runs start by themselves on `main`. If it gets red through you, mending it comes first.
+- Join when `npm run check` and the tests of what you touched are green on your machine, once, on a merge with `main`. Has `main` moved on meanwhile and merges without a clash, then types, `npm run lines` and the tests of what you touched are enough. Push, and run the whole check on that commit. A red there is yours to mend before anything else. **Two exceptions keep the whole check before the push:** what decides about danger, medicines, keys or what leaves the device, and a merge that did clash. The long runs start by themselves on `main`. (The lead, 25 December.)
 - You touched how a sentence is read? Run `node evals/hunt/same-sentences.mts <checkout of main> <yours>` before the push and read the list: every sentence that is answered, filed or rung differently. A list longer than you expected is a finding (proposal 071).
 - What is not ready joins switched off. A clash is settled so that both sides keep what they do; no test is dropped to get through.
 - **Merge the commit that was approved, never the name of a branch,** and look afterwards for what git joined wrongly without a word: `node .claude/skills/joining-branches/meet.mjs look HEAD`.

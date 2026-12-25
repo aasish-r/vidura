@@ -267,3 +267,11 @@ test('the one for later in the evening, or in whose place another was taken, is 
   for (const words of ['Took Metformin after dinner', 'Took Metformin tonight', 'I took Metformin in an hour of waking', 'Took Thyronorm, and took Metformin after dinner']) { const l = await life('20:05', TWO), t = await l.say(words, ...(words.includes('Thyronorm') ? [took('Thyronorm')] : []), took('Metformin')); assert.deepEqual([state(l.doses(), 'Metformin'), t.question], ['done', undefined], `${words}: ${t.line}`); l.e.stop(); }
   const l = await life('20:05', STRENGTHS); await l.say('Thyronorm 50 ki jagah Thyronorm 25 le li', took('Thyronorm 25'), took('Thyronorm 50')); assert.equal(state(l.doses(), 'Thyronorm 50'), 'planned'); l.e.stop();
 });
+test('hours that a reader changed round are asked with both ways, and none moves before the tap (#86, row 6)', async () => {
+  const to = (name: string, time: string) => act('move', name, { time }), next = (l: string[]) => l.filter((x) => x.includes('12-25'));
+  for (const [words, m, t] of [['Move Metformin to 6 am and Thyronorm to 9 pm', '06:00', '21:00'], ['Metformin ko raat 9 baje aur Thyronorm ko subah 6 baje kar do', '21:00', '06:00'], ['Move Metformin to 6 and Thyronorm to 9', '18:00', '09:00']] as const) {
+    const l = await life('06:30', TWO), was = l.doses(), q = await l.say(words, to('Metformin', t), to('Thyronorm', m)); assert.deepEqual(l.doses(), was, words); assert.equal(q.question?.options.length, 3, `${words}: ${q.line} ${q.question?.text}`); assert.match(q.question!.options[0].label, new RegExp(`^Metformin, ${m}; Thyronorm, `)); 
+    await l.tap(q.id, q.question!.options[0].label); assert.ok(next(l.doses()).includes(`Metformin 12-25T${m} planned`), words); l.e.stop();
+  }
+  const right = await life('06:30', TWO), t = await right.say('Move Metformin to 6 am and Thyronorm to 9 pm', to('Metformin', '06:00'), to('Thyronorm', '21:00')); assert.equal(t.question, undefined); assert.deepEqual(next(right.doses()), ['Metformin 12-25T06:00 planned', 'Thyronorm 12-25T21:00 planned']); right.e.stop();
+});

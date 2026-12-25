@@ -560,7 +560,11 @@ async function resolve(read: Reading, said: string, h: Hands, mask: Mask, v: Voi
       if (!d.repeat && !when.day) { d.repeat = 'daily'; dose.repeat = 'daily'; }
       // "Vitamin D3 at eight", and Vitamin D is on record. Which one it is, nobody here can tell: nothing is filed for either, and the question rings at that hour.
       if (drug.like) { behind(thisOrNew(dose, [dose], drug.like, unsaid, v)); continue; }
-      if (often) { behind(howOften([dose], often, h, v)); continue; } if (!atOnce([dose])) { behind(isRight([dose], h, v)); continue; }
+      if (often) { behind(howOften([dose], often, h, v)); continue; } if (!atOnce([dose])) {
+        // "Take Metformin at 8 pm and pay the rent every month": the month stands with the rent. It may be meant for both, so "every day" is a button beside it (#120, 5).
+        const q = isRight([dose], h, v), its = r.acts.some((y) => y !== read0 && y.repeat && !pills.includes(y)) && when.at ? whole.split(/[,;]|(?<!\p{L})(?:and|aur|y|e|et|und)(?!\p{L})/iu).filter((y) => namesOne(y) || saysMedicine(y) || namedIn(y, [{ id: '', name: drug.name }]).length) : [], { daysOf } = await gate(); if (its.length === 1 && hoursSaid(its[0]).length && !daysOf(its[0], h.me.today)) { const { days: _, repeat: __, when: { day: ___, untilDay: ____, week: _____, month: ______, ...at }, ...rest } = dose, daily: Deed = { ...rest, repeat: 'daily', when: at }; q.options.splice(1, 0, { key: 'daily', label: does(h.f.clock(`${h.me.today}T${at.at!}`), daily, h, v), deeds: [daily] }); }
+        behind(q); continue;
+      }
       p.deeds.push(dose);
       if (unsaid && drug.sure) p.everyDay = dose;
       // Two hours of one that is asked about: the "No" is said of both, or the second one would be lost without a word.
@@ -634,6 +638,8 @@ async function resolve(read: Reading, said: string, h: Hands, mask: Mask, v: Voi
       const named = { id: m.id, dose: m.name, what: m.name };
       // "My tablet to the evening": a part of the day is no hour, and which one is asked.
       if (d.do === 'move' && when.part && !when.at) { const q = askTime({ deed: { ...d, ...named, when }, need: 'time' }, h, v); wonder(q.text, q.options, q.pending); continue; }
+      // "Move Metformin to 9": of the morning or of the evening. A reader writes one of the two, and it would ring twelve hours off, so it is asked, as the phone asks when it reads alone. With several moves in one sentence each has its own hour, and the line says them.
+      const nine = d.do === 'move' && m.at && when.at && !soonSaid(when.at, said, h.me.now.slice(11, 16)) && r.acts.filter((y) => y.do === 'move').length === 1 ? hoursSaid(whole).filter((y) => y.includes(when.at!)) : [], goes = nine.length ? hoursSaid(whole.split(/(?<!\p{L})(?:to|wali|vali|वाली|a las|auf|à|às|alle)(?!\p{L}|\p{M})/iu).at(-1)!) : []; if (!goes.some((y) => y.length === 1 && y[0] === when.at) && nine.length && nine.every((y) => y.length > 1)) { const { at: _, ...rest } = when, q = askTime({ deed: { ...d, ...named, picked: true, when: rest }, need: 'time' }, h, v, nine[0]); wonder(q.text, q.options, q.pending); continue; }
       if (d.do === 'move') {
         // Today's dose tomorrow is one left out and one doubled. That is nobody's to arrange but a pharmacist's.
         if (m.daily && (when.week || when.month || (when.day && when.day !== h.me.today))) { p.cannot.push(act('cannot', { what: 'medical', gloss: 'take' })); continue; }

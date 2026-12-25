@@ -131,3 +131,9 @@ test('"Shaam wali Metformin raat 9 baje kar do" and "the 8 o\'clock Metformin": 
   // Two that ring every day: "the 8 o'clock one" is either of them.
   const l = life('10:00', ...TWO()), t = await l.say("Move the 8 o'clock Metformin to 9 pm", move); assert.deepEqual([l.hours(), t.state], [['08:00', '20:00'], 'asking']);
 });
+test('"Move Metformin to 9" is nine in the morning or at night, and is asked whoever read it', async () => {
+  for (const [words, at] of [['Move Metformin to 9', '09:00'], ['Move Metformin to 9', '21:00'], ['Metformin ko 9 baje kar do', '09:00']]) for (const now of ['06:00', '10:00']) {
+    const l = life(now, ...medicine('Metformin', '20:00')), t = await l.say(words, A('move', { what: 'Metformin', time: at })); assert.deepEqual([l.hours(), t.state, t.question?.options.slice(0, 2).map((o) => o.label)], [['20:00'], 'asking', ['09:00', '21:00']], `${words}, ${at} at ${now}: ${t.line}`); await l.tap(t.id, '21:00'); assert.deepEqual(l.hours(), ['21:00']);
+  }
+  for (const words of ['Move Metformin to 9 pm', 'Move Metformin to 21:00', 'Move Metformin to 9 at night']) { const l = life('10:00', ...medicine('Metformin', '20:00')), t = await l.say(words, A('move', { what: 'Metformin', time: '21:00' })); assert.deepEqual([l.hours(), t.question], [['21:00'], undefined], words); }
+});

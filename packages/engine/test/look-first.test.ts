@@ -128,3 +128,29 @@ test('whatever is asked first, about today, about years ago, or in a search, the
   }
   assert.ok(found >= 1 && answers >= 4, `${found} searches and ${answers} questions found something`); whole.stop();
 });
+test('what was said goes first: the sentence that waited is answered before the pages are drawn anew, and they are drawn once for it', async (t) => {
+  const { port1, port2 } = new MessageChannel(), s = serve(port2 as unknown as Port), client = connect(port1 as unknown as Port); t.after(() => { port1.close(); port2.close(); });
+  const e = createEngine({ ...options(NOW, 'meera'), sql: kept(longLife(3000)) }), order: string[] = [], days: string[] = [], draws = e.watch.bind(e), says = e.say.bind(e);
+  e.watch = ((...x: Parameters<typeof draws>) => { order.push('page'); return draws(...x); }) as typeof draws; e.say = ((...x: Parameters<typeof says>) => { order.push('sentence'); return says(...x); }) as typeof says;
+  client.watch('day', { day: TODAY }, (v) => { days.push(canon(v)); }); const said = client.say('Dentist today at 9 pm'); await new Promise((r) => { setTimeout(r, 30); }); s.attach(e); assert.equal((await said).state, 'done');
+  assert.deepEqual(order, ['sentence', 'page']); assert.deepEqual(days.map((d) => d.includes('Dentist')), [true], 'the day comes once, and the sentence stands on it'); e.stop();
+});
+test('while a model reads, the pages show at once what stands already', async () => {
+  let answer = () => {}, asked = false, made = 0; const e = createEngine({ ...options(NOW, 'meera'), sql: kept(longLife(100)), about: () => { made++; return {}; }, relay: () => new Promise((yes) => { asked = true; answer = () => { yes({ ok: false, why: 'late' }); }; }) }); await e.run({ do: 'connect', source: 'model', on: true });
+  e.status(() => {}); await e.idle(); await new Promise((r) => { setTimeout(r, 20); }); const before = made, said = e.say('Paid 600 for dinner with Asha'); for (let i = 0; i < 300 && !asked; i++) await new Promise((r) => { setTimeout(r, 5); }); assert.ok(asked);
+  await new Promise((r) => { setTimeout(r, 200); }); assert.ok(made > before, 'drawn while it is being read, and not only after the longest wait'); answer(); await said; await e.idle(); e.stop();
+});
+test('whether there is a vault is asked of the disk once, and again only when it was written there', async () => {
+  const sql = kept(longLife(100)), all = sql.all.bind(sql); let asked = 0; sql.all = ((q: string, args?: unknown[]) => { if (q.includes('sync_slot')) asked++; return all(q, args); }) as typeof sql.all;
+  const joins = { base: 'https://app.example', host: 'app.example', name: 'Laptop', seeds: { load: async () => null, save: async () => {} }, transport: async () => { throw new Error('offline'); } } as never, e = createEngine({ ...options(NOW, 'meera'), sql, joins });
+  e.status(() => {}); await e.idle(); await e.once('day', { day: TODAY }); const once = asked; assert.ok(once > 0); for (let i = 0; i < 20; i++) await e.once('day', { day: TODAY }); assert.equal(asked, once);
+  e.change(() => {}, () => [{ sql: 'CREATE TABLE IF NOT EXISTS sync_slot (name TEXT PRIMARY KEY, body BLOB NOT NULL) WITHOUT ROWID' }]); await e.once('day', { day: TODAY }); assert.ok(asked > once, 'what was written is seen at the next look'); e.stop();
+});
+test('the rules for tablets wait until somebody was answered, and then they come', async () => {
+  const order: string[] = [], real = await import('../src/reading.ts'), store = new Store('aaaa', () => NOW * 1000), sql = kept(store), e0 = createEngine({ ...options(NOW, 'me'), sql }); await e0.say('BP tablet every day at 9 am'); await e0.idle(); e0.stop();
+  const e = createEngine({ ...options(NOW, 'me'), sql, shown: new Promise<void>(() => {}), reading: async () => ({ ...real, warm: async () => { order.push('tablets'); } }) }); await e.say('Lunch 400').then(() => { order.push('answer'); }); await e.idle(); await new Promise((r) => { setTimeout(r, 20); }); assert.deepEqual(order, ['answer', 'tablets']); e.stop();
+});
+test('a record of which only the stamps are left keeps its own name', () => {
+  const sql = kept(longLife(50)), [one, two] = sql.all<{ id: string }>('SELECT id FROM rec LIMIT 2'); for (const { id } of [one, two]) sql.run('UPDATE rec SET body = NULL WHERE id = ?', [id]);
+  const { store } = load(sql, () => 1, () => 'b'); for (const { id } of [one, two]) { assert.equal(store.recs.has(id), false); assert.ok(store.regs.get(id), id); }
+});

@@ -284,7 +284,9 @@ export function createEngine(given: Options): Host {
   const hasVault = (): boolean => (vault ? !!vault.account.vault : hasSlot('vault'));
   /** May words leave for a model? The person says so once, and nothing goes before that, whoever asks: every job passes here. */
   const model = (): 'alone' | 'ask' | 'yes' | 'no' => { if (!way || (o.reach ?? reached)() === false) return 'alone'; const t = life.store.find(CONSENT); return !t ? 'ask' : t.state === 'open' ? 'yes' : 'no'; };
-  const relay: Relay = async (job, input, leaves) => { const m = model(); if (m === 'yes') { asking++; if (soon !== undefined) { clearTimeout(soon); soon = setTimeout(drawAll, 0); } try { return await way!(job, input, leaves); } finally { asking--; } } return { ok: false, why: m === 'ask' ? 'unasked' : m }; };
+  const gated: Relay = async (job, input, leaves) => { const m = model(); return m === 'yes' ? way!(job, input, leaves) : { ok: false, why: m === 'ask' ? 'unasked' : m }; };
+  /** While a model reads, a sentence waits for something itself, and the pages are drawn. */
+  const relay: Relay = async (job, input, leaves) => { if (model() !== 'yes') return gated(job, input, leaves); asking++; if (soon !== undefined) { clearTimeout(soon); soon = setTimeout(drawAll, 0); } try { return await gated(job, input, leaves); } finally { asking--; } };
   // ---- how Vidura is used: one answer a week, after a yes that was said on this device
   let counting: Counting | undefined;
   const send = o.send ?? o.joins?.send, readCounting = (): Counting => counting ??= (o.sql && kept<Counting>(o.sql, 'counting')) ?? nothing(), writeCounting = (k: Counting) => { o.sql?.transaction([keep('counting', k)]); counting = k; refresh(); };
@@ -524,7 +526,7 @@ export function createEngine(given: Options): Host {
       if (!text.trim()) return { id, said: '', at: '', state: 'kept', became: [] };
       // A page of a bad moment that was left is shown to nobody, so nothing is said on it any more, although its address may stand there for a moment (#122).
       const left = here?.to === 'turn' && !onShow.has(here.id) && hushed(life.store.get(here.id));
-      const p = read().then(({ turns }) => turns.say(text, left ? undefined : here, onStep, id)).then(async (t) => { if (t.apart) onShow.add(t.id); return await beside.said(t) ? answer(ctx(), 'turn', { id }) as Turn : t; }); said.add(p); talking++; try { return await p; } finally { said.delete(p); talking--; drawn(); if (!talking && warmed) { const w = warmed; warmed = undefined; later(() => { void w(); }); } }
+      const p = read().then(({ turns }) => turns.say(text, left ? undefined : here, onStep, id)).then(async (t) => { if (t.apart) onShow.add(t.id); return await beside.said(t) ? answer(ctx(), 'turn', { id }) as Turn : t; }); said.add(p); talking++; try { return await p; } finally { said.delete(p); talking--; drawn(); if (!talking && warmed) { const w = warmed; warmed = undefined; setTimeout(() => { if (!over) void w(); }, 0); } }
     },
     status: (draw, failed) => watching(status, draw as never, failed),
   };

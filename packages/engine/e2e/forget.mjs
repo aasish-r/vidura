@@ -13,7 +13,7 @@ const until = async (page, f, what, ms = 20_000) => { try { await page.waitForFu
 const ready = (p) => until(p, () => window.now?.ready === true, 'never became ready');
 const front = async (p) => { await p.bringToFront(); await p.evaluate(() => window.dispatchEvent(new Event('focus'))); await ready(p); };
 /** Not waited for: what is asked in a page may outlive this line. */
-const forget = (p) => p.evaluate(() => { window.answer = undefined; window.engine.run({ do: 'forgetEverything', sure: true }).then((d) => { window.answer = d; }, (e) => { window.answer = { ok: false, line: e.message }; }); });
+const forget = (p) => p.evaluate(() => { window.answer = undefined; window.engine.run({ do: 'forgetEverything', sure: true }).then(() => window.engine.run({ do: 'forgetEverything', sure: true, again: true })).then((d) => { window.answer = d; }, (e) => { window.answer = { ok: false, line: e.message }; }); });
 const answered = (p) => until(p, () => window.answer?.ok === true, 'no "gone"');
 const ended = (p, what = 'a window does not say that all is gone') => until(p, () => /^Gone/.test(window.ended ?? ''), what);
 

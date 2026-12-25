@@ -1,4 +1,4 @@
-export { Account, type Asked, Copied, Declined, Forgotten, type Heard, type HolderLine, KeyLost, LinkFailed, Refused, Removed, SaidNo, type Seeds, type Setup, Shut, Unopenable } from './account.ts';
+export { Account, type Asked, Copied, Declined, Forgotten, type Heard, type HolderLine, type LockFor, type Open, KeyLost, LinkFailed, Refused, Removed, SaidNo, type Seeds, type Setup, Shut, Unopenable } from './account.ts';
 export { decode, encode } from './cbor.ts';
 export { httpTransport } from './http.ts';
 export { type Clockwork, Loop, type State, type Status } from './loop.ts';

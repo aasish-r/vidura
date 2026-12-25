@@ -22,6 +22,10 @@ async function onPhone(page: Page) {
 
 // ---- the say bar ----
 
+test('the round button is a button whatever it does, and never a switch: iOS keeps calling it what it once was', async ({ page }) => {
+  await day(page); const round = page.locator('.speak'), plain = async (name: string) => { await expect(round).toHaveAccessibleName(name); await expect(round).toHaveRole('button'); await expect(round).not.toHaveAttribute('aria-pressed'); };
+  await plain('Speak'); await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill('Buy a ladder'); await plain('Send'); await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill(''); await plain('Speak');
+});
 test('words spoken, shared and tapped go under half a sentence, and the last words that were heard are sent with it, once', async ({ page }) => {
   const went = await onPhone(page);
   await bar(page).fill('Call the plumber');
@@ -39,8 +43,10 @@ test('words spoken, shared and tapped go under half a sentence, and the last wor
   expect([...went.said.values()]).toEqual(['Lunch 400', whole]);
 });
 
-test('on the phone "Give me everything" goes where the person says, and what did not get there is said', async ({ page }) => {
+test('on the phone "Give me everything" goes where the person says, and what did not get there is said', async ({ page, browserName }) => {
   await onPhone(page); await tell(page, 'Give me everything'); const save = button(page, 'Save the page to read'), says = page.locator('.leaving .second');
+  // Its own lock first. Closed, no sheet opens and nothing is saved. This WebKit is a private window: it has no place for keys, and nothing to ask.
+  if (browserName !== 'webkit') { await shell(page, (s) => { s.own = 'no'; }); await save.click(); await expect(page.getByText('This needs your lock.').first()).toBeVisible(); expect(await shell(page, (s) => [Object.keys(s.saved).length, ...s.why])).toEqual([0, 'take']); await shell(page, (s) => { s.own = 'yes'; }); }
   await shell(page, (s) => { s.sheet = 'closed'; }); await save.click(); await page.waitForTimeout(300); await expect(says).toHaveCount(0); expect(await shell(page, (s) => Object.keys(s.saved))).toEqual([]);
   await shell(page, (s) => { s.sheet = 'full'; }); await save.click(); await expect(says).toHaveText('There is no room for it there. Nothing was saved.'); expect(await shell(page, (s) => Object.keys(s.saved))).toEqual([]);
   await shell(page, (s) => { s.sheet = 'saves'; }); await save.click(); await expect(says).toHaveText('Saved where you chose.');
@@ -147,7 +153,7 @@ for (const seed of [1, 2, 3, 4, 5, 6]) {
     const does: Record<(typeof often)[number], () => Promise<void>> = {
       async type() { const w = word(); await bar(page).focus(); await bar(page).evaluate((t: HTMLTextAreaElement) => t.setSelectionRange(t.value.length, t.value.length)); await page.keyboard.type(` ${w}`); given.add(w); },
       async speak() { await shell(page, (s) => s.tile()); await page.waitForTimeout(60); },
-      async hear() { const w = word(); if (!await page.locator('.speak[aria-pressed=true]').count()) await does.speak(); if (await page.evaluate((w) => (globalThis as unknown as { shell: Shell }).shell.hear(w), w)) { given.add(w); heard++; } },
+      async hear() { const w = word(); if (!await page.locator('.speak[aria-label="Stop listening"]').count()) await does.speak(); if (await page.evaluate((w) => (globalThis as unknown as { shell: Shell }).shell.hear(w), w)) { given.add(w); heard++; } },
       async stop() { const b = button(page, 'Stop listening'); if (await b.isVisible()) await b.click({ timeout: 1000 }).catch(() => {}); },
       async share() { const w = word(); await page.evaluate((w) => (globalThis as unknown as { shell: Shell }).shell.share(w, `shared ${w}`), w); given.add(w); },
       async example() { await bar(page).focus(); const e = page.locator('.examples button, .sheet li button').first(); if (await e.isVisible()) await e.click({ timeout: 1000 }).catch(() => {}); },

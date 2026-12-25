@@ -4,7 +4,7 @@ import '../src/pdf-thread.ts';
 import * as fc from 'fast-check';
 import { balance, haveOwe, spending, Store, wrong, type Happening, type Rec, type Thing } from '@vidura/core';
 import { meera, pay, rs, T, H } from '@vidura/core/demo';
-import { doubt, explain, packs, propose, readPaper, repeats, commitTo, share, teach, type Filing, type Known, type Paper } from '../src/index.ts';
+import { doubt, explain, packs, propose, readPaper, repeats, commitTo, share, teach, type Filing, type PaperKnown as Known, type Paper } from '../src/index.ts';
 import { accountPdf, appPdf, cardPdf, type Account, type Tx } from './make/banks.ts';
 import { month, SECRETS } from './make/month.ts';
 

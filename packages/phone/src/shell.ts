@@ -60,7 +60,7 @@ export function shellPhone(host: string, bridge: Bridge = (globalThis as unknown
   const keys: Keys = {
     async load(which) { const { seed } = await call<{ seed?: string }>('Keys', 'load', { which }).catch(closed); return seed ? unb64(seed) : null; },
     save: (which, seed) => call('Keys', 'save', { which, seed: b64url(seed) }).catch(closed),
-    async prove() { const { lock } = await call<{ lock?: string }>('Keys', 'prove').catch(() => ({ lock: 'no' })); return lock === 'yes' || lock === 'none' ? lock : 'no'; },
+    async prove(why = 'ways') { const { lock } = await call<{ lock?: string }>('Keys', 'prove', { why }).catch(() => ({ lock: 'no' })); return lock === 'yes' || lock === 'none' ? lock : 'no'; },
     canSeal: async () => (await call<{ leave: Leave }>('Keys', 'canSeal')).leave,
   };
 

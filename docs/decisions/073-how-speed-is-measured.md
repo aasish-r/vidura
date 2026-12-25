@@ -52,6 +52,14 @@ The reason we believe: these machines have no graphics card, and the drawing lib
 
 **On `main` the plain limits count, and the strict way counts for the commit that goes online, since 25 December** (the lead's yes to the keeper). "Before `main`, both ways" was made when `main` was the last step. Now everybody joins there. One and the same app took 1,711 ms on one machine and 2,615 on the next, 2,483 and 3,289 for a fair one, so every few joins would have been red by chance. No number changed, and the figure for a fair machine is printed as before. Before going online the lead starts `web.yml` with `strict`: there each limit is taken for a fair machine, both ways. What is not green there is measured on two more machines, and the middle of the three counts. Held by: `apps/web/test/judge.test.ts` "the middle of three machines counts".
 
+**The sentence said as the day appears became a fifth faster, 25 December.** Over ten runs of `main` its middle was 2,976 ms on a fair machine, so every third run was red. Both versions there and back on one machine, fifteen openings each: 4,311 ms before and 3,452 after; on GitHub 2,436 and 2,499 for a fair machine. The limit stays at 3,000. It is all work and hardly any waiting, so fetching the rules earlier gained nothing by itself. What helped was doing less until the answer is there:
+
+- The sentence goes before the pages, and they are drawn once for it. They were drawn at the attaching, in the middle and at the end.
+- What this sentence does not need comes a second after the answer: the rules for tablets, the other pages, the practice. The rules for a model's answer come only where a model may be asked. That second is also why the next sentence no longer runs into this work.
+- The records are read and checked with less work: a record names itself, days and hours that were right once are not taken apart again, a record is asked what it has and not what it has not, and only names with several records have a set. Whether there is a vault is asked of the disk once.
+
+Tried and thrown away: remembering what each long rule said of the same words (nothing measurable), and letting others in through the browser's own `yield` (the rules then came only after all the reading). Not tried: reading the stamps of the records later, about 6 % more, because the merging of devices hangs on them. Held by: `packages/engine/test/look-first.test.ts` "what was said goes first".
+
 ## What we weighed
 
 1. **One limit over everything, as before.** Honest, and red at random for a reason that is not in the app. A test that is red at random hides the day it is red for a reason.

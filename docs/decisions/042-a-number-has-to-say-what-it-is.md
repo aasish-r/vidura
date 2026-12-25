@@ -67,3 +67,32 @@ All sets are practice by now. Only a new writer can say what the figure is worth
 **Weighed and left out:** a place under Sealed for such a number. There is one place for each kind, and an account number that was said is as often somebody else's. **A shortened reference** that a bank prints (`XX1234`) is not asked about: it is made to be written down.
 
 **What would change our mind:** more than one ordinary sentence in fifty asked about in real use. Then a number that stands in the name of a task is filed first and asked about never, and only the long ones are left out.
+
+## Turned round once more: one way out beside the word for a secret
+
+22 December 2026, by the lead's decision. Where a sentence names a PIN, a password, a one-time code or the number of a card, **every word that is not on one short list counts as the secret** (`packages/assistant/src/unread.ts`). The list is written for this one place: forgot, change, my, is, the bank, a weekday. The sentence stops, nothing of it leaves, the words are kept with the secret blanked out, and the person is asked to say it again without it.
+
+- **Why no table:** number words have holes in every language, a pair such as forty-eight is one word in most languages of India, and a password is made of ordinary words. So no older list of ordinary words has a say here.
+- **"Code" alone** is too wide ("fix my code"). It names a secret beside a door, a card or a bank, when it is told what it is, or with two number words side by side.
+- **A small word that is a number elsewhere** ("do", "na") counts as one beside something that is on no list.
+- **What it costs, counted:** of 73 older sentences that only mention a secret, 48 stop now; of 64 new ones, 48. Among all 1,381 ordinary ones that is 48, and in the misuse sets 14 more of 847. The reading sets lose nothing.
+- **What it holds:** 4,968 secrets in 118 languages with a third of the number words made unreadable, in five random draws: all wholly caught. With every number word unreadable, two keep one word each and none leaves.
+- **Weighed:** letting a sentence go on when only one word is unknown, or when a comma begins a new thought. Either makes it cheaper, and either is a second way out.
+
+### Two degrees, one question
+
+22 December 2026, by the lead, because of what the rule cost. **Certain** is what is told ("is", ":", "=" and a value right behind it), four digits that can be read in figures or in number words of the table, and every shape from before: it stops as above, and no answer opens it. **Not certain** is everything else that is on no short list. Then nothing is sent and nothing is written into a record, and the person is asked once, with the words in question marked: "Is there a secret in this?"
+
+- **"No, go on"** reads this one sentence as any other. It is not learned. It counts only as a touch, and only while the words are in sight; it covers only words that stood there; and what is certain stays shut.
+- **"Yes"** does what a certain secret does. The code of a door or a locker goes under Sealed. For a card's PIN, a password or a one-time code the button says "Yes, leave it out", because those are kept nowhere (packages/engine/src/lines.ts, `SEALS`).
+- **Until then** the sentence lies in this device's locked database and in no record. It is not copied, searched, exported or named in a notice. After five minutes, or when the app was closed, it opens only with the lock that opens what is sealed. A device without such a lock shows it on a tap.
+- **Counted:** 55 of 2,162 ordinary sentences are asked about, and 2 stop, both with a real code in them. `evals/unread/asked.json` holds the number: it may fall and not rise. `floor.json` is back where it was, because a question is no refusal.
+
+### A break parts nothing
+
+22 December 2026, by the lead, after a review: a secret is one whether it stands on one line or on two. Every guard looks at **one plain form** (`plainForm` in packages/assistant/src/plain.ts). Every line break, tab, wide or thin space and any run of them is one ordinary space there, what nobody sees is left out, and the place is counted back into what was typed. Only a finished request keeps its lines, because there a line is a field. Danger, misuse and advice are looked for in both forms, so that a wish in a list is still found by its line.
+
+- **What it costs:** in a pasted list the lines after "change the wifi password" are asked about with it.
+- **"I do not keep those"** is said only after the record was read again and holds nothing of it. Otherwise the whole sentence is blanked, and if even that did not help, the line says that a part may still stand there.
+- **While a sentence waits,** another one with one of its marked words waits too, small words apart. It is asked about more often then, and only as long as the first is open.
+- **Proof:** `evals/unread/parted.mjs`: every sentence of the used sets with its spaces turned into breaks is answered as on one line.

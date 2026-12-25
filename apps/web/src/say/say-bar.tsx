@@ -144,7 +144,8 @@ export function SayBar() {
             onInput={(e) => { write(e.currentTarget.value); rested(e.isComposing); }} onCompositionEnd={() => rested(false)} onBlur={() => settle()} onFocus={() => { if (!calm.current) cover(); }} onClick={cover} onKeyDown={keys} />
           {text && !hearing.value
             ? <button type="submit" class="speak" aria-label={COPY.send}><SendIcon /></button>
-            : <button type="button" class="speak" aria-label={hearing.value ? COPY.stop : COPY.speak} aria-pressed={hearing.value} onClick={speak}>{hearing.value ? <StopIcon /> : <MicIcon />}</button>}
+            // No aria-pressed: the name says already which of the two it is. And the button that sends is this same one with another name, which iOS then went on calling a switch: "Send, off".
+            : <button type="button" class="speak" aria-label={hearing.value ? COPY.stop : COPY.speak} onClick={speak}>{hearing.value ? <StopIcon /> : <MicIcon />}</button>}
         </form>
       </search>
     </>

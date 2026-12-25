@@ -113,7 +113,7 @@ export const MUTANTS: Mutant[] = [
   // ---- a browser, which cannot keep a key behind a fingerprint ----
   m('account', ACCOUNT, 'a sealed value under a newer key is opened after asking for the key', 'if (!(e instanceof NewerKey) || !this.#vault) throw e;', 'throw e;'),
   m('account', ACCOUNT, 'a new vault is not begun over one whose key has gone', "if (s.store.slot('vault')) throw new KeyLost('no key');", ''),
-  m('account', ACCOUNT, 'what was touched is forgotten after use', 'shut(): void { this.#opener = null; this.#proof = null; this.#sealer = null; }', 'shut(): void { }'),
+  m('account', ACCOUNT, 'what was touched is forgotten after use', 'this.#opener = null; this.#proof = null; this.#sealer = null; return open;', 'return open;'),
 
   // ---- a token alone reads, and a key does the rest ----
   m('asked', MEMORY, 'whoever stole a token writes, deletes and spends nothing', "return { no: 'proof' };\n      return await this.#inside", ";\n      return await this.#inside"),
@@ -189,7 +189,7 @@ export const MUTANTS: Mutant[] = [
   // ---- the sealed ring ----
   m('account', ACCOUNT, 'the sealed values change keys with the vault', "if (s) await s.takeOut([...s.ring.members.keys()].filter((id) => !v.ring.members.has(ownerId(id))));", ''),
   m('account', ACCOUNT, 'nothing is sealed while a browser still has a key to it', 'if (write) await s.takeOut([...s.ring.members.keys()].filter(isBare));', ''),
-  m('account', ACCOUNT, "a browser's own key never opens a sealed value", 'if (this.#s.seeds.drop && !this.#opener) throw new Shut();', ''),
+  m('account', ACCOUNT, "a browser's own key never opens a sealed value", 'if (this.#s.seeds.drop && !open.opener) throw new Shut();', ''),
   m('account', ACCOUNT, 'a browser that is linked gets no key to them', '|| !sealed || isBare(entry.id)) return;', '|| !sealed) return;'),
   m('account', ACCOUNT, 'nor one that comes in by itself', 'if (!x || this.#s.seeds.drop) return;', 'if (!x) return;'),
   m('account', ACCOUNT, 'a new way in does not wait for a lock that has gone', "if (said === 'yes') return new Leave(); none", 'none'),

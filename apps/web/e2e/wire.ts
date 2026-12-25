@@ -14,13 +14,14 @@ export async function wire(page: Page, played: Played = {}): Promise<Went> {
     const tell = (m: object) => { void (globalThis as unknown as { went: (m: object) => Promise<void> }).went(m); };
     const viewOf = new Map<number, string>();
     globalThis.Worker = class extends Worker {
-      private hear?: (e: MessageEvent) => void;
+      /** The page listens in two places, and each hears a message once. */
+      private hearers: ((e: MessageEvent) => void)[] = [];
       override addEventListener(kind: string, f: EventListenerOrEventListenerObject) {
         if (kind !== 'message') { super.addEventListener(kind, f); return; }
-        this.hear = f as (e: MessageEvent) => void;
+        const hear = f as (e: MessageEvent) => void; this.hearers.push(hear);
         super.addEventListener('message', (e) => {
           const m = (e as MessageEvent).data as { k: string; n: number; out?: object }, over = m.k === 'draw' && played.views?.[viewOf.get(m.n) ?? ''];
-          this.hear!(over ? { data: { ...m, out: { ...m.out, ...over } } } as MessageEvent : e as MessageEvent);
+          hear(over ? { data: { ...m, out: { ...m.out, ...over } } } as MessageEvent : e as MessageEvent);
         });
       }
       override postMessage(m: { k: string; n: number; view?: string; id?: string; text?: string; c?: { do: string }; s?: { step: string } }) {
@@ -29,7 +30,7 @@ export async function wire(page: Page, played: Played = {}): Promise<Went> {
         if (m.k === 'run') tell({ run: m.c!.do });
         const out = m.k === 'run' ? played.run?.[m.c!.do] : m.k === 'keys' ? played.keys?.[m.s!.step] : undefined;
         if (out === 'never') return;
-        if (out) setTimeout(() => this.hear!({ data: { k: 'back', n: m.n, out } } as MessageEvent), 20); else super.postMessage(m);
+        if (out) setTimeout(() => { for (const hear of this.hearers) hear({ data: { k: 'back', n: m.n, out } } as MessageEvent); }, 20); else super.postMessage(m);
       }
     } as typeof Worker;
   }, played);
@@ -39,29 +40,29 @@ export async function wire(page: Page, played: Played = {}): Promise<Went> {
 /** The phone's shell, as far as the page can tell: a tile to speak from, an inbox for shared words, a recogniser. */
 export interface Shell { share(id: string, text: string): void; waiting(): number; tile(): void; hear(words: string): boolean; late(words: string): void; last?: string;
   /** What the phone's sheet for a file does, and what lies there afterwards. */
-  sheet: 'saves' | 'closed' | 'full' | 'slow'; saved: Record<string, number>; tileAsked: number; tileSays: 'added' | 'no';
+  sheet: 'saves' | 'closed' | 'full' | 'slow'; saved: Record<string, number>; tileAsked: number; tileSays: 'added' | 'no'; /** The phone's own lock: opened, closed again, or none is set up. What it was asked for stands in `why`. */ own: 'yes' | 'no' | 'none'; why: string[];
   /** What the phone says when it is asked for leave to ring. Absent: it was given long ago. */
   ringSays?: 'yes' | 'no' }
 export const playShell = (page: Page) => page.addInitScript(() => {
   const box = () => JSON.parse(localStorage.getItem('inbox') ?? '[]') as string[], put = (f: string[]) => localStorage.setItem('inbox', JSON.stringify(f));
   const listeners: ((n: object) => void)[] = [], nudge = (n: object) => { for (const f of listeners) f(n); }; let back: ((d: object) => void) | undefined, latest = back, heard = '';
-  const listening = () => !!document.querySelector('.speak[aria-pressed=true]');
+  const listening = () => !!document.querySelector('.speak[aria-label="Stop listening"]');
   let open = '', size = 0, asked = false;
   const shell: Shell = {
-    sheet: 'saves', saved: {}, tileAsked: 0, tileSays: 'added',
+    sheet: 'saves', saved: {}, tileAsked: 0, tileSays: 'added', own: 'none', why: [],
     share(id, text) { put([...box(), JSON.stringify({ id, at: Date.now(), source: 'share', kind: 'text', body: { text } })]); nudge({ is: 'facts' }); },
     waiting: () => box().length,
     tile() { nudge({ is: 'opened', opened: { by: 'listen' } }); },
     hear(words) { if (!back || !listening()) return false; heard = `${heard} ${words}`.trim(); back({ words: heard, final: false }); return true; },
     late(words) { latest?.({ words, final: true }); },                      // whether or not anybody still wants to hear it
   };
-  const calls: Record<string, (o: { ids?: string[]; name?: string; data?: string }) => unknown> = {
+  const calls: Record<string, (o: { ids?: string[]; name?: string; data?: string; why?: string }) => unknown> = {
     'Save.open': (o) => { open = o.name!; size = 0; return { open: shell.sheet !== 'closed' }; }, 'Save.close': () => { shell.saved[open] = size; return {}; }, 'Save.drop': () => { delete shell.saved[open]; return { gone: true }; },
     'Save.write': async (o) => { while (shell.sheet === 'slow') await new Promise((go) => { setTimeout(go, 50); }); if (shell.sheet === 'full') throw Object.assign(new Error('full'), { code: 'full' }); size += atob(o.data!.replace(/-/g, '+').replace(/_/g, '/')).length; return {}; },
     'Shell.tile': () => ({ tile: 'ask' }), 'Shell.offerTile': () => { shell.tileAsked++; return { tile: shell.tileSays }; },
     'Shell.start': () => ({ opened: { by: 'person' }, facts: box().length, database: 'A'.repeat(43) }),
     'Inbox.take': () => ({ facts: box() }), 'Inbox.done': (o) => put(box().filter((f) => !o.ids!.includes((JSON.parse(f) as { id: string }).id))),
-    'Keys.load': () => ({}), 'Keys.canSeal': () => ({ leave: 'cannot' }), 'Reminders.leave': () => ({ ring: shell.ringSays && !asked ? 'ask' : shell.ringSays ?? 'yes', exact: true }), 'Reminders.ask': () => { asked = true; return { ring: shell.ringSays ?? 'yes', exact: true }; }, 'Sources.read': () => ({ raw: '{}' }),
+    'Keys.prove': (o) => { shell.why.push(o.why!); return { lock: shell.own }; }, 'Keys.load': () => ({}), 'Keys.canSeal': () => ({ leave: 'cannot' }), 'Reminders.leave': () => ({ ring: shell.ringSays && !asked ? 'ask' : shell.ringSays ?? 'yes', exact: true }), 'Reminders.ask': () => { asked = true; return { ring: shell.ringSays ?? 'yes', exact: true }; }, 'Sources.read': () => ({ raw: '{}' }),
     // The last words come a moment after it was told to stop, and then that it has stopped.
     'Speech.stop': () => { const mine = back; setTimeout(() => { mine?.({ words: `${heard}${shell.last ? ` ${shell.last}` : ''}`, final: true }); mine?.({ ended: '' }); if (back === mine) back = undefined; }, 40); },
   };

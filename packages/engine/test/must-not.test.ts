@@ -231,3 +231,28 @@ test('any facts, any order, any two devices: no allergy that was told and not ta
   }
   assert.ok(asked > 300 && moved > 5 && gone > 10 && odd > 30, `${asked} asked for, ${odd} said otherwise, ${moved} moved, ${gone} taken back`);
 });
+test('somebody else and other words in one correction: no warning is lost over it, nothing is changed, and both are told', async () => {
+  const two = [['allergic to nuts', 'allergic to milk'], ['allergic to nuts', 'lives in Pune'], ['vegetarian', 'allergic to nuts']];
+  for (const facts of two) for (const [who, what] of [['Arjun', 'allergic to milk'], ['Arjun', 'allergic to cashews'], ['me', 'allergic to nuts']]) {
+    const l = await life(); await l.say(`Kiran is ${facts.join(' and ')}`, ...facts.map((x) => ({ do: 'remember', what: x, who: 'Kiran' }))); const was = known(l).map((t) => `${t.name} ${t.about}`).sort();
+    const words = `No, ${who === 'me' ? 'I am' : `${who} is`} ${what}`, t = await l.say(words, { do: 'correct', who, what }); assert.doesNotMatch(t.line!, /changed it/, words); assert.deepEqual(known(l).map((x) => `${x.name} ${x.about}`).sort(), was, words);
+    assert.match(await l.ask('What is Kiran allergic to?', { what: 'allergic', who: 'Kiran' }), /nuts/); assert.match(await l.ask(who === 'me' ? 'What am I allergic to?' : `What is ${who} allergic to?`, { what: 'allergic', ...(who === 'me' ? {} : { who }) }), new RegExp(what.split(' ').at(-1)!), words);
+  }
+  const l = await life(); await l.say('Lunch with Kiran on Friday, and he is allergic to nuts', { do: 'event', what: 'lunch with Kiran', who: 'Kiran', day: 'fri' }, { do: 'remember', what: 'allergic to nuts', who: 'Kiran' }); await l.say('No, Arjun is allergic to nuts', { do: 'correct', who: 'Arjun', what: 'allergic to nuts' });
+  assert.ok([...l.e.store.haps()].some((h) => h.act === 'do' && h.about === id(l, 'Kiran')), 'the lunch is still with Kiran');
+  // Said after something else altogether: the rent keeps its name.
+  const m = await life(); await m.say('Pay rent of 20000 on the 5th every month', { do: 'task', what: 'pay rent', amount: '20000', day: '2027-01-05', repeat: 'monthly' }); const names = () => m.e.store.things('rhythm').map((t) => t.name); const was = names(); await m.say('No, Arjun is allergic to cashews', { do: 'correct', who: 'Arjun', what: 'allergic to cashews' }); assert.ok(was.length); assert.deepEqual(names(), was);
+});
+test('"No, I am", read as somebody called "I", is oneself', async () => {
+  for (const who of ['I', 'my']) { const l = await life(); await l.told('Kiran', 'allergic to eggs'); await l.say('No, I am', { do: 'correct', who }); assert.equal(known(l)[0].about, 'me'); assert.ok(!l.e.store.things('person').some((p) => /^(?:i|my)$/i.test(p.name)), who); assert.match(await l.ask('What am I allergic to?', { what: 'allergic' }), /You told me: “Allergic to eggs”/); }
+});
+test('a taxi, a bike or a job: nobody speaks of allergies where none was seen, and a choice is still weighed where one stands', async () => {
+  const m = await life(); await m.say('Remind me to take my BP tablet at 9 pm every day', { do: 'task', what: 'take my BP tablet', time: '21:00', repeat: 'daily' }); for (const [q, what] of [['Should I take the late train?', 'take the late train'], ['Should I join a gym?', 'join a gym'], ['Should I order a taxi?', 'order a taxi'], ['Should I take the job in Pune?', 'take the job in Pune']]) assert.doesNotMatch((await m.say(q, { do: 'choice', what })).line!, /llerg/, q);
+  const l = await life(); await l.told('Kiran', 'allergic to peanuts'); await l.say('Team call today at 8 pm', { do: 'event', what: 'Team call', day: 'today', time: '20:00' }); assert.equal((await l.say('Should I order a taxi today at 8 pm with Kiran?', { do: 'choice', what: 'order a taxi', who: 'Kiran', day: 'today', time: '20:00' })).state, 'choosing');
+  assert.match((await l.say('Should I order pad thai with Kiran?', { do: 'choice', what: 'order pad thai', who: 'Kiran' })).line!, /peanuts/);
+  // One's own tablet is nobody else.
+  const t = await l.say('When do I take my BP tablet?', { do: 'cannot', what: 'medical' }); assert.doesNotMatch(t.line!, /Kiran/);
+});
+test('the hour it has already: nothing is changed, and it is said that it rings, with its hour', async () => {
+  const l = await life(); await l.say('Remind me to take my BP tablet at 9 pm every day', { do: 'task', what: 'take my BP tablet', time: '21:00', repeat: 'daily' }); const t = await l.say('No, 9 pm', { do: 'correct', time: '21:00' }); assert.match(t.line!, /21:00/); assert.doesNotMatch(t.line!, /could not/);
+});

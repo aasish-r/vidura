@@ -675,7 +675,7 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
     // Two people it could be, and it matters who: money, or a fact about somebody. For the rest the words are enough, and nobody is tied to them.
     if (d.do === 'correct' && d.who && BARE.test(d.what.trim())) d.what = '';
     // "No, that is me": it is about the person who speaks, and "me" is no new word for it.
-    if (d.do === 'correct' && (ITSELF.test(d.what.trim()) || (d.who && !d.what && ITSELF.test(d.who.name)))) { d.what = ''; d.who = { name: '', self: true }; }
+    if (d.do === 'correct' && (ITSELF.test(d.what.trim()) || (d.who && !d.what && (ITSELF.test(d.who.name) || /^(?:i|my)$/i.test(d.who.name.trim()))))) { d.what = ''; d.who = { name: '', self: true }; }
     if (named.length > 1 && WHOSE.has(d.do)) { wonder(named.length === 2 ? say('whoOfTwo', { a: tame(named[0].name), b: tame(named[1].name) }, plainVoice(v)) : say('whoWasIt', {}, v), named.slice(0, 5).map((x, i) => ({ key: `o${i + 1}`, label: x.name, deeds: [{ ...d, who: { name: x.name, id: x.id } }] }))); continue; }
     // Read here, with nobody to check it: what the words leave open is asked, with both answers to tap.
     if ('tier' in r && (d.do === 'event' || d.do === 'task') && !d.repeat && when.day) {
@@ -1060,6 +1060,9 @@ const pillOf = (x: Deed) => h.me.medicines?.find((m) => m.at && (m.id === x.id |
     if (d.do === 'move' && !d.when.day) { const q = ask({ deed: d, need: 'day' }, v, { ...a, line: rest.length ? say('alsoKept', {}, plainVoice(v)) : undefined }); return { ...q, question: { ...q.question!, options: daysFor(d, h, v) } }; }
     return  { ...a, line: [a.line, say('notChanged', {}, plainVoice(v))].filter(Boolean).join(' ') };
   }
+  // Nothing was written. A medicine that rings goes on as it did, and that is said with its hours.
+  const still = !done.change && !done.cannot && deeds.length === 1 && deeds[0].do === 'correct' ? h.me.medicines?.filter((m) => m.at && (m.id === deeds[0].id || (!!deeds[0].dose && fold(m.name) === fold(deeds[0].dose)))) ?? [] : [];
+  if (still.length) return { ...nothing(keep), state: 'done', sent, line: say('ringsOn', { thing: still[0].name, times: [...new Set(still.map((m) => h.f.clock(`${h.me.today}T${m.at}`)))].join(', ') }, plainVoice(v)) };
   if (!done.change && deeds.length === 1 && deeds[0].do === 'correct') return { ...nothing(keep), state: 'kept', sent, line: say('couldNotFile', {}, plainVoice(v)) };
   if (done.rest?.length) return { ...nothing(keep), state: 'done', deeds, change: done.change, sent, line: say('correctedPart', { now: done.now ?? '', rest: done.rest.map((t) => `“${t}”`).join(', ') }, plainVoice(v)) };
   const base: Answer = { ...nothing(keep), state: 'done', deeds, change: done.change, sent }, plans = deeds.find((d) => d.do === 'plan_day' || d.do === 'plan_week');

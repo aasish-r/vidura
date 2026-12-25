@@ -7,7 +7,7 @@ import type { Go } from './api.ts';
 import { given } from './apart.ts';
 import { idsFrom } from './made-of.ts';
 import { filedFor } from './must-not.ts';
-import { unsettled } from './warning.ts';
+import { unsettled, warns } from './warning.ts';
 import { called, mine, renamed } from './called.ts';
 import { addressed, edited, happening, moved, ticked, title, withAmount } from './commands.ts';
 import { nameOf } from './answers/rows.ts';
@@ -110,6 +110,7 @@ class Filing {
   }
   /** Would the records hold what this deed claims, once it is filed? Only what changes something that is there, and everything about a medicine. An answer that says more than the records is worse than none. */
   keepsTo(x: Deed): boolean {
+    if (this.mixes(x)) return false;
     const dose = this.medicineOf(x); if (dose) return this.keepsDose(x, dose); if ((x.do !== 'move' && x.do !== 'correct') || !x.id) return true; const w = x.when, all = [...this.d.records()], gone = new Set(this.gone.map((r) => r.id));
     const there = [x.id, ...this.c.s.touching(x.id).filter((h) => h.act === 'do' && h.thing === x.id).map((h) => h.id)].flatMap((id) => (gone.has(id) ? [] : [all.find((r) => r.id === id) ?? this.c.s.get(id)])).filter((r): r is Rec => !!r), recs = [...all, ...there], rules = recs.flatMap((r) => (isThing(r) && r.rule ? [r.rule] : [])), days = recs.flatMap((r) => (isThing(r) ? [] : [r.when]));
     if (x.do === 'correct' && x.money && !this.keepsSum(x)) return false;
@@ -518,7 +519,12 @@ class Filing {
   /** All that one sentence said of that person is somebody else's, and not only the last of it. What it said of others stays, and the answer names it. */
   private others(r: Rec, who: Who): Rec {
     const of = r.about, next = this.whose(r, who), from = r.from?.[0]?.id, beside = from ? this.c.s.witnessedBy(from).filter((x) => x.id !== r.id && !x.gone && !!x.about && (!isThing(x) || (x.role === 'known' && x.state !== 'dropped')) && (isThing(x) || x.act === 'do')) : []; if (next === r) return r;
-    for (const x of beside) if (x.about === of) this.change([this.whose(x, who)]); else this.rest.push(isThing(x) ? called(this.c, x) : x.text ?? ''); this.rest = this.rest.filter(Boolean); if (this.rest.length) this.now = !isThing(next) ? next.text ?? '' : next.role === 'known' && !who.self ? called(this.c, next, next.about, this.d.thing(next.about ?? '')?.name) : next.name; return next;
+    for (const x of beside) if (x.about === of) this.change([this.whose(x, who)]); else this.rest.push(isThing(x) ? called(this.c, x) : x.text ?? ''); const now = !isThing(next) ? next.text ?? '' : next.role === 'known' && !who.self ? called(this.c, next, next.about, this.d.thing(next.about ?? '')?.name) : next.name; this.rest = this.rest.filter((t) => t && t !== now); if (this.rest.length) this.now = now; return next;
+  }
+  /** "No, Arjun is allergic to milk", after a sentence that told a fact: somebody else and other words at once. Nobody can tell which fact is his and which stays, and a warning could be lost over it, so nothing is changed and that is said. The words stand on record. */
+  private mixes(x: Deed): boolean {
+    const r = x.do === 'correct' && x.who && x.what && x.id ? this.c.s.get(x.id) : undefined, from = r?.from?.[0]?.id; if (!r) return false;
+    return warns(x.what!) || [r, ...(from ? this.c.s.witnessedBy(from) : [])].some((y) => isThing(y) && y.role === 'known');
   }
   private correct(x: Deed): void {
     const { c } = this, id = x.id, rec = id ? c.s.get(id) : undefined; if (!id || !rec) return; const w = x.when, r = x.who ? this.others(rec, x.who) : rec;

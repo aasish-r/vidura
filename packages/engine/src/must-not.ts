@@ -124,7 +124,7 @@ function ofOne(c: Ctx, q: Pick<Query, 'said' | 'what'> & { money?: unknown }, wh
   });
   const lines = every(c, not), asked = stuff(whole, names.join(' ')), order = (a: Line, b: Line) => Number(near(stuff(b.own), asked)) - Number(near(stuff(a.own), asked)) || (a.at < b.at ? 1 : a.at > b.at ? -1 : a.id < b.id ? -1 : 1);
   let beside: 'said' | 'idle' | undefined, hits = lines.filter((l) => (l.warn || l.lifted) && fits(l, true)).sort(order), hard = hits.filter((l) => l.warn && !l.lifted);
-  const person = (as === 'choice' || as === 'task') && names.length > 0 && (as === 'task' ? serves(whole) : /\b(?:give|feed|serve|cook|bake|order|make|bring|buy)\b/u.test(text));
+  const plain = as === 'choice' && !food && !bodily(whole) && !maybeDish((q.what || q.said).replace(/\border(?:ing)?\b/giu, ' '), [...names, ...who.rest].join(' ')), person = (as === 'choice' || as === 'task') && !plain && names.length > 0 && (as === 'task' ? serves(whole) : /\b(?:give|feed|serve|cook|bake|order|make|bring|buy)\b/u.test(text));
   // Something to do for somebody: it is filed all the same, and the warning is said once under it, where it is about food or about that very thing.
   if (as === 'task') { if (!names.length && !he) return undefined; const eats = food || bodily(whole) || maybeDish(q.what, [...names, ...who.rest].join(' ')); hard = hard.filter((l) => near(stuff(l.own, names.join(' ')), asked) || (eats && person)); if (!hard.length) return undefined; hits = hard; }
   // Nobody read it. Whoever is named in a question or in something to do, together with what may be food: in doubt it is shown. "He" and oneself need a word of it.
@@ -152,8 +152,10 @@ function ofOne(c: Ctx, q: Pick<Query, 'said' | 'what'> & { money?: unknown }, wh
     const rest = every(c, not, could, loosely).filter((l) => fits(l, false) && !(all && !mayWarn(l) && l.of[0] === 'any')).sort((a, b) => Number(mayWarn(b)) - Number(mayWarn(a)) || order(a, b)), bites = (l: Line): boolean => near(stuff(l.own, names.join(' ')), asked);
     // Weighing, or a question about one food: only what may be a warning stands in its way. For oneself nearly every sentence has an "I" in it, so it has to be about the body, or about that very thing.
     const likely = rest.some((l) => l.id !== not && (names.length > 0 || he ? (grave(l.own) && (food || person || as === 'unread')) || (mayWarn(l) && bites(l)) : me && mayWarn(l) && bites(l)));
+    // A taxi, a bike or a job: where nothing seen may be a warning, nobody speaks of allergies.
+    if (plain && !about && !likely) return undefined;
     // A question that names no warning leads here, and stands below only where nothing else does.
-    const plain = (l: Line): boolean => l.text.trim().endsWith('?') && !mayWarn(l), lines = rest.some((l) => !plain(l)) ? rest.filter((l) => !plain(l)) : rest;
+    const asking = (l: Line): boolean => l.text.trim().endsWith('?') && !mayWarn(l), lines = rest.some((l) => !asking(l)) ? rest.filter((l) => !asking(l)) : rest;
     const seen = about ? lines : as ? lines.filter((l) => names.length > 0 || he || bodily(l.own) || mayWarn(l) || bites(l)) : lines; if (as === 'unread' ? !likely : !about && (!as ? !likely : !seen.length)) return undefined;
     const ids = [...new Set(seen.map((l) => l.id))].slice(0, MOST);
     return { warn: [], lifted: [], ids, asked: false, ...(likely ? { likely: true as const } : {}), ...(ids.length ? { look: me && !names.length ? { me: true as const } : names.length ? { who: names[0] } : {} } : {}) };

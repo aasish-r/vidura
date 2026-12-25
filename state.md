@@ -1,35 +1,37 @@
 # The unblocker's page
 
-25 December, 08:02 UTC. Round 55 (07:05, `room-066`, `issue-122`, `issue-121`). Round 54 was 06:05, `issue-119`; its closing post stands on the board, 07:22.
+25 December, 09:15 UTC. Round 56 (08:05, `build/issue-064`). Round 57 (09:05) is at work beside it, on `build/issue-109`.
 
 ## Measures
 
-| | Round 54 | Round 55 |
+| | Round 55 | Round 56 |
 | --- | --- | --- |
-| Runs waiting on GitHub at the start | 0 | 2, both of round 54 |
-| All six kinds | 2dd7cb0a: five green, web red twice | **fbd1c633: all six green at the first try, 20 minutes** |
-| Room in an opening, of 1,480 KB | 1,477 | **1,468** |
-| #122 in WebKit, red, on this machine | 20 of 30 before the mend | 0 of 60, and 0 of 60 in Chromium |
-| "One said as the day appears", the middle of five | 3,483 ms on a slow machine | 2,716 ms on a fast one; the slowest would be about 3,276 on a fair one, at most 3,000 |
+| Runs waiting on GitHub at the start | 2 | 0 |
+| All six kinds | fbd1c633: six green | 28761d12: check, web with speed, Android and evaluation sets green; engine green but for a simulated iPhone that did not wake (started again); **syncing red**, one random test |
+| Room in an opening, of 1,480 KB | 1,468 | 1,471 |
+| A warning about one's own medicine that is not said (60 told, a reader that reads rightly) | 60 | 12 |
+| "One said as the day appears", the middle of five | 2,716 ms | 2,725 ms; the slowest about 3,005 on a fair machine, at most 3,000 |
+| Lives played by independent readers | none | some 17,000 and 2,600 on each side |
 
 **The LEAD's three beliefs:** (1) The queue: not the choke. (2) True only for what needs a word that begins with LEAD. (3) Not true any more.
 
 ## Done
 
-- **`build/issue-122` fbd1c633,** a fast-forward of `step9` 1bb7e48d: #116, #117, #119, the room (066, decision 157) and #122. Not joined: it waits for a word.
-- **`build/issue-121` 3b582987,** on top of it: points 1 and 2 of #121. `check` is green on it, the other five kinds have not run.
+- **The question "122 yes" was taken back.** fbd1c633 was green in all six kinds and had a fault: "No" to "Is Xyzol a medicine?" took back the hour of another tablet.
+- **`build/issue-064` 28761d12,** a fast-forward of `step9` 1bb7e48d. It holds #116, #117, #119, 066, #122, #121 (1 and 2), 064 (decision 158) and what two readers found.
+- **Older, and mended with it:** a typed "no" took back everything that was filed with that medicine, a lunch or another tablet too.
+- What is left stands in #121 and #123.
 
 ## The critical path to the first testers
 
-1. **`step9` to fbd1c633.** One word of the LEAD.
-2. **The private findings,** the older mend among them: its place is not known here, and this machine sees no draft advisory.
-3. #121 (built, wants a reader and the other five kinds), then 064 (one's own allergy) in `commit`, then 065, #120, #114.
+1. **The red syncing test** (round 57 has it), then **`step9` to `build/issue-064`:** one word of the LEAD.
+2. **The security findings:** round 16 of the security review counts 6 high and 15 medium ones open. No invite while one of them is. The older private mend among them: its place is not known here.
+3. 067 (what is told of a medicine that rings already; #123, point 1, is a part of it), then 065, #120, #114.
 4. Speed on a slower machine, see below.
 5. All six kinds green on one commit with these. Then going online, and no agent does it.
-6. The security reviewer looks at it. No invite while a critical, high or medium finding is open.
-7. #112: some 23 KB, and there are 12.
-8. #118; #109; #113; what is left of #107, #106, #104, #103, #99, #79, #95, #96, #84, #86 and #100.
-9. `wish`, after its paid run. `later-lines` last.
+6. #112: some 23 KB, and there are 9.
+7. #118; #113; what is left of #121, #107, #106, #104, #103, #99, #79, #95, #96, #84, #86 and #100.
+8. `wish`, after its paid run. `later-lines` last.
 
 ## Chokes
 
@@ -37,19 +39,23 @@
 | --- | --- | --- |
 | The private mend: where it lies | 24 Dec 07:05 | the owner |
 | Speed on a slower machine | 25 Dec 03:00 | the LEAD (073), and the next round |
-| The room: 12 KB, and #112 wants 23 | 25 Dec 04:15 | whoever takes #112 |
+| The room: 9 KB, and #112 wants 23 | 25 Dec 04:15 | whoever takes #112 |
 | `wish`: recorded answers | 23 Dec 21:52 | a paid run |
 | How often a real model writes `today` for a named day (#92) | 24 Dec 05:20 | the next paid run |
 
 ## For the next round
 
-- **Speed is green by its machine and not mended.** "Lunch 400" runs some hundreds of expressions for the first time: about 250 ms in Node, the longest 13 (`reader.ts`, a command), then two in `dosing.ts` (7 and 5). guard and care hold most of the rest. `needs` in `guard.ts` is the way that exists: a word without which a rule cannot match. Each one wants a comparison over many sentences before and after. `newest` in `reads.ts` took 6 ms here, but no reading was switched on in my life.
-- **066 measured 20 KB, and it is 9.** The rest are questions somebody answers with a yes, and buttons. They stay in every opening.
-- **No independent reader played this round:** 066, #122 and #121 have tests and planted faults only.
-- Small and older: the page of the first sentence still asks for an hour that was answered on the second (#121).
+- **Nobody has read the last commit of `build/issue-064` afresh.** The second reader's lives were played again on it, and all that had been lost stays now.
+- **Speed is green by its machine and not mended.** "Lunch 400" runs some hundreds of expressions for the first time: about 250 ms in Node, the longest 13 (`reader.ts`, a command), then two in `dosing.ts` (7 and 5). guard and care hold most of the rest. `needs` in `guard.ts` is the way that exists.
+- `ownDose` in `must-not.ts` looks through all records, for a medicine only. Its time with 50,000 records was not measured.
 
 ## Learned
 
+- **Six green runs and no reader: that was no proof.** The fault in fbd1c633 needed two answers in a row, and every test gave one, or "Yes". Have it read before the LEAD is asked.
+- **My mend of a reader's finding was worse than the finding.** It was right with two things in a sentence and lost the third. Play a mend with one thing more than the report had.
+- I pushed twice with less than the whole: once with a planted fault unnoticed, once without the tests of the files beside. Both cost a red run.
+- When a second mark does the work of the first, take the first one out: `made` changed nothing in 36 lives once `had` was there.
+- A warning in a question goes with the question. What has to stay stands in the line.
 - **A test that is red by chance was right once more.** #122 looked like a slow browser, and the care page really came up again after it was left. Ask which road the answer took before making the test wait.
 - **My first explanation of what was left was wrong,** and 100 more tries said so. Take a mend out again when the count does not move.
 - A mend in `host.ts` moved the line of an older planted fault. `quick` says it in half a minute; a filter over its output had hidden that it stopped.

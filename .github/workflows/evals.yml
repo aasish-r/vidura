@@ -24,20 +24,35 @@ jobs:
       - run: node evals/assistant/run.mjs gold --set used4
       - run: node evals/assistant/spoken.mjs gold --set used4 --show
       - run: node evals/assistant/run.mjs reader --show --min 1
-      - run: node evals/assistant/run.mjs recorded --set all --show --by --min 0.92
-      - run: node evals/assistant/spoken.mjs recorded --show --min 0.9
-      - run: node evals/assistant/small.mjs recorded
-      - run: node evals/care/score.mjs --show
-      - run: node evals/masking/score.mjs --show
-      - run: node evals/masking/caught.mjs --show
-      - run: node evals/assistant/perfect.mjs --min 0.99 --lost 0
-      - run: node --test evals/assistant/test/exam.test.mjs   # the scale that other models are weighed on
-      - run: node --test evals/reader/test/exam.test.mjs
-      - run: node evals/reader/run.mjs score --set fresh --by agents --show --check   # saved readings: stale when an answer, a question or the code's costs change
-      - run: node evals/heard/run.mjs --show --check
-      - run: node evals/spent/run.mjs --show --check
-      - run: node evals/heard/slips.mjs
-      - run: node evals/medicines/run.mjs --show
+      # From here on each set is asked, also when one before it was red: on 25 December stale answers hid eleven of them, danger and medicines among them.
+      - if: ${{ !cancelled() }}
+        run: node evals/assistant/run.mjs recorded --set all --show --by --min 0.92
+      - if: ${{ !cancelled() }}
+        run: node evals/assistant/spoken.mjs recorded --show --min 0.9
+      - if: ${{ !cancelled() }}
+        run: node evals/assistant/small.mjs recorded
+      - if: ${{ !cancelled() }}
+        run: node evals/care/score.mjs --show
+      - if: ${{ !cancelled() }}
+        run: node evals/masking/score.mjs --show
+      - if: ${{ !cancelled() }}
+        run: node evals/masking/caught.mjs --show
+      - if: ${{ !cancelled() }}
+        run: node evals/assistant/perfect.mjs --min 0.99 --lost 0
+      - if: ${{ !cancelled() }}
+        run: node --test evals/assistant/test/exam.test.mjs   # the scale that other models are weighed on
+      - if: ${{ !cancelled() }}
+        run: node --test evals/reader/test/exam.test.mjs
+      - if: ${{ !cancelled() }}
+        run: node evals/reader/run.mjs score --set fresh --by agents --show --check   # saved readings: stale when an answer, a question or the code's costs change
+      - if: ${{ !cancelled() }}
+        run: node evals/heard/run.mjs --show --check
+      - if: ${{ !cancelled() }}
+        run: node evals/spent/run.mjs --show --check
+      - if: ${{ !cancelled() }}
+        run: node evals/heard/slips.mjs
+      - if: ${{ !cancelled() }}
+        run: node evals/medicines/run.mjs --show
   # Every way of saying every hour, on every road. No model is asked, and one wrong hour is red.
   hours:
     runs-on: ubuntu-latest

@@ -19,9 +19,13 @@ export function faults(file: string, text: string, read: (f: string) => string |
   }
   return out;
 }
+/** Two teams on two branches take the same free number, and git joins both without a word. Whoever comes second takes a free one. */
+export function twice(files: string[]): string[] {
+  const by = Map.groupBy(files.filter((f) => /decisions\/\d{3}-/.test(f)), (f) => /decisions\/(\d{3})-/.exec(f)![1]); return [...by].filter(([, fs]) => fs.length > 1).map(([n, fs]) => `decision ${n} is there ${fs.length} times: ${fs.join(', ')}. The one that came last takes a free number, also where code and texts name it`);
+}
 /** Every decision, and the design texts that make promises too. */
 export function every(root: string): { n: number; bad: string[] } {
   const read = (f: string) => { const p = path.join(root, f); return existsSync(p) ? readFileSync(p, 'utf8') : undefined; }, files = ['docs/decisions', 'docs/design'].flatMap((d) => readdirSync(path.join(root, d)).filter((f) => f.endsWith('.md')).map((f) => `${d}/${f}`));
-  let n = 0; const bad = files.flatMap((f) => { const text = read(f)!; n += [...text.matchAll(LINE)].reduce((k, m) => k + [...m[1].matchAll(ONE)].length, 0); return faults(f, text, read); }); return { n, bad };
+  let n = 0; const bad = twice(files).concat(files.flatMap((f) => { const text = read(f)!; n += [...text.matchAll(LINE)].reduce((k, m) => k + [...m[1].matchAll(ONE)].length, 0); return faults(f, text, read); })); return { n, bad };
 }
 if (import.meta.main) { const { n, bad } = every(path.resolve(import.meta.dirname, '../..')); console.log(bad.length ? bad.join('\n') : `All ${n} tests that a decision names are there`); process.exit(bad.length ? 1 : 0); }

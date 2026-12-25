@@ -18,6 +18,8 @@ const along = (p: Point): [number, number] => [pin(p.x), pin(1 - p.y)];
 /** One reading by itself is a dot: a stroke of no length, with round ends. */
 const path = (points: Point[], turn: (p: Point) => [number, number]) => `M${points.map((p) => turn(p).join(' ')).join('L')}${points.length === 1 ? 'h0.01' : ''}`;
 
+/** The lab's own range, behind the line. It is a plain band: no colour of it says good or bad, and it has its words in the list that is read out. */
+const Band = ({ d }: { d: Drawing }) => (d.band ? <i class="lab-band" aria-hidden="true" style={{ left: `${pin(d.band.from)}%`, right: `${pin(1 - d.band.to)}%` }} /> : null);
 function Strokes({ d, turn }: { d: Drawing; turn: (p: Point) => [number, number] }) {
   return (
     <svg class="strokes" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
@@ -74,6 +76,7 @@ export function Lane({ name, value, drawing: d, said = d.said, go }: { name: str
     <figure class="lane">
       <figcaption>{go ? <To place={go}>{words}</To> : words}</figcaption>
       <div class="lane-box">
+        {d.band && <div class="lane-in"><Band d={d} /></div>}
         <i class="lane-now" style={{ top: `${pin(d.now)}%` }} />
         {d.blocks && <Blocks d={d} />}
         <div class="lane-in">
@@ -167,6 +170,7 @@ export function Chart({ drawing: d }: { drawing: Drawing }) {
     <figure class={`chart${noted ? ' noted' : d.target ? ' aimed' : ''}`}>
       <figcaption class="hidden">{d.said}</figcaption>
       <div class="chart-box" ref={box}>
+        {d.band && <div class="chart-in"><Band d={d} /></div>}
         {(!noted || d.years) && <Months d={d} name="chart-scale" />}
         <i class="lane-now" style={{ top: `${pin(d.now)}%` }} /><span class={near || !noted ? 'now-text left' : 'now-text'} aria-hidden="true" style={{ top: `${pin(d.now)}%` }}>Now</span>
         {d.blocks && <Blocks d={d} />}

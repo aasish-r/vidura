@@ -19,6 +19,9 @@ const PROGRAMS = ['playwright', 'vite', 'wrangler'];
 /** Beside a secret no build and no test runs: they bring in many packages, and each could read what the job holds. */
 const BUSY = /\bnpm (run|test|exec)\b|\bnpx (vite|playwright)\b|gradlew|--test\b/;
 
+/** Branches that hold no code and stay: each belongs to one standing role. */
+const NOTEBOOKS = ['architect', 'security', 'unblock'];
+
 interface Job { name: string; text: string }
 const code = (yaml: string) => yaml.split('\n').map((l) => l.replace(/(^|\s)#.*$/, '')).join('\n');
 
@@ -56,6 +59,9 @@ export function faults(name: string, yaml: string): string[] {
     if (/\bnpm exec\b|\b(pnpm|yarn|bunx?) /.test(r)) say('packages come only through npm ci');
     if (/\$\{\{[^}]*\b(github\.event|github\.head_ref|github\.ref_name|inputs)\b/.test(r) && !action) say('text from outside stands inside a command. Hand it over in env');
   }
+  // A branch comes and goes, and a rule that names it goes on without a word: a run on `main` was cut off by every push, because the rule that spares a run named two branches that were gone.
+  const named = [...text.matchAll(/\bref_name\s*[!=]=\s*'([^']+)'|(?<![\w/])(?:refs\/(?:heads|remotes\/origin)|origin)\/([\w./*-]+)|(?<=[\s|'"[,])((?:build|trial)\/[\w-]+)(?=[|)'",\]])/g)].map((m) => m[1] ?? m[2] ?? m[3]).concat([...text.matchAll(/\bbranches:\s*\[([^\]]*)\]/g)].flatMap((m) => m[1].split(',').map((x) => x.trim().replace(/^['"]|['"]$/g, ''))));
+  for (const b of new Set(named)) if (b && b !== 'main' && !b.includes('*') && !NOTEBOOKS.includes(b)) say(`names the branch ${b}. Only main and the notebooks stay`);
   // What stands in a cache of main is read by every branch, so one workflow fills it, on main, and everybody else only reads. The one exception is the key that test builds are signed with.
   if (name !== 'caches.yml') for (const step of text.split(/^(?=\s+- )/m)) if (/uses: actions\/cache(\/save)?@/.test(step) && !/key: android-test-key-1\b/.test(step)) say('fills a cache, which only caches.yml may do');
   if (/^[^\n]*(^|[\s{,])cache:/m.test(text)) say('lets a setup action fill a cache, which only caches.yml may do');

@@ -30,8 +30,10 @@ object Bell {
     /** The core's agenda, whole. */
     @Synchronized
     fun set(ctx: Context, agenda: JSONObject) {
-        write(ctx, read(ctx).replaced(Rings.entries(agenda.getJSONArray("entries")), System.currentTimeMillis()))
-        for (key in agenda.getJSONArray("over").strings()) notes(ctx).cancel(key, TAG_ID)
+        val was = read(ctx); val entries = Rings.entries(agenda.getJSONArray("entries")); val rang = agenda.optJSONObject("rang")
+        write(ctx, was.replaced(entries, System.currentTimeMillis()))
+        val gone = if (rang == null) emptySet() else was.withdrawn(entries, rang.getJSONArray("open").strings(), rang.getLong("since"))
+        for (key in gone + agenda.getJSONArray("over").strings()) notes(ctx).cancel(key, TAG_ID)
         ring(ctx)
     }
 
@@ -79,7 +81,7 @@ object Bell {
         }
     }
 
-    private fun channel(r: Ring) = if (r.exact) "exact" else "rest"
+    private fun channel(r: Ring) = if (r.loud) "exact" else "rest"
     private fun channels(ctx: Context) = notes(ctx).createNotificationChannels(listOf(
         NotificationChannel("exact", ctx.getString(R.string.channel_exact), NotificationManager.IMPORTANCE_HIGH),
         NotificationChannel("rest", ctx.getString(R.string.channel_rest), NotificationManager.IMPORTANCE_DEFAULT),

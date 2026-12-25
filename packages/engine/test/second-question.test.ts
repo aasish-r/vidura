@@ -178,7 +178,7 @@ test('of several medicines after one "take" each is asked for its hour, by the b
       asked.push((await e.once('turn', { id })).question?.text ?? ''); const own = await e.say(`${names.length + 5 - i} pm`); await e.idle();
       if (own.question) { assert.equal(own.question.options[0].key, 'yes', said); await e.run({ do: 'choose', turn: own.id, key: 'yes' }); await e.idle(); }   // "Is Xyzol a medicine?"
     }
-    names.forEach((n, i) => assert.ok(asked[i].includes(n) && !names.some((m) => m !== n && asked[i].includes(m)), `${said}: ${asked.join(' / ')}`));
+    names.forEach((n, i) => { assert.ok(asked[i].includes(n) && !names.some((m) => m !== n && asked[i].includes(m)), `${said}: ${asked.join(' / ')}`); });
     assert.deepEqual(daily(e).filter((x) => !/^BP/.test(x)), names.map((n, i) => `${n} day  ${names.length + 17 - i}:00`).sort(), said); assert.equal((await e.once('turn', { id })).question, undefined, said);
   }
   // Written with "the", "one" or "start" it is not sure enough to be filed, so it is asked, and never silent.

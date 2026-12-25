@@ -7,6 +7,10 @@ import path from 'node:path';
 const root = path.resolve(import.meta.dirname, '../..');
 /** What is broken, in which file, what is replaced by what, the test file that must notice, and where that file takes long a part of the test's name. */
 const BREAKS = [
+  ['a set that broke off counts as one without stale answers', 'tools/safe/stale.ts', '? undefined : 0', '? 0 : 0', 'tools/safe/test/stale.test.ts', 'broke off'],
+  ['a branch makes saved answers stale, and nobody hears of it', 'tools/safe/stale.ts', 'n > 0)', 'n > 1e9)', 'tools/safe/test/stale.test.ts', 'only what this branch made stale'],
+  ['a planted fault whose test has changed is not tried', 'tools/safe/changed.ts', '.some((f) => set.has(f))', '.slice(0, 1).some((f) => set.has(f))', 'tools/safe/test/changed.test.ts', 'its file or its test'],
+  ['an unknown main counts as nothing changed', 'tools/safe/changed.ts', 'catch { return undefined; }', "catch { return { base: '', files: [] }; }", 'tools/safe/test/changed.test.ts', 'what a branch has changed'],
   ['the app no longer calls something that is built, and nobody hears of it', 'packages/engine/src/keys.ts', 'await account.wroteDown();', '', 'tools/safe/test/called.test.ts', 'in the app itself'],
   ['two decisions get one number', 'tools/safe/held.ts', 'twice(files).concat(', '([] as string[]).concat(', 'tools/safe/test/held.test.ts', 'one number, one decision'],
   ['a rule in a workflow names a branch that will be gone', '.github/workflows/web.yml', "github.ref != 'refs/heads/main'", "github.ref_name == 'build/first'", 'tools/safe/test/workflows.test.ts'],

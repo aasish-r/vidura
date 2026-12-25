@@ -1,4 +1,5 @@
 // Tests of the tests: breaks one promise of the engine at a time and expects the test that guards it to fail. `node packages/engine/tools/breaks.mjs [words]`
+// `--since origin/main [words]`: only those that stand on a file this branch has changed, or whose test does. Before a push; the whole list is for the long run.
 // No file is changed: the fault is put in while Node loads the code, so several run side by side (team L1's way, .claude/skills/deliberate-breaks).
 import { spawn } from 'node:child_process';
 import { appendFileSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
@@ -11,10 +12,11 @@ if (process.env.BREAK_ONE) {                                      // inside the 
   const { url, from, to, seen } = JSON.parse(process.env.BREAK_ONE);
   registerHooks({ load: (u, context, next) => { const got = next(u, context); if (u.split('?')[0] !== url) return got; appendFileSync(seen, 'x'); return { ...got, source: String(got.source).replace(from, () => to) }; } });
 } else {
-  await main(process.argv[2] ?? '');
+  const since = process.argv[2] === '--since';
+  await main((since ? process.argv[4] : process.argv[2]) ?? '', since ? process.argv[3] ?? 'origin/main' : '');
 }
 
-async function main(only) {
+async function main(only, since) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
@@ -1939,7 +1941,14 @@ const windows = (file, guard, broken) => { const mine = turn.then(() => new Prom
 })); turn = mine; return mine; };
 // SHARE=0/2 and 1/2: two machines, each with every second fault. A share that is none is red and not "all were noticed".
 const [share, of] = (process.env.SHARE || '0/1').split('/').map(Number); if (!(Number.isInteger(share) && Number.isInteger(of) && share >= 0 && share < of)) throw new Error(`no such share: ${process.env.SHARE}`);
-const quick = only === '--lines', all = BREAKS.filter((b, i) => quick || (i % of === share && b[0].includes(only))), healthy = new Map();          // --lines: only whether each line to break and its test are still there
+let list = BREAKS;
+if (since) {
+  const { changed, near } = await import('../../../tools/safe/changed.ts'), c = changed(root, since); if (!c) throw new Error(`${since} is not known here: git fetch origin main`);
+  list = near(BREAKS, c.files, (b) => [b[1], testOf(b[4])]); console.log(`${list.length} of ${BREAKS.length} stand on what has changed since ${c.base.slice(0, 8)}. A new rule can blind others too: the long run asks all`);
+}
+const quick = only === '--lines', all = list.filter((b, i) => quick || (i % of === share && b[0].includes(only))), healthy = new Map();          // --lines: only whether each line to break and its test are still there
+// Whoever judged nothing may not say that all is well. A branch that has changed nothing here is no fault, and is told so.
+if (!all.length) { const calm = since && !only && !list.length; console.log(calm ? 'Nothing to try here' : `No fault has "${only}" in its name here, so nothing is proven`); process.exit(calm ? 0 : 1); }
 let missed = 0, count = 0, next = 0; const no = (word, what, why) => { console.log(`${word} ${what}: ${why}`); missed++; };
 async function one([what, name, from, to, file, guard]) {
   const at = path.join(root, name), times = readFileSync(at, 'utf8').split(from).length - 1;

@@ -1,4 +1,4 @@
-// What Vidura costs us stays outside this repository (README of the branch `teams`). This finds a file that says it all the same. Public list prices of a provider ("$1 per M") and limits may stay.
+// What Vidura costs us stays outside this repository (docs/handbook/README.md). This finds a file that says it all the same. Public list prices of a provider ("$1 per M") and limits may stay.
 const SUM = /(?<![A-Za-z])(?:US)?\$ ?\d[\d.,]*|\b\d[\d.,]* ?(?:US )?(?:dollars?|cents?|USD)\b/i;
 /** Whose sum it is: ours, when it is said of a sentence, a person, a month or a run. */
 const OURS = /\bcosts?\b|\bspent\b|\bledger\b|\b(?:a|an|per|each|every|one|whole|this) (?:\w+ )?(?:sentence|answer|question|person|user|tester|day|month|year|run|round)\b|\bfor \d+ (?:days|people|testers|users)\b/i;

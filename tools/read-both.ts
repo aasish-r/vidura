@@ -1,5 +1,5 @@
 // The reader of the device before and after a change, over every sentence in `evals/`: what is read otherwise, line by line. For whoever changes a rule of the reader, before it is called done.
-//   node tools/read-both.ts [origin/build/step9]        beside which commit; left out: the last one
+//   node tools/read-both.ts [origin/main]        beside which commit; left out: the last one
 // It says what changed and not what is right: read every line of it.
 import { execFileSync } from 'node:child_process';
 import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';

@@ -34,8 +34,8 @@ const LANES = [
         { run: node('evals/spent/run.mjs', '--show', '--check') },
         ...['1/3', '2/3', '3/3'].map((part) => ({ run: node('evals/hours/run.mjs', 'all', part) })),
         ...['en,es', 'pt,fr,te'].map((x) => ({ run: node('evals/heard/slips.mjs', `--only=${x}`) })),
-        { run: node('evals/guard/score.mjs', '--stays') },
-        { run: node('evals/guard/score.mjs', 'recorded', '--stays') },
+        { run: node('evals/guard/score.mjs', '--floor') },
+        { run: node('evals/guard/score.mjs', 'recorded', '--floor') },
         { run: node('--test', 'evals/assistant/test/*.test.mjs') },
       ]), },
 ];

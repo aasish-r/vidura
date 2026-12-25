@@ -12,3 +12,7 @@ export function quiet() {
   return { heard() { still = 0; }, get seconds() { return still; } };
 }
 export const STILL = 15;
+/** And when the browser does not even say which locks there are, it is the browser that is busy and not our page that stands still. On 23 December the answer came by itself after 29.9 seconds (51380639811), where two runs had given up after 15. */
+export const BUSY = 75;
+/** How long a simulator has until its browser answers, from the moment it took the address. */
+export const AWAKE = Number(process.env.AWAKE ?? 120_000);

@@ -7,10 +7,11 @@ import type { Money } from './money.ts';
 import type { Kind, Pack, Secret } from './pack.ts';
 import type { Row } from './pdf.ts';
 import { figure, foreignIn, labelled, linesOf, says, tables, type Figure, type Printed, type Table, unreadIn } from './table.ts';
-import { calm, clean, fold } from './text.ts';
+import { payeeIn } from './payee.ts';
+import { clean, fold } from './text.ts';
 
 /** One printed line that is proven. `n` is signed from the account's side: minus went out of the account, or onto the card. */
-export interface Line { day: Day; n: number; words: string; payee: string; person?: true; ref?: string; ends?: string; kind: Kind; foreign?: Money; about?: true }        // about: `n` is our estimate of `foreign`, from a day's rate
+export interface Line { day: Day; n: number; words: string; payee: string; person?: true; ref?: string; ends?: string; kind: Kind; foreign?: Money; about?: true; at?: string }        // at: the minute a bank's mail prints. about: `n` is our estimate of `foreign`, from a day's rate
 export interface Due { n: number; least?: number; by?: Day }
 export interface Statement {
   kind: 'account' | 'card' | 'app';
@@ -36,16 +37,6 @@ export type Because = 'sums' | 'days';
 interface Unread { because: Because; rows?: string[] }
 interface Read { statements: Statement[]; skipped: number; because?: Because; rows?: string[]; due?: Due; ends?: string; issuer?: string }
 
-const compiled = new WeakMap<Pack, { re: RegExp; person?: true; way?: 'out' | 'in' }[]>();
-const patterns = (p: Pack) => { const list = compiled.get(p) ?? p.payees.map(({ text, ...x }) => ({ re: new RegExp(text, 'iu'), ...x })); compiled.set(p, list); return list; };
-/** The payee inside a bank's narration, by the pack's patterns. With no pattern, the words as they stand. */
-export function payeeIn(words: string, p: Pack): { payee: string; person?: true; ref?: string; ends?: string; way?: 'out' | 'in' } {
-  for (const { re, person, way } of patterns(p)) {
-    const g = re.exec(words)?.groups; if (!g?.payee?.trim()) continue;
-    return { payee: calm(clean(g.payee, 80)), ...(person ? { person } : {}), ...(g.ref ? { ref: g.ref } : {}), ...(g.ends ? { ends: g.ends.slice(-4) } : {}), ...(way ? { way } : {}) };
-  }
-  return { payee: calm(clean(words, 80)) };
-}
 export function kindOf(words: string, n: number, on: 'account' | 'card', p: Pack): Kind {
   const t = ` ${fold(words)} `, way = n < 0 ? 'out' : 'in';
   const hit = p.kinds.find((k) => (!k.way || k.way === way) && (!k.on || k.on === on) && k.words.some((w) => t.includes(` ${fold(w)} `)));

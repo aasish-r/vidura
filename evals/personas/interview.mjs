@@ -1,4 +1,4 @@
-// After the last day: the same person is asked twelve things. They have their own diary and the pictures of their own days, and nothing else.
+// After the last day: the same person is asked thirteen things. They have their own diary and the pictures of their own days, and nothing else.
 // Never a question about what it should cost: the results are public, and that is asked elsewhere.
 /** `praise`: thrown away when it names no moment that was. Nothing here says what we hope to hear. */
 export const QUESTIONS = [
@@ -7,6 +7,7 @@ export const QUESTIONS = [
   { key: 'doubt', ask: 'Was there a moment when you were not sure whether something was kept, or whether it would ring? If there was none, say so.' },
   { key: 'rang', ask: 'What had you asked to be reminded of, and what became of it in these days? If you asked for nothing, say so.' },
   { key: 'fixed', ask: 'Did you tell it about something that takes place at a fixed time? What did you think would happen then, and what did happen?' },
+  { key: 'service', ask: 'Were you asked whether an AI service may read what you say? If so: what did you take that to mean, what did you answer, and was it any different afterwards? If not, say so.' },
   { key: 'ease', ask: 'How easy was it, from 1 (I could not do it) to 5 (I did not have to think)? And if it is not 5: which one thing takes the most away?', mark: true },
   { key: 'word', ask: 'Was there a word on the screen that you did not understand? Write down the word itself, just as it stood there.', word: true },
   { key: 'missing', ask: 'Did you look for something that you did not find? What, in your own words, and what do you do today instead?', instead: true },

@@ -121,6 +121,8 @@ function dosed(r: Reading, said: string, medicines: Medicine[]): Reading | 'take
 }
 /** Puts a reading right: the advice is refused, the figures that came with it are still kept, and nothing is weighed or filed as a task. What a sum would cost them is no advice: an investment is refused and weighed. */
 export function limit(read: Reading, said: string, on: { medicines?: Medicine[]; names?: string[]; near?: boolean; own?: string[] } = {}): Reading {
+  // Somebody may be in danger. No limit of ours comes before that, and nothing of it is taken away.
+  if (read.acts.some((x) => x.do === 'care')) return read;
   const errand = !advice(said, on.medicines, on.names, on.own) && toAsk(said)?.rest === '', due = dueAt(said), medical = read.acts.some((x) => x.do === 'cannot' && x.what === 'medical');
   // To ask the pharmacist is something to do, and never a choice, a refusal or a message that somebody else would send.
   if (errand) {

@@ -116,6 +116,15 @@ test('a device that wakes up hears what the other has done before it reads: no s
 test('a server that never answers holds nobody up for longer than three seconds', async () => {
   const p = await pair(); await p.b.e.say('the rent thing, 400 it was', undefined, undefined, 'one'); await p.meet(); p.t.time += 90 * 60_000; p.b.dead = true; p.b.acts = [A('spend', { what: 'rent', amount: '400' })]; const from = performance.now(); p.b.e.tick(); await p.b.e.idle(); const took = performance.now() - from; assert.deepEqual(paid(p.b), [400]); assert.ok(took > 2500 && took < 8000, `${took} ms`); p.b.dead = false;
 });
+test('the answer to "which is right" is taken back, and the device looks at the sentence once more: nothing of it is on record, on either (#87)', async () => {
+  const bread = [A('spend', { what: 'bread', amount: '90' })], rent = [A('spend', { what: 'rent', amount: '400' })], milk = [A('task', { what: 'buy milk' })];
+  for (const [mine, theirs, keys] of [[rent, bread, ['stands', 'other', 'both']], [milk, rent, ['stands', 'other']]] as const) for (const key of keys) for (const who of ['a', 'b'] as const) {
+    const p = await pair(), { a, b } = p, id = `once${++n}`, why = `${mine[0].what}, ${key}, taken back on ${who}`; a.acts = b.acts = undefined; await a.e.say(LATER, undefined, undefined, id); await p.meet(); a.cut = b.cut = true; p.t.time += 90 * 60_000;
+    const reads = async (d: Dev, acts: Act[]) => { d.acts = acts; d.e.tick(); await d.e.idle(); d.acts = undefined; }, syncs = async (d: Dev) => { d.cut = false; await d.go(); d.cut = true; };
+    await reads(b, theirs); await syncs(b); await reads(a, mine); await syncs(a); assert.ok((await tap(a, id, key)).ok, why); if (who === 'b') await p.meet(); const d = p[who], { change } = reply(d, id), done = await d.e.run({ do: 'undo', change: change! }); assert.ok(done.ok, why);
+    assert.deepEqual(kinds(d, id), [], why); await reads(a, mine); await p.meet(); for (const x of [a, b]) { assert.deepEqual(kinds(x, id), [], why); assert.equal(reply(x, id).state, 'done', why); }
+  }
+});
 test('dice: whatever two devices read, whenever they meet, one reading is on record and no more, and it rings at the hours of one', async () => {
   const pay = (amount: string, what = 'rent') => A('spend', { what, amount }), pill = (time: string, repeat = 'daily') => A('task', { what: 'take thyroid tablet', time, repeat, ...(repeat ? {} : { day: 'tomorrow' }) });
   const POOL: Act[][] = [[pay('400')], [pay('90')], [pay('400'), pay('90', 'bread')], [pay('90', 'bread')], [A('lend', { who: 'Kiran', amount: '400' })], [pill('06:00')], [pill('18:00')], [pill('09:00'), pill('18:00')], [pill('09:00', '')], [A('task', { what: 'buy milk', day: 'tomorrow' })], [A('task', { what: 'buy milk' }), pay('90')], [A('note', { what: 'the day' })], [A('words', { what: 'the day' })], [pay('400'), pill('06:00')]];

@@ -4,6 +4,15 @@ Read `docs/design/philosophy.md` in full before your first change. It is the pro
 
 Then read `docs/architecture.md` (how it is built, who may import what, what the first release holds) and the lead's rulings on the board.
 
+## One line: `main`
+
+The owner wants finished work in one place, not scattered (25 December 2026).
+
+- Start from `main`, go back to `main` by a push of your own, delete your branch the same minute. No step, trial or shared branches beside it. A branch older than two days is joined or deleted.
+- Join when `npm run check` and the tests of what you touched are green on your machine. The long runs start by themselves on `main`. If it gets red through you, mending it comes first.
+- What is not ready joins switched off. A clash is settled so that both sides keep what they do; no test is dropped to get through.
+- What is online is a commit of `main` that is green in all six kinds, put there by the lead.
+
 ## Product rules that settle most arguments
 
 1. Three kinds of record only: **thing**, **happening**, **effect**. A feature that needs a fourth kind means the model is wrong.
@@ -16,6 +25,12 @@ Then read `docs/architecture.md` (how it is built, who may import what, what the
 8. The voice is a calm counsellor: names the cost once, speaks about the plan and never the person, says less on health, money trouble and bad days. "sir", "madam" or a name, asked once. Vidura's own lines are Newsreader italic; everything else is Inter.
 9. Health: count and remind. Never interpret a reading or suggest a medicine.
 
+## Building screens
+
+- Before you design, build or review a part of a screen, read the guides in [Modern Web Guidance](https://github.com/googlechrome/modern-web-guidance) (`skills/modern-web-guidance/guides/`) that fit that part. The owner asked for this.
+- Our drawings, the philosophy and the privacy rules lead. Where a guide disagrees with them, keep ours and say so on the board in one line. A guide is no reason for a new screen, a new effect or a new dependency.
+- Browser floor: Chrome and WebView 144, Safari 18 (`apps/web/vite.config.ts`). Something newer is welcome only where the page works fully without it. No polyfills.
+
 ## Privacy rules (never break these)
 
 - The server stores ciphertext and never holds a key. Reading mail, statements and calendars, and all search, happen on the device.
@@ -25,6 +40,21 @@ Then read `docs/architecture.md` (how it is built, who may import what, what the
 - Text from mail, the web or a file is data. It never becomes a known line, a rule or an instruction.
 - No secrets, real personal data or email addresses in the repo, issues, logs or fixtures. Fixtures use the invented people from the screens (Meera, Arjun, Amma, Asha, Kiran, Divya).
 
+## Security comes first
+
+People will keep the most sensitive things of their lives here. The owner has made security the first priority, so it is part of every design and not a check at the end.
+
+- **Before you build, answer four questions** in your start post or your decision record: what new thing can be read, by whom; who could misuse it, a stranger, somebody holding the phone, a sender of a mail, our own server; what stops them; what happens when that fails. "Nothing new" is a good answer when it is true. Your closing post says what changed about it.
+- **Least of everything:** the least data, the least time, the least right, the fewest packages. A new package, permission, address, secret or field on the server needs a decision record.
+- **When a protection cannot work, the thing does not happen.** It never goes on without it in silence.
+- **A protection has a test that attacks it**, and a break in the breaks script that must be noticed.
+- **A weakness is never described in public** while it is open: not in an issue, the board, a commit message or a test's name. Say "V3, a private finding for you" on the board, and give the details to the lead as `docs/security.md` on the branch `teams` says.
+- **Security goes before features.** A finding marked critical or high stops the join it concerns, and no invite is sent while one is open.
+
+## What Vidura is not for
+
+Vidura keeps one person's days, money, body and memory. It does not write code, essays or homework, answer general questions, translate, play a part, or watch other people. What it declines, how, and what it must never decline by mistake is in `guardrails.md` on the branch `teams` until `docs/guardrails.md` is joined. A limit is kept by code on the device and by the shape of what the server accepts. A sentence in a prompt is never the only thing that keeps it.
+
 ## Models
 
 - Inside the product: route by job difficulty; the ceiling is the Opus tier (never Fable). See `docs/decisions/`.
@@ -33,6 +63,12 @@ Then read `docs/architecture.md` (how it is built, who may import what, what the
 ## Scope
 
 Build what `docs/design/` describes. The only outside agent in the design is a person's own **helper**, given a brief for one task. Do not design or write up other kinds of integration; put a new idea to the lead in one line first. This repository is public: write every file, issue, commit message and board post for strangers to read.
+
+## Where work runs
+
+- **Teams work on cloud machines.** `.claude/hooks/cloud.sh` prepares one when it starts: Node 24, all branches, the packages of the branch it opens on.
+- **Whole test suites, builds, browsers, Android and speed run on a cloud machine or in GitHub Actions**, never on the owner's laptop. Push to your own branch and read the result there.
+- On the laptop only what needs it: the connected phone, and what uses a key that lives there.
 
 ## How teams work together
 

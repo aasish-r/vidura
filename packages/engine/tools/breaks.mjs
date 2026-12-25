@@ -1755,6 +1755,10 @@ const BREAKS = [
   ['what is not on the list is lost beside what was done (068)', 'packages/assistant/src/turn.ts', 'if (p.absent && p.deeds.length && a.line)', 'if (false)', 'still-rings', 'said as they were done'],
   ['a note about an allergy is not looked at', 'packages/engine/src/must-not.ts', "for (const t of c.s.things('note')) if (!t.gone", "for (const t of c.s.things('note')) if (t.gone", 'must-not', 'stands in a note'],
   // Whose it is, and what stands already (#118)
+  ['"undo" goes past an answer that changed nothing', 'packages/engine/src/take-back.ts', "|| (r.state === 'done' && !lookedUp(r))", '', 'right-person', 'left nothing behind'],
+  ['"undo" goes past a question that is open', 'packages/engine/src/take-back.ts', "|| r.state === 'asking'", '', 'right-person', 'left nothing behind'],
+  ['"undo" goes past a look ahead that was not kept', 'packages/engine/src/take-back.ts', '!r.look && !!(', '!!(', 'right-person', 'left nothing behind'],
+  ['a second "undo" asks about what the first one settled', 'packages/engine/src/take-back.ts', 'if (settled(h)) return false;', '', 'right-person', 'left nothing behind'],
   ['"No, that is mine" about a tablet is only "Kept."', 'packages/assistant/src/turn.ts', 'when.day || d.who || ITSELF.test(d.what.trim() || said.trim())))', 'when.day))', 'right-person', 'no medicine goes over'],
   ['a dose is told of somebody else, and the answer says that it was changed', 'packages/engine/src/deeds.ts', 'if (onlyWhose(x) && isDose(c.s, rec)) return;', '', 'right-person', 'one dose that was marked'],
   ['a day put right cannot be taken back beside a sum', 'packages/engine/src/deeds.ts', 'if (!x.money) { this.change([next]); return; }', '', 'right-person', 'either is taken back alone'],

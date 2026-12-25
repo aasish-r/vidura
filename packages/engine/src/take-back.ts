@@ -1,13 +1,13 @@
 // "Undo", as a sentence. It means the last thing that was done before it was said, whenever it is read. It names what it takes back,
 // and where that may not be what they meant, it takes nothing: it names the thing and asks.
 import { heldByOther } from './both-said.ts';
-import { type Change, EVENED, goesBy, type Id, isDoseId, isThing, livedOn, type Stamp, timeOf, wallAt } from '@vidura/core';
+import { type Change, EVENED, goesBy, type Happening, type Id, isDoseId, isThing, livedOn, type Stamp, timeOf, wallAt } from '@vidura/core';
 import type { Back } from '@vidura/assistant';
 import { nameOf } from './answers/rows.ts';
 import { run } from './commands.ts';
 import { L } from './lines.ts';
 import { causedBy } from './twins.ts';
-import { replyOf } from './reply.ts';
+import { type Reply, replyOf } from './reply.ts';
 import type { Ctx } from './views/types.ts';
 
 /** The words of a sentence are not a change: they stay. */
@@ -36,6 +36,9 @@ function about(c: Ctx, x: Change): { what?: string; of: Id[] } {
   const named = tablets.length ? [...tablets, ...(rest.length === 1 ? rest : [])].map(clean).join(', ') : rest[0], more = tablets.length ? (rest.length > 1 ? rest.length : 0) : rest.length - 1; return { of: [...names.keys()], ...(named ? { what: more ? L.andMore(named, more) : clean(named) } : {}) };
 }
 
+/** An answer that was read from the records, and that was to change none. A look ahead was to change something. */
+const lookedUp = (r: Reply): boolean => !r.look && !!(r.ask || r.show?.length || r.sums?.length || r.shows || r.go);
+
 /** `yes`: the change they said yes to. */
 export function takeBack(c: Ctx, own: Id, yes?: string): Back & { of: Id[] } {
   const last = yes ? undefined : lastBefore(c, own), at = yes ? c.s.numberOf(yes) : last?.x.at, x = at ? c.s.history.get(at) : undefined;
@@ -45,8 +48,9 @@ export function takeBack(c: Ctx, own: Id, yes?: string): Back & { of: Id[] } {
   if (last && what) {
     const end = c.s.wrote(own, 'act') ?? '~', me = c.s.get(own), day = me && !isThing(me) ? me.when.day : c.today, wall = wallAt(Math.floor(timeOf(last.key) / 60_000_000), c.w.zone), on = livedOn(c.w, wall);
     const since = [...c.s.haps()].filter((h) => { const s = c.s.wrote(h.id, 'act') ?? ''; return h.act === 'said' && h.id !== own && h.id !== x.from && s > last.key && s < end; });
-    // Words that were only kept, or are still to be read: perhaps those are meant.
-    const kept = since.some((h) => { const r = replyOf(h); return !causedBy(c, h.id).length && (!r || r.state === 'kept' || r.state === 'reading' || (!!r.deeds?.length && r.deeds.every((d) => d.do === 'words'))); });
+    // Something said since left nothing behind: words that were only kept, a question that is open, "I changed nothing", or a change that was cleaned away in the same turn. Perhaps that is meant, so the older thing is named first (#150). Whoever only looked something up meant no change, and what was taken back already is settled.
+    const when = (h: Happening) => c.s.wrote(h.id, 'act') ?? '', undos = [...c.s.history.fresh()].filter((y) => y.undoes).map((y) => y.at), settled = (h: Happening) => undos.some((u) => u > when(h) && u < end && !since.some((n) => when(n) > when(h) && when(n) < u));
+    const kept = since.some((h) => { const r = replyOf(h), did = causedBy(c, h.id); if (settled(h)) return false; if (did.length) return !did.some((y) => c.s.undone(y.at) || c.s.holds(y.at) || c.s.removes(y.at) || heldByOther(c, y.at)); return !r || r.state === 'kept' || r.state === 'reading' || r.state === 'asking' || (r.state === 'done' && !lookedUp(r)); });
     // A ring that comes or goes, with other things said since. Nobody would see which.
     const medicine = since.length > 0 && x.ops.some((o) => isDoseId(c.s, o.id));
     if (kept || medicine || on < day) return { is: 'doubt', of, change: at, what, day: on, clock: wall.slice(11) };

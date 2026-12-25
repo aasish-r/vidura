@@ -3,7 +3,7 @@ import type { Act } from '@vidura/assistant';
 import { newLinkSecret } from '@vidura/crypto';
 import { Offline, type Seeds } from '@vidura/sync';
 import { MemoryServer } from '@vidura/sync/memory';
-import { idsFrom } from '../src/deeds.ts';
+import { idsFrom } from '../src/made-of.ts';
 import { createEngine, type Host } from '../src/host.ts';
 import type { Agenda } from '../src/phone.ts';
 import type { Relay } from '../src/relay.ts';

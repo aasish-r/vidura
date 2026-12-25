@@ -1,5 +1,7 @@
 // One sentence, from the moment it is said to the answer that stays with it. The assistant decides what is meant; everything it needs is given here, and every write is made here.
 // Few writes, each whole: the words at once, what goes to a model right before it goes, then the one change they caused, then the answer. A stop between any two loses nothing and does nothing twice.
+import { askedAbout } from './called.ts';
+import { mustNot } from './must-not.ts';
 import { ruleText } from './answers/rows.ts';
 import { dosesNow, oftenOf, ringsNow } from './doses.ts';
 import { addDays, canon, currencyOf as unitIn, type Day, deviceOf, doseName, EVENED, facts, type Future, givesWay, type Happening, type Id, instant, isDose, isDoseId, isTask, isThing, mins, type Proposal, type Rec, sentField, type Stamp, type Thing, wall, ways, weighty, type World, goesBy, livedOn } from '@vidura/core';
@@ -9,7 +11,8 @@ import type { Done, FutureCard, Go, Turn } from './api.ts';
 import { futureCard, moment } from './answers/futures.ts';
 import { causes, turnOf } from './answers/said.ts';
 import { forget, goesWith, happening, marked, moved, toSave } from './commands.ts';
-import { file, idsFrom, legsFor } from './deeds.ts';
+import { file, legsFor } from './deeds.ts';
+import { idsFrom } from './made-of.ts';
 import { tonight, upper, weekday } from './format.ts';
 import { L, SEALS } from './lines.ts';
 import { earlier, named, notFor } from './look.ts';
@@ -139,7 +142,7 @@ export function turnsOf(o: Told): Turns {
           const touches = deeds.some((d) => d.do === 'move' || d.do === 'drop') ? untold(now, was) : undefined;
           for (const x of f.forget) forget(c, [x, ...goesWith(c, x)]);
           const rings = ringsNow(now, deeds);
-          return { ...(rings.length ? { rings } : {}), ...(f.cannot ? { cannot: f.cannot } : {}), change: ch?.ops.length ? ch.at : '', ...(ch?.ops.length && touches !== undefined ? { untold: touches } : {}), ...(f.placed !== undefined ? { placed: f.placed, left: f.left ?? 0 } : {}) };
+          return { ...(rings.length ? { rings } : {}), ...(f.cannot ? { cannot: f.cannot } : {}), change: ch?.ops.length ? ch.at : '', ...(ch?.ops.length && touches !== undefined ? { untold: touches } : {}), ...(f.placed !== undefined ? { placed: f.placed, left: f.left ?? 0 } : {}), ...(f.rest ? { now: f.now ?? '', rest: f.rest } : {}) };
         });
       },
       async undo(yes) { return o.change((c) => { const { of: ids, ...b } = takeBack(c, id, yes); if (b.is !== 'nothing') from(ids); return b; }); },
@@ -151,6 +154,7 @@ export function turnsOf(o: Told): Turns {
         return { ...x, ...(quote ? { earlier: quote } : {}), ...(among ? { among: among.map((t) => ({ id: t.id, name: t.name })) } : {}) };
       },
       async givesWay(fund) { return o.change((c) => { const next = marked(c, fund), ch = next.length ? c.s.commit(c.w.me, next) : undefined; return ch?.ops.length ? ch.at : ''; }); },
+      never(q, how) { const c = o.ctx(at), n = mustNot(c, q, askedAbout(c, q), how ?? 'choice', id); if (n && !how && !n.beside && (!n.look || n.likely)) from(n.ids); return n; },
       async look(q) { const { look } = await lookUp(), c = o.ctx(at), l = look(c, q, id); if (l.ask) kept.ask = l.ask; from([...l.found.map((f) => f.id), ...l.sums.flatMap((s) => s.of ?? [])]); kept.sums = [...kept.sums ?? [], ...l.sums.map(({ value, covers }) => ({ value, covers }))]; return l; },
       step(a) { step({ ...(a.state ? { state: a.state } : {}), ...(a.line ? { line: a.line } : {}), ...(a.show ? { show: a.show } : {}), ...(a.state === 'choosing' ? kept : kept.sums ? { sums: kept.sums } : {}) }); },
     };

@@ -2,6 +2,7 @@
 import { addDays, type Day, dayNo, fold, type Happening, type Id, isTask, isThing, match, near, pick, rank, type Rec, terms, type Thing, goesBy, livedOn } from '@vidura/core';
 import type { Found, } from '@vidura/assistant';
 import { nameOf, nextDay, outsider, } from './answers/rows.ts';
+import { called, says } from './called.ts';
 import { replyOf } from './reply.ts';
 import { spoken, upper } from './format.ts';
 import { searchable } from './saved.ts';
@@ -27,6 +28,8 @@ export function search(c: Ctx, words: string, o: { from?: Hit['from'][]; not?: I
   const holds = (h: Hit) => { const t = h.text.toLowerCase(); return long.length ? long.some(([w, f]) => ([...w].length >= 3 && t.includes(w)) || (f.length >= 3 && h.fold.includes(f))) : ws.some(([w]) => (t.match(/[\p{L}\p{M}\p{N}]+/gu) as string[] | null ?? []).includes(w)); };
   let found = take(c.sql && m.fts ? ids(m.fts) : [...c.s.things(), ...c.s.haps()], holds);
   if (!found.length) { const q = near(words); if (q) found = take(c.sql ? ids(q) : [...c.s.things(), ...c.s.haps()], (h) => ws.some(([, f]) => f.length >= 5 && share(f, h.fold) >= 0.6)); }
+  // A fact is found by the name of whom it is about as well, though its own words leave it out.
+  const had = new Set(found.map((h) => h.r.id)), of = new Set(c.s.things('person').filter((p) => p.id !== c.w.me && says(words, p.name)).map((p) => p.id)); if (of.size) found.push(...take(c.s.things('known').filter((t) => of.has(t.about ?? '') && !had.has(t.id)), () => true).map((h) => ({ ...h, text: called(c, h.r as Thing), fold: fold(called(c, h.r as Thing)) })));
   // The same words from the same day in the same order on every device.
   return rank(words, found.sort((a, b) => (a.r.id < b.r.id ? -1 : 1)));
 }

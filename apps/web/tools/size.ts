@@ -35,7 +35,7 @@ interface Part {
   /** Fetched at every opening after all, in the quiet after the first day. */
   quiet?: true;
 }
-const PAPER = 'the rules for a paper', GATE = 'the gate for a medicine', DOSE = 'the answers about a dose', MEANT = 'which medicine is meant', SILENT = 'how a tablet rings that is not changed';
+const PAPER = 'the rules for a paper', GATE = 'the gate for a medicine', DOSE = 'the answers about a dose', MEANT = 'which medicine is meant', SILENT = 'how a tablet rings that is not changed', RIGHT = 'which thing is meant, and which of its days';
 /** Files that are fetched only when somebody needs them. A new one is a new row. */
 const PARTS: Part[] = [
   { what: 'the reader of PDFs', when: 'when one is handed over', is: /^pdf-(?!thread)/, most: 520_000 },
@@ -50,12 +50,15 @@ const PARTS: Part[] = [
   { what: "what is done with a model's reading", when: 'while one reads', is: /^understood-/, most: 50_000, without: [PAPER, GATE, DOSE] },
   { what: 'what a reader left out', when: 'when it has read something that comes again', is: /^left-behind-/, most: 8_000, without: [GATE] },
   { what: 'whose words are whose', when: 'when several things are said in one breath', is: /^own-words-/, most: 5_000, without: [GATE] },
+  { what: 'a medicine and an hour, taken apart', when: 'with the gate, when a medicine is spoken of', is: /^dose-said-/, most: 20_000, without: [PAPER, GATE] },
+  { what: 'that a tablet was taken, in plain words', when: 'with a medicine on record', is: /^said-taken-/, most: 7_000, without: [PAPER, GATE] },
   { what: DOSE, when: 'with a medicine on record, or when one is asked about', is: /^dose-asked-/, most: 30_000, without: [PAPER, GATE] },
   // If one of these two does not come, nothing is stopped or moved and it rings on. The answers about a dose are there already: they come with every sentence once a medicine is on record.
   { what: MEANT, when: 'before a medicine is stopped, moved or marked', is: /^who-meant-/, most: 10_000, without: [PAPER, GATE, DOSE] },
-  { what: 'what stops a medicine', when: 'when somebody stops one or leaves a dose out', is: /^stops-/, most: 27_000, without: [PAPER, GATE, DOSE, MEANT, SILENT] },
+  { what: 'what stops a medicine', when: 'when somebody stops one or leaves a dose out', is: /^stops-/, most: 27_000, without: [PAPER, GATE, DOSE, MEANT, SILENT, RIGHT] },
   // A mark needs none of it, so it does not come with the row above.
   { what: SILENT, when: 'when one is moved, stopped or begun again', is: /^silent-/, most: 4_000, without: [PAPER, GATE, DOSE, MEANT] },
+  { what: RIGHT, when: 'when one is moved, ended or put right, or comes again', is: /^right-one-/, most: 20_000, without: [PAPER, GATE] },
   { what: 'a payment that is on record already', when: 'when one that comes again is said', is: /^said-again-/, most: 4_000, without: [PAPER, GATE] },
   { what: 'the day of a reminder, read by the phone alone', when: 'when its words are not the plain ones', is: /^when-timed-/, most: 11_000, without: [PAPER, GATE] },
   { what: 'the days of a medicine that is not every day’s', when: 'when an hour is said for one', is: /^keeps-days-/, most: 6_000, without: [PAPER, GATE, DOSE, MEANT, SILENT] },

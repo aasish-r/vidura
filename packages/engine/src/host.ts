@@ -1,5 +1,6 @@
 // The engine itself, wherever it runs: in a worker, in a test, or in the page of a demo. It is given the clock, the chance and the database.
 import { addDays, canon, type Day, deviceOf, type Id, instant, isThing, LARGEST, packChange, Store, timeOf, today as dayToday, UNDO_DAYS, wallAt, type World, wrong, livedOn } from '@vidura/core';
+import { settled, VERSIONS } from './apart.ts';
 import { ASIDE, waiting } from './answers/bell.ts';
 import { besideOf } from './beside.ts';
 import { calmly } from './calm.ts';
@@ -341,6 +342,7 @@ export function createEngine(given: Options): Host {
       case 'paper': if (cmd.key === ASIDE && life.store.newer(cmd.paper)) return { ok: false, line: L.asideNewer() };
         if (cmd.key === BOTH) return change(() => answerBoth(ctx(), cmd.paper, cmd.option));
         if (cmd.key === ASIDE) return cmd.option === 'forget' && life.store.aside().some((r) => r.id === cmd.paper) ? change(() => { life.store.forget(cmd.paper, me); return { ok: true }; }) : { ok: false };
+        if (cmd.key === VERSIONS) return change(() => { const c = ctx(), rs = settled(c, cmd.paper, cmd.option); if (!rs.length) return { ok: false }; const ch = c.s.commit(me, rs); return { ok: true, change: ch.at }; });
         return papers?.answer(cmd.paper, cmd.key, cmd.option) ?? { ok: false, line: L.paper.noReader };
       case 'export': {
         const c = ctx(), text = (s: string) => new TextEncoder().encode(s); if (cmd.as === 'data') return { ok: true, file: { name: `vidura-${c.today}.json`, type: 'application/json', bytes: text(data(c, bytesOf, { ...(o.made ? { made: o.made } : {}), mistakes })) } };

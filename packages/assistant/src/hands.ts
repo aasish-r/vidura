@@ -70,7 +70,9 @@ export interface Sent { job: JobName; text: string; taken?: Taken[]; got?: strin
 export interface Found { id: Id; at: Day; from: 'said' | 'note' | 'known' | 'record'; text: string; by?: string }
 /** One figure the phone worked out. `value` is ready to draw, `kind` is what the model is told of it, `covers` is what it is a figure of. */
 export interface Sum { value: string; kind: 'an amount' | 'a count' | 'a length of time' | 'a day' | 'a reading'; covers: string; of?: Id[] }
-export interface Looked { found: Found[]; sums: Sum[]; missing: string[]; dose?: DoseSeen }
+/** `look`: no warning was seen, and there is something to look through. */
+export interface MustNot { warn: string[]; lifted: string[]; asked: boolean; ids?: Id[]; twins?: { name: string; n: number }; look?: { who?: string; me?: true }; likely?: true; /** It has no word of what was asked: said before the weighing, or (`idle`) only where there is nothing to weigh. */ beside?: 'said' | 'idle'; /** Several were asked about, and of these no warning is on record. */ others?: { who?: string; look: boolean }[] }
+export interface Looked { found: Found[]; sums: Sum[]; missing: string[]; /** One fact, as two devices corrected it apart. */ apart?: string[]; /** What somebody must not have: all of it. Answered as it is, by code. */ never?: MustNot; /** Warnings that went along with an answer about something else. They stand before it, word for word. */ must?: string[]; dose?: DoseSeen }
 /** Every dose on record around the days that are asked about, of every medicine, and `open`: what was said since and nobody read. Which of them the question means is decided by its words (dose-asked.ts).
  *  `day`: the calendar's day of its hour, `at`. `loose`: written down as taken without a medicine that rings, or on a day it was not due. `last`: the last mark of each, when they asked for that. */
 export interface DoseSeen { doses: { name: string; day: Day; at?: Wall; state: 'planned' | 'done' | 'skipped'; took?: Wall; loose?: true }[]; open: Unread[]; last?: true }
@@ -94,8 +96,8 @@ export interface Hands {
   stands?(id: Id, until?: Day): Standing | undefined;
   /** What is on record under the name of this payment, goes the same way, in the same currency, and still comes. Never what this very sentence has filed. */
   pays?(d: Deed): Paying[];
-  /** `cannot`: which of these the records would not hold as asked. Then nothing was written, none of the others either. */
-  commit(deeds: Deed[], instead?: string): Promise<{ change: string; placed?: number; left?: number; untold?: string; cannot?: number[]; rings?: Rings[] }>;   // `untold`: whom it touches and nobody told; empty: several.
+  /** `cannot`: which of these the records would not hold as asked. Then nothing was written, none of the others either. `now` and `rest`: a correction reached the one, and not the others of the same sentence. */
+  commit(deeds: Deed[], instead?: string): Promise<{ change: string; placed?: number; left?: number; untold?: string; cannot?: number[]; rings?: Rings[]; now?: string; rest?: string[] }>;   // `untold`: whom it touches and nobody told; empty: several.
   // ONE change with one undo. `instead`: takes that change back in the same step
   /** The last thing that was done before this sentence was said. `yes`: exactly this change, because they said yes to it. */
   undo(yes?: string): Promise<Back>;
@@ -103,6 +105,8 @@ export interface Hands {
   /** From now on this fund gives way when money is spent that no plan knew of. The change can be undone. */
   givesWay(id: Id): Promise<string>;
   look(q: Query): Promise<Looked>;
+  /** What stands against giving or eating this. */
+  never?(q: Query, how?: 'task' | 'unread'): MustNot | undefined;
   step(a: Partial<Answer>): void;                                                         // figures first, words later
 }
 

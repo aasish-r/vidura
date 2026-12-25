@@ -6,6 +6,7 @@ import { spoken, upper } from '../format.ts';
 import { L, SEALS } from '../lines.ts';
 import { paysOf } from '../pays.ts';
 import { sealedValues } from '../sealed.ts';
+import { askApart } from '../apart.ts';
 import { title } from '../commands.ts';
 import { BOTH, notes } from '../both-said.ts';
 import { futureCard } from './futures.ts';
@@ -32,7 +33,7 @@ export function waiting(c: Ctx): { questions: Thing[]; tasks: Thing[]; papers: R
   const questions = c.s.things('question').filter((t) => t.state === 'open' && t.question?.kind !== BOTH && !(t.question?.expires && t.question.expires <= c.now)).sort((a, b) => ((a.question?.expires ?? '9') + a.id < (b.question?.expires ?? '9') + b.id ? -1 : 1));
   const tasks = noDay(c.s, c.w.me, c.today).filter((t) => t.due && t.due.day <= addDays(c.today, 4)).sort((a, b) => (a.due!.day + a.id < b.due!.day + b.id ? -1 : 1));
   // Kinds that two devices sealed without knowing of each other. Only the name of the kind stands here, and never a value.
-  const papers = [...c.papers?.() ?? [], ...unread(c), ...both(c)], apart = Object.keys(SEALS).filter((k) => sealedValues(c.s, k).length > 1);
+  const papers = [...c.papers?.() ?? [], ...askApart(c), ...unread(c), ...both(c)], apart = Object.keys(SEALS).filter((k) => sealedValues(c.s, k).length > 1);
   return { questions, tasks, papers, apart, count: questions.length + tasks.length + papers.length + apart.length + (c.place.told?.filter((t) => t.fresh).length ?? 0) };
 }
 /** The ways of a question, weighed against life as it is now and not as it was when the question was made. */

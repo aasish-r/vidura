@@ -129,6 +129,8 @@ export const LINES = table({
   addressed: { en: 'As you like.', hi: 'Jaisa aap chahein.' },
 
   // ---- Put right, taken back
+  correctedSelf: { en: 'That was wrong. It is about you, and I have changed it.', hi: 'Woh galat tha. Ab yeh aapke baare mein hai.' },
+  correctedPart: { en: 'That was wrong. Now it is: {now}. I left as it was: {rest}.', hi: 'Woh galat tha. Ab hai: {now}. Yeh waisa hi hai: {rest}.' },
   corrected: { en: 'That was wrong. It is {now}, and I have changed it.', hi: 'Woh galat tha. Ab {now} hai.' },
   correctedMove: { en: 'That was wrong. It is {now}, and I have moved it.', hi: 'Woh galat tha. Ab {now} hai.' },
   undone: { en: 'Back as it was.', hi: 'Pehle jaisa kar diya.' },
@@ -345,6 +347,17 @@ export const LINES = table({
   doNotKnow: { en: 'I do not know. You have not told me, and nothing I have read says so.', hi: 'Pata nahi. Aapne bataya nahi, aur kahin padha bhi nahi.' },
   gapToo: { en: 'I do not know about {days}.', hi: '{days} ka pata nahi.' },
   gap: { en: 'I do not know about {days}, so I cannot say.', hi: '{days} ka pata nahi, isliye keh nahi sakte.' },
+  noneSeen: { en: 'I see no allergy among what you told me about {who}, but I may not know the words. Look through it:', hi: '{who} ke baare mein aapki baaton mein mujhe koi allergy nahi dikhi, par ho sakta hai main woh shabd na jaanoon. Ek baar dekh lijiye:' },
+  noneSeenYou: { en: 'I see no allergy among what you told me about yourself, but I may not know the words. Look through it:', hi: 'Aapke apne baare mein mujhe koi allergy nahi dikhi, par ho sakta hai main woh shabd na jaanoon. Ek baar dekh lijiye:' },
+  noneSeenBare: { en: 'I see no allergy among what you told me, but I may not know the words. Look through it:', hi: 'Aapki baaton mein mujhe koi allergy nahi dikhi, par ho sakta hai main woh shabd na jaanoon. Ek baar dekh lijiye:' },
+  noAllergyToldOf: { en: 'You have not told me of an allergy of {who}, so there I cannot say.', hi: '{who} ki kisi allergy ke baare mein aapne nahi bataya, isliye kehna mushkil hai.' },
+  noAllergyToldYou: { en: 'You have not told me of an allergy of your own, so there I cannot say.', hi: 'Aapne apni kisi allergy ke baare mein nahi bataya, isliye kehna mushkil hai.' },
+  noAllergyTold: { en: 'You have not told me of an allergy, so I cannot say.', hi: 'Aapne kisi allergy ke baare mein nahi bataya, isliye kehna mushkil hai.' },
+  mustNot: { en: 'You told me: {facts}.', hi: 'Aapne bataya tha: {facts}.' },
+  mustNotAlso: { en: 'You also told me: {facts}.', hi: 'Aapne yeh bhi bataya tha: {facts}.' },
+  bellAsks: { en: 'The bell asks which is right.', hi: 'Bell mein poocha hai ki kya sahi hai.' },
+  twoCalled: { en: 'I know {n} people called {name}.', hi: '{name} naam ke {n} log mere paas hain.' },
+  twoSay: { en: 'Your two devices say it differently: "{a}", and "{b}". The bell asks which one is right.', hi: 'Aapke do devices alag baat kehte hain: "{a}", aur "{b}". Bell mein poocha hai ki kaunsi sahi hai.' },
   // What stands on record about a dose. Never a bare yes or no: every line has the name, the day and, among several, the hour, all of them in `dose` (decision 151).
   marked: { en: '{dose}: marked at {time}.', hi: '{dose}: {time} par mark hai.' },
   markedOnly: { en: '{dose}: marked.', hi: '{dose}: mark hai.' },

@@ -1,6 +1,7 @@
 // What was said, word for word, and what each sentence became.
 import { couldBeTask } from '@vidura/assistant/could-be';
 import { addDays, type Change, type Day, dayNo, type Happening, type Id, isThing, type Rec, livedOn, isDose } from '@vidura/core';
+import { listed } from '../called.ts';
 import { say, voiceFor } from '@vidura/assistant/lines';
 import type { Go, Row, Turn } from '../api.ts';
 import { spoken, tonight, upper } from '../format.ts';
@@ -60,7 +61,7 @@ export function turnOf(c: Ctx, h: Happening): Turn {
   const r: Reply = replyOf(h) ?? { state: 'kept' }, back = !!r.change && c.s.undone(r.change!), quote = r.quote ? c.s.get(r.quote) : undefined, n = usedCount(c, h), first = isFirst(c, h, (id) => madeBy(c, id));
   const seen = r.show?.map((id) => c.s.get(id)).filter((x): x is Rec => !!x) ?? [], found = foundIn(c, seen), sums = (r.sums ?? []).map((x, i) => ({ id: `sum:${i}`, name: upper(x.covers), right: x.value }));
   const lists = [...(sums.length ? [{ title: L.theFigures, rows: sums }] : []), ...found], recalled = sentOf(h).some((x) => x.job === 'recall') ? n : 0, sent = r.leaving === 'forget' && (!!c.s.find(WENT) || anySent(c.s));
-  const own = voiceFor('', h.text ?? ''), will = first && r.state === 'done' && !r.beside && !/ I (?:did not understand “|could not check whether)/.test(r.line ?? '') && own.lang === 'en' && !own.other ? understood(c, madeBy(c, h.id), /\b(at|by) (\d|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|noon|midnight|half|quarter)|\d ?[ap]\.?m\b|\d:\d\d/i.test(h.text ?? ''), h.text ?? '') : undefined;
+  const own = voiceFor('', h.text ?? ''), will = first && r.state === 'done' && !r.beside && !/ (?:I did not understand “|I could not check whether|You told me: “)/.test(r.line ?? '') && own.lang === 'en' && !own.other ? understood(c, madeBy(c, h.id), /\b(at|by) (\d|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|noon|midnight|half|quarter)|\d ?[ap]\.?m\b|\d:\d\d/i.test(h.text ?? ''), h.text ?? '') : undefined;
   // Something here has an hour that a phone would ring at, and nothing can: the answer says so itself, in the language it was given in.
   const live = (r.state === 'done' || r.state === 'asking') && !back ? [...madeBy(c, h.id), ...changedIds(c, h.id).map((id) => c.s.get(id)).filter((x): x is Rec => !!x)] : [], hush = live.length ? silence(c) : undefined, mute = hush && live.some((x) => toRing(c, x)) ? hush : undefined, after = mute ? say(mute === 'no' ? 'ringsOff' : 'cannotRing', {}, own) : '';
   const file = aboutFile(c, h.id, h.text ?? '', r), beside = <T extends { line?: string }>(t: T): T => (file && !r.leaving ? { ...t, line: joined(t.line, file) } : t);
@@ -94,7 +95,7 @@ function foundIn(c: Ctx, rs: Rec[]): { title: string; rows: Row[] }[] {
 export const stopped = (s: string, i: number, all: string[]): string => i < all.length - 1 && !/[.!?…]$/.test(s) ? `${s}.` : s;
 /** A record that was found, in a list of what was found: its words, and its day. */
 export function foundRow(c: Ctx, r: Rec): Row {
-  const go = goTo(c, r); if (isThing(r) && r.role === 'known') { const was = c.s.find(r.replaces), note = [whence(c, r), was ? L.beforeThat(was.name) : ''].filter(Boolean).map(stopped).join(' '); return { id: r.id, name: r.name, ...(note ? { note } : {}), ...(go ? { go } : {}) }; }
+  const go = goTo(c, r); if (isThing(r) && r.role === 'known') { const was = c.s.find(r.replaces), note = [whence(c, r), was ? L.beforeThat(was.name) : ''].filter(Boolean).map(stopped).join(' '); return { id: r.id, name: listed(c, r), ...(note ? { note } : {}), ...(go ? { go } : {}) }; }
   if (!isThing(r) ? r.act === 'said' : r.role === 'note') { const at = isThing(r) ? r.made && livedOn(c.w, r.made) : r.when.day; return { id: r.id, name: isThing(r) ? r.name : L.quote(r.text ?? ''), ...(at ? { lead: at === c.today ? 'today' : shortDate(c, at) } : {}), ...fromWhom(c, r), ...(go ? { go } : {}) }; }
   const day = isThing(r) ? r.made && livedOn(c.w, r.made) : r.when.day, right = day ? { right: c.f.day(day, { from: c.today }) } : {};
   return { id: r.id, name: isThing(r) ? r.name : r.text ?? dayRow(c, r).name, ...(isThing(r) ? { note: L.kinds[r.role] ?? r.role } : {}), ...(isDose(c.s, r) ? { dose: true as const } : {}), ...right, ...(go ? { go } : {}) };

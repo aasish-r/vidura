@@ -1,35 +1,34 @@
 # The unblocker's page
 
-25 December, 09:25 UTC. Round 56 (08:05, `build/issue-064`). Round 57 (09:05) is at work beside it, on `build/issue-109`.
+25 December, 10:45 UTC. Three sessions were at work in this hour: round 57 (09:05) on #109 and 067 with 068, the keeper (its row of the LEAD's list is in `main`, cb64013b), and this one, on speed.
 
 ## Measures
 
-| | Round 55 | Round 56 |
+| | 09:46, `main` 24f10f1b | 10:37, `main` 9b0ed48b |
 | --- | --- | --- |
-| Runs waiting on GitHub at the start | 2 | 0 |
-| All six kinds | fbd1c633: six green | 28761d12: check, web with speed, Android and evaluation sets green; engine green (one simulated iPhone did not wake and was started again); **syncing red**, one random test, older by the LEAD's word (#109) |
-| Room in an opening, of 1,480 KB | 1,468 | 1,471 |
-| A warning about one's own medicine that is not said (60 told, a reader that reads rightly) | 60 | 12 |
-| "One said as the day appears", the middle of five | 2,716 ms | 2,725 ms; the slowest about 3,005 on a fair machine, at most 3,000 |
-| Lives played by independent readers | none | some 17,000 and 2,600 on each side |
+| Speed on `main` | red | green |
+| "A sentence is answered", 50,000 records, the middle of five | 954 ms (fixed work 669) | 367 ms (fixed work 496, a faster machine) |
+| "After years away, a later one" | 882 ms | 417 ms |
+| "One said as the day appears" | 2,921 ms | 1,711 ms; about 2,483 on a fair machine, at most 3,000 |
+| Runs waiting | 7 | 4 |
+| Room in an opening | 1,478 of 1,480 KB | 1,480 of 1,640 KB, a loan (LEAD, 10:07) |
 
-**The LEAD's three beliefs:** (1) The queue: not the choke. (2) Gone since 09:14: a fast-forward that is green in all six kinds and was played by an independent reader goes into `step9` without a word. (3) Not true any more.
+Two machines, so the share of my change is taken from both versions side by side on one: about 300 ms before and 200 after, at full speed.
+
+**The LEAD's three beliefs:** (1) The queue: not the choke at 10:40, 4 waiting. A run on `main` is no longer cut off by the next push (2a507e7e, the LEAD). Of those that wait only the newest runs, so a push in between is judged with the next one. (2) and (3): gone, with one line for all.
 
 ## Done
 
-- **The question "122 yes" was taken back.** fbd1c633 was green in all six kinds and had a fault: "No" to "Is Xyzol a medicine?" took back the hour of another tablet.
-- **`build/issue-064` 28761d12,** **is `step9` since 09:25,** by the LEAD's ruling of 09:14. It holds #116, #117, #119, 066, #122, #121 (1 and 2), 064 (decision 158) and what two readers found.
-- **Older, and mended with it:** a typed "no" took back everything that was filed with that medicine, a lunch or another tablet too.
-- What is left stands in #121 and #123.
+- **An answer had become three times slower between 02:50 and 08:42, in five steps, and every run was green,** because no step passed the limit of 1,000. The cause: for every sentence with "buy", "get" or "make" in it, all records were looked through for what somebody must not have, twice, and each text was judged two ways. Now once, and a second time only where a hidden sentence could change the answer (`must-not.ts`, `hush.ts`, `warning.ts`). 32,326 texts are judged as before, 44 of 44 planted faults are noticed.
 
 ## The critical path to the first testers
 
-1. **067 with 068, now,** then 069, #123, #120 row 4, #109: the LEAD's order of 09:14, from 28761d12. No invite before 067 and the danger sentences are in. C2 goes first in `turn.ts`.
+1. **067 with 068, now,** then 069, #123, #120 row 4, #109: the LEAD's order of 09:14, from `main`. Round 57 has them. No invite before 067 and the danger sentences are in. C2 goes first in `turn.ts`.
 2. **The security findings:** round 16 of the security review counts 6 high and 15 medium ones open. No invite while one of them is. The older private mend among them: its place is not known here.
 3. 065 and #114, after those.
-4. Speed on a slower machine, see below.
+4. Speed: green, with little room; see below.
 5. All six kinds green on one commit with these. Then going online, and no agent does it.
-6. #112: some 23 KB, and there are 9.
+6. #112, with U3. There is room for it now, on loan; `later-lines` (G1) begins to give it back. It clashes with `main` in five files.
 7. #118; #113; what is left of #121, #107, #106, #104, #103, #99, #79, #95, #96, #84, #86 and #100.
 8. `wish`, after its paid run. `later-lines` last.
 
@@ -38,18 +37,23 @@
 | Choke | Since | With |
 | --- | --- | --- |
 | The private mend: where it lies | 24 Dec 07:05 | the owner |
-| Speed on a slower machine | 25 Dec 03:00 | the next round: 073 is a yes, and 47bc8ed0 is not in `step9` yet |
-| The room: 9 KB, and #112 wants 23 | 25 Dec 04:15 | U3 |
+| 'One said as the day appears': about 2,483 of 3,000 ms on a fair machine | 25 Dec 03:00 | the next round |
+| The room: a loan of 160 KB that has to go back | 25 Dec 10:07 | G1 with `later-lines`. `one-copy` brings nothing, `main` has one copy already |
 | `wish`: recorded answers | 23 Dec 21:52 | a paid run |
 | How often a real model writes `today` for a named day (#92) | 24 Dec 05:20 | the next paid run |
 
 ## For the next round
 
 - **Nobody has read the last commit of `build/issue-064` afresh.** The second reader's lives were played again on it, and all that had been lost stays now.
-- **Speed is green by its machine and not mended.** "Lunch 400" runs some hundreds of expressions for the first time: about 250 ms in Node, the longest 13 (`reader.ts`, a command), then two in `dosing.ts` (7 and 5). guard and care hold most of the rest. `needs` in `guard.ts` is the way that exists.
+- **Print the middle of "a sentence is answered" beside the commit before, each round.** A limit three times above the usual value sees nothing. I would ask the LEAD for 700 instead of 1,000 once all teams are in.
+- **"As the day appears" is not mended.** "Lunch 400" runs some hundreds of expressions for the first time: about 250 ms in Node, the longest 13 (`reader.ts`, a command), then two in `dosing.ts` (7 and 5). guard and care hold most of the rest. `needs` in `guard.ts` is the way that exists.
 - `ownDose` in `must-not.ts` looks through all records, for a medicine only. Its time with 50,000 records was not measured.
 
 ## Learned
+
+- **A green run hid a wait three times as long.** Lay the numbers of ten runs in a row, not the last one beside its limit.
+- My first mend, an object with a lazy field, was no faster: making 50,000 of them cost what it saved. Time each part by itself before the second try.
+- Two sessions of one round took the same list within a minute. Read the board once more just before the first push, and let go of what somebody else has nearly finished.
 
 - **Six green runs and no reader: that was no proof.** The fault in fbd1c633 needed two answers in a row, and every test gave one, or "Yes". Have it read before the LEAD is asked.
 - **My mend of a reader's finding was worse than the finding.** It was right with two things in a sentence and lost the third. Play a mend with one thing more than the report had.

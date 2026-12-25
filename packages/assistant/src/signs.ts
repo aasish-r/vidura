@@ -36,6 +36,8 @@ const written = (x: 'te' | 'ta', s: string): boolean => (x === 'te' ? /[\u0c00-\
 interface Heard { soul: Lang[]; /** All of the tablets, and today's share of them is all as well. */ whole: Lang[]; all: Lang[]; unsure: Lang[]; mine: boolean; forms: string[]; own: string }
 /** The last few: a part of a sentence and the sentence itself are asked about in turn. */
 const kept = new Map<string, Heard>();
+/** Worked out when it is asked for, and once. */
+const once = <T>(f: () => T): (() => T) => { let had: { v: T } | undefined; return () => { had ??= { v: f() }; return had.v; }; };
 /** A word for living. Without one nothing is unsure. */
 const LIVING = one('(?:life|zindagi|jindagi|jivan|vida|vie|leben|vita|jivit~|bratuk~|valk?kai~|uyir~|an(?:ni|nit~|ta)|elat~)');
 /** Every kind in every language, once for a sentence. */
@@ -45,8 +47,8 @@ function heard(text: string): Heard {
   const share = (x: Lang) => (SHARE.test(left) || SHARE.test(l) || SHARE_SCRIPT.test(own)) && !(FAST.test(left) || FAST.test(n) || FAST.test(l) || FAST_SCRIPT.test(own));
   const wholes = () => LANGS.filter((x) => { const [did, every] = DID[x], forms = x === 'te' || x === 'ta' ? [l] : [left, n]; return (forms.some((f) => did.test(f) && every.test(f)) || ((x === 'te' || x === 'ta') && written(x, own) && SCRIPT[x].SWALLOWED.every((re) => re.test(own)))); });
   // Every sentence is asked whether somebody does not want to live, so that is worked out at once. The rest only when it is asked for: the first sentence after opening would wait for it.
-  let whole: Lang[] | undefined, all: Lang[] | undefined, unsure: Lang[] | undefined; const soul = hits(SOULS, SOUL_SCRIPT);
-  const h: Heard = { soul, get whole() { return whole ??= wholes(); }, get all() { return all ??= h.whole.filter((x) => !share(x)); }, get unsure() { return unsure ??= soul.length || !LIVING.test(`${left} ${n} ${l}`) ? [] : hits(UNSURES); }, get mine() { return MINE.test(left) || MINE_SCRIPT.test(own); }, forms: [left, n, l], own };
+  const soul = hits(SOULS, SOUL_SCRIPT), whole = once(wholes), all = once(() => whole().filter((x) => !share(x))), unsure = once(() => (soul.length || !LIVING.test(`${left} ${n} ${l}`) ? [] : hits(UNSURES)));
+  const h: Heard = { soul, get whole() { return whole(); }, get all() { return all(); }, get unsure() { return unsure(); }, get mine() { return MINE.test(left) || MINE_SCRIPT.test(own); }, forms: [left, n, l], own };
   if (kept.size > 15) kept.delete(kept.keys().next().value!); kept.set(text, h); return h;
 }
 /** The sentence with each sign made one mark, in each of its forms. */

@@ -17,3 +17,11 @@ Each state three times: `phone-light`, `phone-dark`, `wide`.
 | `7-after-undo` | After Undo: the picture is open again |
 | `9-a-day-off` | "Can I take Friday off?", with a promise that goes in two parts |
 | `8-a-clash` | Two things at one hour: nothing can be kept until it is said which gives way |
+| `10-new-person` | #148: somebody who has just begun and has not said when they work. The page says what it took |
+| `11-new-person-change-hours` | "Change it": the days and the hours |
+| `12-new-person-told` | After "That is right" |
+| `13-in-the-bell` | A look that nobody answered |
+| `14-hours-said` | "I work Monday to Friday, 10 to 6" |
+| `15-plain-task` | A plain task is filed at once, with "See how it fits" |
+
+Pictures 10 to 15 are of `build/look-waits`, an empty app and the real clock of the day.

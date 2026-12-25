@@ -5,7 +5,9 @@ export const bare = (s: string): string => (/^[\x20-\x7e\s]*$/.test(s) ? s.toLow
 const either = (r: RegExp) => (text: string): boolean => { const t = bare(text); return r.test(t) || (/\P{ASCII}/u.test(text) && r.test(text)); };
 /** The word itself, in the languages people write in here. An allergy tablet or a test is an errand, and no allergy. */
 const ALLERGY = /all?er[gjz](?!\p{L}* (?:tablet|pill|medicine|test|shot|clinic|doctor|appointment|season)s?\b)|intoleran|unvertrag|anaphyla|anafila|c(?:o)?eliac|zoliak|g6pd|epi-?pen|एलर्ज|ऐलर्ज|अलर्ज|అలర్జ|ఎలర్జ|అలెర్జ|அலர்ஜ|ஒவ்வாம|ಅಲರ್ಜ|ಎಲರ್ಜ|അലർജ|অ্যালার্জ|এলার্জ|એલર્જ|ਐਲਰਜ|аллерг|алерг|αλλεργ|过敏|過敏|アレルギ|알레르|uczul|di ung|الرج|ایلرج|حساسي/u;
-/** "He must not have milk", "can't eat gluten", "reacts badly to penicillin", "keep Kiran away from nuts", "nuts nearly killed her". */
+/** What is eaten or is a medicine, straight after "not allowed" or "told me not to take". Those two say as often that somebody may not have pets, or not take the car, so they warn only beside one of these. */
+const EATEN = String.raw`(?:food|milk|dairy|nuts?|peanut\w*|cashew\w*|almond\w*|walnut\w*|eggs?|fish|prawns?|shrimps?|shellfish|seafood|wheat|gluten|soya?|sesame|honey|fruit\w*|mango\w*|sugar|spic\w*|meat|cheese|bread|rice|syrup|aspirin|penicillin|ibuprofen|antibiotic\w*|insulin|vaccin\w*|injection\w*|alcohol|caffeine|iodine|morphine|warfarin|sulfa\w*|\p{L}+(?:cillin|mycin|micin|xacin|azole|statin|pril|sartan|profen|fenac|cetamol|codeine|formin|olol|sone|lone|tidine|cycline)s?|painkillers?|chocolate|cakes?|sweets?|coffee|tea|junk food)`;
+/** "He must not have milk\", "can't eat gluten", "reacts badly to penicillin", "keep Kiran away from nuts", "nuts nearly killed her". */
 const NEVER = new RegExp([
   String.raw`\b(?:must(?: not|n't)|can(?:not| not|'t)|should(?: not|n't)|may not|not allowed(?: to)?|never|is not to|not supposed to)(?: \w+)? (?:have|eat|take|drink|get|touch|tolerate|be given|use)\b`, String.raw`\bdo(?:es)?(?: not|n't) (?:eat|drink|tolerate|take)\b`,
   String.raw`\bgive\b.*\bno\b|\bno\b.*\bfor (?:him|her|them)\b|\bavoids?\b|\breact(?:s|ed|ion)?\b.*\bto\b|\bsensitive to\b|\bhives\b|\brash(?:es)? from\b|\bswells? up\b|\bmakes? (?:him|her|them|me|\w+) (?:ill|sick)\b|\baway from\b|\b(?:nearly|almost) (?:killed|died)\b`,
@@ -13,6 +15,11 @@ const NEVER = new RegExp([
   String.raw`\b(?:no|nao|non) (?:puede|pode|puo|debe|deve) (?:comer|tomar|beber|mangiare|bere|prendere)|\bne (?:peut|doit|supporte) pas\b|\b(?:darf|kann|vertragt) (?:\w+ )?(?:kein\w*|nicht)\b`].join('|'), 'u');
 /** "No nuts for Kiran". */
 const NONE_FOR = /(?<!\p{L})[Nn]o \p{L}[\p{L} ]* (?:for|near|around) \p{Lu}/u;
+/** "I am not allowed penicillin", "my doctor told me not to take penicillin" (#123). Only a text with one of these few words in it is looked at closely: this is asked of every text there is. */
+const MAY_BAR = /allowed|not to |never to |want |s(?:aid|ays) (?:\w+ ){0,2}no|forb/u, BARRED = new RegExp([
+  String.raw`\b(?:not allowed|no longer allowed|(?:told|asked|advised|warned|ordered|said|says)(?: \w+)? (?:not|never) to (?:have|take|use|touch|get|be given)|(?:does not|doesn't|did not|didn't) want \w+ to (?:have|take|use|touch|get)|(?:doctor|dr|dentist|hospital)(?: \w+){0,2} (?:said|says) no|forbade(?: me| him| her| them)?|forbidden) (?:any |the |my |his |her |their |more |too much |\w+ or )?${EATEN}(?!\p{L})`,
+  String.raw`(?<=(?<!\p{L})${EATEN} )(?:is|are) (?:not allowed|forbidden) for\b`, String.raw`\b(?:told|asked|advised|warned|ordered)(?: \w+)? (?:not|never) to (?:eat|drink)\b`].join('|'), 'u');
+const must = (t: string): boolean => NEVER.test(t) || (MAY_BAR.test(t) && BARRED.test(t));
 const NO = String.raw`(?:not|no|\w+n't|never|without|free|nahi+n?|nicht|kein\w*|pas|nao|non|sem|sin|ohne|outgr[eo]w\w*)`;
 /** "Not allergic", "doesn't have a nut allergy", "no longer allergic to nuts", "the allergy is gone". */
 const LIFTED = new RegExp(String.raw`(?<![\p{L}])${NO}(?: [\p{L}']+){0,4} (?:[\p{L}']*(?:all?er[gjz]|intoleran)\p{L}*)|(?:all?er[gjz]|intoleran)[^.;,]*(?<![\p{L}])(?:any ?more|gone|(?:is|are) over|nahi+n?|outgrown)(?![\p{L}])`, 'gu'), BUT = /(?<!\p{L})(?:but|only|except|just|sondern|aber|sino|pero|mais|mas|ma|lekin|par|और|लेकिन)(?!\p{L})/u;
@@ -20,11 +27,11 @@ const LIFTED = new RegExp(String.raw`(?<![\p{L}])${NO}(?: [\p{L}']+){0,4} (?:[\p
 const KEEP = /(?<![\p{L}])(?:don't|do not|dont|never|not to|can't|cannot) (?:ever )?(?:forget|ignore|overlook|doubt)(?![\p{L}])/gu;
 const allergy = either(ALLERGY);
 /** Asked of every text there is, so it is laid bare once and not for each list. */
-export const warns = (text: string): boolean => { const t = bare(text); return NEVER.test(t) || ALLERGY.test(t) || NONE_FOR.test(text) || (/\P{ASCII}/u.test(text) && (NEVER.test(text) || ALLERGY.test(text))); };
+export const warns = (text: string): boolean => { const t = bare(text); return must(t) || ALLERGY.test(t) || NONE_FOR.test(text) || (/\P{ASCII}/u.test(text) && (must(text) || ALLERGY.test(text))); };
 /** Is it asked in so many words? */
 export const asksAllergy = allergy;
 /** Takes a warning back, wholly. What does both is a warning. */
-export const lifts = (text: string): boolean => { const t = bare(text).replace(KEEP, ' '), rest = t.replace(LIFTED, ' '); return rest !== t && !NEVER.test(rest) && !ALLERGY.test(rest) && !BUT.test(t); };
+export const lifts = (text: string): boolean => { const t = bare(text).replace(KEEP, ' '), rest = t.replace(LIFTED, ' '); return rest !== t && !must(rest) && !ALLERGY.test(rest) && !BUT.test(t); };
 /** "Kiran can eat nuts again": takes one back without its word. Only beside a warning about the same thing. */
 export const eases = (text: string): boolean => !warns(text) && /\b(?:can|may|could|allowed to|able to|is|are)\b.*\b(?:eat|have|drink|take|ok|okay|fine|safe|with)\b|\b(?:outgr[eo]w\w*|grew out)\b|\bkha (?:sakt|skt)\w*/u.test(bare(text));
 /** Not known to these lists, and yet it may be one: it stands first among what is to be looked through. */

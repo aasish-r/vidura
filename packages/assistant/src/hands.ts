@@ -108,6 +108,8 @@ export interface Hands {
   givesWay(id: Id): Promise<string>;
   look(q: Query): Promise<Looked>;
   /** What stands against giving or eating this. */
+  /** The medicines that ring already and that this warning names, for the one it is told of. */
+  still?(said: string, who?: Id): Id[];
   never?(q: Query, how?: 'task' | 'unread' | 'own'): MustNot | undefined;
   step(a: Partial<Answer>): void;                                                         // figures first, words later
 }

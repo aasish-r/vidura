@@ -10,6 +10,7 @@ import { say, type Voice } from './lines.ts';
 const LINE = {
   off: ['{thing} is off now.', '{thing} abhi band hai.', '{thing} no suena ahora.', '{thing} não está tocando agora.', '{thing} ne sonne pas en ce moment.', '{thing} klingelt gerade nicht.', '{thing} ora non suona.'],
   today: ['Today it rings at {at}.', 'Aaj {at} par bajegi.', 'Hoy suena a las {at}.', 'Hoje toca às {at}.', "Aujourd'hui, il sonne à {at}.", 'Heute klingelt es um {at}.', 'Oggi suona alle {at}.'],
+  still: ['{thing} rings at {at}, as before. Tell me if it should stop.', '{thing} pehle ki tarah {at} par bajegi. Band karni ho to bataiye.', '{thing} suena a las {at}, como antes. Dime si debe parar.', '{thing} toca às {at}, como antes. Diga se deve parar.', '{thing} sonne à {at}, comme avant. Dites-moi si cela doit cesser.', '{thing} klingelt um {at}, wie bisher. Sag mir, wenn es aufhören soll.', '{thing} suona alle {at}, come prima. Dimmi se deve smettere.'],
   begin: ['Shall it start again?', 'Kya phir se shuru karun?', '¿Empieza otra vez?', 'Começa de novo?', 'On recommence ?', 'Soll es wieder anfangen?', 'Ricomincia?'],
 };
 export const lineOf = (all: string[], v: Voice, slots: Record<string, string>): string => all[(CLAIMED as readonly string[]).indexOf(v.other ?? '') + 2 - (v.other ? 0 : v.lang === 'hi' ? 0 : 1)].replace(/\{(\w+)\}/g, (_, k: string) => slots[k] ?? '').replace(/^./u, (c) => c.toUpperCase());
@@ -31,6 +32,8 @@ export function silentTill(m: Medicine, h: Hands, of = same(m, h.me.medicines ??
 export const offTill = (m: Medicine, next: Day, h: Hands, v: Voice): string => `${lineOf(LINE.off, v, { thing: m.name })} ${ringsSay([{ dose: m.name, next }], h, v)}`;
 /** Nothing was changed, and that is how it stands: its hours, or until when it is off. */
 export const standsAs = (m: Medicine, h: Hands, v: Voice): string => { const off = silentTill(m, h); return off ? offTill(m, off, h, v) : ringsOn(m, h, v); };
+/** "I am allergic to aspirin", and Aspirin rings at eight: that it goes on is said, and never that it should (#123). */
+export const ringsYet = (m: Medicine, h: Hands, v: Voice): string => { const off = silentTill(m, h); return off ? offTill(m, off, h, v) : lineOf(LINE.still, v, { thing: m.name, at: [...new Set(same(m, h.me.medicines ?? []).filter((y) => y.at).map((y) => clockOf(h, y.at!)))].sort().join(', ') }); };
 /** "Metformin is off now. It rings again on Mon 28 Dec. Shall it start again?" `at`: today's was wanted at this hour, and the yes does both. */
 export const beginAgain = (m: Medicine, next: Day, h: Hands, v: Voice, at?: Medicine['at']): Asks => ({ text: `${offTill(m, next, h, v)} ${lineOf(LINE.begin, v, {})}`, options: [{ key: 'again', label: say('yesMedicine', {}, v), deeds: [{ do: 'task', what: m.name, dose: m.name, id: m.id, resumes: true, ...(at ? { when: { day: h.me.today, at } } : { repeat: 'daily' as const, when: { at: m.at! } }) }] }, { key: 'leave', label: say('leaveIt', {}, v) }] });
 const WILL = /(?<!\p{L})(?:will|['’]ll|want to|going to|remind|after all|should|doch|will ich|lunga|lungi|loonga|loongi|leni|lena|yaad|voy a|tomar[eé]|vou|vais|prendrai|werde|prender[oò]|sto per)(?!\p{L})/iu, NOT = /(?<!\p{L})(?:not|won['’]?t|don['’]?t|never|no|nahi+n?|mat|nicht|n[aã]o|non|pas|think|maybe|perhaps|if|whether|tomorrow|kal|ma[nñ]ana|amanh[aã]|demain|morgen|domani)(?!\p{L})/iu;

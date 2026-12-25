@@ -95,7 +95,7 @@ export const nothing = (keep: string): Answer => ({ state: 'kept', keep, deeds: 
 const LISTS = /^(?:(?:which|what)(?: all)? (?:medicines?|tablets?|pills?|meds|medications?) (?:do i take|am i (?:on|taking)|do i have)|(?:list|show)(?: me)?(?: all)? my (?:medicines|tablets|pills|meds|medications)|(?:main |mai )?(?:kaun ?si|kaun kaun si|kya kya) (?:dawai|dawa|dawaiyan|dawaiyaan|goli|goliyan) (?:leta|leti|khata|khati) (?:hu|hun|hoon)|meri (?:dawaiyan|dawaiyaan|goliyan) (?:kaun ?si|kaun kaun si|kya) (?:hai|hain))(?: (?:now|at the moment|every day|each day|today))?[?？.! ]*$/iu;
 /** One line beside a tablet that was taken twice, or that came up again, whoever read the sentence and whatever became of it. What is about danger has been answered before. */
 export async function turn(said: string, h: Hands): Promise<Answer> {
-  const a = warned(await answered(said, h), said, h), meds = h.me.medicines ?? []; if (a.state === 'care' || a.care || a.beside || a.asksDose || h.me.noting || !(meds.length || saysMedicine(said) || namesOne(said))) return a;
+  const a = await goesOn(warned(await answered(said, h), said, h), said, h), meds = h.me.medicines ?? []; if (a.state === 'care' || a.care || a.beside || a.asksDose || h.me.noting || !(meds.length || saysMedicine(said) || namesOne(said))) return a;
   const rules = await gate().catch(() => undefined), is = rules?.besideOf(said, meds); if (!is || a.deeds.filter((d) => d.dose && d.turn).length > 1) return a; const v = voiceFor(h.me.address, said.trim()); return { ...a, beside: true, line: `${a.line ?? say('kept', {}, plainVoice(v))} ${rules!.besideLine(is, h, v)}` };
 }
 async function answered(said: string, h: Hands): Promise<Answer> {
@@ -223,7 +223,7 @@ const YES = new RegExp(`^${SURE}(?:[,.! ]+${SURE})*[.! ]*$`, 'iu'), SURELY = { t
 const asks = (text: string) => text.length <= 200 && !/[.!?\n]\s*\S/.test(text) && (/\?$/.test(text) || /^(what|when|where|who|how (much|many|often|long)) (did|do) i\b/i.test(text));
 
 /** Read again a sentence that was kept or filed without a model. The clock in `h.me` is the one from when it was said. */
-export const again = async (said: string, before: { change?: string; deeds: Deed[] }, h: Hands): Promise<Answer | null> => { const a = await reread(said, before, h); return a && warned(a, said, h); };
+export const again = async (said: string, before: { change?: string; deeds: Deed[] }, h: Hands): Promise<Answer | null> => { const a = await reread(said, before, h); return a && goesOn(warned(a, said, h), said, h); };
 async function reread(said: string, before: { change?: string; deeds: Deed[] }, h: Hands): Promise<Answer | null> {
   const text = said.trim(), v = voiceFor(h.me.address, text), keep = blank(text); if (alarming(text, h.me)) return care(keep, h, v); if (!isRequest(text)) return null; await inTheirs(text, v, h.me);
   if (howMany(text, h.me.medicines) && guard(text, h.me.people) !== 'now') return before.change ? null : allOfToday(text, nothing(keep), v);
@@ -248,7 +248,7 @@ const same = (a: Deed[], b: Deed[]) => { const key = (d: Deed) => JSON.stringify
 /** The question named the medicine, and the person answered it: which one is not asked again. */
 export const chosen = (d: Deed): Deed => (d.id || d.dose ? { ...d, picked: true } : d);
 /** An option of a question was tapped. `before`: the change this sentence made already, which an option may take the place of. */
-export const settle = async (o: Option, said: string, h: Hands, before?: string): Promise<Answer> => warned(await settled(o, said, h, before), said, h);
+export const settle = async (o: Option, said: string, h: Hands, before?: string): Promise<Answer> => goesOn(warned(await settled(o, said, h, before), said, h), said, h);
 async function settled(o: Option, said: string, h: Hands, before?: string): Promise<Answer> {
   await readyFor(said);
   const v = voiceFor(h.me.address, said), keep = blank(said);
@@ -1027,6 +1027,12 @@ function warned(a: Answer, said: string, h: Hands): Answer {
   const { must, ...rest } = a, v = voiceFor(h.me.address, said), facts = must?.filter((w) => !a.line?.includes(w) && !a.question?.text.includes(w)) ?? []; if (!facts.length) return rest;
   const line = neverLine({ warn: facts, lifted: [], asked: false }, { ...plainVoice(v), reads: undefined, other: v.other } as Voice), q = rest.question;
   return q?.options.some((o) => o.key === 'once') && !rest.line ? { ...rest, question: { ...q, text: `${q.text} ${line}` } } : { ...rest, line: [rest.line, line].filter(Boolean).join(' ') };
+}
+/** A warning is told, and the medicine it names rings already: it rings on, and that is said with its hour. Whether it stops is theirs to say (#123). */
+async function goesOn(a: Answer, said: string, h: Hands): Promise<Answer> {
+  if (a.care || !h.me.medicines?.some((m) => m.at) || a.deeds.some((d) => d.dose || d.do === 'drop' || d.do === 'forget') || !(a.state === 'kept' || a.deeds.length)) return a;
+  const ids = h.still?.(said, a.deeds.find((d) => d.who?.id)?.who?.id) ?? []; if (!ids.length) return a; const v = plainVoice(voiceFor(h.me.address, said)), m = await stands().catch(() => undefined);
+  const lines = m ? [...new Set(h.me.medicines.filter((x) => x.at && ids.includes(x.id)).map((x) => m.ringsYet(x, h, v)))].filter((x) => !a.line?.includes(x)) : []; return lines.length ? { ...a, line: [a.line, ...lines].filter(Boolean).join(' ') } : a;
 }
 async function sinceWhen(d: Deed, said: string, alone: boolean, h: Hands): Promise<void> {
   const { when, days, repeat } = d; if (when.day && repeat === 'monthly' && !days?.monthDay && addDays(when.day, 1).endsWith('-01') && LAST_DAY.test(said) && !new RegExp(`(?<!\\d)${+when.day.slice(8)}(?!\\d)`).test(said)) d.days = { months: 1, ...days, monthDay: 31 };

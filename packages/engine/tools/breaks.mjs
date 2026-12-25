@@ -1390,6 +1390,11 @@ const BREAKS = [
   ['what is named is said to be unknown', 'packages/engine/src/must-not.ts', "as === 'unread') && !hard.some(", "as === 'unread') || !hard.some(", 'must-not', 'something is offered to somebody'],
   ['a cake with a capital is no thing that was named', 'packages/assistant/src/turn.ts', "mask.hide(h.me.last.text) : '') && !warnsOf(said, h))", "mask.hide(h.me.last.text) : ''))", 'must-not', 'something is offered to somebody'],
   ['whoever comes for dinner has no allergy', 'packages/engine/src/warning.ts', 'com(?:e|es|ing) (?:over |here', 'comx(?:e|es|ing) (?:over |here', 'must-not', 'somebody comes for dinner'],
+  ['a warning told late, and the medicine rings on without a word', 'packages/assistant/src/turn.ts', 'if (!ids.length) return a; const v = plainVoice(', 'if (ids) return a; const v = plainVoice(', 'must-not', 'a warning told after the medicine rings'],
+  ["Amma's warning is said of my own medicine", 'packages/engine/src/must-not.ts', "(of.includes(about) || (about === c.w.me && of.includes('any'))) && near(", 'near(', 'must-not', 'a warning told after the medicine rings'],
+  ['every medicine is said to ring on', 'packages/engine/src/must-not.ts', '&& near(stuff(m.name, name).filter((w) => !KIND.test(w)), words);', '&& words.length > 0;', 'must-not', 'a warning told after the medicine rings'],
+  ['"not allowed penicillin" is no warning', 'packages/engine/src/warning.ts', '(MAY_BAR.test(t) && BARRED.test(t))', '(MAY_BAR.test(t) && !BARRED)', 'must-not', 'are warnings, and pets, a car'],
+  ['not to take the car is a warning', 'packages/engine/src/warning.ts', '(MAY_BAR.test(t) && BARRED.test(t))', 'MAY_BAR.test(t)', 'must-not', 'are warnings, and pets, a car'],
   ['something to do for somebody allergic looks nowhere', 'packages/engine/src/must-not.ts', "as === 'task' ? !names.length && !he :", "as === 'task' ? !he :", 'must-not', 'to be done for somebody'],
   ['a note about an allergy is not looked at', 'packages/engine/src/must-not.ts', "for (const t of c.s.things('note')) if (!t.gone", "for (const t of c.s.things('note')) if (t.gone", 'must-not', 'stands in a note'],
   // "Nothing was changed", also when the disk is gone (025)

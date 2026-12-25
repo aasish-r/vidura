@@ -17,13 +17,15 @@ const OF = {
   myNumber: (number: string) => `This device came in with a key that nobody has confirmed. Say on another device of yours that it is yours. Its number is ${number}.`,
   yours: 'This device came in with a key that nobody has confirmed. Is it yours?',
   number: (n: string) => `Number ${n}`,
+  early: 'These records were begun with an early version of Vidura, and a new device cannot open them. Begin anew while this one does: choose Forget everything under You, and come back with a new invite.',
   eight: 'You made a key on paper here, and I do not know yet whether you have it. Type its last eight letters, so that I know. Until then it lets a device in and no more.',
 };
 const guestHere = (p: Place) => p.devices?.find((d) => d.thisOne && d.guest);
 /** The part of three pages that is about such devices: the key on paper, your devices, and one device. */
 export const GUESTS = {
+  early: OF.early,
   recovery: (p: Place) => { const me = guestHere(p); return { ...(p.came ? { came: p.came } : {}), ...(p.eight ? { eight: OF.eight } : {}), ...(me ? { without: OF.withoutGuest(me.number ?? '') } : {}) }; },
-  devices: (p: Place) => { const me = guestHere(p); return me ? { line: OF.myNumber(me.number ?? '') } : {}; },
+  devices: (p: Place) => { const me = guestHere(p); return p.early ? { line: OF.early } : me ? { line: OF.myNumber(me.number ?? '') } : {}; },
   /** The number of a guest is never shown on another device: it is read from its own screen. */
   device: (p: Place, d: NonNullable<Place['devices']>[number]) => ({ ...(d.key && !d.thisOne ? { key: L.keys.keyToo } : {}), ...(d.number && (d.thisOne || !d.guest) ? { number: OF.number(d.number) } : {}), ...(d.guest && !d.thisOne && !guestHere(p) ? { guest: OF.yours } : {}) }),
 };
@@ -118,7 +120,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
   /** Kept, because "Last locked copy: 9 days ago" has to be true after a restart too. */
   const heard = (state: State, at: number | undefined) => {
     if (state === 'synced' && at !== undefined) { const old = copied; copied = at; if (o.sql && (old === undefined || at - old > 60_000)) try { landed([keep('copied', at)]); } catch { /* the next round writes it */ } }
-    if (state === 'synced' && was !== 'synced') o.up?.();
+    if (state === 'synced' && was !== 'synced') { o.up?.(); void account.asNew().then((news) => { if (news && account.early) o.refresh(); }, () => { /* the next time there is a connection */ }); }
     if (state !== 'working') was = state;
   };
   const stopped = (): NonNullable<Status['stopped']> | undefined => { const s = loop?.status, kept = sync?.fault;

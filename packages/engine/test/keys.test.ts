@@ -544,6 +544,15 @@ test('a new key that leaves out the key on paper: it is said in the bell as soon
   assert.deepEqual(await account.call('ringAdd', { vault: [signed({ ...follows(ring, me, t.time), kind: 'remove', ids: [out], ...k.part }, await holder(c.seeds.kept.get('vault') as never))], sealed: [] }), {});
   await round(a); assert.equal((await status(a)).stopped, undefined); assert.equal((await a.e.once('bell', {})).notice, undefined); await touchPaper(a, paper); assert.match((await a.e.once('bell', {})).notice!.text, /key on paper does not open your records any more.*Make a new one now/);
 });
+test('records begun with an early version, which no new device can open: a device that is in says so, in the bell and beside the devices, before anybody loses a phone', async () => {
+  const { t, a } = await two(), { follows, signed } = await import('../../crypto/src/ring.ts'), { opHash } = await import('../../crypto/src/rules.ts'), { holder, packRing } = await import('@vidura/crypto'), { rings } = [...t.server.spaces.values()][0];
+  assert.equal((await a.e.once('bell', {})).notice, undefined); assert.ok((await a.e.once('devices', {})).devices.length > 1);
+  const { account } = await a.e.vault(a.joins), was = account.lock.ring, me = account.holders.find((h) => h.me)!.id, change = signed({ ...follows(was, me, t.time), kind: 'sure', ids: ['nobody'] }, await holder(a.seeds.kept.get('vault') as never)), head = opHash(change);
+  a.e.stop(); await a.e.idle(); const ring = { ...was, n: was.n + 1, head, heads: [...was.heads, Buffer.from(head).toString('base64url')] }; rings.vault.changes.push(change); rings.vault.ring = ring;
+  a.sql.run('UPDATE sync_slot SET body = ? WHERE name = ?', [packRing(ring), 'ring.vault']); a.sql.run("DELETE FROM sync_slot WHERE name = 'asNew'");
+  const again = t.device('Chrome on Linux', { sql: a.sql, seeds: a.seeds }); await round(again); await again.e.idle(); const says = /begun with an early version of Vidura, and a new device cannot open them.*Begin anew.*Forget everything/;
+  assert.match((await again.e.once('bell', {})).notice!.text, says); assert.match((await again.e.once('devices', {})).line!, says); assert.equal((await status(again)).stopped, undefined, 'and copying goes on');
+});
 test('a key on paper that was made and never confirmed: its last eight letters are asked for in its first week, twice at the most, and then it counts', async () => {
   const eight = async (x: Dev) => [(await x.e.once('recovery', {})).eight, (await x.e.once('bell', {})).tasks.some((r) => r.id === 'eight')].map(Boolean), over = async (x: Dev, ms: number, t: Town) => { t.time += ms; await round(x); };
   const { t, a } = await begun(), paper = (await ok(a, { step: 'paper' })).paper!, last = paper.replaceAll('-', '').slice(-8); assert.deepEqual(await eight(a), [false, false], 'not in the hour it is made'); await over(a, DAYS, t); assert.deepEqual(await eight(a), [true, true]); assert.ok((await status(a)).bell! > 0);

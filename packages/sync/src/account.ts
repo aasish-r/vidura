@@ -13,9 +13,9 @@
 // And one gate: whatever changes who can open the records passes `#gate`, which asks for the lock afresh, and `#change` sends no such change without
 // what the gate gave. A no, a closed sheet or silence is never taken for "there is no lock". test/gate.test.ts tries every step at a shut gate.
 import {
-  type Bytes, type Holder, type Kind, Lock, type Member, NewerKey, PRF_INPUT, type PasskeyAnswer, type Passkeys, type Ring, RingError, QUARTER, type Sealed, type Signed, type Told, UNSURE, type Which, type With, add, apply, askPaper, b64, BARE, commitment, concat, confirm, counted, create,
-  deviceId, digits, equal, hasSpare, holder, kem, known, keepKey, keptKey, isBare, isBound, cameWith, knows, numberOf, isFirst, isLock, kept, keyOf, lapsed, lockValue, mailboxName, waitOf, mayInSealed, mayErase, memberEntry, memberOf, nameSealed, newDeviceSeed, newMemberId, newRecoverySecret, openNote, openValue, ownerId, packRing, paperHolder, paperName, paperNote, parseRecovery,
-  passkeyHolder, prove, rand, readPaperNote, recoveryText, remove, sealNote, signIn, stopPaper, text, unb64, unpackRing, utf8,
+  type Bytes, type Holder, type Kind, Lock, type Member, NewerKey, PRF_INPUT, type PasskeyAnswer, type Passkeys, type Ring, RingError, QUARTER, RULES, type Sealed, type Signed, type Told, UNSURE, type Which, type With, add, apply, askPaper, b64, BARE, commitment, concat, confirm, counted, create,
+  deviceId, digits, equal, hasSpare, holder, kem, known, keepKey, keptKey, isBare, isBound, cameWith, knows, numberOf, isFirst, isLock, kept, keyOf, lapsed, leadsTo, lockValue, mailboxName, waitOf, mayInSealed, mayErase, memberEntry, memberOf, nameSealed, newDeviceSeed, newMemberId, newRecoverySecret, openNote, openValue, ownerId, packRing, paperHolder, paperName, paperNote, parseRecovery,
+  passkeyHolder, prove, rand, readPaperNote, recoveryText, remove, replay, sealNote, signIn, stopPaper, text, unb64, unpackRing, utf8,
 } from '@vidura/crypto';
 import { decode, encode } from './cbor.ts';
 import { tagOf } from './merge.ts';
@@ -236,6 +236,18 @@ export class Account {
   get unanswered(): string[] { const { ring } = this.#lock; return ring.guests.has(this.#me) ? [] : cameWith(ring, ring.unsure.filter((id) => !this.#over(id))); }
   /** This passkey or key on paper was used here, is the right one, and does not open the records any more. On a new device it would be of no use. */
   get hollow(): string | undefined { const b = this.#s.store.slot('hollow'), id = b && text(b); return id && this.#lock.ring.members.has(id) ? id : undefined; }
+  /** This vault was begun under older rules, and a device that is new to it refuses it. Those that are in go on. */
+  get early(): boolean { const b = this.#s.store.slot('asNew'); return !!b && text(b) === `${this.#rules} no`; }
+  get #rules(): string { return `${RULES} ${this.#lock.ring.ring}`; }
+  /** Read both rings once from the first change on, as a new device does, and keep what came of it. true: something new is known. Only the very changes that this device holds the end of count: a server that hands out others has shown nothing about this vault. */
+  async asNew(): Promise<boolean> {
+    const { ring } = this.#lock, inner = this.#sealed, was = this.#s.store.slot('asNew'); if (!this.#vault || (was && text(was).startsWith(`${this.#rules} `))) return false;
+    const read = async (which: Which, to: Ring): Promise<Signed[] | null> => { const r = await this.call('ring', { which, after: -1 }); if (isNo(r)) return null; const mine = r.changes.slice(0, to.n + 1); return leadsTo(mine, to) ? mine : null; };
+    const outer = await read('vault', ring), second = inner && await read('sealed', inner); if (!outer || (inner && !second) || this.#lock.ring.ring !== ring.ring) return false;
+    let good = true;
+    try { const now = replay(outer); second?.reduce<Ring | null>((s, c) => { if (!mayInSealed(now, says(c))) throw new RingError('ring: a guest changed the key of what is sealed'); return apply(s, c, 'sealed'); }, null); } catch (e) { if (!(e instanceof RingError)) throw e; good = false; }
+    this.#s.store.write({ slots: { asNew: utf8(`${this.#rules} ${good ? 'yes' : 'no'}`) } }); return true;
+  }
   /** The word that a key is on paper waits here for the next round. */
   get remembered(): boolean { return !!this.#s.store.slot('wrote'); }
   get asked(): Asked | undefined {

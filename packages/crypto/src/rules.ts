@@ -67,7 +67,9 @@ export const acceptMsg = (ring: string, m: { id: string; sign: string; kem: stri
   lp('vidura/1/accept', unb64(ring), utf8(m.id), unb64(m.sign), unb64(m.kem))
 export const ringIdOf = (salt: string, m: { id: string; sign: string; kem: string }): string =>
   b64(hash(lp('vidura/1/ring', unb64(salt), utf8(m.id), unb64(m.sign), unb64(m.kem))))
-const opHash = (s: Signed) => hash(lp('vidura/1/op-hash', s.body, s.sig))
+/** Raised whenever a rule here becomes stricter. Every device then reads its vault once more from the first change on, as a new device would. */
+export const RULES = 1
+export const opHash = (s: Signed) => hash(lp('vidura/1/op-hash', s.body, s.sig))
 /** The holder itself signs the ring's id. A server that shows a fresh device a made-up ring cannot produce this. */
 export const accepted = (ring: string, m: Member): Proof =>
   ({ pub: unb64(m.sign), msg: acceptMsg(ring, m), sig: unb64(m.accept), why: 'newcomer did not accept' })

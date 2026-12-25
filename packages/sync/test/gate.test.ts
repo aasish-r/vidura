@@ -2,7 +2,7 @@
 // rings must be as they were, on the device and on the server. A new method of Account has to be put in one of the two lists below, or this fails.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { type Bytes, PRF_INPUT, type PasskeyAnswer, type Passkeys, type Which, b64, hash, holder, newLinkSecret, ownerId, rand } from '@vidura/crypto';
+import { type Bytes, PRF_INPUT, type PasskeyAnswer, type Passkeys, type Which, apply, b64, hash, holder, newLinkSecret, ownerId, packRing, rand, unpackRing } from '@vidura/crypto';
 import { Account, CameIn, Copied, Declined, NotThat, Refused, type Seeds, Shut, Strange } from '../src/account.ts';
 import { encode } from '../src/cbor.ts';
 import { MemoryServer } from '../src/memory.ts';
@@ -54,7 +54,7 @@ const STEPS: Record<string, (s: Scene) => Promise<unknown>> = {
   enterWithPasskey: async (s) => { const k = new Key(); k.vault = s.key.vault; await (await s.t.open(new Browser())).enterWithPasskey(k); },
 };
 /** What changes nobody's way in. `askPaper` and `stopPaper` write a line in the ring that opens nothing: they have tests of their own below. */
-const REST = ['constructor', 'lock', 'vault', 'dev', 'others', 'holders', 'now', 'told', 'asked', 'strange', 'remembered', 'unanswered', 'keyBehind', 'hollow', 'holderOf', 'alone', 'guarded', 'guest', 'opensSealed', 'sealedGone', 'begin', 'call', 'listen', 'follow', 'refresh', 'unlock', 'shut', 'half', 'reveal', 'sealAnew', 'finish', 'erase', 'assure', 'take', 'enterWithPaper', 'linkHere', 'askPaper', 'stopPaper'];
+const REST = ['constructor', 'lock', 'vault', 'dev', 'others', 'holders', 'now', 'told', 'asked', 'strange', 'remembered', 'unanswered', 'keyBehind', 'hollow', 'early', 'asNew', 'holderOf', 'alone', 'guarded', 'guest', 'opensSealed', 'sealedGone', 'begin', 'call', 'listen', 'follow', 'refresh', 'unlock', 'shut', 'half', 'reveal', 'sealAnew', 'finish', 'erase', 'assure', 'take', 'enterWithPaper', 'linkHere', 'askPaper', 'stopPaper'];
 test('every method of Account stands in one of the two lists', () => {
   const named = new Set([...Object.keys(STEPS).map((x) => x.split(',')[0]), ...REST]);
   assert.deepEqual(Object.getOwnPropertyNames(Account.prototype).filter((x) => !named.has(x)), [], 'does it change who can open the records? Then it belongs in STEPS'); assert.deepEqual([...named].filter((x) => !Object.hasOwn(Account.prototype, x)), [], 'gone from Account');
@@ -274,4 +274,24 @@ test('two devices with the same digits: neither is taken for hers', async () => 
   for (let i = 0; i < 200_000 && !pair.length; i++) { const id = newMemberId(), n = numberOf(ring(), { id, role: 'owner', kind: 'device', sign: b64(h.signPub), kem: b64(h.kemPub), accept: '' }); if (had.has(n)) pair = [had.get(n)!, id]; had.set(n, id); } assert.equal(pair.length, 2);
   const guest = await t.open(new Browser()); await guest.enterWithPaper(left); let { ring: r } = guest.lock; const { apply } = await import('@vidura/crypto'), ops = []; for (const id of pair) { const op = await add(r, seen, by, guest.lock.key, memberEntry(r.ring, h, 'device', id), { at: t.time }); ops.push(op); r = apply(r, op); }
   const s = [...t.server.spaces.values()][0]; s.rings.vault.ring = r; s.rings.vault.changes.push(...ops); await a.refresh(); for (const id of pair) await assert.rejects(a.vouch(id, number(a, id)), (e) => e instanceof NotThat && e.alike);
+});
+/** A vault with a change in it that the rules of today refuse, as an older version could write one. The device and the server both hold it. */
+async function begunEarly(which: 'vault' | 'sealed') {
+  const { follows, signed } = await import('../../crypto/src/ring.ts'), { opHash } = await import('../../crypto/src/rules.ts'), s = await scene(false, true), { t, store, seeds } = s;
+  const kept = unpackRing(store.slot(`ring.${which}`)!), h = await holder((which === 'vault' ? seeds : s.seeds).kept[which]!), me = [...kept.members.values()].find((m) => m.kind === 'device' && m.sign === b64(h.signPub))!.id;
+  const change = signed({ ...follows(kept, me, t.time), kind: 'sure', ids: ['nobody'] }, h), head = opHash(change), ring = { ...kept, n: kept.n + 1, head, heads: [...kept.heads, b64(head)] };
+  assert.throws(() => apply(kept, change, which)); t.rings[which].changes.push(change); t.rings[which].ring = ring; store.write({ slots: { [`ring.${which}`]: packRing(ring) } }); return { ...s, change, a: await t.open(seeds, store) };
+}
+test('a vault begun under older rules, which refuses every new device, is known on a device that is in, once, and after a restart too', async () => {
+  for (const which of ['vault', 'sealed'] as const) {
+    const { t, a, store, seeds, paper } = await begunEarly(which); assert.equal(a.early, false, 'not looked at yet'); await assert.rejects((await t.open(new Phone())).enterWithPaper(paper), 'a new device is refused');
+    t.cut = true; await assert.rejects(a.asNew(), Offline); assert.equal(a.early, false); t.cut = false; assert.equal(await a.asNew(), true); assert.equal(a.early, true, which); assert.equal(await a.asNew(), false, 'once is enough'); assert.equal((await t.open(seeds, store)).early, true);
+  }
+  const { a } = await scene(false, true); assert.equal(await a.asNew(), true); assert.equal(a.early, false, 'a vault of today'); assert.equal(await a.asNew(), false);
+});
+test('a server that hands out other changes than those this device holds cannot have a good vault taken for an early one', async () => {
+  const { t, a } = await scene(false, true); await a.refresh(); const { changes } = t.rings.vault, bent = (i: number) => changes.map((c, n) => n === i ? { ...c, sig: c.sig.map((x, k) => k ? x : x ^ 1) } : c);
+  for (const lie of [bent(0), bent(1), bent(changes.length - 1), changes.slice(1), changes.slice(0, -1), [], [...changes].reverse()]) { t.rings.vault.changes = lie; assert.equal(await a.asNew(), false); assert.equal(a.early, false); }
+  t.rings.vault.changes = changes; const inner = t.rings.sealed.changes; t.rings.sealed.changes = inner.map((c) => ({ ...c, sig: c.sig.map((x) => x ^ 1) })); assert.equal(await a.asNew(), false); assert.equal(a.early, false);
+  t.rings.sealed.changes = inner; assert.equal(await a.asNew(), true); assert.equal(a.early, false);
 });

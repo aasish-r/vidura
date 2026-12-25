@@ -1,6 +1,7 @@
 // What an answer leaves behind on the sentence it answered. It is stored with the sentence, so that an answer opened again says what it said then.
 import { addDays, type Day, type Happening, type Id, type Proposal, type Stamp, type Store, type Thing } from '@vidura/core';
 import type { Answer, Asks, Deed, Option, Pending } from '@vidura/assistant';
+import type { Look } from './ahead.ts';
 import type { FutureCard, Go, Turn } from './api.ts';
 
 /** A choice as it was put: enough to weigh it again when one way is taken, because life may have moved since. */
@@ -20,6 +21,7 @@ export interface Reply {
   sums?: { value: string; covers: string }[];   // the figures behind a line, as they were worked out then
   ask?: Thing['ask'];            // what `pin` keeps
   shows?: Turn['shows']; go?: Go; could?: true; leaving?: Turn['leaving'];
+  look?: Look;                   // a look ahead: what was asked for, how it was changed, and once it is kept the picture as it was (ahead.ts)
   here?: Go;                     // state `reading`, said on Notes: where, so that it is still a note if the app ended before it was filed
   care?: Turn['care']; sealedKind?: string;
   /** Nobody could read it, and a heavy word stands in it. `seen`: only a body, a child or something swallowed, so it stands in the lists like any note. */

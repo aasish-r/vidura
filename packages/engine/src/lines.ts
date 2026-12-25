@@ -136,7 +136,7 @@ export const L = {
   isSealed: 'Sealed. No model sees it.', sealOffer: 'I would use it to open what it locks, and for nothing else. No model would see it.', sealedAlready: (name: string) => `${name}: one is sealed already, and for now there is room for one of each kind. This would take its place.`, takePlace: 'Put it in its place', numberGone: 'Gone. I kept nothing of it.', sayAgain: 'I no longer hold that number. Type it on the Sealed page.',
   careFoot: 'I have told nobody. I will not bring this up again unless you do.',
   whatIUsed: { card: 'With every answer', day: 'From your records', words: 'From your words' },
-  hint: { any: 'Tell Vidura, or ask', note: 'Write or say a note', notes: 'Write it, or say it', addNote: 'Add to this note', begin: 'Say it in your own words', week: 'Move my run to evenings on Fridays' },
+  hint: { look: 'Or say what should stay where it is', any: 'Tell Vidura, or ask', note: 'Write or say a note', notes: 'Write it, or say it', addNote: 'Add to this note', begin: 'Say it in your own words', week: 'Move my run to evenings on Fridays' },
   // the first minute and the first days
   first: {
     madam: 'Madam', sir: 'Sir', byName: 'By my name',
@@ -194,6 +194,7 @@ export const L = {
   otherVersion: 'Another version, from another of your devices', useThis: 'Use this one', keepBoth: 'Keep both as one note',
   searchAll: 'Search what you said, your notes and what I know.', searchKnown: 'Search what I know.',
   foundIn: (n: number) => `${inWords(n)} ${n === 1 ? 'place' : 'places'}.`,
+  foundMost: (n: number) => `The ${n} that fit best are here.`,
   foundNone: (words: string) => `I found nothing about ${words} in what you said, your notes or what I know.`, foundNoneKnown: (words: string) => `I know nothing about ${words}.`,
   youSaid: 'You said', sharedWithYou: 'Shared with you', fromWhom: (who: string) => `From ${who}`, aNoteGroup: 'A note', notesGroup: 'Notes', iKnow: 'What I know', inRecords: 'In your records',
   searchedHere: (kind: 'phone' | 'web', sent: number) => `Searched on this ${kind === 'phone' ? 'phone' : 'device'}, by word and by date.${sent ? ` ${upper(inWords(sent))} ${sent === 1 ? 'line' : 'lines'} went to the model to word this.` : ''}`,

@@ -40,7 +40,7 @@ The screens use one near-black for five jobs. A dark theme forces them apart, so
 | `sleepEdge` | none needed | #596168 | A hairline round sleep, only in the dark |
 | `blockDone` / `onBlockDone` | #D5DAD1 / #4A5057 | #30363B / #A7AEB4 | A past block in the timetable |
 | `plan` | #1F5C4A | #6CC0A2 | Now, paths, targets, the chosen future, what is new |
-| `attention` | **#A94D16** | #EE935C | "It costs", "last day", "no one yet" |
+| `attention` | **#A94D16** | #EE935C | "last day", "no one yet" |
 | `attentionFill` / `onAttentionFill` | #B4541A / #FFFFFF | #EE935C / #15171A | The bell's count, a short night |
 | `share1` to `share5` | ink to #C9CDC6 | ink to #434A50 | The five parts of a week on Time |
 
@@ -92,7 +92,7 @@ Text needs 4.5 and a shape that nothing else identifies needs 3 ([WCAG 1.4.3 and
 
 The rows marked "nothing" are hairlines and outlines whose words identify them. Two of the screens' own pairs failed or nearly did: the empty task ring at 1.93, and small orange text at 4.54 on the page and 4.17 on a timetable column.
 
-**Colour is never the only sign.** Orange always sits on words that say the same ("last day", "It costs"). The path is dashed as well as green. A held task has a filled letter and a free one a dashed ring. The parts of the week carry their hours in figures.
+**Colour is never the only sign.** Orange always sits on words that say the same ("last day", "no one yet"). The path is dashed as well as green. A held task has a filled letter and a free one a dashed ring. The parts of the week carry their hours in figures.
 
 ## Type
 
@@ -193,7 +193,7 @@ Every component has the states below unless its row says otherwise. *Loading* al
 
 | Component | Parts and sizes | States |
 | --- | --- | --- |
-| **Futures** | Two cards side by side, 8 apart, radius 16 or 12. Name, what happens, a hairline, "It costs", the costs | Suggested first: a way to fit it in. Touched: 2 px `plan` edge. A cost not known: "I do not know what this costs in sleep", never left out in silence. One cost each: still two cards. "Show another way" makes a new pair in place |
+| **Futures** | Two cards side by side, 8 apart, radius 16 or 12. Name, what happens, a hairline, "What changes", the costs | Suggested first: a way to fit it in. Touched: 2 px `plan` edge. A cost not known: "I do not know what this costs in sleep", never left out in silence. One cost each: still two cards. "Show another way" makes a new pair in place |
 | **Question** | A card: when it matters, `question`, futures, the sealed guess, two buttons | Expired: "Decided itself at 18:00: it renewed." Answered elsewhere: "You answered this on the laptop" |
 | **Guess** | Twenty dots, one per answer, a hollow one for a miss | Fewer than twenty: no dots and no offer |
 | **Segmented** | You, Meera. `track`, radius 22, the chosen one `surface` | Only on a kept record |
@@ -262,7 +262,7 @@ Each block has the actions Open and Move. Hour labels are hidden.
 
 The lanes read left to right, one lane at a time, not month by month. A gap is spoken: "No data from 3 to 20 November." The words "above" and "below" are not used: say "so far" and "ahead".
 
-**Futures** are read whole, one and then the other, each with "It costs" as a heading. The buttons come after both, so nobody chooses having heard one side.
+**Futures** are read whole, one and then the other, each with "What changes" as a heading. The buttons come after both, so nobody chooses having heard one side.
 
 **Also:** a new line from Vidura is announced politely and does not take focus. A filed row is announced once, all together: "Three things, all kept." The bell reads "Bell, 2 waiting on you". Letters read as names. Vidura's line is an `h1` where the page has no title, and DayWeek needs one, as it has none.
 

@@ -9,7 +9,7 @@ import { type Deed, again, type Answer, blank, fillIndia, lacksIndia, NoTable, t
 import { COMMON_PLACE, reminds } from '@vidura/assistant/remind';
 import type { Done, FutureCard, Go, Turn } from './api.ts';
 import { moment } from './answers/futures.ts';
-import { causes, turnOf } from './answers/said.ts';
+import { causes, pickIn, turnOf } from './answers/said.ts';
 import { forget, goesWith, happening, marked, toSave } from './commands.ts';
 import { file, legsFor } from './deeds.ts';
 import { idsFrom } from './made-of.ts';
@@ -19,6 +19,7 @@ import { earlier, named, notFor } from './look.ts';
 import { dayEnds } from './near.ts';
 import { openHours } from './open-hour.ts';
 import { paysNow } from './pays.ts';
+import { nextRing, promises } from './ringing.ts';
 import { countryOf, currencyOf } from './place.ts';
 import type { Relay } from './relay.ts';
 import { aboutOne, causedBy, madeOf, stillOf } from './twins.ts';
@@ -54,7 +55,7 @@ export interface Told {
 export interface Turns {
   say(text: string, here: Go | undefined, onStep: ((t: Turn) => void) | undefined, id: Id): Promise<Turn>;
   /** `at`: pressed on a reminder, which may be long before it is filed. */
-  choose(id: Id, key: string, at?: { day: Day; now: string }): Promise<Done>;
+  choose(id: Id, key: string, at?: { day: Day; now: string }, when?: { day?: Day; at: string }): Promise<Done>;
   /** Read again what had to wait. Stops at the first sentence that still cannot be read. */
   /** `now`: something changed, such as the connection, so do not wait for the next try. The day's limit still holds. */
   again(now?: true): Promise<void>;
@@ -228,8 +229,8 @@ export function turnsOf(o: Told): Turns {
   /** The plain answer for a sentence whose change stands and whose answer was never written. */
   const finish = (c: Ctx, id: Id) => { const all = causes(c, id).changed, change = all.at(-1)!.at; write(id, { state: 'done', change, counts: all.map((x) => x.at).filter((at) => deviceOf(at) === deviceOf(change)), line: say('noted', {}, { address: '', lang: 'en' }) }); };
 
-  const choose = async (id: Id, key: string, at?: { day: Day; now: string }): Promise<Done> => { if (!working.has(id)) begin(id); try { return await chosen(id, key, at); } finally { if (!working.has(id)) began.delete(id); o.met(); } };
-  async function chosen(id: Id, key: string, at?: { day: Day; now: string }): Promise<Done> {
+  const choose = async (id: Id, key: string, at?: { day: Day; now: string }, when?: { day?: Day; at: string }): Promise<Done> => { if (!working.has(id)) begin(id); try { return await chosen(id, key, at, when); } finally { if (!working.has(id)) began.delete(id); o.met(); } };
+  async function chosen(id: Id, key: string, at?: { day: Day; now: string }, when?: { day?: Day; at: string }): Promise<Done> {
     const h = get(id), r = replyOf(h); if (!h || !r) return { ok: false };
     if (r.sealedKind !== undefined) {
       const held = caught.get(id); if (key !== 'seal' && key !== 'forget') return { ok: false };
@@ -252,7 +253,14 @@ export function turnsOf(o: Told): Turns {
     const task = key === 'task' && r.state === 'kept' && isHeld(h) && !!h.text;
     // "I am there now" is true only once the phone has said where that is. Without it nothing is claimed, and the hour stands.
     const there = key === 'here' ? (r.question?.options as Option[] | undefined)?.find((x) => x.key === 'here')?.deeds?.[0]?.byPlace?.name : undefined; if (there && ![...o.ctx().s.things('place')].some((t) => t.name === there && spotOf(t))) key = 'later';
-    const option = r.question?.options.find((x) => x.key === key); if (!task && (!option || r.state !== 'asking')) return { ok: false };
+    let option = r.question?.options.find((x) => x.key === key) as Option | undefined;
+    // "Another time", with the day and the hour in the same step. An hour that is over is said, and nothing is changed.
+    if (when && option?.pending?.need === 'time' && r.state === 'asking') {
+      const p = option.pending, c = o.ctx(), day = when.day; if (!pickIn(c, r).pick || !/^([01]\d|2[0-3]):[0-5]\d$/.test(when.at) || (day && !/^\d{4}-\d\d-\d\d$/.test(day)) || (!day && !p.deed.repeat)) return { ok: false };
+      if (day && `${day}T${when.at}` <= c.now.slice(0, 16)) return { ok: false, line: say(day === c.now.slice(0, 10) ? 'hourGone' : 'dayGone', { time: c.f.clock(`${day}T${when.at}`) }, voice(c, h.text ?? '')) };
+      const { part: _, ...was } = p.deed.when; option = { key: 'at', label: '', deeds: [...(p.beside ?? []), { ...p.deed, when: { ...was, ...(day ? { day } : {}), at: when.at as `${number}:${number}` }, sure: true }], ...(p.filed ? { instead: true } : {}) };
+    }
+    if (!task && (!option || r.state !== 'asking')) return { ok: false };
     // It does something this version has never heard of. Nothing is written, so the question stays open for the one that knows (proposal 040).
     if (option && beyond(option as Option)) return { ok: false, line: L.asideNewer() };
     await table(id, at, h.text ?? '', JSON.stringify(option ?? null));
@@ -339,6 +347,7 @@ function meOf(o: Told, id: Id, here: Go | undefined, at: { day: Day; now: string
   const prev = saidBefore(c, id).at(-1), r = replyOf(prev);
   const changed = prev && r?.change && prev.when.day === c.today && !undone(c, r.change) ? causes(c, prev.id) : undefined, touched = changed && [...changed.made.map((x) => x.id), ...changed.changed.flatMap((x) => x.ops.map((q) => q.id))].map((x) => s.get(x)).filter((x): x is Rec => !!x && !(isThing(x) && ['person', 'side', 'line'].includes(x.role) && !(x.role === 'line' && x.target)));
   // A task and its day are two records and one thing to a person: the task is what "it" means.
+  const reminds = remindedLast(c, id);
   const it = touched?.find((x) => isThing(x)) ?? touched?.[0], last = it && nameFor(c, it.id), on = here && 'id' in here ? nameFor(c, here.id) : undefined, hoursOf = things.find((t) => t.role === 'rhythm' && t.give === 'hold' && t.rule?.at && t.state !== 'dropped'), hours = hoursOf?.rule;
   // "Only today": the hour that this sentence had given a medicine was put back, and what it left is one dose. "No, 23:30" is said of that one, and of no other day (#86, row 39).
   const wrote = it && isThing(it) && it.role === 'rhythm' && isDose(s, it) ? changed!.changed.flatMap((x) => x.ops.filter((q) => q.id === it.id && q.f === 'rule')) : [], once = wrote.length && !wrote.some((q) => canon(q.v) === canon((it as Thing).rule)) ? touched!.find((x) => !isThing(x) && x.thing === it!.id && x.slot === c.today && x.state === 'planned')?.id : undefined;
@@ -352,20 +361,30 @@ function meOf(o: Told, id: Id, here: Go | undefined, at: { day: Day; now: string
     medicines: medicinesOf(c),
     accounts: things.filter((t) => t.line?.kind === 'account' && !t.with && t.state !== 'dropped').map((t) => ({ id: t.id, name: t.name })),
     own: things.filter((t) => ['line', 'goal', 'project'].includes(t.role) && t.state !== 'dropped').map((t) => t.name),
-    ...(last ? { last: { ...last, text: r?.line ?? '', ...(once ? { once } : {}) } } : {}), from: { hours: hoursOf ? [hoursOf.id] : [], rules: rules.map((t) => t.id), last: prev && last ? [prev.id, last.id, ...r?.of ?? [], ...r?.uses ?? []] : [], asked: prev ? [prev.id] : [] }, ...(on ? { here: on } : {}), ...(asked ? { ...(asked.pending ? { asked: asked.pending } : {}), ...(asked.asks ? { asks: asked.asks } : {}), ...(asked.change ? { askedChange: asked.change } : {}) } : {}), ...(inCare ? { inCare: true as const } : {}), ...(isNoting(here) ? { noting: true as const } : {}),
+    ...(reminds.length ? { reminds } : {}), ...(last ? { last: { ...last, text: r?.line ?? '', ...(once ? { once } : {}) } } : {}), from: { hours: hoursOf ? [hoursOf.id] : [], rules: rules.map((t) => t.id), last: prev && last ? [prev.id, last.id, ...r?.of ?? [], ...r?.uses ?? []] : [], asked: prev ? [prev.id] : [] }, ...(on ? { here: on } : {}), ...(asked ? { ...(asked.pending ? { asked: asked.pending } : {}), ...(asked.asks ? { asks: asked.asks } : {}), ...(asked.change ? { askedChange: asked.change } : {}) } : {}), ...(inCare ? { inCare: true as const } : {}), ...(isNoting(here) ? { noting: true as const } : {}),
   };
+}
+/** What was made to ring, or moved, a moment ago: "cancel that" is about this. Sentences that changed nothing and asked nothing are looked past, because that is how somebody tries again. A medicine comes along only to be named: it is stopped by its own rules. */
+function remindedLast(c: Ctx, id: Id): NonNullable<Me['reminds']> {
+  for (const h of saidBefore(c, id).slice(-3).reverse()) {
+    const r = replyOf(h); if (!r || !h.when.start || instant(c.now, c.w.zone) - instant(h.when.start, c.w.zone) > FRESH) return []; if (r.state === 'kept' && !r.change) continue;
+    if (r.state !== 'done' || !r.change || undone(c, r.change) || !r.deeds?.length || !r.deeds.every((d) => ['task', 'event', 'move'].includes(d.do) && d.when.at && !d.turns)) return [];
+    const k = causes(c, h.id), ids = [...new Set([...k.made.map((x) => x.id), ...k.changed.flatMap((x) => x.ops.map((q) => q.id))].flatMap((x) => { const q = c.s.get(x); return q && !isThing(q) && q.thing ? [x, q.thing] : [x]; }))], recs = ids.map((x) => c.s.get(x)).filter((x): x is Rec => !!x), things = recs.filter((x) => isThing(x) && (isTask(x) || x.role === 'rhythm') && x.state !== 'done' && x.state !== 'dropped'), of = things.length ? things : recs.filter((x) => !isThing(x) && x.state === 'planned' && !x.thing);
+    return of.flatMap((x) => { const from = c.s.get(x.from?.[0]?.id ?? ''), said = from && !isThing(from) ? from.text ?? '' : '', is = isDose(c.s, x) ? 'dose' as const : !isThing(x) ? 'event' as const : x.rule ? 'again' as const : undefined, at = nextRing(c, x) ?? (isThing(x) ? c.s.touching(x.id).find((q) => q.thing === x.id && q.state === 'planned' && q.when.start)?.when.start : x.when.start), name = isThing(x) ? x.name : x.text; return at && name ? [{ id: x.id, name, at, said, ...(promises(c) && nextRing(c, x) ? { rings: true as const } : {}), ...(is ? { is } : {}) }] : []; });
+  }
+  return [];
 }
 /** The question that a short answer belongs to: the one just asked, or else the one hour of a medicine that is still open. */
 type AskedBy = { id: Id; pending?: Pending; change?: string; asks?: NonNullable<Me['asks']> };
 /** What a button can do here, and what only says how. A field that is on neither list was written by a newer Vidura. */
-const DOES = ['deeds', 'pending', 'undo', 'unread', 'gives', 'tablet', 'doseDay', 'care', 'todays', 'drops'] as const satisfies (keyof Option)[], HOW = ['stands', 'key', 'label', 'sure', 'which', 'instead', 'time', 'wished'] as const satisfies (keyof Option)[];
+const DOES = ['deeds', 'pending', 'undo', 'unread', 'gives', 'tablet', 'doseDay', 'care', 'todays', 'drops'] as const satisfies (keyof Option)[], HOW = ['stands', 'key', 'label', 'sure', 'which', 'instead', 'time', 'soon', 'wished'] as const satisfies (keyof Option)[];
 /** Every field of a button is on one of the two lists, or the types do not fit. */
 const known: ReadonlySet<string> = new Set<Exclude<keyof Option, (typeof DOES)[number] | (typeof HOW)[number]> extends never ? string : never>([...DOES, ...HOW]);
 const NEEDS: Record<Pending['need'], true> = { amount: true, day: true, who: true, time: true, what: true, many: true, wish: true };
 /** A button that does nothing this version knows, and something that it does not. */
 const DEEDS: ReadonlySet<string> = new Set([...WRITES, 'plan_day', 'plan_week', 'address'] satisfies Deed['do'][]);
 /** Everything a deed can say here. A new meaning comes as a new field, so the types ask for each one, and a deed with any other is not done by halves (#97, proposal 047). */
-const FIELDS: Record<keyof Deed, true> = { do: true, what: true, gloss: true, who: true, money: true, measure: true, when: true, repeat: true, days: true, id: true, dose: true, turn: true, turns: true, from: true, off: true, pause: true, but: true, note: true, another: true, replaces: true, rests: true, stays: true, everyDay: true, beside: true, was: true, anyDay: true, part: true, owes: true, flow: true, left: true, picked: true, all: true, resumes: true, goesOn: true, clause: true, byPlace: true, heard: true };
+const FIELDS: Record<keyof Deed, true> = { do: true, what: true, gloss: true, who: true, money: true, measure: true, when: true, repeat: true, days: true, id: true, dose: true, turn: true, turns: true, from: true, off: true, pause: true, but: true, note: true, another: true, replaces: true, rests: true, stays: true, everyDay: true, beside: true, was: true, anyDay: true, part: true, owes: true, flow: true, left: true, picked: true, all: true, resumes: true, goesOn: true, clause: true, byPlace: true, heard: true, sure: true };
 const WHEN: Record<keyof Deed['when'], true> = { day: true, week: true, month: true, at: true, part: true, untilDay: true, untilAt: true }, OFTEN: Record<keyof NonNullable<Deed['days']>, true> = { on: true, every: true, weeks: true, months: true, monthDay: true };
 const only = (o: object | undefined, known: object): boolean => Object.keys(o ?? {}).every((f) => Object.hasOwn(known, f));
 const newerDeed = (d: Deed): boolean => !DEEDS.has(d.do) || !only(d, FIELDS) || !only(d.when, WHEN) || !only(d.days, OFTEN);

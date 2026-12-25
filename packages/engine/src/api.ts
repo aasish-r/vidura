@@ -69,7 +69,7 @@ export interface Turn {
   futures?: FutureCard[];         // state `choosing`
   gives?: Line;                   // which fund gives way was just answered: it holds from now on, and `change` takes it back
   another?: true;                 // there is another way to show: `choose` with the key `another` draws a new pair in place
-  question?: { text: Line; options: { key: string; label: Text; quiet?: true }[] };   // state `asking`: something could not be resolved
+  question?: { text: Line; options: { key: string; label: Text; quiet?: true }[]; /** This option takes a day and an hour with it (`when` of `choose`), and shows this day first. No day: only the hour. */ pick?: { key: string; day?: Day } };   // state `asking`: something could not be resolved
   /** Its question offers `here`, "I am there now". The page says `why`, asks the phone for leave and for one position, and answers with `placeIs`. A no leaves the hour as it stands. */
   where?: { place: Id; why: Line };
   lists?: { title: Text; rows: Row[] }[];                               // answers from records
@@ -103,7 +103,7 @@ export interface Turn {
 /** Everything a person can do without saying it. Each is one change with one undo, and answers with a `Done`. */
 export type Command =
   | { do: 'undo'; change: string }
-  | { do: 'choose'; turn: Id; key: string }                      // a future, or an option of a question
+  | { do: 'choose'; turn: Id; key: string; when?: { day?: Day; at: string } }                      // a future, or an option of a question
   | { do: 'tick'; id: Id; done: boolean }
   | { do: 'stop'; id: Id }                                       // something that repeats ends here. What was done stays
   | { do: 'place'; ids: Id[] | 'all'; from: Day; to: Day }       // plan these

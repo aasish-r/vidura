@@ -5,7 +5,7 @@ import { mustNot } from './must-not.ts';
 import { ruleText, inCalendar } from './answers/rows.ts';
 import { dosesNow, oftenOf, ringsNow } from './doses.ts';
 import { addDays, canon, type Day, deviceOf, doseName, EVENED, type Future, givesWay, type Happening, type Id, instant, isDose, isTask, isThing, mins, type Rec, sentField, spotOf, type Stamp, type Thing, timeOf, wall, type Wall, goesBy } from '@vidura/core';
-import { type Deed, again, type Answer, askFirst, blank, fillIndia, firstHour, lacksIndia, lacksList, listHere, NoTable, type Hands, type Input, type JobName, keptNone, type Me, type Medicine, type Named, notTold, type Option, say, sealed, secretKind, type Standing, type Sent, settle, surelyDanger, type Took, turn, type Voice, whoseIs, type Why, type Wished, without, WRITES, type Asks, asTask, type Pending, tongue, voiceFor, carePage, dangerAtOnce, guard, keepable, secrets, saysMedicine, namesOne, namedIn } from '@vidura/assistant';
+import { type Deed, again, type Answer, askFirst, blank, fillIndia, firstHour, lacksIndia, lacksList, listHere, NoTable, type Hands, type Input, type JobName, keptNone, type Me, type Medicine, type Named, notTold, type Option, say, sealed, secretKind, type Standing, type Sent, settle, surelyDanger, type Took, turn, type Voice, whoseIs, type Why, type Wished, without, WRITES, type Asks, asTask, type Pending, tongue, voiceFor, yesOrNo, carePage, dangerAtOnce, guard, keepable, secrets, saysMedicine, namesOne, namedIn } from '@vidura/assistant';
 import type { Open } from '@vidura/sync';
 import type { Doubts, Held } from './doubt.ts';
 import { COMMON_PLACE, reminds } from '@vidura/assistant/remind';
@@ -15,6 +15,7 @@ import { causes, doubtOf, pickIn, turnOf } from './answers/said.ts';
 import { forget, goesWith, happening, marked, toSave } from './commands.ts';
 import { file, legsFor } from './deeds.ts';
 import { idsFrom } from './made-of.ts';
+import { goodWorks, sides, workRecs } from './hours-record.ts';
 import { upper, weekday } from './format.ts';
 import { L, SEALS } from './lines.ts';
 import { earlier, named, notFor } from './look.ts';
@@ -162,7 +163,7 @@ export function turnsOf(o: Told): Turns {
           return { ...(rings.length ? { rings } : {}), ...(f.cannot ? { cannot: f.cannot } : {}), change: ch?.ops.length ? ch.at : '', ...(ch?.ops.length && touches !== undefined ? { untold: touches } : {}), ...(f.placed !== undefined ? { placed: f.placed, left: f.left ?? 0 } : {}), ...(f.rest ? { now: f.now ?? '', rest: f.rest } : {}), ...(f.same ? { same: true as const } : {}) };
         });
       },
-      async undo(yes) { return o.change((c) => { const { of: ids, ...b } = takeBack(c, id, yes); if (b.is !== 'nothing') from(ids); return b; }); },
+      async undo(yes) { return o.change((c) => { const { of: ids, ...b } = takeBack(c, id, yes, o.doubts.all().map((x) => x.now)); if (b.is !== 'nothing') from(ids); return b; }); },
       async futures(q) {
         const { cards, factIn, futures, proposal, waysFrom, weighed } = await choices(), c = listed(o.ctx(at)), w = proposal(c, q); if (!w) return null; const [fs, i] = [futures(c, w), 0], x = weighed(c, w, fs, i), quote = earlier(c, [q.what, q.who?.name].filter(Boolean).join(' '), id, notFor(c, q.said));
         from([...waysFrom(w, fs), quote?.id]);
@@ -172,7 +173,8 @@ export function turnsOf(o: Told): Turns {
       },
       async givesWay(fund) { return o.change((c) => { const next = marked(c, fund), ch = next.length ? c.s.commit(c.w.me, next) : undefined; return ch?.ops.length ? ch.at : ''; }); },
       askedEnd: (ids) => saidBefore(o.ctx(at), id).some((x) => ((replyOf(x)?.question?.options ?? []) as Option[]).some((y) => y.key === 'over' && y.deeds?.some((d) => !!d.id && ids.includes(d.id)))),
-      async ahead(asks) { const m = await aheadOf(), on = here?.to === 'turn' ? replyOf(get(here.id))?.shows : undefined, open = on?.view === 'ahead' ? replyOf(get(on.in.turn)) : undefined, l = m.begin(listed(o.ctx(at)), id, asks, own ?? '', open?.look && !open.change && !open.look.left ? open.look : undefined); if (l) kept.look = l; return !!l; },
+      async worksAt(w) { return goodWorks(w) ? o.change((c) => (sides(c), c).s.commit(c.w.me, workRecs(c, w), { from: id }).at) : ''; },
+      async ahead(asks, question) { const m = await aheadOf(), on = here?.to === 'turn' ? replyOf(get(here.id))?.shows : undefined, open = on?.view === 'ahead' ? replyOf(get(on.in.turn)) : undefined, l = m.begin(listed(o.ctx(at)), id, asks, own ?? '', open?.look && !open.change && !open.look.left ? open.look : undefined, question); if (l) kept.look = l; return !!l; },
       async due(until) { return (await choices()).dueBy(listed(o.ctx(at)), until); },
       never(q, how) { const c = listed(o.ctx(at)), n = mustNot(c, q, askedAbout(c, q), how ?? 'choice', id); if (n && !how && !n.beside && (!n.look || n.likely)) from(n.ids); return n; },
       async look(q) { const { look } = await lookUp(), c = listed(o.ctx(at)), l = look(c, q, id); if (l.ask) kept.ask = l.ask; from([...l.found.map((f) => f.id), ...l.sums.flatMap((s) => s.of ?? [])]); kept.sums = [...kept.sums ?? [], ...l.sums.map(({ value, covers }) => ({ value, covers }))]; return l; },
@@ -194,7 +196,7 @@ export function turnsOf(o: Told): Turns {
       ...(choosing ? { ...kept, cards: inOrder(kept.cards, a.order), ...(a.order?.quote ? {} : { quote: undefined }) } : {}), ...(!choosing && kept.ask ? { ask: kept.ask } : {}), ...(!choosing && kept.sums?.length ? { sums: kept.sums } : {}),
       ...(a.show?.length ? { show: a.show } : {}), ...(a.near ? { near: a.near, ...(a.nearSays ? { nearSays: a.nearSays } : {}) } : {}), ...(a.same ? { same: a.same } : {}), ...(a.care ? { care: { ...a.care, foot: a.care.foot ?? L.careFoot } } : {}),
       ...(a.opens === 'whatNow' ? { shows: { view: 'whatNow' as const, in: {} } } : a.opens === 'ahead' && kept.look ? { shows: { view: 'ahead' as const, in: { turn: id } }, look: kept.look } : a.opens === 'planned' && change ? { shows: { view: 'planned' as const, in: { change } } } : {}), ...(page ? { go: page } : {}), ...(leaving ? { leaving } : {}), ...(a.opens === 'could' ? { could: true as const } : {}),
-      ...(a.uses.length ? { uses: a.uses } : {}), ...(of.length ? { of } : {}), ...(a.again ? { waits: waitsFor(why) } : {}), ...(a.provisional ? { provisional: true as const } : {}), ...(a.wish ? { wish: a.wish } : {}), ...(a.asksDose ? { asksDose: true as const } : {}), ...(a.beside ? { beside: true as const } : {}),
+      ...(a.fits ? { fit: true as const } : {}), ...(a.uses.length ? { uses: a.uses } : {}), ...(of.length ? { of } : {}), ...(a.again ? { waits: waitsFor(why) } : {}), ...(a.provisional ? { provisional: true as const } : {}), ...(a.wish ? { wish: a.wish } : {}), ...(a.asksDose ? { asksDose: true as const } : {}), ...(a.beside ? { beside: true as const } : {}),
     };
   }
 
@@ -243,10 +245,12 @@ export function turnsOf(o: Told): Turns {
   }
   /** Said on the page of a look ahead that is still open: "Keep Ravi on Friday". Danger, a secret and a medicine are looked for first, as in any sentence, and what is not about the picture is read like any other. */
   async function onPicture(id: Id, text: string, here: Go | undefined): Promise<Reply | undefined> {
-    const on = here?.to === 'turn' ? replyOf(get(here.id))?.shows : undefined; if (on?.view !== 'ahead' || dangerAtOnce(text) || guard(text) || secrets(text).length || ofMedicine(o.ctx(), text)) return undefined;
+    const page = here?.to === 'turn' ? replyOf(get(here.id)) : undefined, on = page?.shows; if (page?.fit && !page.look && isSaid(text, 'seeFit')) { const done = await choose((here as { id: Id }).id, 'fit'); return done.ok ? { state: 'done', shows: { view: 'ahead', in: { turn: (here as { id: Id }).id } } } : undefined; }
+    if (on?.view !== 'ahead' || dangerAtOnce(text) || guard(text) || secrets(text).length || ofMedicine(o.ctx(), text)) return undefined;
     const m = await aheadOf(), of = on.in.turn, c = listed(o.ctx()), got = m.hears(c, of, text), r = replyOf(get(of)); if (!got || !r) return undefined; const shows = { view: 'ahead' as const, in: { turn: of } };
     if ('line' in got) return { state: 'done', line: got.line, shows }; if ('look' in got) { const { line: _, ...rest } = r; write(of, { ...rest, look: got.look }); return { state: 'done', line: m.seenLine(c, text), shows }; }
-    const done = m.choose({ ctx: () => listed(o.ctx()), change: o.change, write, since: L.changedSince }, of, got.key); return { state: 'done', ...(done.line ? { line: done.line } : {}), shows };
+    // What a button does goes the way of the tap. Past it the change was nobody's, and the tidying at the end of the turn took it away again.
+    const done = await choose(of, got.key); return { state: 'done', line: done.line ?? m.seenLine(c, text), shows };
   }
   /** "Is it there now, or has it passed?" stands at once, and a reader is asked at the same moment: if it is sure of danger the page opens, and nobody has to tap first. Where somebody has answered meanwhile, it changes nothing. */
   async function alsoAsked(id: Id, text: string, here: Go | undefined): Promise<void> {
@@ -306,6 +310,8 @@ export function turnsOf(o: Told): Turns {
     // The quiet way to the care page, beside "Kept", or "More than that" to the question about all of a medicine. Nothing is waited for, the words stay as they are, and nobody is told.
     if (h.text && ((key === 'care' && r.near) || (r.state === 'asking' && r.question?.options.some((x) => x.key === key && (x as Option).care)))) { const { hands, kept } = handsFor(id, undefined, at, () => {}), page = replyFor(id, carePage(h.text, hands, r.question?.options.some((x) => x.key === key && (x as Option).care === 'now')), kept, undefined, r); write(id, page); return { ok: true, ...(page.line ? { line: page.line } : {}) }; }
     if (r.weigh) return pickWay(id, key);
+    // "See how it fits", on the answer to a task that is on the list already.
+    if (key === 'fit' && r.fit && !r.look) { const m = await aheadOf(), l = m.fit(listed(o.ctx()), r); if (!l) return { ok: false }; write(id, { ...r, look: l, shows: { view: 'ahead', in: { turn: id } } }); return { ok: true }; }
     if (r.look) { const m = await aheadOf(); return m.choose({ ctx: () => listed(o.ctx()), change: o.change, write, since: L.changedSince }, id, key); }
     // Nobody will read it, and it need not stay a dead end: it becomes a task, with the day and the hour that can be read here.
     const task = key === 'task' && r.state === 'kept' && isHeld(h) && !!h.text;
@@ -392,6 +398,8 @@ const waitsFor = (why: Why | undefined): Waits => why === 'no' || why === 'alone
 
 // ---- what the assistant may know
 
+/** The words of one of our own buttons, in any of the languages that it has. */
+const isSaid = (text: string, key: 'seeFit'): boolean => { const plain = (x: string) => x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); return (['en', 'hi', 'es', 'pt', 'fr', 'de', 'it'] as const).some((l) => plain(say(key, {}, { address: '', ...(l === 'en' || l === 'hi' ? { lang: l } : { lang: 'en', other: l }) } as Voice)) === plain(text)); };
 const voice = (c: Ctx, said: string): Voice => voiceFor(c.address, said);
 /** For a sentence that cancels or moves something: whose it is, and its days of the coming months. */
 const standsNow = (c: Ctx, id: Id, until?: Day): Standing | undefined => {
@@ -441,7 +449,7 @@ function remindedLast(c: Ctx, id: Id): NonNullable<Me['reminds']> {
 /** The question that a short answer belongs to: the one just asked, or else the one hour of a medicine that is still open. */
 type AskedBy = { id: Id; pending?: Pending; change?: string; asks?: NonNullable<Me['asks']>; /** The button whose words they typed (#131). */ tap?: NonNullable<Me['tap']> };
 /** What a button can do here, and what only says how. A field that is on neither list was written by a newer Vidura. */
-const DOES = ['deeds', 'pending', 'undo', 'unread', 'gives', 'tablet', 'doseDay', 'care', 'over', 'todays', 'drops'] as const satisfies (keyof Option)[], HOW = ['stands', 'key', 'label', 'sure', 'which', 'instead', 'time', 'soon', 'wished'] as const satisfies (keyof Option)[];
+const DOES = ['deeds', 'pending', 'undo', 'unread', 'gives', 'tablet', 'doseDay', 'care', 'over', 'todays', 'drops', 'works'] as const satisfies (keyof Option)[], HOW = ['stands', 'key', 'label', 'sure', 'which', 'instead', 'time', 'soon', 'wished'] as const satisfies (keyof Option)[];
 /** Every field of a button is on one of the two lists, or the types do not fit. */
 const known: ReadonlySet<string> = new Set<Exclude<keyof Option, (typeof DOES)[number] | (typeof HOW)[number]> extends never ? string : never>([...DOES, ...HOW]);
 const NEEDS: Record<Pending['need'], true> = { amount: true, day: true, who: true, time: true, what: true, many: true, still: true, wish: true };
@@ -457,7 +465,7 @@ const newerNeed = (p: Pending | undefined): boolean => !!p && (!Object.hasOwn(NE
 const beyond = (o: Option): boolean => newerNeed(o.pending) || !!o.deeds?.some(newerDeed) || (!DOES.some((f) => (f === 'deeds' ? o.deeds?.length : o[f] !== undefined)) && Object.keys(o).some((f) => !known.has(f)));
 /** A question that a yes or a no answers. "Which one?" is none. */
 function yesNo(h: Happening, r: Reply, old: boolean): Pick<AskedBy, 'asks'> {
-  const all = r.state === 'asking' ? ((r.question?.options ?? []) as Option[]).filter((x) => !beyond(x)) : [], yes = all.find((o) => /^(?:right|yes|end)$/.test(o.key)), no = all.find((o) => /^(?:no|none|leave)$/.test(o.key)); return yes ? { asks: { yes, ...(no ? { no } : {}), said: h.text ?? '', ...(old ? { old: true as const } : {}) } } : {};
+  const all = r.state === 'asking' ? ((r.question?.options ?? []) as Option[]).filter((x) => !beyond(x)) : [], yes = all.find((o) => /^(?:right|yes|end|undo)$/.test(o.key)), no = all.find((o) => /^(?:no|none|leave)$/.test(o.key)); return yes ? { asks: { yes, ...(no ? { no } : {}), said: h.text ?? '', ...(old ? { old: true as const } : {}) } } : {};
 }
 /** "500" and nothing else is no day and no yes: it is for the last question that it can answer. */
 const SUM = /^\D{0,3}\d[\d,]{2,}(?:\.\d+)?\s*$/;
@@ -469,13 +477,15 @@ function typedAt(text: string, h: Happening, r: Reply): Option | undefined {
   if (/^(?:leave it|never ?mind|rehne do|chhodo)$/.test(t)) return one(all.filter((x) => x.key === (all.some((y) => y.key === 'leave') ? 'leave' : 'none')));
   const whole = all.filter((x) => plain(x.label) === t); return whole.length ? one(whole) : /^(?:instead|as well|only today)$/.test(t) ? one(all.filter((x) => plain(x.label).startsWith(`${t} `))) : undefined;
 }
+/** "Shall I take that back?" Only a yes, a no or its own button is an answer to that. Anything else is for the question that was open before it (#150). */
+const takesBack = (r: Reply): boolean => !!r.question?.options.some((x) => (x as Option).undo);
 function askedBy(c: Ctx, id: Id): AskedBy | undefined {
   // What a newer Vidura waits for is no question that a sentence could answer here: it would break every one that follows.
   const mine = (x: Reply | undefined): Reply | undefined => { if (!x || !newerNeed(x.pending)) return x; const { pending: _, ...rest } = x; return rest; };
   // The quarter of an hour begins when the question is put: the second one of a sentence comes after the answer to the first.
   const fresh = (x: Happening): boolean => instant(c.now, c.w.zone) - Math.max(instant(x.when.start!, c.w.zone), replyOf(x)?.state === 'asking' ? Math.floor(timeOf(c.s.wrote(x.id, 'reply') ?? '') / 60_000_000) : 0) <= FRESH;
   // "640" was the answer, and the next question of that sentence was put after it was said: the next answer is for that one (#116).
-  const text = (c.s.get(id) as Happening | undefined)?.text ?? '', before = saidBefore(c, id), all = before.filter((x) => !BETWEEN.test(x.text ?? '') || replyOf(x)?.state === 'asking'), latest = all.at(-1), said = (latest && c.s.wrote(latest.id, 'text')) ?? '~', sum = SUM.test(text), hears = (x: Happening, r = mine(replyOf(x))) => r?.state === 'asking' && (sum ? r.pending?.need === 'amount' : !!(r.pending || yesNo(x, r, false).asks)), put = all.filter((x) => hears(x) && (c.s.wrote(x.id, 'reply') ?? '') > said).sort((a, b) => ((c.s.wrote(a.id, 'reply') ?? '') < (c.s.wrote(b.id, 'reply') ?? '') ? 1 : -1))[0], prev = put ?? latest, r = mine(replyOf(prev));
+  const text = (c.s.get(id) as Happening | undefined)?.text ?? '', before = saidBefore(c, id), all = before.filter((x) => { const r = replyOf(x); return r?.state !== 'asking' ? !BETWEEN.test(x.text ?? '') : !takesBack(r) || yesOrNo(text) || !!typedAt(text, x, r); }), latest = all.at(-1), said = (latest && c.s.wrote(latest.id, 'text')) ?? '~', sum = SUM.test(text), hears = (x: Happening, r = mine(replyOf(x))) => r?.state === 'asking' && (sum ? r.pending?.need === 'amount' : !!(r.pending || yesNo(x, r, false).asks)), put = all.filter((x) => hears(x) && (c.s.wrote(x.id, 'reply') ?? '') > said).sort((a, b) => ((c.s.wrote(a.id, 'reply') ?? '') < (c.s.wrote(b.id, 'reply') ?? '') ? 1 : -1))[0], prev = put ?? latest, r = mine(replyOf(prev));
   const button = all.filter((x) => fresh(x) && (x === latest || (c.s.wrote(x.id, 'reply') ?? '') > said)).map((x) => ({ x, r: mine(replyOf(x)) })).map(({ x, r }) => ({ x, r, o: r && typedAt(text, x, r) })).filter((y) => y.o).sort((a, b) => ((c.s.wrote(a.x.id, 'reply') ?? '') < (c.s.wrote(b.x.id, 'reply') ?? '') ? 1 : -1))[0]; if (button) return { id: button.x.id, tap: { option: button.o!, said: button.x.text ?? '' }, ...(button.r!.change ? { change: button.r!.change } : {}) };
   if (prev?.when.start && r && (r.pending || yesNo(prev, r, false).asks) && fresh(prev)) return { id: prev.id, ...(r.pending ? { pending: r.pending } : {}), ...yesNo(prev, r, false), ...(r.change ? { change: r.change } : {}) };
   const open = openHours(c).open.filter((x) => x.h.id !== id && x.r.pending && !newerNeed(x.r.pending)); if (open.length === 1) return { id: open[0].h.id, pending: open[0].r.pending!, ...yesNo(open[0].h, open[0].r, true), ...(open[0].r.change ? { change: open[0].r.change } : {}) };

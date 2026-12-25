@@ -4,6 +4,7 @@ import type { Command, Offer, Out } from '@vidura/engine';
 import { useEffect } from 'preact/hooks';
 import { COPY } from '../copy.ts';
 import { engine, useView } from '../engine.ts';
+import { shell } from '../can-prf.ts';
 import { addTile, allowRinging, type Can, can } from '../phone.ts';
 import { go } from '../router.ts';
 import { send } from '../say/say.ts';
@@ -49,7 +50,7 @@ function Offered({ turn, device }: { turn?: string; device: Can }) {
   if (!o) return null;
   const end = (words: string, how: 'taken' | 'no' = 'taken') => { answered.value = words; if (words) announce(words); void note({ do: 'offered', key: o.key, how, ...(turn ? { turn } : {}) }); };
   const take = async () => {
-    if (o.key === 'ring') { const yes = await allowRinging(); end(yes ? COPY.willRing : COPY.noRing, yes ? 'taken' : 'no'); }
+    if (o.key === 'ring') { const got = await allowRinging(); if (got === 'failed') { answered.value = COPY.ringFailed; announce(COPY.ringFailed); } else end(got === 'yes' ? shell ? COPY.willRing : COPY.rangOnce : COPY.noRing, got === 'yes' ? 'taken' : 'no'); }
     else if (o.key === 'tile') { const got = await addTile(); end(got === 'added' ? COPY.tileThere : got === 'no' ? COPY.noTile : COPY.tileFailed, got === 'no' ? 'no' : 'taken'); }
     else if (o.key === 'calendar' || o.key === 'health') { const d = await note({ do: 'connect', source: o.key, on: true }); if (d.ok) end(d.line ?? ''); }
     else if (o.key === 'counts') { const d = await note({ do: 'connect', source: 'counts', on: true }); end(d.line ?? ''); }

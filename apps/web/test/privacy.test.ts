@@ -16,3 +16,4 @@ test('and each part of a line to the people who make Vidura', () => {
   const TOLD: Record<keyof Words, RegExp> = { words: /You see the words first/, kind: /whether it is a wish/, on: /the Android app, an iPhone or a browser/ };
   for (const [what, words] of Object.entries(TOLD)) assert.match(line, words, what);
 });
+test('and what our server and a browser’s maker learn of a ring', () => { for (const words of [/the hours that are waiting, to five minutes, and that browser’s address at its maker/, /only that browser opens them/, /It sees when something rings, and not what/, /can hint at a habit/]) assert.match(page.replace(/\s+/g, ' '), words); });

@@ -88,6 +88,17 @@ for (const goals of [[1], [2, 1], [1, 1, 1], [2, 2], [3, 2, 1]]) {
   });
 }
 
+/** Six lines with names of several words, on the narrowest phone there is: with large text they lay 88 px apart, and a longer word ran into the next lane (#133). */
+test('six lines with long names, 320 wide: every name is whole, in its own lane, and touches no other', async ({ page, look }, info) => {
+  test.skip(look === 'dark' || look === 'laptop', 'the same width of a lane'); await page.setViewportSize({ width: 320, height: 844 }); if (isBig(look)) await grow(page, look);
+  const v = await demoEngine().once('track', { page: 'goals' }), one = v.groups[0].cards[0], names = ['Trip to Coorg in January', 'New laptop fund', 'Physiotherapy exercises', 'Sleep before eleven', 'Read twelve books', 'Emergency money'];
+  await stands(page, 'track', { ...v, groups: [0, 1, 2].map((g) => ({ ...v.groups[0], name: `Goal ${g}`, cards: names.slice([0, 3, 5][g], [3, 5, 6][g]).map((name, i) => ({ ...one, id: `${g}-${i}`, name })) })) });
+  await page.goto('/?demo#/track'); await expect(page.locator('.lane')).toHaveCount(6); await expect(page.locator('.lane strong')).toHaveText(names);
+  await expect.poll(() => page.locator('.lane').evaluateAll((all) => all.flatMap((l) => { const lane = l.getBoundingClientRect(); return [...l.querySelectorAll('figcaption strong, figcaption strong + span')].flatMap((e) => { const r = document.createRange(); r.selectNodeContents(e); const b = r.getBoundingClientRect(); return b.left < lane.left - 1 || b.right > lane.right + 1 ? [`${e.textContent}: ${Math.round(b.left)} to ${Math.round(b.right)} in ${Math.round(lane.left)} to ${Math.round(lane.right)}`] : []; }); }))).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 'the page does not scroll sideways').toBeLessThanOrEqual(0);
+  await page.screenshot({ path: `pictures/${info.project.name}/LongNames.png` });
+});
+
 /** Words that lie on each other. */
 const touching = (words: Locator) => words.evaluateAll((all) => {
   const boxes = all.flatMap((e) => { const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()].filter((b) => b.width > 1).map((b) => ({ b, e })); }), out: string[] = [];
@@ -294,6 +305,15 @@ test('the sentences in five languages are fetched when one of the five is spoken
   try {
     await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Paid 240 for lunch'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice')).toBeVisible(); await page.waitForTimeout(3000); expect(five() + near(), 'nobody has spoken one of them').toBe(0);
     await bar(page).fill('Llamar al banco mañana por la mañana'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice').last()).toHaveText('Lo he apuntado en Notes. No lo he entendido, así que no he hecho nada más.'); expect(five()).toBeGreaterThan(0); expect(near()).toBeGreaterThan(0);
+  } finally { await s.close(); }
+});
+test('the reading of "in 3 minutes" is fetched when minutes are spoken of, and not before', async ({ page, look }) => {
+  small(look);
+  // tools/size.ts leaves it out of what every opening pays, and this is why it may.
+  const s = await site(path.resolve(import.meta.dirname, '../dist')), soon = () => s.asked.filter((f) => /assets\/from-now-turn-/.test(f)).length;
+  try {
+    await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Remind me to call Asha tomorrow'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .said')).toBeVisible(); await page.waitForTimeout(3000); expect(soon(), 'nobody has spoken of minutes').toBe(0);
+    await bar(page).fill('Drink water reminder 3 minutes'); await page.keyboard.press('Enter'); await expect(page.locator('main')).toContainText('Drink water'); await expect.poll(soon).toBeGreaterThan(0);
   } finally { await s.close(); }
 });
 test('when the sentences in five languages cannot be fetched, the answer is in English', async ({ page, look }) => {

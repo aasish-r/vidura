@@ -63,12 +63,13 @@ export interface Turn {
   id: Id; said: Text; at: Text;   // at: when it was said, ready to draw. Thursday, 16:42
   state: 'reading' | 'done' | 'choosing' | 'asking' | 'kept' | 'stopped' | 'care';
   line?: Line;                    // Vidura's one or two sentences
+  testing?: Line;                 // it is about a medicine, and medicines are still being tested
   became: Row[];                  // the records this sentence made or changed
   change?: string;                // for `undo`. One sentence, one undo
   futures?: FutureCard[];         // state `choosing`
   gives?: Line;                   // which fund gives way was just answered: it holds from now on, and `change` takes it back
   another?: true;                 // there is another way to show: `choose` with the key `another` draws a new pair in place
-  question?: { text: Line; options: { key: string; label: Text; quiet?: true }[] };   // state `asking`: something could not be resolved
+  question?: { text: Line; options: { key: string; label: Text; quiet?: true }[]; /** This option takes a day and an hour with it (`when` of `choose`), and shows this day first. No day: only the hour. */ pick?: { key: string; day?: Day } };   // state `asking`: something could not be resolved
   /** Its question offers `here`, "I am there now". The page says `why`, asks the phone for leave and for one position, and answers with `placeIs`. A no leaves the hour as it stands. */
   where?: { place: Id; why: Line };
   lists?: { title: Text; rows: Row[] }[];                               // answers from records
@@ -102,7 +103,7 @@ export interface Turn {
 /** Everything a person can do without saying it. Each is one change with one undo, and answers with a `Done`. */
 export type Command =
   | { do: 'undo'; change: string }
-  | { do: 'choose'; turn: Id; key: string }                      // a future, or an option of a question
+  | { do: 'choose'; turn: Id; key: string; when?: { day?: Day; at: string } }                      // a future, or an option of a question
   | { do: 'tick'; id: Id; done: boolean }
   | { do: 'stop'; id: Id }                                       // something that repeats ends here. What was done stays
   | { do: 'place'; ids: Id[] | 'all'; from: Day; to: Day }       // plan these
@@ -124,7 +125,9 @@ export type Command =
   | { do: 'connect'; source: 'calendar' | 'health' | 'mail' | 'screen' | 'model' | 'counts'; on: boolean }   // counts: whether this device may answer a question about how Vidura is used, once a week at most. model: whether words may go to one. Nothing goes before a yes
   | { do: 'greet'; said: string }                                // the answer to "How should I address you?" in their own words. ok: false when it is no answer to that: then it is a sentence
   | { do: 'mistake'; at: string; made: string; what: string }   // a mistake of the page's own: the hour, the version, its kind and place (src/fault.ts). It stays on this device
-  | { do: 'ringing'; ring: 'yes' | 'ask' | 'no' }                // may this phone ring? The page asks the phone and says it here. It is no record and is not kept
+  /** This browser may ring. Without `at`: the key it needs first, in `Done.key`. `at`: where it is reached, said each time the page opens. null: it may not any more. `page`: the address of the app, for a tap on a ring. */
+  | { do: 'ringHere'; at?: { url: string; key: Uint8Array; auth: Uint8Array } | null; page?: string }
+  | { do: 'ringing'; ring: 'yes' | 'ask' | 'no' }                // may this device ring? The page asks the phone or the browser and says it here. It is no record and is not kept
   | { do: 'placing'; where: 'yes' | 'ask' | 'no' | 'cannot' }    // may this phone know where it is while the app is closed? As `ringing`: said by the page, and no record
   | { do: 'placeIs'; id: Id; spot: { lat: number; lon: number; net?: string } }   // "I am there now": where a place is, in hundred-thousandths of a degree. The answer never repeats it
   | { do: 'offered'; key: Offer['key']; how: 'seen' | 'taken' | 'no'; turn?: Id }   // what became of an offer. `turn`: the answer it stood under, for a wish. Seen on two days, or answered, it does not come back
@@ -137,7 +140,7 @@ export type Command =
   | { do: 'leaveHere'; without?: true; still?: string }                      // this device alone lets go of everything. Not while it is the only way in, and not before all of it is in the locked copy
   | { do: 'forgetEverything'; sure: true; again?: true };        // the first time it only answers `again`: one sentence, to be asked in a place of its own. Then with `again: true`
 
-export interface Done { ok: boolean; change?: string; line?: Line; go?: Go; file?: { name: string; type: string; bytes: Uint8Array }; asks?: Asks;
+export interface Done { ok: boolean; /** Of `ringHere`. */ key?: Uint8Array; change?: string; line?: Line; go?: Go; file?: { name: string; type: string; bytes: Uint8Array }; asks?: Asks;
   what?: Text;                                                   // what an undo took back: its name, and how many more there were
   kept?: Id;                                                     // the file that was kept as it is, and not read
   still?: string;                                                // `leaveHere`: the records stay on these devices alone, and the line names them. Ask, and send it again with this

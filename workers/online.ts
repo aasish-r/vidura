@@ -2,7 +2,7 @@
 // clean `main` after `npm run build --workspace apps/web && npm run build --workspace apps/front`:
 //   CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_API_TOKEN=... node workers/online.ts [--look | --day] [--anew N]
 //   --look      only what is looked at before. Changes nothing.
-//   --day       what can change by itself, looked at once a day (look.yml): the token, the secrets, previews, the addresses, the vaults. Needs no build, and a token that only reads.
+//   --day       what can change by itself, looked at once a day (look.yml): the token, the secrets, previews, the addresses, the vaults, the line that names the version online. Needs no build, and a token that only reads.
 //   --anew N    the vaults made by what is online cannot be read by this version, there are N with something in them, and all of them may be deleted. The
 //               script asks for it when it counts them. It is refused for good once a version is online whose vaults go on.
 // It knows secrets by name only: Cloudflare never gives back what is in one. docs/going-online.md is the page to it.
@@ -165,6 +165,19 @@ export async function theChains(h: Hands): Promise<string> {
   if (!existsSync(path.join(h.root, file))) throw new Stop(`The chains of ${commit}, which is online, are not kept, so nobody knows whether this version still lets new devices in.`, `In a copy of ${commit}: node packages/sync/tools/chains.ts ${commit}. Put ${file} into this version, and run the tests.`);
   return `what ${commit} wrote down about who may open is among the tests`;
 }
+const LINE = 'docs/going-online.md';
+/** The commit that the line "Online now" names. Two tests let the app of that commit and ours share one life (packages/engine/test/version.ts), so a line that is out of date lets them try an app that nobody has. */
+export const lineSays = (h: Hands): string => /^\*\*Online now:\*\* `([0-9a-f]{40})`/m.exec(read(h, LINE))?.[1] ?? '';
+/** `again`: a deployment of this version that stopped half-way is started once more. Then our own version answers already, and no line could name it yet. */
+export async function theLine(h: Hands, again?: string): Promise<string> {
+  const line = lineSays(h), { commit, named } = await running(h), how = `Put the whole commit into the line "Online now" of ${LINE}, on main${commit ? `: git rev-parse ${commit}` : ''}. Two tests try our app against the one it names.`;
+  if (named && commit === again) return `${commit} answers already: this version is put there once more`;
+  if (!line) throw new Stop(`${LINE} does not say in one line which commit is online.`, how);
+  if (!commit) throw new Stop(`Nobody can say which version is online, and ${LINE} names ${line.slice(0, 7)}.`, 'The address does not say it, and Pages does not know it either. Was something put there by hand?');
+  if (!line.startsWith(commit)) throw new Stop(`${commit} answers, and ${LINE} names ${line.slice(0, 7)}.`, how);
+  return `${LINE} names what is online: ${commit}`;
+}
+
 export function noPreview(h: Hands): string {
   const n = list(h.wrangler(['pages', 'deployment', 'list', '--project-name', PROJECT, '--environment', 'preview', '--json'])).length;
   if (n) throw new Stop(`There ${n === 1 ? 'is a preview deployment' : `are ${n} preview deployments`}.`, 'A page there could ask for a real person\'s passkey. Delete it at once (docs/server.md, "Deploying").');
@@ -237,6 +250,7 @@ export async function day(h: Hands, p: Plan): Promise<void> {
   h.say(`  ${await theToken(h, true)}`); for (const one of [theSecrets, noPreview]) h.say(`  ${one(h)}`);
   h.say(`  ${await theAddresses(h)}`);
   await theVaults(h, p);
+  h.say(`  ${await theLine(h)}`);
 }
 /** Everything that is looked at before. The first that is not right ends it, and nothing has been changed. */
 export async function look(h: Hands, p: Plan): Promise<boolean> {
@@ -245,6 +259,7 @@ export async function look(h: Hands, p: Plan): Promise<boolean> {
   for (const one of [theSite, theSecrets, theBucket, theLimits, noPreview]) h.say(`  ${one(h, p)}`);
   h.say(`  ${await theAddresses(h)}`);
   const anew = await theVaults(h, p); if (!anew) h.say(`  ${await theChains(h)}`);
+  h.say(`  ${await theLine(h, p.version)}`);
   return anew;
 }
 /** Deletes the vaults of a version from before the opening. A Worker that only says "later" takes the place of the vault for a moment, and its settings declare the class Vault as deleted. The secrets stay, and so do invites, which lie at the door. */

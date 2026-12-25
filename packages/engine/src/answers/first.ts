@@ -42,9 +42,11 @@ export function placeRow(c: Ctx, r: Rec): Row {
 const small = (s: string) => /^\p{Lu}(?!\p{Lu})/u.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s;
 /** What will happen now with each thing the first sentence made, from the records: the first time a person sees that they were understood. Undefined: something in it has no sentence of its own yet, and the usual answer stands.
  *  `hour`: the hour was said. One that was not is a proposal. A medicine has none that was not said or tapped. */
-export function understood(c: Ctx, made: Rec[], hour: boolean, said = ''): string | undefined {
+/** What begins with one of these is something to do: "to switch off the geyser", and not "of". */
+const BEGINS = /^(?:be|go|do|switch|turn|stir|check|stretch|walk|leave|open|close|shut|wake|charge|iron|look|give|try|set|empty|unload|hang|take|bring|put|start|stop|lock|water|feed|pick|move|add|sleep|rest|breathe|get|join|help|wait|remove|drink|eat) (?=\S)|^(?:stretch|breathe|sleep|rest|walk|leave|eat)$/i;
+export function understood(c: Ctx, made: Rec[], hour: boolean, said = '', sure = false): string | undefined {
   // They asked to be reminded, and the phone will ring for it: then the answer says that, in their own words (#75). Where nothing can ring it says where the thing stands.
-  const theirs = /\bremind me (?:not )?to\b/i.test(said), one = made.filter((r) => isThing(r) ? r.role !== 'person' : !r.thing).length === 1, reminds = (r: Thing): string | undefined => { if (!one || !promised(c, r, said)) return undefined; if (/^do not /i.test(r.name)) return `not to ${r.name.slice(7)}`; const s = /^The /.test(r.name) ? small(r.name) : inSentence(r.name), first = r.name.split(' ')[0], verb = s !== r.name && /^\p{L}+ing\b/u.test(s) && !/^the /.test(s); return verb || (theirs && !/^\p{Lu}{2}/u.test(first) && !/^Do$/.test(first)) ? `to ${small(r.name)}` : `of ${s}`; };
+  const theirs = /\bremind(?:er| me)\b.{0,40}?\bto\b/i.test(said), one = made.filter((r) => isThing(r) ? r.role !== 'person' : !r.thing).length === 1, reminds = (r: Thing): string | undefined => { if (!one || !promised(c, r, said, sure)) return undefined; if (/^do not /i.test(r.name)) return `not to ${r.name.slice(7)}`; const s = /^The /.test(r.name) ? small(r.name) : inSentence(r.name), first = r.name.split(' ')[0], verb = s !== r.name && /^\p{L}+ing\b/u.test(s) && !/^the /.test(s); return verb || BEGINS.test(r.name) || (theirs && !/^\p{Lu}{2}/u.test(first) && !/^Do$/.test(first)) ? `to ${small(r.name)}` : `of ${s}`; };
   const own = new Set(made.filter(isThing).map((t) => t.id)), dose = (name: string, time: string) => promises(c) ? W.ask(name, time) : W.repeat(`the ${name}`, time), near = (d: Day) => d === addDays(c.today, 1) ? 'tomorrow' : d < addDays(c.today, 7) ? moment(c, { day: d }) : c.f.day(d, { from: c.today, long: true }), when = (w: { day: Day; start?: string }) => `${tonight(w.start, c.today) ? 'tonight' : near(w.day)}${w.start ? ` ${L.at} ${c.f.clock(w.start)}` : ''}`, W = L.first.will;
   // "I will keep writing to the landlord" would be a promise to write. What is to be done stands in its own words.
   const asTask = (name: string) => { const s = inSentence(name); return /^\p{L}+ing\b/u.test(s) && s.toLowerCase() !== name.toLowerCase() ? L.quote(name) : s; };
@@ -108,7 +110,9 @@ const full = (c: Ctx): boolean => over(c, 3);
 
 function underAnswer(c: Ctx, made: Rec[], device: Device): Offer | undefined {
   const hours = made.map((r) => nextRing(c, r)?.slice(11)).filter((x): x is string => !!x), phone = c.place.kind === 'phone';
-  if (device.ring === 'ask' && hours.length && open(c, 'ring')) return { key: 'ring', line: say('askNotify', { time: c.f.clock(hours[0]) }, plain), button: L.offer.allow };
+  if (device.ring === 'ask' && phone && hours.length && open(c, 'ring')) return { key: 'ring', line: say('askNotify', { time: c.f.clock(hours[0]) }, plain), button: L.offer.allow };
+  // A page rings for what is no medicine, once there is a locked copy. What our server then knows stands beside the question.
+  if (device.ring === 'ask' && !phone && c.place.vault) { const at = made.filter((r) => !isDose(c.s, r)).map((r) => nextRing(c, r)?.slice(11)).find(Boolean); if (at && open(c, 'ring')) return { key: 'ring', line: say('askNotifyPage', { time: c.f.clock(at) }, plain), button: L.offer.allow }; }
   if (device.home && !copied(c)) {
     if (!full(c)) return !open(c, 'home') ? undefined : { key: 'home', line: say('askHome', {}, plain), button: L.offer.how, more: L.offer.homeSteps };
   }

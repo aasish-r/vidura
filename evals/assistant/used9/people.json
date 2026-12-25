@@ -1,0 +1,357 @@
+{
+  "about": "Eleven invented people for thirty choices. Every case names one of them. No real person is meant.",
+  "swansea": {
+    "about": "A school secretary in Swansea",
+    "now": "2031-02-13T17:30:00+00:00",
+    "zone": "Europe/London",
+    "country": "GB",
+    "locale": "en-GB",
+    "currency": "GBP",
+    "address": "",
+    "people": [
+      {
+        "name": "Gethin",
+        "is": "husband"
+      },
+      {
+        "name": "Nia",
+        "is": "daughter, eight"
+      },
+      {
+        "name": "Olwen",
+        "is": "mother"
+      }
+    ],
+    "kin_words": [
+      "Mam"
+    ],
+    "places": [
+      "Mumbles"
+    ],
+    "hours": "Mon-Fri 08:15-16:00",
+    "lights_out": "22:30",
+    "open": [
+      "Nia: costume",
+      "Boiler cover",
+      "Library books"
+    ]
+  },
+  "duluth": {
+    "about": "A lift bridge operator in Duluth",
+    "now": "2031-05-08T18:00:00-05:00",
+    "zone": "America/Chicago",
+    "country": "US",
+    "locale": "en-US",
+    "currency": "USD",
+    "address": "",
+    "people": [
+      {
+        "name": "Marcy",
+        "is": "wife"
+      },
+      {
+        "name": "Theo",
+        "is": "son, twelve"
+      },
+      {
+        "name": "Arlen",
+        "is": "father, a widower"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Park Point"
+    ],
+    "hours": "Mon-Fri 06:00-14:30",
+    "lights_out": "22:00",
+    "open": [
+      "Gutters",
+      "Basement paint",
+      "Theo: glasses"
+    ]
+  },
+  "gwalior": {
+    "about": "A trumpeter in a wedding band in Gwalior",
+    "now": "2031-11-24T19:00:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Kavita",
+        "is": "wife"
+      },
+      {
+        "name": "Golu",
+        "is": "son, six"
+      },
+      {
+        "name": "Mahesh",
+        "is": "brother"
+      }
+    ],
+    "kin_words": [
+      "Babuji"
+    ],
+    "places": [
+      "Lashkar"
+    ],
+    "hours": "No fixed hours",
+    "lights_out": "23:45",
+    "open": [
+      "Band ki practice",
+      "Vardi silwana",
+      "Golu: joote"
+    ]
+  },
+  "vizianagaram": {
+    "about": "A cinema projectionist in Vizianagaram",
+    "now": "2031-07-15T11:00:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Lavanya",
+        "is": "wife"
+      },
+      {
+        "name": "Sai",
+        "is": "son, nine"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Kothavalasa"
+    ],
+    "hours": "Every day 13:00-22:30",
+    "lights_out": "00:15",
+    "open": [
+      "Projector lamp",
+      "Sai: notebooks",
+      "Current bill"
+    ]
+  },
+  "karaikudi": {
+    "about": "A dealer in old furniture in Karaikudi",
+    "now": "2031-03-19T20:30:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Meenal",
+        "is": "wife"
+      },
+      {
+        "name": "Palani",
+        "is": "carries and mends for him"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Kothamangalam"
+    ],
+    "hours": "Mon-Sat 09:30-19:30",
+    "lights_out": "22:45",
+    "open": [
+      "Door polish",
+      "Bill book",
+      "Shop board"
+    ]
+  },
+  "bhuj": {
+    "about": "A potter near Bhuj",
+    "now": "2031-01-22T18:10:00+05:30",
+    "zone": "Asia/Kolkata",
+    "country": "IN",
+    "locale": "en-IN",
+    "currency": "INR",
+    "address": "",
+    "people": [
+      {
+        "name": "Jyoti",
+        "is": "wife"
+      },
+      {
+        "name": "Harshil",
+        "is": "son, eleven"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Khavda"
+    ],
+    "hours": "Mon-Sat 08:00-18:00",
+    "lights_out": "22:00",
+    "open": [
+      "માટી લાવવી",
+      "ઘડાનો ઓર્ડર",
+      "Harshil: school bus"
+    ]
+  },
+  "oviedo": {
+    "about": "A waitress in a cider house in Oviedo whose mother died in January",
+    "now": "2031-03-04T12:00:00+01:00",
+    "zone": "Europe/Madrid",
+    "country": "ES",
+    "locale": "es-ES",
+    "currency": "EUR",
+    "address": "",
+    "people": [
+      {
+        "name": "Xuan",
+        "is": "marido"
+      },
+      {
+        "name": "Nel",
+        "is": "hijo, ocho"
+      },
+      {
+        "name": "Covadonga",
+        "is": "madre, murió en enero"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "La Corredoria"
+    ],
+    "hours": "Tue-Sat 13:00-22:00",
+    "lights_out": "00:45",
+    "open": [
+      "Dentista de Nel",
+      "Papeles del banco",
+      "Cambiar la persiana"
+    ]
+  },
+  "annecy": {
+    "about": "A cable car attendant near Annecy",
+    "now": "2031-09-16T19:15:00+02:00",
+    "zone": "Europe/Paris",
+    "country": "FR",
+    "locale": "fr-FR",
+    "currency": "EUR",
+    "address": "",
+    "people": [
+      {
+        "name": "Élise",
+        "is": "compagne"
+      },
+      {
+        "name": "Titouan",
+        "is": "fils, cinq"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Seynod"
+    ],
+    "hours": "Mon-Fri 08:00-17:30",
+    "lights_out": "22:45",
+    "open": [
+      "Contrôle des freins",
+      "Bois de chauffage",
+      "Titouan : cartable"
+    ]
+  },
+  "passau": {
+    "about": "A lock keeper on the Danube near Passau, divorced",
+    "now": "2031-10-14T18:40:00+02:00",
+    "zone": "Europe/Berlin",
+    "country": "DE",
+    "locale": "de-DE",
+    "currency": "EUR",
+    "address": "",
+    "people": [
+      {
+        "name": "Resi",
+        "is": "Tochter, dreizehn"
+      },
+      {
+        "name": "Veit",
+        "is": "Bruder"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Grubweg"
+    ],
+    "hours": "Mon-Fri 06:00-14:30",
+    "lights_out": "22:15",
+    "open": [
+      "Winterreifen",
+      "Pumpe entlüften",
+      "Resi: Schulbuch"
+    ]
+  },
+  "cairns": {
+    "about": "A cook on a reef boat in Cairns",
+    "now": "2031-08-05T17:00:00+10:00",
+    "zone": "Australia/Brisbane",
+    "country": "AU",
+    "locale": "en-AU",
+    "currency": "AUD",
+    "address": "",
+    "people": [
+      {
+        "name": "Jodie",
+        "is": "wife"
+      },
+      {
+        "name": "Archie",
+        "is": "son, ten"
+      },
+      {
+        "name": "Kylie",
+        "is": "other cook"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Edge Hill"
+    ],
+    "hours": "Tue-Fri 05:30-15:30",
+    "lights_out": "21:30",
+    "open": [
+      "Galley stove",
+      "Knife roll",
+      "Archie: mouthguard"
+    ]
+  },
+  "moncton": {
+    "about": "A denture maker in Moncton who lives with a father of 83",
+    "now": "2031-04-10T18:20:00-03:00",
+    "zone": "America/Moncton",
+    "country": "CA",
+    "locale": "en-CA",
+    "currency": "CAD",
+    "address": "",
+    "people": [
+      {
+        "name": "Colette",
+        "is": "wife"
+      },
+      {
+        "name": "Remi",
+        "is": "father, 83"
+      }
+    ],
+    "kin_words": [],
+    "places": [
+      "Riverview"
+    ],
+    "hours": "Mon-Fri 08:30-17:00",
+    "lights_out": "22:30",
+    "open": [
+      "Dentures for the clinic",
+      "Snow tires off",
+      "Card table leg"
+    ]
+  }
+}

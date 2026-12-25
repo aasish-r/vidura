@@ -7,6 +7,7 @@ import { L } from './lines.ts';
 import { deviceName } from './told.ts';
 import { spoken } from './format.ts';
 import { keep, kept, type Life } from './saved.ts';
+import type { In } from '@vidura/sync/protocol';
 import type { Sql } from './sql.ts';
 import type { Ctx } from './views/types.ts';
 
@@ -35,6 +36,14 @@ export interface Vault {
   goOn(): Promise<boolean>;
   /** Copying has stopped, and the person asks to look once more. false: it stops at the same place. */
   again(): Promise<boolean>;
+  /** The number of a device that is in. */
+  devOf(holder: Id): number | undefined;
+  /** Leaves hours for a browser, or takes them away, and says which wait there now. undefined: nothing is to ring in it, or the server said no. */
+  remind(what: In<'remind'>): Promise<number[] | undefined>;
+  /** The server's key, which a browser asks for before it may ring. */
+  pushKey(): Promise<Uint8Array | undefined>;
+  /** Where this browser is reached. null: it rings no more, and what waits is dropped. false: the server said no. */
+  reach(url: string | null): Promise<boolean>;
   /** When this device last had everything and had sent everything, in milliseconds. */
   copied(): number | undefined;
   /** Copying has stopped, and this is why. */
@@ -119,6 +128,8 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
     async again() { if (!sync || !loop) return false; sync.retry(); await loop.now(); if (sync.fault && SAID[loop.status.state]) throw new Offline('nobody answered'); return !sync.fault; },
     stopped() { const why = stopped(); return why && said(why); },
     odd: () => [...sync?.odd ?? []].flatMap(([dev, at]) => { const id = account.holderOf(tagOf(dev)); return id === undefined ? [] : [{ id, at }]; }),
+    devOf: (holder) => { const { ring } = account.lock; return ring.members.has(holder) ? ring.joined.get(holder) : undefined; },
+    async remind(what) { const r = await account.call('remind', what); return 'no' in r ? undefined : r.waits; }, async pushKey() { const r = await account.call('pushKey', {}); return 'no' in r ? undefined : r.key; }, async reach(url) { return !('no' in await account.call('endpoint', { url })); },
     copied: () => copied, heard: () => loop?.status.state === 'synced' || loop?.status.state === 'waiting', now: () => sync?.now() ?? o.clock(),
     async go() { if (!sync) { if (!account.vault) return; begin(); } await loop!.now(); },
     stop() { hush(); loop?.stop(); }, end() { over = true; hush(); loop?.stop(); },

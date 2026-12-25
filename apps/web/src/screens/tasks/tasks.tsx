@@ -6,7 +6,7 @@ import { run, status, useView } from '../../engine.ts';
 import { BackBar, Page, SubWords, TopBar, wide } from '../../parts/frame.tsx';
 import { To } from '../../parts/link.tsx';
 import { aboutDose, Facts, GroupHead, TaskRow } from '../../parts/rows.tsx';
-import { Button, Field, Pair, Title, Undo, useInPlace, useRefused, useSaid, Voice } from '../../parts/words.tsx';
+import { Button, Field, Pair, StillTested, Title, Undo, useInPlace, useRefused, useSaid, Voice } from '../../parts/words.tsx';
 import { back, go } from '../../router.ts';
 import { focusSay } from '../../say/say-bar.tsx';
 import { withTicked } from './ticked.ts';
@@ -101,6 +101,7 @@ export function TaskScreen({ at }: { at: Extract<Go, { to: 'task' }> }) {
             </section>
           )}
           <Acts key={at.id} id={at.id} v={v} />
+          {v.testing && <StillTested line={v.testing} />}
         </>
       )}
     </Page>

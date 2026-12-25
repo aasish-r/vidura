@@ -7,7 +7,7 @@ import { readsAlone } from '../src/index.ts';
 import { ABROAD as HERE, CLAIMED } from '../src/abroad.ts';
 import { FIVE } from '../src/five.ts';
 import { RINGS } from '../src/rings-in-five.ts';
-import { LINES } from '../src/lines.ts';
+import { LINES } from './phone.ts';
 
 /** Every fixed sentence in the five languages: what comes with each opening, and what is fetched. */
 const ABROAD = { ...HERE, ...RINGS, ...FIVE };

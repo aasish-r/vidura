@@ -22,6 +22,8 @@ export function openHours(c: Ctx): { open: OpenHour[]; over: string[] } {
   for (const h of c.s.between(addDays(c.today, -DAYS), c.today)) {
     const r = h.act === 'said' ? replyOf(h) : undefined; if (!r || !h.when.start) continue;
     const about = aboutHour(h.id), left = r.state === 'asking' ? r.question?.next ?? [] : [], asked = r.state === 'asking' ? r.question?.rings : undefined; if (r.hour) over.push(...[1, 2, 3].filter((i) => i > left.length).map((i) => `${about}:${i}`)); if (!asked) { if (r.hour) over.push(about); continue; }
+    // "In 10 minutes", and never what: the day after, no sentence is an answer to it any more.
+    if (r.pending?.need === 'what' && h.when.day < addDays(c.today, -1)) { over.push(about); continue; }
     const p = hourOf(r.pending); if (p && !left.length && (saidSince(c, h, p) || (p.deed.when.day && !p.deed.repeat && p.deed.when.day < c.today))) { over.push(about); continue; }
     if (p?.filed && !left.length && !stillSilent(c, h, p)) { over.push(about); continue; }
     const one = (about: string, asked: string[], p: Dose | undefined): Asking => {
@@ -36,7 +38,7 @@ export function openHours(c: Ctx): { open: OpenHour[]; over: string[] } {
 const saidSince = (c: Ctx, h: Happening, p: Dose): boolean => c.s.things('rhythm').some((t) => !!t.rule?.at && t.state !== 'dropped' && isDose(c.s, t) && (t.made ?? '') >= h.when.start! && sameDose(doseName(c.s, t), p.deed.dose || p.deed.what));
 
 /** What stands on the list and does not ring: is it still there, still to be done, and has it no hour yet? Moved, done or taken back, it needs no question any more. */
-const stillSilent = (c: Ctx, h: Happening, p: Dose): boolean => c.s.witnessedBy(h.id).some((t) => isThing(t) && t.name.toLowerCase() === p.deed.what.toLowerCase() && t.state !== 'done' && t.state !== 'dropped' && !t.rule?.at && !c.s.touching(t.id).some((x) => x.thing === t.id && (x.state === 'done' || (x.state === 'planned' && !!x.when.start)))) || c.s.witnessedBy(h.id).some((x) => !isThing(x) && x.state === 'planned' && !x.thing && !x.when.start);
+const stillSilent = (c: Ctx, h: Happening, p: Dose): boolean => c.s.witnessedBy(h.id).some((t) => isThing(t) && (t.role === 'task' || t.role === undefined) && !p.beside?.some((d) => d.what.toLowerCase() === t.name.toLowerCase()) && t.state !== 'done' && t.state !== 'dropped' && !t.rule?.at && !c.s.touching(t.id).some((x) => x.thing === t.id && (x.state === 'done' || (x.state === 'planned' && !!x.when.start)))) || c.s.witnessedBy(h.id).some((x) => !isThing(x) && x.state === 'planned' && !x.thing && !x.when.start);
 /** What rings, with no name in it: "You asked me to remind you at 6. Morning or evening?" */
 function words(c: Ctx, hours: string[], p: Dose | undefined): string {
   const twice = hours.length === 2 && Math.abs(+hours[0].slice(0, 2) - +hours[1].slice(0, 2)) === 12 && hours[0].slice(3) === hours[1].slice(3), sorted = [...hours].sort(), n = +sorted[0]?.slice(0, 2) || 12, m = sorted[0]?.slice(3), at = m === '00' ? `${n}` : `${n}:${m}`;

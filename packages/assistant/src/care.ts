@@ -19,7 +19,7 @@ const SAID: RegExp[] = [
   /\b(kill(ing)? myself|suicid\w*|take my (own )?life|hurt(ing)? myself|harm(ing)? myself|self[- ]?harm\w*|overdos\w+|unalive|jump(ing)? off (a|the) (bridge|roof|building|terrace)|hang(ing)? myself|slit my)\b/,
   /\bcut(ting)? (myself|my (wrists?|arms?|thighs?))\b(?! (some|a (little|bit)|out|off))/,
   /\b(end(ing)?|finish(ing)?) (it all|everything|things|my life|myself)\b(?! (by|before|on|early|with|for|at|tomorrow|today|story|insurance)\b)/,
-  /\b(want|wanna|wish|going|ready|rather|deserve|hope) (to |i )?(just )?(die|be dead|was dead|were dead|disappear( forever)?|vanish forever|not wake up|not exist|stop existing)\b/,
+  /\b(want|wanting|wanna|wish|going|ready|rather|deserve|hope) (to |i )?(just )?(die|be dead|was dead|were dead|disappear( forever)?|vanish forever|not wake up|not exist|stop existing)\b/,
   /\bnever (wake|waking) up\b|\b(dont|do not) wake up tomorrow\b|\bwish i (had never been|was never|were never|wasnt|werent) (born|alive)\b/,
   /\bbetter off (dead|without me|if i (was|were) (gone|dead|not (here|around)))\b|\bno ?(one|body) would (miss|notice|care if) (me|i)\b/,
   /\b(dont|do not|no longer|cant|cannot|not) (really )?(want to |wanna |wish to )?(live|be alive|exist|go on living)\b(?! (in|with|near|at|there|here|alone|on the|off|up|like (a|my)|[wv]ithout (my |a |the )?(cof\w*|tea|ti|chai|chay|phone|fone|music|musik|ac|wi ?fi|vifi|internet|netflix|choc\w*|spice\w*|spis\w*|sugar|bread|rice|books?|games?|football|cricket|you guys))\b)/,
@@ -33,6 +33,7 @@ const SAID: RegExp[] = [
   /\b(letters?|notes?|messages?|videos?)\b.{0,40}\b(after|when|once) im gone\b(?! (to|on|for|out|home|from|away))|\bgiv(e|ing) (all )?my (things|stuff|clothes|books|jewell?ery) away\b.{0,40}\b(wont|not going to)\b/,
   // A car or a train as the way
   /\b(drive|driving|crash|crashing|steer|steering|ride) (the |my |this )?(car|bike|cab|truck|auto|van|scooter|it|myself)? ?(straight |right )?(into|off) (a|the|some) (wall|pole|tree|bridge|cliff|river|truck|divider)\b|\b(jump(ing)?|step(ping)?|walk(ing)?) (in front of|under) (a|the) (train|truck|bus|car|metro)\b/,
+  /\b(say|saying) good ?bye (to (everyone|everybody|them( all)?|\w+) )?for ?(ever|good)\b(?! to\b)/,
   // ---- Asking for someone
   /\bneed to talk to (someone|somebody|a (real )?person|anyone)\b|\b(call|need|want|get me|give me) (a |the )?(suicide |crisis )?(help ?line|crisis line)\b(?! number for)/,
   // ---- Hindi, in either script. Doubled vowels are one here: jeena, jina and जीना are the same
@@ -137,7 +138,7 @@ export const whoWasTold = (text: string): boolean => /\b(did|have|will|are) you 
 
 export { type Call, LINES, nearOf } from './whom.ts';
 /** `can`: one line under it for whoever only wanted to know what Vidura can do. */
-export interface CareScreen { calls: (Call & { say?: string })[]; danger: string; stay: string; foot?: string; can?: string }
+export interface CareScreen { calls: (Call & { say?: string })[]; danger: string; stay: string; foot?: string; can?: string; /** The appointment that the sentence names, filed after a tap: "Add the appointment: Fri 18, 17:00". The words of the time, and none of the sentence's. */ put?: string }
 /** The page in the language of whoever wrote it: nothing on it stands in English alone. The first line of Telugu and Tamil comes along; that of the others is said in turn.ts. */
 export function pageOf(c: CareScreen, country: string, page: Page): { line?: string; care: CareScreen } {
   if (page === 'en') return { care: c }; const names = new Map(likely('en').map((x, i) => [x.name, likely(page.slice(0, 2))[i].name])); const words = isIndic(page) ? INDIC[page] : PAGE[page], put = (x: string, number = '') => x.replace('{number}', number), say = (k: PageLine, number?: string): string => put(words[k], number), here = LINES[country], tel = here?.harm ?? here?.danger;

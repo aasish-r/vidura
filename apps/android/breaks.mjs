@@ -13,6 +13,8 @@ const BREAKS = [
   ['"Later" settles the tablet', 'Rings.kt', 'if (closes) this else answered(fact, key, button, now)', 'answered(fact, key, button, now)'],
   ['the rings of an answer that nobody gave come', 'Rings.kt', ' && awake(it) }', ' }'],
   ['an answer on a locked phone wakes no ring', 'Rings.kt', 'r.after == "${it.key}/${it.button}"', 'r.after == ""'],
+  ['a locked phone is told the title', 'Rings.kt', 'if (toLocked) Words(locked)', 'if (toLocked) Words(title, locked)'],
+  ['a locked phone is told the rest of it', 'Rings.kt', 'if (toLocked) Words(locked)', 'if (toLocked) Words(locked, body)'],
   ['a plain reminder is as loud as a tablet', 'Rings.kt', 'exact && !soft', 'exact'],
   ['what was undone stays on the screen', 'Rings.kt', 's.at >= since && stands.none', 'false && stands.none'],
   ['a tablet that is still to be taken leaves the screen', 'Rings.kt', '.map { rings -> rings.maxBy { it.value.at } }', '.map { rings -> rings.minBy { it.value.at } }'],

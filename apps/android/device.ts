@@ -76,7 +76,7 @@ async function press(words: string) {
 /** Presses a part of the page with a finger, and not with script. */
 async function tap(part: string) { const [x, y] = await page<number[]>(`(() => { const r = document.querySelector(${JSON.stringify(part)}).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2].map((n) => Math.round(n * devicePixelRatio)); })()`); sh(`input tap ${x} ${y}`); }
 /** The notifications of our app: what each one says. */
-const ringing = () => sh('dumpsys notification --noredact').split('NotificationRecord(').slice(1).filter((r) => r.includes(`pkg=${APP} `)).map((r) => ({ key: r.match(/ tag=(\S+)/)?.[1] ?? '', text: r.match(/android\.text=String \((.*)\)/)?.[1] ?? '', whole: r }));
+const ringing = () => sh('dumpsys notification --noredact').split('NotificationRecord(').slice(1).filter((r) => r.includes(`pkg=${APP} `)).map((r) => ({ key: r.match(/ tag=(\S+)/)?.[1] ?? '', title: r.match(/android\.title=String \((.*)\)/)?.[1] ?? '', text: r.match(/android\.text=String \((.*)\)/)?.[1] ?? '', whole: r }));
 
 // ---- the page ----
 
@@ -238,7 +238,7 @@ await check('A medicine rings on time with the screen off and the phone asleep, 
   const at = now() + 25_000; await setAgenda([ring('one', at, 'tablet'), ring('two', at + 60_000, 'tablet')]); await lock(); sh('dumpsys battery unplug'); trySh('dumpsys deviceidle force-idle');
   try {
     const r = await until('the ring', 60, () => ringing().find((x) => x.key === 'tablet')), late = now() - at;
-    must(r.text === 'Tablet, 08:00', `it says "${r.text}"`); must(!r.whole.includes('Vitamin'), 'the name of the medicine is in it'); must(late < 5000, `${(late / 1000).toFixed(1)} s late`); return `${(late / 1000).toFixed(1)} s after the minute`;
+    must(r.title === 'Tablet, 08:00' && !r.text, `it says "${r.title}" and "${r.text}"`); must(!r.whole.includes('Vitamin'), 'the name of the medicine is in it'); must(late < 5000, `${(late / 1000).toFixed(1)} s late`); return `${(late / 1000).toFixed(1)} s after the minute`;
   } finally { trySh('dumpsys deviceidle unforce'); sh('dumpsys battery reset'); }
 });
 await check('"Taken" works on the locked phone, without opening it, and ends the second ring', async () => {
@@ -294,7 +294,7 @@ await check('Two people\'s tablets at one hour are two notices, and "Taken: Amma
 await check('After a restart it rings before the phone is opened once', async () => {
   await start(); await example(); await setAgenda([ring('boot', now() + 100_000, 'boot')]); if (byHand) await please('The phone will restart. Do NOT unlock it until this asks you to.');
   sh('sync'); trySh('reboot'); await wait(15_000); adb('wait-for-device'); await until('the phone is up', 240, () => sh('getprop sys.boot_completed') === '1');
-  const r = await until('the ring', 200, () => ringing().find((x) => x.key === 'boot')); must(r.text === 'Tablet, 08:00', `it says "${r.text}"`); must(locked() || /RUNNING_LOCKED/.test(sh('dumpsys user')), 'the phone was opened already');
+  const r = await until('the ring', 200, () => ringing().find((x) => x.key === 'boot')); must(r.title === 'Tablet, 08:00' && !r.text, `it says "${r.title}" and "${r.text}"`); must(locked() || /RUNNING_LOCKED/.test(sh('dumpsys user')), 'the phone was opened already');
   sh('input keyevent 224'); await wait(1500); await picture('05-restarted');
   if (byHand) await please('Press "Taken", still without unlocking.'); else { await press('Expand'); await wait(800); await press('Taken'); }
   await until('the ring goes away', 10, () => !ringing().some((x) => x.key === 'boot')); await unlock(); await wait(3000); await start(); await example();

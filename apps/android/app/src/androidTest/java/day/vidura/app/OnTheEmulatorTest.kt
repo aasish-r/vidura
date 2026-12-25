@@ -141,6 +141,18 @@ class OnTheEmulatorTest {
         Bell.set(ctx, agenda(over = listOf("pill")))
     }
 
+    @Test fun whatAndroidHoldsForALockedPhoneIsOnlyTheWordsForIt() {
+        if (SDK_INT >= 33) may("android.permission.POST_NOTIFICATIONS"); val now = System.currentTimeMillis()
+        val plain = entry("plain", now - 1000, "plain").put("title", "Call Asha about the loan").put("body", "16:00").put("locked", "A reminder, 16:00").put("buttons", JSONArray().put(JSONObject().put("key", "done").put("label", "Done")))
+        Bell.set(ctx, agenda(plain, entry("dose", now - 1000, "dose"))); shows("both ring", "plain", "dose")
+        for (s in notes.activeNotifications.filter { it.id == 1 }) {
+            val out = s.notification.publicVersion!!; val words = out.extras.keySet().mapNotNull { k -> out.extras.get(k) as? CharSequence }.map { it.toString() } + listOfNotNull(out.tickerText?.toString())
+            assertEquals(s.tag, if (s.tag == "plain") "A reminder, 16:00" else "Tablet, 08:00", out.extras.getCharSequence(android.app.Notification.EXTRA_TITLE).toString())
+            assertTrue("${s.tag}: $words", words.none { "Asha" in it || "Vitamin" in it }); assertEquals(s.tag, if (s.tag == "plain") 0 else 1, out.actions?.size ?: 0)
+        }
+        Bell.set(ctx, agenda(over = listOf("plain", "dose")))
+    }
+
     // ---- what the phone knows ----
 
     private fun read(vararg names: String): Map<String, JSONObject> {

@@ -1,5 +1,6 @@
 // What Vidura may read beside what is said: the calendar, health, mail, the screen and files. Apart from the page You (you.ts), because the phone asks for it at every opening.
 import { type Happening, isThing, livedOn, type Thing, wallAt } from '@vidura/core';
+import { missing } from '../bank-mail.ts';
 import { spoken } from '../format.ts';
 import { L } from '../lines.ts';
 import type { Ctx, Impl } from '../views/types.ts';
@@ -27,14 +28,14 @@ export const readable = (c: Ctx) => READS.filter((k) => k !== 'mail' || !!c.mail
 /** What came of the mail so far, in the place of what it would read. */
 const mailNote = (c: Ctx, on: boolean): string => {
   const k = c.mail?.(), day = (ms: number) => spoken(c.f, livedOn(c.w, wallAt(Math.floor(ms / 60_000), c.w.zone)), c.today); if (!k || !on) return c.mail ? L.mail.note : L.mail.onAnother;
-  return k.ended ? L.mail.endedNote(day(k.ended.at)) : k.last ? L.mail.readOn(k.added, day(k.last.at)) : k.after !== undefined ? L.mail.lastRead(day((k.after + 86_400) * 1000)) : L.mail.note;
+  return k.ended ? L.mail.endedNote(day(k.ended.at)) : k.last ? L.mail.readOn(k.added, day(k.last.at)) : k.after !== undefined ? (Object.keys(k.wrote ?? {}).length ? L.mail.lastSeen : L.mail.lastRead)(day((k.after + 86_400) * 1000)) : L.mail.note;
 };
 export const handed = (c: Ctx): Thing[] => c.s.things('file').filter((t) => !t.with && !t.parent);
 
 export const readsViews: Pick<Impl<YouViews>, 'reads'> = {
   reads(c) {
     const n = handed(c).length, kind = c.place.kind, phone = kind === 'phone', can = readable(c), at = c.address ? `, ${c.address}` : '';
-    const row = (k: (typeof READS)[number]) => { const on = reads(c, k), has = came(c, k), able = k === 'mail' ? !!c.mail : phone; return { source: k, name: L.reads[k].name, note: k === 'mail' ? mailNote(c, on) : able ? L.reads[k].note : has ? L.byPhone(lastNew(c, k)) : L.onlyOnPhone, on, came: has, can: able, ...(on && (able || !has) ? { right: has ? L.on : L.notYet } : {}) }; };
+    const row = (k: (typeof READS)[number]) => { const on = reads(c, k), has = came(c, k), able = k === 'mail' ? !!c.mail : phone, none = k === 'mail' && on && c.mail ? missing(c.mail()) : undefined; return { ...(none ? { missing: none } : {}), source: k, name: L.reads[k].name, note: k === 'mail' ? mailNote(c, on) : able ? L.reads[k].note : has ? L.byPhone(lastNew(c, k)) : L.onlyOnPhone, on, came: has, can: able, ...(on && (able || !has) ? { right: has ? L.on : L.notYet } : {}) }; };
     return {
       line: L.readsLine(kind, can.length + (kind === 'web' && c.mail ? 0 : 1), at, !!c.mail), foot: L.readsFoot, leaves: { id: 'leaves', name: L.whatLeaves(kind), go: { to: 'leaves' } },
       rows: [...can.map(row), { source: 'files' as const, name: L.reads.files.name, note: L.reads.files.note, on: n > 0, came: n > 0, can: true, ...(n ? { right: c.f.count(n, 'file', 'files') } : {}) }],

@@ -3,7 +3,7 @@
 
 export type Bytes = Uint8Array<ArrayBuffer>;
 /** One reading of a mailbox. `from`: when it began. What stands in `facts` is @vidura/money's. */
-export interface MailBody { from: number; facts: unknown[]; seen: string[]; opened: number; others: number; end: 'all' | 'later' | 'ended' }
+export interface MailBody { from: number; facts: unknown[]; seen: string[]; opened: number; others: number; wrote?: Record<string, { name: string; n: number }>; end: 'all' | 'later' | 'ended' }
 export interface Stretch { from: number; to: number }
 export type CalendarEvent = { id: string; title: string; place?: string; calendar: string } & ({ from: number; to: number } | { day: string; last: string });
 export type What =

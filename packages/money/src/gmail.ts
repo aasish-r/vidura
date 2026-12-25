@@ -19,6 +19,8 @@ export interface ReadBox {
   seen: string[];
   /** opened: mails that were read. others: a bank's mail that was written to another address. */
   opened: number; others: number;
+  /** Who wrote to this address at all, and how many mails: a bank that never does has no address of this person, and that is said. */
+  wrote?: Record<string, { name: string; n: number }>;
   /** ended: the leave has gone. later: Google had enough for now, or the line broke. What was read until then counts. */
   end: 'all' | 'later' | 'ended';
 }
@@ -36,7 +38,7 @@ const id = /^[\w-]{1,64}$/;
 export function gmailReader(o: { after?: number; have?: Iterable<string>; most?: number } = {}) {
   const most = o.most ?? MOST; let more = false;
   const have = new Set(o.have), since = o.after === undefined ? 'newer_than:90d' : `after:${Math.floor(o.after)}`;
-  const out: ReadBox = { facts: [], seen: [], opened: 0, others: 0, end: 'all' };
+  const wrote: NonNullable<ReadBox['wrote']> = {}, out: ReadBox = { facts: [], seen: [], opened: 0, others: 0, wrote, end: 'all' };
   const lists: string[] = []; for (let i = 0; i < DOMAINS.length; i += NAMES) lists.push(`messages?${query({ q: `from:(${DOMAINS.slice(i, i + NAMES).join(' OR ')}) ${since} -subject:(otp OR password OR "one time" OR "verification code")`, maxResults: '500', fields: 'messages/id,nextPageToken' })}`);
   type Job = { path: string; is: 'me' | 'list' | 'top' | 'mail'; id?: string; tries: number };
   let me = '', now: Job[] = [{ path: 'profile?fields=emailAddress', is: 'me', tries: 0 }]; const wait: Job[] = [], found = new Set<string>();
@@ -57,7 +59,8 @@ export function gmailReader(o: { after?: number; have?: Iterable<string>; most?:
     }
     const m = fromGmail(b as unknown as Parameters<typeof fromGmail>[0]), done = () => { out.seen.push(j.id!); }; if (b.id !== j.id) { done(); return; }
     if (j.is === 'top') {
-      const by = signers(m); if (SECRET.test(clean(header(m, 'subject'), 300)) || !DOMAINS.some((s) => by.some((d) => under(d, s)))) { done(); return; }
+      const by = signers(m), from = toMe(m, me) ? senderOf(m)?.sender : undefined; if (from) wrote[from.id] = { name: from.name, n: (wrote[from.id]?.n ?? 0) + 1 };
+      if (SECRET.test(clean(header(m, 'subject'), 300)) || !DOMAINS.some((s) => by.some((d) => under(d, s)))) { done(); return; }
       if (!toMe(m, me)) { out.others++; done(); return; }
       wait.push({ path: `messages/${j.id}?format=full&fields=id,payload`, is: 'mail', id: j.id, tries: 0 }); return;
     }

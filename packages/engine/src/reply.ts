@@ -19,7 +19,7 @@ export interface Reply {
   show?: Id[];                   // records that were the answer
   sums?: { value: string; covers: string }[];   // the figures behind a line, as they were worked out then
   ask?: Thing['ask'];            // what `pin` keeps
-  shows?: Turn['shows']; go?: Go; could?: true; leaving?: Turn['leaving'];
+  shows?: Turn['shows']; go?: Go; could?: true; /** `export`: asked before that was taken out, and by an app that still has it. */ leaving?: Turn['leaving'] | 'export';
   here?: Go;                     // state `reading`, said on Notes: where, so that it is still a note if the app ended before it was filed
   care?: Turn['care']; sealedKind?: string;
   /** Nobody could read it, and a heavy word stands in it. `seen`: only a body, a child or something swallowed, so it stands in the lists like any note. */

@@ -399,21 +399,6 @@ if (byHand) {
   await check('In the hand: keyboard, scrolling, large text, dark', async () => { await start(); await yes('Open and close the keyboard a few times, scroll the example day, try the largest text and the dark theme in the settings. Is it steady, with nothing cut off or hidden behind the bars?'); return undefined; });
 } else {
   await check('The tile opens the app', async () => { if (locked()) await unlock(); sh(`cmd statusbar add-tile ${APP}/day.vidura.app.SayTile`); sh('input keyevent 3'); await wait(1000); sh('cmd statusbar expand-settings'); await wait(2500); await picture('06-tile'); sh(`cmd statusbar click-tile ${APP}/day.vidura.app.SayTile`); await until('the app', 10, () => inFront(sh('dumpsys activity activities'), APP)); trySh('cmd statusbar collapse'); return undefined; });
-  // Android's own sheet, pressed as a person would. What lies there afterwards is read over USB.
-  const says = () => page<string>("document.querySelector('.leaving .second')?.textContent ?? ''");
-  const begin = async (what: string) => { await page(`[...document.querySelectorAll('.leaving button')].find((b) => b.textContent === ${JSON.stringify(what)}).click()`); };
-  // The phone's own lock comes first.
-  const code = async () => { await until('the prompt', 20, () => /Biometric|ConfirmDevice|ConfirmLock/i.test(sh('dumpsys window').split('\n').filter((l) => /mCurrentFocus|mFocusedApp|mFocusedWindow/.test(l)).join())); await wait(1000); sh(`input text ${PIN}`); sh('input keyevent 66'); };
-  await check('"Give me everything" is saved where the person says, and closing the sheet saves nothing', async () => {
-    stop(); await start();   // the question about the microphone, from the tile, would lie on top of the sheet's answer
-    // Its own records: the example day is invented and has no lock to ask for.
-    await ownDay(); await say('Remind me to sweep the yard'); await page("(() => { const t = document.querySelector('.say textarea'); t.value = 'Give me everything'; t.dispatchEvent(new InputEvent('input', { bubbles: true })); t.form.requestSubmit(); })()");
-    await until('the two buttons', 10, () => page<boolean>("document.querySelectorAll('.leaving button').length === 2")); await begin('Save the page to read'); await code(); await until('the sheet', 10, () => /documentsui/i.test(sh('dumpsys activity activities').match(/ResumedActivity:.*/)?.[0] ?? '')); await wait(1500); await picture('21-save');
-    for (let i = 0; i < 3 && !inFront(sh('dumpsys activity activities'), APP); i++) { sh('input keyevent 4'); await wait(1000); }
-    must(await says() === '', `it says "${await says()}"`); must(!there('vidura-2'), 'something was saved');
-    await begin('Save the page to read'); await code(); await saveIt(); await until('the answer', 20, async () => await says() === 'Saved where you chose.'); await picture('22-saved');
-    const file = trySh('cat /sdcard/Download/vidura-2*.html'); must(file.trimEnd().endsWith('</html>') && /sweep the yard/i.test(file), `the page is not whole: ${file.length} characters`); return `${file.length} characters`;
-  });
   for (let n = 1, of = Number(process.env.FULL || 1); n <= of; n++) await check(`A file of 40 MB is saved whole${of > 1 ? `, ${n}` : ''}`, async () => {
     const from = now(), how = await large('vidura-large.html', LARGE, 60), took = now() - from; must(how === 'saved', how); const size = Number(sh('stat -c %s /sdcard/Download/vidura-large.html')); must(size === LARGE, `${size} bytes`); sh('rm -f /sdcard/Download/vidura-large.html || true'); return `${(took / 1000).toFixed(1)} s, with the press in the sheet`;
   });

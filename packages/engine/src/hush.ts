@@ -1,6 +1,6 @@
 // What somebody said when they were in danger stands in no list that whoever holds the unlocked phone could open (docs/guardrails.md, row 7).
 // This is the one place that says which sentences those are. Every view, the reminders, the counts and every search get their records from `listed`, so a page that
-// is written tomorrow does not have them either. They are kept: in "Give me everything", in the locked copy, and until the person forgets them.
+// is written tomorrow does not have them either. They are kept: on this device, in the locked copy, and until the person forgets them.
 import { type Day, type Happening, type Id, isThing, type Rec, type Store } from '@vidura/core';
 import { replyOf } from './reply.ts';
 import type { Ctx } from './views/types.ts';

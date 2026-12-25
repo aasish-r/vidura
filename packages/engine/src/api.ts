@@ -75,7 +75,7 @@ export interface Turn {
   lists?: { title: Text; rows: Row[] }[];                               // answers from records
   foot?: Text;                    // where it looked, and what of it went to the model
   could?: { title: Text; say: Text[] }[];                               // "What can you do?": sentences to try. A tap puts one in the bar, and sends nothing
-  leaving?: 'export' | 'forget';  // the two ways out. The page shows the buttons: `export`, or `forgetEverything`, which is asked here and nowhere else
+  leaving?: 'forget';             // the way out. The page shows the buttons for `forgetEverything`, which is asked here and nowhere else
   used?: { count: number; go: Go };                                     // "What I used"
   /** The view that is this answer's page, when rows are not enough. The screen watches it under Vidura's line. */
   shows?: { view: 'changed' | 'planned'; in: { change: string } } | { view: 'whatNow'; in: Record<string, never> };
@@ -139,7 +139,6 @@ export type Command =
   | { do: 'tell'; kind: 'wish' | 'word'; words: string; sure?: true }
   | { do: 'putAway'; turn: Id }                                  // the page of an answer with `apart` was left. Nobody comes back to it
   | { do: 'readOlder' }                                          // the sentences of `Status.older`
-  | { do: 'export'; as?: 'page' | 'data' }                       // page: to read in any browser. data: the same records for another program, with the files that were handed over
   | { do: 'leaveHere'; without?: true }                      // this device alone lets go of everything. Not while it is the only way in, and not before all of it is in the locked copy
   | { do: 'forgetEverything'; sure: true; again?: true };        // the first time it only answers `again`: one sentence, to be asked in a place of its own. Then with `again: true`
 

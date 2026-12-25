@@ -75,11 +75,6 @@ test('sealing: the value goes to the lock and to nowhere else', async () => {
   const all = JSON.stringify([sql.all('SELECT * FROM rec'), sql.all('SELECT * FROM log'), sql.all('SELECT text, fold FROM words')]); assert.ok(!all.includes('55501') && !all.includes('23456'));
   assert.deepEqual(await demoEngine().run({ do: 'seal', kind: 'mobile', value: '55501 23456' }), { ok: false, line: 'There is no lock on this device yet, so I did not keep that number.' });
 });
-test('export: one page with every record in it, readable, safe to open, and with no sealed value', async () => {
-  const e = demoEngine(); await e.run({ do: 'write', text: '<script>alert(1)</script> & more' }); const f = (await e.run({ do: 'export' })).file!, html = new TextDecoder().decode(f.bytes); assert.equal(f.name, 'vidura-2026-12-17.html');
-  assert.ok(!html.includes('<script>alert')); assert.ok(!html.includes('<script'), 'nothing in it can run');
-  for (const r of e.store.recs.values()) if (!r.gone && isThing(r)) assert.ok(html.includes(r.name.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')), r.id);
-});
 test('forget everything: an empty life, and the answers of a first day', async () => {
   const e = demoEngine(); assert.ok((await forgetAll(e)).ok); assert.equal(e.store.recs.size, 0); assert.equal(e.store.log.size, 0); const d = await e.once('day', { day: '2026-12-17' }); assert.equal(d.empty, 'Nothing yet. Tell me one thing that has to happen this week.');
 });

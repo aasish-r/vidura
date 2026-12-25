@@ -39,7 +39,7 @@ export interface Seeds {
   prove?(why?: LockFor): Promise<'yes' | 'no' | 'none'>;
 }
 /** What the phone's lock is asked for, so that its prompt can say it: who may open, everything saved to a file, everything forgotten. */
-export type LockFor = 'ways' | 'take' | 'forget';
+export type LockFor = 'ways' | 'forget';
 export interface Setup { store: Store; seeds: Seeds; transport: Transport; /** The app's full host name. */ host: string; wait?: (ms: number) => Promise<void>; /** This device's clock. The server's word puts it right. */ now?: () => number }
 
 /** The vault has gone: "Forget everything" was said on another device. */
@@ -349,7 +349,7 @@ export class Account {
   }
 
   /**
-   * The lock, for what changes no ring and is as weighty: taking everything along, and forgetting everything. Works without a connection. Where neither this
+   * The lock, for what changes no ring and is as weighty: forgetting everything. Works without a connection. Where neither this
    * device nor the vault has a lock, nobody is held back from their own records. Shut: there is one, and it did not open.
    */
   async assure(why: LockFor, open = this.take()): Promise<void> {

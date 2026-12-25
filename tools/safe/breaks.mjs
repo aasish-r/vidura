@@ -36,6 +36,7 @@ const BREAKS = [
   ['a passkey is asked for wherever the page is served from', 'packages/phone/src/here.ts', 'return ours(host, hosts) ? web :', 'return host ? web :', 'packages/phone/test/phone.test.ts', 'a passkey is asked for at our own'],
   ['nobody notices that no sentence is read', 'workers/live.ts', "['done', 'asking', 'choosing'].includes(read.state) && !read.unread", 'read.id', 'workers/shared/test/online.unit.test.ts', 'the script puts the vault'],
   ['a closed sheet opens one for the other address', 'packages/phone/src/passkeys.ts', 'known ? [known] : ', '', 'packages/phone/test/phone.test.ts', 'a passkey made at another address'],
+  ['everybody\'s browser asks to ring before anybody has tried it', 'packages/phone/src/web.ts', 'const RINGS: boolean = false', 'const RINGS: boolean = true', 'packages/phone/test/phone.test.ts', 'ringing in a browser is switched off'],
   ['a forged ticket is now and then a good one', 'workers/forged.ts', "${ticket.at(-2) === 'A' ? 'B' : 'A'}${ticket.at(-1)}", 'AA', 'workers/shared/test/forged.unit.test.ts'],
   ['the line may name another version than the one online', 'workers/online.ts', 'if (!line.startsWith(commit)) throw', 'if (!line) throw', 'workers/shared/test/online.unit.test.ts', 'the line that names what is online'],
   ['a deployment that stopped half-way cannot be started again', 'workers/online.ts', 'if (named && commit === again) return', 'if (named && !commit) return', 'workers/shared/test/online.unit.test.ts', 'the line that names what is online'],

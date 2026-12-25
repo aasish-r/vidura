@@ -32,12 +32,15 @@ export interface Me extends Known {
   rest?: true;                   // only what stands beside a thing the phone has declined: no piece of that becomes a task
   /** The question with a yes in it that stands open, with the sentence it was about. `old`: not the last thing that was said. */
   asks?: { yes: Option; no?: Option; said: string; old?: true };
+  /** The button of the question that stands open whose words they typed in place of tapping it, with the sentence it was about (#131). */
+  tap?: { option: Option; said: string };
   asked?: Pending;               // the last turn asked for one missing thing
   askedChange?: string;          // what that turn had filed already
   tablet?: 'medicine' | 'device';   // what "tablet" is in this sentence, when they were asked
   doseDay?: Day;                 // the day they meant with "did I take it", when they were asked
   inCare?: true;                 // the care page is showing
   noting?: true;                 // said on Notes or on an open note: it is a note as it stands, and no model reads it
+  unweighed?: true;              // help with choices is not open to this person: no model is asked about one, and nothing is held against anything
   chosen?: { name: string; tel: string };
   /** The places they named, and whether this device may know when it is at one: `here`, once it is asked for (`ask`), not (`no`), or never (`cannot`, a page). Names only: where a place is does not come to the assistant. */
   where?: { can: 'here' | 'ask' | 'no' | 'cannot'; all: { id: Id; name: string; known?: true; /** How often they were asked where it is. */ asked?: number }[]; /** When their day usually ends, as their own records have it. */ end?: Clock };
@@ -118,6 +121,8 @@ export interface Hands {
   look(q: Query): Promise<Looked>;
   /** What stands against giving or eating this. */
   never?(q: Query, how?: 'task' | 'unread' | 'own'): MustNot | undefined;
+  /** Was it asked before whether the reminders for these end, because somebody died? It is asked once. */
+  askedEnd?(ids: Id[]): boolean;
   step(a: Partial<Answer>): void;                                                         // figures first, words later
 }
 

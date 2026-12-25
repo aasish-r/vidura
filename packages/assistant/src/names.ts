@@ -25,3 +25,4 @@ angel april arti art asha aurora autumn akash barkha bill bob carol chad chandni
 /** With an s after them these names are everyday words: "two roses", "the marks", "new jeans". There the s belongs to somebody only when what follows is a thing people have, or the capital says so. */
 export const PLURAL_TOO = words(`
 angels anus arts autumns babys barks basils bears bills bobs brooks buds carols carters chases chips clays cliffs cooks crystals dales dawns deans deeps devs dons drews faiths fields forests frances gales gems genes glens graces grants guys hans harmonys heaths herbs hopes hunters jacks jades jans jars jays jeans jewels joys kings kits lances lanes marks masons mats mays mikes nicks olives opals pages pats pearls pets piers pips porters princes rains rams rays reeds rivers robins robs rocks rods roses rubys sams skips skys stars sues storms summers suns taylors toms trips victors violets wades wills willows winters wrens`);
+

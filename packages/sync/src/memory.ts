@@ -245,14 +245,14 @@ export class MemoryServer {
         return {};
       }
       case 'remind': {
-        const { set, drop } = body as In<'remind'>, mine = new Map(s.reminders.get(dev));
+        const { set, drop, dev: to = dev } = body as In<'remind'>, mine = new Map(s.reminders.get(to));
         if (set.some((r) => r.at % TIMES.reminderStep !== 0)) return { no: 'bad' };
-        if (!s.push.get(dev)) return { no: 'unknown' };
+        if (!s.push.get(to)) return { no: 'unknown' };
         const less = drop.filter((x) => mine.delete(x)).length, more = set.filter((r) => { const old = mine.get(r.id); return !old || old.at !== r.at || !equal(old.body, r.body); });
         for (const r of more) mine.set(r.id, { at: r.at, body: r.body });
         if (mine.size > LIMITS.reminders) return { no: 'full' };
         if (less + more.length) this.#spend(s, 'writes', less + more.length);
-        s.reminders.set(dev, mine); return {};
+        s.reminders.set(to, mine); return { waits: [...mine.keys()].sort((a, b) => a - b) };
       }
       case 'silence': s.reminders.delete((body as In<'silence'>).dev); return {};
       case 'tickets': {                                                      // and there is no relay either, unless a test plays one

@@ -1,6 +1,16 @@
 /* The first minute */
 .first { padding: calc(64px + var(--roof)) 24px 0; display: grid; gap: 24px; max-width: 480px; }
 .first.hello { padding-top: calc(clamp(40px, 13vh, 112px) + var(--roof)); }
+/* The name, the story behind it one tap away, and the line. */
+.named summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; min-height: 44px; padding: 0; list-style: none; text-decoration: none; color: var(--ink); cursor: pointer; }
+.named summary::-webkit-details-marker { display: none; }
+.named .wordmark { font: var(--type-wordmark); }
+.named .why { font: var(--type-meta); color: var(--ink-2); text-decoration: underline; text-underline-offset: 2px; }
+.named p { margin: 4px 0 0; padding-left: 14px; border-left: 2px solid var(--edge-button); color: var(--ink-2); font: var(--type-second); line-height: 1.5; }
+.rules { margin-top: -8px; display: grid; gap: 10px; }
+.rules h1 { font: var(--type-voice-first); }
+.rules h1 span { display: block; }
+.rules p { font: var(--type-body); color: var(--ink); }
 /* Above the greeting, where reading begins, and small enough that somebody new reads on past it. */
 .first .back-again { margin: -24px 0 -8px; }
 .first h2 { font: var(--type-body); font-weight: 500; color: var(--ink-2); }

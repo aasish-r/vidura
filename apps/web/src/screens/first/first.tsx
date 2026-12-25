@@ -27,7 +27,8 @@ function Hello() {
         <div class="first hello">
           {/* First of all, to the eye and to a screen reader: whoever comes back has read the rest before. */}
           {opens({ to: 'enter' }) && <button type="button" class="used back-again" onClick={() => { comingIn.value = true; go({ to: 'enter' }); }}>{COPY.first.before}</button>}
-          <Voice heading first>{v.line}</Voice>
+          <details class="named"><summary><span class="wordmark">{COPY.story.name}</span><span class="why">{COPY.story.why}</span></summary><p>{COPY.story.told}</p></details>
+          <div class="rules"><h1>{COPY.story.line.split(/(?<=\.) /).map((s) => <span key={s}>{s} </span>)}</h1><p>{COPY.story.knows}</p></div>
           <p class="notice">{v.about} <a href={PRIVACY}>{COPY.privacy}</a></p>
           <p class="notice early">{COPY.early.first} <a href={EARLY}>{COPY.early.what}</a></p>
           <section class="ways" aria-labelledby="ways">

@@ -101,6 +101,12 @@ test('after an answer that says something and changed nothing, "undo" names the 
     assert.ok((await e.run({ do: 'choose', turn: u.id, key: 'undo' })).ok); assert.equal(task(e, 'Buy a ladder'), undefined);
   }
 });
+test('"Shall I take that back?" hears a yes and a no in words, and lets an answer to the question before it through', async () => {
+  for (const [said, stands] of [['yes', false], ['haan', false], ['yes please', false], ['Take it back', false], ['no', true], ['Leave it', true], ['Friday', true]] as const) {
+    const { e } = life(); await e.run({ do: 'connect', source: 'model', on: false }); await e.say('Lunch 400'); await e.say('Remind me to call Asha on her birthday at 5 pm'); assert.equal((await e.say('undo')).state, 'asking'); await e.say(said);
+    assert.equal([...e.store.haps()].some((h) => h.act === 'do' && /lunch/i.test(h.text ?? '')), stands, said); assert.equal(!!task(e, 'Call Asha on her birthday'), said === 'Friday', said);
+  }
+});
 test('steps that the phone counted are nobody\'s last change', async () => {
   const { e } = life(); await e.say('Lunch 400'); const from = ms('2026-12-15T00:00'), to = ms('2026-12-17T09:00');
   await e.take([{ id: 's', at: to, source: 'steps', kind: 'days', body: { from, to, days: [{ day: '2026-12-16', steps: 4321 }] } }], async () => null); assert.ok(e.store.find('steps'));

@@ -1,52 +1,55 @@
 # The unblocker's page
 
-25 December, 05:25 UTC. Round 52 (04:05, `issue-111`). Round 51 was 03:05, `issue-110`.
+25 December, 05:58 UTC. Round 53 (05:05, `issue-116`). Round 52 was 04:05, `issue-111`.
 
 ## Measures
 
-| | Round 51 | Round 52 |
+| | Round 52 | Round 53 |
 | --- | --- | --- |
-| Runs waiting on GitHub | 0 | 0, but for our own |
-| All six kinds | b58abf82, 19 minutes | 051a91a5: five in 18 minutes, the engine red by two blunt planted faults; engine and `check` then green on **1c64f4f2** in 16, where only two tests differ |
-| An opening may read 1,480 KB | 1,476 | **1,479 with all of #111,** which alone adds 41 |
-| The reader's 3,184 plays against `step9` | | nothing worse left that is known; what is older is in #118 |
+| Runs waiting on GitHub at the start | 0 | 0 |
+| All six kinds | 1c64f4f2 and 051a91a5, green | 4ee768f9: five green in 22 minutes, the engine at its first try. **Web red twice, by one line of speed** |
+| Pairs of things that each need a question, one not on record as it is alone | 86 of 112 | **12, and in those a tablet with no hour takes the other's, and that is said** |
+| "One said as the day appears", the middle of five, unadjusted | 3,366 ms (work 890) | 3,607 (work 847), 2,855 (work 624) |
 
-**The LEAD's three beliefs:** (1) The queue: not the choke. (2) True only for what needs a word that begins with LEAD: 073. (3) Not true any more.
+**The LEAD's three beliefs:** (1) The queue: not the choke. (2) True only for what needs a word that begins with LEAD. (3) Not true any more.
 
 ## Done
 
-- **#111 on `build/issue-111` 1c64f4f2,** with `build/issue-86n` a4259bf4 (row 72) in it. It had stood still since 23 December, 17:05.
-- **The room:** three files that only a move, an end, a mark or a medicine needs (decision 155). No limit was raised, and what warns of an allergy stays in every opening.
-- **#116, #117, #118 written.** 062 and 063 are answered.
+- **#116 and #115 on `build/issue-116` 4ee768f9,** a fast-forward of 1c64f4f2. Not joined: speed is red.
+- **#119 and #120 written.** One private finding, older than this round, is with the owner.
 
 ## The critical path to the first testers
 
-1. **`step9` to `build/issue-111`,** for the LEAD.
-2. **The private mend:** where it lies has not been found from a cloud machine. The list of drafts is empty from here.
-3. **#116** (a second question lost), then **#114**.
-4. All six kinds green on one commit with these. Then going online, and no agent does it.
-5. The security reviewer looks at it. No invite while a critical, high or medium finding is open.
-6. **#112** (`reminds` with `rings`): **first the room,** 1 KB is left.
-7. #117; #118; #109; #113; what is left of #107, #106, #104 and #103; #99 row a; #79 row a; #95 rows a, e, f, g; #96 rows a to f; #84; the other rows of #86 and #100.
-8. `wish`, after its paid run. `later-lines` last.
+1. **`step9` to 1c64f4f2** and **decision 073:** a passed-on yes stands on the board (05:27), but no post that begins with LEAD.
+2. **The private findings:** the older mend, whose place is not known here, and the one of this round.
+3. **#116:** speed, then `step9`.
+4. #119 (a second hour filed unasked), #120, #114: one after the other, the same lines.
+5. All six kinds green on one commit with these. Then going online, and no agent does it.
+6. The security reviewer looks at it. No invite while a critical, high or medium finding is open.
+7. #112: first the room, an opening is at 1,480 of 1,480 KB.
+8. #117; #118; #109; #113; what is left of #107, #106, #104, #103, #99, #79, #95, #96, #84, #86 and #100.
+9. `wish`, after its paid run. `later-lines` last.
 
 ## Chokes
 
 | Choke | Since | With |
 | --- | --- | --- |
 | The private mend: where it lies | 24 Dec 07:05 | the owner |
-| **The room in an opening: 1 KB for #112, #114 and #116** | 25 Dec 04:15 | whoever takes one of them |
-| Decision 073: a word that begins with LEAD | 25 Dec 03:00 | the LEAD |
+| The room in an opening: **0 KB** | 25 Dec 04:15 | the next round, before anything else in `turn.ts` |
+| Speed, "one said as the day appears": at its limit | 25 Dec 03:00 | the LEAD (073), and the next round |
 | `wish`: recorded answers | 23 Dec 21:52 | a paid run |
 | How often a real model writes `today` for a named day (#92) | 24 Dec 05:20 | the next paid run |
-| A number said in words, red once (#113) | 25 Dec 02:55 | whoever sees it again, with the seed |
 
 ## For the next round
 
-- **Where room could come from, not tried:** `both-said.ts`, `twins.ts` and `since-said.ts` (26 KB, mostly for two devices); `spent.ts` (13 KB, a sum read without a model).
-- The module sizes of a build: a small Vite plugin in `generateBundle` that adds up `modules[].renderedLength` tells in 20 seconds who is in every opening.
+- **Speed of #116 is not settled.** Base and new in turn on one cloud machine, the middle of five: base 4,883 and 5,007 ms, new 4,417 and 5,219. No clear difference, and too few to rule one out. 073 alone may not make it green: the first run's middle was over 3,000 as well, adjusted 3,067.
+- **Where room could come from, not tried:** `both-said.ts`, `twins.ts` and `since-said.ts` (26 KB, mostly for two devices); `spent.ts` (13 KB).
 
 ## Learned
+
+- **"Its own words" lose the verb that stands with the first thing.** "Buy milk and Metformin" became a tablet for every day in my first form; all 1,790 tests had passed. A mend that takes a protection away asks for a positive sign ("take"), and not for the absence of a negative one.
+- One place where a question is put in line is less code than three, and cannot forget one.
+- Say what a comparison shows after its last sample, and not after the third of four.
 
 - **Weigh a stopped branch before merging it by hand:** the size of an opening said in 20 seconds what the merge would cost, and I looked after it.
 - A worktree with a link to another folder's `node_modules` tests that other folder's `packages/`. Give each its own `npm ci`, nine seconds.

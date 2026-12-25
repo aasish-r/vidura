@@ -18,9 +18,9 @@ function priced(a: Act, mask: Mask): Act {
   const what = a.what.replace(mark[0], '').trim(); return what ? { ...a, do: a.do === 'done' ? 'spend' : a.do, what, amount: mark[0].trim() } : a;
 }
 const LOOSE_ID = /(?<![\p{L}\p{N}])(?:p|n|place|amount|number)\d{1,2}(?![\p{L}\p{N}])/gu;                             // a stand-in in small letters would be shown as it is
-/** "Take Xyzol every day", and the reader wrote only "Xyzol": that somebody takes it is all that tells a medicine nobody here knows from a thing to do. Without the word it was filed with no hour, said nothing and never rang (#121). A word that is taken and swallowed by nobody ("take notes every day") is left as it is. */
+/** "Take Xyzol every day", and the reader wrote only "Xyzol": that somebody takes it is all that tells a medicine nobody here knows from a thing to do. Without the word it was filed with no hour, said nothing and never rang (#121). A word that is taken and swallowed by nobody ("take notes every day") is left as it is. Beside a medicine of one day, or of somebody else, too: there one question is asked for both, and the unknown one would be on no record at all. */
 const taken = (r: Reading, text: string, me: Me): Reading => ({ ...r, acts: r.acts.map((a) => {
-  const name = a.what.trim(), names = namesOf(me); if (a.do !== 'task' || !a.repeat || a.time || a.amount || !name || doseIn(a, me.medicines, names)) return a;
+  const name = a.what.trim(), names = namesOf(me); if (a.do !== 'task' || !a.repeat || a.time || a.amount || !name || doseIn(a, me.medicines, names) || r.acts.some((b) => b !== a && ((b.day && !b.repeat) || b.who) && doseIn(b, me.medicines, names))) return a;
   const at = new RegExp(String.raw`(?<!\p{L})(take|taking|swallow|pop|tomar|tomarme|tomo|toma) (?:my )?${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\p{L}\p{N}])`, 'iu').exec(text), whole = at && { ...a, what: `${at[1][0].toUpperCase()}${at[1].slice(1).toLowerCase()} ${name}` };
   return whole && doseIn(whole, me.medicines, names) ? whole : a;
 }) });

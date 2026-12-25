@@ -284,8 +284,8 @@ test("a medicine of one's own that one must not have: it is filed, it rings, and
   }
 });
 test('after a question, too: "Is Penicillin a medicine?", or an hour that is tapped, loses no warning, for oneself and for somebody else', async () => {
-  for (const m of ['Penicillin', 'Aspirin']) for (const [who, told, words] of [['', `I am allergic to ${m}`, `Take ${m}`], ['Amma', `Amma is allergic to ${m}`, `Give Amma ${m}`]]) for (const time of ['20:00', '']) {
-    const l = await life(); await l.say(told, { do: 'remember', what: `allergic to ${m}`, who }); const pages = await filing(l, `${words} every day${time ? ' at 8 pm' : ''}`, pill(words, { who, time })); assert.equal(often(pages.at(-1)), 1, `${words} ${time}: ${pages.join(' / ')}`);
+  for (const m of ['Penicillin', 'Aspirin']) for (const [who, told, words] of [['', `I am allergic to ${m}`, `Take ${m}`], ['Amma', `Amma is allergic to ${m}`, `Give Amma ${m}`]]) for (const [time, weekly] of [['20:00', false], ['', false], ['20:00', true]] as const) {
+    const l = await life(); await l.say(told, { do: 'remember', what: `allergic to ${m}`, who }); const pages = await filing(l, `${words} every ${weekly ? 'Sunday' : 'day'}${time ? ' at 8 pm' : ''}`, pill(words, { who, time, ...(weekly ? { repeat: 'weekly', day: 'sun' } : {}) })); assert.equal(often(pages.at(-1)), 1, `${words} ${time}: ${pages.join(' / ')}`);
   }
 });
 test('a warning that stands before the answer is not taken off by the words of the first sentence, with no model', async () => {

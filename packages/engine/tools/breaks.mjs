@@ -1314,6 +1314,8 @@ const BREAKS = [
   ['who is asked for beside me and not known is left out', 'packages/engine/src/must-not.ts', 'if (!by.size && !loose.length) {', 'if (!by.size && by.size) {', 'must-not', 'two are asked for'],
   ['a book for Kiran brings up his allergy', 'packages/engine/src/must-not.ts', '|| (eats && person)', '|| person', 'must-not', 'to be done for somebody'],
   ['an order for somebody who must not have it says nothing', 'packages/assistant/src/turn.ts', 'theirs = h.never?.(q, \'task\')?.warn ?? [];', 'theirs: string[] = [];', 'must-not', 'to be done for somebody'],
+  ['"No, it is no medicine" takes back the answer before it', 'packages/engine/src/turns.ts', 'made === undefined || (made && undone(c, made)) ? r.change', 'made === undefined || made ? r.change', 'second-question', 'takes back what that question was about'],
+  ['beside a medicine of one day the unknown one is on no record', 'packages/assistant/src/understood.ts', '((b.day && !b.repeat) || b.who) &&', '(false as boolean) &&', 'second-question', 'stays on record'],
   ["one's own medicine rings, and what was told of it is not said", 'packages/assistant/src/turn.ts', "h.never?.({ ...q, what: d.dose }, 'own')?.warn ?? []", '[]', 'must-not', 'whichever road filed it'],
   ['a yes to a question files a medicine without its warning', 'packages/assistant/src/turn.ts', 'warned(await settled(o, said, h, before), said, h)', 'settled(o, said, h, before)', 'must-not', 'loses no warning, for oneself'],
   ['a warning of my own is shown for every medicine', 'packages/engine/src/must-not.ts', "(p) => p === c.w.me || p === 'any') && near(stuff(l.own), asked)", "(p) => p === c.w.me || p === 'any')", 'must-not', 'no needless warning'],

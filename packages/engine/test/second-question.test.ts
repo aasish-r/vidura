@@ -136,7 +136,7 @@ test('a medicine Vidura does not know is asked for its hour beside another one, 
     assert.ok(asked.includes('At what time, for Xyzol?'), `${said} (${what}): ${asked.join(' / ')}`); assert.deepEqual(holds(e).filter((x) => /xyzol/i.test(x)), ['Xyzol day  22:00'], said); if (/Metformin/.test(said)) assert.deepEqual(holds(e).filter((x) => /metformin/i.test(x)), ['Metformin day  22:00'], said);
   }
   // What nobody swallows is asked nothing.
-  for (const what of ['notes', 'a walk', 'the bus', 'photos']) { const e = await life([pill(what, '')]), t = await through(e, `Take ${what} every day`); assert.deepEqual(t.asked, [], what); assert.equal(holds(e).filter((x) => x.toLowerCase().startsWith(what)).length, 1, what); }
+  for (const what of ['notes', 'a walk', 'the bus', 'photos', 'orders', 'vitals', 'selfies']) { const e = await life([pill(what, '')]), t = await through(e, `Take ${what} every day`); assert.deepEqual(t.asked, [], what); assert.equal(holds(e).filter((x) => x.toLowerCase().startsWith(what)).length, 1, what); }
 });
 test('an Undo that takes a medicine back says its name, whatever else it takes', async () => {
   for (const [said, acts, line] of [
@@ -146,4 +146,18 @@ test('an Undo that takes a medicine back says its name, whatever else it takes',
   ] as [string, Some[], RegExp][]) {
     const e = await life(acts), before = holds(e); await e.say(said); await e.idle(); assert.notDeepEqual(holds(e), before, said); const u = await e.say('undo'); assert.match(u.line ?? '', line, said); assert.deepEqual(holds(e), before, said);
   }
+});
+// ---- What a reader of #121 found
+/** What repeats now, by its name and hour. */
+const daily = (e: E) => holds(e).filter((x) => / day /.test(x)).sort();
+test('"No, it is no medicine" takes back what that question was about, and not the answer to the question before it', async () => {
+  const bp = pill('BP tablet', '21:00'), two = 'Take the BP tablet every day at 9 pm and take Xyzol every day at 8 am';
+  for (const typed of [false, true]) for (const [key, hours] of [['i0900', ['BP tablet day  21:00']], ['well', ['BP tablet day  09:00', 'BP tablet day  21:00']], ['leave', ['BP tablet day  09:00']]] as const) for (const acts of [[bp, pill('Take Xyzol', '08:00')], [bp, pill('Xyzol', '08:00')]]) {
+    const e = await life(acts), { id } = await e.say(two); await e.idle(); await e.run({ do: 'choose', turn: id, key }); await e.idle(); assert.equal((await e.once('turn', { id })).question?.text, 'Is Xyzol a medicine?');
+    if (typed) await e.say('no'); else await e.run({ do: 'choose', turn: id, key: 'no' }); await e.idle();
+    assert.deepEqual(daily(e).filter((x) => /BP/.test(x)), hours, `${key} ${typed}`); assert.equal(daily(e).filter((x) => /xyzol/i.test(x)).length, 1, `${key} ${typed}: ${daily(e).join(' / ')}`);
+  }
+});
+test('beside a medicine of one day a medicine Vidura does not know stays on record', async () => {
+  for (const [said, acts] of [['Take Xyzol every day and take the iron tablet at 7 pm today', [pill('Xyzol', ''), pill('Iron tablet', '19:00', { repeat: '', day: 'today' })]], ['Take Xyzol every day and Amma takes Ecosprin every day at 9 am', [pill('Xyzol', ''), pill('Ecosprin', '09:00', { who: 'Amma' })]]] as [string, Some[]][]) { const e = await life(acts); await through(e, said); assert.ok(daily(e).some((x) => /xyzol/i.test(x)), `${said}: ${daily(e).join(' / ')}`); }
 });

@@ -61,9 +61,11 @@ export function looksAhead(x: Pick<Deed, 'what' | 'money' | 'when' | 'work' | 'w
 }
 const BEGINS = /^(?:(?:please|ok|okay)[, ]+)?(?:(?:should|shall|can|could) i )?((?:take on|accept|agree to|commit to|say yes to|write|build|design|prepare|draft|translate|edit|paint|make|finish)\s.+)$/iu, UNTIL = /[\s,;–-]+(?:(?:which|that|it) is |it['’]s )?(?:due|by)(?: on| by)? ((?:the |next |this )?[^,;?!.]{2,24}?)(?=\s*(?:[,;?!.]|$))/iu;
 /** What the phone reads of it alone, where no model reads: one thing in plain English, with its last day, and nothing left over. Everything else waits, as before. */
-export function readAlone(said: string, dayOf: (x: string) => Day | undefined): NonNullable<ReturnType<typeof looksAhead>> | undefined {
+/** `asked`: it answers "What else have you promised?", so a thing with its hours and its day is enough, and no verb is needed. */
+export function readAlone(said: string, dayOf: (x: string) => Day | undefined, asked?: true): NonNullable<ReturnType<typeof looksAhead>> | undefined {
   const off = OFF_ALONE.exec(said.trim()), day = off && dayOf(off[1].toLowerCase() === 'day' ? off[2] ?? '' : off[1]); if (off) return day && (off[1].toLowerCase() === 'day') === !!off[2] ? { name: said, off: [day] } : undefined;
-  const s = said.trim(), m = UNTIL.exec(s), untilDay = m ? dayOf(m[1].trim()) : undefined, whole = BEGINS.exec(s.replace(/[?!.\s]+$/, '')); if (!m || !untilDay || !whole || /[.?!].+\p{L}/u.test(s)) return undefined;
-  const long = lengthOf(s), rest = BEGINS.exec(without(`${s.slice(0, m.index)} ${s.slice(m.index + m[0].length)}`.replace(/[?!.\s]+$/, '').trim()))?.[1].replace(/[\s,;]+$/, ''); if (!rest || /[,;\d]|(?<!\p{L})(?:and|every|not|or|if|when|remind)(?!\p{L})/iu.test(rest)) return undefined;
+  const s = said.trim(), m = UNTIL.exec(s), untilDay = m ? dayOf(m[1].trim()) : undefined, whole = BEGINS.exec(s.replace(/[?!.\s]+$/, '')); if (!m || !untilDay || (!whole && !asked) || /[.?!].+\p{L}/u.test(s)) return undefined;
+  const long = lengthOf(s); if (asked && long && !BEGINS.test(s)) { const what = without(`${s.slice(0, m.index)} ${s.slice(m.index + m[0].length)}`.replace(/[?!.\s]+$/, '').trim()).replace(/^(?:and |also |i(?: have|['’]ve)?(?: also)? (?:promised|owe|have)(?: to (?:do|send|give|write|finish))? |there(?: is|['’]s) )+/iu, '').replace(/[\s,;]+$/, ''); return what && what.split(/\s+/).length <= 8 && !/[,;\d]|(?<!\p{L})(?:every|not|or|if|when|remind|and)(?!\p{L})/iu.test(what) ? { name: what, minutes: long.n, due: untilDay } : undefined; }
+  const rest = BEGINS.exec(without(`${s.slice(0, m.index)} ${s.slice(m.index + m[0].length)}`.replace(/[?!.\s]+$/, '').trim()))?.[1].replace(/[\s,;]+$/, ''); if (!rest || /[,;\d]|(?<!\p{L})(?:and|every|not|or|if|when|remind)(?!\p{L})/iu.test(rest)) return undefined;
   return looksAhead({ what: rest, when: { untilDay }, ...(long ? { work: { text: long.text, n: long.n, unit: 'min' } } : {}) }, false, s);
 }

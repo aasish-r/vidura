@@ -40,7 +40,7 @@ async function sameEverywhere(e: Host): Promise<void> {
   }
   for (const g of pages[0].groups) {
     const own = await e.once('goal', { id: (g.go as { id: string }).id }); assert.deepEqual(own.cards.map((k) => [k.id, k.value, k.aim]), g.cards.map((k) => [k.id, k.value, k.aim]), `${g.name} on Track and on its own page`);
-    const spent = own.given.find((r) => r.id === 'money'), all = await e.once('entries', { line: (g.go as { id: string }).id }), rows = all.groups.flatMap((x) => x.rows);
+    const spent = own.given.find((r) => r.id === 'money:INR'), all = await e.once('entries', { line: (g.go as { id: string }).id }), rows = all.groups.flatMap((x) => x.rows);
     if (spent) { assert.equal(rupees(spent.right!.split(', ')[0].replaceAll(',', '')), rows.reduce((n, r) => n + rupees(r.right), 0), `${g.name}: what was spent on it`); assert.equal(Number(/(\d+) entr/.exec(spent.right!)![1]), rows.length); assert.equal(rupees(/^(\S+) is/.exec(all.line!)![1]), rows.reduce((n, r) => n + rupees(r.right), 0)); } else assert.equal(rows.length, 0);
   }
   const body = pages[2], health = await e.once('health', {}); for (const r of body.coming) assert.deepEqual(health.coming.find((x) => x.id === r.id), r); const papers = body.rows.find((r) => r.name === 'Papers'); if (papers) assert.equal(papers.right, String(health.papers.length));

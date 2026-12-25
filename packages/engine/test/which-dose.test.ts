@@ -127,7 +127,7 @@ const REPEATS: [string, object?][] = [['Water the plants every day at 7 pm'], ['
 test('whatever repeats can be ended by hand from a row that shows it, on Day, Week or Track', async () => {
   for (const [said, act] of REPEATS) {
     const e = createEngine({ clock: () => Date.parse('2026-12-17T10:00:00+05:30'), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: (async () => ({ ok: true, out: { acts: act ? [act] : [], unsure: 'none' } })) as never }); await e.run({ do: 'connect', source: 'model', on: !!act }); await e.say(said);
-    const [r] = e.store.things('rhythm'), days = await Promise.all(Array.from({ length: 8 }, (_, i) => e.once('day', { day: `2026-12-${17 + i}` }))), all = [...days, await e.once('week', { day: '2026-12-22' } as never), await e.once('track', { page: 'money' })]; assert.ok(r, said);
+    const [r] = e.store.things('rhythm'), days = await Promise.all(Array.from({ length: 8 }, (_, i) => e.once('day', { day: `2026-12-${17 + i}` }))), all = [...days, await e.once('week', { day: '2026-12-22' } as never), ...(act ? [await e.once('day', { day: '2027-01-01' })] : [])]; assert.ok(r, said);
     const goes = [...new Set(JSON.stringify(all).match(/"go":\{"to":"(?:task|line)","id":"[^"]+"/g) ?? [])].map((x) => JSON.parse(`{${x}}}`).go as { to: 'task' | 'line'; id: string }), ways: string[] = [];
     for (const g of goes) { if (g.to === 'task') { if (g.id === r.id && (await e.once('task', { id: g.id })).stop) ways.push('task'); } else if ((await e.once('line', { id: g.id })).hours?.some((h) => h.id === r.id)) ways.push('line'); }
     assert.ok(ways.length, `${said}: nothing leads to where it can be ended`); e.stop();

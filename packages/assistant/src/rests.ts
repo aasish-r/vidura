@@ -25,7 +25,7 @@ export function planIn(said: string, me: Pick<Me, 'plans' | 'here'>): { one?: Na
   const half = at.filter((x) => x.n * 2 >= x.w.length && x.n > 0).map((x) => x.p); if (half.length) return { among: half };
   const some = SOME.test(said) ? plans : []; return some.length > 1 ? { among: some } : { one: some[0] };
 }
-const MONEYED = /[₹$€£¥]|(?<!\p{L})(?:rs|rupees?|rupaye|dollars?|euros?|pounds?|lakhs?|crores?|hazaa?r|account|balance|fund|savings?|save|khaa?ta|bachat|bachana|ahorr\p{L}*|poupa\p{L}*|épargn\p{L}*|spar(?:en|e)|risparmi\p{L}*)(?!\p{L})/iu;
+export const MONEYED = /[₹$€£¥]|(?<!\p{L})(?:rs|rupees?|rupaye|dollars?|euros?|pounds?|lakhs?|crores?|hazaa?r|account|balance|fund|savings?|save|khaa?ta|bachat|bachana|ahorr\p{L}*|poupa\p{L}*|épargn\p{L}*|spar(?:en|e)|risparmi\p{L}*)(?!\p{L})/iu;
 /** The sum in the words of a task or a goal, where they do not have it yet. */
 const worded = (a: Act): Act => ({ ...a, what: !a.amount || fold(`${a.what} `).includes(fold(a.amount)) ? a.what : [a.what || a.who, a.amount].filter(Boolean).join(', '), amount: '' });
 /** What each act becomes. `said`: the whole sentence. What becomes a note is one note, in the person's own words, however many sums stood in it. */
@@ -39,13 +39,16 @@ export function rested<R extends Reading>(r: R, said: string, me: Me): R {
   const acts = r.acts.flatMap((a): Act[] => {
     if (MONEY.has(a.do)) {
       const d = day(a), past = /(?<!\p{L})(?:paid|spent|gave|got|received|lent|borrowed)(?!\p{L})/iu.test(said), later = !!a.repeat || (!!d && !past && (d > me.today || (d === me.today && !!a.day && a.do !== 'spend' && !/today|aaj/i.test(a.day))));
+      // One that comes again keeps its sum until it was looked whether it stands on record already (said-again.ts). Then the engine puts it into the words.
+      if (a.repeat) return [{ ...a, do: 'task' }];
       if (later) { const t = worded({ ...a, do: 'task' }); return [{ ...t, what: rest && r.acts.length === 1 && a.do !== 'spend' ? said.trim().replace(/[.!]+$/, '') : t.what, who: '' }]; }
       const { one, among } = a.do === 'spend' ? planIn(r.acts.length === 1 ? said : `${a.what} ${a.gloss}`, me) : {};
       if (one || among) return [{ ...a, ...(one ? { on: one } : { ons: among!.slice(0, 5) }) }];
       return note(rest ? said.trim() : [a.do === 'spend' ? '' : a.do, a.what, a.who, a.amount].filter(Boolean).join(' '));
     }
-    if (a.do === 'task' || a.do === 'event') return [sum(a) ? worded(a) : a];
-    if (a.do === 'goal') return [sum(a) ? worded(a) : a];
+    if (a.do === 'task' || a.do === 'event') return [sum(a) && !a.repeat ? worded(a) : a];
+    // "Save 5,000 every month for the trip" is something to do each month, and no fund takes it in.
+    if (a.do === 'goal') return [!sum(a) ? a : a.repeat ? { ...a, do: 'task' } : worded(a)];
     if (a.do === 'log' && sum(a)) return note(rest ? said.trim() : `${a.what} ${a.amount}`);
     return [a];
   });

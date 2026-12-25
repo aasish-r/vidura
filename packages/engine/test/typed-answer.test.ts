@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';
-import { createEngine } from '../src/host.ts';
+import { createEngine, type Host } from '../src/host.ts';
 
 type Some = Partial<Act> & Pick<Act, 'do'>;
 async function life(model = false) {
@@ -34,13 +34,15 @@ test('the words on a button do what the button does', async () => {
 test('after "undo", "no" or "I don\'t know" the answer still reaches the question that stands open', async () => {
   for (const between of ['undo', 'no', "I don't know", 'hmm']) { const l = await life(); await l.say('Lunch 400'); const q = await l.say(ASHA); await l.say(between); await l.say('Friday'); assert.deepEqual([l.at(), await l.open(q.id)], [['2026-12-25T17:00'], false], between); }
 });
+/** A plan that money can be for (#142). */
+const website = (e: Host) => e.change(() => e.store.commit(e.ctx().w.me, [{ id: 'site', role: 'project', name: 'Website', by: e.ctx().w.me, via: 'said' }]));
 test('the quarter of an hour begins when the question is put, and not with the first sentence', async () => {
   const l = await life(true); await l.say('Dentist on Saturday at 4 pm', { do: 'task', what: 'Dentist', day: 'sat', time: '16:00' });
-  const q = await l.say('I paid the plumber and move the dentist', { do: 'spend', what: 'Plumber' }, { do: 'move', what: 'Dentist' }); l.wait(10); await l.say('640'); assert.deepEqual(l.spent(), [-64_000]); assert.ok(await l.open(q.id)); l.wait(10); await l.say('Friday'); assert.deepEqual([l.at('Dentist'), await l.open(q.id)], [['2026-12-25T16:00'], false]);
+  website(l.e); const q = await l.say('I paid for the website and move the dentist', { do: 'spend', what: 'Website' }, { do: 'move', what: 'Dentist' }); l.wait(10); await l.say('640'); assert.deepEqual(l.spent(), [-64_000]); assert.ok(await l.open(q.id)); l.wait(10); await l.say('Friday'); assert.deepEqual([l.at('Dentist'), await l.open(q.id)], [['2026-12-25T16:00'], false]);
   const late = await life(true); await late.say('Dentist on Saturday at 4 pm', { do: 'task', what: 'Dentist', day: 'sat', time: '16:00' }); const old = await late.say('Move the dentist', { do: 'move', what: 'Dentist' }); late.wait(16); await late.say('Friday'); assert.deepEqual([late.at('Dentist'), await late.open(old.id)], [['2026-12-26T16:00'], true], 'a quarter of an hour after the question it is a new sentence');
 });
 test('an answer that asks something itself: the yes is heard, and the sum after it too', async () => {
-  const l = await life(true); await l.say('Take Metformin every month and I paid the plumber', { do: 'task', what: 'Metformin', repeat: 'monthly' }, { do: 'spend', what: 'Plumber' }); await l.say('10 pm'); await l.say('yes'); await l.say('640'); assert.deepEqual([l.spent(), l.rings()], [[-64_000], ['Metformin 22:00']]);
+  const l = await life(true); website(l.e); await l.say('Take Metformin every month and I paid for the website', { do: 'task', what: 'Metformin', repeat: 'monthly' }, { do: 'spend', what: 'Website' }); await l.say('10 pm'); await l.say('yes'); await l.say('640'); assert.deepEqual([l.spent(), l.rings()], [[-64_000], ['Metformin 22:00']]);
 });
 test('a new sentence is no answer: the question stays open, and nothing is filed for it', async () => {
   for (const typed of ['Lunch 400', 'Call Kiran on Friday', 'Friday lunch with Kiran', 'Leave it at the door', 'next week is busy', 'not Friday', 'Friday or Saturday', 'every Friday', 'Friday was hard', '5 pm', '300', 'Christmas cake', 'I leave in 3 days', 'Did I call on Friday?', 'yesterday']) {

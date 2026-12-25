@@ -57,7 +57,7 @@ test('with no way to a model nobody is asked, and it is not called a missing con
   way = true; assert.equal((await status(e)).model, 'ask'); await model(e, true); await e.idle(); assert.deepEqual(sent, []); assert.equal((await status(e)).older, 'One older sentence is waiting. Shall I read it too?');
 });
 test('what the device can read alone is filed as read, not as a guess to be checked by a model that will never see it', async () => {
-  for (const on of [undefined, false]) { const { e } = made(); if (on !== undefined) await model(e, on); const t = await e.say('Lunch 400'); assert.deepEqual([t.state, t.line, t.provisional, t.unread], ['done', 'Noted. I will count ₹400 under food.', undefined, undefined]); }
+  for (const on of [undefined, false]) { const { e } = made(); if (on !== undefined) await model(e, on); const t = await e.say('Lunch 400'); assert.deepEqual([t.state, t.line, t.provisional, t.unread], ['done', 'Noted. I will keep your words in Notes.', undefined, undefined]); }
 });
 test('the answer is a record: it has an Undo, and a yes that is taken back closes the way at once', async () => {
   const { e, sent } = made(), yes = await model(e, true); await e.say(HARD); assert.equal(sent.length, 1); await model(e, false); await e.say(HARD); assert.equal(sent.length, 1);

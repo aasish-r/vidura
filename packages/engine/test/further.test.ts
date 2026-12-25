@@ -14,7 +14,7 @@ test('the day, a sentence, a thing to do, the bell and a note need nothing of it
 }));
 test('a page of it is drawn when the file is there, like any other, and goes on being drawn; whoever has left it gets nothing', () => without(async () => {
   const e = demoEngine(), here: unknown[] = [], left: unknown[] = []; const stop = e.watch('track', { page: 'money' }, (t) => here.push(t)), leave = e.watch('week', { day: TODAY }, (w) => left.push(w)); leave(); assert.deepEqual(here, [], 'never during the call');
-  for (let i = 0; i < 40 && !here.length; i++) await settled(); assert.equal(here.length, 1); assert.deepEqual(left, []); await e.say('Lunch 400'); await settled(); assert.equal(here.length, 2, 'a change is drawn'); stop(); await e.say('Chai 20'); await settled(); assert.equal(here.length, 2); e.stop();
+  for (let i = 0; i < 40 && !here.length; i++) await settled(); assert.equal(here.length, 1); assert.deepEqual(left, []); e.change(() => e.store.commit('meera', [{ ...e.store.thing('food'), name: 'Meals' }])); await settled(); assert.equal(here.length, 2, 'a change is drawn'); stop(); e.change(() => e.store.commit('meera', [{ ...e.store.thing('food'), name: 'Food' }])); await settled(); assert.equal(here.length, 2); e.stop();
 }));
 test('when it does not come, whoever asked is told, nothing else stops, and the next page tries again', () => without(async () => {
   let there = false; setFurther(false, async () => { if (!there) throw new TypeError('Failed to fetch'); return import('../src/further.ts'); });

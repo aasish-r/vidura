@@ -56,9 +56,9 @@ test('a no about a medicine that is made a task by a tap stays the words it is, 
 });
 test('an answer belongs to the question before it, also when five things were said in the same minute', async () => {
   for (let i = 0; i < 20; i++) { const { e } = person('2026-12-22T09:40'); await no(e); for (const x of ['Lunch 400', 'Weight 64.1', 'Call the bank tomorrow', 'Buy milk']) await e.say(x); await e.say('Remind me thyroid tablet at 6'); await e.say('in the morning at 6'); assert.deepEqual(doses(e), ['Thyroid tablet 06:00']); }
-  for (let i = 0; i < 20; i++) { const { e } = person('2026-12-22T09:40'); await no(e); for (const x of ['Lunch 400', 'Weight 64.1', 'Call the bank tomorrow', 'Buy milk']) await e.say(x); await e.say('I want to save for a trip by March'); await e.say('60000'); assert.equal(e.store.things('line').find((l) => l.target)?.target?.value, 6_000_000); }
+  for (let i = 0; i < 20; i++) { const { e } = person('2026-12-22T09:40'); await no(e); for (const x of ['Lunch 400', 'Weight 64.1', 'Call the bank tomorrow', 'Buy milk']) await e.say(x); await e.say('Remind me to call Asha'); await e.say('5 pm'); assert.deepEqual((await ringing(e)).filter((x) => !x.after).map((x) => x.when), ['2026-12-22T17:00']); }
   // Two questions stand open, both of this minute: the answer is for the later one.
-  for (let i = 0; i < 20; i++) { const { e } = person('2026-12-22T09:40'); await no(e); await e.say('I want to save for a trip by March'); await e.say('I want to save for a bike by June'); await e.say('60000'); assert.deepEqual(e.store.things('line').filter((l) => l.target?.value).map((l) => /bike/i.test(l.name)), [true]); }
+  for (let i = 0; i < 20; i++) { const { e } = person('2026-12-22T09:40'); await no(e); await e.say('Remind me to call Asha'); await e.say('Remind me to water the plants'); await e.say('5 pm'); const at = e.store.between('2026-12-22', '2026-12-22').filter((h) => h.when.start?.endsWith('17:00')).map((h) => e.store.find(h.thing)?.name); assert.deepEqual(at, ['Water the plants']); }
 });
 test('an hour with nothing to it is asked what for, and the two are read as one', async () => {
   const { e } = person('2026-12-22T09:40'); await no(e); const t = await e.say('Every day at 6 in the morning, please.'); assert.equal(t.question?.text, 'This page cannot ring. What is that hour for?'); await e.say('thyroid tablet'); assert.deepEqual(doses(e), ['Thyroid tablet 06:00']);
@@ -127,15 +127,10 @@ test('after midnight, while the day before is still drawn, the next time an hour
   // The same hour said and not tapped goes another road.
   const said = person('2026-12-23T00:36'); await no(said.e); await said.e.say('Remind me to call Asha'); await said.e.say('9 am'); assert.deepEqual((await ringing(said.e)).filter((x) => !x.after).map((x) => x.when), ['2026-12-23T09:00']);
 });
-test('money in everyday words is filed; one number that could be money is one question, a yes files it, a no leaves the words unread', async () => {
+test('money in everyday words that belongs to no plan is kept, nothing is asked and nothing is counted (#142)', async () => {
   const { e, sent } = person('2026-12-22T13:40'); await no(e);
-  const plain = await e.say('aaj 340 udaa diye canteen mein'); assert.equal(plain.state, 'done'); assert.match(plain.line!, /₹340/); assert.equal(plain.became.length, 1);
-  assert.equal((await e.say('aaj 340 udaa diye')).became[0].name, 'Spent', 'no row without a word on it');
-  const t = await e.say('340 yaar scene hai canteen'); assert.equal(t.state, 'asking'); assert.equal(t.alone, undefined, 'no example beside a question'); assert.match(t.question!.text, /^340: /); assert.deepEqual(t.question!.options.map((o) => o.label), ['Haan, ₹340', 'Nahi']);
-  const counted = () => e.store.between('2026-12-01', '2026-12-31').filter((h) => h.effects?.length).length, before = counted();
-  assert.ok((await e.run({ do: 'choose', turn: t.id, key: 'yes' })).ok); assert.match((await again(e, t.id)).line!, /₹340/); assert.equal(counted(), before + 1);
-  const u = await e.say('trip pe 220 yaar'); await e.run({ do: 'choose', turn: u.id, key: 'no' }); const left = await again(e, u.id);
-  assert.deepEqual([left.state, left.unread, left.alone!.try], ['kept', 'held', undefined], 'still unread, and no example under a sentence with a number'); assert.equal(counted(), before + 1); assert.deepEqual(sent, []);
+  for (const said of ['aaj 340 udaa diye canteen mein', '340 yaar scene hai canteen', 'trip pe 220 yaar']) { const t = await e.say(said); assert.equal(t.question, undefined, said); assert.ok(e.store.things('note').some((n) => n.text === said) || (t.state === 'kept' && t.said === said), `${said}: ${t.state}`); }
+  assert.equal(e.store.between('2026-12-01', '2026-12-31').filter((h) => h.effects?.length).length, 0); assert.deepEqual(sent, []);
 });
 /** One device of its own, whose phone may ring or a page in a browser. */
 const other = (place: object) => createEngine({ clock: () => Date.parse('2026-12-22T09:40:00+05:30'), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => place as never });

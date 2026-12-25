@@ -168,7 +168,7 @@ test('a number behind "#" is hidden whole, also where it looks like a date and a
 });
 test('a long amount is still an amount after it has been hidden', async () => {
   const e = new Engine({ understand: { acts: [{ do: 'goal', what: 'house', gloss: '', who: '', amount: 'AMOUNT1', day: '', time: '', until: '', repeat: '' }], unsure: 'none' } }), a = await turn('save ₹1,20,00,000 for a house', e.hands());
-  assert.ok(!JSON.stringify(e.sent).includes('1,20,00,000')); assert.deepEqual(a.deeds[0].money, { minor: 1200000000, currency: 'INR' });
+  assert.ok(!JSON.stringify(e.sent).includes('1,20,00,000')); assert.deepEqual([a.deeds[0].what, a.deeds[0].money], ['house, 1,20,00,000', undefined]);
 });
 test('the last gate stops a request that somebody forgot to mask', () => {
   assert.deepEqual(leaks('said: dinner with P1', me), []); for (const [s, k] of [['dinner with Asha', 'person'], ['dinner with आशा', 'person'], ['ABCPM1234F', 'pan'], ['call 9845012345', 'phone'], ['at Indiranagar', 'place'], ['a@b.co', 'email']]) assert.ok(leaks(s, me).includes(k), s);

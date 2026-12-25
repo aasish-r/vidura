@@ -137,9 +137,12 @@ class Filing {
 
   one(given: Deed): void {
     const t = given.dose === undefined && given.id && ['move', 'drop', 'done'].includes(given.do) ? this.c.s.find(given.id) : undefined, x: Deed = t && isDose(this.c.s, t) ? { ...given, dose: doseName(this.c.s, t) } : given;
-    // A sum of a task, a day or a goal stands in its words, whoever made the deed (packages/core/src/resting.ts).
-    if (MONEY_RESTS && x.money && ['task', 'event', 'goal', 'log'].includes(x.do)) { const { money, repeat, ...rest } = x, sum = this.c.f.money(money!.minor, money!.currency); this.one({ ...rest, ...(repeat && x.do !== 'goal' ? { repeat } : {}), what: `${x.what}, ${sum}`, ...(x.do === 'log' ? { do: 'note' as const } : {}) }); return; }
     if (x.replaces && x.money && x.repeat && !x.dose && this.payInstead(x)) return;
+    // A sum of a task, a day or a goal stands in its words, whoever made the deed (packages/core/src/resting.ts).
+    if (MONEY_RESTS && x.money && ['task', 'event', 'goal', 'log'].includes(x.do)) { const { money, repeat, ...rest } = x, sum = this.c.f.money(money!.minor, money!.currency);
+      // Kept a moment ago without its figure: this is the figure, and no second goal.
+      const bare = x.do === 'goal' ? [...this.d.things()].find((t) => t.role === 'goal' && t.state !== 'dropped' && t.name === upper(x.what)) : undefined; if (bare) { this.put({ ...bare, name: `${bare.name}, ${sum}`, ...(x.when.day && !bare.due ? { due: { day: x.when.day } } : {}) }); return; }
+      this.one({ ...rest, ...(repeat && x.do !== 'goal' ? { repeat } : {}), what: `${x.what}, ${sum}`, ...(x.do === 'log' ? { do: 'note' as const } : {}) }); return; }
     switch (x.do) {
       // The last edge: whatever road it came, also from a button that was drawn before money rested (packages/core/src/resting.ts).
       case 'spend': case 'receive': case 'lend': case 'borrow': if (MONEY_RESTS && !x.on) { const words = [this.c.f.money(x.money!.minor, x.money!.currency), x.what, x.who?.name].filter(Boolean).join(', '); this.put(this.thing('note', title(upper(words)), { text: words })); break; } this.money(x); break;

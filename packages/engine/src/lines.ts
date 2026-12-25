@@ -35,6 +35,8 @@ export const L = {
   freeAfterSome: (n: number, a: string) => `${upper(inWords(n))} things stand between you and a free evening${a}.`,
   /** #140. `theirs`: the name an event has in the calendar, as it stands there. The earlier one runs into the later one, whichever that is. */
   runsInto: (mine: string, theirs: string, at: string, order: number) => order === 0 ? `${upper(mine)} and “${theirs}” both begin at ${at}.` : order < 0 ? `${upper(mine)} runs into “${theirs}” at ${at}.` : `“${theirs}” runs into ${mine} at ${at}.`,
+  /** What an invitation is called until it is answered. Its title is whatever a stranger wrote, and stands behind a tap. */
+  invitation: 'An invitation, not answered yet',
   moveIt: (mine: string) => (mine.startsWith('the ') ? `Move ${mine}` : 'Move it'),
   /** `clock`: "12:16". At noon there is more left than the evening, and late at night there is nothing left to give. */
   freeAlready: (a: string, clock: string) => `Nothing is waiting${a}.${clock < '04:00' || clock >= '22:00' ? '' : clock >= '12:00' && clock < '17:00' ? ' The rest of the day is yours.' : ' The evening is yours.'}`,
@@ -167,7 +169,7 @@ export const L = {
   pile: (n: number, was: number | undefined, a: string) => `${upper(inWords(n))} of your own${a}.${was === undefined ? '' : n === was ? ' The same as a month ago.' : ` ${upper(inWords(Math.abs(n - was)))} ${n > was ? 'more' : 'fewer'} than a month ago.`}`,
   atWork: (n: number, today: string[], a: string) => `${upper(inWords(n))} at work${a}. ${!today.length ? 'None is for today.' : today.length === 1 ? `Only ${today[0]} is for today.` : `${upper(inWords(today.length))} are for today.`}`,
   sideEmpty: 'Nothing waiting on this side.',
-  lastDayToday: 'Today is the last day.',
+  notInPlan: 'not in your plan yet', todayLast: 'today, last day', wasDue: (d: string) => `was due ${d}`, byDay: (d: string) => `by ${d}`, lastDayToday: 'Today is the last day.',
   // what rings. A locked phone shows these to anyone: never a name, an illness or an amount
   anotherTablet: (at: string, tablet: boolean) => `Another ${tablet ? 'tablet' : 'medicine'}, ${at}`,
   othersTablet: (at: string, tablet: boolean) => `A ${tablet ? 'tablet' : 'medicine'} for somebody else, ${at}`, yours: 'Yours', somebody: 'Somebody else', tookIt: (which?: string) => `Taken${which ? `: ${which}` : ''}`,

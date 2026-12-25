@@ -36,7 +36,7 @@ const BREAKS = [
   ['kept words are not locked', 'src/keep.ts', "await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(now)))", 'new TextEncoder().encode(JSON.stringify(now)).buffer', 'cannot be read as text'],
   ['kept words are not locked', 'src/keep.ts', "await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(now)));", 'new TextEncoder().encode(JSON.stringify(now)).buffer;', 'cannot be read as text'],
   ['the sentence waits for its answer', 'src/say/say.ts', "  show({ id: s.id, said, at: status.value?.moment ?? '', state: 'reading', became: [] });\n", '', 'on the page at once'],
-  ['what came of keeping a plan is not read', 'src/screens/say/ahead.tsx', 'box.current?.focus(); }', '}', 'nothing is saved until'],
+  ['what came of keeping a plan is not read', 'src/screens/say/ahead.tsx', 'box.current?.focus(); }', '{ } }', 'nothing is saved until'],
   ['a wrong number of hours is lost from sight', 'src/screens/say/ahead.tsx', 'if (!ok) field.current?.focus();', '', 'one tap opens the hours'],
   ['the bars of a day are read one by one', 'src/screens/say/ahead.tsx', '<span aria-hidden="true"><Bars bars={d.before} /></span>', '<span><Bars bars={d.before} /></span>', 'each day is one sentence'],
   ['an older state covers the answer', 'src/screens/say/turn.tsx', "(v?.said || v?.doubt) && v.state !== 'reading'", 'v?.said', ' Ask$'],

@@ -153,6 +153,9 @@ Drawn in [BeforeYes](screens/BeforeYes.dc.html). What the drawing leaves open:
 | It fits, and nothing moves | No second day to choose | "It fits, and nothing you have planned has to move." | Keep it |
 | No room in two months | The days as they are | "I looked two months ahead and found no room for the website." | "Not now", or fewer hours |
 | The plan changed meanwhile | The new picture | That something has changed since | Keep it, or not |
+| Nobody has said when they work | A line under the headline, with the days and hours behind "Change it" | "I do not know when you work, so I counted Monday to Friday, 09:00 to 17:00." | "That is right", or "Change it". Asked once |
+| Left open | A row in the bell that leads back | "Meridian website, not in your plan yet, by Fri 8 Jan" | Open it. On its last day it rings once, a question does not |
+| A plain task | It is on the list, with "See how it fits" under the answer | "On your list, not in your days yet" | Keep it, or leave it on the list |
 | Said in the bar, and not understood | The same picture | "I did not understand that, so the picture stays as it is." | Say it another way |
 | Undone after it was kept | The picture as before, open again | "Nothing is saved yet" | Whatever they like |
 

@@ -61,6 +61,7 @@ export function ticked(c: Ctx, id: Id, done: boolean): Rec[] {
   if (h && done && isDose(c.s, h) && h.when.day < c.today) { const { start: _, ...day } = h.when; return [{ ...h, state: 'done', slot: h.slot ?? h.when.day, when: day }]; }
   if (h && t?.role !== 'task') return [done ? { ...h, state: 'done', ...early(h) ?? (h.when.start && (h.when.start > start || dose) ? { when: { ...h.when, start } } : {}) } : unticked(c, h)];
   if (!t) return [];
+  if (t.give === 'hold') return [];   // hours of work are nothing to be done
   // "Done" on the page of something that repeats, where its ring leads to, is today's turn. It used to end all of it: nothing rang any more, and nobody was told.
   if (t.role === 'rhythm' && t.state !== 'done') { const turn = turnNow(c, t, done); return turn ? ticked(c, turn.id, done) : []; }
   const pieces = t.role === 'task' ? tickedPiece(c, t, h, done) : undefined; if (pieces) return pieces;

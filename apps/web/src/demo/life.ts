@@ -66,7 +66,7 @@ export async function calendarLife(): Promise<Host> {
   await life.run({ do: 'connect', source: 'calendar', on: true });
   await life.take([{ id: 'calendar@1', at: at(THURSDAY), source: 'calendar', kind: 'events', body: { from: day('17T00:00'), to: day('31T00:00'), events: [
     ev('sync', 'Weekly call with the bank', '17T17:00', '17T17:45'), ev('school', 'School concert, Divya', '17T18:45', '17T19:15'), ev('hiring', 'Interview: designer', '18T11:00', '18T12:00'),
-    ev('dentist', 'Dentist', '18T17:30', '18T18:15'), ev('lunch', 'Lunch at Kiran’s', '20T12:30', '20T15:00'), { id: 'fair', title: 'Book fair', calendar: 'Meera', day: '2026-12-19', last: '2026-12-20' },
+    { ...ev('neighbours', 'Meeting of the neighbours', '19T16:00', '19T17:00'), open: true as const }, ev('dentist', 'Dentist', '18T17:30', '18T18:15'), ev('lunch', 'Lunch at Kiran’s', '20T12:30', '20T15:00'), { id: 'fair', title: 'Book fair', calendar: 'Meera', day: '2026-12-19', last: '2026-12-20' },
   ] } }], async () => null);
   return life;
 }

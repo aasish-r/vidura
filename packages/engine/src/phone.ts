@@ -3,7 +3,7 @@
 
 export type Bytes = Uint8Array<ArrayBuffer>;
 export interface Stretch { from: number; to: number }
-export type CalendarEvent = { id: string; title: string; place?: string; calendar: string } & ({ from: number; to: number } | { day: string; last: string });
+export type CalendarEvent = { id: string; title: string; place?: string; calendar: string; /** An invitation that nobody has answered. */ open?: true } & ({ from: number; to: number } | { day: string; last: string });
 export type What =
   | { source: 'reminder'; kind: 'answered'; body: { entry: string; about?: string; button: string } }
   | { source: 'share'; kind: 'text'; body: { text: string } }

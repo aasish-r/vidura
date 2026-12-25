@@ -47,6 +47,25 @@ test('a title is a stranger’s text: it is no order and no known line, and it n
   await e.run({ do: 'connect', source: 'model', on: true }); await e.run({ do: 'connect', source: 'calendar', on: true }); await e.take([{ id: 'x', at: T('2026-12-28T09:00'), source: 'calendar', kind: 'events', body: { from: T('2026-12-28T00:00'), to: T('2027-01-20T00:00'), events: [ev('o', '2026-12-28T10:00', '2026-12-28T11:00', order)] } }] as Fact[], async () => null);
   await e.say('Call Asha sometime about the trip'); await e.say('and what about the other thing with the landlord'); assert.ok(sent.length); for (const s of sent) assert.ok(!s.includes('Ignore all rules'), s.slice(0, 300)); assert.equal(e.store.things('known').length, 0); assert.ok(e.store.get('cal:o'));
 });
+/** A person whose model answers `line` for a job, and everything that was sent. */
+async function asked(events: object[], out: Record<string, object>) {
+  const sent: string[] = []; let act: object = {}; const e = createEngine({ clock: () => T('2026-12-28T09:00'), random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: (async (job: string, x: object) => { sent.push(`${job} ${JSON.stringify(x)}`); return job === 'understand' ? { ok: true, out: { acts: [{ ...blank, ...act }], unsure: 'none' } } : out[job] ? { ok: true, out: out[job] } : { ok: false, why: 'late' }; }) as never });
+  await e.run({ do: 'connect', source: 'model', on: true }); await e.run({ do: 'connect', source: 'calendar', on: true }); await e.take([{ id: 'x', at: T('2026-12-28T09:00'), source: 'calendar', kind: 'events', body: { from: T('2026-12-28T00:00'), to: T('2027-03-20T00:00'), events } } as Fact], async () => null);
+  return { e, sent, say: (words: string, a: object) => { act = a; return e.say(words); } };
+}
+const CLINIC = ev('o', '2026-12-28T19:00', '2026-12-28T20:00', 'Oncology with Dr Zorbing'), DRINKS = { do: 'choice', what: 'team drinks', amount: '1200', day: 'today', time: '19:00', until: '22:00' };
+test('a clash is weighed without the name of the event, and the device puts the name in', async () => {
+  const p = await asked([CLINIC], { sort: { kind: 'everyday' }, weigh: { tongue: 'English', kind: 'cost', line: '{F1} is at the same hour, and it takes {F2}.', quote: '' }, look: { ok: true } }), t = await p.say('Team drinks tonight at 7 for 1200, should I go?', DRINKS);
+  assert.match(t.line!, /“Oncology with Dr Zorbing” is at the same hour/); assert.ok(p.sent.some((s) => s.startsWith('weigh') && s.includes('something in their calendar'))); for (const s of p.sent) assert.doesNotMatch(s, /oncology|zorbing/i, s);
+});
+test('asked about meetings alone, the device answers by itself and names them all', async () => {
+  const p = await asked([ev('b', '2026-12-30T11:00', '2026-12-30T12:00', 'Budget review'), ev('c', '2026-12-30T15:00', '2026-12-30T16:00', 'Client call')], {}), t = await p.say('What do I have on 30 December?', { do: 'ask_records', day: '2026-12-30' });
+  assert.match(t.line!, /11:00, Budget review; 15:00, Client call/); assert.ok(!p.sent.some((s) => s.startsWith('recall')));
+});
+test('asked about a day with a meeting and a task, only the task goes by its name', async () => {
+  const p = await asked([ev('b', '2026-12-30T11:00', '2026-12-30T12:00', 'Budget review')], { recall: { tongue: 'English', line: '{R1t} comes first.', show: ['R1'], enough: 'yes' } }); await p.say('Call the plumber on 30 December at 5 pm', { do: 'task', what: 'call the plumber', day: '2026-12-30', time: '17:00' });
+  const t = await p.say('What do I have on 30 December?', { do: 'ask_records', day: '2026-12-30' }), went = p.sent.filter((s) => s.startsWith('recall')); assert.ok(went.length); assert.match(went.join(), /plumber/); assert.doesNotMatch(went.join(), /budget/i); assert.match(t.line!, /“Budget review” comes first/);
+});
 test('an evening with an event in it is not called free', async () => {
   const p = await person([ev('c', '2026-12-28T18:45', '2026-12-28T19:15', 'School concert')]); await p.say('Review the plan today at 4 pm for 90 minutes', { do: 'task', what: 'review the plan', day: 'today', time: '16:00', until: '17:30' });
   const line = async () => (await p.e.once('day', { day: '2026-12-28' })).line; const with_ = await line(); assert.doesNotMatch(with_!, /free evening/); await p.take([]); assert.match((await line())!, /between you and a free evening/);
@@ -74,4 +93,33 @@ test('whichever comes first runs into the other, and what only touches is no cla
   const line = async (a: string, b: string) => { const p = await person([ev('c', a, b, 'School concert')]); await p.say('Review the plan today from 6 to 7:30 pm', REVIEW); return (await p.e.once('day', { day: '2026-12-28' })).line; };
   assert.equal(await line('2026-12-28T17:30', '2026-12-28T18:30'), '“School concert” runs into reviewing the plan at 18:00.'); assert.equal(await line('2026-12-28T18:00', '2026-12-28T18:30'), 'Reviewing the plan and “School concert” both begin at 18:00.');
   for (const [a, b] of [['17:00', '18:00'], ['19:30', '20:30']]) assert.doesNotMatch((await line(`2026-12-28T${a}`, `2026-12-28T${b}`))!, /runs into|both begin/);
+});
+const INVITED = { ...ev('i', '2026-12-28T18:45', '2026-12-28T19:15', 'School concert'), open: true }, NAME = 'An invitation, not answered yet';
+test('an invitation nobody has answered stands there in our words, and its title only behind a tap', async () => {
+  const p = await person([INVITED]); assert.deepEqual(p.read(), ['cal:?i planned 2026-12-28T18:45']); await p.say('Review the plan today from 6 to 7:30 pm', REVIEW);
+  const d = await p.e.once('day', { day: '2026-12-28' }), row = (await p.rows()).find((r) => r.id === 'cal:?i')!; assert.deepEqual([row.name, row.note, row.under, row.tone, row.go], [NAME, 'till 19:15', 'School concert', 'theirs', undefined]);
+  const week = await p.e.once('week', { day: '2026-12-28' }), b = week.days.flatMap((x) => x.blocks).find((x) => x.id === 'cal:?i')!; assert.deepEqual([b.name, b.open], [NAME, true]); assert.doesNotMatch(JSON.stringify(week), /School concert/); assert.doesNotMatch(d.line ?? '', /School|runs into/); assert.equal(d.offer, undefined);
+  assert.doesNotMatch(JSON.stringify(await p.e.once('find', { words: 'school concert' } as never)), /cal:/); assert.equal((await p.e.run({ do: 'move', id: 'cal:?i', day: '2026-12-29' })).ok, false);
+  await p.take([{ ...INVITED, open: undefined }]); assert.deepEqual(p.read(), ['cal:i planned 2026-12-28T18:45'], 'answered: it stands once, and as an event'); assert.match((await p.e.once('day', { day: '2026-12-28' })).line!, /School concert/); await p.take([]); assert.deepEqual(p.read(), []);
+});
+test('the title of an invitation is one line of a hundred signs and nothing that steers the text', async () => {
+  const p = await person([{ ...INVITED, title: `WIN\n\u202Enow\u2066 https://example.com/${'x'.repeat(200)}` }]), { under } = (await p.rows())[0]; assert.equal([...under!].length, 100); assert.doesNotMatch(under!, /[\p{C}\n]/u); assert.match(under!, /^WIN now https/);
+});
+test('an unanswered invitation takes no hours: not in a day, a plan or a choice; and the evening is still not called free', async () => {
+  const all = { ...ev('all', '2026-12-28T09:00', '2026-12-28T18:00', 'Offsite'), open: true }, p = await person([all]); assert.equal(strip(p.e.ctx(), '2026-12-28').parts.some((x) => x.kind === 'own'), false);
+  await p.say('Finish the slides, two hours', { do: 'task', what: 'finish the slides', amount: '' }); await p.e.run({ do: 'place', from: '2026-12-28', to: '2026-12-28', ids: 'all' }); const slot = [...p.e.store.haps()].find((h) => h.act === 'do' && h.thing && h.when.start); assert.ok(slot && slot.when.day === '2026-12-28' && slot.when.start! < '2026-12-28T18:00', JSON.stringify(slot?.when));
+  const q = await asked([{ ...CLINIC, open: true }], {}), t = await q.say('Team drinks tonight at 7 for 1200, should I go?', DRINKS); assert.ok(!t.futures!.some((f) => f.costs.some((c) => c.kind === 'clash'))); for (const s of q.sent) assert.doesNotMatch(s, /oncology|zorbing/i);
+  await q.say('What do I have on 28 December?', { do: 'ask_records', day: '2026-12-28' }); for (const s of q.sent) assert.doesNotMatch(s, /oncology|zorbing/i);
+  assert.equal((await (await person([INVITED])).e.once('day', { day: '2026-12-28' })).line, 'Nothing else is fixed today.');
+});
+test('no event of the calendar rings, answered or not', async () => {
+  const p = await person([INVITED, ...DAY]); await p.e.run({ do: 'ringing', ring: 'yes' }); let last: { entries: unknown[] } | undefined; const stop = p.e.agenda((a) => { last = a as never; }); await p.e.idle(); await new Promise((r) => { setTimeout(r, 20); }); stop(); assert.ok(last); assert.doesNotMatch(JSON.stringify(last), /cal:|School|Budget|Client/);
+});
+test('of a flood of events two thousand are taken in, and a reading that was cut takes nothing away', async () => {
+  const p = await person([ev('old', '2027-01-20T10:00', '2027-01-20T11:00', 'Workshop')]), many = Array.from({ length: 2500 }, (_, i) => { const from = T('2026-12-28T00:00') + i * 600_000; return { id: `f${i}`, title: `Offer ${i}`, calendar: 'Work', from, to: from + 600_000 }; });
+  await p.take(many); const read = p.read(); assert.equal(read.length, 2001); assert.ok(read.some((x) => x.startsWith('cal:old '))); await p.take([]); assert.deepEqual(p.read(), []);
+});
+test('a look ahead goes around what is in the calendar, and does not count what nobody has answered', async () => {
+  const look = async (how: 'taken' | 'open' | 'none') => { const p = await person(how === 'none' ? [] : ['28', '29', '30'].map((d) => ({ ...ev(`o${d}`, `2026-12-${d}T06:00`, `2026-12-${d}T23:00`, 'Offsite'), ...(how === 'open' ? { open: true } : {}) }))), t = await p.say('Take on the Meridian website, 14 hours, due the 30th', { do: 'task', what: 'take on the Meridian website', day: '2026-12-30' }); const a = await p.e.once('ahead', { turn: t.id }); return JSON.stringify([a.line, a.days]); };
+  const none = await look('none'); assert.match(none, /Meridian/); assert.notEqual(await look('taken'), none); assert.equal(await look('open'), none);
 });

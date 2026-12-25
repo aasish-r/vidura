@@ -25,6 +25,25 @@ function Hours({ h, send }: { h: NonNullable<AheadOut['hours']>; send: (key: str
   );
 }
 
+/** Nobody has said when they work. What was taken for it is said, and one tap makes it theirs or opens the days and the hours. */
+function Asks({ a, send }: { a: NonNullable<AheadOut['asks']>; send: (key: string) => Promise<boolean> }) {
+  const open = useSignal(false), days = useSignal(a.days.filter((d) => d.on).map((d) => d.n)), from = useRef<HTMLInputElement>(null), to = useRef<HTMLInputElement>(null);
+  const put = (e: Event) => { e.preventDefault(); void send(`works:${[...days.value].sort().join('.')}@${from.current!.value}-${to.current!.value}`); };
+  return (
+    <div class="look-asks">
+      <p>{a.text}</p>
+      <div class="pair"><Button small onClick={() => void send(a.yes.key)}>{a.yes.label}</Button><Button small aria-expanded={open.value} onClick={() => { open.value = !open.value; }}>{a.change}</Button></div>
+      {open.value && (
+        <form onSubmit={put}>
+          <fieldset class="look-week"><legend>{a.daysName}</legend>{a.days.map((d) => { const on = days.value.includes(d.n); return <button key={d.n} type="button" aria-pressed={on} onClick={() => { days.value = on ? days.value.filter((n) => n !== d.n) : [...days.value, d.n]; }}>{d.label}</button>; })}</fieldset>
+          <div class="look-times"><label class="field"><span>{a.from.label}</span><input ref={from} type="time" required defaultValue={a.from.value} /></label><label class="field"><span>{a.to.label}</span><input ref={to} type="time" required defaultValue={a.to.value} /></label></div>
+          <Button small type="submit" onClick={() => { /* the form sends it */ }}>{a.set}</Button>
+        </form>
+      )}
+    </div>
+  );
+}
+
 /** `own`: it stands under the sentence that opened it. Under a later one, which has a line of its own, this is no second heading of the page. */
 export function LookAhead({ turn, own }: { turn: string; own: boolean }) {
   const v = useView('ahead', { turn }), refused = useRefused(), said = useRef(''), box = useRef<HTMLDivElement>(null);
@@ -37,6 +56,8 @@ export function LookAhead({ turn, own }: { turn: string; own: boolean }) {
     <div class="look-ahead" lang={v.lang}>
       <p class="look-head"><strong>{v.title}</strong><span>{v.status}</span></p>
       <Voice heading={own}>{v.line}</Voice>
+      {v.asks && !v.kept && <Asks a={v.asks} send={send} />}
+      {v.works && !v.kept && <div class="look-asks told"><p>{v.works.text}</p><Undo key={v.works.change} change={v.works.change} look="text" /></div>}
       {!v.kept && <Segmented name={v.ways.name} options={v.ways.options} value={v.ways.value} onPick={(k) => void send(k)} />}
       {v.days.rows.length > 0 && (
         <div class="look-days">

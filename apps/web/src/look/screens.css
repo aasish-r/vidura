@@ -197,6 +197,15 @@ main > .card { margin-top: 16px; }
 .look-head span { color: var(--ink-2); }
 .look-ahead > .voice { padding: 0 4px; min-height: 3lh; }
 .look-ahead .segmented span { padding: 4px 8px; text-align: center; font-weight: 600; }
+.look-asks { background: var(--surface); border-radius: var(--radius-card); padding: 12px 14px; display: grid; gap: 10px; font: var(--type-second); }
+.look-asks.told { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; padding-block: 4px; }
+.look-asks form { display: grid; gap: 12px; }
+.look-week { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.look-week legend, .look-times .field span { font: var(--type-label); color: var(--ink-2); padding: 0 0 4px; }
+.look-week button { min-height: 44px; padding: 0; border: 1px solid var(--edge-button); border-radius: 12px; background: var(--surface); color: var(--ink-2); font: var(--type-meta); text-align: center; }
+.look-week [aria-pressed='true'] { border: 2px solid var(--plan); color: var(--ink); font-weight: 600; }
+.look-times { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.see-fit { padding-top: 12px; }
 .look-days { background: var(--surface); border-radius: var(--radius-card); padding: 14px 12px; }
 .look-days ol { display: grid; gap: 4px; }
 .look-row { display: grid; grid-template-columns: minmax(46px, max-content) minmax(0, 1fr) minmax(0, 1fr); column-gap: 8px; align-items: center; font: var(--type-meta); }
@@ -222,7 +231,7 @@ main > .card { margin-top: 16px; }
 .look-changes b { font-weight: 600; color: var(--ink); }
 .look-hours { border-top: 1px solid var(--rule); padding-block: 9px 4px; font: var(--type-second); color: var(--ink-2); }
 .look-hours .inline { border: 0; background: none; padding: 0; min-height: 44px; margin-block: -12px; font: inherit; color: var(--ink); text-decoration: underline; }
-.look-hours form { display: flex; align-items: end; gap: 8px; padding: 4px 0 10px; }
+.look-hours form { display: flex; align-items: end; gap: 8px; padding: 14px 0 10px; }
 .look-hours .field { flex: 1; }
 .look-changes > .second { padding-top: 6px; }
 .look-do, .look-chips { display: grid; gap: 8px; }
@@ -234,6 +243,8 @@ main > .card { margin-top: 16px; }
 .look-kept { min-height: 48px; border-radius: 24px; background: var(--plan); color: var(--on-attention-fill); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; padding: 0 8px 0 20px; font: var(--type-body); }
 .look-kept .button { color: inherit; min-height: 44px; font-weight: 600; text-decoration: underline; }
 .look-kept .refused { color: inherit; }
+[data-text='large'] .look-week { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+[data-text='large'] .look-times { grid-template-columns: minmax(0, 1fr); }
 [data-text='large'] .look-chips { grid-template-columns: minmax(0, 1fr); }
 [data-text='large'] .look-row, [data-text='large'] .look-days ol { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 [data-text='large'] .look-row > :nth-child(1 of :not(.hidden)) { grid-column: 1 / -1; }

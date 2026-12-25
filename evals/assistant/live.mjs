@@ -45,7 +45,7 @@ export function recorder(set) {
   const write = (m) => { fs.mkdirSync(at('recorded/'), { recursive: true }); fs.writeFileSync(file, `${[...m.values()].map((r) => JSON.stringify(r)).join('\n')}\n`); };
   return {
     stats, exists: saved.size > 0,
-    recorded: async (job, input) => { const r = saved.get(key(body(job, input))); if (!r) { stats.stale++; return { ok: false, why: 'broken' }; } return r.out === null ? { ok: false, why: 'refused' } : { ok: true, out: r.out }; },
+    recorded: async (job, input) => { const r = saved.get(key(body(job, input))); if (!r) { stats.stale++; return { ok: false, why: 'broken', stale: true }; } return r.out === null ? { ok: false, why: 'refused' } : { ok: true, out: r.out }; },
     /** With `keep`, an answer that is saved for exactly this request is used again, so only the stale ones are paid for. */
     live(limit, keep = false, other = undefined) {
       let client; const max = Math.min(CEILING, dollars() + limit), warm = new Map();

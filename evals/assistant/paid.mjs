@@ -11,7 +11,7 @@ const tokens = (l) => (/^(?:ask\.mjs|second\.mjs|\.\.\/guard\/score\.mjs|\.\.\/p
 const lines = fs.readFileSync(at('paid.txt'), 'utf8').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#')); let sum = 0;
 for (const l of lines) {
   const some = tokens(l), cap = some ? [some[0], some[1] / 100_000] : /--max-dollars (\d?\.\d+|\d)(?: |$)/.exec(l);
-  if (!/^(run\.mjs|spoken\.mjs|ask\.mjs|second\.mjs|warm\.mjs|\.\.\/guard\/score\.mjs|\.\.\/personas\/play\.mjs|\.\.\/reader\/run\.mjs)( --?[a-z-]+( [A-Za-z0-9.,-]+)?)*$/.test(l) || !cap) { console.error(`Not a line for this file: ${bare(l)}`); process.exit(2); }
+  if (!/^(run\.mjs|spoken\.mjs|ask\.mjs|second\.mjs|warm\.mjs|\.\.\/guard\/score\.mjs|\.\.\/care\/score\.mjs|\.\.\/personas\/play\.mjs|\.\.\/reader\/run\.mjs)( --?[a-z-]+( [A-Za-z0-9.,-]+)?)*$/.test(l) || !cap) { console.error(`Not a line for this file: ${bare(l)}`); process.exit(2); }
   sum += +cap[1];
 }
 if (sum > MOST) { console.error('These lines together are above the cap of one push.'); process.exit(2); }

@@ -40,6 +40,8 @@ jobs:
       - if: ${{ !cancelled() }}
         run: node evals/assistant/perfect.mjs --min 0.99 --lost 0
       - if: ${{ !cancelled() }}
+        run: node --test evals/assistant/test/stale.test.mjs   # a set that judges nothing is never green
+      - if: ${{ !cancelled() }}
         run: node --test evals/assistant/test/exam.test.mjs   # the scale that other models are weighed on
       - if: ${{ !cancelled() }}
         run: node --test evals/reader/test/exam.test.mjs

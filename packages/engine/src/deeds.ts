@@ -1,6 +1,6 @@
 // What a sentence becomes. A deed is already checked: every amount, day and person in it is settled, so here is only filing.
 // All deeds of one sentence are laid on one draft and written as one change, so that one Undo takes them all back.
-import { addDays, balance, canon, type Clock, type Day, dayNo, days as daysOf, doseName, dow, type Effect, fold, type Happening, type Id, isDose, isThing, mins, pick, planWeek, type Rec, type Rule, ruleOf, sameDose, sideOf, type Thing, wall, type Window, goesBy } from '@vidura/core';
+import { addDays, balance, beforeHour, canon, type Clock, type Day, dayNo, days as daysOf, doseName, dow, type Effect, fold, type Happening, type Id, isDose, isThing, mins, pick, planWeek, type Rec, type Rule, ruleOf, sameDose, sideOf, spotOf, type Thing, wall, type Window, goesBy } from '@vidura/core';
 import { type Deed, medicineIn, parseAmount, type When, type Who, whoseIs } from '@vidura/assistant';
 import { balanceOf, Draft, lastTime, moves, owedBy, sharedOut, sort, UNSORTED } from '@vidura/money';
 import type { Go } from './api.ts';
@@ -211,8 +211,14 @@ class Filing {
     const w = x.when, who = this.person(x.who), base = { parent: this.parent(), ...(who ? { about: who } : {}) };
     const does = x.money ? { does: this.legs(x, x.money.minor, x.money.currency) } : {};
     if (x.repeat) { this.again(this.thing('rhythm', upper(x.what), { ...base, ...does, ...(x.note ? { text: x.note } : {}), give: 'move', rule: this.rule(x) }), x); return; }
-    const minutes = this.minutes(w), t = this.thing('task', upper(x.what), { ...base, ...does, ...this.limits(w), state: 'open', minutes: minutes ?? GUESSED_MINUTES, ...(minutes ? {} : { guessed: ['minutes'] }) }); this.put(t);
-    if (w.day) this.put(this.hap({ id: `plan:${t.id}`, thing: t.id, state: 'planned', when: { day: w.day, ...(w.at ? { start: wall(w.day, w.at), minutes: t.minutes } : {}) } }));
+    const minutes = this.minutes(w), t = this.thing('task', upper(x.what), { ...base, ...does, ...this.limits(w), state: 'open', minutes: minutes ?? GUESSED_MINUTES, ...(minutes && !x.byPlace?.guessed ? {} : { guessed: [...(minutes ? [] : ['minutes']), ...(x.byPlace?.guessed ? ['at'] : [])] }) }); this.put(t);
+    if (w.day) this.put(this.hap({ id: `plan:${t.id}`, thing: t.id, state: 'planned', when: { day: w.day, ...(w.at ? { start: wall(w.day, w.at), minutes: t.minutes } : {}) }, ...this.byPlace(x) }));
+  }
+  /** The place that may bring it forward. It is made once and found again. Only the phone it was said on rings it; said on a page, any phone does. */
+  private byPlace(x: Deed): Partial<Happening> {
+    const p = x.byPlace, { c } = this; if (!p || !x.when.at) return {}; let t = (p.id ? c.s.find(p.id) : undefined) ?? ((all) => all.find((x) => !!spotOf(x)) ?? all[0])([...c.s.things('place')].filter((x) => x.name === p.name));
+    if (!t || t.role !== 'place') { t = this.thing('place', p.name, p.asks ? { asked: 1 } : {}); this.put(t); } else if (p.asks && !spotOf(t)) this.change([{ ...t, asked: (t.asked ?? 0) + 1 }]);
+    return { byPlace: { place: t.id, on: p.on, from: beforeHour(p.from ?? c.now, wall(x.when.day ?? c.today, x.when.at), !!p.from), ...(c.place.kind === 'phone' ? { phone: c.s.device } : {}) } };
   }
   /** Something to take: a line that counts the doses, and the hours it is due. It has its own answer to "did I take it?", and clearing a day never clears it.
    *  One evening's tablet is the same thing for one day, so that it too rings twice and shows no name. */
@@ -305,7 +311,7 @@ class Filing {
     if (t?.role === 'rhythm' && t.rule && (x.repeat || (!w.day && w.at))) { this.put({ ...t, rule: { ...t.rule, ...(x.repeat ? this.rule(x) : {}), ...(w.at ? { at: w.at } : {}), minutes: this.minutes(w) ?? t.rule.minutes } as Rule }); return; }   // "my run to seven": the rule itself
     const what = h ?? (x.turns?.length === 1 ? happening(c, x.turns[0]) : undefined) ?? (t?.role === 'rhythm' ? this.turnOf(t, undefined, 0) : undefined), id = what?.id ?? x.id, now = what ?? (t && this.planOf(t.id)), at = w.at ?? (w.part && now?.when.start ? PARTS[w.part].from : undefined), day = w.day ?? (w.at || w.part ? now?.when.day ?? c.today : undefined);
     if (x.repeat && !(t?.role === 'rhythm') && (t?.role === 'task' || (now && !now.thing))) { this.often({ ...x, what: '' }, t, now); return; }
-    if (day) { this.change(moved(c, id, day, at)); return; }
+    if (day) { const by = this.byPlace(x); this.change(moved(c, id, day, at).map((r) => ('when' in r ? { ...r, ...by } : r)) as Next[]); return; }
     // "Next week", with no day: it waits without one until then.
     const owner = t ?? c.s.find(what?.thing), wait = this.limits(w); if (!owner || owner.role !== 'task' || !Object.keys(wait).length) return;
     this.change([...(now ? moved(c, owner.id, null) : []), { ...owner, ...wait, needs: { ...owner.needs, ...wait.needs } }]);

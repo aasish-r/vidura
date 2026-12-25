@@ -2,7 +2,7 @@
 // The records are written here as they lie in a vault, and never by a sentence: the roads that made them are gone, and the records are not.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Happening, Rec, Thing } from '@vidura/core';
+import { balance, type Happening, type Rec, type Thing } from '@vidura/core';
 import { createEngine, type Host } from '../src/host.ts';
 import { nodeSql } from './node-sql.ts';
 
@@ -63,4 +63,16 @@ test('a sentence that was said in danger is kept and in no search, as before (hu
 test('it is handed out: every old entry is in both files of "Give me everything"', async () => {
   const { e } = device(true), page = await text(e, 'page'), data = JSON.parse(await text(e, 'data')) as { records: { id: string }[] }, ids = new Set(data.records.map((r) => r.id));
   for (const o of OLD) assert.ok(page.includes(o.word), `${o.kind} on the page`); assert.deepEqual(IDS.filter((id) => !ids.has(id)), []); assert.ok(FILES.every((id) => ids.has(id)));
+});
+test('a balance on record knows what was told before it, and nothing that came after', () => {
+  const at = (id: string, day: string, start: string, more: Partial<Happening>): Happening => hap(id, id, { when: { day, start: `${day}T${start}` }, ...more }), of = (...recs: Rec[]) => { const { e } = device(false), me = e.ctx().w.me; e.change(() => e.store.commit(me, [...UNDER.filter((r) => r.id === 'account' || r.id === 'food'), at('r', D, '10:00', { act: 'reading', effects: reads('account', 5_000_000, INR) }), ...recs].map((r) => ({ ...r, by: me })))); return balance(e.store, e.store.thing('account'), '2026-12-25'); };
+  assert.equal(of(at('l', D, '11:30', { effects: pays('account', 'food', 40_000) })), 4_960_000, 'after it'); assert.equal(of(at('l', D, '09:00', { effects: pays('account', 'food', 40_000) })), 5_000_000, 'before it'); assert.equal(of(at('l', '2026-12-11', '08:00', { effects: pays('account', 'food', 40_000) })), 4_960_000, 'the next day');
+  // Told one after the other, without an hour of its own: after a balance of ten o'clock it counts, and one of the end of the day holds the whole day.
+  const told = (start: string) => { const { e } = device(false), me = e.ctx().w.me, put = (...recs: Rec[]) => e.store.commit(me, recs.map((r) => ({ ...r, by: me }))); put(...UNDER.filter((r) => r.id === 'account' || r.id === 'food'), at('r', D, start, { act: 'reading', effects: reads('account', 5_000_000, INR) })); put(hap('l', 'l', { effects: pays('account', 'food', 40_000) })); return balance(e.store, e.store.thing('account'), '2026-12-25'); };
+  assert.deepEqual([told('10:00'), told('23:59')], [4_960_000, 5_000_000]);
+});
+test('an old goal that was changed by hand after its sentence was taken back stays when the last deposit goes (#63)', async () => {
+  const { e } = device(false), me = e.ctx().w.me, said = (id: string) => hap(id, id, { act: 'said', by: me }), goal: Thing = { ...thing('bike', 'goal', 'Bike'), by: me, from: [{ id: 'one', as: 'said' }] };
+  const one = e.store.commit(me, [said('one'), goal], { from: 'one' }), two = e.store.commit(me, [said('two'), { ...thing('put', 'rhythm', 'Bike', { serves: 'bike', rule: { freq: 'month', monthDay: 17, from: D } }), by: me, from: [{ id: 'two', as: 'said' }] }], { from: 'two' });
+  await e.run({ do: 'undo', change: one.at }); assert.ok(e.store.find('bike'), 'the deposit still needs it'); assert.ok((await e.run({ do: 'edit', id: 'bike', set: { due: { day: '2027-05-31' } } })).ok); await e.run({ do: 'undo', change: two.at }); assert.equal(e.store.find('bike')?.due?.day, '2027-05-31'); assert.equal(e.store.find('put'), undefined);
 });

@@ -37,6 +37,11 @@ test('after an update every search finds everything at once, and the index is ma
   let drawn = false; const stop = e.watch('day', { day: '2026-12-17' }, () => { assert.equal(kept(sql, 'remade'), undefined, 'the page came first'); drawn = true; }); for (let i = 0; i < 100 && !current(sql); i++) await wait(30);
   assert.ok(drawn && current(sql)); assert.equal(kept(sql, 'remade'), undefined); assert.deepEqual(indexed(sql, fold('Kiran')).filter((x) => x.startsWith('zk')), ALL6); assert.deepEqual(await found(e, 'కిరణ్'), ALL6); whole(sql); stop(); e.stop();
 });
+test('a search over the name of a shop finds all of it while the index is not made', async () => {
+  const sql = old(), pay = (id: string): Rec => ({ id, act: 'do', state: 'done', text: 'Zepto', by: 'meera', via: 'said', when: { day: '2026-12-12' }, effects: [] });
+  const life = load(sql, () => NOW * 60_000, () => 'aaaa'); life.store.commit('meera', [pay('z1'), pay('z2')]); save(sql, life); remaking(sql, () => life.store).next();   // the old index is gone, and nothing is in the new one
+  const e = createEngine({ ...o, sql }), ids = (await e.once('find', { words: 'Zepto' })).groups.flatMap((g) => g.rows.map((r) => r.id)); assert.deepEqual(ids.sort(), ['z1', 'z2']); e.stop();
+});
 test('it is made in pieces, a stop loses one of them, and what is saved, taken away or forgotten meanwhile is right in the end', () => {
   const file = join(dir, 'pieces.db'), sql = old(file, 900), life = load(sql, () => NOW * 60_000, () => 'aaaa'), written: number[] = [], real = sql.transaction.bind(sql); sql.transaction = (all) => { written.push(all.length); real(all); };
   const g = remaking(sql, () => life.store); g.next(); assert.equal(indexed(sql, fold('giraffe')).length, 0); g.next(); const some = indexed(sql, fold('giraffe')).length; assert.ok(some > 0 && some < 900, `${some}`);

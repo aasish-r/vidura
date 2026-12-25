@@ -2,6 +2,39 @@
 
 Neutral by rule: no open weakness is described here.
 
+## Round 17 · 25 December 2026
+
+**Commit:** `main` db5f1ab6. From this round on `main` is what is looked at. It holds round 16's `build/step9` 1bb7e48d and 477 commits more.
+
+**Open findings:** critical 0 · high 6 · medium 12 · low 10. Two are new this round, one high and one medium, and one high was filed by a team since round 16. Eleven entries were closed, because their mends are in `main` and hold. Some more entries have no weight and are not counted. Details went to the owner. **Because of the high and medium ones, no invite may go out yet.**
+
+**Looked at closely**
+- Every open entry whose mend is said to be in `main`, and some whose mend had come in without a word: the old attack again, then a way round it.
+- What is new in what may be sent to a model, with some eighty sentences in about twenty languages.
+- Area 6: three papers made to be slow, through a whole engine with a real second thread, closed and opened again.
+- What a device may do that came in with a key on paper that nobody confirmed.
+- What is said by somebody in danger: some seventy sentences, each with several made-up readers.
+
+**Held when tried**
+- No paper kept the engine silent for longer than 0.6 seconds, and none was read again at the next start.
+- A sentence that waits for the person's answer stood in no view that was asked, in no request and not in the saved page.
+- A guest cannot forget the vault for everybody, neither in the app nor at the server.
+- The project's own tests that I ran: 494 of the assistant, 541 of the records, keys, syncing, papers and the phone, 267 of the servers in Cloudflare's runtime, and 1,689 of the engine with one skipped, all green. Types and the lists of lines are green.
+- No package has a known weakness.
+
+**Read and not run**
+- Hours that ring in a closed browser, which are switched off. What changed in the Android app, in the workflows and in the settings that this machine may see.
+- `build/early`, the switch for what is not open to everybody: the server's side only.
+
+**Not looked at**
+- Sign in with Google, bank mail and files in a bucket beyond the project's own tests: they are not in `main`.
+- Area 7, sharing: it is not in the first release.
+- Most of the 477 commits were not read line by line. The planted faults and the browser tests were not run.
+- No browser, no phone, no emulator, no live service, no real model.
+- GitHub's environments, secrets, rights of Actions and the results of its code scan: this machine may not see them.
+
+**Next:** the open mends as soon as they are in `main`. Then the join of the stricter syncing, sign in with Google, mail, and the app on an emulator.
+
 ## Round 16 · 25 December 2026
 
 **Commits:** `trial/next` b28c0db2, the same as in round 15. One answer on the private board was new, and it speaks of `build/step9`, so that branch was looked at too: 1bb7e48d, 487 commits further. It holds all of `trial/next`.

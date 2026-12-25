@@ -16,6 +16,12 @@ fieldset.forget { padding: 0; }
 .long { white-space: pre-line; font: var(--type-card); font-weight: 400; line-height: 1.5; }
 .files { display: flex; flex-wrap: wrap; gap: 8px; }
 .file-chip { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--edge-button); border-radius: var(--radius-band); background: var(--canvas); font: var(--type-second); overflow-wrap: anywhere; min-width: 0; }
+.file-open { display: grid; gap: 4px; min-width: 0; max-width: 100%; }
+.file-open .file-chip { padding: 0 4px 0 14px; justify-content: space-between; }
+.file-name { display: flex; align-items: center; gap: 8px; min-height: 44px; min-width: 0; flex: 1; padding: 8px 0; border: 0; background: none; font: inherit; color: inherit; text-align: start; overflow-wrap: anywhere; }
+.file-name .icon { flex: none; }
+.file-open.plain { padding: 6px 0; } .file-open.plain .file-chip { border: 0; padding: 0; background: none; font: var(--type-body); }
+.file-open img { max-width: 100%; height: auto; border-radius: var(--radius-band); }
 .link-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; }
 .link-card .label, .link-card b { display: block; }
 .link-card b { font: var(--type-body-strong); }

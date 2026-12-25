@@ -4,7 +4,8 @@ import type { Go, Out } from '@vidura/engine';
 import { COPY } from '../../copy.ts';
 import { run, useView } from '../../engine.ts';
 import { BackBar, Page, SubWords, TopBar } from '../../parts/frame.tsx';
-import { Chevron, FileIcon, PlusIcon } from '../../parts/icons.tsx';
+import { FileChip } from '../../parts/file.tsx';
+import { Chevron, PlusIcon } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
 import { Rewrite, useRewrite } from '../../parts/rewrite.tsx';
 import { ListRow, Rows } from '../../parts/rows.tsx';
@@ -63,7 +64,7 @@ const Written = ({ v, changed }: { v: Note; changed?: true }) => (
   <article class="card note-page">
     {changed ? <h2 dir="auto">{v.title}</h2> : <h1 tabIndex={-1} data-lead dir="auto">{v.title}</h1>}
     {v.text?.split(/\n{2,}/).map((p) => <p key={p} class="long" dir="auto">{p}</p>)}
-    {v.files.length > 0 && <ul role="list" class="files">{v.files.map((f) => <li key={f.id} class="file-chip"><FileIcon />{f.name}</li>)}</ul>}
+    {v.files.length > 0 && <ul role="list" class="files">{v.files.map((f) => <li key={f.id}><FileChip of={f} /></li>)}</ul>}
   </article>
 );
 

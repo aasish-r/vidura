@@ -39,7 +39,7 @@ export interface Row {
   time?: { from: Clock; to?: Clock };
   lead?: Text;                                                   // a day in front, where a clock would stand: 2 May
   dose?: true;                                                   // it says something about a medicine, so its words are drawn as plainly as any on the page
-  opens?: true;                                                  // a file: a tap opens it (`open`), and `where` says where its bytes lie
+  opens?: string;                                                // a file, and what kind: a tap opens it (`open`), and `where` says where its bytes lie
   where?: Text;
   strong?: true;                                                 // the one that matters most. One a day at most
 }

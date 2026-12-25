@@ -57,6 +57,7 @@ export const COPY = {
   }, whatWent: 'What went, and when',
   makers: { next: 'What goes next', went: 'What went to the people who make Vidura', all: 'Read the questions', wish: 'It is a wish: something Vidura cannot do', look: 'Show me what goes', thisGoes: 'This is all that goes, with the month, whether it is a wish and your first line this month, and where you use Vidura. Read it: I do not recognise every name. Change it as you like.', send: 'Send it', leave: 'Leave it' },
   always: 'Always with Vidura', records: 'Your records', privacy: 'Privacy, in plain words',
+  file: { save: 'Save', fetching: 'Fetching it.' },
   savePage: 'Save the page to read', saveData: 'Save the file for programs', saved: 'Saved with your downloads.', savedThere: 'Saved where you chose.', noRoom: 'There is no room for it there. Nothing was saved.', notSaved: 'That did not finish, and nothing was saved. Try again.', 
   makingFile: 'Making the file.', savingNow: 'Saving.', savingSoFar: (done: number, all: number) => `Saving. ${done} of ${all} MB.`, stopSaving: 'Stop', savingStopped: 'Stopped. Nothing was saved.',
   savedHalf: 'It did not get there, and part of a file may be left in that place. Take it away before you try again.',

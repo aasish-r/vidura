@@ -1903,6 +1903,7 @@ const BREAKS = [
   ["what was taken back goes at once, and its Undo brings an empty name", 'packages/engine/src/files.ts', "- (UNDO_DAYS + 1) * DAY", "+ DAY", 'files', "it goes everywhere"],
   ["a file that was taken back is sent all the same", 'packages/engine/src/files.ts', "if (!t || t.gone || t.cloud) return false;", "if (!t || t.cloud) return false;", 'files', "does not go"],
   ["a damaged part stays where it is when the file is sent again", 'packages/engine/src/files.ts', "if (!await v.fileDrop([t.id])) return false; const { sent: _", "const { sent: _", 'files', "has it sends it again"],
+  ["a server that does not answer is asked again and again", 'packages/engine/src/files.ts', "else if (got === 'offline') later(); else", "else", 'files', "not asked again and again"],
   ["no answer is taken for a missing part", 'packages/engine/src/files.ts', "if (typeof got === 'string') return L.files.offline;", "if (typeof got === 'string') { say(id, undefined); return L.files.offline; }", 'files', "cannot be reached now"],
   ["a file that lies elsewhere is left out of Give me everything without a word", 'packages/engine/src/book.ts', "if (!b || b.length > room)", "if (!b) continue; if (b.length > room)", 'files', "names one that did not come"],
 ];

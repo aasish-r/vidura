@@ -18,6 +18,8 @@ const BREAKS = [
   ['a half-written sentence is not kept', 'src/say/draft.ts', 'return keep(HERE, text ?', 'return Promise.resolve(void text ?', 'half-written sentence'],
   ['an example nobody touched comes back as a half sentence', 'src/say/draft.ts', 'const own = half.own ?? half.text,', 'const own = half.text,', 'an example that was tapped'],
   ['the open hour of a medicine is not on the day', 'src/screens/day/day.tsx', '{v.asks && <Asks asks={v.asks} />}', '', 'the question stands on the day'],
+  ['a file that could hold a program is shown on our own page', 'src/save.ts', "'image/webp', 'image/gif']", "'image/webp', 'image/gif', 'image/svg+xml']", 'could hold a program'],
+  ['nobody sees where a file lies', 'src/parts/file.tsx', '{(busy.value || of.where) &&', '{busy.value &&', 'says that it is on this device only'],
   ['a ring that cannot be read shows nothing, and the browser takes its leave back', 'src/sw.ts', "n.title || 'Vidura'", 'n.title!', 'a ring is shown as it was written'],
   ['a tap on a ring opens any address that stands in it', 'src/sw.ts', '&& to.startsWith(home.href) ? to', '? to', 'a ring is shown as it was written'],
   ['nothing can ring, and nobody says so', 'src/phone.ts', "silent.value = !shell ? 'cannot' : ring === 'no' || ring === 'cannot' ? ring : undefined;", 'silent.value = undefined;', 'notifications are off'],

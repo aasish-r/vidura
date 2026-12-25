@@ -18,6 +18,7 @@ const open: { stop(): void }[] = []; after(() => { for (const e of open) e.stop(
 const alike = (a: Uint8Array | undefined, b: Uint8Array) => { assert.ok(a && Buffer.from(a).equals(Buffer.from(b)), `not the same: ${a?.length} and ${b.length}`); };
 const pause = (n: number) => new Promise((r) => { setTimeout(r, n); });
 class Town {
+  constructor() { town = this; }
   now = Date.UTC(2026, 11, 17, 6); server = new MemoryServer(() => this.now); m = meeting(); calls: string[] = [];
   /** Asked before a call goes out, by the name of the device. Throwing `Offline` cuts it. */
   before: (who: string, call: string) => void | Promise<void> = () => {};
@@ -33,7 +34,7 @@ class Town {
 type Dev = Awaited<ReturnType<Town['device']>>;
 /** Until nothing moves any more: rounds, and what the files do beside them. */
 const quiet = async (...ds: Dev[]) => { for (let i = 0; i < 4; i++) for (const d of ds) { await d.v.go().catch(() => {}); await d.e.idle(); await pause(8); } };
-const until = async (what: () => unknown, why: string, ...ds: Dev[]) => { for (let i = 0; i < 60; i++) { if (await what()) return; await quiet(...ds); } assert.fail(why); };
+const until = async (what: () => unknown, why: string, ...ds: Dev[]) => { for (let i = 0; i < 60; i++) { if (await what()) return; town!.now += 5000; await quiet(...ds); } assert.fail(why); }; let town: Town | undefined;
 async function pair(o: { room?: number } = {}) {
   const t = new Town(), a = await t.device('a', o), b = await t.device('b', o); await a.v.account.begin(t.server.invite()); await a.v.go(); await a.v.account.newPaper(); await a.v.account.wroteDown();
   const secret = newLinkSecret(), [old, fresh] = await Promise.all([a.v.account.linkOther(secret), b.v.account.linkHere(secret)]); await Promise.all([old.letIn(), fresh.come()]); await quiet(a, b); return { t, a, b };
@@ -63,6 +64,9 @@ test('it goes on where it stopped: without a connection, and after the app was c
 test('without a connection it says so, and a file that is elsewhere says that it cannot be reached now', async () => {
   const { t, a, b } = await pair(), first = await hand(a, page(3000)); await until(() => cloud(b, first.id), 'the first', a, b); t.before = () => { throw new Offline('cut'); }; await quiet(a, b);
   const { id } = await hand(a, page(4000, 7), 'second.png'); await quiet(a); assert.equal(await where(a, id), L.files.waiting); assert.equal((await take(b, first.id)).line, L.files.offline); assert.ok(cloud(b, first.id), 'no answer is no missing part');
+});
+test('a server that does not answer is not asked again and again', async () => {
+  const { t, a } = await pair(); let n = 0; t.before = (_, call) => { if (call === 'filePut') { n++; throw new Offline('cut'); } }; await hand(a, page(2000)); for (let i = 0; i < 30; i++) { t.now += 1000; await quiet(a); } assert.ok(n >= 3 && n <= 6, `${n} in half a minute`);
 });
 test('no room: it is said, it stays here, and it goes once there is room', async () => {
   const t = new Town(), a = await t.device('a'); await a.v.account.begin(t.server.invite()); await quiet(a); const { id } = await hand(a, page(6 * PART)); await until(async () => await where(a, id) === L.files.lone, 'it says why', a); assert.ok(has(a, id)); assert.equal(cloud(a, id), false);

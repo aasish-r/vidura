@@ -37,7 +37,7 @@ const valueRow = (c: Ctx, h: Value): Row => { const line = h.effects[0]?.thing, 
 export function reportPage(c: Ctx, paper: Thing) {
   const all = valuesOf(c, paper.id), h = all[0], who = whoseIt(c, paper); if (!h) return undefined;
   const rows = all.map((x) => ({ x, row: valueRow(c, x) })).sort((a, b) => Number(!!b.x.lab.crit) - Number(!!a.x.lab.crit)).map((x) => x.row), crit = all.some((x) => x.lab.crit);
-  return { title: who ? P.lab.of(who) : P.lab.paper, parent: { name: P.healthRecord, go: { to: 'health' as const } }, text: [crit ? P.lab.call : '', `${upper(long(c, h.when.day))}${h.lab.dated ? P.lab.dayOfReport : ''}. ${P.lab.values(all.length)}. ${P.lab.printedRange}`].filter(Boolean).join(' '), list: [], values: rows, open: { id: paper.id, name: P.lab.open, ...whereIs(c, paper) } };
+  return { title: who ? P.lab.of(who) : P.lab.paper, parent: { name: P.healthRecord, go: { to: 'health' as const } }, text: [crit ? P.lab.call : '', `${upper(long(c, h.when.day))}${h.lab.dated ? P.lab.dayOfReport : ''}. ${P.lab.values(all.length)}. ${P.lab.printedRange}`].filter(Boolean).join(' '), list: [], values: rows, open: { id: paper.id, name: P.lab.open, type: paper.file?.type ?? '', ...whereIs(c, paper) } };
 }
 /** How far back a line of a lab is shown: from its first value, with a little room. Reports come once or twice a year. */
 const over = (c: Ctx, first: Day) => { const from = addDays(first, -20); return { from: from < addDays(c.today, -40) ? from : addDays(c.today, -40), to: addDays(c.today, 14) }; };

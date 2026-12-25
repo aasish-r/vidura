@@ -382,7 +382,7 @@ export function createEngine(given: Options): Host {
       case 'export': {
         const text = (s: string) => new TextEncoder().encode(s), fetched = new Map<Id, Uint8Array>();
         // What lies at the server alone is fetched for it, and is not kept here for that. One that does not come is named in the file.
-        if (cmd.as === 'data') { let room = FILES_MOST; for (const t of life.store.things('file')) { if ((room -= t.file?.size ?? 0) < 0) break; if (bytesOf(t.id)) continue; const b = await depot.open(t.id, false); if (typeof b !== 'string') fetched.set(t.id, b); } }
+        if (cmd.as === 'data') { let room = FILES_MOST; for (const t of life.store.things('file')) { room -= t.file?.size ?? 0; if (room < 0) break; if (bytesOf(t.id)) continue; const b = await depot.open(t.id, false); if (typeof b !== 'string') fetched.set(t.id, b); } }
         const c = ctx(); if (cmd.as === 'data') return { ok: true, file: { name: `vidura-${c.today}.json`, type: 'application/json', bytes: text(data(c, (id) => bytesOf(id) ?? fetched.get(id), { ...(o.made ? { made: o.made } : {}), mistakes })) } };
         return { ok: true, file: { name: `vidura-${c.today}.html`, type: 'text/html', bytes: text(book(c)) } };
       }

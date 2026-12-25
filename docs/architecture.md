@@ -86,7 +86,7 @@ These cost nothing now and are expensive later. The core has the fields already.
 
 **Built behind a switch, off:** mail reading, until the owner has a Google project.
 
-**Later in this release, only when the rest is solid:** screen time, the quick-settings tile, photos and files on a note.
+**Later in this release, only when the rest is solid:** screen time, the quick-settings tile.
 
 **Not in:** sharing between two people, and helpers. Learning facts by sending a day of someone's words to a model unasked. A home-screen widget. Model-written daily and nightly lines: code picks those from `lines.ts`. The app says so plainly: "I cannot share between two phones yet. I have written down that you asked." Their screens are not shipped as dead buttons.
 

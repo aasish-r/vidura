@@ -7,6 +7,7 @@ import { COPY } from '../copy.ts';
 import { run } from '../engine.ts';
 import { opens } from '../screens/left.ts';
 import { Chevron, Tick } from './icons.tsx';
+import { FileChip } from './file.tsx';
 import { To } from './link.tsx';
 import { announce } from './announce.tsx';
 import { Button, Hidden, useRefused } from './words.tsx';
@@ -101,7 +102,7 @@ export const StripRow = ({ row, ...pressed }: { row: Row & { strip: StripShape }
 /** The plain list row: a name, a second line, a value, and an arrow if it opens. */
 export const ListRow = ({ row, lead }: { row: Row; lead?: ComponentChildren }) => (
   <li class={`row list-row tone-${row.tone ?? 'plain'}${aboutDose(row)}`}>
-    {inside(row, <>
+    {row.opens && !row.go ? <FileChip of={row} plain /> : inside(row, <>
       {(lead ?? row.lead ?? row.time?.from) && <span class="lead">{lead ?? row.lead ?? row.time?.from}</span>}
       <Name row={row} />
       {row.right && <span class="right">{row.right}</span>}

@@ -1,4 +1,4 @@
-// The bytes of a file have their home at the server, locked, and a device keeps what it used last (#127, decision 188). The record says that a file is there (`cloud`); what this device has still to do stands beside the records.
+// The bytes of a file have their home at the server, locked, and a device keeps what it used last (#127, decision 191). The record says that a file is there (`cloud`); what this device has still to do stands beside the records.
 // Nothing here holds up a sentence: a file goes part by part, after the records, and whatever stops it, it goes on from there.
 import { EVENED, type Id, isThing, type Thing, timeOf, UNDO_DAYS } from '@vidura/core';
 import { L } from './lines.ts';
@@ -19,7 +19,7 @@ export type FileState = 'only' | 'going' | 'waiting' | 'full' | 'lone' | 'kept' 
 /** Said under the name of a file, where it is named. */
 export const whereIs = (c: Ctx, t: Thing): { where?: string } => { const at = c.fileAt?.(t); return at ? { where: L.files[at] } : {}; };
 /** A row that opens the file itself. */
-export const opens = (c: Ctx, t: Thing): { opens?: true; where?: string } => (t.role === 'file' && c.fileAt ? { opens: true, ...whereIs(c, t) } : {});
+export const opens = (c: Ctx, t: Thing): { opens?: string; where?: string } => (t.role === 'file' && t.file && c.fileAt ? { opens: t.file.type, ...whereIs(c, t) } : {});
 
 export interface FilesSetup {
   sql?: Sql; ctx(): Ctx; clock(): number; vault(): Vault | undefined; hasVault(): boolean; over(): boolean;
@@ -33,9 +33,9 @@ export interface FilesSetup {
 export type Files = ReturnType<typeof filesOf>;
 
 export function filesOf(o: FilesSetup) {
-  const rows = new Map<Id, Row>(), here = new Map<Id, number>(); let stale = true, going: Promise<void> | undefined, rest = 0, once = false;
+  const rows = new Map<Id, Row>(), here = new Map<Id, number>(); let stale = true, going: Promise<void> | undefined, rest = 0, tries = 0, once = false;
   const write = (q: Statement[]) => { o.sql?.transaction(q); }, key = (id: Id) => `file:${id}`;
-  const row = (id: Id): Row => { let r = rows.get(id); if (!r) rows.set(id, r = {}); return r; }, note = (id: Id, r: Row): Statement => { rows.set(id, r); return keep(key(id), r); }, put = (id: Id, r: Row) => { write([note(id, r)]); }, away = (id: Id): Statement => { rows.delete(id); return { sql: 'DELETE FROM kept WHERE k = ?', args: [key(id)] }; };
+  const note = (id: Id, r: Row): Statement => { rows.set(id, r); return keep(key(id), r); }, put = (id: Id, r: Row) => { write([note(id, r)]); }, away = (id: Id): Statement => { rows.delete(id); return { sql: 'DELETE FROM kept WHERE k = ?', args: [key(id)] }; };
   /** Which files lie here, and what is still to be done. Read again after something was put in or taken away. */
   const look = () => {
     if (!stale) return; stale = false; here.clear(); if (!o.sql) { for (const [id, b] of o.mem) here.set(id, b.length); return; }
@@ -49,6 +49,8 @@ export function filesOf(o: FilesSetup) {
   /** The Undo of it can no longer be undone. */
   const past = (id: Id): boolean => { const at = o.ctx().s.regs.get(id)?.gone?.at; return !!at && !!rec(id)?.gone && timeOf(at) / 1000 < o.clock() - (UNDO_DAYS + 1) * DAY; };
   const say = (id: Id, cloud: true | undefined, more: Statement[] = []) => o.change(() => { const r = rec(id); if (r) o.ctx().s.commit('vidura', [{ ...r, cloud }], { say: EVENED }); }, () => more);
+  /** Nobody answered: two seconds, then twice as long each time, and five minutes at most. */
+  const later = (): void => { rest = o.clock() + Math.min(300_000, 1000 * 2 ** ++tries); };
   const ready = (): Vault | undefined => { const v = o.vault(); return !o.over() && v?.account.vault && v.heard() ? v : undefined; };
   /** What is to be sent next: the newest first, because that is what somebody opens on another device today. */
   const next = (): Thing | undefined => [...here.keys()].map(rec).filter((t): t is Thing => { if (!t || t.gone || t.cloud) return false; const r = rows.get(t.id); return !r?.drop && !(r?.full && o.clock() - r.full < AGAIN); }).sort((a, b) => ((a.made ?? '') + a.id < (b.made ?? '') + b.id ? 1 : -1))[0];
@@ -60,7 +62,7 @@ export function filesOf(o: FilesSetup) {
     // The server lets go of a file whose parts stopped coming, after two days. So one that rested for a day begins again. What is there already is not written twice.
     let i = was.part && o.clock() - (was.at ?? 0) < DAY ? was.part : 0;
     for (; i < parts; i++) {
-      const got = await v.filePart(t.id, i, parts, part(t.id, i)); if (o.over()) return false; if (got === 'resting') rest = o.clock() + 600_000; if (got === 'resting' || got === 'offline') return false;
+      const got = await v.filePart(t.id, i, parts, part(t.id, i)); if (o.over()) return false; if (got === 'resting') rest = o.clock() + 600_000; else if (got === 'offline') later(); else tries = 0; if (got === 'resting' || got === 'offline') return false;
       const now = rec(t.id), r = rows.get(t.id) ?? {}; if (!now || now.gone || r.drop) return true;                      // forgotten or taken back meanwhile. What lies there goes with `clear`
       if (got === 'full') { put(t.id, { ...r, part: i, at: o.clock(), full: o.clock() }); o.refresh(); return true; }
       // What lies there under its name is something else. It is taken away once, and sent anew.
@@ -92,7 +94,7 @@ export function filesOf(o: FilesSetup) {
   }
   return {
     /** Something may be waiting to go. One walk at a time, and it never keeps anybody waiting. */
-    work(): Promise<void> { return going ??= all().finally(() => { going = undefined; }); },
+    work(): Promise<void> { going ??= all().finally(() => { going = undefined; }); return going; },
     /** Bytes were put in, or the records were read again. */
     changed(whole = false) { stale = true; if (whole) once = false; },
     /** Written with the change that forgets a file, so that no stop in between leaves it at the server. */
@@ -109,7 +111,7 @@ export function filesOf(o: FilesSetup) {
     bytes,
     /** The file, from here or fetched. A line when it cannot be had. `keepIt`: it stays here, because somebody looks at it. */
     async open(id: Id, keepIt = true): Promise<Uint8Array | string> {
-      const mine = bytes(id), t = rec(id); if (!t || t.gone) return L.noBytes; if (mine) { if (keepIt) put(id, { ...row(id), used: o.clock() }); return mine; }
+      const mine = bytes(id), t = rec(id); if (!t || t.gone) return L.noBytes; if (mine) { if (keepIt) put(id, { ...rows.get(id), used: o.clock() }); return mine; }
       const v = o.vault(); if (!v?.account.vault) return L.noBytes;
       const got = await v.fileGet(id); if (typeof got === 'string') return L.files.offline; if (o.over()) return L.noBytes; const now = rec(id); if (!now || now.gone) return L.noBytes;
       if (!got || got.length !== t.file?.size) { if (!now.cloud) return L.noBytes; say(id, undefined); return L.files.broken; }      // nothing is deleted for it: whoever still has the bytes sends them again

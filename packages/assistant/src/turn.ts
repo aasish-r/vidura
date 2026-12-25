@@ -299,6 +299,8 @@ export const again = async (said: string, before: { change?: string; deeds: Deed
 /** The question named the medicine, and the person answered it: which one is not asked again. */
 export const chosen = (d: Deed): Deed => (d.id || d.dose ? { ...d, picked: true } : d);
 /** An option of a question was tapped. `before`: the change this sentence made already, which an option may take the place of. */
+/** Is it nothing but a yes or a no? */
+export const yesOrNo = (text: string): boolean => YES.test(text.trim()) || NOPE.test(text.trim());
 export const settle = async (o: Option, said: string, h: Hands, before?: string): Promise<Answer> => {
   const x = h.me.noMedicines && !o.care && nearOne('', h.me, o) ? await notReady() : undefined; if (x?.touches(o, h.me)) return x.notReady(said, h, blank(said), WAY);
   return noDose(warned(await settled(o, said, h, before), said, h), said, h, true);

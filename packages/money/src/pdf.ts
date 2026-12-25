@@ -5,7 +5,7 @@ import { quickCheck } from './lock6.ts';
 import { candidates, missing, type Secrets } from './passwords.ts';
 import type { Secret } from './pack.ts';
 
-export const LIMITS = { bytes: 10_000_000, pages: 120, cells: 120_000, letters: 3_000_000, ms: 20_000, tries: 400 };
+export const LIMITS = { bytes: 10_000_000, pages: 120, cells: 120_000, letters: 3_000_000, ms: 20_000, tries: 400, lines: 5000 };       // lines: about twice what one change can hold, so nothing is refused here that could be filed
 export type Limits = typeof LIMITS;
 
 export interface Cell { x: number; r: number; s: string }                                // left edge, right edge, words
@@ -16,13 +16,13 @@ export interface Row { page: number; y: number; h: number; cells: Cell[] }      
 export interface Thread { port: Worker; stop(): void }
 
 export type Opened =
-  | { ok: true; rows: Row[]; shape?: string }
+  | { ok: true; pages: Placed[][]; shape?: string }
   | { ok: false; why: 'locked'; missing: Secret[] }
-  | { ok: false; why: 'too big' | 'too slow' | 'broken' | 'picture' };
+  | { ok: false; why: 'too big' | 'too slow' | 'broken' };
 
 export interface OpenWith { shapes: string[]; first?: string[]; secrets?: () => Promise<Secrets | undefined>; thread: Thread | 'here'; limits?: Partial<Limits> }
 
-/** Bytes to rows of words. Tries passwords from the lock if the file asks for one. No message from pdf.js is ever passed on: it could quote the file. */
+/** Bytes to words and their places, page by page. Tries passwords from the lock if the file asks for one. No message from pdf.js is ever passed on: it could quote the file. */
 export async function open(bytes: Uint8Array, o: OpenWith): Promise<Opened> {
   const max = { ...LIMITS, ...o.limits };
   if (bytes.length > max.bytes) return { ok: false, why: 'too big' };
@@ -51,7 +51,7 @@ export async function open(bytes: Uint8Array, o: OpenWith): Promise<Opened> {
     const doc = await Promise.race([t.promise, tooSlow]);
     facts = undefined; next = undefined;
     if (doc.numPages > max.pages) return { ok: false, why: 'too big' };
-    const rows: Row[] = []; let cells = 0, letters = 0;
+    const pages: Placed[][] = []; let cells = 0, letters = 0;
     for (let n = 1; n <= doc.numPages; n++) {
       if (Date.now() > ends) return { ok: false, why: 'too slow' };
       const page = await Promise.race([doc.getPage(n), tooSlow]), view = page.getViewport({ scale: 1 });
@@ -62,10 +62,9 @@ export async function open(bytes: Uint8Array, o: OpenWith): Promise<Opened> {
         cells += value.items.length;
         if (cells > max.cells || letters > max.letters) { await reader.cancel(new Error('enough')).catch(() => {}); return { ok: false, why: 'too big' }; }
       }
-      rows.push(...rowsOf(items, n)); page.cleanup();
+      pages.push(items); page.cleanup();
     }
-    if (rows.reduce((n, r) => n + r.cells.length, 0) <= 5) return { ok: false, why: 'picture' };
-    return { ok: true, rows, ...(shape ? { shape } : {}) };
+    return { ok: true, pages, ...(shape ? { shape } : {}) };
   } catch {
     if (late) return { ok: false, why: 'too slow' };
     return gaveUp ? { ok: false, why: 'locked', missing: gaveUp } : { ok: false, why: 'broken' };
@@ -78,7 +77,7 @@ export async function open(bytes: Uint8Array, o: OpenWith): Promise<Opened> {
 
 const startsAsPdf = (b: Uint8Array) => { for (let i = 0; i < Math.min(b.length - 4, 1024); i++) if (b[i] === 37 && b[i + 1] === 80 && b[i + 2] === 68 && b[i + 3] === 70) return true; return false; };
 
-interface Placed extends Cell { y: number; h: number }
+export interface Placed extends Cell { y: number; h: number }
 /** A piece of text in page coordinates as a person sees the page, turned the right way up. Text set sideways in a margin is left out. */
 function place(i: { str: string; transform: number[]; width: number; height: number }, v: number[]): Placed | undefined {
   const [a, b, c, d, e, f] = i.transform, x = v[0] * e + v[2] * f + v[4], y = v[1] * e + v[3] * f + v[5], along = [v[0] * a + v[2] * b, v[1] * a + v[3] * b];

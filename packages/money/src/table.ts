@@ -189,9 +189,11 @@ const hasMoney = (l: Printed) => l.out !== undefined || l.in !== undefined || l.
 
 // ---- labelled values: "Closing balance : 48,200.00", or the value to the right, or under it
 /** Every value printed beside a label, in reading order, each once. */
+/** A paper prints these once, or once for each account on it. With more different figures than this it was made to be hard to read, and it is not read. */
+const FIGURES = 50, ONCE = new Set<Label>(['opening', 'closing', 'previousDue', 'totalDue', 'leastDue']);
 export function labelled<T>(rows: Row[], label: Label, p: Pack, read: (s: string) => T | null): T[] {
   const out = new Map<string, T>();
-  for (const [i, row] of rows.entries()) for (const [k, c] of row.cells.entries()) { const v = says(p, label, c.s) ? beside(rows, i, k, p, read) : null; if (v !== null) out.set(JSON.stringify(v), v); }
+  for (const [i, row] of rows.entries()) for (const [k, c] of row.cells.entries()) { const v = says(p, label, c.s) ? beside(rows, i, k, p, read) : null; if (v === null) continue; out.set(JSON.stringify(v), v); if (out.size > FIGURES && ONCE.has(label)) throw new Error('too many figures'); }
   return [...out.values()];
 }
 function beside<T>(rows: Row[], i: number, k: number, p: Pack, read: (s: string) => T | null): T | null {

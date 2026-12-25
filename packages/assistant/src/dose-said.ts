@@ -162,6 +162,8 @@ export async function secondLook(whole: string, acts: Act[], own: Act[], h: Hand
   const alone = dosesAlone(g.rest, meds, names) ?? dosesAlone(`remind me ${g.rest}`, meds, names), loose = alone?.length === 1 ? alone[0] : alone ? undefined : doseAlone(g.rest, meds, names, true), hours = [...new Map(hoursSaid(g.rest).map((x) => [x.join(), x])).values()], at = own.map((a) => a.time).filter(Boolean);
   const all = plainWords(g.rest).match(/\d+(?:\.\d+)?|[\p{L}\p{M}]+/gu) ?? [], much = all.filter((w, i) => /^\d/.test(w) && (isMeasure(all[i + 1] ?? '') || (+w > 1 && saysMedicine(all[i + 1] ?? '')))).join(' ');
   const drugs = own.map((a) => doseIn({ ...a, repeat: 'daily' }, meds, names)?.name ?? a.what), named = new Set(drugs.map((x) => x.toLowerCase())), days = own.map((a) => (a.repeat ? undefined : resolveDay(a.day, today)?.day));
+  // "Take Metformin and Ecosprin every day": two names and no hour. Taken apart by the phone it is one medicine with both names, so each is asked for its hour by itself (#121).
+  if (own.length > 1 && named.size === own.length && !hours.length && !at.length && g.refused === 'none' && !over && !g.days && !g.last && !g.step && !g.once && !timesADay(g.rest) && !/\d|(?<!\p{L})(?:half|one|two|three)(?!\p{L})/iu.test(part) && !ownerOf(g.rest)) return undefined;
   const same = g.refused === 'none' && !over && !g.last && !g.step && (soon || !g.once || days.every((d) => d === g.once)) && (!alone || alone.length <= named.size)
     // Every hour that was said is there. One that may be of the morning or of the evening is asked about further on.
     && (soon || hours.length < 2 || (at.length >= hours.length && hours.every((x) => at.some((t) => x.includes(t))))) && (hours.length > 0 || own.length === 1 || !alone)

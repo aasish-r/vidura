@@ -15,7 +15,7 @@ export interface Way {
   /** False: the device knows that it has no connection, so nothing is tried and nothing has to be written down. */
   reaches?(): boolean;
 }
-const WHY: Record<string, Why> = { early: 'resting', version: 'old', input: 'broken', resting: 'resting', busy: 'late', late: 'late', refused: 'refused', garbled: 'broken' };
+const WHY: Record<string, Why> = { early: 'resting', version: 'old', input: 'broken', resting: 'resting', busy: 'busy', late: 'late', refused: 'refused', garbled: 'broken' };
 
 /** Calls in one minute. Nobody talks this fast: a sentence takes two seconds to read, so somebody who reaches it is a loop, or has shown us a wrong limit. */
 export const A_MINUTE: Record<Kind, number> = { read: 30, words: 8, paper: 20 };
@@ -48,7 +48,7 @@ export function relayOver(way: Way, clock: () => number = Date.now): Relay & { t
         if (not === 'stale' || not === 'spent' || not === 'ticket') { held[kind].length = 0; continue; }
         if (not === 'garbled' && !garbled) { garbled = true; continue; }
         return no(WHY[not] ?? 'broken');
-      } catch { return no(signal.aborted ? 'late' : 'offline'); }
+      } catch (e) { return no(signal.aborted ? 'late' : e instanceof Error && /^(?:status 4\d\d$|sign in again)/.test(e.message) ? 'turned' : (globalThis.navigator as { onLine?: boolean } | undefined)?.onLine ? 'shut' : 'offline'); }
     }
     return no('limit');
   }

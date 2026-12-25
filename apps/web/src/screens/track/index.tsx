@@ -20,7 +20,7 @@ type PageName = NonNullable<Track['page']>;
 export const Examples = ({ of }: { of: string[] }) => (of.length ? <ul role="list" class="rows ruled examples">{of.slice(0, 3).map((x) => <li key={x} class="row"><button type="button" class="row-in" onClick={() => void offer(x)}>{x}</button></li>)}</ul> : null);
 
 /** A line with too few readings, or one balance that never moved, is a row: its name, and what there is. */
-const cardRow = (k: CardOf): Row => ({ id: k.id, name: k.name, go: k.go, ...(k.tooFew ? { note: k.tooFew } : { right: k.value, ...(k.note ? { note: k.note } : {}) }) });
+const cardRow = (k: CardOf): Row => ({ id: k.id, name: k.name, go: k.go, ...(k.tooFew ? { note: k.tooFew, right: [k.value, k.note].filter(Boolean).join(', ') } : { right: k.value, ...(k.note ? { note: k.note } : {}) }) });
 const isLane = (k: CardOf) => !!k.drawing && !k.weeks && !k.tooFew;
 
 /** Everything that can be drawn, side by side under its goal, and the rest as rows. */
@@ -76,7 +76,7 @@ function Time({ v }: { v: Track }) {
       {week.map((k, i) => <section key={k.id} class="card time-card"><div class="card-head"><h2>{k.name}</h2>{i === 0 && <span class="second">{k.value}</span>}</div>{i === 0 ? <ShareBar shares={k.bars!} /> : <Bars bars={k.bars!} />}</section>)}
       {lines.map((k) => (
         <To key={k.id} place={k.go} class="card spark-card">
-          <span><strong>{k.name}</strong><span class="second">{k.tooFew ?? [k.value, k.note].filter(Boolean).join('. ')}</span></span>
+          <span><strong>{k.name}</strong><span class="second">{[[k.value, k.note].filter(Boolean).join(k.tooFew ? ', ' : '. '), k.tooFew].filter(Boolean).join('. ')}</span></span>
           {k.drawing && <LineSpark drawing={k.drawing} name={k.drawing.said ?? k.name} />}
         </To>
       ))}

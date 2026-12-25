@@ -267,8 +267,15 @@ const writtenAs = (run: string): string[] => { const all = [run, run.replace(/\D
 /** What makes a small figure a large one: "3 lakh", "2 cr", "3 dozen". It is a part of the figure before it. */
 const LARGER = /^(?:lakhs?|lacs?|crores?|cr|thousands?|hundreds?|millions?|mio|mn|billions?|bn|m|k|dozens?|darjan|docenas?|duzias?|douzaines?|dutzend|dozzin[ae]|सौ|हज़ार|हजार|लाख|करोड़|दर्जन)$/, larger = (x: string | undefined): boolean => !!x && (LARGER.test(x) || (Object.hasOwn(UNIT, x) && UNIT[x] >= 100)), kind = (x: string): string => (Object.hasOwn(UNIT, x) ? String(UNIT[x]) : x.replace(/s$/, '').replace(/^(?:darjan|docena|duzia|douzaine|dutzend|dozzin[ae]|दर्जन)$/, 'dozen').replace(/^cr$/, 'crore').replace(/^lac$/, 'lakh').replace(/^(?:m|mio|mn)$/, 'million').replace(/^bn$/, 'billion'));
 const pieces = (s: string): string[] => s.toLowerCase().normalize('NFC').replace(/(\d)[\s-]*(?=\p{L})/gu, '$1 ').match(/\d+(?:[.,]\d+)*|[\p{L}\p{M}]+/gu) ?? [];
+/** A number that is written with no digit: ½, Ⅻ, and the signs of Chinese and Japanese, which are letters to Unicode. */
+const NO_DIGITS = /[〇零一二三四五六七八九十百千万萬億亿兆两兩壹贰貳叁參肆伍陆陸柒捌玖拾佰仟廿卅]+|(?!\p{Nd})\p{N}/gu;
+/** The small words for an amount. Whoever says one of a row may mean any other of it. */
+const PARTS = ['half|halves|halved?|halving|½|1 ?[/⁄] ?2|0?[.,]5|a+dh[aie]|आध[ाीे]|medi[oa]s?|mitad|mei[oa]s?|metade|demi[es]?|moiti[eé]|halb\\p{L}*|h[aä]lfte|mezz[oa]|met[aà]|sagam|సగం|అర|paa?thi|பாதி|அரை', 'doubl(?:e|ed|es|ing)|twice|2 ?x|two times|2 times|do ?guna|d[ou]gun[aie]|dugn[aie]|द[ुो]गुन[ाीे]|dobles?|doblar|dobros?|dobrar|doppel\\p{L}*|verdoppel\\p{L}*|doppi[oae]|raddoppia\\p{L}*|rettimpu|రెట్టింపు|irattippu|இரட்டிப்பு', 'tripl(?:e|ed|es|ing)|treble|thrice|3 ?x|three times|3 times|teen ?guna|tigun[aie]|तिगुन[ाीे]|dreifach\\p{L}*', 'quarters?|¼|1 ?[/⁄] ?4|0?[.,]25|chautha\\p{L}*|pa+v|चौथाई|पाव|cuart[oa]s?|quartos?|quarts?|viertel|quart[oi]']
+  .map((x) => new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])(?:${x})(?![\\p{L}\\p{M}\\p{N}])`, 'iu'));
+const signsSaid = (written: string, said: string): boolean => PARTS.every((p) => !p.test(written) || p.test(said)) && (written.match(NO_DIGITS) ?? []).every((x) => said.includes(x) || PARTS.some((p) => p.test(x)));
 /** Does every figure in `written` stand in `said`, in figures or in words for numbers? A reader that adds one puts a wrong sum, or an answer, into somebody's own list. */
 export function figuresSaid(written: string, said: string): boolean {
+  if (!signsSaid(written.normalize('NFC'), said.normalize('NFC'))) return false;
   const runs = ascii(plainForm(written).text).match(RUNS); if (!runs && !pieces(written).some(larger)) return true;
   const text = ascii(plainForm(said).text), known = new Set((text.match(RUNS) ?? []).flatMap(writtenAs)), worth = (n: number, currency: string) => { known.add(String(n / 10 ** decimals(currency))); };
   for (const a of amountsIn(text)) worth(a.minor, a.currency); for (const w of text.split(/[\s,.;:!?"“”()]+/)) { const a = w && parseAmount(w); if (a) worth(a.minor, a.currency); } for (const r of spelled(text)) for (const x of writtenAs(r.digits)) known.add(x);

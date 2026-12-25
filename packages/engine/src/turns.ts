@@ -204,12 +204,12 @@ export function turnsOf(o: Told): Turns {
   const choices = () => import('./choices.ts').catch(() => { throw new NotRead('what weighs a choice did not come'); });
   const lookUp = () => import('./look-up.ts').catch(() => { throw new NotRead('the rules for looking up did not come'); });
   let coming: Promise<void> | undefined; const fetched = () => coming ??= (o.fetches ?? fillIndia)().catch(() => { throw new NotRead('the table did not come'); }).finally(() => { coming = undefined; });
-  const lacks = (text: string): boolean => lacksIndia(text) || lacksList(text);
+  const lacks = (text: string, ours = false): boolean => lacksIndia(text) || lacksList(text, ours);
   /**
    * A table of number words is a file of its own (docs/decisions/135). A sentence that needs it waits for it here, before anything of it is written, sent or answered, and so does one
    * beside which such words stand on record: a name, a thing to do, what was said last. When it does not come, nothing has been read.
    */
-  const table = (id: Id, at: Parameters<typeof meOf>[3], ...texts: string[]): Promise<void> | undefined => (lacks(texts.join('\n')) || lacks(JSON.stringify(meOf(o, id, undefined, at))) || (!listHere() && o.doubts.marks().length > 0) ? fetched() : undefined);
+  const table = (id: Id, at: Parameters<typeof meOf>[3], ...texts: string[]): Promise<void> | undefined => (lacks(texts.join('\n')) || lacks(JSON.stringify(meOf(o, id, undefined, at)), true) || (!listHere() && o.doubts.marks().length > 0) ? fetched() : undefined);
   /** The words beside a secret are such a file too (assistant/beside.ts). */
   /** Danger waits for no table: its words are known without one, also where a name on record would need it, and also when it never comes. */
   const tableFor = (id: Id, text: string): Promise<void> | undefined => (dangerAtOnce(text) ? undefined : table(id, undefined, text));

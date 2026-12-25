@@ -35,6 +35,7 @@ const BREAKS = [
   ["what is not understood changes the picture", "packages/engine/src/ahead.ts", "if (day && !named.some((t) => every.some((e) => e.id === t.id && e.day === day))) return", "if (day && named.length < 0) return", "look", "the field at the bottom"],
   ["a small thing is asked about before it is filed", "packages/assistant/src/work-said.ts", "(choice ? 60 : 120)", "(choice ? 60 : 1)", "look", "small things are still filed at once"],
   ["after Undo the picture is gone", "packages/engine/src/answers/said.ts", "(!back || r.look)", "(!back)", "look", "one Undo brings all of it back"],
+  ["an evening choice is laid into the hours of work", "packages/engine/src/ahead.ts", "off.has(h.thing ?? '') ?", "off.size ?", "look", "which sentences open it"],
   ["of two things said on a look one is dropped", "packages/engine/src/ahead.ts", "if (known === all.length) return", "if (known) return", "look", "of two things in one breath"],
   ["an earlier last day is counted from the later one", "packages/engine/src/ahead.ts", "return rest.wants.some((w) => w.due && w.due < d) ?", "return d ?", "look", "an earlier last day is another wish"],
   ["undo on a look undoes something else", "packages/engine/src/ahead.ts", "if (UNDO.test(s)) return", "if (!s) return", "look", "takes back the last change to the picture"],

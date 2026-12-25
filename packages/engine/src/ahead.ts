@@ -2,7 +2,7 @@
 // What was asked and how it was changed stands on the sentence. The picture is worked out from the records each time it is drawn; only what was kept is stored as it was.
 // Fetched when a sentence opens one. When it does not come nothing is changed, and that is said.
 import { foreign, type Hands, lengthOf, tongue as tongueOf } from '@vidura/assistant';
-import { addDays, type Ahead, type Day, dow, type Id, isThing, keepAhead, lookAhead, type Part, type Said, type Stamp, type Thing, tookBefore, type Wall, type Wanted, wallAt } from '@vidura/core';
+import { addDays, type Ahead, type Day, dow, type Id, instant, isThing, keepAhead, lookAhead, type Part, type Said, type Stamp, type Thing, tookBefore, type Wall, type Wanted, wallAt } from '@vidura/core';
 import type { Done } from './api.ts';
 import { allOf, saysIn, type Says, type Tongue, TONGUES } from './ahead-lines.ts';
 import type { AheadOut, Bar, DayBars } from './views/day.ts';
@@ -41,7 +41,8 @@ const holds = (c: Ctx): Thing[] => [...c.s.things('rhythm')].filter((t) => t.giv
 const worksAt = (c: Ctx): boolean => holds(c).length > 0;
 /** A film in the evening is a choice like any other. Only what stands in the hours of work, or takes whole days, can push work aside. */
 function inWork(c: Ctx, at: { start: Wall; minutes: number }[]): boolean {
-  if (at.length > 1) return true; const d = at[0].start.slice(0, 10) as Day, a = lookAhead(c.w, [{ id: 'x', name: 'x', at }]); return worksAt(c) && a.days.some((x) => x.day === d && x.before.some((p) => wallAt(p.a, c.w.zone) < `${at[0].start}~` && wallAt(p.b, c.w.zone) > at[0].start));
+  if (at.length > 1) return true; const d = at[0].start.slice(0, 10) as Day, a = instant(at[0].start, c.w.zone), b = a + at[0].minutes, off = new Set(holds(c).map((t) => t.id));
+  return c.s.between(d, d).some((h) => { const x = h.act === 'do' && h.state === 'planned' && h.when.start && off.has(h.thing ?? '') ? instant(h.when.start, c.w.zone) : undefined; return x !== undefined && x < b && x + (h.when.minutes ?? 0) > a; });
 }
 
 const over = (l: Look, r: Pick<Reply, 'change'>, c: Ctx): boolean => !!l.kept && !!r.change && !c.s.undone(r.change as Stamp);

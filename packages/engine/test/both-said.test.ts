@@ -36,7 +36,7 @@ async function town(n = 2) {
 type Town = Awaited<ReturnType<typeof town>>;
 const agenda = (e: Host) => new Promise<Agenda>((y) => { const stop = e.agenda((x) => { y(x); queueMicrotask(() => { stop(); }); }); });
 /** The minutes at which a medicine rings on this day, each ring once. */
-const rings = async (e: Host, day: string) => (await agenda(e)).entries.filter((x) => x.about?.startsWith(`dose@${day}`)).map((x) => x.id.slice(5));
+const rings = async (e: Host, day: string) => (await agenda(e)).entries.filter((x) => x.about?.startsWith(`dose@${day}`)).map((x) => x.id.slice(5).replace(/#[^/]+/, ''));
 const D = '2026-12-17', DAILY = 'Take Metformin every day at 8 pm', hours = (e: Host) => e.store.things('rhythm').filter((t) => t.state !== 'dropped' && t.rule), doses = (e: Host, d: string) => e.store.between(d, d).filter((h) => h.slot).map((h) => `${h.when.start?.slice(11)} ${h.state}`);
 const bell = async (e: Host) => (await e.once('bell', {})).questions.filter((q) => q.id.startsWith('both:'));
 const tick = async (e: Host, d: string) => { const h = e.store.between(d, d).find((x) => x.slot && x.state === 'planned')!; const d2 = await e.run({ do: 'tick', id: h.id, done: true }); assert.ok(d2.ok); return d2.change!; };

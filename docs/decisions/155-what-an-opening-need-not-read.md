@@ -1,6 +1,6 @@
 # 155. What moves, ends or marks something is fetched when somebody does it
 
-Held by: `apps/web/e2e/track.spec.ts` "cannot be fetched"; `apps/web/e2e/track.spec.ts` "the gate for medicines is fetched"; `apps/web/tools/size.ts` the rows of their names
+Held by: `apps/web/e2e/track.spec.ts` "cannot be fetched"; `apps/web/e2e/track.spec.ts` "the gate for medicines is fetched"
 
 **Choice.** Three more parts of the assistant are files of their own, as the gate for a medicine is:
 
@@ -12,7 +12,7 @@ Held by: `apps/web/e2e/track.spec.ts` "cannot be fetched"; `apps/web/e2e/track.s
 
 Six lines about allergies in the five languages went to `five.ts`. The warning itself, "You told me: ...", stays in every opening.
 
-**Why.** `build/step9` left 4 KB of the 1,480 an opening may read, and what somebody must not have (decision 149) needs 41. The limits are not raised.
+**Why.** `build/step9` left 4 KB of the 1,480 an opening may read, and what somebody must not have (decision 149) needs 41. The limits are not raised, and `apps/web/tools/size.ts` has a row for each file.
 
 **Weighed**
 

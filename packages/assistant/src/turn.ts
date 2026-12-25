@@ -41,7 +41,7 @@ import type * as Asked from './dose-asked.ts';
 import { hoursSaid, onlyWhen, saysNo } from './dose-alone.ts';
 import type { Own } from './own-words.ts';
 import { type Read, read as readHere, } from './reader.ts';
-import { FRAMED, saysWhen, whenLeft } from './says-when.ts';
+import { saysPhrase, FRAMED, saysWhen, whenLeft } from './says-when.ts';
 import { owned, withOwner } from './whose.ts';
 import { isMeasure } from './amount.ts';
 import { eitherHour, ending, JOINED } from './shapes.ts';
@@ -317,7 +317,17 @@ export async function asTask(said: string, h: Hands): Promise<Answer> {
 /** `loosely`: for words that no pattern reads, and that they want on the list all the same.
  *  The reading of the phone alone, with the days and how often taken from the person's words (when-said.ts). What was not understood of them comes along, so that it is asked. */
 const LATER_HINDI = /(?<!\p{L})(?:min\p{L}*|gh?ant[ae]|मिनट|मिनिट|घंटे|घंटा) (?:(?:ke|के) )?(?:baad|bad|mein|mei|me|में|बाद)(?!\p{L})/iu;
-export async function withWhen(here: Read | null, text: string, h: Hands, loosely?: (s: string) => Act | null): Promise<Read | null> {
+export async function withWhen(here0: Read | null, text0: string, h: Hands, loosely?: (s: string) => Act | null): Promise<Read | null> {
+  let here = here0, text = text0;
+  // "A week on Friday", "3/4", "after the festival": the day is read by itself, and the rest without it. What was read with it in the sentence took a piece of it for the whole (#130).
+  if (saysPhrase(text) && here?.tier !== 'command' && !here?.doses && !(here && here.acts.length > 1) && !/[?？"“”]/.test(text)) {
+    const x = await phraseOf(text, h); if (x?.found && !x.found.weekly) {
+      const { rest, day, could, both } = x.found, reads = (s: string) => { const r = readHere(s, { today: h.me.today, open: [], medicines: h.me.medicines, names: namesOf(h.me) }); return r?.tier === 'pattern' && r.acts.length === 1 ? r : null; }, r = await withWhen(reads(rest), rest, h, loosely), a = r?.acts[0];
+      if (here && here.acts.some((y) => !['task', 'event'].includes(y.do))) return here; if (!r || !a || r.acts.length > 1 || !['task', 'event'].includes(a.do) || a.repeat || a.until) return a?.repeat || a?.until ? here : null;
+      return day && !a.day && !r.lost ? { ...r, acts: [{ ...a, day }] } : { ...r, acts: [{ ...a, day: '' }], lost: true, ...(day || could ? { could: [...(day ? [day] : could!), ...(a.day ? [resolveDay(a.day, h.me.today)?.day].filter((y): y is Day => !!y) : [])] } : {}), ...(both ? { both: true as const } : {}) };
+    }
+    if (x && x.said !== text) { text = x.said; here = readHere(text, { today: h.me.today, open: h.me.open.map((o) => o.name), medicines: h.me.medicines, names: namesOf(h.me) }) as Read | null ?? here; }
+  }
   // An hour was read, and a word of when is still in the name: that is looked at once more, and asked if it stays unread.
   const one = here?.acts[0], loose = !!one?.time && (one.do === 'task' || one.do === 'event') && (!!whenLeft(one) || FRAMED.test(text));
   // "Asha 10 minute mein aa rahi hai" tells something, and "yaad mat dilana" refuses. Neither is a day or an hour for anything. And a length that was heard but not for certain is offered: none of its figures is an hour of the day.
@@ -336,6 +346,13 @@ function asSaid(x: Act, said: string, beside: Act[] = []): Act {
 }
 /** A day that was said and that the reader left out is put in from the sentence, as the hour is. Where the two differ, `other` is the one that was said, and it is asked. */
 async function daySaidOf(x: Act, said: string, h: Hands): Promise<{ x: Act; other?: string }> { return !['task', 'event'].includes(x.do) || x.repeat || x.until || saysNo(said) ? { x } : (await gate()).dayOfIt(x, said, h.me.today); }
+/** A way to say a day that no single word says, and the sentence with "first thing" as the morning it is. */
+async function phraseOf(said: string, h: Hands): Promise<{ said: string; found?: import('./day-phrases.ts').Phrase } | undefined> { if (!saysPhrase(said)) return undefined; const g = await import('./day-phrases.ts'), plain = g.firstThing(said), found = g.phraseIn(plain, { today: h.me.today, country: h.me.country }); return { said: plain, ...(found ? { found } : {}) }; }
+/** For what a model made of it. One reading: that is the day, whatever the model wrote, because "a week on Friday" is no Friday. More than one: asked, with each on a button. A day that only the person knows is asked where the model wrote none, or today, which nobody said. */
+async function phraseSaid(x: Act, said: string, h: Hands): Promise<{ x: Act; unread?: Pick<Read, 'lost' | 'could' | 'both'> } | undefined> {
+  if (!['task', 'event'].includes(x.do) || x.repeat || x.until) return undefined; const found = (await phraseOf(said, h))?.found; if (!found) return undefined; const { day, could, both, open } = found, had = resolveDay(x.day, h.me.today); if (day) return { x: { ...x, day } };
+  if (open) return had?.day && had.day !== h.me.today ? undefined : { x: { ...x, day: '' }, unread: { lost: true } }; return { x: { ...x, day: '' }, unread: { lost: true, ...(could ? { could } : {}), ...(both ? { both } : {}) } };
+}
 /** The day of what a model gave an hour and no day: read by the phone, or asked. Nothing where the sentence says no day at all, or says today. */
 async function dayLeftOut(x: Act, said: string, h: Hands): Promise<Pick<Read, 'lost' | 'could' | 'both'> & { day?: string } | undefined> {
   const rules = await daysSaid(); if (saysNo(said) || rules.TOO.test(said) || /aujourd['’]hui|(?<!\p{L})(?:(?<!from )now|tonight|this (?:morning|afternoon|evening))(?!\p{L})/iu.test(said) || !['task', 'event'].includes(x.do) || rules.placesIn(said, h.me.today).places.some((p) => p.from === h.me.today && p.to === p.from)) return undefined;
@@ -508,14 +525,16 @@ async function resolve(r: Reading, said: string, h: Hands, mask: Mask, v: Voice,
   for (const [i, read0] of acts.entries()) {
     if (second && pills.includes(read0)) continue; const one = !('tier' in r) && timed.length === 1 && timed[0] === read0, ownWords = each ? each[r.acts.indexOf(read0)] : 'tier' in r ? undefined : whole, heard = one ? asSaid(read0, ownWords ?? whole, ownWords ? [] : r.acts.filter((x) => x !== read0)) : read0;
     // Where nobody can tell whose words they are, a day that the reader wrote stands, and only one that is missing is looked for in all of them, as before.
-    const from = ownWords ?? (one && !heard.day ? whole : undefined), { x: given, other } = from ? await daySaidOf(heard, from, h) : { x: heard, other: undefined }, x0 = /^(?:task|event|log|done|move|drop)$/.test(given.do) ? { ...given, what: withOwner(given.what, whole) } : given;
-    const said = doses?.[i]?.said ?? whole;   // of several medicines each has its own hour and its own meal
+    const from = ownWords ?? (one && !heard.day ? whole : undefined), dosed = !errand && kind !== 'device' && !!doseIn({ ...heard, repeat: 'daily' }, h.me.medicines, namesOf(h.me)), phrase = ownWords && !dosed ? await phraseSaid(heard, ownWords, h) : undefined, { x: given, other } = phrase ? { x: phrase.x, other: undefined } : from ? await daySaidOf(heard, from, h) : { x: heard, other: undefined }, x0 = /^(?:task|event|log|done|move|drop)$/.test(given.do) ? { ...given, what: withOwner(given.what, whole) } : { ...given };
+    // "Move it to Friday week": the same reading, and the rules about days get the date in its place (#130).
+    const to = given.do === 'move' && !given.repeat && !dosed ? (await phraseOf(ownWords ?? whole, h))?.found : undefined, said = to?.day ? whole.replace(to.words, ` ${/^(?:on|to|by)(?!\p{L})/iu.test(to.words) ? to.words.split(/\s/)[0] : ''} ${+to.day.slice(8)} ${MONTH_NAMES[+to.day.slice(5, 7) - 1]} ${to.day.slice(0, 4)} `).replace(/\s+/g, ' ').trim() : doses?.[i]?.said ?? whole;   // of several medicines each has its own hour and its own meal
+    if (to) x0.day = to.day ?? '';
     // The days of a medicine are the person's own words, whatever a reader made of them: one act has room for one day, and "every day" for "not on Sunday" is a dose too many.
     const may = !errand && kind !== 'device' && (x0.do === 'task' || x0.do === 'event') && !!doseIn({ ...x0, repeat: 'daily' }, h.me.medicines, namesOf(h.me)), mine = may ? undefined : await comesAgain(r, read0, said, h, each && ownWords), read = may ? (await gate()).daysOf(await daysWords(read0, said, each, r.acts.indexOf(read0), h), h.me.today) : mine, often = read?.odd, days = often || (mine && !(mine.on || mine.every || mine.weeks || mine.months || mine.from || mine.until)) ? undefined : read, x: typeof x0 = days ? { ...x0, day: '', until: '', repeat: 'daily' } : may && ownWords && each && !x0.repeat && !x0.day && !often && (await import('./own-words.ts')).DAILY.test(ownWords) ? { ...x0, repeat: 'daily' } : x0;
     // A tablet at eight, with no day, is every day's. The line says so, and Undo takes it back.
     const seen = !errand && kind !== 'device' && (x.do === 'task' || x.do === 'event') ? doseIn(doses ? { ...x, repeat: 'daily' } : x, h.me.medicines, namesOf(h.me)) : undefined, drug = seen?.sure && oddName(said, seen.name, h.me.medicines, namesOf(h.me)) ? { ...seen, sure: false } : seen, unsaid = !!drug && !x.repeat && !onlyNow(said) && !daySaid(said) && !(x.time && soonSaid(x.time, said, h.me.now.slice(11, 16))), a0 = unsaid ? { ...x, day: '', ...(x.time ? { repeat: 'daily' as const } : {}) } : x;
     // A model wrote an hour and no day. That is today's only where no word of when is left in the sentence, as it is for what the phone reads alone (#104).
-    const unread = ownWords && !drug && !mine && a0.time && !a0.day && !a0.repeat && !a0.until ? await dayLeftOut(a0, ownWords, h) : undefined, a = unread?.day ? { ...a0, day: unread.day } : a0;
+    const unread = phrase ? phrase.unread && { ...phrase.unread, day: undefined } : ownWords && !drug && !mine && a0.time && !a0.day && !a0.repeat && !a0.until ? await dayLeftOut(a0, ownWords, h) : undefined, a = unread?.day ? { ...a0, day: unread.day } : a0;
     const { when, bad } = resolveWhen(a, { today: h.me.today, now: h.me.now, said }), money = a.do === 'log' || a.do === 'track' ? null : a.amount && !thousandth(a.amount, h.me.currency) ? parseAmount(a.amount, h.me.currency) : null, among = money?.among;
     const named = a.who ? whoIs(h.me, a.who) : [], person = named.length === 1 ? named[0] : undefined, doubted = !!a.who && !named.length && NEW.has(a.do) && !asPerson(said, a.who), who = a.who ? { who: { name: a.who, ...(person ? { id: person.id } : {}), ...(doubted ? { unsure: true as const } : {}) } } : {};
     const base = { what: doubted && a.what && !a.what.toLowerCase().includes(a.who.toLowerCase()) ? `${a.what}, ${a.who}` : a.what, ...(a.gloss ? { gloss: a.gloss } : {}), ...who, ...(money ? { money: { minor: money.minor, currency: money.currency } } : {}), when, ...(a.do === 'borrow' && partOfIt(r, said) ? { part: true as const } : {}), ...(onlyOwed(a, r, whole) ? { owes: true as const } : {}) };
@@ -800,7 +819,9 @@ function metSomebody(d: Deed, said: string): string {
 }
 const happened = (d: Deed, what: string, h: Hands): Deed => ({ ...d, do: 'log', what, when: d.when.day ? d.when : { ...d.when, day: h.me.today } });
 /** "Move yoga", and nobody said to which day. */
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 export async function whichDay(d: Deed, said: string, h: Hands, v: Voice): Promise<{ text: string; options: Option[]; pending: Pending }> {
+  const may = (await phraseOf(said, h))?.found, days = may && !may.both ? may.could?.filter((x) => x !== h.stands?.(d.id ?? '')?.turns[0]?.day) : undefined; if (days?.length) { const { week: _, month: __, ...rest } = d.when; return { text: say('whichDay', { thing: d.what }, v), options: [...days.map((day, i) => ({ key: `d${i + 1}`, label: cap(h.f.day(day, { from: h.me.today })), deeds: [{ ...d, when: { ...rest, day } }] })), { key: 'leave', label: say('leaveIt', {}, v) }], pending: { deed: { ...d, when: rest }, need: 'day' } }; }
   const x = (await daysSaid()).placesIn(said, h.me.today).places.find((y) => y.whole), to: Deed['when'] = !x ? {} : x.to === addDays(x.from, 6) ? { week: x.from } : { month: x.from.slice(0, 7) }; return { text: say('whichDay', { thing: d.what }, v), options: daysFor({ ...d, when: { ...d.when, ...to } }, h, v), pending: { deed: d, need: 'day' } };
 }
 function missing(d: Deed, h: Hands, v: Voice, wonder: (t: string, o: Option[]) => void, p: Plan): void {

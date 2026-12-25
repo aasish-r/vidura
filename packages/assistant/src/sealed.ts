@@ -11,7 +11,9 @@ import { firstFrom, barren, beside, known, NAMES, once, opensALock, secretWords,
 export const STAND_INS = 'P N PLACE LINK EMAIL UPI IFSC VEHICLE PHONE REF ACCOUNT AMOUNT BIRTH ADDRESS NUMBER'.split(' ');
 const OURS = new RegExp(`(?:${STAND_INS.join('|')})\\d{1,2}(?!\\d)·?|\\uE000\\d+\\uE001`, 'g');
 /** The text with every stand-in blanked out, place for place: the digit in "P1" is ours. */
-export const own = (s: string): string => s.replace(OURS, (m) => '\uE002'.repeat(m.length));
+/** A date with its year in front and an hour of the clock behind it, "2027-12-25 at 17:30", is no number of a card (#130). Only this form: the hour has its colon, and neither more figures nor a line follow. */
+const DATED = /(?<![\p{L}\p{N}-])20\d\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01]) (?:at |um |a las |às )?(?:[01]\d|2[0-3]):[0-5]\d(?![\p{N}:-])(?! ?\d)/gu;
+export const own = (s: string): string => s.replace(OURS, (m) => '\uE002'.repeat(m.length)).replace(DATED, (m) => '\uE002'.repeat(m.length));
 
 export type SealedKind = 'pan' | 'card' | 'aadhaar' | 'tax' | 'code' | 'lock' | 'password' | 'passport' | 'voter' | 'gst';
 /** `text`: as it stands in the sentence. `as`: the number in one piece, when it was said piece by piece. */

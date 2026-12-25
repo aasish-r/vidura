@@ -1,5 +1,8 @@
 // Does a sentence say a day or how often, in a way that the short patterns of the reader would lose? It costs nothing, so every sentence may ask it; the reading itself is fetched (when-said.ts).
 const WHEN = /(?<!\p{L})(?:every|each|weekly|monthly|yearly|annually|fortnightly|quarterly|weekdays?|weekends?|alternate|except|unless|until|till|once an?|twice an?|day after tomorrow|from now|(?:in|after) (?:\d+|an?|half an|one|two|three|four|five|six|seven|eight|nine|ten) (?:minutes?|mins?|hours?|hrs?|days?|weeks?)|(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:days?)?(?:,| and| or| &| to| evening| morning| afternoon| night)|\d{1,2}\/\d{1,2})(?!\p{L})|^(?:please )?remind me (?!to |about |of |that )/iu;
+/** May a way to say a day stand in it that no single word says: "a week on Friday", "3/4", "after the festival"? The reading is a file of its own (day-phrases.ts), fetched only then. */
+const PHRASE = /(?<!\p{L})(?:weeks?|fortnights?|month|year|first|1st|second|2nd|third|3rd|fourth|4th|last|following|coming|next|mid|early|late|end|middle|beginning|start|after|before|during|over|when|once|as soon as|days|some ?day|sometime|any day|within)(?!\p{L})|\d ?[/.-] ?\d|20\d\d|(?:\d(?:st|nd|rd|th)?|day|mon|tues?|wed|thurs?|fri) ?(?:,|and|or|&) ?(?:the |on )?(?:\d|mon|tue|wed|thu|fri|sat|sun)/iu;
+export const saysPhrase = (said: string): boolean => PHRASE.test(said);
 export const saysWhen = (said: string): boolean => WHEN.test(said);
 
 /** Days that have a name of their own. One list, for what asks which day and for what promises a ring (ringing.ts). */

@@ -29,6 +29,7 @@ const SPEND = /\b(spen[dt]|spending|kharch\w*|paid|cost|expenses?)\b/i, WHEN = /
 /** `not`: the sentence that asks. */
 export function look(c: Ctx, q: Query, not?: Id): Looked & { ask?: Thing['ask'] } {
   let ask: Thing['ask']; const out = notFor(c, q.said), found: Found[] = [], sums: Sum[] = [], missing: string[] = [], { a, b, said, given } = stretch(c, q), what = [q.what, q.who?.name].filter(Boolean).join(' '), who = askedAbout(c, q), all = `${q.said} ${q.what}`, until = b < c.today ? b : c.today;
+  if (q.spent) return { found: q.spent.length ? [] : sumNotes(c, a, until, out, not), sums: q.spent.flatMap((p) => spentOn(c, p)), missing };
   const words = (from: Found['from'][], fits: (r: Rec) => boolean = () => true) => { for (const h of best(what || q.said, search(c, what || q.said, { from, ...(not ? { not } : {}) })).filter((x) => !out.has(x.r.id) && fits(x.r) && !others(c, who, x.r)).filter((x) => !given || (x.at >= a && x.at <= b)).slice(0, 30)) found.push({ id: h.r.id, at: h.at, from: h.from, text: textOf(h), ...by(h.r) }); };
   /** A fact is never told without the name of whom it is about. */
   const textOf = (h: Hit): string => { const t = h.r; return isThing(t) && t.role === 'known' ? called(c, t) + (t.text && fold(t.text) !== fold(t.name) ? ` / ${t.text.replace(/\n+/g, ' / ')}` : '') : h.text.replace(/\n+/g, ' / '); };
@@ -77,6 +78,13 @@ export function look(c: Ctx, q: Query, not?: Id): Looked & { ask?: Thing['ask'] 
   const two = doubts(c).find((d) => d.is !== 'whose' && d.all.some((t) => found.some((f) => f.id === t.id)))?.all;
   found.sort((x, y) => (x.at + x.id < y.at + y.id ? -1 : 1)); return { found, sums, missing, ...(ask ? { ask } : {}), ...(two ? { apart: two.map((t) => called(c, t)) } : {}), ...before() };
 }
+/** What was told for a plan, each currency by itself: two are never added up (packages/core/src/resting.ts). */
+function spentOn(c: Ctx, p: { id: Id; name: string }): Sum[] {
+  const by = new Map<string, number>(); for (const h of c.s.touching(p.id)) if (h.state === 'done') for (const e of h.effects) if (e.thing === p.id && e.kind === 'serves' && isMoney(e.unit)) by.set(e.unit, (by.get(e.unit) ?? 0) + e.n!);
+  return [...by].map(([unit, n]) => ({ value: c.f.money(n, unit), kind: 'an amount', covers: p.name, of: [p.id] }));
+}
+/** The notes of these days that have a figure in them. Which of them is money, nobody claims. */
+const sumNotes = (c: Ctx, a: Day, b: Day, out: Set<Id>, not?: Id): Found[] => c.s.things('note').filter((t) => !t.gone && !t.sealed && !t.with && !out.has(t.id) && t.id !== not && t.state !== 'dropped' && /\p{N}/u.test(t.text ?? t.name) && dayOf(c, t) >= a && dayOf(c, t) <= b).slice(0, 30).map((t) => ({ id: t.id, at: dayOf(c, t), from: 'note' as const, text: t.text ?? t.name }));
 /** Who owes whom. About one person it is that person's or nothing: "How much does Arjun owe me?" is never answered with what Kiran owes. True: it was such a question. */
 function debts(c: Ctx, q: Query, lines: Thing[], sums: Sum[]): boolean {
   if (!saysOwed(q.said)) return false; const people = c.s.things('person').filter((p) => p.id !== c.w.me), bare = terms([q.what, q.who?.name].filter(Boolean).join(' ')).filter((w) => !saysOwed(w) && !/^(?:how|much|money|who|what|me|i|do|does|to|still|all|everyone|everybody|anyone|anybody|paise?|kitn[aei]|total)$/.test(w)).join(' ');

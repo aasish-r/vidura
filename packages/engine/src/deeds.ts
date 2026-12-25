@@ -1,6 +1,6 @@
 // What a sentence becomes. A deed is already checked: every amount, day and person in it is settled, so here is only filing.
 // All deeds of one sentence are laid on one draft and written as one change, so that one Undo takes them all back.
-import { addDays, balance, beforeHour, canon, type Clock, type Day, dayNo, days as daysOf, doseName, dow, type Effect, fold, type Happening, type Id, isDose, isThing, mins, pick, planWeek, type Rec, type Rule, ruleOf, sameDose, sideOf, spotOf, type Thing, wall, type Window, goesBy } from '@vidura/core';
+import { addDays, balance, beforeHour, canon, type Clock, type Day, dayNo, days as daysOf, doseName, dow, type Effect, fold, type Happening, type Id, digitsOf, isDose, isMoney, isThing, mins, MONEY_RESTS, pick, planWeek, type Rec, type Rule, ruleOf, sameDose, sideOf, spotOf, type Thing, wall, type Window, goesBy } from '@vidura/core';
 import { type Deed, medicineIn, parseAmount, type When, type Who, whoseIs } from '@vidura/assistant';
 import { balanceOf, Draft, lastTime, moves, owedBy, sharedOut, sort, UNSORTED } from '@vidura/money';
 import type { Go } from './api.ts';
@@ -106,6 +106,7 @@ class Filing {
     if (is && isThing(is) && is.target?.value === minor && is.line?.unit === currency) return true;
     // Words that hold a number, "the rent is 9500": the words were put right, and no sum stands on them.
     if (is && isThing(is) && ['known', 'note', 'task'].includes(is.role) && !is.does?.length && x.what && this.d.records().some((r) => isThing(r) && r.role === is.role && r.state !== 'dropped' && (r.name === upper(x.what) || r.text === x.what))) return true;
+    if (MONEY_RESTS && is && isThing(is) && !x.what && (is.role === 'note' || is.role === 'task') && !is.does?.length && this.d.records().includes(is) && (is.text ?? is.name).includes(figure(x.money!))) return true;   // the sum stands in its words
     if (!legs.some((e) => e.unit === currency && Math.abs(e.n!) === minor)) return false;
     // Nothing that it was may be lost. Something can come to it: a price to a dinner, a friend's share, also when it is the whole. Which account a purchase left does not count, and who owes it may change with a name.
     const what = (r: Rec | undefined) => of(r).filter((e) => e.kind !== 'uses' && e.kind !== 'serves').map((e) => { const l = this.d.thing(e.thing), k = l?.line?.kind; return [e.kind, k, Math.sign(e.n ?? 0), k === 'loan' && !x.who ? l?.about : ''].join(); }), now = what(is), had = what(was), bought = had.some((k) => k.startsWith('moves,spend')); return had.every((k) => now.includes(k) || (bought && (!/^moves,(?:spend|loan|income|fund)/.test(k) || (k.startsWith('moves,spend') && now.some((x) => x.startsWith('moves,loan,1'))))));
@@ -136,9 +137,12 @@ class Filing {
 
   one(given: Deed): void {
     const t = given.dose === undefined && given.id && ['move', 'drop', 'done'].includes(given.do) ? this.c.s.find(given.id) : undefined, x: Deed = t && isDose(this.c.s, t) ? { ...given, dose: doseName(this.c.s, t) } : given;
+    // A sum of a task, a day or a goal stands in its words, whoever made the deed (packages/core/src/resting.ts).
+    if (MONEY_RESTS && x.money && ['task', 'event', 'goal', 'log'].includes(x.do)) { const { money, repeat, ...rest } = x, sum = this.c.f.money(money!.minor, money!.currency); this.one({ ...rest, ...(repeat && x.do !== 'goal' ? { repeat } : {}), what: `${x.what}, ${sum}`, ...(x.do === 'log' ? { do: 'note' as const } : {}) }); return; }
     if (x.replaces && x.money && x.repeat && !x.dose && this.payInstead(x)) return;
     switch (x.do) {
-      case 'spend': case 'receive': case 'lend': case 'borrow': this.money(x); break;
+      // The last edge: whatever road it came, also from a button that was drawn before money rested (packages/core/src/resting.ts).
+      case 'spend': case 'receive': case 'lend': case 'borrow': if (MONEY_RESTS && !x.on) { const words = [this.c.f.money(x.money!.minor, x.money!.currency), x.what, x.who?.name].filter(Boolean).join(', '); this.put(this.thing('note', title(upper(words)), { text: words })); break; } this.money(x); break;
       case 'task': this.task(x); break;
       case 'event': if (x.when.at && (x.dose || (x.repeat && medicineIn(x.what)))) this.medicine(x); else if (x.when.day || x.repeat) this.event(x); else this.task(x); break;
       case 'move': this.move(x); break;
@@ -388,7 +392,10 @@ class Filing {
     if (owed && open < 0 && (!x.what || BACK.test(x.what))) return [...moves(acct, owed.id, n, unit), { thing: owed.id, kind: 'uses' }];
     const g = this.goalHere(); return [...moves(acct, this.kind(x.what, unit), n, unit), ...(g ? [{ thing: g, kind: 'serves' as const, n, unit }] : [])];
   }
+  private forPlan(id: Id, n: number, unit: string): Effect[] { return [...moves(this.account(unit), this.kind('', unit), n, unit), { thing: id, kind: 'serves', n, unit }]; }
   private money(given: Deed): void {
+    // Money for a plan hangs on that plan (packages/core/src/resting.ts). It is a whole entry, as it always was, so that every version can read it. No kind is chosen for it, and no page shows one.
+    if (given.on && this.c.s.find(given.on.id)) { const { minor: n, currency: unit } = given.money!, day = given.when.day ?? this.c.today; this.put(this.hap({ text: upper(given.what || given.on.name), effects: this.forPlan(given.on.id, n, unit), when: { day }, from: [{ id: this.from, as: 'said', n, unit }] })); return; }
     // "Paid Kiran 1500", read on the device alone, names nobody but what it was for. A person on the list is a person.
     const of = !given.who && /^(?:spend|receive)$/.test(given.do) && given.what ? [...this.d.things()].filter((t) => t.role === 'person' && t.id !== this.c.w.me && (fold(t.name) === fold(given.what) || fold(t.name).split(' ')[0] === fold(given.what))) : [], x: Deed = of.length === 1 ? { ...given, what: '', who: { id: of[0].id, name: of[0].name } } : given;
     const { minor, currency } = x.money!, w = x.when, day = w.day ?? this.c.today, who = this.person(x.who, x.do === 'lend' || x.do === 'borrow'), name = who ? this.d.thing(who)?.name : x.who?.name;
@@ -548,17 +555,25 @@ class Filing {
       if (next.length) this.change(next); if (x.what) this.change((edited(c, id, { name: upper(x.what) }) ?? []).map((n) => 'role' in n && next.some((t) => t.id === n.id) ? { ...n, rule: next[0].rule } : n)); return;
     }
     if (isThing(r)) {
+      // "It was 450, not 400", of a sum that stands in the words: the one figure there is changed, and nothing else (packages/core/src/resting.ts).
+      if (MONEY_RESTS && x.money && !x.what && !r.does && (r.role === 'note' || r.role === 'task')) {
+        const had = (r.text ?? r.name).match(FIGURE) ?? [], n = figure(x.money), put = (t: string) => t.replace(FIGURE, n);
+        if (had.length === 1) { this.change([{ ...r, name: put(r.name), ...(r.text !== undefined ? { text: put(r.text) } : {}) }]); if (!w.day && !w.at) return; }
+      }
       const does = x.money && r.does ? withAmount(r.does, x.money.minor) : undefined, words = x.what ? (r.role === 'known' ? edited(c, id, { text: x.what, name: upper(x.what) }) ?? [] : [{ ...r, name: upper(x.what), ...(r.role === 'note' ? { text: x.what } : {}) }]) : [r];
       this.change(words.map((n) => does && n.id === id && 'role' in n ? { ...n, does } : n)); if (w.day || w.at) this.change(moved(c, id, w.day ?? this.planOf(id)?.when.day ?? c.today, w.at)); return;
     }
     const paid = r.effects.some((e) => e.kind === 'moves'); let effects = r.effects;
-    if (x.money) effects = (r.effects[0]?.unit === x.money.currency ? withAmount(r.effects, x.money.minor) : undefined) ?? this.legs({ ...x, do: 'spend', what: x.what || r.text || '' }, x.money.minor, x.money.currency);
+    const plan = MONEY_RESTS ? r.effects.find((e) => e.kind === 'serves' && isMoney(e.unit)) : undefined;
+    if (x.money && plan) effects = withAmount(r.effects, plan.unit === x.money.currency ? x.money.minor : 0) ?? this.forPlan(plan.thing, x.money.minor, x.money.currency);
+    else if (x.money) effects = (r.effects[0]?.unit === x.money.currency ? withAmount(r.effects, x.money.minor) : undefined) ?? this.legs({ ...x, do: 'spend', what: x.what || r.text || '' }, x.money.minor, x.money.currency);
     else if (x.measure?.n !== undefined) effects = r.effects.map((e) => e.kind === 'reads' && e.unit === x.measure!.unit ? { ...e, n: x.measure!.n } : e);
-    if (x.what && paid) { const to = this.kind(x.what, r.effects.find((e) => e.kind === 'moves')!.unit!); effects = effects.map((e) => e.kind === 'moves' && this.d.isSpend(e.thing) ? { ...e, thing: to } : e); }
+    if (x.what && paid && !plan) { const to = this.kind(x.what, r.effects.find((e) => e.kind === 'moves')!.unit!); effects = effects.map((e) => e.kind === 'moves' && this.d.isSpend(e.thing) ? { ...e, thing: to } : e); }
     const day = w.day ?? r.when.day, at = w.at ?? r.when.start?.slice(11), when = { ...r.when, day, ...(at ? { start: !w.at && !w.day ? r.when.start! : r.state === 'done' ? this.at(day, at) : wall(day, at) } : {}) };
     this.put({ ...r, effects, when, ...(x.what ? { text: upper(x.what) } : {}), from: [...(r.from ?? []).filter((s) => s.id !== this.from), { id: this.from, as: 'said', ...(x.money ? { n: x.money.minor, unit: x.money.currency } : {}) }] });
   }
 }
+const FIGURE = /\d[\d,]*(?:\.\d+)?/g, figure = (m: { minor: number; currency: string }): string => String(m.minor / 10 ** digitsOf(m.currency));
 /** What an account is called, when the words name one and nothing else: "my HDFC account", "bank balance". Empty: just the account. */
 const accountSaid = (what: string): string | undefined => /^(?:(?:my|the|our|mer[aei]|mere) )*((?:[\p{L}\d&.-]+ ){0,3}?)(?:(?:bank )?account(?: balance)?|(?:bank )?khaa?t[ae]|bank(?: balance)?|(?:account )?balance)$/iu.exec(what.trim().replace(/\s+/g, ' '))?.[1].trim().toLowerCase();
 const OWN_KIND = /^(?:salary|savings?|current|main|joint|own|home|business|personal)$/;

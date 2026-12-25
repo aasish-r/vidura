@@ -6,7 +6,7 @@ import { isRequest, LONGEST } from './door.ts';
 import type { Answer, Hands, Option, Wished } from './hands.ts';
 import { dangerIn, heavy } from './heavy.ts';
 import { advice } from './limits.ts';
-import type { Voice } from './lines.ts';
+import { say, type Voice } from './lines.ts';
 import { Mask } from './mask.ts';
 import { namesOne, saysMedicine } from './medicine.ts';
 import type { Read } from './reader.ts';
@@ -36,6 +36,7 @@ export function wishTurn({ commit, turn, care, nothing, understand, heardCare, b
     // "Will you remind me of my tablet?" has its own road, with an hour at the end of it.
     if (w && !heard && 'pick' in w && w.pick === 'medicine' && reminds(text)) return undefined;
     if (!w || (doubtful(text) && !((heard || ('known' in w && w.known)) && !doubtful(text.replace(/\bhelp me\b/gi, 'please'))))) return undefined;
+    if (rules.moneyRests(w)) return { ...nothing(keep), state: 'done', line: say('notCounted', {}, { ...v, address: '' }) };
     return { ...nothing(keep), state: 'asking', ...('pick' in w && w.pick === 'slim' ? { line: rules.wishBody(v) } : {}), question: rules.wishAsks({ need: 'wish', kind: w.kind, ...('pick' in w && w.pick ? { pick: w.pick } : {}) }, v) };
   }
   /** The first thing of a wish stands, or waits for its hour. One question more, once. */
@@ -67,6 +68,6 @@ export function wishTurn({ commit, turn, care, nothing, understand, heardCare, b
     const other = stands && !['out', 'fixed', 'weekly', 'owe', 'save', 'move'].includes(p.pick) && !here?.acts.some((x) => x.do === 'log' || x.do === 'track'); return { ...(other ? a : await thenMore(p, a, v, h.me.today)), keep, answers: true, sent: both(asked, a.sent) };
   }
   /** The button that ends it, and the one that names a way. */
-  const tapped = (o: Option, v: Voice, keep: string): Answer | undefined => (o.drops ? { ...nothing(keep), state: 'done', line: rules.wishFine(v) } : o.pending?.need === 'wish' ? { ...nothing(keep), state: 'asking', question: rules.wishAsks(o.pending, v) } : undefined);
+  const tapped = (o: Option, v: Voice, keep: string): Answer | undefined => (o.drops ? { ...nothing(keep), state: 'done', line: rules.wishFine(v) } : o.pending?.need === 'wish' && rules.moneyRests(o.pending) ? { ...nothing(keep), state: 'done', line: say('notCounted', {}, { ...v, address: '' }) } : o.pending?.need === 'wish' ? { ...nothing(keep), state: 'asking', question: rules.wishAsks(o.pending, v) } : undefined);
   return { beginsWith, thenMore, wishAnswered, tapped, endsLife: rules.endsLife };
 }

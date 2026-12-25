@@ -8,6 +8,7 @@ export const WISH_LINES = {
   wishBegin: ['What shall we begin with?', 'Kis cheez se shuru karein?', '¿Por dónde empezamos?', 'Por onde começamos?', 'Par quoi commençons-nous ?', 'Womit fangen wir an?', 'Da cosa cominciamo?'],
   wishLife: ['One thing after the other. What comes first?', 'Ek ke baad ek. Pehle kya?', 'Una cosa tras otra. ¿Qué va primero?', 'Uma coisa de cada vez. O que vem primeiro?', "Une chose après l'autre. Par quoi d'abord ?", 'Eins nach dem anderen. Was kommt zuerst?', 'Una cosa alla volta. Cosa viene prima?'],
   wishHealth: ['My health', 'Sehat', 'Mi salud', 'A minha saúde', 'Ma santé', 'Meine Gesundheit', 'La mia salute'],
+  wishNoRecord: ['I keep no health record. Of a medicine I can remind you.', 'Yahan sehat ka record nahi rakha jata. Dawai ki yaad dilayi ja sakti hai.', 'No llevo un historial de salud. Un medicamento sí te lo puedo recordar.', 'Não guardo um histórico de saúde. De um remédio posso lembrar você.', 'Je ne tiens pas de dossier de santé. Un médicament, je peux vous le rappeler.', 'Ich führe keine Gesundheitsakte. An ein Medikament kann ich dich erinnern.', 'Non tengo una cartella della salute. Una medicina posso ricordartela.'],
   wishMoney: ['My money', 'Paisa', 'Mi dinero', 'O meu dinheiro', 'Mon argent', 'Mein Geld', 'I miei soldi'],
   wishDays: ['My days', 'Mere din', 'Mis días', 'Os meus dias', 'Mes journées', 'Meine Tage', 'Le mie giornate'],
   wishTrip: ['My trip', 'Safar', 'Mi viaje', 'A minha viagem', 'Mon voyage', 'Meine Reise', 'Il mio viaggio'],

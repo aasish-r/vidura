@@ -25,9 +25,10 @@ export interface Me extends Known {
   rules: string[];               // what they put first. Goes to `weigh` only
   own?: string[];                // what they call their accounts, funds, goals and projects. Never sent: code only asks whether a name is one of theirs
   accounts?: Named[];            // their accounts at a bank, to ask which one a balance is of. Never sent
+  plans?: Named[];               // their goals and projects that are not done. Never sent: code asks which one a sum was for
   open: Named[];                 // open tasks, events and rhythms
   medicines?: Medicine[];        // what the records say is a medicine. Never leaves the phone, and is never offered to a model to choose from
-  last?: Named & { text: string; once?: Id };   // what the last sentence changed, and how it was confirmed. `once`: today's dose alone, where the medicine itself is as it was
+  last?: Named & { text: string; once?: Id; in?: string };   // what the last sentence changed, and how it was confirmed. `in`: the currency of money for a plan, which a correction without one keeps. `once`: today's dose alone, where the medicine itself is as it was
   here?: Named;                  // the record on the screen it was said on
   rest?: true;                   // only what stands beside a thing the phone has declined: no piece of that becomes a task
   /** The question with a yes in it that stands open, with the sentence it was about. `old`: not the last thing that was said. */

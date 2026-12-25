@@ -21,6 +21,8 @@ export interface Act {
   time: string;
   until: string;
   repeat: string;
+  on?: { id: Id; name: string };  // set by code only (rests.ts): the plan that this money was for, or `ons`, those among which only the person can tell
+  ons?: { id: Id; name: string }[];
   offers?: Money[];              // set by code only: what a sum in words may have been, where a word has a slip in it or two readings differ. It is offered, and never filed by itself
 }
 export const UNSURE = ['none', 'what', 'who', 'when', 'amount', 'meaning'] as const;
@@ -60,6 +62,7 @@ export interface Deed {
   repeat?: 'daily' | 'weekdays' | 'weekly' | 'monthly';
   days?: Often;                 // beside `repeat`: on several days of the week (0 = Sunday), or each so many days, weeks or months. See rhythm.ts
   id?: Id;                       // the record it changes: move, done, drop, correct, forget
+  on?: { id: Id; name: string }; // spend: the goal or project it was for. It is kept with that plan and nowhere else, see rests.ts
   dose?: string;                 // a medicine, by its name. On a log, empty: one of them, and nobody said which
   turn?: { id: Id; at: Wall };   // log of a dose: exactly this one, and its hour
   turns?: Id[];                  // drop or move of something that repeats: exactly these days of it, and no other
@@ -93,4 +96,4 @@ export interface Deed {
 /** A question the phone can put to its own records: what to weigh, or what to look up. */
 /** `mine`: the medicines on record that the words name, and nobody else's. Only the rules for reading know that. */
 /** `took`: it asks whether a medicine was taken, on these days, or when it was last. */
-export interface Query { mine?: string[]; took?: { days: Day[]; last?: true }; do: 'choice' | 'ask_records' | 'ask_words' | 'ask_known'; what: string; gloss?: string; who?: Who; money?: Money; when: When; said: string }
+export interface Query { spent?: { id: Id; name: string }[]; /* asked for a sum: what was told for these plans. An empty list: for none, so only notes are looked for */ mine?: string[]; took?: { days: Day[]; last?: true }; do: 'choice' | 'ask_records' | 'ask_words' | 'ask_known'; what: string; gloss?: string; who?: Who; money?: Money; when: When; said: string }

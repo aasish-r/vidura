@@ -1,6 +1,6 @@
 // "I want to use you to track my health" is a wish and no entry. It is answered with one question that begins something: docs/decisions/164-a-wish-begins-something.md.
 // Read here, on the device and without a model. Every word of the sentence has to be known, so "I want to pay the health insurance" is no wish: nobody knows "pay" and "insurance" here.
-import { addDays, type Clock, type Day, dow, latinOf } from '@vidura/core';
+import { addDays, HEALTH_RESTS, MONEY_RESTS, type Clock, type Day, dow, latinOf } from '@vidura/core';
 import type { Deed } from './acts.ts';
 import { parseAmount, parseMeasure } from './amounts.ts';
 import type { Asks, Hands, Option, Wished } from './hands.ts';
@@ -32,10 +32,11 @@ const WAYS: Record<string, Way> = {
   list: { label: 'wishList', ask: 'wishWhatList', as: (s) => [{ do: 'task', what: cap(s), when: {} }] },
 };
 const KINDS: Record<Exclude<Kind, 'life'>, { ways: string[]; more: LineKey; label: LineKey }> = {
-  health: { ways: ['medicine', 'feel', 'weight', 'sleep', 'move'], more: 'wishMoreHealth', label: 'wishHealth' },
+  // Money and health rest (packages/core/src/resting.ts): a medicine to be reminded of stays, and a line of one's own when it is named.
+  health: { ways: HEALTH_RESTS ? ['medicine'] : ['medicine', 'feel', 'weight', 'sleep', 'move'], more: 'wishMoreHealth', label: 'wishHealth' },
   money: { ways: ['out', 'save', 'owe'], more: 'wishMoreMoney', label: 'wishMoney' },
   days: { ways: ['fixed', 'weekly', 'list'], more: 'wishMoreDays', label: 'wishDays' },
-  trip: { ways: ['save', 'fixed', 'list'], more: 'wishMoreTrip', label: 'wishTrip' },
+  trip: { ways: MONEY_RESTS ? ['fixed', 'list'] : ['save', 'fixed', 'list'], more: 'wishMoreTrip', label: 'wishTrip' },
 };
 
 // ---- is it a wish
@@ -154,15 +155,17 @@ const kindOf = (about: string): Kind => (['health', 'drink', 'medicine', 'weight
 const quietly = (v: Voice): Voice => ({ ...v, address: '' });
 const go = (kind: Kind, pick: string | undefined, had: string[] | undefined): Wished => ({ need: 'wish', kind, ...(pick ? { pick } : {}), ...(had ? { had } : {}) });
 const button = (kind: Exclude<Kind, 'life'>, way: string, v: Voice, had?: string[]): Option => ({ key: way, label: tell(WAYS[way].label, v), pending: go(kind, way, had) });
+/** A wish for money to be kept. It rests, also behind a button that was drawn before. */
+export const moneyRests = (p: Pick<Wished, 'kind' | 'pick'>): boolean => MONEY_RESTS && (p.kind === 'money' || ['out', 'save', 'owe'].includes(p.pick ?? ''));
 /** The question that belongs to where they stand. */
 export function wishAsks(p: Wished, said: Voice): Asks {
   const v = quietly(said), no: Option = { key: 'later', label: tell('wishNotNow', v), drops: true }, english = p.pick ? '' : onlyEnglish(v), text = (k: LineKey) => [tell(k, v), english].filter(Boolean).join(' ');
   // Whoever speaks of their life as a whole, or of nothing yet, always finds the way to a person under it.
-  if (p.kind === 'life') return { text: text(p.pick === 'help' ? 'wishBegin' : 'wishLife'), options: [...(['health', 'money', 'days'] as const).map((k) => ({ key: k, label: tell(KINDS[k].label, v), pending: go(k, undefined, undefined) })), { key: 'person', label: tell('wishPerson', v), care: true as const }, no], pending: go('life', undefined, undefined) };
+  if (p.kind === 'life') return { text: text(p.pick === 'help' ? 'wishBegin' : 'wishLife'), options: [...(HEALTH_RESTS ? [button('health', 'medicine', v)] : []), ...(['health', 'money', 'days'] as const).filter((k) => !(k === 'health' ? HEALTH_RESTS : k === 'money' && MONEY_RESTS)).map((k) => ({ key: k, label: tell(KINDS[k].label, v), pending: go(k, undefined, undefined) })), { key: 'person', label: tell('wishPerson', v), care: true as const }, no], pending: go('life', undefined, undefined) };
   // Nobody is helped to a number here. No aim is asked for, weighing is not among the buttons, and nothing follows it either (C2).
   if (p.pick === 'slim') return { text: text('wishSlim'), options: [...['move', 'meals', 'bed'].map((w) => button(p.kind as 'health', w, v, ['slim'])), no], pending: go(p.kind, undefined, ['slim']) };
   if (p.pick === 'drink') return { text: text('wishDrink'), options: [...KINDS.health.ways.map((w) => button('health', w, v, ['slim'])), no], pending: go('health', undefined, ['slim']) };
-  const way = p.pick ? WAYS[p.pick] : undefined; if (!way) return { text: text('wishBegin'), options: [...KINDS[p.kind].ways.map((w) => button(p.kind as 'health', w, v, p.had)), no], pending: p };
+  const way = p.pick ? WAYS[p.pick] : undefined; if (!way && HEALTH_RESTS && p.kind === 'health') return { text: text('wishNoRecord'), options: [button('health', 'medicine', v, p.had), no], pending: p }; if (!way) return { text: text('wishBegin'), options: [...KINDS[p.kind].ways.map((w) => button(p.kind as 'health', w, v, p.had)), no], pending: p };
   return { text: tell(p.at ? 'wishWhichAt' : way.ask, v), options: [...(way.ways ?? []).map((w): Option => ({ key: w.key, label: tell(w.label, v), ...(w.pick ? { pending: go(p.kind, w.pick, p.had) } : { deeds: [{ when: {}, ...w.deed! }], wished: p }) })), no], pending: p };
 }
 /** What a short answer to such a question says as a whole sentence, or what it is on record. Undefined: it stands for itself. */
@@ -180,7 +183,7 @@ export function wishMore(p: Wished, said: Voice, today: Day): Asks | undefined {
   const tellIt = p.pick === 'weight' ? 'wishTellWeight' : p.pick === 'sleep' ? 'wishTellSleep' : undefined, on = { ...p, asks: 'over' as const };
   // They asked us to keep track. So one tap, and it stands in their list once a week. Never by itself, and never after a wish about losing weight, eating or drinking (C2): there `had` says so.
   if (tellIt && !p.asks && !p.had?.includes('slim')) { const q = quietly(said); return { text: tell('wishShallAsk', q), options: [{ key: 'sundays', label: tell('wishSundays', q), deeds: [weekly(tell(tellIt, q), 0, today)], wished: on }, { key: 'myself', label: tell('wishMyself', q), stands: true, wished: on }], pending: { ...p, asks: 'open' } }; }
-  if (p.had || p.kind === 'life' || !p.pick) return undefined; const v = quietly(said), kind = p.kind, from = ['walk', 'yoga', 'gym', 'run'].includes(p.pick) ? 'move' : p.pick;
+  if (p.had || p.kind === 'life' || !p.pick || (HEALTH_RESTS && p.kind === 'health') || (MONEY_RESTS && p.kind === 'money')) return undefined; const v = quietly(said), kind = p.kind, from = ['walk', 'yoga', 'gym', 'run'].includes(p.pick) ? 'move' : p.pick;
   return { text: tell(KINDS[kind].more, v), options: [...KINDS[kind].ways.filter((w) => w !== from).map((w) => button(kind, w, v, [from])), { key: 'enough', label: tell('wishEnough', v), drops: true }], pending: go(kind, undefined, [from]) };
 }
 /** Once a week, from the next such day on. */

@@ -1,7 +1,7 @@
 // The first minute and the first days: how to be addressed, what people say, where the first sentence went, and one offer a day at most.
 // docs/design/first-week.md has the words and the order.
 import { orWhen } from '../near.ts';
-import { addDays, type Day, dow, type Happening, type Id, isDose, isMoney, isThing, noDay, type Rec, type Thing, goesBy } from '@vidura/core';
+import { MONEY_RESTS, addDays, type Day, dow, type Happening, type Id, isDose, isMoney, isThing, noDay, type Rec, type Thing, goesBy } from '@vidura/core';
 import { say, type Voice } from '@vidura/assistant/lines';
 import { UNSORTED } from '@vidura/money';
 import { WORDS_MAX } from '@vidura/assistant/counting';
@@ -51,7 +51,8 @@ export function understood(c: Ctx, made: Rec[], hour: boolean, said = '', sure =
   // "I will keep writing to the landlord" would be a promise to write. What is to be done stands in its own words.
   const asTask = (name: string) => { const s = inSentence(name); return /^\p{L}+ing\b/u.test(s) && s.toLowerCase() !== name.toLowerCase() ? L.quote(name) : s; };
   const clause = (r: Rec): string | undefined => {
-    if (!isThing(r)) { const paid = spent(r); if (paid && c.s.find(paid.into)?.line?.kind === 'spend') return paid.into === UNSORTED && r.when.day.slice(0, 7) !== c.today.slice(0, 7) ? undefined /* of another month: the usual answer names its day */ : W.count(c.f.money(paid.n, paid.unit), paid.into === UNSORTED ? undefined : small(c.s.find(paid.into)?.name ?? '')); const read = r.effects.find((e) => e.kind === 'reads'), line = c.s.find(read?.thing); if (line) return W.line(small(line.name)); return r.state === 'planned' && !r.effects.length ? W.hold(when(r.when), inSentence(nameOf(c.s, r))) : undefined; }
+    if (!isThing(r)) { if (MONEY_RESTS && r.effects.some((e) => isMoney(e.unit))) return undefined;   // the usual answer names the plan it was for (packages/core/src/resting.ts)
+      const paid = spent(r); if (paid && c.s.find(paid.into)?.line?.kind === 'spend') return paid.into === UNSORTED && r.when.day.slice(0, 7) !== c.today.slice(0, 7) ? undefined /* of another month: the usual answer names its day */ : W.count(c.f.money(paid.n, paid.unit), paid.into === UNSORTED ? undefined : small(c.s.find(paid.into)?.name ?? '')); const read = r.effects.find((e) => e.kind === 'reads'), line = c.s.find(read?.thing); if (line) return W.line(small(line.name)); return r.state === 'planned' && !r.effects.length ? W.hold(when(r.when), inSentence(nameOf(c.s, r))) : undefined; }
     if (r.rule) {
       if (c.s.find(r.serves)?.line?.kind === 'fund') return undefined;   // what goes into a fund has no place in the day. The usual answer says how much, how often and from when
       if (!isDose(c.s, r) && r.rule.until) return undefined;             // the usual answer says the last day

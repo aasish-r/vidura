@@ -1,0 +1,62 @@
+{"text": "What do I have on Tuesday?", "line": "Tomorrow: 18:00, Call Amma."}
+{"text": "What do I have today?", "line": "Today: nothing is fixed."}
+{"text": "What do I have tomorrow?", "line": "Tomorrow: 18:00, Call Amma."}
+{"text": "What's on tomorrow?", "line": "Tomorrow: 18:00, Call Amma."}
+{"text": "What is on Friday?", "line": "Friday: 17:00, Dentist; Write the report, last day."}
+{"text": "What is on my plan for tomorrow?", "line": "Tomorrow: 18:00, Call Amma."}
+{"text": "What's my day like tomorrow?", "line": "Tomorrow: 18:00, Call Amma."}
+{"text": "What does my week look like?", "line": "Tomorrow: 18:00, Call Amma. Friday: 17:00, Dentist; Write the report, last day. Nothing is fixed on the other days."}
+{"text": "What have I got this week?", "line": "Tomorrow: 18:00, Call Amma. Friday: 17:00, Dentist; Write the report, last day. Nothing is fixed on the other days."}
+{"text": "What's next?", "line": "Next: Call Amma, tomorrow, 18:00."}
+{"text": "What now?", "own": true}
+{"text": "What should I do now?", "own": true}
+{"text": "Do I have anything on Friday?", "line": "Friday: 17:00, Dentist; Write the report, last day."}
+{"text": "Am I free on Friday?", "line": "Friday: 17:00, Dentist; Write the report, last day. Work is 10:00–18:00. Free in your hours of work: seven hours."}
+{"text": "Am I free on Friday evening?", "line": "Friday evening: 17:00, Dentist; Write the report, last day. Work is 10:00–18:00."}
+{"text": "Do I have time on Friday?", "line": "Friday: 17:00, Dentist; Write the report, last day. Work is 10:00–18:00. Free in your hours of work: seven hours."}
+{"text": "When am I free this week?", "line": "Tomorrow: 18:00, Call Amma. Friday: 17:00, Dentist; Write the report, last day. Nothing is fixed on the other days. Free in your hours of work: today eight hours, tomorrow eight hours, Wednesday eight hours, Thursday eight hours, Friday seven hours."}
+{"text": "When is the dentist?", "line": "Dentist: Friday, 17:00."}
+{"text": "When do I have the dentist?", "line": "Dentist: Friday, 17:00."}
+{"text": "What time is the dentist?", "line": "Dentist: Friday, 17:00."}
+{"text": "When is the report due?", "line": "Write the report: last day Friday."}
+{"text": "What is due this week?", "line": "Friday: Write the report, last day."}
+{"text": "What did I promise Divya?", "line": "I found nothing about Divya in what you said, your notes or what I know."}
+{"text": "What do I still have to do?", "line": "Call Amma: tomorrow, 18:00; Write the report: last day Friday."}
+{"text": "What are my tasks?", "line": "Call Amma: tomorrow, 18:00; Write the report: last day Friday."}
+{"text": "Show me Friday", "line": "Friday: 17:00, Dentist; Write the report, last day."}
+{"text": "Show my week", "line": "Tomorrow: 18:00, Call Amma. Friday: 17:00, Dentist; Write the report, last day. Nothing is fixed on the other days."}
+{"text": "Plan tomorrow", "own": true}
+{"text": "Plan my week", "own": true}
+{"text": "How long will the report take?", "line": "Write the report: three hours."}
+{"text": "What did I do yesterday?", "line": "Yesterday: nothing is written down as done."}
+{"text": "Did I finish the report?", "line": "Write the report: still open, last day Friday."}
+{"text": "Aaj kya hai?", "line": "Aaj: kuch tay nahi hai.", "in": "hinglish"}
+{"text": "Kal kya hai?", "line": "Kal: 18:00, Call Amma.", "in": "hinglish"}
+{"text": "Friday ko kya hai?", "line": "Friday: 17:00, Dentist; Write the report, aakhri din.", "in": "hinglish"}
+{"text": "Is hafte kya hai?", "line": "Kal: 18:00, Call Amma. Friday: 17:00, Dentist; Write the report, aakhri din. Baaki dino mein kuch tay nahi hai.", "in": "hinglish"}
+{"text": "Kya main Friday ko free hoon?", "line": "Friday: 17:00, Dentist; Write the report, aakhri din. Kaam ka samay 10:00–18:00 hai. Kaam ke samay mein khaali: saat ghante.", "in": "hinglish"}
+{"text": "Dentist kab hai?", "line": "Dentist: Friday, 17:00.", "in": "hinglish"}
+{"text": "Mera hafta dikhao", "line": "Kal: 18:00, Call Amma. Friday: 17:00, Dentist; Write the report, aakhri din. Baaki dino mein kuch tay nahi hai.", "in": "hinglish"}
+{"text": "Mere kaam kya hain?", "line": "Call Amma: kal, 18:00; Write the report: aakhri din Friday.", "in": "hinglish"}
+{"text": "Kal shaam ko kya hai?", "line": "Kal shaam: 18:00, Call Amma.", "in": "hinglish"}
+{"text": "Kal maine kya kiya?", "line": "Beeta kal: kuch hua likha nahi hai.", "in": "hinglish"}
+{"text": "आज क्या है?", "line": "Aaj: kuch tay nahi hai.", "in": "hindi"}
+{"text": "कल क्या है?", "line": "Kal: 18:00, Call Amma.", "in": "hindi"}
+{"text": "शुक्रवार को क्या है?", "line": "Friday: 17:00, Dentist; Write the report, aakhri din.", "in": "hindi"}
+{"text": "इस हफ्ते क्या है?", "line": "Kal: 18:00, Call Amma. Friday: 17:00, Dentist; Write the report, aakhri din. Baaki dino mein kuch tay nahi hai.", "in": "hindi"}
+{"text": "क्या मैं शुक्रवार को खाली हूँ?", "line": "Friday: 17:00, Dentist; Write the report, aakhri din. Kaam ka samay 10:00–18:00 hai. Kaam ke samay mein khaali: saat ghante.", "in": "hindi"}
+{"text": "डेंटिस्ट कब है?", "line": "Dentist: Friday, 17:00.", "in": "hindi"}
+{"text": "मेरा हफ़्ता दिखाओ", "line": "Kal: 18:00, Call Amma. Friday: 17:00, Dentist; Write the report, aakhri din. Baaki dino mein kuch tay nahi hai.", "in": "hindi"}
+{"text": "मेरे काम क्या हैं?", "line": "Call Amma: kal, 18:00; Write the report: aakhri din Friday.", "in": "hindi"}
+{"text": "कल शाम को क्या है?", "line": "Kal shaam: 18:00, Call Amma.", "in": "hindi"}
+{"text": "कल मैंने क्या किया?", "line": "Beeta kal: kuch hua likha nahi hai.", "in": "hindi"}
+{"text": "ఈ రోజు నాకు ఏముంది?", "line": "Today: nothing is fixed. I read Telugu, but I can only answer in English so far.", "in": "telugu"}
+{"text": "రేపు ఏముంది?", "line": "Tomorrow: 18:00, Call Amma. I read Telugu, but I can only answer in English so far.", "in": "telugu"}
+{"text": "శుక్రవారం ఏముంది?", "line": "Friday: 17:00, Dentist; Write the report, last day. I read Telugu, but I can only answer in English so far.", "in": "telugu"}
+{"text": "ఈ వారం ఏముంది?", "line": "Tomorrow: 18:00, Call Amma. Friday: 17:00, Dentist; Write the report, last day. Nothing is fixed on the other days. I read Telugu, but I can only answer in English so far.", "in": "telugu"}
+{"text": "శుక్రవారం ఖాళీగా ఉన్నానా?", "line": "Friday: 17:00, Dentist; Write the report, last day. Work is 10:00–18:00. Free in your hours of work: seven hours. I read Telugu, but I can only answer in English so far.", "in": "telugu"}
+{"text": "డెంటిస్ట్ ఎప్పుడు?", "line": "Dentist: Friday, 17:00. I read Telugu, but I can only answer in English so far.", "in": "telugu"}
+{"text": "ఈ వారం చూపించు", "line": "Tomorrow: 18:00, Call Amma. Friday: 17:00, Dentist; Write the report, last day. Nothing is fixed on the other days. I read Telugu, but I can only answer in English so far.", "in": "telugu"}
+{"text": "నా పనులు ఏమిటి?", "line": "Call Amma: tomorrow, 18:00; Write the report: last day Friday. I read Telugu, but I can only answer in English so far.", "in": "telugu"}
+{"text": "రేపు సాయంత్రం ఏముంది?", "line": "Tomorrow evening: 18:00, Call Amma. I read Telugu, but I can only answer in English so far.", "in": "telugu"}
+{"text": "నిన్న ఏం చేశాను?", "line": "Yesterday: nothing is written down as done. I read Telugu, but I can only answer in English so far.", "in": "telugu"}

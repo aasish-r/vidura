@@ -25,6 +25,8 @@ function stretch(c: Ctx, q: Query): { a: Day; b: Day; said: string; given: boole
   if (w.month) { const a = `${w.month}-01`; return { a, b: addDays(nextBucket(a, 'month'), -1), said: c.f.month(a, { long: true }), given: true }; }
   return { a: first, b: today, said: `${c.f.month(today, { long: true })} so far`, given: false };
 }
+/** A word for all that stands on a day, and no thing by its name. */
+const WHOLE = /^(?:(?:my|the|any|all) )*(?:plans?|day|week|calendar|schedule|agenda|meetings?|appointments?|events?|tasks?|things?(?: to do)?|anything|something|due|deadlines?|commitments?)$/i;
 const SPEND = /\b(spen[dt]|spending|kharch\w*|paid|cost|expenses?)\b/i, WHEN = /\b(when|last time|how long (ago|since)|kab)\b/i, FREE = /\b(free|khali|space|gap)\b/i, WAITED = /\b(waited|waiting|longest|oldest|pending|forgotten)\b/i, OPEN = /\b(have|on|plan(ned)?|happening|coming|due|kya hai)\b/i;
 
 /** `not`: the sentence that asks. */
@@ -65,7 +67,8 @@ export function look(c: Ctx, q: Query, not?: Id): Looked & { ask?: Thing['ask'] 
     if (line) ask = { of: line.line!.shape === 'sum' ? (line.line!.unit === 'count' ? 'count' : 'sum') : 'level', thing: line.id, per: line.line!.shape === 'sum' ? 'month' : 'week' };
     if (line && line.line!.kind !== 'spend') lineSums(c, line, { a, b: until, said, given }, sums, missing);
     else if (money || line) spendSums(c, goesBy(line?.id, 'spending') ? undefined : line, q, { a, b: until, said }, sums, found, row);
-    else if (FREE.test(all) && given) { for (let d = a < c.today ? c.today : a; d <= b && sums.length < 7; d = addDays(d, 1)) sums.push({ value: strip(c, d).spoken.replace(/ free$/, ''), kind: 'a length of time', covers: `free on ${c.f.day(d, { long: true })}, outside sleep, work and what is planned` }); }
+    // Whole days that are not over are told whole, from the page of the day, and no hour is called free that nobody can know of (own-days.ts, #153).
+    else if (given && b >= c.today && (FREE.test(all) || !q.what || WHOLE.test(q.what))) return { found, sums, missing, plan: { ask: FREE.test(all) ? 'free' : /\bdue\b/i.test(all) ? 'due' : 'day', from: a < c.today ? c.today : a, to: b, ...(b > a ? { week: true as const } : {}) } };
     else if (WAITED.test(all)) for (const t of noDay(c.s, c.w.me, c.today).filter((t) => t.made).sort((x, y) => (x.made! < y.made! ? -1 : 1)).slice(0, 3)) found.push({ id: t.id, at: livedOn(c.w, t.made!), from: 'record', text: `${t.name}. No day yet` });
     else {
       const coming = q.what && WHEN.test(all) && !PASSED.test(q.said) ? next(c, what, (r) => theirs(c, who, r)) : undefined, h = q.what && !coming ? last(c, q.what, (r) => theirs(c, who, r)) : undefined;

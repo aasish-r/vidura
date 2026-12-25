@@ -3,7 +3,6 @@
 import { nearOf } from './care.ts';
 import type { Day, Fact } from '@vidura/core';
 import type { Found, Hands, Looked, Reply, Took, Weighed } from './hands.ts';
-import { lineFaults } from './check.ts';
 import { readsOut, tame, wayOut } from './guard.ts';
 import { type Claimed, claimed, SPEAKS } from './abroad.ts';
 import { asThing, COMES_BACK, LENT, byWeight, fixedLine, forGood, longAwake, notReady, misspoken, ownIllness, plan, chore, quiet, stakes, unfounded, weighty, withoutChores, whoKnows, wronglyIll, theySaid, told as toldFact, soldLater } from './costs.ts';
@@ -41,6 +40,9 @@ const heardAs = (v: Voice, tongue: string, said = ''): Voice => { const code = c
 const spoken = (v: Voice) => v.other ?? v.lang;
 
 // ---- A choice
+
+/** What a written line may not say, a file of its own: without it no line is shown, because the check stands before the answer. */
+const checking = () => import('./check.ts');
 
 type Near = Pick<Hands, 'f' | 'me'>;
 /** What comes or goes again and again: "300 euro in più al mese", "35 a week". Said without its month it is another sum. */
@@ -142,7 +144,7 @@ export async function weigh(asked: string, given: Weighed, h: Hands, mask: Mask,
   // Nothing was named, in words that nobody here has on a list. The phone asks, with its own question.
   if (bareForm && !lost && o?.kind === 'which') return { ...first, line: say(askBack(asking), {}, plainVoice(v)), bare: true, what: true, tongue };
   const ids = bareForm ? [] : w.facts.filter((f) => f.value).map((f) => f.id), written = lighter(softly(quiet(stops(typeof o?.line === 'string' ? o.line.trim() : ''), !p.losses.length), lost && p.form !== 'lost'), w.facts, Boolean(heavy) || o?.kind === 'heavier');
-  const put = mask.show(written), shown = { ...put, text: v.other ? put.text : readable(put.text) }, faults = [...lineFaults(written, ids, w.earlier ? [mask.hide(w.earlier.text)] : [], [...told, asking, daysNamed([said, ...(v.reads ? w.facts.map((f) => f.text) : [])].join(' '), daysIn(quoted, tongue)), ...(w.earlier ? [mask.hide(w.earlier.text)] : []), ...h.me.rules.map((x) => mask.hide(x))], lang, asking, v.reads ? smallSaid(asking) : []), ...shown.bad, ...unfounded(written, w.facts, said), ...misspoken(written, w.facts, said, lost, p.form === 'either'), ...(strays(v.other ? shown.text : theirs(written, asked), lang ?? 'en') ? ['another language'] : [])];
+  const put = mask.show(written), shown = { ...put, text: v.other ? put.text : readable(put.text) }, faults = [...(await checking()).lineFaults(written, ids, w.earlier ? [mask.hide(w.earlier.text)] : [], [...told, asking, daysNamed([said, ...(v.reads ? w.facts.map((f) => f.text) : [])].join(' '), daysIn(quoted, tongue)), ...(w.earlier ? [mask.hide(w.earlier.text)] : []), ...h.me.rules.map((x) => mask.hide(x))], lang, asking, v.reads ? smallSaid(asking) : []), ...shown.bad, ...unfounded(written, w.facts, said), ...misspoken(written, w.facts, said, lost, p.form === 'either'), ...(strays(v.other ? shown.text : theirs(written, asked), lang ?? 'en') ? ['another language'] : [])];
   faults.push(...wayOut(fill(shown.text, values, speaker, lang)), ...readsOut(shown.text, w.facts.map((f) => f.text)));
   if (!w.ways.length && /\bfits?\b|\bthere is (?:room|time)\b|\bjagah hai\b/i.test(written.replace(/\b(not|nothing|never|cannot|no|nahi|nahin)\b[^.]{0,30}?\bfits?\b|\bfit nah\w+/gi, ''))) faults.push('says it fits');
   // An illness is somebody's. Whose it is has to stand in what was said, or it is said in their own words.
@@ -195,7 +197,7 @@ async function beside(kind: Careful, was: Input<'weigh'>, plain: Weighing, asked
   const o = r.out as { line?: unknown; tongue?: unknown }, tongue = typeof o?.tongue === 'string' ? o.tongue.slice(0, 30) : '', at = plainVoice(heardAs(v, tongue, asked)), voiced = { tongue, ...(at.other !== v.other || at.reads !== v.reads || at.lang !== v.lang ? { voice: at } : {}) };
   const all = typeof o?.line === 'string' ? o.line.trim() : '', written = stops(all).split(/(?<=[.!?؟।])\s+/)[0] ?? ''; if (!written) return done(at, voiced);
   const lang = spoken(at), values = Object.fromEntries(given.facts.flatMap((f) => { const x = shownAs(f, h, lang, asked); return x ? [[f.id, x]] : []; })), put = mask.show(written), text = at.other ? put.text : readable(put.text), heard = [was.choice ?? '', facts ?? ''];
-  const faults = [...unfit(written), ...lineFaults(written, facts ? given.facts.filter((f) => f.value).map((f) => f.id) : [], [], heard, lang, was.choice ?? '', []), ...put.bad, ...unfounded(written, given.facts, asked), ...(strays(at.other ? text : theirs(written, asked), lang ?? 'en') ? ['another language'] : []), ...wayOut(fill(text, values, at, lang)), ...readsOut(text, given.facts.map((f) => f.text)), ...(wronglyIll(written, heard, (t) => h.me.people.some((x) => x.id === mask.who(t)?.id)) ? ['an illness given to somebody who was not said to have it'] : [])];
+  const faults = [...unfit(written), ...(await checking()).lineFaults(written, facts ? given.facts.filter((f) => f.value).map((f) => f.id) : [], [], heard, lang, was.choice ?? '', []), ...put.bad, ...unfounded(written, given.facts, asked), ...(strays(at.other ? text : theirs(written, asked), lang ?? 'en') ? ['another language'] : []), ...wayOut(fill(text, values, at, lang)), ...readsOut(text, given.facts.map((f) => f.text)), ...(wronglyIll(written, heard, (t) => h.me.people.some((x) => x.id === mask.who(t)?.id)) ? ['an illness given to somebody who was not said to have it'] : [])];
   return faults.length ? done(at, { ...voiced, wrote: `${written} (${faults.join('; ')})` }) : done(at, { ...voiced, wrote: written }, once(fill(text, values, at, lang)));
 }
 /** "That is yours to decide", and not a word more, sends somebody away. With it goes one thing that leaves both ways open. */
@@ -268,6 +270,6 @@ export async function recall(asked: string, looked: Looked, h: Hands, mask: Mask
     [...found.map((f, row) => ({ field: 'found', row, of: [f.id] })), ...l.sums.map((s, row) => ({ field: 'sums', row, of: s.of ?? [] }))]);
   const below = { line: firstFigure(), show: all, none: !l.sums.length && !found.length }; if (!r.ok) return { ...below, why: r.why };
   const got = r.out as { line?: unknown; show?: unknown; enough?: unknown; tongue?: unknown }, tongue = typeof got?.tongue === 'string' ? got.tongue.slice(0, 30) : '', written = (typeof got?.line === 'string' ? got.line.trim() : '').replace(/\bI have nothing (?:from|for|on|about) (?=\{M\d+\})/g, 'I know nothing about '), put = mask.show(written), shown = { ...put, text: v.other ? put.text : readable(put.text) };
-  const faults = [...lineFaults(written, Object.keys(values), quotes, [...quotes, ...hints, mask.hide(said), daysNamed(said, daysIn(v.other ?? v.reads, tongue))], lang), ...shown.bad, ...(stale(written.replace(/["“][^"”]*["”]/g, '')) ? ['a day out of an old note'] : []), ...(LIKE_ZERO.test(written) ? ['a gap that sounds like zero'] : []), ...(callsTheirs(written, found, strings(got?.show)) ? ['calls the words of somebody else their own'] : []), ...(strays(shown.text, lang ?? 'en') ? ['another language'] : []), ...wayOut(fill(shown.text, values, speaker, lang), found.filter((f) => f.from !== 'record').map((f) => f.text).join(' | ')), ...readsOut(fill(shown.text, values, speaker, lang), found.filter((f) => f.from === 'record').map((f) => f.text))]; if (faults.length) return { ...below, tongue, why: faults.join('; ') };
+  const faults = [...(await checking()).lineFaults(written, Object.keys(values), quotes, [...quotes, ...hints, mask.hide(said), daysNamed(said, daysIn(v.other ?? v.reads, tongue))], lang), ...shown.bad, ...(stale(written.replace(/["“][^"”]*["”]/g, '')) ? ['a day out of an old note'] : []), ...(LIKE_ZERO.test(written) ? ['a gap that sounds like zero'] : []), ...(callsTheirs(written, found, strings(got?.show)) ? ['calls the words of somebody else their own'] : []), ...(strays(shown.text, lang ?? 'en') ? ['another language'] : []), ...wayOut(fill(shown.text, values, speaker, lang), found.filter((f) => f.from !== 'record').map((f) => f.text).join(' | ')), ...readsOut(fill(shown.text, values, speaker, lang), found.filter((f) => f.from === 'record').map((f) => f.text))]; if (faults.length) return { ...below, tongue, why: faults.join('; ') };
   return { tongue, line: fill(shown.text, values, speaker, lang), show: strings(got.show).flatMap((id) => found[+id.slice(1) - 1] && id[0] === 'R' ? [found[+id.slice(1) - 1].id] : []), none: String(got.enough).toLowerCase() === 'no' };
 }

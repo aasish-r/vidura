@@ -5,6 +5,7 @@ import type { Deed } from './acts.ts';
 import { KIN, ownerOf } from './alike.ts';
 import type { Answer, Hands, Medicine } from './hands.ts';
 import { say, type Voice } from './lines.ts';
+import { emptyBox } from './empty-box.ts';
 import { ended, namedIn } from './medicine.ts';
 import { clockOf, lineOf, offTill, ringsOn, same, silentTill } from './silent.ts';
 
@@ -29,9 +30,6 @@ const once = (all: Medicine[]): Medicine[] => [...new Map(all.map((m) => [fold(m
 /** Is it said already, or was something done with it? A payment for it or a purchase is not a word about how it rings either. */
 const touched = (a: Answer, m: Medicine): boolean => `${a.line ?? ''} ${a.question?.text ?? ''}`.toLowerCase().includes(m.name.toLowerCase()) || a.deeds.some((d) => !['remember', 'note', 'words'].includes(d.do) && (d.id === m.id || namedIn(`${d.dose ?? ''} ${d.what}`, [m]).length > 0));
 
-/** "Metformin is finished in the box, order more": the box has ended and not the medicine, so nobody is asked whether to stop it. A word of stopping beside it counts for more. */
-const EMPTY = /(?<!\p{L})(?:finish\p{L}*|over|khat[a]?m)(?!\p{L}).*(?<!\p{L})(?:box|strips?|pack\p{L}*|bottle|order|buy|get more|refill|restock|chemist|pharmacy|manga\p{L}*|khar[ie]+d\p{L}*)(?!\p{L})/iu, STOPPED = /(?<!\p{L})(?:stop\p{L}*|discontinu\p{L}*|no longer|quit|for good|for ever|course|band)(?!\p{L})/iu;
-const boxEmpty = (said: string): boolean => EMPTY.test(said) && !STOPPED.test(said);
 
 /** The answer, with how it rings behind it. A question goes before this one, so only the line is said then. */
 export async function stillRings(a: Answer, said: string, h: Hands, v: Voice): Promise<Answer> {
@@ -42,10 +40,12 @@ export async function stillRings(a: Answer, said: string, h: Hands, v: Voice): P
     const deeds = meds.filter((m) => theirs.some((x) => fold(x.name) === fold(m.name))).map((m): Deed => ({ do: 'drop', what: m.name, dose: m.name, id: m.id, picked: true, when: {} }));
     return { ...a, state: 'asking', question: { text: lines, options: [{ key: 'over', sure: true, label: lineOf(END, v, { thing: theirs.map(short).join(', ') }), deeds }] } };
   }
+  // An empty box: more is to be ordered, and nobody said that it ends. How it rings is always said, and nothing is asked.
+  const box = emptyBox(said, meds); if (box) { const of = box.of.filter((m) => !(a.line ?? '').includes(ringsStill(m, h, quiet))); return of.length ? add(of.map((m) => ringsStill(m, h, quiet)).join(' ')) : a; }
   // Said to be left as it is, or not Vidura's to arrange: the answer has its line for that.
   if (a.near === true || (['nothingMarked', 'medicine'] as const).some((k) => a.line?.includes(say(k, {}, quiet)))) return a;
   // "My sister thinks Metformin is a bad idea": she stands in it and it is mine all the same, or hers. How mine rings is true either way, and nothing is asked.
   const sure = namedIn(said, meds), named = sure.length ? sure : namedIn(said.replace(new RegExp(`(?<!\\p{L})(?:${KIN})(?!\\p{L})`, 'giu'), ' '), meds), all = once(named).filter((m) => !touched(a, m)); if (!all.length || all.length > 3) return a;
-  const [m] = all; if (sure.length && all.length === 1 && !a.question && ended(said, m) && !boxEmpty(said)) { const g = await import('./stops.ts').catch(() => undefined), x = g && !g.hear(said, m.name).not && g.stopSure([{ do: 'drop', what: m.name, dose: m.name, id: m.id, when: {} }], said, h, v); if (x && 'question' in x) return { ...a, state: 'asking', question: x.question }; }
+  const [m] = all; if (sure.length && all.length === 1 && !a.question && ended(said, m)) { const g = await import('./stops.ts').catch(() => undefined), x = g && !g.hear(said, m.name).not && g.stopSure([{ do: 'drop', what: m.name, dose: m.name, id: m.id, when: {} }], said, h, v); if (x && 'question' in x) return { ...a, state: 'asking', question: x.question }; }
   return add(all.map((x) => ringsStill(x, h, quiet)).join(' '));
 }

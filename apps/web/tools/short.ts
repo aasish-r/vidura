@@ -11,10 +11,11 @@ const PIECES = JSON.parse(readFileSync(new URL('./short-pieces.json', import.met
 /** Signs that no rule and no line of ours uses. A text that has one of them stays as it is. */
 export const SIGNS = [...[...Array(31)].map((_, i) => String.fromCharCode(i + 1)).filter((c) => !/[\t\n\r]/.test(c)), ...[...Array(180)].map((_, i) => String.fromCharCode(0x700 + i))];
 if (PIECES.length > SIGNS.length) throw new Error('more pieces than signs');
+const MARKS = new RegExp(`[${SIGNS.join('')}]`, 'g');
 const ONE = SIGNS.filter((c) => c < '\x20').join('');
 /** Every piece written out in full, so that putting a text back is one pass and not one for each piece. */
 const FULL = PIECES.reduce<string[]>((all, p) => [...all, back(p, all)], []);
-function back(text: string, full: string[]): string { return text.replace(/[\x01-\x08\x0b\x0c\x0e-\x1f\u0700-\u07b3]/g, (c) => full[SIGNS.indexOf(c)]); }
+function back(text: string, full: string[]): string { return text.replace(MARKS, (c) => full[SIGNS.indexOf(c)]); }
 const LONGEST = PIECES.map((p, i) => [p, SIGNS[i]] as const);
 export function pack(text: string): string | undefined {
   if (SIGNS.some((c) => text.includes(c))) return undefined; const short = LONGEST.reduce((s, [p, c]) => s.replaceAll(p, c), text);

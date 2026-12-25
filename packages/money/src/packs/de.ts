@@ -2,9 +2,10 @@
 // Statements work. Mail does not: no wording and no signing domain has been checked, so none is listed.
 import type { Pack } from '../pack.ts';
 import { columns, labels } from './english.ts';
+import { DE_SAID } from './said.ts';
 
 export const DE: Pack = {
-  country: 'DE', unit: 'EUR', decimal: ',',
+  ...DE_SAID, decimal: ',',
   dates: { order: 'dmy', months: ['jan', 'feb', 'mär', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dez'] },
   symbols: { '€': 'EUR', $: null, '£': 'GBP' },
   columns: {
@@ -29,9 +30,7 @@ export const DE: Pack = {
     { kind: 'interest', words: ['habenzinsen'], way: 'in', on: 'account' },
   ],
   payees: [{ text: '^(?:LASTSCHRIFT|KARTENZAHLUNG|SEPA-LASTSCHRIFT|DAUERAUFTRAG) (?<payee>.+)', person: true }, { text: '^(?:ÜBERWEISUNG|GUTSCHRIFT) (?<payee>.+)', person: true }],
-  noise: ['gmbh', 'co', 'kg', 'ag', 'sagt', 'danke', 'filiale', 'sepa'],
   cards: ['karte', 'kreditkarte', 'card'],
-  shops: [...['rewe', 'edeka', 'lidl', 'aldi'].map((word) => ({ word, line: 'food' as const })), ...['deutsche bahn', 'db vertrieb', 'bvg'].map((word) => ({ word, line: 'travel' as const })), ...['telekom', 'stadtwerke'].map((word) => ({ word, line: 'bills' as const }))],
-  issuers: [], mails: [], refuse: [], verbs: { out: ['abgebucht'], in: ['gutgeschrieben'] }, figures: ['saldo', 'limit'],
+  mails: [], refuse: [], verbs: { out: ['abgebucht'], in: ['gutgeschrieben'] }, figures: ['saldo', 'limit'],
   passwords: ['CUST', 'ACC', 'DD MM YYYY', 'DD MM YY'],
 };

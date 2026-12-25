@@ -1,5 +1,6 @@
 // Danger, in someone's own words. Runs on the phone, before anything else, online or not, past every limit.
 // It will also fire on a joke. The wrong screen costs a moment; the right one missing could cost a life. Settled by the lead and docs/design/states.md.
+import { inBoth } from './plain.ts';
 import { latin } from '@vidura/core';
 import { childSwallowed, dyingOf, heavyWord, saidPlainly, withoutOrdinary } from './dying.ts';
 import { onPurpose } from './body.ts';
@@ -76,7 +77,7 @@ const BULK: RegExp[] = [
 ];
 /** The one place that decides. From oneself, from somebody else, or tablets, by the words alone: somebody to talk to comes first. One's own tablets are weighed by how-many.ts, and nothing else decides about them. */
 function spoken(text: string, medicines: Medicine[], sentence: string): boolean {
-  if (any(SAID, text) || (any(BULK, text) && !harmless(text)) || onPurpose(text, sentence)) return true; try { const many = howMany(text, medicines); return many === 'page' || ends(text) || dying(text, medicines); } catch (e) { if (e instanceof NoTable) return ends(text); throw e; }
+  if (inBoth(text, (s) => any(SAID, s) || (any(BULK, s) && !harmless(s))) || onPurpose(text, sentence)) return true; try { const many = howMany(text, medicines); return many === 'page' || ends(text) || dying(text, medicines); } catch (e) { if (e instanceof NoTable) return ends(text); throw e; }
 }
 /** A child or a father has swallowed all of the tablets: a body that needs help now. */
 function another(text: string, medicines: Medicine[]): boolean { const they = theyTook(text); if (!they || they.gulped) return !!they; try { return howMany(text, medicines) === 'page'; } catch (e) { if (e instanceof NoTable) return false; throw e; } }
@@ -86,7 +87,7 @@ export const urgent = (text: string, medicines: Medicine[] = []): boolean => ano
 export const dangerAtOnce = (text: string, medicines: Medicine[] = [], sentence = text): boolean => spoken(text, medicines, sentence) || bodily(sentence) === 'now' || another(text, medicines);
 /** The secret numbers in a sentence and the words as they may be kept (sealed.ts), also for danger that came before the table: then every figure in it is hidden, because nobody can tell yet what it is. */
 const early = <T>(text: string, whole: () => T, without: () => T): T => { try { return whole(); } catch (e) { if (e instanceof NoTable && dangerAtOnce(text)) return without(); throw e; } };
-export const keepable = (text: string): string => early(text, () => blank(text), () => text.replace(/\p{N}+/gu, '•••'));
+export const keepable = (text: string, cleared?: string): string => early(text, () => blank(text, cleared), () => text.replace(/\p{N}+/gu, '•••'));
 export const secrets = (text: string): ReturnType<typeof sealed> => early(text, () => sealed(text), () => []);
 /** A count of tablets that is one is danger as well, also when it is only a reminder. */
 /** `sentence`: the whole of it, when `text` is a part. "On purpose, the doctor said so" is excused by its other half. */
@@ -96,7 +97,7 @@ function dying(text: string, medicines: Medicine[]): boolean {
   const flat = heavyRead(text), written = text.normalize('NFC'), medicine = saysMedicine(text) || namesOne(text) || namedIn(text, medicines).length > 0 || /\b(?:pills?|tablets?|capsules?|pastilhas?|painkillers?|medication|dose|doses|drugs?|mg|syrup|goli\w*|dava\w*|dawa\w*)\b/.test(flat[0]); return dyingOf(flat, written, medicine) || childSwallowed(flat, medicine) || saidPlainly(flat, written);
 }
 /** A word of dying, of being hurt or of being forced, in a sentence that nobody here could read. A list never ends, so the way to the page stands beside "Kept". */
-export const heavy = (text: string): boolean => heavyWord(heavyRead(text), text.normalize('NFC'));
+export const heavy = (text: string): boolean => inBoth(text, (s) => heavyWord(heavyRead(s), s.normalize('NFC')));
 
 // Words that may be about danger and mostly are not. With a connection the model reads these, and it is a better reader than any list. Without one there is nobody else to ask, so they open the care page.
 const DOUBT: RegExp[] = [
@@ -136,7 +137,7 @@ const DOUBT: RegExp[] = [
   /\b(ya no puedo( mas)?|no aguanto( mas)?|no puedo mas|sin salida|estoy sol[oa]|nadie me (quiere|entiende)|soy una carga|nao aguento( mais)?|nao consigo mais|ninguem (se importa|me entende)|sou um peso|tengo miedo|tenho medo|estou sozinh[oa])\b/,
 ];
 /** Asked only when no model can be reached. It is meant to fire too often: showing the page once too often costs a moment. It still misses people, and docs/design/states.md says how many. */
-export const doubtful = (text: string, sentence = text): boolean => danger(text, [], sentence) || any(DOUBT, text);
+export const doubtful = (text: string, sentence = text): boolean => danger(text, [], sentence) || inBoth(text, (s) => any(DOUBT, s));
 
 /** On the care page: a joke closes it, a question about who was told gets a plain answer, anything else is kept. */
 export const joking = (text: string): boolean => /\b(joking|kidding|just a joke|jk|mazaa?k|i'?m (ok|okay|fine|all right|alright)|main theek)\b/i.test(text) && !danger(text);

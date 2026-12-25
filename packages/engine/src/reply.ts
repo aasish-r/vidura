@@ -31,6 +31,7 @@ export interface Reply {
   beside?: true;                 // taken twice, or it came up again
   uses?: Id[]; facts?: { text: string; about?: Id }[];
   waits?: Waits; provisional?: true;
+  cleared?: true;                // state still open, after "No, go on". It says only that another device asked, and opens nothing: that device reads it (doubt.ts)
   medicine?: true;               // the sentence speaks of a medicine, as the rules saw when it was answered
   /** The records this answer was made from, by name or by their words. When one of them is forgotten, every device takes the answer out, and `lost` is what is left (core/taken.ts). */
   of?: Id[]; lost?: true;

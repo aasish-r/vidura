@@ -8,8 +8,9 @@ import { Offline, type Seeds, tagOf } from '@vidura/sync';
 import { MemoryServer } from '@vidura/sync/memory';
 import { createEngine, type Host } from '../src/host.ts';
 import { nodeSql, onDisk, whole, type NodeSql } from './node-sql.ts';
+import { forgetAll } from './twice.ts';
 
-const wallet = (): Seeds => { const kept = new Map<string, Uint8Array>(); return { load: async (w) => (kept.get(w) ?? null) as never, save: async (w, s) => { kept.set(w, s); } }; };
+const wallet = (): Seeds => { const kept = new Map<string, Uint8Array>(); return { load: async (w) => (kept.get(w) ?? null) as never, save: async (w, s) => { kept.set(w, s); }, prove: async () => 'yes' }; };
 class Town {
   time = Date.UTC(2026, 11, 17, 11, 12); server = new MemoryServer(() => this.time); cut = false; bytes: Uint8Array[] = [];
   transport = this.server.transport((_, b) => { this.bytes.push(b); if (this.cut) throw new Offline('cut'); });
@@ -47,7 +48,7 @@ test('a write that failed, and then a clock set back: the next words are kept an
   t.time -= 86_400_000; assert.ok((await write(a, 'Kept')).ok); await va.go(); await vb.go(); assert.deepEqual(await notes(b), ['Kept', 'Laptop, alone', 'Said long before']); assert.equal(a.store.face(), b.store.face());
 });
 test('forget everything takes the copy on the server first, and says so when it cannot be reached', async () => {
-  const { t, a, vb, b } = await two(); t.cut = true; const no = await a.run({ do: 'forgetEverything', sure: true }); assert.equal(no.ok, false); assert.match(no.line!, /nothing is forgotten yet/); assert.equal((await notes(a)).length, 2); t.cut = false; assert.ok((await a.run({ do: 'forgetEverything', sure: true })).ok); await vb.go(); let s: unknown; b.status((x) => { s = x.stopped; }); await Promise.resolve(); assert.equal(s, 'forgotten'); assert.equal((await notes(b)).length, 2, 'this device still has its own, and the app asks');
+  const { t, a, vb, b } = await two(); t.cut = true; const no = await forgetAll(a); assert.equal(no.ok, false); assert.match(no.line!, /nothing is forgotten yet/); assert.equal((await notes(a)).length, 2); t.cut = false; assert.ok((await forgetAll(a)).ok); await vb.go(); let s: unknown; b.status((x) => { s = x.stopped; }); await Promise.resolve(); assert.equal(s, 'forgotten'); assert.equal((await notes(b)).length, 2, 'this device still has its own, and the app asks');
 });
 test('nothing readable reaches the server', async () => { const { t, va, vb } = await two(); va.stop(); vb.stop(); const all = t.bytes.map((b) => Buffer.from(b).toString('latin1')).join(''); for (const w of ['Said long', 'forgotten', 'Laptop', 'alone']) assert.ok(!all.includes(w), w); });
 test('a life told again from its records is the same life, whatever was done to it, and holds nothing that was replaced or forgotten', async () => {

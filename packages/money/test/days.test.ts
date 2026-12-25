@@ -5,7 +5,7 @@ import '../src/pdf-thread.ts';
 import { Store } from '@vidura/core';
 import { meera, T } from '@vidura/core/demo';
 import { daysHold, ordersOf } from '../src/days.ts';
-import { packs, propose, readPaper, type Known, type Paper } from '../src/index.ts';
+import { packs, propose, readPaper, type PaperKnown as Known, type Paper } from '../src/index.ts';
 import { accountPdf, type Account } from './make/banks.ts';
 import { month } from './make/month.ts';
 import { writePdf, type Word } from './make/pdf-writer.ts';

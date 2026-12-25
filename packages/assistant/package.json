@@ -1,4 +1,4 @@
-{ "name": "@vidura/assistant", "version": "0.0.0", "private": true, "type": "module",
+{ "name": "@vidura/assistant", "version": "0.0.0", "private": true, "type": "module", "sideEffects": false,
   "exports": { ".": "./src/index.ts", "./jobs": "./src/jobs.ts", "./relay": "./src/relay.ts", "./lines": "./src/lines.ts", "./phrase": "./src/phrase.ts", "./remind": "./src/remind.ts", "./could-be": "./src/could-be.ts", "./counting": "./src/counting.ts", "./owing": "./src/owing.ts", "./says-when": "./src/says-when.ts", "./wish": "./src/wish.ts", "./whom": "./src/whom.ts" },
-  "imports": { "#india": { "node": "./src/india.ts", "default": "./src/india-later.ts" } },
+  "imports": { "#beside": { "node": "./src/beside-a-secret.ts", "default": "./src/beside-later.ts" }, "#india": { "node": "./src/india.ts", "default": "./src/india-later.ts" }, "#unread": { "node": "./src/unread.ts", "default": "./src/unread-later.ts" } },
   "dependencies": { "@vidura/core": "*" } }

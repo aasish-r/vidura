@@ -19,3 +19,5 @@
 **What keeps it right:** the build puts every text back together and stops if a letter is different; `apps/web/test/short.test.ts` runs a shortened file beside the plain one; and the tests of the pages run on the finished files. `PLAIN=1` builds without it.
 
 **What would change our mind:** a slow phone that starts later with it than without, or a browser that reads one of the signs in another way.
+
+Held by: `apps/web/test/short.test.ts` "a shortened file holds the same texts and rules as before"

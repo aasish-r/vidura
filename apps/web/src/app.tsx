@@ -9,6 +9,7 @@ import { CannotShow, Safe, TryAgain } from './parts/cannot-show.tsx';
 import { Standing, Words, wide } from './parts/frame.tsx';
 import { LoadAgain } from './parts/load-again.tsx';
 import { Button, Forget } from './parts/words.tsx';
+import { useLock } from './screens/keys/gate.tsx';
 import { go, over, place, uncover } from './router.ts';
 import type { Place, PlaceName } from './routes.ts';
 import { beginning } from './say/first.ts';
@@ -92,15 +93,21 @@ const WAITS = new Set<string>(['elsewhere', 'forgetting', 'held']);
 /** The records are not to be had here, and may come back from the locked copy. Only while an engine is there to take them: without one it may be a mistake of ours, and the records are good. */
 const away = (why?: string) => !!status.value?.ready && (why === 'lost' || why === 'unreadable');
 
+/** The box on that page is the second question already. A phone asks for its own lock then. */
+const forgetHere = async () => { const d = await run({ do: 'forgetEverything', sure: true }); return d.again ? run({ do: 'forgetEverything', sure: true, again: true }) : d; };
 /** In place of the screens when the records are not at hand. It never looks like a new beginning. */
-const CannotOpen = ({ why }: { why: keyof typeof COPY.trouble }) => (
+function CannotOpen({ why }: { why: keyof typeof COPY.trouble }) {
+  const lock = useLock(true);
+  return (
   <main class="cannot">
     <h1 class="voice">{why === 'newer' && inShell ? COPY.newer.app : COPY.trouble[why]}</h1>
     {why === 'newer' ? <LoadAgain /> : !WAITS.has(why) && <TryAgain />}
     {away(why) && <Button onClick={() => go({ to: 'enter' })}>{COPY.keys.lostHere}</Button>}
-    {why === 'unreadable' && away(why) && <Forget ask={COPY.forgetLocked} onYes={() => run({ do: 'forgetEverything', sure: true })} />}
+    {why === 'unreadable' && away(why) && <Forget ask={COPY.forgetLocked} onYes={async () => { const d = await forgetHere(); if (!d.need) return d; lock.ask(forgetHere); return { ok: true }; }} />}
+    {lock.gate}
   </main>
-);
+  );
+}
 
 /** Everything was forgotten. This is said on a page of its own, because the page it was asked on is gone too. */
 const Emptied = ({ line }: { line: string }) => (

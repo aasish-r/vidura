@@ -1,6 +1,7 @@
 // What is done with a model's reading before anything is made of it: the names are put back, and what the sentence says plainly wins over what was written.
 // Every opening did without it until a model had answered, so it is fetched while one reads (turn.ts, `understand`).
 export { takings } from './dose-mark.ts';
+import { figuresSaid } from './amounts.ts';
 import { act, type Act, isWrite, type Reading } from './acts.ts';
 import { claims, dated, fever, forgets, halfDone, happened, howMuch, lastDay, leftOver, mends, mishap, notLent, onTheList, partly, shareOnly, stillToCome, theSame } from './told.ts';
 import { heard, owed, pushed, settle as settleAmount, sold, ticked, toReading, unasked } from './read-rules.ts';
@@ -39,8 +40,8 @@ export function understood(out: unknown, text: string, me: Me, mask: Mask): { re
   }
   // "Skip my tablet tonight", read by its name on record: nobody has to say the name of the only tablet there is.
   const again = theSame({ acts, unsure: reading.unsure }, text, me.last?.outside ? undefined : me.last?.text, me.currency); acts.splice(0, acts.length, ...again.acts); reading.unsure = again.unsure;
-  const byName = (a: Act) => /^(?:move|done|drop)$/.test(a.do) && (saysMedicine(text) || namedIn(text, me.medicines ?? []).length > 0) && !!me.medicines?.some((m) => m.name.toLowerCase() === a.what.trim().toLowerCase());
-  const words = (r: Reading): Reading => { const named = r.acts.filter(byName), rest = r.acts.filter((a) => !byName(a)); if (!named.length) return ownWords(r, text, me.people, me.last?.outside ? '' : me.last?.text); return { ...r, acts: [...named, ...(rest.length ? ownWords({ ...r, acts: rest }, text, me.people, me.last?.outside ? '' : me.last?.text).acts : [])] }; };
+  const byName = (a: Act) => /^(?:move|done|drop|log)$/.test(a.do) && (saysMedicine(text) || namedIn(text, me.medicines ?? []).length > 0) && !!me.medicines?.some((m) => m.name.toLowerCase() === a.what.trim().toLowerCase());
+  const words = (r: Reading): Reading => { const named = r.acts.filter(byName), rest = r.acts.filter((a) => !byName(a)); if (!named.length) return ownWords(r, text, me.people, me.last?.outside ? '' : me.last?.text); return { ...r, acts: [...named.map((a) => (figuresSaid(a.gloss, text) ? a : { ...a, gloss: '' })), ...(rest.length ? ownWords({ ...r, acts: rest }, text, me.people, me.last?.outside ? '' : me.last?.text).acts : [])] }; };
   if (bad.length) return { why: 'doubt' };
   const listed = (r: Reading): Reading => (me.rest ? r : onTheList(r, text, me.today));
   const held = limited({ acts: acts.length ? acts : [act('words', { what: text })], unsure: !acts.some(open) || acts.some((a) => a.do === 'cannot') || !acts.some((a) => isWrite(a.do)) ? 'none' : reading.unsure }, text, me), read = taken(words(listed(mishap(claims(held, text), text))), text, me), { acts: filing, loose } = loosened(read.acts, text, mask.marks);

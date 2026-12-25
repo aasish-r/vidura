@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { isDose, type Rec } from '@vidura/core';
 import { createEngine } from '../src/host.ts';
-import { medicine, rings } from './medicines.ts';
+import { medicine, minuteOf, rings } from './medicines.ts';
 
 const DAY = '2026-12-22', ms = (at: string, day = DAY) => Date.parse(`${day}T${at}:00+05:30`), BP = () => medicine('BP tablet', '09:00'), THYROID = () => medicine('Thyroid tablet', '06:00');
 function life(at: string, ...recs: Rec[]) {
@@ -56,8 +56,8 @@ test('said twice it is asked, and another one is counted only after a yes', asyn
 test('two a day, said twice in the morning: the one of the evening is not marked, and it rings', async () => {
   // L1's find: tablets at 08:00 and 20:00, said at 08:11 and at 08:21, and nothing rang that evening.
   const two = [...medicine('Metformin', '08:00'), { ...medicine('Metformin', '20:00')[1], id: 'evening' } as Rec], l = life('08:11', ...two); await l.e.say('took my metformin'); l.to('08:21'); const t = await l.e.say('took my metformin');
-  assert.equal(t.question?.text, 'Metformin: The one of 08:00 is marked as taken at 08:11. Did you take another?'); assert.deepEqual(l.taken(), [`metformin ${DAY}T08:11`]); assert.ok((await rings(l.e)).some((x) => x.about === `dose@${DAY}T20:00`));
-  await l.e.run({ do: 'choose', turn: t.id, key: 'yes' }); assert.ok((await rings(l.e)).some((x) => x.about === `dose@${DAY}T20:00`), 'also after "Yes": that was another one, and not the one of the evening');
+  assert.equal(t.question?.text, 'Metformin: The one of 08:00 is marked as taken at 08:11. Did you take another?'); assert.deepEqual(l.taken(), [`metformin ${DAY}T08:11`]); assert.ok((await rings(l.e)).some((x) => minuteOf(x) === `dose@${DAY}T20:00`));
+  await l.e.run({ do: 'choose', turn: t.id, key: 'yes' }); assert.ok((await rings(l.e)).some((x) => minuteOf(x) === `dose@${DAY}T20:00`), 'also after "Yes": that was another one, and not the one of the evening');
 });
 test('the hour that was said is one that has come, for every hour of the clock', async () => {
   // At half past three in the afternoon, over the whole table: am and pm and none.

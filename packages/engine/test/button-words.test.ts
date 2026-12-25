@@ -46,5 +46,5 @@ test('with nothing left over it is filed, every day, and nothing is asked about 
   assert.deepEqual(wrong, []);
 });
 test('an hour of today that has passed is never filed in silence', async () => {
-  for (const text of ['thyroid tablet at 6 am today', 'Remind me to take Thyronorm today at 8 am']) { const { rings, t } = await said(text); assert.ok(rings, `${text} | ${t.state} ${t.line} ${t.question?.text ?? ''}`); }
+  for (const text of ['thyroid tablet at 6 am today', 'Remind me to take Thyronorm today at 8 am']) { const { rings, t } = await said(text); assert.ok(rings, `${text} | ${t.state} ${t.line} ${t.question?.text ?? ''}`); const on = t.question?.options.map((o) => o.label) ?? []; assert.ok(on.some((x) => /^Wed 23/.test(x)) && !on.some((x) => /today/i.test(x)), `${text}: ${on.join(' | ')}`); }
 });

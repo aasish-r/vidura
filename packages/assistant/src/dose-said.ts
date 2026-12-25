@@ -103,8 +103,8 @@ export async function aboutDose(whole: string, h: Hands, g: Apart, named?: strin
   // "Every month" beside words that nobody understood, and no day: tomorrow's date would be a guess. The same for a week. So the day of the month is asked for, and a week offers none.
   const dayless = !!days && !!g.over && (days.months ? !days.monthDay || ofCalendar(g.over) : !!days.weeks && !days.on);
   if ((dayless ? days!.months && !days!.monthDay : apart && !days && !once) && eachMonth(over, dayless) && hours.length && hours.every((x) => x.length === 1)) return asking(howOften(hours.map((x) => atHour(base, x[0], h)), over, h, v, undefined, true));
-  // Nothing waits for an answer here: an hour or a day typed behind it would be put to the half that was understood, and the other half would be lost.
-  if ((apart || dayless) && hours.length) return asking({ text, ...aside, options: none(p, v), rings: [...new Set(hours.flat())].slice(0, 4) });
+  // The hour that was heard is named, or nobody sees that "5" became "7". Nothing waits for an answer here: an hour or a day typed behind it would be put to the half that was understood, and the other half would be lost.
+  if ((apart || dayless) && hours.length) return asking({ text: `${hours.flat().map((at) => h.f.clock(`${tz}T${at}`)).join(' / ')}: ${text}`, ...aside, options: none(p, v), rings: [...new Set(hours.flat())].slice(0, 4) });
   // Counted from a first day, a button says which day that is: "every month, from Fri 18".
   const full = (o0: Option): Option => { const o = o0.deeds?.some((d) => d.days && d.when.at && !d.when.day) ? { ...o0, deeds: o0.deeds.map((d) => counted(d, since(d, h) as Day)) } : o0; return (o.deeds?.length && o.deeds.every((d) => d.dose && d.when.day && d.when.at && !d.repeat && !d.days) ? { ...o, label: sayDays(o.deeds, h, v) } : o.deeds?.length ? { ...o, label: does([...new Set(o.deeds.filter((d) => d.dose).map((d) => h.f.clock(`${me.today}T${d.when.at}`)))].join(', '), o.deeds[0], h, v) } : o); };
   // "Every 8 hours": one question, when the first one is, and each button says all the hours that follow from it.

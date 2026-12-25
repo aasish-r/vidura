@@ -28,11 +28,11 @@ for (const [what, plan, act] of [['moved', 'Move Thyronorm to 9 am today', A('mo
 });
 test('the ring that is on the screen already goes away when the other device says that it is taken', async () => {
   const { a, b, meet } = await pair(thyronorm); b.at(`${D}T07:01`); await b.e.run({ do: 'tick', id: dose(b).id, done: true }); a.at(`${D}T07:10`); await a.say('Move Thyronorm to 9 am today', A('move', { what: 'Thyronorm', day: 'today', time: '09:00' })); a.at(`${D}T09:01`);
-  const { about } = (await a.rings()).entries[0]; assert.equal(about, `dose@${D}T09:00`); await meet(`${D}T09:02`); const { over } = await a.rings(); assert.ok(over.includes(about!)); assert.ok(over.includes(`dose@${D}T07:00`));
+  const { about } = (await a.rings()).entries[0]; assert.ok(about!.startsWith(`dose@${D}T09:00#`)); await meet(`${D}T09:02`); const { over } = await a.rings(); assert.ok(over.includes(about!)); assert.ok(over.includes(`dose@${D}T07:00`));
 });
 test('and it does not take the ring of another tablet with it, which is due at that minute and still open', async () => {
   const { a, b, meet } = await pair(async (x) => { await thyronorm(x); await x.say('Remind me to take Metformin at 9 am every day'); }); b.at(`${D}T07:01`); const mine = b.e.store.between(D, D).find((h) => h.when.start?.endsWith('07:00'))!; await b.e.run({ do: 'tick', id: mine.id, done: true });
-  a.at(`${D}T07:10`); await a.say('Move Thyronorm to 9 am today', A('move', { what: 'Thyronorm', day: 'today', time: '09:00' })); await meet(`${D}T09:01`); const { entries, over } = await a.rings(); assert.ok(!over.includes(`dose@${D}T09:00`)); assert.equal(entries[0].about, `dose@${D}T09:00`); assert.match(entries[0].title, /^Medicine, 09:00|^Tablet, 09:00/);
+  a.at(`${D}T07:10`); await a.say('Move Thyronorm to 9 am today', A('move', { what: 'Thyronorm', day: 'today', time: '09:00' })); await meet(`${D}T09:01`); const { entries, over } = await a.rings(); assert.ok(!over.includes(`dose@${D}T09:00`)); assert.ok(entries[0].about!.startsWith(`dose@${D}T09:00#`)); assert.match(entries[0].title, /^Medicine, 09:00|^Tablet, 09:00/);
 });
 test('a dentist moved on one device and made longer on the other is on the new day, and longer', async () => {
   const { a, b, meet } = await pair((x) => x.say('Dentist on Saturday at 10 am', A('event', { what: 'dentist', day: 'sat', time: '10:00' }))), id = a.e.store.between('2026-12-19', '2026-12-19')[0].id;

@@ -46,7 +46,9 @@ const PARTS: Part[] = [
   { what: 'the rules for a bank mail', when: 'when mails were read', is: /^mail-rules-/, most: 25_000, without: [PAPER] },
   { what: 'the number words of India', when: 'when a sentence needs them', is: /^india-/, most: 20_000, bare: true },
   { what: GATE, when: 'when one is spoken of', is: /^(?:gate|days-said)-/, most: 48_000, files: 2, bare: true },
-  { what: CHOICE, when: 'when one is asked, or the records are', is: /^speak-/, most: 75_000, without: [PAPER, GATE, NAMELESS] },
+  { what: CHOICE, when: 'when one is asked, or the records are', is: /^speak-/, most: 80_000, without: [PAPER, GATE, NAMELESS] },
+  { what: 'our sentences for a careful choice', when: 'when a choice is a careful one', is: /^careful-lines-/, most: 12_000 },
+  { what: 'what the phone says about a choice, in seven languages', when: 'with what weighs one', is: /^choice-lines-/, most: 16_000 },
   { what: 'the keys and the ways in', when: 'when one is looked after, or an invite is opened', is: /^keys-/, most: 10_000 },
   { what: 'the sentences in five languages', when: 'when one of the five is spoken', is: /^five-/, most: 46_000 },
   { what: 'medicines and rings in five languages', when: 'with the row above', is: /^rings-in-five-/, most: 14_000 },
@@ -66,6 +68,7 @@ const PARTS: Part[] = [
   { what: 'what stops a medicine', when: 'when somebody stops one or leaves a dose out', is: /^stops-/, most: 27_000, without: [PAPER, GATE, DOSE, MEANT, SILENT, RIGHT] },
   // A mark needs none of it, so it does not come with the row above.
   { what: SILENT, when: 'when one is moved, stopped or begun again', is: /^silent-/, most: 4_000, without: [PAPER, GATE, DOSE, MEANT] },
+  { what: 'what was told of a medicine that rings', when: 'when one on record is told of', is: /^still-rings-/, most: 5_000, without: [PAPER, GATE, DOSE, MEANT, SILENT] },
   { what: RIGHT, when: 'when one is moved, ended or put right, or comes again', is: /^right-one-/, most: 20_000, without: [PAPER, GATE] },
   { what: 'the days that are ended or moved', when: 'with the row above, when a thing was found', is: /^which-days-/, most: 8_000, without: [PAPER, GATE, RIGHT] },
   { what: 'the reading of a place', when: 'when a sentence names one', is: /^by-place-turn-/, most: 25_000, without: [PAPER, GATE] },

@@ -19,4 +19,28 @@
 
 **Next: models that Cloudflare runs itself.** `cloudflare.json` holds sixty used sentences with today's instructions and form, `cloudflare.mjs` asks them from somebody's own machine without a key in the cloud, and `exam.mjs` scores what comes back. Cloudflare says that it neither keeps nor trains on what is asked there (developers.cloudflare.com, Workers AI, Data usage, read on 22 December 2026). Nothing has been asked yet, and `cf ai run` was tried with made-up answers only.
 
-**What would change our mind.** The same weights at a host with good terms and short waits, *and* instructions tuned for them, on sentences that nobody has seen. The adapter is ready for that: one entry in `MAKERS` and one in `WAYS`.
+## Google, the same day
+
+Asked for by the owner and the lead. Same instructions, same short form, invented sentences of used sets only, `store: false`, no tools and no files. **None comes through, and nothing in the product knows of them.** Who may read what people say is decision 050, and this page changes nothing there.
+
+| Understanding a sentence | Right | Strict rows missed | Middle, 95th wait |
+| --- | --- | --- | --- |
+| gemini-3.1-flash-lite, minimal | 105 of 112 | 2 | 1.6 s, 2.6 s |
+| gemini-3.5-flash-lite, minimal | 98 of 112 | 3 | 0.7 s, 0.9 s |
+| gemini-3.5-flash-lite, low | 98 of 111 | 5, and a wrong sum | 0.7 s, 0.9 s |
+| gemini-3.8-flash, low | 68 of 85, 17 of them too late | 11 | 4.4 s, 11.8 s |
+| **gemini-helium, low** | **107 of 110** | 0 | 1.6 s, 3.2 s |
+
+Helium was the only one worth asking more. Beside today's reader in the same minutes, on the used sets five, six and seven, with every strict sentence among them:
+
+| 89 sentences | Right | Strict rows missed | Middle wait for each set | 95th |
+| --- | --- | --- | --- | --- |
+| Today | 85 | 3 | 1.9, 1.6 and 1.9 s | 3.1, 3.0 and 3.6 s |
+| gemini-helium, low | 81 | 4 | 1.7, 2.0 and 1.7 s | 2.7, 2.6 and 2.5 s |
+
+- **It is about as quick and a little less right.** What it gets wrong more often is a thing half done ("the form is in, the photo is not"), in Bengali, Turkish and Hungarian. With 89 sentences four fewer may be chance, but the bar asks for proof that it is not worse, and there is none.
+- **Google does not keep our instructions.** It does so from 4,096 tokens on, and ours are 2,700 there. With the same instructions twice, 4,450 tokens, 2 of 36 questions found something kept, and one at a time with eight seconds between them 1 of 7. At 7,970 tokens none of 6. An explicit cache does not exist for their fourth generation. Today's maker found 3,500 tokens kept in 89 of 89.
+- From 12 January 2027 they promise to keep what was written for five minutes. That was not there to be tried.
+- **Not tried:** gemini-4-hydrogen beyond one sentence, Helium with less thinking on instructions of our length, the answers about a choice, the misuse sets, and an unseen set. The cap was used up, and none had passed what comes before.
+
+**What would change our mind.** For Google: that the cache holds after 12 January, *and* that Helium loses nothing on a set with many languages. For the makers before it: the same weights at a host with good terms and short waits, *and* instructions tuned for them, on sentences that nobody has seen. The adapter is ready for that: one entry in `MAKERS` and one in `WAYS`.

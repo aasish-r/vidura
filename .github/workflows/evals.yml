@@ -42,6 +42,10 @@ jobs:
       - if: ${{ !cancelled() }}
         run: node --test evals/assistant/test/exam.test.mjs   # the scale that other models are weighed on
       - if: ${{ !cancelled() }}
+        run: node --test evals/reader/test/exam.test.mjs
+      - if: ${{ !cancelled() }}
+        run: node evals/reader/run.mjs score --set fresh --by agents --show --check   # saved readings: stale when an answer, a question or the code's costs change
+      - if: ${{ !cancelled() }}
         run: node evals/heard/run.mjs --show --check
       - if: ${{ !cancelled() }}
         run: node evals/spent/run.mjs --show --check

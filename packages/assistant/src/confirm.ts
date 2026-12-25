@@ -46,7 +46,7 @@ export function offLine(d: Deed, thing: string, h: Speaker, v: Voice): string {
 }
 export const dayIn = (h: Speaker, v: Voice) => (x: Day): string => { const other = x.slice(0, 4) !== h.me.today.slice(0, 4); return v.other ? new Intl.DateTimeFormat(v.other, { weekday: 'short', day: 'numeric', month: 'short', ...(other ? { year: 'numeric' as const } : {}), timeZone: 'UTC' }).format(new Date(`${x}T00:00:00Z`)) : `${h.f.day(x)}${other && !/\d{4}/.test(h.f.day(x)) ? ` ${x.slice(0, 4)}` : ''}`; };   // another year is always written
 /** Every line that names an hour of a medicine names its first ring too, where that is not the next one, and an end that stands. */
-export const ringsSay = (all: Rings[] | undefined, h: Speaker, v: Voice): string => { const day = dayIn(h, v), quiet = { ...v, address: '' }; return [...new Set((all ?? []).flatMap((r) => [...(r.often ? [cap(say('ringsOnly', { days: daysText(onDays({ do: 'task', what: '', repeat: 'daily', when: {} }, r.often), h, quiet) }, quiet))] : []), ...(r.next ? [say('ringsAgain', { next: day(r.next) }, quiet)] : []), ...(r.last ? [say('lastIs', { day: day(r.last) }, quiet)] : [])]))].join(' '); };
+export const ringsSay = (all: Rings[] | undefined, h: Speaker, v: Voice): string => { const day = dayIn(h, v), quiet = { ...v, address: '' }; return [...new Set((all ?? []).flatMap((r) => [...(r.often ? [cap(say('ringsOnly', { days: daysText(onDays({ do: 'task', what: '', repeat: 'daily', when: {} }, r.often), h, quiet) }, quiet))] : []), ...(r.next ? [say('ringsAgain', { next: day(r.next) }, quiet)] : []), ...(r.today ? [say('todayAt', { at: h.f.clock(r.today) }, quiet)] : []), ...(r.last ? [say('lastIs', { day: day(r.last) }, quiet)] : [])]))].join(' '); };
 /** Nothing about a body, a debt or a loss carries the address. */
 const PLAIN = new Set(['log', 'track', 'borrow', 'forget', 'words', 'note']);
 export const plainVoice = (v: Voice): Voice => ({ ...v, address: '' });
@@ -71,7 +71,10 @@ export function butNot(d: Deed, h: Speaker, v: Voice): string {
   const day = (x: Day) => whenText({ day: x }, h, v), month = ([a, b]: [Day, Day]) => a.endsWith('-01') && a.slice(0, 7) === b.slice(0, 7) && +b.slice(8) > 27;
   return say('butNot', { days: (d.but ?? []).map((x) => (x[0] === x[1] ? day(x[0]) : month(x) ? whenText({ month: x[0].slice(0, 7) }, h, v) : rhythmText({ from: x[0], until: x[1] }, v.other ?? v.lang ?? 'en', (y) => day(y as Day)))).join(', ') }, plainVoice(v));
 }
+/** What was moved, done, cancelled or forgotten is not "kept": of up to four things each is said by itself (proposal 068). */
+const changed = (deeds: Deed[]): boolean => deeds.length > 1 && deeds.length < 5 && deeds.some((d) => ['move', 'done', 'drop', 'forget'].includes(d.do)) && !deeds.some((d) => d.heard);
 function done(deeds: Deed[], h: Speaker, v: Voice, untold?: string): string {
+  if (changed(deeds)) return [...deeds.map((d) => done([d], h, plainVoice(v))), ...(untold === undefined ? [] : [notTold(untold, v)])].join(' ');
   // Two sentences at the most, so with several things at once this one goes before the one about a day that is missing: that stands in the list.
   if (untold !== undefined && deeds.length) return `${deeds.length === 1 ? done(deeds, h, v) : say(deeds.length === 2 ? 'both' : 'several', { n: count(deeds.length, v.other ?? v.lang) }, v)} ${notTold(untold, v)}`;
   if (!deeds.length) return say('kept', {}, v);

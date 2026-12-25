@@ -160,6 +160,8 @@ export const L = {
   sideEmpty: 'Nothing waiting on this side.',
   lastDayToday: 'Today is the last day.',
   // what rings. A locked phone shows these to anyone: never a name, an illness or an amount
+  anotherTablet: (at: string, tablet: boolean) => `Another ${tablet ? 'tablet' : 'medicine'}, ${at}`,
+  othersTablet: (at: string, tablet: boolean) => `A ${tablet ? 'tablet' : 'medicine'} for somebody else, ${at}`, yours: 'Yours', somebody: 'Somebody else', tookIt: (which?: string) => `Taken${which ? `: ${which}` : ''}`,
   tablets: (n: number, at: string, all: boolean) => `${n === 1 ? (all ? 'Tablet' : 'Medicine') : `${upper(inWords(n))} ${all ? 'tablets' : 'medicines'}`}, ${at}`,
   /** A ring by a place claims nothing about where somebody is: a notice can be read by whoever stands beside them. */
   place: { early: { come: 'For when you are back.', go: 'For when you leave.', there: 'For when you are there.' }, byHour: (at: string, on: 'come' | 'go' | 'there') => `It is ${at}. I have not noticed you ${on === 'come' ? 'coming back' : on === 'go' ? 'leaving' : 'there'}.`, or: { come: 'or when you are back', go: 'or when you leave', there: 'or when you are there' }, still: { come: 'Still when I am back', go: 'Still when I leave', there: 'Still when I am there' } },
@@ -172,7 +174,7 @@ export const L = {
     which: (at: string, a: string, b: string) => `You asked me to remind you at ${at}. ${upper(a)} or ${b}?`, times: 'You asked me to remind you. At what times?',
     when: (part?: string) => `You asked me to remind you${part ? part === 'night' ? ' at night' : ` in the ${part}` : ''}. At what time?`, right: (at: string) => `You asked me to remind you at ${at}. I have a question about it, and nothing rings before you answer.`, what: (at?: string) => `You asked me to remind you${at ? ` at ${at}` : ''}. I have a question about it.`,
   },
-  openAgain: 'Open Vidura once, so that I can go on reminding you.',
+  ringStopped: 'This browser has stopped ringing. Once it may show notifications again, I ring as before.', ringsLikeThis: 'This is how I ring.', openAgain: 'Open Vidura once, so that I can go on reminding you.',
   noDayYet: 'It has no day yet.',
   waited: (weeks: number) => `This has waited ${inWords(weeks)} weeks. Give it a day, or let it go?`,
   // a drawn line, for someone who does not see it

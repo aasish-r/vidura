@@ -121,7 +121,7 @@ export interface Entry {
   about?: string;                // what it is about. One answer to a ring ends every other ring about the same thing, at once and without opening the records
   title: string; body?: string;  // shown on an open phone. If the person lets the phone show everything while locked, it shows this there too: put nothing in it that must never be seen
   locked: string;                // all that a locked screen may show: "Tablet, 08:00". Never an illness, an amount or a form of address
-  buttons: { key: string; label: string; whileLocked?: true; closes?: true }[];   // whileLocked: may be pressed without unlocking. For "Taken", and for the hour of a medicine that is asked without its name. For nothing that reveals or changes more. closes: it only takes this notice away; nothing is filed, and the next ring about the same thing still comes
+  buttons: { key: string; label: string; open?: string; whileLocked?: true; closes?: true }[];   // open: what it says on an open phone, where it may name whose tablet it is. label: everywhere else, and never a name. whileLocked: may be pressed without unlocking. For "Taken", and for the hour of a medicine that is asked without its name. For nothing that reveals or changes more. closes: it only takes this notice away; nothing is filed, and the next ring about the same thing still comes
   go?: string;
   /** `<about>/<button>`: silent until that button was pressed on this phone, and then from its next minute on. So an answer on a locked phone rings also while the app stays closed. */
   after?: string;                   // handed back when the person taps it: a place in the app, as JSON
@@ -143,7 +143,11 @@ export interface Reminders {
   /** Shows the system's question. Ask after a sentence that has a time in it, never at the first start. */
   ask(): Promise<{ ring: Leave; exact: boolean }>;
   set(agenda: Agenda): Promise<void>;
+  /** Only a browser has these: a page that is closed cannot ring, so its maker wakes it. `reach`: where it is reached, for the server with this key; null when it may not or cannot. `reached`: the same, if that was done already. */
+  reach?(key: Bytes): Promise<Reached | null>; reached?(): Promise<Reached | null>;
 }
+/** `url`: at the browser's maker. `key`, `auth`: what a text is locked with, so that only this browser opens it. */
+export interface Reached { url: string; key: Bytes; auth: Bytes }
 
 // ---- what the phone already knows ----
 

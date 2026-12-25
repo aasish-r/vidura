@@ -3,12 +3,14 @@
 import { type Input, type Job, type JobName, jobs, written } from './jobs.ts';
 import { UNSURE, VERBS } from './acts.ts';
 import { understand, understandShort } from './prompts/understand.ts';
-import { recall, weigh } from './prompts/speak.ts';
+import { look, recall, weigh } from './prompts/speak.ts';
+import { careful, sort } from './prompts/careful.ts';
+import { KINDS } from './careful.ts';
 import { file_entry, guess, match_thing, read_paper, widen_search } from './prompts/small.ts';
 
 export { jobs, LIMITS, wrong as check } from './jobs.ts';
 
-const PROMPT: Record<JobName, string> = { understand, match_thing, widen_search, weigh, recall, read_paper, file_entry, guess };
+const PROMPT: Record<JobName, string> = { understand, match_thing, widen_search, weigh, look, sort, careful, recall, read_paper, file_entry, guess };
 
 const text = (description: string) => ({ type: 'string', description }), one = (values: readonly string[], description = '') => ({ type: 'string', enum: [...values], ...(description ? { description } : {}) });
 const list = (items: object, description = '') => ({ type: 'array', items, ...(description ? { description } : {}) });
@@ -41,6 +43,9 @@ const SCHEMA: Record<JobName, object> = {
     line: text('What Vidura says, under 30 words, in the given form. Amounts, times and days only as {ids}. Empty when kind is which.'),
     quote: text('S1 if the line uses their earlier words, or they bear on this. Otherwise empty.'),
   }),
+  look: shape({ ok: { type: 'boolean' }, why: text('What was misunderstood or left out, in one sentence. Empty when ok.') }),
+  sort: shape({ kind: one(KINDS) }),
+  careful: shape({ tongue: TONGUE, line: text('One sentence of at most 22 words, or empty when ours says enough. Amounts and days only as {ids}.') }),
   recall: shape({
     tongue: TONGUE,
     line: text('The answer, which comes first, under 30 words. Amounts, times, days and counts only as {ids}.'),
@@ -69,7 +74,7 @@ export function filled(out: unknown): unknown {
 }
 
 /** These instructions stay in the maker's cache for an hour, and longer when they are read again within it. The rest are too cheap to be worth it. */
-export const KEPT = (Object.keys(jobs) as JobName[]).filter((n) => jobs[n].model === 'claude-sonnet-5-6');
+export const KEPT = (Object.keys(jobs) as JobName[]).filter((n) => jobs[n].model !== 'claude-haiku-5-5');
 
 /** The whole body of a Messages API request. The shared prompt goes first and is cached; everything about the person comes after it. */
 export function body(name: JobName, input: Input, form: Form = FORM) {
@@ -109,7 +114,7 @@ export function reply(message: Message, form: Form = FORM): { out: unknown } | {
 }
 
 /** Dollars per million tokens: input, cache write for five minutes, for an hour, cache read, output. From platform.claude.com, 22 December 2026. Haiku costs five times this above 100,000 tokens, far beyond any field here. */
-const PRICE: Record<Job['model'], [number, number, number, number, number]> = { 'claude-haiku-5-5': [0.1, 0.125, 0.2, 0.01, 0.5], 'claude-sonnet-5-6': [2, 2.5, 4, 0.1, 10] };
+const PRICE: Record<Job['model'], [number, number, number, number, number]> = { 'claude-haiku-5-5': [0.1, 0.125, 0.2, 0.01, 0.5], 'claude-sonnet-5-6': [2, 2.5, 4, 0.1, 10], 'claude-opus-5-6': [4, 5, 8, 0.2, 20] };
 export interface Usage { input_tokens: number; output_tokens: number; cache_creation_input_tokens?: number | null; cache_read_input_tokens?: number | null; cache_creation?: { ephemeral_1h_input_tokens: number } | null }
 /** What a call cost, in billionths of a dollar: a whole number, so that sums of many calls stay exact. */
 export function nanos(name: JobName, u: Usage): number {

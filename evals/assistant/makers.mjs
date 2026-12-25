@@ -29,7 +29,27 @@ const chat = { // the form most others have copied. `b` is the request as our re
     return { ...r, tokens: [(u.prompt_tokens ?? 0) - cached, 0, cached, u.completion_tokens ?? 0, u.completion_tokens_details?.reasoning_tokens ?? 0] };
   },
 };
+/** Google's Interactions API, as its own pages describe it on 22 December 2026. The answer is held to the schema by the maker. `store: false`: they keep no conversation. No tools, no files.
+ *  The thinking has a level and cannot be switched off; what it takes counts towards `max_output_tokens`, and its tokens stand beside the answer's and not in them. */
+const google = {
+  headers: () => ({ 'x-goog-api-key': process.env.GEMINI_API_KEY, 'api-revision': '2026-05-20' }),
+  ask: (b, w) => ({
+    model: w.model, store: false, system_instruction: nameless(b.system[0].text), input: nameless(b.messages[0].content),
+    generation_config: { thinking_level: w.effort, max_output_tokens: Math.max(b.max_tokens, w.room) },
+    response_format: { type: 'text', mime_type: 'application/json', schema: JSON.parse(nameless(JSON.stringify(b.output_config.format.schema))) },
+  }),
+  /** What was wrong with the form of a request: the maker's word for it and the names of fields, without anything that stood in quotation marks. */
+  why: (e) => String(e?.error?.message ?? '').replaceAll(process.env.GEMINI_API_KEY || '\0', '').replace(/(["'`])(?:(?!\1).){25,}\1/gs, '…').slice(0, 140),
+  read(m, schema) {
+    const u = m.usage ?? {}, cached = u.total_cached_tokens ?? 0, thought = u.total_thought_tokens ?? 0, text = (m.steps ?? []).filter((s) => s.type === 'model_output').flatMap((s) => s.content ?? []).filter((c) => c.type === 'text').map((c) => c.text).join('');
+    const stop = m.status === 'completed' ? (text ? 'end_turn' : 'refusal') : m.status === 'incomplete' ? 'max_tokens' : 'refusal';
+    let r = reply({ stop_reason: stop, content: [{ type: 'text', text }] }, schema.properties.acts && !schema.required.includes('unsure') ? 'short' : 'whole');
+    if ('out' in r && !fits(schema, r.out)) r = { no: 'garbled' };
+    return { ...r, tokens: [(u.total_input_tokens ?? 0) - cached, 0, cached, (u.total_output_tokens ?? 0) + thought, thought] };
+  },
+};
 export const MAKERS = {
+  google: { url: 'https://generativelanguage.googleapis.com/v1beta/interactions', key: 'GEMINI_API_KEY', ...google },
   deepseek: { url: 'https://api.deepseek.com/chat/completions', key: 'DEEPSEEK_API_KEY', ...chat },
   // Answers by itself, so that the adapter can be tried without a key and without the net.
   standin: { ...chat, answer: () => ({ choices: [{ finish_reason: 'stop', message: { content: '{"acts":[{"do":"words","what":"a word","gloss":"","who":"","amount":"","day":"","time":"","until":"","repeat":""}],"unsure":"none"}' } }], usage: { prompt_tokens: 100, prompt_cache_hit_tokens: 60, completion_tokens: 10 } }) },
@@ -38,8 +58,8 @@ export async function askMaker(w, b, signal) {
   const m = MAKERS[w.maker], req = m.ask(b, w); let got;
   if (m.answer) got = m.answer(req);
   else {
-    const r = await fetch(m.url, { method: 'POST', signal, redirect: 'error', headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env[m.key]}` }, body: JSON.stringify(req) });
-    if (!r.ok) throw new Error(`${w.maker} answered ${r.status}`);              // never the body: it could repeat what was sent
+    const r = await fetch(m.url, { method: 'POST', signal, redirect: 'error', headers: { 'content-type': 'application/json', ...(m.headers ? m.headers() : { authorization: `Bearer ${process.env[m.key]}` }) }, body: JSON.stringify(req) });
+    if (!r.ok) throw new Error(`${w.maker} answered ${r.status}${/^40[0-4]$/.test(r.status) && m.why ? ` ${m.why(await r.json().catch(() => ({})))}` : ''}`);   // never the body: it could repeat what was sent
     got = await r.json();
   }
   return m.read(got, b.output_config.format.schema);

@@ -4,10 +4,10 @@ import { test } from 'node:test';
 import * as fc from 'fast-check';
 import type { Verb } from '../src/acts.ts';
 import type { Looked, Weighed } from '../src/hands.ts';
-import { LINES } from '../src/lines.ts';
+
 import { Mask } from '../src/mask.ts';
 import { again, settle, turn } from '../src/turn.ts';
-import { Engine, me, reading } from './phone.ts';
+import { Engine, me, reading, LINES } from './phone.ts';
 
 const run = async (said: string, e: Engine, who = {}, id = 'turn-1') => turn(said, e.hands(id, who));
 

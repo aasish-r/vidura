@@ -18,7 +18,7 @@ const HOURLY = /(?<![\p{L}\p{M}])(?:at|by|till|until|around|from|um|gegen|bis|a 
 /** "The wifi password. It is ...": the next breath says what the last one named. Dictation writes it so. */
 const GOES_ON = /^\s*(?:(?:(?:so|and|now|ok|okay) )?(?:it|that|this|mine|(?:the|my) (?:new|old|other|current) one|the (?:new|old) one)(?:['’]?s been| has been|['’]?s| is| was| will be)|(?:i(?: have|['’]ve)? |we(?: have|['’]ve)? |just |now )*(?:set|changed|made|reset|switched)(?: (?:it|that|this))? to|(?:ahora )?es|(?:la|el) (?:nueva|nuevo) es|(?:agora )?é|(?:a|o) (?:nova|novo) é|c['’]est|(?:il|elle|le nouveau) est|(?:es|er|sie|das|das neue) (?:ist|lautet)|lautet|(?:quella nuova |ora )?è|(?:het|dat|hij) is|(?:det|den) (?:är|er)|to|yeh|ye|woh?|vo|ab|यह|ये|वह|वो|अब)(?![\p{L}\p{M}])/iu;
 /** Where a sentence ends. "1.", "a." and "iv." stand before something in a list, and end nothing. */
-const SENTENCE = /(?<=\n)|(?<=[.!?;।။።؟。！？])(?<!(?:^|[\s(])(?:\p{Nd}{1,3}|\p{L}|[ivx]{1,4})[.।。])(?=\s|[^ -~])/iu;
+export const SENTENCE = /(?<=\n)|(?<=[.!?;।။።؟。！？])(?<!(?:^|[\s(])(?:\p{Nd}{1,3}|\p{L}|[ivx]{1,4})[.।。])(?=\s|[^ -~])/iu;
 export function unread(text: string, { secrets, holders }: Named): Unread[] {
   const shown = barren(text);
   const out: Unread[] = []; let from = 0, s0 = 0, h0 = 0, bare = false, open = false;

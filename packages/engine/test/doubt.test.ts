@@ -43,6 +43,15 @@ test('"Yes": not sent, the words are kept without it, and nothing of it is anywh
   const p = phone(), t = await p.e.say(NOTICE), d = await p.e.run({ do: 'choose', turn: t.id, key: 'seal' }); assert.ok(d.ok); assert.match(d.line!, /has not left this device.*do not keep/); assert.deepEqual(p.sent, []);
   assert.match(JSON.stringify(p.e.store.get(t.id)), /•••/); assert.doesNotMatch(JSON.stringify([life(p.e), p.sql.all('SELECT * FROM kept'), p.sql.all('SELECT * FROM log'), p.sql.all('SELECT * FROM words')]), WORDS); assert.equal((await day(p.e)).doubts, undefined);
 });
+test('a secret that is called neither PIN nor password is asked about too, and twelve plain words without any name', async () => {
+  const row = 'river winter above candle orbit velvet tunnel maple harbor pencil quilt lantern';
+  for (const [s, v] of [[`my seed phrase is ${row}`, /river|lantern/], [`remember ${row}`, /river|lantern/], ['my memorable word is tiger', /tiger/], ['the answer to my secret question is bluebird', /bluebird/], ["my mother's maiden name is Fernandes for the bank", /fernandes/i], ['मेरा गुप्त शब्द शेर है', /शेर/], ['mi palabra secreta del banco es tigre', /tigre/]] as [string, RegExp][]) for (const act of ['remember', 'note'] as Act['do'][]) {
+    const p = phone({ acts: [A(act, { what: s })] }), before = life(p.e), t = await p.e.say(s); assert.equal(t.line === 'Is there a secret in this?' || !!t.doubt, true, s); assert.deepEqual(p.sent, [], s); assert.equal(life(p.e), before, s);
+    assert.ok((await p.e.run({ do: 'choose', turn: t.id, key: 'seal' })).ok, s); assert.deepEqual(p.sent, [], s);
+    const file = await p.e.run({ do: 'export' }); assert.doesNotMatch(JSON.stringify([life(p.e), p.sql.all('SELECT * FROM kept'), p.sql.all('SELECT * FROM log'), p.sql.all('SELECT * FROM words')]) + new TextDecoder().decode(file.file!.bytes), v, s);
+  }
+  const p = phone({ acts: [A('note', { what: 'my memorable word is tiger' })] }), t = await p.e.say('my memorable word is tiger'); assert.ok((await p.e.run({ do: 'choose', turn: t.id, key: 'go' })).ok); assert.equal(p.sent.length, 1);
+});
 test('the code of a door has a place under the lock, and one touch puts it there', async () => {
   const p = phone(), t = await p.e.say('the locker code my birthday backwards'); assert.ok(t.doubt); assert.equal(t.question?.options[1].label, 'Yes, seal it'); assert.ok((await p.e.run({ do: 'choose', turn: t.id, key: 'seal' })).ok);
   assert.equal(p.locked.length, 1); assert.equal(p.locked[0][0], 'lock'); assert.match(p.locked[0][1], /birthday backwards/); assert.deepEqual(p.sent, []); assert.doesNotMatch(life(p.e), /birthday backwards/);

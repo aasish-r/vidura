@@ -11,7 +11,6 @@ import { namedIn, namesOne, saysMedicine } from './medicine.ts';
 import { usual } from './said-open.ts';
 import { sumAsked } from './rests.ts';
 import type { Send } from './speak.ts';
-import { inPeril } from './danger.ts';
 import { grief, tender } from './tender.ts';
 import { ask, care, doseRules, forWords, fresh, neverLine, speak } from './turn.ts';
 import { owned } from './whose.ts';
@@ -34,27 +33,25 @@ export async function answerIt(q: Query[], said: string, h: Hands, mask: Mask, v
   const reason = (why: string | undefined): string | undefined => (why === 'limit' ? say('wordsUsed', { time: fresh(h) }, v) : why === 'resting' ? say('restingWords', {}, quiet) : undefined);
   if (choice) {
     // Giving or eating is not weighed while a warning stands: the warning is the answer.
-    // Somebody else who may lie hurt comes before what is on record about food and tablets.
-    const never = refusal || inPeril(said) ? undefined : h.never?.(choice); 
-    // Something that takes hours is laid into their days, and nothing is saved by looking (#143). No model is asked and nothing is advised, so the switch below does not close it. A warning, a price or danger goes before it.
-    if (h.ahead && !refusal && !never?.warn.length && !inPeril(said) && !tender(said) && !grief(said)) { const x = (await import('./work-said.ts')).looksAhead(choice, true, said); if (x && await h.ahead([x], true)) return { ...a, state: 'done', opens: 'ahead' }; }
+    const never = refusal ? undefined : h.never?.(choice); 
+    // Something that takes hours is laid into their days, and nothing is saved by looking (#143). No model is asked and nothing is advised, so the switch below does not close it. A warning or a price goes before it.
+    if (h.ahead && !refusal && !never?.warn.length && !tender(said) && !grief(said)) { const x = (await import('./work-said.ts')).looksAhead(choice, true, said); if (x && await h.ahead([x], true)) return { ...a, state: 'done', opens: 'ahead' }; }
     if (never && !never.beside && (never.warn.length || never.lifted.length || never.likely)) return { ...a, state: 'done', show: never.ids ?? [], line: neverLine(never, quiet) };
     const w = await h.futures(choice);
     // "Nothing you have told me bears on this" is untrue where something stands on record that may be a warning in words nobody here knows.
     if (never && !w?.among && !w?.facts.length) return { ...a, state: 'done', show: never.ids ?? [], line: neverLine(never, quiet) };
     // It stands on record and has no word of what was asked. It is told first, and the choice is weighed all the same.
     const first = never?.beside === 'said' ? neverLine(never, { ...quiet, reads: undefined, other: v.other } as Voice) : '';
-    // The switch of an invite (#84 f): no model, no two ways, and no question that leads to them. Somebody else in danger is told what to do all the same: that is no help with a choice.
+    // The switch of an invite (#84 f): no model, no two ways, and no question that leads to them.
     if (h.me.unweighed && !refusal) {
-      if (inPeril(said)) return { ...care(a.keep, h, v, said), sent: a.sent }; const words = w?.facts?.length ? await speak().catch(() => undefined) : undefined;
+      const words = w?.facts?.length ? await speak().catch(() => undefined) : undefined;
       return { ...a, state: 'done', line: [first, w && words ? words.known(w, h, v) : say('notWeighed', {}, quiet)].filter(Boolean).join(' ') };
     }
     if (w?.among) return { ...a, state: 'asking', question: { text: [first, say('whichGives', {}, quiet)].filter(Boolean).join(' '), options: w.among.map((t, i) => ({ key: `o${i + 1}`, label: t.name, gives: { id: t.id, choice, ...(refusal ? { line: refusal } : {}) } })) } };
     h.step({ state: 'choosing' });
     // What an investment would cost is shown, and nobody words it as a choice of ours: the line says that Vidura picks none.
     if (refusal && !w) return { ...a, state: 'done', line: refusal };
-    // The file that weighs may not come. A danger that the phone sees by itself does not wait for it.
-    const words = await speak().catch((e: unknown) => { if (inPeril(said)) return undefined; throw e; }); if (!words) return { ...care(a.keep, h, v, said), sent: a.sent };
+    const words = await speak();
     const o = await words.choose(said, w ?? { facts: [], ways: [] }, h, mask, refusal ? async () => ({ ok: false, why: 'offline' }) : send, v, w ? {} : { sortOnly: true }); if (!w && !o.careful) return choice.last ? notYet(choice, h, a, quiet, first) : { ...a, state: 'done', line: say('nothingToWeigh', {}, quiet) };
     if (o.what && !refusal) return ask({ need: 'what', said }, v, a);
     const line = [first, refusal ?? reason(o.why) ?? o.line, onlyEnglish(o.voice ?? v, o.tongue, refusal ?? reason(o.why) ?? o.line)].filter(Boolean).join(' ');

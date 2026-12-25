@@ -19,7 +19,3 @@ export const HEALTH_RESTS = true;
  *  A file is kept under the words that were said with it, found by them, opened and downloaded. pdf.js is neither loaded nor delivered. Asked what is in one, Vidura says that it keeps files and does not read them, and opens it.
  *  To bring it back: this constant, pdf.js in the build of `apps/web`, and money, which statements write to. */
 export const PAPERS_REST = true;
-/** Help in danger: the page, the question and the quiet line with an emergency number, for danger to a body or from other people. Such a sentence is kept as a note, like any other.
- *  Words about ending one's life or hurting oneself do NOT rest: they never ask this constant, and a test holds that.
- *  To bring it back: this constant, and what `build/resting-danger` (C2) lists in #142. */
-export const DANGER_RESTS = true;

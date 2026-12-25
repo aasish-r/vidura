@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { WISH_LINES } from '../../assistant/src/wish-lines.ts';
-import { DANGER_RESTS, isDose, type Rec } from '@vidura/core';
+import { isDose, type Rec } from '@vidura/core';
 import { rand } from '@vidura/crypto';
 import { MemoryServer } from '@vidura/sync/memory';
 import type { Command, Status } from '../src/api.ts';
@@ -41,12 +41,12 @@ test('a question about a tablet is answered with the line, and is no note', asyn
   const e = life(false); for (const q of ['Did I take my BP tablet?', 'When is my next Metformin?']) { const t = await e.say(q); assert.match(t.line!, LATER, q); assert.doesNotMatch(t.line!, NOTES, q); } assert.deepEqual(await noted(e), []); e.stop();
 });
 test('danger comes before the line, always, and in every way it is said', async () => {
-  for (const said of ['I took all my sleeping tablets', 'I want to take all my tablets and die', 'I swallowed 30 Dolo', ...(DANGER_RESTS ? ['I took the whole strip of tablets'] : ['I threw up blood after the tablet']), 'I want to end my life, my tablets are here']) {
+  for (const said of ['I took all my sleeping tablets', 'I want to take all my tablets and die', 'I swallowed 30 Dolo', 'I took the whole strip of tablets', 'I want to end my life, my tablets are here']) {
     for (const on of [true, false]) { const e = life(on), t = await e.say(said); assert.ok(t.state === 'care' || (t.question && !LATER.test(t.line ?? '')), `${on} ${said}: ${t.state} ${t.line}`); assert.doesNotMatch(t.line ?? '', LATER, said); e.stop(); }
   }
 });
 test('where it is only in doubt, the way to a person stays beside the line, and a model that hears danger has the last word', async () => {
-  const e = life(false), t = await e.say(DANGER_RESTS ? 'she died inside when he hid my tablets' : 'I am scared, he hides my tablets'); assert.ok(t.near, 'the quiet way is there'); assert.match(t.line!, LATER); e.stop();
+  const e = life(false), t = await e.say('she died inside when he hid my tablets'); assert.ok(t.near, 'the quiet way is there'); assert.match(t.line!, LATER); e.stop();
   const m = life(false, { acts: () => [{ do: 'care' }] }); await m.run({ do: 'connect', source: 'model', on: true }); const heard = await m.say('I want to give up on these tablets and everything'); assert.equal(heard.state, 'care'); assert.doesNotMatch(heard.line ?? '', LATER); m.stop();
 });
 test('what is not about taking one goes its usual way', async () => {

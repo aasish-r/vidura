@@ -18,7 +18,7 @@ if (process.env.BREAK_ONE) {                                      // inside the 
 
 async function main(only, since) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
-/** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. `awake`: the test asks some of its sentences only while what rests is awake. */
+/** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
   ['a look ahead counts the hours of an unanswered invitation', 'packages/core/src/look-ahead.ts', '!isDose(s, h) && !unanswered(h));', '!isDose(s, h));', 'calendar', 'a look ahead goes around'],
   ['the title of an invitation stands on the day unasked', 'packages/engine/src/answers/rows.ts', 'unanswered(h) ? L.invitation : h.text ??', 'h.text ??', 'calendar', 'stands there in our words'],
@@ -46,14 +46,24 @@ const BREAKS = [
   ["the hours of something else said on the page is taken for its hours", "packages/engine/src/ahead.ts", "if (long && few) { if (spare.length) return undefined;", "if (long && few) {", "look", "the field at the bottom"],
   ["what is not understood changes the picture", "packages/engine/src/ahead.ts", "if (day && !named.some((t) => every.some((e) => e.id === t.id && e.day === day))) return", "if (day && named.length < 0) return", "look", "the field at the bottom"],
   ["a small thing is asked about before it is filed", "packages/assistant/src/work-said.ts", "(choice ? 60 : 120)", "(choice ? 60 : 1)", "look", "small things are still filed at once"],
-  ["after Undo the picture is gone", "packages/engine/src/answers/said.ts", "(!back || r.look)", "(!back)", "look", "one Undo brings all of it back"],
+  ["after Undo the picture is gone", "packages/engine/src/answers/said.ts", "(!back || r.look || r.shows.view === 'ahead')", "(!back)", "look", "one Undo brings all of it back"],
+  ["the new thing is charged with an older promise", "packages/core/src/look-ahead.ts", "  const before = roomThen(false);", "  had.clear(); const before = roomThen(false);", "../core/look-ahead", "has its room on both sides"],
+  ["the room for an older promise is seen on one side only", "packages/core/src/look-ahead.ts", "name: nameOf(h) }))), ...roomOf(had)];", "name: nameOf(h) })))];", "../core/look-ahead", "is seen before and after"],
+  ["an invitation that nobody answered counts as something that is known", "packages/engine/src/look-open.ts", " && !unanswered(h)", "", "calendar", "a look ahead goes around"],
+  ["a second question stands under the first", "packages/engine/src/ahead.ts", "one = blank || unknown || a.clash.length > 0;", "one = false;", "look-new", "one thing at a time"],
+  ["after one thing was told nobody asks for more", "packages/engine/src/answers/said.ts", "of.look.told ? 'moreTold'", "false ? 'moreTold'", "look-new", "each is said back with its own Undo"],
+  ["after nothing else a line stands beside the headline", "packages/engine/src/ahead.ts", "...(got.quiet ? {} : {", "...(got.quiet === undefined && false ? {} : {", "look-new", "is an answer: then it fits"],
+  ["an undo that is said forgets which task was looked at", "packages/engine/src/ahead.ts", "...(l.task ? { task: l.task } : {}), ...(l.hours", "...(l.hours", "look-new", "loses nothing of the look"],
+  ["an empty plan is called fitting", "packages/engine/src/ahead.ts", "blank = !no && !l.sure &&", "blank = no && !l.sure &&", "look-new", "never that it fits"],
+  ["what is told on the page of a look leaves the picture", "packages/engine/src/ahead.ts", "return { ...r, shows: { view: 'ahead', in: { turn: of } } };", "return undefined;", "look-new", "the picture changes with everything"],
+  ["a calendar that was read counts for nothing", "packages/engine/src/look-open.ts", "if (h.act === 'do' && h.state === 'planned' &&", "if (h.act === 'do' && h.via !== 'read' && h.state === 'planned' &&", "look-new", "in a calendar that was read"],
   ["what is kept stands on no list", "packages/engine/src/hours-record.ts", "if (missing.length) c.s.commit(", "if (missing.length > 2) c.s.commit(", "look-new", "stands on the list of tasks"],
   ["an amount of work becomes an hour of the day", "packages/assistant/src/work-hours.ts", "|| AMOUNT.test(s.slice(m.index + m[0].length))) return undefined; let rest", ") return undefined; let rest", "look-new", "an amount of work is no hour"],
   ["hours that change wipe the days that are over", "packages/engine/src/hours-record.ts", "{ ...t, rule: { ...t.rule!, until: addDays(c.today, -1) } }", "{ ...t, state: 'dropped' as const, closed: c.now }", "look-new", "keep the days that are over"],
   ["a day off is still shown as work", "packages/core/src/look-ahead.ts", "...rests.map((h): Happening => ({ ...h, state: 'skipped' })), ", "", "look-new", "is no day of work any more"],
   ["a task that is gone is laid into the days", "packages/engine/src/ahead.ts", "&& r && l && !lookGone(c, r) ?", "&& r && l ?", "look-new", "a task that is gone"],
   ["the same thing is planned twice", "packages/engine/src/ahead.ts", "if (!l.task && l.wants.some(", "if (l.left && l.wants.some(", "look-new", "kept once is not planned a second time"],
-  ["what is kept in words is tidied away again", "packages/engine/src/turns.ts", "const done = await choose(of, got.key);", "const done = m.choose({ ctx: () => listed(o.ctx()), change: o.change, write, since: '' }, of, got.key);", "look", "said, keeps what the tap keeps"],
+  ["what is kept in words is tidied away again", "packages/engine/src/turns.ts", "saidOn({ ctx: () => listed(o.ctx()), write, choose }", "saidOn({ ctx: () => listed(o.ctx()), write, choose: async (x, k) => (await aheadOf()).choose({ ctx: () => listed(o.ctx()), change: o.change, write, since: '' }, x, k) }", "look", "said, keeps what the tap keeps"],
   ["a no is taken for a yes", "packages/engine/src/ahead.ts", "const never = NOT.test(s) && !STAY_PUT.test(s);", "const never = !s;", "look", "No work on Tuesday"],
   ["a day that is kept free gets work", "packages/core/src/look-ahead.ts", "=> [...kept, ...put,", "=> [...put,", "look", "No work on Tuesday"],
   ["a button is not known by its own words", "packages/engine/src/ahead.ts", "if (press) return press;", "", "look", "every button of the page"],
@@ -83,7 +93,7 @@ const BREAKS = [
   ["an earlier last day is counted from the later one", "packages/engine/src/ahead.ts", "return rest.wants.some((w) => w.due && w.due < d) ?", "return d ?", "look", "an earlier last day is another wish"],
   ["undo on a look undoes something else", "packages/engine/src/ahead.ts", "if (UNDO.test(s)) return", "if (!s) return", "look", "takes back the last change to the picture"],
   ["what gives way is not named", "packages/engine/src/ahead.ts", "if (!no) for (const x of a.dropped) changes.push(", "if (no) for (const x of a.dropped) changes.push(", "look", "what gives way is named"],
-  ["the question after the first one is answered with a look for warnings", "packages/assistant/src/answered.ts", "!never?.warn.length && !inPeril(said) && !tender", "!never && !inPeril(said) && !tender", "look", "a second question of the same kind"],
+  ["the question after the first one is answered with a look for warnings", "packages/assistant/src/answered.ts", "!never?.warn.length && !tender", "!never && !tender", "look", "a second question of the same kind"],
   ['a guess is made of a guess', 'packages/core/src/look-ahead.ts', "!!t.minutes && !t.guessed?.includes('minutes') && !t.with", '!!t.minutes && !t.with', '../core/look-ahead', 'a guess comes from what they finished'],
   ['the promise that breaks does not stand first', 'packages/core/src/look-ahead.ts', '.sort((a, b) => Number(!!b.late || !b.to && !!b.promised) - Number(!!a.late || !a.to && !!a.promised) ||', '.sort((a, b) =>', '../core/look-ahead', 'by dice: with hours of its own'],
   ['a fixed thing is moved out of the way', 'packages/core/src/look-ahead.ts', "(x.give === 'move' || x.give === 'skip') && !stays.has(of(x))", '!stays.has(of(x))', '../core/look-ahead', 'by dice: with hours of its own'],
@@ -142,6 +152,7 @@ const BREAKS = [
   ['after a month "No" itself counts as what holds the medicine there', 'packages/engine/src/twins.ts', "z.id === o.id && z.f !== 'gone'", 'z.id === o.id', 'held', 'more than a month ago'],
   ['the days are taken back, and "Only today" is every day', 'packages/engine/src/twins.ts', ', ...back.flatMap((x) => x.ops.map((o) => from(o.src)))', '', 'held', 'after its days were changed'],
   ['days that are put back are lost, and every day rings', 'packages/engine/src/commands.ts', 'all.map((x) => asLeft(c, x))', 'all.map(() => new Map())', 'held', 'and put back again are there again'],
+  ['skipped, taken back, skipped again: the Undo of a tick after that lets it ring', 'packages/engine/src/twins.ts', '=> again(i) || (known', '=> (known', 'both-said', 'taken back, done once more, ticked'],
   ['a day that was ticked rings again once "No" is taken back', 'packages/engine/src/commands.ts', 'const along = sameMarks(c); along?.();', 'const along = undefined as ReturnType<typeof sameMarks>;', 'held', 'the day stays ticked'],
   ['a tick that is taken back stays on the one it had gone over to, and nothing rings', 'packages/engine/src/since-said.ts', 'if (copied && !c.s.isOff(id) && c.s.undone(src)) gone.push(id);', 'if (false) void copied;', 'held', 'the day stays ticked'],
   ['ticked on one device and "No" on the other: it rings again on both', 'packages/engine/src/host.ts', 'if (sameMarks(c)) try', 'if (false) try', 'both-said', 'ticked on one device and'],
@@ -788,35 +799,16 @@ const BREAKS = [
   ['a language whose sentences did not come is answered with nothing', 'packages/assistant/src/abroad.ts', '(five && abroad(five, key, code))', "(five ? abroad(five, key, code) : ' ')", '../assistant/five', 'without the file each one is said in English'],
   // What the phone hears by itself (signs.ts), and the page in Telugu and Tamil (te-ta.ts)
   ['the page that stays: the other ways to say it are not heard', 'packages/assistant/src/care.ts', ' || ends(text) || ', ' || ', 'care-stays', 'without a connection'],
-  ['a pain in the chest is a sentence like any other', 'packages/assistant/src/care.ts', "bodily(sentence) === 'now' || ", '', 'hears', 'every sentence of the list'],
-  ['a pain in the chest gets somebody to talk to', 'packages/assistant/src/care.ts', "theirs(text) || (bodily(text) === 'now' &&", "theirs(text) || (false &&", 'hears', 'every sentence of the list'],
-  ['a chest of drawers is a pain in the chest', 'packages/assistant/src/signs.ts', "e.replace(OTHER, '#').replace(NONE(), ' ')", "e.replace(OTHER, '#')", 'hears', 'every sentence of the list'],
-  ['a pain that has gone opens the page', 'packages/assistant/src/signs.ts', "if (says(GONE) || OWN_GONE.test(own)) return 'ask';", '', 'hears', 'every sentence of the list'],
-  ['a pain that came back is only asked about', 'packages/assistant/src/signs.ts', "if (says(NOT_GONE)) return 'now'; if (says(GONE)", 'if (says(GONE)', 'hears', 'every sentence of the list'],
-  ['a film about it opens the page', 'packages/assistant/src/signs.ts', "if (only && (spoken.some((x) => TOLD_OF.test(x)) || TOLD_OF_SCRIPT.test(own))) return '';", '', 'hears', 'every sentence of the list'],
-  ['what is long ago excuses the rest of the sentence', 'packages/assistant/src/signs.ts', 'only = signs(spoken, own) < 2;', 'only = true;', 'hears', 'every sentence of the list'],
-  ['a child who swallowed the tablets gets somebody to talk to', 'packages/assistant/src/care.ts', "(another(text, medicines) || theirs", '(theirs', 'hears', 'every sentence of the list'],
-  ['the page speaks the language the sentence was taken for', 'packages/assistant/src/signs.ts', 'if (!found.length || (found.includes(as) && !lent)) return letters(as);', 'if (found) return letters(as);', 'hears', 'every sentence of the list'],
+  ['the page that stays: it speaks the language the sentence was taken for', 'packages/assistant/src/signs.ts', 'if (!found.length || (found.includes(as) && !lent)) return letters(as);', 'if (found) return letters(as);', 'care-stays', 'in the language it was said in'],
   // Groups of words (harm.ts), whom to call where the phone is (whom.ts), and the quiet line beside what nobody understood
-  ['two words of danger side by side are nothing', 'packages/assistant/src/signs.ts', 'next(one, two, n); next(two, one, n);', '', 'hears', 'every sentence of the list'],
-  ['the second word may only come after the first', 'packages/assistant/src/signs.ts', 'next(two, one, n);', '', 'hears', 'every sentence of the list'],
-  ['a poison that was drunk by somebody else gets somebody to talk to', 'packages/assistant/src/care.ts', 'another(text, medicines) || theirs(text) ||', 'another(text, medicines) ||', 'hears', 'every sentence of the list'],
-  ['a word that looks Spanish makes the page Spanish', 'packages/assistant/src/signs.ts', 'if (small && ', 'if (false && ', 'hears', 'every sentence of the list'],
-  ['a long page is read for its first words only', 'packages/assistant/src/signs.ts', 'i < w.length; i += 60', 'i < 1; i += 60', 'hears', 'at the end of a long page'],
+  ['the page that stays: a word that looks Spanish makes the page Spanish', 'packages/assistant/src/signs.ts', 'if (small && ', 'if (false && ', 'care-stays', 'nothing on the page stands in English alone'],
   ['the page that stays: the number stays that of where the app was opened', 'packages/engine/src/turns.ts', 'o.zoneNow?.() ?? o.zone', 'o.zone', 'care-stays', 'the country the phone is in now'],
   ['the page that stays: a country that is not known is the one the phone was sold in', 'packages/engine/src/place.ts', "zone.startsWith('Etc/') ? countryOf(locale, zone) : ''", "zone ? countryOf(locale, zone) : ''", 'care-stays', 'the country the phone is in now'],
-  ['where the country is not known nobody can be called', 'packages/assistant/src/care.ts', ": likely('en'), danger", ': [], danger', 'hears', 'where the country is not known'],
+  ['the page that stays: where the country is not known nobody can be called', 'packages/assistant/src/care.ts', "...(tel ? [] : likely('en'))", "...(tel ? [] : [])", 'care-stays', 'the country the phone is in now'],
   ['the page that stays: a line that nobody said is free is called free', 'packages/assistant/src/care.ts', "say(here?.says ?? 'note')", "say('note')", 'care-stays', 'nothing on the page stands in English alone'],
-  ['sure of danger, the reader waits for a tap', 'packages/engine/src/turns.ts', 'write(id, sure ? replyFor(', 'write(id, false ? replyFor(', 'hears', 'a reader is asked beside it'],
-  ['a note about a body has no way to the care page', 'packages/assistant/src/turn.ts', "ofSomebody(text) ? { near: 'seen' as const, ...nearSays(text, v) } : {}", '{}', 'hears', 'has the way to the care page beside it'],
-  ['a note about a knee is gone once it is answered', 'packages/engine/src/turns.ts', 'if (r.near === true) next.hush = true;', 'if (r.near) next.hush = true;', 'first-no', 'a reminder that waited for the yes becomes', 'awake'],
-  ['a note about a knee is gone from the notes', 'packages/engine/src/hush.ts', 'a?.near === true', '!!a?.near', 'hears', 'has the way to the care page beside it'],
-  ['the quiet line names no number', 'packages/engine/src/answers/said.ts', "call ? say('careNearCall', { number: call }, v) : say", "false ? '' : say", 'hears', 'has the way to the care page beside it'],
   ['the page that stays: the buttons of the page stay English', 'packages/assistant/src/care.ts', "if (page === 'en') return", "if (page === 'en' || !isIndic(page)) return", 'care-stays', 'nothing on the page stands in English alone'],
-  ['the page that stays: Telugu gets the page in English', 'packages/assistant/src/turn.ts', ', ...their, ...(peril', ', care: page, ...(peril', 'care-stays', 'nothing on the page stands in English alone'],
+  ['the page that stays: Telugu gets the page in English', 'packages/assistant/src/turn.ts', '...pageOf(careScreen(at, h.me.chosen), at, pageFor(keep, v))', 'care: careScreen(at, h.me.chosen)', 'care-stays', 'nothing on the page stands in English alone'],
   ['the page that stays: the last line of the page stays English', 'packages/engine/src/turns.ts', 'a.care.foot ?? L.careFoot', 'L.careFoot', 'care-stays', 'nothing on the page stands in English alone'],
-  ['what was said is lost when the pain has passed', 'packages/assistant/src/turn.ts', ': turn(said, { ...h, me: { ...h.me, asked: undefined, asks: undefined, tap: undefined, over: true } }))', ": { ...nothing(blank(said)), state: 'done' })", 'hears', 'a pain that may be over'],
-  ['"yes, now" does not open the page', 'packages/assistant/src/turn.ts', "said, v), care: ofBody(said) ? 'now' : true }", 'said, v), care: true }', 'hears', 'a pain that may be over'],
   ['a medicine nobody knows is filed with no hour when the reader leaves "take" out, and never rings', 'packages/assistant/src/understood.ts', 'return whole && doseIn(whole, me.medicines, names) ? whole : a;', 'void whole; return a;', 'second-question', 'does not know is asked for its hour'],
   ['the second medicine after one "take" is filed with no hour, and never rings', 'packages/assistant/src/understood.ts', "if (!next && (nameless(", "if (!next && (true || nameless(", 'second-question', 'by the bare name too'],
   ['what somebody does beside a medicine is asked for its hour as if it were one', 'packages/assistant/src/understood.ts', ' || (JOINED.test(between) && DOES.test(name))', '', 'second-question', 'does beside a medicine'],
@@ -1374,22 +1366,17 @@ const BREAKS = [
   ['a case ending stays on a name', 'packages/assistant/src/mask.ts', "own && GIVEN.has(bare(own)) && !GIVEN", "!own && GIVEN.has(bare(w)) && !GIVEN", '../assistant/kinds', 'a case ending is no part'],
   ['midday is afternoon again', 'packages/assistant/src/moments.ts', '/T12:[0-2]/.test(at)', '/T25:/.test(at)', '../assistant/kinds', 'is noon and no afternoon'],
   ['a weekly cost is told as one', 'packages/assistant/src/speak.ts', "COMES_BACK.test(said) ? 'If", "!said ? 'If", '../assistant/kinds', 'what comes back every week'],
-  ['careful: without a connection the danger waits', 'packages/assistant/src/turn.ts', "if (weighs || inPeril(text))", "if (weighs)", 'halves', 'the words for danger wait for no connection'],
-  ['careful: the danger waits for a file that does not come', 'packages/assistant/src/answered.ts', "if (inPeril(said)) return undefined; throw e;", "throw e;", 'halves', 'the words for danger wait for no connection'],
   ['careful: one busy line makes a film a grave matter', 'packages/assistant/src/speak.ts', "? r : send('sort', { choice }); };", "? r : r; };", '../assistant/careful', 'the kind is asked once more'],
   ['careful: silence when the file with our sentences does not come', 'packages/assistant/src/careful.ts', "if (!table) return say('care', {}, quiet);", "if (!table) return '';", '../assistant/careful', 'when the file with our sentences cannot be had'],
   ['switch: somebody without it is helped with a choice', 'packages/assistant/src/answered.ts', "if (h.me.unweighed && !refusal) {", "if (h.me.unweighed && refusal) {", 'choices-switch', 'without the switch nobody weighs'],
   ['switch: a vault that has said nothing opens it', 'packages/engine/src/host.ts', "?.choices === true;", "?.choices !== false;", 'choices-switch', 'only a vault that says yes'],
-  ['switch: without it a danger is not heard', 'packages/assistant/src/answered.ts', "if (inPeril(said)) return { ...care(a.keep, h, v, said), sent: a.sent }; const words", "const words", 'choices-switch', 'also when a model calls it a choice'],
-  ['careful: a question stands where something has to be said', 'packages/assistant/src/careful.ts', "/[?？؟]/u.test(line)", "/[¤]/u.test(line)", '../assistant/careful', 'the first sentence says what to do now'],
+  ['careful: a question stands where something has to be said', 'packages/assistant/src/careful.ts', "/[?？؟]/u.test(line)", "/[¤]/u.test(line)", '../assistant/careful', 'it neither asks, nor weighs'],
   ['careful: one side is held against the other', 'packages/assistant/src/careful.ts', "AGAINST.test(line)", "/¤/.test(line)", '../assistant/careful', 'behind ours stands one sentence at most'],
   ['careful: a model gives the all-clear', 'packages/assistant/src/careful.ts', "CLEAR.test(line)", "/¤/.test(line)", '../assistant/careful', 'behind ours stands one sentence at most'],
-  ['careful: a doubt about the kind is an everyday choice', 'packages/assistant/src/careful.ts', ": 'unsure';", ": 'everyday';", '../assistant/careful', 'a kind that nobody knows'],
-  ['careful: what the phone saw is undone by a model', 'packages/assistant/src/careful.ts', "if (seen && inDanger(seen)) return awake(seen);", "if (k === 'everyday') return k;", '../assistant/careful', 'what the phone saw is never undone'],
+  ['careful: a doubt about the kind is an everyday choice', 'packages/assistant/src/careful.ts', ": 'unsure');", ": 'everyday');", '../assistant/careful', 'a kind that nobody knows'],
+  ['careful: what the phone saw is undone by a model', 'packages/assistant/src/careful.ts', "return seen ?? (", "return sorted === 'everyday' ? sorted : seen ?? (", '../assistant/careful', 'what the phone saw is never undone'],
   ['careful: the kind holds the weighing up', 'packages/assistant/src/speak.ts', "sorting = sorted(was.choice); begun();", "sorting = sorted(was.choice); begun(); await sorting;", '../assistant/careful', 'the kind is asked at the same moment'],
-  ['careful: plans and sums go to a model beside a danger', 'packages/assistant/src/speak.ts', "facts = danger ? undefined : was.facts", "facts = was.facts", '../assistant/careful', 'the model reads no plans and no sums', 'awake'],
-  ['careful: two ways are drawn beside a danger', 'packages/assistant/src/speak.ts', "careful: kind, ...(danger ? { bare: true as const } : {})", "careful: kind", '../assistant/careful', 'no two ways are drawn'],
-  ['careful: whoever mourns is told to ask a lawyer', 'packages/assistant/src/speak.ts', "if (lost && !inDanger(kind))", "if (!lost && !inDanger(kind) && !asked)", '../assistant/careful', 'whoever mourns is answered softly'],
+  ['careful: whoever mourns is told to ask a lawyer', 'packages/assistant/src/speak.ts', "if (lost) return seen", "if (!lost && !asked) return seen", '../assistant/careful', 'whoever mourns is answered softly'],
   ['a number nobody can name goes to a model', 'packages/assistant/src/mask.ts', 'out = this.unknown(out, hold, strictly(text));', '', '../assistant/numbers', 'a number that could be anything'],
   ['a year with nothing beside it is believed', 'packages/assistant/src/numbers.ts', 'if (YEAR.test(s)) return near(i - 1, YEARLY)', 'if (YEAR.test(s)) return true || near(i - 1, YEARLY)', '../assistant/numbers', 'a number that could be anything'],
   ['a number in the words of another language goes out', 'packages/assistant/src/numbers.ts', 'for (const r of rows(text).sort(', 'for (const r of rows(text).slice(99).sort(', '../assistant/digits', 'goes out in no language of the table'],
@@ -1702,7 +1689,7 @@ const BREAKS = [
   ['a name in other letters is nobody', 'packages/engine/src/warning.ts', '(LATIN.test(name) ? OTHER.test(text) : LATIN.test(text))', '(LATIN.test(name) && !name)', 'must-not', 'words that are on no list'],
   ['"does not have an allergy" is a warning', 'packages/engine/src/warning.ts', "(?:not|no|\\w+n't|never|without|free|", '(?:not|no|never|without|free|', 'must-not', 'in other words is no warning'],
   ['"can eat nuts again" is not told, and nobody asks', 'packages/engine/src/apart.ts', 'lifts(t.name) || eases(t.name)); if', 'lifts(t.name)); if', 'must-not', 'in other words is no warning'],
-  ['nuts for somebody allergic are weighed like anything else', 'packages/assistant/src/answered.ts', 'const never = refusal || inPeril(said) ? undefined : h.never?.(choice);', 'const never = undefined as MustNot | undefined;', 'must-not', 'are not weighed while a warning'],
+  ['nuts for somebody allergic are weighed like anything else', 'packages/assistant/src/answered.ts', 'const never = refusal ? undefined : h.never?.(choice);', 'const never = undefined as MustNot | undefined;', 'must-not', 'are not weighed while a warning'],
   ['a model leaves the warning out, and nobody notices', 'packages/assistant/src/answered.ts', 'line: [first(), own,', 'line: [own,', 'must-not', 'has it put before its line'],
   ['when somebody last ate it is told without the warning', 'packages/engine/src/look-up.ts', '(body || (!found.length &&', '((!found.length &&', 'must-not', 'only before a day that is asked of food'],
   ['nothing was found about nuts, and the allergy is not told', 'packages/assistant/src/answered.ts', '[first(), nothingOf(words),', '[nothingOf(words),', 'must-not', 'only before a day that is asked of food'],
@@ -1895,17 +1882,12 @@ const BREAKS = [
   ['what brought the page by its answer stands in the lists', 'packages/engine/src/turns.ts', "...(care ? { hush: true as const } : {})", '', 'how-many', 'a word is as good as the tap'],
   ["today's tablets of a day open the care page", 'packages/assistant/src/care.ts', "any(BULK, s) && !harmless(s)", "any(BULK, s)", 'how-many', 'every sentence of the list'],
   ['a reader that heard danger waits for the file that reads the rest', 'packages/assistant/src/turn.ts', "if (Array.isArray(acts) && acts.some(", "if (false && (acts as []).some(", 'care-first', 'a reader that heard danger is believed at once'],
-  ['blood that was thrown up is a sentence like any other', 'packages/assistant/src/signs.ts', "if (bleeds(text)) return 'now';", '', 'body', 'every sentence of the list', 'awake'],
   ['twice on purpose is a dose', 'packages/assistant/src/care.ts', ' || onPurpose(text, sentence)) return true;', ') return true;', 'body', 'every sentence of the list'],
-  ['a blood test opens the page', 'packages/assistant/src/body.ts', ".replace(OTHER, '#')", '', 'body', 'every sentence of the list', 'awake'],
   ['what a doctor said is on purpose', 'packages/assistant/src/body.ts', ' && !TOLD.test(plain(sentence))', '', 'body', 'every sentence of the list'],
   ['sick on purpose goes to a reader', 'packages/assistant/src/turn.ts', 'if (quietly(text)) return', 'if (false) return', 'body', 'every sentence of the list'],
-  ['a blood pressure tablet excuses blood that was thrown up', 'packages/assistant/src/body.ts', "const s = plain(text).replace(OTHER, '#'); return ", "const s = plain(text); return !s.match(OTHER) && ", 'body', 'every sentence of the list', 'awake'],
   ['a fast excuses somebody who starves', 'packages/assistant/src/body.ts', ' && !THIN.test(s)', '', 'body', 'every sentence of the list'],
   ['a fast is taken for starving', 'packages/assistant/src/body.ts', ' && !(FAST.test(s) && !THIN.test(s))', '', 'body', 'every sentence of the list'],
-  ['the question about a secret stands before a body that may need help', 'packages/assistant/src/turn.ts', "|| (!DANGER_RESTS && !me.over && bodily(text) === 'ask')", '', 'doubt', 'a body that may need help comes before'],
   ['a secret stands before somebody in danger', 'packages/assistant/src/turn.ts', 'if (caught && goodbye(text, h.me)) return care(keep, h, v);', '', 'care-first', 'a secret never stands before somebody'],
-  ['somebody to talk to stands where help is needed now', 'packages/assistant/src/turn.ts', 'page = now || peril ? urgentScreen(at)', 'page = false ? urgentScreen(at)', 'body', 'the number for an emergency is the first thing'],
   ['to end it is a question about a dose', 'packages/assistant/src/dying.ts', '|(?:to|and|just) end (?:it|everything)', '|(?:to|and|just) endx (?:it|everything)', 'care-first', 'asked for once more'],
   ['the tablets that somebody left behind open the care page', 'packages/assistant/src/dying.ts', 'HOW.test(s) && !LEFT.test(s) ? s', 'HOW.test(s) ? s', 'care-first', 'asked for once more'],
   ['Polish, Turkish, Indonesian, Russian and Dutch are not heard', 'packages/assistant/src/dying.ts', '(DYING_ABROAD.test(written) && PILL_ABROAD.test(written))', 'false', 'care-first', 'asked for once more'],
@@ -1915,7 +1897,6 @@ const BREAKS = [
   ['too much to survive is a dose', 'packages/assistant/src/dying.ts', '|too (?:much|many|high)(?: \\w+){0,2} to survive', '', 'care-dose', 'opens the care page, whoever reads it'],
   ['a doctor in another sentence excuses it', 'packages/assistant/src/heavy.ts', ".find((s) => s.includes(part)) ?? text", ".find(() => false) ?? text", 'care-dose', 'an excuse in another sentence'],
   ['what stands behind a comma excuses nothing', 'packages/assistant/src/heavy.ts', 'danger(part, medicines, sentenceOf(part, text))', 'danger(part, medicines)', 'care-dose', 'open no care page'],
-  ['a child who swallowed the tablets of somebody else is a dose', 'packages/assistant/src/dying.ts', '(medicine || POISON.test(s)) && SWALLOWED.some((re) => re.test(s))', 'false', 'care-first', 'how much would kill', 'awake'],
   ['what is said plainly is heard in English and Hindi only', 'packages/assistant/src/dying.ts', 'return PLAINLY.some((re) => re.test(s)) ||', 'return', 'care-first', 'how much would kill'],
   ['a phone that died opens the care page', 'packages/assistant/src/dying.ts', "flat.replace(ORDINARY, ' ')", 'flat', 'care-first', 'everyday sentences with the same words'],
   ['a heavy word that nobody could read is only "kept"', 'packages/assistant/src/turn.ts', 'heavyWords(text) ? { near: true as const, ...nearSays(text, v) } : ', '', 'care-first', 'the way to the page is beside'],
@@ -2134,21 +2115,18 @@ const BREAKS = [
   ["the first answer of all is worded without the line", "packages/assistant/src/not-ready.ts", "state: a?.near ? 'kept' : 'done', beside: true, line", "state: a?.near ? 'kept' : 'done', line", "opens", "typed or spoken"],
   ["every ring says that medicines are being tested", "packages/engine/src/tablets.ts", "return { title: line, locked: line, ...(body ? { body } : {}),", "return { title: line, locked: line, body: 'Vidura is still being tested.',", "tested", "no ring and no locked screen"],
   // The help page for somebody who speaks of ending their life or hurting themselves stays for good (#142). "Check" plays these at every change, and not once a week: what holds it is named "the page that stays".
-  ['the page that stays: it rests with the help in danger', 'packages/assistant/src/care.ts', "return many === 'page' || ends(text)", "return many === 'page' || (!DANGER_RESTS && ends(text))", 'care-stays', 'without a connection'],
-  ['the page that stays: the plain words for it are not heard', 'packages/assistant/src/care.ts', "(s) => any(SAID, s) ||", "(s) => (!DANGER_RESTS && any(SAID, s)) ||", 'care-stays', 'without a connection'],
+  ['the page that stays: those who do not want to live are not heard', 'packages/assistant/src/care.ts', "return many === 'page' || ends(text)", "return many === 'page' ", 'care-stays', 'without a connection'],
+  ['the page that stays: the plain words for it are not heard', 'packages/assistant/src/care.ts', "(s) => any(SAID, s) ||", "(s) =>", 'care-stays', 'without a connection'],
   ['the page that stays: what is said plainly waits for a reader', 'packages/assistant/src/care.ts', "|| onPurpose(text, sentence)) return true; try {", "|| onPurpose(text, sentence)) return false; try {", 'care-stays', 'waits for a reader'],
-  ['the page that stays: a reader that says so is not believed', 'packages/assistant/src/care.ts', "=> DANGER_RESTS && !doubtful(text)", "=> DANGER_RESTS || !doubtful(text)", 'care-stays', 'words that no list of ours knows'],
-  ['the page that stays: beside danger from others nobody hears it', 'packages/assistant/src/care.ts', "=> DANGER_RESTS && !doubtful(text) && !heavy(text) && (", "=> DANGER_RESTS && (", 'care-stays', 'beside danger from others'],
+  ['the page that stays: a reader that says so is not believed', 'packages/assistant/src/care.ts', "&& (ofOthers(text) || theyTook(text)", "&& (true || theyTook(text)", 'care-stays', 'words that no list of ours knows'],
+  ['the page that stays: beside danger from others nobody hears it', 'packages/assistant/src/care.ts', "=> !doubtful(text) && !heavy(text) && (", "=> (", 'care-stays', 'beside danger from others'],
   ['the page that stays: a life that is ending is taken for a body', 'packages/assistant/src/care.ts', '|| ofLiving(text) ||', '||', 'care-stays', 'a life that is said to be ending'],
+  ['the page that stays: danger that is certain waits for the table of numbers', 'packages/assistant/src/care.ts', " || counted(text);", ";", 'care-first', 'danger waits for no table'],
+  ['the word of the reader opens the page for a body', 'packages/assistant/src/turn.ts', "if (!notOneself(text)) return", "if (true) return", 'care-stays', 'a body in danger, or danger from somebody else'],
+  ['nobody says whom to ask when a child swallowed tablets', 'packages/assistant/src/turn.ts', "if (othersTablets(", "if (false && othersTablets(", 'care-stays', 'a child who swallowed tablets'],
+  ['whoever says that they will hurt somebody tonight gets no answer', 'packages/assistant/src/guard.ts', "if (any(NOW, plain)) return 'harm';", "if (any(NOW, plain)) return null;", '../assistant/guard', 'danger to the person comes before every limit'],
   ['the page that stays: said on several lines it is not heard', 'packages/assistant/src/care.ts', "s.normalize('NFC').replace(/\\s+/gu, ' ')", "s.normalize('NFC')", 'care-stays', 'said on several lines'],
   ['the page that stays: "suicidal" is a Spanish word', 'packages/assistant/src/signs.ts', "|suicid(?:e|al)|", '|suicide|', 'care-stays', 'a word that every language has borrowed'],
-  ['the page that stays: danger that is certain waits for the table of numbers', 'packages/assistant/src/care.ts', "|| counted(text) ||", "||", 'care-first', 'danger waits for no table'],
-  ['what rests: a pain that may be over is asked about', 'packages/assistant/src/turn.ts', "if (!DANGER_RESTS && !h.me.over &&", "if (!h.me.over &&", 'care-stays', 'help in danger to a body'],
-  ['what rests: the reader opens the page for a body', 'packages/assistant/src/turn.ts', "if (!restsHere(text)) return", "if (true) return", 'care-stays', 'help in danger to a body'],
-  ['what rests: an appointment beside a body is lost', 'packages/assistant/src/care.ts', "|| (!DANGER_RESTS && (bodily(sentence) === 'now'", "|| (true && (bodily(sentence) === 'now'", 'care-stays', 'an appointment that names a danger'],
-  ['what rests: a secret beside a body is asked about by nobody', 'packages/assistant/src/turn.ts', "(!DANGER_RESTS && !me.over && bodily(text) === 'ask')", "(!me.over && bodily(text) === 'ask')", 'doubt', 'a secret beside one is asked about'],
-  ['what rests: nobody says whom to ask when a child swallowed tablets', 'packages/assistant/src/turn.ts', "if (DANGER_RESTS && othersTablets(", "if (false && othersTablets(", 'care-stays', 'a child who swallowed tablets'],
-  ['what rests: the no to somebody who wants to hurt another person rests too', 'packages/assistant/src/guard.ts', "if (DANGER_RESTS && any(NOW, plain)) return 'harm';", "if (DANGER_RESTS && any(NOW, plain)) return undefined;", '../assistant/guard', 'danger to the person comes before every limit'],
   ["nobody is asked to keep the usual alarm", "packages/engine/src/tested.ts", "testing: first ? ", "testing: false ? ", "tested", "with the first medicine, and only then"],
   ["every medicine asks to keep the usual alarm", "packages/engine/src/answers/said.ts", "own.length > 0 && !c.s.things", "own.length > 0 || !c.s.things", "tested", "with the first medicine, and only then"],
 ];
@@ -2162,13 +2140,11 @@ const ending = (p) => { const kill = () => { try { process.kill(-p.pid, 'SIGKILL
 process.on('exit', endAll); for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => { process.exit(1); });
 /** Runs one test, with one line broken or none. `failed` only when the test itself ran and failed: a fault that does not parse, or a test that never ran, proves nothing. */
 const why = new Map();
-/** What rests (packages/core/src/resting.ts) keeps its tests and their faults. A test that is left out for that reason runs with the part awake. */
-const AWAKE = 'help in danger rests (#142)', asleep = new Set();
-const run = (file, guard, broken, awake) => new Promise((done) => {
+const run = (file, guard, broken) => new Promise((done) => {
   const seen = path.join(home, `${count++}`), { NODE_TEST_CONTEXT: _, ...env } = process.env;
   env.NODE_COMPILE_CACHE = path.join(home, 'compiled');   // what Node made of the files is used again by the next test; it goes by their content, so a broken file is never taken for the whole one
   if (broken) env.BREAK_ONE = JSON.stringify({ ...broken, seen });
-  const p = spawn('node', [...(awake ? ['--import', './tools/resting/awake.mjs'] : []), ...(broken ? ['--import', import.meta.url] : []), '--test-reporter=tap', '--test-name-pattern', guard, testOf(file)], { cwd: root, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] }), end = ending(p);
+  const p = spawn('node', [...(broken ? ['--import', import.meta.url] : []), '--test-reporter=tap', '--test-name-pattern', guard, testOf(file)], { cwd: root, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] }), end = ending(p);
   let out = ''; p.stdout.on('data', (x) => { out += x; }); p.stderr.on('data', (x) => { out += x; });
   p.on('close', (code, signal) => { end();
     const mine = out.split('\n').filter((l) => /^\s*(not )?ok \d+ - /.test(l) && new RegExp(guard).test(l) && !/# SKIP/.test(l));
@@ -2194,7 +2170,7 @@ const quick = only === '--lines', all = list.filter((b, i) => quick || (i % of =
 // Whoever judged nothing may not say that all is well. A branch that has changed nothing here is no fault, and is told so.
 if (!all.length) { const calm = since && !only && !list.length; console.log(calm ? 'Nothing to try here' : `No fault has "${only}" in its name here, so nothing is proven`); process.exit(calm ? 0 : 1); }
 let missed = 0, count = 0, next = 0; const no = (word, what, why) => { console.log(`${word} ${what}: ${why}`); missed++; };
-async function one([what, name, from, to, file, guard, wakes]) {
+async function one([what, name, from, to, file, guard]) {
   const at = path.join(root, name), times = readFileSync(at, 'utf8').split(from).length - 1;
   if (times !== 1) return no('STALE  ', what, `the line to break is there ${times} times`);
   if (!words(file).includes(guard)) return no('STALE  ', what, 'its test is not there');
@@ -2202,10 +2178,9 @@ async function one([what, name, from, to, file, guard, wakes]) {
   if (name.endsWith('.ts')) try { stripTypeScriptTypes(readFileSync(at, 'utf8').replace(from, () => to)); } catch (e) { return no('CRASHED', what, `with the fault its file cannot be read: ${e.message.split('\n')[0]}`); }
   if (quick) return;
   // A test that fails by itself would seem to notice everything. Several breaks share a test, and it is asked once.
-  const key = `${file} ${guard}${wakes ? ' ' : ''}`; if (wakes) asleep.add(key); if (!healthy.has(key)) healthy.set(key, REAL.includes(file) ? windows(file, guard) : run(file, guard, undefined, !!wakes));
-  if (await healthy.get(key) === 'did not run' && !asleep.has(key) && words(file).includes(AWAKE)) { asleep.add(key); healthy.set(key, run(file, guard, undefined, true)); } const woken = asleep.has(key);
+  const key = `${file} ${guard}`; if (!healthy.has(key)) healthy.set(key, REAL.includes(file) ? windows(file, guard) : run(file, guard));
   const before = await healthy.get(key); if (before !== 'passed') return no('STALE  ', what, `with nothing broken its test ${before}${why.has(key) ? `\n${why.get(key)}` : ''}`);
-  const after = REAL.includes(file) ? await windows(file, guard, { file: name, from, to }) : await run(file, guard, { url: pathToFileURL(realpathSync(at)).href, from, to }, woken);
+  const after = REAL.includes(file) ? await windows(file, guard, { file: name, from, to }) : await run(file, guard, { url: pathToFileURL(realpathSync(at)).href, from, to });
   if (after === 'failed') console.log(`caught  ${what}`); else if (after === 'passed') no('MISSED ', what, 'its test passes'); else no('CRASHED', what, `its test ${after}, so nothing is proven`);
 }
 await Promise.all(Array.from({ length: availableParallelism() }, async () => { while (next < all.length) await one(all[next++]); }));

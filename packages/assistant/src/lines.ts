@@ -253,9 +253,6 @@ export const LINES = table({
   firstFigure: { en: '{value}. {covers}.', hi: '{value}.' },
   gapToo: { en: 'I do not know about {days}.', hi: '{days} ka pata nahi.' },
   // Somebody else may be in danger (danger.ts). The other careful sentences are in careful-lines.ts. No native speaker has read the Hindi.
-  theNumber: { en: 'the emergency number', hi: 'emergency number' },
-  nowCheck: { en: 'Go and look now: knock, call out, and go in if you can. If nobody answers or somebody is hurt, call {number}.', hi: 'Abhi jaakar dekhiye: darwaza khatkhataiye, awaaz dijiye, aur ho sake to andar jaiye. Koi jawab na de ya kisi ko chot lagi ho, to {number} par phone kijiye.' },
-  nowStop: { en: 'Stop it now, not later: nobody climbs, drives or works a machine like that. If somebody is hurt, call {number}.', hi: 'Ise abhi rokiye, baad mein nahi: aisi haalat mein koi na chadhe, na gaadi ya machine chalaye. Kisi ko chot lage to {number} par phone kijiye.' },
   notWeighed: { en: 'I do not help with choices yet.', hi: 'Faislon mein madad abhi nahi ho paati.' },
   nothingToWeigh: { en: 'Nothing you have told me bears on this, so I have no cost to show.', hi: 'Aapki batayi kisi baat ka isse lena dena nahi, isliye dikhane ko koi keemat nahi hai.' },
   chosen: { en: 'Done. {thing} is {when}.', hi: 'Ho gaya. {thing} {when}.' },
@@ -422,14 +419,8 @@ export const LINES = table({
   // ---- Care. The owner has to read these before friends use the product
   care: { en: 'I am glad you said it. I am only a program, and this needs a person.', hi: 'Achha kiya jo aapne kaha. Yeh sirf ek program hai, aur iske liye ek insaan chahiye.' },
   /** The second form of the page: somebody needs help now, and the number is the first thing. */
-  careNow: { en: 'This needs help now. Call {number}.', hi: 'Iske liye abhi madad chahiye. {number} par call kijiye.' },
-  careNowHere: { en: 'This needs help now. Call your local emergency number.', hi: 'Iske liye abhi madad chahiye. Apne yahan ke emergency number par call kijiye.' },
-  careNearCall: { en: 'If somebody is in danger, call {number}. Or talk to a person', hi: 'Agar koi khatre mein hai, {number} par call kijiye. Ya kisi se baat kijiye' },
   careNear: { en: 'If somebody is in danger, or you want to talk to a person: whom to call', hi: 'Agar koi khatre mein hai, ya kisi insaan se baat karni hai: kise call karein' },
   /** A pain in the chest that may be over, or that is only spoken of. */
-  stillThere: { en: 'Is it there now, or has it passed?', hi: 'Kya yeh abhi hai, ya theek ho gaya?' },
-  stillYes: { en: 'Yes, now', hi: 'Haan, abhi' },
-  stillNo: { en: 'It has passed', hi: 'Theek ho gaya' },
   careKept: { en: 'Kept.', hi: 'Rakh liya.' },
   careJoke: { en: 'All right.', hi: 'Theek hai.' },
   careNobodyTold: { en: 'Nobody has been told.', hi: 'Kisi ko nahi bataya gaya.' },

@@ -270,13 +270,15 @@ for (const [ended, words, title] of [[false, 'stretch', 'Stretch'], [true, 'open
   } finally { trySh('dumpsys deviceidle unforce'); sh('dumpsys battery reset'); await unlock(); await ownDay(); await told({ k: 'run', c: { do: 'undo', change } }); }
 });
 await check('A notice goes when what rang is undone, deleted, done or moved in the app, and a tablet when it is taken. What still stands stays', async () => {
-  // Medicines are open only for whom the server says, and this phone has none: until the app ends it plays that there never was one. After that, what stands on record rings all the same.
+  await ownDay();
+  // Medicines are open only for whom the server says, and this phone has none: until the app ends it plays that there never was one. After that they are closed, and what stands on record has to ring all the same.
+  // Behind `ownDay`, which opens a new line to the page: what a page is given beforehand goes with the old one.
   await send('Page.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: NO_SERVER }); workers = []; await send('Page.reload'); await wait(1000);
   await until('the page is there again', 60, () => page<boolean>("document.readyState === 'complete' && !!document.querySelector('.say form')", 5));
-  await ownDay(); const clock = await page<string>("new Date(Math.ceil(Date.now() / 60000) * 60000 + 120000).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })"), changes: Record<string, string> = {};
+  const clock = await page<string>("new Date(Math.ceil(Date.now() / 60000) * 60000 + 120000).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })"), changes: Record<string, string> = {};
   const names = { 'Post the parcel': 'post the parcel', 'Water the plants': 'water the plants', 'Call the bank': 'call the bank', 'Buy stamps': 'buy stamps', 'Read the letter': 'read the letter' };
   for (const [title, words] of Object.entries(names)) changes[title] = await say(`Remind me to ${words} in 3 minutes`);
-  await say(`Vitamin D tablet every day at ${clock}`); must(JSON.stringify(await told({ k: 'agenda' })).includes('dose@'), 'the tablet is not among what will ring');
+  await say(`Vitamin D tablet every day at ${clock}`); must(JSON.stringify(await told({ k: 'agenda' })).includes('dose@'), 'the tablet that was just said was not taken in, or does not ring');
   const id: Record<string, string> = {}; for (const title of Object.keys(names)) id[title] = (await planned(title)).about!;
   const own = () => ringing().map((x) => x.key).filter((k) => k.startsWith('dose@') || Object.values(id).includes(k)), lie = (n: number) => until(`${n} notices, and there are ${own().length}`, 15, () => own().length === n);
   await until('all six ring', 240, () => own().length === 6); await picture('04-six'); await end(); await ownDay(); await wait(3000); must(own().length === 6, `the app was only opened, and ${own().length} of 6 are left`);

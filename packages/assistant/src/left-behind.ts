@@ -80,3 +80,11 @@ export function dayWords(x: Act, whole: string, each: Own | undefined, i: number
   if (LESS.test(whole.replace(own, ' ')) && !LESS.test(own)) return whole;
   return each.tail && i !== each.last && (DAILY.test(each.tail) || daysOf(each.tail, today)) ? whole : own;
 }
+
+/** Several medicines in one breath, each with an hour and its own days, on the phone alone: "Metformin every day at 8 pm and Methotrexate every Sunday at 8 pm". Every part has to be a medicine with an hour, and one of them says days of its own, or there is no reading here.
+ *  `part` takes one of them apart. What it gives goes the way of any reading, and is looked at again there. */
+export function dosesEach(said: string, part: (x: string) => { what: string; time: string; days?: Rhythm } | undefined): Act[] | undefined {
+  const parts = said.normalize('NFC').replace(/[.!\s]+$/, '').split(TOGETHER).map((x) => x.replace(OPENS, '').replace(/[,;\s]+$/, '')).filter(Boolean); if (parts.length < 2 || parts.length > 4) return undefined;
+  const all = parts.map((x) => ({ d: part(x), daily: DAILY.test(x) })).map((x) => x.d && { ...x.d, daily: x.daily }); if (!all.every((d) => !!d) || !all.some((d) => d!.days) || new Set(all.map((d) => d!.what.toLowerCase())).size < all.length) return undefined;
+  return all.map((d) => ({ do: 'task', what: d!.what, gloss: '', who: '', amount: '', day: '', time: d!.time, until: '', repeat: d!.days?.months ? 'monthly' : d!.days?.on || d!.days?.weeks ? 'weekly' : d!.daily || d!.days ? 'daily' : '' }) as Act);
+}

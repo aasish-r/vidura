@@ -3,14 +3,18 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Act } from '@vidura/assistant';
+import type { Rec } from '@vidura/core';
 import { createEngine } from '../src/host.ts';
+import { medicine } from './medicines.ts';
 
 type Some = Partial<Act> & Pick<Act, 'what'>;
 const DAYS = Array.from({ length: 28 }, (_, i) => new Date(Date.UTC(2026, 11, 24 + i)).toISOString().slice(0, 10)), wd = (d: string) => new Date(`${d}T00:00:00Z`).getUTCDay();
-async function read(said: string, ...acts: Some[]) {
+const read = (said: string, ...acts: Some[]) => tell(said, acts), alone = (said: string, known: Rec[]) => tell(said, undefined, known);
+/** `acts`: what the reader made of it. Without them no model is asked. */
+async function tell(said: string, acts?: Some[], known: Rec[] = []) {
   let first = true; const act = (x: object) => ({ do: 'task', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '', ...x });
-  const e = createEngine({ clock: () => Date.parse('2026-12-23T15:26:00+05:30'), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job: string) => (job === 'understand' ? { ok: true, out: { acts: first ? [act({ do: 'note', what: 'a first line' })] : acts.map(act), unsure: 'none' } } : { ok: false, why: 'late' }) } as never);
-  await e.run({ do: 'connect', source: 'model', on: true }); await e.say('Note: a first line'); first = false; const { id } = await e.say(said); await e.idle();
+  const e = createEngine({ clock: () => Date.parse('2026-12-23T15:26:00+05:30'), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: async (job: string) => (job === 'understand' ? { ok: true, out: { acts: first ? [act({ do: 'note', what: 'a first line' })] : acts!.map(act), unsure: 'none' } } : { ok: false, why: 'late' }) } as never);
+  if (known.length) e.change(() => e.store.commit('meera', known)); await e.run({ do: 'connect', source: 'model', on: !!acts }); await e.say('Note: a first line'); first = false; const { id } = await e.say(said); await e.idle();
   /** How it stands in the four weeks from tomorrow: every day, on these days of the week, on one day, or not at all. */
   const of = (name: RegExp) => {
     const ids = new Set([...e.store.recs.values()].flatMap((x) => ('name' in x && typeof x.name === 'string' && name.test(x.name) ? [x.id] : [])));
@@ -81,4 +85,13 @@ test('of two things that come again, each comes on all of its days', async () =>
 });
 test('where nobody can tell whose words are whose, what was said of the other thing is still no part of the medicine', async () => {
   for (const front of ['Good morning, ', 'Hello Vidura, ']) { const said = `${front}take Thyronorm every day at 8 pm, and paid 600 for dinner`, t = await read(said, M('Thyronorm', 'daily'), { do: 'spend', what: 'dinner', amount: '600', day: 'today' }), q = (await t.turn()).question; assert.ok(!/dinner|600|paid/.test(q?.text ?? ''), `${said}: ${q?.text}`); await t.yes(); assert.equal(t.of(/Thyro/i), 'daily', said); }
+});
+test('without a model, two medicines with days of their own are two, each with its name and its days', async () => {
+  for (const known of [false, true]) for (const day of ['Metformin', 'Thyronorm', 'Amlodipine']) for (const [week, when, days] of [['Methotrexate', 'every Sunday at 8 pm', '0'], ['Alendronate', 'every Monday at 6 am', '1'], ['Vitamin D', 'on Sundays at 9 am', '0']]) for (const turned of [false, true]) for (const comma of ['', ',']) {
+    const d = `${day} every day at 8 pm`, w = `${week} ${when}`, said = `Remind me to take ${turned ? w : d}${comma} and ${turned ? d : w}`, t = await alone(said, known ? medicine(day, '07:00').concat(medicine(week, '07:00')) : []);
+    await t.yes(); assert.equal(t.of(new RegExp(`^${day}$`, 'i')), 'daily', `${said}: ${t.asked.join(' / ')}`); assert.equal(t.of(new RegExp(`^${week}$`, 'i')), days, `${said}: ${t.asked.join(' / ')}`); assert.equal(t.of(/ and |every|\d/i), 'nothing', `${said}: a name with an hour in it`);
+  }
+});
+test('on the phone alone nothing is filed unasked where a part is not wholly understood, says no days of its own or comes to an end', async () => {
+  for (const said of ['Take Metformin at 8 pm and Methotrexate every Sunday at 8 pm', 'Take Metformin every day at 8 and Methotrexate every Sunday at 8 pm', 'Take Metformin every day at 8 pm and Methotrexate twice a week at 8 pm', 'Take Metformin every day at 8 pm if I ate and Methotrexate every Sunday at 8 pm', 'Take Metformin every day at 8 pm for 5 days and Methotrexate every Sunday at 8 pm', 'Take Metformin every 8 hours from 6 am and Methotrexate every Sunday at 8 pm', 'Take Metformin today at 8 pm and Methotrexate every Sunday at 8 pm', 'Take Metformin every day at 8 pm until Friday and Methotrexate every Sunday at 8 pm']) { const t = await alone(said, []); assert.equal(t.of(/./), 'nothing', said); assert.ok((await t.turn()).question, said); }
 });

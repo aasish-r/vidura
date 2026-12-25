@@ -1368,6 +1368,7 @@ const BREAKS = [
   ['an exception that is meant for both is dropped', 'packages/assistant/src/left-behind.ts', "if (LESS.test(whole.replace(own, ' ')) && !LESS.test(own)) return whole;", "", 'each-days', 'take a day away from both'],
   ['a reader that has more than the words beside a medicine is not heard', 'packages/assistant/src/left-behind.ts', "if ((!some && (/^(?:weekly", "if ((false && (/^(?:weekly", 'each-days', 'the reader has more'],
   ['the days that were cut away with the other thing are gone', 'packages/assistant/src/turn.ts', ".every((x) => x !== said) ? left :", ".every((x) => x !== said) || true ? left :", 'each-days', 'may be meant for both'],
+  ['without a model two medicines become one', 'packages/assistant/src/turn.ts', "if (each) return carryOut({ acts: each,", "if (false) return carryOut({ acts: each,", 'each-days', 'are two, each with its name'],
   ['the hour of the dinner is put into the call', 'packages/assistant/src/turn.ts', "asSaid(read0, ownWords ?? whole, ownWords ? [] :", "asSaid(read0, whole, ownWords ? [] :", 'each-days', 'no hour of the other'],
   ['the hour of the dinner is offered for the call', 'packages/assistant/src/turn.ts', "own?.get(d.what) ?? whole,", "whole,", 'each-days', 'no hour of the other'],
   ['of two things that come again each has one day', 'packages/assistant/src/turn.ts', "if (own && of(x) && (x.repeat", "if (false && of(x) && (x.repeat", 'each-days', 'on all of its days'],

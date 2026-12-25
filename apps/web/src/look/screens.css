@@ -207,6 +207,7 @@ main > .card { margin-top: 16px; }
 .look-week [aria-pressed='true'] { border: 2px solid var(--plan); color: var(--ink); font-weight: 600; }
 .look-times { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .see-fit { padding-top: 12px; }
+.undo-row + .look-ahead { margin-top: 16px; }
 .look-days { background: var(--surface); border-radius: var(--radius-card); padding: 14px 12px; }
 .look-days ol { display: grid; gap: 4px; }
 .look-row { display: grid; grid-template-columns: minmax(46px, max-content) minmax(0, 1fr) minmax(0, 1fr); column-gap: 8px; align-items: center; font: var(--type-meta); }
@@ -224,6 +225,10 @@ main > .card { margin-top: 16px; }
 .look-bars .is-new { background: var(--plan); border-color: var(--plan); color: var(--on-attention-fill); }
 .look-bars .is-moved { background: var(--ink-2); border-color: var(--ink-2); color: var(--on-attention-fill); }
 .look-bars .is-promise { background: var(--ink); border-color: var(--ink); color: var(--canvas); }
+.look-bars .is-room { background: var(--surface); border: 1.5px dashed var(--ink-2); color: var(--ink); }
+/* A name that would be cut at a large text size is left out there. The day is read aloud in full. */
+.look-bars b { font-weight: inherit; }
+[data-text='large'] .look-bars .tight b { display: none; }
 .look-changes { padding: 0 4px; }
 .look-changes h2 { font: var(--type-meta-strong); color: var(--plan); padding-bottom: 4px; }
 .look-changes li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; border-top: 1px solid var(--rule); padding: 9px 0; font: var(--type-body); }
@@ -231,7 +236,8 @@ main > .card { margin-top: 16px; }
 .look-changes .to { color: var(--ink-firm); }
 .look-changes b { font-weight: 600; color: var(--ink); }
 .look-hours { border-top: 1px solid var(--rule); padding-block: 9px 4px; font: var(--type-second); color: var(--ink-2); }
-.look-hours .inline { border: 0; background: none; padding: 0; min-height: 44px; margin-block: -12px; font: inherit; color: var(--ink); text-decoration: underline; }
+.look-asks.brief { background: none; padding: 0 4px; gap: 16px; color: var(--ink-2); }
+.look-hours .inline, .look-asks .inline { border: 0; background: none; padding: 0; min-height: 44px; margin-block: -12px; font: inherit; color: var(--ink); text-decoration: underline; }
 .look-hours form { display: flex; align-items: end; gap: 8px; padding: 14px 0 10px; }
 .look-hours .field { flex: 1; }
 .look-changes > .second { padding-top: 6px; }

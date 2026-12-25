@@ -62,11 +62,13 @@ test('old values are off the disk a minute after the opening, though the first d
   ctx.mock.timers.tick(59_000); assert.ok(lies(), 'not while it can wait'); ctx.mock.timers.tick(1_100); assert.ok(!lies()); e.stop();
 });
 
-test('a window that has ended fetches no rules, and leaves no error that nobody catches', async () => {
-  let asked = 0; const wrong: unknown[] = [], hear = (e: unknown) => { wrong.push(e); }; process.on('unhandledRejection', hear);
+test('a window that has ended fetches no rules, and rules that do not come leave no error that nobody catches', async () => {
+  const wrong: unknown[] = [], hear = (e: unknown) => { wrong.push(e); }, rest = () => new Promise<void>((r) => { setTimeout(r, 20); }); process.on('unhandledRejection', hear);
   try {
-    const e = createEngine({ ...base, clock: () => Date.parse('2026-12-20T10:00:00+05:30'), shown: new Promise(() => {}), reading: async () => { asked++; throw new Error('not there'); } });
-    e.stop(); await e.ready(async () => {}).catch(() => {}); await new Promise((r) => { setTimeout(r, 20); });
-    assert.deepEqual(wrong, []); assert.equal(asked, 0);
+    for (const ended of [true, false]) {
+      let asked = 0; const e = createEngine({ ...base, clock: () => Date.parse('2026-12-20T10:00:00+05:30'), shown: new Promise(() => {}), reading: async () => { asked++; throw new Error('not there'); } });
+      if (ended) e.stop(); await e.ready(rest).catch(() => {}); await rest(); e.stop();
+      assert.deepEqual(wrong, []); if (ended) assert.equal(asked, 0); else assert.ok(asked > 0);
+    }
   } finally { process.off('unhandledRejection', hear); }
 });

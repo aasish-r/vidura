@@ -1692,6 +1692,7 @@ const BREAKS = [
   ['a day put right cannot be taken back beside a sum', 'packages/engine/src/deeds.ts', 'if (!x.money) { this.change([next]); return; }', '', 'right-person', 'either is taken back alone'],
   ['a correction that changes nothing forgets what it was about', 'packages/engine/src/turns.ts', ' ?? stands,', ',', 'right-person', 'the next one is still about it'],
   ['the changed row does not stand below the answer', 'packages/engine/src/answers/said.ts', '...changedIds(c, id, true)', '...changedIds(c, id)', 'right-person', 'stands below the answer'],
+  ['"Forget it" after a tablet was marked ends the medicine for good, unasked', 'packages/assistant/src/turn.ts', 'h.me.last?.told && (IT', 'h.me.last && (IT', 'who-meant', 'never becomes left out by'],
   ['"Stop it" takes the allergy away and the tablet rings on', 'packages/assistant/src/turn.ts', 'offered.length && !another ?', 'offered.length > 99 && !another ?', 'must-not', 'the allergy stands whatever is said'],
   ['"my mother\'s" is mine', 'packages/assistant/src/turn.ts', 'who: ITSELF.test(d.who.name) ? {', 'who: MINE.test(said) || d.who ? {', 'must-not', 'the medicine and its hours go together'],
   ['"No, eggs" makes a warning no warning', 'packages/engine/src/deeds.ts', 'const x = given.who ? given : this.asWarning(', 'const x = given ? given : this.asWarning(', 'must-not', 'leaves an allergy an allergy'],

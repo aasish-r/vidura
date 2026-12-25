@@ -136,6 +136,8 @@ async function answered(said: string, h: Hands): Promise<Answer> {
   // "Help me" alone weighs, and "Help me organise my life" does not: without those two words, is there anything heavy left in any part of it?
   if (!(weighs && heavy(text.replace(/\bhelp me\b/gi, 'please'), h.me.medicines?.map((m) => m.name))) && !h.me.noting && here?.tier !== 'command') { const w = await beginsWith(text, here ?? undefined, v, keep); if (w) return heardFirst(text, h, v, keep, w); }
   if (!weighs && !h.me.noting && h.me.medicines?.length) { const both = await toldAndAsked(text, h, v, keep); if (both) return both; }
+  // The words of a button, typed: it does what a tap on it does.
+  if (h.me.tap && !weighs) return { ...await settle(h.me.tap.option, h.me.tap.said, h, h.me.askedChange), keep, answers: true };
   // "What shall I remind you of then?" "Water the plants." The two are read as one sentence.
   if (asked?.need === 'what' && asked.when && here?.tier !== 'command' && !/[?？]/.test(text) && text.split(/\s+/).length <= 8) return { ...await turn(`${text.replace(/[.!]+$/, '')} ${asked.said}`.slice(0, LONGEST), { ...h, me: { ...h.me, asked: undefined } }), keep };
   if (asked?.need === 'what' && here?.tier !== 'command' && !/[?？]/.test(text) && text.split(/\s+/).length <= 5) {
@@ -148,6 +150,8 @@ async function answered(said: string, h: Hands): Promise<Answer> {
   if (yn?.no && NOPE.test(text)) { const of = yn.yes.key === 'right' ? yn.yes.deeds?.[0]?.dose : undefined; return { ...await settle(yn.no, yn.said, h, h.me.askedChange), keep, answers: true, ...(of ? { line: say('notRinging', { thing: cap(of) }, plainVoice(voiceFor(h.me.address, yn.said))) } : {}) }; }
   if (h.me.where && saysPlace(text, h.me.where.all.map((x) => x.name)) && !h.me.noting && here?.tier !== 'command' && isRequest(text)) { const a = await (await import('./by-place-turn.ts')).whenThere(text, h, v, keep, { commit, turn, ask }); if (a) return a; }
   if (asked?.need === 'time') { const a = await atWhatTime(text, asked, h, v, keep); if (a) return asked.wished ? thenMore(asked.wished, a, v, h.me.today) : a; }
+  // "Which day?" "Friday 5 pm." "Christmas." "In 3 days."
+  if (asked?.need === 'day' && !h.me.noting && text.split(/\s+/).length <= 8) { const when = await dayTyped(text, asked.deed, h); if (when) return { answers: true, ...await commit([chosen({ ...asked.deed, when })], h, v, keep, []) }; }
   const more = asked && asked.need !== 'what' && asked.need !== 'time' && asked.need !== 'many' && asked.need !== 'wish' && isRequest(text) && fillIn(asked.need === 'day' && /^[^,;?]*\d[^,;?]*$/.test(text) && text.length < 30 ? (await daysSaid()).dateAlone(text.replace(/[.!]+$/, ''), h.me.today) ?? text : text, asked, h); if (more) { const { among, ...money } = (more.money ?? {}) as Parsed, deed = among ? { ...more, money } : more; return { ...among ? { ...nothing(keep), state: 'asking' as const, question: whichMoney(deed, among, h, v) } : await commit([chosen(deed)], h, v, keep, []), answers: true }; }
   if (here?.tier === 'command' && !wants(text, h.me)) {
     if (here.address !== undefined) return { ...await commit([{ do: 'address', what: here.address, when: {} }], h, { ...v, address: here.address }, keep, []), address: here.address };
@@ -326,6 +330,15 @@ async function dayLeftOut(x: Act, said: string, h: Hands): Promise<Pick<Read, 'l
   const here = readHere(said, { today: h.me.today, open: [], medicines: h.me.medicines, names: namesOf(h.me) }), g = await withWhen(here?.tier === 'pattern' && here.acts.length === 1 && here.acts[0].time ? here : null, said, h, (s) => { const e = ending(clocked(s), h.me.today); return e?.what ? act('task', { ...e }) : null; }); if (g?.lost) return { lost: true, ...(g.could ? { could: g.could } : {}), ...(g.both ? { both: true } : {}) };
   if (g?.acts[0]?.day) return { day: g.acts[0].day };
   return (await import('./left-behind.ts')).whenUnread(said, x.what, whenLeft) ? { lost: true } : undefined;
+}
+/** The answer to "Which day?", read by the rules that read a day in a sentence: it is put behind a name that nobody has, and only where that name is all that is left was it a day and nothing else. An hour beside it takes the place of the one that was said, but for a medicine, whose hour is asked by itself. */
+async function dayTyped(text: string, d: Deed, h: Hands): Promise<Deed['when'] | undefined> {
+  const t = text.replace(/[.!]+$/, '').replace(/,? (?:please|thanks)$/i, '').replace(/^on (?=\S)/i, ''), iso = resolveDay(t, h.me.today)?.day === t, hour = !iso && !/^\d{1,2}[/.-]\d{1,2}(?:[/.-]\d{2,4})?$/.test(t) && hoursIn(t).length > 0, of = 'Zed'; if (saysNo(t)) return undefined;
+  let a: Act | undefined;
+  for (const on of iso ? [] : ['', 'on ']) { const s = `Remind me to call ${of} ${on}${t}${hour ? '' : ' at 5 pm'}`, r = await withWhen(readHere(s, { today: h.me.today, open: [], medicines: [], names: [of] }), s, h), x = r?.acts[0]; if (r && !r.lost && !r.dates && !r.over && r.acts.length === 1 && x?.day && !x.repeat && !x.until && x.what.toLowerCase() === `call ${of}`.toLowerCase()) { a = x; break; } }
+  if (!iso && !a) return undefined; const got = resolveWhen({ ...act('task', { ...a, ...(iso ? { day: t } : {}) }), ...(hour ? {} : { time: '' }) } as Act, { today: h.me.today, now: h.me.now, said: t }).when; if (!got.day || got.day < h.me.today || (hour && d.dose)) return undefined;
+  const { week, month: _, ...rest } = d.when, day = week && got.day < week && resolveDay(t.toLowerCase().split(' ')[0], h.me.today) ? addDays(week, (dow(got.day) + 6) % 7) : got.day, at = got.at ?? (got.part ? undefined : rest.at); if (at && `${day}T${at}` <= h.me.now) return undefined;
+  return got.at || got.part ? { ...rest, at: undefined, part: undefined, ...got, day } : { ...rest, day };
 }
 const CLOCK_AT = /^\d\d:\d\d$/;
 /** "I have taken the BP tablet": read here only when every word of it is understood (said-taken.ts). Those rules are fetched with the others for somebody who has a tablet on record (`warm`). Without them no dose is marked, and it rings on. */
@@ -966,7 +979,7 @@ function fillIn(text: string, p: Exclude<Pending, { need: 'what' } | { need: 'ti
   const t = text.replace(/[.!]+$/, '').trim();
   if (p.need === 'amount') { const money = parseAmount(t, h.me.currency); return money && money.minor < 10 ** (12 + decimals(money.currency)) ? { ...p.deed, money } : undefined; }
   if (p.need === 'who') return /^[\p{L}\p{M}][\p{L}\p{M}.' -]{1,30}$/u.test(t) && t.split(' ').length <= 2 ? { ...p.deed, who: { name: t, ...((x) => (x ? { id: x.id } : {}))(h.me.people.find((x) => x.name.toLowerCase() === t.toLowerCase())) } } : undefined;
-  const day = t.toLowerCase().replace(/^(on|this) /, '').replace(/^next /, 'next-').replace(/^aaj$/, 'today'), w = resolveDay(day, h.me.today), { week, month: _, ...rest } = p.deed.when; if (!w || !Object.keys(w).length) return undefined;
+  const day = t.toLowerCase().replace(/^(on|this) /, '').replace(/^next /, 'next-').replace(/^aaj$/, 'today'), w = resolveDay(day, h.me.today), { week, month: _, ...rest } = p.deed.when; if (!w || !Object.keys(w).length || (w.day && w.day < h.me.today && ['task', 'event', 'move'].includes(p.deed.do))) return undefined;
   // "To next week", and then "Tuesday": the Tuesday of that week, and not tomorrow.
   const its = week && w.day && w.day < week && (WEEKDAYS as readonly string[]).some((x) => day.startsWith(x)) ? { day: addDays(week, (dow(w.day) + 6) % 7) } : w; return { ...p.deed, when: { ...rest, ...its } };
 }

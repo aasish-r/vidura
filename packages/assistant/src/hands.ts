@@ -26,6 +26,8 @@ export interface Me extends Known {
   rest?: true;                   // only what stands beside a thing the phone has declined: no piece of that becomes a task
   /** The question with a yes in it that stands open, with the sentence it was about. `old`: not the last thing that was said. */
   asks?: { yes: Option; no?: Option; said: string; old?: true };
+  /** The button of the question that stands open whose words they typed in place of tapping it, with the sentence it was about (#131). */
+  tap?: { option: Option; said: string };
   asked?: Pending;               // the last turn asked for one missing thing
   askedChange?: string;          // what that turn had filed already
   tablet?: 'medicine' | 'device';   // what "tablet" is in this sentence, when they were asked

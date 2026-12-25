@@ -10,7 +10,9 @@ import { addDays, dayNo, instant, span, wall, wallAt } from './time.ts';
 /** What somebody asks for. `minutes` with a last day: work that is put into free hours. `at`: hours of its own, a call or a journey. Neither: how long it takes has to be asked. */
 export interface Wanted { id: Id; name: string; minutes?: number; due?: Day; at?: { start: Wall; minutes: number }[]; home?: true; about?: Id; guessed?: true }
 /** What was said to a look ahead that is already there: this one stays where it is, that older promise may wait, these days are offered beside the hours of work. */
-export interface Said { keep?: Id[]; waits?: Id[]; offers?: Day[] }
+export interface Said { keep?: Id[]; waits?: Id[]; offers?: Day[]; /** Nothing at all moves for it: it goes into what is free. */ still?: true; /** A fixed thing that gives way, by the person's own word. */ drop?: Id[] }
+/** One stretch of a day's hours, and what stands there. No `id`: it is free. */
+export interface Part { a: number; b: number; id?: Id; name?: string }
 export interface Piece { start: Wall; minutes: number }
 /** `promised`: the day somebody waits for it. `late`: how many days of the calendar after that. */
 export interface Gone { id: Id; name: string; from: When; to?: When; promised?: Day; late?: number; about?: Id }
@@ -22,6 +24,8 @@ export interface Ahead {
   held: { id: Id; name: string }[];        // older promises that have no hours yet. Room was left for them
   uncounted: string[];                     // in the plan without a length: taken for nothing by nobody
   recs: Rec[];                             // what a yes writes, in one change
+  /** Day by day, the hours of work as they are and as they would be. A day off work stands there only when something of this stands on it. */
+  days: { day: Day; before: Part[]; after: Part[] }[];
 }
 interface Slot { a: number; b: number }
 interface Placed { h: Happening; a: number; b: number; t?: Thing; due?: Day; home: boolean; give: NonNullable<Thing['give']> }
@@ -42,7 +46,7 @@ export function lookAhead(w: World, asks: Wanted[], said: Said = {}, until?: Day
   const last = [...asks.flatMap((x) => [x.due, ...(x.at ?? []).map((p) => p.start.slice(0, 10))]), until].filter((d): d is Day => !!d).sort().at(-1) ?? today, edge = until ?? [...asks.flatMap((x) => (x.due ? [x.due] : []))].sort().at(-1) ?? last, far = addDays(last, FAR);
   const thing = (h: Happening): Thing | undefined => s.find(h.thing), nameOf = (h: Happening): string => h.text ?? thing(h)?.name ?? '', planned = s.between(addDays(today, -1), far).filter((h) => h.act === 'do' && h.state === 'planned' && !isDose(s, h));
   // The hours of work are a stretch that holds, and not a thing at an hour: nothing clashes with them.
-  const holds: Slot[] = [], all: Placed[] = []; for (const h of planned) { const x = span(h.when, zone), t = thing(h); if (!x || x[1] <= x[0] || x[1] <= now) continue; if (giveOf(s, h) === 'hold') holds.push({ a: x[0], b: x[1] }); else all.push({ h, a: x[0], b: x[1], ...(t ? { t, ...(t.due ? { due: t.due.day } : {}) } : {}), home: sideOf(s, t) !== 'work', give: goesBy(t?.serves, 'sleep') ? 'fixed' : giveOf(s, h) }); }
+  const holds: Slot[] = [], all: Placed[] = []; for (const h of planned) { const x = span(h.when, zone), t = thing(h); if (!x || x[1] <= x[0] || x[1] <= now || said.drop?.includes(h.id)) continue; if (giveOf(s, h) === 'hold') holds.push({ a: x[0], b: x[1] }); else all.push({ h, a: x[0], b: x[1], ...(t ? { t, ...(t.due ? { due: t.due.day } : {}) } : {}), home: sideOf(s, t) !== 'work', give: goesBy(t?.serves, 'sleep') ? 'fixed' : giveOf(s, h) }); }
   const from = Math.ceil(now / 15) * 15, days = Array.from({ length: dayNo(far) - dayNo(today) + 1 }, (_, i) => addDays(today, i)), evening = (d: Day): Slot => { const of = holds.filter((x) => dayOf(x.a) === d), a = instant(wall(d, FROM), zone); return { a: of.length ? Math.max(a, ...of.map((x) => x.b)) : a, b: instant(wall(d, TO), zone) }; };
   const later = (x: Slot): Slot[] => (x.b <= from ? [] : [{ a: Math.max(x.a, from), b: x.b }].filter((q) => q.b > q.a)), offered = (said.offers ?? []).map((d) => ({ a: instant(wall(d, FROM), zone), b: instant(wall(d, TO), zone) }));
   // Whoever has told no hours of work has none that could be kept: then a day is nine to nine, as everywhere else.
@@ -50,7 +54,7 @@ export function lookAhead(w: World, asks: Wanted[], said: Said = {}, until?: Day
 
   // 1. What has hours of its own. It is what can break an older promise, and nothing else is.
   const put: Slot[] = asks.flatMap((x) => (x.at ?? []).map((p) => { const a = instant(p.start, zone); return { a, b: a + p.minutes }; })), hit = (x: Slot): boolean => put.some((p) => p.a < x.b && p.b > x.a), stays = new Set(said.keep ?? []);
-  const of = (x: Placed): Id => x.t?.id ?? x.h.id, mayGo = (x: Placed): boolean => (x.give === 'move' || x.give === 'skip') && !stays.has(of(x)) && !stays.has(x.h.id), clash = all.filter((x) => hit(x) && !mayGo(x)), pushed = all.filter((x) => hit(x) && mayGo(x));
+  const of = (x: Placed): Id => x.t?.id ?? x.h.id, mayGo = (x: Placed): boolean => !said.still && (x.give === 'move' || x.give === 'skip') && !stays.has(of(x)) && !stays.has(x.h.id), clash = all.filter((x) => hit(x) && !mayGo(x)), pushed = all.filter((x) => hit(x) && mayGo(x));
   let standing = all.filter((x) => !pushed.includes(x)); const moved: { x: Placed; to?: Slot }[] = [], fill: Slot[] = [];
   const open = (isHome: boolean, still = standing, more: Slot[] = []): Slot[] => [...put, ...still, ...moved.flatMap((m) => (m.to ? [m.to] : [])), ...fill, ...more].reduce(cut, isHome ? home : work);
   const before = [...all].reduce(cut, work);
@@ -99,13 +103,19 @@ export function lookAhead(w: World, asks: Wanted[], said: Said = {}, until?: Day
     const own = x.at?.map((p) => ({ start: p.start, minutes: p.minutes })); if (own) return { id: x.id, name: x.name, pieces: own }; if (!x.minutes) return { id: x.id, name: x.name, pieces: [], unknown: true }; const q = laid.get(x.id)!; if (!q.length) return { id: x.id, name: x.name, pieces: [], none: true };
     const late = lateBy(q, x.due), ready = at(q.at(-1)!.b); return { id: x.id, name: x.name, pieces: q.map((p) => ({ start: at(p.a), minutes: p.b - p.a })), ready, ...(late ? { late } : x.due === dayOf(q.at(-1)!.b - 1) ? { onLast: true as const } : {}) };
   });
-  const recs: Rec[] = [...moved.map(({ x, to }): Happening => (to ? { ...x.h, when: whenOf(x.h, to), moves: [...(x.h.moves ?? []), { from: x.h.when, at: at(now), by: 'vidura' }] } : { ...x.h, state: 'skipped' })), ...asks.flatMap((x, i): Rec[] => {
+  const recs: Rec[] = [...planned.filter((h) => said.drop?.includes(h.id)).map((h): Happening => ({ ...h, state: 'skipped' })), ...moved.map(({ x, to }): Happening => (to ? { ...x.h, when: whenOf(x.h, to), moves: [...(x.h.moves ?? []), { from: x.h.when, at: at(now), by: 'vidura' }] } : { ...x.h, state: 'skipped' })), ...asks.flatMap((x, i): Rec[] => {
     const f = fresh[i]; if (!f.pieces.length) return []; const base = { by: w.me, via: 'said' as const, made: at(now) }, t: Thing = { ...base, id: x.id, role: 'task', name: x.name, parent: x.home ? 'personal' : 'work', state: 'open', minutes: x.minutes ?? f.pieces.reduce((n, p) => n + p.minutes, 0), ...(x.guessed ? { guessed: ['minutes'] } : {}), ...(x.due ? { due: { day: x.due } } : {}), ...(x.about ? { about: x.about } : {}), ...(x.at ? { give: 'fixed' as const } : {}) };
     // A tick on one piece is that piece, and its minutes count as time spent on the thing (the lead, 25 December).
     return [t, ...f.pieces.map((p, k): Happening => ({ by: w.me, via: 'worked', id: `plan:${x.id}:${k + 1}`, act: 'do', thing: x.id, state: 'planned', when: { day: p.start.slice(0, 10), start: p.start, minutes: p.minutes }, effects: [{ thing: x.id, kind: 'serves', n: p.minutes, unit: 'min' }] }))];
   })];
+  // The days, as far as something of it reaches, and at least as far as it was asked about.
+  const nowAt = (x: { a: number; b: number; h: Happening; t?: Thing }): Part => ({ a: x.a, b: x.b, id: of(x as Placed), name: nameOf(x.h) }), was: Part[] = [...all.map(nowAt), ...planned.filter((h) => said.drop?.includes(h.id)).flatMap((h) => { const x = span(h.when, zone); return x ? [{ a: x[0], b: x[1], id: h.thing ?? h.id, name: nameOf(h) }] : []; })];
+  const will: Part[] = [...standing.map(nowAt), ...moved.flatMap(({ x, to }) => (to ? [{ ...to, id: of(x), name: nameOf(x.h) }] : [])), ...fresh.flatMap((f) => f.pieces.map((p) => { const a = instant(p.start, zone); return { a, b: a + p.minutes, id: f.id, name: f.name }; }))], ends = [...will.filter((p) => fresh.some((f) => f.id === p.id) || moved.some((m) => of(m.x) === p.id)).map((p) => dayOf(p.b - 1)), edge].sort().at(-1)!;
+  const hours = s.between(today, ends).filter((h) => h.act === 'do' && h.state === 'planned' && giveOf(s, h) === 'hold').flatMap((h) => { const x = span(h.when, zone); return x ? [{ a: x[0], b: x[1] }] : []; }), touches = (d: Day): boolean => will.some((p) => dayOf(p.a) === d && (fresh.some((f) => f.id === p.id) || moved.some((m) => of(m.x) === p.id)));
+  const lay = (frame: Slot[], put: Part[]): Part[] => frame.flatMap((s0) => { const out: Part[] = []; let a = s0.a; for (const p of put.filter((x) => x.a < s0.b && x.b > s0.a).sort((x, y) => x.a - y.a)) { const from0 = Math.max(p.a, a), to0 = Math.min(p.b, s0.b); if (to0 <= from0) continue; if (from0 > a) out.push({ a, b: from0 }); out.push({ ...p, a: from0, b: to0 }); a = to0; } if (a < s0.b) out.push({ a, b: s0.b }); return out; });
+  const list = days.filter((d) => d <= ends).flatMap((day) => { const own = hours.filter((x) => dayOf(x.a) === day).sort((x, y) => x.a - y.a), outside = touches(day) && will.some((p) => dayOf(p.a) === day && !own.some((o) => p.a < o.b && p.b > o.a) && fresh.some((f) => f.id === p.id)), frame = own.length && !outside ? own : outside || (!holds.length && touches(day)) ? [{ a: instant(wall(day, FROM), zone), b: instant(wall(day, TO), zone) }] : []; return frame.length ? [{ day, before: lay(frame, was), after: lay(frame, will) }] : []; });
   const bare = (t: Thing): boolean => !t.minutes || !!t.guessed?.includes('minutes');
-  return { fresh, moved: gone, clash: clash.map((x) => ({ id: x.h.id, name: nameOf(x.h) })), free: { until: edge, before: upTo(before), after: upTo(open(false)) }, held: older.map((t) => ({ id: t.id, name: t.name })), uncounted: [...new Set([...open0.filter(bare).map((t) => t.name), ...planned.filter((h) => !h.when.start && h.when.day >= today && h.when.day <= edge && (!thing(h) || bare(thing(h)!))).map(nameOf)])].filter(Boolean), recs: recs.filter((r) => isThing(r) || !!r.when) };
+  return { fresh, moved: gone, clash: clash.map((x) => ({ id: x.h.id, name: nameOf(x.h) })), free: { until: edge, before: upTo(before), after: upTo(open(false)) }, held: older.map((t) => ({ id: t.id, name: t.name })), uncounted: [...new Set([...open0.filter(bare).map((t) => t.name), ...planned.filter((h) => !h.when.start && h.when.day >= today && h.when.day <= edge && (!thing(h) || bare(thing(h)!))).map(nameOf)])].filter(Boolean), recs: recs.filter((r) => isThing(r) || !!r.when), days: list };
 }
 /** Kept: one change, and so one Undo. */
 export const keepAhead = (s: Store, by: Id, a: Ahead, from?: Id) => s.commit(by, a.recs, from ? { from } : undefined);

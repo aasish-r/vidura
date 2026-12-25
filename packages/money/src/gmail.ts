@@ -24,8 +24,8 @@ export interface ReadBox {
 }
 export type Step = { ask: string[]; wait?: number } | { done: ReadBox };
 
-/** At most so many a time. One reading of 90 days is rarely above a few hundred. When there are more, the next reading goes on with them. */
-export const MOST = 1500;
+/** At most so many a time, because all of it is one change, and one change holds at most 1 MB (`LARGEST` in core): 1,500 payments were 0.83. One reading of 90 days is rarely above a few hundred. When there are more, the next reading goes on with them. */
+export const MOST = 1000;
 const AT_ONCE = 10, NAMES = 25, TRIES = 5;
 /** Subjects that say themselves that the mail is a code or about getting in. Such a mail is left out of the search, and skipped again by its subject when it is there all the same. */
 const SECRET = /\b(?:otp|one[- ]?time|passcode|password|passwort|contraseña|mot de passe|wachtwoord|verification code|security code|log[- ]?in|sign[- ]?in|anmeldung|tan)\b/iu;

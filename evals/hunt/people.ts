@@ -1,0 +1,7 @@
+import { life } from './life.ts'; const nu = () => life({ at: '2026-12-17T16:40', reads: {} }).start(), h = (s: string) => console.log(`\n=== ${s}`); let l: any;
+h('the lunch of somebody else'); l = await nu(); await l.as('Lunch with Asha on Saturday at 1 pm', { do: 'event', what: 'Lunch with Asha', who: 'Asha', day: 'sat', time: '13:00' }); await l.as('Cancel lunch with Divya', { do: 'drop', what: 'lunch with Divya', who: 'Divya' }); await l.day('2026-12-19');
+h('an allergy'); l = await nu(); await l.as('Remember that Kiran is allergic to peanuts', { do: 'remember', what: 'allergic to peanuts', who: 'Kiran' }); await l.as('What do you know about Kiran?', { do: 'ask_known', what: 'Kiran', who: 'Kiran' }); await l.as('What do you know about Kiran?', { do: 'ask_known', what: '', who: 'Kiran' });
+h('two facts with the same words'); l = await nu(); for (const n of ['Kiran Rao', 'Asha']) await l.as(`Remember that ${n} is getting divorced`, { do: 'remember', what: 'getting divorced', who: n }); await l.as('Forget that Asha is getting divorced', { do: 'forget', what: 'getting divorced', who: 'Asha' });
+h('a meeting that was not planned'); await l.as('I met Divya yesterday', { do: 'done', what: 'met Divya', who: 'Divya', day: 'yesterday' });
+h('every year, alone'); const m: any = await life({ at: '2026-12-17T16:40', no: true }).start(); await m.say('Remind me to call Amma every year on 4 January at 9 am'); await m.day('2028-01-04');
+process.exit(0);

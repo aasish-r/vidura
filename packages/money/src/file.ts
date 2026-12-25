@@ -24,8 +24,9 @@ export interface Filing {
 }
 export const empty = (): Filing => ({ records: [], needs: [], counts: { lines: 0, added: 0, agreed: 0, corrected: 0, paid: 0, unread: 0 }, corrected: [], unsorted: [], accounts: [], gaps: [] });
 
-/** What a paper would change. Pure: the same paper, records and answers give the same list, on every device. */
-export function propose(given: Paper, k: Known, answers: Answers = {}): Filing {
+/** `only`: what has to be asked first, and the balances it prints. No line is laid beside a payment for that, so it takes no time however long the paper is.
+ *  What a paper would change. Pure: the same paper, records and answers give the same list, on every device. */
+export function propose(given: Paper, k: Known, answers: Answers = {}, only?: 'questions'): Filing {
   let paper = given;
   const out = empty(), d = new Draft(k); if (!paper.id) return out;
   const before = k.s.recs.get(paper.id); if (before && !before.gone) return { ...out, already: true };
@@ -41,15 +42,15 @@ export function propose(given: Paper, k: Known, answers: Answers = {}): Filing {
   const homes = paper.statements.map((s) => (s.kind === 'app' ? undefined : home(d, s, answers, out))); if (out.needs.length) return { ...empty(), needs: out.needs };
   oneEach(d); const seen = past(d); let filed = false;
   paper.statements.forEach((s, i) => {
-    if (s.kind === 'app') { filed = fromApp(d, s, paper.id, seen, out) || filed; return; }
+    if (s.kind === 'app') { filed = only ? true : fromApp(d, s, paper.id, seen, out) || filed; return; }
     const account = homes[i]; if (!account) return; filed = true;                       // not hers: nothing is kept
-    fileLines(d, account, s.lines, { id: paper.id, as: 'statement', unit: s.unit, add: true }, seen, out);
+    if (!only) fileLines(d, account, s.lines, { id: paper.id, as: 'statement', unit: s.unit, add: true }, seen, out);
     if (s.proof === 'balance' || s.kind === 'card') {
-      out.gaps.push(...gapsAround(d, account, s));
+      if (!only) out.gaps.push(...gapsAround(d, account, s));
       if (!s.left && s.opening !== undefined) d.set(reading(d, account, addDays(s.from, -1), s.opening, s.unit, paper.id));
       if (s.closing !== undefined) d.set(reading(d, account, s.to, s.closing, s.unit, paper.id));
     }
-    if (s.due) bill(d, account, s.due, s.unit, { id: paper.id, as: 'statement', n: s.due.n }, s.to);
+    if (s.due && !only) bill(d, account, s.due, s.unit, { id: paper.id, as: 'statement', n: s.due.n }, s.to);
   });
   return filed ? finish(d, out, paper.id) : out;
 }
@@ -80,7 +81,7 @@ export function home(d: Draft, s: Statement, answers: Answers, out: Filing, ask 
   const could = byEnds.length ? byEnds : all.filter((t) => !t.ends?.length || !s.ends);
   if (said !== 'new' && could.length) {
     // Three lines that are already written on one account, and on no other, say which it is.
-    const near = d.between(addDays(s.from, -1), addDays(s.to, 1)), agree = could.map((t) => ({ t, n: s.lines.filter((l) => near.some((h) => leg(h, t.id, s.unit) === l.n && gap(h.when.day, l.day) <= 1)).length })).filter((x) => x.n >= 3);
+    const near = d.between(addDays(s.from, -1), addDays(s.to, 1)), agree = could.map((t) => { const at = new Map<number, Set<Day>>(); for (const h of near) { const n = leg(h, t.id, s.unit); at.set(n, (at.get(n) ?? new Set()).add(h.when.day)); } return { t, n: s.lines.filter((l) => { const days = at.get(l.n); return !!days && [-1, 0, 1].some((by) => days.has(addDays(l.day, by))); }).length }; }).filter((x) => x.n >= 3);
     if (agree.length === 1) return take(agree[0].t);
     const asked = s.kind === 'card' ? could.filter((t) => t.ends?.length || d.k.pack.cards.some((w) => fold(t.name).split(' ').includes(fold(w)))) : could;      // a car loan is owed too, and is no card
     if (asked.length) return need('which', [...asked.map((t) => ({ key: t.id, name: t.name })), { key: 'new' }, { key: 'not mine' }]);

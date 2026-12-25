@@ -1,5 +1,5 @@
 // The engine itself, wherever it runs: in a worker, in a test, or in the page of a demo. It is given the clock, the chance and the database.
-import { addDays, canon, type Day, deviceOf, type Id, instant, isThing, LARGEST, packChange, Store, timeOf, today as dayToday, UNDO_DAYS, wallAt, type World, wrong, livedOn } from '@vidura/core';
+import { addDays, canon, type Day, deviceOf, type Id, instant, isThing, LARGEST, packChange, type Rec, Store, timeOf, today as dayToday, UNDO_DAYS, wallAt, type World, wrong, livedOn } from '@vidura/core';
 import { settled, VERSIONS } from './apart.ts';
 import { ASIDE, waiting } from './answers/bell.ts';
 import { besideOf } from './beside.ts';
@@ -13,7 +13,7 @@ import { L, SEALS } from './lines.ts';
 import { own as called } from './own-lock.ts';
 import { MAIL_ASKS, type MailKept, mailOf, mailOn, type MailRead, type Post } from './bank-mail.ts';
 import { agendaOf } from './agenda.ts';
-import { isPdf, papersOf, type Reader, type Shared } from './papers.ts';
+import { isPdf, papersOf, type Reader, type Shared, TooLong } from './papers.ts';
 import type { Agenda, Bytes, Fact } from './phone.ts';
 import { COUNTS, type Counting, countsFrom, nextWords, nothing } from './counting.ts';
 import { plain, type Used, words as toldWords } from '@vidura/assistant/counting';
@@ -115,8 +115,6 @@ const calm: Voice = { address: '', lang: 'en' };
 /** How many old changes are tidied in one go. On a slow phone that is about a twentieth of a second. */
 const TIDY = 250;
 export { NotRead };
-/** More than one change can carry. */
-class TooLong extends Error {}
 /** What this engine holds may be half of a change, and nobody gets it any more. */
 class Adrift extends Error { override name = 'Adrift'; }
 interface Watch { make: (c: Ctx) => unknown; draw: (out: never) => void; failed?: () => void; last?: string; /** What it draws waits for the rules (telling.ts). */ rules?: true }
@@ -284,7 +282,11 @@ export function createEngine(given: Options): Host {
   let rules: Promise<{ turns: Turns; addressIn: typeof Reading.addressIn; practise: typeof Reading.practise; telling: Telling }> | undefined, reads: Turns | undefined, telling: Telling | undefined;
   const read = () => rules ??= (o.reading ?? (() => import('./reading.ts')))().then((m) => { reads = m.turnsOf(told); if (!over) busy(takeUp().catch(() => {})); telling = m.telling; if (life.store.things('line').some((l) => l.line?.unit === 'dose')) void m.warm(); void m.readyFor(...life.store.between(addDays(ctx().today, -30), ctx().today).flatMap((h) => h.act === 'said' && h.text ? [h.text] : [])).then((came) => { if (came && !over) refresh(); }); if ([...watches].some((w) => w.rules)) refresh(); return { turns: reads, addressIn: m.addressIn, practise: m.practise, telling: m.telling }; }).catch(() => { rules = undefined; throw new NotRead('the rules did not come'); });
   const told = { ctx, change: <T>(work: (c: Ctx) => T) => change(() => work(ctx())), clock: o.clock, locale: o.locale, zone: o.zone, relay, may: () => model() === 'yes', ...(o.fetches ? { fetches: o.fetches } : {}), seal: lockIt, canSeal: () => !!o.seal || (!!o.joins && lockHere() !== 'none'), met: () => { met(); } } satisfies Told, said = new Set<Promise<unknown>>();
-  const papers = o.papers && papersOf({ secrets, shut: () => wantsFinger, ...o.papers, ctx: () => ctx(), locale: o.locale, zone: o.zone, change, stored, bytes: bytesOf, shared: () => (o.sql && kept<Shared[]>(o.sql, 'shared')) ?? [], shapes: () => (o.sql && kept<string[]>(o.sql, 'shapes')) ?? [] });
+  /** The same sum as in `change`, on a store that is thrown away. */
+  const tooLong = (rs: Rec[]): boolean => {
+    const t = new Store(life.store.device, clock); t.restore({ recs: rs.flatMap((r) => life.store.recs.get(r.id) ?? []), regs: [], forgotten: [], seen: [] }); return packChange(t.commit(me, rs)).length > LARGEST;
+  };
+  const papers = o.papers && papersOf({ secrets, over: () => over, shut: () => wantsFinger, ...o.papers, ctx: () => ctx(), locale: o.locale, zone: o.zone, change, stored, bytes: bytesOf, tooLong, shared: () => (o.sql && kept<Shared[]>(o.sql, 'shared')) ?? [], shapes: () => (o.sql && kept<string[]>(o.sql, 'shapes')) ?? [] });
   const mail = mailOf({ ...o.mail, ctx: () => ctx(), locale: o.locale, zone: o.zone, clock: o.clock, change, kept: () => (o.sql ? kept<MailKept>(o.sql, 'mail') : undefined) });
   const beside = besideOf({ clock: o.clock, ctx: () => ctx(), change: (work) => change(work) });
   const onShow = new Set<Id>();

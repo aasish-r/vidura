@@ -31,7 +31,7 @@ export interface MailKept {
 const EMPTY = (): MailKept => ({ have: [], waiting: [], needs: [], answers: {}, unread: 0, apart: 0, others: 0, added: 0 });
 /** The name under which its questions stand in the bell. */
 export const MAIL_ASKS = 'mail';
-const ENDED = 'ended', LEFT = 'left', IDS = 5000, WAITING = 1500;
+const ENDED = 'ended', LEFT = 'left', IDS = 5000, WAITING = 1000;
 
 type Rules = typeof import('./mail-rules.ts');
 export interface Post {

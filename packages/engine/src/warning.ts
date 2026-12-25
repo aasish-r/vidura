@@ -18,8 +18,9 @@ const NO = String.raw`(?:not|no|\w+n't|never|without|free|nahi+n?|nicht|kein\w*|
 const LIFTED = new RegExp(String.raw`(?<![\p{L}])${NO}(?: [\p{L}']+){0,4} (?:[\p{L}']*(?:all?er[gjz]|intoleran)\p{L}*)|(?:all?er[gjz]|intoleran)[^.;,]*(?<![\p{L}])(?:any ?more|gone|(?:is|are) over|nahi+n?|outgrown)(?![\p{L}])`, 'gu'), BUT = /(?<!\p{L})(?:but|only|except|just|sondern|aber|sino|pero|mais|mas|ma|lekin|par|और|लेकिन)(?!\p{L})/u;
 /** "Don't forget that Kiran is allergic" takes nothing back. */
 const KEEP = /(?<![\p{L}])(?:don't|do not|dont|never|not to|can't|cannot) (?:ever )?(?:forget|ignore|overlook|doubt)(?![\p{L}])/gu;
-const never = either(NEVER), allergy = either(ALLERGY);
-export const warns = (text: string): boolean => never(text) || allergy(text) || NONE_FOR.test(text);
+const allergy = either(ALLERGY);
+/** Asked of every text there is, so it is laid bare once and not for each list. */
+export const warns = (text: string): boolean => { const t = bare(text); return NEVER.test(t) || ALLERGY.test(t) || NONE_FOR.test(text) || (/\P{ASCII}/u.test(text) && (NEVER.test(text) || ALLERGY.test(text))); };
 /** Is it asked in so many words? */
 export const asksAllergy = allergy;
 /** Takes a warning back, wholly. What does both is a warning. */

@@ -1,0 +1,11 @@
+import { life } from './life.ts'; const T = '2026-12-28T12:00', nu = () => life({ at: T, reads: {} }).start(), no = () => life({ at: T, no: true }).start(), h = (s: string) => console.log(`\n=== ${s}`); let l: any; const yoga = { do: 'event', what: 'yoga', day: 'wed', time: '19:00', repeat: 'weekly' }, ds = async (...d: string[]) => { for (const x of d) await l.day(x); };
+h('1'); l = await no(); for (const s of ['pay the rent on the 31st of every month at 9', 'water the plants every weekday at 9', 'call Asha on 05/01 at 10']) await l.say(`Remind me to ${s}`); 
+h('2'); l = await nu(); await l.as('Yoga every Wednesday at 7', yoga); await l.as('No yoga next week', { do: 'drop', what: 'yoga', day: 'next-week' }); await ds('2026-12-30', '2027-01-06', '2027-01-13', '2027-01-20');
+h('3'); l = await nu(); await l.as('Dentist on Thursday at 10', { do: 'event', what: 'dentist', day: 'thu', time: '10:00' }); await l.as('Move the dentist to next week', { do: 'move', what: 'the dentist', day: 'next-week' }); await ds('2026-12-31');
+h('4'); l = await nu(); await l.as('Remind me to do my eye exercises every day at 8 until Friday', { do: 'task', what: 'do my eye exercises', time: '08:00', until: 'fri', repeat: 'daily' }); await ds('2027-01-04');
+h('5'); l = await nu(); await l.as('Yoga every Wednesday at 7', yoga); await l.as('Move yoga on 6 January to Thursday 7 January', { do: 'move', what: 'yoga', day: '2027-01-07' }); await ds('2026-12-30', '2027-01-06', '2027-01-07');
+h('6'); l = await no(); await l.say('Remind me to go swimming on Monday and Wednesday at 19:00'); h('7'); await l.say('Remind me to clean the filter every other Friday at 9');
+h('8'); l = await nu(); await l.as('Remind me on 20 December at 10 to call Asha', { do: 'task', what: 'call Asha', who: 'Asha', day: '2026-12-20', time: '10:00' }); await l.rings(3);
+h('9'); l = await nu(); await l.as('Remind me to call the bank on Thursday at 10', { do: 'task', what: 'call the bank', day: 'thu', time: '10:00' }); await l.as('Actually every Friday', { do: 'correct', day: 'fri', repeat: 'weekly' }); await ds('2027-01-01', '2027-01-08');
+h('10'); l = await nu(); await l.as('Finish the form by Friday', { do: 'task', what: 'finish the form', until: 'fri' }); await l.rings(3); l.things();
+process.exit(0);

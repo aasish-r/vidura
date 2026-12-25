@@ -46,6 +46,7 @@ const PARTS: Part[] = [
   { what: 'the number words of India', when: 'when a sentence needs them', is: /^india-/, most: 20_000, bare: true },
   { what: 'the words beside a secret', when: 'when one is named', is: /^beside-a-secret-/, most: 40_000, bare: true },
   { what: 'what cannot be read beside a secret', when: 'with the row above', is: /^unread-/, most: 6_000, bare: true },
+  { what: 'the names a secret has besides PIN and password', when: 'when a sentence may hold one', is: /^by-another-name-/, most: 18_000, bare: true },
   { what: GATE, when: 'when one is spoken of', is: /^(?:gate|days-said)-/, most: 48_000, files: 2, bare: true },
   { what: CHOICE, when: 'when one is asked, or the records are', is: /^speak-/, most: 80_000, without: [PAPER, GATE, NAMELESS] },
   { what: 'what a written line may not say', when: 'with the row above', is: /^check-/, most: 16_000, bare: true },

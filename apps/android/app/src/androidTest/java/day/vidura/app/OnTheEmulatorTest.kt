@@ -101,12 +101,12 @@ class OnTheEmulatorTest {
 
     @Test fun aSharedFileIsKeptWholeAndOneThatIsTooLargeIsNotKeptAtAll() {
         val file = Envelope.random((2 shl 20) + 77)
-        assertTrue(Inbox.addFile(ctx, file.inputStream(), "bill.pdf", "application/pdf", 3L shl 20))
+        assertTrue(Inbox.addFile(ctx, "application/pdf", 3L shl 20) { "bill.pdf" to file.inputStream() })
         val id = Inbox.take(ctx).single().getString("id"); var out = ByteArray(0); var n = 0
         while (true) { val (part, more) = Inbox.part(ctx, id, n++); out += part!!; if (!more) break }
         assertArrayEquals(file, out); assertEquals(3, n)
         Inbox.done(ctx, setOf(id)); assertEquals(null, Inbox.part(ctx, id, 0).first)
-        assertFalse(Inbox.addFile(ctx, file.inputStream(), "large.pdf", "application/pdf", 2L shl 20)); assertEquals(0, Inbox.count(ctx))
+        assertFalse(Inbox.addFile(ctx, "application/pdf", 2L shl 20) { "large.pdf" to file.inputStream() }); assertEquals(0, Inbox.count(ctx))
     }
 
     // ---- what rings ----

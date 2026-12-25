@@ -8,6 +8,8 @@ import java.security.KeyFactory
 import java.security.PublicKey
 import java.security.spec.X509EncodedKeySpec
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.concurrent.thread
 
 /**
  * Facts on their way to the records. Kotlin only adds; the core empties it. Each fact is a file, locked so that adding works on a locked
@@ -42,17 +44,42 @@ object Inbox {
     fun fact(source: String, kind: String, body: JSONObject, id: String = "$source:${UUID.randomUUID()}", at: Long = System.currentTimeMillis()): JSONObject =
         JSONObject().put("id", id).put("at", at).put("source", source).put("kind", kind).put("body", body)
 
-    /** A file from another app, in parts, so that it is never in memory whole. Its fact comes last: without it the parts are nothing. false: it is larger than allowed. */
-    @Synchronized
-    fun addFile(ctx: Context, from: InputStream, fileName: String, type: String, most: Long): Boolean {
-        val id = "share:${UUID.randomUUID()}"; var size = 0L; var part = 0
-        while (true) {
-            val bytes = from.next(); if (bytes.isEmpty() && part > 0) break
-            size += bytes.size; if (size > most) { clear(ctx, id); return false }
-            "${name(id)}.$part".let { File(dir(ctx), it).writeWhole(close(ctx, bytes, it)) }
-            part++
+    /** A file that is being copied. `over`: it took too long, and nothing more of it may be written. */
+    private class Share(val id: String) { var over = false; var kept = false; @Volatile var stream: InputStream? = null }
+    private val sharing = AtomicBoolean()
+    private const val WAIT = 60_000L
+
+    /**
+     * A file from another app, in parts, so that it is never in memory whole. Its fact comes last: without it the parts are nothing.
+     * The other app decides how fast it comes and whether it ever ends, already when it is asked for the name. So none of that happens while the inbox is held:
+     * a "Taken" that is pressed meanwhile is put away at once. One file at a time, and `wait` milliseconds for all of it.
+     * false: larger than allowed, too slow, broken off, or another one is still coming. Then nothing of it is left.
+     */
+    fun addFile(ctx: Context, type: String, most: Long, wait: Long = WAIT, open: () -> Pair<String, InputStream>): Boolean {
+        if (!sharing.compareAndSet(false, true)) return false
+        val share = Share("share:${UUID.randomUUID()}")
+        try {
+            // A thread of its own: nothing can call back one that waits for another app. If that app never answers, only this thread goes on waiting.
+            thread(isDaemon = true, name = "share") { runCatching { copy(ctx, share, type, most, open) } }.join(wait)
+            return synchronized(share) { if (!share.kept) { share.over = true; clear(ctx, share.id) }; share.kept }
+        } finally { sharing.set(false); runCatching { share.stream?.close() } }
+    }
+    private fun copy(ctx: Context, share: Share, type: String, most: Long, open: () -> Pair<String, InputStream>) {
+        val (fileName, from) = open(); share.stream = from
+        from.use {
+            var size = 0L; var part = 0
+            while (!share.over) {
+                val bytes = from.next(); val end = bytes.isEmpty() && part > 0
+                size += bytes.size; if (size > most) return
+                // Held while one part is written, and never while the other app is waited for.
+                synchronized(share) {
+                    if (share.over) return
+                    if (end) { add(ctx, fact("share", "file", JSONObject().put("name", fileName).put("type", type).put("size", size), share.id)); share.kept = true; return }
+                    "${name(share.id)}.$part".let { File(dir(ctx), it).writeWhole(close(ctx, bytes, it)) }
+                }
+                part++
+            }
         }
-        add(ctx, fact("share", "file", JSONObject().put("name", fileName).put("type", type).put("size", size), id)); return true
     }
     private fun InputStream.next(): ByteArray { val b = ByteArray(PART); var n = 0; while (n < PART) { val r = read(b, n, PART - n); if (r < 0) break; n += r }; return b.copyOf(n) }
     /** One part of a shared file, and whether there are more. */

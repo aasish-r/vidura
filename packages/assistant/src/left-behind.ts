@@ -2,12 +2,11 @@
 // It brings no rules of its own about days: whoever fetches it has them already and hands them over, so no file grows by it.
 import type { Day } from '@vidura/core';
 import type { Act } from './acts.ts';
+import { SMALL } from './small-words.ts';
 
 /** The rules about days and hours (days-said.ts). */
 type Days = Pick<typeof import('./days-said.ts'), 'placesIn' | 'TOO' | 'bare' | 'daySaid' | 'partOf' | 'clocked'>;
 
-/** Words that carry nothing by themselves. What stands beside them decides. */
-const SMALL = /^(?:a|an|the|to|and|or|of|in|on|at|by|for|with|from|my|me|i|we|our|it|its|s|is|am|are|be|do|will|would|like|want|need|have|so|please|pls|plz|thanks|thank|you|sir|madam|vidura|hey|hi|hello|ok|okay|also|just|but|not|nor|except|excluding|apart|other|than|both|exactly|sharp|onwards|about|around|reminder|remind|set|put|add|ko|ka|ki|ke|mein|me|par|se|tak|aur|hai|hain|ho|karo|karna|kar|dena|do|mujhe|yaad|dila|dilana|el|la|los|las|un|una|de|del|al|con|en|por|para|que|y|a|o|os|as|um|uma|do|da|no|na|com|em|le|les|des|du|au|aux|et|avec|pour|chaque|der|die|das|den|dem|ein|eine|einen|um|mit|und|im|am|fur|mich|mir|bitte|il|lo|gli|di|con|per|alle|ogni|favor|gracias|obrigad[oa]|merci|danke|grazie)$/;
 /** What of a sentence about something that comes again stands in nothing that was read: "until the holidays", "when Kiran is home". Nobody needs to know the words for it. Whatever stands behind the thing and its times, or in front of them up to a comma, and is in none of the acts, is named. */
 export function leftBehind(whole: string, acts: Act[], today: Day, { placesIn, TOO, bare, daySaid, partOf, clocked }: Days): string[] {
   const said = clocked(whole.normalize('NFC')), ts = [...said.matchAll(/[\p{L}\p{M}]+|\d+/gu)].map((m) => ({ from: m.index, to: m.index + m[0].length, w: bare(m[0]) })), n = ts.length, time = new Set<number>(), thing = new Set<number>(); if (!n) return [];
@@ -46,18 +45,4 @@ const ANOTHER = /(?<!\p{L})(?:(?:en|el día de) (?:su|mi|tu|el) cumpleaños|(?:a
 export function whenUnread(said: string, what: string, whenLeft: typeof import('./says-when.ts').whenLeft): boolean {
   const t = said.normalize('NFC').replace(/(?:,? (?:at|by))? \d{1,2}(?:[:.]\d{2})? ?(?:[ap]\.?m\b\.?|o['’]clock)|,? at \d{1,2}(?::\d{2})?(?!\d)/giu, '').replace(/[.!]+$/, '');
   return (ANOTHER.test(t) && !ANOTHER.test(what)) || (whenLeft({ what: t }) === 'day' && !whenLeft({ what }));
-}
-
-const TOGETHER = /(?<=[,;])\s+|(?<=[.!?])\s+(?=\p{Lu})|\s+(?=(?:and|then|aur|phir)\s)/iu, OPENS = /^(?:(?:and|then|aur|phir|also)\s+)+/iu;
-/** Of several things said in one breath, the words that belong to each: "paid 900 for dinner on Monday, and remind me to call Asha at 5 pm" says Monday of the dinner and nothing of the call (#107).
- *  It is cut at commas, full stops and "and", and each piece goes to the one whose name it shares most words with. Nothing where that is not sure: then nobody may take a day out of it. */
-export function wordsEach(said: string, acts: Act[]): (string | undefined)[] {
-  const stems = (x: string) => new Set((x.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').match(/\p{L}+|\d+/gu) ?? []).filter((w) => !SMALL.test(w) && (w.length > 2 || /\d/.test(w))).map((w) => w.slice(0, 5)));
-  const names = acts.map((a) => stems([a.what, a.who, a.gloss, a.amount].join(' '))), none = acts.map(() => undefined), own: string[][] = acts.map(() => []); let last = -1, loose = false;
-  for (const piece of said.normalize('NFC').split(TOGETHER)) {
-    const has = stems(piece), points = names.map((n) => [...n].filter((w) => has.has(w)).length), most = Math.max(...points), i = points.indexOf(most);
-    if (!most) { if (last < 0) return none; loose = true; own[last].push(piece); continue; }                  // "on January 9, at 5 pm": it goes on with the one before
-    if (points.lastIndexOf(most) !== i || (loose && i !== last)) return none; own[i].push(piece); last = i; loose = false;
-  }
-  return own.map((x) => (x.length ? x.join(' ').replace(OPENS, '').replace(/[,;.\s]+$/, '') : undefined));
 }

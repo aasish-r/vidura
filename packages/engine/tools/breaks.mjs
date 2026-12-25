@@ -18,6 +18,8 @@ async function main(only) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['an empty box is taken for the end of a medicine', 'packages/assistant/src/still-rings.ts', ' && !boxEmpty(said)', '', 'still-rings', 'the box is empty'],
+  ['a medicine that was stopped is taken for an empty box', 'packages/assistant/src/still-rings.ts', ' && !STOPPED.test(said)', '', 'still-rings', 'the box is empty'],
   ['a closed browser rings at the old hour', 'packages/engine/src/browser-rings.ts', 'drop = there.filter((x) => !want.has(x))', 'drop = there.filter(() => false)', 'browser-rings', 'while the browser is closed'],
   ['one that was closed puts back what the others have moved', 'packages/engine/src/browser-rings.ts', 'await v.go(); if (!o.ready()) return;', '', 'browser-rings', 'takes it in first'],
   ['what waits already is asked for again and again', 'packages/engine/src/browser-rings.ts', 'return was?.all === all &&', 'return (false as boolean) &&', 'browser-rings', 'is not written again'],
@@ -1616,7 +1618,7 @@ const BREAKS = [
   ["one evening goes for days that do not hold it", "packages/engine/src/deeds.ts", "if (every) for (const t", "if (x.repeat) for (const t", "held", "every day is only what covers every day"],
   ["the first dose becomes a name, and the other hour is lost", "packages/engine/src/deeds.ts", "(t.rule?.until ?? '9') >= c.today).length > 1) return false;", "(t.rule?.until ?? '9') >= c.today).length > 99) return false;", "held", "is no name"],
   ['what the records do not hold is said to be so', 'packages/engine/src/deeds.ts', 'deeds.filter((d) => !f.keepsTo(d))', '[]', 'said-true', 'is not moved to a week without a day'],
-  ['"Tuesday" after "next week" is tomorrow', 'packages/assistant/src/turn.ts', '{ day: addDays(week, (dow(w.day) + 6) % 7) } : w;', 'w : w;', 'said-true', 'is not moved to a week without a day'],
+  ['"Tuesday" after "next week" is tomorrow', 'packages/assistant/src/turn.ts', 'addDays(week, (dow(got.day) + 6) % 7) : got.day', 'got.day : got.day', 'said-true', 'is not moved to a week without a day'],
   ['a reminder is filed for a day that is over', 'packages/assistant/src/turn.ts', '!d.dose && when.day && when.day < h.me.today)', 'false)', 'said-true', 'for a day that is over'],
   ['"every Friday" changes one time only', 'packages/engine/src/deeds.ts', "if (x.repeat && !isDose(c.s, r) && (isThing(r) ? r.role === 'task'", "if (false && (isThing(r) ? r.role === 'task'", 'said-true', 'makes it every Friday'],
   ['a last day becomes the day itself', 'packages/assistant/src/told.ts', "return a.time ? { ...a, day: a.until, until: '' } : a;", "return { ...a, day: a.until, until: '' };", 'said-true', 'is a last day'],

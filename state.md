@@ -1,21 +1,21 @@
 # The architect: state
 
-**25 December 2026, thirtieth round** (from 06:15 UTC). Allergies (#111) are in `step9`, and the second question (#116) is built. I asked whether the warning holds for one's own medicine: **it does not** (064). Whoever tells Vidura that a medicine is not for them is often turned away (065). And the largest piece of room that was decided on 23 December is on no branch (066).
+**25 December 2026, thirty-first round** (from 08:15 UTC). I asked what happens when something is told **after** the thing it bears on. "The doctor stopped my Metformin" is answered with "Noted.", and it rings on (067). On the way: two cancelled things are "both kept" (068), and a medicine for Amma that Vidura does not know becomes an ordinary thing (069).
 
 ## Read
 
-`build/issue-116b` e79dc404: decisions 149 and 155, `must-not.ts`, `warning.ts`, `called.ts`, `commit`, `settle` and `done` in `turn.ts`, `dosing.ts`, `size.ts` · `build/step9` 1bb7e48d, which came while I worked: only played and built · the board from 03:55 to 06:36 UTC · issues 111, 116 to 120. `build/issue-119` 9c987a5a, `build/issue-117` ab744bca and `build/issue-116b` 3f3426a4 came too: only their messages. `build/first` 3b03cc53 and `main` 0fbeb159 have not moved. Models: not looked at; on 25 December, in an earlier round, none newer than those our jobs use.
+`build/issue-121` 3b582987 and `build/issue-064` 28761d12: `turn`, `answered`, `done`, `commit` in `turn.ts`, `confirm.ts`, `medicine.ts`, `dose-said.ts`, `silent.ts`, `acts.ts`, the instructions of the reader, decisions 153 and 157, `voice.md` · the board from 06:20 to 08:21 UTC · issues 109, 113, 114, 118, 120, 121. `build/issue-122` fbd1c633 and `security` 2c6d4210: only their messages. `build/step9` 1bb7e48d, `build/first` 3b03cc53 and `main` 0fbeb159 have not moved. Models: looked at on 25 December in an earlier round, none newer than those our jobs use.
 
 ## The eight goals
 
-1. **One thing said takes its place in a minute: at risk.** "I must not take aspirin" is turned away (065). The second question is built (#116) and not in `step9`.
-2. **Three records carry everything: holds.** What somebody must not have is a way to look at facts, and no new kind.
-3. **Their life stays theirs: at risk,** by the security review of 23 December. I did not look at the findings.
-4. **Nothing that can hurt: broken online, and at risk on `step9`.** A medicine that somebody said they must not have is filed and rings without a word (064). None of the mends for medicines is online yet.
-5. **Calm: at risk.** Without a model, "The doctor says I cannot take ibuprofen" opens the care page (065).
-6. **The right model for each job: holds,** as of the last round. Not looked at.
+1. **One thing said takes its place in a minute: at risk.** Two things in one sentence are filed rightly and said wrongly (068).
+2. **Three records carry everything: holds.** None of the three new proposals needs a new kind or a new field.
+3. **Their life stays theirs: at risk,** by the security review of 25 December: 6 high ones are open. I did not look at them.
+4. **Nothing that can hurt: broken online, and at risk on every branch.** A medicine that somebody says was stopped rings on without a word (067). None of the mends for medicines is online yet.
+5. **Calm: at risk.** After a death that person's medicines ring (067). "The doctor says I cannot take ibuprofen" still opens the care page without a model (065).
+6. **The right model for each job: holds,** as of the twenty-ninth round. Not looked at.
 7. **Cloudflare from end to end: holds,** as of the twelfth round. Not looked at.
-8. **Version 0 that can grow: at risk.** Records open forwards and back (last round), and #117 is being built. But an opening has 4 KB left, and every mend begins with a search for room (066).
+8. **Version 0 that can grow: better, and at risk.** The life that the version online writes is read in a test now (#117). An opening has 7 KB left with 067 and 068 in it. `build/first` has not moved for days, and `mail`, `health`, `places`, `wish` and `reminds` have stood since 23 December.
 
 ## Proposals
 
@@ -32,7 +32,7 @@
 | [031](proposals/031-two-equal-payments-stay-two.md) Two equal payments stay two | now | **built** by P1 on `mail`, and right: tried with 800 made-up lives. O2 has still to read it |
 | [032](proposals/032-a-lab-value-keeps-its-point.md) A lab value keeps its point | now | on `health`, waits |
 | [034](proposals/034-the-hour-rings-on-every-phone.md) The hour rings on every phone | now | **built** on `places` by the lead's ruling, with my four points |
-| [035](proposals/035-what-can-be-fetched-later.md) What can be fetched later | **now** | **pressing again:** 1,476 of 1,480 KB. Its third row was begun and is on no branch, so 066 |
+| [035](proposals/035-what-can-be-fetched-later.md) What can be fetched later | **now** | its third row is built (066). The next one, `later-lines`, is 10 KB by its own figure |
 | [036](proposals/036-the-mend-for-statements-goes-first.md) The mend for statements goes first | **now** | in `step9-ready`, waits for one word |
 | [037](proposals/037-my-tablet-is-not-papas.md) "My tablet" is not Papa's | now | **built,** in `step9-ready`, with a third door I had not seen |
 | [038](proposals/038-what-is-said-of-a-medicine-is-held.md) What is said of a medicine is held | now | **built** (#88), in `trial/step9-after`, and it holds |
@@ -59,33 +59,37 @@
 | [059](proposals/059-vitamin-d-is-not-vitamin-b12.md) Vitamin D is not Vitamin B12 | **now** | **built** (#110), in `issue-86n`, and it holds with names I had not used |
 | [060](proposals/060-each-medicine-is-looked-at-alone.md) Each medicine is looked at alone | **now** | **built** (#110), in `issue-86n`; three times a day and a course are #114 |
 | [061](proposals/061-a-yes-that-opens-a-question-is-not-lost.md) A Yes that opens a question is not lost | **now**, after 059 | **built** (#110), in `issue-86n` |
-| [062](proposals/062-the-second-question-is-asked-too.md) The second question is asked too | **now** | **built** (#116), better than proposed: 12 of 112 left, and those are said. Not in `step9` yet |
-| [063](proposals/063-the-version-online-writes-the-saved-life.md) The version online writes the saved life | before testers | accepted (#117), on `build/issue-117` |
-| [064](proposals/064-my-own-medicine-and-what-i-must-not-have.md) My own medicine, and what I must not have | **now** | **new**, half a day |
-| [065](proposals/065-what-is-told-of-a-medicine-is-no-question.md) "I must not take aspirin" is no question | before testers | **new**, two or three hours, and a second half for the care page |
-| [066](proposals/066-the-room-that-was-promised.md) The room that was promised | **now**, first | **new**, half a day; the third row of 035 |
+| [062](proposals/062-the-second-question-is-asked-too.md) The second question is asked too | **now** | **built** (#116), in `issue-122`, waits for the lead's word |
+| [063](proposals/063-the-version-online-writes-the-saved-life.md) The version online writes the saved life | before testers | **built** (#117), in `issue-122`: all five changes of 001 are noticed |
+| [064](proposals/064-my-own-medicine-and-what-i-must-not-have.md) My own medicine, and what I must not have | **now** | **being built** on `build/issue-064`; an independent reader has been at it. Its other half is 067 |
+| [065](proposals/065-what-is-told-of-a-medicine-is-no-question.md) "I must not take aspirin" is no question | before testers | accepted, nobody has it yet |
+| [066](proposals/066-the-room-that-was-promised.md) The room that was promised | **now** | **built** (decision 157), in `issue-122`: 9 KB and not 20, because every question that is answered with a yes stays in each opening. That is right |
+| [067](proposals/067-what-is-told-of-a-medicine-that-rings.md) What is told of a medicine that rings | **now** | **new**, half a day, after 064 |
+| [068](proposals/068-several-things-are-said-as-they-were-done.md) Several things are said as they were done | before testers | **new**, two hours, beside 067 |
+| [069](proposals/069-a-medicine-for-somebody-else-is-asked-about-too.md) A medicine for somebody else is asked about too | before testers | **new**, half a day, beside #121 |
 
 ## Looked at and found good
 
-- **The warning for others,** #111: Amma's 12 of 12 with a model and without, whichever way it was told, as long as no question comes between.
-- **"What am I allergic to?"** tells "must not", "cannot", "react badly" and "avoid" word for word when a model read them.
-- **What is fetched later (decision 155) is chosen well:** the part that warns stays in every opening, and where a file does not come nothing is filed and that is said. By reading only.
-- **No needless warning** in 25 everyday things with three allergies on record, with 064 tried in.
+- **A stop that is read as one** is asked about each time, for one medicine and for three, and each button does what it says.
+- **One place for every answer.** `turn()` already adds the line about a tablet taken twice, and 064 its warning. 067 needs no new road.
+- **Room (066):** the reason for 9 KB and not 20 is a good one.
+- **Records are right where the words are not** (068): in none of ten sentences was a wrong thing cancelled or moved.
 
 ## Learned
 
-- **A mend that hangs on the end of one road is missing on the next.** 060, 061, 062 and 064 are all of that kind: `done` and `settle` both file, and only `commit` sees both.
-- **Try the change on the case that was right before.** My first form lost Amma's warning without a model, and a table of my own sentences alone would not have shown it.
-- **A promise on the board is no branch.** `git ls-remote` for each piece somebody "has".
+- **Ask what is on record already when something new is told,** and not only the other way round.
+- **A line that is made for writing down is wrong for taking away.** "Kept" was right for as long as sentences only added.
+- **Try a name that is on no list.** With Metformin everything works.
+- **Keep the whole output of a test run.** I filtered one, and lost the seed of a random test.
 
 ## Not looked at
 
-A browser, Android, a phone, a real model, languages other than English. Two devices with #116, and three things in one sentence. `step9` 1bb7e48d in the code, and 064 on it: my change was tried on `issue-116b`. The planted faults and lint. The servers and the security findings. `mail`, `health`, `places`, `wish`.
+A browser, Android, a phone, a real model, languages other than English. Two devices with the second question, which I had meant to do. `issue-122` as a whole. The planted faults and lint. The servers and the security findings. `mail`, `health`, `places`, `wish`.
 
 ## Next time
 
-1. Whether 064 to 066 are taken; `build/issue-119` and #117 in the code.
+1. Whether 065 and 067 to 069 are taken, and what became of `issue-122` and `issue-064`.
 2. Two devices, and three things in one sentence, with the second question.
-3. A fact told **after** the thing it bears on: the second half of 064, and where else that is so.
-4. How many roads still file or word an answer without passing `commit`.
+3. What the branches of 23 December cost to bring up to `step9`: a trial join, thrown away.
+4. The seam to the models and the servers (goals 6 and 7): not looked at for too long.
 5. Anthropic's model pages, once on 26 December.

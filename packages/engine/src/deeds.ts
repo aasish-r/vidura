@@ -9,7 +9,7 @@ import { idsFrom } from './made-of.ts';
 import { filedFor } from './must-not.ts';
 import { unsettled, warns } from './warning.ts';
 import { called, mine, renamed } from './called.ts';
-import { addressed, edited, happening, moved, ticked, title, withAmount } from './commands.ts';
+import { piecesOf, addressed, edited, happening, moved, ticked, title, withAmount } from './commands.ts';
 import { inCalendar, nameOf } from './answers/rows.ts';
 import { dosesOf, twice } from './doses.ts';
 import { upper } from './format.ts';
@@ -355,7 +355,8 @@ class Filing {
     }
     if (h) { this.change([{ ...h, state: 'skipped' }]); return; } if (!t) return;
     if (t.role === 'rhythm' && x.when.day) { const o = this.turnOf(t, x.when.day, 0); if (o) this.change([{ ...o, state: 'skipped' }]); return; }
-    const plan = this.planOf(t.id); this.change([{ ...t, state: 'dropped', closed: c.now }, ...(plan ? [{ id: plan.id, gone: true as const }] : [])]);
+    // Work in pieces takes all of its hours with it, and what was done of it stays.
+    const plan = this.planOf(t.id), off = new Set([...(plan ? [plan.id] : []), ...piecesOf(c, t).filter((o) => o.state === 'planned').map((o) => o.id)]); this.change([{ ...t, state: 'dropped', closed: c.now }, ...[...off].map((id) => ({ id, gone: true as const }))]);
   }
   private plan(x: Deed): void {
     const { c } = this, w = x.when, day = w.day ?? c.today, sunday = (d: Day) => addDays(d, 6 - ((dow(d) + 6) % 7));

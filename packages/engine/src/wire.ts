@@ -36,7 +36,7 @@ export type Tell = { k: 'draw'; n: number; out: unknown } | { k: 'step'; n: numb
   /** Only in the phone's shell: load a seed from its hardware, or keep one there. */
   | { k: 'seed'; n: number; which: 'vault' | 'sealed'; keep?: Uint8Array }
   /** And there: ask the phone's own lock. */
-  | { k: 'lock'; n: number; why?: 'ways' | 'take' | 'forget' }
+  | { k: 'lock'; n: number; why?: 'ways' | 'forget' }
   /** For the client and not for the engine's page: which records these are, or that they were forgotten. */
   | { k: 'life'; life: string } | { k: 'gone'; line: string } | { k: 'mistake'; what: string }
   /** The browser gives no answer about its own store. The client begins again with a new thread. `untouched`: this one never had the records, so nothing that was asked of it is done. */
@@ -52,7 +52,7 @@ export const WINDOWS = 'vidura-windows';
 /** `looked` goes before 'please' and 'have', in a word of its own: a window of an older version knows those two as they are. */
 export type Word = 'please' | 'have' | { is: 'looked'; at: number } | { is: 'forget'; by: string; life: string; line: string } | { is: 'held' } | { is: 'gone'; line: string };
 /** Where the phone's shell keeps seeds. The same shape as in packages/phone. */
-export interface Shell { load(which: 'vault' | 'sealed'): Promise<Uint8Array | null>; save(which: 'vault' | 'sealed', seed: Bytes): Promise<void>; prove?(why?: 'ways' | 'take' | 'forget'): Promise<'yes' | 'no' | 'none'> }
+export interface Shell { load(which: 'vault' | 'sealed'): Promise<Uint8Array | null>; save(which: 'vault' | 'sealed', seed: Bytes): Promise<void>; prove?(why?: 'ways' | 'forget'): Promise<'yes' | 'no' | 'none'> }
 
 /** What a Worker, a MessagePort and a test have in common. */
 export interface Port { postMessage(m: unknown): void; addEventListener(t: 'message', f: (e: { data: unknown }) => void): void; start?(): void }

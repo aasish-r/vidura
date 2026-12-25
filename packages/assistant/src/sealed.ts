@@ -6,7 +6,7 @@ import { hasLines, linesOf, type Plain, plainForm, withoutSign } from './plain.t
 import { latin } from '@vidura/core';
 import { pieces } from './pieces.ts';
 import { everyday } from './tongues.ts';
-import { firstFrom, barren, beside, digitWord, holderWords, known, NAMES, once, opensALock, secretWords, tens, typed as looksTyped } from './numbers.ts';
+import { firstFrom, barren, beside, digitWord, holderWords, known, NAMES, once, lockWords, opensALock, secretWords, tens, typed as looksTyped } from './numbers.ts';
 
 /** What the mask puts in the place of a word. */
 export const STAND_INS = 'P N PLACE LINK EMAIL UPI IFSC VEHICLE PHONE REF ACCOUNT AMOUNT BIRTH ADDRESS NUMBER'.split(' ');
@@ -103,7 +103,7 @@ export function sealed(text: string, ours = false): SealedHit[] {
 }
 const LEADS = new RegExp(`^${WORD}`, 'iu');
 /** "The password for the school portal": what it belongs to, and no more than a guess (unread.ts). */
-const BELONGS = /\s(?:for|of|to|para|de|do|da|del|pour|du|für|von|per|di|voor|van|till|für|ka|ki|ke)\s/iu;
+const BELONGS = /\s(?:for|of|to|on|para|de|do|da|del|pour|du|für|von|per|di|voor|van|till|für|ka|ki|ke)\s/iu;
 const LOGIN = /^\s*(?:(?:my |the |for the )?(?:[\p{L}\p{N}]+ )?(?:log ?-?in|user ?name|user ?id|credentials|zugangsdaten|usuario|usu[aá]rio|identifiants?|utente|accesso))\s*[:.\-–]?\s*$/iu;
 /** What may stand beside a number and leave it the only thing on its line. */
 const ASIDE = list('it its is the my our this that a and then new old card atm bank number no hai mera meri es mi la el le la mon ma die der meine il mio minha o a');
@@ -153,9 +153,20 @@ function found(typed: string, ours: boolean): SealedHit[] {
     let { at, to } = u, sure = false; for (const h of hit) { const i = typed.indexOf(h.text, Math.max(0, at - h.text.length)); if (i >= 0 && i < to && i + h.text.length > at) { sure ||= !h.doubt; at = Math.min(at, i); to = Math.max(to, i + h.text.length); } }
     const x = typed.slice(at, to); if (hit.some((h) => h.text.includes(x))) continue; for (let i = hit.length - 1; i >= 0; i--) if (x.includes(hit[i].text)) hit.splice(i, 1); hit.push({ kind: 'password', text: x, ...(sure ? {} : { doubt: true as const }) });
   }
+  // "ATM PIN 12:45": one PIN in seven looks like an hour, and dictation writes it as one. Straight beside the name it is asked about. "At 12:45", "12:45 pm" and "12:45 baje" are hours.
+  for (const x of hoursBeside(typed)) if (!hit.some((h) => h.text.includes(x))) hit.push({ kind: 'code', text: x, doubt: true });
   // A thing with a lock keeps its place under Sealed, whoever found the number.
   if (hit.some((h) => h.kind === 'lock' || h.kind === 'code') && hit.every((h) => h.kind === 'lock' || h.kind === 'code') && opensALock(typed)) return hit.map((h) => ({ ...h, kind: 'lock' as const }));
   return hit;
+}
+const LOOKS_LIKE_HOUR = '(?:[01]?\\d|2[0-3])[:：∶][0-5]\\d(?!\\d|[:：∶]\\d)', NO_HOUR_WORD = '(?!\\s*(?:am|pm|a\\.m|p\\.m|baje|bje|बजे|uhr|h|hrs|hours?|o.?clock|noon)(?![\\p{L}]))';
+/** What may stand between a PIN and its number: "of the card", "for my HDFC card", "hai". */
+const BETWEEN = "(?:\\s|[,=:–-]|(?<![\\p{L}\\p{M}])(?:is|es|est|ist|hai|है|to|for|of|on|the|my|our|de|del|do|da|la|le|el|mi|meu|minha|ma|mon|der|die|das|mein\\p{L}*|für|von|di|il|ka|ki|ke|mera|meri|का|की|के|new|old|naya|hdfc|icici|sbi|axis|kotak|bank)(?![\\p{L}\\p{M}]))*";
+function hoursBeside(typed: string): string[] {
+  const names = secretWords(typed); if (!names.length || typed.search(new RegExp(LOOKS_LIKE_HOUR, 'u')) < 0) return [];
+  const things = [...names, ...holderWords(typed), ...lockWords(typed)], bare = typed.split(''); for (const n of things) for (let i = n.at; i < n.to; i++) bare[i] = ' '; const out: string[] = [], shown = bare.join('');
+  for (const n of names) { const after = new RegExp(`^${BETWEEN}(${LOOKS_LIKE_HOUR})${NO_HOUR_WORD}`, 'iu').exec(shown.slice(n.to, n.to + 60)), before = new RegExp(`(?<!(?<![\\p{L}])(?:at|by|till|until|from|um|às|à|alle|las|kl|om|baje)\\s*)(?<!\\d)(${LOOKS_LIKE_HOUR})${BETWEEN}$`, 'iu').exec(shown.slice(Math.max(0, n.at - 60), n.at)); for (const m of [after, before]) if (m) out.push(m[1]); }
+  return out;
 }
 /** Small words between a password and the word for it: "is", "my", "the new one". */
 const LINKS = list(`is are was be now the my our his her its this that new old for of to = : - hai hain tha ka ki ke mera meri hamara naya nayi है हैं का की के मेरा मेरी नया ہے ہیں کا کی کے میرا میری نیا است هو هي هذا ist lautet mein meine das die der neue neues es son mi nuestra la el las los nueva é são minha nossa a o nova est sont mon ma notre le nouveau nouvelle è sono mia nostra il nuova är mitt min vårt det er mit jest moje moj to nowe on oma uusi on minu je moje mé můj nové yra mano ir mana este mea noua είναι ο η το μου это мой пароль є мій е моята benim bu yeni adalah saya ini baru ni yangu unnudaya en ennoda ஆகும் என் நா నా ఇది ನನ್ನ എന്റെ আমার হল হলো મારો છે ਮੇਰਾ ਹੈ माझा आहे`), LATIN = /^[\p{Script=Latin}\p{N}\p{P}\p{S}\s]+$/u;
@@ -284,5 +295,9 @@ export function blank(text: string, cleared?: string): string {
   return HOLE;
 }
 const HOLE = '•••';
+/** Twelve plain words in a row in one text of theirs, a note from last year perhaps: they stay here, and the rest may go. `cleared`: the sentence they have just looked at. */
+export function withoutRows(text: string, cleared?: string): string {
+  const seen = cleared === undefined ? undefined : new Set(wordsIn(cleared)); return byName(text).filter((r) => r.row && !(seen && wordsIn(text.slice(r.at, r.to)).every((w) => seen.has(w)))).reverse().reduce((t, r) => t.slice(0, r.at) + HOLE + t.slice(r.to), text);
+}
 /** Does it name a secret, or something that has one, while the words of an ordinary sentence are not here yet (beside.ts)? Then nobody can tell the one from the other. */
 export const lacksList = (text: string, ours = false): boolean => !listHere() && (otherwiseNamed(text, ours) || secretWords(text).length > 0 || holderWords(text).length > 0 || [SECRET_WORD, SPELLED_OUT, GIVEN, NET].some((re) => text.search(re) >= 0));

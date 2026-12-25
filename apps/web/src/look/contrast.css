@@ -11,6 +11,12 @@
   .strip, .bar, .weeks i:not(.before), .band, .block.sleep, .block.sleepAhead { outline: 1px solid CanvasText; outline-offset: -1px; }
   .lane-box, .lane-scale > div, .chart-box, .sub-words a, .sub-words a[aria-current] { border-color: Canvas; }
   .sub-words a[aria-current] { border-bottom-color: CanvasText; }
+  /* A day in a look ahead: what is new is filled, what is taken is grey, what is free is only its edge. */
+  .look-bars i { border-color: CanvasText; background: Canvas; }
+  .look-bars .is-taken { background: GrayText; }
+  .look-bars .is-new { background: Highlight; color: HighlightText; forced-color-adjust: none; }
+  .look-chips [aria-pressed='true'], .look-week [aria-pressed='true'] { border-color: Highlight; }
+  .look-kept { outline: 1px solid CanvasText; }
   /* What is chosen. */
   .chip[aria-pressed='true'], .segmented input:checked + span { background: Highlight; color: HighlightText; }
   /* Where the keyboard is. */

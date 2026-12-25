@@ -8,7 +8,7 @@ import type { Go } from './api.ts';
 import { upper } from './format.ts';
 import { L } from './lines.ts';
 import { broughtForward } from './near.ts';
-import { fallsOn, openHours, rings } from './open-hour.ts';
+import { fallsOn, NO_HOUR, openHours, rings } from './open-hour.ts';
 import type { Agenda, Circle, Early, Entry } from './phone.ts';
 import { namesAt, type Tablet, tabletOf, wordsOf, same } from './tablets.ts';
 import type { Ctx } from './views/types.ts';
@@ -48,7 +48,7 @@ function ownHour(c: Ctx, h: Happening): boolean {
 }
 /** When it rings, if it does. The one rule for it: the phone, the offer and every answer ask here, so nothing promises what does not ring. A medicine has its own. */
 export function ringsAt(c: Ctx, h: Happening): Wall | undefined {
-  const t = c.s.find(h.thing); if (h.act !== 'do' || h.state !== 'planned' || h.via !== 'said' || h.gone || t?.state === 'done' || t?.state === 'dropped' || (t?.holder !== undefined && t.holder !== c.w.me)) return undefined;
+  const t = c.s.find(h.thing); if (h.act !== 'do' || h.state !== 'planned' || h.via !== 'said' || h.gone || t?.state === 'done' || t?.state === 'dropped' || t?.give === 'hold' || (t?.holder !== undefined && t.holder !== c.w.me)) return undefined;   // hours of work are a stretch of the day, and no alarm
   return ownHour(c, h) ? h.when.start : undefined;
 }
 
@@ -91,6 +91,12 @@ export function agendaOf(c: Ctx): Agenda {
     }
   }
 
+  // "Is there a secret in this?" holds the whole sentence back, and an hour or a tablet may stand in it. So the question rings, once, and says nothing of the sentence. This device alone has it.
+  for (const d of c.doubts?.() ?? []) {
+    const w = [...(d.by ? [d.by] : []), ...NO_HOUR.map((x) => wall(d.day, x)), wall(addDays(d.day, 1), NO_HOUR[0])].filter((x) => x > d.now).sort()[0], about = `doubt@${d.id}`;
+    entries.push({ id: `${about}/${w}`, at: ms(w), until: ms(w) + 12 * HOURS, exact: w === d.by, about, title: L.oneAnswer, locked: L.oneAnswer, buttons: [], go: go({ to: 'turn', id: d.id }) });
+  }
+
   // What the person gave an hour to. Yesterday's too: it rings no more, and its notice may still be there.
   for (const h of c.s.between(before, last)) {
     const t = c.s.find(h.thing), when = isDose(c.s, h) ? undefined : ringsAt(c, h); if (!t || !when || known(t.id, h) >= when) continue;
@@ -105,6 +111,7 @@ export function agendaOf(c: Ctx): Agenda {
   };
   for (const t of c.s.things()) if (t.role === 'task' && t.due && t.due.day >= before && t.state !== 'done' && t.state !== 'dropped' && (t.holder === undefined || t.holder === c.w.me))
     ends(t.id, t.due.day, t.due.at ? wall(t.due.day, t.due.at) : wall(addDays(t.due.day, 1), '00:00'), { title: t.name, body: L.lastDayToday, locked: L.oneEnds, buttons: [{ key: 'done', label: t.does?.some((e) => isMoney(e.unit)) ? L.paid : 'Done' }] }, { to: 'task', id: t.id });
+  for (const x of waiting(c).looks) if (!x.ask) ends(`look@${x.id}`, x.due, wall(addDays(x.due, 1), '00:00'), { title: x.name, body: L.lastDayToday, locked: L.oneAnswer, buttons: [] }, { to: 'turn', id: x.id });
   for (const q of waiting(c).questions) if (q.question?.expires) ends(q.id, minWall(wallMin(q.question.expires) - 1).slice(0, 10), q.question.expires, { title: q.name, locked: L.oneAnswer, buttons: [] }, { to: 'bell' });
 
   // What a tablet's ring says hangs on what else rings at that minute. One that rings only after an answer changes nothing about the ones that are filed: the difference is in its own words.

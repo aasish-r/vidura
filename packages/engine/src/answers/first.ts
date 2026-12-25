@@ -15,7 +15,7 @@ import { lockWords } from '../own-lock.ts';
 import type { Device, FirstViews, Offer } from '../views/first.ts';
 import type { Ctx, Impl } from '../views/types.ts';
 import { moment } from './futures.ts';
-import { dayRow, goTo, inSentence, nameOf, ruleText, spent } from './rows.ts';
+import { dayRow, goTo, inSentence, nameOf, ruleText, spent, asHere } from './rows.ts';
 
 const voice = (c: Ctx): Voice => ({ address: c.address, lang: 'en' }), plain: Voice = { address: '', lang: 'en' };
 const SOUTH_ASIA = new Set(['IN', 'PK', 'BD', 'LK', 'NP']);
@@ -62,7 +62,8 @@ export function understood(c: Ctx, made: Rec[], hour: boolean, said = '', sure =
       const but = except(c, r), ring = but ? undefined : reminds(r);
       const time = at ? `${L.at} ${c.f.clock(at)}` : '', unless = at && !hour && !isDose(c.s, r) ? L.first.unless : ''; if (isDose(c.s, r) && r.rule.until === from) return `${dose(small(r.name), `${when({ day: from, ...(at ? { start: `${from}T${at}` } : {}) })}, ${L.first.thisOnce}`)}${unless}`; return isDose(c.s, r) ? `${dose(small(r.name), [time, part].filter(Boolean).join(' '))}${unless}` : `${ring ? W.remind(ring, [time, part].filter(Boolean).join(' ')) : W.repeat(inSentence(r.name), [part, time].filter(Boolean).join(' '))}${but}${unless}`;
     }
-    if (r.role === 'task') { const h = c.s.touching(r.id).find((x) => x.thing === r.id && x.state === 'planned'); const ring = h && reminds(r); return h ? ring ? W.remind(ring, when(h.when)) : W.hold(when(h.when), /^The /.test(r.name) ? small(r.name) : inSentence(r.name)) : r.due ? W.until(asTask(r.name), near(r.due.day)) : W.noDay(asTask(r.name)); }
+    const long = (t: Thing) => `${asTask(t.name)}${t.minutes && !t.guessed?.includes('minutes') ? `, ${c.f.minutes(t.minutes)}` : ''}`;                      // the hours that were said, and never a guess
+    if (r.role === 'task') { const h = c.s.touching(r.id).find((x) => x.thing === r.id && x.state === 'planned'); const ring = h && reminds(r); return h ? ring ? W.remind(ring, when(h.when)) : W.hold(when(h.when), /^The /.test(r.name) ? small(r.name) : inSentence(r.name)) : r.due ? W.until(long(r), near(r.due.day)) : W.noDay(long(r)); }
     if (r.role === 'goal') return W.goal(inSentence(r.name, 'the'));
     if (r.role === 'line') return r.line?.unit === 'count' && r.line.shape === 'sum' ? W.tally(small(r.name)) : r.page === 'body' || r.page === 'time' ? W.line(small(r.name)) : undefined;
     return r.role === 'note' ? W.note : undefined;
@@ -167,7 +168,7 @@ export const firstViews: Impl<FirstViews> = {
     const h = c.now.slice(11), key = h >= '23:00' || h < '05:00' ? 'hello' : h < '12:00' ? 'helloMorning' : h < '17:00' ? 'helloAfternoon' : 'helloEvening', name = { label: L.first.byName }, titles = [{ label: L.first.madam, as: 'madam' }, { label: L.first.sir, as: 'sir' }];
     return { line: say(key, {}, plain), about: L.first.about, leaves: L.whatLeaves(c.place.kind), ask: say('helloAddress', {}, plain), ways: SOUTH_ASIA.has(c.country) ? [...titles, name] : [name, ...titles] };
   },
-  begin: (c) => ({ line: c.address ? say('firstSay', {}, voice(c)) : say('firstSayBare', {}, plain), title: L.first.title, could: EXAMPLES.first, foot: L.first.foot }),
+  begin: (c) => ({ line: c.address ? say('firstSay', {}, voice(c)) : say('firstSayBare', {}, plain), title: L.first.title, could: EXAMPLES.first.filter((x) => !c.medicines || x !== EXAMPLES.dose).map((x) => asHere(c, x)), foot: L.first.foot }),
   offer(c, { turn, device }) {
     if (asking(c, turn)) return {};
     const bad = !c.telling || c.telling.bad(c);

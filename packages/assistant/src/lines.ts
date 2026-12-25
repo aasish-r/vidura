@@ -106,6 +106,7 @@ export const LINES = table({
   onlyOrOn: { en: 'Only then, or from then on?', hi: 'Sirf tab, ya tab se aage bhi?' },
   onlyThen: { en: 'Only {day}', hi: 'Sirf {day}' },
   fromThen: { en: 'From {day} on', hi: '{day} se aage sab' },
+  inCalendar: { en: '{thing} stands in your calendar, and I change nothing there. Change it there, and I follow.', hi: '{thing} aapke calendar mein hai, wahan ka kuch yahan se nahi badalta. Wahan badal dijiye, yahan bhi badal jayega.' },
   notThen: { en: '{thing} is not in your day {day}. I changed nothing.', hi: '{day} {thing} aapke din mein nahi hai. Kuch nahi badla.' },
   droppedDay: { en: '{thing} is off {day}.', hi: '{thing}, {day}, hata diya.' },
   reading: { en: '{thing} {value}, {day}.', hi: '{thing} {value}, {day}.' },
@@ -136,6 +137,7 @@ export const LINES = table({
 
   // ---- Put right, taken back
   correctedSelf: { en: 'That was wrong. It is about you, and I have changed it.', hi: 'Woh galat tha. Ab yeh aapke baare mein hai.' },
+  standsSo: { en: 'That is how it stands already, so I changed nothing.', hi: 'Yeh pehle se aisa hi hai, isliye kuch nahi badla.' },
   correctedPart: { en: 'That was wrong. Now it is: {now}. I left as it was: {rest}.', hi: 'Woh galat tha. Ab hai: {now}. Yeh waisa hi hai: {rest}.' },
   corrected: { en: 'That was wrong. It is {now}, and I have changed it.', hi: 'Woh galat tha. Ab {now} hai.' },
   undone: { en: 'Back as it was.', hi: 'Pehle jaisa kar diya.' },
@@ -267,6 +269,7 @@ export const LINES = table({
   message: { en: '{who} has not been told. That part is yours.', hi: '{who} ko khabar nahi gayi. Woh aapke haath mein hai.' },
   messageBare: { en: 'Nobody has been told. That part is yours.', hi: 'Kisi ko khabar nahi gayi. Woh aapke haath mein hai.' },
   forecast: { en: 'I do not guess ahead. I can show what is already promised.', hi: 'Aage ka andaaza yahan nahi lagta. Jo tay hai, woh dikh sakta hai.' },
+  seeFit: { en: 'See how it fits', hi: 'Dekhein kaise baithta hai' },
   cannotYet: { en: 'I cannot do that yet. I have written down that you asked.', hi: 'Yeh abhi nahi ho sakta. Aapne poocha, yeh likh liya hai.' },
   cannotShare: { en: 'I cannot share between two phones yet. I have written down that you asked. I can keep both your weeks here, on this device.', hi: 'Do phone ke beech share abhi nahi ho sakta. Aapne poocha, yeh likh liya hai. Dono ka hafta isi device par rakh sakte hain.' },
   nonePaid: { en: 'Nothing has been paid.', hi: 'Abhi kuch pay nahi hua.' },

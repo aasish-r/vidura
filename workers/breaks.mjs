@@ -9,6 +9,10 @@ const root = path.resolve(import.meta.dirname, '..'), only = process.argv[2] ?? 
 /** What is broken, in which file, what is replaced by what, a part of the name of the test that must notice, and where it runs. */
 const BREAKS = [
   ['a stolen token writes and deletes', VAULT, 'if (!READS.has(name) && !await requestOk(', 'if (!READS.has(name) && !name && !await requestOk(', 'a token alone reads'],
+  ['a vault from before anybody decided is told no', VAULT, 'decided: !!kept };', 'decided: true };', 'nobody has decided on'],
+  ['a code opens a part of the app for as many vaults as try it', DOOR, 'return what.length && await this.redeem(code, ring) ? what : null;', 'return what.length ? what : null;', 'what the owner opens'],
+  ['an ordinary invite is used up by a vault that exists', DOOR, 'return what.length && await this.redeem(code, ring) ? what', 'return await this.redeem(code, ring) && what.length ? what', 'what the owner opens'],
+  ['an invite opens whatever is asked for', GATE, ' || !Array.isArray(opens) || !opens.every((w) => (OPENS as readonly unknown[]).includes(w))', '', 'an invite opens only what there is to open'],
   ['whoever was taken out keeps the session', VAULT, "this.sql.exec('DELETE FROM session WHERE member = ?', id);", '', 'a removed device is out'],
   ['a change checked against an older ring is stored', VAULT, "throw new Refused('behind');\n      // Taking a holder", "this.made = true;\n      // Taking a holder", 'two devices change a ring at the same moment'],
   ['a key that nobody confirmed keeps the session it had', VAULT, '|| over(ring, member.id, Date.now())) throw', ') throw', 'ends after a day'],

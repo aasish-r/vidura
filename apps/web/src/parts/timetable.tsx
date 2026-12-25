@@ -3,6 +3,7 @@
 import type { Out } from '@vidura/engine';
 import { useEffect, useRef } from 'preact/hooks';
 import { choose, reach } from '../screens/week/choose.ts';
+import { COPY } from '../copy.ts';
 import { plus } from '../screens/week/days.ts';
 import { clockAt, layOut, NIGHT_LINE } from './blocks.ts';
 import { wide } from './frame.tsx';
@@ -37,10 +38,10 @@ function Column({ day, now, week, chosen, onMove }: { day: Day; now?: number; we
           </li>
         ))}
         {rest.map(({ block: b, at, tall, lane, lanes, named, lines }) => (
-          <li key={b.id} class={`block ${b.kind}${b.daily ? ' daily' : ''}${aboutDose(b)}${onMove && movable(b) ? ' movable' : ''}`} onPointerDown={pick(b)} onDragStart={(e) => e.preventDefault()} style={{ top: minutes(at), height: minutes(tall), left: `${(lane / lanes) * 100}%`, width: `${100 / lanes}%`, '--tall': minutes(tall), '--lines': lines }}>
+          <li key={b.id} class={`block ${b.kind}${b.daily ? ' daily' : ''}${b.theirs ? ' theirs' : ''}${b.open ? ' open' : ''}${lanes > 1 ? ' beside' : ''}${aboutDose(b)}${onMove && movable(b) ? ' movable' : ''}`} onPointerDown={pick(b)} onDragStart={(e) => e.preventDefault()} style={{ top: minutes(at), height: minutes(tall), left: `${(lane / lanes) * 100}%`, width: `${100 / lanes}%`, '--tall': minutes(tall), '--lines': lines }}>
             <Hidden>{b.time}, </Hidden>
             {b.go ? <To place={b.go}>{named ? <span class="name block-name">{b.name}</span> : <Hidden>{b.name}</Hidden>}</To> : <span class={named ? 'name block-name' : 'hidden'}>{b.name}</span>}
-            {b.kind === 'done' && <Hidden>, done</Hidden>}{b.kind === 'unmarked' && <Hidden>, not marked</Hidden>}{b.kind === 'new' && <Hidden>, new</Hidden>}{b.daily && <Hidden>, every day</Hidden>}
+            {b.kind === 'done' && <Hidden>, done</Hidden>}{b.kind === 'unmarked' && <Hidden>, not marked</Hidden>}{b.kind === 'new' && <Hidden>, new</Hidden>}{b.daily && <Hidden>, every day</Hidden>}{b.theirs && <Hidden>, {COPY.inCalendar}</Hidden>}
           </li>
         ))}
         {now !== undefined && <li class="week-now" aria-hidden="true" style={{ top: minutes(now) }} />}

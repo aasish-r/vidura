@@ -4,12 +4,14 @@ import { test } from 'node:test';
 import { IST, meera, NOW } from '@vidura/core/demo';
 import { faultIn, faultOf, isMistake, type Mistake, withMistake } from '../src/fault.ts';
 import { createEngine } from '../src/host.ts';
-import { nodeSql } from './node-sql.ts';
+import { kept } from '../src/saved.ts';
+import { nodeSql, type NodeSql } from './node-sql.ts';
 import { forgetAll } from './twice.ts';
 
 const base = { clock: () => NOW * 60_000, random: (k: number) => crypto.getRandomValues(new Uint8Array(k)), zone: IST, locale: 'en-IN', made: 'abc1234' };
 type E = ReturnType<typeof createEngine>;
-const file = async (e: E) => JSON.parse(new TextDecoder().decode((await e.run({ do: 'export', as: 'data' })).file!.bytes)) as { app?: string; mistakes?: Mistake[]; records: unknown[] };
+/** What this device keeps of them, beside the records. */
+const noted = (sql: NodeSql): Mistake[] => kept<Mistake[]>(sql, 'mistakes') ?? [];
 const rest = () => new Promise((r) => { setTimeout(r, 20); });
 /** What is thrown on its own is caught here, as the browser would report it. */
 async function thrown(work: () => Promise<void>): Promise<string[]> { const seen: string[] = [], real = globalThis.queueMicrotask; globalThis.queueMicrotask = (f) => { real(() => { try { f(); } catch (e) { seen.push((e as Error).message); } }); }; try { await work(); await rest(); } finally { globalThis.queueMicrotask = real; } return seen; }
@@ -23,21 +25,23 @@ test('ten at most, each once, the newest last', () => {
   let all: Mistake[] = []; for (let i = 0; i < 14; i++) all = withMistake(all, { at: '2026-12-17T10', made: 'a', what: `Error a.js:${i}:1` }); assert.equal(all.length, 10); assert.equal(all[0].what, 'Error a.js:4:1');
   const again = withMistake(all, { at: '2026-12-17T11', made: 'a', what: 'Error a.js:6:1' }); assert.equal(again.length, 10); assert.equal(again.at(-1)!.at, '2026-12-17T11'); assert.equal(withMistake(again, again.at(-1)!), again, 'nothing new, nothing to write');
 });
-test('a view that fails says so to the page that watches it, and to no other, and stands in the file for another program', async () => {
+test('a view that fails says so to the page that watches it, and to no other, and is noted on this device', async () => {
   const sql = nodeSql(), e = createEngine({ ...base, records: meera(), sql }), said: string[] = [];
   let leave = () => {}; const loud = await thrown(async () => { leave = e.watch('nothing' as 'day', { day: '2026-12-17' }, () => said.push('drawn'), () => said.push('failed')); e.watch('tasks', { side: 'work' }, () => said.push('tasks'), () => said.push('tasks failed')); await rest(); });
   assert.deepEqual(loud, ['no such view: nothing'], 'and it is still thrown where it is seen'); assert.deepEqual(said.sort(), ['failed', 'tasks']);
-  leave(); const f = await file(e); assert.equal(f.app, 'abc1234'); assert.equal(f.mistakes!.length, 1); assert.match(f.mistakes![0].what, /^Error host\.ts:\d+:\d+$/); assert.equal(f.mistakes![0].made, 'abc1234'); assert.match(f.mistakes![0].at, /^2026-12-17T\d\d$/);
+  leave(); const all = noted(sql); assert.equal(all.length, 1); assert.match(all[0].what, /^Error host\.ts:\d+:\d+$/); assert.equal(all[0].made, 'abc1234'); assert.match(all[0].at, /^2026-12-17T\d\d$/);
   assert.ok(!JSON.stringify([...e.store.recs.values()]).includes('abc1234'), 'it is no record, so nothing copies it'); assert.equal(e.store.log.size, createEngine({ ...base, sql }).store.log.size);
-  assert.equal((await file(createEngine({ ...base, sql }))).mistakes!.length, 1, 'and it is there after a restart');
+  await createEngine({ ...base, sql }).run({ do: 'mistake', at: '2026-12-17T09', made: 'fff0000', what: 'Error a.js:1:2' }); assert.equal(noted(sql).length, 2, 'and a new start adds to it');
 });
 test('what could not be written down leaves a trace, and one that the page hands over is looked at first', async () => {
   const sql = nodeSql(), e = createEngine({ ...base, records: meera(), sql }), real = sql.transaction.bind(sql); let full = true; sql.transaction = (s) => { if (full) throw new RangeError('disk of Meera'); real(s); };
   assert.equal((await e.run({ do: 'write', text: 'Rain at six' })).ok, false); full = false;
   assert.equal((await e.run({ do: 'mistake', at: '2026-12-17T09', made: 'fff0000', what: 'TypeError index-a.js:1:2' })).ok, true); assert.equal((await e.run({ do: 'mistake', at: '2026-12-17T09', made: 'fff0000', what: 'Meera owes 4,000' })).ok, false);
-  const { mistakes } = await file(createEngine({ ...base, sql })); assert.deepEqual(mistakes!.map((m) => m.what.split(' ')[0]), ['RangeError', 'TypeError']); assert.ok(!JSON.stringify(mistakes).includes('Meera'));
+  const mistakes = noted(sql); assert.deepEqual(mistakes.map((m) => m.what.split(' ')[0]), ['RangeError', 'TypeError']); assert.ok(!JSON.stringify(mistakes).includes('Meera'));
 });
 test('"Forget everything" takes the mistakes along', async () => {
-  const e = createEngine({ ...base, records: meera() }); await e.run({ do: 'mistake', at: '2026-12-17T09', made: 'fff0000', what: 'Error' }); assert.equal((await file(e)).mistakes!.length, 1);
-  await forgetAll(e); assert.equal((await file(e)).mistakes, undefined);
+  const sql = nodeSql(), wipe = async () => { for (const t of ['kept', 'rec', 'log', 'words']) sql.db.exec(`DELETE FROM ${t}`); return true; }, e = createEngine({ ...base, records: meera(), sql, wipe }); await e.run({ do: 'mistake', at: '2026-12-17T09', made: 'fff0000', what: 'Error a.js:1:1' }); assert.equal(noted(sql).length, 1);
+  await forgetAll(e); assert.deepEqual(noted(sql), []);
+  // Nor does this window write the old ones down again with the next.
+  await e.run({ do: 'mistake', at: '2026-12-17T10', made: 'fff0000', what: 'Error b.js:1:1' }); assert.ok(noted(sql).every((m) => !m.what.includes('a.js')));
 });

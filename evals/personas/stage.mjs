@@ -18,6 +18,8 @@ if (!['open', 'close'].includes(what) || !Object.hasOwn(PEOPLE, name ?? '')) { c
 const laptop = more.includes('--laptop'), address = path.join(tmpdir(), `vidura-persona-${name}.sock`);
 const ask = (words) => new Promise((yes, no) => { const q = http.request({ socketPath: address, method: 'POST' }, (r) => { let t = ''; r.on('data', (d) => { t += d; }); r.on('end', () => yes({ ok: r.statusCode === 200, text: t })); }); q.on('error', no); q.end(JSON.stringify(words)); });
 if (what === 'close') { const r = await ask(['close!']).catch(() => ({ ok: false, text: `${name} is not on the stage.` })); console.log(r.text); process.exit(r.ok ? 0 : 1); }
+// What was filed was read through "Give me everything", which left the app on 25 December. A week that nobody can judge afterwards is not begun.
+if (!process.env.WITHOUT_RECORDS) { console.log('The stage cannot be played for now: "Give me everything" is out of the app, and with it the only way to what was filed. See README.md.'); process.exit(1); }
 if (await ask(['clock']).then(() => true, () => false)) { console.log(`${name} is on the stage already. Close first.`); process.exit(1); }
 
 const who = { ...PEOPLE[name], ...(laptop ? LAPTOP : {}) }, away = flag('at'), wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
@@ -170,7 +172,8 @@ async function passes(to) {
 }
 /** Everybody's clock at once: the pages, the engines and the server. */
 async function moves(to) { for (const d of devices) await d.page.goto('about:blank'); ahead += to - now(); await control('ahead', Math.round(ahead)); for (const d of devices) { await d.context.addInitScript(clockAt(ahead)); await d.page.goto(`${d.site}/`); d.heard = new Set(); } }
-const kept_ = async () => { const t = await beside({ k: 'run', c: { do: 'export', as: 'data' } }, 'back').catch(() => null); return t ? JSON.parse(t).records : []; };
+/** Everything on record was read through "Give me everything", which left the app on 25 December. Until it is back there is no way to it, and none is made for a tool. */
+const kept_ = async () => [];
 
 // ---- the second device ----
 

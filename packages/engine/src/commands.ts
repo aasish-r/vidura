@@ -2,10 +2,10 @@
 import { addDays, canon, type Day, digitsOf, doseName, type Effect, EVENED, type Future, type Happening, type Id, isDose, isMoney, isNight, planWeek, type Rec, sameDose, span, spotOf, type Thing, wall, goesBy } from '@vidura/core';
 import type { Command, Done } from './api.ts';
 import { guessed, record, waysOf, waysToPlace } from './answers/bell.ts';
-import { nameOf, nextDay, spent, turnNow } from './answers/rows.ts';
+import { inCalendar, nameOf, nextDay, spent, turnNow } from './answers/rows.ts';
 import { stopLine } from './answers/tasks.ts';
 import { cardLines, ON_CARD } from './answers/known.ts';
-import { goesWithPaper } from './answers/lab.ts';
+import { goesWithPaper } from './answers/lab-records.ts';
 import { L } from './lines.ts';
 import { WENT, wentMark } from './reply.ts';
 import { bothParts, partsBack } from './both-parts.ts';
@@ -33,6 +33,21 @@ function unticked(c: Ctx, h: Happening): Happening {
   if (!h.slot || (h.moves?.length && h.slot !== h.when.day)) return { ...open, ...kept };
   const rule = c.s.find(h.thing)?.rule?.at, { start, ...day } = h.when; return { ...open, ...kept, when: { ...day, day: h.slot, ...(rule ? { start: wall(h.slot, rule) } : start && h.slot === h.when.day ? { start } : {}) } };
 }
+/** Work that was laid into several days in pieces, or in two parts (look-ahead.ts): its hours on one day are a part of it, and no other plan for all of it. */
+export const piecesOf = (c: Ctx, t: Thing): Happening[] => { const own = c.s.touching(t.id).filter((x) => x.act === 'do' && x.thing === t.id); return own.some((x) => /:\d+$/.test(x.id)) ? own : []; };
+/** A piece that is done: its minutes went into the work. Before its hour it is done today, and as long as it was to be. */
+const pieceDone = (c: Ctx, h: Happening): Happening => (h.when.start && h.when.start > c.now ? { ...h, state: 'done', ...(h.when.day > c.today ? { slot: h.slot ?? h.when.day } : {}), when: { day: c.today, ...(h.when.minutes ? { minutes: h.when.minutes } : {}) } } : { ...h, state: 'done' });
+/**
+ * A tick on one piece is that piece, and the work goes on; the last one ends the work. A tick on the work itself ends all of it, and its hours that were still to come are free again (the lead, 25 December).
+ * Taken off again, all of that stands as it did. undefined: this is no work in pieces.
+ */
+function tickedPiece(c: Ctx, t: Thing, h: Happening | undefined, done: boolean): Rec[] | undefined {
+  const all = piecesOf(c, t), open = all.filter((x) => x.state === 'planned' && x.id !== h?.id); if (!all.length) return undefined;
+  if (done) { if (t.state === 'done') return h && h.state !== 'done' ? [pieceDone(c, h)] : []; const ends = [{ ...t, state: 'done', closed: c.now } as Thing]; if (h) return [pieceDone(c, h), ...(open.length ? [] : ends)]; return [...ends, ...open.map((x): Happening => (x.when.start && x.when.start <= c.now ? { ...x, state: 'done' } : { ...x, state: 'skipped' }))]; }
+  const { closed: _, ...again } = t, back = [{ ...again, state: 'open' } as Thing]; if (h) return [unticked(c, h), ...(t.state === 'done' ? back : [])];
+  const at = [...c.s.history.fresh()].filter((x) => x.ops.some((o) => o.id === t.id && o.f === 'state' && o.v === 'done')).sort((a, b) => (a.at < b.at ? -1 : 1)).at(-1), with_ = new Set(at?.ops.filter((o) => o.f === 'state' && o.was === 'planned').map((o) => o.id));
+  return [...back, ...all.filter((x) => with_.has(x.id) && x.state !== 'planned').map((x): Happening => ({ ...x, state: 'planned' }))];
+}
 /** Ticking a task ticks the day it was planned for, and does what doing it does: a bill that is paid is an entry. */
 export function ticked(c: Ctx, id: Id, done: boolean): Rec[] {
   const h = happening(c, id), t = h ? c.s.find(h.thing) : c.s.find(id), start = c.now;
@@ -44,8 +59,10 @@ export function ticked(c: Ctx, id: Id, done: boolean): Rec[] {
   if (h && done && isDose(c.s, h) && h.when.day < c.today) { const { start: _, ...day } = h.when; return [{ ...h, state: 'done', slot: h.slot ?? h.when.day, when: day }]; }
   if (h && t?.role !== 'task') return [done ? { ...h, state: 'done', ...early(h) ?? (h.when.start && (h.when.start > start || dose) ? { when: { ...h.when, start } } : {}) } : unticked(c, h)];
   if (!t) return [];
+  if (t.give === 'hold') return [];   // hours of work are nothing to be done
   // "Done" on the page of something that repeats, where its ring leads to, is today's turn. It used to end all of it: nothing rang any more, and nobody was told.
   if (t.role === 'rhythm' && t.state !== 'done') { const turn = turnNow(c, t, done); return turn ? ticked(c, turn.id, done) : []; }
+  const pieces = t.role === 'task' ? tickedPiece(c, t, h, done) : undefined; if (pieces) return pieces;
   if (!done) { const { closed: _, ...open } = t; const did = c.s.touching(t.id).filter((x) => x.thing === t.id && x.act === 'do' && x.state === 'done').at(-1); return [{ ...open, state: 'open' }, ...(did ? [{ ...unticked(c, did), effects: t.does ? [] : did.effects }] : [])]; }
   // The next day it was planned for, or else the last one that went by: a task of yesterday is that task, and not a second one beside it that leaves yesterday open.
   const own = c.s.touching(t.id).filter((x) => x.act === 'do' && x.thing === t.id), late = (h ? undefined : own.filter((x) => x.state === 'planned' && x.when.day < c.today).sort((a, b) => ((a.when.start ?? a.when.day) < (b.when.start ?? b.when.day) ? -1 : 1)).at(-1));
@@ -118,7 +135,7 @@ function renamed(c: Ctx, next: Thing, was: Thing): Thing[] {
 /** What a day can lose. A medicine never goes with the rest, money that is due is still due, and what is over or belongs to somebody else is left alone. */
 function clearable(c: Ctx, h: Happening): boolean {
   const t = c.s.find(h.thing), x = span(h.when, c.w.zone);
-  return h.act === 'do' && h.state === 'planned' && !(x && x[1] <= c.w.now) && !h.effects.some((e) => e.kind === 'moves') && !isNight(c.s, h) && !isDose(c.s, h) && (t?.holder === undefined || t.holder === c.w.me);
+  return h.act === 'do' && h.state === 'planned' && !inCalendar(h) && !(x && x[1] <= c.w.now) && !h.effects.some((e) => e.kind === 'moves') && !isNight(c.s, h) && !isDose(c.s, h) && (t?.holder === undefined || t.holder === c.w.me);
 }
 /** What goes with a thing that is forgotten: its days, what was said on it, and readings that were only about it. With something known goes what it had replaced, which said the same less well.
  *  Money that moved stays, or an account would no longer add up. A sentence whose answer only used the thing stays too: those are the person's words. */
@@ -145,8 +162,9 @@ const ago = (c: Ctx, change: string): boolean => { const all = [...c.s.history].
 /** The name of what an undo left alone, because somebody has changed it since. */
 const named = (c: Ctx, ids: Id[]): string[] => [...new Set(ids.flatMap((id) => { const r = c.s.get(id); return r ? ['role' in r ? r.name : nameOf(c.s, r)] : []; }))];
 
-export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'open' | 'read' | 'paper' | 'export' | 'forgetEverything' | 'leaveHere' | 'choose' | 'readOlder' | 'putAway' | 'greet' | 'offered' | 'ringHere' | 'ringing' | 'placing' | 'mistake' | 'holdBack' | 'tell' }>): Done {
+export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'open' | 'read' | 'paper' | 'forgetEverything' | 'leaveHere' | 'choose' | 'readOlder' | 'putAway' | 'greet' | 'offered' | 'ringHere' | 'ringing' | 'placing' | 'mistake' | 'holdBack' | 'tell' }>): Done {
   const id = 'id' in cmd ? cmd.id : undefined, t = id ? c.s.find(id) : undefined;
+  if ((cmd.do === 'tick' || cmd.do === 'move' || cmd.do === 'edit') && inCalendar(happening(c, cmd.id))) return { ok: false, line: L.inCalendar };
   switch (cmd.do) {
     case 'undo': { const undone = c.s.numberOf(cmd.change); const all = ago(c, undone) ? [] : together(c, undone); if (!all.length || all.some((x) => ago(c, x))) return { ok: false, line: L.tooOld };
       const names = new Map<Id, string>(), ids = [...c.s.history].flatMap(([k, x]) => (all.some((u) => k === u || k.startsWith(`${u}|`)) ? x.ops.map((o) => o.id) : []));
@@ -201,7 +219,9 @@ export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'open'
     }
     case 'connect': { const at = `reads:${cmd.source}`, old = c.s.find(at); return save(c, [{ ...(old ?? { id: at, role: 'service' as const, by: c.w.me, via: 'said' as const, name: cmd.source, made: c.now }), state: cmd.on ? 'open' : 'dropped',
       // Which device answers is the one whose yes was the last. A yes on a second device says the same as the first, so it needs a mark of its own, or both would answer.
-      ...(cmd.source === 'counts' && cmd.on ? { text: c.id() } : {}) } as Thing]); }
+      ...(cmd.source === 'counts' && cmd.on ? { text: c.id() } : {}) } as Thing,
+      // Switched off, nothing of the calendar stays behind. It is one change with the switch, so one Undo brings both back.
+      ...(cmd.source === 'calendar' && !cmd.on ? [...c.s.haps()].filter(inCalendar).map((h) => ({ id: h.id, gone: true as const })) : [])]); }
   }
 }
 /**
@@ -239,3 +259,5 @@ function answered(c: Ctx, id: Id, key: string): Done {
 const kindText = (c: Ctx, kind: string): string => { const [what, below] = kind.split('<'), money = c.s.things().find((t) => t.line?.kind === 'account')?.line?.unit; return `${what}s${below && money ? ` under ${c.f.money(+below * 10 ** digitsOf(money), money)}` : ''}`; };
 /** A note is called by its first line, cut at a word. */
 export const title = (text: string): string => { const line = text.split('\n')[0].trim(); if (line.length <= 60) return line; const cut = line.slice(0, 60); return `${cut.slice(0, cut.lastIndexOf(' ') > 30 ? cut.lastIndexOf(' ') : 60)}…`; };
+/** "Note: tiles from Kajaria" is called "Tiles from Kajaria": a large letter makes no other line of it. */
+export const asTitle = (line: string, name: string): boolean => line.toLowerCase() === name.toLowerCase();

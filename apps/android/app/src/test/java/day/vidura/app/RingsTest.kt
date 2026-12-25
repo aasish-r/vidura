@@ -81,6 +81,24 @@ class RingsTest {
         assertEquals("no reminder is no reminder", emptyList<String>(), ids(r.pressed("fact", "h", false, "none", 1081 * min).due(2521 * min)))
     }
 
+    @Test fun `a locked phone is told only the words for a locked phone, whatever kind of ring it is`() {
+        val at = 960 * min; fun of(title: String, body: String?, locked: String) = Ring(title, at, at + min, false, "t", title, body, locked, listOf(Ring.Button("done", "Done", false)), null)
+        val kinds = listOf(
+            "a tablet" to of("Tablet, 08:00", null, "Tablet, 08:00"), "a reminder" to of("Call Asha about the loan", "16:00", "A reminder, 16:00"),
+            "a last day" to of("Pay Kiran 2,400", "Today is the last day.", "One thing has its last day today"), "a question" to of("Keep the clinic card?", null, "One thing needs an answer"),
+            "an open hour" to of("One thing needs an answer", null, "You asked me to remind you at 6. Morning or evening?"), "the end of the list" to of("Open Vidura once.", null, "Open Vidura once."),
+        )
+        fun words(s: String?) = Regex("[\\p{L}\\p{N}]+").findAll(s.orEmpty().lowercase()).map { it.value }.toSet()
+        for ((kind, r) in kinds) {
+            val says = r.says(toLocked = true)
+            assertEquals(kind, r.locked, says.title); assertNull(kind, says.text)
+            assertEquals(kind, emptySet<String>(), (words(says.title) + words(says.text)) - words(r.locked))
+            assertEquals("$kind, on an open phone", r.title, r.says(toLocked = false).title)
+        }
+        assertEquals("the open phone says nothing twice", null, kinds[0].second.says(toLocked = false).text)
+        assertEquals("16:00", kinds[1].second.says(toLocked = false).text)
+    }
+
     @Test fun `what rang and stands no more is taken from the screen, and what still stands is not`() {
         val r = Rings(morning).let { it.shown(it.due(481 * min)) }.let { it.shown(it.due(511 * min)) }.let { it.shown(it.due(601 * min)) }
         assertEquals("all of it stands", emptySet<String>(), r.withdrawn(morning, emptyList(), 0))

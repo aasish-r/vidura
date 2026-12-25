@@ -27,5 +27,8 @@ export function currencyOf(s: Store, locale: string, zone: string): string {
   const held = homeUnit(s); if (held) return held;
   const country = countryOf(locale, zone); return MONEY[country] ?? (EURO.has(country) ? 'EUR' : 'USD');
 }
+/** Is a dinner some tens there, and not some hundreds? By the money of the country, as above. */
+const TENS = new Set(['USD', 'EUR', 'GBP', 'CAD', 'AUD', 'NZD', 'SGD', 'CHF']);
+export const inTens = (country: string): boolean => TENS.has(MONEY[country] ?? (EURO.has(country) ? 'EUR' : 'USD'));
 /** The words of a country about money. Without a pack the lines are the same and no shop is known. */
 export const packOf = (unit: string): SaidPack => Object.values(saidPacks).find((p) => p.unit === unit) ?? { country: '', unit, noise: saidPacks.IN_SAID.noise, shops: [], issuers: [] };

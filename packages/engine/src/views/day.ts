@@ -1,10 +1,11 @@
-import type { Clock, Day } from '@vidura/core';
+import type { Clock, Day, Id } from '@vidura/core';
 import type { FutureCard, Go, Line, Row, Strip, Text, Turn } from '../api.ts';
 
 export interface DayViews {
   /** Main and Web: one day, dark sleep at both ends, "now" between what happened and what is planned. */
   day: { in: { day: Day }; out: {
     title: Text; line?: Line; isToday: boolean; now?: Clock;
+    offer?: { label: Text; go: Go };                                // what the line is about can be moved there. Nothing moves by the tap itself
     away?: Text; could?: Text; words?: Go;                         // of another day than today: how far away it is; for one ahead what could be said to add something, for one that is over where the words of it are nowLabel?: Text;
     sleptBefore?: { text: Text; up?: Text; out?: Text; known: boolean; short?: true; go?: Go };   // out: lights out, drawn only under a closed day. go: the night before. Absent before the first day: Vidura was not there, so it has missed nothing
     above: Row[]; today: Row[]; below: Row[];                     // today: things for today with no hour
@@ -13,7 +14,7 @@ export interface DayViews {
     doubts?: { id: string; line: Line; note: Text; at: Text; show: Text; go: Go }[];
     empty?: Line;
     loose?: Row[];              // what `empty` counts as having no day: the first three, each to be opened. The rest is on Tasks
-    asks?: { id: string; said: Text; text: Text; options: { key: string; label: Text }[]; pick?: { key: string; day?: Day }; mayRing?: true }[];   // on top of today until it is answered: at what time is this medicine? Send the key back with `choose`
+    asks?: { id: string; said: Text; text: Text; options: { key: string; label: Text }[]; pick?: { key: string; day?: Day }; mayRing?: true; /** No sentence stands behind it, so the answer has no page of its own: the bell says what holds now. */ notice?: true }[];   // on top of today until it is answered: at what time is this medicine? Send the key back with `choose`
     waiting?: { id: string; text: Text; note: Text; held?: true }[];           // said today and not read yet: the words themselves, and why they wait. held: nobody will read it, and it may be something to do, so `choose` with the key `task` makes it a task
     /** The rest of the week, under the day. Absent while nothing is in it. `say` is the sentence its button says for the person. */
     rest?: { text: Text; rows: (Row & { strip: Strip })[]; next?: { name: Text; text: Text; button?: Text; say?: Text } };
@@ -22,7 +23,7 @@ export interface DayViews {
   week: { in: { day: Day }; out: {
     title: Text; line?: Line; from: Clock; to: Clock; minutes: number; hours: { at: number; label: Text }[]; now?: { day: Day; at: number };
     days: { day: Day; label: Text; name: Text; isToday: boolean; past: boolean; go: Go; shortNight?: Text; strip: Strip;   // label: T 17. name: Thursday 17 December
-      blocks: { id: string; name: Text; at: number; minutes: number; kind: 'sleep' | 'sleepAhead' | 'done' | 'planned' | 'fixed' | 'new' | 'unmarked'; time: Text; go?: Go; dose?: true; daily?: true }[] }[];   // daily: it is there every day of this week at this hour, so it steps back
+      blocks: { id: string; name: Text; at: number; minutes: number; kind: 'sleep' | 'sleepAhead' | 'done' | 'planned' | 'fixed' | 'new' | 'unmarked'; time: Text; go?: Go; dose?: true; daily?: true; theirs?: true; open?: true }[] }[];   // theirs: it stands in the person's calendar. open: an invitation nobody has answered. daily: it is there every day of this week at this hour, so it steps back
     noDay: { count: number; text: Text };
   } };
   /** How a day closed: its last row, and a short note. No parts and no words: no note. `next` is the day that opens under it. */
@@ -38,5 +39,27 @@ export interface DayViews {
   /** One change, seen in the day it changed: what is ahead with its marks, and what moved off it. */
   changed: { in: { change: string }; out: { now?: Clock; rows: Row[]; sleepAfter?: { text: Text; note: Text }; moved?: { title: Text; rows: Row[] } } };
   /** The week as it would be, before or just after placing. A future in `out` is chosen with `answer`, by the row's id. */
+  /** Something that was asked for, not saved yet: their days before it and after it (ahead.ts). Every word is in the language of the sentence. */
+  ahead: { in: { turn: Id }; out: AheadOut };
   planned: { in: { change: string }; out: { title: Text; line: Line; placed: Row[]; out: { row: Row; futures: FutureCard[] }[]; undo: Text } };
+}
+
+/** taken: already full. free: nothing stands there. new: what was asked for. moved, promise: what goes elsewhere or could, and what somebody waits for. `share` is a part of that day's hours. */
+export interface Bar { kind: 'taken' | 'free' | 'new' | 'moved' | 'promise'; share: number; text?: Text }
+/** `spoken`: the whole day as one sentence, for whoever does not see the bars. `gap`: a week ends above it. */
+export interface DayBars { id: string; day: Text; gap?: true; before: Bar[]; after: Bar[]; spoken: Text }
+export interface AheadOut {
+  turn: Id; gone?: true; lang: string; title: Text; status: Text; saved: boolean; line: Line;
+  ways: { name: Text; value: 'asked' | 'later' | 'no'; options: { key: 'asked' | 'later' | 'no'; label: Text }[] };
+  days: { title: Text; before: Text; after: Text; rows: DayBars[]; note: Text };
+  changes: { title: Text; rows: { id: string; what: Text; from?: Text; /** It stands where it stood: the words before the day. */ stays?: Text; to: Text }[] };
+  /** How long it takes, said or guessed. `open`: nobody knows, so it is asked. Send `choose` with `hours:12.5`. */
+  hours?: { text?: Text; value?: string; open?: true; button: Text; label: Text; set: Text };
+  /** Nobody has said when they work: what was taken for it stands under the headline, and can be put right there. Send `choose` with `works:1.2.3@09:00-17:00`. */
+  asks?: { text: Text; yes: { key: string; label: Text }; change: Text; daysName: Text; days: { n: number; label: Text; on: boolean }[]; from: { label: Text; value: string }; to: { label: Text; value: string }; set: Text };
+  /** They were said just now, on this page. */
+  works?: { text: Text; change: string };
+  notes?: Text[]; keep?: { key: string; label: Text }; chips: { key: string; label: Text; on: boolean }[];
+  /** It is over: kept, with the change that Undo takes back, or left as it was. */
+  kept?: { text: Text; change?: string };
 }
